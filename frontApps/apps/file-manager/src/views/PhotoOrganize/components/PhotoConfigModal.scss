@@ -1,0 +1,41 @@
+
+.photo-config-modal {
+  .form-section {
+    margin-bottom: $spacing-lg;
+    padding: $spacing-md;
+    background: var(--surface-variant-color);
+    border-radius: $radius-md;
+  }
+
+  .table-section {
+    margin-bottom: $spacing-lg;
+  }
+
+  .tips-section {
+    padding: $spacing-md;
+    background: var(--info-bg-color, #e6f7ff);
+    border-radius: $radius-md;
+    border: 1px solid var(--info-border-color, #91d5ff);
+
+    h4 {
+      margin: 0 0 $spacing-sm 0;
+      color: var(--text-color);
+      font-size: $font-size-sm;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: $spacing-lg;
+      color: var(--text-secondary-color);
+      font-size: $font-size-sm;
+
+      li {
+        margin-bottom: $spacing-xs;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+    }
+  }
+}

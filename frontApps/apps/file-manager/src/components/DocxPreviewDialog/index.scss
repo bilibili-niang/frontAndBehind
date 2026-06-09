@@ -1,0 +1,94 @@
+
+.docx-preview-card {
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.docx-preview-card.fullscreen {
+  height: 100vh;
+}
+
+.preview-header {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid $border-color;
+}
+
+.preview-header :deep(.ice-modal-title) {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.preview-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background-color: #f5f5f5;
+}
+
+.docx-content {
+  background-color: white;
+  padding: 40px;
+  min-height: 100%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.docx-content :deep(p) {
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.docx-content :deep(h1),
+.docx-content :deep(h2),
+.docx-content :deep(h3),
+.docx-content :deep(h4),
+.docx-content :deep(h5),
+.docx-content :deep(h6) {
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-weight: bold;
+}
+
+.docx-content :deep(ul),
+.docx-content :deep(ol) {
+  margin-bottom: 12px;
+  padding-left: 24px;
+}
+
+.docx-content :deep(li) {
+  margin-bottom: 6px;
+}
+
+.docx-content :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.docx-content :deep(th),
+.docx-content :deep(td) {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+.docx-content :deep(th) {
+  background-color: #f5f5f5;
+  font-weight: bold;
+}
+
+.docx-content :deep(img) {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.preview-actions {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-top: 1px solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

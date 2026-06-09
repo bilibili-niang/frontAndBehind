@@ -1,0 +1,73 @@
+/* ============================================
+   RainbowButton - 简化版按钮组件
+   移除伪元素和复杂动画，提升性能
+   ============================================ */
+
+.rainbow-btn {
+  --rainbow-btn-bg: linear-gradient(135deg, var(--ui-accent-gradient-start), var(--ui-accent-gradient-end));
+  --rainbow-btn-shadow: var(--ui-accent-shadow);
+  --rainbow-btn-shadow-hover: var(--ui-accent-shadow-hover);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 28px;
+  border: 1px solid var(--ui-glass-border);
+  border-radius: var(--border-radious, 9px);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  /* 默认：主色实心 */
+  background: var(--rainbow-btn-bg);
+  box-shadow: var(--rainbow-btn-shadow);
+  color: var(--ice-color-primary-text, #fff);
+
+  &__spinner {
+    display: inline-flex;
+    flex-shrink: 0;
+    svg circle {
+      animation: rb-spin 1s linear infinite;
+    }
+  }
+
+  &__text {
+    line-height: 1;
+  }
+
+  /* hover 状态 */
+  &:not(.is-disabled):not(.is-loading):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rainbow-btn-shadow-hover);
+  }
+
+  &:not(.is-disabled):not(.is-loading):active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* disabled / loading */
+  &.is-disabled,
+  &.is-loading {
+    opacity: 0.48;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/* 深色模式 */
+[theme="dark"] {
+  .rainbow-btn {
+    background: var(--rainbow-btn-bg);
+    box-shadow: var(--rainbow-btn-shadow);
+  }
+}
+
+/* 动画 */
+@keyframes rb-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

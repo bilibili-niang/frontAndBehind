@@ -1,0 +1,94 @@
+/**
+ * 统计卡片组件样式
+ * 
+ * 设计规范：
+ * - 背景：#ffffff
+ * - 圆角：6px
+ * - 边框：1px solid #e8e8e8
+ * - 阴影：0 2px 8px rgba(0, 0, 0, 0.06)
+ */
+
+.stat-card {
+  background: #ffffff;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 20px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    .icon-wrapper {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .trend-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+
+      &.up {
+        background: #e6f7e6;
+        color: #52c41a;
+      }
+
+      &.down {
+        background: #fff1f0;
+        color: #ff4d4f;
+      }
+
+      svg {
+        font-size: 14px;
+      }
+    }
+  }
+
+  .card-body {
+    .card-title {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+
+      .value {
+        font-size: 28px;
+        font-weight: 600;
+        color: #1a1a1a;
+      }
+
+      .unit {
+        font-size: 14px;
+        color: #999;
+      }
+    }
+  }
+
+  &.is-device .icon-wrapper { background: linear-gradient(180deg, #26a6ff 0%, #1076e8 100%); }
+  &.is-online .icon-wrapper { background: linear-gradient(180deg, #63cf1f 0%, #3fab10 100%); }
+  &.is-alarm .icon-wrapper { background: linear-gradient(180deg, #f8b212 0%, #d98d02 100%); }
+  &.is-ticket .icon-wrapper { background: linear-gradient(180deg, #7a38f6 0%, #5820c8 100%); }
+}

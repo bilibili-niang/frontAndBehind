@@ -1,0 +1,22 @@
+.file-search-extra-settings-content {
+  padding: 16px 20px 8px;
+}
+
+.file-search-extra-settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.directory-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+:global(.file-search-directory-cascader-popup) {
+  .ice-cascader-menu {
+    height: 42vh;
+    max-height: 42vh;
+  }
+}

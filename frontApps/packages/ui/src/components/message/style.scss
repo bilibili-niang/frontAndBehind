@@ -1,0 +1,9 @@
+.#{$prefix}-message {
+  z-index: 99999;
+}
+
+.#{$prefix}-message-notice-content {
+  border: 1px solid var(--ui-glass-border);
+  background: var(--ui-popup-bg);
+  box-shadow: var(--ui-glass-shadow-hover);
+}

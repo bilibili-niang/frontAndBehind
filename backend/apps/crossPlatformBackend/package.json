@@ -1,0 +1,73 @@
+{
+  "name": "@pkg/koa-api",
+  "version": "1.0.5",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bilibili-niang/koa-typeScript-sequlize-swagger.git"
+  },
+  "scripts": {
+    "========== 开发命令 ==========": "",
+    "adminBehind:dev": "cross-env NODE_ENV=local dotenv -e .env nodemon ./src/main.ts",
+    "dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
+    "========== 生产命令 ==========": "",
+    "start": "cross-env NODE_ENV=production dotenv -e .env node ./dist/main.js",
+    "prod": "cross-env NODE_ENV=production dotenv -e .env nodemon ./src/main.ts",
+    "========== 构建命令 ==========": "",
+    "build": "tsc",
+    "build:clean": "rimraf dist && tsc",
+    "========== 测试命令 ==========": "",
+    "test": "cross-env NODE_ENV=test dotenv -e .env jest",
+    "test:e2e": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-e2e.ts",
+    "test:smoke": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-smoke-test.ts",
+    "========== 代码质量命令 ==========": "",
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "========== 数据库命令 ==========": "",
+    "db:migrate": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/migrate.ts",
+    "db:seed": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/seed.ts",
+    "========== 其他命令 ==========": "",
+    "commit": "git-cz",
+    "typecheck": "tsc --noEmit"
+  },
+  "config": {
+    "commitizen": {
+      "path": "node_modules/cz-conventional-changelog"
+    }
+  },
+  "keywords": [
+    "koa",
+    "sequlize",
+    "template"
+  ],
+  "author": "iceStone",
+  "license": "MIT",
+  "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger",
+  "dependencies": {
+    "@faker-js/faker": "^9.9.0",
+    "@types/koa-static": "^4.0.4",
+    "crypto-js": "^4.2.0",
+    "cz-conventional-changelog": "^3.3.0",
+    "dotenv-cli": "^8.0.0",
+    "jsonp": "^0.2.1",
+    "jsonwebtoken": "^9.0.2",
+    "koa-body": "^6.0.1",
+    "koa-mount": "^4.0.0",
+    "koa-onerror": "^4.2.0",
+    "koa-static": "^5.0.0",
+    "lodash": "^4.17.21",
+    "log4js": "^6.9.1",
+    "md5": "^2.3.0",
+    "module-alias": "^2.2.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@koa/router": "^12.0.0",
+    "@types/koa__router": "^12.0.0",
+    "@types/lodash": "^4.17.14",
+    "cross-env": "^7.0.3",
+    "nodemon": "^3.1.9",
+    "ts-node": "^10.9.2"
+  }
+}

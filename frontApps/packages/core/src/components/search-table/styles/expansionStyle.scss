@@ -1,0 +1,29 @@
+// 部分扩展功能的样式
+.multiple-footer {
+	margin-top: 12px;
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	align-items: center;
+	padding: 8px 12px;
+	background: var(--ice-color-bg-100);
+	border-radius: 8px;
+
+	.check-all {
+		margin-right: 5px;
+	}
+}
+// 多选选择器的样式
+.selector-placeholder {
+	color: var(--color-text-base);
+}
+[theme="dark"] {
+	.tag-multiple-options-ssp {
+		// 深色模式下的样式
+	}
+}
+.tag-multiple-options-ssp {
+	color: var(--ice-color-primary-900);
+	background: var(--ice-color-primary-100);
+}

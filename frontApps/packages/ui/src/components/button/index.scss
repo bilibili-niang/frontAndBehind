@@ -1,0 +1,186 @@
+.#{$prefix}-btn {
+  --ui-btn-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  --ui-btn-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.1);
+  --ui-btn-border: $ui-glass-border;
+  --ui-btn-border-hover: $ui-glass-border-strong;
+  --ui-btn-primary-bg: linear-gradient(
+    135deg,
+    $color-primary-500,
+    color-mix(in oklab, $color-primary-500 85%, black 15%)
+  );
+  --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, $color-primary-500 16%, rgba(15, 23, 42, 0.08));
+  --ui-btn-danger-bg: linear-gradient(
+    135deg,
+    $color-error,
+    color-mix(in oklab, $color-error 85%, black 15%)
+  );
+  --ui-btn-danger-shadow: 0 8px 18px color-mix(in srgb, $color-error 10%, rgba(15, 23, 42, 0.08));
+  --ui-btn-danger-bg-disabled: linear-gradient(
+    135deg,
+    color-mix(in oklab, $color-error 72%, white 28%),
+    color-mix(in oklab, $color-error 60%, black 8%)
+  );
+
+  box-shadow: var(--ui-btn-shadow);
+  border: 1px solid var(--ui-btn-border);
+  border-radius: $ui-border-radius;
+  transition: background-color 0.3s ease, border-color 0.3s ease,
+              box-shadow 0.3s ease, filter 0.3s ease;
+
+  &:not(:disabled):hover {
+    box-shadow: var(--ui-btn-shadow-hover);
+    border-color: var(--ui-btn-border-hover);
+  }
+
+  &.#{$prefix}-btn-loading {
+    cursor: unset;
+  }
+
+  // icon 继承按钮文字颜色
+  svg {
+    fill: currentColor;
+  }
+}
+
+// 默认按钮
+.#{$prefix}-btn-default {
+  background: $ui-glass-bg;
+  color: $color-text-base;
+  box-shadow: var(--ui-btn-shadow);
+
+  &:not(:disabled):hover {
+    background-color: $ui-glass-bg-hover;
+    color: $color-primary-hover;
+  }
+
+  &:not(:disabled):active {
+    background-color: $ui-glass-bg-active;
+    color: $color-primary-hover;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+// 主题色按钮
+.#{$prefix}-btn-primary {
+  background: var(--ui-btn-primary-bg);
+  border-color: color-mix(in oklab, $color-primary-500 60%, white 40%);
+  box-shadow: var(--ui-btn-primary-shadow);
+  color: $color-bg-300;
+
+  &:not(:disabled):hover {
+    color: $color-primary-500;
+  }
+
+  &:not(:disabled):active {
+    filter: brightness(0.9);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    color: $color-text-disabled;
+    filter: none;
+  }
+}
+
+// 危险按钮
+.#{$prefix}-btn-dangerous {
+  background: $color-error;
+  border-color: color-mix(in oklab, $color-error 60%, white 40%);
+  box-shadow: var(--ui-btn-danger-shadow);
+  color: #fff;
+
+  &:not(:disabled):hover {
+    filter: brightness(0.96);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    color: rgba(255, 255, 255, 0.92);
+    border-color: color-mix(in oklab, $color-error 45%, white 55%);
+    background: var(--ui-btn-danger-bg-disabled);
+    filter: none;
+  }
+}
+
+// 虚线按钮
+.#{$prefix}-btn-dashed {
+  border: 1px dashed $ui-glass-border;
+  background: transparent;
+  color: $color-text-base;
+
+  &:not(:disabled):hover {
+    border-color: $color-primary-hover;
+    color: $color-primary-hover;
+  }
+
+  &:not(:disabled):active {
+    border-color: $color-primary-active;
+    color: $color-primary-active;
+  }
+
+  &:disabled {
+    border: 1px dashed $ui-glass-border;
+    background: none;
+    color: $color-text-base;
+    opacity: 0.55;
+  }
+}
+
+// 链接按钮
+.#{$prefix}-btn-link {
+  color: $color-primary;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+
+  &:not(:disabled):hover {
+    color: $color-primary-hover;
+  }
+
+  &:not(:disabled):active {
+    color: $color-primary-active;
+  }
+
+  &:disabled {
+    color: $color-primary;
+    opacity: 0.4;
+  }
+}
+
+// 暗色模式覆盖
+@include dark-mode {
+  .#{$prefix}-btn-default {
+    background-color: $ui-glass-bg-active;
+    color: $color-text-base;
+
+    &:not(:disabled):hover {
+      background-color: $ui-glass-bg-hover;
+    }
+
+    &:not(:disabled):active {
+      background-color: $ui-glass-bg;
+    }
+  }
+
+  .#{$prefix}-btn-dashed {
+    border: 1px dashed rgba($color-neutral, 0.8);
+
+    &:disabled {
+      border: 1px dashed rgba($color-neutral, 0.8);
+    }
+  }
+}
+
+// 减少动画偏好
+@media (prefers-reduced-motion: reduce) {
+  .#{$prefix}-btn-default,
+  .#{$prefix}-btn-primary,
+  .#{$prefix}-btn-dangerous,
+  .#{$prefix}-btn-dashed,
+  .#{$prefix}-btn-link {
+    animation: none;
+  }
+}

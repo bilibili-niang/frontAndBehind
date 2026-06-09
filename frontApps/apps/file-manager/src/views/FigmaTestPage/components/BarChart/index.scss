@@ -1,0 +1,17 @@
+.bar-chart {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 18px 18px 14px;
+  box-shadow: none;
+  height: 100%;
+
+  .bar-chart-header {
+    margin-bottom: 16px;
+  }
+
+  .bar-chart-container {
+    height: calc(100% - 24px);
+    min-height: 200px;
+  }
+}

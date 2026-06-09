@@ -1,0 +1,105 @@
+
+:root,
+[theme='light'],
+[data-theme='light'] {
+  --fm-video-player-bg: #000000;
+  --fm-video-player-control-bg: rgba(0, 0, 0, 0.7);
+  --fm-video-player-control-color: #ffffff;
+  --fm-video-player-progress-color: rgb(var(--v-theme-primary));
+  --fm-video-player-focus-ring: 0 0 0 2px rgba(var(--v-theme-primary), 0.4);
+}
+
+[theme='dark'],
+[data-theme='dark'] {
+  --fm-video-player-bg: #000000;
+  --fm-video-player-control-bg: rgba(0, 0, 0, 0.8);
+  --fm-video-player-control-color: #ffffff;
+  --fm-video-player-progress-color: rgb(var(--v-theme-primary));
+  --fm-video-player-focus-ring: 0 0 0 2px rgba(var(--v-theme-primary), 0.5);
+}
+
+.file-preview-video-player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 90vw;
+  max-height: calc(94vh - 180px);
+  background: var(--fm-video-player-bg);
+  border-radius: inherit;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--fm-video-player-focus-ring);
+  }
+
+  &__video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  &__loading,
+  &__error {
+    position: absolute;
+    inset: 0;
+  }
+
+  &__loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary-color);
+    font-size: $font-size-sm;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 1;
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-sm;
+    color: var(--text-secondary-color);
+    font-size: $font-size-sm;
+
+    svg {
+      opacity: 0.6;
+    }
+  }
+
+  :deep(.plyr) {
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  :deep(.plyr--full-ui) {
+    box-sizing: border-box;
+  }
+
+  :deep(.plyr__video-wrapper) {
+    height: 100%;
+  }
+
+  :deep(.plyr video) {
+    object-fit: contain;
+  }
+
+  :deep(.plyr__control) {
+    color: var(--fm-video-player-control-color);
+
+    &:hover {
+      background: var(--fm-video-player-control-bg);
+    }
+  }
+
+  :deep(.plyr__progress) {
+    input[type="range"] {
+      &::-webkit-slider-runnable-track {
+        background: var(--fm-video-player-progress-color);
+      }
+    }
+  }
+}

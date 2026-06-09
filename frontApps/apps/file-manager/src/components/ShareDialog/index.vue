@@ -1,0 +1,117 @@
+<template>
+  <Modal
+    :open="modelValue"
+    title="分享文件"
+    :width="450"
+    :footer="null"
+    centered
+    @cancel="handleClose"
+    class="share-modal"
+  >
+    <div class="share-content">
+      <p class="share-hint">扫描二维码或复制链接访问</p>
+
+      <div class="qrcode-container">
+        <img
+          v-if="qrCode"
+          :src="qrCode"
+          alt="QR Code"
+          width="180"
+          height="180"
+        />
+        <div v-else class="qrcode-placeholder">
+          <a-spin size="large" />
+        </div>
+      </div>
+
+      <a-input-group compact class="url-input">
+        <a-input :value="url" readonly style="width: calc(100% - 80px)" />
+        <Button type="primary" @click="handleCopy">
+          复制
+        </Button>
+      </a-input-group>
+
+      <div class="share-info">
+        IP: {{ ip }}:{{ port }}
+      </div>
+    </div>
+
+    <template #footer>
+      <Button @click="handleClose">关闭</Button>
+    </template>
+  </Modal>
+</template>
+
+<script setup lang="ts">
+import { message } from '@pkg/ui'
+
+interface Props {
+  modelValue: boolean
+  url: string
+  ip: string
+  port: number | string
+  qrCode: string
+}
+
+withDefaults(defineProps<Props>(), {
+  url: '',
+  ip: '',
+  port: 0,
+  qrCode: ''
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  copy: []
+}>()
+
+async function handleCopy() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    message.success('链接已复制')
+    emit('copy')
+  } catch {
+    message.error('复制失败')
+  }
+}
+
+function handleClose() {
+  emit('update:modelValue', false)
+}
+</script>
+
+<style scoped lang="scss">
+.share-content {
+  text-align: center;
+}
+
+.share-hint {
+  color: rgba(0, 0, 0, 0.45);
+  margin-bottom: 16px;
+}
+
+.qrcode-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.qrcode-placeholder {
+  width: 180px;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.url-input {
+  margin-bottom: 12px;
+}
+
+.share-info {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+</style>

@@ -1,0 +1,143 @@
+.#{$prefix}-select {
+  border-color: $ui-glass-border;
+  border-radius: $ui-border-radius;
+
+  // 选择器
+  &:not(.#{$prefix}-select-customize-input) .#{$prefix}-select-selector {
+    background-color: $ui-glass-bg;
+    border-radius: $ui-border-radius;
+    border-color: $ui-glass-border;
+    transition: all 0.2s;
+    color: $color-text-base;
+    min-height: $jsf-ui-component-height;
+    box-shadow: $ui-glass-shadow;
+
+    .#{$prefix}-select-selection-item {
+      line-height: $jsf-ui-component-line-height;
+      font-weight: 500;
+      display: flex;
+      justify-content: center;
+    }
+
+    &:hover {
+      border-color: $ui-glass-border-strong;
+      background-color: $ui-glass-bg-hover;
+      box-shadow: $ui-glass-shadow-hover;
+    }
+  }
+
+  // 状态变体
+  &:not(.#{$prefix}-select-disabled):not(.#{$prefix}-select-customize-input):not(.#{$prefix}-pagination-size-changer):hover .#{$prefix}-select-selector {
+    border-color: $ui-glass-border-strong;
+    background-color: $ui-glass-bg-hover;
+  }
+
+  &.#{$prefix}-select-focused:not(.#{$prefix}-select-disabled):not(.#{$prefix}-select-customize-input):not(.#{$prefix}-pagination-size-changer) .#{$prefix}-select-selector {
+    box-shadow: $ui-wave;
+    border-color: $ui-border-color-focus;
+    background-color: $ui-glass-bg-hover;
+  }
+
+  // 展开时文字变淡
+  &.#{$prefix}-select-single.#{$prefix}-select-open .#{$prefix}-select-selection-item {
+    color: $color-text-disabled;
+  }
+
+  // 允许清除时 hover 箭头隐藏
+  &.#{$prefix}-select-allow-clear:hover .#{$prefix}-select-arrow {
+    opacity: 0;
+  }
+
+  // 内部元素
+  .#{$prefix}-select-arrow {
+    color: $color-text-disabled;
+  }
+
+  .#{$prefix}-select-selection-placeholder {
+    color: $color-text-disabled;
+    display: flex;
+    align-items: center;
+  }
+
+  .#{$prefix}-select-clear {
+    color: $color-text-disabled;
+    background: none;
+    transform: scale(1.5);
+
+    &:hover {
+      color: $color-text-base;
+    }
+  }
+
+  // 多选模式
+  .#{$prefix}-select-multiple {
+    .#{$prefix}-select-selection-item-content,
+    .#{$prefix}-select-selection-item-remove {
+      line-height: 22px;
+    }
+
+    .#{$prefix}-select-selection-item-remove {
+      color: $color-text-secondary;
+
+      &:hover {
+        color: $color-text-base;
+      }
+    }
+  }
+
+  // 单选搜索输入框
+  .#{$prefix}-select-single:not(.#{$prefix}-select-customize-input) .#{$prefix}-select-selector .#{$prefix}-select-selection-search-input {
+    height: 100%;
+  }
+
+  // 特殊宽度设置
+  width: 100px;
+
+  .#{$prefix}-select-selector {
+    padding: 0;
+  }
+}
+
+// 下拉层
+.#{$prefix}-select-dropdown {
+  background-color: $ui-popup-bg;
+  border: 1px solid $ui-glass-border;
+  box-shadow: $ui-glass-shadow;
+  border-radius: $ui-border-radius;
+  color: $color-text-base;
+
+  // 选项
+  .#{$prefix}-select-item {
+    color: $color-text-base;
+    padding: 0;
+
+    .#{$prefix}-select-item-option-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    // 状态
+    .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
+      background-color: $color-primary-02;
+      color: $color-text-base;
+    }
+
+    .#{$prefix}-select-item-option-disabled {
+      color: $color-text-disabled;
+    }
+
+    .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) .#{$prefix}-select-item-option-state {
+      color: $color-primary;
+    }
+
+    .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
+      background-color: $ui-bg-hover;
+    }
+  }
+}
+
+.#{$prefix}-input-number {
+  background: red;
+  flex: 1;
+}

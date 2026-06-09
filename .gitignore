@@ -1,0 +1,12 @@
+node_modules/
+_bmad-output/
+.trae/
+.idea/
+.vscode/
+*.log
+dist/
+.DS_Store
+behind/src/upload/**
+!.log/
+/admin/apps/fileManager/release/
+/.log/
