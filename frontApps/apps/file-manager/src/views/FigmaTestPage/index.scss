@@ -1,0 +1,501 @@
+.figma-test-page {
+	--figma-page-bg: #060f34;
+	--figma-header-bg: #060f34;
+	--figma-panel-bg: #182550;
+	--figma-panel-border: rgba(38, 163, 255, 0.42);
+	--figma-text-main: #ffffff;
+	--figma-text-sub: rgba(255, 255, 255, 0.72);
+	--figma-brand: #60a5fa;
+	--figma-success: #a3e635;
+	--figma-warning: #fbbf24;
+	--figma-danger: #f87171;
+	--figma-fs-nav: clamp(12px, 0.72vw, 16px);
+	--figma-fs-card-title: clamp(16px, 1.35vw, 28px);
+	--figma-fs-card-value: clamp(32px, 2.5vw, 54px);
+	--figma-fs-card-unit: clamp(16px, 1.35vw, 28px);
+	--figma-fs-panel-title: 18px;
+
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	background: linear-gradient(180deg, #07123a 0%, #061133 10%, #00060d 100%);
+	color: var(--figma-text-main);
+
+	* {
+		box-sizing: border-box;
+	}
+
+	button {
+		color: inherit;
+	}
+
+	.page-header {
+		flex: 0 0 80px;
+		height: 80px;
+		border-bottom: 1px solid var(--figma-panel-border);
+		background: linear-gradient(180deg, #07123c 0%, var(--figma-header-bg) 100%);
+	}
+
+	.header-container,
+	.content-container {
+		width: min(1860px, calc(100vw - 32px));
+		margin: 0 auto;
+	}
+
+	.header-container {
+		display: grid;
+		grid-template-columns: 220px 1fr 220px;
+		align-items: center;
+		height: 100%;
+	}
+
+	.logo-section {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.logo-icon-wrapper {
+		width: 46px;
+		height: 46px;
+		border-radius: 6px;
+		background: linear-gradient(180deg, #2bb5ff 0%, #1678e9 100%);
+		box-shadow: 0 6px 22px rgba(42, 168, 255, 0.35);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.logo-icon-bg {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+	}
+
+	.logo-inner-icon {
+		font-size: 24px !important;
+		color: #fff;
+	}
+
+	.logo-text {
+		display: block;
+		margin: 0;
+		font-size: 31px;
+		font-weight: 700;
+		color: #48a8ff;
+		letter-spacing: 1px;
+	}
+
+	.nav-menu {
+		display: flex;
+		justify-content: center;
+		gap: 8px;
+	}
+
+	.nav-item {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		height: 42px;
+		padding: 0 16px;
+		border: 1px solid rgba(74, 166, 255, 0.28);
+		border-radius: 4px;
+		background: rgba(12, 22, 50, 0.35) !important;
+		color: rgba(255, 255, 255, 0.9);
+		line-height: 1;
+
+		span {
+			color: rgba(255, 255, 255, 0.9);
+		}
+
+		font-size: 14px;
+
+		.nav-icon {
+			font-size: 17px;
+			color: currentColor;
+		}
+
+		&.active {
+			border-color: var(--figma-brand);
+			background: rgba(74, 166, 255, 0.22) !important;
+			box-shadow: 0 0 0 1px rgba(74, 166, 255, 0.15) inset;
+			color: #fff;
+		}
+	}
+
+	.header-right {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.datetime {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: center;
+		min-width: 110px;
+	}
+
+	.date {
+		text-align: right;
+		font-size: 13px !important;
+		line-height: 1.1;
+		color: #fff !important;
+	}
+
+	.time {
+		font-family: Consolas, monospace;
+		font-size: 18px !important;
+		line-height: 1;
+		letter-spacing: 1.4px;
+		color: var(--figma-brand) !important;
+	}
+
+	.user-avatar-wrapper {
+		position: relative;
+		width: 48px;
+		height: 48px;
+		border: 1px solid rgba(74, 166, 255, 0.55);
+		border-radius: 50%;
+		background: radial-gradient(circle at 50% 50%, rgba(150, 212, 255, 0.95) 0 4px, rgba(45, 154, 255, 0.7) 5px 10px, transparent 11px),
+		radial-gradient(circle at 50% 50%, rgba(65, 159, 255, 0.2) 0 17px, transparent 18px),
+		conic-gradient(from 18deg, transparent 0deg, rgba(94, 184, 255, 0.95) 28deg, transparent 54deg, transparent 120deg, rgba(94, 184, 255, 0.65) 152deg, transparent 185deg, transparent 360deg),
+		radial-gradient(circle at 50% 50%, rgba(16, 42, 88, 0.95) 0, rgba(8, 24, 60, 0.95) 100%);
+		box-shadow: 0 0 14px rgba(65, 159, 255, 0.32), inset 0 0 16px rgba(65, 159, 255, 0.3);
+		padding: 0;
+
+		&::before,
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 7px;
+			border: 1px solid rgba(96, 178, 255, 0.36);
+			border-radius: 50%;
+		}
+
+		&::after {
+			inset: 14px;
+			border-color: rgba(170, 222, 255, 0.42);
+		}
+	}
+
+	.user-avatar {
+		width: 100% !important;
+		height: 100% !important;
+		background: transparent !important;
+	}
+
+	.page-content {
+		flex: 1;
+		display: flex;
+		min-height: 0;
+		padding-top: 16px;
+	}
+
+	.content-container {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.dashboard-grid {
+		display: grid;
+		grid-template-columns: 1fr 2fr 1fr;
+		gap: 14px;
+		align-items: start;
+	}
+
+	.dashboard-column {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+	}
+
+	.center-stats {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 14px;
+	}
+
+	.dashboard-column > .stat-card,
+	.center-stats > .stat-card {
+		height: 160px;
+		min-height: 160px;
+	}
+
+	.left-column > .line-chart,
+	.right-column > .bar-chart {
+		height: 332px;
+	}
+
+	.left-column > .pie-chart {
+		height: 332px;
+	}
+
+	.left-column > .progress-list {
+		height: fit-content;
+	}
+
+	.center-column > .topology-chart {
+		height: 680px;
+	}
+
+	.right-column > .alarm-list {
+		height: fit-content;
+		overflow: visible;
+	}
+
+	.right-column > .work-order-list {
+		height: 284px;
+	}
+
+	.stats-grid {
+		display: grid !important;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 20px;
+		margin-bottom: 20px;
+	}
+
+	.charts-grid-section {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.charts-grid {
+		display: grid !important;
+		grid-template-columns: 1fr 2fr 1fr;
+		grid-template-rows: 360px 330px 300px;
+		grid-template-areas:
+      "line topology bar"
+      "pie empty alarm"
+      "progress empty work";
+		gap: 18px;
+		align-content: stretch;
+	}
+
+	.line-cell { grid-area: line; }
+
+	.topology-cell { grid-area: topology; }
+
+	.bar-cell { grid-area: bar; }
+
+	.pie-cell { grid-area: pie; }
+
+	.progress-cell { grid-area: progress; }
+
+	.alarm-cell { grid-area: alarm; }
+
+	.work-cell { grid-area: work; }
+
+	.stat-card,
+	.line-chart,
+	.bar-chart,
+	.topology-chart,
+	.pie-chart,
+	.progress-list,
+	.alarm-list,
+	.work-order-list {
+		height: 100%;
+		padding: 12px 12px 10px;
+		background: linear-gradient(180deg, rgba(13, 22, 58, 0.98) 0%, rgba(10, 18, 48, 0.99) 100%);
+		border: 1px solid rgba(35, 112, 185, 0.62);
+		border-radius: 4px;
+		box-shadow: inset 0 0 0 1px rgba(64, 150, 255, 0.05);
+		color: #fff;
+	}
+
+	.stats-grid .stat-card {
+		display: block;
+		min-height: 150px;
+		padding: 14px 14px 12px;
+	}
+
+	.stat-card {
+		position: relative;
+		display: block;
+		padding: 14px 14px 12px;
+	}
+
+	.stats-grid .card-header,
+	.stat-card .card-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.icon-wrapper {
+		width: 42px;
+		height: 42px;
+		border-radius: 4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		.icon {
+			font-size: 22px;
+			color: #fff;
+		}
+	}
+
+	.trend-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 5px;
+		border: 1px solid;
+		border-radius: 4px;
+		font-size: 14px;
+		line-height: 1;
+		color: #fff;
+
+		span {
+			color: #fff;
+		}
+	}
+
+	.card-title {
+		margin-bottom: 4px;
+		font-size: 14px;
+		line-height: 1.2;
+		color: var(--figma-text-sub) !important;
+	}
+
+	.card-value {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+
+		.value {
+			font-size: 26px;
+			font-weight: 700;
+			line-height: 1;
+			color: #fff;
+		}
+
+		.unit {
+			font-size: 12px;
+			color: var(--figma-text-sub);
+		}
+	}
+
+	.icon-wrapper.is-device { background: linear-gradient(180deg, #26a6ff 0%, #1076e8 100%); }
+
+	.icon-wrapper.is-online { background: linear-gradient(180deg, #63cf1f 0%, #3fab10 100%); }
+
+	.icon-wrapper.is-alarm { background: linear-gradient(180deg, #f8b212 0%, #d98d02 100%); }
+
+	.icon-wrapper.is-ticket { background: linear-gradient(180deg, #7a38f6 0%, #5820c8 100%); }
+
+	.trend-badge.is-up { background: rgba(77, 213, 32, 0.12); border-color: rgba(77, 213, 32, 0.4); color: #77f34e; }
+
+	.chart-header,
+	.bar-chart-header,
+	.topology-header,
+	.pie-chart-header,
+	.progress-list-header,
+	.alarm-list-header,
+	.work-order-list-header {
+		margin-bottom: 10px;
+
+		.panel-title {
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.1;
+			letter-spacing: 0;
+			color: #2fb4ff !important;
+			font-weight: 500;
+		}
+	}
+
+	.chart-legend .legend-item {
+		color: rgba(255, 255, 255, 0.7) !important;
+	}
+
+	.card-title,
+	.bar-label,
+	.x-label,
+	.legend-item,
+	.legend-name,
+	.legend-value,
+	.label-name,
+	.label-value,
+	.alarm-time,
+	.alarm-description,
+	.alarm-title,
+	.alarm-count,
+	.work-order-id,
+	.work-order-title,
+	.work-order-status {
+		color: var(--figma-text-sub) !important;
+	}
+
+	.chart-cell {
+		min-height: 0 !important;
+	}
+
+	.line-chart .chart-header,
+	.bar-chart .bar-chart-header,
+	.topology-chart .topology-header,
+	.pie-chart .pie-chart-header,
+	.progress-list .progress-list-header,
+	.alarm-list .alarm-list-header,
+	.work-order-list .work-order-list-header {
+		margin-bottom: 8px;
+	}
+
+	.page-footer {
+		display: none;
+	}
+
+	.line-chart .chart-legend .legend-item {
+		color: rgba(255, 255, 255, 0.7) !important;
+	}
+
+	@media (max-width: 1500px) {
+		.stats-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.charts-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-rows: repeat(4, 332px);
+			grid-template-areas:
+        "line bar"
+        "topology topology"
+        "pie alarm"
+        "progress work";
+		}
+	}
+
+	@media (max-width: 1024px) {
+		.header-container,
+		.content-container {
+			width: calc(100vw - 16px);
+		}
+
+		.stats-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.charts-grid {
+			grid-template-columns: 1fr;
+			grid-template-rows: repeat(7, 360px);
+			grid-template-areas:
+        "line"
+        "topology"
+        "bar"
+        "pie"
+        "progress"
+        "alarm"
+        "work";
+		}
+	}
+}

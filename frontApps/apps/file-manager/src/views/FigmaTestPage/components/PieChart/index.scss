@@ -1,0 +1,69 @@
+.pie-chart {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  height: 100%;
+
+  .pie-chart-header {
+    margin-bottom: 8px;
+  }
+
+  .pie-chart-container {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    height: calc(100% - 20px);
+    padding: 0 0 6px;
+
+    .pie-svg {
+      width: 226px;
+      height: 226px;
+      flex-shrink: 0;
+    }
+
+    .pie-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: absolute;
+      left: 4px;
+      bottom: 0;
+      min-width: 150px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(6, 15, 52, 0.36);
+      border: 1px solid rgba(74, 166, 255, 0.16);
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+
+        .legend-dot {
+          width: 9px;
+          height: 9px;
+          border-radius: 2px;
+        }
+
+        .legend-name {
+          color: rgba(255, 255, 255, 0.8);
+          min-width: 32px;
+        }
+
+        .legend-value {
+          color: #ffffff;
+          font-weight: 600;
+          margin-left: auto;
+        }
+      }
+    }
+  }
+  .legend-item-1 .legend-dot { background: #4dd520; }
+  .legend-item-2 .legend-dot { background: #f7aa11; }
+  .legend-item-3 .legend-dot { background: #ff2f4f; }
+}

@@ -1,0 +1,46 @@
+
+.file-editor-card {
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.file-editor-card.fullscreen {
+  height: 100vh;
+}
+
+.editor-header {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid $border-color;
+}
+
+.editor-header :deep(.ice-modal-title) {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.editor-header :deep(.ice-modal-subtitle) {
+  font-size: 12px;
+  color: $text-color-secondary;
+}
+
+.editor-content {
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+}
+
+.monaco-editor-wrapper {
+  height: 100%;
+  width: 100%;
+}
+
+.editor-actions {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-top: 1px solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

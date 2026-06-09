@@ -1,0 +1,22 @@
+{
+  "name": "front-and-behind",
+  "version": "1.0.0",
+  "description": "全栈项目 - 前端管理后台 + 后端服务",
+  "main": "index.js",
+  "scripts": {
+    "backend:dev": "cd backend && pnpm --filter @pkg/koa-api dev",
+    "backend:prod": "cd backend && pnpm --filter @pkg/koa-api prod",
+    "file-manager-server:dev": "cd backend && pnpm --filter @pkg/file-manager-server dev",
+    "file-manager-server:build": "cd backend && pnpm --filter @pkg/file-manager-server build",
+    "admin:dev": "cd admin && pnpm admin:dev",
+    "admin:build:test": "cd admin && pnpm admin:build:test",
+    "admin:build:prod": "cd admin && pnpm admin:build:prod",
+    "file-manager:dev": "cd admin && pnpm file-manager:dev",
+    "file-manager:build": "cd admin && pnpm file-manager:build",
+    "api:test:all": "node ./tools/api/run-all-api-smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.13.1"
+}

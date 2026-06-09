@@ -1,0 +1,12 @@
+.#{$prefix}-tag {
+  height: 28px;
+  line-height: 26px;
+  color: var(--color-text-base);
+  background-color: $ui-glass-bg;
+  border: 1px solid $ui-glass-border;
+  border-radius: $ui-border-radius;
+  box-shadow: $ui-glass-shadow;
+}
+.#{$prefix}-tag-close-icon {
+  margin-left: 8px;
+}

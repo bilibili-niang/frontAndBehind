@@ -1,0 +1,208 @@
+/* ============================================
+   ButtonEffect - 简化版渐变按钮组件样式
+   移除伪元素，提升性能
+   ============================================ */
+
+// 渐变配色映射
+$gradient-maps: (
+  blue: (
+    start: #667eea,
+    end: #06b6d4
+  ),
+  purple: (
+    start: #8b5cf6,
+    end: #ec4899
+  ),
+  orange: (
+    start: #f97316,
+    end: #eab308
+  ),
+  green: (
+    start: #10b981,
+    end: #84cc16
+  ),
+  pink: (
+    start: #ec4899,
+    end: #f97316
+  ),
+  cyan: (
+    start: #06b6d4,
+    end: #3b82f6
+  ),
+  rainbow: (
+    start: #667eea,
+    end: #f5576c
+  )
+);
+
+// 基础按钮样式
+.button-effect {
+  --button-effect-bg: linear-gradient(135deg, var(--ui-accent-gradient-start), var(--ui-accent-gradient-end));
+  --button-effect-shadow-hover: var(--ui-accent-shadow-hover);
+  --button-effect-focus: var(--ice-color-primary-400);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ice-color-primary-text, #ffffff);
+  background: var(--button-effect-bg);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  /* 尺寸变体 */
+  &--small {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  &--default {
+    height: 44px;
+    padding: 0 24px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+
+  &--large {
+    height: 52px;
+    padding: 0 32px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+
+  /* 圆角变体 */
+  &--round {
+    border-radius: 50px;
+  }
+
+  /* 块级按钮 */
+  &--block {
+    width: 100%;
+  }
+
+  /* Hover 状态 */
+  &:not(:disabled):not(.button-effect--disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--button-effect-shadow-hover);
+  }
+
+  /* Active 状态 */
+  &:not(:disabled):not(.button-effect--disabled):active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* 禁用/加载状态 */
+  &--disabled,
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* 加载状态 */
+  &--loading {
+    .button-effect__content {
+      opacity: 0.7;
+    }
+  }
+
+  /* 内容层 */
+  &__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* 加载动画 */
+  &__spinner {
+    display: inline-flex;
+    flex-shrink: 0;
+    z-index: 2;
+    animation: button-spin 1s linear infinite;
+    svg {
+      display: block;
+    }
+  }
+}
+
+/* 生成各渐变类型的样式 */
+@each $name, $colors in $gradient-maps {
+  .button-effect--#{'' + $name} {
+    background: linear-gradient(135deg, #{map-get($colors, start)}, #{map-get($colors, end)});
+
+    &:hover {
+      // 使用透明色，避免 Sass 弃用警告
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+  }
+}
+
+/* 彩虹渐变特殊效果 - 简化，无流光动画 */
+.button-effect--rainbow {
+  background: linear-gradient(135deg, #667eea, #764ba2, #f093fb, #f5576c);
+}
+
+/* ============================================
+   动画定义
+   ============================================ */
+
+@keyframes button-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================
+   深色模式适配
+   ============================================ */
+[theme="dark"] {
+  .button-effect {
+    color: var(--ice-color-primary-text, rgba(255, 255, 255, 0.95));
+  }
+}
+
+/* ============================================
+   无障碍支持 - 减少动画
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  .button-effect {
+    transition: none;
+    animation: none;
+
+    &__spinner {
+      animation: none;
+    }
+
+    &:not(:disabled):not(.button-effect--disabled):hover {
+      transform: none;
+    }
+
+    &:not(:disabled):not(.button-effect--disabled):active {
+      transform: none;
+    }
+  }
+
+  .button-effect--rainbow {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
+
+/* ============================================
+   焦点状态（键盘导航）
+   ============================================ */
+.button-effect:focus-visible {
+  outline: 2px solid var(--button-effect-focus);
+  outline-offset: 2px;
+}
