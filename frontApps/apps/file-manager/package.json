@@ -1,0 +1,81 @@
+{
+  "name": "@pkg/file-manager",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "fileManageFront:dev": "vite --host",
+    "fileManageFront:dev:server": "pnpm -C ../../.. file-manager-server:dev",
+    "fileManageFront:dev:electron": "concurrently -k \"pnpm -C ../../.. file-manager-server:dev\" \"vite --host --port 5174\" \"wait-on http://localhost:30999/api/health http://localhost:5174 && electron .\"",
+    "build": "vite build",
+    "build:server": "pnpm -C ../../.. file-manager-server:build",
+    "build:electron": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
+    "preview": "vite preview",
+    "type-check": "vue-tsc --build --force",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix"
+  },
+  "type": "module",
+  "main": "src/electron/main.cjs",
+  "description": "文件管理子应用 - 迁移自 fileManagementForElectron",
+  "build": {
+    "appId": "com.pkg.filemanager",
+    "productName": "FileManager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "src/electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "@pkg/core": "workspace:*",
+    "@pkg/file-utils": "workspace:*",
+    "@pkg/ui": "workspace:*",
+    "ant-design-vue": "^4.2.6",
+    "axios": "^1.6.7",
+    "echarts": "^5.5.1",
+    "lodash-es": "^4.17.21",
+    "mammoth": "^1.11.0",
+    "monaco-editor": "^0.55.1",
+    "pdfjs-dist": "^4.10.38",
+    "pinia": "^2.1.7",
+    "plyr": "^3.8.4",
+    "qrcode": "^1.5.4",
+    "qrcode.vue": "^3.8.0",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/lodash-es": "^4.17.12",
+    "@types/node": "^20.11.20",
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-vue": "^5.0.4",
+    "@vitejs/plugin-vue-jsx": "^3.1.0",
+    "concurrently": "^9.2.1",
+    "electron": "^28.3.3",
+    "electron-builder": "^26.8.1",
+    "sass": "^1.69.7",
+    "typescript": "~5.3.3",
+    "vite": "^5.2.0",
+    "vite-plugin-electron": "^0.29.1",
+    "vite-plugin-electron-renderer": "^0.14.7",
+    "vite-plugin-monaco-editor": "^1.1.0",
+    "vue-tsc": "^2.0.6",
+    "wait-on": "^8.0.1"
+  }
+}

@@ -1,0 +1,164 @@
+.ice-confirm {
+	.ice-content {
+		background-color: $ui-popup-bg;
+		color: $color-text-base;
+	}
+}
+.ice-confirm .ice-confirm-body .ice-confirm-title {
+	color: $color-text-base;
+}
+.ice-confirm .ice-confirm-body .ice-confirm-content {
+	color: $color-text-base;
+}
+.#{$prefix}-modal-root .#{$prefix}-modal-wrap {
+	display: flex;
+	justify-content: center;
+	overflow: hidden;
+
+	&.#{$prefix}-modal-centered {
+		align-items: center;
+	}
+}
+.#{$prefix}-modal {
+	box-sizing: border-box;
+	color: $color-text-base;
+	font-size: inherit;
+	line-height: inherit;
+	pointer-events: none;
+	position: relative;
+	top: 100px;
+	width: auto;
+	max-width: calc(100vw - 32px);
+	margin: 0 auto;
+	padding: 0;
+	transition: none;
+
+	.#{$prefix}-modal-content {
+		border-radius: 10px;
+		padding: 0;
+		background-color: $ui-popup-bg;
+		border: 1px solid $ui-glass-border;
+		box-shadow: $ui-glass-shadow-hover;
+
+		.jsf_form {
+			// 弹窗中表单容器的最大高度（与顶部偏移一致）
+			max-height: calc(100vh - (var(--ice-modal-offset-top, 100px) + var(--ice-modal-offset-extra, 160px)));
+		}
+	}
+
+	.#{$prefix}-modal-header {
+		background-color: inherit;
+		border-bottom: none;
+		color: $color-text-base;
+		padding: 12px;
+		border-radius: 10px 10px 0 0;
+		margin-bottom: 0;
+		display: flex;
+		align-items: center;
+	}
+
+	.#{$prefix}-modal-title {
+		color: inherit;
+		font-size: 17px;
+		font-weight: bold;
+		width: auto;
+		padding: 2px 8px;
+		border-radius: $ui-border-radius;
+		background-color: transparent;
+		border: none;
+	}
+
+	.#{$prefix}-modal-close {
+		color: $color-text-secondary;
+		border-radius: 4px;
+		box-sizing: border-box;
+		top: 12px;
+		right: 12px;
+		z-index: 10;
+		width: 28px;
+		height: 28px;
+
+		&:hover {
+			color: $color-text-base;
+			background-color: $ui-bg-hover;
+		}
+	}
+
+	.#{$prefix}-modal-close-x {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.#{$prefix}-modal-body {
+		padding: 12px 16px;
+		min-height: 68px;
+		min-width: 168px;
+		position: relative;
+		z-index: 0;
+
+		.simplebar-content {
+			padding-bottom: 0 !important;
+		}
+
+		// 内部表单两侧的padding
+		.w_object {
+
+		}
+	}
+
+	.#{$prefix}-modal-footer {
+		border-top: none;
+		padding: 12px 16px 8px;
+		margin-top: 0;
+		background-color: $ui-popup-bg;
+	}
+}
+.#{$prefix}-modal-confirm-body .#{$prefix}-modal-confirm-title {
+	color: $color-text-base;
+}
+.#{$prefix}-modal-confirm-body .#{$prefix}-modal-confirm-content {
+	color: $color-text-base;
+}
+
+.#{$prefix}-modal-wrap.ui-modal-fullscreen {
+	position: fixed;
+	inset: 0;
+	display: block;
+	overflow: hidden;
+
+	.#{$prefix}-modal {
+		position: absolute;
+		top: 0 !important;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		width: 100vw !important;
+		max-width: 100vw !important;
+		height: 100vh;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+
+	.#{$prefix}-modal-content {
+		height: 100vh;
+		min-height: 100vh;
+		border-radius: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.#{$prefix}-modal-header,
+	.#{$prefix}-modal-footer {
+		flex-shrink: 0;
+	}
+
+	.#{$prefix}-modal-body {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		padding: 0;
+	}
+}

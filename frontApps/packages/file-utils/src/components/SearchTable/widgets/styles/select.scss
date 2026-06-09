@@ -1,0 +1,31 @@
+.btp__filter .btp__filter-item .btp__filter-widget {
+  .v-select {
+    .v-field {
+      background: transparent;
+      
+      &--focused {
+        border-color: rgb(var(--v-theme-primary)) !important;
+        box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+      }
+    }
+    
+    .v-field__input {
+      font-size: 14px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+      min-height: 28px;
+    }
+    
+    .v-field__append-inner {
+      .v-icon {
+        color: rgb(var(--v-theme-on-background));
+        opacity: 0.7;
+        
+        &--active {
+          color: rgb(var(--v-theme-primary));
+          opacity: 1;
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+.#{$prefix}-radio-wrapper .#{$prefix}-radio-checked .#{$prefix}-radio-inner {
+	background-color: $color-primary;
+	border-color: $color-primary;
+}
+
+.#{$prefix}-radio-wrapper:hover .#{$prefix}-radio-wrapper,
+.#{$prefix}-radio-wrapper:hover .#{$prefix}-radio-inner {
+	border-color: $color-primary;
+}
+
+.#{$prefix}-radio-wrapper {
+	margin-inline-end: 16px;
+	color: $color-text-secondary;
+}
+
+.#{$prefix}-radio-wrapper.ui-liquid-glass-surface {
+	border-radius: $ui-border-radius;
+	padding: 2px 8px;
+}
+
+.#{$prefix}-radio-inner {
+	background-color: $ui-glass-bg;
+	border-color: $ui-glass-border;
+	box-shadow: $ui-glass-shadow;
+}

@@ -1,0 +1,270 @@
+// ==================== SuperUtils 微交互系统 ====================
+// 版本: 1.0.0
+// 日期: 2026-04-11
+// 用途: 提供统一的组件微交互效果(按钮、列表、输入框等)
+
+
+// ==================== 按钮交互(Button Interactions) ====================
+
+/**
+ * 标准按钮增强效果
+ */
+.ice-btn {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: transform $duration-fast $ease-default,
+              box-shadow $duration-fast $ease-default,
+              border-color $duration-fast $ease-default,
+              background-color $duration-fast $ease-default;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      120deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 255, 255, 0.18) 48%,
+      rgba(255, 255, 255, 0) 78%
+    );
+    transform: translateX(-120%);
+    transition: transform $duration-normal $ease-default;
+  }
+
+  &:hover {
+    transform: translateY(-1px) rotateX(2deg) rotateY(-3deg);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+
+    &::before {
+      transform: translateX(120%);
+    }
+  }
+
+  &:active {
+    transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(0.97);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+  }
+}
+
+/**
+ * 主要操作按钮
+ */
+.btn-primary {
+  &:hover {
+    box-shadow: 0 4px 12px $color-primary-alpha-30;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 2px 4px rgba(25, 118, 210, 0.2);
+  }
+}
+
+// ==================== 列表项交互(List Item Interactions) ====================
+
+/**
+ * 可点击列表项
+ */
+.ice-menu-item,
+.list-item,
+.file-name-wrapper,
+.history-item,
+.category-item {
+  transition: background-color $duration-fast $ease-default,
+              transform $duration-fast $ease-default;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  &:active {
+    transform: scale(0.995);
+  }
+}
+
+// ==================== 卡片交互(Card Interactions) ====================
+
+/**
+ * 标准卡片悬浮效果
+ */
+.ice-card {
+  transition: box-shadow $duration-normal $ease-default,
+              transform $duration-normal $ease-default;
+
+  &:hover {
+    box-shadow: $shadow-lg;
+    transform: translateY(-2px);
+  }
+}
+
+/**
+ * 统计卡片悬浮增强
+ */
+.stat-card:hover {
+  .stat-icon {
+    animation: pulse-icon 0.6s ease-out;
+  }
+}
+
+@keyframes pulse-icon {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+// ==================== 表格交互(Table Interactions) ====================
+
+/**
+ * 数据表格行交互
+ */
+.ice-table-tbody > tr {
+  transition: background-color $duration-fast $ease-default;
+
+  &:hover > td {
+    background-color: $table-row-hover-bg !important;
+  }
+}
+
+// ==================== 对话框/模态框(Dialog/Modal Interactions) ====================
+
+/**
+ * 对话框进入动画
+ */
+.ice-modal {
+  &-content {
+    animation: modal-enter $duration-normal $ease-out;
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+// ==================== Snackbar/Toast通知 ====================
+
+/**
+ * 轻提示进入动画
+ */
+.ice-message {
+  &-notice {
+    animation: message-slide-down $duration-slow $ease-bounce;
+  }
+}
+
+@keyframes message-slide-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%) scale(0.95);
+  }
+  60% {
+    transform: translateY(10px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// ==================== 标签页(Tab)交互 ====================
+
+/**
+ * 标签页切换动画
+ */
+.ice-tabs {
+  .ice-tabs-tab {
+    transition: color $duration-fast $ease-default,
+                background-color $duration-fast $ease-default;
+
+    &:hover {
+      color: $color-primary;
+    }
+
+    &.ice-tabs-tab-active {
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  .ice-tabs-ink-bar {
+    transition: all $duration-slow $ease-spring;
+  }
+}
+
+// ==================== 图标交互(Icon Interactions) ====================
+
+/**
+ * 图标按钮悬浮旋转(适用于刷新等图标)
+ */
+.icon-rotate-hover {
+  transition: transform $duration-normal $ease-default;
+
+  &:hover {
+    transform: rotate(180deg);
+  }
+}
+
+/**
+ * 图标点击缩放
+ */
+.icon-scale-click {
+  transition: transform $duration-fast $ease-default;
+
+  &:active {
+    transform: scale(0.85);
+  }
+}
+
+/**
+ * 加载中图标旋转
+ */
+.icon-spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+// ==================== 展开收起(Accordion/Collapse) ====================
+
+/**
+ * 展开/收起箭头旋转
+ */
+.expand-icon {
+  transition: transform $duration-normal $ease-default;
+
+  &.expanded {
+    transform: rotate(180deg);
+  }
+}
+
+// ==================== 无障碍与减少动画偏好(Accessibility) ====================
+
+/**
+ * 尊重用户的"减少动画"偏好设置
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :focus-visible {
+    box-shadow: 0 0 0 2px $color-primary !important;
+  }
+}

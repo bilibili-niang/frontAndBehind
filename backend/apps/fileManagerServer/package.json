@@ -1,0 +1,31 @@
+{
+  "name": "@pkg/file-manager-server",
+  "version": "1.0.0",
+  "scripts": {
+    "fileManagerBehind:Dev": "tsx watch src/main.ts",
+    "fileManagerBehind:Dev:quiet": "tsx watch src/main.ts 2>nul",
+    "build": "tsc",
+    "fileManagerStart": "node dist/main.js",
+    "fileManagerStart:quiet": "node dist/main.js 2>nul",
+    "test:api": "tsx src/test/runTests.ts",
+    "test": "node --test src/services/.test/*.test.ts",
+    "test:watch": "node --test --watch src/services/.test/*.test.ts"
+  },
+  "main": "dist/main.js",
+  "description": "Backend server for Super Utils",
+  "dependencies": {
+    "@koa/cors": "^4.0.0",
+    "@koa/multer": "^4.0.0",
+    "chokidar": "^3.5.3",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.34.5",
+    "sql.js": "^1.14.1",
+    "ws": "^8.18.1"
+  },
+  "devDependencies": {
+    "@types/koa-router": "^7.4.8",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^20.10.4",
+    "tsx": "^4.7.0"
+  }
+}

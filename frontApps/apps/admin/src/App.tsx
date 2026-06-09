@@ -1,0 +1,29 @@
+import { BaseApp } from '@pkg/core'
+import { defineComponent, onMounted } from 'vue'
+import { RouterView } from 'vue-router'
+import '@pkg/styles'
+import './app.scss'
+import { initTheme } from '@/composables/theme'
+import './styles/tailwindcss.css'
+import './styles/common.scss'
+import { createDebugLogger, DebugPanel } from '@pkg/debug'
+
+export default defineComponent({
+  name: 'App',
+  setup() {
+    // 初始化主题（优先本地存储；否则跟随系统偏好）
+    initTheme()
+
+    // 初始化调试日志捕获
+    onMounted(() => {
+      createDebugLogger()
+    })
+
+    return () => (
+      <BaseApp>
+        <RouterView/>
+        <DebugPanel />
+      </BaseApp>
+    )
+  },
+})

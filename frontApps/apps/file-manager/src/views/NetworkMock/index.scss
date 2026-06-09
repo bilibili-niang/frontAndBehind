@@ -1,0 +1,108 @@
+
+.network-mock {
+  padding: 0;
+  min-height: 100%;
+}
+
+.server-address {
+  display: inline-flex;
+  align-items: center;
+  padding: $spacing-sm $spacing-lg;
+  background: $color-bg-secondary;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  border: 1px solid $border-color;
+
+  &:hover {
+    background: $color-primary-alpha-08;
+    border-color: $color-primary-alpha-30;
+
+    .copy-icon {
+      color: $color-primary;
+    }
+  }
+
+  .address-text {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: $text-color-primary;
+    letter-spacing: 0.5px;
+  }
+
+  .copy-icon {
+    transition: color 0.2s ease;
+  }
+}
+
+.mock-card {
+  overflow: visible;
+
+  &__title {
+    font-size: 1.1rem;
+    font-weight: 500;
+    padding: $spacing-md $spacing-lg;
+    border-bottom: 1px solid $border-color;
+  }
+}
+
+.route-item {
+  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-xs;
+  position: relative;
+  background: var(--surface-color, #ffffff);
+
+  &:hover {
+    background-color: $color-primary-alpha-08;
+  }
+}
+
+.route-actions {
+  position: absolute;
+  top: $spacing-md;
+  right: $spacing-md;
+  display: flex;
+  gap: $spacing-sm;
+  z-index: 10;
+}
+
+.route-path {
+  cursor: pointer;
+  color: $color-primary;
+  transition: color 0.2s ease;
+
+  &:hover {
+    text-decoration: underline;
+    filter: brightness(1.2);
+  }
+}
+
+.route-response-card {
+  margin-top: $spacing-sm;
+  background-color: var(--surface-color, #ffffff);
+  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.response-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.response-content {
+  margin: 0;
+  padding: $spacing-md;
+  background-color: var(--surface-variant-color, #eef2f6);
+  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  border-radius: $radius-sm;
+  font-size: $font-size-sm;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: $text-color-primary;
+}
