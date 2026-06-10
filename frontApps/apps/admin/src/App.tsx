@@ -18,7 +18,8 @@ export default defineComponent({
     onMounted(() => {
       createDebugLogger()
     })
-
+    // DEBUG
+    console.log("应用部署成功")
     return () => (
       <BaseApp>
         <RouterView/>
