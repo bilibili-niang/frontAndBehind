@@ -7,6 +7,7 @@ import { initTheme } from '@/composables/theme'
 import './styles/tailwindcss.css'
 import './styles/common.scss'
 import { createDebugLogger, DebugPanel } from '@pkg/debug'
+import { Analytics } from '@vercel/analytics/vue'
 
 export default defineComponent({
   name: 'App',
@@ -23,6 +24,7 @@ export default defineComponent({
       <BaseApp>
         <RouterView/>
         <DebugPanel />
+        <Analytics />
       </BaseApp>
     )
   },
