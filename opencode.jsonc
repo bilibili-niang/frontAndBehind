@@ -5,6 +5,12 @@
       "type": "local",
       "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
       "enabled": true
+    },
+    "vercel": {
+      "type": "remote",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "bearerTokenEnvVar": "VERCEL_ACCESS_TOKEN",
+      "enabled": true
     }
   }
 }
