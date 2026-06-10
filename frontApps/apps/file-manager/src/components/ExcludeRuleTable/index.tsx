@@ -84,7 +84,7 @@ export function createExcludeRuleTable(options: ExcludeRuleTableOptions) {
     title: '索引排除规则',
     defaultDescs: '',
     titleBehind: (
-      <span style="font-size:14px;color:var(--text-secondary-color, rgba(0,0,0,.65));font-weight:400;">
+      <span style="font-size:14px;color:var(--text-secondary-color);font-weight:400;">
         支持普通字符串匹配或正则表达式。目录规则匹配目录名，路径模式匹配完整路径。
       </span>
     ),

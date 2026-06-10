@@ -25,7 +25,6 @@ export default defineComponent({
   setup() {
     const {
       baseUrl,
-      timeApiUrl,
       qrSize,
       errorCorrectionLevel,
       appendTime,
@@ -54,25 +53,32 @@ export default defineComponent({
           <a-form-item label="基础链接">
             <Input
               value={baseUrl.value}
-              onChange={(e: Event) => { baseUrl.value = (e.target as HTMLInputElement).value }}
+              onChange={(e: Event) => {
+                baseUrl.value = (e.target as HTMLInputElement).value
+              }}
               placeholder="http://172.19.102.166:8000/#/indexApp"
+              autocomplete="url"
             />
           </a-form-item>
-
+          
           <a-form-item>
             <a-switch
               checked={appendTime.value}
-              onUpdate:checked={(val: boolean) => { appendTime.value = val }}
+              onUpdate:checked={(val: boolean) => {
+                appendTime.value = val
+              }}
             />
             <span class="ml-2">拼接时间参数</span>
           </a-form-item>
-
+          
           <a-row gutter={8}>
             <a-col span={12}>
               <a-form-item label="二维码大小(px)">
                 <a-input-number
                   value={qrSize.value}
-                  onUpdate:value={(val: number) => { qrSize.value = val }}
+                  onUpdate:value={(val: number) => {
+                    qrSize.value = val
+                  }}
                   min={100}
                   max={1000}
                   class="w-full"
@@ -83,12 +89,22 @@ export default defineComponent({
               <a-form-item label="纠错级别">
                 <a-select
                   value={errorCorrectionLevel.value}
-                  onUpdate:value={(val: string) => { errorCorrectionLevel.value = val }}
+                  onUpdate:value={(val: string) => {
+                    errorCorrectionLevel.value = val
+                  }}
                 >
-                  <a-select-option value="L">低 (L)</a-select-option>
-                  <a-select-option value="M">中 (M)</a-select-option>
-                  <a-select-option value="Q">高 (Q)</a-select-option>
-                  <a-select-option value="H">最高 (H)</a-select-option>
+                  <a-select-option value="L">低
+                    (L)
+                  </a-select-option>
+                  <a-select-option value="M">中
+                    (M)
+                  </a-select-option>
+                  <a-select-option value="Q">高
+                    (Q)
+                  </a-select-option>
+                  <a-select-option value="H">最高
+                    (H)
+                  </a-select-option>
                 </a-select>
               </a-form-item>
             </a-col>
@@ -137,6 +153,7 @@ export default defineComponent({
             value={generatedUrl.value}
             disabled
             class="generated-url-input"
+            autocomplete="off"
           />
           <Button type="primary"
                   onClick={copyUrl}>
@@ -180,8 +197,9 @@ export default defineComponent({
             <ReloadOutlined/>
             生成二维码
           </Button>
-          <Button disabled={!qrDataUrl.value}
-                  onClick={downloadQrCode}>
+          <Button
+            disabled={!qrDataUrl.value}
+            onClick={downloadQrCode}>
             <DownloadOutlined/>
             下载二维码
           </Button>
@@ -198,7 +216,6 @@ export default defineComponent({
           <span>生成历史</span>
           {history.value.length > 0 && (
             <Button
-              type="text"
               danger
               size="small"
               onClick={() => {
@@ -217,7 +234,36 @@ export default defineComponent({
      */
     function renderHistoryItem(item: QrCodeHistoryItem) {
       return (
-        <a-list-item>
+        <a-list-item
+          v-slots={{
+            actions: () => (
+              <>
+                <Button
+                  type="text"
+                  size="small"
+                  onClick={() => copyHistoryUrl(item.generated_url)}
+                >
+                  <CopyOutlined/>
+                </Button>
+                <Button
+                  type="text"
+                  size="small"
+                  onClick={() => loadFromHistory(item)}
+                >
+                  <ReloadOutlined/>
+                </Button>
+                <Button
+                  type="text"
+                  danger
+                  size="small"
+                  onClick={() => deleteHistoryItem(item.id)}
+                >
+                  <DeleteOutlined/>
+                </Button>
+              </>
+            )
+          }}
+        >
           <div class="history-content">
             <div
               class="history-time">{formatHistoryTime(item.created_at)}</div>
@@ -226,30 +272,6 @@ export default defineComponent({
               {item.generated_url}
             </div>
           </div>
-          <template v-slot:actions>
-            <Button
-              type="text"
-              size="small"
-              onClick={() => copyHistoryUrl(item.generated_url)}
-            >
-              <CopyOutlined/>
-            </Button>
-            <Button
-              type="text"
-              size="small"
-              onClick={() => loadFromHistory(item)}
-            >
-              <ReloadOutlined/>
-            </Button>
-            <Button
-              type="text"
-              danger
-              size="small"
-              onClick={() => deleteHistoryItem(item.id)}
-            >
-              <DeleteOutlined/>
-            </Button>
-          </template>
         </a-list-item>
       )
     }
@@ -262,7 +284,11 @@ export default defineComponent({
         <a-card
           class="history-card"
           title={renderHistoryTitle()}
-          bodyStyle={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+          bodyStyle={{
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
         >
           {history.value.length === 0 ? (
             <div class="history-empty">
@@ -328,9 +354,9 @@ export default defineComponent({
             </a-card>
             {renderActionButtons()}
           </a-col>
-
+          
           {/* 右侧：历史记录 */}
-          <a-col xs={24} md={12} lg={14}>
+          <a-col xs={24} md={12} lg={14} class="col-right">
             {renderHistory()}
           </a-col>
         </a-row>

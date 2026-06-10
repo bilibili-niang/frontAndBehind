@@ -478,12 +478,12 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .empty-icon {
   font-size: 64px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: 16px;
 }
 
 .empty-hint {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .w-full {
@@ -529,7 +529,7 @@ onUnmounted(() => {
 .countdown-title {
   font-size: 16px;
   font-weight: 500;
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
+  color: var(--text-color);
 }
 
 .countdown-actions {
@@ -544,7 +544,7 @@ onUnmounted(() => {
 
 .remaining-label {
   font-size: 12px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: 4px;
 }
 
@@ -574,13 +574,13 @@ onUnmounted(() => {
 
 .days-unit {
   font-size: 16px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-left: 4px;
 }
 
 .countdown-info {
   font-size: 12px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .info-item {

@@ -14,7 +14,7 @@
     width: 600px;
     padding: 0;
     height: fit-content;
-    background: var(--v-color-bg-400);
+    background: var(--ice-color-bg-400);
     border-radius: 16px;
     z-index: 10;
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15),
@@ -35,7 +35,7 @@
       right: 28px;
       width: 20px;
       height: 20px;
-      background: var(--v-color-bg-400);
+      background: var(--ice-color-bg-400);
       transform: rotate(45deg);
       z-index: -1;
       box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);

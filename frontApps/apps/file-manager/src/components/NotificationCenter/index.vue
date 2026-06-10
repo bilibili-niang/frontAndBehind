@@ -194,7 +194,7 @@ function handlePageChange(page: number) {
   align-items: center;
   justify-content: center;
   padding: 32px;
-  color: var(--text-secondary-color, rgba(255, 255, 255, 0.62));
+  color: var(--text-secondary-color);
   flex: 1;
 }
 
@@ -259,15 +259,15 @@ function handlePageChange(page: number) {
 }
 
 .notification-item__summary {
-  font-size: 12px;
-  color: var(--text-secondary-color, rgba(255, 255, 255, 0.62));
-  margin-top: 4px;
+	font-size: 12px;
+	color: var(--text-secondary-color);
+	margin-top: 4px;
 }
 
 .notification-item__time {
-  font-size: 11px;
-  color: var(--text-tertiary-color, rgba(255, 255, 255, 0.48));
-  margin-top: 4px;
+	font-size: 11px;
+	color: var(--text-tertiary-color);
+	margin-top: 4px;
 }
 
 .notification-item__detail {
@@ -288,10 +288,10 @@ function handlePageChange(page: number) {
 }
 
 .detail-title {
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--text-secondary-color, rgba(255, 255, 255, 0.62));
+	font-size: 12px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: var(--text-secondary-color);
 }
 
 .detail-row {
@@ -318,7 +318,7 @@ function handlePageChange(page: number) {
 
 .detail-error-id {
   flex-shrink: 0;
-  color: var(--text-secondary-color, rgba(255, 255, 255, 0.62));
+  color: var(--text-secondary-color);
   min-width: 50px;
 }
 
@@ -341,6 +341,6 @@ function handlePageChange(page: number) {
 
 .pagination-info {
   font-size: 12px;
-  color: var(--text-secondary-color, rgba(255, 255, 255, 0.62));
+  color: var(--text-secondary-color);
 }
 </style>

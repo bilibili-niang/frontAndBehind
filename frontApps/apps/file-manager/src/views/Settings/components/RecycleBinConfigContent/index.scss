@@ -11,8 +11,8 @@
 .recycle-bin-config-path {
   flex: 1;
   padding: 8px 12px;
-  background: var(--background-color, #f5f5f5);
-  border: 1px solid var(--border-color, #d9d9d9);
+  background: var(--background-color);
+  border: 1px solid var(--border-color);
   border-radius: $radius-sm;
   cursor: pointer;
   transition: all $duration-fast;
@@ -22,12 +22,12 @@
   color: var(--text-color, #333);
 
   &:hover {
-    border-color: var(--primary-color, #1890ff);
+    border-color: var(--primary-color);
     background: rgba(var(--v-theme-primary), 0.08);
   }
 
   &--empty {
-    color: var(--text-secondary-color, rgba(0, 0, 0, 0.45));
+    color: var(--text-secondary-color);
     font-style: italic;
   }
 }
@@ -35,6 +35,6 @@
 .recycle-bin-config-help {
   margin-top: $spacing-sm;
   margin-bottom: 0;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   font-size: $font-size-sm;
 }

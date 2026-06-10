@@ -565,8 +565,8 @@ onMounted(async () => {
   align-items: center;
   gap: $spacing-lg;
   padding: $spacing-md $spacing-lg;
-  background: var(--surface-color, #ffffff);
-  border-bottom: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .toolbar-left { flex-shrink: 0; }
@@ -574,15 +574,15 @@ onMounted(async () => {
 .toolbar-right { flex-shrink: 0; }
 
 .service-tabs-wrapper {
-  background: var(--surface-color, #ffffff);
-  border-bottom: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
-  padding: 0 var(--file-manager-tab-content-padding, 16px);
+  background: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 var(--file-manager-tab-content-padding);
 }
 
 .docs-content {
   flex: 1;
   overflow-y: auto;
-  padding: var(--file-manager-tab-content-padding, 16px);
+  padding: var(--file-manager-tab-content-padding);
 }
 
 .docs-info-card {
@@ -598,7 +598,7 @@ onMounted(async () => {
 
 .search-results-count {
   font-size: $font-size-base;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 
   strong {
     color: rgb(var(--v-theme-primary));
@@ -614,7 +614,7 @@ onMounted(async () => {
 }
 
 .status-muted {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .empty-icon {
@@ -624,11 +624,11 @@ onMounted(async () => {
 }
 
 .empty-hint {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .base-url-hint {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   font-size: $font-size-sm;
 }
 
@@ -662,7 +662,7 @@ onMounted(async () => {
 }
 
 .api-description {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: $spacing-md;
 }
 
@@ -683,9 +683,9 @@ onMounted(async () => {
 }
 
 .request-body-schema {
-  background: var(--surface-variant-color, #eef2f6);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
+  background: var(--surface-variant-color);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
   padding: $spacing-md;
   border-radius: $radius-sm;
   font-size: $font-size-sm;
