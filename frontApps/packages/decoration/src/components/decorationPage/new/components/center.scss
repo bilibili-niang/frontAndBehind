@@ -1,5 +1,5 @@
 .decoration-center {
-  background: var(--v-color-bg-50);
+  background: var(--ice-color-bg-50);
   align-items: center;
   border-right: 1px solid var(--ui-border-color);
   display: flex;
@@ -33,7 +33,7 @@
     min-width: 28px;
     height: 28px;
     border-radius: 999px;
-    background: var(--v-color-bg-500);
+    background: var(--ice-color-bg-500);
     border: 1px solid var(--ui-border-color);
     color: var(--color-text-base);
   }
@@ -173,7 +173,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    background: var(--v-color-bg-500);
+    background: var(--ice-color-bg-500);
     border: 1px solid var(--ui-border-color);
     color: var(--color-text-base);
     cursor: pointer;
@@ -181,7 +181,7 @@
     margin-bottom: 5px;
   }
   .comp-control:hover {
-    background: var(--v-color-bg-600);
+    background: var(--ice-color-bg-600);
   }
   .comp-control.round {
     border-radius: 999px;

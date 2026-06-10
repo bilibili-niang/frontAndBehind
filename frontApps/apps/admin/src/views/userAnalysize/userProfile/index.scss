@@ -16,12 +16,12 @@
     h1 {
       font-size: 20px;
       font-weight: 600;
-      color: var(--v-color-text-primary);
+      color: var(--color-text-base);
       margin: 0;
     }
     .sub-title {
       font-size: 14px;
-      color: var(--v-color-text-secondary);
+      color: var(--color-text-secondary);
     }
   }
 
@@ -34,19 +34,19 @@
   }
 
   .stat-card {
-    background: var(--v-color-bg-50);
+    background: var(--ice-color-bg-50);
     border-radius: 8px;
     padding: 16px;
     box-shadow: 0 1px 2px rgba(0,0,0,.04);
     .stat-label {
       font-size: 12px;
-      color: var(--v-color-text-secondary);
+      color: var(--color-text-secondary);
       margin-bottom: 4px;
     }
     .stat-value {
       font-size: 24px;
       font-weight: 600;
-      color: var(--v-color-primary);
+      color: var(--ice-color-primary);
     }
   }
 
@@ -58,7 +58,7 @@
   }
 
   .chart-card {
-    background: var(--v-color-bg-50);
+    background: var(--ice-color-bg-50);
     border-radius: 8px;
     padding: 12px;
     box-shadow: 0 1px 2px rgba(0,0,0,.04);
@@ -72,7 +72,7 @@
       .chart-title {
         font-size: 16px;
         font-weight: 600;
-        color: var(--v-color-text-primary);
+        color: var(--color-text-base);
       }
       .chart-actions {
         display: flex;
@@ -96,17 +96,17 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: var(--v-color-bg-100);
+    background: var(--ice-color-bg-100);
     border-radius: 8px;
     padding: 8px;
-    .user-profile-query-label { font-size: 12px; color: var(--v-color-text-secondary); }
+    .user-profile-query-label { font-size: 12px; color: var(--color-text-secondary); }
     .#{$prefix}-select { width: 160px; }
   }
 
   /* 切换按钮 */
   .toggle-group {
     display: inline-flex;
-    border: 1px solid var(--v-color-border);
+    border: 1px solid var(--color-border-base);
     border-radius: 4px;
     overflow: hidden;
     .toggle-btn {
@@ -115,13 +115,13 @@
       border: none;
       background: transparent;
       cursor: pointer;
-      color: var(--v-color-text-secondary);
+      color: var(--color-text-secondary);
       &.active {
-        background: var(--v-color-primary-light);
-        color: var(--v-color-primary);
+        background: var(--ice-color-primary-50);
+        color: var(--ice-color-primary);
       }
       &:hover:not(.active) {
-        background: var(--v-color-bg-hover);
+        background: var(--ui-bg-hover);
       }
     }
   }

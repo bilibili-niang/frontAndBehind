@@ -1,12 +1,11 @@
-﻿import process from 'node:process'
+import process from 'node:process'
 
 export const swaggerSpec = {
   info: {
     title: process.env.PROJECT_NAME || '@pkg/file-manager-server',
     version: 'v1.0'
   },
-  basePath: '/api',
   servers: [
-    { url: '/api', description: 'API 前缀（实际请求走 /api）' }
+    { url: '/', description: 'API 前缀由后端 router.prefix 统一管理' }
   ]
 }

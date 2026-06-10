@@ -10,7 +10,7 @@ $prefix: 'ice';
 // 卡片容器 - 透明背景 + 内边距
 .exclude-rule-card {
   background: transparent;
-  border-radius: var(--ice-border-radius-lg, 8px);
+  border-radius: var(--ice-border-radius-lg);
 
   .#{$prefix}-card-head {
     border-bottom: 1px solid var(--color-border-split);

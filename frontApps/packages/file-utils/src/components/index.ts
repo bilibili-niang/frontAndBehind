@@ -11,9 +11,6 @@ export { default as ConfirmDialog } from './ConfirmDialog/index.vue'
 // MonacoEditor 组件
 export { default as MonacoEditor } from './MonacoEditor/index.vue'
 
-// SearchTable 组件
-export { default as SearchTable } from './SearchTable/index.tsx'
-
 // 组件类型定义
 export interface FileIconProps {
   extension: string
@@ -26,12 +23,4 @@ export interface ConfirmDialogProps {
   confirmText?: string
   cancelText?: string
   type?: 'info' | 'warning' | 'error' | 'success'
-}
-
-export interface SearchTableColumn {
-  key: string
-  title: string
-  width?: number | string
-  sortable?: boolean
-  render?: (row: any) => any
 }

@@ -660,7 +660,6 @@ const SearchTable = defineComponent({
                   <strong class="btp__summary">正在查找中，请稍候...</strong>
                 ) : successRef.value ? (
                   <strong class="btp__summary">
-                    <Icon class="color-success" name="ok-bold" style="margin-right:4px;"></Icon>
                     <span>共查找到 {pagination.total || dataSourceRef.value.length} 条数据</span>
                     {dataSource.value.length > 1 ? (
                       <span>

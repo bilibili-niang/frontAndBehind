@@ -138,17 +138,17 @@ $prefix: 'ice';
   --ui-glass-blur: 0px;
 
   /* 背景 50-950 映射（宿主若提供 v-color-bg-* 将自动使用） */
-  --ice-color-bg-50: var(--v-color-bg-50, #fdfdfd);
-  --ice-color-bg-100: var(--v-color-bg-100, #fcfcfc);
-  --ice-color-bg-200: var(--v-color-bg-200, #fafafa);
-  --ice-color-bg-300: var(--v-color-bg-300, #ffffff);
-  --ice-color-bg-400: var(--v-color-bg-400, #f6f6f6);
-  --ice-color-bg-500: var(--v-color-bg-500, #f2f2f2);
-  --ice-color-bg-600: var(--v-color-bg-600, #f1f3f5);
-  --ice-color-bg-700: var(--v-color-bg-700, #e9ecef);
-  --ice-color-bg-800: var(--v-color-bg-800, #dee2e6);
-  --ice-color-bg-900: var(--v-color-bg-900, #dde1e3);
-  --ice-color-bg-950: var(--v-color-bg-950, #d8d8d8);
+  --ice-color-bg-50: var(--v-color-bg-50);
+  --ice-color-bg-100: var(--v-color-bg-100);
+  --ice-color-bg-200: var(--v-color-bg-200);
+  --ice-color-bg-300: var(--v-color-bg-300);
+  --ice-color-bg-400: var(--v-color-bg-400);
+  --ice-color-bg-500: var(--v-color-bg-500);
+  --ice-color-bg-600: var(--v-color-bg-600);
+  --ice-color-bg-700: var(--v-color-bg-700);
+  --ice-color-bg-800: var(--v-color-bg-800);
+  --ice-color-bg-900: var(--v-color-bg-900);
+  --ice-color-bg-950: var(--v-color-bg-950);
 }
 
 /* 基础元素默认文本颜色（低优先级，便于宿主覆盖） */

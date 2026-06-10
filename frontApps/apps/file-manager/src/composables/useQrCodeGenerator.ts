@@ -143,10 +143,11 @@ export function useQrCodeGenerator() {
     try {
       const response = await configApi.getQrcodeHistory(50)
       if (response.success) {
-        history.value = response.history
+        history.value = Array.isArray(response.data?.records) ? response.data.records : []
       }
     } catch (error) {
       console.error('加载历史记录失败:', error)
+      history.value = []
     }
   }
 

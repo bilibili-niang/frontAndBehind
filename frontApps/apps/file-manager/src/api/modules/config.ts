@@ -195,7 +195,7 @@ export const configApi = {
   /**
    * 获取二维码历史
    */
-  async getQrcodeHistory(limit: number = 50): Promise<{ success: boolean; history: any[] }> {
+  async getQrcodeHistory(limit: number = 50): Promise<{ success: boolean; data: { records: any[] } }> {
     return request({ path: `/api/config/qrcode-history?limit=${limit}` })
   },
 
