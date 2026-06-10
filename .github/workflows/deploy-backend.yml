@@ -43,7 +43,7 @@ jobs:
       # ===== 2. 服务器上装依赖 + 重启 PM2 =====
       - name: Install deps and restart PM2
         uses: appleboy/ssh-action@v1.0.3
-        envs:
+        env:
           ENV_FILE_CONTENT: ${{ secrets.SERVER_ENV_FILE }}
           PM2_APP_NAME: ${{ secrets.SERVER_PM2_APP_NAME }}
         with:
