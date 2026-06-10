@@ -4,9 +4,9 @@ import { RouterView } from 'vue-router'
 import '@pkg/styles'
 import './app.scss'
 import { initTheme } from '@/composables/theme'
+import './styles/tailwindcss.css'
 import './styles/common.scss'
 import { createDebugLogger, DebugPanel } from '@pkg/debug'
-import { Analytics } from '@vercel/analytics/vue'
 
 export default defineComponent({
   name: 'App',
@@ -18,13 +18,11 @@ export default defineComponent({
     onMounted(() => {
       createDebugLogger()
     })
-    // DEBUG
-    console.log("应用部署成功")
+
     return () => (
       <BaseApp>
         <RouterView/>
         <DebugPanel />
-        <Analytics />
       </BaseApp>
     )
   },

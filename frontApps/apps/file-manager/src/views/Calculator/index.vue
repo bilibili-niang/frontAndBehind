@@ -306,21 +306,21 @@ onMounted(() => {
 .calculator-display {
   text-align: right;
   padding: 20px;
-  background: var(--surface-color, #ffffff);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   margin-bottom: 16px;
 
   .expression {
     font-size: 16px;
-    color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+    color: var(--text-secondary-color);
     min-height: 24px;
   }
 
   .result {
     font-size: 32px;
     font-weight: 500;
-    color: var(--text-color, rgba(0, 0, 0, 0.88));
+    color: var(--text-color);
   }
 }
 
@@ -359,7 +359,7 @@ onMounted(() => {
 
 .history-time {
   font-size: 12px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: 2px;
 }
 
@@ -368,16 +368,16 @@ onMounted(() => {
 }
 
 .history-expression {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .history-equals {
   margin: 0 4px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .history-result {
   font-weight: 500;
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
+  color: var(--text-color);
 }
 </style>

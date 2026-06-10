@@ -390,8 +390,8 @@ onMounted(() => {
   align-items: center;
   cursor: pointer;
   padding: $spacing-md $spacing-lg;
-  background: var(--surface-color, #ffffff);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
   border-radius: $radius-md;
 
   .address-text {
@@ -403,7 +403,7 @@ onMounted(() => {
 .section-title {
   font-weight: $font-weight-medium;
   font-size: $font-size-base;
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
+  color: var(--text-color);
 }
 
 .mb-2 {
@@ -426,8 +426,8 @@ onMounted(() => {
 .response-content {
   white-space: pre-wrap;
   word-break: break-all;
-  background: var(--surface-variant-color, #eef2f6);
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
+  background: var(--surface-variant-color);
+  color: var(--text-color);
   padding: $spacing-md;
   border-radius: $radius-sm;
   font-size: $font-size-sm;
@@ -442,7 +442,7 @@ onMounted(() => {
 
 .copy-icon-inline {
   margin-left: $spacing-sm;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   cursor: pointer;
 }
 

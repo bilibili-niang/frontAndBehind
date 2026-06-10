@@ -203,7 +203,7 @@
 
   &.\--focus::before {
     border-color: var(--ice-color-primary);
-    box-shadow: 0 0 0 2px rgba(var(--ice-color-primary-rgb, 22, 119, 255), 0.2);
+    box-shadow: 0 0 0 2px rgba(var(--ice-color-primary-rgb), 0.2);
   }
 }
 

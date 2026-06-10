@@ -26,11 +26,11 @@
 */
 html[theme="light"] {
   /* 纯白背景 */
-  background-color: var(--v-color-bg-300);
+  background-color: var(--ice-color-bg-300);
 }
 html[theme="dark"] {
   /* 深色背景，接近 Vuetify dark 背景 */
-  background-color: var(--v-color-bg-600);
+  background-color: var(--ice-color-bg-600);
 }
 html {
   overflow: hidden;

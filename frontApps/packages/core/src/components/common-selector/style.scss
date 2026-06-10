@@ -34,8 +34,8 @@
     flex-wrap: nowrap;
     align-items: center;
     .icon {
-      height: var(--ui-component-height, 36px);
-      width: var(--ui-component-height, 36px);
+      height: var(--ui-component-height);
+      width: var(--ui-component-height);
       margin: 0 0 0 2px;
       flex-shrink: 0;
       display: flex;
@@ -62,8 +62,8 @@
       font-size: 18px;
       top: 50%;
       transform: translateY(-50%);
-      height: var(--ui-component-height, 36px);
-      width: var(--ui-component-height, 36px);
+      height: var(--ui-component-height);
+      width: var(--ui-component-height);
     }
     .success-icon {
       color: #27ae60;

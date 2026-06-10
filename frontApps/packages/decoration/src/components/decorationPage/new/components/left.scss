@@ -4,7 +4,7 @@
   overflow: hidden; /* 使用 ScrollContainer 控制滚动 */
   display: flex;
   flex-direction: column;
-  background: var(--v-color-bg-300);
+  background: var(--ice-color-bg-300);
   .property-tabs-container {
     display: flex;
     flex: 1;
@@ -28,7 +28,7 @@
 
   /* 组件卡片（限定在左侧面板作用域） */
   .comp-card {
-    background: var(--v-color-bg-200);
+    background: var(--ice-color-bg-200);
     border: 1px solid var(--ui-border-color);
     border-radius: 8px;
     overflow: hidden;
@@ -42,7 +42,7 @@
 
     .comp-card__thumb {
       height: 72px;
-      background: var(--v-color-bg-400);
+      background: var(--ice-color-bg-400);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -52,7 +52,7 @@
       width: 36px;
       height: 24px;
       border-radius: 4px;
-      background: var(--v-color-bg-500);
+      background: var(--ice-color-bg-500);
     }
 
     .comp-card__meta {
@@ -110,13 +110,13 @@
     margin-bottom: 5px;
     border-radius: 6px;
     color: var(--color-text-base);
-    background: var(--v-color-bg-300);
+    background: var(--ice-color-bg-300);
     border: 1px solid var(--ui-border-color);
     cursor: pointer;
     transition: background .15s, border-color .15s;
   }
   .layer-item:hover {
-    background: var(--v-color-bg-200);
+    background: var(--ice-color-bg-200);
   }
   .layer-item.--active {
     background: var(--ice-color-primary-50);
@@ -161,13 +161,13 @@
     justify-content: center;
     border: 1px solid var(--ui-border-color);
     border-radius: 8px;
-    background: var(--v-color-bg-200);
+    background: var(--ice-color-bg-200);
     color: var(--color-text-secondary);
     cursor: pointer;
     transition: background .15s, color .15s, border-color .15s;
   }
   .segmented__item:hover {
-    background: var(--v-color-bg-100);
+    background: var(--ice-color-bg-100);
     color: var(--color-text-base);
   }
   .segmented__item.--active {

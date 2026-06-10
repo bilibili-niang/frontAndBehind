@@ -3,29 +3,20 @@
   --ui-btn-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.1);
   --ui-btn-border: $ui-glass-border;
   --ui-btn-border-hover: $ui-glass-border-strong;
-  --ui-btn-primary-bg: linear-gradient(
-    135deg,
-    $color-primary-500,
-    color-mix(in oklab, $color-primary-500 85%, black 15%)
-  );
-  --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, $color-primary-500 16%, rgba(15, 23, 42, 0.08));
-  --ui-btn-danger-bg: linear-gradient(
-    135deg,
-    $color-error,
-    color-mix(in oklab, $color-error 85%, black 15%)
-  );
+  --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, var(--ice-color-primary-800) 22%, var(--ui-overlay-soft));
+  --ui-btn-danger-bg: linear-gradient(135deg,
+          $color-error,
+          color-mix(in oklab, $color-error 85%, black 15%));
   --ui-btn-danger-shadow: 0 8px 18px color-mix(in srgb, $color-error 10%, rgba(15, 23, 42, 0.08));
-  --ui-btn-danger-bg-disabled: linear-gradient(
-    135deg,
-    color-mix(in oklab, $color-error 72%, white 28%),
-    color-mix(in oklab, $color-error 60%, black 8%)
-  );
+  --ui-btn-danger-bg-disabled: linear-gradient(135deg,
+          color-mix(in oklab, $color-error 72%, white 28%),
+          color-mix(in oklab, $color-error 60%, black 8%));
 
   box-shadow: var(--ui-btn-shadow);
   border: 1px solid var(--ui-btn-border);
   border-radius: $ui-border-radius;
   transition: background-color 0.3s ease, border-color 0.3s ease,
-              box-shadow 0.3s ease, filter 0.3s ease;
+  box-shadow 0.3s ease, filter 0.3s ease;
 
   &:not(:disabled):hover {
     box-shadow: var(--ui-btn-shadow-hover);
@@ -45,33 +36,44 @@
 // 默认按钮
 .#{$prefix}-btn-default {
   background: $ui-glass-bg;
-  color: $color-text-base;
+  color: var(--color-text-base);
   box-shadow: var(--ui-btn-shadow);
+
+  span {
+    color: var(--color-text-base);
+  }
 
   &:not(:disabled):hover {
     background-color: $ui-glass-bg-hover;
-    color: $color-primary-hover;
+    color: var(--color-text-base);
   }
 
   &:not(:disabled):active {
     background-color: $ui-glass-bg-active;
-    color: $color-primary-hover;
+    color: var(--color-text-base);
   }
 
   &:disabled {
+    color: var(--color-text-base);
     opacity: 0.4;
   }
 }
 
 // 主题色按钮
 .#{$prefix}-btn-primary {
-  background: var(--ui-btn-primary-bg);
-  border-color: color-mix(in oklab, $color-primary-500 60%, white 40%);
+  background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
+  border-color: var(--ice-color-primary-900);
   box-shadow: var(--ui-btn-primary-shadow);
-  color: $color-bg-300;
+  color: var(--ice-color-primary-50);
+
+  span {
+    color: var(--ice-color-primary-50);
+  }
 
   &:not(:disabled):hover {
-    color: $color-primary-500;
+    background: linear-gradient(135deg, var(--ice-color-primary-600), var(--ice-color-primary-700));
+    border-color: var(--ice-color-primary-800);
+    color: var(--ice-color-primary-50);
   }
 
   &:not(:disabled):active {
@@ -80,28 +82,63 @@
 
   &:disabled {
     opacity: 0.55;
-    color: $color-text-disabled;
+    color: var(--ice-color-primary-50);
     filter: none;
   }
 }
 
 // 危险按钮
 .#{$prefix}-btn-dangerous {
-  background: $color-error;
-  border-color: color-mix(in oklab, $color-error 60%, white 40%);
+  background: var(--ice-color-danger);
+  border-color: var(--ice-color-danger-active);
   box-shadow: var(--ui-btn-danger-shadow);
-  color: #fff;
+  color: var(--ice-color-primary-50);
 
+  span {
+    color: var(--ice-color-primary-50);
+  }
   &:not(:disabled):hover {
-    filter: brightness(0.96);
+    background: var(--ice-color-danger-active);
+    border-color: var(--ice-color-danger-active);
+    color: var(--ice-color-primary-50);
+    filter: none;
+  }
+
+  &:not(:disabled):active {
+    filter: brightness(0.9);
   }
 
   &:disabled {
     opacity: 0.55;
-    color: rgba(255, 255, 255, 0.92);
-    border-color: color-mix(in oklab, $color-error 45%, white 55%);
-    background: var(--ui-btn-danger-bg-disabled);
+    color: var(--ice-color-primary-50);
+    border-color: var(--ice-color-danger-hover);
+    background: var(--ice-color-danger-hover);
     filter: none;
+  }
+}
+
+.#{$prefix}-btn-dangerous.#{$prefix}-btn-text,
+.#{$prefix}-btn-dangerous.#{$prefix}-btn-link {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ice-color-danger);
+
+  &:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ice-color-danger) 12%, transparent);
+    border-color: transparent;
+    color: var(--ice-color-danger-active);
+    filter: none;
+  }
+
+  &:not(:disabled):active {
+    background: color-mix(in srgb, var(--ice-color-danger) 18%, transparent);
+    color: var(--ice-color-danger-active);
+  }
+
+  &:disabled {
+    color: var(--color-text-disabled);
+    opacity: 0.55;
   }
 }
 
@@ -129,6 +166,24 @@
   }
 }
 
+// 文本按钮
+.#{$prefix}-btn-text {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-text-base);
+
+  &:not(:disabled):hover {
+    background: var(--ui-bg-hover);
+    color: var(--ice-color-primary-600);
+  }
+
+  &:disabled {
+    color: var(--color-text-disabled);
+    opacity: 0.55;
+  }
+}
+
 // 链接按钮
 .#{$prefix}-btn-link {
   color: $color-primary;
@@ -147,40 +202,5 @@
   &:disabled {
     color: $color-primary;
     opacity: 0.4;
-  }
-}
-
-// 暗色模式覆盖
-@include dark-mode {
-  .#{$prefix}-btn-default {
-    background-color: $ui-glass-bg-active;
-    color: $color-text-base;
-
-    &:not(:disabled):hover {
-      background-color: $ui-glass-bg-hover;
-    }
-
-    &:not(:disabled):active {
-      background-color: $ui-glass-bg;
-    }
-  }
-
-  .#{$prefix}-btn-dashed {
-    border: 1px dashed rgba($color-neutral, 0.8);
-
-    &:disabled {
-      border: 1px dashed rgba($color-neutral, 0.8);
-    }
-  }
-}
-
-// 减少动画偏好
-@media (prefers-reduced-motion: reduce) {
-  .#{$prefix}-btn-default,
-  .#{$prefix}-btn-primary,
-  .#{$prefix}-btn-dangerous,
-  .#{$prefix}-btn-dashed,
-  .#{$prefix}-btn-link {
-    animation: none;
   }
 }

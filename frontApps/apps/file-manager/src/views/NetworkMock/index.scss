@@ -48,11 +48,11 @@
 }
 
 .route-item {
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  border: 1px solid var(--border-color);
   border-radius: $radius-sm;
   margin-bottom: $spacing-xs;
   position: relative;
-  background: var(--surface-color, #ffffff);
+  background: var(--surface-color);
 
   &:hover {
     background-color: $color-primary-alpha-08;
@@ -81,8 +81,8 @@
 
 .route-response-card {
   margin-top: $spacing-sm;
-  background-color: var(--surface-color, #ffffff);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
@@ -96,8 +96,8 @@
 .response-content {
   margin: 0;
   padding: $spacing-md;
-  background-color: var(--surface-variant-color, #eef2f6);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background-color: var(--surface-variant-color);
+  border: 1px solid var(--border-color);
   border-radius: $radius-sm;
   font-size: $font-size-sm;
   max-height: 200px;

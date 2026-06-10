@@ -118,7 +118,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
-  background: var(--surface-variant-color, #eef2f6);
+  color: var(--text-secondary-color);
+  background: var(--surface-variant-color);
 }
 </style>

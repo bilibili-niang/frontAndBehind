@@ -26,10 +26,10 @@
 	}
 }
 .add-rule-label {
-	display: inline-block;
-	font-size: $font-size-sm;
-	font-weight: $font-weight-semibold;
-	color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  display: inline-block;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: var(--text-secondary-color);
 }
 .w-full {
 	width: 100%;
@@ -59,17 +59,17 @@
 .db-maintenance-panel {
 	margin-top: $spacing-md;
 	padding: $spacing-md;
-	border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
-	border-radius: $radius-md;
-	background: var(--surface-color, #ffffff);
+	border: 1px solid var(--border-color);
+  border-radius: $radius-md;
+  background: var(--surface-color);
 }
 .db-maintenance-meta {
-	display: flex;
-	flex-wrap: wrap;
-	gap: $spacing-lg;
-	margin-bottom: $spacing-md;
-	color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
-	font-size: $font-size-sm;
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-lg;
+  margin-bottom: $spacing-md;
+  color: var(--text-secondary-color);
+  font-size: $font-size-sm;
 }
 .db-maintenance-actions {
 	display: flex;
