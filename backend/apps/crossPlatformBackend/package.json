@@ -43,31 +43,5 @@
   ],
   "author": "iceStone",
   "license": "MIT",
-  "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger",
-  "dependencies": {
-    "@faker-js/faker": "^9.9.0",
-    "@types/koa-static": "^4.0.4",
-    "crypto-js": "^4.2.0",
-    "cz-conventional-changelog": "^3.3.0",
-    "dotenv-cli": "^8.0.0",
-    "jsonp": "^0.2.1",
-    "jsonwebtoken": "^9.0.2",
-    "koa-body": "^6.0.1",
-    "koa-mount": "^4.0.0",
-    "koa-onerror": "^4.2.0",
-    "koa-static": "^5.0.0",
-    "lodash": "^4.17.21",
-    "log4js": "^6.9.1",
-    "md5": "^2.3.0",
-    "module-alias": "^2.2.3",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@koa/router": "^12.0.0",
-    "@types/koa__router": "^12.0.0",
-    "@types/lodash": "^4.17.14",
-    "cross-env": "^7.0.3",
-    "nodemon": "^3.1.9",
-    "ts-node": "^10.9.2"
-  }
+  "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger"
 }
