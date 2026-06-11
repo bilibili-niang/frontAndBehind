@@ -18,7 +18,7 @@
     "file-manager-server:start": "pnpm i && pnpm --filter @pkg/file-manager-server fileManagerStart",
     "file-manager-server:test:api": "pnpm i && pnpm --filter @pkg/file-manager-server test:api",
     "unified-backend:dev": "pnpm i && pnpm --filter @pkg/unified-backend unifiedBehind:Dev",
-    "unified-backend:prod": "pnpm i && pnpm --filter @pkg/unified-backend unifiedBehind:Prod",
+    "unified-backend:prod": "pnpm --filter @pkg/unified-backend prod-start",
     "unified-backend:build": "pnpm i && pnpm build:packages && pnpm --filter @pkg/unified-backend build"
   },
   "keywords": [],
