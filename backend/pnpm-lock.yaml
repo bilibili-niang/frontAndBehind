@@ -128,7 +128,7 @@ importers:
         specifier: ^10.9.2
         version: 10.9.2(@types/node@20.19.42)(typescript@5.9.3)
 
-  apps/file-manager-server:
+  apps/fileManagerServer:
     dependencies:
       '@koa/cors':
         specifier: ^4.0.0
@@ -164,6 +164,76 @@ importers:
       tsx:
         specifier: ^4.7.0
         version: 4.22.4
+
+  apps/unifiedBackend:
+    dependencies:
+      '@koa/cors':
+        specifier: ^4.0.0
+        version: 4.0.0
+      '@koa/multer':
+        specifier: ^4.0.0
+        version: 4.0.0(koa@2.16.4)(multer@1.4.5-lts.2)
+      '@koa/router':
+        specifier: ^12.0.0
+        version: 12.0.2
+      cross-env:
+        specifier: ^7.0.3
+        version: 7.0.3
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
+      dotenv-cli:
+        specifier: ^8.0.0
+        version: 8.0.0
+      koa:
+        specifier: ^2.15.3
+        version: 2.16.4
+      koa-body:
+        specifier: ^6.0.1
+        version: 6.0.1
+      koa-bodyparser:
+        specifier: ^4.4.1
+        version: 4.4.1
+      koa-mount:
+        specifier: ^4.0.0
+        version: 4.2.0
+      koa-onerror:
+        specifier: ^4.2.0
+        version: 4.2.0
+      koa-static:
+        specifier: ^5.0.0
+        version: 5.0.0
+      log4js:
+        specifier: ^6.9.1
+        version: 6.9.1
+      module-alias:
+        specifier: ^2.2.3
+        version: 2.3.4
+      multer:
+        specifier: ^1.4.5-lts.1
+        version: 1.4.5-lts.2
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      tsx:
+        specifier: ^4.7.0
+        version: 4.22.4
+      ws:
+        specifier: ^8.18.1
+        version: 8.21.0
+    devDependencies:
+      '@types/koa':
+        specifier: ^2.15.0
+        version: 2.15.2
+      '@types/koa__router':
+        specifier: ^12.0.0
+        version: 12.0.5
+      '@types/node':
+        specifier: ^20.10.4
+        version: 20.19.42
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
 
   packages/shared:
     dependencies:
