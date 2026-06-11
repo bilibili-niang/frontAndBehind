@@ -14,64 +14,33 @@ importers:
       '@behind/utils':
         specifier: workspace:*
         version: link:packages/utils
-      axios:
-        specifier: ^1.11.0
-        version: 1.17.0
-      dotenv:
-        specifier: ^16.4.7
-        version: 16.6.1
-      koa:
-        specifier: ^2.15.3
-        version: 2.16.4
-      koa-bodyparser:
-        specifier: ^4.4.1
-        version: 4.4.1
-      koa-router:
-        specifier: ^12.0.1
-        version: 12.0.1
-      koa-swagger-decorator:
-        specifier: ^2.2.1
-        version: 2.2.1
-      mysql2:
-        specifier: ^3.12.0
-        version: 3.22.5(@types/node@20.19.42)
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      sequelize:
-        specifier: ^6.37.5
-        version: 6.37.8(mysql2@3.22.5(@types/node@20.19.42))
-      sequelize-typescript:
-        specifier: ^2.1.6
-        version: 2.1.6(@types/node@20.19.42)(@types/validator@13.15.10)(reflect-metadata@0.2.2)(sequelize@6.37.8(mysql2@3.22.5(@types/node@20.19.42)))
-      uuid:
-        specifier: ^11.0.5
-        version: 11.1.1
-    devDependencies:
-      '@types/koa':
-        specifier: ^2.15.0
-        version: 2.15.2
-      '@types/koa-bodyparser':
-        specifier: ^4.3.12
-        version: 4.3.13
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-
-  apps/crossPlatformBackend:
-    dependencies:
       '@faker-js/faker':
         specifier: ^9.9.0
         version: 9.9.0
-      '@types/koa-static':
-        specifier: ^4.0.4
-        version: 4.0.4
+      '@koa/cors':
+        specifier: ^4.0.0
+        version: 4.0.0
+      '@koa/multer':
+        specifier: ^4.0.0
+        version: 4.0.0(koa@2.16.4)(multer@1.4.5-lts.2)
+      '@koa/router':
+        specifier: ^12.0.0
+        version: 12.0.2
+      axios:
+        specifier: ^1.11.0
+        version: 1.17.0
+      chokidar:
+        specifier: ^3.5.3
+        version: 3.6.0
       crypto-js:
         specifier: ^4.2.0
         version: 4.2.0
       cz-conventional-changelog:
         specifier: ^3.3.0
         version: 3.3.0(@types/node@20.19.42)(typescript@5.9.3)
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
       dotenv-cli:
         specifier: ^8.0.0
         version: 8.0.0
@@ -81,18 +50,30 @@ importers:
       jsonwebtoken:
         specifier: ^9.0.2
         version: 9.0.3
+      koa:
+        specifier: ^2.15.3
+        version: 2.16.4
       koa-body:
         specifier: ^6.0.1
         version: 6.0.1
+      koa-bodyparser:
+        specifier: ^4.4.1
+        version: 4.4.1
       koa-mount:
         specifier: ^4.0.0
         version: 4.2.0
       koa-onerror:
         specifier: ^4.2.0
         version: 4.2.0
+      koa-router:
+        specifier: ^12.0.1
+        version: 12.0.1
       koa-static:
         specifier: ^5.0.0
         version: 5.0.0
+      koa-swagger-decorator:
+        specifier: ^2.2.1
+        version: 2.2.1
       lodash:
         specifier: ^4.17.21
         version: 4.18.1
@@ -105,19 +86,58 @@ importers:
       module-alias:
         specifier: ^2.2.3
         version: 2.3.4
+      multer:
+        specifier: ^1.4.5-lts.1
+        version: 1.4.5-lts.2
+      mysql2:
+        specifier: ^3.12.0
+        version: 3.22.5(@types/node@20.19.42)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      sequelize:
+        specifier: ^6.37.5
+        version: 6.37.8(mysql2@3.22.5(@types/node@20.19.42))
+      sequelize-typescript:
+        specifier: ^2.1.6
+        version: 2.1.6(@types/node@20.19.42)(@types/validator@13.15.10)(reflect-metadata@0.2.2)(sequelize@6.37.8(mysql2@3.22.5(@types/node@20.19.42)))
+      sharp:
+        specifier: ^0.34.5
+        version: 0.34.5
+      sql.js:
+        specifier: ^1.14.1
+        version: 1.14.1
+      uuid:
+        specifier: ^11.0.5
+        version: 11.1.1
+      ws:
+        specifier: ^8.18.1
+        version: 8.21.0
       zod:
         specifier: ^3.25.76
         version: 3.25.76
     devDependencies:
-      '@koa/router':
-        specifier: ^12.0.0
-        version: 12.0.2
+      '@types/koa':
+        specifier: ^2.15.0
+        version: 2.15.2
+      '@types/koa-bodyparser':
+        specifier: ^4.3.12
+        version: 4.3.13
+      '@types/koa-static':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/koa__router':
         specifier: ^12.0.0
         version: 12.0.5
       '@types/lodash':
         specifier: ^4.17.14
         version: 4.17.24
+      '@types/multer':
+        specifier: ^1.4.11
+        version: 1.4.13
+      '@types/node':
+        specifier: ^20.10.4
+        version: 20.19.42
       cross-env:
         specifier: ^7.0.3
         version: 7.0.3
@@ -127,113 +147,18 @@ importers:
       ts-node:
         specifier: ^10.9.2
         version: 10.9.2(@types/node@20.19.42)(typescript@5.9.3)
-
-  apps/fileManagerServer:
-    dependencies:
-      '@koa/cors':
-        specifier: ^4.0.0
-        version: 4.0.0
-      '@koa/multer':
-        specifier: ^4.0.0
-        version: 4.0.0(koa@2.16.4)(multer@1.4.5-lts.2)
-      chokidar:
-        specifier: ^3.5.3
-        version: 3.6.0
-      multer:
-        specifier: ^1.4.5-lts.1
-        version: 1.4.5-lts.2
-      sharp:
-        specifier: ^0.34.5
-        version: 0.34.5
-      sql.js:
-        specifier: ^1.14.1
-        version: 1.14.1
-      ws:
-        specifier: ^8.18.1
-        version: 8.21.0
-    devDependencies:
-      '@types/koa-router':
-        specifier: ^7.4.8
-        version: 7.4.9
-      '@types/multer':
-        specifier: ^1.4.11
-        version: 1.4.13
-      '@types/node':
-        specifier: ^20.10.4
-        version: 20.19.42
       tsx:
         specifier: ^4.7.0
         version: 4.22.4
-
-  apps/unifiedBackend:
-    dependencies:
-      '@koa/cors':
-        specifier: ^4.0.0
-        version: 4.0.0
-      '@koa/multer':
-        specifier: ^4.0.0
-        version: 4.0.0(koa@2.16.4)(multer@1.4.5-lts.2)
-      '@koa/router':
-        specifier: ^12.0.0
-        version: 12.0.2
-      cross-env:
-        specifier: ^7.0.3
-        version: 7.0.3
-      dotenv:
-        specifier: ^16.4.7
-        version: 16.6.1
-      dotenv-cli:
-        specifier: ^8.0.0
-        version: 8.0.0
-      koa:
-        specifier: ^2.15.3
-        version: 2.16.4
-      koa-body:
-        specifier: ^6.0.1
-        version: 6.0.1
-      koa-bodyparser:
-        specifier: ^4.4.1
-        version: 4.4.1
-      koa-mount:
-        specifier: ^4.0.0
-        version: 4.2.0
-      koa-onerror:
-        specifier: ^4.2.0
-        version: 4.2.0
-      koa-static:
-        specifier: ^5.0.0
-        version: 5.0.0
-      log4js:
-        specifier: ^6.9.1
-        version: 6.9.1
-      module-alias:
-        specifier: ^2.2.3
-        version: 2.3.4
-      multer:
-        specifier: ^1.4.5-lts.1
-        version: 1.4.5-lts.2
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      tsx:
-        specifier: ^4.7.0
-        version: 4.22.4
-      ws:
-        specifier: ^8.18.1
-        version: 8.21.0
-    devDependencies:
-      '@types/koa':
-        specifier: ^2.15.0
-        version: 2.15.2
-      '@types/koa__router':
-        specifier: ^12.0.0
-        version: 12.0.5
-      '@types/node':
-        specifier: ^20.10.4
-        version: 20.19.42
       typescript:
-        specifier: ^5.6.3
+        specifier: ^5.7.2
         version: 5.9.3
+
+  apps/crossPlatformBackend: {}
+
+  apps/fileManagerServer: {}
+
+  apps/unifiedBackend: {}
 
   packages/shared:
     dependencies:
@@ -686,9 +611,6 @@ packages:
 
   '@types/koa-compose@3.2.9':
     resolution: {integrity: sha512-BroAZ9FTvPiCy0Pi8tjD1OfJ7bgU1gQf0eR6e1Vm+JJATy9eKOG3hQMFtMciMawiSOVnLMdmUOC46s7HBhSTsA==}
-
-  '@types/koa-router@7.4.9':
-    resolution: {integrity: sha512-YibkqJrFWwwF55YtZo6dORpMj/1zfweHHIZA/qpA+2JPcVbBopAvLjejTcO1ojWAJfzf1tPC+CrPnLDuVRkUEA==}
 
   '@types/koa-send@4.1.6':
     resolution: {integrity: sha512-vgnNGoOJkx7FrF0Jl6rbK1f8bBecqAchKpXtKuXzqIEdXTDO6dsSTjr+eZ5m7ltSjH4K/E7auNJEQCAd0McUPA==}
@@ -2477,10 +2399,6 @@ snapshots:
       '@types/koa': 2.15.2
 
   '@types/koa-compose@3.2.9':
-    dependencies:
-      '@types/koa': 2.15.2
-
-  '@types/koa-router@7.4.9':
     dependencies:
       '@types/koa': 2.15.2
 
