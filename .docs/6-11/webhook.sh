@@ -92,20 +92,37 @@ echo ""
 
 # ===== [9/14] 配置国内镜像源 =====
 echo "========== [9/14] 配置国内镜像源 =========="
-npm config set registry https://mirrors.huaweicloud.com/repository/npm/
-pnpm config set registry https://mirrors.huaweicloud.com/repository/npm/
-echo "已设置 registry 为 https://mirrors.huaweicloud.com/repository/npm/"
+# 优先使用华为云镜像（已验证可用）
+MIRROR_URL="https://mirrors.huaweicloud.com/repository/npm/"
+
+# 写入根目录 .npmrc（如果不存在）
+if [ ! -f "$PROJECT_DIR/.npmrc" ]; then
+    echo "registry=$MIRROR_URL" > "$PROJECT_DIR/.npmrc"
+    echo "已创建根目录 .npmrc"
+fi
+
+# 写入 backend/.npmrc（覆盖原有 registry 配置）
+echo "registry=$MIRROR_URL" > "$PROJECT_DIR/backend/.npmrc"
+echo "已更新 backend/.npmrc"
+
+# 同时设置全局配置（兼容 pnpm 内部调用）
+npm config set registry "$MIRROR_URL"
+pnpm config set registry "$MIRROR_URL"
+
+echo "已设置 registry 为 $MIRROR_URL"
 echo ""
 
-# ===== [10/14] 安装根目录依赖 =====
-echo "========== [10/14] 安装根目录依赖 =========="
-if [ -f "$PROJECT_DIR/package.json" ]; then
-    echo "找到根目录 package.json"
-    command -v pnpm >/dev/null 2>&1 || npm install -g pnpm
-    cd "$PROJECT_DIR"
-    pnpm install || echo "pnpm install失败"
+# ===== [10/14] 安装依赖 =====
+echo "========== [10/14] 安装依赖 =========="
+command -v pnpm >/dev/null 2>&1 || npm install -g pnpm
+
+# 安装 backend workspace 依赖（这是核心）
+if [ -f "$PROJECT_DIR/backend/package.json" ]; then
+    echo "安装 backend workspace 依赖..."
+    cd "$PROJECT_DIR/backend"
+    pnpm install || echo "backend pnpm install失败"
 else
-    echo "未找到根目录 package.json"
+    echo "未找到 backend/package.json"
 fi
 echo ""
 
@@ -129,7 +146,6 @@ for APP in crossPlatformBackend fileManagerServer unifiedBackend; do
     if [ -d "$APP_DIR" ] && [ -f "$APP_DIR/package.json" ]; then
         echo "--- 构建 $APP ---"
         cd "$APP_DIR"
-        pnpm install
         pnpm build 2>&1
     else
         echo "$APP 目录或 package.json 不存在，跳过"
