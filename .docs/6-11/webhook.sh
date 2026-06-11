@@ -1,7 +1,7 @@
 #!/bin/bash
 # set -e  # 任一命令失败即退出（按需启用）
 
-echo "========== [1/13] 开始部署 =========="
+echo "========== [1/14] 开始部署 =========="
 date
 
 # ===== 配置 =====
@@ -17,13 +17,13 @@ echo "仓库地址: $REPO_URL"
 echo "分支: $BRANCH"
 echo ""
 
-# ===== [2/13] 检查SSH配置 =====
-echo "========== [2/13] 检查SSH配置 =========="
+# ===== [2/14] 检查SSH配置 =====
+echo "========== [2/14] 检查SSH配置 =========="
 ls -la ~/.ssh/ 2>/dev/null || echo "~/.ssh 目录不存在"
 echo ""
 
-# ===== [3/13] 测试SSH连接到Gitee =====
-echo "========== [3/13] 测试Gitee SSH连接 =========="
+# ===== [3/14] 测试SSH连接到Gitee =====
+echo "========== [3/14] 测试Gitee SSH连接 =========="
 ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts 2>/dev/null || echo "ssh-keyscan可能失败"
 echo "--- 测试SSH连接 ---"
 GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" ssh -T git@gitee.com 2>&1
@@ -40,8 +40,8 @@ else
 fi
 echo ""
 
-# ===== [4/13] 检查项目目录 =====
-echo "========== [4/13] 检查项目目录 =========="
+# ===== [4/14] 检查项目目录 =====
+echo "========== [4/14] 检查项目目录 =========="
 if [ -d "$PROJECT_DIR" ]; then
     echo "项目目录已存在"
 else
@@ -49,15 +49,15 @@ else
 fi
 echo ""
 
-# ===== [5/13] 创建/进入项目目录 =====
-echo "========== [5/13] 创建/进入项目目录 =========="
+# ===== [5/14] 创建/进入项目目录 =====
+echo "========== [5/14] 创建/进入项目目录 =========="
 mkdir -p "$PROJECT_DIR" || { echo "创建目录失败"; exit 1; }
 cd "$PROJECT_DIR" || { echo "进入目录失败"; exit 1; }
 echo "当前目录（已进入）: $(pwd)"
 echo ""
 
-# ===== [6/13] Git相关操作 =====
-echo "========== [6/13] Git操作 =========="
+# ===== [6/14] Git相关操作 =====
+echo "========== [6/14] Git操作 =========="
 
 if [ -d ".git" ]; then
     # 情况1：有.git目录，拉取最新代码
@@ -76,13 +76,13 @@ else
 fi
 echo ""
 
-# ===== [7/13] 查看项目结构 =====
-echo "========== [7/13] 查看项目结构 =========="
+# ===== [7/14] 查看项目结构 =====
+echo "========== [7/14] 查看项目结构 =========="
 ls -la
 echo ""
 
-# ===== [8/13] 检查Node环境 =====
-echo "========== [8/13] 检查Node环境 =========="
+# ===== [8/14] 检查Node环境 =====
+echo "========== [8/14] 检查Node环境 =========="
 which node || echo "node未找到"
 node --version || echo "node执行失败"
 which npm || echo "npm未找到"
@@ -90,8 +90,15 @@ npm --version || echo "npm执行失败"
 which pnpm || echo "pnpm未找到"
 echo ""
 
-# ===== [9/13] 安装根目录依赖 =====
-echo "========== [9/13] 安装根目录依赖 =========="
+# ===== [9/14] 配置国内镜像源 =====
+echo "========== [9/14] 配置国内镜像源 =========="
+npm config set registry https://mirrors.huaweicloud.com/repository/npm/
+pnpm config set registry https://mirrors.huaweicloud.com/repository/npm/
+echo "已设置 registry 为 https://mirrors.huaweicloud.com/repository/npm/"
+echo ""
+
+# ===== [10/14] 安装根目录依赖 =====
+echo "========== [10/14] 安装根目录依赖 =========="
 if [ -f "$PROJECT_DIR/package.json" ]; then
     echo "找到根目录 package.json"
     command -v pnpm >/dev/null 2>&1 || npm install -g pnpm
@@ -102,8 +109,8 @@ else
 fi
 echo ""
 
-# ===== [10/13] 构建依赖包 =====
-echo "========== [10/13] 构建依赖包 =========="
+# ===== [11/14] 构建依赖包 =====
+echo "========== [11/14] 构建依赖包 =========="
 if [ -f "$PROJECT_DIR/backend/package.json" ]; then
     cd "$PROJECT_DIR/backend"
     echo "构建 @behind/common 和 @behind/utils"
@@ -113,8 +120,8 @@ else
 fi
 echo ""
 
-# ===== [11/13] 构建后端项目 =====
-echo "========== [11/13] 构建后端项目 =========="
+# ===== [12/14] 构建后端项目 =====
+echo "========== [12/14] 构建后端项目 =========="
 
 # 统一使用绝对路径，避免 cd 嵌套出错
 for APP in crossPlatformBackend fileManagerServer unifiedBackend; do
@@ -130,8 +137,8 @@ for APP in crossPlatformBackend fileManagerServer unifiedBackend; do
 done
 echo ""
 
-# ===== [12/13] 重启 PM2 服务 =====
-echo "========== [12/13] 重启 PM2 服务 =========="
+# ===== [13/14] 重启 PM2 服务 =====
+echo "========== [13/14] 重启 PM2 服务 =========="
 if [ -f "$PROJECT_DIR/backend/apps/unifiedBackend/ecosystem.config.cjs" ]; then
     cd "$PROJECT_DIR/backend/apps/unifiedBackend"
     echo "重启 unified-backend 服务"
@@ -142,6 +149,6 @@ else
 fi
 echo ""
 
-# ===== [13/13] 完成 =====
-echo "========== [13/13] 部署完成 =========="
+# ===== [14/14] 完成 =====
+echo "========== [14/14] 部署完成 =========="
 date
