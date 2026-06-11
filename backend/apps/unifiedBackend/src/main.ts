@@ -25,9 +25,10 @@ async function startServer() {
   }
 
   const app = createUnifiedApp()
-  
-  app.listen(PORT, () => {
-    console.log(`[Unified Backend] Server started on http://localhost:${PORT}`)
+
+  // 显式监听 0.0.0.0，确保 IPv4 外部访问可达
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Unified Backend] Server started on http://0.0.0.0:${PORT}`)
     console.log(`[Unified Backend] Environment: ${process.env.NODE_ENV || 'development'}`)
   })
 }
