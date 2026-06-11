@@ -83,13 +83,12 @@ echo "========== [8/8] 重启服务 =========="
 if command -v pm2 &> /dev/null; then
     echo "使用 PM2 重启服务..."
     
-    # 创建 PM2 配置文件（如果不存在）
-    if [ ! -f "$APP_DIR/ecosystem.config.cjs" ]; then
-        cat > "$APP_DIR/ecosystem.config.cjs" << EOF
+    # 每次都重新生成 PM2 配置文件（覆盖旧文件，确保路径正确）
+    cat > "$APP_DIR/ecosystem.config.cjs" << EOF
 module.exports = {
   apps: [{
     name: 'crossPlatformBackend',
-    script: './dist/main.js',
+    script: './dist/src/main.js',
     cwd: '$APP_DIR',
     instances: 1,
     autorestart: true,
@@ -101,8 +100,7 @@ module.exports = {
   }]
 }
 EOF
-        echo "已创建 PM2 配置文件"
-    fi
+    echo "已更新 PM2 配置文件"
     
     cd "$APP_DIR"
     pm2 restart ecosystem.config.cjs 2>&1 || pm2 start ecosystem.config.cjs 2>&1

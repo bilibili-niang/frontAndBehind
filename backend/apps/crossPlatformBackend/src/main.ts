@@ -23,7 +23,7 @@ setupGlobalErrorHandler({
 
 // 应用启动函数
 const startServer = () => {
-  app.listen(Number(env.PORT), () => {
+  app.listen(Number(env.PORT), '0.0.0.0',() => {
     // 清除一下控制台
     // process.stdout.write('\x1Bc')
     info(`Server is running at http://localhost:${env.PORT}`)
