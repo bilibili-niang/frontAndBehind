@@ -4,6 +4,7 @@
   "scripts": {
     "unifiedBehind:Dev": "cross-env NODE_ENV=development dotenv -e .env tsx watch src/main.ts",
     "unifiedBehind:Prod": "cross-env NODE_ENV=production dotenv -e .env node dist/main.js",
+    "prod-start": "node scripts/prod-start.js",
     "build": "tsc"
   },
   "main": "dist/main.js",
