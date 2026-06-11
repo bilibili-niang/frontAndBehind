@@ -1,5 +1,6 @@
 import net from 'net'
 import { execSync } from 'child_process'
+import os from 'os'
 
 /**
  * 检测指定端口是否可用（未被占用）
@@ -34,31 +35,48 @@ export function isPortAvailable(port: number): Promise<boolean> {
 /**
  * 获取占用指定端口的进程 PID
  *
- * 在 Windows 系统上通过执行 `netstat -ano | findstr :{port} | findstr LISTENING`
- * 命令获取处于 LISTENING 状态的端口的 PID。
- *
- * **注意**：此函数仅在 Windows 平台有效，依赖 `netstat` 和 `findstr` 命令
+ * - Windows: `netstat -ano | findstr :{port} | findstr LISTENING`
+ * - Linux/macOS: `lsof -i :{port} -t` 或 `ss -tlnp`
  *
  * @param port - 目标端口号
  * @returns 占用该端口的进程 PID，若端口未被占用或命令执行失败则返回 `null`
- *
- * @example
- * ```ts
- * const pid = getPortPid(3000)
- * if (pid !== null) {
- *   console.log(`端口 3000 被进程 ${pid} 占用`)
- * }
- * ```
  */
 export function getPortPid(port: number): number | null {
+  const platform = os.platform()
   try {
-    const output = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf8' })
-    const lines = output.trim().split('\n')
+    let output: string
+    if (platform === 'win32') {
+      output = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf8' })
+    } else {
+      // Linux/macOS
+      try {
+        // 优先使用 lsof
+        output = execSync(`lsof -i :${port} -t 2>/dev/null`, { encoding: 'utf8' })
+      } catch {
+        // 回退到 ss
+        try {
+          output = execSync(`ss -tlnp 'sport = :${port}' 2>/dev/null`, { encoding: 'utf8' })
+        } catch {
+          // 最后回退到 netstat（部分系统安装了）
+          output = execSync(`netstat -tlnp 2>/dev/null | grep :${port}`, { encoding: 'utf8' })
+        }
+      }
+    }
+
+    const lines = output.trim().split('\n').filter(Boolean)
     for (const line of lines) {
-      const parts = line.trim().split(/\s+/)
-      if (parts.length >= 5) {
-        const pid = parseInt(parts[4], 10)
+      // 尝试从不同输出格式中提取 PID
+      // lsof 输出就是 PID 数字
+      if (platform !== 'win32') {
+        const pid = parseInt(line.trim().split(/\s+/)[0], 10)
         if (!isNaN(pid)) return pid
+      } else {
+        // Windows netstat: TCP    0.0.0.0:30888    0.0.0.0:0    LISTENING    12345
+        const parts = line.trim().split(/\s+/)
+        if (parts.length >= 5) {
+          const pid = parseInt(parts[4], 10)
+          if (!isNaN(pid)) return pid
+        }
       }
     }
   } catch {
@@ -70,27 +88,20 @@ export function getPortPid(port: number): number | null {
 /**
  * 强制终止指定 PID 的进程
  *
- * 在 Windows 上通过执行 `taskkill /F /PID {pid}` 强制结束进程。
- * `/F` 参数表示强制终止，无需等待进程确认。
- *
- * **注意**：此函数仅在 Windows 平台有效，需要管理员权限才能终止系统级进程
+ * - Windows: `taskkill /F /PID {pid}`
+ * - Linux/macOS: `kill -9 {pid}`
  *
  * @param pid - 目标进程的 PID（Process ID）
  * @returns 进程成功终止返回 `true`，进程不存在或无权限终止则返回 `false`
- *
- * @example
- * ```ts
- * const success = killProcess(12345)
- * if (success) {
- *   console.log('进程已终止')
- * } else {
- *   console.log('终止失败，可能进程不存在或权限不足')
- * }
- * ```
  */
 export function killProcess(pid: number): boolean {
   try {
-    execSync(`taskkill /F /PID ${pid}`)
+    const platform = os.platform()
+    if (platform === 'win32') {
+      execSync(`taskkill /F /PID ${pid}`)
+    } else {
+      execSync(`kill -9 ${pid}`)
+    }
     return true
   } catch {
     return false
@@ -106,20 +117,6 @@ export function killProcess(pid: number): boolean {
  * @param port - 等待释放的目标端口号
  * @param maxWaitMs - 最大等待时间（毫秒），默认 5000ms（5秒）
  * @returns Promise<boolean> 在超时前端口释放返回 `true`，超时仍未释放返回 `false`
- *
- * @example
- * ```ts
- * // 先终止占用端口的进程，再等待端口释放
- * const pid = getPortPid(3000)
- * if (pid) killProcess(pid)
- *
- * const released = await waitForPortRelease(3000, 10000)
- * if (released) {
- *   myServer.listen(3000)
- * } else {
- *   console.error('端口 10 秒内未释放')
- * }
- * ```
  */
 export async function waitForPortRelease(port: number, maxWaitMs = 5000): Promise<boolean> {
   const start = Date.now()
