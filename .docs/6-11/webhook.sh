@@ -96,7 +96,9 @@ module.exports = {
     max_memory_restart: '1G',
     env: {
       NODE_ENV: 'production'
-    }
+    },
+    // 加载 .env 环境变量文件
+    env_file: '$APP_DIR/.env'
   }]
 }
 EOF
