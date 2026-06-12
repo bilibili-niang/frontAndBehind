@@ -11,7 +11,7 @@ export default defineComponent({
       return (
         <div class="jsf-ui">
           <Input
-            class="btp__filter-widget"
+            class="st-filter-field"
             {...props.config}
             type="text"
             prefix={props.label}

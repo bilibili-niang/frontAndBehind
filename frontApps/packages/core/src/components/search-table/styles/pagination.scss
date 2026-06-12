@@ -1,91 +1,112 @@
-// $color-bg-50: #555;
+// 分页组件样式覆盖
 .#{$prefix}-pagination {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  color: $color-text-base;
-  font-size: 14px;
-  font-variant: tabular-nums;
-  line-height: 1.5715;
-  list-style: none;
-  font-feature-settings: "tnum";
-  .#{$prefix}-pagination-item {
-    border-color: $color-border-base;
-    background: $color-bg-50;
-    border-radius: 4px;
-    a {
-      color: $color-text-base;
-    }
-    &:hover {
-      border-color: $color-primary;
-      a {
-        color: $color-primary;
-      }
-    }
-  }
-  .#{$prefix}-pagination-item-active {
-    background: $color-primary;
-    border-color: $color-primary;
-    border-width: 1px;
-    a {
-      color: $color-text-primary-bg;
-      font-weight: 600;
-    }
-    &:hover {
-      background: $color-primary-hover;
-      border-color: $color-primary-hover;
-      a {
-        color: $color-text-primary-bg;
-      }
-    }
-  }
-  .#{$prefix}-pagination-prev .#{$prefix}-pagination-item-link,
-  .#{$prefix}-pagination-next .#{$prefix}-pagination-item-link {
-    background-color: $color-bg-50;
-    border: 1px solid $color-border-base;
-    border-radius: 4px;
-  }
-  .#{$prefix}-pagination-disabled .#{$prefix}-pagination-item-link,
-  .#{$prefix}-pagination-disabled:hover .#{$prefix}-pagination-item-link {
-    color: $color-text-disabled;
-    border: 1px solid $color-border-base;
-  }
-  .#{$prefix}-pagination-prev .#{$prefix}-pagination-item-link,
-  .#{$prefix}-pagination-next .#{$prefix}-pagination-item-link {
-    color: $color-text-base;
-  }
-  .#{$prefix}-pagination-jump-prev .#{$prefix}-pagination-item-container .#{$prefix}-pagination-item-ellipsis,
-  .#{$prefix}-pagination-jump-next .#{$prefix}-pagination-item-container .#{$prefix}-pagination-item-ellipsis {
-    color: $color-text-disabled;
-  }
-  .#{$prefix}-pagination-options .#{$prefix}-select-selector {
-    background-color: $color-bg-50 !important;
-    height: initial !important;
-    border-radius: 4px !important;
-  }
-  .#{$prefix}-pagination-options-quick-jumper {
-    margin-left: 16px;
-    input {
-      background-color: $color-bg-50;
-      border-color: $color-border-base;
-      color: inherit;
-      font-weight: 500;
-      border-radius: 4px;
-      &:hover {
-        border-color: $color-primary;
-      }
-      &:focus {
-        box-shadow: 0 0 0 4px $color-primary-02;
-      }
-    }
-  }
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	color: var(--color-text-secondary);
+	font-size: 13px;
+	font-variant: tabular-nums;
+	line-height: 1.5;
+	list-style: none;
+	font-feature-settings: "tnum";
+
+	.#{$prefix}-pagination-item {
+		border-color: var(--ui-border-color);
+		background: var(--ui-bg);
+		border-radius: var(--radius-sm);
+
+		a {
+			color: var(--color-text-base);
+		}
+
+		&:hover {
+			border-color: var(--ice-color-primary);
+
+			a {
+				color: var(--ice-color-primary);
+			}
+		}
+	}
+
+	.#{$prefix}-pagination-item-active {
+		background: var(--ice-color-primary);
+		border-color: var(--ice-color-primary);
+		border-width: 1px;
+
+		a {
+			color: #fff;
+			font-weight: 600;
+		}
+
+		&:hover {
+			background: var(--ice-color-primary-500);
+			border-color: var(--ice-color-primary-500);
+
+			a {
+				color: #fff;
+			}
+		}
+	}
+
+	.#{$prefix}-pagination-prev .#{$prefix}-pagination-item-link,
+	.#{$prefix}-pagination-next .#{$prefix}-pagination-item-link {
+		background-color: var(--ui-bg);
+		border: 1px solid var(--ui-border-color);
+		border-radius: var(--radius-sm);
+	}
+
+	.#{$prefix}-pagination-disabled .#{$prefix}-pagination-item-link,
+	.#{$prefix}-pagination-disabled:hover .#{$prefix}-pagination-item-link {
+		color: var(--color-text-disabled);
+		border: 1px solid var(--ui-border-color);
+	}
+
+	.#{$prefix}-pagination-prev .#{$prefix}-pagination-item-link,
+	.#{$prefix}-pagination-next .#{$prefix}-pagination-item-link {
+		color: var(--color-text-base);
+	}
+
+	.#{$prefix}-pagination-jump-prev .#{$prefix}-pagination-item-container .#{$prefix}-pagination-item-ellipsis,
+	.#{$prefix}-pagination-jump-next .#{$prefix}-pagination-item-container .#{$prefix}-pagination-item-ellipsis {
+		color: var(--color-text-disabled);
+	}
+
+	.#{$prefix}-pagination-options .#{$prefix}-select-selector {
+		background-color: var(--ui-bg) !important;
+		height: initial !important;
+		border-radius: var(--radius-sm) !important;
+	}
+
+	.#{$prefix}-pagination-options-quick-jumper {
+		margin-left: 16px;
+
+		input {
+			background-color: var(--ui-bg);
+			border-color: var(--ui-border-color);
+			color: inherit;
+			font-weight: 500;
+			border-radius: var(--radius-sm);
+
+			&:hover {
+				border-color: var(--ice-color-primary);
+			}
+
+			&:focus {
+				box-shadow: 0 0 0 3px var(--ice-color-primary-50);
+			}
+		}
+	}
 }
+
+// 排序列表头样式
 .ice-table-wrapper .ice-table-thead th.ice-table-column-sort {
-  background: $color-bg-100;
-  &:hover {
-    background: $color-bg-100;
-  }
+	background: var(--ui-bg);
+
+	&:hover {
+		background: var(--ui-bg);
+	}
 }
+
 .ice-table-wrapper .ice-table-thead th.ice-table-column-has-sorters:hover {
-  background: $color-bg-100;
+	background: var(--ui-bg);
 }
