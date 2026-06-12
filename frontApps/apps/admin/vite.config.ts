@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import topLevelAwait from 'vite-plugin-top-level-await'
+import { workflow } from 'workflow/vite'
 import config from './package.json'
 
 import postCssPxToRem from 'postcss-pxtorem'
@@ -39,6 +40,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       // TODO tailwindcss 配置
       tailwindcss(),
+      workflow(),
       vue({
         template: {
           compilerOptions: {

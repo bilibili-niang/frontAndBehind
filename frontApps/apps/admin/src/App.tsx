@@ -14,15 +14,18 @@ export default defineComponent({
     // 初始化主题（优先本地存储；否则跟随系统偏好）
     initTheme()
 
-    // 初始化调试日志捕获
-    onMounted(() => {
-      createDebugLogger()
-    })
+    // 调试日志捕获：仅在开发模式启用，build-only 打包时通过 import.meta.env.DEV 被 Vite tree-shake 掉
+    if (import.meta.env.DEV) {
+      onMounted(() => {
+        createDebugLogger()
+      })
+    }
 
     return () => (
       <BaseApp>
         <RouterView/>
-        <DebugPanel />
+        {/* 调试工具面板：仅开发模式可见，避免生产环境暴露调试入口 */}
+        {import.meta.env.DEV ? <DebugPanel /> : null}
         {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
         <Analytics mode="auto" />
         <SpeedInsights/>
