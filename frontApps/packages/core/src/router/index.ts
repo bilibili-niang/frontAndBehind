@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, type RouteRecordRaw, type NavigationGuardNext } from 'vue-router'
+import { createRouter, createWebHashHistory, type RouteRecordRaw, type NavigationGuardNext } from 'vue-router'
 
 import BasicLayout, { BasicLayoutException } from '../components/layouts/basic-layout'
 import PageView from '../components/layouts/page-view'
@@ -32,8 +32,8 @@ export type IRoute = RouteRecordRaw & {
   }
 }
 const router = createRouter({
-  // 使用 Vite 注入的 BASE_URL 作为路由 base，确保与构建/开发的前缀一致
-  history: createWebHistory(import.meta.env.BASE_URL),
+  // 使用 hash 路由：URL 形如 /#/login，刷新时浏览器只请求 /，避免 Vercel 把 /login 当作静态资源返回 404
+  history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/login',
