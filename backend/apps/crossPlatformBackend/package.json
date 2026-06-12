@@ -8,7 +8,7 @@
   },
   "scripts": {
     "========== 开发命令 ==========": "",
-    "adminBehind:dev": "cross-env NODE_ENV=local dotenv -e .env nodemon ./src/main.ts",
+    "adminBehind:dev": "cross-env NODE_ENV=development dotenv -e .env.development nodemon ./src/main.ts",
     "dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
     "========== 生产命令 ==========": "",
     "start": "cross-env NODE_ENV=production dotenv -e .env node ./dist/main.js",

@@ -1,6 +1,7 @@
 import { addAliases } from 'module-alias'
 import dotenv from 'dotenv'
 import path from 'path'
+import fs from 'fs'
 import { setupGlobalErrorHandler } from '@behind/utils'
 
 // 配置路径别名，需要在项目的入口
@@ -12,7 +13,19 @@ import '@/config/db'
 import { info, error } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
 
-const env = dotenv.config().parsed
+// 根据 NODE_ENV 加载对应的环境变量文件
+const NODE_ENV = process.env.NODE_ENV || 'development'
+const envPath = path.resolve(__dirname, `../.env.${NODE_ENV}`)
+
+// 如果特定环境文件存在，优先加载；否则加载默认 .env
+let env: any
+if (fs.existsSync(envPath)) {
+  env = dotenv.config({ path: envPath }).parsed
+  info(`加载环境变量文件: .env.${NODE_ENV}`)
+} else {
+  env = dotenv.config().parsed
+  info('加载默认环境变量文件: .env')
+}
 
 // 设置全局错误处理器，将错误日志输出到 .log 目录
 setupGlobalErrorHandler({
