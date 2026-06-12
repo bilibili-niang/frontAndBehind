@@ -1,4 +1,4 @@
-import { DatabaseService } from '../services/databaseService';
+import { DatabaseService } from '../services/databaseService'
 
 export interface ExcludeRule {
   id: number;
@@ -12,10 +12,11 @@ export interface ExcludeRule {
 }
 
 export class ExcludeRuleRepository {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) {
+  }
 
   async findAll(): Promise<ExcludeRule[]> {
-    return this.db.getExcludeRules();
+    return this.db.getExcludeRules()
   }
 
   async create(rule: {
@@ -31,7 +32,7 @@ export class ExcludeRuleRepository {
       description: rule.description,
       is_regex: rule.is_regex,
       priority: rule.priority
-    });
+    })
   }
 
   async update(id: number, updates: {
@@ -41,10 +42,10 @@ export class ExcludeRuleRepository {
     is_regex?: boolean;
     priority?: number;
   }): Promise<number> {
-    return this.db.updateExcludeRule(id, updates);
+    return this.db.updateExcludeRule(id, updates)
   }
 
   async deleteOne(id: number): Promise<number> {
-    return this.db.deleteExcludeRule(id);
+    return this.db.deleteExcludeRule(id)
   }
 }

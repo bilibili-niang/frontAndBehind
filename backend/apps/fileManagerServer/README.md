@@ -4,15 +4,15 @@ Backend server for **Super Utils** — 文件管理本地服务端，基于 Koa 
 
 ## 技术栈
 
-| 类别 | 技术 |
-|------|------|
-| 运行时 | Node.js >= 18 |
-| 框架 | Koa 2 |
-| ORM | Sequelize + sequelize-typescript |
-| 数据库 | SQLite（开发）/ MySQL（生产可选） |
-| 文档 | koa-swagger-decorator（Swagger JSON 自动生成） |
-| 文件监听 | chokidar |
-| 进程管理 | tsx（开发热重载） |
+| 类别   | 技术                                       |
+|------|------------------------------------------|
+| 运行时  | Node.js >= 18                            |
+| 框架   | Koa 2                                    |
+| ORM  | Sequelize + sequelize-typescript         |
+| 数据库  | SQLite（开发）/ MySQL（生产可选）                  |
+| 文档   | koa-swagger-decorator（Swagger JSON 自动生成） |
+| 文件监听 | chokidar                                 |
+| 进程管理 | tsx（开发热重载）                               |
 
 ## 目录结构
 
@@ -60,11 +60,11 @@ pnpm install
 
 ### 环境变量
 
-| 变量 | 默认值 | 说明 |
-|------|--------|------|
-| `PORT` | `3000` | 服务监听端口 |
+| 变量           | 默认值                        | 说明          |
+|--------------|----------------------------|-------------|
+| `PORT`       | `3000`                     | 服务监听端口      |
 | `DB_STORAGE` | `./src/data/superutils.db` | SQLite 文件路径 |
-| `NODE_ENV` | `development` | 环境标识 |
+| `NODE_ENV`   | `development`              | 环境标识        |
 
 > 开发环境无需手动创建 `.env`，`dotenv` 会自动加载。
 
@@ -75,6 +75,7 @@ pnpm run fileManagerDev
 ```
 
 启动流程：
+
 1. 端口检查与抢占（自动终止占用进程）
 2. 初始化数据库（自动建表 + 迁移）
 3. 启动 Koa 应用，加载所有路由
@@ -103,14 +104,14 @@ http://localhost:3000/swagger-json
 
 ### 业务域与路由前缀
 
-| 业务域 | 路由前缀 | 说明 |
-|---------|----------|------|
-| 文件索引 | `/api/files` | 文件索引、分类查询、统计、清理 |
-| 内容检索 | `/api/files/content` | 内容索引、全文检索 |
-| 历史记录 | `/api/history` | 搜索历史、访问历史、调试日志 |
-| 应用配置 | `/api/config` | window_state、app_config、file_open_config |
-| 工具 | `/api/config` | 计算器、二维码、倒计时（历史遗留路径） |
-| API 文档 | `/api/config/api-docs` | API 文档与 Mock 路由 |
+| 业务域    | 路由前缀                   | 说明                                       |
+|--------|------------------------|------------------------------------------|
+| 文件索引   | `/api/files`           | 文件索引、分类查询、统计、清理                          |
+| 内容检索   | `/api/files/content`   | 内容索引、全文检索                                |
+| 历史记录   | `/api/history`         | 搜索历史、访问历史、调试日志                           |
+| 应用配置   | `/api/config`          | window_state、app_config、file_open_config |
+| 工具     | `/api/config`          | 计算器、二维码、倒计时（历史遗留路径）                      |
+| API 文档 | `/api/config/api-docs` | API 文档与 Mock 路由                          |
 
 > ⚠️ `tools` 和 `api-docs` 域的路由当前错误注册在 `/api/config/` 下，重构后将修正为 `/api/tools/` 和 `/api/api-docs/`。
 

@@ -3,8 +3,8 @@
  * @description 通用键值对存储，用于保存应用级别的配置项（如主题、语言、偏好设置等）。
  * @table app_config — 应用配置表
  */
-import { Column, DataType, Table } from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+import { Column, DataType, Table } from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'app_config'
@@ -17,7 +17,7 @@ export default class AppConfig extends BaseModelBigInt {
     allowNull: false,
     unique: true
   })
-  declare configKey: string;
+  declare configKey: string
 
   /** 配置值（TEXT 存储） */
   @Column({
@@ -25,7 +25,7 @@ export default class AppConfig extends BaseModelBigInt {
     field: 'config_value',
     allowNull: true
   })
-  declare configValue: string | null;
+  declare configValue: string | null
 
   /** 配置项描述 */
   @Column({
@@ -33,5 +33,5 @@ export default class AppConfig extends BaseModelBigInt {
     field: 'description',
     allowNull: true
   })
-  declare description: string | null;
+  declare description: string | null
 }

@@ -10,9 +10,9 @@ import {
   Table,
   BelongsTo,
   ForeignKey,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
-import File from './file';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
+import File from './file'
 
 /** 缩略图类型枚举 */
 export enum ThumbnailType {
@@ -43,7 +43,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     field: 'file_id',
     allowNull: false,
   })
-  declare fileId: bigint;
+  declare fileId: bigint
 
   /** 缩略图文件路径 */
   @Column({
@@ -51,7 +51,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     field: 'thumbnail_path',
     allowNull: false,
   })
-  declare thumbnailPath: string;
+  declare thumbnailPath: string
 
   /** 缩略图类型：image | video */
   @Column({
@@ -59,7 +59,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     field: 'thumbnail_type',
     allowNull: false,
   })
-  declare thumbnailType: ThumbnailType;
+  declare thumbnailType: ThumbnailType
 
   /** 缩略图宽度（像素） */
   @Column({
@@ -68,7 +68,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 200,
   })
-  declare width: number;
+  declare width: number
 
   /** 缩略图高度（像素） */
   @Column({
@@ -77,7 +77,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 200,
   })
-  declare height: number;
+  declare height: number
 
   /** 缩略图文件大小（字节） */
   @Column({
@@ -86,7 +86,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare fileSize: number;
+  declare fileSize: number
 
   /** 缩略图格式：webp | jpeg | png */
   @Column({
@@ -95,7 +95,7 @@ export default class FileThumbnail extends BaseModelBigInt {
     allowNull: false,
     defaultValue: ThumbnailFormat.WEBP,
   })
-  declare format: ThumbnailFormat;
+  declare format: ThumbnailFormat
 
   /** 原始文件大小（字节），用于记录生成缩略图前的文件大小 */
   @Column({
@@ -104,9 +104,9 @@ export default class FileThumbnail extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare originalSize: bigint;
+  declare originalSize: bigint
 
   /** 关联的文件实体 */
   @BelongsTo(() => File, { foreignKey: 'fileId', onDelete: 'CASCADE' })
-  declare file: File;
+  declare file: File
 }

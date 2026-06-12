@@ -2,7 +2,11 @@ import { routeConfig, responses, body, z } from 'koa-swagger-decorator'
 
 import { OkRes } from '../common/responseType'
 import { Context } from 'koa'
-import { fileFavoriteSequelizeRepo, fileAccessHistorySequelizeRepo, searchHistorySequelizeRepo } from '../../repository/sequelize'
+import {
+  fileFavoriteSequelizeRepo,
+  fileAccessHistorySequelizeRepo,
+  searchHistorySequelizeRepo
+} from '../../repository/sequelize'
 import { HistoryService } from '../../services/historyService'
 import type { PageRequest } from '../../types/pagination'
 

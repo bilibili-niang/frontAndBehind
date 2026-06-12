@@ -4,8 +4,8 @@ import {
   body,
   z
 } from 'koa-swagger-decorator'
-import {OkRes} from '../common/responseType'
-import {Context} from 'koa'
+import { OkRes } from '../common/responseType'
+import { Context } from 'koa'
 import {
   normalizePaginationQuery
 } from '@behind/common'
@@ -40,7 +40,7 @@ class FileIndexController {
   private historyService = new HistoryService()
   private fileService = FileService.getInstance()
   private thumbnailService = ThumbnailService.getInstance()
-  
+
   /** 获取文件分类计数 */
   @routeConfig({
     method: 'get',
@@ -51,9 +51,9 @@ class FileIndexController {
   @responses(OkRes)
   async getFileCounts(ctx: Context) {
     const data = await this.fileIndexService.getFileCounts()
-    ctx.body = {success: true, data}
+    ctx.body = { success: true, data }
   }
-  
+
   /** 文件检索 */
   @routeConfig({
     method: 'get',
@@ -82,7 +82,8 @@ class FileIndexController {
     if (maxSize) options.maxSize = parseInt(String(maxSize), 10) * 1024 * 1024
     if (directoryPaths) {
       const raw = (ctx.request as any)?.body?.directoryPaths || directoryPaths
-      const parsed = (Array.isArray(raw) ? raw : String(raw).split('||')).map((item: string) => String(item).trim()).filter(Boolean)
+      const parsed = (Array.isArray(raw) ? raw : String(raw).split('||')).map((item: string) => String(item).trim())
+                                                                         .filter(Boolean)
       if (parsed.length > 0) options.directoryPaths = parsed
     }
     if (directoryKeyword) options.directoryKeyword = String(directoryKeyword).trim()
@@ -99,7 +100,7 @@ class FileIndexController {
       }
     }
   }
-  
+
   /** 按分类获取文件 */
   @routeConfig({
     method: 'get',
@@ -125,11 +126,12 @@ class FileIndexController {
       directoryKeyword
     } = ctx.query as any
     const pg = normalizePaginationQuery(page, pageSize, 50)
-    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim()).filter(Boolean) : undefined
+    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
+                                                        .filter(Boolean) : undefined
     const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
-    ctx.body = {success: true, data}
+    ctx.body = { success: true, data }
   }
-  
+
   /** 获取目录建议 */
   @routeConfig({
     method: 'get',
@@ -144,9 +146,9 @@ class FileIndexController {
       limit = '100'
     } = ctx.query as any
     const data = await this.fileIndexService.getDirectorySuggestions(String(keyword), parseInt(String(limit), 10) || 100)
-    ctx.body = {success: true, data}
+    ctx.body = { success: true, data }
   }
-  
+
   /** 获取可用磁盘列表 */
   @routeConfig({
     method: 'get',
@@ -157,9 +159,9 @@ class FileIndexController {
   @responses(OkRes)
   async getDrives(ctx: Context) {
     const drives = getAvailableDrives()
-    ctx.body = {success: true, data: {drives}}
+    ctx.body = { success: true, data: { drives } }
   }
-  
+
   /** 获取目录树节点 */
   @routeConfig({
     method: 'get',
@@ -178,11 +180,11 @@ class FileIndexController {
         path: drive,
         isLeaf: false
       }))
-      ctx.body = {success: true, data: {nodes}}
+      ctx.body = { success: true, data: { nodes } }
       return
     }
     const normalizedParent = parent.length === 2 && parent[1] === ':' ? `${parent}\\` : parent
-    const dirents = fs.readdirSync(normalizedParent, {withFileTypes: true})
+    const dirents = fs.readdirSync(normalizedParent, { withFileTypes: true })
     const nodes = dirents
       .filter((entry: fs.Dirent) => entry.isDirectory())
       .map((entry: fs.Dirent) => {
@@ -196,9 +198,9 @@ class FileIndexController {
       })
       .sort((a: any, b: any) => a.label.localeCompare(b.label, 'zh-CN'))
       .slice(0, 300)
-    ctx.body = {success: true, data: {nodes}}
+    ctx.body = { success: true, data: { nodes } }
   }
-  
+
   /** 启动索引 */
   @routeConfig({
     method: 'post',
@@ -206,7 +208,7 @@ class FileIndexController {
     summary: '启动索引',
     tags: ['files']
   })
-  @body(z.object({paths: z.array(z.string()).optional()}))
+  @body(z.object({ paths: z.array(z.string()).optional() }))
   @responses(OkRes)
   async startIndex(ctx: Context, args: any) {
     const paths = Array.isArray(args?.body?.paths) && args.body.paths.length > 0 ? args.body.paths : ['C:\\']
@@ -216,7 +218,7 @@ class FileIndexController {
       message: 'Indexing started'
     }
   }
-  
+
   /** 停止索引 */
   @routeConfig({
     method: 'post',
@@ -232,7 +234,7 @@ class FileIndexController {
       message: 'Indexing stopped'
     }
   }
-  
+
   /** 获取索引进度 */
   @routeConfig({
     method: 'get',
@@ -243,9 +245,9 @@ class FileIndexController {
   @responses(OkRes)
   async getIndexProgress(ctx: Context) {
     const data = await this.fileService.getIndexingProgress()
-    ctx.body = {success: true, data}
+    ctx.body = { success: true, data }
   }
-  
+
   /** 获取搜索历史 */
   @routeConfig({
     method: 'get',
@@ -256,14 +258,14 @@ class FileIndexController {
   @responses(OkRes)
   async getSearchHistory(ctx: Context) {
     const limit = parseInt(String(ctx.query.limit || '10'), 10) || 10
-    const result = await this.historyService.getSearchHistory(limit);
-    
+    const result = await this.historyService.getSearchHistory(limit)
+
     ctx.body = {
       success: true,
-      data: {history: result}
+      data: { history: result }
     }
   }
-  
+
   /** 新增搜索历史 */
   @routeConfig({
     method: 'post',
@@ -277,7 +279,7 @@ class FileIndexController {
   }))
   @responses(OkRes)
   async saveSearchHistory(ctx: Context, args: any) {
-    const {query, searchType} = args.body || {}
+    const { query, searchType } = args.body || {}
     if (!query) {
       ctx.status = 400
       ctx.body = {
@@ -287,9 +289,9 @@ class FileIndexController {
       return
     }
     await this.historyService.saveSearchHistory(query, searchType || 'filename', 0)
-    ctx.body = {success: true}
+    ctx.body = { success: true }
   }
-  
+
   /** 删除搜索历史 */
   @routeConfig({
     method: 'delete',
@@ -301,9 +303,9 @@ class FileIndexController {
   async deleteSearchHistory(ctx: Context) {
     const id = parseInt(String((ctx.params as any)?.id), 10)
     await this.historyService.deleteSearchHistory(id)
-    ctx.body = {success: true}
+    ctx.body = { success: true }
   }
-  
+
   /** 获取内容索引统计 */
   @routeConfig({
     method: 'get',
@@ -314,9 +316,9 @@ class FileIndexController {
   @responses(OkRes)
   async getContentStats(ctx: Context) {
     const stats = await this.fileContentSearchService.getContentIndexStats()
-    ctx.body = {success: true, data: stats}
+    ctx.body = { success: true, data: stats }
   }
-  
+
   /** 打开文件 */
   @routeConfig({
     method: 'post',
@@ -324,10 +326,10 @@ class FileIndexController {
     summary: '打开文件',
     tags: ['files']
   })
-  @body(z.object({filePath: z.string()}))
+  @body(z.object({ filePath: z.string() }))
   @responses(OkRes)
   async openFile(ctx: Context, args: any) {
-    const {filePath} = args.body || {}
+    const { filePath } = args.body || {}
     if (!filePath) {
       ctx.status = 400
       ctx.body = {
@@ -337,9 +339,9 @@ class FileIndexController {
       return
     }
     const content = await this.fileService.openFile(filePath)
-    ctx.body = {success: true, data: {content}}
+    ctx.body = { success: true, data: { content } }
   }
-  
+
   /** 获取文件内容 */
   @routeConfig({
     method: 'get',
@@ -362,10 +364,10 @@ class FileIndexController {
     const content = await this.fileService.openFile(filePath)
     ctx.body = {
       success: true,
-      data: {content, size: stats.size}
+      data: { content, size: stats.size }
     }
   }
-  
+
   /** 解析 docx 文件 */
   @routeConfig({
     method: 'post',
@@ -373,10 +375,10 @@ class FileIndexController {
     summary: '解析docx文件',
     tags: ['files']
   })
-  @body(z.object({filePath: z.string()}))
+  @body(z.object({ filePath: z.string() }))
   @responses(OkRes)
   async parseDocx(ctx: Context, args: any) {
-    const {filePath} = args.body || {}
+    const { filePath } = args.body || {}
     if (!filePath) {
       ctx.status = 400
       ctx.body = {
@@ -388,10 +390,10 @@ class FileIndexController {
     const result = await this.fileService.parseDocx(filePath)
     ctx.body = {
       success: true,
-      data: {html: result.html, text: result.text}
+      data: { html: result.html, text: result.text }
     }
   }
-  
+
   /** 保存文件 */
   @routeConfig({
     method: 'post',
@@ -405,7 +407,7 @@ class FileIndexController {
   }))
   @responses(OkRes)
   async saveFile(ctx: Context, args: any) {
-    const {filePath, content} = args.body || {}
+    const { filePath, content } = args.body || {}
     if (!filePath || content === undefined) {
       ctx.status = 400
       ctx.body = {
@@ -420,7 +422,7 @@ class FileIndexController {
       message: 'File saved'
     }
   }
-  
+
   /** 获取图片资源 */
   @routeConfig({
     method: 'post',
@@ -428,9 +430,9 @@ class FileIndexController {
     summary: '获取图片资源',
     tags: ['files']
   })
-  @body(z.object({filePath: z.string()}))
+  @body(z.object({ filePath: z.string() }))
   async getImage(ctx: Context, args: any) {
-    const {filePath} = args.body || {}
+    const { filePath } = args.body || {}
     if (!filePath) {
       ctx.status = 400
       ctx.body = {
@@ -454,7 +456,7 @@ class FileIndexController {
     ctx.set('Content-Type', contentType)
     ctx.body = imageBuffer
   }
-  
+
   /** 系统打开文件 */
   @routeConfig({
     method: 'post',
@@ -462,10 +464,10 @@ class FileIndexController {
     summary: '系统打开文件',
     tags: ['files']
   })
-  @body(z.object({filePath: z.string()}))
+  @body(z.object({ filePath: z.string() }))
   @responses(OkRes)
   async openWithSystem(ctx: Context, args: any) {
-    const {filePath} = args.body || {}
+    const { filePath } = args.body || {}
     if (!filePath) {
       ctx.status = 400
       ctx.body = {
@@ -480,7 +482,7 @@ class FileIndexController {
       message: 'File opened with system default'
     }
   }
-  
+
   /** 删除文件索引项 */
   @routeConfig({
     method: 'delete',
@@ -505,7 +507,7 @@ class FileIndexController {
       message: success ? 'File index deleted' : 'Delete failed'
     }
   }
-  
+
   /** 强制重建索引 */
   @routeConfig({
     method: 'post',
@@ -513,10 +515,10 @@ class FileIndexController {
     summary: '强制重建索引',
     tags: ['files']
   })
-  @body(z.object({drives: z.array(z.string())}))
+  @body(z.object({ drives: z.array(z.string()) }))
   @responses(OkRes)
   async forceReindex(ctx: Context, args: any) {
-    const {drives} = args.body || {}
+    const { drives } = args.body || {}
     if (!drives || !Array.isArray(drives) || drives.length === 0) {
       ctx.status = 400
       ctx.body = {
@@ -532,7 +534,7 @@ class FileIndexController {
       message: 'Force reindex started'
     }
   }
-  
+
   /** 清空索引数据 */
   @routeConfig({
     method: 'post',
@@ -548,7 +550,7 @@ class FileIndexController {
       message: 'All data cleared'
     }
   }
-  
+
   /** 获取媒体流 */
   @routeConfig({
     method: 'get',
@@ -618,7 +620,7 @@ class FileIndexController {
       ctx.body = stream
     }
   }
-  
+
   /** 获取文件打开配置列表 */
   @routeConfig({
     method: 'get',
@@ -629,9 +631,9 @@ class FileIndexController {
   @responses(OkRes)
   async getFileOpenConfigs(ctx: Context) {
     const configs = await this.fileService.getFileOpenConfigs()
-    ctx.body = {success: true, data: {configs}}
+    ctx.body = { success: true, data: { configs } }
   }
-  
+
   /** 获取文件打开配置 */
   @routeConfig({
     method: 'get',
@@ -643,9 +645,9 @@ class FileIndexController {
   async getFileOpenConfig(ctx: Context) {
     const extension = String((ctx.params as any)?.extension || '')
     const config = await this.fileService.getFileOpenConfig(extension)
-    ctx.body = {success: true, data: {config}}
+    ctx.body = { success: true, data: { config } }
   }
-  
+
   /** 保存文件打开配置 */
   @routeConfig({
     method: 'post',
@@ -679,7 +681,7 @@ class FileIndexController {
       message: 'Config saved'
     }
   }
-  
+
   /** 删除文件打开配置 */
   @routeConfig({
     method: 'delete',
@@ -696,7 +698,7 @@ class FileIndexController {
       message: 'Config deleted'
     }
   }
-  
+
   /** 按分类获取文件(兼容query参数) */
   @routeConfig({
     method: 'get',
@@ -722,11 +724,12 @@ class FileIndexController {
       directoryKeyword
     } = ctx.query as any
     const pg = normalizePaginationQuery(page, pageSize, 50)
-    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim()).filter(Boolean) : undefined
+    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
+                                                        .filter(Boolean) : undefined
     const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
-    ctx.body = {success: true, data}
+    ctx.body = { success: true, data }
   }
-  
+
   /** 清空索引数据(兼容别名) */
   @routeConfig({
     method: 'post',
@@ -975,4 +978,4 @@ class FileIndexController {
   }
 }
 
-export {FileIndexController}
+export { FileIndexController }

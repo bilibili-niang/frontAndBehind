@@ -9,10 +9,10 @@ import {
   DataType,
   Table,
   HasMany,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
-import FileContent from './fileContent';
-import FileAccessHistory from './fileAccessHistory';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
+import FileContent from './fileContent'
+import FileAccessHistory from './fileAccessHistory'
 
 @Table({
   tableName: 'files',
@@ -32,7 +32,7 @@ export default class File extends BaseModelBigInt {
     field: 'name',
     allowNull: false,
   })
-  declare name: string;
+  declare name: string
 
   /** 文件完整路径，最大 1024 字符 */
   @Column({
@@ -40,7 +40,7 @@ export default class File extends BaseModelBigInt {
     field: 'path',
     allowNull: false,
   })
-  declare path: string;
+  declare path: string
 
   /** 文件扩展名（不含点号），如 "txt"、"jpg" */
   @Column({
@@ -48,7 +48,7 @@ export default class File extends BaseModelBigInt {
     field: 'extension',
     allowNull: false,
   })
-  declare extension: string;
+  declare extension: string
 
   /** 文件大小（字节），支持大文件 */
   @Column({
@@ -56,7 +56,7 @@ export default class File extends BaseModelBigInt {
     field: 'size',
     defaultValue: 0,
   })
-  declare size: bigint;
+  declare size: bigint
 
   /** 文件系统创建时间 */
   @Column({
@@ -64,7 +64,7 @@ export default class File extends BaseModelBigInt {
     field: 'created_time',
     defaultValue: DataType.NOW,
   })
-  declare createdTime: Date;
+  declare createdTime: Date
 
   /** 文件系统最后修改时间 */
   @Column({
@@ -72,7 +72,7 @@ export default class File extends BaseModelBigInt {
     field: 'modified_time',
     defaultValue: DataType.NOW,
   })
-  declare modifiedTime: Date;
+  declare modifiedTime: Date
 
   /** 文件最后访问时间 */
   @Column({
@@ -80,7 +80,7 @@ export default class File extends BaseModelBigInt {
     field: 'accessed_time',
     defaultValue: DataType.NOW,
   })
-  declare accessedTime: Date;
+  declare accessedTime: Date
 
   /** 文件内容哈希值（SHA/SHA256），用于快速去重 */
   @Column({
@@ -88,7 +88,7 @@ export default class File extends BaseModelBigInt {
     field: 'hash',
     defaultValue: '',
   })
-  declare hash: string;
+  declare hash: string
 
   /** 是否为隐藏文件 */
   @Column({
@@ -96,7 +96,7 @@ export default class File extends BaseModelBigInt {
     field: 'is_hidden',
     defaultValue: false,
   })
-  declare isHidden: boolean;
+  declare isHidden: boolean
 
   /** 是否为只读文件 */
   @Column({
@@ -104,7 +104,7 @@ export default class File extends BaseModelBigInt {
     field: 'is_readonly',
     defaultValue: false,
   })
-  declare isReadonly: boolean;
+  declare isReadonly: boolean
 
   /** 是否为系统文件 */
   @Column({
@@ -112,20 +112,20 @@ export default class File extends BaseModelBigInt {
     field: 'is_system',
     defaultValue: false,
   })
-  declare isSystem: boolean;
+  declare isSystem: boolean
 
   /** 文件扩展属性（JSON 格式存储） */
   @Column({
     type: DataType.TEXT,
     field: 'attributes',
   })
-  declare attributes: string;
+  declare attributes: string
 
   /** 关联的文件内容（一对多） */
   @HasMany(() => FileContent, { foreignKey: 'fileId', onDelete: 'CASCADE' })
-  declare contents: FileContent[];
+  declare contents: FileContent[]
 
   /** 关联的访问历史记录（一对多） */
   @HasMany(() => FileAccessHistory, { foreignKey: 'fileId', onDelete: 'SET NULL' })
-  declare accessHistory: FileAccessHistory[];
+  declare accessHistory: FileAccessHistory[]
 }

@@ -10,9 +10,9 @@ import {
   Table,
   BelongsTo,
   ForeignKey,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
-import File from './file';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
+import File from './file'
 
 @Table({
   tableName: 'file_contents',
@@ -29,14 +29,14 @@ export default class FileContent extends BaseModelBigInt {
     field: 'file_id',
     allowNull: false,
   })
-  declare fileId: bigint;
+  declare fileId: bigint
 
   /** 文件提取的文本内容（LONGTEXT） */
   @Column({
     type: DataType.TEXT('long'),
     field: 'content',
   })
-  declare content: string;
+  declare content: string
 
   /** 是否已完成内容索引 */
   @Column({
@@ -44,9 +44,9 @@ export default class FileContent extends BaseModelBigInt {
     field: 'is_indexed',
     defaultValue: false,
   })
-  declare isIndexed: boolean;
+  declare isIndexed: boolean
 
   /** 关联的文件实体 */
   @BelongsTo(() => File, { foreignKey: 'fileId' })
-  declare file: File;
+  declare file: File
 }

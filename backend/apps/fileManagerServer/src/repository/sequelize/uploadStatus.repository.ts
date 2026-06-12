@@ -129,7 +129,8 @@ export class UploadStatusSequelizeRepository extends BaseSequelizeRepository<Upl
     if (!value) return []
     try {
       const parsed = JSON.parse(value)
-      return Array.isArray(parsed) ? parsed.map((item) => Number(item)).filter((item) => Number.isInteger(item) && item >= 0) : []
+      return Array.isArray(parsed) ? parsed.map((item) => Number(item))
+                                           .filter((item) => Number.isInteger(item) && item >= 0) : []
     } catch {
       return []
     }

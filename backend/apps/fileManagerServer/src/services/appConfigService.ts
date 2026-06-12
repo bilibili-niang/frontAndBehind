@@ -1,5 +1,11 @@
-import { windowStateSequelizeRepo, fileOpenConfigSequelizeRepo, debugLogSequelizeRepo, devErrorLogSequelizeRepo, fileSequelizeRepo } from '../repository/sequelize';
-import type { PageRequest, PageResult } from '../types/pagination';
+import {
+  windowStateSequelizeRepo,
+  fileOpenConfigSequelizeRepo,
+  debugLogSequelizeRepo,
+  devErrorLogSequelizeRepo,
+  fileSequelizeRepo
+} from '../repository/sequelize'
+import type { PageRequest, PageResult } from '../types/pagination'
 
 /**
  * app-config 域 Service
@@ -49,8 +55,8 @@ export class AppConfigService {
   // ==================== 窗口状态 ====================
 
   async getWindowState(): Promise<WindowState | null> {
-    const row = await windowStateSequelizeRepo.get();
-    if (!row) return null;
+    const row = await windowStateSequelizeRepo.get()
+    if (!row) return null
     return {
       id: Number(row.id),
       width: Number(row.width ?? 0),
@@ -60,7 +66,7 @@ export class AppConfigService {
       is_maximized: Boolean(row.isMaximized),
       is_fullscreen: Boolean(row.isFullscreen),
       updated_at: String(row.updatedAt || ''),
-    };
+    }
   }
 
   async saveWindowState(payload: {
@@ -78,54 +84,54 @@ export class AppConfigService {
       y: payload.y ?? 0,
       isMaximized: payload.is_maximized == null ? undefined : (payload.is_maximized ? 1 : 0),
       isFullscreen: payload.is_fullscreen == null ? undefined : (payload.is_fullscreen ? 1 : 0),
-    });
+    })
   }
 
   // ==================== 文件打开配置 ====================
 
   async getFileOpenConfigs(): Promise<FileOpenConfig[]> {
-    const rows = await fileOpenConfigSequelizeRepo.findAll();
+    const rows = await fileOpenConfigSequelizeRepo.findAll()
     return rows.map((r: any) => ({
       id: Number(r.id),
       extension: String(r.extension || ''),
       open_method: String(r.openWith ?? ''),
       internal_viewer: null,
       updated_at: String(r.updatedAt || ''),
-    }));
+    }))
   }
 
   async getFileOpenConfig(extension: string): Promise<FileOpenConfig | null> {
-    const row = await fileOpenConfigSequelizeRepo.findByExtension(extension);
-    if (!row) return null;
+    const row = await fileOpenConfigSequelizeRepo.findByExtension(extension)
+    if (!row) return null
     return {
       id: Number(row.id),
       extension: String(row.extension || ''),
       open_method: String(row.openWith ?? ''),
       internal_viewer: null,
       updated_at: String(row.updatedAt || ''),
-    };
+    }
   }
 
   async saveFileOpenConfig(extension: string, openMethod: string, internalViewer?: string): Promise<void> {
     await fileOpenConfigSequelizeRepo.save({
       extension,
       openWith: openMethod,
-    });
+    })
   }
 
   async deleteFileOpenConfig(extension: string): Promise<number> {
-    const deleted = await fileOpenConfigSequelizeRepo.deleteByExtension(extension);
-    return deleted ? 1 : 0;
+    const deleted = await fileOpenConfigSequelizeRepo.deleteByExtension(extension)
+    return deleted ? 1 : 0
   }
 
   // ==================== 调试日志 ====================
 
   async addDebugLog(component: string, message: string, data?: any): Promise<void> {
-    await debugLogSequelizeRepo.createRecord({ component, message, data: data ? JSON.stringify(data) : null });
+    await debugLogSequelizeRepo.createRecord({ component, message, data: data ? JSON.stringify(data) : null })
   }
 
   async getDebugLogs(req?: PageRequest, component?: string): Promise<PageResult<DebugLog>> {
-    const result = await debugLogSequelizeRepo.findPage(req || {}, component);
+    const result = await debugLogSequelizeRepo.findPage(req || {}, component)
     return {
       ...result,
       records: result.records.map((row: any) => ({
@@ -135,11 +141,11 @@ export class AppConfigService {
         data: row.data ? JSON.parse(String(row.data)) : null,
         created_at: String(row.createdAt || ''),
       }))
-    };
+    }
   }
 
   async clearDebugLogs(): Promise<void> {
-    await debugLogSequelizeRepo.clearAll();
+    await debugLogSequelizeRepo.clearAll()
   }
 
   // ==================== 开发错误日志 ====================
@@ -153,11 +159,11 @@ export class AppConfigService {
     response_body?: string;
     error_message?: string;
   }): Promise<void> {
-    await devErrorLogSequelizeRepo.createRecord(log);
+    await devErrorLogSequelizeRepo.createRecord(log)
   }
 
   async getDevErrorLogs(req?: PageRequest): Promise<PageResult<DevErrorLog>> {
-    const result = await devErrorLogSequelizeRepo.findPage(req || {});
+    const result = await devErrorLogSequelizeRepo.findPage(req || {})
     return {
       records: result.records.map((r: any) => ({
         id: Number(r.id),
@@ -174,18 +180,18 @@ export class AppConfigService {
       size: result.size,
       current: result.current,
       pages: result.pages,
-    };
+    }
   }
 
   async clearDevErrorLogs(): Promise<void> {
-    await devErrorLogSequelizeRepo.clearAll();
+    await devErrorLogSequelizeRepo.clearAll()
   }
 
   // ==================== 统计查询（来自 file.repository） ====================
 
   async getFileCountsByCategory(): Promise<Record<string, number>> {
-    return fileSequelizeRepo.getCountsByCategory();
+    return fileSequelizeRepo.getCountsByCategory()
   }
 }
 
-export const appConfigService = new AppConfigService();
+export const appConfigService = new AppConfigService()

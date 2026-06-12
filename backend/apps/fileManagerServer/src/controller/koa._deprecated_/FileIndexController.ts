@@ -76,7 +76,8 @@ class FileIndexController {
     }
     const { page = '1', pageSize = '50', directoryPaths, directoryKeyword } = ctx.query as any
     const pg = normalizePaginationQuery(page, pageSize, 50)
-    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim()).filter(Boolean) : undefined
+    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
+                                                        .filter(Boolean) : undefined
     const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
     ctx.body = { success: true, data }
   }
@@ -163,7 +164,7 @@ class FileIndexController {
   @responses(OkRes)
   async getSearchHistory(ctx: Context) {
     const limit = parseInt(String(ctx.query.limit || '10'), 10) || 10
-    const result = await this.historyService.getSearchHistory(limit);
+    const result = await this.historyService.getSearchHistory(limit)
     ctx.body = { success: true, data: { history: result } }
   }
 
@@ -413,7 +414,12 @@ class FileIndexController {
   }
 
   /** 删除文件打开配置 */
-  @routeConfig({ method: 'delete', path: '/files/open-config/{extension}', summary: '删除文件打开配置', tags: ['files'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/files/open-config/{extension}',
+    summary: '删除文件打开配置',
+    tags: ['files']
+  })
   @responses(OkRes)
   async deleteFileOpenConfig(ctx: Context) {
     const extension = String((ctx.params as any)?.extension || '')
@@ -433,7 +439,8 @@ class FileIndexController {
     }
     const { page = '1', pageSize = '50', directoryPaths, directoryKeyword } = ctx.query as any
     const pg = normalizePaginationQuery(page, pageSize, 50)
-    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim()).filter(Boolean) : undefined
+    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
+                                                        .filter(Boolean) : undefined
     const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
     ctx.body = { success: true, data }
   }

@@ -51,7 +51,12 @@ class ToolsController {
     ctx.body = { success: true, message: 'Calculator history cleared' }
   }
 
-  @routeConfig({ method: 'delete', path: '/config/calculator-history/:id', summary: '删除单条计算器历史', tags: ['config'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/config/calculator-history/:id',
+    summary: '删除单条计算器历史',
+    tags: ['config']
+  })
   @responses(OkRes)
   async deleteCalculatorHistoryItem(ctx: Context) {
     const id = Number((ctx.params as any)?.id) || 0
@@ -115,7 +120,12 @@ class ToolsController {
     ctx.body = { success: true, message: 'Qrcode history cleared' }
   }
 
-  @routeConfig({ method: 'delete', path: '/config/qrcode-history/:id', summary: '删除单条二维码历史', tags: ['config'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/config/qrcode-history/:id',
+    summary: '删除单条二维码历史',
+    tags: ['config']
+  })
   @responses(OkRes)
   async deleteQrcodeHistoryItem(ctx: Context) {
     const id = Number((ctx.params as any)?.id) || 0
@@ -133,7 +143,12 @@ class ToolsController {
   }
 
   @routeConfig({ method: 'post', path: '/config/countdowns', summary: '新增倒计时', tags: ['config'] })
-  @body(z.object({ title: z.string(), date: z.string().optional(), time: z.string().optional(), repeat: z.string().optional() }))
+  @body(z.object({
+    title: z.string(),
+    date: z.string().optional(),
+    time: z.string().optional(),
+    repeat: z.string().optional()
+  }))
   @responses(OkRes)
   async addCountdown(ctx: Context, args: any) {
     const payload = args.body || {}

@@ -236,7 +236,12 @@ class AppConfigController {
   /** ========= 文件搜索扩展设置 ========= */
 
   /** 获取文件搜索扩展设置 */
-  @routeConfig({ method: 'get', path: '/config/file-search-extra-settings', summary: '获取文件搜索扩展设置', tags: ['config'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/file-search-extra-settings',
+    summary: '获取文件搜索扩展设置',
+    tags: ['config']
+  })
   @responses(OkRes)
   async getFileSearchExtraSettings(ctx: Context) {
     const data = await this.appConfigDomainService.getFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)
@@ -244,7 +249,12 @@ class AppConfigController {
   }
 
   /** 保存文件搜索扩展设置 */
-  @routeConfig({ method: 'post', path: '/config/file-search-extra-settings', summary: '保存文件搜索扩展设置', tags: ['config'] })
+  @routeConfig({
+    method: 'post',
+    path: '/config/file-search-extra-settings',
+    summary: '保存文件搜索扩展设置',
+    tags: ['config']
+  })
   @body(z.object({}).passthrough())
   @responses(OkRes)
   async saveFileSearchExtraSettings(ctx: Context, args: any) {
@@ -253,7 +263,12 @@ class AppConfigController {
   }
 
   /** 删除文件搜索扩展设置 */
-  @routeConfig({ method: 'delete', path: '/config/file-search-extra-settings', summary: '删除文件搜索扩展设置', tags: ['config'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/config/file-search-extra-settings',
+    summary: '删除文件搜索扩展设置',
+    tags: ['config']
+  })
   @responses(OkRes)
   async deleteFileSearchExtraSettings(ctx: Context) {
     await this.appConfigDomainService.deleteFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)

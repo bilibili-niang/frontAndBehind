@@ -1,10 +1,11 @@
-﻿import { DatabaseService } from '../services/databaseService';
+﻿import { DatabaseService } from '../services/databaseService'
 
 export class AppConfigRepository {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) {
+  }
 
   getWindowState() {
-    return this.db.getWindowState();
+    return this.db.getWindowState()
   }
 
   saveWindowState(payload: {
@@ -15,18 +16,18 @@ export class AppConfigRepository {
     is_maximized?: boolean;
     is_fullscreen?: boolean;
   }) {
-    return this.db.saveWindowState(payload);
+    return this.db.saveWindowState(payload)
   }
 
   getByKey<T = any>(key: string) {
-    return this.db.getAppConfigByKey<T>(key);
+    return this.db.getAppConfigByKey<T>(key)
   }
 
   saveByKey(key: string, value: any) {
-    return this.db.saveAppConfigByKey(key, value);
+    return this.db.saveAppConfigByKey(key, value)
   }
 
   deleteByKey(key: string) {
-    return this.db.deleteAppConfigByKey(key);
+    return this.db.deleteAppConfigByKey(key)
   }
 }

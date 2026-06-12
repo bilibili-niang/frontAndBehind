@@ -35,7 +35,8 @@ class CompatibilityKoaController {
     }
     const { page = '1', pageSize = '50', directoryPaths, directoryKeyword } = ctx.query as any
     const pg = normalizePaginationQuery(page, pageSize, 50)
-    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item) => item.trim()).filter(Boolean) : undefined
+    const dirs = directoryPaths ? String(directoryPaths).split('||').map((item) => item.trim())
+                                                        .filter(Boolean) : undefined
     const data = await this.fileService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
     ctx.body = { success: true, data }
   }
@@ -57,7 +58,13 @@ class CompatibilityKoaController {
   }
 
   @routeConfig({ method: 'put', path: '/mock/routes', summary: '更新Mock路由(按oldMethod/oldPath)', tags: ['mock'] })
-  @body(z.object({ oldMethod: z.string(), oldPath: z.string(), method: z.string(), path: z.string(), response: z.any().optional() }))
+  @body(z.object({
+    oldMethod: z.string(),
+    oldPath: z.string(),
+    method: z.string(),
+    path: z.string(),
+    response: z.any().optional()
+  }))
   @responses(OkRes)
   async updateMockRouteByKey(ctx: Context, args: any) {
     const payload = args.body || {}
@@ -89,14 +96,24 @@ class CompatibilityKoaController {
     ctx.body = { success: true, ...result }
   }
 
-  @routeConfig({ method: 'get', path: '/notifications/unread-count', summary: '获取未读通知数量(MySQL真实化)', tags: ['notifications'] })
+  @routeConfig({
+    method: 'get',
+    path: '/notifications/unread-count',
+    summary: '获取未读通知数量(MySQL真实化)',
+    tags: ['notifications']
+  })
   @responses(OkRes)
   async getNotificationUnreadCount(ctx: Context) {
     const unreadCount = await this.notificationService.getUnreadCount()
     ctx.body = { success: true, unreadCount }
   }
 
-  @routeConfig({ method: 'patch', path: '/notifications/{id}/read', summary: '标记单条通知已读(MySQL真实化)', tags: ['notifications'] })
+  @routeConfig({
+    method: 'patch',
+    path: '/notifications/{id}/read',
+    summary: '标记单条通知已读(MySQL真实化)',
+    tags: ['notifications']
+  })
   @responses(OkRes)
   async markNotificationRead(ctx: Context) {
     const id = parseInt(String((ctx.params as any)?.id), 10)
@@ -109,14 +126,24 @@ class CompatibilityKoaController {
     ctx.body = { success: true }
   }
 
-  @routeConfig({ method: 'patch', path: '/notifications/read-all', summary: '标记全部通知已读(MySQL真实化)', tags: ['notifications'] })
+  @routeConfig({
+    method: 'patch',
+    path: '/notifications/read-all',
+    summary: '标记全部通知已读(MySQL真实化)',
+    tags: ['notifications']
+  })
   @responses(OkRes)
   async markAllNotificationsRead(ctx: Context) {
     await this.notificationService.markAllAsRead()
     ctx.body = { success: true }
   }
 
-  @routeConfig({ method: 'delete', path: '/notifications/read', summary: '清空已读通知(MySQL真实化)', tags: ['notifications'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/notifications/read',
+    summary: '清空已读通知(MySQL真实化)',
+    tags: ['notifications']
+  })
   @responses(OkRes)
   async clearReadNotifications(ctx: Context) {
     await this.notificationService.clearRead()

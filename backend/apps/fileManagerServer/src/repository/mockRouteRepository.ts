@@ -1,4 +1,4 @@
-import { DatabaseService } from '../services/databaseService';
+import { DatabaseService } from '../services/databaseService'
 
 export interface MockRoute {
   id: number;
@@ -10,10 +10,11 @@ export interface MockRoute {
 }
 
 export class MockRouteRepository {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) {
+  }
 
   async findAll(): Promise<MockRoute[]> {
-    return this.db.getMockRoutes();
+    return this.db.getMockRoutes()
   }
 
   async create(route: {
@@ -21,7 +22,7 @@ export class MockRouteRepository {
     path: string;
     response?: any;
   }): Promise<any> {
-    return this.db.addMockRoute(route.method, route.path, route.response);
+    return this.db.addMockRoute(route.method, route.path, route.response)
   }
 
   async updateByOldKey(
@@ -39,10 +40,10 @@ export class MockRouteRepository {
       updates.method || oldMethod,
       updates.path || oldPath,
       updates.response
-    );
+    )
   }
 
   async deleteByKey(method: string, path: string): Promise<void> {
-    await this.db.deleteMockRoute(method, path);
+    await this.db.deleteMockRoute(method, path)
   }
 }

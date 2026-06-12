@@ -22,7 +22,12 @@ function parsePageRequest(query: any): PageRequest {
 class ToolsController {
   /** ========== Calculator History 计算器历史 ========== */
 
-  @routeConfig({ method: 'get', path: '/config/calculator-history', summary: '获取计算器历史（分页查询）', tags: ['tools'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/calculator-history',
+    summary: '获取计算器历史（分页查询）',
+    tags: ['tools']
+  })
   @responses(OkRes)
   async getCalculatorHistory(ctx: Context) {
     const req = parsePageRequest(ctx.query as any)
@@ -46,7 +51,12 @@ class ToolsController {
     ctx.body = { success: true, message: 'Calculator history cleared' }
   }
 
-  @routeConfig({ method: 'delete', path: '/config/calculator-history/:id', summary: '删除单条计算器历史', tags: ['tools'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/config/calculator-history/:id',
+    summary: '删除单条计算器历史',
+    tags: ['tools']
+  })
   @responses(OkRes)
   async deleteCalculatorHistoryItem(ctx: Context) {
     const id = Number((ctx.params as any)?.id) || 0
@@ -129,7 +139,12 @@ class ToolsController {
   }
 
   @routeConfig({ method: 'post', path: '/config/countdowns', summary: '新增倒计时', tags: ['tools'] })
-  @body(z.object({ title: z.string(), date: z.string().optional(), time: z.string().optional(), repeat: z.string().optional() }))
+  @body(z.object({
+    title: z.string(),
+    date: z.string().optional(),
+    time: z.string().optional(),
+    repeat: z.string().optional()
+  }))
   @responses(OkRes)
   async addCountdown(ctx: Context, args: any) {
     const payload = args.body || {}
@@ -220,7 +235,9 @@ class ToolsController {
     const id = Number((ctx.params as any)?.id) || 0
     const updates = args.body || {}
     if (updates.is_regex && updates.pattern) {
-      try { new RegExp(updates.pattern) } catch {
+      try {
+        new RegExp(updates.pattern)
+      } catch {
         ctx.status = 400
         ctx.body = { success: false, error: 'Invalid regex pattern' }
         return

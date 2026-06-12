@@ -14,7 +14,11 @@ export default class QrcodeConfig extends BaseModelBigInt {
   declare base_url: string
 
   /** 时间 API URL */
-  @Column({ type: DataType.STRING(1024), allowNull: false, defaultValue: 'http://172.19.102.166:8000/client/system/datetime' })
+  @Column({
+    type: DataType.STRING(1024),
+    allowNull: false,
+    defaultValue: 'http://172.19.102.166:8000/client/system/datetime'
+  })
   declare time_api_url: string
 
   /** 是否追加时间参数 */

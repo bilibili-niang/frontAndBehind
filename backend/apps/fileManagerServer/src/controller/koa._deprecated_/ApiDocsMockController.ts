@@ -37,9 +37,9 @@ class ApiDocsMockController {
       ctx.body = { success: false, error: 'Invalid JSON format' }
       return
     }
-  const id = await apiDocsMockService.addApiDoc({ name, source_file, openapi_data })
-  ctx.body = { success: true, data: { id }, message: 'Api doc added' }
-}
+    const id = await apiDocsMockService.addApiDoc({ name, source_file, openapi_data })
+    ctx.body = { success: true, data: { id }, message: 'Api doc added' }
+  }
 
   /** 获取单个 API 文档 */
   @routeConfig({ method: 'get', path: '/config/api-docs/{id}', summary: '获取单个API文档', tags: ['config'] })
@@ -67,7 +67,9 @@ class ApiDocsMockController {
     const id = Number((ctx.params as any)?.id)
     const updates = args.body || {}
     if (updates.openapi_data) {
-      try { JSON.parse(updates.openapi_data) } catch {
+      try {
+        JSON.parse(updates.openapi_data)
+      } catch {
         ctx.status = 400
         ctx.body = { success: false, error: 'Invalid JSON format' }
         return

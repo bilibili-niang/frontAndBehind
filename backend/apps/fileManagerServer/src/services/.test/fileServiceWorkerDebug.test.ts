@@ -23,11 +23,16 @@ async function setup() {
 async function cleanup() {
   try {
     await fs.rm(testRootDir, { recursive: true, force: true })
-  } catch { /* ignore */ }
+  } catch { /* ignore */
+  }
 }
 
-before(async () => { await setup() })
-after(async () => { await cleanup() })
+before(async () => {
+  await setup()
+})
+after(async () => {
+  await cleanup()
+})
 
 // ============ 问题诊断测试 ============
 
@@ -61,7 +66,8 @@ test('1. Worker 文件路径计算', async () => {
       try {
         await fs.access(p)
         console.log('找到 worker 文件于:', p)
-      } catch { /* not found */ }
+      } catch { /* not found */
+      }
     }
   }
 })

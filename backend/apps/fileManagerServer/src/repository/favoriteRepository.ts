@@ -1,4 +1,4 @@
-import { query as dbQuery, execute as dbExecute } from '@behind/common';
+import { query as dbQuery, execute as dbExecute } from '@behind/common'
 
 export interface FavoriteItem {
   id: number;
@@ -20,7 +20,7 @@ export class FavoriteRepository {
        ORDER BY sort_order ASC, created_at DESC`,
       [],
       { poolName: 'fm-default' }
-    );
+    )
     return rows.map((row: any) => ({
       id: Number(row.id),
       type: String(row.type),
@@ -31,7 +31,7 @@ export class FavoriteRepository {
       color: row.color || undefined,
       sort_order: Number(row.sort_order || 0),
       created_at: String(row.created_at)
-    }));
+    }))
   }
 
   async create(favorite: {
@@ -50,10 +50,10 @@ export class FavoriteRepository {
         favorite.query || null
       ],
       { poolName: 'fm-default' }
-    );
+    )
 
-    const newId = Number(result.insertId);
-    return this.findById(newId);
+    const newId = Number(result.insertId)
+    return this.findById(newId)
   }
 
   async update(id: number, updates: {
@@ -61,34 +61,34 @@ export class FavoriteRepository {
     path?: string;
     type?: 'folder' | 'search' | 'file';
   }): Promise<number> {
-    const fields = [];
-    const values = [];
+    const fields = []
+    const values = []
 
     if (updates.name !== undefined) {
-      fields.push('name = ?');
-      values.push(updates.name);
+      fields.push('name = ?')
+      values.push(updates.name)
     }
     if (updates.path !== undefined) {
-      fields.push('path = ?');
-      values.push(updates.path);
+      fields.push('path = ?')
+      values.push(updates.path)
     }
     if (updates.type !== undefined) {
-      fields.push('type = ?');
-      values.push(updates.type);
+      fields.push('type = ?')
+      values.push(updates.type)
     }
 
-    if (fields.length === 0) return 0;
+    if (fields.length === 0) return 0
 
-    fields.push('updated_at = NOW()');
-    values.push(id);
+    fields.push('updated_at = NOW()')
+    values.push(id)
 
     const result = await dbExecute(
       `UPDATE file_favorites SET ${fields.join(', ')} WHERE id = ?`,
       values,
       { poolName: 'fm-default' }
-    );
+    )
 
-    return Number(result.affectedRows || 0);
+    return Number(result.affectedRows || 0)
   }
 
   async deleteOne(id: number): Promise<number> {
@@ -96,8 +96,8 @@ export class FavoriteRepository {
       'DELETE FROM file_favorites WHERE id = ?',
       [id],
       { poolName: 'fm-default' }
-    );
-    return Number(result.affectedRows || 0);
+    )
+    return Number(result.affectedRows || 0)
   }
 
   private async findById(id: number): Promise<FavoriteItem> {
@@ -107,13 +107,13 @@ export class FavoriteRepository {
        WHERE id = ?`,
       [id],
       { poolName: 'fm-default' }
-    );
+    )
 
     if (!row || row.length === 0) {
-      throw new Error(`Favorite not found with id ${id}`);
+      throw new Error(`Favorite not found with id ${id}`)
     }
 
-    const r = row[0];
+    const r = row[0]
     return {
       id: Number(r.id),
       type: String(r.type),
@@ -124,6 +124,6 @@ export class FavoriteRepository {
       color: r.color || undefined,
       sort_order: Number(r.sort_order || 0),
       created_at: String(r.created_at)
-    };
+    }
   }
 }

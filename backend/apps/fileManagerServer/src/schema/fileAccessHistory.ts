@@ -10,9 +10,9 @@ import {
   Table,
   BelongsTo,
   ForeignKey,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
-import File from './file';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
+import File from './file'
 
 @Table({
   tableName: 'file_access_history',
@@ -30,7 +30,7 @@ export default class FileAccessHistory extends BaseModelBigInt {
     field: 'file_id',
     allowNull: true,
   })
-  declare fileId: bigint | null;
+  declare fileId: bigint | null
 
   /** 文件路径 */
   @Column({
@@ -38,7 +38,7 @@ export default class FileAccessHistory extends BaseModelBigInt {
     field: 'path',
     allowNull: false,
   })
-  declare path: string;
+  declare path: string
 
   /** 文件名称 */
   @Column({
@@ -46,7 +46,7 @@ export default class FileAccessHistory extends BaseModelBigInt {
     field: 'name',
     allowNull: false,
   })
-  declare name: string;
+  declare name: string
 
   /** 访问时间 */
   @Column({
@@ -54,7 +54,7 @@ export default class FileAccessHistory extends BaseModelBigInt {
     field: 'accessed_at',
     defaultValue: DataType.NOW,
   })
-  declare accessedAt: Date;
+  declare accessedAt: Date
 
   /** 访问类型（如 open / preview / edit） */
   @Column({
@@ -62,9 +62,9 @@ export default class FileAccessHistory extends BaseModelBigInt {
     field: 'access_type',
     allowNull: false,
   })
-  declare accessType: string;
+  declare accessType: string
 
   /** 关联的文件实体 */
   @BelongsTo(() => File, { foreignKey: 'fileId' })
-  declare file: File | null;
+  declare file: File | null
 }

@@ -105,11 +105,17 @@ export class StatsRepository {
     return counts
   }
 
-  async getContentIndexStats(): Promise<{ totalIndexed: number; totalWithContent: number; lastIndexedAt: string | null }> {
+  async getContentIndexStats(): Promise<{
+    totalIndexed: number;
+    totalWithContent: number;
+    lastIndexedAt: string | null
+  }> {
     const [totalRow, contentRow, lastRow] = await Promise.all([
       dbQueryOne<{ cnt: bigint }>('SELECT COUNT(*) as cnt FROM files', [], { poolName: 'fm-default' }),
       dbQueryOne<{ cnt: bigint }>('SELECT COUNT(*) as cnt FROM file_contents', [], { poolName: 'fm-default' }),
-      dbQueryOne<{ max_time: Date | null }>('SELECT MAX(indexed_at) as max_time FROM file_contents', [], { poolName: 'fm-default' })
+      dbQueryOne<{
+        max_time: Date | null
+      }>('SELECT MAX(indexed_at) as max_time FROM file_contents', [], { poolName: 'fm-default' })
     ])
 
     return {

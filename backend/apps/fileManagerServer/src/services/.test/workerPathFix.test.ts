@@ -39,7 +39,7 @@ test('3. FileService 中的路径计算代码', async () => {
   const content = await fs.readFile(fileServicePath, 'utf-8')
 
   // 检查是否使用了正确的路径
-  const hasCorrectPath = content.includes("'../workers/indexingWorker")
+  const hasCorrectPath = content.includes('\'../workers/indexingWorker')
   console.log('使用正确路径 (../workers):', hasCorrectPath)
 
   assert.ok(hasCorrectPath, '应该使用 ../workers 路径')

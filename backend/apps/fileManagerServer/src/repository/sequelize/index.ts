@@ -17,7 +17,9 @@ export { FileAccessHistorySequelizeRepository, fileAccessHistorySequelizeRepo } 
 export { RecycleBinConfigSequelizeRepository, recycleBinConfigSequelizeRepo } from './recycleBinConfig.repository'
 export { MockRouteSequelizeRepository, mockRouteSequelizeRepo } from './mockRoute.repository'
 export { ApiDocSequelizeRepository, apiDocSequelizeRepo } from './apiDoc.repository'
-export { NotificationMessageSequelizeRepository, notificationMessageSequelizeRepo } from './notificationMessage.repository'
+export {
+  NotificationMessageSequelizeRepository, notificationMessageSequelizeRepo
+} from './notificationMessage.repository'
 export { FileThumbnailRepository, fileThumbnailRepo } from './fileThumbnail.repository'
 export { FileShareSequelizeRepository, fileShareSequelizeRepo } from './fileShare.repository'
 export { UploadStatusSequelizeRepository, uploadStatusSequelizeRepo } from './uploadStatus.repository'

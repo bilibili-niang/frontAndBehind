@@ -4,8 +4,8 @@
  *              用于系统信息、更新提醒等推送场景。
  * @table notification_messages — 通知消息表
  */
-import { Column, DataType, Table } from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+import { Column, DataType, Table } from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'notification_messages',
@@ -22,7 +22,7 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'category',
     allowNull: false
   })
-  declare category: string;
+  declare category: string
 
   /** 通知级别（success / warning / error / info） */
   @Column({
@@ -30,7 +30,7 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'level',
     allowNull: false
   })
-  declare level: string;
+  declare level: string
 
   /** 通知标题 */
   @Column({
@@ -38,7 +38,7 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'title',
     allowNull: false
   })
-  declare title: string;
+  declare title: string
 
   /** 通知摘要 */
   @Column({
@@ -46,7 +46,7 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'summary',
     allowNull: true
   })
-  declare summary: string | null;
+  declare summary: string | null
 
   /** 通知数据（JSON） */
   @Column({
@@ -54,7 +54,7 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'payload_json',
     allowNull: true
   })
-  declare payloadJson: string | null;
+  declare payloadJson: string | null
 
   /** 是否已读 */
   @Column({
@@ -62,5 +62,5 @@ export default class NotificationMessage extends BaseModelBigInt {
     field: 'is_read',
     defaultValue: false
   })
-  declare isRead: boolean;
+  declare isRead: boolean
 }

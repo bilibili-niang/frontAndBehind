@@ -145,13 +145,23 @@ class AppConfigController {
 
   /** ========= 搜索历史(配置侧) ========= */
 
-  @routeConfig({ method: 'get', path: '/config/search-history/test', summary: '搜索历史测试接口', tags: ['app-config'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/search-history/test',
+    summary: '搜索历史测试接口',
+    tags: ['app-config']
+  })
   @responses(OkRes)
   async testSearchHistory(ctx: Context) {
     ctx.body = { success: true, message: 'Backend is reachable', timestamp: new Date().toISOString() }
   }
 
-  @routeConfig({ method: 'get', path: '/config/search-history', summary: '获取搜索历史（分页查询）', tags: ['app-config'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/search-history',
+    summary: '获取搜索历史（分页查询）',
+    tags: ['app-config']
+  })
   @responses(OkRes)
   async getConfigSearchHistory(ctx: Context) {
     const req = parsePageRequest(ctx.query as any)
@@ -207,14 +217,24 @@ class AppConfigController {
 
   /** ========= 文件搜索扩展设置 ========= */
 
-  @routeConfig({ method: 'get', path: '/config/file-search-extra-settings', summary: '获取文件搜索扩展设置', tags: ['app-config'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/file-search-extra-settings',
+    summary: '获取文件搜索扩展设置',
+    tags: ['app-config']
+  })
   @responses(OkRes)
   async getFileSearchExtraSettings(ctx: Context) {
     const data = await appConfigSequelizeRepo.getByKey(FILE_SEARCH_EXTRA_SETTINGS_KEY)
     ctx.body = { success: true, data: data ? JSON.parse(data) : null }
   }
 
-  @routeConfig({ method: 'post', path: '/config/file-search-extra-settings', summary: '保存文件搜索扩展设置', tags: ['app-config'] })
+  @routeConfig({
+    method: 'post',
+    path: '/config/file-search-extra-settings',
+    summary: '保存文件搜索扩展设置',
+    tags: ['app-config']
+  })
   @body(z.object({}).passthrough())
   @responses(OkRes)
   async saveFileSearchExtraSettings(ctx: Context, args: any) {
@@ -222,7 +242,12 @@ class AppConfigController {
     ctx.body = { success: true, message: 'File search extra settings saved' }
   }
 
-  @routeConfig({ method: 'delete', path: '/config/file-search-extra-settings', summary: '删除文件搜索扩展设置', tags: ['app-config'] })
+  @routeConfig({
+    method: 'delete',
+    path: '/config/file-search-extra-settings',
+    summary: '删除文件搜索扩展设置',
+    tags: ['app-config']
+  })
   @responses(OkRes)
   async deleteFileSearchExtraSettings(ctx: Context) {
     await appConfigSequelizeRepo.deleteByKey(FILE_SEARCH_EXTRA_SETTINGS_KEY)
