@@ -1,26 +1,24 @@
-.btp__filter .btp__filter-item {
+.st-filter .st-filter-item {
   .#{$prefix}-select {
     flex: 1;
     position: static !important;
     &::before {
       content: '';
-      // width: 100%;
-      // height: 100%;
       position: absolute;
       top: -1px;
       left: -1px;
       right: -1px;
       bottom: -1px;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
       pointer-events: none;
       border: 1px solid transparent;
-      transition: all 0.3s;
+      transition: all 0.2s ease;
     }
     &-selection-item {
       line-height: 34px !important;
-      font-size: 14px;
-      font-weight: 500 !important;
-      color: $color-text-base !important;
+      font-size: 13px;
+      font-weight: 400 !important;
+      color: var(--color-text-base) !important;
     }
     &-selector {
       height: 100% !important;
@@ -32,23 +30,23 @@
     }
     &-open {
       &::before {
-        border-color: $color-primary;
-        box-shadow: $ui-wave;
+        border-color: var(--ice-color-primary);
+        box-shadow: 0 0 0 2px var(--ice-color-primary-50);
       }
     }
   }
   &:hover .#{$prefix}-select::before {
-    border-color: $color-primary;
+    border-color: var(--color-border-base);
   }
 
 }
 
-// 展开下拉层：补齐毛玻璃与选项左内边距
+// 展开下拉层
 .#{$prefix}-select-dropdown {
-  background: var(--ui-glass-bg-hover, #f7f7f7) !important;
-  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.56)) !important;
-  border-radius: 8px !important;
-  box-shadow: var(--ui-glass-shadow-hover, 0 14px 34px rgba(15, 23, 42, 0.18)) !important;
+  background: var(--ui-bg) !important;
+  border: 1px solid var(--ui-border-color) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--ui-glass-shadow) !important;
   overflow: hidden;
 
   &::before {
@@ -61,10 +59,10 @@
   }
 
   .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
-    background: color-mix(in srgb, var(--ice-color-primary, #1677ff) 16%, transparent) !important;
+    background: var(--ice-color-primary-50) !important;
   }
 
   .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
-    background: color-mix(in srgb, var(--ice-color-primary, #1677ff) 24%, transparent) !important;
+    background: var(--ice-color-bg-200) !important;
   }
 }

@@ -60,7 +60,7 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={['btp__filter-widget clickable', isFocus.value && '--focus']}>
+        <div class={['st-filter-field clickable', isFocus.value && '--focus']}>
           <label>{props.label}</label>
           <Popover
             open={visible.value}

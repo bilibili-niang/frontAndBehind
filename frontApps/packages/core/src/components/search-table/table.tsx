@@ -80,8 +80,8 @@ export default defineComponent({
     return () => {
       const { title, columns, dataSource, ...injectedProps } = props.nativeProps ?? {}
       return (
-        <div class="btp__table" ref={containerRef} data-sticky-top={heightRef.value}>
-          <div class="btp__table-container">
+        <div class="st-table-area" ref={containerRef} data-sticky-top={heightRef.value}>
+          <div class="st-table-inner">
             <Table
               sticky={{
                 getContainer: () =>
