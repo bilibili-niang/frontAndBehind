@@ -16,7 +16,10 @@ process.env.SASS_SILENCE_DEPRECATIONS = ['legacy-js-api', 'import'].join(',')
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_APP')
   const rawAppName = config.name || ''
-  const publicBase = env.VITE_APP_PUBLIC_BASE || (rawAppName ? `/${rawAppName.replace(/^@/, '').replace(/\//g, '-')}/` : '/')
+  // 生产构建默认以根路径输出，避免 Vercel 子路径托管时静态资源 404；
+  // 开发/测试保持 /<appName>/ 前缀，方便本地同时跑多 app。
+  const publicBase = env.VITE_APP_PUBLIC_BASE
+    || (mode === 'production' ? '/' : (rawAppName ? `/${rawAppName.replace(/^@/, '').replace(/\//g, '-')}/` : '/'))
   console.log('===========================================')
   console.log('项目名称', rawAppName)
   console.log('NODE_ENV：', process.env.NODE_ENV)
