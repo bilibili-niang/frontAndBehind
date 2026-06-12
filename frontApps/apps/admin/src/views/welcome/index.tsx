@@ -1,6 +1,5 @@
 import { defineComponent } from 'vue' 
 import { CardLink } from '@/components'
-import TestConnectionButton from '@/components/TestConnectionButton'
 import type { RouteMeta } from '@/router/routeMeta'
 import './style.scss'
 
@@ -24,7 +23,6 @@ export default defineComponent({
       return (
         <div class="welcome-page">
           <CardLink links={links} />
-          <TestConnectionButton />
         </div>
       )
     }
