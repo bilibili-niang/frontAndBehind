@@ -11,7 +11,7 @@
     "adminBehind:dev": "cross-env NODE_ENV=development dotenv -e .env.development nodemon ./src/main.ts",
     "dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
     "========== 生产命令 ==========": "",
-    "start": "cross-env NODE_ENV=production dotenv -e .env node ./dist/main.js",
+    "start": "cross-env NODE_ENV=production dotenv -e .env node ./dist/src/main.js",
     "prod": "cross-env NODE_ENV=production dotenv -e .env nodemon ./src/main.ts",
     "========== 构建命令 ==========": "",
     "build": "tsc",
