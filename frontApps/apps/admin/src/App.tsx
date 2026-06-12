@@ -1,6 +1,7 @@
 import { BaseApp } from '@pkg/core'
 import { defineComponent, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
+import { Analytics } from '@vercel/analytics/vue'
 import '@pkg/styles'
 import './app.scss'
 import { initTheme } from '@/composables/theme'
@@ -21,6 +22,8 @@ export default defineComponent({
       <BaseApp>
         <RouterView/>
         <DebugPanel />
+        {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
+        <Analytics mode="auto" />
       </BaseApp>
     )
   },
