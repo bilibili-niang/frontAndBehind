@@ -47,9 +47,7 @@
     "vue": "^3.3.11",
     "vue-draggable-plus": "^0.5.3",
     "vue-router": "^4.2.5",
-    "vuetify": "^3.9.2"
-  },
-  "dependencies": {
+    "vuetify": "^3.9.2",
     "http-proxy-middleware": "^2.0.6"
   },
   "devDependencies": {
