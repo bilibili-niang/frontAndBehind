@@ -138,7 +138,7 @@ transition-timing-function: var(--ease-out);
 ```
 
 #### Sass 变量 vs CSS 变量
-- **CSS 变量** (`var(--xxx)`)：运行时动态解析，支持主题切换和覆盖，**优先使用**。
+- **CSS 变量** (`var(--xxx)`)：运行时动态解析，支持主题切换和覆盖，优先使用 $color-primary 写法,次级使用 var(--ice-color-primary) 写法。
 - **Sass 变量** (`$xxx`)：编译时替换，由 Vite `additionalData` 全局注入。仅 `@pkg/styles/src/variables/index.scss` 中定义的变量可用。
 - **跨包 SCSS 中 `$xxx` 变量可能不可用**（Vite additionalData 注入链路问题），优先使用 `var(--css-variable)` 替代。
 - 若必须使用 Sass 变量且遇到 `Undefined variable` 编译错误，直接替换为具体值或对应的 `var()` 引用。
