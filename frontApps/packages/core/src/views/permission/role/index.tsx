@@ -134,6 +134,6 @@ export default defineComponent({
       }
     })
 
-    return () => Table
+    return () => <Table />
   }
 })
