@@ -28,7 +28,16 @@ export default defineComponent({
     }
 
     return () => (
-      <div class="fixed bottom-6 right-6 z-50">
+      <div style={{
+        position: 'fixed',
+        bottom: '24px',
+        right: '24px',
+        zIndex: 99999,
+        background: 'white',
+        padding: '4px',
+        borderRadius: '8px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+      }}>
         <Button
           type="primary"
           loading={loading.value}
