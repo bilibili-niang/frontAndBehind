@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import { Button, Card } from '@pkg/ui'
+import TestConnectionButton from '@/components/TestConnectionButton'
 import type { RouteMeta } from '@/router/routeMeta'
 
 // 当前工作区内已存在的可选应用列表（静态）
@@ -39,6 +40,7 @@ export default defineComponent({
             ))}
           </div>
         </div>
+        <TestConnectionButton />
       </div>
     )
   }
