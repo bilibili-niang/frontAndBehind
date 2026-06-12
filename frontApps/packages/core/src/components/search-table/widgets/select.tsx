@@ -43,7 +43,7 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class="btp__filter-widget">
+        <div class="st-filter-field">
           <label>{props.label}</label>
           <Select
             {...props.config}

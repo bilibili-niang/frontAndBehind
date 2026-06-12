@@ -1,38 +1,36 @@
-.btp__filter .btp__filter-item .btp__filter-widget {
+.st-filter .st-filter-item .st-filter-field {
   .#{$prefix}-cascader {
     background: none;
     background: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    color: $color-text-base;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-text-base);
     &-prefix {
       font-size: 13px;
-      font-weight: bold;
       padding-left: 2px;
-      color: $color-text-disabled;
+      color: var(--color-text-tertiary);
       opacity: 1;
       margin-right: 8px;
     }
   }
   &.#{$prefix}-cascader-affix-wrapper-focused,
   &.#{$prefix}-cascader-number-affix-wrapper-focused {
-    border-color: $color-primary !important;
-    box-shadow: $ui-wave;
+    border-color: var(--ice-color-primary) !important;
+    box-shadow: 0 0 0 2px var(--ice-color-primary-50);
   }
   .#{$prefix}-cascader-number {
     height: 100% !important;
     margin: 0;
     border: none !important;
     &-cascader {
-      font-size: 15px;
+      font-size: 13px;
       line-height: 1;
-      font-weight: 500 !important;
+      font-weight: 400 !important;
     }
     &-prefix {
       font-size: 13px;
       padding-left: 2px;
-      font-weight: bold;
-      color: $color-text-disabled;
+      color: var(--color-text-tertiary);
       opacity: 1;
       margin-right: 8px;
     }

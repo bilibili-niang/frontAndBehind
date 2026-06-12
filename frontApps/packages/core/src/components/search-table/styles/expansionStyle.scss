@@ -1,28 +1,38 @@
-// 部分扩展功能的样式
-.multiple-footer {
-	margin-top: 12px;
+// 多选批量操作底栏
+.st-batch-bar {
+	margin-top: 10px;
 	display: flex;
 	flex-direction: row;
 	flex-wrap: nowrap;
 	justify-content: flex-start;
 	align-items: center;
-	padding: 8px 12px;
-	background: var(--ice-color-bg-100);
-	border-radius: 8px;
+	padding: 10px 16px;
+	background: var(--ice-color-bg-200);
+	border-radius: var(--radius-md);
+	border-top: 1px solid var(--ui-border-color);
 
-	.check-all {
-		margin-right: 5px;
+	.st-check-all {
+		margin-right: 8px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		color: var(--color-text-secondary);
 	}
 }
-// 多选选择器的样式
+
+// 多选选择器占位符
 .selector-placeholder {
 	color: var(--color-text-base);
 }
+
+// 多选标签样式
 [theme="dark"] {
 	.tag-multiple-options-ssp {
-		// 深色模式下的样式
+		// 深色模式
 	}
 }
+
 .tag-multiple-options-ssp {
 	color: var(--ice-color-primary-900);
 	background: var(--ice-color-primary-100);

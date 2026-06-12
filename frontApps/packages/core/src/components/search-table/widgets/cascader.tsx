@@ -11,10 +11,10 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={['btp__filter-widget', isFocus.value && '--focus']}>
+        <div class={['st-filter-field', isFocus.value && '--focus']}>
           <label>{props.label}</label>
           <Cascader
-            class="btp__filter-widget"
+            class="st-filter-field"
             {...props.config}
             onFocus={() => {
               isFocus.value = true

@@ -15,7 +15,7 @@ export default defineComponent({
     return () => {
       const value = Array.isArray(props.value) ? props.value : [null, null]
       return (
-        <div class="btp__filter-widget fw_range-number">
+        <div class="st-filter-field fw_range-number">
           <label>{props.label}</label>
           <InputNumber
             class="fw_range-number__min"

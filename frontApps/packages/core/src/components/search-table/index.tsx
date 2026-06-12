@@ -505,8 +505,8 @@ const SearchTable = defineComponent({
     const footerComputed = computed(() => {
       if (props.multiple) {
         return (
-          <div class="multiple-footer">
-            <div class="check-all">
+            <div class="st-batch-bar">
+              <div class="st-check-all">
               <Checkbox
                 style="transform:scale(1.5)"
                 onChange={(e) => {
@@ -516,7 +516,7 @@ const SearchTable = defineComponent({
                 checked={isAllChecked.value}
                 // indeterminate={indeterminate}
               />
-              &ensp; 全选本页： {props.multipleValue.value.length}／{dataSource.value?.length} 个
+              &ensp; 已选 {props.multipleValue.value.length}／{dataSource.value?.length} 项
             </div>
           </div>
         )
@@ -589,34 +589,34 @@ const SearchTable = defineComponent({
           : props.title
       return (
         <div
-          class={['base-table-page-container', isFullScreen.value && 'fullscreen']}
+          class={['st-container', isFullScreen.value && 'fullscreen']}
           onContextmenu={() => {
             // console.log('表单计算出来的列')
             // console.log(computedColumns.value)
           }}
         >
           <div
-            class="base-table-page"
+            class="st-body"
             style={{
               '--table-sticky-top': `${tableStickyTop.value}px`,
               maxWidth: `${tableMaxWidth.value}px`
             }}
           >
-            <div class="btp__header" ref={headerRef}>
+            <div class="st-header" ref={headerRef}>
               {!props.toolbarHidden && (
-                <div class="btp__toolbar">
+                <div class="st-toolbar">
                   <h2 key="title">
                     {title && (a?.meta?.title || title)}&emsp;
                     {renderAnyNode(props.titleBehind) ?? slots.titleBehind?.()}
                   </h2>
 
-                  <div class="btp__toolbar-content">{slots.toolbar?.() ?? props.toolbar}</div>
-                  <div class="btp__toolbar-split"/>
+                  <div class="st-toolbar-actions">{slots.toolbar?.() ?? props.toolbar}</div>
+                  <div class="st-toolbar-divider"/>
                   {(props.builtInActions.export || props.builtInActions.fullScreen || props.builtInActions.settings) && (
-                    <div class="btp__settings">
+                    <div class="st-tools">
                       {props.builtInActions.export && (
                         <div
-                          class={['btp__setting-btn clickable btp__export-button', props.exportURL && 'custom-export']}
+                          class={['st-tool-btn clickable', props.exportURL && 'custom-export']}
                           onClick={handleExport}
                         >
                           <Icon name="download"/>
@@ -625,7 +625,7 @@ const SearchTable = defineComponent({
                       )}
                       {props.builtInActions.fullScreen && (
                         <div
-                          class={['btp__setting-btn clickable', isFullScreen.value && 'active']}
+                          class={['st-tool-btn clickable', isFullScreen.value && 'active']}
                           onClick={() => (isFullScreen.value = !isFullScreen.value)}
                         >
                           <Icon name="full-screen"></Icon>
@@ -633,7 +633,7 @@ const SearchTable = defineComponent({
                         </div>
                       )}
                       {props.builtInActions.settings && (
-                        <div class="btp__setting-btn disabled" onClick={() => message.info('设置表格，暂未支持')}>
+                        <div class="st-tool-btn disabled" onClick={() => message.info('设置表格，暂未支持')}>
                           <Icon name="settings"></Icon>
                           <span>设置</span>
                         </div>
@@ -655,12 +655,12 @@ const SearchTable = defineComponent({
                 />
               )}
               {renderAnyNode(props.filterBehind) ?? slots.filterBehind?.()}
-              <div class="btp__footer">
+              <div class="st-footer">
                 {isLoading.value ? (
-                  <strong class="btp__summary">正在查找中，请稍候...</strong>
+                  <strong class="st-summary">加载中...</strong>
                 ) : successRef.value ? (
-                  <strong class="btp__summary">
-                    <span>共查找到 {pagination.total || dataSourceRef.value.length} 条数据</span>
+                  <strong class="st-summary">
+                    <span>共 {pagination.total || dataSourceRef.value.length} 条</span>
                     {dataSource.value.length > 1 ? (
                       <span>
                         ，当前第 {(pagination.current - 1) * pagination.size + 1} ~{' '}
@@ -671,9 +671,9 @@ const SearchTable = defineComponent({
                     )}
                   </strong>
                 ) : errorRef.value ? (
-                  <div class="btp__error">
+                  <div class="st-error">
                     <Icon name="error-bold"></Icon>
-                    <strong>抱歉，出现了错误，请稍后重试。</strong>
+                    <strong>加载失败，请稍后重试</strong>
                   </div>
                 ) : (
                   ''
@@ -692,7 +692,9 @@ const SearchTable = defineComponent({
               </div>
             </div>
             {(props.customTable as any)?.(dataSource.value, { loading: isLoading.value }) ?? (
-              <Table
+              <div class="st-table-area">
+                <div class="st-table-inner">
+                <Table
                 ref={tableRef}
                 // @ts-ignore
                 rowKey={(record: any) => record.id}
@@ -720,6 +722,8 @@ const SearchTable = defineComponent({
                   }
                 }}
               </Table>
+              </div>
+              </div>
             )}
             {footerComputed.value}
             {/*{props.footer?.()}*/}
@@ -801,7 +805,7 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
   })
 
   const _Table = () => (
-    <div class={['base-table-page-wrapper', config.className]} key={tableKey} ref={tableRef}>
+    <div class={['st-wrapper', config.className]} key={tableKey} ref={tableRef}>
       <SearchTable
         tableKey={tableKey}
         dataRef={dataRef}
@@ -862,11 +866,11 @@ const Comp = defineComponent({
 
     const title = (index: number) => {
       return (
-        <div class="btp__tab" key={index}>
+        <div class="st-tabs" key={index}>
           {props.list.map((item, index) => {
             return (
               <div
-                class={['btp__tab-item clickable', index === current.value && '--active']}
+                class={['st-tab-item clickable', index === current.value && '--active']}
                 onClick={() => toggle(index)}
               >
                 <span>
@@ -884,7 +888,7 @@ const Comp = defineComponent({
     }
     return () => {
       return (
-        <div class="base-table-page-wrapper --tab">
+        <div class={['st-wrapper', '--tab']}>
           {title(current.value)}
           {props.list.map((item, index) => {
             if (!item.config) {
@@ -999,7 +1003,7 @@ export const useTableAction = (cfg: {
   })
   const align = cfg.align === 'left' ? 'flex-start' : cfg.align === 'right' ? 'flex-end' : 'center'
   return (
-    <div class="base-table-actions" style={{ justifyContent: align }} onClick={withModifiers(() => {
+    <div class="st-row-actions" style={{ justifyContent: align }} onClick={withModifiers(() => {
     }, ['stop'])}>
       {list}
     </div>
@@ -1015,32 +1019,32 @@ export const useTableAction = (cfg: {
 export const useTableLongText = (title: string, text: string, textLength: number = 100) => {
   return (
     <div
-      class="base-table-long-text"
+      class="st-ellipsis-text"
       onClick={() => {
         useModal({
           title: title,
           centered: true,
           content: (
-        <div class="base-table-modal-long-text ui-scrollbar">
-              <div class="base-table-modal-long-text-content" innerHTML={text}></div>
+        <div class="st-modal-long-text ui-scrollbar">
+              <div class="st-modal-long-text-content" innerHTML={text}></div>
             </div>
           )
         })
       }}
     >
-      <div class="base-table-long-text-content" innerHTML={getSimpleText(text)?.slice(0, textLength)}></div>
-      <a class="base-table-long-text-btn" href="javascript:void(0);">
-        查看
+      <div class="st-ellipsis-text-content" innerHTML={getSimpleText(text)?.slice(0, textLength)}></div>
+      <a class="st-ellipsis-text-btn" href="javascript:void(0);">
+        展开
       </a>
     </div>
   )
 }
 
-const usePreviewImages = (images: string[]) => {
+const previewImages = (images: string[]) => {
   Modal.open({
     title: '图片列表',
     content: (
-        <div class="base-table-images-preview ui-scrollbar">
+        <div class="st-img-preview ui-scrollbar">
         {images.map((item) => {
           return <img src={item}/>
         })}
@@ -1053,16 +1057,16 @@ export const useTableImages = (images: string[], showThumbnail = false) => {
   if (!images?.length) return void 0
   return (
     <div
-      class="base-table-images clickable"
+      class="st-img-list clickable"
       onClick={() => {
         if (images.length > 0) {
-          usePreviewImages(images)
+          previewImages(images)
         }
       }}
     >
       {images?.map((item) => {
         return (
-          <div class="base-table-images__item">
+          <div class="st-img-list__item">
             <img src={withImageResize(item, { w: 100, h: 100 })}/>
           </div>
         )
@@ -1080,7 +1084,7 @@ export const useTableAddress = (address: {
   if (!address || !address.longitude || !address.latitude) return null
   return (
     <div
-      class="color-text-inherit color-primary--hover clickable"
+      class="color-primary--hover clickable"
       onClick={() => {
         useMapView({
           name: address.name || '',
