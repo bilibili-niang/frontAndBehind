@@ -7,6 +7,7 @@ import './app.scss'
 import { initTheme } from '@/composables/theme'
 import { createDebugLogger, DebugPanel } from '@pkg/debug'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
+import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
   name: 'App',
@@ -22,14 +23,17 @@ export default defineComponent({
     }
 
     return () => (
-      <BaseApp>
-        <RouterView/>
-        {/* 调试工具面板：仅开发模式可见，避免生产环境暴露调试入口 */}
-        {import.meta.env.DEV ? <DebugPanel /> : null}
-        {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
-        <Analytics mode="auto" />
-        <SpeedInsights/>
-      </BaseApp>
+      <>
+        <BaseApp>
+          <RouterView/>
+          {/* 调试工具面板：仅开发模式可见，避免生产环境暴露调试入口 */}
+          {import.meta.env.DEV ? <DebugPanel /> : null}
+          {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
+          <Analytics mode="auto" />
+          <SpeedInsights/>
+        </BaseApp>
+        <TestConnectionButton />
+      </>
     )
-  },
+  }
 })
