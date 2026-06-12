@@ -74,12 +74,14 @@ declare module 'axios' {
 const request: AxiosInstance = axios.create({
   // 通过 any 规避类型报错，保持 Vite 环境变量读取
   // 优先使用 VITE_APP_BASE_API；否则 VITE_APP_REQUEST_BASE_URL；
-  // 再否则 VITE_APP_PROXY_TARGET（vite dev 代理目标，生产可作兜底）；
+  // 再否则 VITE_APP_PROXY_TARGET（仅在 development 下作兜底，避免生产构建误用本地 dev 地址）；
   // 最后回退为空串（请求走同源）
   baseURL:
     (import.meta as any).env?.VITE_APP_BASE_API ||
     (import.meta as any).env?.VITE_APP_REQUEST_BASE_URL ||
-    (import.meta as any).env?.VITE_APP_PROXY_TARGET ||
+    ((import.meta as any).env?.MODE === 'development'
+      ? (import.meta as any).env?.VITE_APP_PROXY_TARGET
+      : '') ||
     '',
   timeout: 30000, // 请求超时时间
   headers: {
