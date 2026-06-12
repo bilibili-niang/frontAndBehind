@@ -2,7 +2,7 @@
   "name": "backend",
   "version": "1.0.0",
   "private": true,
-  "description": "后端 monorepo - Koa API + File Manager Server + Unified Backend",
+  "description": "后端 monorepo - Koa API + File Manager Server",
   "scripts": {
     "build:common": "pnpm --filter @behind/common build",
     "build:utils": "pnpm --filter @behind/utils build",
@@ -16,10 +16,7 @@
     "file-manager-server:dev": "pnpm i && pnpm --filter @pkg/file-manager-server fileManagerDev",
     "file-manager-server:build": "pnpm i && pnpm build:packages && pnpm --filter @pkg/file-manager-server build",
     "file-manager-server:start": "pnpm i && pnpm --filter @pkg/file-manager-server fileManagerStart",
-    "file-manager-server:test:api": "pnpm i && pnpm --filter @pkg/file-manager-server test:api",
-    "unified-backend:dev": "pnpm i && pnpm --filter @pkg/unified-backend unifiedBehind:Dev",
-    "unified-backend:prod": "pnpm --filter @pkg/unified-backend prod-start",
-    "unified-backend:build": "pnpm i && pnpm build:packages && pnpm --filter @pkg/unified-backend build"
+    "file-manager-server:test:api": "pnpm i && pnpm --filter @pkg/file-manager-server test:api"
   },
   "keywords": [],
   "author": "",
