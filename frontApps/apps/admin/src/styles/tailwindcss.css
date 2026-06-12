@@ -1,4 +1,7 @@
-/* 爆红 */
+/* 兜底：禁用 styles 目录自扫描，避免循环 */
+@source not "./";
+@source not "./**/*";
+
 @import 'tailwindcss';
 
 @layer components {

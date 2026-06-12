@@ -10,3 +10,5 @@ behind/src/upload/**
 !.log/
 /admin/apps/fileManager/release/
 /.log/
+.vercel
+.env*
