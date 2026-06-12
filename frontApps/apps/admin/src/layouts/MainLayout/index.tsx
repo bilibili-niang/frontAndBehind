@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
+import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
     name: 'MainLayout',
@@ -77,122 +78,126 @@ export default defineComponent({
       }
 
       return () => (
-        pageOnly.value ? (
-          <RouterView
-            v-slots={{
-              default: ({ Component, route }: any) => (
-                <Transition name="view-fade" mode="out-in">
-                  {route?.meta?.keepAlive ? (
-                    <KeepAlive>{h(Component)}</KeepAlive>
-                  ) : (
-                    h(Component)
-                  )}
-                </Transition>
-              )
-            }}
-          />
-        ) : (
-          <div class={{ 'main-layout': true, 'no-sidebar': pureInterface.value }}>
-            {!pureInterface.value ? <SidebarMenu/> : null}
-            <section class={{
-              'main-content': true,
-              'main-content-full-width': pureInterface.value,
-            }}>
-              {/* 顶部工具栏 */}
-              <div class={{
-                'main-topbar': true,
-                'main-topbar-pure-background': pureInterface.value
+        <>
+          {pageOnly.value ? (
+            <RouterView
+              v-slots={{
+                default: ({ Component, route }: any) => (
+                  <Transition name="view-fade" mode="out-in">
+                    {route?.meta?.keepAlive ? (
+                      <KeepAlive>{h(Component)}</KeepAlive>
+                    ) : (
+                      h(Component)
+                    )}
+                  </Transition>
+                )
+              }}
+            />
+          ) : (
+            <div class={{ 'main-layout': true, 'no-sidebar': pureInterface.value }}>
+              {!pureInterface.value ? <SidebarMenu/> : null}
+              <section class={{
+                'main-content': true,
+                'main-content-full-width': pureInterface.value,
               }}>
-                {pureInterface.value && (
-                  <Button
-                    type="primary"
-                    class="header-back-btn"
-                    onClick={() => {
-                      r.back()
-                    }}
-                    icon={<Icon name="back-one"/>}
-                  >
-                    返回
-                  </Button>
-                )}
-
+                {/* 顶部工具栏 */}
                 <div class={{
-                  'topbar-spacer': true
-                }}/>
-                {pureInterface.value ? <RenderHeader/>
-                  :
-                  <div>
+                  'main-topbar': true,
+                  'main-topbar-pure-background': pureInterface.value
+                }}>
+                  {pureInterface.value && (
                     <Button
+                      type="primary"
+                      class="header-back-btn"
                       onClick={() => {
-                        openSettings()
+                        r.back()
                       }}
-                      style={{ marginRight: '8px' }}>
-                      <Icon name="seeting"/>
+                      icon={<Icon name="back-one"/>}
+                    >
+                      返回
                     </Button>
-                    {auth.isLogin ? (
-                      <Popover
-                        trigger="hover"
-                        placement="bottomRight"
-                        v-slots={{
-                          content: () => (
-                            <div class="user-popover">
-                              <div class="user-popover__info">
-                                <div class="user-avatar">
-                                  {avatar.value ? (
-                                    <img src={avatar.value} alt="avatar"/>
-                                  ) : (
-                                    <span class="user-avatar__text">{initials.value}</span>
-                                  )}
-                                </div>
-                                <span class="user-name">{userName.value}</span>
-                              </div>
-                              <div class="user-popover__actions">
-                                <Button size="small" onClick={onLogout}>退出登录</Button>
-                              </div>
-                            </div>
-                          )
-                        }}
-                      >
-                        <button class="topbar-btn user-avatar-btn" aria-label="用户">
-                          <div class="user-avatar">
-                            {avatar.value ? (
-                              <img src={avatar.value} alt="avatar"/>
-                            ) : (
-                              <span class="user-avatar__text">{initials.value}</span>
-                            )}
-                          </div>
-                        </button>
-                      </Popover>
-                    ) : null}
-                  </div>
-                }
-              </div>
+                  )}
 
-              <div class="bottom-content">
-                <RouterView
-                  v-slots={{
-                    default: ({ Component, route }: any) => {
-                      if (!Component) return null
-                      const isRouterView = Component.type.name === 'RouterView' || Component.type === RouterView
-                      if (isRouterView) {
-                        return h(Component)
+                  <div class={{
+                    'topbar-spacer': true
+                  }}/>
+                  {pureInterface.value ? <RenderHeader/>
+                    :
+                    <div>
+                      <Button
+                        onClick={() => {
+                          openSettings()
+                        }}
+                        style={{ marginRight: '8px' }}>
+                        <Icon name="seeting"/>
+                      </Button>
+                      {auth.isLogin ? (
+                        <Popover
+                          trigger="hover"
+                          placement="bottomRight"
+                          v-slots={{
+                            content: () => (
+                              <div class="user-popover">
+                                <div class="user-popover__info">
+                                  <div class="user-avatar">
+                                    {avatar.value ? (
+                                      <img src={avatar.value} alt="avatar"/>
+                                    ) : (
+                                      <span class="user-avatar__text">{initials.value}</span>
+                                    )}
+                                  </div>
+                                  <span class="user-name">{userName.value}</span>
+                                </div>
+                                <div class="user-popover__actions">
+                                  <Button size="small" onClick={onLogout}>退出登录</Button>
+                                </div>
+                              </div>
+                            )
+                          }}
+                        >
+                          <button class="topbar-btn user-avatar-btn" aria-label="用户">
+                            <div class="user-avatar">
+                              {avatar.value ? (
+                                <img src={avatar.value} alt="avatar"/>
+                              ) : (
+                                <span class="user-avatar__text">{initials.value}</span>
+                              )}
+                            </div>
+                          </button>
+                        </Popover>
+                      ) : null}
+                    </div>
+                  }
+                </div>
+
+                <div class="bottom-content">
+                  <RouterView
+                    v-slots={{
+                      default: ({ Component, route }: any) => {
+                        if (!Component) return null
+                        const isRouterView = Component.type.name === 'RouterView' || Component.type === RouterView
+                        if (isRouterView) {
+                          return h(Component)
+                        }
+                        return (
+                          <Transition name="view-fade" mode="out-in">
+                            {route?.meta?.keepAlive ? (
+                              <KeepAlive>{h(Component)}</KeepAlive>
+                            ) : (
+                              h(Component)
+                            )}
+                          </Transition>
+                        )
                       }
-                      return (
-                        <Transition name="view-fade" mode="out-in">
-                          {route?.meta?.keepAlive ? (
-                            <KeepAlive>{h(Component)}</KeepAlive>
-                          ) : (
-                            h(Component)
-                          )}
-                        </Transition>
-                      )
-                    }
-                  }}
-                />
-              </div>
-            </section>
-          </div>
-        ))
+                    }}
+                  />
+                </div>
+              </section>
+            </div>
+          )}
+          <TestConnectionButton />
+        </>
+      )
     }
   }
 )
