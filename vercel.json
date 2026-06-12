@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "http://concel.fight4beauty.com:30033/api/:path*"
+    }
+  ]
+}
