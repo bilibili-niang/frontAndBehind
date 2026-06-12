@@ -6,6 +6,7 @@ import '@pkg/styles'
 import './app.scss'
 import { initTheme } from '@/composables/theme'
 import { createDebugLogger, DebugPanel } from '@pkg/debug'
+import { SpeedInsights } from "@vercel/speed-insights/vue"
 
 export default defineComponent({
   name: 'App',
@@ -24,6 +25,7 @@ export default defineComponent({
         <DebugPanel />
         {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
         <Analytics mode="auto" />
+        <SpeedInsights/>
       </BaseApp>
     )
   },
