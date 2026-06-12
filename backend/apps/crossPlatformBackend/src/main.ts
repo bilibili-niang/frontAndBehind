@@ -14,8 +14,9 @@ import { info, error } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
 
 // 根据 NODE_ENV 加载对应的环境变量文件
+// 注意：编译后 __dirname 为 dist/src/，源码下为 src/；统一通过 process.cwd() 定位项目根目录
 const NODE_ENV = process.env.NODE_ENV || 'development'
-const envPath = path.resolve(__dirname, `../.env.${NODE_ENV}`)
+const envPath = path.resolve(process.cwd(), `.env.${NODE_ENV}`)
 
 // 如果特定环境文件存在，优先加载；否则加载默认 .env
 let env: any
