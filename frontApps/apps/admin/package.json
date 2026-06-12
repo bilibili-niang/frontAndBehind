@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "adminFront:dev": "vite --host",
+    "adminFront:dev": "vite --host --mode development",
     "preview": "vite preview",
     "build": "pnpm run build-only",
     "build-only": "vite build",
