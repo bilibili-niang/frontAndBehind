@@ -5,7 +5,7 @@ export const routeMeta = {
   title: '权限管理',
   requiresAuth: true,
   order: 800,
-  icon: 'lock'
+  icon: 'data-user'
 }
 
 export default defineComponent({
