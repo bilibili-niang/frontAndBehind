@@ -64,16 +64,16 @@
   background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
   border-color: var(--ice-color-primary-900);
   box-shadow: var(--ui-btn-primary-shadow);
-  color: var(--ice-color-primary-50);
+  color: var(--color-white);
 
   span {
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
 
   &:not(:disabled):hover {
     background: linear-gradient(135deg, var(--ice-color-primary-600), var(--ice-color-primary-700));
     border-color: var(--ice-color-primary-800);
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
 
   &:not(:disabled):active {
@@ -82,7 +82,7 @@
 
   &:disabled {
     opacity: 0.55;
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     filter: none;
   }
 }
@@ -92,15 +92,15 @@
   background: var(--ice-color-danger);
   border-color: var(--ice-color-danger-active);
   box-shadow: var(--ui-btn-danger-shadow);
-  color: var(--ice-color-primary-50);
+  color: var(--color-white);
 
   span {
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
   &:not(:disabled):hover {
     background: var(--ice-color-danger-active);
     border-color: var(--ice-color-danger-active);
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     filter: none;
   }
 
@@ -110,7 +110,7 @@
 
   &:disabled {
     opacity: 0.55;
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     border-color: var(--ice-color-danger-hover);
     background: var(--ice-color-danger-hover);
     filter: none;

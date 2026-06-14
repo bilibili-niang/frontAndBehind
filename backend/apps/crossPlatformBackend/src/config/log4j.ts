@@ -1,4 +1,4 @@
-﻿import * as log4js from 'log4js'
+import * as log4js from 'log4js'
 import path from 'path'
 import { ensureDirSync } from '@behind/common'
 
@@ -64,9 +64,54 @@ export interface LogContext {
   [key: string]: unknown
 }
 
-const formatMessage = (message: string, context?: LogContext) => {
-  if (context?.ip) return `[IP:${context.ip}] ${message}`
-  return message
+const formatMessage = (message: string, context?: unknown): string => {
+  if (context === undefined || context === null) return message
+  // LogContext 形态：带有 ip 字段时，作为前缀
+  if (typeof context === 'object' && 'ip' in context) {
+    const ctx = context as { ip?: unknown }
+    if (typeof ctx.ip === 'string' && ctx.ip) {
+      return `[IP:${ctx.ip}] ${message}`
+    }
+    return message
+  }
+  // Error 对象：序列化 message、stack 以及可枚举属性（Sequelize 错误通常把 mysql2 原始报错放在 parent/original/sql/code/errno 上）
+  if (context instanceof Error) {
+    const lines: string[] = []
+    if (context.message) lines.push(`message=${context.message}`)
+    if (context.stack) lines.push(context.stack)
+    try {
+      const extras: string[] = []
+      for (const key of Object.getOwnPropertyNames(context)) {
+        if (key === 'message' || key === 'stack') continue
+        const value = (context as unknown as Record<string, unknown>)[key]
+        if (value instanceof Error) {
+          extras.push(`${key}=${value.message || value.stack || String(value)}`)
+        } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+          extras.push(`${key}=${value}`)
+        } else if (value !== undefined && value !== null) {
+          try {
+            extras.push(`${key}=${JSON.stringify(value)}`)
+          } catch {
+            extras.push(`${key}=${String(value)}`)
+          }
+        }
+      }
+      if (extras.length) lines.push(extras.join(' '))
+    } catch {
+      // 序列化失败不影响主流程
+    }
+    return `${message} ${lines.join('\n')}`
+  }
+  // 其他对象：尝试 JSON 序列化
+  if (typeof context === 'object') {
+    try {
+      return `${message} ${JSON.stringify(context)}`
+    } catch {
+      return `${message} ${String(context)}`
+    }
+  }
+  // 原始类型
+  return `${message} ${String(context)}`
 }
 
 const ILLEGAL_ROUTE_WHITELIST: RegExp[] = [
@@ -108,34 +153,34 @@ const persistIfIllegal = async (level: string, reason: string, context?: LogCont
   }
 }
 
-const trace = (e: string, context?: LogContext) => {
+const trace = (e: string, context?: unknown) => {
   traceLogger.trace(formatMessage(e, context))
-  persistIfIllegal('trace', e, context)
+  persistIfIllegal('trace', e, context as LogContext | undefined)
 }
 
-const debug = (e: string, context?: LogContext) => {
+const debug = (e: string, context?: unknown) => {
   debugLogger.debug(formatMessage(e, context))
-  persistIfIllegal('debug', e, context)
+  persistIfIllegal('debug', e, context as LogContext | undefined)
 }
 
-const info = (e: string, context?: LogContext) => {
+const info = (e: string, context?: unknown) => {
   infoLogger.info(formatMessage(e, context))
-  persistIfIllegal('info', e, context)
+  persistIfIllegal('info', e, context as LogContext | undefined)
 }
 
-const warn = (e: string, context?: LogContext) => {
+const warn = (e: string, context?: unknown) => {
   warnLogger.warn(formatMessage(e, context))
-  persistIfIllegal('warn', e, context)
+  persistIfIllegal('warn', e, context as LogContext | undefined)
 }
 
-const error = (e: string, context?: LogContext) => {
+const error = (e: string, context?: unknown) => {
   errorLogger.error(formatMessage(e, context))
-  persistIfIllegal('error', e, context)
+  persistIfIllegal('error', e, context as LogContext | undefined)
 }
 
-const fatal = (e: string, context?: LogContext) => {
+const fatal = (e: string, context?: unknown) => {
   fatalLogger.fatal(formatMessage(e, context))
-  persistIfIllegal('fatal', e, context)
+  persistIfIllegal('fatal', e, context as LogContext | undefined)
 }
 
 export {
