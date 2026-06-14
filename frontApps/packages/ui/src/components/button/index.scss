@@ -35,7 +35,6 @@
 
 // 默认按钮
 .#{$prefix}-btn-default {
-  background: $ui-glass-bg;
   color: var(--color-text-base);
   box-shadow: var(--ui-btn-shadow);
 
@@ -44,12 +43,10 @@
   }
 
   &:not(:disabled):hover {
-    background-color: $ui-glass-bg-hover;
     color: var(--color-text-base);
   }
 
   &:not(:disabled):active {
-    background-color: $ui-glass-bg-active;
     color: var(--color-text-base);
   }
 
