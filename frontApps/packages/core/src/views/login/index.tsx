@@ -1,5 +1,5 @@
-import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Button, Empty, Icon, Input, message, Spin, Radio, RainbowButton } from '@pkg/ui'
+import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { Button, Empty, Icon, Input, message, Spin, RainbowButton } from '@pkg/ui'
 import './style.scss'
 import { useRouter } from 'vue-router'
 import md5 from 'blueimp-md5'
@@ -27,42 +27,41 @@ export default defineComponent({
 
     const userStore = useUserStore()
 
+    const isDevEnv = import.meta.env.DEV
     const scope = computed(() => {
-      return appStore.scope ?? localStorage.getItem('scope') ?? 'cs'
+      const fromStore = appStore.scope
+      if (fromStore) return fromStore
+      return localStorage.getItem('scope') || 'cs'
     })
 
-    // 登录成功后跳转首页
+    /** 标记本轮是否已经处理过登录成功,避免 onAuthResolve 内部多次触发跳转 */
+    let loginSuccessHandled = false
+
     const onLoginSuccess = () => {
-      console.log('[Login] onLoginSuccess called, navigating to /')
+      if (loginSuccessHandled) return
+      loginSuccessHandled = true
+      if (isDevEnv) {
+        console.log('[Login] onLoginSuccess -> router.replace("/")')
+      }
       router.replace('/')
     }
-
-    watch(
-      () => userStore.userInfo,
-      (v) => {
-        console.log('[Login] watch userInfo changed:', v)
-        if (userStore.userInfo?.id) {
-          console.log('[Login] userInfo has id, calling onLoginSuccess')
-          onLoginSuccess()
-        }
-      },
-      { immediate: true }
-    )
     const state = reactive({
-      type: 'pwd',
+      type: 'pwd' as 'pwd' | 'sms' | 'resetPassword' | 'merchant',
       mobile: localStorage.getItem('Last-Login-Mobile') || '',
       code: '',
       smsId: '',
       account: '',
       password: '',
       newPassword: '',
-      qrcode: '',
-      countDown: 30,
+      countDown: 0,
       proclaimed: false,
       loading: false,
       smsLoading: false,
-      loginMethod: 'account' // 登录方式: 'account' | 'userName' | 'phoneNumber'
+      loginMethod: 'userName' as 'userName'
     })
+
+    // 商户选择列表,提前声明以便 handleLogin 引用
+    const merchantList = ref<IAuthMerchant[]>([])
 
     const countdownRef = ref(0)
     let countdownTimer: NodeJS.Timeout
@@ -77,7 +76,6 @@ export default defineComponent({
     onBeforeUnmount(() => {
       clearTimeout(countdownTimer)
     })
-
 
     // 调试：确认背景和容器挂载状态
     onMounted(() => {
@@ -94,8 +92,9 @@ export default defineComponent({
       // 没有输入账号和手机号,则判断是不是测试环境,因为目前测试环境没有接口的
       if (!state.account && !state.mobile) {
         const ok = isDev(() => {
-
-          console.log('执行了action')
+          if (isDevEnv) {
+            console.log('[Login] dev env: inject test userInfo')
+          }
 
           // 直接写入用户信息，触发登录后的流程（仅测试/开发环境）
           userStore.userInfo = {
@@ -110,31 +109,28 @@ export default defineComponent({
           localStorage.setItem(LOGIN_IDENTITY, 'dev-token')
 
           message.success('测试环境登录成功')
-          router.replace('/home')
-
+          // 与正式流程保持一致,统一跳首页 '/'
+          onLoginSuccess()
           return true
         })
         if (ok === true) {
-          return void 0
+          return
         }
-        return void 0
+        return
       }
 
       // STEP 密码登录
       if (state.type === 'pwd') {
-        const { account, password, loginMethod } = state
+        const { account, password } = state
         if (!account || !password) {
           return message.error('请输入账号和密码')
         }
         const loading = message.loading('登录中...')
 
-        // 根据选择的登录方式构建请求参数
+        // 当前仅启用用户名+密码登录方式
         const loginData: any = {
-          password: md5(password),
-          // 根据选择的登录方式添加相应字段
-          ...(loginMethod === 'account' ? { account } :
-            loginMethod === 'userName' ? { userName: account } :
-              loginMethod === 'phoneNumber' ? { phoneNumber: account } : {})
+          userName: account,
+          password: md5(password)
         }
 
         loginByAccountAndPassword(loginData)
@@ -163,7 +159,9 @@ export default defineComponent({
           .catch((e) => {
             useRequestErrorMessage(e)
           })
-          .finally(loading)
+          .finally(() => {
+            loading.close()
+          })
 
         // STEP 重置密码
       } else if (state.type === 'resetPassword') {
@@ -185,13 +183,12 @@ export default defineComponent({
           newPassword: md5(state.newPassword)
         })
           .then((res: any) => {
+            state.loading = false
             if (res.success) {
-              message.success(res.msg)
-              state.loading = false
+              message.success(res.msg || '密码重置成功')
               state.type = 'pwd'
             } else {
-              message.error(res.msg)
-              state.loading = false
+              useRequestErrorMessage(res)
             }
           })
           .catch((e) => {
@@ -218,7 +215,7 @@ export default defineComponent({
               await onAuthResolve(res)
             })
             .catch((err) => {
-              message.error(err.response.data.error_description)
+              useRequestErrorMessage(err, '短信登录失败')
             })
             .finally(() => {
               state.loading = false
@@ -234,6 +231,10 @@ export default defineComponent({
           code: state.code
         })
           .then((res: any) => {
+            if (!res.success) {
+              useRequestErrorMessage(res)
+              return
+            }
             merchantList.value = Array.isArray(res.data) ? res.data : []
             state.type = 'merchant'
 
@@ -243,7 +244,7 @@ export default defineComponent({
             }
           })
           .catch((err) => {
-            message.error(err.response.data.error_description)
+            useRequestErrorMessage(err, '短信登录失败')
           })
           .finally(() => {
             state.loading = false
@@ -254,7 +255,9 @@ export default defineComponent({
     }
 
     const onAuthResolve = async (res: any) => {
-      console.log('[Login] onAuthResolve called, res:', res)
+      if (isDevEnv) {
+        console.log('[Login] onAuthResolve, res.data =', res?.data ?? res)
+      }
       const token = res?.access_token
         ? res.access_token
         : res?.token
@@ -263,11 +266,13 @@ export default defineComponent({
       if (token) {
         localStorage.setItem(LOGIN_IDENTITY, token)
       }
-      localStorage.setItem('Last-Login-Mobile', state.mobile)
+      // 仅在短信登录场景下保存"上次登录手机号",密码登录无手机号
+      if (state.mobile && test.mobile(state.mobile)) {
+        localStorage.setItem('Last-Login-Mobile', state.mobile)
+      }
       countdownRef.value = 0
       clearTimeout(countdownTimer)
       message.success('登录成功')
-      console.log('[Login] userStore before set:', userStore.userInfo)
       if (res?.userInfo) {
         // 如果后端已返回用户信息，则直接写入，避免额外请求
         // 转换字段名以匹配前端使用的格式
@@ -281,9 +286,11 @@ export default defineComponent({
           realName: userInfo.realName || null,
           status: userInfo.status
         }
-        console.log('[Login] Setting userInfo from res.userInfo:', formattedUserInfo)
+        if (isDevEnv) {
+          console.log('[Login] set userInfo from res.userInfo:', formattedUserInfo)
+        }
         ;(userStore as any).userInfo = formattedUserInfo
-        
+
         // 同时保存到 localStorage 供 authStore 使用（admin 应用的 MainLayout 依赖 authStore）
         const authUserInfo = {
           id: userInfo.id,
@@ -291,14 +298,16 @@ export default defineComponent({
           avatar: userInfo.avatar || null
         }
         localStorage.setItem('USER_INFO', JSON.stringify(authUserInfo))
-        console.log('[Login] Saved USER_INFO to localStorage:', authUserInfo)
+        if (isDevEnv) {
+          console.log('[Login] saved USER_INFO to localStorage:', authUserInfo)
+        }
       } else {
         // 等待获取用户信息完成后再跳转，确保页面能正确显示用户信息
-        console.log('[Login] Fetching userInfo from API...')
+        if (isDevEnv) {
+          console.log('[Login] no res.userInfo, call getUserInfo()')
+        }
         await userStore.getUserInfo()
-        console.log('[Login] userInfo after getUserInfo:', userStore.userInfo)
       }
-      console.log('[Login] userStore after set:', userStore.userInfo)
       onLoginSuccess()
     }
 
@@ -306,20 +315,27 @@ export default defineComponent({
       if (state.smsLoading || countdownRef.value > 0) {
         return false
       }
+      // 发送前校验手机号,避免无效请求
+      const phone = state.type === 'resetPassword' ? state.account : state.mobile
+      if (!test.mobile(phone)) {
+        message.error('请输入正确的11位手机号码')
+        return false
+      }
       state.smsLoading = true
-      sendMessageCode(state.type === 'resetPassword' ? state.account : state.mobile)
+      sendMessageCode(phone)
         .then((res: any) => {
-          if (res.code !== 200) {
-            throw new Error(res.msg || res.data.msg)
+          // 与项目其他接口保持一致,统一用 res.success 判断
+          if (!res?.success) {
+            useRequestErrorMessage(res, '验证码发送失败')
+            return
           }
-          message.success(res.msg || res.data.msg || '验证码发送成功，请留意短信')
-          state.smsId = res.data.id
+          message.success(res.msg || res.data?.msg || '验证码发送成功，请留意短信')
+          state.smsId = res.data?.id ?? res.data?.smsId ?? ''
           countdownRef.value = 60
           countdown()
         })
         .catch((err) => {
-          console.log(err)
-          useRequestErrorMessage(err)
+          useRequestErrorMessage(err, '验证码发送失败')
         })
         .finally(() => {
           state.smsLoading = false
@@ -355,7 +371,7 @@ export default defineComponent({
               </div>
             }
           ></Input>
-          <RainbowButton class="primary-btn" loading={state.loading} nativeType="submit">
+          <RainbowButton class="primary-btn" loading={state.loading} htmlType="submit">
             登录
           </RainbowButton>
           <div class="toggle-type clickable" onClick={() => (state.type = 'pwd')}>
@@ -373,22 +389,9 @@ export default defineComponent({
             handleLogin()
           }}
         >
-          <div class="login-method-tabs">
-            <Radio.Group
-              value={state.loginMethod}
-              onChange={(e) => (state.loginMethod = e.target.value as any)}
-            >
-              <Radio.Button value="account">手机号+密码</Radio.Button>
-              <Radio.Button value="userName">用户名+密码</Radio.Button>
-              <Radio.Button value="phoneNumber">手机号</Radio.Button>
-            </Radio.Group>
-          </div>
-
           <Input
             class="ipt"
-            placeholder={state.loginMethod === 'phoneNumber' ? '请输入手机号' :
-              state.loginMethod === 'userName' ? '请输入用户名' :
-                '请输入手机号/用户名'}
+            placeholder="请输入用户名"
             value={state.account}
             onChange={(e) => (state.account = e.target.value as string)}
           ></Input>
@@ -421,12 +424,15 @@ export default defineComponent({
             )}
           </div>
 
-          <RainbowButton class="primary-btn" loading={state.loading} nativeType="submit">
+          <Button
+            class="primary-btn"
+            type="primary"
+            loading={state.loading} htmlType="submit">
             登录
-          </RainbowButton>
-          <div class="login-page-bottom-limit">
-            <a onClick={() => (state.type = 'resetPassword')}>忘记密码？</a>
-          </div>
+          </Button>
+          {/*<div class="login-page-bottom-limit">
+           <a onClick={() => (state.type = 'resetPassword')}>忘记密码？</a>
+           </div>*/}
         </form>
       )
     }
@@ -444,23 +450,21 @@ export default defineComponent({
           await onAuthResolve(res)
         })
         .catch((err) => {
-          message.error(err.response.data.error_description)
+          useRequestErrorMessage(err, '商户登录失败')
         })
         .finally(() => {
           isMerchantAuthLoading.value = false
         })
     }
 
-    const merchantList = ref<IAuthMerchant[]>([])
-
     const MerchantChoose = () => {
       return (
         <div class="login-merchant">
           <Spin spinning={isMerchantAuthLoading.value}>
             <div class="login-merchant__title">
-              请选择商户账号
+              <span>请选择商户账号</span>
               <a
-                style="font-size:12px;margin-left:auto;"
+                class="login-merchant__relogin"
                 onClick={() => {
                   state.type = 'sms'
                 }}
@@ -470,7 +474,7 @@ export default defineComponent({
               </a>
             </div>
             <div class="login-merchant__list ui-scrollbar">
-              {merchantList.value.length === 0 && <Empty style="margin-top:48px;" description="无可登录的商户账号"/>}
+              {merchantList.value.length === 0 && <Empty className="login-merchant__empty" description="无可登录的商户账号"/>}
               {merchantList.value.map((item, index) => {
                 return (
                   <div
@@ -479,7 +483,10 @@ export default defineComponent({
                       onMerchantChoose(index)
                     }}
                   >
-                    <div class="login-merchant__avatar" style={{ backgroundImage: `url(${item.logoImgUri})` }}></div>
+                    <div
+                      class="login-merchant__avatar"
+                      style={{ backgroundImage: `url(${item.logoImgUri})` }}
+                    ></div>
                     <div class="login-merchant__info">
                       <div class="login-merchant__name">{item.name}</div>
                       <div class="login-merchant__company">{item.companyName}</div>
@@ -523,17 +530,17 @@ export default defineComponent({
           ></Input>
           <Input
             class="ipt"
-            type="password"
             placeholder="请输入新密码"
+            type={state.proclaimed ? 'text' : 'password'}
             value={state.newPassword}
             onChange={(e) => (state.newPassword = e.target.value as string)}
             suffix={
-              <div class="suffix-icon" onClick={() => (state.proclaimed = true)}>
-                <Icon name="preview-close"></Icon>
+              <div class="suffix-icon" onClick={() => (state.proclaimed = !state.proclaimed)}>
+                <Icon name={state.proclaimed ? 'preview' : 'preview-close'}></Icon>
               </div>
             }
           ></Input>
-          <RainbowButton class="primary-btn" loading={state.loading} nativeType="submit">
+          <RainbowButton class="primary-btn" loading={state.loading} htmlType="submit">
             重置密码
           </RainbowButton>
           <div class="toggle-type clickable" onClick={() => (state.type = 'pwd')}>

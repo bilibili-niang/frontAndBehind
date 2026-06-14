@@ -1,4 +1,4 @@
-// 多选批量操作底栏
+/* ---- 多选批量操作底栏 ---- */
 .st-batch-bar {
 	margin-top: 10px;
 	display: flex;
@@ -6,10 +6,10 @@
 	flex-wrap: nowrap;
 	justify-content: flex-start;
 	align-items: center;
-	padding: 10px 16px;
+	padding: 10px 20px;
 	background: var(--ice-color-bg-200);
-	border-radius: var(--radius-md);
-	border-top: 1px solid var(--ui-border-color);
+	border-radius: 0;
+	border-top: 1px solid var(--color-border-base);
 
 	.st-check-all {
 		margin-right: 8px;
@@ -21,19 +21,11 @@
 	}
 }
 
-// 多选选择器占位符
-.selector-placeholder {
-	color: var(--color-text-base);
-}
+/* ---- 选择器占位符 ---- */
+.selector-placeholder { color: var(--color-text-base); }
 
-// 多选标签样式
-[theme="dark"] {
-	.tag-multiple-options-ssp {
-		// 深色模式
-	}
-}
-
+/* ---- 多选标签 ---- */
 .tag-multiple-options-ssp {
-	color: var(--ice-color-primary-900);
+	color: var(--ice-color-primary-700);
 	background: var(--ice-color-primary-100);
 }
