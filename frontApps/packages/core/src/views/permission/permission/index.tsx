@@ -188,7 +188,7 @@ export default defineComponent({
 
     return () => (
       <div class="permission-manage">
-        {Table}
+        <Table/>
       </div>
     )
   }

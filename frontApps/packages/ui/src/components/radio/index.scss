@@ -19,7 +19,7 @@
 }
 
 .#{$prefix}-radio-inner {
-	background-color: $ui-glass-bg;
-	border-color: $ui-glass-border;
-	box-shadow: $ui-glass-shadow;
+	background-color: var(--ice-color-bg-300);
+	border-color: var(--color-border-base);
+	box-shadow: var(--ui-shadow-soft);
 }

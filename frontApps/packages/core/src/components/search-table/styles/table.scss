@@ -1,47 +1,45 @@
-$color-border-base: rgb(82, 82, 82);
-$color-bg-base: $color-bg-100;
 [theme="dark"],
 [data-theme="dark"],
 :root[data-theme="dark"] {
   .#{$prefix}-table {
-    background-color: $color-bg-base;
-    color: $color-text-base;
+    background-color: var(--ice-color-bg-100);
+    color: var(--color-text-base);
     color-scheme: dark;
   }
   .#{$prefix}-table-sticky-holder {
     background: none;
   }
   .#{$prefix}-table-summary {
-    background-color: $color-bg-base;
+    background-color: var(--ice-color-bg-100);
   }
   .#{$prefix}-table-thead > tr > th {
     font-size: 15px;
-    color: $color-text-base;
-    background: $color-bg-50;
-    border-bottom: 1px solid $color-border-base;
+    color: var(--color-text-base);
+    background: var(--ice-color-bg-50);
+    border-bottom: 1px solid var(--color-border-base);
   }
   .#{$prefix}-table-cell-fix-left,
   .#{$prefix}-table-cell-fix-right {
-    background: $color-bg-base;
+    background: var(--ice-color-bg-100);
   }
   .#{$prefix}-table-tbody > tr.#{$prefix}-table-row:hover > td,
   .#{$prefix}-table-tbody > tr > td.#{$prefix}-table-cell-row-hover {
-    background-color: $color-bg-200;
+    background-color: var(--ice-color-bg-200);
   }
   .#{$prefix}-table-tbody > tr > td {
-    border-bottom: 1px solid $color-border-base;
+    border-bottom: 1px solid var(--color-border-base);
     transition: background 0.3s;
   }
   .#{$prefix}-table-summary > tr > th,
   .#{$prefix}-table-summary > tr > td {
-    // background: $color-bg-50;
-    border-bottom: 1px solid $color-border-base;
+    // background: var(--ice-color-bg-50);
+    border-bottom: 1px solid var(--color-border-base);
   }
   div.#{$prefix}-table-summary {
-    box-shadow: 0 -1px $color-border-base;
+    box-shadow: 0 -1px var(--color-border-base);
   }
   .#{$prefix}-table-cell-scrollbar {
-    box-shadow: 0 1px 0 1px $color-border-base;
+    box-shadow: 0 1px 0 1px var(--color-border-base);
   }
   /* ---------------------------------- xxxx ---------------------------------- */
   .#{$prefix}-table.#{$prefix}-table-bordered
@@ -156,14 +154,14 @@ $color-bg-base: $color-bg-100;
   > tfoot
   > tr
   > td {
-    border-right: 1px solid $color-border-base;
+    border-right: 1px solid var(--color-border-base);
   }
   .#{$prefix}-table.#{$prefix}-table-bordered > .#{$prefix}-table-container {
-    border-left: 1px solid $color-border-base;
+    border-left: 1px solid var(--color-border-base);
   }
   .#{$prefix}-table.#{$prefix}-table-bordered > .#{$prefix}-table-container > .#{$prefix}-table-content > table,
   .#{$prefix}-table.#{$prefix}-table-bordered > .#{$prefix}-table-container > .#{$prefix}-table-header > table {
-    border-top: 1px solid $color-border-base;
+    border-top: 1px solid var(--color-border-base);
   }
   .#{$prefix}-table.#{$prefix}-table-bordered
   > .#{$prefix}-table-container
@@ -249,7 +247,7 @@ $color-bg-base: $color-bg-100;
   > tfoot
   > tr
   > .#{$prefix}-table-cell-fix-right-first:after {
-    border-right: 1px solid $color-border-base;
+    border-right: 1px solid var(--color-border-base);
   }
   .#{$prefix}-table-ping-left .#{$prefix}-table-cell-fix-left-first:after,
   .#{$prefix}-table-ping-left .#{$prefix}-table-cell-fix-left-last:after {
@@ -260,10 +258,10 @@ $color-bg-base: $color-bg-100;
     box-shadow: inset -10px 0 8px -8px #00000078;
   }
   td.ice-table-column-sort {
-    background: $color-bg-200;
+    background: var(--ice-color-bg-200);
   }
   .ice-table-wrapper .ice-table.ice-table-bordered .ice-table-tbody > tr > td {
-    border-color: $color-border-base;
+    border-color: var(--color-border-base);
   }
   .ice-table-wrapper .ice-table-cell-scrollbar:not([rowspan]) {
     box-shadow: none;
@@ -273,7 +271,7 @@ $color-bg-base: $color-bg-100;
   scroll-behavior: smooth;
 }
 .#{$prefix}-spin-container:after {
-  background: $color-bg-300;
+  background: var(--ice-color-bg-300);
 }
 .#{$prefix}-spin-nested-loading > div > .#{$prefix}-spin {
   max-height: 800px;
@@ -293,14 +291,14 @@ $color-bg-base: $color-bg-100;
 > td:not(:last-child):not(.ice-table-selection-column):not(.ice-table-row-expand-icon-cell):not(
     [colspan]
   )::before {
-  background-color: $color-border-base;
+  background-color: var(--color-border-base);
 }
 .ice-table-wrapper .ice-table:not(.ice-table-bordered) .ice-table-tbody > tr:last-child > td {
-  border-color: $color-border-base;
+  border-color: var(--color-border-base);
 }
 @include dark-mode {
   .ice-table-wrapper .ice-table.ice-table-bordered > .ice-table-title {
-    border-color: $color-border-base;
+    border-color: var(--color-border-base);
   }
 }
 .ice-table-wrapper .ice-table .ice-table-title,
@@ -311,5 +309,5 @@ $color-bg-base: $color-bg-100;
   border-top: none;
 }
 .ice-spin-nested-loading .ice-spin-container::after {
-  background: $color-bg-500;
+  background: var(--ice-color-bg-500);
 }

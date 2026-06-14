@@ -165,7 +165,7 @@ export default defineComponent({
 
     return () => (
       <div class="permission-menu">
-        {Table}
+        <Table/>
       </div>
     )
   }

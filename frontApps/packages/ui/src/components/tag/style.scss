@@ -2,10 +2,10 @@
   height: 28px;
   line-height: 26px;
   color: var(--color-text-base);
-  background-color: $ui-glass-bg;
-  border: 1px solid $ui-glass-border;
+  background-color: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
   border-radius: $ui-border-radius;
-  box-shadow: $ui-glass-shadow;
+  box-shadow: var(--ui-shadow-soft);
 }
 .#{$prefix}-tag-close-icon {
   margin-left: 8px;
