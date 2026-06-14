@@ -1,5 +1,4 @@
 import './styles/settings.scss'
-import 'ant-design-vue/dist/reset.css'
 import { PREFIX_CLS } from '@pkg/config'
 import { ConfigProvider } from 'ant-design-vue'
 import message from './components/message'
@@ -7,7 +6,11 @@ import Icon from './components/icon'
 import InputNumber from './components/inputNumber'
 import Slider from './components/slider'
 
-ConfigProvider.config({ prefixCls: PREFIX_CLS })
+// 不再调用 ConfigProvider.config({ prefixCls })，该 API 在 antd v4 已被弃用。
+// prefix 切换统一由 <ConfigProvider prefixCls={PREFIX_CLS}> 在 BaseApp 中提供。
+// 这里仅保留运行时占位以兼容仍引用 PREFIX_CLS 的旧模块：
+void PREFIX_CLS
+void ConfigProvider
 
 export { default as Button } from './components/button/index'
 export { default as RainbowButton } from './components/rainbowButton/index'

@@ -128,6 +128,10 @@ $prefix: 'ice';
   --ice-color-primary-900: var(--color-10, #03265c);
   --ice-color-primary-950: var(--color-10, #03265c);
 
+  /* 纯白纯黑：深色渐变按钮文字用 */
+  --color-white: #ffffff;
+  --color-black: #000000;
+
   --ui-glass-bg: #ffffff;
   --ui-glass-bg-hover: #f7f7f7;
   --ui-glass-bg-active: #f2f2f2;
@@ -155,7 +159,7 @@ $prefix: 'ice';
 /* 使用 :where() 降低选择器权重，避免影响组件库样式 */
 :where(body) { color: var(--color-text-base); }
 :where(h1, h2, h3, h4, h5, h6) { color: var(--color-text-base); }
-:where(p, div, span, small, label) { color: var(--color-text-base); }
+/* :where(p, div, span, small, label) { color: var(--color-text-base); } */
 
 /* 预览壳：简化为纯色背景，无装饰性伪元素 */
 .ui-liquid-glass-canvas {

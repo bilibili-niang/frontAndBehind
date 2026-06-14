@@ -1,3 +1,4 @@
+/* ---- RangePicker 范围日期 ---- */
 .st-filter .st-filter-item .st-filter-field {
   .#{$prefix}-picker-range {
     flex: 1;
@@ -7,22 +8,16 @@
       font-weight: 400;
       text-align: center;
     }
-  } 
+  }
   .#{$prefix}-picker-separator,
   .#{$prefix}-picker-suffix,
   .#{$prefix}-picker-clear {
-    color: var(--color-text-secondary);
+    color: var(--color-text-tertiary);
     background: none;
   }
   .#{$prefix}-picker-clear {
-    background-color: var(--ui-bg-lighten-2);
+    background-color: var(--ice-color-bg-100);
     padding: 2px;
     margin-right: -2px;
-  }
-}
-
-[theme="dark"] {
-  .st-filter .st-filter-item .st-filter-field .#{$prefix}-picker-clear {
-    background-color: var(--ui-bg);
   }
 }
