@@ -19,7 +19,7 @@ import {
 } from 'vue'
 
 import type { TableProps } from '@pkg/ui'
-import { Button, Checkbox, Icon, message, Modal, Pagination, TableSummary, Tooltip } from '@pkg/ui'
+import { Checkbox, Icon, message, Modal, Pagination, TableSummary, Tooltip } from '@pkg/ui'
 import Filter, { type FilterDefine } from './filter'
 import Table, { type ITableSort } from './table'
 import request, { type ResponsePaginationData } from '../../api/request'
@@ -28,7 +28,6 @@ import emitter from '../../utils/emitter'
 import { snakeCase } from 'lodash'
 import { getSimpleText, withImageResize } from '../../utils'
 import uuid from '../../utils/uuid'
-import Spin from '../spin'
 import { useRequestErrorMessage } from '../../hooks/useRequestErrorMessage'
 import useMapView from '../../hooks/useMapView'
 import useBasicLayoutStore from '../../stores/basic-layout'
@@ -40,7 +39,9 @@ import { getColumnWidth } from './utils'
 import usePermissionStore from '../../stores/permission'
 
 export type OmittedTableProps = Omit<TableProps<any>, 'columns'> &
-  HTMLAttributes & { columns?: (Exclude<TableProps<any>['columns'], undefined>[number] & { hidden?: boolean })[] } // 拓展 hidden 属性，支持隐藏
+  HTMLAttributes & { columns?: (Exclude<TableProps<any>['columns'], undefined>[number] & { hidden?: boolean })[] } // 拓展
+                                                                                                                   // hidden
+                                                                                                                   // 属性，支持隐藏
 
 export interface SearchTableConfig {
   /** 表格的key，全局唯一 */
@@ -230,8 +231,8 @@ const SearchTable = defineComponent({
         .map((item) => Number(item))
         .filter((item) => Number.isFinite(item) && item > 0)
       return Array.from(new Set([...defaults, ...extras]))
-        .sort((a, b) => a - b)
-        .map((item) => String(item))
+                  .sort((a, b) => a - b)
+                  .map((item) => String(item))
     })
     const tableRef = ref()
     const successRef = ref(false)
@@ -505,8 +506,8 @@ const SearchTable = defineComponent({
     const footerComputed = computed(() => {
       if (props.multiple) {
         return (
-            <div class="st-batch-bar">
-              <div class="st-check-all">
+          <div class="st-batch-bar">
+            <div class="st-check-all">
               <Checkbox
                 style="transform:scale(1.5)"
                 onChange={(e) => {
@@ -558,7 +559,8 @@ const SearchTable = defineComponent({
           // 兜底：观察视口根元素尺寸变化，并监听窗口大小变化
           try {
             wo.observe(document.documentElement)
-          } catch {}
+          } catch {
+          }
           window.addEventListener('resize', calcMaxWidth)
         }
       } catch {
@@ -694,35 +696,35 @@ const SearchTable = defineComponent({
             {(props.customTable as any)?.(dataSource.value, { loading: isLoading.value }) ?? (
               <div class="st-table-area">
                 <div class="st-table-inner">
-                <Table
-                ref={tableRef}
-                // @ts-ignore
-                rowKey={(record: any) => record.id}
-                rowSelection={props.rowSelection}
-                tableStickyTop={tableStickyTop.value}
-                defaultDescs={props.defaultDescs}
-                nativeProps={{
-                  // @ts-ignore
-                  ...props.table.value,
-                  ...props.table,
-                  columns: computedColumns.value,
-                  dataSource: dataSource.value,
-                  loading: {
-                    size: 'large',
-                    spinning: isLoading.value
-                  }
-                }}
-                onSort={handleSort}
-              >
-                {{
-                  ...slots,
-                  title: null,
-                  summary: () => {
-                    return <TableSummary fixed="bottom"></TableSummary>
-                  }
-                }}
-              </Table>
-              </div>
+                  <Table
+                    ref={tableRef}
+                    // @ts-ignore
+                    rowKey={(record: any) => record.id}
+                    rowSelection={props.rowSelection}
+                    tableStickyTop={tableStickyTop.value}
+                    defaultDescs={props.defaultDescs}
+                    nativeProps={{
+                      // @ts-ignore
+                      ...props.table.value,
+                      ...props.table,
+                      columns: computedColumns.value,
+                      dataSource: dataSource.value,
+                      loading: {
+                        size: 'large',
+                        spinning: isLoading.value
+                      }
+                    }}
+                    onSort={handleSort}
+                  >
+                    {{
+                      ...slots,
+                      title: null,
+                      summary: () => {
+                        return <TableSummary fixed="bottom"></TableSummary>
+                      }
+                    }}
+                  </Table>
+                </div>
               </div>
             )}
             {footerComputed.value}
@@ -993,7 +995,7 @@ export const useTableAction = (cfg: {
         }}
       >
         {item.icon && typeof item.icon === 'string'
-          ? <Icon name={item.icon} />
+          ? <Icon name={item.icon}/>
           : item.icon}
         {item.title}
       </a>
@@ -1025,7 +1027,7 @@ export const useTableLongText = (title: string, text: string, textLength: number
           title: title,
           centered: true,
           content: (
-        <div class="st-modal-long-text ui-scrollbar">
+            <div class="st-modal-long-text ui-scrollbar">
               <div class="st-modal-long-text-content" innerHTML={text}></div>
             </div>
           )
@@ -1044,7 +1046,7 @@ const previewImages = (images: string[]) => {
   Modal.open({
     title: '图片列表',
     content: (
-        <div class="st-img-preview ui-scrollbar">
+      <div class="st-img-preview ui-scrollbar">
         {images.map((item) => {
           return <img src={item}/>
         })}
