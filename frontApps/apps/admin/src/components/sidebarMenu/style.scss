@@ -32,9 +32,9 @@
   }
   .menu-item.active {
     .title {
-      color: $color-primary !important;
+      color: var(--ice-color-primary) !important;
       .icon {
-        color: $color-primary !important;
+        color: var(--ice-color-primary) !important;
       }
     }
   }
@@ -48,11 +48,11 @@
   .title {
     flex: 1;
     font-size: 15px;
-    color: $color-text-secondary;
+    color: var(--color-text-base);
     .icon {
       font-size: 20px;
       margin-right: 10px;
-      color: $color-text-disabled;
+      color: var(--color-text-secondary);
     }
   }
   .menu-children {

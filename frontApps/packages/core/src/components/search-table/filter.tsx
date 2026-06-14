@@ -260,7 +260,7 @@ export default defineComponent({
             >
               搜索
             </Button>
-            <Button class="st-filter-btn --reset" onClick={onReset}>
+            <Button class="st-filter-btn --reset" type="text" onClick={onReset}>
               重置
             </Button>
             {(expanded.value ? true : listRef.value.length < (filteredList.value.length ?? 0)) && (

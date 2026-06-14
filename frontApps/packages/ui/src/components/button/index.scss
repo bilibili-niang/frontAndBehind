@@ -1,8 +1,8 @@
 .#{$prefix}-btn {
   --ui-btn-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
   --ui-btn-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.1);
-  --ui-btn-border: $ui-glass-border;
-  --ui-btn-border-hover: $ui-glass-border-strong;
+  --ui-btn-border: $color-border-base;
+  --ui-btn-border-hover: $color-border-secondary;
   --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, var(--ice-color-primary-800) 22%, var(--ui-overlay-soft));
   --ui-btn-danger-bg: linear-gradient(135deg,
           $color-error,
@@ -141,7 +141,7 @@
 
 // 虚线按钮
 .#{$prefix}-btn-dashed {
-  border: 1px dashed $ui-glass-border;
+  border: 1px dashed $color-border-base;
   background: transparent;
   color: $color-text-base;
 
@@ -156,7 +156,7 @@
   }
 
   &:disabled {
-    border: 1px dashed $ui-glass-border;
+    border: 1px dashed $color-border-base;
     background: none;
     color: $color-text-base;
     opacity: 0.55;

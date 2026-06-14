@@ -33,14 +33,6 @@ $prefix: 'ice';
   --ui-popup-bg: #ffffff;
   --ui-switch-bg: rgba(0, 0, 0, 0.05);
   --ui-switch-bg-hover: rgba(0, 0, 0, 0.1);
-  --ui-glass-bg: #ffffff;
-  --ui-glass-bg-hover: #f7f7f7;
-  --ui-glass-bg-active: #f2f2f2;
-  --ui-glass-border: #e5e4e4;
-  --ui-glass-border-strong: #d9d9d9;
-  --ui-glass-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --ui-glass-shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.1);
-  --ui-glass-blur: 0px;
   --ui-accent-gradient-start: var(--ice-color-primary-400);
   --ui-accent-gradient-end: var(--ice-color-primary-700);
   --ui-accent-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary-500) 32%, rgba(15, 23, 42, 0.08));
@@ -76,14 +68,6 @@ $prefix: 'ice';
   --ui-popup-bg: rgba(24, 26, 31, 0.72);
   --ui-switch-bg: rgba(255, 255, 255, 0.2);
   --ui-switch-bg-hover: rgba(255, 255, 255, 0.3);
-  --ui-glass-bg: #181a1f;
-  --ui-glass-bg-hover: #1d1f25;
-  --ui-glass-bg-active: #23252c;
-  --ui-glass-border: #383838;
-  --ui-glass-border-strong: #4a4a4a;
-  --ui-glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --ui-glass-shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.34);
-  --ui-glass-blur: 0px;
   --ui-accent-gradient-start: var(--ice-color-primary-400);
   --ui-accent-gradient-end: var(--ice-color-primary-600);
   --ui-accent-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary-500) 24%, rgba(0, 0, 0, 0.24));
@@ -131,15 +115,6 @@ $prefix: 'ice';
   /* 纯白纯黑：深色渐变按钮文字用 */
   --color-white: #ffffff;
   --color-black: #000000;
-
-  --ui-glass-bg: #ffffff;
-  --ui-glass-bg-hover: #f7f7f7;
-  --ui-glass-bg-active: #f2f2f2;
-  --ui-glass-border: #e5e4e4;
-  --ui-glass-border-strong: #d9d9d9;
-  --ui-glass-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --ui-glass-shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.1);
-  --ui-glass-blur: 0px;
 
   /* 背景 50-950 映射（宿主若提供 v-color-bg-* 将自动使用） */
   --ice-color-bg-50: var(--v-color-bg-50);
