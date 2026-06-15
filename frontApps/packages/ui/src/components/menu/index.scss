@@ -17,7 +17,13 @@
   color: $color-text-base !important;
 }
 .#{$prefix}-menu-item-selected {
-  background-color: $color-primary-hover-soft !important;
+  // 选中态：CSS 变量自动跟随主题切换（light/dark 自适应）
+  background-color: var(--ice-color-primary-100) !important;
+  color: var(--ice-color-primary) !important;
+}
+.#{$prefix}-menu-item-selected > .#{$prefix}-menu-title-content,
+.#{$prefix}-menu-submenu-selected > .#{$prefix}-menu-submenu-title {
+  color: var(--ice-color-primary) !important;
 }
 
 .#{$prefix}-menu-item,
