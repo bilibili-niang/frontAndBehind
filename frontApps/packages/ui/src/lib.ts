@@ -33,7 +33,7 @@ export {
   CheckboxGroup as UiCheckboxGroup
 } from './components/checkbox'
 export { default as Empty } from './components/empty'
-export { default as Tabs } from './components/tabs'
+export { default as Tabs, TabPane } from './components/tabs'
 export { default as PropertyTabs } from './components/propertyTabs'
 export { default as ScrollContainer } from './components/scrollContainer'
 export { default as Tag } from './components/tag'
@@ -46,6 +46,10 @@ export { default as UploadImage } from './components/uploadImage'
 export { default as ExpandList } from './components/expandList'
 export { default as UiAntIcon } from './components/ant-icon'
 export { default as Tooltip } from './components/tooltip'
+export { default as Card } from './components/card/index'
+export { default as Transfer } from './components/transfer/index'
+export { default as Table } from './components/table/index'
+export { default as Spin } from './components/spin/index'
 
 export {
   ConfigProvider,

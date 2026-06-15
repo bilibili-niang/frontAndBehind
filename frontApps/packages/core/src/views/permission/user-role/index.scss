@@ -1,0 +1,98 @@
+.user-role-card {
+  :deep(.ice-card-body) {
+    padding: 16px;
+  }
+}
+
+.user-role-page {
+  display: flex;
+  gap: 24px;
+  height: calc(100vh - 200px);
+  overflow: hidden;
+}
+
+/* 左侧区域 */
+.user-role-left {
+  flex: 1 1 40%;
+  min-width: 350px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 右侧区域 */
+.user-role-right {
+  flex: 1 1 60%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+}
+
+/* 表格容器 */
+.user-role-table-wrap {
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 标题 */
+.user-role-title {
+  margin-bottom: 16px;
+  font-weight: 600;
+  font-size: var(--text-base);
+  color: var(--color-text-base);
+}
+
+/* 穿梭框容器 */
+.user-role-transfer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+
+  /* Transfer 组件尺寸 */
+  :deep(.ice-transfer) {
+    width: 100%;
+  }
+  :deep(.ice-transfer-list) {
+    min-width: 250px;
+    height: 400px;
+  }
+}
+
+/* 操作按钮区 */
+.user-role-action {
+  margin-top: 24px;
+}
+
+/* 空状态占位 */
+.user-role-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-lg);
+}
+
+/* 角色列表侧栏 */
+.perm-role-list {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--color-border-split);
+  padding-right: 16px;
+}
+
+/* 可点击表格行 */
+.clickable-row {
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out);
+
+  &:hover {
+    background: var(--ui-bg-hover);
+  }
+
+  &.selected {
+    background: var(--ice-color-primary-50);
+  }
+}
