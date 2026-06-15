@@ -80,7 +80,36 @@ background: var(--ice-color-bg-200);
 - 例：`.ice-modal`、`.ice-btn`、`.ice-table`
 - 业务页面私有组件也可加 `ice-` 前缀
 
-### 8. 浅色/深色主题自适应
+### 8. 禁止行内样式（零容忍）
+
+**TSX / Vue 模板中禁止任何形式的行内样式**：
+
+| 类型 | 禁止写法 | 替代方式 |
+|------|---------|---------|
+| DOM 属性 | `style="..."`、`:style`、`style={{...}}` | `class` + `.scss` |
+| 组件 API | `bodyStyle`、`listStyle`、`labelStyle` 等 | `class` + `:deep()` |
+| 动态样式 | `:style="{ color: active ? 'red' : '' }"` | `.active { color: ... }` class 切换 |
+
+**正确示例**：
+```tsx
+// ✅ Card 用 class + :deep() 控制
+<Card class="my-card">
+// .scss: .my-card { :deep(.ice-card-body) { padding: 16px; } }
+
+// ✅ Transfer 用 :deep() 控制内部列表尺寸
+<Transfer class="my-transfer">
+// .scss: .my-transfer { :deep(.ice-transfer-list) { height: 400px; } }
+```
+
+**错误示例**：
+```tsx
+// ❌ bodyStyle 是行内样式的一种形式
+<Card bodyStyle={{ padding: '16px' }}>
+// ❌ listStyle 同理
+<Transfer listStyle={{ width: '100%', height: '400px' }}>
+```
+
+### 9. 浅色/深色主题自适应
 
 ```scss
 // ✅ 用 CSS 变量自动跟随主题
@@ -183,6 +212,7 @@ rg -n -- '--my-|--custom-|--app-' admin/apps admin/packages
 - [ ] 跨包场景用 `var(--xxx)` 而非 `$xxx`
 - [ ] 前缀 `ice-`
 - [ ] 主题自适应（用 CSS 变量，不写 `[theme='dark']`）
+- [ ] **零行内样式**：无 `style={{}}`、`bodyStyle`、`listStyle` 等组件 API 样式属性
 
 ## 真实范例
 

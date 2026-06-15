@@ -1,9 +1,9 @@
 import { defineComponent } from 'vue'
-import { Tabs as AntTabs } from 'ant-design-vue'
+import { Tabs as AntTabs, TabPane as AntTabPane } from 'ant-design-vue'
 import './style.scss'
 
-export default defineComponent({
-  name: 'UiTabs',
+const UiTabs = defineComponent({
+  name: 'Tabs',
   props: {
     popupClassName: { type: String, default: '' }
   },
@@ -21,3 +21,6 @@ export default defineComponent({
     )
   }
 })
+
+export default UiTabs
+export const TabPane = AntTabPane

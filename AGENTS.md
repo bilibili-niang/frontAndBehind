@@ -108,7 +108,10 @@
 
 - 单文件 > 1000 行需抽离到 `当前页面/components/XXX/index.tsx`
 - 页面私有组件：`components/<PascalName>/index.tsx`
-- 禁止行内样式：`style="..."`、`:style`、JSX `style={{...}}`
+- **禁止行内样式**（零容忍）：
+  - DOM 属性：`style="..."`、Vue `:style`、JSX `style={{...}}`
+  - 组件 API 样式属性同样禁止：`bodyStyle`、`listStyle`、`labelStyle`、`headerStyle` 等
+  - 替代方式：用 `class` + `:deep()` 在 `.scss` 中控制子组件内部样式
 - 统一 `class + scss/less`，样式写在 `index.scss`，不写在 Vue `<style>` 标签里
 
 ### 6.5 CSS 变量（强约束）

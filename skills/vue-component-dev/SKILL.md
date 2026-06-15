@@ -59,12 +59,15 @@ ComponentName/
 
 | 元素 | 规范 | 示例 |
 |------|------|------|
-| 组件名 | PascalCase | `RoleList`、`UserPicker` |
-| 文件夹 | PascalCase | `RoleList/` |
+| 组件名 | **PascalCase，不加 Ui/Ice 前缀** | `Card`、`RoleList`、`UserPicker` |
+| Vue `name` 属性 | 与组件名一致，**不加 Ui 前缀** | `name: 'Card'`、`name: 'RoleList'` |
+| 文件夹 | kebab-case 或 PascalCase | `card/`、`role-list/` 或 `RoleList/` |
 | Props | camelCase | `dataSource`、`onChange` |
 | Emits | camelCase `onXxx` | `onSubmit`、`onClose` |
-| CSS 类 | BEM | `.ice-role-list__item--active` |
+| CSS 类 | BEM + `ice-` 前缀 | `.ice-role-list__item--active` |
 | Slot 名 | camelCase | `header`、`footer`、`item` |
+
+> **注意**：`@pkg/ui` 底层 thin wrapper 组件是对 ant-design-vue 的再封装，其 `name` 直接用语义化的 PascalCase 即可（如 `Card`、`Table`），无需加 `Ui`/`Ice` 等前缀来区分。CSS 类名统一用 `ice-` 前缀已足够区分命名空间。
 
 ## Props 设计
 
