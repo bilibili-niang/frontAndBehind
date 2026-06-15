@@ -1,4 +1,4 @@
-import { DatabaseService } from '../services/databaseService';
+import { DatabaseService } from '../services/databaseService'
 
 export interface DebugLog {
   id: number;
@@ -22,18 +22,19 @@ export interface DevErrorLog {
 }
 
 export class DebugLogRepository {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) {
+  }
 
   async add(component: string, message: string, data?: any): Promise<void> {
-    await this.db.addDebugLog(component, message, data);
+    await this.db.addDebugLog(component, message, data)
   }
 
   async findMany(component?: string, limit: number = 100): Promise<DebugLog[]> {
-    return this.db.getDebugLogs(component, limit);
+    return this.db.getDebugLogs(component, limit)
   }
 
   async clearAll(): Promise<void> {
-    await this.db.clearDebugLogs();
+    await this.db.clearDebugLogs()
   }
 
   async addDevError(error: Partial<DevErrorLog>): Promise<void> {
@@ -45,17 +46,17 @@ export class DebugLogRepository {
       response_status: error.response_status || 500,
       response_body: error.response_body,
       error_message: error.error_message
-    } as any);
+    } as any)
   }
 
   async findDevErrors(page: number = 1, pageSize: number = 20): Promise<{
     logs: DevErrorLog[];
     total: number;
   }> {
-    return this.db.getDevErrorLogs(page, pageSize);
+    return this.db.getDevErrorLogs(page, pageSize)
   }
 
   async clearDevErrors(): Promise<void> {
-    await this.db.clearDevErrorLogs();
+    await this.db.clearDevErrorLogs()
   }
 }

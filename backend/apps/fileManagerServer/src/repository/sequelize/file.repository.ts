@@ -319,10 +319,10 @@ export class FileSequelizeRepository extends BaseSequelizeRepository<FileModel> 
   }
 
   async findByIds(ids: bigint[]): Promise<FileModel[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) return []
     return this.model.findAll({
       where: { id: ids }
-    });
+    })
   }
 
   async getAllFilePaths(): Promise<FilePathItem[]> {
@@ -338,7 +338,7 @@ export class FileSequelizeRepository extends BaseSequelizeRepository<FileModel> 
 
   async getFileCounts(): Promise<FileCounts> {
     const total = await this.model.count()
-    
+
     const byExtension: Record<string, number> = {}
     const allFiles = await this.model.findAll({
       attributes: ['extension'],
@@ -346,7 +346,7 @@ export class FileSequelizeRepository extends BaseSequelizeRepository<FileModel> 
         extension: { [Op.ne]: '' }
       }
     })
-    
+
     allFiles.forEach(file => {
       const ext = file.extension || ''
       byExtension[ext] = (byExtension[ext] || 0) + 1
@@ -405,9 +405,9 @@ export class FileSequelizeRepository extends BaseSequelizeRepository<FileModel> 
         SUM(CASE WHEN extension IN ('exe', 'msi', 'bat', 'cmd', 'sh') THEN 1 ELSE 0 END) as executable,
         COUNT(*) as all
       FROM files
-    `;
-    const rows = await this.model.sequelize!.query(sql, { type: QueryTypes.SELECT }) as any[];
-    const row: Record<string, any> = rows[0] || {};
+    `
+    const rows = await this.model.sequelize!.query(sql, { type: QueryTypes.SELECT }) as any[]
+    const row: Record<string, any> = rows[0] || {}
     return {
       image: Number(row?.image || 0),
       document: Number(row?.document || 0),
@@ -417,7 +417,7 @@ export class FileSequelizeRepository extends BaseSequelizeRepository<FileModel> 
       archive: Number(row?.archive || 0),
       executable: Number(row?.executable || 0),
       all: Number(row?.all || 0),
-    };
+    }
   }
 
   /**

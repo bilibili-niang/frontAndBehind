@@ -30,7 +30,8 @@ after(async () => {
   try {
     await fs.rm(testRootDir, { recursive: true, force: true })
     console.log('测试目录已清理')
-  } catch { /* ignore */ }
+  } catch { /* ignore */
+  }
 })
 
 // ============ 1. Worker 路径测试 ============
@@ -61,7 +62,7 @@ describe('1. Worker 路径验证', () => {
     const content = await fs.readFile(fileServicePath, 'utf-8')
 
     // 检查是否使用了正确的路径
-    const hasCorrectPath = content.includes("'../workers/indexingWorker")
+    const hasCorrectPath = content.includes('\'../workers/indexingWorker')
     assert.ok(hasCorrectPath, '应该使用 ../workers 路径')
     console.log('✓ FileService 路径计算正确')
   })
@@ -357,8 +358,8 @@ describe('9. Worker 内容验证', () => {
     const workerPath = path.join(__dirname, '..', '..', 'workers', 'indexingWorker.ts')
     const content = await fs.readFile(workerPath, 'utf-8')
 
-    assert.ok(content.includes("type: 'start'"), '应该支持 start 命令')
-    assert.ok(content.includes("type: 'stop'"), '应该支持 stop 命令')
+    assert.ok(content.includes('type: \'start\''), '应该支持 start 命令')
+    assert.ok(content.includes('type: \'stop\''), '应该支持 stop 命令')
 
     console.log('✓ Worker 命令处理正确')
   })

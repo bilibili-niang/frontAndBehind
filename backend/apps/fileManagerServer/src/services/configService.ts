@@ -1,11 +1,11 @@
-import fs from 'fs/promises';
-import path from 'path';
+import fs from 'fs/promises'
+import path from 'path'
 import {
   closeMySqlPool,
   createMySqlPool,
   getFileManagerConfigPath,
   queryOne
-} from '@behind/common';
+} from '@behind/common'
 
 export interface Config {
   mysql: {
@@ -25,13 +25,13 @@ export interface Config {
   activeTab?: string;
 }
 
-const CONFIG_FILE = getFileManagerConfigPath();
+const CONFIG_FILE = getFileManagerConfigPath()
 
 export class ConfigService {
   async loadConfig(): Promise<Config | null> {
     try {
-      const data = await fs.readFile(CONFIG_FILE, 'utf-8');
-      return JSON.parse(data);
+      const data = await fs.readFile(CONFIG_FILE, 'utf-8')
+      return JSON.parse(data)
     } catch {
       return {
         mysql: {
@@ -47,12 +47,12 @@ export class ConfigService {
           lastIndexed: null,
           schedule: ''
         }
-      };
+      }
     }
   }
 
   async saveConfig(config: Config): Promise<void> {
-    await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8')
   }
 
   async testDatabaseConnection(config: {
@@ -62,7 +62,7 @@ export class ConfigService {
     password: string;
     database: string;
   }): Promise<boolean> {
-    const poolName = '__fm_test_connection__';
+    const poolName = '__fm_test_connection__'
     try {
       createMySqlPool(
         {
@@ -76,24 +76,24 @@ export class ConfigService {
           queueLimit: 0
         },
         poolName
-      );
+      )
 
       const row = await queryOne<{ ok: number }>('SELECT 1 AS ok', [], {
         poolName,
         module: 'configService',
         sqlName: 'test-database-connection'
-      });
+      })
 
-      await closeMySqlPool(poolName);
-      return Number(row?.ok) === 1;
+      await closeMySqlPool(poolName)
+      return Number(row?.ok) === 1
     } catch (error) {
       try {
-        await closeMySqlPool(poolName);
+        await closeMySqlPool(poolName)
       } catch {
         // ignore close errors
       }
-      console.error('Database connection test failed:', error);
-      return false;
+      console.error('Database connection test failed:', error)
+      return false
     }
   }
 

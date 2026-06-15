@@ -23,7 +23,12 @@ class ApiDocsMockController {
   /** ========== API Docs API 文档 ========== */
 
   /** 获取 API 文档列表（分页查询） */
-  @routeConfig({ method: 'get', path: '/config/api-docs', summary: '获取API文档列表（分页查询）', tags: ['api-docs-mock'] })
+  @routeConfig({
+    method: 'get',
+    path: '/config/api-docs',
+    summary: '获取API文档列表（分页查询）',
+    tags: ['api-docs-mock']
+  })
   @responses(OkRes)
   async getApiDocs(ctx: Context) {
     const req = parsePageRequest(ctx.query as any)
@@ -74,7 +79,9 @@ class ApiDocsMockController {
     const id = Number((ctx.params as any)?.id)
     const updates = args.body || {}
     if (updates.openapi_data) {
-      try { JSON.parse(updates.openapi_data) } catch {
+      try {
+        JSON.parse(updates.openapi_data)
+      } catch {
         ctx.status = 400
         ctx.body = { success: false, error: 'Invalid JSON format' }
         return

@@ -8,8 +8,8 @@ import {
   Column,
   DataType,
   Table,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'file_share',
@@ -26,7 +26,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'name',
     allowNull: false,
   })
-  declare name: string;
+  declare name: string
 
   /** 显示名称（用户可见的名称），最大 255 字符 */
   @Column({
@@ -34,7 +34,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'display_name',
     allowNull: true,
   })
-  declare displayName: string;
+  declare displayName: string
 
   /** 记录类型：file（文件附件）或 text（纯文本记录） */
   @Column({
@@ -43,7 +43,7 @@ export default class FileShare extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 'file',
   })
-  declare type: 'file' | 'text';
+  declare type: 'file' | 'text'
 
   /** 文件大小（字节），仅 file 类型有效 */
   @Column({
@@ -51,7 +51,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'size',
     defaultValue: 0,
   })
-  declare size: number;
+  declare size: number
 
   /** 文件修改时间（文件系统时间） */
   @Column({
@@ -59,7 +59,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'modified_time',
     defaultValue: DataType.NOW,
   })
-  declare modifiedTime: Date;
+  declare modifiedTime: Date
 
   /** 文件扩展名（不含点号），如 "txt"、"jpg" */
   @Column({
@@ -67,7 +67,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'extension',
     allowNull: true,
   })
-  declare extension: string;
+  declare extension: string
 
   /** 文本记录内容，仅 text 类型有效 */
   @Column({
@@ -75,7 +75,7 @@ export default class FileShare extends BaseModelBigInt {
     field: 'content',
     allowNull: true,
   })
-  declare content: string;
+  declare content: string
 
   /** 实际文件路径（如果有附件），file 类型时指向共享目录中的文件 */
   @Column({
@@ -83,5 +83,5 @@ export default class FileShare extends BaseModelBigInt {
     field: 'file_path',
     allowNull: true,
   })
-  declare filePath: string;
+  declare filePath: string
 }

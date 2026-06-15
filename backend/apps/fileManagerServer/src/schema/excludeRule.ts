@@ -4,8 +4,8 @@
  *              支持按目录名或通配符模式排除。
  * @table index_exclude_rules — 索引排除规则表
  */
-import { Column, DataType, Table } from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+import { Column, DataType, Table } from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'index_exclude_rules'
@@ -17,7 +17,7 @@ export default class ExcludeRule extends BaseModelBigInt {
     field: 'rule_pattern',
     allowNull: false
   })
-  declare rulePattern: string;
+  declare rulePattern: string
 
   /** 排除类型（如 "directory" / "extension"） */
   @Column({
@@ -25,5 +25,5 @@ export default class ExcludeRule extends BaseModelBigInt {
     field: 'rule_type',
     allowNull: true
   })
-  declare ruleType: string | null;
+  declare ruleType: string | null
 }

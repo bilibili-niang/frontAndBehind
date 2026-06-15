@@ -5,8 +5,8 @@ import {
   qrcodeConfigSequelizeRepo,
   qrcodeHistorySequelizeRepo,
   countdownSequelizeRepo,
-} from '../repository/sequelize';
-import type { PageRequest, PageResult } from '../types/pagination';
+} from '../repository/sequelize'
+import type { PageRequest, PageResult } from '../types/pagination'
 
 /**
  * tools 域 Service
@@ -56,7 +56,7 @@ export class ToolsService {
   // ==================== 排除规则 ====================
 
   async getExcludeRules(req?: PageRequest): Promise<PageResult<any>> {
-    const result = await excludeRuleSequelizeRepo.findPage(req || {});
+    const result = await excludeRuleSequelizeRepo.findPage(req || {})
     return {
       ...result,
       records: result.records.map((r: any) => ({
@@ -70,50 +70,50 @@ export class ToolsService {
         created_at: String(r.createdAt),
         updated_at: String(r.updated_at)
       }))
-    };
+    }
   }
 
   async getEnabledExcludeRules(): Promise<Array<{ rule_type: string; pattern: string; is_regex: boolean }>> {
-    const records = await excludeRuleSequelizeRepo.findEnabled();
+    const records = await excludeRuleSequelizeRepo.findEnabled()
     return records.map((r: any) => ({
       rule_type: String(r.rule_type),
       pattern: String(r.pattern),
       is_regex: Boolean(r.is_regex)
-    }));
+    }))
   }
 
   async addExcludeRule(rule: {
-    rule_type: "directory" | "path_pattern" | undefined;
+    rule_type: 'directory' | 'path_pattern' | undefined;
     pattern: string;
     description?: string;
     is_regex?: boolean;
     priority?: number;
   }): Promise<number> {
-    const created = await excludeRuleSequelizeRepo.createRule(rule);
-    return Number(created.id);
+    const created = await excludeRuleSequelizeRepo.createRule(rule)
+    return Number(created.id)
   }
 
   async updateExcludeRule(id: number, updates: {
-    rule_type?: "directory" | "path_pattern" | undefined;
+    rule_type?: 'directory' | 'path_pattern' | undefined;
     pattern?: string;
     description?: string;
     is_regex?: boolean;
     is_enabled?: boolean;
     priority?: number;
   }): Promise<number> {
-    await excludeRuleSequelizeRepo.updateRule(BigInt(id), updates);
-    return 1;
+    await excludeRuleSequelizeRepo.updateRule(BigInt(id), updates)
+    return 1
   }
 
   async deleteExcludeRule(id: number): Promise<number> {
-    const deleted = await excludeRuleSequelizeRepo.deleteRule(BigInt(id));
-    return deleted;
+    const deleted = await excludeRuleSequelizeRepo.deleteRule(BigInt(id))
+    return deleted
   }
 
   // ==================== 计算器历史 ====================
 
   async getCalculatorHistory(req?: PageRequest): Promise<PageResult<CalculatorHistoryItem>> {
-    const result = await calculatorHistorySequelizeRepo.findPage(req || {});
+    const result = await calculatorHistorySequelizeRepo.findPage(req || {})
     return {
       ...result,
       records: result.records.map((r: any) => ({
@@ -122,27 +122,27 @@ export class ToolsService {
         result: String(r.result),
         created_at: String(r.createdAt)
       }))
-    };
+    }
   }
 
   async addCalculatorHistory(expression: string, result: string): Promise<void> {
-    await calculatorHistorySequelizeRepo.createRecord({ expression, result });
+    await calculatorHistorySequelizeRepo.createRecord({ expression, result })
   }
 
   async deleteCalculatorHistory(id: number): Promise<number> {
-    const deleted = await calculatorHistorySequelizeRepo.deleteById(BigInt(id));
-    return deleted;
+    const deleted = await calculatorHistorySequelizeRepo.deleteById(BigInt(id))
+    return deleted
   }
 
   async clearCalculatorHistory(): Promise<void> {
-    await calculatorHistorySequelizeRepo.clearAll();
+    await calculatorHistorySequelizeRepo.clearAll()
   }
 
   // ==================== 二维码配置 ====================
 
   async getQrcodeConfig(): Promise<QrcodeConfig | null> {
-    const row = await qrcodeConfigSequelizeRepo.get();
-    if (!row) return null;
+    const row = await qrcodeConfigSequelizeRepo.get()
+    if (!row) return null
     return {
       id: Number(row.id),
       base_url: String(row.base_url || ''),
@@ -151,7 +151,7 @@ export class ToolsService {
       qr_size: Number(row.qr_size || 0),
       error_correction_level: String(row.error_correction_level || ''),
       updated_at: String(row.updatedAt || '')
-    };
+    }
   }
 
   async saveQrcodeConfig(config: {
@@ -167,13 +167,13 @@ export class ToolsService {
       append_time: config.append_time,
       qr_size: config.qr_size,
       error_correction_level: config.error_correction_level,
-    });
+    })
   }
 
   // ==================== 二维码历史 ====================
 
   async getQrcodeHistory(req?: PageRequest): Promise<PageResult<QrcodeHistoryItem>> {
-    const result = await qrcodeHistorySequelizeRepo.findPage(req || {});
+    const result = await qrcodeHistorySequelizeRepo.findPage(req || {})
     return {
       ...result,
       records: result.records.map((r: any) => ({
@@ -186,7 +186,7 @@ export class ToolsService {
         error_correction_level: String(r.error_correction_level || ''),
         created_at: String(r.createdAt)
       }))
-    };
+    }
   }
 
   async addQrcodeHistory(history: {
@@ -197,23 +197,23 @@ export class ToolsService {
     qr_size: number;
     error_correction_level: string;
   }): Promise<number> {
-    const created = await qrcodeHistorySequelizeRepo.createRecord(history);
-    return Number(created.id);
+    const created = await qrcodeHistorySequelizeRepo.createRecord(history)
+    return Number(created.id)
   }
 
   async deleteQrcodeHistory(id: number): Promise<number> {
-    const deleted = await qrcodeHistorySequelizeRepo.deleteById(BigInt(id));
-    return deleted;
+    const deleted = await qrcodeHistorySequelizeRepo.deleteById(BigInt(id))
+    return deleted
   }
 
   async clearQrcodeHistory(): Promise<void> {
-    await qrcodeHistorySequelizeRepo.clearAll();
+    await qrcodeHistorySequelizeRepo.clearAll()
   }
 
   // ==================== 倒计时 ====================
 
   async getCountdowns(req?: PageRequest): Promise<PageResult<CountdownItem>> {
-    const result = await countdownSequelizeRepo.findPage(req || {});
+    const result = await countdownSequelizeRepo.findPage(req || {})
     return {
       ...result,
       records: result.records.map((r: any) => ({
@@ -225,7 +225,7 @@ export class ToolsService {
         created_at: String(r.created_at || ''),
         updated_at: String(r.updated_at || '')
       }))
-    };
+    }
   }
 
   async addCountdown(countdown: {
@@ -234,8 +234,8 @@ export class ToolsService {
     time?: string | null;
     repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
   }): Promise<number> {
-    const created = await countdownSequelizeRepo.createRecord(countdown);
-    return Number(created.id);
+    const created = await countdownSequelizeRepo.createRecord(countdown)
+    return Number(created.id)
   }
 
   async updateCountdown(id: number, countdown: {
@@ -249,25 +249,25 @@ export class ToolsService {
       date: countdown.date,
       time: countdown.time,
       repeat: countdown.repeat,
-    });
-    return 1;
+    })
+    return 1
   }
 
   async deleteCountdown(id: number): Promise<number> {
-    const deleted = await countdownSequelizeRepo.deleteById(BigInt(id));
-    return deleted;
+    const deleted = await countdownSequelizeRepo.deleteById(BigInt(id))
+    return deleted
   }
 
   // ==================== 回收站配置 ====================
 
   async getRecycleBinConfig(): Promise<any | null> {
-    return recycleBinConfigSequelizeRepo.get();
+    return recycleBinConfigSequelizeRepo.get()
   }
 
   async saveRecycleBinConfig(config: any): Promise<void> {
-    const path = config?.path ?? config?.path ?? '';
-    await recycleBinConfigSequelizeRepo.save(path);
+    const path = config?.path ?? config?.path ?? ''
+    await recycleBinConfigSequelizeRepo.save(path)
   }
 }
 
-export const toolsService = new ToolsService();
+export const toolsService = new ToolsService()

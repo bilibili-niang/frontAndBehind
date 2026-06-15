@@ -31,23 +31,6 @@ export class BaseSequelizeRepository<T extends Model> {
     this.model = model
   }
 
-  protected normalizePage(params?: PaginationParams) {
-    const { page, pageSize, offset } = normalizePaginationQuery(
-      params?.page,
-      params?.pageSize,
-      DEFAULT_PAGE_SIZE
-    )
-    return {
-      page,
-      pageSize: Math.min(pageSize, MAX_PAGE_SIZE),
-      offset
-    }
-  }
-
-  protected buildMeta(total: number, page: number, pageSize: number): PaginationMeta {
-    return buildPaginationMeta(total, page, pageSize)
-  }
-
   async paginate(
     options: {
       where?: any
@@ -119,5 +102,22 @@ export class BaseSequelizeRepository<T extends Model> {
       current: page,
       pages: Math.ceil(count / pageSize),
     }
+  }
+
+  protected normalizePage(params?: PaginationParams) {
+    const { page, pageSize, offset } = normalizePaginationQuery(
+      params?.page,
+      params?.pageSize,
+      DEFAULT_PAGE_SIZE
+    )
+    return {
+      page,
+      pageSize: Math.min(pageSize, MAX_PAGE_SIZE),
+      offset
+    }
+  }
+
+  protected buildMeta(total: number, page: number, pageSize: number): PaginationMeta {
+    return buildPaginationMeta(total, page, pageSize)
   }
 }

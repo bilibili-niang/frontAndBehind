@@ -3,8 +3,8 @@
  * @description 存储回收站路径配置。
  * @table recycle_bin_config — 回收站配置表
  */
-import { Column, DataType, Table } from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+import { Column, DataType, Table } from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'recycle_bin_config'
@@ -17,5 +17,5 @@ export default class RecycleBinConfig extends BaseModelBigInt {
     allowNull: false,
     defaultValue: ''
   })
-  declare path: string;
+  declare path: string
 }

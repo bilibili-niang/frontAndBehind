@@ -1,4 +1,4 @@
-import { query as dbQuery, queryOne as dbQueryOne, execute as dbExecute } from '@behind/common';
+import { query as dbQuery, queryOne as dbQueryOne, execute as dbExecute } from '@behind/common'
 
 export interface NotificationMessage {
   id: number;
@@ -28,40 +28,40 @@ export class NotificationRepository {
     isRead?: boolean;
     category?: string;
   }): Promise<NotificationListResult> {
-    const page = Math.max(1, options.page || 1);
-    const pageSize = Math.min(100, Math.max(1, options.pageSize || 20));
-    const offset = (page - 1) * pageSize;
+    const page = Math.max(1, options.page || 1)
+    const pageSize = Math.min(100, Math.max(1, options.pageSize || 20))
+    const offset = (page - 1) * pageSize
 
-    const conditions: string[] = [];
-    const params: any[] = [];
+    const conditions: string[] = []
+    const params: any[] = []
 
     if (options.isRead !== undefined) {
-      conditions.push('is_read = ?');
-      params.push(options.isRead ? 1 : 0);
+      conditions.push('is_read = ?')
+      params.push(options.isRead ? 1 : 0)
     }
 
     if (options.category) {
-      conditions.push('category = ?');
-      params.push(options.category);
+      conditions.push('category = ?')
+      params.push(options.category)
     }
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
     // 查询总数
     const countRow = await dbQueryOne<any>(
       `SELECT COUNT(*) AS total FROM notification_messages ${whereClause}`,
       params,
       { poolName: 'default' }
-    );
-    const total = Number(countRow?.total || 0);
+    )
+    const total = Number(countRow?.total || 0)
 
     // 查询未读数（独立查询）
     const unreadRow = await dbQueryOne<any>(
       `SELECT COUNT(*) AS unread_count FROM notification_messages WHERE is_read = 0`,
       [],
       { poolName: 'default' }
-    );
-    const unreadCount = Number(unreadRow?.unread_count || 0);
+    )
+    const unreadCount = Number(unreadRow?.unread_count || 0)
 
     // 查询分页数据
     const rows = await dbQuery<any>(
@@ -73,7 +73,7 @@ export class NotificationRepository {
        LIMIT ? OFFSET ?`,
       [...params, pageSize, offset],
       { poolName: 'default' }
-    );
+    )
 
     return {
       records: rows.map(this.mapRowToNotification),
@@ -81,7 +81,7 @@ export class NotificationRepository {
       current: page,
       size: pageSize,
       unreadCount
-    };
+    }
   }
 
   async getUnreadCount(): Promise<number> {
@@ -89,8 +89,8 @@ export class NotificationRepository {
       `SELECT COUNT(*) AS count FROM notification_messages WHERE is_read = 0`,
       [],
       { poolName: 'default' }
-    );
-    return Number(row?.count || 0);
+    )
+    return Number(row?.count || 0)
   }
 
   async markAsRead(id: number): Promise<void> {
@@ -99,7 +99,7 @@ export class NotificationRepository {
        WHERE id = ?`,
       [id],
       { poolName: 'default' }
-    );
+    )
   }
 
   async markAllAsRead(): Promise<void> {
@@ -108,7 +108,7 @@ export class NotificationRepository {
        WHERE is_read = 0`,
       [],
       { poolName: 'default' }
-    );
+    )
   }
 
   async clearRead(): Promise<void> {
@@ -116,7 +116,7 @@ export class NotificationRepository {
       `DELETE FROM notification_messages WHERE is_read = 1`,
       [],
       { poolName: 'default' }
-    );
+    )
   }
 
   async create(message: {
@@ -137,9 +137,9 @@ export class NotificationRepository {
         message.payload_json ? JSON.stringify(message.payload_json) : null
       ],
       { poolName: 'default' }
-    );
+    )
 
-    return Number(result.insertId);
+    return Number(result.insertId)
   }
 
   private mapRowToNotification(row: any): NotificationMessage {
@@ -153,6 +153,6 @@ export class NotificationRepository {
       is_read: Boolean(Number(row.is_read)),
       created_at: String(row.created_at),
       updated_at: row.updated_at ? String(row.updated_at) : undefined
-    };
+    }
   }
 }

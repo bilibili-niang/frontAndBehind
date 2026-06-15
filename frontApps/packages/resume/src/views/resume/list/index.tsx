@@ -77,7 +77,7 @@ export default defineComponent({
       table: computed(() => ({ columns: columns.value }))
     })
 
-    return () => Table
+    return () => <Table />
   }
 })
 

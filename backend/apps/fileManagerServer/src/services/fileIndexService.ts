@@ -1,6 +1,6 @@
-import { FileResult, SearchResult, FileCounts } from './fileService';
-import { fileSequelizeRepo, fileThumbnailRepo } from '../repository/sequelize';
-import { Op } from 'sequelize';
+import { FileResult, SearchResult, FileCounts } from './fileService'
+import { fileSequelizeRepo, fileThumbnailRepo } from '../repository/sequelize'
+import { Op } from 'sequelize'
 
 /**
  * file-index 域 Service
@@ -9,7 +9,8 @@ import { Op } from 'sequelize';
  */
 export class FileIndexService {
   /** 缩略图缓存（避免重复查询） */
-  private thumbnailCache: Map<number, { url: string; width: number; height: number }> = new Map();
+  private thumbnailCache: Map<number, { url: string; width: number; height: number }> = new Map()
+
   /**
    * 搜索文件（分页）
    * 支持按文件名、扩展名、大小范围、目录路径筛选
@@ -28,29 +29,29 @@ export class FileIndexService {
       ascs?: string;
     } = {}
   ): Promise<SearchResult> {
-    const filters: any = {};
+    const filters: any = {}
 
     if (query) {
-      filters.name = query;
+      filters.name = query
     }
 
     if (options.fileType) {
-      const extensions = this.getExtensionsByFileType(options.fileType);
+      const extensions = this.getExtensionsByFileType(options.fileType)
       if (extensions.length > 0) {
-        filters.extensionIn = extensions;
+        filters.extensionIn = extensions
       } else {
-        filters.extension = options.fileType.toLowerCase();
+        filters.extension = options.fileType.toLowerCase()
       }
     }
 
     if (options.minSize !== undefined || options.maxSize !== undefined) {
-      filters.minSize = options.minSize;
-      filters.maxSize = options.maxSize;
+      filters.minSize = options.minSize
+      filters.maxSize = options.maxSize
     }
 
     // 目录路径筛选：通过 path 前缀匹配
     if (options.directoryPaths && options.directoryPaths.length > 0) {
-      filters.pathPrefixes = options.directoryPaths;
+      filters.pathPrefixes = options.directoryPaths
     }
 
     // 排序：descs/ascs 优先，兜底 modified_time DESC
@@ -83,48 +84,21 @@ export class FileIndexService {
       searchParams.sortOrder = 'desc'
     }
 
-    const result = await fileSequelizeRepo.searchFiles(filters, searchParams);
+    const result = await fileSequelizeRepo.searchFiles(filters, searchParams)
 
     // 批量查询缩略图信息
-    const fileIds = result.records.map((m: any) => BigInt(m.id));
-    const thumbnails = await this.getThumbnailsForFiles(fileIds);
+    const fileIds = result.records.map((m: any) => BigInt(m.id))
+    const thumbnails = await this.getThumbnailsForFiles(fileIds)
 
     const files: FileResult[] = result.records.map((m: any) => {
-      const fileResult = this.modelToResult(m);
-      const thumbnail = thumbnails.get(Number(m.id));
+      const fileResult = this.modelToResult(m)
+      const thumbnail = thumbnails.get(Number(m.id))
       if (thumbnail) {
-        fileResult.thumbnail = thumbnail;
+        fileResult.thumbnail = thumbnail
       }
-      return fileResult;
-    });
-    return { files, ...this.paginateMeta(result) };
-  }
-
-  /**
-   * 批量获取文件的缩略图信息
-   */
-  private async getThumbnailsForFiles(
-    fileIds: bigint[]
-  ): Promise<Map<number, { url: string; width: number; height: number }>> {
-    const result = new Map<number, { url: string; width: number; height: number }>();
-
-    if (fileIds.length === 0) return result;
-
-    try {
-      const thumbnails = await fileThumbnailRepo.findByFileIds(fileIds);
-      for (const thumb of thumbnails) {
-        const fileId = Number(thumb.fileId);
-        result.set(fileId, {
-          url: `/api/files/thumbnail/${fileId}/image`,
-          width: thumb.width,
-          height: thumb.height
-        });
-      }
-    } catch (error) {
-      console.warn('[FileIndexService] 批量获取缩略图失败:', error);
-    }
-
-    return result;
+      return fileResult
+    })
+    return { files, ...this.paginateMeta(result) }
   }
 
   /**
@@ -137,47 +111,47 @@ export class FileIndexService {
     directoryPaths?: string[],
     directoryKeyword?: string
   ): Promise<SearchResult> {
-    const filters: any = {};
+    const filters: any = {}
 
-    const extensions = this.getExtensionsByFileType(category);
+    const extensions = this.getExtensionsByFileType(category)
     if (extensions.length > 0) {
-      filters.extensionIn = extensions;
+      filters.extensionIn = extensions
     } else {
-      filters.extension = category.toLowerCase();
+      filters.extension = category.toLowerCase()
     }
 
     if (directoryKeyword) {
-      filters.directoryKeyword = directoryKeyword;
+      filters.directoryKeyword = directoryKeyword
     }
 
     if (directoryPaths && directoryPaths.length > 0) {
-      filters.pathPrefixes = directoryPaths;
+      filters.pathPrefixes = directoryPaths
     }
 
-    const searchParams: any = { page, pageSize, sortBy: 'name', sortOrder: 'asc' as const };
+    const searchParams: any = { page, pageSize, sortBy: 'name', sortOrder: 'asc' as const }
 
-    const result = await fileSequelizeRepo.searchFiles(filters, searchParams);
+    const result = await fileSequelizeRepo.searchFiles(filters, searchParams)
 
     // 批量查询缩略图信息
-    const fileIds = result.records.map((m: any) => BigInt(m.id));
-    const thumbnails = await this.getThumbnailsForFiles(fileIds);
+    const fileIds = result.records.map((m: any) => BigInt(m.id))
+    const thumbnails = await this.getThumbnailsForFiles(fileIds)
 
     const files: FileResult[] = result.records.map((m: any) => {
-      const fileResult = this.modelToResult(m);
-      const thumbnail = thumbnails.get(Number(m.id));
+      const fileResult = this.modelToResult(m)
+      const thumbnail = thumbnails.get(Number(m.id))
       if (thumbnail) {
-        fileResult.thumbnail = thumbnail;
+        fileResult.thumbnail = thumbnail
       }
-      return fileResult;
-    });
-    return { files, ...this.paginateMeta(result) };
+      return fileResult
+    })
+    return { files, ...this.paginateMeta(result) }
   }
 
   /**
    * 获取文件统计（按扩展名分类计数）
    */
   async getFileCounts(): Promise<FileCounts> {
-    const repoResult = await fileSequelizeRepo.getFileCounts();
+    const repoResult = await fileSequelizeRepo.getFileCounts()
 
     const counts: FileCounts = {
       all: repoResult.total,
@@ -189,7 +163,7 @@ export class FileIndexService {
       archive: 0,
       executable: 0,
       other: 0
-    };
+    }
 
     const categoryMap: Record<string, keyof FileCounts> = {
       'jpg,jpeg,png,gif,bmp,webp,svg,ico': 'image',
@@ -199,23 +173,23 @@ export class FileIndexService {
       'js,ts,jsx,tsx,vue,html,css,scss,sass,less,json,xml,yaml,yml,py,java,c,cpp,h,hpp,cs,go,rs,rb,php': 'code',
       'zip,rar,7z,tar,gz,bz2,xz': 'archive',
       'exe,msi,bat,cmd,sh,appimage': 'executable'
-    };
+    }
 
     for (const [extStr, categoryKey] of Object.entries(categoryMap)) {
-      const exts = extStr.split(',');
+      const exts = extStr.split(',')
       for (const ext of exts) {
-        const count = repoResult.byExtension[ext] || 0;
-        counts[categoryKey] += count;
+        const count = repoResult.byExtension[ext] || 0
+        counts[categoryKey] += count
       }
     }
 
     counts.other = counts.all - (
       counts.image + counts.document + counts.code +
       counts.video + counts.audio + counts.archive + counts.executable
-    );
-    if (counts.other < 0) counts.other = 0;
+    )
+    if (counts.other < 0) counts.other = 0
 
-    return counts;
+    return counts
   }
 
   /**
@@ -248,8 +222,8 @@ export class FileIndexService {
       isReadonly: file.is_readonly,
       isSystem: file.is_system,
       attributes: file.attributes || null
-    });
-    return Number(instance.id);
+    })
+    return Number(instance.id)
   }
 
   /**
@@ -282,7 +256,7 @@ export class FileIndexService {
       isReadonly: file.is_readonly,
       isSystem: file.is_system,
       attributes: file.attributes || null
-    });
+    })
   }
 
   /**
@@ -290,10 +264,10 @@ export class FileIndexService {
    */
   async deleteFile(id: number): Promise<boolean> {
     try {
-      await fileSequelizeRepo.deleteFile(BigInt(id));
-      return true;
+      await fileSequelizeRepo.deleteFile(BigInt(id))
+      return true
     } catch {
-      return false;
+      return false
     }
   }
 
@@ -301,38 +275,65 @@ export class FileIndexService {
    * 获取所有已索引的文件路径（用于增量索引对比）
    */
   async getAllFilePaths(): Promise<Array<{ id: number; path: string; name: string; modified_time: string }>> {
-    const items = await fileSequelizeRepo.getAllFilePaths();
+    const items = await fileSequelizeRepo.getAllFilePaths()
     return items.map((item: any) => ({
       id: Number(item.id),
       path: item.path,
       name: item.name,
       modified_time: ''
-    }));
+    }))
   }
 
   /**
    * 获取目录建议（自动补全）
    */
   async getDirectorySuggestions(keyword: string, limit: number): Promise<string[]> {
-    const kw = String(keyword || '').trim();
-    if (!kw) return [];
-    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 10));
+    const kw = String(keyword || '').trim()
+    if (!kw) return []
+    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 10))
 
     // 先用 Repository 获取路径列表，再在内存中过滤
-    const allPaths = await fileSequelizeRepo.getDirectorySuggestions();
+    const allPaths = await fileSequelizeRepo.getDirectorySuggestions()
     const matched = allPaths
       .filter((p: string) => p.includes(kw))
-      .slice(0, safeLimit);
+      .slice(0, safeLimit)
 
     // 提取目录部分（去掉文件名）
-    const dirs = new Set<string>();
+    const dirs = new Set<string>()
     for (const p of matched as string[]) {
-      const lastSlash = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+      const lastSlash = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))
       if (lastSlash > 0) {
-        dirs.add(p.substring(0, lastSlash));
+        dirs.add(p.substring(0, lastSlash))
       }
     }
-    return Array.from(dirs).slice(0, safeLimit);
+    return Array.from(dirs).slice(0, safeLimit)
+  }
+
+  /**
+   * 批量获取文件的缩略图信息
+   */
+  private async getThumbnailsForFiles(
+    fileIds: bigint[]
+  ): Promise<Map<number, { url: string; width: number; height: number }>> {
+    const result = new Map<number, { url: string; width: number; height: number }>()
+
+    if (fileIds.length === 0) return result
+
+    try {
+      const thumbnails = await fileThumbnailRepo.findByFileIds(fileIds)
+      for (const thumb of thumbnails) {
+        const fileId = Number(thumb.fileId)
+        result.set(fileId, {
+          url: `/api/files/thumbnail/${fileId}/image`,
+          width: thumb.width,
+          height: thumb.height
+        })
+      }
+    } catch (error) {
+      console.warn('[FileIndexService] 批量获取缩略图失败:', error)
+    }
+
+    return result
   }
 
   // ==================== 私有方法 ====================
@@ -355,7 +356,7 @@ export class FileIndexService {
       is_readonly: Boolean(m.is_readonly),
       is_system: Boolean(m.is_system),
       attributes: String(m.attributes || '')
-    };
+    }
   }
 
   /**
@@ -366,7 +367,7 @@ export class FileIndexService {
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage
-    };
+    }
   }
 
   private getExtensionsByFileType(fileType: string): string[] {
@@ -378,7 +379,7 @@ export class FileIndexService {
       code: ['js', 'ts', 'jsx', 'tsx', 'vue', 'html', 'css', 'scss', 'sass', 'less', 'json', 'xml', 'yaml', 'yml', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php'],
       archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'],
       executable: ['exe', 'msi', 'bat', 'cmd', 'sh', 'appimage']
-    };
-    return extMap[String(fileType || '').toLowerCase()] || [];
+    }
+    return extMap[String(fileType || '').toLowerCase()] || []
   }
 }

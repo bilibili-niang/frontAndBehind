@@ -1,6 +1,10 @@
 import { routeConfig, responses, body, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { fileFavoriteSequelizeRepo, fileAccessHistorySequelizeRepo, searchHistorySequelizeRepo } from '../../repository/sequelize'
+import {
+  fileFavoriteSequelizeRepo,
+  fileAccessHistorySequelizeRepo,
+  searchHistorySequelizeRepo
+} from '../../repository/sequelize'
 import { HistoryService } from '../../services/historyService'
 
 const OkRes = z.object({

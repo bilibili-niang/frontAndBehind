@@ -10,7 +10,12 @@ export class ExcludeRuleSequelizeRepository extends BaseSequelizeRepository<Inde
   /**
    * 获取所有排除规则，按优先级降序、创建时间降序排列
    */
-  async findAll(params?: PaginationParams): Promise<{ records: IndexExcludeRule[]; total: number; totalPages: number; currentPage: number }> {
+  async findAll(params?: PaginationParams): Promise<{
+    records: IndexExcludeRule[];
+    total: number;
+    totalPages: number;
+    currentPage: number
+  }> {
     return this.paginate({
       order: [['priority', 'DESC'], ['created_at', 'DESC']],
     }, params)

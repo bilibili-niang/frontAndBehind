@@ -64,8 +64,8 @@ export interface ThumbnailInfo {
  * 缩略图服务类
  */
 export class ThumbnailService {
-  private storageBaseDir: string
   private static instance: ThumbnailService | null = null
+  private storageBaseDir: string
 
   constructor() {
     // 存储基础目录为项目根目录下的 .thumbnails
@@ -80,30 +80,6 @@ export class ThumbnailService {
       ThumbnailService.instance = new ThumbnailService()
     }
     return ThumbnailService.instance
-  }
-
-  /**
-   * 获取存储目录（按年月分组）
-   */
-  private async getStorageDir(): Promise<string> {
-    const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    const dir = path.join(this.storageBaseDir, String(year), month)
-
-    if (!existsSync(dir)) {
-      await fs.mkdir(dir, { recursive: true })
-    }
-
-    return dir
-  }
-
-  /**
-   * 生成缩略图文件名
-   */
-  private generateThumbnailName(fileId: number | string, type: ThumbnailType, format: string): string {
-    const prefix = type === ThumbnailType.VIDEO ? `${fileId}_video` : String(fileId)
-    return `${prefix}.${format}`
   }
 
   /**
@@ -322,7 +298,8 @@ export class ThumbnailService {
 
       // 删除临时文件
       if (tempPath !== finalPath) {
-        await fs.unlink(tempPath).catch(() => { })
+        await fs.unlink(tempPath).catch(() => {
+        })
       }
 
       // 检查文件大小
@@ -362,18 +339,6 @@ export class ThumbnailService {
         format: '',
         error: error.message || 'Failed to generate video thumbnail'
       }
-    }
-  }
-
-  /**
-   * 检查 ffmpeg 是否可用
-   */
-  private async checkFfmpegAvailable(): Promise<boolean> {
-    try {
-      await execAsync('ffmpeg -version', { timeout: 5000 })
-      return true
-    } catch {
-      return false
     }
   }
 
@@ -433,15 +398,6 @@ export class ThumbnailService {
       format: thumbnail.format,
       originalSize: Number(thumbnail.originalSize)
     }
-  }
-
-  /**
-   * 获取缩略图 URL（相对路径）
-   */
-  private getThumbnailUrl(thumbnailPath: string): string {
-    // 返回相对于项目根目录的路径
-    const relativePath = path.relative(process.cwd(), thumbnailPath)
-    return `/${relativePath.replace(/\\/g, '/')}`
   }
 
   /**
@@ -532,17 +488,6 @@ export class ThumbnailService {
   }
 
   /**
-   * 格式化文件大小
-   */
-  private formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 B'
-    const k = 1024
-    const sizes = ['B', 'KB', 'MB', 'GB']
-    const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-  }
-
-  /**
    * 批量生成缩略图
    */
   async generateThumbnails(
@@ -612,6 +557,62 @@ export class ThumbnailService {
     }
 
     return results
+  }
+
+  /**
+   * 获取存储目录（按年月分组）
+   */
+  private async getStorageDir(): Promise<string> {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const dir = path.join(this.storageBaseDir, String(year), month)
+
+    if (!existsSync(dir)) {
+      await fs.mkdir(dir, { recursive: true })
+    }
+
+    return dir
+  }
+
+  /**
+   * 生成缩略图文件名
+   */
+  private generateThumbnailName(fileId: number | string, type: ThumbnailType, format: string): string {
+    const prefix = type === ThumbnailType.VIDEO ? `${fileId}_video` : String(fileId)
+    return `${prefix}.${format}`
+  }
+
+  /**
+   * 检查 ffmpeg 是否可用
+   */
+  private async checkFfmpegAvailable(): Promise<boolean> {
+    try {
+      await execAsync('ffmpeg -version', { timeout: 5000 })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * 获取缩略图 URL（相对路径）
+   */
+  private getThumbnailUrl(thumbnailPath: string): string {
+    // 返回相对于项目根目录的路径
+    const relativePath = path.relative(process.cwd(), thumbnailPath)
+    return `/${relativePath.replace(/\\/g, '/')}`
+  }
+
+  /**
+   * 格式化文件大小
+   */
+  private formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
   }
 }
 

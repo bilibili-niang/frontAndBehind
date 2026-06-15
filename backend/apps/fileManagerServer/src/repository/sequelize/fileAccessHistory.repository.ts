@@ -62,7 +62,7 @@ export class FileAccessHistorySequelizeRepository extends BaseSequelizeRepositor
     lastAccessedAt: Date | null
   }> {
     const total = await this.model.count()
-    
+
     const byTypeResult = await this.model.findAll({
       attributes: ['accessType', [fn('COUNT', col('id')), 'count']],
       group: ['accessType'],

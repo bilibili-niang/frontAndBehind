@@ -13,7 +13,7 @@ import {
   UpdatedAt,
   DeletedAt,
   AutoIncrement,
-} from 'sequelize-typescript';
+} from 'sequelize-typescript'
 
 export class BaseModelBigInt extends Model {
   /** 自增主键 (BIGINT UNSIGNED) */
@@ -23,7 +23,7 @@ export class BaseModelBigInt extends Model {
     type: DataType.BIGINT.UNSIGNED,
     allowNull: false,
   })
-  declare id: bigint;
+  declare id: bigint
 
   /** 记录创建时间（自动填充） */
   @CreatedAt
@@ -31,7 +31,7 @@ export class BaseModelBigInt extends Model {
     type: DataType.DATE,
     comment: '创建时间',
   })
-  declare createdAt: Date;
+  declare createdAt: Date
 
   /** 记录最后更新时间（自动维护） */
   @UpdatedAt
@@ -39,7 +39,7 @@ export class BaseModelBigInt extends Model {
     type: DataType.DATE,
     comment: '更新时间',
   })
-  declare updatedAt: Date;
+  declare updatedAt: Date
 
   /** 记录删除时间（软删除，删除时不真正删除） */
   @DeletedAt
@@ -47,7 +47,7 @@ export class BaseModelBigInt extends Model {
     type: DataType.DATE,
     comment: '删除时间',
   })
-  declare deletedAt: Date | null;
+  declare deletedAt: Date | null
 }
 
-export default BaseModelBigInt;
+export default BaseModelBigInt

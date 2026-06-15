@@ -7,7 +7,6 @@ import './app.scss'
 import { initTheme } from '@/composables/theme'
 import { createDebugLogger, DebugPanel } from '@pkg/debug'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
-import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
   name: 'App',
@@ -32,7 +31,6 @@ export default defineComponent({
           <Analytics mode="auto" />
           <SpeedInsights/>
         </BaseApp>
-        <TestConnectionButton />
       </>
     )
   }

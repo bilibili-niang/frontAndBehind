@@ -8,7 +8,6 @@ import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
-import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
     name: 'MainLayout',
@@ -195,7 +194,6 @@ export default defineComponent({
               </section>
             </div>
           )}
-          <TestConnectionButton />
         </>
       )
     }

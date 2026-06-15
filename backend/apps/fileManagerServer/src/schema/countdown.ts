@@ -25,6 +25,10 @@ export default class Countdown extends BaseModelBigInt {
   declare time: string | null
 
   /** 重复方式 */
-  @Column({ type: DataType.ENUM('none','daily','weekly','monthly','yearly'), allowNull: false, defaultValue: 'none' })
+  @Column({
+    type: DataType.ENUM('none', 'daily', 'weekly', 'monthly', 'yearly'),
+    allowNull: false,
+    defaultValue: 'none'
+  })
   declare repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 }

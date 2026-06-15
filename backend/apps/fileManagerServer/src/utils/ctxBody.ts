@@ -4,6 +4,6 @@ export const ctxBody = (requestBody: any) => {
     msg: '响应失败',
     success: false,
     data: {}
-  };
-  return Object.assign(hopeResult, requestBody);
-};
+  }
+  return Object.assign(hopeResult, requestBody)
+}

@@ -4,8 +4,8 @@
  *              使 Electron 应用窗口在重启后恢复之前的状态。
  * @table window_state — 窗口状态表
  */
-import { Column, DataType, Table } from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
+import { Column, DataType, Table } from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
 
 @Table({
   tableName: 'window_state'
@@ -17,7 +17,7 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 1200,
   })
-  declare width: number;
+  declare width: number
 
   /** 窗口高度 */
   @Column({
@@ -25,7 +25,7 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 800,
   })
-  declare height: number;
+  declare height: number
 
   /** 窗口 X 坐标 */
   @Column({
@@ -33,7 +33,7 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare x: number;
+  declare x: number
 
   /** 窗口 Y 坐标 */
   @Column({
@@ -41,7 +41,7 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare y: number;
+  declare y: number
 
   /** 是否最大化 */
   @Column({
@@ -49,7 +49,7 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare isMaximized: number;
+  declare isMaximized: number
 
   /** 是否全屏 */
   @Column({
@@ -57,5 +57,5 @@ export default class WindowState extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0,
   })
-  declare isFullscreen: number;
+  declare isFullscreen: number
 }

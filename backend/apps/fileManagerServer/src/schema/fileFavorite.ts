@@ -9,9 +9,9 @@ import {
   Table,
   BelongsTo,
   ForeignKey,
-} from 'sequelize-typescript';
-import BaseModelBigInt from './baseModelBigInt';
-import File from './file';
+} from 'sequelize-typescript'
+import BaseModelBigInt from './baseModelBigInt'
+import File from './file'
 
 @Table({
   tableName: 'file_favorites',
@@ -28,28 +28,28 @@ export default class FileFavorite extends BaseModelBigInt {
     type: DataType.ENUM('folder', 'search', 'file'),
     allowNull: false
   })
-  declare type: 'folder' | 'search' | 'file';
+  declare type: 'folder' | 'search' | 'file'
 
   /** 显示名称 */
   @Column({
     type: DataType.STRING(255),
     allowNull: false
   })
-  declare name: string;
+  declare name: string
 
   /** 文件夹路径（type=folder 时使用） */
   @Column({
     type: DataType.STRING(1024),
     allowNull: true
   })
-  declare path: string | null;
+  declare path: string | null
 
   /** 搜索查询（type=search 时使用） */
   @Column({
     type: DataType.TEXT,
     allowNull: true
   })
-  declare query: string | null;
+  declare query: string | null
 
   /** 图标名称 */
   @Column({
@@ -57,7 +57,7 @@ export default class FileFavorite extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 'folder'
   })
-  declare icon: string;
+  declare icon: string
 
   /** 图标颜色 */
   @Column({
@@ -65,7 +65,7 @@ export default class FileFavorite extends BaseModelBigInt {
     allowNull: false,
     defaultValue: '#1976D2'
   })
-  declare color: string;
+  declare color: string
 
   /** 排序权重 */
   @Column({
@@ -73,7 +73,7 @@ export default class FileFavorite extends BaseModelBigInt {
     allowNull: false,
     defaultValue: 0
   })
-  declare sortOrder: number;
+  declare sortOrder: number
 
   /** 关联的文件 ID（仅 type=file 时必填） */
   @ForeignKey(() => File)
@@ -82,7 +82,7 @@ export default class FileFavorite extends BaseModelBigInt {
     field: 'file_id',
     allowNull: true,
   })
-  declare fileId: bigint | null;
+  declare fileId: bigint | null
 
   /** 收藏备注 */
   @Column({
@@ -90,9 +90,9 @@ export default class FileFavorite extends BaseModelBigInt {
     field: 'note',
     allowNull: true,
   })
-  declare note: string | null;
+  declare note: string | null
 
   /** 关联的文件实体 */
   @BelongsTo(() => File, { foreignKey: 'fileId' })
-  declare file: File;
+  declare file: File
 }

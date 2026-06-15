@@ -1,10 +1,15 @@
-import fs from 'fs/promises';
-import path from 'path';
-import { fork, type ChildProcess } from 'child_process';
-import { fileSequelizeRepo, fileContentSequelizeRepo, fileOpenConfigSequelizeRepo, fileThumbnailRepo } from '../repository/sequelize';
-import { FileIndexer } from './fileIndexer';
-import { ContentIndexer } from './contentIndexer';
-import { publishIndexingProgress } from '../utils/indexingProgressBus';
+import fs from 'fs/promises'
+import path from 'path'
+import { fork, type ChildProcess } from 'child_process'
+import {
+  fileSequelizeRepo,
+  fileContentSequelizeRepo,
+  fileOpenConfigSequelizeRepo,
+  fileThumbnailRepo
+} from '../repository/sequelize'
+import { FileIndexer } from './fileIndexer'
+import { ContentIndexer } from './contentIndexer'
+import { publishIndexingProgress } from '../utils/indexingProgressBus'
 
 /**
  * 格式化日期时间，处理空值情况
@@ -12,21 +17,21 @@ import { publishIndexingProgress } from '../utils/indexingProgressBus';
  * @returns 格式化后的日期字符串，格式为 YYYY-MM-DD HH:mm:ss
  */
 function formatDateTime(dateValue: Date | string | null | undefined): string {
-  if (!dateValue) return '';
+  if (!dateValue) return ''
 
-  const date = typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
+  const date = typeof dateValue === 'string' ? new Date(dateValue) : dateValue
 
   // 检查日期是否有效
-  if (isNaN(date.getTime())) return '';
+  if (isNaN(date.getTime())) return ''
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const seconds = String(date.getSeconds()).padStart(2, '0');
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  const seconds = String(date.getSeconds()).padStart(2, '0')
 
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
 export interface FileResult {
@@ -77,12 +82,12 @@ export interface FileCounts {
  * 单例模式：确保自动索引和 API 路由共享同一个 FileIndexer 实例
  * 否则进度查询会指向一个没有在扫描的空实例
  */
-let fileServiceInstance: FileService | null = null;
+let fileServiceInstance: FileService | null = null
 
 export class FileService {
-  private fileIndexer: FileIndexer;
-  private contentIndexer: ContentIndexer;
-  private indexingWorker: ChildProcess | null = null;
+  private fileIndexer: FileIndexer
+  private contentIndexer: ContentIndexer
+  private indexingWorker: ChildProcess | null = null
   private indexingState = {
     isIndexing: false,
     progress: 0,
@@ -91,18 +96,18 @@ export class FileService {
     totalFiles: 0,
     event: 'idle',
     timestamp: Date.now()
-  } as any;
+  } as any
 
   constructor() {
-    this.fileIndexer = new FileIndexer();
-    this.contentIndexer = new ContentIndexer();
+    this.fileIndexer = new FileIndexer()
+    this.contentIndexer = new ContentIndexer()
   }
 
   static getInstance(): FileService {
     if (!fileServiceInstance) {
-      fileServiceInstance = new FileService();
+      fileServiceInstance = new FileService()
     }
-    return fileServiceInstance;
+    return fileServiceInstance
   }
 
   // 搜索文件
@@ -128,7 +133,7 @@ export class FileService {
         directoryKeyword: options.directoryKeyword,
       },
       { page, pageSize }
-    );
+    )
     return {
       files: result.records.map((f: any) => ({
         id: Number(f.id),
@@ -151,7 +156,7 @@ export class FileService {
       totalPages: result.totalPages,
       currentPage: result.currentPage,
       success: true,
-    };
+    }
   }
 
   // 按分类获取文件
@@ -167,7 +172,7 @@ export class FileService {
       { page, pageSize },
       directoryPaths,
       directoryKeyword
-    );
+    )
     return {
       files: result.records.map((f: any) => ({
         id: Number(f.id),
@@ -190,11 +195,11 @@ export class FileService {
       totalPages: result.totalPages,
       currentPage: result.currentPage,
       success: true,
-    };
+    }
   }
 
   async getDirectorySuggestions(keyword: string, limit: number): Promise<string[]> {
-    return fileSequelizeRepo.getDirectorySuggestions(keyword);
+    return fileSequelizeRepo.getDirectorySuggestions(keyword)
   }
 
   // 搜索文件内容
@@ -216,7 +221,7 @@ export class FileService {
     totalPages: number;
     currentPage: number;
   }> {
-    return this.contentIndexer.searchContent(keyword, page, pageSize);
+    return this.contentIndexer.searchContent(keyword, page, pageSize)
   }
 
   // 获取内容索引统计
@@ -225,38 +230,34 @@ export class FileService {
     indexedFiles: number;
     lastIndexed: string | null;
   }> {
-    return fileContentSequelizeRepo.getContentIndexStats();
+    return fileContentSequelizeRepo.getContentIndexStats()
   }
 
   // 获取文件统计
   async getFileCounts(): Promise<FileCounts> {
-    const counts = await fileSequelizeRepo.getCountsByCategory();
-    return counts;
-  }
-
-  private async refreshFileCounts(): Promise<void> {
-    await this.getFileCounts();
+    const counts = await fileSequelizeRepo.getCountsByCategory()
+    return counts
   }
 
   // 开始索引 - 立即返回，在后台运行
   async startIndexing(paths: string[]): Promise<void> {
     if (this.indexingWorker) {
-      throw new Error('Indexing already in progress');
+      throw new Error('Indexing already in progress')
     }
 
-    const isTsRuntime = __filename.endsWith('.ts');
+    const isTsRuntime = __filename.endsWith('.ts')
     // fileService.ts 在 src/services/ 下，workers 在 src/workers/ 下
     // __dirname = src/services，所以用 ../workers
     const workerPath = isTsRuntime
       ? path.join(__dirname, '../workers/indexingWorker.ts')
-      : path.join(__dirname, '../workers/indexingWorker.js');
+      : path.join(__dirname, '../workers/indexingWorker.js')
 
     const worker = fork(workerPath, [], {
       execPath: process.execPath,
       execArgv: isTsRuntime ? ['--require', 'tsx/cjs'] : []
-    });
+    })
 
-    this.indexingWorker = worker;
+    this.indexingWorker = worker
     this.indexingState = {
       isIndexing: true,
       progress: 0,
@@ -265,11 +266,11 @@ export class FileService {
       totalFiles: 0,
       event: 'start',
       timestamp: Date.now()
-    };
-    publishIndexingProgress(this.indexingState);
+    }
+    publishIndexingProgress(this.indexingState)
 
     worker.on('message', async (payload: any) => {
-      if (!payload || typeof payload !== 'object') return;
+      if (!payload || typeof payload !== 'object') return
 
       const nextState = {
         isIndexing: Boolean(payload.isIndexing),
@@ -280,45 +281,45 @@ export class FileService {
         event: payload.type || payload.event || 'progress',
         timestamp: Date.now(),
         message: payload.message
-      };
-      this.indexingState = nextState;
-      publishIndexingProgress(nextState);
+      }
+      this.indexingState = nextState
+      publishIndexingProgress(nextState)
 
       if (payload.type === 'complete') {
-        await this.refreshFileCounts();
+        await this.refreshFileCounts()
       }
-    });
+    })
 
     worker.on('exit', () => {
-      this.indexingWorker = null;
+      this.indexingWorker = null
       if (this.indexingState.isIndexing) {
         this.indexingState = {
           ...this.indexingState,
           isIndexing: false,
           event: 'stop',
           timestamp: Date.now()
-        };
-        publishIndexingProgress(this.indexingState);
+        }
+        publishIndexingProgress(this.indexingState)
       }
-    });
+    })
 
-    worker.send({ type: 'start', paths });
+    worker.send({ type: 'start', paths })
   }
 
   // 停止索引
   async stopIndexing(): Promise<void> {
     if (this.indexingWorker) {
-      this.indexingWorker.send({ type: 'stop' });
+      this.indexingWorker.send({ type: 'stop' })
       this.indexingState = {
         ...this.indexingState,
         isIndexing: false,
         event: 'stop',
         timestamp: Date.now()
-      };
-      publishIndexingProgress(this.indexingState);
-      return;
+      }
+      publishIndexingProgress(this.indexingState)
+      return
     }
-    this.fileIndexer.stopIndexing();
+    this.fileIndexer.stopIndexing()
   }
 
   // 获取索引进度
@@ -330,20 +331,20 @@ export class FileService {
         currentPath: this.indexingState.currentPath,
         currentFile: this.indexingState.currentFile,
         totalFiles: this.indexingState.totalFiles
-      };
+      }
     }
-    return this.fileIndexer.getProgress();
+    return this.fileIndexer.getProgress()
   }
 
   // 重新加载排除规则（用于规则变更后立即影响后续扫描）
   async reloadExcludeRules(): Promise<void> {
-    await this.fileIndexer.loadExcludeRules();
+    await this.fileIndexer.loadExcludeRules()
   }
 
   // 清除所有数据
   async clearAllData(): Promise<void> {
-    console.log('[文件服务] 清空所有数据');
-    await fileSequelizeRepo.clearAllData();
+    console.log('[文件服务] 清空所有数据')
+    await fileSequelizeRepo.clearAllData()
   }
 
   // 获取文件打开方式配置列表
@@ -352,12 +353,12 @@ export class FileService {
     open_method: string;
     internal_viewer: string | null;
   }>> {
-    const configs = await fileOpenConfigSequelizeRepo.findAll();
+    const configs = await fileOpenConfigSequelizeRepo.findAll()
     return configs.map((c: any) => ({
       extension: c.extension,
       open_method: c.openWith || '',
       internal_viewer: c.internal_viewer,
-    }));
+    }))
   }
 
   // 获取单个文件类型的打开方式配置
@@ -365,12 +366,12 @@ export class FileService {
     open_method: string;
     internal_viewer: string | null;
   } | null> {
-    const config = await fileOpenConfigSequelizeRepo.findByExtension(extension);
-    if (!config) return null;
+    const config = await fileOpenConfigSequelizeRepo.findByExtension(extension)
+    if (!config) return null
     return {
       open_method: config.openWith || '',
       internal_viewer: config.internal_viewer || null,
-    };
+    }
   }
 
   // 保存文件打开方式配置
@@ -382,20 +383,20 @@ export class FileService {
     await fileOpenConfigSequelizeRepo.save({
       extension,
       openWith: openMethod,
-    });
+    })
   }
 
   // 删除文件打开方式配置
   async deleteFileOpenConfig(extension: string): Promise<void> {
-    await fileOpenConfigSequelizeRepo.deleteByExtension(extension);
+    await fileOpenConfigSequelizeRepo.deleteByExtension(extension)
   }
 
   async deleteFileById(id: number): Promise<boolean> {
     try {
-      await fileSequelizeRepo.deleteFile(BigInt(id));
-      return true;
+      await fileSequelizeRepo.deleteFile(BigInt(id))
+      return true
     } catch {
-      return false;
+      return false
     }
   }
 
@@ -403,79 +404,83 @@ export class FileService {
   async openFile(filePath: string): Promise<string> {
     try {
       // 先检查文件是否存在
-      await fs.access(filePath);
-      const content = await fs.readFile(filePath, 'utf-8');
-      return content;
+      await fs.access(filePath)
+      const content = await fs.readFile(filePath, 'utf-8')
+      return content
     } catch (error: any) {
-      console.error('[文件服务] 打开文件失败:', error);
+      console.error('[文件服务] 打开文件失败:', error)
       if (error.code === 'ENOENT') {
-        throw new Error('文件不存在，可能已被删除或移动');
+        throw new Error('文件不存在，可能已被删除或移动')
       }
-      throw new Error('Failed to open file');
+      throw new Error('Failed to open file')
     }
   }
 
   // 保存文件
   async saveFile(filePath: string, content: string): Promise<void> {
     try {
-      await fs.writeFile(filePath, content, 'utf-8');
+      await fs.writeFile(filePath, content, 'utf-8')
     } catch (error) {
-      console.error('[文件服务] 保存文件失败:', error);
-      throw new Error('Failed to save file');
+      console.error('[文件服务] 保存文件失败:', error)
+      throw new Error('Failed to save file')
     }
   }
 
   // 获取图片文件 Buffer
   async getImageBuffer(filePath: string): Promise<Buffer> {
     try {
-      const buffer = await fs.readFile(filePath);
-      return buffer;
+      const buffer = await fs.readFile(filePath)
+      return buffer
     } catch (error) {
-      console.error('[文件服务] 读取图片失败:', error);
-      throw new Error('Failed to read image file');
+      console.error('[文件服务] 读取图片失败:', error)
+      throw new Error('Failed to read image file')
     }
   }
 
   // 用系统默认程序打开文件
   async openWithSystem(filePath: string): Promise<void> {
     try {
-      const { exec } = await import('child_process');
-      const platform = process.platform;
-      
-      let command: string;
+      const { exec } = await import('child_process')
+      const platform = process.platform
+
+      let command: string
       if (platform === 'win32') {
-        command = `start "" "${filePath}"`;
+        command = `start "" "${filePath}"`
       } else if (platform === 'darwin') {
-        command = `open "${filePath}"`;
+        command = `open "${filePath}"`
       } else {
-        command = `xdg-open "${filePath}"`;
+        command = `xdg-open "${filePath}"`
       }
-      
+
       exec(command, (error) => {
         if (error) {
-          console.error('[文件服务] 系统打开文件失败:', error);
+          console.error('[文件服务] 系统打开文件失败:', error)
         }
-      });
+      })
     } catch (error) {
-      console.error('[文件服务] 系统打开文件失败:', error);
-      throw new Error('Failed to open file with system');
+      console.error('[文件服务] 系统打开文件失败:', error)
+      throw new Error('Failed to open file with system')
     }
   }
 
   // 解析 docx 文件内容为 HTML
   async parseDocx(filePath: string): Promise<{ html: string; text: string }> {
     try {
-      const mammoth = await import('mammoth');
-      const result = await mammoth.default.convertToHtml({ path: filePath });
-      const textResult = await mammoth.default.extractRawText({ path: filePath });
-      
+      const mammoth = await import('mammoth')
+      const result = await mammoth.default.convertToHtml({ path: filePath })
+      const textResult = await mammoth.default.extractRawText({ path: filePath })
+
       return {
         html: result.value,
         text: textResult.value
-      };
+      }
     } catch (error) {
-      console.error('[文件服务] 解析 DOCX 失败:', error);
-      throw new Error('Failed to parse docx file');
+      console.error('[文件服务] 解析 DOCX 失败:', error)
+      throw new Error('Failed to parse docx file')
     }
+  }
+
+  private async refreshFileCounts(): Promise<void> {
+    await this.getFileCounts()
   }
 }
