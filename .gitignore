@@ -1,14 +1,132 @@
+# ============================================
+# frontAndBehind Monorepo - 统一 Git 忽略规则
+# ============================================
+
+# ---------- 依赖目录 ----------
 node_modules/
+jspm_packages/
+bower_components/
+web_modules/
+.pnpm-store/
+
+# ---------- 编译产物 ----------
+dist/
+dist-ssr
+build/Release
+lib-cov/
+*.tsbuildinfo
+
+# ---------- 环境变量 ----------
+.env*
+!.env.example
+
+# ---------- 日志文件 ----------
+logs/
+*.log
+*.txt.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+/.log/
+!.log/
+
+# ---------- 缓存文件 ----------
+.cache/
+.parcel-cache/
+.npm
+.eslintcache
+.stylelintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.vite.config.js.timestamp-*
+.vite.config.ts.timestamp-*
+
+# ---------- 测试与覆盖率 ----------
+coverage/
+*.lcov
+.nyc_output
+test-reports/
+/cypress/videos/
+/cypress/screenshots/
+.vscode-test
+
+# ---------- 运行时数据 ----------
+pids
+*.pid
+*.seed
+*.pid.lock
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+*.local
+*.local.*
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.husky/_
+
+# ---------- 操作系统 ----------
+.DS_Store
+Thumbs.db
+
+# ---------- 框架构建产物 ----------
+.next/
+out/
+.nuxt/
+.vuepress/dist/
+.svelte-kit/
+**/.vitepress/dist
+**/.vitepress/cache
+.docusaurus/
+.serverless/
+.fusebox/
+.dynamodb/
+.firebase/
+.vercel
+
+# ---------- Taro 小程序 ----------
+deploy_versions/
+.temp/
+.rn_temp/
+.swc
+/docs/.vitepress/
+/example/
+
+# ---------- 工具配置 ----------
 _bmad-output/
 .trae/
-.idea/
-.vscode/
-*.log
-dist/
-.DS_Store
+.grunt
+.lock-wscript
+.tern-port
+
+# ---------- 项目特定规则 ----------
+# file-manager-server: 本地数据库与缩略图
+backend/apps/fileManagerServer/src/data/superutils.db
+backend/apps/fileManagerServer/.thumbnails/
+
+# crossPlatformBackend: 上传目录
+backend/apps/crossPlatformBackend/src/upload/**
+
+# file-manager: 数据目录
+frontApps/apps/file-manager/server/src/data/
+
+# admin: 发布包
+admin/apps/fileManager/release/
+
+# upload 目录（旧路径）
 behind/src/upload/**
-!.log/
-/admin/apps/fileManager/release/
-/.log/
-.vercel
-.env*
