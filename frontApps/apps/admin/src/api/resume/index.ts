@@ -1,4 +1,5 @@
-import request, { type RequestPagination } from '@/api/request'
+import { request } from '@pkg/core'
+import type { RequestPagination } from '@pkg/core'
 
 export const $resumeList = (params: RequestPagination) => {
   const { size, current } = params

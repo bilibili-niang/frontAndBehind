@@ -109,8 +109,6 @@ ComponentName/
 ├── utils.ts           # 组件工具函数
 ├── __tests__/         # 单元测试
 │   └── index.spec.ts
-└── demo/              # 使用示例
-    └── basic.vue
 ```
 
 **编码规范**：
@@ -119,6 +117,7 @@ ComponentName/
 - Props 使用 camelCase
 - 事件名使用 camelCase（模板中自动转为 kebab-case）
 - 样式类名使用 BEM 规范（`.ice-component__element--modifier`）
+- 样式不能写为行内样式
 
 ### 3.3 测试要求
 

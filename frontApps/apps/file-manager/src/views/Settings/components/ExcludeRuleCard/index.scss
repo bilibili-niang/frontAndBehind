@@ -74,7 +74,7 @@ $prefix: 'ice';
   gap: 4px;
   padding: 8px 12px;
   background: var(--ui-bg-lighten-2);
-  border-radius: var(--ice-border-radius-md, 6px);
+  border-radius: $radius-md;
   border: 1px solid var(--color-border-base);
   transition: all 0.2s;
 

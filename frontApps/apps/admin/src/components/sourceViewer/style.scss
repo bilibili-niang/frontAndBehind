@@ -1,7 +1,7 @@
 .source-viewer {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 8px;
+  border: 1px solid var(--ui-border-color);
+  background: var(--ui-bg);
+  border-radius: var(--border-radius-base);
   overflow: hidden;
 }
 
@@ -10,10 +10,10 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--ui-text);
-  background: rgba(0, 0, 0, 0.2);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--ui-bg-hover);
+  border-bottom: 1px solid var(--color-border-split);
 }
 
 .source-viewer__title {
@@ -22,15 +22,15 @@
 
 .source-viewer__copy {
   cursor: pointer;
-  color: #58a6ff;
+  color: var(--ice-color-primary);
   background: transparent;
   border: none;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-small);
 }
 
 .source-viewer__copy:hover {
-  text-decoration: underline;
+  opacity: 0.8;
 }
 
 .source-viewer__body {
@@ -38,7 +38,7 @@
   padding: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.55;
   white-space: pre;
   overflow: auto;

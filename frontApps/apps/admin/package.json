@@ -1,22 +1,21 @@
 {
   "name": "@pkg/admin",
-  "description": "null",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "管理后台前端应用 - Vue 3 + Vite + TypeScript",
   "scripts": {
+    "========== 开发命令 ==========": "",
     "adminFront:dev": "vite --host --mode development",
-    "preview": "vite preview",
-    "build": "pnpm run build-only",
-    "build-only": "vite build",
-    "build-test": "pnpm run build-test-only",
-    "build-test-only": "vite build --mode test",
-    "preview-test": "pnpm run build-test-only && pnpm run preview",
-    "postbuild": "node ./scripts/move-dist.mjs",
-    "test:unit": "vitest",
-    "type-check": "vue-tsc --build --force",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "format": "prettier --write src/"
+    "adminFront:dev:debug": "vite --host --mode development --debug",
+    "========== 构建命令 ==========": "",
+    "adminFront:build": "vite build",
+    "adminFront:build:test": "vite build --mode test",
+    "adminFront:postbuild": "node ./scripts/move-dist.mjs",
+    "========== 代码质量命令 ==========": "",
+    "adminFront:typecheck": "vue-tsc --build --force",
+    "adminFront:lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
+    "adminFront:format": "prettier --write src/"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",

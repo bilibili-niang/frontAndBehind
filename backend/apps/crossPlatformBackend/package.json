@@ -8,28 +8,28 @@
   },
   "scripts": {
     "========== 开发命令 ==========": "",
-    "adminBehind:dev": "cross-env NODE_ENV=development dotenv -e .env.development nodemon ./src/main.ts",
-    "dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
+    "adminBackend:dev": "cross-env NODE_ENV=development dotenv -e .env.development nodemon ./src/main.ts",
+    "adminBackend:dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
     "========== 生产命令 ==========": "",
-    "start": "cross-env NODE_ENV=production dotenv -e .env.production node ./dist/src/main.js",
-    "prod": "cross-env NODE_ENV=production dotenv -e .env.production nodemon ./src/main.ts",
+    "adminBackend:start": "cross-env NODE_ENV=production dotenv -e .env.production node ./dist/src/main.js",
+    "adminBackend:prod": "cross-env NODE_ENV=production dotenv -e .env.production nodemon ./src/main.ts",
     "========== 构建命令 ==========": "",
-    "build": "tsc",
-    "build:clean": "rimraf dist && tsc",
+    "adminBackend:build": "tsc",
+    "adminBackend:build:clean": "rimraf dist && tsc",
     "========== 测试命令 ==========": "",
-    "test": "cross-env NODE_ENV=test dotenv -e .env jest",
-    "test:e2e": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-e2e.ts",
-    "test:smoke": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-smoke-test.ts",
+    "adminBackend:test": "cross-env NODE_ENV=test dotenv -e .env jest",
+    "adminBackend:test:e2e": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-e2e.ts",
+    "adminBackend:test:smoke": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-smoke-test.ts",
     "========== 代码质量命令 ==========": "",
-    "lint": "eslint src --ext .ts",
-    "lint:fix": "eslint src --ext .ts --fix",
-    "format": "prettier --write \"src/**/*.ts\"",
+    "adminBackend:lint": "eslint src --ext .ts",
+    "adminBackend:lint:fix": "eslint src --ext .ts --fix",
+    "adminBackend:format": "prettier --write \"src/**/*.ts\"",
     "========== 数据库命令 ==========": "",
-    "db:migrate": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/migrate.ts",
-    "db:seed": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/seed.ts",
+    "adminBackend:db:migrate": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/migrate.ts",
+    "adminBackend:db:seed": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/seed.ts",
     "========== 其他命令 ==========": "",
-    "commit": "git-cz",
-    "typecheck": "tsc --noEmit"
+    "adminBackend:typecheck": "tsc --noEmit",
+    "commit": "git-cz"
   },
   "config": {
     "commitizen": {
@@ -43,5 +43,9 @@
   ],
   "author": "iceStone",
   "license": "MIT",
-  "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger"
+  "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger",
+  "dependencies": {
+    "@behind/common": "workspace:*",
+    "@behind/utils": "workspace:*"
+  }
 }

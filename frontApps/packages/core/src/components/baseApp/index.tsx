@@ -21,18 +21,7 @@ export default defineComponent({
       const themeConfig = {
         inherit: true,
         algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-        token: {
-          // colorText: 'var(--color-text-base)',
-          // colorTextSecondary: 'var(--color-text-secondary)',
-          // colorTextTertiary: 'var(--color-text-tertiary)',
-          // colorTextQuaternary: 'var(--color-text-disabled)',
-          // colorPrimary: 'var(--color-4)',
-          // colorPrimaryHover: 'var(--color-5)',
-          // colorPrimaryActive: 'var(--color-7)',
-          // colorLink: 'var(--color-6)',
-          // colorLinkHover: 'var(--color-5)',
-          // colorLinkActive: 'var(--color-7)',
-        }
+        token: {}
       } as any
       return (
         <ConfigProvider prefixCls={PREFIX_CLS} locale={zhCN} theme={themeConfig}>

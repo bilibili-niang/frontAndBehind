@@ -16,7 +16,7 @@
 	font-weight: $font-weight-bold;
 	letter-spacing: 0.01em;
 	margin-bottom: $spacing-lg;
-	color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
+	color: var(--color-text-base);
 }
 .add-rule-label-row {
 	margin-bottom: $spacing-sm;
