@@ -1,0 +1,154 @@
+# 项目 Skills 总目录
+
+> 本目录是**所有 AI 工具读取的 skills 入口**。
+> AGENTS.md 末尾会指引 AI 在开始任务前**先读本 INDEX.md** 找到对应 skill。
+
+---
+
+## How to use this INDEX
+
+1. **AI 在每次任务开始前**：先读本 INDEX.md → 匹配当前任务到下表 → 加载对应 skill 的 SKILL.md
+2. **如果任务跨多个 skill**：按"开发流程"列的顺序依次加载
+3. **如果找不到对应 skill**：必须**先问用户**确认意图，再继续（不要自行编造规则）
+
+---
+
+## Skills 全景（按开发流程排序）
+
+| # | Skill | 触发关键词 | 何时使用 |
+|---|-------|-----------|---------|
+| 0 | `docs-convention` | "写文档"/"改文档"/"补文档"/".docs/" | 项目任何文档的存放规范、命名、模板选择 |
+| 1 | `requirement-writing` | "写需求"/"新功能文档"/"PRD" | 写新功能/新页面的需求文档 |
+| 2 | `requirement-review` | "审查需求"/"需求评审" | 提交需求文档后、编码前的审查 |
+| 3 | `implementation-guide` | "开发"/"实现"/"做这个需求" | 编码前的强制 7 步流程 |
+| 4 | `vue-component-dev` | "新建组件"/"抽组件"/"封装组件" | 创建/抽离 .tsx 组件 |
+| 5 | `style-writing` | 写 .scss/.css 文件 | 涉及颜色/阴影/圆角/间距时 |
+| 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值" | 查具体 CSS 变量值 |
+| 7 | `use-search-table-modal` | "列表"/"弹窗"/"useSearchTable" | 列表查询 + 弹层展示 |
+| 8 | `backend-response-contract` | "接口响应"/"分页协议"/"返回结构" | 新增/修改 API 响应 |
+| 9 | `component-extract` | "抽组件"/"复用"/"公共化" | 决定"是否抽公共组件"时 |
+| 10 | `package-development` | "建包"/"修改 @pkg" | 创建/修改 packages/* 下包 |
+| 11 | `code-review-checklist` | "审查代码"/"提交前"/"review" | 提交 commit/MR 前自检 |
+| 12 | `commit-message` | "提交"/"commit"/"生成提交信息" | 准备 git commit 信息 |
+| 13 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
+| 14 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
+
+---
+
+## 典型工作流
+
+### A. 新功能开发（最常见）
+
+```
+1. requirement-writing    → 写 .docs/<月-日>/xxx需求.md
+2. requirement-review     → 审查完整性、可实现性
+3. implementation-guide   → 7 步流程
+4. (按需加载)
+   - vue-component-dev    → 新建/抽组件
+   - style-writing        → 写样式
+   - use-search-table-modal → 列表+弹窗
+   - backend-response-contract → 后端接口
+5. code-review-checklist  → 提交前自检
+6. commit-message         → 生成 commit 信息
+```
+
+### B. 修 bug
+
+```
+1. bug-investigation      → 系统化调查（若静态分析无法定位）
+2. (按需加载相关 skill)
+3. code-review-checklist  → 修复后自检
+4. commit-message         → 生成 commit 信息
+```
+
+### C. 纯重构 / 清理
+
+```
+1. implementation-guide   → 7 步流程（重点在"读现有代码"）
+2. component-extract      → 决定是否抽组件
+3. code-review-checklist  → 自检
+4. commit-message         → 生成 commit 信息
+```
+
+---
+
+## SKILL.md 文件结构规范
+
+每个 skill 必须遵守：
+
+```markdown
+---
+name: <kebab-case>
+description: <中文，含 WHAT + WHEN，≤ 200 字符>
+---
+
+# <Skill 标题>
+
+## 何时使用
+- 触发条件 1
+- ...
+
+## 何时不使用
+- ...
+
+## 强制阅读
+- AGENTS.md 第 X 节
+- 项目内源码路径
+
+## 关键规则（Must Follow）
+1. ...
+2. ...
+
+## 真实范例（项目内代码）
+- 好例：[path/to/good.tsx](file:///...)
+- 反例：[path/to/bad.tsx](file:///...)
+
+## Checklist
+- [ ] ...
+
+## 常见错误
+- ...
+```
+
+**frontmatter 字段约束**：仅使用 `name` + `description` 两个字段。其他字段（`allowed-tools` 等）仅 Claude Code 支持，**避免使用以保证 Trae 兼容**。
+
+---
+
+## 如何新增一个 skill
+
+1. **必须先和用户确认**：是否真的需要新 skill？还是应该归到现有 skill？
+2. 创建 `skills/<skill-name>/SKILL.md`
+3. 按上述结构编写
+4. 更新本 INDEX.md 全景表
+5. 同步 AGENTS.md 的 Skills 索引表
+6. 在用户后续使用中观察是否被 AI 正确触发；如未触发，优化 `description` 的关键词
+
+---
+
+## 关键约束（所有 skill 通用）
+
+| 约束 | 说明 |
+|------|------|
+| **中文为主** | skill 内容中文，英文技术术语保留 |
+| **真实范例** | 引用项目内真实代码路径（`file:///...`），不用伪代码 |
+| **frontmatter 极简** | 仅 `name` + `description`，不冒险用其他字段 |
+| **description ≤ 200 字符** | Trae 限制更严 |
+| **目录名 kebab-case** | `vue-component-dev`，不是 `vueComponentDev` |
+| **每个 SKILL.md ≤ 200 行** | 超长内容拆到 `references/` 子文件 |
+
+---
+
+## 工具发现配置（参考）
+
+各 AI 工具默认扫描的 skills 目录：
+
+| 工具 | 默认扫描目录 | 需配置项 |
+|------|------------|---------|
+| Trae | `.opencode/skills/`、`.trae/skills/` | `.trae/settings.json` |
+| Claude Code CLI | `.claude/skills/` | `.claude/settings.json` 的 `additionalDirectories` |
+| OpenCode | `.opencode/skills/`、`.agents/skills/` | 自动发现 |
+| GitHub Copilot | `.github/skills/` | 不支持本项目 `skills/` |
+
+**本项目 skills 在 `skills/`（无前导点）**。各工具需在配置中显式声明。
+
+兜底：AGENTS.md 末尾的"AI 必读"段落。
