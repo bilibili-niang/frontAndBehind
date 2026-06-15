@@ -1,6 +1,6 @@
 import MainLayout from '@/layouts/MainLayout'
-import { generatedChildrenRoutes } from './auto'
-import { registerRoutes, router } from '@pkg/core'
+import {generatedChildrenRoutes} from './auto'
+import {registerRoutes, router} from '@pkg/core'
 // 移除登录判断拦截
 
 const defaultRoutePath = '/welcome'
@@ -30,7 +30,7 @@ if (testRoute) {
       hideInMenu: true,
       hideInProd: true
     }
-  })
+  } as any)
 }
 
 // 同步注册到核心路由存储（期望一个路由数组），供基础布局与侧边菜单解析

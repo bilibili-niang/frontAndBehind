@@ -1,5 +1,5 @@
 // 翻译为英文
-import request from '@/api/request'
+import { request } from '@pkg/core'
 
 export const $transform = async (data: object) => {
   return request({

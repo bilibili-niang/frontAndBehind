@@ -91,6 +91,6 @@ function handleMenuClick({ key }: { key: string }) {
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu-item-selected) {
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: var(--ice-color-primary-01);
 }
 </style>

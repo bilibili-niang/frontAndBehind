@@ -47,7 +47,7 @@
       left: 0;
       right: 0;
       height: 4px;
-      background: linear-gradient(90deg, var(--ice-color-primary, #1890ff), #40a9ff);
+      background: linear-gradient(90deg, var(--ice-color-primary), var(--ice-color-primary-300));
       z-index: 1;
     }
   }
@@ -65,7 +65,7 @@
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--ice-color-primary, #1890ff), #40a9ff);
+    background: linear-gradient(135deg, var(--ice-color-primary), var(--ice-color-primary-300));
     color: #fff;
     display: flex;
     align-items: center;

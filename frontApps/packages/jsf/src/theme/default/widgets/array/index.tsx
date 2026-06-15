@@ -199,7 +199,7 @@ export default defineComponent({
                     <>
                       无数据 <a
                       style={{
-                        color: 'var(--color-4)'
+                        color: 'var(--ice-color-primary-300)'
                       }}
                       onClick={onAdd}>点击添加</a>
                     </>

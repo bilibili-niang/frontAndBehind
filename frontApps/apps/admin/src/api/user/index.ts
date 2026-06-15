@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import { request } from '@pkg/core'
 
 export interface LoginParams {
   userName: string

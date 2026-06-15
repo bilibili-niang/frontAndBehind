@@ -1,12 +1,9 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import './styles/common.scss'
-import './styles/theme.scss'
 import './styles/tailwindcss.css'
-import antd from '@/plugins/index'
 import App from './App'
 import router from './router'
-import './setup'
 import { useAuthStore } from '@/store/auth'
 import { registerDecorationActions } from '@pkg/decoration'
 
@@ -26,7 +23,6 @@ useAuthStore().initFromLocal()
 registerDecorationActions()
 
 app.use(router)
-app.use(antd)
 // 已移除 notify 安装，改用 message.*
 const vm = app.mount('#app')
 
