@@ -100,7 +100,7 @@
   }
   &.active::before {
     opacity: 1;
-    background: var(--v-theme-primary);
+    background: var(--ice-color-primary);
   }
 }
 .main-layout .menu-group {
@@ -221,7 +221,7 @@
 .primary-pill {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--color-6);
+  background: var(--ice-color-primary);
   color: var(--ice-color-primary-text);
   border: 1px solid var(--ui-border-color);
 }

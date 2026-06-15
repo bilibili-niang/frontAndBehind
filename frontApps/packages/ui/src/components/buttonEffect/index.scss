@@ -49,7 +49,7 @@ $gradient-maps: (
   height: 44px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--ice-color-primary-text, #ffffff);
+  color: var(--ice-color-primary-text);
   background: var(--button-effect-bg);
   border: none;
   border-radius: 10px;
@@ -168,7 +168,7 @@ $gradient-maps: (
    ============================================ */
 [theme="dark"] {
   .button-effect {
-    color: var(--ice-color-primary-text, rgba(255, 255, 255, 0.95));
+    color: var(--ice-color-primary-text);
   }
 }
 

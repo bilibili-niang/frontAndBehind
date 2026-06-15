@@ -160,7 +160,7 @@ export default defineComponent({
             useRequestErrorMessage(e)
           })
           .finally(() => {
-            loading.close()
+            loading()
           })
 
         // STEP 重置密码
@@ -553,13 +553,21 @@ export default defineComponent({
     return () => {
       return (
         <div class="login-page">
-          {/* 背景模糊色块（缓慢流动） */}
-          <div class="color-blobs" aria-hidden="true">
+          {/* 背景动效 */}
+          <div class="login-bg" aria-hidden="true">
+            {/* 流动光晕色块 */}
             <div class="blob blob--blue"></div>
             <div class="blob blob--pink"></div>
             <div class="blob blob--teal"></div>
+            <div class="blob blob--violet"></div>
+            <div class="blob blob--amber"></div>
+            {/* 极光流光带 */}
+            <div class="aurora aurora--1"></div>
+            <div class="aurora aurora--2"></div>
+            {/* 网格 + 噪点叠加 */}
+            <div class="grid-mesh"></div>
+            <div class="noise-veil"></div>
           </div>
-          <div class="frosted-film"></div>
           {/* @ts-ignore */}
           <div
             class="login-box"

@@ -9,6 +9,7 @@ import test from './src/utils/test'
 // 导出组件/方法
 export { default as useRichTextEditor } from './src/hooks/useRichTextEditor'
 export { default as request } from './src/api/request'
+export * from './src/api/request'  // 导出 request 相关类型
 export {
   BaseApp,
   useCrud,

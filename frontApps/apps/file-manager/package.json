@@ -2,20 +2,32 @@
   "name": "@pkg/file-manager",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "fileManageFront:dev": "vite --host",
-    "fileManageFront:dev:server": "pnpm -C ../../.. file-manager-server:dev",
-    "fileManageFront:dev:electron": "concurrently -k \"pnpm -C ../../.. file-manager-server:dev\" \"vite --host --port 5174\" \"wait-on http://localhost:30999/api/health http://localhost:5174 && electron .\"",
-    "build": "vite build",
-    "build:server": "pnpm -C ../../.. file-manager-server:build",
-    "build:electron": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
-    "preview": "vite preview",
-    "type-check": "vue-tsc --build --force",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix"
-  },
   "type": "module",
   "main": "src/electron/main.cjs",
-  "description": "文件管理子应用 - 迁移自 fileManagementForElectron",
+  "description": "文件管理子应用 - Electron + Vue 3 桌面应用",
+  "scripts": {
+    "========== 开发命令 ==========": "",
+    "fileManagerFront:dev": "vite --host",
+    "fileManagerFront:dev:server": "pnpm -C ../../.. fileManagerBackend:dev",
+    "fileManagerFront:dev:electron": "concurrently -k \"pnpm -C ../../.. fileManagerBackend:dev\" \"vite --host --port 5174\" \"wait-on http://localhost:30999/api/health http://localhost:5174 && electron .\"",
+    "fileManagerFront:dev:debug": "vite --host --debug",
+    "========== 构建命令 ==========": "",
+    "fileManagerFront:build": "vite build",
+    "fileManagerFront:build:server": "pnpm -C ../../.. fileManagerBackend:build",
+    "fileManagerFront:build:electron": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
+    "fileManagerFront:postbuild": "electron-builder",
+    "========== 代码质量命令 ==========": "",
+    "fileManagerFront:typecheck": "vue-tsc --build --force",
+    "fileManagerFront:lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix"
+  },
+  "keywords": [
+    "file-manager",
+    "electron",
+    "vue",
+    "文件管理"
+  ],
+  "author": "",
+  "license": "ISC",
   "build": {
     "appId": "com.pkg.filemanager",
     "productName": "FileManager",
@@ -31,9 +43,7 @@
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ]
     },
