@@ -5,7 +5,6 @@ import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import {
   jumpLanding,
-  jumpLogin,
   jumpMyResume,
   jumpSettingAccount,
   jumpWelcome,
@@ -36,7 +35,7 @@ export default defineComponent({
       } catch (e) {
         // ignore
       } finally {
-        jumpLogin()
+        jumpLanding()
       }
     }
 
