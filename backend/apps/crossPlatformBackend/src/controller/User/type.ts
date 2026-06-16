@@ -70,6 +70,13 @@ export const ResetPasswordReq = z.object({
 })
 export type IResetPasswordReq = z.infer<typeof ResetPasswordReq>
 
+// 自行修改密码请求（需校验旧密码）
+export const ChangeOwnPasswordReq = z.object({
+  oldPassword: z.string().nonempty('当前密码不能为空').describe('当前密码'),
+  newPassword: z.string().min(6, '新密码长度需6-20位').max(20, '新密码长度需6-20位').describe('新密码'),
+})
+export type IChangeOwnPasswordReq = z.infer<typeof ChangeOwnPasswordReq>
+
 // 删除用户 query
 export const DeleteUserQuery = z.object({
   id: z.string().nonempty()
@@ -132,6 +139,7 @@ const UpdateStatusRes = commonResponse({ data: z.null() })
 const UpdateUserRes = commonResponse({ data: UserItem })
 const ChangeRoleRes = commonResponse({ data: z.null() })
 const ResetPasswordRes = commonResponse({ data: z.null() })
+const ChangeOwnPasswordRes = commonResponse({ data: z.null() })
 export type ICreateUserRes = z.infer<typeof CreateUserRes>
 
 // 统一导出
@@ -147,4 +155,5 @@ export {
   UpdateUserRes,
   ChangeRoleRes,
   ResetPasswordRes,
+  ChangeOwnPasswordRes,
 }

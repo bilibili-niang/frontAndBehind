@@ -300,6 +300,35 @@ export class UserService {
   }
 
   /**
+   * 自行修改密码（需校验旧密码）
+   * @param userId 用户 ID
+   * @param oldPassword 旧密码
+   * @param newPassword 新密码
+   */
+  async changeOwnPassword(userId: string, oldPassword: string, newPassword: string) {
+    const user = await userRepository.findById(userId)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+
+    // 校验旧密码（兼容 bcrypt/md5）
+    const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
+    const isValid = await this.comparePassword(oldPassword, plain.password)
+    if (!isValid) {
+      throw new Error('原密码不正确')
+    }
+
+    // 新旧密码不能相同
+    if (oldPassword === newPassword) {
+      throw new Error('新密码不能与原密码相同')
+    }
+
+    // 加密新密码并更新
+    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    await userRepository.updateUser(userId, { password: hashedPassword })
+  }
+
+  /**
    * 创建用户
    * @param userData 用户数据
    * @returns 创建的用户

@@ -72,7 +72,7 @@ const router = createRouter({
  */
 function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由
-  const publicPaths = ['/login', '/404', '/blank']
+  const publicPaths = ['/login', '/landing', '/404', '/blank']
   if (publicPaths.includes(to.path)) {
     return true
   }
@@ -101,7 +101,7 @@ router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
   // 0. 白名单路由直接放行
-  const publicPaths = ['/login', '/404', '/blank']
+  const publicPaths = ['/login', '/landing', '/404', '/blank']
   if (publicPaths.includes(to.path)) {
     console.log('[Router] Public path, allowing access')
     next()

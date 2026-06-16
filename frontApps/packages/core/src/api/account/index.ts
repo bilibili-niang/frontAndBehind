@@ -108,3 +108,12 @@ export const $accountResetPassword = (id: string, data: { password: string }) =>
     method: 'put',
   })
 }
+
+// 自行修改密码（需校验旧密码）
+export const $changePassword = (data: { oldPassword: string; newPassword: string }) => {
+  return request({
+    url: '/api/user/change-password',
+    data,
+    method: 'put',
+  })
+}

@@ -14,9 +14,6 @@ const pendingUserName = ref('')
 
 // 待跳转的受保护路由
 export let pendingPath: string | null = null
-export const setPendingPath = (path: string | null) => {
-  pendingPath = path
-}
 
 // 登录完成回调队列（用于请求 401 后等待登录再重试）
 const loginWaiters: Array<() => void> = []
@@ -101,7 +98,6 @@ function ensureModal() {
   ctrl = useModal({
     title: '登录',
     width: 420,
-    persistent: true,
     content: () => (
       <form
         onSubmit={(e) => {
@@ -182,10 +178,22 @@ export function ensureRegisterModal() {
     if (isSubmitting) return
     const { email, userName, password, confirmPassword } = registerState
 
-    if (!email) { message.error('请输入邮箱'); return }
-    if (!userName || userName.length < 2 || userName.length > 10) { message.error('用户名需2-10位'); return }
-    if (!password || password.length < 6 || password.length > 20) { message.error('密码长度需6-20位'); return }
-    if (password !== confirmPassword) { message.error('两次密码输入不一致'); return }
+    if (!email) {
+      message.error('请输入邮箱')
+      return
+    }
+    if (!userName || userName.length < 2 || userName.length > 10) {
+      message.error('用户名需2-10位')
+      return
+    }
+    if (!password || password.length < 6 || password.length > 20) {
+      message.error('密码长度需6-20位')
+      return
+    }
+    if (password !== confirmPassword) {
+      message.error('两次密码输入不一致')
+      return
+    }
 
     try {
       isSubmitting = true
@@ -221,7 +229,6 @@ export function ensureRegisterModal() {
   registerCtrl = useModal({
     title: '注册账号',
     width: 420,
-    persistent: true,
     content: () => (
       <form
         onSubmit={(e) => {
@@ -289,7 +296,10 @@ export function ensureRegisterModal() {
       <div class="w-full flex justify-end gap-2">
         <Button variant="text"
                 disabled={registerState.loading}
-                onClick={() => { ensureRegisterModal()?.close(); registerVisible.value = false }}>
+                onClick={() => {
+                  ensureRegisterModal()?.close()
+                  registerVisible.value = false
+                }}>
           取消
         </Button>
         <Button color="primary"

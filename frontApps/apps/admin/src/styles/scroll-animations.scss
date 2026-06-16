@@ -73,3 +73,30 @@
 [data-animate-easing="elastic"] {
   transition-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
+
+// 底部信息区 - 整段"从下方大幅滑入 + 缩放 + 淡入"
+// 只有滚到接近页面底部时才触发
+[data-animate="reveal-up"] {
+  opacity: 0;
+  transform: translateY(120px) scale(0.96);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-animate="reveal-up"].animate-in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+// 底部信息区 - 内部条目"依次从下方错位滑入"
+[data-animate="reveal-up-item"] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-animate="reveal-up-item"].animate-in {
+  opacity: 1;
+  transform: translateY(0);
+}

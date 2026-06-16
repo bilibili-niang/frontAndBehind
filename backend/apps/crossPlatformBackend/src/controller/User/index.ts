@@ -21,11 +21,14 @@ import {
   UpdateUserRes,
   ChangeRoleRes,
   ResetPasswordRes,
+  ChangeOwnPasswordReq,
+  ChangeOwnPasswordRes,
   IRegisterReq,
   IUpdateStatusReq,
   IUpdateUserReq,
   IChangeRoleReq,
   IResetPasswordReq,
+  IChangeOwnPasswordReq,
 } from './type'
 import { ICreateUserReq, ILoginReq } from '@/controller/User/type'
 import { userService } from '@/service/UserService'
@@ -395,6 +398,49 @@ class UserController {
         success: false,
         code: 500,
         msg: error.message || '重置失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 自行修改密码（需验证旧密码）
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/change-password',
+    summary: '自行修改密码',
+    tags: ['用户'],
+  })
+  @body(ChangeOwnPasswordReq)
+  @responses(ChangeOwnPasswordRes)
+  @middlewares([jwtMust])
+  async changeOwnPassword(ctx: Context, args: ParsedArgs<IChangeOwnPasswordReq>) {
+    try {
+      const userId = ctx.state.user?.id
+      if (!userId) {
+        ctx.body = ctxBody({
+          success: false,
+          code: 401,
+          msg: '未登录',
+          data: null
+        })
+        return
+      }
+      await userService.changeOwnPassword(userId, args.body.oldPassword, args.body.newPassword)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '密码修改成功',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      const code = error.message?.includes('原密码') ? 400 : 500
+      ctx.body = ctxBody({
+        success: false,
+        code,
+        msg: error.message || '修改密码失败',
         data: null
       })
     }
