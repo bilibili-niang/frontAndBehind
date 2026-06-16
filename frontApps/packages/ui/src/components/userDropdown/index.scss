@@ -1,0 +1,124 @@
+.user-dropdown {
+  min-width: 180px;
+  padding: 8px 0;
+}
+
+.user-dropdown__trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--ui-bg-hover);
+  }
+}
+
+.user-dropdown__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ui-bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.user-dropdown__initials {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.user-dropdown__caret {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}
+
+.user-dropdown__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.user-dropdown__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ui-bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.user-dropdown__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.user-dropdown__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-dropdown__divider {
+  height: 1px;
+  background: var(--color-border-base);
+  margin: 4px 0;
+}
+
+.user-dropdown__item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-text-base);
+  text-align: left;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--ui-bg-hover);
+  }
+
+  &--danger {
+    color: var(--ice-color-danger);
+  }
+}
+
+.user-dropdown__auth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  justify-content: flex-end;
+}

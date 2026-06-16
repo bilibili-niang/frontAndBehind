@@ -1,6 +1,6 @@
 ﻿import { body, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody } from '@behind/utils'
 import { systemPageService } from '@/service/SystemPageService'
 import {
   CreateSystemPageBody,

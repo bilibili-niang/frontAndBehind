@@ -50,6 +50,7 @@ export { default as Card } from './components/card/index'
 export { default as Transfer } from './components/transfer/index'
 export { default as Table } from './components/table/index'
 export { default as Spin } from './components/spin/index'
+export { default as UserDropdown } from './components/userDropdown/index'
 
 export {
   ConfigProvider,

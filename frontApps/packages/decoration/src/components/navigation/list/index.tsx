@@ -2,7 +2,7 @@
 import { defineComponent } from 'vue'
 import { Button, message, Tag } from '@pkg/ui'
 import { COMMON_STATUS_ON, useSearchTable, useTableAction } from '@pkg/core'
-import { $deleteNavigation, $navigationList, $updateNavigation } from '../../../api'
+import { $deleteNavigation, $updateNavigation } from '../../../api'
 import { SCENE_YESONG, STATUS_OPTIONS } from '@pkg/config'
 import { createNavigation, updateNavigation } from './modal'
 import { commonDelete } from '@pkg/utils'
@@ -11,12 +11,8 @@ export default defineComponent({
   setup() {
     const { Table, refresh } = useSearchTable({
       title: '导航管理',
-      customRequest: p => {
-        return $navigationList({
-          ...p,
-          scene: SCENE_YESONG
-        })
-      },
+      requestURL: '/api/navigation/list',
+      onInterceptRequest: (params) => ({ ...params, scene: SCENE_YESONG }),
       toolbar: (() => {
         return <div class="flex">
           <Button

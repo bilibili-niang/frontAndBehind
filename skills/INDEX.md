@@ -26,12 +26,16 @@
 | 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值" | 查具体 CSS 变量值 |
 | 7 | `use-search-table-modal` | "列表"/"弹窗"/"useSearchTable" | 列表查询 + 弹层展示 |
 | 8 | `backend-response-contract` | "接口响应"/"分页协议"/"返回结构" | 新增/修改 API 响应 |
-| 9 | `component-extract` | "抽组件"/"复用"/"公共化" | 决定"是否抽公共组件"时 |
-| 10 | `package-development` | "建包"/"修改 @pkg" | 创建/修改 packages/* 下包 |
-| 11 | `code-review-checklist` | "审查代码"/"提交前"/"review" | 提交 commit/MR 前自检 |
-| 12 | `commit-message` | "提交"/"commit"/"生成提交信息" | 准备 git commit 信息 |
-| 13 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
-| 14 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
+| 9 | `backend-controller-dev` | "写接口"/"controller"/"路由处理" | 后端 Controller 开发 |
+| 10 | `backend-dto-dev` | "写DTO"/"定义类型"/"请求体验证" | 后端 DTO 定义与验证 |
+| 11 | `backend-service-dev` | "写service"/"业务逻辑"/"service层" | 后端 Service 层开发 |
+| 12 | `backend-swagger-doc` | "swagger"/"接口文档"/"tags分组" | Swagger API 文档编写 |
+| 13 | `component-extract` | "抽组件"/"复用"/"公共化" | 决定"是否抽公共组件"时 |
+| 14 | `package-development` | "建包"/"修改 @pkg" | 创建/修改 packages/* 下包 |
+| 15 | `code-review-checklist` | "审查代码"/"提交前"/"review" | 提交 commit/MR 前自检 |
+| 16 | `commit-message` | "提交"/"commit"/"生成提交信息" | 准备 git commit 信息 |
+| 17 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
+| 18 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
 
 ---
 
@@ -67,6 +71,27 @@
 1. implementation-guide   → 7 步流程（重点在"读现有代码"）
 2. component-extract      → 决定是否抽组件
 3. code-review-checklist  → 自检
+4. commit-message         → 生成 commit 信息
+```
+
+### D. 后端接口开发（新增 API）
+
+```
+1. backend-dto-dev        → 定义请求/响应类型
+2. backend-controller-dev → 编写 Controller（routeConfig + tags）
+3. backend-service-dev    → 编写业务逻辑
+4. backend-swagger-doc    → 完善 Swagger 文档
+5. backend-response-contract → 确保响应格式统一
+6. code-review-checklist  → 提交前自检
+7. commit-message         → 生成 commit 信息
+```
+
+### E. 后端修复 bug
+
+```
+1. bug-investigation       → 系统化调查（若静态分析无法定位）
+2. (按需加载相关 skill)
+3. code-review-checklist  → 修复后自检
 4. commit-message         → 生成 commit 信息
 ```
 

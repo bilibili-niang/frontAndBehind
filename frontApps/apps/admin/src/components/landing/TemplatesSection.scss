@@ -1,0 +1,138 @@
+.templates-section {
+  padding: 64px 24px;
+  background: var(--ice-color-bg-300);
+}
+
+.templates-section__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.templates-section__header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.templates-section__title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-text-base);
+  margin: 0 0 12px;
+}
+
+.templates-section__desc {
+  font-size: 16px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.templates-section__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.template-card {
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+
+  &:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
+}
+
+.template-card__preview {
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: var(--ice-color-primary-02);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+  }
+}
+
+// 不同模板的颜色
+.template-card__preview--1 {
+  background: #3b82f6;
+}
+
+.template-card__preview--2 {
+  background: #8b5cf6;
+}
+
+.template-card__preview--3 {
+  background: #ec4899;
+}
+
+.template-card__preview--4 {
+  background: #10b981;
+}
+
+.template-card__preview-text {
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.5px;
+}
+
+.template-card__info {
+  padding: 16px;
+}
+
+.template-card__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-base);
+  margin: 0 0 4px;
+}
+
+.template-card__scene {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0 0 12px;
+}
+
+.templates-section__more {
+  text-align: center;
+  margin-top: 32px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .templates-section__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .templates-section {
+    padding: 48px 16px;
+  }
+
+  .templates-section__title {
+    font-size: 24px;
+  }
+
+  .templates-section__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .template-card__preview {
+    height: 140px;
+  }
+}

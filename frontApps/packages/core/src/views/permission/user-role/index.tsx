@@ -17,7 +17,7 @@ import {
   type Role,
   type Permission
 } from '../../../api/permission'
-import { $accountList } from '../../../api'
+import {} from '../../../api'
 import './index.scss'
 
 // const { TabPane } = Tabs
@@ -131,23 +131,7 @@ export default defineComponent({
       Table: UserTable
     } = useSearchTable({
       title: '用户列表',
-      customRequest: (params) => {
-        return $accountList(params).then((res: any) => {
-          // 构造 SearchTable (onResolveHandler) 所需的响应结构
-          // 它期望 res.data.records 或 res.data 是数组
-          return {
-            data: {
-              records: res.data?.records || [],
-              total: res.data?.total || 0,
-              size: params.size,
-              current: params.current
-            },
-            success: true,
-            msg: res.msg || 'success',
-            code: res.code || 200
-          }
-        })
-      },
+      requestURL: '/api/user/list',
       table: {
         columns: [
           {

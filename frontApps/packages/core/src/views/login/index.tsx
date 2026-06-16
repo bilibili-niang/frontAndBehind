@@ -130,7 +130,7 @@ export default defineComponent({
         // 当前仅启用用户名+密码登录方式
         const loginData: any = {
           userName: account,
-          password: md5(password)
+          password: password // 直接传明文，由后端统一处理加密和校验
         }
 
         loginByAccountAndPassword(loginData)
@@ -145,12 +145,18 @@ export default defineComponent({
                 void onAuthResolve(payload)
                 return
               }
-              // 旧流程：需要选择商户
-              merchantList.value = Array.isArray(d) ? d : []
-              state.type = 'merchant'
-              // 只有一个商户，自动触发选择
-              if (merchantList.value.length === 1) {
-                onMerchantChoose(0)
+              // 检查 data 是否是商户列表数组
+              if (Array.isArray(d) && d.length > 0) {
+                // 旧流程：需要选择商户
+                merchantList.value = d
+                state.type = 'merchant'
+                // 只有一个商户，自动触发选择
+                if (merchantList.value.length === 1) {
+                  onMerchantChoose(0)
+                }
+              } else if (d === null || d === undefined) {
+                // 登录失败但后端返回了 success=true，提示错误信息
+                message.error(re.msg || '登录失败，请检查用户名和密码')
               }
             } else {
               useRequestErrorMessage(re)
@@ -356,15 +362,15 @@ export default defineComponent({
             class="ipt"
             maxlength={11}
             placeholder="请输入手机号"
-            value={state.mobile}
-            onChange={(e) => (state.mobile = e.target.value as string)}
+            modelValue={state.mobile}
+            onUpdate:modelValue={(v) => (state.mobile = v as string)}
           ></Input>
           <Input
             class="ipt"
             placeholder="请输入验证码"
             maxlength={6}
-            value={state.code}
-            onChange={(e) => (state.code = e.target.value as string)}
+            modelValue={state.code}
+            onUpdate:modelValue={(v) => (state.code = v as string)}
             suffix={
               <div class={['sms-btn clickable', countdownRef.value > 0 && '--disabled']} onClick={sms}>
                 {countdownRef.value > 0 ? `${countdownRef.value}s` : state.smsLoading ? <Spin/> : '发送'}
@@ -392,16 +398,16 @@ export default defineComponent({
           <Input
             class="ipt"
             placeholder="请输入用户名"
-            value={state.account}
-            onChange={(e) => (state.account = e.target.value as string)}
+            modelValue={state.account}
+            onUpdate:modelValue={(v) => (state.account = v as string)}
           ></Input>
           <div class="ipt-wrap">
             {state.proclaimed ? (
               <Input
                 class="ipt"
                 placeholder="请输入密码"
-                value={state.password}
-                onChange={(e) => (state.password = e.target.value as string)}
+                modelValue={state.password}
+                onUpdate:modelValue={(v) => (state.password = v as string)}
                 suffix={
                   <div class="suffix-icon" onClick={() => (state.proclaimed = false)}>
                     <Icon name="preview"></Icon>
@@ -413,8 +419,8 @@ export default defineComponent({
                 class="ipt"
                 type="password"
                 placeholder="请输入密码"
-                value={state.password}
-                onChange={(e) => (state.password = e.target.value as string)}
+                modelValue={state.password}
+                onUpdate:modelValue={(v) => (state.password = v as string)}
                 suffix={
                   <div class="suffix-icon" onClick={() => (state.proclaimed = true)}>
                     <Icon name="preview-close"></Icon>
@@ -513,15 +519,15 @@ export default defineComponent({
           <Input
             class="ipt"
             placeholder="请输入手机号"
-            value={state.account}
-            onChange={(e) => (state.account = e.target.value as string)}
+            modelValue={state.account}
+            onUpdate:modelValue={(v) => (state.account = v as string)}
           ></Input>
           <Input
             class="ipt"
             placeholder="请输入验证码"
             maxlength={6}
-            value={state.code}
-            onChange={(e) => (state.code = e.target.value as string)}
+            modelValue={state.code}
+            onUpdate:modelValue={(v) => (state.code = v as string)}
             suffix={
               <div class={['sms-btn clickable', countdownRef.value > 0 && '--disabled']} onClick={sms}>
                 {countdownRef.value > 0 ? `${countdownRef.value}s` : state.smsLoading ? <Spin/> : '发送'}
@@ -532,8 +538,8 @@ export default defineComponent({
             class="ipt"
             placeholder="请输入新密码"
             type={state.proclaimed ? 'text' : 'password'}
-            value={state.newPassword}
-            onChange={(e) => (state.newPassword = e.target.value as string)}
+            modelValue={state.newPassword}
+            onUpdate:modelValue={(v) => (state.newPassword = v as string)}
             suffix={
               <div class="suffix-icon" onClick={() => (state.proclaimed = !state.proclaimed)}>
                 <Icon name={state.proclaimed ? 'preview' : 'preview-close'}></Icon>

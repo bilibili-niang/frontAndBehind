@@ -1,0 +1,94 @@
+import { defineComponent } from 'vue'
+import { Popover, Icon, Button } from '../..'
+import './index.scss'
+
+interface MenuItem {
+  label: string
+  onClick: () => void
+  danger?: boolean
+}
+
+interface Props {
+  userName?: string
+  avatar?: string | null
+  initials?: string
+  menuItems?: MenuItem[]
+  showLoginRegister?: boolean
+  onLogin?: () => void
+  onRegister?: () => void
+}
+
+export default defineComponent({
+  name: 'UserDropdown',
+  props: {
+    userName: { type: String, default: '用户' },
+    avatar: { type: String, default: null },
+    initials: { type: String, default: 'U' },
+    menuItems: { type: Array as () => MenuItem[], default: () => [] },
+    showLoginRegister: { type: Boolean, default: false },
+  },
+  emits: ['login', 'register'],
+  setup(props, { emit, slots }) {
+    return () => (
+      <Popover
+        trigger="hover"
+        placement="bottomRight"
+        v-slots={{
+          content: () => (
+            <div class="user-dropdown">
+              {props.avatar || props.userName ? (
+                <>
+                  <div class="user-dropdown__info">
+                    <div class="user-dropdown__avatar">
+                      {props.avatar ? (
+                        <img src={props.avatar} alt="avatar" />
+                      ) : (
+                        <span class="user-dropdown__initials">{props.initials}</span>
+                      )}
+                    </div>
+                    <div class="user-dropdown__detail">
+                      <span class="user-dropdown__name">{props.userName}</span>
+                    </div>
+                  </div>
+                  <div class="user-dropdown__divider" />
+                  {props.menuItems.map((item, index) => (
+                    <button
+                      key={index}
+                      class={[
+                        'user-dropdown__item',
+                        item.danger ? 'user-dropdown__item--danger' : '',
+                      ]}
+                      onClick={item.onClick}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <div class="user-dropdown__auth">
+                  <Button variant="text" onClick={() => emit('login')}>
+                    登录
+                  </Button>
+                  <Button type="primary" onClick={() => emit('register')}>
+                    注册
+                  </Button>
+                </div>
+              )}
+            </div>
+          ),
+        }}
+      >
+        <button class="user-dropdown__trigger" aria-label="用户菜单">
+          <div class="user-dropdown__avatar">
+            {props.avatar ? (
+              <img src={props.avatar} alt="avatar" />
+            ) : (
+              <span class="user-dropdown__initials">{props.initials}</span>
+            )}
+          </div>
+          <Icon name="down-solid" class="user-dropdown__caret" />
+        </button>
+      </Popover>
+    )
+  },
+})

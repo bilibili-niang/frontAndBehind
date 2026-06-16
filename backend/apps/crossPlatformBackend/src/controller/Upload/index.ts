@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody } from '@behind/utils'
 import { uploadService, KoaBodyFile } from '@/service/UploadService'
 import { getErrorMessage } from '@/types/controller'
 

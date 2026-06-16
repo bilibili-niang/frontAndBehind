@@ -5,7 +5,7 @@ import {
   SystemPageData,
   FindCustomPageCriteria
 } from '@/repository/DecorateRepository'
-import { formatDateTime } from '@/utils'
+import { formatDateTime } from '@behind/common'
 import { StandardPaginationResult } from '@/types/common'
 import { Model } from 'sequelize'
 
