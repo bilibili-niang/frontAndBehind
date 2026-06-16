@@ -60,3 +60,69 @@
     background: var(--ice-color-bg-950);
   }
 }
+
+/* 回到顶部按钮 */
+.footer-section {
+  position: relative;
+}
+
+.footer-section__back-top {
+  position: absolute;
+  right: 24px;
+  bottom: 32px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.85);
+  background: var(--ice-color-primary);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+  transition:
+    transform 0.2s ease,
+    opacity 0.25s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+    background: var(--ice-color-primary-600, #4f46e5);
+  }
+
+  &:active {
+    transform: scale(0.95) translateY(0);
+  }
+
+  /* 入场动画：从下方 + 淡入 */
+  animation: footer-back-top-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes footer-back-top-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 响应式：窄屏靠右边缘 */
+@media (max-width: 768px) {
+  .footer-section__back-top {
+    right: 16px;
+    bottom: 20px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .footer-section__back-top svg {
+    width: 14px;
+    height: 14px;
+  }
+}

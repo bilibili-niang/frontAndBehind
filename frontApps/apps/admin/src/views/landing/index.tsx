@@ -8,6 +8,7 @@ import FeaturesSection from '@/components/landing/FeaturesSection'
 import StatisticsSection from '@/components/landing/StatisticsSection'
 import TemplatesSection from '@/components/landing/TemplatesSection'
 import AdvantagesSection from '@/components/landing/AdvantagesSection'
+import BottomRevealSection from '@/components/landing/BottomRevealSection'
 import FooterSection from '@/components/landing/FooterSection'
 
 export default defineComponent({
@@ -46,14 +47,40 @@ export default defineComponent({
         }
       )
 
+      // 底部信息区观察器 - 必须在用户"真正滚到接近底部"时才触发
+      // 用更激进的 rootMargin：元素需要在视口下方 200px 内才视为可见
+      const bottomRevealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              // 整段先入场
+              entry.target.classList.add('animate-in')
+              // 内部条目随后交错入场
+              const items = entry.target.querySelectorAll('[data-animate="reveal-up-item"]')
+              items.forEach((item) => bottomRevealObserver.observe(item))
+              bottomRevealObserver.unobserve(entry.target)
+            }
+          })
+        },
+        {
+          threshold: 0.05,
+          rootMargin: '0px 0px -200px 0px'
+        }
+      )
+
       // 分别观察
-      document.querySelectorAll('[data-animate]:not(.footer-section)').forEach((el) => {
+      document.querySelectorAll('[data-animate]:not(.footer-section):not([data-animate="reveal-up"]):not([data-animate="reveal-up-item"])').forEach((el) => {
         observer.observe(el)
       })
 
       const footer = document.querySelector('.footer-section')
       if (footer) {
         footerObserver.observe(footer)
+      }
+
+      const bottomReveal = document.querySelector('.bottom-reveal-section')
+      if (bottomReveal) {
+        bottomRevealObserver.observe(bottomReveal)
       }
     })
 
@@ -66,8 +93,9 @@ export default defineComponent({
           <StatisticsSection />
           <TemplatesSection />
           <AdvantagesSection />
+          <BottomRevealSection />
+          <FooterSection />
         </main>
-        <FooterSection />
       </div>
     )
   }

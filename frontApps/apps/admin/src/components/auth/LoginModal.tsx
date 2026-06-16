@@ -3,6 +3,7 @@ import { openLoginModal, closeLoginModal, loginVisible, notifyLoginSuccess } fro
 import { $login } from '@/api'
 import { useAuthStore } from '@/store/auth'
 import { message, Modal, Input, Button } from '@pkg/ui'
+import './LoginModal.scss'
 
 export default defineComponent({
   name: 'LoginModal',
@@ -81,7 +82,7 @@ export default defineComponent({
               modelValue={password.value}
               onUpdate:modelValue={(v: string) => (password.value = v)}
             />
-            <button type="submit" style="display:none" />
+            <button type="submit" class="login-modal__hidden-submit" />
           </div>
         </form>
       </Modal>
