@@ -83,6 +83,14 @@ export const jumpTemplate = () => {
   router.push(RoutePath.TEMPLATE)
 }
 
+/** 滚动到落地页顶部 */
+export const scrollToTop = () => {
+  const main = document.querySelector('.landing-main') as HTMLElement | null
+  if (main) {
+    main.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
 /** 跳转落地页指定区块（平滑滚动） */
 export const scrollToSection = (sectionId: string) => {
   const el = document.getElementById(sectionId)

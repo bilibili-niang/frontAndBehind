@@ -59,11 +59,19 @@ const useUserStore = defineStore('USER', () => {
     })
   }
 
+  /** 更新本地 userInfo（不请求后端，用于保存成功后同步状态） */
+  const updateLocalUserInfo = (partial: Partial<IUserInfo>) => {
+    if (userInfo.value) {
+      Object.assign(userInfo.value, partial)
+    }
+  }
+
   return {
     userInfo,
     isLogin,
     getUserInfo,
-    logout
+    logout,
+    updateLocalUserInfo,
   }
 })
 

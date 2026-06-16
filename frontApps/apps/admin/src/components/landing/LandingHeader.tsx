@@ -8,7 +8,8 @@ import {
   jumpMyResume,
   jumpSettingAccount,
   jumpWelcome,
-  scrollToSection
+  scrollToSection,
+  scrollToTop
 } from '@/router/jump'
 import './LandingHeader.scss'
 
@@ -50,7 +51,7 @@ export default defineComponent({
       <header class="landing-header">
         <div class="landing-header__inner">
           {/* Logo */}
-          <div class="landing-header__logo" onClick={jumpLanding}>
+          <div class="landing-header__logo" onClick={scrollToTop}>
             <span class="landing-header__logo-text">{LANDING_BRAND_NAME}</span>
           </div>
 
