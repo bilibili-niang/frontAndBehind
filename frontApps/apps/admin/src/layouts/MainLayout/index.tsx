@@ -2,7 +2,7 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { Button, Icon, Modal, Popover } from '@pkg/ui'
+import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
@@ -50,6 +50,10 @@ export default defineComponent({
           r.push('/login')
         }
       }
+
+      const menuItems = computed(() => [
+        { label: '退出登录', onClick: onLogout, danger: true },
+      ])
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -138,39 +142,12 @@ export default defineComponent({
                         <Icon name="seeting"/>
                       </Button>
                       {auth.isLogin ? (
-                        <Popover
-                          trigger="hover"
-                          placement="bottomRight"
-                          v-slots={{
-                            content: () => (
-                              <div class="user-popover">
-                                <div class="user-popover__info">
-                                  <div class="user-avatar">
-                                    {avatar.value ? (
-                                      <img src={avatar.value} alt="avatar"/>
-                                    ) : (
-                                      <span class="user-avatar__text">{initials.value}</span>
-                                    )}
-                                  </div>
-                                  <span class="user-name">{userName.value}</span>
-                                </div>
-                                <div class="user-popover__actions">
-                                  <Button size="small" onClick={onLogout}>退出登录</Button>
-                                </div>
-                              </div>
-                            )
-                          }}
-                        >
-                          <button class="topbar-btn user-avatar-btn" aria-label="用户">
-                            <div class="user-avatar">
-                              {avatar.value ? (
-                                <img src={avatar.value} alt="avatar"/>
-                              ) : (
-                                <span class="user-avatar__text">{initials.value}</span>
-                              )}
-                            </div>
-                          </button>
-                        </Popover>
+                        <UserDropdown
+                          userName={userName.value}
+                          avatar={avatar.value}
+                          initials={initials.value}
+                          menuItems={menuItems.value}
+                        />
                       ) : null}
                     </div>
                   }

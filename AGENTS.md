@@ -294,6 +294,10 @@ skills/
 | `css-variable-reference` | 查变量/颜色值/阴影值 | 查具体变量值 |
 | `use-search-table-modal` | 列表/弹窗/useSearchTable | 列表查询+弹层 |
 | `backend-response-contract` | 接口响应/分页协议 | 新增/修改 API |
+| `backend-controller-dev` | 写接口/controller/路由处理 | 后端 Controller 开发 |
+| `backend-dto-dev` | 写DTO/定义类型/请求体验证 | 后端 DTO 定义 |
+| `backend-service-dev` | 写service/业务逻辑/service层 | 后端 Service 层 |
+| `backend-swagger-doc` | swagger/接口文档/tags分组 | Swagger 文档编写 |
 | `component-extract` | 抽组件/复用/公共化 | 决定是否抽组件 |
 | `package-development` | 建包/修改 @pkg | 创建/修改 packages/* |
 | `code-review-checklist` | 审查代码/提交前/review | commit/MR 前自检 |

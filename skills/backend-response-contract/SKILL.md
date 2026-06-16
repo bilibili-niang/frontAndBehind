@@ -127,6 +127,83 @@ const pageSize = Number(req.query.pageSize || 20)
 3. 不要把 SQL 返回对象直接透传给前端。
 4. 不要在多个路由里复制粘贴响应模板（应走工具函数）。
 
+## 通用分页查询封装（重点）
+
+后端已封装通用分页查询方法，**推荐直接使用**，无需重复造轮子。
+
+### 核心方法：`BaseSequelizeRepository.pageQuery`
+
+```typescript
+import { BaseSequelizeRepository } from './repository/sequelize/base.repository'
+import type { PageRequest, PageResult } from './types/pagination'
+
+// Repository 继承 BaseSequelizeRepository
+class UserRepository extends BaseSequelizeRepository<User> {
+  // 自动继承 pageQuery 方法
+}
+
+// Service 中调用
+async getUserList(req: PageRequest): Promise<PageResult<User>> {
+  return await this.userRepository.pageQuery({
+    where: { status: 1 },                    // 基础查询条件
+    defaultOrder: [['created_at', 'DESC']],  // 默认排序
+    searchFields: ['user_name', 'phone_number'], // 关键词搜索字段
+    attributes: { exclude: ['password'] }     // 排除敏感字段
+  }, req)
+}
+```
+
+### 请求/响应类型
+
+```typescript
+// 请求（来自前端 useSearchTable）
+interface PageRequest {
+  current?: number    // 当前页码
+  size?: number       // 每页条数
+  descs?: string     // 降序字段（snake_case）
+  ascs?: string       // 升序字段
+  keyword?: string     // 关键词搜索
+}
+
+// 响应（直接返回给前端）
+interface PageResult<T> {
+  records: T[]         // 数据列表
+  total: number       // 总数
+  size: number        // 每页条数
+  current: number     // 当前页
+  pages: number       // 总页数
+}
+```
+
+### 辅助工具函数
+
+| 函数 | 位置 | 作用 |
+|------|------|------|
+| `normalizePaginationQuery` | `@behind/common` | 归一化分页参数 |
+| `buildKeywordWhere` | `types/pagination` | 构建关键词 LIKE WHERE |
+| `mergeOrder` | `types/pagination` | 合并排序条件 |
+
+### 文件位置
+
+| 文件 | 说明 |
+|------|------|
+| `fileManagerServer/src/repository/sequelize/base.repository.ts` | pageQuery 方法定义 |
+| `fileManagerServer/src/types/pagination.ts` | PageRequest、PageResult、辅助函数 |
+| `packages/shared/src/pagination.ts` | normalizePaginationQuery、buildPaginationMeta |
+
+### Controller 直接返回
+
+```typescript
+import { successResponse } from '@/utils/response'
+
+@routeConfig({ method: 'get', path: '/user/list', tags: ['用户'] })
+async getUserList(ctx: Context) {
+  const req = ctx.query as PageRequest
+  const result = await userService.getUserList(req)
+  ctx.body = successResponse(result)  // 直接返回，无需手动包装
+}
+```
+
 ## Quick checklist before merge
 
 - [ ] 列表接口是否返回 `code + success + msg + data.records/total/current/size`

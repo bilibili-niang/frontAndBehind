@@ -2,9 +2,9 @@
 import { defineComponent } from 'vue'
 import { useSearchTable, useTableAction } from '../../components/search-table'
 import { STATUS_OPTIONS } from '@pkg/config'
-import { Button, Tag } from '@pkg/ui'
+import { Button, Tag, Switch, message, Modal } from '@pkg/ui'
 import { onCreate, onUpdate } from './modal'
-import { $accountCreate, $accountDelete, $accountList } from '../../api'
+import { $accountCreate, $accountDelete, $accountUpdateStatus } from '../../api'
 import { commonDelete } from '@pkg/utils'
 
 export default defineComponent({
@@ -17,9 +17,7 @@ export default defineComponent({
       , refresh
     } = useSearchTable({
       title: '账号管理',
-      customRequest: p => {
-        return $accountList(p)
-      },
+      requestURL: '/api/user/list',
       toolbar: <Button
         type="primary"
         onClick={() => {
@@ -52,20 +50,28 @@ export default defineComponent({
           {
             title: '状态',
             dataIndex: 'status',
-            customRender: ({ text }) => {
-              return <Tag
-                color={STATUS_OPTIONS.find(item => item.value === text)?.color}>{STATUS_OPTIONS.find(item => item.value === text)?.label}</Tag>
+            width: 90,
+            customRender: ({ record }) => {
+              const isAdmin = record.isAdmin === true || record.isAdmin === 1
+              return (
+                <Tag
+                  color={STATUS_OPTIONS.find(item => item.value === record.status)?.color}
+                >
+                  {STATUS_OPTIONS.find(item => item.value === record.status)?.label}
+                </Tag>
+              )
             }
           },
           {
             title: '操作',
             customRender: ({ record }) => {
+              const isAdmin = record.isAdmin === true || record.isAdmin === 1
               return useTableAction({
                 list: [
                   {
                     title: '编辑',
                     type: 'default',
-                    disabled: record.isAdmin == 1,
+                    disabled: isAdmin,
                     onClick: () => {
                       onUpdate({
                           ...record,
@@ -78,9 +84,53 @@ export default defineComponent({
                     }
                   },
                   {
+                    title: '禁用',
+                    type: 'danger',
+                    disabled: isAdmin,
+                    show: record.status !== 0,
+                    onClick: () => {
+                      Modal.confirm({
+                        title: '确认禁用',
+                        content: `确定要禁用账号「${record.userName}」吗？`,
+                        async onOk() {
+                          try {
+                            const res = await $accountUpdateStatus({ id: record.id, status: 0 })
+                            if (res.success) {
+                              message.success('禁用成功')
+                              refresh()
+                            } else {
+                              message.error(res.msg || '禁用失败')
+                            }
+                          } catch (e: any) {
+                            message.error(e?.message || '禁用失败')
+                          }
+                        }
+                      })
+                    }
+                  },
+                  {
+                    title: '启用',
+                    type: 'default',
+                    disabled: isAdmin,
+                    show: record.status === 0,
+                    onClick: async () => {
+                      try {
+                        const res = await $accountUpdateStatus({ id: record.id, status: 1 })
+                        if (res.success) {
+                          message.success('启用成功')
+                          refresh()
+                        } else {
+                          message.error(res.msg || '启用失败')
+                        }
+                      } catch (e: any) {
+                        message.error(e?.message || '启用失败')
+                      }
+                    }
+                  },
+                  {
                     title: '删除',
                     type: 'danger',
-                    disabled: record.isAdmin == 1,
+                    disabled: isAdmin,
                     onClick: () => {
                       commonDelete({
                         id: record.id,

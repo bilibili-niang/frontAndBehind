@@ -3,7 +3,7 @@ import {generatedChildrenRoutes} from './auto'
 import {registerRoutes, router} from '@pkg/core'
 // 移除登录判断拦截
 
-const defaultRoutePath = '/welcome'
+const defaultRoutePath = '/landing'
 
 // 过滤出测试页面路由
 const testRoute = generatedChildrenRoutes.find(route => route.path === '/test')

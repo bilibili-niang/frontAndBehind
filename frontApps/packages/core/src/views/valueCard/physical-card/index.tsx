@@ -12,7 +12,6 @@ import { Alert, Button, message } from '@pkg/ui'
 import { computed, defineComponent, ref, watch } from 'vue'
 import {
   $createPhysicalValueCard,
-  $getPhysicalValueCardCreateRecords,
   $getPhysicalValueCardDownloadFile,
   $getPhysicalValueCardOperateLog,
   $getValueCardList
@@ -29,9 +28,7 @@ export default defineComponent({
   setup() {
     const { Table, refresh } = useSearchTable({
       title: '实体卡制作',
-      customRequest(params) {
-        return $getPhysicalValueCardCreateRecords(params)
-      },
+      requestURL: '/null-cornerstone-finance/storeValueCardBatchRecord',
       toolbar: (
         <Button type="primary" onClick={() => onCreate()}>
           批量制卡

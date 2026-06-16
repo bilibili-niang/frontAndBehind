@@ -3,7 +3,7 @@ import {
   SystemPageData,
   FindSystemPageCriteria
 } from '@/repository/SystemPageRepository'
-import { formatDateTime } from '@/utils'
+import { formatDateTime } from '@behind/common'
 import { StandardPaginationResult } from '@/types/common'
 import { Model } from 'sequelize'
 

@@ -15,8 +15,8 @@
     "gen:app": "esno scripts/generate-app",
 
     "========== Admin 小程序构建命令 ==========": "",
-    "adminMini:build:h5": "pnpm -F @pkg/yesong adminMini:build:h5",
-    "adminMini:build:weapp": "pnpm -F @pkg/yesong adminMini:build:weapp",
+    "adminMini:build:h5": "pnpm -F @pkg/admin adminMini:build:h5",
+    "adminMini:build:weapp": "pnpm -F @pkg/admin adminMini:build:weapp",
 
     "========== 文档命令 ==========": "",
     "docs:dev": "vitepress dev docs",

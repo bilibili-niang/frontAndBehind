@@ -24,6 +24,28 @@ export const $login = (data: LoginParams) => {
   })
 }
 
+// 注册
+export interface RegisterParams {
+  userName: string
+  email: string
+  password: string
+}
+
+export interface RegisterResponse {
+  id: string | number
+  userName: string
+  email: string
+}
+
+export const $register = (data: RegisterParams) => {
+  return request<RegisterResponse>({
+    method: 'post',
+    url: '/api/user/register',
+    data,
+    noToken: true,
+  })
+}
+
 // 创建用户
 export interface CreateUserParams {
   userName: string

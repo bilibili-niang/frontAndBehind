@@ -5,7 +5,7 @@
 
 import sequelize from '@/config/db'
 import { info, error } from '@/config/log4j'
-import { setAdminUser, setDefaultNavigation, setDefaultSystemPages } from '@/utils/initialize'
+import { setAdminUser, setDefaultNavigation, setDefaultSystemPages, setDefaultRoles } from '@/utils/initialize'
 import { seedUserRoles } from '../../scripts/seed-user-roles'
 
 /**
@@ -43,6 +43,7 @@ async function initializeBaseData() {
   try {
     info('初始化基础数据...')
     await setAdminUser()
+    await setDefaultRoles()
     await setDefaultNavigation()
     await setDefaultSystemPages()
     await seedUserRoles()

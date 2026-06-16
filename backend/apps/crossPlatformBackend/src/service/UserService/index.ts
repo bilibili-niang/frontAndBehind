@@ -1,7 +1,11 @@
 import { userRepository, FindUserCriteria } from '@/repository/UserRepository'
 import { permissionService, UserPermissionInfo } from '@/service/PermissionService'
-import { jwtEncryption } from '@/utils'
+import { jwtEncryption } from '@behind/utils'
 import { UserInfo } from '@/types'
+import bcrypt from 'bcryptjs'
+import Role from '@/schema/role'
+import UserRole from '@/schema/userRole'
+import sequelize from '@/config/db'
 
 /**
  * 登录凭证
@@ -36,6 +40,15 @@ export interface CreateUserData {
 }
 
 /**
+ * 注册数据
+ */
+export interface RegisterData {
+  userName: string
+  email: string
+  password: string
+}
+
+/**
  * 用户 Service
  * 处理用户相关的业务逻辑
  */
@@ -58,36 +71,39 @@ export class UserService {
       throw new Error('密码不能为空')
     }
 
-    // 构建查询条件
-    const criteria: FindUserCriteria = {
-      password
-    }
-
+    // 先查询用户（不带密码条件）
+    let user: any = null
     if (userName) {
-      criteria.userName = userName
+      user = await userRepository.findByUserName(userName)
     } else if (phoneNumber) {
-      criteria.phoneNumber = phoneNumber
+      user = await userRepository.findByCredentials({ phoneNumber } as FindUserCriteria)
     } else if (account) {
-      // 如果 account 是 11 位数字且以 1 开头，则当作手机号，否则当作用户名
       if (/^1[3-9]\d{9}$/.test(account)) {
-        criteria.phoneNumber = account
+        user = await userRepository.findByCredentials({ phoneNumber: account } as FindUserCriteria)
       } else {
-        criteria.userName = account
+        user = await userRepository.findByUserName(account)
       }
     }
-
-    // 查询用户
-    const user = await userRepository.findByCredentials(criteria)
 
     if (!user) {
       throw new Error('用户不存在或密码错误')
     }
 
-    // 转换为普通对象
     const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
 
+    // 检查账号状态
+    if (plain.status === 0) {
+      throw new Error('账号已被禁用')
+    }
+
+    // 密码校验：兼容 bcrypt 和旧 md5
+    const isValid = await this.comparePassword(password, plain.password)
+    if (!isValid) {
+      throw new Error('用户不存在或密码错误')
+    }
+
     // 移除密码字段
-    const { password: _, ...userWithoutPassword } = plain as any
+    const { password: _, ...userWithoutPassword } = plain
 
     // 生成 JWT
     const token = jwtEncryption(userWithoutPassword)
@@ -110,6 +126,177 @@ export class UserService {
     const permissions = await permissionService.getUserPermissions(plain.id)
 
     return { token, userInfo, permissions }
+  }
+
+  /**
+   * 用户注册
+   */
+  async register(data: RegisterData) {
+    const { userName, email, password } = data
+
+    // 查重
+    const existByName = await userRepository.findByUserName(userName)
+    if (existByName) {
+      throw new Error('用户名已存在')
+    }
+
+    const existByEmail = await userRepository.findByEmail(email)
+    if (existByEmail) {
+      throw new Error('邮箱已被注册')
+    }
+
+    // 查找默认角色
+    const defaultRole = await Role.findOne({ where: { isDefault: true } })
+
+    // 密码加密
+    const hashedPassword = await bcrypt.hash(password, 10)
+
+    const transaction = await sequelize.transaction()
+    try {
+      // 创建用户
+      const user = await userRepository.createUser({
+        userName,
+        email,
+        password: hashedPassword,
+        roleId: defaultRole ? Number(defaultRole.id) : 1,
+        status: 1,
+      })
+
+      // 分配默认角色到 user_roles 表
+      if (defaultRole) {
+        await UserRole.create({
+          userId: user.id,
+          roleId: defaultRole.id,
+        }, { transaction })
+      }
+
+      await transaction.commit()
+
+      return {
+        id: user.id,
+        userName: user.userName,
+        email: user.email,
+      }
+    } catch (err) {
+      await transaction.rollback()
+      throw err
+    }
+  }
+
+  /**
+   * 密码比对（兼容 bcrypt 和 md5）
+   * 前端发送明文密码，后端根据存储格式选择比对方式
+   */
+  private async comparePassword(plainPassword: string, hashedPassword: string): Promise<boolean> {
+    // bcrypt 格式：以 $2 开头
+    if (hashedPassword.startsWith('$2')) {
+      return await bcrypt.compare(plainPassword, hashedPassword)
+    }
+    // 旧 md5 格式：32位十六进制（存储的是 md5(明文)）
+    if (/^[a-f0-9]{32}$/i.test(hashedPassword)) {
+      const md5 = require('md5')
+      return md5(plainPassword) === hashedPassword
+    }
+    return false
+  }
+
+  /**
+   * 修改用户状态
+   */
+  async updateStatus(userId: string, status: number, currentUserId?: string) {
+    const user = await userRepository.findById(userId)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+
+    const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
+
+    // 禁止修改 admin 状态
+    if (plain.isAdmin === true || plain.isAdmin === 1) {
+      throw new Error('禁止修改管理员状态')
+    }
+
+    // 禁止将自己禁用
+    if (currentUserId && userId === String(currentUserId)) {
+      throw new Error('禁止将自己禁用')
+    }
+
+    await userRepository.updateUser(userId, { status })
+  }
+
+  /**
+   * 获取用户详情
+   */
+  async getUserDetail(id: string) {
+    const user = await userRepository.findById(id)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+    const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
+    const { password: _, ...result } = plain
+    return result
+  }
+
+  /**
+   * 更新用户信息
+   */
+  async updateUserInfo(id: string, data: { userName?: string; email?: string; phoneNumber?: string; avatar?: string }) {
+    // 查重
+    if (data.userName) {
+      const exist = await userRepository.findByUserName(data.userName)
+      if (exist && String(exist.id) !== String(id)) {
+        throw new Error('用户名已存在')
+      }
+    }
+    if (data.email) {
+      const exist = await userRepository.findByEmail(data.email)
+      if (exist && String(exist.id) !== String(id)) {
+        throw new Error('邮箱已被注册')
+      }
+    }
+
+    const user = await userRepository.updateUser(id, data)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+    return user
+  }
+
+  /**
+   * 变更用户角色
+   */
+  async changeUserRole(userId: string, roleId: string) {
+    const user = await userRepository.findById(userId)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+
+    const transaction = await sequelize.transaction()
+    try {
+      await userRepository.updateUser(userId, { roleId: Number(roleId) })
+
+      // 更新 user_roles 表
+      await UserRole.destroy({ where: { userId }, transaction })
+      await UserRole.create({ userId, roleId }, { transaction })
+
+      await transaction.commit()
+    } catch (err) {
+      await transaction.rollback()
+      throw err
+    }
+  }
+
+  /**
+   * 重置用户密码
+   */
+  async resetPassword(userId: string, newPassword: string) {
+    const user = await userRepository.findById(userId)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    await userRepository.updateUser(userId, { password: hashedPassword })
   }
 
   /**

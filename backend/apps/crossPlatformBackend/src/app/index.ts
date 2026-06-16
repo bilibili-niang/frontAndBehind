@@ -14,7 +14,7 @@ import mount from 'koa-mount'
 import fs from 'fs'
 import { ensureDirSync } from '@behind/common'
 import { error, trace } from '@/config/log4j'
-import { ctxBody, formatError } from '@/utils'
+import { ctxBody, formatError } from '@behind/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
 import { jwtMiddleware } from '@/middleware'
 

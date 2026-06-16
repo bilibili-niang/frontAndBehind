@@ -1,7 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
-import { getCurrentUserId } from '@/utils/auth'
+import { ctxBody, getCurrentUserId } from '@/utils'
 import {
   resumeCreateReq,
   resumeDeleteRes,
