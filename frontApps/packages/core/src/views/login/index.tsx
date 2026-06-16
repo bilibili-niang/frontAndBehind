@@ -9,6 +9,7 @@ import {
   authMessageCodeThenChooseMerchant,
   type IAuthMerchant,
   loginByAccountAndPassword,
+  registerUser,
   resetPasswordRequest,
   sendMessageCode
 } from '../../api/login'
@@ -46,13 +47,16 @@ export default defineComponent({
       router.replace('/')
     }
     const state = reactive({
-      type: 'pwd' as 'pwd' | 'sms' | 'resetPassword' | 'merchant',
+      type: 'pwd' as 'pwd' | 'sms' | 'resetPassword' | 'merchant' | 'register',
       mobile: localStorage.getItem('Last-Login-Mobile') || '',
       code: '',
       smsId: '',
       account: '',
       password: '',
       newPassword: '',
+      regUserName: '',
+      regEmail: '',
+      regPassword: '',
       countDown: 0,
       proclaimed: false,
       loading: false,
@@ -119,8 +123,38 @@ export default defineComponent({
         return
       }
 
-      // STEP 密码登录
-      if (state.type === 'pwd') {
+      // STEP 注册
+      if (state.type === 'register') {
+        const { regUserName, regEmail, regPassword } = state
+        if (!regUserName) {
+          return message.error('请输入用户名')
+        }
+        if (!regEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail)) {
+          return message.error('请输入有效的邮箱地址')
+        }
+        if (!regPassword || regPassword.length < 6) {
+          return message.error('密码至少6位')
+        }
+        const loading = message.loading('注册中...')
+        registerUser({ userName: regUserName, email: regEmail, password: regPassword })
+          .then((re: any) => {
+            if (re.success) {
+              message.success('注册成功，请登录')
+              state.type = 'pwd'
+              state.account = regUserName
+            } else {
+              useRequestErrorMessage(re)
+            }
+          })
+          .catch((e) => {
+            useRequestErrorMessage(e)
+          })
+          .finally(() => {
+            loading()
+          })
+
+        // STEP 密码登录
+      } else if (state.type === 'pwd') {
         const { account, password } = state
         if (!account || !password) {
           return message.error('请输入账号和密码')
@@ -436,9 +470,9 @@ export default defineComponent({
             loading={state.loading} htmlType="submit">
             登录
           </Button>
-          {/*<div class="login-page-bottom-limit">
-           <a onClick={() => (state.type = 'resetPassword')}>忘记密码？</a>
-           </div>*/}
+          <div class="login-page-bottom-limit">
+            <a onClick={() => (state.type = 'register')}>没有账号？去注册</a>
+          </div>
         </form>
       )
     }
@@ -556,6 +590,71 @@ export default defineComponent({
       )
     }
 
+    const Register = () => {
+      return (
+        <form
+          class="login-form-inner"
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleLogin()
+          }}
+        >
+          <div class="main-title">注册账号</div>
+          <Input
+            class="ipt"
+            placeholder="请输入用户名"
+            modelValue={state.regUserName}
+            onUpdate:modelValue={(v) => (state.regUserName = v as string)}
+          ></Input>
+          <Input
+            class="ipt"
+            placeholder="请输入邮箱"
+            modelValue={state.regEmail}
+            onUpdate:modelValue={(v) => (state.regEmail = v as string)}
+          ></Input>
+          <div class="ipt-wrap">
+            {state.proclaimed ? (
+              <Input
+                class="ipt"
+                placeholder="请输入密码（至少6位）"
+                modelValue={state.regPassword}
+                onUpdate:modelValue={(v) => (state.regPassword = v as string)}
+                suffix={
+                  <div class="suffix-icon" onClick={() => (state.proclaimed = false)}>
+                    <Icon name="preview"></Icon>
+                  </div>
+                }
+              ></Input>
+            ) : (
+              <Input
+                class="ipt"
+                type="password"
+                placeholder="请输入密码（至少6位）"
+                modelValue={state.regPassword}
+                onUpdate:modelValue={(v) => (state.regPassword = v as string)}
+                suffix={
+                  <div class="suffix-icon" onClick={() => (state.proclaimed = true)}>
+                    <Icon name="preview-close"></Icon>
+                  </div>
+                }
+              ></Input>
+            )}
+          </div>
+          <Button
+            class="primary-btn"
+            type="primary"
+            loading={state.loading}
+            htmlType="submit"
+          >
+            注册
+          </Button>
+          <div class="login-page-bottom-limit">
+            <a onClick={() => (state.type = 'pwd')}>已有账号？去登录</a>
+          </div>
+        </form>
+      )
+    }
+
     return () => {
       return (
         <div class="login-page">
@@ -584,6 +683,7 @@ export default defineComponent({
               if (state.type === 'resetPassword') return ResetPassword()
               if (state.type === 'merchant') return MerchantChoose()
               if (state.type === 'pwd') return Pwd()
+              if (state.type === 'register') return Register()
               return Sms()
             })()}
           </div>
