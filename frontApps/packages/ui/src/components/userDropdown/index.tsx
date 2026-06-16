@@ -1,5 +1,5 @@
 import { defineComponent } from 'vue'
-import { Popover, Icon, Button } from '../..'
+import { Popover, Icon, Button } from '@pkg/ui'
 import './index.scss'
 
 interface MenuItem {
