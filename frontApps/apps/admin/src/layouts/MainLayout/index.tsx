@@ -2,6 +2,7 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
+import { jumpLanding } from '@/router/jump'
 import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
@@ -47,7 +48,7 @@ export default defineComponent({
         } catch (e) {
           // ignore
         } finally {
-          r.push('/login')
+          jumpLanding()
         }
       }
 
