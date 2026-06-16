@@ -3,7 +3,6 @@ import { useSearchTable, useTableAction } from '../../../components/search-table
 import { Button, Tag, Select, message } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
 import {
-  getDataPermissionList,
   createDataPermission,
   updateDataPermission,
   deleteDataPermission,
@@ -63,15 +62,11 @@ export default defineComponent({
       refresh
     } = useSearchTable({
       title: '数据权限管理',
-      customRequest: (p) => {
-        return getDataPermissionList({
-          ...p,
-          roleId: selectedRole.value || undefined
-        }).then(res => ({
-          list: res.list,
-          total: res.pagination.total
-        }))
-      },
+      requestURL: '/api/data-permission',
+      onInterceptRequest: (params) => ({
+        ...params,
+        roleId: selectedRole.value || undefined
+      }),
       toolbar: (
         <div style={{ display: 'flex', gap: '12px' }}>
           <Select

@@ -74,7 +74,7 @@ export function openDevErrorLogDialog(): void {
         <Button size="small" onClick={() => modal?.close?.()}>关闭</Button>
       </div>
     ),
-    customRequest: devErrorLogApi.getLogs,
+    requestURL: '/api/dev-error-logs',
     table: {
       columns: [
         {

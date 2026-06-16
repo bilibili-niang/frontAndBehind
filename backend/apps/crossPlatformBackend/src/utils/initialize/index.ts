@@ -12,6 +12,49 @@ import Role from '@/schema/role'
 import UserRole from '@/schema/userRole'
 import sequelize from '@/config/db'
 
+/**
+ * 初始化默认角色（幂等）
+ * - admin 角色：isDefault=false，供管理员用户关联
+ * - user 角色：isDefault=true，供注册用户自动分配
+ */
+export const setDefaultRoles = async () => {
+  try {
+    // 1. 创建 admin 角色（如果不存在）
+    let adminRole = await Role.findOne({ where: { name: 'admin' } })
+    if (!adminRole) {
+      adminRole = await Role.create({
+        name: 'admin',
+        displayName: '超级管理员',
+        description: '系统管理员，拥有所有权限',
+        status: 1,
+        isDefault: false,
+        dataScope: 1,
+      })
+      info(`admin 角色创建成功，ID: ${adminRole.id}`)
+    } else {
+      info('admin 角色已存在')
+    }
+
+    // 2. 创建 user 默认角色（如果不存在）
+    let userRole = await Role.findOne({ where: { name: 'user' } })
+    if (!userRole) {
+      userRole = await Role.create({
+        name: 'user',
+        displayName: '普通用户',
+        description: '注册用户的默认角色',
+        status: 1,
+        isDefault: true,
+        dataScope: 3,
+      })
+      info(`user 默认角色创建成功，ID: ${userRole.id}`)
+    } else {
+      info('user 默认角色已存在')
+    }
+  } catch (err) {
+    error('初始化默认角色失败:', err)
+  }
+}
+
 // 初始化管理员用户并关联 admin 角色
 export const setAdminUser = async () => {
   try {
@@ -55,8 +98,10 @@ const assignAdminRoleToUser = async (userId: string) => {
       adminRole = await Role.create({
         name: 'admin',
         displayName: '超级管理员',
-        description: '系统默认超级管理员，拥有所有权限',
-        status: 1
+        description: '系统管理员，拥有所有权限',
+        status: 1,
+        isDefault: false,
+        dataScope: 1,
       })
       info(`admin 角色创建成功，ID: ${adminRole.id}`)
     }

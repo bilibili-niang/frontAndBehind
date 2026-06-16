@@ -7,10 +7,10 @@ import { setupGlobalErrorHandler } from '@behind/utils'
 addAliases({
   '@': __dirname
 })
-import app from './app'
+import app from '../app'
 import '@/config/db'
 import { info, error } from '@/config/log4j'
-import { initDatabase } from './utils/database-check'
+import { initDatabase } from '../utils/database-check'
 
 const env = dotenv.config().parsed
 

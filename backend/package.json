@@ -23,7 +23,6 @@
   },
   "keywords": [
     "koa",
-    "express",
     "sequelize",
     "monorepo"
   ],
@@ -38,6 +37,7 @@
     "@koa/multer": "^4.0.0",
     "@koa/router": "^12.0.0",
     "axios": "^1.11.0",
+    "bcryptjs": "^3.0.3",
     "chokidar": "^3.5.3",
     "crypto-js": "^4.2.0",
     "cz-conventional-changelog": "^3.3.0",
@@ -69,6 +69,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
     "@types/koa": "^2.15.0",
     "@types/koa-bodyparser": "^4.3.12",
     "@types/koa-static": "^4.0.4",

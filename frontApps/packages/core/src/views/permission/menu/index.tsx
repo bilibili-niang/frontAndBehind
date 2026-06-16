@@ -1,7 +1,14 @@
-import { defineComponent, ref, onMounted } from 'vue'
-import { useSearchTable, useTableAction } from '../../../components/search-table'
-import { Button, Tag, message } from '@pkg/ui'
-import { commonDelete } from '@pkg/utils'
+import {
+  defineComponent,
+  ref,
+  onMounted
+} from 'vue'
+import {
+  useSearchTable,
+  useTableAction
+} from '../../../components/search-table'
+import {Button, Tag, message} from '@pkg/ui'
+import {commonDelete} from '@pkg/utils'
 import {
   getMenuList,
   createMenu,
@@ -10,13 +17,13 @@ import {
   type Menu,
   type CreateMenuData
 } from '../../../api/permission'
-import { onCreate, onUpdate } from './modal'
+import {onCreate, onUpdate} from './modal'
 
 export default defineComponent({
   name: 'PermissionMenu',
   setup() {
     const menuList = ref<Menu[]>([])
-
+    
     const loadMenus = async () => {
       try {
         const res = await getMenuList()
@@ -25,26 +32,20 @@ export default defineComponent({
         message.error('获取菜单列表失败')
       }
     }
-
+    
     onMounted(() => {
       loadMenus()
     })
-
+    
     const {
       Table,
       refresh
     } = useSearchTable({
+      requestURL: '/api/menu/list',
       title: '菜单管理',
-      customRequest: () => {
-        return getMenuList().then(res => ({
-          list: res,
-          total: res.length
-        }))
-      },
       toolbar: (
         <Button
           type="primary"
-          v-permission="button:menu:create"
           onClick={() => {
             onCreate(async (data: CreateMenuData) => {
               await createMenu(data)
@@ -92,25 +93,30 @@ export default defineComponent({
             title: '隐藏',
             dataIndex: 'hidden',
             width: 80,
-            customRender: ({ text }) => {
-              return text ? <Tag color="orange">是</Tag> : <Tag>否</Tag>
+            customRender: ({text}) => {
+              return text ?
+                <Tag color="orange">是</Tag> :
+                <Tag>否</Tag>
             }
           },
           {
             title: '缓存',
             dataIndex: 'keepAlive',
             width: 80,
-            customRender: ({ text }) => {
-              return text ? <Tag color="blue">是</Tag> : <Tag>否</Tag>
+            customRender: ({text}) => {
+              return text ?
+                <Tag color="blue">是</Tag> :
+                <Tag>否</Tag>
             }
           },
           {
             title: '状态',
             dataIndex: 'status',
             width: 100,
-            customRender: ({ text }) => {
+            customRender: ({text}) => {
               return (
-                <Tag color={text === 1 ? 'success' : 'default'}>
+                <Tag
+                  color={text === 1 ? 'success' : 'default'}>
                   {text === 1 ? '启用' : '禁用'}
                 </Tag>
               )
@@ -125,13 +131,12 @@ export default defineComponent({
             title: '操作',
             width: 200,
             fixed: 'right',
-            customRender: ({ record }) => {
+            customRender: ({record}) => {
               return useTableAction({
                 list: [
                   {
                     title: '编辑',
                     type: 'default',
-                    vPermission: 'button:menu:update',
                     onClick: () => {
                       onUpdate(
                         record,
@@ -146,10 +151,12 @@ export default defineComponent({
                   {
                     title: '删除',
                     type: 'danger',
-                    vPermission: 'button:menu:delete',
                     onClick: () => {
                       commonDelete(
-                        { id: record.id, name: record.name },
+                        {
+                          id: record.id,
+                          name: record.name
+                        },
                         (id: string) => deleteMenu(id),
                         refresh
                       )
@@ -162,7 +169,7 @@ export default defineComponent({
         ]
       }
     })
-
+    
     return () => (
       <div class="permission-menu">
         <Table/>

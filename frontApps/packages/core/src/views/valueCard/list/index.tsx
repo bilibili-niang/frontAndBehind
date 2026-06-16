@@ -3,7 +3,7 @@ import { defineComponent, onMounted, ref } from 'vue'
 import { CommonSelectorPropsDefine, useSearchTable, useTableImages } from '@pkg/core'
 import { Button, Switch } from '@pkg/ui'
 import { COMMON_STATUS_ON, COMMON_STATUS_OPTIONS } from '@pkg/config'
-import { $getValueCardList } from '../../../api/valueCard'
+import {} from '../../../api/valueCard'
 
 export default defineComponent({
   name: 'ValueCardList',
@@ -33,9 +33,7 @@ export default defineComponent({
       refresh
     } = useSearchTable({
       title: '储值卡列表',
-      customRequest(params) {
-        return $getValueCardList(params)
-      },
+      requestURL: '/null-cornerstone-goods/cardManage',
       filter: {
         list: [
           { key: 'templateId', label: '模板ID', type: 'input', fixed: true, flex: 4 },

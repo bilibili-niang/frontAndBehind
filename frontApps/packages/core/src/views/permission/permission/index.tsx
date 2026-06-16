@@ -1,7 +1,14 @@
-import { defineComponent, ref, onMounted } from 'vue'
-import { useSearchTable, useTableAction } from '../../../components/search-table'
-import { Button, Tag, Tree, message } from '@pkg/ui'
-import { commonDelete } from '@pkg/utils'
+import {
+  defineComponent,
+  ref,
+  onMounted
+} from 'vue'
+import {
+  useSearchTable,
+  useTableAction
+} from '../../../components/search-table'
+import {Button, Tag, Tree, message} from '@pkg/ui'
+import {commonDelete} from '@pkg/utils'
 import {
   getPermissionList,
   createPermission,
@@ -10,13 +17,13 @@ import {
   type Permission,
   type CreatePermissionData
 } from '../../../api/permission'
-import { onCreate, onUpdate } from './modal'
+import {onCreate, onUpdate} from './modal'
 
 export default defineComponent({
   name: 'PermissionManage',
   setup() {
     const permissionList = ref<Permission[]>([])
-
+    
     const loadPermissions = async () => {
       try {
         const res = await getPermissionList()
@@ -25,16 +32,16 @@ export default defineComponent({
         message.error('获取权限列表失败')
       }
     }
-
+    
     onMounted(() => {
       loadPermissions()
     })
-
+    
     // 构建权限树
     const buildPermissionTree = (permissions: Permission[]) => {
       const map = new Map<string, any>()
       const roots: any[] = []
-
+      
       permissions.forEach(p => {
         map.set(p.id, {
           title: `${p.displayName} (${p.name})`,
@@ -43,7 +50,7 @@ export default defineComponent({
           data: p
         })
       })
-
+      
       permissions.forEach(p => {
         const node = map.get(p.id)
         if (p.parentId && map.has(p.parentId)) {
@@ -52,25 +59,19 @@ export default defineComponent({
           roots.push(node)
         }
       })
-
+      
       return roots
     }
-
+    
     const {
       Table,
       refresh
     } = useSearchTable({
       title: '权限管理',
-      customRequest: () => {
-        return getPermissionList().then(res => ({
-          list: res,
-          total: res.length
-        }))
-      },
+      requestURL: "/api/permission/list",
       toolbar: (
         <Button
           type="primary"
-          v-permission="button:permission:create"
           onClick={() => {
             onCreate(async (data: CreatePermissionData) => {
               await createPermission(data)
@@ -97,15 +98,34 @@ export default defineComponent({
             title: '类型',
             dataIndex: 'type',
             width: 100,
-            customRender: ({ text }) => {
-              const typeMap: Record<string, { color: string; label: string }> = {
-                menu: { color: 'blue', label: '菜单' },
-                button: { color: 'green', label: '按钮' },
-                api: { color: 'orange', label: 'API' },
-                data: { color: 'purple', label: '数据' }
+            customRender: ({text}) => {
+              const typeMap: Record<string, {
+                color: string;
+                label: string
+              }> = {
+                menu: {
+                  color: 'blue',
+                  label: '菜单'
+                },
+                button: {
+                  color: 'green',
+                  label: '按钮'
+                },
+                api: {
+                  color: 'orange',
+                  label: 'API'
+                },
+                data: {
+                  color: 'purple',
+                  label: '数据'
+                }
               }
-              const config = typeMap[text] || { color: 'default', label: text }
-              return <Tag color={config.color}>{config.label}</Tag>
+              const config = typeMap[text] || {
+                color: 'default',
+                label: text
+              }
+              return <Tag
+                color={config.color}>{config.label}</Tag>
             }
           },
           {
@@ -117,7 +137,7 @@ export default defineComponent({
             title: '操作',
             dataIndex: 'action',
             width: 100,
-            customRender: ({ text }) => {
+            customRender: ({text}) => {
               const actionMap: Record<string, string> = {
                 view: '查看',
                 create: '创建',
@@ -131,9 +151,10 @@ export default defineComponent({
             title: '状态',
             dataIndex: 'status',
             width: 100,
-            customRender: ({ text }) => {
+            customRender: ({text}) => {
               return (
-                <Tag color={text === 1 ? 'success' : 'default'}>
+                <Tag
+                  color={text === 1 ? 'success' : 'default'}>
                   {text === 1 ? '启用' : '禁用'}
                 </Tag>
               )
@@ -148,7 +169,7 @@ export default defineComponent({
             title: '操作',
             width: 200,
             fixed: 'right',
-            customRender: ({ record }) => {
+            customRender: ({record}) => {
               return useTableAction({
                 list: [
                   {
@@ -172,7 +193,10 @@ export default defineComponent({
                     vPermission: 'button:permission:delete',
                     onClick: () => {
                       commonDelete(
-                        { id: record.id, name: record.displayName },
+                        {
+                          id: record.id,
+                          name: record.displayName
+                        },
                         (id: string) => deletePermission(id),
                         refresh
                       )
@@ -185,7 +209,7 @@ export default defineComponent({
         ]
       }
     })
-
+    
     return () => (
       <div class="permission-manage">
         <Table/>

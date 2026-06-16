@@ -1,6 +1,6 @@
 // 系统页面
 import { defineComponent } from 'vue'
-import { $createSystemPage, $deleteSystemPage, $systemPageList, $updateSystemPage } from '../../../api'
+import { $createSystemPage, $deleteSystemPage, $updateSystemPage } from '../../../api'
 import { Button } from '@pkg/ui'
 import type { Schema } from '@pkg/core'
 import { CommonSelectorPropsDefine, useCrud, useSearchTable, useTableAction, router } from '@pkg/core'
@@ -60,7 +60,8 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       title: '系统页面列表',
-      customRequest: (params: any) => $systemPageList({ ...params, scene: SCENE_YESONG }),
+      requestURL: '/api/system-page/list',
+      onInterceptRequest: (params) => ({ ...params, scene: SCENE_YESONG }),
       toolbar: (() => {
         return (
           <div class="flex">
