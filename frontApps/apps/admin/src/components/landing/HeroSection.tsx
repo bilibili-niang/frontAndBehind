@@ -1,11 +1,14 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
+import { useLoginGuard } from '@pkg/core'
 import { jumpCreateResume, jumpWelcome } from '@/router/jump'
 import './HeroSection.scss'
 
 export default defineComponent({
   name: 'HeroSection',
   setup() {
+    const { requireLogin } = useLoginGuard()
+
     return () => (
       <section class="hero-section">
         <div class="hero-section__bg" />
@@ -19,13 +22,13 @@ export default defineComponent({
               <Button
                 type="primary"
                 size="large"
-                onClick={jumpCreateResume}
+                onClick={() => requireLogin(() => jumpCreateResume())}
               >
                 开始制作简历
               </Button>
               <Button
                 size="large"
-                onClick={jumpWelcome}
+                onClick={() => requireLogin(() => jumpWelcome())}
               >
                 进入管理后台
               </Button>

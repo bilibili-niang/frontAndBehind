@@ -1,6 +1,7 @@
 import { computed, defineComponent } from 'vue'
 import { Button, UserDropdown } from '@pkg/ui'
 import { useAuthStore } from '@/store/auth'
+import { useLoginGuard } from '@pkg/core'
 import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import {
@@ -17,6 +18,7 @@ export default defineComponent({
   name: 'LandingHeader',
   setup() {
     const auth = useAuthStore()
+    const { requireLogin } = useLoginGuard()
 
     const userName = computed(() => {
       const info: any = auth.userInfo || {}
@@ -41,9 +43,9 @@ export default defineComponent({
     }
 
     const menuItems = computed(() => [
-      { label: '我的简历', onClick: jumpMyResume },
-      { label: '账号设置', onClick: jumpSettingAccount },
-      { label: '进入管理后台', onClick: jumpWelcome },
+      { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
+      { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
+      { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
       { label: '退出登录', onClick: onLogout, danger: true },
     ])
 
@@ -76,6 +78,9 @@ export default defineComponent({
                 avatar={avatar.value}
                 initials={initials.value}
                 menuItems={menuItems.value}
+                v-slots={{
+                  infoRight: () => <ThemeToggle />
+                }}
               />
             ) : (
               <div class="landing-header__auth">
@@ -86,7 +91,8 @@ export default defineComponent({
                   type="primary"
                   onClick={() => {
                     registerVisible.value = true
-                    ensureRegisterModal()?.open()
+                    // ensureRegisterModal() 内部 useModal() 会自动打开弹窗，无需调用 open()
+                    ensureRegisterModal()
                   }}
                 >
                   注册

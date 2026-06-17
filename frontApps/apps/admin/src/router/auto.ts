@@ -6,6 +6,13 @@ import { resumeRoutes } from '@pkg/resume'
 
 // 视图组件改为按需加载；仅 meta 采用 eager 导入，避免将所有视图打进一个包
 // 排除任何位于 `components` 目录下的 index 文件，防止误注册子组件为路由
+// DEBUG: check if test route is globbed
+// console.log('[DEBUG] viewModules keys:', Object.keys(import.meta.glob([
+//   '../views/**/index.{tsx,vue}',
+//   '!../views/**/components/**/index.{tsx,vue}',
+//   '!../views/resume/**'
+// ])).filter(k => k.includes('test')))
+
 const viewModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',

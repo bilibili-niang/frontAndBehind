@@ -96,7 +96,7 @@ class ResumeController {
         success: true,
         code: 200,
         msg: '获取简历列表成功',
-        data: { count: result.count, rows: result.rows }
+        data: result
       })
     } catch (e: unknown) {
       const error = e as { message?: string }

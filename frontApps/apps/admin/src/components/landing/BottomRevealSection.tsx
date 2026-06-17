@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
+import { useLoginGuard } from '@pkg/core'
 import { jumpCreateResume, jumpWelcome } from '@/router/jump'
 import './BottomRevealSection.scss'
 
@@ -12,6 +13,8 @@ import './BottomRevealSection.scss'
 export default defineComponent({
   name: 'BottomRevealSection',
   setup() {
+    const { requireLogin } = useLoginGuard()
+
     // 信息条目 - 占位用，运营 / 文案可后续替换
     const infoItems = [
       {
@@ -65,10 +68,10 @@ export default defineComponent({
           </ul>
 
           <div class="bottom-reveal-section__actions">
-            <Button type="primary" size="large" onClick={jumpCreateResume}>
+            <Button type="primary" size="large" onClick={() => requireLogin(() => jumpCreateResume())}>
               立即开始制作
             </Button>
-            <Button size="large" onClick={jumpWelcome}>
+            <Button size="large" onClick={() => requireLogin(() => jumpWelcome())}>
               进入管理后台
             </Button>
           </div>

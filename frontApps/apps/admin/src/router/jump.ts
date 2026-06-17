@@ -18,10 +18,17 @@ export const RoutePath = {
   RESUME_LIST: '/resume/list',
 
   // 设置
-  SETTING_ACCOUNT: '/setting/account',
+  SETTING_ACCOUNT: '/seeting/profile',
 
   // 模板（仅开发环境可见）
   TEMPLATE: '/template',
+
+  // 测试中心
+  TEST: '/test',
+  TEST_RESUME: '/test/resume',
+  TEST_API: '/test/api',
+  TEST_COMPONENTS: '/test/components',
+  TEST_HOOKS: '/test/hooks',
 
   // 落地页各区块
   FEATURES: 'features',
@@ -81,6 +88,11 @@ export const jumpSettingAccount = () => {
 /** 跳转模板页 */
 export const jumpTemplate = () => {
   router.push(RoutePath.TEMPLATE)
+}
+
+/** 跳转测试中心 */
+export const jumpTest = () => {
+  router.push(RoutePath.TEST)
 }
 
 /** 滚动到落地页顶部 */

@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 智能简历制作平台（front-and-behind），一个基于 Vue 3 + Koa 的全栈 Monorepo，包含三大工作区：
 
-| 工作区 | 路径 | 技术栈 |
-|--------|------|--------|
-| 后端 | `backend/` | Koa + Express + Sequelize + MySQL + Redis |
-| 管理后台 | `frontApps/` | Vue 3 + Vite + TypeScript + Pinia + Vuetify + Tailwind CSS |
-| 小程序 | `mini-app/` | Taro + Vue 3（微信小程序/H5） |
+| 工作区 | 路径 | 技术栈 | 包命名空间 |
+|--------|------|--------|-----------|
+| 后端 | `backend/` | Koa + Express + Sequelize + MySQL + Redis | `@behind/*` / `@pkg/*` |
+| 管理后台 | `frontApps/` | Vue 3 + Vite + TypeScript + Pinia + Vuetify + Tailwind CSS | `@pkg/*` |
+| 小程序 | `mini-app/` | Taro + Vue 3（微信小程序/H5） | `@pkg/*` |
 
-**重要**：`skills/` 是 AI 编码规范的核心入口，每次任务前必须先读 `skills/INDEX.md` 匹配对应 skill。AGENTS.md 是所有规则的权威来源。
+**重要**：`skills/` 是 AI 编码规范的核心入口，每次任务前必须先读 `skills/INDEX.md` 匹配对应 skill。`AGENTS.md` 是所有规则的权威来源。
 
 ---
 
@@ -37,14 +37,14 @@ pnpm adminMini:build:weapp  # 小程序微信端构建
 ### 独立工作区命令
 ```bash
 # 后端 apps
-cd backend/apps/koa-api && pnpm dev           # Admin 后端
-cd backend/apps/file-manager-server && pnpm dev  # 文件管理后端
-cd backend/apps/crossPlatformBackend && pnpm dev # 跨平台后端
+cd backend && pnpm adminBackend:dev              # Admin 后端
+cd backend && pnpm fileManagerBackend:dev         # 文件管理后端
+cd backend/apps/crossPlatformBackend && pnpm adminBackend:dev  # 直接进入
 
 # 前端 apps
-cd frontApps/apps/admin && pnpm dev           # Admin 前端
-cd frontApps/apps/file-manager && pnpm dev    # 文件管理器前端
-cd mini-app/apps/yesong && pnpm dev:h5       # 小程序 H5
+cd frontApps/apps/admin && pnpm dev              # Admin 前端
+cd frontApps/apps/file-manager && pnpm dev       # 文件管理器前端
+cd mini-app/apps/yesong && pnpm dev:h5          # 小程序 H5
 
 # 测试
 pnpm api:test:all        # API 冒烟测试
@@ -60,19 +60,20 @@ cd frontApps/apps/admin && pnpm type-check # 前端类型检查
 
 ## 架构概览
 
-### 后端分层（Koa）
+### 后端分层（Koa - crossPlatformBackend）
 ```
-backend/apps/koa-api/src/
+backend/apps/crossPlatformBackend/src/
 ├── controller/    # 控制器（参数校验 + 调 Service + 统一响应）
-├── service/       # 业务逻辑（不依赖 req/res）
-├── repository/    # 数据访问（SQL/分页/统计）
-├── schema/        # Sequelize 模型
-├── middleware/    # 中间件
-├── router/        # 路由
-└── types/dto/     # 类型定义 + 数据传输对象
+├── service/        # 业务逻辑（不依赖 req/res）
+├── repository/     # 数据访问（SQL/分页/统计）
+├── schema/         # Sequelize 模型
+├── middleware/     # 中间件
+├── router/         # 路由
+├── types/dto/      # 类型定义 + 数据传输对象
+└── main.ts         # 入口（先 initDatabase()）
 ```
 
-### 前端包结构（Monorepo）
+### 前端包结构（frontApps Monorepo）
 ```
 frontApps/
 ├── apps/
@@ -81,14 +82,26 @@ frontApps/
 └── packages/
     ├── core/          # useSearchTable / useTableAction / useModal
     ├── ui/            # UI 组件包（ICE UI，CSS 前缀 ice-）
-    ├── styles/        # 样式系统
+    ├── styles/         # 样式系统
     ├── config/        # 配置
     ├── utils/         # 工具
     ├── jsf/           # JSON Schema Form
     ├── resume/        # 简历组件
     ├── decoration/    # 装饰组件
     ├── file-utils/    # 文件工具
-    └── debug/         # 调试工具
+    ├── debug/         # 调试工具
+    └── markdown/      # Markdown 处理
+```
+
+### 后端包结构（backend Monorepo）
+```
+backend/
+├── apps/
+│   ├── crossPlatformBackend/  # Admin 后端 (@pkg/koa-api)
+│   └── fileManagerServer/     # 文件管理后端 (@pkg/file-manager-server)
+└── packages/
+    ├── common/  # 路径、分页、文件 IO、环境工具
+    └── utils/   # 全局错误处理等工具
 ```
 
 ### 小程序包结构
@@ -145,7 +158,7 @@ reqToast({ successMsg: '', errorMsg: '...' })
 **所有测试文件必须放在 `.test/` 目录下**，禁止散落在源码目录。格式：`.test/<工作区>/<测试类型>/`。
 
 ### 8. 本地数据库禁止提交
-`backend/apps/file-manager-server/src/data/superutils.db` 为本地 SQLite 数据库，**禁止提交到 Git**。
+`backend/apps/fileManagerServer/src/data/superutils.db` 为本地 SQLite 数据库，**禁止提交到 Git**。
 
 ---
 

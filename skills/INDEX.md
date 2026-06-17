@@ -36,6 +36,7 @@
 | 16 | `commit-message` | "提交"/"commit"/"生成提交信息" | 准备 git commit 信息 |
 | 17 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
 | 18 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
+| 19 | `glassmorphism-dev` | "毛玻璃"/"磨砂"/"backdrop-filter"/"Glass" | 磨砂玻璃拟态效果开发 |
 
 ---
 

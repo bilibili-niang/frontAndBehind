@@ -1,22 +1,28 @@
+/*
+ * Button 组件样式
+ * 遵循 style-writing + css-variable-reference skill 规范
+ * 所有颜色/边框/圆角使用 CSS 变量,主题色/深浅模式自动跟随
+ * 注:阴影色 rgba(15,23,42,X) 为 antd 经典 slate-900 阴影色,暂保留为字面量
+ */
 .#{$prefix}-btn {
   --ui-btn-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
   --ui-btn-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.1);
-  --ui-btn-border: $color-border-base;
-  --ui-btn-border-hover: $color-border-secondary;
+  --ui-btn-border: var(--color-border-base);
+  --ui-btn-border-hover: var(--color-border-secondary);
   --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, var(--ice-color-primary-800) 22%, var(--ui-overlay-soft));
   --ui-btn-danger-bg: linear-gradient(135deg,
-          $color-error,
-          color-mix(in oklab, $color-error 85%, black 15%));
-  --ui-btn-danger-shadow: 0 8px 18px color-mix(in srgb, $color-error 10%, rgba(15, 23, 42, 0.08));
+          var(--ice-color-danger),
+          color-mix(in oklab, var(--ice-color-danger) 85%, var(--color-black) 15%));
+  --ui-btn-danger-shadow: 0 8px 18px color-mix(in srgb, var(--ice-color-danger) 10%, rgba(15, 23, 42, 0.08));
   --ui-btn-danger-bg-disabled: linear-gradient(135deg,
-          color-mix(in oklab, $color-error 72%, white 28%),
-          color-mix(in oklab, $color-error 60%, black 8%));
+          color-mix(in oklab, var(--ice-color-danger) 72%, var(--color-white) 28%),
+          color-mix(in oklab, var(--ice-color-danger) 60%, var(--color-black) 8%));
 
   box-shadow: var(--ui-btn-shadow);
   border: 1px solid var(--ui-btn-border);
-  border-radius: $ui-border-radius;
+  border-radius: var(--radius-md);
   transition: background-color 0.3s ease, border-color 0.3s ease,
-  box-shadow 0.3s ease, filter 0.3s ease;
+  color 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
 
   &:not(:disabled):hover {
     box-shadow: var(--ui-btn-shadow-hover);
@@ -141,24 +147,24 @@
 
 // 虚线按钮
 .#{$prefix}-btn-dashed {
-  border: 1px dashed $color-border-base;
+  border: 1px dashed var(--color-border-base);
   background: transparent;
-  color: $color-text-base;
+  color: var(--color-text-base);
 
   &:not(:disabled):hover {
-    border-color: $color-primary-hover;
-    color: $color-primary-hover;
+    border-color: var(--ice-color-primary-600);
+    color: var(--ice-color-primary-600);
   }
 
   &:not(:disabled):active {
-    border-color: $color-primary-active;
-    color: $color-primary-active;
+    border-color: var(--ice-color-primary-700);
+    color: var(--ice-color-primary-700);
   }
 
   &:disabled {
-    border: 1px dashed $color-border-base;
+    border: 1px dashed var(--color-border-base);
     background: none;
-    color: $color-text-base;
+    color: var(--color-text-base);
     opacity: 0.55;
   }
 }
@@ -183,21 +189,21 @@
 
 // 链接按钮
 .#{$prefix}-btn-link {
-  color: $color-primary;
+  color: var(--ice-color-primary);
   background: transparent;
   border: none;
   box-shadow: none;
 
   &:not(:disabled):hover {
-    color: $color-primary-hover;
+    color: var(--ice-color-primary-600);
   }
 
   &:not(:disabled):active {
-    color: $color-primary-active;
+    color: var(--ice-color-primary-700);
   }
 
   &:disabled {
-    color: $color-primary;
+    color: var(--ice-color-primary);
     opacity: 0.4;
   }
 }
