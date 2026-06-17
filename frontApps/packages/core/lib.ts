@@ -42,6 +42,7 @@ export {
 } from './src/components/search-table'
 
 export { default as Spin } from './src/components/spin'
+export { default as Card } from './src/components/card'
 export { type ImageDefine } from './src/components/image-selector/Resource'
 export * from './src/utils'
 export { default as useAddressSelector, type AddressData } from './src/hooks/useAddressSelector'
@@ -75,5 +76,4 @@ export { default as useAppStore, openSettings, closeSettings, initApp } from './
 
 // 系统页面
 export {default as LoginPage} from './src/views/login'
-export { default as TestPage } from './src/views/test'
 export { default as useECharts, createEChartsWidget } from './src/components/echarts'
