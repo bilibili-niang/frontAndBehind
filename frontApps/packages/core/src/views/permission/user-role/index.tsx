@@ -136,13 +136,13 @@ export default defineComponent({
         columns: [
           {
             title: '用户名',
-            dataIndex: 'username',
+            dataIndex: 'userName',
             width: 120
           },
           {
-            title: '手机号',
-            dataIndex: 'phoneNumber',
-            width: 120
+            title: '邮箱',
+            dataIndex: 'email',
+            width: 180
           },
           {
             title: '状态',
