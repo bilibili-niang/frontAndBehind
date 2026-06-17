@@ -34,15 +34,19 @@ class UploadController {
     try {
       const request = ctx.request as RequestWithFiles
       const files = request.files || {}
+      console.log('[Upload DEBUG] files keys:', Object.keys(files), 'file:', files.file, 'image:', files.image)
       const file: KoaBodyFile | KoaBodyFile[] | undefined = files.file || files.image
       const target: KoaBodyFile | undefined = Array.isArray(file) ? file[0] : file
 
       if (!target || !(target.filepath || target.path)) {
+        console.log('[Upload DEBUG] No file received. target:', target)
         ctx.body = ctxBody({ success: false, code: 400, msg: '未接收到文件，请使用字段名 file', data: null })
         return
       }
 
+      console.log('[Upload DEBUG] target.filepath:', target.filepath, 'target.path:', target.path)
       const result = uploadService.processSingleFile(target, ctx)
+      console.log('[Upload DEBUG] result:', JSON.stringify(result))
 
       ctx.body = ctxBody({
         success: true,
