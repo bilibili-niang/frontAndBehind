@@ -152,6 +152,9 @@ export default defineComponent({
                           avatar={avatar.value}
                           initials={initials.value}
                           menuItems={menuItems.value}
+                          v-slots={{
+                            infoRight: () => <ThemeToggle />
+                          }}
                         />
                       ) : null}
                     </div>
