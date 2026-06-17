@@ -13,6 +13,7 @@ import {
   scrollToTop
 } from '@/router/jump'
 import './LandingHeader.scss'
+import ThemeToggle from '../themeToggle'
 
 export default defineComponent({
   name: 'LandingHeader',
