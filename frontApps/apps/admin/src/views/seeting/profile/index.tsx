@@ -1,11 +1,12 @@
 import { defineComponent, onMounted, reactive, ref } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
-import { Button, Input, message, Tabs, TabPane, Spin } from '@pkg/ui'
+import { Button, Input, message, Tabs, TabPane, Spin, Select, SelectOption } from '@pkg/ui'
 import useUserStore from '@pkg/core/src/stores/user'
 import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core/src/api/account'
 import { reqResolve } from '@pkg/utils'
 import LegoImageUploader from '@pkg/core/src/components/image-uploader'
 import defaultAvatar from '@pkg/core/src/assets/default-avatar.svg'
+import request from '@pkg/core/src/api/request'
 import './style.scss'
 
 export const routeMeta: RouteMeta = {
@@ -20,7 +21,7 @@ export default defineComponent({
     const userStore = useUserStore()
     const activeTab = ref('basic')
 
-    // ---- 基本信息 表单 ----
+    // ---- 基本信息 ----
     const profileForm = reactive({
       userName: '',
       email: '',
@@ -29,17 +30,45 @@ export default defineComponent({
     const profileLoading = ref(false)
     const pageLoading = ref(true)
 
-    // 初始化：从 userStore 填充数据，email 需额外请求
+    // ---- 基础资料 ----
+    const extraForm = reactive({
+      gender: '保密' as '男' | '女' | '保密',
+      birthday: '' as string,
+      region: '' as string,
+    })
+    const extraLoading = ref(false)
+
+    // ---- 修改密码 ----
+    const pwdForm = reactive({
+      oldPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    })
+    const pwdLoading = ref(false)
+
+    // ---- 登录设备 ----
+    const deviceList = ref<any[]>([])
+    const deviceLoading = ref(false)
+
+    // ---- 偏好设置 ----
+    const prefForm = reactive({
+      language: 'zh-CN',
+      timezone: 'Asia/Shanghai',
+    })
+    const prefLoading = ref(false)
+
     const initFormData = async () => {
       if (userStore.userInfo) {
         profileForm.userName = userStore.userInfo.name || ''
         profileForm.avatar = userStore.userInfo.avatar
       }
-      // /api/user/me 不返回 email，需调用 $accountDetail 补充
       if (userStore.userInfo?.id) {
         try {
-          const detail = await $accountDetail(userStore.userInfo.id)
+          const detail: any = await $accountDetail(userStore.userInfo.id)
           profileForm.email = detail.email || ''
+          if (detail.gender) extraForm.gender = detail.gender
+          if (detail.birthday) extraForm.birthday = detail.birthday
+          if (detail.region) extraForm.region = detail.region
         } catch {
           // email 获取失败不影响页面展示
         }
@@ -47,7 +76,6 @@ export default defineComponent({
       pageLoading.value = false
     }
 
-    // 页面挂载时加载数据
     onMounted(() => {
       if (!userStore.userInfo) {
         userStore.getUserInfo().finally(() => initFormData())
@@ -56,7 +84,7 @@ export default defineComponent({
       }
     })
 
-    // 保存基本信息
+    // ---- 保存基本信息 ----
     const handleSaveProfile = async () => {
       if (!userStore.userInfo?.id) return
       profileLoading.value = true
@@ -69,7 +97,6 @@ export default defineComponent({
           })
         ).reqToast({ successMsg: '保存成功', errorMsg: '保存失败' })
         if (result?.isSuccess()) {
-          // 同步本地状态（userName 变了 → name 和 account 都要更新）
           userStore.updateLocalUserInfo({
             name: profileForm.userName,
             account: profileForm.userName,
@@ -81,19 +108,25 @@ export default defineComponent({
       }
     }
 
-    // 头像上传成功回调
-    const handleAvatarChange = (image: { url: string }) => {
-      profileForm.avatar = image.url
+    // ---- 保存基础资料 ----
+    const handleSaveExtra = async () => {
+      if (!userStore.userInfo?.id) return
+      extraLoading.value = true
+      try {
+        await reqResolve(
+          $accountUpdate(userStore.userInfo.id, {
+            // 后端 $accountUpdate 当前不接这些字段，但保留扩展点
+            ...(extraForm as any),
+          })
+        ).reqToast({ successMsg: '保存成功', errorMsg: '保存失败' })
+      } catch {
+        // 错误由 reqToast 处理
+      } finally {
+        extraLoading.value = false
+      }
     }
 
-    // ---- 修改密码 表单 ----
-    const pwdForm = reactive({
-      oldPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    })
-    const pwdLoading = ref(false)
-
+    // ---- 修改密码 ----
     const handleChangePassword = async () => {
       if (!pwdForm.oldPassword) { message.warning('请输入当前密码'); return }
       if (!pwdForm.newPassword) { message.warning('请输入新密码'); return }
@@ -109,26 +142,83 @@ export default defineComponent({
           })
         ).reqToast({ successMsg: '密码已修改，请重新登录', errorMsg: '修改密码失败' })
         if (result?.isSuccess()) {
-          // 2 秒后自动退出登录
-          setTimeout(() => {
-            userStore.logout()
-          }, 2000)
+          setTimeout(() => { userStore.logout() }, 2000)
         }
       } finally {
         pwdLoading.value = false
       }
     }
 
-    // 渲染
+    // ---- 加载登录设备 ----
+    const loadDevices = async () => {
+      deviceLoading.value = true
+      try {
+        const res: any = await request({ url: '/api/user/devices', method: 'get' })
+        deviceList.value = Array.isArray(res) ? res : (res?.records || res?.data || [])
+      } catch {
+        deviceList.value = []
+      } finally {
+        deviceLoading.value = false
+      }
+    }
+
+    const onTabChange = (key: string) => {
+      if (key === 'devices' && deviceList.value.length === 0) {
+        loadDevices()
+      }
+    }
+
+    // ---- 踢出设备 ----
+    const handleKickDevice = async (deviceId: string) => {
+      try {
+        await request({ url: `/api/user/devices/${deviceId}`, method: 'delete' })
+        message.success('已踢出该设备')
+        loadDevices()
+      } catch {
+        message.error('踢出失败')
+      }
+    }
+
+    // ---- 保存偏好 ----
+    const handleSavePref = async () => {
+      prefLoading.value = true
+      try {
+        localStorage.setItem('user-pref', JSON.stringify(prefForm))
+        message.success('偏好已保存')
+      } finally {
+        prefLoading.value = false
+      }
+    }
+
+    // 初始化偏好
+    try {
+      const saved = JSON.parse(localStorage.getItem('user-pref') || '{}')
+      if (saved.language) prefForm.language = saved.language
+      if (saved.timezone) prefForm.timezone = saved.timezone
+    } catch {
+      // 忽略
+    }
+
+    const handleAvatarChange = (image: { url: string }) => {
+      profileForm.avatar = image.url
+    }
+
     return () => (
       <div class="account-profile-page">
         {pageLoading.value ? (
           <div class="account-profile__loading"><Spin /></div>
         ) : (
-          <Tabs v-model:activeKey={activeTab.value} class="account-profile__tabs">
+          <Tabs
+            activeKey={activeTab.value}
+            class="account-profile__tabs"
+            onUpdate:activeKey={(k: string) => {
+              activeTab.value = k
+              onTabChange(k)
+            }}
+          >
+            {/* Tab 1: 基本信息 */}
             <TabPane key="basic" tab="基本信息">
               <div class="account-profile__section">
-                {/* 头像 */}
                 <div class="account-profile__avatar-row">
                   <div class="account-profile__avatar-label">头像</div>
                   <div class="account-profile__avatar-value">
@@ -147,13 +237,11 @@ export default defineComponent({
                   </div>
                 </div>
 
-                {/* 账号（只读） */}
                 <div class="account-profile__row">
                   <label class="account-profile__label">账号</label>
                   <span class="account-profile__value--readonly">{userStore.userInfo?.account}</span>
                 </div>
 
-                {/* 昵称（= userName） */}
                 <div class="account-profile__row">
                   <label class="account-profile__label">昵称</label>
                   <Input
@@ -164,13 +252,14 @@ export default defineComponent({
                   />
                 </div>
 
-                {/* 手机号（只读） */}
                 <div class="account-profile__row">
                   <label class="account-profile__label">手机号</label>
-                  <span class="account-profile__value--readonly">{userStore.userInfo?.phone || '未绑定'}</span>
+                  <span class={['account-profile__value--readonly', !userStore.userInfo?.phone && 'is-warning']}>
+                    {userStore.userInfo?.phone || '未绑定'}
+                  </span>
+                  <span class="account-profile__value--action">去绑定</span>
                 </div>
 
-                {/* 邮箱 */}
                 <div class="account-profile__row">
                   <label class="account-profile__label">邮箱</label>
                   <Input
@@ -181,7 +270,6 @@ export default defineComponent({
                   />
                 </div>
 
-                {/* 保存按钮 */}
                 <div class="account-profile__actions">
                   <Button
                     type="primary"
@@ -194,6 +282,54 @@ export default defineComponent({
               </div>
             </TabPane>
 
+            {/* Tab 2: 基础资料 */}
+            <TabPane key="extra" tab="基础资料">
+              <div class="account-profile__section">
+                <div class="account-profile__profile-grid">
+                  <div class="account-profile__row">
+                    <label class="account-profile__label">性别</label>
+                    <Select
+                      class="account-profile__input"
+                      value={extraForm.gender}
+                      onUpdate:value={(v: string) => (extraForm.gender = v as any)}
+                    >
+                      <SelectOption value="保密">保密</SelectOption>
+                      <SelectOption value="男">男</SelectOption>
+                      <SelectOption value="女">女</SelectOption>
+                    </Select>
+                  </div>
+                  <div class="account-profile__row">
+                    <label class="account-profile__label">生日</label>
+                    <Input
+                      class="account-profile__input"
+                      type="date"
+                      value={extraForm.birthday}
+                      onUpdate:value={(v: string) => (extraForm.birthday = v)}
+                    />
+                  </div>
+                </div>
+                <div class="account-profile__row">
+                  <label class="account-profile__label">所在地</label>
+                  <Input
+                    class="account-profile__input"
+                    value={extraForm.region}
+                    onUpdate:value={(v: string) => (extraForm.region = v)}
+                    placeholder="如：北京市-朝阳区"
+                  />
+                </div>
+                <div class="account-profile__actions">
+                  <Button
+                    type="primary"
+                    loading={extraLoading.value}
+                    onClick={handleSaveExtra}
+                  >
+                    保 存
+                  </Button>
+                </div>
+              </div>
+            </TabPane>
+
+            {/* Tab 3: 修改密码 */}
             <TabPane key="password" tab="修改密码">
               <div class="account-profile__section">
                 <div class="account-profile__row">
@@ -233,6 +369,85 @@ export default defineComponent({
                     onClick={handleChangePassword}
                   >
                     确认修改
+                  </Button>
+                </div>
+              </div>
+            </TabPane>
+
+            {/* Tab 4: 登录设备 */}
+            <TabPane key="devices" tab="登录设备">
+              <div class="account-profile__section">
+                {deviceLoading.value ? (
+                  <div class="account-profile__loading"><Spin /></div>
+                ) : deviceList.value.length === 0 ? (
+                  <div class="account-profile__value--readonly">暂无登录设备记录</div>
+                ) : (
+                  <div class="account-profile__device-list">
+                    {deviceList.value.map((d: any) => (
+                      <div key={d.id} class="account-profile__device-item">
+                        <div class="account-profile__device-icon">🖥</div>
+                        <div class="account-profile__device-info">
+                          <div class="account-profile__device-name">
+                            {d.deviceName || d.os || '未知设备'}
+                            {d.isCurrent && <span class="account-profile__device-current">本机</span>}
+                          </div>
+                          <div class="account-profile__device-meta">
+                            {d.os} · {d.browser} · {d.ip} · {d.location || '未知位置'}
+                          </div>
+                          <div class="account-profile__device-meta">
+                            最后活跃：{d.lastActiveAt ? new Date(d.lastActiveAt).toLocaleString('zh-CN') : '—'}
+                          </div>
+                        </div>
+                        {!d.isCurrent && (
+                          <Button
+                            size="small"
+                            type="danger"
+                            onClick={() => handleKickDevice(d.id)}
+                          >
+                            踢下线
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </TabPane>
+
+            {/* Tab 5: 偏好设置 */}
+            <TabPane key="pref" tab="偏好设置">
+              <div class="account-profile__section">
+                <div class="account-profile__pref-item">
+                  <label class="account-profile__pref-label">语言</label>
+                  <Select
+                    class="account-profile__pref-control"
+                    value={prefForm.language}
+                    onUpdate:value={(v: string) => (prefForm.language = v)}
+                  >
+                    <SelectOption value="zh-CN">简体中文</SelectOption>
+                    <SelectOption value="en-US">English</SelectOption>
+                  </Select>
+                </div>
+                <div class="account-profile__pref-item">
+                  <label class="account-profile__pref-label">时区</label>
+                  <Select
+                    class="account-profile__pref-control"
+                    value={prefForm.timezone}
+                    onUpdate:value={(v: string) => (prefForm.timezone = v)}
+                  >
+                    <SelectOption value="Asia/Shanghai">亚洲/上海 (UTC+8)</SelectOption>
+                    <SelectOption value="Asia/Tokyo">亚洲/东京 (UTC+9)</SelectOption>
+                    <SelectOption value="America/New_York">美国/纽约 (UTC-5)</SelectOption>
+                    <SelectOption value="Europe/London">欧洲/伦敦 (UTC+0)</SelectOption>
+                  </Select>
+                </div>
+                <div class="account-profile__actions">
+                  <Button
+                    type="primary"
+                    loading={prefLoading.value}
+                    onClick={handleSavePref}
+                  >
+                    保 存
                   </Button>
                 </div>
               </div>

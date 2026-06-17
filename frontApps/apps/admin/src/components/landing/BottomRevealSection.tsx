@@ -28,7 +28,7 @@ export default defineComponent({
         desc: '10,000+ 用户正在使用'
       },
       {
-        icon: 'shield',
+        icon: 'box',
         title: '隐私保护',
         desc: '本地加密存储，隐私数据自主可控'
       }

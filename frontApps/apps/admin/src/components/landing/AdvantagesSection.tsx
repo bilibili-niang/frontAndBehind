@@ -15,7 +15,7 @@ const advantages: AdvantageItem[] = [
     description: '三步完成简历制作：选择模板 → 编辑内容 → 导出下载，无需任何设计基础，轻松上手'
   },
   {
-    icon: 'lock',
+    icon: 'box',
     title: '数据安全保障',
     description: '所有数据本地加密存储，隐私数据完全自主可控，支持手动删除所有数据'
   }
