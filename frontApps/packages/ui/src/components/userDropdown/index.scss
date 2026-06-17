@@ -88,6 +88,13 @@
   text-overflow: ellipsis;
 }
 
+.user-dropdown__info-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .user-dropdown__divider {
   height: 1px;
   background: var(--color-border-base);

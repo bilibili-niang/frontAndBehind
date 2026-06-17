@@ -17,5 +17,5 @@ export const routeMeta: RouteMeta = {
   title: '设置',
   icon: 'seeting',
   order: 99,
-  redirect: '/seeting/account'
+  redirect: '/seeting/profile'
 }

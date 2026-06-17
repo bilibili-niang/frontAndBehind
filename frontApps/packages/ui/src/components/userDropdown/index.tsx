@@ -1,21 +1,13 @@
 import { defineComponent } from 'vue'
-import { Popover, Icon, Button } from '@pkg/ui'
+import Popover from '../popover'
+import Icon from '../icon'
+import Button from '../button'
 import './index.scss'
 
 interface MenuItem {
   label: string
   onClick: () => void
   danger?: boolean
-}
-
-interface Props {
-  userName?: string
-  avatar?: string | null
-  initials?: string
-  menuItems?: MenuItem[]
-  showLoginRegister?: boolean
-  onLogin?: () => void
-  onRegister?: () => void
 }
 
 export default defineComponent({
@@ -49,6 +41,11 @@ export default defineComponent({
                     <div class="user-dropdown__detail">
                       <span class="user-dropdown__name">{props.userName}</span>
                     </div>
+                    {slots.infoRight ? (
+                      <div class="user-dropdown__info-right">
+                        {slots.infoRight()}
+                      </div>
+                    ) : null}
                   </div>
                   <div class="user-dropdown__divider" />
                   {props.menuItems.map((item, index) => (

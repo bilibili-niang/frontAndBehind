@@ -1,0 +1,49 @@
+/**
+ * 主题切换开关
+ * 封装 @pkg/ui 的 ThemeSwitch,绑定 admin 项目事实标准 applyTheme
+ * 用于用户下拉菜单 info 行右侧,深色/浅色一键切换
+ */
+import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { message, ThemeSwitch } from '@pkg/ui'
+import { applyTheme } from '@/composables/theme'
+import './style.scss'
+
+export default defineComponent({
+  name: 'ThemeToggle',
+  setup() {
+    /**
+     * 初始从 DOM 读取,确保下拉菜单首次打开时开关状态与实际主题一致
+     */
+    const isDark = ref<boolean>(document.documentElement.getAttribute('theme') === 'dark')
+
+    /**
+     * 同步外部主题变更(由 setThemeMode / applyTheme 派发的 theme-change 事件)
+     */
+    const syncFromDom = (): void => {
+      isDark.value = document.documentElement.getAttribute('theme') === 'dark'
+    }
+
+    onMounted(() => window.addEventListener('theme-change', syncFromDom))
+    onBeforeUnmount(() => window.removeEventListener('theme-change', syncFromDom))
+
+    /**
+     * 点击开关触发主题切换
+     * applyTheme 会写 DOM attribute、localStorage 并派发 theme-change
+     */
+    const onChange = (checked: boolean): void => {
+      const mode: 'dark' | 'light' = checked ? 'dark' : 'light'
+      applyTheme(mode)
+      message.success(mode === 'dark' ? '已切换深色模式' : '已切换浅色模式')
+    }
+
+    return () => (
+      <div class="theme-toggle" title={isDark.value ? '切换为浅色模式' : '切换为深色模式'}>
+        <ThemeSwitch
+          size="small"
+          checked={isDark.value}
+          onChange={onChange}
+        />
+      </div>
+    )
+  }
+})

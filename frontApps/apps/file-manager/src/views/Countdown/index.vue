@@ -180,7 +180,6 @@ import {
   ClockCircleOutlined,
   InfoCircleOutlined
 } from '@ant-design/icons-vue'
-import { message } from '@pkg/ui'
 import { configApi } from '@/api'
 import dayjs from 'dayjs'
 

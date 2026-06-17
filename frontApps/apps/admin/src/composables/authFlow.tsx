@@ -98,6 +98,10 @@ function ensureModal() {
   ctrl = useModal({
     title: '登录',
     width: 420,
+    afterClose: () => {
+      // 弹窗关闭后重置 ctrl，下次调用时会重新创建
+      ctrl = null
+    },
     content: () => (
       <form
         onSubmit={(e) => {
@@ -229,6 +233,10 @@ export function ensureRegisterModal() {
   registerCtrl = useModal({
     title: '注册账号',
     width: 420,
+    afterClose: () => {
+      // 弹窗关闭后重置 registerCtrl，下次调用时会重新创建
+      registerCtrl = null
+    },
     content: () => (
       <form
         onSubmit={(e) => {
@@ -320,15 +328,12 @@ export function ensureRegisterModal() {
 export const registerVisible = ref(false)
 
 export function openLoginModal() {
-  try {
-    // 重置登录成功提示标志
-    hasShownSuccess = false
-    pendingUserName.value = ''
-    ensureModal()?.open()
-    loginVisible.value = true
-  } catch (e) {
-    throw new Error(e)
-  }
+  // 重置登录成功提示标志
+  hasShownSuccess = false
+  pendingUserName.value = ''
+  // ensureModal() 内部 useModal() 会自动打开弹窗，无需调用 open()
+  ensureModal()
+  loginVisible.value = true
 }
 
 export function closeLoginModal() {

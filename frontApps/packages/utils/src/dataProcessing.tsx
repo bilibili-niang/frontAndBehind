@@ -1,7 +1,6 @@
 // 数据处理逻辑
-
-import { message, Modal } from '@pkg/ui'
-import { useRequestErrorMessage } from '@pkg/core'
+// 注意:为避免与 @pkg/ui / @pkg/core 形成 ESM 循环依赖,
+// 这里改为函数内 dynamic import,模块加载时不再触发反向依赖
 
 /**
  * 通用修改状态,不止是修改状态,还可以修改其他字段
@@ -10,7 +9,16 @@ import { useRequestErrorMessage } from '@pkg/core'
  * @param requestFunction 请求函数
  * @param refresh 一般是刷新 请求结束后的function
  */
-export const commonUpdate = (recordId: string, v: boolean | object, requestFunction: Function, refresh?: Function) => {
+export const commonUpdate = async (
+  recordId: string,
+  v: boolean | object,
+  requestFunction: Function,
+  refresh?: Function
+) => {
+  const [{ message }, { useRequestErrorMessage }] = await Promise.all([
+    import('@pkg/ui'),
+    import('@pkg/core')
+  ])
   requestFunction(
     recordId,
     typeof v === 'object'
@@ -38,7 +46,7 @@ export const commonUpdate = (recordId: string, v: boolean | object, requestFunct
  * @param deleteRequest 删除请求函数
  * @param refresh 刷新
  */
-export const commonDelete = (
+export const commonDelete = async (
   record: {
     name: string
     id: string
@@ -48,6 +56,10 @@ export const commonDelete = (
   deleteRequest: Function,
   refresh: Function
 ) => {
+  const [{ message, Modal }, { useRequestErrorMessage }] = await Promise.all([
+    import('@pkg/ui'),
+    import('@pkg/core')
+  ])
   const tip = record.tip || '删除'
   Modal.confirm({
     title: `是否确认${tip}`,

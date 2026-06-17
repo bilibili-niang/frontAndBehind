@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
+import { useLoginGuard } from '@pkg/core'
 import { jumpCreateResume, jumpTemplate } from '@/router/jump'
 import './TemplatesSection.scss'
 
@@ -19,6 +20,8 @@ const templates: TemplateItem[] = [
 export default defineComponent({
   name: 'TemplatesSection',
   setup() {
+    const { requireLogin } = useLoginGuard()
+
     return () => (
       <section class="templates-section" id="templates">
         <div class="templates-section__inner">
@@ -44,7 +47,7 @@ export default defineComponent({
                     type="primary"
                     size="small"
                     variant="outlined"
-                    onClick={jumpCreateResume}
+                    onClick={() => requireLogin(() => jumpCreateResume())}
                   >
                     使用此模板
                   </Button>
@@ -53,7 +56,7 @@ export default defineComponent({
             ))}
           </div>
           <div class="templates-section__more" data-animate="fade-up" data-animate-delay="500">
-            <Button variant="text" onClick={jumpTemplate}>
+            <Button variant="text" onClick={() => requireLogin(() => jumpTemplate())}>
               查看更多模板 →
             </Button>
           </div>
