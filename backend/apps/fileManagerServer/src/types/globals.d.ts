@@ -29,8 +29,6 @@ declare module '@behind/common' {
   export function getFileManagerDatabasePath(currentDir?: string): string;
 
   export function getFileManagerConfigPath(currentDir?: string): string;
-
-  export function ensureMySqlDatabaseExists(config: any): Promise<void>;
 }
 
 declare module '@koa/cors';

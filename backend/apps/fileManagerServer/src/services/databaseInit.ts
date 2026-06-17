@@ -2,7 +2,7 @@
  * databaseInit.ts
  *
  * 数据库数据初始化服务
- * 负责 MySQL 数据库的数据准备工作，包括：
+ * 负责数据库的数据准备工作，包括：
  * 1. 确保数据库存在
  * 2. 补建前缀索引
  * 3. 种子数据初始化（使用 Sequelize 模型，不写 raw SQL）
@@ -11,9 +11,7 @@
  *       此处只做数据层面的初始化。种子数据全部通过 Sequelize 模型操作。
  */
 
-import {
-  ensureMySqlDatabaseExists,
-} from '@behind/common'
+import mysql from 'mysql2/promise'
 import { DataType } from 'sequelize-typescript'
 import { initSequelize } from '../config/sequelize'
 import FileOpenConfig from '../schema/fileOpenConfig'
@@ -116,7 +114,19 @@ async function seedDefaultData(): Promise<void> {
 
 export async function ensureDatabase(): Promise<void> {
   const dbConfig = getDbConfig()
-  await ensureMySqlDatabaseExists(dbConfig)
+  const conn = await mysql.createConnection({
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password,
+  })
+  try {
+    await conn.execute(
+      `CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    )
+  } finally {
+    await conn.end()
+  }
 }
 
 export async function initializeDatabase(): Promise<void> {
