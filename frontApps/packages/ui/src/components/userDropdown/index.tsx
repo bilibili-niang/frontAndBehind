@@ -33,10 +33,16 @@ export default defineComponent({
                   <div class="user-dropdown__info">
                     <div class="user-dropdown__avatar">
                       {props.avatar ? (
-                        <img src={props.avatar} alt="avatar" />
-                      ) : (
-                        <span class="user-dropdown__initials">{props.initials}</span>
-                      )}
+                        <img
+                          src={props.avatar}
+                          alt="avatar"
+                          onError={(e) => {
+                            ;(e.target as HTMLImageElement).style.display = 'none'
+                            ;(e.target as HTMLImageElement).nextElementSibling?.classList.remove('user-dropdown__initials--hidden')
+                          }}
+                        />
+                      ) : null}
+                      <span class={['user-dropdown__initials', props.avatar ? 'user-dropdown__initials--hidden' : '']}>{props.initials}</span>
                     </div>
                     <div class="user-dropdown__detail">
                       <span class="user-dropdown__name">{props.userName}</span>
@@ -78,10 +84,16 @@ export default defineComponent({
         <button class="user-dropdown__trigger" aria-label="用户菜单">
           <div class="user-dropdown__avatar">
             {props.avatar ? (
-              <img src={props.avatar} alt="avatar" />
-            ) : (
-              <span class="user-dropdown__initials">{props.initials}</span>
-            )}
+              <img
+                src={props.avatar}
+                alt="avatar"
+                onError={(e) => {
+                  ;(e.target as HTMLImageElement).style.display = 'none'
+                  ;(e.target as HTMLImageElement).nextElementSibling?.classList.remove('user-dropdown__initials--hidden')
+                }}
+              />
+            ) : null}
+            <span class={['user-dropdown__initials', props.avatar ? 'user-dropdown__initials--hidden' : '']}>{props.initials}</span>
           </div>
           <Icon name="down-solid" class="user-dropdown__caret" />
         </button>

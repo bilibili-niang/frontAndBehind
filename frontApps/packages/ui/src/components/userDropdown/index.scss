@@ -40,6 +40,10 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text-secondary);
+
+  &--hidden {
+    display: none;
+  }
 }
 
 .user-dropdown__caret {

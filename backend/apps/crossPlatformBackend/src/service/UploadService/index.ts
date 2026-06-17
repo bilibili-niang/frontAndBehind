@@ -51,9 +51,8 @@ export class UploadService {
   /**
    * 构建公共访问 URL
    */
-  buildPublicUrl(ctx: Context, filename: string): string {
-    const origin = ctx.origin || `${ctx.protocol}://${ctx.host}`
-    return `${origin}/upload/${filename}`
+  buildPublicUrl(_ctx: Context, filename: string): string {
+    return `/upload/${filename}`
   }
 
   /**
