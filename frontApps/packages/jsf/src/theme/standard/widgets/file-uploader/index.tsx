@@ -68,7 +68,7 @@ export default defineComponent({
       formData.append('files', file)
       try {
         await request({
-          url: '/api/upload/batch',
+          url: '/upload/batch',
           method: 'POST',
           timeout: 30 * 1000 * 60,
           headers: {
