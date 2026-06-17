@@ -9,14 +9,12 @@ import {
   normalizePaginationQuery
 } from '@behind/common'
 import {
-  DatabaseService
-} from '../../services/databaseService'
-import {
   FileService
 } from '../../services/fileService'
 import {
-  FavoriteRepository
-} from '../../repository/favoriteRepository'
+  fileFavoriteSequelizeRepo,
+  mockRouteSequelizeRepo,
+} from '../../repository/sequelize'
 import {
   NotificationService
 } from '../../services/notificationService'
@@ -28,9 +26,7 @@ const OkRes = z.object({
 })
 
 class CompatibilityKoaController {
-  private db = new DatabaseService()
   private fileService = FileService.getInstance()
-  private favoriteRepo = new FavoriteRepository(this.db)
   private notificationService = new NotificationService()
   
   @routeConfig({
@@ -87,7 +83,7 @@ class CompatibilityKoaController {
   @responses(OkRes)
   async checkFavorite(ctx: Context) {
     const targetPath = String((ctx.query as any)?.path || '')
-    const favorites = await this.favoriteRepo.findAll()
+    const favorites = (await fileFavoriteSequelizeRepo.findAll()).records
     const isFavorited = favorites.some((item) => String(item.path || '') === targetPath)
     ctx.body = {
       success: true,
@@ -111,7 +107,7 @@ class CompatibilityKoaController {
   @responses(OkRes)
   async updateMockRouteByKey(ctx: Context, args: any) {
     const payload = args.body || {}
-    await this.db.updateMockRoute(payload.oldMethod, payload.oldPath, payload.method, payload.path, payload.response)
+    await mockRouteSequelizeRepo.upsertRecord(payload.method, payload.path, payload.response)
     ctx.body = {
       success: true,
       message: 'Route updated successfully'
@@ -131,7 +127,7 @@ class CompatibilityKoaController {
   @responses(OkRes)
   async deleteMockRouteByKey(ctx: Context, args: any) {
     const payload = args.body || {}
-    await this.db.deleteMockRoute(payload.method, payload.path)
+    await mockRouteSequelizeRepo.deleteByMethodAndPath(payload.method, payload.path)
     ctx.body = {
       success: true,
       message: 'Route deleted successfully'

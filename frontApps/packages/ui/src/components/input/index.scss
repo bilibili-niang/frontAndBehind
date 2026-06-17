@@ -1,40 +1,61 @@
+/*
+ * Input 组件二次封装样式
+ * 遵循 style-writing + css-variable-reference skill 规范
+ * 主题色随主色(--ice-color-primary)自动变化
+ */
 .#{$prefix}-input,
 .#{$prefix}-input-affix-wrapper {
-  border-radius: $ui-border-radius;
-  border-color: var(--color-border-base);
-  color: $color-text-base;
-  padding: 0 8px;
-  height: $jsf-ui-component-height;
-  background-color: var(--ice-color-bg-300);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--spacing-md);
+  height: var(--ui-component-height);
+  background-color: var(--ui-bg);
+  color: var(--color-text-base);
+  border: 1px solid var(--color-border-base);
   box-shadow: var(--ui-shadow-soft);
-  &:hover,
-  &:focus {
-    background-color: var(--ice-color-bg-200);
-    border-color: var(--color-border-secondary);
+  transition:
+    border-color var(--default-transition-duration) var(--ease-out),
+    box-shadow var(--default-transition-duration) var(--ease-out),
+    background-color var(--default-transition-duration) var(--ease-out);
+
+  &:hover:not(:disabled):not(.#{$prefix}-input-affix-wrapper-disabled):not(.#{$prefix}-input-disabled) {
+    border-color: var(--ice-color-primary-300);
+    background-color: var(--ice-color-bg-300);
     box-shadow: var(--ui-shadow-soft-hover);
   }
-}
-.#{$prefix}-input-affix-wrapper:not(.#{$prefix}-input-affix-wrapper-disabled) {
-  &:hover {
-    background-color: var(--ice-color-bg-200);
-    border-color: var(--color-border-secondary);
-  }
-}
-.#{$prefix}-input,
-.#{$prefix}-input-affix-wrapper {
+
   &:focus,
   &-focused {
-    border-color: $ui-border-color-focus !important;
-    box-shadow: $ui-wave;
-    border-inline-end-width: 1px;
+    border-color: var(--ice-color-primary);
+    background-color: var(--ice-color-bg-300);
+    box-shadow: 0 0 0 3px var(--ice-color-primary-01);
     outline: 0;
   }
 }
-.#{$prefix}-input-affix-wrapper .#{$prefix}-input {
-  background: none;
-  height: calc($jsf-ui-component-height - 2px);
+
+.#{$prefix}-input-affix-wrapper:not(.#{$prefix}-input-affix-wrapper-disabled) {
+  &:hover {
+    border-color: var(--ice-color-primary-300);
+  }
 }
+
+.#{$prefix}-input-disabled,
+.#{$prefix}-input[disabled],
+.#{$prefix}-input-affix-wrapper-disabled {
+  background-color: var(--ice-color-bg-100);
+  color: var(--color-text-disabled);
+  border-color: var(--color-border-secondary);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.#{$prefix}-input-affix-wrapper .#{$prefix}-input {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  height: calc(var(--ui-component-height) - 2px);
+}
+
 .#{$prefix}-input::placeholder,
 .#{$prefix}-input-placeholder {
-  color: $color-text-disabled;
+  color: var(--color-text-secondary);
 }

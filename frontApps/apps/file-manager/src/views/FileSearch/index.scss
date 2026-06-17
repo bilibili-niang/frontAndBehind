@@ -59,11 +59,8 @@
 
 .fm-search-table-wrapper {
   &--grid {
-    .btp__table {
-      display: none !important;
-    }
-
-    .btp__table-container {
+    // Ant Table 渲染为 ant-table-wrapper，隐藏整个表格区域
+    .st-table-inner {
       display: none !important;
     }
   }

@@ -1,11 +1,19 @@
 import fs from 'fs/promises'
-import path from 'path'
-import {
-  closeMySqlPool,
-  createMySqlPool,
-  getFileManagerConfigPath,
-  queryOne
-} from '@behind/common'
+import { Sequelize, fn, col, ModelStatic } from 'sequelize'
+import { getFileManagerConfigPath } from '@behind/common'
+import File from '../schema/file'
+import FileContent from '../schema/fileContent'
+import FileAccessHistory from '../schema/fileAccessHistory'
+import SearchHistory from '../schema/searchHistory'
+import DebugLog from '../schema/debugLog'
+import DevErrorLog from '../schema/devErrorLog'
+import CalculatorHistory from '../schema/calculatorHistory'
+import QrcodeHistory from '../schema/qrcodeHistory'
+import Countdown from '../schema/countdown'
+import MockRoute from '../schema/mockRoute'
+import ApiDoc from '../schema/apiDoc'
+import NotificationMessage from '../schema/notificationMessage'
+import FileThumbnail from '../schema/fileThumbnail'
 
 export interface Config {
   mysql: {
@@ -26,6 +34,23 @@ export interface Config {
 }
 
 const CONFIG_FILE = getFileManagerConfigPath()
+
+// 统计表映射：模型类 → 导出时的表名列名
+const TABLE_MODELS: Array<{ tableName: string; model: ModelStatic<any> }> = [
+  { tableName: 'files', model: File },
+  { tableName: 'file_contents', model: FileContent },
+  { tableName: 'file_access_history', model: FileAccessHistory },
+  { tableName: 'search_history', model: SearchHistory },
+  { tableName: 'debug_logs', model: DebugLog },
+  { tableName: 'dev_error_logs', model: DevErrorLog },
+  { tableName: 'calculator_history', model: CalculatorHistory },
+  { tableName: 'qrcode_history', model: QrcodeHistory },
+  { tableName: 'countdowns', model: Countdown },
+  { tableName: 'mock_routes', model: MockRoute },
+  { tableName: 'api_docs', model: ApiDoc },
+  { tableName: 'notification_messages', model: NotificationMessage },
+  { tableName: 'file_thumbnails', model: FileThumbnail },
+]
 
 export class ConfigService {
   async loadConfig(): Promise<Config | null> {
@@ -62,38 +87,23 @@ export class ConfigService {
     password: string;
     database: string;
   }): Promise<boolean> {
-    const poolName = '__fm_test_connection__'
+    let tempSeq: Sequelize | null = null
     try {
-      createMySqlPool(
-        {
-          host: config.host,
-          port: config.port,
-          user: config.username,
-          password: config.password,
-          database: config.database,
-          waitForConnections: true,
-          connectionLimit: 1,
-          queueLimit: 0
-        },
-        poolName
-      )
-
-      const row = await queryOne<{ ok: number }>('SELECT 1 AS ok', [], {
-        poolName,
-        module: 'configService',
-        sqlName: 'test-database-connection'
+      tempSeq = new Sequelize(config.database, config.username, config.password, {
+        dialect: 'mysql',
+        host: config.host,
+        port: config.port,
+        logging: false,
       })
-
-      await closeMySqlPool(poolName)
-      return Number(row?.ok) === 1
+      await tempSeq.authenticate()
+      return true
     } catch (error) {
-      try {
-        await closeMySqlPool(poolName)
-      } catch {
-        // ignore close errors
-      }
       console.error('Database connection test failed:', error)
       return false
+    } finally {
+      if (tempSeq) {
+        await tempSeq.close()
+      }
     }
   }
 
@@ -107,53 +117,31 @@ export class ConfigService {
     tableCounts: Record<string, number>
     lastIndexed: string | null
   }> {
-    // 获取数据库文件路径
     const dbConfig = process.env.FM_DB_NAME || 'superutils_file_manager'
     const dbHost = process.env.FM_DB_HOST || '127.0.0.1'
     const dbPort = process.env.FM_DB_PORT || '3306'
 
-    // MySQL 的数据文件通常在 /var/lib/mysql 或 C:\ProgramData\MySQL 等位置
-    // 这里返回连接信息而不是文件路径
     const dbPath = `${dbHost}:${dbPort}/${dbConfig}`
-
-    // 获取表统计
     const tableCounts: Record<string, number> = {}
 
-    try {
-      const tables = [
-        'files', 'file_contents', 'file_access_history',
-        'search_history', 'debug_logs', 'dev_error_logs',
-        'calculator_history', 'qrcode_history', 'countdown',
-        'mock_routes', 'api_docs', 'notification_messages',
-        'file_thumbnails'
-      ]
-
-      for (const table of tables) {
-        try {
-          const result = await queryOne<{ count: number }>(
-            `SELECT COUNT(*) as count FROM \`${table}\``,
-            [],
-            { poolName: 'default', module: 'configService', sqlName: `count-${table}` }
-          )
-          tableCounts[table] = Number(result?.count) || 0
-        } catch {
-          // 表可能不存在
-          tableCounts[table] = 0
-        }
+    // 获取表统计（使用 Sequelize 模型 count）
+    for (const { tableName, model } of TABLE_MODELS) {
+      try {
+        const count = await (model as ModelStatic<any>).count()
+        tableCounts[tableName] = count as number
+      } catch {
+        tableCounts[tableName] = 0
       }
-    } catch (error) {
-      console.error('Failed to get table counts:', error)
     }
 
     // 获取最后索引时间（files 表中 modified_time 的最大值）
     let lastIndexed: string | null = null
     try {
-      const lastRow = await queryOne<{ last_indexed: string | null }>(
-        'SELECT MAX(modified_time) as last_indexed FROM files WHERE modified_time IS NOT NULL',
-        [],
-        { poolName: 'default', module: 'configService', sqlName: 'last-indexed-time' }
-      )
-      lastIndexed = lastRow?.last_indexed ?? null
+      const result = await (File as ModelStatic<any>).findOne({
+        attributes: [[fn('MAX', col('modified_time')), 'last_indexed']],
+        raw: true,
+      })
+      lastIndexed = (result as any)?.last_indexed ?? null
     } catch (error) {
       console.error('Failed to get last indexed time:', error)
     }

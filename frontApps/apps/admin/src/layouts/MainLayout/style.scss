@@ -173,6 +173,11 @@
 .main-layout .topbar-spacer {
   flex: 1;
 }
+.main-layout .topbar-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .main-layout .topbar-btn {
   display: inline-flex;
   align-items: center;

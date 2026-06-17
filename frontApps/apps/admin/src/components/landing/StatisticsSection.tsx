@@ -7,9 +7,9 @@ interface StatItem {
 }
 
 const stats: StatItem[] = [
-  { value: '10,000+', label: '注册用户' },
-  { value: '50,000+', label: '简历总数' },
-  { value: '1,000+', label: '模板数量' }
+  { value: 'only one', label: '注册用户' },
+  { value: '不止1份', label: '简历总数' },
+  { value: '有好多个', label: '模板数量' }
 ]
 
 export default defineComponent({

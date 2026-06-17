@@ -1,0 +1,11 @@
+/*
+ * 主题切换开关容器
+ * 用于下拉菜单 info 行右侧,提供点击区域扩展与垂直居中
+ */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--spacing);
+  cursor: pointer;
+  flex-shrink: 0;
+}

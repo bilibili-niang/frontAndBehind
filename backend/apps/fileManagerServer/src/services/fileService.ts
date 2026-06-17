@@ -230,13 +230,21 @@ export class FileService {
     indexedFiles: number;
     lastIndexed: string | null;
   }> {
-    return fileContentSequelizeRepo.getContentIndexStats()
+    const stats = await fileContentSequelizeRepo.getContentIndexStats()
+    return {
+      totalFiles: stats.totalIndexed,
+      indexedFiles: stats.totalWithContent,
+      lastIndexed: stats.lastIndexedAt instanceof Date
+        ? stats.lastIndexedAt.toISOString()
+        : (stats.lastIndexedAt as string | null),
+    }
   }
 
   // 获取文件统计
   async getFileCounts(): Promise<FileCounts> {
     const counts = await fileSequelizeRepo.getCountsByCategory()
-    return counts
+    const other = Object.values(counts).reduce((sum, v) => sum + (v as number), 0) - (counts.all || 0)
+    return { ...counts, other: Math.max(other, 0) } as FileCounts
   }
 
   // 开始索引 - 立即返回，在后台运行

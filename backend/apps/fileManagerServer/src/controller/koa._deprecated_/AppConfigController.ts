@@ -1,10 +1,8 @@
 import { routeConfig, responses, body, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ConfigService } from '../../services/configService'
-import { AppConfigDomainService } from '../../services/appConfig'
 import { appConfigService } from '../../services/appConfigService'
 import { searchHistorySequelizeRepo } from '../../repository/sequelize'
-import { statsRepository } from '../../repository/statsRepository'
 import type { PageRequest } from '../../types/pagination'
 
 function parsePageRequest(query: any): PageRequest {
@@ -32,9 +30,6 @@ const FILE_SEARCH_EXTRA_SETTINGS_KEY = 'file_search_extra_settings'
  */
 class AppConfigController {
   private configService = new ConfigService()
-  private appConfigDomainService = new AppConfigDomainService(
-    new (require('../../repository/appConfigRepository').AppConfigRepository)()
-  )
 
   /** ========= 通用配置 ========= */
 
@@ -244,7 +239,7 @@ class AppConfigController {
   })
   @responses(OkRes)
   async getFileSearchExtraSettings(ctx: Context) {
-    const data = await this.appConfigDomainService.getFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)
+    const data = await appConfigService.getFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)
     ctx.body = { success: true, data }
   }
 
@@ -258,7 +253,7 @@ class AppConfigController {
   @body(z.object({}).passthrough())
   @responses(OkRes)
   async saveFileSearchExtraSettings(ctx: Context, args: any) {
-    await this.appConfigDomainService.saveFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY, args.body || {})
+    await appConfigService.saveFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY, args.body || {})
     ctx.body = { success: true, message: 'File search extra settings saved' }
   }
 
@@ -271,7 +266,7 @@ class AppConfigController {
   })
   @responses(OkRes)
   async deleteFileSearchExtraSettings(ctx: Context) {
-    await this.appConfigDomainService.deleteFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)
+    await appConfigService.deleteFileSearchExtraSettings(FILE_SEARCH_EXTRA_SETTINGS_KEY)
     ctx.body = { success: true, message: 'File search extra settings deleted' }
   }
 
@@ -296,7 +291,7 @@ class AppConfigController {
   @routeConfig({ method: 'get', path: '/config/database/stats', summary: '获取数据库统计', tags: ['config'] })
   @responses(OkRes)
   async getDatabaseStats(ctx: Context) {
-    const stats = await statsRepository.getDatabaseStats()
+    const stats = await appConfigService.getDatabaseStats()
     ctx.body = { success: true, data: { stats } }
   }
 
@@ -305,7 +300,7 @@ class AppConfigController {
   @body(z.object({}).passthrough())
   @responses(OkRes)
   async maintainDatabase(ctx: Context, args: any) {
-    const result = await statsRepository.maintainDatabase(args.body || {})
+    const result = await appConfigService.maintainDatabase(args.body || {})
     ctx.body = { success: true, data: { result }, message: 'Database maintenance completed' }
   }
 }

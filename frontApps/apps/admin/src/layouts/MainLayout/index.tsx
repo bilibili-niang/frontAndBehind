@@ -2,12 +2,13 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { jumpLanding } from '@/router/jump'
+import { jumpLanding, jumpMyResume, jumpSettingAccount, jumpWelcome } from '@/router/jump'
 import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
-import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
+import { ROUTE_META_PURE_INTERFACE, useLoginGuard } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
+import ThemeToggle from '../../components/themeToggle'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
 export default defineComponent({
@@ -16,6 +17,7 @@ export default defineComponent({
       const auth = useAuthStore()
       const route = useRoute()
       const r = useRouter()
+      const { requireLogin } = useLoginGuard()
       const expanded = ref<Record<string, boolean>>({})
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
@@ -53,6 +55,9 @@ export default defineComponent({
       }
 
       const menuItems = computed(() => [
+        { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
+        { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
+        { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
         { label: '退出登录', onClick: onLogout, danger: true },
       ])
 
@@ -134,12 +139,11 @@ export default defineComponent({
                   }}/>
                   {pureInterface.value ? <RenderHeader/>
                     :
-                    <div>
+                    <div class="topbar-user-actions">
                       <Button
                         onClick={() => {
                           openSettings()
-                        }}
-                        style={{ marginRight: '8px' }}>
+                        }}>
                         <Icon name="seeting"/>
                       </Button>
                       {auth.isLogin ? (

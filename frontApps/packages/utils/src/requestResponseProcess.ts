@@ -3,7 +3,9 @@
  * 统一处理 API 响应，支持链式调用和自动 toast 提示
  */
 
-import { message } from '@pkg/ui'
+// 注意:为避免与 @pkg/ui 形成 ESM 循环依赖,这里改为函数内 dynamic import,
+// 模块加载时不再触发反向依赖
+const getMessage = () => import('@pkg/ui').then((m) => m.message)
 
 /**
  * API 响应基础格式
@@ -186,14 +188,16 @@ export function reqResolve<T = any>(apiPromise: Promise<ApiResponse<T>>): ReqRes
     const { successMsg = '操作成功', errorMsg = '操作失败', showSuccess = true } = options
 
     return promise
-      .then((chain) => {
+      .then(async (chain) => {
         if (showSuccess && successMsg !== '') {
+          const message = await getMessage()
           message.success(successMsg)
         }
         return chain
       })
-      .catch((err: any) => {
+      .catch(async (err: any) => {
         const msg = err?.message || getErrorMessage(err) || errorMsg
+        const message = await getMessage()
         message.error(msg)
         return null as any
       }) as Promise<ResponseChain<T> | null>
@@ -235,6 +239,7 @@ export async function reqResolveSimple<T = any>(
   options: ReqResolveOptions = {}
 ): Promise<T | null> {
   const { successMsg = '操作成功', errorMsg = '操作失败', showSuccess = true } = options
+  const message = await getMessage()
 
   try {
     const res = await apiPromise

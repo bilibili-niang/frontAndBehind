@@ -128,5 +128,28 @@ frontApps/apps/file-manager/server/src/data/
 # admin: 发布包
 admin/apps/fileManager/release/
 
+# ant-design-vue vendor: 排除上游库冗余文件
+# 仅保留 lib / es / dist 等编译产物与必要 package.json
+frontApps/packages/ant-design-vue/site/
+frontApps/packages/ant-design-vue/tests/
+frontApps/packages/ant-design-vue/.github/
+frontApps/packages/ant-design-vue/.huskyrc
+frontApps/packages/ant-design-vue/.npmrc
+frontApps/packages/ant-design-vue/.vcmrc
+frontApps/packages/ant-design-vue/.jest.js
+frontApps/packages/ant-design-vue/BACKERS.md
+frontApps/packages/ant-design-vue/LICENSE
+frontApps/packages/ant-design-vue/README.md
+frontApps/packages/ant-design-vue/build.sh
+frontApps/packages/ant-design-vue/webpack.build.conf.js
+frontApps/packages/ant-design-vue/wrangler.jsonc
+frontApps/packages/ant-design-vue/logo.png
+frontApps/packages/ant-design-vue/test.html
+frontApps/packages/ant-design-vue/typings/global.d.ts
+frontApps/packages/ant-design-vue/typings/shared.d.ts
+frontApps/packages/ant-design-vue/vue3.min.js
+frontApps/packages/ant-design-vue/vue.min.js
+frontApps/packages/ant-design-vue/scripts/
+
 # upload 目录（旧路径）
 behind/src/upload/**

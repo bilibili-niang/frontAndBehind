@@ -1,6 +1,5 @@
 declare module 'ws';
 declare module 'mammoth';
-declare module 'sql.js';
 
 declare module '@behind/common' {
   export function normalizePositiveInt(value: unknown, fallback: number): number;
@@ -31,25 +30,7 @@ declare module '@behind/common' {
 
   export function getFileManagerConfigPath(currentDir?: string): string;
 
-  export function createMySqlPool(config: any, name?: string): any;
-
   export function ensureMySqlDatabaseExists(config: any): Promise<void>;
-
-  export function getMySqlPool(name?: string): any;
-
-  export function closeMySqlPool(name?: string): Promise<void>;
-
-  export function query<T = any>(sql: string, params?: any[], options?: any): Promise<T[]>;
-
-  export function queryOne<T = any>(sql: string, params?: any[], options?: any): Promise<T | null>;
-
-  export function execute(
-    sql: string,
-    params?: any[],
-    options?: any
-  ): Promise<{ affectedRows: number; changedRows: number; insertId?: number }>;
-
-  export function runMigrations(migrations: any[], options?: any): Promise<void>;
 }
 
 declare module '@koa/cors';

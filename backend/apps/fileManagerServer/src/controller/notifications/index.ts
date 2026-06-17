@@ -4,7 +4,7 @@ import { OkRes } from '../common/responseType'
 import { Context } from 'koa'
 import { normalizePaginationQuery } from '@behind/common'
 import { FileService } from '../../services/fileService'
-import { FavoriteRepository } from '../../repository/favoriteRepository'
+import { fileFavoriteSequelizeRepo } from '../../repository/sequelize'
 import { NotificationService } from '../../services/notificationService'
 import { mockRouteSequelizeRepo } from '../../repository/sequelize'
 import type { PageRequest } from '../../types/pagination'
@@ -21,7 +21,6 @@ function parsePageRequest(query: any): PageRequest {
 
 class CompatibilityKoaController {
   private fileService = FileService.getInstance()
-  private favoriteRepo = new FavoriteRepository()
   private notificationService = new NotificationService()
 
   @routeConfig({ method: 'get', path: '/files/category', summary: '按分类获取文件(兼容query参数)', tags: ['files'] })
@@ -52,7 +51,7 @@ class CompatibilityKoaController {
   @responses(OkRes)
   async checkFavorite(ctx: Context) {
     const targetPath = String((ctx.query as any)?.path || '')
-    const favorites = await this.favoriteRepo.findAll()
+    const favorites = (await fileFavoriteSequelizeRepo.findAll()).records
     const isFavorited = favorites.some((item) => String(item.path || '') === targetPath)
     ctx.body = { success: true, data: { isFavorited } }
   }

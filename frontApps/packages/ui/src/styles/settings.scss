@@ -88,6 +88,13 @@ $prefix: 'ice';
   --ice-color-primary: var(--color-6, #1677ff);
   --ice-color-primary-400: var(--color-4, #69b1ff);
 
+  /* 间距单位（css-variable-reference skill P1） */
+  --spacing: 0.25rem;
+  --spacing-md: 0.75rem;
+
+  /* 标准组件高度（输入框/选择器/按钮等） */
+  --ui-component-height: 36px;
+
   /* 透明度序列，使用 color-mix 兼容生成（老浏览器会退化为透明） */
   --ice-color-primary-01: color-mix(in oklab, var(--color-6, #1677ff) 10%, transparent);
   --ice-color-primary-02: color-mix(in oklab, var(--color-6, #1677ff) 20%, transparent);

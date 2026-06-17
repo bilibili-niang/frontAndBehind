@@ -85,16 +85,18 @@ export class ResumeService {
    * @param userId 用户ID
    * @param current 当前页
    * @param size 每页大小
-   * @returns 简历列表和总数
+   * @returns 标准分页格式 { records, total, size, current, pages }
    */
-  async getResumeList(userId: string, current: number, size: number): Promise<{ count: number; rows: ResumeListItem[] }> {
+  async getResumeList(userId: string, current: number, size: number) {
     const result = await resumeRepository.findByUserId(userId, current, size)
 
-    const rows = result.records.map((r) => this.toPlain(r))
-
+    // 直接返回标准分页格式，records 需要做 toPlain 转换
     return {
-      count: result.total,
-      rows
+      records: result.records.map((r) => this.toPlain(r)),
+      total: result.total,
+      size: result.size,
+      current: result.current,
+      pages: result.pages
     }
   }
 
