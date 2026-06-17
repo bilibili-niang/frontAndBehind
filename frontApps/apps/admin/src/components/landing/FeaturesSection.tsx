@@ -25,7 +25,7 @@ const features: FeatureItem[] = [
     description: '支持 PDF、Word、图片等多种格式导出'
   },
   {
-    icon: 'lock',
+    icon: 'box',
     title: '数据安全',
     description: '本地加密存储，隐私数据完全自主可控'
   }

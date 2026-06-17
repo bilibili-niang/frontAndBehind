@@ -64,7 +64,13 @@ export default defineComponent({
               })
             }
             image.onerror = () => {
-              throw new Error()
+              // 图片加载失败时也要清掉 uploading 状态，避免「文件上传中」卡住
+              uploading.value = false
+              hasError.value = true
+              message.error({
+                content: '图片加载失败，但文件已上传成功',
+                key: id
+              })
             }
           } else if (fileType.value === 'video') {
             const video = document.createElement('video')
