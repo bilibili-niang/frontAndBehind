@@ -58,6 +58,7 @@ export default defineComponent({
     const prefLoading = ref(false)
 
     const initFormData = async () => {
+      console.log('[Profile] initFormData, userInfo:', JSON.stringify(userStore.userInfo))
       if (userStore.userInfo) {
         profileForm.userName = userStore.userInfo.name || ''
         profileForm.avatar = userStore.userInfo.avatar
@@ -65,14 +66,17 @@ export default defineComponent({
       if (userStore.userInfo?.id) {
         try {
           const detail: any = await $accountDetail(userStore.userInfo.id)
-          profileForm.email = detail.email || ''
-          if (detail.gender) extraForm.gender = detail.gender
-          if (detail.birthday) extraForm.birthday = detail.birthday
-          if (detail.region) extraForm.region = detail.region
+          console.log('[Profile] accountDetail response:', JSON.stringify(detail))
+          const userData = detail.data || detail
+          profileForm.email = userData.email || ''
+          if (userData.gender) extraForm.gender = userData.gender
+          if (userData.birthday) extraForm.birthday = userData.birthday
+          if (userData.region) extraForm.region = userData.region
         } catch {
           // email 获取失败不影响页面展示
         }
       }
+      console.log('[Profile] initFormData done, profileForm:', JSON.stringify(profileForm))
       pageLoading.value = false
     }
 
@@ -87,6 +91,11 @@ export default defineComponent({
     // ---- 保存基本信息 ----
     const handleSaveProfile = async () => {
       if (!userStore.userInfo?.id) return
+      console.log('[Profile] handleSaveProfile called, sending:', {
+        userName: profileForm.userName,
+        email: profileForm.email,
+        avatar: profileForm.avatar,
+      })
       profileLoading.value = true
       try {
         const result = await reqResolve(
@@ -96,13 +105,17 @@ export default defineComponent({
             avatar: profileForm.avatar || undefined,
           })
         ).reqToast({ successMsg: '保存成功', errorMsg: '保存失败' })
+        console.log('[Profile] save result:', result?.isSuccess())
         if (result?.isSuccess()) {
           userStore.updateLocalUserInfo({
             name: profileForm.userName,
             account: profileForm.userName,
             avatar: profileForm.avatar,
           })
+          console.log('[Profile] local user info updated')
         }
+      } catch (e) {
+        console.error('[Profile] save error:', e)
       } finally {
         profileLoading.value = false
       }
@@ -200,7 +213,9 @@ export default defineComponent({
     }
 
     const handleAvatarChange = (image: { url: string }) => {
+      console.log('[Profile] handleAvatarChange called, image:', JSON.stringify(image))
       profileForm.avatar = image.url
+      console.log('[Profile] profileForm.avatar now:', profileForm.avatar)
     }
 
     return () => (
@@ -226,6 +241,7 @@ export default defineComponent({
                       class="account-profile__avatar-img"
                       src={profileForm.avatar || defaultAvatar}
                       alt="头像"
+                      style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover' }}
                     />
                     <div class="account-profile__avatar-upload">
                       <LegoImageUploader

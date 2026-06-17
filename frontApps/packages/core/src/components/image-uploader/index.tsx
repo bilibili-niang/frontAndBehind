@@ -43,16 +43,16 @@ export default defineComponent({
       hasError.value = false
       requestUploadFile(options.file)
         .then((res) => {
+          console.log('[ImageUploader] upload success, res:', JSON.stringify(res.data))
           uploading.value = false
-          src.value = res.data.uri || res.data.url
-          // message.success({
-          //   content: '图片上传成功',
-          //   key: id
-          // })
+          src.value = res.data.url || res.data.uri
+          console.log('[ImageUploader] src.value set to:', src.value)
           if (fileType.value === 'image') {
             const image = new Image()
             image.src = src.value
+            console.log('[ImageUploader] testing image load from:', src.value)
             image.onload = () => {
+              console.log('[ImageUploader] image loaded OK:', image.naturalWidth, 'x', image.naturalHeight)
               message.success({
                 content: '图片上传成功',
                 key: id
@@ -64,6 +64,7 @@ export default defineComponent({
               })
             }
             image.onerror = () => {
+              console.error('[ImageUploader] image load FAILED for:', src.value)
               // 图片加载失败时也要清掉 uploading 状态，避免「文件上传中」卡住
               uploading.value = false
               hasError.value = true
@@ -119,6 +120,7 @@ export default defineComponent({
           }
         })
         .catch((err) => {
+          console.error('[ImageUploader] upload failed:', err)
           uploading.value = false
           hasError.value = true
           src.value = ''
