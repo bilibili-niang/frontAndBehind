@@ -1,5 +1,4 @@
 /* eslint import/no-unresolved: 0 */
-// @ts-ignore
-import version from './version';
+const version = '4.2.6';
 
 export default version;
