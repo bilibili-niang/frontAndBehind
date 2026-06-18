@@ -65,6 +65,17 @@ const router = createRouter({
 })
 
 /**
+ * 校验路径是否匹配白名单
+ * 支持精确匹配与前缀匹配(/test 匹配 /test 与 /test/xxx)
+ * @param targetPath 当前跳转路径
+ * @param publicPaths 白名单路径列表
+ * @returns 是否放行
+ */
+function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
+  return publicPaths.some(p => p === targetPath || targetPath.startsWith(p + '/'))
+}
+
+/**
  * 检查路由权限
  * @param to 目标路由
  * @param permissionStore 权限 store
@@ -72,8 +83,8 @@ const router = createRouter({
  */
 function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由
-  const publicPaths = ['/login', '/404', '/blank']
-  if (publicPaths.includes(to.path)) {
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test']
+  if (isPublicPath(to.path, publicPaths)) {
     return true
   }
 
@@ -101,8 +112,8 @@ router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
   // 0. 白名单路由直接放行
-  const publicPaths = ['/login', '/404', '/blank']
-  if (publicPaths.includes(to.path)) {
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test']
+  if (isPublicPath(to.path, publicPaths)) {
     console.log('[Router] Public path, allowing access')
     next()
     return

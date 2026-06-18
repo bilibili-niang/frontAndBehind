@@ -59,11 +59,8 @@
 
 .fm-search-table-wrapper {
   &--grid {
-    .btp__table {
-      display: none !important;
-    }
-
-    .btp__table-container {
+    // Ant Table 渲染为 ant-table-wrapper，隐藏整个表格区域
+    .st-table-inner {
       display: none !important;
     }
   }
@@ -97,7 +94,7 @@
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.4);
+      box-shadow: 0 0 0 2px var(--ice-color-primary-04);
     }
 
     &--active {
@@ -153,7 +150,7 @@
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.4);
+      box-shadow: 0 0 0 2px var(--ice-color-primary-04);
       border-radius: 50%;
     }
 
@@ -209,7 +206,7 @@
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.4);
+    box-shadow: 0 0 0 2px var(--ice-color-primary-04);
   }
 
   &--selected {
@@ -392,7 +389,7 @@
   &__progress {
     flex: 1;
     min-width: 120px;
-    accent-color: rgb(var(--v-theme-primary));
+    accent-color: var(--ice-color-primary);
   }
 
   &__progress-time {
@@ -463,7 +460,7 @@
 }
 
 .file-name {
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
   cursor: pointer;
 
   &:hover {
@@ -602,7 +599,7 @@
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.4);
+      box-shadow: 0 0 0 2px var(--ice-color-primary-04);
     }
 
     &--danger:hover {

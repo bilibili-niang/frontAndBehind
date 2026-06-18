@@ -470,8 +470,8 @@ onMounted(() => {
 .qr-preview {
   text-align: center;
   padding: $spacing-xl;
-  background: var(--surface-color, #ffffff);
-  border: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
   border-radius: $radius-md;
   margin: $spacing-lg 0;
 }
@@ -486,7 +486,7 @@ onMounted(() => {
 
 .qr-preview__text {
   margin-top: $spacing-sm;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .qr-url {
@@ -504,7 +504,7 @@ onMounted(() => {
 
 .history-time {
   font-size: $font-size-sm;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: $spacing-xs;
 }
 
@@ -521,7 +521,7 @@ onMounted(() => {
 
 .preview-icon {
   font-size: 48px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .generated-url-input {
@@ -530,12 +530,12 @@ onMounted(() => {
 
 .history-empty-icon {
   font-size: 32px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
   margin-bottom: $spacing-sm;
 }
 
 .history-empty-text {
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .history-list {

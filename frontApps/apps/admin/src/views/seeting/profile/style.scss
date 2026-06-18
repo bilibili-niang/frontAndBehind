@@ -1,0 +1,115 @@
+// 账号设置页面样式
+// 全部使用项目内已有的 CSS 变量，无 fallback 兜底
+.account-profile-page {
+  padding: 24px;
+  max-width: 720px;
+  color: var(--color-text-base);
+  &__loading { display: flex; justify-content: center; padding: 80px 0; }
+  &__tabs { :deep(.ui-liquid-glass-surface) { background: var(--ui-bg); } }
+  &__section { padding: 24px 0; }
+  &__avatar-row { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  &__avatar-label { font-size: 14px; color: var(--color-text-secondary); min-width: 70px; }
+  &__avatar-value { display: flex; align-items: center; gap: 16px; }
+  &__avatar-img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--color-border-base); }
+  &__avatar-upload {
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+    min-width: 120px;
+    max-width: 120px;
+    max-height: 120px;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+}
+
+// 全局覆盖：限制 LegoImageUploader 在账号设置页的尺寸
+// 使用页面根容器作为限定，避免污染其他页面
+.account-profile-page .image-uploader,
+.account-profile-page .image-uploader__tip,
+.account-profile-page .image-uploader__preview,
+.account-profile-page .image-uploader__fallback {
+  width: 120px !important;
+  height: 120px !important;
+  min-width: 120px !important;
+  max-width: 120px !important;
+  max-height: 120px !important;
+  box-sizing: border-box;
+}
+
+.account-profile-page .image-uploader__tip {
+  padding: 8px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+// 基础资料
+.account-profile-page {
+  &__profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+    margin-bottom: 16px;
+  }
+
+  // 登录设备
+  &__device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  &__device-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border-base);
+    border-radius: 6px;
+  }
+  &__device-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--color-bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    color: var(--color-text-secondary);
+  }
+  &__device-info { flex: 1; }
+  &__device-name {
+    font-size: 14px;
+    color: var(--color-text-base);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  &__device-meta {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    margin-top: 4px;
+  }
+  &__device-current {
+    font-size: 12px;
+    color: var(--color-success);
+    background: var(--color-bg-elevated);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  // 偏好设置
+  &__pref-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  &__pref-label {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    min-width: 100px;
+  }
+  &__pref-control {
+    flex: 1;
+    max-width: 320px;
+  }
+}

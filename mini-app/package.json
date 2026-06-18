@@ -1,21 +1,36 @@
 {
   "name": "ice-fe",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "description": "小程序 Monorepo - 微信小程序",
   "main": "index.js",
   "scripts": {
-    "prepare": "husky install",
+    "========== Git Hooks 命令 ==========": "",
     "preinstall": "npx only-allow pnpm",
+    "prepare": "husky install",
     "pre-commit": "esno scripts/pre-commit",
     "commit-msg": "esno scripts/commit-msg",
+
+    "========== 代码生成命令 ==========": "",
     "gen:app": "esno scripts/generate-app",
-    "build:yesong:h5": "pnpm -F @pkg/yesong build:h5",
-    "build:yesong:weapp": "pnpm -F @pkg/yesong build:weapp",
-    "dev:docs": "vitepress dev docs",
-    "build:docs": "vitepress build docs",
-    "preview:docs": "vitepress preview docs"
+
+    "========== Admin 小程序构建命令 ==========": "",
+    "adminMini:build:h5": "pnpm -F @pkg/admin adminMini:build:h5",
+    "adminMini:build:weapp": "pnpm -F @pkg/admin adminMini:build:weapp",
+
+    "========== 文档命令 ==========": "",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+
+    "========== 快捷启动命令 ==========": "",
+    "start:docs": "pnpm docs:dev"
   },
-  "keywords": [],
+  "keywords": [
+    "taro",
+    "miniapp",
+    "weapp",
+    "monorepo"
+  ],
   "author": "",
   "license": "ISC",
   "engines": {

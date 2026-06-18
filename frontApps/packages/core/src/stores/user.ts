@@ -20,21 +20,17 @@ const useUserStore = defineStore('USER', () => {
     return userInfo.value !== null
   })
   const getUserInfo = async () => {
-    console.log('[UserStore] getUserInfo called')
     try {
       const res = await request({
         url: '/api/user/me',
         method: 'get'
       })
-      console.log('[UserStore] getUserInfo response:', res.data)
       userInfo.value = res.data
-      console.log('[UserStore] userInfo set to:', userInfo.value)
-    } catch (err) {
-      console.log('[UserStore] 获取用户信息失败：', err)
+    } catch {
+      // ignore
     }
   }
 
-  console.log('[UserStore] Initializing store, calling getUserInfo...')
   getUserInfo()
 
   const logout = () => {
@@ -48,7 +44,6 @@ const useUserStore = defineStore('USER', () => {
         localStorage.removeItem('Blade-Auth')
         try {
           await $logout()
-          console.log('退出登录')
         } catch {
           // 即使退出接口失败，本地已清除，直接跳转
         } finally {
@@ -64,11 +59,19 @@ const useUserStore = defineStore('USER', () => {
     })
   }
 
+  /** 更新本地 userInfo（不请求后端，用于保存成功后同步状态） */
+  const updateLocalUserInfo = (partial: Partial<IUserInfo>) => {
+    if (userInfo.value) {
+      Object.assign(userInfo.value, partial)
+    }
+  }
+
   return {
     userInfo,
     isLogin,
     getUserInfo,
-    logout
+    logout,
+    updateLocalUserInfo,
   }
 })
 

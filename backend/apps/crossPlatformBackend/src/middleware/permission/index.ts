@@ -1,7 +1,7 @@
 import { Context, Next } from 'koa'
 import { permissionService } from '@/service/PermissionService'
 import { error } from '@/config/log4j'
-import { getTokenFromHeader, jwtDecryption } from '@/utils'
+import { getTokenFromHeader, jwtDecrypt as jwtDecryption } from '@/utils'
 import { JWTPayload } from '@/types'
 
 /**

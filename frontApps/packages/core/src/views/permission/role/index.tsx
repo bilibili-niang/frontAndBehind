@@ -1,7 +1,14 @@
-import { defineComponent, ref, onMounted } from 'vue'
-import { useSearchTable, useTableAction } from '../../../components/search-table'
-import { Button, Tag, message } from '@pkg/ui'
-import { commonDelete } from '@pkg/utils'
+import {
+  defineComponent,
+  ref,
+  onMounted
+} from 'vue'
+import {
+  useSearchTable,
+  useTableAction
+} from '../../../components/search-table'
+import {Button, Tag, message} from '@pkg/ui'
+import {commonDelete} from '@pkg/utils'
 import {
   getRoleList,
   createRole,
@@ -10,13 +17,17 @@ import {
   type Role,
   type CreateRoleData
 } from '../../../api/permission'
-import { onCreate, onUpdate } from './modal'
+import {onCreate, onUpdate} from './modal'
+import {
+  useAssignPermissionModal
+} from './modal-permission'
 
 export default defineComponent({
   name: 'PermissionRole',
   setup() {
     const roleList = ref<Role[]>([])
-
+    const assignPermission = useAssignPermissionModal()
+    
     const loadRoles = async () => {
       try {
         const res = await getRoleList()
@@ -25,21 +36,20 @@ export default defineComponent({
         message.error('获取角色列表失败')
       }
     }
-
+    
     onMounted(() => {
       loadRoles()
     })
-
+    
     const {
       Table,
       refresh
     } = useSearchTable({
       title: '角色管理',
-      customRequest: (p) => getRoleList(p),
+      requestURL: "/api/role/list",
       toolbar: (
         <Button
           type="primary"
-          v-permission="button:role:create"
           onClick={() => {
             onCreate(async (data: CreateRoleData) => {
               await createRole(data)
@@ -71,9 +81,10 @@ export default defineComponent({
             title: '状态',
             dataIndex: 'status',
             width: 100,
-            customRender: ({ text }) => {
+            customRender: ({text}) => {
               return (
-                <Tag color={text === 1 ? 'success' : 'default'}>
+                <Tag
+                  color={text === 1 ? 'success' : 'default'}>
                   {text === 1 ? '启用' : '禁用'}
                 </Tag>
               )
@@ -83,8 +94,10 @@ export default defineComponent({
             title: '默认角色',
             dataIndex: 'isDefault',
             width: 100,
-            customRender: ({ text }) => {
-              return text ? <Tag color="blue">是</Tag> : <Tag>否</Tag>
+            customRender: ({text}) => {
+              return text ?
+                <Tag color="blue">是</Tag> :
+                <Tag>否</Tag>
             }
           },
           {
@@ -94,11 +107,19 @@ export default defineComponent({
           },
           {
             title: '操作',
-            width: 200,
+            width: 280,
             fixed: 'right',
-            customRender: ({ record }) => {
+            customRender: ({record}) => {
               return useTableAction({
                 list: [
+                  {
+                    title: '分配权限',
+                    type: 'default',
+                    vPermission: 'button:role:permission',
+                    onClick: () => {
+                      assignPermission.open(record.id, record.displayName)
+                    }
+                  },
                   {
                     title: '编辑',
                     type: 'default',
@@ -120,7 +141,10 @@ export default defineComponent({
                     disabled: record.isDefault,
                     onClick: () => {
                       commonDelete(
-                        { id: record.id, name: record.displayName },
+                        {
+                          id: record.id,
+                          name: record.displayName
+                        },
                         (id: string) => deleteRole(id),
                         refresh
                       )
@@ -133,7 +157,12 @@ export default defineComponent({
         ]
       }
     })
-
-    return () => <Table />
+    
+    return () => (
+      <>
+        <Table/>
+        {assignPermission.render()}
+      </>
+    )
   }
 })

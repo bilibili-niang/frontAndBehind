@@ -4,226 +4,167 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-本仓库是 **front-and-behind** 多端 Monorepo 项目，包含前端管理后台、后端服务、小程序三个独立工作区。
+智能简历制作平台（front-and-behind），一个基于 Vue 3 + Koa 的全栈 Monorepo，包含三大工作区：
 
-**三端架构**：
-- **admin/**：Vue 3 Monorepo（管理后台 + 文件管理应用）
-- **backend/**：Node.js Monorepo（Koa API + File Manager Server）
-- **mini-app/**：Taro Monorepo（微信小程序）
+| 工作区 | 路径 | 技术栈 | 包命名空间 |
+|--------|------|--------|-----------|
+| 后端 | `backend/` | Koa + Express + Sequelize + MySQL + Redis | `@behind/*` / `@pkg/*` |
+| 管理后台 | `frontApps/` | Vue 3 + Vite + TypeScript + Pinia + Vuetify + Tailwind CSS | `@pkg/*` |
+| 小程序 | `mini-app/` | Taro + Vue 3（微信小程序/H5） | `@pkg/*` |
 
-**技术栈**：
-- 前端：Vue 3 + Vite + TypeScript + Pinia + Vuetify + Ant Design Vue
-- 后端：Koa / Express + Sequelize + MySQL / SQLite
-- 小程序：Taro
+**重要**：`skills/` 是 AI 编码规范的核心入口，每次任务前必须先读 `skills/INDEX.md` 匹配对应 skill。`AGENTS.md` 是所有规则的权威来源。
+
+---
 
 ## 常用命令
 
+### 根目录（Monorepo 统一入口）
 ```bash
-# 根目录快捷命令
-pnpm backend:dev              # 启动 Koa 后端 (koa-api)
-pnpm backend:prod             # 生产环境后端
-pnpm admin:dev                # 启动管理后台 (apps/admin)
-pnpm admin:build:test         # 构建测试版本
-pnpm admin:build:prod         # 构建生产版本
-pnpm file-manager:dev        # 启动文件管理应用
-pnpm file-manager:build       # 构建文件管理
+# 后端服务
+pnpm adminBackend:dev        # Admin 管理后台后端（Koa API）
+pnpm adminBackend:prod       # 生产构建
+pnpm fileManagerBackend:dev  # 文件管理器后端（Express）
 
-# 各工作区详细命令
-cd backend/apps/koa-api && pnpm dev|lint|typecheck|test|build|db:migrate|db:seed
-cd backend/apps/file-manager-server && pnpm dev|build|test:api
-cd admin/apps/admin && pnpm dev|build|type-check|test:unit|lint
-cd admin/apps/file-manager && pnpm dev|build
-cd mini-app/apps/yesong && pnpm dev:weapp|dev:h5
+# 前端服务
+pnpm adminFront:dev         # Admin 管理后台前端
+pnpm adminFront:build:test  # Admin 测试环境构建
+pnpm adminFront:build:prod  # Admin 生产构建
+pnpm fileManagerFront:dev   # 文件管理器前端
+pnpm adminMini:build:h5     # 小程序 H5 构建
+pnpm adminMini:build:weapp  # 小程序微信端构建
 ```
 
-## 目录结构
+### 独立工作区命令
+```bash
+# 后端 apps
+cd backend && pnpm adminBackend:dev              # Admin 后端
+cd backend && pnpm fileManagerBackend:dev         # 文件管理后端
+cd backend/apps/crossPlatformBackend && pnpm adminBackend:dev  # 直接进入
 
-```
-apiTemp/
-├── admin/                         # Vue Monorepo（前端）
-│   ├── apps/
-│   │   ├── admin/                 # 主应用（@pkg/admin）
-│   │   └── file-manager/          # 文件管理子应用（@pkg/file-manager）
-│   ├── packages/                  # 共享包
-│   │   ├── @pkg/core/            # 核心功能包（useSearchTable/useTableAction）
-│   │   ├── @pkg/ui/              # UI 组件包
-│   │   ├── @pkg/config/          # 配置包
-│   │   └── ...
-│   └── pnpm-workspace.yaml
-├── backend/                        # Node.js Monorepo（后端）
-│   ├── apps/
-│   │   ├── koa-api/              # Koa 主后端（Sequelize + MySQL）
-│   │   └── file-manager-server/  # 文件管理本地服务端（sql.js SQLite）
-│   ├── packages/
-│   │   ├── @behind/common/       # 路径、分页、文件 IO、环境工具
-│   │   ├── @behind/db-core/      # 连接池、query/execute/transaction
-│   │   └── @behind/db-query-kit/ # where 构建、分页 helper
-│   └── pnpm-workspace.yaml
-├── mini-app/                       # Taro Monorepo（小程序）
-│   └── apps/yesong/
-├── .docs/                          # 文档输出目录
-└── tools/                           # 工具脚本
+# 前端 apps
+cd frontApps/apps/admin && pnpm dev              # Admin 前端
+cd frontApps/apps/file-manager && pnpm dev       # 文件管理器前端
+cd mini-app/apps/yesong && pnpm dev:h5          # 小程序 H5
+
+# 测试
+pnpm api:test:all        # API 冒烟测试
+cd backend && pnpm adminBackend:typecheck  # 后端类型检查
+cd frontApps/apps/admin && pnpm type-check # 前端类型检查
 ```
 
-## 核心架构
+### 环境要求
+- Node.js >= 18
+- pnpm >= 8（使用 `pnpm@10.13.1`）
 
-### 后端分层（file-manager-server）
+---
 
-**必须遵循**：`Router -> Controller -> Service -> Repository`
+## 架构概览
 
-| 层级 | 职责 |
-|------|------|
-| Router | 路由声明、参数提取、调用 Controller |
-| Controller | 参数校验、调用 Service、统一响应 |
-| Service | 业务编排与事务边界，不依赖 req/res |
-| Repository | 数据访问（SQL/分页/统计） |
+### 后端分层（Koa - crossPlatformBackend）
+```
+backend/apps/crossPlatformBackend/src/
+├── controller/    # 控制器（参数校验 + 调 Service + 统一响应）
+├── service/        # 业务逻辑（不依赖 req/res）
+├── repository/     # 数据访问（SQL/分页/统计）
+├── schema/         # Sequelize 模型
+├── middleware/     # 中间件
+├── router/         # 路由
+├── types/dto/      # 类型定义 + 数据传输对象
+└── main.ts         # 入口（先 initDatabase()）
+```
 
-**禁止**：Router/Controller 写 SQL，`services/databaseService.ts` 新增业务逻辑。
+### 前端包结构（frontApps Monorepo）
+```
+frontApps/
+├── apps/
+│   ├── admin/         # 管理后台主应用 (@pkg/admin)
+│   └── file-manager/  # 文件管理器应用 (@pkg/file-manager)
+└── packages/
+    ├── core/          # useSearchTable / useTableAction / useModal
+    ├── ui/            # UI 组件包（ICE UI，CSS 前缀 ice-）
+    ├── styles/         # 样式系统
+    ├── config/        # 配置
+    ├── utils/         # 工具
+    ├── jsf/           # JSON Schema Form
+    ├── resume/        # 简历组件
+    ├── decoration/    # 装饰组件
+    ├── file-utils/    # 文件工具
+    ├── debug/         # 调试工具
+    └── markdown/      # Markdown 处理
+```
 
-### 业务域拆分（file-manager-server）
+### 后端包结构（backend Monorepo）
+```
+backend/
+├── apps/
+│   ├── crossPlatformBackend/  # Admin 后端 (@pkg/koa-api)
+│   └── fileManagerServer/     # 文件管理后端 (@pkg/file-manager-server)
+└── packages/
+    ├── common/  # 路径、分页、文件 IO、环境工具
+    └── utils/   # 全局错误处理等工具
+```
 
-| 域 | 说明 |
-|---|------|
-| `file-index` | 文件索引、分类查询、统计、清理 |
-| `file-content-search` | 内容索引、全文检索 |
-| `history` | 搜索历史、调试日志、开发错误日志、访问历史 |
-| `tools` | 计算器、二维码、倒计时 |
-| `api-docs-mock` | API 文档与 mock 路由 |
-| `app-config` | window_state、app_config、file_open_config |
+### 小程序包结构
+```
+mini-app/
+├── apps/yesong/    # 小程序主应用 (@pkg/yesong)
+└── packages/
+    ├── core/ / ui/ / styles / utils / config /
+    ├── deck/         # 幻灯片
+    ├── survey/       # 问卷
+    └── shared/       # 跨端共享
+```
 
-### 数据库
+---
 
-- **koa-api**：MySQL + Sequelize（`backend/apps/koa-api`）
-- **file-manager-server**：sql.js SQLite（`backend/apps/file-manager-server/src/data/superutils.db`，禁止提交）
-- 分页结构统一：`total/page/pageSize/totalPages/currentPage`
+## 关键开发约定（必知）
 
-## 前端开发规范
-
-### 接口开发规范
-
-接口应该封装在 api/业务名/index.ts中,ts类型放在api/业务名/types.ts中
-
-### SearchTable 列表接口规范
-
-`useSearchTable` 的列表接口**统一使用 `requestURL`**，响应格式必须满足：
-
+### 1. 组件必须从公共包导入
 ```typescript
-{
-  success: true,
-  data: {
-    records: T[],     // 数据列表
-    total: number,   // 总数
-    current: number,  // 当前页
-    size: number     // 每页大小
-  }
-}
+// ✅ 正确
+import { Button, Modal } from '@pkg/ui'
+import { useSearchTable } from '@pkg/core'
+
+// ❌ 禁止直接引用路径
+import Button from '@pkg/ui/src/components/button/index.tsx'
 ```
 
-**禁止**使用 `customRequest` 包装 `api.getList()`，直接用 `requestURL` 即可。
+### 2. 禁止行内样式
+DOM 属性 `style="..."`、Vue `:style`、JSX `style={{...}}` 全部禁止。替代方式：用 `class` + `:deep()` 在 `.scss` 文件中控制。
 
-### SearchTable 操作列规范
+### 3. CSS 变量（严禁硬编码）
+颜色/阴影/圆角/间距/字号 **全部用 CSS 变量**，优先 `--ice-color-*`。禁止 `--tw-*`（Tailwind 内部变量）和自行发明 `--my-custom-color`。
 
-- 操作列表统一使用 `useTableAction`，按钮样式：`icon + 文字` 或仅 `icon`
-- 禁止使用 emoji 作为操作按钮图标
-- 请求地址一般使用 `requestURL`，特殊情况才使用自定义请求
-
-### 组件规范
-
-- 页面/单个组件放在页面目录：`components/<PascalName>/index.tsx`
-- 前端支持 TSX 写法，可在组件中使用 JSX
-- 组件中常量、方法都需要完整的文档注释,这个一定要用
-- 需要调用方法时，先检查是否有公共可用方法（项目中 + `admin/packages` 中）
-- 如果没有，再考虑该逻辑是否需要抽离解耦
-- 单个文件超过一千行就要抽离,可以抽离在 当前页面/components/XXX/index.tsx 中
-
-### JSX 在 .vue 中的限制
-
-**.vue 文件的 `<script setup>` 中不支持 JSX**，即使项目已配置 `@vitejs/plugin-vue-jsx`。vue-jsx 插件只对 `.tsx` 文件生效。
-
-**解决方案**：JSX 配置必须抽到独立的 `.tsx` 文件
-
-```
-src/views/ClipboardHistory/
-├── index.vue           # 页面入口，导入 TSX 组件
-├── index.scss
-└── ClipboardTable.tsx   # SuperTable JSX 配置
-```
-
-### 样式规范
-
-- **禁止行内样式**：`style="..."`、`:style`、JSX `style={{...}}`
-- 统一使用 `class + scss/less`
-- 组件样式写在 `index.scss`，不写在 Vue 的 `<style>` 标签里
-- 样式绝不能 var(--ice-heading-color, rgba(0, 0, 0, 0.85)) 这样写, 不要考虑兜底变量,变量都是存在的,不确定的就在项目中搜索样式变量来使用
-- 样式连接符不能使用 _ ,写样式时不能使用缩写,例如 &.btn 这样是不对的,可读性不好
-### API 请求规范
-
-使用 `reqResolve` + `reqToast` 处理所有 API 请求：
-
+### 4. reqToast API 请求提示
 ```typescript
-// ✅ 成功不提示（正确）
+// 成功不提示 ✅
 reqToast({ showSuccess: false, errorMsg: '操作失败' })
 
-// ✅ 成功提示（正确）
+// 成功提示 ✅
 reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })
 
-// ❌ 错误写法（不要用）
+// ❌ 禁止空字符串（会让 || 继续执行，显示响应 msg）
 reqToast({ successMsg: '', errorMsg: '...' })
 ```
 
-> 注意：空字符串会让 `||` 继续执行，反而显示响应 msg
+### 5. useSearchTable 列表接口
+- **必须使用 `requestURL`**，**禁止** `customRequest` 包装 `api.getList()`
+- 响应格式：`{ success, data: { records: T[], total, current, size } }`
 
-## 环境变量
+### 6. 后端响应契约
+统一 `{ code, success, msg, data }`，列表接口 `data` 必须含 `records/total/current/size`。
 
-### backend/apps/koa-api/.env（必需）
-```
-PORT, DATABASE_NAME, DATABASE_HOST, DATABASE_PORT, USER_NAME, DATABASE_PASSWORD
-ADMIN_USER_NAME, ADMIN_USER_PASSWORD, WEAPP_APPID, WEAPP_SECRET
-```
+### 7. 测试文件存放
+**所有测试文件必须放在 `.test/` 目录下**，禁止散落在源码目录。格式：`.test/<工作区>/<测试类型>/`。
 
-### admin/apps/admin/.env（可选）
-```
-VITE_APP_NAME, VITE_APP_PROXY_TARGET, VITE_TENCENT_MAP_KEY
-VITE_TINYMCE_API_KEY, VITE_APP_SCENE, VITE_APP_REQUEST_BASE_URL
-```
+### 8. 本地数据库禁止提交
+`backend/apps/fileManagerServer/src/data/superutils.db` 为本地 SQLite 数据库，**禁止提交到 Git**。
 
-## 文档约定
+---
 
-- 文档放在项目根目录：`.docs/<月>-<日>/`（如 `.docs/05-30/`）
-- 文档文件名使用中文
-- 需写明：需求、改动文件、关键代码位置、改动作用、风险与验证方式
+## 文档与规范
 
-## 提交前验证
-
-- 涉及接口时，至少进行一次冒烟验证
-- 按 workspace 就近执行命令，避免跨工作区混跑
-
-## Git 提交规范
-
-使用 conventional commits 格式：
-
-```
-type(scope): description
-
-- 变更内容1
-- 变更内容2
-```
-
-### type 类型
-
-| type | 说明 |
-|------|------|
-| feat | 新功能 |
-| fix | bug 修复 |
-| docs | 文档变更 |
-| style | 代码格式 |
-| refactor | 重构 |
-| perf | 性能优化 |
-| test | 测试相关 |
-| build | 构建相关 |
-| ci | CI 配置 |
-| chore | 其他变更 |
-
-### 前后端开发规范
-
-- 接口的开发和调用都必须遵循restfulAPI规范
+- **Skills 规范**：`skills/INDEX.md` — 所有 AI 编码规范索引
+- **Agent 规则**：`AGENTS.md` — 项目入口规则，权威规范来源
+- **提交规范**：格式 `type(scope): description`，type 为 feat/fix/docs/style/refactor/perf/test/build/ci/chore
+- **文档产出**：放 `.docs/<月>-<日>/`（如 `.docs/06-15/`），使用 `skills/docs-convention/SKILL.md` 中的模板

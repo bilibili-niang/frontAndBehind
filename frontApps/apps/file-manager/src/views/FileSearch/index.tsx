@@ -555,7 +555,7 @@ export default defineComponent({
     function hideTableBodyWhenGrid() {
       void nextTick(() => {
         if (!gridContainerRef.value) return
-        const tableEls = gridContainerRef.value.querySelectorAll('.btp__table')
+        const tableEls = gridContainerRef.value.querySelectorAll('.st-table-inner')
         tableEls.forEach((el) => {
           (el as HTMLElement).style.display = isGridMode() ? 'none' : ''
         })

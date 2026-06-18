@@ -3,7 +3,7 @@ import { defineComponent } from "vue"
 import { Input as AntInput } from "ant-design-vue"
 
 export default defineComponent({
-  name: 'UiInput',
+  name: 'Input',
   props: {
     modelValue: { type: [String, Number], default: '' },
     placeholder: { type: String, default: undefined },
@@ -15,7 +15,6 @@ export default defineComponent({
   setup(props, { emit, attrs }) {
     const onUpdate = (val: string) => emit('update:modelValue', val)
     const ph = props.placeholder ?? props.label
-    const className = attrs?.class as any
     return () => (
       <AntInput
         value={props.modelValue as any}
@@ -23,7 +22,6 @@ export default defineComponent({
         placeholder={ph}
         disabled={props.disabled}
         allowClear={props.allowClear}
-        class={[className, 'ui-liquid-glass-surface']}
         {...attrs}
       />
     )

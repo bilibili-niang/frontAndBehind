@@ -419,7 +419,7 @@ onMounted(() => {
   cursor: pointer;
 
   &:hover {
-    color: rgb(var(--v-theme-primary));
+    color: var(--ice-color-primary);
   }
 }
 
@@ -437,7 +437,7 @@ onMounted(() => {
 
 .server-icon {
   margin-right: $spacing-sm;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
 }
 
 .copy-icon-inline {

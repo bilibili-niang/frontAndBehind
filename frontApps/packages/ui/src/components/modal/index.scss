@@ -42,7 +42,7 @@
 
 		.jsf_form {
 			// 弹窗中表单容器的最大高度（与顶部偏移一致）
-			max-height: calc(100vh - (var(--ice-modal-offset-top, 100px) + var(--ice-modal-offset-extra, 160px)));
+			max-height: calc(100vh - (var(--ice-modal-offset-top) + var(--ice-modal-offset-extra)));
 		}
 	}
 

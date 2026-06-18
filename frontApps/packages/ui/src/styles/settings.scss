@@ -88,6 +88,13 @@ $prefix: 'ice';
   --ice-color-primary: var(--color-6, #1677ff);
   --ice-color-primary-400: var(--color-4, #69b1ff);
 
+  /* 间距单位（css-variable-reference skill P1） */
+  --spacing: 0.25rem;
+  --spacing-md: 0.75rem;
+
+  /* 标准组件高度（输入框/选择器/按钮等） */
+  --ui-component-height: 36px;
+
   /* 透明度序列，使用 color-mix 兼容生成（老浏览器会退化为透明） */
   --ice-color-primary-01: color-mix(in oklab, var(--color-6, #1677ff) 10%, transparent);
   --ice-color-primary-02: color-mix(in oklab, var(--color-6, #1677ff) 20%, transparent);
@@ -99,35 +106,22 @@ $prefix: 'ice';
   --ice-color-primary-08: color-mix(in oklab, var(--color-6, #1677ff) 80%, transparent);
   --ice-color-primary-09: color-mix(in oklab, var(--color-6, #1677ff) 90%, transparent);
 
-  /* 主色 50-950 映射到通用 1-10 档位，保证不缺变量 */
-  --ice-color-primary-50: var(--color-1, #e6f4ff);
-  --ice-color-primary-100: var(--color-2, #bae0ff);
-  --ice-color-primary-200: var(--color-3, #91caff);
-  --ice-color-primary-300: var(--color-4, #69b1ff);
-  --ice-color-primary-400: var(--color-5, #4096ff);
-  --ice-color-primary-500: var(--color-6, #1677ff);
-  --ice-color-primary-600: var(--color-7, #0958d9);
-  --ice-color-primary-700: var(--color-8, #0747a6);
-  --ice-color-primary-800: var(--color-9, #053a85);
-  --ice-color-primary-900: var(--color-10, #03265c);
-  --ice-color-primary-950: var(--color-10, #03265c);
+  /* 主色 50-950 兜底（宿主未提供 primary-color 主题时使用 antd 默认蓝色） */
+  --ice-color-primary-50: #e6f4ff;
+  --ice-color-primary-100: #bae0ff;
+  --ice-color-primary-200: #91caff;
+  --ice-color-primary-300: #69b1ff;
+  --ice-color-primary-400: #4096ff;
+  --ice-color-primary-500: #1677ff;
+  --ice-color-primary-600: #0958d9;
+  --ice-color-primary-700: #0747a6;
+  --ice-color-primary-800: #053a85;
+  --ice-color-primary-900: #03265c;
+  --ice-color-primary-950: #03265c;
 
   /* 纯白纯黑：深色渐变按钮文字用 */
   --color-white: #ffffff;
   --color-black: #000000;
-
-  /* 背景 50-950 映射（宿主若提供 v-color-bg-* 将自动使用） */
-  --ice-color-bg-50: var(--v-color-bg-50);
-  --ice-color-bg-100: var(--v-color-bg-100);
-  --ice-color-bg-200: var(--v-color-bg-200);
-  --ice-color-bg-300: var(--v-color-bg-300);
-  --ice-color-bg-400: var(--v-color-bg-400);
-  --ice-color-bg-500: var(--v-color-bg-500);
-  --ice-color-bg-600: var(--v-color-bg-600);
-  --ice-color-bg-700: var(--v-color-bg-700);
-  --ice-color-bg-800: var(--v-color-bg-800);
-  --ice-color-bg-900: var(--v-color-bg-900);
-  --ice-color-bg-950: var(--v-color-bg-950);
 }
 
 /* 基础元素默认文本颜色（低优先级，便于宿主覆盖） */

@@ -6,7 +6,7 @@
   overflow-x: hidden;
 
   &.active {
-    border-color: var(--v-theme-primary);
+    border-color: var(--ice-color-primary);
     box-shadow: 0 0 0 2px rgba(94, 144, 251, 0.2);
   }
 }
