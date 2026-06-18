@@ -9,7 +9,6 @@ import { createDebugLogger, DebugPanel } from '@pkg/debug'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
 import { openLoginModal, waitForLogin } from '@/composables/authFlow'
 import type { LoginRequiredEvent } from '@pkg/core'
-import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
   name: 'App',
@@ -47,8 +46,6 @@ export default defineComponent({
           {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
           <Analytics mode="auto" />
           <SpeedInsights/>
-          {/* 全局测试按钮：所有页面可见 */}
-          <TestConnectionButton />
         </BaseApp>
       </>
     )
