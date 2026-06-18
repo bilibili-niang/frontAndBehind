@@ -39,7 +39,11 @@
       "Bash(pnpm fileManage:dev)",
       "Bash(for dir *)",
       "Read(//z/frontAndBehind-dev-zjk-feat-5-18-/backend/apps/koa-api/**)",
-      "Bash(pnpm dev:api)"
+      "Bash(pnpm dev:api)",
+      "WebSearch",
+      "WebFetch(domain:www.gamedeveloper.com)",
+      "WebFetch(domain:www.reddit.com)",
+      "WebFetch(domain:godotengine.org)"
     ],
     "additionalDirectories": [
       "C:\\Users\\admin"

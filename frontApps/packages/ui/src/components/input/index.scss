@@ -1,23 +1,23 @@
 .#{$prefix}-input,
 .#{$prefix}-input-affix-wrapper {
   border-radius: $ui-border-radius;
-  border-color: $ui-glass-border;
+  border-color: var(--color-border-base);
   color: $color-text-base;
   padding: 0 8px;
   height: $jsf-ui-component-height;
-  background-color: $ui-glass-bg;
-  box-shadow: $ui-glass-shadow;
+  background-color: var(--ice-color-bg-300);
+  box-shadow: var(--ui-shadow-soft);
   &:hover,
   &:focus {
-    background-color: $ui-glass-bg-hover;
-    border-color: $ui-glass-border-strong;
-    box-shadow: $ui-glass-shadow-hover;
+    background-color: var(--ice-color-bg-200);
+    border-color: var(--color-border-secondary);
+    box-shadow: var(--ui-shadow-soft-hover);
   }
 }
 .#{$prefix}-input-affix-wrapper:not(.#{$prefix}-input-affix-wrapper-disabled) {
   &:hover {
-    background-color: $ui-glass-bg-hover;
-    border-color: $ui-glass-border-strong;
+    background-color: var(--ice-color-bg-200);
+    border-color: var(--color-border-secondary);
   }
 }
 .#{$prefix}-input,

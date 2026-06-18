@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Icon, Menu } from '@pkg/ui'
 import { menuTree } from '@/router/auto'
 import './style.scss'
-import router from '@/router'
+
 
 export default defineComponent({
   name: 'SidebarMenu',

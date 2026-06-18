@@ -37,8 +37,8 @@
 		border-radius: 10px;
 		padding: 0;
 		background-color: $ui-popup-bg;
-		border: 1px solid $ui-glass-border;
-		box-shadow: $ui-glass-shadow-hover;
+		border: 1px solid var(--color-border-base);
+		box-shadow: var(--ui-shadow-soft-hover);
 
 		.jsf_form {
 			// 弹窗中表单容器的最大高度（与顶部偏移一致）

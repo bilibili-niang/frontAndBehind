@@ -12,7 +12,7 @@ export default defineComponent({
         <div class="jsf-ui">
           <InputNumber
             {...props.config}
-            class="btp__filter-widget"
+            class="st-filter-field"
             prefix={props.label}
             value={props.value as any}
             onChange={props.onChange}

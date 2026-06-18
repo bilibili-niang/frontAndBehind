@@ -127,7 +127,7 @@ export default defineComponent({
     reset: () => true
   },
   setup(props, { emit, expose }) {
-    const isFullDose = ref(false)
+    const expanded = ref(false)
     const filteredList = computed(() => {
       return (props.filter?.list || []).filter((item) => {
         return !item.hidden
@@ -136,7 +136,7 @@ export default defineComponent({
     const listRef = computed(() => {
       const list = filteredList.value
 
-      if (isFullDose.value) {
+      if (expanded.value) {
         return list
       }
       const l: FilterDefine['list'] = list.filter((item) => !!item.fixed)
@@ -160,8 +160,8 @@ export default defineComponent({
 
       if (!targetWidget) {
         return (
-          <div class="btp__filter-widget">
-            <label style="color:orange">找不到控件 "{type}" 请检查配置</label>
+          <div class="st-filter-field">
+            <label style="color: var(--ice-color-warning)">未找到控件 "{type}"，请检查配置</label>
           </div>
         )
       }
@@ -176,7 +176,7 @@ export default defineComponent({
 
       const Comp = <targetWidget label={label} config={config} value={state[key]} onChange={onChange}/>
       return withWrap ? (
-        <div class="btp__filter-widget">
+        <div class="st-filter-field">
           <label>{label}</label>
           {Comp}
         </div>
@@ -237,11 +237,11 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={['btp__filter btp-grid', isFullDose.value && '--full']}>
+        <div class={['st-filter st-grid', expanded.value && '--full']}>
           {listRef.value.map((item) => {
             return (
               <div
-                class={['btp__filter-item', `btp-grid-col-${item.flex ?? 6}`]}
+                class={['st-filter-item', `st-grid-col-${item.flex ?? 6}`]}
                 style={{
                   minWidth: item.minWidth ? `${item.minWidth}px` : undefined,
                   maxWidth: item.maxWidth ? `${item.maxWidth}px` : undefined
@@ -251,26 +251,26 @@ export default defineComponent({
               </div>
             )
           })}
-          <div class="btp__filter-search">
+          <div class="st-filter-search">
             <Button
-              class="btp__filter-btn"
+              class="st-filter-btn"
               icon={<Icon name="search" style="vertical-align:middle;"/>}
               type="primary"
               onClick={onSearch}
             >
               搜索
             </Button>
-            <Button class="btp__filter-btn --reset" onClick={onReset}>
+            <Button class="st-filter-btn --reset" type="text" onClick={onReset}>
               重置
             </Button>
-            {(isFullDose.value ? true : listRef.value.length < (filteredList.value.length ?? 0)) && (
+            {(expanded.value ? true : listRef.value.length < (filteredList.value.length ?? 0)) && (
               <Button
-                class="btp__filter-fold"
+                class="st-filter-fold"
                 type="text"
-                onClick={() => (isFullDose.value = !isFullDose.value)}
-                icon={<Icon class={['btp__filter-fold-icon', isFullDose.value && '--expanded']} name="down"/>}
+                onClick={() => (expanded.value = !expanded.value)}
+                icon={<Icon class={['st-filter-fold-icon', expanded.value && '--expanded']} name="down"/>}
               >
-                {isFullDose.value ? '收起' : '全量筛选'}
+                {expanded.value ? '收起' : '更多'}
               </Button>
             )}
           </div>

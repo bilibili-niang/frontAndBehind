@@ -55,8 +55,8 @@ export const createMultiSelectPlugin = (): SearchTablePlugin => {
       const allChecked = selectedCount >= ds.length && selectedCount !== 0
 
       return (
-        <div class="multiple-footer">
-          <div class="check-all">
+        <div class="st-batch-bar">
+          <div class="st-check-all">
             <Checkbox style="transform:scale(1.5)" onChange={() => ctx.props.multiple(ds)} checked={allChecked} />
             &ensp; 全选本页： {selectedCount}／{ds?.length} 个
           </div>

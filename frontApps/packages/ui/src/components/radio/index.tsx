@@ -17,4 +17,8 @@ const Radio = defineComponent({
   }
 })
 
+// 透传 antd Radio 的子组件（Group / Button），让 <Radio.Group>、<Radio.Button> 能正常使用
+;(Radio as any).Group = AntRadio.Group
+;(Radio as any).Button = AntRadio.Button
+
 export default Radio
