@@ -8,7 +8,6 @@ import { ROUTE_META_PURE_INTERFACE, useLoginGuard } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
-import ThemeToggle from '../../components/themeToggle'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
 export default defineComponent({
