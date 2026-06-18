@@ -2,14 +2,12 @@ import { defineComponent, ref } from 'vue'
 import { openLoginModal, closeLoginModal, loginVisible, notifyLoginSuccess } from '@/composables/authFlow'
 import { $login } from '@/api'
 import { useAuthStore } from '@/store/auth'
-import { message, Modal, Input, Button, RainbowButton } from '@pkg/ui'
+import { message, Modal, Input, Button } from '@pkg/ui'
 
 export default defineComponent({
   name: 'LoginModal',
   setup() {
     const auth = useAuthStore()
-    // 由于直接 re-export 的 VBtn 的 TSX 事件类型在本工程下不完全，断言为 any 以避免 onClick 类型报错
-    const UiButton = Button as any
     const userName = ref('')
     const password = ref('')
     const loading = ref(false)
@@ -51,8 +49,10 @@ export default defineComponent({
         v-slots={{
           actions: () => (
             <div class="w-full flex justify-end gap-2">
-              <UiButton variant="text" onClick={onClose} disabled={loading.value}>取消</UiButton>
-              <RainbowButton onClick={submit} loading={loading.value}>登录</RainbowButton>
+              <Button variant="text" onClick={onClose} disabled={loading.value}>取消</Button>
+              <Button 
+                type="primary"
+                onClick={submit} loading={loading.value}>登录</Button>
             </div>
           )
         }}

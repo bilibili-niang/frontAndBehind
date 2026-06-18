@@ -4,17 +4,17 @@
 
 .#{$prefix}-menu,
 .#{$prefix}-menu-submenu-popup .#{$prefix}-menu {
-  background: $ui-glass-bg;
-  border: 1px solid $ui-glass-border;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
   border-radius: $ui-border-radius;
-  box-shadow: $ui-glass-shadow;
+  box-shadow: var(--ui-shadow-soft);
 }
 
 .#{$prefix}-menu-item-icon {
-  color: $color-primary !important;
+  color: $color-text-base !important;
 }
 .#{$prefix}-menu-submenu-title {
-  color: $color-primary !important;
+  color: $color-text-base !important;
 }
 .#{$prefix}-menu-item-selected {
   background-color: $color-primary-hover-soft !important;
@@ -27,5 +27,5 @@
 
 .#{$prefix}-menu-item:not(.#{$prefix}-menu-item-selected):hover,
 .#{$prefix}-menu-submenu-title:hover {
-  background-color: $ui-glass-bg-hover !important;
+  background-color: var(--ice-color-bg-200) !important;
 }

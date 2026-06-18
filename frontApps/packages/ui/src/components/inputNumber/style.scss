@@ -11,11 +11,11 @@
 .#{$prefix}-input-number,
 .#{$prefix}-input-number-affix-wrapper {
   border-radius: $ui-border-radius;
-  background-color: $ui-glass-bg;
-  border-color: $ui-glass-border;
+  background-color: var(--ice-color-bg-300);
+  border-color: var(--color-border-base);
   color: $color-text-base;
   height: $jsf-ui-component-height;
-  box-shadow: $ui-glass-shadow;
+  box-shadow: var(--ui-shadow-soft);
   .#{$prefix}-input-number-input-wrap {
     height: 100%;
   }
@@ -26,9 +26,9 @@
   }
   &:hover,
   &:focus {
-    background-color: $ui-glass-bg-hover;
-    border-color: $ui-glass-border-strong;
-    box-shadow: $ui-glass-shadow-hover;
+    background-color: var(--ice-color-bg-200);
+    border-color: var(--color-border-secondary);
+    box-shadow: var(--ui-shadow-soft-hover);
   }
   &.#{$prefix}-input-number:focus,
   &.#{$prefix}-input-number-focused {
@@ -39,7 +39,7 @@
   }
   & &-handler-wrap {
     border-radius: $ui-border-radius;
-    background: $ui-glass-bg none;
+    background: var(--ice-color-bg-300) none;
     .iceicon {
       color: $color-text-base;
     }
@@ -58,7 +58,7 @@
 }
 .#{$prefix}-input-number-affix-wrapper {
   border-radius: $ui-border-radius !important;
-  background-color: $ui-glass-bg;
+  background-color: var(--ice-color-bg-300);
   padding-left: 0;
   .#{$prefix}-input-number-prefix {
     opacity: 0.3;

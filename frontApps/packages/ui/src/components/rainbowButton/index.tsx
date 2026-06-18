@@ -9,7 +9,9 @@ export default defineComponent({
   name: 'RainbowButton',
   props: {
     loading: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false }
+    disabled: { type: Boolean, default: false },
+    /** 原生 button type: 'button' | 'submit' | 'reset' */
+    htmlType: { type: String as () => 'button' | 'submit' | 'reset', default: 'button' }
   },
   emits: ['click'],
   setup(props, { slots, emit }) {
@@ -25,6 +27,7 @@ export default defineComponent({
           props.loading && 'is-loading',
           props.disabled && 'is-disabled'
         ].filter(Boolean).join(' ')}
+        type={props.htmlType}
         disabled={props.disabled || props.loading}
         onClick={onClick}
       >

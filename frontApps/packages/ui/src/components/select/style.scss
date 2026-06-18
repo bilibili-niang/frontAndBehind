@@ -1,16 +1,16 @@
 .#{$prefix}-select {
-  border-color: $ui-glass-border;
+  border-color: var(--color-border-base);
   border-radius: $ui-border-radius;
 
   // 选择器
   &:not(.#{$prefix}-select-customize-input) .#{$prefix}-select-selector {
-    background-color: $ui-glass-bg;
+    background-color: var(--ice-color-bg-300);
     border-radius: $ui-border-radius;
-    border-color: $ui-glass-border;
+    border-color: var(--color-border-base);
     transition: all 0.2s;
     color: $color-text-base;
     min-height: $jsf-ui-component-height;
-    box-shadow: $ui-glass-shadow;
+    box-shadow: var(--ui-shadow-soft);
 
     .#{$prefix}-select-selection-item {
       line-height: $jsf-ui-component-line-height;
@@ -20,22 +20,22 @@
     }
 
     &:hover {
-      border-color: $ui-glass-border-strong;
-      background-color: $ui-glass-bg-hover;
-      box-shadow: $ui-glass-shadow-hover;
+      border-color: var(--color-border-secondary);
+      background-color: var(--ice-color-bg-200);
+      box-shadow: var(--ui-shadow-soft-hover);
     }
   }
 
   // 状态变体
   &:not(.#{$prefix}-select-disabled):not(.#{$prefix}-select-customize-input):not(.#{$prefix}-pagination-size-changer):hover .#{$prefix}-select-selector {
-    border-color: $ui-glass-border-strong;
-    background-color: $ui-glass-bg-hover;
+    border-color: var(--color-border-secondary);
+    background-color: var(--ice-color-bg-200);
   }
 
   &.#{$prefix}-select-focused:not(.#{$prefix}-select-disabled):not(.#{$prefix}-select-customize-input):not(.#{$prefix}-pagination-size-changer) .#{$prefix}-select-selector {
     box-shadow: $ui-wave;
     border-color: $ui-border-color-focus;
-    background-color: $ui-glass-bg-hover;
+    background-color: var(--ice-color-bg-200);
   }
 
   // 展开时文字变淡
@@ -101,8 +101,8 @@
 // 下拉层
 .#{$prefix}-select-dropdown {
   background-color: $ui-popup-bg;
-  border: 1px solid $ui-glass-border;
-  box-shadow: $ui-glass-shadow;
+  border: 1px solid var(--color-border-base);
+  box-shadow: var(--ui-shadow-soft);
   border-radius: $ui-border-radius;
   color: $color-text-base;
 

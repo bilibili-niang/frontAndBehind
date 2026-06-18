@@ -20,10 +20,10 @@ export default defineComponent({
       
       return (
         <div
-          class="btp-size-condition btp__filter-widget">
+          class="st-size-condition st-filter-field">
           <label>大小条件</label>
           <Select
-            class="btp-size-condition__op-select"
+            class="st-size-condition__op-select"
             value={operator}
             options={[
               {label: '大于等于', value: 'gte'},
@@ -39,7 +39,7 @@ export default defineComponent({
             }}
           />
           <InputNumber
-            class="btp-size-condition__val-input"
+            class="st-size-condition__val-input"
             value={value}
             min={0}
             precision={2}
