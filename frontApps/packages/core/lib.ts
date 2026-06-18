@@ -73,7 +73,5 @@ export * from './src/constants'
 // 状态管理
 export { default as useAppStore, openSettings, closeSettings, initApp } from './src/stores/app'
 
-// 系统页面
 export {default as LoginPage} from './src/views/login'
-export { default as TestPage } from './src/views/test'
 export { default as useECharts, createEChartsWidget } from './src/components/echarts'
