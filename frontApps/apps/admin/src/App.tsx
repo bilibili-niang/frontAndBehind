@@ -9,7 +9,7 @@ import { createDebugLogger, DebugPanel } from '@pkg/debug'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
 import { openLoginModal, waitForLogin } from '@/composables/authFlow'
 import type { LoginRequiredEvent } from '@pkg/core'
-import TestConnectionButton from '@/components/testConnectionButton'
+import TestConnectionButton from '@/components/TestConnectionButton'
 
 export default defineComponent({
   name: 'App',
