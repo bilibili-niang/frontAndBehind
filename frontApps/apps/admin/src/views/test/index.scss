@@ -1,0 +1,90 @@
+.test-hub-page {
+  min-height: 100vh;
+  background: var(--ice-color-bg-800);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 24px;
+
+  &__header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  &__title {
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--color-text-base);
+    margin: 0 0 8px;
+  }
+
+  &__subtitle {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    max-width: 640px;
+    width: 100%;
+  }
+
+  &__card {
+    background: var(--ice-color-bg-50);
+    border-radius: 8px;
+    padding: 24px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+
+    &:hover {
+      background: var(--ice-color-bg-100);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+  }
+
+  &__card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-base);
+    margin: 0 0 8px;
+  }
+
+  &__card-desc {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin: 0 0 12px;
+    line-height: 1.5;
+  }
+
+  &__card-arrow {
+    font-size: 16px;
+    color: var(--ice-color-primary);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  &__card:hover &__card-arrow {
+    opacity: 1;
+  }
+
+  @media (max-width: 480px) {
+    padding: 40px 16px;
+
+    &__grid {
+      grid-template-columns: 1fr;
+    }
+
+    &__title {
+      font-size: 24px;
+    }
+  }
+}
