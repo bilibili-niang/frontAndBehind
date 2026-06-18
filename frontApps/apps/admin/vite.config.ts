@@ -90,7 +90,6 @@ export default defineConfig(({ mode }) => {
     },
     optimizeDeps: {
       include: [
-        'ant-design-vue/locale/zh_CN',
         'simplebar-vue'
       ]
     },
