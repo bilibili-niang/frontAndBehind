@@ -33,8 +33,14 @@ registerRoutes([
   } as any
 ])
 
-// 路由守卫：当前不启用登录拦截，所有路由直接放行
-// router.beforeEach((_to, _from, next) => next())
+// 路由守卫：生产环境下拦截 test 路由，重定向至首页
+router.beforeEach((to, _from, next) => {
+  if (import.meta.env.PROD && to.path.startsWith('/test')) {
+    next({ path: '/', replace: true })
+  } else {
+    next()
+  }
+})
 export default router
 
 export * from './jump'
