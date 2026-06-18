@@ -25,6 +25,7 @@ export default defineComponent({
       <Popover
         trigger="hover"
         placement="bottomRight"
+        overlayClassName="user-dropdown-popover"
         v-slots={{
           content: () => (
             <div class="user-dropdown">
