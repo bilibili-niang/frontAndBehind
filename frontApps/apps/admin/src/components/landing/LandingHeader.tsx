@@ -1,5 +1,6 @@
 import { computed, defineComponent } from 'vue'
 import { Button, UserDropdown } from '@pkg/ui'
+import ThemeToggle from '../themeToggle'
 import { useAuthStore } from '@/store/auth'
 import { useLoginGuard } from '@pkg/core'
 import { LANDING_BRAND_NAME } from '@/constants'
