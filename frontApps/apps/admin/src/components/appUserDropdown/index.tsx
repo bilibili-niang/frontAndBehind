@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue'
 import { UserDropdown } from '@pkg/ui'
 import ThemeToggle from '../themeToggle'
+import ThemeColorPicker from '../themeColorPicker'
 import { useUserDropdown } from '@/composables/useUserDropdown'
 
 /**
@@ -20,7 +21,12 @@ export default defineComponent({
           initials={initials.value}
           menuItems={menuItems.value}
           v-slots={{
-            infoRight: () => <ThemeToggle />
+            infoRight: () => (
+              <>
+                <ThemeToggle />
+                <ThemeColorPicker />
+              </>
+            )
           }}
         />
       ) : null

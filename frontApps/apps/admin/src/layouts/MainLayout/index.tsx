@@ -2,10 +2,10 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { jumpLanding, jumpMyResume, jumpSettingAccount, jumpWelcome } from '@/router/jump'
-import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
-import { ROUTE_META_PURE_INTERFACE, useLoginGuard } from '@pkg/core'
-import { useAuthStore } from '@/store/auth'
+import { Button, Icon, Modal } from '@pkg/ui'
+import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
+import { useUserDropdown } from '@/composables/useUserDropdown'
+import AppUserDropdown from '../../components/appUserDropdown'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
@@ -13,10 +13,9 @@ import { renderHeader as RenderHeader } from '@pkg/decoration'
 export default defineComponent({
     name: 'MainLayout',
     setup() {
-      const auth = useAuthStore()
+      const { auth } = useUserDropdown()
       const route = useRoute()
       const r = useRouter()
-      const { requireLogin } = useLoginGuard()
       const expanded = ref<Record<string, boolean>>({})
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
@@ -28,37 +27,6 @@ export default defineComponent({
         const queryVal = new URLSearchParams(window.location.search).get('pageOnly') === 'true'
         return Boolean(metaVal) || queryVal
       })
-
-      // 用户信息与头像、首字母
-      const userName = computed(() => {
-        const info: any = auth?.userInfo || {}
-        return info.userName || info.nickname || info.name || '用户'
-      })
-      const avatar = computed(() => {
-        const info: any = auth?.userInfo || {}
-        return info.avatar || null
-      })
-      const initials = computed(() => (String(userName.value || 'U').slice(0, 1).toUpperCase()))
-      const onLogout = async () => {
-        console.log('onLogout')
-        try {
-          const fn: any = (auth as any)?.logout
-          if (typeof fn === 'function') {
-            await fn()
-          }
-        } catch (e) {
-          // ignore
-        } finally {
-          jumpLanding()
-        }
-      }
-
-      const menuItems = computed(() => [
-        { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
-        { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
-        { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
-        { label: '退出登录', onClick: onLogout, danger: true },
-      ])
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -145,14 +113,7 @@ export default defineComponent({
                         }}>
                         <Icon name="seeting"/>
                       </Button>
-                      {auth.isLogin ? (
-                        <UserDropdown
-                          userName={userName.value}
-                          avatar={avatar.value}
-                          initials={initials.value}
-                          menuItems={menuItems.value}
-                        />
-                      ) : null}
+                      <AppUserDropdown />
                     </div>
                   }
                 </div>

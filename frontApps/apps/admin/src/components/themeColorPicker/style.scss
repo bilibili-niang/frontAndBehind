@@ -1,0 +1,81 @@
+// 磨砂玻璃弹窗覆盖层（overlayClassName 在 teleport 容器上）
+.theme-color-picker__overlay .ant-popover-inner {
+  background: rgba(var(--ice-color-bg-100), 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border-base);
+}
+
+.theme-color-picker {
+  padding: 12px;
+  min-width: 200px;
+
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-base);
+    margin-bottom: 10px;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  &__chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+    padding: 0;
+
+    &:hover {
+      transform: scale(1.15);
+    }
+
+    &--active {
+      border-color: var(--color-text-base);
+    }
+  }
+
+  &__dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    transition: background 0.25s ease;
+  }
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: var(--ui-bg-hover);
+    }
+  }
+
+  &__preview {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-base);
+    transition: background 0.25s ease;
+  }
+}
