@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue'
 import { useAppStore, useSearchTable, useTableAction } from '@pkg/core'
 import { moneyToYuan } from '@pkg/utils'
-import { $getValueCardGrantRecords } from '../../../api/valueCard'
+import {} from '../../../api/valueCard'
 import { Button } from '@pkg/ui'
 import { ValueCardSourceTypeOptions, ValueCardStatus, ValueCardStatusOptions } from '../../../constants/valueCard'
 import { showValueCardUseRecord } from '../use-record'
@@ -22,9 +22,7 @@ export default defineComponent({
           批量预激活
         </Button>
       ),
-      customRequest(params) {
-        return $getValueCardGrantRecords(params)
-      },
+      requestURL: '/null-cornerstone-goods/storeValueCard',
       exportURL: '/null-cornerstone-goods/storeValueCard/export?scene=' + useAppStore().scene,
       filter: {
         list: [
@@ -222,7 +220,7 @@ export default defineComponent({
     })
 
     return () => {
-      return Table
+      return <Table/>
     }
   }
 })

@@ -1,7 +1,7 @@
 import { authWeappRepository, AuthWeappData } from '@/repository/AuthWeappRepository'
 import { userRepository } from '@/repository/UserRepository'
 import { jscode2session, getUserPhoneNumber } from '@/service/wechat'
-import { jwtEncryption } from '@/utils'
+import { jwtEncryption } from '@behind/utils'
 
 /**
  * 微信登录结果

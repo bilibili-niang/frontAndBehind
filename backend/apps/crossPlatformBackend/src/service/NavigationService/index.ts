@@ -1,5 +1,5 @@
 import { navigationRepository, NavigationData, FindNavigationCriteria } from '@/repository/NavigationRepository'
-import { formatDateTime } from '@/utils'
+import { formatDateTime } from '@behind/common'
 import { Model } from 'sequelize'
 
 /**

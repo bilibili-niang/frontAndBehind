@@ -2,11 +2,13 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { Button, Icon, Modal, Popover } from '@pkg/ui'
-import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
+import { jumpLanding, jumpMyResume, jumpSettingAccount, jumpWelcome } from '@/router/jump'
+import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
+import { ROUTE_META_PURE_INTERFACE, useLoginGuard } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
+import ThemeToggle from '../../components/themeToggle'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
 export default defineComponent({
@@ -15,6 +17,7 @@ export default defineComponent({
       const auth = useAuthStore()
       const route = useRoute()
       const r = useRouter()
+      const { requireLogin } = useLoginGuard()
       const expanded = ref<Record<string, boolean>>({})
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
@@ -47,9 +50,16 @@ export default defineComponent({
         } catch (e) {
           // ignore
         } finally {
-          r.push('/login')
+          jumpLanding()
         }
       }
+
+      const menuItems = computed(() => [
+        { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
+        { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
+        { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
+        { label: '退出登录', onClick: onLogout, danger: true },
+      ])
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -83,11 +93,18 @@ export default defineComponent({
               v-slots={{
                 default: ({ Component, route }: any) => (
                   <Transition name="view-fade" mode="out-in">
-                    {route?.meta?.keepAlive ? (
-                      <KeepAlive>{h(Component)}</KeepAlive>
-                    ) : (
-                      h(Component)
-                    )}
+                    {/*
+                      异步路由组件在加载完成前会渲染 placeholder(非 element 根),
+                      外层包一个稳定的 div + :key=route.fullPath,
+                      既能消除 [Vue warn] non-element root node,又不影响过渡动画
+                    */}
+                    <div key={route?.fullPath} class="view-transition-wrapper">
+                      {route?.meta?.keepAlive ? (
+                        <KeepAlive>{h(Component)}</KeepAlive>
+                      ) : (
+                        h(Component)
+                      )}
+                    </div>
                   </Transition>
                 )
               }}
@@ -122,48 +139,23 @@ export default defineComponent({
                   }}/>
                   {pureInterface.value ? <RenderHeader/>
                     :
-                    <div>
+                    <div class="topbar-user-actions">
                       <Button
                         onClick={() => {
                           openSettings()
-                        }}
-                        style={{ marginRight: '8px' }}>
+                        }}>
                         <Icon name="seeting"/>
                       </Button>
                       {auth.isLogin ? (
-                        <Popover
-                          trigger="hover"
-                          placement="bottomRight"
+                        <UserDropdown
+                          userName={userName.value}
+                          avatar={avatar.value}
+                          initials={initials.value}
+                          menuItems={menuItems.value}
                           v-slots={{
-                            content: () => (
-                              <div class="user-popover">
-                                <div class="user-popover__info">
-                                  <div class="user-avatar">
-                                    {avatar.value ? (
-                                      <img src={avatar.value} alt="avatar"/>
-                                    ) : (
-                                      <span class="user-avatar__text">{initials.value}</span>
-                                    )}
-                                  </div>
-                                  <span class="user-name">{userName.value}</span>
-                                </div>
-                                <div class="user-popover__actions">
-                                  <Button size="small" onClick={onLogout}>退出登录</Button>
-                                </div>
-                              </div>
-                            )
+                            infoRight: () => <ThemeToggle />
                           }}
-                        >
-                          <button class="topbar-btn user-avatar-btn" aria-label="用户">
-                            <div class="user-avatar">
-                              {avatar.value ? (
-                                <img src={avatar.value} alt="avatar"/>
-                              ) : (
-                                <span class="user-avatar__text">{initials.value}</span>
-                              )}
-                            </div>
-                          </button>
-                        </Popover>
+                        />
                       ) : null}
                     </div>
                   }
@@ -180,11 +172,18 @@ export default defineComponent({
                         }
                         return (
                           <Transition name="view-fade" mode="out-in">
-                            {route?.meta?.keepAlive ? (
-                              <KeepAlive>{h(Component)}</KeepAlive>
-                            ) : (
-                              h(Component)
-                            )}
+                            {/*
+                              异步路由组件在加载完成前会渲染 placeholder(非 element 根),
+                              外层包一个稳定的 div + :key=route.fullPath,
+                              既能消除 [Vue warn] non-element root node,又不影响过渡动画
+                            */}
+                            <div key={route?.fullPath} class="view-transition-wrapper">
+                              {route?.meta?.keepAlive ? (
+                                <KeepAlive>{h(Component)}</KeepAlive>
+                              ) : (
+                                h(Component)
+                              )}
+                            </div>
                           </Transition>
                         )
                       }

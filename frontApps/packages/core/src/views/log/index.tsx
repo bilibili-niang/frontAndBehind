@@ -1,6 +1,6 @@
 import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useSearchTable } from '../../components/search-table'
-import { $getOperateLogFilterOptions, $getOperateLogList, type OperateLogFilterItem } from '../../api/log'
+import { $getOperateLogFilterOptions, type OperateLogFilterItem } from '../../api/log'
 import { Cascader, Descriptions, DescriptionsItem, Icon, JsonView, Popover, Tooltip } from '@pkg/ui'
 import useAppStore from '../../stores/app'
 import { SCENE_CENTER, SCENE_OPTIONS } from '@pkg/config'
@@ -31,9 +31,8 @@ export const OperateLog = defineComponent({
 
     const { Table } = useSearchTable({
       title: '操作日志',
-      customRequest(params) {
-        return $getOperateLogList({ scene: scene.value, ...params })
-      },
+      requestURL: '/null-cornerstone-system/operateLog',
+      onInterceptRequest: (params) => ({ ...params, scene: scene.value }),
       filter: {
         format: (rawParams) => {
           const { scene, ...rest } = rawParams

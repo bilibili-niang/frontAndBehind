@@ -1,30 +1,7 @@
 import { z } from 'koa-swagger-decorator'
 import { commonResponse } from '@/controller/common'
 
-// 创建/登录用户的请求
-const CreateUserReq = z.object({
-  userName: z.string().nonempty(),
-  password: z.string().nonempty(),
-  // 允许在创建时携带手机号并持久化，必须符合中国手机号格式
-  phoneNumber: z.string()
-    .regex(/^1[3-9]\d{9}$/, '手机号格式不正确，必须是11位数字且以1开头')
-    .optional(),
-})
-
-// 创建用户的响应
-const CreateUserRes = commonResponse({
-  data: z.object({
-    count: z.number(),
-    rows: z.array(z.object({
-      id: z.number(),
-      userName: z.string(),
-      createdAt: z.string(),
-      updatedAt: z.string()
-    }))
-  })
-})
-
-// 用户列表的响应（统一为前端分页格式）
+// 用户列表项
 const UserItem = z.object({
   id: z.union([z.string(), z.number()]),
   userName: z.string().optional(),
@@ -39,6 +16,85 @@ const UserItem = z.object({
   updatedAt: z.string().optional()
 })
 
+// 创建用户请求
+const CreateUserReq = z.object({
+  userName: z.string().nonempty(),
+  password: z.string().nonempty(),
+  phoneNumber: z.string()
+    .regex(/^1[3-9]\d{9}$/, '手机号格式不正确，必须是11位数字且以1开头')
+    .optional(),
+})
+
+// 用户登录请求
+export const LoginReq = z.object({
+  userName: z.string().nonempty().optional().describe('用户名'),
+  phoneNumber: z.string().nonempty().optional().describe('手机号'),
+  account: z.string().nonempty().optional().describe('账号（用户名或手机号）'),
+  password: z.string().nonempty().describe('密码'),
+})
+export type ILoginReq = z.infer<typeof LoginReq>
+
+// 注册请求
+export const RegisterReq = z.object({
+  userName: z.string().min(2, '用户名需2-10位').max(10, '用户名需2-10位').describe('用户名'),
+  email: z.string().email('邮箱格式不正确').describe('邮箱'),
+  password: z.string().min(6, '密码长度需6-20位').max(20, '密码长度需6-20位').describe('密码'),
+})
+export type IRegisterReq = z.infer<typeof RegisterReq>
+
+// 更新用户状态请求
+export const UpdateStatusReq = z.object({
+  id: z.string().nonempty('用户ID不能为空').describe('用户ID'),
+  status: z.union([z.literal(0), z.literal(1)]).describe('状态：0禁用 1启用'),
+})
+export type IUpdateStatusReq = z.infer<typeof UpdateStatusReq>
+
+// 更新用户信息请求
+export const UpdateUserReq = z.object({
+  userName: z.string().min(2).max(10).optional().describe('用户名'),
+  email: z.string().email().optional().describe('邮箱'),
+  phoneNumber: z.string().regex(/^1[3-9]\d{9}$/).optional().describe('手机号'),
+  avatar: z.string().optional().describe('头像URL'),
+})
+export type IUpdateUserReq = z.infer<typeof UpdateUserReq>
+
+// 变更用户角色请求
+export const ChangeRoleReq = z.object({
+  roleId: z.string().nonempty('角色ID不能为空').describe('新角色ID'),
+})
+export type IChangeRoleReq = z.infer<typeof ChangeRoleReq>
+
+// 重置密码请求
+export const ResetPasswordReq = z.object({
+  password: z.string().min(6, '密码长度需6-20位').max(20, '密码长度需6-20位').describe('新密码'),
+})
+export type IResetPasswordReq = z.infer<typeof ResetPasswordReq>
+
+// 自行修改密码请求（需校验旧密码）
+export const ChangeOwnPasswordReq = z.object({
+  oldPassword: z.string().nonempty('当前密码不能为空').describe('当前密码'),
+  newPassword: z.string().min(6, '新密码长度需6-20位').max(20, '新密码长度需6-20位').describe('新密码'),
+})
+export type IChangeOwnPasswordReq = z.infer<typeof ChangeOwnPasswordReq>
+
+// 删除用户 query
+export const DeleteUserQuery = z.object({
+  id: z.string().nonempty()
+})
+export type IDeleteUserQuery = z.infer<typeof DeleteUserQuery>
+
+// 类型推断（放在最后，避免 export { } 块位置问题）
+export type ICreateUserReq = z.infer<typeof CreateUserReq>
+
+// 响应类型
+const CreateUserRes = commonResponse({
+  data: z.object({
+    id: z.number(),
+    userName: z.string(),
+    createdAt: z.string(),
+    updatedAt: z.string()
+  })
+})
 const UserListRes = commonResponse({
   data: z.object({
     countId: z.string(),
@@ -53,8 +109,6 @@ const UserListRes = commonResponse({
     total: z.number()
   })
 })
-
-// 用户登录的响应（返回 token 和基础用户信息）
 const UserLoginRes = commonResponse({
   data: z.object({
     token: z.string(),
@@ -72,37 +126,34 @@ const UserLoginRes = commonResponse({
     })
   })
 })
-
-// 删除用户的query
-export const DeleteUserQuery = z.object({
-  id: z.string().nonempty()
+const DeleteUserRes = z.object({ id: z.string() })
+export const UserDetailRes = commonResponse({ data: UserItem })
+const RegisterRes = commonResponse({
+  data: z.object({
+    id: z.union([z.string(), z.number()]),
+    userName: z.string(),
+    email: z.string(),
+  })
 })
+const UpdateStatusRes = commonResponse({ data: z.null() })
+const UpdateUserRes = commonResponse({ data: UserItem })
+const ChangeRoleRes = commonResponse({ data: z.null() })
+const ResetPasswordRes = commonResponse({ data: z.null() })
+const ChangeOwnPasswordRes = commonResponse({ data: z.null() })
+export type ICreateUserRes = z.infer<typeof CreateUserRes>
 
-// 删除用户的响应
-const DeleteUserRes = z.object({
-  id: z.string(),
-})
-
-export type ICreateUserRes = z.infer<typeof CreateUserRes>;
-export type ICreateUserReq = z.infer<typeof CreateUserReq>;
-export type IDeleteUserQuery = z.infer<typeof DeleteUserQuery>;
-
+// 统一导出
 export {
   CreateUserRes,
   CreateUserReq,
   DeleteUserRes,
   UserLoginRes,
-  UserListRes
+  UserListRes,
+  RegisterRes,
+  UserDetailRes,
+  UpdateStatusRes,
+  UpdateUserRes,
+  ChangeRoleRes,
+  ResetPasswordRes,
+  ChangeOwnPasswordRes,
 }
-
-// 登录请求体：支持用户名或手机号登录，密码必填。
-// 由于 koa-swagger-decorator 对 @body 的类型要求是 ZodObject，
-// 这里不使用 refine（会返回 ZodEffects），跨字段校验在控制器中处理。
-export const LoginReq = z.object({
-  userName: z.string().nonempty().optional().describe('用户名'),
-  phoneNumber: z.string().nonempty().optional().describe('手机号'),
-  account: z.string().nonempty().optional().describe('账号（用户名或手机号）'),
-  password: z.string().nonempty().describe('密码'),
-})
-
-export type ILoginReq = z.infer<typeof LoginReq>

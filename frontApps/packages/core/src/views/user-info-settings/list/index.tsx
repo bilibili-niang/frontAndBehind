@@ -210,7 +210,7 @@ export default defineComponent({
     })
 
     return () => {
-      return Table
+      return <Table/>
     }
   }
 })

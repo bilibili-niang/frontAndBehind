@@ -77,7 +77,7 @@ export default function useSchemaFormModal(options: SchemaFormModalOptions) {
       }
       return h('div', { class: 'w-full flex flex-col gap-3' }, [
         h('div', {
-          style: { borderTop: '1px solid var(--ice-color-border-base, #e5e7eb)' }
+          style: { borderTop: '1px solid var(--color-border-base)' }
         }),
         h('div', { class: 'w-full flex justify-end gap-2' }, [
           h(UiBtn, { variant: 'text', disabled: submitting.value, onClick: onCancel }, { default: () => '取消' }),

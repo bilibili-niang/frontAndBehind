@@ -1,15 +1,19 @@
 {
-  "name": "admin",
+  "name": "frontApps",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "前端 Monorepo - 管理后台 + 文件管理应用",
   "scripts": {
-    "admin:dev": "pnpm --filter @pkg/admin dev",
-    "admin:build:test": "pnpm --filter @pkg/admin build-test",
-    "admin:build:prod": "pnpm --filter @pkg/admin build",
-    "file-manager:dev": "pnpm --filter @pkg/file-manager dev",
-    "file-manager:build": "pnpm --filter @pkg/file-manager build",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "========== Admin 前端 ==========": "",
+    "adminFront:dev": "pnpm --filter @pkg/admin adminFront:dev",
+    "adminFront:build:test": "pnpm --filter @pkg/admin adminFront:build:test",
+    "adminFront:build:prod": "pnpm --filter @pkg/admin adminFront:build",
+    "========== FileManager 前端 ==========": "",
+    "fileManagerFront:dev": "pnpm --filter @pkg/file-manager fileManagerFront:dev",
+    "fileManagerFront:build": "pnpm --filter @pkg/file-manager fileManagerFront:build",
+    "========== 快捷启动命令 ==========": "",
+    "start:admin": "pnpm adminFront:dev",
+    "start:fileManager": "pnpm fileManagerFront:dev"
   },
   "dependencies": {
     "@antv/l7": "^2.22.0",
@@ -31,7 +35,6 @@
     "cropperjs": "^1.6.2",
     "dayjs": "^1.11.10",
     "echarts": "^5.5.1",
-    "express": "^4.18.2",
     "jsonp": "^0.2.1",
     "lodash": "^4.17.21",
     "mitt": "^3.0.1",

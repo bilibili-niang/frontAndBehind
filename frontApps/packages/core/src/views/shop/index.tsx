@@ -3,7 +3,7 @@ import { useSearchTable, useTableAction } from '../../components/search-table'
 import { STATUS_OPTIONS } from '@pkg/config'
 import { Button, Tag } from '@pkg/ui'
 import { onCreate, onUpdate } from './modal'
-import { $shopCreate, $shopDelete, $shopList, $shopUpdate } from '../../api/shop'
+import { $shopCreate, $shopDelete, $shopUpdate } from '../../api/shop'
 import { commonDelete } from '@pkg/utils'
 
 export default defineComponent({
@@ -11,7 +11,7 @@ export default defineComponent({
   setup() {
     const { Table, refresh } = useSearchTable({
       title: '门店管理',
-      customRequest: (p) => $shopList(p),
+      requestURL: '/api/shop/list',
       toolbar: (
         <Button
           type="primary"

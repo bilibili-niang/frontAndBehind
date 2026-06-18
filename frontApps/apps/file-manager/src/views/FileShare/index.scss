@@ -36,14 +36,14 @@
 }
 
 .btn-primary {
-  background-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
+  background-color: var(--ice-color-primary);
+  color: var(--ice-color-primary-text);
 }
 
 .btn-default {
   background-color: transparent;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  color: rgb(var(--v-theme-on-surface));
+  border: 1px solid var(--color-border-base);
+  color: var(--color-text-base);
 }
 
 // 文件名单元格
@@ -55,7 +55,7 @@
 
 .file-text-icon {
   font-size: 18px;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
 }
 
 .file-name-text {
@@ -84,7 +84,7 @@
 }
 
 .progress-container {
-  background-color: rgb(var(--v-theme-surface));
+  background-color: var(--ui-popup-bg);
   padding: 8px 16px;
 }
 
@@ -94,8 +94,8 @@
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  background-color: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  background-color: var(--ui-popup-bg);
+  border: 1px solid var(--color-border-base);
   border-radius: 8px;
   padding: 12px 16px;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
@@ -110,7 +110,7 @@
 
 .detail-header {
   font-weight: 500;
-  color: rgb(var(--v-theme-on-surface));
+  color: var(--color-text-base);
   font-size: 14px;
 }
 
@@ -119,5 +119,5 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: var(--color-text-secondary);
 }

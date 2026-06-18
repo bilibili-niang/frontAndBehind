@@ -12,7 +12,6 @@ import roleRouter from './role'
 import shopRouter from './shop'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
-import testRouter from './test'
 import toolRouter from './tool'
 import uploadRouter from './upload'
 import userRouter from './user'
@@ -35,7 +34,6 @@ const routers = [
   shopRouter,
   staticRouter,
   systemPageRouter,
-  testRouter,
   toolRouter,
   uploadRouter,
   userRouter,

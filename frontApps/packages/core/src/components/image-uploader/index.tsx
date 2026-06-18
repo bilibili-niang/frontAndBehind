@@ -43,16 +43,16 @@ export default defineComponent({
       hasError.value = false
       requestUploadFile(options.file)
         .then((res) => {
+          console.log('[ImageUploader] upload success, res:', JSON.stringify(res.data))
           uploading.value = false
-          src.value = res.data.uri || res.data.url
-          // message.success({
-          //   content: '图片上传成功',
-          //   key: id
-          // })
+          src.value = res.data.url || res.data.uri
+          console.log('[ImageUploader] src.value set to:', src.value)
           if (fileType.value === 'image') {
             const image = new Image()
             image.src = src.value
+            console.log('[ImageUploader] testing image load from:', src.value)
             image.onload = () => {
+              console.log('[ImageUploader] image loaded OK:', image.naturalWidth, 'x', image.naturalHeight)
               message.success({
                 content: '图片上传成功',
                 key: id
@@ -64,7 +64,14 @@ export default defineComponent({
               })
             }
             image.onerror = () => {
-              throw new Error()
+              console.error('[ImageUploader] image load FAILED for:', src.value)
+              // 图片加载失败时也要清掉 uploading 状态，避免「文件上传中」卡住
+              uploading.value = false
+              hasError.value = true
+              message.error({
+                content: '图片加载失败，但文件已上传成功',
+                key: id
+              })
             }
           } else if (fileType.value === 'video') {
             const video = document.createElement('video')
@@ -113,6 +120,7 @@ export default defineComponent({
           }
         })
         .catch((err) => {
+          console.error('[ImageUploader] upload failed:', err)
           uploading.value = false
           hasError.value = true
           src.value = ''
@@ -180,7 +188,15 @@ export default defineComponent({
                 <div>或点击上传</div>
               </div>
             ) : fileType.value === 'image' ? (
-              <img src={src.value} alt="" />
+              <img
+                src={src.value}
+                alt=""
+                class="image-uploader__fallback"
+                onError={(e) => {
+                  ;(e.target as HTMLImageElement).src =
+                    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDQ4IDQ4Ij48cmVjdCBmaWxsPSIjZjVmNWY1IiB3aWR0aD0iNDgiIGhlaWdodD0iNDgiLz48cGF0aCBmaWxsPSIjY2NjIiBkPSJNMzIgMzJoLTZWMjBoNnYxMnpNMjYgMjZoLTJ2LTJoMnYyek0zNCAxOGgtNHYtMmg0djJ6Ii8+PHBhdGggZD0iTTI0IDhDMTIuOTUgOCA0IDE2Ljk1IDQgMjhjMCA0LjI1IDEuMzUgOC4yIDMuNjIgMTEuNDZsMS4zOC0xLjY4QzcuNjkgMzUuODUgNiAzMiA2IDI4YzAtOS45NCA4LjA2LTE4IDE4LTE4IDEuOTggMCAzLjg3LjMyIDUuNjIuOTFMMzIgOHoiIGZpbGw9IiNkZGQiLz48L3N2Zz4='
+                }}
+              />
             ) : (
               <video src={src.value} controls={true} muted playsinline />
             )}

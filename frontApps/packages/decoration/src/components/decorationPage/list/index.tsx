@@ -2,7 +2,7 @@
 import './index.scss'
 import { defineComponent } from 'vue'
 import { SCENE_YESONG } from '@pkg/config'
-import { $decorationList, $deleteDecorationPage } from '../../../api/decoration'
+import { $deleteDecorationPage } from '../../../api/decoration'
 import { CommonSelectorPropsDefine, router, useSearchTable, useTableAction } from '@pkg/core'
 import { Button } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
@@ -21,9 +21,10 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable({
       title: '自定义装修列表',
       // 统一向后端传 scene；分页与筛选参数由 useSearchTable 传递
-      customRequest: (params: any) => {
+      requestURL: '/api/decorate/customize/list',
+      onInterceptRequest: (params) => {
         const scene = import.meta.env.VITE_APP_SCENE || SCENE_YESONG
-        return $decorationList({ ...params, scene })
+        return { ...params, scene }
       },
       toolbar: (() => {
         return <div class="flex">

@@ -14,25 +14,18 @@
   --glass-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   --file-manager-tab-content-padding: 16px;
 
-  --v-theme-primary: 25, 118, 210;
-  --v-theme-surface: 255, 255, 255;
-  --v-theme-surface-variant: 238, 242, 246;
-  --v-theme-on-surface: 0, 0, 0;
-  --v-theme-on-background: 0, 0, 0;
-  --v-high-emphasis-opacity: 0.88;
-
   --fm-layout-toggle-bg: var(--surface-variant-color);
-  --fm-layout-toggle-active-bg: rgb(var(--v-theme-primary));
+  --fm-layout-toggle-active-bg: var(--ice-color-primary);
   --fm-layout-toggle-active-color: #ffffff;
   --fm-layout-toggle-inactive-color: var(--text-secondary-color);
   --fm-grid-gap: 12px;
   --fm-grid-item-radius: 8px;
-  --fm-grid-item-hover-border: rgb(var(--v-theme-primary));
-  --fm-grid-item-hover-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.15);
+  --fm-grid-item-hover-border: var(--ice-color-primary);
+  --fm-grid-item-hover-shadow: 0 4px 12px var(--ice-color-primary-02);
   --fm-grid-thumb-bg: var(--surface-variant-color);
   --fm-grid-meta-color: var(--text-secondary-color);
-  --fm-grid-selected-border: rgb(var(--v-theme-primary));
-  --fm-grid-selected-bg: rgba(var(--v-theme-primary), 0.08);
+  --fm-grid-selected-border: var(--ice-color-primary);
+  --fm-grid-selected-bg: var(--ice-color-primary-01);
   --fm-grid-overlay-bg: rgba(0, 0, 0, 0.5);
   --fm-grid-overlay-color: #ffffff;
   --fm-grid-action-bg: rgba(255, 255, 255, 0.82);
@@ -59,25 +52,18 @@
   --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   --file-manager-tab-content-padding: 16px;
 
-  --v-theme-primary: 64, 150, 255;
-  --v-theme-surface: 27, 31, 36;
-  --v-theme-surface-variant: 39, 45, 52;
-  --v-theme-on-surface: 255, 255, 255;
-  --v-theme-on-background: 255, 255, 255;
-  --v-high-emphasis-opacity: 0.9;
-
   --fm-layout-toggle-bg: var(--surface-variant-color);
-  --fm-layout-toggle-active-bg: rgb(var(--v-theme-primary));
+  --fm-layout-toggle-active-bg: var(--ice-color-primary);
   --fm-layout-toggle-active-color: #ffffff;
   --fm-layout-toggle-inactive-color: var(--text-secondary-color);
   --fm-grid-gap: 12px;
   --fm-grid-item-radius: 8px;
-  --fm-grid-item-hover-border: rgb(var(--v-theme-primary));
-  --fm-grid-item-hover-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.2);
+  --fm-grid-item-hover-border: var(--ice-color-primary);
+  --fm-grid-item-hover-shadow: 0 4px 12px var(--ice-color-primary-02);
   --fm-grid-thumb-bg: var(--surface-variant-color);
   --fm-grid-meta-color: var(--text-secondary-color);
-  --fm-grid-selected-border: rgb(var(--v-theme-primary));
-  --fm-grid-selected-bg: rgba(var(--v-theme-primary), 0.12);
+  --fm-grid-selected-border: var(--ice-color-primary);
+  --fm-grid-selected-bg: var(--ice-color-primary-01);
   --fm-grid-overlay-bg: rgba(0, 0, 0, 0.6);
   --fm-grid-overlay-color: #ffffff;
   --fm-grid-action-bg: rgba(0, 0, 0, 0.36);

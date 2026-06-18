@@ -122,3 +122,13 @@ export interface DeleteUserDto {
   /** 用户ID */
   id: string
 }
+
+/**
+ * 自行修改密码请求 DTO
+ */
+export interface ChangeOwnPasswordDto {
+  /** 当前密码（旧密码） */
+  oldPassword: string
+  /** 新密码 */
+  newPassword: string
+}

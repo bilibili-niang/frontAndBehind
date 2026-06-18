@@ -8,7 +8,9 @@ import test from './src/utils/test'
 
 // 导出组件/方法
 export { default as useRichTextEditor } from './src/hooks/useRichTextEditor'
+export { useLoginGuard } from './src/hooks/useLoginGuard'
 export { default as request } from './src/api/request'
+export * from './src/api/request'  // 导出 request 相关类型
 export {
   BaseApp,
   useCrud,
@@ -40,6 +42,7 @@ export {
 } from './src/components/search-table'
 
 export { default as Spin } from './src/components/spin'
+export { default as Card } from './src/components/card'
 export { type ImageDefine } from './src/components/image-selector/Resource'
 export * from './src/utils'
 export { default as useAddressSelector, type AddressData } from './src/hooks/useAddressSelector'
@@ -74,4 +77,3 @@ export { default as useAppStore, openSettings, closeSettings, initApp } from './
 // 系统页面
 export {default as LoginPage} from './src/views/login'
 export { default as useECharts, createEChartsWidget } from './src/components/echarts'
-export { default as Card } from './src/components/card'
