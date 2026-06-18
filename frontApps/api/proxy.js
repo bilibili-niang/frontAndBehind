@@ -8,7 +8,7 @@ const { createProxyMiddleware } = require('http-proxy-middleware')
 
 module.exports = (req, res) => {
   // 目标后端地址
-  const target = 'http://concel.fight4beauty.com:30033'
+  const target = "http://103.236.97.253:30033";
 
   // 创建代理中间件
   const proxy = createProxyMiddleware({
@@ -30,7 +30,7 @@ module.exports = (req, res) => {
         code: 500,
         success: false,
         msg: '代理请求失败',
-        data: err.message
+        data: '哦吼'
       })
     },
     // 代理请求前处理
