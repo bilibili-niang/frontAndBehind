@@ -52,7 +52,7 @@ export default defineComponent({
       return props.items.some(it => it.id === props.activeId)
     }
     return () => (
-      <div class={`ui-expand-list ${hasActiveChild() ? 'has-active-child' : ''} ${props.count === 0 ? 'is-empty' : ''}`}>
+      <div class={`ui-expand-list ${hasActiveChild() ? 'has-active-child' : ''}`}>
         <div class="ui-expand-list__header" onClick={toggle}>
           <div class="prefix">
             {props.icon && <span class="prefix-icon"><Icon name={props.icon as any} /></span>}
