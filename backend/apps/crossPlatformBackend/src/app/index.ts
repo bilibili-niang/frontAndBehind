@@ -71,8 +71,12 @@ onError(app, {
 app
   // 0. 打印请求信息（开发调试用）
   .use(async (ctx, next) => {
-    // console.log(`[DEBUG] Request: ${ctx.method} ${ctx.path}`)
+    const start = Date.now()
+    const { method, path: reqPath, url, ip } = ctx
+    console.log(`[REQ] ${method} ${url} from ${ip}`)
     await next()
+    const ms = Date.now() - start
+    console.log(`[RES] ${method} ${url} -> ${ctx.status} (${ms}ms)`)
   })
   // 1. 请求体解析：支持 multipart/form-data 文件上传
   .use(koaBody({
