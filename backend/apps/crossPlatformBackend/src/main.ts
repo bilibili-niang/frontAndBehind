@@ -2,6 +2,7 @@ import { addAliases } from 'module-alias'
 import dotenv from 'dotenv'
 import path from 'path'
 import fs from 'fs'
+import { execSync } from 'child_process'
 import { setupGlobalErrorHandler } from '@behind/utils'
 
 // 配置路径别名，需要在项目的入口
@@ -10,7 +11,7 @@ addAliases({
 })
 import app from './app'
 import '@/config/db'
-import { info, error } from '@/config/log4j'
+import { info, error, warn } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
 
 // 根据 NODE_ENV 加载对应的环境变量文件
@@ -37,12 +38,39 @@ setupGlobalErrorHandler({
 
 // 应用启动函数
 const startServer = () => {
-  app.listen(Number(env.PORT), '0.0.0.0',() => {
-    // 清除一下控制台
-    // process.stdout.write('\x1Bc')
-    info(`Server is running at http://localhost:${env.PORT}`)
-    info(`swaggerDoc is running at http://localhost:${env.PORT}/swagger-html`)
-  })
+  const port = Number(env.PORT)
+  // 尝试启动服务器，端口被占用时强制杀掉占用进程并重试
+  const tryListen = (retried = false) => {
+    const server = app.listen(port, '0.0.0.0', () => {
+      info(`Server is running at http://localhost:${port}`)
+      info(`swaggerDoc is running at http://localhost:${port}/swagger-html`)
+    })
+    server.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE' && !retried) {
+        warn(`端口 ${port} 被占用，尝试强制释放...`)
+        try {
+          // 优先使用 fuser（Linux），回退到 lsof
+          try {
+            execSync(`fuser -k ${port}/tcp`, { stdio: 'ignore' })
+          } catch {
+            execSync(`lsof -ti tcp:${port} | xargs -r kill -9`, { stdio: 'ignore' })
+          }
+          info('已发送终止信号，1 秒后重试启动...')
+          setTimeout(() => tryListen(true), 1000)
+        } catch (killErr) {
+          error('释放端口失败:', killErr)
+          process.exit(1)
+        }
+      } else if (err.code === 'EADDRINUSE' && retried) {
+        error(`端口 ${port} 仍被占用，请手动检查后重试`)
+        process.exit(1)
+      } else {
+        error('服务器启动失败:', err)
+        process.exit(1)
+      }
+    })
+  }
+  tryListen()
 }
 
 // 启动时自动进行数据库自检和初始化
