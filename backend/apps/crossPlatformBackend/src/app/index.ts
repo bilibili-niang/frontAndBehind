@@ -13,9 +13,6 @@ import staticFiles from 'koa-static'
 import mount from 'koa-mount'
 import fs from 'fs'
 import { ensureDirSync } from '@behind/common'
-
-const uploadDir = path.join(__dirname, '../upload')
-ensureDirSync(uploadDir)
 import { error, trace } from '@/config/log4j'
 import { ctxBody, formatError } from '@behind/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
@@ -78,7 +75,7 @@ app
   .use(koaBody({
     multipart: true,
     formidable: {
-      uploadDir, // 设置上传目录
+      uploadDir: path.join(__dirname, '../upload'), // 设置上传目录
       keepExtensions: true // 保留文件拓展名
     }
   }))
@@ -109,7 +106,7 @@ app
   // 7. 静态资源服务：日志目录
   .use(staticFiles(path.join(__dirname, '../logs/'), { extensions: ['log'] }))
   // 8. 上传文件静态服务：挂载到 /upload 前缀
-  .use(mount('/upload', staticFiles(uploadDir)))
+  .use(mount('/upload', staticFiles(path.join(__dirname, '../upload'))))
   // 9. 视频文件静态服务：挂载到 /video 前缀
   .use(mount('/video', staticFiles(videoRoot)))
   // 10. yesong H5 静态资源：挂载到 /mini-app 前缀
