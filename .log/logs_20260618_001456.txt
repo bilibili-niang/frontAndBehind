@@ -1,0 +1,59 @@
+[2026/6/18 00:14:48] [LOG] [Router] beforeEach: {
+  "to": "/seeting/profile",
+  "from": "/",
+  "userInfo": null
+}
+[2026/6/18 00:14:48] [LOG] [Router] Checking login status: {
+  "isLogin": false,
+  "userInfo": null
+}
+[2026/6/18 00:14:48] [LOG] [Router] Not logged in, token: exists
+[2026/6/18 00:14:48] [LOG] [Router] Token exists, fetching user info...
+[2026/6/18 00:14:48] [LOG] %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[2026/6/18 00:14:48] [LOG] %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {
+  "route": "/",
+  "path": "/"
+}
+[2026/6/18 00:14:48] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/#/seeting/profile color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/#/seeting/profile",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1781712888365,
+  "dp": "/"
+} /_vercel/insights/view
+[2026/6/18 00:14:48] [LOG] %c[Vercel Speed Insights]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[2026/6/18 00:14:48] [LOG] [Router] After getUserInfo: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "aca5cd767f4e4ddfb22533574e0e8b52",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/18 00:14:48] [LOG] [Router] Allowing access to: /seeting/profile
+[2026/6/18 00:14:48] [LOG] [Profile] initFormData, userInfo: {"id":"aca5cd767f4e4ddfb22533574e0e8b52","name":"admin","avatar":"/defaultAvatar.png","phone":"","account":"admin","merchantName":"","realName":null,"status":1,"merchantId":"","infoContent":{"name":"admin","gender":null}}
+[2026/6/18 00:14:48] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/seeting/profile#/seeting/profile color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/seeting/profile#/seeting/profile",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1781712888641,
+  "dp": "/seeting/profile"
+} /_vercel/insights/view
+[2026/6/18 00:14:48] [LOG] [Profile] accountDetail response: {"code":200,"success":true,"msg":"获取成功","data":{"id":"aca5cd767f4e4ddfb22533574e0e8b52","createdAt":"2025-08-11T13:18:49.000Z","updatedAt":"2025-08-11T13:18:49.000Z","deletedAt":null,"roleId":1,"isAdmin":true,"status":1,"userName":"admin","avatar":null,"phoneNumber":null,"email":null,"gender":"保密"}}
+[2026/6/18 00:14:48] [LOG] [Profile] initFormData done, profileForm: {"userName":"admin","email":"","avatar":"/defaultAvatar.png"}
+[2026/6/18 00:14:53] [LOG] [ImageUploader] upload success, res: {"url":"/upload/dh4id0qk9yjwad5we8dwzyofn.jpg","uri":"dh4id0qk9yjwad5we8dwzyofn.jpg","size":122398,"mime":"image/jpeg","filename":"下载.jpg"}
+[2026/6/18 00:14:53] [LOG] [ImageUploader] src.value set to: dh4id0qk9yjwad5we8dwzyofn.jpg
+[2026/6/18 00:14:53] [LOG] [ImageUploader] testing image load from: dh4id0qk9yjwad5we8dwzyofn.jpg
+[2026/6/18 00:14:53] [ERROR] [ImageUploader] image load FAILED for: dh4id0qk9yjwad5we8dwzyofn.jpg

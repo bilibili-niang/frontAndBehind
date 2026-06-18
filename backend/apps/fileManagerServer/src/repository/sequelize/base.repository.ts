@@ -120,12 +120,4 @@ export class BaseSequelizeRepository<T extends Model> {
   protected buildMeta(total: number, page: number, pageSize: number): PaginationMeta {
     return buildPaginationMeta(total, page, pageSize)
   }
-
-  async count(options?: { where?: any }): Promise<number> {
-    return this.model.count(options as any)
-  }
-
-  async findOneRaw(options?: { where?: any; order?: any; attributes?: any; raw?: boolean }): Promise<T | null> {
-    return this.model.findOne(options as any)
-  }
 }
