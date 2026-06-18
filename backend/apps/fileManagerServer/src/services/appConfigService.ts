@@ -244,7 +244,7 @@ export class AppConfigService {
 
     for (const { name, repo } of tables) {
       try {
-        tableCounts[name] = await repo.count()
+        tableCounts[name] = await (repo as any).count()
       } catch {
         tableCounts[name] = 0
       }
@@ -252,7 +252,7 @@ export class AppConfigService {
 
     let lastIndexed: string | null = null
     try {
-      const lastContent = await fileContentSequelizeRepo.findOneRaw({
+      const lastContent = await (fileContentSequelizeRepo as any).findOne({
         order: [['updatedAt', 'desc']],
         attributes: ['updatedAt'],
         raw: true,

@@ -110,10 +110,7 @@ export default defineComponent({
     const onDragStart = (e: DragEvent, type: string) => {
       e.dataTransfer?.setData('text/plain', type)
     }
-    const toggleExpand = (type: string) => {
-      if (getCount(type) === 0) return
-      expanded.value[type] = !expanded.value[type]
-    }
+    const toggleExpand = (type: string) => expanded.value[type] = !expanded.value[type]
     const onAdd = (type: string) => {
       if (type === 'basic-info' || type === 'summary') {
         store.setActiveModule('profile', type === 'summary' ? 'summary' : 'profile')

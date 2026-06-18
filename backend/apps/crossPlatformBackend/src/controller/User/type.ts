@@ -54,7 +54,7 @@ export const UpdateUserReq = z.object({
   userName: z.string().min(2).max(10).optional().describe('用户名'),
   email: z.string().email().optional().describe('邮箱'),
   phoneNumber: z.string().regex(/^1[3-9]\d{9}$/).optional().describe('手机号'),
-  avatar: z.string().optional().describe('头像URL'),
+  avatar: z.string().url().optional().describe('头像URL'),
 })
 export type IUpdateUserReq = z.infer<typeof UpdateUserReq>
 
