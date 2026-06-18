@@ -1,9 +1,10 @@
 // 磨砂玻璃弹窗覆盖层（overlayClassName 在 teleport 容器上）
-.theme-color-picker__overlay .ant-popover-inner {
-  background: rgba(var(--ice-color-bg-100), 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--color-border-base);
+.theme-color-picker__overlay .ice-popover-inner {
+  background: rgba(30, 30, 30, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .theme-color-picker {
