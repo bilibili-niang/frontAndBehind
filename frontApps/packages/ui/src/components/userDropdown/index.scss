@@ -1,6 +1,6 @@
 .user-dropdown {
-  min-width: 180px;
-  padding: 8px 0;
+  min-width: 220px;
+  padding: var(--spacing-xs, 4px) 0;
 }
 
 .user-dropdown__trigger {
@@ -16,23 +16,6 @@
 
   &:hover {
     background: var(--ui-bg-hover);
-  }
-}
-
-.user-dropdown__avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--ui-bg-hover);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 }
 
@@ -89,10 +72,10 @@
 }
 
 .user-dropdown__info-right {
-  margin-left: auto;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  flex-shrink: 0;
+  gap: 8px;
+  padding: 4px 12px var(--spacing-xs, 4px);
 }
 
 .user-dropdown__divider {

@@ -41,12 +41,12 @@ export default defineComponent({
                     <div class="user-dropdown__detail">
                       <span class="user-dropdown__name">{props.userName}</span>
                     </div>
-                    {slots.infoRight ? (
-                      <div class="user-dropdown__info-right">
-                        {slots.infoRight()}
-                      </div>
-                    ) : null}
                   </div>
+                  {slots.infoRight ? (
+                    <div class="user-dropdown__info-right">
+                      {slots.infoRight()}
+                    </div>
+                  ) : null}
                   <div class="user-dropdown__divider" />
                   {props.menuItems.map((item, index) => (
                     <button
