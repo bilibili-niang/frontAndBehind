@@ -4,7 +4,6 @@ import { defineComponent } from 'vue'
 import {
   $createOpenAppCashier,
   $getOpenAppCashierDetail,
-  $getOpenAppCashierList,
   $updateOpenAppCashier
 } from '../../../api/open/cashier'
 import { onCashierDetailModal, onCashierMallModal } from './detail'
@@ -92,9 +91,7 @@ export default defineComponent({
 
     const { Table } = useSearchTable({
       title: '收银台配置',
-      customRequest: (params) => {
-        return $getOpenAppCashierList(params)
-      },
+      requestURL: '/null-cornerstone-open/open/page',
       toolbar: props.asSelector ? null : (
         <Button type="primary" onClick={() => onCreate()}>
           新建应用
@@ -177,7 +174,7 @@ export default defineComponent({
       }
     })
     return () => {
-      return Table
+      return <Table/>
     }
   }
 })

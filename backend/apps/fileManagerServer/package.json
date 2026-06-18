@@ -1,16 +1,31 @@
 {
   "name": "@pkg/file-manager-server",
   "version": "1.0.0",
-  "scripts": {
-    "fileManagerBehind:Dev": "tsx watch src/main.ts",
-    "fileManagerBehind:Dev:quiet": "tsx watch src/main.ts 2>nul",
-    "build": "tsc",
-    "fileManagerStart": "node dist/main.js",
-    "fileManagerStart:quiet": "node dist/main.js 2>nul",
-    "test:api": "tsx src/test/runTests.ts",
-    "test": "node --test src/services/.test/*.test.ts",
-    "test:watch": "node --test --watch src/services/.test/*.test.ts"
-  },
   "main": "dist/main.js",
-  "description": "Backend server for Super Utils"
+  "description": "Backend server for Super Utils - 文件管理本地服务端",
+  "scripts": {
+    "========== 开发命令 ==========": "",
+    "fileManagerBackend:dev": "tsx watch src/main.ts",
+    "fileManagerBackend:dev:quiet": "tsx watch src/main.ts 2>nul",
+    "fileManagerBackend:dev:debug": "tsx --inspect src/main.ts",
+    "========== 生产命令 ==========": "",
+    "fileManagerBackend:start": "node dist/main.js",
+    "fileManagerBackend:start:quiet": "node dist/main.js 2>nul",
+    "========== 构建命令 ==========": "",
+    "fileManagerBackend:build": "tsc",
+    "fileManagerBackend:build:clean": "rimraf dist && tsc",
+    "========== 测试命令 ==========": "",
+    "fileManagerBackend:test": "node --test src/services/.test/*.test.ts",
+    "fileManagerBackend:test:watch": "node --test --watch src/services/.test/*.test.ts",
+    "fileManagerBackend:test:api": "tsx src/test/runTests.ts",
+    "========== 类型检查命令 ==========": "",
+    "fileManagerBackend:typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "file-manager",
+    "backend",
+    "koa"
+  ],
+  "author": "",
+  "license": "ISC"
 }

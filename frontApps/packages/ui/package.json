@@ -2,7 +2,7 @@
   "name": "@pkg/ui",
   "version": "1.0.0",
   "private": true,
-  "description": "页面ui组件",
+  "description": "页面 UI 组件包 - Vue 3 + Ant Design Vue",
   "type": "module",
   "main": "./src/lib.ts",
   "module": "./src/lib.ts",
@@ -15,10 +15,14 @@
     }
   },
   "scripts": {
+    "========== 开发命令 ==========": "",
     "dev": "vite",
+
+    "========== 构建命令 ==========": "",
     "build": "run-p type-check \"build-only {@}\" --",
-    "preview": "vite preview",
     "build-only": "vite build",
+
+    "========== 代码质量命令 ==========": "",
     "type-check": "vue-tsc --build --force",
     "lint": "eslint . --fix"
   },
@@ -26,7 +30,7 @@
     "@ant-design/icons-vue": "^7.0.1",
     "@fontsource/roboto": "5.2.6",
     "@pkg/config": "workspace:*",
-    "ant-design-vue": "^4.2.6",
+    "ant-design-vue": "workspace:*",
     "gsap": "^3.14.2",
     "highlight.js": "^11.11.1",
     "simplebar": "^6.2.5",

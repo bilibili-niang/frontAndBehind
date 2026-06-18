@@ -22,7 +22,7 @@
   justify-content: center;
   align-items: center;
   min-height: 200px;
-  background-color: rgba(var(--v-theme-surface-variant), 0.5);
+  background-color: var(--ui-bg-lighten-2);
   border-radius: $radius-md;
   padding: $spacing-lg;
 
@@ -45,7 +45,7 @@
   }
 
   &__text {
-    color: rgba(var(--v-theme-on-surface), 0.6);
+    color: var(--color-text-secondary);
     font-size: 1rem;
   }
 }
@@ -81,7 +81,7 @@
 
 .preview-icon {
   font-size: 48px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: var(--color-text-secondary);
 }
 
 .history-card {

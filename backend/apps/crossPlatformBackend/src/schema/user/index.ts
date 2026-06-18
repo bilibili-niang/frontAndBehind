@@ -1,4 +1,4 @@
-import { Column, DataType, Default, IsEmail, IsUrl, Length, Table } from 'sequelize-typescript'
+import { Column, DataType, Default, IsEmail, Length, Table } from 'sequelize-typescript'
 import BaseModel from '@/schema/baseModel'
 
 @Table({
@@ -46,7 +46,6 @@ export default class User extends BaseModel {
   })
   declare password: string
 
-  @IsUrl
   @Column({
     type: DataType.STRING,
     comment: '用户头像URL',

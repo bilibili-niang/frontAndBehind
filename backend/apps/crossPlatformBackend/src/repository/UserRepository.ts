@@ -82,6 +82,36 @@ export class UserRepository extends BaseRepository<User> {
     }
     return await user.update(userData)
   }
+
+  /**
+   * 根据用户名查找用户
+   */
+  async findByUserName(userName: string): Promise<User | null> {
+    return await this.model.findOne({ where: { userName } })
+  }
+
+  /**
+   * 根据邮箱查找用户
+   */
+  async findByEmail(email: string): Promise<User | null> {
+    return await this.model.findOne({ where: { email } })
+  }
+
+  /**
+   * 创建用户（直接存储密码）
+   */
+  async createUser(data: {
+    userName: string
+    email: string
+    password: string
+    phoneNumber?: string
+    avatar?: string
+    gender?: string
+    roleId?: number
+    status?: number
+  }): Promise<User> {
+    return await this.model.create(data)
+  }
 }
 
 export const userRepository = new UserRepository()

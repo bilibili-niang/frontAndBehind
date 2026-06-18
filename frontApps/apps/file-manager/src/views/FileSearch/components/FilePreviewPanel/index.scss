@@ -99,7 +99,7 @@
 
       &:hover {
         color: $text-color-primary;
-        background-color: rgba(var(--v-theme-primary), 0.12);
+        background-color: var(--ice-color-primary-01);
       }
 
       &--active {
@@ -121,7 +121,7 @@
     }
 
     &::-webkit-scrollbar-thumb {
-      background-color: var(--border-color, rgba(5, 5, 5, 0.12));
+      background-color: var(--border-color);
       border-radius: 3px;
     }
 
@@ -154,7 +154,7 @@
         display: flex;
         align-items: baseline;
         padding: 10px 0;
-        border-bottom: 1px solid var(--border-color, rgba(5, 5, 5, 0.12));
+        border-bottom: 1px solid var(--border-color);
 
         &:last-child {
           border-bottom: none;

@@ -131,10 +131,17 @@ export const authMerchantDirect = (options: { token: string; scope: string }) =>
   })
 }
 
-/** 获取可切换商户列表 */
-export const getSwitchableMerchantList = () => {
-  return request<any[]>({
-    url: '/null-cornerstone-system/me/merchant'
+
+// 用户注册
+export const registerUser = (data: {
+  userName: string
+  email: string
+  password: string
+}) => {
+  return request({
+    url: '/api/user/register',
+    method: 'POST',
+    data
   })
 }
 

@@ -44,7 +44,7 @@ export default () => (
   .data-overview-chart {
     width: 100%;
     height: 360px; // 或让父容器决定高度
-    background: var(--v-color-bg-50);
+    background: var(--ice-color-bg-50);
   }
 }
 ```

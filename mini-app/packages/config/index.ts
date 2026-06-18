@@ -42,8 +42,8 @@ export const SUB_PAYMENT_METHOD_OPTIONS = 0
 /** 支付渠道：余额支付 */
 export const PAYMENT_CHANNEL_BALANCE = 'UserAccount'
 
-// 也宋小程序
-export const ORIGIN_STORE = 'yesong'
+// admin小程序
+export const ORIGIN_STORE = 'admin'
 export * from './order'
 
 export const PAYMENT_METHOD_VALUE_CARD = 0

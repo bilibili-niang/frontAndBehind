@@ -25,7 +25,7 @@
   /* 默认：主色实心 */
   background: var(--rainbow-btn-bg);
   box-shadow: var(--rainbow-btn-shadow);
-  color: var(--ice-color-primary-text, #fff);
+  color: var(--ice-color-primary-text);
 
   &__spinner {
     display: inline-flex;

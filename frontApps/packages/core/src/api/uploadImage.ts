@@ -9,7 +9,7 @@ export const requestUploadFile = (file: File) => {
   const formData = new FormData()
   formData.append('file', file)
   return request({
-    url: '/api/upload',
+    url: '/upload/image',
     method: 'post',
     data: formData,
     headers: {

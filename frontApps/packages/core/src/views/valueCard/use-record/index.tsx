@@ -128,7 +128,7 @@ const ValueCardUseRecord = defineComponent({
     })
 
     return () => {
-      return Table
+      return <Table/>
     }
   }
 })

@@ -1,5 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
+import { registerRateLimit } from '@/middleware'
 import {
   CreateUserReq,
   CreateUserRes,
@@ -8,12 +9,31 @@ import {
   IDeleteUserQuery,
   LoginReq,
   UserListRes,
-  UserLoginRes
+  UserLoginRes,
+  RegisterReq,
+  RegisterRes,
+  UpdateStatusReq,
+  UpdateUserReq,
+  ChangeRoleReq,
+  ResetPasswordReq,
+  UserDetailRes,
+  UpdateStatusRes,
+  UpdateUserRes,
+  ChangeRoleRes,
+  ResetPasswordRes,
+  ChangeOwnPasswordReq,
+  ChangeOwnPasswordRes,
+  IRegisterReq,
+  IUpdateStatusReq,
+  IUpdateUserReq,
+  IChangeRoleReq,
+  IResetPasswordReq,
+  IChangeOwnPasswordReq,
 } from './type'
 import { ICreateUserReq, ILoginReq } from '@/controller/User/type'
 import { userService } from '@/service/UserService'
 import { userRepository } from '@/repository/UserRepository'
-import { ctxBody } from '@/utils'
+import { ctxBody } from '@behind/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
 import { toInteger } from 'lodash'
@@ -176,6 +196,251 @@ class UserController {
         success: false,
         code: 500,
         msg: error.message || '删除用户失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 用户注册
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/user/register',
+    summary: '用户注册',
+    tags: ['用户', '注册']
+  })
+  @body(RegisterReq)
+  @responses(RegisterRes)
+  @middlewares([registerRateLimit()])
+  async register(ctx: Context, args: ParsedArgs<IRegisterReq>) {
+    try {
+      const { userName, email, password } = args.body
+      const result = await userService.register({ userName, email, password })
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '注册成功',
+        data: result
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      const code = error.message?.includes('已存在') ? 409 : 500
+      ctx.body = ctxBody({
+        success: false,
+        code,
+        msg: error.message || '注册失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 修改用户状态
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/status',
+    summary: '修改用户状态',
+    tags: ['用户']
+  })
+  @body(UpdateStatusReq)
+  @responses(UpdateStatusRes)
+  @middlewares([jwtMust])
+  async updateUserStatus(ctx: Context, args: ParsedArgs<IUpdateStatusReq>) {
+    try {
+      const { id, status } = args.body
+      await userService.updateStatus(id, status, ctx.state.user?.id)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '更新成功',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      const code = error.message?.includes('禁止') ? 403 : 400
+      ctx.body = ctxBody({
+        success: false,
+        code,
+        msg: error.message || '更新失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 获取用户详情
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/user/detail/:id',
+    summary: '获取用户详情',
+    tags: ['用户'],
+    request: {
+      headers: headerParams()
+    }
+  })
+  @middlewares([jwtMust])
+  @responses(UserDetailRes)
+  async getUserDetail(ctx: Context) {
+    try {
+      const { id } = ctx.params
+      const user = await userService.getUserDetail(id)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '获取成功',
+        data: user
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '获取失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 更新用户信息
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/update/:id',
+    summary: '更新用户信息',
+    tags: ['用户']
+  })
+  @body(UpdateUserReq)
+  @responses(UpdateUserRes)
+  @middlewares([jwtMust])
+  async updateUser(ctx: Context, args: ParsedArgs<IUpdateUserReq>) {
+    try {
+      const { id } = ctx.params
+      const user = await userService.updateUserInfo(id, args.body)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '更新成功',
+        data: user
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '更新失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 变更用户角色
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/role/:id',
+    summary: '变更用户角色',
+    tags: ['用户']
+  })
+  @body(ChangeRoleReq)
+  @responses(ChangeRoleRes)
+  @middlewares([jwtMust])
+  async changeUserRole(ctx: Context, args: ParsedArgs<IChangeRoleReq>) {
+    try {
+      const { id } = ctx.params
+      await userService.changeUserRole(id, args.body.roleId)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '变更成功',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '变更失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 重置用户密码
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/password/:id',
+    summary: '重置用户密码',
+    tags: ['用户']
+  })
+  @body(ResetPasswordReq)
+  @responses(ResetPasswordRes)
+  @middlewares([jwtMust])
+  async resetUserPassword(ctx: Context, args: ParsedArgs<IResetPasswordReq>) {
+    try {
+      const { id } = ctx.params
+      await userService.resetPassword(id, args.body.password)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '密码重置成功',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '重置失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 自行修改密码（需验证旧密码）
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/user/change-password',
+    summary: '自行修改密码',
+    tags: ['用户'],
+  })
+  @body(ChangeOwnPasswordReq)
+  @responses(ChangeOwnPasswordRes)
+  @middlewares([jwtMust])
+  async changeOwnPassword(ctx: Context, args: ParsedArgs<IChangeOwnPasswordReq>) {
+    try {
+      const userId = ctx.state.user?.id
+      if (!userId) {
+        ctx.body = ctxBody({
+          success: false,
+          code: 401,
+          msg: '未登录',
+          data: null
+        })
+        return
+      }
+      await userService.changeOwnPassword(userId, args.body.oldPassword, args.body.newPassword)
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '密码修改成功',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      const code = error.message?.includes('原密码') ? 400 : 500
+      ctx.body = ctxBody({
+        success: false,
+        code,
+        msg: error.message || '修改密码失败',
         data: null
       })
     }

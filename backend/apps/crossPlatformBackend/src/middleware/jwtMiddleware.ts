@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody, jwtDecryption, getTokenFromHeader } from '@/utils'
+import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader } from '@/utils'
 import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
 

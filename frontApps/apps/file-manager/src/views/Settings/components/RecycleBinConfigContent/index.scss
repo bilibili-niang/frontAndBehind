@@ -19,11 +19,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-color, #333);
+  color: var(--text-color);
 
   &:hover {
     border-color: var(--primary-color);
-    background: rgba(var(--v-theme-primary), 0.08);
+    background: var(--ice-color-primary-01);
   }
 
   &--empty {

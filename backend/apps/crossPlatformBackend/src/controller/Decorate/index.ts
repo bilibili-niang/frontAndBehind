@@ -1,6 +1,6 @@
 ﻿import { body, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody } from '@behind/utils'
 import { decorateService } from '@/service/DecorateService'
 import {
   DecorateQuery,

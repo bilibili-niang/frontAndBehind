@@ -1,4 +1,4 @@
-import { computed, defineComponent, KeepAlive, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineComponent, KeepAlive, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterView, useRoute } from 'vue-router'
 import './style.scss'
@@ -66,15 +66,7 @@ const BasicLayout = defineComponent({
     const route = useRoute()
     const userStore = useUserStore()
     const { userInfo } = storeToRefs(userStore)
-    console.log('[BasicLayout] Setup, userInfo:', userInfo.value)
-    
-    // 监听 userInfo 变化
-    import('vue').then(({ watch }) => {
-      watch(userInfo, (newVal, oldVal) => {
-        console.log('[BasicLayout] userInfo changed:', { old: oldVal, new: newVal })
-      }, { immediate: true })
-    })
-    
+
     const appStore = useAppStore()
     const basicLayoutStore = useBasicLayoutStore()
 
@@ -102,7 +94,7 @@ const BasicLayout = defineComponent({
 
     const taskCount = ref(0)
     const refreshTaskCount = () => {
-      console.log('获取列表...')
+      // 后台任务计数刷新
     }
     let timer: NodeJS.Timeout
     onMounted(() => {
@@ -157,7 +149,6 @@ const BasicLayout = defineComponent({
     }
 
     const User = () => {
-      console.log('[BasicLayout] User component render, userInfo:', userInfo.value)
       return (
       <Popover
         trigger="click"
@@ -177,16 +168,18 @@ const BasicLayout = defineComponent({
               <span class="__value">{userInfo.value?.name}</span>
             </div>
             <div class="__divider"></div>
-            {/* <div
-                class="__item clickable"
-                onClick={() => {
-                  openSettings('user')
-                  userPopoverVisible.value = false
-                }}
-              >
-                <span class="__label">账号设置</span>
-                <Icon class="__value" name="people-top-card"></Icon>
-              </div> */}
+            <div
+              class="__item clickable"
+              onClick={() => {
+                import('../../../router').then(({ default: router }) => {
+                  router.push('/seeting/profile')
+                })
+                userPopoverVisible.value = false
+              }}
+            >
+              <span class="__label">账号设置</span>
+              <Icon class="__value" name="people-top-card"></Icon>
+            </div>
             {/* 切换商户功能已移除 */}
             {/* {scope.value !== SCOPE_SU && (
               <div
@@ -232,13 +225,11 @@ const BasicLayout = defineComponent({
     }
 
     return () => {
-      console.log('[BasicLayout] Render function called, userInfo:', userInfo.value, 'isLayoutA:', isLayoutA.value, 'isLayoutB:', isLayoutB.value, 'isLayoutC:', isLayoutC.value)
       const MenuRender = <Menu/>
 
       // console.log(MenuRender)
 
       if (basicLayoutStore.pageOnly) {
-        console.log('[BasicLayout] pageOnly mode, skipping layout')
         return (
           <div class={`${PREFIX_CLS}-basic-layout__router-view page-only`}>
             {showLabelTab.value && <PageLabel/>}

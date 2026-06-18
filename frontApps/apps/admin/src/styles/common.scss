@@ -21,7 +21,7 @@
   }
 }
 /*
-  页面背景使用 theme.scss 中定义的 --v-color-bg-* 变量
+  页面背景使用 packages/styles 中定义的 --ice-color-bg-* 变量
   注意：不要使用文本颜色变量作为背景色
 */
 html[theme="light"] {

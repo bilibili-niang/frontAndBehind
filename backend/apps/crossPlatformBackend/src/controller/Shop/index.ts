@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody } from '@behind/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
 import { shopService } from '@/service/ShopService'

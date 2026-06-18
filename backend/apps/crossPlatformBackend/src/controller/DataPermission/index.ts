@@ -2,8 +2,7 @@ import { Context } from 'koa'
 import { routeConfig, body, middlewares } from 'koa-swagger-decorator'
 import { jwtMust } from '@/middleware'
 import { dataPermissionService, DataScope } from '@/service/DataPermissionService'
-import { successResponse, errorResponse } from '@/utils/response'
-import { formatError } from '@/utils/error'
+import { successResponse, errorResponse, formatError } from '@/utils'
 import { permissionMust } from '@/middleware/permission'
 import {
   CreateDataPermissionReq,

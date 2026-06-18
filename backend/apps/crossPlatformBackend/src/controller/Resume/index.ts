@@ -1,7 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
-import { getCurrentUserId } from '@/utils/auth'
+import { ctxBody, getCurrentUserId } from '@/utils'
 import {
   resumeCreateReq,
   resumeDeleteRes,
@@ -97,7 +96,7 @@ class ResumeController {
         success: true,
         code: 200,
         msg: '获取简历列表成功',
-        data: { count: result.count, rows: result.rows }
+        data: result
       })
     } catch (e: unknown) {
       const error = e as { message?: string }

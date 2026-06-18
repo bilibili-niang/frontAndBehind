@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import { request } from '@pkg/core'
 
 export interface LoginParams {
   userName: string
@@ -20,6 +20,28 @@ export const $login = (data: LoginParams) => {
     url: '/api/user/login',
     data,
     // 登录前没有 token，不要带 Blade-Auth
+    noToken: true,
+  })
+}
+
+// 注册
+export interface RegisterParams {
+  userName: string
+  email: string
+  password: string
+}
+
+export interface RegisterResponse {
+  id: string | number
+  userName: string
+  email: string
+}
+
+export const $register = (data: RegisterParams) => {
+  return request<RegisterResponse>({
+    method: 'post',
+    url: '/api/user/register',
+    data,
     noToken: true,
   })
 }

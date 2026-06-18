@@ -109,26 +109,7 @@ export function createExcludeRuleTable(options: ExcludeRuleTableOptions) {
       }
     },
     table: { columns },
-    customRequest: async (params: any) => {
-      const query = new URLSearchParams()
-      if (params.current) query.set('current', String(params.current))
-      if (params.size) query.set('size', String(params.size))
-      if (params.descs) query.set('descs', params.descs)
-      if (params.ascs) query.set('ascs', params.ascs)
-      if (params.keyword) query.set('keyword', params.keyword)
-
-      const res = await configApi.getExcludeRules(query.toString())
-      return {
-        code: 200,
-        data: {
-          records: res?.data?.records || [],
-          total: res?.data?.total || 0,
-          size: res?.data?.size || 20,
-          current: res?.data?.current || 1,
-          pages: res?.data?.pages || 1,
-        }
-      }
-    }
+    requestURL: '/api/config/exclude-rules'
   })
 
   return {

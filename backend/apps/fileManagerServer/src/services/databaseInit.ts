@@ -2,20 +2,16 @@
  * databaseInit.ts
  *
  * 数据库数据初始化服务
- * 负责 MySQL 数据库的数据准备工作，包括：
+ * 负责数据库的数据准备工作，包括：
  * 1. 确保数据库存在
- * 2. 创建数据库连接池
- * 3. 补建前缀索引（MySQL 特有，Sequelize 不支持）
- * 4. 种子数据初始化（使用 Sequelize 模型，不写 raw SQL）
+ * 2. 补建前缀索引
+ * 3. 种子数据初始化（使用 Sequelize 模型，不写 raw SQL）
  *
  * 注意：Sequelize ORM 实例的创建由 main.ts 在应用启动时完成，
  *       此处只做数据层面的初始化。种子数据全部通过 Sequelize 模型操作。
  */
 
-import {
-  createMySqlPool,
-  ensureMySqlDatabaseExists,
-} from '@behind/common'
+import mysql from 'mysql2/promise'
 import { DataType } from 'sequelize-typescript'
 import { initSequelize } from '../config/sequelize'
 import FileOpenConfig from '../schema/fileOpenConfig'
@@ -118,8 +114,19 @@ async function seedDefaultData(): Promise<void> {
 
 export async function ensureDatabase(): Promise<void> {
   const dbConfig = getDbConfig()
-  await ensureMySqlDatabaseExists(dbConfig)
-  createMySqlPool(dbConfig, 'default')
+  const conn = await mysql.createConnection({
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password,
+  })
+  try {
+    await conn.execute(
+      `CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    )
+  } finally {
+    await conn.end()
+  }
 }
 
 export async function initializeDatabase(): Promise<void> {
@@ -206,7 +213,6 @@ export async function initializeDatabase(): Promise<void> {
 
 /**
  * 迁移排除规则：确保默认排除规则存在
- * 用于 sql.js 回退路径的规则补齐
  */
 export async function migrateExcludeRules(): Promise<{ inserted: number; total: number }> {
   let inserted = 0

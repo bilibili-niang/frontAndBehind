@@ -1,9 +1,12 @@
 import { ref } from 'vue'
 
-import { message } from '@pkg/ui'
+// 注意:为避免与 @pkg/ui 形成 ESM 循环依赖,这里改为函数内 dynamic import,
+// 模块加载时不再触发反向依赖
+const getMessage = () => import('@pkg/ui').then((m) => m.message)
 
 /** 复制文本 */
-export const copyText = (content: string, successMsg?: string) => {
+export const copyText = async (content: string, successMsg?: string) => {
+  const message = await getMessage()
   const input = document.createElement('input')
   input.value = content
   document.body.appendChild(input)

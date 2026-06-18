@@ -26,7 +26,7 @@
           <a-card
             class="countdown-item"
             :class="{ 'is-expired': countdown.remaining < 0 }"
-            :bodyStyle="{ padding: 'var(--file-manager-tab-content-padding, 16px)' }"
+            :bodyStyle="{ padding: 'var(--file-manager-tab-content-padding)' }"
           >
             <div class="countdown-header">
               <div class="countdown-title">{{ countdown.title }}</div>
@@ -180,7 +180,6 @@ import {
   ClockCircleOutlined,
   InfoCircleOutlined
 } from '@ant-design/icons-vue'
-import { message } from '@pkg/ui'
 import { configApi } from '@/api'
 import dayjs from 'dayjs'
 
@@ -558,18 +557,18 @@ onUnmounted(() => {
 .time-value {
   font-size: 24px;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
 }
 
 .time-unit {
   font-size: 12px;
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.65));
+  color: var(--text-secondary-color);
 }
 
 .days-value {
   font-size: 48px;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
 }
 
 .days-unit {

@@ -601,7 +601,7 @@ onMounted(async () => {
   color: var(--text-secondary-color);
 
   strong {
-    color: rgb(var(--v-theme-primary));
+    color: var(--ice-color-primary);
   }
 }
 
@@ -619,7 +619,7 @@ onMounted(async () => {
 
 .empty-icon {
   font-size: 80px;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ice-color-primary);
   margin-bottom: $spacing-lg;
 }
 
