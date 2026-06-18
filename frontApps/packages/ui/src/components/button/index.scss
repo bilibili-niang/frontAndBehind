@@ -1,8 +1,8 @@
 .#{$prefix}-btn {
   --ui-btn-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
   --ui-btn-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.1);
-  --ui-btn-border: $ui-glass-border;
-  --ui-btn-border-hover: $ui-glass-border-strong;
+  --ui-btn-border: $color-border-base;
+  --ui-btn-border-hover: $color-border-secondary;
   --ui-btn-primary-shadow: 0 8px 18px color-mix(in srgb, var(--ice-color-primary-800) 22%, var(--ui-overlay-soft));
   --ui-btn-danger-bg: linear-gradient(135deg,
           $color-error,
@@ -35,7 +35,6 @@
 
 // 默认按钮
 .#{$prefix}-btn-default {
-  background: $ui-glass-bg;
   color: var(--color-text-base);
   box-shadow: var(--ui-btn-shadow);
 
@@ -44,12 +43,10 @@
   }
 
   &:not(:disabled):hover {
-    background-color: $ui-glass-bg-hover;
     color: var(--color-text-base);
   }
 
   &:not(:disabled):active {
-    background-color: $ui-glass-bg-active;
     color: var(--color-text-base);
   }
 
@@ -64,16 +61,16 @@
   background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
   border-color: var(--ice-color-primary-900);
   box-shadow: var(--ui-btn-primary-shadow);
-  color: var(--ice-color-primary-50);
+  color: var(--color-white);
 
   span {
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
 
   &:not(:disabled):hover {
     background: linear-gradient(135deg, var(--ice-color-primary-600), var(--ice-color-primary-700));
     border-color: var(--ice-color-primary-800);
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
 
   &:not(:disabled):active {
@@ -82,7 +79,7 @@
 
   &:disabled {
     opacity: 0.55;
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     filter: none;
   }
 }
@@ -92,15 +89,15 @@
   background: var(--ice-color-danger);
   border-color: var(--ice-color-danger-active);
   box-shadow: var(--ui-btn-danger-shadow);
-  color: var(--ice-color-primary-50);
+  color: var(--color-white);
 
   span {
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
   }
   &:not(:disabled):hover {
     background: var(--ice-color-danger-active);
     border-color: var(--ice-color-danger-active);
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     filter: none;
   }
 
@@ -110,7 +107,7 @@
 
   &:disabled {
     opacity: 0.55;
-    color: var(--ice-color-primary-50);
+    color: var(--color-white);
     border-color: var(--ice-color-danger-hover);
     background: var(--ice-color-danger-hover);
     filter: none;
@@ -144,7 +141,7 @@
 
 // 虚线按钮
 .#{$prefix}-btn-dashed {
-  border: 1px dashed $ui-glass-border;
+  border: 1px dashed $color-border-base;
   background: transparent;
   color: $color-text-base;
 
@@ -159,7 +156,7 @@
   }
 
   &:disabled {
-    border: 1px dashed $ui-glass-border;
+    border: 1px dashed $color-border-base;
     background: none;
     color: $color-text-base;
     opacity: 0.55;

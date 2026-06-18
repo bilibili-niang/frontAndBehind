@@ -15,7 +15,7 @@ export default defineComponent({
     }
     return () => {
       return (
-        <div class={['btp__filter-widget', isFocus.value && '--focus']}>
+        <div class={['st-filter-field', isFocus.value && '--focus']}>
           <label>{props.label}</label>
           <TimePicker
             {...props.config}

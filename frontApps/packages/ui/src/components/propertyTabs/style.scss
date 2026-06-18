@@ -26,19 +26,19 @@
     height: 28px;
     padding: 0 12px;
     border-radius: 14px;
-    background: var(--ui-glass-bg);
+    background: var(--ice-color-bg-300);
     color: var(--ice-color-text-300);
     cursor: pointer;
     transition: all 0.16s ease;
-    border: 1px solid var(--ui-glass-border);
-    box-shadow: var(--ui-glass-shadow);
+    border: 1px solid var(--color-border-base);
+    box-shadow: var(--ui-shadow-soft);
     &:hover {
-      background: var(--ui-glass-bg-hover);
-      box-shadow: var(--ui-glass-shadow-hover);
+      background: var(--ice-color-bg-200);
+      box-shadow: var(--ui-shadow-soft-hover);
     }
     &.--active {
       color: var(--ice-color-primary);
-      background: var(--ui-glass-bg-active);
+      background: var(--ice-color-bg-400);
       .property-tabs-title {
         color: var(--ice-color-primary);
       }

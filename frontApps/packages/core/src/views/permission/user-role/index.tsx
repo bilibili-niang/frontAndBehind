@@ -219,10 +219,16 @@ export default defineComponent({
             <Spin spinning={loading.value}>
               <div style={{ display: 'flex', gap: '24px', height: 'calc(100vh - 200px)', overflow: 'hidden' }}>
                 {/* 用户列表 - 左侧固定宽度或自适应 */}
-                <div style={{ flex: '1 1 40%', minWidth: '350px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <div style={{
+                  flex: '1 1 40%',
+                  minWidth: '350px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden'
+                }}>
                   {/* 使用 SearchTable 组件，确保它能自适应高度 */}
                   <div style={{ flex: 1, overflow: 'hidden' }}>
-                    {UserTable}
+                    <UserTable/>
                   </div>
                 </div>
 
@@ -260,8 +266,15 @@ export default defineComponent({
                       </div>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', background: '#f5f5f5', borderRadius: '8px' }}>
-                      <Empty description="请先在左侧列表中选择一个用户进行分配" />
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      height: '100%',
+                      background: '#f5f5f5',
+                      borderRadius: '8px'
+                    }}>
+                      <Empty description="请先在左侧列表中选择一个用户进行分配"/>
                     </div>
                   )}
                 </div>
@@ -274,7 +287,13 @@ export default defineComponent({
             <Spin spinning={loading.value}>
               <div style={{ display: 'flex', gap: '24px', height: 'calc(100vh - 200px)', overflow: 'hidden' }}>
                 {/* 角色列表 */}
-                <div style={{ width: '280px', display: 'flex', flexDirection: 'column', borderRight: '1px solid #f0f0f0', paddingRight: '16px' }}>
+                <div style={{
+                  width: '280px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  borderRight: '1px solid #f0f0f0',
+                  paddingRight: '16px'
+                }}>
                   <h3 style={{ marginBottom: '16px', fontWeight: 'bold' }}>角色列表</h3>
                   <div style={{ flex: 1, overflowY: 'auto' }}>
                     <Table
@@ -289,7 +308,10 @@ export default defineComponent({
                       size="small"
                       onRow={(record: Role) => ({
                         onClick: () => handleRoleRowClick(record),
-                        style: { cursor: 'pointer', backgroundColor: selectedRoleId.value === record.id ? '#e6f7ff' : '' }
+                        style: {
+                          cursor: 'pointer',
+                          backgroundColor: selectedRoleId.value === record.id ? '#e6f7ff' : ''
+                        }
                       })}
                       rowClassName={() => 'clickable-row'}
                       pagination={false}
@@ -332,8 +354,15 @@ export default defineComponent({
                       </div>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', background: '#f5f5f5', borderRadius: '8px' }}>
-                      <Empty description="请先在左侧列表中选择一个角色进行分配" />
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      height: '100%',
+                      background: '#f5f5f5',
+                      borderRadius: '8px'
+                    }}>
+                      <Empty description="请先在左侧列表中选择一个角色进行分配"/>
                     </div>
                   )}
                 </div>

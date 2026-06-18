@@ -108,14 +108,6 @@ $ui-wave: 0 0 0 4px $color-primary-02;
 $ui-popup-bg: var(--ui-popup-bg);
 $ui-switch-bg: var(--ui-switch-bg);
 $ui-switch-bg-hover: var(--ui-switch-bg-hover);
-$ui-glass-bg: var(--ui-glass-bg);
-$ui-glass-bg-hover: var(--ui-glass-bg-hover);
-$ui-glass-bg-active: var(--ui-glass-bg-active);
-$ui-glass-border: var(--ui-glass-border);
-$ui-glass-border-strong: var(--ui-glass-border-strong);
-$ui-glass-shadow: var(--ui-glass-shadow);
-$ui-glass-shadow-hover: var(--ui-glass-shadow-hover);
-$ui-glass-blur: var(--ui-glass-blur);
 // 全局 CSS 变量：弹窗距离顶部的偏移与额外减值
 :root {
 	--ice-modal-offset-top: 100px; // 弹窗与页面顶部的起始偏移

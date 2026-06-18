@@ -12,8 +12,8 @@
 .#{$prefix}-tabs-dropdown {
   color: $color-text-base;
   background-color: $ui-popup-bg;
-  border: 1px solid $ui-glass-border;
-  box-shadow: $ui-glass-shadow;
+  border: 1px solid var(--color-border-base);
+  box-shadow: var(--ui-shadow-soft);
   border-radius: $ui-border-radius;
   .#{$prefix}-tabs-dropdown-menu-item {
     color: $color-text-base;
@@ -42,7 +42,7 @@
   transition: background-color 0.2s ease;
 }
 .#{$prefix}-tabs .#{$prefix}-tabs-tab:hover {
-  background-color: $ui-glass-bg-hover;
+  background-color: var(--ice-color-bg-200);
   color: $color-primary-hover;
 }
 .#{$prefix}-tabs .#{$prefix}-tabs-tab-btn:focus:not(:focus-visible),

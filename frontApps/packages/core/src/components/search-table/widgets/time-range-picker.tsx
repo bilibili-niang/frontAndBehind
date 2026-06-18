@@ -10,7 +10,7 @@ export default defineComponent({
     const isFocus = ref(false)
     return () => {
       return (
-        <div class={['btp__filter-widget', isFocus.value && '--focus']}>
+        <div class={['st-filter-field', isFocus.value && '--focus']}>
           <label>{props.label}</label>
           <TimeRangePicker
             {...props.config}
