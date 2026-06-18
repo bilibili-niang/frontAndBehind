@@ -4,7 +4,6 @@ import { PREFIX_CLS } from '@pkg/config'
 import { createVNode, render as vueRender } from 'vue'
 import { CloseOutlined } from '@ant-design/icons-vue'
 import { renderAnyNode } from '@pkg/utils'
-import zhCN from 'ant-design-vue/locale/zh_CN'
 
 type UiModalFuncProps = ModalFuncProps & {
   actions?: any
@@ -146,7 +145,7 @@ Modal.open = (options: ModalOpenProps) => {
   const Wrapper = (props: ModalProps & { footer?: any }) => {
     const footerNode = props.footer === undefined ? null : renderAnyNode(props.footer)
     return (
-      <ConfigProvider prefixCls={PREFIX_CLS} locale={zhCN}>
+      <ConfigProvider prefixCls={PREFIX_CLS}>
         <Modal
           {...props}
           onUpdate:open={(v) => !v && close.apply(modalInstance)}
