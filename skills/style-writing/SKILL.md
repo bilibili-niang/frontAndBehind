@@ -1,6 +1,6 @@
 ---
 name: style-writing
-description: SCSS/CSS 样式书写规范。Invoke when 编写 .scss/.css 文件. 规则: 严禁硬编码颜色/阴影/圆角/间距,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量;严禁跨包 SCSS 引用;prefix 命名空间 ice-。详细变量值参见 css-variable-reference。
+description: SCSS/CSS 样式书写规范。Invoke when 编写 .scss/.css 文件. 规则: 严禁硬编码颜色/阴影/圆角/间距,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量;严禁跨包 SCSS 引用;严禁 & 缩写类名(&__xxx/&-xxx);嵌套层级必须遵循 DOM 嵌套结构;prefix 命名空间 ice-。详细变量值参见 css-variable-reference。
 ---
 
 # style-writing（样式书写规范）
@@ -124,51 +124,106 @@ background: var(--ice-color-bg-200);
 }
 ```
 
-### 10. 禁止使用 `&` 嵌套生成类名
+### 10. 禁止使用 `&` 缩写生成类名
 
-**禁止使用 SCSS 的 `&` 嵌套来生成 BEM 类名，必须写完整的类名**：
+**严禁使用 SCSS 的 `&` 嵌套来拼接/缩写类名，必须写完整的类名**：
 
-| 禁止的写法 | 正确写法 |
-|------------|----------|
-| `&__inner { ... }` | `.main-topbar__inner { ... }` |
-| `&-item { ... }` | `.nav-item { ... }` |
-| `&__item { ... }` | `.menu__item { ... }` |
-| `&:hover { ... }` | `.button:hover { ... }`（伪类除外，伪类允许用 `&`） |
+“类名缩写”指的是用 `&` 拼接父选择器名生成新类名的写法，例如 `&__xxx`、`&-xxx`、`&_xxx`、`&--xxx` 等，全部禁止。
 
-**原因**：完整类名便于全局搜索（Ctrl+F / Cmd+F），在排查样式问题时能快速定位，避免嵌套层级过深导致上下文丢失。
+| 禁止的写法（类名缩写） | 正确写法（完整类名） |
+|------------------------|----------------------|
+| `&__inner { ... }`     | `.main-topbar__inner { ... }` |
+| `&-item { ... }`       | `.nav-item { ... }` |
+| `&_item { ... }`       | `.menu_item { ... }` |
+| `&--active { ... }`    | `.btn--active { ... }` |
 
-**示例**：
+**原因**：完整类名便于全局搜索（Ctrl+F / Cmd+F），在排查样式问题时能快速定位类名出处；同时避免出现「在 SCSS 里搜不到 `.main-topbar__inner` 这个串」的情况。
+
+**例外**：伪类选择器（`:hover`、`:focus`、`:active`、`:first-child` 等）和伪元素（`::before`、`::after`）允许使用 `&`，因为它们不是“生成新类名”，而是基于当前选择器追加状态/伪元素。
+
 ```scss
-// ❌ 使用 & 嵌套生成类名
-.main-topbar {
-  display: flex;
-
-  &__inner {
-    max-width: 1400px;
-  }
-
-  &-btn {
-    width: 36px;
-  }
+// ✅ 允许：& 用于伪类、伪元素
+.button {
+  &:hover { ... }
+  &::after { ... }
 }
 
-// ✅ 完整类名
-.main-topbar {
-  display: flex;
-}
-
-.main-topbar__inner {
-  max-width: 1400px;
-}
-
-.main-topbar-btn {
-  width: 36px;
+// ❌ 禁止：& 用于拼接/缩写类名
+.button {
+  &-primary { ... }     // 应写为 .button-primary
+  &__icon { ... }       // 应写为 .button__icon
+  &_text { ... }        // 应写为 .button_text
+  &--active { ... }     // 应写为 .button--active
 }
 ```
 
-**例外**：伪类选择器（`:hover`、`:focus`、`:active`、`:first-child` 等）和伪元素（`::before`、`::after`）允许使用 `&`。
+### 11. 嵌套层级必须遵循 DOM 嵌套结构
 
-### 11. 样式代码格式化
+**SCSS 的选择器嵌套层级必须与实际 DOM 的嵌套层级保持一致**，不允许：
+
+- **跨层级扁平嵌套**：DOM 上是 `A > B > C`，但 SCSS 写成 `.a { .c {} }`，跳过中间层。
+- **借嵌套强行作用域**：把所有子元素全部塞到根类下做“命名空间”，导致嵌套深度与 DOM 不一致。
+- **嵌套深度 > DOM 深度**：用嵌套来制造选择器特异性，而非反映真实结构。
+
+**原则**：
+
+1. **能在 DOM 路径上找到的层级关系，才能在 SCSS 中嵌套**。
+2. **DOM 上是兄弟/独立节点的元素，SCSS 中也必须是平级、独立的选择器**，不要塞到同一个父选择器下嵌套。
+3. **嵌套只用来表达“父子/后代”关系**，不用来表达“逻辑归属”。
+4. 嵌套层级建议 ≤ 3 层；超过 3 层通常说明 DOM 结构本身需要拆分组件，或样式应改为平铺写法。
+
+**示例**：
+
+假设 DOM 结构如下：
+
+```html
+<div class="main-layout">
+  <header class="main-layout-header">
+    <div class="main-layout-header-logo"></div>
+  </header>
+  <main class="main-layout-content"></main>
+</div>
+```
+
+```scss
+// ✅ 嵌套层级与 DOM 一致：layout > header > logo，content 与 header 平级
+.main-layout {
+  display: flex;
+
+  .main-layout-header {
+    height: 56px;
+
+    .main-layout-header-logo {
+      width: 120px;
+    }
+  }
+
+  .main-layout-content {
+    flex: 1;
+  }
+}
+
+// ✅ 也可以全部平铺写（推荐，搜索更友好）
+.main-layout { display: flex; }
+.main-layout-header { height: 56px; }
+.main-layout-header-logo { width: 120px; }
+.main-layout-content { flex: 1; }
+
+// ❌ 跨层级嵌套：DOM 上 logo 是 header 的子元素，不能直接挂在 .main-layout 下
+.main-layout {
+  .main-layout-header-logo { width: 120px; }
+}
+
+// ❌ 用 & 缩写 + 把所有子节点平铺到根下做“命名空间”：
+//    既违反规则 10（类名缩写），也违反规则 11（嵌套层级与 DOM 不一致）
+.main-layout {
+  &-header { height: 56px; }
+  &-header-logo { width: 120px; }
+  &-content { flex: 1; }
+}
+```
+
+### 12. 样式代码格式化
 
 **编写或修改 SCSS/CSS 后，必须格式化样式代码**：
 
@@ -265,7 +320,8 @@ rg -n -- '--my-|--custom-|--app-' admin/apps admin/packages
 - [ ] 前缀 `ice-`
 - [ ] 主题自适应（用 CSS 变量，不写 `[theme='dark']`）
 - [ ] **零行内样式**：无 `style={{}}`、`bodyStyle`、`listStyle` 等组件 API 样式属性
-- [ ] **禁止 `&` 生成类名**：使用完整类名 `.main-topbar__inner`，不用 `&__inner`
+- [ ] **禁止类名缩写**：不使用 `&__xxx` / `&-xxx` / `&_xxx` / `&--xxx`，类名一律完整书写
+- [ ] **嵌套遵循 DOM**：SCSS 嵌套层级与 DOM 嵌套一致，不跨层、不借嵌套做命名空间
 
 ## 真实范例
 
