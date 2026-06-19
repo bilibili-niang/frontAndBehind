@@ -88,34 +88,37 @@ export default defineComponent({
                   'main-topbar': true,
                   'main-topbar-pure-background': pureInterface.value
                 }}>
-                  {pureInterface.value && (
-                    <Button
-                      type="primary"
-                      class="header-back-btn"
-                      onClick={() => {
-                        r.back()
-                      }}
-                      icon={<Icon name="back-one"/>}
-                    >
-                      返回
-                    </Button>
-                  )}
-
-                  <div class={{
-                    'topbar-spacer': true
-                  }}/>
-                  {pureInterface.value ? <RenderHeader/>
-                    :
-                    <div class="topbar-user-actions">
+                  <div class="main-topbar__inner">
+                    {pureInterface.value && (
                       <Button
+                        type="primary"
+                        class="header-back-btn"
                         onClick={() => {
-                          openSettings()
-                        }}>
-                        <Icon name="seeting"/>
+                          r.back()
+                        }}
+                        icon={<Icon name="back-one"/>}
+                      >
+                        返回
                       </Button>
-                      <AppUserDropdown />
-                    </div>
-                  }
+                    )}
+
+                    <div class={{
+                      'topbar-spacer': true
+                    }}/>
+                    {pureInterface.value ? <RenderHeader/>
+                      :
+                      <div class="topbar-user-actions">
+                        <button
+                          class="topbar-btn"
+                          onClick={() => {
+                            openSettings()
+                          }}>
+                          <Icon name="seeting"/>
+                        </button>
+                        <AppUserDropdown />
+                      </div>
+                    }
+                  </div>
                 </div>
 
                 <div class="bottom-content">
