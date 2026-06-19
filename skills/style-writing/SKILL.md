@@ -124,7 +124,51 @@ background: var(--ice-color-bg-200);
 }
 ```
 
-### 10. 样式代码格式化
+### 10. 禁止使用 `&` 嵌套生成类名
+
+**禁止使用 SCSS 的 `&` 嵌套来生成 BEM 类名，必须写完整的类名**：
+
+| 禁止的写法 | 正确写法 |
+|------------|----------|
+| `&__inner { ... }` | `.main-topbar__inner { ... }` |
+| `&-item { ... }` | `.nav-item { ... }` |
+| `&__item { ... }` | `.menu__item { ... }` |
+| `&:hover { ... }` | `.button:hover { ... }`（伪类除外，伪类允许用 `&`） |
+
+**原因**：完整类名便于全局搜索（Ctrl+F / Cmd+F），在排查样式问题时能快速定位，避免嵌套层级过深导致上下文丢失。
+
+**示例**：
+```scss
+// ❌ 使用 & 嵌套生成类名
+.main-topbar {
+  display: flex;
+
+  &__inner {
+    max-width: 1400px;
+  }
+
+  &-btn {
+    width: 36px;
+  }
+}
+
+// ✅ 完整类名
+.main-topbar {
+  display: flex;
+}
+
+.main-topbar__inner {
+  max-width: 1400px;
+}
+
+.main-topbar-btn {
+  width: 36px;
+}
+```
+
+**例外**：伪类选择器（`:hover`、`:focus`、`:active`、`:first-child` 等）和伪元素（`::before`、`::after`）允许使用 `&`。
+
+### 11. 样式代码格式化
 
 **编写或修改 SCSS/CSS 后，必须格式化样式代码**：
 
@@ -221,6 +265,7 @@ rg -n -- '--my-|--custom-|--app-' admin/apps admin/packages
 - [ ] 前缀 `ice-`
 - [ ] 主题自适应（用 CSS 变量，不写 `[theme='dark']`）
 - [ ] **零行内样式**：无 `style={{}}`、`bodyStyle`、`listStyle` 等组件 API 样式属性
+- [ ] **禁止 `&` 生成类名**：使用完整类名 `.main-topbar__inner`，不用 `&__inner`
 
 ## 真实范例
 
