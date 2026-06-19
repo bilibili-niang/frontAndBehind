@@ -4,7 +4,6 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
-import { useUserDropdown } from '@/composables/useUserDropdown'
 import AppUserDropdown from '../../components/appUserDropdown'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
@@ -12,7 +11,6 @@ import { renderHeader as RenderHeader } from '@pkg/decoration'
 export default defineComponent({
     name: 'MainLayout',
     setup() {
-      const { auth } = useUserDropdown()
       const route = useRoute()
       const r = useRouter()
       const expanded = ref<Record<string, boolean>>({})
@@ -54,7 +52,7 @@ export default defineComponent({
                       外层包一个稳定的 div + :key=route.fullPath,
                       既能消除 [Vue warn] non-element root node,又不影响过渡动画
                     */}
-                    <div key={route?.fullPath} class="view-transition-wrapper">
+                    <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
                       {route?.meta?.keepAlive ? (
                         <KeepAlive>{h(Component)}</KeepAlive>
                       ) : (
@@ -75,6 +73,7 @@ export default defineComponent({
                 {/* 顶部工具栏 */}
                 <div class={{
                   'main-topbar': true,
+                  'ice-surface-card': true,
                   'main-topbar-pure-background': pureInterface.value
                 }}>
                   <div class="main-topbar__inner">
@@ -119,7 +118,7 @@ export default defineComponent({
                               外层包一个稳定的 div + :key=route.fullPath,
                               既能消除 [Vue warn] non-element root node,又不影响过渡动画
                             */}
-                            <div key={route?.fullPath} class="view-transition-wrapper">
+                            <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
                               {route?.meta?.keepAlive ? (
                                 <KeepAlive>{h(Component)}</KeepAlive>
                               ) : (
