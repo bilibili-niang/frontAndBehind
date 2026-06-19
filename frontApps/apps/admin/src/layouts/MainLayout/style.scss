@@ -129,40 +129,48 @@
 /* 顶部工具栏 */
 .main-layout .main-topbar {
 	position: absolute;
-	height: 44px;
+	height: 56px;
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
-	padding: 0 12px;
-	border-bottom: 1px solid var(--ui-border-color);
-	background: var(--ice-color-bg-600);
-	/* 贴边显示，避免产生左右 5px 的留白 */
 	top: 0;
 	left: 0;
 	right: 0;
-	width: auto;
 	z-index: 79;
-	// 支持动画属性过度
-	transition: all .3s ease;
+	background: rgba(var(--ice-color-bg-100), 0.8);
+	backdrop-filter: blur(var(--blur-md));
+	-webkit-backdrop-filter: blur(var(--blur-md));
+	border-bottom: 1px solid var(--color-border-base);
+	transition: all var(--default-transition-duration) var(--ease-out);
+
+	&__inner {
+		width: 100%;
+		max-width: 1400px;
+		margin: 0 auto;
+		display: flex;
+		align-items: center;
+		padding: 0 24px;
+		gap: 24px;
+	}
+
 	.header-back-btn {
 		.#{$prefix}-icon {
-			margin-right: 5px;
+			margin-right: var(--spacing);
 		}
 	}
 
   &-pure-background {
-    background: var(--ice-color-bg-50) !important;
+    background: rgba(var(--ice-color-bg-100), 0.95) !important;
   }
 }
 .main-layout .bottom-content {
   padding-left: 0;
   padding-right: 0;
-  // 高度为计算属性,100vh去掉44px
-  height: calc(100vh - 44px);
+  // 高度为计算属性,100vh去掉56px
+  height: calc(100vh - 56px);
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 使用 ScrollContainer 控制滚动 */
-  margin-top: 44px;
+  margin-top: 56px;
   /* 覆盖全局的 stable both-edges，避免左右两侧预留滚动条空间 */
   scrollbar-gutter: auto !important;
 
@@ -176,21 +184,29 @@
 .main-layout .topbar-user-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing);
 }
 .main-layout .topbar-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
   background: transparent;
+  border: none;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition: background var(--default-transition-duration) var(--ease-out),
+              color var(--default-transition-duration) var(--ease-out);
 
   &:hover {
     background: var(--ui-bg-hover);
+    color: var(--color-text-base);
+  }
+
+  &:active {
+    background: var(--ice-color-bg-500);
   }
 }
 .settings-title {
