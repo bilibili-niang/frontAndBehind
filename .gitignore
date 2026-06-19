@@ -105,7 +105,6 @@ deploy_versions/
 .rn_temp/
 .swc
 /docs/.vitepress/
-/example/
 
 # ---------- 工具配置 ----------
 _bmad-output/
