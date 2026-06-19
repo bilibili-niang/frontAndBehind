@@ -1,6 +1,6 @@
 ---
 name: style-writing
-description: SCSS/CSS 样式书写规范。Invoke when 编写 .scss/.css 文件. 规则: 严禁硬编码颜色/阴影/圆角/间距,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量;严禁跨包 SCSS 引用;严禁 & 缩写类名(&__xxx/&-xxx);嵌套层级必须遵循 DOM 嵌套结构;prefix 命名空间 ice-。详细变量值参见 css-variable-reference。
+description: SCSS/CSS 样式书写规范。Invoke when 编写 .scss/.css 文件. 规则: 严禁硬编码颜色/阴影/圆角/间距,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量;严禁跨包 SCSS 引用;严禁 rgba(var(--xxx),α) 写法,透明度统一用 color-mix();严禁 & 缩写类名(&__xxx/&-xxx);嵌套层级必须遵循 DOM 嵌套结构;prefix 命名空间 ice-。详细变量值参见 css-variable-reference。
 ---
 
 # style-writing（样式书写规范）
@@ -61,6 +61,41 @@ Tailwind 内部变量，**禁止**业务代码引用。
 // ✅ 改用已有设计令牌
 background: var(--ice-color-bg-200);
 ```
+
+### 4.1 颜色透明度：必须使用 `color-mix()`
+
+CSS 变量里存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`），**不能直接塞进 `rgba()` 第一个参数**。
+
+| 写法 | 是否可用 | 说明 |
+|------|---------|------|
+| `rgba(var(--ice-color-bg-100), 0.8)` | ❌ **不工作** | `var()` 展开后是 `#fcfcfc`，`rgba(#fcfcfc, 0.8)` 不是合法 CSS 函数调用，整条规则被浏览器丢弃 |
+| `color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent)` | ✅ **推荐** | 取 80% 的目标色 + 20% 透明 → α = 0.8；支持任意 CSS 变量 / 颜色形式 |
+| `rgb(var(--ice-color-bg-100-rgb) / 0.8)` | ⚠️ 仅当变量层提供 `*-rgb` 拆通道形式时可用 | 项目现行变量是完整颜色字符串，不适用 |
+| `rgba(252, 252, 252, 0.8)` | ❌ 违反规则 1，硬编码颜色 | 主题切换失效 |
+
+**写法对照**（百分比 = α × 100%）：
+
+```scss
+// ❌ 错误：rgba() 不接受颜色字符串作为第一个参数
+background: rgba(var(--ice-color-bg-100), 0.8);
+border: 1px solid rgba(var(--color-text-base), 0.12);
+
+// ✅ 正确：用 color-mix(in srgb, <颜色> <百分比>, transparent)
+background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
+border: 1px solid color-mix(in srgb, var(--color-text-base) 12%, transparent);
+```
+
+**已有透明度阶梯优先**：项目对部分主色已提供透明度变量，能直接用就直接用，不要再 `color-mix`：
+
+```scss
+// ✅ 主色 20% 透明已有现成变量，直接用
+background: var(--ice-color-primary-02);
+
+// ✅ bg-* 系列没有现成透明变量，用 color-mix
+background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
+```
+
+**浏览器支持**：Chrome 111+ / Safari 16.2+ / Firefox 113+（2023 起），admin 后台与小程序 H5 完全覆盖。
 
 ### 5. Sass 变量 vs CSS 变量
 
@@ -299,6 +334,9 @@ rg -n 'rgba?\(\s*\d' admin/apps admin/packages
 # box-shadow 硬编码
 rg -n 'box-shadow:\s*[\d]' admin/apps admin/packages
 
+# 错误的 rgba(var(--xxx), α) 写法（必须改 color-mix）
+rg -n 'rgba\(\s*var\(--' admin/apps admin/packages
+
 # border-radius 硬编码（应 var(--radius-*)）
 rg -n 'border-radius:\s*\d+px' admin/apps admin/packages
 
@@ -312,6 +350,7 @@ rg -n -- '--my-|--custom-|--app-' admin/apps admin/packages
 ## Checklist
 
 - [ ] 颜色全部用 `var(--xxx)`
+- [ ] **透明度用 `color-mix(in srgb, var(--xxx) N%, transparent)`，不用 `rgba(var(--xxx), α)`**
 - [ ] 阴影/圆角/间距 全部 CSS 变量
 - [ ] 优先 `--ice-color-*`
 - [ ] 无 `--tw-*` 引用

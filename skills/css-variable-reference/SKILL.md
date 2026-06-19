@@ -1,6 +1,6 @@
 ---
 name: css-variable-reference
-description: 项目全局 CSS 自定义属性速查（P0/P1/P2 三级，130+ 变量）。Invoke when 编写 .scss/.css 文件、查颜色/阴影/圆角/间距/字体/动画值。严禁硬编码颜色/阴影/圆角,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量。
+description: 项目全局 CSS 自定义属性速查（P0/P1/P2 三级，130+ 变量）。Invoke when 编写 .scss/.css 文件、查颜色/阴影/圆角/间距/字体/动画值。严禁硬编码颜色/阴影/圆角,必须用 CSS 变量;严禁混用 Sass 变量与 CSS 变量;颜色透明度统一用 color-mix(in srgb, var(--xxx) N%, transparent),严禁 rgba(var(--xxx),α)。
 ---
 
 # CSS Variable Reference Skill
@@ -162,6 +162,50 @@ background: var(--ice-color-bg-200);
 | 前缀 | 说明 |
 |------|------|
 | `--tw-*` | Tailwind CSS 内部变量，自动生成，业务代码严禁引用 |
+
+---
+
+## 颜色透明度处理
+
+CSS 变量存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`），**不能**直接用 `rgba(var(--xxx), α)` 加透明度——浏览器会丢弃整条规则。
+
+### 决策顺序
+
+1. **先查项目是否已有透明度阶梯变量**（如 `--ice-color-primary-01 ~ -09`、`--ice-color-danger-hover` 等）→ 直接用
+2. 没有现成阶梯 → 用 `color-mix(in srgb, var(--xxx) N%, transparent)`
+3. 永远不要用 `rgba(var(--xxx), α)` / 硬编码 `rgba(R, G, B, α)`
+
+### 常用映射
+
+| 想要的 α | `color-mix` 百分比 | 示例 |
+|---|---|---|
+| 0.95 | 95% | `color-mix(in srgb, var(--ice-color-bg-100) 95%, transparent)` |
+| 0.8  | 80% | `color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent)` |
+| 0.5  | 50% | `color-mix(in srgb, var(--color-text-base) 50%, transparent)` |
+| 0.12 | 12% | `color-mix(in srgb, var(--color-text-base) 12%, transparent)` |
+
+### 完整示例
+
+```scss
+// ❌ 错误：rgba 第一个参数不接受颜色字符串，整条规则会被浏览器丢弃
+.topbar {
+  background: rgba(var(--ice-color-bg-100), 0.8);
+}
+
+// ✅ 正确：用 color-mix，alpha 0.8 → 80%
+.topbar {
+  background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
+}
+
+// ✅ 主色透明度有现成阶梯，优先使用
+.tag {
+  background: var(--ice-color-primary-02);  // 等价 rgba(主色, 0.2)
+}
+```
+
+### 浏览器支持
+
+`color-mix()` 属于 CSS Color Module Level 5，Chrome 111+ / Safari 16.2+ / Firefox 113+（2023 起），admin 后台与小程序 H5 完全覆盖。
 
 ---
 
