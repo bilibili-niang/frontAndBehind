@@ -1,396 +1,489 @@
+/* =============================================================
+ * MainLayout 样式
+ * DOM 结构（与 ./index.tsx 保持一致）：
+ *   .main-layout (.no-sidebar?)
+ *   ├── .main-sidebar                       // SidebarMenu 根类
+ *   └── section.main-content (.main-content-full-width?)
+ *       ├── .main-topbar (.main-topbar-pure-background?)
+ *       │   └── .main-topbar__inner
+ *       │       ├── .header-back-btn
+ *       │       ├── .topbar-spacer
+ *       │       └── .topbar-user-actions
+ *       │           ├── .topbar-btn
+ *       │           └── AppUserDropdown
+ *       └── .bottom-content
+ *           └── .view-transition-wrapper
+ *
+ * 其余如 SettingsPanel(.settings-*) / AppUserDropdown(.user-*) /
+ * 调色板(.color-* / .palette-* / .family-* / .text-*) 等
+ * 不在 MainLayout 的 DOM 路径上，平铺书写，不嵌套到 .main-layout 下。
+ * ============================================================= */
+
+/* ---------- .main-layout 根 ---------- */
 .main-layout {
-  --sidebar-width: 240px;
-  grid-template-columns: var(--sidebar-width) 1fr;
-  transition: grid-template-columns .28s ease;
-  height: 100vh;
-  width: 100vw;
-  display: flex;
-
-  &.no-sidebar {
-    --sidebar-width: 0px;
-    .main-sidebar {
-      opacity: 0;
-      pointer-events: none;
-    }
-  }
-}
-.main-layout .main-sidebar {
-  background: var(--ice-color-bg-100);
-  border-right: 1px solid var(--ui-border-color);
-  padding: 0;
-  overflow-y: auto;
-  width: var(--sidebar-width);
-  transition: width .28s ease, opacity .24s ease;
-  /* 取消全局 stable both-edges 带来的左右滚动条预留空间，去掉两侧留白 */
-  scrollbar-gutter: auto !important;
-}
-/* 右侧内容区域使用更柔和的浅色背景，避免纯白刺眼 */
-.main-layout .main-content {
-  height: 100vh;
-  overflow: hidden;
-  position: relative;
-  background-color: var(--ice-color-bg-800);
-  display: flex;
-  flex-direction: column;
-  padding: 0 !important;
-  width: 100%;
-  margin: 0 !important;
-  /* 去掉 main-content 的滚动条预留空间，避免右侧出现空白 */
-  .main-content {
-    scrollbar-gutter: auto !important;
-  }
-
-  &-full-width {
-    width: 100% !important;
-  }
-}
-.main-layout .menu-item {
-  padding: 8px 10px;
-  border-radius: 6px;
-  margin-bottom: 6px;
-  color: var(--color-text-base);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  position: relative;
-  transition: background-color .18s ease;
-  .icon {
-    font-size: 20px;
-  }
-  &:hover {
-    background: var(--ui-bg-hover);
-  }
-  &.active {
-    background: var(--ui-bg-hover);
-  }
-  &.parent {
-    font-weight: 600;
-  }
-  &.child {
-    padding-left: 24px;
-  }
-  .caret {
-    width: 16px;
-    display: inline-block;
-    margin-right: 6px;
-    opacity: 0.7;
-    transition: transform .18s ease, opacity .18s ease;
-    &.expanded {
-      transform: rotate(90deg);
-    }
-  }
-  .title {
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  /* 使用伪元素实现左侧主色指示条，避免布局抖动 */
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 3px;
-    background: transparent;
-    opacity: 0;
-    transition: opacity .18s ease, background-color .18s ease;
-  }
-  &.active::before {
-    opacity: 1;
-    background: var(--ice-color-primary);
-  }
-}
-.main-layout .menu-group {
-  margin-bottom: 6px;
-}
-/* 子菜单容器用于过渡动画 */
-.main-layout .menu-children {
-  overflow: hidden;
-}
-/* 展开/折叠过渡 */
-.slide-fade-enter-active, .slide-fade-leave-active {
-  transition: all .18s ease;
-}
-.slide-fade-enter-from, .slide-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-/* 页面切换过渡 */
-.view-fade-enter-active, .view-fade-leave-active {
-  transition: opacity .2s ease, transform .2s ease;
-}
-.view-fade-enter-from, .view-fade-leave-to {
-  opacity: 0;
-  transform: translateY(8px);
-}
-/* 顶部工具栏 */
-.main-layout .main-topbar {
-	position: absolute;
-	height: 56px;
 	display: flex;
-	align-items: center;
-	top: 0;
-	left: 0;
-	right: 0;
-	z-index: 79;
-	background: rgba(var(--ice-color-bg-100), 0.8);
-	backdrop-filter: blur(var(--blur-md));
-	-webkit-backdrop-filter: blur(var(--blur-md));
-	border-bottom: 1px solid var(--color-border-base);
-	transition: all var(--default-transition-duration) var(--ease-out);
 
-	&__inner {
-		width: 100%;
-		max-width: 1400px;
-		margin: 0 auto;
-		display: flex;
-		align-items: center;
-		padding: 0 24px;
-		gap: 24px;
+	grid-template-columns: var(--sidebar-width) 1fr;
+	height: 100vh;
+	transition: grid-template-columns 0.28s ease;
+	--sidebar-width: 240px;
+	width: 100vw;
+
+	.main-sidebar {
+		background: var(--ice-color-bg-100);
+		border-right: 1px solid var(--ui-border-color);
+		overflow-y: auto;
+		padding: 0;
+		scrollbar-gutter: auto !important;
+		/* 取消全局 stable both-edges 带来的左右滚动条预留空间 */
+		transition: width 0.28s ease, opacity 0.24s ease;
+		width: var(--sidebar-width);
 	}
 
-	.header-back-btn {
-		.#{$prefix}-icon {
-			margin-right: var(--spacing);
+	/* 右侧内容区域使用更柔和的浅色背景 */
+	.main-content {
+		background-color: var(--ice-color-bg-800);
+		display: flex;
+		flex-direction: column;
+		height: 100vh;
+		margin: 0 !important;
+		overflow: hidden;
+		padding: 0 !important;
+		position: relative;
+		width: 100%;
+
+		.main-topbar {
+			margin: calc(var(--spacing) * 4);
+			border-radius: var(--radius-lg);
+			align-items: center;
+			backdrop-filter: blur(var(--blur-md));
+			background: var(--ice-color-bg-300);
+			border-bottom: 1px solid var(--color-border-base);
+			display: flex;
+			height: 56px;
+			left: 0;
+			position: absolute;
+			right: 0;
+			top: 0;
+			transition: all var(--default-transition-duration) var(--ease-out);
+			z-index: 79;
+
+			.main-topbar__inner {
+				align-items: center;
+				display: flex;
+				max-width: 1400px;
+				padding: 0 24px;
+				width: 100%;
+				background: rebeccapurple;
+
+				.header-back-btn {
+					.#{$prefix}-icon {
+						margin-right: var(--spacing);
+					}
+				}
+
+				.topbar-spacer {
+					flex: 1;
+				}
+
+				.topbar-user-actions {
+					align-items: center;
+					display: flex;
+					gap: var(--spacing);
+
+					.topbar-btn {
+						align-items: center;
+						background: transparent;
+						border: none;
+						border-radius: var(--radius-md);
+						color: var(--color-text-secondary);
+						cursor: pointer;
+						display: inline-flex;
+						height: 36px;
+						justify-content: center;
+						transition: background var(--default-transition-duration) var(--ease-out),
+						color var(--default-transition-duration) var(--ease-out);
+						width: 36px;
+
+						&:hover {
+							background: var(--ui-bg-hover);
+							color: var(--color-text-base);
+						}
+
+						&:active {
+							background: var(--ice-color-bg-500);
+						}
+					}
+				}
+			}
+		}
+
+		.bottom-content {
+			display: flex;
+			flex-direction: column;
+			height: calc(100vh - 66px);
+			margin-top: 66px;
+			overflow: auto;
+			padding: calc(var(--spacing) * 4);
+			scrollbar-gutter: auto !important;
+
+			.main-scroll {
+				height: 100%;
+			}
+
+			.view-transition-wrapper {
+				background: var(--ice-color-bg-300);
+				border: 1px solid var(--color-border-base);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--ui-glass-shadow);
+				min-height: 100%;
+				padding: calc(var(--spacing) * 5);
+
+				/* 全页面布局不需要卡片容器 */
+				> .welcome-page,
+				> .landing-page {
+					background: transparent;
+					border: none;
+					border-radius: 0;
+					box-shadow: none;
+					min-height: auto;
+					padding: 0;
+				}
+			}
 		}
 	}
-
-  &-pure-background {
-    background: rgba(var(--ice-color-bg-100), 0.95) !important;
-  }
 }
-.main-layout .bottom-content {
-  padding: calc(var(--spacing) * 4);
-  height: calc(100vh - 56px);
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  margin-top: 56px;
-  scrollbar-gutter: auto !important;
 
-  .main-scroll {
-    height: 100%;
-  }
-
-  .view-transition-wrapper {
-     background: var(--ice-color-bg-300);
-     border-radius: var(--radius-lg);
-     border: 1px solid var(--color-border-base);
-     box-shadow: var(--ui-glass-shadow);
-     padding: calc(var(--spacing) * 5);
-     min-height: 100%;
-
-     // 全页面布局不需要卡片容器
-     > .welcome-page,
-     > .landing-page {
-       background: transparent;
-       border: none;
-       border-radius: 0;
-       box-shadow: none;
-       padding: 0;
-       min-height: auto;
-     }
-   }
+/* ---------- .main-layout 同元素状态类 ---------- */
+.main-layout.no-sidebar {
+	--sidebar-width: 0px;
 }
-.main-layout .topbar-spacer {
-  flex: 1;
-}
-.main-layout .topbar-user-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing);
-}
-.main-layout .topbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: transparent;
-  border: none;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: background var(--default-transition-duration) var(--ease-out),
-              color var(--default-transition-duration) var(--ease-out);
 
-  &:hover {
-    background: var(--ui-bg-hover);
-    color: var(--color-text-base);
-  }
-
-  &:active {
-    background: var(--ice-color-bg-500);
-  }
+.main-layout.no-sidebar .main-sidebar {
+	opacity: 0;
+	pointer-events: none;
 }
+
+/* ---------- .main-content 同元素状态类 ---------- */
+.main-layout .main-content.main-content-full-width {
+	width: 100% !important;
+}
+
+/* ---------- .main-topbar 同元素状态类 ---------- */
+.main-layout .main-content .main-topbar.main-topbar-pure-background {
+	background: rgba(var(--ice-color-bg-100), 0.95) !important;
+}
+
+/* =============================================================
+ * 视图过渡动画（全局，挂在 Transition name 上，无固定 DOM 父级）
+ * ============================================================= */
+
+/* 子菜单展开/折叠 */
+.slide-fade-enter-active,
+.slide-fade-leave-active {
+	transition: all 0.18s ease;
+}
+
+.slide-fade-enter-from,
+.slide-fade-leave-to {
+	opacity: 0;
+	transform: translateY(-4px);
+}
+
+/* 页面切换 */
+.view-fade-enter-active,
+.view-fade-leave-active {
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.view-fade-enter-from,
+.view-fade-leave-to {
+	opacity: 0;
+	transform: translateY(8px);
+}
+
+/* =============================================================
+ * SettingsPanel 弹窗内样式（不在 MainLayout DOM 路径上，平铺书写）
+ * ============================================================= */
+
 .settings-title {
-  font-weight: 600;
-  margin-bottom: 12px;
+	font-weight: 600;
+	margin-bottom: 12px;
 }
+
 .settings-subtitle {
-  color: var(--color-text-secondary);
-  margin-bottom: 10px;
+	color: var(--color-text-secondary);
+	margin-bottom: 10px;
 }
-.color-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 8px;
-}
-.color-chip {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 2px solid transparent;
-}
-.color-chip.active {
-  border-color: var(--color-text-secondary);
-}
-/* 主题色预览与调色板 */
-.text-demo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.primary-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ice-color-primary);
-  color: var(--ice-color-primary-text);
-  border: 1px solid var(--ui-border-color);
-}
-.text-base {
-  color: var(--color-text-base);
-}
-.text-secondary {
-  color: var(--color-text-secondary);
-}
-.text-tertiary {
-  color: var(--color-text-tertiary);
-}
-.text-disabled {
-  color: var(--color-text-disabled);
-}
-.palette-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.palette-swatch {
-  height: 26px;
-  border-radius: 4px;
-  border: 1px solid var(--ui-border-color);
-}
-.family-row {
-  display: grid;
-  grid-template-columns: 60px 1fr;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-/* 设置弹窗 - 主题开关美化（仅作用于设置面板） */
+
 .settings-section {
-  padding: 20px;
-  :where(.ice-switch) {
-    --switch-height: 24px;
-    --switch-width: 48px;
-    --switch-pad: 2px;
-    position: relative;
-    width: var(--switch-width);
-    height: var(--switch-height);
-    border-radius: 999px;
-    background: var(--ui-switch-bg);
-    box-shadow: inset 0 0 0 1px var(--color-border-base);
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-  }
-  :where(.ice-switch:hover) {
-    background: var(--ui-switch-bg-hover);
-    box-shadow: inset 0 0 0 1px var(--color-border-base), 0 2px 8px rgba(0, 0, 0, .08);
-  }
-  /* 隐藏原内层，使用自定义圆点 */
-  :where(.ice-switch .ice-switch-inner),
-  :where(.ice-switch .ice-switch-handle),
-  :where(.ice-switch .ice-switch-loading-icon) {
-    display: none !important;
-  }
-  /* 圆点 */
-  :where(.ice-switch)::after {
-    content: "";
-    position: absolute;
-    top: var(--switch-pad);
-    left: var(--switch-pad);
-    width: calc(var(--switch-height) - var(--switch-pad) * 2);
-    height: calc(var(--switch-height) - var(--switch-pad) * 2);
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
-    transition: transform 0.18s ease, background 0.2s ease;
-  }
-  /* 选中态：使用主题主色的浅色混合作为轨道 */
-  :where(.ice-switch.ice-switch-checked) {
-    background: var(--ice-color-primary-02);
-  }
-  :where(.ice-switch.ice-switch-checked)::after {
-    transform: translateX(calc(var(--switch-width) - var(--switch-height)));
-  }
+	padding: 20px;
 }
+
+.settings-section :where(.ice-switch) {
+	background: var(--ui-switch-bg);
+	border-radius: 999px;
+	box-shadow: inset 0 0 0 1px var(--color-border-base);
+
+	--switch-height: 24px;
+	height: var(--switch-height);
+	--switch-pad: 2px;
+	position: relative;
+	transition: background 0.2s ease, box-shadow 0.2s ease;
+	--switch-width: 48px;
+	width: var(--switch-width);
+}
+
+.settings-section :where(.ice-switch:hover) {
+	background: var(--ui-switch-bg-hover);
+	box-shadow: inset 0 0 0 1px var(--color-border-base),
+	0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* 隐藏原内层，使用自定义圆点 */
+.settings-section :where(.ice-switch .ice-switch-inner),
+.settings-section :where(.ice-switch .ice-switch-handle),
+.settings-section :where(.ice-switch .ice-switch-loading-icon) {
+	display: none !important;
+}
+
+/* 圆点 */
+.settings-section :where(.ice-switch)::after {
+	background: #fff;
+	border-radius: 50%;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+	content: "";
+	height: calc(var(--switch-height) - var(--switch-pad) * 2);
+	left: var(--switch-pad);
+	position: absolute;
+	top: var(--switch-pad);
+	transition: transform 0.18s ease, background 0.2s ease;
+	width: calc(var(--switch-height) - var(--switch-pad) * 2);
+}
+
+/* 选中态：使用主题主色的浅色混合作为轨道 */
+.settings-section :where(.ice-switch.ice-switch-checked) {
+	background: var(--ice-color-primary-02);
+}
+
+.settings-section :where(.ice-switch.ice-switch-checked)::after {
+	transform: translateX(calc(var(--switch-width) - var(--switch-height)));
+}
+
 /* 深色主题下稍增强对比 */
-[theme="dark"] {
-  .settings-section {
-    :where(.ice-switch) {
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
-    }
-  }
+[theme="dark"] .settings-section :where(.ice-switch) {
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
-[theme="dark"] {
-  .settings-section {
-    :where(.ice-switch)::after {
-      background: #fff;
-    }
-  }
+
+[theme="dark"] .settings-section :where(.ice-switch)::after {
+	background: #fff;
 }
+
+/* ---------- 主题色预览与调色板 ---------- */
+.text-demo {
+	align-items: center;
+	display: flex;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.primary-pill {
+	background: var(--ice-color-primary);
+	border: 1px solid var(--ui-border-color);
+	border-radius: 999px;
+	color: var(--ice-color-primary-text);
+	padding: 2px 8px;
+}
+
+.text-base {
+	color: var(--color-text-base);
+}
+
+.text-secondary {
+	color: var(--color-text-secondary);
+}
+
+.text-tertiary {
+	color: var(--color-text-tertiary);
+}
+
+.text-disabled {
+	color: var(--color-text-disabled);
+}
+
+.color-grid {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(10, 1fr);
+}
+
+.color-chip {
+	border: 2px solid transparent;
+	border-radius: 50%;
+	cursor: pointer;
+	height: 26px;
+	width: 26px;
+}
+
+.color-chip.active {
+	border-color: var(--color-text-secondary);
+}
+
+.palette-grid {
+	display: grid;
+	gap: 6px;
+	grid-template-columns: repeat(10, 1fr);
+	margin-bottom: 12px;
+}
+
+.palette-swatch {
+	border: 1px solid var(--ui-border-color);
+	border-radius: 4px;
+	height: 26px;
+}
+
+.family-row {
+	align-items: center;
+	display: grid;
+	gap: 8px;
+	grid-template-columns: 60px 1fr;
+	margin-bottom: 8px;
+}
+
+/* =============================================================
+ * AppUserDropdown 用户气泡（不在 MainLayout DOM 路径上，平铺书写）
+ * ============================================================= */
+
 .user-popover {
-  padding: 8px 10px;
-  min-width: 180px;
+	min-width: 180px;
+	padding: 8px 10px;
 }
+
 .user-popover__info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	margin-bottom: 8px;
 }
+
 .user-popover__actions {
-  display: flex;
-  justify-content: flex-end;
+	display: flex;
+	justify-content: flex-end;
 }
+
 .user-avatar-btn {
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	padding: 0;
 }
+
 .user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--ui-bg-hover);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+	align-items: center;
+	background: var(--ui-bg-hover);
+	border-radius: 50%;
+	display: inline-flex;
+	height: 28px;
+	justify-content: center;
+	overflow: hidden;
+	width: 28px;
 }
+
 .user-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
 }
+
 .user-avatar__text {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+	color: var(--color-text-secondary);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+/* =============================================================
+ * SidebarMenu 内项目样式
+ * 注：原文件用 .main-layout .menu-item 等强行限定作用域，
+ * 但 .menu-item 实际是 SidebarMenu 组件内部 DOM，与 .main-layout
+ * 的层级是「跨组件」而非「DOM 父子」。这里平铺书写，避免误导。
+ * 若需要严格作用域，请在 SidebarMenu 自己的样式文件内处理。
+ * ============================================================= */
+
+.menu-group {
+	margin-bottom: 6px;
+}
+
+/* 子菜单容器用于过渡动画 */
+.menu-children {
+	overflow: hidden;
+}
+
+.menu-item {
+	align-items: center;
+	border-radius: 6px;
+	color: var(--color-text-base);
+	cursor: pointer;
+	display: flex;
+	margin-bottom: 6px;
+	padding: 8px 10px;
+	position: relative;
+	transition: background-color 0.18s ease;
+
+	.icon {
+		font-size: 20px;
+	}
+
+	.caret {
+		display: inline-block;
+		margin-right: 6px;
+		opacity: 0.7;
+		transition: transform 0.18s ease, opacity 0.18s ease;
+		width: 16px;
+	}
+
+	.caret.expanded {
+		transform: rotate(90deg);
+	}
+
+	.title {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* 使用伪元素实现左侧主色指示条，避免布局抖动 */
+	&::before {
+		background: transparent;
+		border-radius: 3px;
+		bottom: 6px;
+		content: "";
+		left: 0;
+		opacity: 0;
+		position: absolute;
+		top: 6px;
+		transition: opacity 0.18s ease, background-color 0.18s ease;
+		width: 3px;
+	}
+
+	&:hover {
+		background: var(--ui-bg-hover);
+	}
+}
+
+.menu-item.active {
+	background: var(--ui-bg-hover);
+}
+
+.menu-item.active::before {
+	background: var(--ice-color-primary);
+	opacity: 1;
+}
+
+.menu-item.parent {
+	font-weight: 600;
+}
+
+.menu-item.child {
+	padding-left: 24px;
 }
