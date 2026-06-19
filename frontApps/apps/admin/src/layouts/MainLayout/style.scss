@@ -163,20 +163,37 @@
   }
 }
 .main-layout .bottom-content {
-  padding-left: 0;
-  padding-right: 0;
-  // 高度为计算属性,100vh去掉56px
+  padding: calc(var(--spacing) * 4);
   height: calc(100vh - 56px);
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* 使用 ScrollContainer 控制滚动 */
+  overflow: auto;
   margin-top: 56px;
-  /* 覆盖全局的 stable both-edges，避免左右两侧预留滚动条空间 */
   scrollbar-gutter: auto !important;
 
   .main-scroll {
     height: 100%;
   }
+
+  .view-transition-wrapper {
+     background: var(--ice-color-bg-300);
+     border-radius: var(--radius-lg);
+     border: 1px solid var(--color-border-base);
+     box-shadow: var(--ui-glass-shadow);
+     padding: calc(var(--spacing) * 5);
+     min-height: 100%;
+
+     // 全页面布局不需要卡片容器
+     > .welcome-page,
+     > .landing-page {
+       background: transparent;
+       border: none;
+       border-radius: 0;
+       box-shadow: none;
+       padding: 0;
+       min-height: auto;
+     }
+   }
 }
 .main-layout .topbar-spacer {
   flex: 1;
