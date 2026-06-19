@@ -2,11 +2,10 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { Button, Icon, Modal } from '@pkg/ui'
+import { Button, Icon } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import { useUserDropdown } from '@/composables/useUserDropdown'
 import AppUserDropdown from '../../components/appUserDropdown'
-import SettingsPanel from '../../components/settingsPanel'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
@@ -42,16 +41,6 @@ export default defineComponent({
       watch(() => route.path, () => {
         ensureActiveGroupExpanded()
       })
-
-      const openSettings = () => {
-        Modal.open({
-          title: '设置',
-          centered: true,
-          width: 560,
-          content: () => <SettingsPanel/>,
-          maskClosable: true
-        })
-      }
 
       return () => (
         <>
@@ -108,13 +97,6 @@ export default defineComponent({
                     {pureInterface.value ? <RenderHeader/>
                       :
                       <div class="topbar-user-actions">
-                        <button
-                          class="topbar-btn"
-                          onClick={() => {
-                            openSettings()
-                          }}>
-                          <Icon name="seeting"/>
-                        </button>
                         <AppUserDropdown />
                       </div>
                     }
