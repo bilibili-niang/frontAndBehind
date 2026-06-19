@@ -43,8 +43,9 @@ description: Glassmorphism（玻璃拟态）磨砂风格开发指南。Invoke wh
 
 ```scss
 // ✅ 正确模板（参考 LandingHeader.scss）
+// 透明度统一用 color-mix，禁止 rgba(var(--xxx), α) 写法（详见 style-writing §4.1）
 .glass-panel {
-  background: rgba(var(--ice-color-bg-100), 0.8);
+  background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border-base);
@@ -63,7 +64,7 @@ description: Glassmorphism（玻璃拟态）磨砂风格开发指南。Invoke wh
 
 ```scss
 .glass-overlay {
-  background: rgba(var(--ice-color-bg-100), 0.7);
+  background: color-mix(in srgb, var(--ice-color-bg-100) 70%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -107,8 +108,12 @@ description: Glassmorphism（玻璃拟态）磨砂风格开发指南。Invoke wh
 // ❌ blur 值过大影响可读性
 .glass { backdrop-filter: blur(50px); }
 
+// ❌ rgba(var(--xxx), α) 写法无效——CSS 变量是完整颜色字符串，rgba 第一个参数不接受
+//    浏览器会丢弃整条规则；改用 color-mix(in srgb, var(--xxx) N%, transparent)
+.glass { background: rgba(var(--ice-color-bg-100), 0.8); }
+
 // ❌ 自创变量名，未使用 --glass-*
-.glass { background: rgba(var(--my-bg), 0.8); }
+.glass { background: var(--my-bg); }
 ```
 
 ## Checklist
@@ -117,6 +122,7 @@ description: Glassmorphism（玻璃拟态）磨砂风格开发指南。Invoke wh
 - [ ] 无公共类时，使用 `backdrop-filter` + CSS 变量实现
 - [ ] 必须同时写 `-webkit-backdrop-filter`（Safari 兼容）
 - [ ] 背景色使用 CSS 变量（如 `var(--ice-color-bg-100)` 或 `var(--glass-bg)`），禁止硬编码
+- [ ] **透明度统一用 `color-mix(in srgb, var(--xxx) N%, transparent)`，严禁 `rgba(var(--xxx), α)`（无效写法，规则会被丢弃）**
 - [ ] blur 值建议 `8px~20px`，过大影响可读性
 - [ ] 透明度建议 `0.6~0.85`，过透则磨砂效果不明显
 - [ ] 深色/浅色主题自适应（用 CSS 变量，不写死）
