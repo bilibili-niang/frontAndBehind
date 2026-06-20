@@ -35,33 +35,33 @@ export interface Config {
 @Entity('file_index')
 export class FileIndex {
   @PrimaryGeneratedColumn()
-  id: number
+  id!: number
 
   @Column({ type: 'varchar', length: 1024 })
-  path: string
+  path!: string
 
   @Column({ type: 'varchar', length: 255 })
-  name: string
+  name!: string
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  extension: string
+  extension!: string
 
   @Column({ type: 'bigint' })
-  size: number
+  size!: number
 
   @Column({ type: 'datetime' })
-  modified_time: Date
+  modified_time!: Date
 
   @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
-  indexed_time: Date
+  indexed_time!: Date
 
   @Index()
   @Column({ type: 'varchar', length: 255 })
-  name_index: string
+  name_index!: string
 
   @Index()
   @Column({ type: 'varchar', length: 50, nullable: true })
-  extension_index: string
+  extension_index!: string
 }
 
 let dataSource: DataSource | null = null

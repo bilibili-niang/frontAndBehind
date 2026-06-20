@@ -4,9 +4,20 @@
  * 1. 用户角色分配 - 为用户分配角色
  * 2. 角色权限管理 - 管理角色的权限
  */
-import { defineComponent, ref, onMounted, computed } from 'vue'
-import { Tabs, TabPane, Card, Transfer, Table, Tag, Button, message, Spin, Empty } from '@pkg/ui'
-import { useSearchTable } from '../../../components/search-table'
+import { defineComponent, ref, onMounted, computed } from "vue";
+import {
+  Tabs,
+  TabPane,
+  Card,
+  Transfer,
+  Table,
+  Tag,
+  Button,
+  message,
+  Spin,
+  Empty,
+} from "@pkg/ui";
+import { useSearchTable } from "../../../components/search-table";
 import {
   getRoleList,
   getUserRoles,
@@ -15,180 +26,185 @@ import {
   assignPermissionsToRole,
   getRolePermissions,
   type Role,
-  type Permission
-} from '../../../api/permission'
-import {} from '../../../api'
-import './index.scss'
+  type Permission,
+} from "../../../api/permission";
+import {} from "../../../api";
+import "./index.scss";
 
 // const { TabPane } = Tabs
 
 export default defineComponent({
-  name: 'UserRoleManagement',
+  name: "UserRoleManagement",
   setup() {
-    const activeTab = ref('user-role')
-    const loading = ref(false)
+    const activeTab = ref("user-role");
+    const loading = ref(false);
 
     // 用户角色分配相关
-    const selectedUserId = ref<string>('')
-    const userAssignedRoles = ref<Role[]>([])
-    const allRoles = ref<Role[]>([])
-    const targetKeys = ref<string[]>([])
+    const selectedUserId = ref<string>("");
+    const userAssignedRoles = ref<Role[]>([]);
+    const allRoles = ref<Role[]>([]);
+    const targetKeys = ref<string[]>([]);
 
     // 角色权限相关
-    const selectedRoleId = ref<string>('')
-    const roleAssignedPermissions = ref<Permission[]>([])
-    const allPermissions = ref<Permission[]>([])
-    const permissionTargetKeys = ref<string[]>([])
+    const selectedRoleId = ref<string>("");
+    const roleAssignedPermissions = ref<Permission[]>([]);
+    const allPermissions = ref<Permission[]>([]);
+    const permissionTargetKeys = ref<string[]>([]);
 
     // 加载数据
     const loadRoles = async () => {
       try {
-        const res = await getRoleList()
-        allRoles.value = res.filter((r: Role) => r.status === 1)
+        const res = await getRoleList();
+        allRoles.value = res.filter((r: Role) => r.status === 1);
       } catch (err) {
-        message.error('获取角色列表失败')
+        message.error("获取角色列表失败");
       }
-    }
+    };
 
     const loadPermissions = async () => {
       try {
-        const res = await getPermissionList()
-        allPermissions.value = res.filter((p: Permission) => p.status === 1)
+        const res = await getPermissionList();
+        allPermissions.value = res.filter((p: Permission) => p.status === 1);
       } catch (err) {
-        message.error('获取权限列表失败')
+        message.error("获取权限列表失败");
       }
-    }
+    };
 
     onMounted(() => {
-      loadRoles()
-      loadPermissions()
-    })
+      loadRoles();
+      loadPermissions();
+    });
 
     // 加载用户的角色
     const loadUserRoles = async (userId: string) => {
-      loading.value = true
+      loading.value = true;
       try {
-        const res = await getUserRoles(userId)
-        userAssignedRoles.value = res
-        targetKeys.value = res.map((r: Role) => r.id)
+        const res = await getUserRoles(userId);
+        userAssignedRoles.value = res;
+        targetKeys.value = res.map((r: Role) => r.id);
       } catch (err) {
-        message.error('获取用户角色失败')
+        message.error("获取用户角色失败");
       } finally {
-        loading.value = false
+        loading.value = false;
       }
-    }
+    };
 
     // 加载角色的权限
     const loadRolePerms = async (roleId: string) => {
-      loading.value = true
+      loading.value = true;
       try {
-        const res = await getRolePermissions(roleId)
-        roleAssignedPermissions.value = res
-        permissionTargetKeys.value = res.map((p: Permission) => p.id)
+        const res = await getRolePermissions(roleId);
+        roleAssignedPermissions.value = res;
+        permissionTargetKeys.value = res.map((p: Permission) => p.id);
       } catch (err) {
-        message.error('获取角色权限失败')
+        message.error("获取角色权限失败");
       } finally {
-        loading.value = false
+        loading.value = false;
       }
-    }
+    };
 
     // 保存用户角色
     const saveUserRoles = async () => {
       if (!selectedUserId.value) {
-        message.warning('请选择用户')
-        return
+        message.warning("请选择用户");
+        return;
       }
       try {
         await assignRolesToUser({
           userId: selectedUserId.value,
-          roleIds: targetKeys.value
-        })
-        message.success('保存用户角色成功')
+          roleIds: targetKeys.value,
+        });
+        message.success("保存用户角色成功");
       } catch (err) {
-        message.error('保存用户角色失败')
+        message.error("保存用户角色失败");
       }
-    }
+    };
 
     // 保存角色权限
     const saveRolePermissions = async () => {
       if (!selectedRoleId.value) {
-        message.warning('请选择角色')
-        return
+        message.warning("请选择角色");
+        return;
       }
       try {
         await assignPermissionsToRole({
           roleId: selectedRoleId.value,
-          permissionIds: permissionTargetKeys.value
-        })
-        message.success('保存角色权限成功')
+          permissionIds: permissionTargetKeys.value,
+        });
+        message.success("保存角色权限成功");
       } catch (err) {
-        message.error('保存角色权限失败')
+        message.error("保存角色权限失败");
       }
-    }
+    };
 
     // 用户列表相关
-    const {
-      Table: UserTable
-    } = useSearchTable({
-      title: '用户列表',
-      requestURL: '/api/user/list',
+    const { Table: UserTable } = useSearchTable({
+      title: "用户列表",
+      requestURL: "/api/user/list",
       table: {
         columns: [
           {
-            title: '用户名',
-            dataIndex: 'username',
-            width: 120
+            title: "用户名",
+            dataIndex: "userName",
+            width: 120,
           },
           {
-            title: '手机号',
-            dataIndex: 'phoneNumber',
-            width: 120
+            title: "角色",
+            dataIndex: "roleId",
+            width: 80,
           },
           {
-            title: '状态',
-            dataIndex: 'status',
+            title: "手机号",
+            dataIndex: "phoneNumber",
+            width: 120,
+          },
+          {
+            title: "状态",
+            dataIndex: "status",
             width: 80,
             customRender: ({ text }: { text: number }) => {
-              return <Tag color={text === 1 ? 'success' : 'default'}>
-                {text === 1 ? '启用' : '禁用'}
-              </Tag>
-            }
-          }
+              return (
+                <Tag color={text === 1 ? "success" : "default"}>
+                  {text === 1 ? "启用" : "禁用"}
+                </Tag>
+              );
+            },
+          },
         ],
         rowSelection: {
-          type: 'radio',
+          type: "radio",
           onChange: (_selectedRowKeys: any, selectedRows: any[]) => {
             if (selectedRows.length > 0) {
-              selectedUserId.value = selectedRows[0].id
-              loadUserRoles(selectedRows[0].id)
+              selectedUserId.value = selectedRows[0].id;
+              loadUserRoles(selectedRows[0].id);
             }
-          }
-        }
-      }
-    })
+          },
+        },
+      },
+    });
 
     // 角色选择变化
     const handleRoleRowClick = (record: Role) => {
-      selectedRoleId.value = record.id
-      loadRolePerms(record.id)
-    }
+      selectedRoleId.value = record.id;
+      loadRolePerms(record.id);
+    };
 
     // Transfer 数据源
     const roleTransferData = computed(() => {
       return allRoles.value.map((role: Role) => ({
         key: role.id,
         title: role.displayName,
-        description: role.description || role.name
-      }))
-    })
+        description: role.description || role.name,
+      }));
+    });
 
     const permissionTransferData = computed(() => {
       return allPermissions.value.map((perm: Permission) => ({
         key: perm.id,
         title: perm.displayName,
-        description: `${perm.resource}:${perm.action}`
-      }))
-    })
+        description: `${perm.resource}:${perm.action}`,
+      }));
+    });
 
     return () => (
       <Card class="user-role-card">
@@ -201,23 +217,28 @@ export default defineComponent({
                 <div class="user-role-left">
                   {/* 使用 SearchTable 组件，确保它能自适应高度 */}
                   <div class="user-role-table-wrap">
-                    <UserTable/>
+                    <UserTable />
                   </div>
                 </div>
 
                 {/* 角色分配 - 右侧 */}
                 <div class="user-role-right">
                   <h3 class="user-role-title">
-                    分配角色 {selectedUserId.value ? <Tag color="blue">已选择用户</Tag> : <Tag>请选择左侧用户</Tag>}
+                    分配角色{" "}
+                    {selectedUserId.value ? (
+                      <Tag color="blue">已选择用户</Tag>
+                    ) : (
+                      <Tag>请选择左侧用户</Tag>
+                    )}
                   </h3>
                   {selectedUserId.value ? (
                     <div class="user-role-transfer">
                       <Transfer
                         dataSource={roleTransferData.value}
-                        titles={['可选角色', '已分配角色']}
+                        titles={["可选角色", "已分配角色"]}
                         targetKeys={targetKeys.value}
                         onChange={(keys: any) => {
-                          targetKeys.value = keys
+                          targetKeys.value = keys;
                         }}
                         render={(item: any) => item.title}
                       />
@@ -234,7 +255,7 @@ export default defineComponent({
                     </div>
                   ) : (
                     <div class="user-role-empty">
-                      <Empty description="请先在左侧列表中选择一个用户进行分配"/>
+                      <Empty description="请先在左侧列表中选择一个用户进行分配" />
                     </div>
                   )}
                 </div>
@@ -253,16 +274,19 @@ export default defineComponent({
                     <Table
                       columns={[
                         {
-                          title: '角色名称',
-                          dataIndex: 'displayName'
-                        }
+                          title: "角色名称",
+                          dataIndex: "displayName",
+                        },
                       ]}
                       dataSource={allRoles.value}
                       rowKey="id"
                       size="small"
                       onRow={(record: Role) => ({
                         onClick: () => handleRoleRowClick(record),
-                        class: selectedRoleId.value === record.id ? 'clickable-row selected' : 'clickable-row'
+                        class:
+                          selectedRoleId.value === record.id
+                            ? "clickable-row selected"
+                            : "clickable-row",
                       })}
                       pagination={false}
                     />
@@ -272,16 +296,21 @@ export default defineComponent({
                 {/* 权限分配 */}
                 <div class="user-role-right">
                   <h3 class="user-role-title">
-                    分配权限 {selectedRoleId.value ? <Tag color="blue">已选择角色</Tag> : <Tag>请选择左侧角色</Tag>}
+                    分配权限{" "}
+                    {selectedRoleId.value ? (
+                      <Tag color="blue">已选择角色</Tag>
+                    ) : (
+                      <Tag>请选择左侧角色</Tag>
+                    )}
                   </h3>
                   {selectedRoleId.value ? (
                     <div class="user-role-transfer">
                       <Transfer
                         dataSource={permissionTransferData.value}
-                        titles={['可选权限', '已分配权限']}
+                        titles={["可选权限", "已分配权限"]}
                         targetKeys={permissionTargetKeys.value}
                         onChange={(keys: any) => {
-                          permissionTargetKeys.value = keys
+                          permissionTargetKeys.value = keys;
                         }}
                         render={(item: any) => item.title}
                         showSearch
@@ -299,7 +328,7 @@ export default defineComponent({
                     </div>
                   ) : (
                     <div class="user-role-empty">
-                      <Empty description="请先在左侧列表中选择一个角色进行分配"/>
+                      <Empty description="请先在左侧列表中选择一个角色进行分配" />
                     </div>
                   )}
                 </div>
@@ -308,6 +337,6 @@ export default defineComponent({
           </TabPane>
         </Tabs>
       </Card>
-    )
-  }
-})
+    );
+  },
+});

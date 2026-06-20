@@ -1,6 +1,6 @@
 import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-table'
 import { Button, Tag, Switch } from '@pkg/ui'
-import { configApi } from '@/api'
+// import { configApi } from '@/api' // 预留：后续可能用于刷新规则列表
 
 export interface ExcludeRule {
   id: number

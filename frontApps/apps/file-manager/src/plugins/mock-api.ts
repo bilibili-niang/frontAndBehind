@@ -61,7 +61,7 @@ export function setupMockApi() {
     onError: (_callback: any) => {
     },
 
-    startIndex: async (drives: string[]) => {
+    startIndex: async (_drives: string[]) => {
       globalPollingActive = true
       return { success: true }
     },
@@ -82,15 +82,15 @@ export function setupMockApi() {
       }
     },
 
-    searchFiles: async (query: string, _page: number, _pageSize: number, _options?: any) => {
+    searchFiles: async (_query: string, _page: number, _pageSize: number, _options?: any) => {
       return { files: [], total: 0 }
     },
 
-    searchFileContent: async (keyword: string, _page: number, _pageSize: number) => {
+    searchFileContent: async (_keyword: string, _page: number, _pageSize: number) => {
       return { files: [], total: 0 }
     },
 
-    getFilesByCategory: async (category: string, _page: number, _pageSize: number) => {
+    getFilesByCategory: async (_category: string, _page: number, _pageSize: number) => {
       return { files: [], total: 0 }
     },
 
@@ -123,7 +123,7 @@ export function setupMockApi() {
       return { success: false, message: 'H5环境不支持解析DOCX' }
     },
 
-    saveFile: async (filePath: string, _content: string) => {
+    saveFile: async (_filePath: string, _content: string) => {
       return { success: false, message: 'H5环境不支持保存文件' }
     },
 

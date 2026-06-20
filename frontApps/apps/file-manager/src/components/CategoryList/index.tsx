@@ -1,4 +1,4 @@
-import { defineComponent, computed, PropType, h } from 'vue'
+import { defineComponent, computed, PropType } from 'vue'
 import { useIndexingStore } from '@/stores/indexing'
 import { CATEGORY_CONFIGS, type FileCategory } from '@/utils/fileCategory'
 import {
@@ -13,7 +13,7 @@ import {
   FileZipOutlined,
   SettingOutlined
 } from '@ant-design/icons-vue'
-import { Badge } from '@pkg/ui'
+import { Badge } from 'ant-design-vue'
 import './index.scss'
 
 interface CategoryItem {

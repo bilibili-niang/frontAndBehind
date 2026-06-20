@@ -13,8 +13,8 @@ interface RecycleBinConfigOptions {
 }
 
 interface RecycleBinConfigResult {
-  /** 当前配置的垃圾桶路径 */
-  currentPath: string
+  /** 当前配置的垃圾桶路径（响应式） */
+  currentPath: Ref<string>
   /** 打开配置弹窗 */
   openConfigModal: () => Promise<string | null>
   /** 选择目录（使用级联选择器） */

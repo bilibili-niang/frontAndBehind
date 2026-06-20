@@ -10,6 +10,7 @@ import useLock from './hooks/useLock';
 import type { BaseSelectContextProps } from './hooks/useBaseProps';
 import { useProvideBaseSelectProps } from './hooks/useBaseProps';
 import type { Key, VueNode } from '../_util/type';
+import omit from '../_util/omit';
 import type {
   FocusEventHandler,
   KeyboardEventHandler,
@@ -847,7 +848,16 @@ export default defineComponent({
                   )
               ) : (
                 <Selector
-                  {...props}
+                  {...omit(props as Record<string, any>, [
+                    // 必须 omit 掉这些事件 listener：下方对它们都做了显式声明
+                    // （onSearch={onInternalSearch} / onSearchSubmit={onInternalSearchSubmit}），
+                    // 若同时通过 {...props} spread，vue-jsx 编译产物中的
+                    // mergeProps 会把同名 listener 合并为数组，
+                    // 触发 [Vue warn]: Invalid prop ... Expected Function, got Array
+                    'onSearch',
+                    'onSearchSubmit',
+                    'onRemove',
+                  ])}
                   domRef={selectorDomRef}
                   prefixCls={prefixCls}
                   inputElement={customizeInputElement}

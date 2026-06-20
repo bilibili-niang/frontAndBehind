@@ -1,6 +1,6 @@
 import { getDataSource } from './database'
 import { FileIndex } from './database'
-import { Like, In, LessThan } from 'typeorm'
+import { Like, In } from 'typeorm' // LessThan 预留供后续范围查询使用
 
 export interface SearchResult {
   files: FileResult[]
@@ -53,7 +53,7 @@ export async function searchFiles(
   const totalPages = Math.ceil(total / pageSize)
 
   return {
-    files: files.map(f => ({
+    files: files.map((f: any) => ({
       id: f.id,
       name: f.name,
       path: f.path,
@@ -99,7 +99,7 @@ export async function getFilesByCategory(
   const totalPages = Math.ceil(total / pageSize)
 
   return {
-    files: files.map(f => ({
+    files: files.map((f: any) => ({
       id: f.id,
       name: f.name,
       path: f.path,
