@@ -161,7 +161,7 @@ export default defineComponent({
       if (!targetWidget) {
         return (
           <div class="st-filter-field">
-            <label style="color: var(--ice-color-warning)">未找到控件 "{type}"，请检查配置</label>
+            <label class="st-filter-field-warning">未找到控件 "{type}"，请检查配置</label>
           </div>
         )
       }
@@ -242,6 +242,7 @@ export default defineComponent({
             return (
               <div
                 class={['st-filter-item', `st-grid-col-${item.flex ?? 6}`]}
+                /* exception: props 驱动动态尺寸 */
                 style={{
                   minWidth: item.minWidth ? `${item.minWidth}px` : undefined,
                   maxWidth: item.maxWidth ? `${item.maxWidth}px` : undefined
@@ -254,7 +255,7 @@ export default defineComponent({
           <div class="st-filter-search">
             <Button
               class="st-filter-btn"
-              icon={<Icon name="search" style="vertical-align:middle;"/>}
+              icon={<Icon name="search"/>}
               type="primary"
               onClick={onSearch}
             >

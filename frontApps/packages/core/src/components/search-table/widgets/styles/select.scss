@@ -8,23 +8,24 @@
       content: none; /* 去掉原有的聚焦边框装饰 */
     }
 
-    &-selection-item {
+    .#{$prefix}-select-selection-item {
       line-height: 34px !important;
       font-size: 13px;
       font-weight: 400 !important;
       color: var(--color-text-base) !important;
     }
 
-    &-selector {
+    .#{$prefix}-select-selector {
       height: 100% !important;
       line-height: 1 !important;
       background: none !important;
       border: none !important;
-      padding: 0 10px 0 2px !important;
+      padding: 0 calc(var(--spacing) * 2.5) 0 calc(var(--spacing) * 0.5) !important;
       box-shadow: none !important;
     }
 
-    &-open {
+    /* 同元素状态类（&.xxx 复合选择器，非后代选择器） */
+    &.#{$prefix}-select-open {
       border-bottom-color: var(--ice-color-primary) !important;
     }
   }
@@ -38,14 +39,15 @@
 .#{$prefix}-select-dropdown {
   background: var(--ice-color-bg-300) !important;
   border: 1px solid var(--color-border-base) !important;
+  /* exception: 原始 10px / 0 4px 16px rgba(0,0,0,0.08)，保留以维持原视觉，待项目 token 体系完善后再统一 */
   border-radius: 10px !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
   overflow: hidden;
-  padding: 4px 0;
+  padding: calc(var(--spacing) * 1) 0;
 
   &::before { content: none; }
 
-  .#{$prefix}-select-item-option-content { padding-left: 10px; }
+  .#{$prefix}-select-item-option-content { padding-left: calc(var(--spacing) * 2.5); }
 
   .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
     background: var(--ice-color-primary-50) !important;
