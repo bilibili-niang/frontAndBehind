@@ -522,7 +522,7 @@ const SearchTable = defineComponent({
                   onChange={(e) => {
                     props!.multiple(value)
                   }}
-                  style="transform:scale(1.5)"
+                  class="st-multiple-checkbox"
                 />
               )
             }
@@ -555,7 +555,7 @@ const SearchTable = defineComponent({
           <div class="st-batch-bar">
             <div class="st-check-all">
               <Checkbox
-                style="transform:scale(1.5)"
+                class="st-multiple-checkbox"
                 onChange={(e) => {
                   // 提交本页所有数据
                   props!.multiple(dataSource.value)
@@ -645,6 +645,7 @@ const SearchTable = defineComponent({
         >
           <div
             class="st-body"
+            /* exception: 动态 CSS 变量与 props 驱动尺寸，无法用 class 表达 */
             style={{
               '--table-sticky-top': `${tableStickyTop.value}px`,
               maxWidth: `${tableMaxWidth.value}px`
@@ -960,7 +961,8 @@ const Comp = defineComponent({
                     {...item.props}
                     hiddenTitle
                     hidden={index !== current.value}
-                    style={index !== current.value ? 'display:none' : ''}
+                    /* exception: 动态 display 控制 keep-alive 显示，无法用 class 表达 */
+                    style={{ display: index === current.value ? '' : 'none' }}
                   />
                 )
               )
@@ -974,7 +976,8 @@ const Comp = defineComponent({
                   tableKey={item.config.key || item.config.title}
                   key={index}
                   title={null}
-                  v-show={show}
+                  /* exception: 动态 display 控制 keep-alive 显示，无法用 class 表达 */
+                  style={{ display: show ? '' : 'none' }}
                 ></SearchTable>
               )
             )
@@ -1045,7 +1048,6 @@ export const useTableAction = (cfg: {
     
     const node = (
       <a
-        style="white-space:nowrap;"
         class={[item.type === 'danger' && '--danger', disabled && '--disabled']}
         onClick={() => {
           if (!disabled) {
@@ -1066,10 +1068,9 @@ export const useTableAction = (cfg: {
     
     return withToolTip(node, item.description)
   })
-  const align = cfg.align === 'left' ? 'flex-start' : cfg.align === 'right' ? 'flex-end' : 'center'
+  const align = cfg.align ?? 'center'
   return (
-    <div class="st-row-actions"
-         style={{justifyContent: align}}
+    <div class={['st-row-actions', `st-row-actions--align-${align}`]}
          onClick={withModifiers(() => {
          }, ['stop'])}>
       {list}
@@ -1170,7 +1171,7 @@ export const useTableAddress = (address: {
       }}
     >
       <iconpark-icon
-        style="position:relative;top:2px;margin-right:4px;"
+        class="st-table-address-icon"
         name="local-two"></iconpark-icon>
       {address.address}
     </div>

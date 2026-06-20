@@ -90,7 +90,7 @@ export default defineComponent({
                 // 打开配置面板时，禁用提示
                 visible={isFocus.value ? false : undefined}
                 title={
-                  <div style="white-space: nowrap;">
+                  <div class="st-nowrap">
                     <div>规则：本月</div>
                     <div>实时值：2025-08-01 00:00:00 ～ 2025-08-31 23:59:59</div>
                   </div>
@@ -341,7 +341,7 @@ const DynamicRangePicker = defineComponent({
             {/* <div class="color-disabled">
               <Tooltip
                 title={
-                  <div style="white-space: nowrap;">
+                  <div class="st-nowrap">
                     <div>开启后支持自定义时间，否则默认：</div>
                     <div>起始日期 00:00:00，结束日期 23:59:59</div>
                   </div>
@@ -364,7 +364,7 @@ const DynamicRangePicker = defineComponent({
               <Button size="small" onClick={onCancel}>
                 取消
               </Button>
-              <Button style="margin-left: 8px;" size="small" type="primary" onClick={onConfirm}>
+              <Button class="st-margin-left-sm" size="small" type="primary" onClick={onConfirm}>
                 确定
               </Button>
             </div>
@@ -637,7 +637,7 @@ const CustomRule = defineComponent({
         <>
           <Popover
             content={
-              <div class="g_dynamic-range-picker__dynamic-controls" style="position: relative;">
+              <div class="g_dynamic-range-picker__dynamic-controls st-relative">
                 <Button
                   class="button"
                   type={target.mode === DynamicDateMode.YESTERDAY ? 'primary' : 'default'}
@@ -761,7 +761,7 @@ const CustomRule = defineComponent({
       return (
         <div class="g_dynamic-range-picker__custom-rule">
           {Controls('start')}
-          <span style="margin: 0 8px;">～</span>
+          <span class="st-margin-x-sm">～</span>
           {Controls('end')}
           {/* <ReferenceDate /> */}
           <TimeRange />

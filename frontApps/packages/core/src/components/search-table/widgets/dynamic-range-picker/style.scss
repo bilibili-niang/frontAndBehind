@@ -74,7 +74,7 @@ $bg-secondary: var(--bg-secondary);
 		width: calc((100% - 6px) / 2);
 		flex-grow: 1;
 		flex-shrink: 0;
-		transition: all 0.3s;
+		transition: width 0.3s, min-width 0.3s;
 
 		&.stretch {
 			width: 100%;
@@ -467,3 +467,12 @@ $bg-secondary: var(--bg-secondary);
 		margin-left: 4px;
 	}
 }
+
+/* ================================================================
+ *  内联样式抽离工具类 - 仅供 dynamic-range-picker 内部使用
+ * ================================================================ */
+
+.st-nowrap { white-space: nowrap; }
+.st-margin-left-sm { margin-left: calc(var(--spacing) * 2); }
+.st-margin-x-sm { margin: 0 calc(var(--spacing) * 2); }
+.st-relative { position: relative; }

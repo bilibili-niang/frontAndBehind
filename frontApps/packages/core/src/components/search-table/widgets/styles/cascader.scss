@@ -6,11 +6,11 @@
     font-weight: 400;
     color: var(--color-text-base);
 
-    &-prefix {
+    .#{$prefix}-cascader-prefix {
       font-size: 13px;
-      padding-left: 2px;
+      padding-left: calc(var(--spacing) * 0.5);
       color: var(--color-text-tertiary);
-      margin-right: 8px;
+      margin-right: calc(var(--spacing) * 2);
     }
   }
 
@@ -24,17 +24,17 @@
     margin: 0;
     border: none !important;
 
-    &-input {
+    .#{$prefix}-cascader-number-input {
       font-size: 13px;
       line-height: 1;
       font-weight: 400 !important;
     }
 
-    &-prefix {
+    .#{$prefix}-cascader-number-prefix {
       font-size: 13px;
-      padding-left: 2px;
+      padding-left: calc(var(--spacing) * 0.5);
       color: var(--color-text-tertiary);
-      margin-right: 8px;
+      margin-right: calc(var(--spacing) * 2);
     }
 
     .#{$prefix}-cascader-number-handler-wrap {
