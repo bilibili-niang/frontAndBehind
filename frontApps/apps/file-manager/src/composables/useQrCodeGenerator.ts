@@ -2,7 +2,7 @@ import { ref, onMounted } from 'vue'
 import { message } from '@pkg/ui'
 import QRCode from 'qrcode'
 import { configApi } from '@/api'
-import type { QrCodeHistoryItem, QrCodeConfig } from '@/views/QrCodeGenerator/types'
+import type { QrCodeHistoryItem } from '@/views/QrCodeGenerator/types'
 
 /**
  * 二维码生成器组合式函数

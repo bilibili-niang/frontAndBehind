@@ -27,8 +27,9 @@ const emit = defineEmits<{
 const editorContainer = ref<HTMLElement>()
 const loading = ref(true)
 type MonacoModule = typeof import('monaco-editor')
+type IStandaloneCodeEditor = MonacoModule['editor']['IStandaloneCodeEditor']
 let monacoModule: MonacoModule | null = null
-let editor: MonacoModule['editor']['IStandaloneCodeEditor'] | null = null
+let editor: IStandaloneCodeEditor | null = null
 
 async function initEditor() {
   if (!editorContainer.value) return

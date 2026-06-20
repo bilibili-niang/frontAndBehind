@@ -5,8 +5,9 @@ import { message } from '@pkg/ui'
 const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']
 const docxExtensions = ['docx']
 const pdfExtensions = ['pdf']
-const audioExtensions = ['mp3', 'wav', 'flac', 'aac', 'ogg', 'wma', 'm4a']
-const videoExtensions = ['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv', 'webm']
+// 预留：音频/视频扩展名列表（当前未使用，保留供后续预览功能使用）
+// const audioExtensions = ['mp3', 'wav', 'flac', 'aac', 'ogg', 'wma', 'm4a']
+// const videoExtensions = ['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv', 'webm']
 
 export function useFilePreview() {
   const showFileEditor = ref(false)
@@ -146,7 +147,7 @@ export function useFilePreview() {
         }
         showFileEditor.value = true
       } else {
-        notify('无法打开文件: ' + (result.error || ''), 'error')
+        notify('无法打开文件: ' + ((result as any).error || result.message || ''), 'error')
       }
     } catch (error) {
       console.error('打开文件失败:', error)

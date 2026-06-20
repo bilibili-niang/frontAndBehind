@@ -42,18 +42,34 @@ export default defineComponent({
     const isFocus = ref(false)
 
     return () => {
+      // 剥离 config 中的事件回调，避免与下方显式声明的同名 listener
+      // 被 vue-jsx 合并为数组（合并后会触发
+      // [Vue warn]: Invalid prop: type check failed for prop "onXxx". Expected Function, got Array）
+      const {
+        onSearch: _configOnSearch,
+        onChange: _configOnChange,
+        onBlur: _configOnBlur,
+        onFocus: _configOnFocus,
+        onMousedown: _configOnMousedown,
+        showSearch: _configShowSearch,
+        optionFilterProp: _configOptionFilterProp,
+        placeholder: _configPlaceholder,
+        options: _configOptions,
+        ...restConfig
+      } = (props.config ?? {}) as Record<string, any>
+
       return (
         <div class="st-filter-field">
           <label>{props.label}</label>
           <Select
-            {...props.config}
+            {...restConfig}
             allowClear={true}
-            showSearch={customizable.value ? true : props.config?.showSearch}
-            onSearch={customizable.value ? onSearch : props.config?.onSearch}
+            showSearch={customizable.value ? true : _configShowSearch}
+            onSearch={customizable.value ? onSearch : _configOnSearch}
             options={optionsRef.value}
-            optionFilterProp={props.config?.optionFilterProp ?? 'label'}
+            optionFilterProp={_configOptionFilterProp ?? 'label'}
             placeholder={
-              props.config?.placeholder ?? (customizable.value && isFocus.value ? '请选择或自定义输入' : undefined)
+              _configPlaceholder ?? (customizable.value && isFocus.value ? '请选择或自定义输入' : undefined)
             }
             value={props.value as any}
             onChange={(v) => props.onChange?.(v)}

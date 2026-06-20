@@ -95,7 +95,6 @@ import { computed } from 'vue'
 const store = useNotificationStore()
 
 const messages = computed(() => store.messages)
-const unreadCount = computed(() => store.unreadCount)
 const total = computed(() => store.total)
 const current = computed(() => store.current)
 const loading = computed(() => store.loading)
@@ -149,13 +148,9 @@ function handleItemClick(item: NotificationMessage) {
   }
 }
 
-function handleMarkAllRead() {
-  store.markAllRead()
-}
-
-function handleClearRead() {
-  store.clearRead()
-}
+// 预留：批量操作方法（后续可绑定到模板按钮）
+// function handleMarkAllRead() { store.markAllRead() }
+// function handleClearRead() { store.clearRead() }
 
 function handlePageChange(page: number) {
   store.fetchMessages(page)

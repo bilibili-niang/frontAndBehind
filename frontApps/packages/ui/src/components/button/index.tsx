@@ -1,5 +1,5 @@
 import './index.scss'
-import { defineComponent } from 'vue'
+import { defineComponent, type Slots } from 'vue'
 import { Button as AntButton } from 'ant-design-vue'
 
 // UiButton: 兼容示例项目的 color/variant/type API，并映射到 Antd Button
@@ -26,7 +26,7 @@ export default defineComponent({
       default: 'default'
     }
   },
-  setup(props, { slots, attrs }) {
+  setup(props, { slots, attrs }: { slots: Slots; attrs: Record<string, unknown> }) {
     // size 映射到 Antd: small | middle | large
     const mapSize = (s?: string) => {
       switch (s) {

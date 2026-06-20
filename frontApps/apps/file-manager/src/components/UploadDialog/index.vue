@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { UploadOutlined, FileTextOutlined } from '@ant-design/icons-vue'
-import type { UploadProps } from '@pkg/ui'
+import type { UploadProps } from 'ant-design-vue'
 
 interface Props {
   modelValue: boolean
@@ -71,7 +71,7 @@ watch(() => props.modelValue, (val) => {
   }
 })
 
-const handleBeforeUpload: UploadProps['beforeUpload'] = (file) => {
+const handleBeforeUpload: UploadProps['beforeUpload'] = (file: UploadProps['fileList'] extends (infer T)[] ? T : never) => {
   selectedFile.value = file as File
   if (!props.uploading) {
     emit('upload', selectedFile.value)
