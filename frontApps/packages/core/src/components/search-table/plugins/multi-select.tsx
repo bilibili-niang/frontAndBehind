@@ -30,7 +30,7 @@ export const createMultiSelectPlugin = (): SearchTablePlugin => {
             <Checkbox
               checked={ctx.props.multipleValue.value.includes(value.record.id)}
               onChange={() => ctx.props.multiple(value)}
-              style="transform:scale(1.5)"
+              class="st-multiple-checkbox"
             />
           )
         }
@@ -57,7 +57,7 @@ export const createMultiSelectPlugin = (): SearchTablePlugin => {
       return (
         <div class="st-batch-bar">
           <div class="st-check-all">
-            <Checkbox style="transform:scale(1.5)" onChange={() => ctx.props.multiple(ds)} checked={allChecked} />
+            <Checkbox class="st-multiple-checkbox" onChange={() => ctx.props.multiple(ds)} checked={allChecked} />
             &ensp; 全选本页： {selectedCount}／{ds?.length} 个
           </div>
           <Button

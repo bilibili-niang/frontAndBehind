@@ -13,7 +13,7 @@
     background-color: var(--ice-color-bg-100);
   }
   .#{$prefix}-table-thead > tr > th {
-    font-size: 15px;
+    font-size: var(--text-sm);
     color: var(--color-text-base);
     background: var(--ice-color-bg-50);
     border-bottom: 1px solid var(--color-border-base);
@@ -251,10 +251,12 @@
   }
   .#{$prefix}-table-ping-left .#{$prefix}-table-cell-fix-left-first:after,
   .#{$prefix}-table-ping-left .#{$prefix}-table-cell-fix-left-last:after {
+    /* shadow alpha：阴影内黑色透明，无项目 token */
     box-shadow: inset 10px 0 8px -8px #00000078;
   }
   .#{$prefix}-table-ping-right .#{$prefix}-table-cell-fix-right-first:after,
   .#{$prefix}-table-ping-right .#{$prefix}-table-cell-fix-right-last:after {
+    /* shadow alpha：阴影内黑色透明，无项目 token */
     box-shadow: inset -10px 0 8px -8px #00000078;
   }
   td.ice-table-column-sort {

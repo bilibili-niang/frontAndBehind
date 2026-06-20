@@ -27,17 +27,17 @@
     border: none !important;
     box-shadow: none !important;
 
-    &-input {
+    .#{$prefix}-input-number-input {
       font-size: 13px;
       line-height: 1;
       font-weight: 400 !important;
     }
 
-    &-prefix {
+    .#{$prefix}-input-number-prefix {
       font-size: 13px;
-      padding-left: 2px;
+      padding-left: calc(var(--spacing) * 0.5);
       color: var(--color-text-tertiary);
-      margin-right: 8px;
+      margin-right: calc(var(--spacing) * 2);
     }
 
     .#{$prefix}-input-number-handler-wrap {
