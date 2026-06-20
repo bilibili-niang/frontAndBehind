@@ -3,7 +3,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import fg from 'fast-glob'
 import { FileIndex, getDataSource } from './database'
-import { LessThan } from 'typeorm'
+// import { LessThan } from 'typeorm' // 预留：供后续时间范围过滤使用
 import { BrowserWindow } from 'electron'
 
 export interface IndexProgress {
@@ -41,18 +41,8 @@ const FILE_CATEGORIES = {
   executables: ['exe', 'msi', 'app', 'dmg', 'deb', 'rpm']
 }
 
-function getFileCategory(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase()
-  if (!ext) return 'other'
-
-  for (const [category, extensions] of Object.entries(FILE_CATEGORIES)) {
-    if (extensions.includes(ext)) {
-      return category
-    }
-  }
-
-  return 'other'
-}
+// getFileCategory 预留供文件分类功能使用
+// function getFileCategory(filename: string): string { ... }
 
 function getMainExtension(filename: string): string {
   const parts = filename.split('.')

@@ -8,7 +8,7 @@
  * 4. 其他路由功能是否正常不受影响
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import {
   DEV_PATH,
   ECHO_TAB_PATHS,

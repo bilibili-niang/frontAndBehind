@@ -252,6 +252,19 @@ const Select = defineComponent({
         'size',
         'bordered',
         'status',
+        // 以下事件类 prop 必须 omit 掉：
+        // 1) onChange / onBlur 在下方 RcSelect 的 JSX 上又显式声明了一次
+        //    （onChange={triggerChange} / onBlur={handleBlur}），
+        //    若同时通过 {...selectProps} spread，vue-jsx 编译器会以
+        //    mergeProps 语义把同名 listener 合并为数组，
+        //    导致子组件 (BaseSelect/VcSelect) 的 onChange / onBlur 被
+        //    校验为 "Expected Function, got Array" 报 [Vue warn]。
+        // 2) onSearch 虽然下方没有显式声明，但当父级（如 UiSelect）通过
+        //    {...attrs} 透传 onSearch 时，attrs 中也会带上 onSearch，与
+        //    selectProps 中的 onSearch 重复 spread 同样会被合并为数组。
+        'onChange',
+        'onBlur',
+        'onSearch',
       ]);
 
       const rcSelectRtlDropdownClassName = classNames(
@@ -262,13 +275,22 @@ const Select = defineComponent({
         hashId.value,
       );
 
+      // attrs 中也可能存在父级透传的 onChange / onBlur / onSearch（例如
+      // 上层的 UiSelect 用 {...attrs} 透传），需要一并剥离，避免与下方
+      // 显式声明的 listener 合并为数组导致 [Vue warn]。
+      const restAttrs = omit(attrs as Record<string, any>, ['onChange', 'onBlur', 'onSearch']);
+      // 父级原始的 onSearch（来自 props 或 attrs）需要桥接给 RcSelect，
+      // 否则 omit 之后 onSearch 会丢失，影响搜索回调。
+      const externalOnSearch =
+        (props as any).onSearch || ((attrs as any).onSearch as ((value: string) => void) | undefined);
+
       return wrapSSR(
         <RcSelect
           ref={selectRef}
           virtual={virtual}
           dropdownMatchSelectWidth={dropdownMatchSelectWidth}
           {...selectProps}
-          {...attrs}
+          {...restAttrs}
           showSearch={props.showSearch ?? select?.value?.showSearch}
           placeholder={placeholder}
           listHeight={listHeight}
@@ -286,6 +308,7 @@ const Select = defineComponent({
           dropdownClassName={rcSelectRtlDropdownClassName}
           onChange={triggerChange}
           onBlur={handleBlur}
+          onSearch={externalOnSearch}
           id={id}
           dropdownRender={selectProps.dropdownRender || slots.dropdownRender}
           v-slots={{ option: slots.option }}

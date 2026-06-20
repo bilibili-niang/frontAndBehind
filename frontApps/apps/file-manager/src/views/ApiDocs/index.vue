@@ -83,7 +83,7 @@
             <template #header>
               <div class="api-header">
                 <a-tag v-for="method in Object.keys(methods)" :key="method" :color="getMethodColor(method)">
-                  {{ method.toUpperCase() }}
+                  {{ String(method).toUpperCase() }}
                 </a-tag>
                 <span class="api-path">{{ path }}</span>
               </div>
@@ -92,7 +92,7 @@
               <div class="api-method-block">
                 <div class="api-summary" v-if="api.summary">
                   <strong>{{ api.summary }}</strong>
-                  <a-tag :color="getMethodColor(method)" size="small" class="ml-2">{{ method.toUpperCase() }}</a-tag>
+                  <a-tag :color="getMethodColor(method)" size="small" class="ml-2">{{ String(method).toUpperCase() }}</a-tag>
                 </div>
                 <div class="api-description" v-if="api.description">
                   {{ api.description }}
@@ -149,7 +149,7 @@
                 <div v-if="api.responses" class="api-responses">
                   <div class="params-title">响应</div>
                   <div v-for="(response, code) in api.responses" :key="code" class="response-item mb-2">
-                    <a-tag :color="getResponseColor(code)">{{ code }}</a-tag>
+                    <a-tag :color="getResponseColor(code)">{{ String(code) }}</a-tag>
                     <span>{{ response.description || '-' }}</span>
                   </div>
                 </div>
@@ -235,7 +235,8 @@ import {
   ApiOutlined,
   CodeOutlined,
   CheckOutlined,
-  CopyOutlined
+  // CopyOutlined 预留供后续复制功能使用
+  CodeOutlined,
 } from '@ant-design/icons-vue'
 import { message } from '@pkg/ui'
 import { configApi } from '@/api'
@@ -276,9 +277,10 @@ const filePreview = ref<{
   pathCount: number
 } | null>(null)
 
-const canImport = computed(() => {
-  return importFormData.value.name.trim() && parsedJsonData.value
-})
+// canImport 预留：后续可用于控制导入按钮的禁用状态
+// const canImport = computed(() => {
+//   return importFormData.value.name.trim() && parsedJsonData.value
+// })
 
 const currentDocData = computed(() => {
   if (!activeService.value) return null

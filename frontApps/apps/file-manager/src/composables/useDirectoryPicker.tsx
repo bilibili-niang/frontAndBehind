@@ -1,6 +1,7 @@
 import { ref, reactive, defineComponent, type PropType } from 'vue'
 import useModal from '@pkg/core/src/hooks/useModal'
-import { Alert, Cascader, Spin, Button, message } from '@pkg/ui'
+import { Spin, Button, message } from '@pkg/ui'
+import { Alert, Cascader } from 'ant-design-vue'
 import './useDirectoryPicker.scss'
 
 export interface DirectoryPickerOptions {

@@ -289,7 +289,7 @@ function electronInvoke<T>(channel: string, ...args: any[]): Promise<T> {
  */
 export interface RequestConfig {
   path: string
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
   body?: any
   params?: Record<string, string | number | boolean | Array<string | number | boolean> | undefined>
 }

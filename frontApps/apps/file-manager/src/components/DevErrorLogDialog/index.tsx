@@ -6,17 +6,8 @@ import { DeleteOutlined, UpOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { devErrorLogApi } from '@/api'
 import './index.scss'
 
-interface ErrorLog {
-  id: number
-  url: string
-  method: string
-  request_params: string | null
-  request_body: string | null
-  response_status: number
-  response_body: string | null
-  error_message: string | null
-  created_at: string
-}
+// ErrorLog 接口预留供后续类型化使用
+// interface ErrorLog { ... }
 
 function formatTime(timeStr: string): string {
   if (!timeStr) return ''
@@ -31,14 +22,8 @@ function truncateUrl(url: string, maxLen: number): string {
   return url.substring(0, maxLen) + '...'
 }
 
-function formatJson(str: string): string {
-  if (!str) return ''
-  try {
-    return JSON.stringify(JSON.parse(str), null, 2)
-  } catch {
-    return str
-  }
-}
+// formatJson 预留供后续详情展开使用
+// function formatJson(str: string): string { ... }
 
 function getStatusColor(status: number): string {
   if (status >= 500) return 'red'

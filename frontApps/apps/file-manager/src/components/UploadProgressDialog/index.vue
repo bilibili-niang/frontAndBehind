@@ -27,7 +27,7 @@
       <!-- 当前文件进度 -->
       <a-progress
         :percent="Math.round(progress)"
-        :format="(percent) => `${percent}%`"
+        :format="(percent: number) => `${percent}%`"
         :stroke-color="'#1890ff'"
         :trail-color="'#f0f0f0'"
       />
@@ -49,7 +49,7 @@
           </span>
           <a-progress
             :percent="Math.round(overallProgress)"
-            :format="(percent) => `${percent}%`"
+            :format="(percent: number) => `${percent}%`"
             :stroke-color="'#52c41a'"
             :trail-color="'#f0f0f0'"
             :size="'small'"
