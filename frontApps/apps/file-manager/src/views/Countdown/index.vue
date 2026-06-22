@@ -62,7 +62,7 @@
                     </div>
                   </template>
                   <template v-else>
-                    <span class="days-value">{{ countdown.remaining }}</span>
+                    <span class="days-value">{{ countdown.remaining ?? 0 }}</span>
                     <span class="days-unit">天</span>
                   </template>
                 </template>
@@ -70,16 +70,16 @@
                   <div class="remaining-label">已过去</div>
                   <template v-if="countdown.time">
                     <div class="time-display">
-                      <span class="time-value">{{ Math.abs(countdown.remainingHours) }}</span>
+                      <span class="time-value">{{ Math.abs(countdown.remainingHours ?? 0) }}</span>
                       <span class="time-unit">时</span>
-                      <span class="time-value">{{ Math.abs(countdown.remainingMinutes) }}</span>
+                      <span class="time-value">{{ Math.abs(countdown.remainingMinutes ?? 0) }}</span>
                       <span class="time-unit">分</span>
-                      <span class="time-value">{{ Math.abs(countdown.remainingSeconds) }}</span>
+                      <span class="time-value">{{ Math.abs(countdown.remainingSeconds ?? 0) }}</span>
                       <span class="time-unit">秒</span>
                     </div>
                   </template>
                   <template v-else>
-                    <span class="days-value">{{ Math.abs(countdown.remaining) }}</span>
+                    <span class="days-value">{{ Math.abs(countdown.remaining ?? 0) }}</span>
                     <span class="days-unit">天</span>
                   </template>
                 </template>

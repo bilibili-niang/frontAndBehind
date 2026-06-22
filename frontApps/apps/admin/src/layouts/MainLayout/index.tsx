@@ -2,22 +2,17 @@ import './style.scss'
 import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
-import { jumpLanding, jumpMyResume, jumpSettingAccount, jumpWelcome } from '@/router/jump'
-import { Button, Icon, Modal, UserDropdown } from '@pkg/ui'
-import { ROUTE_META_PURE_INTERFACE, useLoginGuard } from '@pkg/core'
-import { useAuthStore } from '@/store/auth'
-import SettingsPanel from '../../components/settingsPanel'
+import { Button, Icon } from '@pkg/ui'
+import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
+import AppUserDropdown from '../../components/appUserDropdown'
 import SidebarMenu from '../../components/sidebarMenu'
-import ThemeToggle from '../../components/themeToggle'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
 export default defineComponent({
     name: 'MainLayout',
     setup() {
-      const auth = useAuthStore()
       const route = useRoute()
       const r = useRouter()
-      const { requireLogin } = useLoginGuard()
       const expanded = ref<Record<string, boolean>>({})
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
@@ -29,37 +24,6 @@ export default defineComponent({
         const queryVal = new URLSearchParams(window.location.search).get('pageOnly') === 'true'
         return Boolean(metaVal) || queryVal
       })
-
-      // 用户信息与头像、首字母
-      const userName = computed(() => {
-        const info: any = auth?.userInfo || {}
-        return info.userName || info.nickname || info.name || '用户'
-      })
-      const avatar = computed(() => {
-        const info: any = auth?.userInfo || {}
-        return info.avatar || null
-      })
-      const initials = computed(() => (String(userName.value || 'U').slice(0, 1).toUpperCase()))
-      const onLogout = async () => {
-        console.log('onLogout')
-        try {
-          const fn: any = (auth as any)?.logout
-          if (typeof fn === 'function') {
-            await fn()
-          }
-        } catch (e) {
-          // ignore
-        } finally {
-          jumpLanding()
-        }
-      }
-
-      const menuItems = computed(() => [
-        { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
-        { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
-        { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
-        { label: '退出登录', onClick: onLogout, danger: true },
-      ])
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -76,16 +40,6 @@ export default defineComponent({
         ensureActiveGroupExpanded()
       })
 
-      const openSettings = () => {
-        Modal.open({
-          title: '设置',
-          centered: true,
-          width: 560,
-          content: () => <SettingsPanel/>,
-          maskClosable: true
-        })
-      }
-
       return () => (
         <>
           {pageOnly.value ? (
@@ -98,7 +52,7 @@ export default defineComponent({
                       外层包一个稳定的 div + :key=route.fullPath,
                       既能消除 [Vue warn] non-element root node,又不影响过渡动画
                     */}
-                    <div key={route?.fullPath} class="view-transition-wrapper">
+                    <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
                       {route?.meta?.keepAlive ? (
                         <KeepAlive>{h(Component)}</KeepAlive>
                       ) : (
@@ -119,43 +73,33 @@ export default defineComponent({
                 {/* 顶部工具栏 */}
                 <div class={{
                   'main-topbar': true,
+                  'ice-surface-card': true,
                   'main-topbar-pure-background': pureInterface.value
                 }}>
-                  {pureInterface.value && (
-                    <Button
-                      type="primary"
-                      class="header-back-btn"
-                      onClick={() => {
-                        r.back()
-                      }}
-                      icon={<Icon name="back-one"/>}
-                    >
-                      返回
-                    </Button>
-                  )}
-
-                  <div class={{
-                    'topbar-spacer': true
-                  }}/>
-                  {pureInterface.value ? <RenderHeader/>
-                    :
-                    <div class="topbar-user-actions">
+                  <div class="main-topbar__inner">
+                    {pureInterface.value && (
                       <Button
+                        type="primary"
+                        class="header-back-btn"
                         onClick={() => {
-                          openSettings()
-                        }}>
-                        <Icon name="seeting"/>
+                          r.back()
+                        }}
+                        icon={<Icon name="back-one"/>}
+                      >
+                        返回
                       </Button>
-                      {auth.isLogin ? (
-                        <UserDropdown
-                          userName={userName.value}
-                          avatar={avatar.value}
-                          initials={initials.value}
-                          menuItems={menuItems.value}
-                        />
-                      ) : null}
-                    </div>
-                  }
+                    )}
+
+                    <div class={{
+                      'topbar-spacer': true
+                    }}/>
+                    {pureInterface.value ? <RenderHeader/>
+                      :
+                      <div class="topbar-user-actions">
+                        <AppUserDropdown />
+                      </div>
+                    }
+                  </div>
                 </div>
 
                 <div class="bottom-content">
@@ -174,7 +118,7 @@ export default defineComponent({
                               外层包一个稳定的 div + :key=route.fullPath,
                               既能消除 [Vue warn] non-element root node,又不影响过渡动画
                             */}
-                            <div key={route?.fullPath} class="view-transition-wrapper">
+                            <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
                               {route?.meta?.keepAlive ? (
                                 <KeepAlive>{h(Component)}</KeepAlive>
                               ) : (

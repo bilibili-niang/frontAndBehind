@@ -45,7 +45,7 @@ export default defineComponent({
             <span class="bottom-reveal-section__eyebrow">READY TO START</span>
             <h2 class="bottom-reveal-section__title">从今天起，让简历为你代言</h2>
             <p class="bottom-reveal-section__subtitle">
-              无需设计基础，3 步即可完成专业简历。立即体验 SuperUtils 智能简历制作平台。
+              无需设计基础，3 步即可完成专业简历。立即体验 ice简历 智能简历制作平台。
             </p>
           </div>
 

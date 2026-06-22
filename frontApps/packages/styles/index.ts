@@ -10,6 +10,7 @@ import './src/variables/scroller.scss'
 import './src/atomic/text.scss'
 import './src/atomic/layout.scss'
 import './src/atomic/border-radius.scss'
+import './src/atomic/surface.scss'
 
 export const toggleThemeMode = (mode?: 'dark' | 'light') => {
   // 统一读取命名空间键；不再读取/写入旧键，避免重复

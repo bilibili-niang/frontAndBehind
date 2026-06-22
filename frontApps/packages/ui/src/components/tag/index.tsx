@@ -1,4 +1,4 @@
-import { defineComponent } from 'vue'
+import { defineComponent, type Slots } from 'vue'
 import { Tag as AntTag } from 'ant-design-vue'
 import './style.scss'
 
@@ -10,7 +10,7 @@ export default defineComponent({
       default: 'liquid-glass'
     }
   },
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots }: { attrs: Record<string, unknown>; slots: Slots }) {
     const className = attrs?.class as any
     const effectClass = props.effect === 'liquid-glass' ? 'ui-liquid-glass-surface' : null
     return () => <AntTag {...attrs} class={[className, effectClass]} v-slots={slots} />

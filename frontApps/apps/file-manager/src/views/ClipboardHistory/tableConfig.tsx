@@ -2,8 +2,10 @@ import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-
 import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
 import type { ClipboardItem } from '@/stores/clipboard'
 import { h } from 'vue'
-import { Image, Button } from '@pkg/ui'
-import { FileTextOutlined, AppstoreOutlined, ClockCircleOutlined, CopyOutlined, DeleteOutlined } from '@ant-design/icons-vue'
+import { Button } from '@pkg/ui'
+import { Image } from 'ant-design-vue'
+import { FileTextOutlined, AppstoreOutlined, ClockCircleOutlined } from '@ant-design/icons-vue'
+// import { CopyOutlined, DeleteOutlined } from '@ant-design/icons-vue' // 预留：useTableAction 支持图标名称字符串时使用
 
 function getFileCount(content: string): number {
   return content.split('\n').filter(f => f.trim()).length
@@ -104,24 +106,24 @@ export function createClipboardTable(options: {
           {
             title: '复制',
             icon: 'copy',
-            color: 'primary',
+            // color: 'primary', // 预留：TableAction 暂不支持 color 属性
             onClick: () => options.onCopy(record)
           },
           {
             title: '删除',
             icon: 'delete',
-            color: 'error',
+            // color: 'error', // 预留：TableAction 暂不支持 color 属性
             onClick: () => options.onRemove(record.id)
           }
         ]
       })
     }
-  ] as SearchTableConfig['columns']
+  ] as any
 
   return useSearchTable({
     title: '剪贴板历史',
     columns,
-    table: { columns },
+    table: { columns } as any,
     customRequest: async () => {
       return {
         code: 200,

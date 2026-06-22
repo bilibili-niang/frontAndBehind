@@ -1,5 +1,4 @@
-import { theme } from '@pkg/ui'
-import type { ThemeConfig } from '@pkg/ui'
+import { theme, type ThemeConfig } from 'ant-design-vue'
 
 /**
  * Ant Design Vue 全局配置

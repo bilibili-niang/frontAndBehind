@@ -1,53 +1,16 @@
-import { computed, defineComponent } from 'vue'
-import { Button, UserDropdown } from '@pkg/ui'
-import { useAuthStore } from '@/store/auth'
-import { useLoginGuard } from '@pkg/core'
+import { defineComponent } from 'vue'
+import { Button } from '@pkg/ui'
+import AppUserDropdown from '../appUserDropdown'
 import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
-import {
-  jumpLanding,
-  jumpMyResume,
-  jumpSettingAccount,
-  jumpWelcome,
-  scrollToSection,
-  scrollToTop
-} from '@/router/jump'
+import { useUserDropdown } from '@/composables/useUserDropdown'
+import { scrollToSection, scrollToTop } from '@/router/jump'
 import './LandingHeader.scss'
 
 export default defineComponent({
   name: 'LandingHeader',
   setup() {
-    const auth = useAuthStore()
-    const { requireLogin } = useLoginGuard()
-
-    const userName = computed(() => {
-      const info: any = auth.userInfo || {}
-      return info.userName || info.nickname || info.name || '用户'
-    })
-
-    const avatar = computed(() => {
-      const info: any = auth.userInfo || {}
-      return info.avatar || null
-    })
-
-    const initials = computed(() => String(userName.value || 'U').slice(0, 1).toUpperCase())
-
-    const onLogout = async () => {
-      try {
-        await auth.logout()
-      } catch (e) {
-        // ignore
-      } finally {
-        jumpLanding()
-      }
-    }
-
-    const menuItems = computed(() => [
-      { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
-      { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
-      { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
-      { label: '退出登录', onClick: onLogout, danger: true },
-    ])
+    const { auth } = useUserDropdown()
 
     return () => (
       <header class="landing-header">
@@ -72,17 +35,8 @@ export default defineComponent({
 
           {/* User area */}
           <div class="landing-header__user">
-            {auth.isLogin ? (
-              <UserDropdown
-                userName={userName.value}
-                avatar={avatar.value}
-                initials={initials.value}
-                menuItems={menuItems.value}
-                v-slots={{
-                  infoRight: () => <ThemeToggle />
-                }}
-              />
-            ) : (
+            <AppUserDropdown />
+            {!auth.isLogin && (
               <div class="landing-header__auth">
                 <Button variant="text" onClick={() => openLoginModal()}>
                   登录
@@ -91,7 +45,6 @@ export default defineComponent({
                   type="primary"
                   onClick={() => {
                     registerVisible.value = true
-                    // ensureRegisterModal() 内部 useModal() 会自动打开弹窗，无需调用 open()
                     ensureRegisterModal()
                   }}
                 >

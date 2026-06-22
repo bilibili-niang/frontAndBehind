@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => {
       // isUseOSS ? vitePluginAliOss(ossOptions) : undefined
     ],
     build: {
+      outDir: process.env.VERCEL ? '../../dist/admin' : 'dist',
+      emptyOutDir: true,
       minify: isTest ? false : true,
       sourcemap: isTest,
       rollupOptions: {
@@ -90,7 +92,6 @@ export default defineConfig(({ mode }) => {
     },
     optimizeDeps: {
       include: [
-        'ant-design-vue/locale/zh_CN',
         'simplebar-vue'
       ]
     },

@@ -4,8 +4,8 @@
   left: 0;
   right: 0;
   height: 56px;
-  z-index: 1030;
-  background: rgba(var(--ice-color-bg-100), 0.8);
+  z-index: 99;
+  background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border-base);
@@ -38,19 +38,20 @@
 .landing-header__nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(var(--spacing) * 2);
   flex: 1;
 }
 
 .landing-header__nav-item {
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+  border-radius: var(--radius-md);
   background: transparent;
   border: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--default-transition-duration) var(--ease-out),
+              color var(--default-transition-duration) var(--ease-out);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -66,19 +67,19 @@
 .landing-header__auth {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(var(--spacing) * 2);
 }
 
 .landing-header__avatar-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing);
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: background 0.15s ease;
+  padding: var(--spacing) calc(var(--spacing) * 2);
+  border-radius: var(--radius-md);
+  transition: background var(--default-transition-duration) var(--ease-out);
 
   &:hover {
     background: var(--ui-bg-hover);

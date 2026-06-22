@@ -1,0 +1,83 @@
+// 磨砂玻璃弹窗覆盖层（overlayClassName 在 teleport 容器上）
+.theme-color-picker__overlay .ice-popover-inner {
+  background: var(--ice-color-bg-100) !important;
+  backdrop-filter: blur(var(--blur-md)) !important;
+  -webkit-backdrop-filter: blur(var(--blur-md)) !important;
+  border: 1px solid var(--color-border-base);
+  box-shadow: var(--ui-glass-shadow);
+}
+
+.theme-color-picker {
+  padding: calc(var(--spacing) * 3);
+  min-width: 200px;
+
+  &__title {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-base);
+    margin-bottom: calc(var(--spacing) * 2.5);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  &__chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    border: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color var(--default-transition-duration) var(--ease-out),
+                transform var(--default-transition-duration) var(--ease-out);
+    padding: 0;
+
+    &:hover {
+      transform: scale(1.15);
+    }
+
+    &--active {
+      border-color: var(--color-text-base);
+    }
+  }
+
+  &__dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    transition: background var(--default-transition-duration) var(--ease-out);
+  }
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-md);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: background var(--default-transition-duration) var(--ease-out);
+
+    &:hover {
+      background: var(--ui-bg-hover);
+    }
+  }
+
+  &__preview {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-base);
+    transition: background var(--default-transition-duration) var(--ease-out);
+  }
+}
