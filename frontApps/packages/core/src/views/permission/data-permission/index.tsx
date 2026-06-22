@@ -79,7 +79,7 @@ export default defineComponent({
           />
           <Button
             type="primary"
-            v-permission="button:data-permission:create"
+            vPermission="button:data-permission:create"
             onClick={() => {
               onCreate(async (data: CreateDataPermissionData) => {
                 await createDataPermission(data)

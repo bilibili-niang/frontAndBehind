@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
 import { LOGIN_IDENTITY } from '@pkg/config'
+import { usePermissionStore, useUserStore } from '@pkg/core'
+import { reqResolve } from '@pkg/utils'
+import request from '@/api/request'
 
 export interface UserInfo {
   id: string
@@ -33,6 +36,20 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem(LOGIN_IDENTITY, token)
       localStorage.setItem(USER_KEY, JSON.stringify(userInfo))
     },
+    /** 初始化权限数据：登录后调用 /permission/current */
+    async initPermission() {
+      // request 响应拦截器已剥离外层 axios 包装，返回 ResponseData<D> 整体
+      const res = await reqResolve<{
+        roles: string[]
+        permissions: string[]
+        menus: any[]
+      }>(request.get('/permission/current') as any)
+      const data = res.getData() as any
+      if (data) {
+        const permissionStore = usePermissionStore()
+        permissionStore.setPermissions(data)
+      }
+    },
     clear() {
       this.token = null
       this.userInfo = null
@@ -45,11 +62,17 @@ export const useAuthStore = defineStore('auth', {
       this.clear()
       // 清除 Blade-Auth（核心认证 Token）
       localStorage.removeItem('Blade-Auth')
-      // 同时清除 core 包中的 userStore（路由守卫依赖它判断登录状态）
+      // 同步清除 core 包中的 userStore（路由守卫依赖它判断登录状态）
       try {
-        const { useUserStore } = await import('@pkg/core')
         const userStore = useUserStore()
         userStore.userInfo = null
+      } catch (e) {
+        // core store 可能未初始化，忽略
+      }
+      // 清除权限 store
+      try {
+        const permissionStore = usePermissionStore()
+        permissionStore.clearPermissions()
       } catch (e) {
         // core store 可能未初始化，忽略
       }
