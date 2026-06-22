@@ -289,5 +289,6 @@ export const routeMeta: RouteMeta = {
   title: '趋势分析',
   icon: 'trend-two',
   order: 1,
-  hideInMenu: true
+  hideInMenu: true,
+  permission: 'trend:list'
 }

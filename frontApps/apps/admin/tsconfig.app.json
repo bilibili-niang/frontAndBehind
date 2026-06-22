@@ -19,7 +19,7 @@
         "./src/*"
       ]
     },
-    "jsx": "react",
+    "jsx": "preserve",
     "plugins": [
       {
         "name": "workflow"

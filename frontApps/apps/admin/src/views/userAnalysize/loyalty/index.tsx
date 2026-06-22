@@ -20,5 +20,6 @@ export const routeMeta: RouteMeta = {
   title: '忠诚度分析',
   icon: 'user-positioning',
   hideInMenu: true,
-  order: 2
+  order: 2,
+  permission: 'user:list'
 }

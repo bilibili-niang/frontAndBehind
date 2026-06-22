@@ -6,7 +6,8 @@ export const routeMeta: RouteMeta = {
   title: '装修',
   // 留空字符串表示自动跳转到本目录排序最靠前的子路由
   redirect: '',
-  icon: 'platte'
+  icon: 'platte',
+  permission: 'decorate:list'
 }
 
 // 提供一个兜底组件，避免因为未导出默认组件导致路由初始化报错

@@ -7,7 +7,6 @@
   "module": "./lib.ts",
   "dependencies": {
     "@pkg/ui": "workspace:*",
-    "@antv/g6": "^5.0.50",
     "blueimp-md5": "^2.19.0"
   },
   "peerDependencies": {
