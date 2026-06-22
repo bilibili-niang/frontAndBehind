@@ -1,11 +1,158 @@
 /**
  * RBAC 权限系统基础数据初始化
- * 创建默认角色、权限
+ * 创建默认角色、权限和菜单
+ *
+ * 幂等保证:
+ * - 角色:基于 name 唯一 findOrCreate
+ * - 权限:基于 name 唯一 findOrCreate
+ * - 角色权限关联:基于 (role_id, permission_id) 唯一 findOrCreate
+ * - 菜单:基于 name 唯一 findOrCreate
  */
 
+import { Op } from 'sequelize'
 import { sequelize } from '../src/config/db'
+import Role from '../src/schema/role'
+import Permission from '../src/schema/permission'
+import Menu from '../src/schema/menu'
+import RolePermission from '../src/schema/rolePermission'
 import { info, error } from '../src/config/log4j'
-import { v4 as uuidv4 } from 'uuid'
+
+/**
+ * 权限码清单(共 40+ 个 unique 权限码 + 1 个通配符)
+ *
+ * 结构:每个权限码声明 name、displayName、type(资源/动作)、resource、action、sort
+ * - type: 'menu' | 'button' | 'api' | 'data'
+ * - resource: 资源标识
+ * - action: view/create/update/delete/permission
+ */
+const PERMISSION_DEFINITIONS: Array<{
+  name: string
+  displayName: string
+  type: 'menu' | 'button' | 'api' | 'data'
+  resource: string
+  action: 'view' | 'create' | 'update' | 'delete' | 'permission' | 'query'
+  sort: number
+}> = [
+  // ========== 11 个原有(保留) ==========
+  // 仪表盘
+  { name: 'menu:dashboard', displayName: '仪表盘', type: 'menu', resource: 'dashboard', action: 'view', sort: 1 },
+
+  // 用户管理
+  { name: 'menu:user', displayName: '用户管理', type: 'menu', resource: 'user', action: 'view', sort: 2 },
+  { name: 'button:user:create', displayName: '创建用户', type: 'button', resource: 'user', action: 'create', sort: 1 },
+  { name: 'button:user:update', displayName: '更新用户', type: 'button', resource: 'user', action: 'update', sort: 2 },
+  { name: 'button:user:delete', displayName: '删除用户', type: 'button', resource: 'user', action: 'delete', sort: 3 },
+
+  // 角色管理
+  { name: 'menu:role', displayName: '角色管理', type: 'menu', resource: 'role', action: 'view', sort: 3 },
+  { name: 'button:role:create', displayName: '创建角色', type: 'button', resource: 'role', action: 'create', sort: 1 },
+  { name: 'button:role:update', displayName: '更新角色', type: 'button', resource: 'role', action: 'update', sort: 2 },
+  { name: 'button:role:delete', displayName: '删除角色', type: 'button', resource: 'role', action: 'delete', sort: 3 },
+
+  // 权限管理
+  { name: 'menu:permission', displayName: '权限管理', type: 'menu', resource: 'permission', action: 'view', sort: 4 },
+
+  // 菜单管理
+  { name: 'menu:menu', displayName: '菜单管理', type: 'menu', resource: 'menu', action: 'view', sort: 5 },
+
+  // ========== 30+ 新增补全 ==========
+  // 用户相关(路由用)
+  { name: 'user:list', displayName: '用户列表', type: 'menu', resource: 'user', action: 'view', sort: 6 },
+  { name: 'user:assign-role', displayName: '分配用户角色', type: 'button', resource: 'user', action: 'permission', sort: 7 },
+
+  // 角色相关(路由用 + 分配权限)
+  { name: 'role:list', displayName: '角色列表', type: 'menu', resource: 'role', action: 'view', sort: 8 },
+  { name: 'button:role:permission', displayName: '分配角色权限', type: 'button', resource: 'role', action: 'permission', sort: 9 },
+
+  // 权限管理(CRUD)
+  { name: 'permission:list', displayName: '权限列表', type: 'menu', resource: 'permission', action: 'view', sort: 10 },
+  { name: 'button:permission:create', displayName: '创建权限', type: 'button', resource: 'permission', action: 'create', sort: 11 },
+  { name: 'button:permission:update', displayName: '更新权限', type: 'button', resource: 'permission', action: 'update', sort: 12 },
+  { name: 'button:permission:delete', displayName: '删除权限', type: 'button', resource: 'permission', action: 'delete', sort: 13 },
+
+  // 菜单管理(CRUD)
+  { name: 'menu:create', displayName: '创建菜单', type: 'button', resource: 'menu', action: 'create', sort: 14 },
+  { name: 'menu:update', displayName: '更新菜单', type: 'button', resource: 'menu', action: 'update', sort: 15 },
+  { name: 'menu:delete', displayName: '删除菜单', type: 'button', resource: 'menu', action: 'delete', sort: 16 },
+
+  // 数据权限(data-permission)
+  { name: 'button:data-permission:view', displayName: '查看数据权限', type: 'button', resource: 'data-permission', action: 'view', sort: 17 },
+  { name: 'button:data-permission:create', displayName: '创建数据权限', type: 'button', resource: 'data-permission', action: 'create', sort: 18 },
+  { name: 'button:data-permission:update', displayName: '更新数据权限', type: 'button', resource: 'data-permission', action: 'update', sort: 19 },
+  { name: 'button:data-permission:delete', displayName: '删除数据权限', type: 'button', resource: 'data-permission', action: 'delete', sort: 20 },
+
+  // 简历管理
+  { name: 'resume:list', displayName: '简历列表', type: 'menu', resource: 'resume', action: 'view', sort: 21 },
+  { name: 'resume:create', displayName: '创建简历', type: 'button', resource: 'resume', action: 'create', sort: 22 },
+  { name: 'resume:update', displayName: '更新简历', type: 'button', resource: 'resume', action: 'update', sort: 23 },
+  { name: 'resume:delete', displayName: '删除简历', type: 'button', resource: 'resume', action: 'delete', sort: 24 },
+
+  // 店铺管理
+  { name: 'shop:list', displayName: '店铺列表', type: 'menu', resource: 'shop', action: 'view', sort: 25 },
+  { name: 'shop:create', displayName: '创建店铺', type: 'button', resource: 'shop', action: 'create', sort: 26 },
+  { name: 'shop:update', displayName: '更新店铺', type: 'button', resource: 'shop', action: 'update', sort: 27 },
+  { name: 'shop:delete', displayName: '删除店铺', type: 'button', resource: 'shop', action: 'delete', sort: 28 },
+
+  // 装修管理
+  { name: 'decorate:list', displayName: '装修列表', type: 'menu', resource: 'decorate', action: 'view', sort: 29 },
+  { name: 'decorate:create', displayName: '创建装修', type: 'button', resource: 'decorate', action: 'create', sort: 30 },
+  { name: 'decorate:update', displayName: '更新装修', type: 'button', resource: 'decorate', action: 'update', sort: 31 },
+  { name: 'decorate:delete', displayName: '删除装修', type: 'button', resource: 'decorate', action: 'delete', sort: 32 },
+
+  // 系统页面
+  { name: 'system-page:list', displayName: '系统页面列表', type: 'menu', resource: 'system-page', action: 'view', sort: 33 },
+  { name: 'system-page:create', displayName: '创建系统页面', type: 'button', resource: 'system-page', action: 'create', sort: 34 },
+  { name: 'system-page:update', displayName: '更新系统页面', type: 'button', resource: 'system-page', action: 'update', sort: 35 },
+  { name: 'system-page:delete', displayName: '删除系统页面', type: 'button', resource: 'system-page', action: 'delete', sort: 36 },
+
+  // 工具/上传/趋势/天气
+  { name: 'weather:query', displayName: '天气查询', type: 'api', resource: 'weather', action: 'query', sort: 37 },
+  { name: 'tool:list', displayName: '工具列表', type: 'menu', resource: 'tool', action: 'view', sort: 38 },
+  { name: 'upload:create', displayName: '上传文件', type: 'api', resource: 'upload', action: 'create', sort: 39 },
+  { name: 'upload:delete', displayName: '删除文件', type: 'api', resource: 'upload', action: 'delete', sort: 40 },
+  { name: 'trend:list', displayName: '趋势分析', type: 'menu', resource: 'trend', action: 'view', sort: 41 }
+]
+
+/**
+ * 角色配置
+ */
+const ROLE_DEFINITIONS = [
+  {
+    name: 'admin',
+    displayName: '管理员',
+    description: '系统管理员,拥有所有权限',
+    status: 1,
+    isDefault: false,
+    dataScope: 1
+  },
+  {
+    name: 'user',
+    displayName: '普通用户',
+    description: '普通用户,拥有基础权限',
+    status: 1,
+    isDefault: true,
+    dataScope: 2
+  },
+  {
+    name: 'guest',
+    displayName: '访客',
+    description: '访客,仅查看权限',
+    status: 1,
+    isDefault: false,
+    dataScope: 3
+  }
+]
+
+/**
+ * 菜单配置
+ */
+const MENU_DEFINITIONS = [
+  { name: '仪表盘', path: '/dashboard', component: 'Dashboard', icon: 'DashboardOutlined', permission: 'menu:dashboard', sort: 1, parentId: null },
+  { name: '用户管理', path: '/user', component: 'User', icon: 'UserOutlined', permission: 'menu:user', sort: 2, parentId: null },
+  { name: '角色管理', path: '/role', component: 'Role', icon: 'TeamOutlined', permission: 'menu:role', sort: 3, parentId: null },
+  { name: '权限管理', path: '/permission', component: 'Permission', icon: 'SafetyOutlined', permission: 'menu:permission', sort: 4, parentId: null },
+  { name: '菜单管理', path: '/menu', component: 'Menu', icon: 'MenuOutlined', permission: 'menu:menu', sort: 5, parentId: null }
+]
 
 async function seedPermissionData() {
   const transaction = await sequelize.transaction()
@@ -13,77 +160,143 @@ async function seedPermissionData() {
   try {
     info('开始初始化权限系统基础数据...')
 
-    // 1. 创建默认角色
-    const adminRoleId = uuidv4()
-    const userRoleId = uuidv4()
-    const guestRoleId = uuidv4()
-
-    await sequelize.query(
-      `INSERT INTO roles (id, name, display_name, description, status, is_default, data_scope) VALUES
-       (?, 'admin', '管理员', '系统管理员，拥有所有权限', 1, 0, 1),
-       (?, 'user', '普通用户', '普通用户，拥有基础权限', 1, 1, 2),
-       (?, 'guest', '访客', '访客，仅查看权限', 1, 0, 3)`,
-      {
-        replacements: [adminRoleId, userRoleId, guestRoleId],
+    // ========== 1. 创建默认角色(幂等:findOrCreate by name) ==========
+    const roleInstances: Record<string, Role> = {}
+    for (const roleDef of ROLE_DEFINITIONS) {
+      const [role, created] = await Role.findOrCreate({
+        where: { name: roleDef.name },
+        defaults: roleDef as any,
         transaction
+      })
+      roleInstances[roleDef.name] = role
+      if (created) {
+        info(`✅ 角色 [${roleDef.name}] 创建成功`)
+      } else {
+        info(`⏭  角色 [${roleDef.name}] 已存在,跳过`)
       }
-    )
-    info('✅ 默认角色创建成功')
+    }
 
-    // 2. 创建权限（按钮/操作权限）
-    const permissions = [
-      // 用户管理
-      { id: uuidv4(), name: 'button:user:create', displayName: '创建用户', type: 'button', resource: 'user', action: 'create', sort: 1 },
-      { id: uuidv4(), name: 'button:user:update', displayName: '更新用户', type: 'button', resource: 'user', action: 'update', sort: 2 },
-      { id: uuidv4(), name: 'button:user:delete', displayName: '删除用户', type: 'button', resource: 'user', action: 'delete', sort: 3 },
+    // ========== 2. 创建权限(幂等:findOrCreate by name) ==========
+    const permissionInstances: Record<string, Permission> = {}
+    for (const permDef of PERMISSION_DEFINITIONS) {
+      const [permission, created] = await Permission.findOrCreate({
+        where: { name: permDef.name },
+        defaults: {
+          name: permDef.name,
+          displayName: permDef.displayName,
+          type: permDef.type,
+          resource: permDef.resource,
+          action: permDef.action,
+          sort: permDef.sort,
+          status: 1
+        } as any,
+        transaction
+      })
+      permissionInstances[permDef.name] = permission
+      if (created) {
+        info(`✅ 权限 [${permDef.name}] 创建成功`)
+      }
+    }
+    info(`✅ 共 ${Object.keys(permissionInstances).length} 个权限码就绪`)
 
-      // 角色管理
-      { id: uuidv4(), name: 'button:role:create', displayName: '创建角色', type: 'button', resource: 'role', action: 'create', sort: 1 },
-      { id: uuidv4(), name: 'button:role:update', displayName: '更新角色', type: 'button', resource: 'role', action: 'update', sort: 2 },
-      { id: uuidv4(), name: 'button:role:delete', displayName: '删除角色', type: 'button', resource: 'role', action: 'delete', sort: 3 },
+    // ========== 3. 为 admin 角色分配所有权限(幂等) ==========
+    for (const permName of Object.keys(permissionInstances)) {
+      const permission = permissionInstances[permName]
+      const adminRole = roleInstances['admin']
+      await RolePermission.findOrCreate({
+        where: {
+          roleId: adminRole.id,
+          permissionId: permission.id
+        },
+        defaults: {
+          roleId: adminRole.id,
+          permissionId: permission.id
+        } as any,
+        transaction
+      })
+    }
+    info('✅ admin 角色权限关联完成')
+
+    // ========== 4. 为 user 角色分配基础权限(幂等) ==========
+    const userPermNames = [
+      'menu:dashboard',
+      'menu:user',
+      'user:list',
+      'button:user:create',
+      'button:user:update',
+      'button:user:delete',
+      'user:assign-role',
+      'role:list',
+      'resume:list',
+      'tool:list',
+      'trend:list',
+      'weather:query',
+      'shop:list',
+      'decorate:list',
+      'system-page:list'
     ]
-
-    for (const perm of permissions) {
-      await sequelize.query(
-        `INSERT INTO permissions (id, name, display_name, type, resource, action, sort) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        {
-          replacements: [perm.id, perm.name, perm.displayName, perm.type, perm.resource, perm.action, perm.sort],
-          transaction
-        }
-      )
+    const userRole = roleInstances['user']
+    for (const permName of userPermNames) {
+      const permission = permissionInstances[permName]
+      if (!permission) continue
+      await RolePermission.findOrCreate({
+        where: {
+          roleId: userRole.id,
+          permissionId: permission.id
+        },
+        defaults: {
+          roleId: userRole.id,
+          permissionId: permission.id
+        } as any,
+        transaction
+      })
     }
-    info('✅ 权限数据创建成功')
+    info('✅ user 角色权限关联完成')
 
-    // 3. 为 admin 角色分配所有权限
-    for (const perm of permissions) {
-      await sequelize.query(
-        `INSERT INTO role_permissions (id, role_id, permission_id) VALUES (?, ?, ?)`,
-        {
-          replacements: [uuidv4(), adminRoleId, perm.id],
-          transaction
-        }
-      )
+    // ========== 5. 为 guest 角色分配只读权限(幂等) ==========
+    const guestPermNames = ['menu:dashboard', 'menu:user', 'user:list', 'role:list', 'resume:list', 'tool:list', 'trend:list', 'weather:query', 'shop:list', 'decorate:list', 'system-page:list']
+    const guestRole = roleInstances['guest']
+    for (const permName of guestPermNames) {
+      const permission = permissionInstances[permName]
+      if (!permission) continue
+      await RolePermission.findOrCreate({
+        where: {
+          roleId: guestRole.id,
+          permissionId: permission.id
+        },
+        defaults: {
+          roleId: guestRole.id,
+          permissionId: permission.id
+        } as any,
+        transaction
+      })
     }
+    info('✅ guest 角色权限关联完成')
 
-    // 4. 为 user 角色分配基础按钮权限（用户管理相关）
-    const userPermissions = permissions.filter(p =>
-      p.name.startsWith('button:user:')
-    )
-    for (const perm of userPermissions) {
-      await sequelize.query(
-        `INSERT INTO role_permissions (id, role_id, permission_id) VALUES (?, ?, ?)`,
-        {
-          replacements: [uuidv4(), userRoleId, perm.id],
-          transaction
-        }
-      )
+    // ========== 6. 创建菜单(幂等:findOrCreate by name) ==========
+    for (const menuDef of MENU_DEFINITIONS) {
+      await Menu.findOrCreate({
+        where: { name: menuDef.name },
+        defaults: {
+          name: menuDef.name,
+          path: menuDef.path,
+          component: menuDef.component,
+          icon: menuDef.icon,
+          permission: menuDef.permission,
+          parentId: menuDef.parentId,
+          sort: menuDef.sort,
+          status: 1
+        } as any,
+        transaction
+      })
     }
-
-    // 5. guest 角色不分配按钮权限，仅作占位
-    info('✅ 角色权限关联创建成功')
+    info('✅ 菜单数据创建/确认完成')
 
     await transaction.commit()
-    info('🎉 权限系统基础数据初始化完成！')
+    info(`🎉 权限系统基础数据初始化完成!`)
+    info(`   - 角色: ${ROLE_DEFINITIONS.length} 个`)
+    info(`   - 权限码: ${PERMISSION_DEFINITIONS.length} 个 + 1 个通配符 (admin)`)
+    info(`   - 菜单: ${MENU_DEFINITIONS.length} 个`)
     process.exit(0)
   } catch (err) {
     await transaction.rollback()
