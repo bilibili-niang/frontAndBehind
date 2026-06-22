@@ -1,0 +1,50 @@
+/*
+ * 组件测试页样式
+ * 按 row 展示 button 组合,使用 CSS 变量与项目风格一致
+ */
+.components-test {
+  padding: 24px;
+  background: var(--ice-color-bg-200);
+  min-height: 100%;
+
+  &__heading {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-base);
+    margin-bottom: 24px;
+  }
+
+  &__title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-base);
+    margin: 24px 0 12px;
+    padding-left: var(--spacing-md);
+    border-left: 3px solid var(--ice-color-primary);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    padding: 12px var(--spacing-md);
+    margin-bottom: 8px;
+    background: var(--ice-color-bg-300);
+    border-radius: var(--radius-md);
+    box-shadow: var(--ui-shadow-soft);
+    gap: var(--spacing-md);
+
+    &-label {
+      flex: 0 0 140px;
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+    }
+
+    &-buttons {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+  }
+}

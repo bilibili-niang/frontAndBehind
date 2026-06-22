@@ -40,8 +40,8 @@
 ## 2. 语言与边界
 
 - 默认**中文**输出
-- 本仓库包含三块独立工作区：`backend/`（后端）、`admin/`（Vue monorepo）、`mini-app/`（Taro monorepo）
-- `admin/` 与 `mini-app/` 各自有 `pnpm-workspace.yaml`，**优先在各自目录执行命令**
+- 本仓库包含三块独立工作区：`backend/`（后端）、`frontApps/`（Vue monorepo）、`mini-app/`（Taro monorepo）
+- `frontApps/` 与 `mini-app/` 各自有 `pnpm-workspace.yaml`，**优先在各自目录执行命令**
 
 ---
 
@@ -49,46 +49,66 @@
 
 | 工作区 | 主应用 | 入口 |
 |--------|--------|------|
-| 后端 | `backend/apps/koa-api` | `src/main.ts`（先 `initDatabase()`） |
-| 管理后台 | `admin/apps/admin`（`@pkg/admin`） | Vite dev |
-| 文件管理 | `admin/apps/file-manager`（`@pkg/file-manager`） | Vite dev |
-| 文件管理本地服务 | `backend/apps/file-manager-server` | - |
-| 小程序 | `mini-app/apps/yesong`（`@pkg/yesong`） | Taro dev |
+| Admin 后端 | `backend/apps/crossPlatformBackend`（`@pkg/koa-api`） | `src/main.ts`（先 `initDatabase()`） |
+| 文件管理后端 | `backend/apps/fileManagerServer`（`@pkg/file-manager-server`） | - |
+| 管理后台前端 | `frontApps/apps/admin`（`@pkg/admin`） | Vite dev |
+| 文件管理前端 | `frontApps/apps/file-manager`（`@pkg/file-manager`） | Vite dev |
+| 小程序 | `mini-app/apps/admin`（`@pkg/admin`） | Taro dev |
 
 ---
 
 ## 4. 常用命令
 
 ### 根目录
-- `pnpm backend:dev` / `pnpm backend:prod`
-- `pnpm admin:dev` / `pnpm admin:build:test` / `pnpm admin:build:prod`
-- `pnpm file-manager:dev` / `pnpm file-manager:build`
-- `pnpm api:test:all` — 全部 API 冒烟测试
+```bash
+# Admin 项目
+pnpm adminBackend:dev        # Admin 后端（Koa API）
+pnpm adminBackend:prod       # Admin 后端生产构建
+pnpm adminFront:dev          # Admin 前端
+pnpm adminFront:build:test   # Admin 前端测试环境构建
+pnpm adminFront:build:prod   # Admin 前端生产构建
+pnpm adminMini:build:h5      # 小程序 H5 构建
+pnpm adminMini:build:weapp   # 小程序微信端构建
 
-### backend/apps/koa-api
-- `pnpm dev` / `pnpm prod` / `pnpm build` / `pnpm lint` / `pnpm typecheck` / `pnpm test`
-- `pnpm db:migrate` / `pnpm db:seed`
-- `test:e2e` / `test:smoke` 依赖 `.env` 与已运行服务
+# FileManager 项目
+pnpm fileManagerBackend:dev   # 文件管理后端
+pnpm fileManagerFront:dev     # 文件管理前端
+pnpm fileManagerFront:build   # 文件管理前端构建
 
-### admin/apps/admin
-- `pnpm dev` / `pnpm build` / `pnpm build-test` / `pnpm type-check` / `pnpm test:unit`
-- `pnpm lint` 自带 `--fix`，**会直接修改文件**
+# 工具
+pnpm api:test:all             # 全部 API 冒烟测试
+```
 
-### admin/apps/file-manager
-- `pnpm fileManage:dev` / `pnpm fileManage:dev:electron` / `pnpm build`
+### backend/
+```bash
+pnpm adminBackend:dev         # Admin 后端开发
+pnpm adminBackend:lint        # Admin 后端 lint
+pnpm adminBackend:typecheck   # Admin 后端类型检查
+pnpm fileManagerBackend:dev   # 文件管理后端开发
+```
 
-### mini-app
-- 根目录仅提供：`build:yesong:h5`、`build:yesong:weapp`
-- 日常开发在 `mini-app/apps/yesong` 执行：`pnpm dev:weapp` / `pnpm dev:h5`
+### frontApps/apps/admin
+```bash
+pnpm dev          # 开发
+pnpm build        # 构建
+pnpm build-test   # 测试环境构建
+pnpm type-check   # 类型检查
+pnpm lint         # lint（自带 --fix，会直接修改文件）
+```
+
+### mini-app/apps/admin
+```bash
+pnpm dev:h5       # H5 开发
+pnpm dev:weapp    # 微信小程序开发
+```
 
 ---
 
 ## 5. CI 与部署注意
 
 - 当前仓库**未统一配置根级 GitHub Actions**
-- `admin/.gitlab-ci.yml` 仅在 `test` 分支触发，仅 `apps/admin/**` 或 `packages/**` 变更时执行
-- CI 使用 Node 18.20.5，需设置 `TAILWIND_DISABLE_OXIDE=1`
-- `backend/apps/file-manager-server/src/data/superutils.db` 为本地数据库，**禁止提交**
+- `frontApps/` 有 `.gitlab-ci.yml`，CI 使用 Node 18.20.5，需设置 `TAILWIND_DISABLE_OXIDE=1`
+- `backend/apps/fileManagerServer/src/data/superutils.db` 为本地数据库，**禁止提交**
 
 ---
 
@@ -98,8 +118,8 @@
 
 | 级别 | 存放位置 | 抽离阈值 |
 |------|---------|---------|
-| 基础 UI 组件（无业务） | `admin/packages/ui/src/components/` | 2+ 项目使用 |
-| 业务通用组件 | `admin/packages/core/src/components/` | 3+ 页面使用 |
+| 基础 UI 组件（无业务） | `frontApps/packages/ui/src/components/` | 2+ 项目使用 |
+| 业务通用组件 | `frontApps/packages/core/src/components/` | 3+ 页面使用 |
 | 页面组件 | `apps/xxx/src/views/xxx/components/` | 不抽离 |
 
 详细决策树见 `skills/component-extract/SKILL.md`。
@@ -176,7 +196,7 @@ RESTful API 规范。详见 `skills/backend-response-contract/SKILL.md`。
 
 ## 7. 后端核心规则
 
-### 7.1 分层（file-manager-server）
+### 7.1 分层（fileManagerServer）
 
 ```
 Router → Controller → Service → Repository
@@ -193,7 +213,7 @@ Router → Controller → Service → Repository
 
 统一 `{ code, success, msg, data }`，列表接口 `data` 必须含 `records/total/current/size`，缺一不可。详见 `skills/backend-response-contract/SKILL.md`。
 
-### 7.3 业务域（file-manager-server）
+### 7.3 业务域（fileManagerServer）
 
 - `file-index`：文件索引、分类查询、统计、清理
 - `file-content-search`：内容索引、全文检索
@@ -201,6 +221,13 @@ Router → Controller → Service → Repository
 - `tools`：计算器、二维码、倒计时
 - `api-docs-mock`：API 文档与 mock 路由
 - `app-config`：`window_state` / `app_config` / `file_open_config`
+
+### 7.4 crossPlatformBackend（Admin 后端）
+
+- 技术栈：Koa 2.x + Sequelize + MySQL
+- 使用 `koa-swagger-decorator` 装饰器路由
+- 中间件链顺序固定，详见 `CLAUDE.md` 的"后端中间件链"
+- 双 Token 机制：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT），前端自动注入
 
 ---
 
@@ -211,10 +238,11 @@ Router → Controller → Service → Repository
 - `@behind/utils`：全局错误处理等工具
 - 业务语义代码（qrcode/countdown/mock）**禁止**进入通用包，**禁止**循环依赖
 
-### admin/packages
-- `@pkg/core`：useSearchTable / useTableAction / useModal
-- `@pkg/ui`：UI 组件包 / `@pkg/styles`：样式系统 / `@pkg/config`：配置 / `@pkg/utils`：工具
+### frontApps/packages
+- `@pkg/core`：useSearchTable / useTableAction / useModal / 路由注册 / 权限指令
+- `@pkg/ui`：UI 组件包（ICE UI） / `@pkg/styles`：样式系统 / `@pkg/config`：配置 / `@pkg/utils`：工具
 - `@pkg/jsf`：JSON Schema Form / `@pkg/resume`：简历 / `@pkg/debug`：调试 / `@pkg/file-utils`：文件工具
+- `@pkg/decoration`：装修系统 / `@pkg/markdown`：Markdown 处理
 
 ### mini-app/packages
 - `@pkg/core` / `@pkg/ui` / `@pkg/styles` / `@pkg/utils` / `@pkg/config` / `@pkg/deck` / `@pkg/survey` / `@pkg/shared`
@@ -237,7 +265,7 @@ Router → Controller → Service → Repository
 
 - **所有测试文件必须放在 `.test/` 目录下**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
-- 例：`.test/admin/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
+- 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
 - **禁止**在 `src/`、`components/`、`views/` 等业务目录中放置测试文件
 
 ### 10.2 调试输出
@@ -258,13 +286,13 @@ Router → Controller → Service → Repository
 
 ## 11. 环境变量
 
-### backend/apps/koa-api/.env（必需）
+### backend/apps/crossPlatformBackend/.env（必需）
 - `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`
 
-### admin/apps/admin/.env（可选）
+### frontApps/apps/admin/.env（可选）
 - `VITE_APP_NAME`、`VITE_APP_PROXY_TARGET`、`VITE_TENCENT_MAP_KEY`、`VITE_TINYMCE_API_KEY`、`VITE_APP_SCENE`、`VITE_APP_REQUEST_BASE_URL`
 
-### mini-app/apps/yesong/.env（可选）
+### mini-app/apps/admin/.env（可选）
 - `TARO_APP_REQUEST_PROXY_TARGET`
 
 ---
@@ -326,6 +354,7 @@ skills/
 | `commit-message` | 提交/commit | git commit 前 |
 | `bug-investigation` | 这个 bug/复现/为什么报错 | 复杂 bug 调查 |
 | `ide-compatibility` | Trae 报错/Claude 报错 | 工具平台问题 |
+| `glassmorphism-dev` | 毛玻璃/磨砂/backdrop-filter/Glass | 磨砂玻璃拟态效果开发 |
 
 ---
 

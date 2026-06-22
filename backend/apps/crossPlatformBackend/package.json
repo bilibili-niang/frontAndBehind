@@ -17,7 +17,7 @@
     "adminBackend:build": "tsc",
     "adminBackend:build:clean": "rimraf dist && tsc",
     "========== 测试命令 ==========": "",
-    "adminBackend:test": "cross-env NODE_ENV=test dotenv -e .env jest",
+    "adminBackend:test": "cross-env NODE_ENV=test dotenv -e .env tsx --test ../../.test/crossPlatformBackend/unit/middleware/cors.test.ts ../../.test/crossPlatformBackend/unit/middleware/errorHandler.test.ts ../../.test/crossPlatformBackend/unit/middleware/rateLimit.test.ts ../../.test/crossPlatformBackend/unit/middleware/jwtMiddleware.test.ts",
     "adminBackend:test:e2e": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-e2e.ts",
     "adminBackend:test:smoke": "cross-env NODE_ENV=local dotenv -e .env ts-node ./scripts/swagger-smoke-test.ts",
     "========== 代码质量命令 ==========": "",

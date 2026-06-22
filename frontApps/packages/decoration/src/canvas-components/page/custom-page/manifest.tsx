@@ -1,7 +1,6 @@
 import { Schema } from '@pkg/jsf'
 import NavigatorSelector from '../../../views/editor/configure/navigator-selector'
 import { ImageDefine } from '@pkg/core'
-import mapCenter from './mapCenter'
 import { Icon, Switch } from '@pkg/ui'
 import useCanvasStore from '../../../stores/canvas/index'
 import useEditorStore from '../../../stores/editor'
@@ -277,10 +276,11 @@ export default {
             widget: 'suite',
             condition: (r) => r.permission?.type === 'location',
             properties: {
+              // 地图中心点 widget (W_MapCenter) 已下架（2026-06-22 移除 antv 阶段 C），
+              // 字段保留以便兼容历史已发布页面的 schema 数据
               center: {
                 title: '地图中心点',
-                type: 'object',
-                widget: mapCenter
+                type: 'object'
               }
             }
           },

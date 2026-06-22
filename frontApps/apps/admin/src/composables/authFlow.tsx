@@ -60,6 +60,8 @@ function ensureModal() {
       if (res.success) {
         const { token, userInfo } = res.data
         auth.setAuth(token, userInfo)
+        // 初始化权限数据（异步，不阻塞登录流程）
+        auth.initPermission().catch(() => { /* 权限初始化失败不阻塞 */ })
         pendingUserName.value = ''
         // 同步更新 core 包中的 userStore，确保头像区域立即显示
         try {

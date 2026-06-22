@@ -8,5 +8,6 @@ export const routeMeta: RouteMeta = {
   title: '装修列表',
   keepAlive: true,
   order: 9,
-  hideInMenu: true
+  hideInMenu: true,
+  permission: 'decorate:list'
 }
