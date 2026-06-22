@@ -6,6 +6,7 @@ import dataPermissionRouter from './dataPermission'
 import decorateRouter from './decorate'
 import fakeApiRouter from './fakeApi'
 import iconsRouter from './icons'
+import menuRouter from './menu'
 import navigationRouter from './navigation'
 import permissionRouter from './permission'
 import resumeRouter from './resume'
@@ -28,6 +29,7 @@ const routers = [
   decorateRouter,
   fakeApiRouter,
   iconsRouter,
+  menuRouter,
   navigationRouter,
   permissionRouter,
   resumeRouter,

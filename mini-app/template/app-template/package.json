@@ -1,7 +1,7 @@
 {
   "name": "@pkg/{{name}}",
   "version": "1.0.0",
-  "private": true",
+  "private": true,
   "description": "小程序应用模板 - Taro + Vue 3",
   "templateInfo": {
     "name": "vue3-pinia",

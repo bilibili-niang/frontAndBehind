@@ -16,9 +16,6 @@
     "start:fileManager": "pnpm fileManagerFront:dev"
   },
   "dependencies": {
-    "@antv/l7": "^2.22.0",
-    "@antv/l7-draw": "^3.1.4",
-    "@antv/l7-maps": "^2.22.0",
     "@pkg/config": "workspace:*",
     "@pkg/core": "workspace:*",
     "@pkg/decoration": "workspace:*",

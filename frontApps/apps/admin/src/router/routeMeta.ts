@@ -19,6 +19,8 @@ export interface RouteMeta {
   purePage?: boolean
   /** 可选的路由重定向，留空字符串时默认跳至该目录首个子路由 */
   redirect?: string
+  /** 路由所需的权限标识（用于路由守卫鉴权）；缺省则视为公开页面 */
+  permission?: string
 }
 
 // 可选的辅助函数，提供类型提示与常量导出

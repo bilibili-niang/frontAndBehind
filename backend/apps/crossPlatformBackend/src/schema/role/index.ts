@@ -8,8 +8,7 @@ import BaseModel from '@/schema/baseModel'
 @Table({
   tableName: 'roles',
   paranoid: true,
-  comment: '角色表',
-  alter: false
+  comment: '角色表'
 })
 export default class Role extends BaseModel {
   @Column({

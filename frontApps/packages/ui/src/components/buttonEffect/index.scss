@@ -3,8 +3,6 @@
    移除伪元素，提升性能
    ============================================ */
 
-@use 'sass:map';
-
 // 渐变配色映射
 $gradient-maps: (
   blue: (
@@ -142,7 +140,7 @@ $gradient-maps: (
 /* 生成各渐变类型的样式 */
 @each $name, $colors in $gradient-maps {
   .button-effect--#{'' + $name} {
-    background: linear-gradient(135deg, #{map.get($colors, start)}, #{map.get($colors, end)});
+    background: linear-gradient(135deg, #{map-get($colors, start)}, #{map-get($colors, end)});
 
     &:hover {
       // 使用透明色，避免 Sass 弃用警告

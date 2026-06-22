@@ -1,0 +1,69 @@
+.test-page {
+  padding: 24px;
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  &__card {
+    display: flex;
+    align-items: center;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--ice-color-bg-300);
+    box-shadow: var(--ui-shadow-soft);
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: var(--ice-color-bg-200);
+      box-shadow: var(--ui-shadow-soft-hover);
+      transform: translateY(-2px);
+    }
+  }
+
+  &__card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--ice-color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    :deep(.ice-icon) {
+      color: #fff;
+      font-size: 24px;
+    }
+  }
+
+  &__card-content {
+    flex: 1;
+    margin-left: 16px;
+    min-width: 0;
+  }
+
+  &__card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-base);
+    margin: 0 0 4px;
+  }
+
+  &__card-desc {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  &__card-arrow {
+    flex-shrink: 0;
+    color: var(--color-text-disabled);
+
+    :deep(.ice-icon) {
+      font-size: 16px;
+    }
+  }
+}

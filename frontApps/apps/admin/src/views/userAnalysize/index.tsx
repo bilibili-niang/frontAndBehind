@@ -5,5 +5,6 @@ export const routeMeta: RouteMeta = {
   title: '用户分析',
   redirect: '',
   order: 3,
-  hideInMenu: true
+  hideInMenu: true,
+  permission: 'user:list'
 }

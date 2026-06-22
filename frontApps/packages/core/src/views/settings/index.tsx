@@ -8,6 +8,9 @@ import './style.dark.scss'
 import Appearance from './appearance'
 import About from './about'
 import User from './user'
+import LoginLog from './login-log'
+import RiskAlert from './risk-alert'
+import OperateLog from './operate-log'
 import { PREFIX_CLS } from '@pkg/config'
 
 export default defineComponent({
@@ -18,7 +21,10 @@ export default defineComponent({
 
     const menus = [
       { key: 'appearance', name: '外观', icon: 'theme', render: <Appearance /> },
-      { key: 'user', name: '用户', icon: 'people-top-card', render: <User /> }
+      { key: 'user', name: '用户', icon: 'people-top-card', render: <User /> },
+      { key: 'login-log', name: '登录日志', icon: 'login', render: <LoginLog /> },
+      { key: 'risk-alert', name: '风险告警', icon: 'warning', render: <RiskAlert /> },
+      { key: 'operate-log', name: '操作日志', icon: 'history', render: <OperateLog /> }
     ]
 
     const currentKey = computed(() => {
@@ -31,7 +37,7 @@ export default defineComponent({
     return () => {
       return (
         <Modal
-          width={948}
+          width={1080}
           open={settingsVisible.value}
           maskClosable={true}
           footer={null}
