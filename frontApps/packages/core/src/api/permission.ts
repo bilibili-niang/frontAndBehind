@@ -1,5 +1,4 @@
 import request from './request'
-import type { MenuTreeNode } from '../stores/permission'
 
 const requestData = <T>(config: any): Promise<T> => {
   return request<T>(config).then((res: any) => res?.data as T)
@@ -38,31 +37,11 @@ export interface Role {
 }
 
 /**
- * 菜单
- */
-export interface Menu {
-  id: string
-  name: string
-  path: string
-  component: string
-  icon: string
-  permission: string
-  parentId?: string
-  sort: number
-  hidden: boolean
-  keepAlive: boolean
-  status: number
-  createdAt: string
-  updatedAt: string
-}
-
-/**
  * 用户权限信息
  */
 export interface UserPermissionInfo {
   roles: string[]
   permissions: string[]
-  menus: MenuTreeNode[]
 }
 
 /**
@@ -115,38 +94,6 @@ export interface UpdateRoleData {
   isDefault?: boolean
   dataScope?: number
   permissionIds?: string[]
-}
-
-/**
- * 创建菜单数据
- */
-export interface CreateMenuData {
-  name: string
-  path?: string
-  component?: string
-  icon?: string
-  permission?: string
-  parentId?: string
-  sort?: number
-  hidden?: boolean
-  keepAlive?: boolean
-  status?: number
-}
-
-/**
- * 更新菜单数据
- */
-export interface UpdateMenuData {
-  name?: string
-  path?: string
-  component?: string
-  icon?: string
-  permission?: string
-  parentId?: string
-  sort?: number
-  hidden?: boolean
-  keepAlive?: boolean
-  status?: number
 }
 
 /**
@@ -306,58 +253,6 @@ export const assignPermissionsToRole = (data: AssignPermissionData): Promise<voi
 export const getRolePermissions = (roleId: string): Promise<Permission[]> => {
   return requestData({
     url: `/api/role/permission/${roleId}`,
-    method: 'get'
-  })
-}
-
-/**
- * 获取菜单列表
- */
-export const getMenuList = (): Promise<Menu[]> => {
-  return requestData({
-    url: '/api/menu/list',
-    method: 'get'
-  })
-}
-
-/**
- * 创建菜单
- */
-export const createMenu = (data: CreateMenuData): Promise<Menu> => {
-  return requestData({
-    url: '/api/menu/create',
-    method: 'post',
-    data
-  })
-}
-
-/**
- * 更新菜单
- */
-export const updateMenu = (id: string, data: UpdateMenuData): Promise<Menu> => {
-  return requestData({
-    url: `/api/menu/update/${id}`,
-    method: 'put',
-    data
-  })
-}
-
-/**
- * 删除菜单
- */
-export const deleteMenu = (id: string): Promise<void> => {
-  return requestData({
-    url: `/api/menu/delete/${id}`,
-    method: 'delete'
-  })
-}
-
-/**
- * 获取当前用户菜单
- */
-export const getCurrentUserMenus = (): Promise<MenuTreeNode[]> => {
-  return requestData({
-    url: '/api/menu/current',
     method: 'get'
   })
 }

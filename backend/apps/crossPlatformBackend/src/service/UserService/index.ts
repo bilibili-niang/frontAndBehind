@@ -1,4 +1,6 @@
 import { userRepository, FindUserCriteria } from '@/repository/UserRepository'
+import { userRoleRepository } from '@/repository/UserRoleRepository'
+import { roleRepository } from '@/repository/RoleRepository'
 import { permissionService, UserPermissionInfo } from '@/service/PermissionService'
 import { jwtEncryption } from '@behind/utils'
 import { UserInfo } from '@/types'
@@ -357,10 +359,44 @@ export class UserService {
    * 获取用户列表
    * @param current 当前页
    * @param size 每页大小
-   * @returns 分页结果
+   * @returns 分页结果（每条记录附加 roles 字段）
    */
   async getUserList(current: number, size: number) {
-    return await userRepository.findUserList(current, size)
+    const result = await userRepository.findUserList(current, size)
+
+    // 为每条用户记录聚合角色信息
+    if (result.records && result.records.length > 0) {
+      const userIds = result.records.map(u => u.id)
+
+      // 1. 批量查询所有这些用户的角色关联
+      const allUserRoles = await userRoleRepository.findByUserIds(userIds)
+
+      // 2. 按 userId 分组
+      const userRolesMap = new Map<string, string[]>()
+      for (const ur of allUserRoles) {
+        if (!userRolesMap.has(ur.userId)) {
+          userRolesMap.set(ur.userId, [])
+        }
+        userRolesMap.get(ur.userId)!.push(ur.roleId)
+      }
+
+      // 3. 批量查询角色详情
+      const allRoleIds = [...new Set(allUserRoles.map(ur => ur.roleId))]
+      let roleMap = new Map<string, any>()
+      if (allRoleIds.length > 0) {
+        const roles = await roleRepository.findByIds(allRoleIds)
+        roleMap = new Map(roles.map(r => [r.id, r]))
+      }
+
+      // 4. 附加到每条记录（使用 setDataValue 确保 toJSON 序列化时保留）
+      for (const record of result.records) {
+        const roleIds = userRolesMap.get(record.id) || []
+        const roles = roleIds.map(rid => roleMap.get(rid)).filter(Boolean)
+        record.setDataValue('roles', roles)
+      }
+    }
+
+    return result
   }
 
   /**

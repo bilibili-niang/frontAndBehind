@@ -1,6 +1,6 @@
 /**
  * RBAC 权限系统数据库初始化脚本
- * 创建角色、权限、菜单相关表
+ * 创建角色、权限相关表
  */
 
 import { addAliases } from 'module-alias'
@@ -88,31 +88,6 @@ async function initPermissionTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户角色关联表'
     `)
     info('✅ user_roles 表创建成功')
-
-    // 5. 创建 menus 表
-    await sequelize.query(`
-      CREATE TABLE IF NOT EXISTS menus (
-        id VARCHAR(36) PRIMARY KEY COMMENT '主键 UUID',
-        name VARCHAR(100) NOT NULL COMMENT '菜单名称',
-        path VARCHAR(200) COMMENT '路由路径',
-        component VARCHAR(200) COMMENT '组件路径',
-        icon VARCHAR(50) COMMENT '图标',
-        permission VARCHAR(100) COMMENT '关联权限标识',
-        parent_id VARCHAR(36) COMMENT '父菜单ID',
-        sort INT DEFAULT 0 COMMENT '排序',
-        hidden TINYINT DEFAULT 0 COMMENT '是否隐藏：0-否 1-是',
-        keep_alive TINYINT DEFAULT 0 COMMENT '是否缓存：0-否 1-是',
-        status TINYINT DEFAULT 1 COMMENT '状态：0-禁用 1-启用',
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_parent_id (parent_id),
-        INDEX idx_permission (permission),
-        INDEX idx_status (status),
-        INDEX idx_sort (sort),
-        FOREIGN KEY (parent_id) REFERENCES menus(id) ON DELETE SET NULL
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='菜单表'
-    `)
-    info('✅ menus 表创建成功')
 
     info('🎉 权限系统数据库表初始化完成！')
     process.exit(0)
