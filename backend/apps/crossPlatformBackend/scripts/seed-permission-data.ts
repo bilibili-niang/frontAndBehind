@@ -1,6 +1,6 @@
 /**
  * RBAC 权限系统基础数据初始化
- * 创建默认角色、权限和菜单
+ * 创建默认角色、权限
  */
 
 import { sequelize } from '../src/config/db'
@@ -30,28 +30,17 @@ async function seedPermissionData() {
     )
     info('✅ 默认角色创建成功')
 
-    // 2. 创建权限（菜单权限）
+    // 2. 创建权限（按钮/操作权限）
     const permissions = [
-      // 仪表盘
-      { id: uuidv4(), name: 'menu:dashboard', displayName: '仪表盘', type: 'menu', resource: 'dashboard', action: 'view', sort: 1 },
-
       // 用户管理
-      { id: uuidv4(), name: 'menu:user', displayName: '用户管理', type: 'menu', resource: 'user', action: 'view', sort: 2 },
       { id: uuidv4(), name: 'button:user:create', displayName: '创建用户', type: 'button', resource: 'user', action: 'create', sort: 1 },
       { id: uuidv4(), name: 'button:user:update', displayName: '更新用户', type: 'button', resource: 'user', action: 'update', sort: 2 },
       { id: uuidv4(), name: 'button:user:delete', displayName: '删除用户', type: 'button', resource: 'user', action: 'delete', sort: 3 },
 
       // 角色管理
-      { id: uuidv4(), name: 'menu:role', displayName: '角色管理', type: 'menu', resource: 'role', action: 'view', sort: 3 },
       { id: uuidv4(), name: 'button:role:create', displayName: '创建角色', type: 'button', resource: 'role', action: 'create', sort: 1 },
       { id: uuidv4(), name: 'button:role:update', displayName: '更新角色', type: 'button', resource: 'role', action: 'update', sort: 2 },
       { id: uuidv4(), name: 'button:role:delete', displayName: '删除角色', type: 'button', resource: 'role', action: 'delete', sort: 3 },
-
-      // 权限管理
-      { id: uuidv4(), name: 'menu:permission', displayName: '权限管理', type: 'menu', resource: 'permission', action: 'view', sort: 4 },
-
-      // 菜单管理
-      { id: uuidv4(), name: 'menu:menu', displayName: '菜单管理', type: 'menu', resource: 'menu', action: 'view', sort: 5 },
     ]
 
     for (const perm of permissions) {
@@ -76,10 +65,8 @@ async function seedPermissionData() {
       )
     }
 
-    // 4. 为 user 角色分配基础权限（不包括角色、权限、菜单管理）
+    // 4. 为 user 角色分配基础按钮权限（用户管理相关）
     const userPermissions = permissions.filter(p =>
-      p.name === 'menu:dashboard' ||
-      p.name === 'menu:user' ||
       p.name.startsWith('button:user:')
     )
     for (const perm of userPermissions) {
@@ -92,41 +79,8 @@ async function seedPermissionData() {
       )
     }
 
-    // 5. 为 guest 角色分配只读权限
-    const guestPermissions = permissions.filter(p =>
-      p.name === 'menu:dashboard' ||
-      p.name === 'menu:user'
-    )
-    for (const perm of guestPermissions) {
-      await sequelize.query(
-        `INSERT INTO role_permissions (id, role_id, permission_id) VALUES (?, ?, ?)`,
-        {
-          replacements: [uuidv4(), guestRoleId, perm.id],
-          transaction
-        }
-      )
-    }
+    // 5. guest 角色不分配按钮权限，仅作占位
     info('✅ 角色权限关联创建成功')
-
-    // 6. 创建菜单
-    const menus = [
-      { id: uuidv4(), name: '仪表盘', path: '/dashboard', component: 'Dashboard', icon: 'DashboardOutlined', permission: 'menu:dashboard', sort: 1 },
-      { id: uuidv4(), name: '用户管理', path: '/user', component: 'User', icon: 'UserOutlined', permission: 'menu:user', sort: 2 },
-      { id: uuidv4(), name: '角色管理', path: '/role', component: 'Role', icon: 'TeamOutlined', permission: 'menu:role', sort: 3 },
-      { id: uuidv4(), name: '权限管理', path: '/permission', component: 'Permission', icon: 'SafetyOutlined', permission: 'menu:permission', sort: 4 },
-      { id: uuidv4(), name: '菜单管理', path: '/menu', component: 'Menu', icon: 'MenuOutlined', permission: 'menu:menu', sort: 5 },
-    ]
-
-    for (const menu of menus) {
-      await sequelize.query(
-        `INSERT INTO menus (id, name, path, component, icon, permission, sort) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        {
-          replacements: [menu.id, menu.name, menu.path, menu.component, menu.icon, menu.permission, menu.sort],
-          transaction
-        }
-      )
-    }
-    info('✅ 菜单数据创建成功')
 
     await transaction.commit()
     info('🎉 权限系统基础数据初始化完成！')

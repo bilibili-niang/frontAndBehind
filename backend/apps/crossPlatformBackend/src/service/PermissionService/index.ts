@@ -2,10 +2,8 @@ import { roleRepository } from '@/repository/RoleRepository'
 import { permissionRepository } from '@/repository/PermissionRepository'
 import { rolePermissionRepository } from '@/repository/RolePermissionRepository'
 import { userRoleRepository } from '@/repository/UserRoleRepository'
-import { menuRepository } from '@/repository/MenuRepository'
 import Role from '@/schema/role'
 import Permission from '@/schema/permission'
-import Menu from '@/schema/menu'
 import { debug, error } from '@/config/log4j'
 import type { StandardPaginationResult, PaginationResult } from '@/types/common'
 
@@ -15,23 +13,6 @@ import type { StandardPaginationResult, PaginationResult } from '@/types/common'
 export interface UserPermissionInfo {
   roles: string[]
   permissions: string[]
-  menus: MenuTreeNode[]
-}
-
-/**
- * 菜单树节点
- */
-export interface MenuTreeNode {
-  id: string
-  name: string
-  path: string
-  component: string
-  icon: string
-  permission: string
-  sort: number
-  hidden: boolean
-  keepAlive: boolean
-  children: MenuTreeNode[]
 }
 
 /**
@@ -74,22 +55,6 @@ export interface CreatePermissionData {
 }
 
 /**
- * 创建菜单数据
- */
-export interface CreateMenuData {
-  name: string
-  path?: string
-  component?: string
-  icon?: string
-  permission?: string
-  parentId?: string
-  sort?: number
-  hidden?: boolean
-  keepAlive?: boolean
-  status?: number
-}
-
-/**
  * 权限服务
  * 负责权限相关的业务逻辑
  */
@@ -123,60 +88,10 @@ export class PermissionService {
     const permissions = await permissionRepository.findByIds(permissionIds)
     const permissionNames = permissions.map(p => p.name)
 
-    // 5. 获取用户菜单
-    const menus = await this.getUserMenus(permissionNames)
-
     return {
       roles: roles.map(r => r.name),
-      permissions: permissionNames,
-      menus
+      permissions: permissionNames
     }
-  }
-
-  /**
-   * 获取用户菜单树
-   * @param permissionNames 权限标识列表
-   * @returns 菜单树
-   */
-  async getUserMenus(permissionNames: string[]): Promise<MenuTreeNode[]> {
-    debug(`获取用户菜单: ${permissionNames.join(', ')}`)
-
-    // 获取有权限的菜单
-    const menus = await menuRepository.findByPermissions(permissionNames)
-
-    // 构建菜单树
-    return this.buildMenuTree(menus)
-  }
-
-  /**
-   * 构建菜单树
-   * @param menus 菜单列表
-   * @param parentId 父菜单ID
-   * @returns 菜单树节点列表
-   */
-  private buildMenuTree(menus: Menu[], parentId: string | null = null): MenuTreeNode[] {
-    const result: MenuTreeNode[] = []
-
-    for (const menu of menus) {
-      if (menu.parentId === parentId) {
-        const children = this.buildMenuTree(menus, menu.id)
-        result.push({
-          id: menu.id,
-          name: menu.name,
-          path: menu.path || '',
-          component: menu.component || '',
-          icon: menu.icon || '',
-          permission: menu.permission || '',
-          sort: menu.sort,
-          hidden: menu.hidden,
-          keepAlive: menu.keepAlive,
-          children
-        })
-      }
-    }
-
-    // 按排序值排序
-    return result.sort((a, b) => a.sort - b.sort)
   }
 
   /**
@@ -306,28 +221,6 @@ export class PermissionService {
   }
 
   /**
-   * 创建菜单
-   * @param data 菜单数据
-   * @returns 创建的菜单
-   */
-  async createMenu(data: CreateMenuData): Promise<Menu> {
-    debug(`创建菜单: ${data.name}`)
-
-    return await menuRepository.create({
-      name: data.name,
-      path: data.path || '',
-      component: data.component || '',
-      icon: data.icon || '',
-      permission: data.permission || '',
-      parentId: data.parentId || '',
-      sort: data.sort ?? 0,
-      hidden: data.hidden ?? false,
-      keepAlive: data.keepAlive ?? false,
-      status: data.status ?? 1
-    })
-  }
-
-  /**
    * 为用户分配角色
    * @param userId 用户ID
    * @param roleIds 角色ID列表
@@ -435,14 +328,6 @@ export class PermissionService {
    */
   async getAllPermissions(): Promise<Permission[]> {
     return await permissionRepository.findByCriteria({ status: 1 })
-  }
-
-  /**
-   * 获取所有菜单
-   * @returns 菜单列表
-   */
-  async getAllMenus(): Promise<Menu[]> {
-    return await menuRepository.findAllActive()
   }
 }
 

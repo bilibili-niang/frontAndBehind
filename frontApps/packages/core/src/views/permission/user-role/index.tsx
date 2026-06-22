@@ -150,8 +150,26 @@ export default defineComponent({
           },
           {
             title: "角色",
-            dataIndex: "roleId",
-            width: 80,
+            dataIndex: "roles",
+            width: 180,
+            customRender: ({ text }: { text: any[] }) => {
+              if (!text || text.length === 0) {
+                return <span class="role-cell-empty">-</span>;
+              }
+              // 显示前2个角色，超出的用 +N 表示
+              const visible = text.slice(0, 2);
+              const rest = text.length > 2 ? text.length - 2 : 0;
+              return (
+                <div class="role-tag-list">
+                  {visible.map((role: any) => (
+                    <Tag color="blue" key={role.id}>
+                      {role.displayName || role.name}
+                    </Tag>
+                  ))}
+                  {rest > 0 && <Tag class="role-more-tag">+{rest}</Tag>}
+                </div>
+              );
+            },
           },
           {
             title: "手机号",
