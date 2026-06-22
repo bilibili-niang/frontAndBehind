@@ -26,20 +26,10 @@ export function useAssignPermissionModal() {
         getRolePermissions(currentRoleId.value)
       ])
       allPermissions.value = perms
-      // 按 type 分组构建树
-      const menuPerms = perms.filter(p => p.type === 'menu')
+      // 按 type 分组构建树（菜单权限分组已下线，仅保留按钮权限）
       const buttonPerms = perms.filter(p => p.type === 'button')
 
       treeData.value = [
-        {
-          title: '菜单权限',
-          key: 'menu',
-          children: menuPerms.map(p => ({
-            title: p.displayName,
-            key: p.id,
-            type: p.type
-          }))
-        },
         {
           title: '按钮权限',
           key: 'button',
@@ -79,7 +69,7 @@ export function useAssignPermissionModal() {
     try {
       // 收集所有叶子节点的选中 key（不包括分组节点）
       const selectedIds = checkedKeys.value.filter(key =>
-        !['menu', 'button'].includes(key)
+        !['button'].includes(key)
       )
       await assignPermissionsToRole({
         roleId: currentRoleId.value,

@@ -21,6 +21,16 @@ export class UserRoleRepository extends BaseRepository<UserRole> {
   }
 
   /**
+   * 批量根据用户ID列表查找角色关联
+   * @param userIds 用户ID列表
+   * @returns 用户角色关联列表
+   */
+  async findByUserIds(userIds: string[]): Promise<UserRole[]> {
+    if (userIds.length === 0) return []
+    return await this.model.findAll({ where: { userId: { [Op.in]: userIds } } })
+  }
+
+  /**
    * 根据角色ID查找用户关联
    * @param roleId 角色ID
    * @returns 用户角色关联列表

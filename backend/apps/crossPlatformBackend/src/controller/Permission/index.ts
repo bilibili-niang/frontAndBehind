@@ -19,7 +19,7 @@ class PermissionController {
     path: '/permission/current',
     summary: '获取当前用户权限',
     tags: ['权限管理'],
-    description: '获取当前登录用户的权限列表和菜单'
+    description: '获取当前登录用户的权限列表'
   })
   @middlewares([jwtMust])
   async getCurrentPermissions(ctx: Context) {
