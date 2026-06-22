@@ -23,6 +23,7 @@ import Role from '@/schema/role'
 import Permission from '@/schema/permission'
 import UserRole from '@/schema/userRole'
 import RolePermission from '@/schema/rolePermission'
+import Menu from '@/schema/menu'
 import DataPermission from '@/schema/dataPermission'
 import { seedUserRoles } from './seed-user-roles'
 
@@ -63,6 +64,7 @@ const seq = new Sequelize(DATABASE_NAME, dbUser, dbPass, {
     Permission,
     UserRole,
     RolePermission,
+    Menu,
     DataPermission
   ],
   pool: {

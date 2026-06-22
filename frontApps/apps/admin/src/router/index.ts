@@ -1,7 +1,8 @@
 import MainLayout from '@/layouts/MainLayout'
 import {generatedChildrenRoutes} from './auto'
-import {registerRoutes, router} from '@pkg/core'
-// 移除登录判断拦截
+import {registerRoutes, router, usePermissionStore} from '@pkg/core'
+import { useAuthStore } from '@/store/auth'
+import { openLoginModal } from '@/composables/authFlow'
 
 const defaultRoutePath = '/landing'
 
@@ -23,6 +24,19 @@ if (testRoute) {
   router.addRoute(testRoute)
 }
 
+// 注册 403 错误页面（不通过 auto.ts 自动生成，避免被权限守卫拦截）
+router.addRoute({
+  path: '/403',
+  name: 'Error403',
+  component: () => import('@/views/error/403/index.tsx'),
+  meta: {
+    title: '403 无权访问',
+    requiresAuth: false,
+    hideInMenu: true,
+    order: 0
+  }
+})
+
 // 同步注册到核心路由存储（期望一个路由数组），供基础布局与侧边菜单解析
 registerRoutes([
   {
@@ -33,13 +47,43 @@ registerRoutes([
   } as any
 ])
 
-// 路由守卫：生产环境下拦截 test 路由，重定向至首页
+// 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
 router.beforeEach((to, _from, next) => {
+  // 1. 测试路由生产环境屏蔽（保留原有逻辑）
   if (import.meta.env.PROD && to.path.startsWith('/test')) {
     next({ path: '/', replace: true })
-  } else {
-    next()
+    return
   }
+
+  // 2. 权限路由过滤：meta.permission 缺失则视为公开页面
+  const requiredPermission = (to.meta as any)?.permission as string | undefined
+  if (!requiredPermission) {
+    next()
+    return
+  }
+
+  // 3. 先判断登录态：未登录 → 打开登录弹窗（区分 401/403 的关键）
+  const auth = useAuthStore()
+  if (!auth.isLogin) {
+    openLoginModal()
+    next({ path: defaultRoutePath, replace: true })
+    return
+  }
+
+  // 4. 权限 store 还没初始化完成（刚登录完 / 刷新页面），先放行一次
+  const permissionStore = usePermissionStore()
+  if (!permissionStore.isLoaded) {
+    next()
+    return
+  }
+
+  // 5. 已登录 + 权限已加载 → 真正校验权限
+  if (!permissionStore.hasPermission(requiredPermission)) {
+    next({ path: '/403', replace: true })
+    return
+  }
+
+  next()
 })
 export default router
 

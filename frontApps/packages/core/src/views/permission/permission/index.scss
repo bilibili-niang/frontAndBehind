@@ -1,0 +1,75 @@
+.perm-tree-card {
+  :deep(.ice-card-body) {
+    padding: 0;
+    height: calc(100vh - 120px);
+  }
+}
+
+.perm-tree-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.perm-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  border-bottom: 1px solid var(--color-border-split);
+  flex-shrink: 0;
+}
+
+.perm-tree-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-base);
+}
+
+.perm-tree-actions {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+}
+
+.perm-tree-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+
+  :deep(.ice-tree .ice-tree-treenode) {
+    padding: calc(var(--spacing) * 0.5) 0;
+
+    &:hover {
+      background: var(--ui-bg-hover);
+      border-radius: var(--radius-sm);
+    }
+  }
+}
+
+/* 树节点自定义渲染 */
+.perm-tree-node {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  width: 100%;
+}
+
+.perm-tree-node-name {
+  font-size: var(--text-sm);
+  color: var(--color-text-base);
+  flex-shrink: 0;
+}
+
+.perm-tree-node-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  flex-shrink: 0;
+}
+
+.perm-tree-node-resource {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+}

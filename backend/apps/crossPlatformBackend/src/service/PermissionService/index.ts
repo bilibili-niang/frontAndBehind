@@ -2,8 +2,10 @@ import { roleRepository } from '@/repository/RoleRepository'
 import { permissionRepository } from '@/repository/PermissionRepository'
 import { rolePermissionRepository } from '@/repository/RolePermissionRepository'
 import { userRoleRepository } from '@/repository/UserRoleRepository'
+import { menuRepository } from '@/repository/MenuRepository'
 import Role from '@/schema/role'
 import Permission from '@/schema/permission'
+import Menu from '@/schema/menu'
 import { debug, error } from '@/config/log4j'
 import type { StandardPaginationResult, PaginationResult } from '@/types/common'
 
@@ -13,6 +15,23 @@ import type { StandardPaginationResult, PaginationResult } from '@/types/common'
 export interface UserPermissionInfo {
   roles: string[]
   permissions: string[]
+  menus: MenuTreeNode[]
+}
+
+/**
+ * 菜单树节点
+ */
+export interface MenuTreeNode {
+  id: string
+  name: string
+  path: string
+  component: string
+  icon: string
+  permission: string
+  sort: number
+  hidden: boolean
+  keepAlive: boolean
+  children: MenuTreeNode[]
 }
 
 /**
@@ -55,6 +74,22 @@ export interface CreatePermissionData {
 }
 
 /**
+ * 创建菜单数据
+ */
+export interface CreateMenuData {
+  name: string
+  path?: string
+  component?: string
+  icon?: string
+  permission?: string
+  parentId?: string
+  sort?: number
+  hidden?: boolean
+  keepAlive?: boolean
+  status?: number
+}
+
+/**
  * 权限服务
  * 负责权限相关的业务逻辑
  */
@@ -71,14 +106,8 @@ export class PermissionService {
     const userRoles = await userRoleRepository.findByUserId(userId)
     const roleIds = userRoles.map(ur => ur.roleId)
 
-    // 2. 获取角色详情
-    const roles: Role[] = []
-    for (const roleId of roleIds) {
-      const role = await roleRepository.findById(roleId)
-      if (role) {
-        roles.push(role)
-      }
-    }
+    // 2. 获取角色详情（批量查询，避免 N+1）
+    const roles = roleIds.length > 0 ? await roleRepository.findByIds(roleIds) : []
 
     // 3. 获取角色权限
     const rolePermissions = await rolePermissionRepository.findByRoleIds(roleIds)
@@ -88,10 +117,60 @@ export class PermissionService {
     const permissions = await permissionRepository.findByIds(permissionIds)
     const permissionNames = permissions.map(p => p.name)
 
+    // 5. 获取用户菜单
+    const menus = await this.getUserMenus(permissionNames)
+
     return {
       roles: roles.map(r => r.name),
-      permissions: permissionNames
+      permissions: permissionNames,
+      menus
     }
+  }
+
+  /**
+   * 获取用户菜单树
+   * @param permissionNames 权限标识列表
+   * @returns 菜单树
+   */
+  async getUserMenus(permissionNames: string[]): Promise<MenuTreeNode[]> {
+    debug(`获取用户菜单: ${permissionNames.join(', ')}`)
+
+    // 获取有权限的菜单
+    const menus = await menuRepository.findByPermissions(permissionNames)
+
+    // 构建菜单树
+    return this.buildMenuTree(menus)
+  }
+
+  /**
+   * 构建菜单树
+   * @param menus 菜单列表
+   * @param parentId 父菜单ID
+   * @returns 菜单树节点列表
+   */
+  private buildMenuTree(menus: Menu[], parentId: string | null = null): MenuTreeNode[] {
+    const result: MenuTreeNode[] = []
+
+    for (const menu of menus) {
+      if (menu.parentId === parentId) {
+        const children = this.buildMenuTree(menus, menu.id)
+        result.push({
+          id: menu.id,
+          name: menu.name,
+          path: menu.path || '',
+          component: menu.component || '',
+          icon: menu.icon || '',
+          permission: menu.permission || '',
+          sort: menu.sort,
+          hidden: menu.hidden,
+          keepAlive: menu.keepAlive,
+          children
+        })
+      }
+    }
+
+    // 按排序值排序
+    return result.sort((a, b) => a.sort - b.sort)
   }
 
   /**
@@ -221,6 +300,28 @@ export class PermissionService {
   }
 
   /**
+   * 创建菜单
+   * @param data 菜单数据
+   * @returns 创建的菜单
+   */
+  async createMenu(data: CreateMenuData): Promise<Menu> {
+    debug(`创建菜单: ${data.name}`)
+
+    return await menuRepository.create({
+      name: data.name,
+      path: data.path || '',
+      component: data.component || '',
+      icon: data.icon || '',
+      permission: data.permission || '',
+      parentId: data.parentId || '',
+      sort: data.sort ?? 0,
+      hidden: data.hidden ?? false,
+      keepAlive: data.keepAlive ?? false,
+      status: data.status ?? 1
+    })
+  }
+
+  /**
    * 为用户分配角色
    * @param userId 用户ID
    * @param roleIds 角色ID列表
@@ -328,6 +429,71 @@ export class PermissionService {
    */
   async getAllPermissions(): Promise<Permission[]> {
     return await permissionRepository.findByCriteria({ status: 1 })
+  }
+
+  /**
+   * 根据用户ID获取可见权限码列表
+   * 仅返回该用户通过角色关联得到的权限码(name 列表)
+   * @param userId 用户ID
+   * @returns 权限码列表
+   */
+  async getPermissionsByUserId(userId: string): Promise<string[]> {
+    const userPermissions = await this.getUserPermissions(userId)
+    return userPermissions.permissions
+  }
+
+  /**
+   * 更新权限
+   * @param id 权限ID
+   * @param data 更新数据
+   * @returns 更新后的权限
+   */
+  async updatePermission(id: string, data: Partial<CreatePermissionData>): Promise<Permission | null> {
+    debug(`更新权限: ${id}`)
+
+    const updateData: any = {}
+    if (data.displayName !== undefined) updateData.displayName = data.displayName
+    if (data.type !== undefined) updateData.type = data.type
+    if (data.resource !== undefined) updateData.resource = data.resource
+    if (data.action !== undefined) updateData.action = data.action
+    if (data.parentId !== undefined) updateData.parentId = data.parentId
+    if (data.sort !== undefined) updateData.sort = data.sort
+    if (data.status !== undefined) updateData.status = data.status
+
+    await permissionRepository.update(id, updateData)
+    return await permissionRepository.findById(id)
+  }
+
+  /**
+   * 删除权限
+   * @param id 权限ID
+   * @returns 是否删除成功
+   */
+  async deletePermission(id: string): Promise<boolean> {
+    debug(`删除权限: ${id}`)
+
+    // 清理角色-权限关联（避免悬空引用）
+    const relatedRoles = await rolePermissionRepository.findByPermissionId(id)
+    const roleIds = [...new Set(relatedRoles.map(rp => rp.roleId))]
+    for (const roleId of roleIds) {
+      await rolePermissionRepository.deleteByRoleId(roleId)
+      // 重新创建该角色下除被删权限外的其它关联
+      const remain = relatedRoles.filter(rp => rp.roleId === roleId && rp.permissionId !== id)
+      if (remain.length > 0) {
+        await rolePermissionRepository.batchCreate(roleId, remain.map(rp => rp.permissionId))
+      }
+    }
+
+    const deleted = await permissionRepository.deleteById(id)
+    return deleted > 0
+  }
+
+  /**
+   * 获取所有菜单
+   * @returns 菜单列表
+   */
+  async getAllMenus(): Promise<Menu[]> {
+    return await menuRepository.findAllActive()
   }
 }
 
