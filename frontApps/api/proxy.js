@@ -46,6 +46,6 @@ module.exports = (req, res) => {
     }
   })
 
-  // 执行代理
-  proxy(req, res)
+  // 执行代理（v2 需要第三个参数 next）
+  proxy(req, res, () => {})
 }
