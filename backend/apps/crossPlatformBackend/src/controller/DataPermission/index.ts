@@ -53,7 +53,7 @@ class DataPermissionController {
     tags: ['数据权限管理'],
     description: '分页获取数据权限规则列表，支持按角色和资源类型筛选'
   })
-  @middlewares([jwtMust, permissionMust('button:data-permission:view')])
+  @middlewares([jwtMust, permissionMust('data-permission:view')])
   async getList(ctx: Context) {
     try {
       const { roleId, resourceType, page, size } = ctx.query as {
@@ -141,7 +141,7 @@ class DataPermissionController {
     tags: ['数据权限管理'],
     description: '为角色创建数据权限规则'
   })
-  @middlewares([jwtMust, permissionMust('button:data-permission:create')])
+  @middlewares([jwtMust, permissionMust('data-permission:create')])
   @body(CreateDataPermissionReq)
   async create(ctx: Context) {
     try {
@@ -176,7 +176,7 @@ class DataPermissionController {
     tags: ['数据权限管理'],
     description: '更新数据权限规则'
   })
-  @middlewares([jwtMust, permissionMust('button:data-permission:update')])
+  @middlewares([jwtMust, permissionMust('data-permission:update')])
   @body(UpdateDataPermissionReq)
   async update(ctx: Context) {
     try {
@@ -211,7 +211,7 @@ class DataPermissionController {
     tags: ['数据权限管理'],
     description: '删除数据权限规则'
   })
-  @middlewares([jwtMust, permissionMust('button:data-permission:delete')])
+  @middlewares([jwtMust, permissionMust('data-permission:delete')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.params

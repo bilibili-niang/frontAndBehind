@@ -15,7 +15,10 @@
     "========== 代码质量命令 ==========": "",
     "adminFront:typecheck": "vue-tsc --build --force",
     "adminFront:lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "adminFront:format": "prettier --write src/"
+    "adminFront:format": "prettier --write src/",
+    "========== SSG（Phase 4） ==========": "",
+    "ssg:local": "tsx scripts/ssg-cli.ts",
+    "ssg:build": "tsx scripts/ssg-cli.ts"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
@@ -74,10 +77,12 @@
     "eslint-plugin-vue": "^9.23.0",
     "lint-staged": "^15.2.2",
     "prettier": "^3.2.5",
+    "puppeteer-core": "^22.15.0",
     "typescript": "~5.3.3",
     "unplugin-auto-import": "^0.17.3",
     "unplugin-vue-components": "^0.26.0",
     "vite": "^5.2.0",
+    "vite-plugin-prerender": "1.0.8",
     "vite-plugin-pwa": "^0.17.4",
     "vitest": "^1.5.0",
     "vue-tsc": "^2.0.6"

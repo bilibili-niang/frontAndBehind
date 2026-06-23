@@ -1,4 +1,4 @@
-﻿import { body, routeConfig, z } from 'koa-swagger-decorator'
+﻿import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { decorateService } from '@/service/DecorateService'
@@ -11,6 +11,8 @@ import {
 } from '@/types/decorate'
 import { getErrorMessage } from '@/types/controller'
 import { normalizePositiveInt } from '@behind/common'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 
 class DecorateController {
   @routeConfig({
@@ -60,6 +62,7 @@ class DecorateController {
       })
     }
   })
+  @middlewares([jwtMust])
   async customizeList(ctx: Context) {
     try {
       const { size, page, name, scene, onlyDecorated } = ctx.parsed?.query as DecorateQuery
@@ -77,6 +80,7 @@ class DecorateController {
     summary: '创建自定义装修页面',
     tags: ['装修-自定义装修']
   })
+  @middlewares([jwtMust, permissionMust('decorate:create')])
   @body(z.object({
     scene: z.string(),
     title: z.string(),
@@ -108,6 +112,7 @@ class DecorateController {
     summary: '更新自定义装修页面',
     tags: ['装修-自定义装修']
   })
+  @middlewares([jwtMust, permissionMust('decorate:update')])
   @body(z.object({
     title: z.string().optional(),
     description: z.string().optional(),
@@ -149,6 +154,7 @@ class DecorateController {
       query: z.object({ id: z.string().nonempty() })
     }
   })
+  @middlewares([jwtMust])
   async detail(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as DecorateQuery
@@ -178,6 +184,7 @@ class DecorateController {
       query: z.object({ id: z.string().nonempty() })
     }
   })
+  @middlewares([jwtMust, permissionMust('decorate:delete')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as DecorateQuery

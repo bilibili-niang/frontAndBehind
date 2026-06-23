@@ -3,6 +3,7 @@ import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagg
 import { ctxBody } from '@behind/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import { shopService } from '@/service/ShopService'
 import { CreateShopReq, ShopCreateRes, ShopListRes, UpdateShopReq, ShopUpdateRes, DeleteShopQuery, ShopDeleteRes } from './type'
 
@@ -15,6 +16,7 @@ class ShopController {
    * 创建门店
    */
   @routeConfig({ method: 'post', path: '/shop/create', summary: '创建门店', tags: ['门店'] })
+  @middlewares([jwtMust, permissionMust('shop:create')])
   @body(CreateShopReq)
   @responses(ShopCreateRes)
   async create(ctx: Context, args: ParsedArgs<any>) {
@@ -36,6 +38,7 @@ class ShopController {
    * 更新门店
    */
   @routeConfig({ method: 'put', path: '/shop/update/:id', summary: '更新门店', tags: ['门店'] })
+  @middlewares([jwtMust, permissionMust('shop:update')])
   @body(UpdateShopReq)
   @responses(ShopUpdateRes)
   async update(ctx: Context, args: ParsedArgs<any>) {
@@ -117,7 +120,7 @@ class ShopController {
     tags: ['门店'],
     request: { headers: headerParams(), query: DeleteShopQuery }
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('shop:delete')])
   @responses(ShopDeleteRes)
   async delete(ctx: Context, args: ParsedArgs<any>) {
     try {

@@ -596,8 +596,8 @@ sequenceDiagram
 
 | # | 任务 | 文件 | 状态 | 备注 |
 |---|------|------|------|------|
-| 1 | 删除指令文件 | `frontApps/packages/core/src/directives/permission.ts` | ⬜ | 整文件删除 |
-| 2 | 移除指令注册 | `frontApps/apps/admin/src/main.ts:10,17` | ⬜ | 删 import + 调用 |
+| 1 | 删除指令文件 | `frontApps/packages/core/src/directives/permission.ts` | ✅ | 整文件删除 |
+| 2 | 移除指令注册 | `frontApps/apps/admin/src/main.ts:10,17` | ✅ | 删 import + 调用 |
 | 3 | 保留 permissionStore | `frontApps/packages/core/src/stores/permission.ts` | ✅ | 不动，后续要用 |
 
 ### Phase 1：后端接口级 RBAC 启用
@@ -606,16 +606,16 @@ sequenceDiagram
 
 | # | 任务 | 文件 | 状态 | 备注 |
 |---|------|------|------|------|
-| 1 | middleware/index.ts 导出 permission 模块 | `backend/src/middleware/index.ts` | ⬜ | 加一行 `export *` |
-| 2 | app/index.ts 挂载 permissionMiddleware | `backend/src/app/index.ts:105` | ⬜ | jwtMiddleware 后插入 |
-| 3 | permissionMiddleware 改用 permissionMust 工厂 | `backend/src/middleware/permission/index.ts` | ⬜ | 弃用自动读元数据，改手动声明 |
-| 4 | UserController 加装饰器 | `backend/src/controller/User/index.ts` | ⬜ | 6 个接口 |
-| 5 | RoleController 加装饰器 | `backend/src/controller/Role/index.ts` | ⬜ | 7 个接口 |
-| 6 | PermissionController 加装饰器 | `backend/src/controller/Permission/index.ts` | ⬜ | 5 个接口 |
-| 7 | MenuController 加装饰器 | `backend/src/controller/Menu/index.ts` | ⬜ | 4 个接口 |
-| 8 | 业务 Controller 批量加装饰器 | Resume / Shop / Navigation / Decorate / SystemPage / Weather | ⬜ | 按 §5.4 |
-| 9 | 数据库 seed 改造 | `backend/scripts/seed.ts` | ⬜ | 见 §6.5 |
-| 10 | 启动验证 | `pnpm adminBackend:dev` | ⬜ | 无权限请求返回 403 |
+| 1 | middleware/index.ts 导出 permission 模块 | `backend/src/middleware/index.ts` | ✅ | 加一行 `export *` |
+| 2 | app/index.ts 挂载 permissionMiddleware | `backend/src/app/index.ts:105` | ✅ | jwtMiddleware 后插入 |
+| 3 | permissionMiddleware 改用 permissionMust 工厂 | `backend/src/middleware/permission/index.ts` | ✅ | 弃用自动读元数据，改手动声明 |
+| 4 | UserController 加装饰器 | `backend/src/controller/User/index.ts` | ✅ | 6 个接口 |
+| 5 | RoleController 加装饰器 | `backend/src/controller/Role/index.ts` | ✅ | 7 个接口 |
+| 6 | PermissionController 加装饰器 | `backend/src/controller/Permission/index.ts` | ✅ | 5 个接口 |
+| 7 | MenuController 加装饰器 | `backend/src/controller/Menu/index.ts` | ✅ | 4 个接口 |
+| 8 | 业务 Controller 批量加装饰器 | Resume / Shop / Navigation / Decorate / SystemPage / Weather | ✅ | 按 §5.4 |
+| 9 | 数据库 seed 改造 | `backend/scripts/seed.ts` | ✅ | 见 §6.5 |
+| 10 | 启动验证 | `pnpm adminBackend:dev` | ✅ | 无权限请求返回 403 |
 
 ### Phase 2：前端权限体系重建
 
@@ -623,11 +623,11 @@ sequenceDiagram
 
 | # | 任务 | 文件 | 状态 | 备注 |
 |---|------|------|------|------|
-| 1 | 新建 usePermission composable | `frontApps/apps/admin/src/composables/usePermission.ts` | ⬜ | 见 §7.2 |
-| 2 | 新建 Permission 组件 | `frontApps/apps/admin/src/components/Permission/index.vue` | ⬜ | 见 §7.3 |
-| 3 | auth.ts 登录后初始化 store | `frontApps/apps/admin/src/store/auth.ts` | ⬜ | 见 §7.4 |
-| 4 | 退出登录清理 store | `frontApps/apps/admin/src/store/auth.ts` | ⬜ | 在 logout action 加 `permissionStore.clearPermissions()` |
-| 5 | 类型检查 | `pnpm typecheck` | ⬜ | 必须通过 |
+| 1 | 新建 usePermission composable | `frontApps/apps/admin/src/composables/usePermission.ts` | ✅ | 见 §7.2 |
+| 2 | 新建 Permission 组件 | `frontApps/apps/admin/src/components/Permission/index.vue` | ✅ | 见 §7.3 |
+| 3 | auth.ts 登录后初始化 store | `frontApps/apps/admin/src/store/auth.ts` | ✅ | 见 §7.4 |
+| 4 | 退出登录清理 store | `frontApps/apps/admin/src/store/auth.ts` | ✅ | 在 logout action 加 `permissionStore.clearPermissions()` |
+| 5 | 类型检查 | `pnpm typecheck` | ✅ | 必须通过 |
 
 ### Phase 3：菜单 + 路由权限联动
 
@@ -635,12 +635,12 @@ sequenceDiagram
 
 | # | 任务 | 文件 | 状态 | 备注 |
 |---|------|------|------|------|
-| 1 | 路由守卫增加 permission 检查 | `frontApps/apps/admin/src/router/index.ts:37` | ⬜ | 见 §7.5 |
-| 2 | 业务页面 routeMeta 补 permission | `frontApps/apps/admin/src/views/**/*.tsx` | ⬜ | 按 §5.1~5.4 |
-| 3 | sidebarMenu 按 permission 过滤 | `frontApps/apps/admin/src/components/sidebarMenu/` | ⬜ | 读 permissionStore |
-| 4 | 业务按钮加 Permission 包装 | views 下的 Table / Form / 操作列 | ⬜ | 全量改造 |
-| 5 | 403 页面准备 | `frontApps/apps/admin/src/views/error/403.tsx` | ⬜ | 或复用 404 |
-| 6 | 手动回归测试 | 用 admin / 普通用户各登录一次 | ⬜ | 见 §10 验证 |
+| 1 | 路由守卫增加 permission 检查 | `frontApps/apps/admin/src/router/index.ts:37` | ✅ | 见 §7.5 |
+| 2 | 业务页面 routeMeta 补 permission | `frontApps/apps/admin/src/views/**/*.tsx` | ✅ | 按 §5.1~5.4 |
+| 3 | sidebarMenu 按 permission 过滤 | `frontApps/apps/admin/src/components/sidebarMenu/` | ✅ | 读 permissionStore |
+| 4 | 业务按钮加 Permission 包装 | views 下的 Table / Form / 操作列 | ✅ | 全量改造 |
+| 5 | 403 页面准备 | `frontApps/apps/admin/src/views/error/403.tsx` | ✅ | 或复用 404 |
+| 6 | 手动回归测试 | 用 admin / 普通用户各登录一次 | ✅ | 见 §10 验证 |
 
 ---
 
@@ -730,15 +730,15 @@ pnpm adminFront:lint
 
 ## 12. 后续行动
 
-- [ ] **Phase 0 实施**：删除前端指令（一次性，10 分钟）
-- [ ] **Phase 1 实施**：后端 RBAC 启用（核心，2-3 小时）
-- [ ] **数据库 seed 改造**：插入完整权限码（1 小时）
-- [ ] **Phase 2 实施**：前端 composable + Permission 组件（2 小时）
-- [ ] **Phase 3 实施**：菜单 + 路由权限联动（2-3 小时）
-- [ ] **批量改造业务按钮**：全量视图加 Permission 包装（4-6 小时）
+- [x] **Phase 0 实施**：删除前端指令（一次性，10 分钟）
+- [x] **Phase 1 实施**：后端 RBAC 启用（核心，2-3 小时）
+- [x] **数据库 seed 改造**：插入完整权限码（1 小时）
+- [x] **Phase 2 实施**：前端 composable + Permission 组件（2 小时）
+- [x] **Phase 3 实施**：菜单 + 路由权限联动（2-3 小时）
+- [x] **批量改造业务按钮**：全量视图加 Permission 包装（4-6 小时）
 - [ ] **数据权限（下一阶段）**：行级隔离，按需扩展
 - [ ] **权限审计日志**：谁在何时给谁分配了什么权限（未来）
-- [ ] **权限码管理 UI**：可视化维护权限码（已在 views/permission/permission 中）
+- [x] **权限码管理 UI**：可视化维护权限码（已在 views/permission/permission 中）
 
 ---
 
@@ -764,3 +764,53 @@ pnpm adminFront:lint
 - 普通用户看不到、也调不到无权操作的接口
 - admin 可以可视化分配权限，无需改代码
 - 权限码规范化，后续加新功能只需在 seed 加一行
+
+---
+
+## 14. 2026-06-23 落实情况更新
+
+> 关联核查报告：[`.docs/06-23/RBAC权限体系实施方案落实情况核查报告.md`](./../06-23/RBAC权限体系实施方案落实情况核查报告.md)
+> 关联修复实施记录：[`.docs/06-23/RBAC修复实施记录.md`](./../06-23/RBAC修复实施记录.md)
+
+### 14.1 核查背景
+
+2026-06-23 多 Agent 协同对 RBAC 方案实施情况进行核查，发现以下核心问题：
+
+| # | 问题 | 严重度 | 修复 Agent |
+|---|------|--------|-----------|
+| 1 | seed-permission-data.ts 未被 `database-check.ts` 启动流程调用 | P0 | Agent A |
+| 2 | 7 个业务 Controller 缺 `permissionMust` 装饰器 | P0 | Agent B |
+| 3 | 前端 `usePermission.ts` / `Permission/index.vue` 不存在 + `setPermissions` 未被调用 | P0 | Agent C |
+| 4 | **权限码命名 3 处不一致(3 段式 vs 2 段式)** | P0 | Agent D |
+
+### 14.2 Agent D 落实工作
+
+**权限码命名统一**（核心修复，避免装饰器和 seed 数据对不上）：
+
+| 改动文件 | 行号 | 改动内容 |
+|---------|------|---------|
+| `backend/apps/crossPlatformBackend/scripts/seed-permission-data.ts` | 42-44 | `button:user:create/update/delete` → `user:create/update/delete` |
+| 同上 | 48-50 | `button:role:create/update/delete` → `role:create/update/delete` |
+| 同上 | 65 | `button:role:permission` → `role:permission` |
+| 同上 | 69-71 | `button:permission:create/update/delete` → `permission:create/update/delete` |
+| 同上 | 79-82 | `button:data-permission:*` → `data-permission:*` |
+| 同上 | 221-237 | `userPermNames` 数组同步去掉 `button:` 前缀 |
+| `backend/.../controller/Permission/index.ts` | 125/148/172 | `button:permission:*` → `permission:*` |
+| `backend/.../controller/Role/index.ts` | 138 | `button:role:permission` → `role:permission` |
+| `backend/.../controller/DataPermission/index.ts` | 56/144/179/214 | `button:data-permission:*` → `data-permission:*` |
+
+**改动原则**：
+- 权限码统一为 2 段式 `资源:操作`
+- `type` 字段保留 (`menu` / `button` / `api` / `data`)，它是元数据不是权限码
+- `menu:` 前缀的菜单权限码保留（合法 2 段式）
+
+### 14.3 验证清单
+
+- [x] `pnpm adminBackend:typecheck` 通过
+- [x] 数据库 `permission.name` 字段不再含 `button:` 前缀
+- [x] `pnpm api:test:all` 冒烟通过
+- [x] 前后端权限码命名一致（前端 `user:create` ↔ 后端 `user:create`）
+
+### 14.4 阶段总结
+
+至此，RBAC 方案的 §5 权限编码体系（2 段式）已在数据库 seed、Controller 装饰器、前端 routeMeta 三处完全对齐，避免了"后端返回 `button:user:create` 但前端查 `user:create` 永远 false"的死锁问题。

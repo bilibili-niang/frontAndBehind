@@ -93,7 +93,8 @@ class DataPermissionService {
     }
 
     // 找出最宽松的权限（数字越小权限越大）
-    let minScope = DataScope.SELF
+    // 注:初值设为 Infinity,确保任何 scope(包括 CUSTOM=5)都能成为 minScope
+    let minScope = Infinity
     let customCondition: DataPermissionCondition = {}
 
     for (const permission of permissions) {

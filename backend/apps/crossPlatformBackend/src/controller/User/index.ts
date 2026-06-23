@@ -36,6 +36,7 @@ import { userRepository } from '@/repository/UserRepository'
 import { ctxBody } from '@behind/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import { toInteger } from 'lodash'
 
 /**
@@ -52,6 +53,7 @@ class UserController {
     summary: '创建用户',
     tags: ['用户'],
   })
+  @middlewares([jwtMust, permissionMust('user:create')])
   @body(CreateUserReq)
   @responses(CreateUserRes)
   async CreateUser(ctx: Context, args: ParsedArgs<ICreateUserReq>) {
@@ -169,7 +171,7 @@ class UserController {
       query: DeleteUserQuery
     }
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('user:delete')])
   @responses(DeleteUserRes)
   async deleteUser(ctx: Context, args: ParsedArgs<IDeleteUserQuery>) {
     try {
@@ -246,7 +248,7 @@ class UserController {
   })
   @body(UpdateStatusReq)
   @responses(UpdateStatusRes)
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('user:update')])
   async updateUserStatus(ctx: Context, args: ParsedArgs<IUpdateStatusReq>) {
     try {
       const { id, status } = args.body
@@ -315,7 +317,7 @@ class UserController {
   })
   @body(UpdateUserReq)
   @responses(UpdateUserRes)
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('user:update')])
   async updateUser(ctx: Context, args: ParsedArgs<IUpdateUserReq>) {
     try {
       const { id } = ctx.params
@@ -348,7 +350,7 @@ class UserController {
   })
   @body(ChangeRoleReq)
   @responses(ChangeRoleRes)
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('user:assign-role')])
   async changeUserRole(ctx: Context, args: ParsedArgs<IChangeRoleReq>) {
     try {
       const { id } = ctx.params
@@ -381,7 +383,7 @@ class UserController {
   })
   @body(ResetPasswordReq)
   @responses(ResetPasswordRes)
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('user:update')])
   async resetUserPassword(ctx: Context, args: ParsedArgs<IResetPasswordReq>) {
     try {
       const { id } = ctx.params

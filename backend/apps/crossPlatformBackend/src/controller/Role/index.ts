@@ -22,6 +22,7 @@ class RoleController {
       })
     }
   })
+  @middlewares([jwtMust])
   async getRoleList(ctx: Context) {
     try {
       const { size, current, page } = ctx.parsed?.query as { size: number; current: number; page?: number }
@@ -41,6 +42,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '创建新角色'
   })
+  @middlewares([jwtMust, permissionMust('role:create')])
   @body(CreateRoleReq)
   async createRole(ctx: Context) {
     try {
@@ -60,6 +62,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '更新角色信息'
   })
+  @middlewares([jwtMust, permissionMust('role:update')])
   @body(UpdateRoleReq)
   async updateRole(ctx: Context) {
     try {
@@ -80,6 +83,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '删除角色'
   })
+  @middlewares([jwtMust, permissionMust('role:delete')])
   async deleteRole(ctx: Context) {
     try {
       const { id } = ctx.params
@@ -98,6 +102,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '为用户分配角色'
   })
+  @middlewares([jwtMust, permissionMust('role:assign')])
   @body(AssignRoleReq)
   async assignRolesToUser(ctx: Context) {
     try {
@@ -117,6 +122,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '获取指定用户的角色列表'
   })
+  @middlewares([jwtMust])
   async getUserRoles(ctx: Context) {
     try {
       const { userId } = ctx.params
@@ -135,7 +141,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '为角色分配权限'
   })
-  @middlewares([jwtMust, permissionMust('button:role:permission')])
+  @middlewares([jwtMust, permissionMust('role:permission')])
   async assignPermissionsToRole(ctx: Context) {
     try {
       const { roleId, permissionIds } = ctx.request.body as { roleId: string; permissionIds: string[] }
@@ -154,6 +160,7 @@ class RoleController {
     tags: ['角色管理'],
     description: '获取角色的权限列表'
   })
+  @middlewares([jwtMust])
   async getRolePermissions(ctx: Context) {
     try {
       const { roleId } = ctx.params
