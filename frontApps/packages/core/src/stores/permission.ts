@@ -84,6 +84,7 @@ const usePermissionStore = defineStore('PERMISSION', () => {
     roles.value = data.roles || []
     permissions.value = data.permissions || []
     menus.value = data.menus || []
+    loaded.value = true
   }
 
   /**
