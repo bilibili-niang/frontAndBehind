@@ -67,6 +67,10 @@ export default defineConfig(({ mode }) => {
   // 原因：vite-plugin-eslint 1.8.1 不支持 enabled 选项，改用 mode 判断
   const isDev = mode === 'development'
   const isProd = mode === 'production'
+  // Vercel 环境下跳过 prerender：Chromium 未下载（.npmrc 跳过 + pnpm 跳过 build scripts）
+  // 预渲染仅覆盖 3 个 admin 路由（/ /landing /home/welcome），SEO 意义不大
+  // 真正的 SSG（公开简历页）由 ssg:local 独立流程处理
+  const isVercel = !!process.env.VERCEL
   // 生产构建默认以根路径输出，避免 Vercel 子路径托管时静态资源 404；
   // 开发/测试保持 /<appName>/ 前缀，方便本地同时跑多 app。
   const publicBase = env.VITE_APP_PUBLIC_BASE
@@ -125,7 +129,8 @@ export default defineConfig(({ mode }) => {
       //     如 headless / args / executablePath / renderAfterDocumentEvent / renderAfterTime
       //   - 任务原假设字段 puppeteerArgs / onRouteFailed / renderAfterDocumentEvent（顶层）都不存在
       //   - PuppeteerRenderer 从 vite-plugin-prerender 包导出
-      ...(isProd ? [prerender({
+      // Vercel 构建环境无 Chromium，跳过 prerender（见上方 isVercel 注释）
+      ...(isProd && !isVercel ? [prerender({
         // 要预渲染的路由
         // 调研：/home 是死代码（router/jump.ts:RoutePath.HOME 指向 /home 但 views/home/index.tsx 不存在）
         // 详细见 .docs/06-23/SEO主动推送URL索引Phase1实施记录.md §遗留问题
