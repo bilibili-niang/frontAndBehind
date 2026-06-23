@@ -1,0 +1,141 @@
+import { Context } from 'koa'
+import { ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
+import { ctxBody } from '@behind/utils'
+import { resumeRepository } from '@/repository/ResumeRepository'
+import {
+  IResumePublicListQuery,
+  resumePublicDetailRes,
+  resumePublicListQuery,
+  resumePublicListRes
+} from './type'
+
+/**
+ * 公开简历 Controller（不需要鉴权）
+ *
+ * ⚠️ 仅供 SSG（Static Site Generation）钩子在 build 阶段使用
+ *
+ * 安全策略：
+ *   1. RESUME_PUBLIC_V2_ENABLED !== 'true' 时一律返 503（默认 false）
+ *   2. 当前实现不过滤 isPublic（字段不存在），等 schema 升级后改 Repository
+ *   3. 生产环境严禁打开 RESUME_PUBLIC_V2_ENABLED 开关
+ *
+ * 详细风险与启用步骤见同目录 PUBLIC_API_README.md
+ */
+class ResumePublicController {
+  /**
+   * 公开简历列表（SSG 用）
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/resume/public-list',
+    summary: '公开简历列表（SSG 用）',
+    tags: ['简历', '公开'],
+    description:
+      '⚠️ 仅 SSG 钩子在 build 阶段调用。需要 env RESUME_PUBLIC_V2_ENABLED=true。当前实现不过滤 isPublic（字段不存在），详见 PUBLIC_API_README.md',
+    request: {
+      query: resumePublicListQuery
+    }
+  })
+  @responses(resumePublicListRes)
+  async getPublicList(ctx: Context, args: ParsedArgs<IResumePublicListQuery>) {
+    // 守卫：env 开关未启用时返 503（防止误启用导致全平台简历泄露）
+    if (process.env.RESUME_PUBLIC_V2_ENABLED !== 'true') {
+      ctx.body = ctxBody({
+        success: false,
+        code: 503,
+        msg: '公开接口未启用。需 RESUME_PUBLIC_V2_ENABLED=true 且 resume 表加 isPublic 字段',
+        data: null
+      })
+      return
+    }
+
+    try {
+      const list = await resumeRepository.findPublicList(args.query.limit)
+      ctx.body = ctxBody({
+        success: true,
+        code: 0,
+        msg: '查询成功',
+        data: {
+          records: list,
+          total: list.length
+        }
+      })
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '查询失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 公开简历详情（SSG 用）
+   *
+   * 注：v1.0 预留接口，SSG 钩子实际走列表即可生成详情（puppeteer 通过 SPA 路由拉完整数据）
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/resume/public-detail/:id',
+    summary: '公开简历详情（SSG 用）',
+    tags: ['简历', '公开'],
+    description: '⚠️ 同 /resume/public-list 的开关与风险说明，详见 PUBLIC_API_README.md'
+  })
+  @responses(resumePublicDetailRes)
+  async getPublicDetail(ctx: Context) {
+    // 守卫：env 开关未启用时返 503
+    if (process.env.RESUME_PUBLIC_V2_ENABLED !== 'true') {
+      ctx.body = ctxBody({
+        success: false,
+        code: 503,
+        msg: '公开接口未启用',
+        data: null
+      })
+      return
+    }
+
+    try {
+      const id = ctx.params.id
+      if (!id) {
+        ctx.body = ctxBody({
+          success: false,
+          code: 400,
+          msg: '缺少简历ID参数',
+          data: null
+        })
+        return
+      }
+
+      const resume = await resumeRepository.findPublicById(id.toString())
+      if (!resume) {
+        // 不区分 "不存在" 与 "未公开"，统一 404，避免攻击者通过枚举 ID 判断哪些 ID 存在
+        ctx.body = ctxBody({
+          success: false,
+          code: 404,
+          msg: '简历不存在或未公开',
+          data: null
+        })
+        return
+      }
+
+      ctx.body = ctxBody({
+        success: true,
+        code: 0,
+        msg: '查询成功',
+        data: resume
+      })
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: 500,
+        msg: error.message || '查询失败',
+        data: null
+      })
+    }
+  }
+}
+
+export { ResumePublicController }

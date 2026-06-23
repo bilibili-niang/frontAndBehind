@@ -16,6 +16,8 @@ import UserRole from '@/schema/userRole'
 import RolePermission from '@/schema/rolePermission'
 import Menu from '@/schema/menu'
 import DataPermission from '@/schema/dataPermission'
+import SeoPushLog from '@/schema/SeoPushLog'
+import SeoUrlList from '@/schema/SeoUrlList'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -49,21 +51,23 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   port: Number(process.env.DATABASE_PORT),
   logging: false,
   models: [
-    User, 
-    Authority, 
-    Resume, 
-    IllegalRequest, 
-    Navigation, 
-    SystemPage, 
-    CustomPage, 
-    AuthWeapp, 
+    User,
+    Authority,
+    Resume,
+    IllegalRequest,
+    Navigation,
+    SystemPage,
+    CustomPage,
+    AuthWeapp,
     Shop,
     Role,
     Permission,
     UserRole,
     RolePermission,
     Menu,
-    DataPermission
+    DataPermission,
+    SeoPushLog,
+    SeoUrlList
   ],
   pool: {
     max: 5,

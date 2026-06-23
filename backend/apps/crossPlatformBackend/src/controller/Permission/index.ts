@@ -122,7 +122,7 @@ class PermissionController {
     tags: ['权限管理'],
     description: '创建新权限'
   })
-  @middlewares([jwtMust, permissionMust('button:permission:create')])
+  @middlewares([jwtMust, permissionMust('permission:create')])
   @body(CreatePermissionReq)
   async createPermission(ctx: Context) {
     try {
@@ -145,7 +145,7 @@ class PermissionController {
     tags: ['权限管理'],
     description: '更新权限信息'
   })
-  @middlewares([jwtMust, permissionMust('button:permission:update')])
+  @middlewares([jwtMust, permissionMust('permission:update')])
   @body(UpdatePermissionReq)
   async updatePermission(ctx: Context) {
     try {
@@ -169,7 +169,7 @@ class PermissionController {
     tags: ['权限管理'],
     description: '删除权限'
   })
-  @middlewares([jwtMust, permissionMust('button:permission:delete')])
+  @middlewares([jwtMust, permissionMust('permission:delete')])
   async deletePermission(ctx: Context) {
     try {
       const { id } = ctx.params
