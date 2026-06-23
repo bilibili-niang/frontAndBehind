@@ -73,6 +73,68 @@ export class ResumeRepository extends BaseRepository<Resume> {
       where: { id, userId }
     })
   }
+
+  // ============================================================================
+  // 公开接口方法（Phase 4 SSG 用）
+  // ============================================================================
+  // ⚠️ 安全警告：
+  //   当前 resume 表没有 isPublic 字段，以下方法不过滤 isPublic。
+  //   schema 升级后（ALTER TABLE resume ADD isPublic TINYINT DEFAULT 0），
+  //   取消下方 TODO 注释，改为 where: { isPublic: 1 }。
+  //   详见 PUBLIC_API_README.md
+  // ============================================================================
+
+  /**
+   * 查询"公开"简历列表（Phase 4 SSG 用）
+   *
+   * ⚠️ 当前实现不过滤 isPublic（字段不存在），返回所有未删除简历的基础字段
+   *
+   * TODO: schema 加 isPublic 后改为：
+   *   where: { isPublic: 1 }
+   *
+   * @param limit 返回上限（由 Controller 用 query 校验，最大 5000）
+   * @returns 基础字段列表
+   */
+  async findPublicList(limit: number): Promise<Array<{
+    id: string | number
+    title: string | null
+    img: string | null
+    updatedAt?: string
+  }>> {
+    const records = await this.model.findAll({
+      attributes: ['id', 'title', 'img', 'updatedAt'],
+      limit,
+      order: [['updatedAt', 'DESC']]
+    })
+    return records.map((r: any) => {
+      const json = typeof r.toJSON === 'function' ? r.toJSON() : r
+      return {
+        id: json.id,
+        title: json.title ?? null,
+        img: json.img ?? null,
+        updatedAt: json.updatedAt
+      }
+    })
+  }
+
+  /**
+   * 按 id 查询简历（Phase 4 SSG 用）
+   *
+   * ⚠️ 当前不过滤 isPublic，返回所有未删除简历
+   *
+   * TODO: schema 加 isPublic 后改为：
+   *   where: { id, isPublic: 1 }
+   *
+   * @param id 简历 ID
+   * @returns 简历或 null
+   */
+  async findPublicById(id: string): Promise<Record<string, unknown> | null> {
+    const record = await this.model.findOne({ where: { id } })
+    if (!record) return null
+    return typeof (record as any).toJSON === 'function'
+      ? (record as any).toJSON()
+      : (record as any)
+  }
 }
 
 export const resumeRepository = new ResumeRepository()

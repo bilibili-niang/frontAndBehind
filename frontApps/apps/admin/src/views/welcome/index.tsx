@@ -1,6 +1,7 @@
-import { defineComponent } from 'vue' 
+import { defineComponent, onMounted } from 'vue'
 import { CardLink } from '@/components'
 import type { RouteMeta } from '@/router/routeMeta'
+import { useSeoMeta } from '@/composables/useSeoMeta'
 import './style.scss'
 
 export default defineComponent({
@@ -8,6 +9,21 @@ export default defineComponent({
   props: {},
   emits: [''],
   setup(props, { emit }) {
+    useSeoMeta({
+      title: '欢迎使用智能简历制作平台 | Resume Builder',
+      description: '从今天开始，创建一份让 HR 眼前一亮的专业简历。',
+      keywords: ['欢迎', '简历平台', '注册'],
+      url: 'https://your-domain.com/welcome',
+      type: 'website',
+      siteName: '智能简历制作平台',
+      locale: 'zh_CN'
+    })
+
+    onMounted(() => {
+      // 触发预渲染就绪事件（prerender 插件会等待这个事件再捕获 HTML）
+      document.dispatchEvent(new Event('render-event'))
+    })
+
     const links = [
       {
         url: '/resume/home',

@@ -1,4 +1,4 @@
-﻿import { body, routeConfig, z } from 'koa-swagger-decorator'
+﻿import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { systemPageService } from '@/service/SystemPageService'
@@ -10,6 +10,8 @@ import {
   DeleteResult
 } from '@/types/systemPage'
 import { normalizePositiveInt } from '@behind/common'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 
 class SystemPageController {
   @routeConfig({
@@ -18,6 +20,7 @@ class SystemPageController {
     summary: '创建系统页面',
     tags: ['装修-系统装修']
   })
+  @middlewares([jwtMust, permissionMust('system-page:create')])
   @body(z.object({
     scene: z.string().nonempty(),
     key: z.string().optional(),
@@ -48,6 +51,7 @@ class SystemPageController {
     summary: '更新系统页面',
     tags: ['装修-系统装修']
   })
+  @middlewares([jwtMust, permissionMust('system-page:update')])
   @body(z.object({
     id: z.string().optional(),
     scene: z.string().optional(),
@@ -93,6 +97,7 @@ class SystemPageController {
     tags: ['装修-系统装修'],
     request: { query: z.object({ id: z.string().nonempty() }) }
   })
+  @middlewares([jwtMust, permissionMust('system-page:delete')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as SystemPageQuery
@@ -117,6 +122,7 @@ class SystemPageController {
     tags: ['装修-系统装修'],
     request: { query: z.object({ id: z.string().nonempty() }) }
   })
+  @middlewares([jwtMust])
   async detail(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as SystemPageQuery
@@ -148,6 +154,7 @@ class SystemPageController {
       })
     }
   })
+  @middlewares([jwtMust])
   async list(ctx: Context) {
     try {
       const { size, page, name, scene } = ctx.parsed?.query as SystemPageQuery

@@ -1,4 +1,4 @@
-﻿import { body, responses, routeConfig, z } from 'koa-swagger-decorator'
+﻿import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { commonResponse } from '@/controller/common'
@@ -12,6 +12,8 @@ import {
 } from '@/types/navigation'
 import { getErrorMessage } from '@/types/controller'
 import { normalizePositiveInt } from '@behind/common'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 
 class NavigationController {
   @routeConfig({
@@ -52,6 +54,7 @@ class NavigationController {
   }
 
   @routeConfig({ method: 'post', path: '/navigation/create', summary: '创建导航配置', tags: ['装修-系统装修'] })
+  @middlewares([jwtMust, permissionMust('navigation:create')])
   @body(z.object({
     name: z.string().nonempty(),
     scene: z.string().nonempty(),
@@ -71,6 +74,7 @@ class NavigationController {
   }
 
   @routeConfig({ method: 'put', path: '/navigation/:id', summary: '更新导航配置', tags: ['装修-系统装修'] })
+  @middlewares([jwtMust, permissionMust('navigation:update')])
   @body(z.object({
     id: z.string().optional(),
     name: z.string().optional(),
@@ -104,6 +108,7 @@ class NavigationController {
     tags: ['装修-系统装修'],
     request: { query: z.object({ id: z.string().nonempty() }) }
   })
+  @middlewares([jwtMust, permissionMust('navigation:delete')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as NavigationQuery

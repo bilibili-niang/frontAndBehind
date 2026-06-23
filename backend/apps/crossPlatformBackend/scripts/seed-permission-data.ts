@@ -10,7 +10,7 @@
  */
 
 import { Op } from 'sequelize'
-import { sequelize } from '../src/config/db'
+import sequelize from '../src/config/db'
 import Role from '../src/schema/role'
 import Permission from '../src/schema/permission'
 import Menu from '../src/schema/menu'
@@ -39,15 +39,15 @@ const PERMISSION_DEFINITIONS: Array<{
 
   // 用户管理
   { name: 'menu:user', displayName: '用户管理', type: 'menu', resource: 'user', action: 'view', sort: 2 },
-  { name: 'button:user:create', displayName: '创建用户', type: 'button', resource: 'user', action: 'create', sort: 1 },
-  { name: 'button:user:update', displayName: '更新用户', type: 'button', resource: 'user', action: 'update', sort: 2 },
-  { name: 'button:user:delete', displayName: '删除用户', type: 'button', resource: 'user', action: 'delete', sort: 3 },
+  { name: 'user:create', displayName: '创建用户', type: 'button', resource: 'user', action: 'create', sort: 1 },
+  { name: 'user:update', displayName: '更新用户', type: 'button', resource: 'user', action: 'update', sort: 2 },
+  { name: 'user:delete', displayName: '删除用户', type: 'button', resource: 'user', action: 'delete', sort: 3 },
 
   // 角色管理
   { name: 'menu:role', displayName: '角色管理', type: 'menu', resource: 'role', action: 'view', sort: 3 },
-  { name: 'button:role:create', displayName: '创建角色', type: 'button', resource: 'role', action: 'create', sort: 1 },
-  { name: 'button:role:update', displayName: '更新角色', type: 'button', resource: 'role', action: 'update', sort: 2 },
-  { name: 'button:role:delete', displayName: '删除角色', type: 'button', resource: 'role', action: 'delete', sort: 3 },
+  { name: 'role:create', displayName: '创建角色', type: 'button', resource: 'role', action: 'create', sort: 1 },
+  { name: 'role:update', displayName: '更新角色', type: 'button', resource: 'role', action: 'update', sort: 2 },
+  { name: 'role:delete', displayName: '删除角色', type: 'button', resource: 'role', action: 'delete', sort: 3 },
 
   // 权限管理
   { name: 'menu:permission', displayName: '权限管理', type: 'menu', resource: 'permission', action: 'view', sort: 4 },
@@ -62,13 +62,13 @@ const PERMISSION_DEFINITIONS: Array<{
 
   // 角色相关(路由用 + 分配权限)
   { name: 'role:list', displayName: '角色列表', type: 'menu', resource: 'role', action: 'view', sort: 8 },
-  { name: 'button:role:permission', displayName: '分配角色权限', type: 'button', resource: 'role', action: 'permission', sort: 9 },
+  { name: 'role:permission', displayName: '分配角色权限', type: 'button', resource: 'role', action: 'permission', sort: 9 },
 
   // 权限管理(CRUD)
   { name: 'permission:list', displayName: '权限列表', type: 'menu', resource: 'permission', action: 'view', sort: 10 },
-  { name: 'button:permission:create', displayName: '创建权限', type: 'button', resource: 'permission', action: 'create', sort: 11 },
-  { name: 'button:permission:update', displayName: '更新权限', type: 'button', resource: 'permission', action: 'update', sort: 12 },
-  { name: 'button:permission:delete', displayName: '删除权限', type: 'button', resource: 'permission', action: 'delete', sort: 13 },
+  { name: 'permission:create', displayName: '创建权限', type: 'button', resource: 'permission', action: 'create', sort: 11 },
+  { name: 'permission:update', displayName: '更新权限', type: 'button', resource: 'permission', action: 'update', sort: 12 },
+  { name: 'permission:delete', displayName: '删除权限', type: 'button', resource: 'permission', action: 'delete', sort: 13 },
 
   // 菜单管理(CRUD)
   { name: 'menu:create', displayName: '创建菜单', type: 'button', resource: 'menu', action: 'create', sort: 14 },
@@ -76,10 +76,10 @@ const PERMISSION_DEFINITIONS: Array<{
   { name: 'menu:delete', displayName: '删除菜单', type: 'button', resource: 'menu', action: 'delete', sort: 16 },
 
   // 数据权限(data-permission)
-  { name: 'button:data-permission:view', displayName: '查看数据权限', type: 'button', resource: 'data-permission', action: 'view', sort: 17 },
-  { name: 'button:data-permission:create', displayName: '创建数据权限', type: 'button', resource: 'data-permission', action: 'create', sort: 18 },
-  { name: 'button:data-permission:update', displayName: '更新数据权限', type: 'button', resource: 'data-permission', action: 'update', sort: 19 },
-  { name: 'button:data-permission:delete', displayName: '删除数据权限', type: 'button', resource: 'data-permission', action: 'delete', sort: 20 },
+  { name: 'data-permission:view', displayName: '查看数据权限', type: 'button', resource: 'data-permission', action: 'view', sort: 17 },
+  { name: 'data-permission:create', displayName: '创建数据权限', type: 'button', resource: 'data-permission', action: 'create', sort: 18 },
+  { name: 'data-permission:update', displayName: '更新数据权限', type: 'button', resource: 'data-permission', action: 'update', sort: 19 },
+  { name: 'data-permission:delete', displayName: '删除数据权限', type: 'button', resource: 'data-permission', action: 'delete', sort: 20 },
 
   // 简历管理
   { name: 'resume:list', displayName: '简历列表', type: 'menu', resource: 'resume', action: 'view', sort: 21 },
@@ -222,9 +222,9 @@ async function seedPermissionData() {
       'menu:dashboard',
       'menu:user',
       'user:list',
-      'button:user:create',
-      'button:user:update',
-      'button:user:delete',
+      'user:create',
+      'user:update',
+      'user:delete',
       'user:assign-role',
       'role:list',
       'resume:list',
@@ -297,12 +297,21 @@ async function seedPermissionData() {
     info(`   - 角色: ${ROLE_DEFINITIONS.length} 个`)
     info(`   - 权限码: ${PERMISSION_DEFINITIONS.length} 个 + 1 个通配符 (admin)`)
     info(`   - 菜单: ${MENU_DEFINITIONS.length} 个`)
-    process.exit(0)
+    if (require.main === module) {
+      process.exit(0)
+    }
   } catch (err) {
     await transaction.rollback()
     error('初始化权限系统基础数据失败:', err)
-    process.exit(1)
+    if (require.main === module) {
+      process.exit(1)
+    }
+    throw err
   }
 }
 
-seedPermissionData()
+export { seedPermissionData }
+
+if (require.main === module) {
+  seedPermissionData()
+}

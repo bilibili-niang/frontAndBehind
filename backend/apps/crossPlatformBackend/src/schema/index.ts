@@ -9,6 +9,8 @@ import RolePermission from './rolePermission'
 import UserRole from './userRole'
 import Menu from './menu'
 import DataPermission from './dataPermission'
+import SeoPushLog from './SeoPushLog'
+import SeoUrlList from './SeoUrlList'
 
 const schemas = []
 
@@ -24,5 +26,7 @@ export {
   RolePermission,
   UserRole,
   Menu,
-  DataPermission
+  DataPermission,
+  SeoPushLog,
+  SeoUrlList
 }

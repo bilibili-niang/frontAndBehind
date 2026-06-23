@@ -1,6 +1,7 @@
 import { computed, defineComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon, Menu } from '@pkg/ui'
+import { usePermissionStore } from '@pkg/core'
 import { menuTree } from '@/router/auto'
 import './style.scss'
 
@@ -10,28 +11,36 @@ export default defineComponent({
   setup() {
     const route = useRoute()
     const r = useRouter()
+    const permissionStore = usePermissionStore()
+
+    // 优先使用后端按权限过滤后的菜单树;未加载完成时 fallback 到本地 menuTree
+    const displayTree = computed(() =>
+      permissionStore.menus?.length ? permissionStore.menus : menuTree
+    )
 
     // 选中与展开状态
     const selectedKeys = computed(() => [route.path])
     const initialOpen = (() => {
-      const activeGroup = menuTree.find((g) => g.children?.some((c: any) => c.path === route.path))
+      const activeGroup = displayTree.value.find((g: any) => g.children?.some((c: any) => c.path === route.path))
       return activeGroup ? [activeGroup.path || activeGroup.title] : []
     })()
     const openKeys = ref<string[]>(initialOpen as string[])
     watch(() => route.path, () => {
-      const activeGroup = menuTree.find((g) => g.children?.some((c: any) => c.path === route.path))
+      const activeGroup = displayTree.value.find((g: any) => g.children?.some((c: any) => c.path === route.path))
       openKeys.value = activeGroup ? [activeGroup.path || activeGroup.title] : []
     })
 
-    // 转换为 Ant Design Vue Menu 的 items
+    // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)
     const items = computed(() =>
-      menuTree.map((group) => {
+      displayTree.value.map((group: any) => {
         const key = group.path || group.title
-        const children = (group.children || []).map((child) => ({
-          key: child.path!,
-          label: child.title,
-          icon: child.icon ? <Icon name={child.icon}/> : undefined
-        }))
+        const children = (group.children || [])
+          .filter((child: any) => !child.hidden)
+          .map((child: any) => ({
+            key: child.path!,
+            label: child.title,
+            icon: child.icon ? <Icon name={child.icon}/> : undefined
+          }))
         if (children.length > 0) {
           return {
             key,
