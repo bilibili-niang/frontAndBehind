@@ -337,5 +337,5 @@ export default async function handler(
  * Vercel 默认就是 nodejs18.x，但写出来更清晰，便于后续切 Edge Runtime
  */
 export const config = {
-  runtime: 'nodejs18.x',
+  runtime: 'nodejs',
 }
