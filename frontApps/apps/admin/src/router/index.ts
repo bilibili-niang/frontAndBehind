@@ -49,9 +49,9 @@ registerRoutes([
 
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
 router.beforeEach((to, _from, next) => {
-  // 1. 测试路由生产环境屏蔽（保留原有逻辑）
-  if (import.meta.env.PROD && to.path.startsWith('/test')) {
-    next({ path: '/', replace: true })
+  // 1. /test 路由跳过登录和权限检查，直接放行
+  if (to.path.startsWith('/test')) {
+    next()
     return
   }
 
