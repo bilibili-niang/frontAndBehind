@@ -2,7 +2,6 @@ import { fileURLToPath, URL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
@@ -60,6 +59,39 @@ const prerender = _require('vite-plugin-prerender')
 // @ts-ignore - PuppeteerRenderer 通过 CJS namespace 暴露
 const { PuppeteerRenderer } = prerender
 
+// ============================================================================
+// 检测 Puppeteer Chromium 是否可用（用于决定是否跳过 prerender）
+// ----------------------------------------------------------------------------
+// 跳过 prerender 的场景：
+//   1. Vercel 环境：构建镜像无 Chromium
+//   2. 本地无 Chromium：内网环境默认不下载 puppeteer Chromium
+//   3. 用户设置了 PUPPETEER_EXECUTABLE_PATH 指向本地 Chrome → 仍可 prerender
+// 检测方式：
+//   1. 优先检查 PUPPETEER_EXECUTABLE_PATH（指向本地 Chrome.exe）
+//   2. 调用 puppeteer.executablePath() 获取预期 Chromium 路径，检查文件是否存在
+//      （比检查缓存目录更准确，目录存在不代表 Chromium 已下载）
+// ============================================================================
+function isChromiumAvailable(): boolean {
+  // 1. 优先检查 PUPPETEER_EXECUTABLE_PATH（指向本地 Chrome）
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    return fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)
+  }
+  // 2. 用 puppeteer API 获取预期 Chromium 路径，检查文件是否存在
+  try {
+    const puppeteerPath = _require.resolve('puppeteer')
+    const puppeteerPkg = _require(puppeteerPath.replace(/lib\/puppeteer\/.*$/, 'package.json'))
+    // 跳过 .local-puppeteer（隔离副本），用项目安装的 puppeteer
+    if (puppeteerPkg.name !== 'puppeteer') return false
+    // 调用 puppeteer.executablePath() 获取 Chromium 路径（不下载）
+    const chromePath = puppeteerPkg.executablePath
+      ? puppeteerPkg.executablePath()
+      : null
+    return chromePath ? fs.existsSync(chromePath) : false
+  } catch {
+    return false
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_APP')
   const rawAppName = config.name || ''
@@ -67,10 +99,16 @@ export default defineConfig(({ mode }) => {
   // 原因：vite-plugin-eslint 1.8.1 不支持 enabled 选项，改用 mode 判断
   const isDev = mode === 'development'
   const isProd = mode === 'production'
-  // Vercel 环境下跳过 prerender：Chromium 未下载（.npmrc 跳过 + pnpm 跳过 build scripts）
+  // Vercel 环境 / 本地无 Chromium 都跳过 prerender
   // 预渲染仅覆盖 3 个 admin 路由（/ /landing /home/welcome），SEO 意义不大
   // 真正的 SSG（公开简历页）由 ssg:local 独立流程处理
   const isVercel = !!process.env.VERCEL
+  const hasChromium = isChromiumAvailable()
+  const skipPrerender = isVercel || !hasChromium
+  // 本地无 Chromium 时给出友好提示（Vercel 环境跳过 prerender 是预期的，不提示）
+  if (isProd && skipPrerender && !isVercel) {
+    console.log('[vite.config] ⚠️  跳过 prerender：Chromium 未安装（设置 PUPPETEER_EXECUTABLE_PATH 指向本地 Chrome，或在 Vercel 环境构建）')
+  }
   // 生产构建默认以根路径输出，避免 Vercel 子路径托管时静态资源 404；
   // 开发/测试保持 /<appName>/ 前缀，方便本地同时跑多 app。
   const publicBase = env.VITE_APP_PUBLIC_BASE
@@ -92,7 +130,6 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_APP_PUBLIC_BASE': `"${publicBase}"`
     },
     plugins: [
-      tailwindcss(),
       workflow(),
       vue({
         template: {
@@ -129,8 +166,9 @@ export default defineConfig(({ mode }) => {
       //     如 headless / args / executablePath / renderAfterDocumentEvent / renderAfterTime
       //   - 任务原假设字段 puppeteerArgs / onRouteFailed / renderAfterDocumentEvent（顶层）都不存在
       //   - PuppeteerRenderer 从 vite-plugin-prerender 包导出
-      // Vercel 构建环境无 Chromium，跳过 prerender（见上方 isVercel 注释）
-      ...(isProd && !isVercel ? [prerender({
+      // 跳过条件：Vercel 环境 OR 本地无 Chromium（避免 Puppeteer 启动失败）
+      // 详见上方 isChromiumAvailable() 与 skipPrerender 注释
+      ...(isProd && !skipPrerender ? [prerender({
         // 要预渲染的路由
         // 调研：/home 是死代码（router/jump.ts:RoutePath.HOME 指向 /home 但 views/home/index.tsx 不存在）
         // 详细见 .docs/06-23/SEO主动推送URL索引Phase1实施记录.md §遗留问题
@@ -166,119 +204,11 @@ export default defineConfig(({ mode }) => {
           return renderedRoute
         }
       })] : []),
-      // 内联插件：构建期生成 robots.txt（按 mode 区分策略）
-      // 背景：内网 npm 私服对 vite-plugin-robots 403 拦截
-      // 文档：.docs/06-23/SEO主动推送URL索引功能需求.md（Phase 1.1 robots 策略修复）
-      {
-        name: 'admin-generate-robots',
-        apply: 'build',
-        generateBundle(_config, bundle) {
-          const baseUrl = process.env.VITE_APP_PUBLIC_BASE_URL
-            || 'https://admin.your-domain.com'
-          const content = isProd
-            // 生产环境：允许爬虫（SEO 友好）+ 指向 sitemap
-            // 注意：鉴权仍由后端 JWT 中间件保障，robots.txt 仅协议提示
-            ? `# admin 后台 - 生产环境允许爬虫
-# 部署后访问：https://<admin-domain>/robots.txt
-# 文档：.docs/06-23/SEO主动推送URL索引功能需求.md
-
-User-agent: *
-Allow: /
-
-Sitemap: ${baseUrl}/sitemap.xml
-`
-            // dev / test 环境：保持原样
-            : `# admin 后台 - ${mode} 环境允许爬虫（便于本地调试与抓包）
-# 生产环境构建会覆盖为 Allow: /
-
-User-agent: *
-Allow: /
-`
-          bundle['robots.txt'] = {
-            type: 'asset',
-            fileName: 'robots.txt',
-            source: content,
-            needsCodeReference: false,
-            name: undefined,
-            names: [],
-            originalFileName: null,
-            originalFileNames: []
-          } as any
-        }
-      },
-      // 内联插件：构建期生成 sitemap.xml（扫描 src/views/）
-      // 与 auto.ts 第 10-14 行的 import.meta.glob 模式保持一致：
-      //   - 排除 components/ 子目录
-      //   - 排除 resume/ 目录
-      //   - 仅识别 index.tsx / index.vue
-      // 文档：.docs/06-22/admin后台robots协议生成需求.md（v1.3 扩展）
-      {
-        name: 'admin-generate-sitemap',
-        apply: 'build',
-        generateBundle(_config, bundle) {
-          // 仅生产环境生成（与 robots.txt 一致；test/dev 不需要 sitemap）
-          if (!isProd) return
-
-          const viewsDir = path.resolve(__dirname, 'src/views')
-          const urls = new Set<string>()
-
-          // 递归扫描 views 目录（与 auto.ts glob 行为等效）
-          const scan = (dir: string, baseRoute: string) => {
-            if (!fs.existsSync(dir)) return
-            const entries = fs.readdirSync(dir, { withFileTypes: true })
-            for (const entry of entries) {
-              // 与 auto.ts:11-13 排除规则一致
-              if (entry.name === 'components') continue
-              if (entry.name === 'resume') continue
-
-              const full = path.join(dir, entry.name)
-              if (entry.isDirectory()) {
-                scan(full, `${baseRoute}/${entry.name}`)
-              } else if (/^index\.(tsx|vue)$/i.test(entry.name)) {
-                // 与 auto.ts:25-30 pathFromKey 逻辑一致
-                urls.add(baseRoute || '/')
-              }
-            }
-          }
-          scan(viewsDir, '')
-
-          // 兜底：根路径（/）必须包含
-          urls.add('/')
-
-          // baseUrl：优先读环境变量，否则用占位域名（部署前需替换）
-          const baseUrl = process.env.VITE_APP_PUBLIC_BASE_URL
-            || 'https://admin.your-domain.com'
-
-          // 生成 sitemap.xml
-          const sortedUrls = Array.from(urls).sort()
-          // 当前 build 日期（YYYY-MM-DD）作为 lastmod
-          const currentDate = new Date().toISOString().split('T')[0]
-          const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sortedUrls.map(u => `  <url>
-    <loc>${baseUrl}${u}</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.5</priority>
-  </url>`).join('\n')}
-</urlset>
-`
-
-          bundle['sitemap.xml'] = {
-            type: 'asset',
-            fileName: 'sitemap.xml',
-            source: xml,
-            needsCodeReference: false,
-            name: undefined,
-            names: [],
-            originalFileName: null,
-            originalFileNames: []
-          } as any
-
-          // 构建期日志（方便排查）
-          console.log(`[sitemap] generated ${sortedUrls.length} URLs`)
-        }
-      },
+      // 注：robots.txt 和 sitemap.xml 不再由前端生成，改由后端 Koa 提供
+      // 文档：.docs/06-24/seo后端化迁移需求.md
+      // 后端路由：
+      //   GET /robots.txt  → src/controller/seo/robots.controller.ts
+      //   GET /sitemap.xml → src/controller/seo/sitemap.controller.ts
       // 内联插件：构建完成后提示用户手动跑 SSG
       // 背景：Phase 4 SSG（公开简历详情页生成）暂未自动集成到 closeBundle 钩子
       // 文档：.docs/06-23/SEO主动推送URL索引Phase1实施记录.md §7.2 P1→P4 衔接点
@@ -323,11 +253,6 @@ ${sortedUrls.map(u => `  <url>
             // Ant Design Vue 及其图标独立拆分
             if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
             if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
-
-            // 数据可视化库（合并以避免单 chunk 过小，提升缓存命中率）
-            if (
-              id.includes('/node_modules/echarts/')
-            ) return 'data-viz'
 
             // 编辑器类
             if (

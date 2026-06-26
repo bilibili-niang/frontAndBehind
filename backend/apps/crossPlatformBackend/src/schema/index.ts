@@ -11,6 +11,7 @@ import Menu from './menu'
 import DataPermission from './dataPermission'
 import SeoPushLog from './SeoPushLog'
 import SeoUrlList from './SeoUrlList'
+import RequestLog from './requestLog'
 
 const schemas = []
 
@@ -28,5 +29,6 @@ export {
   Menu,
   DataPermission,
   SeoPushLog,
-  SeoUrlList
+  SeoUrlList,
+  RequestLog
 }

@@ -65,7 +65,7 @@ export default defineComponent({
 export const routeMeta: RouteMeta = {
   title: '测试中心',
   hideInMenu: true,
-  hideInProd: false,
+  hideInProd: true,
   requiresAuth: false,
   purePage: true,
   order: 9999,

@@ -19,3 +19,4 @@ modules:
     repoUrl: null
 ides:
   - trae
+  - claude-code

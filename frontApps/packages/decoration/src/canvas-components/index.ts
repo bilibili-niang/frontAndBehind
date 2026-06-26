@@ -19,7 +19,6 @@ import DeckComponent_Swiper from './common/swiper'
 import DeckComponent_Video from './common/video'
 import DeckComponent_FloatButton from './common/float-button'
 import DeckComponent_RichText from './common/rich-text'
-import DeckComponent_ImagesSideSlide from './common/images-side-slide'
 import DeckComponent_SlidableTile from './common/slidable-tile'
 import DeckComponent_Anchor from './common/anchor'
 import DeckComponent_ViewTab from './common/view-tab'
@@ -58,7 +57,6 @@ registerDeckComponent(DeckComponent_Placeholder)
 registerDeckComponent(DeckComponent_FloatButton)
 registerDeckComponent(DeckComponent_Video)
 registerDeckComponent(DeckComponent_RichText)
-registerDeckComponent(DeckComponent_ImagesSideSlide)
 registerDeckComponent(DeckComponent_SlidableTile)
 registerDeckComponent(DeckComponent_Anchor)
 registerDeckComponent(DeckComponent_ViewTab)
