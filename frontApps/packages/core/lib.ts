@@ -77,3 +77,4 @@ export { default as useAppStore, openSettings, closeSettings, initApp } from './
 
 export {default as LoginPage} from './src/views/login'
 export { default as Card } from './src/components/card'
+export { default as useECharts, createEChartsWidget } from './src/components/echarts'
