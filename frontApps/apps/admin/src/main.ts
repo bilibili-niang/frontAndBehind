@@ -13,7 +13,12 @@ const pinia = createPinia()
 app.use(pinia)
 
 // 显式从本地初始化登录态（若有）
-useAuthStore().initFromLocal()
+const auth = useAuthStore()
+auth.initFromLocal()
+// 若已登录（刷新页面），异步加载权限数据，避免权限 store 为空导致路由跳 404
+if (auth.isLogin) {
+  auth.initPermission().catch(() => {})
+}
 
 // 注册装修相关动作，避免循环依赖导致未初始化
 registerDecorationActions()
