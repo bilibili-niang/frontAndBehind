@@ -124,19 +124,55 @@ pnpm dev:weapp    # 微信小程序开发
 
 详细决策树见 `skills/component-extract/SKILL.md`。
 
-### 6.2 组件库使用
+### 6.2 组件库使用（三层架构）
 
-- UI 库：**ICE UI**（`@pkg/ui`），CSS 前缀 `ice-`
-- **禁止** `ant-` 前缀（Ant Design 风格）
-- **必须从公共包导入**：
-  ```typescript
-  // ✅
-  import { Button, Modal } from '@pkg/ui'
-  import { useSearchTable } from '@pkg/core'
+**项目 UI 采用「底层 antd + 封装 ICE UI + 业务组件」三层架构**：
 
-  // ❌ 禁止直接引用路径
-  import Button from '@pkg/ui/src/components/button/index.tsx'
-  ```
+```
+┌──────────────────────────────────────────────────────────┐
+│  apps/admin/src/、apps/file-manager/src/    ← 业务代码    │
+│  仅 import { Button } from '@pkg/ui'                     │
+└──────────────────────────────────────────────────────────┘
+                          ↓
+┌──────────────────────────────────────────────────────────┐
+│  @pkg/ui（ICE UI，二次封装层） ← 30+ 组件封装            │
+│  CSS 前缀 ice-（通过 ConfigProvider 注入）                │
+│  业务代码可见，禁止直接引用路径                           │
+└──────────────────────────────────────────────────────────┘
+                          ↓
+┌──────────────────────────────────────────────────────────┐
+│  packages/ant-design-vue/ ← 本地 fork 源码 ⛔ 不可删除   │
+│  pnpm workspace 镜像机制，所有 import 解析到本地源码       │
+│  仅 @pkg/ui 可引用，业务代码严禁直接 import               │
+└──────────────────────────────────────────────────────────┘
+```
+
+**关键约定**：
+
+- ✅ **业务代码必须从 `@pkg/ui` 导入**：`import { Button, Modal } from '@pkg/ui'`
+- ✅ **CSS 前缀统一 `ice-`**：在 `BaseApp` 中通过 `<ConfigProvider prefixCls="ice-">` 全局注入
+- ⛔ **禁止**业务代码直接 `import 'ant-design-vue'`（绕过封装层）
+- ⛔ **禁止** `ant-` 前缀（底层 antd 残留，会破坏 ice- 前缀一致性）
+- ⛔ **`packages/ant-design-vue/` 不可删除**：本地 fork 源码，二次封装依赖。删除会导致所有 `@pkg/ui` 组件构建失败
+
+**正确的导入方式**：
+
+```typescript
+// ✅ 从封装层导入（推荐）
+import { Button, Modal, message } from '@pkg/ui'
+import { useSearchTable } from '@pkg/core'
+
+// ❌ 禁止直接引用 @pkg/ui 内部路径
+import Button from '@pkg/ui/src/components/button/index.tsx'
+
+// ❌ 禁止绕过封装层直接引用底层 antd
+import { Button } from 'ant-design-vue'
+```
+
+**为什么有这个三层架构？**：
+- **底层 antd（`packages/ant-design-vue/`）**：作为本地 fork 源码，方便二次封装时直接修改组件默认行为 / 样式 / API
+- **封装层（`@pkg/ui`）**：统一前缀（`ice-`）、统一 API 风格、统一默认配置，业务代码与 antd 解耦
+- **业务代码**：只面对封装层，未来 antd 升级只需更新封装层，业务代码零改动
 
 详细规范见 `skills/vue-component-dev/SKILL.md`。
 

@@ -18,7 +18,7 @@ export const RoutePath = {
   RESUME_LIST: '/resume/list',
 
   // 设置
-  SETTING_ACCOUNT: '/seeting/profile',
+  SETTING_ACCOUNT: '/setting/profile',
 
   // 模板（仅开发环境可见）
   TEMPLATE: '/template',

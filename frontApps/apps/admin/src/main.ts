@@ -1,7 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import './styles/common.scss'
-import './styles/tailwindcss.css'
 import App from './App'
 import router from './router'
 import { useAuthStore } from '@/store/auth'

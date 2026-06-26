@@ -3,12 +3,7 @@ import {
   defineRouteMeta
 } from "@/router/routeMeta"
 
-import * as antDV from 'ant-design-vue'
-
 import {Button} from '@pkg/ui'
-
-console.log('antDV')
-console.log(antDV)
 
 export default defineComponent({
   name: 'TestIndex',
