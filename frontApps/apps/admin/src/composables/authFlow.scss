@@ -1,0 +1,23 @@
+.login-modal .ice-modal-content,
+.register-modal .ice-modal-content {
+  padding: 1rem;
+}
+
+.login-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.login-modal__footer,
+.register-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--spacing);
+}
+
+.login-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing);
+}

@@ -3,32 +3,34 @@
  * 遵循 style-writing + css-variable-reference skill 规范
  * 主题色随主色(--ice-color-primary)自动变化
  */
-.#{$prefix}-input,
-.#{$prefix}-input-affix-wrapper {
-  border-radius: var(--radius-lg);
-  padding: 0 var(--spacing-md);
-  height: var(--ui-component-height);
-  background-color: var(--ui-bg);
-  color: var(--color-text-base);
-  border: 1px solid var(--color-border-base);
-  box-shadow: var(--ui-shadow-soft);
-  transition:
-    border-color var(--default-transition-duration) var(--ease-out),
-    box-shadow var(--default-transition-duration) var(--ease-out),
-    background-color var(--default-transition-duration) var(--ease-out);
+:root {
+  .#{$prefix}-input,
+  .#{$prefix}-input-affix-wrapper {
+    border-radius: var(--radius-lg) !important;
+    padding: 0 var(--spacing-md);
+    height: var(--ui-component-height);
+    background-color: var(--ui-bg);
+    color: var(--color-text-base);
+    border: 1px solid var(--color-border-base);
+    box-shadow: none;
+    transition:
+      border-color var(--default-transition-duration) var(--ease-out),
+      box-shadow var(--default-transition-duration) var(--ease-out),
+      background-color var(--default-transition-duration) var(--ease-out);
 
-  &:hover:not(:disabled):not(.#{$prefix}-input-affix-wrapper-disabled):not(.#{$prefix}-input-disabled) {
-    border-color: var(--ice-color-primary-300);
-    background-color: var(--ice-color-bg-300);
-    box-shadow: var(--ui-shadow-soft-hover);
-  }
+    &:hover:not(:disabled):not(.#{$prefix}-input-affix-wrapper-disabled):not(.#{$prefix}-input-disabled) {
+      border-color: var(--ice-color-primary-300);
+      background-color: var(--ice-color-bg-300);
+      box-shadow: none;
+    }
 
-  &:focus,
-  &-focused {
-    border-color: var(--ice-color-primary);
-    background-color: var(--ice-color-bg-300);
-    box-shadow: 0 0 0 3px var(--ice-color-primary-01);
-    outline: 0;
+    &:focus,
+    &-focused {
+      border-color: var(--ice-color-primary);
+      background-color: var(--ice-color-bg-300);
+      box-shadow: none;
+      outline: 0;
+    }
   }
 }
 
