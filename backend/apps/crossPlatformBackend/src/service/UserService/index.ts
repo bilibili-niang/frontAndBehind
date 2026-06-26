@@ -289,9 +289,7 @@ export class UserService {
 
     const transaction = await sequelize.transaction()
     try {
-      await userRepository.updateUser(userId, { roleId: Number(roleId) })
-
-      // 更新 user_roles 表
+      // 仅更新 user_roles 表（用户表 roleId 字段为 INTEGER，角色表用 UUID，不兼容）
       await UserRole.destroy({ where: { userId }, transaction })
       await UserRole.create({ userId, roleId }, { transaction })
 

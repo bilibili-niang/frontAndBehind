@@ -1,0 +1,433 @@
+[2026/6/26 23:53:03] [LOG] [Router] beforeEach: {
+  "to": "/permission/account",
+  "from": "/",
+  "userInfo": null
+}
+[2026/6/26 23:53:03] [LOG] [Router] Checking login status: {
+  "isLogin": false,
+  "userInfo": null
+}
+[2026/6/26 23:53:03] [LOG] [Router] Not logged in, token: exists
+[2026/6/26 23:53:03] [LOG] [Router] Token exists, fetching user info...
+[2026/6/26 23:53:03] [LOG] %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[2026/6/26 23:53:03] [LOG] %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {
+  "route": "/",
+  "path": "/"
+}
+[2026/6/26 23:53:03] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/#/permission/account color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/#/permission/account",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489183915,
+  "dp": "/"
+} /_vercel/insights/view
+[2026/6/26 23:53:03] [LOG] %c[Vercel Speed Insights]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[2026/6/26 23:53:03] [LOG] [Router] After getUserInfo: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:03] [LOG] [Router] Allowing access to: /permission/account
+[2026/6/26 23:53:04] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/permission/account#/permission/account color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/permission/account#/permission/account",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489184101,
+  "dp": "/permission/account"
+} /_vercel/insights/view
+[2026/6/26 23:53:05] [LOG] [Router] beforeEach: {
+  "to": "/permission/role",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:05] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:05] [LOG] [Router] beforeEach: {
+  "to": "/404",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:05] [LOG] [Router] Public path, allowing access
+[2026/6/26 23:53:05] [LOG] %c[Vercel Speed Insights]%c [vitals] color: rgb(120, 120, 120) color: inherit {
+  "speed": "4g",
+  "metrics": [
+    {
+      "id": "v3-1782489183915-2806211291677",
+      "type": "FCP",
+      "route": "/",
+      "href": "http://localhost:3300/pkg-admin/#/permission/account",
+      "value": 544
+    },
+    {
+      "id": "v3-1782489183915-6547435838692",
+      "type": "TTFB",
+      "route": "/",
+      "href": "http://localhost:3300/pkg-admin/#/permission/account",
+      "value": 14
+    },
+    {
+      "id": "v3-1782489183915-9044709299332",
+      "type": "LCP",
+      "route": "/permission/account",
+      "href": "http://localhost:3300/pkg-admin/#/permission/account",
+      "value": 828,
+      "attribution": {
+        "eventTarget": "table>tbody.ice-table-tbody>tr.ice-table-row.ice-table-row-level-0>td.ice-table-cell"
+      }
+    }
+  ],
+  "scriptVersion": "0.1.3",
+  "sdkName": "@vercel/speed-insights/vue",
+  "sdkVersion": "2.0.0"
+} /_vercel/speed-insights/vitals
+[2026/6/26 23:53:05] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/404#/404 color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/404#/404",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489185455,
+  "dp": "/404"
+} /_vercel/insights/view
+[2026/6/26 23:53:06] [LOG] [Router] beforeEach: {
+  "to": "/permission/account",
+  "from": "/404",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:06] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:06] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/permission/account#/permission/account color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/permission/account#/permission/account",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489186678,
+  "dp": "/permission/account"
+} /_vercel/insights/view
+[2026/6/26 23:53:06] [LOG] %c[Vercel Speed Insights]%c [vitals] color: rgb(120, 120, 120) color: inherit {
+  "speed": "4g",
+  "metrics": [
+    {
+      "id": "v3-1782489183915-5779816020954",
+      "type": "FID",
+      "route": "/404",
+      "href": "http://localhost:3300/pkg-admin/#/404",
+      "value": 1,
+      "attribution": {
+        "eventTarget": "",
+        "eventType": "pointerdown"
+      }
+    }
+  ],
+  "scriptVersion": "0.1.3",
+  "sdkName": "@vercel/speed-insights/vue",
+  "sdkVersion": "2.0.0"
+} /_vercel/speed-insights/vitals
+[2026/6/26 23:53:10] [LOG] [Router] beforeEach: {
+  "to": "/permission/permission",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:10] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:10] [LOG] [Router] beforeEach: {
+  "to": "/404",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:10] [LOG] [Router] Public path, allowing access
+[2026/6/26 23:53:10] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/404#/404 color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/404#/404",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489190714,
+  "dp": "/404"
+} /_vercel/insights/view
+[2026/6/26 23:53:11] [LOG] [Router] beforeEach: {
+  "to": "/permission/account",
+  "from": "/404",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:11] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:11] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/permission/account#/permission/account color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/permission/account#/permission/account",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489191635,
+  "dp": "/permission/account"
+} /_vercel/insights/view
+[2026/6/26 23:53:12] [LOG] [Router] beforeEach: {
+  "to": "/permission/menu",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:12] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:12] [LOG] [Router] beforeEach: {
+  "to": "/404",
+  "from": "/permission/account",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:12] [LOG] [Router] Public path, allowing access
+[2026/6/26 23:53:12] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/404#/404 color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/404#/404",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489192664,
+  "dp": "/404"
+} /_vercel/insights/view
+[2026/6/26 23:53:13] [LOG] [Router] beforeEach: {
+  "to": "/permission/account",
+  "from": "/404",
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:13] [LOG] [Router] Checking login status: {
+  "isLogin": true,
+  "userInfo": {
+    "id": "3de19d6440cc45f88e7f0a3fd9e4ef5f",
+    "name": "admin",
+    "avatar": "/defaultAvatar.png",
+    "phone": "",
+    "account": "admin",
+    "merchantName": "",
+    "realName": null,
+    "status": 1,
+    "merchantId": "",
+    "infoContent": {
+      "name": "admin",
+      "gender": null
+    }
+  }
+}
+[2026/6/26 23:53:13] [LOG] %c[Vercel Web Analytics]%c [view] http://localhost:3300/permission/account#/permission/account color: rgb(120, 120, 120) color: inherit {
+  "o": "http://localhost:3300/permission/account#/permission/account",
+  "sv": "0.1.3",
+  "sdkn": "@vercel/analytics/vue",
+  "sdkv": "2.0.1",
+  "ts": 1782489193330,
+  "dp": "/permission/account"
+} /_vercel/insights/view

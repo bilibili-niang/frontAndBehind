@@ -13,10 +13,9 @@ export default defineComponent({
     const r = useRouter()
     const permissionStore = usePermissionStore()
 
-    // 优先使用后端按权限过滤后的菜单树;未加载完成时 fallback 到本地 menuTree
-    const displayTree = computed(() =>
-      permissionStore.menus?.length ? permissionStore.menus : menuTree
-    )
+    // 始终使用前端自动生成的 menuTree（基于 views 目录结构）
+    // 后端菜单数据仅用于权限校验，不用于菜单展示
+    const displayTree = computed(() => menuTree)
 
     // 选中与展开状态
     const selectedKeys = computed(() => [route.path])
