@@ -172,7 +172,7 @@ const BasicLayout = defineComponent({
               class="__item clickable"
               onClick={() => {
                 import('../../../router').then(({ default: router }) => {
-                  router.push('/seeting/profile')
+                  router.push('/setting/profile')
                 })
                 userPopoverVisible.value = false
               }}

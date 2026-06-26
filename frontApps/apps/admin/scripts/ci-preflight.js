@@ -29,12 +29,6 @@ try {
   ok('esbuild bin', bin);
 } catch (e) { warn('esbuild check failed', e); }
 
-// @tailwindcss/oxide：很多环境下不提供 JS 入口，改为检测包目录
-try {
-  const oxidePkg = resolvePkg('@tailwindcss/oxide');
-  oxidePkg ? ok('@tailwindcss/oxide pkg', oxidePkg) : warn('@tailwindcss/oxide not found (tailwind v4 may still work via fallback)', 'resolve failed');
-} catch (e) { warn('oxide check failed', e); }
-
 // sass：验证编译函数
 try {
   const sass = require('sass');
