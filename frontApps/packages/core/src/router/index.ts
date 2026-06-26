@@ -139,8 +139,8 @@ router.beforeEach(async (to, from, next) => {
              next('/')
              return
           }
-          // 检查权限
-          if (!checkRoutePermission(to, permissionStore)) {
+          // 检查权限（仅在权限已加载后才校验）
+          if (permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
              next('/404')
              return
           }
@@ -168,8 +168,8 @@ router.beforeEach(async (to, from, next) => {
     return
   }
 
-  // 3. 检查权限
-  if (userStore.isLogin && !checkRoutePermission(to, permissionStore)) {
+  // 3. 检查权限（仅在权限已加载后才校验，避免刷新页面时权限未加载导致误跳 404）
+  if (userStore.isLogin && permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
     // 无权限，跳转到 403 或 404
     next('/404')
     return

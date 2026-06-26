@@ -54,6 +54,11 @@ const PERMISSION_DEFINITIONS: Array<{
 
   // 菜单管理
   { name: 'menu:menu', displayName: '菜单管理', type: 'menu', resource: 'menu', action: 'view', sort: 5 },
+  { name: 'menu:list', displayName: '菜单列表', type: 'menu', resource: 'menu', action: 'view', sort: 5.1 },
+
+  // 设置相关
+  { name: 'seeting:list', displayName: '设置列表', type: 'menu', resource: 'seeting', action: 'view', sort: 5.2 },
+  { name: 'account:list', displayName: '账号列表', type: 'menu', resource: 'account', action: 'view', sort: 5.3 },
 
   // ========== 30+ 新增补全 ==========
   // 用户相关(路由用)
@@ -148,10 +153,16 @@ const ROLE_DEFINITIONS = [
  */
 const MENU_DEFINITIONS = [
   { name: '仪表盘', path: '/dashboard', component: 'Dashboard', icon: 'DashboardOutlined', permission: 'menu:dashboard', sort: 1, parentId: null },
-  { name: '用户管理', path: '/user', component: 'User', icon: 'UserOutlined', permission: 'menu:user', sort: 2, parentId: null },
-  { name: '角色管理', path: '/role', component: 'Role', icon: 'TeamOutlined', permission: 'menu:role', sort: 3, parentId: null },
-  { name: '权限管理', path: '/permission', component: 'Permission', icon: 'SafetyOutlined', permission: 'menu:permission', sort: 4, parentId: null },
-  { name: '菜单管理', path: '/menu', component: 'Menu', icon: 'MenuOutlined', permission: 'menu:menu', sort: 5, parentId: null }
+  { name: '简历', path: '/resume', component: 'Resume', icon: 'FileTextOutlined', permission: 'resume:list', sort: 2, parentId: null },
+  { name: '设置', path: '/seeting', component: 'Seeting', icon: 'SettingOutlined', permission: 'seeting:list', sort: 3, parentId: null, hidden: true },
+  { name: '账号配置', path: '/seeting/account', component: 'Account', icon: '', permission: 'account:list', sort: 1, parentId: 'seeting' },
+  { name: '权限管理', path: '/permission', component: 'Permission', icon: 'SafetyOutlined', permission: 'permission:list', sort: 4, parentId: null },
+  { name: '账号管理', path: '/permission/account', component: 'Account', icon: '', permission: 'permission:list', sort: 1, parentId: 'permission' },
+  { name: '角色管理', path: '/permission/role', component: 'Role', icon: '', permission: 'role:list', sort: 2, parentId: 'permission' },
+  { name: '权限列表', path: '/permission/permission', component: 'PermissionList', icon: '', permission: 'permission:list', sort: 3, parentId: 'permission' },
+  { name: '菜单管理', path: '/permission/menu', component: 'Menu', icon: '', permission: 'menu:list', sort: 4, parentId: 'permission' },
+  { name: '用户分配', path: '/permission/user-role', component: 'UserRole', icon: '', permission: 'user:assign-role', sort: 5, parentId: 'permission' },
+  { name: '装修', path: '/decoration', component: 'Decoration', icon: 'SkinOutlined', permission: 'decorate:list', sort: 5, parentId: null }
 ]
 
 async function seedPermissionData() {
@@ -273,9 +284,9 @@ async function seedPermissionData() {
     }
     info('✅ guest 角色权限关联完成')
 
-    // ========== 6. 创建菜单(幂等:findOrCreate by name) ==========
+    // ========== 6. 创建菜单(幂等:findOrCreate by name，存在则更新路径) ==========
     for (const menuDef of MENU_DEFINITIONS) {
-      await Menu.findOrCreate({
+      const [menu, created] = await Menu.findOrCreate({
         where: { name: menuDef.name },
         defaults: {
           name: menuDef.name,
@@ -285,10 +296,16 @@ async function seedPermissionData() {
           permission: menuDef.permission,
           parentId: menuDef.parentId,
           sort: menuDef.sort,
+          hidden: (menuDef as any).hidden || false,
           status: 1
         } as any,
         transaction
       })
+      // 如果菜单已存在但路径不同，更新路径
+      if (!created && menu.path !== menuDef.path) {
+        await menu.update({ path: menuDef.path }, { transaction })
+        info(`🔄 菜单 [${menuDef.name}] 路径已更新: ${menu.path} → ${menuDef.path}`)
+      }
     }
     info('✅ 菜单数据创建/确认完成')
 
