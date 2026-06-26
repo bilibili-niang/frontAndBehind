@@ -5,6 +5,7 @@ import { $login, $register } from '@/api'
 import { useModal } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import { useUserStore } from '@pkg/core'
+import './authFlow.scss'
 
 // 全局登录弹窗可见状态
 export const loginVisible = ref(false)
@@ -100,6 +101,7 @@ function ensureModal() {
   ctrl = useModal({
     title: '登录',
     width: 420,
+    rootClassName: 'login-modal',
     afterClose: () => {
       // 弹窗关闭后重置 ctrl，下次调用时会重新创建
       ctrl = null
@@ -112,11 +114,9 @@ function ensureModal() {
           submit()
         }}
       >
-        <div class="flex flex-col gap-4 p-3">
+        <div class="login-modal__form">
           <Input
             label="用户名"
-            variant="outlined"
-            density="comfortable"
             hideDetails
             modelValue={state.userName}
             onUpdate:modelValue={(v: string) => (state.userName = v)}
@@ -131,8 +131,6 @@ function ensureModal() {
           <Input
             label="密码"
             type="password"
-            variant="outlined"
-            density="comfortable"
             hideDetails
             modelValue={state.password}
             onUpdate:modelValue={(v: string) => (state.password = v)}
@@ -144,20 +142,16 @@ function ensureModal() {
               }
             }}
           />
-          <div class="text-right">
-            <button
-              type="button"
-              class="text-sm text-primary cursor-pointer bg-transparent border-none"
-              onClick={switchToRegister}
-            >
+          <div class="login-modal__footer">
+            <Button type="link" size="small" onClick={switchToRegister}>
               还没有账号？立即注册
-            </button>
+            </Button>
           </div>
         </div>
       </form>
     ),
     actions: () => (
-      <div class="w-full flex justify-end gap-2">
+      <div class="login-modal__actions">
         <Button variant="text"
                 disabled={state.loading}
                 onClick={() => closeLoginModal()}>取消</Button>
@@ -235,6 +229,7 @@ export function ensureRegisterModal() {
   registerCtrl = useModal({
     title: '注册账号',
     width: 420,
+    rootClassName: 'register-modal',
     afterClose: () => {
       // 弹窗关闭后重置 registerCtrl，下次调用时会重新创建
       registerCtrl = null
@@ -247,7 +242,7 @@ export function ensureRegisterModal() {
           doRegister()
         }}
       >
-        <div class="flex flex-col gap-4 p-3">
+        <div class="login-modal__form">
           <Input
             label="邮箱"
             type="email"
@@ -290,20 +285,16 @@ export function ensureRegisterModal() {
               }
             }}
           />
-          <div class="text-right">
-            <button
-              type="button"
-              class="text-sm text-primary cursor-pointer bg-transparent border-none"
-              onClick={switchToLogin}
-            >
+          <div class="login-modal__footer">
+            <Button type="link" size="small" onClick={switchToLogin}>
               已有账号？立即登录
-            </button>
+            </Button>
           </div>
         </div>
       </form>
     ),
     actions: () => (
-      <div class="w-full flex justify-end gap-2">
+      <div class="login-modal__actions">
         <Button variant="text"
                 disabled={registerState.loading}
                 onClick={() => {
