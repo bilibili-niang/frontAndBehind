@@ -18,13 +18,12 @@
 		transition: width 0.28s ease, opacity 0.24s ease;
 	}
 
-	/* 右侧内容区域 */
+	/* 右侧内容区域：使用计算属性，宽度 = 100vw - 左侧菜单宽度 */
 	.main-content {
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		flex: 1;
-		min-width: 0;
+		width: calc(100vw - var(--sidebar-width));
 		height: 100%;
 		margin: 0 !important;
 		padding: 0 !important;
