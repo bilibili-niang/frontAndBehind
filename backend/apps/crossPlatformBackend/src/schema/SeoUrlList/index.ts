@@ -5,7 +5,6 @@ import {
   PrimaryKey,
   Table,
   AutoIncrement,
-  Unique,
   Index,
   CreatedAt,
   UpdatedAt
@@ -30,6 +29,7 @@ export type SeoUrlSource = 'hardcoded' | 'system_page' | 'resume_public' | 'temp
 @Table({
   tableName: 'seo_url_list',
   indexes: [
+    { unique: true, fields: ['url'], name: 'seo_url_list_url_unique' },
     { fields: ['source', 'isActive'] },
     { fields: ['lastPushedAt'] }
   ]
@@ -43,7 +43,6 @@ export default class SeoUrlList extends Model {
   })
   declare id: number
 
-  @Unique
   @Column({
     type: DataType.STRING(500),
     allowNull: false,
