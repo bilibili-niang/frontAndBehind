@@ -8,13 +8,15 @@ import BaseModel from '@/schema/baseModel'
 @Table({
   tableName: 'roles',
   paranoid: true,
-  comment: '角色表'
+  comment: '角色表',
+  indexes: [
+    { unique: true, fields: ['name'], name: 'roles_name_unique' }
+  ]
 })
 export default class Role extends BaseModel {
   @Column({
     type: DataType.STRING(50),
     allowNull: false,
-    unique: true,
     comment: '角色名称（英文标识）'
   })
   declare name: string
