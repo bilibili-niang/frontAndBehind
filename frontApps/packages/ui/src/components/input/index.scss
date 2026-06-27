@@ -20,6 +20,7 @@
 
     &:hover:not(:disabled):not(.#{$prefix}-input-affix-wrapper-disabled):not(.#{$prefix}-input-disabled) {
       border-color: var(--ice-color-primary-300);
+      border-width: 1px;
       background-color: var(--ice-color-bg-300);
       box-shadow: none;
     }
@@ -27,6 +28,7 @@
     &:focus,
     &-focused {
       border-color: var(--ice-color-primary);
+      border-width: 1px;
       background-color: var(--ice-color-bg-300);
       box-shadow: none;
       outline: 0;

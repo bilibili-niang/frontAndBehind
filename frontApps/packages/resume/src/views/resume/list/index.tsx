@@ -1,12 +1,10 @@
 import {computed, defineComponent, ref} from 'vue'
 import {useSearchTable} from '@pkg/core'
-import {Button, Image} from '@pkg/ui'
-import {useRouter} from 'vue-router'
+import {Image} from '@pkg/ui'
 import type {RouteMeta} from '@/router/routeMeta'
 
 export default defineComponent({
   setup() {
-    const router = useRouter()
     const unionKeys = ref<string[]>([])
     
     const baseColumns = [
@@ -46,13 +44,6 @@ export default defineComponent({
     const {Table} = useSearchTable({
       requestURL: '/api/resume/list',
       title: '简历列表',
-      toolbar: (
-        <div>
-          <Button
-            type="primary"
-            onClick={() => router.push('/resume/create')}>新建</Button>
-        </div>
-      ),
       table: computed(() => ({columns: columns.value}))
     })
     
