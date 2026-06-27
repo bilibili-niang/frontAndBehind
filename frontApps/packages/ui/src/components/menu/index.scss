@@ -6,7 +6,7 @@
 .#{$prefix}-menu-submenu-popup .#{$prefix}-menu {
   background: var(--ice-color-bg-300);
   border: 1px solid var(--color-border-base);
-  border-radius: $ui-border-radius;
+  border-radius: var(--radius-lg);
   box-shadow: var(--ui-shadow-soft);
 }
 
@@ -28,7 +28,7 @@
 
 .#{$prefix}-menu-item,
 .#{$prefix}-menu-submenu-title {
-  border-radius: $ui-border-radius;
+  border-radius: var(--radius-lg);
 }
 
 .#{$prefix}-menu-item:not(.#{$prefix}-menu-item-selected):hover,
