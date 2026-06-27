@@ -42,7 +42,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 ## 3. 语言与边界
 
 - 默认**中文**输出
-- 仓库包含三块**独立工作区**（各自有 `pnpm-workspace.yaml`）：
+- 仓库包含三块**独立工作区**（各自有 `pnpm-workspace.yaml`，不是统一根 workspace）：
 
 | 工作区 | 说明 | 入口 |
 |--------|------|------|
@@ -51,8 +51,10 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信端） |
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
-- 文件管理前端：`frontApps/apps/file-manager/`（端口 5174）
-- 文件管理后端：`backend/apps/fileManagerServer/`（端口 3001）
+- 文件管理前端：`frontApps/apps/file-manager/`（端口 5174，Electron 可选）
+- 文件管理后端：`backend/apps/fileManagerServer/`（端口 3001，可被 `.env` 中 `PORT` 覆盖）
+
+**环境要求**：Node.js >= 18，pnpm@10.13.1（`packageManager` 字段锁定），MySQL >= 8.0（Admin 后端需要）。
 
 ---
 
@@ -72,26 +74,40 @@ pnpm api:test:all             # 全部 API 冒烟测试
 ### 各工作区内命令
 ```bash
 # backend/
-pnpm adminBackend:dev / :lint / :typecheck / :test
-pnpm fileManagerBackend:dev
+pnpm adminBackend:dev / :build / :lint / :typecheck / :test / :test:e2e / :test:smoke
+pnpm fileManagerBackend:dev / :build / :test / :test:api / :typecheck
 
 # frontApps/apps/admin
-pnpm dev / build / build-test / type-check / lint
+pnpm adminFront:dev / :build / :build:test / :build:prod / :typecheck / :lint
 # lint 自带 --fix，会直接修改文件
 
+# frontApps/apps/file-manager
+pnpm fileManagerFront:dev / :build / :typecheck / :lint
+pnpm fileManagerFront:dev:electron / :build:electron  # Electron 模式
+
 # mini-app/apps/admin
-pnpm dev:h5 / dev:weapp
+pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :build:weapp
 ```
 
-### CI 测试命令
+### 运行单个测试文件
+
 ```bash
-# Admin 后端测试（Node 内置 test runner）
-cd backend && pnpm adminBackend:test
-# Swagger E2E 测试
-cd backend && pnpm adminBackend:test:e2e
-# 文件管理后端测试
-cd backend && pnpm fileManagerBackend:test
+# Admin 后端（Node 内置 test runner + tsx）
+cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
+
+# 文件管理后端
+cd backend/apps/fileManagerServer && node --test <测试文件路径>
 ```
+
+### 访问地址
+
+| 应用 | 地址 |
+|------|------|
+| Admin 后端 API | http://localhost:3000 |
+| Admin 后端 Swagger | http://localhost:3000/swagger-html |
+| Admin 前端（Vite） | http://localhost:3300 |
+| 文件管理后端 | http://localhost:3001（默认） |
+| 文件管理前端 | http://localhost:5174 |
 
 ---
 
@@ -153,7 +169,7 @@ cd backend && pnpm fileManagerBackend:test
 
 ### 6.7 API 请求
 
-使用 `reqResolve` + `reqToast`：
+使用 `reqResolve` + `reqToast`（`@pkg/utils/src/requestResponseProcess.ts`）：
 ```typescript
 reqToast({ showSuccess: false, errorMsg: '操作失败' })  // 成功不提示
 reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提示
@@ -172,13 +188,15 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 分层：`controller/ → service/ → repository/`，中间件 12 个链在 `app/index.ts`
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 - 业务域：User / Role / Permission / Menu / DataPermission / Resume / Shop / Navigation / SystemPage / Decorate / Tool / Upload / Icons / SeoController 等 21 个 Controller
+- 测试文件：`.test/crossPlatformBackend/{middleware,service,controller,schema,repository,utils}/*.test.ts`
 
 ### 7.2 文件管理后端（fileManagerServer）
 
-- Express + Sequelize + SQLite（sql.js）
+- **Koa 2.x** + Sequelize + SQLite（sql.js），包名 `@pkg/file-manager-server`
 - **严格分层**：Router → Controller → Service → Repository
 - 禁止在 Router/Controller 写 SQL
 - `services/databaseService.ts` 禁止新增业务逻辑
+- 测试文件：`src/services/.test/*.test.ts`（注意：在源码目录内，不是 `.test/`）
 
 ### 7.3 响应契约
 
@@ -216,6 +234,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
+- **例外**：fileManagerServer 的测试在 `src/services/.test/`（历史原因）
 
 ### 9.2 调试输出
 
@@ -236,6 +255,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 **本项目所有 AI 编码/审查/调试指引存放于 `skills/` 目录**。每次任务前读 `skills/INDEX.md` 找到对应 skill 并加载 `SKILL.md`。
 
+`.opencode/skills/` 目录仅保留 3 个兼容 skill，新工作请在 `skills/` 编辑。
+
 ### 最常用 Skills
 
 | Skill | 触发场景 |
@@ -253,24 +274,19 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 12. 工具兼容
-
-| AI 工具 | skills 扫描目录 | 需配置 |
-|---------|----------------|--------|
-| Trae | `.opencode/skills/`、`.trae/skills/` | **不扫描 `skills/`**，需 `.trae/settings.json` |
-| Claude Code | `.claude/skills/` | 需 `.claude/settings.json` `additionalDirectories` |
-| OpenCode | `.opencode/skills/`、`.agents/skills/` | 自动 |
-| GitHub Copilot | `.github/skills/` | 不支持本项目 `skills/` |
-
-**SKILL.md 规范**：frontmatter 仅 `name` + `description`（≤200 字符，含 WHAT + WHEN）。
-详细见 `skills/ide-compatibility/SKILL.md`。
-
----
-
-## 13. 环境变量
+## 12. 环境变量
 
 | 文件 | 必需 | 关键变量 |
 |------|------|---------|
 | `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*` |
 | `frontApps/apps/admin/.env` | 可选 | `VITE_APP_NAME`、`VITE_APP_PROXY_TARGET`、`VITE_TENCENT_MAP_KEY` |
 | `mini-app/apps/admin/.env` | 可选 | `TARO_APP_REQUEST_PROXY_TARGET` |
+
+---
+
+## 13. 其他注意事项
+
+- `example/` 目录为示例/参考项目，**不可修改**
+- `deployee/` 为部署脚本目录（nginx / certbot 配置）
+- 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本
+- `.gitignore` 排除了 `.env*`、`superutils.db`、上传目录、`node_modules/`、`dist/` 等

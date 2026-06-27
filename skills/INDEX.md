@@ -37,6 +37,11 @@
 | 17 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
 | 18 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
 | 19 | `glassmorphism-dev` | "毛玻璃"/"磨砂"/"backdrop-filter"/"Glass" | 磨砂玻璃拟态效果开发 |
+| 20 | `systematic-debugging` | "调试"/"排查"/"根因"/"为什么报错" | 系统化调试流程，先定位根因再修复 |
+| 21 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
+| 22 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证、认证调试 |
+| 23 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
+| 24 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
 
 ---
 
@@ -60,7 +65,7 @@
 ### B. 修 bug
 
 ```
-1. bug-investigation      → 系统化调查（若静态分析无法定位）
+1. systematic-debugging   → 系统化四阶段调试（先根因后修复）
 2. (按需加载相关 skill)
 3. code-review-checklist  → 修复后自检
 4. commit-message         → 生成 commit 信息
