@@ -1,8 +1,9 @@
 import { ref } from 'vue'
 import { Button, Descriptions, Tabs, message } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
+import { useModal } from '@pkg/core'
 import { fileApi } from '@/api'
 import FilePreviewVideoPlayer from '@/components/FilePreviewVideoPlayer'
+import './useFilePreviewModal.scss'
 
 interface FileItem {
   id: number
@@ -25,36 +26,6 @@ interface ViewerContext {
   ext: string
   file: FileItem
 }
-
-const PREVIEW_STYLES = {
-  modalRoot: {
-    display: 'flex',
-    flexDirection: 'column' as const,
-    height: '100%',
-    overflow: 'hidden',
-    background: '#000'
-  },
-  tabPane: {
-    height: '100%',
-    overflow: 'hidden',
-    padding: 0 as any
-  },
-  previewContent: {
-    display: 'flex',
-    flexDirection: 'column' as const,
-    height: '100%',
-    overflow: 'hidden'
-  },
-  mediaContainer: {
-    flex: '1 1 auto',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 0,
-    overflow: 'hidden',
-    background: '#000'
-  }
-} as const
 
 function resolveFullPath(file: FileItem): string {
   const rawPath = String(file.path || '').trim()
@@ -111,14 +82,7 @@ async function renderImageViewer(ctx: ViewerContext) {
     <img
       src={fileUrl}
       alt={ctx.file.name}
-      style={{
-        maxWidth: '90%',
-        maxHeight: '95%',
-        width: 'auto',
-        height: 'auto',
-        objectFit: 'contain' as const,
-        boxShadow: '0 4px 24px rgba(0,0,0,0.4)'
-      }}
+      class="file-preview-image"
       onLoad={(e) => {
         ;(e.target as HTMLImageElement).style.opacity = '1'
       }}
@@ -128,10 +92,7 @@ async function renderImageViewer(ctx: ViewerContext) {
         const parent = el.parentElement
         if (parent) {
           const fallback = document.createElement('div')
-          fallback.style.cssText = `
-            text-align: center; color: rgba(255,255,255,0.5);
-            padding: 40px; font-size: 14px;
-          `
+          fallback.className = 'file-preview-fallback'
           fallback.textContent = '图片加载失败'
           parent.appendChild(fallback)
         }
@@ -146,11 +107,7 @@ function renderPdfViewer(ctx: ViewerContext) {
     <embed
       src={fileUrl}
       type="application/pdf"
-      style={{
-        width: '100%',
-        height: 'calc(94vh - 180px)',
-        border: 'none'
-      }}
+      class="file-preview-pdf"
     />
   )
 }
@@ -162,18 +119,11 @@ async function renderDocxViewer(ctx: ViewerContext) {
       return (
         <div
           innerHTML={result.html}
-          style={{
-            background: '#fff',
-            padding: 16,
-            borderRadius: 8,
-            maxHeight: 'calc(94vh - 200px)',
-            width: '85%',
-            overflow: 'auto'
-          }}
+          class="file-preview-docx"
         />
       )
     }
-    return <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>无法解析文档</div>
+    return <div class="file-preview-empty file-preview-empty--light">无法解析文档</div>
   } catch {
     message.error('加载文档失败')
     throw new Error('DOCX_LOAD_FAILED')
@@ -200,7 +150,7 @@ function renderAudioViewer(ctx: ViewerContext) {
       src={fileUrl}
       controls
       preload="metadata"
-      style={{ width: '60%', maxWidth: 600 }}
+      class="file-preview-audio"
     />
   )
 }
@@ -208,41 +158,25 @@ function renderAudioViewer(ctx: ViewerContext) {
 async function renderTextViewer(ctx: ViewerContext) {
   try {
     if (!window.electronAPI?.readFile) {
-      return <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>无法预览此文件</div>
+      return <div class="file-preview-empty file-preview-empty--light">无法预览此文件</div>
     }
     const result = await window.electronAPI.readFile(ctx.fullPath)
     if (!result.success) {
-      return <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>无法预览此文件</div>
+      return <div class="file-preview-empty file-preview-empty--light">无法预览此文件</div>
     }
     return (
-      <pre
-        style={{
-          background: '#1e1e1e',
-          color: '#d4d4d4',
-          padding: 16,
-          borderRadius: 8,
-          maxHeight: 'calc(94vh - 200px)',
-          width: '80%',
-          overflow: 'auto',
-          fontFamily: "'Consolas','Monaco',monospace",
-          fontSize: 13,
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-all'
-        }}
-      >
+      <pre class="file-preview-code">
         {result.content || ''}
       </pre>
     )
   } catch {
-    return <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>无法预览此文件</div>
+    return <div class="file-preview-empty file-preview-empty--light">无法预览此文件</div>
   }
 }
 
 function renderEmptyState() {
   return (
-    <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>
-      无法预览此文件
-    </div>
+    <div class="file-preview-empty file-preview-empty--dark">无法预览此文件</div>
   )
 }
 
@@ -290,22 +224,22 @@ export function useFilePreviewModal(options: UseFilePreviewModalOptions) {
         flexDirection: 'column'
       },
       content: () => (
-        <div style={PREVIEW_STYLES.modalRoot}>
+        <div class="file-preview-modal-root">
           <Tabs
             activeKey={previewTab.value}
             onUpdate:activeKey={(value: string) => {
               previewTab.value = value as 'preview' | 'info'
             }}
             size="small"
-            tabBarStyle={{ padding: '8px 16px', margin: 0 }}
+            class="file-preview-tabs"
             items={[
               {
                 key: 'preview',
                 label: '预览',
                 children: (
-                  <div style={PREVIEW_STYLES.tabPane}>
-                    <div style={PREVIEW_STYLES.previewContent}>
-                      <div style={PREVIEW_STYLES.mediaContainer}>
+                  <div class="file-preview-modal-root__tab-pane">
+                    <div class="file-preview-modal-root__preview-content">
+                      <div class="file-preview-modal-root__media-container">
                         {previewContent.value ?? renderEmptyState()}
                       </div>
                     </div>

@@ -1,6 +1,5 @@
 import { defineComponent, computed, type PropType, type Ref } from 'vue'
-import { Button, Spin, Switch } from '@pkg/ui'
-import { Cascader, Form } from 'ant-design-vue'
+import { Button, Spin, Switch, Cascader, Form } from '@pkg/ui'
 import './index.scss'
 
 export default defineComponent({

@@ -34,7 +34,6 @@
       <a-col :xs="24" :md="8" :lg="12">
         <a-card
           class="history-card"
-          :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column' }"
         >
           <template #title>
             <div class="d-flex justify-space-between align-center">

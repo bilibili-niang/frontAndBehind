@@ -156,13 +156,13 @@ export default defineComponent({
     return () => (
       <div
         class={['file-preview-panel', { 'file-preview-panel--visible': props.modelValue }]}
-        style={{ width: `${panelWidth.value}px` }}
+        style={`width: ${panelWidth.value}px`}
       >
         {/* 标题栏 */}
         <div class="preview-header" onDblclick={handleTitleDoubleClick}>
           <div class="preview-title">
             {getFileIconComponent(props.file?.extension || '')}
-            <span class="title-text" style={{ marginLeft: '8px' }}>{props.file?.name || '预览'}</span>
+            <span class="title-text title-text--offset">{props.file?.name || '预览'}</span>
           </div>
 
           <div class="preview-actions">
@@ -201,7 +201,7 @@ export default defineComponent({
               class={['tab-btn', { 'tab-btn--active': activeTab.value === 'preview' }]}
               onClick={() => (activeTab.value = 'preview')}
             >
-              <EyeOutlined style={{ marginRight: '4px' }} />
+              <EyeOutlined class="tab-btn__icon" />
               预览
             </button>
           </Badge>
@@ -210,7 +210,7 @@ export default defineComponent({
               class={['tab-btn', { 'tab-btn--active': activeTab.value === 'info' }]}
               onClick={() => (activeTab.value = 'info')}
             >
-              <InfoCircleOutlined style={{ marginRight: '4px' }} />
+              <InfoCircleOutlined class="tab-btn__icon" />
               信息
             </button>
           </Badge>

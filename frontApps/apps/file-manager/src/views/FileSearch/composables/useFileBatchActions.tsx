@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
 import { Button, Cascader, Tag, message } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
+import { useModal } from '@pkg/core'
 import { searchApi } from '@/api'
 import { DELETE_CONFIRM_MODAL_WIDTH, MAX_RECENT_MOVE_DIRECTORIES, MOVE_TARGET_MODAL_WIDTH } from '../constants'
 import type { FileItem } from '../types'

@@ -115,7 +115,7 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 - **GitHub Actions**：`.github/workflows/backend-test.yml`（后端测试，Node 20）、`frontend-build.yml`（前端构建，Node 18.20.5）
 - 前端构建 CI 需设置 `TAILWIND_DISABLE_OXIDE=1`
-- **Vercel** 已配置部署：`frontApps/` 为根目录，构建命令 `pnpm admin:build:prod`，输出 `dist/@pkg/admin`
+- **Vercel** 已配置部署：`frontApps/` 为根目录，输出 `dist/admin`（`vercel.json` 中 `outputDirectory`）
 - `backend/apps/fileManagerServer/src/data/superutils.db` 为本地数据库，**禁止提交**
 - `.env*` 文件禁止提交（`.gitignore` 已排除，`!.env.example` 除外）
 

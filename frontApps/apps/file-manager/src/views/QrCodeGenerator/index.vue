@@ -95,7 +95,7 @@
 
       <!-- 右侧：历史记录 -->
       <a-col :xs="24" :md="12" :lg="14">
-        <a-card class="history-card" :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column' }">
+        <a-card class="history-card">
           <template #title>
             <div class="d-flex justify-space-between align-center">
               <span>生成历史</span>

@@ -30,7 +30,7 @@
     "@tinymce/tinymce-vue": "^5.1.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
-    "ant-design-vue": "^4.2.6",
+    "ant-design-vue": "workspace:*",
     "axios": "^1.6.7",
     "blueimp-md5": "^2.19.0",
     "cropperjs": "^1.6.2",
