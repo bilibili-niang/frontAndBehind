@@ -1,11 +1,8 @@
-import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-table'
-import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
+import { useSearchTable, useTableAction } from '@pkg/core'
+import type { SearchTableConfig } from '@pkg/core'
 import type { ClipboardItem } from '@/stores/clipboard'
-import { h } from 'vue'
-import { Button } from '@pkg/ui'
-import { Image } from 'ant-design-vue'
+import { Button, Image } from '@pkg/ui'
 import { FileTextOutlined, AppstoreOutlined, ClockCircleOutlined } from '@ant-design/icons-vue'
-// import { CopyOutlined, DeleteOutlined } from '@ant-design/icons-vue' // 预留：useTableAction 支持图标名称字符串时使用
 
 function getFileCount(content: string): number {
   return content.split('\n').filter(f => f.trim()).length
@@ -52,25 +49,25 @@ export function createClipboardTable(options: {
       title: '内容',
       customRender: ({ record }: { record: ClipboardItem }) => {
         if (record.type === 'text') {
-          return <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.content}</span>
+          return <span class="clipboard-cell clipboard-cell--text">{record.content}</span>
         }
         if (record.type === 'image') {
           return (
             <Image
               src={record.content}
-              style={{ maxHeight: '60px', maxWidth: '120px', objectFit: 'contain', borderRadius: '4px' }}
+              class="clipboard-cell clipboard-cell--image"
               preview={false}
             />
           )
         }
         if (record.type === 'files') {
           return (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                <FileTextOutlined style={{ color: '#1890ff' }} />
-                <span style={{ fontSize: '14px' }}>{getFileCount(record.content)} 个文件</span>
+            <div class="clipboard-cell clipboard-cell--files">
+              <div class="clipboard-files-header">
+                <FileTextOutlined class="clipboard-files-header__icon" />
+                <span>{getFileCount(record.content)} 个文件</span>
               </div>
-              <div class="file-list" style={{ fontSize: '12px', color: 'rgba(0,0,0,0.45)' }}>{getFileNames(record.content)}</div>
+              <div class="file-list">{getFileNames(record.content)}</div>
             </div>
           )
         }
@@ -81,9 +78,9 @@ export function createClipboardTable(options: {
       key: 'source',
       title: '来源',
       customRender: ({ record }: { record: ClipboardItem }) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <AppstoreOutlined style={{ fontSize: '12px' }} />
-          <span style={{ fontSize: '12px' }}>{record.sourceApp}</span>
+        <div class="clipboard-meta">
+          <AppstoreOutlined />
+          <span>{record.sourceApp}</span>
         </div>
       )
     },
@@ -91,9 +88,9 @@ export function createClipboardTable(options: {
       key: 'time',
       title: '时间',
       customRender: ({ record }: { record: ClipboardItem }) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <ClockCircleOutlined style={{ fontSize: '12px' }} />
-          <span style={{ fontSize: '12px' }}>{formatTime(record.timestamp)}</span>
+        <div class="clipboard-meta">
+          <ClockCircleOutlined />
+          <span>{formatTime(record.timestamp)}</span>
         </div>
       )
     },
@@ -106,13 +103,11 @@ export function createClipboardTable(options: {
           {
             title: '复制',
             icon: 'copy',
-            // color: 'primary', // 预留：TableAction 暂不支持 color 属性
             onClick: () => options.onCopy(record)
           },
           {
             title: '删除',
             icon: 'delete',
-            // color: 'error', // 预留：TableAction 暂不支持 color 属性
             onClick: () => options.onRemove(record.id)
           }
         ]
@@ -125,28 +120,31 @@ export function createClipboardTable(options: {
     columns,
     table: { columns } as any,
     customRequest: async () => {
+      // 剪贴板数据从 store 取（不依赖后端），复用 useSearchTable 的请求协议
+      // 注：项目规范要求列表接口走 requestURL（字符串 URL），本表数据在前端 store 中，
+      //     暂用 customRequest 同步封装；后续可加 slice 接口改为 requestURL
       return {
         code: 200,
+        success: true,
+        msg: '',
         data: {
           records: options.data(),
-          total: options.data().length
+          total: options.data().length,
+          current: 1,
+          size: options.data().length
         }
       }
     },
-    toolbar: h(
-      'div',
-      { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-      [
-        h(
-          Button,
-          {
-            onClick: () => {
-              // 刷新数据
-            }
-          },
-          '刷新'
-        )
-      ]
+    toolbar: () => (
+      <div class="clipboard-toolbar">
+        <Button
+          onClick={() => {
+            // 刷新数据
+          }}
+        >
+          刷新
+        </Button>
+      </div>
     )
   })
 }

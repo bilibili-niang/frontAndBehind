@@ -1,13 +1,16 @@
 <template>
-  <span class="file-icon">
-    <FileTextOutlined v-if="isDocument" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <FileImageOutlined v-else-if="isImage" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <VideoCameraOutlined v-else-if="isVideo" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <CustomerServiceOutlined v-else-if="isAudio" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <FilePdfOutlined v-else-if="isPdf" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <FileZipOutlined v-else-if="isArchive" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <CodeOutlined v-else-if="isCode" :style="{ fontSize: `${size}px`, color: iconColor }" />
-    <FileOutlined v-else :style="{ fontSize: `${size}px`, color: iconColor }" />
+  <span
+    class="file-icon"
+    :class="['file-icon--size-' + size, 'file-icon--type-' + iconType]"
+  >
+    <FileTextOutlined v-if="isDocument" />
+    <FileImageOutlined v-else-if="isImage" />
+    <VideoCameraOutlined v-else-if="isVideo" />
+    <CustomerServiceOutlined v-else-if="isAudio" />
+    <FilePdfOutlined v-else-if="isPdf" />
+    <FileZipOutlined v-else-if="isArchive" />
+    <CodeOutlined v-else-if="isCode" />
+    <FileOutlined v-else />
   </span>
 </template>
 
@@ -46,21 +49,20 @@ const isCode = computed(() => {
   return codeExtensions.includes(ext.value)
 })
 
-const iconColor = computed(() => {
+const iconType = computed(() => {
   const e = ext.value
-
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'].includes(e)) return '#9c27b0'
-  if (['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv', 'webm'].includes(e)) return '#f44336'
-  if (['mp3', 'wav', 'flac', 'aac', 'ogg', 'wma', 'm4a'].includes(e)) return '#ff9800'
-  if (['pdf'].includes(e)) return '#f44336'
-  if (['doc', 'docx'].includes(e)) return '#2196f3'
-  if (['xls', 'xlsx', 'csv'].includes(e)) return '#4caf50'
-  if (['ppt', 'pptx'].includes(e)) return '#ff9800'
-  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(e)) return '#ffc107'
-  if (['exe', 'msi', 'dmg', 'appimage', 'deb', 'rpm'].includes(e)) return '#9e9e9e'
-  if (['js', 'ts', 'vue', 'jsx', 'tsx', 'py', 'java', 'go', 'rs', 'cpp', 'c', 'cs', 'php', 'rb', 'swift', 'kt', 'html', 'css', 'json', 'xml', 'sql'].includes(e)) return '#00bcd4'
-
-  return '#757575'
+  if (isImage.value) return 'image'
+  if (isVideo.value) return 'video'
+  if (isAudio.value) return 'audio'
+  if (isPdf.value) return 'pdf'
+  if (['doc', 'docx'].includes(e)) return 'doc'
+  if (['xls', 'xlsx', 'csv'].includes(e)) return 'sheet'
+  if (['ppt', 'pptx'].includes(e)) return 'slide'
+  if (isDocument.value) return 'text'
+  if (isArchive.value) return 'archive'
+  if (['exe', 'msi', 'dmg', 'appimage', 'deb', 'rpm'].includes(e)) return 'app'
+  if (isCode.value) return 'code'
+  return 'default'
 })
 </script>
 
@@ -69,5 +71,32 @@ const iconColor = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+
+  // 尺寸阶梯：通过 class 控制（避免行内 style）
+  &--size-16 { font-size: 16px; }
+  &--size-18 { font-size: 18px; }
+  &--size-20 { font-size: 20px; }
+  &--size-24 { font-size: 24px; }
+  &--size-28 { font-size: 28px; }
+  &--size-32 { font-size: 32px; }
+  &--size-40 { font-size: 40px; }
+  &--size-48 { font-size: 48px; }
+  &--size-64 { font-size: 64px; }
+  &--size-80 { font-size: 80px; }
+
+  // 类型颜色：保留原视觉（按主题色收敛）
+  &--type-image { color: #9c27b0; }
+  &--type-video { color: var(--ice-color-danger); }
+  &--type-audio { color: var(--ice-color-warning); }
+  &--type-pdf   { color: var(--ice-color-danger); }
+  &--type-doc   { color: var(--ice-color-primary); }
+  &--type-sheet { color: var(--ice-color-success); }
+  &--type-slide { color: var(--ice-color-warning); }
+  &--type-text  { color: var(--color-text-secondary); }
+  &--type-archive { color: var(--ice-color-warning); }
+  &--type-app   { color: var(--color-text-tertiary); }
+  &--type-code  { color: var(--ice-color-info); }
+  &--type-default { color: var(--color-text-tertiary); }
 }
 </style>

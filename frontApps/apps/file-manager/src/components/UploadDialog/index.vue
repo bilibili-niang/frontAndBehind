@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { UploadOutlined, FileTextOutlined } from '@ant-design/icons-vue'
-import type { UploadProps } from 'ant-design-vue'
+import type { UploadProps } from '@pkg/ui'
 
 interface Props {
   modelValue: boolean

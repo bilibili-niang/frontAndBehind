@@ -1,0 +1,21 @@
+# Godot 4+
+.godot/
+
+# 编译输出
+*.translation
+
+# 导出目录
+build/
+export/
+
+# IDE
+.idea/
+*.iml
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 临时文件
+*.tmp
+*.log

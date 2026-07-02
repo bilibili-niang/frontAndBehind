@@ -90,14 +90,17 @@ export default defineComponent({
             <Menu.Item
               key={item.key}
               onClick={() => handleSelect(item.key)}
-              class="category-item"
+              class={[
+                'category-item',
+                props.modelValue === item.key && 'category-item--selected'
+              ]}
             >
               {{
-                icon: () => <FolderOutlined style={{ color: props.modelValue === item.key ? '#1976D2' : item.color }} />,
+                icon: () => <FolderOutlined class="category-item__icon" style={item.color && props.modelValue !== item.key ? { color: item.color } : undefined} />,
                 default: () => (
                   <span class="category-label">
                     {item.label}
-                    <Badge count={item.count} style={{ marginLeft: 8 }} />
+                    <Badge count={item.count} class="category-count" />
                   </span>
                 )
               }}
@@ -114,7 +117,7 @@ export default defineComponent({
                 class="category-item category-item--extra"
               >
                 {{
-                  icon: () => <StarOutlined style={{ color: '#FFB300' }} />,
+                  icon: () => <StarOutlined class="category-item__icon category-item__icon--favorite" />,
                   default: () => '收藏夹'
                 }}
               </Menu.Item>
@@ -125,7 +128,7 @@ export default defineComponent({
                 class="category-item category-item--extra"
               >
                 {{
-                  icon: () => <ClockCircleOutlined style={{ color: '#757575' }} />,
+                  icon: () => <ClockCircleOutlined class="category-item__icon category-item__icon--recent" />,
                   default: () => '最近访问'
                 }}
               </Menu.Item>

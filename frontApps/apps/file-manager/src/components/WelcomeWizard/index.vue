@@ -6,7 +6,7 @@
     :closable="false"
     :maskClosable="false"
     width="100vw"
-    :bodyStyle="{ padding: 0, height: '100vh', background: '#1890ff' }"
+    :bodyStyle="null"
     class="welcome-wizard-modal"
   >
     <div class="welcome-wizard">
@@ -234,7 +234,9 @@ function finish() {
 
 .welcome-wizard-modal {
   :deep(.ice-modal-content) {
-    background: linear-gradient(135deg, #1890ff 0%, #0050b3 100%);
+    background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-700) 100%);
+    padding: 0;
+    height: 100vh;
   }
 }
 
@@ -252,34 +254,34 @@ function finish() {
   background: transparent;
 
   :deep(.ice-steps-item-title) {
-    color: #fff !important;
+    color: var(--color-white) !important;
   }
 
   :deep(.ice-steps-item-description) {
-    color: rgba(255, 255, 255, 0.65) !important;
+    color: color-mix(in srgb, var(--color-white) 65%, transparent) !important;
   }
 
   :deep(.ice-steps-item-icon) {
-    background: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.5);
+    background: color-mix(in srgb, var(--color-white) 20%, transparent);
+    border-color: color-mix(in srgb, var(--color-white) 50%, transparent);
   }
 
   :deep(.ice-steps-item-process .ice-steps-item-icon) {
-    background: #fff;
-    border-color: #fff;
+    background: var(--color-white);
+    border-color: var(--color-white);
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon) {
-    background: #52c41a;
-    border-color: #52c41a;
+    background: var(--ice-color-success);
+    border-color: var(--ice-color-success);
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon .ice-steps-icon) {
-    color: #fff;
+    color: var(--color-white);
   }
 
   :deep(.ice-steps-item-tail::after) {
-    background-color: rgba(255, 255, 255, 0.3);
+    background-color: color-mix(in srgb, var(--color-white) 30%, transparent);
   }
 }
 
@@ -298,14 +300,14 @@ function finish() {
 .welcome-icon,
 .step-icon {
   font-size: 80px;
-  color: #fff;
+  color: var(--color-white);
   margin-bottom: 24px;
 }
 
 .welcome-title,
 .step-title,
 .success-title {
-  color: #fff;
+  color: var(--color-white);
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 16px;
@@ -313,27 +315,27 @@ function finish() {
 
 .welcome-desc,
 .step-desc {
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--color-white) 85%, transparent);
   font-size: 16px;
   max-width: 500px;
   margin-bottom: 8px;
 }
 
 .welcome-hint {
-  color: rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, var(--color-white) 65%, transparent);
   font-size: 14px;
 }
 
 .success-icon {
   font-size: 80px;
-  color: #52c41a;
+  color: var(--ice-color-success);
   margin-bottom: 24px;
 }
 
 .config-form {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-white) 95%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .step-actions {

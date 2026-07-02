@@ -1,9 +1,8 @@
-
 .category-sidebar {
   width: 200px;
   height: 100%;
-  background-color: $color-bg-secondary;
-  border-right: 1px solid $border-color;
+  background-color: var(--ice-color-bg-200);
+  border-right: 1px solid var(--color-border-base);
   padding: 8px 0;
   overflow-y: auto;
 
@@ -12,7 +11,7 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.15);
+    background-color: color-mix(in srgb, var(--color-text-base) 15%, transparent);
     border-radius: 2px;
   }
 
@@ -24,19 +23,33 @@
     .category-label {
       font-size: 13px;
       font-weight: 500;
+
+      .category-count {
+        margin-left: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        height: 20px;
+        min-width: 28px;
+        justify-content: center;
+      }
     }
 
-    .category-count {
-      font-size: 11px;
-      font-weight: 600;
-      height: 20px;
-      min-width: 28px;
-      justify-content: center;
+    &__icon {
+      // 默认色：选中态由父级 --selected 决定；非选中有默认色
+      color: var(--ice-color-primary);
+
+      &--favorite {
+        color: var(--ice-color-warning);
+      }
+
+      &--recent {
+        color: var(--color-text-tertiary);
+      }
     }
 
     &--extra {
       .category-label {
-        color: $text-color-secondary;
+        color: var(--color-text-secondary);
       }
     }
   }
@@ -54,7 +67,7 @@
     height: auto;
     flex-direction: row;
     border-right: none;
-    border-bottom: 1px solid $border-color;
+    border-bottom: 1px solid var(--color-border-base);
     padding: 8px 12px;
     display: flex;
     gap: 4px;

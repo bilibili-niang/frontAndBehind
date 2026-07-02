@@ -1,6 +1,4 @@
 import './index.scss'
-import { defineComponent, ref, onMounted } from 'vue'
-import { Alert, Cascader, Spin } from '@pkg/ui'
 import { openDirectoryPicker } from '@/composables/useDirectoryPicker'
 import { fileApi } from '@/api'
 

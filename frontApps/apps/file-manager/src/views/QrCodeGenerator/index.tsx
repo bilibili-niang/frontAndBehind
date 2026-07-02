@@ -284,11 +284,6 @@ export default defineComponent({
         <a-card
           class="history-card"
           title={renderHistoryTitle()}
-          bodyStyle={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column'
-          }}
         >
           {history.value.length === 0 ? (
             <div class="history-empty">

@@ -114,8 +114,7 @@
 import { computed, ref, onMounted, onUnmounted, provide, defineAsyncComponent } from 'vue'
 import { RouterView } from 'vue-router'
 import { PREFIX_CLS } from '@pkg/config'
-import { ConfigProvider, UiAntIcon, message } from '@pkg/ui'
-import { theme as antdTheme, Badge, Drawer } from 'ant-design-vue'
+import { ConfigProvider, UiAntIcon, message, Badge, Drawer, theme as antdTheme } from '@pkg/ui'
 
 // 对话框组件（重型预览组件延迟加载，避免首屏请求爆炸）
 const DatabaseConfigDialog = defineAsyncComponent(() => import('@/components/DatabaseConfigDialog/index.vue'))

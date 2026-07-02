@@ -1,0 +1,97 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/quest_log.gd" id="1_quest_log"]
+
+[node name="QuestLog" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_quest_log")
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+
+[node name="Background" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -280.0
+offset_right = 400.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Root/Panel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "任务日志"
+theme_override_font_sizes/font_size = 20
+
+[node name="TabContainer" type="TabContainer" parent="Root/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MainList" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer"]
+custom_minimum_size = Vector2(0, 380)
+
+[node name="MainListVBox" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer/MainList"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="SideList" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer"]
+custom_minimum_size = Vector2(0, 380)
+
+[node name="SideListVBox" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer/SideList"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="ChallengeList" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer"]
+custom_minimum_size = Vector2(0, 380)
+
+[node name="ChallengeListVBox" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/TabContainer/ChallengeList"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StatusLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "进行中:0  已完成:0"
+theme_override_font_sizes/font_size = 12
+
+[node name="CloseButton" type="Button" parent="Root/Panel/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+text = "关闭 (L)"

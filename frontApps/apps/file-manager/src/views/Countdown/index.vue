@@ -26,7 +26,6 @@
           <a-card
             class="countdown-item"
             :class="{ 'is-expired': countdown.remaining < 0 }"
-            :bodyStyle="{ padding: 'var(--file-manager-tab-content-padding)' }"
           >
             <div class="countdown-header">
               <div class="countdown-title">{{ countdown.title }}</div>

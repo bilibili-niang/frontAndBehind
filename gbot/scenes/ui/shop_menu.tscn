@@ -1,0 +1,74 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/shop_menu.gd" id="1_shop"]
+
+[node name="ShopMenu" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_shop")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+mouse_filter = 0
+
+[node name="ShopPanel" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -280.0
+offset_right = 300.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="ShopPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="MainVBox" type="VBoxContainer" parent="ShopPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="ShopPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+text = "商店"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="BalanceLabel" type="Label" parent="ShopPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+text = "当前余额:¥5,000.00"
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+
+[node name="HSeparator" type="HSeparator" parent="ShopPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+
+[node name="ItemsScroll" type="ScrollContainer" parent="ShopPanel/MarginContainer/MainVBox"]
+custom_minimum_size = Vector2(0, 360)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ItemsContainer" type="VBoxContainer" parent="ShopPanel/MarginContainer/MainVBox/ItemsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="ButtonsRow" type="HBoxContainer" parent="ShopPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="CloseButton" type="Button" parent="ShopPanel/MarginContainer/MainVBox/ButtonsRow"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "关闭 (P)"

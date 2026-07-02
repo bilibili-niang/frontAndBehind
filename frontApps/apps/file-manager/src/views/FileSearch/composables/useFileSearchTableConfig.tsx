@@ -1,6 +1,6 @@
 import { type Ref, type VNode } from 'vue'
 import { Tooltip, UiAntIcon, message ,Button} from '@pkg/ui'
-import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
+import type { SearchTableConfig } from '@pkg/core'
 import FileIcon from '@/components/FileIcon/index.vue'
 import {
   FILE_CATEGORY_OPTIONS,

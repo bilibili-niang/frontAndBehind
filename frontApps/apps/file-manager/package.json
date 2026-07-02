@@ -59,7 +59,7 @@
     "@pkg/core": "workspace:*",
     "@pkg/file-utils": "workspace:*",
     "@pkg/ui": "workspace:*",
-    "ant-design-vue": "^4.2.6",
+    "ant-design-vue": "workspace:*",
     "axios": "^1.6.7",
     "echarts": "^5.5.1",
     "lodash-es": "^4.17.21",

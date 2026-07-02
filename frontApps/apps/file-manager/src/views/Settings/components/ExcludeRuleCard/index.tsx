@@ -1,6 +1,6 @@
 import { defineComponent, computed } from 'vue'
 import { Card, Button, Tag } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
+import { useModal } from '@pkg/core'
 import { createExcludeRuleTable, type ExcludeRule } from '@/components/ExcludeRuleTable'
 import './index.scss'
 
