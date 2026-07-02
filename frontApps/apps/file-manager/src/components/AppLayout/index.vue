@@ -61,10 +61,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ConfigProvider, Icon } from '@pkg/ui'
-import { theme } from 'ant-design-vue'
+import { ConfigProvider, Icon, theme } from '@pkg/ui'
 import { DownOutlined, SunOutlined, MoonOutlined } from '@ant-design/icons-vue'
-import { Icon } from '@pkg/ui'
 import { useThemeManager } from '@/composables/useThemeManager'
 import { useTabManager } from '@/composables/useTabManager'
 

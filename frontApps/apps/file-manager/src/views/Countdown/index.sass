@@ -21,8 +21,11 @@
   transition: all 0.3s ease
   user-select: none
 
+  :deep(.ice-card-body)
+    padding: var(--file-manager-tab-content-padding)
+
   &:hover
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15)
+    box-shadow: var(--ui-shadow-soft-hover)
 
   &.is-expired
     opacity: 0.7

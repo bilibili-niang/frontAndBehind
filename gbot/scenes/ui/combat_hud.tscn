@@ -1,0 +1,89 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="1_combat_hud"]
+
+[node name="CombatHud" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_combat_hud")
+
+[node name="RootPanel" type="VBoxContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 200.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="RootPanel"]
+layout_mode = 2
+theme_override_constants/separation = 30
+
+[node name="ScoreLabel" type="Label" parent="RootPanel/TopBar"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "C"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 64
+
+[node name="TimerLabel" type="Label" parent="RootPanel/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 10
+text = "00:00"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="EnemyInfo" type="VBoxContainer" parent="RootPanel"]
+layout_mode = 2
+
+[node name="EnemyNameLabel" type="Label" parent="RootPanel/EnemyInfo"]
+layout_mode = 2
+text = "敌人"
+theme_override_font_sizes/font_size = 14
+
+[node name="EnemyHpBar" type="ProgressBar" parent="RootPanel/EnemyInfo"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="PlayerInfo" type="VBoxContainer" parent="RootPanel"]
+layout_mode = 2
+
+[node name="PlayerNameLabel" type="Label" parent="RootPanel/PlayerInfo"]
+layout_mode = 2
+text = "玩家"
+theme_override_font_sizes/font_size = 14
+
+[node name="PlayerHpBar" type="ProgressBar" parent="RootPanel/PlayerInfo"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="BottomBar" type="HBoxContainer" parent="RootPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ModeLabel" type="Label" parent="RootPanel/BottomBar"]
+layout_mode = 2
+text = "模式:挂机"
+theme_override_font_sizes/font_size = 14
+
+[node name="ModeSwitchButton" type="Button" parent="RootPanel/BottomBar"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "切到手动"
+focus_mode = 0
+
+[node name="HintLabel" type="Label" parent="RootPanel/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 10
+text = "高频操作可升级评分"
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 12

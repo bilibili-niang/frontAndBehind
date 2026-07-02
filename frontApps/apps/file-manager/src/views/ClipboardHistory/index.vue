@@ -77,6 +77,7 @@ import {
 import { message } from '@pkg/ui'
 import { useClipboardStore, type ClipboardItem } from '@/stores/clipboard'
 import { createClipboardTable } from './tableConfig'
+import './tableConfig.scss'
 
 const clipboardStore = useClipboardStore()
 

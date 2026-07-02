@@ -10,6 +10,6 @@
     "blueimp-md5": "^2.19.0"
   },
   "peerDependencies": {
-    "ant-design-vue": "^4.2.6"
+    "ant-design-vue": "workspace:*"
   }
 }

@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { Form, Input, Switch, Button, Table, Space, Popconfirm, message } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
+import { useModal } from '@pkg/core'
 import { photoApi } from '@/api'
 import type { PhotoLibrary } from '@/api/modules/photo'
 import './PhotoConfigModal.scss'
@@ -79,7 +79,18 @@ export function openPhotoConfigModal(props: ConfigModalProps) {
           error: { color: 'error', text: '错误' }
         }
         const status = statusMap[record.scanStatus] || statusMap.idle
-        return <span style={{ color: status.color === 'error' ? '#ff4d4f' : status.color === 'success' ? '#52c41a' : undefined }}>{status.text}</span>
+        return (
+          <span
+            class={[
+              'photo-status-tag',
+              status.color === 'error' && 'photo-status-tag--error',
+              status.color === 'success' && 'photo-status-tag--success',
+              status.color === 'processing' && 'photo-status-tag--processing'
+            ]}
+          >
+            {status.text}
+          </span>
+        )
       }
     },
     {
@@ -179,14 +190,14 @@ export function openPhotoConfigModal(props: ConfigModalProps) {
             <Input
               v-model:value={formData.value.name}
               placeholder="写真库名称"
-              style={{ width: '150px' }}
+              class="photo-config-width-150"
             />
           </Form.Item>
           <Form.Item label="路径" name="path">
             <Input
               v-model:value={formData.value.path}
               placeholder="文件夹路径"
-              style={{ width: '250px' }}
+              class="photo-config-width-250"
             />
           </Form.Item>
           <Form.Item>

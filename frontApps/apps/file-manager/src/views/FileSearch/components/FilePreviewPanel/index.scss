@@ -1,10 +1,9 @@
-
 .file-preview-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background-color: $color-bg-secondary;
-  border-left: 1px solid var(--border-color);
+  background-color: var(--ice-color-bg-200);
+  border-left: 1px solid var(--color-border-base);
   transition: width 0.15s ease;
   overflow: hidden;
 
@@ -17,8 +16,8 @@
     display: flex;
     align-items: center;
     padding: 12px 16px;
-    background-color: var(--surface-color);
-  border-bottom: 1px solid var(--border-color);
+    background-color: var(--ice-color-bg-100);
+    border-bottom: 1px solid var(--color-border-base);
     user-select: none;
     position: relative;
 
@@ -31,10 +30,14 @@
       .title-text {
         font-size: 14px;
         font-weight: 500;
-        color: $text-color-primary;
+        color: var(--color-text-base);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+
+        &--offset {
+          margin-left: 8px;
+        }
       }
     }
 
@@ -69,7 +72,7 @@
 
       &:hover::before,
       &--active::before {
-        background-color: $color-primary;
+        background-color: var(--ice-color-primary);
       }
 
       &--active {
@@ -81,8 +84,8 @@
   .preview-tabs {
     display: flex;
     padding: 0 16px;
-    border-bottom: 1px solid var(--border-color);
-  background-color: var(--surface-variant-color);
+    border-bottom: 1px solid var(--color-border-base);
+    background-color: var(--ice-color-bg-100);
 
     .tab-btn {
       display: flex;
@@ -90,21 +93,25 @@
       gap: 6px;
       padding: 10px 16px;
       font-size: 13px;
-      color: $text-color-secondary;
+      color: var(--color-text-secondary);
       background: none;
       border: none;
       border-bottom: 2px solid transparent;
       cursor: pointer;
       transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 
+      &__icon {
+        margin-right: 4px;
+      }
+
       &:hover {
-        color: $text-color-primary;
+        color: var(--color-text-base);
         background-color: var(--ice-color-primary-01);
       }
 
       &--active {
-        color: $color-primary;
-        border-bottom-color: $color-primary;
+        color: var(--ice-color-primary);
+        border-bottom-color: var(--ice-color-primary);
         font-weight: 600;
       }
     }
@@ -121,7 +128,7 @@
     }
 
     &::-webkit-scrollbar-thumb {
-      background-color: var(--border-color);
+      background-color: var(--color-border-base);
       border-radius: 3px;
     }
 
@@ -142,7 +149,7 @@
         justify-content: center;
         height: 100%;
         min-height: 200px;
-        color: $text-color-disabled;
+        color: var(--color-text-disabled);
         font-size: 13px;
       }
     }
@@ -154,7 +161,7 @@
         display: flex;
         align-items: baseline;
         padding: 10px 0;
-        border-bottom: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--color-border-base);
 
         &:last-child {
           border-bottom: none;
@@ -165,7 +172,7 @@
         width: 80px;
         font-size: 12px;
         font-weight: 600;
-        color: $text-color-secondary;
+        color: var(--color-text-secondary);
         text-transform: uppercase;
         letter-spacing: 0.3px;
         flex-shrink: 0;
@@ -174,26 +181,26 @@
       .info-value {
         flex: 1;
         font-size: 13px;
-        color: $text-color-primary;
+        color: var(--color-text-base);
         word-break: break-all;
 
         &--path {
           font-family: 'Consolas', 'Monaco', monospace;
           font-size: 11px;
-          color: $text-color-secondary;
+          color: var(--color-text-secondary);
         }
       }
     }
   }
 
-.preview-footer {
+  .preview-footer {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 8px 16px;
     font-size: 11px;
-    color: $text-color-disabled;
-    background-color: var(--surface-variant-color);
-  border-top: 1px solid var(--border-color);
+    color: var(--color-text-disabled);
+    background-color: var(--ice-color-bg-100);
+    border-top: 1px solid var(--color-border-base);
   }
 }

@@ -13,7 +13,7 @@ import {
   FileZipOutlined,
   SettingOutlined
 } from '@ant-design/icons-vue'
-import { Badge } from 'ant-design-vue'
+import { Badge } from '@pkg/ui'
 import './index.scss'
 
 interface CategoryItem {
@@ -120,15 +120,22 @@ export default defineComponent({
 
       categories.value.forEach(category => {
         const IconComponent = getIconComponent(category.icon)
+        const isSelected = selectedKey.value === category.key
         items.push({
           key: category.key,
           label: (
-            <div class="menu-item-content">
-              <IconComponent style={{ color: selectedKey.value === category.key ? '#1976D2' : category.color }} />
+            <div
+              class={[
+                'category-menu-item',
+                'category-menu-item--category',
+                isSelected && 'category-menu-item--selected'
+              ]}
+            >
+              <IconComponent class="category-menu-item__icon" style={category.color && !isSelected ? { color: category.color } : undefined} />
               <span class="category-label">{category.label}</span>
               <Badge
                 count={category.count}
-                style={{ backgroundColor: selectedKey.value === category.key ? '#1976D2' : '#e0e0e0', fontSize: '11px' }}
+                class="category-menu-item__badge"
               />
             </div>
           )
@@ -141,8 +148,8 @@ export default defineComponent({
         items.push({
           key: 'favorite',
           label: (
-            <div class="menu-item-content">
-              <StarOutlined style={{ color: '#FFB300' }} />
+            <div class="category-menu-item category-menu-item--favorite">
+              <StarOutlined class="category-menu-item__icon" />
               <span class="category-label">收藏夹</span>
             </div>
           )
@@ -151,8 +158,8 @@ export default defineComponent({
         items.push({
           key: 'recent',
           label: (
-            <div class="menu-item-content">
-              <ClockCircleOutlined style={{ color: '#757575' }} />
+            <div class="category-menu-item category-menu-item--recent">
+              <ClockCircleOutlined class="category-menu-item__icon" />
               <span class="category-label">最近访问</span>
             </div>
           )

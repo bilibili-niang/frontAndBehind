@@ -11,7 +11,7 @@ import RecycleBinConfigContent from './components/RecycleBinConfigContent/index.
 import { openStartIndexDriveModal } from './components/StartIndexDriveModal'
 import ClearIndexConfirmContent from './components/ClearIndexConfirmContent/index.tsx'
 import ExcludeRuleCard from './components/ExcludeRuleCard/index.tsx'
-import useCrud from '@pkg/core/src/hooks/useCrud'
+import { useCrud } from '@pkg/core'
 import {
   SCHEDULE_OPTIONS,
   DATABASE_MAINTENANCE_LIMITS,

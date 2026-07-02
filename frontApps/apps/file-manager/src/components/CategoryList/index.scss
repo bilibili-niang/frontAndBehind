@@ -16,11 +16,11 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.2);
+    background: color-mix(in srgb, var(--color-text-base) 20%, transparent);
     border-radius: 2px;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.3);
+      background: color-mix(in srgb, var(--color-text-base) 30%, transparent);
     }
   }
 }
@@ -41,15 +41,15 @@
   }
 
   :deep(.ice-menu-item:hover) {
-    background: rgba(25, 118, 210, 0.08);
+    background: var(--ice-color-primary-01);
   }
 
   :deep(.ice-menu-item-selected) {
-    background: rgba(25, 118, 210, 0.12) !important;
-    color: #1976D2;
+    background: var(--ice-color-primary-02) !important;
+    color: var(--ice-color-primary);
 
     .category-label {
-      color: #1976D2;
+      color: var(--ice-color-primary);
       font-weight: 500;
     }
   }
@@ -57,32 +57,61 @@
 
 .category-menu-item {
   cursor: pointer;
+  display: flex;
+  align-items: center;
 
   &:hover {
-    background: rgba(25, 118, 210, 0.08);
+    background: var(--ice-color-primary-01);
+  }
+
+  &__icon {
+    font-size: 16px;
+    margin-right: 8px;
+  }
+
+  &--favorite {
+    .category-menu-item__icon {
+      color: var(--ice-color-warning);
+    }
+  }
+
+  &--recent {
+    .category-menu-item__icon {
+      color: var(--color-text-tertiary);
+    }
+  }
+
+  &--selected {
+    .category-menu-item__icon {
+      color: var(--ice-color-primary);
+    }
+
+    .category-menu-item__badge {
+      background-color: var(--ice-color-primary);
+    }
   }
 
   &--extra {
     .category-label {
-      color: rgba(0, 0, 0, 0.75);
+      color: var(--color-text-base);
     }
 
     &:hover .category-label {
-      color: #1976D2;
+      color: var(--ice-color-primary);
     }
   }
-}
-
-.category-icon {
-  font-size: 16px;
-  margin-right: 8px;
 }
 
 .category-label {
   flex: 1;
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.75);
+  color: var(--color-text-secondary);
   transition: color 0.2s ease;
+}
+
+.category-menu-item__badge {
+  background-color: var(--color-border-base);
+  font-size: 11px;
 }
 
 .category-divider {
@@ -92,10 +121,10 @@
 // 暗色主题适配
 :deep(.category-list) {
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--color-white) 20%, transparent);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.3);
+      background: color-mix(in srgb, var(--color-white) 30%, transparent);
     }
   }
 }
@@ -104,25 +133,27 @@
   background: transparent;
 
   :deep(.ice-menu-item) {
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--color-white);
+    opacity: 0.85;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: color-mix(in srgb, var(--color-white) 8%, transparent);
     }
   }
 
   :deep(.ice-menu-item-selected) {
-    background: rgba(144, 202, 249, 0.16) !important;
-    color: #90caf9;
+    background: color-mix(in srgb, var(--ice-color-primary) 16%, transparent) !important;
+    color: var(--ice-color-primary-300);
 
     .category-label {
-      color: #90caf9;
+      color: var(--ice-color-primary-300);
     }
   }
 }
 
 :deep(.category-menu-item--extra) {
   .category-label {
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--color-white);
+    opacity: 0.85;
   }
 }
