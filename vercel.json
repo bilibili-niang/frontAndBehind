@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd frontApps && pnpm install --frozen-lockfile && pnpm --filter @pkg/admin build",
+  "outputDirectory": "frontApps/apps/admin/dist",
+  "installCommand": "npm install -g pnpm@10.13.1 && cd frontApps && pnpm config set registry https://registry.npmjs.org/ && pnpm install --frozen-lockfile",
+  "framework": null
+}
