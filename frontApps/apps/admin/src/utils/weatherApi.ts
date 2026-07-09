@@ -1,0 +1,209 @@
+/**
+ * Open-Meteo 天气 API 工具函数
+ * 免费公共天气 API，无需 API Key
+ * https://open-meteo.com/
+ */
+
+/** 天气代码映射 */
+export const weatherCodeMap: Record<number, { description: string; icon: string }> = {
+  0: { description: '晴', icon: 'sunny' },
+  1: { description: '大部晴朗', icon: 'partly-cloudy' },
+  2: { description: '多云', icon: 'cloudy' },
+  3: { description: '阴天', icon: 'overcast' },
+  45: { description: '有雾', icon: 'foggy' },
+  48: { description: '沉积雾凇', icon: 'foggy' },
+  51: { description: '小毛毛雨', icon: 'drizzle' },
+  53: { description: '中毛毛雨', icon: 'drizzle' },
+  55: { description: '大毛毛雨', icon: 'drizzle' },
+  56: { description: '冻毛毛雨', icon: 'freezing-rain' },
+  57: { description: '重冻毛毛雨', icon: 'freezing-rain' },
+  61: { description: '小雨', icon: 'rainy' },
+  63: { description: '中雨', icon: 'rainy' },
+  65: { description: '大雨', icon: 'rainy' },
+  66: { description: '冻雨', icon: 'freezing-rain' },
+  67: { description: '重冻雨', icon: 'freezing-rain' },
+  71: { description: '小雪', icon: 'snowy' },
+  73: { description: '中雪', icon: 'snowy' },
+  75: { description: '大雪', icon: 'snowy' },
+  77: { description: '雪粒', icon: 'snowy' },
+  80: { description: '小阵雨', icon: 'rainy' },
+  81: { description: '中阵雨', icon: 'rainy' },
+  82: { description: '大阵雨', icon: 'rainy' },
+  85: { description: '小阵雪', icon: 'snowy' },
+  86: { description: '大阵雪', icon: 'snowy' },
+  95: { description: '雷暴', icon: 'thunderstorm' },
+  96: { description: '雷暴伴小冰雹', icon: 'thunderstorm' },
+  99: { description: '雷暴伴大冰雹', icon: 'thunderstorm' }
+}
+
+/** 每日天气数据 */
+export interface DailyWeather {
+  date: string
+  weatherCode: number
+  temperatureMax: number
+  temperatureMin: number
+  description: string
+  icon: string
+}
+
+/** 每小时天气数据 */
+export interface HourlyWeather {
+  time: string
+  temperature: number
+  precipitationProbability: number
+  windSpeed: number
+  weatherCode: number
+}
+
+/** 天气响应数据 */
+export interface WeatherResponse {
+  daily: DailyWeather[]
+  hourly: HourlyWeather[]
+  location: {
+    latitude: number
+    longitude: number
+    timezone: string
+  }
+}
+
+/**
+ * 根据天气代码获取天气描述和图标类型
+ */
+export function getWeatherInfo(code: number): { description: string; icon: string } {
+  return weatherCodeMap[code] || { description: '未知', icon: 'unknown' }
+}
+
+/**
+ * 获取 7 天天气预报
+ * @param latitude 纬度
+ * @param longitude 经度
+ */
+export async function fetchWeatherForecast(
+  latitude: number,
+  longitude: number
+): Promise<WeatherResponse> {
+  const params = new URLSearchParams({
+    latitude: latitude.toString(),
+    longitude: longitude.toString(),
+    daily: [
+      'weather_code',
+      'temperature_2m_max',
+      'temperature_2m_min',
+      'precipitation_probability_max'
+    ].join(','),
+    hourly: [
+      'temperature_2m',
+      'precipitation_probability',
+      'wind_speed_10m',
+      'weather_code'
+    ].join(','),
+    timezone: 'auto',
+    forecast_days: '7'
+  })
+
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`)
+
+  if (!response.ok) {
+    throw new Error(`天气 API 请求失败: ${response.status}`)
+  }
+
+  const data = await response.json()
+
+  // 处理每日数据
+  const daily: DailyWeather[] = data.daily.time.map((date: string, index: number) => {
+    const code = data.daily.weather_code[index]
+    const { description, icon } = getWeatherInfo(code)
+    return {
+      date,
+      weatherCode: code,
+      temperatureMax: data.daily.temperature_2m_max[index],
+      temperatureMin: data.daily.temperature_2m_min[index],
+      description,
+      icon
+    }
+  })
+
+  // 处理每小时数据
+  const hourly: HourlyWeather[] = data.hourly.time.map((time: string, index: number) => ({
+    time,
+    temperature: data.hourly.temperature_2m[index],
+    precipitationProbability: data.hourly.precipitation_probability[index],
+    windSpeed: data.hourly.wind_speed_10m[index],
+    weatherCode: data.hourly.weather_code[index]
+  }))
+
+  return {
+    daily,
+    hourly,
+    location: {
+      latitude,
+      longitude,
+      timezone: data.timezone
+    }
+  }
+}
+
+/**
+ * 根据日期获取当天的小时数据
+ */
+export function getHourlyByDate(hourly: HourlyWeather[], date: string): HourlyWeather[] {
+  return hourly.filter(h => h.time.startsWith(date))
+}
+
+/**
+ * 格式化日期为中文
+ */
+export function formatDateChinese(dateStr: string): string {
+  const date = new Date(dateStr)
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  const weekday = weekdays[date.getDay()]
+
+  // 判断是否为今天或明天
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(today)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+
+  if (date.getTime() === today.getTime()) {
+    return `今天 ${month}/${day} ${weekday}`
+  } else if (date.getTime() === tomorrow.getTime()) {
+    return `明天 ${month}/${day} ${weekday}`
+  }
+
+  return `${month}/${day} ${weekday}`
+}
+
+/**
+ * 格式化小时时间
+ */
+export function formatHourlyTime(timeStr: string): string {
+  const date = new Date(timeStr)
+  return `${String(date.getHours()).padStart(2, '0')}:00`
+}
+
+/**
+ * 默认位置（北京）
+ */
+export const DEFAULT_LOCATION = {
+  latitude: 39.9042,
+  longitude: 116.4074,
+  name: '北京'
+}
+
+/**
+ * 中国主要城市列表
+ */
+export const CHINA_CITIES = [
+  { name: '北京', latitude: 39.9042, longitude: 116.4074 },
+  { name: '上海', latitude: 31.2304, longitude: 121.4737 },
+  { name: '广州', latitude: 23.1291, longitude: 113.2644 },
+  { name: '深圳', latitude: 22.5431, longitude: 114.0579 },
+  { name: '杭州', latitude: 30.2741, longitude: 120.1551 },
+  { name: '成都', latitude: 30.5728, longitude: 104.0668 },
+  { name: '武汉', latitude: 30.5928, longitude: 114.3055 },
+  { name: '西安', latitude: 34.3416, longitude: 108.9398 },
+  { name: '南京', latitude: 32.0603, longitude: 118.7969 },
+  { name: '重庆', latitude: 29.4316, longitude: 106.9123 }
+]
