@@ -16,13 +16,13 @@ export default defineComponent({
   name: 'Landing',
   setup() {
     useSeoMeta({
-      title: '智能简历制作平台 | AI 驱动在线简历编辑器',
+      title: '简历制作平台',
       description:
-        '提供海量精美简历模板，AI 智能优化简历内容，3 分钟生成专业简历。支持多端同步、PDF 高清导出。',
-      keywords: ['智能简历', '在线简历制作', 'AI 简历', '简历模板', '简历编辑器', 'PDF 导出'],
+        '提供海量精美简历模板，AI 优化简历内容，3 分钟生成专业简历。支持多端同步、PDF 高清导出。',
+      keywords: ['简历', '在线简历制作', 'AI 简历', '简历模板', '简历编辑器', 'PDF 导出'],
       url: 'https://your-domain.com/landing',
       type: 'website',
-      siteName: '智能简历制作平台',
+      siteName: '简历制作平台',
       locale: 'zh_CN'
     })
 
