@@ -45,6 +45,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontApps/pnpm-lock.yaml
 
+      - name: Set npm registry
+        run: pnpm config set registry https://registry.npmjs.org/
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -80,6 +83,9 @@ jobs:
           node-version: 18.20.5
           cache: pnpm
           cache-dependency-path: frontApps/pnpm-lock.yaml
+
+      - name: Set npm registry
+        run: pnpm config set registry https://registry.npmjs.org/
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
