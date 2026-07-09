@@ -55,14 +55,20 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 2. 权限路由过滤：meta.permission 缺失则视为公开页面
+  // 2. requiresAuth: false 的路由直接放行
+  if ((to.meta as any)?.requiresAuth === false) {
+    next()
+    return
+  }
+
+  // 3. 权限路由过滤：meta.permission 缺失则视为公开页面
   const requiredPermission = (to.meta as any)?.permission as string | undefined
   if (!requiredPermission) {
     next()
     return
   }
 
-  // 3. 先判断登录态：未登录 → 打开登录弹窗（区分 401/403 的关键）
+  // 4. 先判断登录态：未登录 → 打开登录弹窗（区分 401/403 的关键）
   const auth = useAuthStore()
   if (!auth.isLogin) {
     openLoginModal()
@@ -70,14 +76,14 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 4. 权限 store 还没初始化完成（刚登录完 / 刷新页面），先放行一次
+  // 5. 权限 store 还没初始化完成（刚登录完 / 刷新页面），先放行一次
   const permissionStore = usePermissionStore()
   if (!permissionStore.isLoaded) {
     next()
     return
   }
 
-  // 5. 已登录 + 权限已加载 → 真正校验权限
+  // 6. 已登录 + 权限已加载 → 真正校验权限
   if (!permissionStore.hasPermission(requiredPermission)) {
     next({ path: '/403', replace: true })
     return
