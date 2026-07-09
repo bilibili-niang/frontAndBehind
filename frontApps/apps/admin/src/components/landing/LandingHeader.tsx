@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
+import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
 import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
@@ -10,7 +11,12 @@ import './LandingHeader.scss'
 export default defineComponent({
   name: 'LandingHeader',
   setup() {
+    const router = useRouter()
     const { auth } = useUserDropdown()
+
+    const goToWeather = () => {
+      router.push('/weather')
+    }
 
     return () => (
       <header class="landing-header">
@@ -30,6 +36,9 @@ export default defineComponent({
             </button>
             <button class="landing-header__nav-item" onClick={() => scrollToSection('about')}>
               关于我们
+            </button>
+            <button class="landing-header__nav-item" onClick={goToWeather}>
+              天气预报
             </button>
           </nav>
 
