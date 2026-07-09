@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
+import { useRouter } from 'vue-router'
 import { useLoginGuard } from '@pkg/core'
 import { jumpCreateResume, jumpWelcome } from '@/router/jump'
 import './HeroSection.scss'
@@ -7,7 +8,12 @@ import './HeroSection.scss'
 export default defineComponent({
   name: 'HeroSection',
   setup() {
+    const router = useRouter()
     const { requireLogin } = useLoginGuard()
+
+    const goToWeather = () => {
+      router.push('/weather')
+    }
 
     return () => (
       <section class="hero-section">
@@ -31,6 +37,12 @@ export default defineComponent({
                 onClick={() => requireLogin(() => jumpWelcome())}
               >
                 进入管理后台
+              </Button>
+              <Button
+                size="large"
+                onClick={goToWeather}
+              >
+                天气预报
               </Button>
             </div>
           </div>
