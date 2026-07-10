@@ -7,7 +7,6 @@ import {
   formatDateChinese,
   formatHourlyTime,
   getHourlyByDate,
-  CHINA_CITIES,
   DEFAULT_LOCATION,
   type DailyWeather,
   type HourlyWeather,
