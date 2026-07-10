@@ -211,5 +211,6 @@ export const routeMeta: RouteMeta = {
   order: 51,
   requiresAuth: false,
   hideInProd: true,
-  hideInMenu: true
+  hideInMenu: true,
+  purePage: true
 }
