@@ -27,7 +27,6 @@
     "@pkg/decoration": "workspace:^0.1.0",
     "@pkg/resume": "workspace:^0.1.0",
     "@surely-vue/table": "4.2.12",
-    "@tinymce/tinymce-vue": "^5.1.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "ant-design-vue": "workspace:*",

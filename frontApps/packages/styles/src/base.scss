@@ -83,11 +83,6 @@ p {
   color: inherit;
 }
 
-// 隐藏 tiny-mce 升级按钮
-.tox-promotion {
-  display: none !important;
-}
-
 .#{$prefix}-select-dropdown {
   z-index: 2000;
 }
