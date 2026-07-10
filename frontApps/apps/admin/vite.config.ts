@@ -255,20 +255,12 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
             if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
 
-            // 富文本编辑器
-            if (id.includes('/node_modules/tinymce/') || id.includes('/node_modules/@tinymce/')) return 'tinymce'
-
-            // 表格
-            if (id.includes('/node_modules/@surely-vue/table/')) return 'table'
-
             // 动画库
             if (id.includes('/node_modules/gsap/')) return 'gsap'
 
             // 工具类
             if (
               id.includes('/node_modules/qrcode') ||
-              id.includes('/node_modules/cropperjs/') ||
-              id.includes('/node_modules/lodash-es/') ||
               id.includes('/node_modules/dayjs/')
             ) return 'utils'
 
