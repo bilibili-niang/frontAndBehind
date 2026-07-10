@@ -36,6 +36,13 @@
     flex-direction: column;
     gap: $spacing-md;
   }
+
+  &__error {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+  }
 }
 
 .loading-skeleton {
@@ -63,14 +70,6 @@
   }
   100% {
     background-position: -200% 0;
-  }
-}
-
-  &__error {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 300px;
   }
 }
 
