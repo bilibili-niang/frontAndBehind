@@ -124,8 +124,9 @@ backend/apps/crossPlatformBackend/src/upload/**
 # file-manager: 数据目录
 frontApps/apps/file-manager/server/src/data/
 
-# admin: 发布包
-admin/apps/fileManager/release/
+# file-manager: 发布包（Electron 构建产物）
+frontApps/apps/file-manager/release/
+frontApps/apps/file-manager/release2/
 
 # upload 目录（旧路径）
 behind/src/upload/**
