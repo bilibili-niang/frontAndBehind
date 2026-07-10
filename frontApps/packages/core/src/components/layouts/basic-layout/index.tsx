@@ -129,16 +129,6 @@ const BasicLayout = defineComponent({
               </div>
             </Badge>
           </Tooltip>
-          {/* <Tooltip title="消息通知" placement={tooltipPlacament}>
-            <div class="basic-layout__icon-button clickable" onClick={() => clickHandler('消息通知')}>
-              <Icon name="bell-fill"></Icon>
-            </div>
-          </Tooltip>
-          <Tooltip title="帮助中心" placement={tooltipPlacament}>
-            <div class="basic-layout__icon-button clickable" onClick={() => clickHandler('帮助中心')}>
-              <Icon name="helper-fill"></Icon>
-            </div>
-          </Tooltip> */}
           <Tooltip title="设置" placement={tooltipPlacament}>
             <div class="basic-layout__icon-button clickable" onClick={() => openSettings()}>
               <Icon name="settings-fill"></Icon>
