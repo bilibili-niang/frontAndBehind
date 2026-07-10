@@ -202,6 +202,5 @@ export const routeMeta: RouteMeta = {
   icon: 'weather',
   order: 50,
   requiresAuth: false,
-  hideInProd: true,
   purePage: true
 }
