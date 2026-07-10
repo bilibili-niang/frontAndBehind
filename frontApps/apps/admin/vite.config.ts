@@ -250,23 +250,26 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // 将 Vue 生态拆分独立 chunk，避免与其它依赖合并后出现初始化顺序问题
+            // Vue 生态
             if (id.includes('/node_modules/vue/')) return 'vue'
             if (id.includes('/node_modules/@vue/')) return 'vue'
             if (id.includes('/node_modules/vue-router/')) return 'vue'
             if (id.includes('/node_modules/pinia/')) return 'vue'
 
-            // Ant Design Vue 及其图标独立拆分
+            // Ant Design Vue 图标（最大块，单独拆）
             if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
             if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
 
             // 动画库
             if (id.includes('/node_modules/gsap/')) return 'gsap'
 
-            // 工具类
+            // 工具类库
             if (
               id.includes('/node_modules/qrcode') ||
-              id.includes('/node_modules/dayjs/')
+              id.includes('/node_modules/dayjs/') ||
+              id.includes('/node_modules/axios/') ||
+              id.includes('/node_modules/lodash/') ||
+              id.includes('/node_modules/url-parse/')
             ) return 'utils'
 
             // 其它第三方库归入 vendor
