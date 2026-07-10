@@ -37,7 +37,7 @@ class SeoProtocolController {
   async robots(ctx: Context) {
     const isProd = process.env.NODE_ENV === 'production'
     const publicBaseUrl = process.env.PUBLIC_BASE_URL
-      || 'https://your-domain.com'
+      || 'https://fight4beauty.com'
 
     const content = isProd
       ? `# SuperUtils - Production
@@ -85,7 +85,7 @@ Disallow: /
     }
 
     const publicBaseUrl = process.env.PUBLIC_BASE_URL
-      || 'https://your-domain.com'
+      || 'https://fight4beauty.com'
 
     // 静态公开页面（来自前端路由 + 后端 SSG 约定）
     const STATIC_ROUTES = [
