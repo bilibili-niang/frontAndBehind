@@ -65,7 +65,6 @@
     "@pkg/ui": "workspace:*",
     "ant-design-vue": "workspace:*",
     "axios": "^1.6.7",
-    "echarts": "^5.5.1",
     "lodash-es": "^4.17.21",
     "mammoth": "^1.11.0",
     "monaco-editor": "^0.55.1",

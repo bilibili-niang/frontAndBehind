@@ -255,10 +255,6 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
             if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
 
-            // ECharts 体积大（~1MB），单独拆分
-            if (id.includes('/node_modules/echarts/')) return 'echarts'
-            if (id.includes('/node_modules/zrender/')) return 'echarts'
-
             // 富文本编辑器
             if (id.includes('/node_modules/tinymce/') || id.includes('/node_modules/@tinymce/')) return 'tinymce'
 
