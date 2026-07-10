@@ -1,4 +1,4 @@
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { ref } from 'vue'
 import './style.scss'
 import { message } from '@pkg/ui'

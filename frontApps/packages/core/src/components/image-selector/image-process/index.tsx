@@ -5,7 +5,7 @@ import useImagePreview from '../../../hooks/useImagePreview'
 import { Button, Checkbox, Icon, message, Popover } from '@pkg/ui'
 import { requestUploadFile } from '../../../api/uploadImage'
 import type { ImageDefine } from '../Resource'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 
 // 将 Data URL 转换为 Blob
 function dataURLToBlob(dataURL: string) {

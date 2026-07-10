@@ -6,7 +6,7 @@ import { $createDecorationPage, $updateDecorationPage } from '../../../../api/de
 import { $createSystemPage, $updateSystemPage } from '../../../../api/systempage'
 import { useDecorationStore } from '../../../../store'
 import { SCENE_YESONG } from '@pkg/config'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import { router } from '@pkg/core'
 
 type PublishMeta = {

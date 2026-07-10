@@ -1,6 +1,6 @@
 import { defineComponent, computed, type PropType } from 'vue'
 import './style.scss'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { getObjectOrderedPropetiesRef, useObjectFiled } from '../../../../utils/field'
 import type { ObjectSchema } from '../../../../types/schema'

@@ -1,4 +1,4 @@
-import { defaults } from 'lodash'
+import { defaults } from 'lodash-es'
 
 export type DeckComponentConfig = {
   /** 组件标志 */

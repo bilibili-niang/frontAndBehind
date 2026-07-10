@@ -7,7 +7,7 @@ import type { ImageDefine } from './Resource'
 import useAudioPreview from '../../hooks/useAudioPreview'
 import useVideoPreview from '../../hooks/useVideoPreview'
 import { withImageResize } from '../../utils'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { useComputedValue } from '../../hooks/useComputedValue'
 
 function formatDuration(durationInSeconds: number): string {

@@ -3,7 +3,7 @@ import './style.scss'
 import { DeckComponent } from '../../../stores/canvas'
 import { Icon } from '@pkg/ui'
 import { useAction, uuid } from '@pkg/core'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { withUnit } from '../../../../lib'
 import demo from './demo'
 

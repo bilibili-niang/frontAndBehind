@@ -13,7 +13,7 @@ import { DeckComponent } from '../../../stores/canvas'
 import { withUnit } from '../../../canvas-components/utils'
 import useEditorStore from '../../../stores/editor'
 import { storeToRefs } from 'pinia'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { useAction } from '@pkg/core'
 
 export { default as manifest } from './manifest'

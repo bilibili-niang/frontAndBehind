@@ -1,5 +1,5 @@
 import { Button, Modal, Spin } from '@pkg/ui'
-import { uniq } from 'lodash'
+import { uniq } from 'lodash-es'
 import { computed, defineComponent, onMounted, type PropType, ref, toRaw } from 'vue'
 import './style.scss'
 import useImageSelector from '../useImageSelector'

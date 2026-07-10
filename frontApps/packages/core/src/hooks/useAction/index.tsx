@@ -12,7 +12,7 @@ import {
   preConditionSchema
 } from './actions'
 import { type ObjectSchema, type Schema, SchemaForm } from '@pkg/jsf'
-import { cloneDeep, defaultsDeep } from 'lodash'
+import { cloneDeep, defaultsDeep } from 'lodash-es'
 import type { ActionDefine } from './utils'
 
 /** 动作类型 */

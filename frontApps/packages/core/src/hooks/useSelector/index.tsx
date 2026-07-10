@@ -3,7 +3,7 @@ import { computed, onMounted, ref, type SetupContext, watch } from 'vue'
 import type { RequestPagination, ResponsePaginationData } from '../../api/request'
 import request from '../../api/request'
 import usePagination from '../usePagination'
-import { debounce, uniqBy } from 'lodash'
+import { debounce, uniqBy } from 'lodash-es'
 
 type ISelectorOptions = {
   requestURL?: string

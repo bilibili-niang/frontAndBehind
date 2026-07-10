@@ -7,7 +7,7 @@ import useBasicLayoutStore from '../stores/basic-layout'
 import useUserStore from '../stores/user'
 import usePermissionStore from '../stores/permission'
 import blank from '../views/exception/blank'
-import { last } from 'lodash'
+import { last } from 'lodash-es'
 import { AppProgress } from '../components/baseApp'
 
 export { BasicLayout, PageView, Exception404 }

@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useComputedValue, type ComputedValue } from '../useComputedValue'
 import './style.scss'
-import { difference } from 'lodash'
+import { difference } from 'lodash-es'
 import test from '../../utils/test'
 import { Icon } from '@pkg/ui'
 import useModal from '../useModal'

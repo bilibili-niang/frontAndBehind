@@ -3,7 +3,7 @@ import './index.scss'
 import { defineComponent, ref, watch, nextTick } from 'vue'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { Input, message } from '@pkg/ui'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 
 interface Contract {
   contract: string
