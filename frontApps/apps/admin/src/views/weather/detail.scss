@@ -169,6 +169,45 @@
   }
 }
 
+.weather-temperature-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+
+    &--cold {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    }
+
+    &--cool {
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+    }
+
+    &--mild {
+      background: linear-gradient(135deg, #fde68a, #facc15);
+      color: #713f12;
+    }
+
+    &--warm {
+      background: linear-gradient(135deg, #fdba74, #f97316);
+    }
+
+    &--hot {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+    }
+  }
+}
+
 .weather-hour-chart {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));

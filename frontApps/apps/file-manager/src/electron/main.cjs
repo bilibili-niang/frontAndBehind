@@ -24,7 +24,12 @@ process.on('uncaughtException', error => {
   if (isBrokenPipeError(error)) {
     return
   }
-  throw error
+  // 不再 re-throw，避免主进程崩溃导致闪退
+  console.error('[uncaughtException]', error)
+})
+
+process.on('unhandledRejection', reason => {
+  console.error('[unhandledRejection]', reason)
 })
 
 // ==================== 剪贴板监听 ====================
@@ -158,9 +163,9 @@ let backendReadyLogged = false
 let backendStartingPromise = null
 
 const API_HOST = 'localhost'
-const API_PORT = 3000
+const API_PORT = 30999
 const SHOULD_AUTO_OPEN_DEVTOOLS =
-  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'false' ? false : !app.isPackaged
+  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'true' ? true : !app.isPackaged
 
 function makeRequest(options, postData = null) {
   return new Promise((resolve, reject) => {
@@ -293,6 +298,13 @@ function startBackend() {
     console.log('Starting backend server...')
     console.log('Environment:', isDev ? 'development' : 'production')
     console.log('Server directory:', serverDir)
+
+    if (!isDev && !fs.existsSync(distPath)) {
+      console.warn('Backend server not bundled. App will run without backend.')
+      console.warn('Expected server at:', distPath)
+      reject(new Error('Backend server not found'))
+      return
+    }
 
     if (!isDev && fs.existsSync(distPath)) {
       console.log('Command: node dist/index.js')
