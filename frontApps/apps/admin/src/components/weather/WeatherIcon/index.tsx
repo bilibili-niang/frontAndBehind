@@ -94,7 +94,7 @@ export default defineComponent({
       <span
         class={`weather-icon weather-icon--${props.type} ${props.animated ? 'weather-icon--animated' : ''}`}
         style={iconStyle.value}
-        innerHTML={iconConfig.value.svg}
+        domProps={{ innerHTML: iconConfig.value.svg }}
       />
     )
   }

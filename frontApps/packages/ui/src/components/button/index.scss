@@ -1,9 +1,8 @@
 /*
- * Button 组件样式（板报/画报风格）
- * 遵循 ui-style-guide skill 规范
- * 三层叠加：纹理背景 + 混合层 + 内容层
- * 装饰线：dotted 边框
- * 变量优先：所有颜色/间距/圆角使用 CSS 变量
+ * Button 组件样式
+ * 遵循 style-writing + css-variable-reference skill 规范
+ * 所有颜色/边框/圆角使用 CSS 变量,主题色/深浅模式自动跟随
+ * 注:阴影色 rgba(15,23,42,X) 为 antd 经典 slate-900 阴影色,暂保留为字面量
  */
 .#{$prefix}-btn {
   --ui-btn-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
@@ -19,17 +18,9 @@
           color-mix(in oklab, var(--ice-color-danger) 72%, var(--color-white) 28%),
           color-mix(in oklab, var(--ice-color-danger) 60%, var(--color-black) 8%));
 
-  // 第一层：纹理背景
-  background-color: var(--ice-color-bg-300);
-  background-image: var(--ui-texture);
-  background-blend-mode: soft-light;
-
-  // 第二层：装饰边框
   box-shadow: var(--ui-btn-shadow);
   border: 1px solid var(--ui-btn-border);
   border-radius: var(--radius-md);
-
-  // 过渡动画
   transition: background-color 0.3s ease, border-color 0.3s ease,
   color 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
 
@@ -42,19 +33,16 @@
     cursor: unset;
   }
 
-  // 第三层：内容层（icon 继承按钮文字颜色）
+  // icon 继承按钮文字颜色
   svg {
     fill: currentColor;
   }
 }
 
-// 默认按钮（板报风格）
+// 默认按钮
 .#{$prefix}-btn-default {
   color: var(--color-text-base);
   box-shadow: var(--ui-btn-shadow);
-
-  // 装饰线：底部 dotted 边框（使用主色变量，自动适配主题）
-  border-bottom: 2px dotted var(--ice-color-primary);
 
   span {
     color: var(--color-text-base);
@@ -62,8 +50,6 @@
 
   &:not(:disabled):hover {
     color: var(--color-text-base);
-    // hover 时装饰线变实线
-    border-bottom: 2px solid var(--ice-color-primary);
   }
 
   &:not(:disabled):active {
@@ -71,21 +57,17 @@
   }
 
   &:disabled {
-    color: var(--color-text-disabled);
+    color: var(--color-text-base);
     opacity: 0.4;
-    border-bottom: 2px dotted var(--color-border-base);
   }
 }
 
-// 主题色按钮（板报风格）
+// 主题色按钮
 .#{$prefix}-btn-primary {
   background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
-  border-color: color-mix(in srgb, var(--ice-color-primary-700) 82%, var(--color-white) 18%);
+  border-color: color-mix(in srgb, var(--ice-color-primary-700) 82%, white 18%);
   box-shadow: var(--ui-btn-primary-shadow);
   color: var(--color-white);
-
-  // 装饰线：左侧 dotted 边框（白色，适配深色模式）
-  border-left: 3px dotted var(--color-white);
 
   span {
     color: var(--color-white);
@@ -93,10 +75,8 @@
 
   &:not(:disabled):hover {
     background: linear-gradient(135deg, var(--ice-color-primary-600), var(--ice-color-primary-700));
-    border-color: color-mix(in srgb, var(--ice-color-primary-700) 88%, var(--color-white) 12%);
+    border-color: color-mix(in srgb, var(--ice-color-primary-700) 88%, white 12%);
     color: var(--color-white);
-    // hover 时装饰线变实线
-    border-left: 3px solid var(--color-white);
   }
 
   &:not(:disabled):active {
@@ -107,19 +87,15 @@
     opacity: 0.55;
     color: var(--color-white);
     filter: none;
-    border-left: 3px dotted color-mix(in srgb, var(--color-white) 50%, transparent);
   }
 }
 
-// 危险按钮（板报风格）
+// 危险按钮
 .#{$prefix}-btn-dangerous {
   background: var(--ice-color-danger);
   border-color: var(--ice-color-danger-active);
   box-shadow: var(--ui-btn-danger-shadow);
   color: var(--color-white);
-
-  // 装饰线：右侧 dotted 边框
-  border-right: 3px dotted var(--color-white);
 
   span {
     color: var(--color-white);
@@ -129,8 +105,6 @@
     border-color: var(--ice-color-danger-active);
     color: var(--color-white);
     filter: none;
-    // hover 时装饰线变实线
-    border-right: 3px solid var(--color-white);
   }
 
   &:not(:disabled):active {
@@ -143,7 +117,6 @@
     border-color: var(--ice-color-danger-hover);
     background: var(--ice-color-danger-hover);
     filter: none;
-    border-right: 3px dotted color-mix(in srgb, var(--color-white) 50%, transparent);
   }
 }
 
@@ -172,19 +145,15 @@
   }
 }
 
-// 虚线按钮（板报风格）
+// 虚线按钮
 .#{$prefix}-btn-dashed {
   border: 1px dashed var(--color-border-base);
   background: transparent;
   color: var(--color-text-base);
 
-  // 装饰线：顶部 dotted 边框
-  border-top: 2px dotted var(--ice-color-primary);
-
   &:not(:disabled):hover {
     border-color: var(--ice-color-primary-600);
     color: var(--ice-color-primary-600);
-    border-top: 2px solid var(--ice-color-primary);
   }
 
   &:not(:disabled):active {
@@ -195,58 +164,46 @@
   &:disabled {
     border: 1px dashed var(--color-border-base);
     background: none;
-    color: var(--color-text-disabled);
+    color: var(--color-text-base);
     opacity: 0.55;
-    border-top: 2px dotted var(--color-border-base);
   }
 }
 
-// 文本按钮（板报风格）
+// 文本按钮
 .#{$prefix}-btn-text {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--color-text-base);
 
-  // 装饰线：底部 dotted 边框（主色）
-  border-bottom: 1px dotted var(--ice-color-primary);
-
   &:not(:disabled):hover {
     background: var(--ui-bg-hover);
     color: var(--ice-color-primary-600);
-    border-bottom: 1px solid var(--ice-color-primary);
   }
 
   &:disabled {
     color: var(--color-text-disabled);
     opacity: 0.55;
-    border-bottom: 1px dotted var(--color-border-base);
   }
 }
 
-// 链接按钮（板报风格）
+// 链接按钮
 .#{$prefix}-btn-link {
   color: var(--ice-color-primary);
   background: transparent;
   border: none;
   box-shadow: none;
 
-  // 装饰线：底部虚线（使用 border-bottom + dotted）
-  border-bottom: 1px dashed var(--ice-color-primary);
-
   &:not(:disabled):hover {
     color: var(--ice-color-primary-600);
-    border-bottom: 1px dashed var(--ice-color-primary-600);
   }
 
   &:not(:disabled):active {
     color: var(--ice-color-primary-700);
-    border-bottom: 1px dashed var(--ice-color-primary-700);
   }
 
   &:disabled {
-    color: var(--color-text-disabled);
+    color: var(--ice-color-primary);
     opacity: 0.4;
-    border-bottom: 1px dashed var(--color-border-base);
   }
 }
