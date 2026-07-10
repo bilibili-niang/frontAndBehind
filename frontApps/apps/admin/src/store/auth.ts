@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { LOGIN_IDENTITY } from '@pkg/config'
 import { usePermissionStore, useUserStore } from '@pkg/core'
-import { reqResolve } from '@pkg/utils'
 import request from '@/api/request'
 
 export interface UserInfo {
@@ -38,16 +37,20 @@ export const useAuthStore = defineStore('auth', {
     },
     /** 初始化权限数据：登录后调用 /permission/current */
     async initPermission() {
-      // request 响应拦截器已剥离外层 axios 包装，返回 ResponseData<D> 整体
-      const res = await reqResolve<{
-        roles: string[]
-        permissions: string[]
-        menus: any[]
-      }>(request.get('/permission/current') as any)
-      const data = res.getData() as any
-      if (data) {
-        const permissionStore = usePermissionStore()
-        permissionStore.setPermissions(data)
+      try {
+        // 直接使用 request（不经过 reqResolve），以便捕获 401 错误并静默处理
+        const res = await request.get('/permission/current', { silent401: true })
+        const data = (res as any)?.data
+        if (data) {
+          const permissionStore = usePermissionStore()
+          permissionStore.setPermissions(data)
+        }
+      } catch (error: any) {
+        // Token 过期或无效：静默清除本地认证信息，不弹登录框
+        if (error?.response?.status === 401) {
+          this.clear()
+          localStorage.removeItem('Blade-Auth')
+        }
       }
     },
     clear() {

@@ -1,64 +1,61 @@
-@import '@/styles/design-tokens.scss';
-
 .hourly-preview-panel {
-  margin-top: $spacing-lg;
-  padding: $spacing-lg;
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.95), rgba(255, 255, 255, 0.95));
-  border: 1px solid rgba(59, 130, 246, 0.08);
-  border-radius: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  margin-top: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 4);
+  background: color-mix(in srgb, var(--ice-color-primary-50) 95%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  border-radius: var(--radius-xl);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ice-color-bg-300) 60%, transparent);
 
-
-  &__header {
+  .hourly-preview-panel__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: $spacing-md;
-    margin-bottom: $spacing-md;
+    gap: calc(var(--spacing) * 3);
+    margin-bottom: calc(var(--spacing) * 3);
   }
 
-  &__title {
-    font-size: $font-size-sm;
+  .hourly-preview-panel__title {
+    font-size: 14px;
     font-weight: 700;
-    color: rgb(var(--v-theme-on-surface));
+    color: var(--color-text-base);
   }
 
-  &__hint {
-    font-size: $font-size-xs;
-    color: rgba(var(--v-theme-on-surface), 0.55);
+  .hourly-preview-panel__hint {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
   }
 
-  &__list {
+  .hourly-preview-panel__list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-    gap: $spacing-sm;
+    gap: calc(var(--spacing) * 2);
   }
 
-  &__item {
+  .hourly-preview-panel__item {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(var(--v-theme-on-surface), 0.05);
-    border-radius: 16px;
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.04);
+    gap: calc(var(--spacing) * 1.5);
+    padding: calc(var(--spacing) * 3);
+    background: var(--ice-color-bg-300);
+    border: 1px solid var(--color-border-secondary);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 4px 12px rgba(15,23,42,0.08);
   }
 
-  &__time {
-    font-size: $font-size-xs;
-    color: rgba(var(--v-theme-on-surface), 0.55);
+  .hourly-preview-panel__time {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
   }
 
-  &__temp {
-    font-size: $font-size-md;
+  .hourly-preview-panel__temp {
+    font-size: 16px;
     font-weight: 700;
-    color: rgb(var(--v-theme-on-surface));
+    color: var(--color-text-base);
   }
 
-  &__extra {
-    font-size: 11px;
+  .hourly-preview-panel__extra {
+    font-size: 12px;
     line-height: 1.4;
-    color: rgba(var(--v-theme-on-surface), 0.58);
+    color: var(--color-text-secondary);
   }
 }
