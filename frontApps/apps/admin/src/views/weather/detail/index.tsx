@@ -249,7 +249,7 @@ export default defineComponent({
 
 export const routeMeta: RouteMeta = {
   title: '天气详情',
-  icon: 'weather-detail',
+  icon: 'trend-two',
   order: 51,
   requiresAuth: false,
   hideInMenu: true,
