@@ -92,12 +92,6 @@ const PERMISSION_DEFINITIONS: Array<{
   { name: 'resume:update', displayName: '更新简历', type: 'button', resource: 'resume', action: 'update', sort: 23 },
   { name: 'resume:delete', displayName: '删除简历', type: 'button', resource: 'resume', action: 'delete', sort: 24 },
 
-  // 店铺管理
-  { name: 'shop:list', displayName: '店铺列表', type: 'menu', resource: 'shop', action: 'view', sort: 25 },
-  { name: 'shop:create', displayName: '创建店铺', type: 'button', resource: 'shop', action: 'create', sort: 26 },
-  { name: 'shop:update', displayName: '更新店铺', type: 'button', resource: 'shop', action: 'update', sort: 27 },
-  { name: 'shop:delete', displayName: '删除店铺', type: 'button', resource: 'shop', action: 'delete', sort: 28 },
-
   // 装修管理
   { name: 'decorate:list', displayName: '装修列表', type: 'menu', resource: 'decorate', action: 'view', sort: 29 },
   { name: 'decorate:create', displayName: '创建装修', type: 'button', resource: 'decorate', action: 'create', sort: 30 },
@@ -242,7 +236,6 @@ async function seedPermissionData() {
       'tool:list',
       'trend:list',
       'weather:query',
-      'shop:list',
       'decorate:list',
       'system-page:list'
     ]
@@ -265,7 +258,7 @@ async function seedPermissionData() {
     info('✅ user 角色权限关联完成')
 
     // ========== 5. 为 guest 角色分配只读权限(幂等) ==========
-    const guestPermNames = ['menu:dashboard', 'menu:user', 'user:list', 'role:list', 'resume:list', 'tool:list', 'trend:list', 'weather:query', 'shop:list', 'decorate:list', 'system-page:list']
+    const guestPermNames = ['menu:dashboard', 'menu:user', 'user:list', 'role:list', 'resume:list', 'tool:list', 'trend:list', 'weather:query', 'decorate:list', 'system-page:list']
     const guestRole = roleInstances['guest']
     for (const permName of guestPermNames) {
       const permission = permissionInstances[permName]

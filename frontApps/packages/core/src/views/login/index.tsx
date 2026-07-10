@@ -1,13 +1,10 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Button, Empty, Icon, Input, message, Spin, RainbowButton } from '@pkg/ui'
+import { Button, Icon, Input, message, Spin, RainbowButton } from '@pkg/ui'
 import './style.scss'
 import { useRouter } from 'vue-router'
 import md5 from 'blueimp-md5'
 import {
-  authMerchantDirect,
   authMessageCode,
-  authMessageCodeThenChooseMerchant,
-  type IAuthMerchant,
   loginByAccountAndPassword,
   registerUser,
   resetPasswordRequest,
@@ -47,7 +44,7 @@ export default defineComponent({
       router.replace('/')
     }
     const state = reactive({
-      type: 'pwd' as 'pwd' | 'sms' | 'resetPassword' | 'merchant' | 'register',
+      type: 'pwd' as 'pwd' | 'sms' | 'resetPassword' | 'register',
       mobile: localStorage.getItem('Last-Login-Mobile') || '',
       code: '',
       smsId: '',
@@ -63,9 +60,6 @@ export default defineComponent({
       smsLoading: false,
       loginMethod: 'userName' as 'userName'
     })
-
-    // 商户选择列表,提前声明以便 handleLogin 引用
-    const merchantList = ref<IAuthMerchant[]>([])
 
     const countdownRef = ref(0)
     let countdownTimer: NodeJS.Timeout
@@ -179,16 +173,7 @@ export default defineComponent({
                 void onAuthResolve(payload)
                 return
               }
-              // 检查 data 是否是商户列表数组
-              if (Array.isArray(d) && d.length > 0) {
-                // 旧流程：需要选择商户
-                merchantList.value = d
-                state.type = 'merchant'
-                // 只有一个商户，自动触发选择
-                if (merchantList.value.length === 1) {
-                  onMerchantChoose(0)
-                }
-              } else if (d === null || d === undefined) {
+              if (d === null || d === undefined) {
                 // 登录失败但后端返回了 success=true，提示错误信息
                 message.error(re.msg || '登录失败，请检查用户名和密码')
               }
@@ -244,44 +229,14 @@ export default defineComponent({
         }
         state.loading = true
 
-        if (scope.value === 'su') {
-          return authMessageCode({
-            scope: scope.value,
-            phone: state.mobile,
-            smsId: state.smsId,
-            code: state.code
-          })
-            .then(async (res) => {
-              await onAuthResolve(res)
-            })
-            .catch((err) => {
-              useRequestErrorMessage(err, '短信登录失败')
-            })
-            .finally(() => {
-              state.loading = false
-              state.code = ''
-              state.smsId = ''
-            })
-        }
-
-        authMessageCodeThenChooseMerchant({
+        authMessageCode({
           scope: scope.value,
           phone: state.mobile,
           smsId: state.smsId,
           code: state.code
         })
-          .then((res: any) => {
-            if (!res.success) {
-              useRequestErrorMessage(res)
-              return
-            }
-            merchantList.value = Array.isArray(res.data) ? res.data : []
-            state.type = 'merchant'
-
-            // 只有一个商户，自动触发选择
-            if (merchantList.value.length === 1) {
-              onMerchantChoose(0)
-            }
+          .then(async (res) => {
+            await onAuthResolve(res)
           })
           .catch((err) => {
             useRequestErrorMessage(err, '短信登录失败')
@@ -477,69 +432,6 @@ export default defineComponent({
       )
     }
 
-    const isMerchantAuthLoading = ref(false)
-
-    const onMerchantChoose = (index: number) => {
-      const target = merchantList.value[index]
-      isMerchantAuthLoading.value = true
-      authMerchantDirect({
-        token: target.directToken,
-        scope: scope.value
-      })
-        .then(async (res) => {
-          await onAuthResolve(res)
-        })
-        .catch((err) => {
-          useRequestErrorMessage(err, '商户登录失败')
-        })
-        .finally(() => {
-          isMerchantAuthLoading.value = false
-        })
-    }
-
-    const MerchantChoose = () => {
-      return (
-        <div class="login-merchant">
-          <Spin spinning={isMerchantAuthLoading.value}>
-            <div class="login-merchant__title">
-              <span>请选择商户账号</span>
-              <a
-                class="login-merchant__relogin"
-                onClick={() => {
-                  state.type = 'sms'
-                }}
-              >
-                重新登录
-                <Icon name="right"/>
-              </a>
-            </div>
-            <div class="login-merchant__list ui-scrollbar">
-              {merchantList.value.length === 0 && <Empty className="login-merchant__empty" description="无可登录的商户账号"/>}
-              {merchantList.value.map((item, index) => {
-                return (
-                  <div
-                    class="login-merchant__item clickable"
-                    onClick={() => {
-                      onMerchantChoose(index)
-                    }}
-                  >
-                    <div
-                      class="login-merchant__avatar"
-                      style={{ backgroundImage: `url(${item.logoImgUri})` }}
-                    ></div>
-                    <div class="login-merchant__info">
-                      <div class="login-merchant__name">{item.name}</div>
-                      <div class="login-merchant__company">{item.companyName}</div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </Spin>
-        </div>
-      )
-    }
-
     const ResetPassword = () => {
       return (
         <form
@@ -681,7 +573,6 @@ export default defineComponent({
             {(() => {
               /* render login form by type */
               if (state.type === 'resetPassword') return ResetPassword()
-              if (state.type === 'merchant') return MerchantChoose()
               if (state.type === 'pwd') return Pwd()
               if (state.type === 'register') return Register()
               return Sms()

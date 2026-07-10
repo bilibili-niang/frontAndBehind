@@ -74,9 +74,7 @@ function ensureModal() {
             avatar: userInfo.avatar,
             phone: '',
             realName: null,
-            status: 1,
-            merchantId: '',
-            merchantName: ''
+            status: 1
           }
         } catch (e) {
           // core store 可能未初始化，忽略
