@@ -37,7 +37,8 @@
 | 17 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
 | 18 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
 | 19 | `glassmorphism-dev` | "毛玻璃"/"磨砂"/"backdrop-filter"/"Glass" | 磨砂玻璃拟态效果开发 |
-| 20 | `systematic-debugging` | "调试"/"排查"/"根因"/"为什么报错" | 系统化调试流程，先定位根因再修复 |
+| 20 | `ui-style-guide` | "板报"/"画报"/"UI风格"/"组件风格" | 板报/画报风格UI约束，与项目CSS变量系统兼容 |
+| 21 | `systematic-debugging` | "调试"/"排查"/"根因"/"为什么报错" | 系统化调试流程，先定位根因再修复 |
 | 21 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
 | 22 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证、认证调试 |
 | 23 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
