@@ -248,7 +248,9 @@ export default defineComponent({
 })
 
 export const routeMeta: RouteMeta = {
-  title: '天气详情',
+  title: '城市天气详情 - Fight4Beauty',
+  description: '查看指定城市的详细天气信息，包括逐小时预报、7日天气趋势、生活指数等。',
+  keywords: ['天气详情', '逐小时预报', '7日天气', '生活指数', 'Fight4Beauty'],
   icon: 'trend-two',
   order: 51,
   requiresAuth: false,

@@ -10,12 +10,12 @@ export default defineComponent({
   emits: [''],
   setup(props, { emit }) {
     useSeoMeta({
-      title: '欢迎使用智能简历制作平台 | Resume Builder',
-      description: '从今天开始，创建一份让 HR 眼前一亮的专业简历。',
-      keywords: ['欢迎', '简历平台', '注册'],
-      url: 'https://your-domain.com/welcome',
+      title: '欢迎加入 Fight4Beauty | 开启你的专业简历制作之旅',
+      description: '从今天开始，使用 Fight4Beauty 创建一份让 HR 眼前一亮的专业简历，开启你的职业新篇章。',
+      keywords: ['欢迎', '简历平台', '注册', 'Fight4Beauty', '职业规划'],
+      url: 'https://fight4beauty.com/welcome',
       type: 'website',
-      siteName: '智能简历制作平台',
+      siteName: 'Fight4Beauty',
       locale: 'zh_CN'
     })
 

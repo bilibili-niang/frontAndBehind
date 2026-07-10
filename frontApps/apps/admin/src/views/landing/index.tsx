@@ -16,13 +16,13 @@ export default defineComponent({
   name: 'Landing',
   setup() {
     useSeoMeta({
-      title: '简历制作平台',
+      title: 'Fight4Beauty - AI智能简历制作平台 | 免费简历模板与在线编辑器',
       description:
-        '提供海量精美简历模板，AI 优化简历内容，3 分钟生成专业简历。支持多端同步、PDF 高清导出。',
-      keywords: ['简历', '在线简历制作', 'AI 简历', '简历模板', '简历编辑器', 'PDF 导出'],
-      url: 'https://your-domain.com/landing',
+        'Fight4Beauty 提供海量精美简历模板，AI 智能优化简历内容，3分钟生成专业简历。支持多端同步、PDF高清导出，助你轻松求职。',
+      keywords: ['简历', '在线简历制作', 'AI简历', '简历模板', '简历编辑器', 'PDF导出', 'Fight4Beauty', '求职'],
+      url: 'https://fight4beauty.com/landing',
       type: 'website',
-      siteName: '简历制作平台',
+      siteName: 'Fight4Beauty',
       locale: 'zh_CN'
     })
 
