@@ -17,7 +17,7 @@ import classNames from 'ant-design-vue/es/_util/classNames';
 
 import type { PropType } from 'vue';
 import { toRefs, defineComponent, watchEffect, computed, watch, ref } from 'vue';
-import { debounce } from 'lodash';
+import { debounce } from 'lodash-es';
 
 import type { ThemeCode } from '../hooks/useControlledTheme';
 import { themeMap } from '../hooks/useControlledTheme';

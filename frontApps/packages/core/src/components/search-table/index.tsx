@@ -35,7 +35,7 @@ import request, {
 } from '../../api/request'
 import {PREFIX_CLS} from '@pkg/config'
 import emitter from '../../utils/emitter'
-import {snakeCase} from 'lodash'
+import {snakeCase} from 'lodash-es'
 import {
   getSimpleText,
   withImageResize

@@ -4,7 +4,7 @@ import useEditorStore from '../editor'
 import type { ComponentDefine, ComponentPackage } from '../component'
 import useComponentStore from '../component'
 import { message } from '@pkg/ui'
-import { cloneDeep, defaultsDeep, set, flatten } from 'lodash'
+import { cloneDeep, defaultsDeep, set, flatten } from 'lodash-es'
 import { type Snapshot } from '../snapshot'
 
 import { PAGE_TEMPLATE_DEFAULT, SCOPE_LOGIN, TEMPLATE_OPTIONS } from '../../constants'

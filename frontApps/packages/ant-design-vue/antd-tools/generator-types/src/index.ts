@@ -6,7 +6,7 @@ import { genWebTypes } from './web-types';
 import { outputFileSync, readFileSync } from 'fs-extra';
 import type { Options, VueTag } from './type';
 import { getComponentName, normalizePath, toKebabCase } from './utils';
-import { flatMap } from 'lodash';
+import { flatMap } from 'lodash-es';
 
 async function readMarkdown(options: Options): Promise<Map<String, VueTag>> {
   const mdPaths = await glob(normalizePath(`${options.path}/**/*.md`));

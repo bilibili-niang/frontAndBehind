@@ -3,7 +3,7 @@ import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } fro
 import { Icon, Modal } from '@pkg/ui'
 import { useDecorationStore } from '../../../../store'
 import customPageSchema from '../../../../store/customPageSchema'
-import { cloneDeep, defaultsDeep } from 'lodash'
+import { cloneDeep, defaultsDeep } from 'lodash-es'
 import { PhoneNavbar, StatusBar } from '../../../../../lib'
 import PageComponentWrapper from './PageComponentWrapper'
 

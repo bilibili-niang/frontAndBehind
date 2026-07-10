@@ -3,7 +3,7 @@ import { computed, markRaw, ref } from 'vue'
 import { uuid } from '@pkg/core'
 import type { Schema } from '@pkg/jsf'
 import { registeredComponents } from '../render-components'
-import { cloneDeep, defaultsDeep } from 'lodash'
+import { cloneDeep, defaultsDeep } from 'lodash-es'
 import customPageSchema from './customPageSchema'
 
 export type ComponentPackage = {

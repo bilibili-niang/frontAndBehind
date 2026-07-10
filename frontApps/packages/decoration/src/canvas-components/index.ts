@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { DeckComponentConfig } from './defineDeckComponent'
-import { merge } from 'lodash'
+import { merge } from 'lodash-es'
 
 import DeckComponent_CustomPage from './page/custom-page'
 import DeckComponent_LaunchPage from './page/launch-page'

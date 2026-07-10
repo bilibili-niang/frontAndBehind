@@ -4,7 +4,7 @@ import { CommonPropsDefine } from './types/common'
 import { SCHEMA_FORM_THEME } from './theme'
 import './style.scss'
 import type { Theme } from './types/theme'
-import { defaultsDeep } from 'lodash'
+import { defaultsDeep } from 'lodash-es'
 import { message, Modal, Textarea } from '@pkg/ui'
 import { useContextMenu, uuid } from '@pkg/core'
 

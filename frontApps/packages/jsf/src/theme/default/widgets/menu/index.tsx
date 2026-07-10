@@ -1,6 +1,6 @@
 import { computed, defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { Tooltip } from '@pkg/ui'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import './style.scss'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { getWidgetConfig } from '../../../../utils/widget'

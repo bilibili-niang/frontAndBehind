@@ -4,7 +4,7 @@ import { Icon, message } from '@pkg/ui'
 import { type FlattenTreeCompNode } from '../../../../stores/canvas/types'
 import useCanvasStore from '../../../../stores/canvas'
 import { storeToRefs } from 'pinia'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import {
   findNodeAndParent,
   getNthParent,

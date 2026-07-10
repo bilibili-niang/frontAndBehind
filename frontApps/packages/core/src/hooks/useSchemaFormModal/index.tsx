@@ -1,6 +1,6 @@
 import { Button, Modal, message } from '@pkg/ui'
 import { type Ref, defineComponent, ref, reactive, isRef, computed, toRaw } from 'vue'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import uuid from '../../utils/uuid'
 import './style.scss'
 

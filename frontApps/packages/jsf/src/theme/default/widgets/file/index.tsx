@@ -1,6 +1,6 @@
 import { computed, defineComponent, onMounted, type PropType, ref } from 'vue'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { formatFileSize } from '@pkg/utils'
 import { Icon, message } from '@pkg/ui'
 import { requestUploadFile, useImagePreview } from '@pkg/core'

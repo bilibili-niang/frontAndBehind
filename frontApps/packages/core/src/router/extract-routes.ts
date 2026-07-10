@@ -1,4 +1,4 @@
-import { flatten } from 'lodash'
+import { flatten } from 'lodash-es'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const extractRoutes = (routes: RouteRecordRaw[], parentId = ''): any[] => {

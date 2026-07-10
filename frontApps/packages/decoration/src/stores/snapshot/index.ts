@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import useCanvasStore from '../canvas'
 import { formatDate, importJSONFile, saveAsJSONFile } from '../../utils'
 import { useRequestErrorMessage, uuid } from '@pkg/core'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import generateBlankSnapshot from './generate-blank-snapshot'
 import { message } from '@pkg/ui'
 

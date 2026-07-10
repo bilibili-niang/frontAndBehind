@@ -6,7 +6,7 @@ import { Icon, JsonView, message, Switch, Table, Tooltip } from '@pkg/ui'
 import { initialUserProfileConfig, useProfileFieldsMap } from './fields'
 import { renderAnyNode } from '@pkg/utils'
 import useSchemaFormModal from '../../hooks/useSchemaFormModal'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import { useResponseMessage } from '../../hooks/useRequestErrorMessage'
 
 export default defineComponent({
