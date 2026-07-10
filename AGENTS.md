@@ -271,6 +271,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `docs-convention` | 写 `.docs/` 文档 |
 | `bug-investigation` | 复杂 bug 调查 |
 | `component-extract` | 决定是否抽公共组件 |
+| `ui-style-guide` | 板报/画报风格UI约束 |
 
 ---
 
