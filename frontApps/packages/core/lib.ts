@@ -7,7 +7,6 @@ import useImageSelector from './src/hooks/useImageSelector'
 import test from './src/utils/test'
 
 // 导出组件/方法
-export { default as useRichTextEditor } from './src/hooks/useRichTextEditor'
 export { useLoginGuard } from './src/hooks/useLoginGuard'
 export { default as request } from './src/api/request'
 export * from './src/api/request'  // 导出 request 相关类型
