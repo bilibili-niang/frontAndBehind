@@ -17,7 +17,6 @@ import fill from '../default/widgets/fill'
 import color from '../default/widgets/color'
 import image from '../default/widgets/image'
 import textarea from '../default/widgets/textarea'
-import cities from '../default/widgets/cities'
 import audio from '../default/widgets/audio'
 import video from '../default/widgets/video'
 import padding from '../default/widgets/padding'
@@ -53,7 +52,6 @@ const standardTheme: Theme = {
     fill,
     color,
     textarea,
-    cities,
     'tree-select': treeSelet,
     'rich-text': richText,
     tag: Tag,
