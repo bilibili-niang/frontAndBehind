@@ -134,3 +134,6 @@ behind/src/upload/**
 # 全局规则排除了 AGENTS.md 和 _bmad/，本项目需要纳入版本控制
 !AGENTS.md
 !/_bmad/
+
+# 本地工具目录
+.zcode/

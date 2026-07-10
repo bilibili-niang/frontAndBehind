@@ -55,13 +55,7 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 2. purePage: true 的路由添加 pageOnly 查询参数
-  if ((to.meta as any)?.purePage === true && !to.query.pageOnly) {
-    next({ ...to, query: { ...to.query, pageOnly: 'true' }, replace: true })
-    return
-  }
-
-  // 3. requiresAuth: false 的路由直接放行
+  // 2. requiresAuth: false 的路由直接放行
   if ((to.meta as any)?.requiresAuth === false) {
     next()
     return
