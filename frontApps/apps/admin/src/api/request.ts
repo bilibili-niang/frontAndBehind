@@ -8,6 +8,8 @@ declare module 'axios' {
     ignoreLogin?: boolean
     /** 不携带 JWT Token */
     noToken?: boolean
+    /** 静默处理 401，不弹登录框（用于启动时验证 token 等场景） */
+    silent401?: boolean
   }
 }
 
@@ -93,19 +95,22 @@ const err = async (error: AxiosError & { config?: any }) => {
   const status = error.response?.status
   const originalConfig = error.config || ({} as any)
   if (status === 401) {
-    // 触发全局登录弹窗
-    openLoginModal()
-    try {
-      // 等待登录完成
-      await waitForLogin()
-      // 避免无限重试，只重试一次
-      if (!originalConfig.__retried401) {
-        originalConfig.__retried401 = true
-        // 重新附加最新头信息
-        Object.assign(originalConfig.headers ??= {}, getAuthHeaders())
-        return request(originalConfig)
-      }
-    } catch {}
+    // silent401：静默处理 401，不弹登录框（用于启动时验证 token 等场景）
+    if (!originalConfig.silent401) {
+      // 触发全局登录弹窗
+      openLoginModal()
+      try {
+        // 等待登录完成
+        await waitForLogin()
+        // 避免无限重试，只重试一次
+        if (!originalConfig.__retried401) {
+          originalConfig.__retried401 = true
+          // 重新附加最新头信息
+          Object.assign(originalConfig.headers ??= {}, getAuthHeaders())
+          return request(originalConfig)
+        }
+      } catch {}
+    }
   }
   return Promise.reject(error)
 }

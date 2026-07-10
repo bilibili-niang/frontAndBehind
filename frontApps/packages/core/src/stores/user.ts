@@ -23,11 +23,17 @@ const useUserStore = defineStore('USER', () => {
     try {
       const res = await request({
         url: '/api/user/me',
-        method: 'get'
+        method: 'get',
+        silent401: true
       })
       userInfo.value = res.data
-    } catch {
-      // ignore
+    } catch (error: any) {
+      // Token 过期或无效：静默清除本地认证信息，不弹登录框
+      if (error?.response?.status === 401) {
+        localStorage.removeItem('Blade-Auth')
+        localStorage.removeItem('USER_INFO')
+        userInfo.value = null
+      }
     }
   }
 

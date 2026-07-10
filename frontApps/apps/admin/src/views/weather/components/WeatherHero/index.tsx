@@ -39,7 +39,7 @@ export default defineComponent({
         return (
           <div class="weather-hero__scene weather-hero__scene--rain" aria-hidden="true">
             {Array.from({ length: 18 }).map((_, index) => (
-              <span key={`rain-${index}`} class="weather-hero__rain-drop" style={{ left: `${(index * 6) % 100}%`, animationDelay: `${index * 0.12}s` }} />
+              <span key={`rain-${index}`} class="weather-hero__rain-drop" style={{ '--left': `${(index * 6) % 100}%`, '--delay': `${index * 0.12}s` }} />
             ))}
           </div>
         )
@@ -48,7 +48,7 @@ export default defineComponent({
         return (
           <div class="weather-hero__scene weather-hero__scene--snow" aria-hidden="true">
             {Array.from({ length: 14 }).map((_, index) => (
-              <span key={`snow-${index}`} class="weather-hero__snow-dot" style={{ left: `${(index * 7) % 100}%`, animationDelay: `${index * 0.16}s` }} />
+              <span key={`snow-${index}`} class="weather-hero__snow-dot" style={{ '--left': `${(index * 7) % 100}%`, '--delay': `${index * 0.16}s` }} />
             ))}
           </div>
         )
