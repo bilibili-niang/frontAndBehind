@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { computed, defineComponent, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Empty } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
@@ -53,7 +53,9 @@ export default defineComponent({
         error.value = e instanceof Error ? e.message : '获取天气数据失败'
       } finally {
         loading.value = false
-        observeElements()
+        nextTick(() => {
+          observeElements()
+        })
       }
     }
 
