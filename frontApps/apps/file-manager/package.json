@@ -53,6 +53,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
+    "electronDist": "node_modules/electron/dist",
     "electronDownload": {
       "mirror": "https://npmmirror.com/mirrors/electron/"
     }

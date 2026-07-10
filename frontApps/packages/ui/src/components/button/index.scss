@@ -65,7 +65,7 @@
 // 主题色按钮
 .#{$prefix}-btn-primary {
   background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
-  border-color: var(--ice-color-primary-900);
+  border-color: color-mix(in srgb, var(--ice-color-primary-700) 82%, white 18%);
   box-shadow: var(--ui-btn-primary-shadow);
   color: var(--color-white);
 
@@ -75,7 +75,7 @@
 
   &:not(:disabled):hover {
     background: linear-gradient(135deg, var(--ice-color-primary-600), var(--ice-color-primary-700));
-    border-color: var(--ice-color-primary-800);
+    border-color: color-mix(in srgb, var(--ice-color-primary-700) 88%, white 12%);
     color: var(--color-white);
   }
 

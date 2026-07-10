@@ -155,4 +155,18 @@
       border-color: rgba(var(--v-theme-primary), 0.18);
     }
   }
+
+  &__detail-button {
+    min-width: 104px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.28);
+    font-size: $font-size-sm;
+    font-weight: 700;
+
+    &:not(:disabled):hover {
+      box-shadow: 0 14px 28px rgba(2, 132, 199, 0.34);
+    }
+  }
 }
