@@ -66,7 +66,7 @@ module.exports = (req, res) => {
         res.end(JSON.stringify({
           code: 500,
           success: false,
-          msg: '代理请求失败: ' + err.message,
+          msg: '代理请求失败...',
           data: null,
         }))
       }
