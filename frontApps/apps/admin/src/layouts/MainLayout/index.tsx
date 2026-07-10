@@ -43,33 +43,35 @@ export default defineComponent({
       return () => (
         <>
           {pageOnly.value ? (
-            <RouterView
-              v-slots={{
-                default: ({ Component, route }: any) => (
-                  <Transition name="view-fade" mode="out-in">
-                    {/*
-                      异步路由组件在加载完成前会渲染 placeholder(非 element 根),
-                      外层包一个稳定的 div + :key=route.fullPath,
-                      既能消除 [Vue warn] non-element root node,又不影响过渡动画
-                    */}
-                    <div
-                      key={route?.fullPath}
-                      class={[
-                        'view-transition-wrapper',
-                        'ice-surface-card',
-                        route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : ''
-                      ]}
-                    >
-                      {route?.meta?.keepAlive ? (
-                        <KeepAlive>{h(Component)}</KeepAlive>
-                      ) : (
-                        h(Component)
-                      )}
-                    </div>
-                  </Transition>
-                )
-              }}
-            />
+            <div class="main-layout__page-only">
+              <RouterView
+                v-slots={{
+                  default: ({ Component, route }: any) => (
+                    <Transition name="view-fade" mode="out-in">
+                      {/*
+                        异步路由组件在加载完成前会渲染 placeholder(非 element 根),
+                        外层包一个稳定的 div + :key=route.fullPath,
+                        既能消除 [Vue warn] non-element root node,又不影响过渡动画
+                      */}
+                      <div
+                        key={route?.fullPath}
+                        class={[
+                          'view-transition-wrapper',
+                          'ice-surface-card',
+                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : ''
+                        ]}
+                      >
+                        {route?.meta?.keepAlive ? (
+                          <KeepAlive>{h(Component)}</KeepAlive>
+                        ) : (
+                          h(Component)
+                        )}
+                      </div>
+                    </Transition>
+                  )
+                }}
+              />
+            </div>
           ) : (
             <div class={{ 'main-layout': true, 'no-sidebar': pureInterface.value }}>
               {!pureInterface.value ? <SidebarMenu/> : null}
