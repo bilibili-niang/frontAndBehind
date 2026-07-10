@@ -25,8 +25,61 @@ export default defineComponent({
       return `${props.cityName} · ${props.today.description}`
     })
 
+    const weatherScene = computed(() => {
+      const type = props.today?.icon || 'partly-cloudy'
+      if (['rainy', 'drizzle', 'freezing-rain'].includes(type)) return 'rain'
+      if (type === 'snowy') return 'snow'
+      if (type === 'thunderstorm') return 'thunder'
+      if (type === 'sunny') return 'sun'
+      return 'cloud'
+    })
+
+    const renderScene = () => {
+      if (weatherScene.value === 'rain') {
+        return (
+          <div class="weather-hero__scene weather-hero__scene--rain" aria-hidden="true">
+            {Array.from({ length: 18 }).map((_, index) => (
+              <span key={`rain-${index}`} class="weather-hero__rain-drop" style={{ left: `${(index * 6) % 100}%`, animationDelay: `${index * 0.12}s` }} />
+            ))}
+          </div>
+        )
+      }
+      if (weatherScene.value === 'snow') {
+        return (
+          <div class="weather-hero__scene weather-hero__scene--snow" aria-hidden="true">
+            {Array.from({ length: 14 }).map((_, index) => (
+              <span key={`snow-${index}`} class="weather-hero__snow-dot" style={{ left: `${(index * 7) % 100}%`, animationDelay: `${index * 0.16}s` }} />
+            ))}
+          </div>
+        )
+      }
+      if (weatherScene.value === 'thunder') {
+        return (
+          <div class="weather-hero__scene weather-hero__scene--thunder" aria-hidden="true">
+            <span class="weather-hero__lightning weather-hero__lightning--one" />
+            <span class="weather-hero__lightning weather-hero__lightning--two" />
+          </div>
+        )
+      }
+      if (weatherScene.value === 'sun') {
+        return (
+          <div class="weather-hero__scene weather-hero__scene--sun" aria-hidden="true">
+            <span class="weather-hero__sun-orb" />
+            <span class="weather-hero__sun-halo" />
+          </div>
+        )
+      }
+      return (
+        <div class="weather-hero__scene weather-hero__scene--cloud" aria-hidden="true">
+          <span class="weather-hero__cloud weather-hero__cloud--one" />
+          <span class="weather-hero__cloud weather-hero__cloud--two" />
+        </div>
+      )
+    }
+
     return () => (
-      <section class="weather-hero">
+      <section class={["weather-hero", `weather-hero--${weatherScene.value}`]}>
+        {renderScene()}
         <div class="weather-hero__backdrop" />
         <div class="weather-hero__content">
           <div class="weather-hero__copy" data-animate="fade-left" data-animate-delay="100">
