@@ -49,6 +49,10 @@ registerRoutes([
 
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
 router.beforeEach((to, _from, next) => {
+  // 0. 全局设置页面标题（SEO）
+  const pageTitle = to.meta?.title
+  document.title = pageTitle ? `${pageTitle} - Fight4Beauty` : 'Fight4Beauty - 智能简历制作平台'
+
   // 1. /test 路由跳过登录和权限检查，直接放行
   if (to.path.startsWith('/test')) {
     next()
