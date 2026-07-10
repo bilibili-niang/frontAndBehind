@@ -170,19 +170,6 @@ const BasicLayout = defineComponent({
               <span class="__label">账号设置</span>
               <Icon class="__value" name="people-top-card"></Icon>
             </div>
-            {/* 切换商户功能已移除 */}
-            {/* {scope.value !== SCOPE_SU && (
-              <div
-                class="__item clickable"
-                onClick={() => {
-                  useToggleAccount()
-                  userPopoverVisible.value = false
-                }}
-              >
-                <span class="__label">切换商户</span>
-                <iconpark-icon class="__value" name="toggler"></iconpark-icon>
-              </div>
-            )} */}
             <div
               class="__item clickable"
               onClick={() => {
@@ -210,7 +197,6 @@ const BasicLayout = defineComponent({
       </Popover>
     )}
     const CurrentApp = () => {
-      // 商户相关功能已移除
       return null
     }
 

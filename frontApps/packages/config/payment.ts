@@ -23,8 +23,6 @@ export enum SubPaymentMethod {
   UnionPay = 2,
   /** 现金 */
   Cash = 3,
-  /** 付款码支付 */
-  MerchantScan = 4,
   /** 用户扫码 */
   UserScan = 5
 }
@@ -51,11 +49,6 @@ export const SUB_PAYMENT_OPTIONS = [
     value: SubPaymentMethod.Cash,
     icon: 'https://cdn.null.cn/upload/0f87d24338d69f30e1b5ba628ae4b19d.svg',
     payScene: PaymentScene.Cashier
-  },
-  {
-    label: '商户扫码',
-    value: SubPaymentMethod.MerchantScan,
-    icon: 'https://dev-cdn.null.cn/upload/a00b079d39a083f0d598e12e3e5554e0.svg'
   },
   {
     label: '用户扫码',
@@ -93,11 +86,6 @@ export const PAYMENT_CHANNEL_OPTIONS = [
         subPaymentMethod: SubPaymentMethod.UserScan,
         payScene: PaymentScene.Cashier
       },
-      {
-        label: '付款码支付',
-        subPaymentMethod: SubPaymentMethod.MerchantScan,
-        payScene: PaymentScene.Cashier
-      }
     ]
   },
   {
@@ -118,11 +106,6 @@ export const PAYMENT_CHANNEL_OPTIONS = [
         subPaymentMethod: SubPaymentMethod.UserScan,
         payScene: PaymentScene.Cashier
       },
-      {
-        label: '付款码支付',
-        subPaymentMethod: SubPaymentMethod.MerchantScan,
-        payScene: PaymentScene.Cashier
-      }
     ]
   },
   {
@@ -139,11 +122,6 @@ export const PAYMENT_CHANNEL_OPTIONS = [
         label: '统一支付',
         subPaymentMethod: SubPaymentMethod.WechatPay,
         payScene: PaymentScene.Weapp
-      },
-      {
-        label: '统一被扫',
-        subPaymentMethod: SubPaymentMethod.MerchantScan,
-        payScene: PaymentScene.Cashier
       },
       {
         label: '统一主扫',
@@ -168,11 +146,6 @@ export const PAYMENT_CHANNEL_OPTIONS = [
         payScene: PaymentScene.Weapp
       },
       {
-        label: '统一被扫',
-        subPaymentMethod: SubPaymentMethod.MerchantScan,
-        payScene: PaymentScene.Cashier
-      },
-      {
         label: '统一主扫',
         subPaymentMethod: SubPaymentMethod.UserScan,
         payScene: PaymentScene.Cashier
@@ -188,11 +161,6 @@ export const PAYMENT_CHANNEL_OPTIONS = [
         label: '聚合JSAPI',
         subPaymentMethod: SubPaymentMethod.WechatPay,
         payScene: PaymentScene.Weapp
-      },
-      {
-        label: '聚合MICRO',
-        subPaymentMethod: SubPaymentMethod.MerchantScan,
-        payScene: PaymentScene.Cashier
       },
       {
         label: '聚合Native',
@@ -217,8 +185,6 @@ export enum UnifiedPayMethod {
   UnionPay = 4,
   /** 现金 */
   Cash = 5,
-  /** 商户扫码 */
-  MerchantScan = 6,
   /** 用户扫码 */
   UserScan = 7
 }
@@ -259,11 +225,6 @@ export const UNIFIED_PAYMENT_OPTIONS = [
   {
     label: '现金',
     value: UnifiedPayMethod.Cash,
-    type: UnifiedPayRecordMethodType.SubPaymentMethod
-  },
-  {
-    label: '商户扫码',
-    value: UnifiedPayMethod.MerchantScan,
     type: UnifiedPayRecordMethodType.SubPaymentMethod
   },
   {

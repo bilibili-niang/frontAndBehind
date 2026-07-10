@@ -236,7 +236,6 @@ import {
   CodeOutlined,
   CheckOutlined,
   // CopyOutlined 预留供后续复制功能使用
-  CodeOutlined,
 } from '@ant-design/icons-vue'
 import { message } from '@pkg/ui'
 import { configApi } from '@/api'

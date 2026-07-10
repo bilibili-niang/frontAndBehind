@@ -87,49 +87,6 @@ export const loginByAccountAndPassword = (data: {
   })
 }
 
-export interface IAuthMerchant {
-  /** 公司名称 */
-  companyName: string
-  /** 合作商说明 */
-  desc: string
-  /** 直接登录 token */
-  directToken: string
-  /** 合作商 id */
-  id: string
-  /** 是否管理员 */
-  isAdmin: boolean
-  /** logo */
-  logoImgUri: string
-  /** 合作商名称 */
-  name: string
-}
-
-export const authMessageCodeThenChooseMerchant = (options: AuthMessageCodeOptions) => {
-  return request<IAuthMerchant[]>({
-    url: '/null-cornerstone-system/auth/merchant/sms',
-    method: 'post',
-    data: {
-      phone: options.phone,
-      id: options.smsId,
-      value: options.code
-    }
-  })
-}
-
-export const authMerchantDirect = (options: { token: string; scope: string }) => {
-  return request({
-    url: '/blade-auth/oauth/token',
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    data: {
-      grant_type: 'merchant_direct',
-      scope: options.scope,
-      direct_token: options.token
-    }
-  })
-}
 
 
 // 用户注册
