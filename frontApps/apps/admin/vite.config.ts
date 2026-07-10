@@ -239,8 +239,9 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: process.env.VERCEL ? '../../dist/admin' : 'dist',
       emptyOutDir: true,
-      minify: isTest ? false : true,
-      sourcemap: isTest,
+      // 生产构建也关闭混淆，保留可读性，便于调试与体积分析
+      minify: false,
+      sourcemap: true,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -254,22 +255,25 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
             if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
 
-            // 编辑器类
-            if (
-              id.includes('/node_modules/tinymce/') ||
-              id.includes('/node_modules/@tinymce/')
-            ) return 'tinymce'
-            if (id.includes('/node_modules/md-editor-v3/')) return 'editor'
+            // ECharts 体积大（~1MB），单独拆分
+            if (id.includes('/node_modules/echarts/')) return 'echarts'
+            if (id.includes('/node_modules/zrender/')) return 'echarts'
+
+            // 富文本编辑器
+            if (id.includes('/node_modules/tinymce/') || id.includes('/node_modules/@tinymce/')) return 'tinymce'
 
             // 表格
             if (id.includes('/node_modules/@surely-vue/table/')) return 'table'
 
+            // 动画库
+            if (id.includes('/node_modules/gsap/')) return 'gsap'
+
             // 工具类
             if (
-              id.includes('/node_modules/xlsx/') ||
               id.includes('/node_modules/qrcode') ||
               id.includes('/node_modules/cropperjs/') ||
-              id.includes('/node_modules/lodash-es/')
+              id.includes('/node_modules/lodash-es/') ||
+              id.includes('/node_modules/dayjs/')
             ) return 'utils'
 
             // 其它第三方库归入 vendor
