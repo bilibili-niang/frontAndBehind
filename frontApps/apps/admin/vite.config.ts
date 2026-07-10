@@ -12,6 +12,7 @@ import config from './package.json'
 import postCssPxToRem from 'postcss-pxtorem'
 // @ts-ignore
 import eslint from 'vite-plugin-eslint'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 // 静默 Dart Sass 的 legacy-js-api 弃用警告（控制台不再刷屏）
 process.env.SASS_SILENCE_DEPRECATIONS = ['legacy-js-api', 'import'].join(',')
@@ -233,15 +234,19 @@ export default defineConfig(({ mode }) => {
           console.log('')
         }
       },
-      // @ts-ignore
-      // isUseOSS ? vitePluginAliOss(ossOptions) : undefined
+      // 打包体积分析插件：构建后自动生成 stats.html 可视化 treemap
+      visualizer({
+        open: false,
+        filename: 'stats.html',
+        gzipSize: true,
+        brotliSize: true
+      })
     ],
     build: {
       outDir: process.env.VERCEL ? '../../dist/admin' : 'dist',
       emptyOutDir: true,
-      // 生产构建也关闭混淆，保留可读性，便于调试与体积分析
-      minify: false,
-      sourcemap: true,
+      minify: true,
+      sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks(id) {
