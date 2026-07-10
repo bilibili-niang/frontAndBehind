@@ -40,8 +40,6 @@ export default defineComponent({
           'weather-day-card',
           props.expanded ? 'weather-day-card--expanded' : ''
         ]}
-        data-animate="fade-up"
-        data-animate-delay={`${Math.min(props.index, 6) * 100}`}
         onClick={() => props.onToggle()}
       >
         <div class="weather-day-card__surface">
