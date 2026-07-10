@@ -8,6 +8,15 @@
 	background: var(--ice-color-bg-800);
 	transition: grid-template-columns 0.28s ease;
 
+	&__page-only {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100vh;
+		overflow-y: auto;
+		background: var(--ice-color-bg-800);
+	}
+
 	.main-sidebar {
 		flex-shrink: 0;
 		width: var(--sidebar-width);
@@ -98,13 +107,18 @@
 				.view-transition-wrapper {
 					min-height: 100%;
 					padding: calc(var(--spacing) * 5);
+					display: flex;
+					flex-direction: column;
 
 					&.view-transition-wrapper--pure-page {
+						flex: 1;
+						min-height: 0;
 						padding: 0;
 						background: transparent;
 						border: none;
 						border-radius: 0;
 						box-shadow: none;
+						overflow-y: auto;
 					}
 
 					/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
