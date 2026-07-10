@@ -1,5 +1,5 @@
 import { createVNode, render } from 'vue'
-import { defaultsDeep } from 'lodash'
+import { defaultsDeep } from 'lodash-es'
 import ContextMenu, { type ContextMenuConfig, type ContextMenuItem } from '../components/context-menu'
 
 let lastClickEvent = new MouseEvent('click')

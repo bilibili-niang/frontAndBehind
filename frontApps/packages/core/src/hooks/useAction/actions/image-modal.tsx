@@ -2,7 +2,7 @@ import ImageModalManifest from '@pkg/decoration/src/render-components/common-com
 import { defineAction } from '../utils'
 import ImageModal from '@pkg/decoration/src/render-components/common-components/image-modal/render'
 import './image-modal.scss'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 
 const schema: any = cloneDeep(ImageModalManifest.schema)
 

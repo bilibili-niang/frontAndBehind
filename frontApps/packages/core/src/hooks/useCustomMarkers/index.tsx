@@ -9,7 +9,7 @@ import { DrawEvent, DrawPoint, type IPointFeature } from '@antv/l7-draw'
 import { TencentMap } from '@antv/l7-maps'
 import uuid from '../../utils/uuid'
 import useImageSelector from '../useImageSelector'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import type { ActionDefine } from '../useAction/utils'
 import { Action } from '../../../lib'
 

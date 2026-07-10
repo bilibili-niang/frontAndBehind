@@ -5,7 +5,7 @@ import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { Icon, message } from '@pkg/ui'
 import request from '../../../../../../core/src/api/request'
 import { Spin } from '@pkg/core'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 
 export default defineComponent({
   name: 'fileUploader',

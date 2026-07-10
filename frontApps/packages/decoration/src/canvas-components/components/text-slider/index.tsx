@@ -1,6 +1,6 @@
 import { computed, defineComponent, ref, watch } from 'vue'
 import './style.scss'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { uuid } from '@pkg/core'
 
 export default defineComponent({

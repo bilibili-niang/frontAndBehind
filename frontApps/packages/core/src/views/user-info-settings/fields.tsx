@@ -3,7 +3,7 @@ import { emitter, useAppStore, useImagePreview, useTableAddress } from '../../..
 import { withImageResize } from '../../utils/image-process/index'
 import type { Schema } from '@pkg/jsf'
 import { commonDelete } from '@pkg/utils'
-import { pickBy } from 'lodash'
+import { pickBy } from 'lodash-es'
 import { $deleteUserProfileFaceImage } from '../../api/user-profile'
 import './style.scss'
 

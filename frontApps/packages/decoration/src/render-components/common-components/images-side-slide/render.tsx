@@ -8,7 +8,7 @@ import Image3 from './temp/3.png'
 import Image4 from './temp/4.png'
 import Image5 from './temp/5.png'
 import Image6 from './temp/6.png'
-import { chunk } from 'lodash'
+import { chunk } from 'lodash-es'
 
 import { DeckComponent, withUnit } from '@pkg/decoration'
 

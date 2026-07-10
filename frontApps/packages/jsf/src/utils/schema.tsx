@@ -1,4 +1,4 @@
-import { defaultsDeep } from 'lodash'
+import { defaultsDeep } from 'lodash-es'
 import { useThemeContext } from '../theme'
 import type { ArraySchema, Schema, SchemaTypes } from '../types/schema'
 import { Alert } from '@pkg/ui'

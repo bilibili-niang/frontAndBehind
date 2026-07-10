@@ -4,7 +4,7 @@ import type { commonFieldPropsDefine } from '../types/field'
 import { useWidget } from './widget'
 import { isObject, orderProperties } from './common'
 import schemaFormItem from '../schema-form-item'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import { message } from '@pkg/ui'
 import { retrieveSchema } from './schema'
 

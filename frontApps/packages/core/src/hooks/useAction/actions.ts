@@ -5,7 +5,7 @@ import h5 from './actions/h5'
 
 import { type Schema } from '@pkg/jsf'
 import { ref } from 'vue'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import contact from './actions/contact'
 
 export const commonActions = ref<ActionDefine[]>([])

@@ -1,4 +1,4 @@
-import { cloneDeep, merge } from 'lodash'
+import { cloneDeep, merge } from 'lodash-es'
 import { registerTheme, registerWidget, themeContexts } from './src/theme'
 import type { Schema } from './src/types/schema'
 
