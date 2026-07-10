@@ -37,6 +37,42 @@ export default defineComponent({
 
     const todayWeather = computed(() => weatherData.value?.daily?.[0] || null)
 
+    const findNearestCity = (latitude: number, longitude: number) => {
+      const distance = (cityLat: number, cityLng: number) => {
+        const dx = cityLat - latitude
+        const dy = cityLng - longitude
+        return Math.sqrt(dx * dx + dy * dy)
+      }
+
+      return CHINA_CITIES.reduce((nearest, city) => {
+        if (!nearest) return city
+        return distance(city.latitude, city.longitude) < distance(nearest.latitude, nearest.longitude)
+          ? city
+          : nearest
+      }, CHINA_CITIES[0])
+    }
+
+    const resolveInitialCity = async () => {
+      if (!navigator.geolocation) {
+        return DEFAULT_LOCATION
+      }
+
+      return new Promise<(typeof CHINA_CITIES)[number]>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const city = findNearestCity(position.coords.latitude, position.coords.longitude)
+            resolve(city)
+          },
+          () => resolve(DEFAULT_LOCATION),
+          {
+            enableHighAccuracy: false,
+            timeout: 4000,
+            maximumAge: 1000 * 60 * 30
+          }
+        )
+      })
+    }
+
     const loadWeather = async (latitude: number, longitude: number, isSwitch = false) => {
       loading.value = true
       if (!isSwitch) {
@@ -89,8 +125,10 @@ export default defineComponent({
       })
     }
 
-    onMounted(() => {
-      loadWeather(selectedCity.value.latitude, selectedCity.value.longitude)
+    onMounted(async () => {
+      const initialCity = await resolveInitialCity()
+      selectedCity.value = initialCity
+      loadWeather(initialCity.latitude, initialCity.longitude)
     })
 
     watch(
