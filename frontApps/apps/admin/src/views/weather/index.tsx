@@ -1,6 +1,6 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Skeleton, Empty } from '@pkg/ui'
+import { Button, Empty } from '@pkg/ui'
 import WeatherIcon from '@/components/weather/WeatherIcon'
 import {
   fetchWeatherForecast,
@@ -110,9 +110,11 @@ export default defineComponent({
         {/* 加载状态 */}
         {loading.value && (
           <div class="weather-page__loading">
-            <Skeleton active paragraph={{ rows: 4 }} />
-            <Skeleton active paragraph={{ rows: 4 }} />
-            <Skeleton active paragraph={{ rows: 4 }} />
+            <div class="loading-skeleton">
+              <div class="skeleton-card" />
+              <div class="skeleton-card" />
+              <div class="skeleton-card" />
+            </div>
           </div>
         )}
 
