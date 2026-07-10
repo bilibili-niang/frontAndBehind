@@ -1,0 +1,59 @@
+@import '@/styles/design-tokens.scss';
+
+.hourly-preview-panel {
+  margin-top: $spacing-lg;
+  padding-top: $spacing-lg;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-md;
+    margin-bottom: $spacing-md;
+  }
+
+  &__title {
+    font-size: $font-size-sm;
+    font-weight: 700;
+    color: rgb(var(--v-theme-on-surface));
+  }
+
+  &__hint {
+    font-size: $font-size-xs;
+    color: rgba(var(--v-theme-on-surface), 0.55);
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: $spacing-sm;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: rgba(var(--v-theme-on-surface), 0.03);
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.05);
+    border-radius: 16px;
+  }
+
+  &__time {
+    font-size: $font-size-xs;
+    color: rgba(var(--v-theme-on-surface), 0.55);
+  }
+
+  &__temp {
+    font-size: $font-size-md;
+    font-weight: 700;
+    color: rgb(var(--v-theme-on-surface));
+  }
+
+  &__extra {
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(var(--v-theme-on-surface), 0.58);
+  }
+}

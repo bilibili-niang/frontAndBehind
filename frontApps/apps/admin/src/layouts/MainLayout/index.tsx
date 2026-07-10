@@ -21,7 +21,7 @@ export default defineComponent({
       // 页面独占：仅渲染 RouterView，不显示侧边栏与顶部栏
       const pageOnly = computed(() => {
         const metaVal = (route.meta as any)?.purePage
-        const queryVal = new URLSearchParams(window.location.search).get('pageOnly') === 'true'
+        const queryVal = route.query?.pageOnly === 'true'
         return Boolean(metaVal) || queryVal
       })
 
@@ -52,7 +52,14 @@ export default defineComponent({
                       外层包一个稳定的 div + :key=route.fullPath,
                       既能消除 [Vue warn] non-element root node,又不影响过渡动画
                     */}
-                    <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
+                    <div
+                      key={route?.fullPath}
+                      class={[
+                        'view-transition-wrapper',
+                        'ice-surface-card',
+                        route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : ''
+                      ]}
+                    >
                       {route?.meta?.keepAlive ? (
                         <KeepAlive>{h(Component)}</KeepAlive>
                       ) : (

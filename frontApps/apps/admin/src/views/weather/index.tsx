@@ -1,16 +1,20 @@
-import { defineComponent, ref, onMounted, computed } from 'vue'
+import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Empty } from '@pkg/ui'
-import WeatherIcon from '@/components/weather/WeatherIcon'
+import { useGsapList } from '@pkg/utils'
+import { useScrollAnimation } from '@/composables/useScrollAnimation'
+import WeatherHero from './components/WeatherHero'
+import CitySwitcher from './components/CitySwitcher'
+import WeatherDayCard from './components/WeatherDayCard'
 import {
-  fetchWeatherForecast,
-  formatDateChinese,
   CHINA_CITIES,
   DEFAULT_LOCATION,
-  type DailyWeather,
+  fetchWeatherForecast,
+  type HourlyWeather,
   type WeatherResponse
 } from '@/utils/weatherApi'
 import type { RouteMeta } from '@/router/routeMeta'
+import '@/styles/scroll-animations.scss'
 import './index.scss'
 
 export default defineComponent({
@@ -22,176 +26,140 @@ export default defineComponent({
     const weatherData = ref<WeatherResponse | null>(null)
     const selectedCity = ref(DEFAULT_LOCATION)
     const expandedDate = ref<string | null>(null)
+    const isSwitchingCity = ref(false)
 
-    // 获取天气数据
-    const loadWeather = async (latitude: number, longitude: number) => {
+    const { observeElements } = useScrollAnimation()
+    const { animate } = useGsapList('.weather-day-card', {
+      duration: 0.55,
+      stagger: 0.08,
+      ease: 'power2.out'
+    })
+
+    const todayWeather = computed(() => weatherData.value?.daily?.[0] || null)
+
+    const loadWeather = async (latitude: number, longitude: number, isSwitch = false) => {
       loading.value = true
-      error.value = null
+      if (!isSwitch) {
+        error.value = null
+      }
+      isSwitchingCity.value = isSwitch
 
       try {
         const data = await fetchWeatherForecast(latitude, longitude)
         weatherData.value = data
+        expandedDate.value = data.daily[0]?.date || null
       } catch (e) {
         error.value = e instanceof Error ? e.message : '获取天气数据失败'
       } finally {
         loading.value = false
+        isSwitchingCity.value = false
+        observeElements()
+        animate()
       }
     }
 
-    // 切换城市
-    const switchCity = (city: typeof CHINA_CITIES[0]) => {
+    const switchCity = async (city: (typeof CHINA_CITIES)[number]) => {
+      if (selectedCity.value.name === city.name) return
       selectedCity.value = city
-      loadWeather(city.latitude, city.longitude)
+      await loadWeather(city.latitude, city.longitude, true)
     }
 
-    // 点击日期卡片
-    const handleDateClick = (date: string) => {
-      if (expandedDate.value === date) {
-        expandedDate.value = null
-      } else {
-        expandedDate.value = date
-      }
+    const retry = () => {
+      loadWeather(selectedCity.value.latitude, selectedCity.value.longitude)
     }
 
-    // 跳转到详情页
+    const getHourlyForDate = (date: string): HourlyWeather[] => {
+      if (!weatherData.value) return []
+      return weatherData.value.hourly.filter((hour) => hour.time.startsWith(date)).slice(0, 6)
+    }
+
+    const handleToggleDay = (date: string) => {
+      expandedDate.value = expandedDate.value === date ? null : date
+    }
+
     const goToDetail = (date: string) => {
-      if (!weatherData.value) return
       router.push({
         path: '/weather/detail',
         query: {
           date,
           city: selectedCity.value.name,
-          lat: selectedCity.value.latitude,
-          lng: selectedCity.value.longitude
+          lat: String(selectedCity.value.latitude),
+          lng: String(selectedCity.value.longitude)
         }
       })
     }
-
-    // 重试加载
-    const retry = () => {
-      loadWeather(selectedCity.value.latitude, selectedCity.value.longitude)
-    }
-
-    // 获取当天的小时数据
-    const getHourlyForDate = computed(() => {
-      return (date: string) => {
-        if (!weatherData.value) return []
-        return weatherData.value.hourly
-          .filter(h => h.time.startsWith(date))
-          .slice(0, 8) // 只显示8个小时
-      }
-    })
 
     onMounted(() => {
       loadWeather(selectedCity.value.latitude, selectedCity.value.longitude)
     })
 
+    watch(
+      () => expandedDate.value,
+      () => {
+        observeElements()
+      }
+    )
+
     return () => (
       <div class="weather-page">
-        <div class="weather-page__header">
-          <h1 class="weather-page__title">天气预报</h1>
-          <p class="weather-page__subtitle">未来7天天气趋势</p>
-        </div>
+        <div class="weather-page__shell">
+          <WeatherHero
+            cityName={selectedCity.value.name}
+            today={todayWeather.value}
+            timezone={weatherData.value?.location.timezone || ''}
+          />
 
-        {/* 城市选择 */}
-        <div class="weather-page__cities">
-          {CHINA_CITIES.map(city => (
-            <Button
-              key={city.name}
-              type={selectedCity.value.name === city.name ? 'primary' : 'default'}
-              size="small"
-              onClick={() => switchCity(city)}
-            >
-              {city.name}
-            </Button>
-          ))}
-        </div>
-
-        {/* 加载状态 */}
-        {loading.value && (
-          <div class="weather-page__loading">
-            <div class="loading-skeleton">
-              <div class="skeleton-card" />
-              <div class="skeleton-card" />
-              <div class="skeleton-card" />
+          <section class="weather-page__toolbar">
+            <div class="weather-page__toolbar-copy" data-animate="fade-up" data-animate-delay="100">
+              <h2 class="weather-page__section-title">未来 7 天趋势</h2>
+              <p class="weather-page__section-subtitle">
+                点击单日卡片展开分时预览，或进入详情页查看 24 小时变化。
+              </p>
             </div>
-          </div>
-        )}
+            <CitySwitcher
+              cities={CHINA_CITIES}
+              activeCityName={selectedCity.value.name}
+              onSelect={switchCity}
+            />
+          </section>
 
-        {/* 错误状态 */}
-        {!loading.value && error.value && (
-          <div class="weather-page__error">
-            <Empty description={error.value}>
-              <Button type="primary" onClick={retry}>
-                重新加载
-              </Button>
-            </Empty>
-          </div>
-        )}
-
-        {/* 天气列表 */}
-        {!loading.value && !error.value && weatherData.value && (
-          <div class="weather-list">
-            {weatherData.value.daily.map((day, index) => (
-              <div
-                key={day.date}
-                class={`weather-card ${expandedDate.value === day.date ? 'weather-card--expanded' : ''}`}
-                style={{ animationDelay: `${index * 80}ms` }}
-                onClick={() => handleDateClick(day.date)}
-              >
-                <div class="weather-card__main">
-                  <div class="weather-card__date">
-                    <span class="weather-card__date-text">{formatDateChinese(day.date)}</span>
-                  </div>
-
-                  <div class="weather-card__icon">
-                    <WeatherIcon type={day.icon} size={48} />
-                  </div>
-
-                  <div class="weather-card__temp">
-                    <span class="weather-card__temp-range">
-                      {day.temperatureMin}° ~ {day.temperatureMax}°
-                    </span>
-                  </div>
-
-                  <div class="weather-card__desc">
-                    <span>{day.description}</span>
-                  </div>
-
-                  <div class="weather-card__action">
-                    <Button
-                      type="link"
-                      size="small"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        goToDetail(day.date)
-                      }}
-                    >
-                      查看详情
-                    </Button>
-                  </div>
-                </div>
-
-                {/* 展开的小时预览 */}
-                {expandedDate.value === day.date && (
-                  <div class="weather-card__hourly-preview">
-                    <div class="hourly-preview__list">
-                      {getHourlyForDate.value(day.date).map(hour => (
-                        <div key={hour.time} class="hourly-preview__item">
-                          <span class="hourly-preview__time">
-                            {new Date(hour.time).getHours()}:00
-                          </span>
-                          <WeatherIcon type={day.icon} size={20} animated={false} />
-                          <span class="hourly-preview__temp">{hour.temperature}°</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+          {loading.value ? (
+            <section class="weather-page__loading-state">
+              <div class="weather-page__loading-hero" />
+              <div class="weather-page__loading-list">
+                <div class="weather-page__loading-card" />
+                <div class="weather-page__loading-card" />
+                <div class="weather-page__loading-card" />
               </div>
-            ))}
-          </div>
-        )}
+            </section>
+          ) : null}
+
+          {!loading.value && error.value ? (
+            <section class="weather-page__error-state">
+              <Empty description={error.value}>
+                <Button type="primary" onClick={retry}>
+                  重新加载
+                </Button>
+              </Empty>
+            </section>
+          ) : null}
+
+          {!loading.value && !error.value && weatherData.value ? (
+            <section class={['weather-page__days', isSwitchingCity.value ? 'is-switching' : '']}>
+              {weatherData.value.daily.map((day, index) => (
+                <WeatherDayCard
+                  key={day.date}
+                  day={day}
+                  index={index}
+                  expanded={expandedDate.value === day.date}
+                  previewHours={getHourlyForDate(day.date)}
+                  onToggle={() => handleToggleDay(day.date)}
+                  onDetail={() => goToDetail(day.date)}
+                />
+              ))}
+            </section>
+          ) : null}
+        </div>
       </div>
     )
   }
@@ -202,5 +170,6 @@ export const routeMeta: RouteMeta = {
   icon: 'weather',
   order: 50,
   requiresAuth: false,
+  hideInMenu: true,
   purePage: true
 }

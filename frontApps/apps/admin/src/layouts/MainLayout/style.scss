@@ -95,22 +95,30 @@
 				height: 100%;
 			}
 
-			.view-transition-wrapper {
-				min-height: 100%;
-				padding: calc(var(--spacing) * 5);
+				.view-transition-wrapper {
+					min-height: 100%;
+					padding: calc(var(--spacing) * 5);
 
-				/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
-				 * JSX 中静态挂 ice-surface-card，这里通过 :has 自动降级，避免
-				 * JSX 关心路由元信息 */
-				&:has(> .welcome-page),
-				&:has(> .landing-page) {
-					padding: 0;
-					background: transparent;
-					border: none;
-					border-radius: 0;
-					box-shadow: none;
+					&.view-transition-wrapper--pure-page {
+						padding: 0;
+						background: transparent;
+						border: none;
+						border-radius: 0;
+						box-shadow: none;
+					}
+
+					/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
+					 * JSX 中静态挂 ice-surface-card，这里通过 :has 自动降级，避免
+					 * JSX 关心路由元信息 */
+					&:has(> .welcome-page),
+					&:has(> .landing-page) {
+						padding: 0;
+						background: transparent;
+						border: none;
+						border-radius: 0;
+						box-shadow: none;
+					}
 				}
-			}
 		}
 	}
 }
