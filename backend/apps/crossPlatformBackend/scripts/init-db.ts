@@ -18,7 +18,6 @@ import Navigation from '@/schema/navigation'
 import SystemPage from '@/schema/systemPage'
 import CustomPage from '@/schema/customPage'
 import AuthWeapp from '@/schema/authWeapp'
-import Shop from '@/schema/shop'
 import Role from '@/schema/role'
 import Permission from '@/schema/permission'
 import UserRole from '@/schema/userRole'
@@ -51,15 +50,14 @@ const seq = new Sequelize(DATABASE_NAME, dbUser, dbPass, {
   port: dbPort,
   logging: false,
   models: [
-    User, 
-    Authority, 
-    Resume, 
-    IllegalRequest, 
-    Navigation, 
-    SystemPage, 
-    CustomPage, 
-    AuthWeapp, 
-    Shop,
+    User,
+    Authority,
+    Resume,
+    IllegalRequest,
+    Navigation,
+    SystemPage,
+    CustomPage,
+    AuthWeapp,
     Role,
     Permission,
     UserRole,
