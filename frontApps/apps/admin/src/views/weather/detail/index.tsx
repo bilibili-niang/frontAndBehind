@@ -67,6 +67,42 @@ export default defineComponent({
     const maxTemp = computed(() => Math.max(...hourlyData.value.map((item) => item.temperature), 0))
     const minTemp = computed(() => Math.min(...hourlyData.value.map((item) => item.temperature), 0))
 
+    const getTemperatureLevel = (temperature: number) => {
+      if (temperature <= 5) {
+        return {
+          label: '寒冷',
+          color: '#38bdf8',
+          gradient: 'linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 100%)'
+        }
+      }
+      if (temperature <= 15) {
+        return {
+          label: '偏凉',
+          color: '#22c55e',
+          gradient: 'linear-gradient(180deg, #86efac 0%, #22c55e 100%)'
+        }
+      }
+      if (temperature <= 26) {
+        return {
+          label: '舒适',
+          color: '#facc15',
+          gradient: 'linear-gradient(180deg, #fde68a 0%, #facc15 100%)'
+        }
+      }
+      if (temperature <= 32) {
+        return {
+          label: '偏热',
+          color: '#fb923c',
+          gradient: 'linear-gradient(180deg, #fdba74 0%, #f97316 100%)'
+        }
+      }
+      return {
+        label: '炎热',
+        color: '#ef4444',
+        gradient: 'linear-gradient(180deg, #f87171 0%, #dc2626 100%)'
+      }
+    }
+
     const goBack = () => {
       router.push('/weather')
     }
@@ -126,15 +162,23 @@ export default defineComponent({
                     <h2>24 小时温度曲线</h2>
                     <span>从清晨到夜晚的变化</span>
                   </div>
+                  <div class="weather-temperature-legend">
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cold">寒冷</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cool">偏凉</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--mild">舒适</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--warm">偏热</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--hot">炎热</span>
+                  </div>
                   <div class="weather-hour-chart">
                     {hourlyData.value.map((hour, index) => {
                       const range = Math.max(maxTemp.value - minTemp.value, 1)
                       const height = Math.max(((hour.temperature - minTemp.value) / range) * 100, 10)
+                      const level = getTemperatureLevel(hour.temperature)
                       return (
                         <div key={hour.time} class="weather-hour-chart__item" style={{ animationDelay: `${index * 40}ms` }}>
-                          <span class="weather-hour-chart__value">{hour.temperature}°</span>
+                          <span class="weather-hour-chart__value" style={{ color: level.color }}>{hour.temperature}°</span>
                           <div class="weather-hour-chart__bar-wrap">
-                            <div class="weather-hour-chart__bar" style={{ height: `${height}%` }} />
+                            <div class="weather-hour-chart__bar" style={{ height: `${height}%`, background: level.gradient }} />
                           </div>
                           <span class="weather-hour-chart__time">{formatHourlyTime(hour.time)}</span>
                         </div>
@@ -177,6 +221,7 @@ export default defineComponent({
                 <div class="weather-detail-timeline__list">
                   {hourlyData.value.map((hour, index) => {
                     const info = getWeatherInfo(hour.weatherCode)
+                    const level = getTemperatureLevel(hour.temperature)
                     return (
                       <div class="weather-detail-timeline__item" key={hour.time} style={{ animationDelay: `${index * 36}ms` }}>
                         <div class="weather-detail-timeline__time">{formatHourlyTime(hour.time)}</div>
@@ -184,7 +229,9 @@ export default defineComponent({
                           <WeatherIcon type={info.icon} size={22} animated={false} />
                           <span>{info.description}</span>
                         </div>
-                        <div class="weather-detail-timeline__metric">{hour.temperature}°</div>
+                        <div class="weather-detail-timeline__metric" style={{ color: level.color }}>
+                          {hour.temperature}° · {level.label}
+                        </div>
                         <div class="weather-detail-timeline__metric">降水 {hour.precipitationProbability}%</div>
                         <div class="weather-detail-timeline__metric">风速 {hour.windSpeed} km/h</div>
                       </div>
