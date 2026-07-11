@@ -6,9 +6,10 @@ import { openLoginModal } from '@/composables/authFlow'
 
 const defaultRoutePath = '/landing'
 
-// 过滤出测试页面路由
-const testRoute = generatedChildrenRoutes.find(route => route.path === '/test')
-const otherRoutes = generatedChildrenRoutes.filter(route => route.path !== '/test')
+// 过滤出测试页面路由（提取子路由作为嵌套 children）
+const testRouteRaw = generatedChildrenRoutes.find(route => route.path === '/test')
+const testChildRoutes = generatedChildrenRoutes.filter(route => route.path.startsWith('/test/') && route.path !== '/test')
+const otherRoutes = generatedChildrenRoutes.filter(route => route.path !== '/test' && !route.path.startsWith('/test/'))
 
 // 将 admin 的根路由注册到 @pkg/core 的 router 实例上
 router.addRoute({
@@ -19,10 +20,16 @@ router.addRoute({
   children: otherRoutes
 })
 
-// 为测试页面添加独立路由，不使用 MainLayout，直接放在根级别
-if (testRoute) {
-  router.addRoute(testRoute)
-}
+// 测试页面：嵌套路由，父组件包含 RouterView
+router.addRoute({
+  path: '/test',
+  name: 'test',
+  component: () => import('@/views/test/index.tsx'),
+  children: testChildRoutes.map(route => ({
+    ...route,
+    path: route.path.replace('/test/', '')  // 子路由去掉 /test/ 前缀
+  }))
+})
 
 // 注册 403 错误页面（不通过 auto.ts 自动生成，避免被权限守卫拦截）
 router.addRoute({
