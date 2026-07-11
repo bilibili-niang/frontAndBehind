@@ -1,0 +1,104 @@
+
+.lottie-demo-page {
+  padding: $spacing-xl;
+  max-width: 1200px;
+  margin: 0 auto;
+
+  &__header {
+    margin-bottom: $spacing-2xl;
+  }
+
+  &__title {
+    font-size: 28px;
+    font-weight: 700;
+    color: rgb(var(--v-theme-on-surface));
+    margin: $spacing-sm 0 0;
+  }
+
+  &__subtitle {
+    font-size: $size-font-base;
+    color: rgba(var(--v-theme-on-surface), 0.6);
+    margin-top: $spacing-xs;
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: $spacing-lg;
+  }
+
+  &__card {
+    &--full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__demo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    background: rgba(var(--v-theme-on-surface), 0.03);
+    border-radius: 12px;
+    margin-bottom: $spacing-md;
+  }
+
+  &__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 150px;
+    color: rgba(var(--v-theme-on-surface), 0.38);
+    font-size: 13px;
+  }
+
+  &__controls {
+    display: flex;
+    gap: $spacing-2xl;
+    align-items: flex-start;
+
+    @media (max-width: 640px) {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+
+  &__player {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 240px;
+    height: 240px;
+    background: rgba(var(--v-theme-on-surface), 0.03);
+    border-radius: 16px;
+    flex-shrink: 0;
+  }
+
+  &__buttons {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  &__speed {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+  }
+
+  &__code {
+    background: #1e1e1e;
+    border-radius: 12px;
+    padding: $spacing-lg;
+    overflow-x: auto;
+
+    pre {
+      margin: 0;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #d4d4d4;
+      white-space: pre;
+    }
+  }
+}
