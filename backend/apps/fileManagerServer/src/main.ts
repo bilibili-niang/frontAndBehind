@@ -26,6 +26,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import http from 'http'
 import { subscribeIndexingProgress } from './utils/indexingProgressBus'
 import { subscribeNotification } from './utils/notificationBus'
+import { EverythingService } from './services/everythingService'
 
 const PORT = parseInt(process.env.PORT || '30999', 10)
 
@@ -33,12 +34,25 @@ const PORT = parseInt(process.env.PORT || '30999', 10)
 const wsClients = new Set<WsWebSocket>()
 
 // 启动流程：
+// 0) 启动 Everything（实时文件索引）
 // 1) 端口检查与抢占处理
 // 2) 确保数据库存在 + 创建连接池
 // 3) 初始化 Sequelize ORM（建表 + 同步）
 // 4) 初始化数据库数据（前缀索引 + 种子数据）
 // 5) 创建并启动 Koa 应用 + WebSocket 服务器
 async function startServer() {
+  // 0. 启动 Everything（实时文件索引）
+  console.log('[Everything] 正在启动 Everything 服务...')
+  const everythingService = EverythingService.getInstance()
+  try {
+    await everythingService.start()
+    const status = await everythingService.getIndexStatus()
+    console.log(`[Everything] 启动成功，版本: ${status.version}`)
+  } catch (error) {
+    console.warn('[Everything] 启动失败，文件搜索功能将不可用:', error)
+    // 不阻止服务器启动，但文件搜索功能将不可用
+  }
+
   let available = await isPortAvailable(PORT)
   if (!available) {
     const pid = getPortPid(PORT)

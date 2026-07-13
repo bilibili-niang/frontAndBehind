@@ -10,35 +10,27 @@ import {
   normalizePaginationQuery
 } from '@behind/common'
 import {
-  FileIndexService
-} from '../../services/fileIndexService'
-import {
-  FileContentSearchService
-} from '../../services/fileContentSearchService'
+  FileService
+} from '../../services/fileService'
 import {
   HistoryService
 } from '../../services/historyService'
 import {
-  FileService
-} from '../../services/fileService'
-import {
   ThumbnailService
 } from '../../services/thumbnailService'
-import {
-  getAvailableDrives
-} from '../../utils/drives'
+import { getAvailableDrives } from '../../utils/drives'
 import fs from 'fs'
 import path from 'path'
 
 /**
  * 文件索引域控制器
- * 涵盖：文件检索、分类浏览、目录树、索引管理、文件打开/保存/解析
+ * 涵盖：文件检索、分类浏览、目录树、文件打开/保存/解析
+ *
+ * 注意：文件索引现在由 Everything 实时维护，不再需要手动扫描。
  */
 class FileIndexController {
-  private fileIndexService = new FileIndexService()
-  private fileContentSearchService = new FileContentSearchService()
-  private historyService = new HistoryService()
   private fileService = FileService.getInstance()
+  private historyService = new HistoryService()
   private thumbnailService = ThumbnailService.getInstance()
 
   /** 获取文件分类计数 */
@@ -50,7 +42,7 @@ class FileIndexController {
   })
   @responses(OkRes)
   async getFileCounts(ctx: Context) {
-    const data = await this.fileIndexService.getFileCounts()
+    const data = await this.fileService.getFileCounts()
     ctx.body = { success: true, data }
   }
 
@@ -68,6 +60,7 @@ class FileIndexController {
       page = '1',
       pageSize = '50',
       fileType,
+      extensions,
       minSize,
       maxSize,
       directoryPaths,
@@ -78,18 +71,17 @@ class FileIndexController {
     const pg = normalizePaginationQuery(page, pageSize, 50)
     const options: any = {}
     if (fileType) options.fileType = String(fileType)
+    if (extensions) options.extensions = String(extensions).split(',').filter(Boolean)
     if (minSize) options.minSize = parseInt(String(minSize), 10) * 1024 * 1024
     if (maxSize) options.maxSize = parseInt(String(maxSize), 10) * 1024 * 1024
     if (directoryPaths) {
       const raw = (ctx.request as any)?.body?.directoryPaths || directoryPaths
       const parsed = (Array.isArray(raw) ? raw : String(raw).split('||')).map((item: string) => String(item).trim())
-                                                                         .filter(Boolean)
+                                                                                 .filter(Boolean)
       if (parsed.length > 0) options.directoryPaths = parsed
     }
     if (directoryKeyword) options.directoryKeyword = String(directoryKeyword).trim()
-    if (descs) options.descs = String(descs)
-    if (ascs) options.ascs = String(ascs)
-    const result = await this.fileIndexService.searchFiles(String(query || ''), pg.page, pg.pageSize, options)
+    const result = await this.fileService.searchFiles(String(query || ''), pg.page, pg.pageSize, options)
     ctx.body = {
       success: true,
       data: {
@@ -128,7 +120,7 @@ class FileIndexController {
     const pg = normalizePaginationQuery(page, pageSize, 50)
     const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
                                                         .filter(Boolean) : undefined
-    const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
+    const data = await this.fileService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
     ctx.body = { success: true, data }
   }
 
@@ -145,7 +137,7 @@ class FileIndexController {
       keyword = '',
       limit = '100'
     } = ctx.query as any
-    const data = await this.fileIndexService.getDirectorySuggestions(String(keyword), parseInt(String(limit), 10) || 100)
+    const data = await this.fileService.getDirectorySuggestions(String(keyword), parseInt(String(limit), 10) || 100)
     ctx.body = { success: true, data }
   }
 
@@ -201,50 +193,16 @@ class FileIndexController {
     ctx.body = { success: true, data: { nodes } }
   }
 
-  /** 启动索引 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/index/start',
-    summary: '启动索引',
-    tags: ['files']
-  })
-  @body(z.object({ paths: z.array(z.string()).optional() }))
-  @responses(OkRes)
-  async startIndex(ctx: Context, args: any) {
-    const paths = Array.isArray(args?.body?.paths) && args.body.paths.length > 0 ? args.body.paths : ['C:\\']
-    await this.fileService.startIndexing(paths)
-    ctx.body = {
-      success: true,
-      message: 'Indexing started'
-    }
-  }
-
-  /** 停止索引 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/index/stop',
-    summary: '停止索引',
-    tags: ['files']
-  })
-  @responses(OkRes)
-  async stopIndex(ctx: Context) {
-    await this.fileService.stopIndexing()
-    ctx.body = {
-      success: true,
-      message: 'Indexing stopped'
-    }
-  }
-
-  /** 获取索引进度 */
+  /** 获取 Everything 索引状态 */
   @routeConfig({
     method: 'get',
-    path: '/files/index/progress',
-    summary: '获取索引进度',
+    path: '/files/index/status',
+    summary: '获取 Everything 索引状态',
     tags: ['files']
   })
   @responses(OkRes)
-  async getIndexProgress(ctx: Context) {
-    const data = await this.fileService.getIndexingProgress()
+  async getIndexStatus(ctx: Context) {
+    const data = await this.fileService.getEverythingStatus()
     ctx.body = { success: true, data }
   }
 
@@ -304,19 +262,6 @@ class FileIndexController {
     const id = parseInt(String((ctx.params as any)?.id), 10)
     await this.historyService.deleteSearchHistory(id)
     ctx.body = { success: true }
-  }
-
-  /** 获取内容索引统计 */
-  @routeConfig({
-    method: 'get',
-    path: '/files/content-stats',
-    summary: '内容索引统计',
-    tags: ['files']
-  })
-  @responses(OkRes)
-  async getContentStats(ctx: Context) {
-    const stats = await this.fileContentSearchService.getContentIndexStats()
-    ctx.body = { success: true, data: stats }
   }
 
   /** 打开文件 */
@@ -483,72 +428,27 @@ class FileIndexController {
     }
   }
 
-  /** 删除文件索引项 */
+  /** 计算文件 MD5 哈希 */
   @routeConfig({
-    method: 'delete',
-    path: '/files/{id}',
-    summary: '删除文件索引项',
+    method: 'post',
+    path: '/files/hash',
+    summary: '计算文件 MD5 哈希',
     tags: ['files']
   })
+  @body(z.object({ filePath: z.string() }))
   @responses(OkRes)
-  async deleteFileById(ctx: Context) {
-    const id = parseInt(String((ctx.params as any)?.id), 10)
-    if (!id) {
+  async calculateHash(ctx: Context, args: any) {
+    const { filePath } = args.body || {}
+    if (!filePath) {
       ctx.status = 400
       ctx.body = {
         success: false,
-        error: 'Invalid id'
+        message: 'filePath is required'
       }
       return
     }
-    const success = await this.fileService.deleteFileById(id)
-    ctx.body = {
-      success,
-      message: success ? 'File index deleted' : 'Delete failed'
-    }
-  }
-
-  /** 强制重建索引 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/force-reindex',
-    summary: '强制重建索引',
-    tags: ['files']
-  })
-  @body(z.object({ drives: z.array(z.string()) }))
-  @responses(OkRes)
-  async forceReindex(ctx: Context, args: any) {
-    const { drives } = args.body || {}
-    if (!drives || !Array.isArray(drives) || drives.length === 0) {
-      ctx.status = 400
-      ctx.body = {
-        success: false,
-        error: 'Drives array is required'
-      }
-      return
-    }
-    await this.fileService.clearAllData()
-    await this.fileService.startIndexing(drives)
-    ctx.body = {
-      success: true,
-      message: 'Force reindex started'
-    }
-  }
-
-  /** 清空索引数据 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/clear-all-data',
-    summary: '清空索引数据',
-    tags: ['files']
-  })
-  @responses(OkRes)
-  async clearAllData(ctx: Context) {
-    await this.fileService.clearAllData()
-    ctx.body = {
-      success: true,
-      message: 'All data cleared'
-    }
+    const hash = await this.fileService.calculateHash(filePath)
+    ctx.body = { success: true, data: { hash } }
   }
 
   /** 获取媒体流 */
@@ -726,24 +626,8 @@ class FileIndexController {
     const pg = normalizePaginationQuery(page, pageSize, 50)
     const dirs = directoryPaths ? String(directoryPaths).split('||').map((item: string) => item.trim())
                                                         .filter(Boolean) : undefined
-    const data = await this.fileIndexService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
+    const data = await this.fileService.getFilesByCategory(category, pg.page, pg.pageSize, dirs, directoryKeyword ? String(directoryKeyword) : undefined)
     ctx.body = { success: true, data }
-  }
-
-  /** 清空索引数据(兼容别名) */
-  @routeConfig({
-    method: 'post',
-    path: '/files/clear-index',
-    summary: '清空索引数据(兼容别名)',
-    tags: ['files']
-  })
-  @responses(OkRes)
-  async clearIndexAlias(ctx: Context) {
-    await this.fileService.clearAllData()
-    ctx.body = {
-      success: true,
-      message: 'All data cleared'
-    }
   }
 
   /** 获取文件缩略图 */
@@ -764,7 +648,7 @@ class FileIndexController {
       return
     }
 
-    const thumbnailInfo = await this.thumbnailService.getThumbnail(id)
+    const thumbnailInfo = await this.thumbnailService.getThumbnailById(id)
     if (!thumbnailInfo) {
       ctx.status = 404
       ctx.body = {
@@ -798,7 +682,7 @@ class FileIndexController {
       return
     }
 
-    const buffer = await this.thumbnailService.getThumbnailBuffer(id)
+    const buffer = await this.thumbnailService.getThumbnailBufferById(id)
     if (!buffer) {
       ctx.status = 404
       ctx.body = {
@@ -810,124 +694,6 @@ class FileIndexController {
 
     ctx.set('Content-Type', 'image/webp')
     ctx.body = buffer
-  }
-
-  /** 手动生成缩略图 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/thumbnail/generate',
-    summary: '手动生成缩略图',
-    tags: ['files']
-  })
-  @body(z.object({
-    fileId: z.number(),
-    filePath: z.string(),
-    extension: z.string(),
-    size: z.number()
-  }))
-  async generateThumbnail(ctx: Context, args: any) {
-    const { fileId, filePath, extension, size } = args.body || {}
-
-    if (!fileId || !filePath || !extension) {
-      ctx.status = 400
-      ctx.body = {
-        success: false,
-        error: 'fileId, filePath, and extension are required'
-      }
-      return
-    }
-
-    const result = await this.thumbnailService.generateThumbnail(
-      filePath,
-      fileId,
-      extension,
-      size || 0
-    )
-
-    if (!result.success) {
-      ctx.status = 500
-      ctx.body = {
-        success: false,
-        error: result.error || 'Failed to generate thumbnail'
-      }
-      return
-    }
-
-    const thumbnailType = this.thumbnailService.isVideoFile(extension)
-      ? 'video'
-      : 'image'
-
-    const thumbnailInfo = await this.thumbnailService.saveThumbnailRecord(
-      fileId,
-      result,
-      thumbnailType === 'video' ? 'video' as any : 'image' as any,
-      size || 0
-    )
-
-    ctx.body = {
-      success: true,
-      data: thumbnailInfo
-    }
-  }
-
-  /** 批量生成缩略图 */
-  @routeConfig({
-    method: 'post',
-    path: '/files/thumbnail/generate-batch',
-    summary: '批量生成缩略图',
-    tags: ['files']
-  })
-  @body(z.object({
-    files: z.array(z.object({
-      id: z.number(),
-      path: z.string(),
-      extension: z.string(),
-      size: z.number()
-    }))
-  }))
-  async generateThumbnailsBatch(ctx: Context, args: any) {
-    const { files } = args.body || {}
-
-    if (!files || !Array.isArray(files) || files.length === 0) {
-      ctx.status = 400
-      ctx.body = {
-        success: false,
-        error: 'files array is required'
-      }
-      return
-    }
-
-    const results = await this.thumbnailService.generateThumbnails(files)
-
-    ctx.body = {
-      success: true,
-      data: { results }
-    }
-  }
-
-  /** 删除缩略图 */
-  @routeConfig({
-    method: 'delete',
-    path: '/files/thumbnail/{id}',
-    summary: '删除缩略图',
-    tags: ['files']
-  })
-  async deleteThumbnail(ctx: Context) {
-    const id = parseInt(String((ctx.params as any)?.id), 10)
-    if (!id) {
-      ctx.status = 400
-      ctx.body = {
-        success: false,
-        error: 'Invalid id'
-      }
-      return
-    }
-
-    const success = await this.thumbnailService.deleteThumbnail(id)
-    ctx.body = {
-      success,
-      message: success ? 'Thumbnail deleted' : 'Delete failed'
-    }
   }
 
   /** 获取缩略图统计信息 */
