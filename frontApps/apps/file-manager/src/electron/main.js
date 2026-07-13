@@ -531,41 +531,10 @@ ipcMain.handle('test-database-connection', async (_event, config) => {
   }
 })
 
-// Indexing API
-ipcMain.handle('start-index', async (_event, drives) => {
-  try {
-    const result = await makeRequest({
-      path: '/api/files/index/start',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    }, { drives })
-    return result
-  } catch (error) {
-    console.error('Start index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('stop-index', async () => {
-  try {
-    return await makeRequest({
-      path: '/api/files/index/stop',
-      method: 'POST'
-    })
-  } catch (error) {
-    console.error('Stop index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('get-indexing-progress', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/index/progress', method: 'GET' })
-  } catch (error) {
-    console.error('Get progress error:', error)
-    return { isIndexing: false, progress: 0 }
-  }
-})
+// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
+// ipcMain.handle('start-index', ...)
+// ipcMain.handle('stop-index', ...)
+// ipcMain.handle('get-indexing-progress', ...)
 
 // Search API
 ipcMain.handle('search-files', async (_event, query, page, pageSize, options) => {
