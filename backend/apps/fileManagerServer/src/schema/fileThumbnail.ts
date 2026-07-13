@@ -2,17 +2,15 @@
  * @file 文件缩略图模型
  * @description 存储图片和视频文件的缩略图信息，包括缩略图路径、尺寸、文件大小等。
  *              支持图片(jpg/png/gif/webp等)和视频(mp4/avi/mkv等)的缩略图存储。
+ *              使用 file_path 直接关联文件路径，不再依赖 files 表的自增 ID。
  * @table file_thumbnails — 文件缩略图表
  */
 import {
   Column,
   DataType,
   Table,
-  BelongsTo,
-  ForeignKey,
 } from 'sequelize-typescript'
 import BaseModelBigInt from './baseModelBigInt'
-import File from './file'
 
 /** 缩略图类型枚举 */
 export enum ThumbnailType {
@@ -30,20 +28,19 @@ export enum ThumbnailFormat {
 @Table({
   tableName: 'file_thumbnails',
   indexes: [
-    { fields: ['file_id'], name: 'idx_file_thumbnails_file_id', unique: true },
+    { fields: ['file_path'], unique: true, name: 'idx_file_thumbnails_path' },
     { fields: ['thumbnail_type'], name: 'idx_file_thumbnails_type' },
     { fields: ['created_at'], name: 'idx_file_thumbnails_created_at' }
   ]
 })
 export default class FileThumbnail extends BaseModelBigInt {
-  /** 关联的文件 ID（唯一索引） */
-  @ForeignKey(() => File)
+  /** 完整文件路径（唯一索引） */
   @Column({
-    type: DataType.BIGINT.UNSIGNED,
-    field: 'file_id',
+    type: DataType.STRING(1024),
+    field: 'file_path',
     allowNull: false,
   })
-  declare fileId: bigint
+  declare filePath: string
 
   /** 缩略图文件路径 */
   @Column({
@@ -97,7 +94,7 @@ export default class FileThumbnail extends BaseModelBigInt {
   })
   declare format: ThumbnailFormat
 
-  /** 原始文件大小（字节），用于记录生成缩略图前的文件大小 */
+  /** 原始文件大小（字节） */
   @Column({
     type: DataType.BIGINT.UNSIGNED,
     field: 'original_size',
@@ -105,8 +102,4 @@ export default class FileThumbnail extends BaseModelBigInt {
     defaultValue: 0,
   })
   declare originalSize: bigint
-
-  /** 关联的文件实体 */
-  @BelongsTo(() => File, { foreignKey: 'fileId', onDelete: 'CASCADE' })
-  declare file: File
 }
