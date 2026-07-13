@@ -1,20 +1,19 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
+// 此文件仅供参考，实际使用的是 preload.cjs
+
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
-  onIndexProgress: (callback: (data: any) => void) => {
-    ipcRenderer.on('index-progress', (_event, data) => callback(data))
-  },
-  onIndexComplete: (callback: (data: any) => void) => {
-    ipcRenderer.on('index-complete', (_event, data) => callback(data))
-  },
+  // Deprecated: 索引相关监听器已移除
+  // onIndexProgress: ...,
+  // onIndexComplete: ...,
   onError: (callback: (data: any) => void) => {
     ipcRenderer.on('error', (_event, data) => callback(data))
   },
-  startIndex: (drives: string[]) => ipcRenderer.invoke('start-index', drives),
-  stopIndex: () => ipcRenderer.invoke('stop-index'),
-  searchFiles: (query: string, page: number, pageSize: number, options?: any) => 
+  // Deprecated: startIndex/stopIndex 已移除
+  searchFiles: (query: string, page: number, pageSize: number, options?: any) =>
     ipcRenderer.invoke('search-files', query, page, pageSize, options),
   getFilesByCategory: (category: string, page: number, pageSize: number) =>
     ipcRenderer.invoke('get-files-by-category', category, page, pageSize),
