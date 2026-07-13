@@ -291,7 +291,16 @@ export class EverythingService {
           dateCreated: this.parseDate(dateCreatedStr)
         }
       })
-      .filter((item): item is FileResult => item !== null)
+      .filter((item): item is FileResult => {
+        if (!item) return false
+        // 排除回收站、node_modules、.git 等目录
+        const pathLower = item.path.toLowerCase()
+        if (pathLower.includes('$recycle.bin')) return false
+        if (pathLower.includes('node_modules')) return false
+        if (pathLower.includes('\\.git\\')) return false
+        if (pathLower.includes('\\.svn\\')) return false
+        return true
+      })
   }
 
   /**
