@@ -2,16 +2,31 @@ import type { PaginatedResult } from './common'
 
 /**
  * 文件搜索结果项
+ *
+ * 注意：使用 Everything 实时索引，不再有数据库自增 ID。
+ * 使用 path 作为唯一标识。
  */
 export interface FileResult {
-  id: number
+  /** 文件名 */
   name: string
+  /** 完整路径（如 D:\Videos\test.mp4） */
   path: string
+  /** 扩展名（不含点号） */
   extension: string
+  /** 文件大小（字节） */
   size: number
-  modified_time: string
-  contentPreview?: string
-  matchCount?: number
+  /** 修改时间（ISO 格式） */
+  dateModified: string
+  /** 创建时间（ISO 格式） */
+  dateCreated: string
+  /** MD5 哈希值（按需计算，可能为空） */
+  hash?: string
+  /** 缩略图信息（仅图片/视频文件有值） */
+  thumbnail?: {
+    url: string
+    width: number
+    height: number
+  } | null
 }
 
 /**
@@ -33,44 +48,29 @@ export interface SearchOptions {
 
 /**
  * 内容搜索结果项
+ *
+ * @deprecated 内容搜索现在由 Everything 处理，此接口保留兼容
  */
 export interface ContentSearchResult {
-  id: number
   name: string
   path: string
   extension: string
   size: number
-  modified_time: string
+  dateModified: string
   preview: string
   matchCount: number
 }
 
 /**
- * 索引进度
+ * Everything 索引状态
  */
-export interface IndexProgress {
-  progress: number
-  currentPath: string
-  currentFile?: string
-  totalFiles: number
-  isIndexing: boolean
-}
-
-/**
- * 索引完成结果
- */
-export interface IndexCompleteResult {
-  totalFiles: number
-  duration: number
-}
-
-/**
- * 内容索引统计
- */
-export interface ContentIndexStats {
-  totalFiles: number
-  indexedFiles: number
-  lastIndexed: string | null
+export interface IndexStatus {
+  /** Everything 是否在运行 */
+  isRunning: boolean
+  /** Everything 是否就绪（IPC 可用） */
+  isReady: boolean
+  /** Everything 版本号 */
+  version: string
 }
 
 /**
@@ -78,12 +78,12 @@ export interface ContentIndexStats {
  */
 export interface FileCountByCategory {
   all: number
-  images: number
-  documents: number
+  image: number
+  document: number
   code: number
-  videos: number
+  video: number
   audio: number
-  archives: number
-  executables: number
+  archive: number
+  executable: number
   other?: number
 }
