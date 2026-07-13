@@ -25,10 +25,10 @@ export interface ElectronAPI {
   deleteSearchHistory: (id: number) => Promise<any>
   clearSearchHistory: () => Promise<any>
 
-  // 索引
-  startIndex: (drives: string[]) => Promise<any>
-  stopIndex: () => Promise<any>
-  getIndexingProgress: () => Promise<any>
+  // 索引 (deprecated - using Everything directly)
+  // startIndex: (drives: string[]) => Promise<any>
+  // stopIndex: () => Promise<any>
+  // getIndexingProgress: () => Promise<any>
   onIndexProgress: (callback: (data: any) => void) => void
   onIndexComplete: (callback: (data: any) => void) => void
   onError: (callback: (error: any) => void) => void

@@ -24,10 +24,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveConfig: config => ipcRenderer.invoke('save-config', config),
   testDatabaseConnection: config => ipcRenderer.invoke('test-database-connection', config),
 
-  // Indexing
-  startIndex: drives => ipcRenderer.invoke('start-index', drives),
-  stopIndex: () => ipcRenderer.invoke('stop-index'),
-  getIndexingProgress: () => ipcRenderer.invoke('get-indexing-progress'),
+  // Indexing (deprecated - using Everything directly)
+  // startIndex: drives => ipcRenderer.invoke('start-index', drives),
+  // stopIndex: () => ipcRenderer.invoke('stop-index'),
+  // getIndexingProgress: () => ipcRenderer.invoke('get-indexing-progress'),
 
   // Search
   searchFiles: (query, page, pageSize, options) => ipcRenderer.invoke('search-files', query, page, pageSize, options),
