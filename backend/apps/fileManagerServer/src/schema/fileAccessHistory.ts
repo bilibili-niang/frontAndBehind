@@ -14,8 +14,7 @@ import BaseModelBigInt from './baseModelBigInt'
 @Table({
   tableName: 'file_access_history',
   indexes: [
-    { fields: ['accessed_at'], name: 'idx_access_history_time' },
-    { fields: ['path'], name: 'idx_access_history_path' }
+    { fields: ['accessed_at'], name: 'idx_access_history_time' }
   ]
 })
 export default class FileAccessHistory extends BaseModelBigInt {
