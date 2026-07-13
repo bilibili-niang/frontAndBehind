@@ -1,8 +1,7 @@
 import fs from 'fs/promises'
-import { Sequelize, fn, col, ModelStatic } from 'sequelize'
+import { Sequelize, ModelStatic } from 'sequelize'
 import { getFileManagerConfigPath } from '@behind/common'
-import File from '../schema/file'
-import FileContent from '../schema/fileContent'
+import FileMetadata from '../schema/fileMetadata'
 import FileAccessHistory from '../schema/fileAccessHistory'
 import SearchHistory from '../schema/searchHistory'
 import DebugLog from '../schema/debugLog'
@@ -37,8 +36,7 @@ const CONFIG_FILE = getFileManagerConfigPath()
 
 // 统计表映射：模型类 → 导出时的表名列名
 const TABLE_MODELS: Array<{ tableName: string; model: ModelStatic<any> }> = [
-  { tableName: 'files', model: File },
-  { tableName: 'file_contents', model: FileContent },
+  { tableName: 'file_metadata', model: FileMetadata },
   { tableName: 'file_access_history', model: FileAccessHistory },
   { tableName: 'search_history', model: SearchHistory },
   { tableName: 'debug_logs', model: DebugLog },
@@ -134,14 +132,15 @@ export class ConfigService {
       }
     }
 
-    // 获取最后索引时间（files 表中 modified_time 的最大值）
+    // 使用 file_metadata 表的更新时间作为最后索引时间
     let lastIndexed: string | null = null
     try {
-      const result = await (File as ModelStatic<any>).findOne({
-        attributes: [[fn('MAX', col('modified_time')), 'last_indexed']],
+      const result = await (FileMetadata as ModelStatic<any>).findOne({
+        order: [['updated_at', 'DESC']],
+        attributes: ['updated_at'],
         raw: true,
       })
-      lastIndexed = (result as any)?.last_indexed ?? null
+      lastIndexed = (result as any)?.updated_at ?? null
     } catch (error) {
       console.error('Failed to get last indexed time:', error)
     }
@@ -155,4 +154,3 @@ export class ConfigService {
     }
   }
 }
-
