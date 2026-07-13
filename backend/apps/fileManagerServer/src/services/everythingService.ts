@@ -86,13 +86,15 @@ export class EverythingService {
   private isReady = false
 
   private constructor() {
+    // 使用 process.cwd() 获取项目根目录，确保路径正确
+    const projectRoot = process.cwd()
     this.everythingPath = path.join(
-      __dirname,
-      '../tools/everything/everything.exe'
+      projectRoot,
+      'tools/everything/everything.exe'
     )
     this.esPath = path.join(
-      __dirname,
-      '../tools/everything/es.exe'
+      projectRoot,
+      'tools/everything/es.exe'
     )
   }
 
@@ -200,25 +202,25 @@ export class EverythingService {
   private buildArgs(options: SearchOptions): string[] {
     const args: string[] = []
 
-    // 输出完整路径、大小、日期
-    args.push('-full-path', '-size', '-date-modified', '-date-created')
+    // 结果限制
+    if (options.limit) {
+      args.push('-n', String(options.limit))
+    }
+
+    // 分页
+    if (options.offset) {
+      args.push('-o', String(options.offset))
+    }
 
     // 限定目录
     if (options.path) {
       args.push('-path', options.path)
     }
 
-    // 结果限制
-    if (options.limit) {
-      args.push('-max-results', String(options.limit))
-    }
+    // 显示选项：完整路径、大小、日期、CSV格式
+    args.push('-filename-column', '-size', '-date-modified', '-date-created', '-csv')
 
-    // 分页
-    if (options.offset) {
-      args.push('-offset', String(options.offset))
-    }
-
-    // 搜索条件
+    // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
     if (options.extension) {
@@ -239,23 +241,34 @@ export class EverythingService {
   }
 
   /**
-   * 解析 ES.exe 输出
+   * 解析 ES.exe CSV 输出
    *
-   * 格式: path|size|dateModified|dateCreated
+   * CSV 格式: "Filename","Size","Date Modified","Date Created"
    */
   private parseResults(output: string): FileResult[] {
     if (!output || !output.trim()) {
       return []
     }
 
-    return output
-      .split('\n')
-      .filter(line => line.trim())
-      .map(line => {
-        const parts = line.split('|')
-        if (parts.length < 4) return null
+    const lines = output.split('\n').filter(line => line.trim())
 
-        const [filePath, size, dateModified, dateCreated] = parts
+    // 跳过 CSV 标题行
+    const startIndex = lines[0]?.startsWith('Filename') ? 1 : 0
+
+    return lines
+      .slice(startIndex)
+      .map(line => {
+        // 解析 CSV 行（处理带引号的字段）
+        const parts = this.parseCsvLine(line)
+        if (parts.length < 1) return null
+
+        const filePath = parts[0]?.replace(/^"|"$/g, '') || ''
+        if (!filePath) return null
+
+        const sizeStr = parts[1]?.replace(/^"|"$/g, '') || ''
+        const dateModifiedStr = parts[2]?.replace(/^"|"$/g, '') || ''
+        const dateCreatedStr = parts[3]?.replace(/^"|"$/g, '') || ''
+
         const ext = path.extname(filePath).slice(1).toLowerCase()
         const name = path.basename(filePath)
 
@@ -263,12 +276,58 @@ export class EverythingService {
           name,
           path: filePath,
           extension: ext,
-          size: parseInt(size, 10) || 0,
-          dateModified: new Date(dateModified),
-          dateCreated: new Date(dateCreated)
+          size: this.parseSize(sizeStr),
+          dateModified: this.parseDate(dateModifiedStr),
+          dateCreated: this.parseDate(dateCreatedStr)
         }
       })
       .filter((item): item is FileResult => item !== null)
+  }
+
+  /**
+   * 解析 CSV 行
+   */
+  private parseCsvLine(line: string): string[] {
+    const result: string[] = []
+    let current = ''
+    let inQuotes = false
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i]
+
+      if (char === '"') {
+        inQuotes = !inQuotes
+      } else if (char === ',' && !inQuotes) {
+        result.push(current)
+        current = ''
+      } else {
+        current += char
+      }
+    }
+    result.push(current)
+
+    return result
+  }
+
+  /**
+   * 解析大小字符串
+   */
+  private parseSize(sizeStr: string): number {
+    if (!sizeStr) return 0
+    const num = parseInt(sizeStr.replace(/,/g, ''), 10)
+    return isNaN(num) ? 0 : num
+  }
+
+  /**
+   * 解析日期字符串
+   * 格式: 2024/01/15 10:30:00 或 2024-01-15 10:30:00
+   */
+  private parseDate(dateStr: string): Date {
+    if (!dateStr) return new Date()
+    // 将斜杠替换为横杠以便解析
+    const normalized = dateStr.replace(/\//g, '-')
+    const date = new Date(normalized)
+    return isNaN(date.getTime()) ? new Date() : date
   }
 
   /**

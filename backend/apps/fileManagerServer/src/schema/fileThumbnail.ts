@@ -28,7 +28,7 @@ export enum ThumbnailFormat {
 @Table({
   tableName: 'file_thumbnails',
   indexes: [
-    { fields: ['file_path'], unique: true, name: 'idx_file_thumbnails_path' },
+    { fields: ['file_path'], name: 'idx_file_thumbnails_path' },
     { fields: ['thumbnail_type'], name: 'idx_file_thumbnails_type' },
     { fields: ['created_at'], name: 'idx_file_thumbnails_created_at' }
   ]
