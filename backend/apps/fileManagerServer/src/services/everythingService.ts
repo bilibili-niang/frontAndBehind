@@ -304,11 +304,27 @@ export class EverythingService {
       })
       .filter((item): item is FileResult => {
         if (!item) return false
-        // 排除回收站目录
         const pathLower = item.path.toLowerCase()
+
+        // 排除回收站目录
         if (pathLower.includes('$recycle.bin')) return false
-        // 排除 node_modules 中的特殊文件（如 #）
-        if (pathLower.includes('node_modules') && item.name === '#') return false
+
+        // 排除 node_modules 目录
+        if (pathLower.includes('node_modules')) return false
+
+        // 排除 .git 目录
+        if (pathLower.includes('\\.git\\') || pathLower.includes('/.git/')) return false
+
+        // 排除 .svn 目录
+        if (pathLower.includes('\\.svn\\') || pathLower.includes('/.svn/')) return false
+
+        // 排除 Windows 系统目录
+        if (pathLower.startsWith('c:\\windows\\')) return false
+        if (pathLower.startsWith('c:\\programdata\\')) return false
+
+        // 排除以 . 开头的隐藏文件（如 ._xxx.png）
+        if (item.name.startsWith('._')) return false
+
         return true
       })
   }
