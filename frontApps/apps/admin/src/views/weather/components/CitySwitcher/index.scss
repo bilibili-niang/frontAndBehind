@@ -1,10 +1,12 @@
+@import '@/styles/design-tokens.scss';
+
 .weather-city-switcher {
   width: 100%;
 
   .weather-city-switcher__track {
     display: flex;
     flex-wrap: wrap;
-    gap: calc(var(--spacing) * 2);
+    gap: $spacing-lg;
     justify-content: center;
   }
 
@@ -15,23 +17,23 @@
     justify-content: center;
     min-width: 68px;
     height: 38px;
-    padding: 0 calc(var(--spacing) * 4);
+    padding: 0 $spacing-xl;
     color: var(--color-text-base);
     background: var(--ice-color-bg-300);
     border: 1px solid var(--color-border-base);
-    border-radius: 999px;
-    box-shadow: 0 4px 12px rgba(15,23,42,0.08);
+    border-radius: $radius-full;
+    box-shadow: $shadow-md;
     cursor: pointer;
     transition:
-      transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 150ms cubic-bezier(0, 0, 0.2, 1),
-      background 150ms cubic-bezier(0, 0, 0.2, 1),
-      color 150ms cubic-bezier(0, 0, 0.2, 1),
-      border-color 150ms cubic-bezier(0, 0, 0.2, 1);
+      transform $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+      background $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+      color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+      border-color $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
       transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(15,23,42,0.1);
+      box-shadow: $shadow-lg;
       border-color: var(--ice-color-primary-300);
     }
 
@@ -43,14 +45,14 @@
       color: #fff;
       background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-300) 100%);
       border-color: transparent;
-      box-shadow: 0 14px 34px color-mix(in srgb, var(--ice-color-primary) 28%, transparent);
+      box-shadow: $shadow-xl;
     }
   }
 
   .weather-city-switcher__chip-text {
     position: relative;
     z-index: 1;
-    font-size: 14px;
+    font-size: $font-size-sm;
     font-weight: 600;
     white-space: nowrap;
   }
