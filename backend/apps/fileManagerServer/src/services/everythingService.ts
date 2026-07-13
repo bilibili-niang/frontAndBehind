@@ -223,6 +223,11 @@ export class EverythingService {
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
+    // 如果查询为空或只是通配符，添加排除 node_modules 的条件
+    if (!searchQuery || searchQuery === '*') {
+      searchQuery = '!node_modules !.git !.svn'
+    }
+
     if (options.extension) {
       searchQuery += ` ext:${options.extension}`
     }
