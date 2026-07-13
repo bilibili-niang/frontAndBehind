@@ -118,6 +118,9 @@ _bmad-output/
 backend/apps/fileManagerServer/src/data/superutils.db
 backend/apps/fileManagerServer/.thumbnails/
 
+# Everything 便携版（二进制文件，不提交）
+backend/apps/fileManagerServer/tools/everything/
+
 # crossPlatformBackend: 上传目录
 backend/apps/crossPlatformBackend/src/upload/**
 
