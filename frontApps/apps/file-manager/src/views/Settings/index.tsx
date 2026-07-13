@@ -1,6 +1,6 @@
 import './index.scss'
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
-import { Card, Descriptions, DescriptionsItem, Divider, Checkbox, Select, SelectOption, Table, TableColumnType, Tag, Progress, Alert, Flex, Button, message } from '@pkg/ui'
+import { Card, Descriptions, DescriptionsItem, Divider, Checkbox, Select, SelectOption, Table, TableColumnType, Tag, Flex, Button, message } from '@pkg/ui'
 import { Icon } from '@pkg/ui'
 import { ensureExtendedThemeStyles } from '@/styles/global-styles'
 import { useConfigStore } from '@/stores/config'
@@ -8,8 +8,9 @@ import { useIndexingStore } from '@/stores/indexing'
 import { configApi } from '@/api'
 import DatabaseConfigDialog from '@/components/DatabaseConfigDialog/index.vue'
 import RecycleBinConfigContent from './components/RecycleBinConfigContent/index.tsx'
-import { openStartIndexDriveModal } from './components/StartIndexDriveModal'
-import ClearIndexConfirmContent from './components/ClearIndexConfirmContent/index.tsx'
+// Deprecated: 手动索引功能已移除
+// import { openStartIndexDriveModal } from './components/StartIndexDriveModal'
+// import ClearIndexConfirmContent from './components/ClearIndexConfirmContent/index.tsx'
 import ExcludeRuleCard from './components/ExcludeRuleCard/index.tsx'
 import { useCrud } from '@pkg/core'
 import {
@@ -44,28 +45,17 @@ export default defineComponent({
 
     const enableSchedule = ref(false)
     const showConfigDialog = ref(false)
-    const showClearIndexDialog = ref(false)
+    // Deprecated: 手动索引功能已移除
+    // const showClearIndexDialog = ref(false)
     const showFileOpenConfigDialog = ref(false)
     const databaseMaintaining = ref(false)
     const databaseStats = ref<DatabaseStats | null>(null)
 
-    // 索引状态
-    const indexing = computed(() => indexingStore.isIndexing)
-    const indexedFileCount = computed(() => databaseStats.value?.tableCounts?.files || 0)
-    const indexProgress = computed(() => ({
-      show: indexingStore.isIndexing,
-      percentage: indexingStore.progress,
-      currentFile: indexingStore.currentFile,
-      totalFiles: indexingStore.totalFiles,
-      currentPath: indexingStore.currentPath
-    }))
+    // 文件统计（来自 Everything）
+    const indexedFileCount = computed(() => indexingStore.fileCounts.all || 0)
 
     const lastIndexedTime = computed(() => {
-      const source = databaseStats.value?.lastIndexed || config.value.indexing.lastIndexed
-      if (!source) return '从未索引'
-      const date = new Date(source)
-      if (Number.isNaN(date.getTime())) return String(source)
-      return date.toLocaleString('zh-CN')
+      return '实时索引 (Everything)'
     })
 
     // 文件打开配置
@@ -186,26 +176,27 @@ export default defineComponent({
       }
     }
 
-    async function stopIndex() {
-      try {
-        await indexingStore.stopIndexing()
-        message.info('索引已停止')
-      } catch (error) {
-        console.error('Stop index failed:', error)
-        message.error('停止索引失败：' + (error as Error).message)
-      }
-    }
+    // Deprecated: 手动索引功能已移除
+    // async function stopIndex() {
+    //   try {
+    //     await indexingStore.stopIndexing()
+    //     message.info('索引已停止')
+    //   } catch (error) {
+    //     console.error('Stop index failed:', error)
+    //     message.error('停止索引失败：' + (error as Error).message)
+    //   }
+    // }
 
-    async function clearIndex() {
-      try {
-        await indexingStore.clearIndex()
-        message.success('索引数据已清除')
-        await refreshDatabaseStats()
-      } catch (error) {
-        console.error('Clear index failed:', error)
-        message.error('清除索引失败：' + (error as Error).message)
-      }
-    }
+    // async function clearIndex() {
+    //   try {
+    //     await indexingStore.clearIndex()
+    //     message.success('索引数据已清除')
+    //     await refreshDatabaseStats()
+    //   } catch (error) {
+    //     console.error('Clear index failed:', error)
+    //     message.error('清除索引失败：' + (error as Error).message)
+    //   }
+    // }
 
     async function saveSettings() {
       try {
@@ -219,14 +210,15 @@ export default defineComponent({
       }
     }
 
-    async function openStartIndexDialog() {
-      await openStartIndexDriveModal({
-        onConfirm: async (paths: string[]) => {
-          await indexingStore.startIndexing(paths)
-          message.success(`已开始索引：${paths.join('、')}`)
-        }
-      })
-    }
+    // Deprecated: 手动索引功能已移除
+    // async function openStartIndexDialog() {
+    //   await openStartIndexDriveModal({
+    //     onConfirm: async (paths: string[]) => {
+    //       await indexingStore.startIndexing(paths)
+    //       message.success(`已开始索引：${paths.join('、')}`)
+    //     }
+    //   })
+    // }
 
     async function runDatabaseMaintenance() {
       try {
@@ -323,43 +315,12 @@ export default defineComponent({
 
           <Divider />
 
-          {/* 索引操作 */}
-          <div class="settings-section">
-            <h3 class="settings-section-title">索引操作</h3>
-            <div class="settings-actions">
-              <Button type="primary" onClick={openStartIndexDialog} loading={indexing.value} disabled={indexing.value}>
-                <Icon name="add" />
-                开始索引
-              </Button>
-              <Button onClick={stopIndex} disabled={!indexing.value}>
-                <Icon name="close" />
-                停止索引
-              </Button>
-              <Button danger onClick={() => { showClearIndexDialog.value = true }} disabled={indexing.value}>
-                <Icon name="delete" />
-                清除所有索引
-              </Button>
-            </div>
-
-            {indexProgress.value.show && (
-              <Card class="progress-card" bordered={false}>
-                <Progress percent={indexProgress.value.percentage} strokeColor="#1976d2" />
-                <div class="progress-info">
-                  <div>当前文件: {indexProgress.value.currentFile} / {indexProgress.value.totalFiles}</div>
-                  <div class="text-truncate">正在索引: {indexProgress.value.currentPath}</div>
-                </div>
-              </Card>
-            )}
-          </div>
-
-          <Divider />
-
-          {/* 索引信息 */}
+          {/* 索引信息 (Everything 实时索引) */}
           <div class="settings-section">
             <h3 class="settings-section-title">索引信息</h3>
             <Descriptions column={1} bordered size="small">
-              <DescriptionsItem label="上次索引时间">{lastIndexedTime.value}</DescriptionsItem>
-              <DescriptionsItem label="索引文件总数">{indexedFileCount.value}</DescriptionsItem>
+              <DescriptionsItem label="索引方式">Everything 实时索引</DescriptionsItem>
+              <DescriptionsItem label="文件总数">{indexedFileCount.value}</DescriptionsItem>
             </Descriptions>
           </div>
 
@@ -383,12 +344,7 @@ export default defineComponent({
         {/* 数据库配置弹窗 */}
         <DatabaseConfigDialog v-model:open={showConfigDialog.value} />
 
-        {/* 清除索引确认弹窗 */}
-        <ClearIndexConfirmContent
-          open={showClearIndexDialog.value}
-          onUpdate:open={(val: boolean) => { showClearIndexDialog.value = val }}
-          onConfirm={clearIndex}
-        />
+        {/* Deprecated: 清除索引确认弹窗已移除 */}
 
         {/* 文件打开方式配置弹窗 */}
         {showFileOpenConfigDialog.value && (
