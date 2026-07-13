@@ -47,23 +47,11 @@ export const apiService = {
   searchFiles(query: string, page: number, pageSize: number, options?: any) {
     return searchApi.searchFiles(query, page, pageSize, options)
   },
-  searchFileContent(keyword: string, page: number, pageSize: number) {
-    return searchApi.searchFileContent(keyword, page, pageSize)
-  },
   getFilesByCategory(category: string, page: number, pageSize: number) {
     return searchApi.getFilesByCategory(category, page, pageSize)
   },
-  startIndexing(drives: string[]) {
-    return searchApi.startIndexing(drives)
-  },
-  stopIndexing() {
-    return searchApi.stopIndexing()
-  },
-  getIndexingProgress() {
-    return searchApi.getIndexingProgress()
-  },
-  getContentIndexStats() {
-    return searchApi.getContentIndexStats()
+  getIndexStatus() {
+    return searchApi.getIndexStatus()
   },
   getFileCounts() {
     return searchApi.getFileCounts()
