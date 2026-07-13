@@ -7,6 +7,7 @@
  * - 视频缩略图：使用 ffmpeg 命令行工具提取视频帧
  * - 统一存储在 .thumbnails/<年>/<月>/ 目录下
  * - 缩略图格式统一转为 webp，控制在 100KB 以内
+ * - 使用 file_path 作为唯一标识，不再依赖 files 表的自增 ID
  */
 import path from 'path'
 import fs from 'fs/promises'
@@ -49,7 +50,7 @@ export interface ThumbnailResult {
 
 export interface ThumbnailInfo {
   id: number
-  fileId: number
+  filePath: string
   thumbnailPath: string
   thumbnailUrl: string
   thumbnailType: string
@@ -109,7 +110,6 @@ export class ThumbnailService {
    */
   async generateImageThumbnail(
     filePath: string,
-    fileId: number,
     originalSize: number
   ): Promise<ThumbnailResult> {
     try {
@@ -120,19 +120,16 @@ export class ThumbnailService {
 
       // 获取输出目录和文件名
       const outputDir = await this.getStorageDir()
-      const outputFileName = this.generateThumbnailName(fileId, ThumbnailType.IMAGE, ThumbnailFormat.WEBP)
+      const outputFileName = this.generateThumbnailName(filePath, ThumbnailType.IMAGE, ThumbnailFormat.WEBP)
       const outputPath = path.join(outputDir, outputFileName)
 
       // 使用 sharp 处理图片
-      // 先检查文件是否可以读取
       let image: sharp.Sharp
       try {
         image = sharp(filePath)
         await image.metadata()
       } catch (sharpError: any) {
-        // sharp 无法识别文件格式，这不是致命错误
         console.warn(`[ThumbnailService] 图片格式不支持或文件已损坏，跳过缩略图生成: ${filePath}`)
-        console.warn(`[ThumbnailService] 错误详情: ${sharpError.message}`)
         return {
           success: false,
           width: 0,
@@ -195,9 +192,7 @@ export class ThumbnailService {
         format: ThumbnailFormat.WEBP
       }
     } catch (error: any) {
-      // 静默处理非致命错误，避免中断索引流程
       console.warn(`[ThumbnailService] 生成图片缩略图失败（跳过）: ${filePath}`)
-      console.warn(`[ThumbnailService] 错误: ${error.message}`)
       return {
         success: false,
         width: 0,
@@ -215,7 +210,6 @@ export class ThumbnailService {
    */
   async generateVideoThumbnail(
     filePath: string,
-    fileId: number,
     originalSize: number
   ): Promise<ThumbnailResult> {
     try {
@@ -239,7 +233,7 @@ export class ThumbnailService {
 
       // 获取输出目录和文件名
       const outputDir = await this.getStorageDir()
-      const outputFileName = this.generateThumbnailName(fileId, ThumbnailType.VIDEO, ThumbnailFormat.WEBP)
+      const outputFileName = this.generateThumbnailName(filePath, ThumbnailType.VIDEO, ThumbnailFormat.WEBP)
       const outputPath = path.join(outputDir, outputFileName)
 
       // 删除已存在的文件
@@ -248,9 +242,6 @@ export class ThumbnailService {
       }
 
       // 使用 ffmpeg 提取视频第1秒的帧
-      // -ss: 跳转位置
-      // -vframes 1: 只提取一帧
-      // -q:v 2: 输出质量
       const command = `ffmpeg -y -i "${filePath}" -ss 00:00:01 -vframes 1 -q:v 2 -f image2 "${outputPath}"`
 
       await execAsync(command, { timeout: 30000 })
@@ -298,8 +289,7 @@ export class ThumbnailService {
 
       // 删除临时文件
       if (tempPath !== finalPath) {
-        await fs.unlink(tempPath).catch(() => {
-        })
+        await fs.unlink(tempPath).catch(() => {})
       }
 
       // 检查文件大小
@@ -347,16 +337,16 @@ export class ThumbnailService {
    */
   async generateThumbnail(
     filePath: string,
-    fileId: number,
+    fileId: number, // 保留兼容，但不再使用
     extension: string,
     originalSize: number
   ): Promise<ThumbnailResult> {
     const ext = extension.toLowerCase()
 
     if (this.isImageFile(ext)) {
-      return this.generateImageThumbnail(filePath, fileId, originalSize)
+      return this.generateImageThumbnail(filePath, originalSize)
     } else if (this.isVideoFile(ext)) {
-      return this.generateVideoThumbnail(filePath, fileId, originalSize)
+      return this.generateVideoThumbnail(filePath, originalSize)
     }
 
     return {
@@ -370,10 +360,10 @@ export class ThumbnailService {
   }
 
   /**
-   * 获取缩略图信息
+   * 根据 ID 获取缩略图信息
    */
-  async getThumbnail(fileId: number): Promise<ThumbnailInfo | null> {
-    const thumbnail = await fileThumbnailRepo.findByFileId(BigInt(fileId))
+  async getThumbnailById(id: number): Promise<ThumbnailInfo | null> {
+    const thumbnail = await fileThumbnailRepo.findById(BigInt(id))
 
     if (!thumbnail) {
       return null
@@ -382,13 +372,13 @@ export class ThumbnailService {
     // 检查缩略图文件是否存在
     if (!existsSync(thumbnail.thumbnailPath)) {
       // 文件不存在，删除记录
-      await fileThumbnailRepo.deleteByFileId(BigInt(fileId))
+      await fileThumbnailRepo.deleteByFilePath(thumbnail.filePath)
       return null
     }
 
     return {
       id: Number(thumbnail.id),
-      fileId: Number(thumbnail.fileId),
+      filePath: thumbnail.filePath,
       thumbnailPath: thumbnail.thumbnailPath,
       thumbnailUrl: this.getThumbnailUrl(thumbnail.thumbnailPath),
       thumbnailType: thumbnail.thumbnailType,
@@ -401,10 +391,54 @@ export class ThumbnailService {
   }
 
   /**
-   * 获取缩略图文件内容
+   * 根据文件路径获取缩略图信息
    */
-  async getThumbnailBuffer(fileId: number): Promise<Buffer | null> {
-    const thumbnail = await fileThumbnailRepo.findByFileId(BigInt(fileId))
+  async getThumbnail(filePath: string): Promise<ThumbnailInfo | null> {
+    const thumbnail = await fileThumbnailRepo.findByFilePath(filePath)
+
+    if (!thumbnail) {
+      return null
+    }
+
+    // 检查缩略图文件是否存在
+    if (!existsSync(thumbnail.thumbnailPath)) {
+      // 文件不存在，删除记录
+      await fileThumbnailRepo.deleteByFilePath(filePath)
+      return null
+    }
+
+    return {
+      id: Number(thumbnail.id),
+      filePath: thumbnail.filePath,
+      thumbnailPath: thumbnail.thumbnailPath,
+      thumbnailUrl: this.getThumbnailUrl(thumbnail.thumbnailPath),
+      thumbnailType: thumbnail.thumbnailType,
+      width: thumbnail.width,
+      height: thumbnail.height,
+      fileSize: thumbnail.fileSize,
+      format: thumbnail.format,
+      originalSize: Number(thumbnail.originalSize)
+    }
+  }
+
+  /**
+   * 根据 ID 获取缩略图文件内容
+   */
+  async getThumbnailBufferById(id: number): Promise<Buffer | null> {
+    const thumbnail = await fileThumbnailRepo.findById(BigInt(id))
+
+    if (!thumbnail || !existsSync(thumbnail.thumbnailPath)) {
+      return null
+    }
+
+    return fs.readFile(thumbnail.thumbnailPath)
+  }
+
+  /**
+   * 根据文件路径获取缩略图文件内容
+   */
+  async getThumbnailBuffer(filePath: string): Promise<Buffer | null> {
+    const thumbnail = await fileThumbnailRepo.findByFilePath(filePath)
 
     if (!thumbnail || !existsSync(thumbnail.thumbnailPath)) {
       return null
@@ -417,7 +451,7 @@ export class ThumbnailService {
    * 保存缩略图记录到数据库
    */
   async saveThumbnailRecord(
-    fileId: number,
+    filePath: string,
     result: ThumbnailResult,
     thumbnailType: ThumbnailType,
     originalSize: number
@@ -427,7 +461,7 @@ export class ThumbnailService {
     }
 
     const thumbnail = await fileThumbnailRepo.upsertThumbnail({
-      fileId: BigInt(fileId),
+      filePath,
       thumbnailPath: result.thumbnailPath,
       thumbnailType,
       width: result.width,
@@ -439,7 +473,7 @@ export class ThumbnailService {
 
     return {
       id: Number(thumbnail.id),
-      fileId: Number(thumbnail.fileId),
+      filePath: thumbnail.filePath,
       thumbnailPath: thumbnail.thumbnailPath,
       thumbnailUrl: this.getThumbnailUrl(thumbnail.thumbnailPath),
       thumbnailType: thumbnail.thumbnailType,
@@ -454,15 +488,15 @@ export class ThumbnailService {
   /**
    * 删除缩略图
    */
-  async deleteThumbnail(fileId: number): Promise<boolean> {
+  async deleteThumbnail(filePath: string): Promise<boolean> {
     try {
-      const thumbnail = await fileThumbnailRepo.findByFileId(BigInt(fileId))
+      const thumbnail = await fileThumbnailRepo.findByFilePath(filePath)
 
       if (thumbnail && existsSync(thumbnail.thumbnailPath)) {
         await fs.unlink(thumbnail.thumbnailPath)
       }
 
-      await fileThumbnailRepo.deleteByFileId(BigInt(fileId))
+      await fileThumbnailRepo.deleteByFilePath(filePath)
       return true
     } catch (error) {
       console.error('[ThumbnailService] 删除缩略图失败:', error)
@@ -498,7 +532,7 @@ export class ThumbnailService {
       size: number
     }>
   ): Promise<Array<{
-    fileId: number
+    filePath: string
     success: boolean
     thumbnailInfo?: ThumbnailInfo
     error?: string
@@ -508,7 +542,7 @@ export class ThumbnailService {
     for (const file of files) {
       if (!this.isMediaFile(file.extension)) {
         results.push({
-          fileId: file.id,
+          filePath: file.path,
           success: false,
           error: 'Not a media file'
         })
@@ -518,7 +552,7 @@ export class ThumbnailService {
       try {
         const result = await this.generateThumbnail(
           file.path,
-          file.id,
+          file.id, // 保留兼容，但不再使用
           file.extension,
           file.size
         )
@@ -529,27 +563,27 @@ export class ThumbnailService {
             : ThumbnailType.IMAGE
 
           const thumbnailInfo = await this.saveThumbnailRecord(
-            file.id,
+            file.path,
             result,
             thumbnailType,
             file.size
           )
 
           results.push({
-            fileId: file.id,
+            filePath: file.path,
             success: true,
             thumbnailInfo: thumbnailInfo || undefined
           })
         } else {
           results.push({
-            fileId: file.id,
+            filePath: file.path,
             success: false,
             error: result.error
           })
         }
       } catch (error: any) {
         results.push({
-          fileId: file.id,
+          filePath: file.path,
           success: false,
           error: error.message
         })
@@ -577,9 +611,12 @@ export class ThumbnailService {
 
   /**
    * 生成缩略图文件名
+   * 使用文件路径的哈希值作为文件名，避免路径冲突
    */
-  private generateThumbnailName(fileId: number | string, type: ThumbnailType, format: string): string {
-    const prefix = type === ThumbnailType.VIDEO ? `${fileId}_video` : String(fileId)
+  private generateThumbnailName(filePath: string, type: ThumbnailType, format: string): string {
+    const crypto = require('crypto')
+    const hash = crypto.createHash('md5').update(filePath).digest('hex').substring(0, 16)
+    const prefix = type === ThumbnailType.VIDEO ? `${hash}_video` : hash
     return `${prefix}.${format}`
   }
 

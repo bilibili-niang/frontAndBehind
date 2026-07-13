@@ -1,106 +1,99 @@
+/**
+ * @file 文件服务
+ * @description 文件管理器的核心服务，协调 Everything 查询、元数据缓存、缩略图生成等功能。
+ *              使用 Everything 替代传统的文件系统遍历扫描。
+ */
 import fs from 'fs/promises'
 import path from 'path'
-import { fork, type ChildProcess } from 'child_process'
+import crypto from 'crypto'
 import {
-  fileSequelizeRepo,
-  fileContentSequelizeRepo,
+  fileMetadataRepo,
+  fileThumbnailRepo,
   fileOpenConfigSequelizeRepo,
-  fileThumbnailRepo
 } from '../repository/sequelize'
-import { FileIndexer } from './fileIndexer'
-import { ContentIndexer } from './contentIndexer'
-import { publishIndexingProgress } from '../utils/indexingProgressBus'
+import { EverythingService, type FileResult as EverythingFileResult } from './everythingService'
+import { ThumbnailService } from './thumbnailService'
 
 /**
  * 格式化日期时间，处理空值情况
- * @param dateValue - 日期值（Date对象、字符串或null/undefined）
- * @returns 格式化后的日期字符串，格式为 YYYY-MM-DD HH:mm:ss
  */
 function formatDateTime(dateValue: Date | string | null | undefined): string {
   if (!dateValue) return ''
-
   const date = typeof dateValue === 'string' ? new Date(dateValue) : dateValue
-
-  // 检查日期是否有效
   if (isNaN(date.getTime())) return ''
-
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   const hours = String(date.getHours()).padStart(2, '0')
   const minutes = String(date.getMinutes()).padStart(2, '0')
   const seconds = String(date.getSeconds()).padStart(2, '0')
-
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
+/** 文件搜索结果项 */
 export interface FileResult {
-  id: number;
-  name: string;
-  path: string;
-  extension: string;
-  size: number;
-  created_time: string;
-  modified_time: string;
-  accessed_time: string;
-  hash: string;
-  is_hidden: boolean;
-  is_readonly: boolean;
-  is_system: boolean;
-  attributes: string;
+  name: string
+  path: string
+  extension: string
+  size: number
+  dateModified: string
+  dateCreated: string
+  hash: string
   /** 缩略图信息（仅图片/视频文件有值） */
   thumbnail?: {
-    url: string;
-    width: number;
-    height: number;
-  } | null;
+    url: string
+    width: number
+    height: number
+  } | null
 }
 
+/** 搜索结果 */
 export interface SearchResult {
-  files: FileResult[];
-  total?: number;
-  page?: number;
-  pageSize?: number;
-  totalPages: number;
-  currentPage: number;
-  success?: boolean;
+  files: FileResult[]
+  total?: number
+  page?: number
+  pageSize?: number
+  totalPages: number
+  currentPage: number
+  success?: boolean
 }
 
+/** 文件分类计数 */
 export interface FileCounts {
-  all: number;
-  image: number;
-  document: number;
-  code: number;
-  video: number;
-  audio: number;
-  archive: number;
-  executable: number;
-  other: number;
+  all: number
+  image: number
+  document: number
+  code: number
+  video: number
+  audio: number
+  archive: number
+  executable: number
+  other: number
+}
+
+/** 分类扩展名映射 */
+const CATEGORY_EXTENSIONS: Record<string, string[]> = {
+  image: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico', 'tiff', 'raw'],
+  document: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'rtf', 'md', 'csv'],
+  code: ['js', 'ts', 'jsx', 'tsx', 'vue', 'html', 'css', 'scss', 'sass', 'less', 'json', 'xml', 'yaml', 'yml', 'py', 'java', 'c', 'cpp', 'h', 'go', 'rs', 'rb', 'php'],
+  video: ['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv', 'webm', 'm4v'],
+  audio: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'wma', 'm4a'],
+  archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'],
+  executable: ['exe', 'msi', 'bat', 'cmd', 'sh', 'dmg', 'deb', 'rpm', 'app'],
 }
 
 /**
- * 单例模式：确保自动索引和 API 路由共享同一个 FileIndexer 实例
- * 否则进度查询会指向一个没有在扫描的空实例
+ * 单例模式：确保自动索引和 API 路由共享同一个实例
  */
 let fileServiceInstance: FileService | null = null
 
 export class FileService {
-  private fileIndexer: FileIndexer
-  private contentIndexer: ContentIndexer
-  private indexingWorker: ChildProcess | null = null
-  private indexingState = {
-    isIndexing: false,
-    progress: 0,
-    currentPath: '',
-    currentFile: 0,
-    totalFiles: 0,
-    event: 'idle',
-    timestamp: Date.now()
-  } as any
+  private everythingService: EverythingService
+  private thumbnailService: ThumbnailService
 
   constructor() {
-    this.fileIndexer = new FileIndexer()
-    this.contentIndexer = new ContentIndexer()
+    this.everythingService = EverythingService.getInstance()
+    this.thumbnailService = ThumbnailService.getInstance()
   }
 
   static getInstance(): FileService {
@@ -110,56 +103,72 @@ export class FileService {
     return fileServiceInstance
   }
 
-  // 搜索文件
+  /**
+   * 搜索文件
+   */
   async searchFiles(
     query: string,
     page: number,
     pageSize: number,
     options: {
-      fileType?: string;
-      minSize?: number;
-      maxSize?: number;
-      directoryPaths?: string[];
-      directoryKeyword?: string;
+      fileType?: string
+      extensions?: string[]
+      minSize?: number
+      maxSize?: number
+      directoryPaths?: string[]
+      directoryKeyword?: string
     } = {}
   ): Promise<SearchResult> {
-    const result = await fileSequelizeRepo.searchFiles(
-      {
-        name: query,
-        extension: options.fileType,
-        minSize: options.minSize,
-        maxSize: options.maxSize,
-        directoryPaths: options.directoryPaths,
-        directoryKeyword: options.directoryKeyword,
-      },
-      { page, pageSize }
-    )
+    // 构建 Everything 搜索参数
+    const searchOptions: any = {
+      query: query || '*',
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    }
+
+    // 处理目录过滤
+    if (options.directoryPaths && options.directoryPaths.length > 0) {
+      searchOptions.path = options.directoryPaths[0]
+    }
+
+    // 处理文件类型
+    if (options.fileType) {
+      const extensions = CATEGORY_EXTENSIONS[options.fileType.toLowerCase()]
+      if (extensions) {
+        searchOptions.extension = extensions.join(';')
+      }
+    } else if (options.extensions && options.extensions.length > 0) {
+      searchOptions.extension = options.extensions.join(';')
+    }
+
+    // 处理大小过滤
+    if (options.minSize) {
+      searchOptions.minSize = options.minSize / (1024 * 1024) // 转换为 MB
+    }
+    if (options.maxSize) {
+      searchOptions.maxSize = options.maxSize / (1024 * 1024) // 转换为 MB
+    }
+
+    // 调用 Everything 搜索
+    const everythingResults = await this.everythingService.search(searchOptions)
+
+    // 转换为标准格式并附加元数据
+    const files = await this.enrichFilesWithMetadata(everythingResults)
+
     return {
-      files: result.records.map((f: any) => ({
-        id: Number(f.id),
-        name: f.name,
-        path: f.path,
-        extension: f.extension || '',
-        size: Number(f.size),
-        created_time: formatDateTime(f.created_time),
-        modified_time: formatDateTime(f.modified_time),
-        accessed_time: formatDateTime(f.accessed_time),
-        hash: f.hash || '',
-        is_hidden: f.is_hidden,
-        is_readonly: f.is_readonly,
-        is_system: f.is_system,
-        attributes: f.attributes || '',
-      })),
-      total: result.total,
+      files,
+      total: files.length, // Everything 不提供总数，使用结果数量
       page,
       pageSize,
-      totalPages: result.totalPages,
-      currentPage: result.currentPage,
+      totalPages: Math.ceil(files.length / pageSize),
+      currentPage: page,
       success: true,
     }
   }
 
-  // 按分类获取文件
+  /**
+   * 按分类获取文件
+   */
   async getFilesByCategory(
     category: string,
     page: number,
@@ -167,199 +176,245 @@ export class FileService {
     directoryPaths?: string[],
     directoryKeyword?: string
   ): Promise<SearchResult> {
-    const result = await fileSequelizeRepo.getFilesByCategory(
-      category,
-      { page, pageSize },
-      directoryPaths,
-      directoryKeyword
-    )
+    const extensions = CATEGORY_EXTENSIONS[category.toLowerCase()]
+    if (!extensions) {
+      return {
+        files: [],
+        total: 0,
+        page,
+        pageSize,
+        totalPages: 0,
+        currentPage: page,
+        success: true,
+      }
+    }
+
+    const searchOptions: any = {
+      query: '*',
+      extension: extensions.join(';'),
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    }
+
+    if (directoryPaths && directoryPaths.length > 0) {
+      searchOptions.path = directoryPaths[0]
+    }
+
+    const everythingResults = await this.everythingService.search(searchOptions)
+    const files = await this.enrichFilesWithMetadata(everythingResults)
+
     return {
-      files: result.records.map((f: any) => ({
-        id: Number(f.id),
-        name: f.name,
-        path: f.path,
-        extension: f.extension || '',
-        size: Number(f.size),
-        created_time: formatDateTime(f.created_time),
-        modified_time: formatDateTime(f.modified_time),
-        accessed_time: formatDateTime(f.accessed_time),
-        hash: f.hash || '',
-        is_hidden: f.is_hidden,
-        is_readonly: f.is_readonly,
-        is_system: f.is_system,
-        attributes: f.attributes || '',
-      })),
-      total: result.total,
+      files,
+      total: files.length,
       page,
       pageSize,
-      totalPages: result.totalPages,
-      currentPage: result.currentPage,
+      totalPages: Math.ceil(files.length / pageSize),
+      currentPage: page,
       success: true,
     }
   }
 
+  /**
+   * 获取目录建议
+   */
   async getDirectorySuggestions(keyword: string, limit: number): Promise<string[]> {
-    return fileSequelizeRepo.getDirectorySuggestions(keyword)
-  }
+    // 通过 Everything 搜索目录
+    const results = await this.everythingService.search({
+      query: keyword || '*',
+      limit: limit,
+    })
 
-  // 搜索文件内容
-  async searchFileContent(
-    keyword: string,
-    page: number,
-    pageSize: number
-  ): Promise<{
-    results: Array<{
-      id: number;
-      name: string;
-      path: string;
-      extension: string;
-      size: number;
-      modified_time: string;
-      contentPreview: string;
-      matchCount: number;
-    }>;
-    totalPages: number;
-    currentPage: number;
-  }> {
-    return this.contentIndexer.searchContent(keyword, page, pageSize)
-  }
-
-  // 获取内容索引统计
-  async getContentIndexStats(): Promise<{
-    totalFiles: number;
-    indexedFiles: number;
-    lastIndexed: string | null;
-  }> {
-    const stats = await fileContentSequelizeRepo.getContentIndexStats()
-    return {
-      totalFiles: stats.totalIndexed,
-      indexedFiles: stats.totalWithContent,
-      lastIndexed: stats.lastIndexedAt instanceof Date
-        ? stats.lastIndexedAt.toISOString()
-        : (stats.lastIndexedAt as string | null),
+    // 提取唯一的目录路径
+    const dirs = new Set<string>()
+    for (const file of results) {
+      const dir = path.dirname(file.path)
+      dirs.add(dir)
     }
+
+    return Array.from(dirs).slice(0, limit)
   }
 
-  // 获取文件统计
+  /**
+   * 获取文件分类计数
+   */
   async getFileCounts(): Promise<FileCounts> {
-    const counts = await fileSequelizeRepo.getCountsByCategory()
-    const other = Object.values(counts).reduce((sum, v) => sum + (v as number), 0) - (counts.all || 0)
-    return { ...counts, other: Math.max(other, 0) } as FileCounts
-  }
-
-  // 开始索引 - 立即返回，在后台运行
-  async startIndexing(paths: string[]): Promise<void> {
-    if (this.indexingWorker) {
-      throw new Error('Indexing already in progress')
+    const counts: FileCounts = {
+      all: 0,
+      image: 0,
+      document: 0,
+      code: 0,
+      video: 0,
+      audio: 0,
+      archive: 0,
+      executable: 0,
+      other: 0,
     }
 
-    const isTsRuntime = __filename.endsWith('.ts')
-    // fileService.ts 在 src/services/ 下，workers 在 src/workers/ 下
-    // __dirname = src/services，所以用 ../workers
-    const workerPath = isTsRuntime
-      ? path.join(__dirname, '../workers/indexingWorker.ts')
-      : path.join(__dirname, '../workers/indexingWorker.js')
-
-    const worker = fork(workerPath, [], {
-      execPath: process.execPath,
-      execArgv: isTsRuntime ? ['--require', 'tsx/cjs'] : []
-    })
-
-    this.indexingWorker = worker
-    this.indexingState = {
-      isIndexing: true,
-      progress: 0,
-      currentPath: '',
-      currentFile: 0,
-      totalFiles: 0,
-      event: 'start',
-      timestamp: Date.now()
+    // 对每个分类进行搜索计数
+    for (const [category, extensions] of Object.entries(CATEGORY_EXTENSIONS)) {
+      try {
+        const results = await this.everythingService.search({
+          query: '*',
+          extension: extensions.join(';'),
+          limit: 1, // 只需要计数，不需要结果
+        })
+        counts[category as keyof FileCounts] = results.length
+        counts.all += results.length
+      } catch {
+        // 忽略错误
+      }
     }
-    publishIndexingProgress(this.indexingState)
 
-    worker.on('message', async (payload: any) => {
-      if (!payload || typeof payload !== 'object') return
-
-      const nextState = {
-        isIndexing: Boolean(payload.isIndexing),
-        progress: Number(payload.progress) || 0,
-        currentPath: String(payload.currentPath || ''),
-        currentFile: Number(payload.currentFile) || 0,
-        totalFiles: Number(payload.totalFiles) || 0,
-        event: payload.type || payload.event || 'progress',
-        timestamp: Date.now(),
-        message: payload.message
-      }
-      this.indexingState = nextState
-      publishIndexingProgress(nextState)
-
-      if (payload.type === 'complete') {
-        await this.refreshFileCounts()
-      }
-    })
-
-    worker.on('exit', () => {
-      this.indexingWorker = null
-      if (this.indexingState.isIndexing) {
-        this.indexingState = {
-          ...this.indexingState,
-          isIndexing: false,
-          event: 'stop',
-          timestamp: Date.now()
-        }
-        publishIndexingProgress(this.indexingState)
-      }
-    })
-
-    worker.send({ type: 'start', paths })
+    return counts
   }
 
-  // 停止索引
-  async stopIndexing(): Promise<void> {
-    if (this.indexingWorker) {
-      this.indexingWorker.send({ type: 'stop' })
-      this.indexingState = {
-        ...this.indexingState,
-        isIndexing: false,
-        event: 'stop',
-        timestamp: Date.now()
-      }
-      publishIndexingProgress(this.indexingState)
-      return
-    }
-    this.fileIndexer.stopIndexing()
+  /**
+   * 计算文件 MD5 哈希
+   */
+  async calculateHash(filePath: string): Promise<string> {
+    // 先查缓存
+    const cached = await fileMetadataRepo.findByPath(filePath)
+    if (cached?.hash) return cached.hash
+
+    // 计算哈希
+    const fileBuffer = await fs.readFile(filePath)
+    const hash = crypto.createHash('md5').update(fileBuffer).digest('hex')
+
+    // 保存到缓存
+    const fileName = path.basename(filePath)
+    const extension = path.extname(filePath).slice(1).toLowerCase()
+    await fileMetadataRepo.upsert({
+      filePath,
+      fileName,
+      extension,
+      hash,
+      hashCalculatedAt: new Date(),
+    })
+
+    return hash
   }
 
-  // 获取索引进度
-  async getIndexingProgress() {
-    if (this.indexingWorker) {
+  /**
+   * 获取文件缩略图
+   */
+  async getThumbnail(filePath: string): Promise<{
+    url: string
+    width: number
+    height: number
+  } | null> {
+    // 先查缓存
+    const cached = await fileThumbnailRepo.findByFilePath(filePath)
+    if (cached) {
       return {
-        isIndexing: this.indexingState.isIndexing,
-        progress: this.indexingState.progress,
-        currentPath: this.indexingState.currentPath,
-        currentFile: this.indexingState.currentFile,
-        totalFiles: this.indexingState.totalFiles
+        url: `/api/files/thumbnail/${cached.id}/image`,
+        width: cached.width,
+        height: cached.height,
       }
     }
-    return this.fileIndexer.getProgress()
+
+    // 检查是否是媒体文件
+    const ext = path.extname(filePath).slice(1).toLowerCase()
+    if (!this.thumbnailService.isMediaFile(ext)) {
+      return null
+    }
+
+    // 按需生成缩略图
+    try {
+      const stat = await fs.stat(filePath)
+      const result = await this.thumbnailService.generateThumbnail(
+        filePath,
+        0, // 不需要 fileId
+        ext,
+        stat.size
+      )
+
+      if (result.success) {
+        const thumbnailType = this.thumbnailService.isVideoFile(ext) ? 'video' : 'image'
+        const saved = await this.thumbnailService.saveThumbnailRecord(
+          filePath, // 使用 filePath 而不是 fileId
+          result,
+          thumbnailType as any,
+          stat.size
+        )
+
+        return {
+          url: `/api/files/thumbnail/${saved.id}/image`,
+          width: result.width,
+          height: result.height,
+        }
+      }
+    } catch (error) {
+      console.error(`[FileService] 生成缩略图失败: ${filePath}`, error)
+    }
+
+    return null
   }
 
-  // 重新加载排除规则（用于规则变更后立即影响后续扫描）
-  async reloadExcludeRules(): Promise<void> {
-    await this.fileIndexer.loadExcludeRules()
+  /**
+   * 为文件列表附加元数据（哈希、缩略图）
+   */
+  private async enrichFilesWithMetadata(files: EverythingFileResult[]): Promise<FileResult[]> {
+    const filePaths = files.map(f => f.path)
+
+    // 批量查询元数据
+    const [metadataList, thumbnailList] = await Promise.all([
+      fileMetadataRepo.findByPaths(filePaths),
+      fileThumbnailRepo.findByFilePaths(filePaths),
+    ])
+
+    // 建立索引
+    const metadataMap = new Map(metadataList.map(m => [m.filePath, m]))
+    const thumbnailMap = new Map(thumbnailList.map(t => [t.filePath, t]))
+
+    // 合并数据
+    return files.map(file => {
+      const metadata = metadataMap.get(file.path)
+      const thumbnail = thumbnailMap.get(file.path)
+
+      return {
+        name: file.name,
+        path: file.path,
+        extension: file.extension,
+        size: file.size,
+        dateModified: formatDateTime(file.dateModified),
+        dateCreated: formatDateTime(file.dateCreated),
+        hash: metadata?.hash || '',
+        thumbnail: thumbnail ? {
+          url: `/api/files/thumbnail/${thumbnail.id}/image`,
+          width: thumbnail.width,
+          height: thumbnail.height,
+        } : null,
+      }
+    })
   }
 
-  // 清除所有数据
-  async clearAllData(): Promise<void> {
-    console.log('[文件服务] 清空所有数据')
-    await fileSequelizeRepo.clearAllData()
+  /**
+   * 启动 Everything
+   */
+  async startEverything(): Promise<void> {
+    await this.everythingService.start()
   }
 
-  // 获取文件打开方式配置列表
+  /**
+   * 获取 Everything 状态
+   */
+  async getEverythingStatus(): Promise<{
+    isRunning: boolean
+    isReady: boolean
+    version: string
+  }> {
+    return this.everythingService.getIndexStatus()
+  }
+
+  // ==================== 保留的旧接口（兼容） ====================
+
+  /**
+   * 获取文件打开方式配置列表
+   */
   async getFileOpenConfigs(): Promise<Array<{
-    extension: string;
-    open_method: string;
-    internal_viewer: string | null;
+    extension: string
+    open_method: string
+    internal_viewer: string | null
   }>> {
     const configs = await fileOpenConfigSequelizeRepo.findAll()
     return configs.map((c: any) => ({
@@ -369,10 +424,12 @@ export class FileService {
     }))
   }
 
-  // 获取单个文件类型的打开方式配置
+  /**
+   * 获取单个文件类型的打开方式配置
+   */
   async getFileOpenConfig(extension: string): Promise<{
-    open_method: string;
-    internal_viewer: string | null;
+    open_method: string
+    internal_viewer: string | null
   } | null> {
     const config = await fileOpenConfigSequelizeRepo.findByExtension(extension)
     if (!config) return null
@@ -382,7 +439,9 @@ export class FileService {
     }
   }
 
-  // 保存文件打开方式配置
+  /**
+   * 保存文件打开方式配置
+   */
   async saveFileOpenConfig(
     extension: string,
     openMethod: string,
@@ -394,29 +453,23 @@ export class FileService {
     })
   }
 
-  // 删除文件打开方式配置
+  /**
+   * 删除文件打开方式配置
+   */
   async deleteFileOpenConfig(extension: string): Promise<void> {
     await fileOpenConfigSequelizeRepo.deleteByExtension(extension)
   }
 
-  async deleteFileById(id: number): Promise<boolean> {
-    try {
-      await fileSequelizeRepo.deleteFile(BigInt(id))
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  // 打开文件
+  /**
+   * 打开文件（读取内容）
+   */
   async openFile(filePath: string): Promise<string> {
     try {
-      // 先检查文件是否存在
       await fs.access(filePath)
       const content = await fs.readFile(filePath, 'utf-8')
       return content
     } catch (error: any) {
-      console.error('[文件服务] 打开文件失败:', error)
+      console.error('[FileService] 打开文件失败:', error)
       if (error.code === 'ENOENT') {
         throw new Error('文件不存在，可能已被删除或移动')
       }
@@ -424,28 +477,34 @@ export class FileService {
     }
   }
 
-  // 保存文件
+  /**
+   * 保存文件
+   */
   async saveFile(filePath: string, content: string): Promise<void> {
     try {
       await fs.writeFile(filePath, content, 'utf-8')
     } catch (error) {
-      console.error('[文件服务] 保存文件失败:', error)
+      console.error('[FileService] 保存文件失败:', error)
       throw new Error('Failed to save file')
     }
   }
 
-  // 获取图片文件 Buffer
+  /**
+   * 获取图片文件 Buffer
+   */
   async getImageBuffer(filePath: string): Promise<Buffer> {
     try {
       const buffer = await fs.readFile(filePath)
       return buffer
     } catch (error) {
-      console.error('[文件服务] 读取图片失败:', error)
+      console.error('[FileService] 读取图片失败:', error)
       throw new Error('Failed to read image file')
     }
   }
 
-  // 用系统默认程序打开文件
+  /**
+   * 用系统默认程序打开文件
+   */
   async openWithSystem(filePath: string): Promise<void> {
     try {
       const { exec } = await import('child_process')
@@ -462,16 +521,18 @@ export class FileService {
 
       exec(command, (error) => {
         if (error) {
-          console.error('[文件服务] 系统打开文件失败:', error)
+          console.error('[FileService] 系统打开文件失败:', error)
         }
       })
     } catch (error) {
-      console.error('[文件服务] 系统打开文件失败:', error)
+      console.error('[FileService] 系统打开文件失败:', error)
       throw new Error('Failed to open file with system')
     }
   }
 
-  // 解析 docx 文件内容为 HTML
+  /**
+   * 解析 docx 文件内容为 HTML
+   */
   async parseDocx(filePath: string): Promise<{ html: string; text: string }> {
     try {
       const mammoth = await import('mammoth')
@@ -483,12 +544,8 @@ export class FileService {
         text: textResult.value
       }
     } catch (error) {
-      console.error('[文件服务] 解析 DOCX 失败:', error)
+      console.error('[FileService] 解析 DOCX 失败:', error)
       throw new Error('Failed to parse docx file')
     }
-  }
-
-  private async refreshFileCounts(): Promise<void> {
-    await this.getFileCounts()
   }
 }

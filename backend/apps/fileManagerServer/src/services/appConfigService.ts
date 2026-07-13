@@ -3,14 +3,12 @@ import {
   fileOpenConfigSequelizeRepo,
   debugLogSequelizeRepo,
   devErrorLogSequelizeRepo,
-  fileSequelizeRepo,
   appConfigSequelizeRepo,
   fileAccessHistorySequelizeRepo,
   searchHistorySequelizeRepo,
   calculatorHistorySequelizeRepo,
   qrcodeHistorySequelizeRepo,
   notificationMessageSequelizeRepo,
-  fileContentSequelizeRepo,
 } from '../repository/sequelize'
 import type { PageRequest, PageResult } from '../types/pagination'
 
@@ -194,12 +192,6 @@ export class AppConfigService {
     await devErrorLogSequelizeRepo.clearAll()
   }
 
-  // ==================== 统计查询（来自 file.repository） ====================
-
-  async getFileCountsByCategory(): Promise<Record<string, number>> {
-    return fileSequelizeRepo.getCountsByCategory()
-  }
-
   // ==================== 文件搜索扩展设置 ====================
 
   async getFileSearchExtraSettings(key: string): Promise<Record<string, any> | null> {
@@ -227,12 +219,9 @@ export class AppConfigService {
     fileSizeBytes: number
     fileSizeMB: number
     tableCounts: Record<string, number>
-    lastIndexed: string | null
   }> {
     const tableCounts: Record<string, number> = {}
     const tables = [
-      { name: 'files', repo: fileSequelizeRepo },
-      { name: 'file_contents', repo: fileContentSequelizeRepo },
       { name: 'file_access_history', repo: fileAccessHistorySequelizeRepo },
       { name: 'search_history', repo: searchHistorySequelizeRepo },
       { name: 'debug_logs', repo: debugLogSequelizeRepo },
@@ -250,22 +239,11 @@ export class AppConfigService {
       }
     }
 
-    let lastIndexed: string | null = null
-    try {
-      const lastContent = await (fileContentSequelizeRepo as any).findOne({
-        order: [['updatedAt', 'desc']],
-        attributes: ['updatedAt'],
-        raw: true,
-      })
-      lastIndexed = lastContent?.updatedAt ? String(lastContent.updatedAt) : null
-    } catch { /* ignore */ }
-
     return {
       dbPath: '',
       fileSizeBytes: 0,
       fileSizeMB: 0,
       tableCounts,
-      lastIndexed,
     }
   }
 
