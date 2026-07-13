@@ -297,9 +297,7 @@ export class EverythingService {
         const pathLower = item.path.toLowerCase()
         if (pathLower.includes('$recycle.bin')) return false
         // 排除 node_modules 中的特殊文件（如 #）
-        if (pathLower.includes('node_modules')) return false
-        // 排除没有扩展名的文件
-        if (!item.extension && item.name === '#') return false
+        if (pathLower.includes('node_modules') && item.name === '#') return false
         return true
       })
   }
