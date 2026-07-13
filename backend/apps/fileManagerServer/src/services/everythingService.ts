@@ -223,14 +223,9 @@ export class EverythingService {
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
-    // 如果查询为空或只是通配符，使用有意义的查询
-    if (!searchQuery || searchQuery === '*') {
-      // 使用扩展名过滤来获取有意义的文件
-      if (!options.extension) {
-        searchQuery = 'ext:mp4;avi;mkv;mov;mp3;wav;pdf;doc;docx;xls;xlsx;ppt;pptx;txt;jpg;jpeg;png;gif;zip;rar;7z'
-      } else {
-        searchQuery = '*'
-      }
+    // 如果查询为空，使用 * 搜索所有文件
+    if (!searchQuery) {
+      searchQuery = '*'
     }
 
     if (options.extension) {
