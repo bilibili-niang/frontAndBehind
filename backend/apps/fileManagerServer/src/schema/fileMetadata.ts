@@ -14,7 +14,6 @@ import BaseModelBigInt from './baseModelBigInt'
 @Table({
   tableName: 'file_metadata',
   indexes: [
-    { fields: ['file_path'], name: 'idx_file_metadata_path' },
     { fields: ['extension'], name: 'idx_file_metadata_extension' },
     { fields: ['hash'], name: 'idx_file_metadata_hash' }
   ]
