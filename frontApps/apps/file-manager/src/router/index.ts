@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { DEFAULT_TAB, TAB_ITEMS, TAB_ALIASES } from '@/config/tabs'
-import { isElectron } from '@/utils/electron'
+import { isElectron } from '@/utils/env'
 
 const router = createRouter({
   // Electron 生产模式使用 hash history（file:// 协议不支持 History API）
