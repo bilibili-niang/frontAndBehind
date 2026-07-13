@@ -175,60 +175,17 @@ async function cleanupDeletedFiles(
   }
 }
 
-export async function startIndex(
-  drives: string[],
-  excludePatterns: string[],
-  mainWindow: BrowserWindow
-): Promise<void> {
-  const config = await loadConfig()
-  const lastIndexedTime = config?.indexing.lastIndexed
-    ? new Date(config.indexing.lastIndexed)
-    : undefined
+// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
+// export async function startIndex(
+//   drives: string[],
+//   excludePatterns: string[],
+//   mainWindow: BrowserWindow
+// ): Promise<void> {
+//   ...
+// }
 
-  const workers: Worker[] = []
-
-  for (const drive of drives) {
-    const worker = new Worker(__filename, {
-      workerData: {
-        type: 'index-drive',
-        drive,
-        excludePatterns,
-        lastIndexedTime
-      } as WorkerTask
-    })
-
-    worker.on('message', (data) => {
-      if (data.type === 'progress') {
-        mainWindow.webContents.send('index-progress', data)
-      } else if (data.type === 'complete') {
-        mainWindow.webContents.send('index-complete', data)
-      } else if (data.type === 'error') {
-        mainWindow.webContents.send('error', {
-          message: data.error,
-          context: `Indexing ${data.drive}`
-        })
-      }
-    })
-
-    worker.on('error', (error) => {
-      console.error(`Worker error for drive ${drive}:`, error)
-      mainWindow.webContents.send('error', {
-        message: error.message,
-        context: `Indexing ${drive}`
-      })
-    })
-
-    workers.push(worker)
-  }
-
-  await Promise.all(workers.map(w => new Promise<void>((resolve) => {
-    w.on('exit', () => resolve())
-    w.on('error', () => resolve())
-  })))
-}
-
-export async function stopIndex(): Promise<void> {
-}
+// export async function stopIndex(): Promise<void> {
+// }
 
 async function loadConfig(): Promise<any> {
   const { loadConfig } = await import('./database')
