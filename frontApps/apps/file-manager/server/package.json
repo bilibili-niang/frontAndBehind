@@ -1,0 +1,35 @@
+{
+  "name": "@pkg/file-manager-server",
+  "version": "1.0.0",
+  "main": "dist/main.js",
+  "description": "Backend server for Super Utils - 文件管理本地服务端",
+  "scripts": {
+    "========== 开发命令 ==========": "",
+    "fileManagerBackend:dev": "tsx watch src/main.ts",
+    "fileManagerBackend:dev:quiet": "tsx watch src/main.ts 2>nul",
+    "fileManagerBackend:dev:debug": "tsx --inspect src/main.ts",
+    "========== 生产命令 ==========": "",
+    "fileManagerBackend:start": "node dist/main.js",
+    "fileManagerBackend:start:quiet": "node dist/main.js 2>nul",
+    "========== 构建命令 ==========": "",
+    "fileManagerBackend:build": "tsc",
+    "fileManagerBackend:build:clean": "rimraf dist && tsc",
+    "========== 测试命令 ==========": "",
+    "fileManagerBackend:test": "node --test src/services/.test/*.test.ts",
+    "fileManagerBackend:test:watch": "node --test --watch src/services/.test/*.test.ts",
+    "fileManagerBackend:test:api": "tsx src/test/runTests.ts",
+    "fileManagerBackend:test:everything": "tsx src/.test/everything/everythingService.test.ts",
+    "fileManagerBackend:test:metadata": "tsx src/.test/everything/fileMetadata.test.ts",
+    "fileManagerBackend:test:fileService": "tsx src/.test/everything/fileService.test.ts",
+    "fileManagerBackend:test:integration": "tsx src/.test/everything/integration.test.ts",
+    "========== 类型检查命令 ==========": "",
+    "fileManagerBackend:typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "file-manager",
+    "backend",
+    "koa"
+  ],
+  "author": "",
+  "license": "ISC"
+}

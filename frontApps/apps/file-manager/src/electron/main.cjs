@@ -165,7 +165,7 @@ let backendStartingPromise = null
 const API_HOST = 'localhost'
 const API_PORT = 30999
 const SHOULD_AUTO_OPEN_DEVTOOLS =
-  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'true' ? true : !app.isPackaged
+  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'false' ? false : true
 
 function makeRequest(options, postData = null) {
   return new Promise((resolve, reject) => {
@@ -436,11 +436,12 @@ async function createWindow() {
 
   if (!app.isPackaged) {
     await mainWindow.loadURL('http://localhost:5174')
-    if (SHOULD_AUTO_OPEN_DEVTOOLS) {
-      mainWindow.webContents.openDevTools({ mode: 'detach' })
-    }
   } else {
     await mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'))
+  }
+
+  if (SHOULD_AUTO_OPEN_DEVTOOLS) {
+    mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
 
   const saveCurrentState = async () => {
@@ -599,6 +600,15 @@ ipcMain.handle('get-indexing-progress', async () => {
   }
 })
 
+ipcMain.handle('get-index-status', async () => {
+  try {
+    return await makeRequest({ path: '/api/files/index/status', method: 'GET' })
+  } catch (error) {
+    console.error('Get index status error:', error)
+    return { isRunning: false, isReady: false, version: '' }
+  }
+})
+
 ipcMain.handle('search-files', async (_event, query, page, pageSize, options) => {
   try {
     const params = new URLSearchParams({
@@ -663,6 +673,48 @@ ipcMain.handle('show-item-in-folder', async (_event, filePath) => {
     return { success: true }
   } catch (error) {
     console.error('Show item in folder error:', error)
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
+  }
+})
+
+ipcMain.handle('delete-file', async (_event, filePath) => {
+  try {
+    return await makeRequest(
+      {
+        path: '/api/files/delete',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      { filePath }
+    )
+  } catch (error) {
+    console.error('Delete file error:', error)
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
+  }
+})
+
+ipcMain.handle('get-directory-suggestions', async (_event, keyword, limit) => {
+  try {
+    const params = new URLSearchParams({ keyword: keyword || '', limit: String(limit || 100) })
+    return await makeRequest({ path: `/api/files/directories?${params.toString()}`, method: 'GET' })
+  } catch (error) {
+    console.error('Get directory suggestions error:', error)
+    return { success: false, directories: [] }
+  }
+})
+
+ipcMain.handle('calculate-hash', async (_event, filePath) => {
+  try {
+    return await makeRequest(
+      {
+        path: '/api/files/hash',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      { filePath }
+    )
+  } catch (error) {
+    console.error('Calculate hash error:', error)
     return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 })

@@ -47,6 +47,11 @@
 
   &::before { content: none; }
 
+  // 修复深色模式下选项文字颜色不可见的问题
+  .#{$prefix}-select-item {
+    color: var(--color-text-base);
+  }
+
   .#{$prefix}-select-item-option-content { padding-left: calc(var(--spacing) * 2.5); }
 
   .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {

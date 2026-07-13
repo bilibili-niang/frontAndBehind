@@ -15,7 +15,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // File operations
   openFile: filePath => ipcRenderer.invoke('open-file', filePath),
+  openInSystem: filePath => ipcRenderer.invoke('open-file', filePath),
   showItemInFolder: filePath => ipcRenderer.invoke('show-item-in-folder', filePath),
+  deleteFile: filePath => ipcRenderer.invoke('delete-file', filePath),
 
   // Config
   loadConfig: () => ipcRenderer.invoke('load-config'),
@@ -33,6 +35,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getFilesByCategory: (category, page, pageSize) => ipcRenderer.invoke('get-files-by-category', category, page, pageSize),
   getFileCounts: () => ipcRenderer.invoke('get-file-counts'),
   getContentIndexStats: () => ipcRenderer.invoke('get-content-index-stats'),
+  getIndexStatus: () => ipcRenderer.invoke('get-index-status'),
+  getDirectorySuggestions: (keyword, limit) => ipcRenderer.invoke('get-directory-suggestions', keyword, limit),
+  calculateHash: filePath => ipcRenderer.invoke('calculate-hash', filePath),
 
   // File content
   parseDocx: filePath => ipcRenderer.invoke('parse-docx', filePath),

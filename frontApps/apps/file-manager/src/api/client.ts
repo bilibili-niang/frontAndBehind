@@ -333,7 +333,19 @@ export async function request<T>(
   }
 
   if (isElectron() && electronConfig) {
-    return electronInvoke(electronConfig.channel, ...(electronConfig.args || []))
+    try {
+      return await electronInvoke(electronConfig.channel, ...(electronConfig.args || []))
+    } catch (error: any) {
+      // Electron IPC 通道不存在时，回退到 HTTP 请求
+      if (String(error?.message || '').includes('ELECTRON_FALLBACK')) {
+        console.warn(`[API] IPC channel '${electronConfig.channel}' not available, falling back to HTTP`)
+        return httpRequest(url, {
+          method: httpConfig.method || 'GET',
+          body: httpConfig.body ? JSON.stringify(httpConfig.body) : undefined
+        })
+      }
+      throw error
+    }
   }
 
   return httpRequest(url, {

@@ -5,6 +5,8 @@
     <div v-if="!showWelcomeWizard" class="app-container">
       <!-- Electron 环境顶部栏 -->
       <header v-if="isElectronEnv" class="app-header">
+        <!-- Electron 窗口拖拽区域 -->
+        <div class="app-header__drag-area"></div>
         <div class="app-header__left">
           <GlassTabDropdown v-model="activeTab" :options="TAB_OPTIONS" @change="saveTab" />
         </div>
@@ -17,6 +19,18 @@
           <Button type="text" @click="themeStore.toggleTheme" :title="themeStore.themeName">
             <UiAntIcon name="BulbOutlined" />
           </Button>
+          <!-- Electron 窗口控制按钮 -->
+          <div class="app-header__window-controls">
+            <button class="window-btn" @click="handleWindowMinimize" title="最小化">
+              <UiAntIcon name="MinusOutlined" />
+            </button>
+            <button class="window-btn" @click="handleWindowMaximize" :title="isMaximized ? '还原' : '最大化'">
+              <UiAntIcon :name="isMaximized ? 'SwapOutlined' : 'BorderOutlined'" />
+            </button>
+            <button class="window-btn window-btn--close" @click="handleWindowClose" title="关闭">
+              <UiAntIcon name="CloseOutlined" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -144,6 +158,28 @@ const configStore = useConfigStore()
 const indexingStore = useIndexingStore()
 const notificationStore = useNotificationStore()
 
+// Electron 窗口控制
+const isMaximized = ref(false)
+
+async function handleWindowMinimize() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowMinimize()
+  }
+}
+
+async function handleWindowMaximize() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowMaximize()
+    isMaximized.value = await window.electronAPI.windowIsMaximized()
+  }
+}
+
+async function handleWindowClose() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowClose()
+  }
+}
+
 /**
  * 判断是否运行在 Electron 环境中
  */
@@ -189,7 +225,10 @@ provide('openMediaPlayer', openMediaPlayer)
 provide('openFileEditor', openFileEditor)
 
 onMounted(async () => {
-  indexingStore.connectWebSocket()
+  // 检查窗口最大化状态
+  if (isElectronEnv) {
+    isMaximized.value = await window.electronAPI.windowIsMaximized()
+  }
   await loadSavedTab()
   await initTheme()
 
