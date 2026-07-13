@@ -132,6 +132,10 @@ frontApps/apps/file-manager/release2/
 # upload 目录（旧路径）
 behind/src/upload/**
 
+# Everything 运行时数据库
+backend/apps/fileManagerServer/tools/everything/Everything.db
+backend/apps/fileManagerServer/tools/everything/Everything.ini
+
 # ---------- 覆盖全局 gitignore（~/.gitignore）规则 ----------
 # 全局规则排除了 AGENTS.md 和 _bmad/，本项目需要纳入版本控制
 !AGENTS.md
