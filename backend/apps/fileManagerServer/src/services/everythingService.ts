@@ -223,21 +223,32 @@ export class EverythingService {
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
-    // 如果查询为空，使用 * 搜索所有文件
-    if (!searchQuery) {
-      searchQuery = '*'
-    }
+    // 构建过滤条件
+    const filters: string[] = []
 
     if (options.extension) {
-      searchQuery += ` ext:${options.extension}`
+      filters.push(`ext:${options.extension}`)
     }
 
     if (options.minSize !== undefined) {
-      searchQuery += ` size:>${options.minSize}MB`
+      filters.push(`size:>${options.minSize}MB`)
     }
 
     if (options.maxSize !== undefined) {
-      searchQuery += ` size:<${options.maxSize}MB`
+      filters.push(`size:<${options.maxSize}MB`)
+    }
+
+    // 组合查询条件
+    if (filters.length > 0) {
+      // 如果有过滤条件，使用过滤条件作为查询
+      searchQuery = filters.join(' ')
+      // 如果有用户查询，添加到过滤条件前面
+      if (options.query && options.query !== '*') {
+        searchQuery = options.query + ' ' + searchQuery
+      }
+    } else if (!searchQuery) {
+      // 没有过滤条件且查询为空，使用 * 搜索所有文件
+      searchQuery = '*'
     }
 
     // 增加结果数量限制，以便在过滤后仍有足够结果
