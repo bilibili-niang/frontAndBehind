@@ -287,41 +287,21 @@ export default defineComponent({
 
           <Divider />
 
-          {/* 数据库配置 */}
+          {/* 数据统计 */}
           <div class="settings-section">
-            <h3 class="settings-section-title">数据库配置</h3>
-            <Button variant="outlined" onClick={() => { showConfigDialog.value = true }}>
-              <Icon name="settings" />
-              修改数据库配置
-            </Button>
-
-            <div class="db-maintenance-panel">
-              {databaseStats.value && (
-                <div class="db-maintenance-meta">
-                  <span>数据库文件：{databaseStats.value.fileSizeMB} MB</span>
-                  <span>文件索引：{databaseStats.value.tableCounts.files || 0}</span>
-                  <span>内容索引：{databaseStats.value.tableCounts.file_contents || 0}</span>
-                  <span>搜索历史：{databaseStats.value.tableCounts.search_history || 0}</span>
-                </div>
-              )}
-              <div class="db-maintenance-actions">
-                <Button onClick={refreshDatabaseStats}>刷新统计</Button>
-                <Button type="primary" loading={databaseMaintaining.value} onClick={runDatabaseMaintenance}>
-                  清理历史并压缩数据库
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          <Divider />
-
-          {/* 索引信息 (Everything 实时索引) */}
-          <div class="settings-section">
-            <h3 class="settings-section-title">索引信息</h3>
-            <Descriptions column={1} bordered size="small">
+            <h3 class="settings-section-title">数据统计</h3>
+            <Descriptions column={2} bordered size="small">
               <DescriptionsItem label="索引方式">Everything 实时索引</DescriptionsItem>
               <DescriptionsItem label="文件总数">{indexedFileCount.value}</DescriptionsItem>
+              <DescriptionsItem label="搜索历史">{databaseStats.value?.tableCounts?.search_history || 0} 条</DescriptionsItem>
+              <DescriptionsItem label="数据库大小">{databaseStats.value?.fileSizeMB || 0} MB</DescriptionsItem>
             </Descriptions>
+            <div class="db-maintenance-actions" style="margin-top: 12px;">
+              <Button onClick={refreshDatabaseStats}>刷新统计</Button>
+              <Button danger loading={databaseMaintaining.value} onClick={runDatabaseMaintenance}>
+                清理搜索历史
+              </Button>
+            </div>
           </div>
 
           <Divider />
