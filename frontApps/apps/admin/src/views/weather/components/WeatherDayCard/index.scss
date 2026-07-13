@@ -1,3 +1,5 @@
+@import '@/styles/design-tokens.scss';
+
 .weather-day-card {
   position: relative;
   cursor: pointer;
@@ -6,57 +8,57 @@
     display: grid;
     grid-template-columns: minmax(180px, 1fr) minmax(240px, 1.2fr) minmax(160px, 0.9fr) auto;
     align-items: center;
-    gap: calc(var(--spacing) * 4);
-    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6.5);
+    gap: $spacing-xl;
+    padding: $spacing-3xl ($spacing-3xl + $spacing-sm);
     background: var(--ice-color-bg-300);
     border: 1px solid var(--color-border-base);
-    border-radius: var(--radius-xl);
-    box-shadow: 0 4px 12px rgba(15,23,42,0.08);
+    border-radius: $radius-xl;
+    box-shadow: $shadow-md;
     transition:
-      box-shadow 150ms cubic-bezier(0, 0, 0.2, 1),
-      border-color 150ms cubic-bezier(0, 0, 0.2, 1),
-      background 150ms cubic-bezier(0, 0, 0.2, 1);
+      box-shadow $duration-fast cubic-bezier(0, 0, 0.2, 1),
+      border-color $duration-fast cubic-bezier(0, 0, 0.2, 1),
+      background $duration-fast cubic-bezier(0, 0, 0.2, 1);
 
-    @media (max-width: 1080px) {
+    @media (max-width: $breakpoint-xl) {
       grid-template-columns: 1fr 1fr;
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: $breakpoint-md) {
       grid-template-columns: 1fr;
     }
   }
 
   &:hover .weather-day-card__surface {
     border-color: color-mix(in srgb, var(--ice-color-primary) 18%, transparent);
-    box-shadow: 0 6px 16px rgba(15,23,42,0.1);
+    box-shadow: $shadow-lg;
   }
 
   &--expanded .weather-day-card__surface {
     border-color: color-mix(in srgb, var(--ice-color-primary) 18%, transparent);
-    box-shadow: 0 24px 54px color-mix(in srgb, var(--ice-color-primary) 9%, transparent);
+    box-shadow: $shadow-xl;
   }
 
   .weather-day-card__date-block {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--spacing) * 1.5);
+    gap: $spacing-sm;
   }
 
   .weather-day-card__date {
-    font-size: 20px;
+    font-size: $font-size-xl;
     font-weight: 700;
     color: var(--color-text-base);
   }
 
   .weather-day-card__label {
-    font-size: 12px;
+    font-size: $font-size-xs;
     color: var(--color-text-tertiary);
   }
 
   .weather-day-card__visual {
     display: flex;
     align-items: center;
-    gap: calc(var(--spacing) * 3);
+    gap: $spacing-xl;
   }
 
   .weather-day-card__icon-shell {
@@ -66,17 +68,17 @@
     width: 76px;
     height: 76px;
     background: color-mix(in srgb, var(--ice-color-primary-50) 60%, transparent);
-    border-radius: var(--radius-xl);
+    border-radius: $radius-xl;
   }
 
   .weather-day-card__desc-group {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--spacing) * 1.5);
+    gap: $spacing-sm;
   }
 
   .weather-day-card__desc {
-    font-size: 18px;
+    font-size: $font-size-lg;
     font-weight: 600;
     color: var(--color-text-base);
   }
@@ -84,18 +86,18 @@
   .weather-day-card__temp-range {
     display: flex;
     align-items: baseline;
-    gap: calc(var(--spacing) * 1.5);
+    gap: $spacing-sm;
   }
 
   .weather-day-card__temp-main {
-    font-size: 24px;
+    font-size: $font-size-2xl;
     line-height: 1;
     font-weight: 700;
     color: var(--ice-color-primary);
   }
 
   .weather-day-card__temp-sub {
-    font-size: 18px;
+    font-size: $font-size-lg;
     font-weight: 600;
     color: var(--color-text-secondary);
   }
@@ -103,16 +105,16 @@
   .weather-day-card__summary-item {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--spacing) * 1.5);
+    gap: $spacing-sm;
   }
 
   .weather-day-card__summary-label {
-    font-size: 12px;
+    font-size: $font-size-xs;
     color: var(--color-text-tertiary);
   }
 
   .weather-day-card__summary-value {
-    font-size: 16px;
+    font-size: $font-size-md;
     color: var(--color-text-base);
   }
 
@@ -120,22 +122,22 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: calc(var(--spacing) * 2);
+    gap: $spacing-lg;
 
-    @media (max-width: 720px) {
+    @media (max-width: $breakpoint-md) {
       justify-content: flex-start;
     }
   }
 
   .weather-day-card__ghost-button {
     height: 38px;
-    padding: 0 calc(var(--spacing) * 3.5);
+    padding: 0 ($spacing-xl - $spacing-xs);
     color: var(--color-text-base);
     background: color-mix(in srgb, var(--color-text-base) 4%, transparent);
     border: 1px solid var(--color-border-base);
-    border-radius: 999px;
+    border-radius: $radius-full;
     cursor: pointer;
-    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
       background: var(--ice-color-primary-50);
@@ -146,14 +148,14 @@
   .weather-day-card__detail-button {
     min-width: 104px;
     height: 42px;
-    padding: 0 calc(var(--spacing) * 4.5);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--ice-color-primary) 28%, transparent);
-    font-size: 14px;
+    padding: 0 ($spacing-xl + $spacing-sm);
+    border-radius: $radius-lg;
+    box-shadow: $shadow-lg;
+    font-size: $font-size-sm;
     font-weight: 700;
 
     &:not(:disabled):hover {
-      box-shadow: 0 14px 28px color-mix(in srgb, var(--ice-color-primary) 34%, transparent);
+      box-shadow: $shadow-xl;
     }
   }
 }
