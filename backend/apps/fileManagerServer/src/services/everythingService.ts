@@ -223,14 +223,9 @@ export class EverythingService {
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
-    // 如果查询为空，使用扩展名过滤获取有意义的文件
+    // 如果查询为空，使用 * 搜索所有文件
     if (!searchQuery) {
-      if (!options.extension) {
-        // 默认搜索常见文件类型
-        searchQuery = 'ext:mp4;avi;mkv;mov;mp3;wav;pdf;doc;docx;xls;xlsx;ppt;pptx;txt;jpg;jpeg;png;gif;zip;rar;7z'
-      } else {
-        searchQuery = '*'
-      }
+      searchQuery = '*'
     }
 
     if (options.extension) {
@@ -243,6 +238,11 @@ export class EverythingService {
 
     if (options.maxSize !== undefined) {
       searchQuery += ` size:<${options.maxSize}MB`
+    }
+
+    // 增加结果数量限制，以便在过滤后仍有足够结果
+    if (!options.limit || options.limit < 100) {
+      args.push('-n', '500')
     }
 
     args.push(searchQuery.trim())
