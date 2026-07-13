@@ -3,7 +3,7 @@ import type { FileItem } from '../types'
 
 export function useFileSelection() {
   const multiSelectEnabled = ref(false)
-  const selectedRowKeys = ref<number[]>([])
+  const selectedRowKeys = ref<string[]>([])
   const selectedRows = ref<FileItem[]>([])
 
   function clearSelection() {
@@ -15,31 +15,30 @@ export function useFileSelection() {
     if (payload === 'over') return
 
     if (Array.isArray(payload)) {
-      const pageIds = payload.map((item: FileItem) => Number(item.id)).filter((id) => Number.isFinite(id))
+      const pagePaths = payload.map((item: FileItem) => item.path).filter(Boolean)
       const currentSet = new Set(selectedRowKeys.value)
-      const allSelected = pageIds.length > 0 && pageIds.every((id) => currentSet.has(id))
+      const allSelected = pagePaths.length > 0 && pagePaths.every((p) => currentSet.has(p))
       if (allSelected) {
-        selectedRowKeys.value = selectedRowKeys.value.filter((id) => !pageIds.includes(id))
-        selectedRows.value = selectedRows.value.filter((item) => !pageIds.includes(Number(item.id)))
+        selectedRowKeys.value = selectedRowKeys.value.filter((p) => !pagePaths.includes(p))
+        selectedRows.value = selectedRows.value.filter((item) => !pagePaths.includes(item.path))
       } else {
-        const rowMap = new Map(selectedRows.value.map((item) => [Number(item.id), item] as const))
-        payload.forEach((item: FileItem) => rowMap.set(Number(item.id), item))
-        selectedRowKeys.value = Array.from(new Set([...selectedRowKeys.value, ...pageIds]))
+        const rowMap = new Map(selectedRows.value.map((item) => [item.path, item] as const))
+        payload.forEach((item: FileItem) => rowMap.set(item.path, item))
+        selectedRowKeys.value = Array.from(new Set([...selectedRowKeys.value, ...pagePaths]))
         selectedRows.value = Array.from(rowMap.values())
       }
       return
     }
 
-    if (payload?.record?.id == null) return
-    const id = Number(payload.record.id)
-    if (!Number.isFinite(id)) return
-    const exists = selectedRowKeys.value.includes(id)
+    if (payload?.record?.path == null) return
+    const filePath = payload.record.path
+    const exists = selectedRowKeys.value.includes(filePath)
     if (exists) {
-      selectedRowKeys.value = selectedRowKeys.value.filter((item) => item !== id)
-      selectedRows.value = selectedRows.value.filter((item) => Number(item.id) !== id)
+      selectedRowKeys.value = selectedRowKeys.value.filter((p) => p !== filePath)
+      selectedRows.value = selectedRows.value.filter((item) => item.path !== filePath)
       return
     }
-    selectedRowKeys.value = [...selectedRowKeys.value, id]
+    selectedRowKeys.value = [...selectedRowKeys.value, filePath]
     if (payload.record) selectedRows.value = [...selectedRows.value, payload.record as FileItem]
   }
 
@@ -47,15 +46,15 @@ export function useFileSelection() {
     if (!multiSelectEnabled.value) return
     event?.preventDefault()
     event?.stopPropagation()
-    const id = Number(file.id)
-    if (!Number.isFinite(id)) return
-    const exists = selectedRowKeys.value.includes(id)
+    const filePath = file.path
+    if (!filePath) return
+    const exists = selectedRowKeys.value.includes(filePath)
     if (exists) {
-      selectedRowKeys.value = selectedRowKeys.value.filter((item) => item !== id)
-      selectedRows.value = selectedRows.value.filter((item) => Number(item.id) !== id)
+      selectedRowKeys.value = selectedRowKeys.value.filter((p) => p !== filePath)
+      selectedRows.value = selectedRows.value.filter((item) => item.path !== filePath)
       return
     }
-    selectedRowKeys.value = [...selectedRowKeys.value, id]
+    selectedRowKeys.value = [...selectedRowKeys.value, filePath]
     selectedRows.value = [...selectedRows.value, file]
   }
 
