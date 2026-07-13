@@ -227,9 +227,9 @@ export class EverythingService {
     if (!searchQuery || searchQuery === '*') {
       // 使用扩展名过滤来获取有意义的文件
       if (!options.extension) {
-        searchQuery = 'ext:mp4;avi;mkv;mov;mp3;wav;pdf;doc;docx;xls;xlsx;ppt;pptx;txt;jpg;jpeg;png;gif;zip;rar;7z !path:$RECYCLE.BIN !path:node_modules !path:.git'
+        searchQuery = 'ext:mp4;avi;mkv;mov;mp3;wav;pdf;doc;docx;xls;xlsx;ppt;pptx;txt;jpg;jpeg;png;gif;zip;rar;7z'
       } else {
-        searchQuery = '!path:$RECYCLE.BIN !path:node_modules !path:.git'
+        searchQuery = '*'
       }
     }
 
