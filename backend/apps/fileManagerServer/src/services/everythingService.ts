@@ -223,9 +223,14 @@ export class EverythingService {
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
 
-    // 如果查询为空或只是通配符，添加排除 node_modules 的条件
+    // 如果查询为空或只是通配符，使用有意义的查询
     if (!searchQuery || searchQuery === '*') {
-      searchQuery = '!node_modules !.git !.svn'
+      // 使用扩展名过滤来获取有意义的文件，而不是返回 node_modules 中的特殊文件
+      if (!options.extension) {
+        searchQuery = 'ext:mp4;avi;mkv;mov;mp3;wav;pdf;doc;docx;xls;xlsx;ppt;pptx;txt;jpg;jpeg;png;gif;zip;rar;7z'
+      } else {
+        searchQuery = '*'
+      }
     }
 
     if (options.extension) {
