@@ -90,13 +90,12 @@ export const DEFAULT_GRID_COLUMNS = 8
 export const TABLE_COLUMN_WIDTHS = {
   name: 230,
   path: 420,
-  size: 100,
-  modifiedTime: 180,
+  size: 120,
   actions: 240
 } as const
 
 /** 表格滚动宽度 */
-export const TABLE_SCROLL_X = 1100
+export const TABLE_SCROLL_X = 1010
 
 // ==================== 弹窗配置常量 ====================
 

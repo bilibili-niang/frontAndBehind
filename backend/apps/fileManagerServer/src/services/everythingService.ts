@@ -80,6 +80,8 @@ export class EverythingService {
   private readonly esPath: string
   /** Everything.exe 路径 */
   private readonly everythingPath: string
+  /** Everything 实例名（与 Everything.ini 中 instance_name 一致） */
+  private readonly instanceName = 'FileManagerServer'
   /** Everything 进程 */
   private everythingProcess: ChildProcess | null = null
   /** 是否就绪 */
@@ -96,6 +98,13 @@ export class EverythingService {
       projectRoot,
       'tools/everything/es.exe'
     )
+  }
+
+  /**
+   * 构建 ES.exe 基础参数（包含实例名）
+   */
+  private baseArgs(): string[] {
+    return ['-instance', this.instanceName]
   }
 
   /**
@@ -141,16 +150,20 @@ export class EverythingService {
   }
 
   /**
-   * 检查 Everything 是否在运行
+   * 检查 Everything 是否在运行且 IPC 可用
+   *
+   * 不能仅通过 tasklist 检查进程名，因为系统可能安装了独立版 Everything，
+   * 而 ES.exe 需要连接到本项目便携版的 IPC 窗口。
+   * 直接尝试一次轻量 IPC 调用，确认 ES.exe 能正常通信。
    */
   private async isRunning(): Promise<boolean> {
     try {
-      const { stdout } = await execFileAsync('tasklist', [
-        '/FI', 'IMAGENAME eq Everything.exe',
-        '/FO', 'CSV',
-        '/NH'
-      ])
-      return stdout.includes('Everything.exe')
+      // 用一次实际的 IPC 调用验证连接，而非仅检查进程名
+      await execFileAsync(this.esPath, [...this.baseArgs(), '-get-everything-version'], {
+        timeout: 3000,
+        encoding: 'utf-8'
+      })
+      return true
     } catch {
       return false
     }
@@ -200,7 +213,7 @@ export class EverythingService {
    * 构建 ES.exe 参数
    */
   private buildArgs(options: SearchOptions): string[] {
-    const args: string[] = []
+    const args: string[] = [...this.baseArgs()]
 
     // 结果限制
     if (options.limit) {
@@ -218,10 +231,17 @@ export class EverythingService {
     }
 
     // 显示选项：完整路径、大小、日期、CSV格式
-    args.push('-filename-column', '-size', '-date-modified', '-date-created', '-csv')
+    // /a-d 只返回文件，不返回目录（目录没有 size 信息）
+    args.push('-filename-column', '-size', '-date-modified', '-date-created', '-csv', '/a-d')
 
     // 搜索条件（使用 Everything 语法）
     let searchQuery = options.query || ''
+
+    // 将 *.ext 模式转换为 ext:ext 语法（Everything 中 *.ext 匹配目录名，ext:ext 匹配文件扩展名）
+    const extMatch = searchQuery.match(/^\*\.(\w+)$/)
+    if (extMatch) {
+      searchQuery = `ext:${extMatch[1]}`
+    }
 
     // 构建过滤条件
     const filters: string[] = []
@@ -377,13 +397,19 @@ export class EverythingService {
 
   /**
    * 等待 Everything IPC 就绪
+   *
+   * 使用 -get-everything-version 验证 IPC 通道是否真正可用，
+   * 而非 es.exe 自身版本号（不经过 IPC）。
    */
   private async waitForReady(timeout = 15000): Promise<void> {
     const startTime = Date.now()
 
     while (Date.now() - startTime < timeout) {
       try {
-        await execFileAsync(this.esPath, ['-version'], { timeout: 2000 })
+        await execFileAsync(this.esPath, [...this.baseArgs(), '-get-everything-version'], {
+          timeout: 2000,
+          encoding: 'utf-8'
+        })
         return
       } catch {
         await new Promise(r => setTimeout(r, 500))
@@ -413,8 +439,10 @@ export class EverythingService {
 
     if (isRunning) {
       try {
-        const { stdout } = await execFileAsync(this.esPath, ['-version'], {
-          timeout: 2000
+        // 使用 -get-everything-version 获取 Everything 真实版本（经 IPC）
+        const { stdout } = await execFileAsync(this.esPath, [...this.baseArgs(), '-get-everything-version'], {
+          timeout: 2000,
+          encoding: 'utf-8'
         })
         version = stdout.trim()
       } catch {}
