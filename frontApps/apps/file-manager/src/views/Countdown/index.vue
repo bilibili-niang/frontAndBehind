@@ -124,19 +124,20 @@
         </a-form-item>
 
         <a-form-item v-if="formData.type === 'date'" label="目标日期">
-          <a-date-picker
-            v-model:value="formData.dateValue"
+          <input
             type="date"
-            class="w-full"
-            format="YYYY-MM-DD"
+            :value="formData.dateValue"
+            class="countdown-native-input"
+            @input="(e: Event) => formData.dateValue = (e.target as HTMLInputElement).value || null"
           />
         </a-form-item>
 
         <a-form-item v-if="formData.type === 'time'" label="目标时间 (24小时制)">
-          <a-time-picker
-            v-model:value="formData.timeValue"
-            format="HH:mm"
-            class="w-full"
+          <input
+            type="time"
+            :value="formData.timeValue"
+            class="countdown-native-input"
+            @input="(e: Event) => formData.timeValue = (e.target as HTMLInputElement).value || null"
           />
         </a-form-item>
 
@@ -180,7 +181,6 @@ import {
   InfoCircleOutlined
 } from '@ant-design/icons-vue'
 import { configApi } from '@/api'
-import dayjs from 'dayjs'
 
 interface CountdownItem {
   id: number
@@ -213,8 +213,8 @@ const deleteDialog = ref({
 const formData = ref({
   title: '',
   type: 'date' as 'date' | 'time',
-  dateValue: null as any,
-  timeValue: null as any,
+  dateValue: null as string | null,
+  timeValue: null as string | null,
   repeat: 'none' as 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 })
 
@@ -291,8 +291,8 @@ function openEditDialog(countdown: CountdownItem) {
   formData.value = {
     title: countdown.title,
     type: countdown.date ? 'date' : 'time',
-    dateValue: countdown.date ? dayjs(countdown.date) : null,
-    timeValue: countdown.time ? dayjs(countdown.time, 'HH:mm') : null,
+    dateValue: countdown.date,
+    timeValue: countdown.time,
     repeat: countdown.repeat
   }
   formDialog.value.show = true
@@ -302,10 +302,10 @@ async function saveForm() {
   if (!canSaveForm.value) return
 
   const dateStr = formData.value.type === 'date' && formData.value.dateValue
-    ? formData.value.dateValue.format('YYYY-MM-DD')
+    ? formData.value.dateValue
     : null
   const timeStr = formData.value.type === 'time' && formData.value.timeValue
-    ? formData.value.timeValue.format('HH:mm')
+    ? formData.value.timeValue
     : null
 
   if (formDialog.value.isEdit && formDialog.value.editId) {
@@ -586,5 +586,31 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   margin-top: 4px;
+}
+
+.countdown-native-input {
+  width: 100%;
+  height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--color-border-base);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-base);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+  }
+
+  &:focus {
+    border-color: var(--ice-color-primary);
+    box-shadow: 0 0 0 2px var(--ice-color-primary-02);
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+  }
 }
 </style>
