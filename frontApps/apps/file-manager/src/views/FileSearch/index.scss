@@ -457,11 +457,15 @@
 .file-name-cell {
   display: flex;
   align-items: center;
+  overflow: hidden;
 }
 
 .file-name {
   color: var(--ice-color-primary);
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   &:hover {
     text-decoration: underline;
