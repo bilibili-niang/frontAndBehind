@@ -287,12 +287,15 @@ export class EverythingService {
       filters.push(`ext:${options.extension}`)
     }
 
+    // minSize/maxSize 是字节单位，转换为 MB 给 Everything 使用
     if (options.minSize !== undefined) {
-      filters.push(`size:>${options.minSize}MB`)
+      const sizeMB = Math.round(options.minSize / (1024 * 1024))
+      filters.push(`size:>${sizeMB}MB`)
     }
 
     if (options.maxSize !== undefined) {
-      filters.push(`size:<${options.maxSize}MB`)
+      const sizeMB = Math.round(options.maxSize / (1024 * 1024))
+      filters.push(`size:<${sizeMB}MB`)
     }
 
     // 组合查询条件
