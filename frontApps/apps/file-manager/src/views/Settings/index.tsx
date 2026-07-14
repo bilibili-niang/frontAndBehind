@@ -1,6 +1,6 @@
 import './index.scss'
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
-import { Card, Descriptions, DescriptionsItem, Divider, Select, SelectOption, Table, TableColumnType, Tag, Flex, Button, message } from '@pkg/ui'
+import { Card, Divider, Select, SelectOption, Table, TableColumnType, Tag, Flex, Button, message } from '@pkg/ui'
 import { Icon } from '@pkg/ui'
 import { ensureExtendedThemeStyles } from '@/styles/global-styles'
 import { useConfigStore } from '@/stores/config'
@@ -9,12 +9,11 @@ import { configApi } from '@/api'
 import DatabaseConfigDialog from '@/components/DatabaseConfigDialog/index.vue'
 import RecycleBinConfigContent from './components/RecycleBinConfigContent/index.tsx'
 import {
-  DATABASE_MAINTENANCE_LIMITS,
   FILE_OPEN_COLUMNS,
   FILE_OPEN_VIEWER_LABELS,
   FILE_OPEN_VIEWER_OPTIONS
 } from '@/constants/settings'
-import type { FileOpenConfig, DatabaseStats } from '@/types/settings'
+import type { FileOpenConfig } from '@/types/settings'
 import {
   loadFileOpenConfigs,
   updateFileOpenConfig as saveFileOpenConfig
@@ -34,18 +33,7 @@ export default defineComponent({
     })
 
     const showConfigDialog = ref(false)
-    // Deprecated: 手动索引功能已移除
-    // const showClearIndexDialog = ref(false)
     const showFileOpenConfigDialog = ref(false)
-    const databaseMaintaining = ref(false)
-    const databaseStats = ref<DatabaseStats | null>(null)
-
-    // 文件统计（来自 Everything）
-    const indexedFileCount = computed(() => indexingStore.fileCounts.all || 0)
-
-    const lastIndexedTime = computed(() => {
-      return '实时索引 (Everything)'
-    })
 
     // 文件打开配置
     const fileOpenConfigs = ref<FileOpenConfig[]>([])
@@ -60,7 +48,6 @@ export default defineComponent({
       }
 
       await loadFileCount()
-      await refreshDatabaseStats()
     })
 
     // 文件打开配置弹窗
@@ -81,36 +68,9 @@ export default defineComponent({
       }
     }
 
-    async function refreshDatabaseStats() {
-      try {
-        const response = await configApi.getDatabaseStats()
-        if (response.success) databaseStats.value = response.stats
-      } catch (error) {
-        console.error('[Settings] 获取数据库统计失败:', error)
-      }
-    }
-
     // Deprecated: 手动索引功能已移除
-    // async function stopIndex() {
-    //   try {
-    //     await indexingStore.stopIndexing()
-    //     message.info('索引已停止')
-    //   } catch (error) {
-    //     console.error('Stop index failed:', error)
-    //     message.error('停止索引失败：' + (error as Error).message)
-    //   }
-    // }
-
-    // async function clearIndex() {
-    //   try {
-    //     await indexingStore.clearIndex()
-    //     message.success('索引数据已清除')
-    //     await refreshDatabaseStats()
-    //   } catch (error) {
-    //     console.error('Clear index failed:', error)
-    //     message.error('清除索引失败：' + (error as Error).message)
-    //   }
-    // }
+    // async function stopIndex() { ... }
+    // async function clearIndex() { ... }
 
     async function saveSettings() {
       try {
@@ -133,23 +93,6 @@ export default defineComponent({
     //   })
     // }
 
-    async function runDatabaseMaintenance() {
-      try {
-        databaseMaintaining.value = true
-        const response = await configApi.maintainDatabase(DATABASE_MAINTENANCE_LIMITS)
-        if (response.success) {
-          const { removedRows, beforeSizeMB, afterSizeMB } = response.result
-          message.success(`清理完成：删除 ${removedRows} 条记录，${beforeSizeMB}MB -> ${afterSizeMB}MB`)
-          await refreshDatabaseStats()
-        }
-      } catch (error) {
-        console.error('[Settings] 数据库维护失败:', error)
-        message.error('数据库维护失败')
-      } finally {
-        databaseMaintaining.value = false
-      }
-    }
-
     async function handleFileOpenConfigChange(item: FileOpenConfig, openMethod: FileOpenConfig['open_method'], internalViewer: FileOpenConfig['internal_viewer']) {
       try {
         await saveFileOpenConfig(item, openMethod, internalViewer)
@@ -168,25 +111,6 @@ export default defineComponent({
           <div class="settings-section">
             <h3 class="settings-section-title">垃圾桶设置</h3>
             <RecycleBinConfigContent v-model={config.value.paths.recycleBinPath} />
-          </div>
-
-          <Divider />
-
-          {/* 数据统计 */}
-          <div class="settings-section">
-            <h3 class="settings-section-title">数据统计</h3>
-            <Descriptions column={2} bordered size="small">
-              <DescriptionsItem label="索引方式">Everything 实时索引</DescriptionsItem>
-              <DescriptionsItem label="文件总数">{indexedFileCount.value}</DescriptionsItem>
-              <DescriptionsItem label="搜索历史">{databaseStats.value?.tableCounts?.search_history || 0} 条</DescriptionsItem>
-              <DescriptionsItem label="数据库大小">{databaseStats.value?.fileSizeMB || 0} MB</DescriptionsItem>
-            </Descriptions>
-            <div class="db-maintenance-actions" style="margin-top: 12px;">
-              <Button onClick={refreshDatabaseStats}>刷新统计</Button>
-              <Button danger loading={databaseMaintaining.value} onClick={runDatabaseMaintenance}>
-                清理搜索历史
-              </Button>
-            </div>
           </div>
 
           <Divider />
