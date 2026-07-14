@@ -244,45 +244,45 @@
 
 .weather-temp-level {
   &--cold {
-    color: var(--ice-color-primary);
+    color: #38bdf8;
   }
 
   &--cool {
-    color: var(--ice-color-success);
+    color: #22c55e;
   }
 
   &--mild {
-    color: var(--ice-color-warning);
+    color: #facc15;
   }
 
   &--warm {
-    color: var(--ice-color-orange);
+    color: #fb923c;
   }
 
   &--hot {
-    color: var(--ice-color-error);
+    color: #ef4444;
   }
 }
 
 .weather-hour-chart__bar.weather-temp-level {
   &--cold {
-    background: linear-gradient(180deg, var(--ice-color-primary-02) 0%, var(--ice-color-primary) 100%);
+    background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 100%);
   }
 
   &--cool {
-    background: linear-gradient(180deg, var(--ice-color-success-02) 0%, var(--ice-color-success) 100%);
+    background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
   }
 
   &--mild {
-    background: linear-gradient(180deg, var(--ice-color-warning-02) 0%, var(--ice-color-warning) 100%);
+    background: linear-gradient(180deg, #fde68a 0%, #facc15 100%);
   }
 
   &--warm {
-    background: linear-gradient(180deg, var(--ice-color-orange-02) 0%, var(--ice-color-orange) 100%);
+    background: linear-gradient(180deg, #fdba74 0%, #f97316 100%);
   }
 
   &--hot {
-    background: linear-gradient(180deg, var(--ice-color-error-02) 0%, var(--ice-color-error) 100%);
+    background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
   }
 }
 
