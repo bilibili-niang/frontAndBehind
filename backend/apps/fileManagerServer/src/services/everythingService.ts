@@ -194,6 +194,43 @@ export class EverythingService {
       throw new Error('Everything 未就绪，请先调用 start()')
     }
 
+    // ES.exe 不支持同时使用扩展名过滤和大小过滤，需要分两步处理
+    const hasSizeFilter = options.minSize !== undefined || options.maxSize !== undefined
+    // 检查是否有扩展名过滤（包括 query 中的 *.ext 模式）
+    const hasExtensionFilter = !!options.extension || (options.query && /^\*\.\w+$/.test(options.query))
+
+    if (hasSizeFilter && hasExtensionFilter) {
+      // 第一步：按扩展名搜索（不带大小过滤）
+      const searchOptions: SearchOptions = { ...options }
+      delete searchOptions.minSize
+      delete searchOptions.maxSize
+
+      const args = this.buildArgs(searchOptions)
+
+      try {
+        const { stdout } = await execFileAsync(this.esPath, args, {
+          timeout: 10000,
+          encoding: 'utf-8'
+        })
+
+        const results = this.parseResults(stdout)
+
+        // 第二步：在代码中按大小过滤（minSize/maxSize 已经是字节单位）
+        return results.filter(file => {
+          if (options.minSize !== undefined && file.size < options.minSize) {
+            return false
+          }
+          if (options.maxSize !== undefined && file.size > options.maxSize) {
+            return false
+          }
+          return true
+        })
+      } catch (error: any) {
+        console.error('[Everything] 搜索失败:', error.message)
+        throw new Error(`Everything 搜索失败: ${error.message}`)
+      }
+    }
+
     const args = this.buildArgs(options)
 
     try {

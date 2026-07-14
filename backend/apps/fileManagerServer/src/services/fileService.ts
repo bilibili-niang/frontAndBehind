@@ -141,12 +141,12 @@ export class FileService {
       searchOptions.extension = options.extensions.join(';')
     }
 
-    // 处理大小过滤
+    // 处理大小过滤（前端传来的值已经是 MB 单位）
     if (options.minSize) {
-      searchOptions.minSize = options.minSize / (1024 * 1024) // 转换为 MB
+      searchOptions.minSize = options.minSize
     }
     if (options.maxSize) {
-      searchOptions.maxSize = options.maxSize / (1024 * 1024) // 转换为 MB
+      searchOptions.maxSize = options.maxSize
     }
 
     // 调用 Everything 搜索
