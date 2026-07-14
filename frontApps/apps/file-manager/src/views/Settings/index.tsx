@@ -8,23 +8,14 @@ import { useIndexingStore } from '@/stores/indexing'
 import { configApi } from '@/api'
 import DatabaseConfigDialog from '@/components/DatabaseConfigDialog/index.vue'
 import RecycleBinConfigContent from './components/RecycleBinConfigContent/index.tsx'
-// Deprecated: 手动索引功能已移除
-// import { openStartIndexDriveModal } from './components/StartIndexDriveModal'
-// import ClearIndexConfirmContent from './components/ClearIndexConfirmContent/index.tsx'
-import ExcludeRuleCard from './components/ExcludeRuleCard/index.tsx'
-import { useCrud } from '@pkg/core'
 import {
   DATABASE_MAINTENANCE_LIMITS,
   FILE_OPEN_COLUMNS,
   FILE_OPEN_VIEWER_LABELS,
   FILE_OPEN_VIEWER_OPTIONS
 } from '@/constants/settings'
-import type { FileOpenConfig, LocalExcludeRule, ExcludeRuleFormPayload, DatabaseStats } from '@/types/settings'
+import type { FileOpenConfig, DatabaseStats } from '@/types/settings'
 import {
-  loadExcludeRules,
-  addExcludeRule,
-  updateExcludeRule,
-  deleteExcludeRule,
   loadFileOpenConfigs,
   updateFileOpenConfig as saveFileOpenConfig
 } from '@/services/settings'
@@ -59,74 +50,6 @@ export default defineComponent({
     // 文件打开配置
     const fileOpenConfigs = ref<FileOpenConfig[]>([])
 
-    // 排除规则
-    const excludeRules = ref<LocalExcludeRule[]>([])
-    const { onCreate: onCreateExcludeRule } = useCrud<ExcludeRuleFormPayload>({
-      title: '排除规则',
-      createTitle: '新增排除规则',
-      width: 720,
-      defaultValue() {
-        return { rule_type: 'directory', pattern: '', description: '', is_regex: false }
-      },
-      schema: {
-        type: 'object',
-        properties: {
-          rule_type: {
-            title: '规则类型',
-            type: 'string',
-            required: true,
-            widget: 'select',
-            config: { options: [{ label: '目录名', value: 'directory' }, { label: '路径模式', value: 'path_pattern' }] }
-          },
-          pattern: { title: '匹配模式', type: 'string', required: true, config: { placeholder: '如: node_modules 或 \\.log$' } },
-          description: { title: '规则描述', type: 'string', config: { placeholder: '描述（可选）' } },
-          is_regex: { title: '匹配选项', type: 'boolean', widget: 'switch', config: { checkedText: '正则', uncheckedText: '普通' } }
-        },
-        required: ['rule_type', 'pattern']
-      } as any
-    })
-
-    // 处理规则启用/禁用
-    const handleToggleEnabled = async (rule: LocalExcludeRule, enabled: boolean) => {
-      const previous = rule.is_enabled
-      rule.is_enabled = enabled
-      try {
-        await updateExcludeRule(rule.id, enabled)
-        message.info('排除规则已更新；如需清理历史索引结果，请执行"强制重新索引"')
-      } catch (error) {
-        rule.is_enabled = previous
-        console.error('Failed to update exclude rule:', error)
-        message.error('更新规则失败')
-      }
-    }
-
-    // 处理规则删除
-    const handleDeleteRule = async (id: number) => {
-      try {
-        await deleteExcludeRule(id)
-        message.success('规则删除成功')
-        message.info('规则变更不会自动清理历史索引；如需生效到存量数据，请执行"强制重新索引"')
-        excludeRules.value = await loadExcludeRules()
-      } catch (error) {
-        console.error('Failed to delete exclude rule:', error)
-        message.error('删除规则失败')
-      }
-    }
-
-    function openAddExcludeRuleDialog() {
-      onCreateExcludeRule(async (value: ExcludeRuleFormPayload) => {
-        try {
-          await addExcludeRule(value)
-          message.info('规则已新增；如需清理历史索引结果，请执行"强制重新索引"')
-          excludeRules.value = await loadExcludeRules()
-          return { code: 200, data: value, msg: '规则添加成功' }
-        } catch (error) {
-          console.error('Failed to add exclude rule:', error)
-          throw error as Error
-        }
-      })
-    }
-
     // 生命周期
     onMounted(async () => {
       await ensureExtendedThemeStyles()
@@ -137,12 +60,6 @@ export default defineComponent({
       }
 
       await loadFileCount()
-      try {
-        excludeRules.value = await loadExcludeRules()
-      } catch (error) {
-        console.error('Failed to load exclude rules:', error)
-        message.error('加载排除规则失败')
-      }
       await refreshDatabaseStats()
     })
 
@@ -247,19 +164,6 @@ export default defineComponent({
     return () => (
       <div class="settings-container">
         <Card class="settings-card" bordered={false}>
-          {/* 索引排除规则 */}
-          <div class="settings-section">
-            <ExcludeRuleCard
-              rules={excludeRules.value}
-              maxDisplay={10}
-              onAdd={openAddExcludeRuleDialog}
-              onToggleEnabled={handleToggleEnabled}
-              onDelete={handleDeleteRule}
-            />
-          </div>
-
-          <Divider />
-
           {/* 垃圾桶设置 */}
           <div class="settings-section">
             <h3 class="settings-section-title">垃圾桶设置</h3>
