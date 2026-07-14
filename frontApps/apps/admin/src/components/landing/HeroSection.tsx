@@ -5,6 +5,11 @@ import { useLoginGuard } from '@pkg/core'
 import { jumpCreateResume, jumpWelcome } from '@/router/jump'
 import './HeroSection.scss'
 
+/**
+ * 3D汽车展示页面路由路径
+ */
+const CAR_3D_ROUTE = '/car3d'
+
 export default defineComponent({
   name: 'HeroSection',
   setup() {
@@ -13,6 +18,10 @@ export default defineComponent({
 
     const goToWeather = () => {
       router.push('/weather')
+    }
+
+    const goToCar3D = () => {
+      router.push(CAR_3D_ROUTE)
     }
 
     return () => (
@@ -43,6 +52,12 @@ export default defineComponent({
                 onClick={goToWeather}
               >
                 天气预报
+              </Button>
+              <Button
+                size="large"
+                onClick={goToCar3D}
+              >
+                3D汽车展示
               </Button>
             </div>
           </div>
