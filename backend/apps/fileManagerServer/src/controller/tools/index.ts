@@ -141,8 +141,8 @@ class ToolsController {
   @routeConfig({ method: 'post', path: '/config/countdowns', summary: '新增倒计时', tags: ['tools'] })
   @body(z.object({
     title: z.string(),
-    date: z.string().optional(),
-    time: z.string().optional(),
+    date: z.string().optional().nullable(),
+    time: z.string().optional().nullable(),
     repeat: z.string().optional()
   }))
   @responses(OkRes)
