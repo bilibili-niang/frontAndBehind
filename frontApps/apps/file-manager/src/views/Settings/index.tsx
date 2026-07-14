@@ -1,6 +1,6 @@
 import './index.scss'
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
-import { Card, Descriptions, DescriptionsItem, Divider, Checkbox, Select, SelectOption, Table, TableColumnType, Tag, Flex, Button, message } from '@pkg/ui'
+import { Card, Descriptions, DescriptionsItem, Divider, Select, SelectOption, Table, TableColumnType, Tag, Flex, Button, message } from '@pkg/ui'
 import { Icon } from '@pkg/ui'
 import { ensureExtendedThemeStyles } from '@/styles/global-styles'
 import { useConfigStore } from '@/stores/config'
@@ -14,7 +14,6 @@ import RecycleBinConfigContent from './components/RecycleBinConfigContent/index.
 import ExcludeRuleCard from './components/ExcludeRuleCard/index.tsx'
 import { useCrud } from '@pkg/core'
 import {
-  SCHEDULE_OPTIONS,
   DATABASE_MAINTENANCE_LIMITS,
   FILE_OPEN_COLUMNS,
   FILE_OPEN_VIEWER_LABELS,
@@ -39,11 +38,10 @@ export default defineComponent({
     // 配置状态
     const config = ref({
       mysql: { host: 'localhost', port: 3306, username: '', password: '', database: 'file_manager' },
-      indexing: { excludeC: true, excludeNodeModules: true, lastIndexed: null as string | null, schedule: '0 2 * * *' },
+      indexing: { excludeC: true, excludeNodeModules: true, lastIndexed: null as string | null },
       paths: { recycleBinPath: '' }
     })
 
-    const enableSchedule = ref(false)
     const showConfigDialog = ref(false)
     // Deprecated: 手动索引功能已移除
     // const showClearIndexDialog = ref(false)
@@ -136,7 +134,6 @@ export default defineComponent({
       if (configStore.config) {
         config.value = { ...configStore.config }
         if (!config.value.paths) config.value.paths = { recycleBinPath: '' }
-        enableSchedule.value = !!config.value.indexing.schedule
       }
 
       await loadFileCount()
@@ -200,7 +197,6 @@ export default defineComponent({
 
     async function saveSettings() {
       try {
-        if (!enableSchedule.value) config.value.indexing.schedule = ''
         const plainConfig = JSON.parse(JSON.stringify(config.value))
         await configStore.saveConfig(plainConfig)
         message.success('设置已保存！')
@@ -268,21 +264,6 @@ export default defineComponent({
           <div class="settings-section">
             <h3 class="settings-section-title">垃圾桶设置</h3>
             <RecycleBinConfigContent v-model={config.value.paths.recycleBinPath} />
-          </div>
-
-          <Divider />
-
-          {/* 定时索引 */}
-          <div class="settings-section">
-            <h3 class="settings-section-title">定时索引</h3>
-            <Checkbox v-model:checked={enableSchedule.value}>启用定时索引</Checkbox>
-            {enableSchedule.value && (
-              <Select v-model:value={config.value.indexing.schedule} class="schedule-select">
-                {SCHEDULE_OPTIONS.map((option) => (
-                  <SelectOption key={option.value} value={option.value}>{option.label}</SelectOption>
-                ))}
-              </Select>
-            )}
           </div>
 
           <Divider />
