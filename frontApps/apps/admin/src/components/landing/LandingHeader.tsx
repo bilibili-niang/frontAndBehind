@@ -44,9 +44,9 @@ export default defineComponent({
             <button class="landing-header__nav-item" onClick={goToWeather}>
               天气预报
             </button>
-            <button class="landing-header__nav-item" onClick={goToCar3D}>
+            {/* <button class="landing-header__nav-item" onClick={goToCar3D}>
               3D汽车展示
-            </button>
+            </button> */}
           </nav>
 
           {/* User area */}
