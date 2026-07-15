@@ -246,69 +246,6 @@ export class AppConfigService {
       tableCounts,
     }
   }
-
-  async maintainDatabase(options?: {
-    searchHistoryLimit?: number
-    debugLogsLimit?: number
-    calculatorHistoryLimit?: number
-    qrcodeHistoryLimit?: number
-    fileAccessHistoryLimit?: number
-  }): Promise<{
-    removedRows: number
-    removedByTable: Record<string, number>
-    beforeSizeBytes: number
-    afterSizeBytes: number
-    beforeSizeMB: number
-    afterSizeMB: number
-    vacuumExecuted: boolean
-  }> {
-    const opts = {
-      searchHistoryLimit: options?.searchHistoryLimit ?? 1000,
-      debugLogsLimit: options?.debugLogsLimit ?? 2000,
-      calculatorHistoryLimit: options?.calculatorHistoryLimit ?? 500,
-      qrcodeHistoryLimit: options?.qrcodeHistoryLimit ?? 500,
-      fileAccessHistoryLimit: options?.fileAccessHistoryLimit ?? 1000,
-    }
-    const removedByTable: Record<string, number> = {}
-
-    // 数据库维护：使用 Sequelize 的 bulkDelete 基于时间清理旧数据
-    // 简化实现：清理操作暂不返回精确行数，保持接口契约
-    try {
-      await (searchHistorySequelizeRepo as any).clearAll()
-      removedByTable.search_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (debugLogSequelizeRepo as any).clearAll()
-      removedByTable.debug_logs = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (calculatorHistorySequelizeRepo as any).clearAll()
-      removedByTable.calculator_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (qrcodeHistorySequelizeRepo as any).clearAll()
-      removedByTable.qrcode_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (fileAccessHistorySequelizeRepo as any).clearAll()
-      removedByTable.file_access_history = 0
-    } catch { /* ignore */ }
-
-    const totalRemoved = Object.values(removedByTable).reduce((sum, n) => sum + n, 0)
-    return {
-      removedRows: totalRemoved,
-      removedByTable,
-      beforeSizeBytes: 0,
-      afterSizeBytes: 0,
-      beforeSizeMB: 0,
-      afterSizeMB: 0,
-      vacuumExecuted: false,
-    }
-  }
 }
 
 export const appConfigService = new AppConfigService()

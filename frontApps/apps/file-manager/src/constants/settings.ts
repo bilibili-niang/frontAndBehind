@@ -6,15 +6,6 @@ export const SCHEDULE_OPTIONS = [
   { label: '每天晚上 8 点', value: '0 20 * * *' }
 ] as const
 
-export const DATABASE_MAINTENANCE_LIMITS = {
-  searchHistoryLimit: 1000,
-  debugLogsLimit: 2000,
-  calculatorHistoryLimit: 500,
-  qrcodeHistoryLimit: 500,
-  fileAccessHistoryLimit: 1000,
-  vacuum: true
-} as const
-
 export const FILE_OPEN_VIEWER_LABELS = {
   editor: '文本编辑器',
   image: '图片查看器',
