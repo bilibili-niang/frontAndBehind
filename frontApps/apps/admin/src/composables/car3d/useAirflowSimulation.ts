@@ -2,7 +2,7 @@
  * 气流模拟系统
  */
 
-import { ref, watch, type Ref, onBeforeUnmount } from 'vue'
+import { shallowRef, watch, type Ref, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { AirflowState, ParticleDensity } from '@/types/car3d'
 
@@ -15,10 +15,10 @@ export interface UseAirflowSimulationOptions {
 export function useAirflowSimulation(options: UseAirflowSimulationOptions) {
   const { scene, airflow, carGroup } = options
 
-  // 粒子系统
-  const particles = ref<THREE.Points | null>(null)
-  const particleGeometry = ref<THREE.BufferGeometry | null>(null)
-  const particleMaterial = ref<THREE.PointsMaterial | null>(null)
+  // 粒子系统（Three.js 对象使用 shallowRef 避免 Proxy 破坏）
+  const particles = shallowRef<THREE.Points | null>(null)
+  const particleGeometry = shallowRef<THREE.BufferGeometry | null>(null)
+  const particleMaterial = shallowRef<THREE.PointsMaterial | null>(null)
 
   // 动画帧ID
   let animationFrameId: number | null = null
@@ -139,7 +139,7 @@ export function useAirflowSimulation(options: UseAirflowSimulationOptions) {
 
   // 动画循环
   const animate = () => {
-    if (airflow.value.enabled) {
+    if (airflow.value?.enabled) {
       updateParticles()
     }
     animationFrameId = requestAnimationFrame(animate)

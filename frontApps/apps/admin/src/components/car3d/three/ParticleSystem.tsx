@@ -2,7 +2,7 @@
  * 粒子系统组件
  */
 
-import { defineComponent, inject, type Ref, watch, onBeforeUnmount } from 'vue'
+import { defineComponent, inject, toRef, type Ref, watch, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import { useInteractionStore, useCarStore } from '@/stores/car3d'
 import { useAirflowSimulation } from '@/composables/car3d'
@@ -24,8 +24,8 @@ export default defineComponent({
     // 初始化气流模拟
     const { particles, createParticleSystem, removeParticles, dispose } = useAirflowSimulation({
       scene,
-      airflow: interactionStore.airflow as any,
-      carGroup: carStore.currentCar as any // 这里需要传递carGroup，暂时用currentCar
+      airflow: toRef(interactionStore, 'airflow'),
+      carGroup: carStore.currentCar as any
     })
 
     // 清理

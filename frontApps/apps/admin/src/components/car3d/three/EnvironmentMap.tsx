@@ -2,7 +2,7 @@
  * 环境贴图组件
  */
 
-import { defineComponent, inject, type Ref, watch, onMounted } from 'vue'
+import { defineComponent, inject, toRef, type Ref, watch, onMounted } from 'vue'
 import * as THREE from 'three'
 import { useSceneStore } from '@/stores/car3d'
 import { useEnvironment } from '@/composables/car3d'
@@ -24,14 +24,14 @@ export default defineComponent({
     const { environmentConfigs, updateEnvironment, getEnvironmentConfig, getAllEnvironmentConfigs } =
       useEnvironment({
         scene,
-        environment: sceneStore.environment as any
+        environment: toRef(sceneStore, 'environment')
       })
 
     // 监听环境变化
     watch(
       () => sceneStore.environment,
       (newEnv) => {
-        updateEnvironment(newEnv)
+        if (newEnv) updateEnvironment(newEnv)
       },
       { immediate: true }
     )
