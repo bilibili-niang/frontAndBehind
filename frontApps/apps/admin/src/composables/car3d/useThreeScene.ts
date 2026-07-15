@@ -2,7 +2,7 @@
  * Three.js 场景初始化和管理
  */
 
-import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
+import { shallowRef, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { useSceneStore } from '@/stores/car3d'
@@ -26,12 +26,12 @@ export function useThreeScene(options: UseThreeSceneOptions) {
 
   const sceneStore = useSceneStore()
 
-  // Three.js 核心对象
-  const scene = ref<THREE.Scene | null>(null)
-  const camera = ref<THREE.PerspectiveCamera | null>(null)
-  const renderer = ref<THREE.WebGLRenderer | null>(null)
-  const controls = ref<OrbitControls | null>(null)
-  const clock = ref<THREE.Clock | null>(null)
+  // Three.js 核心对象（使用 shallowRef 避免 Vue 响应式代理破坏 Three.js 内部属性）
+  const scene = shallowRef<THREE.Scene | null>(null)
+  const camera = shallowRef<THREE.PerspectiveCamera | null>(null)
+  const renderer = shallowRef<THREE.WebGLRenderer | null>(null)
+  const controls = shallowRef<OrbitControls | null>(null)
+  const clock = shallowRef<THREE.Clock | null>(null)
 
   // 动画帧ID
   let animationFrameId: number | null = null

@@ -4,6 +4,9 @@
 
 import type { CarModel } from '@/types/car3d'
 
+/** 基础路径，适配 Vite base 配置 */
+const base = import.meta.env.BASE_URL || '/'
+
 /** Mock车型数据 */
 export const mockCarModels: CarModel[] = [
   {
@@ -15,9 +18,9 @@ export const mockCarModels: CarModel[] = [
     slogan: '驭风而行，定义未来',
     basePrice: 358000,
     currency: 'CNY',
-    thumbnail: '/images/cars/sedan-thumb.jpg',
-    modelPath: '/models/sedan-luxury.glb',
-    modelLowPath: '/models/sedan-luxury-low.glb',
+    thumbnail: `${base}images/cars/sedan-thumb.jpg`,
+    modelPath: `${base}models/sedan-luxury.glb`,
+    modelLowPath: `${base}models/sedan-luxury-low.glb`,
     specs: {
       dimensions: {
         length: 5020,
@@ -90,8 +93,8 @@ export const mockCarModels: CarModel[] = [
     slogan: '探索无界，驾驭从容',
     basePrice: 428000,
     currency: 'CNY',
-    thumbnail: '/images/cars/suv-thumb.jpg',
-    modelPath: '/models/suv-premium.glb',
+    thumbnail: `${base}images/cars/suv-thumb.jpg`,
+    modelPath: `${base}models/suv-premium.glb`,
     specs: {
       dimensions: {
         length: 4900,
@@ -155,8 +158,8 @@ export const mockCarModels: CarModel[] = [
     slogan: '速度与激情，一触即发',
     basePrice: 588000,
     currency: 'CNY',
-    thumbnail: '/images/cars/sport-thumb.jpg',
-    modelPath: '/models/sport-gt.glb',
+    thumbnail: `${base}images/cars/sport-thumb.jpg`,
+    modelPath: `${base}models/sport-gt.glb`,
     specs: {
       dimensions: {
         length: 4680,

@@ -1,28 +1,13 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
-import { useRouter } from 'vue-router'
 import { useLoginGuard } from '@pkg/core'
-import { jumpCreateResume, jumpWelcome } from '@/router/jump'
+import { jumpCreateResume } from '@/router/jump'
 import './HeroSection.scss'
-
-/**
- * 3D汽车展示页面路由路径
- */
-const CAR_3D_ROUTE = '/car3d'
 
 export default defineComponent({
   name: 'HeroSection',
   setup() {
-    const router = useRouter()
     const { requireLogin } = useLoginGuard()
-
-    const goToWeather = () => {
-      router.push('/weather')
-    }
-
-    const goToCar3D = () => {
-      router.push(CAR_3D_ROUTE)
-    }
 
     return () => (
       <section class="hero-section">
@@ -40,24 +25,6 @@ export default defineComponent({
                 onClick={() => requireLogin(() => jumpCreateResume())}
               >
                 开始制作简历
-              </Button>
-              <Button
-                size="large"
-                onClick={() => requireLogin(() => jumpWelcome())}
-              >
-                进入管理后台
-              </Button>
-              <Button
-                size="large"
-                onClick={goToWeather}
-              >
-                天气预报
-              </Button>
-              <Button
-                size="large"
-                onClick={goToCar3D}
-              >
-                3D汽车展示
               </Button>
             </div>
           </div>
