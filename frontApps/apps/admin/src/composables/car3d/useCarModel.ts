@@ -2,7 +2,7 @@
  * 汽车模型加载和管理
  */
 
-import { ref, watch, type Ref } from 'vue'
+import { ref, shallowRef, watch, type Ref } from 'vue'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
@@ -21,9 +21,9 @@ export function useCarModel(options: UseCarModelOptions) {
 
   const sceneStore = useSceneStore()
 
-  // 模型相关
-  const carGroup = ref<THREE.Group | null>(null)
-  const carBodyMeshes = ref<THREE.Mesh[]>([])
+  // 模型相关（Three.js 对象使用 shallowRef 避免 Proxy 破坏）
+  const carGroup = shallowRef<THREE.Group | null>(null)
+  const carBodyMeshes = shallowRef<THREE.Mesh[]>([])
   const isLoading = ref(false)
   const loadingProgress = ref(0)
 
@@ -74,6 +74,7 @@ export function useCarModel(options: UseCarModelOptions) {
       carGroup.value.add(gltf.scene)
 
       // 设置模型属性
+      const meshes: THREE.Mesh[] = []
       gltf.scene.traverse((child: THREE.Object3D) => {
         if (child instanceof THREE.Mesh) {
           child.castShadow = true
@@ -81,10 +82,11 @@ export function useCarModel(options: UseCarModelOptions) {
 
           // 收集车身网格（用于颜色切换）
           if (child.name.includes('body') || child.name.includes('Body')) {
-            carBodyMeshes.value.push(child)
+            meshes.push(child)
           }
         }
       })
+      carBodyMeshes.value = meshes
 
       // 添加到场景
       scene.value.add(carGroup.value)

@@ -77,11 +77,12 @@ export default defineComponent({
 
         {/* 3D画布 */}
         <div class="car3d-view__canvas">
-          <ThreeCanvas />
-          <CarModel />
-          <EnvironmentMap />
-          <ParticleSystem />
-          <HotspotMarker />
+          <ThreeCanvas>
+            <CarModel />
+            <EnvironmentMap />
+            <ParticleSystem />
+            <HotspotMarker />
+          </ThreeCanvas>
         </div>
 
         {/* 环境切换器 */}

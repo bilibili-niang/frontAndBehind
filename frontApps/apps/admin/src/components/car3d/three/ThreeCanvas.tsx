@@ -9,7 +9,7 @@ import './ThreeCanvas.scss'
 
 export default defineComponent({
   name: 'ThreeCanvas',
-  setup() {
+  setup(props, { slots }) {
     const containerRef = ref<HTMLElement | null>(null)
     const sceneStore = useSceneStore()
 
@@ -58,6 +58,7 @@ export default defineComponent({
 
     return () => (
       <div ref={containerRef} class="three-canvas">
+        {slots.default?.()}
         {sceneStore.isLoading && (
           <div class="three-canvas__loading">
             <div class="three-canvas__loading-content">

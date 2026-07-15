@@ -2,7 +2,7 @@
  * 汽车模型组件
  */
 
-import { defineComponent, inject, type Ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { defineComponent, inject, toRef, type Ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import { useCarStore, useSceneStore, useInteractionStore } from '@/stores/car3d'
 import { useCarModel, useDoorAnimation, useLightControl } from '@/composables/car3d'
@@ -36,8 +36,8 @@ export default defineComponent({
       disposeModel
     } = useCarModel({
       scene,
-      car: carStore.currentCar as any,
-      selectedColor: carStore.selectedColor as any
+      car: toRef(carStore, 'currentCar'),
+      selectedColor: toRef(carStore, 'selectedColor')
     })
 
     // 初始化车门动画
