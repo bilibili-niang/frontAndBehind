@@ -375,33 +375,5 @@ export const configApi = {
     }
   }> {
     return request({ path: '/api/config/database/stats' })
-  },
-
-  /**
-   * 数据库维护（清理历史 + 压缩）
-   */
-  async maintainDatabase(payload?: {
-    searchHistoryLimit?: number
-    debugLogsLimit?: number
-    calculatorHistoryLimit?: number
-    qrcodeHistoryLimit?: number
-    fileAccessHistoryLimit?: number
-    vacuum?: boolean
-  }): Promise<{
-    success: boolean
-    result: {
-      removedRows: number
-      removedByTable: Record<string, number>
-      beforeSizeMB: number
-      afterSizeMB: number
-      vacuumExecuted: boolean
-    }
-    message: string
-  }> {
-    return request({
-      path: '/api/config/database/maintain',
-      method: 'POST',
-      body: payload || {}
-    })
   }
 }
