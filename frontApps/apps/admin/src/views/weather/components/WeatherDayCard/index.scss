@@ -67,7 +67,7 @@
     justify-content: center;
     width: 76px;
     height: 76px;
-    background: color-mix(in srgb, var(--ice-color-primary-50) 60%, transparent);
+    background: color-mix(in srgb, var(--ice-color-bg-200) 85%, var(--ice-color-primary-01));
     border-radius: $radius-xl;
   }
 
@@ -140,8 +140,8 @@
     transition: all $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
-      background: var(--ice-color-primary-50);
-      border-color: var(--ice-color-primary-300);
+      background: var(--ui-bg-hover);
+      border-color: var(--ice-color-primary);
     }
   }
 
