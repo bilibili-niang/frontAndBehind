@@ -3,7 +3,7 @@
     <div class="app-layout">
       <!-- 顶部导航栏（Electron 环境） -->
       <header v-if="isElectronEnv" class="app-header">
-        <div class="app-header__left">
+        <div class="app-header-left">
           <!-- 标签页选择器 -->
           <a-dropdown :trigger="['click']">
             <Button type="text" class="tab-selector-btn">
@@ -25,7 +25,7 @@
             </template>
           </a-dropdown>
         </div>
-        <div class="app-header__right">
+        <div class="app-header-right">
           <Button type="text" @click="toggleTheme" :title="themeStore.themeName">
             <template #icon>
               <component :is="themeIcon" />
@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ConfigProvider, Icon, theme } from '@pkg/ui'
 import { DownOutlined, SunOutlined, MoonOutlined } from '@ant-design/icons-vue'
 import { useThemeManager } from '@/composables/useThemeManager'
@@ -93,9 +93,26 @@ const activeTabInfo = computed(() => {
   return props.tabOptions.find(t => t.value === activeTab.value)
 })
 
+/**
+ * 运行时读取 --ice-color-primary CSS 变量
+ * 避免硬编码 hex，确保主题切换时自动跟随
+ */
+const cssVarPrimary = ref('')
+
+function readPrimaryColorVar() {
+  if (typeof window === 'undefined') return ''
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue('--ice-color-primary')
+    .trim()
+}
+
+onMounted(() => {
+  cssVarPrimary.value = readPrimaryColorVar() || '#3b82f6'
+})
+
 const themeConfig = computed(() => ({
   token: {
-    colorPrimary: '#1976d2',
+    colorPrimary: cssVarPrimary.value,
   },
   algorithm: themeStore.isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
 }))

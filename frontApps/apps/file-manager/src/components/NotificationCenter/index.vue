@@ -169,7 +169,7 @@ function handlePageChange(page: number) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  border-bottom: 1px solid var(--color-border-base);
   flex-shrink: 0;
 }
 
@@ -189,7 +189,7 @@ function handlePageChange(page: number) {
   align-items: center;
   justify-content: center;
   padding: 32px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   flex: 1;
 }
 
@@ -200,76 +200,76 @@ function handlePageChange(page: number) {
 
 .notification-item {
   display: flex;
-  padding: 8px 10px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--color-border-split);
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s cubic-bezier(0, 0, 0.2, 1);
 
   &:hover {
-    background-color: rgba(128, 128, 128, 0.05);
+    background-color: var(--ui-bg-hover);
   }
 
-  &--unread {
-    background-color: rgba(25, 118, 210, 0.04);
+  &.notification-item-unread {
+    background-color: var(--ice-color-primary-01);
 
     &:hover {
-      background-color: rgba(25, 118, 210, 0.08);
+      background-color: var(--ice-color-primary-02);
     }
   }
 }
 
-.notification-item__indicator {
+.notification-item-indicator {
   width: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   margin-right: 8px;
   flex-shrink: 0;
 
-  .notification-item--success & { background-color: #52c41a; }
-  .notification-item--warning & { background-color: #faad14; }
-  .notification-item--error & { background-color: #ff4d4f; }
-  .notification-item--info & { background-color: #1677ff; }
+  .notification-item-success & { background-color: #52c41a; }
+  .notification-item-warning & { background-color: #faad14; }
+  .notification-item-error & { background-color: var(--ice-color-danger); }
+  .notification-item-info & { background-color: var(--ice-color-primary); }
 }
 
-.notification-item__content {
+.notification-item-content {
   flex: 1;
   min-width: 0;
 }
 
-.notification-item__header {
+.notification-item-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
 }
 
-.notification-item__title {
-  font-size: 13px;
+.notification-item-title {
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
   word-break: break-all;
 }
 
-.notification-item__level {
+.notification-item-level {
   flex-shrink: 0;
 }
 
-.notification-item__summary {
-	font-size: 12px;
-	color: var(--text-secondary-color);
-	margin-top: 4px;
+.notification-item-summary {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: calc(4px);
 }
 
-.notification-item__time {
-	font-size: 11px;
-	color: var(--text-tertiary-color);
-	margin-top: 4px;
+.notification-item-time {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  margin-top: calc(4px);
 }
 
-.notification-item__detail {
-  margin-top: 10px;
-  padding: 10px;
-  background-color: rgba(128, 128, 128, 0.04);
-  border-radius: 4px;
+.notification-item-detail {
+  margin-top: 8px;
+  padding: 8px;
+  background-color: var(--ui-bg-hover);
+  border-radius: var(--radius-sm);
   max-height: 300px;
   overflow-y: auto;
 }
@@ -283,10 +283,10 @@ function handlePageChange(page: number) {
 }
 
 .detail-title {
-	font-size: 12px;
-	font-weight: 600;
-	margin-bottom: 6px;
-	color: var(--text-secondary-color);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
 }
 
 .detail-row {
@@ -306,14 +306,14 @@ function handlePageChange(page: number) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 0;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+  border-bottom: 1px solid var(--color-border-split);
 }
 
 .detail-error-id {
   flex-shrink: 0;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   min-width: 50px;
 }
 
@@ -329,13 +329,13 @@ function handlePageChange(page: number) {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  padding: 8px 8px;
+  border-top: 1px solid var(--color-border-base);
   flex-shrink: 0;
 }
 
 .pagination-info {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 </style>

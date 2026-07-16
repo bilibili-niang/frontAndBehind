@@ -1,306 +1,11 @@
-// ==================== SuperUtils 设计令牌系统 ====================
-// 版本: 1.0.0
-// 日期: 2026-04-11
-// 用途: 统一项目所有UI组件的设计规范
+// ==================== 设计令牌 - 仅保留工具 mixin ====================
+// 所有颜色/间距/字号/圆角/阴影 统一从 @pkg/styles 提供的 CSS 变量取值
+// 本文件不再定义 Sass 变量，避免与项目变量系统冲突
 
-// ==================== 间距系统(Spacing Scale) ====================
-// 基于4px基准网格,确保视觉节奏一致
-
-$spacing-unit: 4px;
-
-$spacing-xs: $spacing-unit;       // 4px   - 极小间距
-$spacing-sm: $spacing-unit * 2;   // 8px   - 小间距
-$spacing-md: $spacing-unit * 3;   // 12px  - 中等间距
-$spacing-lg: $spacing-unit * 4;   // 16px  - 标准间距
-$spacing-xl: $spacing-unit * 6;   // 24px  - 大间距
-$spacing-xxl: $spacing-unit * 8;  // 32px  - 超大间距
-$spacing-xxxl: $spacing-unit * 12; // 48px - 特大间距
-
-// ==================== 字体系统(Typography Scale) ====================
-// 确保层级清晰,可读性良好
-
-$font-family-base: 'Roboto', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-$font-family-mono: 'Consolas', 'Monaco', 'Courier New', monospace;
-$font-family-number: 'Roboto Mono', monospace;
-
-// 字体大小
-$font-size-xs: 11px;    // 辅助文字(版权、提示)
-$font-size-sm: 13px;    // 次要文字(描述、标签)
-$font-size-base: 14px;  // 正文(内容、列表项)
-$font-size-md: 16px;    // 小标题(卡片标题)
-$font-size-lg: 18px;    // 中标题(区块标题)
-$font-size-xl: 20px;    // 大标题(页面标题)
-$font-size-xxl: 24px;   // 特大标题(弹窗标题)
-$font-size-display: 32px; // 展示型文字(欢迎页)
-
-// 字重
-$font-weight-light: 300;
-$font-weight-normal: 400;
-$font-weight-medium: 500;
-$font-weight-semibold: 600;
-$font-weight-bold: 700;
-
-// 行高
-$line-height-tight: 1.25;
-$line-height-base: 1.5;
-$line-height-relaxed: 1.75;
-
-// 字母间距
-$letter-spacing-tight: -0.02em;
-$letter-spacing-normal: 0;
-$letter-spacing-wide: 0.05em;
-
-// ==================== 颜色系统(Color Palette) ====================
-
-// 主色调(Primary) - 蓝色系
-$color-primary: #1976D2;
-$color-primary-light: #42A5F5;
-$color-primary-dark: #1565C0;
-$color-primary-rgb: 25, 118, 210;
-
-// 主色调透明度变体
-$color-primary-alpha-08: rgba(25, 118, 210, 0.08);
-$color-primary-alpha-12: rgba(25, 118, 210, 0.12);
-$color-primary-alpha-30: rgba(25, 118, 210, 0.30);
-
-// 中性色(Neutral) - 暗色主题背景
-$color-bg-primary: #121212;       // 主背景
-$color-bg-secondary: #1E1E1E;     // 次级背景(卡片)
-$color-bg-tertiary: #2D2D2D;      // 三级背景(输入框)
-$color-surface: #FFFFFF;          // 表面色(亮色元素)
-
-// 文字颜色(Text Colors)
-$text-color-primary: rgba(255, 255, 255, 0.95);     // 主要文字
-$text-color-secondary: rgba(255, 255, 255, 0.7);   // 次要文字
-$text-color-disabled: rgba(255, 255, 255, 0.38);   // 禁用文字
-$text-color-hint: rgba(255, 255, 255, 0.5);        // 提示文字
-
-// 边框和分隔线(Border & Divider)
-$border-color: rgba(255, 255, 255, 0.12);
-$divider-color: rgba(255, 255, 255, 0.08);
-$border-width: 1px;
-
-// 功能色(Semantic Colors)
-$color-success: #4CAF50;
-$color-success-light: #81C784;
-$color-warning: #FF9800;
-$color-warning-light:FFB74D;
-$color-error: #F44336;
-$color-error-light: #EF5350;
-$color-info: #2196F3;
-$color-info-light: #64B5F6;
-
-// 渐变色(Gradients)
-$gradient-primary: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
-$gradient-success: linear-gradient(135deg, $color-success 0%, #388E3C 100%);
-$gradient-warning: linear-gradient(135deg, $color-warning 0%, #F57C00 100%);
-$gradient-error: linear-gradient(135deg, $color-error 0%, #D32F2F 100%);
-
-// ==================== 圆角系统(Border Radius) ====================
-// 保持一致性,避免过于圆润或尖锐
-
-$radius-none: 0;
-$radius-xs: 2px;
-$radius-sm: 4px;
-$radius-md: 8px;
-$radius-lg: 12px;
-$radius-xl: 16px;
-$radius-xxl: 24px;
-$radius-full: 9999px; // 圆形/药丸形
-
-// 组件特定圆角
-$radius-button: $radius-sm;      // 按钮
-$radius-input: $radius-sm;       // 输入框
-$radius-card: $radius-md;        // 卡片
-$radius-dialog: $radius-lg;      // 对话框
-$radius-chip: $radius-full;      // 标签/徽章
-$radius-avatar: $radius-full;    // 头像
-
-// ==================== 阴影系统(Box Shadows) ====================
-// 营造层次感和深度
-
-$shadow-none: none;
-$shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);           // 极淡阴影
-$shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 
-           0 1px 2px rgba(0, 0, 0, 0.06);             // 小阴影
-$shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1), 
-           0 2px 4px rgba(0, 0, 0, 0.06);             // 中阴影(默认卡片)
-$shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 
-           0 4px 6px rgba(0, 0, 0, 0.05);             // 大阴影(悬浮卡片)
-$shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 
-           0 10px 10px rgba(0, 0, 0, 0.04);           // 超大阴影(弹窗)
-
-// 功能性阴影
-$shadow-focus: 0 0 0 3px rgba($color-primary, 0.3);  // 聚焦环
-$shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.1);     // 内阴影
-
-// ==================== 图标尺寸系统(Icon Sizes) ====================
-// 确保图标大小统一且符合使用场景
-
-$icon-size-xs: 14px;   // 极小图标(行内)
-$icon-size-sm: 18px;   // 小图标(按钮内)
-$icon-size-md: 20px;   // 中图标(列表项前缀)
-$icon-size-lg: 24px;   // 大图标(导航)
-$icon-size-xl: 28px;   // 超大图标(功能入口)
-$icon-size-xxl: 36px;  // 特大图标(空状态)
-$icon-size-display: 48px; // 展示型图标(欢迎页)
-
-// ==================== 过渡动画系统(Transitions) ====================
-// 统一动画时长和缓动函数
-
-// 时长(Duration)
-$duration-fast: 150ms;   // 快速(微交互)
-$duration-normal: 250ms; // 正常(状态切换)
-$duration-slow: 350ms;   // 慢速(页面切换)
-$duration-enter: 400ms;  // 进入动画
-$duration-exit: 200ms;   // 退出动画
-
-// 缓动函数(Easing)
-$ease-default: cubic-bezier(0.4, 0, 0.2, 1);        // 默认(Material Design)
-$ease-in: cubic-bezier(0.4, 0, 1, 1);               // 进入
-$ease-out: cubic-bezier(0, 0, 0.2, 1);              // 退出
-$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);         // 进出
-$ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55); // 弹跳
-$ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275); // 弹簧
-
-// 组合过渡(常用快捷方式)
-$transition-fast: all $duration-fast $ease-default;
-$transition-normal: all $duration-normal $ease-default;
-$transition-slow: all $duration-slow $ease-default;
-
-// ==================== Z-index层级系统 ====================
-// 明确层级关系,避免z-index混乱
-
-$z-index-dropdown: 1000;      // 下拉菜单
-$z-index-sticky: 1020;        // 吸附定位
-$z-index-fixed: 1030;         // 固定定位
-$z-index-modal-backdrop: 1040; // 弹窗背景
-$z-index-modal: 1050;         // 弹窗内容
-$z-index-popover: 1060;       // 气泡卡片
-$z-index-tooltip: 1070;       // 工具提示
-$z-index-toast: 1080;         // 轻提示
-$z-index-maximum: 9999;       // 最高层级(调试工具等)
-
-// ==================== 断点系统(Breakpoints) ====================
-// 响应式设计的参考点
-
-$breakpoint-xs: 0;
-$breakpoint-sm: 600px;
-$breakpoint-md: 960px;
-$breakpoint-lg: 1280px;
-$breakpoint-xl: 1920px;
-
-// ==================== 组件特定样式变量 ====================
-// 各类组件的专用尺寸和样式
-
-// 卡片(Card)
-$card-padding: $spacing-lg;          // 16px
-$card-border-radius: $radius-md;     // 8px
-$card-shadow: $shadow-md;
-$card-hover-shadow: $shadow-lg;
-
-// 列表(List)
-$list-item-height: 48px;            // 标准列表项高度
-$list-item-padding-y: $spacing-sm;  // 8px
-$list-item-padding-x: $spacing-md;  // 12px
-$list-item-min-height: 48px;
-
-// 按钮(Button)
-$button-height-sm: 32px;
-$button-height-md: 40px;
-$button-height-lg: 48px;
-$button-padding-x: $spacing-lg;    // 16px
-$button-padding-y: $spacing-sm;    // 8px
-$button-border-radius: $radius-sm; // 4px
-$button-icon-size: $spacing-xl;    // 24px
-
-// 输入框(Input/InputField)
-$input-padding: $spacing-sm $spacing-md;  // 8px 16px
-$input-height: 40px;
-$input-border-radius: $radius-sm;         // 4px
-$input-border-color: $border-color;
-$input-focus-ring: $shadow-focus;
-$input-label-font-size: $font-size-sm;    // 13px
-
-// 表格(Table/DataTable)
-$table-cell-padding: $spacing-md;        // 12px
-$table-header-bg: rgba(255, 255, 255, 0.04);
-$table-header-font-size: $font-size-sm;  // 13px
-$table-header-font-weight: $font-weight-medium;
-$table-row-hover-bg: rgba(255, 255, 255, 0.06);
-$table-border-radius: $radius-card;
-$table-action-btn-gap: $spacing-xs;      // 4px - 表格操作列按钮间距
-
-// 对话框(Dialog/Modal)
-$dialog-padding: $spacing-xl;            // 24px
-$dialog-border-radius: $radius-lg;       // 12px
-$dialog-min-width: 320px;
-$dialog-max-width: 560px;
-$dialog-max-height: 90vh;
-
-// 标签页(Tab)
-$tab-height: 48px;
-$tab-padding-x: $spacing-lg;            // 16px
-$tab-active-indicator-height: 2px;
-$tab-active-color: $color-primary;
-
-// 工具栏(Toolbar/AppBar)
-$toolbar-height: 56px;
-$toolbar-dense-height: 48px;
-$toolbar-padding-x: $spacing-lg;
-
-// 标题栏(Window Title Bar)
-$titlebar-height: 36px;
-$titlebar-padding-x: $spacing-md;
-
-// 侧边栏(Sidebar/Navigation)
-$sidebar-width: 240px;
-$sidebar-mini-width: 64px;
-$sidebar-item-height: 48px;
-$sidebar-padding: $spacing-md;
-
-// 徽章/标签(Badge/Chip)
-$badge-height: 20px;
-$badge-padding-x: $spacing-sm;          // 8px
-$badge-font-size: $font-size-xs;        // 11px
-$badge-border-radius: $radius-full;     // 圆角
-
-// 进度条(Progress)
-$progress-height: 4px;
-$progress-border-radius: $radius-full;
-
-// 开关(Switch)
-$switch-width: 36px;
-$switch-height: 20px;
-$switch-thumb-size: 16px;
-
-// 滑块(Slider)
-$slider-track-height: 4px;
-$slider-thumb-size: 20px;
-$slider-thumb-border: 2px;
-
-// ==================== 工具函数(Mixins & Functions) ====================
+// ==================== 工具 Mixins ====================
 
 /**
- * 响应式断点mixin
- * @param {String} $point - 断点名称(xs/sm/md/lg/xl)
- */
-@mixin respond-to($point) {
-  @if $point == xs {
-    @content;
-  } @else if $point == sm {
-    @media (min-width: $breakpoint-sm) { @content; }
-  } @else if $point == md {
-    @media (min-width: $breakpoint-md) { @content; }
-  } @else if $point == lg {
-    @media (min-width: $breakpoint-lg) { @content; }
-  } @else if $point == xl {
-    @media (min-width: $breakpoint-xl) { @content; }
-  }
-}
-
-/**
- * 文本截断(省略号)
+ * 文本截断（省略号）
  */
 @mixin text-truncate {
   overflow: hidden;
@@ -341,7 +46,7 @@ $slider-thumb-border: 2px;
 }
 
 /**
- * Flex居中
+ * Flex 居中
  */
 @mixin flex-center {
   display: flex;
@@ -350,7 +55,7 @@ $slider-thumb-border: 2px;
 }
 
 /**
- * 隐藏但可访问(屏幕阅读器友好)
+ * 隐藏但可访问（屏幕阅读器友好）
  */
 @mixin visually-hidden {
   position: absolute;
@@ -380,4 +85,20 @@ $slider-thumb-border: 2px;
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
+}
+
+/**
+ * 响应式断点 mixin
+ * @param {String} $point - 断点名称（sm/md/lg/xl）
+ */
+@mixin respond-to($point) {
+  @if $point == sm {
+    @media (min-width: 600px) { @content; }
+  } @else if $point == md {
+    @media (min-width: 960px) { @content; }
+  } @else if $point == lg {
+    @media (min-width: 1280px) { @content; }
+  } @else if $point == xl {
+    @media (min-width: 1920px) { @content; }
+  }
 }

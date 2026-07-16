@@ -65,7 +65,7 @@
 	.expand-value {
 		background: #f5f5f5;
 		padding: 12px;
-		border-radius: 4px;
+		border-radius: var(--radius-sm);
 		margin: 0;
 		font-size: 12px;
 		white-space: pre-wrap;
@@ -78,7 +78,7 @@
 	}
 
 	.error-msg {
-		color: #ff4d4f;
+		color: var(--ice-color-danger);
 	}
 
 	.log-pagination {

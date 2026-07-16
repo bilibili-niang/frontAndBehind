@@ -6,48 +6,48 @@
 	min-height: 100%;
 }
 .settings-card {
-	margin-bottom: $spacing-lg;
+	margin-bottom: 16px;
 }
 .settings-section {
-	margin-bottom: $spacing-xl;
+	margin-bottom: 24px;
 }
 .settings-section-title {
-	font-size: $font-size-md;
-	font-weight: $font-weight-bold;
+	font-size: 16px;
+	font-weight: 700;
 	letter-spacing: 0.01em;
-	margin-bottom: $spacing-lg;
+	margin-bottom: 16px;
 	color: var(--color-text-base);
 }
 .add-rule-label-row {
-	margin-bottom: $spacing-sm;
+	margin-bottom: 8px;
 	&--compact {
-		margin-top: $spacing-md;
-		margin-bottom: $spacing-sm;
+		margin-top: 12px;
+		margin-bottom: 8px;
 	}
 }
 .add-rule-label {
   display: inline-block;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: var(--text-secondary-color);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 .w-full {
 	width: 100%;
 }
 .schedule-select {
 	width: 200px;
-	margin-top: $spacing-md;
+	margin-top: 12px;
 }
 .file-open-select {
 	width: 120px;
 }
 .settings-actions {
 	display: flex;
-	gap: $spacing-sm;
-	margin-top: $spacing-lg;
+	gap: 8px;
+	margin-top: 16px;
 }
 .progress-card {
-	margin-top: $spacing-lg;
+	margin-top: 16px;
 }
 .config-list {
 	padding: 0;
@@ -57,39 +57,39 @@
 	padding-right: 0;
 }
 .db-maintenance-panel {
-	margin-top: $spacing-md;
-	padding: $spacing-md;
-	border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  background: var(--surface-color);
+	margin-top: 12px;
+	padding: 12px;
+	border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background: var(--ice-color-bg-300);
 }
 .db-maintenance-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: $spacing-lg;
-  margin-bottom: $spacing-md;
-  color: var(--text-secondary-color);
-  font-size: $font-size-sm;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }
 .db-maintenance-actions {
 	display: flex;
-	gap: $spacing-sm;
+	gap: 8px;
 }
 
 .start-index-modal-content {
-	margin-bottom: $spacing-md;
+	margin-bottom: 12px;
 	min-height: 500px;
 	.start-index-cascader {
 		display: block;
 		width: 100%;
-		margin-top: $spacing-md;
+		margin-top: 12px;
 	}
 	:deep(.start-index-cascader .ice-select) {
 		width: 100% !important;
 	}
 }
 .start-index-alert {
-	margin-bottom: $spacing-md;
+	margin-bottom: 12px;
 }
 .drive-checkbox-group {
 	width: 100%;
@@ -100,16 +100,16 @@
 .modal-actions {
 	display: flex;
 	justify-content: flex-end;
-	gap: $spacing-sm;
-	margin-top: $spacing-lg;
+	gap: 8px;
+	margin-top: 16px;
 }
 /**
  * 文件打开方式配置表格样式
  */
 .file-config-table :deep(.v-data-table__tr) {
-	height: $spacing-xxl * 2 !important;
+	height: 64px !important;
 }
 .file-config-table :deep(.v-data-table__td) {
-	padding-top: $spacing-sm !important;
-	padding-bottom: $spacing-sm !important;
+	padding-top: 8px !important;
+	padding-bottom: 8px !important;
 }

@@ -270,7 +270,7 @@ function clearHistory() {
 }
 
 .history-time {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 

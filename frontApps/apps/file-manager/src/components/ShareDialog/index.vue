@@ -103,7 +103,7 @@ function handleClose() {
   align-items: center;
   justify-content: center;
   background: #f5f5f5;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .url-input {

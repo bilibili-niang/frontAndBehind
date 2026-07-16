@@ -305,21 +305,21 @@ onMounted(() => {
 .calculator-display {
   text-align: right;
   padding: 20px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
   margin-bottom: 16px;
 
   .expression {
     font-size: 16px;
-    color: var(--text-secondary-color);
+    color: var(--color-text-secondary);
     min-height: 24px;
   }
 
   .result {
     font-size: 32px;
     font-weight: 500;
-    color: var(--text-color);
+    color: var(--color-text-base);
   }
 }
 
@@ -337,13 +337,13 @@ onMounted(() => {
   :deep(.equals) {
     background: #1890ff;
     border-color: #1890ff;
-    color: #fff;
+    color: var(--ice-color-bg-300);
   }
 
   :deep(.clear) {
     background: #fff2f0;
     border-color: #ffccc7;
-    color: #ff4d4f;
+    color: var(--ice-color-danger);
   }
 }
 
@@ -358,7 +358,7 @@ onMounted(() => {
 
 .history-time {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-bottom: 2px;
 }
 
@@ -367,16 +367,16 @@ onMounted(() => {
 }
 
 .history-expression {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-equals {
   margin: 0 4px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-result {
   font-weight: 500;
-  color: var(--text-color);
+  color: var(--color-text-base);
 }
 </style>

@@ -1,49 +1,54 @@
+/**
+ * GlassTabDropdown 组件样式
+ * 已对齐项目 CSS 变量系统
+ */
 
-.tab-dropdown__trigger {
+.tab-dropdown-trigger {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
   min-height: 34px;
   height: 34px;
   padding: 0 12px;
-  border-radius: $radius-md;
-  border: 1px solid $border-color;
-  background: var(--surface-color);
-  color: var(--text-color);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-base);
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
   box-shadow: none;
 
   &:hover {
-    background: var(--surface-variant-color);
+    background: var(--ice-color-bg-200);
   }
 }
 
-.tab-dropdown__label {
+.tab-dropdown-label {
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tab-dropdown__menu {
+.tab-dropdown-menu {
   min-width: 188px;
-  border-radius: $radius-md;
-  border: 1px solid $border-color;
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-base);
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
+  box-shadow: var(--ui-shadow-soft);
 }
 
-.tab-dropdown__menu-item {
+.tab-dropdown-menu-item {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
-  color: var(--text-color);
+  gap: 8px;
+  color: var(--color-text-base);
 
   &:hover {
-    background: var(--surface-variant-color);
+    background: var(--ice-color-bg-200);
   }
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu-item-selected) {
   background: var(--ice-color-primary-01);
+  color: var(--ice-color-primary);
 }

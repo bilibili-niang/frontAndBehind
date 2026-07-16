@@ -1,5 +1,6 @@
 /**
  * AppLayout 布局组件样式
+ * 已对齐项目 CSS 变量系统
  */
 
 .app-layout {
@@ -17,21 +18,21 @@
   justify-content: space-between;
   height: 40px;
   padding: 0 8px;
-  background: rgba(0, 0, 0, 0.04);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
   -webkit-app-region: drag;
+}
 
-  &__left {
-    display: flex;
-    align-items: center;
-    -webkit-app-region: no-drag;
-  }
+.app-header-left {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
 
-  &__right {
-    display: flex;
-    align-items: center;
-    -webkit-app-region: no-drag;
-  }
+.app-header-right {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
 }
 
 // 标签页选择器按钮
@@ -39,10 +40,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: 14px;
 
   .iceicon {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 
@@ -50,8 +51,8 @@
 .browser-nav-bar {
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.04);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
   padding-right: 8px;
   height: 48px;
 }
@@ -67,13 +68,13 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 13px;
+    font-size: 14px;
     padding: 8px 16px;
     margin: 0;
   }
 
   :deep(.ice-tabs-tab .iceicon) {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 
@@ -90,11 +91,5 @@
 .main-content {
   flex: 1;
   overflow: auto;
-  background: var(--background-color);
-}
-
-// 暗色主题适配
-:deep(.app-layout) {
-  background: var(--ui-popup-bg);
-  color: var(--color-text-base);
+  background: var(--ice-color-bg-200);
 }

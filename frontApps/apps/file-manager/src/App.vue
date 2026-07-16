@@ -211,9 +211,26 @@ const {
 
 const showConfigDialog = ref(false)
 
+/**
+ * 运行时读取 --ice-color-primary CSS 变量，确保与设计令牌一致
+ * 避免硬编码 hex，主题切换时自动跟随
+ */
+const cssVarPrimary = ref('')
+
+function readPrimaryColorVar() {
+  if (typeof window === 'undefined') return ''
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue('--ice-color-primary')
+    .trim()
+}
+
+onMounted(() => {
+  cssVarPrimary.value = readPrimaryColorVar() || '#3b82f6'
+})
+
 const themeConfig = computed(() => ({
   token: {
-    colorPrimary: '#1976d2',
+    colorPrimary: cssVarPrimary.value,
   },
   algorithm: themeStore.isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
 }))
