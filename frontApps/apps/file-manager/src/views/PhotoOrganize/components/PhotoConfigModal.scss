@@ -1,23 +1,23 @@
 .photo-config-modal {
   .form-section {
-    margin-bottom: var(--spacing-lg);
-    padding: var(--spacing-md);
-    background: var(--surface-variant-color);
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--ice-color-bg-200);
     border-radius: var(--radius-md);
   }
 
   .table-section {
-    margin-bottom: var(--spacing-lg);
+    margin-bottom: 16px;
   }
 
   .tips-section {
-    padding: var(--spacing-md);
+    padding: 12px;
   }
 
   .photo-status-tag {
-    &--error { color: var(--ice-color-danger); }
-    &--success { color: var(--ice-color-success); }
-    &--processing { color: var(--ice-color-primary); }
+    &.photo-status-tag-error { color: var(--ice-color-danger); }
+    &.photo-status-tag-success { color: #4caf50; }
+    &.photo-status-tag-processing { color: var(--ice-color-primary); }
   }
 
   .photo-config-width-150 { width: 150px; }

@@ -12,12 +12,12 @@
 
   &::-webkit-scrollbar-thumb {
     background-color: color-mix(in srgb, var(--color-text-base) 15%, transparent);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
   }
 
   .category-item {
     margin: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     min-height: 40px;
 
     .category-label {
@@ -39,7 +39,7 @@
       color: var(--ice-color-primary);
 
       &--favorite {
-        color: var(--ice-color-warning);
+        color: #ff9800;
       }
 
       &--recent {

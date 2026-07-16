@@ -119,7 +119,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary-color);
-  background: var(--surface-variant-color);
+  color: var(--color-text-secondary);
+  background: var(--ice-color-bg-200);
 }
 </style>

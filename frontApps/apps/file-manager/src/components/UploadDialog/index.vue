@@ -115,8 +115,8 @@ function formatSize(bytes: number): string {
   gap: 8px;
   margin-top: 16px;
   padding: 12px;
-  background: #fafafa;
-  border-radius: 4px;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-sm);
 }
 
 .selected-file .file-name {

@@ -49,7 +49,7 @@
 }
 
 .file-preview-docx {
-  background: var(--color-white);
+  background: var(--ice-color-bg-300);
   padding: 16px;
   border-radius: var(--radius-md);
   max-height: calc(94vh - 200px);
@@ -86,7 +86,7 @@
   }
 
   &--dark {
-    color: color-mix(in srgb, var(--color-white) 50%, transparent);
+    color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
   }
 }
 
@@ -113,7 +113,7 @@
 // 见 useFilePreviewModal.tsx 内的 onError 内 fallback 节点
 .file-preview-fallback {
   text-align: center;
-  color: color-mix(in srgb, var(--color-white) 50%, transparent);
+  color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
   padding: 40px;
   font-size: 14px;
 }

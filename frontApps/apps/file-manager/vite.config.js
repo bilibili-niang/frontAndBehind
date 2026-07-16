@@ -1,11 +1,15 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
-import monacoEditorPlugin from 'vite-plugin-monaco-editor';
-const monacoEditor = monacoEditorPlugin.default || monacoEditorPlugin;
+import { createRequire } from 'module';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import path from "node:path";
+
+// vite-plugin-monaco-editor 是 CJS 包，ESM 默认导入会拿到整个 exports 对象
+// 使用 createRequire 显式加载 default 导出
+const require = createRequire(import.meta.url);
+const monacoEditor = require('vite-plugin-monaco-editor').default;
 // packages 目录的绝对路径
 var packagesPath = fileURLToPath(new URL('../../packages', import.meta.url));
 var packagesStylesPath = fileURLToPath(new URL('../../packages/styles/src', import.meta.url));
@@ -56,7 +60,6 @@ export default defineConfig({
             }
         }
     },
-    base: './',
     build: {
         outDir: 'dist',
         sourcemap: false

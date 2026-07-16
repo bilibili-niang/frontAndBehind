@@ -157,17 +157,17 @@ onMounted(() => {
 
 .empty-icon {
   font-size: 64px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-bottom: 16px;
 }
 
 .empty-title {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   font-size: 16px;
 }
 
 .empty-desc {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 

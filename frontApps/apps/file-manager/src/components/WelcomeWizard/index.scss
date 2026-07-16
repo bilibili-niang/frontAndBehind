@@ -41,8 +41,8 @@
 
 .config-form {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-radius: 8px;
+  background: var(--color-text-base) !important;
+  border-radius: var(--radius-md);
 }
 
 .step-actions {

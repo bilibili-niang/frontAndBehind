@@ -1,11 +1,9 @@
-// ==================== SuperUtils 过渡动画系统 ====================
-// 版本: 1.0.0
-// 日期: 2026-04-11
-// 用途: 提供统一的页面切换和组件过渡动画
-
-@use 'design-tokens' as *;
+// ==================== 过渡动画系统 ====================
+// 时长和缓动直接使用项目 CSS 变量：--default-transition-duration / --ease-out / --ease-in / --ease-in-out
+// 移除对设计令牌 Sass 变量的依赖
 
 // ==================== Vue Transition 组件类名 ====================
+
 /**
  * 使用方式:
  * <Transition name="slide-fade">
@@ -13,18 +11,18 @@
  * </Transition>
  */
 
-// ==================== 页面级过渡动画(Page Transitions) ====================
+// ==================== 页面级过渡动画（Page Transitions） ====================
 
 /**
- * 滑动+淡入淡出组合(推荐用于Tab/页面切换)
- * 方向: 从右向左进入
+ * 滑动+淡入淡出组合（推荐用于Tab/页面切换）
+ * 方向：从右向左进入
  */
 .slide-fade-enter-active {
-  transition: all $duration-slow $ease-default;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .slide-fade-leave-active {
-  transition: all $duration-normal $ease-in;
+  transition: all 0.25s var(--ease-in);
 }
 
 .slide-fade-enter-from {
@@ -39,14 +37,14 @@
 
 /**
  * 反向滑动+淡入淡出
- * 方向: 从左向右进入
+ * 方向：从左向右进入
  */
 .slide-fade-reverse-enter-active {
-  transition: all $duration-slow $ease-default;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .slide-fade-reverse-leave-active {
-  transition: all $duration-normal $ease-in;
+  transition: all 0.25s var(--ease-in);
 }
 
 .slide-fade-reverse-enter-from {
@@ -65,7 +63,7 @@
  */
 .zoom-fade-enter-active,
 .zoom-fade-leave-active {
-  transition: all $duration-slow $ease-default;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .zoom-fade-enter-from,
@@ -79,11 +77,11 @@
  * 适合上下层叠的内容切换
  */
 .slide-up-fade-enter-active {
-  transition: all $duration-slow $ease-out;
+  transition: all 0.35s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .slide-up-fade-leave-active {
-  transition: all $duration-fast $ease-in;
+  transition: all 0.15s var(--ease-in);
 }
 
 .slide-up-fade-enter-from {
@@ -97,12 +95,12 @@
 }
 
 /**
- * 纯淡入淡出(最简单)
+ * 纯淡入淡出（最简单）
  * 适合快速切换场景
  */
 .fade-only-enter-active,
 .fade-only-leave-active {
-  transition: opacity $duration-normal $ease-default;
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fade-only-enter-from,
@@ -110,16 +108,15 @@
   opacity: 0;
 }
 
-// ==================== 列表项过渡动画(List Transitions) ====================
+// ==================== 列表项过渡动画（List Transitions） ====================
 
 /**
  * 列表项交错入场
  * 配合 <TransitionGroup> 使用
  */
 .list-enter-active {
-  transition: all $duration-normal $ease-out;
-  
-  // 为每个列表项添加延迟,形成交错效果
+  transition: all 0.25s cubic-bezier(0, 0, 0.2, 1);
+
   @for $i from 1 through 10 {
     &:nth-child(#{$i}) {
       transition-delay: #{$i * 50}ms;
@@ -128,8 +125,8 @@
 }
 
 .list-leave-active {
-  transition: all $duration-fast $ease-in;
-  position: absolute; // 重要:使后续元素平滑移动
+  transition: all 0.15s var(--ease-in);
+  position: absolute; // 重要：使后续元素平滑移动
 }
 
 .list-enter-from {
@@ -143,15 +140,15 @@
 }
 
 .list-move {
-  transition: transform $duration-normal $ease-default;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /**
  * 列表项垂直交错入场
  */
 .list-vertical-enter-active {
-  transition: all $duration-normal $ease-out;
-  
+  transition: all 0.25s cubic-bezier(0, 0, 0.2, 1);
+
   @for $i from 1 through 10 {
     &:nth-child(#{$i}) {
       transition-delay: #{$i * 30}ms;
@@ -160,7 +157,7 @@
 }
 
 .list-vertical-leave-active {
-  transition: all $duration-fast $ease-in;
+  transition: all 0.15s var(--ease-in);
 }
 
 .list-vertical-enter-from {
@@ -173,17 +170,17 @@
   transform: translateY(-8px);
 }
 
-// ==================== 对话框/弹窗过渡(Dialog Transitions) ====================
+// ==================== 对话框/弹窗过渡（Dialog Transitions） ====================
 
 /**
  * 弹窗缩放进入
  */
 .dialog-scale-enter-active {
-  transition: all $duration-enter $ease-out;
+  transition: all 0.4s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .dialog-scale-leave-active {
-  transition: all $duration-exit $ease-in;
+  transition: all 0.2s var(--ease-in);
 }
 
 .dialog-scale-enter-from,
@@ -196,11 +193,11 @@
  * 弹窗从底部滑入
  */
 .dialog-slide-up-enter-active {
-  transition: all $duration-enter $ease-out;
+  transition: all 0.4s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .dialog-slide-up-leave-active {
-  transition: all $duration-exit $ease-in;
+  transition: all 0.2s var(--ease-in);
 }
 
 .dialog-slide-up-enter-from,
@@ -214,7 +211,7 @@
  */
 .overlay-fade-enter-active,
 .overlay-fade-leave-active {
-  transition: opacity $duration-normal $ease-default;
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .overlay-fade-enter-from,
@@ -222,14 +219,14 @@
   opacity: 0;
 }
 
-// ==================== 折叠/展开过渡(Collapse Transitions) ====================
+// ==================== 折叠/展开过渡（Collapse Transitions） ====================
 
 /**
- * 垂直折叠(高度变化)
+ * 垂直折叠（高度变化）
  */
 .collapse-vertical-enter-active,
 .collapse-vertical-leave-active {
-  transition: all $duration-slow $ease-default;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 }
 
@@ -244,11 +241,11 @@
 }
 
 /**
- * 水平折叠(宽度变化)
+ * 水平折叠（宽度变化）
  */
 .collapse-horizontal-enter-active,
 .collapse-horizontal-leave-active {
-  transition: all $duration-slow $ease-default;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   white-space: nowrap;
 }

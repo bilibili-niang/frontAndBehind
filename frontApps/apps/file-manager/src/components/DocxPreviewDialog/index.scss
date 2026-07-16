@@ -12,7 +12,7 @@
 .preview-header {
   flex-shrink: 0;
   padding: 8px 16px;
-  border-bottom: 1px solid $border-color;
+  border-bottom: 1px solid var(--color-border-base);
 }
 
 .preview-header :deep(.ice-modal-title) {
@@ -31,7 +31,7 @@
   background-color: white;
   padding: 40px;
   min-height: 100%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-text-base) 10%, transparent);
 }
 
 .docx-content :deep(p) {
@@ -87,7 +87,7 @@
 .preview-actions {
   flex-shrink: 0;
   padding: 8px 16px;
-  border-top: 1px solid $border-color;
+  border-top: 1px solid var(--color-border-base);
   display: flex;
   justify-content: flex-end;
   gap: 8px;

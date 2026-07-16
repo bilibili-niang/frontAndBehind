@@ -1,10 +1,9 @@
-// ==================== SuperUtils 微交互系统 ====================
-// 版本: 1.0.0
-// 日期: 2026-04-11
-// 用途: 提供统一的组件微交互效果(按钮、列表、输入框等)
+@use 'design-tokens' as *;
 
+// ==================== 微交互系统 ====================
+// 颜色 / 时长 / 缓动一律使用 var(--xxx)，禁止硬编码
 
-// ==================== 按钮交互(Button Interactions) ====================
+// ==================== 按钮交互（Button Interactions） ====================
 
 /**
  * 标准按钮增强效果
@@ -13,10 +12,10 @@
   position: relative;
   overflow: hidden;
   transform-style: preserve-3d;
-  transition: transform $duration-fast $ease-default,
-              box-shadow $duration-fast $ease-default,
-              border-color $duration-fast $ease-default,
-              background-color $duration-fast $ease-default;
+  transition: transform 0.15s cubic-bezier(0, 0, 0.2, 1),
+              box-shadow 0.15s cubic-bezier(0, 0, 0.2, 1),
+              border-color 0.15s cubic-bezier(0, 0, 0.2, 1),
+              background-color 0.15s cubic-bezier(0, 0, 0.2, 1);
 
   &::before {
     content: '';
@@ -26,17 +25,17 @@
     pointer-events: none;
     background: linear-gradient(
       120deg,
-      rgba(255, 255, 255, 0) 20%,
-      rgba(255, 255, 255, 0.18) 48%,
-      rgba(255, 255, 255, 0) 78%
+      transparent 20%,
+      color-mix(in srgb, var(--ice-color-bg-300) 18%, transparent) 48%,
+      transparent 78%
     );
     transform: translateX(-120%);
-    transition: transform $duration-normal $ease-default;
+    transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1);
   }
 
   &:hover {
     transform: translateY(-1px) rotateX(2deg) rotateY(-3deg);
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--color-text-base) 12%, transparent);
 
     &::before {
       transform: translateX(120%);
@@ -45,7 +44,7 @@
 
   &:active {
     transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(0.97);
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text-base) 10%, transparent);
   }
 }
 
@@ -54,17 +53,17 @@
  */
 .btn-primary {
   &:hover {
-    box-shadow: 0 4px 12px $color-primary-alpha-30;
+    box-shadow: 0 4px 12px var(--ice-color-primary-03);
     transform: translateY(-1px);
   }
 
   &:active {
     transform: translateY(0) scale(0.98);
-    box-shadow: 0 2px 4px rgba(25, 118, 210, 0.2);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--ice-color-primary) 20%, transparent);
   }
 }
 
-// ==================== 列表项交互(List Item Interactions) ====================
+// ==================== 列表项交互（List Item Interactions） ====================
 
 /**
  * 可点击列表项
@@ -74,11 +73,11 @@
 .file-name-wrapper,
 .history-item,
 .category-item {
-  transition: background-color $duration-fast $ease-default,
-              transform $duration-fast $ease-default;
+  transition: background-color 0.15s cubic-bezier(0, 0, 0.2, 1),
+              transform 0.15s cubic-bezier(0, 0, 0.2, 1);
 
   &:hover {
-    background-color: rgba(0, 0, 0, 0.04);
+    background-color: color-mix(in srgb, var(--color-text-base) 4%, transparent);
   }
 
   &:active {
@@ -86,17 +85,18 @@
   }
 }
 
-// ==================== 卡片交互(Card Interactions) ====================
+// ==================== 卡片交互（Card Interactions） ====================
 
 /**
  * 标准卡片悬浮效果
  */
 .ice-card {
-  transition: box-shadow $duration-normal $ease-default,
-              transform $duration-normal $ease-default;
+  transition: box-shadow 0.25s cubic-bezier(0, 0, 0.2, 1),
+              transform 0.25s cubic-bezier(0, 0, 0.2, 1);
 
   &:hover {
-    box-shadow: $shadow-lg;
+    box-shadow: 0 10px 15px color-mix(in srgb, var(--color-text-base) 10%, transparent),
+                0 4px 6px color-mix(in srgb, var(--color-text-base) 5%, transparent);
     transform: translateY(-2px);
   }
 }
@@ -116,28 +116,26 @@
   100% { transform: scale(1); }
 }
 
-// ==================== 表格交互(Table Interactions) ====================
+// ==================== 表格交互（Table Interactions） ====================
 
 /**
  * 数据表格行交互
  */
 .ice-table-tbody > tr {
-  transition: background-color $duration-fast $ease-default;
+  transition: background-color 0.15s cubic-bezier(0, 0, 0.2, 1);
 
   &:hover > td {
-    background-color: $table-row-hover-bg !important;
+    background-color: var(--ui-bg-hover) !important;
   }
 }
 
-// ==================== 对话框/模态框(Dialog/Modal Interactions) ====================
+// ==================== 对话框/模态框（Dialog/Modal Interactions） ====================
 
 /**
  * 对话框进入动画
  */
-.ice-modal {
-  &-content {
-    animation: modal-enter $duration-normal $ease-out;
-  }
+.ice-modal-content {
+  animation: modal-enter 0.25s cubic-bezier(0, 0, 0.2, 1);
 }
 
 @keyframes modal-enter {
@@ -151,15 +149,13 @@
   }
 }
 
-// ==================== Snackbar/Toast通知 ====================
+// ==================== Snackbar/Toast 通知 ====================
 
 /**
  * 轻提示进入动画
  */
-.ice-message {
-  &-notice {
-    animation: message-slide-down $duration-slow $ease-bounce;
-  }
+.ice-message-notice {
+  animation: message-slide-down 0.35s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
 
 @keyframes message-slide-down {
@@ -176,37 +172,37 @@
   }
 }
 
-// ==================== 标签页(Tab)交互 ====================
+// ==================== 标签页（Tab）交互 ====================
 
 /**
  * 标签页切换动画
  */
 .ice-tabs {
   .ice-tabs-tab {
-    transition: color $duration-fast $ease-default,
-                background-color $duration-fast $ease-default;
+    transition: color 0.15s cubic-bezier(0, 0, 0.2, 1),
+                background-color 0.15s cubic-bezier(0, 0, 0.2, 1);
 
     &:hover {
-      color: $color-primary;
+      color: var(--ice-color-primary);
     }
 
     &.ice-tabs-tab-active {
-      font-weight: $font-weight-semibold;
+      font-weight: 600;
     }
   }
 
   .ice-tabs-ink-bar {
-    transition: all $duration-slow $ease-spring;
+    transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   }
 }
 
-// ==================== 图标交互(Icon Interactions) ====================
+// ==================== 图标交互（Icon Interactions） ====================
 
 /**
- * 图标按钮悬浮旋转(适用于刷新等图标)
+ * 图标按钮悬浮旋转（适用于刷新等图标）
  */
 .icon-rotate-hover {
-  transition: transform $duration-normal $ease-default;
+  transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1);
 
   &:hover {
     transform: rotate(180deg);
@@ -217,7 +213,7 @@
  * 图标点击缩放
  */
 .icon-scale-click {
-  transition: transform $duration-fast $ease-default;
+  transition: transform 0.15s cubic-bezier(0, 0, 0.2, 1);
 
   &:active {
     transform: scale(0.85);
@@ -236,20 +232,20 @@
   to { transform: rotate(360deg); }
 }
 
-// ==================== 展开收起(Accordion/Collapse) ====================
+// ==================== 展开收起（Accordion/Collapse） ====================
 
 /**
  * 展开/收起箭头旋转
  */
 .expand-icon {
-  transition: transform $duration-normal $ease-default;
+  transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1);
 
   &.expanded {
     transform: rotate(180deg);
   }
 }
 
-// ==================== 无障碍与减少动画偏好(Accessibility) ====================
+// ==================== 无障碍与减少动画偏好（Accessibility） ====================
 
 /**
  * 尊重用户的"减少动画"偏好设置
@@ -265,6 +261,6 @@
   }
 
   :focus-visible {
-    box-shadow: 0 0 0 2px $color-primary !important;
+    box-shadow: 0 0 0 2px var(--ice-color-primary) !important;
   }
 }

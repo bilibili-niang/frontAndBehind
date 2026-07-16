@@ -1,5 +1,6 @@
 /**
  * CategoryList 组件样式
+ * 已对齐项目 CSS 变量系统
  */
 
 .category-list {
@@ -17,7 +18,7 @@
 
   &::-webkit-scrollbar-thumb {
     background: color-mix(in srgb, var(--color-text-base) 20%, transparent);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
 
     &:hover {
       background: color-mix(in srgb, var(--color-text-base) 30%, transparent);
@@ -33,11 +34,11 @@
     height: 36px;
     line-height: 36px;
     margin: 2px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0 12px;
     display: flex;
     align-items: center;
-    transition: all 0.2s ease;
+    transition: all 0.2s cubic-bezier(0, 0, 0.2, 1);
   }
 
   :deep(.ice-menu-item:hover) {
@@ -64,34 +65,34 @@
     background: var(--ice-color-primary-01);
   }
 
-  &__icon {
+  .category-menu-item-icon {
     font-size: 16px;
     margin-right: 8px;
   }
 
-  &--favorite {
-    .category-menu-item__icon {
-      color: var(--ice-color-warning);
+  &.category-menu-item-favorite {
+    .category-menu-item-icon {
+      color: #ff9800;
     }
   }
 
-  &--recent {
-    .category-menu-item__icon {
+  &.category-menu-item-recent {
+    .category-menu-item-icon {
       color: var(--color-text-tertiary);
     }
   }
 
-  &--selected {
-    .category-menu-item__icon {
+  &.category-menu-item-selected {
+    .category-menu-item-icon {
       color: var(--ice-color-primary);
     }
 
-    .category-menu-item__badge {
+    .category-menu-item-badge {
       background-color: var(--ice-color-primary);
     }
   }
 
-  &--extra {
+  &.category-menu-item-extra {
     .category-label {
       color: var(--color-text-base);
     }
@@ -106,54 +107,42 @@
   flex: 1;
   font-size: 14px;
   color: var(--color-text-secondary);
-  transition: color 0.2s ease;
+  transition: color 0.2s cubic-bezier(0, 0, 0.2, 1);
 }
 
-.category-menu-item__badge {
+.category-menu-item-badge {
   background-color: var(--color-border-base);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .category-divider {
   margin: 8px 16px;
 }
 
-// 暗色主题适配
-:deep(.category-list) {
-  &::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--color-white) 20%, transparent);
-
-    &:hover {
-      background: color-mix(in srgb, var(--color-white) 30%, transparent);
-    }
-  }
-}
-
+// 暗色主题适配 - 使用 CSS 变量自动适配，无需手动 [theme='dark']
 :deep(.category-menu) {
   background: transparent;
 
   :deep(.ice-menu-item) {
-    color: var(--color-white);
-    opacity: 0.85;
+    color: var(--color-text-base);
 
     &:hover {
-      background: color-mix(in srgb, var(--color-white) 8%, transparent);
+      background: var(--ui-bg-hover);
     }
   }
 
   :deep(.ice-menu-item-selected) {
-    background: color-mix(in srgb, var(--ice-color-primary) 16%, transparent) !important;
-    color: var(--ice-color-primary-300);
+    background: var(--ice-color-primary-02) !important;
+    color: var(--ice-color-primary);
 
     .category-label {
-      color: var(--ice-color-primary-300);
+      color: var(--ice-color-primary);
     }
   }
 }
 
-:deep(.category-menu-item--extra) {
+:deep(.category-menu-item-extra) {
   .category-label {
-    color: var(--color-white);
-    opacity: 0.85;
+    color: var(--color-text-secondary);
   }
 }

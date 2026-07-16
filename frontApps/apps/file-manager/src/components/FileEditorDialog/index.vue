@@ -172,7 +172,7 @@ function toggleFullscreen() {
 .editor-content {
   min-height: 400px;
   border: 1px solid #f0f0f0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
