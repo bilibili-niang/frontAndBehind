@@ -1,5 +1,4 @@
 import '@pkg/styles/src/normalized.css'
-import './theme-core.scss'
 import '@pkg/styles/src/base.scss'
 import '@pkg/styles/src/cursor/index.scss'
 import '@pkg/styles/src/icon-park.js'
