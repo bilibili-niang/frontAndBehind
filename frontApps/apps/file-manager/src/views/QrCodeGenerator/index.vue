@@ -460,20 +460,20 @@ onMounted(() => {
 }
 
 .mt-2 {
-  margin-top: $spacing-sm;
+  margin-top: 8px;
 }
 
 .mt-3 {
-  margin-top: $spacing-md;
+  margin-top: 12px;
 }
 
 .qr-preview {
   text-align: center;
-  padding: $spacing-xl;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  margin: $spacing-lg 0;
+  padding: 24px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  margin: 16px 0;
 }
 
 .qr-preview__container {
@@ -481,16 +481,16 @@ onMounted(() => {
 }
 
 .qr-preview__placeholder {
-  padding: $spacing-xxxl;
+  padding: 48px;
 }
 
 .qr-preview__text {
-  margin-top: $spacing-sm;
-  color: var(--text-secondary-color);
+  margin-top: 8px;
+  color: var(--color-text-secondary);
 }
 
 .qr-url {
-  margin-top: $spacing-lg;
+  margin-top: 16px;
 }
 
 .history-card {
@@ -503,13 +503,13 @@ onMounted(() => {
 }
 
 .history-time {
-  font-size: $font-size-sm;
-  color: var(--text-secondary-color);
-  margin-bottom: $spacing-xs;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
 }
 
 .history-url {
-  font-size: $font-size-base;
+  font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -521,7 +521,7 @@ onMounted(() => {
 
 .preview-icon {
   font-size: 48px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .generated-url-input {
@@ -530,12 +530,12 @@ onMounted(() => {
 
 .history-empty-icon {
   font-size: 32px;
-  color: var(--text-secondary-color);
-  margin-bottom: $spacing-sm;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
 }
 
 .history-empty-text {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-list {

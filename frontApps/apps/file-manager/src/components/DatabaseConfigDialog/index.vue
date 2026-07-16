@@ -139,7 +139,7 @@ async function saveConfig() {
 <style scoped lang="scss">
 .database-config-dialog {
   :deep(.ice-modal-content) {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
 }
 

@@ -389,10 +389,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   cursor: pointer;
-  padding: $spacing-md $spacing-lg;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
+  padding: 12px 16px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
 
   .address-text {
     font-family: monospace;
@@ -401,17 +401,17 @@ onMounted(() => {
 }
 
 .section-title {
-  font-weight: $font-weight-medium;
-  font-size: $font-size-base;
-  color: var(--text-color);
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--color-text-base);
 }
 
 .mb-2 {
-  margin-bottom: $spacing-sm;
+  margin-bottom: 8px;
 }
 
 .mb-4 {
-  margin-bottom: $spacing-lg;
+  margin-bottom: 16px;
 }
 
 .route-path {
@@ -426,23 +426,23 @@ onMounted(() => {
 .response-content {
   white-space: pre-wrap;
   word-break: break-all;
-  background: var(--surface-variant-color);
-  color: var(--text-color);
-  padding: $spacing-md;
-  border-radius: $radius-sm;
-  font-size: $font-size-sm;
+  background: var(--ice-color-bg-200);
+  color: var(--color-text-base);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   max-height: 200px;
   overflow-y: auto;
 }
 
 .server-icon {
-  margin-right: $spacing-sm;
+  margin-right: 8px;
   color: var(--ice-color-primary);
 }
 
 .copy-icon-inline {
-  margin-left: $spacing-sm;
-  color: var(--text-secondary-color);
+  margin-left: 8px;
+  color: var(--color-text-secondary);
   cursor: pointer;
 }
 

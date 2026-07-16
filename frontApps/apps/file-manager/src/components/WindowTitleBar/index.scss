@@ -39,7 +39,7 @@
   justify-content: center;
   -webkit-app-region: drag;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin: 4px 8px;
   transition: all 0.3s ease;
   min-width: 120px;
@@ -58,7 +58,7 @@
     background: linear-gradient(
       90deg,
       transparent,
-      rgba(255, 255, 255, 0.2),
+      color-mix(in srgb, var(--ice-color-bg-300) 20%, transparent),
       transparent
     );
     transition: left 0.5s ease;
@@ -73,9 +73,9 @@
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: color-mix(in srgb, var(--ice-color-bg-300) 20%, transparent);
+    box-shadow: 0 0 15px color-mix(in srgb, var(--ice-color-bg-300) 30%, transparent), inset 0 0 10px color-mix(in srgb, var(--ice-color-bg-300) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ice-color-bg-300) 30%, transparent);
     animation: shake 0.5s ease-in-out infinite;
 
     &::before {
@@ -85,7 +85,7 @@
     .drag-text,
     .drag-icon {
       opacity: 1;
-      color: #fff;
+      color: var(--ice-color-bg-300);
       text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
     }
 
@@ -97,8 +97,8 @@
 
   &:active,
   &.is-pressing {
-    background: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--ice-color-bg-300) 30%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--ice-color-bg-300) 40%, transparent), inset 0 0 15px color-mix(in srgb, var(--ice-color-bg-300) 20%, transparent);
     transform: scale(0.98);
 
     .drag-text,
@@ -109,16 +109,16 @@
 
   &.is-pressing {
     background: rgba(255, 255, 255, 0.25);
-    box-shadow: 0 0 25px rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 25px var(--color-text-tertiary);
 
     .drag-text {
-      color: #fff;
+      color: var(--ice-color-bg-300);
       font-weight: 500;
       text-shadow: 0 0 10px rgba(255, 255, 255, 1);
     }
 
     .drag-icon {
-      color: #fff;
+      color: var(--ice-color-bg-300);
       animation: pulse 0.8s ease-in-out infinite;
       filter: drop-shadow(0 0 6px rgba(255, 255, 255, 1));
     }
@@ -126,7 +126,7 @@
 }
 
 .drag-icon {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--color-text-secondary);
   opacity: 0.7;
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -200,7 +200,7 @@
   }
 
   &:hover {
-    background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
+    background-color: color-mix(in srgb, var(--ice-color-bg-300) 10%, transparent);
   }
 
   &.close:hover {

@@ -195,7 +195,7 @@ function toggleFullscreen() {
   font-weight: 600;
 
   &.docx-label {
-    color: #1677ff;
+    color: var(--ice-color-primary);
   }
 }
 

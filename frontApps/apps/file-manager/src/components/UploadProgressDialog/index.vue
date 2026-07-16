@@ -182,7 +182,7 @@ function formatRemainingTime(seconds: number): string {
   align-items: center;
   gap: 4px;
   margin-bottom: 8px;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 </style>

@@ -5,21 +5,21 @@
 .recycle-bin-config-row {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .recycle-bin-config-path {
   flex: 1;
   padding: 8px 12px;
-  background: var(--background-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-sm;
+  background: var(--ice-color-bg-200);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all $duration-fast;
+  transition: all 150ms;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-color);
+  color: var(--color-text-base);
 
   &:hover {
     border-color: var(--primary-color);
@@ -27,14 +27,14 @@
   }
 
   &--empty {
-    color: var(--text-secondary-color);
+    color: var(--color-text-secondary);
     font-style: italic;
   }
 }
 
 .recycle-bin-config-help {
-  margin-top: $spacing-sm;
+  margin-top: 8px;
   margin-bottom: 0;
-  color: var(--text-secondary-color);
-  font-size: $font-size-sm;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }

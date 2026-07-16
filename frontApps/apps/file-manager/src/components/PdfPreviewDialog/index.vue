@@ -302,7 +302,7 @@ watch(() => props.modelValue, (newVal) => {
   font-weight: 600;
 
   &.pdf-label {
-    color: #ff4d4f;
+    color: var(--ice-color-danger);
   }
 }
 

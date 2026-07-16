@@ -88,15 +88,15 @@ const iconType = computed(() => {
   // 类型颜色：保留原视觉（按主题色收敛）
   &--type-image { color: #9c27b0; }
   &--type-video { color: var(--ice-color-danger); }
-  &--type-audio { color: var(--ice-color-warning); }
+  &--type-audio { color: #ff9800; }
   &--type-pdf   { color: var(--ice-color-danger); }
   &--type-doc   { color: var(--ice-color-primary); }
-  &--type-sheet { color: var(--ice-color-success); }
-  &--type-slide { color: var(--ice-color-warning); }
+  &--type-sheet { color: #4caf50; }
+  &--type-slide { color: #ff9800; }
   &--type-text  { color: var(--color-text-secondary); }
-  &--type-archive { color: var(--ice-color-warning); }
+  &--type-archive { color: #ff9800; }
   &--type-app   { color: var(--color-text-tertiary); }
-  &--type-code  { color: var(--ice-color-info); }
+  &--type-code  { color: #2196f3; }
   &--type-default { color: var(--color-text-tertiary); }
 }
 </style>

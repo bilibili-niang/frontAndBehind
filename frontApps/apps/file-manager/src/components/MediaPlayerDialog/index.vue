@@ -296,11 +296,11 @@ function formatSize(bytes?: number): string {
 
 .audio-icon {
   font-size: 80px;
-  color: #1677ff;
+  color: var(--ice-color-primary);
 }
 
 .error-icon {
   font-size: 64px;
-  color: #ff4d4f;
+  color: var(--ice-color-danger);
 }
 </style>

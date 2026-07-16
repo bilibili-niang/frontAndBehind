@@ -254,34 +254,34 @@ function finish() {
   background: transparent;
 
   :deep(.ice-steps-item-title) {
-    color: var(--color-white) !important;
+    color: var(--ice-color-bg-300) !important;
   }
 
   :deep(.ice-steps-item-description) {
-    color: color-mix(in srgb, var(--color-white) 65%, transparent) !important;
+    color: color-mix(in srgb, var(--ice-color-bg-300) 65%, transparent) !important;
   }
 
   :deep(.ice-steps-item-icon) {
-    background: color-mix(in srgb, var(--color-white) 20%, transparent);
-    border-color: color-mix(in srgb, var(--color-white) 50%, transparent);
+    background: color-mix(in srgb, var(--ice-color-bg-300) 20%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
   }
 
   :deep(.ice-steps-item-process .ice-steps-item-icon) {
-    background: var(--color-white);
-    border-color: var(--color-white);
+    background: var(--ice-color-bg-300);
+    border-color: var(--ice-color-bg-300);
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon) {
-    background: var(--ice-color-success);
-    border-color: var(--ice-color-success);
+    background: #4caf50;
+    border-color: #4caf50;
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon .ice-steps-icon) {
-    color: var(--color-white);
+    color: var(--ice-color-bg-300);
   }
 
   :deep(.ice-steps-item-tail::after) {
-    background-color: color-mix(in srgb, var(--color-white) 30%, transparent);
+    background-color: color-mix(in srgb, var(--ice-color-bg-300) 30%, transparent);
   }
 }
 
@@ -300,14 +300,14 @@ function finish() {
 .welcome-icon,
 .step-icon {
   font-size: 80px;
-  color: var(--color-white);
+  color: var(--ice-color-bg-300);
   margin-bottom: 24px;
 }
 
 .welcome-title,
 .step-title,
 .success-title {
-  color: var(--color-white);
+  color: var(--ice-color-bg-300);
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 16px;
@@ -315,26 +315,26 @@ function finish() {
 
 .welcome-desc,
 .step-desc {
-  color: color-mix(in srgb, var(--color-white) 85%, transparent);
+  color: color-mix(in srgb, var(--ice-color-bg-300) 85%, transparent);
   font-size: 16px;
   max-width: 500px;
   margin-bottom: 8px;
 }
 
 .welcome-hint {
-  color: color-mix(in srgb, var(--color-white) 65%, transparent);
+  color: color-mix(in srgb, var(--ice-color-bg-300) 65%, transparent);
   font-size: 14px;
 }
 
 .success-icon {
   font-size: 80px;
-  color: var(--ice-color-success);
+  color: #4caf50;
   margin-bottom: 24px;
 }
 
 .config-form {
   width: 100%;
-  background: color-mix(in srgb, var(--color-white) 95%, transparent);
+  background: color-mix(in srgb, var(--ice-color-bg-300) 95%, transparent);
   border-radius: var(--radius-md);
 }
 

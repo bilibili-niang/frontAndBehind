@@ -564,10 +564,10 @@ onMounted(async () => {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: $spacing-lg;
-  padding: $spacing-md $spacing-lg;
-  background: var(--surface-color);
-  border-bottom: 1px solid var(--border-color);
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
 }
 
 .toolbar-left { flex-shrink: 0; }
@@ -575,8 +575,8 @@ onMounted(async () => {
 .toolbar-right { flex-shrink: 0; }
 
 .service-tabs-wrapper {
-  background: var(--surface-color);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
   padding: 0 var(--file-manager-tab-content-padding);
 }
 
@@ -587,19 +587,19 @@ onMounted(async () => {
 }
 
 .docs-info-card {
-  margin-bottom: $spacing-lg;
+  margin-bottom: 16px;
 }
 
 .tag-row {
   display: flex;
   align-items: center;
-  gap: $spacing-lg;
-  margin-bottom: $spacing-lg;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .search-results-count {
-  font-size: $font-size-base;
-  color: var(--text-secondary-color);
+  font-size: 16px;
+  color: var(--color-text-secondary);
 
   strong {
     color: var(--ice-color-primary);
@@ -615,22 +615,22 @@ onMounted(async () => {
 }
 
 .status-muted {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .empty-icon {
   font-size: 80px;
   color: var(--ice-color-primary);
-  margin-bottom: $spacing-lg;
+  margin-bottom: 16px;
 }
 
 .empty-hint {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .base-url-hint {
-  color: var(--text-secondary-color);
-  font-size: $font-size-sm;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }
 
 .text-right {
@@ -640,56 +640,56 @@ onMounted(async () => {
 .api-list {
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .api-header {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .api-path {
   font-family: 'Roboto Mono', monospace;
-  font-size: $font-size-base;
+  font-size: 16px;
 }
 
 .api-method-block {
-  padding: $spacing-sm 0;
+  padding: 8px 0;
 }
 
 .api-summary {
-  margin-bottom: $spacing-sm;
+  margin-bottom: 8px;
 }
 
 .api-description {
-  color: var(--text-secondary-color);
-  margin-bottom: $spacing-md;
+  color: var(--color-text-secondary);
+  margin-bottom: 12px;
 }
 
 .api-actions {
   display: flex;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .api-params,
 .api-request-body,
 .api-responses {
-  margin-bottom: $spacing-md;
+  margin-bottom: 12px;
 }
 
 .params-title {
   font-weight: 500;
-  margin-bottom: $spacing-sm;
+  margin-bottom: 8px;
 }
 
 .request-body-schema {
-  background: var(--surface-variant-color);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  padding: $spacing-md;
-  border-radius: $radius-sm;
-  font-size: $font-size-sm;
+  background: var(--ice-color-bg-200);
+  border: 1px solid var(--color-border-base);
+  color: var(--color-text-base);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   white-space: pre-wrap;
   word-break: break-all;
   max-height: 200px;
@@ -699,7 +699,7 @@ onMounted(async () => {
 .response-item {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .empty-state {
@@ -709,14 +709,14 @@ onMounted(async () => {
   justify-content: center;
   align-items: center;
   text-align: center;
-  padding: $spacing-xxxl;
+  padding: 48px;
 }
 
 .mb-3 {
-  margin-bottom: $spacing-md;
+  margin-bottom: 12px;
 }
 
 .ml-2 {
-  margin-left: $spacing-sm;
+  margin-left: 8px;
 }
 </style>
