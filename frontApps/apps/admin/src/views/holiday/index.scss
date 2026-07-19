@@ -1,0 +1,213 @@
+// ==================== 页面容器 ====================
+.holiday-page {
+  min-height: 100vh;
+  background: var(--ice-color-bg-300);
+}
+
+.holiday-page__shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px 48px;
+}
+
+// ==================== 头部统计卡片 ====================
+.holiday-page__hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--spacing-xl);
+  margin-bottom: var(--spacing-3xl);
+}
+
+.holiday-page__hero-card {
+  grid-column: 1 / -1;
+  background: var(--ice-color-bg-100);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-3xl);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--ice-color-primary), var(--ice-color-info));
+  }
+}
+
+.holiday-page__hero-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-sm);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.holiday-page__hero-holiday {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  color: var(--color-text-base);
+  margin-bottom: var(--spacing-lg);
+}
+
+.holiday-page__hero-days-left {
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  color: var(--ice-color-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.holiday-page__hero-detail {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+
+// ==================== 统计卡片 ====================
+.holiday-page__stat-card {
+  background: var(--ice-color-bg-100);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-2xl);
+  text-align: center;
+}
+
+.holiday-page__stat-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-md);
+}
+
+.holiday-page__stat-value {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--ice-color-info);
+}
+
+// ==================== 休假徽章 ====================
+.holiday-page__holiday-badge {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-info), 0.1));
+  border: 1px solid var(--ice-color-primary);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  text-align: center;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--ice-color-primary);
+}
+
+// ==================== 节假日列表 ====================
+.holiday-page__list {
+  margin-top: var(--spacing-3xl);
+}
+
+.holiday-page__section-title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text-base);
+  margin-bottom: var(--spacing-xl);
+  padding-left: var(--spacing-sm);
+  border-left: 3px solid var(--ice-color-primary);
+}
+
+.holiday-page__list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+// ==================== 卡片 ====================
+.holiday-page__card {
+  background: var(--ice-color-bg-100);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  transition: box-shadow var(--duration-normal) var(--ease-out),
+              transform var(--duration-normal) var(--ease-out);
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+}
+
+.holiday-page__card-date {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.holiday-page__card-month {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--ice-color-primary);
+}
+
+.holiday-page__card-weekday {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.holiday-page__card-name {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: var(--color-text-base);
+  margin-bottom: var(--spacing-sm);
+}
+
+.holiday-page__card-days {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 2px var(--spacing-sm);
+  background: color-mix(in srgb, var(--ice-color-success) 10%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--ice-color-success);
+}
+
+.holiday-page__card-work {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 2px var(--spacing-sm);
+  background: color-mix(in srgb, var(--ice-color-warning) 10%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--ice-color-warning);
+  margin-left: var(--spacing-sm);
+}
+
+// ==================== 响应式 ====================
+@media (max-width: 768px) {
+  .holiday-page__shell {
+    padding: 72px var(--spacing-lg) 32px;
+  }
+
+  .holiday-page__hero {
+    gap: var(--spacing-lg);
+  }
+
+  .holiday-page__hero-card {
+    padding: var(--spacing-2xl);
+  }
+
+  .holiday-page__hero-holiday {
+    font-size: var(--font-size-2xl);
+  }
+
+  .holiday-page__hero-days-left {
+    font-size: var(--font-size-xl);
+  }
+
+  .holiday-page__list-grid {
+    grid-template-columns: 1fr;
+  }
+}
