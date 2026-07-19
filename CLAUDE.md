@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **权威来源**：
 > - `AGENTS.md` —— 所有项目规则（C 端定位、组件、API、测试、提交规范等）
-> - `skills/INDEX.md` —— 22 个项目 skill 的入口（编码规范）
+> - `skills/INDEX.md` —— **26 个项目 skill 的入口**（编码规范，含两个并列编号位；以 INDEX.md 全景表为准）
 > - `README.md` —— 项目愿景、技术栈、目录结构、快速开始
 > - `.claude/PROJECT_RULES.md` —— **描述的是 file-manager 旧项目状态，不要与 admin 项目混淆**
 >
@@ -21,8 +21,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `生成` | 检查代码变动，**只输出 commit 信息，不执行 `git commit`** |
 | `接口文档` / `.docs/` | 输出到 `.docs/<年-月-日>/`，文件命名中文、不带空格/下划线/括号 |
 | `日报` | 按 `PROJECT_RULES.md` 第九节格式：O1 → krN → 其它 |
+| `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` | 走 `superutils-orchestrator` 编排器（见 §5.2） |
+| `/bmad-*` | 启动对应 BMAD agent（见 §5.1） |
 
 **🚫 绝对不能提交代码**（除非用户明确说"现在帮我 commit"），只能给出 commit 信息。误用 `git commit` / `git restore` 必须立即拒绝。
+
+### 0.1 测试账号（AI 调试用，不需询问）
+
+| 环境 | 账号 | 密码 | 用途 |
+|------|------|------|------|
+| 本地开发 | `admin` | `123456` | 管理员，拥有所有权限 |
+| 本地开发 | `guest` | `123456` | 测试访客，仅只读权限 |
+
+AI 调试前端页面、验证权限、测试登录流程时直接使用。来源：`AGENTS.md` §0。
 
 ---
 
@@ -33,15 +44,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `backend/` | 后端 Monorepo（`apps/crossPlatformBackend` + `apps/fileManagerServer`） |
 | `frontApps/` | 管理后台 + 文件管理器前端 Monorepo |
 | `mini-app/` | 微信小程序 Monorepo（Taro） |
-| `skills/` | 项目 AI 编码规范（22 个 skill） |
+| `skills/` | 项目 AI 编码规范（**26 个** skill，以 INDEX.md 全景表为准） |
 | `AGENTS.md` | **AI 入口规则（权威）** |
 | `README.md` | 项目愿景、技术栈、路线图 |
 | `.claude/PROJECT_RULES.md` | 当前任务、已确认 patterns、强制规则 |
-| `.claude/skills/bmad-*/` | BMAD agent 集成（10 个角色 + workflow） |
+| `.claude/skills/bmad-*/` | BMAD agent 集成（**11 个** skill：master / analyst / pm / architect / dev / quinn / sm / ux-designer / tech-writer / quick-flow-solo-dev / help） |
 | `_bmad/` | BMAD 框架（v6.0.0-Beta.5） |
 | `_workspace/` | superutils-orchestrator 任务存储 |
 | `.docs/<年-月-日>/` | 开发文档产出目录 |
-| `.test/<工作区>/` | 测试文件专用目录 |
+| `.github/workflows/` | CI 配置（`backend-test.yml` + `frontend-build.yml`） |
 | `deployee/`、`example/` | 部署 / 示例辅助目录（`example/` **不可修改**） |
 
 > **三个独立 workspace**（不是统一根 workspace）：
@@ -66,7 +77,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 根目录快捷命令
 
 ```bash
-pnpm install                                    # 安装依赖
+pnpm install                                    # 首次运行：装依赖（pnpm@10.13.1 锁定）
 pnpm adminBackend:dev                           # Admin 后端（Koa，crossPlatformBackend）
 pnpm adminFront:dev                             # Admin 前端（Vite，端口 3300）
 pnpm fileManagerBackend:dev                     # 文件管理后端（Koa，fileManagerServer）
@@ -76,6 +87,9 @@ pnpm adminMini:build:h5 / :build:weapp          # 小程序 H5 / 微信端构建
 # 启动别名
 pnpm start:admin:backend / start:admin:front / start:admin:mini
 pnpm start:fileManager:backend / start:fileManager:front
+
+# 测试
+pnpm api:test:all             # 全部 API 冒烟测试
 ```
 
 ### 独立工作区
@@ -83,7 +97,7 @@ pnpm start:fileManager:backend / start:fileManager:front
 ```bash
 # backend/
 cd backend && pnpm adminBackend:dev / :build / :lint / :typecheck / :test / :test:e2e / :test:smoke
-cd backend && pnpm fileManagerBackend:dev / :build / :test / :test:api / :typecheck
+cd backend && pnpm fileManagerBackend:dev / :dev:quiet / :dev:debug / :build / :test / :test:api / :test:everything / :test:metadata / :test:fileService / :test:integration / :typecheck
 
 # frontApps/apps/admin
 cd frontApps/apps/admin && pnpm adminFront:dev / :build / :build:test / :build:prod / :typecheck / :lint
@@ -107,20 +121,33 @@ cd mini-app/apps/admin && pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :buil
 | 文件管理后端 | `pnpm fileManagerBackend:test` | `node --test src/services/.test/*.test.ts` |
 | 文件管理后端 | `pnpm fileManagerBackend:test:watch` | 监听模式单测 |
 | 文件管理后端 | `pnpm fileManagerBackend:test:api` | API 集成测试（`src/test/runTests.ts`）|
+| 文件管理后端 | `pnpm fileManagerBackend:test:everything` | Everything 服务测试（`src/.test/everything/everythingService.test.ts`）|
 | Admin 前端 | `pnpm adminFront:lint` | ESLint --fix |
 | Admin 前端 | `pnpm adminFront:typecheck` | `vue-tsc --build --force` |
+
+**单文件测试**：
+
+```bash
+# Admin 后端（Node 内置 test runner + tsx）
+cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
+
+# 文件管理后端
+cd backend/apps/fileManagerServer && node --test <测试文件路径>
+```
 
 ### 访问地址
 
 | 应用 | 地址 |
 |------|------|
-| Admin 后端 API | http://localhost:3000 |
-| Admin 后端 Swagger | http://localhost:3000/swagger-html |
+| Admin 后端 API | http://localhost:30033（`.env`）/ 3279（`.env.development`） |
+| Admin 后端 Swagger | http://localhost:30033/swagger-html |
 | **Admin 前端（Vite）** | **http://localhost:3300** |
-| 文件管理后端 | http://localhost:3001（默认） |
+| 文件管理后端 | http://localhost:**30999**（默认，可被 `.env` 中 `PORT` 覆盖） |
 | 文件管理前端 | http://localhost:5174 |
 
 **环境**：Node.js >= 18，pnpm@10.13.1，MySQL >= 8.0（Admin 后端需要），Redis 可选。
+
+> ⚠️ README.md 的访问地址表已过期（Admin 前端写 5173，实际 3300；fileManagerServer 写 Express，实际 Koa；以本表为准）
 
 ---
 
@@ -159,7 +186,21 @@ packages/                             # 12 个 workspace 包
 - **`@pkg/ui`**：ICE UI，**CSS 前缀 `ice-`**，**禁用 `ant-` 前缀**；业务代码只能 `import { Button, Modal } from '@pkg/ui'`
 - **`@pkg/utils`**：`reqResolve` + `reqToast`（`packages/utils/src/requestResponseProcess.ts`，支持链式）
 - **`@pkg/decoration`**：装修系统，`main.ts` 调用 `registerDecorationActions()`
-- **`packages/ant-design-vue/`**：本地 fork 源码（4.2.6），通过 pnpm workspace 镜像机制让 `import 'ant-design-vue'` 解析到本地源码（alias 指向 `@pkg/ui/node_modules/ant-design-vue`），**专门用于二次封装**到 `@pkg/ui`，**禁止删除**
+- **`packages/ant-design-vue/`**：本地 fork 源码（`name: "ant-design-vue", version: "4.2.6"`，与 npm 同名发布），通过 pnpm `workspace:*` 镜像让 admin/core/ui/jsf/file-manager 5 个包的 `ant-design-vue` 依赖都解析到 `frontApps/packages/ant-design-vue/`（**不是 alias，无 vite alias 配置**），**专门用于二次封装**到 `@pkg/ui`，**禁止删除**
+
+### 小程序包结构（mini-app）
+
+```
+apps/admin/                            # 小程序主应用（Taro，H5/微信端）
+packages/                              # workspace 包
+  core/  ui/  styles/  utils/  config/ # 与 frontApps 同名包（独立版本）
+  deck/                                # 卡片相关
+  survey/                              # 问卷相关
+  shared/                              # 共享代码（跨包复用）
+```
+
+- mini-app 是**独立 workspace**（`mini-app/pnpm-workspace.yaml`），与 frontApps **不共享 node_modules**
+- Taro 3 多端：H5 / 微信小程序 / 其他端
 
 ### 双 Token 机制（admin）
 
@@ -170,15 +211,13 @@ packages/                             # 12 个 workspace 包
 
 前端 `api/request.ts` 自动注入两者；401 → `openLoginModal()` + 重试 1 次。
 
-### admin 后端业务域（19 个 Controller，2026-06-24 实测）
+### admin 后端业务域（**21 个 Controller**，2026-06-24 实测）
 
-**17 个核心业务域**（AGENTS.md 描述）：用户体系（User/UserProfile/AuthWeapp）/ 权限体系（Role/Permission/Menu/DataPermission）/ 业务功能（Resume/Shop/Navigation/SystemPage/Decorate）/ 工具（Tool/Upload/Icons/FakeApi/WeatherForGaode）/ 日志（Log）
+**业务域清单**：User / UserProfile / AuthWeapp / Role / Permission / Menu / DataPermission / Resume / Navigation / SystemPage / Decorate / Tool / Upload / Icons / FakeApi / WeatherForGaode / Log / SeoController / SeoProtocolController。
 
-**2 个 SEO 业务域**（多出，2026 年新增）：SeoController / SeoProtocolController
+**辅助模块**（不计入业务域）：`controller/common/`（公共类型 / queryType / responseType）、`controller/Test/TestController.ts`（测试用）。
 
-**辅助模块**（不计入业务域）：`controller/common/`（公共类型 / queryType / responseType）、`controller/Test/TestController.ts`（测试用）
-
-实际 controller 文件共 25 个（业务域 19 + 辅助 6）。详细清单见 `.docs/06-24/admin项目前后端完备性检查.md`。
+实际 controller 文件共 25 个（业务域 21 + 辅助 6 + 嵌套 common 子目录）。详细清单见 `.docs/06-24/admin项目前后端完备性检查.md`。
 
 ---
 
@@ -200,7 +239,7 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 
 适合：前后端编码任务的并行执行。**与 BMAD 互补**：BMAD 做规划，superutils-orchestrator 做执行。
 
-### 5.3 项目 Skills 体系（编码规范，22 个）
+### 5.3 项目 Skills 体系（编码规范，**26 个**）
 
 读 `skills/INDEX.md` → 找到对应 skill → 加载 `SKILL.md`。
 
@@ -224,7 +263,7 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 | `ai-development-requirement` | AI 可执行的需求文档（精确到文件/行号）|
 
 > **项目级 skill（`skills/`）**与 **Claude Code 集成（`.claude/skills/`）**完全不同：
-> - `skills/` —— 22 个项目编码规范，AGENTS.md 强制必读
+> - `skills/` —— **26 个**项目编码规范（INDEX.md 全景表），AGENTS.md 强制必读
 > - `.claude/skills/bmad-*/` —— BMAD v6.0.0-Beta.5 框架，需求/设计/PM 角色
 
 ---
@@ -232,8 +271,36 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 ## 6. 文档与提交约定
 
 - **文档产出**：`.docs/<年-月-日>/`（如 `.docs/06-24/`），用 `skills/docs-convention/SKILL.md` 模板
-- **提交格式**：`type(scope): description`，正文 `- ` 列表（type 见 AGENTS.md 第 14 节）
-- **测试文件**：统一放 `.test/<工作区>/`，禁止散落在源码目录
+- **提交格式**：`type(scope): description`，正文 `- ` 列表
+
+**type 类型**：
+
+| type | 说明 | type | 说明 |
+|------|------|------|------|
+| `feat` | 新功能 | `docs` | 文档变更 |
+| `fix` | bug 修复 | `style` | 代码格式（无逻辑变更）|
+| `refactor` | 重构 | `perf` | 性能优化 |
+| `test` | 测试相关 | `build` | 构建相关 |
+| `ci` | CI 配置 | `chore` | 其他变更 |
+
+### 6.5 环境变量
+
+| 文件 | 必需 | 关键变量 |
+|------|------|---------|
+| `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*` |
+| `backend/apps/fileManagerServer/.env` | 是 | `PORT`（默认 30999）、`FM_DB_NAME` |
+| `frontApps/apps/admin/.env` | 可选 | `VITE_APP_NAME`、`VITE_APP_PROXY_TARGET`、`VITE_TENCENT_MAP_KEY` |
+| `mini-app/apps/admin/.env` | 可选 | `TARO_APP_REQUEST_PROXY_TARGET` |
+
+`.env*` 禁止提交（`.gitignore` 已排除，`.env.example` 除外）。
+
+### 6.6 CI 与部署
+
+- **GitHub Actions**：`.github/workflows/backend-test.yml`（后端测试，Node 20）、`frontend-build.yml`（前端构建，Node 18.20.5）
+- **前端构建 CI 必设**：`TAILWIND_DISABLE_OXIDE=1`
+- **Vercel**：根目录 `frontApps/`，输出 `dist/admin`（见 `vercel.json` 的 `outputDirectory`）
+- **本地数据库文件**：`backend/apps/fileManagerServer/src/data/superutils.db` 禁止提交
+- 部署脚本 / nginx / certbot 在 `deployee/` 目录
 
 ---
 
@@ -248,11 +315,14 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 | 🚫 禁止 ant- 前缀 | AGENTS.md 6.2 | 业务代码统一用 `@pkg/ui` |
 | 🚫 禁止行内样式 | AGENTS.md 6.4 | 全部走 `.scss` + class（含组件 `bodyStyle`/`headerStyle` 等 props） |
 | 🚫 禁止 `--tw-*` / 自造 CSS 变量 | AGENTS.md 6.5 | 优先 `--ice-color-*` |
-| 🚫 测试文件禁散落 | AGENTS.md 10.1 | 统一放 `.test/<工作区>/` |
 | 🚫 视图 typo 已修复 | AGENTS.md + P0-2 | `seeting` → `setting`、`userAnalysize` → `userAnalyze` |
 | 🚫 tailwindcss 已移除 | P0-3 | 项目用 ICE UI + CSS 变量 + SCSS |
 | ⚠️ packages/ant-design-vue 不可删 | P1-1 | 本地 fork 源码，二次封装依赖 |
 | ⚠️ `example/` 目录不可修改 | PROJECT_RULES 8.7 | 示例/参考项目，仅供查阅 |
+| 🚫 禁止直接 `import 'ant-design-vue'` | AGENTS.md §6.1 | 业务代码统一 `import { Button, Modal } from '@pkg/ui'` |
+| 📏 单文件 >1000 行 | AGENTS.md §6.5 | 抽离到 `当前页面/components/XXX/index.tsx` |
+| 🚫 fileManagerServer Router/Controller 禁写 SQL | AGENTS.md §7.2 | 严格 `Router → Controller → Service → Repository` 分层 |
+| 🚫 调试代码必须清理 | AGENTS.md §9.2 | `console.log` / `logger.info` 排查完删干净，禁止提交 |
 
 ---
 
@@ -261,6 +331,8 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 > ⚠️ **历史说明**：本节之前错误地复用了 `.claude/PROJECT_RULES.md`（描述的是 file-manager 旧项目：Electron + Vuetify 3 + sql.js + SuperTable + ClipboardHistory/FileCategory 等 v-data-table 替换进度）。本次 2026-06-24 调查已**完全清理**这些不相关内容，**只保留 admin 项目真实情况**。
 >
 > **PROJECT_RULES.md 不应再作为 admin 项目的依据**——它是 file-manager 旧项目的规则文件。admin 项目以 `AGENTS.md` + `skills/INDEX.md` 为权威（详见 § 0 节）。
+>
+> **快照日期**：2026-07-17（§8.3 缺口清单与 §8.4 在途决策可能已演进；以最新 `git log` + `.docs/<日期>/` 为准）
 
 ### 8.1 admin 后端当前在用的关键技术（crossPlatformBackend）
 
@@ -268,13 +340,13 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 - **路由**：`koa-swagger-decorator` 装饰器（**不是** koa-router）
 - **入口**：`backend/apps/crossPlatformBackend/src/main.ts`（启动前先 `initDatabase()`）
 - **分层**：`controller/ → service/ → repository/`，中间件 12 个链在 `app/index.ts` 集中装配
-- **双 Token**：`Authorization`（Basic + Bearer JWT）+ `Blade-Auth`（纯 JWT），`jwtMiddleware` 主校验
-- **业务域（共 21 个 Controller）**：User / UserProfile / AuthWeapp / Role / Permission / Menu / DataPermission / Resume / Shop / Navigation / SystemPage / Decorate / Tool / Upload / Icons / FakeApi / WeatherForGaode / Log / SeoController / SeoProtocolController / Test
-- **Schema 层**：22 个 model（user / role / menu / permission / resume / shop / navigation / systemPage / decorate / dataPermission / requestLog / loginLog / loginDevice / operateLog / riskAlert / seoPushLog / seoUrlList / illegalRequest 等）
-- **Repository 层**：21 个仓储（与 controller 一一对应，含 BaseRepository 通用 CRUD）
+- **双 Token**：`Authorization`（Basic + Bearer JWT）+ `Blade-Auth`（纯 JWT）。**校验逻辑实现在 `@behind/utils/src/jwt.ts:56-78`**（Authorization Bearer 优先，Blade-Auth 兜底），本仓 `src/middleware/jwtMiddleware.ts` 只负责把解出来的 user 挂到 `ctx.user`
+- **业务域（共 21 个 Controller）**：User / UserProfile / AuthWeapp / Role / Permission / Menu / DataPermission / Resume / Navigation / SystemPage / Decorate / Tool / Upload / Icons / FakeApi / WeatherForGaode / Log / SeoController / SeoProtocolController / Test / **Share**（2026-07 新增，含 7 Service：ShareCategoryService / ShareTagService / ShareService / ShareFavoriteService / ShareLikeService / ShareCommentService / ShareReportService；含 7 Repository；含 7 张表）
+- **Schema 层**：30 个 model（user / role / menu / permission / resume / navigation / systemPage / decorate / dataPermission / requestLog / loginLog / loginDevice / operateLog / riskAlert / seoPushLog / seoUrlList / illegalRequest / authWeapp / authority / rolePermission / customPage / baseModel 等 + **2026-07 新增 Share 业务域 7 表** shareCategory / shareTag / share / shareFavorite / shareLike / shareComment / shareReport；含 typo 目录 `baseModal/` 与 `baseModel/` 并存，待清理）
+- **Repository 层**：27 个仓储（20 现有 + 7 Share 业务域 ShareCategoryRepository / ShareTagRepository / ShareRepository / ShareFavoriteRepository / ShareLikeRepository / ShareCommentRepository / ShareReportRepository，含 BaseRepository 通用 CRUD）
 - **共享包**：`@behind/common`（路径/分页/文件 IO/环境工具）、`@behind/utils`（全局错误处理等）
 - **中间件**：errorHandler、jwtMiddleware、loggerMiddleware、permission、rateLimit、seoCronAuth、userMiddleware
-- **测试位置**：`backend/apps/crossPlatformBackend/src/main.ts` 的 `adminBackend:test` 跑 `.test/crossPlatformBackend/{middleware,service,controller,schema,repository,utils}/*.test.ts`
+- **测试位置**：`backend/apps/crossPlatformBackend/src/main.ts` 的 `adminBackend:test` 命令
 
 ### 8.2 admin 前端当前在用的关键技术
 
@@ -286,12 +358,14 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
   - **业务层**：`apps/admin/src` 只 `import { Button, Modal } from '@pkg/ui'`，**禁止 `import 'ant-design-vue'`**
 - **核心 hooks**（`@pkg/core/src/hooks/`）：`useSearchTable` / `useTabSearchTable` / `useSearchTableRefresh` / `useSearchTableReload` / `useTableAction` / `useTableLongText` / `useTableImages` / `useTableAddress` / `useModal` / `usePagination` / `useCrud` 等（`packages/core/lib.ts` 导出）
 - **核心组件**（`@pkg/core/src/components/`）：`search-table`（搜索表格）/ `context-menu` / `echarts` / `file-uploader` / `image-preview` / `tiny-mce` / `tree-selector` / `g6` / `address-selector` / `import-exel` / `layouts` / `baseApp` / `progress` / `spin` / `card`
-- **业务包**：`@pkg/decoration`（装修系统）、`@pkg/resume`（简历）、`@pkg/jsf`（JSON Schema Form）、`@pkg/file-utils`（文件工具）、`@pkg/markdown`、`@pkg/debug`
-- **API 请求**：`@pkg/utils/src/requestResponseProcess.ts` 的 `reqResolve` + `reqToast`（**当前主要在 `setting/profile` 页面被使用，其他页面补全率仍偏低**）
-- **页面数量**：admin 自身 `apps/admin/src/views/` 有 8 个（`decoration` / `error` / `home` / `landing` / `permission` / `setting` / `test` / `trendAnalysis` / `userAnalyze` / `welcome`），**大量业务页面是从 `@pkg/core/src/views/` 复用**（account / cashier / channel / exception / log / login / open / payee / permission / settings / shop / task / test / user-info-settings / valueCard）
-- **本地测试位置**：`apps/admin/src/views/test/{componentsTest,otherTest}`，统一测试位置应为 `.test/frontApps/unit/composables/`
+- **业务包**（admin 自身 `apps/admin/package.json` 只声明）：`@pkg/core`、`@pkg/debug`、`@pkg/decoration`（装修系统）、`@pkg/resume`（简历）。`@pkg/jsf` / `@pkg/file-utils` / `@pkg/markdown` 被 `@pkg/decoration` 或 `@pkg/core` 间接依赖，admin 自身未声明
+- **API 请求**：`@pkg/utils/src/requestResponseProcess.ts` 的 `reqResolve` + `reqToast`（admin 自身仅 `views/setting/profile/index.tsx` 1 文件 / 4 出现；算 `@pkg/core` 共享视图共 3 文件 / ~16 出现，**补全率仍偏低**）
+- **页面数量**：admin 自身 `apps/admin/src/views/` 有 11 个（`car3d` / `decoration` / `error` / `holiday`（2026-07 新增，节假日展示页） / `home` / `landing` / `permission` / `setting` / `test` / `weather` / `welcome`），**大量业务页面是从 `@pkg/core/src/views/` 复用**（account / exception / log / login / permission(menu,permission,role,user-role,data-permission,account) / settings(about,appearance,login-log,operate-log,risk-alert,user,index) / task / test / user-info-settings / valueCard(grant-record,list,physical-card,use-record)）
+- **本地测试位置**：`apps/admin/src/views/test/{componentsTest,otherTest}`
 
 ### 8.3 当前 admin 项目的关键缺口（基于本次 2026-06-24 调查）
+
+> **2026-07-17 复核**：`useSearchTable` / `useTableAction` 在 `apps/admin/src/views/` 仍为 **0 引用**；`reqResolve`/`reqToast` 共 **6 处** / 2 文件（`setting/profile` + `store/auth`）；`_workspace/` 仍仅 1 个 `00_task.md`。三项缺口未演进。
 
 | 缺口 | 详情 |
 |------|------|
@@ -305,11 +379,15 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 
 ### 8.4 当前 admin 项目的「进行中」技术决策
 
-- **方案 1：新增「全量请求日志」系统**（设计已收敛，2026-06-24）：`.docs/06-24/request-log-design.md` 已输出，**待实施**
-- **方案 2：SEO 后端化迁移**（进行中）：`.docs/06-24/seo后端化迁移实施记录.md` + `seo后端化迁移需求.md` 已在推进
-- **方案 3：BMAD 集成到 ClaudeCode**（规划阶段）：`.docs/06-24/BMAD集成到ClaudeCode.md`
+> **快照日期**：2026-07-17 复核
+
+- **方案 1：全量请求日志系统**：schema + `RequestLogRepository.ts` 已落地（`backend/apps/crossPlatformBackend/src/repository/`），**中间件接入待实施**。设计见 `.docs/06-24/request-log-design.md`
+- **方案 2：SEO 后端化迁移**：✅ 已落地（`SeoController` + `SeoProtocolController` + `SeoCronService`）。记录见 `.docs/06-24/seo后端化迁移实施记录.md` + `seo后端化迁移需求.md`
+- **方案 3：BMAD 集成到 ClaudeCode**：✅ 已落地（`.claude/skills/bmad-*` 共 **11 个** skill）。记录见 `.docs/06-24/BMAD集成到ClaudeCode.md`
 
 ### 8.5 ⛔ 已废弃的「Patterns」（不要在新代码中使用）
+
+> **维护标记**：本节是活的 —— 新代码若触发过时 pattern，应追加到这里。改前先 grep 确认源码实际使用率。
 
 | 废弃项 | 真实归属 | 替代方案 |
 |--------|---------|---------|
@@ -320,8 +398,9 @@ BMAD 适合：需求分析、架构设计、PRD、Stories、Sprint 编排。**�
 | ❌ `ClipboardHistory` / `FileCategory` / `PaginationTable` | file-manager 旧页面 | admin 项目无对应页面 |
 
 > 验证依据：grep `SuperTable` 在 frontApps/backend/mini-app 三个工作区源码 **0 处**。
-  - ❌ `koa-router`（admin 用 `koa-swagger-decorator`）
+  - ❌ `koa-router`（admin 用 `koa-swagger-decorator`；**fileManagerServer 仍用 koa-router**，保留）
   - ❌ JSX 在 `.vue` 文件 `<script setup>` 内的限制说明（属于 file-manager；admin 大量页面用 `.tsx` 而不是 `.vue`）
+  - ❌ fileManagerServer Router/Controller 直写 SQL（admin 与 fileManagerServer 都禁止；走 Service → Repository）
 
 ### 8.5 团队模式
 

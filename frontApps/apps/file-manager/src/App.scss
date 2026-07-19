@@ -33,12 +33,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-text-base) 40%, transparent);
   border-radius: var(--radius-sm);
-
-  &:hover {
-    background: color-mix(in srgb, var(--color-text-base) 60%, transparent);
-  }
 }
 
 // ==================== 应用容器 ====================

@@ -52,7 +52,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
 - 文件管理前端：`frontApps/apps/file-manager/`（端口 5174，Electron 可选）
-- 文件管理后端：`backend/apps/fileManagerServer/`（端口 3001，可被 `.env` 中 `PORT` 覆盖）
+- 文件管理后端：`backend/apps/fileManagerServer/`（端口 **30999**，可被 `.env` 中 `PORT` 覆盖）
 
 **环境要求**：Node.js >= 18，pnpm@10.13.1（`packageManager` 字段锁定），MySQL >= 8.0（Admin 后端需要）。
 
@@ -106,7 +106,7 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 | Admin 后端 API | http://localhost:3000 |
 | Admin 后端 Swagger | http://localhost:3000/swagger-html |
 | Admin 前端（Vite） | http://localhost:3300 |
-| 文件管理后端 | http://localhost:3001（默认） |
+| 文件管理后端 | http://localhost:**30999**（默认） |
 | 文件管理前端 | http://localhost:5174 |
 
 ---
@@ -187,7 +187,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`，中间件 12 个链在 `app/index.ts`
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：User / Role / Permission / Menu / DataPermission / Resume / Shop / Navigation / SystemPage / Decorate / Tool / Upload / Icons / SeoController 等 21 个 Controller
+- 业务域：User / Role / Permission / Menu / DataPermission / Resume / Navigation / SystemPage / Decorate / Tool / Upload / Icons / SeoController 等 20 个 Controller
 - 测试文件：`.test/crossPlatformBackend/{middleware,service,controller,schema,repository,utils}/*.test.ts`
 
 ### 7.2 文件管理后端（fileManagerServer）
@@ -261,17 +261,29 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 | Skill | 触发场景 |
 |-------|---------|
-| `implementation-guide` | 编码前的强制流程 |
+| `docs-convention` | 写/改 .docs/ 文档 |
+| `requirement-writing` | 写需求/PRD |
+| `requirement-review` | 审查需求 |
+| `implementation-guide` | 编码前强制流程 |
 | `vue-component-dev` | 创建/抽离 .tsx 组件 |
 | `style-writing` / `css-variable-reference` | 样式规范 / 查 CSS 变量 |
 | `use-search-table-modal` | 列表查询 + 弹层 |
-| `backend-controller-dev` / `backend-service-dev` | 后端 Controller / Service |
 | `backend-response-contract` | API 响应格式 |
-| `code-review-checklist` / `commit-message` | 提交前自检 / 生成 commit 信息 |
-| `docs-convention` | 写 `.docs/` 文档 |
-| `bug-investigation` | 复杂 bug 调查 |
+| `backend-dto-dev` | 后端 DTO 定义与验证 |
+| `backend-controller-dev` / `backend-service-dev` | 后端 Controller / Service |
+| `backend-swagger-doc` | Swagger 接口文档 |
 | `component-extract` | 决定是否抽公共组件 |
-| `ui-style-guide` | 板报/画报风格UI约束 |
+| `package-development` | 建包/修改 @pkg |
+| `code-review-checklist` / `commit-message` | 提交前自检 / 生成 commit 信息 |
+| `bug-investigation` / `systematic-debugging` | 复杂 bug 调查 / 系统化调试 |
+| `docs-convention` | 写 `.docs/` 文档 |
+| `glassmorphism-dev` | 毛玻璃/磨砂效果 |
+| `ui-style-guide` | 板报/画报风格 UI 约束 |
+| `sql-optimizer` | MySQL 查询优化 |
+| `api-tester` | REST 端点测试 |
+| `monorepo-manager` | pnpm workspace 依赖管理 |
+| `security-audit` | 代码安全扫描 |
+| `ide-compatibility` | AI 工具/平台问题 |
 
 ---
 
