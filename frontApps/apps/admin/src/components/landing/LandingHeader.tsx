@@ -22,6 +22,10 @@ export default defineComponent({
       router.push('/car3d')
     }
 
+    const goToHoliday = () => {
+      router.push('/holiday')
+    }
+
     return () => (
       <header class="landing-header">
         <div class="landing-header__inner">
@@ -43,6 +47,9 @@ export default defineComponent({
             </button>
             <button class="landing-header__nav-item" onClick={goToWeather}>
               天气预报
+            </button>
+            <button class="landing-header__nav-item" onClick={goToHoliday}>
+              节假日计算
             </button>
             {/* <button class="landing-header__nav-item" onClick={goToCar3D}>
               3D汽车展示

@@ -1,0 +1,20 @@
+.share-search {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--ice-spacing-lg);
+
+  &__bar {
+    max-width: 600px;
+    margin: 0 auto var(--ice-spacing-xl);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--ice-spacing-lg);
+
+    @media (max-width: 768px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}

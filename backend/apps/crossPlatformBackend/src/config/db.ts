@@ -17,6 +17,13 @@ import Menu from '@/schema/menu'
 import DataPermission from '@/schema/dataPermission'
 import SeoPushLog from '@/schema/SeoPushLog'
 import SeoUrlList from '@/schema/SeoUrlList'
+import ShareCategory from '@/schema/share/ShareCategory'
+import ShareTag from '@/schema/share/ShareTag'
+import Share from '@/schema/share/Share'
+import ShareFavorite from '@/schema/share/ShareFavorite'
+import ShareLike from '@/schema/share/ShareLike'
+import ShareComment from '@/schema/share/ShareComment'
+import ShareReport from '@/schema/share/ShareReport'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -65,7 +72,14 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     Menu,
     DataPermission,
     SeoPushLog,
-    SeoUrlList
+    SeoUrlList,
+    ShareCategory,
+    ShareTag,
+    Share,
+    ShareFavorite,
+    ShareLike,
+    ShareComment,
+    ShareReport
   ],
   pool: {
     max: 5,

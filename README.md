@@ -16,7 +16,7 @@
 
 SuperUtils 是一个面向 C 端求职者的全栈简历制作平台，包含三块独立工作区：
 
-- **`backend/`** —— Koa + Express + Sequelize 全栈后端（双应用）
+- **`backend/`** —— Koa + Sequelize 全栈后端（双应用，均 Koa 2.x）
 - **`frontApps/`** —— Vue 3 + Vite + Pinia 管理后台（Monorepo）
 - **`mini-app/`** —— Taro 微信小程序
 
@@ -44,7 +44,7 @@ SuperUtils 是一个面向 C 端求职者的全栈简历制作平台，包含三
 ### 后端
 - **运行环境**：Node.js >= 18
 - **Admin 后端**（`backend/apps/crossPlatformBackend`）：Koa 2.x + Sequelize + MySQL
-- **文件管理后端**（`backend/apps/fileManagerServer`）：Express + Sequelize + SQLite（sql.js）
+- **文件管理后端**（`backend/apps/fileManagerServer`）：Koa 2.x + koa-router + Sequelize + SQLite（sql.js）
 - **缓存**：Redis（可选）
 - **日志**：log4js
 - **API 文档**：Swagger / OpenAPI（`/swagger-html`）
@@ -75,7 +75,7 @@ front-and-behind/
 ├── backend/                    # 后端 Monorepo
 │   ├── apps/
 │   │   ├── crossPlatformBackend/   # Admin 后端（Koa + 装饰器路由）
-│   │   └── fileManagerServer/      # 文件管理后端（Express + 严格分层）
+│   │   └── fileManagerServer/      # 文件管理后端（Koa + koa-router + 严格分层）
 │   └── packages/
 │       ├── shared/                  # 通用工具
 │       └── utils/                   # 全局错误处理等
@@ -152,7 +152,7 @@ pnpm adminBackend:dev
 # Admin 前端
 pnpm adminFront:dev
 
-# 文件管理后端（Express）
+# 文件管理后端（Koa）
 pnpm fileManagerBackend:dev
 
 # 文件管理前端
@@ -171,8 +171,8 @@ pnpm adminMini:build:weapp
 |------|------|
 | Admin 后端 API | http://localhost:3000 |
 | Admin 后端 Swagger | http://localhost:3000/swagger-html |
-| Admin 前端 | http://localhost:5173 |
-| 文件管理后端 | http://localhost:3001（默认） |
+| **Admin 前端** | **http://localhost:3300** |
+| 文件管理后端 | http://localhost:**30999**（默认，可被 `.env` 中 `PORT` 覆盖） |
 | 文件管理前端 | http://localhost:5174（默认） |
 
 ### 4. API 冒烟测试

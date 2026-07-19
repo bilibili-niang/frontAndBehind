@@ -11,6 +11,7 @@ import resumeRouter from './resume'
 import resumePublicRouter from './resume-public'
 import roleRouter from './role'
 import seoRouter from './seo'
+import shareRouter from './share'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
 import toolRouter from './tool'
@@ -34,6 +35,7 @@ const routers = [
   resumePublicRouter,
   roleRouter,
   seoRouter,
+  shareRouter,
   staticRouter,
   systemPageRouter,
   toolRouter,
