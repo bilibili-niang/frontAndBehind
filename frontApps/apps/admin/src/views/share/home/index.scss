@@ -42,7 +42,7 @@
     }
   }
 
-  // ========== 搜索框 ==========
+  // ========== 搜索框 + 分类筛选 ==========
   &__search {
     max-width: 560px;
     margin: 0 auto;
@@ -93,16 +93,12 @@
     }
   }
 
-  // ========== 分类导航 ==========
   &__categories {
     display: flex;
     gap: 8px;
-    overflow-x: auto;
-    padding: 0 0 8px;
-    margin-bottom: 16px;
-    scrollbar-width: none;
+    flex-wrap: wrap;
     justify-content: center;
-    width: 100%;
+    margin-top: 16px;
 
     &::-webkit-scrollbar {
       display: none;
