@@ -51,10 +51,10 @@ export default class ShareReportService {
 
   /** 待处理举报列表（后台） */
   async listPending(query: any) {
-    return this.repo.pageQuery({
-      where: { status: REPORT_STATUS.PENDING },
-      defaultOrder: [['createdAt', 'ASC']]
-    }, query)
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where: { status: REPORT_STATUS.PENDING }, order: [['createdAt', 'ASC']] }
+    )
   }
 
   /** 处理举报 */

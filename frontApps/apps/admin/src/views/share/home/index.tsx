@@ -5,10 +5,11 @@
  */
 
 import { computed, defineComponent, onMounted, ref } from 'vue'
-import { Input, Empty, Spin } from '@pkg/ui'
+import { Empty, Spin } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import ShareCard from '@/components/share-card'
+import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -16,7 +17,9 @@ export const routeMeta: RouteMeta = {
   title: '资源分享',
   icon: 'Share',
   order: 8,
-  requiresAuth: false
+  requiresAuth: false,
+  hideInMenu: true,
+  purePage: true
 }
 
 export default defineComponent({
@@ -52,16 +55,23 @@ export default defineComponent({
 
     return () => (
       <div class="share-home">
+        <LandingHeader />
         <section class="share-home__hero">
           <h1>资源分享社区</h1>
           <p>发现优质网盘资源，一键复制下载</p>
           <div class="share-home__search">
-            <Input
+            <input
+              class="share-home__search-input"
               v-model={keyword.value}
-              placeholder="搜索资源标题..."
-              size="large"
-              onPressEnter={handleSearch}
+              placeholder="搜索资源标题、描述..."
+              onKeydown={(e: KeyboardEvent) => e.key === 'Enter' && handleSearch()}
             />
+            <button
+              class="share-home__search-btn"
+              onClick={handleSearch}
+            >
+              搜索
+            </button>
           </div>
         </section>
 

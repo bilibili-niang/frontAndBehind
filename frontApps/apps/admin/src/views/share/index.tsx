@@ -13,7 +13,8 @@ export const routeMeta: RouteMeta = {
   title: '资源分享',
   icon: 'Share',
   order: 8,
-  requiresAuth: false
+  requiresAuth: false,
+  purePage: true
 }
 
 export default defineComponent({

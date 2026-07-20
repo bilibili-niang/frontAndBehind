@@ -15,6 +15,7 @@ import {
 } from '@/utils/weatherApi'
 import type { RouteMeta } from '@/router/routeMeta'
 import '@/styles/scroll-animations.scss'
+import LandingHeader from '@/components/landing/LandingHeader'
 import './index.scss'
 
 export default defineComponent({
@@ -140,6 +141,7 @@ export default defineComponent({
 
     return () => (
       <div class="weather-page">
+        <LandingHeader />
         <div class="weather-page__shell">
           <WeatherHero
             cityName={selectedCity.value.name}

@@ -83,11 +83,10 @@ export default class ShareService {
       ]
     }
 
-    return this.shareRepo.pageQuery({
-      where,
-      defaultOrder: [['createdAt', 'DESC']],
-      searchFields: ['title', 'description']
-    }, query)
+    return this.shareRepo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where, order: [['createdAt', 'DESC']] }
+    )
   }
 
   /** 详情（viewCount +1 原子操作） */
@@ -138,10 +137,10 @@ export default class ShareService {
 
   /** 我的发布（DataScope.SELF） */
   async myPublish(userId: string, query: any) {
-    return this.shareRepo.pageQuery({
-      where: { userId },
-      defaultOrder: [['createdAt', 'DESC']]
-    }, query)
+    return this.shareRepo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where: { userId }, order: [['createdAt', 'DESC']] }
+    )
   }
 
   /** 举报阈值自动下架（被 ReportService.create 调用） */

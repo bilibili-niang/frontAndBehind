@@ -21,21 +21,16 @@ export default class ShareCommentService {
 
   /** 评论列表（分页） */
   async list(shareId: string, query: any) {
-    return this.repo.pageQuery({
-      where: { shareId, status: COMMENT_STATUS.NORMAL },
-      defaultOrder: [['createdAt', 'DESC']]
-    }, query)
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where: { shareId, status: COMMENT_STATUS.NORMAL }, order: [['createdAt', 'DESC']] }
+    )
   }
 
   /** 发表评论 */
   async create(userId: string, shareId: string, content: string, parentId?: string) {
     if (!content?.trim()) throw new BusinessError('评论内容不能为空', 400)
     if (content.length > 1000) throw new BusinessError('评论内容过长（≤1000字）', 400)
-
-    const share = await this.shareService.detail.bind(this.shareService)
-    // detail 会 +1 viewCount，这里直接查不增加浏览
-    const shareRow = await this['shareService'].shareRepo?.findById(shareId)
-    if (!shareRow) throw new BusinessError('分享不存在', 404)
 
     const comment = await this.repo.create({
       shareId,
