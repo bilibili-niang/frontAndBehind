@@ -109,8 +109,12 @@ const PERMISSION_DEFINITIONS: Array<{
   { name: 'tool:list', displayName: '工具列表', type: 'menu', resource: 'tool', action: 'view', sort: 38 },
   { name: 'upload:create', displayName: '上传文件', type: 'api', resource: 'upload', action: 'create', sort: 39 },
   { name: 'upload:delete', displayName: '删除文件', type: 'api', resource: 'upload', action: 'delete', sort: 40 },
-  { name: 'trend:list', displayName: '趋势分析', type: 'menu', resource: 'trend', action: 'view', sort: 41 }
-]
+  { name: 'trend:list', displayName: '趋势分析', type: 'menu', resource: 'trend', action: 'view', sort: 41 },
+
+  // 资源分享模块
+  { name: 'share:manage', displayName: '分享管理', type: 'menu', resource: 'share', action: 'permission', sort: 50 },
+  { name: 'share:create', displayName: '发布分享', type: 'button', resource: 'share', action: 'create', sort: 51 }
+]  
 
 /**
  * 角色配置
@@ -156,7 +160,8 @@ const MENU_DEFINITIONS = [
   { name: '权限列表', path: '/permission/permission', component: 'PermissionList', icon: '', permission: 'permission:list', sort: 3, parentId: 'permission' },
   { name: '菜单管理', path: '/permission/menu', component: 'Menu', icon: '', permission: 'menu:list', sort: 4, parentId: 'permission' },
   { name: '用户分配', path: '/permission/user-role', component: 'UserRole', icon: '', permission: 'user:assign-role', sort: 5, parentId: 'permission' },
-  { name: '装修', path: '/decoration', component: 'Decoration', icon: 'SkinOutlined', permission: 'decorate:list', sort: 5, parentId: null }
+  { name: '装修', path: '/decoration', component: 'Decoration', icon: 'SkinOutlined', permission: 'decorate:list', sort: 5, parentId: null },
+  { name: '资源分享', path: '/admin/share/list', component: 'AdminShareList', icon: 'Share', permission: 'share:manage', sort: 6, parentId: null }
 ]
 
 async function seedPermissionData() {
