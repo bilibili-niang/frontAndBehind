@@ -5,8 +5,8 @@
  * 字段定义：PRD v0.1 §3.3.1
  */
 
-import { Table, Column, DataType, Model } from 'sequelize-typescript'
-import BaseModel from '../baseModel'
+import { Table, Column, DataType, Model, PrimaryKey } from 'sequelize-typescript'
+import { v4 as uuidv4 } from 'uuid'
 import type { ShareScrapedData } from './ShareScrapedData'
 
 export interface ShareAttributes {
@@ -44,6 +44,13 @@ export interface ShareAttributes {
   ]
 })
 export default class Share extends Model<ShareAttributes> implements ShareAttributes {
+  @PrimaryKey
+  @Column({
+    type: DataType.CHAR(32),
+    primaryKey: true,
+    allowNull: false,
+    defaultValue: () => uuidv4().replace(/-/g, '')
+  })
   declare id: string
 
   @Column({ type: DataType.CHAR(32), allowNull: false })

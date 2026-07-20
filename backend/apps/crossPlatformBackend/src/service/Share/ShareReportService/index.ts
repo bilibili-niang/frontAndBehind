@@ -25,7 +25,8 @@ export default class ShareReportService {
    * 创建举报（reportCount +1，达阈值自动下架）
    */
   async create(userId: string, shareId: string, reason: number, description?: string) {
-    if (!(reason in REPORT_REASONS)) throw new BusinessError('举报原因无效', 400)
+    const validReasons = Object.values(REPORT_REASONS) as number[]
+    if (!validReasons.includes(reason)) throw new BusinessError('举报原因无效', 400)
 
     const share = await this.shareRepo.findById(shareId)
     if (!share) throw new BusinessError('分享不存在', 404)

@@ -4,8 +4,8 @@
  * Story: 1-2-schema-model (AC #2, #3, #4, #5, #7)
  */
 
-import { Table, Column, DataType, Model } from 'sequelize-typescript'
-import BaseModel from '../baseModel'
+import { Table, Column, DataType, Model, PrimaryKey } from 'sequelize-typescript'
+import { v4 as uuidv4 } from 'uuid'
 
 export interface ShareTagAttributes {
   id: string
@@ -26,6 +26,13 @@ export interface ShareTagAttributes {
   ]
 })
 export default class ShareTag extends Model<ShareTagAttributes> implements ShareTagAttributes {
+  @PrimaryKey
+  @Column({
+    type: DataType.CHAR(32),
+    primaryKey: true,
+    allowNull: false,
+    defaultValue: () => uuidv4().replace(/-/g, '')
+  })
   declare id: string
 
   @Column({ type: DataType.STRING(50), allowNull: false })
