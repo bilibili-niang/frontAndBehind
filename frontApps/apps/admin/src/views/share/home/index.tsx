@@ -73,25 +73,24 @@ export default defineComponent({
               搜索
             </button>
           </div>
-        </section>
-
-        <nav class="share-home__categories">
-          <span
-            class={['share-home__cat', !activeCategory.value && 'is-active']}
-            onClick={() => handleCategoryClick(undefined)}
-          >
-            全部
-          </span>
-          {store.categories.map(c => (
+          <nav class="share-home__categories">
             <span
-              key={c.id}
-              class={['share-home__cat', activeCategory.value === c.id && 'is-active']}
-              onClick={() => handleCategoryClick(c.id)}
+              class={['share-home__cat', !activeCategory.value && 'is-active']}
+              onClick={() => handleCategoryClick(undefined)}
             >
-              {c.icon} {c.name}
+              全部
             </span>
-          ))}
-        </nav>
+            {store.categories.map(c => (
+              <span
+                key={c.id}
+                class={['share-home__cat', activeCategory.value === c.id && 'is-active']}
+                onClick={() => handleCategoryClick(c.id)}
+              >
+                {c.icon} {c.name}
+              </span>
+            ))}
+          </nav>
+        </section>
 
         <Spin spinning={store.loading}>
           {store.list.length === 0
