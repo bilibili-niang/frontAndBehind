@@ -152,7 +152,7 @@ class ShareInteractionController {
   })
   @middlewares([jwtMust])
   @body(z.object({
-    reason: z.coerce.number().min(0).max(3),
+    reason: z.coerce.number().int(),
     description: z.string().max(500).optional()
   }))
   async report(ctx: Context) {
