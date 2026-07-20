@@ -39,7 +39,7 @@ export interface ShareAttributes {
     { fields: ['userId'], name: 'idx_share_userId' },
     { fields: ['categoryId'], name: 'idx_share_categoryId' },
     { fields: ['platform'], name: 'idx_share_platform' },
-    { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt', order: { createdAt: 'DESC' } },
+    { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
     { fields: ['title'], name: 'idx_share_title' }
   ]
 })

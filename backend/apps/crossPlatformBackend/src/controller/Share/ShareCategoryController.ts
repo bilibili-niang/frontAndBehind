@@ -5,12 +5,12 @@
  * Tags: ['资源分享-分类']
  */
 
-import { body, query, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
-import { jwtMust, permissionMust } from '@/middleware'
-import { permissionMust as _perm } from '@/middleware/permission'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 
 class ShareCategoryController {
@@ -37,7 +37,7 @@ class ShareCategoryController {
     summary: '创建分类',
     tags: ['资源分享-分类']
   })
-  @middlewares([jwtMust, _perm('share:manage')])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   @body(z.object({
     name: z.string().nonempty(),
     slug: z.string().nonempty(),
@@ -62,7 +62,7 @@ class ShareCategoryController {
     summary: '更新分类',
     tags: ['资源分享-分类']
   })
-  @middlewares([jwtMust, _perm('share:manage')])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async update(ctx: Context) {
     try {
       const id = ctx.params.id
@@ -81,7 +81,7 @@ class ShareCategoryController {
     summary: '删除分类',
     tags: ['资源分享-分类']
   })
-  @middlewares([jwtMust, _perm('share:manage')])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async delete(ctx: Context) {
     try {
       const id = ctx.params.id

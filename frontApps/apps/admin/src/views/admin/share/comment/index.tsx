@@ -7,7 +7,7 @@
 import { defineComponent, onMounted, ref } from 'vue'
 import { Button, Spin, Modal, message } from '@pkg/ui'
 import request from '@/api/request'
-import { reqResolve } from '@pkg/utils/src/requestResponseProcess'
+import { reqResolve } from '@pkg/utils'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 

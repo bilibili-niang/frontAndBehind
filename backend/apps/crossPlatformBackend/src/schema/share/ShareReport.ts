@@ -25,7 +25,7 @@ export interface ShareReportAttributes {
   timestamps: true,
   indexes: [
     { fields: ['shareId'], name: 'idx_shareReport_shareId' },
-    { fields: ['status', 'createdAt'], name: 'idx_shareReport_status_createdAt', order: { createdAt: 'DESC' } }
+    { fields: ['status', 'createdAt'], name: 'idx_shareReport_status_createdAt' }
   ]
 })
 export default class ShareReport extends Model<ShareReportAttributes> implements ShareReportAttributes {

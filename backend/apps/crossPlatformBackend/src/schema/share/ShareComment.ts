@@ -24,7 +24,7 @@ export interface ShareCommentAttributes {
   paranoid: true,
   timestamps: true,
   indexes: [
-    { fields: ['shareId', 'createdAt'], name: 'idx_shareComment_shareId_createdAt', order: { createdAt: 'DESC' } },
+    { fields: ['shareId', 'createdAt'], name: 'idx_shareComment_shareId_createdAt' },
     { fields: ['userId'], name: 'idx_shareComment_userId' },
     { fields: ['parentId'], name: 'idx_shareComment_parentId' }
   ]

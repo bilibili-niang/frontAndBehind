@@ -5,7 +5,7 @@
  * Tags: ['资源分享']
  */
 
-import { body, query, param, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { commonResponse } from '@/controller/common'
@@ -14,7 +14,6 @@ import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
-import { normalizePositiveInt } from '@behind/common'
 
 class ShareController {
   /** 列表（公开） */

@@ -16,13 +16,13 @@ export default defineComponent({
   name: 'Landing',
   setup() {
     useSeoMeta({
-      title: 'Fight4Beauty - AI智能简历制作平台 | 免费简历模板与在线编辑器',
+      title: '资源分享社区 | 网盘资源聚合与影视资讯平台',
       description:
-        'Fight4Beauty 提供海量精美简历模板，AI 智能优化简历内容，3分钟生成专业简历。支持多端同步、PDF高清导出，助你轻松求职。',
-      keywords: ['简历', '在线简历制作', 'AI简历', '简历模板', '简历编辑器', 'PDF导出', 'Fight4Beauty', '求职'],
-      url: 'https://fight4beauty.com/landing',
+        '发现并分享全网优质网盘资源，覆盖阿里云盘、夸克、百度网盘、迅雷等主流平台。提供影视详情、分类导航、互动社区，一站式资源聚合。',
+      keywords: ['资源分享', '网盘', '阿里云盘', '夸克', '百度网盘', '迅雷', '影视', '社区'],
+      url: '/landing',
       type: 'website',
-      siteName: 'Fight4Beauty',
+      siteName: '资源分享社区',
       locale: 'zh_CN'
     })
 

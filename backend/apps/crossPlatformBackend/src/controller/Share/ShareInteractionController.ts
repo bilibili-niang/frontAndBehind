@@ -5,7 +5,7 @@
  * Tags: ['资源分享-互动']
  */
 
-import { body, query, param, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { shareFavoriteService } from '@/service/Share/ShareFavoriteService'
@@ -13,6 +13,7 @@ import { shareLikeService } from '@/service/Share/ShareLikeService'
 import { shareCommentService } from '@/service/Share/ShareCommentService'
 import { shareReportService } from '@/service/Share/ShareReportService'
 import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 
 class ShareInteractionController {

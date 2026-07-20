@@ -45,10 +45,10 @@ export default class ShareFavoriteService {
 
   /** 我的收藏列表 */
   async myFavorite(userId: string, query: any) {
-    return this.repo.pageQuery({
-      where: { userId },
-      defaultOrder: [['createdAt', 'DESC']]
-    }, query)
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where: { userId }, order: [['createdAt', 'DESC']] }
+    )
   }
 
   /** 检查是否已收藏 */

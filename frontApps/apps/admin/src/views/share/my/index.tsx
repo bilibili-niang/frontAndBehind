@@ -14,7 +14,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '我的分享',
-  requiresAuth: true,
+  requiresAuth: false,
   permission: 'share:create',
   hideInMenu: true
 }

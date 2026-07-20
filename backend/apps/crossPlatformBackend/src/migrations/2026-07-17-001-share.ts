@@ -37,7 +37,7 @@ export default {
       updatedAt: { type: Sequelize.DATE, allowNull: false },
       deletedAt: { type: Sequelize.DATE, allowNull: true }
     })
-    await queryInterface.addIndex('shareTag', { fields: ['useCount'], order: [['useCount', 'DESC']], name: 'idx_shareTag_useCount' })
+    await queryInterface.addIndex('shareTag', { fields: ['useCount'], name: 'idx_shareTag_useCount' })
 
     // 3. share（依赖 shareCategory）
     await queryInterface.createTable('share', {
@@ -64,8 +64,8 @@ export default {
     await queryInterface.addIndex('share', ['userId'], { name: 'idx_share_userId' })
     await queryInterface.addIndex('share', ['categoryId'], { name: 'idx_share_categoryId' })
     await queryInterface.addIndex('share', ['platform'], { name: 'idx_share_platform' })
-    await queryInterface.addIndex('share', { fields: ['status', 'createdAt'], order: [['createdAt', 'DESC']], name: 'idx_share_status_createdAt' })
-    await queryInterface.addIndex('share', { fields: ['title'], name: 'idx_share_title', length: 50 })
+    await queryInterface.addIndex('share', { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' })
+    await queryInterface.addIndex('share', { fields: ['title'], name: 'idx_share_title' })
 
     // 4. shareFavorite（依赖 share）
     await queryInterface.createTable('shareFavorite', {
@@ -103,7 +103,7 @@ export default {
       updatedAt: { type: Sequelize.DATE, allowNull: false },
       deletedAt: { type: Sequelize.DATE, allowNull: true }
     })
-    await queryInterface.addIndex('shareComment', { fields: ['shareId', 'createdAt'], order: [['createdAt', 'DESC']], name: 'idx_shareComment_shareId_createdAt' })
+    await queryInterface.addIndex('shareComment', { fields: ['shareId', 'createdAt'], name: 'idx_shareComment_shareId_createdAt' })
     await queryInterface.addIndex('shareComment', ['userId'], { name: 'idx_shareComment_userId' })
     await queryInterface.addIndex('shareComment', ['parentId'], { name: 'idx_shareComment_parentId' })
 
@@ -120,7 +120,7 @@ export default {
       deletedAt: { type: Sequelize.DATE, allowNull: true }
     })
     await queryInterface.addIndex('shareReport', ['shareId'], { name: 'idx_shareReport_shareId' })
-    await queryInterface.addIndex('shareReport', { fields: ['status', 'createdAt'], order: [['createdAt', 'DESC']], name: 'idx_shareReport_status_createdAt' })
+    await queryInterface.addIndex('shareReport', { fields: ['status', 'createdAt'], name: 'idx_shareReport_status_createdAt' })
   },
 
   async down(queryInterface: QueryInterface): Promise<void> {

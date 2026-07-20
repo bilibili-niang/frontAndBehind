@@ -10,12 +10,12 @@ export default defineComponent({
   emits: [''],
   setup(props, { emit }) {
     useSeoMeta({
-      title: '欢迎加入 Fight4Beauty | 开启你的专业简历制作之旅',
-      description: '从今天开始，使用 Fight4Beauty 创建一份让 HR 眼前一亮的专业简历，开启你的职业新篇章。',
-      keywords: ['欢迎', '简历平台', '注册', 'Fight4Beauty', '职业规划'],
-      url: 'https://fight4beauty.com/welcome',
+      title: '欢迎 | 资源分享社区',
+      description: '欢迎加入资源分享社区，发现并分享全网优质网盘资源。',
+      keywords: ['欢迎', '资源分享', '社区', '网盘'],
+      url: '/welcome',
       type: 'website',
-      siteName: 'Fight4Beauty',
+      siteName: '资源分享社区',
       locale: 'zh_CN'
     })
 
@@ -26,10 +26,10 @@ export default defineComponent({
 
     const links = [
       {
-        url: '/resume/home',
-        title: '简历制作',
-        description: '创建专业的个人简历',
-        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20resume%20creation%20dashboard&image_size=square',
+        url: '/share/home',
+        title: '资源分享',
+        description: '发现并分享全网优质网盘资源',
+        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cloud%20storage%20sharing%20community&image_size=square',
         useRouter: true,
         target: '_blank'
       }
