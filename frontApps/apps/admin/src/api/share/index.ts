@@ -154,7 +154,7 @@ export const adminRestoreShare = (id: string): ResponseBody<any> =>
   reqResolve(request.post(`/admin/share/restore/${id}`)).reqToast({ successMsg: '已恢复' })
 
 export const adminCreateCategory = (data: Partial<ShareCategory>): ResponseBody<ShareCategory> =>
-  reqResolve(request.post('/share/category/create', data)).reqToast({ successMsg: '创建成功' })
+  reqResolve(request.post('/admin/share/category/create', data)).reqToast({ successMsg: '创建成功' })
 
 export const adminUpdateCategory = (id: string, data: Partial<ShareCategory>): ResponseBody<any> =>
   reqResolve(request.put(`/share/category/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
@@ -163,7 +163,7 @@ export const adminDeleteCategory = (id: string): ResponseBody<any> =>
   reqResolve(request.delete(`/share/category/delete/${id}`)).reqToast({ successMsg: '已删除' })
 
 export const adminCreateTag = (data: Partial<ShareTag>): ResponseBody<ShareTag> =>
-  reqResolve(request.post('/share/tag/create', data)).reqToast({ successMsg: '创建成功' })
+  reqResolve(request.post('/admin/share/tag/create', data)).reqToast({ successMsg: '创建成功' })
 
 export const adminUpdateTag = (id: string, data: Partial<ShareTag>): ResponseBody<any> =>
   reqResolve(request.put(`/share/tag/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
