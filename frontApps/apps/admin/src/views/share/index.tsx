@@ -14,6 +14,7 @@ export const routeMeta: RouteMeta = {
   icon: 'Share',
   order: 8,
   requiresAuth: false,
+  hideInMenu: true,
   purePage: true
 }
 

@@ -5,9 +5,10 @@
  */
 
 import { defineComponent, onMounted, ref } from 'vue'
-import { Button, Spin, Modal, message } from '@pkg/ui'
+import { Button, Spin, Modal } from '@pkg/ui'
 import request from '@/api/request'
 import { reqResolve } from '@pkg/utils'
+import { adminRecentComments } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -31,16 +32,13 @@ export default defineComponent({
     const loadData = async () => {
       loading.value = true
       try {
-        // 复用列表接口，遍历各分享拉评论 - 简化版：仅展示最近评论
-        const res = await reqResolve(request.get('/share/comment/list/recent', {
-          params: { current: current.value, size: size.value }
-        })).reqToast({ showSuccess: false })
+        const res = await adminRecentComments({ current: current.value, size: size.value })
         if (res.success) {
           list.value = res.data.records
           total.value = res.data.total
         }
       } catch (e) {
-        // 接口不存在时静默
+        // 接口失败静默
       } finally {
         loading.value = false
       }
@@ -66,7 +64,7 @@ export default defineComponent({
         <Spin spinning={loading.value}>
           <div class="admin-share-comment__list">
             {list.value.length === 0
-              ? <div class="admin-share-comment__empty">暂无评论（需后端提供 list/recent 接口）</div>
+              ? <div class="admin-share-comment__empty">暂无评论</div>
               : list.value.map(item => (
                   <div key={item.id} class="admin-share-comment__item">
                     <div class="admin-share-comment__meta">

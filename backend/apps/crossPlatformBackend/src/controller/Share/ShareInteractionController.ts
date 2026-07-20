@@ -171,6 +171,26 @@ class ShareInteractionController {
 
   @routeConfig({
     method: 'get',
+    path: '/admin/share/comment/recent',
+    summary: '全站最近评论列表（后台管理）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async recentComments(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const result = await shareCommentService.recent({
+        current: Number(q.current || 1),
+        size: Number(q.size || 20)
+      })
+      ctx.body = ctxBody({ success: true, code: 200, msg: '获取最近评论成功', data: result })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '获取失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
     path: '/admin/share/report/pending',
     summary: '后台举报队列',
     tags: ['资源分享-后台']

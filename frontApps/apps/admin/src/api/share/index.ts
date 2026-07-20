@@ -176,3 +176,6 @@ export const adminPendingReports = (params: ListParams): ResponseBody<Pagination
 
 export const adminHandleReport = (id: string, action: 'handled' | 'ignored'): ResponseBody<any> =>
   reqResolve(request.post(`/admin/share/report/handle/${id}`, { action })).reqToast({ successMsg: '处理成功' })
+
+export const adminRecentComments = (params: ListParams): ResponseBody<PaginationData<any>> =>
+  reqResolve(request.get('/admin/share/comment/recent', { params })).reqToast({ showSuccess: false })

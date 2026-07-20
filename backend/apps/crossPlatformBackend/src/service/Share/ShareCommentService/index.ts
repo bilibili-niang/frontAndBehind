@@ -27,6 +27,14 @@ export default class ShareCommentService {
     )
   }
 
+  /** 全站最近评论（后台管理用） */
+  async recent(query: any) {
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where: { status: COMMENT_STATUS.NORMAL }, order: [['createdAt', 'DESC']] }
+    )
+  }
+
   /** 发表评论 */
   async create(userId: string, shareId: string, content: string, parentId?: string) {
     if (!content?.trim()) throw new BusinessError('评论内容不能为空', 400)
