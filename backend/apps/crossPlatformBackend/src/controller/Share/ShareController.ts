@@ -1,7 +1,7 @@
 /**
- * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮
+ * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮 + 后台管理（分类 / 标签 / 评论 / 举报）
  *
- * Story: 1.5-controller-and-router + 2.1-2.5
+ * Story: 1.5-controller-and-router + 2.1-2.5 + 5.x
  * Tags: ['资源分享']
  */
 
@@ -10,6 +10,8 @@ import { Context } from 'koa'
 import { ctxBody } from '@behind/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
+import { shareCategoryService } from '@/service/Share/ShareCategoryService'
+import { shareTagService } from '@/service/Share/ShareTagService'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
@@ -224,6 +226,125 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: 200, msg: '恢复成功', data: res })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '恢复失败', data: null })
+    }
+  }
+
+  // ========== 后台管理：分类 ==========
+
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/category/create',
+    summary: '后台创建分类',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    name: z.string().nonempty(),
+    slug: z.string().nonempty(),
+    icon: z.string().nonempty(),
+    order: z.coerce.number().default(0),
+    description: z.string().optional()
+  }))
+  async adminCategoryCreate(ctx: Context) {
+    try {
+      const data = ctx.parsed?.body as any
+      const res = await shareCategoryService.create(data)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '创建分类成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '创建分类失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'put',
+    path: '/admin/share/category/update/:id',
+    summary: '后台更新分类',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminCategoryUpdate(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const data = ctx.request.body as any
+      const res = await shareCategoryService.update(id, data)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '更新分类成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '更新分类失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'delete',
+    path: '/admin/share/category/delete/:id',
+    summary: '后台删除分类',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminCategoryDelete(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const res = await shareCategoryService.delete(id)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '删除分类成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除分类失败', data: null })
+    }
+  }
+
+  // ========== 后台管理：标签 ==========
+
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tag/create',
+    summary: '后台创建标签',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    name: z.string().nonempty(),
+    slug: z.string().nonempty()
+  }))
+  async adminTagCreate(ctx: Context) {
+    try {
+      const data = ctx.parsed?.body as any
+      const res = await shareTagService.create(data)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '创建标签成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '创建标签失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'put',
+    path: '/admin/share/tag/update/:id',
+    summary: '后台更新标签',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTagUpdate(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const data = ctx.request.body as any
+      const res = await shareTagService.update(id, data)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '更新标签成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '更新标签失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'delete',
+    path: '/admin/share/tag/delete/:id',
+    summary: '后台删除标签',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTagDelete(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const res = await shareTagService.delete(id)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '删除标签成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除标签失败', data: null })
     }
   }
 }
