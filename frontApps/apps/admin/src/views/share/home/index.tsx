@@ -1,10 +1,10 @@
 /**
- * Share Home - C 端首页（瀑布流 + 分类导航 + 搜索）
+ * Share Home - C 端首页（搜索 + 瀑布流）
  *
- * Story: 2.2-list-and-category-page
+ * 网盘搜索主页，核心交互为搜索框，无分类筛选
  */
 
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { defineComponent, onMounted, ref } from 'vue'
 import { Empty, Spin } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
@@ -28,26 +28,20 @@ export default defineComponent({
     const store = useShareStore()
     const router = useRouter()
     const keyword = ref('')
-    const activeCategory = ref<string | undefined>()
 
     const loadData = async () => {
       await store.fetchList({
         keyword: keyword.value || undefined,
-        categoryId: activeCategory.value,
         current: 1,
         size: 30
       })
     }
 
     onMounted(async () => {
-      await Promise.all([store.fetchCategories(), store.fetchTags(), loadData()])
+      await Promise.all([store.fetchTags(), loadData()])
     })
 
     const handleSearch = () => loadData()
-    const handleCategoryClick = (id?: string) => {
-      activeCategory.value = activeCategory.value === id ? undefined : id
-      loadData()
-    }
 
     const handleCardClick = (id: string) => {
       router.push(`/share/detail/${id}`)
@@ -73,23 +67,6 @@ export default defineComponent({
               搜索
             </button>
           </div>
-          <nav class="share-home__categories">
-            <span
-              class={['share-home__cat', !activeCategory.value && 'is-active']}
-              onClick={() => handleCategoryClick(undefined)}
-            >
-              全部
-            </span>
-            {store.categories.map(c => (
-              <span
-                key={c.id}
-                class={['share-home__cat', activeCategory.value === c.id && 'is-active']}
-                onClick={() => handleCategoryClick(c.id)}
-              >
-                {c.icon} {c.name}
-              </span>
-            ))}
-          </nav>
         </section>
 
         <Spin spinning={store.loading}>

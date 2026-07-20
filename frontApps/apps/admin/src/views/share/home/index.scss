@@ -42,7 +42,7 @@
     }
   }
 
-  // ========== 搜索框 + 分类筛选 ==========
+  // ========== 搜索框 ==========
   &__search {
     max-width: 560px;
     margin: 0 auto;
@@ -90,44 +90,6 @@
       &:hover {
         background: rgba(0, 0, 0, 0.4);
       }
-    }
-  }
-
-  &__categories {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: 16px;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  &__cat {
-    flex-shrink: 0;
-    padding: 8px 18px;
-    border-radius: 20px;
-    background: var(--ice-bg-card);
-    color: var(--ice-text-secondary);
-    cursor: pointer;
-    transition: all 0.2s;
-    font-size: 14px;
-    border: 1px solid var(--ice-border-color);
-    user-select: none;
-
-    &:hover {
-      color: var(--ice-color-primary);
-      border-color: var(--ice-color-primary);
-      transform: translateY(-1px);
-    }
-
-    &.is-active {
-      background: var(--ice-color-primary);
-      color: #fff;
-      border-color: var(--ice-color-primary);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
   }
 
