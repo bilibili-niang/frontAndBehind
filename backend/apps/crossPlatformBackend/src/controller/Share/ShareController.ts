@@ -69,7 +69,7 @@ class ShareController {
   @body(z.object({
     title: z.string().nonempty(),
     url: z.string().nonempty(),
-    categoryId: z.string().nonempty(),
+    categoryId: z.coerce.string().nonempty(),
     description: z.string().optional(),
     coverImage: z.string().optional(),
     extractCode: z.string().optional(),
