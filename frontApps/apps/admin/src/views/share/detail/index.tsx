@@ -5,16 +5,18 @@
  */
 
 import { computed, defineComponent, onMounted, ref } from 'vue'
-import { Button, message, Modal, Input, Spin } from '@pkg/ui'
+import { Button, message, Modal, Input, Spin, Empty } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
+import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '分享详情',
   hideInMenu: true,
-  requiresAuth: false
+  requiresAuth: false,
+  purePage: true
 }
 
 export default defineComponent({
@@ -31,11 +33,24 @@ export default defineComponent({
     const showReport = ref(false)
     const reportReason = ref(0)
 
+    const loading = ref(true)
+    const notFound = ref(false)
     const detail = computed(() => store.detail)
 
-    onMounted(async () => {
-      await store.fetchDetail(shareId.value)
-    })
+    const loadDetail = async () => {
+      loading.value = true
+      notFound.value = false
+      try {
+        await store.fetchDetail(shareId.value)
+        notFound.value = !store.detail
+      } catch {
+        notFound.value = true
+      } finally {
+        loading.value = false
+      }
+    }
+
+    onMounted(() => loadDetail())
 
     const handleCopyUrl = async () => {
       if (!detail.value) return
@@ -80,15 +95,36 @@ export default defineComponent({
     }
 
     return () => {
-      if (!detail.value) {
-        return <div class="share-detail__loading"><Spin /></div>
+      if (loading.value) {
+        return (
+          <div class="share-detail share-detail--pure">
+            <LandingHeader />
+            <div class="share-detail__loading"><Spin tip="加载中..." /></div>
+          </div>
+        )
+      }
+      if (notFound.value || !detail.value) {
+        return (
+          <div class="share-detail share-detail--pure">
+            <LandingHeader />
+            <Empty
+              description="分享不存在或已下架"
+              style={{ padding: '120px 0' }}
+            >
+              <Button type="primary" onClick={() => router.push('/share/home')}>
+                返回资源广场
+              </Button>
+            </Empty>
+          </div>
+        )
       }
       const s = detail.value
       const scraped = s.scrapedData
       const poster = s.coverImage || scraped?.poster
 
       return (
-        <div class="share-detail">
+        <div class="share-detail share-detail--pure">
+          <LandingHeader />
           <div class="share-detail__hero">
             <Button onClick={() => router.back()} class="share-detail__back">← 返回</Button>
           </div>

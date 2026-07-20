@@ -5,9 +5,12 @@
  */
 
 import { computed, defineComponent, onMounted, ref, watch } from 'vue'
-import { Button, Input, Select, message, Spin, Steps } from '@pkg/ui'
+import { Button, Input, Select, message, Spin, Steps, Empty } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
+import { useAuthStore } from '@/store/auth'
+import LandingHeader from '@/components/landing/LandingHeader'
+import { openLoginModal } from '@/composables/authFlow'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -15,7 +18,8 @@ export const routeMeta: RouteMeta = {
   title: '发布分享',
   requiresAuth: false,
   permission: 'share:create',
-  hideInMenu: true
+  hideInMenu: true,
+  purePage: true
 }
 
 export default defineComponent({
@@ -23,6 +27,10 @@ export default defineComponent({
   setup() {
     const router = useRouter()
     const store = useShareStore()
+    const auth = useAuthStore()
+    const isLogin = computed(() => auth.isLogin)
+
+    const goLogin = () => openLoginModal()
 
     const step = ref(0)
     const form = ref({
@@ -105,6 +113,14 @@ export default defineComponent({
 
     return () => (
       <div class="share-publish">
+        <LandingHeader />
+        {!isLogin.value ? (
+          <div class="share-publish__login-tip">
+            <Empty description="登录后即可发布分享" style={{ padding: '80px 0' }}>
+              <Button type="primary" onClick={goLogin}>立即登录</Button>
+            </Empty>
+          </div>
+        ) : (
         <div class="share-publish__card">
           <Steps
             current={step.value}
@@ -185,6 +201,7 @@ export default defineComponent({
             )}
           </div>
         </div>
+        )}
       </div>
     )
   }

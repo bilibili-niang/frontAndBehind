@@ -58,7 +58,7 @@ registerRoutes([
 router.beforeEach((to, _from, next) => {
   // 0. 全局设置页面标题（SEO）
   const pageTitle = to.meta?.title
-  document.title = pageTitle ? `${pageTitle} - Fight4Beauty` : 'Fight4Beauty - 智能简历制作平台'
+  document.title = pageTitle ? `${pageTitle} - 资源分享社区` : '资源分享社区 | 网盘资源聚合与影视资讯平台'
 
   // 1. /test 路由跳过登录和权限检查，直接放行
   if (to.path.startsWith('/test')) {
