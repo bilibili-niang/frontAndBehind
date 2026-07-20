@@ -6,7 +6,7 @@
  * 首次在 share 模块落地 reqResolve + reqToast（CLAUDE.md §8.3 缺口）
  */
 
-import { reqResolve } from '@pkg/utils/src/requestResponseProcess'
+import { reqResolve } from '@pkg/utils'
 import request from '@/api/request'
 import type { RequestPagination, ResponseBody, PaginationData } from '@/api/request'
 

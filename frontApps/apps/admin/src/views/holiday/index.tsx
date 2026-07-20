@@ -1,6 +1,7 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { Button, Empty } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
+import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import '@/styles/scroll-animations.scss'
 import './index.scss'
@@ -283,6 +284,7 @@ export default defineComponent({
 
     return () => (
       <div class="holiday-page">
+        <LandingHeader />
         <div class="holiday-page__shell">
           {/* 头部统计卡片 */}
           <section class="holiday-page__hero" data-animate="fade-up">

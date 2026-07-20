@@ -22,7 +22,7 @@ export interface ShareTagAttributes {
   paranoid: true,
   timestamps: true,
   indexes: [
-    { fields: ['useCount'], name: 'idx_shareTag_useCount', order: 'DESC' }
+    { fields: ['useCount'], name: 'idx_shareTag_useCount' }
   ]
 })
 export default class ShareTag extends Model<ShareTagAttributes> implements ShareTagAttributes {
