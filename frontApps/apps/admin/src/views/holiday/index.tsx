@@ -1,5 +1,5 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
-import { Button, Empty } from '@pkg/ui'
+import { Empty } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -14,16 +14,29 @@ interface Holiday {
   days: number // 放假天数
   workDays?: string[] // 调休补班日期（如 ['2025-01-26']）
   restDays?: string[] // 实际休息日期（包含周末）
+  /** 视觉色调：用于卡片左侧条 + 月日徽章背景，留空则用主色 */
+  accent?: string
 }
 
-// 2025-2026 年中国法定节假日（手动维护，每年更新）
+// 中国传统/现代节日主色调
+const FESTIVAL_COLORS: Record<string, string> = {
+  元旦: '#ef4444',
+  春节: '#dc2626',
+  元宵节: '#f59e0b',
+  清明节: '#10b981',
+  劳动节: '#0d9488',
+  端午节: '#16a34a',
+  七夕节: '#ec4899',
+  中秋节: '#f59e0b',
+  重阳节: '#ea580c',
+  国庆节: '#dc2626',
+  中秋: '#f59e0b',
+  国庆: '#dc2626'
+}
+
 const HOLIDAYS: Holiday[] = [
   // 2025年
-  {
-    name: '元旦',
-    date: '2025-01-01',
-    days: 1
-  },
+  { name: '元旦', date: '2025-01-01', days: 1 },
   {
     name: '春节',
     date: '2025-01-29',
@@ -73,11 +86,7 @@ const HOLIDAYS: Holiday[] = [
     ]
   },
   // 2026年
-  {
-    name: '元旦',
-    date: '2026-01-01',
-    days: 1
-  },
+  { name: '元旦', date: '2026-01-01', days: 1 },
   {
     name: '春节',
     date: '2026-02-17',
@@ -130,9 +139,6 @@ const HOLIDAYS: Holiday[] = [
 
 // ==================== 工具函数 ====================
 
-/**
- * 计算两个日期之间的天数差（date2 - date1）
- */
 function daysBetween(date1: Date, date2: Date): number {
   const msPerDay = 24 * 60 * 60 * 1000
   const utc1 = Date.UTC(date1.getFullYear(), date1.getMonth(), date1.getDate())
@@ -140,9 +146,6 @@ function daysBetween(date1: Date, date2: Date): number {
   return Math.floor((utc2 - utc1) / msPerDay)
 }
 
-/**
- * 格式化日期为 YYYY-MM-DD
- */
 function formatDate(date: Date): string {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
@@ -150,35 +153,20 @@ function formatDate(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-/**
- * 判断今天是否为周末
- */
 function isWeekend(date: Date): boolean {
   const day = date.getDay()
   return day === 0 || day === 6
 }
 
-/**
- * 判断是否为工作日（排除周末和调休补班日）
- */
-function isWorkDay(date: Date, holiday: Holiday): boolean {
-  const dateStr = formatDate(date)
-  // 如果在补班列表中，是工作日
-  if (holiday.workDays?.includes(dateStr)) return true
-  // 如果在休息列表中，不是工作日
-  if (holiday.restDays?.includes(dateStr)) return false
-  // 否则看是否为周末
-  return !isWeekend(date)
+// 注入节日主色到 Holiday 对象
+function getAccent(name: string): string {
+  return FESTIVAL_COLORS[name] || ''
 }
 
 // ==================== 节假日计算逻辑 ====================
 
-// 排序节假日（按日期）
 const sortedHolidays = [...HOLIDAYS].sort((a, b) => a.date.localeCompare(b.date))
 
-/**
- * 获取下一个节假日（从今天往后找）
- */
 function getNextHoliday(): { holiday: Holiday; daysLeft: number } | null {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -192,10 +180,8 @@ function getNextHoliday(): { holiday: Holiday; daysLeft: number } | null {
     }
   }
 
-  // 如果今年的都过了，返回明年的第一个
   const nextYear = new Date(today)
   nextYear.setFullYear(nextYear.getFullYear() + 1)
-  const nextYearStr = `${nextYear.getFullYear()}-01-01`
   const newYearHoliday = HOLIDAYS.find(h => h.name === '元旦' && h.date.startsWith(String(nextYear.getFullYear())))
   if (newYearHoliday) {
     const holidayDate = new Date(newYearHoliday.date)
@@ -206,16 +192,10 @@ function getNextHoliday(): { holiday: Holiday; daysLeft: number } | null {
   return null
 }
 
-/**
- * 获取本年所有节假日（包含已过完的）
- */
 function getYearHolidays(year: number): Holiday[] {
   return HOLIDAYS.filter(h => h.date.startsWith(String(year)))
 }
 
-/**
- * 获取剩余工作日天数（排除周末和节假日）
- */
 function getRemainingWorkDays(): number {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -244,22 +224,12 @@ export default defineComponent({
   setup() {
     const { observeElements } = useScrollAnimation()
 
-    // 当前年份
     const currentYear = new Date().getFullYear()
-
-    // 下一个节假日
     const nextHoliday = ref<ReturnType<typeof getNextHoliday>>(null)
-
-    // 今年节假日列表
     const yearHolidays = computed(() => getYearHolidays(currentYear))
-
-    // 剩余工作日
     const remainingWorkDays = ref(0)
 
-    // 距离下一个节假日的剩余天数
     const daysLeft = computed(() => nextHoliday.value?.daysLeft ?? 0)
-
-    // 格式化剩余天数为描述
     const daysLeftText = computed(() => {
       const left = daysLeft.value
       if (left === 0) return '今天就是！'
@@ -267,13 +237,27 @@ export default defineComponent({
       return `还有 ${left} 天`
     })
 
-    // 今天是周末
-    const todayIsWeekend = computed(() => isWeekend(new Date()))
-
-    // 今天是否在假期中
     const todayInHoliday = computed(() => {
       const todayStr = formatDate(new Date())
       return HOLIDAYS.find(h => h.restDays?.includes(todayStr))
+    })
+
+    // Hero 月/日（来自下一个节假日）
+    const heroDate = computed(() => {
+      const next = nextHoliday.value
+      if (!next) return { month: '', day: '' }
+      const d = new Date(next.holiday.date)
+      return { month: `${d.getMonth() + 1}月`, day: String(d.getDate()) }
+    })
+
+    // Hero 主色
+    const heroAccent = computed(() =>
+      nextHoliday.value ? getAccent(nextHoliday.value.holiday.name) : ''
+    )
+
+    const heroAccentStyle = computed(() => {
+      const color = heroAccent.value
+      return color ? { '--holiday-accent': color } : {}
     })
 
     onMounted(() => {
@@ -288,56 +272,91 @@ export default defineComponent({
         <div class="holiday-page__shell">
           {/* 头部统计卡片 */}
           <section class="holiday-page__hero" data-animate="fade-up">
-            <div class="holiday-page__hero-card">
-              {nextHoliday.value ? (
-                <>
-                  <div class="holiday-page__hero-label">距离下一个节假日</div>
-                  <div class="holiday-page__hero-holiday">{nextHoliday.value.holiday.name}</div>
-                  <div class="holiday-page__hero-days-left">{daysLeftText.value}</div>
-                  <div class="holiday-page__hero-detail">
-                    假期共 {nextHoliday.value.holiday.days} 天
+            {nextHoliday.value ? (
+              <div
+                class="holiday-page__hero-main"
+                style={heroAccentStyle.value}
+              >
+                <div class="holiday-page__hero-date">
+                  <span class="holiday-page__hero-date-month">{heroDate.value.month}</span>
+                  <span class="holiday-page__hero-date-day">{heroDate.value.day}</span>
+                </div>
+                <div class="holiday-page__hero-info">
+                  <div class="holiday-page__hero-eyebrow">距离下一个节假日</div>
+                  <h1 class="holiday-page__hero-name">{nextHoliday.value.holiday.name}</h1>
+                  <div class="holiday-page__hero-countdown">
+                    <span class="holiday-page__hero-countdown-value">{daysLeft.value}</span>
+                    <span class="holiday-page__hero-countdown-unit">{daysLeftText.value.replace(/^还有\s*/, '').replace('今天就是！', '就是今天')}</span>
                   </div>
-                </>
-              ) : (
+                  <div class="holiday-page__hero-meta">
+                    <span class="holiday-page__hero-chip">假期共 {nextHoliday.value.holiday.days} 天</span>
+                    {nextHoliday.value.holiday.workDays && nextHoliday.value.holiday.workDays.length > 0 && (
+                      <span class="holiday-page__hero-chip">补班 {nextHoliday.value.holiday.workDays.length} 天</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div class="holiday-page__hero-main">
                 <Empty description="暂无节假日数据" />
-              )}
-            </div>
+              </div>
+            )}
 
-            <div class="holiday-page__stat-card">
-              <div class="holiday-page__stat-label">本年剩余工作日</div>
-              <div class="holiday-page__stat-value">{remainingWorkDays.value} 天</div>
+            <div class="holiday-page__hero-side">
+              <div class="holiday-page__hero-side-label">本年剩余工作日</div>
+              <div class="holiday-page__hero-side-value">{remainingWorkDays.value}</div>
+              <div class="holiday-page__hero-side-unit">天</div>
             </div>
 
             {todayInHoliday.value && (
               <div class="holiday-page__holiday-badge">
-                今天正在休假中
+                <span class="holiday-page__holiday-badge-dot" />
+                正在 {todayInHoliday.value.name} 假期中，享受你的假期
               </div>
             )}
           </section>
 
           {/* 节假日列表 */}
           <section class="holiday-page__list" data-animate="fade-up" data-animate-delay="100">
-            <h2 class="holiday-page__section-title">{currentYear} 年节假日一览</h2>
+            <h2 class="holiday-page__section-title">
+              <span class="holiday-page__section-title-text">{currentYear} 年节假日一览</span>
+              <span class="holiday-page__section-title-count">共 {yearHolidays.value.length} 个</span>
+            </h2>
             <div class="holiday-page__list-grid">
               {yearHolidays.value.map((holiday) => {
                 const holidayDate = new Date(holiday.date)
                 const month = holidayDate.getMonth() + 1
                 const day = holidayDate.getDate()
                 const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
+                const accent = getAccent(holiday.name)
+                const cardStyle = accent ? { '--holiday-accent': accent } : {}
 
                 return (
-                  <div key={holiday.name} class="holiday-page__card">
+                  <div
+                    key={`${holiday.name}-${holiday.date}`}
+                    class="holiday-page__card"
+                    style={cardStyle}
+                  >
                     <div class="holiday-page__card-date">
-                      <span class="holiday-page__card-month">{month}月{day}日</span>
-                      <span class="holiday-page__card-weekday">{weekday}</span>
+                      <span class="holiday-page__card-month">{month}月</span>
+                      <span class="holiday-page__card-day">{day}</span>
                     </div>
-                    <div class="holiday-page__card-name">{holiday.name}</div>
-                    <div class="holiday-page__card-days">放假 {holiday.days} 天</div>
-                    {holiday.workDays && holiday.workDays.length > 0 && (
-                      <div class="holiday-page__card-work">
-                        补班 {holiday.workDays.length} 天
+                    <div class="holiday-page__card-body">
+                      <div>
+                        <h3 class="holiday-page__card-name">{holiday.name}</h3>
+                        <div class="holiday-page__card-weekday">{weekday}</div>
                       </div>
-                    )}
+                      <div class="holiday-page__card-chips">
+                        <span class="holiday-page__card-chip holiday-page__card-chip--rest">
+                          放假 {holiday.days} 天
+                        </span>
+                        {holiday.workDays && holiday.workDays.length > 0 && (
+                          <span class="holiday-page__card-chip holiday-page__card-chip--work">
+                            补班 {holiday.workDays.length} 天
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )
               })}
