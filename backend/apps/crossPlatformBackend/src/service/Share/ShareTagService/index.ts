@@ -21,6 +21,14 @@ export default class ShareTagService {
     } as any)
   }
 
+  /** 后台分页列表 */
+  async listPaged(query: { current?: number; size?: number; keyword?: string }) {
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { order: [['useCount', 'DESC']] }
+    )
+  }
+
   /** 创建标签（admin） */
   async create(data: { name: string; slug: string }) {
     if (!data.name?.trim() || !data.slug?.trim()) {

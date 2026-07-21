@@ -73,7 +73,7 @@ export default defineComponent({
       key: 'admin-share-tag-list',
       title: '标签管理',
       className: 'admin-share-tag',
-      requestURL: '/share/tag/list',
+      requestURL: '/admin/share/tag/list',
       table: {
         columns: [
           { dataIndex: 'name', title: '名称', width: 160 },

@@ -232,6 +232,26 @@ class ShareController {
   // ========== 后台管理：分类 ==========
 
   @routeConfig({
+    method: 'get',
+    path: '/admin/share/category/list',
+    summary: '后台分类列表（分页）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminCategoryList(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const result = await shareCategoryService.listPaged({
+        current: Number(q.current || 1),
+        size: Number(q.size || 20)
+      })
+      ctx.body = ctxBody({ success: true, code: 200, msg: '获取分类列表成功', data: result })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: 500, msg: '获取分类列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  @routeConfig({
     method: 'post',
     path: '/admin/share/category/create',
     summary: '后台创建分类',
@@ -291,6 +311,26 @@ class ShareController {
   }
 
   // ========== 后台管理：标签 ==========
+
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/tag/list',
+    summary: '后台标签列表（分页）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTagList(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const result = await shareTagService.listPaged({
+        current: Number(q.current || 1),
+        size: Number(q.size || 20)
+      })
+      ctx.body = ctxBody({ success: true, code: 200, msg: '获取标签列表成功', data: result })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: 500, msg: '获取标签列表失败', data: getErrorMessage(e) })
+    }
+  }
 
   @routeConfig({
     method: 'post',
