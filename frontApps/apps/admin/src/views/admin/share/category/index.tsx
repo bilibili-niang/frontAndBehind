@@ -73,7 +73,7 @@ export default defineComponent({
       key: 'admin-share-category-list',
       title: '分类管理',
       className: 'admin-share-category',
-      requestURL: '/share/category/list',
+      requestURL: '/admin/share/category/list',
       table: {
         columns: [
           { dataIndex: 'icon', title: '图标', width: 80 },

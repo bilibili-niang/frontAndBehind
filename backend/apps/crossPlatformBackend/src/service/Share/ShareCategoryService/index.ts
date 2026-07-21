@@ -21,6 +21,14 @@ export default class ShareCategoryService {
     } as any)
   }
 
+  /** 后台分页列表 */
+  async listPaged(query: { current?: number; size?: number; keyword?: string }) {
+    return this.repo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { order: [['order', 'ASC']] }
+    )
+  }
+
   /** 通过 slug 获取（URL 路由 /share/category/:slug） */
   async getBySlug(slug: string) {
     const list = await this.repo.findAll({ where: { slug } } as any)

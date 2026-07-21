@@ -227,6 +227,25 @@ class ShareInteractionController {
       ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '处理失败', data: null })
     }
   }
+
+  @routeConfig({
+    method: 'delete',
+    path: '/admin/share/comment/delete/:id',
+    summary: '后台删除评论',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminDeleteComment(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const isAdmin = (ctx as any).state?.user?.role === 'admin' || (ctx as any).user?.role === 'admin'
+      const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
+      const res = await shareCommentService.delete(id, userId, isAdmin)
+      ctx.body = ctxBody({ success: true, code: 200, msg: '删除评论成功', data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除评论失败', data: null })
+    }
+  }
 }
 
 export { ShareInteractionController }
