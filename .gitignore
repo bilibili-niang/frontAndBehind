@@ -143,3 +143,4 @@ backend/apps/fileManagerServer/tools/everything/Everything*.ini
 
 # 本地工具目录
 .zcode/
+/.playwright-mcp/

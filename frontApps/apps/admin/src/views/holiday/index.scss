@@ -4,7 +4,6 @@
 // ==================== page shell ====================
 .holiday-page {
   position: relative;
-  min-height: 100vh;
   background: linear-gradient(
     160deg,
     var(--ice-color-bg-100) 0%,
@@ -128,7 +127,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: rgb(var(--v-theme-on-primary));
   box-shadow: $shadow-md,
     inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
   position: relative;
