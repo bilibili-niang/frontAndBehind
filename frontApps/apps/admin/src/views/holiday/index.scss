@@ -1,15 +1,18 @@
 // ==================== design tokens ====================
 @import '@/styles/design-tokens.scss';
 
-// ==================== 板报/画报风设计令牌（参照 example/demo1，映射到项目 CSS 变量） ====================
-// demo1 原文：--bg1:#ddd(纸色) / --bgInverse:#222(炭黑容器) / --accent(强调色) / --bg3:#b9b9b9(次文字)
-// 这里全部对齐 --ice-color-* 体系，支持主题切换
+// ==================== 板报/画报风设计令牌（参照 example/demo1，按语义映射到项目 CSS 变量） ====================
+// 注意：demo1 用 --bgInverse:#222 同时承担「深容器/边框/文字」三种角色，
+// 但项目 bg-* 是背景层级语义（浅→深），浅色主题下 bg-800 仅 #dee2e6（浅灰），
+// 不能当文字色或炭墨容器用。这里按语义拆分到项目正确变量。
 .holiday-page {
-  // 组件级局部变量：承载 demo1 的板报语义色
-  --board-paper: var(--ice-color-bg-100);       // 纸色背景（demo1 --bg1）
-  --board-ink: var(--ice-color-bg-800);         // 炭墨容器（demo1 --bgInverse）
-  --board-ink-soft: var(--ice-color-bg-500);    // 次级灰（demo1 --bg3）
-  --board-accent: var(--ice-color-primary);     // 强调色（demo1 --accent）
+  // 组件级局部变量：按语义命名，各自对齐项目变量
+  --board-paper: var(--ice-color-bg-100);     // 纸色背景（demo1 --bg1）
+  --board-line: var(--color-border-base);     // 边框/分隔线（demo1 实线/虚线）
+  --board-line-soft: var(--color-border-split); // 次级分隔线（dotted 弱化）
+  --board-text: var(--color-text-base);       // 主文字色（天数、标题等）
+  --board-text-soft: var(--color-text-tertiary); // 次文字色（eyebrow、周几）
+  --board-accent: var(--ice-color-primary);   // 强调色（demo1 --accent）
   --board-title: Georgia, 'Times New Roman', 'Noto Serif SC', serif; // 板报展示字体
 
   // 功能色（chips / 庆祝徽章），项目允许的功能色例外
@@ -22,7 +25,7 @@
   background-color: var(--board-paper);
   // 纯 CSS 纸纹纹理（内网无 grunge png，用极淡点阵模拟纸质感）
   background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--board-ink) 4%, transparent) 1px, transparent 1px);
+    radial-gradient(circle, color-mix(in srgb, var(--board-text) 5%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
   background-blend-mode: multiply;
   overflow-x: hidden;
@@ -42,7 +45,7 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
   gap: 0;
   align-items: stretch;
-  border: 2px solid var(--board-ink);
+  border: 2px solid var(--board-line);
 }
 
 .holiday-page__hero-main,
@@ -57,7 +60,7 @@
   align-items: center;
   gap: clamp(20px, 2.5vw, 36px);
   background-color: var(--board-paper);
-  border-right: 2px solid var(--board-ink);
+  border-right: 2px solid var(--board-line);
 }
 
 // 参照 demo1 .aug-cat-title2::before —— 标题区左侧 dotted 引导线
@@ -76,7 +79,7 @@
   width: clamp(96px, 9vw, 120px);
   height: clamp(96px, 9vw, 120px);
   border-radius: 50%;
-  border: 2px solid var(--board-ink);
+  border: 2px solid var(--board-line);
   background-color: var(--board-paper);
   padding: 6px;
   display: flex;
@@ -119,7 +122,7 @@
   line-height: 1;
   font-weight: 700;
   letter-spacing: -1px;
-  color: var(--board-ink);
+  color: var(--board-text);
   margin-top: 2px;
 }
 
@@ -194,7 +197,7 @@
   flex-wrap: wrap;
   gap: $spacing-sm;
   padding-top: $spacing-md;
-  border-top: 3px dotted var(--board-ink-soft);
+  border-top: 3px dotted var(--board-line-soft);
   font-size: $font-size-sm;
   color: var(--color-text-secondary);
 }
@@ -208,8 +211,8 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--board-ink);
-  border: 1px solid var(--board-ink);
+  color: var(--board-text);
+  border: 1px solid var(--board-line);
   background-color: var(--board-paper);
 
   &::before {
@@ -222,30 +225,29 @@
   }
 }
 
-// 侧栏：炭墨背景（参照 demo1 .aug-tog-right2 .aug-registry-left 深色块）
+// 侧栏：主色基调块（项目无 demo1 那种深炭墨容器变量，改用主色块作为视觉焦点）
 .holiday-page__hero-side {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
-  background-color: var(--board-ink);
-  color: var(--board-paper);
+  background: linear-gradient(160deg, var(--ice-color-primary-500) 0%, var(--ice-color-primary-700) 100%);
+  color: #fff;
   position: relative;
   overflow: hidden;
 }
 
-// 侧栏 accent 纹理叠加（参照 demo1 .aug-guidebook-bot2 accent+spill multiply 叠加）
+// 侧栏装饰：dotted 边框内嵌（板报风装饰，替代原 lighten 叠加层）
 .holiday-page__hero-side::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--board-accent);
-  mix-blend-mode: lighten;
-  opacity: 0.35;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  border: 2px dotted color-mix(in srgb, #fff 45%, transparent);
+  pointer-events: none;
 }
 
 .holiday-page__hero-side-label {
@@ -255,7 +257,7 @@
   font-weight: 800;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--board-paper) 70%, transparent);
+  color: color-mix(in srgb, #fff 80%, transparent);
   margin-bottom: $spacing-md;
 }
 
@@ -267,7 +269,7 @@
   line-height: 1;
   font-weight: 700;
   letter-spacing: -2px;
-  color: var(--board-paper);
+  color: #fff;
   margin-bottom: $spacing-xs;
 }
 
@@ -276,7 +278,7 @@
   z-index: 1;
   font-size: $font-size-sm;
   font-weight: 500;
-  color: color-mix(in srgb, var(--board-paper) 65%, transparent);
+  color: color-mix(in srgb, #fff 75%, transparent);
   text-transform: uppercase;
   letter-spacing: 0.2em;
 }
@@ -384,7 +386,7 @@
   gap: $spacing-lg;
   padding: $spacing-xl;
   background-color: var(--board-paper);
-  border: 2px solid var(--board-ink);
+  border: 2px solid var(--board-line);
   overflow: hidden;
   transition: transform $duration-normal var(--ease-out, ease),
     box-shadow $duration-normal var(--ease-out, ease);
@@ -408,7 +410,7 @@
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 4px 4px 0 var(--board-ink);
+    box-shadow: 4px 4px 0 var(--board-line);
 
     &::before {
       opacity: 0.12;
@@ -439,7 +441,7 @@
   align-items: center;
   justify-content: center;
   padding: $spacing-sm;
-  border: 1px solid var(--board-ink);
+  border: 1px solid var(--board-line);
   background-color: var(--board-paper);
   text-align: center;
   align-self: flex-start;
@@ -458,7 +460,7 @@
   font-size: 26px;
   line-height: 1.1;
   font-weight: 700;
-  color: var(--board-ink);
+  color: var(--board-text);
   letter-spacing: -1px;
   margin-top: 2px;
 }
@@ -496,7 +498,7 @@
   gap: $spacing-xs;
   margin-top: auto;
   padding-top: $spacing-sm;
-  border-top: 3px dotted var(--board-ink-soft);
+  border-top: 3px dotted var(--board-line-soft);
 }
 
 .holiday-page__card-chip {
@@ -553,7 +555,7 @@
 
   .holiday-page__hero-main {
     border-right: none;
-    border-bottom: 2px solid var(--board-ink);
+    border-bottom: 2px solid var(--board-line);
   }
 
   .holiday-page__holiday-badge {
