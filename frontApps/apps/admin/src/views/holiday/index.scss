@@ -1,8 +1,15 @@
 // ==================== design tokens ====================
 @import '@/styles/design-tokens.scss';
 
-// ==================== page shell ====================
+// ==================== page root ====================
 .holiday-page {
+  // 组件级局部变量（功能色属项目允许例外，参照 variables/index.scss 的 $color-success 惯例）
+  // 放假 chip / 补班 chip / 庆祝徽章 用的语义色，集中声明便于维护
+  --holiday-rest: #2ecc71;
+  --holiday-work: #f1c40f;
+  --holiday-warm-from: #ffd166;
+  --holiday-warm-to: #ff6b35;
+
   position: relative;
   background: linear-gradient(
     160deg,
@@ -14,6 +21,7 @@
   isolation: isolate;
 }
 
+// 双径向光斑装饰（参考 share/home hero + Landing HeroSection）
 .holiday-page::before,
 .holiday-page::after {
   content: '';
@@ -44,7 +52,7 @@
   height: 480px;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--ice-color-info, var(--ice-color-primary)) 22%, transparent) 0%,
+    color-mix(in srgb, var(--ice-color-primary) 22%, transparent) 0%,
     transparent 70%
   );
   opacity: 0.45;
@@ -55,26 +63,27 @@
   z-index: 1;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 96px 24px 64px;
+  padding: clamp(80px, 8vw, 96px) clamp(16px, 3vw, 24px) clamp(48px, 5vw, 64px);
 }
 
 // ==================== hero glass panel ====================
 .holiday-page__hero {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
-  gap: $spacing-xl;
+  gap: $spacing-2xl;
   align-items: stretch;
 }
 
 .holiday-page__hero-main,
 .holiday-page__hero-side {
   position: relative;
+  // 毛玻璃：半透明 bg + 半透明边框 + inset 高光（参考 WeatherHero 玻璃质感）
   background: color-mix(in srgb, var(--ice-color-bg-100) 65%, transparent);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--color-text-base) 8%, transparent);
+  border: 1px solid color-mix(in srgb, #fff 18%, transparent);
   border-radius: $radius-xl;
-  box-shadow: $shadow-lg;
+  box-shadow: $shadow-lg, inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
   padding: $spacing-2xl;
   overflow: hidden;
 }
@@ -85,6 +94,7 @@
   gap: $spacing-2xl;
 }
 
+// hero 主卡顶部渐变线（装饰）
 .holiday-page__hero-main::before {
   content: '';
   position: absolute;
@@ -100,6 +110,16 @@
   );
 }
 
+// hero 内部 backdrop 高光叠加层（参考 WeatherHero __backdrop）
+.holiday-page__hero-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(120deg, color-mix(in srgb, #fff 6%, transparent), transparent 30%),
+    linear-gradient(220deg, color-mix(in srgb, #fff 4%, transparent), transparent 36%);
+  pointer-events: none;
+}
+
 .holiday-page__hero-side {
   display: flex;
   flex-direction: column;
@@ -113,6 +133,7 @@
   );
 }
 
+// hero 日期徽章
 .holiday-page__hero-date {
   flex-shrink: 0;
   width: 132px;
@@ -121,15 +142,14 @@
   background: linear-gradient(
     140deg,
     var(--ice-color-primary) 0%,
-    color-mix(in srgb, var(--ice-color-primary) 60%, var(--ice-color-bg-700)) 100%
+    color-mix(in srgb, var(--ice-color-primary) 60%, var(--ice-color-primary-700)) 100%
   );
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: rgb(var(--v-theme-on-primary));
-  box-shadow: $shadow-md,
-    inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
+  color: #fff;
+  box-shadow: $shadow-md, inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
   position: relative;
   overflow: hidden;
 }
@@ -159,7 +179,7 @@
 }
 
 .holiday-page__hero-date-day {
-  font-size: 56px;
+  font-size: clamp(40px, 5vw, 56px);
   line-height: 1;
   font-weight: 800;
   letter-spacing: -2px;
@@ -167,6 +187,8 @@
 }
 
 .holiday-page__hero-info {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
 }
@@ -175,13 +197,13 @@
   font-size: $font-size-xs;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
   text-transform: uppercase;
   margin-bottom: $spacing-sm;
 }
 
 .holiday-page__hero-name {
-  font-size: 36px;
+  font-size: clamp(28px, 3.5vw, 36px);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -1px;
@@ -203,25 +225,32 @@
   margin-bottom: $spacing-md;
 }
 
+// 倒计时主数字：纯主色渐变 + 微脉冲
 .holiday-page__hero-countdown-value {
-  font-size: 64px;
+  font-size: clamp(44px, 6vw, 64px);
   line-height: 1;
   font-weight: 800;
   letter-spacing: -2px;
   background: linear-gradient(
     135deg,
     var(--ice-color-primary) 0%,
-    color-mix(in srgb, var(--ice-color-primary) 60%, #ff6b35) 100%
+    var(--ice-color-primary-600) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: holiday-countdown-pulse 3.2s ease-in-out infinite;
 }
 
 .holiday-page__hero-countdown-unit {
-  font-size: $font-size-lg;
-  font-weight: 600;
+  font-size: $font-size-md;
+  font-weight: 500;
   color: var(--color-text-secondary);
+}
+
+@keyframes holiday-countdown-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.92; transform: scale(0.99); }
 }
 
 .holiday-page__hero-meta {
@@ -248,20 +277,21 @@
   font-size: $font-size-xs;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
   text-transform: uppercase;
   margin-bottom: $spacing-md;
 }
 
+// 侧卡数字：改主色渐变（不再硬编码橙黄）
 .holiday-page__hero-side-value {
-  font-size: 56px;
+  font-size: clamp(40px, 5vw, 56px);
   line-height: 1;
   font-weight: 800;
   letter-spacing: -2px;
   background: linear-gradient(
     135deg,
-    #ffd166 0%,
-    #f4a261 100%
+    var(--ice-color-primary-500) 0%,
+    var(--ice-color-primary-700) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -278,6 +308,7 @@
 // ==================== holiday badge (today) ====================
 .holiday-page__holiday-badge {
   margin-top: $spacing-xl;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,13 +317,13 @@
   border-radius: $radius-full;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, #ffd166 22%, transparent) 0%,
-    color-mix(in srgb, #ff6b35 22%, transparent) 100%
+    color-mix(in srgb, var(--holiday-warm-from) 22%, transparent) 0%,
+    color-mix(in srgb, var(--holiday-warm-to) 22%, transparent) 100%
   );
-  border: 1px solid color-mix(in srgb, #ffd166 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--holiday-warm-from) 40%, transparent);
   font-size: $font-size-md;
   font-weight: 700;
-  color: color-mix(in srgb, #f4a261 85%, var(--color-text-base));
+  color: color-mix(in srgb, var(--holiday-warm-to) 85%, var(--color-text-base));
   position: relative;
   overflow: hidden;
   animation: holiday-badge-pulse 2.4s ease-in-out infinite;
@@ -318,13 +349,13 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #ffd166;
-  box-shadow: 0 0 0 4px color-mix(in srgb, #ffd166 30%, transparent);
+  background: var(--holiday-warm-from);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--holiday-warm-from) 30%, transparent);
 }
 
 @keyframes holiday-badge-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, #ffd166 35%, transparent); }
-  50% { box-shadow: 0 0 0 12px color-mix(in srgb, #ffd166 0%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--holiday-warm-from) 35%, transparent); }
+  50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--holiday-warm-from) 0%, transparent); }
 }
 
 @keyframes holiday-badge-shine {
@@ -346,6 +377,9 @@
   color: var(--color-text-base);
   margin: 0 0 $spacing-xl;
   letter-spacing: -0.5px;
+  // 板报风装饰线
+  padding-bottom: $spacing-md;
+  border-bottom: 3px dotted var(--ice-color-primary);
 }
 
 .holiday-page__section-title-text {
@@ -368,7 +402,7 @@
 
 .holiday-page__list-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: $spacing-lg;
 }
 
@@ -380,9 +414,9 @@
   background: color-mix(in srgb, var(--ice-color-bg-100) 60%, transparent);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--color-text-base) 8%, transparent);
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
   border-radius: $radius-lg;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-sm, inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
   overflow: hidden;
   transition: transform $duration-normal cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow $duration-normal cubic-bezier(0.4, 0, 0.2, 1),
@@ -447,7 +481,7 @@
 }
 
 .holiday-page__card-name {
-  font-size: $font-size-lg;
+  font-size: $font-size-xl;
   font-weight: 700;
   color: var(--color-text-base);
   margin: 0;
@@ -480,15 +514,15 @@
 }
 
 .holiday-page__card-chip--rest {
-  background: color-mix(in srgb, #2ecc71 16%, transparent);
-  color: color-mix(in srgb, #2ecc71 75%, var(--color-text-base));
-  border: 1px solid color-mix(in srgb, #2ecc71 28%, transparent);
+  background: color-mix(in srgb, var(--holiday-rest) 16%, transparent);
+  color: color-mix(in srgb, var(--holiday-rest) 75%, var(--color-text-base));
+  border: 1px solid color-mix(in srgb, var(--holiday-rest) 28%, transparent);
 }
 
 .holiday-page__card-chip--work {
-  background: color-mix(in srgb, #f1c40f 18%, transparent);
-  color: color-mix(in srgb, #f1c40f 80%, var(--color-text-base));
-  border: 1px solid color-mix(in srgb, #f1c40f 32%, transparent);
+  background: color-mix(in srgb, var(--holiday-work) 18%, transparent);
+  color: color-mix(in srgb, var(--holiday-work) 80%, var(--color-text-base));
+  border: 1px solid color-mix(in srgb, var(--holiday-work) 32%, transparent);
 }
 
 // ==================== empty ====================
@@ -500,36 +534,20 @@
 
 // ==================== responsive ====================
 @media (max-width: 960px) {
-  .holiday-page__shell {
-    padding: 88px 20px 48px;
-  }
-
   .holiday-page__hero {
     grid-template-columns: 1fr;
+  }
+
+  .holiday-page__holiday-badge {
+    grid-column: auto;
   }
 
   .holiday-page__hero-main {
     flex-direction: row;
   }
-
-  .holiday-page__hero-name {
-    font-size: 28px;
-  }
-
-  .holiday-page__hero-countdown-value {
-    font-size: 48px;
-  }
-
-  .holiday-page__hero-side-value {
-    font-size: 44px;
-  }
 }
 
 @media (max-width: 640px) {
-  .holiday-page__shell {
-    padding: 80px 16px 40px;
-  }
-
   .holiday-page__hero-main {
     flex-direction: column;
     align-items: stretch;
@@ -541,22 +559,6 @@
     width: 96px;
     height: 96px;
     align-self: flex-start;
-  }
-
-  .holiday-page__hero-date-day {
-    font-size: 40px;
-  }
-
-  .holiday-page__hero-name {
-    font-size: 24px;
-  }
-
-  .holiday-page__hero-countdown {
-    align-items: baseline;
-  }
-
-  .holiday-page__hero-countdown-value {
-    font-size: 40px;
   }
 
   .holiday-page__list-grid {
