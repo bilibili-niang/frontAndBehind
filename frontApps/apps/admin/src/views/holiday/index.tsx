@@ -277,7 +277,6 @@ export default defineComponent({
                 class="holiday-page__hero-main"
                 style={heroAccentStyle.value}
               >
-                <div class="holiday-page__hero-glow" />
                 <div class="holiday-page__hero-date">
                   <span class="holiday-page__hero-date-month">{heroDate.value.month}</span>
                   <span class="holiday-page__hero-date-day">{heroDate.value.day}</span>
@@ -312,7 +311,9 @@ export default defineComponent({
             {todayInHoliday.value && (
               <div class="holiday-page__holiday-badge">
                 <span class="holiday-page__holiday-badge-dot" />
-                正在 {todayInHoliday.value.name} 假期中，享受你的假期
+                <span class="holiday-page__holiday-badge-text">
+                  正在 {todayInHoliday.value.name} 假期中，享受你的假期
+                </span>
               </div>
             )}
           </section>

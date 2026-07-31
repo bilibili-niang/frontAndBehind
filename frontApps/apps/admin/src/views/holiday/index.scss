@@ -1,221 +1,167 @@
 // ==================== design tokens ====================
 @import '@/styles/design-tokens.scss';
 
-// ==================== page root ====================
+// ==================== 板报/画报风设计令牌（参照 example/demo1，映射到项目 CSS 变量） ====================
+// demo1 原文：--bg1:#ddd(纸色) / --bgInverse:#222(炭黑容器) / --accent(强调色) / --bg3:#b9b9b9(次文字)
+// 这里全部对齐 --ice-color-* 体系，支持主题切换
 .holiday-page {
-  // 组件级局部变量（功能色属项目允许例外，参照 variables/index.scss 的 $color-success 惯例）
-  // 放假 chip / 补班 chip / 庆祝徽章 用的语义色，集中声明便于维护
+  // 组件级局部变量：承载 demo1 的板报语义色
+  --board-paper: var(--ice-color-bg-100);       // 纸色背景（demo1 --bg1）
+  --board-ink: var(--ice-color-bg-800);         // 炭墨容器（demo1 --bgInverse）
+  --board-ink-soft: var(--ice-color-bg-500);    // 次级灰（demo1 --bg3）
+  --board-accent: var(--ice-color-primary);     // 强调色（demo1 --accent）
+  --board-title: Georgia, 'Times New Roman', 'Noto Serif SC', serif; // 板报展示字体
+
+  // 功能色（chips / 庆祝徽章），项目允许的功能色例外
   --holiday-rest: #2ecc71;
   --holiday-work: #f1c40f;
   --holiday-warm-from: #ffd166;
   --holiday-warm-to: #ff6b35;
 
   position: relative;
-  background: linear-gradient(
-    160deg,
-    var(--ice-color-bg-100) 0%,
-    var(--ice-color-bg-300) 50%,
-    var(--ice-color-bg-500) 100%
-  );
+  background-color: var(--board-paper);
+  // 纯 CSS 纸纹纹理（内网无 grunge png，用极淡点阵模拟纸质感）
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--board-ink) 4%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-blend-mode: multiply;
   overflow-x: hidden;
-  isolation: isolate;
-}
-
-// 双径向光斑装饰（参考 share/home hero + Landing HeroSection）
-.holiday-page::before,
-.holiday-page::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  z-index: 0;
-  pointer-events: none;
-}
-
-.holiday-page::before {
-  top: -120px;
-  right: -80px;
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ice-color-primary) 30%, transparent) 0%,
-    transparent 70%
-  );
-  opacity: 0.55;
-}
-
-.holiday-page::after {
-  bottom: -160px;
-  left: -120px;
-  width: 480px;
-  height: 480px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ice-color-primary) 22%, transparent) 0%,
-    transparent 70%
-  );
-  opacity: 0.45;
 }
 
 .holiday-page__shell {
   position: relative;
-  z-index: 1;
   max-width: 1200px;
   margin: 0 auto;
-  padding: clamp(80px, 8vw, 96px) clamp(16px, 3vw, 24px) clamp(48px, 5vw, 64px);
+  padding: clamp(72px, 8vw, 96px) clamp(16px, 4vw, 48px) clamp(56px, 6vw, 80px);
 }
 
-// ==================== hero glass panel ====================
+// ==================== hero（板报头条区） ====================
+// 参照 demo1 .aug-cat-title：深炭容器 + accent 渐变 + dotted 左边引导线
 .holiday-page__hero {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
-  gap: $spacing-2xl;
+  gap: 0;
   align-items: stretch;
+  border: 2px solid var(--board-ink);
 }
 
 .holiday-page__hero-main,
 .holiday-page__hero-side {
   position: relative;
-  // 毛玻璃：半透明 bg + 半透明边框 + inset 高光（参考 WeatherHero 玻璃质感）
-  background: color-mix(in srgb, var(--ice-color-bg-100) 65%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid color-mix(in srgb, #fff 18%, transparent);
-  border-radius: $radius-xl;
-  box-shadow: $shadow-lg, inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
-  padding: $spacing-2xl;
-  overflow: hidden;
+  padding: clamp(24px, 3vw, 40px);
 }
 
+// 主头条：纸色背景
 .holiday-page__hero-main {
   display: flex;
   align-items: center;
-  gap: $spacing-2xl;
+  gap: clamp(20px, 2.5vw, 36px);
+  background-color: var(--board-paper);
+  border-right: 2px solid var(--board-ink);
 }
 
-// hero 主卡顶部渐变线（装饰）
+// 参照 demo1 .aug-cat-title2::before —— 标题区左侧 dotted 引导线
 .holiday-page__hero-main::before {
   content: '';
   position: absolute;
-  top: 0;
+  top: clamp(24px, 3vw, 40px);
+  bottom: clamp(24px, 3vw, 40px);
   left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--ice-color-primary) 60%, transparent) 50%,
-    transparent 100%
-  );
+  border-left: 3px dotted var(--board-accent);
 }
 
-// hero 内部 backdrop 高光叠加层（参考 WeatherHero __backdrop）
-.holiday-page__hero-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(120deg, color-mix(in srgb, #fff 6%, transparent), transparent 30%),
-    linear-gradient(220deg, color-mix(in srgb, #fff 4%, transparent), transparent 36%);
-  pointer-events: none;
-}
-
-.holiday-page__hero-side {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--ice-color-primary) 18%, transparent) 0%,
-    color-mix(in srgb, var(--ice-color-bg-100) 70%, transparent) 100%
-  );
-}
-
-// hero 日期徽章
+// 日期徽章：参照 demo1 .aug-bored-icon 圆形 accent 容器
 .holiday-page__hero-date {
   flex-shrink: 0;
-  width: 132px;
-  height: 132px;
-  border-radius: $radius-xl;
-  background: linear-gradient(
-    140deg,
-    var(--ice-color-primary) 0%,
-    color-mix(in srgb, var(--ice-color-primary) 60%, var(--ice-color-primary-700)) 100%
-  );
+  width: clamp(96px, 9vw, 120px);
+  height: clamp(96px, 9vw, 120px);
+  border-radius: 50%;
+  border: 2px solid var(--board-ink);
+  background-color: var(--board-paper);
+  padding: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  box-shadow: $shadow-md, inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
   position: relative;
-  overflow: hidden;
 }
 
+// 徽章内层 accent 色块（multiply 混合，参照 demo1 .aug-bored-icon::after）
 .holiday-page__hero-date::after {
   content: '';
   position: absolute;
-  top: -30%;
-  right: -30%;
-  width: 80%;
-  height: 80%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, #fff 30%, transparent) 0%,
-    transparent 70%
-  );
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
   border-radius: 50%;
-  pointer-events: none;
+  background-color: var(--board-accent);
+  mix-blend-mode: multiply;
+  opacity: 0.18;
+  z-index: 0;
 }
 
 .holiday-page__hero-date-month {
-  font-size: $font-size-sm;
-  letter-spacing: 0.16em;
-  opacity: 0.85;
+  position: relative;
+  z-index: 1;
+  font-size: $font-size-xs;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 800;
+  color: var(--color-text-tertiary);
 }
 
 .holiday-page__hero-date-day {
-  font-size: clamp(40px, 5vw, 56px);
+  position: relative;
+  z-index: 1;
+  font-family: var(--board-title);
+  font-size: clamp(34px, 4vw, 44px);
   line-height: 1;
-  font-weight: 800;
-  letter-spacing: -2px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--board-ink);
   margin-top: 2px;
 }
 
 .holiday-page__hero-info {
-  position: relative;
-  z-index: 1;
   flex: 1;
   min-width: 0;
 }
 
+// 参照 demo1 .aug-bann-title p —— eyebrow 引导小字：uppercase + 大字距 + 低存在感
 .holiday-page__hero-eyebrow {
-  font-size: $font-size-xs;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--color-text-tertiary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
+  color: var(--board-accent);
   margin-bottom: $spacing-sm;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+
+  &::before {
+    content: '';
+    display: block;
+    border-top: 3px dotted var(--board-accent);
+    width: 24px;
+  }
 }
 
+// 参照 demo1 .aug-cat-title3 —— serif 大标题 + first-letter 着色
 .holiday-page__hero-name {
-  font-size: clamp(28px, 3.5vw, 36px);
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -1px;
-  margin: 0 0 $spacing-lg;
-  background: linear-gradient(
-    135deg,
-    var(--color-text-base) 0%,
-    var(--ice-color-primary) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: var(--board-title);
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-text-base);
+  margin: 0 0 $spacing-md;
+  text-transform: uppercase;
+}
+
+.holiday-page__hero-name::first-letter {
+  color: var(--board-accent);
 }
 
 .holiday-page__hero-countdown {
@@ -225,38 +171,30 @@
   margin-bottom: $spacing-md;
 }
 
-// 倒计时主数字：纯主色渐变 + 微脉冲
+// 倒计时主数字：serif 排印风格，不再用渐变文字
 .holiday-page__hero-countdown-value {
-  font-size: clamp(44px, 6vw, 64px);
+  font-family: var(--board-title);
+  font-size: clamp(48px, 6vw, 64px);
   line-height: 1;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -2px;
-  background: linear-gradient(
-    135deg,
-    var(--ice-color-primary) 0%,
-    var(--ice-color-primary-600) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: holiday-countdown-pulse 3.2s ease-in-out infinite;
+  color: var(--board-accent);
 }
 
 .holiday-page__hero-countdown-unit {
-  font-size: $font-size-md;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
-@keyframes holiday-countdown-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.92; transform: scale(0.99); }
+  font-size: $font-size-sm;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
 }
 
 .holiday-page__hero-meta {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-sm;
+  padding-top: $spacing-md;
+  border-top: 3px dotted var(--board-ink-soft);
   font-size: $font-size-sm;
   color: var(--color-text-secondary);
 }
@@ -265,47 +203,86 @@
   display: inline-flex;
   align-items: center;
   gap: $spacing-xs;
-  padding: 6px $spacing-md;
-  border-radius: $radius-full;
-  background: color-mix(in srgb, var(--ice-color-primary) 14%, transparent);
-  color: var(--ice-color-primary);
-  font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--ice-color-primary) 22%, transparent);
+  padding: 4px $spacing-md;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--board-ink);
+  border: 1px solid var(--board-ink);
+  background-color: var(--board-paper);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--board-accent);
+  }
+}
+
+// 侧栏：炭墨背景（参照 demo1 .aug-tog-right2 .aug-registry-left 深色块）
+.holiday-page__hero-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background-color: var(--board-ink);
+  color: var(--board-paper);
+  position: relative;
+  overflow: hidden;
+}
+
+// 侧栏 accent 纹理叠加（参照 demo1 .aug-guidebook-bot2 accent+spill multiply 叠加）
+.holiday-page__hero-side::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--board-accent);
+  mix-blend-mode: lighten;
+  opacity: 0.35;
 }
 
 .holiday-page__hero-side-label {
-  font-size: $font-size-xs;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--color-text-tertiary);
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
+  color: color-mix(in srgb, var(--board-paper) 70%, transparent);
   margin-bottom: $spacing-md;
 }
 
-// 侧卡数字：改主色渐变（不再硬编码橙黄）
 .holiday-page__hero-side-value {
-  font-size: clamp(40px, 5vw, 56px);
+  position: relative;
+  z-index: 1;
+  font-family: var(--board-title);
+  font-size: clamp(44px, 5.5vw, 60px);
   line-height: 1;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -2px;
-  background: linear-gradient(
-    135deg,
-    var(--ice-color-primary-500) 0%,
-    var(--ice-color-primary-700) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--board-paper);
   margin-bottom: $spacing-xs;
 }
 
 .holiday-page__hero-side-unit {
-  font-size: $font-size-md;
-  color: var(--color-text-secondary);
+  position: relative;
+  z-index: 1;
+  font-size: $font-size-sm;
   font-weight: 500;
+  color: color-mix(in srgb, var(--board-paper) 65%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
 }
 
-// ==================== holiday badge (today) ====================
+// ==================== 庆祝徽章（今天在假期中） ====================
+// 参照 demo1 .aug-ban-jump —— outline 双重边框 + accent 内嵌色块
 .holiday-page__holiday-badge {
   margin-top: $spacing-xl;
   grid-column: 1 / -1;
@@ -314,90 +291,84 @@
   justify-content: center;
   gap: $spacing-md;
   padding: $spacing-lg $spacing-2xl;
-  border-radius: $radius-full;
+  background-color: var(--board-paper);
+  border: 2px solid var(--holiday-warm-to);
+  outline: 2px solid var(--holiday-warm-to);
+  outline-offset: -8px;
+  font-size: $font-size-md;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-text-base);
+  position: relative;
+}
+
+// accent 内嵌色块（multiply 叠加）
+.holiday-page__holiday-badge::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--holiday-warm-from) 22%, transparent) 0%,
     color-mix(in srgb, var(--holiday-warm-to) 22%, transparent) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--holiday-warm-from) 40%, transparent);
-  font-size: $font-size-md;
-  font-weight: 700;
-  color: color-mix(in srgb, var(--holiday-warm-to) 85%, var(--color-text-base));
-  position: relative;
-  overflow: hidden;
-  animation: holiday-badge-pulse 2.4s ease-in-out infinite;
-}
-
-.holiday-page__holiday-badge::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, #fff 30%, transparent) 50%,
-    transparent 100%
-  );
-  animation: holiday-badge-shine 3.2s ease-in-out infinite;
+  z-index: 0;
 }
 
 .holiday-page__holiday-badge-dot {
+  position: relative;
+  z-index: 1;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--holiday-warm-from);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--holiday-warm-from) 30%, transparent);
+  background-color: var(--holiday-warm-to);
+  animation: holiday-badge-blink 1.6s ease-in-out infinite;
 }
 
-@keyframes holiday-badge-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--holiday-warm-from) 35%, transparent); }
-  50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--holiday-warm-from) 0%, transparent); }
+.holiday-page__holiday-badge-text {
+  position: relative;
+  z-index: 1;
 }
 
-@keyframes holiday-badge-shine {
-  0%, 100% { left: -100%; }
-  50% { left: 100%; }
+@keyframes holiday-badge-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
-// ==================== list ====================
+// ==================== list（板报列表区） ====================
 .holiday-page__list {
-  margin-top: $spacing-3xl;
+  margin-top: clamp(40px, 5vw, 64px);
 }
 
+// 参照 demo1 .aug-cat-title3 —— serif 标题 + dotted 下划线分隔
 .holiday-page__section-title {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: $spacing-md;
-  font-size: $font-size-xl;
+  font-family: var(--board-title);
+  font-size: clamp(22px, 2.6vw, 30px);
   font-weight: 700;
   color: var(--color-text-base);
   margin: 0 0 $spacing-xl;
-  letter-spacing: -0.5px;
-  // 板报风装饰线
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
   padding-bottom: $spacing-md;
-  border-bottom: 3px dotted var(--ice-color-primary);
+  border-bottom: 3px dotted var(--board-accent);
 }
 
-.holiday-page__section-title-text {
-  background: linear-gradient(
-    135deg,
-    var(--color-text-base) 0%,
-    var(--ice-color-primary) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.holiday-page__section-title-text::first-letter {
+  color: var(--board-accent);
 }
 
 .holiday-page__section-title-count {
-  font-size: $font-size-sm;
+  font-family: inherit;
+  font-size: $font-size-xs;
   color: var(--color-text-tertiary);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: 0.2em;
 }
 
 .holiday-page__list-grid {
@@ -406,73 +377,95 @@
   gap: $spacing-lg;
 }
 
+// 参照 demo1 .aug-tog-char / .aug-bored —— 实线边框容器 + accent 渐变 hover
 .holiday-page__card {
   position: relative;
   display: flex;
   gap: $spacing-lg;
   padding: $spacing-xl;
-  background: color-mix(in srgb, var(--ice-color-bg-100) 60%, transparent);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
-  border-radius: $radius-lg;
-  box-shadow: $shadow-sm, inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
+  background-color: var(--board-paper);
+  border: 2px solid var(--board-ink);
   overflow: hidden;
-  transition: transform $duration-normal cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow $duration-normal cubic-bezier(0.4, 0, 0.2, 1),
-    border-color $duration-normal cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform $duration-normal var(--ease-out, ease),
+    box-shadow $duration-normal var(--ease-out, ease);
+
+  // 参照 demo1 .aug-tog-char::before —— accent 渐变叠加层（hover 显现）
+  &::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    left: 2px;
+    background: linear-gradient(to right, transparent 20%, var(--board-accent));
+    background-size: 250%;
+    opacity: 0;
+    mix-blend-mode: multiply;
+    transition: opacity $duration-normal var(--ease-out, ease),
+      background-size $duration-normal var(--ease-out, ease);
+    z-index: 0;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 4px 4px 0 var(--board-ink);
+
+    &::before {
+      opacity: 0.12;
+      background-size: 175%;
+    }
+  }
 }
 
-.holiday-page__card::before {
+// 卡片左侧 accent 实色条（板报风，替代渐变条）
+.holiday-page__card::after {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   bottom: 0;
   width: 4px;
-  background: var(--holiday-accent, var(--ice-color-primary));
-  opacity: 0.85;
-}
-
-.holiday-page__card:hover {
-  transform: translateY(-3px);
-  box-shadow: $shadow-xl;
-  border-color: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+  background-color: var(--holiday-accent, var(--board-accent));
+  z-index: 1;
 }
 
 .holiday-page__card-date {
+  position: relative;
+  z-index: 2;
   flex-shrink: 0;
-  width: 72px;
+  width: 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: $spacing-md $spacing-sm;
-  border-radius: $radius-md;
-  background: color-mix(in srgb, var(--holiday-accent, var(--ice-color-primary)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--holiday-accent, var(--ice-color-primary)) 22%, transparent);
+  padding: $spacing-sm;
+  border: 1px solid var(--board-ink);
+  background-color: var(--board-paper);
   text-align: center;
   align-self: flex-start;
 }
 
 .holiday-page__card-month {
-  font-size: $font-size-xs;
-  font-weight: 700;
-  color: var(--holiday-accent, var(--ice-color-primary));
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--holiday-accent, var(--board-accent));
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .holiday-page__card-day {
-  font-size: 28px;
+  font-family: var(--board-title);
+  font-size: 26px;
   line-height: 1.1;
-  font-weight: 800;
-  color: var(--color-text-base);
+  font-weight: 700;
+  color: var(--board-ink);
   letter-spacing: -1px;
   margin-top: 2px;
 }
 
 .holiday-page__card-body {
+  position: relative;
+  z-index: 2;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -481,6 +474,7 @@
 }
 
 .holiday-page__card-name {
+  font-family: var(--board-title);
   font-size: $font-size-xl;
   font-weight: 700;
   color: var(--color-text-base);
@@ -489,10 +483,11 @@
 }
 
 .holiday-page__card-weekday {
-  font-size: $font-size-xs;
+  font-size: 11px;
   color: var(--color-text-tertiary);
-  font-weight: 500;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 
 .holiday-page__card-chips {
@@ -500,29 +495,47 @@
   flex-wrap: wrap;
   gap: $spacing-xs;
   margin-top: auto;
+  padding-top: $spacing-sm;
+  border-top: 3px dotted var(--board-ink-soft);
 }
 
 .holiday-page__card-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px $spacing-sm;
-  border-radius: $radius-sm;
-  font-size: $font-size-xs;
-  font-weight: 600;
-  line-height: 1.4;
+  padding: 2px $spacing-sm;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
+// 参照 demo1 .aug-bored-subs a::before —— chip 前的小圆点
 .holiday-page__card-chip--rest {
-  background: color-mix(in srgb, var(--holiday-rest) 16%, transparent);
-  color: color-mix(in srgb, var(--holiday-rest) 75%, var(--color-text-base));
-  border: 1px solid color-mix(in srgb, var(--holiday-rest) 28%, transparent);
+  color: var(--holiday-rest);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--holiday-rest);
+  }
 }
 
 .holiday-page__card-chip--work {
-  background: color-mix(in srgb, var(--holiday-work) 18%, transparent);
-  color: color-mix(in srgb, var(--holiday-work) 80%, var(--color-text-base));
-  border: 1px solid color-mix(in srgb, var(--holiday-work) 32%, transparent);
+  color: var(--holiday-work);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--holiday-work);
+  }
 }
 
 // ==================== empty ====================
@@ -538,12 +551,13 @@
     grid-template-columns: 1fr;
   }
 
-  .holiday-page__holiday-badge {
-    grid-column: auto;
+  .holiday-page__hero-main {
+    border-right: none;
+    border-bottom: 2px solid var(--board-ink);
   }
 
-  .holiday-page__hero-main {
-    flex-direction: row;
+  .holiday-page__holiday-badge {
+    grid-column: auto;
   }
 }
 
@@ -556,8 +570,6 @@
   }
 
   .holiday-page__hero-date {
-    width: 96px;
-    height: 96px;
     align-self: flex-start;
   }
 
@@ -571,7 +583,7 @@
   }
 
   .holiday-page__card-date {
-    width: 60px;
+    width: 54px;
   }
 
   .holiday-page__card-day {
