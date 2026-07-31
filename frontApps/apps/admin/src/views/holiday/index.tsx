@@ -271,12 +271,13 @@ export default defineComponent({
         <LandingHeader />
         <div class="holiday-page__shell">
           {/* 头部统计卡片 */}
-          <section class="holiday-page__hero" data-animate="fade-up">
+          <section class="holiday-page__hero" data-animate="reveal-up">
             {nextHoliday.value ? (
               <div
                 class="holiday-page__hero-main"
                 style={heroAccentStyle.value}
               >
+                <div class="holiday-page__hero-glow" />
                 <div class="holiday-page__hero-date">
                   <span class="holiday-page__hero-date-month">{heroDate.value.month}</span>
                   <span class="holiday-page__hero-date-day">{heroDate.value.day}</span>
@@ -323,19 +324,23 @@ export default defineComponent({
               <span class="holiday-page__section-title-count">共 {yearHolidays.value.length} 个</span>
             </h2>
             <div class="holiday-page__list-grid">
-              {yearHolidays.value.map((holiday) => {
+              {yearHolidays.value.map((holiday, index) => {
                 const holidayDate = new Date(holiday.date)
                 const month = holidayDate.getMonth() + 1
                 const day = holidayDate.getDate()
                 const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
                 const accent = getAccent(holiday.name)
                 const cardStyle = accent ? { '--holiday-accent': accent } : {}
+                // 依次错位入场，delay 在 100~500ms 间循环（滚动动画系统上限 600ms）
+                const animateDelay = String(100 + (index % 5) * 80)
 
                 return (
                   <div
                     key={`${holiday.name}-${holiday.date}`}
                     class="holiday-page__card"
                     style={cardStyle}
+                    data-animate="reveal-up-item"
+                    data-animate-delay={animateDelay}
                   >
                     <div class="holiday-page__card-date">
                       <span class="holiday-page__card-month">{month}月</span>
