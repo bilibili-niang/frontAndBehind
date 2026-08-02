@@ -1,6 +1,5 @@
 .landing-page {
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--ice-color-bg-300);
@@ -9,8 +8,5 @@
 
 .landing-main {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* 确保滚动条占位稳定 */
-  scrollbar-gutter: stable;
+  /* 由 body 接管滚动, 避免内部滚动条叠加 */
 }
