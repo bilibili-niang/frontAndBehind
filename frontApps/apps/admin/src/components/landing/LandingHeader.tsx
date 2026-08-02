@@ -1,4 +1,4 @@
-import { defineComponent } from 'vue'
+import { computed, defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
@@ -38,6 +38,9 @@ export default defineComponent({
       }
     }
 
+    // 仅在落地页展示锚点导航; 其它页面这些区块不存在, 点击无意义
+    const isLanding = computed(() => router.currentRoute.value.path === RoutePath.LANDING)
+
     return () => (
       <header class="landing-header">
         <div class="landing-header__inner">
@@ -48,15 +51,19 @@ export default defineComponent({
 
           {/* Nav */}
           <nav class="landing-header__nav">
-            <button class="landing-header__nav-item" onClick={() => scrollToSection('features')}>
-              功能介绍
-            </button>
-            <button class="landing-header__nav-item" onClick={() => scrollToSection('templates')}>
-              模板展示
-            </button>
-            <button class="landing-header__nav-item" onClick={() => scrollToSection('about')}>
-              关于我们
-            </button>
+            {isLanding.value && (
+              <>
+                <button class="landing-header__nav-item" onClick={() => scrollToSection('features')}>
+                  功能介绍
+                </button>
+                <button class="landing-header__nav-item" onClick={() => scrollToSection('templates')}>
+                  模板展示
+                </button>
+                <button class="landing-header__nav-item" onClick={() => scrollToSection('about')}>
+                  关于我们
+                </button>
+              </>
+            )}
             <button class="landing-header__nav-item" onClick={goToWeather}>
               天气预报
             </button>
