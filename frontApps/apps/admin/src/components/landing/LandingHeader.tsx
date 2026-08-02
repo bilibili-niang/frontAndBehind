@@ -27,7 +27,7 @@ export default defineComponent({
     }
 
     const goToShare = () => {
-      router.push('/landing')
+      router.push('/share/home')
     }
 
     return () => (
@@ -56,7 +56,7 @@ export default defineComponent({
               节假日计算
             </button>
             <button class="landing-header__nav-item" onClick={goToShare}>
-              简历
+              网盘分享
             </button>
             {/* <button class="landing-header__nav-item" onClick={goToCar3D}>
               3D汽车展示
