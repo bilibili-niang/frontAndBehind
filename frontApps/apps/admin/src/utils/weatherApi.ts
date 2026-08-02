@@ -36,6 +36,65 @@ export const weatherCodeMap: Record<number, { description: string; icon: string 
   99: { description: '雷暴伴大冰雹', icon: 'thunderstorm' }
 }
 
+/** 天气场景类型（Lottie 动画用） */
+export type WeatherSceneType =
+  | 'sun'
+  | 'partly-cloudy'
+  | 'overcast'
+  | 'foggy'
+  | 'rain'
+  | 'snow'
+  | 'thunderstorm'
+
+/** 天气强度 */
+export type WeatherIntensity = 'light' | 'moderate' | 'heavy' | 'drizzle' | 'freezing'
+
+/** 天气场景（含强度） */
+export interface WeatherScene {
+  scene: WeatherSceneType
+  intensity: WeatherIntensity
+}
+
+/** WMO code → 场景 + 强度映射（覆盖 WMO 0-99 中本项目关心的 28 个 code） */
+const weatherSceneMap: Record<number, WeatherScene> = {
+  0: { scene: 'sun', intensity: 'light' },
+  1: { scene: 'partly-cloudy', intensity: 'light' },
+  2: { scene: 'partly-cloudy', intensity: 'light' },
+  3: { scene: 'overcast', intensity: 'light' },
+  45: { scene: 'foggy', intensity: 'light' },
+  48: { scene: 'foggy', intensity: 'light' },
+  51: { scene: 'rain', intensity: 'drizzle' },
+  53: { scene: 'rain', intensity: 'drizzle' },
+  55: { scene: 'rain', intensity: 'drizzle' },
+  56: { scene: 'rain', intensity: 'freezing' },
+  57: { scene: 'rain', intensity: 'freezing' },
+  61: { scene: 'rain', intensity: 'light' },
+  63: { scene: 'rain', intensity: 'moderate' },
+  65: { scene: 'rain', intensity: 'heavy' },
+  66: { scene: 'rain', intensity: 'freezing' },
+  67: { scene: 'rain', intensity: 'freezing' },
+  71: { scene: 'snow', intensity: 'light' },
+  73: { scene: 'snow', intensity: 'moderate' },
+  75: { scene: 'snow', intensity: 'heavy' },
+  77: { scene: 'snow', intensity: 'light' },
+  80: { scene: 'rain', intensity: 'light' },
+  81: { scene: 'rain', intensity: 'moderate' },
+  82: { scene: 'rain', intensity: 'heavy' },
+  85: { scene: 'snow', intensity: 'light' },
+  86: { scene: 'snow', intensity: 'heavy' },
+  95: { scene: 'thunderstorm', intensity: 'moderate' },
+  96: { scene: 'thunderstorm', intensity: 'heavy' },
+  99: { scene: 'thunderstorm', intensity: 'heavy' }
+}
+
+/**
+ * 根据 WMO weatherCode 获取场景类型与强度
+ * 未知 code 降级为 overcast / light
+ */
+export function getWeatherScene(code: number): WeatherScene {
+  return weatherSceneMap[code] || { scene: 'overcast', intensity: 'light' }
+}
+
 /** 每日天气数据 */
 export interface DailyWeather {
   date: string
