@@ -40,9 +40,6 @@ export default defineComponent({
 
           {/* Nav */}
           <nav class="landing-header__nav">
-            <button class="landing-header__nav-item" onClick={() => router.push('/landing')}>
-              简历
-            </button>
             <button class="landing-header__nav-item" onClick={() => scrollToSection('features')}>
               功能介绍
             </button>
@@ -57,6 +54,9 @@ export default defineComponent({
             </button>
             <button class="landing-header__nav-item" onClick={goToHoliday}>
               节假日计算
+            </button>
+            <button class="landing-header__nav-item" onClick={goToShare}>
+              简历
             </button>
             {/* <button class="landing-header__nav-item" onClick={goToCar3D}>
               3D汽车展示
