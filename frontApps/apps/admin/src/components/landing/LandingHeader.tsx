@@ -5,7 +5,7 @@ import AppUserDropdown from '../appUserDropdown'
 import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import { useUserDropdown } from '@/composables/useUserDropdown'
-import { scrollToSection, scrollToTop } from '@/router/jump'
+import { RoutePath, scrollToSection, scrollToTop } from '@/router/jump'
 import './LandingHeader.scss'
 
 export default defineComponent({
@@ -30,11 +30,19 @@ export default defineComponent({
       router.push('/share/home')
     }
 
+    const goToLanding = () => {
+      if (router.currentRoute.value.path === RoutePath.LANDING) {
+        scrollToTop()
+      } else {
+        router.push(RoutePath.LANDING)
+      }
+    }
+
     return () => (
       <header class="landing-header">
         <div class="landing-header__inner">
           {/* Logo */}
-          <div class="landing-header__logo" onClick={scrollToTop}>
+          <div class="landing-header__logo" onClick={goToLanding}>
             <span class="landing-header__logo-text">{LANDING_BRAND_NAME}</span>
           </div>
 
