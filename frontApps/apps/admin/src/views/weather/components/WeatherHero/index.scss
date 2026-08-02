@@ -1,287 +1,395 @@
 @import '@/styles/design-tokens.scss';
 
+// WeatherHero —— 板报式双栏：左主区（纸色 + 2px 实线 + 3px dotted 引导线）+ 右温度贴块（主色渐变 + 2px dotted 内框）
 .weather-hero {
   position: relative;
   overflow: hidden;
-  border-radius: $radius-xl;
-  background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-02) 100%);
-  box-shadow: $shadow-lg;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+  gap: 0;
+  background-color: var(--board-paper);
+  border: 2px solid var(--board-line);
+  font-family: var(--board-title);
 
-  .weather-hero--rain {
-    background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-03) 100%);
+  // 场景主色（hero 容器本身不直接用，仅给子元素覆盖）
+  --hero-scene: var(--board-line);
+  --weather-scene-color: var(--ice-color-bg-100);
+
+  // 移除原 5 个 .weather-hero--rain/snow/thunder/sun 渐变背景
+  // 天气场景改由内部 hero-scene 渐变叠加层承载
+
+  @media (max-width: $breakpoint-lg) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// 场景色覆写：每种天气设定 --hero-scene 与 --weather-scene-color
+.weather-hero--rain {
+  --hero-scene: var(--ice-color-primary-600);
+  --weather-scene-color: var(--ice-color-bg-100);
+}
+
+.weather-hero--snow {
+  --hero-scene: var(--ice-color-primary-300);
+  --weather-scene-color: var(--ice-color-bg-100);
+}
+
+.weather-hero--thunder {
+  --hero-scene: var(--ice-color-warning);
+  --weather-scene-color: var(--ice-color-warning);
+}
+
+.weather-hero--sun {
+  --hero-scene: var(--ice-color-warning);
+  --weather-scene-color: var(--ice-color-warning);
+}
+
+.weather-hero--cloud {
+  --hero-scene: var(--ice-color-primary-300);
+  --weather-scene-color: var(--ice-color-bg-100);
+}
+
+.weather-hero__scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--hero-scene) 14%, transparent) 0%,
+    transparent 60%
+  );
+  mix-blend-mode: multiply;
+}
+
+// 雨丝 —— 用 --weather-scene-color 变量化
+.weather-hero__rain-drop {
+  position: absolute;
+  top: -12%;
+  left: var(--left, 0);
+  width: 2px;
+  height: 52px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--weather-scene-color) 60%, transparent));
+  transform: rotate(12deg);
+  animation: weather-rain-fall 1.55s linear infinite;
+  animation-delay: var(--delay, 0s);
+  opacity: 0.5;
+}
+
+// 雪点
+.weather-hero__snow-dot {
+  position: absolute;
+  top: -10%;
+  left: var(--left, 0);
+  width: 6px;
+  height: 6px;
+  background-color: color-mix(in srgb, var(--weather-scene-color) 70%, transparent);
+  border-radius: 50%;
+  animation: weather-snow-fall 6.4s linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+// 雷电
+.weather-hero__lightning {
+  position: absolute;
+  top: 20%;
+  width: 2px;
+  height: 80px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--weather-scene-color) 80%, transparent),
+    transparent
+  );
+  opacity: 0;
+  animation: weather-lightning-flash 3.8s ease-in-out infinite;
+
+  &--one {
+    left: 72%;
+    transform: rotate(16deg);
   }
 
-  .weather-hero--snow {
-    background: linear-gradient(135deg, var(--ice-color-primary-02) 0%, var(--ice-color-primary-01) 100%);
+  &--two {
+    left: 78%;
+    top: 26%;
+    height: 60px;
+    transform: rotate(-8deg);
+    animation-delay: 0.9s;
   }
+}
 
-  .weather-hero--thunder {
-    background: linear-gradient(135deg, var(--ice-color-bg-100) 0%, var(--ice-color-primary) 100%);
-  }
+// 太阳轨道光晕
+.weather-hero__sun-orb,
+.weather-hero__sun-halo {
+  position: absolute;
+  border-radius: 50%;
+}
 
-  .weather-hero--sun {
-    background: linear-gradient(135deg, var(--ice-color-primary-03) 0%, var(--ice-color-primary-02) 100%);
-  }
+.weather-hero__sun-orb {
+  right: 18%;
+  top: 16%;
+  width: 80px;
+  height: 80px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--weather-scene-color) 90%, transparent),
+    color-mix(in srgb, var(--weather-scene-color) 60%, transparent)
+  );
+  box-shadow: 0 0 40px color-mix(in srgb, var(--weather-scene-color) 30%, transparent);
+  animation: weather-sun-pulse 4s ease-in-out infinite;
+}
 
-  .weather-hero__scene {
+.weather-hero__sun-halo {
+  right: 16%;
+  top: 13%;
+  width: 120px;
+  height: 120px;
+  border: 1px solid color-mix(in srgb, var(--weather-scene-color) 15%, transparent);
+  animation: weather-sun-rotate 18s linear infinite;
+}
+
+// 云
+.weather-hero__cloud {
+  position: absolute;
+  display: block;
+  background: color-mix(in srgb, var(--weather-scene-color) 8%, transparent);
+  border-radius: $radius-full;
+  animation: weather-cloud-float 12s ease-in-out infinite;
+
+  &::before,
+  &::after {
+    content: '';
     position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
+    background: inherit;
+    border-radius: 50%;
   }
 
-  .weather-hero__rain-drop {
-    position: absolute;
-    top: -12%;
-    left: var(--left, 0);
-    width: 2px;
-    height: 52px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6));
-    transform: rotate(12deg);
-    animation: weather-rain-fall 1.55s linear infinite;
-    animation-delay: var(--delay, 0s);
-    opacity: 0.5;
+  &--one {
+    left: 66%;
+    top: 18%;
+    width: 100px;
+    height: 24px;
+
+    &::before {
+      width: 36px;
+      height: 36px;
+      left: 16px;
+      top: -14px;
+    }
+
+    &::after {
+      width: 44px;
+      height: 44px;
+      left: 48px;
+      top: -18px;
+    }
   }
 
-  .weather-hero__snow-dot {
+  &--two {
+    left: 74%;
+    top: 44%;
+    width: 80px;
+    height: 20px;
+    animation-delay: 1.8s;
+
+    &::before {
+      width: 30px;
+      height: 30px;
+      left: 10px;
+      top: -12px;
+    }
+
+    &::after {
+      width: 36px;
+      height: 36px;
+      left: 40px;
+      top: -14px;
+    }
+  }
+}
+
+.weather-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--weather-scene-color) 6%, transparent),
+    transparent 30%
+  );
+  pointer-events: none;
+}
+
+// 左主区：纸色底 + 3px dotted 左侧引导线
+.weather-hero__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xl;
+  padding: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px);
+  background-color: var(--board-paper);
+  border-right: 2px solid var(--board-line);
+
+  // dotted 引导线（参照 holiday __hero-main::before）
+  &::before {
+    content: '';
     position: absolute;
-    top: -10%;
-    left: var(--left, 0);
+    top: clamp(24px, 3vw, 40px);
+    bottom: clamp(24px, 3vw, 40px);
+    left: 12px;
+    border-left: 3px dotted var(--board-accent);
+  }
+
+  @media (max-width: $breakpoint-lg) {
+    border-right: none;
+    border-bottom: 2px solid var(--board-line);
+    padding: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px);
+  }
+}
+
+.weather-hero__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.weather-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 $spacing-xl;
+  margin-bottom: $spacing-xl;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--board-accent);
+  background-color: var(--board-paper);
+  border: 1px solid var(--board-line);
+  position: relative;
+
+  // eyebrow 左侧 dotted 短线
+  &::before {
+    content: '';
+    display: block;
+    border-top: 3px dotted var(--board-accent);
+    width: 20px;
+    margin-right: 8px;
+  }
+}
+
+.weather-hero__title {
+  margin: 0 0 $spacing-xl;
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--board-text);
+  text-transform: uppercase;
+}
+
+.weather-hero__title::first-letter {
+  color: var(--board-accent);
+}
+
+.weather-hero__subtitle {
+  margin: 0 0 $spacing-xl;
+  font-family: var(--font-sans);
+  font-size: $font-size-lg;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.weather-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-lg;
+  padding-top: $spacing-md;
+  border-top: 3px dotted var(--board-line-soft);
+}
+
+.weather-hero__meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 ($spacing-xl + $spacing-sm);
+  font-family: var(--font-sans);
+  font-size: $font-size-sm;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--board-text);
+  background-color: var(--board-paper);
+  border: 1px solid var(--board-line);
+
+  &::before {
+    content: '';
+    display: block;
     width: 6px;
     height: 6px;
-    background: rgba(255, 255, 255, 0.7);
     border-radius: 50%;
-    animation: weather-snow-fall 6.4s linear infinite;
-    animation-delay: var(--delay, 0s);
+    background-color: var(--board-accent);
   }
+}
 
-  .weather-hero__lightning {
-    position: absolute;
-    top: 20%;
-    width: 2px;
-    height: 80px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
-    opacity: 0;
-    animation: weather-lightning-flash 3.8s ease-in-out infinite;
+// 右主色贴块（参照 holiday __hero-side）：主色渐变 + 2px dotted 内框
+.weather-hero__visual {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(24px, 3vw, 40px);
+  background: linear-gradient(160deg, var(--ice-color-primary-500) 0%, var(--ice-color-primary-700) 100%);
+  color: #fff;
+  overflow: hidden;
+}
 
-    &--one {
-      left: 72%;
-      transform: rotate(16deg);
-    }
+.weather-hero__visual::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  border: 2px dotted color-mix(in srgb, var(--ice-color-bg-100) 45%, transparent);
+  pointer-events: none;
+}
 
-    &--two {
-      left: 78%;
-      top: 26%;
-      height: 60px;
-      transform: rotate(-8deg);
-      animation-delay: 0.9s;
-    }
-  }
+.weather-hero__visual-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 260px;
+  width: 100%;
+  padding: $spacing-3xl;
+  text-align: center;
+}
 
-  .weather-hero__sun-orb,
-  .weather-hero__sun-halo {
-    position: absolute;
-    border-radius: 50%;
-  }
+.weather-hero__visual-icon {
+  margin-bottom: $spacing-xl;
+}
 
-  .weather-hero__sun-orb {
-    right: 18%;
-    top: 16%;
-    width: 80px;
-    height: 80px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6));
-    box-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
-    animation: weather-sun-pulse 4s ease-in-out infinite;
-  }
+.weather-hero__visual-temp {
+  font-family: var(--board-title);
+  font-size: clamp(48px, 6vw, 64px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -2px;
+  color: #fff;
+}
 
-  .weather-hero__sun-halo {
-    right: 16%;
-    top: 13%;
-    width: 120px;
-    height: 120px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    animation: weather-sun-rotate 18s linear infinite;
-  }
-
-  .weather-hero__cloud {
-    position: absolute;
-    display: block;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: $radius-full;
-    animation: weather-cloud-float 12s ease-in-out infinite;
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      background: inherit;
-      border-radius: 50%;
-    }
-
-    &--one {
-      left: 66%;
-      top: 18%;
-      width: 100px;
-      height: 24px;
-
-      &::before {
-        width: 36px;
-        height: 36px;
-        left: 16px;
-        top: -14px;
-      }
-
-      &::after {
-        width: 44px;
-        height: 44px;
-        left: 48px;
-        top: -18px;
-      }
-    }
-
-    &--two {
-      left: 74%;
-      top: 44%;
-      width: 80px;
-      height: 20px;
-      animation-delay: 1.8s;
-
-      &::before {
-        width: 30px;
-        height: 30px;
-        left: 10px;
-        top: -12px;
-      }
-
-      &::after {
-        width: 36px;
-        height: 36px;
-        left: 40px;
-        top: -14px;
-      }
-    }
-  }
-
-  .weather-hero__backdrop {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(120deg, rgba(255, 255, 255, 0.06), transparent 30%),
-      linear-gradient(220deg, rgba(255, 255, 255, 0.04), transparent 36%);
-    pointer-events: none;
-  }
-
-  .weather-hero__content {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
-    gap: $spacing-3xl;
-    align-items: center;
-    padding: ($spacing-3xl + $spacing-sm) ($spacing-3xl * 2);
-
-    @media (max-width: $breakpoint-lg) {
-      grid-template-columns: 1fr;
-      padding: ($spacing-3xl + $spacing-sm) $spacing-2xl;
-    }
-  }
-
-  .weather-hero__copy {
-    color: #fff;
-  }
-
-  .weather-hero__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 $spacing-xl;
-    margin-bottom: $spacing-xl;
-    font-size: $font-size-xs;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: $radius-full;
-    backdrop-filter: blur(10px);
-  }
-
-  .weather-hero__title {
-    margin: 0 0 $spacing-xl;
-    font-size: $font-size-3xl + 6px;
-    line-height: 1.08;
-    font-weight: 700;
-    color: #fff;
-  }
-
-  .weather-hero__subtitle {
-    max-width: 560px;
-    margin: 0 0 $spacing-xl;
-    font-size: $font-size-lg;
-    line-height: 1.7;
-    color: rgba(255, 255, 255, 0.82);
-  }
-
-  .weather-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $spacing-lg;
-  }
-
-  .weather-hero__meta-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 34px;
-    padding: 0 ($spacing-xl + $spacing-sm);
-    font-size: $font-size-sm;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(15, 23, 42, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: $radius-full;
-    backdrop-filter: blur(8px);
-  }
-
-  .weather-hero__visual {
-    display: flex;
-    justify-content: flex-end;
-
-    @media (max-width: $breakpoint-lg) {
-      justify-content: flex-start;
-    }
-  }
-
-  .weather-hero__visual-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 260px;
-    min-width: min(100%, 320px);
-    padding: $spacing-3xl ($spacing-3xl + $spacing-sm);
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: $radius-xl;
-    box-shadow: $shadow-lg;
-    backdrop-filter: blur(18px);
-  }
-
-  .weather-hero__visual-icon {
-    margin-bottom: $spacing-xl;
-  }
-
-  .weather-hero__visual-temp {
-    font-size: $font-size-3xl + 6px;
-    line-height: 1;
-    font-weight: 700;
-    letter-spacing: 0;
-  }
-
-  .weather-hero__visual-desc {
-    margin-top: $spacing-lg;
-    font-size: $font-size-lg;
-    color: rgba(255, 255, 255, 0.86);
-  }
+.weather-hero__visual-desc {
+  margin-top: $spacing-lg;
+  font-family: var(--font-sans);
+  font-size: $font-size-lg;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ice-color-bg-100) 88%, transparent);
 }
 
 @keyframes weather-rain-fall {
@@ -308,7 +416,6 @@
   }
   100% {
     transform: translate3d(18px, 320px, 0);
-    opacity: 0;
   }
 }
 

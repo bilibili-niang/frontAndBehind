@@ -1,59 +1,101 @@
 @import '@/styles/design-tokens.scss';
 
+// CitySwitcher —— 板报式 chip：纸色 + 2px 实线 + serif + UPPERCASE
+// 激活态：实色主色 + 内嵌 multiply 叠层（参照 demo1 .aug-tog-char::before）
 .weather-city-switcher {
   width: 100%;
+}
 
-  .weather-city-switcher__track {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $spacing-lg;
-    justify-content: center;
+.weather-city-switcher__track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-lg;
+  justify-content: center;
+}
+
+.weather-city-switcher__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: 40px;
+  padding: 0 $spacing-xl;
+  font-family: var(--board-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--board-text);
+  background-color: var(--board-paper);
+  border: 2px solid var(--board-line);
+  border-radius: $radius-sm;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+    border-color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
+
+  // multiply 叠层（hover/active 显现）
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      transparent 20%,
+      color-mix(in srgb, var(--board-accent) 60%, transparent)
+    );
+    background-size: 250%;
+    opacity: 0;
+    mix-blend-mode: multiply;
+    transition:
+      opacity $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
+      background-size $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
   }
 
-  .weather-city-switcher__chip {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 68px;
-    height: 38px;
-    padding: 0 $spacing-xl;
-    color: var(--color-text-base);
-    background: var(--ice-color-bg-300);
-    border: 1px solid var(--color-border-base);
-    border-radius: $radius-full;
-    box-shadow: $shadow-md;
-    cursor: pointer;
-    transition:
-      transform $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
-      background $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
-      color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
-      border-color $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
+  &:hover {
+    color: var(--board-accent);
+    border-color: var(--board-accent);
+    box-shadow: 3px 3px 0 var(--board-line);
+
+    &::before {
+      opacity: 0.18;
+      background-size: 175%;
+    }
+  }
+
+  &:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--board-line);
+  }
+
+  &--active {
+    color: var(--board-paper);
+    background-color: var(--board-accent);
+    border-color: var(--board-accent);
+    box-shadow: 3px 3px 0 var(--board-line);
+
+    &::before {
+      opacity: 0.4;
+      background: linear-gradient(
+        to right,
+        transparent 30%,
+        color-mix(in srgb, var(--ice-color-bg-100) 40%, transparent)
+      );
+    }
 
     &:hover {
-      transform: translateY(-1px);
-      box-shadow: $shadow-lg;
-      border-color: var(--ice-color-primary-300);
-    }
-
-    &:active {
-      transform: scale(0.97);
-    }
-
-    &--active {
-      color: #fff;
-      background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-300) 100%);
-      border-color: transparent;
-      box-shadow: $shadow-xl;
+      color: var(--board-paper);
+      border-color: var(--board-accent);
     }
   }
+}
 
-  .weather-city-switcher__chip-text {
-    position: relative;
-    z-index: 1;
-    font-size: $font-size-sm;
-    font-weight: 600;
-    white-space: nowrap;
-  }
+.weather-city-switcher__chip-text {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
 }
