@@ -1,6 +1,7 @@
 import { computed, defineComponent } from 'vue'
 import WeatherIcon from '@/components/weather/WeatherIcon'
-import { formatDateChinese, type DailyWeather } from '@/utils/weatherApi'
+import { formatDateChinese, getWeatherScene, type DailyWeather } from '@/utils/weatherApi'
+import LottieScene from './LottieScene'
 import './index.scss'
 
 export default defineComponent({
@@ -77,6 +78,14 @@ export default defineComponent({
       )
     }
 
+    const lottieProps = computed(() => {
+      const code = props.today?.weatherCode
+      if (code === undefined) {
+        return { scene: 'overcast' as const, intensity: 'light' as const }
+      }
+      return getWeatherScene(code)
+    })
+
     return () => (
       <section class={["weather-hero", `weather-hero--${weatherScene.value}`]}>
         {renderScene()}
@@ -97,9 +106,13 @@ export default defineComponent({
             </div>
           </div>
           <div class="weather-hero__visual" data-animate="fade-right" data-animate-delay="200">
-            <div class="weather-hero__visual-card">
+            <LottieScene
+              scene={lottieProps.value.scene}
+              intensity={lottieProps.value.intensity}
+            />
+            <div class="weather-hero__visual-text">
               <div class="weather-hero__visual-icon">
-                <WeatherIcon type={props.today?.icon || 'partly-cloudy'} size={88} />
+                <WeatherIcon type={props.today?.icon || 'partly-cloudy'} size={64} />
               </div>
               <div class="weather-hero__visual-temp">
                 {props.today ? `${Math.round((props.today.temperatureMax + props.today.temperatureMin) / 2)}°` : '--'}
