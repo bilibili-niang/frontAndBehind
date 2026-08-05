@@ -24,6 +24,33 @@ description: 板报/画报风格UI约束。Invoke when 新建组件/页面/样�
 - `frontApps/packages/ui/src/styles/settings.scss` — 项目CSS变量定义
 - `AGENTS.md §6.3` — 样式约束规则
 
+## 强制阅读
+
+- `style-writing` — SCSS/CSS 工程规范，所有板报页面必须遵守（禁止硬编码、禁止行内样式、禁止类名缩写、嵌套遵循 DOM 等）
+- `css-variable-reference` — 项目 CSS 变量速查，颜色/阴影/圆角/间距/字体值必须引用此处变量
+
+## 关键补充规则
+
+### 工程约束（来自 style-writing，板报场景必须遵守）
+
+1. **禁止行内样式**：TSX / Vue 模板中禁止 `style="..."` / `:style` / `style={{...}}` / `bodyStyle` / `listStyle` 等，必须用 `class + .scss`。
+2. **禁止类名缩写**：严禁 `&__xxx` / `&-xxx` / `&_xxx` / `&--xxx`，类名必须完整书写。
+3. **嵌套遵循 DOM**：SCSS 嵌套层级必须与实际 DOM 嵌套一致，不跨层、不借嵌套做命名空间。
+4. **禁止 `--tw-*`**：Tailwind 内部变量，业务代码严禁引用。
+5. **深浅色自适应**：使用 CSS 变量自动跟随主题，禁止手动写 `[theme='dark']`。
+
+### 组件级局部变量
+
+板报/画报风允许在组件/页面级别定义语义化局部变量（如 `--board-paper`、`--board-accent`），但其值**必须引用已有 CSS 变量**，禁止硬编码新颜色。详见 `style-writing` §4 例外。
+
+### 命名空间
+
+板报页面私有组件建议统一加 `ice-` 前缀，如 `ice-board-card`、`ice-board-list`。
+
+### 历史变量迁移
+
+若遇到 `--v-theme-*` / `--v-color-*`，应优先迁移到 `--ice-color-*` / `--color-text-*`，详见 `css-variable-reference` P2。
+
 ---
 
 ## 一、组件风格约束（多层叠加）
