@@ -62,6 +62,22 @@ Tailwind 内部变量，**禁止**业务代码引用。
 background: var(--ice-color-bg-200);
 ```
 
+**例外**：允许在**组件/页面级别**定义语义化局部变量，但其值**必须引用已有 CSS 变量**，禁止硬编码新颜色。这类变量仅用于提升可读性或实现板报/画报风等局部风格，不得引入新的颜色值或设计令牌。
+
+```scss
+// ✅ 组件级语义化别名，值引用已有变量
+.board-component {
+  --board-paper: var(--ice-color-bg-100);
+  --board-accent: var(--ice-color-primary);
+  --board-text: var(--color-text-base);
+}
+
+// ❌ 仍禁止：自创变量且硬编码新颜色
+.board-component {
+  --my-bg: #f0f0f0;
+}
+```
+
 ### 4.1 颜色透明度：必须使用 `color-mix()`
 
 CSS 变量里存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`），**不能直接塞进 `rgba()` 第一个参数**。
