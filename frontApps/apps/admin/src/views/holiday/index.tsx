@@ -225,6 +225,8 @@ export default defineComponent({
     const { observeElements } = useScrollAnimation()
 
     const currentYear = new Date().getFullYear()
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
     const nextHoliday = ref<ReturnType<typeof getNextHoliday>>(null)
     const yearHolidays = computed(() => getYearHolidays(currentYear))
     const remainingWorkDays = ref(0)
@@ -325,23 +327,20 @@ export default defineComponent({
               <span class="holiday-page__section-title-count">共 {yearHolidays.value.length} 个</span>
             </h2>
             <div class="holiday-page__list-grid">
-              {(() => {
-                const today = new Date()
-                today.setHours(0, 0, 0, 0)
-                return yearHolidays.value.map((holiday, index) => {
-                  const holidayDate = new Date(holiday.date)
-                  const month = holidayDate.getMonth() + 1
-                  const day = holidayDate.getDate()
-                  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
-                  const accent = getAccent(holiday.name)
-                  const cardStyle = accent ? { '--holiday-accent': accent } : {}
-                  const animateDelay = String(100 + (index % 5) * 80)
+              {yearHolidays.value.map((holiday, index) => {
+                const holidayDate = new Date(holiday.date)
+                const month = holidayDate.getMonth() + 1
+                const day = holidayDate.getDate()
+                const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
+                const accent = getAccent(holiday.name)
+                const cardStyle = accent ? { '--holiday-accent': accent } : {}
+                const animateDelay = String(100 + (index % 5) * 80)
 
-                  // 依次错位入场，delay 在 100~500ms 间循环（滚动动画系统上限 600ms）
+                // 依次错位入场，delay 在 100~500ms 间循环（滚动动画系统上限 600ms）
 
-                  // 计算距离该节假日的天数
-                  const targetDate = new Date(holiday.date)
-                  targetDate.setHours(0, 0, 0, 0)
+                // 计算距离该节假日的天数
+                const targetDate = new Date(holiday.date)
+                targetDate.setHours(0, 0, 0, 0)
                 const diffDays = daysBetween(today, targetDate)
                 let distanceText: string
                 let distanceClass = 'holiday-page__card-distance'
