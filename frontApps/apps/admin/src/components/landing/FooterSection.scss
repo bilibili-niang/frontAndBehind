@@ -1,121 +1,100 @@
-.footer-section {
-  padding: 32px 24px;
-  background: var(--ice-color-bg-900);
-  color: var(--color-text-secondary);
+@import '@/styles/design-tokens.scss';
+
+// ==================== design tokens（板报/画报风） ====================
+.landing-footer {
+  position: relative;
+  padding: clamp(48px, 6vw, 64px) calc(var(--spacing) * 6) var(--spacing-xl);
+  background-color: var(--board-paper);
+  border-top: 3px dotted var(--board-line);
 }
 
-.footer-section__inner {
+.landing-footer__inner {
   max-width: 1200px;
   margin: 0 auto;
-  text-align: center;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-xl);
 }
 
-.footer-section__brand {
-  margin-bottom: 8px;
-}
-
-.footer-section__name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-base);
-}
-
-.footer-section__copyright {
-  font-size: 13px;
-  margin: 0 0 12px;
-}
-
-.footer-section__links {
+.landing-footer__block {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--spacing-sm);
 }
 
-.footer-section__link {
-  font-size: 13px;
-  color: var(--color-text-secondary);
+.landing-footer__brand {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--board-accent);
+}
+
+.landing-footer__copy {
+  font-size: var(--text-sm);
+  color: var(--board-text-soft);
+  line-height: 1.6;
+}
+
+.landing-footer__title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--board-text);
+  margin: 0 0 var(--spacing-sm);
+}
+
+.landing-footer__links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.landing-footer__link {
+  color: var(--board-text-soft);
   text-decoration: none;
+  font-size: var(--text-sm);
+  cursor: pointer;
   transition: color 0.15s ease;
 
   &:hover {
-    color: var(--ice-color-primary);
+    color: var(--board-text);
   }
 }
 
-.footer-section__sep {
-  font-size: 13px;
-  color: var(--color-text-tertiary);
-}
-
-.footer-section__icp {
-  font-size: 13px;
-  color: var(--color-text-tertiary);
-}
-
-/* 回到顶部按钮 */
-.footer-section {
-  position: relative;
-}
-
-.footer-section__back-top {
-  position: absolute;
-  right: 24px;
-  bottom: 32px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
+.landing-footer__bottom {
+  max-width: 1200px;
+  margin: var(--spacing-2xl) auto 0;
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--board-line);
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: var(--ice-color-primary);
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
-  transition:
-    transform 0.2s ease,
-    opacity 0.25s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
-
-  &:hover {
-    transform: translateY(-3px) scale(1.06);
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
-    background: var(--ice-color-primary-600, #4f46e5);
-  }
-
-  &:active {
-    transform: scale(0.95) translateY(0);
-  }
-
-  /* 入场动画：从下方 + 淡入 */
-  animation: footer-back-top-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
+  z-index: 1;
 }
 
-@keyframes footer-back-top-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.88);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.landing-footer__copyright {
+  font-size: var(--text-xs);
+  color: var(--board-text-soft);
 }
 
-/* 响应式：窄屏靠右边缘 */
+/* Responsive */
 @media (max-width: 768px) {
-  .footer-section__back-top {
-    right: 16px;
-    bottom: 20px;
-    width: 36px;
-    height: 36px;
+  .landing-footer {
+    padding: var(--spacing-3xl) var(--spacing-md) var(--spacing-xl);
   }
 
-  .footer-section__back-top svg {
-    width: 14px;
-    height: 14px;
+  .landing-footer__inner {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-lg);
+  }
+
+  .landing-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
   }
 }

@@ -1,114 +1,146 @@
+@import '@/styles/design-tokens.scss';
+
+// ==================== design tokens（板报/画报风） ====================
 .templates-section {
-  padding: 64px 24px;
-  background: var(--ice-color-bg-300);
+  position: relative;
+  padding: clamp(64px, 8vw, 96px) calc(var(--spacing) * 6);
+  background-color: var(--board-paper);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--board-text) 5%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  background-blend-mode: multiply;
 }
 
 .templates-section__inner {
   max-width: 1200px;
   margin: 0 auto;
+  position: relative;
+  z-index: 1;
 }
 
 .templates-section__header {
   text-align: center;
-  margin-bottom: 48px;
+  margin-bottom: clamp(40px, 5vw, 64px);
+  position: relative;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 3px;
+    background: var(--board-accent);
+    margin: var(--spacing-lg) auto 0;
+  }
 }
 
 .templates-section__title {
-  font-size: 32px;
+  font-family: var(--board-title);
+  font-size: clamp(24px, 2.6vw, 32px);
   font-weight: 700;
-  color: var(--color-text-base);
-  margin: 0 0 12px;
+  color: var(--board-text);
+  margin: 0 0 var(--spacing-md);
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+
+  &::first-letter {
+    color: var(--board-accent);
+  }
 }
 
 .templates-section__desc {
-  font-size: 16px;
-  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  color: var(--board-text-soft);
   margin: 0;
 }
 
 .templates-section__grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  gap: var(--spacing-xl);
 }
 
 .template-card {
-  background: var(--ice-color-bg-300);
-  border: 1px solid var(--color-border-base);
-  border-radius: 12px;
+  position: relative;
+  background-color: var(--board-paper-alt);
+  border: 2px solid var(--board-line);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
+  transition: transform var(--duration-normal) var(--ease-out),
+              box-shadow var(--duration-normal) var(--ease-out);
 
   &:hover {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
+    box-shadow: var(--ui-glass-shadow);
   }
 }
 
 .template-card__preview {
+  position: relative;
   height: 180px;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  background: var(--ice-color-primary-02);
+  background: color-mix(in srgb, var(--board-accent) 15%, transparent);
+  overflow: hidden;
 
   &::before {
     content: '';
     position: absolute;
     inset: 12px;
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 6px;
-    border: 1px dashed rgba(255, 255, 255, 0.4);
+    background: color-mix(in srgb, #fff 15%, transparent);
+    border-radius: var(--radius-md);
+    border: 1px dashed color-mix(in srgb, #fff 40%, transparent);
   }
 }
 
-// 不同模板的颜色
 .template-card__preview--1 {
-  background: #3b82f6;
+  background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-600) 100%);
 }
 
 .template-card__preview--2 {
-  background: #8b5cf6;
+  background: linear-gradient(135deg, var(--ice-color-primary-300) 0%, var(--ice-color-primary) 100%);
 }
 
 .template-card__preview--3 {
-  background: #ec4899;
+  background: linear-gradient(135deg, var(--ice-color-danger) 0%, var(--ice-color-danger-hover) 100%);
 }
 
 .template-card__preview--4 {
-  background: #10b981;
+  background: linear-gradient(135deg, var(--ice-color-success) 0%, color-mix(in srgb, var(--ice-color-success) 80%, var(--ice-color-primary)) 100%);
 }
 
 .template-card__preview-text {
   position: relative;
   z-index: 1;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  letter-spacing: 0.5px;
+  color: color-mix(in srgb, #fff 90%, transparent);
+  letter-spacing: 0.05em;
 }
 
 .template-card__info {
-  padding: 16px;
+  padding: var(--spacing-md);
 }
 
 .template-card__name {
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
-  color: var(--color-text-base);
-  margin: 0 0 4px;
+  color: var(--board-text);
+  margin: 0 0 var(--spacing-xs);
 }
 
 .template-card__scene {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  color: var(--board-text-soft);
+  margin: 0 0 var(--spacing-md);
 }
 
 .templates-section__more {
   text-align: center;
-  margin-top: 32px;
+  margin-top: var(--spacing-2xl);
 }
 
 /* Responsive */
@@ -120,16 +152,16 @@
 
 @media (max-width: 768px) {
   .templates-section {
-    padding: 48px 16px;
+    padding: var(--spacing-3xl) var(--spacing-md);
   }
 
   .templates-section__title {
-    font-size: 24px;
+    font-size: var(--text-xl);
   }
 
   .templates-section__grid {
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--spacing-md);
   }
 
   .template-card__preview {
