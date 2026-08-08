@@ -142,7 +142,7 @@ function handleCancel() {
   display: flex;
   align-items: center;
   padding: 16px 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-base);
 }
 
 .confirm-dialog-icon {
@@ -169,7 +169,7 @@ function handleCancel() {
 .confirm-dialog-title {
   font-size: 16px;
   font-weight: 500;
-  color: rgba(0, 0, 0, 0.85);
+  color: var(--color-text-base);
 }
 
 .confirm-dialog-body {
@@ -206,7 +206,7 @@ function handleCancel() {
 
 .confirm-dialog-item-icon {
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   flex-shrink: 0;
 }
 
@@ -215,6 +215,6 @@ function handleCancel() {
   justify-content: flex-end;
   gap: 8px;
   padding: 16px 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
 }
 </style>

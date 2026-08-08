@@ -83,7 +83,7 @@ export default defineComponent({
           label: '全部文件',
           icon: 'folder',
           count: allCount,
-          color: '#1976D2'
+          color: 'var(--ice-color-primary)'
         })
       }
 

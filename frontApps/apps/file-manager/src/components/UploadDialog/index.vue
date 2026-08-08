@@ -127,7 +127,7 @@ function formatSize(bytes: number): string {
 }
 
 .selected-file .file-size {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-size: 12px;
 }
 </style>
