@@ -171,7 +171,7 @@ function toggleFullscreen() {
 
 .editor-content {
   min-height: 400px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--color-border-base);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -186,6 +186,6 @@ function toggleFullscreen() {
   justify-content: flex-end;
   gap: 8px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
 }
 </style>

@@ -330,19 +330,19 @@ onMounted(() => {
   }
 
   :deep(.operator) {
-    background: #e6f7ff;
-    border-color: #91d5ff;
+    background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
   }
 
   :deep(.equals) {
-    background: #1890ff;
-    border-color: #1890ff;
+    background: var(--ice-color-primary);
+    border-color: var(--ice-color-primary);
     color: var(--ice-color-bg-300);
   }
 
   :deep(.clear) {
-    background: #fff2f0;
-    border-color: #ffccc7;
+    background: color-mix(in srgb, var(--ice-color-danger) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-danger) 30%, transparent);
     color: var(--ice-color-danger);
   }
 }

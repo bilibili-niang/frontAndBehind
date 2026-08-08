@@ -12,7 +12,7 @@
 .dedup-summary {
   display: flex;
   gap: 16px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--color-text-secondary);
 }
 
 .dedup-alert {

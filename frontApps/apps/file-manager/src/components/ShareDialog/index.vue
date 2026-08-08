@@ -86,7 +86,7 @@ function handleClose() {
 }
 
 .share-hint {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   margin-bottom: 16px;
 }
 
@@ -102,7 +102,7 @@ function handleClose() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--ice-color-bg-200);
   border-radius: var(--radius-md);
 }
 
@@ -111,7 +111,7 @@ function handleClose() {
 }
 
 .share-info {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-size: 12px;
 }
 </style>

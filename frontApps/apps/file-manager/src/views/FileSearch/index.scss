@@ -591,13 +591,13 @@
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-color-secondary);
+    color: var(--color-text-secondary);
     cursor: pointer;
     transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
 
     &:hover {
       background: var(--fm-grid-action-bg-hover);
-      color: var(--text-color-primary);
+      color: var(--color-text-base);
     }
 
     &:focus-visible {

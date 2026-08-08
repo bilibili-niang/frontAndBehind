@@ -213,7 +213,7 @@ const DirectoryPickerContent = defineComponent({
               </>
             )
           : (
-            <div style={{ textAlign: 'center', color: '#999', padding: '24px 0' }}>
+            <div style={{ textAlign: 'center', color: 'var(--color-text-disabled)', padding: '24px 0' }}>
               未检测到可用目录
             </div>
           )}

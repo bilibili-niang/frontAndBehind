@@ -45,11 +45,11 @@ export default defineComponent({
             <a-menu
               selectedKeys={[props.modelValue]}
               onClick={handleMenuClick}
-              class="tab-dropdown__menu"
+              class="tab-dropdown-menu"
               items={props.options.map(tab => ({
                 key: tab.value,
                 label: (
-                  <div class="tab-dropdown__menu-item">
+                  <div class="tab-dropdown-menu-item">
                     <Icon name={tab.icon} />
                     <span>{tab.label}</span>
                   </div>
@@ -59,9 +59,9 @@ export default defineComponent({
           )
         }}
       >
-        <button type="button" class="tab-dropdown__trigger">
+        <button type="button" class="tab-dropdown-trigger">
           <Icon name={activeInfo.value?.icon || 'folder'} />
-          <span class="tab-dropdown__label">{activeInfo.value?.label || '选择功能'}</span>
+          <span class="tab-dropdown-label">{activeInfo.value?.label || '选择功能'}</span>
           <DownOutlined />
         </button>
       </a-dropdown>
