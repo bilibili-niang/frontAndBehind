@@ -2,6 +2,73 @@
 // 全部样式已对齐项目 CSS 变量系统（来自 @pkg/styles）
 // 颜色 / 间距 / 圆角 / 阴影 / 字号一律使用 var(--xxx)，禁止硬编码
 
+// ==================== 文件管理器专属变量 ====================
+// 浅色模式
+[theme='light'] {
+  // 布局切换按钮
+  --fm-layout-toggle-bg: var(--ice-color-bg-200);
+  --fm-layout-toggle-active-bg: var(--ice-color-primary);
+  --fm-layout-toggle-active-color: #ffffff;
+  --fm-layout-toggle-inactive-color: var(--color-text-tertiary);
+
+  // 网格视图
+  --fm-grid-columns: 8;
+  --fm-grid-gap: 12px;
+  --fm-grid-card-bg: var(--ice-color-bg-300);
+  --fm-grid-card-border: var(--color-border-base);
+  --fm-grid-item-radius: var(--radius-md);
+  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --fm-grid-item-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.08);
+  --fm-grid-selected-border: var(--ice-color-primary);
+  --fm-grid-selected-bg: var(--ice-color-primary-01);
+  --fm-grid-thumb-bg: var(--ice-color-bg-100);
+  --fm-grid-skeleton-bg: var(--ice-color-bg-200);
+  --fm-grid-meta-color: var(--color-text-secondary);
+  --fm-grid-overlay-bg: rgba(0, 0, 0, 0.6);
+  --fm-grid-overlay-color: #ffffff;
+  --fm-grid-action-bg: rgba(255, 255, 255, 0.9);
+  --fm-grid-action-color: var(--color-text-base);
+  --fm-grid-action-bg-hover: rgba(255, 255, 255, 1);
+  --fm-grid-action-danger-bg-hover: rgba(255, 235, 235, 0.95);
+  --fm-grid-action-danger-color: var(--ice-color-danger);
+
+  // 文件管理器 Tab 内容区域
+  --file-manager-tab-content-padding: 16px;
+}
+
+// 深色模式
+[theme='dark'] {
+  // 布局切换按钮
+  --fm-layout-toggle-bg: var(--ice-color-bg-400);
+  --fm-layout-toggle-active-bg: var(--ice-color-primary);
+  --fm-layout-toggle-active-color: #ffffff;
+  --fm-layout-toggle-inactive-color: var(--color-text-tertiary);
+
+  // 网格视图
+  --fm-grid-columns: 8;
+  --fm-grid-gap: 12px;
+  --fm-grid-card-bg: var(--ice-color-bg-300);
+  --fm-grid-card-border: var(--color-border-base);
+  --fm-grid-item-radius: var(--radius-md);
+  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --fm-grid-item-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+  --fm-grid-selected-border: var(--ice-color-primary);
+  --fm-grid-selected-bg: var(--ice-color-primary-01);
+  --fm-grid-thumb-bg: var(--ice-color-bg-200);
+  --fm-grid-skeleton-bg: var(--ice-color-bg-400);
+  --fm-grid-meta-color: var(--color-text-secondary);
+  --fm-grid-overlay-bg: rgba(0, 0, 0, 0.7);
+  --fm-grid-overlay-color: #ffffff;
+  --fm-grid-action-bg: rgba(255, 255, 255, 0.12);
+  --fm-grid-action-color: var(--color-text-base);
+  --fm-grid-action-bg-hover: rgba(255, 255, 255, 0.18);
+  --fm-grid-action-danger-bg-hover: rgba(255, 100, 100, 0.2);
+  --fm-grid-action-danger-color: var(--ice-color-danger);
+
+  // 文件管理器 Tab 内容区域
+  --file-manager-tab-content-padding: 16px;
+}
+
 // ==================== 基础样式 ====================
 
 html, body, #app {

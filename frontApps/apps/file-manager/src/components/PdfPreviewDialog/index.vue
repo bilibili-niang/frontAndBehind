@@ -283,7 +283,7 @@ watch(() => props.modelValue, (newVal) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
 }
 
 .footer-actions {

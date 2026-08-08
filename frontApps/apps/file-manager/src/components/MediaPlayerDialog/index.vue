@@ -248,7 +248,7 @@ function formatSize(bytes?: number): string {
   flex-shrink: 0;
   margin-top: 8px;
   margin-bottom: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   word-break: break-all;
 }
 
@@ -272,7 +272,7 @@ function formatSize(bytes?: number): string {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
   flex-shrink: 0;
 }
 
