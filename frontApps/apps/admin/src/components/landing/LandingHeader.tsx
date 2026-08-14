@@ -5,6 +5,8 @@ import AppUserDropdown from '../appUserDropdown'
 import { LANDING_BRAND_NAME } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import { useUserDropdown } from '@/composables/useUserDropdown'
+import ThemeColorPicker from '@/components/themeColorPicker'
+import ThemeToggle from '@/components/themeToggle'
 import { RoutePath, scrollToSection, scrollToTop } from '@/router/jump'
 import './LandingHeader.scss'
 
@@ -82,19 +84,23 @@ export default defineComponent({
           <div class="landing-header__user">
             <AppUserDropdown />
             {!auth.isLogin && (
-              <div class="landing-header__auth">
-                <Button variant="text" onClick={() => openLoginModal()}>
-                  登录
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    registerVisible.value = true
-                    ensureRegisterModal()
-                  }}
-                >
-                  注册
-                </Button>
+              <div class="landing-header__guest-actions">
+                <ThemeToggle />
+                <ThemeColorPicker />
+                <div class="landing-header__auth">
+                  <Button variant="text" onClick={() => openLoginModal()}>
+                    登录
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={() => {
+                      registerVisible.value = true
+                      ensureRegisterModal()
+                    }}
+                  >
+                    注册
+                  </Button>
+                </div>
               </div>
             )}
           </div>

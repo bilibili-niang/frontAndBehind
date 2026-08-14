@@ -73,6 +73,12 @@
   gap: calc(var(--spacing) * 2);
 }
 
+.landing-header__guest-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
 .landing-header__avatar-btn {
   display: flex;
   align-items: center;
