@@ -1,2 +1,0 @@
-$content = '@echo off' + "`r`n" + 'echo Stopping Windows Search service...' + "`r`n" + 'net stop WSearch /y 2^>^&1' + "`r`n" + 'echo.' + "`r`n" + 'echo Disabling Windows Search service...' + "`r`n" + 'sc config WSearch start= disabled 2^>^&1' + "`r`n" + 'echo.' + "`r`n" + 'echo Verifying...' + "`r`n" + 'sc query WSearch 2^>^&1' + "`r`n" + 'echo.' + "`r`n" + 'echo === Done ===' + "`r`n" + 'pause'
-[System.IO.File]::WriteAllText("R:\frontAndBehind\stop-search.bat", $content, [System.Text.Encoding]::GetEncoding(936))
