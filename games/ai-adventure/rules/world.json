@@ -1,0 +1,98 @@
+{
+  "name": "无尽大陆",
+  "description": "一片广袤的未知大陆，拥有多种地形和气候，等待探索者去发现。",
+
+  "biomes": [
+    {
+      "id": "plains",
+      "name": "平原",
+      "climate": "温带",
+      "description": "开阔的草地，视野良好，资源较少。",
+      "resources": ["grass", "herb", "rabbit"],
+      "dangers": ["wolf_pack"],
+      "features": ["废弃营地", "野花田"]
+    },
+    {
+      "id": "forest",
+      "name": "森林",
+      "climate": "温带",
+      "description": "茂密的树林，资源丰富但视野受限。",
+      "resources": ["wood", "berry", "mushroom", "deer"],
+      "dangers": ["bear", "wolf"],
+      "features": ["古老大树", "清澈溪流", "野兽巢穴"]
+    },
+    {
+      "id": "mountain",
+      "name": "山地",
+      "climate": "寒带",
+      "description": "崎岖的山脉，有矿脉但难以攀爬。",
+      "resources": ["stone", "iron_ore", "gem"],
+      "dangers": ["rockfall", "mountain_lion"],
+      "features": ["矿洞", "悬崖", "山顶营地"]
+    },
+    {
+      "id": "desert",
+      "name": "沙漠",
+      "climate": "热带",
+      "description": "炎热干燥的沙地，白天酷热夜晚寒冷。",
+      "resources": ["cactus", "sand", "scorpion"],
+      "dangers": ["sandstorm", "heatstroke"],
+      "features": ["绿洲", "古城遗迹", "沙丘"]
+    },
+    {
+      "id": "snow",
+      "name": "雪原",
+      "climate": "寒带",
+      "description": "白雪覆盖的大地，极度寒冷。",
+      "resources": ["ice", "snow_rabbit", "pine"],
+      "dangers": ["frostbite", "polar_bear"],
+      "features": ["冰湖", "雪山", "废弃小屋"]
+    },
+    {
+      "id": "swamp",
+      "name": "沼泽",
+      "climate": "温带",
+      "description": "潮湿泥泞的湿地，有独特的生态。",
+      "resources": ["reed", "frog", "lotus"],
+      "dangers": ["quicksand", "poison_snake"],
+      "features": ["古树", "瘴气区", "神秘石碑"]
+    },
+    {
+      "id": "coast",
+      "name": "海岸",
+      "climate": "温带",
+      "description": "陆地与海洋的交界，资源丰富。",
+      "resources": ["fish", "shell", "seaweed", "driftwood"],
+      "dangers": ["tide", "shark"],
+      "features": ["沙滩", "悬崖", "海蚀洞", "沉船"]
+    },
+    {
+      "id": "jungle",
+      "name": "丛林",
+      "climate": "热带",
+      "description": "热带雨林，生物多样性极高。",
+      "resources": ["exotic_fruit", "vine", "parrot", "jaguar_pelt"],
+      "dangers": ["jaguar", "poison_frog", "mosquito_swarm"],
+      "features": ["巨树", "瀑布", "古代神庙"]
+    }
+  ],
+
+  "weather_types": [
+    { "id": "clear", "name": "晴朗", "effects": { "temperature": 0, "visibility": 1 } },
+    { "id": "cloudy", "name": "多云", "effects": { "temperature": -5, "visibility": 0.8 } },
+    { "id": "rain", "name": "下雨", "effects": { "temperature": -10, "visibility": 0.6, "stamina_cost": 1.2 } },
+    { "id": "storm", "name": "暴风雨", "effects": { "temperature": -15, "visibility": 0.3, "stamina_cost": 1.5, "danger": true } },
+    { "id": "snow_weather", "name": "下雪", "effects": { "temperature": -20, "visibility": 0.5, "stamina_cost": 1.3 } },
+    { "id": "fog", "name": "浓雾", "effects": { "temperature": -5, "visibility": 0.2 } },
+    { "id": "heatwave", "name": "热浪", "effects": { "temperature": 30, "thirst_rate": 2 } }
+  ],
+
+  "day_night_cycle": {
+    "dawn": { "hours": [5, 6], "description": "黎明", "visibility": 0.7 },
+    "morning": { "hours": [7, 11], "description": "上午", "visibility": 1 },
+    "noon": { "hours": [12, 13], "description": "正午", "visibility": 1 },
+    "afternoon": { "hours": [14, 17], "description": "下午", "visibility": 1 },
+    "dusk": { "hours": [18, 19], "description": "黄昏", "visibility": 0.7 },
+    "night": { "hours": [20, 4], "description": "夜晚", "visibility": 0.3 }
+  }
+}

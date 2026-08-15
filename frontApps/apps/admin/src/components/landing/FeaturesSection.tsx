@@ -43,17 +43,19 @@ export default defineComponent({
           </div>
           <div class="features-section__grid">
             {features.map((item, index) => (
-              <div 
-                class="feature-card" 
+              <div
+                class="feature-card"
                 key={item.title}
                 data-animate="fade-up"
                 data-animate-delay={`${(index + 1) * 100}`}
               >
-                <div class="feature-card__icon-wrap">
-                  <Icon name={item.icon as any} class="feature-card__icon" />
+                <div class="feature-card__surface">
+                  <div class="feature-card__icon-wrap">
+                    <Icon name={item.icon as any} class="feature-card__icon" />
+                  </div>
+                  <h3 class="feature-card__title">{item.title}</h3>
+                  <p class="feature-card__desc">{item.description}</p>
                 </div>
-                <h3 class="feature-card__title">{item.title}</h3>
-                <p class="feature-card__desc">{item.description}</p>
               </div>
             ))}
           </div>
