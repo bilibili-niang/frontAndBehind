@@ -48,7 +48,7 @@ export default defineComponent({
                 v-slots={{
                   default: ({ Component, route }: any) => (
                     <Transition name="view-fade" mode="out-in">
-                      {/*
+                      {/**
                         异步路由组件在加载完成前会渲染 placeholder(非 element 根),
                         外层包一个稳定的 div + :key=route.fullPath,
                         既能消除 [Vue warn] non-element root node,又不影响过渡动画
@@ -57,8 +57,7 @@ export default defineComponent({
                         key={route?.fullPath}
                         class={[
                           'view-transition-wrapper',
-                          'ice-surface-card',
-                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : ''
+                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card'
                         ]}
                       >
                         {route?.meta?.keepAlive ? (
@@ -122,7 +121,7 @@ export default defineComponent({
                         }
                         return (
                           <Transition name="view-fade" mode="out-in">
-                            {/*
+                            {/**
                               异步路由组件在加载完成前会渲染 placeholder(非 element 根),
                               外层包一个稳定的 div + :key=route.fullPath,
                               既能消除 [Vue warn] non-element root node,又不影响过渡动画
