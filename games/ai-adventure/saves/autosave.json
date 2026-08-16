@@ -1,0 +1,60 @@
+{
+  "saveName": "autosave",
+  "createdAt": "2026-08-13T20:10:00Z",
+  "lastSavedAt": "2026-08-13T20:15:00Z",
+  "difficulty": "casual",
+
+  "gameTime": {
+    "day": 1,
+    "hour": 11,
+    "period": "morning",
+    "weather": "clear"
+  },
+
+  "player": {
+    "name": "探索者",
+    "stats": {
+      "health": 100,
+      "maxHealth": 100,
+      "hunger": 80,
+      "maxHunger": 100
+    },
+    "inventory": [
+      { "id": "berry", "count": 9 },
+      { "id": "water", "count": 3 },
+      { "id": "wood", "count": 5 },
+      { "id": "stone_pickaxe", "count": 1 },
+      { "id": "wooden_axe", "count": 1 },
+      { "id": "torch", "count": 2 }
+    ],
+    "inventorySize": 30,
+    "position": {
+      "x": 0,
+      "y": 1,
+      "biome": "forest"
+    }
+  },
+
+  "world": {
+    "exploredAreas": [
+      { "x": 0, "y": 0, "biome": "forest_edge", "name": "森林边缘" },
+      { "x": 0, "y": 1, "biome": "forest", "name": "幽暗森林" }
+    ],
+    "resources": {
+      "0,1": {
+        "wood": 7,
+        "stone": 3,
+        "mushroom": 5,
+        "berry_bush": 3,
+        "rare_herb": 1
+      }
+    }
+  },
+
+  "history": [
+    { "time": "第1天 08:00", "action": "游戏开始" },
+    { "time": "第1天 09:00", "action": "进入森林" },
+    { "time": "第1天 10:00", "action": "采集木材" },
+    { "time": "第1天 11:00", "action": "制作石镐" }
+  ]
+}
