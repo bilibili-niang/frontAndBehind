@@ -289,14 +289,22 @@ export const configApi = {
   /**
    * 获取所有 API 文档列表
    */
-  async getApiDocs(): Promise<{ success: boolean; docs: any[] }> {
+  async getApiDocs(): Promise<{
+    success: boolean
+    data: {
+      records: any[]
+      total: number
+      current: number
+      size: number
+    }
+  }> {
     return request({ path: '/api/config/api-docs' })
   },
 
   /**
    * 获取单个 API 文档
    */
-  async getApiDocById(id: number): Promise<{ success: boolean; doc: any }> {
+  async getApiDocById(id: number): Promise<{ success: boolean; data: any }> {
     return request({ path: `/api/config/api-docs/${id}` })
   },
 

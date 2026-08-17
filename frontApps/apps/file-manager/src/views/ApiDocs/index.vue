@@ -36,7 +36,7 @@
 
     <!-- 服务 Tab 栏 -->
     <div class="service-tabs-wrapper" v-if="docList.length > 0">
-      <a-tabs v-model:activeKey="activeServiceKey" type="card" @change="handleTabChange">
+      <a-tabs v-model:activeKey="activeServiceKey" type="card">
         <a-tab-pane v-for="doc in docList" :key="doc.id">
           <template #tab>
             <span>
@@ -183,20 +183,29 @@
         </a-form-item>
 
         <a-form-item label="选择文件">
-          <a-upload :before-upload="handleFileChange" :showUploadList="false">
+          <a-upload
+            multiple
+            accept=".json,application/json"
+            :before-upload="handleFileChange"
+            :showUploadList="false"
+          >
             <Button>
               <UploadOutlined /> 选择 JSON 文件
             </Button>
           </a-upload>
-          <span v-if="selectedFileName" class="ml-2">{{ selectedFileName }}</span>
+          <div v-if="importFiles.length" class="import-file-list">
+            <div v-for="file in importFiles" :key="file.fileName" class="import-file-item">
+              <div class="import-file-info">
+                <strong>{{ file.fileName }}</strong>
+                <span v-if="file.error" class="import-file-error">{{ file.error }}</span>
+                <span v-else>{{ file.title }} | 版本: {{ file.version }} | 接口数量: {{ file.pathCount }}</span>
+              </div>
+              <Button type="text" size="small" :disabled="isImporting" @click="removeImportFile(file.fileName)">
+                <CloseOutlined />
+              </Button>
+            </div>
+          </div>
         </a-form-item>
-
-        <a-alert v-if="filePreview" type="info" show-icon class="mt-2">
-          <template #message>
-            <div>{{ filePreview.title }}</div>
-            <div>版本: {{ filePreview.version }} | 接口数量: {{ filePreview.pathCount }}</div>
-          </template>
-        </a-alert>
 
         <a-alert v-if="importError" type="error" show-icon class="mt-2" :message="importError" />
       </a-form>
@@ -268,18 +277,15 @@ const showBaseUrlDialog = ref(false)
 const searchQuery = ref('')
 
 const importFormData = ref({ name: '' })
-const parsedJsonData = ref<string | null>(null)
-const selectedFileName = ref('')
-const filePreview = ref<{
+type ImportFile = {
+  fileName: string
+  openapiData: string | null
   title: string
   version: string
   pathCount: number
-} | null>(null)
-
-// canImport 预留：后续可用于控制导入按钮的禁用状态
-// const canImport = computed(() => {
-//   return importFormData.value.name.trim() && parsedJsonData.value
-// })
+  error: string
+}
+const importFiles = ref<ImportFile[]>([])
 
 const currentDocData = computed(() => {
   if (!activeService.value) return null
@@ -419,14 +425,20 @@ async function loadDocList() {
   try {
     const response = await configApi.getApiDocs()
     if (response.success) {
-      docList.value = response.docs || []
+      docList.value = response.data?.records || []
       for (const doc of docList.value) {
         if (!allDocs.value[doc.id]) await loadDocDetail(doc.id)
       }
-      if (docList.value.length > 0 && !activeService.value) {
-        const firstDoc = docList.value[0]
-        activeService.value = firstDoc.id
-        activeServiceKey.value = String(firstDoc.id)
+      if (docList.value.length > 0) {
+        const activeDocExists = activeService.value && docList.value.some(doc => doc.id === activeService.value)
+        if (!activeDocExists) {
+          const firstDoc = docList.value[0]
+          activeService.value = firstDoc.id
+          activeServiceKey.value = String(firstDoc.id)
+        }
+      } else {
+        activeService.value = null
+        activeServiceKey.value = ''
       }
     }
   } catch (error) {
@@ -437,8 +449,8 @@ async function loadDocList() {
 async function loadDocDetail(id: number) {
   try {
     const response = await configApi.getApiDocById(id)
-    if (response.success && response.doc) {
-      const openapiDoc = JSON.parse(response.doc.openapi_data)
+    if (response.success && response.data) {
+      const openapiDoc = JSON.parse(response.data.openapi_data)
       const baseUrlVal = openapiDoc?.servers?.length ? openapiDoc.servers[0] : ''
       allDocs.value[id] = { openapiDoc, baseUrl: baseUrlVal, tags: parseTags(openapiDoc) }
       if (!baseUrl.value && baseUrlVal) baseUrl.value = baseUrlVal
@@ -449,10 +461,18 @@ async function loadDocDetail(id: number) {
 }
 
 function handleFileChange(file: any) {
-  importError.value = ''
-  filePreview.value = null
-  parsedJsonData.value = null
-  selectedFileName.value = file.name
+  const fileName = file.name as string
+  if (importFiles.value.some(item => item.fileName === fileName)) return false
+
+  const importFile: ImportFile = {
+    fileName,
+    openapiData: null,
+    title: '',
+    version: '',
+    pathCount: 0,
+    error: ''
+  }
+  importFiles.value.push(importFile)
 
   const reader = new FileReader()
   reader.onload = (e) => {
@@ -460,47 +480,83 @@ function handleFileChange(file: any) {
       const content = e.target?.result as string
       const json = JSON.parse(content)
       if (!json.openapi && !json.swagger) {
-        importError.value = '无效的 OpenAPI 文档格式'
+        importFile.error = '无效的 OpenAPI 文档格式'
         return
       }
-      parsedJsonData.value = content
-      const paths = json.paths || {}
-      filePreview.value = {
-        title: json.info?.title || '未命名',
-        version: json.info?.version || '未知版本',
-        pathCount: Object.keys(paths).length
-      }
-      if (!importFormData.value.name && json.info?.title) {
+      importFile.openapiData = content
+      importFile.title = json.info?.title || '未命名'
+      importFile.version = json.info?.version || '未知版本'
+      importFile.pathCount = Object.keys(json.paths || {}).length
+      if (importFiles.value.length === 1 && !importFormData.value.name && json.info?.title) {
         importFormData.value.name = json.info.title
       }
     } catch {
-      importError.value = 'JSON 解析失败'
+      importFile.error = 'JSON 解析失败'
     }
   }
   reader.readAsText(file)
   return false
 }
 
+function removeImportFile(fileName: string) {
+  importFiles.value = importFiles.value.filter(file => file.fileName !== fileName)
+}
+
+function getImportName(file: ImportFile) {
+  if (importFiles.value.length === 1 && importFormData.value.name.trim()) {
+    return importFormData.value.name.trim()
+  }
+  return file.title || file.fileName.replace(/\.json$/i, '')
+}
+
 async function handleImport() {
-  if (!parsedJsonData.value || !importFormData.value.name) return
+  const validFiles = importFiles.value.filter(file => file.openapiData && !file.error)
+  if (!validFiles.length) {
+    importError.value = '请至少选择一个有效的 OpenAPI JSON 文件'
+    return
+  }
+  if (importFiles.value.length === 1 && !importFormData.value.name.trim()) {
+    importError.value = '请输入服务名称'
+    return
+  }
+
   isImporting.value = true
   importError.value = ''
+  const importedNames: string[] = []
+  const failedNames: string[] = []
+  const invalidNames = importFiles.value.filter(file => file.error).map(file => file.fileName)
   try {
-    await configApi.addApiDoc({
-      name: importFormData.value.name,
-      source_file: selectedFileName.value,
-      openapi_data: parsedJsonData.value
-    })
-    message.success('导入成功')
+    for (const file of validFiles) {
+      try {
+        await configApi.addApiDoc({
+          name: getImportName(file),
+          source_file: file.fileName,
+          openapi_data: file.openapiData as string
+        })
+        importedNames.push(getImportName(file))
+      } catch (error) {
+        console.error(`导入 ${file.fileName} 失败:`, error)
+        failedNames.push(file.fileName)
+      }
+    }
+
+    const allFailedNames = [...failedNames, ...invalidNames]
+    if (allFailedNames.length) {
+      message.warning(`成功导入 ${importedNames.length} 个，${allFailedNames.length} 个失败: ${allFailedNames.join('、')}`)
+    } else {
+      message.success(`成功导入 ${importedNames.length} 个文档`)
+    }
     closeImportDialog()
     await loadDocList()
-    const newDoc = docList.value.find(d => d.name === importFormData.value.name)
+    const latestImportedName = importedNames[importedNames.length - 1]
+    const newDoc = docList.value.find(d => d.name === latestImportedName)
     if (newDoc) {
       activeService.value = newDoc.id
       activeServiceKey.value = String(newDoc.id)
+      await loadDocDetail(newDoc.id)
     }
   } catch (error) {
-    console.error('导入失败:', error)
+    console.error('批量导入失败:', error)
     message.error('导入失败')
   } finally {
     isImporting.value = false
@@ -510,9 +566,7 @@ async function handleImport() {
 function closeImportDialog() {
   showImportDialog.value = false
   importFormData.value.name = ''
-  selectedFileName.value = ''
-  parsedJsonData.value = null
-  filePreview.value = null
+  importFiles.value = []
   importError.value = ''
 }
 
@@ -543,10 +597,6 @@ async function handleDelete() {
   }
 }
 
-function handleTabChange(key: string) {
-  activeServiceKey.value = key
-}
-
 onMounted(async () => {
   await loadDocList()
 })
@@ -557,7 +607,8 @@ onMounted(async () => {
 .api-docs {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  min-height: 0;
+  height: 100%;
   padding: 0;
 }
 
@@ -609,6 +660,47 @@ onMounted(async () => {
 .api-search-input {
   min-width: 200px;
 }
+
+.import-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.import-file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background: var(--ice-color-bg-200);
+}
+
+.import-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.import-file-info strong {
+  overflow: hidden;
+  color: var(--color-text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-file-error {
+  color: var(--ice-color-error);
+}
+
 
 .status-success {
   color: #52c41a;
