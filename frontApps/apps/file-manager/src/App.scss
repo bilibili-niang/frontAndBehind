@@ -176,6 +176,26 @@ body {
   gap: 8px;
 }
 
+.main-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.window-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.tab-view-pane {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 // ==================== 通知抽屉 ====================
 
 .notification-drawer-header {
