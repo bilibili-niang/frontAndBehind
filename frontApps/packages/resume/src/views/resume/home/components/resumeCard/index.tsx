@@ -154,7 +154,7 @@ export default defineComponent({
             )}
           </div>
           
-          <div class="info-area p-3">
+          <div class="info-area">
             <div class="title text-truncate">{props.data?.title || '未命名简历'}</div>
             <div class="bottom-info-time">
               {formatDate(props.data?.createdAt || props.data?.created_at || '')}
