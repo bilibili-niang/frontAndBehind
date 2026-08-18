@@ -303,3 +303,10 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `deployee/` 为部署脚本目录（nginx / certbot 配置）
 - 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本
 - `.gitignore` 排除了 `.env*`、`superutils.db`、上传目录、`node_modules/`、`dist/` 等
+
+---
+
+## 14. AI 执行偏好
+
+- 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
+- 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
