@@ -26,6 +26,13 @@ export default defineComponent({
 
     const links = [
       {
+        url: '/resume/home',
+        title: '我的简历',
+        description: '查看和管理你的简历',
+        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=resume%20cv%20portfolio&image_size=square',
+        useRouter: true
+      },
+      {
         url: '/share/home',
         title: '资源分享',
         description: '发现并分享全网优质网盘资源',
