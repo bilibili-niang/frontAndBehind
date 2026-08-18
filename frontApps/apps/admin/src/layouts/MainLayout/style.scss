@@ -104,35 +104,35 @@
 				height: 100%;
 			}
 
-				.view-transition-wrapper {
-					min-height: 100%;
-					padding: calc(var(--spacing) * 5);
-					display: flex;
-					flex-direction: column;
+			.view-transition-wrapper {
+				min-height: 100%;
+				padding: calc(var(--spacing) * 5);
+				display: flex;
+				flex-direction: column;
 
-					&.view-transition-wrapper--pure-page {
-						flex: 1;
-						min-height: 0;
-						padding: 0;
-						background: transparent;
-						border: none;
-						border-radius: 0;
-						box-shadow: none;
-					}
-
-					/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
-					 * JSX 中静态挂 ice-surface-card，这里通过 :has 自动降级，避免
-					 * JSX 关心路由元信息 */
-					&:has(> .welcome-page),
-					&:has(> .landing-page),
-					&:has(> .share-home) {
-						padding: 0;
-						background: transparent;
-						border: none;
-						border-radius: 0;
-						box-shadow: none;
-					}
+				&.view-transition-wrapper--pure-page {
+					flex: 1;
+					min-height: 0;
+					padding: 0;
+					background: transparent;
+					border: none;
+					border-radius: 0;
+					box-shadow: none;
 				}
+
+				/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
+				 * JSX 中静态挂 ice-surface-card，这里通过 :has 自动降级，避免
+				 * JSX 关心路由元信息 */
+				&:has(> .welcome-page),
+				&:has(> .landing-page),
+				&:has(> .share-home) {
+					padding: 0;
+					background: transparent;
+					border: none;
+					border-radius: 0;
+					box-shadow: none;
+				}
+			}
 		}
 	}
 }
@@ -152,11 +152,6 @@
 	width: 100% !important;
 }
 
-/* ---------- .main-topbar 同元素状态类 ----------
- * 纯页面模式下 topbar 改为不透明白底（覆盖 .ice-surface-card 默认） */
-.main-layout .main-content .main-topbar.main-topbar-pure-background {
-	background: var(--ice-color-bg-100) !important;
-}
 
 /* =============================================================
  * 视图过渡动画（全局，挂在 Transition name 上，无固定 DOM 父级）

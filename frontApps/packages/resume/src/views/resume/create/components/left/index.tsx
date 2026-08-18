@@ -144,6 +144,11 @@ export default defineComponent({
       const typeMap: Record<string, string> = { education: 'education', work: 'work', project: 'project', award: 'award' }
       store.setActiveModule(id, typeMap[type])
     }
+    const isSingleItemActive = (type: string) => {
+      const activeId = type === 'basic-info' || type === 'summary' ? 'profile' : type
+      const activeType = type === 'basic-info' ? 'profile' : type
+      return store.activeModuleId === activeId && store.activeModuleType === activeType
+    }
     return () => (
       <div class="resume-left">
         <div class="resume-components-list">
@@ -163,7 +168,7 @@ export default defineComponent({
                 />
               ) : (
                 <div
-                  class="resume-component-item"
+                  class={['resume-component-item', isSingleItemActive(it.type) && 'is-active']}
                   onClick={() => onAdd(it.type)}
                 >
                   <div class="prefix">
