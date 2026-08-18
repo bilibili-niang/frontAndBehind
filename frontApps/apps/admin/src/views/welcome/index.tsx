@@ -30,7 +30,8 @@ export default defineComponent({
         title: '我的简历',
         description: '查看和管理你的简历',
         image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=resume%20cv%20portfolio&image_size=square',
-        useRouter: true
+        useRouter: true,
+        target: '_blank'
       },
       {
         url: '/share/home',
