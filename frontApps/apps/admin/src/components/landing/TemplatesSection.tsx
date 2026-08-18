@@ -7,14 +7,15 @@ import './TemplatesSection.scss'
 interface TemplateItem {
   name: string
   scene: string
-  color: string
+  // 模板色调索引(1~4),用于 SCSS 区分 4 种渐变;具体色值由 --ice-color-* 控制
+  tone: 1 | 2 | 3 | 4
 }
 
 const templates: TemplateItem[] = [
-  { name: '经典商务款', scene: '传统行业、管理岗位', color: '#3b82f6' },
-  { name: '简约时尚款', scene: '互联网、科技公司', color: '#8b5cf6' },
-  { name: '创意设计款', scene: '设计、创意类岗位', color: '#ec4899' },
-  { name: '技术大牛款', scene: '程序员、技术工程师', color: '#10b981' }
+  { name: '经典商务款', scene: '传统行业、管理岗位', tone: 1 },
+  { name: '简约时尚款', scene: '互联网、科技公司', tone: 2 },
+  { name: '创意设计款', scene: '设计、创意类岗位', tone: 3 },
+  { name: '技术大牛款', scene: '程序员、技术工程师', tone: 4 }
 ]
 
 export default defineComponent({
@@ -37,7 +38,7 @@ export default defineComponent({
                 data-animate="fade-up"
                 data-animate-delay={`${(index + 1) * 100}`}
               >
-                <div class={`template-card__preview template-card__preview--${index + 1}`}>
+                <div class={`template-card__preview template-card__preview--${tpl.tone}`}>
                   <span class="template-card__preview-text">{tpl.name}</span>
                 </div>
                 <div class="template-card__info">

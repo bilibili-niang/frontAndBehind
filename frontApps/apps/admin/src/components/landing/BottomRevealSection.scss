@@ -10,6 +10,7 @@
     color-mix(in srgb, var(--board-accent) 15%, var(--board-paper)) 100%
   );
   overflow: hidden;
+  // 去掉自身的点状纹理 + ::before 纸纹 — 渐变背景已经足够有层次
 }
 
 .bottom-reveal-section__inner {
@@ -71,12 +72,11 @@
 
 .bottom-reveal-section__title {
   font-family: var(--board-title);
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(26px, 3vw, 36px);
   font-weight: 700;
   color: var(--board-text);
   margin: 0 0 var(--spacing-lg);
   letter-spacing: -0.3px;
-  text-transform: uppercase;
 
   &::first-letter {
     color: var(--board-accent);
@@ -97,6 +97,33 @@
   display: flex;
   gap: var(--spacing-md);
   justify-content: center;
+  flex-wrap: wrap;
+}
+
+.bottom-reveal-section__cta-primary {
+  // 加深阴影让主 CTA 在浅渐变背景上更突出
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--board-accent) 35%, transparent);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--board-accent) 45%, transparent);
+  }
+}
+
+.bottom-reveal-section__cta-secondary {
+  background: var(--board-paper);
+  border: 2px solid var(--board-line);
+  color: var(--board-text);
+  font-weight: 600;
+  transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out),
+              background 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+
+  &:hover {
+    border-color: var(--board-accent);
+    color: var(--board-accent);
+    transform: translateY(-2px);
+  }
 }
 
 /* 阴影提示 */
@@ -109,21 +136,6 @@
   background: color-mix(in srgb, var(--board-text) 25%, transparent);
   filter: blur(16px);
   opacity: 0.6;
-  pointer-events: none;
-}
-
-/* 纸纹 */
-.bottom-reveal-section::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--board-text) 5%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
-  background-blend-mode: multiply;
   pointer-events: none;
 }
 
