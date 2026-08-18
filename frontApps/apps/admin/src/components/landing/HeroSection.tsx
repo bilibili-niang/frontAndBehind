@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
 import { useLoginGuard } from '@pkg/core'
-import { jumpCreateResume } from '@/router/jump'
+import { jumpMyResume } from '@/router/jump'
 import './HeroSection.scss'
 
 export default defineComponent({
@@ -22,7 +22,7 @@ export default defineComponent({
               <Button
                 type="primary"
                 size="large"
-                onClick={() => requireLogin(() => jumpCreateResume())}
+                onClick={() => requireLogin(() => jumpMyResume())}
               >
                 开始制作简历
               </Button>
