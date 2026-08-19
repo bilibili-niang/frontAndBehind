@@ -74,7 +74,6 @@ function handleMenuClick({ key }: { key: string }) {
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu) {
-  min-width: 188px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-base);
   background: var(--ice-color-bg-300);
