@@ -11,7 +11,6 @@ import {
   Table,
   TableColumnType,
   Tag,
-  Progress,
   Alert,
   Flex,
   Button,
@@ -28,7 +27,6 @@ import RecycleBinConfigContent from "./components/RecycleBinConfigContent/index.
 import ExcludeRuleCard from "./components/ExcludeRuleCard/index.tsx";
 import { useCrud } from "@pkg/core";
 import {
-  SCHEDULE_OPTIONS,
   FILE_OPEN_COLUMNS,
   FILE_OPEN_VIEWER_LABELS,
   FILE_OPEN_VIEWER_OPTIONS,
@@ -63,42 +61,17 @@ export default defineComponent({
         password: "",
         database: "file_manager",
       },
-      indexing: {
-        excludeC: true,
-        excludeNodeModules: true,
-        lastIndexed: null as string | null,
-        schedule: "0 2 * * *",
-      },
       paths: { recycleBinPath: "" },
     });
 
-    const enableSchedule = ref(false);
     const showConfigDialog = ref(false);
-    const showClearIndexDialog = ref(false);
     const showFileOpenConfigDialog = ref(false);
     const databaseStats = ref<DatabaseStats | null>(null);
 
-    // 索引状态
-    const indexing = computed(() => indexingStore.isIndexing);
+    // 索引统计
     const indexedFileCount = computed(
       () => databaseStats.value?.tableCounts?.files || 0,
     );
-    const indexProgress = computed(() => ({
-      show: indexingStore.isIndexing,
-      percentage: indexingStore.progress,
-      currentFile: indexingStore.currentFile,
-      totalFiles: indexingStore.totalFiles,
-      currentPath: indexingStore.currentPath,
-    }));
-
-    const lastIndexedTime = computed(() => {
-      const source =
-        databaseStats.value?.lastIndexed || config.value.indexing.lastIndexed;
-      if (!source) return "从未索引";
-      const date = new Date(source);
-      if (Number.isNaN(date.getTime())) return String(source);
-      return date.toLocaleString("zh-CN");
-    });
 
     // 文件打开配置
     const fileOpenConfigs = ref<FileOpenConfig[]>([]);
@@ -163,9 +136,7 @@ export default defineComponent({
       rule.is_enabled = enabled;
       try {
         await updateExcludeRule(rule.id, enabled);
-        message.info(
-          '排除规则已更新；如需清理历史索引结果，请执行"强制重新索引"',
-        );
+        message.info("排除规则已更新");
       } catch (error) {
         rule.is_enabled = previous;
         console.error("Failed to update exclude rule:", error);
@@ -178,9 +149,6 @@ export default defineComponent({
       try {
         await deleteExcludeRule(id);
         message.success("规则删除成功");
-        message.info(
-          '规则变更不会自动清理历史索引；如需生效到存量数据，请执行"强制重新索引"',
-        );
         excludeRules.value = await loadExcludeRules();
       } catch (error) {
         console.error("Failed to delete exclude rule:", error);
@@ -192,9 +160,7 @@ export default defineComponent({
       onCreateExcludeRule(async (value: ExcludeRuleFormPayload) => {
         try {
           await addExcludeRule(value);
-          message.info(
-            '规则已新增；如需清理历史索引结果，请执行"强制重新索引"',
-          );
+          message.info("规则已新增");
           excludeRules.value = await loadExcludeRules();
           return { code: 200, data: value, msg: "规则添加成功" };
         } catch (error) {
@@ -211,7 +177,6 @@ export default defineComponent({
       if (configStore.config) {
         config.value = { ...configStore.config };
         if (!config.value.paths) config.value.paths = { recycleBinPath: "" };
-        enableSchedule.value = !!config.value.indexing.schedule;
       }
 
       await loadFileCount();
@@ -255,30 +220,8 @@ export default defineComponent({
       }
     }
 
-    async function stopIndex() {
-      try {
-        await indexingStore.stopIndexing();
-        message.info("索引已停止");
-      } catch (error) {
-        console.error("Stop index failed:", error);
-        message.error("停止索引失败：" + (error as Error).message);
-      }
-    }
-
-    async function clearIndex() {
-      try {
-        await indexingStore.clearIndex();
-        message.success("索引数据已清除");
-        await refreshDatabaseStats();
-      } catch (error) {
-        console.error("Clear index failed:", error);
-        message.error("清除索引失败：" + (error as Error).message);
-      }
-    }
-
     async function saveSettings() {
       try {
-        if (!enableSchedule.value) config.value.indexing.schedule = "";
         const plainConfig = JSON.parse(JSON.stringify(config.value));
         await configStore.saveConfig(plainConfig);
         message.success("设置已保存！");
@@ -329,28 +272,6 @@ export default defineComponent({
 
           <Divider />
 
-          {/* 定时索引 */}
-          <div class="settings-section">
-            <h3 class="settings-section-title">定时索引</h3>
-            <Checkbox v-model:checked={enableSchedule.value}>
-              启用定时索引
-            </Checkbox>
-            {enableSchedule.value && (
-              <Select
-                v-model:value={config.value.indexing.schedule}
-                class="schedule-select"
-              >
-                {SCHEDULE_OPTIONS.map((option) => (
-                  <SelectOption key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectOption>
-                ))}
-              </Select>
-            )}
-          </div>
-
-          <Divider />
-
           {/* 数据库配置 */}
           <div class="settings-section">
             <h3 class="settings-section-title">数据库配置</h3>
@@ -389,36 +310,10 @@ export default defineComponent({
 
           <Divider />
 
-          {/* 索引操作 */}
-          <div class="settings-section">
-            {indexProgress.value.show && (
-              <Card class="progress-card" bordered={false}>
-                <Progress
-                  percent={indexProgress.value.percentage}
-                  strokeColor="#1976d2"
-                />
-                <div class="progress-info">
-                  <div>
-                    当前文件: {indexProgress.value.currentFile} /{" "}
-                    {indexProgress.value.totalFiles}
-                  </div>
-                  <div class="text-truncate">
-                    正在索引: {indexProgress.value.currentPath}
-                  </div>
-                </div>
-              </Card>
-            )}
-          </div>
-
-          <Divider />
-
           {/* 索引信息 */}
           <div class="settings-section">
             <h3 class="settings-section-title">索引信息</h3>
             <Descriptions column={1} bordered size="small">
-              <DescriptionsItem label="上次索引时间">
-                {lastIndexedTime.value}
-              </DescriptionsItem>
               <DescriptionsItem label="索引文件总数">
                 {indexedFileCount.value}
               </DescriptionsItem>

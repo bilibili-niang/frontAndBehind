@@ -5,7 +5,6 @@
 export interface ElectronAPI {
   // 搜索
   searchFiles: (query: string, page: number, pageSize: number, options?: any) => Promise<any>
-  searchFileContent: (query: string, page: number, pageSize: number) => Promise<any>
 
   // 文件操作
   openFile: (path: string) => Promise<void>
@@ -25,13 +24,9 @@ export interface ElectronAPI {
   deleteSearchHistory: (id: number) => Promise<any>
   clearSearchHistory: () => Promise<any>
 
-  // 索引 (deprecated - using Everything directly)
-  // startIndex: (drives: string[]) => Promise<any>
-  // stopIndex: () => Promise<any>
-  // getIndexingProgress: () => Promise<any>
-  onIndexProgress: (callback: (data: any) => void) => void
-  onIndexComplete: (callback: (data: any) => void) => void
-  onError: (callback: (error: any) => void) => void
+  // 历史索引 IPC 已移除（startIndex / stopIndex / getIndexingProgress /
+  // searchFileContent / getIndexStatus / getContentIndexStats）。
+  // 搜索 / 分类 / 计数走 /api/files/* HTTP 直连。
 
   // 预览
   parseDocx: (path: string) => Promise<any>

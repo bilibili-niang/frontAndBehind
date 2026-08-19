@@ -18,31 +18,13 @@ export interface FileCounts {
 }
 
 /**
- * Everything 索引状态
- */
-export interface IndexStatus {
-  isRunning: boolean
-  isReady: boolean
-  version: string
-}
-
-/**
- * 文件索引状态管理 Store
+ * 文件统计 Store
  *
- * 使用 Everything 实时索引，不再需要手动扫描。
- * 此 Store 现在只管理 Everything 状态和文件分类统计。
+ * 2026-08 重构后仅保留文件分类统计能力。
+ * 索引进度、索引启停相关状态由后端文件元数据同步流程承载，前端不再维护。
  */
 export const useIndexingStore = defineStore('indexing', () => {
   // ==================== State ====================
-
-  /**
-   * Everything 索引状态
-   */
-  const indexStatus = ref<IndexStatus>({
-    isRunning: false,
-    isReady: false,
-    version: ''
-  })
 
   /**
    * 文件分类统计
@@ -62,21 +44,9 @@ export const useIndexingStore = defineStore('indexing', () => {
   // ==================== Actions ====================
 
   /**
-   * 获取 Everything 索引状态
-   */
-  async function refreshIndexStatus() {
-    try {
-      const status = await searchApi.getIndexStatus()
-      indexStatus.value = status
-    } catch (error) {
-      console.error('[IndexingStore] Failed to get index status:', error)
-    }
-  }
-
-  /**
    * 刷新文件分类统计
    */
-  async function refreshFileCounts() {
+  async function refreshFileCounts(): Promise<void> {
     try {
       const counts = await searchApi.getFileCounts()
       fileCounts.value = {
@@ -95,22 +65,10 @@ export const useIndexingStore = defineStore('indexing', () => {
     }
   }
 
-  /**
-   * 初始化 Store
-   * 获取 Everything 状态和文件统计
-   */
-  async function initialize() {
-    await refreshIndexStatus()
-    await refreshFileCounts()
-  }
-
   return {
     // State
-    indexStatus,
     fileCounts,
     // Actions
-    refreshIndexStatus,
-    refreshFileCounts,
-    initialize
+    refreshFileCounts
   }
 })

@@ -9,8 +9,7 @@ import {
   Button,
   Modal,
   message,
-  Image,
-  Progress
+  Image
 } from '@pkg/ui'
 import {
   formatFileSize,
@@ -21,7 +20,6 @@ import {
   useTableAction
 } from '@pkg/core'
 import QRCode from 'qrcode'
-import { useIndexingStore } from '@/stores/indexing'
 import ConfirmDialog from '@/components/ConfirmDialog/index.vue'
 import UploadDialog from '@/components/UploadDialog/index.vue'
 import UploadProgressDialog from '@/components/UploadProgressDialog/index.vue'
@@ -485,19 +483,10 @@ export default defineComponent({
 
     // ==================== 初始化方法 ====================
 
-    /**
-     * 初始化索引状态
-     * @returns Promise<void>
-     */
-    async function initIndexStatus(): Promise<void> {
-      await indexingStore.initialize()
-    }
-
     // ==================== 生命周期 ====================
 
     onMounted(() => {
       loadFiles()
-      initIndexStatus()
     })
 
     // ==================== SearchTable 配置 ====================
@@ -703,31 +692,6 @@ export default defineComponent({
           qrCode={shareQrCode.value}
           onCopy={copyShareUrl}
         />
-
-        {/* 文件索引进度条 */}
-        {indexStatus.value.isIndexing && (
-          <div
-            class="scan-progress-bar"
-            onMouseenter={() => { showScanDetail.value = true }}
-            onMouseleave={() => { showScanDetail.value = false }}
-          >
-            <div class="progress-container">
-              <Progress percent={progressPercentage.value} size="small" />
-            </div>
-            {showScanDetail.value && (
-              <div class="scan-detail-panel">
-                <div class="detail-content">
-                  <div class="detail-header">文件索引进行中</div>
-                  <div class="detail-stats">
-                    <span>已索引: {indexStatus.value.indexedFiles.toLocaleString()}</span>
-                    <span>总数: {indexStatus.value.totalFiles.toLocaleString()}</span>
-                    <span>进度: {progressPercentage.value.toFixed(1)}%</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
       </div>
     )
   }
