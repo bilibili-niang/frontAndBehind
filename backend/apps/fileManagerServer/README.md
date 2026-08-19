@@ -106,14 +106,16 @@ http://localhost:3000/swagger-json
 
 | 业务域    | 路由前缀                   | 说明                                       |
 |--------|------------------------|------------------------------------------|
-| 文件索引   | `/api/files`           | 文件索引、分类查询、统计、清理                          |
-| 内容检索   | `/api/files/content`   | 内容索引、全文检索                                |
+| 文件索引   | `/api/files`           | 文件元数据缓存、分类查询、统计、清理                    |
+| 内容检索   | `/api/files/content`   | **2026-08 已停用**（依赖 Everything 全文索引能力，随 Everything 集成移除而停用） |
 | 历史记录   | `/api/history`         | 搜索历史、访问历史、调试日志                           |
 | 应用配置   | `/api/config`          | window_state、app_config、file_open_config |
 | 工具     | `/api/config`          | 计算器、二维码、倒计时（历史遗留路径）                      |
 | API 文档 | `/api/config/api-docs` | API 文档与 Mock 路由                          |
 
 > ⚠️ `tools` 和 `api-docs` 域的路由当前错误注册在 `/api/config/` 下，重构后将修正为 `/api/tools/` 和 `/api/api-docs/`。
+>
+> ⚠️ `searchFiles` / `getFilesByCategory` / `getDirectorySuggestions` / `getFileCounts` 等文件检索接口当前返回空数据，等待后续接入新检索方案。
 
 ## 测试
 

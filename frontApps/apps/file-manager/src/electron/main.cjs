@@ -563,19 +563,9 @@ ipcMain.handle('test-database-connection', async (_event, config) => {
   }
 })
 
-// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
-// ipcMain.handle('start-index', ...)
-// ipcMain.handle('stop-index', ...)
-// ipcMain.handle('get-indexing-progress', ...)
-
-ipcMain.handle('get-index-status', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/index/status', method: 'GET' })
-  } catch (error) {
-    console.error('Get index status error:', error)
-    return { isRunning: false, isReady: false, version: '' }
-  }
-})
+// Deprecated: 手动索引相关 IPC 已移除
+// 历史 IPC: start-index / stop-index / get-indexing-progress / search-file-content / get-content-index-stats
+// 搜索走通用 /api/files/search，分类与计数走 /api/files/category 与 /api/files/counts。
 
 ipcMain.handle('search-files', async (_event, query, page, pageSize, options) => {
   try {
@@ -588,20 +578,6 @@ ipcMain.handle('search-files', async (_event, query, page, pageSize, options) =>
     return await makeRequest({ path: `/api/files/search?${params.toString()}`, method: 'GET' })
   } catch (error) {
     console.error('Search files error:', error)
-    return { files: [], total: 0 }
-  }
-})
-
-ipcMain.handle('search-file-content', async (_event, keyword, page, pageSize) => {
-  try {
-    const params = new URLSearchParams({
-      keyword,
-      page: String(page),
-      pageSize: String(pageSize)
-    })
-    return await makeRequest({ path: `/api/files/search-content?${params.toString()}`, method: 'GET' })
-  } catch (error) {
-    console.error('Search content error:', error)
     return { files: [], total: 0 }
   }
 })
@@ -756,15 +732,6 @@ ipcMain.handle('window-close', () => {
 })
 
 ipcMain.handle('window-is-maximized', () => (mainWindow ? mainWindow.isMaximized() : false))
-
-ipcMain.handle('get-content-index-stats', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/content-stats', method: 'GET' })
-  } catch (error) {
-    console.error('Get content index stats error:', error)
-    return { totalFiles: 0, indexedFiles: 0 }
-  }
-})
 
 ipcMain.handle('get-search-history', async (_event, limit = 20, type) => {
   try {

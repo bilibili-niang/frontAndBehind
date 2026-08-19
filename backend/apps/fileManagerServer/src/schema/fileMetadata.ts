@@ -1,6 +1,6 @@
 /**
  * @file 文件元数据模型
- * @description 存储 Everything 无法提供的文件信息，目前仅存储 MD5 哈希值。
+ * @description 缓存文件 MD5 哈希值等数据库补充信息。
  *              使用 file_path 作为唯一标识，不再依赖 files 表的自增 ID。
  * @table file_metadata — 文件元数据缓存表
  */

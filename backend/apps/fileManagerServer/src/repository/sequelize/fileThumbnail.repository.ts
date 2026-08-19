@@ -119,10 +119,10 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
 
   /**
    * 清理孤立的缩略图记录
+   *
+   * 占位实现：具体清理策略待后续实现
    */
   async cleanupOrphaned(): Promise<number> {
-    // 这个方法需要在 Service 层配合 Everything 来实现
-    // 这里只删除记录，不处理文件
     return 0
   }
 }

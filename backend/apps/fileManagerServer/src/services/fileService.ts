@@ -1,7 +1,8 @@
 /**
  * @file 文件服务
- * @description 文件管理器的核心服务，协调 Everything 查询、元数据缓存、缩略图生成等功能。
- *              使用 Everything 替代传统的文件系统遍历扫描。
+ * @description 文件管理器的核心服务，负责文件元数据缓存、缩略图生成、文件打开/保存/解析等本地操作。
+ *              2026-08 重构后，文件搜索相关接口（searchFiles / getFilesByCategory /
+ *              getDirectorySuggestions / getFileCounts）当前返回空数据，等待后续接入新检索方案。
  */
 import fs from 'fs/promises'
 import path from 'path'
@@ -11,7 +12,6 @@ import {
   fileThumbnailRepo,
   fileOpenConfigSequelizeRepo,
 } from '../repository/sequelize'
-import { EverythingService, type FileResult as EverythingFileResult } from './everythingService'
 import { ThumbnailService } from './thumbnailService'
 
 /**
@@ -88,11 +88,9 @@ const CATEGORY_EXTENSIONS: Record<string, string[]> = {
 let fileServiceInstance: FileService | null = null
 
 export class FileService {
-  private everythingService: EverythingService
   private thumbnailService: ThumbnailService
 
   constructor() {
-    this.everythingService = EverythingService.getInstance()
     this.thumbnailService = ThumbnailService.getInstance()
   }
 
@@ -104,13 +102,28 @@ export class FileService {
   }
 
   /**
-   * 搜索文件
+   * 构造一个空 SearchResult，用于搜索接口的占位返回。
+   */
+  private buildEmptySearchResult(page: number, pageSize: number): SearchResult {
+    return {
+      files: [],
+      total: 0,
+      page,
+      pageSize,
+      totalPages: 0,
+      currentPage: page,
+      success: true,
+    }
+  }
+
+  /**
+   * 搜索文件（占位：返回空数据）
    */
   async searchFiles(
     query: string,
     page: number,
     pageSize: number,
-    options: {
+    _options: {
       fileType?: string
       extensions?: string[]
       minSize?: number
@@ -119,55 +132,12 @@ export class FileService {
       directoryKeyword?: string
     } = {}
   ): Promise<SearchResult> {
-    // 构建 Everything 搜索参数
-    const searchOptions: any = {
-      query: query || '*',
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-    }
-
-    // 处理目录过滤
-    if (options.directoryPaths && options.directoryPaths.length > 0) {
-      searchOptions.path = options.directoryPaths[0]
-    }
-
-    // 处理文件类型
-    if (options.fileType) {
-      const extensions = CATEGORY_EXTENSIONS[options.fileType.toLowerCase()]
-      if (extensions) {
-        searchOptions.extension = extensions.join(';')
-      }
-    } else if (options.extensions && options.extensions.length > 0) {
-      searchOptions.extension = options.extensions.join(';')
-    }
-
-    // 处理大小过滤（前端传来的值已经是 MB 单位）
-    if (options.minSize) {
-      searchOptions.minSize = options.minSize
-    }
-    if (options.maxSize) {
-      searchOptions.maxSize = options.maxSize
-    }
-
-    // 调用 Everything 搜索
-    const everythingResults = await this.everythingService.search(searchOptions)
-
-    // 转换为标准格式并附加元数据
-    const files = await this.enrichFilesWithMetadata(everythingResults)
-
-    return {
-      files,
-      total: files.length, // Everything 不提供总数，使用结果数量
-      page,
-      pageSize,
-      totalPages: Math.ceil(files.length / pageSize),
-      currentPage: page,
-      success: true,
-    }
+    void query
+    return this.buildEmptySearchResult(page, pageSize)
   }
 
   /**
-   * 按分类获取文件
+   * 按分类获取文件（占位：返回空数据）
    */
   async getFilesByCategory(
     category: string,
@@ -176,69 +146,24 @@ export class FileService {
     directoryPaths?: string[],
     directoryKeyword?: string
   ): Promise<SearchResult> {
-    const extensions = CATEGORY_EXTENSIONS[category.toLowerCase()]
-    if (!extensions) {
-      return {
-        files: [],
-        total: 0,
-        page,
-        pageSize,
-        totalPages: 0,
-        currentPage: page,
-        success: true,
-      }
-    }
-
-    const searchOptions: any = {
-      query: '*',
-      extension: extensions.join(';'),
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-    }
-
-    if (directoryPaths && directoryPaths.length > 0) {
-      searchOptions.path = directoryPaths[0]
-    }
-
-    const everythingResults = await this.everythingService.search(searchOptions)
-    const files = await this.enrichFilesWithMetadata(everythingResults)
-
-    return {
-      files,
-      total: files.length,
-      page,
-      pageSize,
-      totalPages: Math.ceil(files.length / pageSize),
-      currentPage: page,
-      success: true,
-    }
+    void category
+    void directoryPaths
+    void directoryKeyword
+    return this.buildEmptySearchResult(page, pageSize)
   }
 
   /**
-   * 获取目录建议
+   * 获取目录建议（占位：返回空数据）
    */
-  async getDirectorySuggestions(keyword: string, limit: number): Promise<string[]> {
-    // 通过 Everything 搜索目录
-    const results = await this.everythingService.search({
-      query: keyword || '*',
-      limit: limit,
-    })
-
-    // 提取唯一的目录路径
-    const dirs = new Set<string>()
-    for (const file of results) {
-      const dir = path.dirname(file.path)
-      dirs.add(dir)
-    }
-
-    return Array.from(dirs).slice(0, limit)
+  async getDirectorySuggestions(_keyword: string, limit: number): Promise<string[]> {
+    return []
   }
 
   /**
-   * 获取文件分类计数
+   * 获取文件分类计数（占位：返回全 0）
    */
   async getFileCounts(): Promise<FileCounts> {
-    const counts: FileCounts = {
+    return {
       all: 0,
       image: 0,
       document: 0,
@@ -249,23 +174,6 @@ export class FileService {
       executable: 0,
       other: 0,
     }
-
-    // 对每个分类进行搜索计数
-    for (const [category, extensions] of Object.entries(CATEGORY_EXTENSIONS)) {
-      try {
-        const results = await this.everythingService.search({
-          query: '*',
-          extension: extensions.join(';'),
-          limit: 1, // 只需要计数，不需要结果
-        })
-        counts[category as keyof FileCounts] = results.length
-        counts.all += results.length
-      } catch {
-        // 忽略错误
-      }
-    }
-
-    return counts
   }
 
   /**
@@ -350,62 +258,6 @@ export class FileService {
     return null
   }
 
-  /**
-   * 为文件列表附加元数据（哈希、缩略图）
-   */
-  private async enrichFilesWithMetadata(files: EverythingFileResult[]): Promise<FileResult[]> {
-    const filePaths = files.map(f => f.path)
-
-    // 批量查询元数据
-    const [metadataList, thumbnailList] = await Promise.all([
-      fileMetadataRepo.findByPaths(filePaths),
-      fileThumbnailRepo.findByFilePaths(filePaths),
-    ])
-
-    // 建立索引
-    const metadataMap = new Map(metadataList.map(m => [m.filePath, m]))
-    const thumbnailMap = new Map(thumbnailList.map(t => [t.filePath, t]))
-
-    // 合并数据
-    return files.map(file => {
-      const metadata = metadataMap.get(file.path)
-      const thumbnail = thumbnailMap.get(file.path)
-
-      return {
-        name: file.name,
-        path: file.path,
-        extension: file.extension,
-        size: file.size,
-        dateModified: formatDateTime(file.dateModified),
-        dateCreated: formatDateTime(file.dateCreated),
-        hash: metadata?.hash || '',
-        thumbnail: thumbnail ? {
-          url: `/api/files/thumbnail/${thumbnail.id}/image`,
-          width: thumbnail.width,
-          height: thumbnail.height,
-        } : null,
-      }
-    })
-  }
-
-  /**
-   * 启动 Everything
-   */
-  async startEverything(): Promise<void> {
-    await this.everythingService.start()
-  }
-
-  /**
-   * 获取 Everything 状态
-   */
-  async getEverythingStatus(): Promise<{
-    isRunning: boolean
-    isReady: boolean
-    version: string
-  }> {
-    return this.everythingService.getIndexStatus()
-  }
-
   // ==================== 保留的旧接口（兼容） ====================
 
   /**
@@ -451,6 +303,7 @@ export class FileService {
       extension,
       openWith: openMethod,
     })
+    void internalViewer
   }
 
   /**

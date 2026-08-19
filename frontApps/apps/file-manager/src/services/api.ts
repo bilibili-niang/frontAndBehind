@@ -50,9 +50,6 @@ export const apiService = {
   getFilesByCategory(category: string, page: number, pageSize: number) {
     return searchApi.getFilesByCategory(category, page, pageSize)
   },
-  getIndexStatus() {
-    return searchApi.getIndexStatus()
-  },
   getFileCounts() {
     return searchApi.getFileCounts()
   },

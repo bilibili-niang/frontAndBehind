@@ -2,19 +2,16 @@ import { request } from '../client'
 import type {
   SearchResult,
   SearchOptions,
-  FileCountByCategory,
-  IndexStatus
+  FileCountByCategory
 } from '../types'
 
 /**
  * 搜索 API
- *
- * 使用 Everything 实时索引，不再需要手动扫描。
  */
 export const searchApi = {
   /**
    * 搜索文件
-   * @param query - 搜索关键词（支持 Everything 语法）
+   * @param query - 搜索关键词
    * @param page - 页码
    * @param pageSize - 每页数量
    * @param options - 搜索选项
@@ -73,16 +70,6 @@ export const searchApi = {
         params: { keyword, limit }
       },
       { channel: 'getDirectorySuggestions', args: [keyword, limit] }
-    )
-  },
-
-  /**
-   * 获取 Everything 索引状态
-   */
-  async getIndexStatus(): Promise<IndexStatus> {
-    return request(
-      { path: '/api/files/index/status' },
-      { channel: 'getIndexStatus' }
     )
   },
 

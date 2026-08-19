@@ -25,8 +25,6 @@ import path from 'path'
 /**
  * 文件索引域控制器
  * 涵盖：文件检索、分类浏览、目录树、文件打开/保存/解析
- *
- * 注意：文件索引现在由 Everything 实时维护，不再需要手动扫描。
  */
 class FileIndexController {
   private fileService = FileService.getInstance()
@@ -191,19 +189,6 @@ class FileIndexController {
       .sort((a: any, b: any) => a.label.localeCompare(b.label, 'zh-CN'))
       .slice(0, 300)
     ctx.body = { success: true, data: { nodes } }
-  }
-
-  /** 获取 Everything 索引状态 */
-  @routeConfig({
-    method: 'get',
-    path: '/files/index/status',
-    summary: '获取 Everything 索引状态',
-    tags: ['files']
-  })
-  @responses(OkRes)
-  async getIndexStatus(ctx: Context) {
-    const data = await this.fileService.getEverythingStatus()
-    ctx.body = { success: true, data }
   }
 
   /** 获取搜索历史 */

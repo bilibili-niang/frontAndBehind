@@ -1,7 +1,6 @@
 /**
  * @file 文件元数据仓库
- * @description 提供 file_metadata 表的 CRUD 操作，
- *              主要用于缓存 Everything 无法提供的信息（如 MD5 哈希）。
+ * @description 提供 file_metadata 表的 CRUD 操作，缓存文件 MD5 哈希。
  */
 import FileMetadata from '../../schema/fileMetadata'
 import { BaseSequelizeRepository } from './base.repository'
