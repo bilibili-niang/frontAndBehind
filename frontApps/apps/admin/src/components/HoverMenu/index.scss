@@ -76,6 +76,7 @@
 
   // 菜单项
   &__item {
+    --item-index: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -87,6 +88,7 @@
 
     &:hover {
       background: rgba(var(--v-theme-primary), 0.08);
+      transform: translateX(-4px);
     }
 
     &--active {

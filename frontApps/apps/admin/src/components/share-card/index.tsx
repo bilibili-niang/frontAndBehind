@@ -67,7 +67,10 @@ export default defineComponent({
             {poster
               ? <img src={poster} alt={item.title} loading="lazy" />
               : <div class="share-card__cover-placeholder">暂无封面</div>}
-            <Tag class="share-card__platform" style={{ backgroundColor: platformColor, color: '#fff', border: 'none' }}>
+            <Tag
+              class="share-card__platform"
+              style={{ '--platform-bg': platformColor } as any}
+            >
               {platformLabel}
             </Tag>
           </div>

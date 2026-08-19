@@ -135,12 +135,6 @@ export default defineComponent({
                 ]}
                 style={{ '--item-index': index } as any}
                 onClick={() => handleItemClick(item.key)}
-                onMouseenter={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.transform = 'translateX(-4px)'
-                }}
-                onMouseleave={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.transform = 'translateX(0)'
-                }}
               >
                 {item.icon && <span class="hover-menu__item-icon">{item.icon}</span>}
                 <div class="hover-menu__item-content">

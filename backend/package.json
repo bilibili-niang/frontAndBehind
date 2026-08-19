@@ -30,6 +30,11 @@
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.13.1",
+  "pnpm": {
+    "overrides": {
+      "typescript": "5.7.2"
+    }
+  },
   "dependencies": {
     "@behind/common": "workspace:*",
     "@behind/utils": "workspace:*",

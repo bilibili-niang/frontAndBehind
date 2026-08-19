@@ -1,0 +1,100 @@
+.settings-section {
+  padding: 0;
+
+  .settings-title {
+    font-size: var(--ice-text-lg);
+    font-weight: var(--ice-font-weight-semibold);
+    color: var(--ice-color-text-primary);
+    margin-bottom: calc(var(--ice-spacing-md) + 4px);
+  }
+
+  .settings-subtitle {
+    font-size: var(--ice-text-sm);
+    color: var(--ice-color-text-secondary);
+    margin-bottom: var(--ice-spacing-sm);
+    padding-top: var(--ice-spacing-md);
+  }
+
+  .pr-3 {
+    padding-right: calc(var(--ice-spacing-md) * 1.5);
+  }
+
+  // 主题切换行（替换 settingsPanel 中行内 flex/gap 布局）
+  .theme-switch-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ice-spacing-sm);
+    margin-bottom: var(--ice-spacing-sm);
+  }
+
+  .theme-switch-label {
+    font-size: var(--ice-text-xs);
+    color: var(--ice-color-text-secondary);
+  }
+
+  // 主题主色网格
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+    gap: var(--ice-spacing-sm);
+  }
+
+  .color-chip {
+    --chip-bg: var(--ice-color-primary);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ice-radius-md);
+    background: var(--chip-bg);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition:
+      transform var(--ice-transition-fast) var(--ice-ease-out),
+      border-color var(--ice-transition-fast) var(--ice-ease-out);
+
+    &:hover {
+      transform: scale(1.1);
+    }
+
+    &.active {
+      border-color: var(--ice-color-text-primary);
+    }
+  }
+
+  // 文字预览
+  .text-demo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ice-spacing-md);
+    padding: var(--ice-spacing-md) 0;
+  }
+
+  .primary-pill {
+    padding: 2px 10px;
+    border-radius: var(--ice-radius-sm);
+    background: var(--ice-color-primary);
+    color: #fff;
+    font-size: var(--ice-text-sm);
+    font-weight: 500;
+  }
+
+  .text-base { color: var(--ice-color-text-primary); font-size: var(--ice-text-base); }
+  .text-secondary { color: var(--ice-color-text-secondary); font-size: var(--ice-text-base); }
+  .text-tertiary { color: var(--ice-color-text-tertiary); font-size: var(--ice-text-base); }
+  .text-disabled { color: var(--ice-color-text-disabled); font-size: var(--ice-text-base); }
+
+  // 调色板预览
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 2px;
+    border-radius: var(--ice-radius-md);
+    overflow: hidden;
+  }
+
+  .palette-swatch {
+    --palette-bg: var(--ice-color-1);
+    height: 28px;
+    background: var(--palette-bg);
+  }
+}

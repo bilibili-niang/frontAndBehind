@@ -51,6 +51,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
+    background: var(--chip-color, var(--color-text-disabled));
     transition: background var(--default-transition-duration) var(--ease-out);
   }
 
@@ -78,6 +79,7 @@
     height: 14px;
     border-radius: 50%;
     border: 2px solid var(--color-border-base);
+    background: var(--chip-color, var(--color-text-disabled));
     transition: background var(--default-transition-duration) var(--ease-out);
   }
 }

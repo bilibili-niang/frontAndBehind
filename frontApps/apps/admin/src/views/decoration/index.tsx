@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
+import './index.scss'
 
-// 作为父级目录路由，默认重定向到该目录的首个子页面
+// 作为父级目录路由，默认重定向到该目录的首个子路由
 export const routeMeta: RouteMeta = {
   title: '页面装修 - Fight4Beauty',
   description: '自定义页面布局、导航菜单、系统页面样式，打造个性化的用户界面。',
@@ -17,7 +18,7 @@ export default defineComponent({
   name: 'DecorationRoot',
   setup() {
     return () => (
-      <div style={{ padding: '16px' }}>
+      <div class="decoration-root-placeholder">
         正在跳转到装修页...
       </div>
     )

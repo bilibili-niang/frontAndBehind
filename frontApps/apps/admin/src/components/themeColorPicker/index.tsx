@@ -45,7 +45,7 @@ export default defineComponent({
                   >
                     <span
                       class="theme-color-picker__dot"
-                      style={{ background: c.value }}
+                      style={{ '--chip-color': c.value } as React.CSSProperties}
                     />
                   </button>
                 ))}
@@ -57,7 +57,7 @@ export default defineComponent({
         <button class="theme-color-picker__trigger" title="切换主题色">
           <span
             class="theme-color-picker__preview"
-            style={{ background: colorThemes.find((c) => c.key === currentColor.value)?.value }}
+            style={{ '--chip-color': colorThemes.find((c) => c.key === currentColor.value)?.value } as React.CSSProperties}
           />
         </button>
       </Popover>

@@ -36,6 +36,7 @@
   }
 
   &__platform {
+    --platform-bg: var(--ice-color-primary);
     position: absolute;
     top: 8px;
     right: 8px;
@@ -43,6 +44,9 @@
     padding: 2px 8px;
     font-size: 12px;
     font-weight: 500;
+    background: var(--platform-bg) !important;
+    color: #fff !important;
+    border: none !important;
   }
 
   &__body {

@@ -3,6 +3,7 @@ import { message, ThemeSwitch } from '@pkg/ui'
 import { colorThemes } from '@pkg/config'
 import { applyTheme } from '@/composables/theme'
 import { getPrimaryColor, setPrimaryColor } from '@pkg/utils'
+import './index.scss'
 
 export default defineComponent({
   name: 'SettingsPanel',
@@ -10,7 +11,6 @@ export default defineComponent({
     const primaryColor = ref<string>(getPrimaryColor())
     const COLORS: { key: string, value: string, label: string }[] = colorThemes
 
-    // 根据当前 DOM 属性初始化，确保弹窗打开时状态正确
     const isDark = ref(document.documentElement.getAttribute('theme') === 'dark')
 
     const onThemeToggle = (checked: boolean) => {
@@ -19,7 +19,6 @@ export default defineComponent({
       message.success(mode === 'dark' ? '已切换深色模式' : '已切换浅色模式')
     }
 
-    // 监听全局主题变化事件，保证开关与实际主题同步
     const syncFromDom = () => {
       isDark.value = document.documentElement.getAttribute('theme') === 'dark'
     }
@@ -38,8 +37,8 @@ export default defineComponent({
 
         <div class="flex flex-row">
           <div class="settings-subtitle pr-3">主题模式</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>浅色</span>
+          <div class="theme-switch-row">
+            <span class="theme-switch-label">浅色</span>
             <ThemeSwitch
               size="small"
               checked={isDark.value}
@@ -48,7 +47,7 @@ export default defineComponent({
                 onThemeToggle(checked)
               }}
             />
-            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>深色</span>
+            <span class="theme-switch-label">深色</span>
           </div>
         </div>
 
@@ -58,7 +57,7 @@ export default defineComponent({
             <div
               key={c.key}
               class={{ 'color-chip': true, active: primaryColor.value === c.key }}
-              style={{ backgroundColor: c.value }}
+              style={{ '--chip-bg': c.value } as any}
               title={c.label}
               onClick={() => onApplyPrimary(c.key)}
             />
@@ -75,7 +74,11 @@ export default defineComponent({
         </div>
         <div class="palette-grid">
           {Array.from({ length: 10 }, (_, i) => i + 1).map(i => (
-            <div key={i} class="palette-swatch" style={{ backgroundColor: `var(--color-${i})` }}/>
+            <div
+              key={i}
+              class="palette-swatch"
+              style={{ '--palette-bg': `var(--ice-color-${i})` } as any}
+            />
           ))}
         </div>
       </div>
