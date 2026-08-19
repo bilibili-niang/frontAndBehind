@@ -145,7 +145,6 @@ import { TAB_OPTIONS } from '@/config/tabs'
 
 // Store 和工具
 import { useConfigStore } from '@/stores/config'
-import { useIndexingStore } from '@/stores/indexing'
 import { useNotificationStore } from '@/stores/notifications'
 import { configApi } from '@/api'
 import { useFilePreview } from '@/composables/useFilePreview'
@@ -155,7 +154,6 @@ import { useWelcomeWizard } from '@/composables/useWelcomeWizard'
 import { isElectron } from '@/utils/env'
 
 const configStore = useConfigStore()
-const indexingStore = useIndexingStore()
 const notificationStore = useNotificationStore()
 
 // Electron 窗口控制

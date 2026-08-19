@@ -531,7 +531,7 @@ ipcMain.handle('test-database-connection', async (_event, config) => {
   }
 })
 
-// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
+// Deprecated: 手动索引功能已移除
 // ipcMain.handle('start-index', ...)
 // ipcMain.handle('stop-index', ...)
 // ipcMain.handle('get-indexing-progress', ...)
@@ -694,17 +694,6 @@ ipcMain.handle('window-close', () => {
 
 ipcMain.handle('window-is-maximized', () => {
   return mainWindow ? mainWindow.isMaximized() : false
-})
-
-// ==================== 内容索引统计 API ====================
-
-ipcMain.handle('get-content-index-stats', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/content-stats', method: 'GET' })
-  } catch (error) {
-    console.error('Get content index stats error:', error)
-    return { totalFiles: 0, indexedFiles: 0 }
-  }
 })
 
 // ==================== 搜索历史 API ====================

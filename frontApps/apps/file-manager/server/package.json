@@ -18,10 +18,6 @@
     "fileManagerBackend:test": "node --test src/services/.test/*.test.ts",
     "fileManagerBackend:test:watch": "node --test --watch src/services/.test/*.test.ts",
     "fileManagerBackend:test:api": "tsx src/test/runTests.ts",
-    "fileManagerBackend:test:everything": "tsx src/.test/everything/everythingService.test.ts",
-    "fileManagerBackend:test:metadata": "tsx src/.test/everything/fileMetadata.test.ts",
-    "fileManagerBackend:test:fileService": "tsx src/.test/everything/fileService.test.ts",
-    "fileManagerBackend:test:integration": "tsx src/.test/everything/integration.test.ts",
     "========== 类型检查命令 ==========": "",
     "fileManagerBackend:typecheck": "tsc --noEmit"
   },

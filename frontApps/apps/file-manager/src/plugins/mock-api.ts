@@ -53,26 +53,13 @@ export function setupMockApi() {
     windowIsMaximized: async () => false,
 
     // Deprecated: 手动索引功能已移除
-    // onIndexProgress: ...,
-    // onIndexComplete: ...,
-    onError: (_callback: any) => {
-    },
-    // Deprecated: startIndex/stopIndex/getIndexingProgress 已移除
 
     searchFiles: async (_query: string, _page: number, _pageSize: number, _options?: any) => {
       return { files: [], total: 0 }
     },
 
-    searchFileContent: async (_keyword: string, _page: number, _pageSize: number) => {
-      return { files: [], total: 0 }
-    },
-
     getFilesByCategory: async (_category: string, _page: number, _pageSize: number) => {
       return { files: [], total: 0 }
-    },
-
-    getContentIndexStats: async () => {
-      return { totalFiles: 0, indexedFiles: 0, lastIndexed: null }
     },
 
     getFileCounts: async () => {

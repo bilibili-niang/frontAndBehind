@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-// Deprecated: 手动索引功能已移除，使用 Everything 实时搜索
+// Deprecated: 手动索引功能已移除
 // 此文件仅供参考，实际使用的是 preload.cjs
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -9,9 +9,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Deprecated: 索引相关监听器已移除
   // onIndexProgress: ...,
   // onIndexComplete: ...,
-  onError: (callback: (data: any) => void) => {
-    ipcRenderer.on('error', (_event, data) => callback(data))
-  },
+  // onError: ...,
   // Deprecated: startIndex/stopIndex 已移除
   searchFiles: (query: string, page: number, pageSize: number, options?: any) =>
     ipcRenderer.invoke('search-files', query, page, pageSize, options),
