@@ -238,9 +238,12 @@ export const configApi = {
   },
 
   /**
-   * 获取所有倒计时
+   * 获取所有倒计时（后端返回标准分页结构 data.records）
    */
-  async getCountdowns(): Promise<{ success: boolean; countdowns: any[] }> {
+  async getCountdowns(): Promise<{
+    success: boolean
+    data: { records: any[]; total: number; current: number; size: number; pages: number }
+  }> {
     return request({ path: '/api/config/countdowns' })
   },
 
