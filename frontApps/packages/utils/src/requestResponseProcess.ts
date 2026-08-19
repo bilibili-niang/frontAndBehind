@@ -9,10 +9,15 @@ const getMessage = () => import('@pkg/ui').then((m) => m.message)
 
 /**
  * API 响应基础格式
+ *
+ * 兼容两种常见后端响应：
+ * 1) { success, data?, message? }（最简）
+ * 2) { code, success, data, msg }（后端默认 ResponseData）
  */
 export interface ApiResponse<T = any> {
   success: boolean
-  data?: T
+  /** 部分后端可能在失败时不返回 data，data 可能为 null/undefined */
+  data?: T | null
   message?: string
   error?: string
   msg?: string
@@ -166,7 +171,7 @@ export interface ReqResolveResult<T> extends Promise<ResponseChain<T>> {
  *     if (res?.isSuccess()) refreshList()
  *   })
  */
-export function reqResolve<T = any>(apiPromise: Promise<ApiResponse<T>>): ReqResolveResult<T> {
+export function reqResolve<T = any>(apiPromise: Promise<any>): ReqResolveResult<T> {
   const promise = new Promise<ResponseChain<T>>((resolve, reject) => {
     apiPromise
       .then((res: ApiResponse<T>) => {
@@ -187,20 +192,19 @@ export function reqResolve<T = any>(apiPromise: Promise<ApiResponse<T>>): ReqRes
   ;(promise as any).reqToast = function (options: ReqResolveOptions = {}) {
     const { successMsg = '操作成功', errorMsg = '操作失败', showSuccess = true } = options
 
-    return promise
-      .then(async (chain) => {
-        if (showSuccess && successMsg !== '') {
-          const message = await getMessage()
-          message.success(successMsg)
-        }
-        return chain
-      })
-      .catch(async (err: any) => {
-        const msg = err?.message || getErrorMessage(err) || errorMsg
+    // 透传原 promise 类型，避免破坏链式签名
+    return promise.then(async (chain) => {
+      if (showSuccess && successMsg !== '') {
         const message = await getMessage()
-        message.error(msg)
-        return null as any
-      }) as Promise<ResponseChain<T> | null>
+        message.success(successMsg)
+      }
+      return chain
+    }).catch(async (err: any) => {
+      const msg = err?.message || getErrorMessage(err) || errorMsg
+      const message = await getMessage()
+      message.error(msg)
+      return null as any
+    }) as ReqResolveResult<T>
   }
 
   return promise as ReqResolveResult<T>

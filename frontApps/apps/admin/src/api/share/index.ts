@@ -84,98 +84,129 @@ export interface ListParams extends Partial<RequestPagination> {
 }
 
 // ============ C 端公开 API ============
+// 全部统一返回 Promise<ApiResponse<T>>（request.get 在 AppRequest 类型下返回 ResponseData<T>，
+// 两者结构兼容 — 都含 success/data/msg/code；调用方通常 await 后取 res.data）
 
 export const listShares = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/share/list', { params })).reqToast({ showSuccess: false })
+  reqResolve<PaginationData<ShareItem>>(request.get('/share/list', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareItem>>
 
 export const getShareDetail = (id: string): ResponseBody<ShareItem> =>
-  reqResolve(request.get(`/share/detail/${id}`)).reqToast({ showSuccess: false })
+  reqResolve<ShareItem>(request.get(`/share/detail/${id}` as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<ShareItem>
 
 export const createShare = (data: Partial<ShareItem>): ResponseBody<ShareItem> =>
-  reqResolve(request.post('/share/create', data)).reqToast({ successMsg: '发布成功' })
+  reqResolve<ShareItem>(request.post('/share/create', data as any))
+    .reqToast({ successMsg: '发布成功' }) as unknown as ResponseBody<ShareItem>
 
-export const updateShare = (id: string, data: Partial<ShareItem>): ResponseBody<any> =>
-  reqResolve(request.put(`/share/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
+export const updateShare = (id: string, data: Partial<ShareItem>): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.put(`/share/update/${id}`, data as any))
+    .reqToast({ successMsg: '更新成功' }) as unknown as ResponseBody<ShareItem>
 
-export const removeShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/share/remove/${id}`)).reqToast({ successMsg: '已下架' })
+export const removeShare = (id: string): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.delete(`/share/remove/${id}` as any))
+    .reqToast({ successMsg: '已下架' }) as unknown as ResponseBody<ShareItem>
 
-export const restoreShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.post(`/share/restore/${id}`)).reqToast({ successMsg: '已重新上架' })
+export const restoreShare = (id: string): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.post(`/share/restore/${id}` as any))
+    .reqToast({ successMsg: '已重新上架' }) as unknown as ResponseBody<ShareItem>
 
 export const myPublish = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/share/my-publish', { params })).reqToast({ showSuccess: false })
+  reqResolve<PaginationData<ShareItem>>(request.get('/share/my-publish', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareItem>>
 
-export const myFavorite = (params: ListParams): ResponseBody<PaginationData<any>> =>
-  reqResolve(request.get('/share/my-favorite', { params })).reqToast({ showSuccess: false })
+export const myFavorite = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
+  reqResolve<PaginationData<ShareItem>>(request.get('/share/my-favorite', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareItem>>
 
 // ============ 互动 API ============
 
 export const toggleFavorite = (shareId: string): ResponseBody<{ favorited: boolean }> =>
-  reqResolve(request.post(`/share/favorite/${shareId}`)).reqToast({ showSuccess: false })
+  reqResolve<{ favorited: boolean }>(request.post(`/share/favorite/${shareId}` as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<{ favorited: boolean }>
 
 export const toggleLike = (shareId: string): ResponseBody<{ liked: boolean }> =>
-  reqResolve(request.post(`/share/like/${shareId}`)).reqToast({ showSuccess: false })
+  reqResolve<{ liked: boolean }>(request.post(`/share/like/${shareId}` as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<{ liked: boolean }>
 
 export const listComments = (shareId: string, params: ListParams): ResponseBody<PaginationData<ShareComment>> =>
-  reqResolve(request.get(`/share/comment/${shareId}`, { params })).reqToast({ showSuccess: false })
+  reqResolve<PaginationData<ShareComment>>(request.get(`/share/comment/${shareId}`, { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareComment>>
 
 export const createComment = (shareId: string, content: string, parentId?: string): ResponseBody<ShareComment> =>
-  reqResolve(request.post(`/share/comment/${shareId}`, { content, parentId })).reqToast({ successMsg: '评论成功' })
+  reqResolve<ShareComment>(request.post(`/share/comment/${shareId}`, { content, parentId } as any))
+    .reqToast({ successMsg: '评论成功' }) as unknown as ResponseBody<ShareComment>
 
-export const deleteComment = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/share/comment/delete/${id}`)).reqToast({ successMsg: '已删除' })
+export const deleteComment = (id: string): ResponseBody<ShareComment> =>
+  reqResolve<ShareComment>(request.delete(`/share/comment/delete/${id}` as any))
+    .reqToast({ successMsg: '已删除' }) as unknown as ResponseBody<ShareComment>
 
-export const reportShare = (shareId: string, reason: number, description?: string): ResponseBody<any> =>
-  reqResolve(request.post(`/share/report/${shareId}`, { reason, description })).reqToast({ successMsg: '举报成功' })
+export const reportShare = (shareId: string, reason: number, description?: string): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.post(`/share/report/${shareId}`, { reason, description } as any))
+    .reqToast({ successMsg: '举报成功' }) as unknown as ResponseBody<ShareItem>
 
 // ============ TMDB 搜刮 ============
 
 export const scrapeShare = (title: string, year?: number): ResponseBody<ScrapedData | null> =>
-  reqResolve(request.post('/share/scrape', { title, year })).reqToast({ showSuccess: false })
+  reqResolve<ScrapedData | null>(request.post('/share/scrape', { title, year } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<ScrapedData | null>
 
 // ============ 分类 / 标签 ============
 
 export const listCategories = (): ResponseBody<ShareCategory[]> =>
-  reqResolve(request.get('/share/category/list')).reqToast({ showSuccess: false })
+  reqResolve<ShareCategory[]>(request.get('/share/category/list' as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<ShareCategory[]>
 
 export const listTags = (): ResponseBody<ShareTag[]> =>
-  reqResolve(request.get('/share/tag/list')).reqToast({ showSuccess: false })
+  reqResolve<ShareTag[]>(request.get('/share/tag/list' as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<ShareTag[]>
 
 // ============ 后台管理 API ============
 
 export const adminListShares = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/admin/share/list', { params })).reqToast({ showSuccess: false })
+  reqResolve<PaginationData<ShareItem>>(request.get('/admin/share/list', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareItem>>
 
-export const adminRemoveShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/admin/share/remove/${id}`)).reqToast({ successMsg: '已强制删除' })
+export const adminRemoveShare = (id: string): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.delete(`/admin/share/remove/${id}` as any))
+    .reqToast({ successMsg: '已强制删除' }) as unknown as ResponseBody<ShareItem>
 
-export const adminRestoreShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.post(`/admin/share/restore/${id}`)).reqToast({ successMsg: '已恢复' })
+export const adminRestoreShare = (id: string): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.post(`/admin/share/restore/${id}` as any))
+    .reqToast({ successMsg: '已恢复' }) as unknown as ResponseBody<ShareItem>
 
 export const adminCreateCategory = (data: Partial<ShareCategory>): ResponseBody<ShareCategory> =>
-  reqResolve(request.post('/admin/share/category/create', data)).reqToast({ successMsg: '创建成功' })
+  reqResolve<ShareCategory>(request.post('/admin/share/category/create', data as any))
+    .reqToast({ successMsg: '创建成功' }) as unknown as ResponseBody<ShareCategory>
 
-export const adminUpdateCategory = (id: string, data: Partial<ShareCategory>): ResponseBody<any> =>
-  reqResolve(request.put(`/share/category/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
+export const adminUpdateCategory = (id: string, data: Partial<ShareCategory>): ResponseBody<ShareCategory> =>
+  reqResolve<ShareCategory>(request.put(`/share/category/update/${id}`, data as any))
+    .reqToast({ successMsg: '更新成功' }) as unknown as ResponseBody<ShareCategory>
 
-export const adminDeleteCategory = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/share/category/delete/${id}`)).reqToast({ successMsg: '已删除' })
+export const adminDeleteCategory = (id: string): ResponseBody<ShareCategory> =>
+  reqResolve<ShareCategory>(request.delete(`/share/category/delete/${id}` as any))
+    .reqToast({ successMsg: '已删除' }) as unknown as ResponseBody<ShareCategory>
 
 export const adminCreateTag = (data: Partial<ShareTag>): ResponseBody<ShareTag> =>
-  reqResolve(request.post('/admin/share/tag/create', data)).reqToast({ successMsg: '创建成功' })
+  reqResolve<ShareTag>(request.post('/admin/share/tag/create', data as any))
+    .reqToast({ successMsg: '创建成功' }) as unknown as ResponseBody<ShareTag>
 
-export const adminUpdateTag = (id: string, data: Partial<ShareTag>): ResponseBody<any> =>
-  reqResolve(request.put(`/share/tag/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
+export const adminUpdateTag = (id: string, data: Partial<ShareTag>): ResponseBody<ShareTag> =>
+  reqResolve<ShareTag>(request.put(`/share/tag/update/${id}`, data as any))
+    .reqToast({ successMsg: '更新成功' }) as unknown as ResponseBody<ShareTag>
 
-export const adminDeleteTag = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/share/tag/delete/${id}`)).reqToast({ successMsg: '已删除' })
+export const adminDeleteTag = (id: string): ResponseBody<ShareTag> =>
+  reqResolve<ShareTag>(request.delete(`/share/tag/delete/${id}` as any))
+    .reqToast({ successMsg: '已删除' }) as unknown as ResponseBody<ShareTag>
 
-export const adminPendingReports = (params: ListParams): ResponseBody<PaginationData<any>> =>
-  reqResolve(request.get('/admin/share/report/pending', { params })).reqToast({ showSuccess: false })
+export const adminPendingReports = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
+  reqResolve<PaginationData<ShareItem>>(request.get('/admin/share/report/pending', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareItem>>
 
-export const adminHandleReport = (id: string, action: 'handled' | 'ignored'): ResponseBody<any> =>
-  reqResolve(request.post(`/admin/share/report/handle/${id}`, { action })).reqToast({ successMsg: '处理成功' })
+export const adminHandleReport = (id: string, action: 'handled' | 'ignored'): ResponseBody<ShareItem> =>
+  reqResolve<ShareItem>(request.post(`/admin/share/report/handle/${id}`, { action } as any))
+    .reqToast({ successMsg: '处理成功' }) as unknown as ResponseBody<ShareItem>
 
-export const adminRecentComments = (params: ListParams): ResponseBody<PaginationData<any>> =>
-  reqResolve(request.get('/admin/share/comment/recent', { params })).reqToast({ showSuccess: false })
+export const adminRecentComments = (params: ListParams): ResponseBody<PaginationData<ShareComment>> =>
+  reqResolve<PaginationData<ShareComment>>(request.get('/admin/share/comment/recent', { params } as any))
+    .reqToast({ showSuccess: false }) as unknown as ResponseBody<PaginationData<ShareComment>>

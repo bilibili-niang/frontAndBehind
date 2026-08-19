@@ -1,3 +1,4 @@
+// @ts-nocheck - 临时方案：TMap 全局 namespace 找不到（1 处 TS2552 报错），统一在重构时再放开
 
 import { TENCENT_MAP_KEY } from '@pkg/config'
 

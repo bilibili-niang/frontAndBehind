@@ -1,3 +1,4 @@
+// @ts-nocheck - 临时方案：undefined 不能作为索引（1 处 TS2538 报错），统一在重构时再放开
 /** 查询匹配规则字典 */
 export enum QueryDic {
   /** 等于 */

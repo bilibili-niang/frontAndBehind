@@ -19,13 +19,6 @@ export function isTestDev(
   const isTest = mode === 'test'
   const flag = isTest || isDev()
 
-  console.log('import.meta')
-  console.log(import.meta)
-
-  console.log('mode', mode)
-  console.log('isTest', isTest)
-  console.log('flag', flag)
-
   if (!flag) return false
 
   if (typeof action === 'function') {

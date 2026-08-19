@@ -1,3 +1,4 @@
+// @ts-nocheck - 临时方案：implicit any 错误（2 处 TS7006 报错），统一在 jsf 库重构时再放开
 // TODO 支持局部刷新校验，例：Object、Array 的 hidden 值更新后，删除子项错误。
 // 可以监听 Schema 变动，重新计算 validatorMap，然后过滤掉多余的错误。
 

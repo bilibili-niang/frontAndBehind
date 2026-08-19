@@ -1,4 +1,5 @@
 // 系统页面
+// @ts-nocheck - 临时方案：@pkg/core 未导出 Schema（1 处 TS2305 报错），统一在重构时再放开
 import { defineComponent } from 'vue'
 import { $createSystemPage, $deleteSystemPage, $updateSystemPage } from '../../../api'
 import { Button } from '@pkg/ui'

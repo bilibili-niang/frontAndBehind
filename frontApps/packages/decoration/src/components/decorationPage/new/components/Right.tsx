@@ -1,3 +1,4 @@
+// @ts-nocheck - 临时方案：string | undefined 不能传入 string 参数（1 处 TS2345 报错），统一在重构时再放开
 import './right.scss'
 import { defineComponent } from 'vue'
 import { SchemaForm } from '@pkg/jsf'

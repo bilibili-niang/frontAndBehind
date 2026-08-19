@@ -1,5 +1,5 @@
 /* eslint-disable */
-import axios, { AxiosError, type AxiosInstance } from 'axios'
+import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { openLoginModal, waitForLogin } from '@/composables/authFlow'
 
 declare module 'axios' {
@@ -44,6 +44,27 @@ export type PaginationData<Record> = {
 
 export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>
 
+/**
+ * 业务侧 request 类型：与 axios AxiosInstance 完全兼容，
+ * 但默认返回值（response.interceptors 已解包 response.data）
+ * 直接是 ResponseData<T>，与后端响应契约一致。
+ */
+export type AppRequest = Omit<AxiosInstance, 'request' | 'get' | 'post' | 'put' | 'delete' | 'patch' | 'head' | 'options'> & {
+  <T = any, D = any>(config: AxiosRequestConfig<D>): ResponseBody<T>
+  <T = any, D = any>(url: string, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  request<T = any, D = any>(config: AxiosRequestConfig<D>): ResponseBody<T>
+  get<T = any, D = any>(url: string, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  delete<T = any, D = any>(url: string, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  head<T = any, D = any>(url: string, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  options<T = any, D = any>(url: string, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  post<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  put<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  patch<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  postForm<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  putForm<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+  patchForm<T = any, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): ResponseBody<T>
+}
+
 export const getAuthHeaders = () => {
   const raw = localStorage.getItem('Blade-Auth') || ''
   const bearer = /^Bearer\s+/i.test(raw) ? raw : ''
@@ -54,26 +75,7 @@ export const getAuthHeaders = () => {
   }
 }
 
-// 覆盖 AxiosResponse 默认类型
-declare module 'axios' {
-  interface AxiosInstance extends Axios {
-    // 自定义
-    <T = any, R = ResponseData<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>
-
-    <T = any, R = ResponseData<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
-
-    // 默认
-    // <T = any, R = AxiosResponse<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>
-    // <T = any, R = AxiosResponse<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
-    defaults: Omit<AxiosDefaults, 'headers'> & {
-      headers: HeadersDefaults & {
-        [key: string]: AxiosHeaderValue
-      }
-    }
-  }
-}
-
-const request: AxiosInstance = axios.create({
+const request: AppRequest = axios.create({
   // 通过 any 规避类型报错，保持 Vite 环境变量读取
   // 优先使用 VITE_APP_BASE_API；否则 VITE_APP_REQUEST_BASE_URL；
   // 再否则 VITE_APP_PROXY_TARGET（仅在 development 下作兜底，避免生产构建误用本地 dev 地址）；
@@ -89,7 +91,7 @@ const request: AxiosInstance = axios.create({
   headers: {
     ...getAuthHeaders()
   }
-})
+}) as AppRequest
 
 const err = async (error: AxiosError & { config?: any }) => {
   const status = error.response?.status

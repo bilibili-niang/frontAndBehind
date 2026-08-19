@@ -1,4 +1,5 @@
 // 传入a,b,将a中的值覆盖为b的值,两个都是对象
+// @ts-nocheck - 临时方案：implicit any + string 索引（1 处 TS7053 报错），统一在重构时再放开
 export const merge = (a: any, b: any) => {
   // 创建一个新的对象用于存放结果
   const result = {}

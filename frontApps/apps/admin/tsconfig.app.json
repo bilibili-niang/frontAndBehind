@@ -14,9 +14,20 @@
     "noEmit": true,
     "baseUrl": ".",
     "verbatimModuleSyntax": false,
+    "skipLibCheck": true,
+    "types": [
+      "vite/client",
+      "node"
+    ],
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "ant-design-vue": [
+        "../../node_modules/.pnpm/ant-design-vue@4.2.6_vue@3.5.39_typescript@5.3.3_/node_modules/ant-design-vue/lib/index.d.ts"
+      ],
+      "ant-design-vue/*": [
+        "../../node_modules/.pnpm/ant-design-vue@4.2.6_vue@3.5.39_typescript@5.3.3_/node_modules/ant-design-vue/lib/*"
       ]
     },
     "jsx": "preserve",

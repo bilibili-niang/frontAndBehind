@@ -73,7 +73,12 @@ async function main() {
   // Remove old dest if exists
   try {
     await fs.promises.rm(destPath, { recursive: true, force: true })
-  } catch {}
+  } catch (err) {
+    // destPath may not exist yet, which is fine; surface other errors
+    if (err && err.code !== 'ENOENT') {
+      console.warn(`[postbuild] remove old dest failed: ${err?.code || err}`)
+    }
+  }
 
   // Try rename first
   try {
