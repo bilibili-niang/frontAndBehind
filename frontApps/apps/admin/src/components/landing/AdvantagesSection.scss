@@ -5,13 +5,7 @@
   position: relative;
   padding: clamp(64px, 8vw, 96px) calc(var(--spacing) * 6);
   background-color: var(--board-paper);
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--board-text) 5%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
-  background-blend-mode: multiply;
+  // 留白节奏：去掉点状纹理，与上下 section 拉开差异
 }
 
 .advantages-section__inner {
@@ -38,12 +32,11 @@
 
 .advantages-section__title {
   font-family: var(--board-title);
-  font-size: clamp(24px, 2.6vw, 32px);
+  font-size: clamp(26px, 3vw, 36px);
   font-weight: 700;
   color: var(--board-text);
   margin: 0 0 var(--spacing-md);
   letter-spacing: -0.3px;
-  text-transform: uppercase;
 
   &::first-letter {
     color: var(--board-accent);

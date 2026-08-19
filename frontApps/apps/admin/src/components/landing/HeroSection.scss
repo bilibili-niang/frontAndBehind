@@ -37,10 +37,9 @@
     font-size: clamp(32px, 4.5vw, 48px);
     font-weight: 700;
     color: var(--board-text);
-    line-height: 1.15;
+    line-height: 1.2;
     margin: 0 0 var(--spacing-lg);
     letter-spacing: -0.5px;
-    text-transform: uppercase;
 
     &::first-letter {
       color: var(--board-accent);
