@@ -39,12 +39,11 @@
 
 .features-section__title {
   font-family: var(--board-title);
-  font-size: clamp(24px, 2.6vw, 32px);
+  font-size: clamp(26px, 3vw, 36px);
   font-weight: 700;
   color: var(--board-text);
   margin: 0 0 var(--spacing-md);
   letter-spacing: -0.3px;
-  text-transform: uppercase;
 
   &::first-letter {
     color: var(--board-accent);

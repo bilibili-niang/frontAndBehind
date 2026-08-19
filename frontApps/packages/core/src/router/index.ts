@@ -100,7 +100,6 @@ function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePer
 
 router.beforeEach(async (to, from, next) => {
   AppProgress.start()
-  console.log('[Router] beforeEach:', { to: to.path, from: from?.path, userInfo: useUserStore().userInfo })
 
   const permissionStore = usePermissionStore()
   const userStore = useUserStore()
@@ -108,28 +107,22 @@ router.beforeEach(async (to, from, next) => {
   // 0. 白名单路由直接放行
   const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
   if (isPublicPath(to.path, publicPaths)) {
-    console.log('[Router] Public path, allowing access')
     next()
     return
   }
 
   // 1. 检查是否已登录
-  console.log('[Router] Checking login status:', { isLogin: userStore.isLogin, userInfo: userStore.userInfo })
   if (!userStore.isLogin) {
     // 尝试从本地存储判断是否有 Token
     const token = localStorage.getItem('Blade-Auth') || localStorage.getItem('Authorization')
-    console.log('[Router] Not logged in, token:', token ? 'exists' : 'none')
     if (token) {
       // 有 Token 但未登录（可能是刷新页面），尝试获取用户信息
       try {
-        console.log('[Router] Token exists, fetching user info...')
         await userStore.getUserInfo()
-        console.log('[Router] After getUserInfo:', { isLogin: userStore.isLogin, userInfo: userStore.userInfo })
         if (userStore.isLogin) {
           // 获取成功，继续后续逻辑
           // 如果访问的是登录页，重定向到首页
           if (to.path === '/login') {
-             console.log('[Router] Logged in but accessing login, redirecting to /')
              next('/')
              return
           }
@@ -138,7 +131,6 @@ router.beforeEach(async (to, from, next) => {
              next('/404')
              return
           }
-          console.log('[Router] Allowing access to:', to.path)
           next()
           return
         }
@@ -149,7 +141,6 @@ router.beforeEach(async (to, from, next) => {
 
     // 无 Token 或 获取用户信息失败
     if (to.path !== '/login') {
-      console.log('[Router] No token or getUserInfo failed, redirecting to /login')
       next('/login')
       return
     }
@@ -157,7 +148,6 @@ router.beforeEach(async (to, from, next) => {
 
   // 2. 已登录用户访问登录页，重定向到首页
   if (userStore.isLogin && to.path === '/login') {
-    console.log('[Router] Already logged in but accessing login, redirecting to /')
     next('/')
     return
   }

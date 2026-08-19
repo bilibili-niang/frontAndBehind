@@ -28,4 +28,22 @@
 
 .landing-main {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+// section 之间的板报风节奏：每两个 section 之间用一条短虚线分隔
+.landing-main > section:not(:first-child) {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 64px;
+    border-top: 3px dotted var(--board-line-soft);
+    pointer-events: none;
+  }
 }
