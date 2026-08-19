@@ -17,6 +17,7 @@ export {
   fileApi,
   fileShareApi,
   mockApi,
+  apiDebugApi,
   devErrorLogApi,
   favoritesApi,
   recentApi,

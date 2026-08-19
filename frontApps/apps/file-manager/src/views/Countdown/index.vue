@@ -427,8 +427,8 @@ function updateAllCountdowns() {
 async function loadCountdowns() {
   try {
     const result = await configApi.getCountdowns()
-    if (result.success && result.countdowns) {
-      countdowns.value = result.countdowns.map(item => ({
+    if (result.success && result.data?.records) {
+      countdowns.value = result.data.records.map(item => ({
         ...item,
         remaining: null,
         remainingHours: null,
