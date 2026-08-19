@@ -38,12 +38,11 @@
 
 .templates-section__title {
   font-family: var(--board-title);
-  font-size: clamp(24px, 2.6vw, 32px);
+  font-size: clamp(26px, 3vw, 36px);
   font-weight: 700;
   color: var(--board-text);
   margin: 0 0 var(--spacing-md);
   letter-spacing: -0.3px;
-  text-transform: uppercase;
 
   &::first-letter {
     color: var(--board-accent);
@@ -83,33 +82,51 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--board-accent) 15%, transparent);
+  background: var(--board-accent);
   overflow: hidden;
+  transition: filter var(--duration-normal) var(--ease-out);
 
   &::before {
     content: '';
     position: absolute;
     inset: 12px;
-    background: color-mix(in srgb, #fff 15%, transparent);
+    background: color-mix(in srgb, #fff 18%, transparent);
     border-radius: var(--radius-md);
     border: 1px dashed color-mix(in srgb, #fff 40%, transparent);
   }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48px;
+    height: 3px;
+    background: color-mix(in srgb, #fff 70%, transparent);
+    border-radius: var(--radius-full);
+  }
 }
 
+// 4 种模板色调：商务(深)/时尚(浅)/创意(暖)/技术(中) — 全部走 --ice-color-* 体系
 .template-card__preview--1 {
-  background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-600) 100%);
+  background: linear-gradient(135deg, var(--ice-color-primary-700) 0%, var(--ice-color-primary-900) 100%);
 }
 
 .template-card__preview--2 {
-  background: linear-gradient(135deg, var(--ice-color-primary-300) 0%, var(--ice-color-primary) 100%);
+  background: linear-gradient(135deg, var(--ice-color-primary-300) 0%, var(--ice-color-primary-500) 100%);
 }
 
 .template-card__preview--3 {
-  background: linear-gradient(135deg, var(--ice-color-danger) 0%, var(--ice-color-danger-hover) 100%);
+  background: linear-gradient(135deg, var(--ice-color-danger) 0%, var(--ice-color-danger-active) 100%);
 }
 
 .template-card__preview--4 {
-  background: linear-gradient(135deg, #10b981 0%, color-mix(in srgb, #10b981 80%, var(--ice-color-primary)) 100%);
+  background: linear-gradient(135deg, var(--ice-color-primary-500) 0%, var(--ice-color-primary-700) 100%);
+}
+
+.template-card:hover .template-card__preview {
+  filter: brightness(1.05) saturate(1.1);
 }
 
 .template-card__preview-text {

@@ -14,7 +14,7 @@ export default defineComponent({
       $resumeList({ size: 9999, current: 1 } as any)
         .then((res: any) => {
           if (res?.success) {
-            dataList.value = Array.isArray(res?.data?.rows) ? res.data.rows : []
+            dataList.value = Array.isArray(res?.data?.records) ? res.data.records : []
             // 数据更新后重新触发动画
             nextTick(() => {
               animate()

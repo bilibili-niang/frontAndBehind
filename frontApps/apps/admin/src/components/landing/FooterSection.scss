@@ -1,100 +1,103 @@
 @import '@/styles/design-tokens.scss';
 
-// ==================== design tokens（板报/画报风） ====================
-.landing-footer {
+// ==================== Footer（板报/画报风） ====================
+.footer-section {
   position: relative;
-  padding: clamp(48px, 6vw, 64px) calc(var(--spacing) * 6) var(--spacing-xl);
+  padding: clamp(40px, 5vw, 56px) calc(var(--spacing) * 6);
   background-color: var(--board-paper);
   border-top: 3px dotted var(--board-line);
 }
 
-.landing-footer__inner {
+.footer-section__inner {
   max-width: 1200px;
   margin: 0 auto;
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--spacing-xl);
-}
-
-.landing-footer__block {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  text-align: center;
+}
+
+.footer-section__brand {
+  display: inline-flex;
+  align-items: center;
   gap: var(--spacing-sm);
 }
 
-.landing-footer__brand {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--board-accent);
-}
-
-.landing-footer__copy {
-  font-size: var(--text-sm);
-  color: var(--board-text-soft);
-  line-height: 1.6;
-}
-
-.landing-footer__title {
+.footer-section__name {
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--board-text);
-  margin: 0 0 var(--spacing-sm);
+  letter-spacing: 0.5px;
 }
 
-.landing-footer__links {
-  list-style: none;
-  padding: 0;
+.footer-section__copyright {
+  font-size: var(--text-sm);
+  color: var(--board-text-soft);
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
+  line-height: 1.6;
 }
 
-.landing-footer__link {
+.footer-section__links {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  font-size: var(--text-sm);
+}
+
+.footer-section__link {
   color: var(--board-text-soft);
   text-decoration: none;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color 0.2s var(--ease-out);
 
   &:hover {
-    color: var(--board-text);
+    color: var(--board-accent);
   }
 }
 
-.landing-footer__bottom {
-  max-width: 1200px;
-  margin: var(--spacing-2xl) auto 0;
-  padding-top: var(--spacing-lg);
-  border-top: 1px solid var(--board-line);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  z-index: 1;
+.footer-section__sep {
+  color: var(--board-line);
+  user-select: none;
 }
 
-.landing-footer__copyright {
-  font-size: var(--text-xs);
+.footer-section__icp {
   color: var(--board-text-soft);
+}
+
+// 回到顶部按钮
+.footer-section__back-top {
+  position: fixed;
+  right: calc(var(--spacing) * 6);
+  bottom: calc(var(--spacing) * 6);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--board-line);
+  background: var(--board-paper);
+  color: var(--board-text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--ui-glass-shadow);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  z-index: 100;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ui-glass-shadow-hover);
+  }
 }
 
 /* Responsive */
 @media (max-width: 768px) {
-  .landing-footer {
-    padding: var(--spacing-3xl) var(--spacing-md) var(--spacing-xl);
+  .footer-section {
+    padding: var(--spacing-2xl) var(--spacing-md);
   }
 
-  .landing-footer__inner {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--spacing-lg);
-  }
-
-  .landing-footer__bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-sm);
+  .footer-section__links {
+    gap: var(--spacing-xs);
   }
 }
