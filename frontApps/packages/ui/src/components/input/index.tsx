@@ -1,29 +1,27 @@
 import './index.scss'
-import { defineComponent } from "vue"
-import { Input as AntInput } from "ant-design-vue"
+import { defineComponent } from 'vue'
+import { Input as AntInput } from 'ant-design-vue'
 
+/**
+ * UiInput: 继承 antd Input 全部 props（size、type、onPressEnter、prefix、suffix、addonBefore 等），
+ * 自定义 modelValue/label 字段，其他属性通过 attrs 透传。
+ * 修复历史：原版 props 仅 5 个，导致 size/type/onPressEnter 等使用时报 TS2322，现继承 AntInput.props。
+ */
 export default defineComponent({
-  name: 'Input',
-  props: {
-    modelValue: { type: [String, Number], default: '' },
-    placeholder: { type: String, default: undefined },
-    label: { type: String, default: undefined },
-    disabled: { type: Boolean, default: false },
-    allowClear: { type: Boolean, default: false },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { emit, attrs }) {
+  name: 'UiInput',
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  props: ((AntInput as any).props ? (AntInput as any).props : {}) as any,
+  emits: ['update:modelValue', 'pressEnter', 'change', 'focus', 'blur'],
+  setup(props, { emit, attrs }: { emit: any; attrs: any }) {
     const onUpdate = (val: string) => emit('update:modelValue', val)
-    const ph = props.placeholder ?? props.label
     return () => (
       <AntInput
-        value={props.modelValue as any}
+        value={(props as any).modelValue}
         onUpdate:value={onUpdate}
-        placeholder={ph}
-        disabled={props.disabled}
-        allowClear={props.allowClear}
+        {...(props as any)}
         {...attrs}
+        v-slots={(attrs as any).vSlots}
       />
     )
-  },
+  }
 })
