@@ -70,7 +70,7 @@ async function main() {
 
   await ensureParentDir(destPath)
 
-  // Remove old dest if exists
+  // Remove old dest if exists (ignore failures: file may not exist)
   try {
     await fs.promises.rm(destPath, { recursive: true, force: true })
   } catch (err) {

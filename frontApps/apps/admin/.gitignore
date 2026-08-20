@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+.env*
+!.env.example
+src/upload/**
+*.log
+coverage/
+test-reports/
