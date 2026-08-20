@@ -47,5 +47,9 @@
   "dependencies": {
     "@behind/common": "workspace:*",
     "@behind/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0"
   }
 }
