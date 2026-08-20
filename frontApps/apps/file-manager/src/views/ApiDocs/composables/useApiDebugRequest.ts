@@ -3,6 +3,20 @@ import { apiDebugApi } from '@/api'
 import type { ApiDebugAuth, ApiDebugParameter, ApiDebugRequestConfig, ApiDebugResponse } from '@/api/types/apiDebug'
 import { getExampleValue, getParameterLocation, getRequestBodyExample, joinApiUrl, mergeParameters } from './useApiDocParser'
 
+export interface DebugRequestState {
+  path: string
+  method: string
+  operation: any
+  parameters: ApiDebugParameter[]
+  baseUrl: string
+  pathParams: Record<string, string>
+  query: Record<string, string>
+  headers: Record<string, string>
+  cookies: Record<string, string>
+  body: string
+  auth: ApiDebugAuth
+}
+
 export function useApiDebugRequest() {
   const selectedPath = ref('')
   const selectedMethod = ref('')
@@ -42,6 +56,39 @@ export function useApiDebugRequest() {
     error.value = ''
     response.value = null
     return { documentId }
+  }
+
+  function snapshot(): DebugRequestState {
+    return {
+      path: selectedPath.value,
+      method: selectedMethod.value,
+      operation: selectedOperation.value,
+      parameters: parameters.value,
+      baseUrl: baseUrl.value,
+      pathParams: { ...pathParams.value },
+      query: { ...query.value },
+      headers: { ...headers.value },
+      cookies: { ...cookies.value },
+      body: body.value,
+      auth: { ...auth.value }
+    }
+  }
+
+  function restore(state: DebugRequestState | null) {
+    if (!state) return
+    selectedPath.value = state.path
+    selectedMethod.value = state.method
+    selectedOperation.value = state.operation
+    parameters.value = state.parameters
+    baseUrl.value = state.baseUrl
+    pathParams.value = { ...state.pathParams }
+    query.value = { ...state.query }
+    headers.value = { ...state.headers }
+    cookies.value = { ...state.cookies }
+    body.value = state.body
+    auth.value = { ...state.auth }
+    error.value = ''
+    response.value = null
   }
 
   function setBaseUrl(value: string) {
@@ -117,6 +164,8 @@ export function useApiDebugRequest() {
     response,
     selectOperation,
     setBaseUrl,
+    snapshot,
+    restore,
     execute,
     cancel
   }
