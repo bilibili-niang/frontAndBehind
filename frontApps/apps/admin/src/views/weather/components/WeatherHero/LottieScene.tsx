@@ -25,29 +25,32 @@ const cache = new Map<string, AnimationItem>()
 // 失败标记（避免反复重试失败的 JSON）
 const failed = new Set<string>()
 
-// scene + intensity → JSON 模块 key
+// scene + intensity → 动态 import 工厂
 // 注意：必须与 assets/lottie/ 下的实际目录/文件名保持一致
-const sceneModuleMap: Record<WeatherSceneType, Partial<Record<WeatherIntensity, string>>> = {
-  sun: { light: () => import('@/assets/lottie/sun/sun.json') as never },
-  'partly-cloudy': { light: () => import('@/assets/lottie/cloud/partly-cloudy.json') as never },
-  overcast: { light: () => import('@/assets/lottie/cloud/overcast.json') as never },
-  foggy: { light: () => import('@/assets/lottie/fog/foggy.json') as never },
+const sceneModuleMap: Record<
+  WeatherSceneType,
+  Partial<Record<WeatherIntensity, () => Promise<unknown>>>
+> = {
+  sun: { light: () => import('@/assets/lottie/sun/sun.json') },
+  'partly-cloudy': { light: () => import('@/assets/lottie/cloud/partly-cloudy.json') },
+  overcast: { light: () => import('@/assets/lottie/cloud/overcast.json') },
+  foggy: { light: () => import('@/assets/lottie/fog/foggy.json') },
   rain: {
-    drizzle: () => import('@/assets/lottie/rain/drizzle.json') as never,
-    light: () => import('@/assets/lottie/rain/light.json') as never,
-    moderate: () => import('@/assets/lottie/rain/moderate.json') as never,
-    heavy: () => import('@/assets/lottie/rain/heavy.json') as never,
-    freezing: () => import('@/assets/lottie/rain/freezing.json') as never
+    drizzle: () => import('@/assets/lottie/rain/drizzle.json'),
+    light: () => import('@/assets/lottie/rain/light.json'),
+    moderate: () => import('@/assets/lottie/rain/moderate.json'),
+    heavy: () => import('@/assets/lottie/rain/heavy.json'),
+    freezing: () => import('@/assets/lottie/rain/freezing.json')
   },
   snow: {
-    light: () => import('@/assets/lottie/snow/light.json') as never,
-    moderate: () => import('@/assets/lottie/snow/moderate.json') as never,
-    heavy: () => import('@/assets/lottie/snow/heavy.json') as never,
-    drizzle: () => import('@/assets/lottie/snow/light.json') as never
+    light: () => import('@/assets/lottie/snow/light.json'),
+    moderate: () => import('@/assets/lottie/snow/moderate.json'),
+    heavy: () => import('@/assets/lottie/snow/heavy.json'),
+    drizzle: () => import('@/assets/lottie/snow/light.json')
   },
   thunderstorm: {
-    moderate: () => import('@/assets/lottie/thunder/moderate.json') as never,
-    heavy: () => import('@/assets/lottie/thunder/heavy.json') as never
+    moderate: () => import('@/assets/lottie/thunder/moderate.json'),
+    heavy: () => import('@/assets/lottie/thunder/heavy.json')
   }
 }
 
