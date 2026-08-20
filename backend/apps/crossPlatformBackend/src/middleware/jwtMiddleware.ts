@@ -4,7 +4,7 @@ import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
 
 // 需要鉴权的路由占位（如需基于路径开关鉴权可使用）
-export let needAuthRouters: string[] = []
+export const needAuthRouters: string[] = []
 
 // 全局中间件：如果请求头中携带了 token，则解密并把用户信息挂到 ctx 上
 // 不强制要求存在 token（由路由级 jwtMust 进行强校验）
@@ -51,9 +51,6 @@ export const jwtMust = async (ctx: Context, next: Next) => {
       ctx.body = ctxBody({ success: false, code: 401, msg: '用户不存在或已删除', data: null })
       return
     }
-    ;(ctx as KoaContextWithUser).decode = payload
-    ;(ctx as KoaContextWithUser).user = user
-    // 同时设置到 ctx.state，供控制器通过 ctx.state.user 访问
     ctx.state.user = user
     await next()
   } catch (_) {

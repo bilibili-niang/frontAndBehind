@@ -137,6 +137,7 @@ export class RequestLogRepository extends BaseRepository<RequestLog> {
     const BATCH_SIZE = 1000
     let totalDeleted = 0
 
+    // eslint-disable-next-line no-constant-condition -- 自旋到没有可删数据为止
     while (true) {
       const deleted = await this.model.destroy({
         where: {

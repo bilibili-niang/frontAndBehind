@@ -66,7 +66,7 @@ class DataPermissionController {
       const pageNum = parseInt(page) || 1
       const pageSize = parseInt(size) || 10
 
-      let where: any = { status: 1 }
+      const where: Record<string, unknown> = { status: 1 }
       if (roleId) where.roleId = roleId
       if (resourceType) where.resourceType = resourceType
 

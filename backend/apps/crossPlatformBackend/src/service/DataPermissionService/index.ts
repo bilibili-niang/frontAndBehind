@@ -155,19 +155,20 @@ class DataPermissionService {
         }
         return { createBy: userId }
 
-      case DataScope.CUSTOM:
+      case DataScope.CUSTOM: {
         // 自定义数据范围
         const orConditions: any[] = [{ createBy: userId }]
-        
+
         if (condition.deptIds && condition.deptIds.length > 0) {
           orConditions.push({ deptId: condition.deptIds })
         }
-        
+
         if (condition.userIds && condition.userIds.length > 0) {
           orConditions.push({ createBy: condition.userIds })
         }
-        
+
         return { [Symbol.for('or')]: orConditions }
+      }
 
       case DataScope.SELF:
       default:

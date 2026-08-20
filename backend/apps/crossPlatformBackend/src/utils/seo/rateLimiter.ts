@@ -119,6 +119,7 @@ export function acquireSlot(engine: string): Promise<void> {
   const prev = waitQueues.get(engine) ?? Promise.resolve()
   const next = prev.then(async () => {
     // 自旋等待直到拿到令牌
+    // eslint-disable-next-line no-constant-condition -- 限流自旋
     while (true) {
       if (tryAcquire(engine)) return
       const waitMs = getWaitMs(engine)
