@@ -17,7 +17,7 @@ import {
   message,
 } from "@pkg/ui";
 import { Icon } from "@pkg/ui";
-import { ensureExtendedThemeStyles } from "@/styles/global-styles";
+
 import { useConfigStore } from "@/stores/config";
 import { useIndexingStore } from "@/stores/indexing";
 import { configApi } from "@/api";
@@ -172,7 +172,6 @@ export default defineComponent({
 
     // 生命周期
     onMounted(async () => {
-      await ensureExtendedThemeStyles();
       await configStore.loadConfig();
       if (configStore.config) {
         config.value = { ...configStore.config };
