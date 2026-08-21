@@ -8,7 +8,7 @@
 const http = require('http')
 const { URL } = require('url')
 
-const BACKEND_TARGET = 'http://103.236.97.253:30033'
+const BACKEND_TARGET = 'http://122.51.117.18:30033'
 
 module.exports = (req, res) => {
   // CORS 预检
