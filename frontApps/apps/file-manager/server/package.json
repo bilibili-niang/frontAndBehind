@@ -27,5 +27,20 @@
     "koa"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@koa/multer": "^4.0.0",
+    "dotenv": "^16.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "koa": "^2.15.3",
+    "koa-bodyparser": "^4.4.1",
+    "koa-swagger-decorator": "^2.2.1",
+    "mysql2": "^3.12.0",
+    "reflect-metadata": "^0.2.2",
+    "sequelize": "^6.37.5",
+    "sequelize-typescript": "^2.1.6",
+    "sharp": "^0.34.5",
+    "tslib": "^2.6.2",
+    "ws": "^8.18.1"
+  }
 }

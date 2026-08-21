@@ -14,7 +14,8 @@
     "========== 构建命令 ==========": "",
     "fileManagerFront:build": "vite build",
     "fileManagerFront:build:server": "pnpm -C ../../.. fileManagerBackend:build",
-    "fileManagerFront:build:electron": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
+    "fileManagerFront:sync:server": "node ./scripts/sync-server-for-electron.cjs",
+    "fileManagerFront:build:electron": "pnpm fileManagerFront:sync:server && node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
     "fileManagerFront:postbuild": "electron-builder",
     "========== 代码质量命令 ==========": "",
     "fileManagerFront:typecheck": "vue-tsc --build --force",
@@ -41,8 +42,20 @@
     ],
     "extraResources": [
       {
-        "from": "server",
-        "to": "server"
+        "from": "server/dist",
+        "to": "server/dist"
+      },
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "server/.env",
+        "to": "server/.env"
       }
     ],
     "win": {
