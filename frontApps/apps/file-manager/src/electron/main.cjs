@@ -293,7 +293,7 @@ function startBackend() {
     const isDev = !app.isPackaged
     const fs = require('fs')
     const serverDir = resolveServerDir()
-    const distPath = path.join(serverDir, 'dist', 'index.js')
+    const distPath = path.join(serverDir, 'dist', 'main.js')
 
     console.log('Starting backend server...')
     console.log('Environment:', isDev ? 'development' : 'production')
@@ -307,11 +307,17 @@ function startBackend() {
     }
 
     if (!isDev && fs.existsSync(distPath)) {
-      console.log('Command: node dist/index.js')
-      backendProcess = spawn('node', [distPath], {
+      // 自包含模式：复用 Electron 内置 Node（通过 ELECTRON_RUN_AS_NODE=1），
+      // 不依赖用户机器安装系统级 Node。
+      console.log('Command: ELECTRON_RUN_AS_NODE=1 ' + distPath)
+      backendProcess = spawn(process.execPath, [distPath], {
         cwd: serverDir,
         stdio: 'pipe',
-        windowsHide: true
+        windowsHide: true,
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: '1'
+        }
       })
     } else {
       console.log('Command: pnpm dev:quiet')
