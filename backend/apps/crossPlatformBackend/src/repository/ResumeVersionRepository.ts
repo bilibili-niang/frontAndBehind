@@ -34,6 +34,13 @@ export class ResumeVersionRepository extends BaseRepository<ResumeVersion> {
     const toDelete = all.slice(keep).map((r: any) => r.id)
     return await this.model.destroy({ where: { id: { [Op.in]: toDelete } } })
   }
+
+  /**
+   * 创建记录（支持事务）
+   */
+  async create(data: any, options?: { transaction?: any }): Promise<ResumeVersion> {
+    return await this.model.create(data, options)
+  }
 }
 
 export const resumeVersionRepository = new ResumeVersionRepository()

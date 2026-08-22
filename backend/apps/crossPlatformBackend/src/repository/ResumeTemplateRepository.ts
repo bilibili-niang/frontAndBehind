@@ -26,6 +26,13 @@ export class ResumeTemplateRepository extends BaseRepository<ResumeTemplate> {
       order: [['createdAt', 'DESC']]
     })
   }
+
+  /**
+   * 删除模板（软删）
+   */
+  async delete(id: string): Promise<number> {
+    return await this.deleteById(id)
+  }
 }
 
 export const resumeTemplateRepository = new ResumeTemplateRepository()

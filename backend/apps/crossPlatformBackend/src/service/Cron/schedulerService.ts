@@ -23,6 +23,7 @@ import { info, error as logError } from '@/config/log4j'
 import { shareService } from '@/service/Share/ShareService'
 import seq from '@/config/db'
 import { SHARE_STATUS } from '@/config/shareEnums'
+import { Op } from 'sequelize'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -115,7 +116,7 @@ async function shareOfflineExpireTask() {
       where: {
         status: SHARE_STATUS.ONLINE,
         viewCount: 0,
-        createdAt: { [seq.Sequelize.Op.lt]: cutoff } as any
+        createdAt: { [Op.lt]: cutoff } as any
       }
     }
   )
@@ -132,7 +133,7 @@ async function shareReportThresholdTask() {
     {
       where: {
         status: SHARE_STATUS.ONLINE,
-        reportCount: { [seq.Sequelize.Op.gte]: 10 } as any
+        reportCount: { [Op.gte]: 10 } as any
       }
     }
   )
