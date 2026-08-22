@@ -49,3 +49,14 @@ jobs:
           source: "backend/"
           target: "/opt/projects/frontAndBehind/"
           exclude: "node_modules/,*.db,.env*"
+
+      - name: Install dependencies on server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 122.51.117.18
+          username: ubuntu
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /opt/projects/frontAndBehind/backend
+            pnpm install --prod
