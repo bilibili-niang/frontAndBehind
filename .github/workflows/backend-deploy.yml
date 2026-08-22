@@ -60,5 +60,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           script: |
+            export PNPM_HOME="/root/.local/share/pnpm"
+            export PATH="$PNPM_HOME:$PATH"
             cd /opt/projects/frontAndBehind/backend
-            pnpm install --prod
+            pnpm install --prod || npm install --production
