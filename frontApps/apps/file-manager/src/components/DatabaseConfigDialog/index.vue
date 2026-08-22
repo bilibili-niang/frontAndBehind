@@ -7,35 +7,35 @@
     @cancel="dialog = false"
     class="database-config-dialog"
   >
-    <a-form
+    <ice-form
       ref="formRef"
       :model="formData"
       layout="vertical"
       class="database-form"
     >
-      <a-form-item label="主机地址" name="host">
-        <a-input v-model:value="formData.host" placeholder="localhost" />
-      </a-form-item>
+      <ice-form-item label="主机地址" name="host">
+        <ice-input v-model:value="formData.host" placeholder="localhost" />
+      </ice-form-item>
 
-      <a-form-item label="端口" name="port">
-        <a-input-number
+      <ice-form-item label="端口" name="port">
+        <ice-input-number
           v-model:value="formData.port"
           :min="1"
           :max="65535"
           style="width: 100%"
           placeholder="3306"
         />
-      </a-form-item>
+      </ice-form-item>
 
-      <a-form-item label="用户名" name="username">
-        <a-input v-model:value="formData.username" placeholder="root" />
-      </a-form-item>
+      <ice-form-item label="用户名" name="username">
+        <ice-input v-model:value="formData.username" placeholder="root" />
+      </ice-form-item>
 
-      <a-form-item label="密码" name="password">
-        <a-input-password v-model:value="formData.password" placeholder="请输入密码" />
-      </a-form-item>
+      <ice-form-item label="密码" name="password">
+        <ice-input-password v-model:value="formData.password" placeholder="请输入密码" />
+      </ice-form-item>
 
-      <a-divider />
+      <ice-divider />
 
       <div class="form-actions">
         <Button @click="dialog = false">取消</Button>
@@ -43,7 +43,7 @@
           保存配置
         </Button>
       </div>
-    </a-form>
+    </ice-form>
   </Modal>
 </template>
 

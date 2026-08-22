@@ -47,7 +47,7 @@
           @error="onImageError"
         />
         <div v-else-if="loading" class="image-loading-container">
-          <a-spin size="large" />
+          <ice-spin size="large" />
         </div>
         <div v-else-if="error" class="image-error-container">无法加载图片</div>
       </div>

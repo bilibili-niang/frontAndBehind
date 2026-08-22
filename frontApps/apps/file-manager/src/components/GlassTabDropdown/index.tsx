@@ -36,13 +36,13 @@ export default defineComponent({
     }
 
     return () => (
-      <a-dropdown
+      <ice-dropdown
         trigger={['click']}
         placement="bottomLeft"
         overlayClassName="tab-dropdown-overlay"
         v-slots={{
           overlay: () => (
-            <a-menu
+            <ice-menu
               selectedKeys={[props.modelValue]}
               onClick={handleMenuClick}
               class="tab-dropdown-menu"
@@ -64,7 +64,7 @@ export default defineComponent({
           <span class="tab-dropdown-label">{activeInfo.value?.label || '选择功能'}</span>
           <DownOutlined />
         </button>
-      </a-dropdown>
+      </ice-dropdown>
     )
   }
 })

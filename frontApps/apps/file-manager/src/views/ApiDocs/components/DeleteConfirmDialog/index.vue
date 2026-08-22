@@ -1,5 +1,5 @@
 <template>
-  <a-modal
+  <ice-modal
     :open="open"
     title="确认删除"
     :footer="null"
@@ -12,7 +12,7 @@
         删除
       </Button>
     </div>
-  </a-modal>
+  </ice-modal>
 </template>
 
 <script setup lang="ts">

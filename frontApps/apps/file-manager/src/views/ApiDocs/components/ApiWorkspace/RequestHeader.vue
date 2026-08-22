@@ -1,12 +1,12 @@
 <template>
   <div class="request-header">
     <div class="request-header-main">
-      <a-select :value="method" size="small" class="request-method" @update:value="onMethodChange">
-        <a-select-option v-for="item in methods" :key="item" :value="item">{{ item }}</a-select-option>
-      </a-select>
+      <ice-select :value="method" size="small" class="request-method" @update:value="onMethodChange">
+        <ice-select-option v-for="item in methods" :key="item" :value="item">{{ item }}</ice-select-option>
+      </ice-select>
 
       <div class="request-url-group">
-        <a-input
+        <ice-input
           :value="baseUrl"
           size="small"
           class="request-base-url"

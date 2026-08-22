@@ -17,7 +17,7 @@
           </div>
 
           <div class="sidebar-search">
-            <a-input
+            <ice-input
               ref="searchInputRef"
               :value="searchQuery"
               placeholder="搜索接口..."
@@ -29,7 +29,7 @@
               <template #prefix>
                 <SearchOutlined />
               </template>
-            </a-input>
+            </ice-input>
           </div>
 
           <div class="sidebar-favorites" v-if="favoriteTabs.length > 0">
@@ -79,7 +79,7 @@
     </div>
 
     <div class="sidebar-search">
-      <a-input
+      <ice-input
         ref="searchInputRef"
         :value="searchQuery"
         placeholder="搜索接口..."
@@ -91,7 +91,7 @@
         <template #prefix>
           <SearchOutlined />
         </template>
-      </a-input>
+      </ice-input>
     </div>
 
     <div class="sidebar-favorites" v-if="favoriteTabs.length > 0">

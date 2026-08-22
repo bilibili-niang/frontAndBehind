@@ -1,22 +1,22 @@
 <template>
-  <a-modal
+  <ice-modal
     :open="open"
     title="导入 API 文档"
     @ok="handleOk"
     @cancel="handleCancel"
     :confirmLoading="confirmLoading"
   >
-    <a-form layout="vertical">
-      <a-form-item label="服务名称">
-        <a-input
+    <ice-form layout="vertical">
+      <ice-form-item label="服务名称">
+        <ice-input
           :value="form.name"
           placeholder="例如：级联服务"
           @update:value="updateName"
         />
-      </a-form-item>
+      </ice-form-item>
 
-      <a-form-item label="选择文件">
-        <a-upload
+      <ice-form-item label="选择文件">
+        <ice-upload
           multiple
           accept=".json,application/json"
           :before-upload="handleFileChange"
@@ -28,7 +28,7 @@
             </template>
             选择 JSON 文件
           </Button>
-        </a-upload>
+        </ice-upload>
         <div v-if="files.length" class="import-file-list">
           <div
             v-for="file in files"
@@ -55,17 +55,17 @@
             </Button>
           </div>
         </div>
-      </a-form-item>
+      </ice-form-item>
 
-      <a-alert
+      <ice-alert
         v-if="error"
         type="error"
         show-icon
         class="mt-2"
         :message="error"
       />
-    </a-form>
-  </a-modal>
+    </ice-form>
+  </ice-modal>
 </template>
 
 <script setup lang="ts">

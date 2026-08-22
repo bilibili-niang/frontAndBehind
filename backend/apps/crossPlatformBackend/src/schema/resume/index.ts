@@ -34,4 +34,12 @@ export default class Resume extends BaseModel {
     comment: '用户id'
   })
   declare userId: string
+
+  @Column({
+    type: DataType.TINYINT,
+    allowNull: false,
+    defaultValue: 0,
+    comment: '是否公开：1公开 0私密'
+  })
+  declare isPublic: number
 }

@@ -1,21 +1,21 @@
 <template>
-  <a-dropdown :trigger="['click']" placement="bottomLeft" :overlayClassName="'tab-dropdown-overlay'">
+  <ice-dropdown :trigger="['click']" placement="bottomLeft" :overlayClassName="'tab-dropdown-overlay'">
     <Button type="text" class="tab-dropdown-trigger">
       <Icon :name="activeInfo?.icon || 'folder'" />
       <span class="tab-dropdown-label">{{ activeInfo?.label || '选择功能' }}</span>
       <DownOutlined />
     </Button>
     <template #overlay>
-      <a-menu :selectedKeys="[modelValue]" @click="handleMenuClick" class="tab-dropdown-menu">
-        <a-menu-item v-for="tab in options" :key="tab.value">
+      <ice-menu :selectedKeys="[modelValue]" @click="handleMenuClick" class="tab-dropdown-menu">
+        <ice-menu-item v-for="tab in options" :key="tab.value">
           <template #icon>
             <Icon :name="tab.icon" />
           </template>
           {{ tab.label }}
-        </a-menu-item>
-      </a-menu>
+        </ice-menu-item>
+      </ice-menu>
     </template>
-  </a-dropdown>
+  </ice-dropdown>
 </template>
 
 <script setup lang="ts">
