@@ -39,6 +39,9 @@ jobs:
         working-directory: backend
         run: pnpm adminBackend:build
 
+      - name: Clean node_modules before deploy
+        run: rm -rf backend/node_modules backend/apps/*/node_modules
+
       - name: Deploy backend to server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -48,7 +51,6 @@ jobs:
           port: 22
           source: "backend/"
           target: "/opt/projects/frontAndBehind/"
-          exclude: "node_modules/,*.db,.env*"
 
       - name: Install dependencies on server
         uses: appleboy/ssh-action@v1.0.3
