@@ -1,23 +1,23 @@
 <template>
-  <a-modal
+  <ice-modal
     :open="open"
     title="设置 Base URL"
     :footer="null"
     @cancel="handleCancel"
   >
-    <a-form layout="vertical">
-      <a-form-item label="Base URL">
-        <a-input
+    <ice-form layout="vertical">
+      <ice-form-item label="Base URL">
+        <ice-input
           :value="value"
           placeholder="http://localhost:8080"
           @update:value="updateValue"
         />
-      </a-form-item>
+      </ice-form-item>
       <div v-if="hint" class="base-url-hint">
         文档中定义: {{ hint }}
       </div>
-    </a-form>
-  </a-modal>
+    </ice-form>
+  </ice-modal>
 </template>
 
 <script setup lang="ts">

@@ -9,6 +9,10 @@ import navigationRouter from './navigation'
 import permissionRouter from './permission'
 import resumeRouter from './resume'
 import resumePublicRouter from './resume-public'
+import resumeTemplateRouter from './resume-template'
+import resumeVersionRouter from './resume-version'
+import resumeAttachmentRouter from './resume-attachment'
+import resumeAiRouter from './resume-ai'
 import roleRouter from './role'
 import seoRouter from './seo'
 import shareRouter from './share'
@@ -33,6 +37,10 @@ const routers = [
   permissionRouter,
   resumeRouter,
   resumePublicRouter,
+  resumeTemplateRouter,
+  resumeVersionRouter,
+  resumeAttachmentRouter,
+  resumeAiRouter,
   roleRouter,
   seoRouter,
   shareRouter,

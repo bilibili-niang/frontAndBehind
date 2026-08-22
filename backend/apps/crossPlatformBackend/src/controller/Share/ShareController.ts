@@ -14,6 +14,7 @@ import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
+import { shareCreateRateLimit } from '@/middleware/rateLimit/shareCreateRateLimit'
 import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
 
@@ -60,14 +61,58 @@ class ShareController {
     }
   }
 
-  /** 创建（需登录 + share:create） */
+  /** 公开访问 — 按 urlHash 查询（无鉴权） */
   @routeConfig({
-    method: 'post',
-    path: '/share/create',
+    method: 'get',
+    path: '/share/public/by-hash/:urlHash',
+    summary: '公开访问 — 通过 urlHash 查询分享（无鉴权）',
+    tags: ['资源分享', '公开']
+  })
+  async publicByHash(ctx: Context) {
+    try {
+      const urlHash = ctx.params.urlHash
+      if (!urlHash || !/^[a-f0-9]{64}$/.test(urlHash)) {
+        ctx.body = ctxBody({ success: false, code: 400, msg: 'urlHash 不合法', data: null })
+        return
+      }
+      const ShareModel = (await import('@/config/db')).default.models.Share as any
+      const record = await ShareModel.findOne({
+        where: { urlHash, status: 0 }
+      })
+      if (!record) {
+        ctx.body = ctxBody({ success: false, code: 404, msg: '分享不存在或已下架', data: null })
+        return
+      }
+      // viewCount +1（与 detail() 一致）
+      await ShareModel.update(
+        { viewCount: (record.viewCount || 0) + 1 },
+        { where: { id: record.id } }
+      )
+      const json = record.toJSON()
+      ctx.body = ctxBody({
+        success: true,
+        code: 200,
+        msg: '查询成功',
+        data: {
+          id: json.id,
+          title: json.title,
+          description: json.description,
+          url: json.url,
+          extractCode: json.extractCode,
+          coverImage: json.coverImage,
+          platform: json.platform,
+          viewCount: (json.viewCount || 0) + 1,
+          createdAt: json.createdAt
+        }
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: 500, msg: e?.message || '查询失败', data: null })
+    }
+  }
     summary: '发布分享（自动识别平台）',
     tags: ['资源分享']
   })
-  @middlewares([jwtMust, permissionMust('share:create')])
+  @middlewares([jwtMust, shareCreateRateLimit(), permissionMust('share:create')])
   @body(z.object({
     title: z.string().nonempty(),
     url: z.string().nonempty(),

@@ -5,7 +5,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: [
+      '../../.test/fileManagerServer/**/*.test.ts'
+    ],
     testTimeout: 30000,
     hookTimeout: 30000,
     isolate: true,

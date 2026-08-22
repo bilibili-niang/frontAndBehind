@@ -25,7 +25,7 @@
       </div>
 
       <!-- 当前文件进度 -->
-      <a-progress
+      <ice-progress
         :percent="Math.round(progress)"
         :format="(percent: number) => `${percent}%`"
         :stroke-color="primaryColor"
@@ -40,14 +40,14 @@
 
       <!-- 多文件上传时显示总体进度 -->
       <template v-if="totalCount > 1">
-        <a-divider />
+        <ice-divider />
 
         <div class="overall-progress">
           <span class="overall-label">
             <FolderOutlined />
             总体进度
           </span>
-          <a-progress
+          <ice-progress
             :percent="Math.round(overallProgress)"
             :format="(percent: number) => `${percent}%`"
             :stroke-color="'#52c41a'"

@@ -1,11 +1,11 @@
 <template>
   <div class="countdown-container">
-    <a-card>
+    <ice-card>
       <template #title>
         <div class="d-flex justify-space-between align-center">
           <span>我的倒计时</span>
           <div class="d-flex align-center gap-2">
-            <a-tag color="blue">{{ countdowns.length }} 个倒计时</a-tag>
+            <ice-tag color="blue">{{ countdowns.length }} 个倒计时</ice-tag>
             <Button type="primary" size="small" @click="openAddDialog">
               <template #icon>
                 <PlusOutlined />
@@ -21,9 +21,9 @@
         <p class="empty-hint">暂无倒计时，请添加第一个倒计时</p>
       </div>
 
-      <a-row v-else :gutter="[16, 16]">
-        <a-col v-for="countdown in sortedCountdowns" :key="countdown.id" :xs="24" :sm="12" :md="8" :lg="6">
-          <a-card
+      <ice-row v-else :gutter="[16, 16]">
+        <ice-col v-for="countdown in sortedCountdowns" :key="countdown.id" :xs="24" :sm="12" :md="8" :lg="6">
+          <ice-card
             class="countdown-item"
             :class="{ 'is-expired': countdown.remaining < 0 }"
           >
@@ -39,12 +39,12 @@
               </div>
             </div>
 
-            <a-tag v-if="countdown.repeat && countdown.repeat !== 'none'" color="blue" class="mb-2">
+            <ice-tag v-if="countdown.repeat && countdown.repeat !== 'none'" color="blue" class="mb-2">
               <template #icon>
                 <ReloadOutlined />
               </template>
               {{ getRepeatLabel(countdown.repeat) }}
-            </a-tag>
+            </ice-tag>
 
             <div class="countdown-display">
               <template v-if="countdown.remaining !== null">
@@ -96,10 +96,10 @@
                 <InfoCircleOutlined /> 下次：{{ countdown.nextOccurrence }}
               </div>
             </div>
-          </a-card>
-        </a-col>
-      </a-row>
-    </a-card>
+          </ice-card>
+        </ice-col>
+      </ice-row>
+    </ice-card>
 
     <!-- 添加/编辑倒计时对话框 -->
     <Modal
@@ -108,49 +108,49 @@
       @ok="saveForm"
       :okButtonProps="{ disabled: !canSaveForm }"
     >
-      <a-form layout="vertical">
-        <a-form-item label="倒计时标题">
-          <a-input
+      <ice-form layout="vertical">
+        <ice-form-item label="倒计时标题">
+          <ice-input
             v-model:value="formData.title"
             placeholder="例如：春节、生日、会议等"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item label="倒计时类型">
-          <a-radio-group v-model:value="formData.type">
-            <a-radio value="date">日期</a-radio>
-            <a-radio value="time">时间</a-radio>
-          </a-radio-group>
-        </a-form-item>
+        <ice-form-item label="倒计时类型">
+          <ice-radio-group v-model:value="formData.type">
+            <ice-radio value="date">日期</ice-radio>
+            <ice-radio value="time">时间</ice-radio>
+          </ice-radio-group>
+        </ice-form-item>
 
-        <a-form-item v-if="formData.type === 'date'" label="目标日期">
+        <ice-form-item v-if="formData.type === 'date'" label="目标日期">
           <input
             type="date"
             :value="formData.dateValue"
             class="countdown-native-input"
             @input="(e: Event) => formData.dateValue = (e.target as HTMLInputElement).value || null"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item v-if="formData.type === 'time'" label="目标时间 (24小时制)">
+        <ice-form-item v-if="formData.type === 'time'" label="目标时间 (24小时制)">
           <input
             type="time"
             :value="formData.timeValue"
             class="countdown-native-input"
             @input="(e: Event) => formData.timeValue = (e.target as HTMLInputElement).value || null"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item label="重复提醒">
-          <a-select v-model:value="formData.repeat">
-            <a-select-option value="none">不重复</a-select-option>
-            <a-select-option value="daily">每天</a-select-option>
-            <a-select-option value="weekly">每周</a-select-option>
-            <a-select-option value="monthly">每月</a-select-option>
-            <a-select-option value="yearly">每年</a-select-option>
-          </a-select>
-        </a-form-item>
-      </a-form>
+        <ice-form-item label="重复提醒">
+          <ice-select v-model:value="formData.repeat">
+            <ice-select-option value="none">不重复</ice-select-option>
+            <ice-select-option value="daily">每天</ice-select-option>
+            <ice-select-option value="weekly">每周</ice-select-option>
+            <ice-select-option value="monthly">每月</ice-select-option>
+            <ice-select-option value="yearly">每年</ice-select-option>
+          </ice-select>
+        </ice-form-item>
+      </ice-form>
     </Modal>
 
     <!-- 删除确认对话框 -->

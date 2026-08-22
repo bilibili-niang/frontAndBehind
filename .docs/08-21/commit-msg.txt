@@ -1,0 +1,86 @@
+# 本次提交建议（Resume + Share P1 交付包）
+# 建议拆分为 4 个原子 commit，按业务域隔离；或者合并为单一 feat 提交
+
+---
+
+# Commit A：Resume 模板系统 + 版本控制 + 附件管理
+feat(resume): Resume 模板/版本/附件三大子系统（21 个接口 + 3 张表）
+
+- schema/resume/ResumeTemplate.ts: 新模板表（layout JSON + thumbnail + isActive）
+- schema/resume/ResumeVersion.ts: 版本快照表（复合唯一索引 resumeId+version）
+- schema/resume/ResumeAttachment.ts: 附件表（mime 白名单 + 5MB 上限）
+- repository/{ResumeTemplate,ResumeVersion,ResumeAttachment}Repository.ts
+- service/{ResumeTemplate,ResumeVersion,ResumeAttachment}Service/index.ts
+- controller/Resume/{ResumeTemplate,ResumeVersion,ResumeAttachment}Controller.ts
+- router/{resume-template,resume-version,resume-attachment}.ts
+- migrations/2026-08-21-{002,003,004}-*.ts（建表 + 索引）
+- 关联: schema/index.ts 注册 3 个新 model
+
+---
+
+# Commit B：Resume AI 摘要 Provider 抽象 + Mock + 接口
+feat(resume,ai): AI 摘要 Provider 抽象（默认 Mock，预留 OpenAI 接入点）
+
+- service/ai/AiSummaryProvider.ts: 接口契约（name + summarize）
+- service/ai/MockAiSummaryProvider.ts: 默认实现（拼接 title + 第一个文本字段）
+- service/ai/index.ts: 工厂函数 + env AI_PROVIDER 切换
+- controller/Resume/ResumeAiController.ts: POST /resume-ai/summary/:id
+- router/resume-ai.ts
+
+---
+
+# Commit C：Share 调度实装 + 限流中间件 + 公开 by-hash 接口
+feat(share): 进程内调度实装 + 用户级限流 + 公开 by-hash 接口
+
+- service/Cron/schedulerService.ts: 调度器实装（任务注册表 + start/stop）
+- service/Cron/schedulerService.ts: 3 个内置任务
+  * shareOfflineExpireTask：每 24h 下架 30d 无访问
+  * shareReportThresholdTask：每 30min 下架 reportCount>=10
+  * shareCategoryStatsTask：每小时统计
+- service/Cron/index.ts: 重写为委托入口（保留 startCrons 兼容）
+- middleware/rateLimit/shareCreateRateLimit.ts: 用户级限流（1min/5 次）
+- controller/Share/ShareController.ts: 挂载限流 + 新增 publicByHash（status=0 过滤 + viewCount +1）
+
+---
+
+# Commit D：前端 Share 公开页路由
+feat(share,front): Share 公开页路由 /s/:urlHash
+
+- router/share-public.ts: 路由定义（requiresAuth: false）
+- router/index.ts: 注入 addRoute
+- views/share-public/index.vue: 卡片视图（标题/描述/提取码/链接/复制）
+- views/share-public/index.scss: 全 CSS 变量（无行内样式）
+
+---
+
+# Commit E：文档交付包
+docs: P1 交付包的需求/审查/标黄/diff 摘要
+
+- .docs/08-21/12-Resume-Share-P1交付包.md（需求规格）
+- .docs/08-21/13-diff摘要.md
+- .docs/08-21/14-审查报告.md
+- .docs/08-21/15-标黄清单.md
+- .docs/08-21/commit-msg.txt（本文件）
+
+---
+
+# 推荐合并策略
+
+**方案一（推荐）**：合并 A+B+C+D 为单一 feat，E 单独立 docs commit
+
+```
+feat(resume,share): P1 交付包（模板/版本/附件/AI/调度/限流/公开页）
+
+- 新增 3 张表 + 25 个接口 + 1 个前端路由
+- 调度器实装 + 3 个内置任务
+- AI Provider 抽象（默认 Mock）
+- Share 公开 by-hash 接口 + 用户级限流
+- 文档 5 份（详见 .docs/08-21/12~15）
+```
+
+**方案二（保守）**：拆 5 个原子 commit，每 commit 可独立回滚
+
+---
+
+> 本次未自动执行 git commit，按 AGENTS.md / 全局规则 "默认不替大哥提交代码"。
+> 大哥如需自动提交，请回复"该项目你可以提交"或"帮我提交"。

@@ -101,14 +101,14 @@ export default defineComponent({
 
     return () => (
       <div class="dedup-page">
-        <a-card bordered={false}>
+        <ice-card bordered={false}>
           <div class="dedup-toolbar">
-            <a-space>
+            <ice-space>
               <Button type="primary" loading={analyzing.value} onClick={analyze}>仅分析重复文件</Button>
               <Button danger loading={executing.value} disabled={groups.value.length === 0} onClick={executeDedup}>
                 单独执行删除（移入垃圾桶）
               </Button>
-            </a-space>
+            </ice-space>
             <div class="dedup-summary">
               <span>重复组：{summary.value.groupCount}</span>
               <span>重复文件：{summary.value.duplicateFileCount}</span>
@@ -116,7 +116,7 @@ export default defineComponent({
             </div>
           </div>
 
-          <a-alert
+          <ice-alert
             message="分析与删除是分离操作：点击“仅分析重复文件”不会删除任何文件；删除仅在“单独执行删除（移入垃圾桶）”确认后发生。"
             type="info"
             show-icon
@@ -124,34 +124,34 @@ export default defineComponent({
           />
 
           {groups.value.length > 0 && (
-            <a-collapse class="dedup-groups">
+            <ice-collapse class="dedup-groups">
               {groups.value.map((group) => (
-                <a-collapse-panel key={group.groupHash} header={groupHeader(group)}>
-                  <a-table data-source={group.files} pagination={false} row-key="id" size="small">
-                    <a-table-column title="保留" key="keeper" width={80}
+                <ice-collapse-panel key={group.groupHash} header={groupHeader(group)}>
+                  <ice-table data-source={group.files} pagination={false} row-key="id" size="small">
+                    <ice-table-column title="保留" key="keeper" width={80}
                       v-slots={{
                         default: ({ record }: any) => (
-                          <a-radio checked={group.keeperId === record.id} onChange={() => setKeeper(group, record.id)} />
+                          <ice-radio checked={group.keeperId === record.id} onChange={() => setKeeper(group, record.id)} />
                         )
                       }}
                     />
-                    <a-table-column title="文件名" data-index="name" key="name" />
-                    <a-table-column title="路径" key="path"
+                    <ice-table-column title="文件名" data-index="name" key="name" />
+                    <ice-table-column title="路径" key="path"
                       v-slots={{
                         default: ({ record }: any) => `${record.path}\${record.name}`
                       }}
                     />
-                    <a-table-column title="大小" key="size" width={120}
+                    <ice-table-column title="大小" key="size" width={120}
                       v-slots={{
                         default: ({ record }: any) => formatBytes(record.size)
                       }}
                     />
-                  </a-table>
-                </a-collapse-panel>
+                  </ice-table>
+                </ice-collapse-panel>
               ))}
-            </a-collapse>
+            </ice-collapse>
           )}
-        </a-card>
+        </ice-card>
       </div>
     )
   }

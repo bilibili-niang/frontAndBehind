@@ -8,7 +8,7 @@
     class="upload-modal"
   >
     <div class="upload-content">
-      <a-upload
+      <ice-upload
         v-model:file-list="fileList"
         :before-upload="handleBeforeUpload"
         :show-upload-list="false"
@@ -18,7 +18,7 @@
           <UploadOutlined />
           选择文件
         </Button>
-      </a-upload>
+      </ice-upload>
 
       <div v-if="selectedFile" class="selected-file">
         <FileTextOutlined />

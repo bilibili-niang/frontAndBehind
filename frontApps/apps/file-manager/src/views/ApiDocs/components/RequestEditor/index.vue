@@ -1,23 +1,23 @@
 <template>
   <section class="request-editor">
     <div class="request-editor-toolbar">
-      <a-select :value="method" class="request-method" @change="emit('update:method', $event)">
-        <a-select-option v-for="item in methods" :key="item" :value="item">{{ item }}</a-select-option>
-      </a-select>
-      <a-input :value="url" class="request-url" disabled />
+      <ice-select :value="method" class="request-method" @change="emit('update:method', $event)">
+        <ice-select-option v-for="item in methods" :key="item" :value="item">{{ item }}</ice-select-option>
+      </ice-select>
+      <ice-input :value="url" class="request-url" disabled />
       <Button type="primary" :loading="isExecuting" @click="emit('execute')">
         {{ isExecuting ? '请求中' : '发送' }}
       </Button>
       <Button v-if="isExecuting" @click="emit('cancel')">取消</Button>
     </div>
 
-    <a-tabs v-model:activeKey="activeTab" class="request-editor-tabs">
-      <a-tab-pane key="params" tab="参数">
+    <ice-tabs v-model:activeKey="activeTab" class="request-editor-tabs">
+      <ice-tab-pane key="params" tab="参数">
         <div class="parameter-list">
           <div v-for="parameter in parameters" :key="`${parameter.in}:${parameter.name}`" class="parameter-row">
             <span class="parameter-name">{{ parameter.name }}</span>
-            <a-tag>{{ parameter.in }}</a-tag>
-            <a-input
+            <ice-tag>{{ parameter.in }}</ice-tag>
+            <ice-input
               :value="getValue(parameter)"
               :placeholder="parameter.required ? '必填' : '可选'"
               @update:value="setValue(parameter, $event)"
@@ -25,39 +25,39 @@
           </div>
           <span v-if="!parameters.length" class="parameter-empty">当前接口没有可填写参数</span>
         </div>
-      </a-tab-pane>
-      <a-tab-pane key="headers" tab="Headers">
+      </ice-tab-pane>
+      <ice-tab-pane key="headers" tab="Headers">
         <div class="key-value-list">
           <div v-for="(_, key) in props.headers" :key="key" class="key-value-row">
-            <a-input :value="key" disabled />
-            <a-input :value="props.headers[key]" @update:value="setMapValue(props.headers, key, $event)" />
+            <ice-input :value="key" disabled />
+            <ice-input :value="props.headers[key]" @update:value="setMapValue(props.headers, key, $event)" />
           </div>
           <Button size="small" @click="addMapValue(props.headers)">新增 Header</Button>
         </div>
-      </a-tab-pane>
-      <a-tab-pane key="auth" tab="认证">
+      </ice-tab-pane>
+      <ice-tab-pane key="auth" tab="认证">
         <div class="auth-fields">
-          <a-select :value="props.auth.type" @change="updateAuthType">
-            <a-select-option value="none">无认证</a-select-option>
-            <a-select-option value="bearer">Bearer Token</a-select-option>
-            <a-select-option value="basic">Basic Auth</a-select-option>
-            <a-select-option value="api-key">API Key</a-select-option>
-          </a-select>
-          <a-input v-if="auth.type === 'bearer'" :value="props.auth.token" placeholder="Token" @update:value="updateAuth('token', $event)" />
+          <ice-select :value="props.auth.type" @change="updateAuthType">
+            <ice-select-option value="none">无认证</ice-select-option>
+            <ice-select-option value="bearer">Bearer Token</ice-select-option>
+            <ice-select-option value="basic">Basic Auth</ice-select-option>
+            <ice-select-option value="api-key">API Key</ice-select-option>
+          </ice-select>
+          <ice-input v-if="auth.type === 'bearer'" :value="props.auth.token" placeholder="Token" @update:value="updateAuth('token', $event)" />
           <template v-if="auth.type === 'basic'">
-            <a-input :value="props.auth.username" placeholder="用户名" @update:value="updateAuth('username', $event)" />
-            <a-input-password :value="props.auth.password" placeholder="密码" @update:value="updateAuth('password', $event)" />
+            <ice-input :value="props.auth.username" placeholder="用户名" @update:value="updateAuth('username', $event)" />
+            <ice-input-password :value="props.auth.password" placeholder="密码" @update:value="updateAuth('password', $event)" />
           </template>
           <template v-if="auth.type === 'api-key'">
-            <a-input :value="props.auth.key" placeholder="Header 名称" @update:value="updateAuth('key', $event)" />
-            <a-input :value="props.auth.value" placeholder="Header 值" @update:value="updateAuth('value', $event)" />
+            <ice-input :value="props.auth.key" placeholder="Header 名称" @update:value="updateAuth('key', $event)" />
+            <ice-input :value="props.auth.value" placeholder="Header 值" @update:value="updateAuth('value', $event)" />
           </template>
         </div>
-      </a-tab-pane>
-      <a-tab-pane key="body" tab="Body">
+      </ice-tab-pane>
+      <ice-tab-pane key="body" tab="Body">
         <MonacoEditor :model-value="body" language="json" @update:model-value="emit('update:body', $event)" />
-      </a-tab-pane>
-    </a-tabs>
+      </ice-tab-pane>
+    </ice-tabs>
   </section>
 </template>
 

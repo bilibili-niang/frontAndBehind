@@ -1,5 +1,6 @@
 import MainLayout from '@/layouts/MainLayout'
 import {generatedChildrenRoutes} from './auto'
+import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import { openLoginModal } from '@/composables/authFlow'
@@ -42,6 +43,11 @@ router.addRoute({
     hideInMenu: true,
     order: 0
   }
+})
+
+// 注册 Share 公开路由（不鉴权；ENG-203）
+sharePublicRoutes.forEach((route) => {
+  router.addRoute(route as any)
 })
 
 // 同步注册到核心路由存储（期望一个路由数组），供基础布局与侧边菜单解析

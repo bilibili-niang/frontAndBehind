@@ -6,6 +6,7 @@
  */
 
 import { Op } from 'sequelize'
+import { createHash } from 'crypto'
 import ShareRepository from '@/repository/ShareRepository'
 import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
 import {
@@ -35,7 +36,7 @@ export default class ShareService {
     this.categoryRepo = new ShareCategoryRepository()
   }
 
-  /** 创建分享（自动识别平台 + 分类校验） */
+  /** 创建分享（自动识别平台 + 分类校验 + URL 去重） */
   async create(userId: string, data: CreateShareInput) {
     if (!data.title?.trim()) throw new BusinessError('标题不能为空', 400)
     if (!data.url?.trim()) throw new BusinessError('链接不能为空', 400)
@@ -45,12 +46,19 @@ export default class ShareService {
     if (!category) throw new BusinessError('分类不存在', 400)
 
     const platform: SharePlatform = detectPlatform(data.url)
+    const urlHash = createHash('sha256').update(data.url.trim()).digest('hex')
+
+    // 应用层查重：同 urlHash 在未软删状态下唯一（DB 层不加 UNIQUE，paranoid + 软删记录可重复）
+    const ShareModel = seq.models.Share as any
+    const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
+    if (existing) throw new BusinessError('该分享链接已存在，请勿重复发布', 409)
 
     return seq.transaction(async () => {
       return this.shareRepo.create({
         userId,
         title: data.title.trim(),
         url: data.url.trim(),
+        urlHash,
         platform,
         categoryId: data.categoryId,
         description: data.description || null,

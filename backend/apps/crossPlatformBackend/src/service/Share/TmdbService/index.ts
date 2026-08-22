@@ -12,6 +12,24 @@
 
 import axios from 'axios'
 import type { ShareScrapedData } from '@/schema/share/ShareScrapedData'
+import { withRetry } from '@/utils/seo'
+
+/** TMDB 重试配置：仅 5xx / 网络错误重试；429 不重试避免触发配额上限 */
+const tmdbRetryOptions = {
+  maxRetries: 2,
+  initialDelayMs: 800,
+  maxDelayMs: 5000,
+  factor: 4,
+  shouldRetry: (err: unknown) => {
+    const status = (err as any)?.response?.status
+    // 429 / 4xx 不重试；5xx / 网络错 重试
+    if (status && status >= 400 && status < 500) return false
+    return true
+  },
+  onRetry: (attempt: number, err: unknown) => {
+    console.warn(`[TmdbService] 第 ${attempt} 次重试:`, (err as any)?.message)
+  }
+}
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY || ''
 const TMDB_BASE = 'https://api.themoviedb.org/3'
@@ -71,18 +89,18 @@ class TmdbService {
     if (cached !== null) return cached
 
     try {
-      // 1. 搜索电影
-      const movieResult = await this.search(title, 'movie', year)
+      // 1. 搜索电影（含重试）
+      const movieResult = await withRetry(() => this.search(title, 'movie', year), tmdbRetryOptions)
       if (movieResult) {
-        const detail = await this.getMovieDetail(movieResult.id)
+        const detail = await withRetry(() => this.getMovieDetail(movieResult.id), tmdbRetryOptions)
         this.setCache(cacheKey, detail)
         return detail
       }
 
-      // 2. 搜索 TV
-      const tvResult = await this.search(title, 'tv', year)
+      // 2. 搜索 TV（含重试）
+      const tvResult = await withRetry(() => this.search(title, 'tv', year), tmdbRetryOptions)
       if (tvResult) {
-        const detail = await this.getTvDetail(tvResult.id)
+        const detail = await withRetry(() => this.getTvDetail(tvResult.id), tmdbRetryOptions)
         this.setCache(cacheKey, detail)
         return detail
       }
@@ -91,8 +109,8 @@ class TmdbService {
       this.setCache(cacheKey, null, 60 * 60 * 1000) // 1h 短期缓存 null
       return null
     } catch (e: any) {
-      console.error('[TmdbService] scrape 失败:', e?.message)
-      return null
+      console.error('[TmdbService] scrape 重试后仍失败:', e?.message)
+      throw e  // 不再吞错，让 Controller 返 500
     }
   }
 

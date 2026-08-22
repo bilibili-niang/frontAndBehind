@@ -196,7 +196,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **严格分层**：Router → Controller → Service → Repository
 - 禁止在 Router/Controller 写 SQL
 - `services/databaseService.ts` 禁止新增业务逻辑
-- 测试文件：`src/services/.test/*.test.ts`（注意：在源码目录内，不是 `.test/`）
+- 测试文件：`backend/.test/fileManagerServer/unit/{service,scripts}/`（已迁移，原 `src/services/.test/` 废弃）
 
 ### 7.3 响应契约
 
@@ -234,7 +234,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
-- **例外**：fileManagerServer 的测试在 `src/services/.test/`（历史原因）
+- fileManagerServer 已迁至 `backend/.test/fileManagerServer/unit/{service,scripts}/`
 
 ### 9.2 调试输出
 

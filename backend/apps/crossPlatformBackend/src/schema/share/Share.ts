@@ -14,6 +14,7 @@ export interface ShareAttributes {
   userId: string
   title: string
   url: string
+  urlHash: string
   platform: string
   categoryId: string
   description: string | null
@@ -40,7 +41,8 @@ export interface ShareAttributes {
     { fields: ['categoryId'], name: 'idx_share_categoryId' },
     { fields: ['platform'], name: 'idx_share_platform' },
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
-    { fields: ['title'], name: 'idx_share_title' }
+    { fields: ['title'], name: 'idx_share_title' },
+    { fields: ['urlHash'], name: 'idx_share_urlHash' }
   ]
 })
 export default class Share extends Model<ShareAttributes> implements ShareAttributes {
@@ -61,6 +63,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
 
   @Column({ type: DataType.STRING(500), allowNull: false })
   declare url: string
+
+  /** SHA-256(url) 十六进制，用于应用层查重去重。详见 ENG-002。 */
+  @Column({ type: DataType.CHAR(64), allowNull: false, defaultValue: '' })
+  declare urlHash: string
 
   /** 平台枚举：ALIYUN / QUARK / BAIDU / XUNLEI / PAN_115 / LANZOU / PAN_123 / ONEDRIVE / GOOGLE / OTHER */
   @Column({ type: DataType.STRING(20), allowNull: false })
