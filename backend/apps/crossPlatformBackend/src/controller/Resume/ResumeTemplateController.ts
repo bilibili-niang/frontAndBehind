@@ -6,7 +6,7 @@
  */
 
 import { Context } from 'koa'
-import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { ctxBody } from '@behind/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
@@ -68,25 +68,22 @@ class ResumeTemplateController {
     tags: ['简历', '模板'],
     request: { headers: headerParams() }
   })
-  @body('application/json', {
-    type: 'object',
-    required: ['name'],
-    properties: {
-      name: { type: 'string', maxLength: 50 },
-      layout: { type: 'object' },
-      thumbnail: { type: 'string', maxLength: 500 },
-      description: { type: 'string', maxLength: 200 }
-    }
-  })
+  @body(z.object({
+    name: z.string().max(50),
+    layout: z.any().optional(),
+    thumbnail: z.string().max(500).optional(),
+    description: z.string().max(200).optional()
+  }))
   @middlewares([jwtMust, permissionMust('resumeTemplate:create')])
-  async create(ctx: Context, args: ParsedArgs<{ body: any }>) {
+  async create(ctx: Context) {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
         ctx.body = ctxBody({ success: false, code: 401, msg: '未登录', data: null })
         return
       }
-      const tpl = await resumeTemplateService.create(userId, args.body)
+      const data = (ctx as any).parsed?.body || ctx.request.body
+      const tpl = await resumeTemplateService.create(userId, data)
       ctx.body = ctxBody({ success: true, code: 200, msg: '创建成功', data: tpl })
     } catch (e: unknown) {
       const err = e as { message?: string }
@@ -102,25 +99,23 @@ class ResumeTemplateController {
     tags: ['简历', '模板'],
     request: { headers: headerParams() }
   })
-  @body('application/json', {
-    type: 'object',
-    properties: {
-      name: { type: 'string', maxLength: 50 },
-      layout: { type: 'object' },
-      thumbnail: { type: 'string', maxLength: 500 },
-      description: { type: 'string', maxLength: 200 },
-      isActive: { type: 'integer', enum: [0, 1] }
-    }
-  })
+  @body(z.object({
+    name: z.string().max(50).optional(),
+    layout: z.any().optional(),
+    thumbnail: z.string().max(500).optional(),
+    description: z.string().max(200).optional(),
+    isActive: z.number().int().optional()
+  }))
   @middlewares([jwtMust, permissionMust('resumeTemplate:update')])
-  async update(ctx: Context, args: ParsedArgs<{ body: any }>) {
+  async update(ctx: Context) {
     try {
       const id = ctx.params.id
       if (!id) {
         ctx.body = ctxBody({ success: false, code: 400, msg: '缺少模板ID', data: null })
         return
       }
-      const tpl = await resumeTemplateService.update(id.toString(), args.body)
+      const data = (ctx as any).parsed?.body || ctx.request.body
+      const tpl = await resumeTemplateService.update(id.toString(), data)
       ctx.body = ctxBody({ success: true, code: 200, msg: '更新成功', data: tpl })
     } catch (e: unknown) {
       const err = e as { message?: string }
