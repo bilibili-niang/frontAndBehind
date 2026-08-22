@@ -3,24 +3,24 @@
     <div v-if="error" class="response-error">{{ error }}</div>
     <template v-else-if="response">
       <div class="response-meta">
-        <a-tag :color="getStatusColor(response.status)">{{ response.status }} {{ response.statusText }}</a-tag>
+        <ice-tag :color="getStatusColor(response.status)">{{ response.status }} {{ response.statusText }}</ice-tag>
         <span>{{ response.durationMs }} ms</span>
         <span>{{ formatSize(response.sizeBytes) }}</span>
-        <a-tag v-if="response.truncated" color="orange">响应已截断</a-tag>
+        <ice-tag v-if="response.truncated" color="orange">响应已截断</ice-tag>
       </div>
-      <a-tabs v-model:activeKey="activeTab">
-        <a-tab-pane key="body" tab="响应体">
+      <ice-tabs v-model:activeKey="activeTab">
+        <ice-tab-pane key="body" tab="响应体">
           <pre class="response-body">{{ formattedBody }}</pre>
-        </a-tab-pane>
-        <a-tab-pane key="headers" tab="响应 Headers">
+        </ice-tab-pane>
+        <ice-tab-pane key="headers" tab="响应 Headers">
           <div class="response-headers">
             <div v-for="(value, key) in response.headers" :key="key" class="response-header-row">
               <strong>{{ key }}</strong>
               <span>{{ value }}</span>
             </div>
           </div>
-        </a-tab-pane>
-      </a-tabs>
+        </ice-tab-pane>
+      </ice-tabs>
       <Button size="small" @click="copyResponse">复制响应</Button>
     </template>
     <div v-else class="response-empty">选择接口并发送请求后，响应会显示在这里</div>

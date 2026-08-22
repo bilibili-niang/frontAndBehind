@@ -1,4 +1,7 @@
 import Resume from './resume'
+import ResumeTemplate from './resume/ResumeTemplate'
+import ResumeVersion from './resume/ResumeVersion'
+import ResumeAttachment from './resume/ResumeAttachment'
 import User from './user'
 import IllegalRequest from './illegalRequest'
 import Navigation from './navigation'
@@ -18,6 +21,9 @@ const schemas = []
 export {
   schemas,
   Resume,
+  ResumeTemplate,
+  ResumeVersion,
+  ResumeAttachment,
   User,
   IllegalRequest,
   Navigation,

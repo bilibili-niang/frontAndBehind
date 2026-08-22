@@ -8,22 +8,22 @@
     @cancel="handleCancel"
     class="text-record-modal"
   >
-    <a-form layout="vertical">
-      <a-form-item label="标题">
-        <a-input
+    <ice-form layout="vertical">
+      <ice-form-item label="标题">
+        <ice-input
           v-model:value="localDisplayName"
           placeholder="请输入标题"
         />
-      </a-form-item>
+      </ice-form-item>
 
-      <a-form-item label="内容">
-        <a-textarea
+      <ice-form-item label="内容">
+        <ice-textarea
           v-model:value="localContent"
           placeholder="请输入内容"
           :rows="8"
         />
-      </a-form-item>
-    </a-form>
+      </ice-form-item>
+    </ice-form>
 
     <template #footer>
       <Button @click="handleCancel">取消</Button>

@@ -2,12 +2,12 @@
   <div class="clipboard-container">
     <div class="clipboard-header">
       <div class="d-flex align-center gap-2">
-        <a-tag :color="isListening ? 'success' : 'default'">
+        <ice-tag :color="isListening ? 'success' : 'default'">
           <template #icon>
             <span v-if="isListening" class="recording-dot"></span>
           </template>
           {{ isListening ? '监控中' : '已暂停' }}
-        </a-tag>
+        </ice-tag>
         <Button
           v-if="history.length > 0"
           type="text"

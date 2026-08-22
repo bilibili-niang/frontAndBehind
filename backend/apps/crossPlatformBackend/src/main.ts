@@ -71,6 +71,15 @@ async function bootstrap() {
     info('开始数据库自检和初始化...')
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
+
+    // 进程内调度（CRON_ENABLED=false 时跳过，Vercel/开发默认关闭）
+    if (process.env.CRON_ENABLED === 'true') {
+      const { startCrons } = await import('@/service/Cron')
+      startCrons()
+    } else {
+      info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（Vercel Cron 仍负责 SEO 推送）')
+    }
+
     startServer()
   } catch (err) {
     error('数据库自检失败，应用无法启动:', err)

@@ -21,7 +21,7 @@
         <p class="confirm-dialog-message">{{ message }}</p>
 
         <!-- 提示信息 -->
-        <a-alert
+        <ice-alert
           v-if="hint"
           :message="hint"
           :type="hintTypeMap[hintType || 'warning']"

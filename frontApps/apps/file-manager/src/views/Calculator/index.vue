@@ -1,16 +1,16 @@
 <template>
   <div class="calculator-container">
-    <a-row :gutter="16">
-      <a-col :xs="24" :md="16" :lg="12">
-        <a-card class="calculator-card">
+    <ice-row :gutter="16">
+      <ice-col :xs="24" :md="16" :lg="12">
+        <ice-card class="calculator-card">
           <div class="calculator-display">
             <div class="expression">{{ expression }}</div>
             <div class="result">{{ display }}</div>
           </div>
 
           <div class="calculator-buttons">
-            <a-row :gutter="[8, 8]">
-              <a-col v-for="btn in buttons" :key="btn.value" :span="6">
+            <ice-row :gutter="[8, 8]">
+              <ice-col v-for="btn in buttons" :key="btn.value" :span="6">
                 <Button
                   :class="[
                     'calc-btn',
@@ -25,14 +25,14 @@
                 >
                   {{ btn.label }}
                 </Button>
-              </a-col>
-            </a-row>
+              </ice-col>
+            </ice-row>
           </div>
-        </a-card>
-      </a-col>
+        </ice-card>
+      </ice-col>
 
-      <a-col :xs="24" :md="8" :lg="12">
-        <a-card
+      <ice-col :xs="24" :md="8" :lg="12">
+        <ice-card
           class="history-card"
         >
           <template #title>
@@ -57,9 +57,9 @@
             <p class="history-empty-text">暂无计算历史</p>
           </div>
 
-          <a-list v-else :data-source="history" class="history-list">
+          <ice-list v-else :data-source="history" class="history-list">
             <template #renderItem="{ item }">
-              <a-list-item>
+              <ice-list-item>
                 <div class="history-content">
                   <div class="history-time">{{ formatHistoryTime(item.created_at) }}</div>
                   <div class="history-calc">
@@ -76,12 +76,12 @@
                     <DeleteOutlined />
                   </Button>
                 </template>
-              </a-list-item>
+              </ice-list-item>
             </template>
-          </a-list>
-        </a-card>
-      </a-col>
-    </a-row>
+          </ice-list>
+        </ice-card>
+      </ice-col>
+    </ice-row>
 
     <!-- 清空历史确认对话框 -->
     <Modal

@@ -12,35 +12,4 @@
       margin: 0;
     }
   }
-
-  &__table {
-    width: 100%;
-    border-collapse: collapse;
-    background: var(--ice-bg-card);
-    border-radius: var(--ice-radius-md);
-    overflow: hidden;
-    box-shadow: var(--ice-shadow-sm);
-
-    th, td {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--ice-border-color);
-      color: var(--ice-text-primary);
-      font-size: 13px;
-    }
-
-    th {
-      background: var(--ice-bg-base);
-      font-weight: 600;
-      color: var(--ice-text-secondary);
-    }
-
-    code {
-      background: var(--ice-bg-base);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 12px;
-    }
-  }
 }

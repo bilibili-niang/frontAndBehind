@@ -5,7 +5,7 @@
       <header v-if="isElectronEnv" class="app-header">
         <div class="app-header-left">
           <!-- 标签页选择器 -->
-          <a-dropdown :trigger="['click']">
+          <ice-dropdown :trigger="['click']">
             <Button type="text" class="tab-selector-btn">
               <template #icon>
                 <Icon :name="activeTabInfo?.icon || 'folder'" />
@@ -14,16 +14,16 @@
               <DownOutlined />
             </Button>
             <template #overlay>
-              <a-menu v-model:selectedKeys="[activeTab]" @click="handleMenuClick">
-                <a-menu-item v-for="tab in tabOptions" :key="tab.value">
+              <ice-menu v-model:selectedKeys="[activeTab]" @click="handleMenuClick">
+                <ice-menu-item v-for="tab in tabOptions" :key="tab.value">
                   <template #icon>
                     <Icon :name="tab.icon" />
                   </template>
                   {{ tab.label }}
-                </a-menu-item>
-              </a-menu>
+                </ice-menu-item>
+              </ice-menu>
             </template>
-          </a-dropdown>
+          </ice-dropdown>
         </div>
         <div class="app-header-right">
           <Button type="text" @click="toggleTheme" :title="themeStore.themeName">
@@ -36,14 +36,14 @@
 
       <!-- 浏览器模式顶部导航栏 -->
       <nav v-else class="browser-nav-bar">
-        <a-tabs v-model:activeKey="activeTab" class="browser-tabs" @change="handleTabChange">
-          <a-tab-pane v-for="tab in tabOptions" :key="tab.value">
+        <ice-tabs v-model:activeKey="activeTab" class="browser-tabs" @change="handleTabChange">
+          <ice-tab-pane v-for="tab in tabOptions" :key="tab.value">
             <template #tab>
               <Icon :name="tab.icon" />
               {{ tab.label }}
             </template>
-          </a-tab-pane>
-        </a-tabs>
+          </ice-tab-pane>
+        </ice-tabs>
         <Button type="text" @click="toggleTheme" :title="themeStore.themeName" class="theme-toggle-btn">
           <template #icon>
             <component :is="themeIcon" />

@@ -20,16 +20,16 @@
           height="180"
         />
         <div v-else class="qrcode-placeholder">
-          <a-spin size="large" />
+          <ice-spin size="large" />
         </div>
       </div>
 
-      <a-input-group compact class="url-input">
-        <a-input :value="url" readonly style="width: calc(100% - 80px)" />
+      <ice-input-group compact class="url-input">
+        <ice-input :value="url" readonly style="width: calc(100% - 80px)" />
         <Button type="primary" @click="handleCopy">
           复制
         </Button>
-      </a-input-group>
+      </ice-input-group>
 
       <div class="share-info">
         IP: {{ ip }}:{{ port }}

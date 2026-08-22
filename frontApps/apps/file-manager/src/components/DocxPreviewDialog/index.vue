@@ -32,11 +32,11 @@
 
     <div class="preview-content">
       <div v-if="loading" class="loading-container">
-        <a-spin size="large" />
+        <ice-spin size="large" />
         <div class="mt-2">正在加载文档...</div>
       </div>
 
-      <a-result
+      <ice-result
         v-else-if="error"
         status="error"
         title="无法加载文档"

@@ -122,10 +122,46 @@ $ui-switch-bg-hover: var(--ui-switch-bg-hover);
 	--radius-md: 6px;
 	--radius-lg: 8px;
 	--radius-xl: 12px;
+
+	/* 文本色阶：业务 SCSS 已大量引用 var(--ice-text-primary/secondary)，必须定义 */
+	--ice-text-primary: rgba(0, 0, 0, 0.87);
+	--ice-text-secondary: rgba(0, 0, 0, 0.6);
+	--ice-text-tertiary: rgba(0, 0, 0, 0.5);
+	--ice-text-disabled: rgba(0, 0, 0, 0.38);
+
+	/* 间距变量：业务 SCSS 已大量引用 var(--ice-spacing-*)；命名空间固定为 ice 前缀避免与 SCSS 局部 $spacing-* 撞名 */
+	--ice-spacing-xs: 4px;
+	--ice-spacing-sm: 8px;
+	--ice-spacing-md: 12px;
+	--ice-spacing-lg: 16px;
+	--ice-spacing-xl: 24px;
+	--ice-spacing-2xl: 32px;
+	--ice-spacing-3xl: 48px;
+}
+// 暗色模式覆盖：text/spacing 不变（间距与字面灰度无关），色阶按需调整
+:root[theme='dark'],
+[theme='dark'] {
+	--ice-text-primary: rgba(255, 255, 255, 0.87);
+	--ice-text-secondary: rgba(255, 255, 255, 0.6);
+	--ice-text-tertiary: rgba(255, 255, 255, 0.5);
+	--ice-text-disabled: rgba(255, 255, 255, 0.38);
 }
 // SCSS 变量桥接，便于在样式中复用
 $modal-offset-top: var(--ice-modal-offset-top);
 $modal-offset-extra: var(--ice-modal-offset-extra);
+// SCSS 间距桥接到 CSS 变量，保持全局单一真理源
+$spacing-xs: var(--ice-spacing-xs);
+$spacing-sm: var(--ice-spacing-sm);
+$spacing-md: var(--ice-spacing-md);
+$spacing-lg: var(--ice-spacing-lg);
+$spacing-xl: var(--ice-spacing-xl);
+$spacing-2xl: var(--ice-spacing-2xl);
+$spacing-3xl: var(--ice-spacing-3xl);
+// SCSS 文本色桥接
+$ice-text-primary: var(--ice-text-primary);
+$ice-text-secondary: var(--ice-text-secondary);
+$ice-text-tertiary: var(--ice-text-tertiary);
+$ice-text-disabled: var(--ice-text-disabled);
 // 滚动条美化的类名
 .scrollBarBeautification {
 	/* 滚动条美化 */

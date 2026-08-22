@@ -73,7 +73,7 @@
 
         <!-- 加载中 -->
         <div v-if="loading" class="loading-container">
-          <a-spin size="large" />
+          <ice-spin size="large" />
           <span class="mt-2">加载中...</span>
         </div>
 

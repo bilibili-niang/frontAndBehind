@@ -49,8 +49,8 @@ export default defineComponent({
      */
     function renderConfigForm() {
       return (
-        <a-form layout="vertical">
-          <a-form-item label="基础链接">
+        <ice-form layout="vertical">
+          <ice-form-item label="基础链接">
             <Input
               value={baseUrl.value}
               onChange={(e: Event) => {
@@ -59,22 +59,22 @@ export default defineComponent({
               placeholder="http://172.19.102.166:8000/#/indexApp"
               autocomplete="url"
             />
-          </a-form-item>
+          </ice-form-item>
           
-          <a-form-item>
-            <a-switch
+          <ice-form-item>
+            <ice-switch
               checked={appendTime.value}
               onUpdate:checked={(val: boolean) => {
                 appendTime.value = val
               }}
             />
             <span class="ml-2">拼接时间参数</span>
-          </a-form-item>
+          </ice-form-item>
           
-          <a-row gutter={8}>
-            <a-col span={12}>
-              <a-form-item label="二维码大小(px)">
-                <a-input-number
+          <ice-row gutter={8}>
+            <ice-col span={12}>
+              <ice-form-item label="二维码大小(px)">
+                <ice-input-number
                   value={qrSize.value}
                   onUpdate:value={(val: number) => {
                     qrSize.value = val
@@ -83,33 +83,33 @@ export default defineComponent({
                   max={1000}
                   class="w-full"
                 />
-              </a-form-item>
-            </a-col>
-            <a-col span={12}>
-              <a-form-item label="纠错级别">
-                <a-select
+              </ice-form-item>
+            </ice-col>
+            <ice-col span={12}>
+              <ice-form-item label="纠错级别">
+                <ice-select
                   value={errorCorrectionLevel.value}
                   onUpdate:value={(val: string) => {
                     errorCorrectionLevel.value = val
                   }}
                 >
-                  <a-select-option value="L">低
+                  <ice-select-option value="L">低
                     (L)
-                  </a-select-option>
-                  <a-select-option value="M">中
+                  </ice-select-option>
+                  <ice-select-option value="M">中
                     (M)
-                  </a-select-option>
-                  <a-select-option value="Q">高
+                  </ice-select-option>
+                  <ice-select-option value="Q">高
                     (Q)
-                  </a-select-option>
-                  <a-select-option value="H">最高
+                  </ice-select-option>
+                  <ice-select-option value="H">最高
                     (H)
-                  </a-select-option>
-                </a-select>
-              </a-form-item>
-            </a-col>
-          </a-row>
-        </a-form>
+                  </ice-select-option>
+                </ice-select>
+              </ice-form-item>
+            </ice-col>
+          </ice-row>
+        </ice-form>
       )
     }
     
@@ -170,7 +170,7 @@ export default defineComponent({
       if (!errorMessage.value) return null
       
       return (
-        <a-alert
+        <ice-alert
           type="error"
           show-icon
           closable
@@ -188,7 +188,7 @@ export default defineComponent({
      */
     function renderActionButtons() {
       return (
-        <a-space class="mt-3">
+        <ice-space class="mt-3">
           <Button
             type="primary"
             loading={isLoading.value}
@@ -203,7 +203,7 @@ export default defineComponent({
             <DownloadOutlined/>
             下载二维码
           </Button>
-        </a-space>
+        </ice-space>
       )
     }
     
@@ -234,7 +234,7 @@ export default defineComponent({
      */
     function renderHistoryItem(item: QrCodeHistoryItem) {
       return (
-        <a-list-item
+        <ice-list-item
           v-slots={{
             actions: () => (
               <>
@@ -272,7 +272,7 @@ export default defineComponent({
               {item.generated_url}
             </div>
           </div>
-        </a-list-item>
+        </ice-list-item>
       )
     }
     
@@ -281,7 +281,7 @@ export default defineComponent({
      */
     function renderHistory() {
       return (
-        <a-card
+        <ice-card
           class="history-card"
           title={renderHistoryTitle()}
         >
@@ -293,7 +293,7 @@ export default defineComponent({
                 class="history-empty-text">暂无生成历史</p>
             </div>
           ) : (
-            <a-list
+            <ice-list
               data-source={history.value}
               class="history-list"
               v-slots={{
@@ -303,7 +303,7 @@ export default defineComponent({
               }}
             />
           )}
-        </a-card>
+        </ice-card>
       )
     }
     
@@ -312,7 +312,7 @@ export default defineComponent({
      */
     function renderClearDialog() {
       return (
-        <a-modal
+        <ice-modal
           open={showClearDialog.value}
           title="确认清空"
           footer={null}
@@ -332,29 +332,29 @@ export default defineComponent({
               清空
             </Button>
           </div>
-        </a-modal>
+        </ice-modal>
       )
     }
     
     return () => (
       <div class="qr-code-generator">
-        <a-row gutter={[16, 16]}>
+        <ice-row gutter={[16, 16]}>
           {/* 左侧：配置和预览 */}
-          <a-col xs={24} md={12} lg={10}>
-            <a-card class="qr-card">
+          <ice-col xs={24} md={12} lg={10}>
+            <ice-card class="qr-card">
               {renderConfigForm()}
               {renderQrPreview()}
               {renderGeneratedUrl()}
               {renderErrorAlert()}
-            </a-card>
+            </ice-card>
             {renderActionButtons()}
-          </a-col>
+          </ice-col>
           
           {/* 右侧：历史记录 */}
-          <a-col xs={24} md={12} lg={14} class="col-right">
+          <ice-col xs={24} md={12} lg={14} class="col-right">
             {renderHistory()}
-          </a-col>
-        </a-row>
+          </ice-col>
+        </ice-row>
         {renderClearDialog()}
       </div>
     )

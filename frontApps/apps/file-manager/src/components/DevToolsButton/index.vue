@@ -5,35 +5,35 @@
     :style="{ left: position.x + 'px', top: position.y + 'px' }"
     @mousedown="onDragStart"
   >
-    <a-dropdown :trigger="['click']" placement="topRight">
+    <ice-dropdown :trigger="['click']" placement="topRight">
       <template #overlay>
-          <a-menu @click="handleMenuClick">
-          <a-menu-item key="logs-open">
+          <ice-menu @click="handleMenuClick">
+          <ice-menu-item key="logs-open">
             <template #icon>
               <Icon name="search" />
             </template>
             查看错误日志
-          </a-menu-item>
-          <a-menu-item key="logs-toggle">
+          </ice-menu-item>
+          <ice-menu-item key="logs-toggle">
             <template #icon>
               <Icon :name="isRecording ? 'pause' : 'play'" />
             </template>
             {{ isRecording ? '停止记录' : '开始记录' }}
-          </a-menu-item>
-          <a-menu-item key="clear">
+          </ice-menu-item>
+          <ice-menu-item key="clear">
             <template #icon>
               <Icon name="delete" />
             </template>
             清空日志
-          </a-menu-item>
-        </a-menu>
+          </ice-menu-item>
+        </ice-menu>
       </template>
       <Button type="primary" shape="circle" class="dev-tools-trigger">
         <template #icon>
           <BugOutlined />
         </template>
       </Button>
-    </a-dropdown>
+    </ice-dropdown>
 
   </div>
 </template>

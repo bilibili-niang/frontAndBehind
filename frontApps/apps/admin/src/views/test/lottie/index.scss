@@ -17,7 +17,7 @@
 
   &__subtitle {
     font-size: $size-font-base;
-    color: rgba(var(--v-theme-on-surface), 0.6);
+    color: var(--color-text-secondary);
     margin-top: $spacing-xs;
   }
 
@@ -38,7 +38,7 @@
     align-items: center;
     justify-content: center;
     min-height: 180px;
-    background: rgba(var(--v-theme-on-surface), 0.03);
+    background: var(--ice-color-bg-300);
     border-radius: 12px;
     margin-bottom: $spacing-md;
   }
@@ -49,7 +49,7 @@
     justify-content: center;
     width: 100%;
     height: 150px;
-    color: rgba(var(--v-theme-on-surface), 0.38);
+    color: var(--color-text-disabled);
     font-size: 13px;
   }
 
@@ -70,7 +70,7 @@
     justify-content: center;
     width: 240px;
     height: 240px;
-    background: rgba(var(--v-theme-on-surface), 0.03);
+    background: var(--ice-color-bg-300);
     border-radius: 16px;
     flex-shrink: 0;
   }

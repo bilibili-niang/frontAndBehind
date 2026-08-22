@@ -11,11 +11,11 @@
   >
     <div class="welcome-wizard">
       <!-- 步骤条 -->
-      <a-steps :current="currentStep - 1" class="wizard-steps" size="small">
-        <a-step title="欢迎" />
-        <a-step title="数据库配置" />
-        <a-step title="完成" />
-      </a-steps>
+      <ice-steps :current="currentStep - 1" class="wizard-steps" size="small">
+        <ice-step title="欢迎" />
+        <ice-step title="数据库配置" />
+        <ice-step title="完成" />
+      </ice-steps>
 
       <!-- 步骤内容 -->
       <div class="wizard-content">
@@ -43,27 +43,27 @@
             请配置 MySQL 数据库连接信息，用于存储文件索引数据。
           </p>
 
-          <a-card class="config-form" :bordered="false">
-            <a-form layout="vertical">
-              <a-form-item label="主机" :rules="[{ required: true, message: '请输入主机地址' }]">
-                <a-input v-model:value="config.host" placeholder="localhost" />
-              </a-form-item>
+          <ice-card class="config-form" :bordered="false">
+            <ice-form layout="vertical">
+              <ice-form-item label="主机" :rules="[{ required: true, message: '请输入主机地址' }]">
+                <ice-input v-model:value="config.host" placeholder="localhost" />
+              </ice-form-item>
 
-              <a-form-item label="端口" :rules="[{ required: true, message: '请输入端口号' }]">
-                <a-input-number v-model:value="config.port" :min="1" :max="65535" style="width: 100%" />
-              </a-form-item>
+              <ice-form-item label="端口" :rules="[{ required: true, message: '请输入端口号' }]">
+                <ice-input-number v-model:value="config.port" :min="1" :max="65535" style="width: 100%" />
+              </ice-form-item>
 
-              <a-form-item label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
-                <a-input v-model:value="config.username" placeholder="root" />
-              </a-form-item>
+              <ice-form-item label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
+                <ice-input v-model:value="config.username" placeholder="root" />
+              </ice-form-item>
 
-              <a-form-item label="密码">
-                <a-input-password v-model:value="config.password" placeholder="请输入密码" />
-              </a-form-item>
+              <ice-form-item label="密码">
+                <ice-input-password v-model:value="config.password" placeholder="请输入密码" />
+              </ice-form-item>
 
-              <a-form-item label="数据库" :rules="[{ required: true, message: '请输入数据库名' }]">
-                <a-input v-model:value="config.database" placeholder="superutils_file_manager" />
-              </a-form-item>
+              <ice-form-item label="数据库" :rules="[{ required: true, message: '请输入数据库名' }]">
+                <ice-input v-model:value="config.database" placeholder="superutils_file_manager" />
+              </ice-form-item>
 
               <Button
                 type="default"
@@ -77,8 +77,8 @@
                 </template>
                 测试连接
               </Button>
-            </a-form>
-          </a-card>
+            </ice-form>
+          </ice-card>
 
           <div class="step-actions">
             <Button @click="prevStep">返回</Button>
@@ -103,7 +103,7 @@
           <p class="welcome-hint mb-4">
             现在你可以开始使用 SuperUtils 搜索文件了。
           </p>
-          <a-alert
+          <ice-alert
             type="info"
             show-icon
             class="mb-4"
@@ -111,7 +111,7 @@
             <template #message>
               <span>提示：首次使用建议先进行文件索引，这样才能搜索到文件。</span>
             </template>
-          </a-alert>
+          </ice-alert>
           <Button type="primary" size="large" @click="finish">
             开始使用
             <RocketOutlined />

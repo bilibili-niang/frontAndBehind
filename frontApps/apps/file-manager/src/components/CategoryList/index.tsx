@@ -181,7 +181,7 @@ export default defineComponent({
 
     return () => (
       <div class="category-list">
-        <a-menu
+        <ice-menu
           selectedKeys={[props.modelValue]}
           onClick={handleMenuClick}
           class="category-menu"
