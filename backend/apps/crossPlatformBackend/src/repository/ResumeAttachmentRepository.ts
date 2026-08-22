@@ -12,6 +12,13 @@ export class ResumeAttachmentRepository extends BaseRepository<ResumeAttachment>
       order: [['createdAt', 'DESC']]
     })
   }
+
+  /**
+   * 删除附件
+   */
+  async delete(id: string): Promise<number> {
+    return await this.deleteById(id)
+  }
 }
 
 export const resumeAttachmentRepository = new ResumeAttachmentRepository()

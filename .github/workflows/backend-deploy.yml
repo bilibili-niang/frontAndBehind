@@ -13,6 +13,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            backend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Build shared packages
+        run: pnpm build:packages
+
+      - name: Build backend
+        run: pnpm adminBackend:build
+
       - name: Deploy backend to server
         uses: appleboy/scp-action@v0.1.7
         with:

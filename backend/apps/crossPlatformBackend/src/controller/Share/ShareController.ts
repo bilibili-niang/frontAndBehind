@@ -109,6 +109,11 @@ class ShareController {
       ctx.body = ctxBody({ success: false, code: 500, msg: e?.message || '查询失败', data: null })
     }
   }
+
+  /** 发布分享（自动识别平台） */
+  @routeConfig({
+    method: 'post',
+    path: '/share/create',
     summary: '发布分享（自动识别平台）',
     tags: ['资源分享']
   })
