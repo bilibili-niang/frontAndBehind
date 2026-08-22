@@ -32,9 +32,11 @@ jobs:
         run: pnpm install --frozen-lockfile=false
 
       - name: Build shared packages
+        working-directory: backend
         run: pnpm build:packages
 
       - name: Build backend
+        working-directory: backend
         run: pnpm adminBackend:build
 
       - name: Deploy backend to server
