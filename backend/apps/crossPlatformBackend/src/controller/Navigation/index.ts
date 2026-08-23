@@ -1,6 +1,6 @@
 ﻿import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { navigationService } from '@/service/NavigationService'
 import {

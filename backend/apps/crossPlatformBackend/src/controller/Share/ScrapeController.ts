@@ -7,7 +7,7 @@
 
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { tmdbService } from '@/service/Share/TmdbService'
 import { jwtMust } from '@/middleware'
 import { getErrorMessage } from '@/types/controller'

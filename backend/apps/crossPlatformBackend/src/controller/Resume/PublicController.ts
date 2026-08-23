@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { resumeRepository } from '@/repository/ResumeRepository'
 import {
   IResumePublicListQuery,

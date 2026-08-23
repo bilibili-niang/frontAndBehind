@@ -6,8 +6,13 @@ export { formatError, FormattedError, ZodIssue, ErrorInput, ErrorCode, BusinessE
 
 // response - 从 @behind/utils + 保留 ctxBody 兼容
 export { successResponse, errorResponse, paginationResponse, BaseResponse, SuccessResponse, ErrorResponse } from '@behind/utils'
-import { successResponse } from '@behind/utils'
-export const ctxBody = (body: any) => successResponse(body.data ?? null, body.msg, body.code)
+import { successResponse, errorResponse } from '@behind/utils'
+export const ctxBody = (body: any) => {
+  if (body.success === false) {
+    return errorResponse(body.msg || '操作失败', body.code ?? 500, body.data ?? null)
+  }
+  return successResponse(body.data ?? null, body.msg, body.code)
+}
 
 // jwt - 从 @behind/utils
 export { jwtEncryption, jwtDecryption, jwtDecrypt as jwtDecrypt, JwtPayload } from '@behind/utils'
