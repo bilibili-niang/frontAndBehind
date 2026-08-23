@@ -1,7 +1,6 @@
 /* eslint-disable */
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 import useLogin from '../hooks/useLogin'
-import { router } from '../../lib'
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
@@ -97,13 +96,14 @@ const request: AxiosInstance = axios.create({
 //   }
 // }
 
-const err = (error: AxiosError & { config?: any }) => {
+const err = async (error: AxiosError & { config?: any }) => {
   if (error.response?.status === 401) {
     // silent401：静默处理 401，不弹登录框、不重定向（用于启动时验证 token 等场景）
     if (!error.config?.silent401) {
       // 拦截登录
       useLogin()
-      // 回到登录页
+      // 延迟加载路由，避免 core 入口初始化时形成循环依赖
+      const { default: router } = await import('../router')
       router.replace('/login')
     }
   }
