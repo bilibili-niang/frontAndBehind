@@ -114,6 +114,9 @@ _bmad-output/
 .tern-port
 
 # ---------- 项目特定规则 ----------
+# crossPlatformBackend: 正式环境配置，仅保留在部署服务器
+backend/apps/crossPlatformBackend/.env.production
+
 # file-manager-server: 本地数据库与缩略图
 backend/apps/fileManagerServer/src/data/superutils.db
 backend/apps/fileManagerServer/.thumbnails/
