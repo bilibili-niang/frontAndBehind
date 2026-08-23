@@ -16,6 +16,15 @@ type MenuNode = RouteRecordRaw & {
   }
 }
 
+const normalizeMenuTitle = (title?: string) => {
+  if (!title) return title
+  return title
+    .replace(/\s*-\s*Fight4Beauty\s*$/i, '')
+    .replace(/\s*-\s*Fight4Beauty\s*/ig, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 const MenuNode = defineComponent({
   name: 'BasicLayoutMenuNode',
   props: {
@@ -78,7 +87,7 @@ const MenuNode = defineComponent({
             ) : (
               <span style={indentStyle.value}></span>
             )}
-            <div class="menu-node__title">{props.node.meta?.title ?? props.node.name}</div>
+            <div class="menu-node__title">{normalizeMenuTitle(props.node.meta?.title) ?? props.node.name}</div>
             {hasChildren.value && (
               <div class={['menu-node__folder', !isFold.value && '--active']}>
                 <Icon name="right-solid"></Icon>

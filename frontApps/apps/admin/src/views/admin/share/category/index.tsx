@@ -2,16 +2,28 @@
  * Admin Share Category Management
  *
  * Story: 5.3-category-management
- * 列表：useSearchTable（skill: use-search-table-modal）
- * 表单：Modal + Form（项目标准 Modal 用法）
+ * 列表与 CRUD：useSearchTable + useCrud
  */
 
-import { defineComponent, ref } from 'vue'
-import { Input, Button, Modal, Form, message } from '@pkg/ui'
-import { useSearchTable } from '@pkg/core'
-import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory } from '@/api/share'
+import { defineComponent } from 'vue'
+import { Button } from '@pkg/ui'
+import { useCrud, useSearchTable, useTableAction } from '@pkg/core'
+import {
+  adminCreateCategory,
+  adminUpdateCategory,
+  adminDeleteCategory
+} from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
+
+interface CategoryRecord {
+  id: string
+  name: string
+  slug: string
+  icon: string
+  order: number
+  description: string | null
+}
 
 export const routeMeta: RouteMeta = {
   title: '分类管理',
@@ -24,56 +36,69 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'AdminShareCategory',
   setup() {
-    const showModal = ref(false)
-    const editing = ref<any>(null)
-    const form = ref({ name: '', slug: '', icon: '', order: 0, description: '' })
-    let listRefresh: (() => void) | null = null
-
-    const handleAdd = () => {
-      editing.value = null
-      form.value = { name: '', slug: '', icon: '', order: 0, description: '' }
-      showModal.value = true
-    }
-
-    const handleEdit = (record: any) => {
-      editing.value = record
-      form.value = { name: record.name, slug: record.slug, icon: record.icon, order: record.order, description: record.description || '' }
-      showModal.value = true
-    }
-
-    const handleSave = async () => {
-      if (!form.value.name?.trim() || !form.value.slug?.trim()) {
-        return message.warning('名称和 slug 必填')
-      }
-      const res = editing.value
-        ? await adminUpdateCategory(editing.value.id, form.value)
-        : await adminCreateCategory(form.value)
-      if (res.success) {
-        message.success(editing.value ? '更新成功' : '创建成功')
-        showModal.value = false
-        listRefresh?.()
-      }
-    }
-
-    const handleDelete = (record: any) => {
-      Modal.confirm({
-        title: '确认删除',
-        content: `确定要删除分类「${record.name}」吗？`,
-        onOk: async () => {
-          const res = await adminDeleteCategory(record.id)
-          if (res.success) {
-            message.success('已删除')
-            listRefresh?.()
+    const { onCreate, onUpdate, onRemove } = useCrud<CategoryRecord>({
+      title: '分类',
+      createTitle: '新增分类',
+      updateTitle: '编辑分类',
+      defaultValue: () => ({
+        id: '',
+        name: '',
+        slug: '',
+        icon: '',
+        order: 0,
+        description: ''
+      }),
+      schema: {
+        type: 'object',
+        properties: {
+          name: {
+            title: '名称',
+            type: 'string',
+            required: true,
+            config: { placeholder: '如：电影' }
+          },
+          slug: {
+            title: 'Slug',
+            type: 'string',
+            required: true,
+            config: { placeholder: '如：movie' }
+          },
+          icon: {
+            title: '图标',
+            type: 'string',
+            required: true,
+            config: { placeholder: 'icon-park 图标名' }
+          },
+          order: {
+            title: '排序',
+            type: 'number',
+            config: { placeholder: '请输入排序值' }
+          },
+          description: {
+            title: '描述',
+            type: 'string',
+            widget: 'textarea',
+            config: { placeholder: '请输入分类描述', rows: 3 }
           }
-        }
-      })
-    }
+        },
+        required: ['name', 'slug', 'icon']
+      },
+      onCreate: (value) => adminCreateCategory(value),
+      onCreateSuccess: () => refresh(),
+      onUpdate: (value) => adminUpdateCategory(value.id, value),
+      onUpdateSuccess: () => refresh()
+    })
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-category-list',
       title: '分类管理',
       className: 'admin-share-category',
-      requestURL: '/admin/share/category/list',
+      requestURL: '/api/admin/share/category/list',
+      toolbar: (
+        <Button type="primary" onClick={() => onCreate()}>
+          + 新增分类
+        </Button>
+      ),
       table: {
         columns: [
           { dataIndex: 'icon', title: '图标', width: 80 },
@@ -86,49 +111,30 @@ export default defineComponent({
             title: '操作',
             width: 160,
             fixed: 'right',
-            customRender: ({ record }: any) => (
-              <>
-                <Button size="small" onClick={() => handleEdit(record)}>编辑</Button>
-                <Button size="small" danger onClick={() => handleDelete(record)}>删除</Button>
-              </>
-            )
+            customRender: ({ record }: { record: CategoryRecord }) =>
+              useTableAction({
+                list: [
+                  {
+                    title: '编辑',
+                    type: 'default',
+                    onClick: () => onUpdate(record)
+                  },
+                  {
+                    title: '删除',
+                    type: 'danger',
+                    onClick: () =>
+                      onRemove(
+                        () => adminDeleteCategory(record.id),
+                        () => refresh()
+                      )
+                  }
+                ]
+              })
           }
         ]
       }
     } as any)
-    listRefresh = refresh
 
-    return () => (
-      <div>
-        <div class="admin-share-category__header">
-          <Button type="primary" onClick={handleAdd}>+ 新增分类</Button>
-        </div>
-        <Table />
-
-        <Modal
-          v-model={[showModal.value, 'visible']}
-          title={editing.value ? '编辑分类' : '新增分类'}
-          onOk={handleSave}
-        >
-          <Form layout="vertical">
-            <Form.Item label="名称">
-              <Input v-model={form.value.name} placeholder="如：电影" />
-            </Form.Item>
-            <Form.Item label="Slug">
-              <Input v-model={form.value.slug} placeholder="如：movie" />
-            </Form.Item>
-            <Form.Item label="图标">
-              <Input v-model={form.value.icon} placeholder="icon-park 图标名" />
-            </Form.Item>
-            <Form.Item label="排序">
-              <Input v-model={form.value.order} type="number" />
-            </Form.Item>
-            <Form.Item label="描述">
-              <Input v-model={form.value.description} type="textarea" />
-            </Form.Item>
-          </Form>
-        </Modal>
-      </div>
-    )
+    return () => <Table />
   }
 })

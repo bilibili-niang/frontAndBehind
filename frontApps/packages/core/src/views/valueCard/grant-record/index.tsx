@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
-import { useAppStore, useSearchTable, useTableAction } from '@pkg/core'
+import useAppStore from '../../../../stores/app'
+import { useSearchTable, useTableAction } from '../../../../components/search-table'
 import { moneyToYuan } from '@pkg/utils'
 import {} from '../../../api/valueCard'
 import { Button } from '@pkg/ui'

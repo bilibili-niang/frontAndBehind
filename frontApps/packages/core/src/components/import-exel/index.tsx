@@ -1,7 +1,7 @@
 // 导入表单文件
 import DownloadFileRender from '../downloadFileRender/index'
 import FileUploader from '../file-uploader/index'
-import { useModal } from '@pkg/core'
+import useModal from '../../hooks/useModal'
 import { ref } from 'vue'
 
 /*

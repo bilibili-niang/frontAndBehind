@@ -2,7 +2,7 @@
 import './index.scss'
 import { defineComponent } from 'vue'
 import { Icon, message } from '@pkg/ui'
-import { downloadFile } from '@pkg/core'
+import { downloadFile } from '../../utils/download'
 
 /*
  * @param item: string 文件地址
