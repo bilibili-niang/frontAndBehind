@@ -6,8 +6,8 @@
  */
 
 import { defineComponent } from 'vue'
-import { Button, Tag } from '@pkg/ui'
-import { useSearchTable } from '@pkg/core'
+import { Tag } from '@pkg/ui'
+import { useSearchTable, useTableAction } from '@pkg/core'
 import { adminHandleReport } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -35,7 +35,7 @@ export default defineComponent({
       key: 'admin-share-report-list',
       title: '举报队列',
       className: 'admin-share-report',
-      requestURL: '/admin/share/report/pending',
+      requestURL: '/api/admin/share/report/pending',
       table: {
         columns: [
           { dataIndex: 'shareId', title: '分享 ID', width: 160 },
@@ -64,21 +64,26 @@ export default defineComponent({
             title: '操作',
             width: 200,
             fixed: 'right',
-            customRender: ({ record }: any) => (
-              <>
-                <Button size="small" type="primary" onClick={() => handleAction(record, 'handled')}>
-                  已处理
-                </Button>
-                <Button size="small" onClick={() => handleAction(record, 'ignored')}>
-                  忽略
-                </Button>
-              </>
-            )
+            customRender: ({ record }: any) =>
+              useTableAction({
+                list: [
+                  {
+                    title: '已处理',
+                    type: 'default',
+                    onClick: () => handleAction(record, 'handled')
+                  },
+                  {
+                    title: '忽略',
+                    type: 'danger',
+                    onClick: () => handleAction(record, 'ignored')
+                  }
+                ]
+              })
           }
         ]
       }
     } as any)
 
-    return () => <Table />
+    return () => <Table class="admin-share-report" />
   }
 })

@@ -1,4 +1,4 @@
-import { request } from '@pkg/core'
+import request from './request'
 
 // 删除指定路由/按钮权限
 export const $removeRolePermission = (id: string) => {

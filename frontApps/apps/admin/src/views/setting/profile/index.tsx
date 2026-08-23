@@ -9,9 +9,9 @@ import defaultAvatar from '@pkg/core/src/assets/default-avatar.svg'
 import './style.scss'
 
 export const routeMeta: RouteMeta = {
-  title: '账号设置 - Fight4Beauty',
+  title: '账号设置',
   description: '管理你的个人信息、头像、密码等账号安全设置。',
-  keywords: ['账号设置', '个人信息', '密码修改', 'Fight4Beauty'],
+  keywords: ['账号设置', '个人信息', '密码修改'],
   order: 98,
   hideInMenu: true,
 }

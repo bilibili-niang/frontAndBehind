@@ -192,8 +192,8 @@
 
 [theme="light"], [data-theme="light"], :root[data-theme="light"] {
 	.st-filter-btn {
-		.ice-icon { color: var(--ice-color-bg-300); }
-		svg { fill: var(--ice-color-primary); }
+		.ice-icon { color: currentColor; }
+		svg { fill: currentColor; }
 	}
 }
 

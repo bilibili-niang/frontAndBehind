@@ -1,7 +1,9 @@
 // 账号管理（权限管理 → 账号管理）
 // 操作列全部通过 useCrud 暴露的 onCreate / onUpdate / onToggleStatus / onRemove 调用
-import { defineComponent } from 'vue'
-import { useSearchTable, useTableAction, useCrud, useModal } from '@pkg/core'
+import { defineComponent, ref } from 'vue'
+import useCrud from '../../../hooks/useCrud'
+import useModal from '../../../hooks/useModal'
+import { useSearchTable, useTableAction } from '../../../components/search-table'
 import { Button, Tag, Input, message } from '@pkg/ui'
 import {
   $accountCreate,
@@ -11,7 +13,6 @@ import {
   $accountResetPassword
 } from '../../../api/account'
 import { COMMON_STATUS_ON, COMMON_STATUS_OFF } from '../../../constants'
-import { ref } from 'vue'
 import './index.scss'
 
 interface AccountRecord {

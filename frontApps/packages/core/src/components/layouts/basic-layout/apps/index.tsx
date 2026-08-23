@@ -6,6 +6,15 @@ import useAppStore from '../../../../stores/app'
 import { storeToRefs } from 'pinia'
 import { LOGO_URL } from '@pkg/config'
 
+const normalizeMenuTitle = (title?: string) => {
+  if (!title) return ''
+  return title
+    .replace(/\s*-\s*Fight4Beauty\s*$/i, '')
+    .replace(/\s*-\s*Fight4Beauty\s*/ig, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export default defineComponent({
   setup() {
     const basicLayoutStore = useBasicLayoutStore()
@@ -37,7 +46,7 @@ export default defineComponent({
               <div class={['basic-layout__app-item clickable', isActive && '--active']} onClick={() => useClick(item)}>
                 <img src={logo} draggable={false} />
                 <strong>
-                  {item.customName || item.title}
+                  {normalizeMenuTitle(item.customName || item.title)}
                   {hasChildren && <Icon name={placement.value === 'rightTop' ? 'right' : 'down'}></Icon>}
                 </strong>
               </div>

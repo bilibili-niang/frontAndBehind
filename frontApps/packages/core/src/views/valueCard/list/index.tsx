@@ -1,6 +1,7 @@
 // 储值卡列表
 import { defineComponent, onMounted, ref } from 'vue'
-import { CommonSelectorPropsDefine, useSearchTable, useTableImages } from '@pkg/core'
+import CommonSelectorPropsDefine from '../../../../hooks/useCommonSelector'
+import { useSearchTable, useTableImages } from '../../../../components/search-table'
 import { Button, Switch } from '@pkg/ui'
 import { COMMON_STATUS_ON, COMMON_STATUS_OPTIONS } from '@pkg/config'
 import {} from '../../../api/valueCard'

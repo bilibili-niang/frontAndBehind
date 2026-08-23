@@ -10,7 +10,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 
 export const routeMeta: RouteMeta = {
   title: '资源分享',
-  icon: 'Share',
+  icon: 'analysis',
   order: 5,
   requiresAuth: true,
   hideInMenu: true

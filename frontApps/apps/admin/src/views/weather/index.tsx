@@ -206,9 +206,9 @@ export default defineComponent({
 })
 
 export const routeMeta: RouteMeta = {
-  title: '实时天气预报 - Fight4Beauty',
-  description: '查看全国各大城市实时天气预报、温度、风力、空气质量等信息， Fight4Beauty 为你提供精准的天气服务。',
-  keywords: ['天气预报', '实时天气', '温度', '空气质量', 'Fight4Beauty'],
+  title: '实时天气预报',
+  description: '查看全国各大城市实时天气预报、温度、风力、空气质量等信息，提供精准的天气服务。',
+  keywords: ['天气预报', '实时天气', '温度', '空气质量'],
   icon: 'trend-two',
   order: 50,
   requiresAuth: false,

@@ -396,9 +396,9 @@ export default defineComponent({
 })
 
 export const routeMeta: RouteMeta = {
-  title: '节假日计算 - Fight4Beauty',
+  title: '节假日计算',
   description: '计算距离节假日的天数，查看全年放假安排',
-  keywords: ['节假日', '放假', '调休', 'Fight4Beauty'],
+  keywords: ['节假日', '放假', '调休'],
   icon: 'calendar',
   order: 50,
   requiresAuth: false,

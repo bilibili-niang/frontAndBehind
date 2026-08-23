@@ -37,6 +37,8 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 - [ ] **无 `h()` 函数**渲染 DOM
 - [ ] **无 emoji 图标**
 - [ ] **使用 `useTableAction`**，按钮 `icon + 文字` 或仅 `icon`
+- [ ] 标准新增/编辑/删除使用 `useCrud`，新增按钮位于 `useSearchTable.toolbar`
+- [ ] 表单字段和必填规则定义在 `useCrud.schema`，无手写 `Modal + Form + ref`
 - [ ] 单文件 < 1000 行（> 1000 强制抽组件）
 
 ### C. SearchTable 列表

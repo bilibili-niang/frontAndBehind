@@ -6,8 +6,8 @@
  */
 
 import { defineComponent } from 'vue'
-import { Button, Tag, message } from '@pkg/ui'
-import { useSearchTable } from '@pkg/core'
+import { Tag } from '@pkg/ui'
+import { useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
 import { adminRemoveShare, adminRestoreShare } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -33,26 +33,20 @@ export default defineComponent({
     const store = useShareStore()
 
     const handleRemove = async (record: any) => {
-      const res = await adminRemoveShare(record.id)
-      if (res.success) {
-        message.success('已强制下架')
-        refresh()
-      }
+      await adminRemoveShare(record.id)
+      refresh()
     }
 
     const handleRestore = async (record: any) => {
-      const res = await adminRestoreShare(record.id)
-      if (res.success) {
-        message.success('已恢复')
-        refresh()
-      }
+      await adminRestoreShare(record.id)
+      refresh()
     }
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-list',
       title: '分享管理',
       className: 'admin-share-list',
-      requestURL: '/admin/share/list',
+      requestURL: '/api/admin/share/list',
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: false, flex: 4 },
@@ -135,11 +129,14 @@ export default defineComponent({
             title: '操作',
             width: 120,
             fixed: 'right',
-            customRender: ({ record }: any) => (
-              record.status === 0
-                ? <Button size="small" danger onClick={() => handleRemove(record)}>下架</Button>
-                : <Button size="small" type="primary" onClick={() => handleRestore(record)}>恢复</Button>
-            )
+            customRender: ({ record }: any) =>
+              useTableAction({
+                list: [
+                  record.status === 0
+                    ? { title: '下架', type: 'danger', onClick: () => handleRemove(record) }
+                    : { title: '恢复', type: 'default', onClick: () => handleRestore(record) }
+                ]
+              })
           }
         ]
       }

@@ -5,9 +5,9 @@ import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
-  title: '无权访问 - Fight4Beauty',
+  title: '无权访问',
   description: '抱歉，你没有权限访问此页面。请联系管理员获取相应权限。',
-  keywords: ['403', '无权访问', '权限不足', 'Fight4Beauty'],
+  keywords: ['403', '无权访问', '权限不足'],
   requiresAuth: false,
   hideInMenu: true,
   order: 0

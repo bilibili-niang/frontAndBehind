@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { Modal, Tree } from '@pkg/ui'
-import { request } from '@pkg/core'
+import request from "../../../api/request";
 import { reqResolve } from '@pkg/utils'
 import { type Permission } from '../../../api/permission'
 import './modal-permission.scss'

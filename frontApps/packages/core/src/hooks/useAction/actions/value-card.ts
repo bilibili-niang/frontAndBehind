@@ -1,4 +1,5 @@
-import { defineAction, useCommonSelector } from '@pkg/core'
+import { defineAction } from '../utils'
+import useCommonSelector from '../../../hooks/useCommonSelector'
 import ValueCardList from '../../../views/valueCard/list'
 
 const ValueCardSelector = useCommonSelector({
