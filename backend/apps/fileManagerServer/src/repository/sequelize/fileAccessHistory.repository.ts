@@ -39,7 +39,6 @@ export class FileAccessHistorySequelizeRepository extends BaseSequelizeRepositor
   }
 
   async create(data: {
-    fileId?: bigint | null
     path: string
     name: string
     accessType: 'open' | 'preview' | 'edit'

@@ -21,7 +21,7 @@ export default defineComponent({
       // 页面独占：仅渲染 RouterView，不显示侧边栏与顶部栏
       const pageOnly = computed(() => {
         const metaVal = (route.meta as any)?.purePage
-        const queryVal = new URLSearchParams(window.location.search).get('pageOnly') === 'true'
+        const queryVal = route.query?.pageOnly === 'true'
         return Boolean(metaVal) || queryVal
       })
 
@@ -43,26 +43,34 @@ export default defineComponent({
       return () => (
         <>
           {pageOnly.value ? (
-            <RouterView
-              v-slots={{
-                default: ({ Component, route }: any) => (
-                  <Transition name="view-fade" mode="out-in">
-                    {/*
-                      异步路由组件在加载完成前会渲染 placeholder(非 element 根),
-                      外层包一个稳定的 div + :key=route.fullPath,
-                      既能消除 [Vue warn] non-element root node,又不影响过渡动画
-                    */}
-                    <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
-                      {route?.meta?.keepAlive ? (
-                        <KeepAlive>{h(Component)}</KeepAlive>
-                      ) : (
-                        h(Component)
-                      )}
-                    </div>
-                  </Transition>
-                )
-              }}
-            />
+            <div class="main-layout__page-only">
+              <RouterView
+                v-slots={{
+                  default: ({ Component, route }: any) => (
+                    <Transition name="view-fade" mode="out-in">
+                      {/**
+                        异步路由组件在加载完成前会渲染 placeholder(非 element 根),
+                        外层包一个稳定的 div + :key=route.fullPath,
+                        既能消除 [Vue warn] non-element root node,又不影响过渡动画
+                      */}
+                      <div
+                        key={route?.fullPath}
+                        class={[
+                          'view-transition-wrapper',
+                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card'
+                        ]}
+                      >
+                        {route?.meta?.keepAlive ? (
+                          <KeepAlive>{h(Component)}</KeepAlive>
+                        ) : (
+                          h(Component)
+                        )}
+                      </div>
+                    </Transition>
+                  )
+                }}
+              />
+            </div>
           ) : (
             <div class={{ 'main-layout': true, 'no-sidebar': pureInterface.value }}>
               {!pureInterface.value ? <SidebarMenu/> : null}
@@ -113,7 +121,7 @@ export default defineComponent({
                         }
                         return (
                           <Transition name="view-fade" mode="out-in">
-                            {/*
+                            {/**
                               异步路由组件在加载完成前会渲染 placeholder(非 element 根),
                               外层包一个稳定的 div + :key=route.fullPath,
                               既能消除 [Vue warn] non-element root node,又不影响过渡动画

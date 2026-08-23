@@ -2,7 +2,7 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref } 
 import './style.scss'
 import { DeckComponent } from '../../../stores/canvas'
 import { ScrollTab, ScrollTabItem } from '@pkg/ui'
-import { findLastIndex } from 'lodash'
+import { findLastIndex } from 'lodash-es'
 import { withUnit } from '@pkg/decoration'
 
 export { default as manifest } from './manifest'

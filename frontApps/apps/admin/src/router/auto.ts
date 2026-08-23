@@ -6,12 +6,6 @@ import { resumeRoutes } from '@pkg/resume'
 
 // 视图组件改为按需加载；仅 meta 采用 eager 导入，避免将所有视图打进一个包
 // 排除任何位于 `components` 目录下的 index 文件，防止误注册子组件为路由
-// DEBUG: check if test route is globbed
-// console.log('[DEBUG] viewModules keys:', Object.keys(import.meta.glob([
-//   '../views/**/index.{tsx,vue}',
-//   '!../views/**/components/**/index.{tsx,vue}',
-//   '!../views/resume/**'
-// ])).filter(k => k.includes('test')))
 
 const viewModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
@@ -74,7 +68,9 @@ const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
       // 页面独占模式：仅渲染 RouterView，不显示侧边栏与顶部栏
       purePage: !!meta.purePage,
       // 仅用于运行时判断（不参与菜单显示），保留 hideInProd 信息
-      hideInProd: !!meta.hideInProd
+      hideInProd: !!meta.hideInProd,
+      // 路由权限标识：缺省视为公开页面，路由守卫按需拦截
+      permission: meta.permission
     } as any,
     // 组件采用按需加载，避免一次性打包所有视图
     component: viewModules[key] as any

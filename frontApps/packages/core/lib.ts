@@ -7,7 +7,6 @@ import useImageSelector from './src/hooks/useImageSelector'
 import test from './src/utils/test'
 
 // 导出组件/方法
-export { default as useRichTextEditor } from './src/hooks/useRichTextEditor'
 export { useLoginGuard } from './src/hooks/useLoginGuard'
 export { default as request } from './src/api/request'
 export * from './src/api/request'  // 导出 request 相关类型
@@ -47,14 +46,16 @@ export * from './src/utils'
 export { default as useAddressSelector, type AddressData } from './src/hooks/useAddressSelector'
 export { default as useContextMenu, type ContextMenuItem, type ContextMenuConfig } from './src/hooks/useContextMenu'
 export { default as useUserStore } from './src/stores/user'
+// 权限 Store（re-export,统一包入口收敛）
+export { default as usePermissionStore } from './src/stores/permission'
+// 权限/角色检查辅助函数
+export { withPermission, withRole } from './src/stores/permission'
 export { registerActions, defineAction, registerPreCondition, useAction, type ActionItem } from './src/hooks/useAction'
 export {default  as Action} from './src/widgets/action'
 export { default as emitter } from './src/utils/emitter'
 
 // 封装的通用选择器组件
 export { default as useCommonSelector, CommonSelectorPropsDefine } from './src/hooks/useCommonSelector'
-
-export { useMapCenter } from './src/hooks/useMapCenter'
 
 // 动作选择器
 export { useActionSelector } from './src/hooks/useAction'
@@ -74,5 +75,4 @@ export * from './src/constants'
 export { default as useAppStore, openSettings, closeSettings, initApp } from './src/stores/app'
 
 export {default as LoginPage} from './src/views/login'
-export { default as useECharts, createEChartsWidget } from './src/components/echarts'
 export { default as Card } from './src/components/card'

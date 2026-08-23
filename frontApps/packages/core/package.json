@@ -7,11 +7,9 @@
   "module": "./lib.ts",
   "dependencies": {
     "@pkg/ui": "workspace:*",
-    "@antv/g6": "^5.0.50",
     "blueimp-md5": "^2.19.0"
   },
   "peerDependencies": {
-    "ant-design-vue": "^4.2.6",
-    "echarts": "^5.5.1"
+    "ant-design-vue": "workspace:*"
   }
 }

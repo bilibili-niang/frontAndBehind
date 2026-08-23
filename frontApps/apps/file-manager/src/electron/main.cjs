@@ -24,7 +24,12 @@ process.on('uncaughtException', error => {
   if (isBrokenPipeError(error)) {
     return
   }
-  throw error
+  // 不再 re-throw，避免主进程崩溃导致闪退
+  console.error('[uncaughtException]', error)
+})
+
+process.on('unhandledRejection', reason => {
+  console.error('[unhandledRejection]', reason)
 })
 
 // ==================== 剪贴板监听 ====================
@@ -158,9 +163,9 @@ let backendReadyLogged = false
 let backendStartingPromise = null
 
 const API_HOST = 'localhost'
-const API_PORT = 3000
+const API_PORT = 30999
 const SHOULD_AUTO_OPEN_DEVTOOLS =
-  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'false' ? false : !app.isPackaged
+  process.env.FILE_MANAGER_OPEN_DEVTOOLS === 'false' ? false : true
 
 function makeRequest(options, postData = null) {
   return new Promise((resolve, reject) => {
@@ -288,18 +293,31 @@ function startBackend() {
     const isDev = !app.isPackaged
     const fs = require('fs')
     const serverDir = resolveServerDir()
-    const distPath = path.join(serverDir, 'dist', 'index.js')
+    const distPath = path.join(serverDir, 'dist', 'main.js')
 
     console.log('Starting backend server...')
     console.log('Environment:', isDev ? 'development' : 'production')
     console.log('Server directory:', serverDir)
 
+    if (!isDev && !fs.existsSync(distPath)) {
+      console.warn('Backend server not bundled. App will run without backend.')
+      console.warn('Expected server at:', distPath)
+      reject(new Error('Backend server not found'))
+      return
+    }
+
     if (!isDev && fs.existsSync(distPath)) {
-      console.log('Command: node dist/index.js')
-      backendProcess = spawn('node', [distPath], {
+      // 自包含模式：复用 Electron 内置 Node（通过 ELECTRON_RUN_AS_NODE=1），
+      // 不依赖用户机器安装系统级 Node。
+      console.log('Command: ELECTRON_RUN_AS_NODE=1 ' + distPath)
+      backendProcess = spawn(process.execPath, [distPath], {
         cwd: serverDir,
         stdio: 'pipe',
-        windowsHide: true
+        windowsHide: true,
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: '1'
+        }
       })
     } else {
       console.log('Command: pnpm dev:quiet')
@@ -424,11 +442,12 @@ async function createWindow() {
 
   if (!app.isPackaged) {
     await mainWindow.loadURL('http://localhost:5174')
-    if (SHOULD_AUTO_OPEN_DEVTOOLS) {
-      mainWindow.webContents.openDevTools({ mode: 'detach' })
-    }
   } else {
     await mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'))
+  }
+
+  if (SHOULD_AUTO_OPEN_DEVTOOLS) {
+    mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
 
   const saveCurrentState = async () => {
@@ -550,42 +569,9 @@ ipcMain.handle('test-database-connection', async (_event, config) => {
   }
 })
 
-ipcMain.handle('start-index', async (_event, drives) => {
-  try {
-    return await makeRequest(
-      {
-        path: '/api/files/index/start',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      },
-      { drives }
-    )
-  } catch (error) {
-    console.error('Start index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('stop-index', async () => {
-  try {
-    return await makeRequest({
-      path: '/api/files/index/stop',
-      method: 'POST'
-    })
-  } catch (error) {
-    console.error('Stop index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('get-indexing-progress', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/index/progress', method: 'GET' })
-  } catch (error) {
-    console.error('Get progress error:', error)
-    return { isIndexing: false, progress: 0 }
-  }
-})
+// Deprecated: 手动索引相关 IPC 已移除
+// 历史 IPC: start-index / stop-index / get-indexing-progress / search-file-content / get-content-index-stats
+// 搜索走通用 /api/files/search，分类与计数走 /api/files/category 与 /api/files/counts。
 
 ipcMain.handle('search-files', async (_event, query, page, pageSize, options) => {
   try {
@@ -598,20 +584,6 @@ ipcMain.handle('search-files', async (_event, query, page, pageSize, options) =>
     return await makeRequest({ path: `/api/files/search?${params.toString()}`, method: 'GET' })
   } catch (error) {
     console.error('Search files error:', error)
-    return { files: [], total: 0 }
-  }
-})
-
-ipcMain.handle('search-file-content', async (_event, keyword, page, pageSize) => {
-  try {
-    const params = new URLSearchParams({
-      keyword,
-      page: String(page),
-      pageSize: String(pageSize)
-    })
-    return await makeRequest({ path: `/api/files/search-content?${params.toString()}`, method: 'GET' })
-  } catch (error) {
-    console.error('Search content error:', error)
     return { files: [], total: 0 }
   }
 })
@@ -651,6 +623,48 @@ ipcMain.handle('show-item-in-folder', async (_event, filePath) => {
     return { success: true }
   } catch (error) {
     console.error('Show item in folder error:', error)
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
+  }
+})
+
+ipcMain.handle('delete-file', async (_event, filePath) => {
+  try {
+    return await makeRequest(
+      {
+        path: '/api/files/delete',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      { filePath }
+    )
+  } catch (error) {
+    console.error('Delete file error:', error)
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
+  }
+})
+
+ipcMain.handle('get-directory-suggestions', async (_event, keyword, limit) => {
+  try {
+    const params = new URLSearchParams({ keyword: keyword || '', limit: String(limit || 100) })
+    return await makeRequest({ path: `/api/files/directories?${params.toString()}`, method: 'GET' })
+  } catch (error) {
+    console.error('Get directory suggestions error:', error)
+    return { success: false, directories: [] }
+  }
+})
+
+ipcMain.handle('calculate-hash', async (_event, filePath) => {
+  try {
+    return await makeRequest(
+      {
+        path: '/api/files/hash',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      { filePath }
+    )
+  } catch (error) {
+    console.error('Calculate hash error:', error)
     return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 })
@@ -724,15 +738,6 @@ ipcMain.handle('window-close', () => {
 })
 
 ipcMain.handle('window-is-maximized', () => (mainWindow ? mainWindow.isMaximized() : false))
-
-ipcMain.handle('get-content-index-stats', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/content-stats', method: 'GET' })
-  } catch (error) {
-    console.error('Get content index stats error:', error)
-    return { totalFiles: 0, indexedFiles: 0 }
-  }
-})
 
 ipcMain.handle('get-search-history', async (_event, limit = 20, type) => {
   try {

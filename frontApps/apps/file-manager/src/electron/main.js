@@ -531,41 +531,10 @@ ipcMain.handle('test-database-connection', async (_event, config) => {
   }
 })
 
-// Indexing API
-ipcMain.handle('start-index', async (_event, drives) => {
-  try {
-    const result = await makeRequest({
-      path: '/api/files/index/start',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    }, { drives })
-    return result
-  } catch (error) {
-    console.error('Start index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('stop-index', async () => {
-  try {
-    return await makeRequest({
-      path: '/api/files/index/stop',
-      method: 'POST'
-    })
-  } catch (error) {
-    console.error('Stop index error:', error)
-    return { success: false, error: error instanceof Error ? error.message : String(error) }
-  }
-})
-
-ipcMain.handle('get-indexing-progress', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/index/progress', method: 'GET' })
-  } catch (error) {
-    console.error('Get progress error:', error)
-    return { isIndexing: false, progress: 0 }
-  }
-})
+// Deprecated: 手动索引功能已移除
+// ipcMain.handle('start-index', ...)
+// ipcMain.handle('stop-index', ...)
+// ipcMain.handle('get-indexing-progress', ...)
 
 // Search API
 ipcMain.handle('search-files', async (_event, query, page, pageSize, options) => {
@@ -725,17 +694,6 @@ ipcMain.handle('window-close', () => {
 
 ipcMain.handle('window-is-maximized', () => {
   return mainWindow ? mainWindow.isMaximized() : false
-})
-
-// ==================== 内容索引统计 API ====================
-
-ipcMain.handle('get-content-index-stats', async () => {
-  try {
-    return await makeRequest({ path: '/api/files/content-stats', method: 'GET' })
-  } catch (error) {
-    console.error('Get content index stats error:', error)
-    return { totalFiles: 0, indexedFiles: 0 }
-  }
 })
 
 // ==================== 搜索历史 API ====================

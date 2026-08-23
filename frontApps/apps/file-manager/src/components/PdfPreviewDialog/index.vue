@@ -45,11 +45,11 @@
         </div>
 
         <div v-if="loading" class="loading-container">
-          <a-spin size="large" />
+          <ice-spin size="large" />
           <div class="loading-text">正在加载 PDF...</div>
         </div>
 
-        <a-result
+        <ice-result
           v-if="error"
           status="error"
           title="无法加载 PDF 文件"
@@ -283,7 +283,7 @@ watch(() => props.modelValue, (newVal) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
 }
 
 .footer-actions {
@@ -302,7 +302,7 @@ watch(() => props.modelValue, (newVal) => {
   font-weight: 600;
 
   &.pdf-label {
-    color: #ff4d4f;
+    color: var(--ice-color-danger);
   }
 }
 

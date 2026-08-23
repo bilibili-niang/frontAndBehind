@@ -8,13 +8,15 @@ import BaseModel from '@/schema/baseModel'
 @Table({
   tableName: 'permissions',
   paranoid: true,
-  comment: '权限表'
+  comment: '权限表',
+  indexes: [
+    { unique: true, fields: ['name'], name: 'permissions_name_unique' }
+  ]
 })
 export default class Permission extends BaseModel {
   @Column({
     type: DataType.STRING(100),
     allowNull: false,
-    unique: true,
     comment: '权限名称（英文标识）'
   })
   declare name: string

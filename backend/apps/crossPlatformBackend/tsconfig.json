@@ -3,6 +3,7 @@
   "compilerOptions": {
     "esModuleInterop": true,
     "outDir": "./dist",
+    "rootDir": ".",
     "target": "es6",
     "baseUrl": "./",
     "paths": {
@@ -13,10 +14,10 @@
         "src/*"
       ],
       "@behind/common": [
-        "../../packages/shared/src/index.ts"
+        "../../packages/shared/dist/index.d.ts"
       ],
       "@behind/utils": [
-        "../../packages/utils/src/index.ts"
+        "../../packages/utils/dist/index.d.ts"
       ]
     },
     "typeRoots": [
@@ -42,9 +43,7 @@
     "files": true
   },
   "include": [
-    "src/**/*",
-    "../../packages/shared/src/**/*",
-    "../../packages/utils/src/**/*"
+    "src/**/*"
   ],
   "exclude": [
     "node_modules"

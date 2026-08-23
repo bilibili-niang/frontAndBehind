@@ -29,7 +29,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--text-primary-color);
+	color: var(--color-text-base);
 }
 
 .image-file-name {
@@ -48,7 +48,7 @@
 	flex-shrink: 0;
 	margin-top: 8px;
 	margin-bottom: 12px;
-	color: var(--text-secondary-color);
+	color: var(--color-text-secondary);
 	word-break: break-all;
 }
 
@@ -70,7 +70,7 @@
 	align-items: center;
 	justify-content: center;
 	background: #000;
-	border-radius: 8px;
+	border-radius: var(--radius-md);
 	overflow: hidden;
 }
 
@@ -91,7 +91,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	color: #fff;
+	color: var(--ice-color-bg-300);
 }
 
 .image-preview-footer {
@@ -99,7 +99,7 @@
 	justify-content: space-between;
 	align-items: center;
 	padding: 12px 0;
-	border-top: 1px solid #f0f0f0;
+	border-top: 1px solid var(--color-border-base);
 	flex-shrink: 0;
 }
 

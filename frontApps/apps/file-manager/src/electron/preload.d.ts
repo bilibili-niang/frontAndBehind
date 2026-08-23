@@ -11,20 +11,15 @@ export interface ElectronAPI {
   windowMaximize: () => Promise<void>;
   windowClose: () => Promise<void>;
   windowIsMaximized: () => Promise<boolean>;
-  onIndexProgress: (callback: (data: any) => void) => void;
-  onIndexComplete: (callback: (data: any) => void) => void;
-  onError: (callback: (error: any) => void) => void;
   onClipboardChange: (callback: (data: ClipboardItem) => void) => void;
   writeClipboardText: (text: string) => Promise<any>;
   removeClipboardListener: (channel: string) => void;
-  startIndex: (drives: string[]) => Promise<any>;
-  stopIndex: () => Promise<any>;
-  getIndexingProgress: () => Promise<any>;
+  // 历史索引 IPC 已移除（startIndex/stopIndex/getIndexingProgress/searchFileContent/getIndexStatus/getContentIndexStats）。
   searchFiles: (query: string, page: number, pageSize: number, options?: any) => Promise<any>;
-  searchFileContent: (keyword: string, page: number, pageSize: number) => Promise<any>;
   getFilesByCategory: (category: string, page: number, pageSize: number) => Promise<any>;
-  getContentIndexStats: () => Promise<any>;
   getFileCounts: () => Promise<any>;
+  getDirectorySuggestions: (keyword: string, limit: number) => Promise<any>;
+  calculateHash: (filePath: string) => Promise<any>;
   loadConfig: () => Promise<any>;
   saveConfig: (config: any) => Promise<any>;
   testDatabaseConnection: (config: any) => Promise<any>;

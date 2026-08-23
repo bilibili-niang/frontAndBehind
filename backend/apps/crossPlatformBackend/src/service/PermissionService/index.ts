@@ -106,14 +106,8 @@ export class PermissionService {
     const userRoles = await userRoleRepository.findByUserId(userId)
     const roleIds = userRoles.map(ur => ur.roleId)
 
-    // 2. 获取角色详情
-    const roles: Role[] = []
-    for (const roleId of roleIds) {
-      const role = await roleRepository.findById(roleId)
-      if (role) {
-        roles.push(role)
-      }
-    }
+    // 2. 获取角色详情（批量查询，避免 N+1）
+    const roles = roleIds.length > 0 ? await roleRepository.findByIds(roleIds) : []
 
     // 3. 获取角色权限
     const rolePermissions = await rolePermissionRepository.findByRoleIds(roleIds)
@@ -435,6 +429,63 @@ export class PermissionService {
    */
   async getAllPermissions(): Promise<Permission[]> {
     return await permissionRepository.findByCriteria({ status: 1 })
+  }
+
+  /**
+   * 根据用户ID获取可见权限码列表
+   * 仅返回该用户通过角色关联得到的权限码(name 列表)
+   * @param userId 用户ID
+   * @returns 权限码列表
+   */
+  async getPermissionsByUserId(userId: string): Promise<string[]> {
+    const userPermissions = await this.getUserPermissions(userId)
+    return userPermissions.permissions
+  }
+
+  /**
+   * 更新权限
+   * @param id 权限ID
+   * @param data 更新数据
+   * @returns 更新后的权限
+   */
+  async updatePermission(id: string, data: Partial<CreatePermissionData>): Promise<Permission | null> {
+    debug(`更新权限: ${id}`)
+
+    const updateData: any = {}
+    if (data.displayName !== undefined) updateData.displayName = data.displayName
+    if (data.type !== undefined) updateData.type = data.type
+    if (data.resource !== undefined) updateData.resource = data.resource
+    if (data.action !== undefined) updateData.action = data.action
+    if (data.parentId !== undefined) updateData.parentId = data.parentId
+    if (data.sort !== undefined) updateData.sort = data.sort
+    if (data.status !== undefined) updateData.status = data.status
+
+    await permissionRepository.update(id, updateData)
+    return await permissionRepository.findById(id)
+  }
+
+  /**
+   * 删除权限
+   * @param id 权限ID
+   * @returns 是否删除成功
+   */
+  async deletePermission(id: string): Promise<boolean> {
+    debug(`删除权限: ${id}`)
+
+    // 清理角色-权限关联（避免悬空引用）
+    const relatedRoles = await rolePermissionRepository.findByPermissionId(id)
+    const roleIds = [...new Set(relatedRoles.map(rp => rp.roleId))]
+    for (const roleId of roleIds) {
+      await rolePermissionRepository.deleteByRoleId(roleId)
+      // 重新创建该角色下除被删权限外的其它关联
+      const remain = relatedRoles.filter(rp => rp.roleId === roleId && rp.permissionId !== id)
+      if (remain.length > 0) {
+        await rolePermissionRepository.batchCreate(roleId, remain.map(rp => rp.permissionId))
+      }
+    }
+
+    const deleted = await permissionRepository.deleteById(id)
+    return deleted > 0
   }
 
   /**

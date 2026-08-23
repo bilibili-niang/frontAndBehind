@@ -14,7 +14,7 @@
 .main-layout {
   display: flex;
   height: 100%;
-  gap: $spacing-md;
+  gap: 12px;
 }
 
 .sidebar-section {
@@ -41,14 +41,14 @@
 .file-search-toolbar-extra {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
   flex-wrap: wrap;
 
   &__divider {
     width: 1px;
     height: 20px;
-    background: var(--border-color);
-    margin: 0 $spacing-xs;
+    background: var(--color-border-base);
+    margin: 0 4px;
     flex-shrink: 0;
   }
 }
@@ -70,7 +70,7 @@
   display: inline-flex;
   align-items: center;
   background: var(--fm-layout-toggle-bg);
-  border-radius: $radius-sm;
+  border-radius: var(--radius-sm);
   padding: 2px;
   gap: 2px;
 
@@ -81,15 +81,15 @@
     width: 28px;
     height: 24px;
     border: none;
-    border-radius: calc(#{$radius-sm} - 1px);
+    border-radius: calc(#{var(--radius-sm)} - 1px);
     background: transparent;
     color: var(--fm-layout-toggle-inactive-color);
     cursor: pointer;
-    transition: all $duration-fast $ease-default;
+    transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
     font-size: 14px;
 
     &:hover {
-      color: var(--text-color);
+      color: var(--color-text-base);
     }
 
     &:focus-visible {
@@ -100,7 +100,7 @@
     &--active {
       background: var(--fm-layout-toggle-active-bg);
       color: var(--fm-layout-toggle-active-color);
-      box-shadow: $shadow-sm;
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text-base) 10%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text-base) 6%, transparent);
 
       &:hover {
         color: var(--fm-layout-toggle-active-color);
@@ -112,11 +112,11 @@
 .fm-grid-column-slider {
   display: inline-flex;
   align-items: center;
-  gap: $spacing-xs;
+  gap: 4px;
 
   &__label,
   &__value {
-    font-size: $font-size-xs;
+    font-size: 12px;
     color: var(--fm-grid-meta-color);
     white-space: nowrap;
     user-select: none;
@@ -142,7 +142,7 @@
     background: transparent;
     cursor: pointer;
     padding: 0;
-    transition: transform $duration-fast $ease-default;
+    transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 
     &:hover {
       transform: scale(1.3);
@@ -168,7 +168,7 @@
     border-radius: 50%;
     background: var(--fm-grid-meta-color);
     opacity: 0.4;
-    transition: all $duration-fast $ease-default;
+    transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
   }
 }
 
@@ -186,7 +186,7 @@
   border-radius: var(--fm-grid-item-radius);
   overflow: hidden;
   cursor: pointer;
-  transition: all $duration-normal $ease-default;
+  transition: all 250ms cubic-bezier(0, 0, 0.2, 1);
   box-shadow: var(--fm-grid-card-shadow);
   outline: none;
 
@@ -221,12 +221,12 @@
 
   &__check {
     position: absolute;
-    top: $spacing-xs;
-    left: $spacing-xs;
+    top: 4px;
+    left: 4px;
     z-index: 3;
     opacity: 0;
     visibility: hidden;
-    transition: all $duration-fast $ease-default;
+    transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
   }
 
   &__checkbox {
@@ -235,10 +235,10 @@
     justify-content: center;
     width: 18px;
     height: 18px;
-    border: 2px solid var(--border-color);
-    border-radius: $radius-sm;
+    border: 2px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
     background: var(--fm-grid-card-bg);
-    transition: all $duration-fast $ease-default;
+    transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
 
     &--checked {
       background: var(--fm-layout-toggle-active-bg);
@@ -248,7 +248,7 @@
         content: '';
         width: 5px;
         height: 9px;
-        border: 2px solid #fff;
+        border: 2px solid var(--ice-color-bg-300);
         border-top: 0;
         border-left: 0;
         transform: rotate(45deg) translate(-1px, -1px);
@@ -281,7 +281,7 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform $duration-slow $ease-default;
+    transition: transform 350ms cubic-bezier(0, 0, 0.2, 1);
   }
 
   &:hover &__image {
@@ -299,13 +299,13 @@
   }
 
   &__info {
-    padding: $spacing-sm $spacing-md;
+    padding: 8px 12px;
     min-height: 48px;
   }
 
   &__name {
-    font-size: $font-size-sm;
-    color: var(--text-color);
+    font-size: 14px;
+    color: var(--color-text-base);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -313,7 +313,7 @@
   }
 
   &__meta {
-    font-size: $font-size-xs;
+    font-size: 12px;
     color: var(--fm-grid-meta-color);
     margin-top: 2px;
   }
@@ -322,10 +322,10 @@
     position: absolute;
     left: 0;
     right: 0;
-    padding: $spacing-sm $spacing-md;
+    padding: 8px 12px;
     opacity: 0;
     visibility: hidden;
-    transition: all $duration-normal $ease-default;
+    transition: all 250ms cubic-bezier(0, 0, 0.2, 1);
     z-index: 2;
 
     &--top {
@@ -334,9 +334,9 @@
     }
 
     &--bottom-left {
-      left: $spacing-sm;
+      left: 8px;
       right: auto;
-      bottom: $spacing-sm;
+      bottom: 8px;
       background: none;
       padding: 0;
       z-index: 10;
@@ -346,20 +346,20 @@
       bottom: 0;
       background: linear-gradient(transparent, var(--fm-grid-overlay-bg));
       padding-top: 20px;
-      padding-bottom: $spacing-sm;
+      padding-bottom: 8px;
       display: flex;
       flex-direction: column;
-      gap: $spacing-xs;
+      gap: 4px;
     }
   }
 
   &__overlay-info {
-    margin-bottom: $spacing-xs;
+    margin-bottom: 4px;
   }
 
   &__overlay-name {
     color: var(--fm-grid-overlay-color);
-    font-size: $font-size-sm;
+    font-size: 14px;
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -368,21 +368,21 @@
 
   &__overlay-detail {
     color: var(--fm-grid-overlay-color);
-    font-size: $font-size-xs;
+    font-size: 12px;
     opacity: 0.8;
     margin-top: 2px;
   }
 
   &__actions {
     display: flex;
-    gap: $spacing-xs;
+    gap: 4px;
     justify-content: flex-end;
   }
 
   &__progress-wrap {
     display: flex;
     align-items: center;
-    gap: $spacing-xs;
+    gap: 4px;
     width: 100%;
   }
 
@@ -394,7 +394,7 @@
 
   &__progress-time {
     color: var(--fm-grid-overlay-color);
-    font-size: $font-size-xs;
+    font-size: 12px;
     white-space: nowrap;
     opacity: 0.9;
   }
@@ -406,12 +406,12 @@
     width: 28px;
     height: 28px;
     border: none;
-    border-radius: $radius-sm;
+    border-radius: var(--radius-sm);
     background: var(--fm-grid-action-bg);
     color: var(--fm-grid-action-color);
     cursor: pointer;
     font-size: 14px;
-    transition: background-color $duration-fast $ease-default, opacity $duration-fast $ease-default;
+    transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1), opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     opacity: 0.92;
     transform: translateZ(0);
 
@@ -422,7 +422,7 @@
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 0 2px var(--color-text-tertiary);
     }
 
     &--danger:hover {
@@ -438,14 +438,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 64px $spacing-lg;
+  padding: 64px 16px;
   color: var(--fm-grid-meta-color);
-  font-size: $font-size-md;
+  font-size: 16px;
 
   &__icon {
     font-size: 48px;
     opacity: 0.3;
-    margin-bottom: $spacing-md;
+    margin-bottom: 12px;
   }
 
   p {
@@ -457,11 +457,15 @@
 .file-name-cell {
   display: flex;
   align-items: center;
+  overflow: hidden;
 }
 
 .file-name {
   color: var(--ice-color-primary);
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   &:hover {
     text-decoration: underline;
@@ -476,7 +480,7 @@
 }
 
 .indexing-row {
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .indexing-main {
@@ -484,24 +488,24 @@
 }
 
 .indexing-path-text {
-  font-size: $font-size-xs;
+  font-size: 12px;
   color: var(--fm-grid-meta-color);
 }
 
 .recent-directory-section {
-  margin-top: $spacing-md;
+  margin-top: 12px;
 }
 
 .recent-directory-title {
-  font-size: $font-size-sm;
+  font-size: 14px;
   color: var(--fm-grid-meta-color);
-  margin-bottom: $spacing-sm;
+  margin-bottom: 8px;
 }
 
 .recent-directory-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: $spacing-xs;
+  gap: 4px;
 }
 
 .recent-directory-tag {
@@ -514,8 +518,8 @@
 
 .delete-hint {
   color: var(--fm-grid-meta-color);
-  font-size: $font-size-sm;
-  margin-top: $spacing-sm;
+  font-size: 14px;
+  margin-top: 8px;
 }
 
 .file-search-global-loading-mask {
@@ -525,7 +529,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-text-tertiary);
 }
 
 .file-preview-modal {
@@ -538,19 +542,19 @@
 .file-preview-modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 .recycle-path-row {
   display: flex;
-  gap: $spacing-sm;
-  margin-top: $spacing-md;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .file-search-extra-settings-footer {
   display: flex;
   justify-content: flex-end;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
 :global(.file-search-directory-cascader-popup) {
@@ -562,21 +566,16 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-left: $spacing-xs;
-}
-
-.indexing-close-btn {
-  margin-left: auto;
+  margin-left: 4px;
 }
 
 /**
  * 表格操作列按钮容器
- * 使用CSS变量$table-action-btn-gap统一控制按钮间距
  */
 .fm-table-actions {
   display: inline-flex;
   align-items: center;
-  gap: $table-action-btn-gap;
+  gap: 4px;
 
   &__btn {
     display: inline-flex;
@@ -586,15 +585,15 @@
     height: 28px;
     padding: 0;
     border: none;
-    border-radius: $radius-sm;
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-color-secondary);
+    color: var(--color-text-secondary);
     cursor: pointer;
-    transition: all $duration-fast $ease-default;
+    transition: all 150ms cubic-bezier(0, 0, 0.2, 1);
 
     &:hover {
       background: var(--fm-grid-action-bg-hover);
-      color: var(--text-color-primary);
+      color: var(--color-text-base);
     }
 
     &:focus-visible {

@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { LOGIN_IDENTITY } from '@pkg/config'
+import { usePermissionStore, useUserStore } from '@pkg/core'
+import request from '@/api/request'
 
 export interface UserInfo {
   id: string
@@ -33,6 +35,24 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem(LOGIN_IDENTITY, token)
       localStorage.setItem(USER_KEY, JSON.stringify(userInfo))
     },
+    /** 初始化权限数据：登录后调用 /permission/current */
+    async initPermission() {
+      try {
+        // 直接使用 request（不经过 reqResolve），以便捕获 401 错误并静默处理
+        const res = await request.get('/permission/current', { silent401: true })
+        const data = (res as any)?.data
+        if (data) {
+          const permissionStore = usePermissionStore()
+          permissionStore.setPermissions(data)
+        }
+      } catch (error: any) {
+        // Token 过期或无效：静默清除本地认证信息，不弹登录框
+        if (error?.response?.status === 401) {
+          this.clear()
+          localStorage.removeItem('Blade-Auth')
+        }
+      }
+    },
     clear() {
       this.token = null
       this.userInfo = null
@@ -45,11 +65,17 @@ export const useAuthStore = defineStore('auth', {
       this.clear()
       // 清除 Blade-Auth（核心认证 Token）
       localStorage.removeItem('Blade-Auth')
-      // 同时清除 core 包中的 userStore（路由守卫依赖它判断登录状态）
+      // 同步清除 core 包中的 userStore（路由守卫依赖它判断登录状态）
       try {
-        const { useUserStore } = await import('@pkg/core')
         const userStore = useUserStore()
         userStore.userInfo = null
+      } catch (e) {
+        // core store 可能未初始化，忽略
+      }
+      // 清除权限 store
+      try {
+        const permissionStore = usePermissionStore()
+        permissionStore.clearPermissions()
       } catch (e) {
         // core store 可能未初始化，忽略
       }

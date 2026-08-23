@@ -3,7 +3,7 @@ import BaseModel from '@/schema/baseModel'
 
 /**
  * 菜单模型
- * 用于定义系统的菜单结构
+ * 用于定义系统中的菜单项,支持父子树形结构
  */
 @Table({
   tableName: 'menus',
@@ -44,7 +44,7 @@ export default class Menu extends BaseModel {
 
   @Column({
     type: DataType.STRING(36),
-    comment: '父菜单ID'
+    comment: '父菜单ID,顶层菜单为 null'
   })
   declare parentId: string
 
@@ -58,21 +58,21 @@ export default class Menu extends BaseModel {
   @Default(false)
   @Column({
     type: DataType.BOOLEAN,
-    comment: '是否隐藏'
+    comment: '是否隐藏:false-否 true-是'
   })
   declare hidden: boolean
 
   @Default(false)
   @Column({
     type: DataType.BOOLEAN,
-    comment: '是否缓存'
+    comment: '是否缓存:false-否 true-是'
   })
   declare keepAlive: boolean
 
   @Default(1)
   @Column({
     type: DataType.TINYINT,
-    comment: '状态：0-禁用 1-启用'
+    comment: '状态:0-隐藏 1-显示'
   })
   declare status: number
 }

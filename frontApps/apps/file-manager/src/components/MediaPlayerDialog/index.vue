@@ -73,7 +73,7 @@
 
         <!-- 加载中 -->
         <div v-if="loading" class="loading-container">
-          <a-spin size="large" />
+          <ice-spin size="large" />
           <span class="mt-2">加载中...</span>
         </div>
 
@@ -248,7 +248,7 @@ function formatSize(bytes?: number): string {
   flex-shrink: 0;
   margin-top: 8px;
   margin-bottom: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   word-break: break-all;
 }
 
@@ -272,7 +272,7 @@ function formatSize(bytes?: number): string {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-base);
   flex-shrink: 0;
 }
 
@@ -296,11 +296,11 @@ function formatSize(bytes?: number): string {
 
 .audio-icon {
   font-size: 80px;
-  color: #1677ff;
+  color: var(--ice-color-primary);
 }
 
 .error-icon {
   font-size: 64px;
-  color: #ff4d4f;
+  color: var(--ice-color-danger);
 }
 </style>

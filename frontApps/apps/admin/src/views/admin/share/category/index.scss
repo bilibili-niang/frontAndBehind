@@ -1,0 +1,15 @@
+.admin-share-category {
+  padding: var(--ice-spacing-lg);
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--ice-spacing-md);
+
+    h2 {
+      color: var(--ice-text-primary);
+      margin: 0;
+    }
+  }
+}

@@ -1,14 +1,19 @@
 .resume-right {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 50px);  // 限制最大高度为视口高度减去 header 高度
-  overflow-y: auto;  // 允许垂直滚动
-  overflow-x: hidden;  // 禁止水平滚动
   width: 20%;
   min-width: 260px;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px;
-  background: var(--ice-color-bg-100);
+  background: var(--ice-color-bg-300);
   border-left: 1px solid var(--color-border-base);
+  position: sticky;
+  top: calc(var(--spacing) * 16);
+  align-self: flex-start;
   .panel-empty {
     color: var(--color-text-secondary);
     padding: 12px;

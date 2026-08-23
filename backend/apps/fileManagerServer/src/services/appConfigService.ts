@@ -3,14 +3,12 @@ import {
   fileOpenConfigSequelizeRepo,
   debugLogSequelizeRepo,
   devErrorLogSequelizeRepo,
-  fileSequelizeRepo,
   appConfigSequelizeRepo,
   fileAccessHistorySequelizeRepo,
   searchHistorySequelizeRepo,
   calculatorHistorySequelizeRepo,
   qrcodeHistorySequelizeRepo,
   notificationMessageSequelizeRepo,
-  fileContentSequelizeRepo,
 } from '../repository/sequelize'
 import type { PageRequest, PageResult } from '../types/pagination'
 
@@ -194,12 +192,6 @@ export class AppConfigService {
     await devErrorLogSequelizeRepo.clearAll()
   }
 
-  // ==================== 统计查询（来自 file.repository） ====================
-
-  async getFileCountsByCategory(): Promise<Record<string, number>> {
-    return fileSequelizeRepo.getCountsByCategory()
-  }
-
   // ==================== 文件搜索扩展设置 ====================
 
   async getFileSearchExtraSettings(key: string): Promise<Record<string, any> | null> {
@@ -227,12 +219,9 @@ export class AppConfigService {
     fileSizeBytes: number
     fileSizeMB: number
     tableCounts: Record<string, number>
-    lastIndexed: string | null
   }> {
     const tableCounts: Record<string, number> = {}
     const tables = [
-      { name: 'files', repo: fileSequelizeRepo },
-      { name: 'file_contents', repo: fileContentSequelizeRepo },
       { name: 'file_access_history', repo: fileAccessHistorySequelizeRepo },
       { name: 'search_history', repo: searchHistorySequelizeRepo },
       { name: 'debug_logs', repo: debugLogSequelizeRepo },
@@ -250,85 +239,11 @@ export class AppConfigService {
       }
     }
 
-    let lastIndexed: string | null = null
-    try {
-      const lastContent = await (fileContentSequelizeRepo as any).findOne({
-        order: [['updatedAt', 'desc']],
-        attributes: ['updatedAt'],
-        raw: true,
-      })
-      lastIndexed = lastContent?.updatedAt ? String(lastContent.updatedAt) : null
-    } catch { /* ignore */ }
-
     return {
       dbPath: '',
       fileSizeBytes: 0,
       fileSizeMB: 0,
       tableCounts,
-      lastIndexed,
-    }
-  }
-
-  async maintainDatabase(options?: {
-    searchHistoryLimit?: number
-    debugLogsLimit?: number
-    calculatorHistoryLimit?: number
-    qrcodeHistoryLimit?: number
-    fileAccessHistoryLimit?: number
-  }): Promise<{
-    removedRows: number
-    removedByTable: Record<string, number>
-    beforeSizeBytes: number
-    afterSizeBytes: number
-    beforeSizeMB: number
-    afterSizeMB: number
-    vacuumExecuted: boolean
-  }> {
-    const opts = {
-      searchHistoryLimit: options?.searchHistoryLimit ?? 1000,
-      debugLogsLimit: options?.debugLogsLimit ?? 2000,
-      calculatorHistoryLimit: options?.calculatorHistoryLimit ?? 500,
-      qrcodeHistoryLimit: options?.qrcodeHistoryLimit ?? 500,
-      fileAccessHistoryLimit: options?.fileAccessHistoryLimit ?? 1000,
-    }
-    const removedByTable: Record<string, number> = {}
-
-    // 数据库维护：使用 Sequelize 的 bulkDelete 基于时间清理旧数据
-    // 简化实现：清理操作暂不返回精确行数，保持接口契约
-    try {
-      await (searchHistorySequelizeRepo as any).clearAll()
-      removedByTable.search_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (debugLogSequelizeRepo as any).clearAll()
-      removedByTable.debug_logs = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (calculatorHistorySequelizeRepo as any).clearAll()
-      removedByTable.calculator_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (qrcodeHistorySequelizeRepo as any).clearAll()
-      removedByTable.qrcode_history = 0
-    } catch { /* ignore */ }
-
-    try {
-      await (fileAccessHistorySequelizeRepo as any).clearAll()
-      removedByTable.file_access_history = 0
-    } catch { /* ignore */ }
-
-    const totalRemoved = Object.values(removedByTable).reduce((sum, n) => sum + n, 0)
-    return {
-      removedRows: totalRemoved,
-      removedByTable,
-      beforeSizeBytes: 0,
-      afterSizeBytes: 0,
-      beforeSizeMB: 0,
-      afterSizeMB: 0,
-      vacuumExecuted: false,
     }
   }
 }

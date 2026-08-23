@@ -20,16 +20,16 @@
           height="180"
         />
         <div v-else class="qrcode-placeholder">
-          <a-spin size="large" />
+          <ice-spin size="large" />
         </div>
       </div>
 
-      <a-input-group compact class="url-input">
-        <a-input :value="url" readonly style="width: calc(100% - 80px)" />
+      <ice-input-group compact class="url-input">
+        <ice-input :value="url" readonly style="width: calc(100% - 80px)" />
         <Button type="primary" @click="handleCopy">
           复制
         </Button>
-      </a-input-group>
+      </ice-input-group>
 
       <div class="share-info">
         IP: {{ ip }}:{{ port }}
@@ -86,7 +86,7 @@ function handleClose() {
 }
 
 .share-hint {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   margin-bottom: 16px;
 }
 
@@ -102,8 +102,8 @@ function handleClose() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
-  border-radius: 8px;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-md);
 }
 
 .url-input {
@@ -111,7 +111,7 @@ function handleClose() {
 }
 
 .share-info {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-size: 12px;
 }
 </style>

@@ -6,16 +6,16 @@
     :closable="false"
     :maskClosable="false"
     width="100vw"
-    :bodyStyle="{ padding: 0, height: '100vh', background: '#1890ff' }"
+    :bodyStyle="null"
     class="welcome-wizard-modal"
   >
     <div class="welcome-wizard">
       <!-- 步骤条 -->
-      <a-steps :current="currentStep - 1" class="wizard-steps" size="small">
-        <a-step title="欢迎" />
-        <a-step title="数据库配置" />
-        <a-step title="完成" />
-      </a-steps>
+      <ice-steps :current="currentStep - 1" class="wizard-steps" size="small">
+        <ice-step title="欢迎" />
+        <ice-step title="数据库配置" />
+        <ice-step title="完成" />
+      </ice-steps>
 
       <!-- 步骤内容 -->
       <div class="wizard-content">
@@ -43,27 +43,27 @@
             请配置 MySQL 数据库连接信息，用于存储文件索引数据。
           </p>
 
-          <a-card class="config-form" :bordered="false">
-            <a-form layout="vertical">
-              <a-form-item label="主机" :rules="[{ required: true, message: '请输入主机地址' }]">
-                <a-input v-model:value="config.host" placeholder="localhost" />
-              </a-form-item>
+          <ice-card class="config-form" :bordered="false">
+            <ice-form layout="vertical">
+              <ice-form-item label="主机" :rules="[{ required: true, message: '请输入主机地址' }]">
+                <ice-input v-model:value="config.host" placeholder="localhost" />
+              </ice-form-item>
 
-              <a-form-item label="端口" :rules="[{ required: true, message: '请输入端口号' }]">
-                <a-input-number v-model:value="config.port" :min="1" :max="65535" style="width: 100%" />
-              </a-form-item>
+              <ice-form-item label="端口" :rules="[{ required: true, message: '请输入端口号' }]">
+                <ice-input-number v-model:value="config.port" :min="1" :max="65535" style="width: 100%" />
+              </ice-form-item>
 
-              <a-form-item label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
-                <a-input v-model:value="config.username" placeholder="root" />
-              </a-form-item>
+              <ice-form-item label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
+                <ice-input v-model:value="config.username" placeholder="root" />
+              </ice-form-item>
 
-              <a-form-item label="密码">
-                <a-input-password v-model:value="config.password" placeholder="请输入密码" />
-              </a-form-item>
+              <ice-form-item label="密码">
+                <ice-input-password v-model:value="config.password" placeholder="请输入密码" />
+              </ice-form-item>
 
-              <a-form-item label="数据库" :rules="[{ required: true, message: '请输入数据库名' }]">
-                <a-input v-model:value="config.database" placeholder="superutils_file_manager" />
-              </a-form-item>
+              <ice-form-item label="数据库" :rules="[{ required: true, message: '请输入数据库名' }]">
+                <ice-input v-model:value="config.database" placeholder="superutils_file_manager" />
+              </ice-form-item>
 
               <Button
                 type="default"
@@ -77,8 +77,8 @@
                 </template>
                 测试连接
               </Button>
-            </a-form>
-          </a-card>
+            </ice-form>
+          </ice-card>
 
           <div class="step-actions">
             <Button @click="prevStep">返回</Button>
@@ -103,7 +103,7 @@
           <p class="welcome-hint mb-4">
             现在你可以开始使用 SuperUtils 搜索文件了。
           </p>
-          <a-alert
+          <ice-alert
             type="info"
             show-icon
             class="mb-4"
@@ -111,7 +111,7 @@
             <template #message>
               <span>提示：首次使用建议先进行文件索引，这样才能搜索到文件。</span>
             </template>
-          </a-alert>
+          </ice-alert>
           <Button type="primary" size="large" @click="finish">
             开始使用
             <RocketOutlined />
@@ -234,7 +234,9 @@ function finish() {
 
 .welcome-wizard-modal {
   :deep(.ice-modal-content) {
-    background: linear-gradient(135deg, #1890ff 0%, #0050b3 100%);
+    background: linear-gradient(135deg, var(--ice-color-primary) 0%, var(--ice-color-primary-700) 100%);
+    padding: 0;
+    height: 100vh;
   }
 }
 
@@ -252,34 +254,34 @@ function finish() {
   background: transparent;
 
   :deep(.ice-steps-item-title) {
-    color: #fff !important;
+    color: var(--ice-color-bg-300) !important;
   }
 
   :deep(.ice-steps-item-description) {
-    color: rgba(255, 255, 255, 0.65) !important;
+    color: color-mix(in srgb, var(--ice-color-bg-300) 65%, transparent) !important;
   }
 
   :deep(.ice-steps-item-icon) {
-    background: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.5);
+    background: color-mix(in srgb, var(--ice-color-bg-300) 20%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
   }
 
   :deep(.ice-steps-item-process .ice-steps-item-icon) {
-    background: #fff;
-    border-color: #fff;
+    background: var(--ice-color-bg-300);
+    border-color: var(--ice-color-bg-300);
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon) {
-    background: #52c41a;
-    border-color: #52c41a;
+    background: #4caf50;
+    border-color: #4caf50;
   }
 
   :deep(.ice-steps-item-finish .ice-steps-item-icon .ice-steps-icon) {
-    color: #fff;
+    color: var(--ice-color-bg-300);
   }
 
   :deep(.ice-steps-item-tail::after) {
-    background-color: rgba(255, 255, 255, 0.3);
+    background-color: color-mix(in srgb, var(--ice-color-bg-300) 30%, transparent);
   }
 }
 
@@ -298,14 +300,14 @@ function finish() {
 .welcome-icon,
 .step-icon {
   font-size: 80px;
-  color: #fff;
+  color: var(--ice-color-bg-300);
   margin-bottom: 24px;
 }
 
 .welcome-title,
 .step-title,
 .success-title {
-  color: #fff;
+  color: var(--ice-color-bg-300);
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 16px;
@@ -313,27 +315,27 @@ function finish() {
 
 .welcome-desc,
 .step-desc {
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--ice-color-bg-300) 85%, transparent);
   font-size: 16px;
   max-width: 500px;
   margin-bottom: 8px;
 }
 
 .welcome-hint {
-  color: rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, var(--ice-color-bg-300) 65%, transparent);
   font-size: 14px;
 }
 
 .success-icon {
   font-size: 80px;
-  color: #52c41a;
+  color: #4caf50;
   margin-bottom: 24px;
 }
 
 .config-form {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--ice-color-bg-300) 95%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .step-actions {

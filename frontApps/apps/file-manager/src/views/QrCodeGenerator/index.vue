@@ -1,53 +1,53 @@
 <template>
   <div class="qr-code-generator">
-    <a-row :gutter="16">
+    <ice-row :gutter="16">
       <!-- 左侧：配置和预览 -->
-      <a-col :xs="24" :md="12" :lg="10">
-        <a-card class="qr-card">
-          <a-form layout="vertical">
-            <a-form-item label="基础链接">
-              <a-input
+      <ice-col :xs="24" :md="12" :lg="10">
+        <ice-card class="qr-card">
+          <ice-form layout="vertical">
+            <ice-form-item label="基础链接">
+              <ice-input
                 v-model:value="baseUrl"
                 placeholder="http://172.19.102.166:8000/#/indexApp"
               />
-            </a-form-item>
+            </ice-form-item>
 
-            <a-form-item label="时间接口地址">
-              <a-input
+            <ice-form-item label="时间接口地址">
+              <ice-input
                 v-model:value="timeApiUrl"
                 placeholder="http://172.19.102.166:8000/client/system/datetime"
                 :disabled="!appendTime"
               />
-            </a-form-item>
+            </ice-form-item>
 
-            <a-form-item>
-              <a-switch v-model:checked="appendTime" />
+            <ice-form-item>
+              <ice-switch v-model:checked="appendTime" />
               <span class="ml-2">拼接时间参数</span>
-            </a-form-item>
+            </ice-form-item>
 
-            <a-row :gutter="8">
-              <a-col :span="12">
-                <a-form-item label="二维码大小(px)">
-                  <a-input-number
+            <ice-row :gutter="8">
+              <ice-col :span="12">
+                <ice-form-item label="二维码大小(px)">
+                  <ice-input-number
                     v-model:value="qrSize"
                     :min="100"
                     :max="1000"
                     class="w-full"
                   />
-                </a-form-item>
-              </a-col>
-              <a-col :span="12">
-                <a-form-item label="纠错级别">
-                  <a-select v-model:value="errorCorrectionLevel">
-                    <a-select-option value="L">低 (L)</a-select-option>
-                    <a-select-option value="M">中 (M)</a-select-option>
-                    <a-select-option value="Q">高 (Q)</a-select-option>
-                    <a-select-option value="H">最高 (H)</a-select-option>
-                  </a-select>
-                </a-form-item>
-              </a-col>
-            </a-row>
-          </a-form>
+                </ice-form-item>
+              </ice-col>
+              <ice-col :span="12">
+                <ice-form-item label="纠错级别">
+                  <ice-select v-model:value="errorCorrectionLevel">
+                    <ice-select-option value="L">低 (L)</ice-select-option>
+                    <ice-select-option value="M">中 (M)</ice-select-option>
+                    <ice-select-option value="Q">高 (Q)</ice-select-option>
+                    <ice-select-option value="H">最高 (H)</ice-select-option>
+                  </ice-select>
+                </ice-form-item>
+              </ice-col>
+            </ice-row>
+          </ice-form>
 
           <div class="qr-preview">
             <div v-if="qrDataUrl" class="qr-preview__container">
@@ -60,13 +60,13 @@
           </div>
 
           <div v-if="generatedUrl" class="qr-url">
-            <a-input-group compact>
-              <a-input v-model:value="generatedUrl" readonly class="generated-url-input" />
+            <ice-input-group compact>
+              <ice-input v-model:value="generatedUrl" readonly class="generated-url-input" />
               <Button type="primary" @click="copyUrl">复制</Button>
-            </a-input-group>
+            </ice-input-group>
           </div>
 
-          <a-alert
+          <ice-alert
             v-if="errorMessage"
             type="error"
             show-icon
@@ -75,9 +75,9 @@
             :message="errorMessage"
             @close="errorMessage = ''"
           />
-        </a-card>
+        </ice-card>
 
-        <a-space class="mt-3">
+        <ice-space class="mt-3">
           <Button type="primary" :loading="isLoading" @click="handleManualGenerate">
             <template #icon>
               <ReloadOutlined />
@@ -90,12 +90,12 @@
             </template>
             下载二维码
           </Button>
-        </a-space>
-      </a-col>
+        </ice-space>
+      </ice-col>
 
       <!-- 右侧：历史记录 -->
-      <a-col :xs="24" :md="12" :lg="14">
-        <a-card class="history-card" :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column' }">
+      <ice-col :xs="24" :md="12" :lg="14">
+        <ice-card class="history-card">
           <template #title>
             <div class="d-flex justify-space-between align-center">
               <span>生成历史</span>
@@ -118,9 +118,9 @@
             <p class="history-empty-text">暂无生成历史</p>
           </div>
 
-          <a-list v-else :data-source="history" class="history-list">
+          <ice-list v-else :data-source="history" class="history-list">
             <template #renderItem="{ item }">
-              <a-list-item>
+              <ice-list-item>
                 <div class="history-content">
                   <div class="history-time">{{ formatHistoryTime(item.created_at) }}</div>
                   <div class="history-url" :title="item.generated_url">{{ item.generated_url }}</div>
@@ -136,12 +136,12 @@
                     <DeleteOutlined />
                   </Button>
                 </template>
-              </a-list-item>
+              </ice-list-item>
             </template>
-          </a-list>
-        </a-card>
-      </a-col>
-    </a-row>
+          </ice-list>
+        </ice-card>
+      </ice-col>
+    </ice-row>
 
     <!-- 清空历史确认对话框 -->
     <Modal
@@ -460,20 +460,20 @@ onMounted(() => {
 }
 
 .mt-2 {
-  margin-top: $spacing-sm;
+  margin-top: 8px;
 }
 
 .mt-3 {
-  margin-top: $spacing-md;
+  margin-top: 12px;
 }
 
 .qr-preview {
   text-align: center;
-  padding: $spacing-xl;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  margin: $spacing-lg 0;
+  padding: 24px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  margin: 16px 0;
 }
 
 .qr-preview__container {
@@ -481,16 +481,16 @@ onMounted(() => {
 }
 
 .qr-preview__placeholder {
-  padding: $spacing-xxxl;
+  padding: 48px;
 }
 
 .qr-preview__text {
-  margin-top: $spacing-sm;
-  color: var(--text-secondary-color);
+  margin-top: 8px;
+  color: var(--color-text-secondary);
 }
 
 .qr-url {
-  margin-top: $spacing-lg;
+  margin-top: 16px;
 }
 
 .history-card {
@@ -503,13 +503,13 @@ onMounted(() => {
 }
 
 .history-time {
-  font-size: $font-size-sm;
-  color: var(--text-secondary-color);
-  margin-bottom: $spacing-xs;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
 }
 
 .history-url {
-  font-size: $font-size-base;
+  font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -521,7 +521,7 @@ onMounted(() => {
 
 .preview-icon {
   font-size: 48px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .generated-url-input {
@@ -530,12 +530,12 @@ onMounted(() => {
 
 .history-empty-icon {
   font-size: 32px;
-  color: var(--text-secondary-color);
-  margin-bottom: $spacing-sm;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
 }
 
 .history-empty-text {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-list {

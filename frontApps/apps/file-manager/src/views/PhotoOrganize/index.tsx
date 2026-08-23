@@ -1,8 +1,7 @@
 import { defineComponent, ref, computed, onMounted, onUnmounted, h, inject } from 'vue'
 import { Card, Button, Select, Tag, Tooltip, Empty, Spin, Badge, Statistic, Row, Col } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
-import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-table'
-import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
+import { useModal, useSearchTable, useTableAction } from '@pkg/core'
+import type { SearchTableConfig } from '@pkg/core'
 import { photoApi, fileApi } from '@/api'
 import type { PhotoLibrary, PhotoItem, PhotoTag, GlobalStats } from '@/api/modules/photo'
 import FileIcon from '@/components/FileIcon/index.vue'
@@ -168,7 +167,7 @@ export default defineComponent({
                 disabled: !lib.isEnabled
               }))}
               placeholder="选择写真库"
-              style={{ width: '200px' }}
+              class="photo-config-width-200"
             />
             {selectedLibrary.value?.scanStatus === 'scanning' && (
               <Badge status="processing" text="扫描中..." />

@@ -1,8 +1,10 @@
 import { middlewares, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { Context } from 'koa'
 import { weatherForGaodeService } from '@/service/WeatherForGaodeService'
 import { error } from '@/config/log4j'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 
 /**
  * 高德天气控制器
@@ -23,7 +25,7 @@ class WeatherForGaode {
       })
     }
   })
-  @middlewares([])
+  @middlewares([jwtMust, permissionMust('weather:query')])
   async getWeatherFromGaode(ctx: Context, args) {
     try {
       const { code } = ctx.parsed.query as any

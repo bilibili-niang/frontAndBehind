@@ -15,7 +15,7 @@
     .directory-history-label {
       display: block;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.45);
+      color: color-mix(in srgb, var(--ice-color-bg-300) 45%, transparent);
       margin-bottom: 6px;
     }
 
@@ -32,10 +32,10 @@
     align-items: center;
     padding: 4px 10px;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.65);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--ice-color-bg-300) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ice-color-bg-300) 12%, transparent);
+    border-radius: var(--radius-sm);
     cursor: pointer;
     transition: all 0.2s ease;
     max-width: 280px;
@@ -44,14 +44,14 @@
     white-space: nowrap;
 
     &:hover {
-      color: #3b82f6;
+      color: var(--ice-color-primary);
       border-color: rgba(59, 130, 246, 0.5);
       background: rgba(59, 130, 246, 0.08);
     }
 
     &.selected {
-      color: #3b82f6;
-      border-color: #3b82f6;
+      color: var(--ice-color-primary);
+      border-color: var(--ice-color-primary);
       background: rgba(59, 130, 246, 0.12);
       cursor: default;
       opacity: 0.7;

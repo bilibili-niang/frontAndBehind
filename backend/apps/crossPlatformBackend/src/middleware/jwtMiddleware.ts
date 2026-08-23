@@ -53,6 +53,8 @@ export const jwtMust = async (ctx: Context, next: Next) => {
     }
     ;(ctx as KoaContextWithUser).decode = payload
     ;(ctx as KoaContextWithUser).user = user
+    // 同时设置到 ctx.state，供控制器通过 ctx.state.user 访问
+    ctx.state.user = user
     await next()
   } catch (_) {
     ctx.status = 401

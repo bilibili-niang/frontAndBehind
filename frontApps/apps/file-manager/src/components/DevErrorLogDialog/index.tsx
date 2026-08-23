@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { Button, Tag } from '@pkg/ui'
-import useModal from '@pkg/core/src/hooks/useModal'
-import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-table'
+import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { DeleteOutlined, UpOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { devErrorLogApi } from '@/api'
 import './index.scss'

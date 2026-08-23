@@ -35,7 +35,7 @@ import request, {
 } from '../../api/request'
 import {PREFIX_CLS} from '@pkg/config'
 import emitter from '../../utils/emitter'
-import {snakeCase} from 'lodash'
+import {snakeCase} from 'lodash-es'
 import {
   getSimpleText,
   withImageResize
@@ -1030,10 +1030,12 @@ export const useTableAction = (cfg: {
       return null
     }
     
-    // 统一用 <a> 渲染，并基于 perm/permission 控制显隐或禁用
-    // 1) 优先使用 item.perm；2) 否则使用 item.permission；3) 两者皆无则直接渲染
+    // 统一用 <a> 渲染，并基于 vPermission/perm/permission 控制显隐或禁用
+    // 1) 优先使用 item.vPermission；2) 否则使用 item.perm；3) 否则使用 item.permission；4) 皆无则直接渲染
     let allow = true
-    if (item.perm) {
+    if (item.vPermission) {
+      allow = permissionStore.hasPermission(item.vPermission)
+    } else if (item.perm) {
       allow = permissionStore.hasPermission(item.perm)
     } else if (item.permission !== undefined) {
       allow = permissionStore.hasPermission(item.permission)

@@ -4,7 +4,7 @@ import { defineComponent, ref } from 'vue'
 import { CommonWidgetPropsDefine } from '@pkg/jsf'
 import { Button, message, Table, Input, InputNumber, Icon, Popconfirm } from '@pkg/ui'
 import { useTableAction } from '@pkg/core'
-import { cloneDeep } from 'lodash'
+import { cloneDeep } from 'lodash-es'
 import { checkObject } from '@/utils'
 
 export default defineComponent({

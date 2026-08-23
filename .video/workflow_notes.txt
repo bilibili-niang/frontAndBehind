@@ -1,0 +1,11 @@
+Working configuration that succeeded:
+- Input image: awaken.png
+- Working prompt script: _tmp_no_audio.py
+- Resolution for stable run: 960x540
+- Frames: 20
+- Output FPS: 2
+- Final video file: ComfyUI/output/ComfyUI_00003_.mp4
+
+Important:
+- Running 1080p directly on this Windows AMD setup caused crashes or stalls.
+- The stable path is generate low-res first, then upscale separately.

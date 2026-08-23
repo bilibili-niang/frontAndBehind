@@ -3,7 +3,7 @@ import { body, routeConfig, responses, ParsedArgs, middlewares } from 'koa-swagg
 import { permissionService } from '@/service/PermissionService'
 import { successResponse, errorResponse, formatError } from '@/utils'
 import { jwtMust } from '@/middleware'
-import { RequirePermission } from '@/middleware/permission'
+import { permissionMust } from '@/middleware/permission'
 import { CreatePermissionReq, UpdatePermissionReq, CheckPermissionReq } from './type'
 
 /**
@@ -70,19 +70,42 @@ class PermissionController {
 
   /**
    * 获取所有权限
+   * list 接口存在自举问题：自身需要 permission:list 权限，非管理员永远看不到自己的权限列表
+   * v4 协调方案：仅用 jwtMust 单中间件，接口内部通过 isAdmin / hasRole('admin') 二次判断
+   *   - admin 返回全表
+   *   - 非 admin 仅返回当前用户可见的权限码（不暴露全表）
    */
   @routeConfig({
     method: 'get',
     path: '/permission/list',
     summary: '获取权限列表',
     tags: ['权限管理'],
-    description: '获取所有权限列表'
+    description: '获取所有权限列表（管理员返回全表；非管理员仅返回可见权限码）'
   })
-  // @middlewares([jwtMust, RequirePermission('menu:permission')])
+  @middlewares([jwtMust])
   async getPermissionList(ctx: Context) {
     try {
-      const permissions = await permissionService.getAllPermissions()
-      ctx.body = successResponse(permissions)
+      const userInfo = (ctx.state.user || {}) as {
+        id?: string
+        isAdmin?: boolean
+        roles?: string[]
+      }
+      const userId = userInfo.id
+      if (!userId) {
+        ctx.body = errorResponse('未登录', 401)
+        return
+      }
+
+      const isAdmin = userInfo.isAdmin || (userInfo.roles || []).includes('admin')
+      if (isAdmin) {
+        const allPermissions = await permissionService.getAllPermissions()
+        ctx.body = successResponse(allPermissions)
+        return
+      }
+
+      // 非 admin：仅返回可见权限码，避免自举 + 不暴露全表
+      const permissionCodes = await permissionService.getPermissionsByUserId(userId)
+      ctx.body = successResponse(permissionCodes)
     } catch (err) {
       const formatted = formatError(err)
       ctx.body = errorResponse(formatted.message, 500)
@@ -99,7 +122,7 @@ class PermissionController {
     tags: ['权限管理'],
     description: '创建新权限'
   })
-  // @middlewares([jwtMust, RequirePermission('button:permission:create')])
+  @middlewares([jwtMust, permissionMust('permission:create')])
   @body(CreatePermissionReq)
   async createPermission(ctx: Context) {
     try {
@@ -122,13 +145,13 @@ class PermissionController {
     tags: ['权限管理'],
     description: '更新权限信息'
   })
-  // @middlewares([jwtMust, RequirePermission('button:permission:update')])
+  @middlewares([jwtMust, permissionMust('permission:update')])
   @body(UpdatePermissionReq)
   async updatePermission(ctx: Context) {
     try {
       const { id } = ctx.params
       const data = ctx.request.body
-      // TODO: 实现更新权限服务方法
+      await permissionService.updatePermission(id, data as any)
       ctx.body = successResponse(null, '更新权限成功')
     } catch (err) {
       const formatted = formatError(err)
@@ -146,11 +169,11 @@ class PermissionController {
     tags: ['权限管理'],
     description: '删除权限'
   })
-  // @middlewares([jwtMust, RequirePermission('button:permission:delete')])
+  @middlewares([jwtMust, permissionMust('permission:delete')])
   async deletePermission(ctx: Context) {
     try {
       const { id } = ctx.params
-      // TODO: 实现删除权限服务方法
+      await permissionService.deletePermission(id)
       ctx.body = successResponse(null, '删除权限成功')
     } catch (err) {
       const formatted = formatError(err)

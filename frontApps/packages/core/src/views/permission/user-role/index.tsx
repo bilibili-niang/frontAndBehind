@@ -17,21 +17,14 @@ import {
   Spin,
   Empty,
 } from "@pkg/ui";
+import { request } from "@pkg/core";
+import { reqResolve } from "@pkg/utils";
 import { useSearchTable } from "../../../components/search-table";
 import {
-  getRoleList,
-  getUserRoles,
-  assignRolesToUser,
-  getPermissionList,
-  assignPermissionsToRole,
-  getRolePermissions,
   type Role,
   type Permission,
 } from "../../../api/permission";
-import {} from "../../../api";
 import "./index.scss";
-
-// const { TabPane } = Tabs
 
 export default defineComponent({
   name: "UserRoleManagement",
@@ -53,21 +46,23 @@ export default defineComponent({
 
     // 加载数据
     const loadRoles = async () => {
-      try {
-        const res = await getRoleList();
-        allRoles.value = res.filter((r: Role) => r.status === 1);
-      } catch (err) {
-        message.error("获取角色列表失败");
-      }
+      // 后端 /api/role/list 响应包了一层: { code, success, msg, data: { records, total, ... } }
+      // 通过 request 直接调用以便 reqResolve 能正确识别 success 字段
+      const res = await reqResolve<{ records: Role[]; total: number; current: number; size: number; pages: number }>(
+        request.get("/api/role/list") as any
+      )
+      const data = res.getData() as any
+      const records = (data?.records || []) as Role[]
+      allRoles.value = records.filter((r: Role) => r.status === 1)
     };
 
     const loadPermissions = async () => {
-      try {
-        const res = await getPermissionList();
-        allPermissions.value = res.filter((p: Permission) => p.status === 1);
-      } catch (err) {
-        message.error("获取权限列表失败");
-      }
+      const res = await reqResolve<Permission[]>(
+        request.get("/api/permission/list") as any
+      )
+      const data = res.getData() as any
+      const records = (Array.isArray(data) ? data : (data?.records || [])) as Permission[]
+      allPermissions.value = records.filter((p: Permission) => p.status === 1)
     };
 
     onMounted(() => {
@@ -79,9 +74,11 @@ export default defineComponent({
     const loadUserRoles = async (userId: string) => {
       loading.value = true;
       try {
-        const res = await getUserRoles(userId);
-        userAssignedRoles.value = res;
-        targetKeys.value = res.map((r: Role) => r.id);
+        // getUserRoles 返回的是裸数组（未包 success），保留 try/catch
+        const res = await request.get<any>(`/api/role/user/${userId}`);
+        const list = (Array.isArray(res) ? res : (res?.data || [])) as Role[];
+        userAssignedRoles.value = list;
+        targetKeys.value = list.map((r: Role) => r.id);
       } catch (err) {
         message.error("获取用户角色失败");
       } finally {
@@ -93,9 +90,10 @@ export default defineComponent({
     const loadRolePerms = async (roleId: string) => {
       loading.value = true;
       try {
-        const res = await getRolePermissions(roleId);
-        roleAssignedPermissions.value = res;
-        permissionTargetKeys.value = res.map((p: Permission) => p.id);
+        const res = await request.get<any>(`/api/role/permission/${roleId}`);
+        const list = (Array.isArray(res) ? res : (res?.data || [])) as Permission[];
+        roleAssignedPermissions.value = list;
+        permissionTargetKeys.value = list.map((p: Permission) => p.id);
       } catch (err) {
         message.error("获取角色权限失败");
       } finally {
@@ -109,15 +107,12 @@ export default defineComponent({
         message.warning("请选择用户");
         return;
       }
-      try {
-        await assignRolesToUser({
+      await reqResolve(
+        request.post("/api/role/assign", {
           userId: selectedUserId.value,
           roleIds: targetKeys.value,
-        });
-        message.success("保存用户角色成功");
-      } catch (err) {
-        message.error("保存用户角色失败");
-      }
+        }) as any
+      ).reqToast({ successMsg: "保存用户角色成功", errorMsg: "保存用户角色失败" });
     };
 
     // 保存角色权限
@@ -126,15 +121,12 @@ export default defineComponent({
         message.warning("请选择角色");
         return;
       }
-      try {
-        await assignPermissionsToRole({
+      await reqResolve(
+        request.post("/api/role/permission", {
           roleId: selectedRoleId.value,
           permissionIds: permissionTargetKeys.value,
-        });
-        message.success("保存角色权限成功");
-      } catch (err) {
-        message.error("保存角色权限失败");
-      }
+        }) as any
+      ).reqToast({ successMsg: "保存角色权限成功", errorMsg: "保存角色权限失败" });
     };
 
     // 用户列表相关
@@ -150,8 +142,27 @@ export default defineComponent({
           },
           {
             title: "角色",
-            dataIndex: "roleId",
-            width: 80,
+            dataIndex: "roles",
+            width: 180,
+            customRender: ({ text }: { text: Role[] | string | undefined }) => {
+              // 后端约定 user.roles: Role[]；若为裸 roleId 字符串则降级展示
+              const list: Role[] = Array.isArray(text)
+                ? text
+                : text
+                  ? [{ id: text, displayName: text } as any]
+                  : []
+              if (list.length === 0) return <span>-</span>
+              const visible = list.slice(0, 2)
+              const remaining = list.length - 2
+              return (
+                <span>
+                  {visible.map((r) => (
+                    <Tag color="blue">{r.displayName}</Tag>
+                  ))}
+                  {remaining > 0 && <Tag color="default">+{remaining}</Tag>}
+                </span>
+              )
+            },
           },
           {
             title: "手机号",

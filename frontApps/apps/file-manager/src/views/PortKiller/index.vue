@@ -1,18 +1,18 @@
 <template>
   <div class="portkiller-container">
-    <a-card title="端口占用管理" :bordered="false">
+    <ice-card title="端口占用管理" :bordered="false">
       <template #extra>
-        <a-popover title="帮助">
+        <ice-popover title="帮助">
           <template #content>
             <p>支持单个端口(如 3000)或端口范围(如 3000-3010)</p>
           </template>
           <QuestionCircleOutlined />
-        </a-popover>
+        </ice-popover>
       </template>
 
-      <a-row :gutter="16" align="middle">
-        <a-col :xs="24" :md="16">
-          <a-input
+      <ice-row :gutter="16" align="middle">
+        <ice-col :xs="24" :md="16">
+          <ice-input
             v-model:value="portInput"
             placeholder="端口号或端口范围，例如: 3000 或 3000-3010"
             allow-clear
@@ -20,9 +20,9 @@
             <template #prefix>
               <NodeIndexOutlined />
             </template>
-          </a-input>
-        </a-col>
-        <a-col :xs="24" :md="8">
+          </ice-input>
+        </ice-col>
+        <ice-col :xs="24" :md="8">
           <Button
             type="primary"
             :loading="loading"
@@ -35,46 +35,46 @@
             </template>
             扫描端口
           </Button>
-        </a-col>
-      </a-row>
+        </ice-col>
+      </ice-row>
 
       <!-- 扫描结果 -->
       <div v-if="scanResults.length > 0" class="mt-4">
-        <a-alert
+        <ice-alert
           type="info"
           show-icon
           class="mb-3"
           :message="`找到 ${scanResults.length} 个占用端口的进程`"
         />
 
-        <a-table
+        <ice-table
           :dataSource="scanResults"
           :pagination="false"
           size="small"
           :scroll="{ x: 800 }"
         >
-          <a-table-column title="端口" dataIndex="port" width="100">
+          <ice-table-column title="端口" dataIndex="port" width="100">
             <template #default="{ text }">
-              <a-tag color="blue">{{ text }}</a-tag>
+              <ice-tag color="blue">{{ text }}</ice-tag>
             </template>
-          </a-table-column>
-          <a-table-column title="PID" dataIndex="pid" width="100" />
-          <a-table-column title="进程名称" dataIndex="processName">
+          </ice-table-column>
+          <ice-table-column title="PID" dataIndex="pid" width="100" />
+          <ice-table-column title="进程名称" dataIndex="processName">
             <template #default="{ text }">
-              <a-tooltip :title="text">
+              <ice-tooltip :title="text">
                 <span class="process-name-ellipsis">
                   {{ text }}
                 </span>
-              </a-tooltip>
+              </ice-tooltip>
             </template>
-          </a-table-column>
-          <a-table-column title="协议" dataIndex="protocol" width="80" />
-          <a-table-column title="状态" dataIndex="state" width="100">
+          </ice-table-column>
+          <ice-table-column title="协议" dataIndex="protocol" width="80" />
+          <ice-table-column title="状态" dataIndex="state" width="100">
             <template #default="{ text }">
-              <a-tag :color="text === 'LISTENING' ? 'success' : 'warning'">{{ text }}</a-tag>
+              <ice-tag :color="text === 'LISTENING' ? 'success' : 'warning'">{{ text }}</ice-tag>
             </template>
-          </a-table-column>
-          <a-table-column title="操作" width="120">
+          </ice-table-column>
+          <ice-table-column title="操作" width="120">
             <template #default="{ record }">
               <Button
                 danger
@@ -88,13 +88,13 @@
                 结束
               </Button>
             </template>
-          </a-table-column>
-        </a-table>
+          </ice-table-column>
+        </ice-table>
       </div>
 
       <!-- 无结果提示 -->
       <div v-if="scanned && scanResults.length === 0 && !loading" class="mt-4">
-        <a-alert type="success" show-icon message="指定端口范围内没有发现被占用的端口" />
+        <ice-alert type="success" show-icon message="指定端口范围内没有发现被占用的端口" />
       </div>
 
       <!-- 历史记录 -->
@@ -111,21 +111,21 @@
           </Button>
         </div>
 
-        <a-list v-if="killHistory.length > 0" :data-source="killHistory">
+        <ice-list v-if="killHistory.length > 0" :data-source="killHistory">
           <template #renderItem="{ item }">
-            <a-list-item>
+            <ice-list-item>
               <template #actions>
                 <span class="history-time">{{ item.time }}</span>
               </template>
               <CheckCircleOutlined class="history-ok-icon" />
               已结束端口 {{ item.port }} 的进程 (PID: {{ item.pid }}, {{ item.processName }})
-            </a-list-item>
+            </ice-list-item>
           </template>
-        </a-list>
+        </ice-list>
 
-        <a-empty v-else description="暂无操作记录" />
+        <ice-empty v-else description="暂无操作记录" />
       </div>
-    </a-card>
+    </ice-card>
   </div>
 </template>
 
@@ -270,7 +270,7 @@ function clearHistory() {
 }
 
 .history-time {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 

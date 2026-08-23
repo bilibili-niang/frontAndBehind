@@ -12,7 +12,7 @@
 .preview-header {
   flex-shrink: 0;
   padding: 8px 16px;
-  border-bottom: 1px solid $border-color;
+  border-bottom: 1px solid var(--color-border-base);
 }
 
 .preview-header :deep(.ice-modal-title) {
@@ -24,14 +24,14 @@
   flex: 1;
   overflow: auto;
   padding: 24px;
-  background-color: #f5f5f5;
+  background-color: var(--ice-color-bg-200);
 }
 
 .docx-content {
-  background-color: white;
+  background-color: var(--ice-color-bg-300);
   padding: 40px;
   min-height: 100%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-text-base) 10%, transparent);
 }
 
 .docx-content :deep(p) {
@@ -68,13 +68,13 @@
 
 .docx-content :deep(th),
 .docx-content :deep(td) {
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border-base);
   padding: 8px;
   text-align: left;
 }
 
 .docx-content :deep(th) {
-  background-color: #f5f5f5;
+  background-color: var(--ice-color-bg-200);
   font-weight: bold;
 }
 
@@ -87,7 +87,7 @@
 .preview-actions {
   flex-shrink: 0;
   padding: 8px 16px;
-  border-top: 1px solid $border-color;
+  border-top: 1px solid var(--color-border-base);
   display: flex;
   justify-content: flex-end;
   gap: 8px;

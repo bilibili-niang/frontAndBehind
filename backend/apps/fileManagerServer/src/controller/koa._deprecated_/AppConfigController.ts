@@ -294,15 +294,6 @@ class AppConfigController {
     const stats = await appConfigService.getDatabaseStats()
     ctx.body = { success: true, data: { stats } }
   }
-
-  /** 执行数据库维护 */
-  @routeConfig({ method: 'post', path: '/config/database/maintain', summary: '执行数据库维护', tags: ['config'] })
-  @body(z.object({}).passthrough())
-  @responses(OkRes)
-  async maintainDatabase(ctx: Context, args: any) {
-    const result = await appConfigService.maintainDatabase(args.body || {})
-    ctx.body = { success: true, data: { result }, message: 'Database maintenance completed' }
-  }
 }
 
 export { AppConfigController }

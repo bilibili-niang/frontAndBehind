@@ -5,6 +5,8 @@
     <div v-if="!showWelcomeWizard" class="app-container">
       <!-- Electron 环境顶部栏 -->
       <header v-if="isElectronEnv" class="app-header">
+        <!-- Electron 窗口拖拽区域 -->
+        <div class="app-header__drag-area"></div>
         <div class="app-header__left">
           <GlassTabDropdown v-model="activeTab" :options="TAB_OPTIONS" @change="saveTab" />
         </div>
@@ -17,6 +19,18 @@
           <Button type="text" @click="themeStore.toggleTheme" :title="themeStore.themeName">
             <UiAntIcon name="BulbOutlined" />
           </Button>
+          <!-- Electron 窗口控制按钮 -->
+          <div class="app-header__window-controls">
+            <button class="window-btn" @click="handleWindowMinimize" title="最小化">
+              <UiAntIcon name="MinusOutlined" />
+            </button>
+            <button class="window-btn" @click="handleWindowMaximize" :title="isMaximized ? '还原' : '最大化'">
+              <UiAntIcon :name="isMaximized ? 'SwapOutlined' : 'BorderOutlined'" />
+            </button>
+            <button class="window-btn window-btn--close" @click="handleWindowClose" title="关闭">
+              <UiAntIcon name="CloseOutlined" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -114,8 +128,7 @@
 import { computed, ref, onMounted, onUnmounted, provide, defineAsyncComponent } from 'vue'
 import { RouterView } from 'vue-router'
 import { PREFIX_CLS } from '@pkg/config'
-import { ConfigProvider, UiAntIcon, message } from '@pkg/ui'
-import { theme as antdTheme, Badge, Drawer } from 'ant-design-vue'
+import { ConfigProvider, UiAntIcon, message, Badge, Drawer, theme as antdTheme } from '@pkg/ui'
 
 // 对话框组件（重型预览组件延迟加载，避免首屏请求爆炸）
 const DatabaseConfigDialog = defineAsyncComponent(() => import('@/components/DatabaseConfigDialog/index.vue'))
@@ -132,7 +145,6 @@ import { TAB_OPTIONS } from '@/config/tabs'
 
 // Store 和工具
 import { useConfigStore } from '@/stores/config'
-import { useIndexingStore } from '@/stores/indexing'
 import { useNotificationStore } from '@/stores/notifications'
 import { configApi } from '@/api'
 import { useFilePreview } from '@/composables/useFilePreview'
@@ -142,8 +154,29 @@ import { useWelcomeWizard } from '@/composables/useWelcomeWizard'
 import { isElectron } from '@/utils/env'
 
 const configStore = useConfigStore()
-const indexingStore = useIndexingStore()
 const notificationStore = useNotificationStore()
+
+// Electron 窗口控制
+const isMaximized = ref(false)
+
+async function handleWindowMinimize() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowMinimize()
+  }
+}
+
+async function handleWindowMaximize() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowMaximize()
+    isMaximized.value = await window.electronAPI.windowIsMaximized()
+  }
+}
+
+async function handleWindowClose() {
+  if (isElectronEnv) {
+    await window.electronAPI.windowClose()
+  }
+}
 
 /**
  * 判断是否运行在 Electron 环境中
@@ -176,9 +209,26 @@ const {
 
 const showConfigDialog = ref(false)
 
+/**
+ * 运行时读取 --ice-color-primary CSS 变量，确保与设计令牌一致
+ * 避免硬编码 hex，主题切换时自动跟随
+ */
+const cssVarPrimary = ref('')
+
+function readPrimaryColorVar() {
+  if (typeof window === 'undefined') return ''
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue('--ice-color-primary')
+    .trim()
+}
+
+onMounted(() => {
+  cssVarPrimary.value = readPrimaryColorVar() || '#3b82f6'
+})
+
 const themeConfig = computed(() => ({
   token: {
-    colorPrimary: '#1976d2',
+    colorPrimary: cssVarPrimary.value,
   },
   algorithm: themeStore.isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
 }))
@@ -190,7 +240,10 @@ provide('openMediaPlayer', openMediaPlayer)
 provide('openFileEditor', openFileEditor)
 
 onMounted(async () => {
-  indexingStore.connectWebSocket()
+  // 检查窗口最大化状态
+  if (isElectronEnv) {
+    isMaximized.value = await window.electronAPI.windowIsMaximized()
+  }
   await loadSavedTab()
   await initTheme()
 

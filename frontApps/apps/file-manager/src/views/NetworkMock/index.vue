@@ -1,6 +1,6 @@
 <template>
   <div class="network-mock">
-    <a-card title="网络模拟服务" :bordered="false">
+    <ice-card title="网络模拟服务" :bordered="false">
       <!-- 服务地址 -->
       <div class="server-address mb-4" @click="copyServerAddress">
         <ApiOutlined class="server-icon" />
@@ -8,52 +8,52 @@
         <CopyOutlined class="copy-icon-inline" />
       </div>
 
-      <a-divider />
+      <ice-divider />
 
       <!-- 添加路由 -->
       <div class="mb-4">
         <div class="section-title mb-2">添加模拟路由</div>
-        <a-row :gutter="16" align="middle">
-          <a-col :xs="24" :sm="8">
-            <a-input v-model:value="newRoute.path" placeholder="/api/test" />
-          </a-col>
-          <a-col :xs="24" :sm="4">
-            <a-select v-model:value="newRoute.method" class="w-full">
-              <a-select-option value="GET">GET</a-select-option>
-              <a-select-option value="POST">POST</a-select-option>
-              <a-select-option value="PUT">PUT</a-select-option>
-              <a-select-option value="DELETE">DELETE</a-select-option>
-              <a-select-option value="PATCH">PATCH</a-select-option>
-            </a-select>
-          </a-col>
-          <a-col :xs="24" :sm="8">
+        <ice-row :gutter="16" align="middle">
+          <ice-col :xs="24" :sm="8">
+            <ice-input v-model:value="newRoute.path" placeholder="/api/test" />
+          </ice-col>
+          <ice-col :xs="24" :sm="4">
+            <ice-select v-model:value="newRoute.method" class="w-full">
+              <ice-select-option value="GET">GET</ice-select-option>
+              <ice-select-option value="POST">POST</ice-select-option>
+              <ice-select-option value="PUT">PUT</ice-select-option>
+              <ice-select-option value="DELETE">DELETE</ice-select-option>
+              <ice-select-option value="PATCH">PATCH</ice-select-option>
+            </ice-select>
+          </ice-col>
+          <ice-col :xs="24" :sm="8">
             <Button type="primary" :disabled="!newRoute.path" @click="addRoute">
               <template #icon>
                 <PlusOutlined />
               </template>
               添加路由
             </Button>
-          </a-col>
-        </a-row>
+          </ice-col>
+        </ice-row>
       </div>
 
       <!-- 返回数据 -->
       <div class="mb-4">
-        <a-textarea
+        <ice-textarea
           v-model:value="newRoute.response"
           placeholder='{"code": 200, "data": "success"}'
           :rows="4"
         />
       </div>
 
-      <a-divider />
+      <ice-divider />
 
       <!-- 路由列表 -->
       <div class="section-title mb-2">已配置路由</div>
 
-      <a-list v-if="routes.length > 0" :data-source="routes">
+      <ice-list v-if="routes.length > 0" :data-source="routes">
         <template #renderItem="{ item, index }">
-          <a-list-item>
+          <ice-list-item>
             <template #actions>
               <Button type="text" size="small" @click="openEditDialog(index)">
                 <EditOutlined />
@@ -65,30 +65,30 @@
                 <DeleteOutlined />
               </Button>
             </template>
-            <a-list-item-meta>
+            <ice-list-item-meta>
               <template #avatar>
-                <a-tag :color="getMethodColor(item.method)">{{ item.method }}</a-tag>
+                <ice-tag :color="getMethodColor(item.method)">{{ item.method }}</ice-tag>
               </template>
               <template #title>
                 <span class="route-path" @click="copyRoute(item)">{{ item.path }}</span>
               </template>
-            </a-list-item-meta>
-          </a-list-item>
-          <a-collapse v-if="expandedIndex === index" class="w-full">
-            <a-collapse-panel key="1" :header="'响应数据'">
+            </ice-list-item-meta>
+          </ice-list-item>
+          <ice-collapse v-if="expandedIndex === index" class="w-full">
+            <ice-collapse-panel key="1" :header="'响应数据'">
               <template #extra>
                 <Button type="text" size="small" @click="copyResponse(item.response)">
                   <CopyOutlined />
                 </Button>
               </template>
               <pre class="response-content">{{ item.response }}</pre>
-            </a-collapse-panel>
-          </a-collapse>
+            </ice-collapse-panel>
+          </ice-collapse>
         </template>
-      </a-list>
+      </ice-list>
 
-      <a-alert v-else type="info" show-icon message="暂无配置的路由" />
-    </a-card>
+      <ice-alert v-else type="info" show-icon message="暂无配置的路由" />
+    </ice-card>
 
     <!-- 编辑路由对话框 -->
     <Modal
@@ -97,29 +97,29 @@
       @ok="saveEdit"
       :confirmLoading="editDialog.saving"
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="请求方式">
-              <a-select v-model:value="editDialog.method">
-                <a-select-option value="GET">GET</a-select-option>
-                <a-select-option value="POST">POST</a-select-option>
-                <a-select-option value="PUT">PUT</a-select-option>
-                <a-select-option value="DELETE">DELETE</a-select-option>
-                <a-select-option value="PATCH">PATCH</a-select-option>
-              </a-select>
-            </a-form-item>
-          </a-col>
-          <a-col :span="16">
-            <a-form-item label="路由路径">
-              <a-input v-model:value="editDialog.path" placeholder="/api/test" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item label="返回数据 (JSON格式)" :validate-status="editDialog.responseError ? 'error' : ''" :help="editDialog.responseError">
-          <a-textarea v-model:value="editDialog.response" :rows="6" placeholder='{"code": 200, "data": "success"}' />
-        </a-form-item>
-      </a-form>
+      <ice-form layout="vertical">
+        <ice-row :gutter="16">
+          <ice-col :span="8">
+            <ice-form-item label="请求方式">
+              <ice-select v-model:value="editDialog.method">
+                <ice-select-option value="GET">GET</ice-select-option>
+                <ice-select-option value="POST">POST</ice-select-option>
+                <ice-select-option value="PUT">PUT</ice-select-option>
+                <ice-select-option value="DELETE">DELETE</ice-select-option>
+                <ice-select-option value="PATCH">PATCH</ice-select-option>
+              </ice-select>
+            </ice-form-item>
+          </ice-col>
+          <ice-col :span="16">
+            <ice-form-item label="路由路径">
+              <ice-input v-model:value="editDialog.path" placeholder="/api/test" />
+            </ice-form-item>
+          </ice-col>
+        </ice-row>
+        <ice-form-item label="返回数据 (JSON格式)" :validate-status="editDialog.responseError ? 'error' : ''" :help="editDialog.responseError">
+          <ice-textarea v-model:value="editDialog.response" :rows="6" placeholder='{"code": 200, "data": "success"}' />
+        </ice-form-item>
+      </ice-form>
     </Modal>
   </div>
 </template>
@@ -389,10 +389,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   cursor: pointer;
-  padding: $spacing-md $spacing-lg;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
+  padding: 12px 16px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
 
   .address-text {
     font-family: monospace;
@@ -401,17 +401,17 @@ onMounted(() => {
 }
 
 .section-title {
-  font-weight: $font-weight-medium;
-  font-size: $font-size-base;
-  color: var(--text-color);
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--color-text-base);
 }
 
 .mb-2 {
-  margin-bottom: $spacing-sm;
+  margin-bottom: 8px;
 }
 
 .mb-4 {
-  margin-bottom: $spacing-lg;
+  margin-bottom: 16px;
 }
 
 .route-path {
@@ -426,23 +426,23 @@ onMounted(() => {
 .response-content {
   white-space: pre-wrap;
   word-break: break-all;
-  background: var(--surface-variant-color);
-  color: var(--text-color);
-  padding: $spacing-md;
-  border-radius: $radius-sm;
-  font-size: $font-size-sm;
+  background: var(--ice-color-bg-200);
+  color: var(--color-text-base);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   max-height: 200px;
   overflow-y: auto;
 }
 
 .server-icon {
-  margin-right: $spacing-sm;
+  margin-right: 8px;
   color: var(--ice-color-primary);
 }
 
 .copy-icon-inline {
-  margin-left: $spacing-sm;
-  color: var(--text-secondary-color);
+  margin-left: 8px;
+  color: var(--color-text-secondary);
   cursor: pointer;
 }
 

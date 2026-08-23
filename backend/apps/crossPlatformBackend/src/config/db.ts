@@ -9,13 +9,21 @@ import Navigation from '@/schema/navigation'
 import SystemPage from '@/schema/systemPage'
 import CustomPage from '@/schema/customPage'
 import AuthWeapp from '@/schema/authWeapp'
-import Shop from '@/schema/shop'
 import Role from '@/schema/role'
 import Permission from '@/schema/permission'
 import UserRole from '@/schema/userRole'
 import RolePermission from '@/schema/rolePermission'
 import Menu from '@/schema/menu'
 import DataPermission from '@/schema/dataPermission'
+import SeoPushLog from '@/schema/SeoPushLog'
+import SeoUrlList from '@/schema/SeoUrlList'
+import ShareCategory from '@/schema/share/ShareCategory'
+import ShareTag from '@/schema/share/ShareTag'
+import Share from '@/schema/share/Share'
+import ShareFavorite from '@/schema/share/ShareFavorite'
+import ShareLike from '@/schema/share/ShareLike'
+import ShareComment from '@/schema/share/ShareComment'
+import ShareReport from '@/schema/share/ShareReport'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -49,21 +57,29 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   port: Number(process.env.DATABASE_PORT),
   logging: false,
   models: [
-    User, 
-    Authority, 
-    Resume, 
-    IllegalRequest, 
-    Navigation, 
-    SystemPage, 
-    CustomPage, 
-    AuthWeapp, 
-    Shop,
+    User,
+    Authority,
+    Resume,
+    IllegalRequest,
+    Navigation,
+    SystemPage,
+    CustomPage,
+    AuthWeapp,
     Role,
     Permission,
     UserRole,
     RolePermission,
     Menu,
-    DataPermission
+    DataPermission,
+    SeoPushLog,
+    SeoUrlList,
+    ShareCategory,
+    ShareTag,
+    Share,
+    ShareFavorite,
+    ShareLike,
+    ShareComment,
+    ShareReport
   ],
   pool: {
     max: 5,

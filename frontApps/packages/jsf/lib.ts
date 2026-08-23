@@ -1,10 +1,8 @@
-import { cloneDeep, merge } from 'lodash'
+import { cloneDeep, merge } from 'lodash-es'
 import { registerTheme, registerWidget, themeContexts } from './src/theme'
 import type { Schema } from './src/types/schema'
 
 export { default as SchemaForm } from './src/schema-form'
-export { default as Cities } from './src/theme/default/widgets/cities'
-export type { citiesRefType } from './src/theme/default/widgets/cities'
 
 export { default as SchemaFormItem } from './src/schema-form-item'
 

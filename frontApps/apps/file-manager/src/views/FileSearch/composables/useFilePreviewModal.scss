@@ -1,0 +1,119 @@
+// useFilePreviewModal.tsx 渲染的预览样式（CSS 变量主题自适应）
+
+.file-preview-modal-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-text-base); // 黑色背景，对应原 #000
+
+  &__tab-pane {
+    height: 100%;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  &__preview-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  &__media-container {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--color-text-base); // 黑色背景
+  }
+}
+
+.file-preview-image {
+  max-width: 90%;
+  max-height: 95%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--color-black, #000) 40%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.file-preview-pdf {
+  width: 100%;
+  height: calc(94vh - 180px);
+  border: none;
+}
+
+.file-preview-docx {
+  background: var(--ice-color-bg-300);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  max-height: calc(94vh - 200px);
+  width: 85%;
+  overflow: auto;
+}
+
+.file-preview-audio {
+  width: 60%;
+  max-width: 600px;
+}
+
+.file-preview-code {
+  background: var(--color-code-bg, #1e1e1e);
+  color: var(--color-code-fg, #d4d4d4);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  max-height: calc(94vh - 200px);
+  width: 80%;
+  overflow: auto;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.file-preview-empty {
+  text-align: center;
+  padding: 40px;
+  font-size: 14px;
+
+  &--light {
+    color: var(--color-text-disabled);
+  }
+
+  &--dark {
+    color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
+  }
+}
+
+.file-preview-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.file-preview-tabs {
+  :deep(.ice-tabs-nav) {
+    padding: 8px 16px;
+    margin: 0;
+  }
+}
+
+.file-path-break {
+  word-break: break-all;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 12px;
+}
+
+// 加载失败的 fallback（JS 动态创建 div 时直接用样式 attr）
+// 见 useFilePreviewModal.tsx 内的 onError 内 fallback 节点
+.file-preview-fallback {
+  text-align: center;
+  color: color-mix(in srgb, var(--ice-color-bg-300) 50%, transparent);
+  padding: 40px;
+  font-size: 14px;
+}

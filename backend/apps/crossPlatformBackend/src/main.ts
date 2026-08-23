@@ -2,7 +2,6 @@ import { addAliases } from 'module-alias'
 import dotenv from 'dotenv'
 import path from 'path'
 import fs from 'fs'
-import { execSync } from 'child_process'
 import { setupGlobalErrorHandler } from '@behind/utils'
 
 // 配置路径别名，需要在项目的入口
@@ -11,8 +10,9 @@ addAliases({
 })
 import app from './app'
 import '@/config/db'
-import { info, error, warn } from '@/config/log4j'
+import { info, error } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
+import { PortManager } from './utils/port-manager'
 
 // 根据 NODE_ENV 加载对应的环境变量文件
 // 注意：编译后 __dirname 为 dist/src/，源码下为 src/；统一通过 process.cwd() 定位项目根目录
@@ -39,26 +39,18 @@ setupGlobalErrorHandler({
 // 应用启动函数
 const startServer = () => {
   const port = Number(env.PORT)
-  // 尝试启动服务器，端口被占用时强制杀掉占用进程并重试
-  const tryListen = (retried = false) => {
+  // 尝试启动服务器，端口被占用时由 PortManager 统一处理（环境感知 + 跨平台 + 详细日志）
+  const tryListen = async (retried = false) => {
     const server = app.listen(port, '0.0.0.0', () => {
       info(`Server is running at http://localhost:${port}`)
       info(`swaggerDoc is running at http://localhost:${port}/swagger-html`)
     })
-    server.on('error', (err: NodeJS.ErrnoException) => {
+    server.on('error', async (err: NodeJS.ErrnoException) => {
       if (err.code === 'EADDRINUSE' && !retried) {
-        warn(`端口 ${port} 被占用，尝试强制释放...`)
-        try {
-          // 优先使用 fuser（Linux），回退到 lsof
-          try {
-            execSync(`fuser -k ${port}/tcp`, { stdio: 'ignore' })
-          } catch {
-            execSync(`lsof -ti tcp:${port} | xargs -r kill -9`, { stdio: 'ignore' })
-          }
-          info('已发送终止信号，1 秒后重试启动...')
-          setTimeout(() => tryListen(true), 1000)
-        } catch (killErr) {
-          error('释放端口失败:', killErr)
+        const result = await PortManager.handlePortConflict(port)
+        if (result === 'retry') {
+          tryListen(true)
+        } else {
           process.exit(1)
         }
       } else if (err.code === 'EADDRINUSE' && retried) {
@@ -79,6 +71,15 @@ async function bootstrap() {
     info('开始数据库自检和初始化...')
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
+
+    // 进程内调度（CRON_ENABLED=false 时跳过，Vercel/开发默认关闭）
+    if (process.env.CRON_ENABLED === 'true') {
+      const { startCrons } = await import('@/service/Cron')
+      startCrons()
+    } else {
+      info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（Vercel Cron 仍负责 SEO 推送）')
+    }
+
     startServer()
   } catch (err) {
     error('数据库自检失败，应用无法启动:', err)

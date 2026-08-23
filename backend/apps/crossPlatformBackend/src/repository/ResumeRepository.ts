@@ -73,6 +73,55 @@ export class ResumeRepository extends BaseRepository<Resume> {
       where: { id, userId }
     })
   }
+
+  // ============================================================================
+  // 公开接口方法（Phase 4 SSG 用）
+  // ============================================================================
+  //   启用条件：env RESUME_PUBLIC_V2_ENABLED=true
+  //   行为：仅返回 isPublic=1 的简历基础字段
+  //   详细启用步骤见 PUBLIC_API_README.md
+  // ============================================================================
+
+  /**
+   * 查询"公开"简历列表（Phase 4 SSG 用）
+   * @param limit 返回上限（由 Controller 用 query 校验，最大 5000）
+   * @returns 基础字段列表
+   */
+  async findPublicList(limit: number): Promise<Array<{
+    id: string | number
+    title: string | null
+    img: string | null
+    updatedAt?: string
+  }>> {
+    const records = await this.model.findAll({
+      attributes: ['id', 'title', 'img', 'updatedAt'],
+      where: { isPublic: 1 },
+      limit,
+      order: [['updatedAt', 'DESC']]
+    })
+    return records.map((r: any) => {
+      const json = typeof r.toJSON === 'function' ? r.toJSON() : r
+      return {
+        id: json.id,
+        title: json.title ?? null,
+        img: json.img ?? null,
+        updatedAt: json.updatedAt
+      }
+    })
+  }
+
+  /**
+   * 按 id 查询简历（Phase 4 SSG 用）
+   * @param id 简历 ID
+   * @returns 简历或 null（仅 isPublic=1 的简历返回，否则返 null）
+   */
+  async findPublicById(id: string): Promise<Record<string, unknown> | null> {
+    const record = await this.model.findOne({ where: { id, isPublic: 1 } })
+    if (!record) return null
+    return typeof (record as any).toJSON === 'function'
+      ? (record as any).toJSON()
+      : (record as any)
+  }
 }
 
 export const resumeRepository = new ResumeRepository()

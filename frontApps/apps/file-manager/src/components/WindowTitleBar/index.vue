@@ -26,20 +26,20 @@
         @click="toggleTheme"
         :title="themeStore.themeName"
       >
-        <MoonOutlined v-if="themeStore.isDark" :style="{ fontSize: '14px' }" />
-        <SunOutlined v-else :style="{ fontSize: '14px' }" />
+        <MoonOutlined v-if="themeStore.isDark" class="window-btn__icon" />
+        <SunOutlined v-else class="window-btn__icon" />
       </button>
       <!-- Electron 环境特有的窗口控制按钮 -->
       <template v-if="isElectronEnv">
         <button class="window-btn minimize" @click="minimize" title="最小化">
-          <MinusOutlined :style="{ fontSize: '14px' }" />
+          <MinusOutlined class="window-btn__icon" />
         </button>
         <button class="window-btn maximize" @click="toggleMaximize" :title="isMaximized ? '还原' : '最大化'">
-          <BorderOutlined v-if="!isMaximized" :style="{ fontSize: '14px' }" />
-          <SwapOutlined v-else :style="{ fontSize: '14px' }" />
+          <BorderOutlined v-if="!isMaximized" class="window-btn__icon" />
+          <SwapOutlined v-else class="window-btn__icon" />
         </button>
         <button class="window-btn close" @click="close" title="关闭">
-          <CloseOutlined :style="{ fontSize: '14px' }" />
+          <CloseOutlined class="window-btn__icon" />
         </button>
       </template>
     </div>

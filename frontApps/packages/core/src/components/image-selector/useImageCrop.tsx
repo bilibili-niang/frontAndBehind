@@ -7,7 +7,7 @@ import { SchemaForm, type Schema } from '@pkg/jsf'
 import useContextMenu from '../../hooks/useContextMenu'
 import BasicAttrs from './basic-attrs'
 import { useImagePreview } from '../../../lib'
-import { clamp, debounce } from 'lodash'
+import { clamp, debounce } from 'lodash-es'
 
 type ImageCropOptions = {
   type?: string

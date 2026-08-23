@@ -129,16 +129,6 @@ const BasicLayout = defineComponent({
               </div>
             </Badge>
           </Tooltip>
-          {/* <Tooltip title="消息通知" placement={tooltipPlacament}>
-            <div class="basic-layout__icon-button clickable" onClick={() => clickHandler('消息通知')}>
-              <Icon name="bell-fill"></Icon>
-            </div>
-          </Tooltip>
-          <Tooltip title="帮助中心" placement={tooltipPlacament}>
-            <div class="basic-layout__icon-button clickable" onClick={() => clickHandler('帮助中心')}>
-              <Icon name="helper-fill"></Icon>
-            </div>
-          </Tooltip> */}
           <Tooltip title="设置" placement={tooltipPlacament}>
             <div class="basic-layout__icon-button clickable" onClick={() => openSettings()}>
               <Icon name="settings-fill"></Icon>
@@ -172,7 +162,7 @@ const BasicLayout = defineComponent({
               class="__item clickable"
               onClick={() => {
                 import('../../../router').then(({ default: router }) => {
-                  router.push('/seeting/profile')
+                  router.push('/setting/profile')
                 })
                 userPopoverVisible.value = false
               }}
@@ -180,19 +170,6 @@ const BasicLayout = defineComponent({
               <span class="__label">账号设置</span>
               <Icon class="__value" name="people-top-card"></Icon>
             </div>
-            {/* 切换商户功能已移除 */}
-            {/* {scope.value !== SCOPE_SU && (
-              <div
-                class="__item clickable"
-                onClick={() => {
-                  useToggleAccount()
-                  userPopoverVisible.value = false
-                }}
-              >
-                <span class="__label">切换商户</span>
-                <iconpark-icon class="__value" name="toggler"></iconpark-icon>
-              </div>
-            )} */}
             <div
               class="__item clickable"
               onClick={() => {
@@ -220,7 +197,6 @@ const BasicLayout = defineComponent({
       </Popover>
     )}
     const CurrentApp = () => {
-      // 商户相关功能已移除
       return null
     }
 

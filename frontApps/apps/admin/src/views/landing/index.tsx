@@ -1,5 +1,6 @@
 import { defineComponent, onMounted } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
+import { useSeoMeta } from '@/composables/useSeoMeta'
 import './index.scss'
 import '@/styles/scroll-animations.scss'
 import LandingHeader from '@/components/landing/LandingHeader'
@@ -14,6 +15,17 @@ import FooterSection from '@/components/landing/FooterSection'
 export default defineComponent({
   name: 'Landing',
   setup() {
+    useSeoMeta({
+      title: '资源分享社区 | 网盘资源聚合与影视资讯平台',
+      description:
+        '发现并分享全网优质网盘资源，覆盖阿里云盘、夸克、百度网盘、迅雷等主流平台。提供影视详情、分类导航、互动社区，一站式资源聚合。',
+      keywords: ['资源分享', '网盘', '阿里云盘', '夸克', '百度网盘', '迅雷', '影视', '社区'],
+      url: '/landing',
+      type: 'website',
+      siteName: '资源分享社区',
+      locale: 'zh_CN'
+    })
+
     onMounted(() => {
       // 普通元素的观察器
       const observer = new IntersectionObserver(
@@ -82,6 +94,9 @@ export default defineComponent({
       if (bottomReveal) {
         bottomRevealObserver.observe(bottomReveal)
       }
+
+      // 触发预渲染就绪事件（prerender 插件会等待这个事件再捕获 HTML）
+      document.dispatchEvent(new Event('render-event'))
     })
 
     return () => (

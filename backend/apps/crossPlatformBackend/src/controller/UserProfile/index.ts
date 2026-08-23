@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { userProfileService } from '@/service/UserProfileService'
 import { getErrorMessage } from '@/types/controller'
 

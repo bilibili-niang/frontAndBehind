@@ -1,6 +1,6 @@
 import { toRaw } from 'vue'
 import { DeckComponentConfig } from '../../canvas-components/defineDeckComponent'
-import { cloneDeep, defaultsDeep } from 'lodash'
+import { cloneDeep, defaultsDeep } from 'lodash-es'
 import useComponentStore from '../component'
 import { message } from '@pkg/ui'
 

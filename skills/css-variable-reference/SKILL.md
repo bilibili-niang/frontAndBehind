@@ -155,6 +155,19 @@ background: var(--v-color-bg-200);
 background: var(--ice-color-bg-200);
 ```
 
+#### `--v-theme-*` 系列
+与 `--ice-color-*` / `--color-text-*` 对应。历史遗留，**新代码不应再引入**。若在维护历史页面时遇到，应迁移到 ice 变量体系：
+
+```scss
+// ❌ 历史遗留写法（如 error/403 页面）
+background: rgb(var(--v-theme-surface));
+color: rgb(var(--v-theme-on-surface));
+
+// ✅ 迁移到 ice 变量
+background: var(--ice-color-bg-300);
+color: var(--color-text-base);
+```
+
 ---
 
 ### 禁止使用

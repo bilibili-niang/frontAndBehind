@@ -14,7 +14,8 @@
     "========== 构建命令 ==========": "",
     "fileManagerFront:build": "vite build",
     "fileManagerFront:build:server": "pnpm -C ../../.. fileManagerBackend:build",
-    "fileManagerFront:build:electron": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
+    "fileManagerFront:sync:server": "node ./scripts/sync-server-for-electron.cjs",
+    "fileManagerFront:build:electron": "pnpm fileManagerFront:sync:server && node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js build && electron-builder",
     "fileManagerFront:postbuild": "electron-builder",
     "========== 代码质量命令 ==========": "",
     "fileManagerFront:typecheck": "vue-tsc --build --force",
@@ -39,6 +40,24 @@
       "src/electron/**/*",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "server/dist",
+        "to": "server/dist"
+      },
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "server/.env",
+        "to": "server/.env"
+      }
+    ],
     "win": {
       "target": [
         {
@@ -52,6 +71,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "electronDist": "node_modules/electron/dist",
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
     }
   },
   "dependencies": {
@@ -59,9 +82,8 @@
     "@pkg/core": "workspace:*",
     "@pkg/file-utils": "workspace:*",
     "@pkg/ui": "workspace:*",
-    "ant-design-vue": "^4.2.6",
+    "ant-design-vue": "workspace:*",
     "axios": "^1.6.7",
-    "echarts": "^5.5.1",
     "lodash-es": "^4.17.21",
     "mammoth": "^1.11.0",
     "monaco-editor": "^0.55.1",

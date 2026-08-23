@@ -52,50 +52,14 @@ export function setupMockApi() {
     windowClose: async () => { },
     windowIsMaximized: async () => false,
 
-    onIndexProgress: (_callback: any) => {
-    },
-
-    onIndexComplete: (_callback: any) => {
-    },
-
-    onError: (_callback: any) => {
-    },
-
-    startIndex: async (_drives: string[]) => {
-      globalPollingActive = true
-      return { success: true }
-    },
-
-    stopIndex: async () => {
-      globalPollingActive = false
-      return { success: true }
-    },
-
-    getIndexingProgress: async () => {
-      return {
-        isIndexing: globalPollingActive,
-        progress: 0,
-        currentPath: '',
-        currentFile: '',
-        totalFiles: 0,
-        indexedFiles: 0
-      }
-    },
+    // Deprecated: 手动索引功能已移除
 
     searchFiles: async (_query: string, _page: number, _pageSize: number, _options?: any) => {
       return { files: [], total: 0 }
     },
 
-    searchFileContent: async (_keyword: string, _page: number, _pageSize: number) => {
-      return { files: [], total: 0 }
-    },
-
     getFilesByCategory: async (_category: string, _page: number, _pageSize: number) => {
       return { files: [], total: 0 }
-    },
-
-    getContentIndexStats: async () => {
-      return { totalFiles: 0, indexedFiles: 0, lastIndexed: null }
     },
 
     getFileCounts: async () => {

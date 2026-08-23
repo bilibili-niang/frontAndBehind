@@ -1,4 +1,4 @@
-import { isElectron } from './env'
+export { isElectron } from './env'
 
 /**
  * Electron 相关工具函数

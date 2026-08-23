@@ -15,24 +15,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // File operations
   openFile: filePath => ipcRenderer.invoke('open-file', filePath),
+  openInSystem: filePath => ipcRenderer.invoke('open-file', filePath),
   showItemInFolder: filePath => ipcRenderer.invoke('show-item-in-folder', filePath),
+  deleteFile: filePath => ipcRenderer.invoke('delete-file', filePath),
 
   // Config
   loadConfig: () => ipcRenderer.invoke('load-config'),
   saveConfig: config => ipcRenderer.invoke('save-config', config),
   testDatabaseConnection: config => ipcRenderer.invoke('test-database-connection', config),
 
-  // Indexing
-  startIndex: drives => ipcRenderer.invoke('start-index', drives),
-  stopIndex: () => ipcRenderer.invoke('stop-index'),
-  getIndexingProgress: () => ipcRenderer.invoke('get-indexing-progress'),
+  // Deprecated: 手动索引功能已移除
+  // startIndex: drives => ipcRenderer.invoke('start-index', drives),
+  // stopIndex: () => ipcRenderer.invoke('stop-index'),
+  // getIndexingProgress: () => ipcRenderer.invoke('get-indexing-progress'),
 
   // Search
   searchFiles: (query, page, pageSize, options) => ipcRenderer.invoke('search-files', query, page, pageSize, options),
-  searchFileContent: (keyword, page, pageSize) => ipcRenderer.invoke('search-file-content', keyword, page, pageSize),
   getFilesByCategory: (category, page, pageSize) => ipcRenderer.invoke('get-files-by-category', category, page, pageSize),
   getFileCounts: () => ipcRenderer.invoke('get-file-counts'),
-  getContentIndexStats: () => ipcRenderer.invoke('get-content-index-stats'),
+  getDirectorySuggestions: (keyword, limit) => ipcRenderer.invoke('get-directory-suggestions', keyword, limit),
+  calculateHash: filePath => ipcRenderer.invoke('calculate-hash', filePath),
 
   // File content
   parseDocx: filePath => ipcRenderer.invoke('parse-docx', filePath),
@@ -64,9 +66,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   scanPorts: ports => ipcRenderer.invoke('scan-ports', ports),
   killProcess: pid => ipcRenderer.invoke('kill-process', pid),
 
-  // Listeners
-  onIndexProgress: callback => ipcRenderer.on('index-progress', callback),
-  onIndexComplete: callback => ipcRenderer.on('index-complete', callback),
-  onError: callback => ipcRenderer.on('index-error', callback),
+  // Deprecated: 索引相关监听器已移除
+  // onIndexProgress: callback => ipcRenderer.on('index-progress', callback),
+  // onIndexComplete: callback => ipcRenderer.on('index-complete', callback),
+  // onError: callback => ipcRenderer.on('index-error', callback),
   removeAllListeners: channel => ipcRenderer.removeAllListeners(channel)
 })

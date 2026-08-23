@@ -51,7 +51,7 @@ async function initPermissionTables() {
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_type (type),
         INDEX idx_parent_id (parent_id),
-        INDEX idx_status (sort),
+        INDEX idx_sort (sort),
         FOREIGN KEY (parent_id) REFERENCES permissions(id) ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='权限表'
     `)

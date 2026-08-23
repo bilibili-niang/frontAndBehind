@@ -1,14 +1,13 @@
 import { type Ref, type VNode } from 'vue'
 import { Tooltip, UiAntIcon, message ,Button} from '@pkg/ui'
-import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
+import type { SearchTableConfig } from '@pkg/core'
 import FileIcon from '@/components/FileIcon/index.vue'
 import {
   FILE_CATEGORY_OPTIONS,
   FILE_EXTENSION_OPTIONS,
   TABLE_COLUMN_WIDTHS,
   TABLE_SCROLL_X,
-  formatFileSize,
-  formatDate
+  formatFileSize
 } from '../constants'
 import type { FileItem } from '../types'
 
@@ -139,7 +138,6 @@ export function useFileSearchTableConfig(options: UseFileSearchTableConfigOption
           )
         },
         { dataIndex: 'size', title: '大小', width: TABLE_COLUMN_WIDTHS.size, sortable: true, customRender: ({ record }: { record: FileItem }) => formatFileSize(record.size) },
-        { dataIndex: 'modified_time', title: '修改时间', width: TABLE_COLUMN_WIDTHS.modifiedTime, sortable: true, customRender: ({ record }: { record: FileItem }) => formatDate(record.modified_time) },
         {
           dataIndex: 'actions',
           title: '操作',

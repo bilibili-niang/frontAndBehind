@@ -1,7 +1,7 @@
 import { PropType, computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import useCanvasStore, { DeckComponent } from '../../../../stores/canvas'
 import { Empty, message, ScrollTab, ScrollTabItem } from '@pkg/ui'
-import { findLastIndex } from 'lodash'
+import { findLastIndex } from 'lodash-es'
 import { storeToRefs } from 'pinia'
 import ComponentItem from '../../../../views/editor/canvas/component-item'
 

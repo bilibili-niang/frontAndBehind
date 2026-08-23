@@ -5,7 +5,7 @@ import { h, ref } from 'vue'
 import useModal from './useModal'
 import request from '../api/request'
 import Spin from '../components/spin'
-import { isEmpty } from 'lodash'
+import { isEmpty } from 'lodash-es'
 
 export type UseSearchTableMultipleOptions = {
   /** 标题 */

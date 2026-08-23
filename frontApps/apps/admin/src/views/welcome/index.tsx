@@ -1,6 +1,7 @@
-import { defineComponent } from 'vue' 
+import { defineComponent, onMounted } from 'vue'
 import { CardLink } from '@/components'
 import type { RouteMeta } from '@/router/routeMeta'
+import { useSeoMeta } from '@/composables/useSeoMeta'
 import './style.scss'
 
 export default defineComponent({
@@ -8,12 +9,35 @@ export default defineComponent({
   props: {},
   emits: [''],
   setup(props, { emit }) {
+    useSeoMeta({
+      title: '欢迎 | 资源分享社区',
+      description: '欢迎加入资源分享社区，发现并分享全网优质网盘资源。',
+      keywords: ['欢迎', '资源分享', '社区', '网盘'],
+      url: '/welcome',
+      type: 'website',
+      siteName: '资源分享社区',
+      locale: 'zh_CN'
+    })
+
+    onMounted(() => {
+      // 触发预渲染就绪事件（prerender 插件会等待这个事件再捕获 HTML）
+      document.dispatchEvent(new Event('render-event'))
+    })
+
     const links = [
       {
         url: '/resume/home',
-        title: '简历制作',
-        description: '创建专业的个人简历',
-        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20resume%20creation%20dashboard&image_size=square',
+        title: '我的简历',
+        description: '查看和管理你的简历',
+        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=resume%20cv%20portfolio&image_size=square',
+        useRouter: true,
+        target: '_blank'
+      },
+      {
+        url: '/share/home',
+        title: '资源分享',
+        description: '发现并分享全网优质网盘资源',
+        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cloud%20storage%20sharing%20community&image_size=square',
         useRouter: true,
         target: '_blank'
       }

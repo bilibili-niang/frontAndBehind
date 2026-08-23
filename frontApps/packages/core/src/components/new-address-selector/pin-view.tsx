@@ -2,7 +2,7 @@ import { defineComponent, onBeforeUnmount, type PropType, ref, toRaw, watch } fr
 // import { $getLocationDetails } from '../../api/tmap'
 import { Icon } from '@pkg/ui'
 import './pin-view.scss'
-import { debounce } from 'lodash'
+import { debounce } from 'lodash-es'
 
 /** 附近点位 */
 export interface INearbyPoint {

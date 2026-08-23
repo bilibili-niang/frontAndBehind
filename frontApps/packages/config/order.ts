@@ -37,13 +37,6 @@ export const COLOR_DISABLED = '#c4c6ca'
  */
 export const TENCENT_MAP_KEY = import.meta.env.VITE_TENCENT_MAP_KEY || ''
 
-/**
- * TinyMCE 富文本编辑器 API Key
- * 需要在环境变量中配置 VITE_TINYMCE_API_KEY
- * 申请地址：https://www.tiny.cloud/my-account/dashboard/
- * 注意：如果使用自托管版本可以不配置此项
- */
-// export const TINYMCE_API_KEY = import.meta.env.VITE_TINYMCE_API_KEY || ''
 export * from './src/colors'
 
 // 导航栏的一些状态

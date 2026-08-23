@@ -238,9 +238,12 @@ export const configApi = {
   },
 
   /**
-   * 获取所有倒计时
+   * 获取所有倒计时（后端返回标准分页结构 data.records）
    */
-  async getCountdowns(): Promise<{ success: boolean; countdowns: any[] }> {
+  async getCountdowns(): Promise<{
+    success: boolean
+    data: { records: any[]; total: number; current: number; size: number; pages: number }
+  }> {
     return request({ path: '/api/config/countdowns' })
   },
 
@@ -289,14 +292,22 @@ export const configApi = {
   /**
    * 获取所有 API 文档列表
    */
-  async getApiDocs(): Promise<{ success: boolean; docs: any[] }> {
+  async getApiDocs(): Promise<{
+    success: boolean
+    data: {
+      records: any[]
+      total: number
+      current: number
+      size: number
+    }
+  }> {
     return request({ path: '/api/config/api-docs' })
   },
 
   /**
    * 获取单个 API 文档
    */
-  async getApiDocById(id: number): Promise<{ success: boolean; doc: any }> {
+  async getApiDocById(id: number): Promise<{ success: boolean; data: any }> {
     return request({ path: `/api/config/api-docs/${id}` })
   },
 
@@ -375,33 +386,5 @@ export const configApi = {
     }
   }> {
     return request({ path: '/api/config/database/stats' })
-  },
-
-  /**
-   * 数据库维护（清理历史 + 压缩）
-   */
-  async maintainDatabase(payload?: {
-    searchHistoryLimit?: number
-    debugLogsLimit?: number
-    calculatorHistoryLimit?: number
-    qrcodeHistoryLimit?: number
-    fileAccessHistoryLimit?: number
-    vacuum?: boolean
-  }): Promise<{
-    success: boolean
-    result: {
-      removedRows: number
-      removedByTable: Record<string, number>
-      beforeSizeMB: number
-      afterSizeMB: number
-      vacuumExecuted: boolean
-    }
-    message: string
-  }> {
-    return request({
-      path: '/api/config/database/maintain',
-      method: 'POST',
-      body: payload || {}
-    })
   }
 }

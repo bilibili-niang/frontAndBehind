@@ -1,7 +1,6 @@
 import { ref, reactive, defineComponent, type PropType } from 'vue'
-import useModal from '@pkg/core/src/hooks/useModal'
-import { Spin, Button, message } from '@pkg/ui'
-import { Alert, Cascader } from 'ant-design-vue'
+import { useModal } from '@pkg/core'
+import { Spin, Button, message, Alert, Cascader } from '@pkg/ui'
 import './useDirectoryPicker.scss'
 
 export interface DirectoryPickerOptions {
@@ -214,7 +213,7 @@ const DirectoryPickerContent = defineComponent({
               </>
             )
           : (
-            <div style={{ textAlign: 'center', color: '#999', padding: '24px 0' }}>
+            <div style={{ textAlign: 'center', color: 'var(--color-text-disabled)', padding: '24px 0' }}>
               未检测到可用目录
             </div>
           )}

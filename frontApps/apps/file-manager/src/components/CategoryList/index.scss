@@ -1,5 +1,6 @@
 /**
  * CategoryList 组件样式
+ * 已对齐项目 CSS 变量系统
  */
 
 .category-list {
@@ -16,11 +17,11 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text-base) 20%, transparent);
+    border-radius: var(--radius-sm);
 
     &:hover {
-      background: rgba(0, 0, 0, 0.3);
+      background: color-mix(in srgb, var(--color-text-base) 30%, transparent);
     }
   }
 }
@@ -33,23 +34,23 @@
     height: 36px;
     line-height: 36px;
     margin: 2px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0 12px;
     display: flex;
     align-items: center;
-    transition: all 0.2s ease;
+    transition: all 0.2s cubic-bezier(0, 0, 0.2, 1);
   }
 
   :deep(.ice-menu-item:hover) {
-    background: rgba(25, 118, 210, 0.08);
+    background: var(--ice-color-primary-01);
   }
 
   :deep(.ice-menu-item-selected) {
-    background: rgba(25, 118, 210, 0.12) !important;
-    color: #1976D2;
+    background: var(--ice-color-primary-02) !important;
+    color: var(--ice-color-primary);
 
     .category-label {
-      color: #1976D2;
+      color: var(--ice-color-primary);
       font-weight: 500;
     }
   }
@@ -57,72 +58,91 @@
 
 .category-menu-item {
   cursor: pointer;
+  display: flex;
+  align-items: center;
 
   &:hover {
-    background: rgba(25, 118, 210, 0.08);
+    background: var(--ice-color-primary-01);
   }
 
-  &--extra {
+  .category-menu-item-icon {
+    font-size: 16px;
+    margin-right: 8px;
+  }
+
+  &.category-menu-item-favorite {
+    .category-menu-item-icon {
+      color: #ff9800;
+    }
+  }
+
+  &.category-menu-item-recent {
+    .category-menu-item-icon {
+      color: var(--color-text-tertiary);
+    }
+  }
+
+  &.category-menu-item-selected {
+    .category-menu-item-icon {
+      color: var(--ice-color-primary);
+    }
+
+    .category-menu-item-badge {
+      background-color: var(--ice-color-primary);
+    }
+  }
+
+  &.category-menu-item-extra {
     .category-label {
-      color: rgba(0, 0, 0, 0.75);
+      color: var(--color-text-base);
     }
 
     &:hover .category-label {
-      color: #1976D2;
+      color: var(--ice-color-primary);
     }
   }
-}
-
-.category-icon {
-  font-size: 16px;
-  margin-right: 8px;
 }
 
 .category-label {
   flex: 1;
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.75);
-  transition: color 0.2s ease;
+  color: var(--color-text-secondary);
+  transition: color 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.category-menu-item-badge {
+  background-color: var(--color-border-base);
+  font-size: 12px;
 }
 
 .category-divider {
   margin: 8px 16px;
 }
 
-// 暗色主题适配
-:deep(.category-list) {
-  &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-  }
-}
-
+// 暗色主题适配 - 使用 CSS 变量自动适配，无需手动 [theme='dark']
 :deep(.category-menu) {
   background: transparent;
 
   :deep(.ice-menu-item) {
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--color-text-base);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--ui-bg-hover);
     }
   }
 
   :deep(.ice-menu-item-selected) {
-    background: rgba(144, 202, 249, 0.16) !important;
-    color: #90caf9;
+    background: var(--ice-color-primary-02) !important;
+    color: var(--ice-color-primary);
 
     .category-label {
-      color: #90caf9;
+      color: var(--ice-color-primary);
     }
   }
 }
 
-:deep(.category-menu-item--extra) {
+:deep(.category-menu-item-extra) {
   .category-label {
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--color-text-secondary);
   }
 }

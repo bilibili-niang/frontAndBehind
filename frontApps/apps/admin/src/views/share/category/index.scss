@@ -1,0 +1,35 @@
+.share-category {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--ice-spacing-lg);
+
+  &__header {
+    text-align: center;
+    padding: var(--ice-spacing-xl) 0;
+    background: var(--ice-bg-card);
+    border-radius: var(--ice-radius-lg);
+    margin-bottom: var(--ice-spacing-xl);
+    border: 1px solid var(--ice-border-color);
+
+    h1 {
+      font-size: 32px;
+      margin: 0 0 8px;
+      color: var(--ice-text-primary);
+    }
+
+    p {
+      color: var(--ice-text-secondary);
+      margin: 0;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--ice-spacing-lg);
+
+    @media (max-width: 768px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}

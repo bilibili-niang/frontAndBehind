@@ -1,4 +1,4 @@
-import { Op } from 'sequelize'
+import { Op, WhereOptions } from 'sequelize'
 import Menu from '@/schema/menu'
 import { BaseRepository } from './BaseRepository'
 
@@ -6,9 +6,9 @@ import { BaseRepository } from './BaseRepository'
  * 查找菜单条件
  */
 export interface FindMenuCriteria {
+  name?: string
   status?: number
   parentId?: string | null
-  hidden?: boolean
 }
 
 /**
@@ -21,12 +21,54 @@ export class MenuRepository extends BaseRepository<Menu> {
   }
 
   /**
-   * 根据条件查找菜单
-   * @param criteria 查询条件
+   * 根据权限标识列表查询启用中的菜单
+   * @param perms 权限标识列表
    * @returns 菜单列表
    */
-  async findByCriteria(criteria: FindMenuCriteria): Promise<Menu[]> {
-    const where: any = {}
+  async findByPermissions(perms: string[]): Promise<Menu[]> {
+    return await this.model.findAll({
+      where: {
+        permission: { [Op.in]: perms },
+        status: 1
+      },
+      order: [['sort', 'ASC']]
+    })
+  }
+
+  /**
+   * 查询所有启用中的菜单
+   * @returns 菜单列表
+   */
+  async findAllActive(): Promise<Menu[]> {
+    return await this.model.findAll({
+      where: { status: 1 },
+      order: [['sort', 'ASC']]
+    })
+  }
+
+  /**
+   * 查询所有菜单
+   * @returns 菜单列表
+   */
+  async findAll(): Promise<Menu[]> {
+    return await this.model.findAll({
+      order: [['sort', 'ASC']]
+    })
+  }
+
+  /**
+   * 根据条件分页查询菜单
+   * @param criteria 查询条件
+   * @param current 当前页
+   * @param size 每页大小
+   * @returns 分页结果
+   */
+  async findByCriteria(criteria: FindMenuCriteria, current: number, size: number) {
+    const where: WhereOptions = {}
+
+    if (criteria.name) {
+      where.name = { [Op.like]: `%${criteria.name}%` }
+    }
 
     if (criteria.status !== undefined) {
       where.status = criteria.status
@@ -36,61 +78,19 @@ export class MenuRepository extends BaseRepository<Menu> {
       where.parentId = criteria.parentId
     }
 
-    if (criteria.hidden !== undefined) {
-      where.hidden = criteria.hidden
-    }
-
-    return await this.model.findAll({
-      where,
-      order: [['sort', 'ASC']]
-    })
+    return await this.paginate(
+      { current, size },
+      { where, order: [['sort', 'ASC']] }
+    )
   }
 
   /**
-   * 根据权限标识查找菜单
-   * @param permissions 权限标识列表
-   * @returns 菜单列表
+   * 根据名称查找菜单
+   * @param name 菜单名称
+   * @returns 菜单实例或 null
    */
-  async findByPermissions(permissions: string[]): Promise<Menu[]> {
-    return await this.model.findAll({
-      where: {
-        permission: {
-          [Op.in]: permissions
-        },
-        status: 1,
-        hidden: false
-      },
-      order: [['sort', 'ASC']]
-    })
-  }
-
-  /**
-   * 获取所有启用的菜单
-   * @returns 菜单列表
-   */
-  async findAllActive(): Promise<Menu[]> {
-    return await this.model.findAll({
-      where: {
-        status: 1,
-        hidden: false
-      },
-      order: [['sort', 'ASC']]
-    })
-  }
-
-  /**
-   * 根据父菜单ID查找子菜单
-   * @param parentId 父菜单ID
-   * @returns 子菜单列表
-   */
-  async findByParentId(parentId: string | null): Promise<Menu[]> {
-    return await this.model.findAll({
-      where: {
-        parentId,
-        status: 1
-      },
-      order: [['sort', 'ASC']]
-    })
+  async findByName(name: string): Promise<Menu | null> {
+    return await this.model.findOne({ where: { name } })
   }
 }
 

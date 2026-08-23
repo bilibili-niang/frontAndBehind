@@ -1,6 +1,6 @@
 import { body, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { FakeGenerateReq, FakeGenerateRes, IFakeGenerateReq } from './type'
 import { fakeApiService } from '@/service/FakeApiService'
 import { getErrorMessage } from '@/types/controller'

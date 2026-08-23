@@ -25,11 +25,11 @@
       </div>
 
       <!-- 当前文件进度 -->
-      <a-progress
+      <ice-progress
         :percent="Math.round(progress)"
         :format="(percent: number) => `${percent}%`"
-        :stroke-color="'#1890ff'"
-        :trail-color="'#f0f0f0'"
+        :stroke-color="primaryColor"
+        :trail-color="borderColor"
       />
 
       <!-- 当前文件信息 -->
@@ -40,18 +40,18 @@
 
       <!-- 多文件上传时显示总体进度 -->
       <template v-if="totalCount > 1">
-        <a-divider />
+        <ice-divider />
 
         <div class="overall-progress">
           <span class="overall-label">
             <FolderOutlined />
             总体进度
           </span>
-          <a-progress
+          <ice-progress
             :percent="Math.round(overallProgress)"
             :format="(percent: number) => `${percent}%`"
             :stroke-color="'#52c41a'"
-            :trail-color="'#f0f0f0'"
+            :trail-color="borderColor"
             :size="'small'"
           />
         </div>
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { FileOutlined, FileTextOutlined, FolderOutlined } from '@ant-design/icons-vue'
 
 interface Props {
@@ -106,6 +107,15 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   cancel: []
 }>()
+
+// 读取 CSS 变量值
+const primaryColor = computed(() => {
+  return getComputedStyle(document.documentElement).getPropertyValue('--ice-color-primary').trim() || '#1890ff'
+})
+
+const borderColor = computed(() => {
+  return getComputedStyle(document.documentElement).getPropertyValue('--color-border-base').trim() || '#f0f0f0'
+})
 
 function handleCancel() {
   emit('cancel')
@@ -140,7 +150,7 @@ function formatRemainingTime(seconds: number): string {
 }
 
 .upload-count {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-weight: normal;
   font-size: 14px;
 }
@@ -154,7 +164,7 @@ function formatRemainingTime(seconds: number): string {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  color: rgba(0, 0, 0, 0.85);
+  color: var(--color-text-base);
 }
 
 .current-file .file-name {
@@ -169,7 +179,7 @@ function formatRemainingTime(seconds: number): string {
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-size: 12px;
 }
 
@@ -182,7 +192,7 @@ function formatRemainingTime(seconds: number): string {
   align-items: center;
   gap: 4px;
   margin-bottom: 8px;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 </style>

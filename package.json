@@ -7,6 +7,8 @@
     "========== Admin 项目命令 ==========": "",
     "adminBackend:dev": "cd backend && pnpm adminBackend:dev",
     "adminBackend:prod": "cd backend && pnpm adminBackend:prod",
+    "adminBackend:start": "cd backend && pnpm adminBackend:start",
+    "adminBackend:test": "cd backend && pnpm adminBackend:test",
     "adminFront:dev": "cd frontApps && pnpm adminFront:dev",
     "adminFront:build:test": "cd frontApps && pnpm adminFront:build:test",
     "adminFront:build:prod": "cd frontApps && pnpm adminFront:build:prod",

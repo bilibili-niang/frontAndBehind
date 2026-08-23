@@ -6,9 +6,8 @@ import { searchApi, configApi, fileApi } from '@/api'
 import { recentApi } from '@/api'
 import { useIndexingStore } from '@/stores/indexing'
 import { useNotificationStore } from '@/stores/notifications'
-import useModal from '@pkg/core/src/hooks/useModal'
-import { useSearchTable, useTableAction } from '@pkg/core/src/components/search-table'
-import type { SearchTableConfig } from '@pkg/core/src/components/search-table'
+import { useModal, useSearchTable, useTableAction } from '@pkg/core'
+import type { SearchTableConfig } from '@pkg/core'
 import ExtraSettingsContent from './components/ExtraSettingsContent'
 import FileGridView from './components/FileGridView'
 import { useFilePreviewModal } from './composables/useFilePreviewModal'
@@ -29,8 +28,6 @@ import './index.scss'
 export default defineComponent({
   name: 'FileSearch',
   setup() {
-    const PAGE_CLASS_HIDE_DEV_TOOLS = 'file-search-page--hide-dev-tools'
-    const showIndexProgress = ref(true)
     const extraSettingsLoading = ref(false)
     const tableReady = ref(false)
     const {
@@ -368,18 +365,9 @@ export default defineComponent({
       }
     }
 
-    const indexingStore = useIndexingStore()
     const notificationStore = useNotificationStore()
-    const indexStatus = computed(() => ({
-      isIndexing: indexingStore.isIndexing,
-      totalFiles: indexingStore.isIndexing ? indexingStore.totalFiles : indexingStore.fileCounts.all,
-      indexedFiles: indexingStore.currentFile,
-      currentPath: indexingStore.currentPath,
-      lastIndexed: null
-    }))
 
-    async function initIndexStatus(): Promise<void> {
-      await indexingStore.initialize()
+    async function loadRecentSearchHistory(): Promise<void> {
       try {
         const response = await searchApi.getSearchHistory(10)
         if (!response.success) {
@@ -573,15 +561,13 @@ export default defineComponent({
     })
 
     onMounted(async () => {
-      document.body.classList.add(PAGE_CLASS_HIDE_DEV_TOOLS)
-      await initIndexStatus()
+      await loadRecentSearchHistory()
       await notificationStore.refreshUnreadCount()
       tableReady.value = true
       hideTableBodyWhenGrid()
     })
 
     onUnmounted(() => {
-      document.body.classList.remove(PAGE_CLASS_HIDE_DEV_TOOLS)
       dispose()
     })
 
@@ -594,39 +580,6 @@ export default defineComponent({
         )}
         <div class="main-layout">
           <main class="content-section">
-            {showIndexProgress.value && indexStatus.value.isIndexing && (
-              <Card class={['mb-3', { 'indexing-card': indexStatus.value.isIndexing }]}>
-                {indexStatus.value.isIndexing ? (
-                  <Flex gap="small" align="center" class="indexing-row">
-                    <Spin size="small"/>
-                    <div class="indexing-main">
-                      <div>正在建立文件索引... {indexStatus.value.indexedFiles} / {indexStatus.value.totalFiles}</div>
-                      <Progress
-                        percent={indexStatus.value.totalFiles > 0 ? Math.round(indexStatus.value.indexedFiles / indexStatus.value.totalFiles * 100) : 0}
-                        show-info={false}
-                        size="small"
-                      />
-                      <div class="text-truncate indexing-path-text">{indexStatus.value.currentPath}</div>
-                    </div>
-                    <Button
-                      class="indexing-close-btn"
-                      type="text"
-                      size="small"
-                      onClick={() => {
-                        showIndexProgress.value = false
-                      }}
-                      v-slots={{ icon: () => <CloseOutlined/> }}
-                    />
-                  </Flex>
-                ) : (
-                  <Flex gap="small" align="center">
-                    <InfoCircleOutlined class="warn-icon"/>
-                    <span>正在准备文件索引...</span>
-                  </Flex>
-                )}
-              </Card>
-            )}
-
             <div class="search-content" ref={gridContainerRef}>
               {tableReady.value
                 ? (

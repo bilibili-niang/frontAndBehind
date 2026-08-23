@@ -35,14 +35,14 @@ const usePermissionStore = defineStore('PERMISSION', () => {
   const roles = ref<string[]>([])
   const permissions = ref<string[]>([])
   const menus = ref<MenuTreeNode[]>([])
+  // 显式加载标记,避免「permissions 数组长度恒等于 0 时误判未加载」
+  const loaded = ref(false)
 
   // Getters
   /**
    * 是否已加载权限
    */
-  const isLoaded = computed(() => {
-    return permissions.value.length > 0 || roles.value.length > 0
-  })
+  const isLoaded = computed(() => loaded.value)
 
   /**
    * 是否为管理员
@@ -84,6 +84,16 @@ const usePermissionStore = defineStore('PERMISSION', () => {
     roles.value = data.roles || []
     permissions.value = data.permissions || []
     menus.value = data.menus || []
+    loaded.value = true
+  }
+
+  /**
+   * 生成菜单权限(从 menus 列表派生 flatMenus / permissionRoutes)
+   * 兼容旧 API:basic-layout.ts:117 仍在调用此方法
+   * @deprecated 建议直接调用 setPermissions({ menus })
+   */
+  const generatePermission = (menus: MenuNode[] = []) => {
+    menus.value = menus
   }
 
   /**
@@ -185,6 +195,7 @@ const usePermissionStore = defineStore('PERMISSION', () => {
     permissionRoutes,
     // Actions
     setPermissions,
+    generatePermission,
     hasPermission,
     hasRole,
     hasMenuPermission,

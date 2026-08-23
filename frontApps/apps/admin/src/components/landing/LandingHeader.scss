@@ -1,3 +1,6 @@
+@import '@/styles/design-tokens.scss';
+
+// ==================== design tokens（板报/画报风） ====================
 .landing-header {
   position: fixed;
   top: 0;
@@ -5,7 +8,7 @@
   right: 0;
   height: 56px;
   z-index: 99;
-  background: color-mix(in srgb, var(--ice-color-bg-100) 80%, transparent);
+  background: color-mix(in srgb, var(--ice-color-bg-100) 85%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border-base);
@@ -17,8 +20,8 @@
   height: 100%;
   display: flex;
   align-items: center;
-  padding: 0 24px;
-  gap: 24px;
+  padding: 0 calc(var(--spacing) * 6);
+  gap: calc(var(--spacing) * 6);
 }
 
 .landing-header__logo {
@@ -29,7 +32,7 @@
 }
 
 .landing-header__logo-text {
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--ice-color-primary);
   letter-spacing: -0.5px;
@@ -70,6 +73,12 @@
   gap: calc(var(--spacing) * 2);
 }
 
+.landing-header__guest-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
 .landing-header__avatar-btn {
   display: flex;
   align-items: center;
@@ -104,7 +113,7 @@
 }
 
 .landing-header__initials {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -117,14 +126,14 @@
 /* User popover */
 .landing-user-popover {
   min-width: 180px;
-  padding: 8px 0;
+  padding: calc(var(--spacing) * 2) 0;
 }
 
 .landing-user-popover__info {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: calc(var(--spacing) * 2.5);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
 }
 
 .landing-user-popover__avatar {
@@ -146,7 +155,7 @@
 }
 
 .landing-user-popover__initials {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -159,7 +168,7 @@
 }
 
 .landing-user-popover__name {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-base);
   white-space: nowrap;
@@ -176,11 +185,11 @@
 .landing-user-popover__item {
   display: block;
   width: 100%;
-  padding: 8px 12px;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
   background: transparent;
   border: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--color-text-base);
   text-align: left;
   transition: background 0.15s ease;

@@ -1,3 +1,8 @@
+/**
+ * @file 文件缩略图仓库
+ * @description 提供 file_thumbnails 表的 CRUD 操作。
+ *              使用 file_path 作为唯一标识，不再依赖 files 表的自增 ID。
+ */
 import FileThumbnailModel from '../../schema/fileThumbnail'
 import { BaseSequelizeRepository } from './base.repository'
 
@@ -7,11 +12,21 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
   }
 
   /**
-   * 根据文件 ID 查找缩略图
+   * 根据文件路径查找缩略图
    */
-  async findByFileId(fileId: bigint): Promise<FileThumbnailModel | null> {
+  async findByFilePath(filePath: string): Promise<FileThumbnailModel | null> {
     return this.model.findOne({
-      where: { fileId }
+      where: { filePath }
+    })
+  }
+
+  /**
+   * 根据文件路径列表批量查找缩略图
+   */
+  async findByFilePaths(filePaths: string[]): Promise<FileThumbnailModel[]> {
+    if (filePaths.length === 0) return []
+    return this.model.findAll({
+      where: { filePath: filePaths }
     })
   }
 
@@ -19,7 +34,7 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
    * 创建或更新缩略图记录
    */
   async upsertThumbnail(data: {
-    fileId: bigint
+    filePath: string
     thumbnailPath: string
     thumbnailType: string
     width: number
@@ -29,15 +44,15 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
     originalSize: number
   }): Promise<FileThumbnailModel> {
     const [instance, created] = await this.model.findOrCreate({
-      where: { fileId: data.fileId },
+      where: { filePath: data.filePath },
       defaults: {
-        fileId: data.fileId,
+        filePath: data.filePath,
         thumbnailPath: data.thumbnailPath,
-        thumbnailType: data.thumbnailType,
+        thumbnailType: data.thumbnailType as any,
         width: data.width,
         height: data.height,
         fileSize: data.fileSize,
-        format: data.format,
+        format: data.format as any,
         originalSize: data.originalSize
       }
     })
@@ -45,11 +60,11 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
     if (!created) {
       await instance.update({
         thumbnailPath: data.thumbnailPath,
-        thumbnailType: data.thumbnailType,
+        thumbnailType: data.thumbnailType as any,
         width: data.width,
         height: data.height,
         fileSize: data.fileSize,
-        format: data.format,
+        format: data.format as any,
         originalSize: data.originalSize
       })
     }
@@ -60,19 +75,19 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
   /**
    * 删除指定文件的缩略图
    */
-  async deleteByFileId(fileId: bigint): Promise<void> {
+  async deleteByFilePath(filePath: string): Promise<void> {
     await this.model.destroy({
-      where: { fileId }
+      where: { filePath }
     })
   }
 
   /**
    * 批量获取文件的缩略图信息
    */
-  async findByFileIds(fileIds: bigint[]): Promise<FileThumbnailModel[]> {
-    if (fileIds.length === 0) return []
+  async findByFilePathsList(filePaths: string[]): Promise<FileThumbnailModel[]> {
+    if (filePaths.length === 0) return []
     return this.model.findAll({
-      where: { fileId: fileIds }
+      where: { filePath: filePaths }
     })
   }
 
@@ -103,11 +118,11 @@ export class FileThumbnailRepository extends BaseSequelizeRepository<FileThumbna
   }
 
   /**
-   * 清理孤立的缩略图记录（文件已被删除但缩略图记录存在）
+   * 清理孤立的缩略图记录
+   *
+   * 占位实现：具体清理策略待后续实现
    */
   async cleanupOrphaned(): Promise<number> {
-    // 这个方法需要在 Service 层配合 FileSequelizeRepository 来实现
-    // 这里只删除记录，不处理文件
     return 0
   }
 }

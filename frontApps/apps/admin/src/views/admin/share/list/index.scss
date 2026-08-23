@@ -1,0 +1,9 @@
+.admin-share-list {
+  padding: var(--ice-spacing-lg);
+
+  &__filters {
+    display: flex;
+    gap: var(--ice-spacing-sm);
+    margin-bottom: var(--ice-spacing-md);
+  }
+}

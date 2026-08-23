@@ -19,6 +19,14 @@ export interface RouteMeta {
   purePage?: boolean
   /** 可选的路由重定向，留空字符串时默认跳至该目录首个子路由 */
   redirect?: string
+  /** 路由所需的权限标识（用于路由守卫鉴权）；缺省则视为公开页面 */
+  permission?: string
+  /** SEO：页面描述（用于 meta description） */
+  description?: string
+  /** SEO：关键词数组（用于 meta keywords） */
+  keywords?: string[]
+  /** SEO：是否禁止索引（noindex） */
+  noindex?: boolean
 }
 
 // 可选的辅助函数，提供类型提示与常量导出

@@ -1,0 +1,24 @@
+.share-my {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--ice-spacing-lg);
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--ice-spacing-lg);
+    margin-top: var(--ice-spacing-lg);
+  }
+
+  &__item {
+    position: relative;
+
+    .share-my__actions {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      gap: 4px;
+    }
+  }
+}

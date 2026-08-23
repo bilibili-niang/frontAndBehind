@@ -1,0 +1,139 @@
+/**
+ * 3D汽车展示页面样式
+ */
+
+.car3d-view {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0a0f;
+
+  &__canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  &__shortcuts {
+    position: fixed;
+    right: 20px;
+    bottom: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  &__shortcut {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 15, 0.8);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(10, 10, 15, 0.9);
+      border-color: rgba(0, 212, 255, 0.3);
+      transform: scale(1.05);
+    }
+  }
+
+  &__car-list {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 100;
+  }
+
+  &__car-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 20px;
+    background: rgba(10, 10, 15, 0.8);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(10, 10, 15, 0.9);
+      border-color: rgba(0, 212, 255, 0.3);
+    }
+
+    &--active {
+      background: rgba(0, 212, 255, 0.1);
+      border-color: #00d4ff;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+    }
+  }
+
+  &__car-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__car-price {
+    font-size: 12px;
+    color: #ffaa00;
+  }
+}
+
+// 响应式适配
+@media (max-width: 768px) {
+  .car3d-view {
+    &__shortcuts {
+      right: 10px;
+      bottom: 280px;
+    }
+
+    &__shortcut {
+      width: 40px;
+      height: 40px;
+      font-size: 18px;
+    }
+
+    &__car-list {
+      top: 70px;
+      gap: 8px;
+    }
+
+    &__car-item {
+      padding: 8px 14px;
+    }
+
+    &__car-name {
+      font-size: 12px;
+    }
+
+    &__car-price {
+      font-size: 11px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .car3d-view {
+    &__car-list {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+}

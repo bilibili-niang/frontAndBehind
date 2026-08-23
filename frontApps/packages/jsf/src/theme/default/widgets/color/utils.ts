@@ -1,4 +1,4 @@
-import { toUpper } from 'lodash'
+import { toUpper } from 'lodash-es'
 export type Rgb = [r: number, g: number, a: number]
 
 import { hex2rgb as hex2Rgb, rgb2hex } from '../../../../components/color'

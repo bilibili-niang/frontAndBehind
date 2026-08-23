@@ -7,7 +7,7 @@ import { DeckComponent } from '../../../stores/canvas'
 import { ImageDefine } from '@pkg/core'
 import { withUnit } from '../../../canvas-components/utils'
 import { useAction, ActionItem } from '@pkg/core'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 
 type NoticeItem = {
   icon: ImageDefine

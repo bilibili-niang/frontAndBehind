@@ -1,8 +1,9 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { DEFAULT_TAB, TAB_ITEMS, TAB_ALIASES } from '@/config/tabs'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  // 浏览器和 Electron 都使用 hash history，避免刷新时依赖服务器 history fallback
+  history: createWebHashHistory(),
   routes: [
     {
       path: '/',

@@ -1,16 +1,16 @@
 <template>
   <div class="calculator-container">
-    <a-row :gutter="16">
-      <a-col :xs="24" :md="16" :lg="12">
-        <a-card class="calculator-card">
+    <ice-row :gutter="16">
+      <ice-col :xs="24" :md="16" :lg="12">
+        <ice-card class="calculator-card">
           <div class="calculator-display">
             <div class="expression">{{ expression }}</div>
             <div class="result">{{ display }}</div>
           </div>
 
           <div class="calculator-buttons">
-            <a-row :gutter="[8, 8]">
-              <a-col v-for="btn in buttons" :key="btn.value" :span="6">
+            <ice-row :gutter="[8, 8]">
+              <ice-col v-for="btn in buttons" :key="btn.value" :span="6">
                 <Button
                   :class="[
                     'calc-btn',
@@ -25,16 +25,15 @@
                 >
                   {{ btn.label }}
                 </Button>
-              </a-col>
-            </a-row>
+              </ice-col>
+            </ice-row>
           </div>
-        </a-card>
-      </a-col>
+        </ice-card>
+      </ice-col>
 
-      <a-col :xs="24" :md="8" :lg="12">
-        <a-card
+      <ice-col :xs="24" :md="8" :lg="12">
+        <ice-card
           class="history-card"
-          :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column' }"
         >
           <template #title>
             <div class="d-flex justify-space-between align-center">
@@ -58,9 +57,9 @@
             <p class="history-empty-text">暂无计算历史</p>
           </div>
 
-          <a-list v-else :data-source="history" class="history-list">
+          <ice-list v-else :data-source="history" class="history-list">
             <template #renderItem="{ item }">
-              <a-list-item>
+              <ice-list-item>
                 <div class="history-content">
                   <div class="history-time">{{ formatHistoryTime(item.created_at) }}</div>
                   <div class="history-calc">
@@ -77,12 +76,12 @@
                     <DeleteOutlined />
                   </Button>
                 </template>
-              </a-list-item>
+              </ice-list-item>
             </template>
-          </a-list>
-        </a-card>
-      </a-col>
-    </a-row>
+          </ice-list>
+        </ice-card>
+      </ice-col>
+    </ice-row>
 
     <!-- 清空历史确认对话框 -->
     <Modal
@@ -306,21 +305,21 @@ onMounted(() => {
 .calculator-display {
   text-align: right;
   padding: 20px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
   margin-bottom: 16px;
 
   .expression {
     font-size: 16px;
-    color: var(--text-secondary-color);
+    color: var(--color-text-secondary);
     min-height: 24px;
   }
 
   .result {
     font-size: 32px;
     font-weight: 500;
-    color: var(--text-color);
+    color: var(--color-text-base);
   }
 }
 
@@ -331,20 +330,20 @@ onMounted(() => {
   }
 
   :deep(.operator) {
-    background: #e6f7ff;
-    border-color: #91d5ff;
+    background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
   }
 
   :deep(.equals) {
-    background: #1890ff;
-    border-color: #1890ff;
-    color: #fff;
+    background: var(--ice-color-primary);
+    border-color: var(--ice-color-primary);
+    color: var(--ice-color-bg-300);
   }
 
   :deep(.clear) {
-    background: #fff2f0;
-    border-color: #ffccc7;
-    color: #ff4d4f;
+    background: color-mix(in srgb, var(--ice-color-danger) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ice-color-danger) 30%, transparent);
+    color: var(--ice-color-danger);
   }
 }
 
@@ -359,7 +358,7 @@ onMounted(() => {
 
 .history-time {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-bottom: 2px;
 }
 
@@ -368,16 +367,16 @@ onMounted(() => {
 }
 
 .history-expression {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-equals {
   margin: 0 4px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .history-result {
   font-weight: 500;
-  color: var(--text-color);
+  color: var(--color-text-base);
 }
 </style>

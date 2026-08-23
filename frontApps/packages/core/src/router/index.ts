@@ -7,7 +7,7 @@ import useBasicLayoutStore from '../stores/basic-layout'
 import useUserStore from '../stores/user'
 import usePermissionStore from '../stores/permission'
 import blank from '../views/exception/blank'
-import { last } from 'lodash'
+import { last } from 'lodash-es'
 import { AppProgress } from '../components/baseApp'
 
 export { BasicLayout, PageView, Exception404 }
@@ -83,15 +83,9 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  */
 function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test']
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
   if (isPublicPath(to.path, publicPaths)) {
     return true
-  }
-
-  // 检查是否需要特定权限
-  const requiredPermission = to.meta?.permission as string | undefined
-  if (requiredPermission) {
-    return permissionStore.hasPermission(requiredPermission)
   }
 
   // 检查是否需要特定角色
@@ -106,45 +100,37 @@ function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePer
 
 router.beforeEach(async (to, from, next) => {
   AppProgress.start()
-  console.log('[Router] beforeEach:', { to: to.path, from: from?.path, userInfo: useUserStore().userInfo })
 
   const permissionStore = usePermissionStore()
   const userStore = useUserStore()
 
   // 0. 白名单路由直接放行
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test']
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
   if (isPublicPath(to.path, publicPaths)) {
-    console.log('[Router] Public path, allowing access')
     next()
     return
   }
 
   // 1. 检查是否已登录
-  console.log('[Router] Checking login status:', { isLogin: userStore.isLogin, userInfo: userStore.userInfo })
   if (!userStore.isLogin) {
     // 尝试从本地存储判断是否有 Token
     const token = localStorage.getItem('Blade-Auth') || localStorage.getItem('Authorization')
-    console.log('[Router] Not logged in, token:', token ? 'exists' : 'none')
     if (token) {
       // 有 Token 但未登录（可能是刷新页面），尝试获取用户信息
       try {
-        console.log('[Router] Token exists, fetching user info...')
         await userStore.getUserInfo()
-        console.log('[Router] After getUserInfo:', { isLogin: userStore.isLogin, userInfo: userStore.userInfo })
         if (userStore.isLogin) {
           // 获取成功，继续后续逻辑
           // 如果访问的是登录页，重定向到首页
           if (to.path === '/login') {
-             console.log('[Router] Logged in but accessing login, redirecting to /')
              next('/')
              return
           }
-          // 检查权限
-          if (!checkRoutePermission(to, permissionStore)) {
+          // 检查权限（仅在权限已加载后才校验）
+          if (permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
              next('/404')
              return
           }
-          console.log('[Router] Allowing access to:', to.path)
           next()
           return
         }
@@ -155,7 +141,6 @@ router.beforeEach(async (to, from, next) => {
 
     // 无 Token 或 获取用户信息失败
     if (to.path !== '/login') {
-      console.log('[Router] No token or getUserInfo failed, redirecting to /login')
       next('/login')
       return
     }
@@ -163,13 +148,12 @@ router.beforeEach(async (to, from, next) => {
 
   // 2. 已登录用户访问登录页，重定向到首页
   if (userStore.isLogin && to.path === '/login') {
-    console.log('[Router] Already logged in but accessing login, redirecting to /')
     next('/')
     return
   }
 
-  // 3. 检查权限
-  if (userStore.isLogin && !checkRoutePermission(to, permissionStore)) {
+  // 3. 检查权限（仅在权限已加载后才校验，避免刷新页面时权限未加载导致误跳 404）
+  if (userStore.isLogin && permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
     // 无权限，跳转到 403 或 404
     next('/404')
     return

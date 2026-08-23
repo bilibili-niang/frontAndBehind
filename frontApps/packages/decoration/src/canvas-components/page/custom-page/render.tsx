@@ -6,7 +6,7 @@ import useEditorStore from '../../../stores/editor'
 import { storeToRefs } from 'pinia'
 
 import { default as manifest } from './manifest'
-import { defaultsDeep } from 'lodash'
+import { defaultsDeep } from 'lodash-es'
 
 export { manifest }
 

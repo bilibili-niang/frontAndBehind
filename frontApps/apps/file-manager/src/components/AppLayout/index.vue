@@ -3,9 +3,9 @@
     <div class="app-layout">
       <!-- 顶部导航栏（Electron 环境） -->
       <header v-if="isElectronEnv" class="app-header">
-        <div class="app-header__left">
+        <div class="app-header-left">
           <!-- 标签页选择器 -->
-          <a-dropdown :trigger="['click']">
+          <ice-dropdown :trigger="['click']">
             <Button type="text" class="tab-selector-btn">
               <template #icon>
                 <Icon :name="activeTabInfo?.icon || 'folder'" />
@@ -14,18 +14,18 @@
               <DownOutlined />
             </Button>
             <template #overlay>
-              <a-menu v-model:selectedKeys="[activeTab]" @click="handleMenuClick">
-                <a-menu-item v-for="tab in tabOptions" :key="tab.value">
+              <ice-menu v-model:selectedKeys="[activeTab]" @click="handleMenuClick">
+                <ice-menu-item v-for="tab in tabOptions" :key="tab.value">
                   <template #icon>
                     <Icon :name="tab.icon" />
                   </template>
                   {{ tab.label }}
-                </a-menu-item>
-              </a-menu>
+                </ice-menu-item>
+              </ice-menu>
             </template>
-          </a-dropdown>
+          </ice-dropdown>
         </div>
-        <div class="app-header__right">
+        <div class="app-header-right">
           <Button type="text" @click="toggleTheme" :title="themeStore.themeName">
             <template #icon>
               <component :is="themeIcon" />
@@ -36,14 +36,14 @@
 
       <!-- 浏览器模式顶部导航栏 -->
       <nav v-else class="browser-nav-bar">
-        <a-tabs v-model:activeKey="activeTab" class="browser-tabs" @change="handleTabChange">
-          <a-tab-pane v-for="tab in tabOptions" :key="tab.value">
+        <ice-tabs v-model:activeKey="activeTab" class="browser-tabs" @change="handleTabChange">
+          <ice-tab-pane v-for="tab in tabOptions" :key="tab.value">
             <template #tab>
               <Icon :name="tab.icon" />
               {{ tab.label }}
             </template>
-          </a-tab-pane>
-        </a-tabs>
+          </ice-tab-pane>
+        </ice-tabs>
         <Button type="text" @click="toggleTheme" :title="themeStore.themeName" class="theme-toggle-btn">
           <template #icon>
             <component :is="themeIcon" />
@@ -60,11 +60,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ConfigProvider, Icon } from '@pkg/ui'
-import { theme } from 'ant-design-vue'
+import { computed, onMounted, ref } from 'vue'
+import { ConfigProvider, Icon, theme } from '@pkg/ui'
 import { DownOutlined, SunOutlined, MoonOutlined } from '@ant-design/icons-vue'
-import { Icon } from '@pkg/ui'
 import { useThemeManager } from '@/composables/useThemeManager'
 import { useTabManager } from '@/composables/useTabManager'
 
@@ -95,9 +93,26 @@ const activeTabInfo = computed(() => {
   return props.tabOptions.find(t => t.value === activeTab.value)
 })
 
+/**
+ * 运行时读取 --ice-color-primary CSS 变量
+ * 避免硬编码 hex，确保主题切换时自动跟随
+ */
+const cssVarPrimary = ref('')
+
+function readPrimaryColorVar() {
+  if (typeof window === 'undefined') return ''
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue('--ice-color-primary')
+    .trim()
+}
+
+onMounted(() => {
+  cssVarPrimary.value = readPrimaryColorVar() || '#3b82f6'
+})
+
 const themeConfig = computed(() => ({
   token: {
-    colorPrimary: '#1976d2',
+    colorPrimary: cssVarPrimary.value,
   },
   algorithm: themeStore.isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
 }))

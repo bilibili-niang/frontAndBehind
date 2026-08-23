@@ -1,21 +1,21 @@
 <template>
-  <a-dropdown :trigger="['click']" placement="bottomLeft" :overlayClassName="'tab-dropdown-overlay'">
-    <Button type="text" class="tab-dropdown__trigger">
+  <ice-dropdown :trigger="['click']" placement="bottomLeft" :overlayClassName="'tab-dropdown-overlay'">
+    <Button type="text" class="tab-dropdown-trigger">
       <Icon :name="activeInfo?.icon || 'folder'" />
-      <span class="tab-dropdown__label">{{ activeInfo?.label || '选择功能' }}</span>
+      <span class="tab-dropdown-label">{{ activeInfo?.label || '选择功能' }}</span>
       <DownOutlined />
     </Button>
     <template #overlay>
-      <a-menu :selectedKeys="[modelValue]" @click="handleMenuClick" class="tab-dropdown__menu">
-        <a-menu-item v-for="tab in options" :key="tab.value">
+      <ice-menu :selectedKeys="[modelValue]" @click="handleMenuClick" class="tab-dropdown-menu">
+        <ice-menu-item v-for="tab in options" :key="tab.value">
           <template #icon>
             <Icon :name="tab.icon" />
           </template>
           {{ tab.label }}
-        </a-menu-item>
-      </a-menu>
+        </ice-menu-item>
+      </ice-menu>
     </template>
-  </a-dropdown>
+  </ice-dropdown>
 </template>
 
 <script setup lang="ts">
@@ -48,25 +48,25 @@ function handleMenuClick({ key }: { key: string }) {
 </script>
 
 <style scoped lang="scss">
-.tab-dropdown__trigger {
+.tab-dropdown-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 34px;
   height: 34px;
   padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-  color: var(--text-color);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-base);
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
   box-shadow: none;
 
-  &amp;:hover {
-    background: var(--surface-variant-color);
+  &:hover {
+    background: var(--ice-color-bg-200);
   }
 }
 
-.tab-dropdown__label {
+.tab-dropdown-label {
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -74,23 +74,23 @@ function handleMenuClick({ key }: { key: string }) {
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu) {
-  min-width: 188px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-base);
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
+  box-shadow: var(--ui-shadow-soft);
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu-item) {
-  color: var(--text-color);
+  color: var(--color-text-base);
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu-item:hover) {
-  background: var(--surface-variant-color);
+  background: var(--ice-color-bg-200);
 }
 
 :global(.tab-dropdown-overlay .ice-dropdown-menu-item-selected) {
   background: var(--ice-color-primary-01);
+  color: var(--ice-color-primary);
 }
 </style>

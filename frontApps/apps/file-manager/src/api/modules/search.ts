@@ -2,9 +2,6 @@ import { request } from '../client'
 import type {
   SearchResult,
   SearchOptions,
-  ContentSearchResult,
-  IndexProgress,
-  ContentIndexStats,
   FileCountByCategory
 } from '../types'
 
@@ -36,31 +33,11 @@ export const searchApi = {
   },
 
   /**
-   * 搜索文件内容
-   * @param keyword - 关键词
-   * @param page - 页码
-   * @param pageSize - 每页数量
-   */
-  async searchFileContent(
-    keyword: string,
-    page: number,
-    pageSize: number
-  ): Promise<{ results: ContentSearchResult[]; totalPages: number }> {
-    return request(
-      {
-        path: '/api/files/search-content',
-        method: 'GET',
-        params: { keyword, page: String(page), pageSize: String(pageSize) }
-      },
-      { channel: 'searchFileContent', args: [keyword, page, pageSize] }
-    )
-  },
-
-  /**
    * 按分类获取文件
    * @param category - 分类
    * @param page - 页码
    * @param pageSize - 每页数量
+   * @param directoryPaths - 限定目录路径
    */
   async getFilesByCategory(
     category: string,
@@ -81,6 +58,11 @@ export const searchApi = {
     )
   },
 
+  /**
+   * 获取目录建议
+   * @param keyword - 关键词
+   * @param limit - 返回数量限制
+   */
   async getDirectorySuggestions(keyword: string = '', limit: number = 100): Promise<{ success: boolean; directories: string[] }> {
     return request(
       {
@@ -88,51 +70,6 @@ export const searchApi = {
         params: { keyword, limit }
       },
       { channel: 'getDirectorySuggestions', args: [keyword, limit] }
-    )
-  },
-
-  /**
-   * 开始索引
-   * @param drives - 驱动器列表
-   */
-  async startIndexing(paths: string[]): Promise<{ success: boolean }> {
-    return request(
-      {
-        path: '/api/files/index/start',
-        method: 'POST',
-        body: { paths }
-      },
-      { channel: 'startIndex', args: [paths] }
-    )
-  },
-
-  /**
-   * 停止索引
-   */
-  async stopIndexing(): Promise<{ success: boolean }> {
-    return request(
-      { path: '/api/files/index/stop', method: 'POST' },
-      { channel: 'stopIndex' }
-    )
-  },
-
-  /**
-   * 获取索引进度
-   */
-  async getIndexingProgress(): Promise<IndexProgress> {
-    return request(
-      { path: '/api/files/index/progress' },
-      { channel: 'getIndexingProgress' }
-    )
-  },
-
-  /**
-   * 获取内容索引统计
-   */
-  async getContentIndexStats(): Promise<ContentIndexStats> {
-    return request(
-      { path: '/api/files/content-stats' },
-      { channel: 'getContentIndexStats' }
     )
   },
 
@@ -181,14 +118,17 @@ export const searchApi = {
   },
 
   /**
-   * 清除所有索引数据（仅清除，不自动扫描）
+   * 计算文件 MD5 哈希
+   * @param filePath - 文件路径
    */
-  async clearIndex(): Promise<{ success: boolean }> {
+  async calculateHash(filePath: string): Promise<{ success: boolean; data: { hash: string } }> {
     return request(
       {
-        path: '/api/files/clear-index',
-        method: 'POST'
-      }
+        path: '/api/files/hash',
+        method: 'POST',
+        body: { filePath }
+      },
+      { channel: 'calculateHash', args: [filePath] }
     )
   },
 
@@ -196,13 +136,14 @@ export const searchApi = {
    * 搜索文件（别名，兼容旧代码）
    */
   async search(params: any): Promise<any> {
-    const { query, page, pageSize, fileType, minSize, maxSize, directoryPaths } = params
+    const { query, page, pageSize, fileType, extensions, minSize, maxSize, directoryPaths } = params
     return this.searchFiles(
       query,
       page,
       pageSize,
       {
         fileType,
+        extensions,
         minSize,
         maxSize,
         ...(directoryPaths && directoryPaths.length > 0 ? { directoryPaths: directoryPaths.join('||') } : {})
@@ -210,6 +151,10 @@ export const searchApi = {
     )
   },
 
+  /**
+   * 打开文件（读取内容）
+   * @param filePath - 文件路径
+   */
   async openFile(filePath: string): Promise<{ success: boolean; content?: string; message?: string }> {
     return request(
       {
@@ -221,6 +166,10 @@ export const searchApi = {
     )
   },
 
+  /**
+   * 用系统默认程序打开文件
+   * @param filePath - 文件路径
+   */
   async openInSystem(filePath: string): Promise<{ success: boolean; message?: string }> {
     return request(
       {
@@ -232,36 +181,18 @@ export const searchApi = {
     )
   },
 
-  async deleteFile(fileId: number): Promise<{ success: boolean; message?: string }> {
+  /**
+   * 删除文件
+   * @param filePath - 文件路径
+   */
+  async deleteFile(filePath: string): Promise<{ success: boolean; message?: string }> {
     return request(
       {
-        path: `/api/files/${fileId}`,
-        method: 'DELETE'
+        path: '/api/files/delete',
+        method: 'POST',
+        body: { filePath }
       },
-      { channel: 'deleteFileById', args: [fileId] }
+      { channel: 'deleteFile', args: [filePath] }
     )
   },
-
-  async batchMove(ids: number[], targetDirectory: string): Promise<{ success: boolean; movedCount: number; errors?: Array<{ id: number; error: string }> }> {
-    return request({
-      path: '/api/files/batch/move',
-      method: 'POST',
-      body: { ids, targetDirectory }
-    })
-  },
-
-  async batchDelete(ids: number[]): Promise<{ success: boolean; deletedCount: number; errors?: Array<{ id: number; error: string }> }> {
-    return request({
-      path: '/api/files/batch/delete',
-      method: 'POST',
-      body: { ids }
-    })
-  },
-
-  /**
-   * 搜索文件内容（别名，兼容旧代码）
-   */
-  async searchContent(params: { query: string; page: number; pageSize: number }): Promise<any> {
-    return this.searchFileContent(params.query, params.page, params.pageSize)
-  }
 }

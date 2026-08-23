@@ -8,7 +8,7 @@
     class="upload-modal"
   >
     <div class="upload-content">
-      <a-upload
+      <ice-upload
         v-model:file-list="fileList"
         :before-upload="handleBeforeUpload"
         :show-upload-list="false"
@@ -18,7 +18,7 @@
           <UploadOutlined />
           选择文件
         </Button>
-      </a-upload>
+      </ice-upload>
 
       <div v-if="selectedFile" class="selected-file">
         <FileTextOutlined />
@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { UploadOutlined, FileTextOutlined } from '@ant-design/icons-vue'
-import type { UploadProps } from 'ant-design-vue'
+import type { UploadProps } from '@pkg/ui'
 
 interface Props {
   modelValue: boolean
@@ -115,8 +115,8 @@ function formatSize(bytes: number): string {
   gap: 8px;
   margin-top: 16px;
   padding: 12px;
-  background: #fafafa;
-  border-radius: 4px;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-sm);
 }
 
 .selected-file .file-name {
@@ -127,7 +127,7 @@ function formatSize(bytes: number): string {
 }
 
 .selected-file .file-size {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-disabled);
   font-size: 12px;
 }
 </style>

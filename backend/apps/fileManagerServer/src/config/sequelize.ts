@@ -1,7 +1,6 @@
 import { Sequelize } from 'sequelize-typescript'
 import * as process from 'node:process'
-import File from '../schema/file'
-import FileContent from '../schema/fileContent'
+import FileMetadata from '../schema/fileMetadata'
 import FileFavorite from '../schema/fileFavorite'
 import FileAccessHistory from '../schema/fileAccessHistory'
 import AppConfig from '../schema/appConfig'
@@ -40,8 +39,7 @@ export function initSequelize() {
       port: Number(process.env.FM_DB_PORT) || 3306,
       logging: process.env.NODE_ENV === 'development' ? console.log : false,
       models: [
-        File,
-        FileContent,
+        FileMetadata,
         FileFavorite,
         FileAccessHistory,
         AppConfig,

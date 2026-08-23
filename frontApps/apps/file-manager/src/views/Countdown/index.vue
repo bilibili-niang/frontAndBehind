@@ -1,11 +1,11 @@
 <template>
   <div class="countdown-container">
-    <a-card>
+    <ice-card>
       <template #title>
         <div class="d-flex justify-space-between align-center">
           <span>我的倒计时</span>
           <div class="d-flex align-center gap-2">
-            <a-tag color="blue">{{ countdowns.length }} 个倒计时</a-tag>
+            <ice-tag color="blue">{{ countdowns.length }} 个倒计时</ice-tag>
             <Button type="primary" size="small" @click="openAddDialog">
               <template #icon>
                 <PlusOutlined />
@@ -21,12 +21,11 @@
         <p class="empty-hint">暂无倒计时，请添加第一个倒计时</p>
       </div>
 
-      <a-row v-else :gutter="[16, 16]">
-        <a-col v-for="countdown in sortedCountdowns" :key="countdown.id" :xs="24" :sm="12" :md="8" :lg="6">
-          <a-card
+      <ice-row v-else :gutter="[16, 16]">
+        <ice-col v-for="countdown in sortedCountdowns" :key="countdown.id" :xs="24" :sm="12" :md="8" :lg="6">
+          <ice-card
             class="countdown-item"
             :class="{ 'is-expired': countdown.remaining < 0 }"
-            :bodyStyle="{ padding: 'var(--file-manager-tab-content-padding)' }"
           >
             <div class="countdown-header">
               <div class="countdown-title">{{ countdown.title }}</div>
@@ -40,12 +39,12 @@
               </div>
             </div>
 
-            <a-tag v-if="countdown.repeat && countdown.repeat !== 'none'" color="blue" class="mb-2">
+            <ice-tag v-if="countdown.repeat && countdown.repeat !== 'none'" color="blue" class="mb-2">
               <template #icon>
                 <ReloadOutlined />
               </template>
               {{ getRepeatLabel(countdown.repeat) }}
-            </a-tag>
+            </ice-tag>
 
             <div class="countdown-display">
               <template v-if="countdown.remaining !== null">
@@ -97,10 +96,10 @@
                 <InfoCircleOutlined /> 下次：{{ countdown.nextOccurrence }}
               </div>
             </div>
-          </a-card>
-        </a-col>
-      </a-row>
-    </a-card>
+          </ice-card>
+        </ice-col>
+      </ice-row>
+    </ice-card>
 
     <!-- 添加/编辑倒计时对话框 -->
     <Modal
@@ -109,48 +108,49 @@
       @ok="saveForm"
       :okButtonProps="{ disabled: !canSaveForm }"
     >
-      <a-form layout="vertical">
-        <a-form-item label="倒计时标题">
-          <a-input
+      <ice-form layout="vertical">
+        <ice-form-item label="倒计时标题">
+          <ice-input
             v-model:value="formData.title"
             placeholder="例如：春节、生日、会议等"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item label="倒计时类型">
-          <a-radio-group v-model:value="formData.type">
-            <a-radio value="date">日期</a-radio>
-            <a-radio value="time">时间</a-radio>
-          </a-radio-group>
-        </a-form-item>
+        <ice-form-item label="倒计时类型">
+          <ice-radio-group v-model:value="formData.type">
+            <ice-radio value="date">日期</ice-radio>
+            <ice-radio value="time">时间</ice-radio>
+          </ice-radio-group>
+        </ice-form-item>
 
-        <a-form-item v-if="formData.type === 'date'" label="目标日期">
-          <a-date-picker
-            v-model:value="formData.dateValue"
+        <ice-form-item v-if="formData.type === 'date'" label="目标日期">
+          <input
             type="date"
-            class="w-full"
-            format="YYYY-MM-DD"
+            :value="formData.dateValue"
+            class="countdown-native-input"
+            @input="(e: Event) => formData.dateValue = (e.target as HTMLInputElement).value || null"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item v-if="formData.type === 'time'" label="目标时间 (24小时制)">
-          <a-time-picker
-            v-model:value="formData.timeValue"
-            format="HH:mm"
-            class="w-full"
+        <ice-form-item v-if="formData.type === 'time'" label="目标时间 (24小时制)">
+          <input
+            type="time"
+            :value="formData.timeValue"
+            class="countdown-native-input"
+            @input="(e: Event) => formData.timeValue = (e.target as HTMLInputElement).value || null"
           />
-        </a-form-item>
+        </ice-form-item>
 
-        <a-form-item label="重复提醒">
-          <a-select v-model:value="formData.repeat">
-            <a-select-option value="none">不重复</a-select-option>
-            <a-select-option value="daily">每天</a-select-option>
-            <a-select-option value="weekly">每周</a-select-option>
-            <a-select-option value="monthly">每月</a-select-option>
-            <a-select-option value="yearly">每年</a-select-option>
-          </a-select>
-        </a-form-item>
-      </a-form>
+        <ice-form-item label="重复提醒">
+          <ice-select v-model:value="formData.repeat">
+            <ice-select-option value="none">不重复</ice-select-option>
+            <ice-select-option value="daily">每天</ice-select-option>
+            <ice-select-option value="weekly">每周</ice-select-option>
+            <ice-select-option value="monthly">每月</ice-select-option>
+            <ice-select-option value="yearly">每年</ice-select-option>
+          </ice-select>
+        </ice-form-item>
+      </ice-form>
     </Modal>
 
     <!-- 删除确认对话框 -->
@@ -181,7 +181,6 @@ import {
   InfoCircleOutlined
 } from '@ant-design/icons-vue'
 import { configApi } from '@/api'
-import dayjs from 'dayjs'
 
 interface CountdownItem {
   id: number
@@ -214,8 +213,8 @@ const deleteDialog = ref({
 const formData = ref({
   title: '',
   type: 'date' as 'date' | 'time',
-  dateValue: null as any,
-  timeValue: null as any,
+  dateValue: null as string | null,
+  timeValue: null as string | null,
   repeat: 'none' as 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 })
 
@@ -292,8 +291,8 @@ function openEditDialog(countdown: CountdownItem) {
   formData.value = {
     title: countdown.title,
     type: countdown.date ? 'date' : 'time',
-    dateValue: countdown.date ? dayjs(countdown.date) : null,
-    timeValue: countdown.time ? dayjs(countdown.time, 'HH:mm') : null,
+    dateValue: countdown.date,
+    timeValue: countdown.time,
     repeat: countdown.repeat
   }
   formDialog.value.show = true
@@ -303,10 +302,10 @@ async function saveForm() {
   if (!canSaveForm.value) return
 
   const dateStr = formData.value.type === 'date' && formData.value.dateValue
-    ? formData.value.dateValue.format('YYYY-MM-DD')
+    ? formData.value.dateValue
     : null
   const timeStr = formData.value.type === 'time' && formData.value.timeValue
-    ? formData.value.timeValue.format('HH:mm')
+    ? formData.value.timeValue
     : null
 
   if (formDialog.value.isEdit && formDialog.value.editId) {
@@ -428,8 +427,8 @@ function updateAllCountdowns() {
 async function loadCountdowns() {
   try {
     const result = await configApi.getCountdowns()
-    if (result.success && result.countdowns) {
-      countdowns.value = result.countdowns.map(item => ({
+    if (result.success && result.data?.records) {
+      countdowns.value = result.data.records.map(item => ({
         ...item,
         remaining: null,
         remainingHours: null,
@@ -477,12 +476,12 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .empty-icon {
   font-size: 64px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-bottom: 16px;
 }
 
 .empty-hint {
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .w-full {
@@ -528,7 +527,7 @@ onUnmounted(() => {
 .countdown-title {
   font-size: 16px;
   font-weight: 500;
-  color: var(--text-color);
+  color: var(--color-text-base);
 }
 
 .countdown-actions {
@@ -543,7 +542,7 @@ onUnmounted(() => {
 
 .remaining-label {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-bottom: 4px;
 }
 
@@ -562,7 +561,7 @@ onUnmounted(() => {
 
 .time-unit {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .days-value {
@@ -573,13 +572,13 @@ onUnmounted(() => {
 
 .days-unit {
   font-size: 16px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
   margin-left: 4px;
 }
 
 .countdown-info {
   font-size: 12px;
-  color: var(--text-secondary-color);
+  color: var(--color-text-secondary);
 }
 
 .info-item {
@@ -587,5 +586,31 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   margin-top: 4px;
+}
+
+.countdown-native-input {
+  width: 100%;
+  height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-base);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+  }
+
+  &:focus {
+    border-color: var(--ice-color-primary);
+    box-shadow: 0 0 0 2px var(--ice-color-primary-02);
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+  }
 }
 </style>

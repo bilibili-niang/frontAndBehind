@@ -83,6 +83,45 @@ const resumeDeleteRes = commonResponse({
   data: z.null()
 })
 
+// ============================================================================
+// 公开简历响应（Phase 4 SSG 用）
+// ============================================================================
+// ⚠️ 安全警告：
+//   当前 resume 表没有 isPublic 字段。
+//   即使开启 RESUME_PUBLIC_V2_ENABLED，本接口会返回所有未删除简历的基础字段。
+//   schema 升级（加 isPublic 字段 + Repository 改 where: { isPublic: 1 }）后才能真正"公开过滤"。
+//   详见 PUBLIC_API_README.md
+// ============================================================================
+
+// 公开列表的单条记录（仅含基础字段）
+const resumePublicListItem = z.object({
+  id: z.union([z.string(), z.number()]),
+  title: z.string().nullable(),
+  img: z.string().nullable().optional(),
+  updatedAt: z.string().optional()
+})
+
+// 公开列表响应
+const resumePublicListRes = commonResponse({
+  data: z.object({
+    records: z.array(resumePublicListItem),
+    total: z.number().int()
+  })
+})
+
+// 公开列表查询参数
+const resumePublicListQuery = z.object({
+  limit: z.coerce
+    .number()
+    .default(1000)
+    .transform((val: number) => Math.min(5000, Math.max(1, val)))
+})
+
+// 公开详情响应（当前版本与基础 schema 字段保持一致，详细内容字段由前端决定）
+const resumePublicDetailRes = commonResponse({
+  data: z.object({}).passthrough()
+})
+
 export type ResumeCreateReq = z.infer<typeof resumeCreateReq>
 export type ResumeCreateRes = z.infer<typeof resumeCreateRes>
 export type ResumeListRes = z.infer<typeof resumeListRes>
@@ -90,6 +129,8 @@ export type ResumeDetailRes = z.infer<typeof resumeDetailRes>
 export type ResumeUpdateReq = z.infer<typeof resumeUpdateReq>
 export type ResumeUpdateRes = z.infer<typeof resumeUpdateRes>
 export type ResumeDeleteRes = z.infer<typeof resumeDeleteRes>
+export type IResumePublicListQuery = z.infer<typeof resumePublicListQuery>
+export type ResumePublicListItem = z.infer<typeof resumePublicListItem>
 
 export {
   resumeCreateReq,
@@ -99,5 +140,8 @@ export {
   resumeDetailRes,
   resumeUpdateReq,
   resumeUpdateRes,
-  resumeDeleteRes
+  resumeDeleteRes,
+  resumePublicListRes,
+  resumePublicListQuery,
+  resumePublicDetailRes
 }

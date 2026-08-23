@@ -1,0 +1,45 @@
+{
+  "name": "@pkg/file-manager-server",
+  "version": "1.0.0",
+  "main": "dist/main.js",
+  "description": "Backend server for Super Utils - 文件管理本地服务端",
+  "scripts": {
+    "========== 开发命令 ==========": "",
+    "fileManagerBackend:dev": "tsx watch src/main.ts",
+    "fileManagerBackend:dev:quiet": "tsx watch src/main.ts 2>nul",
+    "fileManagerBackend:dev:debug": "tsx --inspect src/main.ts",
+    "========== 生产命令 ==========": "",
+    "fileManagerBackend:start": "node dist/main.js",
+    "fileManagerBackend:start:quiet": "node dist/main.js 2>nul",
+    "========== 构建命令 ==========": "",
+    "fileManagerBackend:build": "tsc",
+    "fileManagerBackend:build:clean": "rimraf dist && tsc",
+    "========== 测试命令 ==========": "",
+    "fileManagerBackend:test": "node --test ../../../../backend/.test/fileManagerServer/unit/service/*.test.ts",
+    "fileManagerBackend:test:watch": "node --test --watch ../../../../backend/.test/fileManagerServer/unit/service/*.test.ts",
+    "========== 类型检查命令 ==========": "",
+    "fileManagerBackend:typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "file-manager",
+    "backend",
+    "koa"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@koa/multer": "^4.0.0",
+    "dotenv": "^16.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "koa": "^2.15.3",
+    "koa-bodyparser": "^4.4.1",
+    "koa-swagger-decorator": "^2.2.1",
+    "mysql2": "^3.12.0",
+    "reflect-metadata": "^0.2.2",
+    "sequelize": "^6.37.5",
+    "sequelize-typescript": "^2.1.6",
+    "sharp": "^0.34.5",
+    "tslib": "^2.6.2",
+    "ws": "^8.18.1"
+  }
+}

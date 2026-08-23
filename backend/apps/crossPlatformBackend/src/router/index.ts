@@ -10,8 +10,11 @@ import menuRouter from './menu'
 import navigationRouter from './navigation'
 import permissionRouter from './permission'
 import resumeRouter from './resume'
+import resumePublicRouter from './resume-public'
 import roleRouter from './role'
-import shopRouter from './shop'
+import seoRouter from './seo'
+import seoProtocolRouter from './seo-protocol'
+import shareRouter from './share'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
 import toolRouter from './tool'
@@ -33,8 +36,11 @@ const routers = [
   navigationRouter,
   permissionRouter,
   resumeRouter,
+  resumePublicRouter,
   roleRouter,
-  shopRouter,
+  seoRouter,
+  seoProtocolRouter,
+  shareRouter,
   staticRouter,
   systemPageRouter,
   toolRouter,

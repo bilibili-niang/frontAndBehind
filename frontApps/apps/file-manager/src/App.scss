@@ -1,83 +1,76 @@
-// 引入设计令牌
+// ==================== file-manager 全局样式 ====================
+// 全部样式已对齐项目 CSS 变量系统（来自 @pkg/styles）
+// 颜色 / 间距 / 圆角 / 阴影 / 字号一律使用 var(--xxx)，禁止硬编码
 
-:root,
-[theme='light'],
-[data-theme='light'] {
-  --background-color: #f5f7fa;
-  --surface-color: #ffffff;
-  --surface-variant-color: #eef2f6;
-  --text-color: rgba(0, 0, 0, 0.88);
-  --text-secondary-color: rgba(0, 0, 0, 0.65);
-  --border-color: rgba(5, 5, 5, 0.12);
-  --glass-bg: #ffffff;
-  --glass-bg-strong: #ffffff;
-  --glass-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --file-manager-tab-content-padding: 16px;
-
-  --fm-layout-toggle-bg: var(--surface-variant-color);
+// ==================== 文件管理器专属变量 ====================
+// 浅色模式
+[theme='light'] {
+  // 布局切换按钮
+  --fm-layout-toggle-bg: var(--ice-color-bg-200);
   --fm-layout-toggle-active-bg: var(--ice-color-primary);
   --fm-layout-toggle-active-color: #ffffff;
-  --fm-layout-toggle-inactive-color: var(--text-secondary-color);
+  --fm-layout-toggle-inactive-color: var(--color-text-tertiary);
+
+  // 网格视图
+  --fm-grid-columns: 8;
   --fm-grid-gap: 12px;
-  --fm-grid-item-radius: 8px;
-  --fm-grid-item-hover-border: var(--ice-color-primary);
-  --fm-grid-item-hover-shadow: 0 4px 12px var(--ice-color-primary-02);
-  --fm-grid-thumb-bg: var(--surface-variant-color);
-  --fm-grid-meta-color: var(--text-secondary-color);
+  --fm-grid-card-bg: var(--ice-color-bg-300);
+  --fm-grid-card-border: var(--color-border-base);
+  --fm-grid-item-radius: var(--radius-md);
+  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --fm-grid-item-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.08);
   --fm-grid-selected-border: var(--ice-color-primary);
   --fm-grid-selected-bg: var(--ice-color-primary-01);
-  --fm-grid-overlay-bg: rgba(0, 0, 0, 0.5);
-  --fm-grid-overlay-color: #ffffff;
-  --fm-grid-action-bg: rgba(255, 255, 255, 0.82);
-  --fm-grid-action-bg-hover: rgba(255, 255, 255, 0.96);
-  --fm-grid-action-color: rgba(0, 0, 0, 0.72);
-  --fm-grid-action-danger-bg-hover: rgba(255, 77, 79, 0.9);
-  --fm-grid-action-danger-color: #ffffff;
-  --fm-grid-card-bg: var(--surface-color);
-  --fm-grid-card-border: var(--border-color);
-  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  --fm-grid-skeleton-bg: var(--surface-variant-color);
-}
-
-[theme='dark'],
-[data-theme='dark'] {
-  --background-color: #121417;
-  --surface-color: #1b1f24;
-  --surface-variant-color: #272d34;
-  --text-color: rgba(255, 255, 255, 0.9);
-  --text-secondary-color: rgba(255, 255, 255, 0.68);
-  --border-color: rgba(255, 255, 255, 0.14);
-  --glass-bg: #1b1f24;
-  --glass-bg-strong: #1b1f24;
-  --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --file-manager-tab-content-padding: 16px;
-
-  --fm-layout-toggle-bg: var(--surface-variant-color);
-  --fm-layout-toggle-active-bg: var(--ice-color-primary);
-  --fm-layout-toggle-active-color: #ffffff;
-  --fm-layout-toggle-inactive-color: var(--text-secondary-color);
-  --fm-grid-gap: 12px;
-  --fm-grid-item-radius: 8px;
-  --fm-grid-item-hover-border: var(--ice-color-primary);
-  --fm-grid-item-hover-shadow: 0 4px 12px var(--ice-color-primary-02);
-  --fm-grid-thumb-bg: var(--surface-variant-color);
-  --fm-grid-meta-color: var(--text-secondary-color);
-  --fm-grid-selected-border: var(--ice-color-primary);
-  --fm-grid-selected-bg: var(--ice-color-primary-01);
+  --fm-grid-thumb-bg: var(--ice-color-bg-100);
+  --fm-grid-skeleton-bg: var(--ice-color-bg-200);
+  --fm-grid-meta-color: var(--color-text-secondary);
   --fm-grid-overlay-bg: rgba(0, 0, 0, 0.6);
   --fm-grid-overlay-color: #ffffff;
-  --fm-grid-action-bg: rgba(0, 0, 0, 0.36);
-  --fm-grid-action-bg-hover: rgba(0, 0, 0, 0.52);
-  --fm-grid-action-color: rgba(255, 255, 255, 0.94);
-  --fm-grid-action-danger-bg-hover: rgba(255, 77, 79, 0.78);
-  --fm-grid-action-danger-color: #ffffff;
-  --fm-grid-card-bg: var(--surface-color);
-  --fm-grid-card-border: var(--border-color);
-  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --fm-grid-skeleton-bg: var(--surface-variant-color);
+  --fm-grid-action-bg: rgba(255, 255, 255, 0.9);
+  --fm-grid-action-color: var(--color-text-base);
+  --fm-grid-action-bg-hover: rgba(255, 255, 255, 1);
+  --fm-grid-action-danger-bg-hover: rgba(255, 235, 235, 0.95);
+  --fm-grid-action-danger-color: var(--ice-color-danger);
+
+  // 文件管理器 Tab 内容区域
+  --file-manager-tab-content-padding: 16px;
 }
 
-// 基础样式
+// 深色模式
+[theme='dark'] {
+  // 布局切换按钮
+  --fm-layout-toggle-bg: var(--ice-color-bg-400);
+  --fm-layout-toggle-active-bg: var(--ice-color-primary);
+  --fm-layout-toggle-active-color: #ffffff;
+  --fm-layout-toggle-inactive-color: var(--color-text-tertiary);
+
+  // 网格视图
+  --fm-grid-columns: 8;
+  --fm-grid-gap: 12px;
+  --fm-grid-card-bg: var(--ice-color-bg-300);
+  --fm-grid-card-border: var(--color-border-base);
+  --fm-grid-item-radius: var(--radius-md);
+  --fm-grid-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --fm-grid-item-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+  --fm-grid-selected-border: var(--ice-color-primary);
+  --fm-grid-selected-bg: var(--ice-color-primary-01);
+  --fm-grid-thumb-bg: var(--ice-color-bg-200);
+  --fm-grid-skeleton-bg: var(--ice-color-bg-400);
+  --fm-grid-meta-color: var(--color-text-secondary);
+  --fm-grid-overlay-bg: rgba(0, 0, 0, 0.7);
+  --fm-grid-overlay-color: #ffffff;
+  --fm-grid-action-bg: rgba(255, 255, 255, 0.12);
+  --fm-grid-action-color: var(--color-text-base);
+  --fm-grid-action-bg-hover: rgba(255, 255, 255, 0.18);
+  --fm-grid-action-danger-bg-hover: rgba(255, 100, 100, 0.2);
+  --fm-grid-action-danger-color: var(--ice-color-danger);
+
+  // 文件管理器 Tab 内容区域
+  --file-manager-tab-content-padding: 16px;
+}
+
+// ==================== 基础样式 ====================
+
 html, body, #app {
   height: 100%;
   width: 100%;
@@ -87,9 +80,9 @@ html, body, #app {
 }
 
 body {
-  font-family: "Roboto", "Microsoft YaHei", sans-serif;
-  background: var(--background-color);
-  color: var(--text-color);
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+  background: var(--ice-color-bg-800);
+  color: var(--color-text-base);
 }
 
 // 全局滚动条样式
@@ -107,56 +100,68 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.4);
-  border-radius: 3px;
-
-  &:hover {
-    background: rgba(128, 128, 128, 0.6);
-  }
+  border-radius: var(--radius-sm);
 }
 
-// 应用容器
+// ==================== 应用容器 ====================
+
 .app-container {
   height: 100vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--background-color);
-  color: var(--text-color);
+  background: var(--ice-color-bg-200);
+  color: var(--color-text-base);
 }
 
-// Electron 环境顶部栏
+// ==================== Electron 环境顶部栏 ====================
+
 .app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 40px;
   padding: 0 8px;
-  background: var(--surface-color);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
   -webkit-app-region: drag;
-
-  &__left {
-    display: flex;
-    align-items: center;
-    -webkit-app-region: no-drag;
-  }
-
-  &__right {
-    display: flex;
-    align-items: center;
-    -webkit-app-region: no-drag;
-  }
 }
 
-// 浏览器模式顶部导航栏
+.app-header-drag-area {
+  flex: 1;
+  height: 100%;
+  -webkit-app-region: drag;
+}
+
+.app-header-left {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
+
+.app-header-right {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
+
+.app-header-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  -webkit-app-region: no-drag;
+}
+
+// ==================== 浏览器模式顶部导航栏 ====================
+
 .browser-nav-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--surface-color);
-  border-bottom: 1px solid var(--border-color);
-  padding: 0 10px;
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-base);
+  padding: 0 8px;
   height: 48px;
 }
 
@@ -168,10 +173,31 @@ body {
 .browser-nav-right {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 8px;
 }
 
-// 通知抽屉头部
+.main-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.window-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.tab-view-pane {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// ==================== 通知抽屉 ====================
+
 .notification-drawer-header {
   display: flex;
   justify-content: space-between;
@@ -182,44 +208,45 @@ body {
 
 .notification-drawer-actions {
   display: flex;
-  gap: $spacing-sm;
+  gap: 8px;
 
   .ice-btn {
     &:hover {
-      color: var(--text-color);
+      color: var(--color-text-base);
     }
   }
 }
 
 .notification-drawer {
   :deep(.ice-drawer-header) {
-    padding: 14px 16px;
+    padding: 12px 16px;
   }
 
   :deep(.ice-drawer-body) {
-    padding: 8px 10px 10px;
+    padding: 8px 8px 8px;
   }
 }
 
-// Tab 选择器按钮
+// ==================== Tab 选择器按钮 ====================
+
 .tab-selector-btn {
   display: flex;
   align-items: center;
-  gap: $spacing-xs;
-  font-size: $font-size-sm;
+  gap: 4px;
+  font-size: 14px;
   min-height: 28px;
   height: 28px;
-  background: var(--surface-color);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-sm;
-  padding: 0 $spacing-md;
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  padding: 0 12px;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  transition: box-shadow $duration-normal $ease-default,
-              border-color $duration-normal $ease-default,
-              background-color $duration-normal $ease-default;
+  box-shadow: var(--ui-shadow-soft);
+  transition: box-shadow 0.25s cubic-bezier(0, 0, 0.2, 1),
+              border-color 0.25s cubic-bezier(0, 0, 0.2, 1),
+              background-color 0.25s cubic-bezier(0, 0, 0.2, 1);
 
   &::before {
     content: '';
@@ -229,7 +256,7 @@ body {
     border-radius: inherit;
     background: transparent;
     transform: translateX(-140%);
-    transition: transform $duration-slow $ease-default;
+    transition: transform 0.35s cubic-bezier(0, 0, 0.2, 1);
   }
 
   &::after {
@@ -238,157 +265,45 @@ body {
     inset: 0;
     pointer-events: none;
     border-radius: inherit;
-    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 6px rgba(255, 255, 255, 0.24);
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--ice-color-bg-300) 45%, transparent),
+                inset 0 0 6px color-mix(in srgb, var(--ice-color-bg-300) 24%, transparent);
     opacity: 0.9;
   }
 
   &:hover {
-    background: var(--surface-color);
-    border-color: color-mix(in srgb, #5aa7ff 45%, var(--border-color));
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
-
-    &::before {
-      background: linear-gradient(
-        115deg,
-        rgba(255, 255, 255, 0) 22%,
-        rgba(255, 255, 255, 0.34) 50%,
-        rgba(255, 255, 255, 0) 78%
-      );
-      transform: translateX(130%);
-    }
-  }
-
-  &:active {
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-  }
-
-  .iceicon {
-    font-size: $icon-size-xs;
-  }
-}
-
-// Tab 菜单
-.tab-menu-list {
-  min-width: 160px;
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.tab-menu-item {
-  border-radius: 4px;
-  margin-bottom: 2px;
-  transition: background-color 0.2s ease, color 0.2s ease;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  &:hover {
-    background: var(--surface-variant-color);
-  }
-
-  &.ice-menu-item-selected {
-    background: rgba(25, 118, 210, 0.12);
-    color: #1976d2;
-  }
-}
-
-// 主内容区域
-.main-content {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-// 窗口内容容器
-.window-content {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.tab-view-pane {
-  padding: var(--file-manager-tab-content-padding);
-}
-
-// 主题切换按钮
-.theme-toggle-btn {
-  margin-left: $spacing-sm;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-color);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  transition: box-shadow $duration-normal $ease-default,
-              border-color $duration-normal $ease-default,
-              background-color $duration-normal $ease-default;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  &::before {
-    background: transparent;
-    transform: translateX(-130%);
-    transition: transform $duration-slow $ease-default;
-  }
-
-  &::after {
-    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 5px rgba(255, 255, 255, 0.2);
-  }
-
-  > * {
-    position: relative;
-    z-index: 2;
-  }
-
-  .iceicon {
-    font-size: $icon-size-xs;
-    color: var(--text-color);
-  }
-
-  &:hover {
-    background: var(--surface-color);
-    border-color: color-mix(in srgb, #5aa7ff 42%, var(--border-color));
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    background: var(--ice-color-bg-300);
+    border-color: color-mix(in srgb, var(--ice-color-primary) 45%, var(--color-border-base));
+    box-shadow: var(--ui-shadow-soft-hover);
+    box-shadow: var(--ui-shadow-soft-hover);
 
     &::before {
       background: linear-gradient(
         120deg,
-        rgba(255, 255, 255, 0) 20%,
-        rgba(255, 255, 255, 0.28) 50%,
-        rgba(255, 255, 255, 0) 80%
+        transparent 20%,
+        color-mix(in srgb, var(--ice-color-bg-300) 28%, transparent) 50%,
+        transparent 80%
       );
       transform: translateX(130%);
     }
   }
 
   &:active {
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--ui-shadow-soft);
   }
 }
 
-// 操作按钮（表格/网格视图中的图标按钮）
-.fm-grid-item__action-btn {
-  margin-right: 10px;
+// ==================== 网格视图操作按钮 ====================
+
+.fm-grid-item-action-btn {
+  margin-right: 8px;
 
   &:last-child {
     margin-right: 0;
   }
 }
 
-// 图标样式
+// ==================== 图标尺寸 ====================
+
 .icon-small {
   font-size: 14px;
 }
@@ -401,8 +316,35 @@ body {
   font-size: 24px;
 }
 
-// 暗色主题适配
-:deep(.app-container) {
-  background: var(--background-color);
-  color: var(--text-color);
+// ==================== Electron 窗口控制按钮 ====================
+
+.window-btn {
+  width: 32px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-base);
+  cursor: pointer;
+  transition: background-color 0.2s cubic-bezier(0, 0, 0.2, 1);
+
+  &:hover {
+    background: var(--ice-color-bg-200);
+  }
+
+  &:active {
+    background: var(--color-border-base);
+  }
+
+  &.window-btn-close:hover {
+    background: var(--ice-color-danger);
+    color: var(--ice-color-bg-300);
+  }
+
+  .iceicon {
+    font-size: 12px;
+  }
 }

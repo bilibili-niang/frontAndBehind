@@ -13,8 +13,12 @@ import staticFiles from 'koa-static'
 import mount from 'koa-mount'
 import fs from 'fs'
 import { ensureDirSync } from '@behind/common'
+
+const uploadDir = path.join(__dirname, '../upload')
+ensureDirSync(uploadDir)
 import { error, trace } from '@/config/log4j'
-import { ctxBody, formatError } from '@behind/utils'
+import { formatError } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
 import { jwtMiddleware } from '@/middleware'
 
@@ -66,20 +70,11 @@ onError(app, {
  */
 // @ts-ignore
 app
-  // 0. 打印请求信息（开发调试用）
-  .use(async (ctx, next) => {
-    const start = Date.now()
-    const { method, path: reqPath, url, ip } = ctx
-    console.log(`[REQ] ${method} ${url} from ${ip}`)
-    await next()
-    const ms = Date.now() - start
-    console.log(`[RES] ${method} ${url} -> ${ctx.status} (${ms}ms)`)
-  })
   // 1. 请求体解析：支持 multipart/form-data 文件上传
   .use(koaBody({
     multipart: true,
     formidable: {
-      uploadDir: path.join(__dirname, '../upload'), // 设置上传目录
+      uploadDir, // 设置上传目录
       keepExtensions: true // 保留文件拓展名
     }
   }))
@@ -110,7 +105,7 @@ app
   // 7. 静态资源服务：日志目录
   .use(staticFiles(path.join(__dirname, '../logs/'), { extensions: ['log'] }))
   // 8. 上传文件静态服务：挂载到 /upload 前缀
-  .use(mount('/upload', staticFiles(path.join(__dirname, '../upload'))))
+  .use(mount('/upload', staticFiles(uploadDir)))
   // 9. 视频文件静态服务：挂载到 /video 前缀
   .use(mount('/video', staticFiles(videoRoot)))
   // 10. yesong H5 静态资源：挂载到 /mini-app 前缀

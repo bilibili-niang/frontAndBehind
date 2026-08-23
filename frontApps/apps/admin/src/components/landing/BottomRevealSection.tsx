@@ -45,7 +45,7 @@ export default defineComponent({
             <span class="bottom-reveal-section__eyebrow">READY TO START</span>
             <h2 class="bottom-reveal-section__title">从今天起，让简历为你代言</h2>
             <p class="bottom-reveal-section__subtitle">
-              无需设计基础，3 步即可完成专业简历。立即体验 ice简历 智能简历制作平台。
+              无需设计基础，3 步即可完成专业简历。立即体验 简历 智能简历制作平台。
             </p>
           </div>
 
@@ -68,10 +68,20 @@ export default defineComponent({
           </ul>
 
           <div class="bottom-reveal-section__actions">
-            <Button type="primary" size="large" onClick={() => requireLogin(() => jumpCreateResume())}>
+            <Button
+              type="primary"
+              size="large"
+              class="bottom-reveal-section__cta-primary"
+              onClick={() => requireLogin(() => jumpCreateResume())}
+            >
               立即开始制作
             </Button>
-            <Button size="large" onClick={() => requireLogin(() => jumpWelcome())}>
+            <Button
+              size="large"
+              variant="outlined"
+              class="bottom-reveal-section__cta-secondary"
+              onClick={() => requireLogin(() => jumpWelcome())}
+            >
               进入管理后台
             </Button>
           </div>

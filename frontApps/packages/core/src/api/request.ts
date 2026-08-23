@@ -7,6 +7,8 @@ declare module 'axios' {
   export interface AxiosRequestConfig {
     /** 不携带 Blade-Auth Token */
     noToken?: boolean
+    /** 静默处理 401，不弹登录框、不重定向（用于启动时验证 token 等场景） */
+    silent401?: boolean
   }
 }
 
@@ -95,12 +97,15 @@ const request: AxiosInstance = axios.create({
 //   }
 // }
 
-const err = (error: AxiosError) => {
+const err = (error: AxiosError & { config?: any }) => {
   if (error.response?.status === 401) {
-    // 拦截登录
-    useLogin()
-    // 回到登录页
-    router.replace('/login')
+    // silent401：静默处理 401，不弹登录框、不重定向（用于启动时验证 token 等场景）
+    if (!error.config?.silent401) {
+      // 拦截登录
+      useLogin()
+      // 回到登录页
+      router.replace('/login')
+    }
   }
   return Promise.reject(error)
 }

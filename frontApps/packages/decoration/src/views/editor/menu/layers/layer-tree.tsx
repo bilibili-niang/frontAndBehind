@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { LayerTreeNode } from '../../../../stores/canvas/tree'
 import { Icon } from '@pkg/ui'
 import './layer-node.scss'
-import { clamp } from 'lodash'
+import { clamp } from 'lodash-es'
 import { useContextMenu } from '@pkg/core'
 import useComponentStore from '../../../../stores/component'
 
