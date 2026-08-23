@@ -3,7 +3,7 @@ import './style.scss'
 import { defineComponent, ref } from 'vue'
 import { CommonWidgetPropsDefine } from '@pkg/jsf'
 import { Button, message, Table, Input, InputNumber, Icon, Popconfirm } from '@pkg/ui'
-import { useTableAction } from '@pkg/core'
+import { useTableAction } from '../../../../../components/search-table'
 import { cloneDeep } from 'lodash-es'
 import { checkObject } from '@/utils'
 

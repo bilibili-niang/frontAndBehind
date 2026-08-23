@@ -268,6 +268,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `vue-component-dev` | 创建/抽离 .tsx 组件 |
 | `style-writing` / `css-variable-reference` | 样式规范 / 查 CSS 变量 |
 | `use-search-table-modal` | 列表查询 + 弹层 |
+| `use-crud-form` | useCrud + SchemaForm + toolbar + 操作列 |
 | `backend-response-contract` | API 响应格式 |
 | `backend-dto-dev` | 后端 DTO 定义与验证 |
 | `backend-controller-dev` / `backend-service-dev` | 后端 Controller / Service |

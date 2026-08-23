@@ -159,6 +159,6 @@ export const routeMeta = {
   order: 0,
   hideInMenu: false,
   purePage: true,
-  icon: 'car',
+  icon: 'box',
   requiresAuth: false
 }

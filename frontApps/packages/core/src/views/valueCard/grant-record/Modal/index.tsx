@@ -1,4 +1,5 @@
-import { useModal, useSearchTable } from '@pkg/core'
+import useModal from '../../../../../hooks/useModal'
+import { useSearchTable } from '../../../../../components/search-table'
 import { moneyToYuan } from '@pkg/utils'
 
 export const budgetRecord = (cardNo?: string) => {

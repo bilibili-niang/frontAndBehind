@@ -17,7 +17,7 @@ import {
   Spin,
   Empty,
 } from "@pkg/ui";
-import { request } from "@pkg/core";
+import request from '../../../api/request'
 import { reqResolve } from "@pkg/utils";
 import { useSearchTable } from "../../../components/search-table";
 import {

@@ -120,9 +120,9 @@ export default defineComponent({
 })
 
 export const routeMeta: RouteMeta = {
-  title: '开发测试中心 - Fight4Beauty',
+  title: '开发测试中心',
   description: '内部开发测试页面，用于验证组件、接口、Hooks 等功能。',
-  keywords: ['测试', '开发', 'Fight4Beauty'],
+  keywords: ['测试', '开发'],
   hideInMenu: true,
   hideInProd: true,
   requiresAuth: false,

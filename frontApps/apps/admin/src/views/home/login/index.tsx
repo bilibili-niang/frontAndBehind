@@ -46,9 +46,9 @@ export default defineComponent({
 
 // 路由元信息：隐藏菜单，使用纯界面模式
 export const routeMeta: RouteMeta = {
-  title: '登录 - Fight4Beauty',
-  description: '登录你的 Fight4Beauty 账号，开始管理你的简历和职业发展。',
-  keywords: ['登录', '账号登录', 'Fight4Beauty', '简历平台'],
+  title: '登录',
+  description: '登录你的账号，开始管理你的简历和职业发展。',
+  keywords: ['登录', '账号登录', '简历平台'],
   // 是否在菜单中隐藏
   hideInMenu: true,
   order: 1

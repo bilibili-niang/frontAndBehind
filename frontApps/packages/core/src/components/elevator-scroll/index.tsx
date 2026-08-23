@@ -3,7 +3,9 @@ import './index.scss'
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, Transition, watch } from 'vue'
 import { Button, Icon, JsonView, message } from '@pkg/ui'
 import Collapse from '@pkg/jsf/src/components/collapse'
-import { SchemaErrors, Spin, useContextMenu } from '@pkg/core'
+import SchemaErrors from '../../hooks/useSchemaFormModal/errors'
+import Spin from '../spin'
+import useContextMenu from '../../hooks/useContextMenu'
 import { SchemaForm, validateForm } from '@pkg/jsf'
 
 // 内容容器ID，用于获取滚动容器
