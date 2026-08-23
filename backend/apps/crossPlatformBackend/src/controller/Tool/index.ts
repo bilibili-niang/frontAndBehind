@@ -1,7 +1,7 @@
 import { body, responses, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { TranslateReqType, TranslateResType, IllegalLogListRes } from './type'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { paginationQuery } from '@/controller/common'
 import { toolService } from '@/service/ToolService'
 

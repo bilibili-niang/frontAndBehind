@@ -17,7 +17,8 @@ import { ensureDirSync } from '@behind/common'
 const uploadDir = path.join(__dirname, '../upload')
 ensureDirSync(uploadDir)
 import { error, trace } from '@/config/log4j'
-import { ctxBody, formatError } from '@behind/utils'
+import { formatError } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
 import { jwtMiddleware } from '@/middleware'
 

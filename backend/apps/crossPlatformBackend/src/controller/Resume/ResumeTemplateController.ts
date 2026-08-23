@@ -7,7 +7,7 @@
 
 import { Context } from 'koa'
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { headerParams, paginationQuery } from '@/controller/common'

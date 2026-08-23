@@ -1,5 +1,5 @@
 import { middlewares, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { Context } from 'koa'
 import { weatherForGaodeService } from '@/service/WeatherForGaodeService'
 import { error } from '@/config/log4j'

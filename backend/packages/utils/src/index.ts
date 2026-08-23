@@ -10,7 +10,7 @@ export * from './zod-schemas'
 
 // 兼容旧的 ctxBody 用法
 import { successResponse, errorResponse } from './response'
-export const ctxBody = (body: { success?: boolean; code?: number; msg?: string; data?: unknown }) => {
+export function ctxBody(body: { success?: boolean; code?: number; msg?: string; data?: unknown }) {
   if (body.success === false) {
     return errorResponse(body.msg || '操作失败', body.code ?? 500, body.data ?? null)
   }
