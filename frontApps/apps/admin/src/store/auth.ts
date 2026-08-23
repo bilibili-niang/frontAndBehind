@@ -39,7 +39,7 @@ export const useAuthStore = defineStore('auth', {
     async initPermission() {
       try {
         // 直接使用 request（不经过 reqResolve），以便捕获 401 错误并静默处理
-        const res = await request.get('/permission/current', { silent401: true })
+        const res = await request.get('/api/permission/current', { silent401: true })
         const data = (res as any)?.data
         if (data) {
           const permissionStore = usePermissionStore()
