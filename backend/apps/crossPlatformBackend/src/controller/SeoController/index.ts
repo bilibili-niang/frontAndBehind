@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { seoCronService, SeoEngine } from '@/service/SeoCronService'
 import { SeoRepository } from '@/repository/SeoRepository'
 import { seoCronAuth } from '@/middleware/seoCronAuth'

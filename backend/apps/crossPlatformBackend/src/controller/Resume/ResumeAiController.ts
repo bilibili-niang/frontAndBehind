@@ -7,7 +7,7 @@
 
 import { Context } from 'koa'
 import { middlewares, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { headerParams } from '@/controller/common'
 import { resumeService } from '@/service/ResumeService'

@@ -8,7 +8,7 @@
 
 import { responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { getErrorMessage } from '@/types/controller'

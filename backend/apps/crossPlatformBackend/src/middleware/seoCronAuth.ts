@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 
 /**
  * SEO Cron 鉴权中间件

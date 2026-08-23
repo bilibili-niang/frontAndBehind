@@ -13,7 +13,7 @@
  */
 
 import { Context, Next } from 'koa'
-import { ctxBody } from '@behind/utils'
+import { ctxBody } from '@/utils'
 import { info } from '@/config/log4j'
 
 interface RateLimitConfig {
