@@ -10,12 +10,14 @@ import { resumeRoutes } from '@pkg/resume'
 const viewModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',
-  '!../views/resume/**'
+  '!../views/resume/**',
+  '!../views/share-public/**'
 ]) as Record<string, () => Promise<any>>
 const metaModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',
-  '!../views/resume/**'
+  '!../views/resume/**',
+  '!../views/share-public/**'
 ], {
   eager: true,
   import: 'routeMeta'

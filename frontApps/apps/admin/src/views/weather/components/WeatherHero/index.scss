@@ -4,9 +4,6 @@
 .weather-hero {
   position: relative;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
-  gap: 0;
   background-color: var(--board-paper);
   border: 2px solid var(--board-line);
   font-family: var(--board-title);
@@ -18,9 +15,6 @@
   // 移除原 5 个 .weather-hero--rain/snow/thunder/sun 渐变背景
   // 天气场景改由内部 hero-scene 渐变叠加层承载
 
-  @media (max-width: $breakpoint-lg) {
-    grid-template-columns: 1fr;
-  }
 }
 
 // 场景色覆写：每种天气设定 --hero-scene 与 --weather-scene-color
@@ -223,9 +217,10 @@
 .weather-hero__content {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: $spacing-xl;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+  align-items: stretch;
+  gap: 0;
   padding: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px);
   background-color: var(--board-paper);
   border-right: 2px solid var(--board-line);
@@ -241,6 +236,7 @@
   }
 
   @media (max-width: $breakpoint-lg) {
+    grid-template-columns: 1fr;
     border-right: none;
     border-bottom: 2px solid var(--board-line);
     padding: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px);
