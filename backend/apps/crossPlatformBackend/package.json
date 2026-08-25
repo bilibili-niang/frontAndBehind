@@ -47,6 +47,7 @@
   "description": "nodejs后端模板，基于koa+typescript+sequelize+swagger",
   "dependencies": {
     "@behind/common": "workspace:*",
-    "@behind/utils": "workspace:*"
+    "@behind/utils": "workspace:*",
+    "ws": "^8.18.1"
   }
 }
