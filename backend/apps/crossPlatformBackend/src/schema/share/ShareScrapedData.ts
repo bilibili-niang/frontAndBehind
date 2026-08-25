@@ -9,8 +9,10 @@ export interface ShareScrapedData {
   mediaType?: 'movie' | 'tv'
   title?: string
   originalTitle?: string
-  poster?: string
-  backdrop?: string
+  aliases?: string[]
+  searchKeywords?: string[]
+  poster?: string | null
+  backdrop?: string | null
   score?: number
   year?: number
   runtime?: number
