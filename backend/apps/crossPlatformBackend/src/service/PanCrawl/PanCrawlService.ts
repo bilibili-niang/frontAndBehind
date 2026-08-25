@@ -83,7 +83,13 @@ export default class PanCrawlService {
       key: createPanCrawlEventKey((task as any).id, 'status'),
       data: this.toProgress(task)
     })
-    void this.runTask((task as any).id).catch(() => undefined)
+    void this.runTask((task as any).id).catch((err: any) => {
+      void this.updateTask((task as any).id, {
+        status: 'failed',
+        errorMessage: err?.message || '任务启动失败',
+        finishedAt: new Date()
+      }).catch(() => undefined)
+    })
     return task
   }
 
@@ -215,6 +221,20 @@ export default class PanCrawlService {
 
   async getTaskProgress(taskId: string) {
     return this.toProgress(await this.getTask(taskId))
+  }
+
+  async recoverStaleTasks() {
+    const staleTasks = await (seq.models.PanCrawlTask as any).findAll({
+      where: {
+        status: ['pending', 'running'],
+        deletedAt: null
+      },
+      order: [['createdAt', 'ASC']]
+    })
+    if (staleTasks.length === 0) return
+    for (const task of staleTasks) {
+      void this.runTask(task.id).catch(() => undefined)
+    }
   }
 
   async listTasks(query: ListPanCrawlTaskQuery) {

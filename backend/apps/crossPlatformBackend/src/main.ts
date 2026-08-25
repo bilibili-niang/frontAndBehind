@@ -131,6 +131,14 @@ async function bootstrap() {
       info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（Vercel Cron 仍负责 SEO 推送）')
     }
 
+    // 恢复未完成的爬取任务（pending / running 超过 30 分钟）
+    try {
+      const { panCrawlService } = await import('@/service/PanCrawl/PanCrawlService')
+      await panCrawlService.recoverStaleTasks()
+    } catch (err) {
+      error('恢复爬取任务失败:', err)
+    }
+
     startServer()
   } catch (err) {
     error('数据库自检失败，应用无法启动:', err)

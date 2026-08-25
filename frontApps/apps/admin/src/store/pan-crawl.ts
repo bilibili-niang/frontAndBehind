@@ -88,9 +88,12 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
       this.submitting = true
       try {
         const res = await createPanCrawlTask(data)
-        if (res.success && res.data?.id) {
-          await this.selectTask(res.data.id, res.data)
-          await this.fetchTaskList()
+        if (res?.isSuccess()) {
+          const data = res.getData()
+          if (data?.id) {
+            await this.selectTask(data.id, data)
+            await this.fetchTaskList()
+          }
         }
         return res
       } finally {
@@ -147,19 +150,19 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
 
     async fetchTask(taskId: string) {
       const res = await getPanCrawlTask(taskId)
-      if (res.success) {
+      if (res?.isSuccess()) {
         this.currentTaskId = taskId
-        this.currentTask = res.data
+        this.currentTask = res.getData()
       }
-      return res.data
+      return res?.getData() || null
     },
 
     async fetchProgress(taskId: string) {
       const res = await getPanCrawlTaskProgress(taskId)
-      if (res.success) {
-        this.currentProgress = res.data
+      if (res?.isSuccess()) {
+        this.currentProgress = res.getData()
       }
-      return res.data
+      return res?.getData() || null
     },
 
     startProgressPolling(taskId: string) {
@@ -194,11 +197,12 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
           size: this.resourceSize,
           ...params
         })
-        if (res.success) {
-          this.resources = res.data?.records || []
-          this.resourceTotal = res.data?.total || 0
-          this.resourceCurrent = res.data?.current || 1
-          this.resourceSize = res.data?.size || 20
+        if (res?.isSuccess()) {
+          const data = res.getData()
+          this.resources = data?.records || []
+          this.resourceTotal = data?.total || 0
+          this.resourceCurrent = data?.current || 1
+          this.resourceSize = data?.size || 20
         }
       } finally {
         this.resourceListLoading = false
@@ -207,10 +211,10 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
 
     async fetchResource(resourceId: string) {
       const res = await getPanCrawlResource(resourceId)
-      if (res.success) {
-        this.currentResource = res.data
+      if (res?.isSuccess()) {
+        this.currentResource = res.getData()
       }
-      return res.data
+      return res?.getData() || null
     }
   }
 })
