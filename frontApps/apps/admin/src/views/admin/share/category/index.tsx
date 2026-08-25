@@ -14,7 +14,6 @@ import {
   adminDeleteCategory
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import './index.scss'
 
 interface CategoryRecord {
   id: string
