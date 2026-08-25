@@ -9,7 +9,6 @@ import { defineComponent } from 'vue'
 import { useCrud, useSearchTable, useTableAction } from '@pkg/core'
 import { adminDeleteComment, adminRecentComments } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import './index.scss'
 
 interface CommentRecord {
   id: string

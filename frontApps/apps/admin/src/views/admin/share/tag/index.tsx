@@ -10,7 +10,6 @@ import { Button } from '@pkg/ui'
 import { useCrud, useSearchTable, useTableAction } from '@pkg/core'
 import { adminCreateTag, adminUpdateTag, adminDeleteTag } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import './index.scss'
 
 interface TagRecord {
   id: string
