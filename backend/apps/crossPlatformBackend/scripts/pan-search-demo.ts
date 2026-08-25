@@ -2,6 +2,10 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { detectPlatform, type SharePlatform } from '@/config/shareEnums'
 
+console.log('process.env')
+console.log(process.env)
+
+
 type CandidateSource = 'search_title' | 'search_snippet' | 'search_url' | 'page_html'
 
 interface SearchResult {
@@ -16,6 +20,8 @@ interface CandidateLink {
   searchTitle: string
   searchUrl: string
   searchSnippet: string
+  contexts: string[]
+  score: number
 }
 
 interface Row {
@@ -25,11 +31,18 @@ interface Row {
   searchSnippet: string
   candidateUrl: string | null
   candidateSources: string
+  candidateScore: number | null
+  candidateRank: number | null
   platform: SharePlatform | null
   extractCode: string | null
   pageStatus: number | null
   pageTitle: string | null
   error: string | null
+}
+
+interface ExtractedUrl {
+  url: string
+  context: string
 }
 
 const timeoutMs = 10_000
@@ -81,41 +94,158 @@ function isPanShareUrl(url: string): boolean {
     /^https?:\/\/pan\.baidu\.com\/s\/[a-z0-9?=&_-]+/i,
     /^https?:\/\/pan\.xunlei\.com\/s\/[a-z0-9_-]+/i,
     /^https?:\/\/115\.com\/s\/[a-z0-9_-]+/i,
-    /^https?:\/\/www\.123pan\.com\/s\/[a-z0-9_-]+/i
+    /^https?:\/\/(?:www\.)?123pan\.com\/s\/[a-z0-9_-]+/i
   ].some((pattern) => pattern.test(url))
 }
 
-function extractUrlsFromText(text: string): string[] {
-  const candidates = text.match(/https?:\/\/[^\s<>'"，。；、)）]+/gi) || []
-  const urls = new Set<string>()
-  for (const candidate of candidates) {
-    const url = normalizeUrl(candidate)
-    if (url) urls.add(url)
+function extractUrlsWithContext(text: string): ExtractedUrl[] {
+  const urlPattern = /https?:\/\/[^\s<>'"，。；、)）]+/gi
+  const results: ExtractedUrl[] = []
+  for (const match of text.matchAll(urlPattern)) {
+    const rawUrl = match[0]
+    const url = normalizeUrl(rawUrl)
+    if (!url) continue
+
+    const start = Math.max(0, (match.index || 0) - 120)
+    const end = Math.min(text.length, (match.index || 0) + rawUrl.length + 120)
+    const context = text.slice(start, end).replace(/\s+/g, ' ').trim()
+    results.push({ url, context })
   }
-  return [...urls]
+  return results
 }
 
-function extractPanLinksFromText(text: string, source: CandidateSource, existing: CandidateLink[], searchMeta: Omit<CandidateLink, 'url' | 'sources'>): CandidateLink[] {
-  const map = new Map<string, CandidateLink>()
-  for (const item of existing) map.set(item.url, item)
+function getPlatformKeywords(platform: SharePlatform): string[] {
+  switch (platform) {
+    case 'ALIYUN':
+      return ['阿里云盘', '阿里云', 'alipan', 'aliyundrive']
+    case 'QUARK':
+      return ['夸克网盘', '夸克', 'quark']
+    case 'BAIDU':
+      return ['百度网盘', '百度云', 'pan.baidu', 'baidu']
+    case 'XUNLEI':
+      return ['迅雷', 'xunlei']
+    case 'PAN_115':
+      return ['115', '115网盘']
+    case 'LANZOU':
+      return ['蓝奏', 'lanzou']
+    case 'PAN_123':
+      return ['123网盘', '123pan']
+    case 'ONEDRIVE':
+      return ['onedrive', 'sharepoint', '微软网盘']
+    case 'GOOGLE':
+      return ['google drive', '谷歌云盘', 'drive.google.com']
+    default:
+      return []
+  }
+}
 
-  for (const url of extractUrlsFromText(text)) {
-    if (!isPanShareUrl(url)) continue
-    const current = map.get(url)
-    if (current) {
-      current.sources.add(source)
-      continue
-    }
-    map.set(url, {
-      url,
-      sources: new Set([source]),
-      searchTitle: searchMeta.searchTitle,
-      searchUrl: searchMeta.searchUrl,
-      searchSnippet: searchMeta.searchSnippet
-    })
+const SHARE_CUE_PATTERN = /(链接|分享|网盘|资源|提取码|密码|访问码|下载)/i
+const NEGATIVE_PATTERN = /(404|不存在|已失效|error|not found|无法访问)/i
+
+function hasPlatformContext(context: string, platform: SharePlatform): boolean {
+  return getPlatformKeywords(platform).some((keyword) => context.toLowerCase().includes(keyword.toLowerCase()))
+}
+
+function getKeywordTargetPlatform(keywordText: string): SharePlatform | null {
+  const lower = keywordText.toLowerCase()
+  if (/(夸克|quark)/i.test(lower)) return 'QUARK'
+  if (/(阿里云盘|alipan|aliyundrive)/i.test(lower)) return 'ALIYUN'
+  if (/(百度|pan.baidu)/i.test(lower)) return 'BAIDU'
+  if (/(迅雷|xunlei)/i.test(lower)) return 'XUNLEI'
+  if (/(115|115网盘)/i.test(lower)) return 'PAN_115'
+  if (/(蓝奏|lanzou)/i.test(lower)) return 'LANZOU'
+  if (/(123网盘|123pan)/i.test(lower)) return 'PAN_123'
+  if (/(onedrive|sharepoint|微软网盘)/i.test(lower)) return 'ONEDRIVE'
+  if (/(google drive|谷歌云盘|drive.google.com)/i.test(lower)) return 'GOOGLE'
+  return null
+}
+
+function getPlatformPriority(platform: SharePlatform, targetPlatform: SharePlatform | null): number {
+  if (!targetPlatform) return 0
+  if (platform === targetPlatform) return 80
+  if (targetPlatform === 'QUARK' && platform === 'ALIYUN') return 18
+  if (targetPlatform === 'ALIYUN' && platform === 'QUARK') return 12
+  if ((targetPlatform === 'BAIDU' || targetPlatform === 'XUNLEI') && (platform === 'BAIDU' || platform === 'XUNLEI')) return 12
+  if (targetPlatform === 'PAN_123' && platform === 'PAN_123') return 80
+  return -18
+}
+
+function scoreCandidate(source: CandidateSource, url: string, context: string, keywordText: string): number {
+  const platform = detectPlatform(url)
+  const targetPlatform = getKeywordTargetPlatform(keywordText)
+  let score = 0
+
+  const sourceWeight: Record<CandidateSource, number> = {
+    search_url: 120,
+    search_snippet: 95,
+    search_title: 60,
+    page_html: 45
+  }
+  score += sourceWeight[source]
+
+  score += getPlatformPriority(platform, targetPlatform)
+  if (platform !== 'OTHER') score += 10
+  if (targetPlatform && platform === targetPlatform) score += 15
+  if (SHARE_CUE_PATTERN.test(context)) score += 10
+  if (hasPlatformContext(context, platform)) score += 20
+  if (targetPlatform && hasPlatformContext(context, targetPlatform)) score += 25
+  if (NEGATIVE_PATTERN.test(context)) score -= 40
+
+  if (source === 'search_url') score += 20
+  if (source === 'search_snippet' && SHARE_CUE_PATTERN.test(context)) score += 15
+  if (source === 'page_html') {
+    if (SHARE_CUE_PATTERN.test(context)) score += 10
+    else score -= 20
   }
 
-  return [...map.values()]
+  if (/\bpwd=|\b提取码\b/i.test(context)) score += 12
+  if (/(?:pan\.quark\.cn|aliyundrive|alipan|pan\.baidu\.com|pan\.xunlei\.com|123pan\.com|115\.com)/i.test(context)) score += 8
+
+  return score
+}
+
+function updateCandidate(
+  map: Map<string, CandidateLink>,
+  source: CandidateSource,
+  url: string,
+  context: string,
+  searchMeta: Omit<CandidateLink, 'url' | 'sources' | 'contexts' | 'score'>
+): void {
+  const current = map.get(url)
+  const occurrenceScore = scoreCandidate(source, url, context, searchMeta.searchTitle)
+
+  if (current) {
+    current.sources.add(source)
+    current.contexts.push(context)
+    current.score = Math.max(current.score, occurrenceScore)
+    return
+  }
+
+  map.set(url, {
+    url,
+    sources: new Set([source]),
+    contexts: [context],
+    score: occurrenceScore,
+    ...searchMeta
+  })
+}
+
+function addCandidatesFromText(
+  text: string,
+  source: CandidateSource,
+  map: Map<string, CandidateLink>,
+  searchMeta: Omit<CandidateLink, 'url' | 'sources' | 'contexts' | 'score'>
+): void {
+  for (const item of extractUrlsWithContext(text)) {
+    if (!isPanShareUrl(item.url)) continue
+
+    if (source === 'page_html') {
+      const platform = detectPlatform(item.url)
+      if (!SHARE_CUE_PATTERN.test(item.context) && !hasPlatformContext(item.context, platform)) continue
+    }
+
+    updateCandidate(map, source, item.url, item.context, searchMeta)
+  }
 }
 
 async function fetchText(url: string, headers: Record<string, string>): Promise<{ status: number; text: string }> {
@@ -188,6 +318,8 @@ function writeCsv(rows: Row[]): string {
     'searchSnippet',
     'candidateUrl',
     'candidateSources',
+    'candidateScore',
+    'candidateRank',
     'platform',
     'extractCode',
     'pageStatus',
@@ -201,13 +333,16 @@ function writeCsv(rows: Row[]): string {
   return filePath
 }
 
+function toCandidateSourcesText(sources: Set<CandidateSource>): string {
+  return [...sources].sort().join('|')
+}
+
 async function main() {
   if (keyword.length > 100) fail('搜索关键词长度不能超过 100 个字符')
 
   try {
     const { searchUrl, results: sourceResults } = await requestSearchResults()
     const candidateMap = new Map<string, CandidateLink>()
-    const rows: Row[] = []
 
     for (const source of sourceResults) {
       const baseText = `${source.title}\n${source.snippet}`
@@ -217,37 +352,56 @@ async function main() {
         searchSnippet: source.snippet
       }
 
-      // 1) 搜索结果 URL 本身
       const normalizedUrl = normalizeUrl(source.url)
       if (normalizedUrl && isPanShareUrl(normalizedUrl)) {
-        const current = candidateMap.get(normalizedUrl)
-        if (current) current.sources.add('search_url')
-        else candidateMap.set(normalizedUrl, { url: normalizedUrl, sources: new Set(['search_url']), ...searchMeta })
+        updateCandidate(candidateMap, 'search_url', normalizedUrl, `${source.title} ${source.snippet}`, searchMeta)
       }
 
-      // 2) 搜索结果标题 / 摘要
-      const fromSnippet = extractPanLinksFromText(baseText, 'search_snippet', [...candidateMap.values()], searchMeta)
-      candidateMap.clear()
-      for (const item of fromSnippet) candidateMap.set(item.url, item)
+      addCandidatesFromText(source.title, 'search_title', candidateMap, searchMeta)
+      addCandidatesFromText(baseText, 'search_snippet', candidateMap, searchMeta)
 
-      // 3) 源页面正文（如果不是直接分享链接，先抓页面）
       try {
         const page = await fetchText(source.url, {
           accept: 'text/html,application/xhtml+xml',
           'user-agent': 'Mozilla/5.0 (compatible; PanSearchDemo/1.0)'
         })
         const pageText = decodeHtml(page.text)
-        const fromPage = extractPanLinksFromText(pageText, 'page_html', [...candidateMap.values()], searchMeta)
-        candidateMap.clear()
-        for (const item of fromPage) candidateMap.set(item.url, item)
+        addCandidatesFromText(pageText, 'page_html', candidateMap, searchMeta)
       } catch {
         // 源页面抓取失败时不影响后续候选链接验证
       }
     }
 
+    const sortedCandidates = [...candidateMap.values()]
+      .sort((left, right) => {
+        if (right.score !== left.score) return right.score - left.score
+        if (right.sources.size !== left.sources.size) return right.sources.size - left.sources.size
+        return left.url.localeCompare(right.url)
+      })
+
+    const filteredCandidates: CandidateLink[] = []
+    const sourcePlatformCount = new Map<string, number>()
+
+    for (const candidate of sortedCandidates) {
+      const platform = detectPlatform(candidate.url)
+      const sourceKey = `${candidate.searchUrl}::${platform}`
+      const currentCount = sourcePlatformCount.get(sourceKey) || 0
+      const isPageOnly = candidate.sources.size === 1 && candidate.sources.has('page_html')
+      const maxPerSource = isPageOnly ? 1 : 2
+
+      if (currentCount >= maxPerSource) continue
+      sourcePlatformCount.set(sourceKey, currentCount + 1)
+      filteredCandidates.push(candidate)
+
+      if (filteredCandidates.length >= Math.max(20, maxResults)) break
+    }
+
+    const rows: Row[] = []
     let panLinkCount = 0
-    for (const candidate of candidateMap.values()) {
-      const sources = [...candidate.sources].join('|')
+
+    for (const [index, candidate] of filteredCandidates.entries()) {
+      const sources = toCandidateSourcesText(candidate.sources)
+      const combinedText = [candidate.searchTitle, candidate.searchSnippet, ...candidate.contexts].join(' ')
       try {
         const page = await verifySharePage(candidate.url)
         rows.push({
@@ -257,8 +411,10 @@ async function main() {
           searchSnippet: candidate.searchSnippet,
           candidateUrl: candidate.url,
           candidateSources: sources,
+          candidateScore: candidate.score,
+          candidateRank: index + 1,
           platform: detectPlatform(candidate.url),
-          extractCode: extractCode(`${candidate.searchTitle} ${candidate.searchSnippet}`),
+          extractCode: extractCode(combinedText),
           pageStatus: page.status,
           pageTitle: page.title,
           error: null
@@ -272,8 +428,10 @@ async function main() {
           searchSnippet: candidate.searchSnippet,
           candidateUrl: candidate.url,
           candidateSources: sources,
+          candidateScore: candidate.score,
+          candidateRank: index + 1,
           platform: detectPlatform(candidate.url),
-          extractCode: extractCode(`${candidate.searchTitle} ${candidate.searchSnippet}`),
+          extractCode: extractCode(combinedText),
           pageStatus: null,
           pageTitle: null,
           error: error instanceof Error ? error.message : String(error)
@@ -281,7 +439,6 @@ async function main() {
       }
     }
 
-    // 输出未命中的搜索结果，方便人工核验
     for (const source of sourceResults) {
       const found = rows.some((row) => row.searchUrl === source.url)
       if (!found) {
@@ -292,6 +449,8 @@ async function main() {
           searchSnippet: source.snippet,
           candidateUrl: null,
           candidateSources: '',
+          candidateScore: null,
+          candidateRank: null,
           platform: null,
           extractCode: extractCode(`${source.title} ${source.snippet}`),
           pageStatus: null,
@@ -309,6 +468,7 @@ async function main() {
       csvPath,
       stats: {
         sourceResults: sourceResults.length,
+        candidateCount: candidateMap.size,
         panLinkCount,
         verifiedResults: rows.filter((row) => row.candidateUrl !== null).length
       },
