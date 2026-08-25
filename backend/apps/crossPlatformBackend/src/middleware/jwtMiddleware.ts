@@ -18,7 +18,10 @@ export const jwtMiddleware = async (ctx: Context, next: Next) => {
         const userId = payload?.id
         if (userId) {
           const user = await User.findOne({ where: { id: String(userId) }, raw: true })
-          if (user) (ctx as KoaContextWithUser).user = user
+          if (user) {
+            ;(ctx as KoaContextWithUser).user = user
+            ctx.state.user = user
+          }
         }
       } catch (_) {
         // 忽略解密错误，交由路由级 jwtMust 处理
@@ -29,35 +32,45 @@ export const jwtMiddleware = async (ctx: Context, next: Next) => {
   }
 }
 
+const unauthorized = (ctx: Context, msg: string) => {
+  ctx.status = 401
+  ctx.body = ctxBody({ success: false, code: 401, msg, data: null })
+}
+
 // 路由级强鉴权：必须携带有效 token，且用户存在
+// 优先复用全局 jwtMiddleware 已解析的结果，避免重复解密和查库
 export const jwtMust = async (ctx: Context, next: Next) => {
+  const existingUser = (ctx as KoaContextWithUser).user
+  const existingDecode = (ctx as KoaContextWithUser).decode
+
+  if (existingUser && existingDecode) {
+    ctx.state.user = existingUser
+    await next()
+    return
+  }
+
   const token = getTokenFromHeader(ctx)
   if (!token) {
-    ctx.status = 401
-    ctx.body = ctxBody({ success: false, code: 401, msg: '未登录或缺少凭证', data: null })
+    unauthorized(ctx, '未登录或缺少凭证')
     return
   }
   try {
     const payload = jwtDecryption(token) as JWTPayload
     const userId = payload?.id
     if (!userId) {
-      ctx.status = 401
-      ctx.body = ctxBody({ success: false, code: 401, msg: '登录状态异常：缺少用户ID', data: null })
+      unauthorized(ctx, '登录状态异常：缺少用户ID')
       return
     }
     const user = await User.findOne({ where: { id: String(userId) }, raw: true })
     if (!user) {
-      ctx.status = 401
-      ctx.body = ctxBody({ success: false, code: 401, msg: '用户不存在或已删除', data: null })
+      unauthorized(ctx, '用户不存在或已删除')
       return
     }
     ;(ctx as KoaContextWithUser).decode = payload
     ;(ctx as KoaContextWithUser).user = user
-    // 同时设置到 ctx.state，供控制器通过 ctx.state.user 访问
     ctx.state.user = user
     await next()
   } catch (_) {
-    ctx.status = 401
-    ctx.body = ctxBody({ success: false, code: 401, msg: '登录凭证无效或已过期', data: null })
+    unauthorized(ctx, '登录凭证无效或已过期')
   }
 }

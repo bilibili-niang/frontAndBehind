@@ -106,7 +106,7 @@ class ShareInteractionController {
     summary: '发表评论（需登录）',
     tags: ['资源分享-互动']
   })
-  @middlewares([jwtMust, jwtMust])
+  @middlewares([jwtMust])
   @body(z.object({
     content: z.string().min(1).max(1000),
     parentId: z.string().optional()
