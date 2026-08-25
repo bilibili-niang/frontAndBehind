@@ -5,7 +5,9 @@
  */
 
 import { defineStore } from 'pinia'
+import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
 import {
+  listPanCrawlTasks,
   createPanCrawlTask,
   getPanCrawlTask,
   getPanCrawlTaskProgress,
@@ -35,6 +37,8 @@ interface PanCrawlState {
   resourceListLoading: boolean
   submitting: boolean
   progressTimer: ReturnType<typeof setInterval> | null
+  realtimeUnsubscribers: Array<() => void>
+  realtimeConnected: boolean
 }
 
 export const usePanCrawlStore = defineStore('pan-crawl', {
@@ -54,24 +58,26 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     taskListLoading: false,
     resourceListLoading: false,
     submitting: false,
-    progressTimer: null
+    progressTimer: null,
+    realtimeUnsubscribers: [],
+    realtimeConnected: false
   }),
 
   actions: {
     async fetchTaskList(params: Record<string, any> = {}) {
       this.taskListLoading = true
       try {
-        const res = await listPanCrawlResources({
+        const res = await listPanCrawlTasks({
           current: this.taskCurrent,
           size: this.taskSize,
           ...params
-        } as any)
-        if (res.success) {
-          // 当前接口复用的是 resource 列表，这里先保持任务列表 API 可扩展
-          this.taskList = (res.data?.records || []) as any
-          this.taskTotal = res.data?.total || 0
-          this.taskCurrent = res.data?.current || 1
-          this.taskSize = res.data?.size || 20
+        })
+        if (res?.isSuccess()) {
+          const data = res.getData()
+          this.taskList = data?.records || []
+          this.taskTotal = data?.total || 0
+          this.taskCurrent = data?.current || 1
+          this.taskSize = data?.size || 20
         }
       } finally {
         this.taskListLoading = false
@@ -83,12 +89,59 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
       try {
         const res = await createPanCrawlTask(data)
         if (res.success && res.data?.id) {
-          this.currentTaskId = res.data.id
-          this.currentTask = res.data
+          await this.selectTask(res.data.id, res.data)
+          await this.fetchTaskList()
         }
         return res
       } finally {
         this.submitting = false
+      }
+    },
+
+    clearRealtimeSubscriptions() {
+      this.realtimeUnsubscribers.forEach(unsubscribe => unsubscribe())
+      this.realtimeUnsubscribers = []
+      this.realtimeConnected = false
+    },
+
+    subscribeTaskRealtime(taskId: string) {
+      this.clearRealtimeSubscriptions()
+      const handleProgress = (event: RealtimeEvent<PanCrawlTaskProgress>) => {
+        this.currentProgress = event.data
+        this.currentTask = this.currentTask ? { ...this.currentTask, ...event.data } : this.currentTask
+      }
+      const handleResource = () => {
+        void this.fetchResources({ taskId })
+      }
+      const handleFinished = async (event: RealtimeEvent<PanCrawlTaskProgress>) => {
+        this.currentProgress = event.data
+        this.stopProgressPolling()
+        await this.fetchTask(taskId)
+        await this.fetchResources({ taskId })
+      }
+      this.realtimeUnsubscribers = [
+        realtimeClient.subscribe(`pan-crawl:task:${taskId}:progress`, handleProgress),
+        realtimeClient.subscribe(`pan-crawl:task:${taskId}:status`, handleProgress),
+        realtimeClient.subscribe(`pan-crawl:task:${taskId}:resource`, handleResource),
+        realtimeClient.subscribe(`pan-crawl:task:${taskId}:finished`, handleFinished)
+      ]
+      this.realtimeConnected = true
+    },
+
+    async selectTask(taskId: string, task?: PanCrawlTaskItem) {
+      this.stopProgressPolling()
+      this.clearRealtimeSubscriptions()
+      this.currentTaskId = taskId
+      this.currentTask = task || null
+      this.currentProgress = null
+      this.resources = []
+      this.resourceTotal = 0
+      if (!task) await this.fetchTask(taskId)
+      await this.fetchProgress(taskId)
+      await this.fetchResources({ taskId })
+      this.subscribeTaskRealtime(taskId)
+      if (this.currentProgress && !['success', 'failed', 'canceled'].includes(this.currentProgress.status) && realtimeClient.getState() !== 'open') {
+        this.startProgressPolling(taskId)
       }
     },
 
@@ -117,6 +170,8 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
           const progress = await this.fetchProgress(taskId)
           if (progress && ['success', 'failed', 'canceled'].includes(progress.status)) {
             this.stopProgressPolling()
+            await this.fetchTask(taskId)
+            await this.fetchResources({ taskId })
           }
         } catch {
           // 轮询失败时不做阻断

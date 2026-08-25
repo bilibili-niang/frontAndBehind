@@ -15,7 +15,6 @@ import roleRouter from './role'
 import seoRouter from './seo'
 import seoProtocolRouter from './seo-protocol'
 import shareRouter from './share'
-import panCrawlRouter from './pan-crawl'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
 import toolRouter from './tool'
@@ -42,7 +41,6 @@ const routers = [
   seoRouter,
   seoProtocolRouter,
   shareRouter,
-  panCrawlRouter,
   staticRouter,
   systemPageRouter,
   toolRouter,

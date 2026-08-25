@@ -22,6 +22,7 @@ export interface PanCrawlTaskItem {
   panLinkCount: number
   remark: string | null
   errorMessage: string | null
+  keywords?: string | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -75,6 +76,9 @@ export interface ResourceListParams extends Partial<RequestPagination> {
   source?: string
   taskId?: string
 }
+
+export const listPanCrawlTasks = (params: TaskListParams = {}): ResponseBody<PaginationData<PanCrawlTaskItem>> =>
+  reqResolve(request.get('/api/pan-crawl/task', { params })).reqToast({ showSuccess: false })
 
 export const createPanCrawlTask = (data: CreatePanCrawlTaskParams): ResponseBody<PanCrawlTaskItem> =>
   reqResolve(request.post('/api/pan-crawl/task', data)).reqToast({ successMsg: '爬取任务已创建' })

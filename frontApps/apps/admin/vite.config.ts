@@ -337,29 +337,20 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': {
           target: env.VITE_APP_PROXY_TARGET,
-          // target: 'http://localhost:3279',
           changeOrigin: true,
-          // 覆写,替换掉/api
-          // rewrite: (path) => {
-          //   // return path
-          //   return path.replace(/^\/api/, '')
-          // }
         },
-        // 让静态资源 /upload/* 在开发环境同源访问，避免绝对 3279 链接
-        '/upload': {
-          // target: 'http://localhost:3279',
+        '/ws': {
           target: env.VITE_APP_PROXY_TARGET,
-          changeOrigin: true
+          changeOrigin: true,
+          ws: true,
+        },
+        '/upload': {
+          target: env.VITE_APP_PROXY_TARGET,
+          changeOrigin: true,
         },
         '/fakeApi': {
-          // target: 'http://localhost:3279',
           target: env.VITE_APP_PROXY_TARGET,
           changeOrigin: true,
-          // 覆写,替换掉/api
-          rewrite: (path) => {
-            return path
-            // return path.replace(/^\/api/, '')
-          }
         },
       }
     }

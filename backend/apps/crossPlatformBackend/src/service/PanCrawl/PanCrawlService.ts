@@ -1,8 +1,13 @@
-import { createHash } from 'crypto'
+import { Op } from 'sequelize'
 import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
 import PanCrawlResourceRepository from '@/repository/PanCrawlResourceRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform } from '@/config/shareEnums'
+import seq from '@/config/db'
+import { realtimeEventBus } from '@/realtime/eventBus'
+import { createPanCrawlEventKey } from '@/realtime/eventKey'
+import { SerpApiProvider } from './search/serpApiProvider'
+import { extractPanLinks, getUrlHash } from './search/panLinkExtractor'
 
 export interface CreatePanCrawlTaskInput {
   mode: 'auto' | 'manual'
@@ -31,25 +36,40 @@ export interface ListPanCrawlResourceQuery {
   taskId?: string
 }
 
+export interface KeywordProvider {
+  collect(input: { keywordLimit: number; pageLimit: number }): Promise<string[]>
+}
+
+const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
+
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private resourceRepo = new PanCrawlResourceRepository()
+  private readonly searchProvider: SerpApiProvider
+  private readonly keywordProvider?: KeywordProvider
+
+  constructor(options: { searchProvider?: SerpApiProvider; keywordProvider?: KeywordProvider } = {}) {
+    this.searchProvider = options.searchProvider || new SerpApiProvider()
+    this.keywordProvider = options.keywordProvider
+  }
 
   async createTask(userId: string, data: CreatePanCrawlTaskInput) {
     if (!data.mode) throw new BusinessError('爬取模式必填', 400)
-    if (data.mode === 'manual') {
-      if (!Array.isArray(data.keywords) || data.keywords.length === 0) {
-        throw new BusinessError('手动模式下关键词不能为空', 400)
-      }
+    const keywords = data.mode === 'manual'
+      ? [...new Set((data.keywords || []).map(item => item.trim()).filter(Boolean))]
+      : []
+    if (data.mode === 'manual' && keywords.length === 0) {
+      throw new BusinessError('手动模式下关键词不能为空', 400)
     }
 
-    return this.taskRepo.create({
+    const task = await this.taskRepo.create({
       mode: data.mode,
       status: 'pending',
       keywordLimit: data.keywordLimit ?? null,
       pageLimit: data.pageLimit ?? null,
       searchSuffix: data.searchSuffix ?? null,
-      totalKeywords: data.mode === 'manual' ? (data.keywords?.length ?? 0) : 0,
+      keywords: keywords.length ? JSON.stringify(keywords) : null,
+      totalKeywords: keywords.length,
       processedKeywords: 0,
       successCount: 0,
       failCount: 0,
@@ -59,6 +79,132 @@ export default class PanCrawlService {
       createdBy: userId,
       finishedAt: null
     } as any)
+    await this.publishRealtime({
+      key: createPanCrawlEventKey((task as any).id, 'status'),
+      data: this.toProgress(task)
+    })
+    void this.runTask((task as any).id).catch(() => undefined)
+    return task
+  }
+
+  async runTask(taskId: string) {
+    const task = await this.getTask(taskId)
+    try {
+      const input = await this.resolveKeywords(task)
+      await this.updateTask(taskId, { status: 'running', totalKeywords: input.length, errorMessage: null })
+      let successCount = 0
+      let failCount = 0
+      for (const [index, keyword] of input.entries()) {
+        const query = [keyword, (task as any).searchSuffix].filter(Boolean).join(' ').trim()
+        try {
+          const results = []
+          const pageLimit = Math.max(1, Number((task as any).pageLimit || 1))
+          for (let page = 1; page <= pageLimit; page += 1) {
+            const result = await this.searchProvider.search(query, page)
+            results.push(...result.results)
+          }
+          const links = extractPanLinks(results)
+          for (const link of links) await this.persistResource(taskId, keyword, query, link)
+          successCount += 1
+          await this.updateTask(taskId, {
+            processedKeywords: index + 1,
+            successCount,
+            failCount,
+            panLinkCount: await this.countResources(taskId)
+          })
+        } catch (error: any) {
+          failCount += 1
+          await this.updateTask(taskId, {
+            processedKeywords: index + 1,
+            successCount,
+            failCount,
+            errorMessage: error?.message || '关键词处理失败'
+          })
+        }
+      }
+      await this.updateTask(taskId, { status: 'success', finishedAt: new Date() })
+    } catch (error: any) {
+      await this.updateTask(taskId, { status: 'failed', errorMessage: error?.message || '任务执行失败', finishedAt: new Date() })
+      throw error
+    }
+  }
+
+  private async resolveKeywords(task: any) {
+    if (task.mode === 'manual') {
+      try { return JSON.parse(task.keywords || '[]') as string[] } catch { return [] }
+    }
+    if (!this.keywordProvider) throw new BusinessError('自动关键词 provider 未配置', 500)
+    const keywords = await this.keywordProvider.collect({ keywordLimit: Number(task.keywordLimit || 10), pageLimit: Number(task.pageLimit || 1) })
+    return [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
+  }
+
+  private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; source: string; searchTitle: string }) {
+    const urlHash = getUrlHash(link.url)
+    const existing = await (seq.models.PanCrawlResource as any).findOne({ where: { urlHash, deletedAt: null } })
+    if (existing) return existing
+    const resource = await this.resourceRepo.create({
+      taskId,
+      movieName: link.searchTitle || keyword,
+      source: link.source,
+      searchQuery: query,
+      movieInfo: null,
+      panUrl: link.url,
+      platform: detectPlatform(link.url),
+      urlHash
+    } as any)
+    await this.publishRealtime({
+      key: createPanCrawlEventKey(taskId, 'resource'),
+      data: {
+        taskId,
+        resource: {
+          id: (resource as any).id,
+          movieName: (resource as any).movieName,
+          platform: (resource as any).platform,
+          panUrl: (resource as any).panUrl
+        }
+      }
+    })
+    return resource
+  }
+
+  private async countResources(taskId: string) {
+    return (await (seq.models.PanCrawlResource as any).count({ where: { taskId, deletedAt: null } })) as number
+  }
+
+  private async updateTask(taskId: string, data: Record<string, any>) {
+    await this.taskRepo.update(taskId, data)
+    const task = await this.getTask(taskId)
+    const eventType = data.status ? 'status' : 'progress'
+    await this.publishTaskEvent(task, eventType)
+    if (TERMINAL_STATUSES.includes(task.status)) {
+      await this.publishRealtime({ key: createPanCrawlEventKey(taskId, 'finished'), data: this.toProgress(task) })
+    }
+    return task
+  }
+
+  private async publishRealtime<T>(event: { key: string; data: T }) {
+    try {
+      await realtimeEventBus.publish(event)
+    } catch {
+      // 实时推送失败不能回滚已经成功写入的任务状态
+    }
+  }
+
+  private toProgress(task: any) {
+    return {
+      taskId: task.id,
+      status: task.status,
+      totalKeywords: task.totalKeywords,
+      processedKeywords: task.processedKeywords,
+      successCount: task.successCount,
+      failCount: task.failCount,
+      panLinkCount: task.panLinkCount,
+      updatedAt: task.updatedAt
+    }
+  }
+
+  private async publishTaskEvent(task: any, event: 'status' | 'progress') {
+    await this.publishRealtime({ key: createPanCrawlEventKey(task.id, event), data: this.toProgress(task) })
   }
 
   async getTask(taskId: string) {
@@ -68,28 +214,15 @@ export default class PanCrawlService {
   }
 
   async getTaskProgress(taskId: string) {
-    const task = await this.getTask(taskId)
-    return {
-      taskId: (task as any).id,
-      status: (task as any).status,
-      totalKeywords: (task as any).totalKeywords,
-      processedKeywords: (task as any).processedKeywords,
-      successCount: (task as any).successCount,
-      failCount: (task as any).failCount,
-      panLinkCount: (task as any).panLinkCount,
-      updatedAt: (task as any).updatedAt
-    }
+    return this.toProgress(await this.getTask(taskId))
   }
 
   async listTasks(query: ListPanCrawlTaskQuery) {
     const where: any = {}
     if (query.status) where.status = query.status
     if (query.mode) where.mode = query.mode
-
-    return this.taskRepo.paginate(
-      { current: query.current || 1, size: query.size || 20 },
-      { where, order: [['createdAt', 'DESC']] }
-    )
+    if (query.keyword?.trim()) where.remark = { [Op.like]: `%${query.keyword.trim()}%` }
+    return this.taskRepo.paginate({ current: query.current || 1, size: query.size || 20 }, { where, order: [['createdAt', 'DESC']] })
   }
 
   async listResources(query: ListPanCrawlResourceQuery) {
@@ -97,11 +230,8 @@ export default class PanCrawlService {
     if (query.taskId) where.taskId = query.taskId
     if (query.platform) where.platform = query.platform
     if (query.source) where.source = query.source
-
-    return this.resourceRepo.paginate(
-      { current: query.current || 1, size: query.size || 20 },
-      { where, order: [['createdAt', 'DESC']] }
-    )
+    if (query.keyword?.trim()) where.movieName = { [Op.like]: `%${query.keyword.trim()}%` }
+    return this.resourceRepo.paginate({ current: query.current || 1, size: query.size || 20 }, { where, order: [['createdAt', 'DESC']] })
   }
 
   async getResource(resourceId: string) {

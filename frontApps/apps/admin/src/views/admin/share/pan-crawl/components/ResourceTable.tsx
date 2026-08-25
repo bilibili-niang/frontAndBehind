@@ -1,0 +1,39 @@
+import { defineComponent } from 'vue'
+import { Empty, Spin, Tag } from '@pkg/ui'
+import { usePanCrawlStore } from '@/store/pan-crawl'
+
+export default defineComponent({
+  name: 'ResourceTable',
+  setup() {
+    const store = usePanCrawlStore()
+
+    return () => (
+      <section class="pan-crawl-panel pan-crawl-resource-table">
+        <div class="pan-crawl-panel__heading">
+          <div>
+            <h3>爬取结果</h3>
+            <p class="pan-crawl-muted">{store.currentTaskId ? `当前任务共 ${store.resourceTotal} 条资源` : '选择任务后查看结果'}</p>
+          </div>
+        </div>
+        <Spin spinning={store.resourceListLoading}>
+          {!store.currentTaskId ? <Empty description="选择任务查看结果" /> : store.resources.length === 0 ? (
+            <Empty description={store.currentProgress?.status === 'pending' ? '任务等待执行，暂未产生结果' : '本次任务未命中资源'} />
+          ) : (
+            <div class="pan-crawl-resource-list">
+              {store.resources.map(item => (
+                <article key={item.id} class="pan-crawl-resource-item">
+                  <div class="pan-crawl-resource-item__main">
+                    <strong>{item.movieName}</strong>
+                    <span>{item.source || item.searchQuery || '未记录来源'}</span>
+                  </div>
+                  <Tag color="blue">{item.platform}</Tag>
+                  <a href={item.panUrl} target="_blank" rel="noreferrer">打开链接</a>
+                </article>
+              ))}
+            </div>
+          )}
+        </Spin>
+      </section>
+    )
+  }
+})
