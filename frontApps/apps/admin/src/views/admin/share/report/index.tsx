@@ -10,7 +10,6 @@ import { Tag } from '@pkg/ui'
 import { useSearchTable, useTableAction } from '@pkg/core'
 import { adminHandleReport } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '举报队列',

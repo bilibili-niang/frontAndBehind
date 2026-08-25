@@ -11,7 +11,6 @@ import { useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
 import { adminRemoveShare, adminRestoreShare } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '分享管理',
