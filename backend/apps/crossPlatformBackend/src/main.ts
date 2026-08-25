@@ -13,6 +13,10 @@ import '@/config/db'
 import { info, error } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
 import { PortManager } from './utils/port-manager'
+import { jwtDecrypt } from '@/utils'
+import { permissionService } from '@/service/PermissionService'
+import { RealtimeWebSocketGateway } from '@/realtime/wsGateway'
+import { realtimeEventBus } from '@/realtime/eventBus'
 
 // 根据 NODE_ENV 加载对应的环境变量文件
 // 注意：编译后 __dirname 为 dist/src/，源码下为 src/；统一通过 process.cwd() 定位项目根目录
@@ -36,13 +40,45 @@ setupGlobalErrorHandler({
   consoleOutput: true
 })
 
+let activeServer: ReturnType<typeof app.listen> | null = null
+let activeGateway: RealtimeWebSocketGateway | null = null
+let shuttingDown = false
+
+const getWsToken = (request: import('node:http').IncomingMessage) => {
+  const queryToken = new URL(request.url || '/', 'http://localhost').searchParams.get('token')
+  if (queryToken) return queryToken
+  const cookie = request.headers.cookie || ''
+  return cookie.match(/(?:^|;\s*)Blade-Auth=([^;]+)/i)?.[1] || null
+}
+
+const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBus, {
+  authorizeConnection: async request => {
+    const token = getWsToken(request)
+    if (!token) return null
+    try {
+      const payload = jwtDecrypt(token) as any
+      return payload?.id ? { userId: String(payload.id) } : null
+    } catch {
+      return null
+    }
+  },
+  authorizeSubscription: async (session, key) => {
+    if (!key.startsWith('pan-crawl:task:')) return false
+    const result = await permissionService.getUserPermissions(session.userId)
+    return result.permissions.includes('share:manage')
+  }
+})
+
 // 应用启动函数
 const startServer = () => {
   const port = Number(env.PORT)
-  // 尝试启动服务器，端口被占用时由 PortManager 统一处理（环境感知 + 跨平台 + 详细日志）
   const tryListen = async (retried = false) => {
     const server = app.listen(port, '0.0.0.0', () => {
+      activeServer = server
+      activeGateway = createRealtimeGateway()
+      activeGateway.start().attach(server)
       info(`Server is running at http://localhost:${port}`)
+      info(`WebSocket realtime is running at ws://localhost:${port}/ws/realtime`)
       info(`swaggerDoc is running at http://localhost:${port}/swagger-html`)
     })
     server.on('error', async (err: NodeJS.ErrnoException) => {
@@ -62,8 +98,23 @@ const startServer = () => {
       }
     })
   }
-  tryListen()
+  void tryListen()
 }
+
+const shutdown = async (signal: string) => {
+  if (shuttingDown) return
+  shuttingDown = true
+  info(`收到 ${signal}，开始关闭服务...`)
+  await activeGateway?.close().catch(err => error('实时网关关闭失败:', err))
+  await realtimeEventBus.close().catch(err => error('实时总线关闭失败:', err))
+  if (activeServer) {
+    await new Promise<void>(resolve => activeServer?.close(() => resolve()))
+  }
+  process.exit(0)
+}
+
+process.once('SIGINT', () => void shutdown('SIGINT'))
+process.once('SIGTERM', () => void shutdown('SIGTERM'))
 
 // 启动时自动进行数据库自检和初始化
 async function bootstrap() {

@@ -8,6 +8,7 @@ export interface PanCrawlTaskAttributes {
   keywordLimit: number | null
   pageLimit: number | null
   searchSuffix: string | null
+  keywords: string | null
   totalKeywords: number
   processedKeywords: number
   successCount: number
@@ -56,6 +57,9 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
 
   @Column({ type: DataType.STRING(200), allowNull: true })
   declare searchSuffix: string | null
+
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare keywords: string | null
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare totalKeywords: number

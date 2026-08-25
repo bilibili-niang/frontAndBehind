@@ -2,6 +2,7 @@ import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decora
 import { Context } from 'koa'
 import { ctxBody } from '@/utils'
 import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 
@@ -12,7 +13,7 @@ class PanCrawlController {
     summary: '创建网盘爬取任务',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   @body(z.object({
     mode: z.enum(['auto', 'manual']),
     keywords: z.array(z.string()).optional(),
@@ -35,11 +36,34 @@ class PanCrawlController {
 
   @routeConfig({
     method: 'get',
+    path: '/pan-crawl/task',
+    summary: '查询爬取任务列表',
+    tags: ['网盘爬取']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async listTasks(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await panCrawlService.listTasks({
+        current: Number(q.current || 1),
+        size: Number(q.size || 20),
+        status: q.status,
+        mode: q.mode,
+        keyword: q.keyword
+      })
+      ctx.body = ctxBody({ success: true, code: 200, msg: '获取爬取任务成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: 500, msg: '获取爬取任务失败', data: getErrorMessage(e) })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
     path: '/pan-crawl/task/:taskId',
     summary: '查询爬取任务详情',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async getTask(ctx: Context) {
     try {
       const { taskId } = ctx.params as any
@@ -56,7 +80,7 @@ class PanCrawlController {
     summary: '查询爬取任务进度',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async getTaskProgress(ctx: Context) {
     try {
       const { taskId } = ctx.params as any
@@ -73,7 +97,7 @@ class PanCrawlController {
     summary: '查询爬取结果列表',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async listResources(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -97,7 +121,7 @@ class PanCrawlController {
     summary: '查询爬取结果详情',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust])
+  @middlewares([jwtMust, permissionMust('share:manage')])
   async getResource(ctx: Context) {
     try {
       const { resourceId } = ctx.params as any

@@ -1,0 +1,102 @@
+import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Empty, Spin, Tag } from '@pkg/ui'
+import { usePanCrawlStore } from '@/store/pan-crawl'
+import TaskForm from './components/TaskForm'
+import TaskProgress from './components/TaskProgress'
+import ResourceTable from './components/ResourceTable'
+import type { RouteMeta } from '@/router/routeMeta'
+import './index.scss'
+
+export const routeMeta: RouteMeta = {
+  title: '网盘资源爬取',
+  icon: 'Download',
+  order: 0,
+  requiresAuth: true,
+  permission: 'share:manage'
+}
+
+const STATUS_LABEL: Record<string, { label: string; color: string }> = {
+  pending: { label: '待处理', color: 'orange' },
+  running: { label: '执行中', color: 'blue' },
+  success: { label: '已完成', color: 'green' },
+  failed: { label: '失败', color: 'red' },
+  canceled: { label: '已取消', color: 'default' }
+}
+
+export default defineComponent({
+  name: 'PanCrawlIndex',
+  setup() {
+    const store = usePanCrawlStore()
+    const activeTaskId = ref<string | null>(null)
+
+    onMounted(async () => {
+      await store.fetchTaskList()
+      if (store.taskList[0]) {
+        activeTaskId.value = store.taskList[0].id
+        await store.selectTask(store.taskList[0].id, store.taskList[0])
+      }
+    })
+
+    const selectTask = async (taskId: string) => {
+      activeTaskId.value = taskId
+      await store.selectTask(taskId)
+    }
+
+    onBeforeUnmount(() => {
+      store.stopProgressPolling()
+      store.clearRealtimeSubscriptions()
+    })
+
+    return () => (
+      <div class="pan-crawl-page">
+        <div class="pan-crawl-page__header">
+          <div>
+            <h2>网盘资源爬取</h2>
+            <p>创建任务后，在同一页面跟踪进度并查看本次任务结果。</p>
+          </div>
+          <Tag color="blue">任务管理</Tag>
+        </div>
+
+        <TaskForm />
+
+        <div class="pan-crawl-workspace">
+          <section class="pan-crawl-panel pan-crawl-task-list">
+            <div class="pan-crawl-panel__heading">
+              <div>
+                <h3>任务记录</h3>
+                <p class="pan-crawl-muted">共 {store.taskTotal} 个任务</p>
+              </div>
+            </div>
+            <Spin spinning={store.taskListLoading}>
+              {store.taskList.length === 0 ? <Empty description="还没有爬取任务" /> : (
+                <div class="pan-crawl-task-list__items">
+                  {store.taskList.map(task => {
+                    const status = STATUS_LABEL[task.status] || { label: task.status, color: 'default' }
+                    return (
+                      <button
+                        key={task.id}
+                        type="button"
+                        class={{ 'pan-crawl-task-item': true, 'is-active': activeTaskId.value === task.id }}
+                        onClick={() => selectTask(task.id)}
+                      >
+                        <span class="pan-crawl-task-item__title">{task.remark || `${task.mode === 'manual' ? '手动' : '自动'}任务`}</span>
+                        <Tag color={status.color}>{status.label}</Tag>
+                        <span class="pan-crawl-task-item__meta">{new Date(task.createdAt).toLocaleString()}</span>
+                        <span class="pan-crawl-task-item__meta">命中 {task.panLinkCount} 条</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </Spin>
+          </section>
+
+          <div class="pan-crawl-detail">
+            <TaskProgress />
+            <ResourceTable />
+          </div>
+        </div>
+      </div>
+    )
+  }
+})
