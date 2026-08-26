@@ -1,11 +1,11 @@
 /**
- * Share Home - C 端首页（搜索 + 瀑布流 + 来源类型 Tab）
+ * Share Home - C 端首页（搜索 + 瀑布流 + 来源类型 Tab + 平台筛选）
  *
- * 网盘搜索主页，核心交互为搜索框 + 来源类型切换
+ * 网盘搜索主页，核心交互为搜索框 + 来源类型切换 + 平台筛选
  */
 
-import { defineComponent, onMounted, ref } from 'vue'
-import { Empty, Spin } from '@pkg/ui'
+import { defineComponent, onMounted, ref, computed } from 'vue'
+import { Empty, Spin, Select } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import ShareCard from '@/components/share-card'
@@ -28,6 +28,17 @@ const SOURCE_TABS = [
   { key: 'crawl', label: '网盘资源' }
 ]
 
+const PLATFORM_OPTIONS = [
+  { value: '', label: '全部平台' },
+  { value: 'ALIYUN', label: '阿里云盘' },
+  { value: 'QUARK', label: '夸克网盘' },
+  { value: 'BAIDU', label: '百度网盘' },
+  { value: 'XUNLEI', label: '迅雷网盘' },
+  { value: 'PAN_115', label: '115网盘' },
+  { value: 'PAN_123', label: '123网盘' },
+  { value: 'OTHER', label: '其他' }
+]
+
 export default defineComponent({
   name: 'ShareHome',
   setup() {
@@ -35,11 +46,13 @@ export default defineComponent({
     const router = useRouter()
     const keyword = ref('')
     const activeTab = ref('all')
+    const selectedPlatform = ref('')
 
     const loadData = async () => {
       await store.fetchList({
         keyword: keyword.value || undefined,
         sourceType: activeTab.value,
+        platform: selectedPlatform.value || undefined,
         current: 1,
         size: 30
       })
@@ -53,6 +66,11 @@ export default defineComponent({
 
     const handleTabChange = (tab: string) => {
       activeTab.value = tab
+      loadData()
+    }
+
+    const handlePlatformChange = (platform: string) => {
+      selectedPlatform.value = platform
       loadData()
     }
 
@@ -88,6 +106,12 @@ export default defineComponent({
               v-model={keyword.value}
               placeholder="搜索资源标题、描述..."
               onKeydown={(e: KeyboardEvent) => e.key === 'Enter' && handleSearch()}
+            />
+            <Select
+              class="share-home__platform-select"
+              v-model={selectedPlatform.value}
+              options={PLATFORM_OPTIONS}
+              onChange={handlePlatformChange}
             />
             <button
               class="share-home__search-btn"
