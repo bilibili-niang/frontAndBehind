@@ -154,10 +154,15 @@ export default defineComponent({
 
             <div class="form-group">
               <label>接口类型</label>
-              <Select v-model={type.value} options={[
-                { label: 'SerpAPI', value: 'serpapi' },
-                { label: '博查API', value: 'bocha' }
-              ]} disabled={!!props.provider} />
+              <Select
+                value={type.value}
+                onChange={(val: string) => { type.value = val as 'serpapi' | 'bocha' }}
+                options={[
+                  { label: 'SerpAPI', value: 'serpapi' },
+                  { label: '博查API', value: 'bocha' }
+                ]}
+                disabled={!!props.provider}
+              />
             </div>
 
             <div class="form-group">
@@ -188,7 +193,7 @@ export default defineComponent({
                 </div>
                 <div class="form-group">
                   <label>搜索引擎</label>
-                  <Select v-model={serpEngine.value} options={engineOptions} />
+                  <Select value={serpEngine.value} onChange={(val: string) => { serpEngine.value = val }} options={engineOptions} />
                 </div>
                 <div class="form-group">
                   <label>语言</label>
@@ -214,11 +219,11 @@ export default defineComponent({
                 </div>
                 <div class="form-group">
                   <label>搜索类型</label>
-                  <Select v-model={bochaSearchType.value} options={searchTypeOptions} />
+                  <Select value={bochaSearchType.value} onChange={(val: string) => { bochaSearchType.value = val as 'web' | 'ai' }} options={searchTypeOptions} />
                 </div>
                 <div class="form-group">
                   <label>时间范围</label>
-                  <Select v-model={bochaFreshness.value} options={freshnessOptions} />
+                  <Select value={bochaFreshness.value} onChange={(val: string) => { bochaFreshness.value = val as any }} options={freshnessOptions} />
                 </div>
                 <div class="form-group">
                   <label>返回结果数</label>
