@@ -6,7 +6,7 @@ import { menuRepository } from '@/repository/MenuRepository'
 import Role from '@/schema/role'
 import Permission from '@/schema/permission'
 import Menu from '@/schema/menu'
-import { debug, error } from '@/config/log4j'
+import { debug, detailOnlyLogger } from '@/config/log4j'
 import type { StandardPaginationResult, PaginationResult } from '@/types/common'
 
 /**
@@ -100,7 +100,7 @@ export class PermissionService {
    * @returns 用户权限信息
    */
   async getUserPermissions(userId: string): Promise<UserPermissionInfo> {
-    debug(`获取用户权限信息: ${userId}`)
+    detailOnlyLogger.trace(`获取用户权限信息: ${userId}`)
 
     // 1. 获取用户角色
     const userRoles = await userRoleRepository.findByUserId(userId)
@@ -133,7 +133,7 @@ export class PermissionService {
    * @returns 菜单树
    */
   async getUserMenus(permissionNames: string[]): Promise<MenuTreeNode[]> {
-    debug(`获取用户菜单: ${permissionNames.join(', ')}`)
+    detailOnlyLogger.trace(`获取用户菜单: ${permissionNames.join(', ')}`)
 
     // 获取有权限的菜单
     const menus = await menuRepository.findByPermissions(permissionNames)

@@ -12,7 +12,7 @@
  */
 import { scheduler } from './scheduler'
 import CronJobRepository from '@/repository/CronJobRepository'
-import { info as logInfo } from '@/config/log4j'
+import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
 
 export { scheduler } from './scheduler'
 export { getJobTypes, jobRegistry } from './jobs'
@@ -93,7 +93,7 @@ export async function seedBuiltinJobs(): Promise<void> {
       enabled: seed.enabled,
       createdBy: 'system'
     } as any)
-    logInfo(`[Cron] 内置任务已 seed: ${seed.name} (enabled=${seed.enabled})`)
+    detailOnlyLogger.trace(`[Cron] 内置任务已 seed: ${seed.name} (enabled=${seed.enabled})`)
   }
 }
 

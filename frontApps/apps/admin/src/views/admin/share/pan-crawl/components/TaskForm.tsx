@@ -120,14 +120,11 @@ export default defineComponent({
               v-model={providerId.value}
               placeholder={defaultProvider.value ? `默认: ${defaultProvider.value.name}` : '使用系统默认'}
               allowClear
-            >
-              {providers.value.map(provider => (
-                <Select.Option key={provider.id} value={provider.id}>
-                  {provider.name} ({provider.type === 'serpapi' ? 'SerpAPI' : '博查API'})
-                  {provider.isDefault ? ' - 默认' : ''}
-                </Select.Option>
-              ))}
-            </Select>
+              options={providers.value.map(provider => ({
+                label: `${provider.name} (${provider.type === 'serpapi' ? 'SerpAPI' : '博查API'})${provider.isDefault ? ' - 默认' : ''}`,
+                value: provider.id
+              }))}
+            />
           </label>
         </div>
 
