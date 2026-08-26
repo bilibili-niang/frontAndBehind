@@ -9,17 +9,17 @@ import { defineComponent, PropType } from 'vue'
 import { Tag } from '@pkg/ui'
 import './index.scss'
 
-const PLATFORM_COLORS: Record<string, string> = {
-  ALIYUN: '#1677ff',
-  QUARK: '#a259ff',
-  BAIDU: '#e60012',
-  XUNLEI: '#008000',
-  PAN_115: '#ff7d00',
-  LANZOU: '#1e88e5',
-  PAN_123: '#00b96b',
-  ONEDRIVE: '#0078d4',
-  GOOGLE: '#5f6368',
-  OTHER: '#999'
+const PLATFORM_CLASSES: Record<string, string> = {
+  ALIYUN: 'share-card__platform--aliyun',
+  QUARK: 'share-card__platform--quark',
+  BAIDU: 'share-card__platform--baidu',
+  XUNLEI: 'share-card__platform--xunlei',
+  PAN_115: 'share-card__platform--pan115',
+  LANZOU: 'share-card__platform--lanzou',
+  PAN_123: 'share-card__platform--pan123',
+  ONEDRIVE: 'share-card__platform--onedrive',
+  GOOGLE: 'share-card__platform--google',
+  OTHER: 'share-card__platform--other'
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -57,7 +57,7 @@ export default defineComponent({
   setup(props) {
     return () => {
       const item = props.item
-      const platformColor = PLATFORM_COLORS[item.platform] || '#999'
+      const platformClass = PLATFORM_CLASSES[item.platform] || 'share-card__platform--other'
       const platformLabel = PLATFORM_LABELS[item.platform] || item.platform
       const poster = item.coverImage || item.scrapedData?.poster || null
 
@@ -67,7 +67,7 @@ export default defineComponent({
             {poster
               ? <img src={poster} alt={item.title} loading="lazy" />
               : <div class="share-card__cover-placeholder">暂无封面</div>}
-            <Tag class="share-card__platform" style={{ backgroundColor: platformColor, color: '#fff', border: 'none' }}>
+            <Tag class={`share-card__platform ${platformClass}`}>
               {platformLabel}
             </Tag>
           </div>
