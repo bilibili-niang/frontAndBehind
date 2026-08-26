@@ -46,11 +46,12 @@ export const useShareStore = defineStore('share', {
       this.loading = true
       try {
         const res = await listShares({ current: this.current, size: this.size, ...params })
-        if (res.success) {
-          this.list = res.data.records
-          this.total = res.data.total
-          this.current = res.data.current
-          this.size = res.data.size
+        if (res?.isSuccess()) {
+          const data = res.getData()
+          this.list = data?.records || []
+          this.total = data?.total || 0
+          this.current = data?.current || 1
+          this.size = data?.size || 20
         }
       } finally {
         this.loading = false
@@ -59,20 +60,30 @@ export const useShareStore = defineStore('share', {
 
     async fetchDetail(id: string) {
       const res = await getShareDetail(id)
-      if (res.success) this.detail = res.data
-      return res.data
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        this.detail = data as any
+        return data
+      }
+      return null
     },
 
     async fetchCategories() {
       if (this.categories.length > 0) return
       const res = await listCategories()
-      if (res.success) this.categories = res.data
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        this.categories = data || []
+      }
     },
 
     async fetchTags() {
       if (this.tags.length > 0) return
       const res = await listTags()
-      if (res.success) this.tags = res.data
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        this.tags = data || []
+      }
     },
 
     async submitCreate(data: Partial<ShareItem>) {
@@ -93,14 +104,22 @@ export const useShareStore = defineStore('share', {
 
     async fetchMyPublish(params: ListParams = {}) {
       const res = await myPublish({ current: 1, size: 50, ...params })
-      if (res.success) this.myPublishList = res.data.records
-      return res.data
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        this.myPublishList = data?.records || []
+        return data
+      }
+      return null
     },
 
     async fetchMyFavorite(params: ListParams = {}) {
       const res = await myFavorite({ current: 1, size: 50, ...params })
-      if (res.success) this.myFavoriteList = res.data.records
-      return res.data
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        this.myFavoriteList = data?.records || []
+        return data
+      }
+      return null
     },
 
     async toggleFavorite(shareId: string) {
@@ -129,7 +148,11 @@ export const useShareStore = defineStore('share', {
 
     async submitScrape(title: string, year?: number): Promise<ScrapedData | null> {
       const res = await scrapeShare(title, year)
-      return res.success ? res.data : null
+      if (res?.isSuccess()) {
+        const data = res.getData()
+        return data as any
+      }
+      return null
     }
   }
 })
