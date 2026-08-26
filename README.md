@@ -44,7 +44,7 @@ SuperUtils 是一个面向 C 端求职者的全栈简历制作平台，包含三
 ### 后端
 - **运行环境**：Node.js >= 18
 - **Admin 后端**（`backend/apps/crossPlatformBackend`）：Koa 2.x + Sequelize + MySQL
-- **文件管理后端**（`backend/apps/fileManagerServer`）：Koa 2.x + koa-router + Sequelize + SQLite（sql.js）
+- **文件管理后端**（`backend/apps/fileManagerServer`）：Koa 2.x + **koa-swagger-decorator** + Sequelize + **MySQL**（`FM_DB_*`，不是 SQLite/sql.js）
 - **缓存**：Redis（可选）
 - **日志**：log4js
 - **API 文档**：Swagger / OpenAPI（`/swagger-html`）
@@ -75,7 +75,7 @@ front-and-behind/
 ├── backend/                    # 后端 Monorepo
 │   ├── apps/
 │   │   ├── crossPlatformBackend/   # Admin 后端（Koa + 装饰器路由）
-│   │   └── fileManagerServer/      # 文件管理后端（Koa + koa-router + 严格分层）
+│   │   └── fileManagerServer/      # 文件管理后端（Koa + koa-swagger-decorator + MySQL + 严格分层）
 │   └── packages/
 │       ├── shared/                  # 通用工具
 │       └── utils/                   # 全局错误处理等
@@ -102,7 +102,7 @@ front-and-behind/
 │       ├── deck/                    # 卡片相关
 │       ├── survey/                  # 问卷相关
 │       └── shared/                  # 共享代码
-├── skills/                     # 项目级 AI skills（20 个）
+├── skills/                     # 项目级 AI skills（29 个，INDEX.md 已落后 2 个）
 │   └── INDEX.md                    # skills 总目录
 ├── .claude/                    # Claude Code 项目配置
 │   ├── PROJECT_RULES.md
@@ -169,8 +169,8 @@ pnpm adminMini:build:weapp
 
 | 应用 | 地址 |
 |------|------|
-| Admin 后端 API | http://localhost:3000 |
-| Admin 后端 Swagger | http://localhost:3000/swagger-html |
+| Admin 后端 API | http://localhost:30033（`.env` 默认） |
+| Admin 后端 Swagger | http://localhost:30033/swagger-html |
 | **Admin 前端** | **http://localhost:3300** |
 | 文件管理后端 | http://localhost:**30999**（默认，可被 `.env` 中 `PORT` 覆盖） |
 | 文件管理前端 | http://localhost:5174（默认） |
@@ -192,7 +192,7 @@ pnpm api:test:all
 | `AGENTS.md` | ⭐ **权威**：AI 入口规则、所有开发规范 |
 | `CLAUDE.md` | Claude Code 速查子集 |
 | `.docs/<月-日>/` | 按日期的开发文档 |
-| `skills/INDEX.md` | 20 个项目 skills 总目录 |
+| `skills/INDEX.md` | 29 个项目 skills 总目录（INDEX.md 当前仅列 27，缺 ai-development-requirement / component-development-guide） |
 | `.claude/PROJECT_RULES.md` | SuperUtils 详细规则 |
 | `_bmad/` | BMAD 框架（10 个 agent + 26 个 workflow） |
 
