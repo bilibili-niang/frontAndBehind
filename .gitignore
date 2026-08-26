@@ -144,3 +144,6 @@ behind/src/upload/**
 # 本地工具目录
 .zcode/
 /.playwright-mcp/
+
+# Windows 保留设备名（Git on Windows 误报为 untracked 文件）
+NUL
