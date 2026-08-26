@@ -33,7 +33,9 @@ export default defineComponent({
       <div class="car3d-nav">
         <div class="car3d-nav__left">
           <button class="car3d-nav__back" onClick={goBack}>
-            <span class="car3d-nav__back-icon">←</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
             <span class="car3d-nav__back-text">返回</span>
           </button>
 
@@ -50,8 +52,10 @@ export default defineComponent({
         </div>
 
         <div class="car3d-nav__right">
-          <button class="car3d-nav__action" onClick={toggleFullscreen}>
-            <span class="car3d-nav__action-icon">⛶</span>
+          <button class="car3d-nav__action" onClick={toggleFullscreen} title="全屏 (F)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+            </svg>
           </button>
         </div>
       </div>
