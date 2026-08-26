@@ -45,9 +45,9 @@ router.addRoute({
   }
 })
 
-// 注册 Share 详情路由（需要 :id 动态参数）
-router.addRoute({
-  path: '/share/detail/:id',
+// 注册 Share 详情路由（需要 :id 动态参数，添加到 root 路由下）
+router.addRoute('root', {
+  path: 'share/detail/:id',
   name: 'ShareDetail',
   component: () => import('@/views/share/detail/index.tsx'),
   meta: {
