@@ -7,7 +7,9 @@ import seq from '@/config/db'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
 import { SerpApiProvider } from './search/serpApiProvider'
+import { MovieKeywordCollector } from './search/movieKeywordCollector'
 import { extractPanLinks, getUrlHash } from './search/panLinkExtractor'
+import { info as logInfo, error as logError } from '@/config/log4j'
 
 export interface CreatePanCrawlTaskInput {
   mode: 'auto' | 'manual'
@@ -46,11 +48,12 @@ export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private resourceRepo = new PanCrawlResourceRepository()
   private readonly searchProvider: SerpApiProvider
-  private readonly keywordProvider?: KeywordProvider
+  private readonly keywordProvider: KeywordProvider
 
   constructor(options: { searchProvider?: SerpApiProvider; keywordProvider?: KeywordProvider } = {}) {
     this.searchProvider = options.searchProvider || new SerpApiProvider()
-    this.keywordProvider = options.keywordProvider
+    // 默认使用 MovieKeywordCollector，从多个来源聚合热门电影
+    this.keywordProvider = options.keywordProvider || new MovieKeywordCollector()
   }
 
   async createTask(userId: string, data: CreatePanCrawlTaskInput) {
@@ -97,19 +100,32 @@ export default class PanCrawlService {
     const task = await this.getTask(taskId)
     try {
       const input = await this.resolveKeywords(task)
+      logInfo(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
       await this.updateTask(taskId, { status: 'running', totalKeywords: input.length, errorMessage: null })
       let successCount = 0
       let failCount = 0
       for (const [index, keyword] of input.entries()) {
         const query = [keyword, (task as any).searchSuffix].filter(Boolean).join(' ').trim()
+        logInfo(`[PanCrawlService.runTask] 处理关键词 [${index + 1}/${input.length}]: ${query}`)
         try {
           const results = []
           const pageLimit = Math.max(1, Number((task as any).pageLimit || 1))
           for (let page = 1; page <= pageLimit; page += 1) {
+            logInfo(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
             const result = await this.searchProvider.search(query, page)
+            logInfo(`[PanCrawlService.runTask] 搜索返回 ${result.results.length} 条结果`)
+            // 打印前 3 条结果的 URL 用于调试
+            result.results.slice(0, 3).forEach((r, i) => {
+              logInfo(`[PanCrawlService.runTask] 结果 ${i + 1}: ${r.url}`)
+            })
             results.push(...result.results)
           }
+          logInfo(`[PanCrawlService.runTask] 开始提取网盘链接...`)
           const links = extractPanLinks(results)
+          logInfo(`[PanCrawlService.runTask] 提取到 ${links.length} 条网盘链接`)
+          links.forEach((link, i) => {
+            logInfo(`[PanCrawlService.runTask] 链接 ${i + 1}: ${link.url} (${link.source})`)
+          })
           for (const link of links) await this.persistResource(taskId, keyword, query, link)
           successCount += 1
           await this.updateTask(taskId, {
@@ -119,6 +135,7 @@ export default class PanCrawlService {
             panLinkCount: await this.countResources(taskId)
           })
         } catch (error: any) {
+          logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${error?.message}`)
           failCount += 1
           await this.updateTask(taskId, {
             processedKeywords: index + 1,
@@ -128,8 +145,10 @@ export default class PanCrawlService {
           })
         }
       }
+      logInfo(`[PanCrawlService.runTask] 任务 ${taskId} 完成，成功: ${successCount}, 失败: ${failCount}`)
       await this.updateTask(taskId, { status: 'success', finishedAt: new Date() })
     } catch (error: any) {
+      logError(`[PanCrawlService.runTask] 任务 ${taskId} 失败: ${error?.message}`)
       await this.updateTask(taskId, { status: 'failed', errorMessage: error?.message || '任务执行失败', finishedAt: new Date() })
       throw error
     }
