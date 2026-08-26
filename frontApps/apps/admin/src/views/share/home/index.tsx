@@ -1,7 +1,7 @@
 /**
- * Share Home - C 端首页（搜索 + 瀑布流）
+ * Share Home - C 端首页（搜索 + 瀑布流 + 来源类型 Tab）
  *
- * 网盘搜索主页，核心交互为搜索框，无分类筛选
+ * 网盘搜索主页，核心交互为搜索框 + 来源类型切换
  */
 
 import { defineComponent, onMounted, ref } from 'vue'
@@ -22,16 +22,24 @@ export const routeMeta: RouteMeta = {
   purePage: true
 }
 
+const SOURCE_TABS = [
+  { key: 'all', label: '全部' },
+  { key: 'manual', label: '手动分享' },
+  { key: 'crawl', label: '网盘资源' }
+]
+
 export default defineComponent({
   name: 'ShareHome',
   setup() {
     const store = useShareStore()
     const router = useRouter()
     const keyword = ref('')
+    const activeTab = ref('all')
 
     const loadData = async () => {
       await store.fetchList({
         keyword: keyword.value || undefined,
+        sourceType: activeTab.value,
         current: 1,
         size: 30
       })
@@ -43,6 +51,11 @@ export default defineComponent({
 
     const handleSearch = () => loadData()
 
+    const handleTabChange = (tab: string) => {
+      activeTab.value = tab
+      loadData()
+    }
+
     const handleCardClick = (id: string) => {
       router.push(`/share/detail/${id}`)
     }
@@ -53,6 +66,22 @@ export default defineComponent({
         <section class="share-home__hero">
           <h1>资源分享社区</h1>
           <p>发现优质网盘资源，一键复制下载</p>
+
+          <div class="share-home__tabs">
+            {SOURCE_TABS.map(tab => (
+              <button
+                key={tab.key}
+                class={{
+                  'share-home__tab': true,
+                  'is-active': activeTab.value === tab.key
+                }}
+                onClick={() => handleTabChange(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           <div class="share-home__search">
             <input
               class="share-home__search-input"

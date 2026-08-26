@@ -26,6 +26,11 @@ const STATUS_LABEL: Record<number, { label: string; color: string }> = {
   2: { label: '已删除', color: 'red' }
 }
 
+const SOURCE_TYPE_LABEL: Record<string, { label: string; color: string }> = {
+  manual: { label: '手动', color: 'blue' },
+  crawl: { label: '爬取', color: 'purple' }
+}
+
 export default defineComponent({
   name: 'AdminShareList',
   setup() {
@@ -78,6 +83,20 @@ export default defineComponent({
                 { value: 2, label: '已删除' }
               ]
             }
+          },
+          {
+            key: 'sourceType',
+            label: '来源类型',
+            type: 'select',
+            fixed: false,
+            flex: 2,
+            config: {
+              options: [
+                { value: 'all', label: '全部' },
+                { value: 'manual', label: '手动发布' },
+                { value: 'crawl', label: '网盘爬取' }
+              ]
+            }
           }
         ]
       },
@@ -86,7 +105,8 @@ export default defineComponent({
         size: params.size,
         keyword: params.keyword,
         platform: params.platform,
-        status: params.status !== undefined ? Number(params.status) : undefined
+        status: params.status !== undefined ? Number(params.status) : undefined,
+        sourceType: params.sourceType || 'all'
       }),
       table: {
         columns: [
@@ -102,6 +122,15 @@ export default defineComponent({
             title: '分类',
             width: 100,
             customRender: ({ text }: any) => store.categories.find((c: any) => c.id === text)?.name || '-'
+          },
+          {
+            dataIndex: 'sourceType',
+            title: '来源',
+            width: 80,
+            customRender: ({ text }: any) => {
+              const conf = SOURCE_TYPE_LABEL[text] || { label: text || '-', color: 'default' }
+              return <Tag color={conf.color}>{conf.label}</Tag>
+            }
           },
           { dataIndex: 'viewCount', title: '浏览', width: 80 },
           { dataIndex: 'favoriteCount', title: '收藏', width: 80 },

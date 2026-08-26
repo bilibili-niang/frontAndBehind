@@ -25,6 +25,7 @@ import ShareLike from '@/schema/share/ShareLike'
 import ShareComment from '@/schema/share/ShareComment'
 import ShareReport from '@/schema/share/ShareReport'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
+import PanCrawlResource from '@/schema/panCrawl/PanCrawlResource'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境

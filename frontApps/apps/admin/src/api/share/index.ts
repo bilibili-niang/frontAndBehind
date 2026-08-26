@@ -81,6 +81,7 @@ export interface ListParams extends Partial<RequestPagination> {
   categoryId?: string
   platform?: string
   status?: number
+  sourceType?: 'manual' | 'crawl' | 'all'
 }
 
 // ============ C 端公开 API ============
