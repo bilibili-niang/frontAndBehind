@@ -2,7 +2,7 @@ import { Context } from 'koa'
 import { body, routeConfig, middlewares, z } from 'koa-swagger-decorator'
 import { permissionService } from '@/service/PermissionService'
 import { menuRepository } from '@/repository/MenuRepository'
-import { successResponse, errorResponse, ctxBody, formatError } from '@/utils'
+import { successResponse, errorResponse, ctxBody, formatError, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { CreateMenuReq, UpdateMenuReq, MenuListQuery } from './type'
@@ -105,7 +105,7 @@ class MenuController {
       })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = ctxBody({ success: false, code: 500, msg: formatted.message, data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: formatted.message, data: null })
     }
   }
 
@@ -125,13 +125,13 @@ class MenuController {
       const { id } = ctx.params
       const menu = await menuRepository.findById(id)
       if (!menu) {
-        ctx.body = errorResponse('菜单不存在', 404)
+        ctx.body = errorResponse('菜单不存在', ResponseCode.NOT_FOUND)
         return
       }
       ctx.body = successResponse(menu)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -177,7 +177,7 @@ class MenuController {
       ctx.body = successResponse(menu, '创建菜单成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -212,7 +212,7 @@ class MenuController {
       // 检查菜单是否存在
       const existing = await menuRepository.findById(id)
       if (!existing) {
-        ctx.body = errorResponse('菜单不存在', 404)
+        ctx.body = errorResponse('菜单不存在', ResponseCode.NOT_FOUND)
         return
       }
 
@@ -234,7 +234,7 @@ class MenuController {
       ctx.body = successResponse({ affected, menu: updated }, '更新菜单成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -254,14 +254,14 @@ class MenuController {
       const { id } = ctx.params
       const existing = await menuRepository.findById(id)
       if (!existing) {
-        ctx.body = errorResponse('菜单不存在', 404)
+        ctx.body = errorResponse('菜单不存在', ResponseCode.NOT_FOUND)
         return
       }
       const affected = await menuRepository.deleteById(id)
       ctx.body = successResponse({ success: affected > 0 }, '删除菜单成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -282,7 +282,7 @@ class MenuController {
       ctx.body = successResponse(menus)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 }

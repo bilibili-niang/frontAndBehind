@@ -1,33 +1,6 @@
 import { Context, Next } from 'koa'
 import { error } from '@/config/log4j'
-import { ctxBody, formatError } from '@/utils'
-
-/**
- * 错误类型枚举
- */
-export enum ErrorCode {
-  BAD_REQUEST = 400,
-  UNAUTHORIZED = 401,
-  FORBIDDEN = 403,
-  NOT_FOUND = 404,
-  INTERNAL_ERROR = 500
-}
-
-/**
- * 业务错误类
- * 用于区分业务错误和系统错误
- */
-export class BusinessError extends Error {
-  public code: number
-  public data?: unknown
-
-  constructor(message: string, code: number = ErrorCode.BAD_REQUEST, data?: unknown) {
-    super(message)
-    this.name = 'BusinessError'
-    this.code = code
-    this.data = data
-  }
-}
+import { ctxBody, formatError, BusinessError, ResponseCode } from '@/utils'
 
 /**
  * HTTP 错误类型
@@ -63,7 +36,7 @@ export const errorHandler = async (ctx: Context, next: Next) => {
     }
 
     // 系统错误处理
-    ctx.status = errorObj.status || ErrorCode.INTERNAL_ERROR
+    ctx.status = errorObj.status || ResponseCode.INTERNAL_ERROR
 
     // 记录错误日志
     error(JSON.stringify({

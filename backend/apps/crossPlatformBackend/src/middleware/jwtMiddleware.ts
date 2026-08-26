@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader } from '@/utils'
+import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader, ResponseCode } from '@/utils'
 import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
 
@@ -34,7 +34,7 @@ export const jwtMiddleware = async (ctx: Context, next: Next) => {
 
 const unauthorized = (ctx: Context, msg: string) => {
   ctx.status = 401
-  ctx.body = ctxBody({ success: false, code: 401, msg, data: null })
+  ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg, data: null })
 }
 
 // 路由级强鉴权：必须携带有效 token，且用户存在

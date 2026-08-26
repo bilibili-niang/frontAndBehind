@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { seoCronService, SeoEngine } from '@/service/SeoCronService'
 import { SeoRepository } from '@/repository/SeoRepository'
 import { seoCronAuth } from '@/middleware/seoCronAuth'
@@ -64,7 +64,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: 'cron 推送完成',
         data: result
       })
@@ -72,7 +72,7 @@ class SeoController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 50001,
+        code: ResponseCode.SEO_PUSH_ERROR,
         msg: error.message || '推送失败',
         data: null
       })
@@ -103,7 +103,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: '推送完成',
         data: result
       })
@@ -111,7 +111,7 @@ class SeoController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 50001,
+        code: ResponseCode.SEO_PUSH_ERROR,
         msg: error.message || '推送失败',
         data: null
       })
@@ -143,7 +143,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: '查询成功',
         data: result
       })
@@ -151,7 +151,7 @@ class SeoController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '查询失败',
         data: null
       })
@@ -180,7 +180,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: 'URL 添加成功',
         data: url
       })
@@ -188,7 +188,7 @@ class SeoController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '添加失败',
         data: null
       })

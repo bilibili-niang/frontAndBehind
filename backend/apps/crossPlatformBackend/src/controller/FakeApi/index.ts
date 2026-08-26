@@ -1,6 +1,6 @@
 import { body, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { FakeGenerateReq, FakeGenerateRes, IFakeGenerateReq } from './type'
 import { fakeApiService } from '@/service/FakeApiService'
 import { getErrorMessage } from '@/types/controller'
@@ -41,7 +41,7 @@ class FakeApiController {
       if (!dataSchema || !dataSchema.type || !dataSchema.schema) {
         ctx.body = ctxBody({
           success: false,
-          code: 400,
+          code: ResponseCode.BAD_REQUEST,
           msg: '缺少有效的 dataSchema'
         })
         return
@@ -52,14 +52,14 @@ class FakeApiController {
       // 数组时使用后端统一返回结构；对象直接返回对象
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '生成测试数据成功',
         data: result.type === 'array' ? result.data : result.data
       })
     } catch (e: unknown) {
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '生成测试数据失败',
         data: getErrorMessage(e)
       })
@@ -99,14 +99,14 @@ class FakeApiController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '获取装修导航列表成功',
         data: result
       })
     } catch (e: unknown) {
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '获取装修导航列表失败',
         data: getErrorMessage(e)
       })

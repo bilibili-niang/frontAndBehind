@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { info } from '@/config/log4j'
 
 /**
@@ -84,7 +84,7 @@ export function registerRateLimit(customConfig?: Partial<RateLimitConfig>) {
       ctx.set('Retry-After', String(Math.max(1, retryAfter)))
       ctx.body = ctxBody({
         success: false,
-        code: 429,
+        code: ResponseCode.TOO_MANY_REQUESTS,
         msg: config.message,
         data: { retryAfter },
       })

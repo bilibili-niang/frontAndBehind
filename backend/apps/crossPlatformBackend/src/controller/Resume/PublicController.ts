@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { resumeRepository } from '@/repository/ResumeRepository'
 import {
   IResumePublicListQuery,
@@ -42,7 +42,7 @@ class ResumePublicController {
     if (process.env.RESUME_PUBLIC_V2_ENABLED !== 'true') {
       ctx.body = ctxBody({
         success: false,
-        code: 503,
+        code: ResponseCode.SERVICE_UNAVAILABLE,
         msg: '公开接口未启用。需 RESUME_PUBLIC_V2_ENABLED=true 且 resume 表加 isPublic 字段',
         data: null
       })
@@ -53,7 +53,7 @@ class ResumePublicController {
       const list = await resumeRepository.findPublicList(args.query.limit)
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: '查询成功',
         data: {
           records: list,
@@ -64,7 +64,7 @@ class ResumePublicController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '查询失败',
         data: null
       })
@@ -89,7 +89,7 @@ class ResumePublicController {
     if (process.env.RESUME_PUBLIC_V2_ENABLED !== 'true') {
       ctx.body = ctxBody({
         success: false,
-        code: 503,
+        code: ResponseCode.SERVICE_UNAVAILABLE,
         msg: '公开接口未启用',
         data: null
       })
@@ -101,7 +101,7 @@ class ResumePublicController {
       if (!id) {
         ctx.body = ctxBody({
           success: false,
-          code: 400,
+          code: ResponseCode.BAD_REQUEST,
           msg: '缺少简历ID参数',
           data: null
         })
@@ -113,7 +113,7 @@ class ResumePublicController {
         // 不区分 "不存在" 与 "未公开"，统一 404，避免攻击者通过枚举 ID 判断哪些 ID 存在
         ctx.body = ctxBody({
           success: false,
-          code: 404,
+          code: ResponseCode.NOT_FOUND,
           msg: '简历不存在或未公开',
           data: null
         })
@@ -122,7 +122,7 @@ class ResumePublicController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 0,
+        code: ResponseCode.SEO_SUCCESS,
         msg: '查询成功',
         data: resume
       })
@@ -130,7 +130,7 @@ class ResumePublicController {
       const error = err as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '查询失败',
         data: null
       })

@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 
 /**
  * SEO Cron 鉴权中间件
@@ -22,7 +22,7 @@ export const seoCronAuth = async (ctx: Context, next: Next) => {
   if (!expected) {
     ctx.body = ctxBody({
       success: false,
-      code: 50002,
+      code: ResponseCode.SEO_AUTH_CONFIG_MISSING,
       msg: '服务端 SEO_PUSH_SECRET 未配置',
       data: null
     })
@@ -33,7 +33,7 @@ export const seoCronAuth = async (ctx: Context, next: Next) => {
   if (!provided || provided !== expected) {
     ctx.body = ctxBody({
       success: false,
-      code: 40302,
+      code: ResponseCode.SEO_AUTH_FORBIDDEN,
       msg: 'X-Secret 缺失或不匹配',
       data: null
     })

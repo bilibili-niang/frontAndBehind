@@ -1,5 +1,5 @@
 import { userRepository } from '@/repository/UserRepository'
-import { jwtDecryption, getTokenFromHeader } from '@/utils'
+import { jwtDecryption, getTokenFromHeader, ResponseCode } from '@/utils'
 import { Context } from 'koa'
 
 /**
@@ -59,19 +59,19 @@ export class UserProfileService {
     const token = getTokenFromHeader(ctx)
 
     if (!token) {
-      return { success: false, code: 401, msg: '未登录或缺少凭证' }
+      return { success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录或缺少凭证' }
     }
 
     try {
       const payload = jwtDecryption(token) as JwtPayload
 
       if (!payload?.id) {
-        return { success: false, code: 401, msg: '登录状态异常：缺少用户ID' }
+        return { success: false, code: ResponseCode.UNAUTHORIZED, msg: '登录状态异常：缺少用户ID' }
       }
 
-      return { success: true, code: 200, msg: 'ok', payload }
+      return { success: true, code: ResponseCode.OK, msg: 'ok', payload }
     } catch (e: unknown) {
-      return { success: false, code: 401, msg: '登录凭证无效或已过期' }
+      return { success: false, code: ResponseCode.UNAUTHORIZED, msg: '登录凭证无效或已过期' }
     }
   }
 

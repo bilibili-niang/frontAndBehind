@@ -1,7 +1,7 @@
 import { Context } from 'koa'
 import { body, routeConfig, responses, ParsedArgs, middlewares } from 'koa-swagger-decorator'
 import { permissionService } from '@/service/PermissionService'
-import { successResponse, errorResponse, formatError } from '@/utils'
+import { successResponse, errorResponse, formatError, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { CreatePermissionReq, UpdatePermissionReq, CheckPermissionReq } from './type'
@@ -26,7 +26,7 @@ class PermissionController {
     try {
       const userId = ctx.state.user?.id
       if (!userId) {
-        ctx.body = errorResponse('未登录', 401)
+        ctx.body = errorResponse('未登录', ResponseCode.UNAUTHORIZED)
         return
       }
 
@@ -34,7 +34,7 @@ class PermissionController {
       ctx.body = successResponse(permissions)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -54,7 +54,7 @@ class PermissionController {
     try {
       const userId = ctx.state.user?.id
       if (!userId) {
-        ctx.body = errorResponse('未登录', 401)
+        ctx.body = errorResponse('未登录', ResponseCode.UNAUTHORIZED)
         return
       }
 
@@ -64,7 +64,7 @@ class PermissionController {
       ctx.body = successResponse({ hasPermission })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -92,7 +92,7 @@ class PermissionController {
       }
       const userId = userInfo.id
       if (!userId) {
-        ctx.body = errorResponse('未登录', 401)
+        ctx.body = errorResponse('未登录', ResponseCode.UNAUTHORIZED)
         return
       }
 
@@ -108,7 +108,7 @@ class PermissionController {
       ctx.body = successResponse(permissionCodes)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -131,7 +131,7 @@ class PermissionController {
       ctx.body = successResponse(permission, '创建权限成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -155,7 +155,7 @@ class PermissionController {
       ctx.body = successResponse(null, '更新权限成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -177,7 +177,7 @@ class PermissionController {
       ctx.body = successResponse(null, '删除权限成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 }

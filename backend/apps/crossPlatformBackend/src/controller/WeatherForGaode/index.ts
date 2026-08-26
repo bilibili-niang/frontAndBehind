@@ -1,5 +1,5 @@
 import { middlewares, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { Context } from 'koa'
 import { weatherForGaodeService } from '@/service/WeatherForGaodeService'
 import { error } from '@/config/log4j'
@@ -33,7 +33,7 @@ class WeatherForGaode {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: `查询天气成功`,
         data: res
       })
@@ -41,7 +41,7 @@ class WeatherForGaode {
       error(`查询天气失败: ${e}`)
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '查询天气失败',
         data: e
       })
