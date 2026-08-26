@@ -16,6 +16,7 @@ import resumeAiRouter from './resume-ai'
 import roleRouter from './role'
 import seoRouter from './seo'
 import shareRouter from './share'
+import cronRouter from './cron'
 import panCrawlRouter from './pan-crawl'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
@@ -45,6 +46,7 @@ const routers = [
   roleRouter,
   seoRouter,
   shareRouter,
+  cronRouter,
   panCrawlRouter,
   staticRouter,
   systemPageRouter,

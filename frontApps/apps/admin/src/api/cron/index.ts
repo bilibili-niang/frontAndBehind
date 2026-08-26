@@ -1,0 +1,180 @@
+/**
+ * Cron API 客户端
+ *
+ * 定时任务系统管理接口
+ * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.2
+ */
+
+import { reqResolve } from '@pkg/utils'
+import request from '@/api/request'
+import type { RequestPagination, ResponseBody, PaginationData } from '@/api/request'
+
+// ============ 类型定义 ============
+
+export interface CronJob {
+  id: string
+  name: string
+  type: string
+  description: string | null
+  schedule: string | null
+  scheduleType: 'cron' | 'interval' | 'once'
+  intervalValue: number | null
+  intervalUnit: 'minute' | 'hour' | 'day' | null
+  randomDelayMin: number
+  randomDelayMax: number
+  config: any
+  enabled: boolean
+  status: 'idle' | 'running' | 'paused' | 'error'
+  lastRunAt: string | null
+  lastRunStatus: string | null
+  lastRunMessage: string | null
+  nextRunAt: string | null
+  runCount: number
+  successCount: number
+  failCount: number
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CronLog {
+  id: string
+  jobId: string
+  jobName: string | null
+  jobType: string | null
+  triggerType: 'scheduled' | 'manual' | null
+  status: 'running' | 'success' | 'failed' | 'timeout' | null
+  message: string | null
+  errorMessage: string | null
+  result: any
+  duration: number | null
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string
+}
+
+export interface JobType {
+  type: string
+  name: string
+  description: string
+  configSchema: {
+    fields: ConfigField[]
+  }
+}
+
+export interface ConfigField {
+  key: string
+  label: string
+  type: 'string' | 'number' | 'boolean' | 'select' | 'textarea'
+  default?: any
+  required?: boolean
+  min?: number
+  max?: number
+  options?: Array<{ value: any; label: string }>
+  multiple?: boolean
+  placeholder?: string
+}
+
+export interface JobStats {
+  totalRuns: number
+  successRuns: number
+  failRuns: number
+  successRate: number
+  avgDuration: number
+  totalLinks: number
+  dailyStats: Array<{
+    date: string
+    runs: number
+    success: number
+    fail: number
+    links: number
+  }>
+}
+
+export interface CronConfig {
+  enabled: boolean
+  timezone: string
+  maxConcurrentJobs: number
+  logRetentionDays: number
+  defaultRandomDelay: {
+    min: number
+    max: number
+  }
+}
+
+export interface CronJobFormData {
+  name?: string
+  description?: string
+  schedule?: string
+  scheduleType?: 'cron' | 'interval' | 'once'
+  intervalValue?: number
+  intervalUnit?: 'minute' | 'hour' | 'day'
+  randomDelayMin?: number
+  randomDelayMax?: number
+  config?: any
+  enabled?: boolean
+}
+
+export interface JobListParams extends Partial<RequestPagination> {
+  status?: string
+  type?: string
+  keyword?: string
+}
+
+export interface JobLogParams extends Partial<RequestPagination> {
+  status?: string
+}
+
+export interface JobStatsParams {
+  startDate?: string
+  endDate?: string
+}
+
+// ============ 任务管理 API ============
+
+export const listCronJobs = (params: JobListParams): ResponseBody<PaginationData<CronJob>> =>
+  reqResolve(request.get('/api/cron/jobs', { params })).reqToast({ showSuccess: false })
+
+export const getCronJob = (id: string): ResponseBody<CronJob> =>
+  reqResolve(request.get(`/api/cron/jobs/${id}`)).reqToast({ showSuccess: false })
+
+export const createCronJob = (data: CronJobFormData): ResponseBody<CronJob> =>
+  reqResolve(request.post('/api/cron/jobs', data)).reqToast({ successMsg: '创建任务成功' })
+
+export const updateCronJob = (id: string, data: CronJobFormData): ResponseBody<CronJob> =>
+  reqResolve(request.put(`/api/cron/jobs/${id}`, data)).reqToast({ successMsg: '更新任务成功' })
+
+export const deleteCronJob = (id: string): ResponseBody<any> =>
+  reqResolve(request.delete(`/api/cron/jobs/${id}`)).reqToast({ successMsg: '删除任务成功' })
+
+export const startCronJob = (id: string): ResponseBody<CronJob> =>
+  reqResolve(request.post(`/api/cron/jobs/${id}/start`)).reqToast({ successMsg: '任务已启动' })
+
+export const stopCronJob = (id: string): ResponseBody<CronJob> =>
+  reqResolve(request.post(`/api/cron/jobs/${id}/stop`)).reqToast({ successMsg: '任务已停止' })
+
+export const executeCronJob = (id: string): ResponseBody<{ logId: string; status: string; jobId: string }> =>
+  reqResolve(request.post(`/api/cron/jobs/${id}/execute`)).reqToast({ successMsg: '任务已触发执行，请在执行日志中查看进度' })
+
+// ============ 日志 API ============
+
+export const getCronJobLogs = (jobId: string, params: JobLogParams): ResponseBody<PaginationData<CronLog>> =>
+  reqResolve(request.get(`/api/cron/jobs/${jobId}/logs`, { params })).reqToast({ showSuccess: false })
+
+// ============ 统计 API ============
+
+export const getCronJobStats = (jobId: string, params?: JobStatsParams): ResponseBody<JobStats> =>
+  reqResolve(request.get(`/api/cron/jobs/${jobId}/stats`, { params })).reqToast({ showSuccess: false })
+
+// ============ 系统配置 API ============
+
+export const getCronConfig = (): ResponseBody<CronConfig> =>
+  reqResolve(request.get('/api/cron/config')).reqToast({ showSuccess: false })
+
+export const updateCronConfig = (data: Partial<CronConfig>): ResponseBody<CronConfig> =>
+  reqResolve(request.put('/api/cron/config', data)).reqToast({ successMsg: '更新配置成功' })
+
+// ============ 任务类型 API ============
+
+export const getCronJobTypes = (): ResponseBody<JobType[]> =>
+  reqResolve(request.get('/api/cron/job-types')).reqToast({ showSuccess: false })

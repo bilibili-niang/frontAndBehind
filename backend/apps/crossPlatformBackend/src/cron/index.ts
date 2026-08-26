@@ -1,0 +1,112 @@
+/**
+ * Cron 模块入口
+ *
+ * 来源：.docs/08-26/定时任务系统需求实现文档.md §6.1 / §12.1-1
+ *
+ * initCron()：
+ *   1. seed 内置任务到 cron_job 表（幂等：按 type+name 判重，默认 enabled）
+ *   2. 启动调度器（加载所有 enabled 任务）
+ *
+ * 内置 seed 承接旧 service/Cron/schedulerService.ts 的行为（shareMaintain 默认启用），
+ * 并预置 panCrawl 示例任务（默认停用，需在管理页手动启用，避免开发环境意外爬取）。
+ */
+import { scheduler } from './scheduler'
+import CronJobRepository from '@/repository/CronJobRepository'
+import { info as logInfo } from '@/config/log4j'
+
+export { scheduler } from './scheduler'
+export { getJobTypes, jobRegistry } from './jobs'
+export { validateCronExpression, getNextRun } from './cronParser'
+
+interface BuiltinJobSeed {
+  name: string
+  type: string
+  description: string
+  scheduleType: 'cron' | 'interval' | 'once'
+  schedule?: string
+  intervalValue?: number
+  intervalUnit?: 'minute' | 'hour' | 'day'
+  randomDelayMin?: number
+  randomDelayMax?: number
+  config?: any
+  enabled: boolean
+}
+
+/** 内置任务 seed（幂等写入） */
+export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
+  {
+    name: 'Share 维护（内置）',
+    type: 'shareMaintain',
+    description: '长期无访问下架 / 举报阈值下架 / 分类统计巡检，迁移自旧内置调度',
+    scheduleType: 'interval',
+    intervalValue: 30,
+    intervalUnit: 'minute',
+    enabled: true
+  },
+  {
+    name: '网盘爬取（每4-6小时随机）',
+    type: 'panCrawl',
+    description: '从豆瓣等网站获取热门影视，自动搜索网盘资源并导入 Share',
+    scheduleType: 'cron',
+    schedule: '0 */4 * * *',
+    randomDelayMin: 0,
+    randomDelayMax: 120,
+    config: {
+      keywordLimit: 5,
+      pageLimit: 1,
+      autoImport: true
+    },
+    // 默认停用：爬取属外部请求行为，由管理员在管理页确认后手动启用
+    enabled: false
+  },
+  {
+    name: '执行日志清理（内置）',
+    type: 'dataClean',
+    description: '清理过期的定时任务执行日志',
+    scheduleType: 'interval',
+    intervalValue: 24,
+    intervalUnit: 'hour',
+    config: { logRetentionDays: 90 },
+    enabled: true
+  }
+]
+
+let initialized = false
+
+/** seed 内置任务（幂等） */
+export async function seedBuiltinJobs(): Promise<void> {
+  const repo = new CronJobRepository()
+  for (const seed of BUILTIN_JOB_SEEDS) {
+    const existing = await repo.findByTypeAndName(seed.type, seed.name)
+    if (existing) continue
+    await repo.create({
+      name: seed.name,
+      type: seed.type,
+      description: seed.description,
+      scheduleType: seed.scheduleType,
+      schedule: seed.schedule ?? null,
+      intervalValue: seed.intervalValue ?? null,
+      intervalUnit: seed.intervalUnit ?? null,
+      randomDelayMin: seed.randomDelayMin ?? 0,
+      randomDelayMax: seed.randomDelayMax ?? 0,
+      config: seed.config ?? {},
+      enabled: seed.enabled,
+      createdBy: 'system'
+    } as any)
+    logInfo(`[Cron] 内置任务已 seed: ${seed.name} (enabled=${seed.enabled})`)
+  }
+}
+
+/** 初始化定时任务系统（seed + 启动调度器），幂等 */
+export async function initCron(): Promise<void> {
+  if (initialized) return
+  initialized = true
+  await seedBuiltinJobs()
+  await scheduler.init()
+}
+
+/** 停止调度（测试/退出用） */
+export function shutdownCron(): void {
+  scheduler.stopAll()
+  initialized = false
+}

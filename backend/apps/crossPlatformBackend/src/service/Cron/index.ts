@@ -1,24 +1,28 @@
 /**
- * Cron 模块入口（向后兼容 + 实装版）
+ * Cron 模块入口（向后兼容 + 实装版 v2）
  *
- * Story: ENG-201
- * 来源：.docs/08-21/12-Resume-Share-P1交付包.md §3.5
+ * 来源：.docs/08-26/定时任务系统需求实现文档.md §12.1-1
  *
- * 保留 startCrons() 导出以兼容 main.ts 调用；
- * 内部委托给 schedulerService + registerBuiltinTasks()
+ * startCrons() 导出签名保持不变 —— main.ts 的调用点与 CRON_ENABLED 开关行为兼容。
+ * 内部委托给 @/cron 的 initCron()（seed 内置任务 + 启动 DB 驱动调度器），
+ * 取代旧 schedulerService.ts（setInterval 版，3 个内置 Share 任务已迁移为 shareMaintain job）。
  *
  * 启用：.env 设置 CRON_ENABLED=true
  */
 
-import { info } from '@/config/log4j'
-import { schedulerService, registerBuiltinTasks } from './schedulerService'
+import { info, error as logError } from '@/config/log4j'
+import { initCron, shutdownCron } from '@/cron'
 
 let stopped: (() => void) | null = null
 
-export function startCrons() {
-  registerBuiltinTasks()
-  schedulerService.start()
-  stopped = () => schedulerService.stop()
+export async function startCrons() {
+  // main.ts 调用点不 await，这里必须自吞异常避免 unhandled rejection
+  try {
+    await initCron()
+    stopped = () => shutdownCron()
+  } catch (err) {
+    logError('[cron] 调度器启动失败:', err)
+  }
   return stopped
 }
 
@@ -27,7 +31,7 @@ export function stopCrons() {
   stopped = null
 }
 
-export { schedulerService, registerBuiltinTasks } from './schedulerService'
+export { scheduler } from '@/cron/scheduler'
 
 // 进程退出时清理（不阻塞）
 function onExit() {
