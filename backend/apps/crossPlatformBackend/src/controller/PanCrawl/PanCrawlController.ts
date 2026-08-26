@@ -1,10 +1,19 @@
-import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
+import {
+  CreateTaskReq,
+  CreateTaskRes,
+  TaskListRes,
+  TaskDetailRes,
+  TaskProgressRes,
+  ResourceListRes,
+  ResourceDetailRes
+} from './type'
 
 class PanCrawlController {
   @routeConfig({
@@ -14,15 +23,8 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
-  @body(z.object({
-    mode: z.enum(['auto', 'manual']),
-    keywords: z.array(z.string()).optional(),
-    keywordLimit: z.coerce.number().optional(),
-    pageLimit: z.coerce.number().optional(),
-    enableAutoKeyword: z.boolean().optional(),
-    searchSuffix: z.string().optional(),
-    remark: z.string().optional()
-  }))
+  @body(CreateTaskReq)
+  @responses(CreateTaskRes)
   async createTask(ctx: Context) {
     try {
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id || 'anonymous'
@@ -41,6 +43,7 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
+  @responses(TaskListRes)
   async listTasks(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -64,6 +67,7 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
+  @responses(TaskDetailRes)
   async getTask(ctx: Context) {
     try {
       const { taskId } = ctx.params as any
@@ -81,6 +85,7 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
+  @responses(TaskProgressRes)
   async getTaskProgress(ctx: Context) {
     try {
       const { taskId } = ctx.params as any
@@ -98,6 +103,7 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
+  @responses(ResourceListRes)
   async listResources(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -122,6 +128,7 @@ class PanCrawlController {
     tags: ['网盘爬取']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
+  @responses(ResourceDetailRes)
   async getResource(ctx: Context) {
     try {
       const { resourceId } = ctx.params as any
