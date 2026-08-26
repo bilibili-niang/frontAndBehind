@@ -45,6 +45,19 @@ router.addRoute({
   }
 })
 
+// 注册 Share 详情路由（需要 :id 动态参数）
+router.addRoute({
+  path: '/share/detail/:id',
+  name: 'ShareDetail',
+  component: () => import('@/views/share/detail/index.tsx'),
+  meta: {
+    title: '分享详情',
+    requiresAuth: false,
+    hideInMenu: true,
+    purePage: true
+  }
+})
+
 // 注册 Share 公开路由（不鉴权；ENG-203）
 sharePublicRoutes.forEach((route) => {
   router.addRoute(route as any)
