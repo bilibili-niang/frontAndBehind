@@ -1,8 +1,6 @@
 # 🚀 智能简历制作平台 | Resume Builder (SuperUtils)
 
 > 面向 C 端求职者的全栈简历制作 Monorepo（**front-and-behind**）。
->
-> 视觉吸引力 > 工程严谨 · 移动端优先 · 暗色模式一等公民
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.3+-green.svg)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
@@ -213,7 +211,7 @@ pnpm api:test:all
 
 > 详见 `AGENTS.md` 第 0 节
 
-- **视觉吸引力 > 工程严谨**（C 端用户体验优先）
+- **C 端用户体验优先**（视觉吸引力 > 工程严谨）
 - **移动端优先**（mobile-first），但桌面端不能破
 - **动效丰富**：hover / transition / animation（0.2~0.3s 过渡，不要突变）
 - **暗色模式一等公民**（不能事后补丁）
