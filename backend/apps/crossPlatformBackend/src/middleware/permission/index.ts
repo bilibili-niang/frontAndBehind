@@ -1,6 +1,6 @@
 import { Context, Next } from 'koa'
 import { permissionService } from '@/service/PermissionService'
-import { error } from '@/config/log4j'
+import { error, detailOnlyLogger } from '@/config/log4j'
 import { getTokenFromHeader, jwtDecrypt as jwtDecryption, ResponseCode } from '@/utils'
 import { JWTPayload } from '@/types'
 import { isDevelopmentEnv } from '@behind/common'
@@ -59,7 +59,7 @@ export const permissionMust = (...permissions: string[]) => {
   return async (ctx: Context, next: Next) => {
     // 开发环境 + 本地访问：直接放行
     if (isDevelopmentEnv() && isLocal(ctx)) {
-      console.log(`[permissionMust] Dev 本地放行: ${ctx.method} ${ctx.path}, 跳过权限: ${permissions.join(', ')}`)
+      detailOnlyLogger.trace(`[permissionMust] Dev 本地放行: ${ctx.method} ${ctx.path}, 跳过权限: ${permissions.join(', ')}`)
       await next()
       return
     }

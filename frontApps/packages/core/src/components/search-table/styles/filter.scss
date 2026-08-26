@@ -146,7 +146,7 @@
  *  筛选控件字段 —— 底部下划线风格（非背景块）
  *  与原版核心差异：无背景色、无毛玻璃、无内嵌 label 卡片
  * ================================================================ */
-.st-filter-field {
+.st-filter .st-filter-item .st-filter-field {
 	width: 100%;
 	height: 34px !important;
 	border-radius: 0;
@@ -181,7 +181,7 @@
 }
 
 [theme="dark"], [data-theme="dark"], :root[data-theme="dark"] {
-	.st-filter-field {
+	.st-filter .st-filter-item .st-filter-field {
 		background: transparent !important;
 		border-bottom-color: var(--color-text-base);
 		&:hover { border-bottom-color: var(--color-text-secondary); }

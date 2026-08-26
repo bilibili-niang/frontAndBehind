@@ -6,7 +6,7 @@
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import CronLogRepository from '@/repository/CronLogRepository'
-import { info as logInfo } from '@/config/log4j'
+import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
 
 export interface DataCleanConfig {
   /** 日志保留天数 */
@@ -27,7 +27,7 @@ export class DataCleanJob extends BaseJob {
 
     const repo = new CronLogRepository()
     const deleted = await repo.deleteBefore(cutoff)
-    logInfo(`[DataCleanJob] 清理 ${deleted} 条 ${retentionDays} 天前的执行日志`)
+    detailOnlyLogger.trace(`[DataCleanJob] 清理 ${deleted} 条 ${retentionDays} 天前的执行日志`)
 
     return {
       success: true,

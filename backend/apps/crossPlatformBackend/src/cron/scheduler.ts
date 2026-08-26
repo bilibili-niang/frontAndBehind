@@ -9,7 +9,7 @@
  * - 随机延迟：nextRun 之上叠加 [randomDelayMin, randomDelayMax] 分钟抖动
  * - 执行统计走 DB 原子自增；状态/日志全落库，服务重启后从 DB 恢复调度
  */
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
 import { getNextRun } from './cronParser'
 import { jobRegistry } from './jobs'
@@ -41,12 +41,12 @@ export class Scheduler {
 
   /** 初始化：从 DB 加载所有启用任务并调度 */
   async init(): Promise<void> {
-    logInfo('[Scheduler] 初始化调度器')
+    detailOnlyLogger.trace('[Scheduler] 初始化调度器')
     const jobs = await this.jobRepo.findAllEnabled()
     for (const job of jobs) {
       this.startJob(toSchedulerJob(job as any))
     }
-    logInfo(`[Scheduler] 初始化完成，已加载 ${jobs.length} 个任务`)
+    detailOnlyLogger.trace(`[Scheduler] 初始化完成，已加载 ${jobs.length} 个任务`)
   }
 
   /** 停止全部调度 */
@@ -55,7 +55,7 @@ export class Scheduler {
       clearTimeout(timer)
     }
     this.timers.clear()
-    logInfo('[Scheduler] 已停止全部任务调度')
+    detailOnlyLogger.trace('[Scheduler] 已停止全部任务调度')
   }
 
   /** 启动/重启某个任务的调度（不立即执行，除非 nextRun 已过期） */
@@ -114,13 +114,13 @@ export class Scheduler {
 
     if (job.scheduleType === 'once') {
       void this.jobRepo.updateNextRunAt(job.id, null as any)
-      logInfo(`[Scheduler] 单次任务 ${job.name}(${job.id}) 执行完毕，不再调度`)
+      detailOnlyLogger.trace(`[Scheduler] 单次任务 ${job.name}(${job.id}) 执行完毕，不再调度`)
       return
     }
 
     const fresh: any = await this.jobRepo.findById(job.id)
     if (!fresh || !fresh.enabled) {
-      logInfo(`[Scheduler] 任务 ${job.name}(${job.id}) 已删除或停用，不再重排`)
+      detailOnlyLogger.trace(`[Scheduler] 任务 ${job.name}(${job.id}) 已删除或停用，不再重排`)
       return
     }
     const effective = toSchedulerJob(fresh)
@@ -131,7 +131,7 @@ export class Scheduler {
       return
     }
     this.setTimer(effective, nextRun)
-    logInfo(`[Scheduler] 任务 ${job.name} 已重排，下次执行: ${nextRun.toISOString()}`)
+    detailOnlyLogger.trace(`[Scheduler] 任务 ${job.name} 已重排，下次执行: ${nextRun.toISOString()}`)
   }
 
   /**
@@ -144,17 +144,17 @@ export class Scheduler {
    *                      false 时等待执行完成（定时调度用，完成后才重排）
    */
   async executeJob(job: SchedulerJob, triggerType: TriggerType, fireAndForget = false): Promise<{ logId: string }> {
-    logInfo(`[Scheduler.executeJob] 被调用: jobId=${job.id}, triggerType=${triggerType}, fireAndForget=${fireAndForget}`)
-    logInfo(`[Scheduler.executeJob] 调用栈: ${new Error().stack?.split('\n').slice(1, 4).join(' <- ')}`)
+    detailOnlyLogger.trace(`[Scheduler.executeJob] 被调用: jobId=${job.id}, triggerType=${triggerType}, fireAndForget=${fireAndForget}`)
+    detailOnlyLogger.trace(`[Scheduler.executeJob] 调用栈: ${new Error().stack?.split('\n').slice(1, 4).join(' <- ')}`)
 
     const fresh: any = await this.jobRepo.findById(job.id)
     if (!fresh) {
-      logInfo(`[Scheduler] 任务 ${job.id} 已不存在，跳过执行`)
+      detailOnlyLogger.trace(`[Scheduler] 任务 ${job.id} 已不存在，跳过执行`)
       await logCron({ jobId: job.id, jobName: '未知', jobType: 'unknown', triggerType, level: 'skip', message: '任务已不存在' })
       return { logId: '' }
     }
     if (!fresh.enabled && triggerType === 'scheduled') {
-      logInfo(`[Scheduler] 任务 ${fresh.name}(${job.id}) 已停用，跳过定时执行`)
+      detailOnlyLogger.trace(`[Scheduler] 任务 ${fresh.name}(${job.id}) 已停用，跳过定时执行`)
       await logCron({ jobId: fresh.id, jobName: fresh.name, jobType: fresh.type, triggerType, level: 'skip', message: '任务已停用，跳过定时执行' })
       return { logId: '' }
     }
@@ -167,7 +167,7 @@ export class Scheduler {
 
     // 并发重入防护：任务仍在 running 则跳过本次触发
     if (fresh.status === 'running') {
-      logInfo(`[Scheduler] 任务 ${effectiveJob.name}(${job.id}) 正在执行中，跳过本次 ${triggerType} 触发`)
+      detailOnlyLogger.trace(`[Scheduler] 任务 ${effectiveJob.name}(${job.id}) 正在执行中，跳过本次 ${triggerType} 触发`)
       await logCron({ jobId: effectiveJob.id, jobName: effectiveJob.name, jobType: effectiveJob.type, triggerType, level: 'skip', message: `任务正在执行中，跳过本次 ${triggerType} 触发` })
       return { logId: '' }
     }
@@ -247,9 +247,9 @@ export class Scheduler {
 
       // 输出到 cron.log 文件
       await logCron({
-        jobId: job.id,
-        jobName: job.name,
-        jobType: job.type,
+        jobId: effectiveJob.id,
+        jobName: effectiveJob.name,
+        jobType: effectiveJob.type,
         triggerType,
         level: result.success ? 'success' : 'failed',
         message: result.message,
@@ -258,7 +258,7 @@ export class Scheduler {
         error: result.success ? undefined : (result.data?.errorMessage || result.message)
       })
 
-      logInfo(`[Scheduler] 任务 ${job.name} 执行${result.success ? '成功' : '失败'}: ${result.message}`)
+      detailOnlyLogger.trace(`[Scheduler] 任务 ${job.name} 执行${result.success ? '成功' : '失败'}: ${result.message}`)
     } catch (error: any) {
       const message = error?.message || '未知错误'
       const duration = Math.floor((Date.now() - startTime) / 1000)

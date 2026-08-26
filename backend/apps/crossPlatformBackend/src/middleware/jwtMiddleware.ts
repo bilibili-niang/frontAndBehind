@@ -3,6 +3,7 @@ import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader, ResponseCode 
 import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
 import { isDevelopmentEnv } from '@behind/common'
+import { detailOnlyLogger } from '@/config/log4j'
 
 // 需要鉴权的路由占位（如需基于路径开关鉴权可使用）
 export let needAuthRouters: string[] = []
@@ -65,7 +66,7 @@ export const jwtMust = async (ctx: Context, next: Next) => {
         ;(ctx as KoaContextWithUser).user = adminUser
         ;(ctx as KoaContextWithUser).decode = { id: (adminUser as any).id }
         ctx.state.user = adminUser
-        console.log(`[jwtMust] Dev 本地放行: ${ctx.method} ${ctx.path}`)
+        detailOnlyLogger.trace(`[jwtMust] Dev 本地放行: ${ctx.method} ${ctx.path}`)
         await next()
         return
       }

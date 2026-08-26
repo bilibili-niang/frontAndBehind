@@ -50,6 +50,7 @@ log4js.configure({
     error: { appenders: ['warnErrorLog', 'console'], level: 'error' },
     fatal: { appenders: ['warnErrorLog', 'console'], level: 'fatal' },
     cron: { appenders: ['cronLog', 'console'], level: 'info' },
+    detailOnly: { appenders: ['detailLog'], level: 'trace' },
     default: { appenders: ['console'], level: 'info' }
   }
 })
@@ -61,6 +62,7 @@ const warnLogger = log4js.getLogger('warn')
 const errorLogger = log4js.getLogger('error')
 const fatalLogger = log4js.getLogger('fatal')
 const cronLogger = log4js.getLogger('cron')
+const detailOnlyLogger = log4js.getLogger('detailOnly')
 
 export interface LogContext {
   ip?: string
@@ -204,7 +206,8 @@ export {
   warn,
   error,
   fatal,
-  cron
+  cron,
+  detailOnlyLogger
 }
 
 export interface IllegalRequestLog {

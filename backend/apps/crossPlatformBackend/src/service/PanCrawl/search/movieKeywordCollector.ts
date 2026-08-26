@@ -1,5 +1,5 @@
 import type { KeywordProvider } from '../PanCrawlService'
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 
 interface MovieItem {
   title: string
@@ -31,14 +31,14 @@ export class MovieKeywordCollector implements KeywordProvider {
       try {
         const movies = await this.fetchFromSource(source)
         allMovies.push(...movies)
-        logInfo(`[MovieKeywordCollector] 从 ${source} 获取 ${movies.length} 部电影`)
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 从 ${source} 获取 ${movies.length} 部电影`)
       } catch (e: any) {
         logError(`[MovieKeywordCollector] 从 ${source} 获取电影失败: ${e?.message}`)
       }
     }
 
     if (allMovies.length === 0) {
-      logInfo('[MovieKeywordCollector] 未获取到任何电影')
+      detailOnlyLogger.trace('[MovieKeywordCollector] 未获取到任何电影')
       return []
     }
 
@@ -57,7 +57,7 @@ export class MovieKeywordCollector implements KeywordProvider {
     // 构造搜索关键词
     const keywords = selected.map(m => `${m.title} ${this.searchSuffix}`.trim())
 
-    logInfo(`[MovieKeywordCollector] 最终选择 ${keywords.length} 个关键词`)
+    detailOnlyLogger.trace(`[MovieKeywordCollector] 最终选择 ${keywords.length} 个关键词`)
     return keywords
   }
 

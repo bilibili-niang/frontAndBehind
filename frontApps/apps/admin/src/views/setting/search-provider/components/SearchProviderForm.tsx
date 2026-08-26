@@ -46,6 +46,25 @@ export default defineComponent({
     const bochaFreshness = ref<'noLimit' | 'oneDay' | 'oneWeek' | 'oneMonth' | 'oneYear'>('noLimit')
     const bochaCount = ref(10)
 
+    const engineOptions = [
+      { label: 'Google', value: 'google' },
+      { label: 'Bing', value: 'bing' },
+      { label: '百度', value: 'baidu' }
+    ]
+
+    const searchTypeOptions = [
+      { label: 'Web搜索', value: 'web' },
+      { label: 'AI搜索', value: 'ai' }
+    ]
+
+    const freshnessOptions = [
+      { label: '不限', value: 'noLimit' },
+      { label: '一天内', value: 'oneDay' },
+      { label: '一周内', value: 'oneWeek' },
+      { label: '一月内', value: 'oneMonth' },
+      { label: '一年内', value: 'oneYear' }
+    ]
+
     // 初始化表单数据
     watch(() => props.provider, (provider) => {
       if (provider) {
@@ -135,10 +154,10 @@ export default defineComponent({
 
             <div class="form-group">
               <label>接口类型</label>
-              <Select v-model={type.value} disabled={!!props.provider}>
-                <Select.Option value="serpapi">SerpAPI</Select.Option>
-                <Select.Option value="bocha">博查API</Select.Option>
-              </Select>
+              <Select v-model={type.value} options={[
+                { label: 'SerpAPI', value: 'serpapi' },
+                { label: '博查API', value: 'bocha' }
+              ]} disabled={!!props.provider} />
             </div>
 
             <div class="form-group">
@@ -169,11 +188,7 @@ export default defineComponent({
                 </div>
                 <div class="form-group">
                   <label>搜索引擎</label>
-                  <Select v-model={serpEngine.value}>
-                    <Select.Option value="google">Google</Select.Option>
-                    <Select.Option value="bing">Bing</Select.Option>
-                    <Select.Option value="baidu">百度</Select.Option>
-                  </Select>
+                  <Select v-model={serpEngine.value} options={engineOptions} />
                 </div>
                 <div class="form-group">
                   <label>语言</label>
@@ -199,20 +214,11 @@ export default defineComponent({
                 </div>
                 <div class="form-group">
                   <label>搜索类型</label>
-                  <Select v-model={bochaSearchType.value}>
-                    <Select.Option value="web">Web搜索</Select.Option>
-                    <Select.Option value="ai">AI搜索</Select.Option>
-                  </Select>
+                  <Select v-model={bochaSearchType.value} options={searchTypeOptions} />
                 </div>
                 <div class="form-group">
                   <label>时间范围</label>
-                  <Select v-model={bochaFreshness.value}>
-                    <Select.Option value="noLimit">不限</Select.Option>
-                    <Select.Option value="oneDay">一天内</Select.Option>
-                    <Select.Option value="oneWeek">一周内</Select.Option>
-                    <Select.Option value="oneMonth">一月内</Select.Option>
-                    <Select.Option value="oneYear">一年内</Select.Option>
-                  </Select>
+                  <Select v-model={bochaFreshness.value} options={freshnessOptions} />
                 </div>
                 <div class="form-group">
                   <label>返回结果数</label>

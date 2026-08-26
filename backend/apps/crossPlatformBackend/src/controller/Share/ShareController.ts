@@ -17,7 +17,7 @@ import { permissionMust } from '@/middleware/permission'
 import { shareCreateRateLimit } from '@/middleware/rateLimit/shareCreateRateLimit'
 import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
-import { info as logInfo } from '@/config/log4j'
+import { detailOnlyLogger } from '@/config/log4j'
 
 class ShareController {
   /** 列表（公开） */
@@ -31,7 +31,7 @@ class ShareController {
   async list(ctx: Context) {
     try {
       const q = ctx.query as any
-      logInfo(`[ShareController.list] 请求参数: ${JSON.stringify(q)}`)
+      detailOnlyLogger.trace(`[ShareController.list] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
         current: Number(q.current || q.page || 1),
         size: Number(q.size || 20),
@@ -234,7 +234,7 @@ class ShareController {
   async adminList(ctx: Context) {
     try {
       const q = ctx.query as any
-      logInfo(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
+      detailOnlyLogger.trace(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
         current: Number(q.current || 1),
         size: Number(q.size || 20),
