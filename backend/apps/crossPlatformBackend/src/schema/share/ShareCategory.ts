@@ -25,7 +25,8 @@ export interface ShareCategoryAttributes {
   paranoid: true,
   timestamps: true,
   indexes: [
-    { fields: ['order'], name: 'idx_shareCategory_order' }
+    { fields: ['order'], name: 'idx_shareCategory_order' },
+    { fields: ['slug'], unique: true, name: 'shareCategory_slug_unique' }
   ]
 })
 export default class ShareCategory extends Model<ShareCategoryAttributes> implements ShareCategoryAttributes {
@@ -41,7 +42,7 @@ export default class ShareCategory extends Model<ShareCategoryAttributes> implem
   @Column({ type: DataType.STRING(50), allowNull: false })
   declare name: string
 
-  @Column({ type: DataType.STRING(50), allowNull: false, unique: true })
+  @Column({ type: DataType.STRING(50), allowNull: false })
   declare slug: string
 
   @Column({ type: DataType.STRING(100), allowNull: false })

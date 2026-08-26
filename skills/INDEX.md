@@ -48,6 +48,7 @@
 | 26 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
 | 27 | `ai-development-requirement` | "AI开发需求"/"需求分析" | AI 辅助需求开发 |
 | 28 | `component-development-guide` | "组件开发指南"/"组件规范" | 组件开发最佳实践 |
+| 29 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，必须放 `.temp/` 目录 |
 
 ### 全局技能（.zcode/skills/）
 

@@ -15,6 +15,7 @@ import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { info as logInfo, error as logError } from '@/config/log4j'
+import { logCron } from '@/service/Cron/CronLogger'
 
 export interface PanCrawlConfig {
   /** 关键词数量上限 */
@@ -38,21 +39,36 @@ export class PanCrawlJob extends BaseJob {
   description = '从豆瓣等网站获取热门影视关键词，自动搜索并提取网盘资源链接'
 
   async execute(config: PanCrawlConfig, context: JobContext): Promise<JobResult> {
-    const { keywordLimit = 5, pageLimit = 1, autoImport = true, categoryId, searchSuffix } = config || {}
+    const { keywordLimit = 20, pageLimit = 1, autoImport = true, categoryId, searchSuffix } = config || {}
 
     logInfo(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`)
 
     // 1. 检查是否有正在运行的爬取任务
     const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
     if (runningTasks.records.length > 0) {
-      logInfo('[PanCrawlJob] 已有爬取任务在运行，跳过本次执行')
-      return {
-        success: true,
-        message: '已有爬取任务在运行，跳过本次执行'
-      }
+      const message = '已有爬取任务在运行，跳过本次执行'
+      logInfo(`[PanCrawlJob] ${message}`)
+      await logCron({
+        jobId: context.jobId,
+        jobName: '网盘资源爬取',
+        jobType: 'panCrawl',
+        triggerType: context.triggerType,
+        level: 'skip',
+        message
+      })
+      return { success: true, message }
     }
 
     // 2. 创建自动爬取任务（内部自动异步启动）
+    await logCron({
+      jobId: context.jobId,
+      jobName: '网盘资源爬取',
+      jobType: 'panCrawl',
+      triggerType: context.triggerType,
+      level: 'step',
+      message: `配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`
+    })
+
     const task = await panCrawlService.createTask('system', {
       mode: 'auto',
       keywordLimit,
@@ -63,9 +79,28 @@ export class PanCrawlJob extends BaseJob {
     const taskId = (task as any).id
     logInfo(`[PanCrawlJob] 爬取任务已创建: ${taskId}`)
 
+    await logCron({
+      jobId: context.jobId,
+      jobName: '网盘资源爬取',
+      jobType: 'panCrawl',
+      triggerType: context.triggerType,
+      level: 'step',
+      message: `爬取任务已创建: ${taskId}`
+    })
+
     // 3. 等待任务完成
     const result = await this.waitForTaskComplete(taskId, DEFAULT_TIMEOUT_MS)
     logInfo(`[PanCrawlJob] 爬取任务完成: panLinkCount=${result.panLinkCount}`)
+
+    await logCron({
+      jobId: context.jobId,
+      jobName: '网盘资源爬取',
+      jobType: 'panCrawl',
+      triggerType: context.triggerType,
+      level: 'step',
+      message: `爬取完成，提取链接 ${result.panLinkCount} 条`,
+      data: { panLinkCount: result.panLinkCount }
+    })
 
     // 4. 可选：自动导入到 Share 表
     let importedCount = 0
@@ -75,6 +110,16 @@ export class PanCrawlJob extends BaseJob {
       importedCount = importResult.imported
       skippedCount = importResult.skipped
       logInfo(`[PanCrawlJob] 自动导入完成: imported=${importedCount}, skipped=${skippedCount}`)
+
+      await logCron({
+        jobId: context.jobId,
+        jobName: '网盘资源爬取',
+        jobType: 'panCrawl',
+        triggerType: context.triggerType,
+        level: 'step',
+        message: `自动导入完成: 导入 ${importedCount} 条，跳过重复 ${skippedCount} 条`,
+        data: { importedCount, skippedCount }
+      })
     }
 
     return {
@@ -114,9 +159,10 @@ export class PanCrawlJob extends BaseJob {
     const resources = await panCrawlService.listResources({ taskId, current: 1, size: 100 })
     if (resources.records.length === 0) return { imported: 0, skipped: 0 }
 
-    const finalCategoryId = categoryId || await this.getDefaultCategoryId()
+    let finalCategoryId = categoryId || await this.getDefaultCategoryId()
     if (!finalCategoryId) {
-      throw new Error('未配置导入分类，且系统中不存在任何 Share 分类')
+      logInfo('[PanCrawlJob] 未找到导入分类，自动创建默认分类"网盘资源"')
+      finalCategoryId = await this.createDefaultCategoryId()
     }
 
     const result = await shareService.batchImport('system', resources.records.map((r: any) => ({
@@ -141,10 +187,23 @@ export class PanCrawlJob extends BaseJob {
     }
   }
 
+  /** 创建默认分类 */
+  private async createDefaultCategoryId(): Promise<string> {
+    const { v4: uuidv4 } = await import('uuid')
+    const seq = (await import('@/config/db')).default
+    const id = uuidv4().replace(/-/g, '')
+    await seq.query(
+      'INSERT INTO shareCategory (id, name, slug, icon, `order`, description, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())',
+      [id, '网盘资源', 'pan-resource', 'Link', 0, '自动爬取的网盘资源']
+    )
+    logInfo(`[PanCrawlJob] 已创建默认分类: 网盘资源(${id})`)
+    return id
+  }
+
   getConfigSchema(): ConfigSchema {
     return {
       fields: [
-        { key: 'keywordLimit', label: '关键词数量', type: 'number', default: 5, min: 1, max: 20, required: true },
+        { key: 'keywordLimit', label: '关键词数量', type: 'number', default: 20, min: 1, max: 50, required: true },
         { key: 'pageLimit', label: '搜索页数', type: 'number', default: 1, min: 1, max: 5, required: true },
         { key: 'autoImport', label: '自动导入到 Share 表', type: 'boolean', default: true },
         { key: 'categoryId', label: '导入分类 ID（留空取第一个分类）', type: 'string' },

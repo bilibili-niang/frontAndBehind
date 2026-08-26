@@ -139,6 +139,83 @@ async function bootstrap() {
       error('恢复爬取任务失败:', err)
     }
 
+    // 启动时自动执行一次网盘爬取任务
+    try {
+      const seq = (await import('@/config/db')).default
+
+      // 1. 先查询当前 panCrawl 任务状态
+      const [currentJobs] = await seq.query('SELECT id, name, status FROM cron_job WHERE type = "panCrawl"')
+      const panCrawlJobs = currentJobs as any[]
+      info(`[启动爬取] 查询到 ${panCrawlJobs.length} 个 panCrawl 任务`)
+      for (const j of panCrawlJobs) {
+        info(`[启动爬取]   - ${j.name}(${j.id}) status=${j.status}`)
+      }
+
+      // 2. 重置卡住的 running 状态任务（进程重启后 running 状态是僵死的）
+      const [resetResult] = await seq.query('UPDATE cron_job SET status = "idle" WHERE status = "running"')
+      if ((resetResult as any).affectedRows > 0) {
+        info(`[启动爬取] 重置 ${(resetResult as any).affectedRows} 个僵死的 running 状态任务为 idle`)
+      } else {
+        info('[启动爬取] 没有需要重置的 running 状态任务')
+      }
+
+      // 3. 重新查询确认状态
+      const [afterReset] = await seq.query('SELECT id, name, status FROM cron_job WHERE type = "panCrawl"')
+      for (const j of afterReset as any[]) {
+        info(`[启动爬取] 重置后状态: ${j.name} status=${j.status}`)
+      }
+
+      const { scheduler } = await import('@/cron/scheduler')
+      const CronService = (await import('@/service/Cron/CronService')).default
+      const cronService = new CronService()
+      const jobs = await cronService.list({ type: 'panCrawl', current: 1, size: 1 })
+
+      let targetJob = jobs.records.length > 0 ? jobs.records[0] as any : null
+
+      // 如果没有 panCrawl 任务，自动创建一个默认的
+      if (!targetJob) {
+        info('[启动爬取] 未找到网盘爬取任务，自动创建默认任务...')
+        targetJob = await cronService.create('system', {
+          name: '网盘爬取（每4-6小时随机）',
+          type: 'panCrawl',
+          description: '从豆瓣等网站获取热门影视，自动搜索网盘资源并导入 Share',
+          scheduleType: 'cron',
+          schedule: '0 */4 * * *',
+          randomDelayMin: 0,
+          randomDelayMax: 120,
+          config: {
+            keywordLimit: 20,
+            pageLimit: 1,
+            autoImport: true
+          },
+          enabled: true
+        })
+        info(`[启动爬取] 已创建默认任务: ${targetJob.name}(${targetJob.id})`)
+      }
+
+      info(`[启动爬取] 执行任务: ${targetJob.name}(${targetJob.id})`)
+      await scheduler.executeJob(
+        {
+          id: targetJob.id,
+          name: targetJob.name,
+          type: targetJob.type,
+          schedule: targetJob.schedule,
+          scheduleType: targetJob.scheduleType,
+          intervalValue: targetJob.intervalValue,
+          intervalUnit: targetJob.intervalUnit,
+          randomDelayMin: targetJob.randomDelayMin || 0,
+          randomDelayMax: targetJob.randomDelayMax || 0,
+          config: targetJob.config || {},
+          enabled: true
+        },
+        'manual',
+        true // fireAndForget，不阻塞启动流程
+      )
+      info('[启动爬取] 网盘爬取任务已触发（后台执行）')
+    } catch (err) {
+      error('[启动爬取] 启动时执行网盘爬取任务失败:', err)
+    }
+
     startServer()
   } catch (err) {
     error('数据库自检失败，应用无法启动:', err)
