@@ -1,6 +1,6 @@
-﻿import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { navigationService } from '@/service/NavigationService'
 import {
@@ -37,19 +37,19 @@ class NavigationController {
         : (typeof origin !== 'undefined' && origin !== null && origin !== '' ? String(origin) : undefined)
 
       if (!resolvedScene) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'scene 必传（可使用 origin 作为别名）', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'scene 必传（可使用 origin 作为别名）', data: null })
         return
       }
 
       const data = await navigationService.getActiveNavigation(resolvedScene)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: data.items ? '获取已激活导航成功' : '未找到已激活导航，返回空配置',
         data
       })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取已激活导航失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取已激活导航失败', data: getErrorMessage(e) })
     }
   }
 
@@ -67,9 +67,9 @@ class NavigationController {
     try {
       const data = ctx.parsed?.body as CreateNavigationBody
       const res = await navigationService.create(data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建导航成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建导航成功', data: res })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '创建导航失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '创建导航失败', data: getErrorMessage(e) })
     }
   }
 
@@ -90,14 +90,14 @@ class NavigationController {
       const { id: bodyId, ...rest } = ctx.parsed?.body as UpdateNavigationBody
       const id = String(pathId || bodyId || '')
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少更新目标，id 必须在路径中提供', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少更新目标，id 必须在路径中提供', data: null })
         return
       }
 
       const latest = await navigationService.update(id, rest)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新导航成功', data: latest })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新导航成功', data: latest })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '更新导航失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '更新导航失败', data: getErrorMessage(e) })
     }
   }
 
@@ -115,12 +115,12 @@ class NavigationController {
       const result: DeleteNavigationResult = await navigationService.delete(id)
       if (!result.success) {
         const forbidden = result.message?.includes('使用中')
-        ctx.body = ctxBody({ success: false, code: forbidden ? 403 : 404, msg: result.message, data: { id } })
+        ctx.body = ctxBody({ success: false, code: forbidden ? ResponseCode.FORBIDDEN : ResponseCode.NOT_FOUND, msg: result.message, data: { id } })
         return
       }
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除导航成功', data: { id } })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除导航成功', data: { id } })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '删除导航失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '删除导航失败', data: getErrorMessage(e) })
     }
   }
 
@@ -136,12 +136,12 @@ class NavigationController {
       const { id } = ctx.parsed?.query as NavigationQuery
       const detail = await navigationService.getDetail(id)
       if (!detail) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '指定导航不存在', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '指定导航不存在', data: null })
         return
       }
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取导航详情成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取导航详情成功', data: detail })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取导航详情失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取导航详情失败', data: getErrorMessage(e) })
     }
   }
 
@@ -164,9 +164,9 @@ class NavigationController {
     try {
       const { size, page, scene, name, status } = ctx.parsed?.query as NavigationQuery
       const result = await navigationService.getList({ scene, name, status }, Number(page), Number(size))
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取导航列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取导航列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取导航列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取导航列表失败', data: getErrorMessage(e) })
     }
   }
 }

@@ -8,7 +8,7 @@
 
 import { responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { getErrorMessage } from '@/types/controller'
@@ -24,9 +24,9 @@ class ShareCategoryController {
   async listAll(ctx: Context) {
     try {
       const data = await shareCategoryService.listAll()
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取分类列表成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分类列表成功', data })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取分类列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分类列表失败', data: getErrorMessage(e) })
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
-import { ctxBody, getCurrentUserId } from '@/utils'
+import { ctxBody, getCurrentUserId, ResponseCode } from '@/utils'
 import {
   resumeCreateReq,
   resumeDeleteRes,
@@ -38,7 +38,7 @@ class ResumeController {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
-        ctx.body = ctxBody({ success: false, code: 401, msg: '未登录或凭证无效', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录或凭证无效', data: null })
         return
       }
 
@@ -49,7 +49,7 @@ class ResumeController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '创建成功',
         data: res
       })
@@ -57,7 +57,7 @@ class ResumeController {
       const error = e as { errors?: Array<{ message: string }>; message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '创建失败',
         data: error?.errors?.[0]?.message
       })
@@ -83,7 +83,7 @@ class ResumeController {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
-        ctx.body = ctxBody({ success: false, code: 401, msg: '未登录或凭证无效', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录或凭证无效', data: null })
         return
       }
 
@@ -95,7 +95,7 @@ class ResumeController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '获取简历列表成功',
         data: result
       })
@@ -103,7 +103,7 @@ class ResumeController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '获取简历列表失败',
         data: error?.message || '服务器错误'
       })
@@ -130,7 +130,7 @@ class ResumeController {
       if (!id) {
         ctx.body = ctxBody({
           success: false,
-          code: 400,
+          code: ResponseCode.BAD_REQUEST,
           msg: '缺少简历ID参数',
           data: null
         })
@@ -141,7 +141,7 @@ class ResumeController {
       if (!userId) {
         ctx.body = ctxBody({
           success: false,
-          code: 401,
+          code: ResponseCode.UNAUTHORIZED,
           msg: '未登录或凭证无效',
           data: null
         })
@@ -153,7 +153,7 @@ class ResumeController {
       if (!resume) {
         ctx.body = ctxBody({
           success: false,
-          code: 404,
+          code: ResponseCode.NOT_FOUND,
           msg: '简历不存在或无权访问',
           data: null
         })
@@ -162,7 +162,7 @@ class ResumeController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '获取简历详情成功',
         data: resume
       })
@@ -170,7 +170,7 @@ class ResumeController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '获取简历详情失败',
         data: error?.message || '服务器错误'
       })
@@ -198,7 +198,7 @@ class ResumeController {
       if (!id) {
         ctx.body = ctxBody({
           success: false,
-          code: 400,
+          code: ResponseCode.BAD_REQUEST,
           msg: '缺少简历ID参数',
           data: null
         })
@@ -209,7 +209,7 @@ class ResumeController {
       if (!userId) {
         ctx.body = ctxBody({
           success: false,
-          code: 401,
+          code: ResponseCode.UNAUTHORIZED,
           msg: '未登录或凭证无效',
           data: null
         })
@@ -221,7 +221,7 @@ class ResumeController {
       if (!resume) {
         ctx.body = ctxBody({
           success: false,
-          code: 404,
+          code: ResponseCode.NOT_FOUND,
           msg: '简历不存在或无权更新',
           data: null
         })
@@ -230,7 +230,7 @@ class ResumeController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '更新简历成功',
         data: resume
       })
@@ -238,7 +238,7 @@ class ResumeController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '更新简历失败',
         data: error?.message || '服务器错误'
       })
@@ -266,7 +266,7 @@ class ResumeController {
       if (!id) {
         ctx.body = ctxBody({
           success: false,
-          code: 400,
+          code: ResponseCode.BAD_REQUEST,
           msg: '缺少简历ID参数',
           data: null
         })
@@ -277,7 +277,7 @@ class ResumeController {
       if (!userId) {
         ctx.body = ctxBody({
           success: false,
-          code: 401,
+          code: ResponseCode.UNAUTHORIZED,
           msg: '未登录或凭证无效',
           data: null
         })
@@ -289,7 +289,7 @@ class ResumeController {
       if (result === 0) {
         ctx.body = ctxBody({
           success: false,
-          code: 404,
+          code: ResponseCode.NOT_FOUND,
           msg: '简历不存在或无权删除',
           data: null
         })
@@ -298,7 +298,7 @@ class ResumeController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '删除简历成功',
         data: null
       })
@@ -306,7 +306,7 @@ class ResumeController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '删除简历失败',
         data: error?.message || '服务器错误'
       })

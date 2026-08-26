@@ -2,7 +2,7 @@ import { Context } from 'koa'
 import { routeConfig, body, middlewares } from 'koa-swagger-decorator'
 import { jwtMust } from '@/middleware'
 import { dataPermissionService, DataScope } from '@/service/DataPermissionService'
-import { successResponse, errorResponse, formatError } from '@/utils'
+import { successResponse, errorResponse, formatError, ResponseCode } from '@/utils'
 import { permissionMust } from '@/middleware/permission'
 import {
   CreateDataPermissionReq,
@@ -39,7 +39,7 @@ class DataPermissionController {
       ctx.body = successResponse(scopes)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -85,7 +85,7 @@ class DataPermissionController {
       })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -106,12 +106,12 @@ class DataPermissionController {
       const { resourceType } = ctx.query as { resourceType: string }
 
       if (!userId) {
-        ctx.body = errorResponse('未登录', 401)
+        ctx.body = errorResponse('未登录', ResponseCode.UNAUTHORIZED)
         return
       }
 
       if (!resourceType) {
-        ctx.body = errorResponse('资源类型不能为空', 400)
+        ctx.body = errorResponse('资源类型不能为空', ResponseCode.BAD_REQUEST)
         return
       }
 
@@ -127,7 +127,7 @@ class DataPermissionController {
       })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -162,7 +162,7 @@ class DataPermissionController {
       ctx.body = successResponse(permission, '创建成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -189,7 +189,7 @@ class DataPermissionController {
 
       const permission = await dataPermissionRepository.findById(id)
       if (!permission) {
-        ctx.body = errorResponse('数据权限规则不存在', 404)
+        ctx.body = errorResponse('数据权限规则不存在', ResponseCode.NOT_FOUND)
         return
       }
 
@@ -197,7 +197,7 @@ class DataPermissionController {
       ctx.body = successResponse(permission, '更新成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -218,7 +218,7 @@ class DataPermissionController {
       const permission = await dataPermissionRepository.findById(id)
 
       if (!permission) {
-        ctx.body = errorResponse('数据权限规则不存在', 404)
+        ctx.body = errorResponse('数据权限规则不存在', ResponseCode.NOT_FOUND)
         return
       }
 
@@ -226,7 +226,7 @@ class DataPermissionController {
       ctx.body = successResponse(null, '删除成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -251,7 +251,7 @@ class DataPermissionController {
       }
 
       if (!userId) {
-        ctx.body = errorResponse('未登录', 401)
+        ctx.body = errorResponse('未登录', ResponseCode.UNAUTHORIZED)
         return
       }
 
@@ -266,7 +266,7 @@ class DataPermissionController {
       ctx.body = successResponse({ hasPermission })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 }

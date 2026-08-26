@@ -1,6 +1,6 @@
 import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
@@ -30,9 +30,9 @@ class PanCrawlController {
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id || 'anonymous'
       const data = ctx.parsed?.body as any
       const result = await panCrawlService.createTask(userId, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '爬取任务已创建', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '爬取任务已创建', data: result })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '创建爬取任务失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建爬取任务失败', data: null })
     }
   }
 
@@ -54,9 +54,9 @@ class PanCrawlController {
         mode: q.mode,
         keyword: q.keyword
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取爬取任务成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取爬取任务成功', data })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取爬取任务失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取爬取任务失败', data: getErrorMessage(e) })
     }
   }
 
@@ -72,9 +72,9 @@ class PanCrawlController {
     try {
       const { taskId } = ctx.params as any
       const data = await panCrawlService.getTask(taskId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取任务详情成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务详情成功', data })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '获取任务详情失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取任务详情失败', data: null })
     }
   }
 
@@ -90,9 +90,9 @@ class PanCrawlController {
     try {
       const { taskId } = ctx.params as any
       const data = await panCrawlService.getTaskProgress(taskId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取任务进度成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务进度成功', data })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '获取任务进度失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取任务进度失败', data: null })
     }
   }
 
@@ -115,9 +115,9 @@ class PanCrawlController {
         source: q.source,
         taskId: q.taskId
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取爬取结果成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取爬取结果成功', data })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取爬取结果失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取爬取结果失败', data: getErrorMessage(e) })
     }
   }
 
@@ -133,9 +133,9 @@ class PanCrawlController {
     try {
       const { resourceId } = ctx.params as any
       const data = await panCrawlService.getResource(resourceId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取资源详情成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取资源详情成功', data })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '获取资源详情失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取资源详情失败', data: null })
     }
   }
 }

@@ -1,6 +1,6 @@
-﻿import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
+import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { systemPageService } from '@/service/SystemPageService'
 import {
   CreateSystemPageBody,
@@ -38,10 +38,10 @@ class SystemPageController {
     try {
       const data = ctx.parsed?.body as CreateSystemPageBody
       const detail = await systemPageService.createSystemPage(data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建系统页面成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建系统页面成功', data: detail })
     } catch (e: unknown) {
       const error = e instanceof Error ? e.message : String(e)
-      ctx.body = ctxBody({ success: false, code: 500, msg: '创建系统页面失败', data: error })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '创建系统页面失败', data: error })
     }
   }
 
@@ -73,20 +73,20 @@ class SystemPageController {
       const id = String(pathId || bodyId || '')
 
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少更新目标，id 必须在路径中提供', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少更新目标，id 必须在路径中提供', data: null })
         return
       }
 
       const detail = await systemPageService.updateSystemPage(id, rest)
       if (!detail) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '更新失败，记录不存在', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '更新失败，记录不存在', data: null })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新系统页面成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新系统页面成功', data: detail })
     } catch (e: unknown) {
       const error = e instanceof Error ? e.message : String(e)
-      ctx.body = ctxBody({ success: false, code: 500, msg: '更新系统页面失败', data: error })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '更新系统页面失败', data: error })
     }
   }
 
@@ -103,15 +103,15 @@ class SystemPageController {
       const { id } = ctx.parsed?.query as SystemPageQuery
       const result: DeleteResult = await systemPageService.deleteSystemPage(id)
       if (!result.success) {
-        const code = result.msg === '系统默认页面不可删除' ? 403 : 404
+        const code = result.msg === '系统默认页面不可删除' ? ResponseCode.FORBIDDEN : ResponseCode.NOT_FOUND
         ctx.body = ctxBody({ success: false, code, msg: result.msg, data: { id } })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除系统页面成功', data: { id } })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除系统页面成功', data: { id } })
     } catch (e: unknown) {
       const error = e instanceof Error ? e.message : String(e)
-      ctx.body = ctxBody({ success: false, code: 500, msg: '删除系统页面失败', data: error })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '删除系统页面失败', data: error })
     }
   }
 
@@ -129,14 +129,14 @@ class SystemPageController {
       const detail = await systemPageService.getSystemPageDetail(id)
 
       if (!detail) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '指定页面不存在', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '指定页面不存在', data: null })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取系统页面详情成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系统页面详情成功', data: detail })
     } catch (e: unknown) {
       const error = e instanceof Error ? e.message : String(e)
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取系统页面详情失败', data: error })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取系统页面详情失败', data: error })
     }
   }
 
@@ -159,10 +159,10 @@ class SystemPageController {
     try {
       const { size, page, name, scene } = ctx.parsed?.query as SystemPageQuery
       const result = await systemPageService.getSystemPageList({ scene, name }, Number(page), Number(size))
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取系统页面列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系统页面列表成功', data: result })
     } catch (e: unknown) {
       const error = e instanceof Error ? e.message : String(e)
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取系统页面列表失败', data: error })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取系统页面列表失败', data: error })
     }
   }
 }

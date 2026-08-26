@@ -1,6 +1,6 @@
-﻿import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
+import { body, routeConfig, z, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { decorateService } from '@/service/DecorateService'
 import {
   DecorateQuery,
@@ -31,19 +31,19 @@ class DecorateController {
     try {
       const { key, scene } = ctx.parsed?.query as DecorateQuery
       if (!key) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'key 不能为空', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'key 不能为空', data: null })
         return
       }
 
       const detail = await decorateService.getSystemPageDetail(key, scene)
       if (!detail) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '未找到匹配的系统页面', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '未找到匹配的系统页面', data: null })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取系统装修页面详情成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系统装修页面详情成功', data: detail })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取系统装修页面详情失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取系统装修页面详情失败', data: getErrorMessage(e) })
     }
   }
 
@@ -68,9 +68,9 @@ class DecorateController {
       const { size, page, name, scene, onlyDecorated } = ctx.parsed?.query as DecorateQuery
       const criteria: CustomizeListCriteria = { scene, name, onlyDecorated }
       const result = await decorateService.getCustomPageList(criteria, Number(page), Number(size))
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取自定义装修页面列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取自定义装修页面列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取自定义装修页面列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取自定义装修页面列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -95,14 +95,14 @@ class DecorateController {
       const { scene, title, decorate, description, editUser, version } = body
 
       if (!scene || !title) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'scene 和 title 不能为空' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'scene 和 title 不能为空' })
         return
       }
 
       const result = await decorateService.createCustomPage({ scene, title, decorate, description, editUser, version })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建自定义页面成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建自定义页面成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '创建自定义页面失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '创建自定义页面失败', data: getErrorMessage(e) })
     }
   }
 
@@ -127,7 +127,7 @@ class DecorateController {
       const id = String(pathId || '')
 
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少更新目标，id 必须在路径中提供' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少更新目标，id 必须在路径中提供' })
         return
       }
 
@@ -135,13 +135,13 @@ class DecorateController {
       const success = await decorateService.updateCustomPage(id, { title, decorate, description, editUser, version })
 
       if (!success) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '更新失败，记录不存在' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '更新失败，记录不存在' })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新自定义页面成功' })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新自定义页面成功' })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '更新自定义页面失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '更新自定义页面失败', data: getErrorMessage(e) })
     }
   }
 
@@ -159,19 +159,19 @@ class DecorateController {
     try {
       const { id } = ctx.parsed?.query as DecorateQuery
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'id 不能为空' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'id 不能为空' })
         return
       }
 
       const detail = await decorateService.getCustomPageDetail(id)
       if (!detail) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '记录不存在' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '记录不存在' })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取详情成功', data: detail })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取详情成功', data: detail })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取详情失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取详情失败', data: getErrorMessage(e) })
     }
   }
 
@@ -189,19 +189,19 @@ class DecorateController {
     try {
       const { id } = ctx.parsed?.query as DecorateQuery
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'id 不能为空' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'id 不能为空' })
         return
       }
 
       const success = await decorateService.deleteCustomPage(id)
       if (!success) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '删除失败，记录不存在' })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '删除失败，记录不存在' })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除自定义页面成功' })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除自定义页面成功' })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '删除自定义页面失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '删除自定义页面失败', data: getErrorMessage(e) })
     }
   }
 }

@@ -12,7 +12,7 @@ import { Context } from 'koa'
 import { middlewares, responses, routeConfig } from 'koa-swagger-decorator'
 import path from 'path'
 import fs from 'fs'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { headerParams } from '@/controller/common'
 import { resumeAttachmentService } from '@/service/ResumeAttachmentService'
@@ -41,7 +41,7 @@ class ResumeAttachmentController {
       ensureUploadDir()
       const userId = getCurrentUserId(ctx)
       if (!userId) {
-        ctx.body = ctxBody({ success: false, code: 401, msg: '未登录', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录', data: null })
         return
       }
 
@@ -51,11 +51,11 @@ class ResumeAttachmentController {
       const f = file || (files && files[0])
 
       if (!resumeId) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少 resumeId', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少 resumeId', data: null })
         return
       }
       if (!f) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '未收到文件', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '未收到文件', data: null })
         return
       }
 
@@ -70,13 +70,13 @@ class ResumeAttachmentController {
         size: Number(f.size || 0),
         uploadedBy: userId
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '上传成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '上传成功', data: result })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      const status = err.message?.includes('不存在') ? 404
-        : err.message?.includes('超过') ? 413
-          : err.message?.includes('不支持') ? 415
-            : 500
+      const status = err.message?.includes('不存在') ? ResponseCode.NOT_FOUND
+        : err.message?.includes('超过') ? ResponseCode.PAYLOAD_TOO_LARGE
+          : err.message?.includes('不支持') ? ResponseCode.UNSUPPORTED_MEDIA_TYPE
+            : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: status, msg: err.message || '上传失败', data: null })
     }
   }
@@ -94,14 +94,14 @@ class ResumeAttachmentController {
       const userId = getCurrentUserId(ctx)
       const resumeId = (ctx.query as any).resumeId as string
       if (!userId || !resumeId) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '参数错误', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '参数错误', data: null })
         return
       }
       const list = await resumeAttachmentService.list(resumeId, userId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '查询成功', data: { records: list, total: list.length } })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '查询成功', data: { records: list, total: list.length } })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      const status = err.message?.includes('不存在') ? 404 : 500
+      const status = err.message?.includes('不存在') ? ResponseCode.NOT_FOUND : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: status, msg: err.message || '查询失败', data: null })
     }
   }
@@ -119,14 +119,14 @@ class ResumeAttachmentController {
       const userId = getCurrentUserId(ctx)
       const id = ctx.params.id
       if (!userId || !id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '参数错误', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '参数错误', data: null })
         return
       }
       await resumeAttachmentService.remove(id.toString(), userId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除成功', data: null })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除成功', data: null })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      const status = err.message?.includes('不存在') ? 404 : err.message?.includes('无权') ? 403 : 500
+      const status = err.message?.includes('不存在') ? ResponseCode.NOT_FOUND : err.message?.includes('无权') ? ResponseCode.FORBIDDEN : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: status, msg: err.message || '删除失败', data: null })
     }
   }

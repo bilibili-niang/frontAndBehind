@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { routeConfig } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { userProfileService } from '@/service/UserProfileService'
 import { getErrorMessage } from '@/types/controller'
 
@@ -31,13 +31,13 @@ class UserProfileController {
       const profile = await userProfileService.getUserProfile(authResult.payload!.id)
 
       if (!profile) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '用户不存在', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '用户不存在', data: null })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: 'ok', data: profile })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: profile })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: getErrorMessage(e) || '获取用户信息失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '获取用户信息失败', data: null })
     }
   }
 

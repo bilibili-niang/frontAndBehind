@@ -2,7 +2,7 @@
 export { formatDateTime, formatDate } from '@behind/common'
 
 // error - 从 @behind/utils
-export { formatError, FormattedError, ZodIssue, ErrorInput, ErrorCode, BusinessError } from '@behind/utils'
+export { formatError, FormattedError, ZodIssue, ErrorInput, ErrorCode, ResponseCode, BusinessError } from '@behind/utils'
 
 // response - 从 @behind/utils + 保留 ctxBody 兼容
 export { successResponse, errorResponse, paginationResponse, BaseResponse, SuccessResponse, ErrorResponse } from '@behind/utils'

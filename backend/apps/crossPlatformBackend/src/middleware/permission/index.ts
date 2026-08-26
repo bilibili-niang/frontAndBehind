@@ -1,7 +1,7 @@
 import { Context, Next } from 'koa'
 import { permissionService } from '@/service/PermissionService'
 import { error } from '@/config/log4j'
-import { getTokenFromHeader, jwtDecrypt as jwtDecryption } from '@/utils'
+import { getTokenFromHeader, jwtDecrypt as jwtDecryption, ResponseCode } from '@/utils'
 import { JWTPayload } from '@/types'
 
 /**
@@ -53,7 +53,7 @@ export const permissionMust = (...permissions: string[]) => {
     const token = getTokenFromHeader(ctx)
     if (!token) {
       ctx.status = 401
-      ctx.body = { code: 401, success: false, msg: '未登录或登录已过期' }
+      ctx.body = { code: ResponseCode.UNAUTHORIZED, success: false, msg: '未登录或登录已过期' }
       return
     }
 
@@ -66,7 +66,7 @@ export const permissionMust = (...permissions: string[]) => {
 
     if (!userId) {
       ctx.status = 401
-      ctx.body = { code: 401, success: false, msg: '未登录或登录已过期' }
+      ctx.body = { code: ResponseCode.UNAUTHORIZED, success: false, msg: '未登录或登录已过期' }
       return
     }
 
@@ -75,14 +75,14 @@ export const permissionMust = (...permissions: string[]) => {
       const hasPermission = permissions.every(p => userPermissions.permissions.includes(p))
       if (!hasPermission) {
         ctx.status = 403
-        ctx.body = { code: 403, success: false, msg: `权限不足，需要权限: ${permissions.join(', ')}` }
+        ctx.body = { code: ResponseCode.FORBIDDEN, success: false, msg: `权限不足，需要权限: ${permissions.join(', ')}` }
         return
       }
       await next()
     } catch (err) {
       error('权限检查失败:', err)
       ctx.status = 500
-      ctx.body = { code: 500, success: false, msg: '权限检查失败' }
+      ctx.body = { code: ResponseCode.INTERNAL_ERROR, success: false, msg: '权限检查失败' }
     }
   }
 }
@@ -114,7 +114,7 @@ export async function permissionMiddleware(ctx: Context, next: Next): Promise<vo
   if (!userId) {
     ctx.status = 401
     ctx.body = {
-      code: 401,
+      code: ResponseCode.UNAUTHORIZED,
       success: false,
       msg: '未登录或登录已过期'
     }
@@ -161,7 +161,7 @@ export async function permissionMiddleware(ctx: Context, next: Next): Promise<vo
       if (!hasPermission) {
         ctx.status = 403
         ctx.body = {
-          code: 403,
+          code: ResponseCode.FORBIDDEN,
           success: false,
           msg: `权限不足，需要权限: ${requiredPermissions.join(', ')}`
         }
@@ -179,7 +179,7 @@ export async function permissionMiddleware(ctx: Context, next: Next): Promise<vo
       if (!hasRole) {
         ctx.status = 403
         ctx.body = {
-          code: 403,
+          code: ResponseCode.FORBIDDEN,
           success: false,
           msg: `权限不足，需要角色: ${requiredRoles.join(', ')}`
         }
@@ -192,7 +192,7 @@ export async function permissionMiddleware(ctx: Context, next: Next): Promise<vo
     error('权限检查失败:', err)
     ctx.status = 500
     ctx.body = {
-      code: 500,
+      code: ResponseCode.INTERNAL_ERROR,
       success: false,
       msg: '权限检查失败'
     }
@@ -209,7 +209,7 @@ export async function adminMiddleware(ctx: Context, next: Next): Promise<void> {
   if (!userId) {
     ctx.status = 401
     ctx.body = {
-      code: 401,
+      code: ResponseCode.UNAUTHORIZED,
       success: false,
       msg: '未登录或登录已过期'
     }
@@ -222,7 +222,7 @@ export async function adminMiddleware(ctx: Context, next: Next): Promise<void> {
     if (!hasRole) {
       ctx.status = 403
       ctx.body = {
-        code: 403,
+        code: ResponseCode.FORBIDDEN,
         success: false,
         msg: '需要管理员权限'
       }
@@ -234,7 +234,7 @@ export async function adminMiddleware(ctx: Context, next: Next): Promise<void> {
     error('管理员权限检查失败:', err)
     ctx.status = 500
     ctx.body = {
-      code: 500,
+      code: ResponseCode.INTERNAL_ERROR,
       success: false,
       msg: '权限检查失败'
     }

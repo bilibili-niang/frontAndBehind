@@ -18,7 +18,7 @@ const uploadDir = path.join(__dirname, '../upload')
 ensureDirSync(uploadDir)
 import { error, trace } from '@/config/log4j'
 import { formatError } from '@behind/utils'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
 import { jwtMiddleware } from '@/middleware'
 
@@ -43,7 +43,7 @@ const app = new koa()
  */
 onError(app, {
   json: function (err, ctx) {
-    ctx.status = err.status || 400
+    ctx.status = err.status || ResponseCode.BAD_REQUEST
     const formatted = formatError(err)
     ctx.body = JSON.stringify(ctxBody({
       code: ctx.status,
@@ -53,7 +53,7 @@ onError(app, {
     }))
   },
   html: function (err, ctx) {
-    ctx.status = err.status || 400
+    ctx.status = err.status || ResponseCode.BAD_REQUEST
     const formatted = formatError(err)
     ctx.body = JSON.stringify(ctxBody({
       code: ctx.status,
@@ -162,7 +162,7 @@ app
    * 捕获应用运行时的错误，记录日志并返回统一错误响应
    */
   .on('error', async (err, ctx, next) => {
-    ctx.status = 500
+    ctx.status = ResponseCode.INTERNAL_ERROR
     error(JSON.stringify(err), {
       ip: ctx.ip,
       method: ctx.method,
@@ -174,7 +174,7 @@ app
     })
     const formatted = formatError(err)
     ctx.body = ctxBody({
-      code: 500,
+      code: ResponseCode.INTERNAL_ERROR,
       success: false,
       msg: formatted.message,
       data: { issues: formatted.issues, detail: formatted.detail }
@@ -197,9 +197,9 @@ app
       payload: ctx.request.body ?? ctx.query,
       userAgent: ctx.headers['user-agent'] as string
     })
-    ctx.status = 404
+    ctx.status = ResponseCode.NOT_FOUND
     ctx.body = ctxBody({
-      code: 404,
+      code: ResponseCode.NOT_FOUND,
       msg: `这里是无人之境`,
     })
   })
