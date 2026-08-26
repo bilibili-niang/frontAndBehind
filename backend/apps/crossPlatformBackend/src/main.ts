@@ -131,6 +131,15 @@ async function bootstrap() {
       info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（Vercel Cron 仍负责 SEO 推送）')
     }
 
+    // 初始化搜索提供者配置（从数据库加载配置到注册表）
+    try {
+      const { providerConfigService } = await import('@/service/PanCrawl/search/providerConfigService')
+      await providerConfigService.initialize()
+      info('[搜索提供者] 配置初始化完成')
+    } catch (err) {
+      error('[搜索提供者] 配置初始化失败:', err)
+    }
+
     // 恢复未完成的爬取任务（pending / running 超过 30 分钟）
     try {
       const { panCrawlService } = await import('@/service/PanCrawl/PanCrawlService')

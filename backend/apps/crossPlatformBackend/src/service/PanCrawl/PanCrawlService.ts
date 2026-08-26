@@ -6,10 +6,12 @@ import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
 import seq from '@/config/db'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
-import { SerpApiProvider } from './search/serpApiProvider'
 import { MovieKeywordCollector } from './search/movieKeywordCollector'
 import { extractPanLinks, getUrlHash } from './search/panLinkExtractor'
-import { info as logInfo, error as logError, cron as cronLog } from '@/config/log4j'
+import { providerRegistry } from './search/providerRegistry'
+import { providerConfigService } from './search/providerConfigService'
+import type { PanCrawlSearchProvider } from './search/types'
+import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 
 export interface CreatePanCrawlTaskInput {
   mode: 'auto' | 'manual'
@@ -19,6 +21,7 @@ export interface CreatePanCrawlTaskInput {
   enableAutoKeyword?: boolean
   searchSuffix?: string
   remark?: string
+  providerId?: string  // 可选，指定使用哪个搜索提供者
 }
 
 export interface ListPanCrawlTaskQuery {
@@ -38,14 +41,40 @@ const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private shareRepo = new ShareRepository()
-  private readonly searchProvider: SerpApiProvider
   private readonly keywordProvider: KeywordProvider
   private defaultCategoryId: string | null = null
+  private initialized = false
 
-  constructor(options: { searchProvider?: SerpApiProvider; keywordProvider?: KeywordProvider } = {}) {
-    this.searchProvider = options.searchProvider || new SerpApiProvider()
+  constructor(options: { keywordProvider?: KeywordProvider } = {}) {
     // 默认使用 MovieKeywordCollector，从多个来源聚合热门电影
     this.keywordProvider = options.keywordProvider || new MovieKeywordCollector()
+  }
+
+  private async ensureInitialized(): Promise<void> {
+    if (!this.initialized) {
+      await providerConfigService.initialize()
+      this.initialized = true
+    }
+  }
+
+  private async getSearchProvider(providerId?: string): Promise<PanCrawlSearchProvider> {
+    await this.ensureInitialized()
+    
+    // 如果指定了providerId，使用指定的提供者
+    if (providerId) {
+      const provider = providerRegistry.get(providerId)
+      if (!provider) {
+        throw new BusinessError(`搜索提供者 ${providerId} 不存在或未启用`, 400)
+      }
+      return provider.provider
+    }
+    
+    // 否则使用默认提供者
+    const defaultProvider = providerRegistry.getDefault()
+    if (!defaultProvider) {
+      throw new BusinessError('没有可用的搜索提供者，请先配置搜索接口', 500)
+    }
+    return defaultProvider.provider
   }
 
   async createTask(userId: string, data: CreatePanCrawlTaskInput) {
@@ -72,10 +101,11 @@ export default class PanCrawlService {
       panLinkCount: 0,
       remark: data.remark ?? null,
       errorMessage: null,
+      providerId: data.providerId ?? null,
       createdBy: userId,
       finishedAt: null
     } as any)
-    logInfo(`[PanCrawlService.createTask] 任务创建成功: ${(task as any).id}, status=running`)
+    detailOnlyLogger.trace(`[PanCrawlService.createTask] 任务创建成功: ${(task as any).id}, status=running`)
 
     await this.publishRealtime({
       key: createPanCrawlEventKey((task as any).id, 'status'),
@@ -94,36 +124,38 @@ export default class PanCrawlService {
   async runTask(taskId: string) {
     const task = await this.getTask(taskId)
     try {
+      const searchProvider = await this.getSearchProvider((task as any).providerId)
       const input = await this.resolveKeywords(task)
-      logInfo(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
+      detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
       cronLog(`[PanCrawl] 任务 ${taskId} 开始，${input.length} 个关键词`)
       await this.updateTask(taskId, { status: 'running', totalKeywords: input.length, errorMessage: null })
       let successCount = 0
       let failCount = 0
       let totalLinksFound = 0  // 累计提取到的链接数（包括去重的）
+      let rateLimitErrorLogged = false
       for (const [index, keyword] of input.entries()) {
         const query = [keyword, (task as any).searchSuffix].filter(Boolean).join(' ').trim()
-        logInfo(`[PanCrawlService.runTask] 处理关键词 [${index + 1}/${input.length}]: ${query}`)
+        detailOnlyLogger.trace(`[PanCrawlService.runTask] 处理关键词 [${index + 1}/${input.length}]: ${query}`)
         cronLog(`[PanCrawl] [${index + 1}/${input.length}] ${keyword}`)
         try {
           const results = []
           const pageLimit = Math.max(1, Number((task as any).pageLimit || 1))
           for (let page = 1; page <= pageLimit; page += 1) {
-            logInfo(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
-            const result = await this.searchProvider.search(query, page)
-            logInfo(`[PanCrawlService.runTask] 搜索返回 ${result.results.length} 条结果`)
+            detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
+            const result = await searchProvider.search(query, page)
+            detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索返回 ${result.results.length} 条结果`)
             // 打印前 3 条结果的 URL 用于调试
             result.results.slice(0, 3).forEach((r, i) => {
-              logInfo(`[PanCrawlService.runTask] 结果 ${i + 1}: ${r.url}`)
+              detailOnlyLogger.trace(`[PanCrawlService.runTask] 结果 ${i + 1}: ${r.url}`)
             })
             results.push(...result.results)
           }
-          logInfo(`[PanCrawlService.runTask] 开始提取网盘链接...`)
+          detailOnlyLogger.trace(`[PanCrawlService.runTask] 开始提取网盘链接...`)
           const links = extractPanLinks(results)
-          logInfo(`[PanCrawlService.runTask] 提取到 ${links.length} 条网盘链接`)
+          detailOnlyLogger.trace(`[PanCrawlService.runTask] 提取到 ${links.length} 条网盘链接`)
           cronLog(`[PanCrawl] 提取到 ${links.length} 条网盘链接`)
           links.forEach((link, i) => {
-            logInfo(`[PanCrawlService.runTask] 链接 ${i + 1}: ${link.url} (${link.source})`)
+            detailOnlyLogger.trace(`[PanCrawlService.runTask] 链接 ${i + 1}: ${link.url} (${link.source})`)
           })
           for (const link of links) await this.persistResource(taskId, keyword, query, link)
           totalLinksFound += links.length  // 累加提取到的链接数
@@ -135,17 +167,23 @@ export default class PanCrawlService {
             panLinkCount: totalLinksFound  // 使用累加值
           })
         } catch (error: any) {
-          logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${error?.message}`)
+          const errMsg = error?.message || '关键词处理失败'
+          if (errMsg.includes('429') && !rateLimitErrorLogged) {
+            logError(`[PanCrawlService.runTask] SerpAPI 触发限流(429)，后续关键词将跳过并累计失败`)
+            rateLimitErrorLogged = true
+          } else if (!errMsg.includes('429')) {
+            logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${errMsg}`)
+          }
           failCount += 1
           await this.updateTask(taskId, {
             processedKeywords: index + 1,
             successCount,
             failCount,
-            errorMessage: error?.message || '关键词处理失败'
+            errorMessage: errMsg
           })
         }
       }
-      logInfo(`[PanCrawlService.runTask] 任务 ${taskId} 完成，成功: ${successCount}, 失败: ${failCount}`)
+      detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 完成，成功: ${successCount}, 失败: ${failCount}`)
       cronLog(`[PanCrawl] 任务完成: 成功 ${successCount}, 失败 ${failCount}, 提取链接 ${totalLinksFound} 条`)
       await this.updateTask(taskId, { status: 'success', finishedAt: new Date() })
     } catch (error: any) {
@@ -188,26 +226,26 @@ export default class PanCrawlService {
       description: '自动爬取的网盘资源'
     })
     this.defaultCategoryId = id
-    logInfo(`[persistResource] 已创建默认分类: 网盘资源(${id})`)
+    detailOnlyLogger.trace(`[persistResource] 已创建默认分类: 网盘资源(${id})`)
     return id
   }
 
   private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; source: string; searchTitle: string }) {
     const urlHash = getUrlHash(link.url)
-    logInfo(`[persistResource] 检查链接: ${link.url}, urlHash: ${urlHash}`)
+    detailOnlyLogger.trace(`[persistResource] 检查链接: ${link.url}, urlHash: ${urlHash}`)
 
     // 在 share 表中去重
     const ShareModel = seq.models.Share as any
     const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
     if (existing) {
-      logInfo(`[persistResource] 链接已存在（去重），跳过: ${link.url}`)
+      detailOnlyLogger.trace(`[persistResource] 链接已存在（去重），跳过: ${link.url}`)
       return existing
     }
 
     const categoryId = await this.getDefaultCategoryId()
     const platform = detectPlatform(link.url)
 
-    logInfo(`[persistResource] 写入 share 表: ${link.url}`)
+    detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${link.url}`)
     const share = await this.shareRepo.create({
       userId: 'system',
       title: link.searchTitle || keyword,
@@ -221,7 +259,7 @@ export default class PanCrawlService {
       source: link.source,
       status: SHARE_STATUS.ONLINE
     } as any)
-    logInfo(`[persistResource] 写入成功: id=${(share as any).id}`)
+    detailOnlyLogger.trace(`[persistResource] 写入成功: id=${(share as any).id}`)
 
     await this.publishRealtime({
       key: createPanCrawlEventKey(taskId, 'resource'),

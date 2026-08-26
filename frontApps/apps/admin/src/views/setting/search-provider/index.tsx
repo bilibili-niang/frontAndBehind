@@ -1,0 +1,31 @@
+import { defineComponent } from 'vue'
+import type { RouteMeta } from '@/router/routeMeta'
+import SearchProviderManager from './components/SearchProviderManager'
+import './index.scss'
+
+export const routeMeta: RouteMeta = {
+  title: '搜索接口配置',
+  description: '管理网盘爬取使用的搜索接口，支持 SerpAPI 和博查API。',
+  keywords: ['搜索接口', 'SerpAPI', '博查API', '网盘爬取'],
+  order: 10,
+  requiresAuth: true,
+  permission: 'share:manage'
+}
+
+export default defineComponent({
+  name: 'SearchProviderSetting',
+  setup() {
+    return () => (
+      <div class="search-provider-setting">
+        <div class="search-provider-setting__header">
+          <div>
+            <h2>搜索接口配置</h2>
+            <p>管理网盘爬取使用的搜索接口，支持 SerpAPI 和博查API。</p>
+          </div>
+        </div>
+
+        <SearchProviderManager />
+      </div>
+    )
+  }
+})
