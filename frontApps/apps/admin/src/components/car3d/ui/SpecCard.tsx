@@ -29,7 +29,9 @@ export default defineComponent({
         <div class="spec-card__header">
           <div class="spec-card__title">技术参数</div>
           <button class="spec-card__close" onClick={uiStore.toggleSpecPanel}>
-            ✕
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
@@ -43,7 +45,9 @@ export default defineComponent({
               >
                 <span>尺寸参数</span>
                 <span class="spec-card__expand-icon">
-                  {expandedSections.value.has('dimensions') ? '▼' : '▶'}
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
                 </span>
               </button>
               {expandedSections.value.has('dimensions') && (
