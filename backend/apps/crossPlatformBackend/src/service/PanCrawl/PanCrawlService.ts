@@ -1,8 +1,8 @@
 import { Op } from 'sequelize'
 import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
-import PanCrawlResourceRepository from '@/repository/PanCrawlResourceRepository'
+import ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
-import { detectPlatform } from '@/config/shareEnums'
+import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
 import seq from '@/config/db'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
@@ -29,15 +29,6 @@ export interface ListPanCrawlTaskQuery {
   mode?: string
 }
 
-export interface ListPanCrawlResourceQuery {
-  current?: number
-  size?: number
-  keyword?: string
-  platform?: string
-  source?: string
-  taskId?: string
-}
-
 export interface KeywordProvider {
   collect(input: { keywordLimit: number; pageLimit: number }): Promise<string[]>
 }
@@ -46,9 +37,10 @@ const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
 
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
-  private resourceRepo = new PanCrawlResourceRepository()
+  private shareRepo = new ShareRepository()
   private readonly searchProvider: SerpApiProvider
   private readonly keywordProvider: KeywordProvider
+  private defaultCategoryId: string | null = null
 
   constructor(options: { searchProvider?: SerpApiProvider; keywordProvider?: KeywordProvider } = {}) {
     this.searchProvider = options.searchProvider || new SerpApiProvider()
@@ -173,46 +165,77 @@ export default class PanCrawlService {
     return [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
   }
 
+  /** 获取或创建默认分类 ID */
+  private async getDefaultCategoryId(): Promise<string> {
+    if (this.defaultCategoryId) return this.defaultCategoryId
+
+    const ShareCategoryModel = seq.models.ShareCategory as any
+    const existing = await ShareCategoryModel.findOne({ where: { deletedAt: null }, order: [['order', 'ASC']] })
+    if (existing) {
+      this.defaultCategoryId = existing.id
+      return this.defaultCategoryId
+    }
+
+    // 自动创建默认分类
+    const { v4: uuidv4 } = await import('uuid')
+    const id = uuidv4().replace(/-/g, '')
+    await ShareCategoryModel.create({
+      id,
+      name: '网盘资源',
+      slug: 'pan-resource',
+      icon: 'Link',
+      order: 0,
+      description: '自动爬取的网盘资源'
+    })
+    this.defaultCategoryId = id
+    logInfo(`[persistResource] 已创建默认分类: 网盘资源(${id})`)
+    return id
+  }
+
   private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; source: string; searchTitle: string }) {
     const urlHash = getUrlHash(link.url)
     logInfo(`[persistResource] 检查链接: ${link.url}, urlHash: ${urlHash}`)
 
-    const existing = await (seq.models.PanCrawlResource as any).findOne({ where: { urlHash, deletedAt: null } })
+    // 在 share 表中去重
+    const ShareModel = seq.models.Share as any
+    const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
     if (existing) {
       logInfo(`[persistResource] 链接已存在（去重），跳过: ${link.url}`)
       return existing
     }
 
-    logInfo(`[persistResource] 写入新链接: ${link.url}`)
-    const resource = await this.resourceRepo.create({
+    const categoryId = await this.getDefaultCategoryId()
+    const platform = detectPlatform(link.url)
+
+    logInfo(`[persistResource] 写入 share 表: ${link.url}`)
+    const share = await this.shareRepo.create({
+      userId: 'system',
+      title: link.searchTitle || keyword,
+      url: link.url,
+      urlHash,
+      platform,
+      categoryId,
+      sourceType: 'crawl',
       taskId,
-      movieName: link.searchTitle || keyword,
-      source: link.source,
       searchQuery: query,
-      movieInfo: null,
-      panUrl: link.url,
-      platform: detectPlatform(link.url),
-      urlHash
+      source: link.source,
+      status: SHARE_STATUS.ONLINE
     } as any)
-    logInfo(`[persistResource] 写入成功: id=${(resource as any).id}`)
+    logInfo(`[persistResource] 写入成功: id=${(share as any).id}`)
 
     await this.publishRealtime({
       key: createPanCrawlEventKey(taskId, 'resource'),
       data: {
         taskId,
         resource: {
-          id: (resource as any).id,
-          movieName: (resource as any).movieName,
-          platform: (resource as any).platform,
-          panUrl: (resource as any).panUrl
+          id: (share as any).id,
+          title: (share as any).title,
+          platform: (share as any).platform,
+          url: (share as any).url
         }
       }
     })
-    return resource
-  }
-
-  private async countResources(taskId: string) {
-    return (await (seq.models.PanCrawlResource as any).count({ where: { taskId, deletedAt: null } })) as number
+    return share
   }
 
   private async updateTask(taskId: string, data: Record<string, any>) {
@@ -281,21 +304,6 @@ export default class PanCrawlService {
     if (query.mode) where.mode = query.mode
     if (query.keyword?.trim()) where.remark = { [Op.like]: `%${query.keyword.trim()}%` }
     return this.taskRepo.paginate({ current: query.current || 1, size: query.size || 20 }, { where, order: [['createdAt', 'DESC']] })
-  }
-
-  async listResources(query: ListPanCrawlResourceQuery) {
-    const where: any = {}
-    if (query.taskId) where.taskId = query.taskId
-    if (query.platform) where.platform = query.platform
-    if (query.source) where.source = query.source
-    if (query.keyword?.trim()) where.movieName = { [Op.like]: `%${query.keyword.trim()}%` }
-    return this.resourceRepo.paginate({ current: query.current || 1, size: query.size || 20 }, { where, order: [['createdAt', 'DESC']] })
-  }
-
-  async getResource(resourceId: string) {
-    const resource = await this.resourceRepo.findById(resourceId)
-    if (!resource) throw new BusinessError('资源不存在', 404)
-    return resource
   }
 }
 
