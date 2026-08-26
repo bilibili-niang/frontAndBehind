@@ -6,13 +6,49 @@ import { defineComponent } from 'vue'
 import { useCarStore, useInteractionStore } from '@/stores/car3d'
 import './HotspotPopup.scss'
 
+// SVG 图标映射
+const iconSvgs: Record<string, () => JSX.Element> = {
+  Light: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+    </svg>
+  ),
+  WindPower: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+    </svg>
+  ),
+  Door: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 4h3a2 2 0 0 1 2 2v14M2 4h3M2 4v16M2 4h3M13 4v16" />
+    </svg>
+  ),
+  Radar: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19.07 4.93l-1.41 1.41M12 2a10 10 0 0 1 10 10M12 6a6 6 0 0 1 6 6M12 10a2 2 0 0 1 2 2" />
+      <circle cx="12" cy="18" r="2" />
+    </svg>
+  ),
+  TrendCharts: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3v18h18M18 9l-5 5-4-4-3 3" />
+    </svg>
+  )
+}
+
+const DefaultIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4M12 8h.01" />
+  </svg>
+)
+
 export default defineComponent({
   name: 'HotspotPopup',
   setup() {
     const carStore = useCarStore()
     const interactionStore = useInteractionStore()
 
-    // 获取当前激活的热点
     const getActiveHotspot = () => {
       if (!interactionStore.hotspotState.activeHotspotId || !carStore.currentCar) return null
       return carStore.currentCarHotspots.find(
@@ -20,12 +56,10 @@ export default defineComponent({
       )
     }
 
-    // 关闭弹窗
     const handleClose = () => {
       interactionStore.deactivateHotspot()
     }
 
-    // 获取分类标签
     const getCategoryLabel = (category: string) => {
       const labels: Record<string, string> = {
         exterior: '外观',
@@ -36,20 +70,21 @@ export default defineComponent({
       return labels[category] || category
     }
 
-    // 获取分类颜色
     const getCategoryColor = (category: string) => {
       const colors: Record<string, string> = {
-        exterior: '#00d4ff',
-        power: '#ff6b6b',
-        safety: '#51cf66',
-        tech: '#ffd43b'
+        exterior: 'rgba(255, 255, 255, 0.85)',
+        power: 'rgba(255, 120, 100, 0.85)',
+        safety: 'rgba(120, 200, 140, 0.85)',
+        tech: 'rgba(220, 200, 120, 0.85)'
       }
-      return colors[category] || '#00d4ff'
+      return colors[category] || 'rgba(255, 255, 255, 0.85)'
     }
 
     return () => {
       const hotspot = getActiveHotspot()
       if (!hotspot) return null
+
+      const IconComponent = iconSvgs[hotspot.icon] || DefaultIcon
 
       return (
         <div class="hotspot-popup">
@@ -61,17 +96,15 @@ export default defineComponent({
               {getCategoryLabel(hotspot.category)}
             </div>
             <button class="hotspot-popup__close" onClick={handleClose}>
-              ✕
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
             </button>
           </div>
 
           <div class="hotspot-popup__content">
             <div class="hotspot-popup__icon">
-              {hotspot.icon === 'Light' ? '💡' :
-               hotspot.icon === 'WindPower' ? '💨' :
-               hotspot.icon === 'Door' ? '🚪' :
-               hotspot.icon === 'Radar' ? '📡' :
-               hotspot.icon === 'TrendCharts' ? '📊' : 'ℹ️'}
+              <IconComponent />
             </div>
             <div class="hotspot-popup__info">
               <div class="hotspot-popup__title">{hotspot.title}</div>
