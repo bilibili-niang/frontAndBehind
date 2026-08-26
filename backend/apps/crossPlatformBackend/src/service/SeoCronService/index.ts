@@ -1,4 +1,5 @@
 import { SeoRepository } from '@/repository/SeoRepository'
+import { warn } from '@/config/log4j'
 import {
   pushToBing,
   pushToIndexNow,
@@ -86,7 +87,7 @@ export class SeoCronService {
       urls.push(...activeUrls.map((u) => u.url))
     } catch (err) {
       // DB 失败不影响静态 URL 推送（仅警告）
-      console.warn('[seo] Failed to fetch active URLs:', err)
+      warn('[seo] Failed to fetch active URLs:', err)
     }
 
     return Array.from(new Set(urls))
@@ -216,7 +217,7 @@ export class SeoCronService {
           durationMs: result.durationMs
         })
       } catch (err) {
-        console.warn(`[seo] Failed to save push log for ${engine}:`, err)
+        warn(`[seo] Failed to save push log for ${engine}:`, err)
       }
     }
 

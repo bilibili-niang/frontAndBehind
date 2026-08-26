@@ -16,7 +16,7 @@ import {
 } from '@/config/shareEnums'
 import { BusinessError } from '@behind/utils'
 import seq from '@/config/db'
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 
 export interface CreateShareInput {
   title: string
@@ -96,7 +96,7 @@ export default class ShareService {
     // sourceType 筛选：manual / crawl / all（不传或 all 时不筛选）
     if (query.sourceType && query.sourceType !== 'all') {
       where.sourceType = query.sourceType
-      logInfo(`[ShareService.list] 按 sourceType=${query.sourceType} 筛选`)
+      detailOnlyLogger.trace(`[ShareService.list] 按 sourceType=${query.sourceType} 筛选`)
     }
 
     if (query.keyword?.trim()) {
@@ -106,7 +106,7 @@ export default class ShareService {
       ]
     }
 
-    logInfo(`[ShareService.list] 查询条件: ${JSON.stringify(where)}`)
+    detailOnlyLogger.trace(`[ShareService.list] 查询条件: ${JSON.stringify(where)}`)
 
     return this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },

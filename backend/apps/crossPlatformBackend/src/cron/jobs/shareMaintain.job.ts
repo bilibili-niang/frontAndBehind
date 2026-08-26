@@ -12,7 +12,7 @@ import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import seq from '@/config/db'
 import { SHARE_STATUS } from '@/config/shareEnums'
-import { info as logInfo } from '@/config/log4j'
+import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
 import { Op } from 'sequelize'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -53,7 +53,7 @@ export class ShareMaintainJob extends BaseJob {
       )
       if (count > 0) {
         messages.push(`无访问下架 ${count} 条`)
-        logInfo(`[ShareMaintainJob] 无访问下架 ${count} 条`)
+        detailOnlyLogger.trace(`[ShareMaintainJob] 无访问下架 ${count} 条`)
       }
     }
 
@@ -70,7 +70,7 @@ export class ShareMaintainJob extends BaseJob {
       )
       if (count > 0) {
         messages.push(`举报下架 ${count} 条`)
-        logInfo(`[ShareMaintainJob] 举报下架 ${count} 条`)
+        detailOnlyLogger.trace(`[ShareMaintainJob] 举报下架 ${count} 条`)
       }
     }
 
@@ -78,7 +78,7 @@ export class ShareMaintainJob extends BaseJob {
       const ShareModel = seq.models.Share as any
       const total = await ShareModel.count()
       messages.push(`当前 share 总数 ${total}`)
-      logInfo(`[ShareMaintainJob] 当前 share 总数 ${total}`)
+      detailOnlyLogger.trace(`[ShareMaintainJob] 当前 share 总数 ${total}`)
     }
 
     return {

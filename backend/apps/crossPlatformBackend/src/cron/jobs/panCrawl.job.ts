@@ -12,7 +12,7 @@
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
 
 export interface PanCrawlConfig {
@@ -39,13 +39,13 @@ export class PanCrawlJob extends BaseJob {
   async execute(config: PanCrawlConfig, context: JobContext): Promise<JobResult> {
     const { keywordLimit = 20, pageLimit = 1, autoImport = true, categoryId, searchSuffix } = config || {}
 
-    logInfo(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`)
 
     // 1. 检查是否有正在运行的爬取任务
     const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
     if (runningTasks.records.length > 0) {
       const message = '已有爬取任务在运行，跳过本次执行'
-      logInfo(`[PanCrawlJob] ${message}`)
+      detailOnlyLogger.trace(`[PanCrawlJob] ${message}`)
       await logCron({
         jobId: context.jobId,
         jobName: '网盘资源爬取',
@@ -75,7 +75,7 @@ export class PanCrawlJob extends BaseJob {
       remark: `定时任务触发（${context.triggerType}）`
     })
     const taskId = (task as any).id
-    logInfo(`[PanCrawlJob] 爬取任务已创建: ${taskId}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 爬取任务已创建: ${taskId}`)
 
     await logCron({
       jobId: context.jobId,
@@ -88,7 +88,7 @@ export class PanCrawlJob extends BaseJob {
 
     // 3. 等待任务完成
     const result = await this.waitForTaskComplete(taskId, DEFAULT_TIMEOUT_MS)
-    logInfo(`[PanCrawlJob] 爬取任务完成: panLinkCount=${result.panLinkCount}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 爬取任务完成: panLinkCount=${result.panLinkCount}`)
 
     await logCron({
       jobId: context.jobId,
