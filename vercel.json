@@ -33,6 +33,33 @@
       ]
     },
     {
+      "source": "/models/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/((?!assets|models|api|landing|upload|fakeApi).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/landing/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/api/cron/(.*)",
       "headers": [
         {
@@ -59,15 +86,6 @@
         {
           "key": "Content-Type",
           "value": "application/xml; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/landing/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
         }
       ]
     }
