@@ -1,0 +1,164 @@
+import { z } from 'koa-swagger-decorator'
+import { commonResponse } from '@/controller/common'
+
+/**
+ * 网盘爬取模块 DTO 定义
+ *
+ * 涵盖：
+ * - POST /pan-crawl/task                创建爬取任务
+ * - GET  /pan-crawl/task                查询任务列表
+ * - GET  /pan-crawl/task/:taskId        查询任务详情
+ * - GET  /pan-crawl/task/:taskId/progress  查询任务进度
+ * - GET  /pan-crawl/resource            查询爬取结果列表
+ * - GET  /pan-crawl/resource/:resourceId  查询资源详情
+ */
+
+// ===== Request Schemas =====
+
+/**
+ * 创建爬取任务请求 Body
+ */
+export const CreateTaskReq = z.object({
+  mode: z.enum(['auto', 'manual']).describe('爬取模式：auto=自动获取关键词，manual=手动指定关键词'),
+  keywords: z.array(z.string()).optional().describe('关键词列表（manual 模式必填，多个关键词用数组传入）'),
+  keywordLimit: z.coerce.number().int().min(1).optional().describe('关键词数量上限（auto 模式生效）'),
+  pageLimit: z.coerce.number().int().min(1).max(10).optional().describe('每个关键词的最大爬取页数'),
+  enableAutoKeyword: z.boolean().optional().describe('是否启用自动关键词扩展（auto 模式生效）'),
+  searchSuffix: z.string().optional().describe('搜索后缀，追加到每个关键词之后（如 "4K 夸克网盘 百度网盘"）'),
+  remark: z.string().max(200).optional().describe('任务备注')
+})
+
+/**
+ * 任务列表查询 Query
+ */
+export const TaskListQuery = z.object({
+  current: z.coerce.number().int().min(1).default(1).describe('当前页码'),
+  size: z.coerce.number().int().min(1).max(100).default(20).describe('每页条数'),
+  status: z.enum(['pending', 'running', 'success', 'failed', 'canceled']).optional().describe('按任务状态筛选'),
+  mode: z.enum(['auto', 'manual']).optional().describe('按爬取模式筛选'),
+  keyword: z.string().optional().describe('按关键词模糊搜索')
+})
+
+/**
+ * 资源列表查询 Query
+ */
+export const ResourceListQuery = z.object({
+  current: z.coerce.number().int().min(1).default(1).describe('当前页码'),
+  size: z.coerce.number().int().min(1).max(100).default(20).describe('每页条数'),
+  keyword: z.string().optional().describe('按影片名或搜索词模糊搜索'),
+  platform: z.string().optional().describe('按网盘平台筛选（如 quark/baidu/aliyun）'),
+  source: z.string().optional().describe('按来源筛选（search_url/search_text）'),
+  taskId: z.string().optional().describe('按任务 ID 筛选')
+})
+
+// ===== Response Schemas =====
+
+/**
+ * 单条任务信息
+ */
+const TaskItem = z.object({
+  id: z.string().describe('任务 ID'),
+  mode: z.enum(['auto', 'manual']).describe('爬取模式'),
+  status: z.enum(['pending', 'running', 'success', 'failed', 'canceled']).describe('任务状态'),
+  keywordLimit: z.number().int().nullable().describe('关键词数量上限'),
+  pageLimit: z.number().int().nullable().describe('每关键词最大爬取页数'),
+  searchSuffix: z.string().nullable().describe('搜索后缀'),
+  keywords: z.array(z.string()).nullable().describe('关键词列表'),
+  totalKeywords: z.number().int().describe('总关键词数'),
+  processedKeywords: z.number().int().describe('已处理关键词数'),
+  successCount: z.number().int().describe('搜索成功次数'),
+  failCount: z.number().int().describe('搜索失败次数'),
+  panLinkCount: z.number().int().describe('已发现的网盘链接数'),
+  remark: z.string().nullable().describe('任务备注'),
+  errorMessage: z.string().nullable().describe('错误信息（失败时有值）'),
+  createdBy: z.string().describe('创建者用户 ID'),
+  finishedAt: z.string().nullable().describe('完成时间（ISO 字符串）'),
+  createdAt: z.string().describe('创建时间（ISO 字符串）'),
+  updatedAt: z.string().describe('更新时间（ISO 字符串）')
+})
+
+/**
+ * 单条爬取资源信息
+ */
+const ResourceItem = z.object({
+  id: z.string().describe('资源 ID'),
+  taskId: z.string().describe('所属任务 ID'),
+  movieName: z.string().describe('影片/资源名称'),
+  source: z.string().describe('来源：search_url=搜索结果链接，search_text=搜索结果文本提取'),
+  searchQuery: z.string().nullable().describe('触发该结果的搜索关键词'),
+  movieInfo: z.string().nullable().describe('影片附加信息'),
+  panUrl: z.string().describe('网盘分享链接'),
+  platform: z.string().describe('网盘平台（quark/baidu/aliyun/115/other）'),
+  urlHash: z.string().describe('链接 SHA-256 哈希（用于去重）'),
+  createdAt: z.string().describe('创建时间（ISO 字符串）'),
+  updatedAt: z.string().describe('更新时间（ISO 字符串）')
+})
+
+/**
+ * 创建任务响应
+ */
+export const CreateTaskRes = commonResponse({
+  data: TaskItem
+})
+
+/**
+ * 任务列表响应（分页）
+ */
+export const TaskListRes = commonResponse({
+  data: z.object({
+    records: z.array(TaskItem).describe('任务列表'),
+    total: z.number().int().describe('总条数'),
+    current: z.number().int().describe('当前页'),
+    size: z.number().int().describe('每页条数')
+  })
+})
+
+/**
+ * 任务详情响应
+ */
+export const TaskDetailRes = commonResponse({
+  data: TaskItem
+})
+
+/**
+ * 任务进度响应
+ */
+export const TaskProgressRes = commonResponse({
+  data: z.object({
+    taskId: z.string().describe('任务 ID'),
+    status: z.enum(['pending', 'running', 'success', 'failed', 'canceled']).describe('当前状态'),
+    totalKeywords: z.number().int().describe('总关键词数'),
+    processedKeywords: z.number().int().describe('已处理关键词数'),
+    successCount: z.number().int().describe('搜索成功次数'),
+    failCount: z.number().int().describe('搜索失败次数'),
+    panLinkCount: z.number().int().describe('已发现的网盘链接数'),
+    updatedAt: z.string().describe('最后更新时间（ISO 字符串）')
+  })
+})
+
+/**
+ * 资源列表响应（分页）
+ */
+export const ResourceListRes = commonResponse({
+  data: z.object({
+    records: z.array(ResourceItem).describe('资源列表'),
+    total: z.number().int().describe('总条数'),
+    current: z.number().int().describe('当前页'),
+    size: z.number().int().describe('每页条数')
+  })
+})
+
+/**
+ * 资源详情响应
+ */
+export const ResourceDetailRes = commonResponse({
+  data: ResourceItem
+})
+
+// ===== TypeScript 类型推断 =====
+
+export type ICreateTaskReq = z.infer<typeof CreateTaskReq>
+export type ITaskListQuery = z.infer<typeof TaskListQuery>
+export type IResourceListQuery = z.infer<typeof ResourceListQuery>
+export type ITaskItem = z.infer<typeof TaskItem>
+export type IResourceItem = z.infer<typeof ResourceItem>
