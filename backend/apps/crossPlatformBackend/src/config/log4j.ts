@@ -33,6 +33,13 @@ log4js.configure({
       type: 'file',
       filename: path.join(logDirectory, 'warn_error.log'),
       layout: { type: 'customJson' }
+    },
+    cronLog: {
+      type: 'file',
+      filename: path.join(logDirectory, 'cron.log'),
+      layout: { type: 'customJson' },
+      maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
+      backups: 5 // 保留 5 个历史文件
     }
   },
   categories: {
@@ -42,6 +49,7 @@ log4js.configure({
     warn: { appenders: ['warnErrorLog', 'console'], level: 'warn' },
     error: { appenders: ['warnErrorLog', 'console'], level: 'error' },
     fatal: { appenders: ['warnErrorLog', 'console'], level: 'fatal' },
+    cron: { appenders: ['cronLog', 'console'], level: 'info' },
     default: { appenders: ['console'], level: 'info' }
   }
 })
@@ -52,6 +60,7 @@ const infoLogger = log4js.getLogger('info')
 const warnLogger = log4js.getLogger('warn')
 const errorLogger = log4js.getLogger('error')
 const fatalLogger = log4js.getLogger('fatal')
+const cronLogger = log4js.getLogger('cron')
 
 export interface LogContext {
   ip?: string
@@ -183,13 +192,19 @@ const fatal = (e: string, context?: unknown) => {
   persistIfIllegal('fatal', e, context as LogContext | undefined)
 }
 
+/** 定时任务专用日志（输出到 cron.log） */
+const cron = (e: string, context?: unknown) => {
+  cronLogger.info(formatMessage(e, context))
+}
+
 export {
   trace,
   debug,
   info,
   warn,
   error,
-  fatal
+  fatal,
+  cron
 }
 
 export interface IllegalRequestLog {

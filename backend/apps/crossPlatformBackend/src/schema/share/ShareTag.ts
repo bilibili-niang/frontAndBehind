@@ -22,7 +22,8 @@ export interface ShareTagAttributes {
   paranoid: true,
   timestamps: true,
   indexes: [
-    { fields: ['useCount'], name: 'idx_shareTag_useCount' }
+    { fields: ['useCount'], name: 'idx_shareTag_useCount' },
+    { fields: ['slug'], unique: true, name: 'shareTag_slug_unique' }
   ]
 })
 export default class ShareTag extends Model<ShareTagAttributes> implements ShareTagAttributes {
@@ -38,7 +39,7 @@ export default class ShareTag extends Model<ShareTagAttributes> implements Share
   @Column({ type: DataType.STRING(50), allowNull: false })
   declare name: string
 
-  @Column({ type: DataType.STRING(50), allowNull: false, unique: true })
+  @Column({ type: DataType.STRING(50), allowNull: false })
   declare slug: string
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
