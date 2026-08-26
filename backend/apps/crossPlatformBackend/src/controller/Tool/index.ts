@@ -1,7 +1,7 @@
 import { body, responses, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { TranslateReqType, TranslateResType, IllegalLogListRes } from './type'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { paginationQuery } from '@/controller/common'
 import { toolService } from '@/service/ToolService'
 
@@ -27,7 +27,7 @@ class ToolController {
 
     ctx.body = ctxBody({
       success: true,
-      code: 200,
+      code: ResponseCode.OK,
       msg: `翻译一下`,
       data: res
     })
@@ -53,14 +53,14 @@ class ToolController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '获取非法请求日志成功',
         data: res
       })
     } catch (e) {
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: '获取非法请求日志失败',
         data: e?.message || '服务器错误'
       })

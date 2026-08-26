@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { uploadService, KoaBodyFile } from '@/service/UploadService'
 import { getErrorMessage } from '@/types/controller'
 
@@ -38,7 +38,7 @@ class UploadController {
       const target: KoaBodyFile | undefined = Array.isArray(file) ? file[0] : file
 
       if (!target || !(target.filepath || target.path)) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '未接收到文件，请使用字段名 file', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '未接收到文件，请使用字段名 file', data: null })
         return
       }
 
@@ -46,12 +46,12 @@ class UploadController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '上传成功',
         data: result
       })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '上传失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '上传失败', data: getErrorMessage(e) })
     }
   }
 
@@ -74,13 +74,13 @@ class UploadController {
       const result = uploadService.processBatchFiles(arr, ctx)
 
       if (result.length === 0) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '未接收到文件数组，请使用字段名 files', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '未接收到文件数组，请使用字段名 files', data: null })
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '批量上传成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量上传成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '批量上传失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '批量上传失败', data: getErrorMessage(e) })
     }
   }
 

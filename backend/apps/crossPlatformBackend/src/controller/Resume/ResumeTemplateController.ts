@@ -7,7 +7,7 @@
 
 import { Context } from 'koa'
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { headerParams, paginationQuery } from '@/controller/common'
@@ -31,10 +31,10 @@ class ResumeTemplateController {
         size: Number(q.size || 20),
         includeDisabled: q.includeDisabled === 'true' || q.includeDisabled === true
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '查询成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '查询成功', data: result })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      ctx.body = ctxBody({ success: false, code: 500, msg: err.message || '查询失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: err.message || '查询失败', data: null })
     }
   }
 
@@ -50,14 +50,14 @@ class ResumeTemplateController {
     try {
       const id = ctx.params.id
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少模板ID', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少模板ID', data: null })
         return
       }
       const tpl = await resumeTemplateService.detail(id.toString())
-      ctx.body = ctxBody({ success: true, code: 200, msg: '查询成功', data: tpl })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '查询成功', data: tpl })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      ctx.body = ctxBody({ success: false, code: 404, msg: err.message || '模板不存在', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: err.message || '模板不存在', data: null })
     }
   }
 
@@ -79,15 +79,15 @@ class ResumeTemplateController {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
-        ctx.body = ctxBody({ success: false, code: 401, msg: '未登录', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录', data: null })
         return
       }
       const data = (ctx as any).parsed?.body || ctx.request.body
       const tpl = await resumeTemplateService.create(userId, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建成功', data: tpl })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建成功', data: tpl })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      const status = err.message?.includes('已存在') ? 409 : 500
+      const status = err.message?.includes('已存在') ? ResponseCode.CONFLICT : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: status, msg: err.message || '创建失败', data: null })
     }
   }
@@ -111,15 +111,15 @@ class ResumeTemplateController {
     try {
       const id = ctx.params.id
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少模板ID', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少模板ID', data: null })
         return
       }
       const data = (ctx as any).parsed?.body || ctx.request.body
       const tpl = await resumeTemplateService.update(id.toString(), data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新成功', data: tpl })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新成功', data: tpl })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      const status = err.message?.includes('已存在') ? 409 : err.message?.includes('不存在') ? 404 : 500
+      const status = err.message?.includes('已存在') ? ResponseCode.CONFLICT : err.message?.includes('不存在') ? ResponseCode.NOT_FOUND : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: status, msg: err.message || '更新失败', data: null })
     }
   }
@@ -136,14 +136,14 @@ class ResumeTemplateController {
     try {
       const id = ctx.params.id
       if (!id) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: '缺少模板ID', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少模板ID', data: null })
         return
       }
       await resumeTemplateService.remove(id.toString())
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除成功', data: null })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除成功', data: null })
     } catch (e: unknown) {
       const err = e as { message?: string }
-      ctx.body = ctxBody({ success: false, code: 404, msg: err.message || '删除失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: err.message || '删除失败', data: null })
     }
   }
 }

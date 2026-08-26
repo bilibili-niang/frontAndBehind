@@ -33,7 +33,7 @@ import {
 import { ICreateUserReq, ILoginReq } from '@/controller/User/type'
 import { userService } from '@/service/UserService'
 import { userRepository } from '@/repository/UserRepository'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
@@ -61,7 +61,7 @@ class UserController {
       const res = await userService.create(args.body)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '创建用户成功',
         data: res
       })
@@ -69,7 +69,7 @@ class UserController {
       const error = e as { message?: string; errors?: Array<{ message: string }> }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '创建用户失败',
         data: error?.errors?.[0]?.message
       })
@@ -92,7 +92,7 @@ class UserController {
       const result = await userService.login(args.body)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '用户登录成功',
         data: result
       })
@@ -100,7 +100,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '用户登录失败',
         data: null
       })
@@ -132,7 +132,7 @@ class UserController {
 
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '查询用户列表成功',
         data: {
           countId: '',
@@ -151,7 +151,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '查询用户列表失败',
         data: null
       })
@@ -181,14 +181,14 @@ class UserController {
       if (res === 0) {
         ctx.body = ctxBody({
           success: false,
-          code: 500,
+          code: ResponseCode.INTERNAL_ERROR,
           msg: '删除用户失败，指定的用户不存在',
           data: res
         })
       } else {
         ctx.body = ctxBody({
           success: true,
-          code: 200,
+          code: ResponseCode.OK,
           msg: '删除用户成功'
         })
       }
@@ -196,7 +196,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '删除用户失败',
         data: null
       })
@@ -221,13 +221,13 @@ class UserController {
       const result = await userService.register({ userName, email, password })
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '注册成功',
         data: result
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
-      const code = error.message?.includes('已存在') ? 409 : 500
+      const code = error.message?.includes('已存在') ? ResponseCode.CONFLICT : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({
         success: false,
         code,
@@ -255,13 +255,13 @@ class UserController {
       await userService.updateStatus(id, status, ctx.state.user?.id)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '更新成功',
         data: null
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
-      const code = error.message?.includes('禁止') ? 403 : 400
+      const code = error.message?.includes('禁止') ? ResponseCode.FORBIDDEN : ResponseCode.BAD_REQUEST
       ctx.body = ctxBody({
         success: false,
         code,
@@ -291,7 +291,7 @@ class UserController {
       const user = await userService.getUserDetail(id)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '获取成功',
         data: user
       })
@@ -299,7 +299,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '获取失败',
         data: null
       })
@@ -324,7 +324,7 @@ class UserController {
       const user = await userService.updateUserInfo(id, args.body)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '更新成功',
         data: user
       })
@@ -332,7 +332,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '更新失败',
         data: null
       })
@@ -357,7 +357,7 @@ class UserController {
       await userService.changeUserRole(id, args.body.roleId)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '变更成功',
         data: null
       })
@@ -365,7 +365,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '变更失败',
         data: null
       })
@@ -390,7 +390,7 @@ class UserController {
       await userService.resetPassword(id, args.body.password)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '密码重置成功',
         data: null
       })
@@ -398,7 +398,7 @@ class UserController {
       const error = e as { message?: string }
       ctx.body = ctxBody({
         success: false,
-        code: 500,
+        code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '重置失败',
         data: null
       })
@@ -423,7 +423,7 @@ class UserController {
       if (!userId) {
         ctx.body = ctxBody({
           success: false,
-          code: 401,
+          code: ResponseCode.UNAUTHORIZED,
           msg: '未登录',
           data: null
         })
@@ -432,13 +432,13 @@ class UserController {
       await userService.changeOwnPassword(userId, args.body.oldPassword, args.body.newPassword)
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '密码修改成功',
         data: null
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
-      const code = error.message?.includes('原密码') ? 400 : 500
+      const code = error.message?.includes('原密码') ? ResponseCode.BAD_REQUEST : ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({
         success: false,
         code,

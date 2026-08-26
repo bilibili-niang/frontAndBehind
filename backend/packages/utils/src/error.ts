@@ -61,16 +61,36 @@ export const formatError = (err: ErrorInput): FormattedError => {
 }
 
 /**
- * 错误码枚举
- * 建议保留在 @behind/utils 中，因为 HTTP 状态码是通用的
+ * 统一响应码枚举
+ * 所有 controller / middleware 的 ctxBody code 参数必须从此枚举取值，禁止魔法数字
  */
-export enum ErrorCode {
+export enum ResponseCode {
+  // 成功
+  OK = 200,
+
+  // 客户端错误
   BAD_REQUEST = 400,
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
+  CONFLICT = 409,
+  PAYLOAD_TOO_LARGE = 413,
+  UNSUPPORTED_MEDIA_TYPE = 415,
+  TOO_MANY_REQUESTS = 429,
+
+  // 服务端错误
   INTERNAL_ERROR = 500,
+  SERVICE_UNAVAILABLE = 503,
+
+  // SEO 业务码
+  SEO_SUCCESS = 0,
+  SEO_PUSH_ERROR = 50001,
+  SEO_AUTH_CONFIG_MISSING = 50002,
+  SEO_AUTH_FORBIDDEN = 40302,
 }
+
+/** @deprecated 用 ResponseCode */
+export const ErrorCode = ResponseCode
 
 /**
  * 业务错误类
@@ -80,7 +100,7 @@ export class BusinessError extends Error {
   public code: number
   public data?: unknown
 
-  constructor(message: string, code: number = ErrorCode.BAD_REQUEST, data?: unknown) {
+  constructor(message: string, code: number = ResponseCode.BAD_REQUEST, data?: unknown) {
     super(message)
     this.name = 'BusinessError'
     this.code = code

@@ -2,7 +2,7 @@ import { Context } from 'koa'
 import path from 'path'
 import fs from 'fs'
 import { responses, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { debug } from '@/config/log4j'
 import { getErrorMessage } from '@/types/controller'
@@ -83,7 +83,7 @@ class IconsController {
       debug(`iconsRoot: ${iconsRoot}`)
 
       if (!fs.existsSync(iconsRoot)) {
-        ctx.body = ctxBody({ success: true, code: 200, msg: '目录不存在，返回空列表', data: [] })
+        ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '目录不存在，返回空列表', data: [] })
         return
       }
 
@@ -117,9 +117,9 @@ class IconsController {
         })
         .filter(Boolean) as SourceTab[]
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取图标素材成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取图标素材成功', data })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取图标素材失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取图标素材失败', data: getErrorMessage(e) })
     }
   }
 }

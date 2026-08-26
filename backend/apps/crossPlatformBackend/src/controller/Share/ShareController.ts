@@ -7,7 +7,7 @@
 
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
@@ -38,9 +38,9 @@ class ShareController {
         platform: q.platform,
         status: q.status ? Number(q.status) : SHARE_STATUS.ONLINE
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取分享列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取分享列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分享列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -55,9 +55,9 @@ class ShareController {
     try {
       const id = ctx.params.id
       const data = await shareService.detail(id)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取详情成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取详情成功', data })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '获取详情失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取详情失败', data: null })
     }
   }
 
@@ -72,7 +72,7 @@ class ShareController {
     try {
       const urlHash = ctx.params.urlHash
       if (!urlHash || !/^[a-f0-9]{64}$/.test(urlHash)) {
-        ctx.body = ctxBody({ success: false, code: 400, msg: 'urlHash 不合法', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'urlHash 不合法', data: null })
         return
       }
       const ShareModel = (await import('@/config/db')).default.models.Share as any
@@ -80,7 +80,7 @@ class ShareController {
         where: { urlHash, status: 0 }
       })
       if (!record) {
-        ctx.body = ctxBody({ success: false, code: 404, msg: '分享不存在或已下架', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '分享不存在或已下架', data: null })
         return
       }
       // viewCount +1（与 detail() 一致）
@@ -91,7 +91,7 @@ class ShareController {
       const json = record.toJSON()
       ctx.body = ctxBody({
         success: true,
-        code: 200,
+        code: ResponseCode.OK,
         msg: '查询成功',
         data: {
           id: json.id,
@@ -106,7 +106,7 @@ class ShareController {
         }
       })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: e?.message || '查询失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: e?.message || '查询失败', data: null })
     }
   }
 
@@ -132,9 +132,9 @@ class ShareController {
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
       const data = ctx.parsed?.body as any
       const res = await shareService.create(userId, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '发布成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '发布成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '发布失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '发布失败', data: null })
     }
   }
 
@@ -152,9 +152,9 @@ class ShareController {
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
       const data = ctx.request.body as any
       const res = await shareService.update(id, userId, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '更新失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新失败', data: null })
     }
   }
 
@@ -171,9 +171,9 @@ class ShareController {
       const id = ctx.params.id
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
       const res = await shareService.remove(id, userId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '下架成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '下架成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '下架失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '下架失败', data: null })
     }
   }
 
@@ -190,9 +190,9 @@ class ShareController {
       const id = ctx.params.id
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
       const res = await shareService.restore(id, userId)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '重新上架成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '重新上架成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '上架失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '上架失败', data: null })
     }
   }
 
@@ -213,9 +213,9 @@ class ShareController {
         size: Number(q.size || 20),
         descs: 'createdAt'
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取我的发布成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取我的发布成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取我的发布失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取我的发布失败', data: getErrorMessage(e) })
     }
   }
 
@@ -239,9 +239,9 @@ class ShareController {
         platform: q.platform,
         status: q.status !== undefined ? Number(q.status) : undefined
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取后台分享列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取后台分享列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取后台分享列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -256,9 +256,9 @@ class ShareController {
     try {
       const id = ctx.params.id
       const res = await shareService.update(id, (ctx as any).user?.id || '', { status: 2 } as any)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '强制删除成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '强制删除成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除失败', data: null })
     }
   }
 
@@ -273,9 +273,9 @@ class ShareController {
     try {
       const id = ctx.params.id
       const res = await shareService.update(id, (ctx as any).user?.id || '', { status: 0 } as any)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '恢复成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '恢复成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '恢复失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '恢复失败', data: null })
     }
   }
 
@@ -295,9 +295,9 @@ class ShareController {
         current: Number(q.current || 1),
         size: Number(q.size || 20)
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取分类列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分类列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取分类列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分类列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -319,9 +319,9 @@ class ShareController {
     try {
       const data = ctx.parsed?.body as any
       const res = await shareCategoryService.create(data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建分类成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建分类成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '创建分类失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建分类失败', data: null })
     }
   }
 
@@ -337,9 +337,9 @@ class ShareController {
       const id = ctx.params.id
       const data = ctx.request.body as any
       const res = await shareCategoryService.update(id, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新分类成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新分类成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '更新分类失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新分类失败', data: null })
     }
   }
 
@@ -354,9 +354,9 @@ class ShareController {
     try {
       const id = ctx.params.id
       const res = await shareCategoryService.delete(id)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除分类成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除分类成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除分类失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除分类失败', data: null })
     }
   }
 
@@ -376,9 +376,9 @@ class ShareController {
         current: Number(q.current || 1),
         size: Number(q.size || 20)
       })
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取标签列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取标签列表成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: '获取标签列表失败', data: getErrorMessage(e) })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取标签列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -397,9 +397,9 @@ class ShareController {
     try {
       const data = ctx.parsed?.body as any
       const res = await shareTagService.create(data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '创建标签成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建标签成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '创建标签失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建标签失败', data: null })
     }
   }
 
@@ -415,9 +415,9 @@ class ShareController {
       const id = ctx.params.id
       const data = ctx.request.body as any
       const res = await shareTagService.update(id, data)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '更新标签成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新标签成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '更新标签失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新标签失败', data: null })
     }
   }
 
@@ -432,9 +432,9 @@ class ShareController {
     try {
       const id = ctx.params.id
       const res = await shareTagService.delete(id)
-      ctx.body = ctxBody({ success: true, code: 200, msg: '删除标签成功', data: res })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除标签成功', data: res })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || 500, msg: e?.message || '删除标签失败', data: null })
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除标签失败', data: null })
     }
   }
 }

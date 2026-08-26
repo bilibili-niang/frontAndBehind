@@ -1,6 +1,6 @@
 import { Context } from 'koa'
 import { body, routeConfig, z } from 'koa-swagger-decorator'
-import { ctxBody } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { authWeappService } from '@/service/AuthWeappService'
 import { getErrorMessage } from '@/types/controller'
 
@@ -26,9 +26,9 @@ class AuthWeappController {
       const result = await authWeappService.weappLogin(code)
 
       const msg = result.status === 1 ? '登录成功' : '需绑定手机号'
-      ctx.body = ctxBody({ success: true, code: 200, msg, data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg, data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: getErrorMessage(e) || '登录失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '登录失败', data: null })
     }
   }
 
@@ -47,9 +47,9 @@ class AuthWeappController {
       const { openId, code } = ctx.parsed?.body as { openId: string; code: string }
       const result = await authWeappService.weappBind(openId, code)
 
-      ctx.body = ctxBody({ success: true, code: 200, msg: '绑定并登录成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '绑定并登录成功', data: result })
     } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: 500, msg: getErrorMessage(e) || '绑定失败', data: null })
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '绑定失败', data: null })
     }
   }
 }

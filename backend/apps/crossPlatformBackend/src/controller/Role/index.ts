@@ -1,7 +1,7 @@
-﻿import { Context } from 'koa'
+import { Context } from 'koa'
 import { body, routeConfig, middlewares, z } from 'koa-swagger-decorator'
 import { permissionService } from '@/service/PermissionService'
-import { successResponse, errorResponse, ctxBody, formatError } from '@/utils'
+import { successResponse, errorResponse, ctxBody, formatError, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { CreateRoleReq, UpdateRoleReq, AssignRoleReq } from './type'
@@ -28,10 +28,10 @@ class RoleController {
       const { size, current, page } = ctx.parsed?.query as { size: number; current: number; page?: number }
       const cur = Number(page) > 0 ? Number(page) : Number(current)
       const result = await permissionService.getRoleList({}, cur, Number(size))
-      ctx.body = ctxBody({ success: true, code: 200, msg: '获取角色列表成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取角色列表成功', data: result })
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -51,7 +51,7 @@ class RoleController {
       ctx.body = successResponse(role, '创建角色成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -72,7 +72,7 @@ class RoleController {
       ctx.body = successResponse(role, '更新角色成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -91,7 +91,7 @@ class RoleController {
       ctx.body = successResponse({ success: result }, '删除角色成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -111,7 +111,7 @@ class RoleController {
       ctx.body = successResponse(null, '分配角色成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -130,7 +130,7 @@ class RoleController {
       ctx.body = successResponse(roles)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 
@@ -149,7 +149,7 @@ class RoleController {
       ctx.body = successResponse(null, '分配权限成功')
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 
@@ -168,7 +168,7 @@ class RoleController {
       ctx.body = successResponse(permissions)
     } catch (err) {
       const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
+      ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
     }
   }
 }
