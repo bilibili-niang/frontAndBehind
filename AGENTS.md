@@ -62,7 +62,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 ### 根目录快捷命令
 ```bash
-pnpm adminBackend:dev        # Admin 后端（Koa，端口 3000）
+pnpm adminBackend:dev        # Admin 后端（Koa，端口 30033，以 .env 实际为准）
 pnpm adminFront:dev          # Admin 前端（Vite，端口 3300）
 pnpm adminMini:build:h5      # 小程序 H5 构建
 pnpm adminMini:build:weapp   # 小程序微信端构建
@@ -103,8 +103,8 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 | 应用 | 地址 |
 |------|------|
-| Admin 后端 API | http://localhost:3000 |
-| Admin 后端 Swagger | http://localhost:3000/swagger-html |
+| Admin 后端 API | http://localhost:30033（`.env` 默认；`.env.development` = 3279） |
+| Admin 后端 Swagger | http://localhost:30033/swagger-html |
 | Admin 前端（Vite） | http://localhost:3300 |
 | 文件管理后端 | http://localhost:**30999**（默认） |
 | 文件管理前端 | http://localhost:5174 |
@@ -187,12 +187,13 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`，中间件 12 个链在 `app/index.ts`
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：User / Role / Permission / Menu / DataPermission / Resume / Navigation / SystemPage / Decorate / Tool / Upload / Icons / SeoController 等 20 个 Controller
+- 业务域：24 域（含 Share 5 controller / PanCrawl / Cron / AuthWeapp / DataPermission / Decorate / FakeApi / Icons / Log / Menu / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
 - 测试文件：`.test/crossPlatformBackend/{middleware,service,controller,schema,repository,utils}/*.test.ts`
 
 ### 7.2 文件管理后端（fileManagerServer）
 
-- **Koa 2.x** + Sequelize + SQLite（sql.js），包名 `@pkg/file-manager-server`
+- **Koa 2.x** + Sequelize + **MySQL**（`FM_DB_*`，**不是 SQLite/sql.js**），包名 `@pkg/file-manager-server`
+- 路由：`koa-swagger-decorator`（**与 crossPlatformBackend 同构**，不是 koa-router）
 - **严格分层**：Router → Controller → Service → Repository
 - 禁止在 Router/Controller 写 SQL
 - `services/databaseService.ts` 禁止新增业务逻辑
