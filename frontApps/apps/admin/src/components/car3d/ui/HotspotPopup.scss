@@ -7,65 +7,72 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 360px;
-  background: rgba(10, 10, 15, 0.95);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
+  width: 340px;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
   overflow: hidden;
   z-index: 200;
-  animation: popupFadeIn 0.3s ease;
+  animation: popupFadeIn 0.25s ease;
 
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   &__category {
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #0a0a0f;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #000000;
   }
 
   &__close {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
     border: none;
-    border-radius: 6px;
-    color: #ffffff;
+    border-radius: 4px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 12px;
     cursor: pointer;
     transition: all 0.2s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
     }
   }
 
   &__content {
     display: flex;
-    gap: 16px;
-    padding: 20px;
+    gap: 14px;
+    padding: 18px 16px;
   }
 
   &__icon {
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 212, 255, 0.1);
-    border-radius: 12px;
-    font-size: 24px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
     flex-shrink: 0;
+
+    svg {
+      width: 20px;
+      height: 20px;
+      color: rgba(255, 255, 255, 0.5);
+    }
   }
 
   &__info {
@@ -73,15 +80,15 @@
   }
 
   &__title {
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
     color: #ffffff;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   &__description {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
     line-height: 1.6;
   }
 }
@@ -89,7 +96,7 @@
 @keyframes popupFadeIn {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.9);
+    transform: translate(-50%, -50%) scale(0.95);
   }
   to {
     opacity: 1;
