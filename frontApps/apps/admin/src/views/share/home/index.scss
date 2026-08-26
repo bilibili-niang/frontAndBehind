@@ -42,6 +42,38 @@
     }
   }
 
+  // ========== 来源类型 Tab ==========
+  &__tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  &__tab {
+    padding: 8px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(4px);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    &.is-active {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--ice-color-primary-600);
+      font-weight: 600;
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+  }
+
   // ========== 搜索框 ==========
   &__search {
     max-width: 560px;
