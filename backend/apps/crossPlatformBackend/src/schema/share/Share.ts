@@ -27,6 +27,12 @@ export interface ShareAttributes {
   commentCount: number
   viewCount: number
   reportCount: number
+  /** 来源类型：'manual' = 用户手动发布, 'crawl' = 网盘爬取 */
+  sourceType: string
+  /** 关联的爬取任务 ID（仅 sourceType='crawl' 时有值） */
+  taskId: string | null
+  /** 搜索关键词（仅 crawl 来源有值） */
+  searchQuery: string | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -42,7 +48,8 @@ export interface ShareAttributes {
     { fields: ['platform'], name: 'idx_share_platform' },
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
     { fields: ['title'], name: 'idx_share_title' },
-    { fields: ['urlHash'], name: 'idx_share_urlHash' }
+    { fields: ['urlHash'], name: 'idx_share_urlHash' },
+    { fields: ['sourceType', 'taskId'], name: 'idx_share_sourceType_taskId' }
   ]
 })
 export default class Share extends Model<ShareAttributes> implements ShareAttributes {
@@ -61,7 +68,7 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.STRING(200), allowNull: false })
   declare title: string
 
-  @Column({ type: DataType.STRING(500), allowNull: false })
+  @Column({ type: DataType.STRING(1000), allowNull: false })
   declare url: string
 
   /** SHA-256(url) 十六进制，用于应用层查重去重。详见 ENG-002。 */
@@ -69,7 +76,7 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   declare urlHash: string
 
   /** 平台枚举：ALIYUN / QUARK / BAIDU / XUNLEI / PAN_115 / LANZOU / PAN_123 / ONEDRIVE / GOOGLE / OTHER */
-  @Column({ type: DataType.STRING(20), allowNull: false })
+  @Column({ type: DataType.STRING(30), allowNull: false })
   declare platform: string
 
   @Column({ type: DataType.CHAR(32), allowNull: false })
@@ -105,6 +112,18 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare reportCount: number
+
+  /** 来源类型：'manual' = 用户手动发布, 'crawl' = 网盘爬取 */
+  @Column({ type: DataType.STRING(20), allowNull: false, defaultValue: 'manual' })
+  declare sourceType: string
+
+  /** 关联的爬取任务 ID（仅 sourceType='crawl' 时有值） */
+  @Column({ type: DataType.CHAR(32), allowNull: true })
+  declare taskId: string | null
+
+  /** 搜索关键词（仅 crawl 来源有值） */
+  @Column({ type: DataType.STRING(500), allowNull: true })
+  declare searchQuery: string | null
 
   declare createdAt: Date
   declare updatedAt: Date
