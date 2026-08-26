@@ -51,10 +51,8 @@ export default class PanCrawlService {
   }
 
   private async ensureInitialized(): Promise<void> {
-    if (!this.initialized) {
-      await providerConfigService.initialize()
-      this.initialized = true
-    }
+    // 每次都重新加载配置，确保新增的配置能被使用
+    await providerConfigService.initialize()
   }
 
   private async getSearchProvider(providerId?: string): Promise<PanCrawlSearchProvider> {
