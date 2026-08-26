@@ -33,6 +33,8 @@ export interface ShareAttributes {
   taskId: string | null
   /** 搜索关键词（仅 crawl 来源有值） */
   searchQuery: string | null
+  /** 链接来源标记：search_url = 搜索结果URL, search_text = 搜索结果文本 */
+  source: string | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -124,6 +126,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 搜索关键词（仅 crawl 来源有值） */
   @Column({ type: DataType.STRING(500), allowNull: true })
   declare searchQuery: string | null
+
+  /** 链接来源标记：search_url = 搜索结果URL, search_text = 搜索结果文本 */
+  @Column({ type: DataType.STRING(50), allowNull: true })
+  declare source: string | null
 
   declare createdAt: Date
   declare updatedAt: Date

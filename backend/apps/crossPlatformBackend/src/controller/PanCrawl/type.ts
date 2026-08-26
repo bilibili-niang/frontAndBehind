@@ -78,18 +78,18 @@ const TaskItem = z.object({
 })
 
 /**
- * 单条爬取资源信息
+ * 单条爬取资源信息（从 share 表查询）
  */
 const ResourceItem = z.object({
   id: z.string().describe('资源 ID'),
-  taskId: z.string().describe('所属任务 ID'),
-  movieName: z.string().describe('影片/资源名称'),
-  source: z.string().describe('来源：search_url=搜索结果链接，search_text=搜索结果文本提取'),
-  searchQuery: z.string().nullable().describe('触发该结果的搜索关键词'),
-  movieInfo: z.string().nullable().describe('影片附加信息'),
-  panUrl: z.string().describe('网盘分享链接'),
+  taskId: z.string().nullable().describe('所属任务 ID'),
+  title: z.string().describe('资源标题'),
+  url: z.string().describe('网盘分享链接'),
   platform: z.string().describe('网盘平台（quark/baidu/aliyun/115/other）'),
-  urlHash: z.string().describe('链接 SHA-256 哈希（用于去重）'),
+  source: z.string().nullable().describe('来源：search_url=搜索结果链接，search_text=搜索结果文本提取'),
+  searchQuery: z.string().nullable().describe('触发该结果的搜索关键词'),
+  sourceType: z.string().describe('资源来源类型：manual=手动添加，crawl=自动爬取'),
+  status: z.string().describe('状态：online/offline'),
   createdAt: z.string().describe('创建时间（ISO 字符串）'),
   updatedAt: z.string().describe('更新时间（ISO 字符串）')
 })
@@ -146,13 +146,6 @@ export const ResourceListRes = commonResponse({
     current: z.number().int().describe('当前页'),
     size: z.number().int().describe('每页条数')
   })
-})
-
-/**
- * 资源详情响应
- */
-export const ResourceDetailRes = commonResponse({
-  data: ResourceItem
 })
 
 // ===== TypeScript 类型推断 =====

@@ -25,7 +25,6 @@ import ShareLike from '@/schema/share/ShareLike'
 import ShareComment from '@/schema/share/ShareComment'
 import ShareReport from '@/schema/share/ShareReport'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
-import PanCrawlResource from '@/schema/panCrawl/PanCrawlResource'
 import CronJob from '@/schema/cron/CronJob'
 import CronLog from '@/schema/cron/CronLog'
 import CronConfig from '@/schema/cron/CronConfig'
@@ -86,7 +85,6 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareComment,
     ShareReport,
     PanCrawlTask,
-    PanCrawlResource,
     CronJob,
     CronLog,
     CronConfig
