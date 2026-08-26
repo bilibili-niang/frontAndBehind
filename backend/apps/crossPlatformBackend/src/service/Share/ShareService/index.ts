@@ -16,6 +16,7 @@ import {
 } from '@/config/shareEnums'
 import { BusinessError } from '@behind/utils'
 import seq from '@/config/db'
+import { info as logInfo, error as logError } from '@/config/log4j'
 
 export interface CreateShareInput {
   title: string
@@ -25,7 +26,13 @@ export interface CreateShareInput {
   coverImage?: string
   extractCode?: string
   scrapedData?: any
+  sourceType?: 'manual' | 'crawl'
+  taskId?: string
+  searchQuery?: string
 }
+
+/** 来源类型枚举 */
+export type SourceType = 'manual' | 'crawl' | 'all'
 
 export default class ShareService {
   private shareRepo: ShareRepository
@@ -78,18 +85,28 @@ export default class ShareService {
     categoryId?: string
     platform?: string
     status?: number
+    sourceType?: SourceType
   }) {
     const where: any = {
       status: query.status ?? SHARE_STATUS.ONLINE
     }
     if (query.categoryId) where.categoryId = query.categoryId
     if (query.platform) where.platform = query.platform
+
+    // sourceType 筛选：manual / crawl / all（不传或 all 时不筛选）
+    if (query.sourceType && query.sourceType !== 'all') {
+      where.sourceType = query.sourceType
+      logInfo(`[ShareService.list] 按 sourceType=${query.sourceType} 筛选`)
+    }
+
     if (query.keyword?.trim()) {
       where[Op.or] = [
         { title: { [Op.like]: `%${query.keyword.trim()}%` } },
         { description: { [Op.like]: `%${query.keyword.trim()}%` } }
       ]
     }
+
+    logInfo(`[ShareService.list] 查询条件: ${JSON.stringify(where)}`)
 
     return this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
@@ -184,6 +201,73 @@ export default class ShareService {
     if (!share) return
     const current = (share as any).reportCount || 0
     return this.shareRepo.update(id, { reportCount: current + 1 } as any)
+  }
+
+  // ========== 批量导入（PanCrawlResource → Share） ==========
+
+  /**
+   * 批量导入爬取资源到 Share 表
+   * - 自动识别平台
+   * - urlHash 去重
+   * - sourceType='crawl'
+   */
+  async batchImport(userId: string, resources: Array<{
+    title: string
+    url: string
+    categoryId: string
+    description?: string
+    extractCode?: string
+    taskId?: string
+    searchQuery?: string
+  }>) {
+    const result = { imported: 0, skipped: 0, failed: 0, errors: [] as string[] }
+
+    logInfo(`[ShareService.batchImport] 开始批量导入，共 ${resources.length} 条资源`)
+
+    for (const resource of resources) {
+      try {
+        const platform = detectPlatform(resource.url)
+        const urlHash = createHash('sha256').update(resource.url.trim()).digest('hex')
+
+        // 去重检查
+        const ShareModel = seq.models.Share as any
+        const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
+        if (existing) {
+          logInfo(`[ShareService.batchImport] 跳过重复资源: ${resource.url}`)
+          result.skipped++
+          continue
+        }
+
+        // 创建分享记录
+        await this.shareRepo.create({
+          userId,
+          title: resource.title.trim(),
+          url: resource.url.trim(),
+          urlHash,
+          platform,
+          categoryId: resource.categoryId,
+          description: resource.description || null,
+          coverImage: null,
+          extractCode: resource.extractCode || null,
+          scrapedData: null,
+          status: SHARE_STATUS.ONLINE,
+          sourceType: 'crawl',
+          taskId: resource.taskId || null,
+          searchQuery: resource.searchQuery || null
+        } as any)
+
+        result.imported++
+        logInfo(`[ShareService.batchImport] 导入成功: ${resource.title}`)
+      } catch (e: any) {
+        result.failed++
+        const errMsg = e?.message || '导入失败'
+        result.errors.push(`${resource.title}: ${errMsg}`)
+        logError(`[ShareService.batchImport] 导入失败: ${resource.title}, 错误: ${errMsg}`)
+      }
+    }
+
+    logInfo(`[ShareService.batchImport] 导入完成: imported=${result.imported}, skipped=${result.skipped}, failed=${result.failed}`)
+    return result
   }
 }
 

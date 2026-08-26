@@ -3,6 +3,7 @@ import { permissionService } from '@/service/PermissionService'
 import { error } from '@/config/log4j'
 import { getTokenFromHeader, jwtDecrypt as jwtDecryption, ResponseCode } from '@/utils'
 import { JWTPayload } from '@/types'
+import { isDevelopmentEnv } from '@behind/common'
 
 /**
  * 权限元数据键
@@ -13,6 +14,12 @@ export const PERMISSION_METADATA_KEY = Symbol('permission')
  * 角色元数据键
  */
 export const ROLE_METADATA_KEY = Symbol('role')
+
+/** 判断是否为本地请求 */
+const isLocal = (ctx: Context): boolean => {
+  const ip = ctx.ip || ctx.request.ip || ''
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.includes('192.168.') || ip.includes('10.')
+}
 
 /**
  * 权限装饰器
@@ -50,6 +57,13 @@ export function RequireRole(...roles: string[]): MethodDecorator {
 
 export const permissionMust = (...permissions: string[]) => {
   return async (ctx: Context, next: Next) => {
+    // 开发环境 + 本地访问：直接放行
+    if (isDevelopmentEnv() && isLocal(ctx)) {
+      console.log(`[permissionMust] Dev 本地放行: ${ctx.method} ${ctx.path}, 跳过权限: ${permissions.join(', ')}`)
+      await next()
+      return
+    }
+
     const token = getTokenFromHeader(ctx)
     if (!token) {
       ctx.status = 401

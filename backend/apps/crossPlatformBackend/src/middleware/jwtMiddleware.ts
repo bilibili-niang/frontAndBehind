@@ -2,9 +2,16 @@ import { Context, Next } from 'koa'
 import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader, ResponseCode } from '@/utils'
 import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
+import { isDevelopmentEnv } from '@behind/common'
 
 // 需要鉴权的路由占位（如需基于路径开关鉴权可使用）
 export let needAuthRouters: string[] = []
+
+/** 判断是否为本地请求 */
+const isLocal = (ctx: Context): boolean => {
+  const ip = ctx.ip || ctx.request.ip || ''
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.includes('192.168.') || ip.includes('10.')
+}
 
 // 全局中间件：如果请求头中携带了 token，则解密并把用户信息挂到 ctx 上
 // 不强制要求存在 token（由路由级 jwtMust 进行强校验）
@@ -39,6 +46,7 @@ const unauthorized = (ctx: Context, msg: string) => {
 
 // 路由级强鉴权：必须携带有效 token，且用户存在
 // 优先复用全局 jwtMiddleware 已解析的结果，避免重复解密和查库
+// 开发环境 + 本地访问时自动放行（使用 admin 用户）
 export const jwtMust = async (ctx: Context, next: Next) => {
   const existingUser = (ctx as KoaContextWithUser).user
   const existingDecode = (ctx as KoaContextWithUser).decode
@@ -47,6 +55,23 @@ export const jwtMust = async (ctx: Context, next: Next) => {
     ctx.state.user = existingUser
     await next()
     return
+  }
+
+  // 开发环境 + 本地访问：自动使用 admin 用户放行
+  if (isDevelopmentEnv() && isLocal(ctx)) {
+    try {
+      const adminUser = await User.findOne({ where: { userName: 'admin' }, raw: true })
+      if (adminUser) {
+        ;(ctx as KoaContextWithUser).user = adminUser
+        ;(ctx as KoaContextWithUser).decode = { id: (adminUser as any).id }
+        ctx.state.user = adminUser
+        console.log(`[jwtMust] Dev 本地放行: ${ctx.method} ${ctx.path}`)
+        await next()
+        return
+      }
+    } catch (e) {
+      // 查询失败则继续正常鉴权流程
+    }
   }
 
   const token = getTokenFromHeader(ctx)

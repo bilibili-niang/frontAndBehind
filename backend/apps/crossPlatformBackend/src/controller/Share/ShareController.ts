@@ -17,26 +17,29 @@ import { permissionMust } from '@/middleware/permission'
 import { shareCreateRateLimit } from '@/middleware/rateLimit/shareCreateRateLimit'
 import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
+import { info as logInfo } from '@/config/log4j'
 
 class ShareController {
   /** 列表（公开） */
   @routeConfig({
     method: 'get',
     path: '/share/list',
-    summary: '分享列表（公开浏览，按状态/分类/平台/关键词筛选）',
+    summary: '分享列表（公开浏览，按状态/分类/平台/关键词/来源类型筛选）',
     tags: ['资源分享']
   })
   @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
   async list(ctx: Context) {
     try {
       const q = ctx.query as any
+      logInfo(`[ShareController.list] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
         current: Number(q.current || q.page || 1),
         size: Number(q.size || 20),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
-        status: q.status ? Number(q.status) : SHARE_STATUS.ONLINE
+        status: q.status ? Number(q.status) : SHARE_STATUS.ONLINE,
+        sourceType: q.sourceType || 'all'
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
@@ -224,20 +227,22 @@ class ShareController {
   @routeConfig({
     method: 'get',
     path: '/admin/share/list',
-    summary: '后台分享管理列表（全量含已下架）',
+    summary: '后台分享管理列表（全量含已下架，支持来源类型筛选）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, permissionMust('share:manage')])
   async adminList(ctx: Context) {
     try {
       const q = ctx.query as any
+      logInfo(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
         current: Number(q.current || 1),
         size: Number(q.size || 20),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
-        status: q.status !== undefined ? Number(q.status) : undefined
+        status: q.status !== undefined ? Number(q.status) : undefined,
+        sourceType: q.sourceType || 'all'
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e: unknown) {
@@ -435,6 +440,38 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除标签成功', data: res })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除标签失败', data: null })
+    }
+  }
+
+  // ========== 批量导入（PanCrawlResource → Share） ==========
+
+  @routeConfig({
+    method: 'post',
+    path: '/share/batch-import',
+    summary: '批量导入爬取资源到分享表',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust])
+  @body(z.object({
+    resources: z.array(z.object({
+      title: z.string().nonempty(),
+      url: z.string().nonempty(),
+      categoryId: z.string().nonempty(),
+      description: z.string().optional(),
+      extractCode: z.string().optional(),
+      taskId: z.string().optional(),
+      searchQuery: z.string().optional()
+    })).nonempty()
+  }))
+  async batchImport(ctx: Context) {
+    try {
+      const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
+      const data = ctx.parsed?.body as any
+      logInfo(`[ShareController.batchImport] 用户 ${userId} 请求批量导入 ${data.resources.length} 条资源`)
+      const result = await shareService.batchImport(userId, data.resources)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量导入完成', data: result })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量导入失败', data: null })
     }
   }
 }
