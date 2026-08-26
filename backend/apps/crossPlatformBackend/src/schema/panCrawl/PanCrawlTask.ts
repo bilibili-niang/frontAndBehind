@@ -16,6 +16,7 @@ export interface PanCrawlTaskAttributes {
   panLinkCount: number
   remark: string | null
   errorMessage: string | null
+  providerId: string | null  // 新增：使用的搜索提供者ID
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -81,6 +82,9 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
 
   @Column({ type: DataType.TEXT, allowNull: true })
   declare errorMessage: string | null
+
+  @Column({ type: DataType.STRING(50), allowNull: true })
+  declare providerId: string | null
 
   @Column({ type: DataType.CHAR(32), allowNull: false })
   declare createdBy: string

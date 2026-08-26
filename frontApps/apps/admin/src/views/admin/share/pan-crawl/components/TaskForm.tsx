@@ -1,6 +1,7 @@
-import { defineComponent, ref } from 'vue'
-import { Button, Input, message } from '@pkg/ui'
+import { defineComponent, ref, onMounted } from 'vue'
+import { Button, Input, Select, message } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
+import { getDefaultSearchProvider, listSearchProviders, type SearchProviderConfig } from '@/api/pan-crawl/search-provider'
 
 export default defineComponent({
   name: 'TaskForm',
@@ -12,6 +13,28 @@ export default defineComponent({
     const pageLimit = ref<number | undefined>(3)
     const searchSuffix = ref('4K 夸克网盘 百度网盘 阿里云盘')
     const remark = ref('')
+    const providerId = ref<string | undefined>(undefined)
+    const providers = ref<SearchProviderConfig[]>([])
+    const defaultProvider = ref<SearchProviderConfig | null>(null)
+
+    const fetchProviders = async () => {
+      try {
+        const [providersRes, defaultRes] = await Promise.all([
+          listSearchProviders(),
+          getDefaultSearchProvider()
+        ])
+        if (providersRes?.isSuccess()) {
+          providers.value = (providersRes.getData() || []).filter(p => p.isEnabled)
+        }
+        if (defaultRes?.isSuccess()) {
+          defaultProvider.value = defaultRes.getData() || null
+        }
+      } catch (error) {
+        console.error('获取搜索提供者失败:', error)
+      }
+    }
+
+    onMounted(fetchProviders)
 
     const handleSubmit = async () => {
       const payload: any = {
@@ -19,7 +42,8 @@ export default defineComponent({
         searchSuffix: searchSuffix.value.trim() || undefined,
         remark: remark.value.trim() || undefined,
         keywordLimit: keywordLimit.value,
-        pageLimit: pageLimit.value
+        pageLimit: pageLimit.value,
+        providerId: providerId.value || undefined
       }
 
       if (mode.value === 'manual') {
@@ -86,6 +110,24 @@ export default defineComponent({
           <label>
             <span>备注</span>
             <Input v-model={remark.value} placeholder="可选" />
+          </label>
+        </div>
+
+        <div class="pan-crawl-form-grid">
+          <label>
+            <span>搜索接口</span>
+            <Select
+              v-model={providerId.value}
+              placeholder={defaultProvider.value ? `默认: ${defaultProvider.value.name}` : '使用系统默认'}
+              allowClear
+            >
+              {providers.value.map(provider => (
+                <Select.Option key={provider.id} value={provider.id}>
+                  {provider.name} ({provider.type === 'serpapi' ? 'SerpAPI' : '博查API'})
+                  {provider.isDefault ? ' - 默认' : ''}
+                </Select.Option>
+              ))}
+            </Select>
           </label>
         </div>
 

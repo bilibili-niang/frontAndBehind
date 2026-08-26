@@ -62,6 +62,7 @@ export interface CreatePanCrawlTaskParams {
   enableAutoKeyword?: boolean
   searchSuffix?: string
   remark?: string
+  providerId?: string  // 可选，指定使用哪个搜索提供者
 }
 
 export interface TaskListParams extends Partial<RequestPagination> {
