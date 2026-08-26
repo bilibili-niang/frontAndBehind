@@ -76,7 +76,7 @@
 
   // ========== 搜索框 ==========
   &__search {
-    max-width: 560px;
+    max-width: 640px;
     margin: 0 auto;
     display: flex;
     gap: 8px;
@@ -97,6 +97,21 @@
       &::placeholder {
         color: rgba(0, 0, 0, 0.45);
       }
+
+      &:focus {
+        outline: none;
+        background: #fff;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      }
+    }
+
+    .share-home__platform-select {
+      width: 140px;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 
       &:focus {
         outline: none;
