@@ -80,7 +80,11 @@ export default defineComponent({
           } else {
             message.error(data?.message || '测试失败')
           }
+        } else {
+          message.error('测试请求失败')
         }
+      } catch (e: any) {
+        message.error(e?.message || '测试失败')
       } finally {
         testingId.value = null
       }
