@@ -442,38 +442,6 @@ class ShareController {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除标签失败', data: null })
     }
   }
-
-  // ========== 批量导入（PanCrawlResource → Share） ==========
-
-  @routeConfig({
-    method: 'post',
-    path: '/share/batch-import',
-    summary: '批量导入爬取资源到分享表',
-    tags: ['资源分享']
-  })
-  @middlewares([jwtMust])
-  @body(z.object({
-    resources: z.array(z.object({
-      title: z.string().nonempty(),
-      url: z.string().nonempty(),
-      categoryId: z.string().nonempty(),
-      description: z.string().optional(),
-      extractCode: z.string().optional(),
-      taskId: z.string().optional(),
-      searchQuery: z.string().optional()
-    })).nonempty()
-  }))
-  async batchImport(ctx: Context) {
-    try {
-      const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id
-      const data = ctx.parsed?.body as any
-      logInfo(`[ShareController.batchImport] 用户 ${userId} 请求批量导入 ${data.resources.length} 条资源`)
-      const result = await shareService.batchImport(userId, data.resources)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量导入完成', data: result })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量导入失败', data: null })
-    }
-  }
 }
 
 export { ShareController }
