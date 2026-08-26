@@ -117,7 +117,8 @@ export default defineComponent({
           <label>
             <span>搜索接口</span>
             <Select
-              v-model={providerId.value}
+              value={providerId.value}
+              onChange={(val: string) => { providerId.value = val }}
               placeholder={defaultProvider.value ? `默认: ${defaultProvider.value.name}` : '使用系统默认'}
               allowClear
               options={providers.value.map(provider => ({
