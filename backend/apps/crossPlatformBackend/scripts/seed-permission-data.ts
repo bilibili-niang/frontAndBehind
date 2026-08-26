@@ -113,8 +113,11 @@ const PERMISSION_DEFINITIONS: Array<{
 
   // 资源分享模块
   { name: 'share:manage', displayName: '分享管理', type: 'menu', resource: 'share', action: 'permission', sort: 50 },
-  { name: 'share:create', displayName: '发布分享', type: 'button', resource: 'share', action: 'create', sort: 51 }
-]  
+  { name: 'share:create', displayName: '发布分享', type: 'button', resource: 'share', action: 'create', sort: 51 },
+
+  // 定时任务模块
+  { name: 'cron:manage', displayName: '定时任务管理', type: 'menu', resource: 'cron', action: 'permission', sort: 52 }
+]
 
 /**
  * 角色配置

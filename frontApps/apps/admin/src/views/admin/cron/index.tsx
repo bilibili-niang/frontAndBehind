@@ -1,0 +1,263 @@
+/**
+ * 定时任务管理页
+ *
+ * 列表：useSearchTable（筛选：名称/类型/状态）+ useTableAction（查看/编辑/启停/执行/删除）
+ * 表单与详情：components/JobForm、components/JobDetail 弹层
+ * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3.1
+ */
+import { defineComponent, onMounted, ref } from 'vue'
+import { Button, Tag, message, Modal } from '@pkg/ui'
+import { useSearchTable, useTableAction } from '@pkg/core'
+import {
+  listCronJobs,
+  startCronJob,
+  stopCronJob,
+  executeCronJob,
+  deleteCronJob,
+  getCronJobTypes,
+  type CronJob,
+  type JobType
+} from '@/api/cron'
+import JobForm from './components/JobForm'
+import JobDetail from './components/JobDetail'
+import type { RouteMeta } from '@/router/routeMeta'
+import './index.scss'
+
+export const routeMeta: RouteMeta = {
+  title: '定时任务',
+  icon: 'Clock',
+  order: 3,
+  requiresAuth: true,
+  permission: 'cron:manage'
+}
+
+const STATUS_LABEL: Record<string, { label: string; color: string }> = {
+  idle: { label: '空闲', color: 'green' },
+  running: { label: '运行中', color: 'blue' },
+  paused: { label: '已暂停', color: 'orange' },
+  error: { label: '异常', color: 'red' }
+}
+
+export default defineComponent({
+  name: 'CronJobList',
+  setup() {
+    const jobTypes = ref<JobType[]>([])
+    const showForm = ref(false)
+    const showDetail = ref(false)
+    const currentJob = ref<CronJob | null>(null)
+
+    onMounted(async () => {
+      const res = await getCronJobTypes()
+      jobTypes.value = res.data || []
+    })
+
+    const refresh = () => {
+      void tableRefresh()
+    }
+
+    const handleStart = async (record: CronJob) => {
+      await startCronJob(record.id)
+      refresh()
+    }
+
+    const handleStop = async (record: CronJob) => {
+      await stopCronJob(record.id)
+      refresh()
+    }
+
+    const handleExecute = async (record: CronJob) => {
+      const res = await executeCronJob(record.id)
+      if (res.data?.logId === '') {
+        message.info('任务正在执行中，本次触发已跳过')
+      }
+      refresh()
+    }
+
+    const handleDelete = (record: CronJob) => {
+      Modal.confirm({
+        title: '确认删除',
+        content: `确定要删除任务「${record.name}」吗？删除后将停止调度。`,
+        onOk: async () => {
+          await deleteCronJob(record.id)
+          refresh()
+        }
+      })
+    }
+
+    const handleEdit = (record: CronJob) => {
+      currentJob.value = record
+      showForm.value = true
+    }
+
+    const handleView = (record: CronJob) => {
+      currentJob.value = record
+      showDetail.value = true
+    }
+
+    const { Table, refresh: tableRefresh } = useSearchTable({
+      key: 'cron-job-list',
+      title: '定时任务',
+      className: 'cron-job-list',
+      requestURL: '/api/cron/jobs',
+      toolbar: (
+        <Button
+          type="primary"
+          onClick={() => {
+            currentJob.value = null
+            showForm.value = true
+          }}
+        >
+          + 新建任务
+        </Button>
+      ),
+      filter: {
+        list: [
+          { key: 'keyword', label: '任务名称', type: 'input', fixed: false, flex: 4 },
+          {
+            key: 'type',
+            label: '任务类型',
+            type: 'select',
+            fixed: false,
+            flex: 2,
+            config: {
+              options: [
+                { value: '', label: '全部' },
+                { value: 'panCrawl', label: '网盘爬取' },
+                { value: 'seoPush', label: 'SEO 推送' },
+                { value: 'dataClean', label: '数据清理' },
+                { value: 'shareMaintain', label: 'Share 维护' }
+              ]
+            }
+          },
+          {
+            key: 'status',
+            label: '状态',
+            type: 'select',
+            fixed: false,
+            flex: 2,
+            config: {
+              options: [
+                { value: '', label: '全部' },
+                { value: 'idle', label: '空闲' },
+                { value: 'running', label: '运行中' },
+                { value: 'paused', label: '已暂停' },
+                { value: 'error', label: '异常' }
+              ]
+            }
+          }
+        ]
+      },
+      onInterceptRequest: (params: any) => ({
+        current: params.current,
+        size: params.size,
+        keyword: params.keyword,
+        type: params.type || undefined,
+        status: params.status || undefined
+      }),
+      table: {
+        columns: [
+          { dataIndex: 'name', title: '任务名称', minWidth: 180 },
+          {
+            dataIndex: 'type',
+            title: '类型',
+            width: 110,
+            customRender: ({ record }: any) => {
+              const jt = jobTypes.value.find(t => t.type === record.type)
+              return jt?.name || record.type
+            }
+          },
+          {
+            dataIndex: 'schedule',
+            title: '调度规则',
+            width: 160,
+            customRender: ({ record }: any) => {
+              if (record.scheduleType === 'cron') return record.schedule || '-'
+              if (record.scheduleType === 'interval') {
+                const unitLabel: Record<string, string> = { minute: '分钟', hour: '小时', day: '天' }
+                return `每 ${record.intervalValue} ${unitLabel[record.intervalUnit] || record.intervalUnit}`
+              }
+              return `${record.schedule || ''}（单次）`
+            }
+          },
+          {
+            dataIndex: 'status',
+            title: '状态',
+            width: 90,
+            customRender: ({ text }: any) => {
+              const conf = STATUS_LABEL[text] || { label: text, color: 'default' }
+              return <Tag color={conf.color}>{conf.label}</Tag>
+            }
+          },
+          {
+            dataIndex: 'nextRunAt',
+            title: '下次执行',
+            width: 160,
+            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+          },
+          {
+            dataIndex: 'lastRunAt',
+            title: '上次执行',
+            width: 160,
+            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+          },
+          {
+            dataIndex: 'successRate',
+            title: '成功率',
+            width: 90,
+            customRender: ({ record }: any) => {
+              if (!record.runCount) return '-'
+              return `${((record.successCount / record.runCount) * 100).toFixed(1)}%`
+            }
+          },
+          {
+            dataIndex: 'actions',
+            title: '操作',
+            width: 260,
+            fixed: 'right',
+            customRender: ({ record }: any) =>
+              useTableAction({
+                list: [
+                  { title: '日志', type: 'default', onClick: () => handleView(record) },
+                  { title: '编辑', type: 'default', onClick: () => handleEdit(record) },
+                  record.enabled
+                    ? { title: '停止', type: 'danger', onClick: () => handleStop(record) }
+                    : { title: '启动', type: 'default', onClick: () => handleStart(record) },
+                  { title: '执行', type: 'default', onClick: () => handleExecute(record) },
+                  { title: '删除', type: 'danger', onClick: () => handleDelete(record) }
+                ]
+              })
+          }
+        ]
+      }
+    } as any)
+
+    return () => (
+      <div class="cron-job-list">
+        <Table />
+
+        {showForm.value && (
+          <JobForm
+            job={currentJob.value}
+            jobTypes={jobTypes.value}
+            onClose={(changed?: boolean) => {
+              showForm.value = false
+              currentJob.value = null
+              if (changed) refresh()
+            }}
+          />
+        )}
+
+        {showDetail.value && currentJob.value && (
+          <JobDetail
+            jobId={currentJob.value.id}
+            onClose={() => {
+              showDetail.value = false
+              currentJob.value = null
+              refresh()
+            }}
+          />
+        )}
+      </div>
+    )
+  }
+})

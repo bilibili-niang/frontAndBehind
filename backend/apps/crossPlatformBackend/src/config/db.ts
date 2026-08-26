@@ -26,6 +26,9 @@ import ShareComment from '@/schema/share/ShareComment'
 import ShareReport from '@/schema/share/ShareReport'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import PanCrawlResource from '@/schema/panCrawl/PanCrawlResource'
+import CronJob from '@/schema/cron/CronJob'
+import CronLog from '@/schema/cron/CronLog'
+import CronConfig from '@/schema/cron/CronConfig'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -83,7 +86,10 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareComment,
     ShareReport,
     PanCrawlTask,
-    PanCrawlResource
+    PanCrawlResource,
+    CronJob,
+    CronLog,
+    CronConfig
   ],
   pool: {
     max: 5,
