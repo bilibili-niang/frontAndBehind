@@ -109,7 +109,7 @@ export default defineComponent({
             <LandingHeader />
             <Empty
               description="分享不存在或已下架"
-              style={{ padding: '120px 0' }}
+              class="share-detail__loading"
             >
               <Button type="primary" onClick={() => router.push('/share/home')}>
                 返回资源广场
@@ -126,7 +126,7 @@ export default defineComponent({
         <div class="share-detail share-detail--pure">
           <LandingHeader />
           <div class="share-detail__hero">
-            <Button onClick={() => router.back()} class="share-detail__back">← 返回</Button>
+            <Button onClick={() => router.back()} class="share-detail__back">返回资源广场</Button>
           </div>
 
           <div class="share-detail__main">
