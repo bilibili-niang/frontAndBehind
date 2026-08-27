@@ -164,6 +164,19 @@
   font-weight: 600;
 }
 
+/* 链接健康状态 */
+.share-detail__link-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: clamp(16px, 2vw, 24px);
+}
+
+.share-detail__link-checked {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
 /* 简介 */
 .share-detail__overview {
   color: var(--color-text-secondary);

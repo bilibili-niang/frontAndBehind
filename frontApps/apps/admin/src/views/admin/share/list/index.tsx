@@ -6,10 +6,10 @@
  */
 
 import { defineComponent } from 'vue'
-import { Tag } from '@pkg/ui'
+import { Tag, message } from '@pkg/ui'
 import { useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
-import { adminRemoveShare, adminRestoreShare } from '@/api/share'
+import { adminRemoveShare, adminRestoreShare, adminLinkCheck } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 
 export const routeMeta: RouteMeta = {
@@ -31,6 +31,21 @@ const SOURCE_TYPE_LABEL: Record<string, { label: string; color: string }> = {
   crawl: { label: '爬取', color: 'purple' }
 }
 
+/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
+const LINK_STATUS = {
+  UNCHECKED: 0,
+  VALID: 1,
+  INVALID: 2,
+  ERROR: 3
+} as const
+
+const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
+  [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },
+  [LINK_STATUS.VALID]: { label: '有效', color: 'green' },
+  [LINK_STATUS.INVALID]: { label: '失效', color: 'red' },
+  [LINK_STATUS.ERROR]: { label: '异常', color: 'orange' }
+}
+
 export default defineComponent({
   name: 'AdminShareList',
   setup() {
@@ -46,11 +61,46 @@ export default defineComponent({
       refresh()
     }
 
+    const handleLinkCheck = async (record: any) => {
+      try {
+        const res = await adminLinkCheck({ ids: [record.id] })
+        if (res?.data) {
+          const { valid, invalid, error } = res.data
+          message.success(`检测完成：有效 ${valid} / 失效 ${invalid} / 异常 ${error}`)
+          refresh()
+        }
+      } catch {
+        message.error('检测失败')
+      }
+    }
+
+    const handleBatchLinkCheck = async () => {
+      try {
+        const res = await adminLinkCheck({ scope: 'pending', limit: 20 })
+        if (res?.data) {
+          const { total, valid, invalid, error } = res.data
+          message.success(`检测完成：有效 ${valid} / 失效 ${invalid} / 异常 ${error}，共 ${total} 条`)
+          refresh()
+        }
+      } catch {
+        message.error('批量检测失败')
+      }
+    }
+
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-list',
       title: '分享管理',
       className: 'admin-share-list',
       requestURL: '/api/admin/share/list',
+      toolbar: {
+        list: [
+          {
+            title: '批量检测链接',
+            type: 'default',
+            onClick: handleBatchLinkCheck
+          }
+        ]
+      },
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: false, flex: 4 },
@@ -85,6 +135,21 @@ export default defineComponent({
             }
           },
           {
+            key: 'linkStatus',
+            label: '链接状态',
+            type: 'select',
+            fixed: false,
+            flex: 2,
+            config: {
+              options: [
+                { value: 0, label: '未检测' },
+                { value: 1, label: '有效' },
+                { value: 2, label: '失效' },
+                { value: 3, label: '异常' }
+              ]
+            }
+          },
+          {
             key: 'sourceType',
             label: '来源类型',
             type: 'select',
@@ -106,6 +171,7 @@ export default defineComponent({
         keyword: params.keyword,
         platform: params.platform,
         status: params.status !== undefined ? Number(params.status) : undefined,
+        linkStatus: params.linkStatus !== undefined ? Number(params.linkStatus) : undefined,
         sourceType: params.sourceType || 'all'
       }),
       table: {
@@ -143,6 +209,15 @@ export default defineComponent({
             }
           },
           {
+            dataIndex: 'linkStatus',
+            title: '链接状态',
+            width: 100,
+            customRender: ({ text }: any) => {
+              const conf = LINK_STATUS_LABEL[text as number]
+              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
+            }
+          },
+          {
             dataIndex: 'createdAt',
             title: '发布时间',
             width: 160,
@@ -151,11 +226,12 @@ export default defineComponent({
           {
             dataIndex: 'actions',
             title: '操作',
-            width: 120,
+            width: 160,
             fixed: 'right',
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
+                  { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
                   record.status === 0
                     ? { title: '下架', type: 'danger', onClick: () => handleRemove(record) }
                     : { title: '恢复', type: 'default', onClick: () => handleRestore(record) }

@@ -16,7 +16,7 @@ import { ensureDirSync } from '@behind/common'
 
 const uploadDir = path.join(__dirname, '../upload')
 ensureDirSync(uploadDir)
-import { error, trace } from '@/config/log4j'
+import { error, trace, logIllegalRequest, ILLEGAL_ROUTE_WHITELIST } from '@/config/log4j'
 import { formatError } from '@behind/utils'
 import { ctxBody, ResponseCode } from '@/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
@@ -187,6 +187,20 @@ app
   .use((ctx) => {
     if (ctx.body !== undefined && ctx.status !== 404) {
       return
+    }
+    // 未匹配任何路由 → 非白名单路径落库 illegal_request（取代原日志副作用机制）
+    if (!ILLEGAL_ROUTE_WHITELIST.some(reg => reg.test(ctx.path))) {
+      logIllegalRequest({
+        ip: ctx.ip,
+        method: ctx.method,
+        path: ctx.path,
+        statusCode: 404,
+        level: 'warn',
+        reason: 'no route matched',
+        headers: ctx.headers,
+        payload: ctx.request.body ?? ctx.query,
+        userAgent: ctx.headers['user-agent'] as string
+      })
     }
     trace('未知url ' + ctx.request.url, {
       ip: ctx.ip,
