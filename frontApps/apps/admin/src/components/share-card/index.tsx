@@ -35,6 +35,14 @@ const PLATFORM_LABELS: Record<string, string> = {
   OTHER: '其他'
 }
 
+/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
+const LINK_STATUS = {
+  UNCHECKED: 0,
+  VALID: 1,
+  INVALID: 2,
+  ERROR: 3
+} as const
+
 export default defineComponent({
   name: 'ShareCard',
   props: {
@@ -44,6 +52,8 @@ export default defineComponent({
         title: string
         platform: string
         viewCount: number
+        /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常 */
+        linkStatus?: number
       }>,
       required: true
     },
@@ -54,14 +64,29 @@ export default defineComponent({
       const item = props.item
       const platformClass = PLATFORM_CLASSES[item.platform] || 'share-card__platform--other'
       const platformLabel = PLATFORM_LABELS[item.platform] || item.platform
+      const isInvalid = item.linkStatus === LINK_STATUS.INVALID
+      const isError = item.linkStatus === LINK_STATUS.ERROR
 
       return (
-        <div class="share-card" onClick={() => props.onClick?.(item.id)}>
+        <div
+          class={{
+            'share-card': true,
+            'share-card--invalid': isInvalid,
+            'share-card--error': isError
+          }}
+          onClick={() => props.onClick?.(item.id)}
+        >
           <div class="share-card__cover">
             <div class="share-card__cover-placeholder">暂无封面</div>
             <Tag class={`share-card__platform ${platformClass}`}>
               {platformLabel}
             </Tag>
+            {isInvalid && (
+              <span class="share-card__link-badge share-card__link-badge--invalid">已失效</span>
+            )}
+            {isError && (
+              <span class="share-card__link-badge share-card__link-badge--error">检测异常</span>
+            )}
           </div>
           <div class="share-card__body">
             <h3 class="share-card__title">{item.title}</h3>

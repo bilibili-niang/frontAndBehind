@@ -5,12 +5,27 @@
  */
 
 import { computed, defineComponent, onMounted, ref } from 'vue'
-import { Button, message, Input, Spin, Empty } from '@pkg/ui'
+import { Button, message, Input, Spin, Empty, Tag } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
+
+/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
+const LINK_STATUS = {
+  UNCHECKED: 0,
+  VALID: 1,
+  INVALID: 2,
+  ERROR: 3
+} as const
+
+const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
+  [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },
+  [LINK_STATUS.VALID]: { label: '链接有效', color: 'green' },
+  [LINK_STATUS.INVALID]: { label: '链接已失效', color: 'red' },
+  [LINK_STATUS.ERROR]: { label: '检测异常', color: 'orange' }
+}
 
 export const routeMeta: RouteMeta = {
   title: '分享详情',
@@ -92,6 +107,18 @@ export default defineComponent({
           <div class="share-detail__main">
             <div class="share-detail__info">
               <h1>{s.title}</h1>
+              {s.linkStatus !== undefined && s.linkStatus !== LINK_STATUS.UNCHECKED && (
+                <div class="share-detail__link-status">
+                  <Tag color={LINK_STATUS_LABEL[s.linkStatus]?.color || 'default'}>
+                    {LINK_STATUS_LABEL[s.linkStatus]?.label || '未知状态'}
+                  </Tag>
+                  {s.linkCheckedAt && (
+                    <span class="share-detail__link-checked">
+                      检测于 {new Date(s.linkCheckedAt).toLocaleString('zh-CN')}
+                    </span>
+                  )}
+                </div>
+              )}
 
               <div class="share-detail__panel">
                 <div class="share-detail__url-row">
