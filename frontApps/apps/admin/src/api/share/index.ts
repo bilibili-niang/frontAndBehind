@@ -19,31 +19,11 @@ export interface ShareItem {
   url: string
   platform: string
   categoryId: string
-  description: string | null
-  coverImage: string | null
   extractCode: string | null
-  scrapedData: ScrapedData | null
   status: number
   viewCount: number
   createdAt: string
   updatedAt: string
-}
-
-export interface ScrapedData {
-  tmdbId?: number
-  mediaType?: 'movie' | 'tv'
-  title?: string
-  originalTitle?: string
-  poster?: string
-  backdrop?: string
-  score?: number
-  year?: number
-  runtime?: number
-  cast?: string[]
-  director?: string
-  overview?: string
-  genres?: string[]
-  releaseDate?: string
 }
 
 export interface ShareCategory {
@@ -60,7 +40,6 @@ export interface ListParams extends Partial<RequestPagination> {
   categoryId?: string
   platform?: string
   status?: number
-  sourceType?: 'manual' | 'crawl' | 'all'
 }
 
 // ============ C 端公开 API ============
@@ -70,26 +49,6 @@ export const listShares = (params: ListParams): ResponseBody<PaginationData<Shar
 
 export const getShareDetail = (id: string): ResponseBody<ShareItem> =>
   reqResolve(request.get(`/api/share/detail/${id}`)).reqToast({ showSuccess: false })
-
-export const createShare = (data: Partial<ShareItem>): ResponseBody<ShareItem> =>
-  reqResolve(request.post('/api/share/create', data)).reqToast({ successMsg: '发布成功' })
-
-export const updateShare = (id: string, data: Partial<ShareItem>): ResponseBody<any> =>
-  reqResolve(request.put(`/api/share/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
-
-export const removeShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/api/share/remove/${id}`)).reqToast({ successMsg: '已下架' })
-
-export const restoreShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.post(`/api/share/restore/${id}`)).reqToast({ successMsg: '已重新上架' })
-
-export const myPublish = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/api/share/my-publish', { params })).reqToast({ showSuccess: false })
-
-// ============ TMDB 搜刮 ============
-
-export const scrapeShare = (title: string, year?: number): ResponseBody<ScrapedData | null> =>
-  reqResolve(request.post('/api/share/scrape', { title, year })).reqToast({ showSuccess: false })
 
 // ============ 分类 ============
 

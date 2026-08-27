@@ -2,13 +2,13 @@
  * Share Pinia Store - 分享全局状态
  *
  * Story: 2.1-2.5 + 3.1-3.4
+ * 资源管理收敛为纯爬取管线（2026-08-27）：发布线 action 已移除，仅保留浏览/分类
  */
 
 import { defineStore } from 'pinia'
 import {
-  listShares, getShareDetail, createShare, updateShare, removeShare, restoreShare,
-  myPublish, scrapeShare, listCategories,
-  type ShareItem, type ScrapedData, type ShareCategory, type ListParams
+  listShares, getShareDetail, listCategories,
+  type ShareItem, type ShareCategory, type ListParams
 } from '@/api/share'
 
 interface ShareState {
@@ -18,7 +18,6 @@ interface ShareState {
   size: number
   detail: ShareItem | null
   categories: ShareCategory[]
-  myPublishList: ShareItem[]
   loading: boolean
 }
 
@@ -30,7 +29,6 @@ export const useShareStore = defineStore('share', {
     size: 20,
     detail: null,
     categories: [],
-    myPublishList: [],
     loading: false
   }),
 
@@ -68,41 +66,6 @@ export const useShareStore = defineStore('share', {
         const data = res.getData()
         this.categories = data || []
       }
-    },
-
-    async submitCreate(data: Partial<ShareItem>) {
-      return createShare(data)
-    },
-
-    async submitUpdate(id: string, data: Partial<ShareItem>) {
-      return updateShare(id, data)
-    },
-
-    async submitRemove(id: string) {
-      return removeShare(id)
-    },
-
-    async submitRestore(id: string) {
-      return restoreShare(id)
-    },
-
-    async fetchMyPublish(params: ListParams = {}) {
-      const res = await myPublish({ current: 1, size: 50, ...params })
-      if (res?.isSuccess()) {
-        const data = res.getData()
-        this.myPublishList = data?.records || []
-        return data
-      }
-      return null
-    },
-
-    async submitScrape(title: string, year?: number): Promise<ScrapedData | null> {
-      const res = await scrapeShare(title, year)
-      if (res?.isSuccess()) {
-        const data = res.getData()
-        return data as any
-      }
-      return null
     }
   }
 })

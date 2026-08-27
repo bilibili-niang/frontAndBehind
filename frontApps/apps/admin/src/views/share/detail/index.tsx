@@ -81,8 +81,6 @@ export default defineComponent({
         )
       }
       const s = detail.value
-      const scraped = s.scrapedData
-      const poster = s.coverImage || scraped?.poster
 
       return (
         <div class="share-detail share-detail--pure">
@@ -92,31 +90,8 @@ export default defineComponent({
           </div>
 
           <div class="share-detail__main">
-            <div class="share-detail__poster">
-              {poster
-                ? <img src={poster} alt={s.title} />
-                : <div class="share-detail__poster-placeholder">暂无封面</div>}
-            </div>
-
             <div class="share-detail__info">
               <h1>{s.title}</h1>
-              {scraped && (
-                <div class="share-detail__meta">
-                  {scraped.score && <span class="share-detail__score">⭐ {scraped.score.toFixed(1)}</span>}
-                  {scraped.year && <span>{scraped.year}</span>}
-                  {scraped.runtime && <span>{scraped.runtime} 分钟</span>}
-                  {scraped.genres?.length && <span>{scraped.genres.join(' / ')}</span>}
-                </div>
-              )}
-
-              {scraped?.overview && <p class="share-detail__overview">{scraped.overview}</p>}
-
-              {scraped?.cast?.length && (
-                <div class="share-detail__cast">
-                  <strong>演员：</strong>
-                  {scraped.cast.join(' / ')}
-                </div>
-              )}
 
               <div class="share-detail__panel">
                 <div class="share-detail__url-row">
