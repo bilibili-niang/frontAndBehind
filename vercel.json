@@ -7,7 +7,7 @@
     }
   },
   "buildCommand": "pnpm --filter @pkg/admin adminFront:build",
-  "outputDirectory": "frontApps/apps/admin/dist",
+  "outputDirectory": "dist",
   "installCommand": "pnpm config set registry https://registry.npmjs.org/ && pnpm install --frozen-lockfile",
   "framework": null,
   "rewrites": [
