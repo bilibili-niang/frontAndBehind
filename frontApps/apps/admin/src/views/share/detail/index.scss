@@ -232,67 +232,10 @@
   }
 }
 
-/* 操作按钮 */
-.share-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-md);
-  margin: clamp(24px, 3vw, 48px) 0;
-}
-
-/* 评论区域 */
-.share-detail__comments {
-  h3 {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--color-text-base);
-    margin: 0 0 clamp(16px, 2vw, 24px);
-    padding-bottom: 12px;
-    border-bottom: 3px dotted var(--ice-color-primary);
-  }
-}
-
-.share-detail__comment-input {
-  display: flex;
-  gap: var(--spacing-md);
-  margin-top: clamp(16px, 2vw, 24px);
-  padding: var(--ice-spacing-sm);
-  border: 2px dashed var(--color-border-base);
-  border-radius: var(--radius-md);
-  background-color: var(--ice-color-bg-300);
-  background-image: var(--board-texture);
-  background-blend-mode: soft-light;
-}
-
 /* 加载状态 */
 .share-detail__loading {
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 120px 0;
-}
-
-/* 举报弹窗 */
-.share-detail__report {
-  p {
-    color: var(--color-text-base);
-    margin-bottom: var(--spacing-md);
-  }
-}
-
-.share-detail__report-select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-base);
-  background: var(--ice-color-bg-300);
-  color: var(--color-text-base);
-  font-size: 13px;
-  cursor: pointer;
-  transition: border-color 0.3s ease;
-
-  &:focus {
-    outline: none;
-    border-color: var(--ice-color-primary);
-  }
 }

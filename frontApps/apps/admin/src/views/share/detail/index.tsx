@@ -1,11 +1,11 @@
 /**
- * Share Detail - 分享详情页（图文详情 + 网盘链接 + 互动）
+ * Share Detail - 分享详情页（图文详情 + 网盘链接）
  *
- * Story: 2.3-detail-page + 3.1-3.4 互动集成
+ * Story: 2.3-detail-page
  */
 
 import { computed, defineComponent, onMounted, ref } from 'vue'
-import { Button, message, Modal, Input, Spin, Empty } from '@pkg/ui'
+import { Button, message, Input, Spin, Empty } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import LandingHeader from '@/components/landing/LandingHeader'
@@ -26,12 +26,6 @@ export default defineComponent({
     const router = useRouter()
     const store = useShareStore()
     const shareId = computed(() => route.params.id as string)
-
-    const favorited = ref(false)
-    const liked = ref(false)
-    const commentText = ref('')
-    const showReport = ref(false)
-    const reportReason = ref(0)
 
     const loading = ref(true)
     const notFound = ref(false)
@@ -59,38 +53,6 @@ export default defineComponent({
         message.success('已复制到剪贴板')
       } catch {
         message.error('复制失败，请手动复制')
-      }
-    }
-
-    const handleToggleFavorite = async () => {
-      const res = await store.toggleFavorite(shareId.value)
-      if (res.success) {
-        favorited.value = res.data.favorited
-        message.success(res.data.favorited ? '已收藏' : '已取消收藏')
-      }
-    }
-
-    const handleToggleLike = async () => {
-      const res = await store.toggleLike(shareId.value)
-      if (res.success) {
-        liked.value = res.data.liked
-      }
-    }
-
-    const handleComment = async () => {
-      if (!commentText.value.trim()) return
-      const res = await store.submitComment(shareId.value, commentText.value)
-      if (res.success) {
-        commentText.value = ''
-        message.success('评论成功')
-      }
-    }
-
-    const handleReport = async () => {
-      const res = await store.submitReport(shareId.value, reportReason.value)
-      if (res.success) {
-        showReport.value = false
-        message.success('举报成功，感谢反馈')
       }
     }
 
@@ -172,38 +134,8 @@ export default defineComponent({
                   </div>
                 )}
               </div>
-
-              <div class="share-detail__actions">
-                <Button onClick={handleToggleFavorite}>
-                  {favorited.value ? '★ 已收藏' : '☆ 收藏'} ({s.favoriteCount})
-                </Button>
-                <Button onClick={handleToggleLike}>
-                  {liked.value ? '❤️ 已赞' : '🤍 点赞'} ({s.likeCount})
-                </Button>
-                <Button onClick={() => showReport.value = true}>举报</Button>
-              </div>
-
-              <div class="share-detail__comments">
-                <h3>评论 ({s.commentCount})</h3>
-                <div class="share-detail__comment-input">
-                  <Input v-model={commentText.value} placeholder="说点什么..." />
-                  <Button type="primary" onClick={handleComment}>发送</Button>
-                </div>
-              </div>
             </div>
           </div>
-
-          <Modal v-model={[showReport.value, 'visible']} title="举报资源" onOk={handleReport}>
-            <div class="share-detail__report">
-              <p>请选择举报原因：</p>
-              <select v-model={reportReason.value} class="share-detail__report-select">
-                <option value={0}>色情</option>
-                <option value={1}>广告</option>
-                <option value={2}>侵权</option>
-                <option value={3}>其他</option>
-              </select>
-            </div>
-          </Modal>
         </div>
       )
     }

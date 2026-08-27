@@ -1,0 +1,127 @@
+/**
+ * Share 链接健康检测 Service
+ *
+ * 由管理端接口手动触发（无定时复检），对网盘分享链接逐条探测，
+ * 写回 linkStatus / linkCheckedAt / linkCheckReason（不触碰运营状态 status）。
+ * 单条间隔 800ms 防风控，逐条写回互不阻塞。
+ */
+
+import { Op } from 'sequelize'
+import ShareRepository from '@/repository/ShareRepository'
+import seq from '@/config/db'
+import { BusinessError } from '@behind/utils'
+import { LINK_STATUS } from '@/config/shareEnums'
+import { verifyPanLink } from '../LinkCheck/panLinkChecker'
+import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
+
+export interface TriggerLinkCheckInput {
+  /** 精确指定资源 ID（优先于 scope） */
+  ids?: string[]
+  /** pending=未检测+检测异常重试（默认）；all=全量复检 */
+  scope?: 'pending' | 'all'
+  /** 单次检测上限，默认 20，硬上限 50（同步接口防超时） */
+  limit?: number
+}
+
+export interface LinkCheckItemResult {
+  id: string
+  title: string
+  platform: string
+  url: string
+  linkStatus: number
+  reason: string
+  /** 检测时抓到的分享标题（实际内容证据） */
+  shareTitle: string | null
+  elapsedMs: number
+}
+
+export interface LinkCheckSummary {
+  total: number
+  valid: number
+  invalid: number
+  error: number
+  items: LinkCheckItemResult[]
+}
+
+const HARD_LIMIT = 50
+const REQUEST_INTERVAL_MS = 800
+
+export default class ShareLinkCheckService {
+  private shareRepo = new ShareRepository()
+
+  async trigger(input: TriggerLinkCheckInput): Promise<LinkCheckSummary> {
+    const limit = Math.min(Math.max(1, Number(input.limit) || 20), HARD_LIMIT)
+    const rows = await this.resolveTargets(input, limit)
+    if (rows.length === 0) {
+      return { total: 0, valid: 0, invalid: 0, error: 0, items: [] }
+    }
+
+    logInfo(`[ShareLinkCheckService] 开始检测 ${rows.length} 条链接（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
+
+    const items: LinkCheckItemResult[] = []
+    for (const [index, row] of rows.entries()) {
+      const result = await verifyPanLink(row.url)
+      const payload = {
+        linkStatus: result.linkStatus,
+        linkCheckedAt: new Date(),
+        linkCheckReason: result.reason.slice(0, 255)
+      }
+      try {
+        await this.shareRepo.update(row.id, payload as any)
+      } catch (err: any) {
+        logError(`[ShareLinkCheckService] 写回失败 id=${row.id}: ${err?.message}`)
+      }
+      items.push({
+        id: row.id,
+        title: row.title,
+        platform: row.platform,
+        url: row.url,
+        linkStatus: result.linkStatus,
+        reason: result.reason,
+        shareTitle: result.title,
+        elapsedMs: result.elapsedMs
+      })
+      detailOnlyLogger.trace(`[ShareLinkCheckService] [${index + 1}/${rows.length}] ${row.url} => linkStatus=${result.linkStatus}（${result.reason}）`)
+      if (index < rows.length - 1) {
+        await new Promise(r => setTimeout(r, REQUEST_INTERVAL_MS))
+      }
+    }
+
+    const summary: LinkCheckSummary = {
+      total: items.length,
+      valid: items.filter(i => i.linkStatus === LINK_STATUS.VALID).length,
+      invalid: items.filter(i => i.linkStatus === LINK_STATUS.INVALID).length,
+      error: items.filter(i => i.linkStatus === LINK_STATUS.ERROR).length,
+      items
+    }
+    logInfo(`[ShareLinkCheckService] 检测完成: 有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${summary.total}`)
+    return summary
+  }
+
+  /** 解析检测目标：ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享 */
+  private async resolveTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string }>> {
+    const ShareModel = seq.models.Share as any
+    const where: any = { deletedAt: null }
+
+    if (input.ids?.length) {
+      where.id = { [Op.in]: [...new Set(input.ids)] }
+    } else if (input.scope === 'all') {
+      // 全量复检，不加条件
+    } else {
+      where.linkStatus = { [Op.in]: [LINK_STATUS.UNCHECKED, LINK_STATUS.ERROR] }
+    }
+
+    const rows = await ShareModel.findAll({
+      attributes: ['id', 'title', 'platform', 'url'],
+      where,
+      order: [['linkStatus', 'ASC'], ['createdAt', 'DESC']],
+      limit
+    })
+    if (input.ids?.length && rows.length === 0) {
+      throw new BusinessError('指定的资源不存在', 404)
+    }
+    return rows.map((r: any) => ({ id: r.id, title: r.title, platform: r.platform, url: r.url }))
+  }
+}
+
+export const shareLinkCheckService = new ShareLinkCheckService()

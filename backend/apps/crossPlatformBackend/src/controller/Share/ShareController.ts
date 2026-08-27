@@ -1,5 +1,5 @@
 /**
- * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮 + 后台管理（分类 / 标签 / 评论 / 举报）
+ * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮 + 后台管理（分类）
  *
  * Story: 1.5-controller-and-router + 2.1-2.5 + 5.x
  * Tags: ['资源分享']
@@ -11,7 +11,6 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
-import { shareTagService } from '@/service/Share/ShareTagService'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { shareCreateRateLimit } from '@/middleware/rateLimit/shareCreateRateLimit'
@@ -104,6 +103,10 @@ class ShareController {
           extractCode: json.extractCode,
           coverImage: json.coverImage,
           platform: json.platform,
+          /** 链接健康状态：0=未检测 / 1=有效 / 2=失效（C 端渲染"已失效"角标）/ 3=检测异常 */
+          linkStatus: json.linkStatus ?? 0,
+          /** 最后一次复检时间（角标 tooltip 显示检测新鲜度） */
+          linkCheckedAt: json.linkCheckedAt ?? null,
           viewCount: (json.viewCount || 0) + 1,
           createdAt: json.createdAt
         }
@@ -362,84 +365,6 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除分类成功', data: res })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除分类失败', data: null })
-    }
-  }
-
-  // ========== 后台管理：标签 ==========
-
-  @routeConfig({
-    method: 'get',
-    path: '/admin/share/tag/list',
-    summary: '后台标签列表（分页）',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, permissionMust('share:manage')])
-  async adminTagList(ctx: Context) {
-    try {
-      const q = ctx.query as any
-      const result = await shareTagService.listPaged({
-        current: Number(q.current || 1),
-        size: Number(q.size || 20)
-      })
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取标签列表成功', data: result })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取标签列表失败', data: getErrorMessage(e) })
-    }
-  }
-
-  @routeConfig({
-    method: 'post',
-    path: '/admin/share/tag/create',
-    summary: '后台创建标签',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, permissionMust('share:manage')])
-  @body(z.object({
-    name: z.string().nonempty(),
-    slug: z.string().nonempty()
-  }))
-  async adminTagCreate(ctx: Context) {
-    try {
-      const data = ctx.parsed?.body as any
-      const res = await shareTagService.create(data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建标签成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建标签失败', data: null })
-    }
-  }
-
-  @routeConfig({
-    method: 'put',
-    path: '/admin/share/tag/update/:id',
-    summary: '后台更新标签',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, permissionMust('share:manage')])
-  async adminTagUpdate(ctx: Context) {
-    try {
-      const id = ctx.params.id
-      const data = ctx.request.body as any
-      const res = await shareTagService.update(id, data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新标签成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新标签失败', data: null })
-    }
-  }
-
-  @routeConfig({
-    method: 'delete',
-    path: '/admin/share/tag/delete/:id',
-    summary: '后台删除标签',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, permissionMust('share:manage')])
-  async adminTagDelete(ctx: Context) {
-    try {
-      const id = ctx.params.id
-      const res = await shareTagService.delete(id)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除标签成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除标签失败', data: null })
     }
   }
 }

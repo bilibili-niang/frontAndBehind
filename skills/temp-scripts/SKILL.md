@@ -24,9 +24,9 @@
 ## 运行方式
 
 ```bash
-# 在 backend/apps/crossPlatformBackend 目录下运行
+# 在 backend/apps/crossPlatformBackend 目录下运行（注意是三级相对路径）
 cd backend/apps/crossPlatformBackend
-npx tsx ../../.temp/xxx.ts
+npx tsx ../../../.temp/xxx.ts
 ```
 
 ## 禁止事项

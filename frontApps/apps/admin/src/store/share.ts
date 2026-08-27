@@ -7,11 +7,8 @@
 import { defineStore } from 'pinia'
 import {
   listShares, getShareDetail, createShare, updateShare, removeShare, restoreShare,
-  myPublish, myFavorite, toggleFavorite, toggleLike, listComments, createComment,
-  deleteComment, reportShare, scrapeShare,
-  listCategories, listTags,
-  type ShareItem, type ScrapedData, type ShareCategory, type ShareTag, type ShareComment,
-  type ListParams
+  myPublish, scrapeShare, listCategories,
+  type ShareItem, type ScrapedData, type ShareCategory, type ListParams
 } from '@/api/share'
 
 interface ShareState {
@@ -21,9 +18,7 @@ interface ShareState {
   size: number
   detail: ShareItem | null
   categories: ShareCategory[]
-  tags: ShareTag[]
   myPublishList: ShareItem[]
-  myFavoriteList: any[]
   loading: boolean
 }
 
@@ -35,9 +30,7 @@ export const useShareStore = defineStore('share', {
     size: 20,
     detail: null,
     categories: [],
-    tags: [],
     myPublishList: [],
-    myFavoriteList: [],
     loading: false
   }),
 
@@ -77,15 +70,6 @@ export const useShareStore = defineStore('share', {
       }
     },
 
-    async fetchTags() {
-      if (this.tags.length > 0) return
-      const res = await listTags()
-      if (res?.isSuccess()) {
-        const data = res.getData()
-        this.tags = data || []
-      }
-    },
-
     async submitCreate(data: Partial<ShareItem>) {
       return createShare(data)
     },
@@ -110,40 +94,6 @@ export const useShareStore = defineStore('share', {
         return data
       }
       return null
-    },
-
-    async fetchMyFavorite(params: ListParams = {}) {
-      const res = await myFavorite({ current: 1, size: 50, ...params })
-      if (res?.isSuccess()) {
-        const data = res.getData()
-        this.myFavoriteList = data?.records || []
-        return data
-      }
-      return null
-    },
-
-    async toggleFavorite(shareId: string) {
-      return toggleFavorite(shareId)
-    },
-
-    async toggleLike(shareId: string) {
-      return toggleLike(shareId)
-    },
-
-    async fetchComments(shareId: string, params: ListParams = {}) {
-      return listComments(shareId, { current: 1, size: 50, ...params })
-    },
-
-    async submitComment(shareId: string, content: string, parentId?: string) {
-      return createComment(shareId, content, parentId)
-    },
-
-    async submitDeleteComment(id: string) {
-      return deleteComment(id)
-    },
-
-    async submitReport(shareId: string, reason: number, description?: string) {
-      return reportShare(shareId, reason, description)
     },
 
     async submitScrape(title: string, year?: number): Promise<ScrapedData | null> {

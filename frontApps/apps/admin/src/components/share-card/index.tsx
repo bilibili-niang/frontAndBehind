@@ -45,9 +45,7 @@ export default defineComponent({
         platform: string
         coverImage: string | null
         description: string | null
-        likeCount: number
-        favoriteCount: number
-        commentCount: number
+        viewCount: number
         scrapedData?: { poster?: string; score?: number } | null
       }>,
       required: true
@@ -75,8 +73,7 @@ export default defineComponent({
             <h3 class="share-card__title">{item.title}</h3>
             {item.description && <p class="share-card__desc">{item.description.slice(0, 60)}</p>}
             <div class="share-card__stats">
-              <span>👁 {item.likeCount + item.favoriteCount}</span>
-              <span>💬 {item.commentCount}</span>
+              <span>👁 {item.viewCount}</span>
               {item.scrapedData?.score && <span>⭐ {item.scrapedData.score.toFixed(1)}</span>}
             </div>
           </div>

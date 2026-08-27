@@ -22,11 +22,13 @@ export interface ShareAttributes {
   extractCode: string | null
   scrapedData: ShareScrapedData | null
   status: number
-  likeCount: number
-  favoriteCount: number
-  commentCount: number
+  /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常（网络/风控）。与运营状态 status 正交 */
+  linkStatus: number
+  /** 最后一次复检时间（含检测异常的尝试，每次检测都刷新） */
+  linkCheckedAt: Date | null
+  /** 最近一次检测的判定依据原文，用于排查误判 */
+  linkCheckReason: string | null
   viewCount: number
-  reportCount: number
   /** 来源类型：'manual' = 用户手动发布, 'crawl' = 网盘爬取 */
   sourceType: string
   /** 关联的爬取任务 ID（仅 sourceType='crawl' 时有值） */
@@ -100,20 +102,20 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.TINYINT, allowNull: false, defaultValue: 0 })
   declare status: number
 
-  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
-  declare likeCount: number
+  /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常（网络/风控）。与运营状态 status 正交 */
+  @Column({ type: DataType.TINYINT, allowNull: false, defaultValue: 0 })
+  declare linkStatus: number
 
-  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
-  declare favoriteCount: number
+  /** 最后一次复检时间（含检测异常的尝试，每次检测都刷新） */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare linkCheckedAt: Date | null
 
-  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
-  declare commentCount: number
+  /** 最近一次检测的判定依据原文，用于排查误判 */
+  @Column({ type: DataType.STRING(255), allowNull: true })
+  declare linkCheckReason: string | null
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare viewCount: number
-
-  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
-  declare reportCount: number
 
   /** 来源类型：'manual' = 用户手动发布, 'crawl' = 网盘爬取 */
   @Column({ type: DataType.STRING(20), allowNull: false, defaultValue: 'manual' })

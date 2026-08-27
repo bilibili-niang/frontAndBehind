@@ -44,38 +44,19 @@ export const SHARE_STATUS = {
 
 export type ShareStatus = typeof SHARE_STATUS[keyof typeof SHARE_STATUS]
 
-/** 举报原因 */
-export const REPORT_REASONS = {
-  PORN: 0,          // 色情
-  AD: 1,            // 广告
-  INFRINGE: 2,      // 侵权
-  OTHER: 3          // 其他
+/**
+ * 链接健康状态（share.linkStatus）
+ * 与运营状态 status 正交：status 是运营决策（人工上下架/举报下架），
+ * linkStatus 是对网盘分享链接的客观探测结果，由链接检测接口手动触发写入。
+ */
+export const LINK_STATUS = {
+  UNCHECKED: 0, // 未检测
+  VALID: 1,     // 有效（能拿到分享标题/stoken/提取码页）
+  INVALID: 2,   // 失效（命中失效文案 / HTTP 404）
+  ERROR: 3      // 检测异常（网络不通/触发风控，不代表资源失效）
 } as const
 
-export type ReportReason = typeof REPORT_REASONS[keyof typeof REPORT_REASONS]
-
-export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
-  0: '色情',
-  1: '广告',
-  2: '侵权',
-  3: '其他'
-}
-
-/** 评论状态 */
-export const COMMENT_STATUS = {
-  NORMAL: 0,    // 正常
-  DELETED: 1    // 已删除
-} as const
-
-/** 举报状态 */
-export const REPORT_STATUS = {
-  PENDING: 0,   // 待处理
-  HANDLED: 1,   // 已处理
-  IGNORED: 2    // 已忽略
-} as const
-
-/** 举报阈值（达此数自动下架） */
-export const REPORT_THRESHOLD_AUTO_OFFLINE = 10
+export type LinkStatus = typeof LINK_STATUS[keyof typeof LINK_STATUS]
 
 /** 平台识别正则（PRD v0.1 §12.2） */
 export const PLATFORM_PATTERNS: Record<SharePlatform, RegExp> = {

@@ -55,7 +55,7 @@ export default defineComponent({
     }
 
     onMounted(async () => {
-      await Promise.all([store.fetchTags(), loadData()])
+      await loadData()
     })
 
     const handleSearch = () => loadData()
