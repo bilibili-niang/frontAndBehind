@@ -1,6 +1,5 @@
 import { Sequelize } from 'sequelize-typescript'
 import User from '@/schema/user'
-import Authority from '@/schema/authority'
 import * as process from 'node:process'
 import { info, error } from './log4j'
 import Resume from '@/schema/resume'
@@ -62,7 +61,6 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   logging: false,
   models: [
     User,
-    Authority,
     Resume,
     IllegalRequest,
     Navigation,
