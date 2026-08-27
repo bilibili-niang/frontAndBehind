@@ -1,4 +1,8 @@
+/* 板报/画报风格：组件级局部变量（值引用全局变量；纹理为内联 SVG 噪点，零外链依赖） */
 .share-detail {
+  --board-accent: var(--ice-color-primary);
+  --board-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+
   max-width: 1280px;
   margin: 0 auto;
   padding: clamp(24px, 3vw, 48px);
@@ -7,6 +11,9 @@
 .share-detail--pure {
   min-height: 100vh;
   background-color: var(--ice-color-bg-200);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
+  background-attachment: fixed;
 }
 
 /* Hero 区域 */
@@ -62,25 +69,41 @@
   }
 }
 
-/* 主内容区域 */
+/* 主内容区域：板报入场（淡入上浮） */
 .share-detail__main {
   display: grid;
   grid-template-columns: 360px 1fr;
   gap: clamp(24px, 3vw, 48px);
+  animation: share-detail-rise 0.5s ease both;
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
 }
 
-/* 海报区域 */
+@keyframes share-detail-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 海报区域：相框式（2px 外框 + 纹理衬底 + 内图圆角） */
 .share-detail__poster {
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--ui-shadow-soft);
   background-color: var(--ice-color-bg-300);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
   border: 2px solid var(--color-border-base);
   position: relative;
+  padding: var(--ice-spacing-sm);
 
   /* 顶部装饰线 */
   &::before {
@@ -94,9 +117,11 @@
   }
 
   img {
+    display: block;
     width: 100%;
     aspect-ratio: 2 / 3;
     object-fit: cover;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -107,6 +132,7 @@
   justify-content: center;
   color: var(--color-text-tertiary);
   font-size: 13px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(135deg,
     var(--ice-color-bg-400) 0%,
     var(--ice-color-bg-200) 100%);
@@ -157,13 +183,16 @@
   }
 }
 
-/* 链接面板 */
+/* 链接面板：三层叠加（纯色底 + 纹理 + dotted 装饰），左侧板报装饰列线 */
 .share-detail__panel {
   background-color: var(--ice-color-bg-300);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
   border-radius: var(--radius-lg);
   padding: clamp(16px, 2vw, 24px);
   margin: clamp(24px, 3vw, 48px) 0;
   border: 2px solid var(--color-border-base);
+  border-left: 3px dotted var(--board-accent);
   position: relative;
 
   /* 装饰线 */
@@ -227,6 +256,12 @@
   display: flex;
   gap: var(--spacing-md);
   margin-top: clamp(16px, 2vw, 24px);
+  padding: var(--ice-spacing-sm);
+  border: 2px dashed var(--color-border-base);
+  border-radius: var(--radius-md);
+  background-color: var(--ice-color-bg-300);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
 }
 
 /* 加载状态 */

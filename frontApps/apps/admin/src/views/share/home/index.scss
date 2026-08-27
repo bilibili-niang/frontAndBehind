@@ -1,20 +1,34 @@
+// Share Home — 板报/画报风格（参照 example/demo1 + skills/ui-style-guide）
+// 纸面层 = 底色 + 内联 SVG 噪点纹理 + soft-light 混合；装饰 = dotted 装饰线 + 2px 实线边框
 .share-home {
+  // 组件级局部变量：值引用已有全局变量（style-writing §4 例外条款）
+  --board-accent: var(--ice-color-primary);
+  // 纹理：内联 SVG 噪点，零外部依赖（替代 demo1 的外链 grunge 图）
+  --board-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+
   max-width: 1280px;
   margin: 0 auto;
   padding: 56px 16px 16px;
+
+  // 纸面层：深浅色随 --ice-color-bg-200 自动切换
+  background-color: var(--ice-color-bg-200);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
+  background-attachment: fixed;
 }
 
-// ========== Hero 顶部 ==========
+// ========== Hero 搜索横幅 ==========
 .share-home__hero {
   position: relative;
   text-align: center;
-  padding: 48px 16px;
+  padding: clamp(28px, 4vw, 44px) 16px clamp(24px, 3vw, 36px);
   background: linear-gradient(135deg, var(--ice-color-primary-500), var(--ice-color-primary-700));
-  border-radius: 0 0 16px 16px;
-  color: #fff;
-  margin-bottom: 24px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  color: var(--color-white);
+  margin-bottom: var(--ice-spacing-xl);
   overflow: hidden;
 
+  // 品牌渐变上的光斑装饰（品牌色装饰，保留）
   &::before {
     content: '';
     position: absolute;
@@ -25,65 +39,43 @@
     pointer-events: none;
   }
 
-  > * {
-    position: relative;
+  // 板报装饰：底部 dotted 分隔线
+  &::after {
+    content: '';
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 8px;
+    border-top: 3px dotted color-mix(in srgb, var(--color-white) 45%, transparent);
   }
 
-  h1 {
-    font-size: 36px;
-    margin: 0 0 8px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
+  > * {
+    position: relative;
   }
 
   p {
     font-size: 15px;
     opacity: 0.92;
-    margin: 0 0 16px;
+    margin: 0 0 var(--ice-spacing-lg);
+    letter-spacing: 2px;
   }
 }
 
-// ========== 来源类型 Tab ==========
-.share-home__tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.share-home__tab {
-  padding: 8px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  backdrop-filter: blur(4px);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.25);
-  }
-
-  &.is-active {
-    background: rgba(255, 255, 255, 0.95);
-    color: var(--ice-color-primary-600);
-    font-weight: 600;
-    border-color: transparent;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  }
-}
-
-// ========== 搜索框 ==========
+// ========== 搜索纸条 ==========
 // 输入框/选择器使用 @pkg/ui 组件，配色由组件主题（ice-* 变量 + darkAlgorithm）接管，
-// 此处只控制布局尺寸，禁止覆盖背景/文字色，否则深色模式下内外配色打架
+// 此处只做容器装饰，禁止覆盖组件内部背景/文字色
 .share-home__search {
   max-width: 640px;
   margin: 0 auto;
   display: flex;
-  gap: 8px;
+  gap: var(--ice-spacing-sm);
   align-items: stretch;
+  padding: var(--ice-spacing-sm);
+  border: 2px solid var(--color-border-base);
+  border-radius: var(--radius-lg);
+  background-color: var(--ice-color-bg-300);
+  background-image: var(--board-texture);
+  background-blend-mode: soft-light;
 }
 
 .share-home__search-input {
@@ -97,22 +89,20 @@
   flex-shrink: 0;
 }
 
+// 搜索按钮：主色实体块（纸条上的 accent，深浅色均可见）
 .share-home__search-btn {
-  height: 44px;
-  padding: 0 16px;
+  align-self: stretch;
+  padding: 0 var(--ice-spacing-lg);
   border: none;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
-  color: #fff;
+  border-radius: var(--radius-md);
+  background: var(--board-accent);
+  color: var(--color-white);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  align-self: stretch;
+  transition: background 0.2s ease;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--ice-color-primary-600);
   }
 }
 
@@ -120,14 +110,41 @@
 .share-home__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
+  gap: var(--ice-spacing-lg);
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    gap: var(--ice-spacing-sm);
+  }
+}
+
+// 板报入场：卡片交错上浮
+.share-home__grid > * {
+  animation: share-home-rise 0.45s ease both;
+}
+
+.share-home__grid > :nth-child(1) { animation-delay: 0ms; }
+.share-home__grid > :nth-child(2) { animation-delay: 40ms; }
+.share-home__grid > :nth-child(3) { animation-delay: 80ms; }
+.share-home__grid > :nth-child(4) { animation-delay: 120ms; }
+.share-home__grid > :nth-child(5) { animation-delay: 160ms; }
+.share-home__grid > :nth-child(6) { animation-delay: 200ms; }
+.share-home__grid > :nth-child(7) { animation-delay: 240ms; }
+.share-home__grid > :nth-child(8) { animation-delay: 280ms; }
+.share-home__grid > :nth-child(n + 9) { animation-delay: 320ms; }
+
+@keyframes share-home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 .share-home__empty {
-  padding: 24px 0;
+  padding: var(--ice-spacing-xl) 0;
 }
