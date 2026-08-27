@@ -5,7 +5,7 @@
  */
 
 import { defineComponent, onMounted, ref, computed } from 'vue'
-import { Empty, Spin, Select } from '@pkg/ui'
+import { Empty, Spin, Select, Input } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import ShareCard from '@/components/share-card'
@@ -101,16 +101,18 @@ export default defineComponent({
           </div>
 
           <div class="share-home__search">
-            <input
+            <Input
               class="share-home__search-input"
               v-model={keyword.value}
               placeholder="搜索资源标题、描述..."
-              onKeydown={(e: KeyboardEvent) => e.key === 'Enter' && handleSearch()}
+              size="large"
+              onPressEnter={handleSearch}
             />
             <Select
               class="share-home__platform-select"
               v-model={selectedPlatform.value}
               options={PLATFORM_OPTIONS}
+              size="large"
               onChange={handlePlatformChange}
             />
             <button

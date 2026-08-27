@@ -6,10 +6,10 @@
   &__header {
     text-align: center;
     padding: var(--ice-spacing-xl) 0;
-    background: var(--ice-bg-card);
-    border-radius: var(--ice-radius-lg);
+    background: var(--ice-color-bg-300);
+    border-radius: var(--radius-lg);
     margin-bottom: var(--ice-spacing-xl);
-    border: 1px solid var(--ice-border-color);
+    border: 1px solid var(--color-border-base);
 
     h1 {
       font-size: 32px;
