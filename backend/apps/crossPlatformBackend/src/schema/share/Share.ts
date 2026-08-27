@@ -7,7 +7,6 @@
 
 import { Table, Column, DataType, Model, PrimaryKey } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
-import type { ShareScrapedData } from './ShareScrapedData'
 
 export interface ShareAttributes {
   id: string
@@ -17,10 +16,7 @@ export interface ShareAttributes {
   urlHash: string
   platform: string
   categoryId: string
-  description: string | null
-  coverImage: string | null
   extractCode: string | null
-  scrapedData: ShareScrapedData | null
   status: number
   /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常（网络/风控）。与运营状态 status 正交 */
   linkStatus: number
@@ -86,17 +82,8 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.CHAR(32), allowNull: false })
   declare categoryId: string
 
-  @Column({ type: DataType.TEXT, allowNull: true })
-  declare description: string | null
-
-  @Column({ type: DataType.STRING(500), allowNull: true })
-  declare coverImage: string | null
-
   @Column({ type: DataType.STRING(50), allowNull: true })
   declare extractCode: string | null
-
-  @Column({ type: DataType.JSON, allowNull: true })
-  declare scrapedData: ShareScrapedData | null
 
   /** 0=上架 / 1=已下架 / 2=已删除 */
   @Column({ type: DataType.TINYINT, allowNull: false, defaultValue: 0 })

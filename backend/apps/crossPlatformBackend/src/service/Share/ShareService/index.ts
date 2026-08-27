@@ -2,82 +2,25 @@
  * Share Service - 分享核心
  *
  * Story: 1-4-service-layer (Task 3)
- * 核心 Service：创建 / 列表 / 详情 / 编辑 / 删除 + 计数维护 + 阈值自动下架
+ * 资源管理收敛为纯爬取管线（2026-08-27）：用户自主发布线下线，
+ * 保留 列表 / 详情 / 后台状态管理；资源由 PanCrawl 爬取写入，链接健康由 ShareLinkCheckService 维护
  */
 
 import { Op } from 'sequelize'
-import { createHash } from 'crypto'
 import ShareRepository from '@/repository/ShareRepository'
-import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
-import {
-  detectPlatform,
-  SHARE_STATUS,
-  type SharePlatform
-} from '@/config/shareEnums'
+import { SHARE_STATUS } from '@/config/shareEnums'
 import { BusinessError } from '@behind/utils'
 import seq from '@/config/db'
-import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
-
-export interface CreateShareInput {
-  title: string
-  url: string
-  categoryId: string
-  description?: string
-  coverImage?: string
-  extractCode?: string
-  scrapedData?: any
-  sourceType?: 'manual' | 'crawl'
-  taskId?: string
-  searchQuery?: string
-}
-
-/** 来源类型枚举 */
-export type SourceType = 'manual' | 'crawl' | 'all'
+import { detailOnlyLogger } from '@/config/log4j'
 
 export default class ShareService {
   private shareRepo: ShareRepository
-  private categoryRepo: ShareCategoryRepository
 
   constructor() {
     this.shareRepo = new ShareRepository()
-    this.categoryRepo = new ShareCategoryRepository()
   }
 
-  /** 创建分享（自动识别平台 + 分类校验 + URL 去重） */
-  async create(userId: string, data: CreateShareInput) {
-    if (!data.title?.trim()) throw new BusinessError('标题不能为空', 400)
-    if (!data.url?.trim()) throw new BusinessError('链接不能为空', 400)
-    if (!data.categoryId) throw new BusinessError('分类必填', 400)
-
-    const category = await this.categoryRepo.findById(data.categoryId)
-    if (!category) throw new BusinessError('分类不存在', 400)
-
-    const platform: SharePlatform = detectPlatform(data.url)
-    const urlHash = createHash('sha256').update(data.url.trim()).digest('hex')
-
-    // 应用层查重：同 urlHash 在未软删状态下唯一（DB 层不加 UNIQUE，paranoid + 软删记录可重复）
-    const ShareModel = seq.models.Share as any
-    const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
-    if (existing) throw new BusinessError('该分享链接已存在，请勿重复发布', 409)
-
-    return seq.transaction(async () => {
-      return this.shareRepo.create({
-        userId,
-        title: data.title.trim(),
-        url: data.url.trim(),
-        urlHash,
-        platform,
-        categoryId: data.categoryId,
-        description: data.description || null,
-        coverImage: data.coverImage || null,
-        extractCode: data.extractCode || null,
-        scrapedData: data.scrapedData || null,
-        status: SHARE_STATUS.ONLINE
-      } as any)
-    })
-  }
-
-  /** 列表（分页 + 筛选 + 搜索） */
+  /** 列表（分页 + 筛选 + 搜索，固定仅爬取来源） */
   async list(query: {
     current?: number
     size?: number
@@ -85,25 +28,16 @@ export default class ShareService {
     categoryId?: string
     platform?: string
     status?: number
-    sourceType?: SourceType
   }) {
     const where: any = {
-      status: query.status ?? SHARE_STATUS.ONLINE
+      status: query.status ?? SHARE_STATUS.ONLINE,
+      sourceType: 'crawl'
     }
     if (query.categoryId) where.categoryId = query.categoryId
     if (query.platform) where.platform = query.platform
 
-    // sourceType 筛选：manual / crawl / all（不传或 all 时不筛选）
-    if (query.sourceType && query.sourceType !== 'all') {
-      where.sourceType = query.sourceType
-      detailOnlyLogger.trace(`[ShareService.list] 按 sourceType=${query.sourceType} 筛选`)
-    }
-
     if (query.keyword?.trim()) {
-      where[Op.or] = [
-        { title: { [Op.like]: `%${query.keyword.trim()}%` } },
-        { description: { [Op.like]: `%${query.keyword.trim()}%` } }
-      ]
+      where.title = { [Op.like]: `%${query.keyword.trim()}%` }
     }
 
     detailOnlyLogger.trace(`[ShareService.list] 查询条件: ${JSON.stringify(where)}`)
@@ -131,41 +65,11 @@ export default class ShareService {
     return share
   }
 
-  /** 编辑分享（仅本人） */
-  async update(id: string, userId: string, data: Partial<CreateShareInput>) {
+  /** 后台设置运营状态（强制下架/恢复，替代原用户编辑入口） */
+  async adminSetStatus(id: string, status: number) {
     const share = await this.shareRepo.findById(id)
     if (!share) throw new BusinessError('分享不存在', 404)
-    if ((share as any).userId !== userId) throw new BusinessError('无权操作', 403)
-
-    const updateData: any = { ...data }
-    if (data.url) updateData.platform = detectPlatform(data.url)
-
-    return this.shareRepo.update(id, updateData as any)
-  }
-
-  /** 下架分享（仅本人，status=1） */
-  async remove(id: string, userId: string) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) throw new BusinessError('分享不存在', 404)
-    if ((share as any).userId !== userId) throw new BusinessError('无权操作', 403)
-
-    return this.shareRepo.update(id, { status: SHARE_STATUS.OFFLINE } as any)
-  }
-
-  /** 重新上架（仅本人，status=0） */
-  async restore(id: string, userId: string) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) throw new BusinessError('分享不存在', 404)
-    if ((share as any).userId !== userId) throw new BusinessError('无权操作', 403)
-    return this.shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
-  }
-
-  /** 我的发布（DataScope.SELF） */
-  async myPublish(userId: string, query: any) {
-    return this.shareRepo.paginate(
-      { current: query.current || 1, size: query.size || 20 },
-      { where: { userId }, order: [['createdAt', 'DESC']] }
-    )
+    return this.shareRepo.update(id, { status } as any)
   }
 }
 

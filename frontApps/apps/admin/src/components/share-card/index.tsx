@@ -43,10 +43,7 @@ export default defineComponent({
         id: string
         title: string
         platform: string
-        coverImage: string | null
-        description: string | null
         viewCount: number
-        scrapedData?: { poster?: string; score?: number } | null
       }>,
       required: true
     },
@@ -57,24 +54,19 @@ export default defineComponent({
       const item = props.item
       const platformClass = PLATFORM_CLASSES[item.platform] || 'share-card__platform--other'
       const platformLabel = PLATFORM_LABELS[item.platform] || item.platform
-      const poster = item.coverImage || item.scrapedData?.poster || null
 
       return (
         <div class="share-card" onClick={() => props.onClick?.(item.id)}>
           <div class="share-card__cover">
-            {poster
-              ? <img src={poster} alt={item.title} loading="lazy" />
-              : <div class="share-card__cover-placeholder">暂无封面</div>}
+            <div class="share-card__cover-placeholder">暂无封面</div>
             <Tag class={`share-card__platform ${platformClass}`}>
               {platformLabel}
             </Tag>
           </div>
           <div class="share-card__body">
             <h3 class="share-card__title">{item.title}</h3>
-            {item.description && <p class="share-card__desc">{item.description.slice(0, 60)}</p>}
             <div class="share-card__stats">
               <span>👁 {item.viewCount}</span>
-              {item.scrapedData?.score && <span>⭐ {item.scrapedData.score.toFixed(1)}</span>}
             </div>
           </div>
         </div>
