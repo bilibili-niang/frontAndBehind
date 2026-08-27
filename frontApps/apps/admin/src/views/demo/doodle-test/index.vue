@@ -63,8 +63,15 @@
   </div>
 </template>
 
+<script lang="ts">
+export const routeMeta = {
+  title: '手绘涂鸦风装饰组件测试',
+  hideInMenu: true
+}
+</script>
+
 <script setup lang="ts">
-import DoodleDecorations from '@pkg/ui/src/components/doodle-decorations/index.vue'
+import { DoodleDecorations } from '@pkg/ui'
 </script>
 
 <style scoped lang="scss">

@@ -285,14 +285,14 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `package-development` | 建包/修改 @pkg |
 | `code-review-checklist` / `commit-message` | 提交前自检 / 生成 commit 信息 |
 | `bug-investigation` / `systematic-debugging` | 复杂 bug 调查 / 系统化调试 |
-| `docs-convention` | 写 `.docs/` 文档 |
 | `glassmorphism-dev` | 毛玻璃/磨砂效果 |
 | `ui-style-guide` | 板报/画报风格 UI 约束 |
 | `sql-optimizer` | MySQL 查询优化 |
 | `api-tester` | REST 端点测试 |
 | `monorepo-manager` | pnpm workspace 依赖管理 |
-| `security-audit` | 代码安全扫描 |
+| `security-audit` | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
 | `ide-compatibility` | AI 工具/平台问题 |
+| `temp-scripts` | 临时脚本存放规范（必须放 `.temp/` 目录） |
 
 ---
 
