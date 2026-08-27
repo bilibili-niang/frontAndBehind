@@ -72,7 +72,7 @@ export class SeoCronService {
    */
   private async collectUrls(): Promise<string[]> {
     const urls: string[] = []
-    const baseUrl = process.env.SITE_BASE_URL || 'https://your-domain.com'
+    const baseUrl = process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com'
 
     // 1. 静态 URL（着陆页 / 引导页）
     urls.push(
@@ -117,7 +117,7 @@ export class SeoCronService {
           result = await withRetry(() =>
             pushToBing(
               process.env.BING_WEBMASTER_API_KEY || '',
-              process.env.SITE_BASE_URL || '',
+              process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || '',
               urls
             )
           )
@@ -127,7 +127,7 @@ export class SeoCronService {
             pushToIndexNow(
               process.env.INDEXNOW_KEY || '',
               process.env.INDEXNOW_KEY_LOCATION || '',
-              new URL(process.env.SITE_BASE_URL || 'https://your-domain.com').host,
+              new URL(process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com').host,
               urls
             )
           )
@@ -145,7 +145,7 @@ export class SeoCronService {
         case 'google_sitemap': {
           const r = await withRetry(() =>
             pingGoogleSitemap(
-              `${process.env.SITE_BASE_URL || ''}/sitemap.xml`
+              `${process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || ''}/sitemap.xml`
             )
           )
           // Google sitemap ping 一次只 ping 整个 sitemap，归一化为 ok/fail 二元结果

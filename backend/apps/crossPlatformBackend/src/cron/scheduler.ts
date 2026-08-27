@@ -247,9 +247,9 @@ export class Scheduler {
 
       // 输出到 cron.log 文件
       await logCron({
-        jobId: effectiveJob.id,
-        jobName: effectiveJob.name,
-        jobType: effectiveJob.type,
+        jobId: job.id,
+        jobName: job.name,
+        jobType: job.type,
         triggerType,
         level: result.success ? 'success' : 'failed',
         message: result.message,
