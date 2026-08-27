@@ -12,6 +12,9 @@
     },
     "./scroll-container": {
       "import": "./src/components/scrollContainer/index.tsx"
+    },
+    "./doodle-decorations": {
+      "import": "./src/components/doodle-decorations/index.ts"
     }
   },
   "scripts": {
