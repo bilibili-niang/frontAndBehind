@@ -24,8 +24,8 @@
 | 2 | `requirement-review` | "审查需求"/"需求评审" | 提交需求文档后、编码前的审查 |
 | 3 | `implementation-guide` | "开发"/"实现"/"做这个需求" | 编码前的强制 7 步流程 |
 | 4 | `vue-component-dev` | "新建组件"/"抽组件"/"封装组件" | 创建/抽离 .tsx 组件 |
-| 5 | `style-writing` | 写 .scss/.css 文件 | 涉及颜色/阴影/圆角/间距时 |
-| 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值" | 查具体 CSS 变量值 |
+| 5 | `style-writing` | 写 .scss/.css 文件、"手绘"/"涂鸦"/"doodle" | 涉及颜色/阴影/圆角/间距时，含手绘涂鸦风规范 |
+| 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值"/"doodle变量" | 查具体 CSS 变量值，含 `--doodle-*` 体系 |
 | 7 | `use-search-table-modal` | "列表"/"弹窗"/"useSearchTable" | 列表查询 + 弹层展示 |
 | 8 | `use-crud-form` | "useCrud"/"新增"/"编辑"/"删除"/"SchemaForm"/"toolbar" | 列表页 CRUD 表单与操作列 |
 | 9 | `backend-response-contract` | "接口响应"/"分页协议"/"返回结构" | 新增/修改 API 响应 |
