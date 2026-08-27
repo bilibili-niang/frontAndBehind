@@ -76,6 +76,8 @@
 }
 
 // ========== 搜索框 ==========
+// 输入框/选择器使用 @pkg/ui 组件，配色由组件主题（ice-* 变量 + darkAlgorithm）接管，
+// 此处只控制布局尺寸，禁止覆盖背景/文字色，否则深色模式下内外配色打架
 .share-home__search {
   max-width: 640px;
   margin: 0 auto;
@@ -86,40 +88,13 @@
 
 .share-home__search-input {
   flex: 1;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: none;
-  background: rgba(255, 255, 255, 0.95);
-  color: #1a1a1a;
-  font-size: 15px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-
-  &::placeholder {
-    color: rgba(0, 0, 0, 0.45);
-  }
-
-  &:focus {
-    outline: none;
-    background: #fff;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  }
+  min-width: 0;
 }
 
-.share-home__platform-select {
+// 组件库默认 .ice-select { width: 100px }，用父子选择器提高优先级覆盖宽度
+.share-home__search .share-home__platform-select {
   width: 140px;
-  height: 44px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-
-  &:focus {
-    outline: none;
-    background: #fff;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  }
+  flex-shrink: 0;
 }
 
 .share-home__search-btn {
