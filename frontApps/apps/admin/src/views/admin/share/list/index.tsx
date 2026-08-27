@@ -133,10 +133,6 @@ export default defineComponent({
             }
           },
           { dataIndex: 'viewCount', title: '浏览', width: 80 },
-          { dataIndex: 'favoriteCount', title: '收藏', width: 80 },
-          { dataIndex: 'likeCount', title: '点赞', width: 80 },
-          { dataIndex: 'commentCount', title: '评论', width: 80 },
-          { dataIndex: 'reportCount', title: '举报', width: 80 },
           {
             dataIndex: 'status',
             title: '状态',

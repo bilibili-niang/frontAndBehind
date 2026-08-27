@@ -1,5 +1,5 @@
 /**
- * Share Router - 装载 4 个 Share Controller
+ * Share Router - 装载 Share Controller（核心 CRUD + 分类 + 链接健康检测）
  *
  * Story: 1.5-controller-and-router
  */
@@ -7,9 +7,8 @@
 import { SwaggerRouter } from 'koa-swagger-decorator'
 import { swaggerSpec } from '@/config/swagger'
 import { ShareController } from '@/controller/Share/ShareController'
-import { ShareInteractionController } from '@/controller/Share/ShareInteractionController'
 import { ShareCategoryController } from '@/controller/Share/ShareCategoryController'
-import { ShareTagController } from '@/controller/Share/ShareTagController'
+import { ShareLinkCheckController } from '@/controller/Share/ShareLinkCheckController'
 
 
 const router = new SwaggerRouter({
@@ -19,8 +18,7 @@ const router = new SwaggerRouter({
 router.swagger()
 
 router.applyRoute(ShareController)
-router.applyRoute(ShareInteractionController)
 router.applyRoute(ShareCategoryController)
-router.applyRoute(ShareTagController)
+router.applyRoute(ShareLinkCheckController)
 
 export default router
