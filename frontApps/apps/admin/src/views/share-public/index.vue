@@ -21,12 +21,6 @@
         <h1 class="share-public__title">{{ data.title }}</h1>
       </header>
 
-      <p v-if="data.description" class="share-public__desc">{{ data.description }}</p>
-
-      <div v-if="data.coverImage" class="share-public__cover">
-        <img :src="data.coverImage" :alt="data.title" />
-      </div>
-
       <dl class="share-public__meta">
         <div v-if="data.extractCode">
           <dt>提取码</dt>
@@ -62,10 +56,8 @@ import request from '@/api/request'
 interface SharePublicData {
   id: string
   title: string
-  description: string | null
   url: string
   extractCode: string | null
-  coverImage: string | null
   platform: string
   viewCount: number
   createdAt: string
