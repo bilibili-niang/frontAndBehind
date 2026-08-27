@@ -13,6 +13,20 @@ description: 项目全局 CSS 自定义属性速查（P0/P1/P2 三级，130+ 变
 
 ## 变量总览
 
+### 变量体系选择指南
+
+项目有两套变量体系，根据风格场景选择：
+
+| 场景 | 变量体系 | 示例 |
+|------|---------|------|
+| 通用管理后台、表格、表单 | `--ice-color-*` | `background: var(--ice-color-bg-300)` |
+| 手绘涂鸦风格页面 | `--doodle-*` | `background: var(--doodle-paper)` |
+| 不确定时 | 问用户 | — |
+
+**注意**：两套变量**不要混用**。同一个组件/页面应保持风格一致。
+
+---
+
 ### P0 — 必须使用的核心变量
 
 #### 文本颜色 `--color-text-*`
@@ -319,6 +333,142 @@ CSS 变量存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`）�
 
 ---
 
+## 手绘涂鸦风模式速查
+
+### 手绘卡片
+```scss
+.doodle-card {
+  background: var(--doodle-paper);
+  border: 2px dashed var(--doodle-border-color);
+  border-radius: var(--doodle-radius);
+  box-shadow: var(--doodle-shadow-md);
+  transition: var(--doodle-transition);
+
+  &:hover {
+    box-shadow: var(--doodle-shadow-hover);
+    transform: translate(1px, 1px);
+  }
+
+  &:active {
+    box-shadow: none;
+    transform: translate(2px, 2px) scale(0.98);
+  }
+}
+```
+
+### 手绘按钮
+```scss
+.doodle-btn {
+  background: var(--doodle-ink);
+  color: var(--doodle-paper);
+  border: 2px dashed var(--doodle-border-color);
+  border-radius: var(--doodle-radius);
+  font-weight: 600;
+  box-shadow: var(--doodle-shadow-sm);
+  transition: var(--doodle-transition);
+
+  &:hover {
+    box-shadow: var(--doodle-shadow-md);
+    transform: translate(1px, 1px);
+  }
+
+  &:active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
+  }
+}
+
+// 强调按钮（红色标记笔）
+.doodle-btn-accent {
+  background: var(--doodle-marker-red);
+  color: var(--doodle-paper);
+  box-shadow: 3px 3px 0px var(--doodle-marker-teal);
+}
+```
+
+### 手绘输入框
+```scss
+.doodle-input {
+  background: var(--doodle-paper);
+  border: 2px dashed var(--doodle-border-color);
+  border-radius: var(--doodle-radius);
+  color: var(--doodle-ink);
+  font-family: var(--font-sans);
+
+  &::placeholder {
+    color: color-mix(in srgb, var(--doodle-ink) 45%, transparent);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: var(--doodle-shadow-focus);
+  }
+}
+```
+
+### 手绘标签
+```scss
+.doodle-tag {
+  background: var(--doodle-marker-yellow);
+  color: var(--doodle-ink);
+  border-radius: var(--doodle-radius);
+  font-size: var(--text-xs);
+  padding: 2px 8px;
+  transform: rotate(-1deg);
+}
+```
+
+### 装饰元素
+
+```scss
+// 胶带装饰
+.doodle-tape::before {
+  content: '';
+  position: absolute;
+  width: 60px;
+  height: 20px;
+  background: color-mix(in srgb, var(--doodle-marker-yellow) 70%, transparent);
+  transform: rotate(-3deg);
+  top: -10px;
+  left: 20px;
+}
+
+// 咖啡渍装饰
+.doodle-coffee-stain::after {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--doodle-ink) 10%, transparent);
+  bottom: 10px;
+  right: 10px;
+}
+
+// 笔记本横线背景
+.doodle-notebook-lines {
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    color-mix(in srgb, var(--doodle-marker-teal) 20%, transparent) 31px,
+    color-mix(in srgb, var(--doodle-marker-teal) 20%, transparent) 32px
+  );
+}
+
+// 红色页边线
+.doodle-margin-line::before {
+  content: '';
+  position: absolute;
+  left: 60px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--doodle-marker-red) 30%, transparent);
+}
+```
+
+---
+
 ## 调色板速查
 
 ### Blue 色阶 `--color-blue-*`
@@ -342,9 +492,143 @@ CSS 变量存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`）�
 
 ---
 
+## 手绘涂鸦风（Hand-Drawn Doodle）变量参考
+
+> 当项目采用手绘涂鸦风格时，使用以下变量体系。完整设计系统见 `.docs/style.md`。
+
+### 颜色变量
+
+| 变量名 | 值 | 用途 |
+|--------|-----|------|
+| `--doodle-paper` | `#fffef5` | 笔记本纸张背景 |
+| `--doodle-paper-alt` | `#f8f7f0` | 辅助纸张色 |
+| `--doodle-ink` | `#2c2c2c` | 墨黑主色（文本、边框） |
+| `--doodle-marker-red` | `#ff6b6b` | 红色标记笔 |
+| `--doodle-marker-teal` | `#4ecdc4` | 蓝绿标记笔 |
+| `--doodle-marker-yellow` | `#ffd93d` | 黄色标记笔 |
+
+### 阴影变量
+
+| 变量名 | 值 | 用途 |
+|--------|-----|------|
+| `--doodle-shadow-sm` | `2px 2px 0px #4ecdc4` | 小硬偏移阴影 |
+| `--doodle-shadow-md` | `3px 3px 0px #4ecdc4` | 中硬偏移阴影 |
+| `--doodle-shadow-lg` | `4px 4px 0px #4ecdc4` | 大硬偏移阴影 |
+| `--doodle-shadow-hover` | `6px 6px 0px #4ecdc4` | 悬停阴影 |
+| `--doodle-shadow-focus` | `2px 2px 0px #ffd93d` | 聚焦阴影 |
+
+### 边框变量
+
+| 变量名 | 值 | 用途 |
+|--------|-----|------|
+| `--doodle-border-width` | `2px` | 标准边框宽度 |
+| `--doodle-border-color` | `#2c2c2c` | 标准边框颜色 |
+| `--doodle-border-style` | `dashed` | 手绘虚线边框 |
+| `--doodle-radius` | `0.25rem` | 统一小圆角 |
+
+### 动画变量
+
+| 变量名 | 值 | 用途 |
+|--------|-----|------|
+| `--doodle-transition` | `all 200ms ease-in-out` | 标准过渡 |
+| `--doodle-jitter-hover` | `translate(1px, 1px) rotate(-1deg)` | hover 微旋转+位移 |
+| `--doodle-jitter-active` | `translate(2px, 2px) scale(0.98)` | active 按纸反馈 |
+| `--doodle-jitter-rotate` | `rotate(-1deg)` | 装饰元素微旋转 |
+
+**动画规则**：
+- hover 必须有 **位移 + 微旋转**（制造手绘颤动感）
+- active 必须有 **更大位移 + 缩放**（模拟按纸反馈）
+- 旋转角度范围：`-2deg ~ 2deg`，不要过度
+- 禁止平滑无位移的过渡（会显得太"精确"）
+
+### 装饰组件
+
+使用 `DoodleDecorations` 组件添加装饰元素：
+
+```vue
+<script setup>
+import { DoodleDecorations } from '@pkg/ui'
+</script>
+
+<template>
+  <DoodleDecorations tape pin coffee />
+</template>
+```
+
+**组件属性**：
+
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `tape` | `boolean` | `false` | 显示胶带 |
+| `tapeWidth` | `number` | `80` | 胶带宽度 |
+| `tapeRotate` | `number` | `-3` | 胶带旋转角度 |
+| `tapePosition` | `string` | `'top-left'` | 胶带位置 |
+| `pin` | `boolean` | `false` | 显示图钉 |
+| `pinSize` | `number` | `32` | 图钉尺寸 |
+| `pinPosition` | `string` | `'top-right'` | 图钉位置 |
+| `coffee` | `boolean` | `false` | 显示咖啡渍 |
+| `coffeeSize` | `number` | `60` | 咖啡渍尺寸 |
+| `coffeePosition` | `string` | `'bottom-right'` | 咖啡渍位置 |
+| `wavy` | `boolean` | `false` | 显示波浪线 |
+| `star` | `boolean` | `false` | 显示星星 |
+
+**位置选项**：`top-left` / `top-right` / `bottom-left` / `bottom-right`
+
+### 使用示例
+
+```scss
+// 使用变量定义手绘卡片
+.doodle-card {
+  background: var(--doodle-paper);
+  border: var(--doodle-border-width) var(--doodle-border-style) var(--doodle-border-color);
+  border-radius: var(--doodle-radius);
+  box-shadow: var(--doodle-shadow-md);
+  transition: var(--doodle-transition);
+
+  &:hover {
+    box-shadow: var(--doodle-shadow-hover);
+    transform: var(--doodle-jitter-hover);
+  }
+
+  &:active {
+    transform: var(--doodle-jitter-active);
+    box-shadow: none;
+  }
+}
+  }
+}
+
+// 使用标记笔颜色
+.doodle-accent {
+  color: var(--doodle-marker-red);
+  border-color: var(--doodle-marker-teal);
+}
+```
+
+### 与现有变量体系的关系
+
+手绘涂鸦风变量（`--doodle-*`）是**风格层变量**，与通用设计令牌（`--ice-color-*`）并行：
+
+- 通用场景：使用 `--ice-color-*` 体系
+- 手绘风格：使用 `--doodle-*` 体系
+- 可通过 CSS 变量覆盖实现风格切换
+
+```scss
+// 在根元素上覆盖变量实现风格切换
+[data-style="doodle"] {
+  --ice-color-bg-300: var(--doodle-paper);
+  --ice-color-primary: var(--doodle-ink);
+  --color-text-base: var(--doodle-ink);
+  --ui-glass-shadow: var(--doodle-shadow-md);
+}
+```
+
+---
+
 ## 注意事项
 
 1. **完整变量清单**见 `.docs/06-09/全局CSS变量清单.md`（含所有 130+ 变量的精确值）
 2. **Sass 变量 `$xxx` 与 CSS 变量 `var(--xxx)` 是两套系统**：Sass 变量编译时替换，CSS 变量运行时解析。跨包场景下 Sass 变量可能不可用，优先使用 CSS 变量
 3. 遇到 `Undefined variable $xxx` SCSS 编译错误时，将 `$xxx` 替换为具体值或对应的 `var(--css-var)`
 4. 项目规则 AGENTS.md 的「CSS 变量使用规范」章节是权威约束，本 Skill 是辅助速查工具
+5. **手绘涂鸦风**详细设计系统见 `.docs/style.md`，包含完整的 Token 字典、禁止项、模板和自检清单

@@ -147,8 +147,15 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 - **禁止行内样式**（零容忍）：`style="..."` / `:style` / `style={{...}}` / `bodyStyle` / `listStyle` 等
 - 统一 `class + scss/less`，样式写在 `index.scss`
-- **CSS 变量**：严禁硬编码，优先 `--ice-color-*`，禁止 `--tw-*` 或自造变量
-- 详细变量清单见 `skills/css-variable-reference/SKILL.md`
+- **CSS 变量**：严禁硬编码，禁止 `--tw-*` 或自造变量
+- **变量体系选择**：
+  - 通用管理后台 → 优先 `--ice-color-*`
+  - 手绘涂鸦风格 → 使用 `--doodle-*`（完整设计系统见 `.docs/style.md`）
+  - 不确定时 → 先问用户
+- **样式开发必须遵循技能**：
+  - `style-writing` — 样式书写规范（含手绘涂鸦风指南）
+  - `css-variable-reference` — CSS 变量速查（含 `--doodle-*` 变量）
+  - 编写任何 `.scss/.css` 文件前，必须加载对应技能
 
 ### 6.4 TSX/JSX
 
@@ -267,7 +274,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `requirement-review` | 审查需求 |
 | `implementation-guide` | 编码前强制流程 |
 | `vue-component-dev` | 创建/抽离 .tsx 组件 |
-| `style-writing` / `css-variable-reference` | 样式规范 / 查 CSS 变量 |
+| `style-writing` / `css-variable-reference` | 样式规范（含手绘涂鸦风） / 查 CSS 变量（含 `--doodle-*`） |
 | `use-search-table-modal` | 列表查询 + 弹层 |
 | `use-crud-form` | useCrud + SchemaForm + toolbar + 操作列 |
 | `backend-response-contract` | API 响应格式 |
