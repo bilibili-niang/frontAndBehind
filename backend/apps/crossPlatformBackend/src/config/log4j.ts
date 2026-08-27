@@ -125,73 +125,35 @@ const formatMessage = (message: string, context?: unknown): string => {
   return `${message} ${String(context)}`
 }
 
-const ILLEGAL_ROUTE_WHITELIST: RegExp[] = [
+export const ILLEGAL_ROUTE_WHITELIST: RegExp[] = [
   /^\/swagger(?:-|\/)?/i,
   /^\/docs?/i,
   /^\/favicon\.ico$/i,
   /\.(?:html|css|js|png|jpg|jpeg|gif|svg|ico|txt|map|log)$/i
 ]
 
-const persistIfIllegal = async (level: string, reason: string, context?: LogContext) => {
-  try {
-    const method = context?.method
-    const reqPath = context?.path
-    if (!method || !reqPath) return
-    if (ILLEGAL_ROUTE_WHITELIST.some((reg) => reg.test(reqPath))) return
-
-    const { isLegalRoute } = await import('@/router')
-    const legal = isLegalRoute(method, reqPath)
-    if (!legal) {
-      await logIllegalRequest({
-        ip: context?.ip,
-        method,
-        path: reqPath,
-        statusCode: context?.statusCode,
-        level,
-        reason,
-        headers: context?.headers,
-        payload: context?.payload,
-        userAgent: context?.userAgent
-      })
-    }
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err)
-    try {
-      errorLogger.error(`非法路由持久化失败: ${errorMsg}`)
-    } catch {
-      // noop
-    }
-  }
-}
-
 const trace = (e: string, context?: unknown) => {
   traceLogger.trace(formatMessage(e, context))
-  persistIfIllegal('trace', e, context as LogContext | undefined)
 }
 
 const debug = (e: string, context?: unknown) => {
   debugLogger.debug(formatMessage(e, context))
-  persistIfIllegal('debug', e, context as LogContext | undefined)
 }
 
 const info = (e: string, context?: unknown) => {
   infoLogger.info(formatMessage(e, context))
-  persistIfIllegal('info', e, context as LogContext | undefined)
 }
 
 const warn = (e: string, context?: unknown) => {
   warnLogger.warn(formatMessage(e, context))
-  persistIfIllegal('warn', e, context as LogContext | undefined)
 }
 
 const error = (e: string, context?: unknown) => {
   errorLogger.error(formatMessage(e, context))
-  persistIfIllegal('error', e, context as LogContext | undefined)
 }
 
 const fatal = (e: string, context?: unknown) => {
   fatalLogger.fatal(formatMessage(e, context))
-  persistIfIllegal('fatal', e, context as LogContext | undefined)
 }
 
 /** 定时任务专用日志（输出到 cron.log） */

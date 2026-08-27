@@ -24,6 +24,12 @@ export interface ShareItem {
   viewCount: number
   createdAt: string
   updatedAt: string
+  /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常 */
+  linkStatus: number
+  /** 最后一次复检时间 */
+  linkCheckedAt: string | null
+  /** 判定依据原文（仅管理端可见） */
+  linkCheckReason: string | null
 }
 
 export interface ShareCategory {
@@ -74,3 +80,38 @@ export const adminUpdateCategory = (id: string, data: Partial<ShareCategory>): R
 
 export const adminDeleteCategory = (id: string): ResponseBody<any> =>
   reqResolve(request.delete(`/api/admin/share/category/delete/${id}`)).reqToast({ successMsg: '已删除' })
+
+// ============ 链接健康检测 API ============
+
+export interface LinkCheckResult {
+  id: string
+  title: string
+  platform: string
+  url: string
+  linkStatus: number
+  reason: string | null
+  shareTitle: string | null
+  elapsedMs: number
+}
+
+export interface LinkCheckResponse {
+  total: number
+  valid: number
+  invalid: number
+  error: number
+  items: LinkCheckResult[]
+}
+
+export type LinkCheckScope = 'pending' | 'all'
+
+export interface LinkCheckParams {
+  /** 精确指定资源 ID 列表（优先于 scope） */
+  ids?: string[]
+  /** 检测范围：pending=未检测+异常重试（默认），all=全量复检 */
+  scope?: LinkCheckScope
+  /** 单次上限 1-50，默认 20 */
+  limit?: number
+}
+
+export const adminLinkCheck = (data: LinkCheckParams): ResponseBody<LinkCheckResponse> =>
+  reqResolve(request.post('/api/share/link-check', data)).reqToast({ successMsg: '检测完成' })

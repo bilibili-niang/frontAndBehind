@@ -96,6 +96,37 @@
 }
 
 .share-card__platform--aliyun { background-color: #1677ff; }
+
+/* 链接健康状态角标 */
+.share-card__link-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 5;
+}
+
+.share-card__link-badge--invalid {
+  background-color: #ff4d4f;
+}
+
+.share-card__link-badge--error {
+  background-color: #faad14;
+}
+
+/* 失效卡片视觉弱化 */
+.share-card--invalid {
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+  }
+}
 .share-card__platform--quark { background-color: #a259ff; }
 .share-card__platform--baidu { background-color: #e60012; }
 .share-card__platform--xunlei { background-color: #008000; }

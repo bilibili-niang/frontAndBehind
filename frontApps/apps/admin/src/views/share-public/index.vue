@@ -19,6 +19,17 @@
       <header class="share-public__head">
         <span class="share-public__platform">{{ data.platform }}</span>
         <h1 class="share-public__title">{{ data.title }}</h1>
+        <div v-if="data.linkStatus !== undefined && data.linkStatus !== LINK_STATUS.UNCHECKED" class="share-public__link-status">
+          <span
+            class="share-public__link-badge"
+            :class="`share-public__link-badge--${LINK_STATUS_LABEL[data.linkStatus]?.color || 'default'}`"
+          >
+            {{ LINK_STATUS_LABEL[data.linkStatus]?.label || '未知状态' }}
+          </span>
+          <span v-if="data.linkCheckedAt" class="share-public__link-checked">
+            检测于 {{ formatTime(data.linkCheckedAt) }}
+          </span>
+        </div>
       </header>
 
       <dl class="share-public__meta">
@@ -61,6 +72,25 @@ interface SharePublicData {
   platform: string
   viewCount: number
   createdAt: string
+  /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常 */
+  linkStatus: number
+  /** 最后一次复检时间 */
+  linkCheckedAt: string | null
+}
+
+/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
+const LINK_STATUS = {
+  UNCHECKED: 0,
+  VALID: 1,
+  INVALID: 2,
+  ERROR: 3
+} as const
+
+const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
+  [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },
+  [LINK_STATUS.VALID]: { label: '链接有效', color: 'green' },
+  [LINK_STATUS.INVALID]: { label: '链接已失效', color: 'red' },
+  [LINK_STATUS.ERROR]: { label: '检测异常', color: 'orange' }
 }
 
 const route = useRoute()

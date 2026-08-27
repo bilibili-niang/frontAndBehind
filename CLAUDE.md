@@ -138,7 +138,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 
 - `.github/workflows/backend-test.yml`：Node 20
 - `.github/workflows/frontend-build.yml`：**Node 18.20.5**，必设 `TAILWIND_DISABLE_OXIDE=1`
-- `vercel.json`：`buildCommand` 走 `frontApps/`，`outputDirectory: frontApps/apps/admin/dist`
+- `vercel.json`：`buildCommand` 直接使用 `frontApps` workspace 命令，`outputDirectory: apps/admin/dist`
 - `.env*` 禁提交（`.gitignore` 已排除，`.env.example` 除外）
 
 ---
