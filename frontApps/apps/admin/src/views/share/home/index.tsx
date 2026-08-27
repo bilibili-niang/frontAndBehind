@@ -22,11 +22,8 @@ export const routeMeta: RouteMeta = {
   purePage: true
 }
 
-const SOURCE_TABS = [
-  { key: 'all', label: '全部' },
-  { key: 'manual', label: '手动分享' },
-  { key: 'crawl', label: '网盘资源' }
-]
+// 当前仅支持查询网盘（爬取）资源，来源分类 Tab 已移除
+const SHARE_SOURCE_TYPE = 'crawl'
 
 const PLATFORM_OPTIONS = [
   { value: '', label: '全部平台' },
@@ -45,13 +42,12 @@ export default defineComponent({
     const store = useShareStore()
     const router = useRouter()
     const keyword = ref('')
-    const activeTab = ref('all')
     const selectedPlatform = ref('')
 
     const loadData = async () => {
       await store.fetchList({
         keyword: keyword.value || undefined,
-        sourceType: activeTab.value,
+        sourceType: SHARE_SOURCE_TYPE,
         platform: selectedPlatform.value || undefined,
         current: 1,
         size: 30
@@ -63,11 +59,6 @@ export default defineComponent({
     })
 
     const handleSearch = () => loadData()
-
-    const handleTabChange = (tab: string) => {
-      activeTab.value = tab
-      loadData()
-    }
 
     const handlePlatformChange = (platform: string) => {
       selectedPlatform.value = platform
@@ -82,23 +73,7 @@ export default defineComponent({
       <div class="share-home">
         <LandingHeader />
         <section class="share-home__hero">
-          <h1>资源分享社区</h1>
           <p>发现优质网盘资源，一键复制下载</p>
-
-          <div class="share-home__tabs">
-            {SOURCE_TABS.map(tab => (
-              <button
-                key={tab.key}
-                class={{
-                  'share-home__tab': true,
-                  'is-active': activeTab.value === tab.key
-                }}
-                onClick={() => handleTabChange(tab.key)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
 
           <div class="share-home__search">
             <Input
