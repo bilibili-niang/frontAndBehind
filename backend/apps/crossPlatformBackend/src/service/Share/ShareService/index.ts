@@ -167,41 +167,6 @@ export default class ShareService {
       { where: { userId }, order: [['createdAt', 'DESC']] }
     )
   }
-
-  /** 举报阈值自动下架（被 ReportService.create 调用） */
-  async reportAutoOffline(id: string) {
-    return this.shareRepo.update(id, { status: SHARE_STATUS.OFFLINE } as any)
-  }
-
-  // ========== 计数维护（被互动 Service 调用） ==========
-
-  async incLikeCount(id: string, delta: number) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) return
-    const current = (share as any).likeCount || 0
-    await this.shareRepo.update(id, { likeCount: Math.max(0, current + delta) } as any)
-  }
-
-  async incFavoriteCount(id: string, delta: number) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) return
-    const current = (share as any).favoriteCount || 0
-    await this.shareRepo.update(id, { favoriteCount: Math.max(0, current + delta) } as any)
-  }
-
-  async incCommentCount(id: string, delta: number) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) return
-    const current = (share as any).commentCount || 0
-    await this.shareRepo.update(id, { commentCount: Math.max(0, current + delta) } as any)
-  }
-
-  async incReportCount(id: string) {
-    const share = await this.shareRepo.findById(id)
-    if (!share) return
-    const current = (share as any).reportCount || 0
-    return this.shareRepo.update(id, { reportCount: current + 1 } as any)
-  }
 }
 
 export const shareService = new ShareService()
