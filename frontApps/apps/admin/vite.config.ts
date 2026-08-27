@@ -243,7 +243,7 @@ export default defineConfig(({ mode }) => {
       })
     ],
     build: {
-      outDir: process.env.VERCEL ? '../../dist/admin' : 'dist',
+      outDir: 'dist',
       emptyOutDir: true,
       minify: true,
       sourcemap: false,
