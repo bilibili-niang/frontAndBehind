@@ -7,7 +7,6 @@ addAliases({
 
 import { Sequelize } from 'sequelize-typescript'
 import User from '@/schema/user'
-import Authority from '@/schema/authority'
 import * as process from 'node:process'
 import * as mysql from 'mysql2/promise'
 import { info } from '@/config/log4j'
@@ -51,7 +50,6 @@ const seq = new Sequelize(DATABASE_NAME, dbUser, dbPass, {
   logging: false,
   models: [
     User,
-    Authority,
     Resume,
     IllegalRequest,
     Navigation,

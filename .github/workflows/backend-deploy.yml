@@ -33,3 +33,16 @@ jobs:
           script: |
             cd /opt/projects/frontAndBehind/backend
             pnpm install --frozen-lockfile=false
+
+      # Node 进程启动时加载代码，不重启容器则部署不生效（进程仍运行旧代码）
+      - name: Restart backend container
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 122.51.117.18
+          username: ubuntu
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            sudo docker restart admin-prod
+            sleep 15
+            sudo docker ps --filter name=admin-prod --format 'container status: {{.Status}}'
