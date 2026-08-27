@@ -70,4 +70,5 @@ export * from 'ant-design-vue'
 
 // 装修组件的封装
 export { default as DeckImage } from './deck/deckImage'
+export { default as DoodleDecorations } from './components/doodle-decorations/index'
 export { registerPlugins } from './plugins'
