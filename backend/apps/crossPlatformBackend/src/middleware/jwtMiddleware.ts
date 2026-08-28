@@ -58,10 +58,10 @@ export const jwtMust = async (ctx: Context, next: Next) => {
     return
   }
 
-  // 开发环境 + 本地访问：自动使用 admin 用户放行
+  // 开发环境 + 本地访问：自动使用 isAdmin=1 的任一用户放行（不依赖 userName='admin' 字面值）
   if (isDevelopmentEnv() && isLocal(ctx)) {
     try {
-      const adminUser = await User.findOne({ where: { userName: 'admin' }, raw: true })
+      const adminUser = await User.findOne({ where: { isAdmin: 1 }, raw: true })
       if (adminUser) {
         ;(ctx as KoaContextWithUser).user = adminUser
         ;(ctx as KoaContextWithUser).decode = { id: (adminUser as any).id }
