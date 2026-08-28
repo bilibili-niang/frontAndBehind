@@ -93,7 +93,10 @@ class SearchProviderController {
       await providerConfigService.deleteProvider(id)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除搜索提供者成功', data: null })
     } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除搜索提供者失败', data: null })
+      // 内置 provider 不可删 → 400 而非 500
+      const isBuiltInReject = typeof e?.message === 'string' && e.message.includes('不可删除')
+      const code = e?.code || (isBuiltInReject ? ResponseCode.BAD_REQUEST : ResponseCode.INTERNAL_ERROR)
+      ctx.body = ctxBody({ success: false, code, msg: e?.message || '删除搜索提供者失败', data: null })
     }
   }
 

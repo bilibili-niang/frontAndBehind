@@ -1,8 +1,11 @@
 import type { PanCrawlSearchProvider } from './types'
 import { SerpApiProvider } from './serpApiProvider'
 import { BochaApiProvider } from './bochaApiProvider'
+import { DuckDuckGoProvider } from './duckDuckGoProvider'
+import { BingProvider } from './bingProvider'
+import { UapiProvider } from './uapiProvider'
 
-export type ProviderType = 'serpapi' | 'bocha'
+export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi'
 
 export interface ProviderConfig {
   id: string
@@ -12,6 +15,8 @@ export interface ProviderConfig {
   isDefault: boolean
   priority: number
   config: Record<string, any>
+  /** 是否内置 provider（不可删除） */
+  isBuiltIn?: boolean
 }
 
 export interface ProviderRegistryItem {
@@ -76,6 +81,12 @@ export class ProviderRegistry {
         return new SerpApiProvider(config)
       case 'bocha':
         return new BochaApiProvider(config)
+      case 'duckduckgo':
+        return new DuckDuckGoProvider(config)
+      case 'bing':
+        return new BingProvider(config)
+      case 'uapi':
+        return new UapiProvider(config)
       default:
         throw new Error(`Unknown provider type: ${type}`)
     }
