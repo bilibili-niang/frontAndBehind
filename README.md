@@ -100,14 +100,10 @@ front-and-behind/
 │       ├── deck/                    # 卡片相关
 │       ├── survey/                  # 问卷相关
 │       └── shared/                  # 共享代码
-├── skills/                     # 项目级 AI skills（29 个，INDEX.md 已落后 2 个）
+├── skills/                     # 项目级 AI skills（30 个，INDEX.md 已列全）
 │   └── INDEX.md                    # skills 总目录
-├── .claude/                    # Claude Code 项目配置
-│   ├── PROJECT_RULES.md
-│   └── skills/bmad-*/              # BMAD agent 集成（12 个 skill）
-├── _bmad/                      # BMAD 框架（v6.0.0-Beta.5）
+├── .claude/                    # Claude Code 项目配置（worktrees）
 ├── .docs/                      # 项目文档（按日期分组）
-├── .test/                      # 测试文件（按工作区分组）
 └── example/                    # 示例/参考项目（不可修改）
 ```
 
@@ -175,9 +171,7 @@ pnpm adminMini:build:weapp
 
 ### 4. API 冒烟测试
 
-```bash
-pnpm api:test:all
-```
+⚠️ `api:test:all` 当前**失效**（指向的 `tools/api/run-all-api-smoke.mjs` 已删除，执行即报错）。
 
 ---
 
@@ -190,9 +184,7 @@ pnpm api:test:all
 | `AGENTS.md` | ⭐ **权威**：AI 入口规则、所有开发规范 |
 | `CLAUDE.md` | Claude Code 速查子集 |
 | `.docs/<月-日>/` | 按日期的开发文档 |
-| `skills/INDEX.md` | 29 个项目 skills 总目录（INDEX.md 当前仅列 27，缺 ai-development-requirement / component-development-guide） |
-| `.claude/PROJECT_RULES.md` | SuperUtils 详细规则 |
-| `_bmad/` | BMAD 框架（10 个 agent + 26 个 workflow） |
+| `skills/INDEX.md` | 30 个项目 skills 总目录 |
 
 ### AI 工作流
 
@@ -200,10 +192,6 @@ pnpm api:test:all
 1. 读 `AGENTS.md`（必读）
 2. 读 `skills/INDEX.md` 找到对应 skill
 3. 加载对应 `SKILL.md`
-
-**需求分析 / 架构设计**：
-- 使用 BMAD agents（`.claude/skills/bmad-*`）
-- 如 `/bmad-pm`、`/bmad-architect`
 
 ---
 
@@ -223,15 +211,12 @@ pnpm api:test:all
 ## 🧪 测试与质量
 
 ```bash
-# API 冒烟测试
-pnpm api:test:all
-
-# 测试文件位置
-.test/backend/crossPlatformBackend/    # 后端测试
-.test/frontApps/unit/                  # 前端单元测试
+# 后端单文件测试
+cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
 ```
 
-**禁止**：测试文件散落在源码目录（`src/`、`components/`、`views/` 等）。
+**测试文件位置规范**：统一放 `.test/<工作区>/<类型>/` 目录（详见 `AGENTS.md` §9.1）。
+⚠️ 现状（2026-08）：backend 各 `.test/` 目录已清理删除，全仓仅 3 个测试文件在 `frontApps/apps/file-manager/src/` 源码内（历史遗留，待迁移）。
 
 ---
 
@@ -263,7 +248,7 @@ type(scope1,scope2): description
 
 ### 分支管理
 
-- `master` —— 主分支
+- `main` —— 主分支
 - `feature-*` —— 功能分支
 - `fix-*` —— 修复分支
 
@@ -322,4 +307,4 @@ type(scope1,scope2): description
 ---
 
 **维护者**：Icestone
-**最后更新**：2026-06-24
+**最后更新**：2026-08-28

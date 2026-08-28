@@ -43,7 +43,8 @@ export default defineComponent({
     // 博查API 配置
     const bochaApiKey = ref('')
     const bochaSearchType = ref<'web' | 'ai'>('web')
-    const bochaFreshness = ref<'noLimit' | 'oneDay' | 'oneWeek' | 'oneMonth' | 'oneYear'>('noLimit')
+    // 默认 oneWeek：与后端 BochaApiProvider 默认一致（2026-08-28 step2）
+    const bochaFreshness = ref<'noLimit' | 'oneDay' | 'oneWeek' | 'oneMonth' | 'oneYear'>('oneWeek')
     const bochaCount = ref(10)
 
     const engineOptions = [
@@ -84,6 +85,7 @@ export default defineComponent({
         } else if (provider.type === 'bocha') {
           bochaApiKey.value = provider.config.apiKey || ''
           bochaSearchType.value = provider.config.searchType || 'web'
+          // 旧记录若无 freshness 字段则视为 noLimit（保留历史默认），新创建走 oneWeek
           bochaFreshness.value = provider.config.freshness || 'noLimit'
           bochaCount.value = provider.config.count || 10
         }

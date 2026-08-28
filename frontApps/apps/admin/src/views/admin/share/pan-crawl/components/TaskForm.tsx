@@ -1,5 +1,5 @@
 import { defineComponent, ref, onMounted } from 'vue'
-import { Button, Input, Select, message } from '@pkg/ui'
+import { Button, Input, InputNumber, Select, message } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import { getDefaultSearchProvider, listSearchProviders, type SearchProviderConfig } from '@/api/pan-crawl/search-provider'
 
@@ -14,8 +14,23 @@ export default defineComponent({
     const searchSuffix = ref('4K 夸克网盘 百度网盘 阿里云盘')
     const remark = ref('')
     const providerId = ref<string | undefined>(undefined)
+    // 2026-08-28 step1：auto 模式可视化配置
+    const keywordSources = ref<string[]>(['douban', 'maoyan'])
+    const doubanTags = ref<string[]>(['热门'])
+    const cooldownDays = ref<number | undefined>(7)
     const providers = ref<SearchProviderConfig[]>([])
     const defaultProvider = ref<SearchProviderConfig | null>(null)
+
+    const sourceOptions = [
+      { label: '豆瓣', value: 'douban' },
+      { label: '猫眼', value: 'maoyan' }
+    ]
+    const doubanTagOptions = [
+      { label: '热门（电影）', value: '热门' },
+      { label: '高分（电影）', value: '高分' },
+      { label: '电视剧', value: '电视剧' },
+      { label: '综艺', value: '综艺' }
+    ]
 
     const fetchProviders = async () => {
       try {
@@ -56,6 +71,11 @@ export default defineComponent({
           return
         }
         payload.keywords = list
+      } else {
+        // 自动模式透传关键词来源 / 豆瓣标签 / 冷却天数
+        payload.keywordSources = keywordSources.value.length ? keywordSources.value : undefined
+        payload.doubanTags = doubanTags.value.length ? doubanTags.value : undefined
+        payload.cooldownDays = cooldownDays.value
       }
 
       await store.submitCreateTask(payload)
@@ -98,6 +118,28 @@ export default defineComponent({
             <label>
               <span>每个关键词页数</span>
               <Input type="number" v-model={pageLimit.value} min={1} />
+            </label>
+            <label>
+              <span>关键词来源（多选）</span>
+              <Select
+                mode="multiple"
+                v-model={keywordSources.value}
+                options={sourceOptions}
+                placeholder="留空默认豆瓣+猫眼"
+              />
+            </label>
+            <label>
+              <span>豆瓣标签（多选，轮换）</span>
+              <Select
+                mode="multiple"
+                v-model={doubanTags.value}
+                options={doubanTagOptions}
+                placeholder="留空默认热门"
+              />
+            </label>
+            <label>
+              <span>冷却天数（排除已用关键词）</span>
+              <InputNumber v-model={cooldownDays.value} min={0} max={90} placeholder="0=关闭" />
             </label>
           </div>
         )}
