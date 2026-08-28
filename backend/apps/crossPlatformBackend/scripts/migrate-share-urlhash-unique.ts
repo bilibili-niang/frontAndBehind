@@ -47,7 +47,8 @@ async function main() {
   const dbPort = Number(process.env.DATABASE_PORT) || 3306
   const dbUser = process.env.USER_NAME
   const dbPass = process.env.DATABASE_PASSWORD
-  const dbName = process.env.NODE_ENV === 'local' ? 'birthdayDb_test' : 'birthdayDb'
+  // 优先用环境变量 DATABASE_NAME（已在 .env.* 注入），其次按 NODE_ENV 兜底
+  const dbName = process.env.DATABASE_NAME || (process.env.NODE_ENV === 'local' ? 'birthdayDb_test' : 'birthdayDb')
 
   const seq = new Sequelize(dbName, dbUser, dbPass, {
     dialect: 'mysql',
