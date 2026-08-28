@@ -1,6 +1,11 @@
-import { defineComponent, ref, watch } from 'vue'
+import { defineComponent, ref, watch, computed } from 'vue'
 import { Button, Input, Select, Switch, message } from '@pkg/ui'
-import type { SearchProviderConfig, AddSearchProviderParams } from '@/api/pan-crawl/search-provider'
+import {
+  type SearchProviderConfig,
+  type AddSearchProviderParams,
+  ADDABLE_PROVIDER_TYPES,
+  BUILT_IN_PROVIDER_TYPES
+} from '@/api/pan-crawl/search-provider'
 
 interface Props {
   provider?: SearchProviderConfig | null
@@ -26,11 +31,12 @@ export default defineComponent({
   },
   setup(props) {
     const name = ref('')
-    const type = ref<'serpapi' | 'bocha'>('serpapi')
+    const type = ref<'serpapi' | 'bocha' | 'duckduckgo'>('serpapi')
     const isEnabled = ref(true)
     const isDefault = ref(false)
     const priority = ref(0)
     const loading = ref(false)
+    const isBuiltIn = computed(() => !!props.provider?.isBuiltIn)
 
     // SerpAPI 配置
     const serpApiKey = ref('')
@@ -46,6 +52,11 @@ export default defineComponent({
     // 默认 oneWeek：与后端 BochaApiProvider 默认一致（2026-08-28 step2）
     const bochaFreshness = ref<'noLimit' | 'oneDay' | 'oneWeek' | 'oneMonth' | 'oneYear'>('oneWeek')
     const bochaCount = ref(10)
+
+    // DuckDuckGo 配置（内置 provider，无需 apiKey）
+    const ddgRegion = ref<'cn' | 'us' | 'wt'>('cn')
+    const ddgMaxResults = ref(10)
+    const ddgTimeoutMs = ref(15000)
 
     const engineOptions = [
       { label: 'Google', value: 'google' },
@@ -64,6 +75,24 @@ export default defineComponent({
       { label: '一周内', value: 'oneWeek' },
       { label: '一月内', value: 'oneMonth' },
       { label: '一年内', value: 'oneYear' }
+    ]
+
+    const regionOptions = [
+      { label: '中国 (cn)', value: 'cn' },
+      { label: '海外 (us)', value: 'us' },
+      { label: '全球 (wt)', value: 'wt' }
+    ]
+
+    // 新增 provider 时的可选 type（排除内置 type）
+    const addableTypeOptions = [
+      { label: 'SerpAPI', value: 'serpapi' },
+      { label: '博查API', value: 'bocha' }
+    ]
+
+    // 编辑模式：含内置 type，但内置 type 的 select 禁用
+    const editableTypeOptions = [
+      ...addableTypeOptions,
+      { label: 'DuckDuckGo（内置）', value: 'duckduckgo', disabled: true }
     ]
 
     // 初始化表单数据
@@ -88,6 +117,10 @@ export default defineComponent({
           // 旧记录若无 freshness 字段则视为 noLimit（保留历史默认），新创建走 oneWeek
           bochaFreshness.value = provider.config.freshness || 'noLimit'
           bochaCount.value = provider.config.count || 10
+        } else if (provider.type === 'duckduckgo') {
+          ddgRegion.value = provider.config.region || 'cn'
+          ddgMaxResults.value = provider.config.maxResults || 10
+          ddgTimeoutMs.value = provider.config.timeoutMs || 15000
         }
       }
     }, { immediate: true })
@@ -122,6 +155,13 @@ export default defineComponent({
           searchType: bochaSearchType.value,
           freshness: bochaFreshness.value,
           count: bochaCount.value
+        }
+      } else if (type.value === 'duckduckgo') {
+        // DuckDuckGo 无需 apiKey
+        config = {
+          region: ddgRegion.value,
+          maxResults: ddgMaxResults.value,
+          timeoutMs: ddgTimeoutMs.value
         }
       }
 
@@ -158,13 +198,13 @@ export default defineComponent({
               <label>接口类型</label>
               <Select
                 value={type.value}
-                onChange={(val: string) => { type.value = val as 'serpapi' | 'bocha' }}
-                options={[
-                  { label: 'SerpAPI', value: 'serpapi' },
-                  { label: '博查API', value: 'bocha' }
-                ]}
+                onChange={(val: string) => { type.value = val as 'serpapi' | 'bocha' | 'duckduckgo' }}
+                options={props.provider ? editableTypeOptions : addableTypeOptions}
                 disabled={!!props.provider}
               />
+              {isBuiltIn.value && (
+                <div class="form-hint">此为内置 provider，type 不可修改</div>
+              )}
             </div>
 
             <div class="form-group">
@@ -230,6 +270,27 @@ export default defineComponent({
                 <div class="form-group">
                   <label>返回结果数</label>
                   <Input type="number" v-model={bochaCount.value} min={1} max={50} />
+                </div>
+              </div>
+            )}
+
+            {type.value === 'duckduckgo' && (
+              <div class="form-section">
+                <h4>DuckDuckGo 配置（内置·免费·无 key）</h4>
+                <div class="form-hint" style="margin-bottom: 12px; color: #999;">
+                  DuckDuckGo HTML 端点公开访问，无需 apiKey，但限频严（单 IP 每分钟 ~20-30 次触发 CAPTCHA），适合开发调试使用
+                </div>
+                <div class="form-group">
+                  <label>地区</label>
+                  <Select value={ddgRegion.value} onChange={(val: string) => { ddgRegion.value = val as any }} options={regionOptions} />
+                </div>
+                <div class="form-group">
+                  <label>最大结果数</label>
+                  <Input type="number" v-model={ddgMaxResults.value} min={1} max={50} />
+                </div>
+                <div class="form-group">
+                  <label>超时（毫秒）</label>
+                  <Input type="number" v-model={ddgTimeoutMs.value} min={1000} max={60000} />
                 </div>
               </div>
             )}

@@ -92,7 +92,12 @@ export default defineComponent({
 
     const handleFormSubmit = async (data: AddSearchProviderParams) => {
       if (editingProvider.value) {
-        await updateSearchProvider(editingProvider.value.id, data)
+        // 内置 provider 不允许改 type，但后端已校验，这里再过滤一次
+        const submitData: any = { ...data }
+        if (editingProvider.value.isBuiltIn) {
+          delete submitData.type
+        }
+        await updateSearchProvider(editingProvider.value.id, submitData)
       } else {
         await addSearchProvider(data)
       }
@@ -107,7 +112,14 @@ export default defineComponent({
 
     const PROVIDER_TYPE_LABEL: Record<string, string> = {
       serpapi: 'SerpAPI',
-      bocha: '博查API'
+      bocha: '博查API',
+      duckduckgo: 'DuckDuckGo'
+    }
+
+    const PROVIDER_TYPE_DESC: Record<string, string> = {
+      serpapi: 'Google 搜索结果，结构化 JSON',
+      bocha: '国内搜索 API，中文友好',
+      duckduckgo: '免费无 key，限频严，适合开发调试'
     }
 
     return () => (
@@ -127,6 +139,7 @@ export default defineComponent({
                 <div class="search-provider-item__info">
                   <span class="search-provider-item__name">{provider.name}</span>
                   <Tag color="blue">{PROVIDER_TYPE_LABEL[provider.type] || provider.type}</Tag>
+                  {provider.isBuiltIn && <Tag color="purple">内置</Tag>}
                   {provider.isDefault && <Tag color="green">默认</Tag>}
                   {!provider.isEnabled && <Tag color="orange">已禁用</Tag>}
                 </div>
@@ -144,7 +157,14 @@ export default defineComponent({
                     测试
                   </Button>
                   <Button size="small" onClick={() => handleEdit(provider)}>编辑</Button>
-                  <Button size="small" danger onClick={() => handleDelete(provider.id)}>删除</Button>
+                  {!provider.isBuiltIn && (
+                    <Button size="small" danger onClick={() => handleDelete(provider.id)}>删除</Button>
+                  )}
+                  {provider.isBuiltIn && (
+                    <Tooltip title="内置 provider 不可删除（可编辑配置或禁用）">
+                      <Button size="small" disabled>删除</Button>
+                    </Tooltip>
+                  )}
                 </div>
               </div>
               <div class="search-provider-item__config">
@@ -160,6 +180,13 @@ export default defineComponent({
                     <span>搜索类型: {provider.config.searchType === 'ai' ? 'AI搜索' : 'Web搜索'}</span>
                     <span>时间范围: {provider.config.freshness || 'noLimit'}</span>
                     <span>返回数量: {provider.config.count || 10}</span>
+                  </>
+                )}
+                {provider.type === 'duckduckgo' && (
+                  <>
+                    <span>地区: {provider.config.region || 'cn'}</span>
+                    <span>最大结果数: {provider.config.maxResults || 10}</span>
+                    <span>超时: {provider.config.timeoutMs || 15000}ms</span>
                   </>
                 )}
               </div>

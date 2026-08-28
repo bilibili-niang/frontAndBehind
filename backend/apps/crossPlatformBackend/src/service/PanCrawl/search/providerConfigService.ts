@@ -1,5 +1,6 @@
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { providerRegistry, type ProviderConfig, type ProviderType } from './providerRegistry'
+import { BUILT_IN_PROVIDERS, BUILT_IN_BY_TYPE } from './builtInProviders'
 
 const CONFIG_KEY_PROVIDERS = 'pan_crawl_search_providers'
 const CONFIG_KEY_DEFAULT = 'pan_crawl_default_provider'
@@ -18,6 +19,9 @@ export class ProviderConfigService {
   private configRepo = new CronConfigRepository()
 
   async initialize(): Promise<void> {
+    // 1. 确保内置 provider 在 DB 中存在（DB 缺失则幂等插入）
+    await this.ensureBuiltInProviders()
+
     const providers = await this.getProviders()
     const defaultProviderId = await this.getDefaultProviderId()
 
@@ -29,6 +33,43 @@ export class ProviderConfigService {
           isDefault: provider.id === defaultProviderId
         })
       }
+    }
+  }
+
+  /**
+   * 启动时确保 BUILT_IN_PROVIDERS 全部在 DB 存在
+   * 已存在的跳过；缺失的按 defaultConfig 插入
+   */
+  async ensureBuiltInProviders(): Promise<void> {
+    const existing = await this.getProviders()
+    const existingTypes = new Set(existing.map(p => p.type))
+    let dirty = false
+    const merged = [...existing]
+    for (const spec of BUILT_IN_PROVIDERS) {
+      if (existingTypes.has(spec.type)) {
+        // 已存在：标记 isBuiltIn=true（兼容旧记录）
+        const idx = merged.findIndex(p => p.type === spec.type)
+        if (idx >= 0 && !merged[idx].isBuiltIn) {
+          merged[idx] = { ...merged[idx], isBuiltIn: true }
+          dirty = true
+        }
+        continue
+      }
+      // 缺失 → 插入
+      merged.push({
+        id: `${spec.type}_builtin`,
+        name: spec.name,
+        type: spec.type,
+        isEnabled: spec.isEnabled,
+        isDefault: false,
+        priority: spec.priority,
+        config: spec.defaultConfig,
+        isBuiltIn: true
+      })
+      dirty = true
+    }
+    if (dirty) {
+      await this.configRepo.setJson(CONFIG_KEY_PROVIDERS, merged, '网盘爬取搜索接口配置')
     }
   }
 
@@ -57,10 +98,15 @@ export class ProviderConfigService {
 
   async addProvider(input: ProviderConfigInput): Promise<ProviderConfig> {
     const providers = await this.getProviders()
-    
+
+    // 拒绝新建内置 type 的 provider（避免与内置重复）
+    if (BUILT_IN_BY_TYPE.has(input.type)) {
+      throw new Error(`内置 provider 类型 "${input.type}" 不能新增，可通过编辑内置条目调整配置`)
+    }
+
     // 生成ID
     const id = input.id || `${input.type}_${Date.now()}`
-    
+
     // 检查ID是否已存在
     if (providers.some(p => p.id === id)) {
       throw new Error(`Provider with id ${id} already exists`)
@@ -95,15 +141,21 @@ export class ProviderConfigService {
   async updateProvider(id: string, input: Partial<ProviderConfigInput>): Promise<ProviderConfig> {
     const providers = await this.getProviders()
     const index = providers.findIndex(p => p.id === id)
-    
+
     if (index === -1) {
       throw new Error(`Provider with id ${id} not found`)
+    }
+
+    // 内置 provider 不允许改 type（避免变成非内置类型）
+    if (input.type && input.type !== providers[index].type) {
+      throw new Error(`内置 provider 类型不可修改`)
     }
 
     const updatedProvider = {
       ...providers[index],
       ...input,
-      id // 确保ID不变
+      id, // 确保ID不变
+      isBuiltIn: providers[index].isBuiltIn ?? BUILT_IN_BY_TYPE.has(providers[index].type)
     }
 
     // 如果设置为默认，取消其他默认
@@ -125,14 +177,21 @@ export class ProviderConfigService {
 
   async deleteProvider(id: string): Promise<void> {
     const providers = await this.getProviders()
-    const filtered = providers.filter(p => p.id !== id)
-    
-    if (filtered.length === providers.length) {
+    const target = providers.find(p => p.id === id)
+
+    if (!target) {
       throw new Error(`Provider with id ${id} not found`)
     }
 
+    // 内置 provider 不可删除
+    if (target.isBuiltIn || BUILT_IN_BY_TYPE.has(target.type)) {
+      throw new Error(`内置 provider "${target.name}" 不可删除（可编辑配置或禁用）`)
+    }
+
+    const filtered = providers.filter(p => p.id !== id)
+
     await this.configRepo.setJson(CONFIG_KEY_PROVIDERS, filtered, '网盘爬取搜索接口配置')
-    
+
     // 从注册表移除
     providerRegistry.unregister(id)
     

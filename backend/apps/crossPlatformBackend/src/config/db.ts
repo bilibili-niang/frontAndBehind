@@ -19,6 +19,7 @@ import SeoUrlList from '@/schema/SeoUrlList'
 import ShareCategory from '@/schema/share/ShareCategory'
 import Share from '@/schema/share/Share'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
+import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
 import CronJob from '@/schema/cron/CronJob'
 import CronLog from '@/schema/cron/CronLog'
 import CronConfig from '@/schema/cron/CronConfig'
@@ -73,6 +74,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareCategory,
     Share,
     PanCrawlTask,
+    PanCrawlSearchProvider,
     CronJob,
     CronLog,
     CronConfig
