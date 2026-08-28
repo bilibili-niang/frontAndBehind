@@ -42,9 +42,13 @@ export default defineComponent({
 
     // 仅在落地页展示锚点导航; 其它页面这些区块不存在, 点击无意义
     const isLanding = computed(() => router.currentRoute.value.path === RoutePath.LANDING)
+    const isShareHome = computed(() => router.currentRoute.value.path === '/share/home')
 
     return () => (
-      <header class="landing-header">
+      <header class={{
+        'landing-header': true,
+        'landing-header--share': isShareHome.value,
+      }}>
         <div class="landing-header__inner">
           {/* Logo */}
           <div class="landing-header__logo" onClick={goToLanding}>
