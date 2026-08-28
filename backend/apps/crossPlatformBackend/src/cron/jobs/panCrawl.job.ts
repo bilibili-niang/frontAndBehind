@@ -14,6 +14,7 @@ import type { JobContext, JobResult, ConfigSchema } from '../types'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
+import type { KeywordSource, DoubanTag } from '@/service/PanCrawl/search/movieKeywordCollector'
 
 export interface PanCrawlConfig {
   /** 关键词数量上限 */
@@ -26,6 +27,12 @@ export interface PanCrawlConfig {
   categoryId?: string
   /** 搜索后缀（追加到每个关键词之后） */
   searchSuffix?: string
+  /** 2026-08-28 step1：自动模式关键词来源（默认 ["douban","maoyan"]） */
+  keywordSources?: KeywordSource[]
+  /** 2026-08-28 step1：豆瓣标签轮换池（默认 ["热门"]） */
+  doubanTags?: DoubanTag[]
+  /** 2026-08-28 step1：冷却天数（默认 7，0=关闭） */
+  cooldownDays?: number
 }
 
 const POLL_INTERVAL_MS = 5 * 1000
@@ -37,9 +44,18 @@ export class PanCrawlJob extends BaseJob {
   description = '从豆瓣等网站获取热门影视关键词，自动搜索并提取网盘资源链接'
 
   async execute(config: PanCrawlConfig, context: JobContext): Promise<JobResult> {
-    const { keywordLimit = 20, pageLimit = 1, autoImport = true, categoryId, searchSuffix } = config || {}
+    const {
+      keywordLimit = 20,
+      pageLimit = 1,
+      autoImport = true,
+      categoryId,
+      searchSuffix,
+      keywordSources,
+      doubanTags,
+      cooldownDays
+    } = config || {}
 
-    detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport} keywordSources=${JSON.stringify(keywordSources)} doubanTags=${JSON.stringify(doubanTags)} cooldownDays=${cooldownDays}`)
 
     // 1. 检查是否有正在运行的爬取任务
     const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
@@ -72,6 +88,9 @@ export class PanCrawlJob extends BaseJob {
       keywordLimit,
       pageLimit,
       searchSuffix,
+      keywordSources,
+      doubanTags,
+      cooldownDays,
       remark: `定时任务触发（${context.triggerType}）`
     })
     const taskId = (task as any).id
@@ -135,6 +154,33 @@ export class PanCrawlJob extends BaseJob {
       fields: [
         { key: 'keywordLimit', label: '关键词数量', type: 'number', default: 20, min: 1, max: 50, required: true },
         { key: 'pageLimit', label: '搜索页数', type: 'number', default: 1, min: 1, max: 5, required: true },
+        {
+          key: 'keywordSources',
+          label: '关键词来源',
+          type: 'select',
+          multiple: true,
+          default: ['douban', 'maoyan'],
+          options: [
+            { value: 'douban', label: '豆瓣' },
+            { value: 'maoyan', label: '猫眼' }
+          ],
+          placeholder: '留空则使用全部来源'
+        },
+        {
+          key: 'doubanTags',
+          label: '豆瓣标签轮换池',
+          type: 'select',
+          multiple: true,
+          default: ['热门'],
+          options: [
+            { value: '热门', label: '热门（电影）' },
+            { value: '高分', label: '高分（电影）' },
+            { value: '电视剧', label: '电视剧' },
+            { value: '综艺', label: '综艺' }
+          ],
+          placeholder: '每轮只取一个标签请求豆瓣，多标签顺序轮换'
+        },
+        { key: 'cooldownDays', label: '冷却天数', type: 'number', default: 7, min: 0, max: 90, placeholder: '排除最近 N 天已用关键词，0=关闭' },
         { key: 'autoImport', label: '自动导入到 Share 表', type: 'boolean', default: true },
         { key: 'categoryId', label: '导入分类 ID（留空取第一个分类）', type: 'string' },
         { key: 'searchSuffix', label: '搜索后缀', type: 'string', placeholder: '如：4K 夸克网盘 百度网盘 阿里云盘' }

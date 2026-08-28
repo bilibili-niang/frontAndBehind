@@ -10,10 +10,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|--------|
 | `AGENTS.md` | 所有项目规则、命令、规范、约束 | **每次任务前** |
 | `README.md` | 项目愿景、技术栈、路线图 | 需要背景时 |
-| `skills/INDEX.md` | 29 个项目 skill（INDEX.md 当前仅列 27，缺 ai-development-requirement / component-development-guide） | 编码/调试前匹配 skill |
-| `.claude/skills/bmad-*/SKILL.md` | 12 个 BMAD agent（master/analyst/pm/architect/dev/quinn/sm/ux-designer/tech-writer/quick-flow-solo-dev/help/bmad） | 需求/设计/PM |
+| `skills/INDEX.md` | 30 个项目 skill 总目录 | 编码/调试前匹配 skill |
 
-⚠️ **不要参考 `.claude/PROJECT_RULES.md`**：描述 file-manager 旧项目（Electron + Vuetify 3 + Express + SQLite），与当前 admin/fileManagerServer（Koa + MySQL）架构不符。
+⚠️ BMAD 体系（`.claude/skills/bmad-*`、`_bmad/`、`.claude/PROJECT_RULES.md`）**已从仓库删除**；README/旧文档仍引用，勿按其指引去找。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
 
 ---
 
@@ -21,15 +20,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 用户说 | 必须做 |
 |--------|--------|
-| 任何代码任务 | 任务**前**先读 `skills/INDEX.md`，匹配 skill 并加载 `SKILL.md` |
+| 任何代码任务 | 任务**前**先读 `skills/INDEX.md`，匹配 skill 并加载 `SKILL.md`，加载时告知 skill 中文名称 |
 | `检查` / `审查` / `review` / `排查` | **只报告问题、不改代码**，等用户确认 |
 | `生成` / `commit` | 检查代码变动，**只输出 commit 信息**，不执行 `git commit` / `git restore` |
 | `接口文档` / `.docs/` | 输出到 `.docs/<年-月-日>/`，文件中文名、**无空格/下划线/括号** |
 | `日报` | 按 AGENTS.md §9 格式：O1 → krN → 其它 |
-| `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `.claude/skills/superutils-orchestrator` |
-| `/bmad-*` | 启动对应 BMAD agent |
+| `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `superutils-orchestrator` |
 
 🚫 **绝对不提交代码**（除非用户明确"现在帮我 commit"），只能给 commit 信息。
+
+**AI 执行偏好**（AGENTS.md §14）：完成代码修改后默认**不**主动运行构建/测试/typecheck（含 `vue-tsc`、`tsc`），除非用户明确要求；可做静态检查与文件级校验，并如实报告未执行的验证。
 
 ---
 
@@ -40,6 +40,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 本地开发 | `admin` | `123456` | 全权限 |
 | 本地开发 | `guest` | `123456` | 只读 |
 
+**产品定位（AGENTS.md §1）**：面向 C 端求职者，视觉吸引力 > 工程严谨；移动端优先、暗色模式一等公民、动效 0.2~0.3s；skill 规范与 C 端体验冲突时以体验为准。
+
 ---
 
 ## 3. 关键架构速览（其他见 AGENTS.md §7）
@@ -48,13 +50,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 应用 | 包名 | 端口 | 入口 |
 |------|------|------|------|
-| `crossPlatformBackend` | `@pkg/koa-api` | **30033**（`.env`，非 3000） | `apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`） |
+| `crossPlatformBackend` | `@pkg/koa-api` | **30033**（`.env`）/ 3279（`.env.development`） | `apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`） |
 | `fileManagerServer` | `@pkg/file-manager-server` | **30999** | `apps/fileManagerServer/src/main.ts` |
 
 - 分层：`controller/ → service/ → repository/`（crossPlatformBackend）；fileManagerServer 严格 `Router → Controller → Service → Repository`，**Router/Controller 禁写 SQL**
+- 路由用 `koa-swagger-decorator` 装饰器（**不是** koa-router），Swagger 在 `/swagger-html`
 - 双 Token：`Authorization`（`Bearer JWT`，兼容老 Basic）+ `Blade-Auth`（纯 JWT，**主校验**）。前端 `apps/admin/src/api/request.ts` 自动注入；401 → 重试 1 次
-- 响应契约：`{ code, success, msg, data }`（实现于 `@behind/utils/src/response.ts` 的 `ctxBody`）；列表 `data.records/total/current/size`
-- 真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts:33-63` 的 `jwtMust`（**不是** `@behind/utils/src/jwt.ts`）
+- 响应契约：`{ code, success, msg, data }`（`ctxBody` 实现于 `@behind/utils/src/error.ts`，经 `index.ts` re-export）；列表 `data.records/total/current/size`
+- 真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts` 的 `jwtMust`（**不是** `@behind/utils/src/jwt.ts`）
 
 ### 3.2 前端双应用（异构）+ 小程序
 
@@ -70,6 +73,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   ```
   业务代码**必须** `import { Button, Modal } from '@pkg/ui'`，**禁止**直接 `import 'ant-design-vue'`、禁止 `ant-` 前缀
 - **核心 hooks**（`@pkg/core`）：`useSearchTable` / `useTabSearchTable` / `useTableAction` / `useCrud` / `useModal` / `useDetailView` / `router` / `registerRoutes`
+- **TSX 规则**：支持 TSX 禁 `h()`；`.vue` 的 `<script setup>` 不支持 JSX，JSX 配置须抽独立 `.tsx` 文件
+- **样式零容忍**：禁止行内样式（`style` / `:style` / `bodyStyle`）、禁 `&__xxx` SCSS 缩写、禁硬编码 CSS 变量；管理后台用 `--ice-color-*`，手绘风用 `--doodle-*`（写 `.scss` 前先加载 `style-writing` / `css-variable-reference` skill）
 - file-manager dev：`concurrently` 跑后端 + vite + electron，`wait-on http://localhost:30999/api/health http://localhost:5174` 做启动顺序同步
 
 ### 3.3 mini-app（完全独立 Taro 体系）
@@ -80,7 +85,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
-## 4. 单文件测试命令
+## 4. 常用命令与脚本分层
+
+根目录快捷命令（`package.json`）：`adminBackend:dev` / `adminFront:dev` / `adminMini:build:h5|weapp` / `fileManagerBackend:dev` / `fileManagerFront:dev`。
+
+⚠️ 根 `package.json` 仍含 `api:test:all` 键，但指向的 `tools/api/run-all-api-smoke.mjs` 已删除，**勿使用**（AGENTS.md §4 已标记）。
+
+⚠️ **脚本分层**（workspace 根只有子集，完整脚本在 app 级）：
+- `backend/` 根可用：`adminBackend:dev/prod/start/build/lint/typecheck/test` + `fileManagerBackend:dev/start/build/test:api`
+- 仅 `backend/apps/crossPlatformBackend/`：`adminBackend:test:e2e / :test:smoke / :db:migrate / :db:seed / :dev:debug`
+- `adminFront:typecheck / :lint`（lint 自带 `--fix` 会改文件）/ `ssg:local / ssg:build` → 只在 `frontApps/apps/admin/`
+- `fileManagerFront:dev:electron / :typecheck / :lint` → 只在 `frontApps/apps/file-manager/`
+- `frontApps/` workspace 根**无** lint/typecheck
+
+### 单文件测试
 
 ```bash
 # Admin 后端（Node test runner + tsx）
@@ -90,35 +108,37 @@ cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -
 cd backend/apps/fileManagerServer && node --test <完整路径>
 ```
 
-测试文件**必须放 `.test/` 目录**（AGENTS.md §9.1），禁止散落源码目录。
+**测试现状（2026-08 实测）**：`backend/vitest.config.ts` 已配（include `.test/**/*.test.ts`），但 `backend/.test/` 与根 `.test/` 下**当前无任何 `.test.ts` 文件**——`adminBackend:test` 脚本枚举的文件已不存在（跑会失败）。fileManagerServer 仅剩空目录 `src/.test/everything/`。前端实际测试文件在 `frontApps/apps/file-manager/src/` 源码内（3 个 composable 测试）。新测试按 AGENTS.md §9.1 仍应放 `.test/` 目录。
 
 ---
 
-## 5. 文档与文档去哪找真相（已知陷阱）
+## 5. 文档与实际不一致（**以实际为准**）
 
-### 5.1 文档与实际不一致（**以实际为准**）
+### 5.1 已核实的文档偏差
 
 | 项 | AGENTS.md / README.md 描述 | 实际状态 |
 |----|--------------------------|---------|
-| Admin 后端端口 | 3000 | **30033**（`.env`）/ 3279（`.env.development`） |
-| fileManagerServer 路由 | 含 koa-router 暗示 | **koa-swagger-decorator**（与 crossPlatformBackend 同构） |
-| fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts:37` `dialect: 'mysql'`，`FM_DB_*`） |
-| 业务域 controller 数 | 20 | **23**（含 Share 域 5 controller） |
-| skills 总数 | 20~27 | **29**（`skills/*/SKILL.md` 实测，INDEX.md 落后 2 个） |
-| `useSearchTableMultiple` | 普通 hook | **只在源文件 export default**，`lib.ts` 顶层未导出，需 `import '@pkg/core/src/hooks/useSearchTableMultiple'` |
+| CI 后端 workflow | `backend-test.yml`（Node 20 测试） | **`backend-deploy.yml`**（push main → scp `backend/` 到 `122.51.117.18:/opt/projects/frontAndBehind/` → 服务器 pnpm install → 重启容器；已无后端测试 CI） |
+| Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
+| fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
+| skills 总数 | 20~29 | **30**（`skills/*/SKILL.md` 实测） |
+| `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
+| `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
+| fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
+| BMAD / `.claude/PROJECT_RULES.md` | README 引用 | **均已删除**，勿找 |
+| 测试文件禁散落源码 | AGENTS.md §9.1 | file-manager 现有 3 个测试在源码内（历史遗留） |
 
 ### 5.2 Share 业务域（2026-07 新增）
 
-后台管理（`/admin/share/category` + `/admin/share/tag`）+ 前台网盘分享（`/share/home`）+ 后端 7 Service / 7 Repository / 8 表（含 `ShareScrapedData`）。
+后台管理（`/admin/share/category` + `/admin/share/tag`）+ 前台网盘分享（`/share/home`）。Share 目录下 3 个 controller：`ShareCategoryController` / `ShareController` / `ShareLinkCheckController`。
 
 ### 5.3 Share / PanCrawl 协同
 
 `ShareController` 与 `PanCrawl` 数据表已打通，支持按来源类型筛选。C 端首页已加平台筛选。
 
-### 5.4 进行中的工作
+### 5.4 SEO 后端化（✅ 已落地）
 
-- **RequestLog 全量请求日志系统**：schema + `RequestLogRepository.ts` 已落地，**中间件接入待实施**
-- **SEO 后端化迁移**：✅ 已落地（`SeoController` + `SeoProtocolController` + `SeoCronService`），Vercel cron 每天 02:00 推 `/api/cron/seo-push?type=all`
+`SeoController` + `SeoProtocolController` + `SeoCronService`，Vercel cron `0 2 * * *` 推 `/api/cron/seo-push?type=all`（`vercel.json` 实测）。
 
 ---
 
@@ -131,29 +151,33 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | ❌ `Express` + `sql.js` / `better-sqlite3` | file-manager 旧项目 | 全栈用 **Koa + Sequelize + MySQL** |
 | ❌ `successMsg: ''` | admin 全栈 | 改 `{ showSuccess: false }` |
 | ❌ `&__xxx` SCSS 缩写 | admin 全栈 | 完整类名书写 |
+| ❌ 行内样式（`style` / `:style` / `bodyStyle`） | admin 全栈 | class + scss（AGENTS.md §6.3 零容忍） |
+| ❌ `h()` 渲染函数 | admin 全栈 | TSX |
+| ❌ Tailwind / `--tw-*` | admin 全栈 | ICE UI + CSS 变量 + SCSS |
+| ❌ `useSearchTable` 用 `customRequest` | admin 全栈 | 统一 `requestURL` |
 
 ---
 
 ## 7. CI / 部署（关键差异）
 
-- `.github/workflows/backend-test.yml`：Node 20
+- `.github/workflows/backend-deploy.yml`：push `main` → scp `backend/` 到阿里云 `122.51.117.18` → `pnpm install --frozen-lockfile=false` → 重启后端容器（Node 进程不重启则部署不生效）
 - `.github/workflows/frontend-build.yml`：**Node 18.20.5**，必设 `TAILWIND_DISABLE_OXIDE=1`
-- `vercel.json`：`buildCommand` 直接使用 `frontApps` workspace 命令，`outputDirectory: apps/admin/dist`
+- `vercel.json`（root dir = `frontApps/`，Vercel 后台设置）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`，rewrites `/api/:path*` → `/api/proxy`，仅 `main` 分支自动部署；含 assets/models/landing/sitemap 分级缓存头配置
 - `.env*` 禁提交（`.gitignore` 已排除，`.env.example` 除外）
 
 ---
 
 ## 8. 三块独立工作区
 
-各自有 `pnpm-workspace.yaml`，**非统一根 workspace**：
+各自有 `pnpm-workspace.yaml`，**非统一根 workspace**（Node ≥ 18，pnpm@10.13.1 锁定，MySQL ≥ 8.0）：
 
 | 工作区 | 说明 | 关键入口 |
 |--------|------|---------|
-| `backend/` | 后端 Monorepo | `apps/crossPlatformBackend/` + `apps/fileManagerServer/` |
+| `backend/` | 后端 Monorepo | `apps/crossPlatformBackend/` + `apps/fileManagerServer/` + `packages/`（`@behind/common`、`@behind/utils`） |
 | `frontApps/` | 前端 Monorepo（admin + file-manager） | `apps/admin/`（端口 3300） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信） |
 
-**优先在各自工作区目录执行命令**，不要根目录 `cd` 后执行。
+**优先在各自工作区目录执行命令**，不要根目录 `cd` 后执行。`example/` 示例项目**不可修改**；临时脚本放 `.temp/`（`temp-scripts` skill）。
 
 ---
 
@@ -163,9 +187,9 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 |------|--------|
 | 所有项目规则（最权威） | `AGENTS.md` |
 | skill 列表 / 触发词 | `skills/INDEX.md` |
-| BMAD agent 使用 | `.claude/skills/bmad-master/SKILL.md` |
 | 项目愿景 / 技术栈 / 路线图 | `README.md` |
-| 团队模式 / 后端+前端并行 | `.claude/skills/superutils-orchestrator` |
+| 团队模式 / 后端+前端并行 | `superutils-orchestrator` |
 | 历史决策 / 实施记录 | `.docs/<历史日期>/` |
-| 部署脚本 / nginx / certbot | `deployee/` |
+| 部署脚本（CI workflow） | `.github/workflows/`（`backend-deploy.yml` + `frontend-build.yml`） |
 | 示例项目（不可修改） | `example/` |
+| 样式设计系统（手绘风） | `.docs/style.md` |

@@ -48,7 +48,7 @@ export interface ShareAttributes {
     { fields: ['platform'], name: 'idx_share_platform' },
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
     { fields: ['title'], name: 'idx_share_title' },
-    { fields: ['urlHash'], name: 'idx_share_urlHash' },
+    { fields: ['urlHash'], name: 'uk_share_urlHash', unique: true },
     { fields: ['sourceType', 'taskId'], name: 'idx_share_sourceType_taskId' }
   ]
 })

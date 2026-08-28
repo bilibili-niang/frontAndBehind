@@ -6,32 +6,64 @@ interface MovieItem {
   source: string
 }
 
+/** 关键词来源（前端传 string[]，后端归一化） */
+export type KeywordSource = 'douban' | 'maoyan'
+
+/** 豆瓣 tag：热门 / 高分走 movie，电视剧 / 综艺走 tv */
+export type DoubanTag = '热门' | '高分' | '电视剧' | '综艺'
+
+/** 豆瓣 tag → 豆瓣搜索 API 参数映射 */
+const DOUBAN_TAG_API_MAP: Record<DoubanTag, { type: 'movie' | 'tv'; tag: string }> = {
+  热门: { type: 'movie', tag: '热门' },
+  高分: { type: 'movie', tag: '豆瓣高分' },
+  电视剧: { type: 'tv', tag: '热门' },
+  综艺: { type: 'tv', tag: '综艺' }
+}
+
+export interface MovieKeywordCollectorOptions {
+  /** 来源列表，默认 ['douban', 'maoyan'] */
+  sources?: KeywordSource[]
+  /** 豆瓣标签列表（多 tag 轮换），默认 ['热门'] */
+  doubanTags?: DoubanTag[]
+  /** 自定义 fetch（测试用） */
+  fetchImpl?: typeof fetch
+}
+
 /**
- * 电影关键词收集器
- * 从多个来源聚合热门电影列表，构造搜索关键词
+ * 电影/电视关键词收集器
+ * - 多来源：豆瓣（多 tag 轮换）+ 猫眼
+ * - suffix 已不在此处拼接（统一在 PanCrawlService.runTask 拼接），返回纯标题
+ * - tag 轮换：每轮 collector 调用只取一个 tag，减少豆瓣反爬特征
+ * - 同源去重 + 跨源去重按 title 完全匹配
  */
 export class MovieKeywordCollector implements KeywordProvider {
-  private readonly searchSuffix: string
-  private readonly sources: string[]
+  private readonly sources: KeywordSource[]
+  private readonly doubanTags: DoubanTag[]
+  private readonly fetchImpl: typeof fetch
+  private roundCounter = 0  // 用于多 tag 轮换
 
-  constructor(options: {
-    searchSuffix?: string
-    sources?: string[]
-  } = {}) {
-    this.searchSuffix = options.searchSuffix || '4K 夸克网盘 百度网盘 阿里云盘'
-    this.sources = options.sources || ['douban']
+  constructor(options: MovieKeywordCollectorOptions = {}) {
+    this.sources = options.sources || ['douban', 'maoyan']
+    this.doubanTags = options.doubanTags && options.doubanTags.length > 0 ? options.doubanTags : ['热门']
+    this.fetchImpl = options.fetchImpl || fetch
   }
 
   async collect(input: { keywordLimit: number; pageLimit: number }): Promise<string[]> {
     const { keywordLimit } = input
     const allMovies: MovieItem[] = []
 
+    // tag 轮换：本轮 collector 只取一个 tag（顺序滚动）
+    const doubanTag = this.doubanTags[this.roundCounter % this.doubanTags.length]
+    this.roundCounter += 1
+
     // 从各来源爬取电影列表
     for (const source of this.sources) {
       try {
-        const movies = await this.fetchFromSource(source)
+        const movies = source === 'douban'
+          ? await this.fetchDoubanByTag(doubanTag)
+          : await this.fetchFromSource(source)
         allMovies.push(...movies)
-        detailOnlyLogger.trace(`[MovieKeywordCollector] 从 ${source} 获取 ${movies.length} 部电影`)
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 从 ${source} 获取 ${movies.length} 部电影（tag=${doubanTag}）`)
       } catch (e: any) {
         logError(`[MovieKeywordCollector] 从 ${source} 获取电影失败: ${e?.message}`)
       }
@@ -54,17 +86,18 @@ export class MovieKeywordCollector implements KeywordProvider {
     const shuffled = [...uniqueMovies].sort(() => Math.random() - 0.5)
     const selected = shuffled.slice(0, Math.min(keywordLimit, shuffled.length))
 
-    // 构造搜索关键词
-    const keywords = selected.map(m => `${m.title} ${this.searchSuffix}`.trim())
+    // 返回纯标题（suffix 不再内拼，由 runTask 统一拼接）
+    const keywords = selected.map(m => m.title)
 
-    detailOnlyLogger.trace(`[MovieKeywordCollector] 最终选择 ${keywords.length} 个关键词`)
+    detailOnlyLogger.trace(`[MovieKeywordCollector] 本轮 tag=${doubanTag} 选择 ${keywords.length} 个关键词`)
     return keywords
   }
 
-  private async fetchFromSource(source: string): Promise<MovieItem[]> {
+  private async fetchFromSource(source: KeywordSource): Promise<MovieItem[]> {
     switch (source) {
       case 'douban':
-        return this.fetchDoubanHot()
+        // 兜底：直接取热门（已通过 fetchDoubanByTag 处理）
+        return this.fetchDoubanByTag('热门')
       case 'maoyan':
         return this.fetchMaoyanHot()
       default:
@@ -74,16 +107,16 @@ export class MovieKeywordCollector implements KeywordProvider {
   }
 
   /**
-   * 从豆瓣电影获取正在热映电影列表
-   * 使用豆瓣 API：https://movie.douban.com/cinema/nowplaying/
+   * 按指定豆瓣 tag 拉取电影/电视列表
+   * tag → API type + tag 字符串映射见 DOUBAN_TAG_API_MAP
    */
-  private async fetchDoubanHot(): Promise<MovieItem[]> {
+  private async fetchDoubanByTag(tag: DoubanTag): Promise<MovieItem[]> {
+    const mapping = DOUBAN_TAG_API_MAP[tag]
     const movies: MovieItem[] = []
+    const apiUrl = `https://movie.douban.com/j/search_subjects?type=${mapping.type}&tag=${encodeURIComponent(mapping.tag)}&page_limit=50&page_start=0`
 
     try {
-      // 方法1：使用豆瓣 API
-      const apiUrl = 'https://movie.douban.com/j/search_subjects?type=movie&tag=%E7%83%AD%E9%97%A8&page_limit=50&page_start=0'
-      const response = await fetch(apiUrl, {
+      const response = await this.fetchImpl(apiUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           'Referer': 'https://movie.douban.com/'
@@ -96,20 +129,22 @@ export class MovieKeywordCollector implements KeywordProvider {
         if (data?.subjects) {
           for (const item of data.subjects) {
             if (item.title) {
-              movies.push({ title: item.title, source: 'douban' })
+              movies.push({ title: item.title, source: `douban_${tag}` })
             }
           }
         }
+      } else {
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 豆瓣 API HTTP ${response.status}`)
       }
     } catch (e: any) {
-      logError(`[MovieKeywordCollector] 豆瓣 API 请求失败: ${e?.message}`)
+      logError(`[MovieKeywordCollector] 豆瓣 API 请求失败 (tag=${tag}): ${e?.message}`)
     }
 
-    // 如果 API 失败，尝试备用方法
+    // API 失败回退到 HTML 抓取
     if (movies.length === 0) {
       try {
         const htmlUrl = 'https://movie.douban.com/cinema/nowplaying/'
-        const response = await fetch(htmlUrl, {
+        const response = await this.fetchImpl(htmlUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
           },
@@ -118,7 +153,6 @@ export class MovieKeywordCollector implements KeywordProvider {
 
         if (response.ok) {
           const html = await response.text()
-          // 从 HTML 中提取电影名称（简化处理）
           const titleMatches = html.match(/title="([^"]+)"/g) || []
           for (const match of titleMatches) {
             const title = match.replace('title="', '').replace('"', '')
@@ -136,15 +170,14 @@ export class MovieKeywordCollector implements KeywordProvider {
   }
 
   /**
-   * 从猫眼电影获取热映电影列表
-   * 注意：猫眼有反爬机制，可能需要更复杂的处理
+   * 从猫眼电影获取即将上映电影列表
    */
   private async fetchMaoyanHot(): Promise<MovieItem[]> {
     const movies: MovieItem[] = []
 
     try {
       const apiUrl = 'https://apis.maoyan.com/mmdb/v7/list/will.json?ci=10&type=0&offset=0&limit=50'
-      const response = await fetch(apiUrl, {
+      const response = await this.fetchImpl(apiUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           'Referer': 'https://maoyan.com/'
@@ -161,6 +194,8 @@ export class MovieKeywordCollector implements KeywordProvider {
             }
           }
         }
+      } else {
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼 API HTTP ${response.status}`)
       }
     } catch (e: any) {
       logError(`[MovieKeywordCollector] 猫眼 API 请求失败: ${e?.message}`)
