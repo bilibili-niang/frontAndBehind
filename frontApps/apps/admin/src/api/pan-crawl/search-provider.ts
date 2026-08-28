@@ -11,18 +11,21 @@ import type { ResponseBody } from '@/api/request'
 export interface SearchProviderConfig {
   id: string
   name: string
-  type: 'serpapi' | 'bocha'
+  type: 'serpapi' | 'bocha' | 'duckduckgo'
   isEnabled: boolean
   isDefault: boolean
   priority: number
   config: Record<string, any>
+  /** 是否内置 provider（不可删除） */
+  isBuiltIn?: boolean
   createdAt?: string
   updatedAt?: string
 }
 
 export interface AddSearchProviderParams {
   name: string
-  type: 'serpapi' | 'bocha'
+  /** 内置 type 不可新增（前端会自动从 options 中过滤） */
+  type: 'serpapi' | 'bocha' | 'duckduckgo'
   isEnabled?: boolean
   isDefault?: boolean
   priority?: number
@@ -36,6 +39,12 @@ export interface UpdateSearchProviderParams {
   priority?: number
   config?: Record<string, any>
 }
+
+/** 内置 provider 的 type 列表（前端不允许新增） */
+export const BUILT_IN_PROVIDER_TYPES = ['duckduckgo'] as const
+
+/** 非内置 type 列表（"新增 provider"下拉用） */
+export const ADDABLE_PROVIDER_TYPES = ['serpapi', 'bocha'] as const
 
 export const listSearchProviders = (): ResponseBody<SearchProviderConfig[]> =>
   reqResolve(request.get('/api/pan-crawl/search-providers')).reqToast({ showSuccess: false })
