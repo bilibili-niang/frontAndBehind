@@ -54,4 +54,9 @@ export default class CronJobRepository extends BaseRepository<CronJob> {
   async findByTypeAndName(type: string, name: string) {
     return this.model.findOne({ where: { type, name } as any })
   }
+
+  /** 按任务类型查找最新一条（PanCrawlService 用于同步 lastRunAt） */
+  async findByType(type: string) {
+    return this.model.findOne({ where: { type } as any, order: [['updatedAt', 'DESC']] })
+  }
 }
