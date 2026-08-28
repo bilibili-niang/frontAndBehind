@@ -8,7 +8,7 @@
     border-radius: $ui-border-radius;
     border-color: var(--color-border-base);
     transition: all 0.2s;
-    color: $color-text-base;
+    color: var(--color-text-base);
     min-height: $jsf-ui-component-height;
     box-shadow: var(--ui-shadow-soft);
 
@@ -40,7 +40,7 @@
 
   // 展开时文字变淡
   &.#{$prefix}-select-single.#{$prefix}-select-open .#{$prefix}-select-selection-item {
-    color: $color-text-disabled;
+    color: var(--color-text-disabled);
   }
 
   // 允许清除时 hover 箭头隐藏
@@ -50,22 +50,22 @@
 
   // 内部元素
   .#{$prefix}-select-arrow {
-    color: $color-text-disabled;
+    color: var(--color-text-disabled);
   }
 
   .#{$prefix}-select-selection-placeholder {
-    color: $color-text-disabled;
+    color: var(--color-text-disabled);
     display: flex;
     align-items: center;
   }
 
   .#{$prefix}-select-clear {
-    color: $color-text-disabled;
+    color: var(--color-text-disabled);
     background: none;
     transform: scale(1.5);
 
     &:hover {
-      color: $color-text-base;
+      color: var(--color-text-base);
     }
   }
 
@@ -77,10 +77,10 @@
     }
 
     .#{$prefix}-select-selection-item-remove {
-      color: $color-text-secondary;
+      color: var(--color-text-secondary);
 
       &:hover {
-        color: $color-text-base;
+        color: var(--color-text-base);
       }
     }
   }
@@ -100,15 +100,14 @@
 
 // 下拉层
 .#{$prefix}-select-dropdown {
-  background-color: $ui-popup-bg;
+  background-color: var(--ui-popup-bg);
   border: 1px solid var(--color-border-base);
   box-shadow: var(--ui-shadow-soft);
   border-radius: $ui-border-radius;
-  color: $color-text-base;
+  color: var(--color-text-base);
 
-  // 选项
   .#{$prefix}-select-item {
-    color: $color-text-base;
+    color: var(--color-text-base);
     padding: 0;
 
     .#{$prefix}-select-item-option-content {
@@ -116,24 +115,31 @@
       align-items: center;
       justify-content: center;
     }
+  }
 
-    // 状态
-    .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
-      background-color: $color-primary-02;
-      color: $color-text-base;
-    }
+  // antd 将状态 class 与 ice-select-item 放在同一元素上
+  .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
+    background-color: var(--ice-color-primary-02) !important;
+    color: var(--color-text-base) !important;
 
-    .#{$prefix}-select-item-option-disabled {
-      color: $color-text-disabled;
+    .#{$prefix}-select-item-option-state {
+      color: var(--ice-color-primary) !important;
     }
+  }
 
-    .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) .#{$prefix}-select-item-option-state {
-      color: $color-primary;
-    }
+  .#{$prefix}-select-item-option-disabled {
+    color: var(--color-text-disabled);
+  }
 
-    .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
-      background-color: $ui-bg-hover;
-    }
+  .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
+    background-color: var(--ui-bg-hover) !important;
+  }
+
+  // 深色模式避免浅色选中背景配白字，使用深色主色块保持对比度
+  [theme="dark"] & .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled),
+  [theme="dark"] & .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
+    background-color: var(--ice-color-primary-700) !important;
+    color: var(--color-text-base) !important;
   }
 }
 
