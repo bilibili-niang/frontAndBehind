@@ -1,6 +1,7 @@
 import { Op } from 'sequelize'
 import { UniqueConstraintError } from 'sequelize'
 import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
+import CronJobRepository from '@/repository/CronJobRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
@@ -48,6 +49,7 @@ const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private shareRepo = new ShareRepository()
+  private cronJobRepo = new CronJobRepository()
   private keywordProvider: KeywordProvider
   private keywordSources: KeywordSource[] = ['douban', 'maoyan']
   private doubanTags: DoubanTag[] = ['热门']
@@ -150,6 +152,21 @@ export default class PanCrawlService {
   async runTask(taskId: string) {
     const task = await this.getTask(taskId)
     try {
+      // 同步 cron_job 表的执行状态（manual/API 触发也记录最近执行时间）
+      // 通过 CronJobRepository 走 ORM，避免在 service 写原生 SQL
+      try {
+        const cronJob = await this.cronJobRepo.findByType('panCrawl')
+        if (cronJob) {
+          await this.cronJobRepo.updateRunResult((cronJob as any).id, {
+            status: 'running',
+            lastRunAt: new Date(),
+            lastRunStatus: '',
+            lastRunMessage: ''
+          })
+        }
+      } catch (e) {
+        detailOnlyLogger.trace(`[PanCrawlService.runTask] cron_job 更新跳过: ${(e as any)?.message?.slice(0, 100)}`)
+      }
       // 自动模式：解析并应用来源/标签配置（写入任务时存的 JSON）
       if ((task as any).mode === 'auto') {
         try {
@@ -233,11 +250,31 @@ export default class PanCrawlService {
       detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 完成，成功: ${successCount}, 失败: ${failCount}, 提取=${totalLinksFound} 新增=${totalImported} 跳过=${totalDuplicate}`)
       cronLog(`[PanCrawl] 任务完成: 成功 ${successCount}, 失败 ${failCount}, 提取 ${totalLinksFound} 新增 ${totalImported} 跳过 ${totalDuplicate}`)
       await this.updateTask(taskId, { status: 'success', finishedAt: new Date() })
+      // 同步 cron_job.status=idle + lastRunStatus=success（让 cron_job.lastRunAt 与 pan_crawl_task 一致）
+      await this.syncCronJobRunEnd(taskId, 'success')
     } catch (error: any) {
       logError(`[PanCrawlService.runTask] 任务 ${taskId} 失败: ${error?.message}`)
       cronLog(`[PanCrawl] 任务失败: ${error?.message}`)
       await this.updateTask(taskId, { status: 'failed', errorMessage: error?.message || '任务执行失败', finishedAt: new Date() })
+      await this.syncCronJobRunEnd(taskId, 'failed', error?.message)
       throw error
+    }
+  }
+
+  /** 任务结束同步 cron_job 状态（成功/失败），由 runTask 调用 */
+  private async syncCronJobRunEnd(taskId: string, result: 'success' | 'failed', message?: string) {
+    try {
+      const cronJob = await this.cronJobRepo.findByType('panCrawl')
+      if (cronJob) {
+        await this.cronJobRepo.updateRunResult((cronJob as any).id, {
+          status: result === 'success' ? 'idle' : 'error',
+          lastRunAt: new Date(),
+          lastRunStatus: result,
+          lastRunMessage: message?.slice(0, 200) ?? ''
+        })
+      }
+    } catch (e) {
+      detailOnlyLogger.trace(`[PanCrawlService.syncCronJobRunEnd] 同步失败: ${(e as any)?.message?.slice(0, 100)}`)
     }
   }
 
