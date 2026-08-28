@@ -14,9 +14,21 @@ export interface PanCrawlTaskAttributes {
   successCount: number
   failCount: number
   panLinkCount: number
+  /** 提取链接数（含被去重跳过的，等价于 panLinkCount） */
+  extractedCount: number
+  /** 新入库数（应用层与唯一索引去重后的实际写入数） */
+  importedCount: number
+  /** 去重跳过数（应用层跳过 + 唯一索引冲突兜底） */
+  duplicateCount: number
   remark: string | null
   errorMessage: string | null
   providerId: string | null  // 新增：使用的搜索提供者ID
+  /** 自动模式关键词来源 JSON 数组（如 ["douban","maoyan"]） */
+  keywordSources: string | null
+  /** 自动模式豆瓣标签轮换池 JSON 数组（如 ["热门","高分"]） */
+  doubanTags: string | null
+  /** 自动模式冷却天数（默认 7，0=关闭） */
+  cooldownDays: number | null
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -77,6 +89,18 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare panLinkCount: number
 
+  /** 提取链接数（含被去重跳过的，等价于 panLinkCount） */
+  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
+  declare extractedCount: number
+
+  /** 新入库数（应用层与唯一索引去重后的实际写入数） */
+  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
+  declare importedCount: number
+
+  /** 去重跳过数（应用层跳过 + 唯一索引冲突兜底） */
+  @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
+  declare duplicateCount: number
+
   @Column({ type: DataType.STRING(200), allowNull: true })
   declare remark: string | null
 
@@ -85,6 +109,18 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
 
   @Column({ type: DataType.STRING(50), allowNull: true })
   declare providerId: string | null
+
+  /** 自动模式关键词来源 JSON 数组 */
+  @Column({ type: DataType.STRING(500), allowNull: true })
+  declare keywordSources: string | null
+
+  /** 自动模式豆瓣标签轮换池 JSON 数组 */
+  @Column({ type: DataType.STRING(200), allowNull: true })
+  declare doubanTags: string | null
+
+  /** 自动模式冷却天数 */
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare cooldownDays: number | null
 
   @Column({ type: DataType.CHAR(32), allowNull: false })
   declare createdBy: string

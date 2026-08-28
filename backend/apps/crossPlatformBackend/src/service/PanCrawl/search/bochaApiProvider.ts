@@ -16,7 +16,8 @@ export class BochaApiProvider implements PanCrawlSearchProvider {
     this.options = {
       apiKey: options.apiKey || process.env.BOCHA_API_KEY || '',
       searchType: options.searchType || 'web',
-      freshness: options.freshness || 'noLimit',
+      // 默认 oneWeek：只搜新发布资源页，提高命中率 + 省配额。2026-08-28 step2
+      freshness: options.freshness || 'oneWeek',
       count: Math.min(50, Math.max(1, Number(options.count || 10))),
       fetchImpl: options.fetchImpl || fetch,
       timeoutMs: options.timeoutMs || 15000

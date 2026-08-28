@@ -64,11 +64,47 @@ const collectTextUrls = (text: string) => {
   return urls
 }
 
-export const normalizePanUrl = (value: string) => {
+/**
+ * 从 URL query 中提取常见提取码（pwd / p / password / code）
+ * 大小写不敏感；返回首个匹配值
+ */
+export const extractExtractCodeFromUrl = (value: string): string | null => {
+  try {
+    const url = new URL(value.trim())
+    const candidates = ['pwd', 'p', 'password', 'code']
+    for (const key of candidates) {
+      const v = url.searchParams.get(key)
+      if (v && v.trim()) return v.trim()
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 规范化网盘分享 URL：
+ * 1. 去除尾部标点
+ * 2. 解析失败 / 非 http(s) 返回 null
+ * 3. 强制使用 https
+ * 4. 剥离 hash 与全部 query 参数（提取码由调用方先取走，避免误丢）
+ * 5. 强制根域（去除 pathname 末尾 /）
+ *
+ * 返回规范化后的字符串。配合 getUrlHash 使用，可保证"同一资源不同 query 变体"映射到同一 hash
+ */
+export const normalizePanUrl = (value: string): string | null => {
   try {
     const url = new URL(value.trim().replace(/[),.;!?]+$/g, ''))
     if (!['http:', 'https:'].includes(url.protocol)) return null
+    url.protocol = 'https:'
     url.hash = ''
+    // 清除全部 query：调用方应在传入前通过 extractExtractCodeFromUrl 取走 pwd
+    const keys: string[] = []
+    url.searchParams.forEach((_, k) => keys.push(k))
+    for (const k of keys) url.searchParams.delete(k)
+    let path = url.pathname
+    if (path.length > 1 && path.endsWith('/')) path = path.replace(/\/+$/, '')
+    url.pathname = path
     return url.toString()
   } catch {
     return null
