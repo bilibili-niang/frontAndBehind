@@ -49,6 +49,25 @@ export const useShareStore = defineStore('share', {
       }
     },
 
+    /** 追加下一页数据（用于 C 端首页分页） */
+    async appendList(params: ListParams = {}, targetPage?: number) {
+      if (this.loading) return
+      this.loading = true
+      try {
+        const nextPage = targetPage ?? this.current + 1
+        const res = await listShares({ current: nextPage, size: this.size, ...params })
+        if (res?.isSuccess()) {
+          const data = res.getData()
+          this.list.push(...(data?.records || []))
+          this.current = data?.current || nextPage
+          this.total = data?.total || this.total
+          this.size = data?.size || this.size
+        }
+      } finally {
+        this.loading = false
+      }
+    },
+
     async fetchDetail(id: string) {
       const res = await getShareDetail(id)
       if (res?.isSuccess()) {
