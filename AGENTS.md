@@ -300,6 +300,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `security-audit` | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
 | `ide-compatibility` | AI 工具/平台问题 |
 | `temp-scripts` | 临时脚本存放规范（必须放 `.temp/` 目录） |
+| `ai-development-requirement` | AI 辅助需求开发 |
+| `component-development-guide` | 组件开发最佳实践 |
 
 ---
 
@@ -327,3 +329,16 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
 - 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
+
+---
+
+## 15. 登录密码加密流程（重要）
+
+> 前端登录**禁止**对密码做 md5 加密，必须发送**明文**给后端。
+
+- 后端 `/api/user/login` 接收明文密码，根据数据库存储格式自动校验：
+  - **bcrypt**（`$2...` 开头）→ `bcrypt.compare(明文, hash)`
+  - **md5**（32 位十六进制）→ `md5(明文) === hash`
+- 远程生产数据库当前仅有 `icestone` 一个用户，密码为 md5 格式。
+- 本地测试账号：`admin` / `123456`、`guest` / `123456`（§0）。
+- 历史注意：commit `df70d07` 曾误删前端 `md5` 加密，经核实后端已改为统一接收明文，**该删除是正确的**，不要恢复前端 md5。
