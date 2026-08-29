@@ -35,8 +35,9 @@ export const errorHandler = async (ctx: Context, next: Next) => {
       return
     }
 
-    // 系统错误处理
-    ctx.status = errorObj.status || ResponseCode.INTERNAL_ERROR
+    // 参数校验错误统一按客户端错误返回
+    const validationError = Array.isArray((err as any)?.issues) || Array.isArray((err as any)?.errors)
+    ctx.status = validationError ? ResponseCode.BAD_REQUEST : (errorObj.status || ResponseCode.INTERNAL_ERROR)
 
     // 记录错误日志
     error(JSON.stringify({
