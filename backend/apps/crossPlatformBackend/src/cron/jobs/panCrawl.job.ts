@@ -91,6 +91,8 @@ export class PanCrawlJob extends BaseJob {
       keywordSources,
       doubanTags,
       cooldownDays,
+      autoImport,
+      categoryId,
       remark: `定时任务触发（${context.triggerType}）`
     })
     const taskId = (task as any).id
@@ -107,7 +109,7 @@ export class PanCrawlJob extends BaseJob {
 
     // 3. 等待任务完成
     const result = await this.waitForTaskComplete(taskId, DEFAULT_TIMEOUT_MS)
-    detailOnlyLogger.trace(`[PanCrawlJob] 爬取任务完成: panLinkCount=${result.panLinkCount}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 爬取任务完成: extracted=${result.extractedCount}, imported=${result.importedCount}, duplicate=${result.duplicateCount}`)
 
     await logCron({
       jobId: context.jobId,
@@ -115,22 +117,30 @@ export class PanCrawlJob extends BaseJob {
       jobType: 'panCrawl',
       triggerType: context.triggerType,
       level: 'step',
-      message: `爬取完成，提取链接 ${result.panLinkCount} 条（已直接写入 share 表）`,
-      data: { panLinkCount: result.panLinkCount }
+      message: `爬取完成，提取 ${result.extractedCount} 条 / 新增 ${result.importedCount} 条 / 去重 ${result.duplicateCount} 条`,
+      data: {
+        panLinkCount: result.panLinkCount,
+        extractedCount: result.extractedCount,
+        importedCount: result.importedCount,
+        duplicateCount: result.duplicateCount
+      }
     })
 
     return {
       success: true,
-      message: `爬取完成，提取链接 ${result.panLinkCount} 条（已直接写入 share 表）`,
+      message: `爬取完成，提取 ${result.extractedCount} 条 / 新增 ${result.importedCount} 条 / 去重 ${result.duplicateCount} 条`,
       data: {
         taskId,
-        panLinkCount: result.panLinkCount
+        panLinkCount: result.panLinkCount,
+        extractedCount: result.extractedCount,
+        importedCount: result.importedCount,
+        duplicateCount: result.duplicateCount
       }
     }
   }
 
   /** 轮询等待爬取任务进入终态 */
-  private async waitForTaskComplete(taskId: string, timeoutMs: number): Promise<{ status: string; panLinkCount: number; errorMessage: string | null }> {
+  private async waitForTaskComplete(taskId: string, timeoutMs: number): Promise<{ status: string; panLinkCount: number; extractedCount: number; importedCount: number; duplicateCount: number; errorMessage: string | null }> {
     const startTime = Date.now()
 
     while (Date.now() - startTime < timeoutMs) {
@@ -140,7 +150,14 @@ export class PanCrawlJob extends BaseJob {
         if (task.status !== 'success') {
           throw new Error(`爬取任务${task.status === 'failed' ? '失败' : '已取消'}: ${task.errorMessage || '无详细信息'}`)
         }
-        return { status: task.status, panLinkCount: task.panLinkCount || 0, errorMessage: task.errorMessage }
+        return {
+          status: task.status,
+          panLinkCount: task.panLinkCount || 0,
+          extractedCount: task.extractedCount ?? task.panLinkCount ?? 0,
+          importedCount: task.importedCount ?? 0,
+          duplicateCount: task.duplicateCount ?? 0,
+          errorMessage: task.errorMessage
+        }
       }
 
       await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
