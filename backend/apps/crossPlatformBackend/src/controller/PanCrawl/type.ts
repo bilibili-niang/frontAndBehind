@@ -30,7 +30,9 @@ export const CreateTaskReq = z.object({
   // 2026-08-28 step1：auto 模式扩展配置
   keywordSources: z.array(z.enum(['douban', 'maoyan'])).optional().describe('关键词来源（默认 ["douban","maoyan"]）'),
   doubanTags: z.array(z.enum(['热门', '高分', '电视剧', '综艺'])).optional().describe('豆瓣标签轮换池（默认 ["热门"]）'),
-  cooldownDays: z.coerce.number().int().min(0).max(90).optional().describe('冷却天数：排除最近 N 天已用关键词（默认 7，0=关闭）')
+  cooldownDays: z.coerce.number().int().min(0).max(90).optional().describe('冷却天数：排除最近 N 天已用关键词（默认 7，0=关闭）'),
+  autoImport: z.boolean().optional().default(true).describe('是否自动导入（当前纯爬取管线始终直接入库）'),
+  categoryId: z.string().optional().describe('指定导入分类 ID')
 })
 
 /**
@@ -77,6 +79,12 @@ const TaskItem = z.object({
   extractedCount: z.number().int().describe('提取链接数（含被去重跳过的）'),
   importedCount: z.number().int().describe('新入库数'),
   duplicateCount: z.number().int().describe('去重跳过数（应用层去重 + 唯一索引冲突）'),
+  providerId: z.string().nullable().describe('使用的搜索提供者 ID'),
+  keywordSources: z.array(z.string()).nullable().describe('关键词来源'),
+  doubanTags: z.array(z.string()).nullable().describe('豆瓣标签轮换池'),
+  cooldownDays: z.number().int().nullable().describe('冷却天数'),
+  autoImport: z.boolean().describe('是否自动导入（当前纯爬取管线始终直接入库）'),
+  categoryId: z.string().nullable().describe('指定导入分类 ID'),
   remark: z.string().nullable().describe('任务备注'),
   errorMessage: z.string().nullable().describe('错误信息（失败时有值）'),
   createdBy: z.string().describe('创建者用户 ID'),

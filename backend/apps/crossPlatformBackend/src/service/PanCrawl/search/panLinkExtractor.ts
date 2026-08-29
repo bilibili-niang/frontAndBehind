@@ -130,7 +130,12 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
 
       const platform = detectPlatform(normalized)
       seen.add(normalized)
-      links.push({ url: normalized, source: candidate.source, searchTitle: result.title })
+      links.push({
+        url: normalized,
+        extractCode: extractExtractCodeFromUrl(candidate.value),
+        source: candidate.source,
+        searchTitle: result.title
+      })
     }
   }
 

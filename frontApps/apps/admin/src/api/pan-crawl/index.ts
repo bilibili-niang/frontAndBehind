@@ -20,6 +20,15 @@ export interface PanCrawlTaskItem {
   successCount: number
   failCount: number
   panLinkCount: number
+  extractedCount: number
+  importedCount: number
+  duplicateCount: number
+  providerId: string | null
+  keywordSources: string[] | null
+  doubanTags: string[] | null
+  cooldownDays: number | null
+  autoImport: boolean
+  categoryId: string | null
   remark: string | null
   errorMessage: string | null
   keywords?: string | null
@@ -37,18 +46,22 @@ export interface PanCrawlTaskProgress {
   successCount: number
   failCount: number
   panLinkCount: number
+  extractedCount: number
+  importedCount: number
+  duplicateCount: number
   updatedAt: string
 }
 
 export interface PanCrawlResourceItem {
   id: string
-  taskId: string
-  movieName: string
+  taskId: string | null
+  title: string
+  url: string
+  platform: string
   source: string | null
   searchQuery: string | null
-  movieInfo: string | null
-  panUrl: string
-  platform: string
+  sourceType: string
+  status: number
   urlHash: string
   createdAt: string
   updatedAt: string
@@ -62,7 +75,12 @@ export interface CreatePanCrawlTaskParams {
   enableAutoKeyword?: boolean
   searchSuffix?: string
   remark?: string
-  providerId?: string  // 可选，指定使用哪个搜索提供者
+  providerId?: string
+  keywordSources?: Array<'douban' | 'maoyan'>
+  doubanTags?: Array<'热门' | '高分' | '电视剧' | '综艺'>
+  cooldownDays?: number
+  autoImport?: boolean
+  categoryId?: string
 }
 
 export interface TaskListParams extends Partial<RequestPagination> {

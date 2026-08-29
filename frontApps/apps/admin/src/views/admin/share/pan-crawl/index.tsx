@@ -82,7 +82,7 @@ export default defineComponent({
                         <span class="pan-crawl-task-item__title">{task.remark || `${task.mode === 'manual' ? '手动' : '自动'}任务`}</span>
                         <Tag color={status.color}>{status.label}</Tag>
                         <span class="pan-crawl-task-item__meta">{new Date(task.createdAt).toLocaleString()}</span>
-                        <span class="pan-crawl-task-item__meta">命中 {task.panLinkCount} 条</span>
+                        <span class="pan-crawl-task-item__meta">提取 {task.extractedCount} / 新增 {task.importedCount} / 去重 {task.duplicateCount}</span>
                       </button>
                     )
                   })}

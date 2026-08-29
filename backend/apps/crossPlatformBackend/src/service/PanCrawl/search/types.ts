@@ -6,6 +6,7 @@ export interface SearchResult {
 
 export interface PanLinkCandidate {
   url: string
+  extractCode: string | null
   source: 'search_url' | 'search_text'
   searchTitle: string
 }
