@@ -75,14 +75,7 @@ class DataPermissionController {
         { where, order: [['createdAt', 'DESC']] }
       )
 
-      ctx.body = successResponse({
-        list: result.records,
-        pagination: {
-          page: result.current,
-          size: result.size,
-          total: result.total
-        }
-      })
+      ctx.body = successResponse(result)
     } catch (err) {
       const formatted = formatError(err)
       ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)

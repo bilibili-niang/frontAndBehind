@@ -42,32 +42,6 @@ export interface PaginationResult<T> {
 }
 
 /**
- * 标准分页响应（兼容前端框架）
- */
-export interface StandardPaginationResult<T> {
-  /** 计数ID */
-  countId: string
-  /** 当前页码 */
-  current: number
-  /** 最大限制 */
-  maxLimit: number
-  /** 是否优化计数SQL */
-  optimizeCountSql: boolean
-  /** 排序 */
-  orders: any[]
-  /** 总页数 */
-  pages: number
-  /** 数据记录 */
-  records: T[]
-  /** 是否搜索计数 */
-  searchCount: boolean
-  /** 每页大小 */
-  size: number
-  /** 总记录数 */
-  total: number
-}
-
-/**
  * 通用查询条件
  */
 export interface CommonCriteria {

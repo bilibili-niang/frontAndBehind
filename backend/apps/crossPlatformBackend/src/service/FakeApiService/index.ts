@@ -1,6 +1,5 @@
 import { generateByDataSchema, DataSchemaSpec } from '@/utils/fake'
 import { navigationRepository } from '@/repository/NavigationRepository'
-import { StandardPaginationResult } from '@/types/common'
 import { Model } from 'sequelize'
 
 /**
@@ -33,9 +32,15 @@ export interface NavigationListItem {
 }
 
 /**
- * 分页结果
+ * 分页结果（records/total/current/size/pages）
  */
-export type PaginationResult = StandardPaginationResult<NavigationListItem>
+export type PaginationResult = {
+  records: NavigationListItem[]
+  total: number
+  current: number
+  size: number
+  pages: number
+}
 
 /**
  * FakeApi Service
@@ -96,16 +101,11 @@ export class FakeApiService {
     })
 
     return {
-      countId: '',
-      current: result.current,
-      maxLimit: result.size,
-      optimizeCountSql: true,
-      orders: [],
-      pages,
       records,
-      searchCount: true,
+      total: result.total,
+      current: result.current,
       size: result.size,
-      total: result.total
+      pages
     }
   }
 }

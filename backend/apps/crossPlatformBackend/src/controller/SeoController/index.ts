@@ -64,7 +64,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: 'cron 推送完成',
         data: result
       })
@@ -103,7 +103,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: '推送完成',
         data: result
       })
@@ -143,7 +143,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: '查询成功',
         data: result
       })
@@ -180,7 +180,7 @@ class SeoController {
 
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: 'URL 添加成功',
         data: url
       })
