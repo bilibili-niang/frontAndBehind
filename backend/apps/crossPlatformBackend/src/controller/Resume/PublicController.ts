@@ -51,13 +51,17 @@ class ResumePublicController {
 
     try {
       const list = await resumeRepository.findPublicList(args.query.limit)
+      // SSG 单次拉全量，分页元信息按单页补全（records/total/current/size/pages 缺一不可）
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: '查询成功',
         data: {
           records: list,
-          total: list.length
+          total: list.length,
+          current: 1,
+          size: list.length,
+          pages: 1
         }
       })
     } catch (err: unknown) {
@@ -122,7 +126,7 @@ class ResumePublicController {
 
       ctx.body = ctxBody({
         success: true,
-        code: ResponseCode.SEO_SUCCESS,
+        code: ResponseCode.OK,
         msg: '查询成功',
         data: resume
       })

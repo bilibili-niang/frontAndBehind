@@ -95,13 +95,13 @@ class MenuController {
 
       const result = await menuRepository.findByCriteria(criteria, cur, Number(size))
 
-      // 返回树形 + 平铺
+      // 返回树形结构（records 为树形，分页元信息对齐 records/total/current/size/pages）
       ctx.body = successResponse({
         records: buildMenuTree(result.records),
-        flat: result.records,
         total: result.total,
         current: result.current,
-        size: result.size
+        size: result.size,
+        pages: Math.ceil(result.total / result.size)
       })
     } catch (err) {
       const formatted = formatError(err)

@@ -135,16 +135,11 @@ class UserController {
         code: ResponseCode.OK,
         msg: '查询用户列表成功',
         data: {
-          countId: '',
-          current: result.current,
-          maxLimit: result.size,
-          optimizeCountSql: true,
-          orders: [],
-          pages: result.pages,
           records: result.records,
-          searchCount: true,
+          total: result.total,
+          current: result.current,
           size: result.size,
-          total: result.total
+          pages: result.pages
         }
       })
     } catch (e: unknown) {

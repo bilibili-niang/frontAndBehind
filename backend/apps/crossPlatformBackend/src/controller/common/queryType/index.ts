@@ -10,9 +10,10 @@ import { normalizePositiveInt } from '@behind/common'
 * */
 export const paginationQuery = (params?: object) => {
   return z.object({
-    // 下面两个条件都不是必填的,且有默认值
-    size: z.coerce.number().default(10).transform((val) => normalizePositiveInt(val, 10)),
+    // 下面条件都不是必填的,且有默认值；current 与 useSearchTable 的请求字段对齐（optional，未传时兜底走 page）
+    size: z.coerce.number().default(20).transform((val) => normalizePositiveInt(val, 20)),
     page: z.coerce.number().default(1).transform((val) => normalizePositiveInt(val, 1)),
+    current: z.coerce.number().optional().transform((val) => (val === undefined ? undefined : normalizePositiveInt(val, 1))),
     ...params
   })
 }

@@ -5,8 +5,6 @@ import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import seq from '@/config/db'
-import { Op } from 'sequelize'
 import {
   CreateTaskReq,
   CreateTaskRes,
@@ -108,29 +106,15 @@ class PanCrawlController {
   async listResources(ctx: Context) {
     try {
       const q = ctx.query as any
-      const current = Number(q.current || 1)
-      const size = Number(q.size || 20)
-
-      const where: any = { sourceType: 'crawl', deletedAt: null }
-      if (q.taskId) where.taskId = q.taskId
-      if (q.platform) where.platform = q.platform
-      if (q.source) where.source = q.source
-      if (q.keyword?.trim()) where.title = { [Op.like]: `%${q.keyword.trim()}%` }
-
-      const ShareModel = seq.models.Share as any
-      const { rows: records, count: total } = await ShareModel.findAndCountAll({
-        where,
-        order: [['createdAt', 'DESC']],
-        limit: size,
-        offset: (current - 1) * size
+      const data = await panCrawlService.listResources({
+        current: Number(q.current || 1),
+        size: Number(q.size || 20),
+        taskId: q.taskId,
+        platform: q.platform,
+        source: q.source,
+        keyword: q.keyword
       })
-
-      ctx.body = ctxBody({
-        success: true,
-        code: ResponseCode.OK,
-        msg: '获取爬取结果成功',
-        data: { records, total, current, size }
-      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取爬取结果成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取爬取结果失败', data: getErrorMessage(e) })
     }

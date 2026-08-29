@@ -50,19 +50,14 @@ export interface ActiveNavigation {
 }
 
 /**
- * 分页结果
+ * 分页结果（records/total/current/size/pages）
  */
 export interface NavigationPaginationResult {
-  countId: string
-  current: number
-  maxLimit: number
-  optimizeCountSql: boolean
-  orders: any[]
-  pages: number
   records: NavigationListItem[]
-  searchCount: boolean
-  size: number
   total: number
+  current: number
+  size: number
+  pages: number
 }
 
 /**
@@ -273,16 +268,11 @@ export class NavigationService {
     })
 
     return {
-      countId: '',
-      current: result.current,
-      maxLimit: result.size,
-      optimizeCountSql: true,
-      orders: [],
-      pages,
       records,
-      searchCount: true,
+      total: result.total,
+      current: result.current,
       size: result.size,
-      total: result.total
+      pages
     }
   }
 }
