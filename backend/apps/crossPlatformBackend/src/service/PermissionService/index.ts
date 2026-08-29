@@ -7,7 +7,7 @@ import Role from '@/schema/role'
 import Permission from '@/schema/permission'
 import Menu from '@/schema/menu'
 import { debug, detailOnlyLogger } from '@/config/log4j'
-import type { StandardPaginationResult, PaginationResult } from '@/types/common'
+import type { PaginationResult } from '@/types/common'
 
 /**
  * 用户权限信息
@@ -393,19 +393,12 @@ export class PermissionService {
    * @param criteria 查询条件
    * @param current 当前页码
    * @param size 每页大小
-   * @returns 标准分页结果
+   * @returns 分页结果（records/total/current/size/pages）
    */
-  async getRoleList(criteria: { name?: string; status?: number }, current: number, size: number): Promise<StandardPaginationResult<any>> {
+  async getRoleList(criteria: { name?: string; status?: number }, current: number, size: number): Promise<PaginationResult<Record<string, unknown>>> {
     const result = await roleRepository.findByCriteria(criteria, current, size)
-    const pages = Math.ceil(result.total / result.size)
 
     return {
-      countId: '',
-      current: result.current,
-      maxLimit: result.size,
-      optimizeCountSql: true,
-      orders: [],
-      pages,
       records: result.records.map(r => ({
         id: r.id,
         name: r.name,
@@ -417,9 +410,10 @@ export class PermissionService {
         createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : null,
         updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null
       })),
-      searchCount: true,
+      total: result.total,
+      current: result.current,
       size: result.size,
-      total: result.total
+      pages: Math.ceil(result.total / result.size)
     }
   }
 

@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `检查` / `审查` / `review` / `排查` | **只报告问题、不改代码**，等用户确认 |
 | `生成` / `commit` | 检查代码变动，**只输出 commit 信息**，不执行 `git commit` / `git restore` |
 | `接口文档` / `.docs/` | 输出到 `.docs/<年-月-日>/`，文件中文名、**无空格/下划线/括号** |
-| `日报` | 按 AGENTS.md §9 格式：O1 → krN → 其它 |
+| `日报` | 用全局 skill `日报生成`（`.zcode/skills/`，O/KR 格式：O1 → krN → 其它）。AGENTS.md **无**日报格式（§9 是开发调试约定），勿去那找 |
 | `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `superutils-orchestrator` |
 
 🚫 **绝对不提交代码**（除非用户明确"现在帮我 commit"），只能给 commit 信息。
@@ -44,7 +44,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
-## 3. 关键架构速览（其他见 AGENTS.md §7）
+## 3. 关键架构速览（后端规则 → AGENTS.md §7，前端规则 → §6）
 
 ### 3.1 后端双应用（同构！都是 Koa + MySQL + koa-swagger-decorator）
 
@@ -54,10 +54,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `fileManagerServer` | `@pkg/file-manager-server` | **30999** | `apps/fileManagerServer/src/main.ts` |
 
 - 分层：`controller/ → service/ → repository/`（crossPlatformBackend）；fileManagerServer 严格 `Router → Controller → Service → Repository`，**Router/Controller 禁写 SQL**
+- ⚠️ crossPlatformBackend src 下 `service/`（真实业务）与 `services/`（**空遗留目录**）并存，新增代码一律进 `service/`
 - 路由用 `koa-swagger-decorator` 装饰器（**不是** koa-router），Swagger 在 `/swagger-html`
 - 双 Token：`Authorization`（`Bearer JWT`，兼容老 Basic）+ `Blade-Auth`（纯 JWT，**主校验**）。前端 `apps/admin/src/api/request.ts` 自动注入；401 → 重试 1 次
 - 响应契约：`{ code, success, msg, data }`（`ctxBody` 实现于 `@behind/utils/src/error.ts`，经 `index.ts` re-export）；列表 `data.records/total/current/size`
-- 真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts` 的 `jwtMust`（**不是** `@behind/utils/src/jwt.ts`）
+- 真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts` 的 `jwtMust`（**不是** `@behind/utils/src/jwt.ts`）；dev 环境 + 本地访问自动放行（按 `isAdmin=1` 查用户，适配 prod 用户名非 admin）；PanCrawl 路由权限统一 `share:manage`
+- 登录密码**明文传输**（AGENTS.md §15）：前端**禁止** md5 加密；后端 `/api/user/login` 按库内格式自适应校验（bcrypt `$2...` / md5 32 位）——**勿"修复"回前端 md5**
 
 ### 3.2 前端双应用（异构）+ 小程序
 
@@ -108,7 +110,7 @@ cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -
 cd backend/apps/fileManagerServer && node --test <完整路径>
 ```
 
-**测试现状（2026-08 实测）**：`backend/vitest.config.ts` 已配（include `.test/**/*.test.ts`），但 `backend/.test/` 与根 `.test/` 下**当前无任何 `.test.ts` 文件**——`adminBackend:test` 脚本枚举的文件已不存在（跑会失败）。fileManagerServer 仅剩空目录 `src/.test/everything/`。前端实际测试文件在 `frontApps/apps/file-manager/src/` 源码内（3 个 composable 测试）。新测试按 AGENTS.md §9.1 仍应放 `.test/` 目录。
+**测试现状（2026-08 实测）**：`backend/.test/` 与根 `.test/` 目录**已整体删除**——`adminBackend:test` 枚举的 12 个测试文件路径均不存在（跑会失败）。`backend/vitest.config.ts` 存在（include `.test/**/*.test.ts`）但 vitest **未安装**于 devDeps、也无运行脚本，实际跑法只有 `tsx --test` / `node --test`。fileManagerServer 仅剩空目录 `src/.test/everything/`。前端实际测试文件在 `frontApps/apps/file-manager/src/` 源码内（3 个 composable 测试）。新测试按 AGENTS.md §9.1 仍应放 `.test/` 目录。
 
 ---
 
@@ -135,6 +137,10 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 ### 5.3 Share / PanCrawl 协同
 
 `ShareController` 与 `PanCrawl` 数据表已打通，支持按来源类型筛选。C 端首页已加平台筛选。
+
+**PanCrawl Provider 配置迁移（2026-08，进行中⚠️）**：独立表 `pan_crawl_search_provider` 已建模（`schema/panCrawl/PanCrawlSearchProvider.ts` + `PanCrawlSearchProviderRepository`），但 `service/PanCrawl/search/providerConfigService.ts` **仍以 JSON 读写 `cron_config`**（key `pan_crawl_search_providers` / `pan_crawl_default_provider`）——模型先行、service 未切换。动 Provider 读写逻辑前先确认迁移状态。
+
+**cron_job.lastRunAt 同步**：`PanCrawlService.runTask` 开始即写 `status='running' + lastRunAt`（`PanCrawlService.ts:158-165`），收尾 `syncCronJobRunEnd` 再写结果/`lastRunStatus`——接口触发、启动触发都同步 `cron_job`。
 
 ### 5.4 SEO 后端化（✅ 已落地）
 

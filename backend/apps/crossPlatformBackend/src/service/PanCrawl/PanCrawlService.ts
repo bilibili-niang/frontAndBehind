@@ -495,6 +495,28 @@ export default class PanCrawlService {
     if (query.keyword?.trim()) where.remark = { [Op.like]: `%${query.keyword.trim()}%` }
     return this.taskRepo.paginate({ current: query.current || 1, size: query.size || 20 }, { where, order: [['createdAt', 'DESC']] })
   }
+
+  /**
+   * 查询爬取来源的分享资源列表（Share 表 sourceType='crawl'）
+   */
+  async listResources(query: {
+    current?: number
+    size?: number
+    taskId?: string
+    platform?: string
+    source?: string
+    keyword?: string
+  }) {
+    const where: any = { sourceType: 'crawl', deletedAt: null }
+    if (query.taskId) where.taskId = query.taskId
+    if (query.platform) where.platform = query.platform
+    if (query.source) where.source = query.source
+    if (query.keyword?.trim()) where.title = { [Op.like]: `%${query.keyword.trim()}%` }
+    return this.shareRepo.paginate(
+      { current: query.current || 1, size: query.size || 20 },
+      { where, order: [['createdAt', 'DESC']] }
+    )
+  }
 }
 
 export const panCrawlService = new PanCrawlService()

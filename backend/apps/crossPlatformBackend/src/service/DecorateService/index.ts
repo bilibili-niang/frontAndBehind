@@ -6,7 +6,6 @@ import {
   FindCustomPageCriteria
 } from '@/repository/DecorateRepository'
 import { formatDateTime } from '@behind/common'
-import { StandardPaginationResult } from '@/types/common'
 import { Model } from 'sequelize'
 
 /**
@@ -71,9 +70,15 @@ export interface CustomPageDetail {
 }
 
 /**
- * 分页结果
+ * 分页结果（records/total/current/size/pages）
  */
-export type PaginationResult = StandardPaginationResult<CustomPageListItem>
+export type PaginationResult = {
+  records: CustomPageListItem[]
+  total: number
+  current: number
+  size: number
+  pages: number
+}
 
 /**
  * 装修 Service
@@ -169,16 +174,11 @@ export class DecorateService {
     })
 
     return {
-      countId: '',
-      current: result.current,
-      maxLimit: result.size,
-      optimizeCountSql: true,
-      orders: [],
-      pages,
       records,
-      searchCount: true,
+      total: result.total,
+      current: result.current,
       size: result.size,
-      total: result.total
+      pages
     }
   }
 

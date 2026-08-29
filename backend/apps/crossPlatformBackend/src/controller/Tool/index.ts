@@ -48,8 +48,9 @@ class ToolController {
   @responses(IllegalLogListRes)
   async getIllegalRequestList(ctx: Context) {
     try {
-      const { size, page } = ctx.parsed.query
-      const res = await toolService.getIllegalRequestList(Number(page), Number(size))
+      const { size, page, current } = ctx.parsed.query
+      const pageNum = Number(current || page || 1)
+      const res = await toolService.getIllegalRequestList(pageNum, Number(size))
 
       ctx.body = ctxBody({
         success: true,
