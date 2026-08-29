@@ -17,6 +17,12 @@ import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
 
+const normalizePage = (value: unknown, fallback: number, max?: number) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback
+  return Math.min(Math.floor(parsed), max ?? Number.MAX_SAFE_INTEGER)
+}
+
 class ShareController {
   /** 列表（公开） */
   @routeConfig({
@@ -31,12 +37,12 @@ class ShareController {
       const q = ctx.query as any
       detailOnlyLogger.trace(`[ShareController.list] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
-        current: Number(q.current || q.page || 1),
-        size: Number(q.size || 20),
+        current: normalizePage(q.current || q.page, 1),
+        size: normalizePage(q.size, 20, 100),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
-        status: q.status ? Number(q.status) : SHARE_STATUS.ONLINE
+        status: SHARE_STATUS.ONLINE
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
@@ -127,8 +133,8 @@ class ShareController {
       const q = ctx.query as any
       detailOnlyLogger.trace(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
-        current: Number(q.current || 1),
-        size: Number(q.size || 20),
+        current: normalizePage(q.current, 1),
+        size: normalizePage(q.size, 20, 100),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
@@ -187,8 +193,8 @@ class ShareController {
     try {
       const q = ctx.query as any
       const result = await shareCategoryService.listPaged({
-        current: Number(q.current || 1),
-        size: Number(q.size || 20)
+        current: normalizePage(q.current, 1),
+        size: normalizePage(q.size, 20, 100)
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分类列表成功', data: result })
     } catch (e: unknown) {
