@@ -5,7 +5,19 @@ import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { providerConfigService } from '@/service/PanCrawl/search/providerConfigService'
-import type { ProviderConfigInput } from '@/service/PanCrawl/search/providerConfigService'
+import type { ProviderConfigInput, ProviderConfig } from '@/service/PanCrawl/search/providerConfigService'
+
+const maskProvider = (provider: ProviderConfig | undefined) => {
+  if (!provider) return provider
+  return {
+    ...provider,
+    config: Object.fromEntries(Object.entries(provider.config || {}).map(([key, value]) =>
+      /apikey|api_key|token|secret/i.test(key) ? [key, value ? '******' : value] : [key, value]
+    ))
+  }
+}
+
+const maskProviders = (providers: ProviderConfig[]) => providers.map(maskProvider)
 
 class SearchProviderController {
   @routeConfig({
@@ -18,9 +30,25 @@ class SearchProviderController {
   async listProviders(ctx: Context) {
     try {
       const providers = await providerConfigService.getProviders()
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索提供者成功', data: providers })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索提供者成功', data: maskProviders(providers) })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取搜索提供者失败', data: getErrorMessage(e) })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
+    path: '/pan-crawl/search-providers/default',
+    summary: '获取默认搜索提供者',
+    tags: ['搜索接口配置']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async getDefaultProvider(ctx: Context) {
+    try {
+      const provider = await providerConfigService.getDefaultProvider()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取默认搜索提供者成功', data: maskProvider(provider) || null })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取默认搜索提供者失败', data: getErrorMessage(e) })
     }
   }
 
@@ -39,7 +67,7 @@ class SearchProviderController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '搜索提供者不存在', data: null })
         return
       }
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索提供者成功', data: provider })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索提供者成功', data: maskProvider(provider) })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取搜索提供者失败', data: getErrorMessage(e) })
     }
@@ -56,7 +84,7 @@ class SearchProviderController {
     try {
       const data = ctx.request.body as ProviderConfigInput
       const provider = await providerConfigService.addProvider(data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '添加搜索提供者成功', data: provider })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '添加搜索提供者成功', data: maskProvider(provider) })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '添加搜索提供者失败', data: null })
     }
@@ -74,7 +102,7 @@ class SearchProviderController {
       const { id } = ctx.params as any
       const data = ctx.request.body as Partial<ProviderConfigInput>
       const provider = await providerConfigService.updateProvider(id, data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新搜索提供者成功', data: provider })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新搜索提供者成功', data: maskProvider(provider) })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新搜索提供者失败', data: null })
     }
@@ -129,7 +157,7 @@ class SearchProviderController {
       const { id } = ctx.params as any
       const { isEnabled } = ctx.request.body as { isEnabled: boolean }
       const provider = await providerConfigService.toggleProvider(id, isEnabled)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `${isEnabled ? '启用' : '禁用'}搜索提供者成功`, data: provider })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `${isEnabled ? '启用' : '禁用'}搜索提供者成功`, data: maskProvider(provider) })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '操作失败', data: null })
     }
@@ -157,21 +185,6 @@ class SearchProviderController {
     }
   }
 
-  @routeConfig({
-    method: 'get',
-    path: '/pan-crawl/search-providers/default',
-    summary: '获取默认搜索提供者',
-    tags: ['搜索接口配置']
-  })
-  @middlewares([jwtMust, permissionMust('share:manage')])
-  async getDefaultProvider(ctx: Context) {
-    try {
-      const provider = await providerConfigService.getDefaultProvider()
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取默认搜索提供者成功', data: provider || null })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取默认搜索提供者失败', data: getErrorMessage(e) })
-    }
-  }
 }
 
 export { SearchProviderController }

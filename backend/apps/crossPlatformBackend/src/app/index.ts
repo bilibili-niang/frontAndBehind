@@ -43,7 +43,8 @@ const app = new koa()
  */
 onError(app, {
   json: function (err, ctx) {
-    ctx.status = err.status || ResponseCode.BAD_REQUEST
+    const isValidationError = Array.isArray((err as any)?.issues) || Array.isArray((err as any)?.errors)
+    ctx.status = isValidationError ? ResponseCode.BAD_REQUEST : (err.status || ResponseCode.BAD_REQUEST)
     const formatted = formatError(err)
     ctx.body = JSON.stringify(ctxBody({
       code: ctx.status,
@@ -53,7 +54,8 @@ onError(app, {
     }))
   },
   html: function (err, ctx) {
-    ctx.status = err.status || ResponseCode.BAD_REQUEST
+    const isValidationError = Array.isArray((err as any)?.issues) || Array.isArray((err as any)?.errors)
+    ctx.status = isValidationError ? ResponseCode.BAD_REQUEST : (err.status || ResponseCode.BAD_REQUEST)
     const formatted = formatError(err)
     ctx.body = JSON.stringify(ctxBody({
       code: ctx.status,

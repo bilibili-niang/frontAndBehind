@@ -57,11 +57,15 @@ export default class ShareService {
     }
 
     // 原子 +1（避免并发覆盖）
-    await seq.transaction(async () => {
-      const current = (share as any).viewCount || 0
-      await this.shareRepo.update(id, { viewCount: current + 1 } as any)
+    await seq.transaction(async transaction => {
+      await (seq.models.Share as any).increment('viewCount', {
+        by: 1,
+        where: { id },
+        transaction
+      })
     })
 
+    await share.reload()
     return share
   }
 
