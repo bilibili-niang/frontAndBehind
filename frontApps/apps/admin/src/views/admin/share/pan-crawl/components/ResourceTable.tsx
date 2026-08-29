@@ -23,11 +23,11 @@ export default defineComponent({
               {store.resources.map(item => (
                 <article key={item.id} class="pan-crawl-resource-item">
                   <div class="pan-crawl-resource-item__main">
-                    <strong>{item.movieName}</strong>
+                    <strong>{item.title}</strong>
                     <span>{item.source || item.searchQuery || '未记录来源'}</span>
                   </div>
                   <Tag color="blue">{item.platform}</Tag>
-                  <a href={item.panUrl} target="_blank" rel="noreferrer">打开链接</a>
+                  <a href={item.url} target="_blank" rel="noreferrer">打开链接</a>
                 </article>
               ))}
             </div>

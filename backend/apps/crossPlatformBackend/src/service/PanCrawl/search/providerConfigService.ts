@@ -1,5 +1,7 @@
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { providerRegistry, type ProviderConfig, type ProviderType } from './providerRegistry'
+
+export type { ProviderConfig }
 import { BUILT_IN_PROVIDERS, BUILT_IN_BY_TYPE } from './builtInProviders'
 
 const CONFIG_KEY_PROVIDERS = 'pan_crawl_search_providers'

@@ -30,6 +30,10 @@ export interface CreatePanCrawlTaskInput {
   doubanTags?: DoubanTag[]
   /** 自动模式：冷却天数（默认 7，0=关闭） */
   cooldownDays?: number
+  /** 兼容 cron 配置快照，当前纯 Share 管线始终直接入库 */
+  autoImport?: boolean
+  /** 指定导入分类，留空使用默认分类 */
+  categoryId?: string
 }
 
 export interface ListPanCrawlTaskQuery {
@@ -130,6 +134,8 @@ export default class PanCrawlService {
       keywordSources: data.mode === 'auto' && data.keywordSources ? JSON.stringify(data.keywordSources) : null,
       doubanTags: data.mode === 'auto' && data.doubanTags ? JSON.stringify(data.doubanTags) : null,
       cooldownDays: data.mode === 'auto' ? (data.cooldownDays ?? 7) : null,
+      autoImport: data.autoImport ?? true,
+      categoryId: data.categoryId ?? null,
       createdBy: userId,
       finishedAt: null
     } as any)
@@ -170,25 +176,24 @@ export default class PanCrawlService {
       // 自动模式：解析并应用来源/标签配置（写入任务时存的 JSON）
       if ((task as any).mode === 'auto') {
         try {
-          const sources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : null
-          const tags = (task as any).doubanTags ? JSON.parse((task as any).doubanTags) as DoubanTag[] : null
-          if (sources || tags) {
-            this.setKeywordSourceOptions(sources || ['douban', 'maoyan'], tags || ['热门'])
-          }
+          const sources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : ['douban', 'maoyan'] as KeywordSource[]
+          const tags = (task as any).doubanTags ? JSON.parse((task as any).doubanTags) as DoubanTag[] : ['热门'] as DoubanTag[]
+          this.setKeywordSourceOptions(sources, tags)
         } catch {
           // 静默忽略：用单例默认配置继续
         }
       }
       const searchProvider = await this.getSearchProvider((task as any).providerId)
       const input = await this.resolveKeywords(task)
+      await this.updateTask(taskId, { keywords: JSON.stringify(input) })
       detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
       cronLog(`[PanCrawl] 任务 ${taskId} 开始，${input.length} 个关键词`)
       await this.updateTask(taskId, { status: 'running', totalKeywords: input.length, errorMessage: null })
-      let successCount = 0
-      let failCount = 0
-      let totalLinksFound = 0  // 累计提取到的链接数（包括去重的）= extractedCount
-      let totalImported = 0    // 新入库数
-      let totalDuplicate = 0   // 去重跳过数
+      let successCount = Number((task as any).successCount || 0)
+      let failCount = Number((task as any).failCount || 0)
+      let totalLinksFound = Number((task as any).extractedCount ?? (task as any).panLinkCount ?? 0)
+      let totalImported = Number((task as any).importedCount || 0)
+      let totalDuplicate = Number((task as any).duplicateCount || 0)
       let rateLimitErrorLogged = false
       for (const [index, keyword] of input.entries()) {
         const query = [keyword, (task as any).searchSuffix].filter(Boolean).join(' ').trim()
@@ -215,7 +220,7 @@ export default class PanCrawlService {
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 链接 ${i + 1}: ${link.url} (${link.source})`)
           })
           for (const link of links) {
-            const { created } = await this.persistResource(taskId, keyword, query, link)
+            const { created } = await this.persistResource(taskId, keyword, query, link, (task as any).categoryId)
             if (created) totalImported += 1
             else totalDuplicate += 1
           }
@@ -371,7 +376,7 @@ export default class PanCrawlService {
    *
    * 返回 { share, created }，created=false 表示本资源已存在（重复跳过）
    */
-  private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; source: string; searchTitle: string }) {
+  private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; extractCode?: string | null; source: string; searchTitle: string }, categoryId?: string | null) {
     // ① 先取走 pwd/query 中的提取码，避免 normalizePanUrl 一并剥掉丢失
     const extractCode = extractExtractCodeFromUrl(link.url)
     const normalized = normalizePanUrl(link.url)
@@ -390,24 +395,37 @@ export default class PanCrawlService {
       return { share: existing, created: false }
     }
 
-    const categoryId = await this.getDefaultCategoryId()
+    const resolvedCategoryId = categoryId || await this.getDefaultCategoryId()
+    if (categoryId) {
+      const category = await (seq.models.ShareCategory as any).findOne({ where: { id: categoryId, deletedAt: null } })
+      if (!category) throw new BusinessError(`导入分类 ${categoryId} 不存在或已删除`, 400)
+    }
     const platform = detectPlatform(normalized)
 
     detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${normalized}`)
-    const share = await this.shareRepo.create({
-      userId: 'system',
-      title: link.searchTitle || keyword,
-      url: normalized,
-      urlHash,
-      extractCode,
-      platform,
-      categoryId,
-      sourceType: 'crawl',
-      taskId,
-      searchQuery: query,
-      source: link.source,
-      status: SHARE_STATUS.ONLINE
-    } as any)
+    let share
+    try {
+      share = await this.shareRepo.create({
+        userId: 'system',
+        title: link.searchTitle || keyword,
+        url: normalized,
+        urlHash,
+        extractCode: link.extractCode ?? extractCode,
+        platform,
+        categoryId: resolvedCategoryId,
+        sourceType: 'crawl',
+        taskId,
+        searchQuery: query,
+        source: link.source,
+        status: SHARE_STATUS.ONLINE
+      } as any)
+    } catch (error) {
+      if (!(error instanceof UniqueConstraintError)) throw error
+      const concurrent = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
+      if (!concurrent) throw error
+      detailOnlyLogger.trace(`[persistResource] 链接已存在（唯一索引并发去重），跳过: ${normalized}`)
+      return { share: concurrent, created: false }
+    }
     detailOnlyLogger.trace(`[persistResource] 写入成功: id=${(share as any).id}`)
 
     await this.publishRealtime({
@@ -475,15 +493,21 @@ export default class PanCrawlService {
   }
 
   async recoverStaleTasks() {
+    const staleBefore = new Date(Date.now() - 30 * 60 * 1000)
     const staleTasks = await (seq.models.PanCrawlTask as any).findAll({
       where: {
         status: ['pending', 'running'],
+        updatedAt: { [Op.lt]: staleBefore },
         deletedAt: null
       },
       order: [['createdAt', 'ASC']]
     })
-    if (staleTasks.length === 0) return
     for (const task of staleTasks) {
+      const [claimed] = await (seq.models.PanCrawlTask as any).update(
+        { status: 'running', updatedAt: new Date() },
+        { where: { id: task.id, status: task.status, updatedAt: { [Op.lt]: staleBefore }, deletedAt: null } }
+      )
+      if (claimed !== 1) continue
       void this.runTask(task.id).catch(() => undefined)
     }
   }

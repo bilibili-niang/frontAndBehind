@@ -39,7 +39,10 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
         [Sequelize.fn('COUNT', Sequelize.col('id')), 'runs'],
         [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'success' THEN 1 ELSE 0 END")), 'success'],
         [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'failed' THEN 1 ELSE 0 END")), 'fail'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links']
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.extractedCount'), JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'extracted'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.importedCount'), 0)")), 'imported'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.duplicateCount'), 0)")), 'duplicate']
       ],
       group: [Sequelize.fn('DATE_FORMAT', Sequelize.col('createdAt'), '%Y-%m-%d')],
       order: [[Sequelize.fn('DATE_FORMAT', Sequelize.col('createdAt'), '%Y-%m-%d'), 'DESC']],
@@ -49,7 +52,12 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
     // 总链接数（panCrawl 任务的结果里带 panLinkCount）
     const totalLinksRow = await this.model.findOne({
       where,
-      attributes: [[Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links']],
+      attributes: [
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.extractedCount'), JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'extracted'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.importedCount'), 0)")), 'imported'],
+        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.duplicateCount'), 0)")), 'duplicate']
+      ],
       raw: true
     } as any)
 
@@ -59,12 +67,18 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
       failRuns,
       avgDuration,
       totalLinks: Math.round(Number((totalLinksRow as any)?.links) || 0),
+      totalExtracted: Math.round(Number((totalLinksRow as any)?.extracted) || 0),
+      totalImported: Math.round(Number((totalLinksRow as any)?.imported) || 0),
+      totalDuplicate: Math.round(Number((totalLinksRow as any)?.duplicate) || 0),
       dailyRows: (dailyRows as any[]).map(row => ({
         date: String(row.date),
         runs: Number(row.runs) || 0,
         success: Number(row.success) || 0,
         fail: Number(row.fail) || 0,
-        links: Math.round(Number(row.links) || 0)
+        links: Math.round(Number(row.links) || 0),
+        extracted: Math.round(Number(row.extracted) || 0),
+        imported: Math.round(Number(row.imported) || 0),
+        duplicate: Math.round(Number(row.duplicate) || 0)
       }))
     }
   }

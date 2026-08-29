@@ -22,13 +22,15 @@ export interface PanCrawlTaskAttributes {
   duplicateCount: number
   remark: string | null
   errorMessage: string | null
-  providerId: string | null  // 新增：使用的搜索提供者ID
+  providerId: string | null
   /** 自动模式关键词来源 JSON 数组（如 ["douban","maoyan"]） */
   keywordSources: string | null
   /** 自动模式豆瓣标签轮换池 JSON 数组（如 ["热门","高分"]） */
   doubanTags: string | null
   /** 自动模式冷却天数（默认 7，0=关闭） */
   cooldownDays: number | null
+  autoImport: boolean
+  categoryId: string | null
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -121,6 +123,12 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
   /** 自动模式冷却天数 */
   @Column({ type: DataType.INTEGER, allowNull: true })
   declare cooldownDays: number | null
+
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  declare autoImport: boolean
+
+  @Column({ type: DataType.CHAR(32), allowNull: true })
+  declare categoryId: string | null
 
   @Column({ type: DataType.CHAR(32), allowNull: false })
   declare createdBy: string

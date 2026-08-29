@@ -39,9 +39,14 @@ export default defineComponent({
                 <div><span>关键词进度</span><strong>{progress.processedKeywords} / {progress.totalKeywords}</strong></div>
                 <div><span>成功</span><strong>{progress.successCount}</strong></div>
                 <div><span>失败</span><strong>{progress.failCount}</strong></div>
-                <div><span>命中链接</span><strong>{progress.panLinkCount}</strong></div>
+                <div><span>提取</span><strong>{progress.extractedCount}</strong></div>
+                <div><span>新增</span><strong>{progress.importedCount}</strong></div>
+                <div><span>去重</span><strong>{progress.duplicateCount}</strong></div>
               </div>
               {store.currentTask?.errorMessage && <p class="pan-crawl-error">{store.currentTask.errorMessage}</p>}
+              {!store.currentTask?.errorMessage && progress.successCount > 0 && progress.extractedCount === 0 && progress.importedCount === 0 && progress.duplicateCount === 0 && (
+                <p class="pan-crawl-muted">本轮无新增资源，建议调整关键词来源或冷却天数。</p>
+              )}
             </>
           )
         })()}

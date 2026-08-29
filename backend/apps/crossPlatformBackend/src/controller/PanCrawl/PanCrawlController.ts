@@ -14,6 +14,34 @@ import {
   ResourceListRes
 } from './type'
 
+const parseJsonArray = (value: unknown): string[] | null => {
+  if (!value) return null
+  if (Array.isArray(value)) return value
+  try {
+    const parsed = JSON.parse(String(value))
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+const serializeTask = (task: any) => {
+  const value = typeof task?.toJSON === 'function' ? task.toJSON() : { ...task }
+  return {
+    ...value,
+    keywords: parseJsonArray(value.keywords),
+    keywordSources: parseJsonArray(value.keywordSources),
+    doubanTags: parseJsonArray(value.doubanTags),
+    autoImport: value.autoImport ?? true,
+    categoryId: value.categoryId ?? null
+  }
+}
+
+const serializeTaskPage = (page: any) => ({
+  ...page,
+  records: (page.records || []).map(serializeTask)
+})
+
 class PanCrawlController {
   @routeConfig({
     method: 'post',
@@ -29,7 +57,7 @@ class PanCrawlController {
       const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id || 'anonymous'
       const data = ctx.parsed?.body as any
       const result = await panCrawlService.createTask(userId, data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '爬取任务已创建', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '爬取任务已创建', data: serializeTask(result) })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建爬取任务失败', data: null })
     }
@@ -53,7 +81,7 @@ class PanCrawlController {
         mode: q.mode,
         keyword: q.keyword
       })
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取爬取任务成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取爬取任务成功', data: serializeTaskPage(data) })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取爬取任务失败', data: getErrorMessage(e) })
     }
@@ -71,7 +99,7 @@ class PanCrawlController {
     try {
       const { taskId } = ctx.params as any
       const data = await panCrawlService.getTask(taskId)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务详情成功', data })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务详情成功', data: serializeTask(data) })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取任务详情失败', data: null })
     }
