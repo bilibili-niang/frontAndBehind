@@ -8,9 +8,31 @@
 const http = require('http')
 const { URL } = require('url')
 
-const BACKEND_TARGET = 'http://122.51.117.18:30033'
+const BACKEND_TARGET = process.env.BACKEND_TARGET || 'http://122.51.117.18:30033'
+
+const getErrorDetail = (err) => ({
+  code: err.code || null,
+  message: err.message || String(err),
+  address: err.address || null,
+  port: err.port || null,
+})
 
 module.exports = (req, res) => {
+  const requestUrl = new URL(req.url, 'http://localhost')
+  const diagnostic = requestUrl.searchParams.get('diagnostic') === '1'
+  const startedAt = Date.now()
+  const requestId = req.headers['x-vercel-id'] || null
+  const targetPath = diagnostic ? '/api/share/list?current=1&size=1' : req.url
+  const backendUrl = new URL(targetPath, BACKEND_TARGET)
+
+  console.info('[Vercel API Proxy] incoming request', {
+    requestId,
+    method: req.method,
+    originalUrl: req.url,
+    targetUrl: backendUrl.href,
+    diagnostic,
+  })
+
   // CORS 预检
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*')
@@ -20,9 +42,6 @@ module.exports = (req, res) => {
     res.writeHead(204)
     return res.end()
   }
-
-  // 构建后端 URL
-  const backendUrl = new URL(req.url, BACKEND_TARGET)
 
   // 收集请求体
   const chunks = []
@@ -37,11 +56,35 @@ module.exports = (req, res) => {
     const proxyReq = http.request(
       backendUrl.href,
       {
-        method: req.method,
+        method: diagnostic ? 'GET' : req.method,
         headers,
         timeout: 30000,
       },
       (proxyRes) => {
+        const durationMs = Date.now() - startedAt
+        console.info('[Vercel API Proxy] backend response', {
+          requestId,
+          targetUrl: backendUrl.href,
+          statusCode: proxyRes.statusCode,
+          durationMs,
+          diagnostic,
+        })
+
+        if (diagnostic) {
+          proxyRes.resume()
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+          return res.end(JSON.stringify({
+            success: true,
+            data: {
+              backendTarget: BACKEND_TARGET,
+              targetPath,
+              statusCode: proxyRes.statusCode || null,
+              durationMs,
+              requestId,
+            },
+          }))
+        }
+
         // CORS 响应头
         res.setHeader('Access-Control-Allow-Origin', '*')
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
@@ -60,33 +103,48 @@ module.exports = (req, res) => {
     )
 
     proxyReq.on('error', (err) => {
-      console.error('[Proxy Error]', err.message)
+      const error = getErrorDetail(err)
+      console.error('[Vercel API Proxy] backend request failed', {
+        requestId,
+        targetUrl: backendUrl.href,
+        durationMs: Date.now() - startedAt,
+        diagnostic,
+        error,
+      })
       if (!res.headersSent) {
-        res.writeHead(500, { 'Content-Type': 'application/json' })
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
         res.end(JSON.stringify({
           code: 500,
           success: false,
-          msg: '代理请求失败...',
-          data: null,
+          msg: '代理请求失败',
+          data: diagnostic ? { backendTarget: BACKEND_TARGET, targetPath, requestId, error } : null,
         }))
       }
     })
 
     proxyReq.on('timeout', () => {
+      const error = { code: 'ETIMEDOUT', message: '代理请求超时' }
+      console.error('[Vercel API Proxy] backend request timeout', {
+        requestId,
+        targetUrl: backendUrl.href,
+        durationMs: Date.now() - startedAt,
+        diagnostic,
+        error,
+      })
       proxyReq.destroy()
       if (!res.headersSent) {
-        res.writeHead(504, { 'Content-Type': 'application/json' })
+        res.writeHead(504, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
         res.end(JSON.stringify({
           code: 504,
           success: false,
           msg: '代理请求超时',
-          data: null,
+          data: diagnostic ? { backendTarget: BACKEND_TARGET, targetPath, requestId, error } : null,
         }))
       }
     })
 
     // 转发请求体
-    if (body.length > 0) {
+    if (!diagnostic && body.length > 0) {
       proxyReq.write(body)
     }
     proxyReq.end()
