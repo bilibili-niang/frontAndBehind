@@ -5,7 +5,18 @@
 
 ---
 
-## 0. 测试账号（AI 调试用）
+## 0. 快速总览
+
+- 仓库分三块独立工作区：`backend/`、`frontApps/`、`mini-app/`；优先在对应工作区目录执行命令。
+- 每次任务开始先读 `skills/INDEX.md`，再按任务加载对应的 `SKILL.md`。
+- 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm fileManagerBackend:dev`、`pnpm fileManagerFront:dev`。
+- 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
+- 样式禁止行内样式；写 `.scss/.css` 前先加载 `style-writing` 和 `css-variable-reference`。
+- 新测试放 `.test/` 目录，不要散落在源码里。
+
+---
+
+## 1. 测试账号（AI 调试用）
 
 | 环境 | 账号 | 密码 | 用途 |
 |------|------|------|------|
