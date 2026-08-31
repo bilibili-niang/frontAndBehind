@@ -5,6 +5,17 @@
 // 注意：demo1 用 --bgInverse:#222 同时承担「深容器/边框/文字」三种角色，
 // 但项目 bg-* 是背景层级语义（浅→深），浅色主题下 bg-800 仅 #dee2e6（浅灰），
 // 不能当文字色或炭墨容器用。这里按语义拆分到项目正确变量。
+.main-layout__page-only:has(.holiday-page) {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.main-layout__page-only:has(.holiday-page)::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
 .holiday-page {
   // 组件级局部变量：按语义命名，各自对齐项目变量
   --board-paper: var(--ice-color-bg-100);     // 纸色背景（demo1 --bg1）
@@ -340,6 +351,133 @@
   50% { opacity: 0.4; }
 }
 
+// ==================== 工作节奏 ====================
+.holiday-page__rhythm {
+  margin-top: clamp(32px, 4vw, 52px);
+  padding: $spacing-xl;
+  border: 2px solid var(--board-line);
+  background-color: var(--board-paper);
+}
+
+.holiday-page__rhythm-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-lg;
+  margin-bottom: $spacing-lg;
+}
+
+.holiday-page__rhythm-eyebrow {
+  color: var(--board-accent);
+  font-size: $font-size-xs;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.holiday-page__rhythm-title {
+  margin: $spacing-xs 0 0;
+  color: var(--board-text);
+  font-family: var(--board-title);
+  font-size: $font-size-2xl;
+}
+
+.holiday-page__schedule-toggle,
+.holiday-page__schedule-button,
+.holiday-page__card-story-toggle {
+  border: 1px solid var(--board-line);
+  background-color: var(--board-paper);
+  color: var(--board-text);
+  cursor: pointer;
+  font-size: $font-size-sm;
+  font-weight: 700;
+  transition: transform $duration-fast var(--ease-out, ease), background-color $duration-fast var(--ease-out, ease);
+}
+
+.holiday-page__schedule-toggle,
+.holiday-page__schedule-button {
+  padding: $spacing-sm $spacing-md;
+}
+
+.holiday-page__schedule-toggle:hover,
+.holiday-page__schedule-button:hover,
+.holiday-page__card-story-toggle:hover {
+  background-color: var(--ice-color-primary-50);
+  transform: translateY(-1px);
+}
+
+.holiday-page__rhythm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+}
+
+.holiday-page__rhythm-card {
+  padding: $spacing-lg;
+  border-left: 4px solid var(--ice-color-primary);
+  background-color: var(--ice-color-bg-200);
+}
+
+.holiday-page__rhythm-card--payday {
+  border-left-color: var(--holiday-warm-to);
+}
+
+.holiday-page__rhythm-card-label {
+  color: var(--color-text-secondary);
+  font-size: $font-size-sm;
+  font-weight: 700;
+}
+
+.holiday-page__rhythm-card-value {
+  margin: $spacing-sm 0;
+  color: var(--board-accent);
+  font-family: var(--board-title);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.holiday-page__rhythm-card-meta {
+  color: var(--color-text-tertiary);
+  font-size: $font-size-xs;
+}
+
+.holiday-page__schedule-editor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: $spacing-md;
+  margin-top: $spacing-lg;
+  padding-top: $spacing-lg;
+  border-top: 3px dotted var(--board-line-soft);
+}
+
+.holiday-page__schedule-field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  color: var(--color-text-secondary);
+  font-size: $font-size-xs;
+  font-weight: 700;
+}
+
+.holiday-page__schedule-field input {
+  min-height: 36px;
+  padding: $spacing-xs $spacing-sm;
+  border: 1px solid var(--board-line);
+  background-color: var(--board-paper);
+  color: var(--board-text);
+  font: inherit;
+}
+
+.holiday-page__schedule-actions {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+.holiday-page__schedule-button--secondary {
+  color: var(--color-text-secondary);
+}
+
 // ==================== list（板报列表区） ====================
 .holiday-page__list {
   margin-top: clamp(40px, 5vw, 64px);
@@ -563,6 +701,36 @@
   }
 }
 
+// ==================== 节日故事 ====================
+.holiday-page__card-story {
+  margin-top: $spacing-sm;
+  padding-top: $spacing-sm;
+  border-top: 1px dotted var(--board-line-soft);
+}
+
+.holiday-page__card-story-summary,
+.holiday-page__card-story-content {
+  color: var(--color-text-secondary);
+  font-size: $font-size-xs;
+  line-height: 1.7;
+}
+
+.holiday-page__card-story-content p {
+  margin: $spacing-xs 0;
+}
+
+.holiday-page__card-story-source {
+  color: var(--color-text-tertiary);
+  font-size: 10px;
+}
+
+.holiday-page__card-story-toggle {
+  margin-top: $spacing-xs;
+  padding: 2px $spacing-sm;
+  color: var(--board-accent);
+  font-size: 11px;
+}
+
 // ==================== empty ====================
 .holiday-page__empty {
   padding: $spacing-3xl;
@@ -587,6 +755,23 @@
 }
 
 @media (max-width: 640px) {
+  .holiday-page__rhythm {
+    padding: $spacing-lg;
+  }
+
+  .holiday-page__rhythm-heading {
+    align-items: flex-start;
+  }
+
+  .holiday-page__rhythm-grid,
+  .holiday-page__schedule-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .holiday-page__schedule-actions {
+    flex-wrap: wrap;
+  }
+
   .holiday-page__hero-main {
     flex-direction: column;
     align-items: stretch;
