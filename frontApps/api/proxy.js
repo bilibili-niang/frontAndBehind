@@ -6,9 +6,10 @@
  */
 
 const http = require('http')
+const https = require('https')
 const { URL } = require('url')
 
-const BACKEND_TARGET = process.env.BACKEND_TARGET || 'http://122.51.117.18:30033'
+const BACKEND_TARGET = process.env.BACKEND_TARGET || 'https://api.fight4beauty.com'
 
 const getErrorDetail = (err) => ({
   code: err.code || null,
@@ -63,7 +64,8 @@ module.exports = (req, res) => {
     const headers = { ...req.headers }
     delete headers.host
 
-    const proxyReq = http.request(
+    const client = backendUrl.protocol === 'https:' ? https : http
+    const proxyReq = client.request(
       backendUrl.href,
       {
         method: diagnostic ? 'GET' : req.method,
