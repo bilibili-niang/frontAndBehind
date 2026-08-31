@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
 import { Empty } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
@@ -16,6 +16,69 @@ interface Holiday {
   restDays?: string[] // 实际休息日期（包含周末）
   /** 视觉色调：用于卡片左侧条 + 月日徽章背景，留空则用主色 */
   accent?: string
+}
+
+interface HolidayStory {
+  summary: string
+  content: string
+}
+
+interface WorkSchedule {
+  startTime: string
+  endTime: string
+  payDay: number
+}
+
+interface CountdownTarget {
+  target: Date
+  status: string
+  targetLabel: string
+}
+
+const DEFAULT_WORK_SCHEDULE: WorkSchedule = {
+  startTime: '09:00',
+  endTime: '18:00',
+  payDay: 10
+}
+const WORK_SCHEDULE_STORAGE_KEY = 'holiday-page:work-schedule'
+const TIME_PATTERN = /^([01]\\d|2[0-3]):[0-5]\\d$/
+
+const HOLIDAY_STORIES: Record<string, HolidayStory> = {
+  元旦: {
+    summary: '新年的第一天，寄托着辞旧迎新的愿望。',
+    content: '“元旦”意为一年之始。中国古代曾以不同历法的岁首为元旦，辛亥革命后逐渐将公历一月一日定为元旦。如今人们用新年祝福、家庭团聚和新的计划，为一年写下开篇。'
+  },
+  春节: {
+    summary: '从年兽传说到守岁团圆，春节是最隆重的传统节日。',
+    content: '春节源自上古岁首祈年祭祀，经过长期演变形成贴春联、放鞭炮、拜年、守岁等习俗。“年”的传说讲的是人们用红色、火光和响声驱赶凶猛的年兽，后来这些习俗都变成了迎祥纳福的象征。'
+  },
+  清明节: {
+    summary: '清明既是踏青时节，也是慎终追远的日子。',
+    content: '清明节由古代寒食节、上巳节等节俗融合而来。相传晋文公悼念介子推，形成了寒食禁火的故事；唐宋以后，扫墓祭祖与春日踏青逐渐成为清明最重要的两种文化表达。'
+  },
+  劳动节: {
+    summary: '五月的节日，向每一份认真工作与创造致意。',
+    content: '五一国际劳动节源于十九世纪工人争取合理劳动时间的运动。1889年，第二国际在巴黎通过决议，将五月一日定为国际劳动者的节日，后来成为全世界劳动者共同的纪念日。'
+  },
+  端午节: {
+    summary: '艾草、粽香与龙舟，构成了端午的夏日记忆。',
+    content: '端午节有驱瘟避邪、祈求安康的古老内涵。民间最广为流传的故事是屈原投江后，人们划船寻找并投粽子保护他的遗体，于是形成了赛龙舟、包粽子、佩香囊等习俗。'
+  },
+  中秋节: {
+    summary: '月圆之夜，人们借一轮明月寄托思念。',
+    content: '中秋节起源于古代秋夕祭月，唐宋以后逐渐成为赏月、团圆的节日。嫦娥奔月的神话、月饼和桂花酒等意象，让中秋一直保留着浪漫而温柔的文化气质。'
+  },
+  国庆节: {
+    summary: '举国同庆的日子，也是一段共同记忆的坐标。',
+    content: '1949年10月1日，中华人民共和国中央人民政府成立并举行开国大典。后来每年十月一日成为国庆节，人们通过升旗、庆典、旅行和团聚，共同庆祝国家的发展与繁荣。'
+  }
+}
+
+function getHolidayStory(name: string): HolidayStory {
+  return HOLIDAY_STORIES[name] || {
+    summary: '一个与季节、民俗和生活相伴的传统节日。',
+    content: '这一天承载着人们对团聚、安康与美好生活的祝愿。不同地区会发展出各具特色的庆祝方式，也让节日文化在日常生活中持续流传。'
+  }
 }
 
 // 中国传统/现代节日主色调
@@ -163,6 +226,66 @@ function getAccent(name: string): string {
   return FESTIVAL_COLORS[name] || ''
 }
 
+function readWorkSchedule(): WorkSchedule {
+  try {
+    const raw = localStorage.getItem(WORK_SCHEDULE_STORAGE_KEY)
+    if (!raw) return { ...DEFAULT_WORK_SCHEDULE }
+    const parsed = JSON.parse(raw) as Partial<WorkSchedule>
+    const startTime = TIME_PATTERN.test(parsed.startTime || '') ? parsed.startTime! : DEFAULT_WORK_SCHEDULE.startTime
+    const endTime = TIME_PATTERN.test(parsed.endTime || '') ? parsed.endTime! : DEFAULT_WORK_SCHEDULE.endTime
+    const payDay = Math.min(28, Math.max(1, Number(parsed.payDay) || DEFAULT_WORK_SCHEDULE.payDay))
+    return startTime < endTime ? { startTime, endTime, payDay } : { ...DEFAULT_WORK_SCHEDULE }
+  } catch {
+    return { ...DEFAULT_WORK_SCHEDULE }
+  }
+}
+
+function persistWorkSchedule(schedule: WorkSchedule): void {
+  try {
+    localStorage.setItem(WORK_SCHEDULE_STORAGE_KEY, JSON.stringify(schedule))
+  } catch {
+    // 存储不可用时仍保留当前页面状态
+  }
+}
+
+function timeToMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+function formatCountdown(seconds: number): string {
+  const safeSeconds = Math.max(0, seconds)
+  const days = Math.floor(safeSeconds / 86400)
+  const hours = Math.floor((safeSeconds % 86400) / 3600)
+  const minutes = Math.floor((safeSeconds % 3600) / 60)
+  const remainingSeconds = safeSeconds % 60
+  return `${days > 0 ? `${days}天 ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
+}
+
+function getWorkdayTarget(now: Date, schedule: WorkSchedule): CountdownTarget {
+  const startMinutes = timeToMinutes(schedule.startTime)
+  const endMinutes = timeToMinutes(schedule.endTime)
+  const todayMinutes = now.getHours() * 60 + now.getMinutes()
+  const targetDay = new Date(now)
+  let status = '距离下班'
+  if (isWeekend(now) || todayMinutes >= endMinutes) {
+    targetDay.setDate(targetDay.getDate() + 1)
+    while (isWeekend(targetDay)) targetDay.setDate(targetDay.getDate() + 1)
+    status = '下个工作日下班'
+  } else if (todayMinutes < startMinutes) {
+    status = '今日上班前'
+  }
+  const [hours, minutes] = schedule.endTime.split(':').map(Number)
+  targetDay.setHours(hours, minutes, 0, 0)
+  return { target: targetDay, status, targetLabel: formatDate(targetDay) }
+}
+
+function getPaydayTarget(now: Date, payDay: number): CountdownTarget {
+  const target = new Date(now.getFullYear(), now.getMonth(), payDay, 18, 0, 0, 0)
+  if (target <= now) target.setMonth(target.getMonth() + 1)
+  return { target, status: '距离发薪', targetLabel: formatDate(target) }
+}
+
 // ==================== 节假日计算逻辑 ====================
 
 const sortedHolidays = [...HOLIDAYS].sort((a, b) => a.date.localeCompare(b.date))
@@ -230,6 +353,19 @@ export default defineComponent({
     const nextHoliday = ref<ReturnType<typeof getNextHoliday>>(null)
     const yearHolidays = computed(() => getYearHolidays(currentYear))
     const remainingWorkDays = ref(0)
+    const workSchedule = ref<WorkSchedule>(readWorkSchedule())
+    const draftSchedule = ref<WorkSchedule>({ ...workSchedule.value })
+    const showScheduleEditor = ref(false)
+    const expandedStories = ref<Set<string>>(new Set())
+    const now = ref(new Date())
+    const workdayCountdown = computed(() => {
+      const target = getWorkdayTarget(now.value, workSchedule.value)
+      return { ...target, seconds: Math.max(0, Math.floor((target.target.getTime() - now.value.getTime()) / 1000)) }
+    })
+    const paydayCountdown = computed(() => {
+      const target = getPaydayTarget(now.value, workSchedule.value.payDay)
+      return { ...target, seconds: Math.max(0, Math.floor((target.target.getTime() - now.value.getTime()) / 1000)) }
+    })
 
     const daysLeft = computed(() => nextHoliday.value?.daysLeft ?? 0)
     const daysLeftText = computed(() => {
@@ -262,10 +398,43 @@ export default defineComponent({
       return color ? { '--holiday-accent': color } : {}
     })
 
+    const toggleStory = (key: string) => {
+      const next = new Set(expandedStories.value)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      expandedStories.value = next
+    }
+
+    const saveSchedule = () => {
+      const normalized: WorkSchedule = {
+        startTime: TIME_PATTERN.test(draftSchedule.value.startTime) ? draftSchedule.value.startTime : DEFAULT_WORK_SCHEDULE.startTime,
+        endTime: TIME_PATTERN.test(draftSchedule.value.endTime) ? draftSchedule.value.endTime : DEFAULT_WORK_SCHEDULE.endTime,
+        payDay: Math.min(28, Math.max(1, Number(draftSchedule.value.payDay) || DEFAULT_WORK_SCHEDULE.payDay))
+      }
+      workSchedule.value = normalized.startTime < normalized.endTime ? normalized : { ...DEFAULT_WORK_SCHEDULE }
+      draftSchedule.value = { ...workSchedule.value }
+      persistWorkSchedule(workSchedule.value)
+      showScheduleEditor.value = false
+    }
+
+    const resetSchedule = () => {
+      workSchedule.value = { ...DEFAULT_WORK_SCHEDULE }
+      draftSchedule.value = { ...DEFAULT_WORK_SCHEDULE }
+      persistWorkSchedule(workSchedule.value)
+    }
+
+    let timer: ReturnType<typeof setInterval> | undefined
     onMounted(() => {
       nextHoliday.value = getNextHoliday()
       remainingWorkDays.value = getRemainingWorkDays()
+      timer = setInterval(() => {
+        now.value = new Date()
+        nextHoliday.value = getNextHoliday()
+      }, 1000)
       observeElements()
+    })
+    onUnmounted(() => {
+      if (timer) clearInterval(timer)
     })
 
     return () => (
@@ -320,6 +489,50 @@ export default defineComponent({
             )}
           </section>
 
+          <section class="holiday-page__rhythm" data-animate="fade-up" data-animate-delay="80">
+            <div class="holiday-page__rhythm-heading">
+              <div>
+                <div class="holiday-page__rhythm-eyebrow">WORK RHYTHM</div>
+                <h2 class="holiday-page__rhythm-title">工作节奏</h2>
+              </div>
+              <button class="holiday-page__schedule-toggle" type="button" onClick={() => { showScheduleEditor.value = !showScheduleEditor.value }}>
+                {showScheduleEditor.value ? '收起设置' : '调整时间'}
+              </button>
+            </div>
+            <div class="holiday-page__rhythm-grid">
+              <div class="holiday-page__rhythm-card">
+                <div class="holiday-page__rhythm-card-label">下班倒计时</div>
+                <div class="holiday-page__rhythm-card-value">{formatCountdown(workdayCountdown.value.seconds)}</div>
+                <div class="holiday-page__rhythm-card-meta">{workdayCountdown.value.status} · {workdayCountdown.value.targetLabel}</div>
+              </div>
+              <div class="holiday-page__rhythm-card holiday-page__rhythm-card--payday">
+                <div class="holiday-page__rhythm-card-label">发薪倒计时</div>
+                <div class="holiday-page__rhythm-card-value">{formatCountdown(paydayCountdown.value.seconds)}</div>
+                <div class="holiday-page__rhythm-card-meta">每月 {workSchedule.value.payDay} 日 · {paydayCountdown.value.targetLabel}</div>
+              </div>
+            </div>
+            {showScheduleEditor.value && (
+              <div class="holiday-page__schedule-editor">
+                <label class="holiday-page__schedule-field">
+                  <span>上班时间</span>
+                  <input type="time" value={draftSchedule.value.startTime} onInput={(event) => { draftSchedule.value.startTime = (event.target as HTMLInputElement).value }} />
+                </label>
+                <label class="holiday-page__schedule-field">
+                  <span>下班时间</span>
+                  <input type="time" value={draftSchedule.value.endTime} onInput={(event) => { draftSchedule.value.endTime = (event.target as HTMLInputElement).value }} />
+                </label>
+                <label class="holiday-page__schedule-field">
+                  <span>发薪日</span>
+                  <input type="number" min="1" max="28" value={draftSchedule.value.payDay} onInput={(event) => { draftSchedule.value.payDay = Number((event.target as HTMLInputElement).value) }} />
+                </label>
+                <div class="holiday-page__schedule-actions">
+                  <button class="holiday-page__schedule-button" type="button" onClick={saveSchedule}>保存设置</button>
+                  <button class="holiday-page__schedule-button holiday-page__schedule-button--secondary" type="button" onClick={resetSchedule}>恢复默认</button>
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* 节假日列表 */}
           <section class="holiday-page__list" data-animate="fade-up" data-animate-delay="100">
             <h2 class="holiday-page__section-title">
@@ -335,6 +548,9 @@ export default defineComponent({
                 const accent = getAccent(holiday.name)
                 const cardStyle = accent ? { '--holiday-accent': accent } : {}
                 const animateDelay = String(100 + (index % 5) * 80)
+                const storyKey = `${holiday.name}-${holiday.date}`
+                const story = getHolidayStory(holiday.name)
+                const isStoryExpanded = expandedStories.value.has(storyKey)
 
                 // 依次错位入场，delay 在 100~500ms 间循环（滚动动画系统上限 600ms）
 
@@ -383,6 +599,18 @@ export default defineComponent({
                         )}
                       </div>
                       <div class={distanceClass}>{distanceText}</div>
+                      <div class="holiday-page__card-story">
+                        <div class="holiday-page__card-story-summary">{story.summary}</div>
+                        {isStoryExpanded && (
+                          <div class="holiday-page__card-story-content">
+                            <p>{story.content}</p>
+                            <span class="holiday-page__card-story-source">页面内置节日资料整理</span>
+                          </div>
+                        )}
+                        <button class="holiday-page__card-story-toggle" type="button" onClick={() => toggleStory(storyKey)}>
+                          {isStoryExpanded ? '收起故事' : '展开故事'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )
