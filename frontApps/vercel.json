@@ -10,6 +10,12 @@
   "outputDirectory": "dist",
   "installCommand": "pnpm config set registry https://registry.npmjs.org/ && pnpm install --frozen-lockfile",
   "framework": null,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/proxy"
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/seo-push?type=all",
