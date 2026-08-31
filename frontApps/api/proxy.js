@@ -22,7 +22,17 @@ module.exports = (req, res) => {
   const diagnostic = requestUrl.searchParams.get('diagnostic') === '1'
   const startedAt = Date.now()
   const requestId = req.headers['x-vercel-id'] || null
-  const targetPath = diagnostic ? '/api/share/list?current=1&size=1' : req.url
+  const rewrittenPath = requestUrl.searchParams.get('path')
+
+  if (rewrittenPath !== null) {
+    requestUrl.searchParams.delete('path')
+  }
+
+  const targetPath = diagnostic
+    ? '/api/share/list?current=1&size=1'
+    : rewrittenPath
+      ? `/api/${rewrittenPath.replace(/^\/+/, '')}${requestUrl.search}`
+      : req.url
   const backendUrl = new URL(targetPath, BACKEND_TARGET)
 
   console.info('[Vercel API Proxy] incoming request', {
