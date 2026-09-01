@@ -1,6 +1,7 @@
 export * from './src/test'
 export * from './src/json'
 export * from './src/encrypt'
+export * from './src/jwt'
 export * from './src/file'
 export * from './src/format'
 export * from './src/render'
