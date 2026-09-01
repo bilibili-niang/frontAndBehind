@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { LOGIN_IDENTITY } from '@pkg/config'
 import { usePermissionStore, useUserStore } from '@pkg/core'
 import request from '@/api/request'
+import { isJwtValid } from '@pkg/utils'
 
 export interface UserInfo {
   id: string
@@ -26,7 +27,11 @@ function loadState(): State {
 export const useAuthStore = defineStore('auth', {
   state: (): State => ({ ...loadState() }),
   getters: {
-    isLogin: (s) => !!s.token,
+    isLogin: (s) => {
+      if (!s.token) return false
+      // 检查 token 是否有效（未过期）
+      return isJwtValid(s.token)
+    },
   },
   actions: {
     setAuth(token: string, userInfo: UserInfo) {
@@ -84,8 +89,16 @@ export const useAuthStore = defineStore('auth', {
     initFromLocal() {
       const { token, userInfo } = loadState()
       if (token && userInfo) {
-        this.token = token
-        this.userInfo = userInfo
+        // 检查 token 是否有效（未过期）
+        if (isJwtValid(token)) {
+          this.token = token
+          this.userInfo = userInfo
+        } else {
+          // Token 已过期，清除本地存储的认证信息
+          console.warn('Token 已过期，清除本地认证信息')
+          this.clear()
+          localStorage.removeItem('Blade-Auth')
+        }
       }
     }
   },
