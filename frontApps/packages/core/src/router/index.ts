@@ -165,14 +165,16 @@ router.beforeEach(async (to, from, next) => {
 router.afterEach((to, from, failure) => {
   AppProgress.done()
   const basicLayoutStore = useBasicLayoutStore()
-  if (to.meta?.hiddenInTab !== true) {
+  if (to.meta?.hiddenInTab !== true && typeof basicLayoutStore.addPageTab === 'function') {
     basicLayoutStore.addPageTab({
       key: to.name as string,
       label: (to.meta?.title ?? to.name) as string,
       path: to.path
     })
   }
-  basicLayoutStore.toggleTab(to.name as string)
+  if (typeof basicLayoutStore.toggleTab === 'function') {
+    basicLayoutStore.toggleTab(to.name as string)
+  }
 
   window.parent?.postMessage?.(
     {
