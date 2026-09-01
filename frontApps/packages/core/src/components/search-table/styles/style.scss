@@ -210,14 +210,47 @@
   }
 }
 
-/* ---- 加载动画保持不变 ---- */
-.ice-spin-nested-loading > div > .ice-spin-lg .ice-spin-dot {
+/* ---- 自定义 loading 指示器：环形旋转动画 ---- */
+.st-loading-spinner {
+  position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate3d(-50%, -50%, 0);
-  margin: 0;
-  font-size: 60px;
-  overflow: hidden;
+  transform: translate(-50%, -50%);
+}
+
+.st-loading-svg {
+  width: 36px;
+  height: 36px;
+  animation: st-rotate 1s linear infinite;
+
+  circle {
+    stroke: var(--ice-color-primary, #1677ff);
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+    stroke-linecap: round;
+    animation: st-dash 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes st-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes st-dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
 }
 
 /* ================================================================
