@@ -3,38 +3,49 @@
   background-color: var(--ice-color-bg-300);
   border: 2px solid var(--color-border-base);
   border-radius: var(--radius-lg);
-  box-shadow: var(--ui-glass-shadow);
+  box-shadow: var(--ui-accent-shadow);
   overflow: hidden;
   cursor: pointer;
   position: relative;
-  transition: transform 0.25s var(--ease-out),
-              border-color 0.25s var(--ease-out);
+  transition:
+    transform var(--default-transition-duration) var(--ease-out),
+    box-shadow var(--default-transition-duration) var(--ease-out),
+    border-color var(--default-transition-duration) var(--ease-out),
+    background-color var(--default-transition-duration) var(--ease-out);
 
   /* 顶部装饰线 - 板报风格 */
   &::before {
     content: '';
     position: absolute;
     top: 0;
-    left: 16px;
-    right: 16px;
+    left: var(--ice-spacing-lg);
+    right: var(--ice-spacing-lg);
     border-top: 3px dotted var(--ice-color-primary);
     z-index: 10;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity var(--default-transition-duration) var(--ease-out);
   }
 
   &:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: var(--ice-color-primary-400);
+    background-color: var(--ui-bg-hover);
+    box-shadow: var(--ui-accent-shadow-hover);
 
     &::before {
       opacity: 1;
     }
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--ice-color-primary);
+    outline-offset: 2px;
+  }
+
   &:active {
-    transform: translateY(-2px) scale(1.01);
-    transition-duration: 0.1s;
+    transform: translateY(0);
+    box-shadow: var(--ui-accent-shadow);
+    transition-duration: var(--default-transition-duration);
   }
 }
 
@@ -47,11 +58,38 @@
     var(--ice-color-bg-400) 0%,
     var(--ice-color-bg-200) 100%);
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 45%,
+      var(--ice-color-primary-02)
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--default-transition-duration) var(--ease-out);
+  }
+
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform var(--default-transition-duration) var(--ease-out);
   }
+}
+
+.share-card:hover .share-card__cover::after {
+  opacity: 1;
+}
+
+.share-card:hover .share-card__cover img {
+  transform: scale(1.025);
+}
+
+.share-card:hover .share-card__title {
+  color: var(--ice-color-primary-600);
 }
 
 .share-card__cover-placeholder {
@@ -162,4 +200,20 @@
   gap: var(--spacing-md);
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-card,
+  .share-card__cover::after,
+  .share-card__cover img {
+    transition: none;
+  }
+
+  .share-card:hover {
+    transform: none;
+  }
+
+  .share-card:hover .share-card__cover img {
+    transform: none;
+  }
 }
