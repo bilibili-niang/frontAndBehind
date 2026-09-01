@@ -57,7 +57,7 @@ export default defineComponent({
           <i class="basic-layout-breadcrumb__divider"></i>
           {paths.map((item, index) => {
             const isActive = index === paths.length - 1
-            const a = flatenSideMenus.value.find((r) => r.path === item.path)
+            const a = flatenSideMenus.value?.find((r) => r.path === item.path)
             if (isActive && !asChild.value && breadcrumbTitle.value) {
               return (
                 <>

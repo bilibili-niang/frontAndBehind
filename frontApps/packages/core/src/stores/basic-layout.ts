@@ -102,7 +102,7 @@ const useBasicLayoutStore = defineStore('basic-layout', () => {
 
   const flatenSideMenus = computed(() => {
     const list: typeof sideMenus.value = []
-    sideMenus.value.forEach((item) => flatten(item, list))
+    sideMenus.value?.forEach((item) => flatten(item, list))
     return list
   })
   /** 侧边菜单栏错误 */
