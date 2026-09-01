@@ -226,6 +226,25 @@ function getAccent(name: string): string {
   return FESTIVAL_COLORS[name] || ''
 }
 
+const FESTIVAL_ACCENT_CLASSES: Record<string, string> = {
+  元旦: 'holiday-page__card--accent-danger',
+  春节: 'holiday-page__card--accent-danger',
+  元宵节: 'holiday-page__card--accent-warning',
+  清明节: 'holiday-page__card--accent-success',
+  劳动节: 'holiday-page__card--accent-teal',
+  端午节: 'holiday-page__card--accent-success',
+  七夕节: 'holiday-page__card--accent-pink',
+  中秋节: 'holiday-page__card--accent-warning',
+  重阳节: 'holiday-page__card--accent-orange',
+  国庆节: 'holiday-page__card--accent-danger',
+  中秋: 'holiday-page__card--accent-warning',
+  国庆: 'holiday-page__card--accent-danger'
+}
+
+function getAccentClass(name: string): string {
+  return FESTIVAL_ACCENT_CLASSES[name] || 'holiday-page__card--accent-primary'
+}
+
 function readWorkSchedule(): WorkSchedule {
   try {
     const raw = localStorage.getItem(WORK_SCHEDULE_STORAGE_KEY)
@@ -545,12 +564,11 @@ export default defineComponent({
                 const month = holidayDate.getMonth() + 1
                 const day = holidayDate.getDate()
                 const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
-                const accent = getAccent(holiday.name)
-                const cardStyle = accent ? { '--holiday-accent': accent } : {}
-                const animateDelay = String(100 + (index % 5) * 80)
+                const accentClass = getAccentClass(holiday.name)
                 const storyKey = `${holiday.name}-${holiday.date}`
                 const story = getHolidayStory(holiday.name)
                 const isStoryExpanded = expandedStories.value.has(storyKey)
+                const storyPanelId = `holiday-story-${holiday.date}`
 
                 // 依次错位入场，delay 在 100~500ms 间循环（滚动动画系统上限 600ms）
 
@@ -574,43 +592,61 @@ export default defineComponent({
                 return (
                   <div
                     key={`${holiday.name}-${holiday.date}`}
-                    class="holiday-page__card"
-                    style={cardStyle}
-                    data-animate="reveal-up-item"
-                    data-animate-delay={animateDelay}
+                    class={`holiday-page__card ${accentClass}${isStoryExpanded ? ' holiday-page__card--story-expanded' : ''}`}
                   >
-                    <div class="holiday-page__card-date">
-                      <span class="holiday-page__card-month">{month}月</span>
-                      <span class="holiday-page__card-day">{day}</span>
-                    </div>
-                    <div class="holiday-page__card-body">
-                      <div>
-                        <h3 class="holiday-page__card-name">{holiday.name}</h3>
-                        <div class="holiday-page__card-weekday">{weekday}</div>
+                    <div class="holiday-page__card-summary-face">
+                      <div class="holiday-page__card-header">
+                        <div class="holiday-page__card-date">
+                          <span class="holiday-page__card-month">{month}月</span>
+                          <span class="holiday-page__card-day">{day}</span>
+                        </div>
+                        <div class="holiday-page__card-heading">
+                          <h3 class="holiday-page__card-name">{holiday.name}</h3>
+                          <div class="holiday-page__card-weekday">{weekday}</div>
+                        </div>
                       </div>
-                      <div class="holiday-page__card-chips">
-                        <span class="holiday-page__card-chip holiday-page__card-chip--rest">
-                          放假 {holiday.days} 天
-                        </span>
-                        {holiday.workDays && holiday.workDays.length > 0 && (
-                          <span class="holiday-page__card-chip holiday-page__card-chip--work">
-                            补班 {holiday.workDays.length} 天
+                      <div class="holiday-page__card-details">
+                        <div class="holiday-page__card-chips">
+                          <span class="holiday-page__card-chip holiday-page__card-chip--rest">
+                            放假 {holiday.days} 天
                           </span>
-                        )}
-                      </div>
-                      <div class={distanceClass}>{distanceText}</div>
-                      <div class="holiday-page__card-story">
+                          {holiday.workDays && holiday.workDays.length > 0 && (
+                            <span class="holiday-page__card-chip holiday-page__card-chip--work">
+                              补班 {holiday.workDays.length} 天
+                            </span>
+                          )}
+                        </div>
+                        <div class={distanceClass}>{distanceText}</div>
                         <div class="holiday-page__card-story-summary">{story.summary}</div>
-                        {isStoryExpanded && (
-                          <div class="holiday-page__card-story-content">
-                            <p>{story.content}</p>
-                            <span class="holiday-page__card-story-source">页面内置节日资料整理</span>
-                          </div>
-                        )}
-                        <button class="holiday-page__card-story-toggle" type="button" onClick={() => toggleStory(storyKey)}>
-                          {isStoryExpanded ? '收起故事' : '展开故事'}
+                        <button
+                          class="holiday-page__card-story-toggle"
+                          type="button"
+                          aria-expanded={isStoryExpanded}
+                          aria-controls={storyPanelId}
+                          onClick={() => toggleStory(storyKey)}
+                        >
+                          展开故事
                         </button>
                       </div>
+                    </div>
+                    <div id={storyPanelId} class="holiday-page__card-story-face">
+                      <div class="holiday-page__card-story-heading">
+                        <span class="holiday-page__card-story-eyebrow">HOLIDAY STORY</span>
+                        <h3 class="holiday-page__card-story-title">{holiday.name}</h3>
+                      </div>
+                      <div class="holiday-page__card-story-content">
+                        <p>{story.content}</p>
+                        <span class="holiday-page__card-story-source">页面内置节日资料整理</span>
+                      </div>
+                      <button
+                        class="holiday-page__card-story-toggle holiday-page__card-story-toggle--close"
+                        type="button"
+                        aria-expanded={isStoryExpanded}
+                        aria-controls={storyPanelId}
+                        onClick={() => toggleStory(storyKey)}
+                      >
+                        收起故事
+                      </button>
                     </div>
                   </div>
                 )
