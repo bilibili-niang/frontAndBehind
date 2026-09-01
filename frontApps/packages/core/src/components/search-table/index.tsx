@@ -4,6 +4,7 @@ import {
   computed,
   defineComponent,
   getCurrentInstance,
+  h,
   type HTMLAttributes,
   onActivated,
   onBeforeUnmount,
@@ -57,6 +58,20 @@ import {renderAnyNode} from '@pkg/utils'
 import {getColumnWidth} from './utils'
 import usePermissionStore
   from '../../stores/permission'
+
+// 自定义 loading 指示器：环形旋转动画
+const LoadingIndicator = () =>
+  h('div', { class: 'st-loading-spinner' }, [
+    h('svg', { viewBox: '0 0 50 50', class: 'st-loading-svg' }, [
+      h('circle', {
+        cx: '25',
+        cy: '25',
+        r: '20',
+        fill: 'none',
+        'stroke-width': '3'
+      })
+    ])
+  ])
 
 export type OmittedTableProps =
   Omit<TableProps<any>, 'columns'>
@@ -765,8 +780,8 @@ const SearchTable = defineComponent({
                       columns: computedColumns.value,
                       dataSource: dataSource.value,
                       loading: {
-                        size: 'large',
-                        spinning: isLoading.value
+                        spinning: isLoading.value,
+                        indicator: h(LoadingIndicator)
                       }
                     }}
                     onSort={handleSort}
