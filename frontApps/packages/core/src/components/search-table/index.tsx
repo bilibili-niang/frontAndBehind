@@ -480,8 +480,9 @@ const SearchTable = defineComponent({
     }
     
     // 仅作为页面组件时才使用菜单栏对应标题
-    const a = isRouteComponent()
-      ? useBasicLayoutStore().flatenSideMenus.find((item) => item.path === useRoute()?.path)
+    const flatenSideMenus = useBasicLayoutStore().flatenSideMenus
+    const a = isRouteComponent() && flatenSideMenus
+      ? flatenSideMenus.find((item) => item.path === useRoute()?.path)
       : undefined
     // 计算表单列
     const computedColumns = computed(() => {
