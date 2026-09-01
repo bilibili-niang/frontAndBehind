@@ -324,6 +324,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `bug-investigation` / `systematic-debugging` | 复杂 bug 调查 / 系统化调试 |
 | `glassmorphism-dev` | 毛玻璃/磨砂效果 |
 | `ui-style-guide` | 板报/画报风格 UI 约束 |
+| `stylized-card-interaction` | 风格化卡片主题色、hover 背景、内容切换与过渡动画 |
 | `sql-optimizer` | MySQL 查询优化 |
 | `api-tester` | REST 端点测试 |
 | `monorepo-manager` | pnpm workspace 依赖管理 |
