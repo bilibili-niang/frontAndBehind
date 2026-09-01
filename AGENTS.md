@@ -139,6 +139,25 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 - **Vercel** 已配置部署：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
 - `.env*` 文件禁止提交（`.gitignore` 已排除，`!.env.example` 除外）
 
+### 5.1 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
+
+浏览器 → 后端默认走 **Cloudflare Tunnel** 直连，不经 Vercel 函数中转：
+
+```
+浏览器 → https://api.fight4beauty.com  (CF 边缘 / 免费证书)
+       → cloudflared 长连接 (腾讯云 systemd 守护，/etc/cloudflared/config.yml)
+       → 127.0.0.1:30033 (admin-prod 容器)
+```
+
+- **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API`
+  - `https://api.fight4beauty.com` → 直连 tunnel（当前默认，commit `cc97b92`）
+  - 留空 → 走 Vercel `[...path].js` 兜底转发 `122.51.117.18:30033`（fallback）
+- **WS 实时推送**：`realtimeClient.ts:26-28` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
+- **为什么**：Vercel 函数 30s 超时 + 冷启动 + 多一跳；Tunnel 零函数、全程 HTTPS，支持 WebSocket
+- **ping 不通≠ tunnel 不通**：CF 边缘默认屏蔽 ICMP，验链路必须用 HTTP/WS 端到端
+- **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 tunnel 失效
+- **历史**：`64e8ea7 fix(deploy): route Vercel API through Cloudflare Tunnel`
+
 ---
 
 ## 6. 前端核心规则（强约束）
