@@ -80,12 +80,6 @@ const PERMISSION_DEFINITIONS: Array<{
   { name: 'menu:update', displayName: '更新菜单', type: 'button', resource: 'menu', action: 'update', sort: 15 },
   { name: 'menu:delete', displayName: '删除菜单', type: 'button', resource: 'menu', action: 'delete', sort: 16 },
 
-  // 数据权限(data-permission)
-  { name: 'data-permission:view', displayName: '查看数据权限', type: 'button', resource: 'data-permission', action: 'view', sort: 17 },
-  { name: 'data-permission:create', displayName: '创建数据权限', type: 'button', resource: 'data-permission', action: 'create', sort: 18 },
-  { name: 'data-permission:update', displayName: '更新数据权限', type: 'button', resource: 'data-permission', action: 'update', sort: 19 },
-  { name: 'data-permission:delete', displayName: '删除数据权限', type: 'button', resource: 'data-permission', action: 'delete', sort: 20 },
-
   // 简历管理
   { name: 'resume:list', displayName: '简历列表', type: 'menu', resource: 'resume', action: 'view', sort: 21 },
   { name: 'resume:create', displayName: '创建简历', type: 'button', resource: 'resume', action: 'create', sort: 22 },
