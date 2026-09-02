@@ -17,8 +17,8 @@ const PAN_SHARE_PATTERNS: Record<string, RegExp> = {
   BAIDU: /^https?:\/\/pan\.baidu\.com\/s\/[a-zA-Z0-9_-]{6,}/,
   // 迅雷网盘：https://pan.xunlei.com/s/xxxxxx
   XUNLEI: /^https?:\/\/pan\.xunlei\.com\/s\/[a-zA-Z0-9_-]{6,}/,
-  // 115网盘：https://115.com/s/xxxxxx
-  PAN_115: /^https?:\/\/(?:www\.)?115\.com\/s\/[a-zA-Z0-9_-]{6,}/,
+  // 115网盘：https://115.com/s/xxxxxx 或分享短链 https://u.115.com/file/xxxxxx
+  PAN_115: /^https?:\/\/(?:www\.)?(?:u\.)?115\.com\/(?:s|file)\/[a-zA-Z0-9_-]{6,}/,
   // 123网盘：https://www.123pan.com/s/xxxxxx
   PAN_123: /^https?:\/\/(?:www\.)?123pan\.com\/s\/[a-zA-Z0-9_-]{6,}/,
   // 蓝奏云：https://lanzou.com/xxxxxx
@@ -62,6 +62,20 @@ const collectTextUrls = (text: string) => {
   let match: RegExpExecArray | null
   while ((match = matcher.exec(text))) urls.push(match[0])
   return urls
+}
+
+/**
+ * 论坛防跳转链接剥离：
+ * 部分论坛（Discuz 等）把外链包成 https://deadlink.xxx.com/u.115.com/file/yyy 形式，
+ * 真实网盘链接嵌在 path 首段。检测到网盘域名嵌套时重组为真实链接，否则原样返回。
+ */
+const NESTED_PAN_URL =
+  /^https?:\/\/[^/]+\/(?:https?:\/\/)?((?:u\.)?115\.com|pan\.quark\.cn|(?:www\.)?alipan\.com|(?:www\.)?aliyundrive\.com|pan\.baidu\.com|pan\.xunlei\.com|(?:www\.)?123pan\.com|lanzou[a-z]*\.com)(\/[^\s<>"']*)/i
+
+export const unwrapNestedPanUrl = (value: string): string => {
+  const match = value.trim().match(NESTED_PAN_URL)
+  if (!match) return value
+  return `https://${match[1]}${match[2]}`
 }
 
 /**
@@ -122,7 +136,7 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
     ]
 
     for (const candidate of candidates) {
-      const normalized = normalizePanUrl(candidate.value)
+      const normalized = normalizePanUrl(unwrapNestedPanUrl(candidate.value))
       if (!normalized || seen.has(normalized)) continue
 
       // 验证是否为有效的网盘分享链接

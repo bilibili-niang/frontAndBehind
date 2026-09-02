@@ -52,7 +52,7 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     randomDelayMin: 0,
     randomDelayMax: 120,
     config: {
-      keywordLimit: 5,
+      keywordLimit: 20,
       pageLimit: 1,
       autoImport: true
     },
