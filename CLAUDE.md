@@ -48,7 +48,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 层 | 关键事实 |
 |----|---------|
-| 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999** |
+| 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理） |
 | 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删） |
 | 小程序 | Taro 3 + Vue 3，独立 `@pkg/*` 体系，**不共享** frontApps node_modules |
 | 路由 | `koa-swagger-decorator` 装饰器；Swagger `/swagger-html` |
@@ -95,7 +95,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
 | BMAD / `.claude/PROJECT_RULES.md` | README 引用 | **均已删除**，勿找 |
 | 测试文件禁散落源码 | AGENTS.md §9.1 | file-manager 现有 3 个测试在源码内（历史遗留） |
-| crossPlatformBackend `service/` vs `services/` | 单一目录 | `service/`（真实业务）与 `services/`（**空遗留目录**）并存，新增代码一律进 `service/` |
+| crossPlatformBackend `service/` vs `services/` | 单一目录 | 仅 `service/`（`services/` 遗留目录已删除，2026-09 核实），新增代码一律进 `service/` |
 
 ---
 
@@ -140,7 +140,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | `frontApps/` | 前端 Monorepo（admin + file-manager） | `apps/admin/`（端口 3300） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信） |
 
-`example/` 示例项目**不可修改**；临时脚本放 `.temp/`（`temp-scripts` skill）。
+`example/` 示例项目**不可修改**；`.temp/` 集中存放临时/运维脚本并已纳入版本管理（30+ 个：init-db、seed、migrate-*、rbac-count 等，见 `temp-scripts` skill）。
 
 根目录其它杂项（非 workspace，勿当工程代码）：`games/`（AI 文字冒险游戏配置/存档）、`rust/`（空壳遗留：src 空、无 Cargo.toml，仅 Cargo.lock + target/）、`scripts/`（杂项手工脚本）、`RALPH_STATE.md`（Ralph 流程状态文档）。
 
