@@ -4,8 +4,9 @@ import { BochaApiProvider } from './bochaApiProvider'
 import { DuckDuckGoProvider } from './duckDuckGoProvider'
 import { BingProvider } from './bingProvider'
 import { UapiProvider } from './uapiProvider'
+import { BaiduAiSearchProvider } from './baiduAiSearchProvider'
 
-export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi'
+export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch'
 
 export interface ProviderConfig {
   id: string
@@ -87,6 +88,8 @@ export class ProviderRegistry {
         return new BingProvider(config)
       case 'uapi':
         return new UapiProvider(config)
+      case 'baiduAiSearch':
+        return new BaiduAiSearchProvider(config)
       default:
         throw new Error(`Unknown provider type: ${type}`)
     }

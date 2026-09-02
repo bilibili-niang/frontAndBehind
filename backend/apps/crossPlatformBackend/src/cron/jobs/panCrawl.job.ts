@@ -37,8 +37,10 @@ export interface PanCrawlConfig {
 
 const POLL_INTERVAL_MS = 5 * 1000
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
-/** 运行中任务超过该时长无进度更新（updatedAt 未变）视为僵尸，标失败后继续执行 */
-const ZOMBIE_STALE_MS = 3 * 60 * 1000
+/** 运行中任务超过该时长无进度更新（updatedAt 未变）视为僵尸，标失败后继续执行
+ *  设 10 分钟：千帆 AI 搜索单 query 实测 30~60s，20 关键词连续跑需 15~20 分钟，
+ *  3 分钟阈值过严，正常长任务会被误判僵尸 */
+const ZOMBIE_STALE_MS = 10 * 60 * 1000
 
 export class PanCrawlJob extends BaseJob {
   name = '网盘资源爬取'
