@@ -1,5 +1,5 @@
 import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
-import { Empty } from '@pkg/ui'
+import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -41,7 +41,7 @@ const DEFAULT_WORK_SCHEDULE: WorkSchedule = {
   payDay: 10
 }
 const WORK_SCHEDULE_STORAGE_KEY = 'holiday-page:work-schedule'
-const TIME_PATTERN = /^([01]\\d|2[0-3]):[0-5]\\d$/
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const HOLIDAY_STORIES: Record<string, HolidayStory> = {
   元旦: {
@@ -253,17 +253,20 @@ function readWorkSchedule(): WorkSchedule {
     const startTime = TIME_PATTERN.test(parsed.startTime || '') ? parsed.startTime! : DEFAULT_WORK_SCHEDULE.startTime
     const endTime = TIME_PATTERN.test(parsed.endTime || '') ? parsed.endTime! : DEFAULT_WORK_SCHEDULE.endTime
     const payDay = Math.min(28, Math.max(1, Number(parsed.payDay) || DEFAULT_WORK_SCHEDULE.payDay))
-    return startTime < endTime ? { startTime, endTime, payDay } : { ...DEFAULT_WORK_SCHEDULE }
+    return timeToMinutes(startTime) < timeToMinutes(endTime)
+      ? { startTime, endTime, payDay }
+      : { ...DEFAULT_WORK_SCHEDULE }
   } catch {
     return { ...DEFAULT_WORK_SCHEDULE }
   }
 }
 
-function persistWorkSchedule(schedule: WorkSchedule): void {
+function persistWorkSchedule(schedule: WorkSchedule): boolean {
   try {
     localStorage.setItem(WORK_SCHEDULE_STORAGE_KEY, JSON.stringify(schedule))
+    return true
   } catch {
-    // 存储不可用时仍保留当前页面状态
+    return false
   }
 }
 
@@ -430,16 +433,31 @@ export default defineComponent({
         endTime: TIME_PATTERN.test(draftSchedule.value.endTime) ? draftSchedule.value.endTime : DEFAULT_WORK_SCHEDULE.endTime,
         payDay: Math.min(28, Math.max(1, Number(draftSchedule.value.payDay) || DEFAULT_WORK_SCHEDULE.payDay))
       }
-      workSchedule.value = normalized.startTime < normalized.endTime ? normalized : { ...DEFAULT_WORK_SCHEDULE }
-      draftSchedule.value = { ...workSchedule.value }
-      persistWorkSchedule(workSchedule.value)
+      const nextSchedule = timeToMinutes(normalized.startTime) < timeToMinutes(normalized.endTime)
+        ? normalized
+        : { ...DEFAULT_WORK_SCHEDULE }
+
+      if (!persistWorkSchedule(nextSchedule)) {
+        message.error('设置保存失败，请检查浏览器存储权限')
+        return
+      }
+
+      workSchedule.value = nextSchedule
+      draftSchedule.value = { ...nextSchedule }
       showScheduleEditor.value = false
+      message.success('设置已保存')
     }
 
     const resetSchedule = () => {
-      workSchedule.value = { ...DEFAULT_WORK_SCHEDULE }
-      draftSchedule.value = { ...DEFAULT_WORK_SCHEDULE }
-      persistWorkSchedule(workSchedule.value)
+      const defaultSchedule = { ...DEFAULT_WORK_SCHEDULE }
+      if (!persistWorkSchedule(defaultSchedule)) {
+        message.error('恢复默认失败，请检查浏览器存储权限')
+        return
+      }
+
+      workSchedule.value = defaultSchedule
+      draftSchedule.value = defaultSchedule
+      message.success('已恢复默认设置')
     }
 
     let timer: ReturnType<typeof setInterval> | undefined
@@ -534,15 +552,30 @@ export default defineComponent({
               <div class="holiday-page__schedule-editor">
                 <label class="holiday-page__schedule-field">
                   <span>上班时间</span>
-                  <input type="time" value={draftSchedule.value.startTime} onInput={(event) => { draftSchedule.value.startTime = (event.target as HTMLInputElement).value }} />
+                  <TimePicker
+                    format="HH:mm"
+                    valueFormat="HH:mm"
+                    value={draftSchedule.value.startTime}
+                    onChange={(value: string | null) => { draftSchedule.value.startTime = value || '' }}
+                  />
                 </label>
                 <label class="holiday-page__schedule-field">
                   <span>下班时间</span>
-                  <input type="time" value={draftSchedule.value.endTime} onInput={(event) => { draftSchedule.value.endTime = (event.target as HTMLInputElement).value }} />
+                  <TimePicker
+                    format="HH:mm"
+                    valueFormat="HH:mm"
+                    value={draftSchedule.value.endTime}
+                    onChange={(value: string | null) => { draftSchedule.value.endTime = value || '' }}
+                  />
                 </label>
                 <label class="holiday-page__schedule-field">
                   <span>发薪日</span>
-                  <input type="number" min="1" max="28" value={draftSchedule.value.payDay} onInput={(event) => { draftSchedule.value.payDay = Number((event.target as HTMLInputElement).value) }} />
+                  <InputNumber
+                    min={1}
+                    max={28}
+                    value={draftSchedule.value.payDay}
+                    onUpdate:value={(value: number | null) => { draftSchedule.value.payDay = Number(value) || DEFAULT_WORK_SCHEDULE.payDay }}
+                  />
                 </label>
                 <div class="holiday-page__schedule-actions">
                   <button class="holiday-page__schedule-button" type="button" onClick={saveSchedule}>保存设置</button>

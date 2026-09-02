@@ -75,9 +75,9 @@
   min-width: 0;
 }
 
-// 组件库默认 .ice-select { width: 100px }，用父子选择器提高优先级覆盖宽度
+// 组件库默认 .ice-select 宽度不足以同时容纳平台名称和下拉箭头。
 .share-home__search .share-home__platform-select {
-  width: 140px;
+  width: 148px;
   flex-shrink: 0;
 }
 
@@ -101,12 +101,16 @@
 // ========== 卡片网格 ==========
 .share-home__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--ice-spacing-lg);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: clamp(var(--ice-spacing-md), 2vw, var(--ice-spacing-xl));
 
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ice-spacing-sm);
+  }
+
+  @media (max-width: 420px) {
+    grid-template-columns: 1fr;
   }
 }
 

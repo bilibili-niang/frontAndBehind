@@ -1,219 +1,307 @@
+@import '@/styles/design-tokens.scss';
+
 .share-card {
-  /* 基础背景色 - 使用CSS变量支持深浅色 */
-  background-color: var(--ice-color-bg-300);
-  border: 2px solid var(--color-border-base);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--ui-accent-shadow);
-  overflow: hidden;
-  cursor: pointer;
+  --share-card-accent: var(--ice-color-primary);
   position: relative;
-  transition:
-    transform var(--default-transition-duration) var(--ease-out),
-    box-shadow var(--default-transition-duration) var(--ease-out),
-    border-color var(--default-transition-duration) var(--ease-out),
-    background-color var(--default-transition-duration) var(--ease-out);
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(136px, 1fr) auto;
+  min-height: 320px;
+  overflow: hidden;
+  border: 2px solid var(--color-border-base);
+  background-color: var(--ice-color-bg-300);
+  box-shadow: var(--ui-glass-shadow);
+  color: var(--color-text-base);
+  text-decoration: none;
+  transition-property: transform, box-shadow, border-color;
+  transition-duration: $duration-normal;
+  transition-timing-function: var(--ease-out);
+}
 
-  /* 顶部装饰线 - 板报风格 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: var(--ice-spacing-lg);
-    right: var(--ice-spacing-lg);
-    border-top: 3px dotted var(--ice-color-primary);
-    z-index: 10;
-    opacity: 0;
-    transition: opacity var(--default-transition-duration) var(--ease-out);
-  }
+.share-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--ice-spacing-md);
+  left: var(--ice-spacing-md);
+  border-top: 3px dotted var(--share-card-accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $duration-normal var(--ease-out);
+  z-index: 4;
+}
 
-  &:hover {
-    transform: translateY(-2px);
-    border-color: var(--ice-color-primary-400);
-    background-color: var(--ui-bg-hover);
-    box-shadow: var(--ui-accent-shadow-hover);
+.share-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background-color: var(--share-card-accent);
+  pointer-events: none;
+  z-index: 4;
+}
 
-    &::before {
-      opacity: 1;
-    }
-  }
+.share-card:hover,
+.share-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--share-card-accent) 45%, var(--color-border-base));
+  box-shadow: var(--ui-glass-shadow-hover);
+}
 
-  &:focus-visible {
-    outline: 2px solid var(--ice-color-primary);
-    outline-offset: 2px;
-  }
+.share-card:hover::before,
+.share-card:focus-visible::before {
+  opacity: 1;
+}
 
-  &:active {
-    transform: translateY(0);
-    box-shadow: var(--ui-accent-shadow);
-    transition-duration: var(--default-transition-duration);
-  }
+.share-card:focus-visible {
+  outline: 2px solid var(--share-card-accent);
+  outline-offset: 3px;
+}
+
+.share-card:active {
+  transform: translateY(0);
+  box-shadow: var(--ui-glass-shadow);
+}
+
+.share-card--platform-aliyun,
+.share-card--platform-onedrive,
+.share-card--platform-google {
+  --share-card-accent: var(--ice-color-primary);
+}
+
+.share-card--platform-quark,
+.share-card--platform-pan115 {
+  --share-card-accent: var(--ice-color-warning);
+}
+
+.share-card--platform-baidu,
+.share-card--platform-lanzou {
+  --share-card-accent: var(--ice-color-danger);
+}
+
+.share-card--platform-xunlei,
+.share-card--platform-pan123 {
+  --share-card-accent: var(--ice-color-success);
+}
+
+.share-card--platform-other {
+  --share-card-accent: var(--color-text-tertiary);
+}
+
+.share-card--invalid {
+  --share-card-accent: var(--ice-color-danger);
+}
+
+.share-card--error {
+  --share-card-accent: var(--ice-color-warning);
 }
 
 .share-card__cover {
   position: relative;
-  aspect-ratio: 2 / 3;
+  min-height: 0;
   overflow: hidden;
-  /* 渐变背景 - 无封面图时显示 */
-  background: linear-gradient(135deg,
-    var(--ice-color-bg-400) 0%,
-    var(--ice-color-bg-200) 100%);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      180deg,
-      transparent 45%,
-      var(--ice-color-primary-02)
-    );
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--default-transition-duration) var(--ease-out);
-  }
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform var(--default-transition-duration) var(--ease-out);
-  }
+  background-color: color-mix(in srgb, var(--share-card-accent) 8%, var(--ice-color-bg-200));
 }
 
-.share-card:hover .share-card__cover::after {
-  opacity: 1;
-}
-
-.share-card:hover .share-card__cover img {
-  transform: scale(1.025);
-}
-
-.share-card:hover .share-card__title {
-  color: var(--ice-color-primary-600);
+.share-card__cover::before {
+  content: '';
+  position: absolute;
+  inset: var(--ice-spacing-md);
+  border: 1px solid color-mix(in srgb, var(--share-card-accent) 30%, var(--color-border-base));
+  pointer-events: none;
 }
 
 .share-card__cover-placeholder {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: var(--color-text-tertiary);
-  font-size: var(--text-sm);
-  background: repeating-linear-gradient(
+  gap: var(--ice-spacing-xs);
+  padding: var(--ice-spacing-xl);
+  background-image: repeating-linear-gradient(
     45deg,
     transparent,
-    transparent 10px,
-    color-mix(in srgb, var(--ice-color-bg-500) 30%, transparent) 10px,
-    color-mix(in srgb, var(--ice-color-bg-500) 30%, transparent) 20px
+    transparent 12px,
+    color-mix(in srgb, var(--share-card-accent) 8%, transparent) 12px,
+    color-mix(in srgb, var(--share-card-accent) 8%, transparent) 24px
   );
+  color: var(--share-card-accent);
+  text-align: center;
+}
+
+.share-card__cover-platform-name {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0;
+}
+
+.share-card__cover-caption {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.16em;
+}
+
+.share-card__cover-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--share-card-accent) 12%, transparent)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $duration-normal var(--ease-out);
+}
+
+.share-card:hover .share-card__cover-overlay,
+.share-card:focus-visible .share-card__cover-overlay {
+  opacity: 1;
+}
+
+.share-card__platform,
+.share-card__status {
+  position: absolute;
+  top: var(--ice-spacing-md);
+  padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+  border: 1px solid color-mix(in srgb, var(--share-card-accent) 42%, var(--color-border-base));
+  background-color: var(--ice-color-bg-300);
+  color: var(--share-card-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-xs--line-height);
+  z-index: 2;
 }
 
 .share-card__platform {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  border-radius: var(--radius-sm);
-  padding: 4px 10px;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: #fff;
-  border: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  z-index: 5;
+  right: var(--ice-spacing-md);
 }
 
-.share-card__platform--aliyun { background-color: #1677ff; }
-
-/* 链接健康状态角标 */
-.share-card__link-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 4px 10px;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: #fff;
-  border-radius: var(--radius-sm);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  z-index: 5;
+.share-card__status {
+  left: var(--ice-spacing-md);
+  color: var(--color-text-secondary);
 }
 
-.share-card__link-badge--invalid {
-  background-color: #ff4d4f;
+.share-card__status--valid {
+  color: var(--ice-color-success);
 }
 
-.share-card__link-badge--error {
-  background-color: #faad14;
+.share-card__status--invalid {
+  color: var(--ice-color-danger);
 }
 
-/* 失效卡片视觉弱化 */
-.share-card--invalid {
-  opacity: 0.75;
-
-  &:hover {
-    opacity: 1;
-  }
+.share-card__status--error {
+  color: var(--ice-color-warning);
 }
-.share-card__platform--quark { background-color: #a259ff; }
-.share-card__platform--baidu { background-color: #e60012; }
-.share-card__platform--xunlei { background-color: #008000; }
-.share-card__platform--pan115 { background-color: #ff7d00; }
-.share-card__platform--lanzou { background-color: #1e88e5; }
-.share-card__platform--pan123 { background-color: #00b96b; }
-.share-card__platform--onedrive { background-color: #0078d4; }
-.share-card__platform--google { background-color: #5f6368; }
-.share-card__platform--other { background-color: #999; }
 
-.share-card__body {
-  padding: var(--spacing-md);
-  position: relative;
+.share-card__content {
+  display: grid;
+  grid-template-rows: minmax(44px, auto) auto auto;
+  gap: var(--ice-spacing-sm);
+  padding: var(--ice-spacing-md) var(--ice-spacing-lg) var(--ice-spacing-lg);
+  background-color: var(--ice-color-bg-300);
+  border-top: 3px dotted var(--color-border-split);
 }
 
 .share-card__title {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
   color: var(--color-text-base);
-  margin: 0 0 8px;
-  line-height: 1.4;
-  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0;
+  line-height: var(--text-base--line-height);
   text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: color $duration-normal var(--ease-out);
 }
 
-.share-card__desc {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-  margin: 0 0 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+.share-card:hover .share-card__title,
+.share-card:focus-visible .share-card__title {
+  color: var(--share-card-accent);
 }
 
-.share-card__stats {
+.share-card__meta,
+.share-card__footer {
   display: flex;
-  gap: var(--spacing-md);
-  font-size: var(--text-xs);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ice-spacing-sm);
   color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
+
+.share-card__meta {
+  min-height: var(--text-xs--line-height);
+}
+
+.share-card__footer {
+  padding-top: var(--ice-spacing-sm);
+  border-top: 1px solid var(--color-border-split);
+}
+
+.share-card__resource-mark {
+  color: var(--color-text-secondary);
+}
+
+.share-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ice-spacing-xs);
+  color: var(--share-card-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.share-card__action span {
+  display: inline-block;
+  opacity: 0.72;
+  transition: opacity $duration-fast var(--ease-out);
+}
+
+.share-card:hover .share-card__action span,
+.share-card:focus-visible .share-card__action span {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .share-card {
+    min-height: 282px;
+    grid-template-rows: minmax(118px, 1fr) auto;
+  }
+
+  .share-card__cover-placeholder {
+    padding: var(--ice-spacing-lg);
+  }
+
+  .share-card__cover-platform-name {
+    font-size: var(--text-lg);
+  }
+
+  .share-card__content {
+    padding: var(--ice-spacing-md);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .share-card,
-  .share-card__cover::after,
-  .share-card__cover img {
+  .share-card::before,
+  .share-card__cover-overlay,
+  .share-card__title,
+  .share-card__action span {
     transition: none;
   }
 
-  .share-card:hover {
-    transform: none;
-  }
-
-  .share-card:hover .share-card__cover img {
+  .share-card:hover,
+  .share-card:focus-visible,
+  .share-card:active {
     transform: none;
   }
 }
