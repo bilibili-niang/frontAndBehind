@@ -30,7 +30,19 @@
  *   --concurrency N    并发 worker 数（1~8，默认 3）
  *   --json             以 JSON 格式输出最终报告
  *
- * 当前进度：Step 3/7 —— + decideNewTitle() 决策函数 + mock case 测试
+ * 当前进度：Step 7/7 —— + SIGINT 优雅退出 + 参数校验 + 收尾注释
+ *
+ * 复用版本：verifyLink 规则复制自 src/service/Share/LinkCheck/panLinkChecker.ts @ 2026-09-02
+ * 决策启发式：白名单式 — realTitle 包含 searchQuery 第一段（去标点）则信任，否则兜底用搜索词
+ *
+ * Changelog:
+ *   Step 1 — 骨架 + CLI + DB 连 + 拉 share 表前 5 条
+ *   Step 2 — + verifyLink + 单 URL 探测
+ *   Step 3 — + decideNewTitle 决策 + 8 个 mock case 测试
+ *   Step 4 — + 并发池（默认 3 worker）+ 礼貌间隔 800ms + 进度日志
+ *   Step 5 — + --apply 真写库（同步刷新 linkStatus / linkCheckReason / linkCheckedAt）
+ *   Step 6 — + --json 输出（含 meta/summary/items/write）+ 平台分布表
+ *   Step 7 — + SIGINT 优雅退出 + 参数校验
  */
 
 import path from 'node:path'
@@ -55,6 +67,8 @@ interface CliOptions {
   json: boolean
 }
 
+const VALID_PLATFORMS = ['BAIDU', 'QUARK', 'ALIYUN', 'XUNLEI', 'PAN_115', 'PAN_123', 'LANZOU', 'ONEDRIVE', 'GOOGLE', 'OTHER']
+
 function parseCli(argv: string[]): CliOptions {
   const args = argv.slice(2)
   const opts: CliOptions = {
@@ -69,11 +83,25 @@ function parseCli(argv: string[]): CliOptions {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]
     switch (a) {
-      case '--limit':       opts.limit = Math.max(1, Number(args[++i]) || 5); break
+      case '--limit': {
+        const n = Number(args[++i])
+        if (!Number.isInteger(n) || n < 1) {
+          log.error(`--limit 必须是正整数（收到 ${args[i]}）`)
+          process.exit(2)
+        }
+        opts.limit = n
+        break
+      }
       case '--url':         opts.url = args[++i] || null; break
       case '--platform':    {
         const v = args[++i] || ''
-        opts.platform = v.split(',').map(s => s.trim()).filter(Boolean)
+        const list = v.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
+        const bad = list.filter(p => !VALID_PLATFORMS.includes(p))
+        if (bad.length) {
+          log.error(`--platform 含未知平台: ${bad.join(',')}（合法: ${VALID_PLATFORMS.join(',')}）`)
+          process.exit(2)
+        }
+        opts.platform = list
         break
       }
       case '--only-dirty':  opts.onlyDirty = true; break
@@ -81,8 +109,11 @@ function parseCli(argv: string[]): CliOptions {
       case '--dry-run':     opts.apply = false; break
       case '--concurrency': {
         const n = Number(args[++i])
-        if (n >= 1 && n <= 8) opts.concurrency = n
-        else console.warn(`[WARN] --concurrency ${n} 越界（1~8），使用默认 3`)
+        if (!Number.isInteger(n) || n < 1 || n > 8) {
+          log.error(`--concurrency 必须是 1~8（收到 ${args[i]}）`)
+          process.exit(2)
+        }
+        opts.concurrency = n
         break
       }
       case '--json':        opts.json = true; break
@@ -91,7 +122,7 @@ function parseCli(argv: string[]): CliOptions {
         printHelp()
         process.exit(0)
       default:
-        console.warn(`[WARN] 未知参数 ${a}，忽略`)
+        log.warn(`未知参数 ${a}，忽略`)
     }
   }
   return opts
@@ -102,8 +133,8 @@ function printHelp(): void {
 
   --limit N          最多处理 N 条（默认 5）
   --url <url>        单 URL 探测（不走 DB）
-  --platform <list>  平台过滤，逗号分隔
-  --only-dirty       仅处理 title 异常的
+  --platform <list>  平台过滤，逗号分隔（${VALID_PLATFORMS.join('/')}）
+  --only-dirty       仅处理 title 异常的（尚未实现，仅占位）
   --dry-run          仅打印计划（默认）
   --apply            真写库
   --concurrency N    并发数 1~8（默认 3）
@@ -517,6 +548,202 @@ export function decideNewTitle(
 // ---------- 单 URL 探测 ----------
 
 async function runSingleUrl(url: string): Promise<VerifyResult> {
+  log.step(`单 URL 探测: ${url}`)
+  const r = await verifyLink(url)
+  const mark = r.verdict === 'valid' ? '[有效]' : r.verdict === 'invalid' ? '[失效]' : '[未知]'
+  log.info(`${mark} 平台=${r.platform} HTTP=${r.httpStatus ?? '-'} 耗时=${r.elapsedMs}ms`)
+  log.info(`依据: ${r.reason}`)
+  if (r.title) log.info(`抓到的标题: ${r.title}`)
+  else log.warn('未抓到标题')
+
+  // 决策示例（仅打印参考，不动 DB）
+  const decision = decideNewTitle('(演示 currentTitle)', '', r.title)
+  log.info(`决策（searchQuery="" 仅演示）: action=${decision.action} newTitle=${decision.newTitle} reason=${decision.reason}`)
+  return r
+}
+
+// ---------- 批量处理（Step 4：并发池 + 限频 + 进度） ----------
+
+interface RepairItem {
+  id: string
+  url: string
+  platform: string
+  oldTitle: string
+  newTitle: string | null     // action=skip 时为 null
+  action: DecideAction
+  realTitle: string | null   // verifyLink 抓到的
+  verdict: Verdict
+  linkReason: string         // verifyLink 的 reason
+  decisionReason: string     // decide 的 reason
+  elapsedMs: number          // verifyLink 耗时
+  error?: string             // 网络异常等
+}
+
+const POLITE_DELAY_MS = 800
+
+/** 限频 sleep */
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+
+// 全局 abort 标志（SIGINT 触发）
+let isAborted = false
+function installSignalHandlers(): void {
+  let sigCount = 0
+  process.on('SIGINT', () => {
+    sigCount += 1
+    if (sigCount === 1) {
+      log.warn('收到 SIGINT（Ctrl+C），下个循环将优雅终止，已在跑的任务会跑完...')
+      isAborted = true
+      return
+    }
+    log.error(`再次收到 SIGINT（${sigCount} 次），强制退出`)
+    process.exit(130)
+  })
+}
+
+// share 表 linkStatus 与 verifyLink.verdict 映射（与 shareEnums.LINK_STATUS 对齐）
+const VERDICT_TO_LINK_STATUS: Record<Verdict, number> = {
+  valid: 1,
+  invalid: 2,
+  unknown: 3
+}
+
+/** 处理单条：探测 + 决策 */
+async function processOne(row: ShareRow): Promise<RepairItem> {
+  const base: RepairItem = {
+    id: row.id,
+    url: row.url,
+    platform: row.platform,
+    oldTitle: row.title,
+    newTitle: null,
+    action: 'skip',
+    realTitle: null,
+    verdict: 'unknown',
+    linkReason: '',
+    decisionReason: '',
+    elapsedMs: 0
+  }
+  let v: VerifyResult
+  try {
+    v = await verifyLink(row.url)
+  } catch (e: any) {
+    return { ...base, error: e?.message || String(e) }
+  }
+  const decision = decideNewTitle(row.title, row.searchQuery, v.title)
+  return {
+    ...base,
+    realTitle: v.title,
+    verdict: v.verdict,
+    linkReason: v.reason,
+    decisionReason: decision.reason,
+    action: decision.action,
+    newTitle: decision.newTitle,
+    elapsedMs: v.elapsedMs
+  }
+}
+
+/** 并发池：N 个 worker 共抢一个 cursor 队列 */
+async function runBatch(rows: ShareRow[], concurrency: number): Promise<RepairItem[]> {
+  const items: RepairItem[] = new Array(rows.length)
+  let cursor = 0
+  let doneCount = 0
+  const workers = Array.from({ length: Math.min(concurrency, rows.length) }, async (_, workerId) => {
+    while (cursor < rows.length) {
+      if (isAborted) break
+      const idx = cursor++
+      const row = rows[idx]
+      const item = await processOne(row)
+      items[idx] = item
+      doneCount += 1
+      const newTitle = item.newTitle ?? '(skip)'
+      const realTitle = item.realTitle ?? '-'
+      log.info(
+        `[进度 ${doneCount}/${rows.length}] [w${workerId}] ${item.platform} id=${item.id.slice(0, 8)}… ` +
+        `verdict=${item.verdict} action=${item.action} ` +
+        `real="${realTitle.slice(0, 30)}" → "${newTitle.slice(0, 30)}"`
+      )
+      // 礼貌间隔（最后一条不睡）
+      if (cursor < rows.length) await sleep(POLITE_DELAY_MS)
+    }
+  })
+  await Promise.all(workers)
+  if (isAborted) {
+    const done = items.filter(Boolean).length
+    log.warn(`已 abort，本次处理到 ${done}/${rows.length} 条`)
+  }
+  return items.filter(Boolean)
+}
+
+function summarizeItems(items: RepairItem[]): string {
+  const total = items.length
+  const updated = items.filter(i => i.action === 'update').length
+  const skipped = items.filter(i => i.action === 'skip').length
+  const errored = items.filter(i => !!i.error).length
+  return `更新 ${updated} / 跳过 ${skipped} / 异常 ${errored}，共 ${total}`
+}
+
+// ---------- 写库（Step 5） ----------
+
+/**
+ * 写一条 share 更新。返回：
+ *   true  - 真写了（affectedRows>0）
+ *   false - 未写（无变化或行被并发改）
+ * 抛错   - SQL 异常，调用方应捕获并终止 batch
+ */
+async function applyOne(conn: any, item: RepairItem): Promise<boolean> {
+  // action=skip 不写库（不动 title，但 linkStatus 也保持不变；保留原行为）
+  if (item.action !== 'update' || !item.newTitle) {
+    return false
+  }
+  const linkStatus = VERDICT_TO_LINK_STATUS[item.verdict]
+  // 理由：优先决策理由，否则用 linkReason；截断 255 防止超长
+  const reason = (item.decisionReason || item.linkReason || '').slice(0, 255)
+  const sql = `
+    UPDATE share
+       SET title = ?,
+           linkStatus = ?,
+           linkCheckReason = ?,
+           linkCheckedAt = NOW(),
+           updatedAt = NOW()
+     WHERE id = ?
+       AND deletedAt IS NULL
+  `
+  const [result] = await conn.query(sql, [item.newTitle, linkStatus, reason, item.id])
+  const affected = (result as any)?.affectedRows ?? 0
+  return affected > 0
+}
+
+/** 串行写库（写库不并发，避免锁竞争；量小影响不大） */
+async function applyAll(items: RepairItem[]): Promise<{ written: number; failed: number; errors: Array<{ id: string; error: string }> }> {
+  const cfg = loadDbConfig()
+  log.info(`写库连接 ${cfg.host}:${cfg.port}/${cfg.database}`)
+  const conn = await mysql.createConnection({ ...cfg, connectTimeout: 8000 })
+  let written = 0
+  let failed = 0
+  const errors: Array<{ id: string; error: string }> = []
+  try {
+    const writeTargets = items.filter(i => i.action === 'update' && i.newTitle)
+    log.info(`准备写库 ${writeTargets.length} 条（action=update）`)
+    for (const item of writeTargets) {
+      try {
+        const ok = await applyOne(conn, item)
+        if (ok) {
+          written += 1
+          log.info(`  [WRITE] ${item.platform} id=${item.id.slice(0, 8)}… title="${item.oldTitle}" → "${item.newTitle}"`)
+        } else {
+          log.warn(`  [SKIP-DB] ${item.platform} id=${item.id.slice(0, 8)}… 无变化或行被并发改`)
+        }
+      } catch (e: any) {
+        failed += 1
+        const msg = e?.message || String(e)
+        errors.push({ id: item.id, error: msg })
+        log.error(`  [ERROR] ${item.platform} id=${item.id.slice(0, 8)}… ${msg}`)
+      }
+    }
+  } finally {
+    await conn.end()
+  }
+  return { written, failed, errors }
+}
 
 interface MockCase {
   name: string
@@ -620,8 +847,9 @@ function runMockTests(): void {
 // ---------- 主流程（Step 3 范围：DB 拉取打印 + 单 URL 探测 + mock 测试） ----------
 
 async function main(): Promise<void> {
+  installSignalHandlers()
   const opts = parseCli(process.argv)
-  log.step(`Step 3 启动 — mode=${opts.apply ? 'APPLY' : 'DRY-RUN'} limit=${opts.limit} concurrency=${opts.concurrency}`)
+  log.step(`Step 7 启动 — mode=${opts.apply ? 'APPLY' : 'DRY-RUN'} limit=${opts.limit} concurrency=${opts.concurrency}`)
   log.info(`选项: ${JSON.stringify(opts)}`)
 
   // --url 单 URL 探测模式（不走 DB）
@@ -631,7 +859,7 @@ async function main(): Promise<void> {
     return
   }
 
-  // DB 拉取打印（Step 1）
+  // DB 拉取
   const rows = await loadShareRows({ limit: opts.limit, platform: opts.platform })
   log.info(`查询到 ${rows.length} 条 share 行`)
 
@@ -640,22 +868,85 @@ async function main(): Promise<void> {
     return
   }
 
-  console.log('\n========== 拉取的 share 行 ==========')
+  console.log('\n========== 待处理 share 行 ==========')
   console.table(rows.map(r => ({
     id: r.id.slice(0, 8) + '…',
     platform: r.platform,
     title: r.title.length > 40 ? r.title.slice(0, 40) + '…' : r.title,
-    titleLen: r.title.length,
     searchQuery: r.searchQuery || '(null)',
-    linkStatus: r.linkStatus,
-    reason: (r.linkCheckReason || '').slice(0, 30),
     url: r.url.slice(0, 50) + '…'
   })))
 
-  // Mock 测试（Step 3）
-  runMockTests()
+  // 批量探测 + 决策
+  log.step(`开始批量处理（concurrency=${opts.concurrency}，礼貌间隔 ${POLITE_DELAY_MS}ms）`)
+  const items = await runBatch(rows, opts.concurrency)
 
-  log.info('Step 3 完成（+ decideNewTitle 决策 + mock 测试通过）')
+  // 结果汇总表
+  console.log('\n========== 处理结果 ==========')
+  console.table(items.map(i => ({
+    id: i.id.slice(0, 8) + '…',
+    platform: i.platform,
+    verdict: i.verdict,
+    action: i.action,
+    oldTitle: i.oldTitle.length > 25 ? i.oldTitle.slice(0, 25) + '…' : i.oldTitle,
+    newTitle: (i.newTitle ?? '(skip)').length > 25 ? (i.newTitle ?? '').slice(0, 25) + '…' : (i.newTitle ?? '(skip)'),
+    realTitle: (i.realTitle ?? '-').length > 25 ? (i.realTitle ?? '-').slice(0, 25) + '…' : (i.realTitle ?? '-'),
+    reason: (i.decisionReason || i.linkReason || '').slice(0, 30)
+  })))
+
+  log.step(`汇总: ${summarizeItems(items)}（${opts.apply ? 'APPLY 即将写库' : 'DRY-RUN，未写库'}）`)
+
+  // 写库分支
+  let writeResult: { written: number; failed: number; errors: Array<{ id: string; error: string }> } | null = null
+  if (opts.apply) {
+    log.step(`APPLY 模式 — 开始写库`)
+    const updateCount = items.filter(i => i.action === 'update').length
+    if (updateCount === 0) {
+      log.warn('无 update 目标，跳过写库')
+    } else {
+      writeResult = await applyAll(items)
+      log.step(`写库完成: 写入 ${writeResult.written} / 失败 ${writeResult.failed} / 共 ${updateCount} 计划写`)
+      if (writeResult.errors.length > 0) {
+        log.error(`失败明细:`)
+        for (const e of writeResult.errors) log.error(`  id=${e.id.slice(0, 8)}… ${e.error}`)
+        process.exitCode = 1
+      }
+    }
+  }
+
+  // JSON 输出 / 平台分布汇总
+  if (opts.json) {
+    const platformDist: Record<string, number> = {}
+    for (const i of items) platformDist[i.platform] = (platformDist[i.platform] || 0) + 1
+    const report = {
+      meta: {
+        mode: opts.apply ? 'APPLY' : 'DRY-RUN',
+        limit: opts.limit,
+        concurrency: opts.concurrency,
+        platformFilter: opts.platform,
+        timestamp: new Date().toISOString()
+      },
+      summary: {
+        total: items.length,
+        updated: items.filter(i => i.action === 'update').length,
+        skipped: items.filter(i => i.action === 'skip').length,
+        errored: items.filter(i => !!i.error).length,
+        platformDist
+      },
+      write: writeResult,
+      items
+    }
+    console.log('\n========== JSON 输出 ==========')
+    console.log(JSON.stringify(report, null, 2))
+  } else {
+    // 平台分布
+    const platformDist: Record<string, number> = {}
+    for (const i of items) platformDist[i.platform] = (platformDist[i.platform] || 0) + 1
+    console.log('\n========== 平台分布 ==========')
+    console.table(Object.entries(platformDist).map(([k, v]) => ({ platform: k, count: v })))
+  }
+
+  log.info('Step 7 完成（+ SIGINT 优雅退出 + 参数校验 + 收尾注释）')
 }
 
 main().catch(err => {
