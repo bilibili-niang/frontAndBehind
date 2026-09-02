@@ -2,7 +2,6 @@ import Router from 'koa-router'
 
 // 显式导入所有路由模块
 import authWeappRouter from './authWeapp'
-import dataPermissionRouter from './dataPermission'
 import decorateRouter from './decorate'
 import fakeApiRouter from './fakeApi'
 import iconsRouter from './icons'
@@ -28,7 +27,6 @@ const indexRouter = new Router()
 // 注册所有路由
 const routers = [
   authWeappRouter,
-  dataPermissionRouter,
   decorateRouter,
   fakeApiRouter,
   iconsRouter,
