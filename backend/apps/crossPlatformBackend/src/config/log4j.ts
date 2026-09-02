@@ -40,17 +40,21 @@ log4js.configure({
       layout: { type: 'customJson' },
       maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
       backups: 5 // 保留 5 个历史文件
+    },
+    // 数据库 appender：全级别日志批量写入 app_log 表（文件保留双写作兜底）
+    dbLog: {
+      type: path.join(__dirname, './dbAppender')
     }
   },
   categories: {
-    trace: { appenders: ['detailLog', 'console'], level: 'trace' },
-    debug: { appenders: ['detailLog', 'console'], level: 'debug' },
-    info: { appenders: ['normalLog', 'console'], level: 'info' },
-    warn: { appenders: ['warnErrorLog', 'console'], level: 'warn' },
-    error: { appenders: ['warnErrorLog', 'console'], level: 'error' },
-    fatal: { appenders: ['warnErrorLog', 'console'], level: 'fatal' },
-    cron: { appenders: ['cronLog', 'console'], level: 'info' },
-    detailOnly: { appenders: ['detailLog'], level: 'trace' },
+    trace: { appenders: ['detailLog', 'dbLog', 'console'], level: 'trace' },
+    debug: { appenders: ['detailLog', 'dbLog', 'console'], level: 'debug' },
+    info: { appenders: ['normalLog', 'dbLog', 'console'], level: 'info' },
+    warn: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'warn' },
+    error: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'error' },
+    fatal: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'fatal' },
+    cron: { appenders: ['cronLog', 'dbLog', 'console'], level: 'info' },
+    detailOnly: { appenders: ['detailLog', 'dbLog'], level: 'trace' },
     default: { appenders: ['console'], level: 'info' }
   }
 })
