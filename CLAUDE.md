@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|--------|
 | `AGENTS.md` | 所有项目规则、命令、规范、约束 | **每次任务前** |
 | `README.md` | 项目愿景、技术栈、路线图 | 需要背景时 |
-| `skills/INDEX.md` | 30 个项目 skill 总目录 | 编码/调试前匹配 skill |
+| `skills/INDEX.md` | 31 个项目 skill 总目录 | 编码/调试前匹配 skill |
 
 ⚠️ BMAD 体系（`.claude/skills/bmad-*`、`_bmad/`、`.claude/PROJECT_RULES.md`）**已从仓库删除**；README/旧文档仍引用，勿按其指引去找。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
 
@@ -89,7 +89,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | CI 后端 workflow | `backend-test.yml`（Node 20 测试） | **`backend-deploy.yml`**（push main → scp `backend/` 到 `122.51.117.18:/opt/projects/frontAndBehind/` → 服务器 pnpm install → 重启容器；已无后端测试 CI） |
 | Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
 | fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
-| skills 总数 | 20~29 | **30**（`skills/*/SKILL.md` 实测） |
+| skills 总数 | 20~29 | **31**（`skills/*/SKILL.md` 实测，2026-09-02） |
 | `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
 | `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
 | fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
@@ -141,6 +141,8 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信） |
 
 `example/` 示例项目**不可修改**；临时脚本放 `.temp/`（`temp-scripts` skill）。
+
+根目录其它杂项（非 workspace，勿当工程代码）：`games/`（AI 文字冒险游戏配置/存档）、`rust/`（空壳遗留：src 空、无 Cargo.toml，仅 Cargo.lock + target/）、`scripts/`（杂项手工脚本）、`RALPH_STATE.md`（Ralph 流程状态文档）。
 
 ---
 
