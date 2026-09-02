@@ -204,7 +204,7 @@ export default class PanCrawlService {
           const pageLimit = Math.max(1, Number((task as any).pageLimit || 1))
           for (let page = 1; page <= pageLimit; page += 1) {
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
-            const result = await searchProvider.search(query, page)
+            const result = await searchProvider.search(query, page, (task as any).searchSuffix || undefined)
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索返回 ${result.results.length} 条结果`)
             // 打印前 3 条结果的 URL 用于调试
             result.results.slice(0, 3).forEach((r, i) => {
@@ -238,7 +238,7 @@ export default class PanCrawlService {
         } catch (error: any) {
           const errMsg = error?.message || '关键词处理失败'
           if (errMsg.includes('429') && !rateLimitErrorLogged) {
-            logError(`[PanCrawlService.runTask] SerpAPI 触发限流(429)，后续关键词将跳过并累计失败`)
+            logError(`[PanCrawlService.runTask] 搜索接口限流(429)，后续关键词将跳过并累计失败`)
             rateLimitErrorLogged = true
           } else if (!errMsg.includes('429')) {
             logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${errMsg}`)
@@ -288,7 +288,7 @@ export default class PanCrawlService {
       try { return JSON.parse(task.keywords || '[]') as string[] } catch { return [] }
     }
     if (!this.keywordProvider) throw new BusinessError('自动关键词 provider 未配置', 500)
-    const keywords = await this.keywordProvider.collect({ keywordLimit: Number(task.keywordLimit || 10), pageLimit: Number(task.pageLimit || 1) })
+    const keywords = await this.keywordProvider.collect({ keywordLimit: Number(task.keywordLimit || 20), pageLimit: Number(task.pageLimit || 1) })
     const clean = [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
 
     // 冷却期过滤：查询最近 N 天已用过的 auto 任务关键词，排除掉
@@ -492,6 +492,25 @@ export default class PanCrawlService {
     return this.toProgress(await this.getTask(taskId))
   }
 
+  /** 将超时无进度的僵尸任务标记为失败（由 PanCrawlJob 调度兜底触发） */
+  async failZombieTask(taskId: string, reason: string) {
+    await this.updateTask(taskId, {
+      status: 'failed',
+      errorMessage: reason,
+      finishedAt: new Date()
+    })
+    await this.syncCronJobRunEnd(taskId, 'failed', reason)
+  }
+
+  /**
+   * 启动时清理僵尸任务：超过 30 分钟无进度更新的 pending/running 一律标记失败。
+   *
+   * 注意：不做"续跑"—— 爬取任务不幂等（重跑会重复搜索浪费配额），
+   * 且任务只存在于单进程内存中，进程重启后 running 状态必然是僵尸；
+   * 之前的实现是 touch updatedAt + 重新 runTask，会让僵尸每次启动"续命"，
+   * 反复占用 running 状态导致后续调度全部被防重入跳过。
+   * 想重新爬取由 cron 正常调度或手动建任务即可。
+   */
   async recoverStaleTasks() {
     const staleBefore = new Date(Date.now() - 30 * 60 * 1000)
     const staleTasks = await (seq.models.PanCrawlTask as any).findAll({
@@ -503,12 +522,15 @@ export default class PanCrawlService {
       order: [['createdAt', 'ASC']]
     })
     for (const task of staleTasks) {
-      const [claimed] = await (seq.models.PanCrawlTask as any).update(
-        { status: 'running', updatedAt: new Date() },
-        { where: { id: task.id, status: task.status, updatedAt: { [Op.lt]: staleBefore }, deletedAt: null } }
+      await (seq.models.PanCrawlTask as any).update(
+        {
+          status: 'failed',
+          errorMessage: `僵尸任务清理：超过 30 分钟无进度更新（最后更新 ${new Date((task as any).updatedAt).toISOString()}），进程重启后自动标记失败`,
+          finishedAt: new Date()
+        },
+        { where: { id: task.id, status: task.status, deletedAt: null } }
       )
-      if (claimed !== 1) continue
-      void this.runTask(task.id).catch(() => undefined)
+      cronLog(`[PanCrawl] 启动清理僵尸任务 ${task.id}（status=${task.status}, 最后更新 ${(task as any).updatedAt}）`)
     }
   }
 

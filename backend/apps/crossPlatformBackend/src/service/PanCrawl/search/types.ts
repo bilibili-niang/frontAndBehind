@@ -18,5 +18,12 @@ export interface SearchPage {
 }
 
 export interface PanCrawlSearchProvider {
-  search(query: string, page: number): Promise<SearchPage>
+  /**
+   * 执行搜索
+   * @param query 完整查询词（关键词 + suffix）
+   * @param page 页码
+   * @param suffix 任务配置的搜索后缀（如"网盘 夸克"）。站内搜索类 provider 可选择
+   *               忽略后缀只用纯关键词，避免站内搜索匹配过严导致空结果
+   */
+  search(query: string, page: number, suffix?: string): Promise<SearchPage>
 }
