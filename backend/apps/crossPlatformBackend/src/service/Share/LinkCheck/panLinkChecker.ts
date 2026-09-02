@@ -23,6 +23,10 @@ export interface LinkCheckResult {
   /** 抓到的分享标题（"实际内容"证据），尽力而为可能为 null */
   title: string | null
   httpStatus: number | null
+  /** 重定向后的最终 URL（识别"302 跳首页/错误页"类失效） */
+  finalUrl: string | null
+  /** 抓取到的 HTML 长度（过小通常意味着纯前端渲染骨架或错误页） */
+  htmlLength: number
   elapsedMs: number
 }
 
@@ -173,13 +177,19 @@ export async function verifyPanLink(url: string): Promise<LinkCheckResult> {
   const startedAt = Date.now()
   const platform = detectPlatform(url)
   const rule = RULES[platform]
-  const base = { title: null as string | null, httpStatus: null as number | null }
+  const base = {
+    title: null as string | null,
+    httpStatus: null as number | null,
+    finalUrl: null as string | null,
+    htmlLength: 0
+  }
 
   // 1. 平台专属 API 探测（目前仅夸克）
   if (rule?.apiVerify) {
     const apiResult = await rule.apiVerify(url)
     if (apiResult) {
-      return { ...apiResult, ...base, elapsedMs: Date.now() - startedAt }
+      // apiResult 放后面：API 探测拿到的 title 不能被 base 的 null 覆盖
+      return { ...base, ...apiResult, elapsedMs: Date.now() - startedAt }
     }
   }
 
@@ -188,6 +198,8 @@ export async function verifyPanLink(url: string): Promise<LinkCheckResult> {
   try {
     const page = await fetchHtml(url)
     base.httpStatus = page.status
+    base.finalUrl = page.finalUrl
+    base.htmlLength = page.html.length
     html = page.html
     if (page.status === 404 || page.status === 410) {
       return { ...base, linkStatus: LINK_STATUS.INVALID, reason: `HTTP ${page.status}`, elapsedMs: Date.now() - startedAt }

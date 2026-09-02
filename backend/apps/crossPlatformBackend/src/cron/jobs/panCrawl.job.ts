@@ -4,7 +4,7 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §6.2.2（审查修订版）
  *
  * 流程：
- * 1. 检查是否有运行中的爬取任务（有则跳过本次；超 30 分钟无进度更新的僵尸任务先标失败再继续）
+ * 1. 检查是否有运行中的爬取任务（有则跳过本次；超 3 分钟无进度更新的僵尸任务先标失败再继续）
  * 2. 创建 auto 模式爬取任务（PanCrawlService.createTask 内部自动异步 runTask）
  * 3. 轮询等待任务完成（5s 间隔，默认 30 分钟超时）
  * 4. 爬取到的链接直接写入 share 表（不再需要 batchImport）
@@ -38,7 +38,7 @@ export interface PanCrawlConfig {
 const POLL_INTERVAL_MS = 5 * 1000
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
 /** 运行中任务超过该时长无进度更新（updatedAt 未变）视为僵尸，标失败后继续执行 */
-const ZOMBIE_STALE_MS = 10 * 60 * 1000
+const ZOMBIE_STALE_MS = 3 * 60 * 1000
 
 export class PanCrawlJob extends BaseJob {
   name = '网盘资源爬取'
@@ -59,7 +59,7 @@ export class PanCrawlJob extends BaseJob {
 
     detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport} keywordSources=${JSON.stringify(keywordSources)} doubanTags=${JSON.stringify(doubanTags)} cooldownDays=${cooldownDays}`)
 
-    // 1. 检查是否有正在运行的爬取任务（超 30 分钟无进度更新视为僵尸：标失败后继续执行新任务）
+    // 1. 检查是否有正在运行的爬取任务（超 3 分钟无进度更新视为僵尸：标失败后继续执行新任务）
     const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
     if (runningTasks.records.length > 0) {
       const running = runningTasks.records[0] as any
@@ -75,7 +75,7 @@ export class PanCrawlJob extends BaseJob {
           level: 'failed',
           message
         })
-        await panCrawlService.failZombieTask(running.id, `僵尸任务兜底：超过 30 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`)
+        await panCrawlService.failZombieTask(running.id, `僵尸任务兜底：超过 3 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`)
       } else {
         const message = '已有爬取任务在运行，跳过本次执行'
         detailOnlyLogger.trace(`[PanCrawlJob] ${message}`)
