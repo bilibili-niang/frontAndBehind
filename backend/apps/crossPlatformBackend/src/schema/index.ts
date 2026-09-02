@@ -8,7 +8,6 @@ import Permission from './permission'
 import RolePermission from './rolePermission'
 import UserRole from './userRole'
 import Menu from './menu'
-import DataPermission from './dataPermission'
 import SeoPushLog from './SeoPushLog'
 import SeoUrlList from './SeoUrlList'
 
@@ -26,7 +25,6 @@ export {
   RolePermission,
   UserRole,
   Menu,
-  DataPermission,
   SeoPushLog,
   SeoUrlList
 }
