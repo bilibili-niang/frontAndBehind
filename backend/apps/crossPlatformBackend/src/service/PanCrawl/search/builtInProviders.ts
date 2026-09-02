@@ -44,6 +44,21 @@ export const BUILT_IN_PROVIDERS: BuiltInProviderSpec[] = [
       maxResults: 10,
       timeoutMs: 15000
     }
+  },
+  {
+    type: 'baiduAiSearch',
+    name: '百度千帆 AI 搜索（内置）',
+    isEnabled: false,
+    priority: 20,
+    defaultConfig: {
+      apiKey: '',
+      baseUrl: 'https://qianfan.baidubce.com',
+      model: 'ernie-4.5-turbo-32k',
+      enableDeepSearch: true,
+      maxResults: 20,
+      // 千帆 AI 搜索单次（含 deep_search）实测 30~60s，30s 不够；90s 留余量
+      timeoutMs: 90000
+    }
   }
 ]
 

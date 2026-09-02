@@ -196,6 +196,27 @@ export default class PanCrawlService {
       let totalDuplicate = Number((task as any).duplicateCount || 0)
       let rateLimitErrorLogged = false
       for (const [index, keyword] of input.entries()) {
+        // Zombie 兜底检测：若任务已被外部（cron.failZombieTask 等）标为 failed/canceled，
+        // 提前终止避免 line 257 的 status='success' 反手覆盖回去。
+        // 异常态（success/pending）也按防御原则一并 return。
+        // DB 抖动静默继续——recoverStaleTasks（30min 启动兜底）会兜住真僵尸。
+        try {
+          const fresh = await (seq.models.PanCrawlTask as any).findOne({
+            where: { id: taskId },
+            attributes: ['status']
+          })
+          const currentStatus: string | undefined = fresh?.status
+          if (currentStatus && currentStatus !== 'running') {
+            detailOnlyLogger.trace(
+              `[PanCrawlService.runTask] 任务 ${taskId} 已被外部标记 status=${currentStatus}，提前终止（处理 ${index}/${input.length} 关键词，累计提取 ${totalLinksFound} / 新增 ${totalImported} / 跳过 ${totalDuplicate}）`
+            )
+            cronLog(`[PanCrawl] 任务 ${taskId} 被外部终止 status=${currentStatus}（处理 ${index}/${input.length}）`)
+            return
+          }
+        } catch (probeErr) {
+          detailOnlyLogger.trace(`[PanCrawlService.runTask] 状态探针失败，继续本轮: ${(probeErr as any)?.message?.slice(0, 100)}`)
+        }
+
         const query = [keyword, (task as any).searchSuffix].filter(Boolean).join(' ').trim()
         detailOnlyLogger.trace(`[PanCrawlService.runTask] 处理关键词 [${index + 1}/${input.length}]: ${query}`)
         cronLog(`[PanCrawl] [${index + 1}/${input.length}] ${keyword}`)
@@ -407,7 +428,9 @@ export default class PanCrawlService {
     try {
       share = await this.shareRepo.create({
         userId: 'system',
-        title: link.searchTitle || keyword,
+        // 标题直接用本次搜索的关键词（最贴近影视名）；AI/SERP 搜索结果里的 title 多是站点/分类名
+        // link.searchTitle 保留在 share 表（如果未来要查），但不再当主标题
+        title: keyword || link.searchTitle,
         url: normalized,
         urlHash,
         extractCode: link.extractCode ?? extractCode,

@@ -1,4 +1,6 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
+import { HtmlPageParser } from './htmlPageParser'
+import { detailOnlyLogger } from '../../../config/log4j'
 
 export interface BingProviderOptions {
   /** 语言（默认 zh-CN） */
@@ -7,6 +9,12 @@ export interface BingProviderOptions {
   maxResults?: number
   /** 单次请求超时（毫秒） */
   timeoutMs?: number
+  /** 是否对结果页做二级解析（fetch 页面 HTML 提取正文网盘直链） */
+  deepParse?: boolean
+  /** 每页搜索结果中最多二级解析的页面数 */
+  deepParseLimit?: number
+  /** 二级解析并发数（防 Bing/目标站频控） */
+  deepParseConcurrency?: number
   /** 测试用 fetch 替身 */
   fetchImpl?: typeof fetch
 }
@@ -22,9 +30,17 @@ const DEFAULT_USER_AGENT =
  * - 支持翻页（first 参数偏移）
  * - 限频宽松（正常 User-Agent 即可，远高于 DDG）
  * - 2026-08-28 新增：替代 DuckDuckGo（国内被墙）的免费搜索方案
+ * - 2026-09-02 重构：Bing 对无 cookie 服务端请求的中文多词查询做了 SERP 降级
+ *   （query 坍缩为首 1~3 字，site:/setmkt/cookie/RSS 端点均无法绕过），
+ *   唯一稳定形态是「单 token 中文」——因此搜索只用纯片名（忽略 suffix 参数），
+ *   网盘直链改由二级解析（HtmlPageParser 抓结果页正文）提取
  */
 export class BingProvider implements PanCrawlSearchProvider {
   private readonly options: Required<Pick<BingProviderOptions, 'language' | 'maxResults' | 'timeoutMs'>> & BingProviderOptions
+  private readonly deepParse: boolean
+  private readonly deepParseLimit: number
+  private readonly deepParseConcurrency: number
+  private readonly pageParser: HtmlPageParser
 
   constructor(options: BingProviderOptions = {}) {
     this.options = {
@@ -33,9 +49,43 @@ export class BingProvider implements PanCrawlSearchProvider {
       timeoutMs: options.timeoutMs || 15000,
       fetchImpl: options.fetchImpl
     }
+    this.deepParse = options.deepParse !== false
+    this.deepParseLimit = Math.min(10, Math.max(1, options.deepParseLimit || 6))
+    this.deepParseConcurrency = Math.min(5, Math.max(1, options.deepParseConcurrency || 3))
+    this.pageParser = new HtmlPageParser({ timeoutMs: 12000, fetchImpl: options.fetchImpl })
   }
 
-  async search(query: string, page: number): Promise<SearchPage> {
+  async search(query: string, page: number, suffix?: string): Promise<SearchPage> {
+    // Bing SERP 降级绕过：只用纯片名（单 token 中文），suffix 拼上会触发 query 坍缩
+    const bareQuery = suffix ? query.replace(suffix, '').trim() : query
+    if (bareQuery !== query) {
+      detailOnlyLogger.trace(`[BingProvider] 降级绕过：忽略 suffix，查询词 "${query}" -> "${bareQuery}"`)
+    }
+
+    const results = await this.fetchSerp(bareQuery, page)
+    detailOnlyLogger.trace(
+      `[BingProvider] SERP 返回 ${results.length} 条（词="${bareQuery}" 页=${page}）：${results
+        .slice(0, 3)
+        .map(r => r.url)
+        .join(' | ')}`
+    )
+
+    // 二级解析：抓结果页正文，从 href/文本中提取网盘直链
+    if (this.deepParse && results.length > 0) {
+      const parsed = await this.deepParsePages(results)
+      results.push(...parsed)
+      detailOnlyLogger.trace(`[BingProvider] 二级解析产出 ${parsed.length} 个伪结果（词="${bareQuery}"）`)
+    }
+
+    return {
+      results,
+      searchUrl: `Bing: ${bareQuery}`,
+      page
+    }
+  }
+
+  /** 抓取 Bing SERP 单页并解析结果列表 */
+  private async fetchSerp(query: string, page: number): Promise<SearchResult[]> {
     // Bing 翻页：first 参数（1-based offset，每页10条）
     const first = (Math.max(1, page) - 1) * 10 + 1
     const params = new URLSearchParams({
@@ -67,16 +117,43 @@ export class BingProvider implements PanCrawlSearchProvider {
       }
 
       const html = await response.text()
-      const results = this.parseHtml(html).slice(0, this.options.maxResults)
-
-      return {
-        results,
-        searchUrl: `Bing: ${query}`,
-        page
-      }
+      return this.parseHtml(html).slice(0, this.options.maxResults)
     } finally {
       clearTimeout(timer)
     }
+  }
+
+  /**
+   * 二级解析：从 SERP 结果中挑选值得深挖的页面（非垃圾域名、带网盘关键词优先），
+   * 受控并发抓取正文，产出伪 SearchResult 供 extractPanLinks 提取
+   */
+  private async deepParsePages(results: SearchResult[]): Promise<SearchResult[]> {
+    const panHint = /网盘|云盘|夸克|百度盘|阿里|蓝奏|迅雷|115|天翼|资源|下载|高清|1080|4k|quark|baidu|aliyun|alipan|lanzou|xunlei|123pan/i
+    const junkHint = /gov\.cn|edu\.cn|\.gov\/|baike\.baidu|weibo\.com|zhihu\.com|bilibili\.com|music\.163|sohu\.com|iqiyi|v\.qq\.com|youku|mgtv|douban\.com/i
+    const candidates = results
+      .filter(r => r.url && /^https?:\/\//.test(r.url) && !junkHint.test(r.url))
+      .sort((a, b) => Number(panHint.test(b.title + b.snippet)) - Number(panHint.test(a.title + a.snippet)))
+      .slice(0, this.deepParseLimit)
+
+    if (candidates.length === 0) {
+      detailOnlyLogger.trace('[BingProvider] 二级解析无候选（全部命中垃圾域名黑名单或无 URL）')
+      return []
+    }
+    detailOnlyLogger.trace(`[BingProvider] 二级解析候选 ${candidates.length} 页: ${candidates.map(c => c.url).join(', ')}`)
+
+    // 受控并发池：超过 concurrency 的排队等待，防触发 Bing/目标站频控
+    const parsed: SearchResult[] = []
+    let cursor = 0
+    const workers = Array.from({ length: Math.min(this.deepParseConcurrency, candidates.length) }, async () => {
+      while (cursor < candidates.length) {
+        const index = cursor
+        cursor += 1
+        const result = await this.pageParser.parse(candidates[index].url)
+        if (result) parsed.push(result)
+      }
+    })
+    await Promise.all(workers)
+    return parsed
   }
 
   /** 从 Bing HTML 中提取搜索结果 */
