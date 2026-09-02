@@ -4,6 +4,8 @@
  * 由管理端接口手动触发（无定时复检），对网盘分享链接逐条探测，
  * 写回 linkStatus / linkCheckedAt / linkCheckReason（不触碰运营状态 status）。
  * 单条间隔 800ms 防风控，逐条写回互不阻塞。
+ * 每条检测结果输出 info 级结构化日志（经 dbAppender 批量写入 app_log 表），
+ * 携带 httpStatus / finalUrl / 分享标题 / htmlLength 等误判排查证据。
  */
 
 import { Op } from 'sequelize'
@@ -12,7 +14,7 @@ import seq from '@/config/db'
 import { BusinessError } from '@behind/utils'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
-import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
+import { info as logInfo, error as logError } from '@/config/log4j'
 
 export interface TriggerLinkCheckInput {
   /** 精确指定资源 ID（优先于 scope） */
@@ -46,6 +48,14 @@ export interface LinkCheckSummary {
 const HARD_LIMIT = 50
 const REQUEST_INTERVAL_MS = 800
 
+/** linkStatus 数值 → 日志可读标签 */
+const LINK_STATUS_LABEL: Record<number, string> = {
+  [LINK_STATUS.UNCHECKED]: '未检测',
+  [LINK_STATUS.VALID]: '有效',
+  [LINK_STATUS.INVALID]: '失效',
+  [LINK_STATUS.ERROR]: '检测异常'
+}
+
 export default class ShareLinkCheckService {
   private shareRepo = new ShareRepository()
 
@@ -56,7 +66,7 @@ export default class ShareLinkCheckService {
       return { total: 0, valid: 0, invalid: 0, error: 0, items: [] }
     }
 
-    logInfo(`[ShareLinkCheckService] 开始检测 ${rows.length} 条链接（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
+    logInfo(`[ShareLinkCheck] 开始检测 ${rows.length} 条链接（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
 
     const items: LinkCheckItemResult[] = []
     for (const [index, row] of rows.entries()) {
@@ -69,7 +79,7 @@ export default class ShareLinkCheckService {
       try {
         await this.shareRepo.update(row.id, payload as any)
       } catch (err: any) {
-        logError(`[ShareLinkCheckService] 写回失败 id=${row.id}: ${err?.message}`)
+        logError(`[ShareLinkCheck] 写回失败 id=${row.id}: ${err?.message}`)
       }
       items.push({
         id: row.id,
@@ -81,7 +91,13 @@ export default class ShareLinkCheckService {
         shareTitle: result.title,
         elapsedMs: result.elapsedMs
       })
-      detailOnlyLogger.trace(`[ShareLinkCheckService] [${index + 1}/${rows.length}] ${row.url} => linkStatus=${result.linkStatus}（${result.reason}）`)
+      logInfo(
+        `[ShareLinkCheck] [${index + 1}/${rows.length}] id=${row.id} platform=${row.platform} ${row.url} => ` +
+        `${LINK_STATUS_LABEL[result.linkStatus] ?? result.linkStatus}` +
+        `(httpStatus=${result.httpStatus ?? '-'} finalUrl=${result.finalUrl ?? '-'} ` +
+        `分享标题=${result.title ?? '-'} htmlLength=${result.htmlLength} 耗时=${result.elapsedMs}ms) ` +
+        `判定依据：${result.reason}`
+      )
       if (index < rows.length - 1) {
         await new Promise(r => setTimeout(r, REQUEST_INTERVAL_MS))
       }
@@ -94,7 +110,7 @@ export default class ShareLinkCheckService {
       error: items.filter(i => i.linkStatus === LINK_STATUS.ERROR).length,
       items
     }
-    logInfo(`[ShareLinkCheckService] 检测完成: 有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${summary.total}`)
+    logInfo(`[ShareLinkCheck] 检测完成: 有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${summary.total}`)
     return summary
   }
 

@@ -65,6 +65,16 @@ const collectTextUrls = (text: string) => {
 }
 
 /**
+ * 截断 markdown 链接尾巴：二级解析的 snippet 为 markdown 正文，
+ * [描述](https://...) 形式会把 "](https://..." 一起吃进 URL（] ( 不在通用 URL 排除集），
+ * 真实网盘链接中不含 "]("，出现即截断
+ */
+export const stripMarkdownUrlTail = (value: string): string => {
+  const idx = value.indexOf('](')
+  return idx >= 0 ? value.slice(0, idx) : value
+}
+
+/**
  * 论坛防跳转链接剥离：
  * 部分论坛（Discuz 等）把外链包成 https://deadlink.xxx.com/u.115.com/file/yyy 形式，
  * 真实网盘链接嵌在 path 首段。检测到网盘域名嵌套时重组为真实链接，否则原样返回。
@@ -136,7 +146,7 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
     ]
 
     for (const candidate of candidates) {
-      const normalized = normalizePanUrl(unwrapNestedPanUrl(candidate.value))
+      const normalized = normalizePanUrl(unwrapNestedPanUrl(stripMarkdownUrlTail(candidate.value)))
       if (!normalized || seen.has(normalized)) continue
 
       // 验证是否为有效的网盘分享链接
@@ -144,9 +154,11 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
 
       const platform = detectPlatform(normalized)
       seen.add(normalized)
+      // 提取码截断：真实提取码 4~8 位，markdown 正文里的 pwd= 超长垃圾串会超出列宽（STRING(50)）
+      const rawCode = extractExtractCodeFromUrl(candidate.value)
       links.push({
         url: normalized,
-        extractCode: extractExtractCodeFromUrl(candidate.value),
+        extractCode: rawCode ? rawCode.slice(0, 20) : null,
         source: candidate.source,
         searchTitle: result.title
       })

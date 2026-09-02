@@ -1,5 +1,6 @@
 import type { KeywordProvider } from '../PanCrawlService'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
+import { sampleFromLibrary } from './keywordLibrary'
 
 interface MovieItem {
   title: string
@@ -84,6 +85,12 @@ export class MovieKeywordCollector implements KeywordProvider {
     if (allMovies.length === 0) {
       detailOnlyLogger.trace('[MovieKeywordCollector] 未获取到任何电影')
       return []
+    }
+
+    // 混入内置经典片库：豆瓣/猫眼每日热门偏新片，老片网盘资源密度更高，
+    // 抽 2 倍量进入候选池（打乱后与每日热门一起竞争 keywordLimit 名额）
+    for (const title of sampleFromLibrary(keywordLimit * 2)) {
+      allMovies.push({ title, source: 'library' })
     }
 
     // 去重（按电影名称）
