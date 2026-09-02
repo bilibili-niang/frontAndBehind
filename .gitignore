@@ -101,7 +101,7 @@ out/
 
 # ---------- Taro 小程序 ----------
 deploy_versions/
-.temp/
+mini-app/**/.temp/
 .rn_temp/
 .swc
 /docs/.vitepress/
