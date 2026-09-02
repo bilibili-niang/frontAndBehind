@@ -44,7 +44,7 @@ export class MovieKeywordCollector implements KeywordProvider {
 
   constructor(options: MovieKeywordCollectorOptions = {}) {
     this.sources = options.sources || ['douban', 'maoyan']
-    this.doubanTags = options.doubanTags && options.doubanTags.length > 0 ? options.doubanTags : ['热门']
+    this.doubanTags = options.doubanTags && options.doubanTags.length > 0 ? options.doubanTags : ['热门', '高分', '电视剧', '综艺']
     this.fetchImpl = options.fetchImpl || fetch
   }
 
@@ -52,18 +52,30 @@ export class MovieKeywordCollector implements KeywordProvider {
     const { keywordLimit } = input
     const allMovies: MovieItem[] = []
 
-    // tag 轮换：本轮 collector 只取一个 tag（顺序滚动）
+    // 聚合全部配置的豆瓣标签（单标签池太小，冷却过滤后经常不足；
+    // 多标签合并扩大候选池，roundCounter 仅用于打乱起点）
     const doubanTag = this.doubanTags[this.roundCounter % this.doubanTags.length]
     this.roundCounter += 1
 
-    // 从各来源爬取电影列表
+    // 从各来源爬取电影列表；douban 来源遍历全部标签聚合
     for (const source of this.sources) {
       try {
-        const movies = source === 'douban'
-          ? await this.fetchDoubanByTag(doubanTag)
-          : await this.fetchFromSource(source)
+        const movies: MovieItem[] = []
+        if (source === 'douban') {
+          for (const tag of this.doubanTags) {
+            try {
+              const list = await this.fetchDoubanByTag(tag)
+              movies.push(...list)
+              detailOnlyLogger.trace(`[MovieKeywordCollector] douban tag=${tag} 获取 ${list.length} 部`)
+            } catch (e: any) {
+              logError(`[MovieKeywordCollector] douban tag=${tag} 获取失败: ${e?.message}`)
+            }
+          }
+        } else {
+          movies.push(...(await this.fetchFromSource(source)))
+        }
         allMovies.push(...movies)
-        detailOnlyLogger.trace(`[MovieKeywordCollector] 从 ${source} 获取 ${movies.length} 部电影（tag=${doubanTag}）`)
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 从 ${source} 合计获取 ${movies.length} 部电影`)
       } catch (e: any) {
         logError(`[MovieKeywordCollector] 从 ${source} 获取电影失败: ${e?.message}`)
       }
