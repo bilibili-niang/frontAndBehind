@@ -12,7 +12,6 @@ import {
   watch,
 } from "vue";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
-import { useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import ShareCard from "@/components/share-card";
 import LandingHeader from "@/components/landing/LandingHeader";
@@ -43,7 +42,6 @@ export default defineComponent({
   name: "ShareHome",
   setup() {
     const store = useShareStore();
-    const router = useRouter();
     const keyword = ref("");
     const selectedPlatform = ref("");
     const displayPage = ref(1);
@@ -106,10 +104,6 @@ export default defineComponent({
       await loadPage(displayPage.value + 1);
     };
 
-    const handleCardClick = (id: string) => {
-      router.push(`/share/detail/${id}`);
-    };
-
     return () => (
       <div class="share-home">
         <LandingHeader />
@@ -124,8 +118,8 @@ export default defineComponent({
               size="large"
               onPressEnter={handleSearch}
             />
-            {/*class="share-home__platform-select"*/}
             <Select
+              class="share-home__platform-select"
               v-model={selectedPlatform.value}
               options={PLATFORM_OPTIONS}
               size="large"
@@ -148,7 +142,7 @@ export default defineComponent({
                   <ShareCard
                     key={item.id}
                     item={item}
-                    onClick={handleCardClick}
+                    to={`/share/detail/${item.id}`}
                   />
                 ))}
               </div>

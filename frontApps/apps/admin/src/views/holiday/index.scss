@@ -460,13 +460,10 @@
   font-weight: 700;
 }
 
-.holiday-page__schedule-field input {
+.holiday-page__schedule-field .ice-picker,
+.holiday-page__schedule-field .ice-input-number {
+  width: 100%;
   min-height: 36px;
-  padding: $spacing-xs $spacing-sm;
-  border: 1px solid var(--board-line);
-  background-color: var(--board-paper);
-  color: var(--board-text);
-  font: inherit;
 }
 
 .holiday-page__schedule-actions {

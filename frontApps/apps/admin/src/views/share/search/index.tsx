@@ -75,7 +75,7 @@ export default defineComponent({
                     <ShareCard
                       key={item.id}
                       item={item}
-                      onClick={(id: string) => router.push(`/share/detail/${id}`)}
+                      to={`/share/detail/${item.id}`}
                     />
                   ))}
                 </div>}

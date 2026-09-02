@@ -26,6 +26,8 @@ export { default as Modal } from './components/modal/index'
 export { default as SourceView } from './components/sourceViewer/index'
 export { default as ScrollTab, ScrollTabItem } from './components/scrollTab'
 export { default as Select } from './components/select'
+export { default as TimePicker } from './components/timePicker'
+export type { TimePickerProps } from './components/timePicker'
 export { default as ThemeSwitch } from './components/themeSwitch'
 export { default as Switch } from './components/switch'
 export {

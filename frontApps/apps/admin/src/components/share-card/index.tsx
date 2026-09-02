@@ -1,25 +1,18 @@
-/**
- * ShareCard 组件 - 分享海报卡片（跨视图复用）
- *
- * Story: 2.x（瀑布流卡片）
- * 风格：CSS 变量 + 毛玻璃 + hover 浮起 + 平台徽章
- */
-
-import { defineComponent, PropType } from 'vue'
-import { Tag } from '@pkg/ui'
+import { computed, defineComponent, PropType } from 'vue'
+import { RouterLink } from 'vue-router'
 import './index.scss'
 
 const PLATFORM_CLASSES: Record<string, string> = {
-  ALIYUN: 'share-card__platform--aliyun',
-  QUARK: 'share-card__platform--quark',
-  BAIDU: 'share-card__platform--baidu',
-  XUNLEI: 'share-card__platform--xunlei',
-  PAN_115: 'share-card__platform--pan115',
-  LANZOU: 'share-card__platform--lanzou',
-  PAN_123: 'share-card__platform--pan123',
-  ONEDRIVE: 'share-card__platform--onedrive',
-  GOOGLE: 'share-card__platform--google',
-  OTHER: 'share-card__platform--other'
+  ALIYUN: 'share-card--platform-aliyun',
+  QUARK: 'share-card--platform-quark',
+  BAIDU: 'share-card--platform-baidu',
+  XUNLEI: 'share-card--platform-xunlei',
+  PAN_115: 'share-card--platform-pan115',
+  LANZOU: 'share-card--platform-lanzou',
+  PAN_123: 'share-card--platform-pan123',
+  ONEDRIVE: 'share-card--platform-onedrive',
+  GOOGLE: 'share-card--platform-google',
+  OTHER: 'share-card--platform-other'
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -35,13 +28,38 @@ const PLATFORM_LABELS: Record<string, string> = {
   OTHER: '其他'
 }
 
-/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
 const LINK_STATUS = {
   UNCHECKED: 0,
   VALID: 1,
   INVALID: 2,
   ERROR: 3
 } as const
+
+const LINK_STATUS_CLASSES: Record<number, string> = {
+  [LINK_STATUS.UNCHECKED]: 'share-card__status--unchecked',
+  [LINK_STATUS.VALID]: 'share-card__status--valid',
+  [LINK_STATUS.INVALID]: 'share-card__status--invalid',
+  [LINK_STATUS.ERROR]: 'share-card__status--error'
+}
+
+const LINK_STATUS_LABELS: Record<number, string> = {
+  [LINK_STATUS.UNCHECKED]: '待检测',
+  [LINK_STATUS.VALID]: '链接有效',
+  [LINK_STATUS.INVALID]: '链接已失效',
+  [LINK_STATUS.ERROR]: '检测异常'
+}
+
+function formatResourceTime(value?: string): string {
+  if (!value) return '最近收录'
+
+  const time = new Date(value)
+  if (Number.isNaN(time.getTime())) return '最近收录'
+
+  const days = Math.max(0, Math.floor((Date.now() - time.getTime()) / 86400000))
+  if (days === 0) return '今日收录'
+  if (days < 30) return `${days} 天前收录`
+  return `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, '0')}`
+}
 
 export default defineComponent({
   name: 'ShareCard',
@@ -52,50 +70,72 @@ export default defineComponent({
         title: string
         platform: string
         viewCount: number
-        /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常 */
+        extractCode?: string | null
+        createdAt?: string
+        updatedAt?: string
         linkStatus?: number
       }>,
       required: true
     },
-    onClick: { type: Function as PropType<(id: string) => void>, default: null }
+    to: {
+      type: String,
+      required: true
+    }
   },
   setup(props) {
-    return () => {
-      const item = props.item
-      const platformClass = PLATFORM_CLASSES[item.platform] || 'share-card__platform--other'
-      const platformLabel = PLATFORM_LABELS[item.platform] || item.platform
-      const isInvalid = item.linkStatus === LINK_STATUS.INVALID
-      const isError = item.linkStatus === LINK_STATUS.ERROR
+    const platformClass = computed(() =>
+      PLATFORM_CLASSES[props.item.platform] || 'share-card--platform-other'
+    )
+    const platformLabel = computed(() =>
+      PLATFORM_LABELS[props.item.platform] || props.item.platform
+    )
+    const linkStatus = computed(() => props.item.linkStatus ?? LINK_STATUS.UNCHECKED)
+    const statusClass = computed(() =>
+      LINK_STATUS_CLASSES[linkStatus.value] || 'share-card__status--unchecked'
+    )
+    const statusLabel = computed(() =>
+      LINK_STATUS_LABELS[linkStatus.value] || '待检测'
+    )
+    const resourceTime = computed(() =>
+      formatResourceTime(props.item.updatedAt || props.item.createdAt)
+    )
 
-      return (
-        <div
-          class={{
-            'share-card': true,
-            'share-card--invalid': isInvalid,
-            'share-card--error': isError
-          }}
-          onClick={() => props.onClick?.(item.id)}
-        >
-          <div class="share-card__cover">
-            <div class="share-card__cover-placeholder">暂无封面</div>
-            <Tag class={`share-card__platform ${platformClass}`}>
-              {platformLabel}
-            </Tag>
-            {isInvalid && (
-              <span class="share-card__link-badge share-card__link-badge--invalid">已失效</span>
-            )}
-            {isError && (
-              <span class="share-card__link-badge share-card__link-badge--error">检测异常</span>
-            )}
+    return () => (
+      <RouterLink
+        class={[
+          'share-card',
+          platformClass.value,
+          {
+            'share-card--invalid': linkStatus.value === LINK_STATUS.INVALID,
+            'share-card--error': linkStatus.value === LINK_STATUS.ERROR
+          }
+        ]}
+        to={props.to}
+        aria-label={`查看资源：${props.item.title}`}
+      >
+        <div class="share-card__cover">
+          <div class="share-card__cover-placeholder" aria-hidden="true">
+            <span class="share-card__cover-platform-name">{platformLabel.value}</span>
+            <span class="share-card__cover-caption">资源链接</span>
           </div>
-          <div class="share-card__body">
-            <h3 class="share-card__title">{item.title}</h3>
-            <div class="share-card__stats">
-              <span>👁 {item.viewCount}</span>
-            </div>
+          <div class="share-card__cover-overlay" aria-hidden="true" />
+          <span class="share-card__platform">{platformLabel.value}</span>
+          <span class={`share-card__status ${statusClass.value}`}>{statusLabel.value}</span>
+        </div>
+        <div class="share-card__content">
+          <h3 class="share-card__title">{props.item.title}</h3>
+          <div class="share-card__meta">
+            <span>{resourceTime.value}</span>
+            <span>{props.item.viewCount} 次浏览</span>
+          </div>
+          <div class="share-card__footer">
+            <span class="share-card__resource-mark">
+              {props.item.extractCode ? '含提取码' : '无需提取码'}
+            </span>
+            <span class="share-card__action">查看详情 <span aria-hidden="true">→</span></span>
           </div>
         </div>
-      )
-    }
+      </RouterLink>
+    )
   }
 })
