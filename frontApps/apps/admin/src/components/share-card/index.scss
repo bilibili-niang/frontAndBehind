@@ -3,16 +3,20 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: minmax(136px, 1fr) auto;
-  min-height: 320px;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
   overflow: hidden;
-  border: 2px solid var(--color-border-base);
+  border: 2px solid color-mix(
+    in srgb,
+    var(--share-card-accent) 58%,
+    var(--ice-color-bg-300)
+  );
   background-color: var(--ice-color-bg-300);
   box-shadow: var(--ui-glass-shadow);
   color: var(--color-text-base);
   text-decoration: none;
   transition-property: transform, box-shadow, border-color;
-  transition-duration: $duration-normal;
+  transition-duration: var(--interaction-transition);
   transition-timing-function: var(--ease-out);
 }
 
@@ -45,9 +49,9 @@
 .share-card:focus-visible {
   transform: translateY(-2px);
   border-color: color-mix(
-          in srgb,
-          var(--share-card-accent) 45%,
-          var(--color-border-base)
+    in srgb,
+    var(--share-card-accent) 62%,
+    var(--ice-color-bg-300)
   );
   box-shadow: var(--ui-glass-shadow-hover);
 }
@@ -102,6 +106,7 @@
 
 .share-card__cover {
   position: relative;
+  aspect-ratio: 16 / 9;
   min-height: 0;
   overflow: hidden;
   background-color: color-mix(
@@ -116,10 +121,12 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scale(1.001);
-  transition: transform $duration-normal var(--ease-out),
-  filter $duration-normal var(--ease-out);
+  object-fit: contain;
+  background-color: var(--ice-color-bg-200);
+  transform: scale(1);
+  transform-origin: center center;
+  will-change: transform, filter;
+  transition: transform var(--interaction-transition) var(--ease-out), filter var(--interaction-transition) var(--ease-out);
 }
 
 .share-card__poster--failed {
@@ -146,10 +153,10 @@
   );
 }
 
-.share-card:hover .share-card__poster,
-.share-card:focus-visible .share-card__poster {
-  filter: saturate(1.08) contrast(1.04);
+.share-card:hover .share-card__cover > .share-card__poster,
+.share-card:focus-visible .share-card__cover > .share-card__poster {
   transform: scale(1.06);
+  filter: saturate(1.08) contrast(1.04);
 }
 
 .share-card__cover-overlay {
@@ -172,9 +179,9 @@
 
 .share-card__content {
   display: grid;
-  grid-template-rows: auto minmax(44px, auto) auto auto;
+  grid-template-rows: auto minmax(36px, auto) auto auto;
   gap: var(--ice-spacing-sm);
-  padding: var(--ice-spacing-md) var(--ice-spacing-lg) var(--ice-spacing-lg);
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md) var(--ice-spacing-md);
   background-color: var(--ice-color-bg-300);
   border-top: 3px dotted var(--color-border-split);
 }
@@ -289,12 +296,11 @@
 
 @media (max-width: 640px) {
   .share-card {
-    min-height: 282px;
-    grid-template-rows: minmax(118px, 1fr) auto;
+    grid-template-rows: auto 1fr;
   }
 
   .share-card__content {
-    padding: var(--ice-spacing-md);
+    padding: var(--ice-spacing-sm) var(--ice-spacing-md);
   }
 }
 

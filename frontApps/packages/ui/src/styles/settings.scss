@@ -91,6 +91,8 @@ $prefix: 'ice';
   /* 间距单位（css-variable-reference skill P1） */
   --spacing: 0.25rem;
   --spacing-md: 0.75rem;
+  --page-header-offset: clamp(3.5rem, 6vw, 5rem);
+  --interaction-transition: 220ms;
 
   /* 标准组件高度（输入框/选择器/按钮等） */
   --ui-component-height: 36px;
