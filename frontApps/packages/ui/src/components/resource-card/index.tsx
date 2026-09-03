@@ -173,10 +173,12 @@ export default defineComponent({
 
     const handleMouseLeave = () => {
       isHovering.value = false;
-      mouseLeaveDelay.value = setTimeout(() => {
-        mouseX.value = 0;
-        mouseY.value = 0;
-      }, 1000);
+      if (mouseLeaveDelay.value) {
+        clearTimeout(mouseLeaveDelay.value);
+        mouseLeaveDelay.value = null;
+      }
+      mouseX.value = 0;
+      mouseY.value = 0;
     };
 
     onMounted(() => {
