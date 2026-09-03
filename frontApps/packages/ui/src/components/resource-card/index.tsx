@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, onUnmounted, ref, type PropType } from "vue";
+import { computed, defineComponent, ref, type PropType } from "vue";
 import { RouterLink } from "vue-router";
 import "./index.scss";
 
@@ -90,12 +90,7 @@ export default defineComponent({
   },
   setup(props) {
     const cardRef = ref<HTMLDivElement | null>(null);
-    const width = ref(0);
-    const height = ref(0);
-    const mouseX = ref(0);
-    const mouseY = ref(0);
     const isHovering = ref(false);
-    const mouseLeaveDelay = ref<ReturnType<typeof setTimeout> | null>(null);
 
     const platformClass = computed(
       () =>
@@ -123,32 +118,6 @@ export default defineComponent({
       return posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : null;
     });
 
-    const mousePX = computed(() => {
-      if (width.value === 0) return 0;
-      return mouseX.value / (width.value / 2);
-    });
-
-    const mousePY = computed(() => {
-      if (height.value === 0) return 0;
-      return mouseY.value / (height.value / 2);
-    });
-
-    const cardStyle = computed(() => {
-      const rY = mousePX.value * 30;
-      const rX = mousePY.value * -30;
-      return {
-        transform: `rotateY(${rY}deg) rotateX(${rX}deg)`,
-      };
-    });
-
-    const cardBgTransform = computed(() => {
-      const tX = mousePX.value * -40;
-      const tY = mousePY.value * -40;
-      return {
-        transform: `translateX(${tX}px) translateY(${tY}px)`,
-      };
-    });
-
     const cardBgImage = computed(() => {
       if (!posterUrl.value) return {};
       return {
@@ -156,43 +125,72 @@ export default defineComponent({
       };
     });
 
-    const handleMouseMove = (event: MouseEvent) => {
-      if (!cardRef.value) return;
-      const rect = cardRef.value.getBoundingClientRect();
-      mouseX.value = event.clientX - rect.left - width.value / 2;
-      mouseY.value = event.clientY - rect.top - height.value / 2;
+    let rectCache: {
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    } | null = null;
+
+    const applyTransform = (
+      style: CSSStyleDeclaration,
+      px: number,
+      py: number,
+    ) => {
+      style.setProperty("--ry", `${px * 10}deg`);
+      style.setProperty("--rx", `${py * -10}deg`);
+      style.setProperty("--bgx", `${px * -16}px`);
+      style.setProperty("--bgy", `${py * -16}px`);
     };
 
-    const handleMouseEnter = () => {
+    const handleMouseEnter = (event: MouseEvent) => {
       isHovering.value = true;
-      if (mouseLeaveDelay.value) {
-        clearTimeout(mouseLeaveDelay.value);
-        mouseLeaveDelay.value = null;
-      }
+      if (!cardRef.value) return;
+      // rect 在进入时缓存一次，mousemove 内零布局读取
+      rectCache = cardRef.value.getBoundingClientRect();
+      cardRef.value.classList.remove("is-returning");
+      // 立即以进入点更新一次，避免从旧位置跳变
+      const px = (event.clientX - rectCache.left - rectCache.width / 2) / (rectCache.width / 2);
+      const py = (event.clientY - rectCache.top - rectCache.height / 2) / (rectCache.height / 2);
+      applyTransform(
+        cardRef.value.style,
+        Math.max(-1, Math.min(1, px)),
+        Math.max(-1, Math.min(1, py)),
+      );
+    };
+
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!cardRef.value || !rectCache) return;
+      const px =
+        (event.clientX - rectCache.left - rectCache.width / 2) /
+        (rectCache.width / 2);
+      const py =
+        (event.clientY - rectCache.top - rectCache.height / 2) /
+        (rectCache.height / 2);
+      applyTransform(
+        cardRef.value.style,
+        Math.max(-1, Math.min(1, px)),
+        Math.max(-1, Math.min(1, py)),
+      );
     };
 
     const handleMouseLeave = () => {
       isHovering.value = false;
-      if (mouseLeaveDelay.value) {
-        clearTimeout(mouseLeaveDelay.value);
-        mouseLeaveDelay.value = null;
-      }
-      mouseX.value = 0;
-      mouseY.value = 0;
+      rectCache = null;
+      if (!cardRef.value) return;
+      const card = cardRef.value;
+      card.classList.add("is-returning");
+      card.style.setProperty("--ry", "0deg");
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--bgx", "0px");
+      card.style.setProperty("--bgy", "0px");
+      const cleanup = (e: TransitionEvent) => {
+        if (e.propertyName !== "transform") return;
+        card.classList.remove("is-returning");
+        card.removeEventListener("transitionend", cleanup);
+      };
+      card.addEventListener("transitionend", cleanup);
     };
-
-    onMounted(() => {
-      if (cardRef.value) {
-        width.value = cardRef.value.offsetWidth;
-        height.value = cardRef.value.offsetHeight;
-      }
-    });
-
-    onUnmounted(() => {
-      if (mouseLeaveDelay.value) {
-        clearTimeout(mouseLeaveDelay.value);
-      }
-    });
 
     return () => (
       <RouterLink
@@ -210,39 +208,38 @@ export default defineComponent({
         onMouseenter={handleMouseEnter}
         onMouseleave={handleMouseLeave}
       >
-        <div
-          ref={cardRef}
-          class="card"
-          style={cardStyle.value}
-        >
+        <div ref={cardRef} class="card">
           <div
             class={["card-bg", { "card-bg--no-image": !posterUrl.value }]}
-            style={[cardBgTransform.value, cardBgImage.value]}
+            style={cardBgImage.value}
           />
           <div class="card-info">
-            <div class="card-info-badges">
+            <div class="card-info-head">
               <span
                 class={[
                   "resource-card__status",
                   "resource-card__tag",
+                  "card-info-status",
                   statusClass.value,
                 ]}
               >
                 {statusLabel.value}
               </span>
-              <span class="resource-card__platform resource-card__tag">
+              <span class="resource-card__platform resource-card__tag card-info-platform">
                 {platformLabel.value}
               </span>
             </div>
             <h3 class="card-info-title">{props.item.title}</h3>
-            <div class="card-info-meta">
-              <span>{resourceTime.value}</span>
-              <span>{props.item.viewCount} 次浏览</span>
-            </div>
-            <div class="card-info-footer">
-              <span class="card-info-action">
-                查看详情 <span aria-hidden="true">→</span>
-              </span>
+            <div class="card-info-secondary">
+              <div class="card-info-meta">
+                <span>{resourceTime.value}</span>
+                <span>{props.item.viewCount} 次浏览</span>
+              </div>
+              <div class="card-info-footer">
+                <span class="card-info-action">
+                  查看详情 <span aria-hidden="true">→</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>

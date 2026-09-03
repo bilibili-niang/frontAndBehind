@@ -19,11 +19,11 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
 
   &:hover {
     .card-bg {
-      transition: 0.6s $hoverEasing, opacity 5s $hoverEasing;
+      transition: transform 0.15s ease-out, opacity 0.5s ease;
       opacity: 0.8;
     }
     .card {
-      transition: 0.6s $hoverEasing, box-shadow 2s $hoverEasing;
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
       box-shadow:
         color-mix(in srgb, var(--color-white) 20%, transparent) 0 0 40px 5px,
         var(--color-white) 0 0 0 1px,
@@ -68,8 +68,14 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
     rgba(black, 0.66) 0 30px 60px 0,
     inset var(--ice-color-bg-200) 0 0 0 5px,
     inset rgba(var(--color-white-rgb), 0.5) 0 0 0 6px;
-  transition: 1s $returnEasing;
+  // transform 无 transition：倾斜即时跟手；回弹由 .is-returning 临时接管
   transform-style: preserve-3d;
+  transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  will-change: transform;
+}
+
+.card.is-returning {
+  transition: transform 0.4s $returnEasing;
 }
 
 // ========== 背景层 ==========
@@ -85,24 +91,31 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   background-position: center;
   background-size: cover;
   opacity: 0.5;
-  transition: 1s $returnEasing, opacity 5s 1s $returnEasing;
+  transition: opacity 0.5s ease;
   pointer-events: none;
   z-index: 0;
+  // transform 无 transition：视差即时跟手；回弹由 .is-returning 临时接管
+  transform: translateX(var(--bgx, 0px)) translateY(var(--bgy, 0px));
+  will-change: transform;
+}
 
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 12px,
-      color-mix(in srgb, var(--resource-accent) 8%, transparent) 12px,
-      color-mix(in srgb, var(--resource-accent) 8%, transparent) 24px
-    );
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
+.card.is-returning .card-bg {
+  transition: transform 0.4s $returnEasing;
+}
+
+.card-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 12px,
+    color-mix(in srgb, var(--resource-accent) 8%, transparent) 12px,
+    color-mix(in srgb, var(--resource-accent) 8%, transparent) 24px
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
 .card-bg--no-image::after {
@@ -117,12 +130,14 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   left: 0;
   right: 0;
   z-index: 1;
+  display: grid;
+  gap: var(--ice-spacing-xs);
   padding: var(--ice-spacing-md);
   color: var(--color-white);
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.25) 60%,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.42) 55%,
     transparent 100%
   );
   transform: translateY(0);
@@ -134,16 +149,56 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   }
 }
 
+.card-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ice-spacing-xs);
+}
+
+.card-info-platform {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .card-info-title {
   margin: 0;
-  font-family: var(--font-family);
+  overflow: hidden;
   font-size: var(--text-base);
   font-weight: var(--font-weight-bold);
   line-height: var(--text-base--line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: font-size 0.3s ease;
 }
 
-.card-info-meta {
+.card-info-secondary {
+  display: grid;
+  gap: var(--ice-spacing-sm);
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(4px);
+  transition: max-height 0.3s ease, opacity 0.3s ease,
+    margin-top 0.3s ease, transform 0.3s ease;
+}
+
+.card-wrap:hover .card-info-secondary {
+  max-height: 140px;
+  margin-top: var(--ice-spacing-sm);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card-wrap:hover .card-info-title {
+  font-size: var(--text-sm);
+}
+
+// meta/footer 属于 secondary 展开区，行间留出呼吸感
+.card-info-meta,
+.card-info-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -151,18 +206,13 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   color: var(--color-white);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  opacity: 0.9;
+  opacity: 0.92;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  margin-top: var(--ice-spacing-xs);
 }
 
 .card-info-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: var(--ice-spacing-xs);
-  margin-top: var(--ice-spacing-xs);
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  padding-top: var(--ice-spacing-sm);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .card-info-action {
