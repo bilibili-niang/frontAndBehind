@@ -213,9 +213,14 @@
   max-height: min(60vh, calc(var(--spacing) * 120));
   overflow: auto;
   scrollbar-width: none;
-  border: 2px dashed var(--share-detail-accent);
+  border: 2px dashed var(--color-6);
   border-radius: var(--radius-sm);
   background: var(--share-detail-paper-alt);
+  transition: border-color var(--interaction-transition) var(--ease-out);
+}
+
+.share-detail__tree-scroll:hover {
+  border-color: var(--color-6);
 }
 
 .share-detail__tree-scroll::-webkit-scrollbar {
