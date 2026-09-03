@@ -1,5 +1,6 @@
 import { computed, defineComponent, PropType } from "vue";
 import { RouterLink } from "vue-router";
+import { Tag } from "@pkg/ui";
 import "./index.scss";
 
 const PLATFORM_CLASSES: Record<string, string> = {
@@ -142,7 +143,7 @@ export default defineComponent({
                   );
                 }}
               />
-              <div
+              {/*<div
                 class="share-card__cover-placeholder share-card__cover-placeholder--fallback"
                 aria-hidden="true"
               >
@@ -150,37 +151,26 @@ export default defineComponent({
                   {platformLabel.value}
                 </span>
                 <span class="share-card__cover-caption">资源链接</span>
-              </div>
+              </div>*/}
             </>
           ) : (
-            <div class="share-card__cover-placeholder" aria-hidden="true">
-              <span class="share-card__cover-platform-name">
-                {platformLabel.value}
-              </span>
-              <span class="share-card__cover-caption">资源链接</span>
-            </div>
+            <div class="share-card__cover-placeholder" aria-hidden="true" />
           )}
           <div class="share-card__cover-overlay" aria-hidden="true" />
-          <span class="share-card__platform">{platformLabel.value}</span>
-          <span class={`share-card__status ${statusClass.value}`}>
-            {statusLabel.value}
-          </span>
-          {posterUrl.value && (
-            <span class="share-card__poster-caption">
-              {platformLabel.value} · 影视海报
-            </span>
-          )}
         </div>
         <div class="share-card__content">
+          <div class="share-card__badges">
+            <Tag class={`share-card__status ${statusClass.value}`}>
+              {statusLabel.value}
+            </Tag>
+            <Tag class="share-card__platform">{platformLabel.value}</Tag>
+          </div>
           <h3 class="share-card__title">{props.item.title}</h3>
           <div class="share-card__meta">
             <span>{resourceTime.value}</span>
             <span>{props.item.viewCount} 次浏览</span>
           </div>
           <div class="share-card__footer">
-            <span class="share-card__resource-mark">
-              {props.item.extractCode ? "含提取码" : "无需提取码"}
-            </span>
             <span class="share-card__action">
               查看详情 <span aria-hidden="true">→</span>
             </span>
