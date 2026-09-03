@@ -1,0 +1,47 @@
+.admin-share-list {
+  .st-filter-item {
+    min-width: 150px;
+  }
+
+  .st-filter-item:first-child {
+    min-width: 220px;
+  }
+}
+
+.admin-share-detail {
+  display: grid;
+  gap: 16px;
+  max-height: 65vh;
+  overflow-y: auto;
+
+  &__section {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-md);
+  }
+
+  &__section h4 {
+    margin: 0 0 4px;
+    color: var(--color-text-base);
+    font-weight: 600;
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    line-height: 1.6;
+  }
+
+  &__label {
+    color: var(--color-text-secondary);
+  }
+
+  &__value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--color-text-base);
+  }
+}
