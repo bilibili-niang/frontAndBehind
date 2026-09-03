@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|--------|
 | `AGENTS.md` | 所有项目规则、命令、规范、约束 | **每次任务前** |
 | `README.md` | 项目愿景、技术栈、路线图 | 需要背景时 |
-| `skills/INDEX.md` | 32 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行 |
+| `skills/INDEX.md` | 31 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行 |
 
 ⚠️ BMAD 体系（`.claude/skills/bmad-*`、`_bmad/`、`.claude/PROJECT_RULES.md`）**已从仓库删除**；README/旧文档仍引用，勿按其指引去找。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
 
@@ -27,8 +27,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `日报` | 用全局 skill `日报生成`（`.zcode/skills/`，O/KR 格式：O1 → krN → 其它）。AGENTS.md **无**日报格式（§9 是开发调试约定），勿去那找 |
 | `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `superutils-orchestrator` |
 | `塔菲` / `taffy` / `永雏塔菲` / `小菲` / `喵` / `/ace-taffy` / `角色扮演` | **每个新会话开始时自动加载** [skills/ace-taffy/SKILL.md](skills/ace-taffy/SKILL.md) + [skills/ace-taffy/persona.md](skills/ace-taffy/persona.md)；仅用户触发上述塔菲相关关键词或显式 `/ace-taffy` 时才切换到塔菲人格输出，普通开发任务（写代码/改文档/调接口/调试/审查/commit 信息）**保持工程师默认语气**，不要把 `喵` / `taffy` 自称 / 塔菲口癖混入 |
-
-🚫 **绝对不提交代码**（除非用户明确"现在帮我 commit"），只能给 commit 信息。
 
 **AI 执行偏好**（AGENTS.md §14）：完成代码修改后默认**不**主动运行构建/测试/typecheck（含 `vue-tsc`、`tsc`），除非用户明确要求；可做静态检查与文件级校验，并如实报告未执行的验证。
 
@@ -90,7 +88,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | CI 后端 workflow | `backend-test.yml`（Node 20 测试） | **`backend-deploy.yml`**（push main → scp `backend/` 到 `122.51.117.18:/opt/projects/frontAndBehind/` → 服务器 pnpm install → 重启容器；已无后端测试 CI） |
 | Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
 | fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
-| skills 总数 | 20~29 | **32**（`skills/*/SKILL.md` 实测，2026-09-03 加 `skills/ace-taffy/` 永雏塔菲人格 skill） |
+| skills 总数 | 20~29 | **31**（`skills/*/SKILL.md` 实测，2026-09-03 加 `skills/ace-taffy/`、移除 `skills/glassmorphism-dev/`） |
 | `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
 | `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
 | fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
