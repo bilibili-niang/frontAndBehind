@@ -6,7 +6,7 @@
  */
 
 import { defineComponent } from 'vue'
-import { Button, Tag, Spin, message } from '@pkg/ui'
+import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
 import { adminGetShareDetail, adminRemoveShare, adminRestoreShare, adminLinkCheck, type ShareItem } from '@/api/share'
@@ -38,6 +38,19 @@ const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
   [LINK_STATUS.VALID]: { label: '有效', color: 'green' },
   [LINK_STATUS.INVALID]: { label: '失效', color: 'red' },
   [LINK_STATUS.ERROR]: { label: '异常', color: 'orange' }
+}
+
+const PLATFORM_LABEL: Record<string, string> = {
+  ALIYUN: '阿里云盘',
+  QUARK: '夸克',
+  BAIDU: '百度网盘',
+  XUNLEI: '迅雷',
+  PAN_115: '115',
+  LANZOU: '蓝奏云',
+  PAN_123: '123 盘',
+  ONEDRIVE: 'OneDrive',
+  GOOGLE: 'GDrive',
+  OTHER: '其他'
 }
 
 export default defineComponent({
@@ -74,39 +87,66 @@ export default defineComponent({
             <span class="admin-share-detail__value">{value || '-'}</span>
           </div>
         )
+        const tmdb = detail.tmdbMeta
         modal = useModal({
           title: '资源详情',
           width: 760,
           rootClassName: 'admin-share-detail-modal',
           content: () => (
-            <Spin>
-              <div class="admin-share-detail">
+            <div class="admin-share-detail">
                 <section class="admin-share-detail__section">
                   <h4>基础信息</h4>
                   {renderItem('标题', detail.title)}
-                  {renderItem('平台', detail.platform)}
-                  {renderItem('分类', store.categories.find((item: any) => item.id === detail.categoryId)?.name)}
-                  {renderItem('来源类型', SOURCE_TYPE_LABEL[detail.sourceType]?.label || detail.sourceType)}
-                  {renderItem('浏览次数', detail.viewCount)}
-                  {renderItem('发布时间', detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-')}
-                </section>
+                  {renderItem('平台', PLATFORM_LABEL[detail.platform] || detail.platform)}
+                {renderItem('分类', store.categories.find((item: any) => item.id === detail.categoryId)?.name)}
+                {renderItem('来源类型', SOURCE_TYPE_LABEL[detail.sourceType]?.label || detail.sourceType)}
+                {renderItem('浏览次数', detail.viewCount)}
+                {renderItem('发布时间', detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-')}
+              </section>
+              <section class="admin-share-detail__section">
+                <h4>链接信息</h4>
+                {renderItem('网盘地址', detail.url)}
+                {renderItem('提取码', detail.extractCode)}
+                {renderItem('链接状态', LINK_STATUS_LABEL[detail.linkStatus]?.label)}
+                {renderItem('检测时间', detail.linkCheckedAt ? new Date(detail.linkCheckedAt).toLocaleString() : '-')}
+                {renderItem('检测原因', detail.linkCheckReason)}
+              </section>
+              {tmdb && (
                 <section class="admin-share-detail__section">
-                  <h4>链接信息</h4>
-                  {renderItem('网盘地址', detail.url)}
-                  {renderItem('提取码', detail.extractCode)}
-                  {renderItem('链接状态', LINK_STATUS_LABEL[detail.linkStatus]?.label)}
-                  {renderItem('检测时间', detail.linkCheckedAt ? new Date(detail.linkCheckedAt).toLocaleString() : '-')}
-                  {renderItem('检测原因', detail.linkCheckReason)}
+                  <h4>影视信息（TMDB）</h4>
+                  {renderItem('标题', tmdb.title)}
+                  {renderItem('原始标题', tmdb.originalTitle)}
+                  {renderItem('类型', tmdb.mediaType === 'tv' ? '剧集' : '电影')}
+                  {renderItem('年份', tmdb.year)}
+                  {renderItem('上映日期', tmdb.releaseDate)}
+                  {renderItem('评分', tmdb.voteAverage)}
+                  {renderItem(
+                    '类型标签',
+                    Array.isArray(tmdb.genres) && tmdb.genres.length > 0 ? tmdb.genres.join(' / ') : ''
+                  )}
+                  {renderItem('剧情简介', tmdb.overview)}
+                  {renderItem(
+                    '海报',
+                    tmdb.posterPath ? (
+                      <img
+                        class="admin-share-detail__poster"
+                        src={`https://image.tmdb.org/t/p/w185${tmdb.posterPath}`}
+                        alt={`${tmdb.title} 海报`}
+                      />
+                    ) : ''
+                  )}
+                  {renderItem('TMDB ID', tmdb.tmdbId)}
+                  {renderItem('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
                 </section>
-                <section class="admin-share-detail__section">
-                  <h4>爬取来源</h4>
-                  {renderItem('搜索关键词', detail.searchQuery)}
-                  {renderItem('来源地址', detail.source)}
-                  {renderItem('关联任务', detail.taskId)}
-                  {renderItem('URL Hash', detail.urlHash)}
-                </section>
-              </div>
-            </Spin>
+              )}
+              <section class="admin-share-detail__section">
+                <h4>爬取来源</h4>
+                {renderItem('搜索关键词', detail.searchQuery)}
+                {renderItem('来源地址', detail.source)}
+                {renderItem('关联任务', detail.taskId)}
+                {renderItem('URL Hash', detail.urlHash)}
+              </section>
+            </div>
           ),
           actions: () => <Button onClick={() => modal?.close?.()}>关闭</Button>
         })
@@ -227,9 +267,13 @@ export default defineComponent({
         current: params.current,
         size: params.size,
         keyword: params.keyword,
-        platform: params.platform,
-        status: params.status !== undefined ? Number(params.status) : undefined,
-        linkStatus: params.linkStatus !== undefined ? Number(params.linkStatus) : undefined,
+        platform: params.platform || undefined,
+        status: params.status !== undefined && params.status !== null && params.status !== ''
+          ? Number(params.status)
+          : undefined,
+        linkStatus: params.linkStatus !== undefined && params.linkStatus !== null && params.linkStatus !== ''
+          ? Number(params.linkStatus)
+          : undefined,
         sourceType: params.sourceType || undefined
       }),
       table: {
@@ -239,7 +283,9 @@ export default defineComponent({
             dataIndex: 'platform',
             title: '平台',
             width: 100,
-            customRender: ({ text }: any) => <Tag color="blue">{text}</Tag>
+            customRender: ({ text }: any) => (
+              <Tag color="blue">{PLATFORM_LABEL[text as string] || text || '-'}</Tag>
+            )
           },
           {
             dataIndex: 'categoryId',
