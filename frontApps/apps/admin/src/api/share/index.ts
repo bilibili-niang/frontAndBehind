@@ -6,122 +6,192 @@
  * 首次在 share 模块落地 reqResolve + reqToast（CLAUDE.md §8.3 缺口）
  */
 
-import { reqResolve } from '@pkg/utils'
-import request from '@/api/request'
-import type { RequestPagination, ResponseBody, PaginationData } from '@/api/request'
+import { reqResolve } from "@pkg/utils";
+import request from "@/api/request";
+import type {
+  RequestPagination,
+  ResponseBody,
+  PaginationData,
+} from "@/api/request";
 
 // ============ 类型定义 ============
 
+export interface FileTreeNode {
+  name: string;
+  type: "dir" | "file";
+  size?: number;
+  children?: FileTreeNode[];
+}
+
+export interface FileTreeData {
+  version: number;
+  tree: FileTreeNode | null;
+  fileCount: number | null;
+  totalSize: number | null;
+  probedAt: string;
+  truncated: boolean;
+}
+
+export interface TmdbMeta {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  originalTitle: string | null;
+  releaseDate: string | null;
+  year: number | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  overview: string;
+  voteAverage: number | null;
+  genres: string[];
+  notFound?: boolean;
+  retrievedAt: string;
+}
+
 export interface ShareItem {
-  id: string
-  userId: string
-  title: string
-  url: string
-  platform: string
-  categoryId: string
-  extractCode: string | null
-  status: number
-  viewCount: number
-  createdAt: string
-  updatedAt: string
+  id: string;
+  userId: string;
+  title: string;
+  url: string;
+  platform: string;
+  categoryId: string;
+  extractCode: string | null;
+  status: number;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
   /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常 */
-  linkStatus: number
+  linkStatus: number;
   /** 最后一次复检时间 */
-  linkCheckedAt: string | null
+  linkCheckedAt: string | null;
   /** 判定依据原文（仅管理端可见） */
-  linkCheckReason: string | null
-  sourceType: 'manual' | 'crawl'
-  taskId: string | null
-  searchQuery: string | null
-  source: string | null
-  fileTree: Record<string, unknown> | null
+  linkCheckReason: string | null;
+  sourceType: "manual" | "crawl";
+  taskId: string | null;
+  searchQuery: string | null;
+  source: string | null;
+  fileTree: FileTreeData | null;
+  tmdbMeta: TmdbMeta | null;
 }
 
 export interface ShareCategory {
-  id: string
-  name: string
-  slug: string
-  icon: string
-  order: number
-  description: string | null
+  id: string;
+  name: string;
+  slug: string;
+  icon: string;
+  order: number;
+  description: string | null;
 }
 
 export interface ListParams extends Partial<RequestPagination> {
-  keyword?: string
-  categoryId?: string
-  platform?: string
-  status?: number
-  linkStatus?: number
-  sourceType?: 'all' | 'manual' | 'crawl'
+  keyword?: string;
+  categoryId?: string;
+  platform?: string;
+  status?: number;
+  linkStatus?: number;
+  sourceType?: "all" | "manual" | "crawl";
 }
 
 // ============ C 端公开 API ============
 
-export const listShares = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/api/share/list', { params })).reqToast({ showSuccess: false })
+export const listShares = (
+  params: ListParams,
+): ResponseBody<PaginationData<ShareItem>> =>
+  reqResolve(request.get("/api/share/list", { params })).reqToast({
+    showSuccess: false,
+  });
 
 export const getShareDetail = (id: string): ResponseBody<ShareItem> =>
-  reqResolve(request.get(`/api/share/detail/${id}`)).reqToast({ showSuccess: false })
+  reqResolve(request.get(`/api/share/detail/${id}`)).reqToast({
+    showSuccess: false,
+  });
 
 // ============ 分类 ============
 
 export const listCategories = (): ResponseBody<ShareCategory[]> =>
-  reqResolve(request.get('/api/share/category/list')).reqToast({ showSuccess: false })
+  reqResolve(request.get("/api/share/category/list")).reqToast({
+    showSuccess: false,
+  });
 
 // ============ 后台管理 API ============
 
-export const adminListShares = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get('/api/admin/share/list', { params })).reqToast({ showSuccess: false })
+export const adminListShares = (
+  params: ListParams,
+): ResponseBody<PaginationData<ShareItem>> =>
+  reqResolve(request.get("/api/admin/share/list", { params })).reqToast({
+    showSuccess: false,
+  });
 
 export const adminGetShareDetail = (id: string): ResponseBody<ShareItem> =>
-  reqResolve(request.get(`/api/admin/share/detail/${id}`)).reqToast({ showSuccess: false })
+  reqResolve(request.get(`/api/admin/share/detail/${id}`)).reqToast({
+    showSuccess: false,
+  });
 
 export const adminRemoveShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/api/admin/share/remove/${id}`)).reqToast({ successMsg: '已强制删除' })
+  reqResolve(request.delete(`/api/admin/share/remove/${id}`)).reqToast({
+    successMsg: "已强制删除",
+  });
 
 export const adminRestoreShare = (id: string): ResponseBody<any> =>
-  reqResolve(request.post(`/api/admin/share/restore/${id}`)).reqToast({ successMsg: '已恢复' })
+  reqResolve(request.post(`/api/admin/share/restore/${id}`)).reqToast({
+    successMsg: "已恢复",
+  });
 
-export const adminCreateCategory = (data: Partial<ShareCategory>): ResponseBody<ShareCategory> =>
-  reqResolve(request.post('/api/admin/share/category/create', data)).reqToast({ successMsg: '创建成功' })
+export const adminCreateCategory = (
+  data: Partial<ShareCategory>,
+): ResponseBody<ShareCategory> =>
+  reqResolve(request.post("/api/admin/share/category/create", data)).reqToast({
+    successMsg: "创建成功",
+  });
 
-export const adminUpdateCategory = (id: string, data: Partial<ShareCategory>): ResponseBody<any> =>
-  reqResolve(request.put(`/api/admin/share/category/update/${id}`, data)).reqToast({ successMsg: '更新成功' })
+export const adminUpdateCategory = (
+  id: string,
+  data: Partial<ShareCategory>,
+): ResponseBody<any> =>
+  reqResolve(
+    request.put(`/api/admin/share/category/update/${id}`, data),
+  ).reqToast({ successMsg: "更新成功" });
 
 export const adminDeleteCategory = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/api/admin/share/category/delete/${id}`)).reqToast({ successMsg: '已删除' })
+  reqResolve(request.delete(`/api/admin/share/category/delete/${id}`)).reqToast(
+    { successMsg: "已删除" },
+  );
 
 // ============ 链接健康检测 API ============
 
 export interface LinkCheckResult {
-  id: string
-  title: string
-  platform: string
-  url: string
-  linkStatus: number
-  reason: string | null
-  shareTitle: string | null
-  elapsedMs: number
+  id: string;
+  title: string;
+  platform: string;
+  url: string;
+  linkStatus: number;
+  reason: string | null;
+  shareTitle: string | null;
+  elapsedMs: number;
 }
 
 export interface LinkCheckResponse {
-  total: number
-  valid: number
-  invalid: number
-  error: number
-  items: LinkCheckResult[]
+  total: number;
+  valid: number;
+  invalid: number;
+  error: number;
+  items: LinkCheckResult[];
 }
 
-export type LinkCheckScope = 'pending' | 'all'
+export type LinkCheckScope = "pending" | "all";
 
 export interface LinkCheckParams {
   /** 精确指定资源 ID 列表（优先于 scope） */
-  ids?: string[]
+  ids?: string[];
   /** 检测范围：pending=未检测+异常重试（默认），all=全量复检 */
-  scope?: LinkCheckScope
+  scope?: LinkCheckScope;
   /** 单次上限 1-50，默认 20 */
-  limit?: number
+  limit?: number;
 }
 
-export const adminLinkCheck = (data: LinkCheckParams): ResponseBody<LinkCheckResponse> =>
-  reqResolve(request.post('/api/share/link-check', data)).reqToast({ successMsg: '检测完成' })
+export const adminLinkCheck = (
+  data: LinkCheckParams,
+): ResponseBody<LinkCheckResponse> =>
+  reqResolve(request.post("/api/share/link-check", data)).reqToast({
+    successMsg: "检测完成",
+  });

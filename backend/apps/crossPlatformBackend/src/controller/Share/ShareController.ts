@@ -251,6 +251,70 @@ class ShareController {
     }
   }
 
+  // ========== 后台管理：TMDB 配置（cron_config 单一数据源，明文读写不脱敏） ==========
+
+  /** 读取 TMDB 配置（明文） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/tmdb-config',
+    summary: '读取 TMDB 配置（明文不脱敏；accessToken 主凭据 / apiKey 备用 / fixedIp DNS 污染 workaround）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTmdbConfigGet(ctx: Context) {
+    try {
+      const config = await tmdbMetaService.peekConfig()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取 TMDB 配置成功', data: config })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取 TMDB 配置失败', data: null })
+    }
+  }
+
+  /** 写入 TMDB 配置（整体覆盖，写后清内存缓存即时生效） */
+  @routeConfig({
+    method: 'put',
+    path: '/admin/share/tmdb-config',
+    summary: '写入 TMDB 配置（整体覆盖）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    accessToken: z.string().nonempty(),
+    apiKey: z.string().optional(),
+    fixedIp: z.string().optional()
+  }))
+  async adminTmdbConfigUpdate(ctx: Context) {
+    try {
+      const config = (ctx.parsed?.body as any) ?? {}
+      const saved = await tmdbMetaService.setConfig(config)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'TMDB 配置已保存', data: saved })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '保存 TMDB 配置失败', data: null })
+    }
+  }
+
+  /** TMDB 连通性测试 */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-config/test',
+    summary: 'TMDB 连通性测试（用当前配置请求 /3/configuration）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTmdbConfigTest(ctx: Context) {
+    try {
+      const result = await tmdbMetaService.testConfig()
+      ctx.body = ctxBody({
+        success: result.success,
+        code: result.success ? ResponseCode.OK : ResponseCode.BAD_REQUEST,
+        msg: result.message,
+        data: result
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '测试失败', data: null })
+    }
+  }
+
   // ========== 后台管理：分类 ==========
 
   @routeConfig({
