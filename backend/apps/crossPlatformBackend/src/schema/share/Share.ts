@@ -35,6 +35,8 @@ export interface ShareAttributes {
   source: string | null
   /** 网盘分享内容文件树（crawl 来源探测产物）：{ version, tree, fileCount, totalSize, probedAt } */
   fileTree: FileTreeColumn | null
+  /** TMDB 影视元数据（标题富化产物）：{ tmdbId, mediaType, title, posterPath, ... , retrievedAt } */
+  tmdbMeta: TmdbMetaColumn | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -65,6 +67,38 @@ export interface FileTreeNode {
   /** 文件字节大小；目录无此字段 */
   size?: number
   children?: FileTreeNode[]
+}
+
+/**
+ * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化）
+ * notFound = true 表示查过但无结果，落库防止反复空查；超过 notFoundRetryDays 可重试
+ */
+export interface TmdbMetaColumn {
+  /** TMDB 影片/剧集 id */
+  tmdbId: number
+  /** movie | tv */
+  mediaType: 'movie' | 'tv'
+  /** 中文标题（zh-CN） */
+  title: string
+  originalTitle: string | null
+  /** 上映/首播日期 YYYY-MM-DD */
+  releaseDate: string | null
+  /** 年份（releaseDate 前 4 位，冗余存便于列表展示） */
+  year: number | null
+  /** 海报相对路径（前端拼 https://image.tmdb.org/t/p/w500 前缀） */
+  posterPath: string | null
+  /** 背景图相对路径（w780） */
+  backdropPath: string | null
+  /** 简介（zh-CN，可能为空串） */
+  overview: string
+  /** TMDB 评分 0-10 */
+  voteAverage: number | null
+  /** 类型名数组，如 ['科幻','冒险'] */
+  genres: string[]
+  /** 查询无结果标记（此时仅 retrievedAt 有意义） */
+  notFound?: boolean
+  /** 拉取时间 ISO 字符串 */
+  retrievedAt: string
 }
 
 @Table({
@@ -152,6 +186,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 网盘分享内容文件树（JSON，探测产物，见 FileTreeColumn） */
   @Column({ type: DataType.JSON, allowNull: true })
   declare fileTree: FileTreeColumn | null
+
+  /** TMDB 影视元数据（JSON，标题富化产物，见 TmdbMetaColumn） */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare tmdbMeta: TmdbMetaColumn | null
 
   declare createdAt: Date
   declare updatedAt: Date

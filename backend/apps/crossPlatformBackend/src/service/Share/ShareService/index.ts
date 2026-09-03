@@ -61,6 +61,7 @@ export default class ShareService {
       searchQuery: data.searchQuery,
       source: data.source,
       fileTree: data.fileTree,
+      tmdbMeta: data.tmdbMeta,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt
     }

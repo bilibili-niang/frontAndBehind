@@ -11,6 +11,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
+import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { jwtMust } from '@/middleware'
 import { permissionMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
@@ -61,6 +62,10 @@ class ShareController {
     try {
       const id = ctx.params.id
       const data = await shareService.detail(id)
+      // TMDB 惰性富化：fire-and-forget，不影响响应耗时；内部已吞异常记日志（PanCrawl void 先例）
+      void tmdbMetaService.enrichShareLazy(data as any).catch(err => {
+        detailOnlyLogger.error(`[ShareController.detail] TMDB 惰性富化异常: ${err?.message || err}`)
+      })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取详情成功', data })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取详情失败', data: null })
@@ -95,6 +100,10 @@ class ShareController {
         { where: { id: record.id } }
       )
       const json = record.toJSON()
+      // TMDB 惰性富化：C 端公开页同样触发（fire-and-forget）
+      void tmdbMetaService.enrichShareLazy(json as any).catch(err => {
+        detailOnlyLogger.error(`[ShareController.publicByHash] TMDB 惰性富化异常: ${err?.message || err}`)
+      })
       ctx.body = ctxBody({
         success: true,
         code: ResponseCode.OK,
@@ -110,6 +119,8 @@ class ShareController {
           /** 最后一次复检时间（角标 tooltip 显示检测新鲜度） */
           linkCheckedAt: json.linkCheckedAt ?? null,
           viewCount: (json.viewCount || 0) + 1,
+          /** TMDB 影视元数据（C 端海报墙/影片信息；首次访问可能为 null，下次请求带出） */
+          tmdbMeta: json.tmdbMeta ?? null,
           createdAt: json.createdAt
         }
       })
@@ -159,6 +170,10 @@ class ShareController {
   async adminDetail(ctx: Context) {
     try {
       const data = await shareService.adminDetail(ctx.params.id)
+      // TMDB 惰性富化：后台详情同样触发（fire-and-forget）
+      void tmdbMetaService.enrichShareLazy(data as any).catch(err => {
+        detailOnlyLogger.error(`[ShareController.adminDetail] TMDB 惰性富化异常: ${err?.message || err}`)
+      })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台详情成功', data })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取后台详情失败', data: null })
@@ -196,6 +211,46 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '恢复成功', data: res })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '恢复失败', data: null })
+    }
+  }
+
+  // ========== 后台管理：TMDB 富化 ==========
+
+  /** 后台单条立即富化（同步强制重查） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-enrich/:id',
+    summary: '后台单条 TMDB 立即富化（同步强制重查，返回富化后的 tmdbMeta）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTmdbEnrichOne(ctx: Context) {
+    try {
+      const meta = await tmdbMetaService.enrichShareNow(ctx.params.id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '富化完成', data: meta })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '富化失败', data: null })
+    }
+  }
+
+  /** 后台批量富化（扫 tmdbMeta 为空的记录；notFound 过期重试不在范围，见交接文档 §4 已知限制） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-enrich',
+    summary: '后台批量 TMDB 富化（默认 20 条，上限 100）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(20)
+  }).default({}))
+  async adminTmdbEnrichBatch(ctx: Context) {
+    try {
+      const { limit } = (ctx.parsed?.body as any) ?? { limit: 20 }
+      const report = await tmdbMetaService.batchEnrich(limit)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量富化完成', data: report })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量富化失败', data: null })
     }
   }
 
