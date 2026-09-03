@@ -143,11 +143,12 @@ export class UapiProvider implements PanCrawlSearchProvider {
       const response = await fetchFn(this.baseUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          // uapis 鉴权方式：OAuth Bearer Token（key 走 header；旧 body 方式被识别为访客 40次/天）
+          'Authorization': `Bearer ${this.apiKey}`
         },
         body: JSON.stringify({
           query,
-          key: this.apiKey,
           limit: this.limit,
           page: Math.max(1, page)
         }),
@@ -224,10 +225,12 @@ export class UapiProvider implements PanCrawlSearchProvider {
    */
   private async fetchMarkdown(pageUrl: string): Promise<{ title: string; markdown: string } | null> {
     const fetchFn = this.fetchImpl || fetch
+    // uapis 鉴权：Bearer header（与 searchAggregate 一致）
+    const authHeaders = { 'Authorization': `Bearer ${this.apiKey}` }
     try {
-      // 1. 提交转换任务（参数走 query）
-      const submitUrl = `${this.apiBase}/api/v1/web/tomarkdown/async?url=${encodeURIComponent(pageUrl)}&key=${encodeURIComponent(this.apiKey)}`
-      const submitRes = await fetchFn(submitUrl, { method: 'POST' })
+      // 1. 提交转换任务（参数走 query，key 走 Bearer header）
+      const submitUrl = `${this.apiBase}/api/v1/web/tomarkdown/async?url=${encodeURIComponent(pageUrl)}`
+      const submitRes = await fetchFn(submitUrl, { method: 'POST', headers: authHeaders })
       if (submitRes.status !== 200 && submitRes.status !== 202) {
         detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 提交失败 HTTP ${submitRes.status}: ${pageUrl}`)
         return null
@@ -244,7 +247,8 @@ export class UapiProvider implements PanCrawlSearchProvider {
         await new Promise(resolve => setTimeout(resolve, 2000))
 
         const statusRes = await fetchFn(
-          `${this.apiBase}/api/v1/web/tomarkdown/async/${submitted.task_id}?key=${encodeURIComponent(this.apiKey)}`
+          `${this.apiBase}/api/v1/web/tomarkdown/async/${submitted.task_id}`,
+          { headers: authHeaders }
         )
         if (!statusRes.ok) {
           detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 轮询失败 HTTP ${statusRes.status}: ${submitted.task_id}`)

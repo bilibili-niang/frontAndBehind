@@ -75,6 +75,25 @@ export interface TmdbMetaColumn {
 - 实测（3279 dev）：空配置 GET `{accessToken:''}` → test/富化 400 指引 → PUT（token 244B+apiKey+fixedIp）→ test 1247ms 通 → 单条 force `袒露 2026` → 批量 `{2,1,1,0}` 全绿
 - 规则沉淀：CLAUDE.md §6 新增"❌ 配置读取多级兜底链"行 + memory `config-no-fallback-cron-config`
 
+## 4.3 uapi 鉴权方式修正（2026-09-03 第四轮，**关键 bug**）
+
+**症状**：爬取任务所有走 uapi provider 的搜索全部 429（`code: VISITOR_DAILY_LIMIT_EXCEEDED`，被当访客 40 次/天限流），但实际我们的 key 是合法注册 key。
+
+**根因**：uapis.cn 已升级鉴权方式为 **OAuth Bearer Token**（`Authorization: Bearer <key>`），代码里 [uapiProvider.ts:143-155](backend/apps/crossPlatformBackend/src/service/PanCrawl/search/uapiProvider.ts#L143-L155) 仍走旧 body 方式（`body: { ..., key: apiKey }`）。服务端不认 body key → 当匿名访客 → 命中 40 次/天访客额度。
+
+**实测对比**（脚本裸打同一 key）：
+
+| 鉴权方式 | 响应 |
+|---------|------|
+| body 传 key（旧） | HTTP 429 `VISITOR_DAILY_LIMIT_EXCEEDED`，40次/天 |
+| `Authorization: Bearer <key>`（新） | HTTP 200，25 条结果 |
+
+**修复**：`uapiProvider.ts` 两处都改 Bearer header：
+- `searchAggregate`：`fetch` 加 `headers: { ..., Authorization: \`Bearer ${this.apiKey}\` }`，body 移除 `key` 字段
+- `fetchMarkdown`：`tomarkdown/async`（POST + 轮询 GET）：query 字符串移除 `&key=`，改 header Bearer
+
+**客服"未注册"= 误解**：我们的 key 没问题，是鉴权方式没注册对（uapis 那边服务端代码按 Bearer 解析，找不到 key 就当访客）。改完即生效，无须换 key。
+
 ## 5. 接口接入（✅ 2026-09-03 本次会话已全部完成并实测，见 §5.4 实测记录）
 
 ### 5.1 ShareController 接入惰性富化（✅ 已完成）
