@@ -7,9 +7,23 @@
  *   解压失败，统一 accept-encoding: identity 规避
  * - 阿里分享页为纯前端渲染骨架，Node 侧无法解析，如实返回 ERROR/未知
  * - 风控/安全验证页（如百度安全验证）归 ERROR 而非 INVALID，避免误杀
+ *
+ * 2026-09-03：夸克分支改走 panShareProber.probeShare（内容级探测）：
+ * - 传 extractCode 后"需提取码"分享不再误杀为 INVALID
+ * - 41008（缺提取码）正确判 VALID（分享存在，data 仍带标题/文件数）
+ * - 可选 fetchTree 返回目录树（供 LinkCheck 复检刷新 fileTree）
  */
 
 import { detectPlatform, LINK_STATUS, type LinkStatus } from '@/config/shareEnums'
+import type { FileTreeNode } from '@/schema/share/Share'
+import { probeShare } from './panShareProber'
+
+export interface VerifyPanLinkOptions {
+  /** 提取码（share.extractCode / URL pwd= 捕获值）。夸克传码后可探需码分享的真实内容 */
+  extractCode?: string | null
+  /** 是否顺带抓文件树（仅夸克支持；默认 false 最快路径） */
+  fetchTree?: boolean
+}
 
 const DESKTOP_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
@@ -28,6 +42,14 @@ export interface LinkCheckResult {
   /** 抓取到的 HTML 长度（过小通常意味着纯前端渲染骨架或错误页） */
   htmlLength: number
   elapsedMs: number
+  /** 文件树根节点（fetchTree=true 且平台支持时非空） */
+  tree?: FileTreeNode | null
+  /** 文件+目录总数（平台直出） */
+  fileCount?: number | null
+  /** 全部文件字节总和（树截断时 null） */
+  totalSize?: number | null
+  /** 树是否被深度/条目/预算截断 */
+  truncated?: boolean
 }
 
 interface PlatformRule {
@@ -37,17 +59,14 @@ interface PlatformRule {
   validTexts: string[]
   /** 命中 → 触发风控/安全验证，无法判定 */
   riskTexts: string[]
-  /** 可选 API 探测（HTML 之前优先执行），返回 null 表示探测不可用、回落 HTML */
-  apiVerify?: (url: string) => Promise<Pick<LinkCheckResult, 'linkStatus' | 'reason' | 'title'> | null>
 }
 
-/** 平台规则表：文案匹配基于各网盘分享页公开 HTML，平台改版后可能漂移 */
+/** 平台规则表：文案匹配基于各网盘分享页公开 HTML，平台改版后可能漂移（夸克已走 panShareProber，不走此表） */
 const RULES: Partial<Record<string, PlatformRule>> = {
   QUARK: {
     invalidTexts: ['分享已取消', '分享不存在', '链接已失效', '分享已过期', '审核未通过', '分享链接错误'],
     validTexts: [],
     riskTexts: [],
-    apiVerify: quarkApiVerify,
   },
   BAIDU: {
     invalidTexts: [
@@ -117,80 +136,55 @@ function extractTitle(html: string): string | null {
   return m ? m[1].trim() : null
 }
 
-// ---------- 夸克 API 探测（网页端公开接口，无需登录） ----------
-
-async function quarkApiVerify(url: string): Promise<Pick<LinkCheckResult, 'linkStatus' | 'reason' | 'title'> | null> {
-  const pwdId = url.match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
-  if (!pwdId) return null
-  try {
-    const tokenRes = await fetchWithTimeout(
-      'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', referer: 'https://pan.quark.cn/' },
-        body: JSON.stringify({ pwd_id: pwdId, passcode: '' }),
-      },
-    )
-    const tokenJson: any = await tokenRes.json()
-    if (tokenJson?.code !== 0) {
-      return { linkStatus: LINK_STATUS.INVALID, reason: `夸克接口: ${tokenJson?.message || `错误码 ${tokenJson?.code}`}`, title: null }
-    }
-    // token 通过说明分享存在；detail 为 GET（POST 会 405），_fetch_share=1 才返回 share 元信息
-    const stoken: string = tokenJson.data?.stoken || ''
-    let title: string | null = null
-    try {
-      const detailUrl = new URL('https://drive-pc.quark.cn/1/clouddrive/share/sharepage/detail')
-      detailUrl.searchParams.set('pr', 'ucpro')
-      detailUrl.searchParams.set('fr', 'pc')
-      detailUrl.searchParams.set('pwd_id', pwdId)
-      detailUrl.searchParams.set('stoken', stoken)
-      detailUrl.searchParams.set('pdir_fid', '0')
-      detailUrl.searchParams.set('_page', '1')
-      detailUrl.searchParams.set('_size', '5')
-      detailUrl.searchParams.set('_fetch_banner', '0')
-      detailUrl.searchParams.set('_fetch_share', '1')
-      detailUrl.searchParams.set('_fetch_total', '1')
-      detailUrl.searchParams.set('_sort', 'file_type:asc,file_name:asc')
-      const detailRes = await fetchWithTimeout(detailUrl.toString(), {
-        headers: { referer: 'https://pan.quark.cn/' },
-      })
-      const detailJson: any = await detailRes.json()
-      title = detailJson?.data?.share?.title || null
-      const fileNames: string[] = (detailJson?.data?.list || []).map((f: any) => f.file_name).filter(Boolean)
-      if (!title && fileNames.length) title = fileNames.slice(0, 3).join(' / ')
-    } catch {
-      // detail 失败不影响"分享存在"的判定
-    }
-    return { linkStatus: LINK_STATUS.VALID, reason: '夸克接口返回 stoken，分享存在', title }
-  } catch {
-    return null // 网络不通等，回落 HTML 检测
-  }
-}
-
 // ---------- 主判定流程 ----------
 
 function matchFirst(text: string, keywords: string[]): string | null {
   return keywords.find(k => text.includes(k)) || null
 }
 
-export async function verifyPanLink(url: string): Promise<LinkCheckResult> {
+export async function verifyPanLink(url: string, options: VerifyPanLinkOptions = {}): Promise<LinkCheckResult> {
   const startedAt = Date.now()
   const platform = detectPlatform(url)
+
+  // 0. 夸克/阿里：内容级探测（错误码更细 + 提取码支持 + 修误杀 + 可选树），
+  //    probeShare 不抛错即有结论；网络异常按 ERROR（绝不误判 INVALID）
+  if (platform === 'QUARK' || platform === 'ALIYUN') {
+    try {
+      const probed = await probeShare(url, { extractCode: options.extractCode, fetchTree: options.fetchTree ?? false })
+      if (probed) {
+        return {
+          linkStatus: probed.linkStatus,
+          reason: probed.reason,
+          title: probed.title,
+          httpStatus: null,
+          finalUrl: null,
+          htmlLength: 0,
+          elapsedMs: probed.elapsedMs,
+          tree: probed.tree,
+          fileCount: probed.fileCount,
+          totalSize: probed.totalSize,
+          truncated: probed.truncated,
+        }
+      }
+    } catch (err: any) {
+      return {
+        linkStatus: LINK_STATUS.ERROR,
+        reason: `夸克探测异常: ${err?.message || err}`,
+        title: null,
+        httpStatus: null,
+        finalUrl: null,
+        htmlLength: 0,
+        elapsedMs: Date.now() - startedAt,
+      }
+    }
+  }
+
   const rule = RULES[platform]
   const base = {
     title: null as string | null,
     httpStatus: null as number | null,
     finalUrl: null as string | null,
     htmlLength: 0
-  }
-
-  // 1. 平台专属 API 探测（目前仅夸克）
-  if (rule?.apiVerify) {
-    const apiResult = await rule.apiVerify(url)
-    if (apiResult) {
-      // apiResult 放后面：API 探测拿到的 title 不能被 base 的 null 覆盖
-      return { ...base, ...apiResult, elapsedMs: Date.now() - startedAt }
-    }
   }
 
   // 2. HTML 内容检测

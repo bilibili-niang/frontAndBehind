@@ -13,6 +13,7 @@ import { extractPanLinks, getUrlHash, extractExtractCodeFromUrl, normalizePanUrl
 import { providerRegistry } from './search/providerRegistry'
 import { providerConfigService } from './search/providerConfigService'
 import type { PanCrawlSearchProvider } from './search/types'
+import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShareProber'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 
 export interface CreatePanCrawlTaskInput {
@@ -422,26 +423,64 @@ export default class PanCrawlService {
       if (!category) throw new BusinessError(`导入分类 ${categoryId} 不存在或已删除`, 400)
     }
     const platform = detectPlatform(normalized)
+    const finalExtractCode = link.extractCode ?? extractCode
 
-    detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${normalized}`)
+    // 内容级探测（2026-09-03）：夸克支持标题+文件树；其余平台 probeShare 返回 null 走降级；
+    // 网络异常/超时也降级——探测是增强项，绝不能阻塞或中断爬取主流程
+    let probed: Awaited<ReturnType<typeof probeShare>> = null
+    try {
+      probed = await probeShare(normalized, { extractCode: finalExtractCode, fetchTree: true })
+    } catch (e: any) {
+      detailOnlyLogger.trace(`[persistResource] probe 异常降级原行为: ${normalized} -> ${e?.message || e}`)
+    }
+
+    // 标题决策：真实标题(含搜索词) > 树名(含搜索词) > 搜索词 > 原 searchTitle
+    const treeRootNames = probed?.tree
+      ? [probed.tree.name, ...(probed.tree.children || []).map(c => c.name)]
+      : []
+    const decision = decideShareTitle({
+      searchQuery: query,
+      realTitle: probed?.title ?? null,
+      treeRootNames,
+      currentTitle: link.searchTitle
+    })
+    const finalTitle = decision.title || keyword || link.searchTitle
+
+    detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${normalized}（title=${finalTitle.slice(0, 40)} 来源=${decision.source}${probed ? ` linkStatus=${probed.linkStatus}` : ' 未探测'}）`)
+    const createPayload: Record<string, any> = {
+      userId: 'system',
+      // 决策后的标题：真实分享标题（含搜索词时）优先，证据不足兜底搜索词，最后 searchTitle
+      title: finalTitle,
+      url: normalized,
+      urlHash,
+      extractCode: finalExtractCode,
+      platform,
+      categoryId: resolvedCategoryId,
+      sourceType: 'crawl',
+      taskId,
+      searchQuery: query,
+      source: link.source,
+      status: SHARE_STATUS.ONLINE
+    }
+    if (probed) {
+      createPayload.linkStatus = probed.linkStatus
+      createPayload.linkCheckedAt = new Date()
+      // reason 语义对齐 LinkCheckService（链接判定依据）；标题决策来源前缀便于排查
+      createPayload.linkCheckReason = `[title:${decision.source}] ${probed.reason}`.slice(0, 255)
+      if (probed.tree) {
+        createPayload.fileTree = {
+          version: 1,
+          tree: probed.tree,
+          fileCount: probed.fileCount,
+          totalSize: probed.totalSize,
+          probedAt: new Date().toISOString(),
+          truncated: probed.truncated
+        }
+      }
+    }
     let share
     try {
-      share = await this.shareRepo.create({
-        userId: 'system',
-        // 标题直接用本次搜索的关键词（最贴近影视名）；AI/SERP 搜索结果里的 title 多是站点/分类名
-        // link.searchTitle 保留在 share 表（如果未来要查），但不再当主标题
-        title: keyword || link.searchTitle,
-        url: normalized,
-        urlHash,
-        extractCode: link.extractCode ?? extractCode,
-        platform,
-        categoryId: resolvedCategoryId,
-        sourceType: 'crawl',
-        taskId,
-        searchQuery: query,
-        source: link.source,
-        status: SHARE_STATUS.ONLINE
-      } as any)
+      share = await this.shareRepo.create(createPayload as any)
     } catch (error) {
       if (!(error instanceof UniqueConstraintError)) throw error
       const concurrent = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })

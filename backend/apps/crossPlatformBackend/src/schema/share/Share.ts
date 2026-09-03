@@ -33,9 +33,38 @@ export interface ShareAttributes {
   searchQuery: string | null
   /** 链接来源标记：search_url = 搜索结果URL, search_text = 搜索结果文本 */
   source: string | null
+  /** 网盘分享内容文件树（crawl 来源探测产物）：{ version, tree, fileCount, totalSize, probedAt } */
+  fileTree: FileTreeColumn | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
+}
+
+/**
+ * share.fileTree 列存储结构（2026-09-03 爬取内容探测）
+ * tree 节点：{ name, type: 'dir'|'file', size?, children? }
+ */
+export interface FileTreeColumn {
+  /** 结构版本号，字段演进时递增 */
+  version: number
+  /** 目录树根节点（单文件夹包裹的分享，根即该文件夹） */
+  tree: FileTreeNode | null
+  /** 文件+目录总数（平台 API 直出，树被截断时以它为准） */
+  fileCount: number | null
+  /** 全部文件字节总和（平台不给或部分给时为 null） */
+  totalSize: number | null
+  /** 探测时间 ISO 字符串 */
+  probedAt: string
+  /** 树是否因上限被截断（深度/条目超限） */
+  truncated: boolean
+}
+
+export interface FileTreeNode {
+  name: string
+  type: 'dir' | 'file'
+  /** 文件字节大小；目录无此字段 */
+  size?: number
+  children?: FileTreeNode[]
 }
 
 @Table({
@@ -119,6 +148,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 链接来源标记：search_url = 搜索结果URL, search_text = 搜索结果文本 */
   @Column({ type: DataType.STRING(50), allowNull: true })
   declare source: string | null
+
+  /** 网盘分享内容文件树（JSON，探测产物，见 FileTreeColumn） */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare fileTree: FileTreeColumn | null
 
   declare createdAt: Date
   declare updatedAt: Date

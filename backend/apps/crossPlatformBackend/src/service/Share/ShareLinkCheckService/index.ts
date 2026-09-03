@@ -70,11 +70,24 @@ export default class ShareLinkCheckService {
 
     const items: LinkCheckItemResult[] = []
     for (const [index, row] of rows.entries()) {
-      const result = await verifyPanLink(row.url)
-      const payload = {
+      // 夸克等平台传提取码探测真实内容（2026-09-03：修"需提取码"分享被误杀 INVALID）；
+      // fetchTree=true 顺带刷新 fileTree 列（LinkCheck 为手动触发的低频管理操作，量 20-50 可承受）
+      const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
+      const payload: Record<string, any> = {
         linkStatus: result.linkStatus,
         linkCheckedAt: new Date(),
         linkCheckReason: result.reason.slice(0, 255)
+      }
+      // 探测到文件树 → 原子刷新 fileTree（探测不到的保留原值，不覆盖为 null）
+      if (result.tree) {
+        payload.fileTree = {
+          version: 1,
+          tree: result.tree,
+          fileCount: result.fileCount ?? null,
+          totalSize: result.totalSize ?? null,
+          probedAt: new Date().toISOString(),
+          truncated: result.truncated ?? false
+        }
       }
       try {
         await this.shareRepo.update(row.id, payload as any)
@@ -115,7 +128,7 @@ export default class ShareLinkCheckService {
   }
 
   /** 解析检测目标：ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享 */
-  private async resolveTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string }>> {
+  private async resolveTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
     const ShareModel = seq.models.Share as any
     const where: any = { deletedAt: null }
 
@@ -128,7 +141,7 @@ export default class ShareLinkCheckService {
     }
 
     const rows = await ShareModel.findAll({
-      attributes: ['id', 'title', 'platform', 'url'],
+      attributes: ['id', 'title', 'platform', 'url', 'extractCode'],
       where,
       order: [['linkStatus', 'ASC'], ['createdAt', 'DESC']],
       limit
@@ -136,7 +149,7 @@ export default class ShareLinkCheckService {
     if (input.ids?.length && rows.length === 0) {
       throw new BusinessError('指定的资源不存在', 404)
     }
-    return rows.map((r: any) => ({ id: r.id, title: r.title, platform: r.platform, url: r.url }))
+    return rows.map((r: any) => ({ id: r.id, title: r.title, platform: r.platform, url: r.url, extractCode: r.extractCode }))
   }
 }
 
