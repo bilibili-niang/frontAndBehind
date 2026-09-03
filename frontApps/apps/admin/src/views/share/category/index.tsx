@@ -8,7 +8,7 @@ import { computed, defineComponent, onMounted, watch } from 'vue'
 import { Spin, Empty, Button } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
-import ShareCard from '@/components/share-card'
+import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -80,7 +80,7 @@ export default defineComponent({
                 ? <Empty description="该分类暂无资源" />
                 : <div class="share-category__grid">
                     {store.list.map(item => (
-                      <ShareCard
+                      <ResourceCard
                         key={item.id}
                         item={item}
                         to={`/share/detail/${item.id}`}
