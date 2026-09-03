@@ -7,20 +7,22 @@
  * 网络方案（同 .temp/tmdb-demo/tmdb-demo.ts，已验证）：本机 DNS 解析 api.themoviedb.org
  * 被污染，用 CloudFront 固定 IP 直连（servername/Host 头保持域名，TLS 校验正常）；
  * 固定 IP 失败时回退一次常规 DNS 请求（生产腾讯云出口 DNS 正常）。
- * 凭据：env TMDB_TOKEN 优先，回退读 .docs/tmdb信息.md（随仓库部署，开箱即用）。
+ * 凭据：cron_config 表 tmdb_config 键（单一数据源，无 env/文件兜底——项目规则 CLAUDE.md §6），
+ * 经 /admin/share/tmdb-config 接口读写；fixedIp 失效时接口换新即可，无需改代码。
  */
 
 import https from 'node:https'
-import fs from 'node:fs'
-import path from 'node:path'
 import seq from '@/config/db'
 import { detailOnlyLogger } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
+import CronConfigRepository from '@/repository/CronConfigRepository'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 
 const HOST = 'api.themoviedb.org'
-/** CloudFront 真实 IP（2026-09-03 验证可用）；失效时换 dns.google 查 A 记录，或 env TMDB_IP 覆盖 */
-const FIXED_IP = process.env.TMDB_IP ?? '18.161.156.100'
+/** cron_config 表的 TMDB 配置键 */
+const CONFIG_KEY = 'tmdb_config'
+/** 配置内存缓存时长（tmdbGet 高频读，避免每次打 DB） */
+const CONFIG_CACHE_MS = 5 * 60 * 1000
 /** notFound 落库后多少天内不重查（避免空结果反复打 API） */
 const NOT_FOUND_RETRY_MS = 7 * 24 * 3600 * 1000
 /** 瞬时失败负缓存时长：TMDB/DB 故障期同标题 5 分钟内不重试（防每 PV 重打满额超时） */
@@ -30,15 +32,14 @@ const BATCH_EARLY_STOP = 3
 /** 单条富化整体超时 */
 const REQUEST_TIMEOUT_MS = 15000
 
-/** 凭据：env 优先，回退读仓库根 .docs/tmdb信息.md（仅本地 dev；生产 CI 只部署 backend/，须配 TMDB_TOKEN） */
-function loadCreds(): { accessToken: string } {
-  if (process.env.TMDB_TOKEN) return { accessToken: process.env.TMDB_TOKEN }
-  // dev/脚本 cwd = backend/apps/crossPlatformBackend，上三级即仓库根
-  const docPath = path.resolve(process.cwd(), '../../../.docs/tmdb信息.md')
-  const doc = fs.readFileSync(docPath, 'utf8')
-  const accessToken = doc.match(/访问令牌:\s*\r?\n\s*(\S+)/)?.[1]
-  if (!accessToken) throw new Error(`${docPath} 解析访问令牌失败`)
-  return { accessToken }
+/** tmdb_config 键的 JSON 结构 */
+export interface TmdbConfig {
+  /** v4 Bearer 访问令牌（主凭据，Authorization 头消费） */
+  accessToken: string
+  /** v3 API 密钥（备用，当前无消费方） */
+  apiKey?: string
+  /** CloudFront 固定直连 IP（本机 DNS 污染 workaround；缺失则直接走域名 DNS，生产不需要） */
+  fixedIp?: string
 }
 
 /** 标题净化：去「｜尾巴」与分辨率/来源噪声词，提高 TMDB 搜索命中率 */
@@ -84,11 +85,53 @@ export default class TmdbMetaService {
   private failCache = new Map<string, number>()
   /** 批量富化互斥：防止 admin 超时重试产生并发重叠批次 */
   private batchRunning = false
+  /** cron_config 仓库（tmdb_config 键） */
+  private configRepo = new CronConfigRepository()
+  /** 配置内存缓存（tmdbGet 高频读；写接口清空） */
+  private configCache: { value: TmdbConfig; at: number } | null = null
 
-  /** TMDB GET（固定 IP 直连，失败回退常规 DNS 一次） */
+  /** 读取 TMDB 配置（cron_config 单一数据源，5min 内存缓存；未配置抛 400 指引接口） */
+  async getConfig(): Promise<TmdbConfig> {
+    if (this.configCache && Date.now() - this.configCache.at < CONFIG_CACHE_MS) return this.configCache.value
+    const cfg = await this.peekConfig()
+    if (!cfg.accessToken) {
+      throw new BusinessError('TMDB accessToken 未配置，请 PUT /admin/share/tmdb-config 写入', 400)
+    }
+    this.configCache = { value: cfg, at: Date.now() }
+    return cfg
+  }
+
+  /** 窥视当前配置（不抛错，未配置返回空结构；GET 接口用） */
+  async peekConfig(): Promise<TmdbConfig> {
+    const cfg = await this.configRepo.getJson<Partial<TmdbConfig>>(CONFIG_KEY, {})
+    return { accessToken: '', ...cfg }
+  }
+
+  /** 写入 TMDB 配置（整体覆盖）并清内存缓存 */
+  async setConfig(cfg: TmdbConfig): Promise<TmdbConfig> {
+    await this.configRepo.setJson(CONFIG_KEY, cfg, 'TMDB 影视元数据配置（accessToken 主凭据 / apiKey 备用 / fixedIp DNS 污染 workaround）')
+    this.configCache = null
+    return cfg
+  }
+
+  /** 连通性测试：用当前配置请求 TMDB /3/configuration */
+  async testConfig(): Promise<{ success: boolean; message: string; durationMs: number }> {
+    const start = Date.now()
+    try {
+      await this.tmdbGet('/3/configuration')
+      return { success: true, message: 'TMDB 连通正常', durationMs: Date.now() - start }
+    } catch (e) {
+      return { success: false, message: `TMDB 连通失败: ${(e as Error).message}`, durationMs: Date.now() - start }
+    }
+  }
+
+  /** TMDB GET（配置的 fixedIp 直连，失败回退常规 DNS 一次；fixedIp 未配则直接走域名） */
   private async tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
     const url = new URL(apiPath, `https://${HOST}`)
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+
+    const cfg = await this.getConfig()
+    const first = cfg.fixedIp || HOST
 
     const doRequest = (host: string) =>
       new Promise<any>((resolve, reject) => {
@@ -97,7 +140,7 @@ export default class TmdbMetaService {
             host,
             path: url.pathname + url.search,
             servername: HOST,
-            headers: { host: HOST, accept: 'application/json', authorization: `Bearer ${loadCreds().accessToken}` },
+            headers: { host: HOST, accept: 'application/json', authorization: `Bearer ${cfg.accessToken}` },
             timeout: REQUEST_TIMEOUT_MS
           },
           res => {
@@ -119,9 +162,10 @@ export default class TmdbMetaService {
       })
 
     try {
-      return await doRequest(FIXED_IP)
+      return await doRequest(first)
     } catch (firstError) {
-      detailOnlyLogger.warn(`[TmdbMetaService] 固定 IP ${FIXED_IP} 失败，回退 DNS: ${(firstError as Error).message}`)
+      if (first === HOST) throw firstError
+      detailOnlyLogger.warn(`[TmdbMetaService] 固定 IP ${first} 失败，回退 DNS: ${(firstError as Error).message}`)
       return doRequest(HOST)
     }
   }
