@@ -40,17 +40,16 @@
 | 18 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
 | 19 | `systematic-debugging` | "调试"/"排查"/"根因"/"为什么报错" | 系统化调试流程，先定位根因再修复 |
 | 20 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
-| 21 | `glassmorphism-dev` | "毛玻璃"/"磨砂"/"backdrop-filter"/"Glass" | 毛玻璃/磨砂效果开发 |
-| 22 | `ui-style-guide` | "板报"/"画报"/"UI风格"/"组件风格" | 板报/画报风格UI约束，与项目CSS变量系统兼容 |
-| 23 | `stylized-card-interaction` | "风格化卡片"/"卡片切换"/"卡片hover"/"卡片过渡" | 固定尺寸卡片的主题色、hover背景、摘要/详情切换与交互动画 |
-| 24 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
-| 25 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证 |
-| 26 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
-| 27 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
-| 28 | `ai-development-requirement` | "AI开发需求"/"需求分析" | AI 辅助需求开发 |
-| 29 | `component-development-guide` | "组件开发指南"/"组件规范" | 组件开发最佳实践 |
-| 30 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，必须放 `.temp/` 目录 |
-| 31 | `ace-taffy` | "塔菲"/"taffy"/"永雏塔菲"/"小菲"/"猫叫"/"喵" | 调用永雏塔菲人格 skill，生成微博文案/开播口播/营业短句/对话回复（人格角色，非开发类） |
+| 21 | `ui-style-guide` | "板报"/"画报"/"UI风格"/"组件风格" | 板报/画报风格UI约束，与项目CSS变量系统兼容 |
+| 22 | `stylized-card-interaction` | "风格化卡片"/"卡片切换"/"卡片hover"/"卡片过渡" | 固定尺寸卡片的主题色、hover背景、摘要/详情切换与交互动画 |
+| 23 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
+| 24 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证 |
+| 25 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
+| 26 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
+| 27 | `ai-development-requirement` | "AI开发需求"/"需求分析" | AI 辅助需求开发 |
+| 28 | `component-development-guide` | "组件开发指南"/"组件规范" | 组件开发最佳实践 |
+| 29 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，必须放 `.temp/` 目录 |
+| 30 | `ace-taffy` | "塔菲"/"taffy"/"永雏塔菲"/"小菲"/"猫叫"/"喵" | 调用永雏塔菲人格 skill，生成微博文案/开播口播/营业短句/对话回复（人格角色，非开发类） |
 
 ### 全局技能（.zcode/skills/）
 
