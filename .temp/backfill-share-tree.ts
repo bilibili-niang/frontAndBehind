@@ -49,8 +49,7 @@ async function main(): Promise<void> {
       ORDER BY platform, createdAt DESC LIMIT ?`, [LIMIT])
   log('INFO', `目标 ${rows.length} 行（QUARK/ALIYUN）`)
 
-  const report = { total: rows.length, titleChanged: 0, titleKept: 0, statusFlipped: 0, treeFilled: 0, errored: 0, invalid: 0, valid: 0 }
-  const updates: Array<{ id: string; set: Record<string, any> }> = []
+  const report = { total: rows.length, titleChanged: 0, titleKept: 0, statusFlipped: 0, treeFilled: 0, errored: 0, writeFailed: 0, written: 0, invalid: 0, valid: 0 }
 
   for (const [i, row] of (rows as Row[]).entries()) {
     const tag = `[${i + 1}/${rows.length}] ${row.platform} ${row.id.slice(0, 8)}…`
@@ -84,8 +83,19 @@ async function main(): Promise<void> {
         set.fileTree = JSON.stringify(ft)
         report.treeFilled++
       }
-      updates.push({ id: row.id, set })
-      log('INFO', `${tag} ${probed.linkStatus === 1 ? 'VALID' : probed.linkStatus === 2 ? 'INVALID' : 'ERROR'}${titleDiff ? ` title "${row.title}"→"${newTitle}"` : ''} tree=${probed.tree ? 'Y' : '-'} (${decision.source})`)
+
+      // 逐条写库（探测一条写一条，不积攒；中途挂掉已写的保留）
+      if (APPLY) {
+        try {
+          const keys = Object.keys(set).map(k => `\`${k}\` = ?`).join(', ')
+          await conn.query(`UPDATE share SET ${keys} WHERE id = ?`, [...Object.values(set), row.id])
+          report.written++
+        } catch (e: any) {
+          report.writeFailed++
+          log('ERROR', `${tag} 写库失败: ${e?.message}`)
+        }
+      }
+      log('INFO', `${tag} ${probed.linkStatus === 1 ? 'VALID' : probed.linkStatus === 2 ? 'INVALID' : 'ERROR'}${titleDiff ? ` title "${row.title}"→"${newTitle}"` : ''} tree=${probed.tree ? 'Y' : '-'} (${decision.source})${APPLY ? '' : ' [dry]'}`)
     } catch (e: any) {
       report.errored++
       log('ERROR', `${tag} probe 异常: ${e?.message || e}`)
@@ -94,22 +104,9 @@ async function main(): Promise<void> {
   }
 
   if (APPLY) {
-    log('INFO', `写库 ${updates.length} 行…`)
-    let written = 0, failed = 0
-    for (const u of updates) {
-      try {
-        const keys = Object.keys(u.set).map(k => `\`${k}\` = ?`).join(', ')
-        const vals = Object.values(u.set)
-        await conn.query(`UPDATE share SET ${keys} WHERE id = ?`, [...vals, u.id])
-        written++
-      } catch (e: any) {
-        failed++
-        log('ERROR', `写库失败 ${u.id.slice(0, 8)}…: ${e?.message}`)
-      }
-    }
-    log('INFO', `写库完成: ${written} 成功 / ${failed} 失败`)
+    log('INFO', `完成: 逐条写入 ${report.written} 成功 / ${report.writeFailed} 失败`)
   } else {
-    log('INFO', `DRY-RUN：未写库（${updates.length} 条计划更新）`)
+    log('INFO', `DRY-RUN：未写库`)
   }
 
   console.log(`\n========== 汇总 ==========`)
