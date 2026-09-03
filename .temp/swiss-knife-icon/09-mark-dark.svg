@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 09 品牌剪影 · 暗色版：深底圆角块，黑线→浅灰，红柄保持 -->
+  <rect width="512" height="512" rx="96" fill="#1c1c1e"/>
+  <g stroke="#e8e8ea" stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- 大刀刃 -->
+    <path stroke-width="7" fill="#1c1c1e" d="M 236 300
+      C 200 240, 170 160, 148 84
+      Q 141 64, 157 82
+      C 192 162, 222 242, 254 298
+      Q 258 306, 250 306 Z"/>
+
+    <!-- 螺旋锥 -->
+    <path stroke-width="11" fill="none" d="M 294 300
+      C 281 272, 308 262, 298 236
+      C 289 213, 313 204, 305 180
+      C 298 159, 317 150, 311 132"/>
+
+    <!-- 红色刀柄 -->
+    <path stroke-width="8" fill="#E0312D" d="M 256 282
+      C 176 282, 158 330, 162 372
+      C 166 420, 190 444, 256 444
+      C 322 444, 346 420, 350 372
+      C 354 330, 336 282, 256 282 Z"/>
+
+    <!-- 小黑脸（暗色版反白） -->
+    <circle cx="256" cy="352" r="46" fill="#1a1a1a" stroke="#e8e8ea" stroke-width="6"/>
+    <circle cx="240" cy="346" r="7.5" fill="#ffffff" stroke="none"/>
+    <circle cx="272" cy="346" r="7.5" fill="#ffffff" stroke="none"/>
+
+    <!-- 细腿 -->
+    <path stroke-width="8" fill="none" d="M 232 444 L 228 478 L 216 480"/>
+    <path stroke-width="8" fill="none" d="M 280 444 L 284 478 L 296 480"/>
+  </g>
+</svg>

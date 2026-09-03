@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 04 磁铁吸云：小黑举磁铁从云里吸工具（PanCrawl 资源爬取隐喻） -->
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g stroke="#1a1a1a" stroke-linecap="round" stroke-linejoin="round" fill="none">
+
+    <!-- 云 -->
+    <path stroke-width="5.5" d="M 340 152
+      Q 318 122, 350 106
+      Q 356 80, 386 86
+      Q 402 64, 428 80
+      Q 452 70, 460 96
+      Q 482 102, 474 126
+      Q 480 148, 452 152 Z"/>
+
+    <!-- 被吸起的小工具：齿轮 / 扳手 / 文件 -->
+    <circle cx="352" cy="192" r="14" stroke-width="5"/>
+    <circle cx="352" cy="192" r="5" stroke-width="4"/>
+    <path stroke-width="5" d="M 352 174 L 352 166 M 352 210 L 352 218 M 334 192 L 326 192 M 370 192 L 378 192"/>
+    <path stroke-width="6" d="M 396 174 L 418 206"/>
+    <circle cx="393" cy="170" r="8" stroke-width="4.5"/>
+    <path stroke-width="4.5" d="M 432 186 L 458 210 L 442 232 L 416 208 Z"/>
+    <path stroke-width="3.5" d="M 428 202 L 444 218"/>
+
+    <!-- 吸力虚线（橙） -->
+    <path stroke="#F5862C" stroke-width="5" stroke-dasharray="2 14" d="M 366 160 L 358 224"/>
+    <path stroke="#F5862C" stroke-width="5" stroke-dasharray="2 14" d="M 414 168 L 400 228"/>
+    <path stroke="#F5862C" stroke-width="5" stroke-dasharray="2 14" d="M 448 172 L 442 226"/>
+
+    <!-- 马蹄磁铁（开口朝上） -->
+    <path stroke-width="6" fill="#ffffff" d="M 272 258
+      L 272 302
+      A 58 58 0 0 0 388 302
+      L 388 258
+      L 366 258
+      L 366 302
+      A 36 36 0 0 1 294 302
+      L 294 258 Z"/>
+    <path stroke-width="5" fill="#E0312D" d="M 264 236 L 302 236 L 302 260 L 264 260 Z"/>
+    <path stroke-width="5" fill="#E0312D" d="M 358 236 L 396 236 L 396 260 L 358 260 Z"/>
+
+    <!-- 小黑举磁铁 -->
+    <path stroke-width="5" fill="#1a1a1a" d="M 256 366
+      C 222 366, 208 396, 210 428
+      C 212 462, 230 486, 256 486
+      C 284 486, 302 462, 302 428
+      C 302 394, 288 366, 256 366 Z"/>
+    <circle cx="244" cy="404" r="5" fill="#ffffff" stroke="none"/>
+    <circle cx="268" cy="404" r="5" fill="#ffffff" stroke="none"/>
+    <path stroke-width="4.5" d="M 228 386 Q 216 340 276 306"/>
+    <path stroke-width="4.5" d="M 286 386 Q 302 342 356 310"/>
+    <path stroke-width="4.5" d="M 240 484 L 236 502"/>
+    <path stroke-width="4.5" d="M 272 484 L 276 502"/>
+  </g>
+</svg>
