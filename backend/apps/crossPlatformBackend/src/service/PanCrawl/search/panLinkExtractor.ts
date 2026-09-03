@@ -154,11 +154,13 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
 
       const platform = detectPlatform(normalized)
       seen.add(normalized)
-      // 提取码截断：真实提取码 4~8 位，markdown 正文里的 pwd= 超长垃圾串会超出列宽（STRING(50)）
+      // 提取码清洗：真实提取码 4~8 位字母数字；markdown 正文拼进 URL 的残渣
+      // （如 pwd=2036](https://pan.ba…）取首个合法段，取不到整条丢弃
       const rawCode = extractExtractCodeFromUrl(candidate.value)
+      const validCode = rawCode?.match(/[a-zA-Z0-9]{4,8}/)?.[0] ?? null
       links.push({
         url: normalized,
-        extractCode: rawCode ? rawCode.slice(0, 20) : null,
+        extractCode: validCode,
         source: candidate.source,
         searchTitle: result.title
       })
