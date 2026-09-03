@@ -13,7 +13,7 @@ import {
 } from "vue";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
-import ShareCard from "@/components/share-card";
+import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
@@ -139,7 +139,7 @@ export default defineComponent({
             <>
               <div class="share-home__grid">
                 {store.list.map((item) => (
-                  <ShareCard
+                  <ResourceCard
                     key={item.id}
                     item={item}
                     to={`/share/detail/${item.id}`}

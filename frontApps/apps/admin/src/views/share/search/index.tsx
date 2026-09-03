@@ -8,7 +8,7 @@ import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { Input, Spin, Empty, Button } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
-import ShareCard from '@/components/share-card'
+import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -72,7 +72,7 @@ export default defineComponent({
               ? <Empty description={`未找到"${keyword.value}"相关资源`} />
               : <div class="share-search__grid">
                   {store.list.map(item => (
-                    <ShareCard
+                    <ResourceCard
                       key={item.id}
                       item={item}
                       to={`/share/detail/${item.id}`}
