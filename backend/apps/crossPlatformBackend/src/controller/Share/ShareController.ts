@@ -94,11 +94,8 @@ class ShareController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '分享不存在或已下架', data: null })
         return
       }
-      // viewCount +1（与 detail() 一致）
-      await ShareModel.update(
-        { viewCount: (record.viewCount || 0) + 1 },
-        { where: { id: record.id } }
-      )
+      // viewCount +1（与 detail() 一致，原子 increment 避免并发丢计数）
+      await ShareModel.increment('viewCount', { by: 1, where: { id: record.id } })
       const json = record.toJSON()
       // TMDB 惰性富化：C 端公开页同样触发（fire-and-forget）
       void tmdbMetaService.enrichShareLazy(json as any).catch(err => {
