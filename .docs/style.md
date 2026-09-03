@@ -464,7 +464,6 @@ Create a portfolio showcase page using Hand-Drawn Doodle style with project grid
 - [ ] 正文行宽不超过 65-75 个字符
 - [ ] 没有单侧粗边框装饰（border-left/right accent stripe）
 - [ ] 没有渐变文字（background-clip: text）
-- [ ] 没有把玻璃态（glassmorphism）当作默认风格
 - [ ] 没有 tiny uppercase tracked eyebrow 放在每个 section 标题上面
 - [ ] 禁止使用精确的几何形状和直角（rounded-none）
 - [ ] 禁止使用渐变效果
