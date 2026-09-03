@@ -30,6 +30,11 @@ export interface ShareItem {
   linkCheckedAt: string | null
   /** 判定依据原文（仅管理端可见） */
   linkCheckReason: string | null
+  sourceType: 'manual' | 'crawl'
+  taskId: string | null
+  searchQuery: string | null
+  source: string | null
+  fileTree: Record<string, unknown> | null
 }
 
 export interface ShareCategory {
@@ -46,6 +51,8 @@ export interface ListParams extends Partial<RequestPagination> {
   categoryId?: string
   platform?: string
   status?: number
+  linkStatus?: number
+  sourceType?: 'all' | 'manual' | 'crawl'
 }
 
 // ============ C 端公开 API ============
@@ -65,6 +72,9 @@ export const listCategories = (): ResponseBody<ShareCategory[]> =>
 
 export const adminListShares = (params: ListParams): ResponseBody<PaginationData<ShareItem>> =>
   reqResolve(request.get('/api/admin/share/list', { params })).reqToast({ showSuccess: false })
+
+export const adminGetShareDetail = (id: string): ResponseBody<ShareItem> =>
+  reqResolve(request.get(`/api/admin/share/detail/${id}`)).reqToast({ showSuccess: false })
 
 export const adminRemoveShare = (id: string): ResponseBody<any> =>
   reqResolve(request.delete(`/api/admin/share/remove/${id}`)).reqToast({ successMsg: '已强制删除' })

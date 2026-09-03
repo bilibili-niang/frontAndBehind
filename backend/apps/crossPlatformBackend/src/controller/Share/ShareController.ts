@@ -138,11 +138,30 @@ class ShareController {
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
-        status: q.status !== undefined ? Number(q.status) : undefined
+        status: q.status !== undefined ? Number(q.status) : undefined,
+        linkStatus: q.linkStatus !== undefined ? Number(q.linkStatus) : undefined,
+        sourceType: q.sourceType && q.sourceType !== 'all' ? q.sourceType : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取后台分享列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 后台详情（不增加浏览量） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/detail/:id',
+    summary: '后台分享详情（不增加浏览量）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminDetail(ctx: Context) {
+    try {
+      const data = await shareService.adminDetail(ctx.params.id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台详情成功', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取后台详情失败', data: null })
     }
   }
 

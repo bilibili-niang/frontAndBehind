@@ -6,12 +6,11 @@
  * 保留 列表 / 详情 / 后台状态管理；资源由 PanCrawl 爬取写入，链接健康由 ShareLinkCheckService 维护
  */
 
-import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
-import { SHARE_STATUS } from '@/config/shareEnums'
+import { SHARE_STATUS, type ShareSourceType } from '@/config/shareEnums'
+import { buildShareListWhere } from './query'
 import { BusinessError } from '@behind/utils'
 import seq from '@/config/db'
-import { detailOnlyLogger } from '@/config/log4j'
 
 export default class ShareService {
   private shareRepo: ShareRepository
@@ -20,7 +19,7 @@ export default class ShareService {
     this.shareRepo = new ShareRepository()
   }
 
-  /** 列表（分页 + 筛选 + 搜索，固定仅爬取来源） */
+  /** 列表（分页 + 筛选；公开调用方由 Controller 固定来源和状态） */
   async list(query: {
     current?: number
     size?: number
@@ -28,24 +27,43 @@ export default class ShareService {
     categoryId?: string
     platform?: string
     status?: number
+    linkStatus?: number
+    sourceType?: ShareSourceType
   }) {
-    const where: any = {
-      status: query.status ?? SHARE_STATUS.ONLINE,
-      sourceType: 'crawl'
-    }
-    if (query.categoryId) where.categoryId = query.categoryId
-    if (query.platform) where.platform = query.platform
-
-    if (query.keyword?.trim()) {
-      where.title = { [Op.like]: `%${query.keyword.trim()}%` }
-    }
-
-    detailOnlyLogger.trace(`[ShareService.list] 查询条件: ${JSON.stringify(where)}`)
+    const where: any = buildShareListWhere(query)
 
     return this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
       { where, order: [['createdAt', 'DESC']] }
     )
+  }
+
+  /** 后台详情（不增加浏览量，保留管理字段） */
+  async adminDetail(id: string) {
+    const share = await this.shareRepo.findById(id)
+    if (!share) throw new BusinessError('分享不存在', 404)
+    const data = share.toJSON() as any
+    return {
+      id: data.id,
+      title: data.title,
+      url: data.url,
+      urlHash: data.urlHash,
+      platform: data.platform,
+      categoryId: data.categoryId,
+      extractCode: data.extractCode,
+      status: data.status,
+      linkStatus: data.linkStatus,
+      linkCheckedAt: data.linkCheckedAt,
+      linkCheckReason: data.linkCheckReason,
+      viewCount: data.viewCount,
+      sourceType: data.sourceType,
+      taskId: data.taskId,
+      searchQuery: data.searchQuery,
+      source: data.source,
+      fileTree: data.fileTree,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt
+    }
   }
 
   /** 详情（viewCount +1 原子操作） */
