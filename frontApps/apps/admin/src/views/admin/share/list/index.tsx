@@ -6,11 +6,13 @@
  */
 
 import { defineComponent } from 'vue'
-import { Tag, message } from '@pkg/ui'
-import { useSearchTable, useTableAction } from '@pkg/core'
+import { Button, Tag, Spin, message } from '@pkg/ui'
+import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
-import { adminRemoveShare, adminRestoreShare, adminLinkCheck } from '@/api/share'
+import { adminGetShareDetail, adminRemoveShare, adminRestoreShare, adminLinkCheck, type ShareItem } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
+import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE } from '@/constants/share'
+import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '分享管理',
@@ -21,23 +23,15 @@ export const routeMeta: RouteMeta = {
 }
 
 const STATUS_LABEL: Record<number, { label: string; color: string }> = {
-  0: { label: '上架', color: 'green' },
-  1: { label: '已下架', color: 'orange' },
-  2: { label: '已删除', color: 'red' }
+  [SHARE_STATUS.ONLINE]: { label: '上架', color: 'green' },
+  [SHARE_STATUS.OFFLINE]: { label: '已下架', color: 'orange' },
+  [SHARE_STATUS.DELETED]: { label: '已删除', color: 'red' }
 }
 
 const SOURCE_TYPE_LABEL: Record<string, { label: string; color: string }> = {
   manual: { label: '手动', color: 'blue' },
   crawl: { label: '爬取', color: 'purple' }
 }
-
-/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
-const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3
-} as const
 
 const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
   [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },
@@ -59,6 +53,66 @@ export default defineComponent({
     const handleRestore = async (record: any) => {
       await adminRestoreShare(record.id)
       refresh()
+    }
+
+    const handleViewDetail = async (record: ShareItem) => {
+      try {
+        const res = await adminGetShareDetail(record.id)
+        if (!res?.isSuccess()) {
+          message.error('获取详情失败')
+          return
+        }
+        const detail = res.getData()
+        if (!detail) {
+          message.error('获取详情失败')
+          return
+        }
+        let modal: { close?: () => void } | null = null
+        const renderItem = (label: string, value: any) => (
+          <div class="admin-share-detail__item">
+            <span class="admin-share-detail__label">{label}</span>
+            <span class="admin-share-detail__value">{value || '-'}</span>
+          </div>
+        )
+        modal = useModal({
+          title: '资源详情',
+          width: 760,
+          rootClassName: 'admin-share-detail-modal',
+          content: () => (
+            <Spin>
+              <div class="admin-share-detail">
+                <section class="admin-share-detail__section">
+                  <h4>基础信息</h4>
+                  {renderItem('标题', detail.title)}
+                  {renderItem('平台', detail.platform)}
+                  {renderItem('分类', store.categories.find((item: any) => item.id === detail.categoryId)?.name)}
+                  {renderItem('来源类型', SOURCE_TYPE_LABEL[detail.sourceType]?.label || detail.sourceType)}
+                  {renderItem('浏览次数', detail.viewCount)}
+                  {renderItem('发布时间', detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-')}
+                </section>
+                <section class="admin-share-detail__section">
+                  <h4>链接信息</h4>
+                  {renderItem('网盘地址', detail.url)}
+                  {renderItem('提取码', detail.extractCode)}
+                  {renderItem('链接状态', LINK_STATUS_LABEL[detail.linkStatus]?.label)}
+                  {renderItem('检测时间', detail.linkCheckedAt ? new Date(detail.linkCheckedAt).toLocaleString() : '-')}
+                  {renderItem('检测原因', detail.linkCheckReason)}
+                </section>
+                <section class="admin-share-detail__section">
+                  <h4>爬取来源</h4>
+                  {renderItem('搜索关键词', detail.searchQuery)}
+                  {renderItem('来源地址', detail.source)}
+                  {renderItem('关联任务', detail.taskId)}
+                  {renderItem('URL Hash', detail.urlHash)}
+                </section>
+              </div>
+            </Spin>
+          ),
+          actions: () => <Button onClick={() => modal?.close?.()}>关闭</Button>
+        })
+      } catch {
+        message.error('获取详情失败')
+      }
     }
 
     const handleLinkCheck = async (record: any) => {
@@ -103,13 +157,14 @@ export default defineComponent({
       },
       filter: {
         list: [
-          { key: 'keyword', label: '标题', type: 'input', fixed: false, flex: 4 },
+          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
           {
             key: 'platform',
             label: '平台',
             type: 'select',
-            fixed: false,
+            fixed: true,
             flex: 2,
+            minWidth: 150,
             config: {
               options: [
                 { value: 'ALIYUN', label: '阿里云盘' },
@@ -124,13 +179,14 @@ export default defineComponent({
             key: 'status',
             label: '状态',
             type: 'select',
-            fixed: false,
+            fixed: true,
             flex: 2,
+            minWidth: 150,
             config: {
               options: [
-                { value: 0, label: '上架' },
-                { value: 1, label: '已下架' },
-                { value: 2, label: '已删除' }
+                { value: SHARE_STATUS.ONLINE, label: '上架' },
+                { value: SHARE_STATUS.OFFLINE, label: '已下架' },
+                { value: SHARE_STATUS.DELETED, label: '已删除' }
               ]
             }
           },
@@ -138,14 +194,15 @@ export default defineComponent({
             key: 'linkStatus',
             label: '链接状态',
             type: 'select',
-            fixed: false,
+            fixed: true,
             flex: 2,
+            minWidth: 150,
             config: {
               options: [
-                { value: 0, label: '未检测' },
-                { value: 1, label: '有效' },
-                { value: 2, label: '失效' },
-                { value: 3, label: '异常' }
+                { value: LINK_STATUS.UNCHECKED, label: '未检测' },
+                { value: LINK_STATUS.VALID, label: '有效' },
+                { value: LINK_STATUS.INVALID, label: '失效' },
+                { value: LINK_STATUS.ERROR, label: '异常' }
               ]
             }
           },
@@ -153,13 +210,14 @@ export default defineComponent({
             key: 'sourceType',
             label: '来源类型',
             type: 'select',
-            fixed: false,
+            fixed: true,
             flex: 2,
+            minWidth: 150,
             config: {
               options: [
                 { value: 'all', label: '全部' },
-                { value: 'manual', label: '手动发布' },
-                { value: 'crawl', label: '网盘爬取' }
+                { value: SHARE_SOURCE_TYPE.MANUAL, label: '手动发布' },
+                { value: SHARE_SOURCE_TYPE.CRAWL, label: '网盘爬取' }
               ]
             }
           }
@@ -172,7 +230,7 @@ export default defineComponent({
         platform: params.platform,
         status: params.status !== undefined ? Number(params.status) : undefined,
         linkStatus: params.linkStatus !== undefined ? Number(params.linkStatus) : undefined,
-        sourceType: params.sourceType || 'all'
+        sourceType: params.sourceType || undefined
       }),
       table: {
         columns: [
@@ -226,15 +284,18 @@ export default defineComponent({
           {
             dataIndex: 'actions',
             title: '操作',
-            width: 160,
+            width: 260,
             fixed: 'right',
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
+                  { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
                   { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
-                  record.status === 0
-                    ? { title: '下架', type: 'danger', onClick: () => handleRemove(record) }
-                    : { title: '恢复', type: 'default', onClick: () => handleRestore(record) }
+                  ...(record.status === SHARE_STATUS.ONLINE
+                    ? [{ title: '下架', type: 'danger', onClick: () => handleRemove(record) }]
+                    : record.status === SHARE_STATUS.OFFLINE
+                      ? [{ title: '恢复', type: 'default', onClick: () => handleRestore(record) }]
+                      : [])
                 ]
               })
           }

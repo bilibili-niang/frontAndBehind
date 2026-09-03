@@ -42,6 +42,13 @@ export const SHARE_STATUS = {
   DELETED: 2    // 已删除
 } as const
 
+export const SHARE_SOURCE_TYPE = {
+  MANUAL: 'manual',
+  CRAWL: 'crawl'
+} as const
+
+export type ShareSourceType = typeof SHARE_SOURCE_TYPE[keyof typeof SHARE_SOURCE_TYPE]
+
 export type ShareStatus = typeof SHARE_STATUS[keyof typeof SHARE_STATUS]
 
 /**
