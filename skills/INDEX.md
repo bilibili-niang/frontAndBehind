@@ -50,6 +50,7 @@
 | 28 | `ai-development-requirement` | "AI开发需求"/"需求分析" | AI 辅助需求开发 |
 | 29 | `component-development-guide` | "组件开发指南"/"组件规范" | 组件开发最佳实践 |
 | 30 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，必须放 `.temp/` 目录 |
+| 31 | `ace-taffy` | "塔菲"/"taffy"/"永雏塔菲"/"小菲"/"猫叫"/"喵" | 调用永雏塔菲人格 skill，生成微博文案/开播口播/营业短句/对话回复（人格角色，非开发类） |
 
 ### 全局技能（.zcode/skills/）
 

@@ -13,7 +13,7 @@ share 资源站的每条分享记录（影视网盘资源）用其标题查 TMDB
 |----|------|
 | TMDB API | `api.themoviedb.org`，v4 Bearer Token 鉴权（`Authorization: Bearer <token>`） |
 | DNS 污染 | 本机（开发环境）解析该域名被污染，直连不通。**解法：固定 CloudFront IP 直连**，TLS `servername` 与 HTTP `Host` 头保持域名，证书校验正常。已验证可用 IP：`18.161.156.100`（失效时查 `https://dns.google/resolve?name=api.themoviedb.org&type=A` 换新，或 env `TMDB_IP` 覆盖） |
-| 凭据 | env `TMDB_TOKEN` 优先；回退读仓库根 `.docs/tmdb信息.md`（文件里有"访问令牌:"和"API 密钥"两行，正则取令牌；路径按 `process.cwd()` 上三级解析，**仅本地 dev 可用**）。⚠️ CI 只部署 `backend/`（backend-deploy.yml scp source: "backend/"），`.docs` **不随部署到生产**——生产必须配 env `TMDB_TOKEN` |
+| 凭据 | **`cron_config` 表 `tmdb_config` 键（单一数据源，无任何兜底——2026-09-03 用户定规，已入 CLAUDE.md §6）**：`{ accessToken, apiKey?, fixedIp? }`，经 `GET/PUT /admin/share/tmdb-config`（明文不脱敏）+ `POST .../test` 连通性接口读写；写后清内存缓存即时生效（读侧 5min 缓存）。accessToken=v4 Bearer 主凭据、apiKey=v3 备用无消费方、fixedIp=DNS 污染 workaround（失效接口换新免重部署）。dev/生产同库（122.51.117.18），配一次全环境生效。初版 env+文件兜底链已删 |
 | 生产环境 | 腾讯云服务器，DNS 正常；固定 IP 失败时回退一次常规 DNS 请求即可（双路径兜底） |
 | API 用法 | 搜索：`GET /3/search/movie?query=<标题>&language=zh-CN` 与 `/3/search/tv`（两类型并发）；详情：`GET /3/movie/{id}?language=zh-CN` 或 `/3/tv/{id}`。海报前缀 `https://image.tmdb.org/t/p/w500`（后端只存相对路径 `poster_path`，前端拼） |
 | 已验证 demo | `.temp/tmdb-demo/tmdb-demo.ts`（可运行参考实现：固定 IP 客户端 + 凭据读取 + 搜索/详情全流程） |
@@ -65,6 +65,15 @@ export interface TmdbMetaColumn {
 | loadCreds 相对路径错（`__dirname` 上 5 级 = `backend/` ≠ 仓库根，.docs 读取 ENOENT → 富化静默失败） | 同上 | 改 `process.cwd()` 上三级 |
 
 另发现 **§2 原文档错误**：".docs 随仓库部署到生产" 不实——CI 只 scp `backend/`，生产必须 env `TMDB_TOKEN`（§2 凭据行已更正）。
+
+## 4.2 凭据迁移 cron_config（2026-09-03 第三轮，用户拍板"零兜底单一数据源"）
+
+- `loadCreds`（env→.docs 文件）**整体删除**，改 `getConfig/peekConfig/setConfig/testConfig` 四方法读 `cron_config` 表 `tmdb_config` 键（`CronConfigRepository`，照 providerConfigService 先例）
+- `FIXED_IP` 常量与 `TMDB_IP`/`TMDB_TOKEN` env 引用删除，`fixedIp` 入库可接口改
+- 新增三接口（ShareController admin 段，`share:manage`）：`GET/PUT /admin/share/tmdb-config`（**明文不脱敏，用户明确要求**）、`POST .../test`
+- 读侧 5min 内存缓存（tmdbGet 高频），PUT 清缓存即时生效
+- 实测（3279 dev）：空配置 GET `{accessToken:''}` → test/富化 400 指引 → PUT（token 244B+apiKey+fixedIp）→ test 1247ms 通 → 单条 force `袒露 2026` → 批量 `{2,1,1,0}` 全绿
+- 规则沉淀：CLAUDE.md §6 新增"❌ 配置读取多级兜底链"行 + memory `config-no-fallback-cron-config`
 
 ## 5. 接口接入（✅ 2026-09-03 本次会话已全部完成并实测，见 §5.4 实测记录）
 
