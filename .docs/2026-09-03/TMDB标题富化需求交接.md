@@ -105,6 +105,26 @@ export interface TmdbMetaColumn {
 新增方法：`TmdbMetaService.enrichShareNow(id)`（单条强制重查，404 语义 BusinessError）。
 dev 环境本地访问 jwtMust/permissionMust 自动放行，curl 无需 token（用户确认）。
 
+### 5.5 终检 review 记录（12-agent workflow：3 lens 找 + 对抗验证，6 项确认）
+
+**已修 3 项（修完复测 ✅）**：
+
+| 问题 | 修复 | 验证 |
+|------|------|------|
+| enrichShareNow「强制重查」被进程内 cache 击穿（enrichByTitle cache 短路，永远返回旧 meta） | enrichShareNow 先 `cache.delete + inflight.delete(cleanTitle(title))` | 连续两次调用 retrievedAt 刷新（07:00:44 → 07:00:48）✅ |
+| batchEnrich `if (!ok) continue` 吞失败，failed 计数恒 0（TMDB 宕机时报表 `{20,0,0,0}` 无信号） | `!ok → report.failed++` | 逻辑一行自明，故障场景难模拟，静态确认 |
+| publicByHash viewCount 非原子读-改-写（并发丢计数；detail() 早已用 increment） | 改 `ShareModel.increment('viewCount', {by:1})` | 两次访问 15→16 ✅ |
+
+**遗留 3 项（low）→ 2026-09-03 用户拍板后已全部修复**：
+
+1. ✅ 瞬时失败负缓存：`failCache`（cleanTitle → 失败时间戳，TTL 5 分钟，上限 500 条清半）——TMDB/DB 故障期同标题直接跳过不打 API；成功后清除
+2. ✅ batchEnrich 互斥 + 早停：`batchRunning` 进程内互斥（重入抛 BusinessError 409，实测并发第二请求 409）；连续 3 条失败早停（`earlyStopped: true` 标记，防 TMDB 宕机拖满 limit×30s）
+3. ✅ 写库标题快照条件：`update where { id, title: share.title }`——在途富化期间记录被改标题则放弃写入（affected=0 记 warn），旧标题 meta 不再覆盖新结果
+
+复测（2026-09-03 15:0x）：批量回归 `{2,2,0,0,earlyStopped:false}` ✅；并发互斥 B→409 / A→`{8,6,2,0,earlyStopped:false}` ✅；单条 force retrievedAt 刷新 ✅；detail 带出 meta ✅。report 新增 `earlyStopped` 键（前端可忽略）。
+
+注：本次全部改动用户已自行提交（`f1fa2bd9`）；§5.5 三处修复为提交后的新工作树改动。
+
 ## 6. 项目硬规范（必须遵守）
 
 1. **分层**：controller → service → repository；Controller 禁写 SQL。本需求 service 已就位，controller 只编排

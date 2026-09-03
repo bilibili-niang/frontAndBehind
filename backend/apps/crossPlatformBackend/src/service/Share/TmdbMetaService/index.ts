@@ -23,6 +23,10 @@ const HOST = 'api.themoviedb.org'
 const FIXED_IP = process.env.TMDB_IP ?? '18.161.156.100'
 /** notFound 落库后多少天内不重查（避免空结果反复打 API） */
 const NOT_FOUND_RETRY_MS = 7 * 24 * 3600 * 1000
+/** 瞬时失败负缓存时长：TMDB/DB 故障期同标题 5 分钟内不重试（防每 PV 重打满额超时） */
+const FAIL_RETRY_MS = 5 * 60 * 1000
+/** 批量富化连续失败早停阈值（TMDB 宕机时快速返回而非拖满 limit×30s） */
+const BATCH_EARLY_STOP = 3
 /** 单条富化整体超时 */
 const REQUEST_TIMEOUT_MS = 15000
 
@@ -76,6 +80,10 @@ export default class TmdbMetaService {
   private inflight = new Map<string, Promise<TmdbMetaColumn>>()
   /** 轻量 LRU 结果缓存（进程内，重启即失） */
   private cache = new Map<string, TmdbMetaColumn>()
+  /** 瞬时失败负缓存（cleanTitle → 失败时间戳）：故障期防重复打满额超时请求 */
+  private failCache = new Map<string, number>()
+  /** 批量富化互斥：防止 admin 超时重试产生并发重叠批次 */
+  private batchRunning = false
 
   /** TMDB GET（固定 IP 直连，失败回退常规 DNS 一次） */
   private async tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
@@ -218,12 +226,30 @@ export default class TmdbMetaService {
     // 标题优先 share.title，回退文件树根名
     const title = share.title || share.fileTree?.tree?.name || ''
     if (!title) return false
+    // 瞬时失败负缓存：TMDB/DB 故障期内同标题直接跳过，不打 API
+    const failedAt = this.failCache.get(cleanTitle(title))
+    if (failedAt && Date.now() - failedAt < FAIL_RETRY_MS) return false
     try {
       const meta = await this.enrichByTitle(title)
-      await (seq.models.Share as any).update({ tmdbMeta: meta }, { where: { id: share.id } })
+      // where 带标题快照：在途期间记录被改标题（含 enrichShareNow 重富化）则放弃写入，
+      // 防旧标题 meta 晚到覆盖新结果
+      const [affected] = await (seq.models.Share as any).update(
+        { tmdbMeta: meta },
+        { where: { id: share.id, title: share.title } }
+      )
+      if (!affected) {
+        detailOnlyLogger.warn(`[TmdbMetaService] 富化 ${share.id.slice(0, 8)} 放弃写库（标题已变更）`)
+        return true
+      }
+      this.failCache.delete(cleanTitle(title))
       detailOnlyLogger.info(`[TmdbMetaService] 富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
       return true
     } catch (e) {
+      this.failCache.set(cleanTitle(title), Date.now())
+      if (this.failCache.size > 500) {
+        const drop = [...this.failCache.keys()].slice(0, 250)
+        for (const k of drop) this.failCache.delete(k)
+      }
       detailOnlyLogger.error(`[TmdbMetaService] 富化失败 ${share.id.slice(0, 8)} "${title}": ${(e as Error).message}`)
       return false
     }
@@ -240,33 +266,52 @@ export default class TmdbMetaService {
     if (!share) throw new BusinessError('分享不存在', 404)
     // 标题优先 share.title，回退文件树根名；空标题走 enrichByTitle 短路 notFound
     const title = share.title || share.fileTree?.tree?.name || ''
+    // 强制重查：清进程内缓存/在途单飞，绕过 enrichByTitle 的 cache 短路（否则永远返回旧 meta）
+    this.cache.delete(cleanTitle(title))
+    this.inflight.delete(cleanTitle(title))
     const meta = await this.enrichByTitle(title)
     await (seq.models.Share as any).update({ tmdbMeta: meta }, { where: { id: share.id } })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
     return meta
   }
 
-  /** 后台批量富化：扫 tmdbMeta 为空（含 notFound 过期）的记录，逐条处理 */
-  async batchEnrich(limit = 20): Promise<{ total: number; enriched: number; notFound: number; failed: number }> {
-    const rows = (await (seq.models.Share as any).findAll({
-      where: { tmdbMeta: null },
-      limit,
-      order: [['createdAt', 'DESC']]
-    })) as Array<{ id: string; title: string; fileTree: any; tmdbMeta: TmdbMetaColumn | null }>
+  /** 后台批量富化：扫 tmdbMeta 为空（含 notFound 过期）的记录，逐条处理；互斥 + 连续失败早停 */
+  async batchEnrich(limit = 20): Promise<{ total: number; enriched: number; notFound: number; failed: number; earlyStopped: boolean }> {
+    if (this.batchRunning) throw new BusinessError('批量富化进行中，请稍后再试', 409)
+    this.batchRunning = true
+    try {
+      const rows = (await (seq.models.Share as any).findAll({
+        where: { tmdbMeta: null },
+        limit,
+        order: [['createdAt', 'DESC']]
+      })) as Array<{ id: string; title: string; fileTree: any; tmdbMeta: TmdbMetaColumn | null }>
 
-    const report = { total: rows.length, enriched: 0, notFound: 0, failed: 0 }
-    for (const row of rows) {
-      const ok = await this.enrichShareLazy(row)
-      if (!ok) continue
-      if (row.tmdbMeta === null) {
+      const report = { total: rows.length, enriched: 0, notFound: 0, failed: 0, earlyStopped: false }
+      let consecutiveFailures = 0
+      for (const row of rows) {
+        const ok = await this.enrichShareLazy(row)
+        // enrichShareLazy 返回 false = 异常/空标题/负缓存命中（where 已保证 needsEnrich 恒 true）
+        if (!ok) {
+          report.failed++
+          // 连续失败早停：TMDB 宕机时快速返回（负缓存命中虽也计 failed，但不打 API 秒回，不触发长等待）
+          if (++consecutiveFailures >= BATCH_EARLY_STOP) {
+            report.earlyStopped = true
+            detailOnlyLogger.warn(`[TmdbMetaService] 批量富化连续 ${consecutiveFailures} 条失败，提前终止（已处理 ${report.enriched + report.notFound + report.failed}/${report.total}）`)
+            break
+          }
+          continue
+        }
+        consecutiveFailures = 0
         // enrichShareLazy 后重读结果归类
         const fresh = (await (seq.models.Share as any).findByPk(row.id)) as { tmdbMeta: TmdbMetaColumn | null } | null
         if (fresh?.tmdbMeta?.notFound) report.notFound++
         else if (fresh?.tmdbMeta) report.enriched++
         else report.failed++
       }
+      return report
+    } finally {
+      this.batchRunning = false
     }
-    return report
   }
 }
 
