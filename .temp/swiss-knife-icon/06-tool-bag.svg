@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 06 工具袋掏不完：小黑倒插红袋，工具哗哗外冒（工具集平台隐喻） -->
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g stroke="#1a1a1a" stroke-linecap="round" stroke-linejoin="round" fill="none">
+
+    <!-- 掏出的工具：扳手 / 齿轮 / 锤子 / 起子 -->
+    <path stroke-width="7" d="M 136 322 L 192 378"/>
+    <circle cx="130" cy="316" r="13" stroke-width="5"/>
+    <path stroke-width="5" d="M 130 303 L 130 291"/>
+    <circle cx="402" cy="300" r="30" stroke-width="6"/>
+    <circle cx="402" cy="300" r="11" stroke-width="5"/>
+    <path stroke-width="6" d="M 402 264 L 402 250 M 402 336 L 402 350 M 366 300 L 352 300 M 438 300 L 452 300"/>
+    <path stroke-width="6" d="M 316 202 L 312 132"/>
+    <path stroke-width="13" d="M 288 118 L 340 124"/>
+    <path stroke-width="6" d="M 140 162 L 176 200"/>
+    <path stroke-width="5" d="M 140 162 L 134 152 M 146 168 L 140 158"/>
+
+    <!-- 动感弧线（橙）：哗哗外冒 -->
+    <path stroke="#F5862C" stroke-width="5" d="M 222 268 Q 208 252 212 234"/>
+    <path stroke="#F5862C" stroke-width="5" d="M 196 300 Q 180 292 176 276"/>
+    <path stroke="#F5862C" stroke-width="5" d="M 320 262 Q 334 246 330 228"/>
+
+    <!-- 红色工具袋 -->
+    <path stroke-width="6" fill="#E0312D" d="M 210 300
+      C 190 380, 200 432, 256 432
+      C 312 432, 322 380, 302 300 Z"/>
+    <!-- 袋口（椭圆开口） -->
+    <path stroke-width="6" fill="#ffffff" d="M 210 300
+      Q 256 278, 302 300
+      Q 256 318, 210 300 Z"/>
+    <!-- 束绳 -->
+    <path stroke-width="4.5" d="M 216 296 Q 208 310 212 322"/>
+    <path stroke-width="4.5" d="M 296 296 Q 306 310 300 322"/>
+
+    <!-- 小黑倒插袋中：露半截黑臀 + 两条腿朝天 -->
+    <path stroke-width="5" fill="#1a1a1a" d="M 236 288
+      Q 258 262, 280 288 Z"/>
+    <path stroke-width="5" d="M 248 272 L 240 208"/>
+    <path stroke-width="5" d="M 272 274 L 284 214"/>
+    <path stroke-width="5" d="M 240 208 L 228 204"/>
+    <path stroke-width="5" d="M 284 214 L 296 210"/>
+  </g>
+</svg>
