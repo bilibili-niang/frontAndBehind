@@ -26,7 +26,7 @@
 .share-file-tree__row:hover {
   background-color: color-mix(
     in srgb,
-    var(--ice-color-primary) 7%,
+    var(--share-detail-warning) 12%,
     transparent
   );
   color: var(--color-text-base);
@@ -34,7 +34,7 @@
 }
 
 .share-file-tree__row:focus-visible {
-  outline: 2px solid var(--ice-color-primary);
+  outline: 2px solid var(--share-detail-warning);
   outline-offset: -2px;
 }
 
@@ -51,13 +51,13 @@
   align-items: center;
   justify-content: center;
   width: calc(var(--spacing) * 4);
-  color: var(--ice-color-primary);
+  color: var(--share-detail-warning);
   font-size: var(--text-base);
   font-weight: var(--font-weight-bold);
 }
 
 .share-file-tree__row > .ice-icon {
-  color: var(--ice-color-primary);
+  color: var(--share-detail-warning);
 }
 
 .share-file-tree__name {

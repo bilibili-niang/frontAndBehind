@@ -1,16 +1,13 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
-import { Button, Empty, Icon, Input, Spin, message } from "@pkg/ui";
+import { Button, Empty, Icon, Spin, message } from "@pkg/ui";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import FileTree from "./components/FileTree";
+import MediaMetaCard from "./components/MediaMetaCard";
+import ResourceAccessCard from "./components/ResourceAccessCard";
 import type { RouteMeta } from "@/router/routeMeta";
-import {
-  formatBytes,
-  formatDateTime,
-  getLinkFreshness,
-  getTreeStats,
-} from "./utils";
+import { formatBytes, formatDateTime, getLinkFreshness, getTreeStats } from "./utils";
 import "./index.scss";
 
 const LINK_STATUS = {
@@ -120,7 +117,7 @@ export default defineComponent({
       const freshness = getLinkFreshness(share.linkCheckedAt);
       const tree = share.fileTree?.tree || null;
       const treeStats = getTreeStats(tree);
-      const tmdbMeta = share.tmdbMeta?.notFound ? null : share.tmdbMeta;
+      const tmdbMeta = share.tmdbMeta;
       const platformLabel = PLATFORM_LABELS[share.platform] || share.platform;
       const hasTree = Boolean(tree);
 
@@ -167,114 +164,23 @@ export default defineComponent({
               </div>
             </header>
 
-            <section
-              class={[
-                "share-detail__layout",
-                { "share-detail__layout--single": !tmdbMeta },
-              ]}
-            >
-              {tmdbMeta && (
-                <aside class="share-detail__media-card">
-                  <div class="share-detail__poster">
-                    {tmdbMeta.posterPath ? (
-                      <img
-                        src={`https://image.tmdb.org/t/p/w500${tmdbMeta.posterPath}`}
-                        alt={`${tmdbMeta.title} 海报`}
-                      />
-                    ) : (
-                      <div class="share-detail__poster-placeholder">
-                        暂无影视海报
-                      </div>
-                    )}
-                  </div>
-                  <div class="share-detail__media-content">
-                    <div class="share-detail__section-heading">
-                      <span>影视信息</span>
-                      <span>TMDB</span>
-                    </div>
-                    <h2>{tmdbMeta.title}</h2>
-                    <div class="share-detail__media-meta">
-                      {tmdbMeta.year && <span>{tmdbMeta.year}</span>}
-                      {tmdbMeta.voteAverage !== null && (
-                        <span>{tmdbMeta.voteAverage.toFixed(1)} 分</span>
-                      )}
-                      <span>
-                        {tmdbMeta.mediaType === "tv" ? "剧集" : "电影"}
-                      </span>
-                    </div>
-                    {tmdbMeta.genres.length > 0 && (
-                      <div class="share-detail__genres">
-                        {tmdbMeta.genres.map((genre) => (
-                          <span key={genre}>{genre}</span>
-                        ))}
-                      </div>
-                    )}
-                    {tmdbMeta.overview && <p>{tmdbMeta.overview}</p>}
-                  </div>
-                </aside>
-              )}
+            <section class="share-detail__layout">
+              <MediaMetaCard tmdbMeta={tmdbMeta} />
 
               <div class="share-detail__content">
-                <section class="share-detail__panel share-detail__access-panel">
-                  <div class="share-detail__section-heading">
-                    <span>资源访问</span>
-                    <span>{share.extractCode ? "含提取码" : "无需提取码"}</span>
-                  </div>
-                  <div class="share-detail__url-row">
-                    <Input value={share.url} readonly aria-label="网盘链接" />
-                    <Button
-                      type="primary"
-                      onClick={() => handleOpenUrl(share.url)}
-                    >
-                      打开链接
-                    </Button>
-                    <Button onClick={() => copyText(share.url, "已复制链接")}>
-                      复制
-                    </Button>
-                  </div>
-                  {share.extractCode && (
-                    <div class="share-detail__extract">
-                      <span>提取码</span>
-                      <code>{share.extractCode}</code>
-                      <Button
-                        size="small"
-                        onClick={() =>
-                          copyText(share.extractCode || "", "已复制提取码")
-                        }
-                      >
-                        复制提取码
-                      </Button>
-                    </div>
-                  )}
-                  <div class="share-detail__source-meta">
-                    {share.searchQuery && (
-                      <span>检索词：{share.searchQuery}</span>
-                    )}
-                    {share.source && (
-                      <span>
-                        来源：
-                        {share.source === "search_text"
-                          ? "搜索结果文本"
-                          : "搜索结果链接"}
-                      </span>
-                    )}
-                    <span>收录时间：{formatDateTime(share.createdAt)}</span>
-                  </div>
-                  {share.linkCheckReason && (
-                    <p class="share-detail__check-reason">
-                      检测说明：{share.linkCheckReason}
-                    </p>
-                  )}
-                </section>
+                <ResourceAccessCard
+                  share={share}
+                  platformLabel={platformLabel}
+                  statusLabel={LINK_STATUS_LABEL[share.linkStatus] || "状态未知"}
+                  statusLevel={share.linkStatus}
+                  onCopy={copyText}
+                  onOpen={handleOpenUrl}
+                />
 
-                <section class="share-detail__panel share-detail__tree-panel">
+                <section class="share-detail__tree-card share-detail__tree-card--accent-yellow">
                   <div class="share-detail__section-heading">
                     <span>资源文件树</span>
-                    {hasTree ? (
-                      <span>已解析目录结构</span>
-                    ) : (
-                      <span>暂无目录数据</span>
-                    )}
+                    {hasTree ? <span>已解析目录结构</span> : <span>暂无目录数据</span>}
                   </div>
                   {hasTree ? (
                     <>
@@ -282,23 +188,17 @@ export default defineComponent({
                         <span>{treeStats.directoryCount} 个目录</span>
                         <span>{treeStats.fileCount} 个文件</span>
                         <span>{formatBytes(share.fileTree?.totalSize)}</span>
-                        <span>
-                          探测于 {formatDateTime(share.fileTree?.probedAt)}
-                        </span>
+                        <span>探测于 {formatDateTime(share.fileTree?.probedAt)}</span>
                       </div>
                       {share.fileTree?.truncated && (
-                        <p class="share-detail__tree-notice">
-                          目录过深或条目过多，当前仅展示部分内容。
-                        </p>
+                        <p class="share-detail__tree-notice">目录过深或条目过多，当前仅展示部分内容。</p>
                       )}
                       <div class="share-detail__tree-scroll">
                         <FileTree node={tree!} initiallyExpanded />
                       </div>
                     </>
                   ) : (
-                    <div class="share-detail__tree-empty">
-                      暂未获取目录结构，资源链接仍可正常访问。
-                    </div>
+                    <div class="share-detail__tree-empty">暂未获取目录结构，资源链接仍可正常访问。</div>
                   )}
                 </section>
               </div>
