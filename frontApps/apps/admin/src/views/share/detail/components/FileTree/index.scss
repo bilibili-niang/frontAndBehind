@@ -113,6 +113,9 @@
   }
 }
 
+@media (max-width: 540px) {
+  .share-file-tree__children { margin-left: var(--ice-spacing-md); }
+}
 @media (prefers-reduced-motion: reduce) {
   .share-file-tree__row,
   .share-file-tree__children {
