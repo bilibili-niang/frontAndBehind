@@ -1,4 +1,5 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
+import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 
 export interface DuckDuckGoProviderOptions {
   /** 地区（仅作为记录用途，实际 DDG HTML 无明确地区参数） */
@@ -10,9 +11,6 @@ export interface DuckDuckGoProviderOptions {
   /** 测试用 fetch 替身 */
   fetchImpl?: typeof fetch
 }
-
-const DEFAULT_USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 
 /**
  * DuckDuckGo HTML 端点搜索 Provider
@@ -43,35 +41,31 @@ export class DuckDuckGoProvider implements PanCrawlSearchProvider {
     }
 
     const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`
-    const fetchFn = this.options.fetchImpl || fetch
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs)
-
-    try {
-      const response = await fetchFn(url, {
+    const response = await requestWithTimeout(
+      url,
+      {
         method: 'GET',
         headers: {
-          'User-Agent': DEFAULT_USER_AGENT,
+          'User-Agent': DESKTOP_UA,
           'Accept': 'text/html,application/xhtml+xml',
           'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
-        },
-        signal: controller.signal
-      })
+        }
+      },
+      this.options.timeoutMs,
+      this.options.fetchImpl || fetch
+    )
 
-      if (!response.ok) {
-        throw new Error(`DuckDuckGo 请求失败: HTTP ${response.status}`)
-      }
+    if (!response.ok) {
+      throw new Error(`DuckDuckGo 请求失败: HTTP ${response.status}`)
+    }
 
-      const html = await response.text()
-      const results = this.parseHtml(html).slice(0, this.options.maxResults)
+    const html = await response.text()
+    const results = this.parseHtml(html).slice(0, this.options.maxResults)
 
-      return {
-        results,
-        searchUrl: `DuckDuckGo: ${query}`,
-        page
-      }
-    } finally {
-      clearTimeout(timer)
+    return {
+      results,
+      searchUrl: `DuckDuckGo: ${query}`,
+      page
     }
   }
 

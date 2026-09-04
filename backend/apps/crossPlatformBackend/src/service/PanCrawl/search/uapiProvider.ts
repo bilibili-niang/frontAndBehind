@@ -1,5 +1,7 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
 import { detailOnlyLogger } from '../../../config/log4j'
+import { requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
+import { PAN_CRAWL_JUNK_URL, PAN_CRAWL_PAN_HINT } from '../constants'
 
 export interface UapiProviderOptions {
   apiKey: string
@@ -135,12 +137,9 @@ export class UapiProvider implements PanCrawlSearchProvider {
 
   /** 聚合搜索：解析顶层平铺 / data 包裹两种响应结构 */
   private async searchAggregate(query: string, page: number): Promise<SearchResult[]> {
-    const fetchFn = this.fetchImpl || fetch
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs)
-
-    try {
-      const response = await fetchFn(this.baseUrl, {
+    const response = await requestWithTimeout(
+      this.baseUrl,
+      {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -151,36 +150,35 @@ export class UapiProvider implements PanCrawlSearchProvider {
           query,
           limit: this.limit,
           page: Math.max(1, page)
-        }),
-        signal: controller.signal
-      })
+        })
+      },
+      this.timeoutMs,
+      this.fetchImpl || fetch
+    )
 
-      if (!response.ok) {
-        // uapis 免费层限流：HTTP 429 + code=RATE_LIMIT_EXCEEDED（每日次数上限，次日 0 点重置）
-        if (response.status === 429) {
-          throw new Error('uapis 搜索额度已用尽（429 RATE_LIMIT_EXCEEDED，每日上限次日重置）')
-        }
-        throw new Error(`Uapi 请求失败: HTTP ${response.status}`)
-      }
-
-      const json = (await response.json()) as UapiResponse
-
-      if (json.code && json.code !== 'SUCCESS') {
-        if (json.code === 'RATE_LIMIT_EXCEEDED') {
-          throw new Error('uapis 搜索额度已用尽（429 RATE_LIMIT_EXCEEDED，每日上限次日重置）')
-        }
-        throw new Error(`Uapi 错误: ${json.code} - ${json.message}`)
-      }
-
-      const list = json.data?.results ?? json.results ?? []
-      return list.map(item => ({
-        title: item.title || '',
-        url: item.url || '',
-        snippet: item.snippet || ''
-      }))
-    } finally {
-      clearTimeout(timer)
+    // uapis 免费层限流：HTTP 429 + code=RATE_LIMIT_EXCEEDED（每日次数上限，次日 0 点重置）
+    if (response.status === 429) {
+      throw new RateLimitError('uapis', '搜索额度已用尽（RATE_LIMIT_EXCEEDED，每日上限次日重置）')
     }
+    if (!response.ok) {
+      throw new Error(`Uapi 请求失败: HTTP ${response.status}`)
+    }
+
+    const json = (await response.json()) as UapiResponse
+
+    if (json.code && json.code !== 'SUCCESS') {
+      if (json.code === 'RATE_LIMIT_EXCEEDED') {
+        throw new RateLimitError('uapis', '搜索额度已用尽（RATE_LIMIT_EXCEEDED，每日上限次日重置）')
+      }
+      throw new Error(`Uapi 错误: ${json.code} - ${json.message}`)
+    }
+
+    const list = json.data?.results ?? json.results ?? []
+    return list.map(item => ({
+      title: item.title || '',
+      url: item.url || '',
+      snippet: item.snippet || ''
+    }))
   }
 
   /**
@@ -189,12 +187,10 @@ export class UapiProvider implements PanCrawlSearchProvider {
    * 候选优先级：title/snippet 含网盘关键词的页面优先（磁力站/BT 站正文无网盘直链，解析浪费额度）
    */
   private async deepParsePages(results: SearchResult[]): Promise<SearchResult[]> {
-    const panHint = /网盘|云盘|夸克|百度盘|阿里|蓝奏|迅雷|115|天翼|移动云|quark|baidu|aliyun|alipan|lanzou|xunlei|123pan/i
-    // 垃圾域名黑名单：政府/教育/门户资讯/社交平台页面不含网盘直链，解析纯浪费额度
-    const junkHint = /gov\.cn|edu\.cn|\.gov\/|news\.|photo|weibo\.com|bilibili\.com|zhihu\.com|baijiahao|163\.com|sohu\.com|qq\.com/i
+    // 候选筛选正则收敛到 constants（原 panHint/junkHint 本地副本与 harvester 漂移）
     const candidates = results
-      .filter(r => r.url && /^https?:\/\//.test(r.url) && !junkHint.test(r.url))
-      .sort((a, b) => Number(panHint.test(b.title + b.snippet)) - Number(panHint.test(a.title + a.snippet)))
+      .filter(r => r.url && /^https?:\/\//.test(r.url) && !PAN_CRAWL_JUNK_URL.test(r.url))
+      .sort((a, b) => Number(PAN_CRAWL_PAN_HINT.test(b.title + b.snippet)) - Number(PAN_CRAWL_PAN_HINT.test(a.title + a.snippet)))
       .slice(0, this.deepParseLimit)
 
     if (candidates.length === 0) return []
@@ -228,9 +224,14 @@ export class UapiProvider implements PanCrawlSearchProvider {
     // uapis 鉴权：Bearer header（与 searchAggregate 一致）
     const authHeaders = { 'Authorization': `Bearer ${this.apiKey}` }
     try {
-      // 1. 提交转换任务（参数走 query，key 走 Bearer header）
+      // 1. 提交转换任务（参数走 query，key 走 Bearer header；超时对齐主请求）
       const submitUrl = `${this.apiBase}/api/v1/web/tomarkdown/async?url=${encodeURIComponent(pageUrl)}`
-      const submitRes = await fetchFn(submitUrl, { method: 'POST', headers: authHeaders })
+      const submitRes = await requestWithTimeout(
+        submitUrl,
+        { method: 'POST', headers: authHeaders },
+        this.timeoutMs,
+        fetchFn
+      )
       if (submitRes.status !== 200 && submitRes.status !== 202) {
         detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 提交失败 HTTP ${submitRes.status}: ${pageUrl}`)
         return null
@@ -246,9 +247,11 @@ export class UapiProvider implements PanCrawlSearchProvider {
       while (Date.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 2000))
 
-        const statusRes = await fetchFn(
+        const statusRes = await requestWithTimeout(
           `${this.apiBase}/api/v1/web/tomarkdown/async/${submitted.task_id}`,
-          { headers: authHeaders }
+          { headers: authHeaders },
+          this.timeoutMs,
+          fetchFn
         )
         if (!statusRes.ok) {
           detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 轮询失败 HTTP ${statusRes.status}: ${submitted.task_id}`)

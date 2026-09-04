@@ -17,6 +17,7 @@
 import { detectPlatform, LINK_STATUS, type LinkStatus } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { probeShare } from './panShareProber'
+import { fetchWithTimeout } from '@/utils/httpFetch'
 
 export interface VerifyPanLinkOptions {
   /** 提取码（share.extractCode / URL pwd= 捕获值）。夸克传码后可探需码分享的真实内容 */
@@ -25,8 +26,6 @@ export interface VerifyPanLinkOptions {
   fetchTree?: boolean
 }
 
-const DESKTOP_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 const TIMEOUT_MS = 12_000
 
 export interface LinkCheckResult {
@@ -103,31 +102,10 @@ const RULES: Partial<Record<string, PlatformRule>> = {
   },
 }
 
-// ---------- HTTP 基础 ----------
-
-async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  try {
-    return await fetch(url, {
-      redirect: 'follow',
-      ...init,
-      signal: controller.signal,
-      headers: {
-        'user-agent': DESKTOP_UA,
-        'accept-language': 'zh-CN,zh;q=0.9',
-        // 百度等平台的压缩响应会导致 undici 解压失败（incorrect header check），统一禁用压缩
-        'accept-encoding': 'identity',
-        ...(init.headers as Record<string, string> | undefined),
-      },
-    })
-  } finally {
-    clearTimeout(timer)
-  }
-}
+// ---------- HTTP 基础（超时/UA/identity 收敛到 utils/httpFetch，2026-09-04 P2） ----------
 
 async function fetchHtml(url: string): Promise<{ status: number; finalUrl: string; html: string }> {
-  const res = await fetchWithTimeout(url, { headers: { accept: 'text/html,application/xhtml+xml' } })
+  const res = await fetchWithTimeout(url, TIMEOUT_MS, { headers: { accept: 'text/html,application/xhtml+xml' } })
   return { status: res.status, finalUrl: res.url, html: await res.text() }
 }
 

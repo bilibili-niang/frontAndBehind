@@ -15,20 +15,17 @@
  */
 import * as cheerio from 'cheerio'
 import type { SearchResult } from './types'
-import { fetchWithTimeout, detectCharset, decodeBody, extractHtmlTitle } from './httpUtil'
+import { fetchWithTimeout, detectCharset, decodeBody, extractHtmlTitle } from '@/utils/httpFetch'
+import { PAN_CRAWL_JUNK_URL, PAN_CRAWL_PAN_HINT } from '../constants'
 
 const FETCH_TIMEOUT_MS = 12_000
 const MAX_PAGES_PER_KEYWORD = 6
 /** 受控并发（防目标站频控） */
 const CONCURRENCY = 3
 
-/** 正文中无网盘价值的站点（新闻/门户/视频站等） */
-const JUNK_URL =
-  /gov\.cn|edu\.cn|news\.|weibo\.com|bilibili\.com|zhihu\.com|baijiahao|163\.com|sohu\.com|qq\.com/i
-
-/** 标题/摘要带网盘关键词的页面优先探索（自 bing deepParse 迁入，保证提链量不因合并下降） */
-const PAN_HINT =
-  /网盘|云盘|夸克|百度盘|阿里|蓝奏|迅雷|115|天翼|资源|下载|高清|1080|4k|quark|baidu|aliyun|alipan|lanzou|xunlei|123pan/i
+/** 正文中无网盘价值的站点 / 网盘关键词优先排序：收敛到 constants（原 4 份黑名单各自漂移） */
+const JUNK_URL = PAN_CRAWL_JUNK_URL
+const PAN_HINT = PAN_CRAWL_PAN_HINT
 
 /** 正文容器选择器优先级：常见 CMS 正文容器 → article */
 const CONTENT_SELECTORS = [

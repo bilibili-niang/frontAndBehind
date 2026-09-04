@@ -1,5 +1,6 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
 import { detailOnlyLogger } from '../../../config/log4j'
+import { DESKTOP_UA, requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
 
 export interface BingProviderOptions {
   /** 语言（默认 zh-CN） */
@@ -11,9 +12,6 @@ export interface BingProviderOptions {
   /** 测试用 fetch 替身 */
   fetchImpl?: typeof fetch
 }
-
-const DEFAULT_USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 
 /**
  * Bing HTML 端点搜索 Provider
@@ -77,30 +75,30 @@ export class BingProvider implements PanCrawlSearchProvider {
     })
 
     const url = `https://www.bing.com/search?${params}`
-    const fetchFn = this.options.fetchImpl || fetch
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs)
-
-    try {
-      const response = await fetchFn(url, {
+    const response = await requestWithTimeout(
+      url,
+      {
         method: 'GET',
         headers: {
-          'User-Agent': DEFAULT_USER_AGENT,
+          'User-Agent': DESKTOP_UA,
           'Accept': 'text/html,application/xhtml+xml',
           'Accept-Language': `${this.options.language},en;q=0.8`
-        },
-        signal: controller.signal
-      })
+        }
+      },
+      this.options.timeoutMs,
+      this.options.fetchImpl || fetch
+    )
 
-      if (!response.ok) {
-        throw new Error(`Bing 请求失败: HTTP ${response.status}`)
-      }
-
-      const html = await response.text()
-      return this.parseHtml(html).slice(0, this.options.maxResults)
-    } finally {
-      clearTimeout(timer)
+    if (response.status === 429) {
+      // 类型化限流：runTask 靠 instanceof 识别提前终止（原靠 message 含 "429" 字符串）
+      throw new RateLimitError('Bing')
     }
+    if (!response.ok) {
+      throw new Error(`Bing 请求失败: HTTP ${response.status}`)
+    }
+
+    const html = await response.text()
+    return this.parseHtml(html).slice(0, this.options.maxResults)
   }
 
   /** 从 Bing HTML 中提取搜索结果 */

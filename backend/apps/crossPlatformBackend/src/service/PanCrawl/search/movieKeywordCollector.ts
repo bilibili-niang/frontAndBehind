@@ -1,6 +1,7 @@
 import type { KeywordProvider } from '../PanCrawlService'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { sampleFromLibrary, shuffleArray } from './keywordLibrary'
+import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 
 interface MovieItem {
   title: string
@@ -49,21 +50,29 @@ export class MovieKeywordCollector implements KeywordProvider {
     this.fetchImpl = options.fetchImpl || fetch
   }
 
-  async collect(input: { keywordLimit: number; pageLimit: number }): Promise<string[]> {
+  async collect(input: {
+    keywordLimit: number
+    pageLimit: number
+    /** 按任务配置传入（无状态：并发任务互不污染；缺省用构造配置） */
+    sources?: KeywordSource[]
+    doubanTags?: DoubanTag[]
+  }): Promise<string[]> {
     const { keywordLimit } = input
+    const sources = input.sources?.length ? input.sources : this.sources
+    const doubanTags = input.doubanTags?.length ? input.doubanTags : this.doubanTags
     const allMovies: MovieItem[] = []
 
     // 聚合全部配置的豆瓣标签（单标签池太小，冷却过滤后经常不足；
     // 多标签合并扩大候选池，roundCounter 仅用于打乱起点）
-    const doubanTag = this.doubanTags[this.roundCounter % this.doubanTags.length]
+    const doubanTag = doubanTags[this.roundCounter % doubanTags.length]
     this.roundCounter += 1
 
     // 从各来源爬取电影列表；douban 来源遍历全部标签聚合
-    for (const source of this.sources) {
+    for (const source of sources) {
       try {
         const movies: MovieItem[] = []
         if (source === 'douban') {
-          for (const tag of this.doubanTags) {
+          for (const tag of doubanTags) {
             try {
               const list = await this.fetchDoubanByTag(tag)
               movies.push(...list)
@@ -135,13 +144,17 @@ export class MovieKeywordCollector implements KeywordProvider {
     const apiUrl = `https://movie.douban.com/j/search_subjects?type=${mapping.type}&tag=${encodeURIComponent(mapping.tag)}&page_limit=50&page_start=0`
 
     try {
-      const response = await this.fetchImpl(apiUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Referer': 'https://movie.douban.com/'
+      const response = await requestWithTimeout(
+        apiUrl,
+        {
+          headers: {
+            'User-Agent': DESKTOP_UA,
+            'Referer': 'https://movie.douban.com/'
+          }
         },
-        signal: AbortSignal.timeout(10000)
-      })
+        10000,
+        this.fetchImpl
+      )
 
       if (response.ok) {
         const data = await response.json() as any
@@ -163,12 +176,12 @@ export class MovieKeywordCollector implements KeywordProvider {
     if (movies.length === 0) {
       try {
         const htmlUrl = 'https://movie.douban.com/cinema/nowplaying/'
-        const response = await this.fetchImpl(htmlUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-          },
-          signal: AbortSignal.timeout(10000)
-        })
+        const response = await requestWithTimeout(
+          htmlUrl,
+          { headers: { 'User-Agent': DESKTOP_UA } },
+          10000,
+          this.fetchImpl
+        )
 
         if (response.ok) {
           const html = await response.text()
@@ -196,13 +209,17 @@ export class MovieKeywordCollector implements KeywordProvider {
 
     try {
       const apiUrl = 'https://apis.maoyan.com/mmdb/v7/list/will.json?ci=10&type=0&offset=0&limit=50'
-      const response = await this.fetchImpl(apiUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Referer': 'https://maoyan.com/'
+      const response = await requestWithTimeout(
+        apiUrl,
+        {
+          headers: {
+            'User-Agent': DESKTOP_UA,
+            'Referer': 'https://maoyan.com/'
+          }
         },
-        signal: AbortSignal.timeout(10000)
-      })
+        10000,
+        this.fetchImpl
+      )
 
       if (response.ok) {
         const data = await response.json() as any
