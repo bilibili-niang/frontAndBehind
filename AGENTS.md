@@ -330,6 +330,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `temp-scripts` | 临时脚本存放规范（必须放 `.temp/` 目录） |
 | `ai-development-requirement` | AI 辅助需求开发 |
 | `component-development-guide` | 组件开发最佳实践 |
+| `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发） |
+| `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用） |
 
 ---
 

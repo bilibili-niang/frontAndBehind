@@ -1,0 +1,63 @@
+// 海报卡：大图居中，与右侧信息卡同视觉基座；
+// hover 交互与 ResourceCard 同款（useCardTilt 驱动 --ry/--rx 倾斜与 --bgx/--bgy 视差）
+.media-poster-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ice-spacing-lg);
+  background-color: var(--ice-color-bg-200);
+  background-image: var(--share-detail-texture);
+  background-blend-mode: soft-light;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ui-shadow-soft);
+  // transform 无 transition：倾斜即时跟手；回弹由 .is-returning 临时接管
+  transform: perspective(800px) rotateY(var(--ry, 0deg))
+    rotateX(var(--rx, 0deg));
+  will-change: transform;
+  transition: box-shadow var(--default-transition-duration) var(--ease-out);
+}
+
+.media-poster-card:hover {
+  box-shadow:
+    color-mix(in srgb, var(--color-white) 14%, transparent) 0 0 32px 4px,
+    var(--color-white) 0 0 0 1px,
+    color-mix(in srgb, var(--color-black) 60%, transparent) 0 24px 48px 0,
+    var(--ui-shadow-soft);
+}
+
+// 海报图在垫底区内做视差滑动（卡内 padding 24px > 最大位移 10px，不会出卡）
+.media-poster-card img {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--spacing) * 62);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  box-shadow: var(--ui-shadow-soft);
+  transform: translate(var(--bgx, 0px)) translateY(var(--bgy, 0px));
+  will-change: transform;
+}
+
+// 回弹：松手后 0.4s 缓出归位
+.media-poster-card.is-returning,
+.media-poster-card.is-returning img {
+  transition: transform 0.4s cubic-bezier(0.445, 0.05, 0.55, 0.95);
+}
+
+.media-poster-card .ice-empty {
+  color: var(--color-text-secondary);
+}
+
+// 空态兜底时卡片不至于塌成一条
+.media-poster-card:has(.ice-empty) {
+  min-height: calc(var(--spacing) * 56);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-poster-card,
+  .media-poster-card img {
+    transition: none;
+    transform: none;
+  }
+}

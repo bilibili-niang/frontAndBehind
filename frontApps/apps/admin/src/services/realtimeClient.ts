@@ -18,7 +18,8 @@ class RealtimeClient {
   private state: 'idle' | 'connecting' | 'open' | 'closed' = 'idle'
 
   connect() {
-    if (this.ws && [WebSocket.OPEN, WebSocket.CONNECTING].includes(this.ws.readyState)) return
+    // CLOSING 也直接复用：等 onclose 触发后再走重连，避免旧连接未关闭时又开新连接
+    if (this.ws && this.ws.readyState !== WebSocket.CLOSED) return
     this.manualDisconnect = false
     this.state = 'connecting'
     const raw = localStorage.getItem('Blade-Auth') || ''
@@ -101,4 +102,11 @@ class RealtimeClient {
   }
 }
 
-export const realtimeClient = new RealtimeClient()
+// 模块可能被 Vite HMR 重新执行；实例挂到 window 上跨热更新复用，
+// 避免旧实例的 WS 连接无人清理、开发期连接越积越多（多条 WS 连接的根因）。
+// 注意：这里不能引用 import.meta.hot —— 未注册 accept 的模块一旦引用它，
+// Vite 会注入热更新上下文并以 ?t 版本重拉本模块，报
+// "does not provide an export named 'realtimeClient'" 打断页面
+const holder = globalThis as any
+holder.__adminRealtimeClient ??= new RealtimeClient()
+export const realtimeClient: RealtimeClient = holder.__adminRealtimeClient

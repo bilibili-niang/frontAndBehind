@@ -19,45 +19,45 @@
   text-align: left;
   transition:
     background-color var(--default-transition-duration) var(--ease-out),
-    color var(--default-transition-duration) var(--ease-out),
-    transform var(--default-transition-duration) var(--ease-out);
+    color var(--default-transition-duration) var(--ease-out);
 }
 
 .share-file-tree__row:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--share-detail-warning) 12%,
-    transparent
-  );
+  background-color: var(--ui-bg-hover);
   color: var(--color-text-base);
-  transform: translateX(var(--spacing));
 }
 
 .share-file-tree__row:focus-visible {
-  outline: 2px solid var(--share-detail-warning);
+  outline: 2px solid var(--share-detail-accent);
   outline-offset: -2px;
 }
 
-.share-file-tree__row--static {
+.share-file-tree__row--leaf {
   cursor: default;
 }
 
-.share-file-tree__row--static:hover {
-  transform: none;
-}
-
-.share-file-tree__toggle {
+.share-file-tree__caret {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: calc(var(--spacing) * 4);
-  color: var(--share-detail-warning);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-tertiary);
+  transform: rotate(-90deg);
+  transition: transform var(--default-transition-duration) var(--ease-out);
 }
 
+.share-file-tree__caret--open {
+  transform: rotate(0deg);
+}
+
+// 叶子行不显示箭头，仅保留占位宽度维持名称对齐
+.share-file-tree__caret--leaf {
+  visibility: hidden;
+}
+
+// 文件/文件夹图标保持中性灰，accent 只留给状态与主操作，避免满屏红噪
 .share-file-tree__row > .ice-icon {
-  color: var(--share-detail-warning);
+  color: var(--color-text-tertiary);
 }
 
 .share-file-tree__name {
@@ -70,8 +70,7 @@
   white-space: nowrap;
 }
 
-.share-file-tree__count,
-.share-file-tree__size {
+.share-file-tree__count {
   color: var(--color-text-tertiary);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
@@ -79,14 +78,9 @@
 }
 
 .share-file-tree__children {
-  border-left: 1px dashed
-    color-mix(in srgb, var(--ice-color-primary) 32%, var(--color-border-split));
+  border-left: 1px dashed var(--color-border-base);
   margin-left: calc(var(--spacing) * 5);
   animation: share-file-tree-expand 200ms var(--ease-out) both;
-}
-
-.share-file-tree--depth-5 .share-file-tree__children {
-  margin-left: calc(var(--spacing) * 3);
 }
 
 @keyframes share-file-tree-expand {
@@ -106,24 +100,19 @@
     padding-right: var(--ice-spacing-sm);
     padding-left: var(--ice-spacing-sm);
   }
-
-  .share-file-tree__count,
-  .share-file-tree__size {
-    display: none;
-  }
 }
 
 @media (max-width: 540px) {
-  .share-file-tree__children { margin-left: var(--ice-spacing-md); }
+  .share-file-tree__children {
+    margin-left: var(--ice-spacing-md);
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .share-file-tree__row,
+  .share-file-tree__caret,
   .share-file-tree__children {
     animation: none;
     transition: none;
-  }
-
-  .share-file-tree__row:hover {
-    transform: none;
   }
 }

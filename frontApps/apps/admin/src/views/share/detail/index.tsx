@@ -1,10 +1,11 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
-import { Button, Empty, Icon, Spin, message } from "@pkg/ui";
+import { Button, Empty, Icon, message } from "@pkg/ui";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import FileTree from "./components/FileTree";
 import MediaMetaCard from "./components/MediaMetaCard";
+import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
 import type { RouteMeta } from "@/router/routeMeta";
 import { formatBytes, formatDateTime, getLinkFreshness, getTreeStats } from "./utils";
@@ -18,6 +19,11 @@ export const routeMeta: RouteMeta = {
   purePage: true,
 };
 
+interface FileTreeHandle {
+  expandAll: () => void;
+  collapseAll: () => void;
+}
+
 export default defineComponent({
   name: "ShareDetail",
   setup() {
@@ -27,6 +33,7 @@ export default defineComponent({
     const shareId = computed(() => route.params.id as string);
     const loading = ref(true);
     const notFound = ref(false);
+    const treeRef = ref<FileTreeHandle | null>(null);
     const detail = computed(() => store.detail);
 
     const loadDetail = async () => {
@@ -46,12 +53,14 @@ export default defineComponent({
     onMounted(loadDetail);
     watch(shareId, loadDetail);
 
-    const copyText = async (value: string, successMessage: string) => {
+    // 成功只给按钮内联反馈（ResourceAccessCard 内部），失败才全局提示
+    const copyText = async (value: string): Promise<boolean> => {
       try {
         await navigator.clipboard.writeText(value);
-        message.success(successMessage);
+        return true;
       } catch {
         message.error("复制失败，请手动复制");
+        return false;
       }
     };
 
@@ -64,9 +73,19 @@ export default defineComponent({
         return (
           <div class="share-detail share-detail--pure">
             <LandingHeader />
-            <div class="share-detail__loading">
-              <Spin tip="加载中..." />
-            </div>
+            <main class="share-detail__main">
+              <div class="share-detail__skeleton" aria-hidden="true">
+                <div class="share-detail__skeleton-bar share-detail__skeleton-bar--back" />
+                <div class="share-detail__skeleton-bar share-detail__skeleton-bar--title" />
+                <div class="share-detail__skeleton-bar share-detail__skeleton-bar--meta" />
+                <div class="share-detail__skeleton-card" />
+                <div class="share-detail__skeleton-top">
+                  <div class="share-detail__skeleton-card share-detail__skeleton-card--media" />
+                  <div class="share-detail__skeleton-card share-detail__skeleton-card--archive" />
+                </div>
+                <div class="share-detail__skeleton-card share-detail__skeleton-card--tree" />
+              </div>
+            </main>
           </div>
         );
       }
@@ -91,8 +110,11 @@ export default defineComponent({
       const freshness = getLinkFreshness(share.linkCheckedAt);
       const tree = share.fileTree?.tree || null;
       const treeStats = getTreeStats(tree);
-      const tmdbMeta = share.tmdbMeta;
       const platformLabel = PLATFORM_LABELS[share.platform] || share.platform;
+      const statusLabel = LINK_STATUS_LABEL[share.linkStatus] || "状态未知";
+      const statusLevel = LINK_STATUS_LABEL[share.linkStatus]
+        ? share.linkStatus
+        : LINK_STATUS.UNCHECKED;
       const hasTree = Boolean(tree);
 
       return (
@@ -104,78 +126,146 @@ export default defineComponent({
                 <Icon name="back" />
                 返回资源广场
               </Button>
-              <div class="share-detail__header-content">
-                <div class="share-detail__eyebrow">
-                  <span>{platformLabel}</span>
-                  <span>
-                    {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
-                  </span>
-                  <span>{share.viewCount} 次浏览</span>
-                </div>
-                <h1>{share.title}</h1>
-                <div class="share-detail__status-row">
-                  <span
-                    class={[
-                      "share-detail__status",
-                      `share-detail__status--${LINK_STATUS_LABEL[share.linkStatus] ? share.linkStatus : LINK_STATUS.UNCHECKED}`,
-                    ]}
-                  >
-                    <span class="share-detail__status-dot" aria-hidden="true" />
-                    {LINK_STATUS_LABEL[share.linkStatus] || "状态未知"}
-                  </span>
-                  <span
-                    class={[
-                      "share-detail__freshness",
-                      `share-detail__freshness--${freshness.level}`,
-                    ]}
-                  >
-                    {freshness.label}
-                  </span>
-                  <span class="share-detail__checked-at">
-                    最后检测：{formatDateTime(share.linkCheckedAt)}
-                  </span>
-                </div>
+              <h1 class="share-detail__title">{share.title}</h1>
+              <div class="share-detail__meta-row">
+                <span class="share-detail__platform">{platformLabel}</span>
+                <span
+                  class={[
+                    "share-detail__status",
+                    `share-detail__status--${statusLevel}`,
+                  ]}
+                >
+                  <span class="share-detail__status-dot" aria-hidden="true" />
+                  {statusLabel}
+                </span>
+                <span
+                  class={[
+                    "share-detail__freshness",
+                    `share-detail__freshness--${freshness.level}`,
+                  ]}
+                >
+                  {freshness.label}
+                </span>
+                <span class="share-detail__checked-at">
+                  最后检测 {formatDateTime(share.linkCheckedAt)}
+                </span>
               </div>
             </header>
 
+            <ResourceAccessCard
+              share={share}
+              onCopy={copyText}
+              onOpen={handleOpenUrl}
+            />
+
             <section class="share-detail__layout">
-              <MediaMetaCard tmdbMeta={tmdbMeta} />
+              <div class="share-detail__top-row">
+                <MediaPosterCard tmdbMeta={share.tmdbMeta} />
 
-              <div class="share-detail__content">
-                <ResourceAccessCard
-                  share={share}
-                  platformLabel={platformLabel}
-                  statusLabel={LINK_STATUS_LABEL[share.linkStatus] || "状态未知"}
-                  statusLevel={share.linkStatus}
-                  onCopy={copyText}
-                  onOpen={handleOpenUrl}
-                />
+                <section class="share-detail__info-card">
+                  <section class="share-detail__info-section">
+                    <div class="share-detail__section-heading">
+                      <span>影片信息</span>
+                    </div>
+                    <MediaMetaCard tmdbMeta={share.tmdbMeta} />
+                  </section>
 
-                <section class="share-detail__tree-card share-detail__tree-card--accent-yellow">
-                  <div class="share-detail__section-heading">
-                    <span>资源文件树</span>
-                    {hasTree ? <span>已解析目录结构</span> : <span>暂无目录数据</span>}
-                  </div>
-                  {hasTree ? (
-                    <>
-                      <div class="share-detail__tree-summary">
-                        <span>{treeStats.directoryCount} 个目录</span>
-                        <span>{treeStats.fileCount} 个文件</span>
-                        <span>{formatBytes(share.fileTree?.totalSize)}</span>
-                        <span>探测于 {formatDateTime(share.fileTree?.probedAt)}</span>
+                  <section class="share-detail__archive">
+                    <div class="share-detail__section-heading">
+                      <span>收录详情</span>
+                    </div>
+                    <dl class="share-detail__archive-list">
+                      <div class="share-detail__archive-item">
+                        <dt>收录时间</dt>
+                        <dd>{formatDateTime(share.createdAt)}</dd>
                       </div>
-                      {share.fileTree?.truncated && (
-                        <p class="share-detail__tree-notice">目录过深或条目过多，当前仅展示部分内容。</p>
+                      <div class="share-detail__archive-item">
+                        <dt>收录方式</dt>
+                        <dd>
+                          {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
+                        </dd>
+                      </div>
+                      <div class="share-detail__archive-item">
+                        <dt>浏览次数</dt>
+                        <dd>{share.viewCount}</dd>
+                      </div>
+                      {share.fileTree?.probedAt && (
+                        <div class="share-detail__archive-item">
+                          <dt>结构探测</dt>
+                          <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
+                        </div>
                       )}
-                      <div class="share-detail__tree-scroll">
-                        <FileTree node={tree!} initiallyExpanded />
-                      </div>
-                    </>
-                  ) : (
-                    <div class="share-detail__tree-empty">暂未获取目录结构，资源链接仍可正常访问。</div>
-                  )}
+                      {share.searchQuery && (
+                        <div class="share-detail__archive-item share-detail__archive-item--wide">
+                          <dt>检索词</dt>
+                          <dd>{share.searchQuery}</dd>
+                        </div>
+                      )}
+                      {share.source && (
+                        <div class="share-detail__archive-item share-detail__archive-item--wide">
+                          <dt>来源</dt>
+                          <dd>
+                            {share.source === "search_text"
+                              ? "搜索结果文本"
+                              : "搜索结果链接"}
+                          </dd>
+                        </div>
+                      )}
+                      {share.linkCheckReason && (
+                        <div class="share-detail__archive-item share-detail__archive-item--wide">
+                          <dt>检测说明</dt>
+                          <dd>{share.linkCheckReason}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </section>
                 </section>
               </div>
+
+              <section class="share-detail__tree-card">
+                <div class="share-detail__section-heading">
+                  <span>资源文件树</span>
+                  {hasTree && (
+                    <div class="share-detail__tree-toolbar">
+                      <button
+                        type="button"
+                        class="share-detail__tree-tool"
+                        onClick={() => treeRef.value?.expandAll()}
+                      >
+                        展开全部
+                      </button>
+                      <button
+                        type="button"
+                        class="share-detail__tree-tool"
+                        onClick={() => treeRef.value?.collapseAll()}
+                      >
+                        收起全部
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {hasTree ? (
+                  <>
+                    <div class="share-detail__tree-summary">
+                      <span>{treeStats.directoryCount} 个目录</span>
+                      <span>{treeStats.fileCount} 个文件</span>
+                      <span>{formatBytes(share.fileTree?.totalSize)}</span>
+                    </div>
+                    {share.fileTree?.truncated && (
+                      <p class="share-detail__tree-notice">
+                        目录过深或条目过多，当前仅展示部分内容。
+                      </p>
+                    )}
+                    <div class="share-detail__tree-scroll">
+                      <FileTree ref={treeRef} node={tree!} />
+                    </div>
+                  </>
+                ) : (
+                  <div class="share-detail__tree-empty">
+                    暂未获取目录结构，资源链接仍可正常访问。
+                  </div>
+                )}
+              </section>
             </section>
           </main>
         </div>

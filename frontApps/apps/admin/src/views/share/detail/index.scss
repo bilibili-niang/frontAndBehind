@@ -1,3 +1,6 @@
+// Share Detail — C 端资源详情页（板报/画报风）
+// 布局：上下结构——上排「影视信息 | 收录详情」双卡，下排「资源文件树」通栏
+// 强调色纪律：primary 只归主操作卡；success/danger/warning 只表状态；灰阶表信息
 .share-detail {
   --share-detail-paper: var(--ice-color-bg-300);
   --share-detail-paper-alt: var(--ice-color-bg-200);
@@ -17,24 +20,82 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: var(--page-header-offset) clamp(var(--ice-spacing-lg), 4vw, calc(var(--spacing) * 12)) clamp(var(--ice-spacing-lg), 4vw, calc(var(--spacing) * 12));
-  animation: share-detail-rise var(--default-transition-duration) var(--ease-out) both;
 }
 
-.share-detail__loading {
-  display: flex;
-  min-height: calc(var(--spacing) * 80);
-  align-items: center;
-  justify-content: center;
-  padding: var(--ice-spacing-xl);
+// ========== 骨架屏（结构与真实布局同构） ==========
+
+.share-detail__skeleton {
+  display: grid;
+  gap: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
 }
+
+.share-detail__skeleton-bar {
+  height: var(--text-lg, 1.125rem);
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-color-bg-300);
+  animation: share-detail-pulse 1.2s ease-in-out infinite;
+}
+
+.share-detail__skeleton-bar--back {
+  width: 9rem;
+  height: var(--text-sm, 0.875rem);
+}
+
+.share-detail__skeleton-bar--title {
+  width: min(60%, 28rem);
+  height: var(--text-2xl, 1.5rem);
+}
+
+.share-detail__skeleton-bar--meta {
+  width: min(50%, 24rem);
+  height: var(--text-sm, 0.875rem);
+  animation-delay: 0.15s;
+}
+
+.share-detail__skeleton-card {
+  min-height: 8rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-color-bg-300);
+  animation: share-detail-pulse 1.2s ease-in-out infinite;
+  animation-delay: 0.3s;
+}
+
+.share-detail__skeleton-top {
+  display: grid;
+  grid-template-columns: clamp(220px, 22vw, 280px) minmax(0, 1fr);
+  gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
+  align-items: start;
+}
+
+.share-detail__skeleton-card--media {
+  min-height: 24rem;
+}
+
+.share-detail__skeleton-card--archive {
+  min-height: 20rem;
+  animation-delay: 0.4s;
+}
+
+.share-detail__skeleton-card--tree {
+  min-height: 22rem;
+  animation-delay: 0.5s;
+}
+
+@keyframes share-detail-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+// ========== 页头 ==========
 
 .share-detail__header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: clamp(var(--ice-spacing-lg), 3vw, calc(var(--spacing) * 12));
-  align-items: start;
-  padding-bottom: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
-  border-bottom: 3px dotted var(--share-detail-accent);
+  margin-bottom: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
 }
 
 .share-detail__back {
@@ -46,58 +107,42 @@
   background: var(--share-detail-paper);
   box-shadow: var(--ui-shadow-soft);
   color: var(--share-detail-ink);
-  transition: transform var(--interaction-transition) var(--ease-out), box-shadow var(--interaction-transition) var(--ease-out), color var(--interaction-transition) var(--ease-out), border-color var(--interaction-transition) var(--ease-out), background-color var(--interaction-transition) var(--ease-out);
+  transition:
+    color var(--default-transition-duration) var(--ease-out),
+    border-color var(--default-transition-duration) var(--ease-out),
+    background-color var(--default-transition-duration) var(--ease-out);
 }
 
 .share-detail__back:hover {
   border-color: color-mix(in srgb, var(--share-detail-accent) 48%, var(--color-border-base));
-  background-color: var(--share-detail-paper);
-  box-shadow: var(--ui-shadow-soft-hover);
   color: var(--share-detail-accent);
-  transform: translateY(-1px);
 }
 
-.share-detail__back:active {
-  box-shadow: var(--ui-shadow-soft);
-  transform: translateY(0);
+.share-detail h2,
+.share-detail p {
+  margin: 0;
 }
 
-.share-detail__header-content { min-width: 0; }
+// 标题是页头唯一视觉锚点，层级靠字号字重，不靠颜色
+// fallback：--text-2xl/--text-4xl 运行时未必注入（Tailwind 按需生成），缺省时退化为显式 rem
+.share-detail__title {
+  margin: var(--ice-spacing-md) 0 0;
+  overflow-wrap: anywhere;
+  color: var(--share-detail-ink);
+  font-size: clamp(var(--text-2xl, 1.5rem), 3vw, var(--text-4xl, 2.25rem));
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+}
 
-.share-detail__eyebrow,
-.share-detail__status-row,
-.share-detail__tree-summary {
+.share-detail__meta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ice-spacing-sm);
+  margin-top: var(--ice-spacing-md);
 }
 
-.share-detail__eyebrow {
-  margin-bottom: var(--ice-spacing-sm);
-  color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
-}
-
-.share-detail__eyebrow span:not(:last-child)::after {
-  margin-left: var(--ice-spacing-sm);
-  color: var(--share-detail-accent);
-  content: "·";
-}
-
-.share-detail h1,
-.share-detail h2,
-.share-detail p { margin: 0; }
-
-.share-detail h1 {
-  overflow-wrap: anywhere;
-  color: var(--share-detail-ink);
-  font-size: clamp(var(--text-2xl), 3vw, var(--text-4xl));
-  line-height: var(--text-4xl--line-height);
-}
-
-.share-detail__status-row { margin-top: var(--ice-spacing-md); }
-
+.share-detail__platform,
 .share-detail__status,
 .share-detail__freshness {
   display: inline-flex;
@@ -111,6 +156,10 @@
   font-size: var(--text-xs);
 }
 
+.share-detail__platform {
+  color: var(--color-text-secondary);
+}
+
 .share-detail__status-dot {
   width: var(--ice-spacing-xs);
   height: var(--ice-spacing-xs);
@@ -118,58 +167,97 @@
   background: var(--share-detail-warning);
 }
 
-.share-detail__status--1 { color: var(--ice-color-success); }
-.share-detail__status--1 .share-detail__status-dot { background: var(--ice-color-success); }
-.share-detail__status--2 { color: var(--share-detail-danger); }
-.share-detail__status--2 .share-detail__status-dot { background: var(--share-detail-danger); }
-.share-detail__status--3 { color: var(--share-detail-warning); }
-.share-detail__status--3 .share-detail__status-dot { background: var(--share-detail-warning); }
-.share-detail__freshness--recent { color: var(--ice-color-success); }
+.share-detail__status--1 {
+  color: var(--ice-color-success);
+}
+
+.share-detail__status--1 .share-detail__status-dot {
+  background: var(--ice-color-success);
+}
+
+.share-detail__status--2 {
+  color: var(--share-detail-danger);
+}
+
+.share-detail__status--2 .share-detail__status-dot {
+  background: var(--share-detail-danger);
+}
+
+.share-detail__status--3 {
+  color: var(--share-detail-warning);
+}
+
+.share-detail__status--3 .share-detail__status-dot {
+  background: var(--share-detail-warning);
+}
+
+.share-detail__freshness--recent {
+  color: var(--ice-color-success);
+}
+
 .share-detail__freshness--aging,
-.share-detail__freshness--stale { color: var(--share-detail-warning); }
-.share-detail__checked-at { color: var(--color-text-tertiary); font-size: var(--text-xs); }
+.share-detail__freshness--stale {
+  color: var(--share-detail-warning);
+}
+
+.share-detail__checked-at {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+// ========== 主操作卡（组件自带样式）与内容区节奏 ==========
+
+.share-detail__main > .share-access-card {
+  margin-bottom: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
+}
 
 .share-detail__layout {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
+}
+
+// 上排：左海报卡（独立大图）| 右信息卡（影片信息 + 收录详情 上下两段）
+.share-detail__top-row {
+  display: grid;
+  grid-template-columns: clamp(220px, 22vw, 280px) minmax(0, 1fr);
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
   align-items: start;
-  padding-top: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
 }
 
-.share-detail__content {
-  display: grid;
-  gap: clamp(var(--ice-spacing-lg), 2vw, var(--ice-spacing-xl));
-}
+// ========== 内容卡共用基座（信息卡 / 文件树卡） ==========
 
+.share-detail__info-card,
 .share-detail__tree-card {
   position: relative;
-  overflow: hidden;
   display: grid;
+  // align-content: start 防止 stretch 把多余高度摊进 auto 行（标题与内容间出现大空隙）
+  align-content: start;
   gap: var(--ice-spacing-md);
   padding: var(--ice-spacing-xl);
   background-color: var(--share-detail-paper);
   background-image: var(--share-detail-texture);
   background-blend-mode: soft-light;
-  border: 2px dashed var(--color-border-base);
+  border: 1px solid var(--color-border-base);
   border-radius: var(--radius-sm);
   box-shadow: var(--ui-shadow-soft);
-  transition: box-shadow var(--interaction-transition) var(--ease-out), border-color var(--interaction-transition) var(--ease-out);
 }
 
+// 每卡唯一装饰：一条 dotted 强调线
+.share-detail__info-card::before,
 .share-detail__tree-card::before {
   position: absolute;
   top: var(--spacing);
   right: var(--ice-spacing-xl);
   left: var(--ice-spacing-xl);
-  border-top: 3px dotted var(--share-detail-warning);
+  border-top: 3px dotted var(--share-detail-accent);
   content: "";
   pointer-events: none;
 }
 
-.share-detail__tree-card:hover {
-  border-color: color-mix(in srgb, var(--share-detail-warning) 48%, var(--color-border-base));
-  box-shadow: var(--ui-shadow-soft-hover);
+// 右侧信息卡内部：影片信息段与收录详情段的间距
+.share-detail__info-section {
+  display: grid;
+  gap: var(--ice-spacing-md);
 }
 
 .share-detail__section-heading {
@@ -179,33 +267,57 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ice-spacing-sm);
-  padding-bottom: var(--ice-spacing-sm);
-  border-bottom: 1px solid var(--color-border-split);
-  color: var(--share-detail-warning);
+  color: var(--share-detail-ink);
   font-size: var(--text-base);
   font-weight: var(--font-weight-bold);
 }
 
-.share-detail__section-heading span:last-child {
-  color: var(--color-text-tertiary);
+// ========== 文件树卡 ==========
+
+.share-detail__tree-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-xs);
+}
+
+.share-detail__tree-tool {
+  padding: 2px var(--ice-spacing-sm);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  transition:
+    color var(--default-transition-duration) var(--ease-out),
+    border-color var(--default-transition-duration) var(--ease-out);
+}
+
+.share-detail__tree-tool:hover {
+  border-color: var(--share-detail-accent);
+  color: var(--share-detail-accent);
 }
 
 .share-detail__tree-summary {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
 }
 
 .share-detail__tree-summary span::after {
   margin-left: var(--ice-spacing-sm);
-  color: var(--share-detail-warning);
+  color: var(--color-text-tertiary);
   content: "·";
 }
 
-.share-detail__tree-summary span:last-child::after { content: none; }
+.share-detail__tree-summary span:last-child::after {
+  content: none;
+}
 
 .share-detail__tree-scroll {
   position: relative;
@@ -213,20 +325,16 @@
   max-height: min(60vh, calc(var(--spacing) * 120));
   overflow: auto;
   scrollbar-width: none;
-  border: 2px dashed var(--color-6);
+  border: 1px solid var(--color-border-base);
   border-radius: var(--radius-sm);
   background: var(--share-detail-paper-alt);
-  transition: border-color var(--interaction-transition) var(--ease-out);
-}
-
-.share-detail__tree-scroll:hover {
-  border-color: var(--color-6);
 }
 
 .share-detail__tree-scroll::-webkit-scrollbar {
   display: none;
 }
 
+// 截断提示属于状态语义，保留 warning
 .share-detail__tree-notice,
 .share-detail__tree-empty {
   position: relative;
@@ -239,31 +347,96 @@
   line-height: var(--text-sm--line-height);
 }
 
-@keyframes share-detail-rise {
-  from { opacity: 0; transform: translateY(calc(var(--spacing) * 3)); }
-  to { opacity: 1; transform: translateY(0); }
+// ========== 收录详情（信息卡内的下段，上边界做分隔线） ==========
+
+.share-detail__archive {
+  display: grid;
+  gap: var(--ice-spacing-md);
+  padding-top: var(--ice-spacing-md);
+  border-top: 1px solid var(--color-border-split);
 }
 
+.share-detail__archive-list {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ice-spacing-md) var(--ice-spacing-xl);
+  margin: 0;
+}
+
+.share-detail__archive-item {
+  display: grid;
+  // 64px 列宽：四字标签（收录时间/检测说明）在 14px 下不被折行
+  grid-template-columns: calc(var(--spacing) * 16) minmax(0, 1fr);
+  gap: var(--ice-spacing-md);
+  align-items: baseline;
+  font-size: var(--text-xs);
+  line-height: var(--text-sm--line-height);
+}
+
+// 长文本条目（检索词/来源/检测说明）独占整行
+.share-detail__archive-item--wide {
+  grid-column: 1 / -1;
+}
+
+.share-detail__archive-item dt {
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.share-detail__archive-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+}
+
+// ========== 空态 / 加载态容器 ==========
+
+.share-detail__loading {
+  display: flex;
+  min-height: calc(var(--spacing) * 80);
+  align-items: center;
+  justify-content: center;
+  padding: var(--ice-spacing-xl);
+}
+
+// ========== 响应式 ==========
+
 @media (max-width: 767px) {
-  .share-detail__header,
-  .share-detail__layout { grid-template-columns: minmax(0, 1fr); }
-  .share-detail__header { gap: var(--ice-spacing-lg); }
+  .share-detail__top-row,
+  .share-detail__skeleton-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 540px) {
-  .share-detail__main { padding: var(--ice-spacing-md); }
-  .share-detail__layout { gap: var(--ice-spacing-md); }
-  .share-detail__content { gap: var(--ice-spacing-md); }
-  .share-detail__tree-card { padding: var(--ice-spacing-md); }
-  .share-detail__tree-scroll { max-height: 48vh; }
-  .share-detail__checked-at { width: 100%; }
+  .share-detail__main {
+    padding: var(--page-header-offset) var(--ice-spacing-md) var(--ice-spacing-md);
+  }
+
+  .share-detail__info-card,
+  .share-detail__tree-card {
+    padding: var(--ice-spacing-md);
+  }
+
+  .share-detail__archive-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .share-detail__tree-scroll {
+    max-height: 48vh;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .share-detail__main,
+  .share-detail__skeleton-bar,
+  .share-detail__skeleton-card {
+    animation: none;
+  }
+
   .share-detail__back,
-  .share-detail__tree-card { animation: none; transition: none; }
-  .share-detail__back:hover,
-  .share-detail__back:active,
-  .share-detail__tree-card:hover { transform: none; }
+  .share-detail__tree-tool {
+    transition: none;
+  }
 }

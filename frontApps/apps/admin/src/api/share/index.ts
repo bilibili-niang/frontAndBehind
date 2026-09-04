@@ -170,12 +170,31 @@ export interface LinkCheckResult {
   elapsedMs: number;
 }
 
-export interface LinkCheckResponse {
+/** 检测任务汇总（WS share:link-check:{jobId}:finished 事件负载） */
+export interface LinkCheckSummary {
   total: number;
   valid: number;
   invalid: number;
   error: number;
   items: LinkCheckResult[];
+}
+
+/** 单条检测进度（WS share:link-check:{jobId}:progress 事件负载） */
+export interface LinkCheckProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  item: LinkCheckResult;
+  summary: { valid: number; invalid: number; error: number };
+}
+
+/** 触发检测的同步响应（进度走 WS，不在 HTTP 里等结果） */
+export interface LinkCheckJobStart {
+  /** 空 jobId = 没有待检测条目 */
+  jobId: string;
+  total: number;
+  /** true = 已有任务在跑，复用了该 jobId */
+  reused: boolean;
 }
 
 export type LinkCheckScope = "pending" | "all";
@@ -191,7 +210,4 @@ export interface LinkCheckParams {
 
 export const adminLinkCheck = (
   data: LinkCheckParams,
-): ResponseBody<LinkCheckResponse> =>
-  reqResolve(request.post("/api/share/link-check", data)).reqToast({
-    successMsg: "检测完成",
-  });
+): ResponseBody<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));

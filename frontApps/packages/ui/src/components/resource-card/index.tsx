@@ -1,5 +1,6 @@
-import { computed, defineComponent, ref, type PropType } from "vue";
+import { computed, defineComponent, type PropType } from "vue";
 import { RouterLink } from "vue-router";
+import { useCardTilt } from "../../composables/use-card-tilt";
 import "./index.scss";
 
 const PLATFORM_CLASSES: Record<string, string> = {
@@ -89,8 +90,8 @@ export default defineComponent({
     },
   },
   setup(props) {
-    const cardRef = ref<HTMLDivElement | null>(null);
-    const isHovering = ref(false);
+    // 3D 倾斜 + 视差交互（共享 composable）；变换作用于 .card，感应区为整张卡
+    const { cardRef, onHoverEnter, onHoverMove, onHoverLeave } = useCardTilt();
 
     const platformClass = computed(
       () =>
@@ -125,73 +126,6 @@ export default defineComponent({
       };
     });
 
-    let rectCache: {
-      left: number;
-      top: number;
-      width: number;
-      height: number;
-    } | null = null;
-
-    const applyTransform = (
-      style: CSSStyleDeclaration,
-      px: number,
-      py: number,
-    ) => {
-      style.setProperty("--ry", `${px * 10}deg`);
-      style.setProperty("--rx", `${py * -10}deg`);
-      style.setProperty("--bgx", `${px * -16}px`);
-      style.setProperty("--bgy", `${py * -16}px`);
-    };
-
-    const handleMouseEnter = (event: MouseEvent) => {
-      isHovering.value = true;
-      if (!cardRef.value) return;
-      // rect 在进入时缓存一次，mousemove 内零布局读取
-      rectCache = cardRef.value.getBoundingClientRect();
-      cardRef.value.classList.remove("is-returning");
-      // 立即以进入点更新一次，避免从旧位置跳变
-      const px = (event.clientX - rectCache.left - rectCache.width / 2) / (rectCache.width / 2);
-      const py = (event.clientY - rectCache.top - rectCache.height / 2) / (rectCache.height / 2);
-      applyTransform(
-        cardRef.value.style,
-        Math.max(-1, Math.min(1, px)),
-        Math.max(-1, Math.min(1, py)),
-      );
-    };
-
-    const handleMouseMove = (event: MouseEvent) => {
-      if (!cardRef.value || !rectCache) return;
-      const px =
-        (event.clientX - rectCache.left - rectCache.width / 2) /
-        (rectCache.width / 2);
-      const py =
-        (event.clientY - rectCache.top - rectCache.height / 2) /
-        (rectCache.height / 2);
-      applyTransform(
-        cardRef.value.style,
-        Math.max(-1, Math.min(1, px)),
-        Math.max(-1, Math.min(1, py)),
-      );
-    };
-
-    const handleMouseLeave = () => {
-      isHovering.value = false;
-      rectCache = null;
-      if (!cardRef.value) return;
-      const card = cardRef.value;
-      card.classList.add("is-returning");
-      card.style.setProperty("--ry", "0deg");
-      card.style.setProperty("--rx", "0deg");
-      card.style.setProperty("--bgx", "0px");
-      card.style.setProperty("--bgy", "0px");
-      const cleanup = (e: TransitionEvent) => {
-        if (e.propertyName !== "transform") return;
-        card.classList.remove("is-returning");
-        card.removeEventListener("transitionend", cleanup);
-      };
-      card.addEventListener("transitionend", cleanup);
-    };
-
     return () => (
       <RouterLink
         class={[
@@ -204,9 +138,9 @@ export default defineComponent({
         ]}
         to={props.to}
         aria-label={`查看资源：${props.item.title}`}
-        onMousemove={handleMouseMove}
-        onMouseenter={handleMouseEnter}
-        onMouseleave={handleMouseLeave}
+        onMousemove={onHoverMove}
+        onMouseenter={onHoverEnter}
+        onMouseleave={onHoverLeave}
       >
         <div ref={cardRef} class="card">
           <div
@@ -236,9 +170,7 @@ export default defineComponent({
                 <span>{props.item.viewCount} 次浏览</span>
               </div>
               <div class="card-info-footer">
-                <span class="card-info-action">
-                  查看详情 <span aria-hidden="true">→</span>
-                </span>
+                <span class="card-info-action">查看详情</span>
               </div>
             </div>
           </div>
