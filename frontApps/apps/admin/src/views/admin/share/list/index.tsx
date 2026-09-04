@@ -5,11 +5,21 @@
  * 遵循 skill: use-search-table-modal/SKILL.md
  */
 
-import { defineComponent } from 'vue'
+import { defineComponent, onBeforeUnmount } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
-import { adminGetShareDetail, adminRemoveShare, adminRestoreShare, adminLinkCheck, type ShareItem } from '@/api/share'
+import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
+import {
+  adminGetShareDetail,
+  adminRemoveShare,
+  adminRestoreShare,
+  adminLinkCheck,
+  type LinkCheckParams,
+  type LinkCheckProgress,
+  type LinkCheckSummary,
+  type ShareItem
+} from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS_TAG_LABEL, LINK_STATUS_TAG_LABEL, SOURCE_TYPE_TAG_LABEL, PLATFORM_LABELS } from '@/constants/share'
 import './index.scss'
@@ -124,46 +134,91 @@ export default defineComponent({
       }
     }
 
-    const handleLinkCheck = async (record: any) => {
+    const LINK_CHECK_MSG_KEY = 'admin-share-link-check'
+
+    let linkCheckActive = false
+    let linkCheckUnsubs: Array<() => void> = []
+    let linkCheckTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+
+    const teardownLinkCheck = (closeToast: boolean) => {
+      linkCheckUnsubs.forEach(unsub => unsub())
+      linkCheckUnsubs = []
+      if (linkCheckTimeoutTimer) clearTimeout(linkCheckTimeoutTimer)
+      linkCheckTimeoutTimer = null
+      if (closeToast) message.destroy(LINK_CHECK_MSG_KEY)
+      linkCheckActive = false
+    }
+
+    // 离开页面时退订；服务端任务继续跑完并写库，结果在列表里可见
+    onBeforeUnmount(() => teardownLinkCheck(true))
+
+    /**
+     * 触发链接检测（单条/批量共用）：HTTP 只换回 jobId 并立即返回，
+     * 逐条进度经 WS 推送（share:link-check:{jobId}:progress/finished）
+     */
+    const startLinkCheck = async (params: LinkCheckParams) => {
+      if (linkCheckActive) {
+        message.warning('已有链接检测任务进行中，请等待完成')
+        return
+      }
+      linkCheckActive = true
       try {
-        const res = await adminLinkCheck({ ids: [record.id] })
-        if (res?.data) {
-          const { valid, invalid, error } = res.data
-          message.success(`检测完成：有效 ${valid} / 失效 ${invalid} / 异常 ${error}`)
-          refresh()
+        const res = await adminLinkCheck(params)
+        const start = res?.getData()
+        if (!start?.jobId) {
+          message.info('没有待检测的链接')
+          linkCheckActive = false
+          return
         }
-      } catch {
-        message.error('检测失败')
+        message.loading({ key: LINK_CHECK_MSG_KEY, content: `链接检测中 0/${start.total}…`, duration: 0 })
+        // 安全超时：事件总线无重放，WS 断线期间的事件会丢失；超时则解除占用，
+        // 服务端任务继续跑完并写库，结果稍后刷新列表可见
+        linkCheckTimeoutTimer = setTimeout(() => {
+          teardownLinkCheck(true)
+          message.info('检测耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
+        }, start.total * 15_000 + 30_000)
+        linkCheckUnsubs = [
+          realtimeClient.subscribe(
+            `share:link-check:${start.jobId}:progress`,
+            (event: RealtimeEvent<LinkCheckProgress>) => {
+              const p = event.data
+              message.loading({
+                key: LINK_CHECK_MSG_KEY,
+                content: `链接检测中 ${p.current}/${p.total}（有效 ${p.summary.valid} / 失效 ${p.summary.invalid} / 异常 ${p.summary.error}）…`,
+                duration: 0
+              })
+            }
+          ),
+          realtimeClient.subscribe(
+            `share:link-check:${start.jobId}:finished`,
+            (event: RealtimeEvent<LinkCheckSummary>) => {
+              const s = event.data
+              teardownLinkCheck(false)
+              message.success({
+                key: LINK_CHECK_MSG_KEY,
+                content: `检测完成：有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}，共 ${s.total} 条`,
+                duration: 5
+              })
+              refresh()
+            }
+          )
+        ]
+      } catch (err: any) {
+        message.error(err?.message || '触发检测失败')
+        linkCheckActive = false
       }
     }
 
-    const handleBatchLinkCheck = async () => {
-      try {
-        const res = await adminLinkCheck({ scope: 'pending', limit: 20 })
-        if (res?.data) {
-          const { total, valid, invalid, error } = res.data
-          message.success(`检测完成：有效 ${valid} / 失效 ${invalid} / 异常 ${error}，共 ${total} 条`)
-          refresh()
-        }
-      } catch {
-        message.error('批量检测失败')
-      }
-    }
+    const handleLinkCheck = (record: any) => startLinkCheck({ ids: [record.id] })
+
+    const handleBatchLinkCheck = () => startLinkCheck({ scope: 'pending', limit: 20 })
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-list',
       title: '分享管理',
       className: 'admin-share-list',
       requestURL: '/api/admin/share/list',
-      toolbar: {
-        list: [
-          {
-            title: '批量检测链接',
-            type: 'default',
-            onClick: handleBatchLinkCheck
-          }
-        ]
-      },
+      toolbar: <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>,
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
@@ -171,6 +226,7 @@ export default defineComponent({
             key: 'platform',
             label: '平台',
             type: 'select',
+            autoSearchOnChange: true,
             fixed: true,
             flex: 2,
             minWidth: 150,
@@ -188,6 +244,7 @@ export default defineComponent({
             key: 'status',
             label: '状态',
             type: 'select',
+            autoSearchOnChange: true,
             fixed: true,
             flex: 2,
             minWidth: 150,
@@ -203,6 +260,7 @@ export default defineComponent({
             key: 'linkStatus',
             label: '链接状态',
             type: 'select',
+            autoSearchOnChange: true,
             fixed: true,
             flex: 2,
             minWidth: 150,
@@ -219,6 +277,7 @@ export default defineComponent({
             key: 'sourceType',
             label: '来源类型',
             type: 'select',
+            autoSearchOnChange: true,
             fixed: true,
             flex: 2,
             minWidth: 150,

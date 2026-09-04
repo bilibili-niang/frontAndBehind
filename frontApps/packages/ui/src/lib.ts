@@ -75,3 +75,6 @@ export * from 'ant-design-vue'
 export { default as DeckImage } from './deck/deckImage'
 export { default as DoodleDecorations } from './components/doodle-decorations/index'
 export { registerPlugins } from './plugins'
+
+// 交互 composables
+export { useCardTilt } from './composables/use-card-tilt'

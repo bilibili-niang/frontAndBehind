@@ -79,7 +79,9 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
     }
   },
   authorizeSubscription: async (session, key) => {
-    if (!key.startsWith('pan-crawl:task:')) return false
+    // 资源分享域的两个实时通道（爬取任务进度 / 链接检测进度）都要求 share:manage 权限
+    const allowed = key.startsWith('pan-crawl:task:') || key.startsWith('share:link-check:')
+    if (!allowed) return false
     const result = await permissionService.getUserPermissions(session.userId)
     return result.permissions.includes('share:manage')
   }
