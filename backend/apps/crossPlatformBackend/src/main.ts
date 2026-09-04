@@ -108,7 +108,18 @@ const shutdown = async (signal: string) => {
   await activeGateway?.close().catch(err => error('实时网关关闭失败:', err))
   await realtimeEventBus.close().catch(err => error('实时总线关闭失败:', err))
   if (activeServer) {
-    await new Promise<void>(resolve => activeServer?.close(() => resolve()))
+    // 等待在途请求排空，超时 10s 强制继续关停
+    await Promise.race([
+      new Promise<void>(resolve => activeServer?.close(() => resolve())),
+      new Promise<void>(resolve => setTimeout(resolve, 10_000))
+    ])
+  }
+  try {
+    const sequelize = (await import('@/config/db')).default
+    await sequelize.close()
+    info('数据库连接池已关闭')
+  } catch (err) {
+    error('数据库连接池关闭失败:', err)
   }
   process.exit(0)
 }
@@ -177,12 +188,19 @@ async function bootstrap() {
       const { scheduler } = await import('@/cron/scheduler')
       const CronService = (await import('@/service/Cron/CronService')).default
       const cronService = new CronService()
-      const jobs = await cronService.list({ type: 'panCrawl', current: 1, size: 1 })
+      const jobs = await cronService.list({ type: 'panCrawl', current: 1, size: 100 })
 
-      let targetJob = jobs.records.length > 0 ? jobs.records[0] as any : null
+      // 只挑启用中的任务：管理员停用后重启不应再爬一轮（scheduled 触发在 scheduler.executeJob 已按 enabled 拦截，此处补启动路径）
+      const enabledJobs = jobs.records.filter((j: any) => j.enabled)
+      let targetJob = enabledJobs.length > 0 ? enabledJobs[0] as any : null
 
-      // 如果没有 panCrawl 任务，自动创建一个默认的
-      if (!targetJob) {
+      // 存在任务但全部停用 → 尊重配置，跳过启动自动爬取
+      if (!targetJob && jobs.records.length > 0) {
+        info(`[启动爬取] ${jobs.records.length} 个 panCrawl 任务均已停用，跳过启动自动爬取`)
+      }
+
+      // 如果没有 panCrawl 任务（一条都不存在），自动创建一个默认的
+      if (!targetJob && jobs.records.length === 0) {
         info('[启动爬取] 未找到网盘爬取任务，自动创建默认任务...')
         targetJob = await cronService.create('system', {
           name: '网盘爬取（每4-6小时随机）',
@@ -202,25 +220,27 @@ async function bootstrap() {
         info(`[启动爬取] 已创建默认任务: ${targetJob.name}(${targetJob.id})`)
       }
 
-      info(`[启动爬取] 执行任务: ${targetJob.name}(${targetJob.id})`)
-      await scheduler.executeJob(
-        {
-          id: targetJob.id,
-          name: targetJob.name,
-          type: targetJob.type,
-          schedule: targetJob.schedule,
-          scheduleType: targetJob.scheduleType,
-          intervalValue: targetJob.intervalValue,
-          intervalUnit: targetJob.intervalUnit,
-          randomDelayMin: targetJob.randomDelayMin || 0,
-          randomDelayMax: targetJob.randomDelayMax || 0,
-          config: targetJob.config || {},
-          enabled: true
-        },
-        'manual',
-        true // fireAndForget，不阻塞启动流程
-      )
-      info('[启动爬取] 网盘爬取任务已触发（后台执行）')
+      if (targetJob) {
+        info(`[启动爬取] 执行任务: ${targetJob.name}(${targetJob.id})`)
+        await scheduler.executeJob(
+          {
+            id: targetJob.id,
+            name: targetJob.name,
+            type: targetJob.type,
+            schedule: targetJob.schedule,
+            scheduleType: targetJob.scheduleType,
+            intervalValue: targetJob.intervalValue,
+            intervalUnit: targetJob.intervalUnit,
+            randomDelayMin: targetJob.randomDelayMin || 0,
+            randomDelayMax: targetJob.randomDelayMax || 0,
+            config: targetJob.config || {},
+            enabled: true
+          },
+          'manual',
+          true // fireAndForget，不阻塞启动流程
+        )
+        info('[启动爬取] 网盘爬取任务已触发（后台执行）')
+      }
     } catch (err) {
       error('[启动爬取] 启动时执行网盘爬取任务失败:', err)
     }

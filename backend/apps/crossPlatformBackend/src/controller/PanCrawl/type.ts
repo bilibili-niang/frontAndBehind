@@ -1,5 +1,6 @@
 import { z } from 'koa-swagger-decorator'
 import { commonResponse } from '@/controller/common'
+import { PAN_CRAWL_MAX_PAGE_LIMIT } from '@/service/PanCrawl/constants'
 
 /**
  * 网盘爬取模块 DTO 定义
@@ -22,7 +23,7 @@ export const CreateTaskReq = z.object({
   mode: z.enum(['auto', 'manual']).describe('爬取模式：auto=自动获取关键词，manual=手动指定关键词'),
   keywords: z.array(z.string()).optional().describe('关键词列表（manual 模式必填，多个关键词用数组传入）'),
   keywordLimit: z.coerce.number().int().min(1).optional().describe('关键词数量上限（auto 模式生效）'),
-  pageLimit: z.coerce.number().int().min(1).max(10).optional().describe('每个关键词的最大爬取页数'),
+  pageLimit: z.coerce.number().int().min(1).max(PAN_CRAWL_MAX_PAGE_LIMIT).optional().describe(`每个关键词的最大爬取页数（1~${PAN_CRAWL_MAX_PAGE_LIMIT}）`),
   enableAutoKeyword: z.boolean().optional().describe('是否启用自动关键词扩展（auto 模式生效）'),
   searchSuffix: z.string().optional().describe('搜索后缀，追加到每个关键词之后（如 "4K 夸克网盘 百度网盘"）'),
   remark: z.string().max(200).optional().describe('任务备注'),
