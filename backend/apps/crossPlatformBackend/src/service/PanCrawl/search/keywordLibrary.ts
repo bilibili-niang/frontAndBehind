@@ -140,7 +140,8 @@ export const shuffleArray = <T>(items: readonly T[]): T[] => {
 
 /** 从片库随机抽取 n 个关键词（不重复） */
 export const sampleFromLibrary = (n: number, exclude: Set<string> = new Set()): string[] => {
-  const pool = KEYWORD_LIBRARY.filter(k => !exclude.has(k))
+  // 先按值去重：库内 4 个词条（奇迹/潜伏/天空之城/美丽人生）是同名不同作品，各留一份
+  const pool = [...new Set(KEYWORD_LIBRARY)].filter(k => !exclude.has(k))
   // Fisher-Yates 打乱后取前 n
   return shuffleArray(pool).slice(0, Math.min(n, pool.length))
 }

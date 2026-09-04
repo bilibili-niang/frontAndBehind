@@ -177,34 +177,31 @@ async function bootstrap() {
 
     // 启动时自动执行一次网盘爬取任务
     try {
-      const seq = (await import('@/config/db')).default
+      const { scheduler } = await import('@/cron/scheduler')
+      const CronService = (await import('@/service/Cron/CronService')).default
+      const CronJobRepository = (await import('@/repository/CronJobRepository')).default
+      const cronService = new CronService()
+      const cronJobRepo = new CronJobRepository()
 
-      // 1. 先查询当前 panCrawl 任务状态
-      const [currentJobs] = await seq.query('SELECT id, name, status FROM cron_job WHERE type = "panCrawl"')
-      const panCrawlJobs = currentJobs as any[]
-      info(`[启动爬取] 查询到 ${panCrawlJobs.length} 个 panCrawl 任务`)
-      for (const j of panCrawlJobs) {
+      // 1. 查询当前 panCrawl 任务状态
+      const jobs = await cronService.list({ type: 'panCrawl', current: 1, size: 100 })
+      info(`[启动爬取] 查询到 ${jobs.records.length} 个 panCrawl 任务`)
+      for (const j of jobs.records as any[]) {
         info(`[启动爬取]   - ${j.name}(${j.id}) status=${j.status}`)
       }
 
-      // 2. 重置卡住的 running 状态任务（进程重启后 running 状态是僵死的）
-      const [resetResult] = await seq.query('UPDATE cron_job SET status = "idle" WHERE status = "running"')
-      if ((resetResult as any).affectedRows > 0) {
-        info(`[启动爬取] 重置 ${(resetResult as any).affectedRows} 个僵死的 running 状态任务为 idle`)
+      // 2. 重置僵死 running（全表不限类型——进程重启后 running 必为僵死；下沉 repository 走 ORM）
+      const resetCount = await cronJobRepo.resetRunning()
+      if (resetCount > 0) {
+        info(`[启动爬取] 重置 ${resetCount} 个僵死的 running 状态任务为 idle`)
+        // 3. 重置后确认状态（reset 不改 enabled，下方启用过滤仍用重置前查询结果）
+        const afterReset = await cronService.list({ type: 'panCrawl', current: 1, size: 100 })
+        for (const j of afterReset.records as any[]) {
+          info(`[启动爬取] 重置后状态: ${j.name} status=${j.status}`)
+        }
       } else {
         info('[启动爬取] 没有需要重置的 running 状态任务')
       }
-
-      // 3. 重新查询确认状态
-      const [afterReset] = await seq.query('SELECT id, name, status FROM cron_job WHERE type = "panCrawl"')
-      for (const j of afterReset as any[]) {
-        info(`[启动爬取] 重置后状态: ${j.name} status=${j.status}`)
-      }
-
-      const { scheduler } = await import('@/cron/scheduler')
-      const CronService = (await import('@/service/Cron/CronService')).default
-      const cronService = new CronService()
-      const jobs = await cronService.list({ type: 'panCrawl', current: 1, size: 100 })
 
       // 只挑启用中的任务：管理员停用后重启不应再爬一轮（scheduled 触发在 scheduler.executeJob 已按 enabled 拦截，此处补启动路径）
       const enabledJobs = jobs.records.filter((j: any) => j.enabled)
