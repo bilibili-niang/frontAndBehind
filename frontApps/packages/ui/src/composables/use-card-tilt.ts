@@ -34,6 +34,9 @@ export function useCardTilt(options: CardTiltOptions = {}) {
     style.setProperty("--rx", `${py * -maxTilt}deg`);
     style.setProperty("--bgx", `${px * -maxShift}px`);
     style.setProperty("--bgy", `${py * -maxShift}px`);
+    // 方向性投影：阴影偏向鼠标反方向，增强"被拿起"的立体感（CSS 侧可选使用）
+    style.setProperty("--sdx", `${px * -maxShift * 1.2}px`);
+    style.setProperty("--sdy", `${py * -maxShift * 1.2}px`);
   };
 
   const normalize = (value: number) => Math.max(-1, Math.min(1, value));
@@ -61,6 +64,8 @@ export function useCardTilt(options: CardTiltOptions = {}) {
     card.style.setProperty("--rx", "0deg");
     card.style.setProperty("--bgx", "0px");
     card.style.setProperty("--bgy", "0px");
+    card.style.setProperty("--sdx", "0px");
+    card.style.setProperty("--sdy", "0px");
     const cleanup = (e: TransitionEvent) => {
       if (e.propertyName !== "transform") return;
       card.classList.remove("is-returning");
