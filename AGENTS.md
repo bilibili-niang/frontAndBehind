@@ -345,6 +345,16 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ## 13. 其他注意事项
 
+### 13.1 其他目录（AGENTS.md 未详述，改动前先看内容）
+
+- `rust/`：Rust 子项目（Cargo，含 `src/`），与 Node 工作区完全独立，勿混用 pnpm 命令
+- `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
+- `scripts/`：零散临时脚本（中文命名），非常驻工程代码
+- `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
+- `example/`、`games/`、`rust/` 均非当前交付重点，未经用户确认不要主动重构或删除
+
+---
+
 - `example/` 目录为示例/参考项目，**不可修改**
 - 服务器部署脚本在 `.github/workflows/backend-deploy.yml`（原 `deployee/` 目录已删除）
 - 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本

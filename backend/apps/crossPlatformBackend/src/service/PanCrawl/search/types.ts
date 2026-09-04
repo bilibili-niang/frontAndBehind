@@ -9,7 +9,8 @@ export interface SearchResult {
 export interface PanLinkCandidate {
   url: string
   extractCode: string | null
-  source: 'search_url' | 'search_text'
+  /** search_url=结果直链 / search_text=标题摘要内提取 / page_html=页面探索线（harvester） */
+  source: 'search_url' | 'search_text' | 'page_html'
   searchTitle: string
 }
 

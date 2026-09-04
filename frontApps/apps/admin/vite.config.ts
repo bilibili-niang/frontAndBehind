@@ -249,39 +249,18 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       rollupOptions: {
         output: {
-          // 精细分包：按「整条依赖链同 chunk」原则拆分，避免跨 chunk 循环依赖
-          // （历史教训：antd fork 与 @pkg/* 为 workspace 源码，若不显式归组会与业务入口
-          //  形成循环引用，导致打包后 registerRoutes is not a function 等运行时崩溃）
+          // 保守分包：仅拆 vue 全家桶（纯叶子库，绝无反向依赖，跨 chunk 单向安全）。
+          // 其余（antd fork、@pkg/*、所有第三方、业务代码）全部留在主入口 chunk ——
+          // 历史教训：此项目依赖图中存在大量循环（fork ↔ @pkg/ui ↔ @pkg/core ↔ 业务），
+          // 任何把循环链切开 manualChunks 的方案（antd/pkg/vendor 拆分）都会导致生产环境
+          // TDZ 崩溃（Cannot access 'Ch' before initialization / destructure undefined）。
           manualChunks(id) {
-            if (!id.includes('/node_modules/') && !/[\\/]packages[\\/]/.test(id)) return undefined
-
-            // vue 全家桶：无反向依赖业务代码，安全拆出
             if (
               id.includes('/node_modules/vue/') ||
               id.includes('/node_modules/@vue/') ||
               id.includes('/node_modules/vue-router/') ||
               id.includes('/node_modules/pinia/')
             ) return 'vue'
-
-            // antd 全家桶 + 本地 fork 源码 → 同一 chunk（fork 仅依赖 node_modules，单向）
-            // 注意：@pkg/ui 不能归入此 chunk —— 它与 @pkg/core/utils 存在相互引用，
-            // 与 pkg 分开会造成 antd ↔ pkg 跨 chunk 循环（TDZ: Cannot access before initialization）
-            if (
-              id.includes('/node_modules/ant-design-vue/') ||
-              id.includes('/node_modules/@ant-design/') ||
-              /[\\/]packages[\\/]ant-design-vue[\\/]/.test(id)
-            ) return 'antd'
-
-            // 所有其余 workspace 包（含 @pkg/ui）归入同一 chunk，
-            // 包间循环依赖在 chunk 内部由 Rollup 拓扑排序消化（与单入口时代等价）
-            if (/[\\/]packages[\\/]/.test(id)) return 'pkg'
-
-            // 独立叶子库
-            if (id.includes('/node_modules/gsap/')) return 'gsap'
-            if (id.includes('/node_modules/qrcode')) return 'qrcode'
-
-            // 其余第三方
-            return 'vendor'
           }
         }
       }
