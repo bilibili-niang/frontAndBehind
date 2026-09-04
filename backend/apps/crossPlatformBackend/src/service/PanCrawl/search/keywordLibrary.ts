@@ -128,13 +128,19 @@ export const KEYWORD_LIBRARY: string[] = [
   '东京爱情故事', '悠长假期', '恋爱世纪', '美丽人生', 'hero律政英雄'
 ]
 
+/** Fisher-Yates 全量打乱（返回新数组，不修改入参） */
+export const shuffleArray = <T>(items: readonly T[]): T[] => {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
 /** 从片库随机抽取 n 个关键词（不重复） */
 export const sampleFromLibrary = (n: number, exclude: Set<string> = new Set()): string[] => {
   const pool = KEYWORD_LIBRARY.filter(k => !exclude.has(k))
-  // Fisher-Yates 部分打乱取前 n
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[pool[i], pool[j]] = [pool[j], pool[i]]
-  }
-  return pool.slice(0, Math.min(n, pool.length))
+  // Fisher-Yates 打乱后取前 n
+  return shuffleArray(pool).slice(0, Math.min(n, pool.length))
 }

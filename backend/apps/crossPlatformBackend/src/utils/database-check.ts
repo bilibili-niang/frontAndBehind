@@ -29,7 +29,9 @@ async function checkDatabaseConnection() {
 async function syncDatabaseTables() {
   try {
     info('同步数据库表结构...')
-    await sequelize.sync({ alter: true })
+    // 不用 alter:true：alter 会按模型定义隐式改列/删列，与 src/migrations 手写迁移冲突。
+    // 结构变更一律走手写迁移；sync 只负责创建缺失的新表
+    await sequelize.sync()
     info('✅ 表结构同步完成')
   } catch (err) {
     error('❌ 表结构同步失败:', err)

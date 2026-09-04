@@ -12,6 +12,7 @@
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
+import { PAN_CRAWL_MAX_PAGE_LIMIT } from '@/service/PanCrawl/constants'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
 import type { KeywordSource, DoubanTag } from '@/service/PanCrawl/search/movieKeywordCollector'
@@ -190,7 +191,7 @@ export class PanCrawlJob extends BaseJob {
     return {
       fields: [
         { key: 'keywordLimit', label: '关键词数量', type: 'number', default: 20, min: 1, max: 50, required: true },
-        { key: 'pageLimit', label: '搜索页数', type: 'number', default: 1, min: 1, max: 5, required: true },
+        { key: 'pageLimit', label: '搜索页数', type: 'number', default: 1, min: 1, max: PAN_CRAWL_MAX_PAGE_LIMIT, required: true },
         {
           key: 'keywordSources',
           label: '关键词来源',

@@ -15,7 +15,6 @@
     "adminBackend:build": "pnpm build:packages && pnpm --filter @pkg/koa-api adminBackend:build",
     "adminBackend:lint": "pnpm --filter @pkg/koa-api adminBackend:lint",
     "adminBackend:typecheck": "pnpm --filter @pkg/koa-api adminBackend:typecheck",
-    "adminBackend:test": "pnpm --filter @pkg/koa-api adminBackend:test",
     "========== FileManager 后端服务 ==========": "",
     "fileManagerBackend:dev": "pnpm --filter @pkg/file-manager-server fileManagerBackend:dev",
     "fileManagerBackend:start": "pnpm --filter @pkg/file-manager-server fileManagerBackend:start",
