@@ -17,4 +17,7 @@ export {
 } from './share'
 
 /** 定时任务模块常量 */
-export { CRON_STATUS_TAG_LABEL } from './cron'
+export { CRON_STATUS_TAG_LABEL, CRON_LOG_STATUS_TAG_LABEL } from './cron'
+
+/** 爬取任务模块常量 */
+export { CRAWL_STATUS_TAG_LABEL } from './crawl'

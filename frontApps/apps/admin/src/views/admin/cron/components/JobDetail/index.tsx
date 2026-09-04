@@ -8,20 +8,7 @@ import { defineComponent, onMounted, ref, type PropType } from 'vue'
 import { Button, Spin, Tag } from '@pkg/ui'
 import { useModal, useSearchTable } from '@pkg/core'
 import { getCronJob, getCronJobStats, type CronJob, type JobStats } from '@/api/cron'
-
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  idle: { label: '空闲', color: 'green' },
-  running: { label: '运行中', color: 'blue' },
-  paused: { label: '已暂停', color: 'orange' },
-  error: { label: '异常', color: 'red' }
-}
-
-const LOG_STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  running: { label: '执行中', color: 'blue' },
-  success: { label: '成功', color: 'green' },
-  failed: { label: '失败', color: 'red' },
-  timeout: { label: '超时', color: 'orange' }
-}
+import { CRON_STATUS_TAG_LABEL, CRON_LOG_STATUS_TAG_LABEL } from '@/constants/cron'
 
 const TRIGGER_LABEL: Record<string, string> = {
   scheduled: '定时',
@@ -96,7 +83,7 @@ export default defineComponent({
               title: '状态',
               width: 80,
               customRender: ({ text }: any) => {
-                const conf = LOG_STATUS_LABEL[text] || { label: text, color: 'default' }
+                const conf = CRON_LOG_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
                 return <Tag color={conf.color}>{conf.label}</Tag>
               }
             },
@@ -174,7 +161,7 @@ export default defineComponent({
                 {renderDetailItem(
                   '状态',
                   (() => {
-                    const conf = STATUS_LABEL[job.value.status] || { label: job.value.status, color: 'default' }
+                    const conf = CRON_STATUS_TAG_LABEL[job.value.status] || { label: job.value.status, color: 'default' }
                     return <Tag color={conf.color}>{conf.label}</Tag>
                   })()
                 )}
