@@ -10,10 +10,14 @@ import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
 import { MovieKeywordCollector, type KeywordSource, type DoubanTag } from './search/movieKeywordCollector'
 import { extractPanLinks, getUrlHash, extractExtractCodeFromUrl, normalizePanUrl } from './search/panLinkExtractor'
+import { harvestPageCandidates } from './search/pageLinkHarvester'
+import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { providerRegistry } from './search/providerRegistry'
 import { providerConfigService } from './search/providerConfigService'
 import type { PanCrawlSearchProvider } from './search/types'
 import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShareProber'
+import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
+import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 
 export interface CreatePanCrawlTaskInput {
@@ -235,7 +239,15 @@ export default class PanCrawlService {
             results.push(...result.results)
           }
           detailOnlyLogger.trace(`[PanCrawlService.runTask] 开始提取网盘链接...`)
-          const links = extractPanLinks(results)
+          // 页面探索线：fetch 搜索结果页 + cheerio 解析正文容器，产出 page_html 线候选
+          // 失败静默降级，仅用 snippet 线
+          let pageCandidates: typeof results = []
+          try {
+            pageCandidates = await harvestPageCandidates(results)
+          } catch (e: any) {
+            detailOnlyLogger.trace(`[PanCrawlService.runTask] 页面探索线失败降级: ${(e as any)?.message?.slice(0, 100)}`)
+          }
+          const links = extractPanLinks([...results, ...pageCandidates])
           detailOnlyLogger.trace(`[PanCrawlService.runTask] 提取到 ${links.length} 条网盘链接`)
           cronLog(`[PanCrawl] 提取到 ${links.length} 条网盘链接`)
           links.forEach((link, i) => {
@@ -425,6 +437,23 @@ export default class PanCrawlService {
     const platform = detectPlatform(normalized)
     const finalExtractCode = link.extractCode ?? extractCode
 
+    // 验活拦截（2026-09-04 回迁 demo 链路）：入库前判死活，INVALID 直接丢弃防污染。
+    // probeShare（夸克/阿里内容级探测）与 verifyPanLink（HTML 文案）复用同一链路；
+    // ERROR（风控/网络）不误杀，保守放行入库
+    let checkLinkStatus: number | null = null
+    let checkReason = ''
+    try {
+      const check = await verifyPanLink(normalized, { extractCode: finalExtractCode, fetchTree: false })
+      checkLinkStatus = check.linkStatus
+      checkReason = check.reason
+      if (check.linkStatus === LINK_STATUS.INVALID) {
+        detailOnlyLogger.trace(`[persistResource] 验活失效，丢弃: ${normalized} -> ${check.reason}`)
+        return { share: null, created: false }
+      }
+    } catch (e: any) {
+      detailOnlyLogger.trace(`[persistResource] 验活异常放行: ${normalized} -> ${e?.message || e}`)
+    }
+
     // 内容级探测（2026-09-03）：夸克支持标题+文件树；其余平台 probeShare 返回 null 走降级；
     // 网络异常/超时也降级——探测是增强项，绝不能阻塞或中断爬取主流程
     let probed: Awaited<ReturnType<typeof probeShare>> = null
@@ -434,7 +463,16 @@ export default class PanCrawlService {
       detailOnlyLogger.trace(`[persistResource] probe 异常降级原行为: ${normalized} -> ${e?.message || e}`)
     }
 
-    // 标题决策：真实标题(含搜索词) > 树名(含搜索词) > 搜索词 > 原 searchTitle
+    // TMDB 富化（2026-09-04 回迁 demo）：以搜索关键词查询，meta 同时服务 title 决策 V2；
+    // 失败降级为 null，不阻塞入库
+    let tmdbMeta: Awaited<ReturnType<typeof tmdbMetaService.enrichByTitle>> | null = null
+    try {
+      tmdbMeta = await tmdbMetaService.enrichByTitle(keyword)
+    } catch (e: any) {
+      detailOnlyLogger.trace(`[persistResource] TMDB 富化失败降级: ${keyword} -> ${e?.message || e}`)
+    }
+
+    // 标题决策 V2：真实标题(与TMDB官方一致) > 树名(与TMDB官方一致) > 搜索关键词 > 原 searchTitle
     const treeRootNames = probed?.tree
       ? [probed.tree.name, ...(probed.tree.children || []).map(c => c.name)]
       : []
@@ -442,7 +480,8 @@ export default class PanCrawlService {
       searchQuery: query,
       realTitle: probed?.title ?? null,
       treeRootNames,
-      currentTitle: link.searchTitle
+      currentTitle: link.searchTitle,
+      tmdb: tmdbMeta
     })
     const finalTitle = decision.title || keyword || link.searchTitle
 
@@ -462,11 +501,18 @@ export default class PanCrawlService {
       source: link.source,
       status: SHARE_STATUS.ONLINE
     }
+    if (tmdbMeta) createPayload.tmdbMeta = tmdbMeta
+    if (checkLinkStatus !== null) {
+      // 验活结果（verifyPanLink/probeShare 双源）；probeShare 结果优先级更高，见下方覆盖逻辑
+      createPayload.linkStatus = checkLinkStatus
+      createPayload.linkCheckedAt = new Date()
+      createPayload.linkCheckReason = `[verify:${checkReason.slice(0, 80)}]`
+    }
     if (probed) {
       createPayload.linkStatus = probed.linkStatus
       createPayload.linkCheckedAt = new Date()
       // reason 语义对齐 LinkCheckService（链接判定依据）；标题决策来源前缀便于排查
-      createPayload.linkCheckReason = `[title:${decision.source}] ${probed.reason}`.slice(0, 255)
+      createPayload.linkCheckReason = `[title:${decision.source}][verify:${checkReason.slice(0, 60)}] ${probed.reason}`.slice(0, 255)
       if (probed.tree) {
         createPayload.fileTree = {
           version: 1,

@@ -39,6 +39,7 @@
     "@koa/router": "^12.0.0",
     "axios": "^1.11.0",
     "bcryptjs": "^3.0.3",
+    "cheerio": "^1.2.0",
     "chokidar": "^3.5.3",
     "crypto-js": "^4.2.0",
     "cz-conventional-changelog": "^3.3.0",
