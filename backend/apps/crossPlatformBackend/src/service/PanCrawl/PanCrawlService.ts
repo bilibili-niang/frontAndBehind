@@ -11,6 +11,7 @@ import { createPanCrawlEventKey } from '@/realtime/eventKey'
 import { MovieKeywordCollector, type KeywordSource, type DoubanTag } from './search/movieKeywordCollector'
 import { extractPanLinks, getUrlHash, extractExtractCodeFromUrl, normalizePanUrl } from './search/panLinkExtractor'
 import { harvestPageCandidates } from './search/pageLinkHarvester'
+import { matchTitle } from './search/titleMatcher'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { providerRegistry } from './search/providerRegistry'
 import { providerConfigService } from './search/providerConfigService'
@@ -477,29 +478,44 @@ export default class PanCrawlService {
       detailOnlyLogger.trace(`[persistResource] probe 异常降级原行为: ${normalized} -> ${e?.message || e}`)
     }
 
-    // TMDB 富化（2026-09-04 回迁 demo）：以搜索关键词查询，meta 同时服务 title 决策 V2；
-    // 失败降级为 null，不阻塞入库
+    // 标题匹配（2026-09-04 方案 B 回灌）：文件树真实文件名 × TMDB 官方条目（dice×别名池）
+    // 优先于关键词富化；matched=false / 内部异常返回 null 时回退老链路，不阻塞入库
     let tmdbMeta: Awaited<ReturnType<typeof tmdbMetaService.enrichByTitle>> | null = null
-    try {
-      tmdbMeta = await tmdbMetaService.enrichByTitle(keyword)
-    } catch (e: any) {
-      detailOnlyLogger.trace(`[persistResource] TMDB 富化失败降级: ${keyword} -> ${e?.message || e}`)
+    let finalTitle: string
+    let titleSource: string
+    const matched = await matchTitle({
+      tree: probed?.tree ?? null,
+      realTitle: probed?.title ?? null,
+      fallbackTitle: link.searchTitle || keyword
+    })
+    if (matched?.matched && matched.meta && matched.finalTitle) {
+      tmdbMeta = matched.meta
+      finalTitle = matched.finalTitle
+      titleSource = matched.basis
+      detailOnlyLogger.trace(`[persistResource] titleMatcher 采信: ${matched.basis} sim=${matched.sim}`)
+    } else {
+      // 老链路兜底：关键词富化 + 决策 V2（真实标题(与TMDB官方一致) > 树名(一致) > 搜索关键词 > searchTitle）
+      try {
+        tmdbMeta = await tmdbMetaService.enrichByTitle(keyword)
+      } catch (e: any) {
+        detailOnlyLogger.trace(`[persistResource] TMDB 富化失败降级: ${keyword} -> ${e?.message || e}`)
+      }
+      const treeRootNames = probed?.tree
+        ? [probed.tree.name, ...(probed.tree.children || []).map(c => c.name)]
+        : []
+      const decision = decideShareTitle({
+        searchQuery: query,
+        realTitle: probed?.title ?? null,
+        treeRootNames,
+        currentTitle: link.searchTitle,
+        tmdb: tmdbMeta
+      })
+      finalTitle = decision.title || keyword || link.searchTitle
+      titleSource = decision.source
+      detailOnlyLogger.trace(`[persistResource] titleMatcher 未采信（${matched?.basis || 'null'}），走决策 V2: ${titleSource}`)
     }
 
-    // 标题决策 V2：真实标题(与TMDB官方一致) > 树名(与TMDB官方一致) > 搜索关键词 > 原 searchTitle
-    const treeRootNames = probed?.tree
-      ? [probed.tree.name, ...(probed.tree.children || []).map(c => c.name)]
-      : []
-    const decision = decideShareTitle({
-      searchQuery: query,
-      realTitle: probed?.title ?? null,
-      treeRootNames,
-      currentTitle: link.searchTitle,
-      tmdb: tmdbMeta
-    })
-    const finalTitle = decision.title || keyword || link.searchTitle
-
-    detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${normalized}（title=${finalTitle.slice(0, 40)} 来源=${decision.source}${probed ? ` linkStatus=${probed.linkStatus}` : ' 未探测'}）`)
+    detailOnlyLogger.trace(`[persistResource] 写入 share 表: ${normalized}（title=${finalTitle.slice(0, 40)} 来源=${titleSource}${probed ? ` linkStatus=${probed.linkStatus}` : ' 未探测'}）`)
     const createPayload: Record<string, any> = {
       userId: 'system',
       // 决策后的标题：真实分享标题（含搜索词时）优先，证据不足兜底搜索词，最后 searchTitle
@@ -526,7 +542,7 @@ export default class PanCrawlService {
       createPayload.linkStatus = probed.linkStatus
       createPayload.linkCheckedAt = new Date()
       // reason 语义对齐 LinkCheckService（链接判定依据）；标题决策来源前缀便于排查
-      createPayload.linkCheckReason = `[title:${decision.source}][verify:${checkReason.slice(0, 60)}] ${probed.reason}`.slice(0, 255)
+      createPayload.linkCheckReason = `[title:${titleSource}][verify:${checkReason.slice(0, 60)}] ${probed.reason}`.slice(0, 255)
       if (probed.tree) {
         createPayload.fileTree = {
           version: 1,
