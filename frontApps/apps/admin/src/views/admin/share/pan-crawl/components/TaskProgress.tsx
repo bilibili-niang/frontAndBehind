@@ -1,14 +1,7 @@
 import { computed, defineComponent } from 'vue'
 import { Empty, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
-
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  pending: { label: '待处理', color: 'orange' },
-  running: { label: '执行中', color: 'blue' },
-  success: { label: '已完成', color: 'green' },
-  failed: { label: '失败', color: 'red' },
-  canceled: { label: '已取消', color: 'default' }
-}
+import { CRAWL_STATUS_TAG_LABEL } from '@/constants/crawl'
 
 export default defineComponent({
   name: 'TaskProgress',
@@ -24,7 +17,7 @@ export default defineComponent({
       <section class="pan-crawl-panel pan-crawl-task-progress">
         {!store.currentProgress ? <Empty description="选择任务查看进度" /> : (() => {
           const progress = store.currentProgress
-          const status = STATUS_LABEL[progress.status] || { label: progress.status, color: 'default' }
+          const status = CRAWL_STATUS_TAG_LABEL[progress.status] || { label: progress.status, color: 'default' }
           return (
             <>
               <div class="pan-crawl-panel__heading">
