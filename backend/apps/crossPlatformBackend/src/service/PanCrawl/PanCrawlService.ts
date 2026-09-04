@@ -133,9 +133,15 @@ export default class PanCrawlService {
       providerId: data.providerId ?? null,
       // 新增：auto 模式来源 / 标签 / 冷却天数（manual 模式不写）
       // 修复 bug：cron job 旧 config 不传 sources/tags 时 JSON.stringify(null) → 字符串"null"，应保留 NULL
-      keywordSources: data.mode === 'auto' && data.keywordSources ? JSON.stringify(data.keywordSources) : null,
-      doubanTags: data.mode === 'auto' && data.doubanTags ? JSON.stringify(data.doubanTags) : null,
-      cooldownDays: data.mode === 'auto' ? (data.cooldownDays ?? 7) : null,
+      // 兜底校验：过滤非法值，避免前端塞入无效数据
+      keywordSources: data.mode === 'auto' && data.keywordSources
+        ? JSON.stringify(data.keywordSources.filter((s: string) => ['douban', 'maoyan'].includes(s)))
+        : null,
+      doubanTags: data.mode === 'auto' && data.doubanTags
+        ? JSON.stringify(data.doubanTags.filter((t: string) => ['热门', '高分', '电视剧', '综艺'].includes(t)))
+        : null,
+      // 修复：undefined 落 NULL（表示未配置），0 落 0（表示关闭冷却）
+      cooldownDays: data.mode === 'auto' ? (data.cooldownDays ?? null) : null,
       autoImport: data.autoImport ?? true,
       categoryId: data.categoryId ?? null,
       createdBy: userId,
