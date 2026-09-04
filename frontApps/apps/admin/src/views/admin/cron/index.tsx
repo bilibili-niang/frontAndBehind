@@ -21,6 +21,7 @@ import {
 import JobForm from './components/JobForm'
 import JobDetail from './components/JobDetail'
 import type { RouteMeta } from '@/router/routeMeta'
+import { CRON_STATUS_TAG_LABEL } from '@/constants/cron'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -29,13 +30,6 @@ export const routeMeta: RouteMeta = {
   order: 3,
   requiresAuth: true,
   permission: 'cron:manage'
-}
-
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  idle: { label: '空闲', color: 'green' },
-  running: { label: '运行中', color: 'blue' },
-  paused: { label: '已暂停', color: 'orange' },
-  error: { label: '异常', color: 'red' }
 }
 
 export default defineComponent({
@@ -184,7 +178,7 @@ export default defineComponent({
             title: '状态',
             width: 90,
             customRender: ({ text }: any) => {
-              const conf = STATUS_LABEL[text] || { label: text, color: 'default' }
+              const conf = CRON_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
               return <Tag color={conf.color}>{conf.label}</Tag>
             }
           },

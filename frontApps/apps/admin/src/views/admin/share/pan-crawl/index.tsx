@@ -5,6 +5,7 @@ import TaskForm from './components/TaskForm'
 import TaskProgress from './components/TaskProgress'
 import ResourceTable from './components/ResourceTable'
 import type { RouteMeta } from '@/router/routeMeta'
+import { CRAWL_STATUS_TAG_LABEL } from '@/constants/crawl'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -13,14 +14,6 @@ export const routeMeta: RouteMeta = {
   order: 0,
   requiresAuth: true,
   permission: 'share:manage'
-}
-
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  pending: { label: '待处理', color: 'orange' },
-  running: { label: '执行中', color: 'blue' },
-  success: { label: '已完成', color: 'green' },
-  failed: { label: '失败', color: 'red' },
-  canceled: { label: '已取消', color: 'default' }
 }
 
 export default defineComponent({
@@ -71,7 +64,7 @@ export default defineComponent({
               {store.taskList.length === 0 ? <Empty description="还没有爬取任务" /> : (
                 <div class="pan-crawl-task-list__items">
                   {store.taskList.map(task => {
-                    const status = STATUS_LABEL[task.status] || { label: task.status, color: 'default' }
+                    const status = CRAWL_STATUS_TAG_LABEL[task.status] || { label: task.status, color: 'default' }
                     return (
                       <button
                         key={task.id}
