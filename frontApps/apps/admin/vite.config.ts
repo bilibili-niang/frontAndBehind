@@ -246,12 +246,43 @@ export default defineConfig(({ mode }) => {
       outDir: process.env.VERCEL ? '../../dist' : 'dist',
       emptyOutDir: true,
       minify: true,
-      sourcemap: false
-      // 注：不再使用 manualChunks 手动分包。
-      // 原因：@pkg/* 与 packages/ant-design-vue 为 workspace 源码（不在 node_modules），
-      // 会被打进入口 chunk，与 vendor/vue chunk 之间形成循环引用；
-      // 生产构建后模块初始化顺序错乱，导致 registerRoutes is not a function
-      // 及 ant-design-vue setup 阶段 destructure undefined 等运行时崩溃（仅打包后出现）。
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          // 精细分包：按「整条依赖链同 chunk」原则拆分，避免跨 chunk 循环依赖
+          // （历史教训：antd fork 与 @pkg/* 为 workspace 源码，若不显式归组会与业务入口
+          //  形成循环引用，导致打包后 registerRoutes is not a function 等运行时崩溃）
+          manualChunks(id) {
+            if (!id.includes('/node_modules/') && !/[\\/]packages[\\/]/.test(id)) return undefined
+
+            // vue 全家桶：无反向依赖业务代码，安全拆出
+            if (
+              id.includes('/node_modules/vue/') ||
+              id.includes('/node_modules/@vue/') ||
+              id.includes('/node_modules/vue-router/') ||
+              id.includes('/node_modules/pinia/')
+            ) return 'vue'
+
+            // antd 全家桶 + 本地 fork 源码 + @pkg/ui → 同一 chunk（UI 依赖链完整闭环）
+            if (
+              id.includes('/node_modules/ant-design-vue/') ||
+              id.includes('/node_modules/@ant-design/') ||
+              /[\\/]packages[\\/]ant-design-vue[\\/]/.test(id) ||
+              /[\\/]packages[\\/]ui[\\/]/.test(id)
+            ) return 'antd'
+
+            // 其余 @pkg/* 工具包（core/utils/config/styles 等，依赖 vue chunk，单向）
+            if (/[\\/]packages[\\/]/.test(id)) return 'pkg'
+
+            // 独立叶子库
+            if (id.includes('/node_modules/gsap/')) return 'gsap'
+            if (id.includes('/node_modules/qrcode')) return 'qrcode'
+
+            // 其余第三方
+            return 'vendor'
+          }
+        }
+      }
     },
     optimizeDeps: {
       include: [
