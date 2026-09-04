@@ -48,13 +48,15 @@ export default defineComponent({
       }
 
       return (
-        <img
-          src={posterUrl.value}
-          alt={`${props.tmdbMeta.title} 海报`}
-          onError={() => {
-            posterLoadFailed.value = true;
-          }}
-        />
+        <div class="media-poster-card__frame">
+          <img
+            src={posterUrl.value}
+            alt={`${props.tmdbMeta.title} 海报`}
+            onError={() => {
+              posterLoadFailed.value = true;
+            }}
+          />
+        </div>
       );
     };
 
