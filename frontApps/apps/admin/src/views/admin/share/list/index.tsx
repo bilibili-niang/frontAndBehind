@@ -11,7 +11,7 @@ import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
 import { adminGetShareDetail, adminRemoveShare, adminRestoreShare, adminLinkCheck, type ShareItem } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
-import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS_TAG_LABEL, LINK_STATUS_TAG_LABEL, SOURCE_TYPE_TAG_LABEL, PLATFORM_LABELS } from '@/constants/share'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -20,37 +20,6 @@ export const routeMeta: RouteMeta = {
   order: 1,
   requiresAuth: true,
   permission: 'share:manage'
-}
-
-const STATUS_LABEL: Record<number, { label: string; color: string }> = {
-  [SHARE_STATUS.ONLINE]: { label: '上架', color: 'green' },
-  [SHARE_STATUS.OFFLINE]: { label: '已下架', color: 'orange' },
-  [SHARE_STATUS.DELETED]: { label: '已删除', color: 'red' }
-}
-
-const SOURCE_TYPE_LABEL: Record<string, { label: string; color: string }> = {
-  manual: { label: '手动', color: 'blue' },
-  crawl: { label: '爬取', color: 'purple' }
-}
-
-const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
-  [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },
-  [LINK_STATUS.VALID]: { label: '有效', color: 'green' },
-  [LINK_STATUS.INVALID]: { label: '失效', color: 'red' },
-  [LINK_STATUS.ERROR]: { label: '异常', color: 'orange' }
-}
-
-const PLATFORM_LABEL: Record<string, string> = {
-  ALIYUN: '阿里云盘',
-  QUARK: '夸克',
-  BAIDU: '百度网盘',
-  XUNLEI: '迅雷',
-  PAN_115: '115',
-  LANZOU: '蓝奏云',
-  PAN_123: '123 盘',
-  ONEDRIVE: 'OneDrive',
-  GOOGLE: 'GDrive',
-  OTHER: '其他'
 }
 
 export default defineComponent({
@@ -97,9 +66,9 @@ export default defineComponent({
                 <section class="admin-share-detail__section">
                   <h4>基础信息</h4>
                   {renderItem('标题', detail.title)}
-                  {renderItem('平台', PLATFORM_LABEL[detail.platform] || detail.platform)}
+                  {renderItem('平台', PLATFORM_LABELS[detail.platform] || detail.platform)}
                 {renderItem('分类', store.categories.find((item: any) => item.id === detail.categoryId)?.name)}
-                {renderItem('来源类型', SOURCE_TYPE_LABEL[detail.sourceType]?.label || detail.sourceType)}
+                {renderItem('来源类型', SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType)}
                 {renderItem('浏览次数', detail.viewCount)}
                 {renderItem('发布时间', detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-')}
               </section>
@@ -107,7 +76,7 @@ export default defineComponent({
                 <h4>链接信息</h4>
                 {renderItem('网盘地址', detail.url)}
                 {renderItem('提取码', detail.extractCode)}
-                {renderItem('链接状态', LINK_STATUS_LABEL[detail.linkStatus]?.label)}
+                {renderItem('链接状态', LINK_STATUS_TAG_LABEL[detail.linkStatus]?.label)}
                 {renderItem('检测时间', detail.linkCheckedAt ? new Date(detail.linkCheckedAt).toLocaleString() : '-')}
                 {renderItem('检测原因', detail.linkCheckReason)}
               </section>
@@ -284,7 +253,7 @@ export default defineComponent({
             title: '平台',
             width: 100,
             customRender: ({ text }: any) => (
-              <Tag color="blue">{PLATFORM_LABEL[text as string] || text || '-'}</Tag>
+              <Tag color="blue">{PLATFORM_LABELS[text as string] || text || '-'}</Tag>
             )
           },
           {
@@ -298,7 +267,7 @@ export default defineComponent({
             title: '来源',
             width: 80,
             customRender: ({ text }: any) => {
-              const conf = SOURCE_TYPE_LABEL[text] || { label: text || '-', color: 'default' }
+              const conf = SOURCE_TYPE_TAG_LABEL[text] || { label: text || '-', color: 'default' }
               return <Tag color={conf.color}>{conf.label}</Tag>
             }
           },
@@ -308,7 +277,7 @@ export default defineComponent({
             title: '状态',
             width: 100,
             customRender: ({ text }: any) => {
-              const conf = STATUS_LABEL[text as number]
+              const conf = SHARE_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
             }
           },
@@ -317,7 +286,7 @@ export default defineComponent({
             title: '链接状态',
             width: 100,
             customRender: ({ text }: any) => {
-              const conf = LINK_STATUS_LABEL[text as number]
+              const conf = LINK_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
             }
           },
