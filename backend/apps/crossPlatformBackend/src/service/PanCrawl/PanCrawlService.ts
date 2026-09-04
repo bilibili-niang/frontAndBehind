@@ -3,9 +3,10 @@ import { UniqueConstraintError } from 'sequelize'
 import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
 import CronJobRepository from '@/repository/CronJobRepository'
 import ShareRepository from '@/repository/ShareRepository'
+import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
-import seq from '@/config/db'
+import { RateLimitError } from '@/utils/httpFetch'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
 import { MovieKeywordCollector, type KeywordSource, type DoubanTag } from './search/movieKeywordCollector'
@@ -52,7 +53,13 @@ export interface ListPanCrawlTaskQuery {
 }
 
 export interface KeywordProvider {
-  collect(input: { keywordLimit: number; pageLimit: number }): Promise<string[]>
+  /** sources/doubanTags 由调用方按任务配置传入（无状态设计：并发任务互不污染单例，2026-09-04） */
+  collect(input: {
+    keywordLimit: number
+    pageLimit: number
+    sources?: KeywordSource[]
+    doubanTags?: DoubanTag[]
+  }): Promise<string[]>
 }
 
 const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
@@ -60,27 +67,15 @@ const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private shareRepo = new ShareRepository()
+  private shareCategoryRepo = new ShareCategoryRepository()
   private cronJobRepo = new CronJobRepository()
   private keywordProvider: KeywordProvider
-  private keywordSources: KeywordSource[] = ['douban', 'maoyan']
-  private doubanTags: DoubanTag[] = ['热门']
   private defaultCategoryId: string | null = null
   private initialized = false
 
   constructor(options: { keywordProvider?: KeywordProvider } = {}) {
     // 默认使用 MovieKeywordCollector，从多个来源聚合热门电影
     this.keywordProvider = options.keywordProvider || new MovieKeywordCollector()
-  }
-
-  /** 外部注入本次运行的关键词来源配置（在 createTask / runTask 前调用） */
-  setKeywordSourceOptions(sources: KeywordSource[], tags: DoubanTag[]) {
-    if (sources && sources.length > 0) this.keywordSources = sources
-    if (tags && tags.length > 0) this.doubanTags = tags
-    // 重新实例化 collector 以应用新配置
-    this.keywordProvider = new MovieKeywordCollector({
-      sources: this.keywordSources,
-      doubanTags: this.doubanTags
-    })
   }
 
   private async ensureInitialized(): Promise<void> {
@@ -180,18 +175,20 @@ export default class PanCrawlService {
       } catch (e) {
         detailOnlyLogger.trace(`[PanCrawlService.runTask] cron_job 更新跳过: ${(e as any)?.message?.slice(0, 100)}`)
       }
-      // 自动模式：解析并应用来源/标签配置（写入任务时存的 JSON）
+      // 自动模式：解析来源/标签配置（写入任务时存的 JSON），作为参数传入 collect——
+      // 不再写单例字段（原 setKeywordSourceOptions 并发任务会互相污染，2026-09-04 修复）
+      let runSources: KeywordSource[] | undefined
+      let runTags: DoubanTag[] | undefined
       if ((task as any).mode === 'auto') {
         try {
-          const sources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : ['douban', 'maoyan'] as KeywordSource[]
-          const tags = (task as any).doubanTags ? JSON.parse((task as any).doubanTags) as DoubanTag[] : ['热门'] as DoubanTag[]
-          this.setKeywordSourceOptions(sources, tags)
+          runSources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : ['douban', 'maoyan']
+          runTags = (task as any).doubanTags ? JSON.parse((task as any).doubanTags) as DoubanTag[] : ['热门']
         } catch {
-          // 静默忽略：用单例默认配置继续
+          // 静默忽略：不传则 collector 用构造默认配置
         }
       }
       const searchProvider = await this.getSearchProvider((task as any).providerId)
-      const input = await this.resolveKeywords(task)
+      const input = await this.resolveKeywords(task, runSources, runTags)
       await this.updateTask(taskId, { keywords: JSON.stringify(input) })
       detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
       cronLog(`[PanCrawl] 任务 ${taskId} 开始，${input.length} 个关键词`)
@@ -209,11 +206,8 @@ export default class PanCrawlService {
         // 异常态（success/pending）也按防御原则一并 return。
         // DB 抖动静默继续——recoverStaleTasks（30min 启动兜底）会兜住真僵尸。
         try {
-          const fresh = await (seq.models.PanCrawlTask as any).findOne({
-            where: { id: taskId },
-            attributes: ['status']
-          })
-          const currentStatus: string | undefined = fresh?.status
+          // 状态探针走 repository（只取 status 字段，热循环尽量轻）
+          const currentStatus = await this.taskRepo.findStatusById(taskId)
           if (currentStatus && currentStatus !== 'running') {
             detailOnlyLogger.trace(
               `[PanCrawlService.runTask] 任务 ${taskId} 已被外部标记 status=${currentStatus}，提前终止（处理 ${index}/${input.length} 关键词，累计提取 ${totalLinksFound} / 新增 ${totalImported} / 跳过 ${totalDuplicate}）`
@@ -275,7 +269,8 @@ export default class PanCrawlService {
         } catch (error: any) {
           const errMsg = error?.message || '关键词处理失败'
           failCount += 1
-          if (errMsg.includes('429')) {
+          // 类型化限流识别（RateLimitError instanceof）；保留 "429" 字符串兜底兼容未改造的 provider 文案
+          if (error instanceof RateLimitError || errMsg.includes('429')) {
             // 限流已被确认：继续打请求只会白烧配额，立即终止剩余关键词（已入库成果保留）
             rateLimitAbortMessage = `搜索接口限流(429)，第 ${index + 1}/${input.length} 个关键词后提前终止`
             logError(`[PanCrawlService.runTask] ${rateLimitAbortMessage}`)
@@ -332,18 +327,24 @@ export default class PanCrawlService {
     }
   }
 
-  private async resolveKeywords(task: any) {
+  /** 解析任务关键词：manual 直读 JSON；auto 走 collector（sources/tags 按任务配置传入）+ 冷却过滤 */
+  private async resolveKeywords(task: any, runSources?: KeywordSource[], runTags?: DoubanTag[]) {
     if (task.mode === 'manual') {
       try { return JSON.parse(task.keywords || '[]') as string[] } catch { return [] }
     }
     if (!this.keywordProvider) throw new BusinessError('自动关键词 provider 未配置', 500)
-    const keywords = await this.keywordProvider.collect({ keywordLimit: Number(task.keywordLimit || 20), pageLimit: Number(task.pageLimit || 1) })
+    const keywords = await this.keywordProvider.collect({
+      keywordLimit: Number(task.keywordLimit || 20),
+      pageLimit: Number(task.pageLimit || 1),
+      sources: runSources,
+      doubanTags: runTags
+    })
     const clean = [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
 
-    // 冷却期过滤：查询最近 N 天已用过的 auto 任务关键词，排除掉
+    // 冷却期过滤：查询最近 N 天已用过的 auto 任务关键词，排除掉（查询下沉 repository）
     const cooldownDays = Number(task.cooldownDays ?? 7)
     if (cooldownDays > 0) {
-      const cooldownKeywords = await this.getRecentAutoKeywords(cooldownDays)
+      const cooldownKeywords = new Set(await this.taskRepo.findRecentAutoKeywords(cooldownDays))
       if (cooldownKeywords.size > 0) {
         const before = clean.length
         const filtered = clean.filter(k => !cooldownKeywords.has(k))
@@ -364,47 +365,24 @@ export default class PanCrawlService {
     return clean
   }
 
-  /** 查询最近 N 天所有 auto 模式任务已使用的关键词集合（精确匹配，不做语义归一） */
-  private async getRecentAutoKeywords(days: number): Promise<Set<string>> {
-    if (days <= 0) return new Set()
-    const since = new Date(Date.now() - days * 86400_000)
-    const rows = await (seq.models.PanCrawlTask as any).findAll({
-      where: {
-        mode: 'auto',
-        deletedAt: null,
-        createdAt: { [Op.gte]: since }
-      },
-      attributes: ['keywords'],
-      raw: true
-    })
-    const set = new Set<string>()
-    for (const row of rows) {
-      if (!row.keywords) continue
-      try {
-        const list = JSON.parse(row.keywords)
-        if (Array.isArray(list)) for (const k of list) if (typeof k === 'string' && k.trim()) set.add(k.trim())
-      } catch {
-        // 跳过非法 JSON
-      }
-    }
-    return set
-  }
-
-  /** 获取或创建默认分类 ID */
+  /** 获取或创建默认分类 ID（查询/创建走 repository） */
   private async getDefaultCategoryId(): Promise<string> {
     if (this.defaultCategoryId) return this.defaultCategoryId
 
-    const ShareCategoryModel = seq.models.ShareCategory as any
-    const existing = await ShareCategoryModel.findOne({ where: { deletedAt: null }, order: [['order', 'ASC']] })
+    const existing = (await this.shareCategoryRepo.findAll({
+      where: { deletedAt: null },
+      order: [['order', 'ASC']],
+      limit: 1
+    }))[0]
     if (existing) {
-      this.defaultCategoryId = existing.id
+      this.defaultCategoryId = (existing as any).id
       return this.defaultCategoryId
     }
 
     // 自动创建默认分类
     const { v4: uuidv4 } = await import('uuid')
     const id = uuidv4().replace(/-/g, '')
-    await ShareCategoryModel.create({
+    await this.shareCategoryRepo.create({
       id,
       name: '网盘资源',
       slug: 'pan-resource',
@@ -436,9 +414,8 @@ export default class PanCrawlService {
     const urlHash = getUrlHash(normalized)
     detailOnlyLogger.trace(`[persistResource] 检查链接: original=${link.url}, normalized=${normalized}, urlHash=${urlHash}, extractCode=${extractCode}`)
 
-    // 应用层预检查
-    const ShareModel = seq.models.Share as any
-    const existing = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
+    // 应用层预检查（走 repository）
+    const existing = await this.shareRepo.findOneWhere({ urlHash, deletedAt: null })
     if (existing) {
       detailOnlyLogger.trace(`[persistResource] 链接已存在（应用层去重），跳过: ${link.url} -> ${normalized}`)
       return { share: existing, created: false }
@@ -446,7 +423,7 @@ export default class PanCrawlService {
 
     const resolvedCategoryId = categoryId || await this.getDefaultCategoryId()
     if (categoryId) {
-      const category = await (seq.models.ShareCategory as any).findOne({ where: { id: categoryId, deletedAt: null } })
+      const category = await this.shareCategoryRepo.findOneWhere({ id: categoryId, deletedAt: null })
       if (!category) throw new BusinessError(`导入分类 ${categoryId} 不存在或已删除`, 400)
     }
     const platform = detectPlatform(normalized)
@@ -559,7 +536,7 @@ export default class PanCrawlService {
       share = await this.shareRepo.create(createPayload as any)
     } catch (error) {
       if (!(error instanceof UniqueConstraintError)) throw error
-      const concurrent = await ShareModel.findOne({ where: { urlHash, deletedAt: null } })
+      const concurrent = await this.shareRepo.findOneWhere({ urlHash, deletedAt: null })
       if (!concurrent) throw error
       detailOnlyLogger.trace(`[persistResource] 链接已存在（唯一索引并发去重），跳过: ${normalized}`)
       return { share: concurrent, created: false }
@@ -650,25 +627,16 @@ export default class PanCrawlService {
    * 想重新爬取由 cron 正常调度或手动建任务即可。
    */
   async recoverStaleTasks() {
-    const staleBefore = new Date(Date.now() - 30 * 60 * 1000)
-    const staleTasks = await (seq.models.PanCrawlTask as any).findAll({
-      where: {
-        status: ['pending', 'running'],
-        updatedAt: { [Op.lt]: staleBefore },
-        deletedAt: null
-      },
-      order: [['createdAt', 'ASC']]
-    })
+    // 分钟阈值由 repo 内 DB 侧 NOW() 比较（JS Date 序列化有时区错位，实测偏 8h）
+    const staleTasks = await this.taskRepo.findStaleTasks(30)
     for (const task of staleTasks) {
-      await (seq.models.PanCrawlTask as any).update(
-        {
-          status: 'failed',
-          errorMessage: `僵尸任务清理：超过 30 分钟无进度更新（最后更新 ${new Date((task as any).updatedAt).toISOString()}），进程重启后自动标记失败`,
-          finishedAt: new Date()
-        },
-        { where: { id: task.id, status: task.status, deletedAt: null } }
-      )
-      cronLog(`[PanCrawl] 启动清理僵尸任务 ${task.id}（status=${task.status}, 最后更新 ${(task as any).updatedAt}）`)
+      // 乐观条件更新：where 含预期 status，防并发覆盖他人状态（下沉 repository）
+      await this.taskRepo.failStaleAtomically(task.id, (task as any).status, {
+        status: 'failed',
+        errorMessage: `僵尸任务清理：超过 30 分钟无进度更新（最后更新 ${new Date((task as any).updatedAt).toISOString()}），进程重启后自动标记失败`,
+        finishedAt: new Date()
+      })
+      cronLog(`[PanCrawl] 启动清理僵尸任务 ${task.id}（status=${(task as any).status}, 最后更新 ${(task as any).updatedAt}）`)
     }
   }
 
