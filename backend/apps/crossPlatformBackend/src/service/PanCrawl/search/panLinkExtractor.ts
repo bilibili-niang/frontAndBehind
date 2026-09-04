@@ -142,7 +142,8 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
   for (const result of results) {
     const candidates = [
       { value: result.url, source: 'search_url' as const },
-      ...collectTextUrls(`${result.title} ${result.snippet}`).map(value => ({ value, source: 'search_text' as const }))
+      ...collectTextUrls(`${result.title} ${result.snippet}`).map(value => ({ value, source: 'search_text' as const })),
+      ...collectTextUrls(result.pageHtml ?? '').map(value => ({ value, source: 'page_html' as const }))
     ]
 
     for (const candidate of candidates) {
