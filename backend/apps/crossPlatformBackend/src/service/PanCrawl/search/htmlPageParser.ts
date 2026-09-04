@@ -1,6 +1,6 @@
 import type { SearchResult } from './types'
 import { detailOnlyLogger } from '../../../config/log4j'
-import { fetchWithTimeout, detectCharset, decodeBody, extractHtmlTitle } from './httpUtil'
+import { fetchWithTimeout, detectCharset, decodeBody, extractHtmlTitle } from '@/utils/httpFetch'
 
 /**
  * 通用 HTML 页面二级解析器（零 API 依赖）

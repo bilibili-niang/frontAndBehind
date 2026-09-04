@@ -21,6 +21,8 @@
 import { LINK_STATUS, detectPlatform, type LinkStatus } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { detailOnlyLogger } from '@/config/log4j'
+import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
+import { stripReleaseNoise } from '@/service/Share/TmdbMetaService'
 
 // ---------- 类型 ----------
 
@@ -61,10 +63,7 @@ export interface ProbeShareResult {
   elapsedMs: number
 }
 
-// ---------- HTTP 基础 ----------
-
-const DESKTOP_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+// ---------- HTTP 基础（UA/超时收敛到 utils/httpFetch，2026-09-04 P2） ----------
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
@@ -115,22 +114,20 @@ function aliyunIsPwdCode(code: string): boolean {
 async function aliyunFetch(path: string, body: Record<string, any>, extraHeaders: Record<string, string> = {}, ctx: BaseProbeContext): Promise<any> {
   const remaining = ctx.deadline - Date.now()
   if (remaining < 1500) throw new Error('探测预算耗尽')
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), Math.min(8000, remaining))
-  try {
-    const res = await ctx.fetchFn(`${ALIYUN_BASE}${path}`, {
+  const res = await requestWithTimeout(
+    `${ALIYUN_BASE}${path}`,
+    {
       method: 'POST',
       headers: { ...ALIYUN_HEADERS, ...extraHeaders },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    })
-    if (res.status === 429) throw new Error('阿里接口 HTTP 429 频控')
-    const json = await res.json().catch(() => null)
-    if (!res.ok && !json) throw new Error(`阿里接口 HTTP ${res.status}`)
-    return json ?? { __httpStatus: res.status }
-  } finally {
-    clearTimeout(timer)
-  }
+      body: JSON.stringify(body)
+    },
+    Math.min(8000, remaining),
+    ctx.fetchFn
+  )
+  if (res.status === 429) throw new Error('阿里接口 HTTP 429 频控')
+  const json = await res.json().catch(() => null)
+  if (!res.ok && !json) throw new Error(`阿里接口 HTTP ${res.status}`)
+  return json ?? { __httpStatus: res.status }
 }
 
 /** 阿里递归列目录：marker 翻页 + folder 按 file_id 递归 */
@@ -270,31 +267,29 @@ async function quarkFetch(
 ): Promise<any> {
   const remaining = ctx.deadline - Date.now()
   if (remaining < 1500) throw new Error('探测预算耗尽')
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), Math.min(8000, remaining))
-  try {
-    const res = await ctx.fetchFn(url, {
+  const res = await requestWithTimeout(
+    url,
+    {
       ...init,
-      signal: controller.signal,
       headers: {
         'user-agent': DESKTOP_UA,
         'accept-language': 'zh-CN,zh;q=0.9',
         ...(init.headers as Record<string, string> | undefined),
       },
-    })
-    if (res.status === 429) throw new QuarkRateLimitError()
-    if (!res.ok) {
-      // 失效分享 token/detail 会直接回 HTTP 404（body 不一定是 JSON）：
-      // 尽量解析出 code/message；404 一律构造"分享不存在"，其余状态抛错归 ERROR
-      const body = await res.json().catch(() => null)
-      if (body && typeof body === 'object' && body.code !== undefined) return body
-      if (res.status === 404) return { code: 40404, message: '分享不存在（HTTP 404）' }
-      throw new Error(`夸克接口 HTTP ${res.status}`)
-    }
-    return await res.json()
-  } finally {
-    clearTimeout(timer)
+    },
+    Math.min(8000, remaining),
+    ctx.fetchFn
+  )
+  if (res.status === 429) throw new QuarkRateLimitError()
+  if (!res.ok) {
+    // 失效分享 token/detail 会直接回 HTTP 404（body 不一定是 JSON）：
+    // 尽量解析出 code/message；404 一律构造"分享不存在"，其余状态抛错归 ERROR
+    const body = await res.json().catch(() => null)
+    if (body && typeof body === 'object' && body.code !== undefined) return body
+    if (res.status === 404) return { code: 40404, message: '分享不存在（HTTP 404）' }
+    throw new Error(`夸克接口 HTTP ${res.status}`)
   }
+  return await res.json()
 }
 
 /**
@@ -591,11 +586,9 @@ export function decideShareTitle(input: TitleDecisionInput): TitleDecision {
   return { title: fallbackTitle, source: 'keyword', reason: `平台标题不含关键词，兜底用搜索词「${fallbackTitle}」` }
 }
 
-/** 匹配用标题清洗：去「｜尾巴」+ 分辨率/来源噪声 + 标点 + 小写（对齐 TmdbMetaService.cleanTitle） */
+/** 匹配用标题清洗：共享噪声剥离（TmdbMetaService.stripReleaseNoise）+ 去标点 + 小写 */
 function cleanTitleForMatch(raw: string): string {
-  return raw
-    .split('｜')[0]
-    .replace(/[[【(（]?\s*(4K|8K|2K|1080[Pp]|720[Pp]|2160[Pp]|60帧|蓝光|高清|超清|中字|双语|特效字幕?|无水印|完整版|全集|网盘)\s*[\]】)）]?/g, ' ')
+  return stripReleaseNoise(raw)
     .replace(/[\s　\p{P}]+/gu, '')
     .toLowerCase()
     .trim()
