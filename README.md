@@ -171,7 +171,7 @@ pnpm adminMini:build:weapp
 
 ### 4. API 冒烟测试
 
-⚠️ `api:test:all` 当前**失效**（指向的 `tools/api/run-all-api-smoke.mjs` 已删除，执行即报错）。
+已移除（`api:test:all` 及配套脚本 2026-09-04 清理，接口验证用 Swagger `/swagger-html` 手测或 `api-tester` skill）。
 
 ---
 
