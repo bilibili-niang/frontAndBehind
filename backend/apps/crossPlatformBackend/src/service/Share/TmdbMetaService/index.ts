@@ -76,6 +76,30 @@ interface TmdbDetail {
   genres?: Array<{ id: number; name: string }>
 }
 
+/**
+ * TMDB 详情响应 → 落库 TmdbMetaColumn 的字段映射（单一来源）
+ *
+ * 2026-09-04 工程化收敛：原在 enrichByTitle 内联 + titleMatcher.toMeta 复制两份，
+ * 抽出共享；fallbackTitle 用于标题缺省（enrichByTitle 传原始标题，matcher 传空串）
+ */
+export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallbackTitle = ''): TmdbMetaColumn {
+  const releaseDate = detail.release_date || detail.first_air_date || null
+  return {
+    tmdbId: detail.id,
+    mediaType: type,
+    title: detail.title || detail.name || fallbackTitle,
+    originalTitle: detail.original_title || detail.original_name || null,
+    releaseDate,
+    year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+    posterPath: detail.poster_path ?? null,
+    backdropPath: detail.backdrop_path ?? null,
+    overview: detail.overview || '',
+    voteAverage: detail.vote_average ?? null,
+    genres: (detail.genres || []).map(g => g.name),
+    retrievedAt: new Date().toISOString()
+  }
+}
+
 export default class TmdbMetaService {
   /** 标题级单飞：同标题并发请求只打一次 API */
   private inflight = new Map<string, Promise<TmdbMetaColumn>>()
@@ -125,8 +149,13 @@ export default class TmdbMetaService {
     }
   }
 
-  /** TMDB GET（配置的 fixedIp 直连，失败回退常规 DNS 一次；fixedIp 未配则直接走域名） */
-  private async tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
+  /**
+   * TMDB GET（配置的 fixedIp 直连，失败回退常规 DNS 一次；fixedIp 未配则直接走域名）
+   *
+   * 2026-09-04 工程化收敛：从 private 转 public——titleMatcher 原复制了一份
+   * 逐行相同的实现（含 token 缓存），现统一走本方法（凭据/缓存/回退单一来源）
+   */
+  async tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
     const url = new URL(apiPath, `https://${HOST}`)
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
 
@@ -218,21 +247,7 @@ export default class TmdbMetaService {
         if (!best) return notFound
 
         const detail: TmdbDetail = await this.tmdbGet(`/3/${best.type}/${best.item.id}`, { language: 'zh-CN' })
-        const releaseDate = detail.release_date || detail.first_air_date || null
-        const meta: TmdbMetaColumn = {
-          tmdbId: detail.id,
-          mediaType: best.type,
-          title: detail.title || detail.name || rawTitle,
-          originalTitle: detail.original_title || detail.original_name || null,
-          releaseDate,
-          year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-          posterPath: detail.poster_path ?? null,
-          backdropPath: detail.backdrop_path ?? null,
-          overview: detail.overview || '',
-          voteAverage: detail.vote_average ?? null,
-          genres: (detail.genres || []).map(g => g.name),
-          retrievedAt: new Date().toISOString()
-        }
+        const meta = tmdbDetailToMeta(detail, best.type, rawTitle)
         this.cache.set(title, meta)
         if (this.cache.size > 2000) {
           // 简单防膨胀：超限清掉最早一半

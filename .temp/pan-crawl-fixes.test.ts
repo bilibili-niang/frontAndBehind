@@ -73,5 +73,6 @@ test('Fix 5: sampleFromLibrary 不重复 + exclude 生效', () => {
 
 test('Fix 5: sampleFromLibrary 超量请求不越界', () => {
   const picked = sampleFromLibrary(KEYWORD_LIBRARY.length + 100)
-  assert.equal(picked.length, KEYWORD_LIBRARY.length)
+  // 2026-09-04 去重后：候选池 = 库按值去重（同名不同作品词条各留一份），超量请求封顶池大小
+  assert.equal(picked.length, new Set(KEYWORD_LIBRARY).size)
 })

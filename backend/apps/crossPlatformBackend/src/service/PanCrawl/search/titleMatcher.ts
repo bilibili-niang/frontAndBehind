@@ -13,18 +13,16 @@
  * 与 retile 脚本的差异（管线化改进）：
  *   - season 只从根名/一级目录提取，且范围型（"1-6季"/"全5季"）视为合集不加季标
  *     （retile 曾把合集误标"第6季"）
- *   - TMDB 凭据复用 cron_config tmdb_config（tmdbMetaService.getConfig），fixedIp 直连
+ *   - TMDB 请求层复用 TmdbMetaService.tmdbGet（凭据 cron_config tmdb_config、fixedIp
+ *     直连 + DNS 回退、配置缓存单一来源——2026-09-04 工程化收敛，删本模块复制品）
  *   - 三级缓存（search/alt/detail），管线逐链接串行调用直接受益
  */
 
-import https from 'node:https'
 import type { FileTreeNode, TmdbMetaColumn } from '@/schema/share/Share'
-import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { tmdbMetaService, tmdbDetailToMeta } from '@/service/Share/TmdbMetaService'
 import { detailOnlyLogger } from '@/config/log4j'
 
-const TMDB_HOST = 'api.themoviedb.org'
 const ADOPT_THRESHOLD = 0.75
-const REQUEST_TIMEOUT_MS = 15000
 
 export interface TitleMatchInput {
   /** probeShare 文件树（夸克/阿里），无树传 null */
@@ -126,57 +124,10 @@ function extractSeason(shallowNames: string[]): number | null {
   return null
 }
 
-// ---------- TMDB 请求层（凭据 cron_config tmdb_config，fixedIp 直连 + 失败回退 DNS） ----------
+// ---------- TMDB 请求层：复用 TmdbMetaService.tmdbGet（凭据/fixedIp/DNS回退单一来源） ----------
 
-let cachedToken: { token: string; fixedIp: string; at: number } | null = null
-let tokenLoading: Promise<{ token: string; fixedIp: string }> | null = null
-
-async function getTmdbToken(): Promise<{ token: string; fixedIp: string }> {
-  if (cachedToken && Date.now() - cachedToken.at < 5 * 60 * 1000) return cachedToken
-  if (!tokenLoading) {
-    tokenLoading = tmdbMetaService.getConfig().then(cfg => {
-      const v = { token: cfg.accessToken, fixedIp: cfg.fixedIp || '' }
-      cachedToken = { ...v, at: Date.now() }
-      return v
-    }).finally(() => { tokenLoading = null })
-  }
-  return tokenLoading
-}
-
-async function tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
-  const url = new URL(apiPath, `https://${TMDB_HOST}`)
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
-  const { token, fixedIp } = await getTmdbToken()
-  const doRequest = (host: string) =>
-    new Promise<any>((resolve, reject) => {
-      const req = https.get(
-        {
-          host,
-          path: url.pathname + url.search,
-          servername: TMDB_HOST,
-          headers: { host: TMDB_HOST, accept: 'application/json', authorization: `Bearer ${token}` },
-          timeout: REQUEST_TIMEOUT_MS
-        },
-        res => {
-          let body = ''
-          res.on('data', c => (body += c))
-          res.on('end', () => {
-            if (res.statusCode && res.statusCode >= 400) return reject(new Error(`TMDB ${res.statusCode}: ${body.slice(0, 120)}`))
-            try { resolve(JSON.parse(body)) } catch { reject(new Error(`非 JSON: ${body.slice(0, 120)}`)) }
-          })
-        }
-      )
-      req.on('timeout', () => req.destroy(new Error('TMDB 请求超时')))
-      req.on('error', reject)
-    })
-  try {
-    return await doRequest(fixedIp || TMDB_HOST)
-  } catch (e) {
-    if (!fixedIp) throw e
-    detailOnlyLogger.warn(`[titleMatcher] fixedIp ${fixedIp} 失败回退 DNS: ${(e as Error).message.slice(0, 80)}`)
-    return doRequest(TMDB_HOST)
-  }
-}
+const tmdbGet = (apiPath: string, params: Record<string, string> = {}): Promise<any> =>
+  tmdbMetaService.tmdbGet(apiPath, params)
 
 // ---------- 检索与缓存 ----------
 
@@ -236,24 +187,6 @@ async function fetchDetail(c: { id: number; type: 'movie' | 'tv' }): Promise<any
   if (detailCache.size > 1000) detailCache.clear()
   detailCache.set(key, detail)
   return detail
-}
-
-function toMeta(detail: any, type: 'movie' | 'tv'): TmdbMetaColumn {
-  const releaseDate = detail.release_date || detail.first_air_date || null
-  return {
-    tmdbId: detail.id,
-    mediaType: type,
-    title: detail.title || detail.name || '',
-    originalTitle: detail.original_title || detail.original_name || null,
-    releaseDate,
-    year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-    posterPath: detail.poster_path ?? null,
-    backdropPath: detail.backdrop_path ?? null,
-    overview: detail.overview || '',
-    voteAverage: detail.vote_average ?? null,
-    genres: (detail.genres || []).map((g: any) => g.name),
-    retrievedAt: new Date().toISOString()
-  }
 }
 
 // ---------- 树遍历 ----------
@@ -385,7 +318,7 @@ async function judge(cleaned: string, treeYear: number | null, seasonNames: stri
 
 /** 采信收尾：组 meta + 季标后缀（tv 且单一季且季号>1） */
 async function finishAdopt(detail: any, type: 'movie' | 'tv', seasonNames: string[], basis: string, sim: number): Promise<TitleMatchResult> {
-  const meta = toMeta(detail, type)
+  const meta: TmdbMetaColumn = tmdbDetailToMeta(detail, type)
   const season = type === 'tv' ? extractSeason(seasonNames) : null
   const finalTitle = season && season > 1 ? `${meta.title} 第${season}季` : meta.title
   return { matched: true, meta, finalTitle, basis, sim }
