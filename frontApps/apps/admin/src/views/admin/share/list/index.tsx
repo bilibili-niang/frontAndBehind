@@ -21,7 +21,9 @@ import {
   type ShareItem
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
+import { useCopy } from '@/composables/useCopy'
 import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS_TAG_LABEL, LINK_STATUS_TAG_LABEL, SOURCE_TYPE_TAG_LABEL, PLATFORM_LABELS } from '@/constants/share'
+import ShareDetailModal from './components/ShareDetailModal'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -36,6 +38,7 @@ export default defineComponent({
   name: 'AdminShareList',
   setup() {
     const store = useShareStore()
+    const { copy } = useCopy()
 
     const handleRemove = async (record: any) => {
       await adminRemoveShare(record.id)
@@ -60,74 +63,30 @@ export default defineComponent({
           return
         }
         let modal: { close?: () => void } | null = null
-        const renderItem = (label: string, value: any) => (
-          <div class="admin-share-detail__item">
-            <span class="admin-share-detail__label">{label}</span>
-            <span class="admin-share-detail__value">{value || '-'}</span>
-          </div>
-        )
-        const tmdb = detail.tmdbMeta
         modal = useModal({
           title: '资源详情',
           width: 760,
           rootClassName: 'admin-share-detail-modal',
-          content: () => (
-            <div class="admin-share-detail">
-                <section class="admin-share-detail__section">
-                  <h4>基础信息</h4>
-                  {renderItem('标题', detail.title)}
-                  {renderItem('平台', PLATFORM_LABELS[detail.platform] || detail.platform)}
-                {renderItem('分类', store.categories.find((item: any) => item.id === detail.categoryId)?.name)}
-                {renderItem('来源类型', SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType)}
-                {renderItem('浏览次数', detail.viewCount)}
-                {renderItem('发布时间', detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-')}
-              </section>
-              <section class="admin-share-detail__section">
-                <h4>链接信息</h4>
-                {renderItem('网盘地址', detail.url)}
-                {renderItem('提取码', detail.extractCode)}
-                {renderItem('链接状态', LINK_STATUS_TAG_LABEL[detail.linkStatus]?.label)}
-                {renderItem('检测时间', detail.linkCheckedAt ? new Date(detail.linkCheckedAt).toLocaleString() : '-')}
-                {renderItem('检测原因', detail.linkCheckReason)}
-              </section>
-              {tmdb && (
-                <section class="admin-share-detail__section">
-                  <h4>影视信息（TMDB）</h4>
-                  {renderItem('标题', tmdb.title)}
-                  {renderItem('原始标题', tmdb.originalTitle)}
-                  {renderItem('类型', tmdb.mediaType === 'tv' ? '剧集' : '电影')}
-                  {renderItem('年份', tmdb.year)}
-                  {renderItem('上映日期', tmdb.releaseDate)}
-                  {renderItem('评分', tmdb.voteAverage)}
-                  {renderItem(
-                    '类型标签',
-                    Array.isArray(tmdb.genres) && tmdb.genres.length > 0 ? tmdb.genres.join(' / ') : ''
-                  )}
-                  {renderItem('剧情简介', tmdb.overview)}
-                  {renderItem(
-                    '海报',
-                    tmdb.posterPath ? (
-                      <img
-                        class="admin-share-detail__poster"
-                        src={`https://image.tmdb.org/t/p/w185${tmdb.posterPath}`}
-                        alt={`${tmdb.title} 海报`}
-                      />
-                    ) : ''
-                  )}
-                  {renderItem('TMDB ID', tmdb.tmdbId)}
-                  {renderItem('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
-                </section>
+          content: () => <ShareDetailModal detail={detail} categories={store.categories} />,
+          actions: () => (
+            <>
+              {detail.url && (
+                <Button type="primary" onClick={() => window.open(detail.url, '_blank', 'noopener')}>
+                  打开网盘链接
+                </Button>
               )}
-              <section class="admin-share-detail__section">
-                <h4>爬取来源</h4>
-                {renderItem('搜索关键词', detail.searchQuery)}
-                {renderItem('来源地址', detail.source)}
-                {renderItem('关联任务', detail.taskId)}
-                {renderItem('URL Hash', detail.urlHash)}
-              </section>
-            </div>
-          ),
-          actions: () => <Button onClick={() => modal?.close?.()}>关闭</Button>
+              {detail.url && <Button onClick={() => copy(detail.url)}>复制链接</Button>}
+              <Button
+                onClick={() => {
+                  modal?.close?.()
+                  handleLinkCheck(record)
+                }}
+              >
+                检测此链接
+              </Button>
+              <Button onClick={() => modal?.close?.()}>关闭</Button>
+            </>
+          )
         })
       } catch {
         message.error('获取详情失败')
