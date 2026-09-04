@@ -20,7 +20,7 @@ import toolRouter from './tool'
 import uploadRouter from './upload'
 import userRouter from './user'
 import userProfileRouter from './userProfile'
-import weatherRouter from './wather'
+import weatherRouter from './weather'
 
 const indexRouter = new Router()
 
