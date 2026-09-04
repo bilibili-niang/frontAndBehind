@@ -1,6 +1,7 @@
 import { computed, defineComponent, PropType } from "vue";
 import { RouterLink } from "vue-router";
 import { Tag } from "@pkg/ui";
+import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
 
 const PLATFORM_CLASSES: Record<string, string> = {
@@ -16,38 +17,11 @@ const PLATFORM_CLASSES: Record<string, string> = {
   OTHER: "share-card--platform-other",
 };
 
-const PLATFORM_LABELS: Record<string, string> = {
-  ALIYUN: "阿里云盘",
-  QUARK: "夸克",
-  BAIDU: "百度网盘",
-  XUNLEI: "迅雷",
-  PAN_115: "115",
-  LANZOU: "蓝奏云",
-  PAN_123: "123 盘",
-  ONEDRIVE: "OneDrive",
-  GOOGLE: "GDrive",
-  OTHER: "其他",
-};
-
-const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3,
-} as const;
-
 const LINK_STATUS_CLASSES: Record<number, string> = {
   [LINK_STATUS.UNCHECKED]: "share-card__status--unchecked",
   [LINK_STATUS.VALID]: "share-card__status--valid",
   [LINK_STATUS.INVALID]: "share-card__status--invalid",
   [LINK_STATUS.ERROR]: "share-card__status--error",
-};
-
-const LINK_STATUS_LABELS: Record<number, string> = {
-  [LINK_STATUS.UNCHECKED]: "待检测",
-  [LINK_STATUS.VALID]: "链接有效",
-  [LINK_STATUS.INVALID]: "链接已失效",
-  [LINK_STATUS.ERROR]: "检测异常",
 };
 
 function formatResourceTime(value?: string): string {

@@ -8,34 +8,8 @@ import MediaMetaCard from "./components/MediaMetaCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
 import type { RouteMeta } from "@/router/routeMeta";
 import { formatBytes, formatDateTime, getLinkFreshness, getTreeStats } from "./utils";
+import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
-
-const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3,
-} as const;
-
-const LINK_STATUS_LABEL: Record<number, string> = {
-  [LINK_STATUS.UNCHECKED]: "尚未检测",
-  [LINK_STATUS.VALID]: "链接有效",
-  [LINK_STATUS.INVALID]: "链接已失效",
-  [LINK_STATUS.ERROR]: "检测异常",
-};
-
-const PLATFORM_LABELS: Record<string, string> = {
-  ALIYUN: "阿里云盘",
-  QUARK: "夸克",
-  BAIDU: "百度网盘",
-  XUNLEI: "迅雷",
-  PAN_115: "115",
-  LANZOU: "蓝奏云",
-  PAN_123: "123 盘",
-  ONEDRIVE: "OneDrive",
-  GOOGLE: "GDrive",
-  OTHER: "其他网盘",
-};
 
 export const routeMeta: RouteMeta = {
   title: "分享详情",
