@@ -13,13 +13,13 @@ export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask>
     return row ? (row as any).status : null
   }
 
-  /** 最近 N 天 auto 任务的 keywords JSON 数组（冷却期过滤数据源）
+  /** 最近 N 天所有任务（auto + manual）的 keywords JSON 数组（冷却期过滤数据源）
    *  时间比较用 DB 侧 NOW()：Sequelize 序列化 JS Date 存在时区错位（实测偏 8h），
-   *  传 Date 字面比较会把 N 天窗口偏移成 N 天±8h */
+   *  传 Date 字面比较会把 N 天窗口偏移成 N 天±8h
+   *  修复：manual 用过的关键词也应冷却，避免同一关键词被反复搜索 */
   async findRecentAutoKeywords(days: number): Promise<string[]> {
     const rows = (await this.model.findAll({
       where: {
-        mode: 'auto',
         deletedAt: null,
         createdAt: { [Op.gte]: Sequelize.literal(`NOW() - INTERVAL ${Math.max(0, Math.floor(days))} DAY`) }
       } as any,

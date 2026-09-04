@@ -138,10 +138,19 @@ export const shuffleArray = <T>(items: readonly T[]): T[] => {
   return copy
 }
 
-/** 从片库随机抽取 n 个关键词（不重复） */
+/** 从片库随机抽取 n 个关键词（不重复，保留同名不同作品） */
 export const sampleFromLibrary = (n: number, exclude: Set<string> = new Set()): string[] => {
-  // 先按值去重：库内 4 个词条（奇迹/潜伏/天空之城/美丽人生）是同名不同作品，各留一份
-  const pool = [...new Set(KEYWORD_LIBRARY)].filter(k => !exclude.has(k))
+  // 撞名作品保留：奇迹(港片/日韩)、潜伏(恐怖/谍战)、天空之城(动画/韩剧)、美丽人生(意/日)
+  // 使用规范化后的标题去重（与 movieKeywordCollector 一致），但保留原始标题
+  const seen = new Set<string>()
+  const pool: string[] = []
+  for (const title of KEYWORD_LIBRARY) {
+    const normalized = title.trim().replace(/\s+/g, '').toLowerCase()
+    if (exclude.has(title)) continue
+    if (seen.has(normalized)) continue
+    seen.add(normalized)
+    pool.push(title)
+  }
   // Fisher-Yates 打乱后取前 n
   return shuffleArray(pool).slice(0, Math.min(n, pool.length))
 }
