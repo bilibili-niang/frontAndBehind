@@ -12,4 +12,20 @@ export default class ShareRepository extends BaseRepository<Share> {
   constructor() {
     super(Share)
   }
+
+  /** 按 where 查单条（service 下沉用：urlHash 预检查 / 分类校验等） */
+  async findOneWhere(where: Record<string, any>): Promise<Share | null> {
+    return this.model.findOne({ where } as any)
+  }
+
+  /** 按 where 更新（service 下沉用：tmdbMeta 快照写 / 定向修数），返回影响行数 */
+  async updateWhere(data: Record<string, any>, where: Record<string, any>): Promise<number> {
+    const [affected] = await this.model.update(data, { where } as any)
+    return affected || 0
+  }
+
+  /** 查待 TMDB 富化的行（tmdbMeta 为空，最新优先；批量富化扫表用） */
+  async findNeedEnrichMeta(limit: number): Promise<Share[]> {
+    return this.model.findAll({ where: { tmdbMeta: null } as any, limit, order: [['createdAt', 'DESC']] } as any)
+  }
 }
