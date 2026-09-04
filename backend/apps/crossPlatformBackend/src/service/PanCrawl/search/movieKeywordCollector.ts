@@ -1,6 +1,6 @@
 import type { KeywordProvider } from '../PanCrawlService'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
-import { sampleFromLibrary } from './keywordLibrary'
+import { sampleFromLibrary, shuffleArray } from './keywordLibrary'
 
 interface MovieItem {
   title: string
@@ -101,8 +101,8 @@ export class MovieKeywordCollector implements KeywordProvider {
       return true
     })
 
-    // 随机打乱并取指定数量
-    const shuffled = [...uniqueMovies].sort(() => Math.random() - 0.5)
+    // 随机打乱并取指定数量（Fisher-Yates，sort(() => Math.random() - 0.5) 分布有偏已弃用）
+    const shuffled = shuffleArray(uniqueMovies)
     const selected = shuffled.slice(0, Math.min(keywordLimit, shuffled.length))
 
     // 返回纯标题（suffix 不再内拼，由 runTask 统一拼接）

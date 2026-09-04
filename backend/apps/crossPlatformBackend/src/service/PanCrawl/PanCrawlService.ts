@@ -19,6 +19,7 @@ import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShare
 import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
+import { PAN_CRAWL_MAX_PAGE_LIMIT } from './constants'
 
 export interface CreatePanCrawlTaskInput {
   mode: 'auto' | 'manual'
@@ -199,7 +200,8 @@ export default class PanCrawlService {
       let totalLinksFound = Number((task as any).extractedCount ?? (task as any).panLinkCount ?? 0)
       let totalImported = Number((task as any).importedCount || 0)
       let totalDuplicate = Number((task as any).duplicateCount || 0)
-      let rateLimitErrorLogged = false
+      // 非空 = 因搜索接口限流(429)提前终止，结束时任务标 failed（已入库成果保留）
+      let rateLimitAbortMessage = ''
       for (const [index, keyword] of input.entries()) {
         // Zombie 兜底检测：若任务已被外部（cron.failZombieTask 等）标为 failed/canceled，
         // 提前终止避免 line 257 的 status='success' 反手覆盖回去。
@@ -227,7 +229,7 @@ export default class PanCrawlService {
         cronLog(`[PanCrawl] [${index + 1}/${input.length}] ${keyword}`)
         try {
           const results = []
-          const pageLimit = Math.max(1, Number((task as any).pageLimit || 1))
+          const pageLimit = Math.min(PAN_CRAWL_MAX_PAGE_LIMIT, Math.max(1, Number((task as any).pageLimit || 1)))
           for (let page = 1; page <= pageLimit; page += 1) {
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
             const result = await searchProvider.search(query, page, (task as any).searchSuffix || undefined)
@@ -271,13 +273,20 @@ export default class PanCrawlService {
           })
         } catch (error: any) {
           const errMsg = error?.message || '关键词处理失败'
-          if (errMsg.includes('429') && !rateLimitErrorLogged) {
-            logError(`[PanCrawlService.runTask] 搜索接口限流(429)，后续关键词将跳过并累计失败`)
-            rateLimitErrorLogged = true
-          } else if (!errMsg.includes('429')) {
-            logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${errMsg}`)
-          }
           failCount += 1
+          if (errMsg.includes('429')) {
+            // 限流已被确认：继续打请求只会白烧配额，立即终止剩余关键词（已入库成果保留）
+            rateLimitAbortMessage = `搜索接口限流(429)，第 ${index + 1}/${input.length} 个关键词后提前终止`
+            logError(`[PanCrawlService.runTask] ${rateLimitAbortMessage}`)
+            await this.updateTask(taskId, {
+              processedKeywords: index + 1,
+              successCount,
+              failCount,
+              errorMessage: rateLimitAbortMessage
+            })
+            break
+          }
+          logError(`[PanCrawlService.runTask] 关键词 "${keyword}" 处理失败: ${errMsg}`)
           await this.updateTask(taskId, {
             processedKeywords: index + 1,
             successCount,
@@ -287,7 +296,12 @@ export default class PanCrawlService {
         }
       }
       detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 完成，成功: ${successCount}, 失败: ${failCount}, 提取=${totalLinksFound} 新增=${totalImported} 跳过=${totalDuplicate}`)
-      cronLog(`[PanCrawl] 任务完成: 成功 ${successCount}, 失败 ${failCount}, 提取 ${totalLinksFound} 新增 ${totalImported} 跳过 ${totalDuplicate}`)
+      cronLog(`[PanCrawl] 任务${rateLimitAbortMessage ? '提前终止' : '完成'}: 成功 ${successCount}, 失败 ${failCount}, 提取 ${totalLinksFound} 新增 ${totalImported} 跳过 ${totalDuplicate}`)
+      if (rateLimitAbortMessage) {
+        await this.updateTask(taskId, { status: 'failed', errorMessage: rateLimitAbortMessage, finishedAt: new Date() })
+        await this.syncCronJobRunEnd(taskId, 'failed', rateLimitAbortMessage)
+        return
+      }
       await this.updateTask(taskId, { status: 'success', finishedAt: new Date() })
       // 同步 cron_job.status=idle + lastRunStatus=success（让 cron_job.lastRunAt 与 pan_crawl_task 一致）
       await this.syncCronJobRunEnd(taskId, 'success')
