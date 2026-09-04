@@ -16,6 +16,7 @@ import { useShareStore } from "@/store/share";
 import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
+import { PLATFORM_OPTIONS } from "@/constants/share";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -26,17 +27,6 @@ export const routeMeta: RouteMeta = {
   hideInMenu: true,
   purePage: true,
 };
-
-const PLATFORM_OPTIONS = [
-  { value: "", label: "全部平台" },
-  { value: "ALIYUN", label: "阿里云盘" },
-  { value: "QUARK", label: "夸克网盘" },
-  { value: "BAIDU", label: "百度网盘" },
-  { value: "XUNLEI", label: "迅雷网盘" },
-  { value: "PAN_115", label: "115网盘" },
-  { value: "PAN_123", label: "123网盘" },
-  { value: "OTHER", label: "其他" },
-];
 
 export default defineComponent({
   name: "ShareHome",
