@@ -506,6 +506,8 @@ export interface TitleDecisionInput {
   treeRootNames: string[]
   /** 现存 title（回填场景；新爬取传 null） */
   currentTitle?: string | null
+  /** TMDB 元数据（V2 决策：官方标题做锚点，防同名/合集资源偏移） */
+  tmdb?: { title: string; originalTitle: string | null; notFound?: boolean } | null
 }
 
 export interface TitleDecision {
@@ -534,12 +536,14 @@ function looseContains(haystack: string, needle: string): boolean {
 }
 
 /**
- * 标题决策：证据优先级 realTitle(含关键词) > 树根名(含关键词) > 搜索关键词 > 保留原值。
- * 核心不变量：只有"平台侧标题/树名确实包含搜索关键词"才信它，否则一律退回关键词——
- * SERP 垃圾标题（"点击下载"/"百度贴吧"）与骨架标题（"百度网盘 请输入提取码"）均不含关键词，天然被挡。
+ * 标题决策 V2（2026-09-04 回迁 demo decideTitleV2）：
+ * - 有 TMDB 元数据时：官方标题（中文名/原名）做锚点，realTitle / 树名 / snippet 标题
+ *   须与官方标题一致才采信，否则一律退回搜索关键词——修复旧 looseContains
+ *   "资源文件名碰巧含片名（同名/合集）导致 title 偏移大" 的问题
+ * - 无 TMDB / TMDB 未命中：降级旧逻辑（realTitle/树名含关键词即采信）
  */
 export function decideShareTitle(input: TitleDecisionInput): TitleDecision {
-  const { realTitle, treeRootNames, currentTitle } = input
+  const { realTitle, treeRootNames, currentTitle, tmdb } = input
   const keyword = extractKeyword(input.searchQuery)
 
   // 无搜索词 → 无从校验，保留原值（.temp 同款保守行为）
@@ -551,6 +555,26 @@ export function decideShareTitle(input: TitleDecisionInput): TitleDecision {
   const matchKey = keyword.length >= 2 ? keyword : input.searchQuery!.trim()
   const fallbackTitle = keyword.length >= 2 ? keyword : input.searchQuery!.trim()
 
+  // V2：TMDB 官方标题锚点（防偏移）
+  if (tmdb && !tmdb.notFound) {
+    const official = [tmdb.title, tmdb.originalTitle].filter(Boolean).map(t => cleanTitleForMatch(t))
+    const matchesOfficial = (v: string | null | undefined): boolean =>
+      !!v && official.includes(cleanTitleForMatch(v))
+
+    if (matchesOfficial(realTitle)) {
+      return { title: tmdb.title, source: 'real-title', reason: `平台标题与 TMDB 官方标题一致` }
+    }
+    const treeHit = treeRootNames.find(n => matchesOfficial(n))
+    if (treeHit) {
+      return { title: tmdb.title, source: 'real-tree', reason: `树名「${treeHit.trim().slice(0, 30)}」与 TMDB 官方标题一致` }
+    }
+    if (matchesOfficial(currentTitle)) {
+      return { title: tmdb.title, source: 'snippet-title', reason: `搜索标题与 TMDB 官方标题一致` }
+    }
+    return { title: fallbackTitle, source: 'keyword', reason: `各来源标题均与 TMDB 官方标题不符，兜底搜索词「${fallbackTitle}」` }
+  }
+
+  // 降级（无 TMDB）：旧 looseContains 逻辑
   if (realTitle && realTitle.trim()) {
     if (looseContains(realTitle, matchKey)) {
       return { title: realTitle.trim(), source: 'real-title', reason: `真实标题含关键词「${matchKey}」` }
@@ -565,6 +589,16 @@ export function decideShareTitle(input: TitleDecisionInput): TitleDecision {
 
   // 关键词兜底（比 SERP searchTitle 可信：来自片库/豆瓣）
   return { title: fallbackTitle, source: 'keyword', reason: `平台标题不含关键词，兜底用搜索词「${fallbackTitle}」` }
+}
+
+/** 匹配用标题清洗：去「｜尾巴」+ 分辨率/来源噪声 + 标点 + 小写（对齐 TmdbMetaService.cleanTitle） */
+function cleanTitleForMatch(raw: string): string {
+  return raw
+    .split('｜')[0]
+    .replace(/[[【(（]?\s*(4K|8K|2K|1080[Pp]|720[Pp]|2160[Pp]|60帧|蓝光|高清|超清|中字|双语|特效字幕?|无水印|完整版|全集|网盘)\s*[\]】)）]?/g, ' ')
+    .replace(/[\s　\p{P}]+/gu, '')
+    .toLowerCase()
+    .trim()
 }
 
 // ---------- 平台分发 ----------

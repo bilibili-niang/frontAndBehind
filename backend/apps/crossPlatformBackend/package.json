@@ -46,6 +46,7 @@
   "dependencies": {
     "@behind/common": "workspace:*",
     "@behind/utils": "workspace:*",
+    "cheerio": "^1.2.0",
     "ws": "^8.18.1"
   }
 }

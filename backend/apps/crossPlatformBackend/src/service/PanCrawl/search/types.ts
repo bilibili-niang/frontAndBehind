@@ -2,6 +2,8 @@ export interface SearchResult {
   title: string
   url: string
   snippet: string
+  /** 页面探索线：来源页解析出的候选文本（hrefs + 正文），供 extractPanLinks 提链 */
+  pageHtml?: string
 }
 
 export interface PanLinkCandidate {
