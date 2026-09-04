@@ -6,11 +6,13 @@
 
 import {
   defineComponent,
+  nextTick,
   onMounted,
   ref,
   computed,
   watch,
 } from "vue";
+import { onBeforeRouteLeave } from "vue-router";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
 import { ResourceCard } from "@pkg/ui";
@@ -18,6 +20,32 @@ import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS } from "@/constants/share";
 import "./index.scss";
+
+// 从详情页返回时恢复列表上下文（页码/搜索词/平台/滚动位置）。
+// 仅在去往详情页时写入快照，其他离开目标清除，保证从导航重新进入时回到第一页。
+const LIST_SNAPSHOT_KEY = "share-home:list-snapshot";
+const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
+
+interface ListSnapshot {
+  page: number;
+  keyword: string;
+  platform: string;
+  scrollTop: number;
+  savedAt: number;
+}
+
+function readListSnapshot(): ListSnapshot | null {
+  try {
+    const raw = sessionStorage.getItem(LIST_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const snapshot = JSON.parse(raw) as ListSnapshot;
+    if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
+    if (!Number.isInteger(snapshot.page) || snapshot.page < 1) return null;
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
 
 export const routeMeta: RouteMeta = {
   title: "资源分享",
@@ -56,7 +84,32 @@ export default defineComponent({
       });
     };
 
-    const loadPage = async (page: number) => {
+    const getScrollContainer = () =>
+      document.querySelector<HTMLElement>(".main-layout__page-only");
+
+    const saveListSnapshot = () => {
+      const snapshot: ListSnapshot = {
+        page: displayPage.value,
+        keyword: keyword.value,
+        platform: selectedPlatform.value,
+        scrollTop: getScrollContainer()?.scrollTop ?? 0,
+        savedAt: Date.now(),
+      };
+      sessionStorage.setItem(LIST_SNAPSHOT_KEY, JSON.stringify(snapshot));
+    };
+
+    const clearListSnapshot = () =>
+      sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
+
+    onBeforeRouteLeave((to) => {
+      if (to.path.startsWith("/share/detail/")) {
+        saveListSnapshot();
+      } else {
+        clearListSnapshot();
+      }
+    });
+
+    const loadPage = async (page: number, restoreScrollTop?: number) => {
       await store.fetchList({
         keyword: keyword.value || undefined,
         platform: selectedPlatform.value || undefined,
@@ -64,7 +117,17 @@ export default defineComponent({
         size: 30,
       });
       displayPage.value = store.current;
-      scrollToTop();
+      if (restoreScrollTop === undefined) {
+        scrollToTop();
+        return;
+      }
+      // 恢复型加载：数据收缩导致该页已不存在时，兜底回第一页
+      if (page > 1 && store.list.length === 0) {
+        await loadPage(1);
+        return;
+      }
+      await nextTick();
+      getScrollContainer()?.scrollTo({ top: restoreScrollTop });
     };
 
     const loadData = async () => {
@@ -72,7 +135,15 @@ export default defineComponent({
     };
 
     onMounted(async () => {
-      await loadData();
+      const snapshot = readListSnapshot();
+      if (!snapshot) {
+        await loadPage(1);
+        return;
+      }
+      keyword.value = snapshot.keyword;
+      selectedPlatform.value = snapshot.platform;
+      clearListSnapshot();
+      await loadPage(snapshot.page, snapshot.scrollTop);
     });
 
     const handleSearch = async () => {
