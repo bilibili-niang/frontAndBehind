@@ -18,4 +18,9 @@ export default class ShareCategoryRepository extends BaseRepository<ShareCategor
   findAll(options?: FindOptions): Promise<ShareCategory[]> {
     return this.model.findAll(options)
   }
+
+  /** 按 where 查单条（service 下沉用：导入分类存在性校验） */
+  async findOneWhere(where: Record<string, any>): Promise<ShareCategory | null> {
+    return this.model.findOne({ where } as any)
+  }
 }
