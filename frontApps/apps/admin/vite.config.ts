@@ -263,15 +263,17 @@ export default defineConfig(({ mode }) => {
               id.includes('/node_modules/pinia/')
             ) return 'vue'
 
-            // antd 全家桶 + 本地 fork 源码 + @pkg/ui → 同一 chunk（UI 依赖链完整闭环）
+            // antd 全家桶 + 本地 fork 源码 → 同一 chunk（fork 仅依赖 node_modules，单向）
+            // 注意：@pkg/ui 不能归入此 chunk —— 它与 @pkg/core/utils 存在相互引用，
+            // 与 pkg 分开会造成 antd ↔ pkg 跨 chunk 循环（TDZ: Cannot access before initialization）
             if (
               id.includes('/node_modules/ant-design-vue/') ||
               id.includes('/node_modules/@ant-design/') ||
-              /[\\/]packages[\\/]ant-design-vue[\\/]/.test(id) ||
-              /[\\/]packages[\\/]ui[\\/]/.test(id)
+              /[\\/]packages[\\/]ant-design-vue[\\/]/.test(id)
             ) return 'antd'
 
-            // 其余 @pkg/* 工具包（core/utils/config/styles 等，依赖 vue chunk，单向）
+            // 所有其余 workspace 包（含 @pkg/ui）归入同一 chunk，
+            // 包间循环依赖在 chunk 内部由 Rollup 拓扑排序消化（与单入口时代等价）
             if (/[\\/]packages[\\/]/.test(id)) return 'pkg'
 
             // 独立叶子库
