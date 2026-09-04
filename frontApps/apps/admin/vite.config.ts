@@ -246,37 +246,12 @@ export default defineConfig(({ mode }) => {
       outDir: process.env.VERCEL ? '../../dist' : 'dist',
       emptyOutDir: true,
       minify: true,
-      sourcemap: false,
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            // Vue 生态
-            if (id.includes('/node_modules/vue/')) return 'vue'
-            if (id.includes('/node_modules/@vue/')) return 'vue'
-            if (id.includes('/node_modules/vue-router/')) return 'vue'
-            if (id.includes('/node_modules/pinia/')) return 'vue'
-
-            // Ant Design Vue 图标（最大块，单独拆）
-            if (id.includes('/node_modules/@ant-design/icons-svg/')) return 'antd-icons'
-            if (id.includes('/node_modules/ant-design-vue/')) return 'antd'
-
-            // 动画库
-            if (id.includes('/node_modules/gsap/')) return 'gsap'
-
-            // 工具类库
-            if (
-              id.includes('/node_modules/qrcode') ||
-              id.includes('/node_modules/dayjs/') ||
-              id.includes('/node_modules/axios/') ||
-              id.includes('/node_modules/lodash/') ||
-              id.includes('/node_modules/url-parse/')
-            ) return 'utils'
-
-            // 其它第三方库归入 vendor
-            if (id.includes('/node_modules/')) return 'vendor'
-          }
-        }
-      }
+      sourcemap: false
+      // 注：不再使用 manualChunks 手动分包。
+      // 原因：@pkg/* 与 packages/ant-design-vue 为 workspace 源码（不在 node_modules），
+      // 会被打进入口 chunk，与 vendor/vue chunk 之间形成循环引用；
+      // 生产构建后模块初始化顺序错乱，导致 registerRoutes is not a function
+      // 及 ant-design-vue setup 阶段 destructure undefined 等运行时崩溃（仅打包后出现）。
     },
     optimizeDeps: {
       include: [
