@@ -1,48 +1,75 @@
-import { defineComponent, PropType } from "vue";
-import { Button, Card, Input, Tag } from "@pkg/ui";
+import { defineComponent, onBeforeUnmount, PropType, ref } from "vue";
+import { Button } from "@pkg/ui";
 import type { ShareItem } from "@/api/share";
-import { formatDateTime } from "../../utils";
 import "./index.scss";
 
 export default defineComponent({
   name: "ResourceAccessCard",
   props: {
     share: { type: Object as PropType<ShareItem>, required: true },
-    platformLabel: { type: String, required: true },
-    statusLabel: { type: String, required: true },
-    statusLevel: { type: Number, required: true },
-    onCopy: { type: Function as PropType<(value: string, message: string) => void>, required: true },
+    onCopy: {
+      type: Function as PropType<(value: string) => Promise<boolean>>,
+      required: true,
+    },
     onOpen: { type: Function as PropType<(url: string) => void>, required: true },
   },
   setup(props) {
+    const copiedField = ref<"link" | "code" | null>(null);
+    let resetTimer: number | undefined;
+
+    onBeforeUnmount(() => window.clearTimeout(resetTimer));
+
+    const copy = async (value: string, field: "link" | "code") => {
+      const ok = await props.onCopy(value);
+      if (!ok) return;
+      copiedField.value = field;
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        copiedField.value = null;
+      }, 1600);
+    };
+
     return () => (
-      <Card class="share-resource-card share-resource-card--accent-teal">
-        <div class="share-resource-card__heading">
-          <span>资源访问</span>
-          <Tag>{props.share.extractCode ? "含提取码" : "无需提取码"}</Tag>
-        </div>
-        <div class="share-resource-card__url-row">
-          <Input value={props.share.url} readonly aria-label="网盘链接" />
-          <Button type="primary" onClick={() => props.onOpen(props.share.url)}>打开链接</Button>
-          <Button onClick={() => props.onCopy(props.share.url, "已复制链接")}>复制</Button>
+      <section class="share-access-card">
+        <div class="share-access-card__actions">
+          <Button
+            type="primary"
+            size="large"
+            class="share-access-card__open"
+            onClick={() => props.onOpen(props.share.url)}
+          >
+            打开网盘链接
+          </Button>
+          <Button
+            size="large"
+            class="share-access-card__copy"
+            onClick={() => copy(props.share.url, "link")}
+          >
+            {copiedField.value === "link" ? "已复制 ✓" : "复制链接"}
+          </Button>
         </div>
         {props.share.extractCode && (
-          <div class="share-resource-card__extract">
-            <span>提取码</span>
-            <code>{props.share.extractCode}</code>
-            <Button size="small" onClick={() => props.onCopy(props.share.extractCode || "", "已复制提取码")}>复制提取码</Button>
-          </div>
+          <button
+            type="button"
+            class={[
+              "share-access-card__code",
+              {
+                "share-access-card__code--copied":
+                  copiedField.value === "code",
+              },
+            ]}
+            onClick={() => copy(props.share.extractCode || "", "code")}
+          >
+            <span class="share-access-card__code-label">提取码</span>
+            <code class="share-access-card__code-value">
+              {props.share.extractCode}
+            </code>
+            <span class="share-access-card__code-hint">
+              {copiedField.value === "code" ? "已复制 ✓" : "点击复制"}
+            </span>
+          </button>
         )}
-        <div class="share-resource-card__meta">
-          <Tag>{props.platformLabel}</Tag>
-          <Tag>{props.share.sourceType === "crawl" ? "自动收录" : "人工收录"}</Tag>
-          <span>收录时间：{formatDateTime(props.share.createdAt)}</span>
-          <span class={`share-resource-card__status share-resource-card__status--${props.statusLevel}`}>{props.statusLabel}</span>
-        </div>
-        {props.share.searchQuery && <p>检索词：{props.share.searchQuery}</p>}
-        {props.share.source && <p>来源：{props.share.source === "search_text" ? "搜索结果文本" : "搜索结果链接"}</p>}
-        {props.share.linkCheckReason && <p class="share-resource-card__reason">检测说明：{props.share.linkCheckReason}</p>}
-      </Card>
+      </section>
     );
   },
 });

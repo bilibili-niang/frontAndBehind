@@ -224,18 +224,6 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-.card-info-action span {
-  display: inline-block;
-  opacity: 0.72;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.card-wrap:hover .card-info-action span,
-.card-wrap:focus-visible .card-info-action span {
-  opacity: 1;
-  transform: translateX(2px);
-}
-
 // ========== Tags ==========
 
 .card-info-badges {
