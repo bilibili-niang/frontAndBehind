@@ -18,8 +18,7 @@
     "========== FileManager 后端服务 ==========": "",
     "fileManagerBackend:dev": "pnpm --filter @pkg/file-manager-server fileManagerBackend:dev",
     "fileManagerBackend:start": "pnpm --filter @pkg/file-manager-server fileManagerBackend:start",
-    "fileManagerBackend:build": "pnpm build:packages && pnpm --filter @pkg/file-manager-server fileManagerBackend:build",
-    "fileManagerBackend:test:api": "pnpm --filter @pkg/file-manager-server fileManagerBackend:test:api"
+    "fileManagerBackend:build": "pnpm build:packages && pnpm --filter @pkg/file-manager-server fileManagerBackend:build"
   },
   "keywords": [
     "koa",

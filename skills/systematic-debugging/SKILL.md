@@ -61,7 +61,5 @@ description: 系统化调试流程。遇到 bug、测试失败、异常行为时
 
 ## 项目内参考
 
-- 后端测试：`cd backend && pnpm adminBackend:test`
-- Swagger E2E：`cd backend && pnpm adminBackend:test:e2e`
 - 前端 lint：`cd frontApps/apps/admin && pnpm lint`
 - 前端类型检查：`cd frontApps/apps/admin && pnpm type-check`

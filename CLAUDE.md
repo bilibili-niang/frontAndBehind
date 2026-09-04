@@ -75,9 +75,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 # file-manager dev 启动顺序：后端 + vite + electron，concurrently + wait-on http://localhost:30999/api/health http://localhost:5174 同步
 ```
 
-⚠️ 根 `package.json` 仍含 `api:test:all` 键，但指向的 `tools/api/run-all-api-smoke.mjs` 已删除，**勿使用**。
-
-⚠️ **脚本分层**：workspace 根只有子集，完整脚本在 app 级（`backend/apps/<app>/`、`frontApps/apps/<app>/`）。`adminBackend:test` 枚举的 12 个测试路径不存在（`.test/` 目录已清理），实际跑法只有 `tsx --test` / `node --test`。
+⚠️ **脚本分层**：workspace 根只有子集，完整脚本在 app 级（`backend/apps/<app>/`、`frontApps/apps/<app>/`）。老冒烟/测试键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 全部移除，实际跑法只有 `tsx --test` / `node --test`。
 
 ---
 

@@ -100,4 +100,3 @@ Body: 合法 JSON，含 token
 - Swagger 文档：`http://localhost:3000/swagger-html`
 - 双 Token 机制：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 - 测试账号：admin / 123456
-- API 冒烟测试：`pnpm api:test:all`
