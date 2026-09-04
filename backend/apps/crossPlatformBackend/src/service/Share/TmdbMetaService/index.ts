@@ -12,10 +12,10 @@
  */
 
 import https from 'node:https'
-import seq from '@/config/db'
 import { detailOnlyLogger } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import ShareRepository from '@/repository/ShareRepository'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 
 const HOST = 'api.themoviedb.org'
@@ -42,13 +42,19 @@ export interface TmdbConfig {
   fixedIp?: string
 }
 
-/** 标题净化：去「｜尾巴」与分辨率/来源噪声词，提高 TMDB 搜索命中率 */
-function cleanTitle(raw: string): string {
+/**
+ * 剥「｜尾巴」+ 分辨率/来源噪声词（TMDB 查询净化与标题比对匹配的共享段，
+ * 2026-09-04 抽出：原在 cleanTitle 与 panShareProber.cleanTitleForMatch 各复制一份靠人肉同步）
+ */
+export function stripReleaseNoise(raw: string): string {
   return raw
     .split('｜')[0]
     .replace(/[[【(（]?\s*(4K|8K|2K|1080[Pp]|720[Pp]|2160[Pp]|60帧|蓝光|高清|超清|中字|双语|特效字幕?|无水印|完整版|全集|网盘)\s*[\]】)）]?/g, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
+}
+
+/** 标题净化：剥噪声后压缩空白，提高 TMDB 搜索命中率 */
+function cleanTitle(raw: string): string {
+  return stripReleaseNoise(raw).replace(/\s{2,}/g, ' ').trim()
 }
 
 interface TmdbSearchItem {
@@ -111,6 +117,8 @@ export default class TmdbMetaService {
   private batchRunning = false
   /** cron_config 仓库（tmdb_config 键） */
   private configRepo = new CronConfigRepository()
+  /** share 表访问走 repository（原直连 seq.models，2026-09-04 下沉） */
+  private shareRepo = new ShareRepository()
   /** 配置内存缓存（tmdbGet 高频读；写接口清空） */
   private configCache: { value: TmdbConfig; at: number } | null = null
 
@@ -292,9 +300,9 @@ export default class TmdbMetaService {
       const meta = await this.enrichByTitle(title)
       // where 带标题快照：在途期间记录被改标题（含 enrichShareNow 重富化）则放弃写入，
       // 防旧标题 meta 晚到覆盖新结果
-      const [affected] = await (seq.models.Share as any).update(
+      const affected = await this.shareRepo.updateWhere(
         { tmdbMeta: meta },
-        { where: { id: share.id, title: share.title } }
+        { id: share.id, title: share.title }
       )
       if (!affected) {
         detailOnlyLogger.warn(`[TmdbMetaService] 富化 ${share.id.slice(0, 8)} 放弃写库（标题已变更）`)
@@ -319,7 +327,7 @@ export default class TmdbMetaService {
    * 记录不存在抛 BusinessError 404；返回富化后的 meta（含 notFound 标记形态）。
    */
   async enrichShareNow(id: string): Promise<TmdbMetaColumn> {
-    const share = (await (seq.models.Share as any).findByPk(id)) as
+    const share = (await this.shareRepo.findById(id)) as
       | { id: string; title: string; fileTree?: { tree?: { name?: string } | null } | null }
       | null
     if (!share) throw new BusinessError('分享不存在', 404)
@@ -329,7 +337,7 @@ export default class TmdbMetaService {
     this.cache.delete(cleanTitle(title))
     this.inflight.delete(cleanTitle(title))
     const meta = await this.enrichByTitle(title)
-    await (seq.models.Share as any).update({ tmdbMeta: meta }, { where: { id: share.id } })
+    await this.shareRepo.update(share.id, { tmdbMeta: meta })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
     return meta
   }
@@ -339,11 +347,12 @@ export default class TmdbMetaService {
     if (this.batchRunning) throw new BusinessError('批量富化进行中，请稍后再试', 409)
     this.batchRunning = true
     try {
-      const rows = (await (seq.models.Share as any).findAll({
-        where: { tmdbMeta: null },
-        limit,
-        order: [['createdAt', 'DESC']]
-      })) as Array<{ id: string; title: string; fileTree: any; tmdbMeta: TmdbMetaColumn | null }>
+      const rows = (await this.shareRepo.findNeedEnrichMeta(limit)) as Array<{
+        id: string
+        title: string
+        fileTree: any
+        tmdbMeta: TmdbMetaColumn | null
+      }>
 
       const report = { total: rows.length, enriched: 0, notFound: 0, failed: 0, earlyStopped: false }
       let consecutiveFailures = 0
@@ -362,7 +371,7 @@ export default class TmdbMetaService {
         }
         consecutiveFailures = 0
         // enrichShareLazy 后重读结果归类
-        const fresh = (await (seq.models.Share as any).findByPk(row.id)) as { tmdbMeta: TmdbMetaColumn | null } | null
+        const fresh = (await this.shareRepo.findById(row.id)) as { tmdbMeta: TmdbMetaColumn | null } | null
         if (fresh?.tmdbMeta?.notFound) report.notFound++
         else if (fresh?.tmdbMeta) report.enriched++
         else report.failed++

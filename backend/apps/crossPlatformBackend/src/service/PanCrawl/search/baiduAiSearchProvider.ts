@@ -1,6 +1,8 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
 import { detailOnlyLogger } from '../../../config/log4j'
 import { HtmlPageParser } from './htmlPageParser'
+import { requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
+import { PAN_CRAWL_PAN_HOST } from '../constants'
 
 export interface BaiduAiSearchProviderOptions {
   /** 千帆 API Key（控制台 → 安全认证 → API Key，bce-v3/ALTAK-... 形式） */
@@ -130,53 +132,50 @@ export class BaiduAiSearchProvider implements PanCrawlSearchProvider {
       enable_deep_search: this.options.enableDeepSearch
     }
 
-    const fetchFn = this.options.fetchImpl || fetch
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs)
-
-    try {
-      const response = await fetchFn(url, {
+    const response = await requestWithTimeout(
+      url,
+      {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      })
+        body: JSON.stringify(body)
+      },
+      this.options.timeoutMs,
+      this.options.fetchImpl || fetch
+    )
 
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '')
-        throw new Error(`百度千帆 AI 搜索请求失败: HTTP ${response.status} ${errText.slice(0, 200)}`)
-      }
+    if (response.status === 429) throw new RateLimitError('百度千帆')
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '')
+      throw new Error(`百度千帆 AI 搜索请求失败: HTTP ${response.status} ${errText.slice(0, 200)}`)
+    }
 
-      const payload = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string; references?: any[] } }>
-        references?: Array<{ title?: string; url?: string; content?: string }>
-      }
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string; references?: any[] } }>
+      references?: Array<{ title?: string; url?: string; content?: string }>
+    }
 
-      const message = payload.choices?.[0]?.message
-      const content = message?.content || ''
-      const refsTop = (payload as any).references as any[] | undefined
-      const refsInMsg = message?.references as any[] | undefined
-      const references = refsTop || refsInMsg || []
+    const message = payload.choices?.[0]?.message
+    const content = message?.content || ''
+    const refsTop = (payload as any).references as any[] | undefined
+    const refsInMsg = message?.references as any[] | undefined
+    const references = refsTop || refsInMsg || []
 
-      const results = await this.buildResults(content, references)
-      const finalResults = this.deepParse
-        ? await this.overrideTitlesByDeepParse(results)
-        : results
-      const sliced = finalResults.slice(0, this.options.maxResults)
-      detailOnlyLogger.trace(
-        `[BaiduAiSearchProvider] AI 返回 ${sliced.length} 条（词="${finalQuery}" 模型=${this.options.model} 深度=${this.options.enableDeepSearch} 二级解析=${this.deepParse}）`
-      )
+    const results = await this.buildResults(content, references)
+    const finalResults = this.deepParse
+      ? await this.overrideTitlesByDeepParse(results)
+      : results
+    const sliced = finalResults.slice(0, this.options.maxResults)
+    detailOnlyLogger.trace(
+      `[BaiduAiSearchProvider] AI 返回 ${sliced.length} 条（词="${finalQuery}" 模型=${this.options.model} 深度=${this.options.enableDeepSearch} 二级解析=${this.deepParse}）`
+    )
 
-      return {
-        results: sliced,
-        searchUrl: `Baidu AI Search: ${finalQuery}`,
-        page
-      }
-    } finally {
-      clearTimeout(timer)
+    return {
+      results: sliced,
+      searchUrl: `Baidu AI Search: ${finalQuery}`,
+      page
     }
   }
 
@@ -222,9 +221,9 @@ export class BaiduAiSearchProvider implements PanCrawlSearchProvider {
    * 失败静默保留原 title
    */
   private async overrideTitlesByDeepParse(results: SearchResult[]): Promise<SearchResult[]> {
-    const PAN_HOST = /pan\.baidu\.com|pan\.quark\.cn|alipan\.com|aliyundrive\.com|pan\.xunlei\.com|115\.com|123pan\.com|lanzou/i
+    // 网盘直链域名收敛到 constants（原本地正则与 uapi/harvester 各自漂移）
     const targets = results
-      .filter(r => !PAN_HOST.test(r.url))
+      .filter(r => !PAN_CRAWL_PAN_HOST.test(r.url))
       .slice(0, this.deepParseLimit)
 
     if (!targets.length) return results

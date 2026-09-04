@@ -1,4 +1,5 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
+import { requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
 
 export interface SerpApiProviderOptions {
   apiKey?: string
@@ -38,19 +39,14 @@ export class SerpApiProvider implements PanCrawlSearchProvider {
     url.searchParams.set('gl', this.options.country)
     url.searchParams.set('api_key', this.options.apiKey)
 
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs)
-    try {
-      const response = await this.options.fetchImpl(url, { signal: controller.signal })
-      if (!response.ok) throw new Error(`SerpAPI 请求失败: HTTP ${response.status}`)
-      const payload = await response.json() as any
-      if (payload?.error) throw new Error(String(payload.error))
-      const results: SearchResult[] = (payload?.organic_results || [])
-        .map((item: any) => ({ title: String(item?.title || ''), url: String(item?.link || ''), snippet: String(item?.snippet || '') }))
-        .filter((item: SearchResult) => item.title && item.url)
-      return { results, searchUrl: url.toString().replace(this.options.apiKey, '***'), page }
-    } finally {
-      clearTimeout(timer)
-    }
+    const response = await requestWithTimeout(url.toString(), {}, this.options.timeoutMs, this.options.fetchImpl)
+    if (response.status === 429) throw new RateLimitError('SerpAPI')
+    if (!response.ok) throw new Error(`SerpAPI 请求失败: HTTP ${response.status}`)
+    const payload = await response.json() as any
+    if (payload?.error) throw new Error(String(payload.error))
+    const results: SearchResult[] = (payload?.organic_results || [])
+      .map((item: any) => ({ title: String(item?.title || ''), url: String(item?.link || ''), snippet: String(item?.snippet || '') }))
+      .filter((item: SearchResult) => item.title && item.url)
+    return { results, searchUrl: url.toString().replace(this.options.apiKey, '***'), page }
   }
 }

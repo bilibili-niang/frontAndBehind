@@ -13,3 +13,17 @@
  * 再大的数字只是烧配额不会多出结果。需要调整时只改这里。
  */
 export const PAN_CRAWL_MAX_PAGE_LIMIT = 100
+
+// ---------- 页面探索/二级解析公共表（2026-09-04 P2 收敛：原 4 份黑名单 + 2 份关键词表各自漂移） ----------
+
+/** 无网盘价值的站点（新闻/门户/视频站等）——搜索结果筛选与页面探索共用（bing ∪ uapi ∪ harvester 并集） */
+export const PAN_CRAWL_JUNK_URL =
+  /gov\.cn|edu\.cn|\.gov\/|news\.|photo|baike\.baidu|weibo\.com|bilibili\.com|zhihu\.com|baijiahao|163\.com|sohu\.com|qq\.com|iqiyi|v\.qq\.com|youku|mgtv|douban\.com|music\.163/i
+
+/** 网盘直链域名（这些页面 HTML title 无意义：链接不存在/请输入提取码，标题覆盖时跳过） */
+export const PAN_CRAWL_PAN_HOST =
+  /pan\.baidu\.com|pan\.quark\.cn|alipan\.com|aliyundrive\.com|pan\.xunlei\.com|115\.com|123pan\.com|lanzou/i
+
+/** 标题/摘要带网盘资源关键词的页面优先探索/解析（bing ∪ uapi 并集） */
+export const PAN_CRAWL_PAN_HINT =
+  /网盘|云盘|夸克|百度盘|阿里|蓝奏|迅雷|115|天翼|移动云|资源|下载|高清|1080|4k|quark|baidu|aliyun|alipan|lanzou|xunlei|123pan/i

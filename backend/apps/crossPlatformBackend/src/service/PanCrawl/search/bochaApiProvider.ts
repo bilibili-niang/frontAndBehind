@@ -1,4 +1,5 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
+import { requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
 
 export interface BochaApiProviderOptions {
   apiKey?: string
@@ -30,11 +31,9 @@ export class BochaApiProvider implements PanCrawlSearchProvider {
     }
 
     const url = 'https://api.bochaai.com/v1/web-search'
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs)
-
-    try {
-      const response = await this.options.fetchImpl(url, {
+    const response = await requestWithTimeout(
+      url,
+      {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.options.apiKey}`,
@@ -45,36 +44,36 @@ export class BochaApiProvider implements PanCrawlSearchProvider {
           freshness: this.options.freshness,
           count: this.options.count,
           page
-        }),
-        signal: controller.signal
-      })
+        })
+      },
+      this.options.timeoutMs,
+      this.options.fetchImpl
+    )
 
-      if (!response.ok) {
-        throw new Error(`博查API 请求失败: HTTP ${response.status}`)
-      }
+    if (response.status === 429) throw new RateLimitError('博查')
+    if (!response.ok) {
+      throw new Error(`博查API 请求失败: HTTP ${response.status}`)
+    }
 
-      const payload = await response.json() as any
-      
-      if (payload?.code !== 200) {
-        throw new Error(payload?.msg || '博查API 返回错误')
-      }
+    const payload = await response.json() as any
 
-      // 解析博查API响应格式
-      const results: SearchResult[] = (payload?.data?.webPages?.value || [])
-        .map((item: any) => ({
-          title: String(item?.name || ''),
-          url: String(item?.url || ''),
-          snippet: String(item?.snippet || '')
-        }))
-        .filter((item: SearchResult) => item.title && item.url)
+    if (payload?.code !== 200) {
+      throw new Error(payload?.msg || '博查API 返回错误')
+    }
 
-      return {
-        results,
-        searchUrl: `博查${this.options.searchType === 'ai' ? 'AI' : 'Web'}搜索: ${query}`,
-        page
-      }
-    } finally {
-      clearTimeout(timer)
+    // 解析博查API响应格式
+    const results: SearchResult[] = (payload?.data?.webPages?.value || [])
+      .map((item: any) => ({
+        title: String(item?.name || ''),
+        url: String(item?.url || ''),
+        snippet: String(item?.snippet || '')
+      }))
+      .filter((item: SearchResult) => item.title && item.url)
+
+    return {
+      results,
+      searchUrl: `博查${this.options.searchType === 'ai' ? 'AI' : 'Web'}搜索: ${query}`,
+      page
     }
   }
 }
