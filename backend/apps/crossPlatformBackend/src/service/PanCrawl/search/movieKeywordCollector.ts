@@ -8,6 +8,11 @@ interface MovieItem {
   source: string
 }
 
+/** 规范化标题：去除首尾空格、合并内部空格、转小写 */
+const normalizeTitle = (title: string): string => {
+  return title.trim().replace(/\s+/g, '').toLowerCase()
+}
+
 /** 关键词来源（前端传 string[]，后端归一化） */
 export type KeywordSource = 'douban' | 'maoyan'
 
@@ -33,16 +38,15 @@ export interface MovieKeywordCollectorOptions {
 
 /**
  * 电影/电视关键词收集器
- * - 多来源：豆瓣（多 tag 轮换）+ 猫眼
+ * - 多来源：豆瓣（多 tag 聚合）+ 猫眼
  * - suffix 已不在此处拼接（统一在 PanCrawlService.runTask 拼接），返回纯标题
- * - tag 轮换：每轮 collector 调用只取一个 tag，减少豆瓣反爬特征
+ * - tag 聚合：遍历全部配置的 doubanTags 扩大候选池（单标签池太小，冷却过滤后经常不足）
  * - 同源去重 + 跨源去重按 title 完全匹配
  */
 export class MovieKeywordCollector implements KeywordProvider {
   private readonly sources: KeywordSource[]
   private readonly doubanTags: DoubanTag[]
   private readonly fetchImpl: typeof fetch
-  private roundCounter = 0  // 用于多 tag 轮换
 
   constructor(options: MovieKeywordCollectorOptions = {}) {
     this.sources = options.sources || ['douban', 'maoyan']
@@ -62,11 +66,6 @@ export class MovieKeywordCollector implements KeywordProvider {
     const doubanTags = input.doubanTags?.length ? input.doubanTags : this.doubanTags
     const allMovies: MovieItem[] = []
 
-    // 聚合全部配置的豆瓣标签（单标签池太小，冷却过滤后经常不足；
-    // 多标签合并扩大候选池，roundCounter 仅用于打乱起点）
-    const doubanTag = doubanTags[this.roundCounter % doubanTags.length]
-    this.roundCounter += 1
-
     // 从各来源爬取电影列表；douban 来源遍历全部标签聚合
     for (const source of sources) {
       try {
@@ -78,7 +77,8 @@ export class MovieKeywordCollector implements KeywordProvider {
               movies.push(...list)
               detailOnlyLogger.trace(`[MovieKeywordCollector] douban tag=${tag} 获取 ${list.length} 部`)
             } catch (e: any) {
-              logError(`[MovieKeywordCollector] douban tag=${tag} 获取失败: ${e?.message}`)
+              // 网络抖动是常态，降级为 trace 级别
+              detailOnlyLogger.trace(`[MovieKeywordCollector] douban tag=${tag} 获取失败: ${e?.message}`)
             }
           }
         } else {
@@ -96,17 +96,20 @@ export class MovieKeywordCollector implements KeywordProvider {
       return []
     }
 
-    // 混入内置经典片库：豆瓣/猫眼每日热门偏新片，老片网盘资源密度更高，
-    // 抽 2 倍量进入候选池（打乱后与每日热门一起竞争 keywordLimit 名额）
-    for (const title of sampleFromLibrary(keywordLimit * 2)) {
+    // 混入内置经典片库：豆瓣/猫眼每日热门偏新片，老片网盘资源密度更高。
+    // 先聚合外部来源候选，不足 keywordLimit 时按缺口补足片库（避免外部全挂时片库独占）
+    const externalCount = allMovies.length
+    const libraryCount = externalCount >= keywordLimit ? Math.min(20, keywordLimit) : keywordLimit - externalCount
+    for (const title of sampleFromLibrary(libraryCount)) {
       allMovies.push({ title, source: 'library' })
     }
 
-    // 去重（按电影名称）
+    // 去重（按规范化后的电影名称：去除空格、转小写）
     const seen = new Set<string>()
     const uniqueMovies = allMovies.filter(m => {
-      if (seen.has(m.title)) return false
-      seen.add(m.title)
+      const normalized = normalizeTitle(m.title)
+      if (seen.has(normalized)) return false
+      seen.add(normalized)
       return true
     })
 
@@ -117,7 +120,7 @@ export class MovieKeywordCollector implements KeywordProvider {
     // 返回纯标题（suffix 不再内拼，由 runTask 统一拼接）
     const keywords = selected.map(m => m.title)
 
-    detailOnlyLogger.trace(`[MovieKeywordCollector] 本轮 tag=${doubanTag} 选择 ${keywords.length} 个关键词`)
+    detailOnlyLogger.trace(`[MovieKeywordCollector] 选择 ${keywords.length} 个关键词`)
     return keywords
   }
 
@@ -172,7 +175,7 @@ export class MovieKeywordCollector implements KeywordProvider {
       logError(`[MovieKeywordCollector] 豆瓣 API 请求失败 (tag=${tag}): ${e?.message}`)
     }
 
-    // API 失败回退到 HTML 抓取
+    // API 失败回退到 HTML 抓取（仅解析正在上映的影片容器）
     if (movies.length === 0) {
       try {
         const htmlUrl = 'https://movie.douban.com/cinema/nowplaying/'
@@ -185,11 +188,16 @@ export class MovieKeywordCollector implements KeywordProvider {
 
         if (response.ok) {
           const html = await response.text()
-          const titleMatches = html.match(/title="([^"]+)"/g) || []
-          for (const match of titleMatches) {
-            const title = match.replace('title="', '').replace('"', '')
-            if (title && title.length > 1 && title.length < 30) {
-              movies.push({ title, source: 'douban_html' })
+          // 仅匹配正在上映列表中的影片（<li class="list-item"> 容器内的 data-title 属性）
+          const listItemRegex = /<li\s+class="list-item"[^>]*>[\s\S]*?<\/li>/g
+          const listItems = html.match(listItemRegex) || []
+          for (const item of listItems) {
+            const titleMatch = item.match(/data-title="([^"]+)"/)
+            if (titleMatch && titleMatch[1]) {
+              const title = titleMatch[1].trim()
+              if (title.length > 1 && title.length < 30) {
+                movies.push({ title, source: 'douban_html' })
+              }
             }
           }
         }
@@ -202,39 +210,57 @@ export class MovieKeywordCollector implements KeywordProvider {
   }
 
   /**
-   * 从猫眼电影获取即将上映电影列表
+   * 从猫眼电影获取电影列表（当前热映 + 即将上映）
    */
   private async fetchMaoyanHot(): Promise<MovieItem[]> {
     const movies: MovieItem[] = []
+    const headers = {
+      'User-Agent': DESKTOP_UA,
+      'Referer': 'https://maoyan.com/'
+    }
 
+    // 1. 当前热映（正在上映，网盘资源密度高）
     try {
-      const apiUrl = 'https://apis.maoyan.com/mmdb/v7/list/will.json?ci=10&type=0&offset=0&limit=50'
-      const response = await requestWithTimeout(
-        apiUrl,
-        {
-          headers: {
-            'User-Agent': DESKTOP_UA,
-            'Referer': 'https://maoyan.com/'
+      const hotUrl = 'https://apis.maoyan.com/mmdb/v7/list/movie.json?ci=10&type=0&offset=0&limit=50'
+      const response = await requestWithTimeout(hotUrl, { headers }, 10000, this.fetchImpl)
+
+      if (response.ok) {
+        const data = await response.json() as any
+        if (data?.data?.movieList) {
+          for (const item of data.data.movieList) {
+            if (item.nm) {
+              movies.push({ title: item.nm, source: 'maoyan_hot' })
+            }
           }
-        },
-        10000,
-        this.fetchImpl
-      )
+          detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼热映获取 ${data.data.movieList.length} 部`)
+        }
+      } else {
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼热映 API HTTP ${response.status}`)
+      }
+    } catch (e: any) {
+      logError(`[MovieKeywordCollector] 猫眼热映 API 请求失败: ${e?.message}`)
+    }
+
+    // 2. 即将上映（未上映，网盘资源密度低，作为补充）
+    try {
+      const willUrl = 'https://apis.maoyan.com/mmdb/v7/list/will.json?ci=10&type=0&offset=0&limit=50'
+      const response = await requestWithTimeout(willUrl, { headers }, 10000, this.fetchImpl)
 
       if (response.ok) {
         const data = await response.json() as any
         if (data?.data?.coming) {
           for (const item of data.data.coming) {
             if (item.nm) {
-              movies.push({ title: item.nm, source: 'maoyan' })
+              movies.push({ title: item.nm, source: 'maoyan_will' })
             }
           }
+          detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼即将上映获取 ${data.data.coming.length} 部`)
         }
       } else {
-        detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼 API HTTP ${response.status}`)
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 猫眼即将上映 API HTTP ${response.status}`)
       }
     } catch (e: any) {
-      logError(`[MovieKeywordCollector] 猫眼 API 请求失败: ${e?.message}`)
+      logError(`[MovieKeywordCollector] 猫眼即将上映 API 请求失败: ${e?.message}`)
     }
 
     return movies
