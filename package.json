@@ -25,10 +25,7 @@
     "start:admin:front": "pnpm adminFront:dev",
     "start:admin:mini": "pnpm adminMini:build:h5",
     "start:fileManager:backend": "pnpm fileManagerBackend:dev",
-    "start:fileManager:front": "pnpm fileManagerFront:dev",
-
-    "========== 工具命令 ==========": "",
-    "api:test:all": "node ./tools/api/run-all-api-smoke.mjs"
+    "start:fileManager:front": "pnpm fileManagerFront:dev"
   },
   "keywords": [
     "monorepo",

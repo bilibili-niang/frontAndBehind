@@ -81,8 +81,6 @@ pnpm fileManagerBackend:dev   # 文件管理后端
 pnpm fileManagerFront:dev     # 文件管理前端
 ```
 
-⚠️ `api:test:all` 键仍在根 `package.json`，但指向的 `tools/api/run-all-api-smoke.mjs` 已删除，**执行即报错**，勿使用。
-
 ### 各工作区内命令（按脚本实际所在层级，2026-08 实测）
 ```bash
 # backend/（工作区根）
@@ -90,10 +88,10 @@ pnpm adminBackend:dev / :prod / :start / :build / :lint / :typecheck / :test
 pnpm fileManagerBackend:dev / :start / :build / :test:api
 
 # backend/apps/crossPlatformBackend/（app 级才有）
-pnpm adminBackend:test:e2e / :test:smoke / :db:migrate / :db:seed
+pnpm adminBackend:db:migrate / :db:seed
 
 # backend/apps/fileManagerServer/（app 级才有）
-pnpm fileManagerBackend:test / :typecheck
+pnpm fileManagerBackend:typecheck
 
 # frontApps/（工作区根）
 pnpm adminFront:dev / :build:prod / :build:test   # build:prod 为 --filter 转发别名
@@ -243,7 +241,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **严格分层**：Router → Controller → Service → Repository
 - 禁止在 Router/Controller 写 SQL
 - `services/databaseInit.ts`（原 databaseService.ts 已删除重构）禁止新增业务逻辑
-- 测试现状：`fileManagerBackend:test` 脚本指向的 `backend/.test/fileManagerServer/unit/` 已删除，执行会失败；现仅剩空目录 `src/.test/everything/`；新测试按 §9.1 放 `.test/`
+- 测试现状：老冒烟/测试 npm 键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 移除；实际跑法只有 `tsx --test` / `node --test` 指定真实路径；新测试按 §9.1 放 `.test/`
 
 ### 7.3 响应契约
 

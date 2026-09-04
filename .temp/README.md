@@ -36,12 +36,12 @@
 | `drop-fm-database.js` | fileManagerServer 删库（危险） | 已执行 |
 | `check-indexes.ts` | 调试 @/utils 加载（ResponseCode undefined 排查） | 已完成 |
 
-### API 测试（npm 键保留：adminBackend:test:e2e / smoke）
+### API 测试（已随 2026-09-04 老冒烟基建清理移除）
 
 | 脚本 | 用途 | 状态 |
 |------|------|------|
-| `swagger-e2e.ts` | Swagger 端到端测试（spawn 服务 + 全路由探测） | 活跃 |
-| `swagger-smoke-test.ts` | Swagger 冒烟测试 | 活跃 |
+| `swagger-e2e.ts` | Swagger 端到端测试（spawn 服务 + 全路由探测） | 已删除 |
+| `swagger-smoke-test.ts` | Swagger 冒烟测试 | 已删除 |
 
 ### 已删除
 

@@ -59,7 +59,6 @@
 | 类型检查 | `pnpm typecheck` | 通过 / 不通过 |
 | Lint | `pnpm lint` | 通过 / 不通过 |
 | 单测 | `pnpm test` | 通过 / 不通过 |
-| 冒烟测试 | `pnpm api:test:all` | 通过 / 不通过 |
 | 手动回归 | ... | 通过 / 不通过 |
 
 ## 7. 回滚方案

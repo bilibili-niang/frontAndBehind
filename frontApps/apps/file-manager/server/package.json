@@ -14,9 +14,6 @@
     "========== 构建命令 ==========": "",
     "fileManagerBackend:build": "tsc",
     "fileManagerBackend:build:clean": "rimraf dist && tsc",
-    "========== 测试命令 ==========": "",
-    "fileManagerBackend:test": "node --test ../../../../backend/.test/fileManagerServer/unit/service/*.test.ts",
-    "fileManagerBackend:test:watch": "node --test --watch ../../../../backend/.test/fileManagerServer/unit/service/*.test.ts",
     "========== 类型检查命令 ==========": "",
     "fileManagerBackend:typecheck": "tsc --noEmit"
   },
