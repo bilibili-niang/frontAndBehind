@@ -27,7 +27,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 ---
 
-## 1. 项目定位（C 端）
+## 2. 项目定位（C 端）
 
 - **面向 C 端消费者**（求职者/最终用户），非企业后台
 - **视觉吸引力 > 工程严谨**（C 端用户体验优先于代码完美度）
@@ -40,7 +40,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 ---
 
-## 2. AI 工作流（必读）
+## 3. AI 工作流（必读）
 
 1. **每次任务开始前**：读 `skills/INDEX.md`，根据任务加载对应 `SKILL.md`
 2. **无匹配 skill**：必须**先问用户**确认意图，不要自行编造规则
@@ -50,7 +50,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 ---
 
-## 3. 语言与边界
+## 4. 语言与边界
 
 - 默认**中文**输出
 - 仓库包含三块**独立工作区**（各自有 `pnpm-workspace.yaml`，不是统一根 workspace）：
@@ -69,7 +69,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 ---
 
-## 4. 常用命令
+## 5. 常用命令
 
 ### 根目录快捷命令
 ```bash
@@ -130,7 +130,7 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 ---
 
-## 5. CI 与部署
+## 6. CI 与部署
 
 - **GitHub Actions**：`.github/workflows/backend-deploy.yml`（push `main` → scp `backend/` 到服务器 `122.51.117.18` → 服务器 `pnpm install` → 重启容器；**无后端测试 CI**，原 backend-test.yml 已删除）、`frontend-build.yml`（前端构建，Node 18.20.5）
 - 前端构建 CI 需设置 `TAILWIND_DISABLE_OXIDE=1`
@@ -158,7 +158,7 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 ---
 
-## 6. 前端核心规则（强约束）
+## 7. 前端核心规则（强约束）
 
 ### 6.1 组件三层架构
 
@@ -222,9 +222,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 7. 后端核心规则
+## 8. 后端核心规则
 
-### 7.1 Admin 后端（crossPlatformBackend）
+### 8.1 Admin 后端（crossPlatformBackend）
 
 - Koa 2.x + Sequelize 6 + MySQL，包名 `@pkg/koa-api`
 - 路由：`koa-swagger-decorator` 装饰器（**不是** koa-router）
@@ -234,7 +234,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 业务域：24 域（含 Share 3 controller：ShareController / ShareCategoryController / ShareLinkCheckController，另 PanCrawl / Cron / AuthWeapp / DataPermission / Decorate / FakeApi / Icons / Log / Menu / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
 - 测试现状：`backend/` 全树当前**无任何** `*.test.ts`（历史 `.test/` 目录已随清理提交删除）；新测试按 §9.1 放 `.test/`
 
-### 7.2 文件管理后端（fileManagerServer）
+### 8.2 文件管理后端（fileManagerServer）
 
 - **Koa 2.x** + Sequelize + **MySQL**（`FM_DB_*`，**不是 SQLite/sql.js**），包名 `@pkg/file-manager-server`
 - 路由：`koa-swagger-decorator`（**与 crossPlatformBackend 同构**，不是 koa-router）
@@ -243,18 +243,18 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `services/databaseInit.ts`（原 databaseService.ts 已删除重构）禁止新增业务逻辑
 - 测试现状：老冒烟/测试 npm 键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 移除；实际跑法只有 `tsx --test` / `node --test` 指定真实路径；新测试按 §9.1 放 `.test/`
 
-### 7.3 响应契约
+### 8.3 响应契约
 
 统一 `{ code, success, msg, data }`，列表接口 `data` 必须含 `records/total/current/size`。
 详见 `skills/backend-response-contract/SKILL.md`。
 
-### 7.4 分页字段映射
+### 8.4 分页字段映射
 
 后端 `total/page/pageSize/totalPages/currentPage` ↔ 前端 `records/total/current/size`
 
 ---
 
-## 8. 公共包
+## 9. 公共包
 
 ### backend/packages
 - `@behind/common`：路径、分页、文件 IO、环境工具
@@ -272,23 +272,23 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 9. 开发调试约定
+## 10. 开发调试约定
 
-### 9.1 测试文件
+### 10.1 测试文件
 
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
 - ⚠️ 现状（2026-08 实测）：backend 各 `.test/` 目录已全部删除，全仓仅 3 个测试文件散落在 `frontApps/apps/file-manager/src/` 源码内（历史遗留，待迁移）；新测试一律按上述规范新建 `.test/`
 
-### 9.2 调试输出
+### 10.2 调试输出
 
 运行时行为异常/复杂 bug 可临时用 `console.log` / `logger.info` 或写日志文件。
 **排查完成后必须移除调试代码**，不要提交到仓库。
 
 ---
 
-## 10. 文档产出约定
+## 11. 文档产出约定
 
 - 文档放项目根：`.docs/<月>-<日>/`（如 `.docs/05-30/`）
 - 文件名中文，**禁止**空格/下划线/括号
@@ -296,7 +296,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 11. Skills 体系
+## 12. Skills 体系
 
 **本项目所有 AI 编码/审查/调试指引存放于 `skills/` 目录**。每次任务前读 `skills/INDEX.md` 找到对应 skill 并加载 `SKILL.md`。
 
@@ -335,7 +335,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 12. 环境变量
+## 13. 环境变量
 
 | 文件 | 必需 | 关键变量 |
 |------|------|---------|
@@ -345,7 +345,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 13. 其他注意事项
+## 14. 其他注意事项
 
 ### 13.1 其他目录（AGENTS.md 未详述，改动前先看内容）
 
@@ -364,7 +364,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 14. AI 执行偏好
+## 15. AI 执行偏好
 
 - 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
@@ -372,7 +372,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 15. 登录密码加密流程（重要）
+## 16. 登录密码加密流程（重要）
 
 > 前端登录**禁止**对密码做 md5 加密，必须发送**明文**给后端。
 
