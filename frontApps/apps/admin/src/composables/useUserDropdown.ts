@@ -11,6 +11,8 @@ export function useUserDropdown() {
   const auth = useAuthStore()
   const { requireLogin } = useLoginGuard()
 
+  console.log('[useUserDropdown] init, auth.isLogin:', auth.isLogin, 'userInfo:', auth.userInfo)
+
   const userName = computed(() => {
     const info: any = auth.userInfo || {}
     return info.userName || info.nickname || info.name || '用户'
