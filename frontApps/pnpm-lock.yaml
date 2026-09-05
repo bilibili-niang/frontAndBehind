@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  vue-router: 4.6.4
+  vue: 3.5.39
+
 importers:
 
   .:
@@ -66,10 +70,10 @@ importers:
         specifier: ^1.5.10
         version: 1.5.10
       vue:
-        specifier: ^3.3.11
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.3.3)
       vue-router:
-        specifier: ^4.2.5
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@5.3.3))
     devDependencies:
       '@rushstack/eslint-patch':
@@ -268,10 +272,10 @@ importers:
         specifier: ^0.165.0
         version: 0.165.0
       vue:
-        specifier: ^3.4.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.3.3)
       vue-router:
-        specifier: ^4.3.0
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@5.3.3))
       vue3-lottie:
         specifier: ^3.3.1
@@ -437,10 +441,10 @@ importers:
         specifier: ^3.8.0
         version: 3.10.0(vue@3.5.39(typescript@5.3.3))
       vue:
-        specifier: ^3.4.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.3.3)
       vue-router:
-        specifier: ^4.3.0
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@5.3.3))
     devDependencies:
       '@types/lodash-es':
@@ -1048,7 +1052,7 @@ importers:
         specifier: ^3.0.0
         version: 3.2.11(@types/node@14.18.63)(less@4.6.7)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)
       vue:
-        specifier: ^3.2.0
+        specifier: 3.5.39
         version: 3.5.39(typescript@4.9.5)
       vue-clipboard2:
         specifier: 0.3.3
@@ -1072,7 +1076,7 @@ importers:
         specifier: ^2.0.4
         version: 2.0.4(vue@3.5.39(typescript@4.9.5))
       vue-router:
-        specifier: ^4.0.0
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@4.9.5))
       vue-style-loader:
         specifier: ^4.1.2
@@ -1122,7 +1126,7 @@ importers:
   packages/debug:
     dependencies:
       vue:
-        specifier: ^3.4.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.8.3)
 
   packages/decoration:
@@ -1140,7 +1144,7 @@ importers:
         specifier: ^2.1.7
         version: 2.3.1(typescript@5.3.3)(vue@3.5.39(typescript@5.3.3))
       vue:
-        specifier: ^3.4.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.3.3)
       vuetify:
         specifier: ^3.0.0
@@ -1184,7 +1188,7 @@ importers:
         specifier: ^12.0.0
         version: 12.0.2
       vue:
-        specifier: ^3.4.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.8.3)
 
   packages/resume:
@@ -1208,10 +1212,10 @@ importers:
         specifier: ^2.1.7
         version: 2.3.1(typescript@5.8.3)(vue@3.5.39(typescript@5.8.3))
       vue:
-        specifier: ^3.3.11
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.8.3)
       vue-router:
-        specifier: ^4.2.5
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@5.8.3))
 
   packages/styles: {}
@@ -1243,7 +1247,7 @@ importers:
         specifier: ^2.3.2
         version: 2.4.2(vue@3.5.39(typescript@5.8.3))
       vue:
-        specifier: ~3.5.21
+        specifier: 3.5.39
         version: 3.5.39(typescript@5.8.3)
     devDependencies:
       '@tsconfig/node22':
@@ -1286,7 +1290,7 @@ importers:
         specifier: ^6.3.5
         version: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0)
       vue-router:
-        specifier: ^4.5.1
+        specifier: 4.6.4
         version: 4.6.4(vue@3.5.39(typescript@5.8.3))
       vue-tsc:
         specifier: ^3.0.1
@@ -1320,12 +1324,12 @@ packages:
   '@ant-design/icons-vue@6.1.0':
     resolution: {integrity: sha512-EX6bYm56V+ZrKN7+3MT/ubDkvJ5rK/O2t380WFRflDcVFgsvl3NLH7Wxeau6R8DbrO5jWR6DSTC3B6gYFp77AA==}
     peerDependencies:
-      vue: '>=3.0.3'
+      vue: 3.5.39
 
   '@ant-design/icons-vue@7.0.1':
     resolution: {integrity: sha512-eCqY2unfZK6Fe02AwFlDHLfoyEFreP6rBwAZMIJ1LugmfMiVgwWDYlp1YsRugaPtICYOabV1iWxXdP12u9U43Q==}
     peerDependencies:
-      vue: '>=3.0.3'
+      vue: 3.5.39
 
   '@antfu/utils@0.7.10':
     resolution: {integrity: sha512-+562v9k4aI80m1+VuMHehNJWLOFjBnXn3tdOitzD0il5b7smkSBal4+a3oKiQTbrwMmN/TBUMDvbdoWDehgOww==}
@@ -4230,7 +4234,7 @@ packages:
     resolution: {integrity: sha512-NvqIgQFHIOlvRR1wTGLa0vk0ybCSL1a47YxMpXR7mJk1McRDEsjCpd+OPxzj7s1vpeBQLiVPbVcp5K9K07U0PQ==}
     engines: {node: '>=12.0.0'}
     peerDependencies:
-      vue: ^3.2.34
+      vue: 3.5.39
 
   '@swc/cli@0.8.1':
     resolution: {integrity: sha512-L+ACCGHCiS0VqHVep/INLVnvRvJ2XooQFLZq4L8snhxw1jsqz+XRcY313UsyPVturPPE1shW3jic7rt3qEQTSQ==}
@@ -5021,7 +5025,7 @@ packages:
   '@vant/use@1.6.0':
     resolution: {integrity: sha512-PHHxeAASgiOpSmMjceweIrv2AxDZIkWXyaczksMoWvKV2YAYEhoizRuk/xFnKF+emUIi46TsQ+rvlm/t2BBCfA==}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   '@vercel/analytics@2.0.1':
     resolution: {integrity: sha512-MTQG6V9qQrt1tsDeF+2Uoo5aPjqbVPys1xvnIftXSJYG2SrwXRHnqEvVoYID7BTruDz4lCd2Z7rM1BdkUehk2g==}
@@ -5032,8 +5036,8 @@ packages:
       nuxt: '>= 3'
       react: ^18 || ^19 || ^19.0.0-rc
       svelte: '>= 4'
-      vue: ^3
-      vue-router: ^4
+      vue: 3.5.39
+      vue-router: 4.6.4
     peerDependenciesMeta:
       '@remix-run/react':
         optional: true
@@ -5094,8 +5098,8 @@ packages:
       nuxt: '>= 3'
       react: ^18 || ^19 || ^19.0.0-rc
       svelte: '>= 4'
-      vue: ^3
-      vue-router: ^4
+      vue: 3.5.39
+      vue-router: 4.6.4
     peerDependenciesMeta:
       '@sveltejs/kit':
         optional: true
@@ -5124,35 +5128,35 @@ packages:
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
       vite: ^3.0.0
-      vue: ^3.0.0
+      vue: 3.5.39
 
   '@vitejs/plugin-vue-jsx@3.1.0':
     resolution: {integrity: sha512-w9M6F3LSEU5kszVb9An2/MmXNxocAnUb3WhRr8bHlimhDrXNt6n6D2nJQR3UXpGlZHh/EsgouOHCsM8V3Ln+WA==}
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
       vite: ^4.0.0 || ^5.0.0
-      vue: ^3.0.0
+      vue: 3.5.39
 
   '@vitejs/plugin-vue@3.2.0':
     resolution: {integrity: sha512-E0tnaL4fr+qkdCNxJ+Xd0yM31UwMkQje76fsDVBBUCoGOUPexu2VDUYHL8P4CwV+zMvWw6nlRw19OnRKmYAJpw==}
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
       vite: ^3.0.0
-      vue: ^3.2.25
+      vue: 3.5.39
 
   '@vitejs/plugin-vue@4.6.2':
     resolution: {integrity: sha512-kqf7SGFoG+80aZG6Pf+gsZIVvGSCKE98JbiWqcCV9cThtg91Jav0yvYFC9Zb+jKetNGF6ZKeoaxgZfND21fWKw==}
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
       vite: ^4.0.0 || ^5.0.0
-      vue: ^3.2.25
+      vue: 3.5.39
 
   '@vitejs/plugin-vue@5.2.4':
     resolution: {integrity: sha512-7Yx/SXSOcQq5HiiV3orevHUFn+pmMB4cgbEkDYgnkUWb0WfeQ/wa2yFv6D5ICiCQOVpjA7vYDXrC7AGO8yjDHA==}
     engines: {node: ^18.0.0 || >=20.0.0}
     peerDependencies:
       vite: ^5.0.0 || ^6.0.0
-      vue: ^3.2.25
+      vue: 3.5.39
 
   '@vitest/expect@1.6.1':
     resolution: {integrity: sha512-jXL+9+ZNIJKruofqXuuTClf44eSpcHlgj3CiuNihUF3Ioujtmc0zIa3UJOW5RjDK1YLBJZnWBlPuqhYycLioog==}
@@ -5200,7 +5204,7 @@ packages:
     resolution: {integrity: sha512-DMgq/rIh1H20WYNWU7krIbEfJRYDDhy7ix64GlT4AVUJZZWCZ5pxiYVJR3A3GmWQPkn7Pg7i3oIiGqu4JGC65w==}
     engines: {node: '>=20.18.0'}
     peerDependencies:
-      vue: ^2.7.0 || ^3.2.25
+      vue: 3.5.39
     peerDependenciesMeta:
       vue:
         optional: true
@@ -5298,7 +5302,7 @@ packages:
   '@vue/devtools-core@7.7.10':
     resolution: {integrity: sha512-rpsAY7HuxYUz6G7R0zBGoOgYsn/r3iU0LixLOGNJ3o5if6tkPDGIGV+6CIJbDNbeueP2HsGDCOQ5ni6Wr36xEQ==}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   '@vue/devtools-kit@7.7.10':
     resolution: {integrity: sha512-3WNi2Kq4tbpVbmhml7RiphmAt0279oh3fKNeWMQIrltfX8Q91b4i5PL8DtyNKdwmcsGrV4fg+erwWOmD05CLIw==}
@@ -5381,7 +5385,7 @@ packages:
     peerDependencies:
       '@vue/compiler-dom': 3.x
       '@vue/server-renderer': 3.x
-      vue: 3.x
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/server-renderer':
         optional: true
@@ -5393,7 +5397,7 @@ packages:
     resolution: {integrity: sha512-ku2uNz5MaZ9IerPPUyOHzyjhXoX2kVJaVf7hL315DC17vS6IiZRmmCPfggNbU16QTvM80+uYYy3eYJB59WCtvg==}
     peerDependencies:
       typescript: 5.x
-      vue: ^3.4.0
+      vue: 3.5.39
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -5408,7 +5412,7 @@ packages:
       babel-jest: 28.x
       jest: 28.x
       typescript: '>= 4.3'
-      vue: ^3.0.0-0
+      vue: 3.5.39
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -5419,14 +5423,14 @@ packages:
   '@vuetify/loader-shared@2.1.2':
     resolution: {integrity: sha512-X+1jBLmXHkpQEnC0vyOb4rtX2QSkBiFhaFXz8yhQqN2A4vQ6k2nChxN4Ol7VAY5KoqMdFoRMnmNdp/1qYXDQig==}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
       vuetify: '>=3'
 
   '@vueuse/core@8.9.4':
     resolution: {integrity: sha512-B/Mdj9TK1peFyWaPof+Zf/mP9XuGAngaJZBwPaXBvU3aCTZlx3ltlrFFFyMV4iGBwsjSCeUCgZrtkEj9dS2Y3Q==}
     peerDependencies:
       '@vue/composition-api': ^1.1.0
-      vue: ^2.6.0 || ^3.2.0
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/composition-api':
         optional: true
@@ -5440,7 +5444,7 @@ packages:
     resolution: {integrity: sha512-wt+T30c4K6dGRMVqPddexEVLa28YwxW5OFIPmzUHICjphfAuBFTTdDoyqREZNDOFJZ44ARH1WWQNCUK8koJ+Ag==}
     peerDependencies:
       '@vue/composition-api': ^1.1.0
-      vue: ^2.6.0 || ^3.2.0
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/composition-api':
         optional: true
@@ -5868,7 +5872,7 @@ packages:
     resolution: {integrity: sha512-t7eX13Yj3i9+i5g9lqFyYneoIb3OzTvQjq9Tts1i+eiOd3Eva/6GagxBSXM1fOCjqemIu0FYVE1ByZ/38epR3Q==}
     engines: {node: '>=12.22.0'}
     peerDependencies:
-      vue: '>=3.2.0'
+      vue: 3.5.39
 
   any-promise@1.3.0:
     resolution: {integrity: sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==}
@@ -12211,7 +12215,7 @@ packages:
     resolution: {integrity: sha512-khUlZSwt9xXCaTbbxFYBKDc/bWAGWJjOgvxETwkTN7KRm66EeT1ZdZj6i2ceh9sP2Pzqsbc704r2yngBrxBVug==}
     peerDependencies:
       typescript: '>=4.4.4'
-      vue: ^2.7.0 || ^3.5.11
+      vue: 3.5.39
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -12828,7 +12832,7 @@ packages:
   qrcode.vue@3.10.0:
     resolution: {integrity: sha512-1bjeBds9hRKMszZuBuYQZor9HdJYWtb0S44HG1JofZ9uicpJpdF+TtDvqo3+2ZlH0k80WVIkmiKB4hq0/N6/rA==}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   qrcode@1.5.4:
     resolution: {integrity: sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==}
@@ -13713,7 +13717,7 @@ packages:
   simplebar-vue@2.4.2:
     resolution: {integrity: sha512-QQKzQ6wQdld5Nwop4Bfd7hitzmWqwfhRaJbtgan/xu7V6WcvspXrAH9fapJNH2Lqny34P43m4rRREp97NcdiiQ==}
     peerDependencies:
-      vue: '>=2.5.17'
+      vue: 3.5.39
 
   simplebar@6.3.3:
     resolution: {integrity: sha512-ni9cIiA8GRitiaenV7A/gh8nTStiVqO3gLxrfCMmq6CSy/pB+fz+QxqvJLo142QHb2Tvgvr8ILwZxf3qzAq7pg==}
@@ -15000,7 +15004,7 @@ packages:
     peerDependencies:
       '@babel/parser': ^7.15.8
       '@nuxt/kit': ^3.2.2
-      vue: 2 || 3
+      vue: 3.5.39
     peerDependenciesMeta:
       '@babel/parser':
         optional: true
@@ -15013,7 +15017,7 @@ packages:
     peerDependencies:
       '@babel/parser': ^7.15.8
       '@nuxt/kit': ^3.2.2 || ^4.0.0
-      vue: 2 || 3
+      vue: 3.5.39
     peerDependenciesMeta:
       '@babel/parser':
         optional: true
@@ -15025,7 +15029,7 @@ packages:
     deprecated: 'Merged into vuejs/router. Migrate: https://router.vuejs.org/guide/migration/v4-to-v5.html'
     peerDependencies:
       '@vue/compiler-sfc': ^3.5.17
-      vue-router: ^4.5.1
+      vue-router: 4.6.4
     peerDependenciesMeta:
       vue-router:
         optional: true
@@ -15192,7 +15196,7 @@ packages:
   vant@4.9.21:
     resolution: {integrity: sha512-hXUoZMrLLjykimFRLDlGNd+K2iYSRh9YwLMKnsVdVZ+9inUKxpqnjhOqlZwocbnYkvJlS+febf9u9aJpDol4Pw==}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   varint@6.0.0:
     resolution: {integrity: sha512-cXEIW6cfr15lFv563k4GuVuW/fiwjknytD37jIOLSdSWuOI6WnO/oKwmP2FQTU2l01LP8/M5TSAJpzUaGe3uWg==}
@@ -15323,7 +15327,7 @@ packages:
     engines: {node: ^18.0.0 || >=20.0.0}
     peerDependencies:
       vite: '>=5'
-      vue: ^3.0.0
+      vue: 3.5.39
       vuetify: '>=3'
 
   vite@3.2.11:
@@ -15468,7 +15472,7 @@ packages:
     hasBin: true
     peerDependencies:
       '@vue/composition-api': ^1.0.0-rc.1
-      vue: ^3.0.0-0 || ^2.6.0
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/composition-api':
         optional: true
@@ -15479,7 +15483,7 @@ packages:
     hasBin: true
     peerDependencies:
       '@vue/composition-api': ^1.0.0-rc.1
-      vue: ^3.0.0-0 || ^2.6.0
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/composition-api':
         optional: true
@@ -15501,7 +15505,7 @@ packages:
     engines: {node: '>= 16'}
     deprecated: v9 and v10 no longer supported. please migrate to v11. about maintenance status, see https://vue-i18n.intlify.dev/guide/maintenance.html
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   vue-infinite-scroll@2.0.2:
     resolution: {integrity: sha512-n+YghR059YmciANGJh9SsNWRi1YZEBVlODtmnb/12zI+4R72QZSWd+EuZ5mW6auEo/yaJXgxzwsuhvALVnm73A==}
@@ -15542,7 +15546,7 @@ packages:
     engines: {node: '>=14'}
     peerDependencies:
       '@vue/composition-api': ^1.0.0-rc.1
-      vue: ^2.0.0 || >=3.0.0
+      vue: 3.5.39
     peerDependenciesMeta:
       '@vue/composition-api':
         optional: true
@@ -15550,7 +15554,7 @@ packages:
   vue-router@4.6.4:
     resolution: {integrity: sha512-Hz9q5sa33Yhduglwz6g9skT8OBPii+4bFn88w6J+J4MfEo4KRRpmiNG/hHHkdbRFlLBOqxN8y8gf2Fb0MTUgVg==}
     peerDependencies:
-      vue: ^3.5.0
+      vue: 3.5.39
 
   vue-style-loader@4.1.3:
     resolution: {integrity: sha512-sFuh0xfbtpRlKfm39ss/ikqs9AbKCoXZBpHeVZ8Tx650o0k0q/YCM7FRvigtxpACezfq6af+a7JeqVTWvncqDg==}
@@ -15583,13 +15587,13 @@ packages:
     resolution: {integrity: sha512-IwUC0Aq2zwaXqy74h4WCvFCUtoV0iSWr0snWnE9TnU18S66GAQyqQbRf2qfJtUuiFsBf6qp0MEwdonlwznlcrw==}
     engines: {node: '>=10.15.0'}
     peerDependencies:
-      vue: ^3.0.0
+      vue: 3.5.39
 
   vue3-lottie@3.3.1:
     resolution: {integrity: sha512-60uQmx4eefi3FdPjAxWnblrgJJjnVTXUA6e4BAI3jGzgOSR76pyzL1rrWDiyPmMFo4mTw4wGTW6Gbkg3HR1mYw==}
     engines: {node: '>=12'}
     peerDependencies:
-      vue: ^3.2
+      vue: 3.5.39
 
   vue@3.5.39:
     resolution: {integrity: sha512-xmZCYabFGcirU8r0fTuvl/LICc1OU620rnqepaJDL/a141ZigkG7AyaxQLdqJ02ZRYzWe6YPaDHeQx7MfknQfA==}
@@ -15604,7 +15608,7 @@ packages:
     peerDependencies:
       typescript: '>=4.7'
       vite-plugin-vuetify: '>=2.1.0'
-      vue: ^3.5.0
+      vue: 3.5.39
       webpack-plugin-vuetify: '>=3.1.0'
     peerDependenciesMeta:
       typescript:
@@ -15617,7 +15621,7 @@ packages:
   vuex@4.1.0:
     resolution: {integrity: sha512-hmV6UerDrPcgbSy9ORAtNXDr9M4wlNP4pEFKye4ujJF8oqgFFuxDCdOLS3eNoRTtq5O3hoBDh9Doj1bQMYHRbQ==}
     peerDependencies:
-      vue: ^3.2.0
+      vue: 3.5.39
 
   w3c-hr-time@1.0.2:
     resolution: {integrity: sha512-z8P5DvDNjKDoFIHK7q8r8lackT6l+jo/Ye3HOle7l9nICP9lf1Ci25fy9vHd0JOWewkIFzXIEig3TdKT7JQ5fQ==}
@@ -28911,7 +28915,7 @@ snapshots:
     dependencies:
       htmlparser2: 3.10.1
       postcss: 7.0.39
-      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4)(postcss-less@3.1.4)(postcss-markdown@0.36.0)(postcss-scss@2.1.1)(postcss@7.0.39)
+      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-less@3.1.4)(postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-scss@2.1.1)(postcss@7.0.39)
 
   postcss-input-style@1.0.0:
     dependencies:
@@ -28921,7 +28925,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.7
       postcss: 7.0.39
-      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4)(postcss-less@3.1.4)(postcss-markdown@0.36.0)(postcss-scss@2.1.1)(postcss@7.0.39)
+      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-less@3.1.4)(postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-scss@2.1.1)(postcss@7.0.39)
     transitivePeerDependencies:
       - supports-color
 
@@ -28940,7 +28944,7 @@ snapshots:
   postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39):
     dependencies:
       postcss: 7.0.39
-      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4)(postcss-less@3.1.4)(postcss-markdown@0.36.0)(postcss-scss@2.1.1)(postcss@7.0.39)
+      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-less@3.1.4)(postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-scss@2.1.1)(postcss@7.0.39)
       remark: 10.0.1
       unist-util-find-all-after: 1.0.5
 
@@ -29157,7 +29161,7 @@ snapshots:
       postcss-value-parser: 4.2.0
       svgo: 2.8.2
 
-  postcss-syntax@0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4)(postcss-less@3.1.4)(postcss-markdown@0.36.0)(postcss-scss@2.1.1)(postcss@7.0.39):
+  postcss-syntax@0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-less@3.1.4)(postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-scss@2.1.1)(postcss@7.0.39):
     dependencies:
       postcss: 7.0.39
     optionalDependencies:
@@ -31092,7 +31096,7 @@ snapshots:
       postcss-sass: 0.3.5
       postcss-scss: 2.1.1
       postcss-selector-parser: 3.1.2
-      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4)(postcss-less@3.1.4)(postcss-markdown@0.36.0)(postcss-scss@2.1.1)(postcss@7.0.39)
+      postcss-syntax: 0.36.2(postcss-html@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-jsx@0.36.4(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-less@3.1.4)(postcss-markdown@0.36.0(postcss-syntax@0.36.2(postcss@8.5.16))(postcss@7.0.39))(postcss-scss@2.1.1)(postcss@7.0.39)
       postcss-value-parser: 3.3.1
       resolve-from: 4.0.0
       signal-exit: 3.0.7
@@ -32404,6 +32408,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  vite-plugin-vuetify@2.1.3(vite@6.4.3(@types/node@20.19.43)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0))(vue@3.5.39(typescript@5.3.3))(vuetify@3.12.9):
+    dependencies:
+      '@vuetify/loader-shared': 2.1.2(vue@3.5.39(typescript@5.3.3))(vuetify@3.12.9)
+      debug: 4.4.3(supports-color@8.1.1)
+      upath: 2.0.1
+      vite: 6.4.3(@types/node@20.19.43)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0)
+      vue: 3.5.39(typescript@5.3.3)
+      vuetify: 3.12.9(typescript@5.3.3)(vite-plugin-vuetify@2.1.3)(vue@3.5.39(typescript@5.3.3))
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
   vite@3.2.11(@types/node@14.18.63)(less@4.6.7)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0):
     dependencies:
       esbuild: 0.15.18
@@ -32445,6 +32461,27 @@ snapshots:
       sass-embedded: 1.100.0
       sugarss: 2.0.0
       terser: 5.49.0
+
+  vite@6.4.3(@types/node@20.19.43)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0):
+    dependencies:
+      esbuild: 0.25.12
+      fdir: 6.5.0(picomatch@4.0.5)
+      picomatch: 4.0.5
+      postcss: 8.5.16
+      rollup: 4.62.2
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 20.19.43
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      less: 4.6.7
+      sass: 1.101.0
+      sass-embedded: 1.100.0
+      sugarss: 2.0.0
+      terser: 5.49.0
+      tsx: 4.23.0
+      yaml: 2.9.0
+    optional: true
 
   vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0):
     dependencies:
@@ -32778,7 +32815,7 @@ snapshots:
       vue: 3.5.39(typescript@5.3.3)
     optionalDependencies:
       typescript: 5.3.3
-      vite-plugin-vuetify: 2.1.3(vite@5.4.21(@types/node@18.19.130)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0))(vue@3.5.39(typescript@5.3.3))(vuetify@3.12.9)
+      vite-plugin-vuetify: 2.1.3(vite@6.4.3(@types/node@20.19.43)(jiti@2.7.0)(less@4.6.7)(sass-embedded@1.100.0)(sass@1.101.0)(sugarss@2.0.0)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0))(vue@3.5.39(typescript@5.3.3))(vuetify@3.12.9)
 
   vuex@4.1.0(vue@3.5.39(typescript@4.9.5)):
     dependencies:

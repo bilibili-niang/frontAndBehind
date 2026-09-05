@@ -92,6 +92,10 @@
   "license": "ISC",
   "packageManager": "pnpm@10.13.1",
   "pnpm": {
+    "overrides": {
+      "vue-router": "4.6.4",
+      "vue": "3.5.39"
+    },
     "onlyBuiltDependencies": [
       "esbuild",
       "@swc/core",
