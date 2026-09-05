@@ -15,10 +15,10 @@ export const PERMISSION_METADATA_KEY = Symbol('permission')
  */
 export const ROLE_METADATA_KEY = Symbol('role')
 
-/** 判断是否为本地请求 */
+/** 判断是否为本地请求：dev 自动放行仅限回环地址，私网段等同外部网络 */
 const isLocal = (ctx: Context): boolean => {
   const ip = ctx.ip || ctx.request.ip || ''
-  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.includes('192.168.') || ip.includes('10.')
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
 }
 
 /**

@@ -239,6 +239,7 @@ app
     })
     ctx.status = ResponseCode.NOT_FOUND
     ctx.body = ctxBody({
+      success: false,
       code: ResponseCode.NOT_FOUND,
       msg: `这里是无人之境`,
     })
