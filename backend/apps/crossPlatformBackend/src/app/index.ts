@@ -35,6 +35,13 @@ const yesongH5Root = path.resolve(__dirname, '../../../../web-mini/apps/yesong/d
 const videoRoot = path.join(__dirname, '../static/video')
 ensureDirSync(videoRoot)
 
+/**
+ * admin 前端构建产物目录
+ * 挂载到 /admin 路径，提供管理后台静态资源服务
+ */
+const adminRoot = path.join(__dirname, '../../static/admin')
+ensureDirSync(adminRoot)
+
 const app = new koa()
 
 /**
@@ -112,6 +119,12 @@ app
   .use(mount('/video', staticFiles(videoRoot)))
   // 10. yesong H5 静态资源：挂载到 /mini-app 前缀
   .use(mount('/mini-app', staticFiles(yesongH5Root)))
+  // 11. admin 前端静态资源：挂载到 /admin 前缀
+  .use(mount('/admin', staticFiles(adminRoot)))
+  // 12. admin 前端构建产物的绝对路径资源（Vite 默认输出 /assets、/favicon-*.svg）
+  .use(mount('/assets', staticFiles(path.join(adminRoot, 'assets'))))
+  .use(mount('/favicon-dark.svg', staticFiles(adminRoot)))
+  .use(mount('/favicon-light.svg', staticFiles(adminRoot)))
   // 11. 主路由
   .use(indexRouter.routes())
   // 12. API 路由（带 /api 前缀，兼容前端请求）
@@ -151,6 +164,17 @@ app
     // 2) yesong-admin 兜底：当以 /yesong-admin 开头且未被处理时，回退到 admin 的入口
     if (isGetLike && noResponse && pathName.startsWith('/yesong-admin')) {
       const adminIndex = path.join(__dirname, '../static/views/yesong-admin/index.html')
+      if (fs.existsSync(adminIndex)) {
+        ctx.type = 'html'
+        ctx.status = 200
+        ctx.body = fs.createReadStream(adminIndex)
+        return
+      }
+    }
+
+    // 3) admin 前端兜底：当以 /admin 开头且未被处理时，回退到前端构建入口
+    if (isGetLike && noResponse && pathName.startsWith('/admin')) {
+      const adminIndex = path.join(adminRoot, 'index.html')
       if (fs.existsSync(adminIndex)) {
         ctx.type = 'html'
         ctx.status = 200
