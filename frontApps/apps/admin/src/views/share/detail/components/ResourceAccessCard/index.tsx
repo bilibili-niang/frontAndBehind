@@ -42,6 +42,7 @@ export default defineComponent({
           </Button>
           <Button
             size="large"
+            variant="outlined"
             class="share-access-card__copy"
             onClick={() => copy(props.share.url, "link")}
           >
