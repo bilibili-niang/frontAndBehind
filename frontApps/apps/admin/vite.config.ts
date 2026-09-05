@@ -273,7 +273,12 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))
-      }
+      },
+      // pnpm 会按 peer(typescript) 版本把 vue/vue-router 解析成多个物理实例，
+      // 导致 RouterLink inject 的注入键与 app.use(router) provide 的键分属两份
+      // 模块（线上表现为 `Cannot destructure property 'options' of 'pt(...)'`）。
+      // 这里强制收敛到 workspace 根的单一实例。
+      dedupe: ['vue', 'vue-router', 'pinia']
     },
     css: {
       preprocessorOptions: {
