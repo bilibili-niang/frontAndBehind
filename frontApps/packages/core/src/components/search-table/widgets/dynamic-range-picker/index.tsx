@@ -52,7 +52,6 @@ export default defineComponent({
 
     const onChange = (newVal: string) => {
       value.value = newVal
-      console.log('onChange', newVal)
       props.onChange?.(newVal)
     }
 

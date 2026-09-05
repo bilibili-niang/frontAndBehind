@@ -277,7 +277,7 @@ export default defineComponent({
             {type.value === 'duckduckgo' && (
               <div class="form-section">
                 <h4>DuckDuckGo 配置（内置·免费·无 key）</h4>
-                <div class="form-hint" style="margin-bottom: 12px; color: #999;">
+                <div class="form-hint form-hint--muted">
                   DuckDuckGo HTML 端点公开访问，无需 apiKey，但限频严（单 IP 每分钟 ~20-30 次触发 CAPTCHA），适合开发调试使用
                 </div>
                 <div class="form-group">

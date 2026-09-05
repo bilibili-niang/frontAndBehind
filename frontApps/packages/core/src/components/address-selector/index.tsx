@@ -52,7 +52,6 @@ export default defineComponent({
       'message',
       function (event) {
         if (event.data?.module == 'locationPicker') {
-          console.log('location', event.data)
           Object.assign(state, event.data)
         }
       },

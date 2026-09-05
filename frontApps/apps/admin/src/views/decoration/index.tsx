@@ -17,7 +17,7 @@ export default defineComponent({
   name: 'DecorationRoot',
   setup() {
     return () => (
-      <div style={{ padding: '16px' }}>
+      <div class="decoration-redirect">
         正在跳转到装修页...
       </div>
     )

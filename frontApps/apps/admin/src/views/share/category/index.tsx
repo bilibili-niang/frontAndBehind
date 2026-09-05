@@ -62,7 +62,7 @@ export default defineComponent({
         {categoriesReady.value && notFound.value ? (
           <Empty
             description="分类不存在"
-            style={{ padding: '120px 0' }}
+            class="share-category__not-found"
           >
             <Button type="primary" onClick={() => router.push('/share/home')}>
               返回资源广场

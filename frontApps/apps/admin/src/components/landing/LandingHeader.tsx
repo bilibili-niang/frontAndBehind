@@ -17,7 +17,6 @@ export default defineComponent({
     const { auth } = useUserDropdown()
     const mobileMenuOpen = ref(false)
 
-    console.log('[LandingHeader] setup, auth.isLogin:', auth.isLogin, 'userInfo:', auth.userInfo)
 
     const goToWeather = () => {
       router.push('/weather')

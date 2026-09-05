@@ -55,11 +55,6 @@ export const useSchemaForm = (config: UseSchemaFormModalConfig) => {
 
         errorSchema.value = validateResult
 
-        if (process.env.NODE_ENV === 'development') {
-          console.log(validateResult)
-          console.log(toRaw(data))
-        }
-
         if (!force && !validateResult.valid) {
           message.error(`当前表单存在 ${Object.keys(validateResult.errorMap).length} 处错误，请检查后再次尝试`)
           return void 0
@@ -77,14 +72,12 @@ export const useSchemaForm = (config: UseSchemaFormModalConfig) => {
               .catch((err) => {
                 loading.value = false
                 // 处理表单填写错误
-                console.log(err)
                 // useRequestErrorMessage(err)
               })
           } else {
             close()
           }
         } catch (err) {
-          console.log(err)
           useRequestErrorMessage(err)
         }
       }

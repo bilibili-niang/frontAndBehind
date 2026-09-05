@@ -179,7 +179,6 @@ export default defineComponent({
 
     // 定义导航项点击滚动函数
     const scrollTo = (index) => {
-      console.log('点击导航项:', index)
       // 直接获取容器元素 - 使用document.querySelector更可靠
       const container = document.querySelector(`#${CONTAINER_ID}`)
       if (!container) {
@@ -289,7 +288,6 @@ export default defineComponent({
       // 验证所有表单
       const validateResult = validateAllForms()
       errorSchemaRef.value = validateResult
-      console.log('errorSchemaRef.value 组件校验的:', errorSchemaRef.value)
       if (!validateResult.valid) {
         message.error(`当前表单存在 ${Object.keys(validateResult.errorMap).length} 处错误，请检查后再次尝试`)
         return

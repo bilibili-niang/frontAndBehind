@@ -220,7 +220,6 @@ export default function useSearchTableMultiple(options: UseSearchTableMultipleOp
           selectedRows.value = toIds.map((k) => rowMap.get(String(k))).filter(Boolean)
         }
       } catch (e) {
-        console.log('e')
         console.error(e)
       } finally {
         loading.value = false
