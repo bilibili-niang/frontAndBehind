@@ -1,9 +1,10 @@
 import { computed, defineComponent, PropType, ref, watch } from "vue";
-import { Empty, useCardTilt } from "@pkg/ui";
+import { useCardTilt } from "@pkg/ui";
 import type { TmdbMeta } from "@/api/share";
+import PosterPlaceholder from "./Placeholder";
 import "./index.scss";
 
-const POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500";
+import { tmdbImageUrl } from "@pkg/utils";
 
 // 海报卡：顶排左侧独立卡片，只负责海报展示与兜底；
 // hover 交互（3D 倾斜 + 视差 + 回弹）与资源列表卡片共用 useCardTilt
@@ -31,31 +32,20 @@ export default defineComponent({
 
     const posterUrl = computed(() => {
       if (!props.tmdbMeta?.posterPath) return "";
-      return `${POSTER_BASE_URL}${props.tmdbMeta.posterPath}`;
+      return tmdbImageUrl(props.tmdbMeta.posterPath);
     });
 
     const renderPoster = () => {
-      if (!props.tmdbMeta) {
-        return <Empty description="正在匹配影视信息" />;
-      }
-
-      if (props.tmdbMeta.notFound) {
-        return <Empty description="暂未匹配影视信息" />;
-      }
-
-      if (!posterUrl.value || posterLoadFailed.value) {
-        return <Empty description="暂无影视海报" />;
-      }
+      const emptyText = !props.tmdbMeta
+        ? "正在匹配影视信息"
+        : props.tmdbMeta.notFound
+          ? "暂未匹配影视信息"
+          : "暂无影视海报";
 
       return (
-        <div class="media-poster-card__frame">
-          <img
-            src={posterUrl.value}
-            alt={`${props.tmdbMeta.title} 海报`}
-            onError={() => {
-              posterLoadFailed.value = true;
-            }}
-          />
+        <div class="media-poster-card__empty">
+          <PosterPlaceholder />
+          <p>{emptyText}</p>
         </div>
       );
     };
