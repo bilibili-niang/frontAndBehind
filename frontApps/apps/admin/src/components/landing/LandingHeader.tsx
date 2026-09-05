@@ -1,4 +1,4 @@
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
@@ -15,21 +15,26 @@ export default defineComponent({
   setup() {
     const router = useRouter()
     const { auth } = useUserDropdown()
+    const mobileMenuOpen = ref(false)
 
     const goToWeather = () => {
       router.push('/weather')
+      mobileMenuOpen.value = false
     }
 
     const goToCar3D = () => {
       router.push('/car3d')
+      mobileMenuOpen.value = false
     }
 
     const goToHoliday = () => {
       router.push('/holiday')
+      mobileMenuOpen.value = false
     }
 
     const goToShare = () => {
       router.push('/share/home')
+      mobileMenuOpen.value = false
     }
 
     const goToLanding = () => {
@@ -38,6 +43,7 @@ export default defineComponent({
       } else {
         router.push(RoutePath.LANDING)
       }
+      mobileMenuOpen.value = false
     }
 
     // 仅在落地页展示锚点导航; 其它页面这些区块不存在, 点击无意义
@@ -108,7 +114,49 @@ export default defineComponent({
               </div>
             )}
           </div>
+
+          {/* Mobile menu toggle */}
+          <button
+            class="landing-header__mobile-toggle"
+            onClick={() => mobileMenuOpen.value = !mobileMenuOpen.value}
+            aria-label="菜单"
+          >
+            <span class={`landing-header__hamburger ${mobileMenuOpen.value ? 'is-active' : ''}`} />
+          </button>
         </div>
+
+        {/* Mobile menu overlay */}
+        {mobileMenuOpen.value && (
+          <div class="landing-header__mobile-menu" onClick={() => mobileMenuOpen.value = false}>
+            <div class="landing-header__mobile-menu-inner" onClick={(e) => e.stopPropagation()}>
+              {isLanding.value && (
+                <>
+                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('features')}>
+                    功能介绍
+                  </button>
+                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('templates')}>
+                    模板展示
+                  </button>
+                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('about')}>
+                    关于我们
+                  </button>
+                </>
+              )}
+              <button class="landing-header__mobile-menu-item" onClick={goToWeather}>
+                天气预报
+              </button>
+              <button class="landing-header__mobile-menu-item" onClick={goToHoliday}>
+                节假日计算
+              </button>
+              <button class="landing-header__mobile-menu-item" onClick={goToShare}>
+                网盘分享
+              </button>
+              {/* <button class="landing-header__mobile-menu-item" onClick={goToCar3D}>
+                3D汽车展示
+              </button> */}
+            </div>
+          </div>
+        )}
       </header>
     )
   }
