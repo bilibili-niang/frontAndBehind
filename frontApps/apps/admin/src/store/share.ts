@@ -36,9 +36,12 @@ export const useShareStore = defineStore('share', {
     async fetchList(params: ListParams = {}) {
       this.loading = true
       try {
+        console.log('[ShareStore] fetchList params:', params)
         const res = await listShares({ current: this.current, size: this.size, ...params })
+        console.log('[ShareStore] fetchList res:', res)
         if (res?.isSuccess()) {
           const data = res.getData()
+          console.log('[ShareStore] fetchList data:', data)
           this.list = data?.records || []
           this.total = data?.total || 0
           this.current = data?.current || 1
@@ -69,9 +72,12 @@ export const useShareStore = defineStore('share', {
     },
 
     async fetchDetail(id: string) {
+      console.log('[ShareStore] fetchDetail id:', id)
       const res = await getShareDetail(id)
+      console.log('[ShareStore] fetchDetail res:', res)
       if (res?.isSuccess()) {
         const data = res.getData()
+        console.log('[ShareStore] fetchDetail data:', data)
         this.detail = data as any
         return data
       }
