@@ -1,5 +1,5 @@
-import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Empty, Spin, Tag } from '@pkg/ui'
+import { defineComponent, onBeforeUnmount, onMounted } from 'vue'
+import { Empty, Pagination, Spin, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import TaskForm from './components/TaskForm'
 import TaskProgress from './components/TaskProgress'
@@ -20,19 +20,23 @@ export default defineComponent({
   name: 'PanCrawlIndex',
   setup() {
     const store = usePanCrawlStore()
-    const activeTaskId = ref<string | null>(null)
 
     onMounted(async () => {
       await store.fetchTaskList()
       if (store.taskList[0]) {
-        activeTaskId.value = store.taskList[0].id
         await store.selectTask(store.taskList[0].id, store.taskList[0])
       }
     })
 
-    const selectTask = async (taskId: string) => {
-      activeTaskId.value = taskId
-      await store.selectTask(taskId)
+    const selectTask = (taskId: string) => store.selectTask(taskId)
+
+    const changeTaskPage = async (current: number) => {
+      store.taskCurrent = current
+      await store.fetchTaskList()
+      // 翻页后自动选中该页第一个任务，保持右侧详情始终有内容
+      if (store.taskList[0]) {
+        await store.selectTask(store.taskList[0].id, store.taskList[0])
+      }
     }
 
     onBeforeUnmount(() => {
@@ -69,7 +73,7 @@ export default defineComponent({
                       <button
                         key={task.id}
                         type="button"
-                        class={{ 'pan-crawl-task-item': true, 'is-active': activeTaskId.value === task.id }}
+                        class={{ 'pan-crawl-task-item': true, 'is-active': store.activeTaskId === task.id }}
                         onClick={() => selectTask(task.id)}
                       >
                         <span class="pan-crawl-task-item__title">{task.remark || `${task.mode === 'manual' ? '手动' : '自动'}任务`}</span>
@@ -82,6 +86,17 @@ export default defineComponent({
                 </div>
               )}
             </Spin>
+            {store.taskTotal > store.taskSize && (
+              <Pagination
+                class="pan-crawl-task-list__pagination"
+                current={store.taskCurrent}
+                pageSize={store.taskSize}
+                total={store.taskTotal}
+                size="small"
+                simple
+                onChange={changeTaskPage}
+              />
+            )}
           </section>
 
           <div class="pan-crawl-detail">

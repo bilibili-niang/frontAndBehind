@@ -12,6 +12,16 @@ export default defineComponent({
       if (!progress || !progress.totalKeywords) return 0
       return Math.min(100, Math.round((progress.processedKeywords / progress.totalKeywords) * 100))
     })
+    // 任务标识：优先备注，其次模式名（taskId 属调试字段，不在界面裸奔）
+    const taskTitle = computed(() => {
+      const task = store.currentTask
+      if (!task) return ''
+      return task.remark || `${task.mode === 'manual' ? '手动关键词' : '自动模式'}任务`
+    })
+    const running = computed(() => {
+      const status = store.currentProgress?.status
+      return status === 'running' || status === 'pending'
+    })
 
     return () => (
       <section class="pan-crawl-panel pan-crawl-task-progress">
@@ -22,8 +32,10 @@ export default defineComponent({
             <>
               <div class="pan-crawl-panel__heading">
                 <div>
-                  <h3>当前任务</h3>
-                  <p class="pan-crawl-muted">任务 ID：{progress.taskId}</p>
+                  <h3>{taskTitle.value}</h3>
+                  {store.currentTask && (
+                    <p class="pan-crawl-muted">创建于 {new Date(store.currentTask.createdAt).toLocaleString()}</p>
+                  )}
                 </div>
                 <Tag color={status.color}>{status.label}</Tag>
               </div>
@@ -37,7 +49,10 @@ export default defineComponent({
                 <div><span>去重</span><strong>{progress.duplicateCount}</strong></div>
               </div>
               {store.currentTask?.errorMessage && <p class="pan-crawl-error">{store.currentTask.errorMessage}</p>}
-              {!store.currentTask?.errorMessage && progress.successCount > 0 && progress.extractedCount === 0 && progress.importedCount === 0 && progress.duplicateCount === 0 && (
+              {!store.currentTask?.errorMessage && running.value && (
+                <p class="pan-crawl-muted">任务执行中，进度实时更新。</p>
+              )}
+              {!store.currentTask?.errorMessage && progress.status === 'success' && progress.successCount > 0 && progress.extractedCount === 0 && progress.importedCount === 0 && progress.duplicateCount === 0 && (
                 <p class="pan-crawl-muted">本轮无新增资源，建议调整关键词来源或冷却天数。</p>
               )}
             </>

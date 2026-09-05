@@ -110,6 +110,3 @@ export const getPanCrawlTaskProgress = (taskId: string): ResponseBody<PanCrawlTa
 
 export const listPanCrawlResources = (params: ResourceListParams): ResponseBody<PaginationData<PanCrawlResourceItem>> =>
   reqResolve(request.get('/api/pan-crawl/resource', { params })).reqToast({ showSuccess: false })
-
-export const getPanCrawlResource = (resourceId: string): ResponseBody<PanCrawlResourceItem> =>
-  reqResolve(request.get(`/api/pan-crawl/resource/${resourceId}`)).reqToast({ showSuccess: false })

@@ -1,11 +1,15 @@
 import { defineComponent } from 'vue'
-import { Empty, Spin, Tag } from '@pkg/ui'
+import { Empty, Pagination, Spin, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 
 export default defineComponent({
   name: 'ResourceTable',
   setup() {
     const store = usePanCrawlStore()
+
+    const changePage = (current: number) => {
+      void store.changeResourcePage(current)
+    }
 
     return () => (
       <section class="pan-crawl-panel pan-crawl-resource-table">
@@ -33,6 +37,17 @@ export default defineComponent({
             </div>
           )}
         </Spin>
+        {store.currentTaskId && store.resourceTotal > store.resourceSize && (
+          <Pagination
+            class="pan-crawl-resource-list__pagination"
+            current={store.resourceCurrent}
+            pageSize={store.resourceSize}
+            total={store.resourceTotal}
+            size="small"
+            simple
+            onChange={changePage}
+          />
+        )}
       </section>
     )
   }
