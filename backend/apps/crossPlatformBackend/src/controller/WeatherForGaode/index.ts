@@ -43,7 +43,7 @@ class WeatherForGaode {
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '查询天气失败',
-        data: e
+        data: null
       })
     }
   }

@@ -4,6 +4,8 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { seoCronService, SeoEngine } from '@/service/SeoCronService'
 import { SeoRepository } from '@/repository/SeoRepository'
 import { seoCronAuth } from '@/middleware/seoCronAuth'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 import {
   CronTriggerQuery,
   ICronTriggerQuery,
@@ -90,7 +92,7 @@ class SeoController {
     tags: ['SEO'],
     description: '管理后台一键推送按钮调用，可指定引擎子集；body.engines 为空时推全部'
   })
-  @middlewares([/* jwtMust, permissionMust('seo:push') */])
+  @middlewares([jwtMust, permissionMust('seo:push')])
   @body(ManualPushReq)
   async manualPush(ctx: Context, args: ParsedArgs<IManualPushReq>) {
     try {
@@ -132,7 +134,7 @@ class SeoController {
       query: PushLogListQuery
     }
   })
-  @middlewares([/* jwtMust, permissionMust('seo:log') */])
+  @middlewares([jwtMust, permissionMust('seo:log')])
   @responses(PushLogListRes)
   async getPushLogList(ctx: Context, args: ParsedArgs<IPushLogListQuery>) {
     try {
@@ -172,7 +174,7 @@ class SeoController {
       headers: headerParams()
     }
   })
-  @middlewares([/* jwtMust, permissionMust('seo:url:create') */])
+  @middlewares([jwtMust, permissionMust('seo:url:create')])
   @body(CreateUrlReq)
   async createUrl(ctx: Context, args: ParsedArgs<ICreateUrlReq>) {
     try {

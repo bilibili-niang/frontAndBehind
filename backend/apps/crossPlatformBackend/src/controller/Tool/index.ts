@@ -1,9 +1,11 @@
-import { body, responses, routeConfig } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { TranslateReqType, TranslateResType, IllegalLogListRes } from './type'
 import { ctxBody, ResponseCode } from '@/utils'
 import { paginationQuery } from '@/controller/common'
 import { toolService } from '@/service/ToolService'
+import { jwtMust } from '@/middleware'
+import { permissionMust } from '@/middleware/permission'
 
 /**
  * 工具控制器
@@ -19,18 +21,28 @@ class ToolController {
     summary: '翻译',
     tags: ['工具', '翻译'],
   })
+  @middlewares([jwtMust])
   @body(TranslateReqType)
   @responses(TranslateResType)
   async translateWord(ctx: Context, args) {
-    const { keyword } = args.body
-    const res = await toolService.translate(keyword)
+    try {
+      const { keyword } = args.body
+      const res = await toolService.translate(keyword)
 
-    ctx.body = ctxBody({
-      success: true,
-      code: ResponseCode.OK,
-      msg: `翻译一下`,
-      data: res
-    })
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: `翻译一下`,
+        data: res
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({
+        success: false,
+        code: e?.code || ResponseCode.INTERNAL_ERROR,
+        msg: e?.message || '翻译失败',
+        data: null
+      })
+    }
   }
 
   /**
@@ -45,6 +57,7 @@ class ToolController {
       query: paginationQuery()
     }
   })
+  @middlewares([jwtMust, permissionMust('system:log')])
   @responses(IllegalLogListRes)
   async getIllegalRequestList(ctx: Context) {
     try {
@@ -58,12 +71,12 @@ class ToolController {
         msg: '获取非法请求日志成功',
         data: res
       })
-    } catch (e) {
+    } catch (e: any) {
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '获取非法请求日志失败',
-        data: e?.message || '服务器错误'
+        data: null
       })
     }
   }
