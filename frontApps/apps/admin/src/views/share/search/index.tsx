@@ -65,7 +65,7 @@ export default defineComponent({
         </div>
 
         {!hasSearched.value ? (
-          <Empty description="输入关键词开始搜索" style={{ padding: '80px 0' }} />
+          <Empty description="输入关键词开始搜索" class="share-search__hint-empty" />
         ) : (
           <Spin spinning={store.loading}>
             {store.list.length === 0

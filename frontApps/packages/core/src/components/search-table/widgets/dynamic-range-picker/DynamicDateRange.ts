@@ -146,10 +146,6 @@ export class DynamicDateRange {
   // 调整日历视图，以确保显示效果最佳
   adjustView() {
     const range = this.range
-    console.log(
-      'range：',
-      range.map((item) => item?.format('YYYY-MM-DD'))
-    )
     this.calendar1.updateRange(...range)
     this.calendar2.updateRange(...range)
 
