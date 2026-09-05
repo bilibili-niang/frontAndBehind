@@ -129,19 +129,6 @@ export default defineComponent({
         {mobileMenuOpen.value && (
           <div class="landing-header__mobile-menu" onClick={() => mobileMenuOpen.value = false}>
             <div class="landing-header__mobile-menu-inner" onClick={(e) => e.stopPropagation()}>
-              {isLanding.value && (
-                <>
-                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('features')}>
-                    功能介绍
-                  </button>
-                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('templates')}>
-                    模板展示
-                  </button>
-                  <button class="landing-header__mobile-menu-item" onClick={() => scrollToSection('about')}>
-                    关于我们
-                  </button>
-                </>
-              )}
               <button class="landing-header__mobile-menu-item" onClick={goToWeather}>
                 天气预报
               </button>
