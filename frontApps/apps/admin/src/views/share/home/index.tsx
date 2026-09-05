@@ -72,6 +72,32 @@ export default defineComponent({
     });
     const hasMore = computed(() => displayPage.value < totalPages.value);
 
+    // 页码条折叠算法：始终含首末页与当前页邻域，其余以省略号折叠
+    // 输出元素为 { type: 'page'|'ellipsis', page?: number, key: string }
+    const pageItems = computed(() => {
+      const total = totalPages.value;
+      const current = displayPage.value;
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => ({
+          type: "page" as const,
+          page: i + 1,
+          key: `p${i + 1}`,
+        }));
+      }
+      const items: Array<
+        { type: "page"; page: number; key: string } | { type: "ellipsis"; key: string }
+      > = [{ type: "page", page: 1, key: "p1" }];
+      const left = Math.max(2, current - 1);
+      const right = Math.min(total - 1, current + 1);
+      if (left > 2) items.push({ type: "ellipsis", key: "el" });
+      for (let p = left; p <= right; p++) {
+        items.push({ type: "page", page: p, key: `p${p}` });
+      }
+      if (right < total - 1) items.push({ type: "ellipsis", key: "er" });
+      items.push({ type: "page", page: total, key: `p${total}` });
+      return items;
+    });
+
     watch(
       () => store.current,
       (val) => {
@@ -174,6 +200,28 @@ export default defineComponent({
       await loadPage(displayPage.value + 1);
     };
 
+    const handleJumpPage = async (page: number) => {
+      if (
+        store.loading ||
+        page === displayPage.value ||
+        page < 1 ||
+        page > totalPages.value
+      ) {
+        return;
+      }
+      await loadPage(page);
+    };
+
+    // P1：移动端跳页输入（回车提交，非法输入回显当前页）
+    const jumpInput = ref("");
+    const handleJumpInput = async () => {
+      const parsed = Number.parseInt(jumpInput.value, 10);
+      jumpInput.value = "";
+      if (Number.isNaN(parsed)) return;
+      const target = Math.min(Math.max(parsed, 1), totalPages.value);
+      await handleJumpPage(target);
+    };
+
     return () => (
       <div class="share-home">
         <LandingHeader />
@@ -217,27 +265,94 @@ export default defineComponent({
                 ))}
               </div>
               {totalPages.value > 1 && (
-                <div class="share-home__pagination">
-                  <button
-                    class="share-home__page-btn"
-                    disabled={displayPage.value <= 1 || store.loading}
-                    onClick={handlePrev}
+                <>
+                  {/* P0：桌面页码条（省略号折叠，点击直达） */}
+                  <nav
+                    class={{
+                      "share-home__pagination": true,
+                      "share-home__pagination--loading": store.loading,
+                    }}
+                    aria-label="分页导航"
                   >
-                    上一页
-                  </button>
-                  <span class="share-home__page-info">
-                    {displayPage.value} / {totalPages.value}
-                  </span>
-                  <button
-                    class="share-home__page-btn share-home__page-btn--primary"
-                    disabled={store.loading || !hasMore.value}
-                    onClick={handleNext}
-                  >
-                    {store.loading && displayPage.value > 1
-                      ? "加载中..."
-                      : "下一页"}
-                  </button>
-                </div>
+                    <button
+                      class="share-home__page-btn"
+                      disabled={displayPage.value <= 1 || store.loading}
+                      onClick={handlePrev}
+                    >
+                      上一页
+                    </button>
+                    <div class="share-home__page-numbers">
+                      {pageItems.value.map((item) =>
+                        item.type === "ellipsis" ? (
+                          <span key={item.key} class="share-home__page-ellipsis">
+                            …
+                          </span>
+                        ) : item.page === displayPage.value ? (
+                          <span
+                            key={item.key}
+                            class="share-home__page-num share-home__page-num--active"
+                            aria-current="page"
+                          >
+                            {item.page}
+                          </span>
+                        ) : (
+                          <button
+                            key={item.key}
+                            class="share-home__page-num"
+                            disabled={store.loading}
+                            onClick={() => handleJumpPage(item.page!)}
+                          >
+                            {item.page}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                    <button
+                      class="share-home__page-btn share-home__page-btn--primary"
+                      disabled={store.loading || !hasMore.value}
+                      onClick={handleNext}
+                    >
+                      {store.loading && displayPage.value > 1
+                        ? "加载中..."
+                        : "下一页"}
+                    </button>
+                  </nav>
+                  {/* P1：移动端跳页（页码条在窄屏隐藏） */}
+                  <div class="share-home__page-jump">
+                    <button
+                      class="share-home__page-btn"
+                      disabled={displayPage.value <= 1 || store.loading}
+                      onClick={handlePrev}
+                    >
+                      上一页
+                    </button>
+                    <span class="share-home__page-jump-label">
+                      第
+                      <input
+                        class="share-home__page-jump-input"
+                        type="number"
+                        min={1}
+                        max={totalPages.value}
+                        value={jumpInput.value}
+                        placeholder={String(displayPage.value)}
+                        onInput={(e: Event) => {
+                          jumpInput.value = (e.target as HTMLInputElement).value;
+                        }}
+                        onKeydown={(e: KeyboardEvent) => {
+                          if (e.key === "Enter") handleJumpInput();
+                        }}
+                      />
+                      / {totalPages.value} 页
+                    </span>
+                    <button
+                      class="share-home__page-btn share-home__page-btn--primary"
+                      disabled={store.loading || !hasMore.value}
+                      onClick={handleNext}
+                    >
+                      下一页
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}
