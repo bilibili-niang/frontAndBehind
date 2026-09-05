@@ -12,14 +12,23 @@ export default defineComponent({
     const className = attrs?.class as any
     const popupClass = [props.popupClassName, props.dropdownClassName, 'ui-liquid-glass-popup'].filter(Boolean).join(' ')
 
-    return () => (
-      <AntSelect
-        class={[className, 'ui-liquid-glass-surface']}
-        popupClassName={popupClass}
-        {...attrs}
-        v-slots={slots}
-      />
-    )
+    console.log('[UiSelect] setup, attrs:', attrs)
+
+    return () => {
+      try {
+        return (
+          <AntSelect
+            class={[className, 'ui-liquid-glass-surface']}
+            popupClassName={popupClass}
+            {...attrs}
+            v-slots={slots}
+          />
+        )
+      } catch (e) {
+        console.error('[UiSelect] render error:', e, 'attrs:', attrs)
+        return null
+      }
+    }
   }
 })
 

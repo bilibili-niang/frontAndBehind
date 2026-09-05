@@ -12,6 +12,20 @@ const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
 
+// 全局错误捕获：方便线上定位渲染期异常（仅记录，不弹 toast）
+app.config.errorHandler = (err: any, instance: any, info: string) => {
+  console.error('[GlobalError]', err, 'component:', instance?.$options?.name || instance?.type?.name, 'info:', info)
+  if (typeof window !== 'undefined') {
+    (window as any).__LAST_GLOBAL_ERROR__ = {
+      message: err?.message,
+      stack: err?.stack,
+      component: instance?.$options?.name || instance?.type?.name,
+      info,
+      timestamp: Date.now()
+    }
+  }
+}
+
 // 显式从本地初始化登录态（若有）
 const auth = useAuthStore()
 auth.initFromLocal()
