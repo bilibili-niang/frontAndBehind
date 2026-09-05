@@ -6,6 +6,11 @@
   margin: 0 auto;
 }
 
+// 紧凑变体：组件内置空态（Table/Select 等）
+.ice-empty-image-sm {
+  width: 88px;
+}
+
 // 小黑身体：实心填充（深色主题下用亮色反转保证可见）
 .ice-empty-image-body {
   fill: var(--ice-empty-figure, var(--color-text-base));
