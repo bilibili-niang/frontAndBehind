@@ -411,3 +411,15 @@
     color: var(--color-text-base);
   }
 }
+
+.pan-crawl-task-list__pagination {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.pan-crawl-resource-list__pagination {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
