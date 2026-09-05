@@ -8,10 +8,12 @@ import { reqResolve } from '@pkg/utils'
 import request from '@/api/request'
 import type { ResponseBody } from '@/api/request'
 
+export type SearchProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch'
+
 export interface SearchProviderConfig {
   id: string
   name: string
-  type: 'serpapi' | 'bocha' | 'duckduckgo'
+  type: SearchProviderType
   isEnabled: boolean
   isDefault: boolean
   priority: number

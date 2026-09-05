@@ -12,7 +12,6 @@ import {
   getPanCrawlTask,
   getPanCrawlTaskProgress,
   listPanCrawlResources,
-  getPanCrawlResource,
   type PanCrawlTaskItem,
   type PanCrawlTaskProgress,
   type PanCrawlResourceItem,
@@ -25,6 +24,8 @@ interface PanCrawlState {
   taskTotal: number
   taskCurrent: number
   taskSize: number
+  /** 当前高亮选中的任务（创建/点击/翻页都从这里走，避免页面局部状态与 store 脱节 */
+  activeTaskId: string | null
   currentTaskId: string | null
   currentTask: PanCrawlTaskItem | null
   currentProgress: PanCrawlTaskProgress | null
@@ -32,7 +33,6 @@ interface PanCrawlState {
   resourceTotal: number
   resourceCurrent: number
   resourceSize: number
-  currentResource: PanCrawlResourceItem | null
   taskListLoading: boolean
   resourceListLoading: boolean
   submitting: boolean
@@ -47,6 +47,7 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     taskTotal: 0,
     taskCurrent: 1,
     taskSize: 20,
+    activeTaskId: null,
     currentTaskId: null,
     currentTask: null,
     currentProgress: null,
@@ -54,7 +55,6 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     resourceTotal: 0,
     resourceCurrent: 1,
     resourceSize: 20,
-    currentResource: null,
     taskListLoading: false,
     resourceListLoading: false,
     submitting: false,
@@ -121,6 +121,8 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
         this.stopProgressPolling()
         await this.fetchTask(taskId)
         await this.fetchResources({ taskId })
+        // 同步刷新任务列表，否则列表里的状态/计数停留在"执行中"
+        await this.fetchTaskList()
       }
       this.realtimeUnsubscribers = [
         realtimeClient.subscribe(`pan-crawl:task:${taskId}:progress`, handleProgress),
@@ -134,9 +136,12 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     async selectTask(taskId: string, task?: PanCrawlTaskItem) {
       this.stopProgressPolling()
       this.clearRealtimeSubscriptions()
+      this.activeTaskId = taskId
       this.currentTaskId = taskId
       this.currentTask = task || null
       this.currentProgress = null
+      // 切任务必须回到第 1 页，否则残留上一任务的页码会查到空列表
+      this.resourceCurrent = 1
       this.resources = []
       this.resourceTotal = 0
       if (!task) await this.fetchTask(taskId)
@@ -209,12 +214,9 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
       }
     },
 
-    async fetchResource(resourceId: string) {
-      const res = await getPanCrawlResource(resourceId)
-      if (res?.isSuccess()) {
-        this.currentResource = res.getData()
-      }
-      return res?.getData() || null
+    async changeResourcePage(current: number) {
+      this.resourceCurrent = current
+      await this.fetchResources(this.currentTaskId ? { taskId: this.currentTaskId } : {})
     }
   }
 })

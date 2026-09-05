@@ -3,6 +3,16 @@ import { Button, Input, InputNumber, Select, message } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import { getDefaultSearchProvider, listSearchProviders, type SearchProviderConfig } from '@/api/pan-crawl/search-provider'
 
+// 与后端 providerRegistry 的 ProviderType 对齐
+const PROVIDER_TYPE_LABEL: Record<string, string> = {
+  serpapi: 'SerpAPI',
+  bocha: '博查API',
+  duckduckgo: 'DuckDuckGo',
+  bing: 'Bing',
+  uapi: 'UAPI',
+  baiduAiSearch: '百度AI搜索'
+}
+
 export default defineComponent({
   name: 'TaskForm',
   setup() {
@@ -113,11 +123,11 @@ export default defineComponent({
           <div class="pan-crawl-form-grid">
             <label>
               <span>关键词数量</span>
-              <Input type="number" v-model={keywordLimit.value} min={1} />
+              <InputNumber v-model={keywordLimit.value} min={1} max={100} />
             </label>
             <label>
               <span>每个关键词页数</span>
-              <Input type="number" v-model={pageLimit.value} min={1} />
+              <InputNumber v-model={pageLimit.value} min={1} max={100} />
             </label>
             <label>
               <span>关键词来源（多选）</span>
@@ -164,7 +174,7 @@ export default defineComponent({
               placeholder={defaultProvider.value ? `默认: ${defaultProvider.value.name}` : '使用系统默认'}
               allowClear
               options={providers.value.map(provider => ({
-                label: `${provider.name} (${provider.type === 'serpapi' ? 'SerpAPI' : '博查API'})${provider.isDefault ? ' - 默认' : ''}`,
+                label: `${provider.name} (${PROVIDER_TYPE_LABEL[provider.type] || provider.type})${provider.isDefault ? ' - 默认' : ''}`,
                 value: provider.id
               }))}
             />
