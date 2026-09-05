@@ -1,0 +1,1 @@
+const s="5.7.0",r=30,t=0,o=60,p=200,h=200,a="placeholder-thunderstorm",l=0,d=[],e=[],n={v:s,fr:30,ip:0,op:60,w:200,h:200,nm:a,ddd:0,assets:d,layers:e};export{d as assets,l as ddd,n as default,r as fr,h,t as ip,e as layers,a as nm,o as op,s as v,p as w};

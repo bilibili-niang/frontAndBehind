@@ -1,0 +1,1 @@
+const s="5.7.0",r=30,p=0,n=60,o=200,t=200,a="placeholder-freezing-rain",f=0,e=[],d=[],l={v:s,fr:30,ip:0,op:60,w:200,h:200,nm:a,ddd:0,assets:e,layers:d};export{e as assets,f as ddd,l as default,r as fr,t as h,p as ip,d as layers,a as nm,n as op,s as v,o as w};

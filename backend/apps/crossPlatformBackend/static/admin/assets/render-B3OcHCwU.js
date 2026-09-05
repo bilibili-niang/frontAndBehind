@@ -1,0 +1,1 @@
+import{d as e,k as t}from"./vue-Dj89v8iG.js";const p={schema:{type:"object",properties:{content:{title:"\u5185\u5BB9",type:"string"}}},default:{content:""}},r=e({props:{comp:{type:Object,required:!0},config:{type:Object,required:!0}},setup(s){return()=>t("div",{class:"c_template"},null)}});export{r as default,p as manifest};

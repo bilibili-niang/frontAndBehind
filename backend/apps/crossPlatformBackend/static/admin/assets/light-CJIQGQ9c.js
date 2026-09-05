@@ -1,0 +1,1 @@
+const s="5.7.0",l=30,o=0,p=60,r=200,t=200,a="placeholder-light-snow",n=0,d=[],e=[],h={v:s,fr:30,ip:0,op:60,w:200,h:200,nm:a,ddd:0,assets:d,layers:e};export{d as assets,n as ddd,h as default,l as fr,t as h,o as ip,e as layers,a as nm,p as op,s as v,r as w};
