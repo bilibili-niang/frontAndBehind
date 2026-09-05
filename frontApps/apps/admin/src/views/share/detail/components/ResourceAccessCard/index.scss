@@ -28,6 +28,18 @@
   min-width: 0;
 }
 
+// 复制链接：次要操作，描边样式，颜色跟随主题文本色（antd ghost token 在两主题下对比度都不足）
+.share-access-card .share-access-card__copy.ice-btn-background-ghost,
+.share-access-card .share-access-card__copy.ice-btn-default {
+  color: var(--color-text-base);
+  border-color: var(--color-border-base);
+}
+
+.share-access-card .share-access-card__copy.ice-btn-background-ghost:not(:disabled):hover {
+  color: var(--access-accent);
+  border-color: var(--access-accent);
+}
+
 .share-access-card__code {
   display: inline-flex;
   align-items: center;
