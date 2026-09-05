@@ -56,7 +56,6 @@ const _AuthButton = defineComponent({
     return () => {
       // 是否全局关闭按钮权限控制
       if (import.meta.env.VITE_APP_USE_BUTTON_PERMISSION == 'false') {
-        console.log('不使用按钮权限控制')
         return <Button {...props} {...attrs} v-slots={slots} />
       }
 

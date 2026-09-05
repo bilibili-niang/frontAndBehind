@@ -64,7 +64,6 @@ export default defineComponent({
     const selectedPlatform = ref("");
     const displayPage = ref(1);
 
-    console.log('[ShareHome] setup, PLATFORM_OPTIONS:', PLATFORM_OPTIONS)
 
     const totalPages = computed(() => {
       if (!store.total || !store.size) return 1;
@@ -138,14 +137,12 @@ export default defineComponent({
     });
 
     const loadPage = async (page: number, restoreScrollTop?: number) => {
-      console.log('[ShareHome] loadPage start, page:', page, 'restoreScrollTop:', restoreScrollTop)
       await store.fetchList({
         keyword: keyword.value || undefined,
         platform: selectedPlatform.value || undefined,
         current: page,
         size: 30,
       });
-      console.log('[ShareHome] loadPage done, store.list.length:', store.list.length, 'store.total:', store.total)
       displayPage.value = store.current;
       if (restoreScrollTop === undefined) {
         scrollToTop();
@@ -153,7 +150,6 @@ export default defineComponent({
       }
       // 恢复型加载：数据收缩导致该页已不存在时，兜底回第一页
       if (page > 1 && store.list.length === 0) {
-        console.log('[ShareHome] page empty, fallback to page 1')
         await loadPage(1);
         return;
       }
@@ -166,18 +162,14 @@ export default defineComponent({
     };
 
     onMounted(async () => {
-      console.log('[ShareHome] onMounted start')
       const snapshot = readListSnapshot()
-      console.log('[ShareHome] snapshot:', snapshot)
       if (!snapshot) {
-        console.log('[ShareHome] no snapshot, load page 1')
         await loadPage(1)
         return
       }
       keyword.value = snapshot.keyword
       selectedPlatform.value = snapshot.platform
       clearListSnapshot()
-      console.log('[ShareHome] restore snapshot, load page:', snapshot.page)
       await loadPage(snapshot.page, snapshot.scrollTop)
     });
 

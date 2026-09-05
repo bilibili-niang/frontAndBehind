@@ -131,8 +131,6 @@ function formatTime(t: string): string {
 async function copy(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text)
-    // eslint-disable-next-line no-console
-    console.log(`[share-public] ${label} 已复制`)
   } catch {
     /* 忽略剪贴板 API 不可用 */
   }

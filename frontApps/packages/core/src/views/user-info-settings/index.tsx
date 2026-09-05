@@ -62,7 +62,6 @@ export default defineComponent({
       })
 
       state.content.sort((a, b) => b.sort - a.sort)
-      console.log(state.content)
     }
 
     const triggerChange = () => {

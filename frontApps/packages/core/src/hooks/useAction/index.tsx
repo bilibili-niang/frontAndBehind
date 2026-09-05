@@ -96,7 +96,6 @@ export const ActionModal = defineComponent({
   },
   emits: ['change'],
   setup(props, { emit }) {
-    console.log(props)
 
     const menuKey = ref('page')
     const keywords = ref('')
@@ -109,7 +108,6 @@ export const ActionModal = defineComponent({
     })
 
     const schema = computed<Schema>(() => {
-      console.log(actionRef.value)
       return {
         title: '',
         type: 'object',
@@ -198,7 +196,6 @@ export const ActionModal = defineComponent({
         },
         remark: remark.value
       })
-      console.log(result)
       emit('change', result)
     }
 

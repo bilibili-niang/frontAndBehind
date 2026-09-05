@@ -39,7 +39,6 @@ export default defineComponent({
       if (loginSuccessHandled) return
       loginSuccessHandled = true
       if (isDevEnv) {
-        console.log('[Login] onLoginSuccess -> router.replace("/")')
       }
       router.replace('/')
     }
@@ -91,7 +90,6 @@ export default defineComponent({
       if (!state.account && !state.mobile) {
         const ok = isDev(() => {
           if (isDevEnv) {
-            console.log('[Login] dev env: inject test userInfo')
           }
 
           // 直接写入用户信息，触发登录后的流程（仅测试/开发环境）
@@ -251,7 +249,6 @@ export default defineComponent({
 
     const onAuthResolve = async (res: any) => {
       if (isDevEnv) {
-        console.log('[Login] onAuthResolve, res.data =', res?.data ?? res)
       }
       const token = res?.access_token
         ? res.access_token
@@ -282,7 +279,6 @@ export default defineComponent({
           status: userInfo.status
         }
         if (isDevEnv) {
-          console.log('[Login] set userInfo from res.userInfo:', formattedUserInfo)
         }
         ;(userStore as any).userInfo = formattedUserInfo
 
@@ -294,12 +290,10 @@ export default defineComponent({
         }
         localStorage.setItem('USER_INFO', JSON.stringify(authUserInfo))
         if (isDevEnv) {
-          console.log('[Login] saved USER_INFO to localStorage:', authUserInfo)
         }
       } else {
         // 等待获取用户信息完成后再跳转，确保页面能正确显示用户信息
         if (isDevEnv) {
-          console.log('[Login] no res.userInfo, call getUserInfo()')
         }
         await userStore.getUserInfo()
       }

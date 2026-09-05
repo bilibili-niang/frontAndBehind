@@ -145,7 +145,6 @@ const useBasicLayoutStore = defineStore('basic-layout', () => {
         router.replace(router.currentRoute.value.fullPath)
       })
       .catch((err) => {
-        console.log('菜单恢复失败：', err)
       })
       .finally(() => {
         closeLoading()

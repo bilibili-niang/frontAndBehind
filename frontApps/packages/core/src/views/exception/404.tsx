@@ -43,7 +43,6 @@ export default defineComponent({
     )
 
     const onToggleApp = (e: MouseEvent) => {
-      console.log(headerMenus.value)
 
       const loop = (item: any) => {
         return {
