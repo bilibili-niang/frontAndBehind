@@ -8,10 +8,11 @@ import { detailOnlyLogger } from '@/config/log4j'
 // 需要鉴权的路由占位（如需基于路径开关鉴权可使用）
 export let needAuthRouters: string[] = []
 
-/** 判断是否为本地请求 */
+/** 判断是否为本地请求：dev 自动放行仅限回环地址；私网段（192.168/10.x）等同外部网络，
+ *  否则服务监听 0.0.0.0 时局域网内任意设备可无 token 提权为 admin */
 const isLocal = (ctx: Context): boolean => {
   const ip = ctx.ip || ctx.request.ip || ''
-  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.includes('192.168.') || ip.includes('10.')
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
 }
 
 // 全局中间件：如果请求头中携带了 token，则解密并把用户信息挂到 ctx 上
