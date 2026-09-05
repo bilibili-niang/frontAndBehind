@@ -36,6 +36,25 @@ export default defineComponent({
     });
 
     const renderPoster = () => {
+      if (
+        props.tmdbMeta &&
+        !props.tmdbMeta.notFound &&
+        posterUrl.value &&
+        !posterLoadFailed.value
+      ) {
+        return (
+          <div class="media-poster-card__frame">
+            <img
+              src={posterUrl.value}
+              alt={`${props.tmdbMeta.title} 海报`}
+              onError={() => {
+                posterLoadFailed.value = true;
+              }}
+            />
+          </div>
+        );
+      }
+
       const emptyText = !props.tmdbMeta
         ? "正在匹配影视信息"
         : props.tmdbMeta.notFound
