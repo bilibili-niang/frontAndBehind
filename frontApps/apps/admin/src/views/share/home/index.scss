@@ -149,6 +149,9 @@
 }
 
 .share-home__page-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   height: 36px;
   padding: 0 8px;
@@ -181,10 +184,13 @@
 }
 
 .share-home__page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
   min-width: 24px;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-  text-align: center;
   user-select: none;
 }
 
