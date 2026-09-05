@@ -63,6 +63,33 @@ sharePublicRoutes.forEach((route) => {
   router.addRoute(route as any)
 })
 
+// 旧版线上部署的 C 端路由为 /shares/*（书签与搜索引擎收录的是该形态），
+// 现行路由为 /share/*，这里做兼容重定向，避免旧链接落到登录页/404
+router.addRoute({
+  path: '/shares/:pathMatch(.*)*',
+  name: 'SharesLegacyRedirect',
+  redirect: (to) => {
+    const match = to.params.pathMatch
+    const rest = (Array.isArray(match) ? match.join('/') : String(match ?? '')).replace(/\/+$/, '')
+    return { path: `/share/${rest}`, query: to.query, replace: true }
+  }
+})
+
+// 生产部署切换后，旧会话引用的 chunk hash 已被新部署删除，动态 import 会 404
+// （控制台表现为 Failed to fetch dynamically imported module + 页面白屏）。
+// 捕获此类错误整页重载一次，用新 index.html 引用的新 chunk；5 秒内只重载一次防循环
+router.onError((error) => {
+  const message = String((error as Error)?.message || '')
+  if (!/Failed to fetch dynamically imported module|Importing a module script failed|Loading( CSS)? chunk .* failed/i.test(message)) {
+    return
+  }
+  const storageKey = 'router-chunk-reload-at'
+  const lastReloadAt = Number(sessionStorage.getItem(storageKey) || 0)
+  if (Date.now() - lastReloadAt < 5000) return
+  sessionStorage.setItem(storageKey, String(Date.now()))
+  window.location.reload()
+})
+
 // 同步注册到核心路由存储（期望一个路由数组），供基础布局与侧边菜单解析
 registerRoutes([
   {
