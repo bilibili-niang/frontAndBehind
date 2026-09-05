@@ -7,9 +7,19 @@ import { defineComponent } from 'vue'
 
 export default defineComponent({
   name: 'IceEmptyImage',
-  setup() {
+  props: {
+    // 紧凑变体：Table/Select 等组件内置空态使用（对齐 antd SIMPLE 尺寸）
+    small: { type: Boolean, default: false }
+  },
+  setup(props) {
     return () => (
-      <svg class="ice-empty-image" viewBox="0 0 180 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg
+        class={['ice-empty-image', { 'ice-empty-image-sm': props.small }]}
+        viewBox="0 0 180 140"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
         {/* 空箱子：敞开的盒身 */}
         <path
           class="ice-empty-image-box"

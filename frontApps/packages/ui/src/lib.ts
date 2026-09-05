@@ -35,6 +35,7 @@ export {
   CheckboxGroup as UiCheckboxGroup
 } from './components/checkbox'
 export { default as Empty } from './components/empty'
+export { default as EmptyImage } from './components/empty/Image'
 export { default as Tabs, TabPane } from './components/tabs'
 export { default as PropertyTabs } from './components/propertyTabs'
 export { default as ScrollContainer } from './components/scrollContainer'
