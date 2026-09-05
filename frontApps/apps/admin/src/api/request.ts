@@ -49,7 +49,7 @@ export const getAuthHeaders = () => {
   const bearer = /^Bearer\s+/i.test(raw) ? raw : ''
   const pure = raw.replace(/^Bearer\s+/i, '') || ''
   return {
-    Authorization: bearer || localStorage.getItem('Authorization') || 'Basic c3U6c3Vfc2VjcmV0',
+    Authorization: bearer || localStorage.getItem('Authorization') || '',
     'Blade-Auth': pure || null
   }
 }
@@ -131,6 +131,7 @@ request.interceptors.request.use(async (config: any) => {
   } else {
     config.headers['Blade-Auth'] = null
     delete config.headers['Blade-Auth']
+    delete config.headers['Authorization']
   }
 
   return config
