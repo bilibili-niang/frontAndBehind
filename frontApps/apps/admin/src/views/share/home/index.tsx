@@ -64,6 +64,8 @@ export default defineComponent({
     const selectedPlatform = ref("");
     const displayPage = ref(1);
 
+    console.log('[ShareHome] setup, PLATFORM_OPTIONS:', PLATFORM_OPTIONS)
+
     const totalPages = computed(() => {
       if (!store.total || !store.size) return 1;
       return Math.ceil(store.total / store.size);
