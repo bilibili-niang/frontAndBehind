@@ -5,7 +5,7 @@
  * 遵循 skill: use-search-table-modal/SKILL.md
  */
 
-import { defineComponent, onBeforeUnmount } from 'vue'
+import { defineComponent, computed, onBeforeUnmount, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
@@ -14,15 +14,29 @@ import {
   adminGetShareDetail,
   adminRemoveShare,
   adminRestoreShare,
+  adminBatchShareStatus,
   adminLinkCheck,
+  adminTmdbEnrichByIds,
   type LinkCheckParams,
   type LinkCheckProgress,
   type LinkCheckSummary,
+  type TmdbEnrichProgress,
+  type TmdbEnrichSummary,
   type ShareItem
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import { useCopy } from '@/composables/useCopy'
-import { SHARE_STATUS, LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS_TAG_LABEL, LINK_STATUS_TAG_LABEL, SOURCE_TYPE_TAG_LABEL, PLATFORM_LABELS } from '@/constants/share'
+import {
+  SHARE_STATUS,
+  SHARE_STATUS_TAG_LABEL,
+  LINK_STATUS_TAG_LABEL,
+  SOURCE_TYPE_TAG_LABEL,
+  PLATFORM_TAG_LABEL,
+  PLATFORM_TAG_OPTIONS,
+  SHARE_STATUS_TAG_OPTIONS,
+  LINK_STATUS_TAG_OPTIONS,
+  SOURCE_TYPE_TAG_OPTIONS
+} from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
 import './index.scss'
 
@@ -172,12 +186,228 @@ export default defineComponent({
 
     const handleBatchLinkCheck = () => startLinkCheck({ scope: 'pending', limit: 20 })
 
+    // ========== 多选批量操作 ==========
+    // SearchTable 把 config.table 展开成 nativeProps 直传 AntTable；
+    // table 配置须为函数式（useComputedValue 支持 () => T），每次渲染生成纯对象，
+    // rowSelection.selectedRowKeys 读取 ref.value，选中态/工具条计数随之响应更新
+    const selectedRowKeys = ref<string[]>([])
+    const makeRowSelection = () => ({
+      selectedRowKeys: selectedRowKeys.value,
+      onChange: (keys: (string | number)[]) => {
+        selectedRowKeys.value = keys.map(String)
+      }
+    })
+    const clearSelection = () => {
+      selectedRowKeys.value = []
+    }
+    const handleCheckSelected = () => {
+      const ids = selectedRowKeys.value
+      if (!ids.length) return
+      if (ids.length > 50) {
+        message.warning(`单次最多检测 50 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      startLinkCheck({ ids, limit: ids.length })
+    }
+
+    // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
+    const handleBatchSetStatus = (ids: string[], status: number) => {
+      if (!ids.length) return
+      if (ids.length > 100) {
+        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      const isOffline = status === SHARE_STATUS.OFFLINE
+      const actionLabel = isOffline ? '下架' : '上架'
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: `批量${actionLabel}`,
+        width: 420,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              已删除记录不会被操作；实际生效条数以结果提示为准。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                try {
+                  const res = await adminBatchShareStatus({ ids, status })
+                  if (res?.isSuccess()) {
+                    message.success(`已${actionLabel} ${res.getData()?.affected ?? 0} 条`)
+                  }
+                  refresh()
+                  clearSelection()
+                } catch {
+                  // 失败提示由 reqToast 统一处理
+                }
+              }}
+            >
+              确定{actionLabel}
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    // 单条下架：真下架（OFFLINE，可恢复），不再误用删除接口
+    const handleOffline = async (record: any) => {
+      const res = await adminBatchShareStatus({ ids: [record.id], status: SHARE_STATUS.OFFLINE })
+      if (res?.isSuccess()) {
+        message.success('已下架')
+        refresh()
+      }
+    }
+    // ========== TMDB 批量匹配（异步任务 + WS 进度，镜像链接检测模式） ==========
+    const TMDB_ENRICH_MSG_KEY = 'admin-share-tmdb-enrich'
+
+    let tmdbEnrichActive = false
+    let tmdbEnrichUnsubs: Array<() => void> = []
+    let tmdbEnrichTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+
+    const teardownTmdbEnrich = (closeToast: boolean) => {
+      tmdbEnrichUnsubs.forEach(unsub => unsub())
+      tmdbEnrichUnsubs = []
+      if (tmdbEnrichTimeoutTimer) clearTimeout(tmdbEnrichTimeoutTimer)
+      tmdbEnrichTimeoutTimer = null
+      if (closeToast) message.destroy(TMDB_ENRICH_MSG_KEY)
+      tmdbEnrichActive = false
+    }
+
+    onBeforeUnmount(() => teardownTmdbEnrich(true))
+
+    const handleBatchTmdbEnrich = async (ids: string[]) => {
+      if (tmdbEnrichActive) {
+        message.warning('已有 TMDB 匹配任务进行中，请等待完成')
+        return
+      }
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '批量匹配 TMDB',
+        width: 420,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源重新执行：
+            <br />1. 探测网盘分享的真实标题/文件树
+            <br />2. 用真实标题匹配 TMDB 官方条目并覆盖现有元数据
+            <br />
+            <span class="admin-share-enrich-confirm__warn">注意：已正确匹配的记录也会被重新匹配覆盖。</span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                tmdbEnrichActive = true
+                try {
+                  const res = await adminTmdbEnrichByIds(ids)
+                  const start = res?.getData()
+                  if (!start?.jobId) {
+                    message.info('没有可匹配的记录')
+                    tmdbEnrichActive = false
+                    return
+                  }
+                  message.loading({ key: TMDB_ENRICH_MSG_KEY, content: `TMDB 匹配中 0/${start.total}…`, duration: 0 })
+                  tmdbEnrichTimeoutTimer = setTimeout(() => {
+                    teardownTmdbEnrich(true)
+                    message.info('匹配耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
+                  }, start.total * 20_000 + 60_000)
+                  tmdbEnrichUnsubs = [
+                    realtimeClient.subscribe(
+                      `share:tmdb-enrich:${start.jobId}:progress`,
+                      (event: RealtimeEvent<TmdbEnrichProgress>) => {
+                        const p = event.data
+                        message.loading({
+                          key: TMDB_ENRICH_MSG_KEY,
+                          content: `TMDB 匹配中 ${p.current}/${p.total}（成功 ${p.summary.enriched} / 未匹配 ${p.summary.notFound} / 失败 ${p.summary.failed}）…`,
+                          duration: 0
+                        })
+                      }
+                    ),
+                    realtimeClient.subscribe(
+                      `share:tmdb-enrich:${start.jobId}:finished`,
+                      (event: RealtimeEvent<TmdbEnrichSummary>) => {
+                        const s = event.data
+                        teardownTmdbEnrich(false)
+                        message.success({
+                          key: TMDB_ENRICH_MSG_KEY,
+                          content: `TMDB 匹配完成：成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}，共 ${s.total} 条`,
+                          duration: 5
+                        })
+                        refresh()
+                      }
+                    )
+                  ]
+                } catch (err: any) {
+                  message.error(err?.message || '触发 TMDB 匹配失败')
+                  tmdbEnrichActive = false
+                }
+              }}
+            >
+              开始匹配
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    const handleEnrichSelected = () => {
+      const ids = selectedRowKeys.value
+      if (!ids.length) return
+      if (ids.length > 100) {
+        message.warning(`单次最多匹配 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      handleBatchTmdbEnrich(ids)
+    }
+
+    // toolbar 用函数式插槽（渲染时才求值，选中计数随 ref 响应更新）；
+    // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
+    const renderToolbar = () => (
+      <div class="admin-share-batch-bar">
+        <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>
+        {selectedRowKeys.value.length > 0 && (
+          <span class="admin-share-batch-bar__selection">
+            <span class="admin-share-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
+            <Button type="primary" disabled={linkCheckActive} onClick={handleCheckSelected}>
+              检测链接
+            </Button>
+            <Button disabled={tmdbEnrichActive} onClick={() => handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.OFFLINE)}>
+              下架
+            </Button>
+            <Button type="primary" ghost onClick={() => handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.ONLINE)}>
+              上架
+            </Button>
+            <Button type="primary" ghost disabled={tmdbEnrichActive} onClick={handleEnrichSelected}>
+              匹配 TMDB
+            </Button>
+            <Button type="text" onClick={clearSelection}>
+              取消选择
+            </Button>
+          </span>
+        )}
+      </div>
+    )
+
+
+    // toolbar 用渲染函数插槽（每次渲染求值 → 选中计数/按钮禁用态随 ref 响应更新）；
+    // useSearchTable 只把第二参 slots 透传给 SearchTable，_Table 函数组件不吃 v-slots
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-list',
       title: '分享管理',
       className: 'admin-share-list',
       requestURL: '/api/admin/share/list',
-      toolbar: <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>,
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
@@ -189,15 +419,7 @@ export default defineComponent({
             fixed: true,
             flex: 2,
             minWidth: 150,
-            config: {
-              options: [
-                { value: 'ALIYUN', label: '阿里云盘' },
-                { value: 'QUARK', label: '夸克' },
-                { value: 'BAIDU', label: '百度网盘' },
-                { value: 'XUNLEI', label: '迅雷' },
-                { value: 'OTHER', label: '其他' }
-              ]
-            }
+            config: { options: PLATFORM_TAG_OPTIONS }
           },
           {
             key: 'status',
@@ -207,13 +429,7 @@ export default defineComponent({
             fixed: true,
             flex: 2,
             minWidth: 150,
-            config: {
-              options: [
-                { value: SHARE_STATUS.ONLINE, label: '上架' },
-                { value: SHARE_STATUS.OFFLINE, label: '已下架' },
-                { value: SHARE_STATUS.DELETED, label: '已删除' }
-              ]
-            }
+            config: { options: SHARE_STATUS_TAG_OPTIONS }
           },
           {
             key: 'linkStatus',
@@ -223,14 +439,7 @@ export default defineComponent({
             fixed: true,
             flex: 2,
             minWidth: 150,
-            config: {
-              options: [
-                { value: LINK_STATUS.UNCHECKED, label: '未检测' },
-                { value: LINK_STATUS.VALID, label: '有效' },
-                { value: LINK_STATUS.INVALID, label: '失效' },
-                { value: LINK_STATUS.ERROR, label: '异常' }
-              ]
-            }
+            config: { options: LINK_STATUS_TAG_OPTIONS }
           },
           {
             key: 'sourceType',
@@ -240,13 +449,7 @@ export default defineComponent({
             fixed: true,
             flex: 2,
             minWidth: 150,
-            config: {
-              options: [
-                { value: 'all', label: '全部' },
-                { value: SHARE_SOURCE_TYPE.MANUAL, label: '手动发布' },
-                { value: SHARE_SOURCE_TYPE.CRAWL, label: '网盘爬取' }
-              ]
-            }
+            config: { options: SOURCE_TYPE_TAG_OPTIONS }
           }
         ]
       },
@@ -263,16 +466,18 @@ export default defineComponent({
           : undefined,
         sourceType: params.sourceType || undefined
       }),
-      table: {
+      table: () => ({
+        rowSelection: makeRowSelection(),
         columns: [
           { dataIndex: 'title', title: '标题', minWidth: 200 },
           {
             dataIndex: 'platform',
             title: '平台',
             width: 100,
-            customRender: ({ text }: any) => (
-              <Tag color="blue">{PLATFORM_LABELS[text as string] || text || '-'}</Tag>
-            )
+            customRender: ({ text }: any) => {
+              const conf = PLATFORM_TAG_LABEL[text as string]
+              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : text || '-'
+            }
           },
           {
             dataIndex: 'categoryId',
@@ -325,16 +530,19 @@ export default defineComponent({
                   { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
                   { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
                   ...(record.status === SHARE_STATUS.ONLINE
-                    ? [{ title: '下架', type: 'danger', onClick: () => handleRemove(record) }]
+                    ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
                     : record.status === SHARE_STATUS.OFFLINE
-                      ? [{ title: '恢复', type: 'default', onClick: () => handleRestore(record) }]
+                      ? [
+                          { title: '恢复', type: 'default', onClick: () => handleRestore(record) },
+                          { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
+                        ]
                       : [])
                 ]
               })
           }
         ]
-      }
-    } as any)
+      })
+    } as any, { toolbar: renderToolbar })
 
     // 预加载分类用于列渲染
     store.fetchCategories()
