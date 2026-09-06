@@ -215,8 +215,8 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     },
 
     async changeResourcePage(current: number) {
-      this.resourceCurrent = current
-      await this.fetchResources(this.currentTaskId ? { taskId: this.currentTaskId } : {})
+      // 同任务列表：页码随请求传入，成功后由响应回写，避免失败时页码与列表错位
+      await this.fetchResources({ current, ...(this.currentTaskId ? { taskId: this.currentTaskId } : {}) })
     }
   }
 })
