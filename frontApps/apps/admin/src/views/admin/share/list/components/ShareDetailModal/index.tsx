@@ -80,7 +80,7 @@ export default defineComponent({
             {tmdb?.posterPath ? (
               <img
                 class="share-detail-header-poster"
-                src={`https://image.tmdb.org/t/p/w185${tmdb.posterPath}`}
+                src={tmdbImageUrl(tmdb.posterPath, "w185")}
                 alt={`${detail.title || ''} 海报`}
               />
             ) : (
