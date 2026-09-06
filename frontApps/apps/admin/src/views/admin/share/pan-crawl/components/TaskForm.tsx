@@ -1,4 +1,4 @@
-import { defineComponent, ref, onMounted } from 'vue'
+import { defineComponent, onMounted, ref } from 'vue'
 import { Button, Input, InputNumber, Select, message } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import { getDefaultSearchProvider, listSearchProviders, type SearchProviderConfig } from '@/api/pan-crawl/search-provider'
@@ -15,7 +15,8 @@ const PROVIDER_TYPE_LABEL: Record<string, string> = {
 
 export default defineComponent({
   name: 'TaskForm',
-  setup() {
+  emits: ['cancel', 'created'],
+  setup(_, { emit }) {
     const store = usePanCrawlStore()
     const mode = ref<'auto' | 'manual'>('manual')
     const keywords = ref('')
@@ -24,7 +25,7 @@ export default defineComponent({
     const searchSuffix = ref('4K 夸克网盘 百度网盘 阿里云盘')
     const remark = ref('')
     const providerId = ref<string | undefined>(undefined)
-    // 2026-08-28 step1：auto 模式可视化配置
+    // auto 模式可视化配置
     const keywordSources = ref<string[]>(['douban', 'maoyan'])
     const doubanTags = ref<string[]>(['热门'])
     const cooldownDays = ref<number | undefined>(7)
@@ -88,16 +89,19 @@ export default defineComponent({
         payload.cooldownDays = cooldownDays.value
       }
 
-      await store.submitCreateTask(payload)
+      const res = await store.submitCreateTask(payload)
+      if (res?.isSuccess()) {
+        // 清空本轮手工输入；模式/后缀/接口等配置保留，便于连续创建
+        keywords.value = ''
+        remark.value = ''
+        emit('created')
+      }
     }
 
     return () => (
-      <section class="pan-crawl-panel pan-crawl-task-form">
-        <div class="pan-crawl-panel__heading">
-          <div>
-            <h3>新建爬取任务</h3>
-            <p>创建后会自动选中任务，结果按任务独立保存。</p>
-          </div>
+      <div class="pan-crawl-task-form">
+        <div class="pan-crawl-task-form__field">
+          <span>任务模式</span>
           <div class="pan-crawl-mode-switch" role="tablist" aria-label="任务模式">
             <button
               class={{ 'pan-crawl-mode-switch__item': true, 'is-active': mode.value === 'manual' }}
@@ -113,12 +117,15 @@ export default defineComponent({
         </div>
 
         {mode.value === 'manual' ? (
-          <Input
-            type="textarea"
-            v-model={keywords.value}
-            rows={4}
-            placeholder="输入关键词，每行一个，也支持逗号分隔"
-          />
+          <div class="pan-crawl-task-form__field">
+            <span>关键词</span>
+            <Input
+              type="textarea"
+              v-model={keywords.value}
+              rows={4}
+              placeholder="输入关键词，每行一个，也支持逗号分隔"
+            />
+          </div>
         ) : (
           <div class="pan-crawl-form-grid">
             <label>
@@ -161,11 +168,11 @@ export default defineComponent({
           </label>
           <label>
             <span>备注</span>
-            <Input v-model={remark.value} placeholder="可选" />
+            <Input v-model={remark.value} placeholder="可选，将作为任务标题展示" />
           </label>
         </div>
 
-        <div class="pan-crawl-form-grid">
+        <div class="pan-crawl-form-grid pan-crawl-form-grid--single">
           <label>
             <span>搜索接口</span>
             <Select
@@ -181,10 +188,11 @@ export default defineComponent({
           </label>
         </div>
 
-        <div class="pan-crawl-panel__actions">
+        <div class="pan-crawl-task-form__actions">
+          <Button onClick={() => emit('cancel')}>取消</Button>
           <Button type="primary" loading={store.submitting} onClick={handleSubmit}>创建任务</Button>
         </div>
-      </section>
+      </div>
     )
   }
 })
