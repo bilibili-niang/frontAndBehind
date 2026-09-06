@@ -66,6 +66,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  // 列表上限锁定在一屏内，超出走内部滚动，避免把整页撑长
+  max-height: calc(100vh - 350px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .pan-crawl-task-item {
@@ -322,6 +327,12 @@
 @media (max-width: 900px) {
   .pan-crawl-workspace {
     grid-template-columns: 1fr;
+  }
+
+  // 单列布局恢复自然流式，不做内部滚动
+  .pan-crawl-task-list__items {
+    max-height: none;
+    overflow-y: visible;
   }
 }
 
