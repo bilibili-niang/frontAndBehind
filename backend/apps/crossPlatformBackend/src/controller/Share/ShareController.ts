@@ -5,6 +5,7 @@
  * Tags: ['资源分享']
  */
 
+import https from 'node:https'
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
@@ -211,7 +212,59 @@ class ShareController {
     }
   }
 
+  /** 后台批量上架/下架（管理端多选操作；破坏性的删除仅开放单条，不在批量范围） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/batch-status',
+    summary: '后台批量上架/下架（单次上限 100；仅支持 上架(0)/下架(1)）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(100),
+    status: z
+      .number()
+      .int()
+      .refine(v => v === SHARE_STATUS.ONLINE || v === SHARE_STATUS.OFFLINE, '批量操作仅支持上架/下架')
+  }))
+  async adminBatchSetStatus(ctx: Context) {
+    try {
+      const { ids, status } = ctx.parsed?.body as any
+      const res = await shareService.adminBatchSetStatus(ids, status)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `已更新 ${res.affected} 条`, data: res })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量操作失败', data: null })
+    }
+  }
+
   // ========== 后台管理：TMDB 富化 ==========
+
+  /** 后台按 IDs 批量富化（管理端多选操作；异步任务，进度走 WS share:tmdb-enrich:{jobId}:*） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-enrich/batch-ids',
+    summary: '按选中 IDs 批量 TMDB 匹配（异步任务，jobId + WS 进度；单次上限 100）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(100)
+  }))
+  async adminTmdbEnrichByIds(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as any
+      const start = await tmdbMetaService.startEnrichJobByIds(ids)
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: start.jobId ? `已开始匹配 ${start.total} 条` : '没有可匹配的记录',
+        data: start
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量匹配失败', data: null })
+    }
+  }
+
 
   /** 后台单条立即富化（同步强制重查） */
   @routeConfig({
@@ -312,6 +365,67 @@ class ShareController {
       })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '测试失败', data: null })
+    }
+  }
+
+  // ========== TMDB 海报代理（image.tmdb.org 本机 DNS 污染/连接重置，经后端固定 IP 直连转发） ==========
+
+  /** 海报图片代理：/api/share/tmdb-image/t/p/w500/xxx.jpg → image.tmdb.org 同路径 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/tmdb-image/:tmdbPath(.*)',
+    summary: 'TMDB 图片代理（image.tmdb.org 被污染时由后端 CloudFront 固定 IP 直连转发；path 为 t/p/<size>/<file> 完整图片路径）',
+    tags: ['资源分享']
+  })
+  async tmdbImage(ctx: Context) {
+    try {
+      const imgPath = String((ctx.params as any).tmdbPath || '')
+      // 安全校验：只允许 t/p/<size>/<hash>.<ext> 形态，防 SSRF
+      if (!/^t\/p\/[\w-]+\/[\w-]+\.(jpg|png|webp|svg)$/i.test(imgPath)) {
+        ctx.status = ResponseCode.BAD_REQUEST
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
+        return
+      }
+      const config = await tmdbMetaService.getConfig()
+      // 上游链：b-cdn 直连（image.tmdb.org 的 CNAME 真源，本机实测 10/10 稳定）→
+      // 配置的固定 IP → image.tmdb.org 域名（生产出口 DNS 正常时可用）
+      const upstreams: string[] = ['tmdb-image-prod.b-cdn.net']
+      if (config.fixedIp) upstreams.push(config.fixedIp)
+      upstreams.push('image.tmdb.org')
+      const fetchOnce = (h: string) =>
+        new Promise<{ status: number; body: Buffer; type: string | null }>((resolve, reject) => {
+          const req = https.get(
+            { host: h, path: `/${imgPath}`, servername: h, headers: { host: 'image.tmdb.org', accept: 'image/*' }, timeout: 12000 },
+            res => {
+              const chunks: Buffer[] = []
+              res.on('data', c => chunks.push(c as Buffer))
+              res.on('end', () => resolve({ status: res.statusCode || 502, body: Buffer.concat(chunks), type: (res.headers['content-type'] as string | null) || null }))
+            }
+          )
+          req.on('timeout', () => req.destroy(new Error('上游超时')))
+          req.on('error', reject)
+        })
+      let result: { status: number; body: Buffer; type: string | null } | null = null
+      let lastErr: unknown = null
+      for (const up of upstreams) {
+        try {
+          result = await fetchOnce(up)
+          if (result.status === 200) break
+        } catch (e) {
+          lastErr = e
+        }
+      }
+      if (!result || result.status !== 200) {
+        ctx.status = (result?.status as number) || 502
+        ctx.body = ctxBody({ success: false, code: ctx.status, msg: `TMDB 图片上游不可达${lastErr ? `: ${(lastErr as Error).message?.slice(0, 60)}` : ''}` })
+        return
+      }
+      ctx.set('content-type', result.type || 'image/jpeg')
+      ctx.set('cache-control', 'public, max-age=604800')
+      ctx.body = result.body
+    } catch (e: any) {
+      ctx.status = ResponseCode.INTERNAL_ERROR
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `海报代理失败: ${e?.message || e}` })
     }
   }
 

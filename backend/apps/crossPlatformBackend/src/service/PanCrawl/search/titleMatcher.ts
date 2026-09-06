@@ -42,6 +42,8 @@ export interface TitleMatchResult {
   /** 溯源：imdb-id / tmdbid / tree:query→via / real-title:... / fallback-title:... */
   basis: string
   sim: number
+  /** 精确命中（q 与候选名清洗后全等）：二义仲裁时的强证据；subseq 兜底命中为 false */
+  exact: boolean
 }
 
 // ---------- 清洗与相似度（retile v5 验证版） ----------
@@ -84,6 +86,16 @@ export function dice(a: string, b: string): number {
   let inter = 0
   for (const g of A) if (B.has(g)) inter += 1
   return (2 * inter) / (A.size + B.size)
+}
+
+/** 子序列判定：a 的全部字符能否按序出现在 b 中（剥混淆字后的缺口匹配用） */
+function isSubsequence(a: string, b: string): boolean {
+  let i = 0
+  for (const ch of b) {
+    if (ch === a[i]) i += 1
+    if (i === a.length) return true
+  }
+  return i === a.length
 }
 
 /** 清洗名的重试链分段（全串→首段→最长汉字段）；拉丁段须 ≥6 字符防短词误命中（house→豪斯医生） */
@@ -225,7 +237,7 @@ export async function matchTitle(input: TitleMatchInput): Promise<TitleMatchResu
     if (input.tree) collectTree(input.tree, collected)
 
     const notMatched = (basis: string, sim = 0): TitleMatchResult =>
-      ({ matched: false, meta: null, finalTitle: null, basis, sim })
+      ({ matched: false, meta: null, finalTitle: null, basis, sim, exact: false })
 
     if (!collected.allNames.length && !input.realTitle) {
       return notMatched('no-signal')
@@ -256,13 +268,28 @@ export async function matchTitle(input: TitleMatchInput): Promise<TitleMatchResu
     }
 
     // L2/L3：清洗名（盘标题 > 树根 > 视频/目录）逐段双池判定；树无效再试兜底标题
+    // 二义消解：防爬混淆盘标题（Z.纸C屋→纸屋）可能精确命中同名但错误的条目，而人工搜索词
+    // （fallback）更可信。先并行取两个判定，real-title 命中但与 fallback 命中不一致时，
+    // 以 fallback 结果为准（fallback 与 real-title 清洗后不同才走这层）。
     const primary = pickPrimary(input.realTitle, collected)
+    const fallbackCleaned = cleanName(input.fallbackTitle || '')
+    const tryFallback = fallbackCleaned.length >= 2 && fallbackCleaned !== primary?.cleaned
     if (primary) {
-      const hit = await judge(primary.cleaned, treeYear, seasonNames, input.realTitle ? 'real-title' : 'tree')
+      const [hit, fbHit] = await Promise.all([
+        judge(primary.cleaned, treeYear, seasonNames, input.realTitle ? 'real-title' : 'tree'),
+        tryFallback ? judge(fallbackCleaned, treeYear, seasonNames, 'fallback-title') : Promise.resolve(null),
+      ])
+      if (hit && fbHit && fbHit.finalTitle !== hit.finalTitle) {
+        // 精确命中（q===候选名）是强证据：real-title 精确命中（如"钢铁森林"）优先于 fallback 命中；
+        // real-title 只是 subseq 混淆兜底（Z.纸C屋→纸屋 精确撞名电影《纸屋》）时才让位 fallback
+        if (!hit.exact && fbHit.exact) {
+          detailOnlyLogger.info(`[titleMatcher] 二义消解: real-title「${hit.finalTitle}」(非精确) vs fallback「${fbHit.finalTitle}」(精确) → 采信 fallback`)
+          return fbHit
+        }
+      }
       if (hit) return hit
     }
-    const fallbackCleaned = cleanName(input.fallbackTitle || '')
-    if (fallbackCleaned.length >= 2 && fallbackCleaned !== primary?.cleaned) {
+    if (tryFallback) {
       const hit = await judge(fallbackCleaned, treeYear, seasonNames, 'fallback-title')
       if (hit) return hit
     }
@@ -292,7 +319,16 @@ async function judge(cleaned: string, treeYear: number | null, seasonNames: stri
         let via = ''
         for (const [name, tag] of pool) {
           if (!name) continue
-          const s = dice(q, name)
+          let s = dice(q, name)
+          // 精确命中奖励：q 与候选名清洗后全等时给满分类似置信（超越同分段高热度非精确条目，
+          // 修"归来"→蜘蛛侠英雄归来 这类 pop 更高但名字非全等的错配）
+          if (q === name) s = 2
+          // 混淆剥字兜底：防爬标题剥掉夹芯拉丁字母后 q 有字符缺口（Z.纸C屋→纸屋 vs 正主 纸钞屋），
+          // bigram dice 会归零。改用「q 的字符是否按序都出现在 name 中」的子序列关系：
+          // q 全部字符按序 ⊆ name 且长度差 ≤1（只剥 1 个混淆字）→ 视作命中
+          if (s < ADOPT_THRESHOLD && q.length >= 2 && name.length - q.length <= 1 && name.length >= q.length && isSubsequence(q, name)) {
+            s = 1
+          }
           if (s > sim) { sim = s; via = `${tag}:${name}` }
         }
         if (treeYear && c.year && Math.abs(treeYear - c.year) >= 2) sim *= 0.7
@@ -309,17 +345,18 @@ async function judge(cleaned: string, treeYear: number | null, seasonNames: stri
       }
       if (best && best.sim >= ADOPT_THRESHOLD) {
         const detail = await fetchDetail(best)
-        return finishAdopt(detail, best.type, seasonNames, `${label}:${q.slice(0, 20)}→${best.via}`, best.sim)
+        return finishAdopt(detail, best.type, seasonNames, `${label}:${q.slice(0, 20)}→${best.via}`, best.sim, q)
       }
     }
   }
   return null
 }
 
-/** 采信收尾：组 meta + 季标后缀（tv 且单一季且季号>1） */
-async function finishAdopt(detail: any, type: 'movie' | 'tv', seasonNames: string[], basis: string, sim: number): Promise<TitleMatchResult> {
+/** 采信收尾：组 meta + 季标后缀（tv 且单一季且季号>1）；exactTitleSeq = q 与候选名清洗后是否全等 */
+async function finishAdopt(detail: any, type: 'movie' | 'tv', seasonNames: string[], basis: string, sim: number, q = ''): Promise<TitleMatchResult> {
   const meta: TmdbMetaColumn = tmdbDetailToMeta(detail, type)
   const season = type === 'tv' ? extractSeason(seasonNames) : null
   const finalTitle = season && season > 1 ? `${meta.title} 第${season}季` : meta.title
-  return { matched: true, meta, finalTitle, basis, sim }
+  const bestCleaned = cleanName(meta.title)
+  return { matched: true, meta, finalTitle, basis, sim, exact: !!q && q === bestCleaned }
 }
