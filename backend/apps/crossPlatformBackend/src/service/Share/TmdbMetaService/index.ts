@@ -12,11 +12,17 @@
  */
 
 import https from 'node:https'
+import { randomUUID } from 'node:crypto'
 import { detailOnlyLogger } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
+import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
+import { matchTitle } from '@/service/PanCrawl/search/titleMatcher'
+import { LINK_STATUS } from '@/config/shareEnums'
+import { realtimeEventBus } from '@/realtime/eventBus'
+import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 
 const HOST = 'api.themoviedb.org'
 /** cron_config 表的 TMDB 配置键 */
@@ -115,6 +121,8 @@ export default class TmdbMetaService {
   private failCache = new Map<string, number>()
   /** 批量富化互斥：防止 admin 超时重试产生并发重叠批次 */
   private batchRunning = false
+  /** 按 IDs 富化任务进行中的 jobId（全局单任务互斥复用 batchRunning） */
+  private enrichJobId: string | null = null
   /** cron_config 仓库（tmdb_config 键） */
   private configRepo = new CronConfigRepository()
   /** share 表访问走 repository（原直连 seq.models，2026-09-04 下沉） */
@@ -380,6 +388,110 @@ export default class TmdbMetaService {
     } finally {
       this.batchRunning = false
     }
+  }
+
+  // ========== 按 IDs 批量富化（异步任务 + WS 进度，2026-09-05 管理端多选操作） ==========
+
+  /** startJob 同步返回给前端的任务凭据（进度走 WS），结构与链接检测对齐 */
+  async startEnrichJobByIds(
+    ids: string[]
+  ): Promise<{ jobId: string; total: number; reused: boolean }> {
+    // 与链接检测任务共享互斥（探测网盘 + TMDB 查询都会打外部资源，避免并发挤占）
+    if (this.batchRunning) throw new BusinessError('已有批量任务进行中，请稍后再试', 409)
+    const uniqIds = [...new Set(ids.filter(Boolean))]
+    if (!uniqIds.length) return { jobId: '', total: 0, reused: false }
+
+    const rows = (await this.shareRepo.findWhereIn(uniqIds)) as Array<{
+      id: string
+      title: string
+      url: string
+      extractCode: string | null
+      fileTree: any
+      tmdbMeta: TmdbMetaColumn | null
+    }>
+    if (!rows.length) return { jobId: '', total: 0, reused: false }
+
+    this.batchRunning = true
+    void this.runEnrichJob(rows).catch((err: any) => {
+      detailOnlyLogger.error(`[TmdbMetaService] 按IDs富化任务异常: ${err?.message || err}`)
+    })
+    return { jobId: this.enrichJobId!, total: rows.length, reused: false }
+  }
+
+  /** 逐条：探测真实标题 → matchTitle 采信则覆盖 title+tmdbMeta；WS 推进度 */
+  private async runEnrichJob(
+    rows: Array<{
+      id: string
+      title: string
+      url: string
+      extractCode: string | null
+      fileTree: any
+      tmdbMeta: TmdbMetaColumn | null
+    }>
+  ) {
+    this.enrichJobId = randomUUID()
+    const jobId = this.enrichJobId
+    let done = 0
+    let enriched = 0
+    let notFound = 0
+    let failed = 0
+    detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务启动 jobId=${jobId} 共 ${rows.length} 条`)
+
+    for (const row of rows) {
+      let outcome: 'matched' | 'kept' | 'notFound' | 'failed' = 'failed'
+      let finalTitle: string | null = null
+      try {
+        // ① 内容探测（复用链接检测同款 prober，取真实标题 + 树）
+        const probed = await probeShare(row.url, { extractCode: row.extractCode, fetchTree: true })
+        const probedTitle = probed && probed.linkStatus === LINK_STATUS.VALID ? probed.title : null
+        // ② 标题匹配（树 × TMDB 别名池），fallback 保留现标题/搜索词
+        const matched = await matchTitle({
+          tree: probed?.tree ?? row.fileTree?.tree ?? null,
+          realTitle: probedTitle,
+          fallbackTitle: row.title || ''
+        })
+        if (matched?.matched && matched.meta && matched.finalTitle) {
+          await this.shareRepo.update(row.id, { title: matched.finalTitle, tmdbMeta: matched.meta })
+          finalTitle = matched.finalTitle
+          outcome = finalTitle === row.title ? 'kept' : 'matched'
+          enriched++
+        } else {
+          // 无置信匹配：保留现标题，仅刷新 TMDB 富化（按现标题）
+          const meta = await this.enrichByTitle(row.title || '')
+          await this.shareRepo.update(row.id, { tmdbMeta: meta })
+          outcome = meta.notFound ? 'notFound' : 'kept'
+          if (meta.notFound) notFound++
+          else enriched++
+        }
+      } catch (e: any) {
+        detailOnlyLogger.warn(`[TmdbMetaService] 按IDs富化单条失败 id=${row.id.slice(0, 8)}: ${e?.message?.slice(0, 80)}`)
+        failed++
+      }
+
+      done++
+      await realtimeEventBus.publish({
+        key: createShareTmdbEnrichEventKey(jobId, 'progress'),
+        data: {
+          jobId,
+          current: done,
+          total: rows.length,
+          id: row.id,
+          title: row.title,
+          outcome,
+          finalTitle,
+          summary: { enriched, notFound, failed }
+        }
+      }).catch(() => {})
+      if (done < rows.length) await new Promise(r => setTimeout(r, 600))
+    }
+
+    detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务完成 jobId=${jobId} 成功=${enriched} 未匹配=${notFound} 失败=${failed}`)
+    await realtimeEventBus.publish({
+      key: createShareTmdbEnrichEventKey(jobId, 'finished'),
+      data: { total: rows.length, enriched, notFound, failed }
+    }).catch(() => {})
+    this.batchRunning = false
+    this.enrichJobId = null
   }
 }
 

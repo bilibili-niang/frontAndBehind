@@ -75,6 +75,24 @@ export const stripMarkdownUrlTail = (value: string): string => {
 }
 
 /**
+ * 截断"正文拼接链"：page_html 提链会把"百度：https://pan.baidu.com/..."这类
+ * 多链接混排正文连成一条 URL（如 quark.cn/s/xxx%E7%99%BE%E5%BA%A6%EF%BC%9Ahttps://pan.baidu.com/...）。
+ * URL 编解码后若含网盘域名/中文冒号分隔的第二个 http，说明首段之后全是残渣，截到首段结束。
+ */
+export const stripConcatUrlTail = (value: string): string => {
+  let decoded = value
+  try { decoded = decodeURIComponent(value) } catch { /* 保留原样 */ }
+  // 第二个 http 出现点（跳过开头的 http://|https://）
+  const secondHttp = decoded.indexOf('http', 8)
+  if (secondHttp > 8) {
+    // 按解码比例映射回原串位置（百分号编码使两串长度不等），再剥尾部编码残渣
+    const cutRaw = Math.round(secondHttp * (value.length / decoded.length))
+    return value.slice(0, cutRaw).replace(/%[0-9A-Fa-f]{0,2}$/, '')
+  }
+  return value
+}
+
+/**
  * 论坛防跳转链接剥离：
  * 部分论坛（Discuz 等）把外链包成 https://deadlink.xxx.com/u.115.com/file/yyy 形式，
  * 真实网盘链接嵌在 path 首段。检测到网盘域名嵌套时重组为真实链接，否则原样返回。
@@ -147,7 +165,7 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
     ]
 
     for (const candidate of candidates) {
-      const normalized = normalizePanUrl(unwrapNestedPanUrl(stripMarkdownUrlTail(candidate.value)))
+      const normalized = normalizePanUrl(unwrapNestedPanUrl(stripMarkdownUrlTail(stripConcatUrlTail(candidate.value))))
       if (!normalized || seen.has(normalized)) continue
 
       // 验证是否为有效的网盘分享链接
