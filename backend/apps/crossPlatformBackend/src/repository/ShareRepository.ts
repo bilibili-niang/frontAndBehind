@@ -28,4 +28,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   async findNeedEnrichMeta(limit: number): Promise<Share[]> {
     return this.model.findAll({ where: { tmdbMeta: null } as any, limit, order: [['createdAt', 'DESC']] } as any)
   }
+
+  /** 按 ID 集合查未软删行（管理端多选批量富化用） */
+  async findWhereIn(ids: string[]): Promise<Share[]> {
+    return this.model.findAll({ where: { id: ids, deletedAt: null } as any })
+  }
 }

@@ -94,6 +94,21 @@ export default class ShareService {
     if (!share) throw new BusinessError('分享不存在', 404)
     return this.shareRepo.update(id, { status } as any)
   }
+
+  /**
+   * 后台批量上架/下架（管理端多选操作）
+   * 仅允许 ONLINE/OFFLINE 互转；已删除行由 paranoid 条件自然排除，
+   * 批量删除是破坏性动作，不开放（单条删除走既有 remove 接口）
+   * @returns affected 实际更新行数
+   */
+  async adminBatchSetStatus(ids: string[], status: number) {
+    if (!ids.length) throw new BusinessError('未选择任何记录', 400)
+    if (status !== SHARE_STATUS.ONLINE && status !== SHARE_STATUS.OFFLINE) {
+      throw new BusinessError('批量操作仅支持上架/下架', 400)
+    }
+    const affected = await this.shareRepo.updateWhere({ status }, { id: ids, deletedAt: null })
+    return { affected }
+  }
 }
 
 export const shareService = new ShareService()
