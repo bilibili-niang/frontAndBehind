@@ -31,7 +31,7 @@ export interface PanCrawlTaskItem {
   categoryId: string | null
   remark: string | null
   errorMessage: string | null
-  keywords?: string | null
+  keywords?: string[] | null
   createdBy: string
   createdAt: string
   updatedAt: string
