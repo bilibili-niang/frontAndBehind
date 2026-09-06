@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module'
+const require = createRequire('R:/frontAndBehind/backend/apps/crossPlatformBackend/package.json')
+const mysql = require('mysql2/promise')
+require('dotenv').config({ path: 'R:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
+const conn = await mysql.createConnection({ host: process.env.DATABASE_HOST, port: Number(process.env.DATABASE_PORT), user: process.env.USER_NAME, password: process.env.DATABASE_PASSWORD, database: process.env.DATABASE_NAME })
+const [cols] = await conn.query(`SHOW COLUMNS FROM cron_config`)
+console.log(cols.map(c => c.Field).join(', '))
+const [rows] = await conn.query(`SELECT * FROM cron_config LIMIT 3`)
+console.log(rows.map(r => JSON.stringify(r).slice(0, 120)))
+await conn.end()
