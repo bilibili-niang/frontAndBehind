@@ -137,6 +137,13 @@ export const adminRestoreShare = (id: string): ResponseBody<any> =>
     successMsg: "已恢复",
   });
 
+/** 批量上架/下架（管理端多选；status: 0=上架 1=下架，删除不开放批量） */
+export const adminBatchShareStatus = (params: {
+  ids: string[];
+  status: number;
+}): ResponseBody<{ affected: number }> =>
+  reqResolve(request.post(`/api/admin/share/batch-status`, params));
+
 export const adminCreateCategory = (
   data: Partial<ShareCategory>,
 ): ResponseBody<ShareCategory> =>
@@ -211,3 +218,30 @@ export interface LinkCheckParams {
 export const adminLinkCheck = (
   data: LinkCheckParams,
 ): ResponseBody<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));
+
+// ============ TMDB 批量匹配（异步任务 + WS 进度） ============
+
+/** 单条匹配进度（WS share:tmdb-enrich:{jobId}:progress 事件负载） */
+export interface TmdbEnrichProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  id: string;
+  title: string;
+  /** matched=采信新标题 / kept=保留原标题 / notFound=TMDB 未找到 / failed=异常 */
+  outcome: "matched" | "kept" | "notFound" | "failed";
+  /** matched 时的最终标题 */
+  finalTitle?: string | null;
+  summary: { enriched: number; notFound: number; failed: number };
+}
+
+/** 任务结束汇总（WS share:tmdb-enrich:{jobId}:finished 事件负载） */
+export interface TmdbEnrichSummary {
+  total: number;
+  enriched: number;
+  notFound: number;
+  failed: number;
+}
+
+export const adminTmdbEnrichByIds = (ids: string[]): ResponseBody<LinkCheckJobStart> =>
+  reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));

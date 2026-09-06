@@ -1,3 +1,5 @@
+import type { StatusTagConfig } from './types'
+
 export const SHARE_STATUS = {
   ONLINE: 0,
   OFFLINE: 1,
@@ -45,14 +47,14 @@ export const LINK_STATUS_LABEL: Record<number, string> = {
 }
 
 /** 管理端：资源状态标签（带颜色） */
-export const SHARE_STATUS_TAG_LABEL: Record<number, { label: string; color: string }> = {
+export const SHARE_STATUS_TAG_LABEL: StatusTagConfig = {
   [SHARE_STATUS.ONLINE]: { label: '上架', color: 'green' },
   [SHARE_STATUS.OFFLINE]: { label: '已下架', color: 'orange' },
   [SHARE_STATUS.DELETED]: { label: '已删除', color: 'red' },
 }
 
 /** 管理端：链接状态标签（带颜色） */
-export const LINK_STATUS_TAG_LABEL: Record<number, { label: string; color: string }> = {
+export const LINK_STATUS_TAG_LABEL: StatusTagConfig = {
   [LINK_STATUS.UNCHECKED]: { label: '待检测', color: 'default' },
   [LINK_STATUS.VALID]: { label: '有效', color: 'green' },
   [LINK_STATUS.INVALID]: { label: '已失效', color: 'red' },
@@ -60,7 +62,47 @@ export const LINK_STATUS_TAG_LABEL: Record<number, { label: string; color: strin
 }
 
 /** 管理端：来源类型标签（带颜色） */
-export const SOURCE_TYPE_TAG_LABEL: Record<string, { label: string; color: string }> = {
+export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
   manual: { label: '手动', color: 'blue' },
   crawl: { label: '爬取', color: 'purple' },
 }
+
+/**
+ * 管理端：平台标签（带颜色）。色相与 C 端 resource-card 的平台主题色分组一致：
+ * 蓝系（阿里/OneDrive/GDrive）、橙系（夸克/115）、红系（百度/蓝奏）、绿系（迅雷/123）
+ */
+export const PLATFORM_TAG_LABEL: StatusTagConfig = {
+  ALIYUN: { label: PLATFORM_LABELS.ALIYUN, color: 'geekblue' },
+  ONEDRIVE: { label: PLATFORM_LABELS.ONEDRIVE, color: 'blue' },
+  GOOGLE: { label: PLATFORM_LABELS.GOOGLE, color: 'cyan' },
+  QUARK: { label: PLATFORM_LABELS.QUARK, color: 'orange' },
+  PAN_115: { label: PLATFORM_LABELS.PAN_115, color: 'gold' },
+  BAIDU: { label: PLATFORM_LABELS.BAIDU, color: 'volcano' },
+  LANZOU: { label: PLATFORM_LABELS.LANZOU, color: 'red' },
+  XUNLEI: { label: PLATFORM_LABELS.XUNLEI, color: 'green' },
+  PAN_123: { label: PLATFORM_LABELS.PAN_123, color: 'lime' },
+  OTHER: { label: PLATFORM_LABELS.OTHER, color: 'default' },
+}
+
+// ========== 管理端筛选项（从标签映射派生，保证文案与覆盖面单一来源） ==========
+
+const toOptions = (config: StatusTagConfig, numeric = false) =>
+  Object.entries(config).map(([value, { label }]) => ({
+    value: numeric ? Number(value) : value,
+    label
+  }))
+
+/** 平台筛选选项 */
+export const PLATFORM_TAG_OPTIONS = toOptions(PLATFORM_TAG_LABEL)
+
+/** 资源状态筛选选项 */
+export const SHARE_STATUS_TAG_OPTIONS = toOptions(SHARE_STATUS_TAG_LABEL, true)
+
+/** 链接状态筛选选项 */
+export const LINK_STATUS_TAG_OPTIONS = toOptions(LINK_STATUS_TAG_LABEL, true)
+
+/** 来源类型筛选选项（含"全部"） */
+export const SOURCE_TYPE_TAG_OPTIONS = [
+  { value: 'all', label: '全部' },
+  ...toOptions(SOURCE_TYPE_TAG_LABEL)
+]

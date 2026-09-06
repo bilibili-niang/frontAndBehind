@@ -1,5 +1,6 @@
 import { computed, defineComponent, type PropType } from "vue";
 import { RouterLink } from "vue-router";
+import { tmdbImageUrl } from "@pkg/utils";
 import { useCardTilt } from "../../composables/use-card-tilt";
 import "./index.scss";
 
@@ -116,7 +117,7 @@ export default defineComponent({
     );
     const posterUrl = computed(() => {
       const posterPath = props.item.tmdbMeta?.posterPath;
-      return posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : null;
+      return tmdbImageUrl(posterPath);
     });
 
     const cardBgImage = computed(() => {
