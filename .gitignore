@@ -147,5 +147,3 @@ behind/src/upload/**
 # Windows 保留设备名（Git on Windows 误报为 untracked 文件）
 NUL
 
-# 根目录临时调试脚本（temp-scripts 规范位置；内含 DB 凭据，禁止入库）
-/.temp/
