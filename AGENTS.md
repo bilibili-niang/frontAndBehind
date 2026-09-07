@@ -332,6 +332,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `component-development-guide` | 组件开发最佳实践 |
 | `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发） |
 | `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用） |
+| BMAD 系列（`.claude/skills/bmad-*`，29 个） | BMAD-METHOD v6.12.0 多 agent 协作框架（brainstorming/PRD/arch/sprint/build 等），入口 `bmad-help`。**与本项目开发 skill 并存，互不替代**——开发规范走本项目 `skills/`，方法论走 BMAD |
 
 ---
 
