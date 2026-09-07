@@ -10,9 +10,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|--------|
 | `AGENTS.md` | 所有项目规则、命令、规范、约束 | **每次任务前** |
 | `README.md` | 项目愿景、技术栈、路线图 | 需要背景时 |
-| `skills/INDEX.md` | 31 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行 |
+| `skills/INDEX.md` | 31 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） + 29 个 BMAD 方法论 skill（`.claude/skills/bmad-*`） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行；BMAD 入口 `bmad-help` |
 
-⚠️ BMAD 体系（`.claude/skills/bmad-*`、`_bmad/`、`.claude/PROJECT_RULES.md`）**已从仓库删除**；README/旧文档仍引用，勿按其指引去找。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
+✅ BMAD-METHOD v6.12.0 已装（2026-09-07）：29 个 skill 落在 `.claude/skills/bmad-*`，工作目录在 `_bmad/`，文档输出在 `_bmad-output/`。触发入口 `bmad-help`；与本项目 `skills/` 开发规范 skill 并存，互不替代。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
 
 ---
 
