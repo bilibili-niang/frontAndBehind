@@ -19,8 +19,7 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
 
   &:hover {
     .card-bg {
-      transition: transform 0.15s ease-out, opacity 0.5s ease;
-      opacity: 0.8;
+      transition: transform 0.15s ease-out;
     }
     .card {
       transition: transform 0.15s ease-out, box-shadow 0.3s ease;
@@ -32,12 +31,11 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
         inset var(--color-white) 0 0 0 6px;
     }
     .card-info {
-      background: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.7) 0%,
-        rgba(0, 0, 0, 0.35) 60%,
-        transparent 100%
-      );
+      // hover 蒙版抽到 ::before 层，靠 opacity 过渡（渐变本身不可 transition）
+      background: none;
+    }
+    .card-info::before {
+      opacity: 1;
     }
     .card-info-title {
       color: var(--color-white);
@@ -88,7 +86,7 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
-  opacity: 0.5;
+  opacity: 1;
   transition: opacity 0.5s ease;
   pointer-events: none;
   z-index: 0;
@@ -132,14 +130,31 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   gap: var(--ice-spacing-xs);
   padding: var(--ice-spacing-md);
   color: var(--color-white);
+  // 基础蒙版：从下到上，25% 处过渡到透明
   background: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.78) 0%,
-    rgba(0, 0, 0, 0.42) 55%,
+    rgba(0, 0, 0, 0.42) 25%,
     transparent 100%
   );
   transform: translateY(0);
-  transition: background 0.3s ease;
+
+  // hover 蒙版层：独立 ::before，靠 opacity 实现平滑过渡（渐变本身不可 transition）
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.7) 0%,
+      rgba(0, 0, 0, 0.35) 25%,
+      transparent 100%
+    );
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
 
   * {
     position: relative;
@@ -374,13 +389,13 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
     background: linear-gradient(
       to top,
       rgba(0, 0, 0, 0.6) 0%,
-      rgba(0, 0, 0, 0.3) 60%,
+      rgba(0, 0, 0, 0.3) 25%,
       transparent 100%
     );
   }
 
   .card-bg {
-    opacity: 0.7;
+    opacity: 1;
   }
 }
 
