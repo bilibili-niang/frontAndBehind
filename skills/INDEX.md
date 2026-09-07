@@ -91,13 +91,50 @@
 | 32 | `日报生成` | "生成日报"/"写日报"/"daily report" | 按 O/KR 格式生成工程师日报 |
 | 33 | `生成svn提交信息` | "svn提交"/"svn commit" | 为 SVN 项目生成规范提交信息 |
 
-### agents 专属技能（.agents/skills/）
+### BMAD 方法论技能（.claude/skills/bmad-*）
+
+> 由 BMAD-METHOD v6.12.0 installer 装入（2026-09-07）。29 个 skill，扫描路径 `.claude/skills/`。完整 BMAD 工作目录在项目根 `_bmad/`，文档输出在 `_bmad-output/`。
+>
+> **与本项目 `skills/` 开发规范 skill 不同**：BMAD skill 是多 agent 协作任务模板（brainstorming / PRD / arch / sprint 等），通过 `bmad-help` 入口调度；本项目 `skills/` 是开发规范（编码/审查/调试）。两者并存，互不替代。
+
+| 阶段 | Skill | 触发词 | 用途 |
+|------|-------|--------|------|
+| Core | `bmad-help` | "bmad 怎么用" | BMAD 总入口，路由到任意 skill |
+| Core | `bmad-brainstorming` | "头脑风暴"/"想法" | 结构化创意发散 |
+| Core | `bmad-advanced-elicitation` | "深挖需求" | 高级需求引导 |
+| Core | `bmad-forge-idea` | "锻造想法" | 概念验证 |
+| Core | `bmad-deep-recon` | "深度调研" | 深度技术调研 |
+| Core | `bmad-party-mode` | "多角色讨论" | 多视角评审 |
+| Core | `bmad-review` | "BMAD审查" | BMAD 输出审查 |
+| Core | `bmad-customize` | "定制 BMAD" | 自定义 BMAD 配置 |
+| BMM Agent | `bmad-agent-analyst` | "分析师" | 业务分析 agent |
+| BMM Agent | `bmad-agent-pm` | "PM" | 产品经理 agent |
+| BMM Agent | `bmad-agent-architect` | "架构师" | 架构设计 agent |
+| BMM Agent | `bmad-agent-dev` | "开发者" | 开发执行 agent |
+| BMM Agent | `bmad-agent-ux-designer` | "UX" | UX 设计 agent |
+| Plan | `bmad-product-brief` | "产品简报" | 写产品简报 |
+| Plan | `bmad-prd` | "PRD" | 写产品需求文档 |
+| Plan | `bmad-prfaq` | "PRFAQ" | 写 PRFAQ 文档 |
+| Plan | `bmad-spec` | "规格说明" | 写技术规格 |
+| Plan | `bmad-architecture` | "架构设计" | 架构方案 |
+| Plan | `bmad-ux` | "UX设计" | UX 方案 |
+| Plan | `bmad-create-epics-and-stories` | "史诗故事" | 拆史诗与故事 |
+| Plan | `bmad-sprint-planning` | "冲刺规划" | 迭代计划 |
+| Plan | `bmad-project-context` / `bmad-generate-project-context` | "项目上下文" | 项目知识生成 |
+| Ship | `bmad-build` | "BMAD构建" | 全流程构建 |
+| Ship | `bmad-build-auto` | "自动构建" | 自动化构建 |
+| Ship | `bmad-code-review` | "BMAD代码审查" | BMAD 流程的代码审查 |
+| Ship | `bmad-correct-course` | "纠正方向" | 迭代纠偏 |
+| Ship | `bmad-qa-generate-e2e-tests` | "E2E测试" | 生成端到端测试 |
+| Ship | `bmad-walkthrough` | "BMAD走查" | 走查演示 |
+| Ship | `bmad-retrospective` | "BMAD回顾" | 迭代回顾 |
+
+### agents 专属技能（.agents/skills/，当前仅声明，未安装）
 
 | # | Skill | 触发关键词 | 何时使用 |
 |---|-------|-----------|---------|
 | 1 | `ai-collab-token-save` | "节省token"/"降低成本" | AI 协作 token 节省策略 |
-| 2 | `bmad-*` 系列 | "bmad"/"头脑风暴"/"编辑审查" | BMAD 方法论相关技能（14个） |
-| 3 | `find-skills` | "查找技能"/"find skills" | 搜索可用技能 |
+| 2 | `find-skills` | "查找技能"/"find skills" | 搜索可用技能 |
 
 ---
 
