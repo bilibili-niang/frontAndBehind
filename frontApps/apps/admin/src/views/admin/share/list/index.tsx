@@ -38,6 +38,7 @@ import {
   SOURCE_TYPE_TAG_OPTIONS
 } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
+import TmdbManualMatchModal from './components/TmdbManualMatchModal'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -265,6 +266,23 @@ export default defineComponent({
         message.success('已下架')
         refresh()
       }
+    }
+
+    // ========== 手动匹配 TMDB（2026-09-07） ==========
+    const handleManualMatch = (record: ShareItem) => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '手动匹配 TMDB',
+        width: 760,
+        rootClassName: 'tmdb-manual-match-modal-wrapper',
+        content: () => (
+          <TmdbManualMatchModal
+            share={record}
+            onSuccess={() => refresh()}
+            onClose={() => modal?.close?.()}
+          />
+        )
+      })
     }
     // ========== TMDB 批量匹配（异步任务 + WS 进度，镜像链接检测模式） ==========
     const TMDB_ENRICH_MSG_KEY = 'admin-share-tmdb-enrich'
@@ -522,13 +540,18 @@ export default defineComponent({
           {
             dataIndex: 'actions',
             title: '操作',
-            width: 260,
+            width: 320,
             fixed: 'right',
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
                   { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
                   { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
+                  {
+                    title: record.tmdbMeta?.manualMatched ? '已手动匹配' : '手动匹配',
+                    type: record.tmdbMeta?.manualMatched ? 'default' : 'primary',
+                    onClick: () => handleManualMatch(record)
+                  },
                   ...(record.status === SHARE_STATUS.ONLINE
                     ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
                     : record.status === SHARE_STATUS.OFFLINE

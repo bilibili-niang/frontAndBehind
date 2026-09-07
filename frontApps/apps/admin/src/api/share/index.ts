@@ -45,6 +45,8 @@ export interface TmdbMeta {
   voteAverage: number | null;
   genres: string[];
   notFound?: boolean;
+  /** 是否手动匹配（冗余标记，便于前端判断绑定来源） */
+  manualMatched?: boolean;
   retrievedAt: string;
 }
 
@@ -72,6 +74,8 @@ export interface ShareItem {
   source: string | null;
   fileTree: FileTreeData | null;
   tmdbMeta: TmdbMeta | null;
+  /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
+  manualMatch: boolean;
 }
 
 export interface ShareCategory {
@@ -228,8 +232,8 @@ export interface TmdbEnrichProgress {
   total: number;
   id: string;
   title: string;
-  /** matched=采信新标题 / kept=保留原标题 / notFound=TMDB 未找到 / failed=异常 */
-  outcome: "matched" | "kept" | "notFound" | "failed";
+  /** matched=采信新标题 / kept=保留原标题 / notFound=TMDB 未找到 / failed=异常 / skipped=手动匹配跳过 */
+  outcome: "matched" | "kept" | "notFound" | "failed" | "skipped";
   /** matched 时的最终标题 */
   finalTitle?: string | null;
   summary: { enriched: number; notFound: number; failed: number };
@@ -245,3 +249,54 @@ export interface TmdbEnrichSummary {
 
 export const adminTmdbEnrichByIds = (ids: string[]): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));
+
+// ============ TMDB 手动匹配（2026-09-07） ============
+
+/** TMDB 搜索结果项 */
+export interface TmdbSearchItem {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  originalTitle: string | null;
+  releaseDate: string | null;
+  year: number | null;
+  posterPath: string | null;
+  overview: string;
+  voteAverage: number | null;
+  genres: string[];
+}
+
+/** TMDB 搜索结果 */
+export interface TmdbSearchResult {
+  results: TmdbSearchItem[];
+  totalResults: number;
+  totalPages: number;
+}
+
+/** 搜索 TMDB 影片/剧集 */
+export const adminTmdbSearch = (params: {
+  query: string;
+  type?: "movie" | "tv";
+  page?: number;
+}): ResponseBody<TmdbSearchResult> =>
+  reqResolve(request.get("/api/admin/share/tmdb-search", { params })).reqToast({
+    showSuccess: false,
+  });
+
+/** 手动绑定 TMDB */
+export const adminTmdbManualBind = (data: {
+  shareId: string;
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+}): ResponseBody<TmdbMeta> =>
+  reqResolve(request.post("/api/admin/share/tmdb-manual-bind", data)).reqToast({
+    successMsg: "手动绑定成功",
+  });
+
+/** 解除 TMDB 绑定 */
+export const adminTmdbUnbind = (data: {
+  shareId: string;
+}): ResponseBody<any> =>
+  reqResolve(request.post("/api/admin/share/tmdb-unbind", data)).reqToast({
+    successMsg: "已解除绑定",
+  });

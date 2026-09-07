@@ -37,6 +37,8 @@ export interface ShareAttributes {
   fileTree: FileTreeColumn | null
   /** TMDB 影视元数据（标题富化产物）：{ tmdbId, mediaType, title, posterPath, ... , retrievedAt } */
   tmdbMeta: TmdbMetaColumn | null
+  /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
+  manualMatch: boolean
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -97,6 +99,8 @@ export interface TmdbMetaColumn {
   genres: string[]
   /** 查询无结果标记（此时仅 retrievedAt 有意义） */
   notFound?: boolean
+  /** 是否手动匹配（冗余标记，便于前端判断绑定来源） */
+  manualMatched?: boolean
   /** 拉取时间 ISO 字符串 */
   retrievedAt: string
 }
@@ -190,6 +194,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** TMDB 影视元数据（JSON，标题富化产物，见 TmdbMetaColumn） */
   @Column({ type: DataType.JSON, allowNull: true })
   declare tmdbMeta: TmdbMetaColumn | null
+
+  /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
+  declare manualMatch: boolean
 
   declare createdAt: Date
   declare updatedAt: Date
