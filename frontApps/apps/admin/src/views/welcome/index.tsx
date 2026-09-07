@@ -11,11 +11,11 @@ export default defineComponent({
   setup(props, { emit }) {
     useSeoMeta({
       title: '攒点工具 | 欢迎',
-      description: '欢迎加入资源分享社区，发现并分享全网优质网盘资源。',
-      keywords: ['欢迎', '资源分享', '社区', '网盘'],
+      description: '欢迎来到攒点工具——慢慢攒起来的实用工具集合。',
+      keywords: ['攒点工具', '工具集合', '欢迎', '资源分享', '网盘'],
       url: '/welcome',
       type: 'website',
-      siteName: '资源分享社区',
+      siteName: '攒点工具',
       locale: 'zh_CN'
     })
 
