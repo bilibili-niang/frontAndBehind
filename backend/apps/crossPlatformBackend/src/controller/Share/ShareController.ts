@@ -304,6 +304,82 @@ class ShareController {
     }
   }
 
+  // ========== 后台管理：手动匹配 TMDB（2026-09-07） ==========
+
+  /** 搜索 TMDB 影片/剧集（管理端手动匹配用） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/tmdb-search',
+    summary: '搜索 TMDB 影片/剧集（管理端手动匹配用，返回最多 10 条结果）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  async adminTmdbSearch(ctx: Context) {
+    try {
+      const query = String(ctx.query.query || '').trim()
+      const type = (ctx.query.type as string) || 'movie'
+      const page = Number(ctx.query.page) || 1
+
+      if (!query) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '请提供搜索关键词', data: null })
+        return
+      }
+      if (type !== 'movie' && type !== 'tv') {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '类型必须为 movie 或 tv', data: null })
+        return
+      }
+
+      const result = await tmdbMetaService.searchTmdb(query, type, page)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '搜索成功', data: result })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '搜索失败', data: null })
+    }
+  }
+
+  /** 手动绑定 TMDB（管理端指定 tmdbId + mediaType） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-manual-bind',
+    summary: '手动绑定 TMDB（管理端指定 tmdbId + mediaType，绑定后自动匹配跳过）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    shareId: z.string().nonempty(),
+    tmdbId: z.number().int().positive(),
+    mediaType: z.enum(['movie', 'tv'])
+  }))
+  async adminTmdbManualBind(ctx: Context) {
+    try {
+      const { shareId, tmdbId, mediaType } = ctx.parsed?.body as any
+      const meta = await tmdbMetaService.manualBindTmdb(shareId, tmdbId, mediaType)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '手动绑定失败', data: null })
+    }
+  }
+
+  /** 解除 TMDB 绑定（管理端清除手动匹配） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-unbind',
+    summary: '解除 TMDB 绑定（管理端清除手动匹配，恢复自动匹配能力）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, permissionMust('share:manage')])
+  @body(z.object({
+    shareId: z.string().nonempty()
+  }))
+  async adminTmdbUnbind(ctx: Context) {
+    try {
+      const { shareId } = ctx.parsed?.body as any
+      await tmdbMetaService.unbindTmdb(shareId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已解除绑定', data: null })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '解除绑定失败', data: null })
+    }
+  }
+
   // ========== 后台管理：TMDB 配置（cron_config 单一数据源，明文读写不脱敏） ==========
 
   /** 读取 TMDB 配置（明文） */
