@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |--------|--------|
 | 任何代码任务 | 任务**前**先读 `skills/INDEX.md`，匹配 skill 并加载 `SKILL.md`，加载时告知 skill 中文名称 |
 | `检查` / `审查` / `review` / `排查` | **只报告问题、不改代码**，等用户确认 |
-| `生成` / `commit` | 检查代码变动，**只输出 commit 信息**，不执行 `git commit` / `git restore` |
+| `生成` / `commit` | 默认检查代码变动、只输出 commit 信息，不执行 `git commit` / `git restore`；用户显式授权（"帮我提交"/"你提交"/"该项目你可以帮我提交"等）时可直接执行 `git commit`。`git push` 同样需显式授权（push main → `backend-deploy.yml` 自动部署生产）。**只 stage 与本次任务相关的文件**，不要 `-A` 把别人改动或无关 .temp/_bmad 一并提交。 |
 | `接口文档` / `.docs/` | 输出到 `.docs/<年-月-日>/`，文件中文名、**无空格/下划线/括号** |
 | `日报` | 用全局 skill `日报生成`（`.zcode/skills/`，O/KR 格式：O1 → krN → 其它）。AGENTS.md **无**日报格式（§9 是开发调试约定），勿去那找 |
 | `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `superutils-orchestrator` |
