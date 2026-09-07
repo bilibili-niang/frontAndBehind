@@ -10,7 +10,7 @@ export default defineComponent({
   emits: [''],
   setup(props, { emit }) {
     useSeoMeta({
-      title: '欢迎 | 资源分享社区',
+      title: '攒点工具 | 欢迎',
       description: '欢迎加入资源分享社区，发现并分享全网优质网盘资源。',
       keywords: ['欢迎', '资源分享', '社区', '网盘'],
       url: '/welcome',
