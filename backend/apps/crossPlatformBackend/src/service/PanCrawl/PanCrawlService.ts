@@ -4,6 +4,7 @@ import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
 import CronJobRepository from '@/repository/CronJobRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
+import KeywordRepository from '@/repository/KeywordRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
 import { RateLimitError } from '@/utils/httpFetch'
@@ -69,6 +70,7 @@ export default class PanCrawlService {
   private shareRepo = new ShareRepository()
   private shareCategoryRepo = new ShareCategoryRepository()
   private cronJobRepo = new CronJobRepository()
+  private keywordRepo = new KeywordRepository()
   private keywordProvider: KeywordProvider
   private defaultCategoryId: string | null = null
   private initialized = false
@@ -207,6 +209,16 @@ export default class PanCrawlService {
       // 非空 = 因搜索接口限流(429)提前终止，结束时任务标 failed（已入库成果保留）
       let rateLimitAbortMessage = ''
       for (const [index, keyword] of input.entries()) {
+        // 新增：查找或创建关键词记录，并更新使用时间
+        let keywordRecord: any = null
+        try {
+          const { keyword: kw } = await this.keywordRepo.findOrCreate(keyword, 'auto', 'auto_task')
+          keywordRecord = kw
+          await this.keywordRepo.updateLastUsed(keywordRecord.id, taskId)
+        } catch (e) {
+          // 静默忽略：不影响主流程
+          detailOnlyLogger.trace(`[PanCrawlService.runTask] 更新关键词使用时间失败: ${(e as any)?.message}`)
+        }
         // Zombie 兜底检测：若任务已被外部（cron.failZombieTask 等）标为 failed/canceled，
         // 提前终止避免 line 257 的 status='success' 反手覆盖回去。
         // 异常态（success/pending）也按防御原则一并 return。
@@ -256,6 +268,7 @@ export default class PanCrawlService {
           links.forEach((link, i) => {
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 链接 ${i + 1}: ${link.url} (${link.source})`)
           })
+          const importedBefore = totalImported
           for (const link of links) {
             const { created } = await this.persistResource(taskId, keyword, query, link, (task as any).categoryId)
             if (created) totalImported += 1
@@ -263,6 +276,22 @@ export default class PanCrawlService {
           }
           totalLinksFound += links.length  // 累加提取到的链接数
           successCount += 1
+
+          // 新增：更新关键词统计字段（增量口径，updateStats 内部做累加）
+          if (keywordRecord) {
+            try {
+              await this.keywordRepo.updateStats(keywordRecord.id, {
+                searchCount: 1,
+                successCount: 1,
+                linkCount: links.length,
+                importCount: totalImported - importedBefore
+              })
+            } catch (e) {
+              // 静默忽略：不影响主流程
+              detailOnlyLogger.trace(`[PanCrawlService.runTask] 更新关键词统计失败: ${(e as any)?.message}`)
+            }
+          }
+
           await this.updateTask(taskId, {
             processedKeywords: index + 1,
             successCount,
@@ -275,6 +304,24 @@ export default class PanCrawlService {
         } catch (error: any) {
           const errMsg = error?.message || '关键词处理失败'
           failCount += 1
+
+          // 新增：更新关键词统计（搜索失败）
+          if (keywordRecord) {
+            try {
+              await this.keywordRepo.updateStats(keywordRecord.id, {
+                searchCount: 1,
+                successCount: 0,
+                linkCount: 0,
+                importCount: 0
+              })
+              // 检查是否需要禁用无效关键词
+              await this.keywordRepo.checkAndDisable(keywordRecord.id)
+            } catch (e) {
+              // 静默忽略：不影响主流程
+              detailOnlyLogger.trace(`[PanCrawlService.runTask] 更新关键词统计失败: ${(e as any)?.message}`)
+            }
+          }
+
           // 类型化限流识别（RateLimitError instanceof）；保留 "429" 字符串兜底兼容未改造的 provider 文案
           if (error instanceof RateLimitError || errMsg.includes('429')) {
             // 限流已被确认：继续打请求只会白烧配额，立即终止剩余关键词（已入库成果保留）
@@ -347,13 +394,17 @@ export default class PanCrawlService {
     })
     const clean = [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
 
-    // 冷却期过滤：查询最近 N 天已用过的 auto 任务关键词，排除掉（查询下沉 repository）
+    // 冷却期过滤：查询最近 N 天已用过的关键词（使用新表 pan_crawl_keyword）
     const cooldownDays = Number(task.cooldownDays ?? 7)
     if (cooldownDays > 0) {
-      const cooldownKeywords = new Set(await this.taskRepo.findRecentAutoKeywords(cooldownDays))
+      const cooldownKeywords = await this.keywordRepo.findRecentUsed(cooldownDays)
       if (cooldownKeywords.size > 0) {
         const before = clean.length
-        const filtered = clean.filter(k => !cooldownKeywords.has(k))
+        // 使用规范化后的关键词进行匹配
+        const filtered = clean.filter(k => {
+          const normalized = k.trim().replace(/\s+/g, '').toLowerCase()
+          return !cooldownKeywords.has(normalized)
+        })
         const dropped = before - filtered.length
         detailOnlyLogger.trace(`[PanCrawlService.resolveKeywords] 冷却期=${cooldownDays}d 命中 ${dropped} 个已用关键词（候选池 ${before} → 输出 ${filtered.length}）`)
         cronLog(`[PanCrawl] 冷却过滤：${dropped} 个词在 ${cooldownDays}d 内已使用`)
