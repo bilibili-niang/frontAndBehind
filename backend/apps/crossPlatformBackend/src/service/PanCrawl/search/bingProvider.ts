@@ -24,9 +24,6 @@ export interface BingProviderOptions {
  * - 2026-09-02 重构：Bing 对无 cookie 服务端请求的中文多词查询做了 SERP 降级
  *   （query 坍缩为首 1~3 字，site:/setmkt/cookie/RSS 端点均无法绕过），
  *   唯一稳定形态是「单 token 中文」——因此搜索只用纯片名（忽略 suffix 参数）
- * - 2026-09-04 工程化收敛：删除 provider 内 deepParse 二级解析线——
- *   与主流程 pageLinkHarvester（cheerio 正文容器定向，能力更强）对同一批
- *   SERP 结果重复抓页（同 URL 最坏抓三遍），页面探索统一收敛到主流程
  */
 export class BingProvider implements PanCrawlSearchProvider {
   private readonly options: Required<Pick<BingProviderOptions, 'language' | 'maxResults' | 'timeoutMs'>> & BingProviderOptions

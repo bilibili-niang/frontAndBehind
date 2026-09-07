@@ -15,8 +15,6 @@ const PAN_SHARE_PATTERNS: Record<string, RegExp> = {
   QUARK: /^https?:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9_-]{6,}/,
   // 百度网盘：https://pan.baidu.com/s/xxxxxx
   BAIDU: /^https?:\/\/pan\.baidu\.com\/s\/[a-zA-Z0-9_-]{6,}/,
-  // 迅雷网盘：https://pan.xunlei.com/s/xxxxxx
-  XUNLEI: /^https?:\/\/pan\.xunlei\.com\/s\/[a-zA-Z0-9_-]{6,}/,
   // 115网盘：https://115.com/s/xxxxxx 或分享短链 https://u.115.com/file/xxxxxx
   PAN_115: /^https?:\/\/(?:www\.)?(?:u\.)?115\.com\/(?:s|file)\/[a-zA-Z0-9_-]{6,}/,
   // 123网盘：https://www.123pan.com/s/xxxxxx
@@ -98,7 +96,7 @@ export const stripConcatUrlTail = (value: string): string => {
  * 真实网盘链接嵌在 path 首段。检测到网盘域名嵌套时重组为真实链接，否则原样返回。
  */
 const NESTED_PAN_URL =
-  /^https?:\/\/[^/]+\/(?:https?:\/\/)?((?:u\.)?115\.com|pan\.quark\.cn|(?:www\.)?alipan\.com|(?:www\.)?aliyundrive\.com|pan\.baidu\.com|pan\.xunlei\.com|(?:www\.)?123pan\.com|lanzou[a-z]*\.com)(\/[^\s<>"']*)/i
+  /^https?:\/\/[^/]+\/(?:https?:\/\/)?((?:u\.)?115\.com|pan\.quark\.cn|(?:www\.)?alipan\.com|(?:www\.)?aliyundrive\.com|pan\.baidu\.com|(?:www\.)?123pan\.com|lanzou[a-z]*\.com)(\/[^\s<>"']*)/i
 
 export const unwrapNestedPanUrl = (value: string): string => {
   const match = value.trim().match(NESTED_PAN_URL)

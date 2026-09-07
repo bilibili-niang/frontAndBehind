@@ -1,15 +1,12 @@
 /**
  * HTML 文案兜底探测器：服务端渲染页面的失效/有效文案匹配。
  *
- * 只服务没有 API 级探测器的平台（XUNLEI / PAN_115 / PAN_123 / LANZOU / 未知）。
+ * 只服务没有 API 级探测器的平台（PAN_115 / PAN_123 / LANZOU / 未知）。
  * 夸克/阿里/百度均有专属 API 探测器，不会走到这里。
  *
  * ⚠️ 已知能力边界（2026-09-06 实测）：
- * - 迅雷分享页为 Nuxt 纯前端渲染：SSR HTML 骨架对有效/失效分享完全一致（287KB，
- *   title 固定"迅雷"），真实判定接口 api-pan.xunlei.com/drive/v1/share 需要
- *   x-device-sign 风控签名 + captcha 链，服务端无法低成本复刻。
- *   → HTML 零信号时如实判 ERROR（需人工核验），绝不猜 VALID/INVALID。
- * - 阿里分享页同为前端渲染骨架（Node 侧无法解析），同理。
+ * - 阿里分享页为前端渲染骨架（Node 侧无法解析），SSR 零信号时如实 ERROR。
+ * - 其它 SSR 兜底文案匹配依赖平台分享页公开 HTML，平台改版后可能漂移。
  */
 
 import { LINK_STATUS } from '@/config/shareEnums'
@@ -37,11 +34,6 @@ const RULES: Partial<Record<string, PlatformRule>> = {
     validTexts: ['输入提取码', '百度网盘-分享', '分享文件'],
     riskTexts: ['百度安全验证', '安全验证'],
   },
-  XUNLEI: {
-    invalidTexts: ['分享已取消', '分享不存在', '链接已失效', '分享已过期', '分享不存在或已失效'],
-    validTexts: [],
-    riskTexts: [],
-  },
   PAN_115: {
     invalidTexts: ['分享不存在', '链接已失效', '分享已取消', '分享已过期'],
     validTexts: ['访问码'],
@@ -61,7 +53,6 @@ const RULES: Partial<Record<string, PlatformRule>> = {
 
 /** HTML 零信号时的平台定制提示（默认文案兜底） */
 const NO_SIGNAL_HINTS: Partial<Record<string, string>> = {
-  XUNLEI: '迅雷分享页为纯前端渲染（SSR 无差异信号），服务端无法判定死活，需人工核验',
   ALIYUN: '阿里分享页为纯前端渲染（SSR 无差异信号），服务端无法判定死活，需人工核验',
 }
 
