@@ -22,8 +22,8 @@ export const PAN_CRAWL_JUNK_URL =
 
 /** 网盘直链域名（这些页面 HTML title 无意义：链接不存在/请输入提取码，标题覆盖时跳过） */
 export const PAN_CRAWL_PAN_HOST =
-  /pan\.baidu\.com|pan\.quark\.cn|alipan\.com|aliyundrive\.com|pan\.xunlei\.com|115\.com|123pan\.com|lanzou/i
+  /pan\.baidu\.com|pan\.quark\.cn|alipan\.com|aliyundrive\.com|115\.com|123pan\.com|lanzou/i
 
 /** 标题/摘要带网盘资源关键词的页面优先探索/解析（bing ∪ uapi 并集） */
 export const PAN_CRAWL_PAN_HINT =
-  /网盘|云盘|夸克|百度盘|阿里|蓝奏|迅雷|115|天翼|移动云|资源|下载|高清|1080|4k|quark|baidu|aliyun|alipan|lanzou|xunlei|123pan/i
+  /网盘|云盘|夸克|百度盘|阿里|蓝奏|115|天翼|移动云|资源|下载|高清|1080|4k|quark|baidu|aliyun|alipan|lanzou|123pan/i

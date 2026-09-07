@@ -7,7 +7,7 @@
  *   - aliyunProber  阿里：anonymous + token + 递归列目录
  *   - baiduProber   百度：verify(randsk) + 分享页 HTML title
  * - 无 API 级探测的平台回落 htmlFallbackProbe（SSR 失效/有效文案匹配；
- *   迅雷等纯前端渲染平台零信号时如实 ERROR，绝不猜 VALID）
+ *   纯前端渲染平台零信号时如实 ERROR，绝不猜 VALID）
  *
  * 返回语义：
  * - ProberProbeResult = 已有结论（含 HTML 兜底结论，永不 null）

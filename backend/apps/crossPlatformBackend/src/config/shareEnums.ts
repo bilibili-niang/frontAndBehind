@@ -11,7 +11,6 @@ export const SHARE_PLATFORMS = [
   'ALIYUN',    // 阿里云盘
   'QUARK',     // 夸克网盘
   'BAIDU',     // 百度网盘
-  'XUNLEI',    // 迅雷
   'PAN_115',   // 115 网盘
   'LANZOU',    // 蓝奏云
   'PAN_123',   // 123 网盘
@@ -26,7 +25,6 @@ export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = {
   ALIYUN: '阿里云盘',
   QUARK: '夸克网盘',
   BAIDU: '百度网盘',
-  XUNLEI: '迅雷',
   PAN_115: '115 网盘',
   LANZOU: '蓝奏云',
   PAN_123: '123 网盘',
@@ -70,7 +68,6 @@ export const PLATFORM_PATTERNS: Record<SharePlatform, RegExp> = {
   ALIYUN: /aliyundrive\.com|alipan\.com/i,
   QUARK: /quark\.cn|quarkpan\.cn/i,
   BAIDU: /pan\.baidu\.com/i,
-  XUNLEI: /pan\.xunlei\.com/i,
   PAN_115: /\b115\.com|115cdn\.com/i,
   LANZOU: /lanzou[a-z]*\.com/i,
   PAN_123: /123pan\.com/i,
