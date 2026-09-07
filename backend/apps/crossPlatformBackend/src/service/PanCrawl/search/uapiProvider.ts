@@ -1,22 +1,13 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
 import { detailOnlyLogger } from '../../../config/log4j'
 import { requestWithTimeout, RateLimitError } from '@/utils/httpFetch'
-import { PAN_CRAWL_JUNK_URL, PAN_CRAWL_PAN_HINT } from '../constants'
 
 export interface UapiProviderOptions {
   apiKey: string
   /** 聚合搜索接口地址 */
   baseUrl?: string
-  /** uapis.cn 站点根地址（用于派生网页转 Markdown 接口） */
-  apiBase?: string
   limit?: number
   timeoutMs?: number
-  /** 是否对搜索结果中的中转页做二级解析（网页转 Markdown 后从中提取网盘直链） */
-  deepParse?: boolean
-  /** 每页搜索结果中最多二级解析的中转页数量 */
-  deepParseLimit?: number
-  /** 单个二级解析任务的轮询超时（任务侧最长 60s） */
-  deepParseTimeoutMs?: number
   /** 站内搜索域名列表（资源站）：非空时搜索词追加 site:<domain> 逐站并发搜索，结果全部锁定为资源站页面 */
   siteFilters?: string[]
   fetchImpl?: typeof fetch
@@ -46,37 +37,20 @@ interface UapiResponse {
   }
 }
 
-/** 网页转 Markdown 异步任务状态响应 */
-interface TomarkdownStatus {
-  task_id: string
-  status: 'pending' | 'queued' | 'running' | 'processing' | 'completed' | 'failed' | 'timeout'
-  progress?: number
-  error?: string
-  result?: {
-    markdown: string
-    size: number
-  }
-}
-
 /**
  * Uapis 搜索聚合 Provider
  *
- * - POST {apiBase}/api/v1/search/aggregate 聚合多搜索引擎
+ * - POST {baseUrl}/api/v1/search/aggregate 聚合多搜索引擎
  * - 需要 apiKey（密钥）
  * - 支持分页（page 参数）
- * - 可选二级解析：对结果中的资源站/论坛中转页调用
- *   POST {apiBase}/api/v1/web/tomarkdown/async 抓取页面正文（Markdown），
- *   正文塞入伪结果 snippet，交由 panLinkExtractor 统一提取网盘直链
+ * - 不含二级解析（原 tomarkdown 付费线已删除，2026-09-07）：中转页正文提取
+ *   统一走 pageLinkHarvester 免费线（PanCrawlService.runTask 的页面探索线）
  */
 export class UapiProvider implements PanCrawlSearchProvider {
   private readonly apiKey: string
   private readonly baseUrl: string
-  private readonly apiBase: string
   private readonly limit: number
   private readonly timeoutMs: number
-  private readonly deepParse: boolean
-  private readonly deepParseLimit: number
-  private readonly deepParseTimeoutMs: number
   private readonly siteFilters: string[]
   private readonly fetchImpl?: typeof fetch
 
@@ -84,12 +58,8 @@ export class UapiProvider implements PanCrawlSearchProvider {
     if (!options.apiKey) throw new Error('UapiProvider: apiKey 不能为空')
     this.apiKey = options.apiKey
     this.baseUrl = options.baseUrl || 'https://uapis.cn/api/v1/search/aggregate'
-    this.apiBase = (options.apiBase || 'https://uapis.cn').replace(/\/+$/, '')
     this.limit = Math.min(50, Math.max(1, options.limit || 10))
     this.timeoutMs = options.timeoutMs || 20000
-    this.deepParse = options.deepParse !== false
-    this.deepParseLimit = Math.min(10, Math.max(1, options.deepParseLimit || 3))
-    this.deepParseTimeoutMs = options.deepParseTimeoutMs || 75000
     this.siteFilters = (options.siteFilters || []).filter(d => typeof d === 'string' && d.trim()).map(d => d.trim())
     this.fetchImpl = options.fetchImpl
   }
@@ -120,12 +90,6 @@ export class UapiProvider implements PanCrawlSearchProvider {
       }
     } else {
       results = await this.searchAggregate(query, page)
-    }
-
-    // 二级解析：对中转页抓正文，产出伪结果供 extractPanLinks 提取
-    if (this.deepParse) {
-      const parsed = await this.deepParsePages(results)
-      results.push(...parsed)
     }
 
     return {
@@ -179,109 +143,5 @@ export class UapiProvider implements PanCrawlSearchProvider {
       url: item.url || '',
       snippet: item.snippet || ''
     }))
-  }
-
-  /**
-   * 二级解析：从搜索结果中挑选中转页（非网盘直链的普通网页），
-   * 并发提交网页转 Markdown 任务并轮询，把正文塞进伪结果 snippet。
-   * 候选优先级：title/snippet 含网盘关键词的页面优先（磁力站/BT 站正文无网盘直链，解析浪费额度）
-   */
-  private async deepParsePages(results: SearchResult[]): Promise<SearchResult[]> {
-    // 候选筛选正则收敛到 constants（原 panHint/junkHint 本地副本与 harvester 漂移）
-    const candidates = results
-      .filter(r => r.url && /^https?:\/\//.test(r.url) && !PAN_CRAWL_JUNK_URL.test(r.url))
-      .sort((a, b) => Number(PAN_CRAWL_PAN_HINT.test(b.title + b.snippet)) - Number(PAN_CRAWL_PAN_HINT.test(a.title + a.snippet)))
-      .slice(0, this.deepParseLimit)
-
-    if (candidates.length === 0) return []
-
-    const settled = await Promise.allSettled(candidates.map(r => this.fetchMarkdown(r.url)))
-    const parsed: SearchResult[] = []
-    detailOnlyLogger.trace(
-      `[UapiProvider.deepParsePages] 候选 ${candidates.length} 页: ${candidates.map(c => c.url).join(', ')}`
-    )
-
-    settled.forEach((outcome, index) => {
-      if (outcome.status !== 'fulfilled' || !outcome.value) return
-      const { title, markdown } = outcome.value
-      if (!markdown) return
-      parsed.push({
-        title: title || candidates[index].title,
-        url: candidates[index].url,
-        snippet: markdown
-      })
-    })
-
-    return parsed
-  }
-
-  /**
-   * 抓取单个页面正文：提交异步转换任务 → 轮询状态 → 返回 Markdown
-   * 任一步骤失败返回 null，由调用方静默跳过
-   */
-  private async fetchMarkdown(pageUrl: string): Promise<{ title: string; markdown: string } | null> {
-    const fetchFn = this.fetchImpl || fetch
-    // uapis 鉴权：Bearer header（与 searchAggregate 一致）
-    const authHeaders = { 'Authorization': `Bearer ${this.apiKey}` }
-    try {
-      // 1. 提交转换任务（参数走 query，key 走 Bearer header；超时对齐主请求）
-      const submitUrl = `${this.apiBase}/api/v1/web/tomarkdown/async?url=${encodeURIComponent(pageUrl)}`
-      const submitRes = await requestWithTimeout(
-        submitUrl,
-        { method: 'POST', headers: authHeaders },
-        this.timeoutMs,
-        fetchFn
-      )
-      if (submitRes.status !== 200 && submitRes.status !== 202) {
-        detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 提交失败 HTTP ${submitRes.status}: ${pageUrl}`)
-        return null
-      }
-      const submitted = (await submitRes.json()) as TomarkdownStatus
-      if (!submitted.task_id) {
-        detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 提交无 task_id: ${JSON.stringify(submitted).slice(0, 200)}`)
-        return null
-      }
-
-      // 2. 轮询任务状态（2s 间隔，最长 deepParseTimeoutMs）
-      const deadline = Date.now() + this.deepParseTimeoutMs
-      while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 2000))
-
-        const statusRes = await requestWithTimeout(
-          `${this.apiBase}/api/v1/web/tomarkdown/async/${submitted.task_id}`,
-          { headers: authHeaders },
-          this.timeoutMs,
-          fetchFn
-        )
-        if (!statusRes.ok) {
-          detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 轮询失败 HTTP ${statusRes.status}: ${submitted.task_id}`)
-          continue
-        }
-
-        const status = (await statusRes.json()) as TomarkdownStatus
-        if (status.status === 'completed' && status.result?.markdown) {
-          detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 完成 size=${status.result.size}: ${pageUrl}`)
-          return {
-            title: this.extractFrontMatterTitle(status.result.markdown) || '',
-            markdown: status.result.markdown
-          }
-        }
-        if (status.status === 'failed' || status.status === 'timeout') {
-          detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 任务${status.status}: ${pageUrl} err=${status.error || ''}`)
-          return null
-        }
-      }
-      detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 轮询超时: ${pageUrl}`)
-      return null
-    } catch (error: any) {
-      detailOnlyLogger.trace(`[UapiProvider.fetchMarkdown] 异常: ${pageUrl} -> ${error?.message || error}`)
-      return null
-    }
-  }
-
-  /** 从 Markdown 的 YAML Front Matter 中提取 title 字段 */
-  private extractFrontMatterTitle(markdown: string): string | null {
-    const match = markdown.match(/^---\n[\s\S]*?^title:\s*['"]?(.+?)['"]?\s*$/m)
-    return match ? match[1] : null
   }
 }
