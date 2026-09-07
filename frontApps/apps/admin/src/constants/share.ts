@@ -23,7 +23,6 @@ export const PLATFORM_LABELS: Record<string, string> = {
   ALIYUN: '阿里云盘',
   QUARK: '夸克网盘',
   BAIDU: '百度网盘',
-  XUNLEI: '迅雷网盘',
   PAN_115: '115网盘',
   LANZOU: '蓝奏云',
   PAN_123: '123盘',
@@ -69,7 +68,7 @@ export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
 
 /**
  * 管理端：平台标签（带颜色）。色相与 C 端 resource-card 的平台主题色分组一致：
- * 蓝系（阿里/OneDrive/GDrive）、橙系（夸克/115）、红系（百度/蓝奏）、绿系（迅雷/123）
+ * 蓝系（阿里/OneDrive/GDrive）、橙系（夸克/115）、红系（百度/蓝奏）、绿系（123）
  */
 export const PLATFORM_TAG_LABEL: StatusTagConfig = {
   ALIYUN: { label: PLATFORM_LABELS.ALIYUN, color: 'geekblue' },
@@ -79,7 +78,6 @@ export const PLATFORM_TAG_LABEL: StatusTagConfig = {
   PAN_115: { label: PLATFORM_LABELS.PAN_115, color: 'gold' },
   BAIDU: { label: PLATFORM_LABELS.BAIDU, color: 'volcano' },
   LANZOU: { label: PLATFORM_LABELS.LANZOU, color: 'red' },
-  XUNLEI: { label: PLATFORM_LABELS.XUNLEI, color: 'green' },
   PAN_123: { label: PLATFORM_LABELS.PAN_123, color: 'lime' },
   OTHER: { label: PLATFORM_LABELS.OTHER, color: 'default' },
 }

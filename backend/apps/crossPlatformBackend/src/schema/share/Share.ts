@@ -138,7 +138,7 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.CHAR(64), allowNull: false, defaultValue: '' })
   declare urlHash: string
 
-  /** 平台枚举：ALIYUN / QUARK / BAIDU / XUNLEI / PAN_115 / LANZOU / PAN_123 / ONEDRIVE / GOOGLE / OTHER */
+  /** 平台枚举：ALIYUN / QUARK / BAIDU / PAN_115 / LANZOU / PAN_123 / ONEDRIVE / GOOGLE / OTHER */
   @Column({ type: DataType.STRING(30), allowNull: false })
   declare platform: string
 

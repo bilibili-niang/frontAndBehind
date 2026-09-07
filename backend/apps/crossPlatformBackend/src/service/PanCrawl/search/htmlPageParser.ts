@@ -7,12 +7,12 @@ import { fetchWithTimeout, detectCharset, decodeBody, extractHtmlTitle } from '@
  *
  * 直接 fetch 页面原始 HTML，剥掉 script/style 噪音后提取全部 <a href>，
  * 拼成伪 SearchResult.snippet 交给 extractPanLinks 统一提取网盘直链。
- * 相比 uapis 的 tomarkdown 异步转换：免费、无限流、无需轮询；
+ * 免费、无限流、无需轮询；
  * 代价是 HTML 更脏（需剥噪音）且老站可能是 GBK 编码（TextDecoder 解码，失败跳过）。
  *
  * 2026-09-04 工程化收敛：UA/超时/编码/标题四件套改用 httpUtil
  * （原与 pageLinkHarvester 逐行重复）；请求头统一 accept-encoding: identity。
- * 消费方：baiduAiSearchProvider 标题覆盖（Bing 线已删，页面探索统一走 pageLinkHarvester）。
+ * 消费方：baiduAiSearchProvider 标题覆盖（页面探索统一走 pageLinkHarvester）。
  */
 export interface HtmlPageParserOptions {
   /** 单页请求超时（毫秒） */

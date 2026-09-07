@@ -43,8 +43,6 @@ interface UapiResponse {
  * - POST {baseUrl}/api/v1/search/aggregate 聚合多搜索引擎
  * - 需要 apiKey（密钥）
  * - 支持分页（page 参数）
- * - 不含二级解析（原 tomarkdown 付费线已删除，2026-09-07）：中转页正文提取
- *   统一走 pageLinkHarvester 免费线（PanCrawlService.runTask 的页面探索线）
  */
 export class UapiProvider implements PanCrawlSearchProvider {
   private readonly apiKey: string

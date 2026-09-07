@@ -7,11 +7,10 @@
  *   通过扩展 extractPanLinks 输入类型无缝接入现有管线
  * - 探索是增强项：单页失败/超时静默跳过，绝不阻塞爬取主流程
  *
- * 2026-09-04 工程化收敛（合并 bingProvider 内已删除的 deepParse 线）：
+ * 2026-09-04 工程化收敛：
  * - UA/超时/编码/标题 四件套收敛到 httpUtil（原与 htmlPageParser 逐行重复）
- * - 候选按 URL 去重（原 SERP 非 junk 不足 6 条时，bing 伪结果与原结果同 URL
- *   会被重复抓甚至三抓）；"网盘关键词优先"排序自 bing deepParse 迁入
- * - 串行抓取改 3 路受控并发（对齐原 bing 线行为，6 页约 12s → 约 4s）
+ * - 候选按 URL 去重（避免同 URL 重复抓页）；"网盘关键词优先"排序
+ * - 串行抓取改 3 路受控并发（6 页约 12s → 约 4s）
  */
 import * as cheerio from 'cheerio'
 import type { SearchResult } from './types'

@@ -9,7 +9,7 @@
  * 判定原则（各平台探测器共同遵守）：
  * - INVALID 只在有平台权威证据时判（失效文案 / status=3 / 404 / 错误码）
  * - 风控、频控、网络异常一律 ERROR，绝不误杀
- * - 纯前端渲染平台（迅雷/阿里 Web）SSR 零信号时如实 ERROR，需人工核验
+ * - 纯前端渲染平台（阿里 Web）SSR 零信号时如实 ERROR，需人工核验
  */
 
 import { LINK_STATUS } from '@/config/shareEnums'
