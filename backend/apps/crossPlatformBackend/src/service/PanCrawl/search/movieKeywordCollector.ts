@@ -2,6 +2,7 @@ import type { KeywordProvider } from '../PanCrawlService'
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { sampleFromLibrary, shuffleArray } from './keywordLibrary'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
+import KeywordRepository from '@/repository/KeywordRepository'
 
 interface MovieItem {
   title: string
@@ -119,6 +120,18 @@ export class MovieKeywordCollector implements KeywordProvider {
 
     // 返回纯标题（suffix 不再内拼，由 runTask 统一拼接）
     const keywords = selected.map(m => m.title)
+
+    // 新增：创建关键词记录（异步，不阻塞主流程）
+    const keywordRepo = new KeywordRepository()
+    for (const keyword of keywords) {
+      try {
+        const source = selected.find(m => m.title === keyword)?.source || 'unknown'
+        await keywordRepo.findOrCreate(keyword, source, source)
+      } catch (e) {
+        // 静默忽略：不影响主流程
+        detailOnlyLogger.trace(`[MovieKeywordCollector] 创建关键词记录失败: ${keyword} - ${(e as any)?.message}`)
+      }
+    }
 
     detailOnlyLogger.trace(`[MovieKeywordCollector] 选择 ${keywords.length} 个关键词`)
     return keywords
