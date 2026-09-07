@@ -1,7 +1,11 @@
-/** 落地页常量 */
-export const LANDING_BRAND_NAME = '简历'
-export const LANDING_FULL_NAME = '简历 智能简历制作平台'
-export const LANDING_COPYRIGHT = `Copyright © 2026 简历. All rights reserved.`
+/** 落地页常量(站名依据 .docs/09-07/攒点工具品牌规范.md) */
+export const LANDING_BRAND_NAME = '攒点工具'
+export const LANDING_FULL_NAME = '攒点工具'
+export const LANDING_COPYRIGHT = `Copyright © 2026 攒点工具. All rights reserved.`
+
+/** C 端头部导航配置 */
+export { NAV_CONFIG, navRoutePrefix } from './navConfig'
+export type { NavItem, NavGroup, NavAction } from './navConfig'
 
 /** Share 模块常量 */
 export {

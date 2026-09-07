@@ -90,11 +90,17 @@ export default defineComponent({
       color: iconConfig.value.color
     }))
 
+    // iconPaths 存的是图形片段,必须包一层 <svg> 才能作为 SVG 命名空间元素渲染
+    const iconSvg = computed(
+      () =>
+        `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">${iconConfig.value.svg}</svg>`
+    )
+
     return () => (
       <span
         class={`weather-icon weather-icon--${props.type} ${props.animated ? 'weather-icon--animated' : ''}`}
         style={iconStyle.value}
-        domProps={{ innerHTML: iconConfig.value.svg }}
+        innerHTML={iconSvg.value}
       />
     )
   }
