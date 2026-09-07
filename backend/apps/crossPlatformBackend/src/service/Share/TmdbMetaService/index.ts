@@ -296,7 +296,10 @@ export default class TmdbMetaService {
     title: string
     fileTree?: { tree?: { name?: string } | null } | null
     tmdbMeta?: TmdbMetaColumn | null
+    manualMatch?: boolean
   }): Promise<boolean> {
+    // 手动匹配的记录跳过自动富化
+    if (share.manualMatch) return false
     if (!this.needsEnrich(share.tmdbMeta)) return false
     // 标题优先 share.title，回退文件树根名
     const title = share.title || share.fileTree?.tree?.name || ''
@@ -336,9 +339,15 @@ export default class TmdbMetaService {
    */
   async enrichShareNow(id: string): Promise<TmdbMetaColumn> {
     const share = (await this.shareRepo.findById(id)) as
-      | { id: string; title: string; fileTree?: { tree?: { name?: string } | null } | null }
+      | { id: string; title: string; fileTree?: { tree?: { name?: string } | null } | null; manualMatch?: boolean }
       | null
     if (!share) throw new BusinessError('分享不存在', 404)
+
+    // 手动匹配的记录拒绝自动富化
+    if (share.manualMatch) {
+      throw new BusinessError('该资源已手动匹配 TMDB，请先解除绑定后再操作', 400)
+    }
+
     // 标题优先 share.title，回退文件树根名；空标题走 enrichByTitle 短路 notFound
     const title = share.title || share.fileTree?.tree?.name || ''
     // 强制重查：清进程内缓存/在途单飞，绕过 enrichByTitle 的 cache 短路（否则永远返回旧 meta）
@@ -390,6 +399,84 @@ export default class TmdbMetaService {
     }
   }
 
+  // ========== 手动匹配 TMDB（2026-09-07 管理端单条操作） ==========
+
+  /** 搜索 TMDB 影片/剧集（管理端手动匹配用） */
+  async searchTmdb(query: string, type: 'movie' | 'tv' = 'movie', page = 1): Promise<{
+    results: Array<{
+      tmdbId: number
+      mediaType: 'movie' | 'tv'
+      title: string
+      originalTitle: string | null
+      releaseDate: string | null
+      year: number | null
+      posterPath: string | null
+      overview: string
+      voteAverage: number | null
+      genres: string[]
+    }>
+    totalResults: number
+    totalPages: number
+  }> {
+    const data = await this.tmdbGet(`/3/search/${type}`, {
+      query,
+      language: 'zh-CN',
+      page: String(page)
+    })
+
+    const results = (data.results || []).map((item: any) => ({
+      tmdbId: item.id,
+      mediaType: type,
+      title: item.title || item.name || '',
+      originalTitle: item.original_title || item.original_name || null,
+      releaseDate: item.release_date || item.first_air_date || null,
+      year: item.release_date?.slice(0, 4) || item.first_air_date?.slice(0, 4) || null,
+      posterPath: item.poster_path ?? null,
+      overview: item.overview || '',
+      voteAverage: item.vote_average ?? null,
+      genres: [] // 搜索接口不返回 genres，需调详情接口补充
+    }))
+
+    return {
+      results,
+      totalResults: data.total_results || 0,
+      totalPages: data.total_pages || 0
+    }
+  }
+
+  /** 手动绑定 TMDB（管理端指定 tmdbId + mediaType） */
+  async manualBindTmdb(shareId: string, tmdbId: number, mediaType: 'movie' | 'tv'): Promise<TmdbMetaColumn> {
+    // 1. 查询 TMDB 详情
+    const detail: TmdbDetail = await this.tmdbGet(`/3/${mediaType}/${tmdbId}`, { language: 'zh-CN' })
+
+    // 2. 转换为 TmdbMetaColumn
+    const meta = tmdbDetailToMeta(detail, mediaType)
+
+    // 3. 标记为手动匹配
+    meta.manualMatched = true
+
+    // 4. 更新 share 记录（设置 manualMatch=true）
+    const affected = await this.shareRepo.update(shareId, {
+      tmdbMeta: meta,
+      manualMatch: true
+    })
+    if (!affected) throw new BusinessError('分享不存在', 404)
+
+    detailOnlyLogger.info(`[TmdbMetaService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) tmdbId=${tmdbId}`)
+    return meta
+  }
+
+  /** 解除 TMDB 绑定（管理端清除手动匹配） */
+  async unbindTmdb(shareId: string): Promise<void> {
+    const affected = await this.shareRepo.update(shareId, {
+      tmdbMeta: null,
+      manualMatch: false
+    })
+    if (!affected) throw new BusinessError('分享不存在', 404)
+
+    detailOnlyLogger.info(`[TmdbMetaService] 解除绑定 ${shareId.slice(0, 8)}`)
+  }
+
   // ========== 按 IDs 批量富化（异步任务 + WS 进度，2026-09-05 管理端多选操作） ==========
 
   /** startJob 同步返回给前端的任务凭据（进度走 WS），结构与链接检测对齐 */
@@ -427,6 +514,7 @@ export default class TmdbMetaService {
       extractCode: string | null
       fileTree: any
       tmdbMeta: TmdbMetaColumn | null
+      manualMatch?: boolean
     }>
   ) {
     this.enrichJobId = randomUUID()
@@ -438,7 +526,26 @@ export default class TmdbMetaService {
     detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务启动 jobId=${jobId} 共 ${rows.length} 条`)
 
     for (const row of rows) {
-      let outcome: 'matched' | 'kept' | 'notFound' | 'failed' = 'failed'
+      // 手动匹配的记录跳过
+      if (row.manualMatch) {
+        done++
+        await realtimeEventBus.publish({
+          key: createShareTmdbEnrichEventKey(jobId, 'progress'),
+          data: {
+            jobId,
+            current: done,
+            total: rows.length,
+            id: row.id,
+            title: row.title,
+            outcome: 'skipped',
+            summary: { enriched, notFound, failed }
+          }
+        }).catch(() => {})
+        if (done < rows.length) await new Promise(r => setTimeout(r, 100))
+        continue
+      }
+
+      let outcome: 'matched' | 'kept' | 'notFound' | 'failed' | 'skipped' = 'failed'
       let finalTitle: string | null = null
       try {
         // ① 内容探测（复用链接检测同款 prober，取真实标题 + 树）
