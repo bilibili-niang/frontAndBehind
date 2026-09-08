@@ -214,6 +214,35 @@ app
     if (ctx.body !== undefined && ctx.status !== 404) {
       return
     }
+    // 裸根路径：返回 SEO 友好 landing（白名单外不进库；canonical 指前端真站）
+    if (ctx.path === '/') {
+      const baseUrl = process.env.PUBLIC_BASE_URL || 'https://fight4beauty.com'
+      ctx.status = 200
+      ctx.type = 'text/html; charset=utf-8'
+      ctx.body = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>攒点工具 API · ${baseUrl}</title>
+<meta name="description" content="攒点工具（fight4beauty.com）后端 API 服务入口">
+<link rel="canonical" href="${baseUrl}">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="攒点工具 API">
+<meta property="og:url" content="${baseUrl}">
+</head>
+<body>
+<h1>攒点工具 API</h1>
+<p>这是 API 后端服务。前端站点：<a href="${baseUrl}">${baseUrl}</a></p>
+<ul>
+<li>前端：<a href="${baseUrl}">${baseUrl}</a></li>
+<li>接口文档：<a href="/swagger-html">/swagger-html</a></li>
+<li>站点地图：<a href="${baseUrl}/sitemap.xml">${baseUrl}/sitemap.xml</a></li>
+</ul>
+</body>
+</html>`
+      return
+    }
     // 未匹配任何路由 → 非白名单路径落库 illegal_request（取代原日志副作用机制）
     if (!ILLEGAL_ROUTE_WHITELIST.some(reg => reg.test(ctx.path))) {
       logIllegalRequest({
@@ -237,7 +266,15 @@ app
       payload: ctx.request.body ?? ctx.query,
       userAgent: ctx.headers['user-agent'] as string
     })
+    // Accept 协商：浏览器/HTML 客户端（text/html、xhtml）→ 302 到前端；其他（含 curl、*/*、API 客户端）→ 404 JSON 保留契约
+    const accept = (ctx.headers.accept || '').toLowerCase()
+    const isBrowserLike = accept.includes('text/html') || accept.includes('application/xhtml')
     ctx.status = ResponseCode.NOT_FOUND
+    if (isBrowserLike) {
+      const baseUrl = process.env.PUBLIC_BASE_URL || 'https://fight4beauty.com'
+      ctx.redirect(baseUrl, 302)
+      return
+    }
     ctx.body = ctxBody({
       success: false,
       code: ResponseCode.NOT_FOUND,

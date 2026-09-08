@@ -133,6 +133,8 @@ export const ILLEGAL_ROUTE_WHITELIST: RegExp[] = [
   /^\/swagger(?:-|\/)?/i,
   /^\/docs?/i,
   /^\/favicon\.ico$/i,
+  /^\/api\/health$/i,
+  /^\/$/,
   /\.(?:html|css|js|png|jpg|jpeg|gif|svg|ico|txt|map|log)$/i
 ]
 
