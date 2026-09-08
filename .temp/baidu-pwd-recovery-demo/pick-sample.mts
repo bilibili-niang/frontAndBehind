@@ -1,7 +1,7 @@
 /** 挑样本：linkStatus=1、无提取码的百度链接（优先"从零开始"批次，标题可辨识） */
-const { default: dotenv } = await import('file:///Z:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
-const mysql = (await import('file:///Z:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
-dotenv.config({ path: 'Z:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
+const { default: dotenv } = await import('file:///R:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
+const mysql = (await import('file:///R:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
+dotenv.config({ path: 'R:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
 const conn = await mysql.createConnection({
   host: process.env.DATABASE_HOST,
   port: Number(process.env.DATABASE_PORT || 3306),

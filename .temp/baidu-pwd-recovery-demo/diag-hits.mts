@@ -1,7 +1,7 @@
 /** 诊断：反搜结果的正文形态——盘链在收录页里是怎么被写的 */
-const { default: dotenv } = await import('file:///Z:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
-const mysql = (await import('file:///Z:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
-dotenv.config({ path: 'Z:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
+const { default: dotenv } = await import('file:///R:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
+const mysql = (await import('file:///R:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
+dotenv.config({ path: 'R:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
 const conn = await mysql.createConnection({
   host: process.env.DATABASE_HOST, port: Number(process.env.DATABASE_PORT || 3306),
   user: process.env.USER_NAME, password: process.env.DATABASE_PASSWORD, database: process.env.DATABASE_NAME
