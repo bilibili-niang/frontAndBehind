@@ -1,0 +1,1623 @@
+{
+  "generatedAt": "2026-09-08T05:57:44.054Z",
+  "codePath": "backend/apps/crossPlatformBackend/src/service/Share/LinkCheck/platformProbers/index.ts (probeShare -> baiduProbe)",
+  "sampleRule": "share 表 platform=BAIDU linkStatus=1 随机 12 条，只读探测，未写库",
+  "total": 12,
+  "gotTree": 9,
+  "results": [
+    {
+      "id": "fcfb708d84c4447fb3d7c52fe541cb3a",
+      "dbTitle": "暗黑",
+      "url": "https://pan.baidu.com/s/10hjjx1fzaBkgKb1HgLr-hA",
+      "extractCode": "tssw",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "【德剧】暗黑 三季全 4K SDR",
+      "fileCount": 32,
+      "totalSize": 132073611783,
+      "truncated": false,
+      "elapsedMs": 6776,
+      "treeDepth": 4,
+      "treeNodeCount": 33,
+      "tree": {
+        "name": "【德剧】暗黑 三季全 4K SDR",
+        "type": "dir",
+        "children": [
+          {
+            "name": "【德剧】暗黑 三季全 4K SDR",
+            "type": "dir",
+            "children": [
+              {
+                "name": "Dark.S01.GERMAN.2160p.NF.WEB-DL.x265.10bit.SDR.DDP5.1.Atmos-S0NiC[guiqing]",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "Dark.S01E01.Secrets.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4770249560
+                  },
+                  {
+                    "name": "Dark.S01E02.Lies.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4129182520
+                  },
+                  {
+                    "name": "Dark.S01E03.Past.and.Present.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4196041788
+                  },
+                  {
+                    "name": "Dark.S01E04.Double.Lives.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4348709050
+                  },
+                  {
+                    "name": "Dark.S01E05.Truths.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4207663708
+                  },
+                  {
+                    "name": "Dark.S01E06.Sic.Mundus.Creatus.Est.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4733151108
+                  },
+                  {
+                    "name": "Dark.S01E07.Crossroads.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4801756757
+                  },
+                  {
+                    "name": "Dark.S01E08.as.You.Sow.So.You.Shall.Reap.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4673838957
+                  },
+                  {
+                    "name": "Dark.S01E09.Everything.Is.Now.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5125217549
+                  },
+                  {
+                    "name": "Dark.S01E10.Alpha.and.Omega.2160p.NF.WEB-DL.DDP.5.1.Atmos.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5295764483
+                  }
+                ]
+              },
+              {
+                "name": "Dark.S02.GERMAN.2160p.NF.WEB-DL.x265.10bit.SDR.DDP5.1-S0NiC[guiqing]",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "Dark.S02E01.Beginnings.and.Endings.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4882660538
+                  },
+                  {
+                    "name": "Dark.S02E02.Dark.Matter.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5045143578
+                  },
+                  {
+                    "name": "Dark.S02E03.Ghosts.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5164407370
+                  },
+                  {
+                    "name": "Dark.S02E04.the.Travelers.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5518703678
+                  },
+                  {
+                    "name": "Dark.S02E05.Lost.and.Found.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5011015058
+                  },
+                  {
+                    "name": "Dark.S02E06.an.Endless.Cycle.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5003371933
+                  },
+                  {
+                    "name": "Dark.S02E07.the.White.Devil.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5357459827
+                  },
+                  {
+                    "name": "Dark.S02E08.Endings.and.Beginnings.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5291861623
+                  },
+                  {
+                    "name": "RARBG.txt",
+                    "type": "file",
+                    "size": 31
+                  }
+                ]
+              },
+              {
+                "name": "Dark.S03.GERMAN.2160p.NF.WEB-DL.x265.10bit.SDR.DDP5.1-S0NiC[guiqing]",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "Dark.S03E01.Deja.Vu.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5372834372
+                  },
+                  {
+                    "name": "Dark.S03E02.the.Survivors.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5296618058
+                  },
+                  {
+                    "name": "Dark.S03E03.Adam.and.Eva.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 4929463970
+                  },
+                  {
+                    "name": "Dark.S03E04.the.Origin.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5757668323
+                  },
+                  {
+                    "name": "Dark.S03E05.Life.and.Death.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5676971335
+                  },
+                  {
+                    "name": "Dark.S03E06.Light.and.Shadow.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5135401929
+                  },
+                  {
+                    "name": "Dark.S03E07.Between.the.Time.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 5901613037
+                  },
+                  {
+                    "name": "Dark.S03E08.the.Paradise.2160p.NF.WEB-DL.DDP.5.1.HEVC-S0NiC.mkv",
+                    "type": "file",
+                    "size": 6446841612
+                  },
+                  {
+                    "name": "RARBG.txt",
+                    "type": "file",
+                    "size": 31
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "13816938024a447ebb2b81c31f93ba09",
+      "dbTitle": "洛杉矶劫案",
+      "url": "https://pan.baidu.com/s/1vPA7jhwhqdV41N5DYLRP5A",
+      "extractCode": "0801",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "99.9大电影",
+      "fileCount": 2,
+      "totalSize": 3270265239,
+      "truncated": false,
+      "elapsedMs": 4077,
+      "treeDepth": 3,
+      "treeNodeCount": 3,
+      "tree": {
+        "name": "99.9大电影",
+        "type": "dir",
+        "children": [
+          {
+            "name": "99.9大电影",
+            "type": "dir",
+            "children": [
+              {
+                "name": "【人人電影网：www.rrdyw.net】.mp4",
+                "type": "file",
+                "size": 3270265239
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "328622196709476db3a25f1a5626c581",
+      "dbTitle": "纸牌屋",
+      "url": "https://pan.baidu.com/s/1H0KeEd2s_xR7hKanbToYXg",
+      "extractCode": "kmmf",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "Z-纸牌屋1-6季（1080P）",
+      "fileCount": 79,
+      "totalSize": 89109660999,
+      "truncated": false,
+      "elapsedMs": 10877,
+      "treeDepth": 4,
+      "treeNodeCount": 80,
+      "tree": {
+        "name": "Z-纸牌屋1-6季（1080P）",
+        "type": "dir",
+        "children": [
+          {
+            "name": "Z-纸牌屋1-6季（1080P）",
+            "type": "dir",
+            "children": [
+              {
+                "name": "SE01",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.01.mkv",
+                    "type": "file",
+                    "size": 1380015405
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.02.mkv",
+                    "type": "file",
+                    "size": 1198530334
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.03.mkv",
+                    "type": "file",
+                    "size": 1241580053
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.04(1).mkv",
+                    "type": "file",
+                    "size": 1181725429
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.05.mkv",
+                    "type": "file",
+                    "size": 1272437089
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.06.mkv",
+                    "type": "file",
+                    "size": 1217379022
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.07(1).mkv",
+                    "type": "file",
+                    "size": 1304774701
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.08(1).mkv",
+                    "type": "file",
+                    "size": 1138746481
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.09.mkv",
+                    "type": "file",
+                    "size": 1247862678
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.10.mkv",
+                    "type": "file",
+                    "size": 1273350069
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.11(1).mkv",
+                    "type": "file",
+                    "size": 1320074253
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.12.mkv",
+                    "type": "file",
+                    "size": 1292939552
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE01.13.mkv",
+                    "type": "file",
+                    "size": 1202126288
+                  }
+                ]
+              },
+              {
+                "name": "SE02",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.01.mkv",
+                    "type": "file",
+                    "size": 1221409633
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.02.mkv",
+                    "type": "file",
+                    "size": 1200591725
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.03.mkv",
+                    "type": "file",
+                    "size": 1254198465
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.04.mkv",
+                    "type": "file",
+                    "size": 1172173583
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.05.mkv",
+                    "type": "file",
+                    "size": 1208395686
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.06(1).mkv",
+                    "type": "file",
+                    "size": 1267908014
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.07.mkv",
+                    "type": "file",
+                    "size": 1178393107
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.08.mkv",
+                    "type": "file",
+                    "size": 1162742492
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.09.mkv",
+                    "type": "file",
+                    "size": 1207938567
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.10.mkv",
+                    "type": "file",
+                    "size": 1246014435
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.11.mkv",
+                    "type": "file",
+                    "size": 1315450599
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.12.mkv",
+                    "type": "file",
+                    "size": 1159737972
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE02.13.mkv",
+                    "type": "file",
+                    "size": 1470274846
+                  }
+                ]
+              },
+              {
+                "name": "SE03",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.01.mkv",
+                    "type": "file",
+                    "size": 1436293388
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.02.mkv",
+                    "type": "file",
+                    "size": 1332285837
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.03.mkv",
+                    "type": "file",
+                    "size": 1314833268
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.04.mkv",
+                    "type": "file",
+                    "size": 1147175832
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.05.mkv",
+                    "type": "file",
+                    "size": 1276086194
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.06.mkv",
+                    "type": "file",
+                    "size": 1323904990
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.07.mkv",
+                    "type": "file",
+                    "size": 1292384921
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.08.mkv",
+                    "type": "file",
+                    "size": 1075307035
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.09.mkv",
+                    "type": "file",
+                    "size": 1255339687
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.10.mkv",
+                    "type": "file",
+                    "size": 1391407621
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.11.mkv",
+                    "type": "file",
+                    "size": 1291977994
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.12.mkv",
+                    "type": "file",
+                    "size": 1205869484
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE03.13.mkv",
+                    "type": "file",
+                    "size": 1411423732
+                  }
+                ]
+              },
+              {
+                "name": "SE04",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.02.mkv",
+                    "type": "file",
+                    "size": 994260609
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.03.mkv",
+                    "type": "file",
+                    "size": 1303456375
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.04.mkv",
+                    "type": "file",
+                    "size": 1029211320
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.05.mkv",
+                    "type": "file",
+                    "size": 1139278097
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.06.mkv",
+                    "type": "file",
+                    "size": 1165747523
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.07.mkv",
+                    "type": "file",
+                    "size": 1252634282
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.08(1).mkv",
+                    "type": "file",
+                    "size": 1120668365
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.09.mkv",
+                    "type": "file",
+                    "size": 1092286686
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.10.mkv",
+                    "type": "file",
+                    "size": 1386763842
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.11.mkv",
+                    "type": "file",
+                    "size": 1241075605
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.12.mkv",
+                    "type": "file",
+                    "size": 1112712784
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE04.13.mkv",
+                    "type": "file",
+                    "size": 1314751854
+                  }
+                ]
+              },
+              {
+                "name": "SE05",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.01.mkv",
+                    "type": "file",
+                    "size": 1369717692
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.02.mkv",
+                    "type": "file",
+                    "size": 1299090371
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.03.mkv",
+                    "type": "file",
+                    "size": 1304791797
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.04.mkv",
+                    "type": "file",
+                    "size": 1110724510
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.05.mkv",
+                    "type": "file",
+                    "size": 1274838639
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.06.mkv",
+                    "type": "file",
+                    "size": 1363419334
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.07.mkv",
+                    "type": "file",
+                    "size": 1211398847
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.08.mkv",
+                    "type": "file",
+                    "size": 1125249411
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.09.mkv",
+                    "type": "file",
+                    "size": 1350147292
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.10.mkv",
+                    "type": "file",
+                    "size": 1399803987
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.12.mkv",
+                    "type": "file",
+                    "size": 1345908098
+                  },
+                  {
+                    "name": "纸牌屋.H265.1080P.SE05.13.mkv",
+                    "type": "file",
+                    "size": 1391295663
+                  }
+                ]
+              },
+              {
+                "name": "SES6",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "S06E01.mp4",
+                    "type": "file",
+                    "size": 1238580762
+                  },
+                  {
+                    "name": "S06E02.mp4",
+                    "type": "file",
+                    "size": 1243470813
+                  },
+                  {
+                    "name": "S06E03.mp4",
+                    "type": "file",
+                    "size": 1242090132
+                  },
+                  {
+                    "name": "S06E04.mp4",
+                    "type": "file",
+                    "size": 1243280388
+                  },
+                  {
+                    "name": "S06E05.mp4",
+                    "type": "file",
+                    "size": 1382942346
+                  },
+                  {
+                    "name": "S06E06.mp4",
+                    "type": "file",
+                    "size": 1330641391
+                  },
+                  {
+                    "name": "S06E07.mp4",
+                    "type": "file",
+                    "size": 1339853099
+                  },
+                  {
+                    "name": "S06E08.mp4",
+                    "type": "file",
+                    "size": 1298508624
+                  }
+                ]
+              },
+              {
+                "name": "更多免费资源+V：ayu5201818",
+                "type": "dir",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "d31d2b1f7f7946218c9badcb9c0c990f",
+      "dbTitle": "小黄人与大怪兽",
+      "url": "https://pan.baidu.com/s/1SOjrjBuHt1EUMFD_y3Ax0Q",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供）",
+      "probedTitle": null,
+      "fileCount": null,
+      "totalSize": null,
+      "truncated": false,
+      "elapsedMs": 1428,
+      "treeDepth": 0,
+      "treeNodeCount": 0,
+      "tree": null
+    },
+    {
+      "id": "14b4c3f7a2dd4e849aa379ddf7098290",
+      "dbTitle": "纸钞屋(韩版) 第2季",
+      "url": "https://pan.baidu.com/s/14ExM3h-qxXyssHChdjtcIg",
+      "extractCode": "1234",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "纸钞屋(韩版) 第二季",
+      "fileCount": 13,
+      "totalSize": 17637253061,
+      "truncated": false,
+      "elapsedMs": 4254,
+      "treeDepth": 3,
+      "treeNodeCount": 14,
+      "tree": {
+        "name": "纸钞屋(韩版) 第二季",
+        "type": "dir",
+        "children": [
+          {
+            "name": "纸钞屋(韩版) 第二季",
+            "type": "dir",
+            "children": [
+              {
+                "name": "01.mp4",
+                "type": "file",
+                "size": 1828751050
+              },
+              {
+                "name": "02.mp4",
+                "type": "file",
+                "size": 1727792884
+              },
+              {
+                "name": "03.mp4",
+                "type": "file",
+                "size": 1580366040
+              },
+              {
+                "name": "04.mp4",
+                "type": "file",
+                "size": 1649578370
+              },
+              {
+                "name": "05.mp4",
+                "type": "file",
+                "size": 1489140203
+              },
+              {
+                "name": "06.mp4",
+                "type": "file",
+                "size": 1481350454
+              },
+              {
+                "name": "07.mp4",
+                "type": "file",
+                "size": 1319002239
+              },
+              {
+                "name": "08.mp4",
+                "type": "file",
+                "size": 1262995033
+              },
+              {
+                "name": "09.mp4",
+                "type": "file",
+                "size": 1260946183
+              },
+              {
+                "name": "10.mp4",
+                "type": "file",
+                "size": 1309322277
+              },
+              {
+                "name": "11.mp4",
+                "type": "file",
+                "size": 1280796841
+              },
+              {
+                "name": "12.mp4",
+                "type": "file",
+                "size": 1447211487
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "44f6a1ff25cf436295378cf98ddce33f",
+      "dbTitle": "纸钞屋(韩版)",
+      "url": "https://pan.baidu.com/s/13GAa9mMK34VsHtLrCJjHUg",
+      "extractCode": "sasx",
+      "linkStatus": 1,
+      "reason": "百度分享页可达（title 已提取，页面缺 shareid/uk 未建树）",
+      "probedTitle": "百度 -分享文件",
+      "fileCount": null,
+      "totalSize": null,
+      "truncated": false,
+      "elapsedMs": 5456,
+      "treeDepth": 0,
+      "treeNodeCount": 0,
+      "tree": null
+    },
+    {
+      "id": "bb17fcf0d1264edea64b1c7e0c846722",
+      "dbTitle": "好东西",
+      "url": "https://pan.baidu.com/s/1ch6CeLqe-xrEUzI04xasiQ",
+      "extractCode": "44tp",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "好#dong西 (2024)",
+      "fileCount": 3,
+      "totalSize": 26080775433,
+      "truncated": false,
+      "elapsedMs": 3623,
+      "treeDepth": 3,
+      "treeNodeCount": 4,
+      "tree": {
+        "name": "好#dong西 (2024)",
+        "type": "dir",
+        "children": [
+          {
+            "name": "好#dong西 (2024)",
+            "type": "dir",
+            "children": [
+              {
+                "name": "2024.2160p.60fps.HQ.WEB-DL.H265.10bit.DTS5.1.mkv",
+                "type": "file",
+                "size": 22333784945
+              },
+              {
+                "name": "Her.Story.2024.2160p.WEB-DL.DDP5.1.H265-ParkHD.mkv",
+                "type": "file",
+                "size": 3746990488
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b7638877db0647308ca6a4adfcec297e",
+      "dbTitle": "绝命毒师",
+      "url": "https://pan.baidu.com/s/1dfFI7x-O85OYK8mRwJmGHw",
+      "extractCode": "f444",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "J-绝命毒师电影版【1080P】",
+      "fileCount": 2,
+      "totalSize": 2450442567,
+      "truncated": false,
+      "elapsedMs": 3877,
+      "treeDepth": 3,
+      "treeNodeCount": 3,
+      "tree": {
+        "name": "J-绝命毒师电影版【1080P】",
+        "type": "dir",
+        "children": [
+          {
+            "name": "J-绝命毒师电影版【1080P】",
+            "type": "dir",
+            "children": [
+              {
+                "name": "绝命毒师：续命之徒].mp4",
+                "type": "file",
+                "size": 2450442567
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "6fedcfc3332647b3ab28c86afd434b26",
+      "dbTitle": "曼达洛人",
+      "url": "https://pan.baidu.com/s/17v_IP43oYIzByLSrLSMZxA",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供）",
+      "probedTitle": null,
+      "fileCount": null,
+      "totalSize": null,
+      "truncated": false,
+      "elapsedMs": 1089,
+      "treeDepth": 0,
+      "treeNodeCount": 0,
+      "tree": null
+    },
+    {
+      "id": "893c80bc0142485babc65c518ee3000d",
+      "dbTitle": "浴血黑帮",
+      "url": "https://pan.baidu.com/s/1FKYtQSMs8GE5SvLhYJcLEw",
+      "extractCode": "vd4w",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "浴y血x黑h帮b电d影y版",
+      "fileCount": 3,
+      "totalSize": 31676355,
+      "truncated": false,
+      "elapsedMs": 3611,
+      "treeDepth": 3,
+      "treeNodeCount": 4,
+      "tree": {
+        "name": "浴y血x黑h帮b电d影y版",
+        "type": "dir",
+        "children": [
+          {
+            "name": "浴y血x黑h帮b电d影y版",
+            "type": "dir",
+            "children": [
+              {
+                "name": "Shadow.2025.BluRay.x265.4a2e.mp4",
+                "type": "file",
+                "size": 31676355
+              },
+              {
+                "name": "影视内容敏感，先保存再下载手机观看，否则无法观看完整版.txt",
+                "type": "file"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "670011a24c114772855772b3d109fe9c",
+      "dbTitle": "法医秦明",
+      "url": "https://pan.baidu.com/s/1TUv5uFGgu4CGRqiaJRMpqA",
+      "extractCode": "6666",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "法医##秦明 全5部",
+      "fileCount": 134,
+      "totalSize": 114687509088,
+      "truncated": false,
+      "elapsedMs": 9302,
+      "treeDepth": 4,
+      "treeNodeCount": 135,
+      "tree": {
+        "name": "法医##秦明 全5部",
+        "type": "dir",
+        "children": [
+          {
+            "name": "法医##秦明 全5部",
+            "type": "dir",
+            "children": [
+              {
+                "name": "01.法医秦明1（2016）",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "01.mp4",
+                    "type": "file",
+                    "size": 251243187
+                  },
+                  {
+                    "name": "02.mp4",
+                    "type": "file",
+                    "size": 246833430
+                  },
+                  {
+                    "name": "03.mp4",
+                    "type": "file",
+                    "size": 228665380
+                  },
+                  {
+                    "name": "04.mp4",
+                    "type": "file",
+                    "size": 230370828
+                  },
+                  {
+                    "name": "05.mp4",
+                    "type": "file",
+                    "size": 245531301
+                  },
+                  {
+                    "name": "06.mp4",
+                    "type": "file",
+                    "size": 238818746
+                  },
+                  {
+                    "name": "07.mp4",
+                    "type": "file",
+                    "size": 238994947
+                  },
+                  {
+                    "name": "08.mp4",
+                    "type": "file",
+                    "size": 287298409
+                  },
+                  {
+                    "name": "09.mp4",
+                    "type": "file",
+                    "size": 263333120
+                  },
+                  {
+                    "name": "10.mp4",
+                    "type": "file",
+                    "size": 308335726
+                  },
+                  {
+                    "name": "11.mp4",
+                    "type": "file",
+                    "size": 258174240
+                  },
+                  {
+                    "name": "12.mp4",
+                    "type": "file",
+                    "size": 245462236
+                  },
+                  {
+                    "name": "13.mp4",
+                    "type": "file",
+                    "size": 234323817
+                  },
+                  {
+                    "name": "14.mp4",
+                    "type": "file",
+                    "size": 215636770
+                  },
+                  {
+                    "name": "15.mp4",
+                    "type": "file",
+                    "size": 204578262
+                  },
+                  {
+                    "name": "16.mp4",
+                    "type": "file",
+                    "size": 202861902
+                  },
+                  {
+                    "name": "17.mp4",
+                    "type": "file",
+                    "size": 143300123
+                  },
+                  {
+                    "name": "18.mp4",
+                    "type": "file",
+                    "size": 164506319
+                  },
+                  {
+                    "name": "19.mp4",
+                    "type": "file",
+                    "size": 168805172
+                  },
+                  {
+                    "name": "20.mp4",
+                    "type": "file",
+                    "size": 216606443
+                  }
+                ]
+              },
+              {
+                "name": "02.法医秦明2：清道夫（2018）",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "01.mp4",
+                    "type": "file",
+                    "size": 1253553307
+                  },
+                  {
+                    "name": "02.mp4",
+                    "type": "file",
+                    "size": 1179348343
+                  },
+                  {
+                    "name": "03.mp4",
+                    "type": "file",
+                    "size": 1143105965
+                  },
+                  {
+                    "name": "04.mp4",
+                    "type": "file",
+                    "size": 1264724044
+                  },
+                  {
+                    "name": "05.mp4",
+                    "type": "file",
+                    "size": 1156942170
+                  },
+                  {
+                    "name": "06.mp4",
+                    "type": "file",
+                    "size": 1123799433
+                  },
+                  {
+                    "name": "07.mp4",
+                    "type": "file",
+                    "size": 1581167077
+                  },
+                  {
+                    "name": "08.mp4",
+                    "type": "file",
+                    "size": 1499609858
+                  },
+                  {
+                    "name": "09.mp4",
+                    "type": "file",
+                    "size": 1284526609
+                  },
+                  {
+                    "name": "10.mp4",
+                    "type": "file",
+                    "size": 679650587
+                  },
+                  {
+                    "name": "11.mp4",
+                    "type": "file",
+                    "size": 1206059057
+                  },
+                  {
+                    "name": "12.mp4",
+                    "type": "file",
+                    "size": 1088117152
+                  },
+                  {
+                    "name": "13.mp4",
+                    "type": "file",
+                    "size": 1358542683
+                  },
+                  {
+                    "name": "14.mp4",
+                    "type": "file",
+                    "size": 1331792668
+                  },
+                  {
+                    "name": "15.mp4",
+                    "type": "file",
+                    "size": 1254360015
+                  },
+                  {
+                    "name": "16.mp4",
+                    "type": "file",
+                    "size": 1247206844
+                  },
+                  {
+                    "name": "17.mp4",
+                    "type": "file",
+                    "size": 1218118730
+                  },
+                  {
+                    "name": "18.mp4",
+                    "type": "file",
+                    "size": 1252314169
+                  },
+                  {
+                    "name": "19.mp4",
+                    "type": "file",
+                    "size": 1040430160
+                  },
+                  {
+                    "name": "20.mp4",
+                    "type": "file",
+                    "size": 932585715
+                  }
+                ]
+              },
+              {
+                "name": "03.法医秦明之幸存者（2018)",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "01.mp4",
+                    "type": "file",
+                    "size": 1238064248
+                  },
+                  {
+                    "name": "02.mp4",
+                    "type": "file",
+                    "size": 1205340010
+                  },
+                  {
+                    "name": "03.mp4",
+                    "type": "file",
+                    "size": 1208331578
+                  },
+                  {
+                    "name": "04.mp4",
+                    "type": "file",
+                    "size": 1078995635
+                  },
+                  {
+                    "name": "05.mp4",
+                    "type": "file",
+                    "size": 1028548383
+                  },
+                  {
+                    "name": "06.mp4",
+                    "type": "file",
+                    "size": 1059623056
+                  },
+                  {
+                    "name": "07.mp4",
+                    "type": "file",
+                    "size": 1303580957
+                  },
+                  {
+                    "name": "08.mp4",
+                    "type": "file",
+                    "size": 1121701210
+                  },
+                  {
+                    "name": "09.mp4",
+                    "type": "file",
+                    "size": 1106159895
+                  },
+                  {
+                    "name": "10.mp4",
+                    "type": "file",
+                    "size": 1137642619
+                  },
+                  {
+                    "name": "11.mp4",
+                    "type": "file",
+                    "size": 1139673662
+                  },
+                  {
+                    "name": "12.mp4",
+                    "type": "file",
+                    "size": 1121560415
+                  },
+                  {
+                    "name": "13.mp4",
+                    "type": "file",
+                    "size": 1137317964
+                  },
+                  {
+                    "name": "14.mp4",
+                    "type": "file",
+                    "size": 1201699041
+                  },
+                  {
+                    "name": "15.mp4",
+                    "type": "file",
+                    "size": 1190408968
+                  },
+                  {
+                    "name": "16.mp4",
+                    "type": "file",
+                    "size": 1193957116
+                  },
+                  {
+                    "name": "17.mp4",
+                    "type": "file",
+                    "size": 1066723572
+                  },
+                  {
+                    "name": "18.mp4",
+                    "type": "file",
+                    "size": 1177921686
+                  },
+                  {
+                    "name": "19.mp4",
+                    "type": "file",
+                    "size": 240687946
+                  },
+                  {
+                    "name": "20.mp4",
+                    "type": "file",
+                    "size": 1099189488
+                  },
+                  {
+                    "name": "21.mp4",
+                    "type": "file",
+                    "size": 240489295
+                  },
+                  {
+                    "name": "22.mp4",
+                    "type": "file",
+                    "size": 1102932735
+                  },
+                  {
+                    "name": "23.mp4",
+                    "type": "file",
+                    "size": 226515091
+                  },
+                  {
+                    "name": "24.mp4",
+                    "type": "file",
+                    "size": 951909520
+                  },
+                  {
+                    "name": "25.mp4",
+                    "type": "file",
+                    "size": 966823175
+                  },
+                  {
+                    "name": "26.mp4",
+                    "type": "file",
+                    "size": 1153460434
+                  },
+                  {
+                    "name": "27.mp4",
+                    "type": "file",
+                    "size": 1277855442
+                  },
+                  {
+                    "name": "28.mp4",
+                    "type": "file",
+                    "size": 1174934790
+                  },
+                  {
+                    "name": "29.mp4",
+                    "type": "file",
+                    "size": 832703200
+                  },
+                  {
+                    "name": "30.mp4",
+                    "type": "file",
+                    "size": 729532940
+                  }
+                ]
+              },
+              {
+                "name": "04.法医秦之无声的证词（2021）",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "01.mp4",
+                    "type": "file",
+                    "size": 610847524
+                  },
+                  {
+                    "name": "02.mp4",
+                    "type": "file",
+                    "size": 666180763
+                  },
+                  {
+                    "name": "03.mp4",
+                    "type": "file",
+                    "size": 531334384
+                  },
+                  {
+                    "name": "04.mp4",
+                    "type": "file",
+                    "size": 568235772
+                  },
+                  {
+                    "name": "05.mp4",
+                    "type": "file",
+                    "size": 602464541
+                  },
+                  {
+                    "name": "06.mp4",
+                    "type": "file",
+                    "size": 598954689
+                  },
+                  {
+                    "name": "07.mp4",
+                    "type": "file",
+                    "size": 577080501
+                  },
+                  {
+                    "name": "08.mp4",
+                    "type": "file",
+                    "size": 573632909
+                  },
+                  {
+                    "name": "09.mp4",
+                    "type": "file",
+                    "size": 623163376
+                  },
+                  {
+                    "name": "10.mp4",
+                    "type": "file",
+                    "size": 525856445
+                  },
+                  {
+                    "name": "11.mp4",
+                    "type": "file",
+                    "size": 288151054
+                  },
+                  {
+                    "name": "12.mp4",
+                    "type": "file",
+                    "size": 410405396
+                  },
+                  {
+                    "name": "13.mp4",
+                    "type": "file",
+                    "size": 651022190
+                  },
+                  {
+                    "name": "14.mp4",
+                    "type": "file",
+                    "size": 644028891
+                  },
+                  {
+                    "name": "15.mp4",
+                    "type": "file",
+                    "size": 652924233
+                  },
+                  {
+                    "name": "16.mp4",
+                    "type": "file",
+                    "size": 666004495
+                  },
+                  {
+                    "name": "17.mp4",
+                    "type": "file",
+                    "size": 672326629
+                  },
+                  {
+                    "name": "18.mp4",
+                    "type": "file",
+                    "size": 711103624
+                  },
+                  {
+                    "name": "19.mp4",
+                    "type": "file",
+                    "size": 679208287
+                  },
+                  {
+                    "name": "20.mp4",
+                    "type": "file",
+                    "size": 678016150
+                  },
+                  {
+                    "name": "21.mp4",
+                    "type": "file",
+                    "size": 717207865
+                  },
+                  {
+                    "name": "22.mp4",
+                    "type": "file",
+                    "size": 738942430
+                  },
+                  {
+                    "name": "23.mp4",
+                    "type": "file",
+                    "size": 365026363
+                  },
+                  {
+                    "name": "24.mp4",
+                    "type": "file",
+                    "size": 382023006
+                  },
+                  {
+                    "name": "25.mp4",
+                    "type": "file",
+                    "size": 401421525
+                  },
+                  {
+                    "name": "26.mp4",
+                    "type": "file",
+                    "size": 368356530
+                  },
+                  {
+                    "name": "27.mp4",
+                    "type": "file",
+                    "size": 371048506
+                  },
+                  {
+                    "name": "28.mp4",
+                    "type": "file",
+                    "size": 312321237
+                  },
+                  {
+                    "name": "29.mp4",
+                    "type": "file",
+                    "size": 311914545
+                  },
+                  {
+                    "name": "30.mp4",
+                    "type": "file",
+                    "size": 412135951
+                  }
+                ]
+              },
+              {
+                "name": "05.法医秦明之读心者（2022）",
+                "type": "dir",
+                "children": [
+                  {
+                    "name": "01.mp4",
+                    "type": "file",
+                    "size": 1424757240
+                  },
+                  {
+                    "name": "02.mp4",
+                    "type": "file",
+                    "size": 1560765903
+                  },
+                  {
+                    "name": "03.mp4",
+                    "type": "file",
+                    "size": 1579312664
+                  },
+                  {
+                    "name": "04.mp4",
+                    "type": "file",
+                    "size": 1662341323
+                  },
+                  {
+                    "name": "05.mp4",
+                    "type": "file",
+                    "size": 1451102565
+                  },
+                  {
+                    "name": "06.mp4",
+                    "type": "file",
+                    "size": 1469273495
+                  },
+                  {
+                    "name": "07.mp4",
+                    "type": "file",
+                    "size": 1257604283
+                  },
+                  {
+                    "name": "08.mp4",
+                    "type": "file",
+                    "size": 1504423049
+                  },
+                  {
+                    "name": "09.mp4",
+                    "type": "file",
+                    "size": 1505282184
+                  },
+                  {
+                    "name": "10.mp4",
+                    "type": "file",
+                    "size": 1259309021
+                  },
+                  {
+                    "name": "11.mp4",
+                    "type": "file",
+                    "size": 1284312112
+                  },
+                  {
+                    "name": "12.mp4",
+                    "type": "file",
+                    "size": 1530736730
+                  },
+                  {
+                    "name": "13.mp4",
+                    "type": "file",
+                    "size": 1407211494
+                  },
+                  {
+                    "name": "14.mp4",
+                    "type": "file",
+                    "size": 1166918121
+                  },
+                  {
+                    "name": "15.mp4",
+                    "type": "file",
+                    "size": 1720575364
+                  },
+                  {
+                    "name": "16.mp4",
+                    "type": "file",
+                    "size": 1335982693
+                  },
+                  {
+                    "name": "17.mp4",
+                    "type": "file",
+                    "size": 1339665375
+                  },
+                  {
+                    "name": "18.mp4",
+                    "type": "file",
+                    "size": 1427969363
+                  },
+                  {
+                    "name": "19.mp4",
+                    "type": "file",
+                    "size": 1429648197
+                  },
+                  {
+                    "name": "20.mp4",
+                    "type": "file",
+                    "size": 1281184332
+                  },
+                  {
+                    "name": "21.mp4",
+                    "type": "file",
+                    "size": 1277270816
+                  },
+                  {
+                    "name": "22.mp4",
+                    "type": "file",
+                    "size": 1291081388
+                  },
+                  {
+                    "name": "23.mp4",
+                    "type": "file",
+                    "size": 1196914719
+                  },
+                  {
+                    "name": "24.mp4",
+                    "type": "file",
+                    "size": 1506246418
+                  },
+                  {
+                    "name": "25.mp4",
+                    "type": "file",
+                    "size": 1246799927
+                  },
+                  {
+                    "name": "26.mp4",
+                    "type": "file",
+                    "size": 1392036352
+                  },
+                  {
+                    "name": "27.mp4",
+                    "type": "file",
+                    "size": 1360732306
+                  },
+                  {
+                    "name": "28.mp4",
+                    "type": "file",
+                    "size": 1102792828
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "38f4520f2dc44868bac541bcd64d6cb7",
+      "dbTitle": "一战再战",
+      "url": "https://pan.baidu.com/s/19zjozW1ryAQMUNIswYc3Zg",
+      "extractCode": "dyyj",
+      "linkStatus": 1,
+      "reason": "百度分享递归建树成功",
+      "probedTitle": "—站再占 中字",
+      "fileCount": 3,
+      "totalSize": 29760390534,
+      "truncated": false,
+      "elapsedMs": 5776,
+      "treeDepth": 3,
+      "treeNodeCount": 4,
+      "tree": {
+        "name": "—站再占 中字",
+        "type": "dir",
+        "children": [
+          {
+            "name": "—站再占 中字",
+            "type": "dir",
+            "children": [
+              {
+                "name": "—站再占.4K.官方中英双字.O.B.A.A.2025.2160p.WEB-DL.DDP5.1.Atmos.H265.10bit-華堅馮力士.mkv",
+                "type": "file",
+                "size": 17907279530
+              },
+              {
+                "name": "—站再占.官方中英双字.O.B.A.A.2025.1080p.AMZN.WEB-DL.DDP5.1.H.264-華堅馮力士.mp4",
+                "type": "file",
+                "size": 11853111004
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
