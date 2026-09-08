@@ -302,36 +302,36 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ### 最常用 Skills
 
-| Skill | 触发场景 |
-|-------|---------|
-| `docs-convention` | 写/改 .docs/ 文档 |
-| `requirement-writing` | 写需求/PRD |
-| `requirement-review` | 审查需求 |
-| `implementation-guide` | 编码前强制流程 |
-| `vue-component-dev` | 创建/抽离 .tsx 组件 |
-| `style-writing` / `css-variable-reference` | 样式规范（含手绘涂鸦风） / 查 CSS 变量（含 `--doodle-*`） |
-| `use-search-table-modal` | 列表查询 + 弹层 |
-| `use-crud-form` | useCrud + SchemaForm + toolbar + 操作列 |
-| `backend-response-contract` | API 响应格式 |
-| `backend-dto-dev` | 后端 DTO 定义与验证 |
-| `backend-controller-dev` / `backend-service-dev` | 后端 Controller / Service |
-| `backend-swagger-doc` | Swagger 接口文档 |
-| `component-extract` | 决定是否抽公共组件 |
-| `package-development` | 建包/修改 @pkg |
-| `code-review-checklist` / `commit-message` | 提交前自检 / 生成 commit 信息 |
-| `bug-investigation` / `systematic-debugging` | 复杂 bug 调查 / 系统化调试 |
-| `ui-style-guide` | 板报/画报风格 UI 约束 |
-| `stylized-card-interaction` | 风格化卡片主题色、hover 背景、内容切换与过渡动画 |
-| `sql-optimizer` | MySQL 查询优化 |
-| `api-tester` | REST 端点测试 |
-| `monorepo-manager` | pnpm workspace 依赖管理 |
-| `security-audit` | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
-| `ide-compatibility` | AI 工具/平台问题 |
-| `temp-scripts` | 临时脚本存放规范（必须放 `.temp/` 目录） |
-| `ai-development-requirement` | AI 辅助需求开发 |
-| `component-development-guide` | 组件开发最佳实践 |
-| `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发） |
-| `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用） |
+| Skill | 触发场景                                                                                                                                          |
+|-------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `docs-convention` | 写/改 .docs/ 文档                                                                                                                                 |
+| `requirement-writing` | 写需求/PRD                                                                                                                                       |
+| `requirement-review` | 审查需求                                                                                                                                          |
+| `implementation-guide` | 编码前强制流程                                                                                                                                       |
+| `vue-component-dev` | 创建/抽离 .tsx 组件                                                                                                                                 |
+| `style-writing` / `css-variable-reference` | 样式规范（含手绘涂鸦风） / 查 CSS 变量（含 `--doodle-*`）                                                                                                       |
+| `use-search-table-modal` | 列表查询 + 弹层                                                                                                                                     |
+| `use-crud-form` | useCrud + SchemaForm + toolbar + 操作列                                                                                                          |
+| `backend-response-contract` | API 响应格式                                                                                                                                      |
+| `backend-dto-dev` | 后端 DTO 定义与验证                                                                                                                                  |
+| `backend-controller-dev` / `backend-service-dev` | 后端 Controller / Service                                                                                                                       |
+| `backend-swagger-doc` | Swagger 接口文档                                                                                                                                  |
+| `component-extract` | 决定是否抽公共组件                                                                                                                                     |
+| `package-development` | 建包/修改 @pkg                                                                                                                                    |
+| `code-review-checklist` / `commit-message` | 提交前自检 / 生成 commit 信息                                                                                                                          |
+| `bug-investigation` / `systematic-debugging` | 复杂 bug 调查 / 系统化调试                                                                                                                             |
+| `ui-style-guide` | 板报/画报风格 UI 约束                                                                                                                                 |
+| `stylized-card-interaction` | 风格化卡片主题色、hover 背景、内容切换与过渡动画                                                                                                                   |
+| `sql-optimizer` | MySQL 查询优化                                                                                                                                    |
+| `api-tester` | REST 端点测试                                                                                                                                     |
+| `monorepo-manager` | pnpm workspace 依赖管理                                                                                                                           |
+| `security-audit` | 代码安全扫描、OWASP 审查、依赖 CVE 检查                                                                                                                     |
+| `ide-compatibility` | AI 工具/平台问题                                                                                                                                    |
+| `temp-scripts` | 临时脚本存放规范（必须放 `.temp/<脚本语义化名称>` 目录下,且也是要提交的,每个脚本单独的目录下要写readme.md,说清楚该脚本是干什么的,且要根据代码实时更新）                                                      |
+| `ai-development-requirement` | AI 辅助需求开发                                                                                                                                     |
+| `component-development-guide` | 组件开发最佳实践                                                                                                                                      |
+| `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发）                                                                                                              |
+| `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用）                                                                                                     |
 | BMAD 系列（`.claude/skills/bmad-*`，29 个） | BMAD-METHOD v6.12.0 多 agent 协作框架（brainstorming/PRD/arch/sprint/build 等），入口 `bmad-help`。**与本项目开发 skill 并存，互不替代**——开发规范走本项目 `skills/`，方法论走 BMAD |
 
 ---
