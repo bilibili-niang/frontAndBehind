@@ -22,17 +22,15 @@ import { PAN_CRAWL_MAX_PAGE_LIMIT } from '@/service/PanCrawl/constants'
 export const CreateTaskReq = z.object({
   mode: z.enum(['auto', 'manual']).describe('爬取模式：auto=自动获取关键词，manual=手动指定关键词'),
   keywords: z.array(z.string()).optional().describe('关键词列表（manual 模式必填，多个关键词用数组传入）'),
-  keywordLimit: z.coerce.number().int().min(1).optional().describe('关键词数量上限（auto 模式生效）'),
-  pageLimit: z.coerce.number().int().min(1).max(PAN_CRAWL_MAX_PAGE_LIMIT).optional().describe(`每个关键词的最大爬取页数（1~${PAN_CRAWL_MAX_PAGE_LIMIT}）`),
-  enableAutoKeyword: z.boolean().optional().describe('是否启用自动关键词扩展（auto 模式生效）'),
+  pageLimit: z.coerce.number().int().min(1).max(PAN_CRAWL_MAX_PAGE_LIMIT).optional().describe(`每个关键词的最大爬取页数（1~${PAN_CRAWL_MAX_PAGE_LIMIT}，不传默认 20）`),
   searchSuffix: z.string().optional().describe('搜索后缀，追加到每个关键词之后（如 "4K 夸克网盘 百度网盘"）'),
   remark: z.string().max(200).optional().describe('任务备注'),
-  providerId: z.string().optional().describe('指定搜索提供者 ID（auto/manual 均可）'),
   // 2026-08-28 step1：auto 模式扩展配置
   keywordSources: z.array(z.enum(['douban', 'maoyan'])).optional().describe('关键词来源（默认 ["douban","maoyan"]）'),
   doubanTags: z.array(z.enum(['热门', '高分', '电视剧', '综艺'])).optional().describe('豆瓣标签轮换池（默认 ["热门"]）'),
-  cooldownDays: z.coerce.number().int().min(0).max(90).optional().describe('冷却天数：排除最近 N 天已用关键词（默认 7，0=关闭）'),
-  autoImport: z.boolean().optional().default(true).describe('是否自动导入（当前纯爬取管线始终直接入库）'),
+  // 2026-09-09 传参简化：keywordLimit/enableAutoKeyword/providerId/cooldownDays/autoImport 已从接口摘除——
+  // keywordLimit 写死 PAN_CRAWL_KEYWORD_LIMIT=20；cooldownDays 写死 PAN_CRAWL_COOLDOWN_DAYS=10；
+  // providerId 恒走默认 provider（cron_config.pan_crawl_default_provider，管理端可切）；爬取数据始终入库；enableAutoKeyword 本为零消费死参数
   categoryId: z.string().optional().describe('指定导入分类 ID')
 })
 

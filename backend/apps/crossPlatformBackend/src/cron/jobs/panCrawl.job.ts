@@ -13,17 +13,13 @@ import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import { PAN_CRAWL_MAX_PAGE_LIMIT } from '@/service/PanCrawl/constants'
-import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
+import { detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
 import type { KeywordSource, DoubanTag } from '@/service/PanCrawl/search/movieKeywordCollector'
 
 export interface PanCrawlConfig {
-  /** 关键词数量上限 */
-  keywordLimit: number
   /** 每个关键词的搜索页数 */
   pageLimit: number
-  /** 是否自动导入到 Share 表 */
-  autoImport: boolean
   /** 导入目标分类 ID（缺省取排序第一个分类） */
   categoryId?: string
   /** 搜索后缀（追加到每个关键词之后） */
@@ -32,8 +28,9 @@ export interface PanCrawlConfig {
   keywordSources?: KeywordSource[]
   /** 2026-08-28 step1：豆瓣标签轮换池（默认 ["热门"]） */
   doubanTags?: DoubanTag[]
-  /** 2026-08-28 step1：冷却天数（默认 7，0=关闭） */
-  cooldownDays?: number
+  // 2026-09-09 传参简化：keywordLimit/autoImport/cooldownDays 已从配置摘除——
+  // keywordLimit 写死 PAN_CRAWL_KEYWORD_LIMIT=20、cooldownDays 写死 PAN_CRAWL_COOLDOWN_DAYS=10、爬取数据始终入库；
+  // 历史 cron_config JSON 里的这三个键会被解构自然忽略，无需清洗
 }
 
 const POLL_INTERVAL_MS = 5 * 1000
@@ -50,17 +47,14 @@ export class PanCrawlJob extends BaseJob {
 
   async execute(config: PanCrawlConfig, context: JobContext): Promise<JobResult> {
     const {
-      keywordLimit = 20,
       pageLimit = 1,
-      autoImport = true,
       categoryId,
       searchSuffix,
       keywordSources,
-      doubanTags,
-      cooldownDays
+      doubanTags
     } = config || {}
 
-    detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport} keywordSources=${JSON.stringify(keywordSources)} doubanTags=${JSON.stringify(doubanTags)} cooldownDays=${cooldownDays}`)
+    detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: pageLimit=${pageLimit} keywordSources=${JSON.stringify(keywordSources)} doubanTags=${JSON.stringify(doubanTags)}`)
 
     // 1. 检查是否有正在运行的爬取任务（超 3 分钟无进度更新视为僵尸：标失败后继续执行新任务）
     const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
@@ -101,18 +95,15 @@ export class PanCrawlJob extends BaseJob {
       jobType: 'panCrawl',
       triggerType: context.triggerType,
       level: 'step',
-      message: `配置: keywordLimit=${keywordLimit}, pageLimit=${pageLimit}, autoImport=${autoImport}`
+      message: `配置: pageLimit=${pageLimit}`
     })
 
     const task = await panCrawlService.createTask('system', {
       mode: 'auto',
-      keywordLimit,
       pageLimit,
       searchSuffix,
       keywordSources,
       doubanTags,
-      cooldownDays,
-      autoImport,
       categoryId,
       remark: `定时任务触发（${context.triggerType}）`
     })
@@ -190,7 +181,6 @@ export class PanCrawlJob extends BaseJob {
   getConfigSchema(): ConfigSchema {
     return {
       fields: [
-        { key: 'keywordLimit', label: '关键词数量', type: 'number', default: 20, min: 1, max: 50, required: true },
         { key: 'pageLimit', label: '搜索页数', type: 'number', default: 1, min: 1, max: PAN_CRAWL_MAX_PAGE_LIMIT, required: true },
         {
           key: 'keywordSources',
@@ -218,10 +208,9 @@ export class PanCrawlJob extends BaseJob {
           ],
           placeholder: '每轮只取一个标签请求豆瓣，多标签顺序轮换'
         },
-        { key: 'cooldownDays', label: '冷却天数', type: 'number', default: 7, min: 0, max: 90, placeholder: '排除最近 N 天已用关键词，0=关闭' },
-        { key: 'autoImport', label: '自动导入到 Share 表', type: 'boolean', default: true },
         { key: 'categoryId', label: '导入分类 ID（留空取第一个分类）', type: 'string' },
         { key: 'searchSuffix', label: '搜索后缀', type: 'string', placeholder: '如：4K 夸克网盘 百度网盘 阿里云盘' }
+        // 2026-09-09 传参简化：keywordLimit（写死 20）/ autoImport（始终入库）/ cooldownDays（写死 10 天）已从配置表单摘除
       ]
     }
   }
