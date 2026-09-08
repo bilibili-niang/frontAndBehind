@@ -54,11 +54,17 @@ export function getMatchedPlatform(url: string): string | null {
   return null
 }
 
-const collectTextUrls = (text: string) => {
-  const urls: string[] = []
+/** 带原文位置的 URL 候选：index 供正文配对提码定位上下文窗 */
+interface TextUrlMatch {
+  value: string
+  index: number
+}
+
+const collectTextUrls = (text: string): TextUrlMatch[] => {
+  const urls: TextUrlMatch[] = []
   const matcher = new RegExp(PAN_URL.source, 'gi')
   let match: RegExpExecArray | null
-  while ((match = matcher.exec(text))) urls.push(match[0])
+  while ((match = matcher.exec(text))) urls.push({ value: match[0], index: match.index })
   return urls
 }
 
@@ -122,6 +128,49 @@ export const extractExtractCodeFromUrl = (value: string): string | null => {
   }
 }
 
+/** 正文配对提码窗半径：码与盘链分离书写（「链接：… 提取码：ab12」）的常见距离上限，与找回 demo 对齐 */
+const CODE_CONTEXT_RADIUS = 220
+
+/** 码在链接之前的得分惩罚：「提取码：xx 链接：…」是少数写法，与链接后等距时让位 */
+const CODE_BEFORE_PENALTY = 40
+/** 与盘链不同行的得分惩罚：行结构是码归属的最强信号，跨行码仅在同行无码时兜底 */
+const CODE_CROSS_LINE_PENALTY = 100
+
+/** 正文提码模式：中文写法（提取码/访问码/取件码/密码）+ query 写法（pwd=）；码为 4~8 位字母数字 */
+const BODY_CODE_PATTERNS: RegExp[] = [
+  /(?:提取码|访问码|取件码|密\s*码)[：:=\s]*([0-9a-zA-Z]{4,8})(?![0-9a-zA-Z])/gi,
+  /[?&]pwd=([0-9a-zA-Z]{4,8})(?![0-9a-zA-Z])/gi
+]
+
+/**
+ * 正文配对提码：在原文 text 中 URL 出现位置前后 220 字符窗内找提取码。
+ * 聚合页多资源混排时防串码，按得分取最优：
+ * 距离近者优先；同行码优先（跨行 +100）；码在链接后优先（码在前 +40，
+ * 「链接… 提取码：xx」是主流书写顺序）。仅用于 query 提码失败时的兜底；无命中返回 null
+ */
+export const extractCodeAroundIndex = (text: string, index: number, urlLength: number): string | null => {
+  const start = Math.max(0, index - CODE_CONTEXT_RADIUS)
+  const end = Math.min(text.length, index + urlLength + CODE_CONTEXT_RADIUS)
+  const window = text.slice(start, end)
+  const urlPos = index - start
+  const urlEndPos = urlPos + urlLength
+  let best: { code: string; score: number } | null = null
+  for (const pattern of BODY_CODE_PATTERNS) {
+    pattern.lastIndex = 0
+    let m: RegExpExecArray | null
+    while ((m = pattern.exec(window))) {
+      const codePos = m.index + m[0].indexOf(m[1])
+      const between = codePos < urlPos ? window.slice(codePos, urlPos) : window.slice(urlEndPos, codePos)
+      const distance = Math.abs(codePos - (codePos < urlPos ? urlPos : urlEndPos))
+      const score = distance
+        + (codePos < urlPos ? CODE_BEFORE_PENALTY : 0)
+        + (between.includes('\n') ? CODE_CROSS_LINE_PENALTY : 0)
+      if (!best || score < best.score) best = { code: m[1], score }
+    }
+  }
+  return best?.code ?? null
+}
+
 /**
  * 规范化网盘分享 URL：
  * 1. 去除尾部标点
@@ -156,10 +205,12 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
   const links: PanLinkCandidate[] = []
 
   for (const result of results) {
+    const titleSnippet = `${result.title} ${result.snippet}`
+    const pageHtml = result.pageHtml ?? ''
     const candidates = [
-      { value: result.url, source: 'search_url' as const },
-      ...collectTextUrls(`${result.title} ${result.snippet}`).map(value => ({ value, source: 'search_text' as const })),
-      ...collectTextUrls(result.pageHtml ?? '').map(value => ({ value, source: 'page_html' as const }))
+      { value: result.url, source: 'search_url' as const, text: null, index: 0, rawLength: 0 },
+      ...collectTextUrls(titleSnippet).map(c => ({ value: c.value, source: 'search_text' as const, text: titleSnippet, index: c.index, rawLength: c.value.length })),
+      ...collectTextUrls(pageHtml).map(c => ({ value: c.value, source: 'page_html' as const, text: pageHtml, index: c.index, rawLength: c.value.length }))
     ]
 
     for (const candidate of candidates) {
@@ -175,9 +226,15 @@ export const extractPanLinks = (results: SearchResult[]): PanLinkCandidate[] => 
       // （如 pwd=2036](https://pan.ba…）取首个合法段，取不到整条丢弃
       const rawCode = extractExtractCodeFromUrl(candidate.value)
       const validCode = rawCode?.match(/[a-zA-Z0-9]{4,8}/)?.[0] ?? null
+      // 正文配对兜底：仅百度（其余在爬平台免码或有独立取件机制），
+      // query 无码时在原文中就近找「提取码：xxxx」形态——2026-09-08 根因修复，
+      // 此前正文形态的码完全不解析，是存量 31 条百度缺码的主因
+      const bodyCode = !validCode && platform === 'BAIDU' && candidate.text
+        ? extractCodeAroundIndex(candidate.text, candidate.index, candidate.rawLength)
+        : null
       links.push({
         url: normalized,
-        extractCode: validCode,
+        extractCode: validCode ?? bodyCode,
         source: candidate.source,
         searchTitle: result.title
       })

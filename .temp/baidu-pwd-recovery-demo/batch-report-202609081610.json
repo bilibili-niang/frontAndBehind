@@ -1,0 +1,23 @@
+{
+  "startedAt": "2026-09-08T16:09:39.994Z",
+  "dryRun": true,
+  "rows": [
+    {
+      "id": "22a85a3bff004f6cbecb1061fc41e44f",
+      "url": "https://pan.baidu.com/s/1NimQYb08TqXWjgJqH3efWQ",
+      "title": "从零开始异世界生活",
+      "outcome": "no-index-page",
+      "candidates": [],
+      "queries": [
+        "从零开始异世界生活 百度网盘 提取码",
+        "https://pan.baidu.com/s/1NimQYb08TqXWjgJqH3efWQ"
+      ],
+      "hitPages": 0
+    }
+  ],
+  "totals": {
+    "targets": 1,
+    "no-index-page": 1
+  },
+  "finishedAt": "2026-09-08T16:10:09.586Z"
+}

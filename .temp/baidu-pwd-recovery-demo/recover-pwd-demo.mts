@@ -7,10 +7,10 @@
  * 用法：npx tsx .temp/baidu-pwd-recovery-demo/recover-pwd-demo.mts [盘链URL]
  *      不传 URL 时自动取库内最新一条（linkStatus=1 & 无码 & 百度）
  */
-const { default: dotenv } = await import('file:///Z:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
-const mysql = (await import('file:///Z:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
+const { default: dotenv } = await import('file:///R:/frontAndBehind/backend/node_modules/dotenv/lib/main.js')
+const mysql = (await import('file:///R:/frontAndBehind/backend/node_modules/mysql2/promise.js')).default
 
-dotenv.config({ path: 'Z:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
+dotenv.config({ path: 'R:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
 
 // ---------- 工具 ----------
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
