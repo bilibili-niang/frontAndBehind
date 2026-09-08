@@ -1366,7 +1366,7 @@
   {
     "id": "29d13c930bdc453089be14ad2ef8c306",
     "verdict": "clear",
-    "reason": "真身=The Last of Us Part II Remastered 是游戏，非影视；清",
+    "reason": "真身=The Last of Us Part II Remastered 是游戏，非影视；meta 1491661 怪异条目，清",
     "current": {
       "tmdbId": "1491661",
       "title": "Хоррор Дегуманизации The Last of Us Part II",
@@ -1571,8 +1571,8 @@
   },
   {
     "id": "83193e0e87094298942321c877d2a69d",
-    "verdict": "clear",
-    "reason": "meta=1228710 曼达洛人与古古 2026 电影版，但 title=曼达洛人 无 fileTree，疑与剧 82856 混淆；候选只有电影版，清",
+    "verdict": "keep",
+    "reason": "曼达洛人 title 无 fileTree，meta=1228710 曼达洛人与古古 电影版 2026，可能有意（电影版绑 meta）；type 应 tv 但内容保留待人工复核",
     "current": {
       "tmdbId": "1228710",
       "title": "星球大战：曼达洛人与古古",
