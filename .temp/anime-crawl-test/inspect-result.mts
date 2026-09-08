@@ -28,12 +28,12 @@ async function main() {
     database: process.env.DATABASE_NAME
   })
   const [shares] = await conn.query(
-    'SELECT id, title, source_type, platform, url_hash, task_id, created_at FROM share WHERE task_id = ? ORDER BY created_at DESC',
+    'SELECT id, title, sourceType, platform, urlHash, taskId, createdAt FROM share WHERE taskId = ? ORDER BY createdAt DESC',
     [TASK_ID]
   ) as any[]
-  console.log(`\n=== share 表（task_id 关联）共 ${(shares as any).length} 条 ===`)
+  console.log(`\n=== share 表（taskId 关联）共 ${(shares as any).length} 条 ===`)
   for (const s of shares as any[]) {
-    console.log(`- ${s.title} | platform=${s.platform} | sourceType=${s.source_type} | urlHash=${String(s.url_hash).slice(0, 16)}... | createdAt=${new Date(s.created_at).toLocaleString()}`)
+    console.log(`- ${s.title} | platform=${s.platform} | sourceType=${s.sourceType} | urlHash=${String(s.urlHash).slice(0, 16)}... | createdAt=${new Date(s.createdAt).toLocaleString()}`)
   }
   await conn.end()
 }
