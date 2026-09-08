@@ -4,10 +4,11 @@ import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
 import { LANDING_BRAND_NAME, NAV_CONFIG, navRoutePrefix, type NavItem } from '@/constants'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
+import { useLoginGuard } from '@/composables/useLoginGuard'
 import { useUserDropdown } from '@/composables/useUserDropdown'
 import ThemeColorPicker from '@/components/themeColorPicker'
 import ThemeToggle from '@/components/themeToggle'
-import { RoutePath, scrollToSection, scrollToTop } from '@/router/jump'
+import { RoutePath, scrollToTop } from '@/router/jump'
 import './LandingHeader.scss'
 
 export default defineComponent({
@@ -15,32 +16,30 @@ export default defineComponent({
   setup() {
     const router = useRouter()
     const { auth } = useUserDropdown()
+    const { requireLogin } = useLoginGuard()
     const mobileMenuOpen = ref(false)
 
     const currentPath = computed(() => router.currentRoute.value.path)
-    // 仅在落地页展示锚点导航; 其它页面这些区块不存在, 点击无意义
-    const isLanding = computed(() => currentPath.value === RoutePath.LANDING)
 
     const visibleItems = NAV_CONFIG.filter((item) => item.visible !== false)
-    const scrollItems = visibleItems.filter((item) => item.action === 'scroll')
-    const mainItems = visibleItems.filter((item) => item.group === 'main' && item.action === 'route')
+    const mainItems = visibleItems.filter((item) => item.group === 'main')
     const toolItems = visibleItems.filter((item) => item.group === 'tool')
 
     // 当前页高亮: 按路由首段前缀匹配(/share/detail 也点亮网盘分享项)
     const isItemActive = (item: NavItem) => {
-      if (item.action !== 'route' || !item.path) return false
       return currentPath.value.startsWith(navRoutePrefix(item.path))
     }
 
     // header 主题皮肤: 仅精确命中配置路径时生效, 与高亮的前缀匹配区分
     const headerSkin = computed(() =>
-      visibleItems.find((item) => item.action === 'route' && item.path === currentPath.value)?.headerSkin
+      visibleItems.find((item) => item.path === currentPath.value)?.headerSkin
     )
 
     const handleNavClick = (item: NavItem) => {
-      if (item.action === 'scroll' && item.sectionId) {
-        scrollToSection(item.sectionId)
-      } else if (item.path) {
+      // 标记 requiresLogin 的项:未登录先弹登录弹窗,登录成功后再跳转,避免落进登录页
+      if (item.requiresLogin) {
+        requireLogin(() => router.push(item.path))
+      } else {
         router.push(item.path)
       }
       mobileMenuOpen.value = false
@@ -88,7 +87,6 @@ export default defineComponent({
 
           {/* Nav */}
           <nav class="landing-header__nav">
-            {isLanding.value && scrollItems.map(renderNavItem)}
             {mainItems.map(renderNavItem)}
 
             {/* 工具下拉 */}
