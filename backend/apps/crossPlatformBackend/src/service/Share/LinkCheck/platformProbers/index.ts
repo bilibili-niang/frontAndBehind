@@ -21,6 +21,7 @@ import { quarkProbe, QuarkRateLimitError } from './quarkProber'
 import { aliyunProbe } from './aliyunProber'
 import { baiduProbe } from './baiduProber'
 import { htmlFallbackProbe } from './htmlFallback'
+import { PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_BUDGET_MS, PROBE_PAGE_SIZE, PROBE_REQUEST_INTERVAL_MS } from './probeLimits'
 
 export type { ProbeShareOptions, ProbeShareResult } from './types'
 
@@ -36,14 +37,15 @@ const PLATFORM_PROBERS: Partial<Record<string, PlatformProber>> = {
  * 返回结论永不 null；网络异常按 ERROR 处理。
  */
 export async function probeShare(url: string, options: ProbeShareOptions = {}): Promise<ProbeShareResult> {
+  // 三平台统一约束常量（probeLimits.ts，2026-09-08 收敛：深度 100 递归到底，兜底 maxEntries + budgetMs）
   const opts = {
     extractCode: options.extractCode ?? null,
     fetchTree: options.fetchTree ?? true,
-    budgetMs: options.budgetMs ?? 8000,
-    maxDepth: options.maxDepth ?? 4,
-    maxEntries: options.maxEntries ?? 500,
-    pageSize: options.pageSize ?? 50,
-    requestIntervalMs: options.requestIntervalMs ?? 400,
+    budgetMs: options.budgetMs ?? PROBE_BUDGET_MS,
+    maxDepth: options.maxDepth ?? PROBE_MAX_DEPTH,
+    maxEntries: options.maxEntries ?? PROBE_MAX_ENTRIES,
+    pageSize: options.pageSize ?? PROBE_PAGE_SIZE,
+    requestIntervalMs: options.requestIntervalMs ?? PROBE_REQUEST_INTERVAL_MS,
     fetchImpl: options.fetchImpl,
   }
 
