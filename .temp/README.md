@@ -15,6 +15,7 @@
 | `pan-url-normalize-test.ts` | 网盘链接 URL 归一化测试 | 活跃 |
 | `debug-uapi-deepparse.ts` | Uapi Provider deepParse 调试 | 活跃 |
 | `illegal-request-audit.mjs` | 非法请求审计 | 活跃 |
+| `manual-match-share-tmdb.ts` | 通过接口为指定 share 手动匹配 TMDB（登录→搜索→dry-run→`--bind` 绑定→可选 `--query`/`--title` 修正搜索词与标题） | 活跃 |
 | `query-crawl-fail.mjs` / `query-crawl-fail2.mjs` / `query-crawl-fail3.mjs` | 爬取失败记录排查 | 已完成 |
 | `query-stuck-now.mjs` | 卡住任务排查 | 已完成 |
 | `query-time.mjs` | 耗时查询排查 | 已完成 |
