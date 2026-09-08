@@ -22,6 +22,8 @@ interface UapiResult {
   source: string
   position: number
   score: number
+  /** fetch_full=true 时返回的页面正文 markdown（服务端提取，非原始 HTML，实测约为原页 1/10 大小） */
+  full_content?: string
 }
 
 /** 聚合搜索响应：兼容顶层平铺与 data 包裹两种结构 */
@@ -99,6 +101,9 @@ export class UapiProvider implements PanCrawlSearchProvider {
 
   /** 聚合搜索：解析顶层平铺 / data 包裹两种响应结构 */
   private async searchAggregate(query: string, page: number): Promise<SearchResult[]> {
+    // fetch_full 让服务端实时抓页提正文，响应显著变慢（实测波动 6s~20s+），
+    // 客户端超时下限放宽到 45s，避免正文通道被 20s 默认值掐掉
+    const effectiveTimeout = Math.max(this.timeoutMs, 45_000)
     const response = await requestWithTimeout(
       this.baseUrl,
       {
@@ -111,10 +116,13 @@ export class UapiProvider implements PanCrawlSearchProvider {
         body: JSON.stringify({
           query,
           limit: this.limit,
-          page: Math.max(1, page)
+          page: Math.max(1, page),
+          // 引擎服务端返回页面正文 markdown（2026-09-08 实测盘链无遗漏），经 pageHtml
+          // 字段交给提链器，harvestPageCandidates 对已带正文的结果跳过二次抓页
+          fetch_full: true
         })
       },
-      this.timeoutMs,
+      effectiveTimeout,
       this.fetchImpl || fetch
     )
 
@@ -139,7 +147,10 @@ export class UapiProvider implements PanCrawlSearchProvider {
     return list.map(item => ({
       title: item.title || '',
       url: item.url || '',
-      snippet: item.snippet || ''
+      snippet: item.snippet || '',
+      // 正文 markdown 作为页面探索线的候选文本（URL 为明文，extractPanLinks 正则直接命中，
+      // 且其自带 stripMarkdownUrlTail 清洗 markdown 残渣）
+      pageHtml: item.full_content || undefined
     }))
   }
 }

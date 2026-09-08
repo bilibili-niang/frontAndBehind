@@ -98,14 +98,17 @@ export async function harvestPageCandidates(results: SearchResult[]): Promise<Se
     .sort((a, b) => Number(PAN_HINT.test(b.title + b.snippet)) - Number(PAN_HINT.test(a.title + a.snippet)))
     .slice(0, MAX_PAGES_PER_KEYWORD)
 
-  // 受控并发池：超过 CONCURRENCY 的排队等待，防目标站频控
-  const harvested: SearchResult[] = []
+  // provider 已预填正文（如 uapi fetch_full 返回的 full_content markdown）：免抓页直接透传
+  const harvested: SearchResult[] = candidates.filter(r => r.pageHtml)
+
+  // 其余候选走 fetch + cheerio：受控并发池（超过 CONCURRENCY 的排队等待，防目标站频控）
+  const needFetch = candidates.filter(r => !r.pageHtml)
   let cursor = 0
-  const workers = Array.from({ length: Math.min(CONCURRENCY, candidates.length) }, async () => {
-    while (cursor < candidates.length) {
+  const workers = Array.from({ length: Math.min(CONCURRENCY, needFetch.length) }, async () => {
+    while (cursor < needFetch.length) {
       const index = cursor
       cursor += 1
-      const r = candidates[index]
+      const r = needFetch[index]
       const page = await fetchHtml(r.url)
       if (!page || page.status !== 200) continue
       try {
