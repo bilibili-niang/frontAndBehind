@@ -14,6 +14,30 @@
  */
 export const PAN_CRAWL_MAX_PAGE_LIMIT = 100
 
+/**
+ * 每个关键词的默认搜索翻页数
+ *
+ * 任务未显式传 pageLimit 时生效（此前兜底为 1 页，免费页面探索线单页产出过低，
+ * 2026-09-08 提升为 20：聚合页网盘链接密度低，多翻页扩大候选面）。
+ */
+export const PAN_CRAWL_DEFAULT_PAGE_LIMIT = 20
+
+/**
+ * auto 模式关键词数量上限（写死，接口不可配）
+ *
+ * 2026-09-09 传参简化：原本 DTO/cron 配置/前端表单三处可配（默认 20），
+ * 收敛为后端常量；createTask 存库与 resolveKeywords 截断一律读本值，任务行历史值不再生效。
+ */
+export const PAN_CRAWL_KEYWORD_LIMIT = 20
+
+/**
+ * auto 模式关键词冷却天数（写死，接口不可配）
+ *
+ * 2026-09-09 传参简化：原本可配（默认 7，0=关闭），收敛为恒定 10 天；
+ * resolveKeywords 一律读本值，任务行历史值不再生效，且冷却不可关闭。
+ */
+export const PAN_CRAWL_COOLDOWN_DAYS = 10
+
 // ---------- 页面探索/二级解析公共表（2026-09-04 P2 收敛：原 4 份黑名单 + 2 份关键词表各自漂移） ----------
 
 /** 无网盘价值的站点（新闻/门户/视频站等）——搜索结果筛选与页面探索共用（bing ∪ uapi ∪ harvester 并集） */
