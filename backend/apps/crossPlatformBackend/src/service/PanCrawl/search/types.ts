@@ -2,7 +2,8 @@ export interface SearchResult {
   title: string
   url: string
   snippet: string
-  /** 页面探索线：来源页解析出的候选文本（hrefs + 正文），供 extractPanLinks 提链 */
+  /** 页面探索线：候选文本供 extractPanLinks 提链。可由 provider 预填（如 uapi fetch_full
+   *  的 full_content 正文 markdown），已预填的不再被 harvestPageCandidates 二次抓页 */
   pageHtml?: string
 }
 
