@@ -470,7 +470,7 @@ export default class PanCrawlService {
       if (!category) throw new BusinessError(`导入分类 ${categoryId} 不存在或已删除`, 400)
     }
     const platform = detectPlatform(normalized)
-    const finalExtractCode = link.extractCode ?? extractCode
+    let finalExtractCode = link.extractCode ?? extractCode
 
     // 验活拦截（2026-09-04 回迁 demo 链路）：入库前判死活，INVALID 直接丢弃防污染。
     // probeShare（夸克/阿里内容级探测）与 verifyPanLink（HTML 文案）复用同一链路；
@@ -478,7 +478,18 @@ export default class PanCrawlService {
     let checkLinkStatus: number | null = null
     let checkReason = ''
     try {
-      const check = await verifyPanLink(normalized, { extractCode: finalExtractCode, fetchTree: false })
+      let check = await verifyPanLink(normalized, { extractCode: finalExtractCode, fetchTree: false })
+      // 正文配对码可能张冠李戴（聚合页多资源串码）：码被百度拒绝时降级无码复测一次，
+      // 复测仍失效才丢弃，防误杀本可无码使用的真分享；复测通过则弃码保存——
+      // 错码一旦落库，后续链检会带码探测 -9 把活链误标失效
+      if (check.linkStatus === LINK_STATUS.INVALID && finalExtractCode) {
+        const retry = await verifyPanLink(normalized, { fetchTree: false })
+        if (retry.linkStatus !== LINK_STATUS.INVALID) {
+          detailOnlyLogger.trace(`[persistResource] 提取码被拒，无码复测通过弃码保存: ${normalized}`)
+          finalExtractCode = null
+          check = retry
+        }
+      }
       checkLinkStatus = check.linkStatus
       checkReason = check.reason
       if (check.linkStatus === LINK_STATUS.INVALID) {
