@@ -22,25 +22,20 @@ import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShare
 import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
-import { PAN_CRAWL_MAX_PAGE_LIMIT } from './constants'
+import { PAN_CRAWL_MAX_PAGE_LIMIT, PAN_CRAWL_DEFAULT_PAGE_LIMIT, PAN_CRAWL_KEYWORD_LIMIT, PAN_CRAWL_COOLDOWN_DAYS } from './constants'
 
 export interface CreatePanCrawlTaskInput {
   mode: 'auto' | 'manual'
   keywords?: string[]
-  keywordLimit?: number
   pageLimit?: number
-  enableAutoKeyword?: boolean
   searchSuffix?: string
   remark?: string
-  providerId?: string  // 可选，指定使用哪个搜索提供者
   /** 自动模式：关键词来源（默认 ['douban','maoyan']） */
   keywordSources?: KeywordSource[]
   /** 自动模式：豆瓣标签轮换池（默认 ['热门']） */
   doubanTags?: DoubanTag[]
-  /** 自动模式：冷却天数（默认 7，0=关闭） */
-  cooldownDays?: number
-  /** 兼容 cron 配置快照，当前纯 Share 管线始终直接入库 */
-  autoImport?: boolean
+  // 2026-09-09 传参简化：keywordLimit/enableAutoKeyword/providerId/cooldownDays/autoImport 已摘除，
+  // 分别写死 constants 的 PAN_CRAWL_KEYWORD_LIMIT=20 / PAN_CRAWL_COOLDOWN_DAYS=10、恒走默认 provider、始终入库
   /** 指定导入分类，留空使用默认分类 */
   categoryId?: string
 }
@@ -85,19 +80,9 @@ export default class PanCrawlService {
     await providerConfigService.initialize()
   }
 
-  private async getSearchProvider(providerId?: string): Promise<PanCrawlSearchProvider> {
+  /** 恒走默认 provider（cron_config.pan_crawl_default_provider，管理端可切）；2026-09-09 起 providerId 不再由任务指定 */
+  private async getSearchProvider(): Promise<PanCrawlSearchProvider> {
     await this.ensureInitialized()
-    
-    // 如果指定了providerId，使用指定的提供者
-    if (providerId) {
-      const provider = providerRegistry.get(providerId)
-      if (!provider) {
-        throw new BusinessError(`搜索提供者 ${providerId} 不存在或未启用`, 400)
-      }
-      return provider.provider
-    }
-    
-    // 否则使用默认提供者
     const defaultProvider = providerRegistry.getDefault()
     if (!defaultProvider) {
       throw new BusinessError('没有可用的搜索提供者，请先配置搜索接口', 500)
@@ -118,7 +103,8 @@ export default class PanCrawlService {
     const task = await this.taskRepo.create({
       mode: data.mode,
       status: 'running',
-      keywordLimit: data.keywordLimit ?? null,
+      // 2026-09-09 传参简化：keywordLimit/cooldownDays 写死常量（任务行历史值不再生效），providerId 恒 null（走默认）
+      keywordLimit: PAN_CRAWL_KEYWORD_LIMIT,
       pageLimit: data.pageLimit ?? null,
       searchSuffix: data.searchSuffix ?? null,
       keywords: keywords.length ? JSON.stringify(keywords) : null,
@@ -132,8 +118,8 @@ export default class PanCrawlService {
       duplicateCount: 0,
       remark: data.remark ?? null,
       errorMessage: null,
-      providerId: data.providerId ?? null,
-      // 新增：auto 模式来源 / 标签 / 冷却天数（manual 模式不写）
+      providerId: null,
+      // auto 模式来源 / 标签（manual 模式不写）
       // 修复 bug：cron job 旧 config 不传 sources/tags 时 JSON.stringify(null) → 字符串"null"，应保留 NULL
       // 兜底校验：过滤非法值，避免前端塞入无效数据
       keywordSources: data.mode === 'auto' && data.keywordSources
@@ -142,9 +128,8 @@ export default class PanCrawlService {
       doubanTags: data.mode === 'auto' && data.doubanTags
         ? JSON.stringify(data.doubanTags.filter((t: string) => ['热门', '高分', '电视剧', '综艺'].includes(t)))
         : null,
-      // 修复：undefined 落 NULL（表示未配置），0 落 0（表示关闭冷却）
-      cooldownDays: data.mode === 'auto' ? (data.cooldownDays ?? null) : null,
-      autoImport: data.autoImport ?? true,
+      cooldownDays: PAN_CRAWL_COOLDOWN_DAYS,
+      // autoImport 列保留默认 true（爬取数据始终入库），接口层已摘除
       categoryId: data.categoryId ?? null,
       createdBy: userId,
       finishedAt: null
@@ -195,7 +180,7 @@ export default class PanCrawlService {
           // 静默忽略：不传则 collector 用构造默认配置
         }
       }
-      const searchProvider = await this.getSearchProvider((task as any).providerId)
+      const searchProvider = await this.getSearchProvider()
       const input = await this.resolveKeywords(task, runSources, runTags)
       await this.updateTask(taskId, { keywords: JSON.stringify(input) })
       detailOnlyLogger.trace(`[PanCrawlService.runTask] 任务 ${taskId} 开始，关键词: ${JSON.stringify(input)}`)
@@ -242,7 +227,7 @@ export default class PanCrawlService {
         cronLog(`[PanCrawl] [${index + 1}/${input.length}] ${keyword}`)
         try {
           const results = []
-          const pageLimit = Math.min(PAN_CRAWL_MAX_PAGE_LIMIT, Math.max(1, Number((task as any).pageLimit || 1)))
+          const pageLimit = Math.min(PAN_CRAWL_MAX_PAGE_LIMIT, Math.max(1, Number((task as any).pageLimit || PAN_CRAWL_DEFAULT_PAGE_LIMIT)))
           for (let page = 1; page <= pageLimit; page += 1) {
             detailOnlyLogger.trace(`[PanCrawlService.runTask] 搜索第 ${page} 页...`)
             const result = await searchProvider.search(query, page, (task as any).searchSuffix || undefined)
@@ -387,15 +372,16 @@ export default class PanCrawlService {
     }
     if (!this.keywordProvider) throw new BusinessError('自动关键词 provider 未配置', 500)
     const keywords = await this.keywordProvider.collect({
-      keywordLimit: Number(task.keywordLimit || 20),
-      pageLimit: Number(task.pageLimit || 1),
+      keywordLimit: PAN_CRAWL_KEYWORD_LIMIT,
+      pageLimit: Number(task.pageLimit || PAN_CRAWL_DEFAULT_PAGE_LIMIT),
       sources: runSources,
       doubanTags: runTags
     })
-    const clean = [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, Number(task.keywordLimit || keywords.length))
+    const clean = [...new Set(keywords.map(item => item.trim()).filter(Boolean))].slice(0, PAN_CRAWL_KEYWORD_LIMIT)
 
     // 冷却期过滤：查询最近 N 天已用过的关键词（使用新表 pan_crawl_keyword）
-    const cooldownDays = Number(task.cooldownDays ?? 7)
+    // 2026-09-09 传参简化：N 写死 PAN_CRAWL_COOLDOWN_DAYS=10，不再读任务配置且不可关闭
+    const cooldownDays = PAN_CRAWL_COOLDOWN_DAYS
     if (cooldownDays > 0) {
       const cooldownKeywords = await this.keywordRepo.findRecentUsed(cooldownDays)
       if (cooldownKeywords.size > 0) {
