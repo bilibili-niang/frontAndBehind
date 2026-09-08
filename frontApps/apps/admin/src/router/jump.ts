@@ -28,12 +28,7 @@ export const RoutePath = {
   TEST_RESUME: '/test/resume',
   TEST_API: '/test/api',
   TEST_COMPONENTS: '/test/components',
-  TEST_HOOKS: '/test/hooks',
-
-  // 落地页各区块
-  FEATURES: 'features',
-  TEMPLATES: 'templates',
-  ABOUT: 'about'
+  TEST_HOOKS: '/test/hooks'
 } as const
 
 // ============================================================
@@ -100,13 +95,5 @@ export const scrollToTop = () => {
   const main = document.querySelector('.landing-main') as HTMLElement | null
   if (main) {
     main.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-}
-
-/** 跳转落地页指定区块（平滑滚动） */
-export const scrollToSection = (sectionId: string) => {
-  const el = document.getElementById(sectionId)
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth' })
   }
 }

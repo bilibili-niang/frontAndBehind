@@ -5,7 +5,7 @@ export const LANDING_COPYRIGHT = `Copyright © 2026 攒点工具. All rights res
 
 /** C 端头部导航配置 */
 export { NAV_CONFIG, navRoutePrefix } from './navConfig'
-export type { NavItem, NavGroup, NavAction } from './navConfig'
+export type { NavItem, NavGroup } from './navConfig'
 
 /** Share 模块常量 */
 export {
