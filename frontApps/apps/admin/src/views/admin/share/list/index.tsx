@@ -32,6 +32,7 @@ import { useCopy } from '@/composables/useCopy'
 import {
   SHARE_STATUS,
   SHARE_STATUS_TAG_LABEL,
+  LINK_STATUS,
   LINK_STATUS_TAG_LABEL,
   SOURCE_TYPE_TAG_LABEL,
   PLATFORM_TAG_LABEL,
@@ -43,6 +44,31 @@ import {
 import ShareDetailModal from './components/ShareDetailModal'
 import TmdbManualMatchModal from './components/TmdbManualMatchModal'
 import './index.scss'
+
+/**
+ * 提取码状态派生（判断一条资源是否需要找回提取码）。
+ * 决策树（按序判定，字段全部来自列表现有数据）：
+ * 1. extractCode 有值 → 已有码，无需处理
+ * 2. fileTree.tree 非空 → 能拿到资源树 = 分享当前可直接访问（免码分享探测天然建树）→ 免码
+ * 3. linkStatus=2 失效 → 链接已死，找码无意义
+ * 4. linkStatus=1 且无树无码 → 缺码可找回（活链但被锁：需码未解锁才拿不到树）
+ * 5. 其余（0 未检测 / 3 检测异常）→ 待检测，先跑链接检测再判
+ * 注意 4 只是高置信候选，最终以找回任务里的空码探测诊断为准（免码/空内容分享会被自动跳过）
+ */
+interface CodeStatusView {
+  label: string
+  color: string
+  /** true = 建议选中执行「找回提取码」 */
+  recoverable: boolean
+}
+
+const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
+  if (record.extractCode) return { label: record.extractCode, color: 'success', recoverable: false }
+  if (record.fileTree?.tree) return { label: '免码', color: 'default', recoverable: false }
+  if (record.linkStatus === LINK_STATUS.INVALID) return { label: '失效', color: 'default', recoverable: false }
+  if (record.linkStatus === LINK_STATUS.VALID) return { label: '缺码可找回', color: 'warning', recoverable: true }
+  return { label: '待检测', color: 'default', recoverable: false }
+}
 
 export const routeMeta: RouteMeta = {
   title: '分享管理',
@@ -615,6 +641,25 @@ export default defineComponent({
             customRender: ({ text }: any) => {
               const conf = PLATFORM_TAG_LABEL[text as string]
               return conf ? <Tag color={conf.color}>{conf.label}</Tag> : text || '-'
+            }
+          },
+          {
+            dataIndex: 'extractCode',
+            title: '提取码',
+            width: 130,
+            customRender: ({ record }: any) => {
+              const status = deriveCodeStatus(record)
+              if (record.extractCode) {
+                return (
+                  <span class="admin-share-code-cell">
+                    <span class="admin-share-code-cell__code">{status.label}</span>
+                    <Button type="link" size="small" onClick={() => copy(record.extractCode!)}>
+                      复制
+                    </Button>
+                  </span>
+                )
+              }
+              return <Tag color={status.color}>{status.label}</Tag>
             }
           },
           {
