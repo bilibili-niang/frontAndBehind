@@ -11,12 +11,15 @@
  *   - record:    ShareItem（至少含 id/status/extractCode/tmdbMeta）
  *   - onChanged: 任一操作成功后的刷新回调
  */
-import { computed, defineComponent, type PropType, type VNode } from 'vue'
+import { computed, defineComponent, ref, type PropType, type VNode } from 'vue'
 import { Button, message, Modal } from '@pkg/ui'
 import { useModal, usePermissionStore } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
 import {
   adminBatchShareStatus,
+  getShareTagTypes,
+  setShareTags,
+  type ShareTagTypeItem,
   adminLinkCheck,
   adminPasscodeRecover,
   adminRemoveShare,
@@ -24,7 +27,7 @@ import {
   adminTmdbEnrichByIds,
   type ShareItem
 } from '@/api/share'
-import { SHARE_STATUS } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, PASSCODE_RECOVERY_PLATFORMS } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
 import './index.scss'
@@ -43,7 +46,15 @@ export default defineComponent({
     const status = computed(() => props.record.status ?? SHARE_STATUS.ONLINE)
     const isOnline = computed(() => status.value === SHARE_STATUS.ONLINE)
     const isOffline = computed(() => status.value === SHARE_STATUS.OFFLINE)
-    const hasCode = computed(() => Boolean(props.record.extractCode))
+
+    // 找回提取码的作用域：缺码 + 平台在找回支持范围（百度/夸克）+ 链接未失效。
+    // 免码平台（阿里等）无需找码；失效链接实证必败——这些场景显示按钮只会误导
+    const canRecoverPasscode = computed(
+      () =>
+        !props.record.extractCode &&
+        PASSCODE_RECOVERY_PLATFORMS.includes(props.record.platform) &&
+        props.record.linkStatus !== LINK_STATUS.INVALID
+    )
 
     // ---- 链接检测：直接执行 ----
     const linkJob = useShareAsyncJob<{
@@ -182,7 +193,7 @@ export default defineComponent({
     const openManualMatch = () => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '手动匹配 TMDB',
+        title: '手动匹配影视信息',
         width: 760,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
         content: () => (
@@ -196,6 +207,39 @@ export default defineComponent({
           />
         )
       })
+    }
+
+    // ---- 编辑标签：弹窗内按类型分组勾选，覆盖式保存 ----
+    const showTagModal = ref(false)
+    const savingTags = ref(false)
+    const tagTypes = ref<ShareTagTypeItem[]>([])
+    const selectedTagIds = ref<string[]>([])
+
+    const openTagModal = async () => {
+      selectedTagIds.value = (props.record.tags ?? []).map(t => t.id)
+      const res = await getShareTagTypes()
+      if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
+      showTagModal.value = true
+    }
+
+    const toggleTag = (id: string) => {
+      const index = selectedTagIds.value.indexOf(id)
+      if (index > -1) selectedTagIds.value.splice(index, 1)
+      else selectedTagIds.value.push(id)
+    }
+
+    const saveTags = async () => {
+      savingTags.value = true
+      try {
+        const res = await setShareTags(props.record.id, selectedTagIds.value)
+        if (res?.isSuccess()) {
+          message.success('标签已保存')
+          showTagModal.value = false
+          emitChanged()
+        }
+      } finally {
+        savingTags.value = false
+      }
     }
 
     return () => {
@@ -223,11 +267,12 @@ export default defineComponent({
             <Button size="small" onClick={openManualMatch}>
               {props.record.tmdbMeta?.manualMatched ? '重新手动匹配' : '手动匹配'}
             </Button>
-            {!hasCode.value && (
+            {canRecoverPasscode.value && (
               <Button size="small" disabled={passcodeJob.active.value} onClick={confirmRecover}>
                 找回提取码
               </Button>
             )}
+            <Button size="small" onClick={openTagModal}>编辑标签</Button>
             {isOffline.value && (
               <Button size="small" onClick={handleRestore}>
                 恢复
@@ -239,6 +284,40 @@ export default defineComponent({
               </Button>
             )}
           </div>
+
+          <Modal
+            open={showTagModal.value}
+            title="编辑标签"
+            width={560}
+            okText="保存"
+            cancelText="取消"
+            confirmLoading={savingTags.value}
+            onOk={saveTags}
+            onCancel={() => (showTagModal.value = false)}
+          >
+            <div class="share-resource-actions__tag-groups">
+              {tagTypes.value.map(type => (
+                <div key={type.id} class="share-resource-actions__tag-group">
+                  <div class="share-resource-actions__tag-group-name">{type.name}</div>
+                  <div class="share-resource-actions__tag-options">
+                    {type.tags.map(tag => (
+                      <button
+                        type="button"
+                        key={tag.id}
+                        class={[
+                          'share-resource-actions__tag-option',
+                          { 'share-resource-actions__tag-option--active': selectedTagIds.value.includes(tag.id) }
+                        ]}
+                        onClick={() => toggleTag(tag.id)}
+                      >
+                        {tag.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Modal>
         </div>
       )
     }

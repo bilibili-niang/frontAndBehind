@@ -9,6 +9,7 @@
 import ShareRepository from '@/repository/ShareRepository'
 import { SHARE_STATUS, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
+import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, literal } from 'sequelize'
 import seq from '@/config/db'
@@ -46,8 +47,17 @@ export default class ShareService {
     sourceType?: ShareSourceType
     sort?: string
     publicScope?: boolean
+    /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
+    tagIds?: string[]
   }) {
     const where: any = buildShareListWhere(query)
+    if (query.tagIds?.length) {
+      const taggedIds = await shareTagService.findShareIdsByAllTags(query.tagIds)
+      if (!taggedIds?.length) {
+        return { records: [], total: 0, current: query.current || 1, size: query.size || 20, pages: 0 }
+      }
+      where.id = { [Op.in]: taggedIds }
+    }
     if (query.publicScope) {
       where[Op.and] = [literal(HAS_TREE_SQL)]
     }
@@ -59,10 +69,21 @@ export default class ShareService {
     const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
     const order: any[] = [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
-    return this.shareRepo.paginate(
+    const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
       { where, order }
     )
+    // 嵌入标签（一次查询避免 N+1）
+    const tagMap = await shareTagService.getTagsForShares((page.records as any[]).map(r => r.id))
+    return {
+      ...page,
+      records: (page.records as any[]).map(r => ({ ...r.get({ plain: true }), tags: tagMap.get(r.id) ?? [] }))
+    }
+  }
+
+  /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
+  async stats() {
+    return this.shareRepo.stats()
   }
 
   /** 后台详情（不增加浏览量，保留管理字段） */
@@ -91,7 +112,8 @@ export default class ShareService {
       tmdbMeta: data.tmdbMeta,
       recoveryPages: data.recoveryPages,
       createdAt: data.createdAt,
-      updatedAt: data.updatedAt
+      updatedAt: data.updatedAt,
+      tags: await shareTagService.getShareTags(id)
     }
   }
 
@@ -113,7 +135,9 @@ export default class ShareService {
     })
 
     await share.reload()
-    return share
+    const plain = share.get({ plain: true }) as any
+    plain.tags = await shareTagService.getShareTags(id)
+    return plain
   }
 
   /** 后台设置运营状态（强制下架/恢复，替代原用户编辑入口） */

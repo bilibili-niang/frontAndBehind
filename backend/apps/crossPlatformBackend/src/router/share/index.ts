@@ -10,6 +10,7 @@ import { ShareController } from '@/controller/Share/ShareController'
 import { ShareCategoryController } from '@/controller/Share/ShareCategoryController'
 import { ShareLinkCheckController } from '@/controller/Share/ShareLinkCheckController'
 import SharePasscodeRecoveryController from '@/controller/Share/SharePasscodeRecoveryController'
+import { ShareTagController } from '@/controller/Share/ShareTagController'
 
 
 const router = new SwaggerRouter({
@@ -22,5 +23,6 @@ router.applyRoute(ShareController)
 router.applyRoute(ShareCategoryController)
 router.applyRoute(ShareLinkCheckController)
 router.applyRoute(SharePasscodeRecoveryController)
+router.applyRoute(ShareTagController)
 
 export default router

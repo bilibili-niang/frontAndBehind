@@ -180,6 +180,15 @@ export default defineComponent({
                   最后检测 {formatDateTime(share.linkCheckedAt)}
                 </span>
               </div>
+              {share.tags && share.tags.length > 0 && (
+                <div class="share-detail__tags">
+                  {share.tags.map((tag) => (
+                    <span key={tag.id} class="share-detail__tag">
+                      {tag.name}
+                    </span>
+                  ))}
+                </div>
+              )}
             </header>
 
             <ResourceAccessCard

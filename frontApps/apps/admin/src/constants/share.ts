@@ -6,6 +6,12 @@ export const SHARE_STATUS = {
   DELETED: 2
 } as const
 
+/**
+ * 提码找回后端支持的平台（与 passcodeRecovery.ts 的 RecoveryPlatform 保持一致；
+ * 其余平台免码或无实证手段，不进找回范围，缺码提示文案也不同）
+ */
+export const PASSCODE_RECOVERY_PLATFORMS: readonly string[] = ['BAIDU', 'QUARK']
+
 export const LINK_STATUS = {
   UNCHECKED: 0,
   VALID: 1,

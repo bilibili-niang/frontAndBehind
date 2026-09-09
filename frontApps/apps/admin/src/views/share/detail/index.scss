@@ -205,6 +205,22 @@
   font-size: var(--text-xs);
 }
 
+// 标签 chips（详情接口返回的 tags）
+.share-detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-xs);
+  margin-top: var(--ice-spacing-sm);
+}
+
+.share-detail__tag {
+  padding: 2px var(--ice-spacing-md);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
 // ========== 主操作卡（组件自带样式）与内容区节奏 ==========
 
 .share-detail__main > .share-access-card {
