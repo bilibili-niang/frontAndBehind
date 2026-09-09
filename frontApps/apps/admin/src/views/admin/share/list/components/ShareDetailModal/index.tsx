@@ -2,12 +2,13 @@
  * 分享详情弹窗内容（页面私有组件）
  *
  * 信息架构（page-design 分桶）：
- * 头部主视觉（海报/标题/标签/双状态徽章/meta）→ 链接检测 → 影视信息 → 更多数据（调试溯源字段，默认折叠）
- * 遵循：style-writing（完整类名 / 全 CSS 变量 / 无行内样式）、语义色只表状态
+ * 头部主视觉（海报/标题/评分/标签/双状态徽章/meta）→ 链接检测（语义色结论）
+ * → 影视信息 → 更多来源数据（调试溯源字段，默认折叠）
+ * 遵循：style-writing（完整类名 / 全 CSS 变量 / 无行内样式）、语义色只表状态、反馈就近不弹 toast
  */
-import { defineComponent, ref, type PropType } from 'vue'
+import { defineComponent, onUnmounted, ref, type PropType } from 'vue'
 import { Button } from '@pkg/ui'
-import { useCopy } from '@pkg/utils'
+import { tmdbImageUrl } from '@pkg/utils'
 import {
   LINK_STATUS,
   SHARE_STATUS,
@@ -35,6 +36,24 @@ const LINK_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
 
 const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString() : '')
 
+/** 评分保留 1 位小数（库内存原始精度，如 8.082） */
+const formatRating = (value: unknown) => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed.toFixed(1) : ''
+}
+
+/**
+ * 剥离 linkCheckReason 内的 [key:value] 调试标记，只留人类可读结论；
+ * 标记块降级到「更多来源数据 · 检测明细」展示
+ */
+const parseCheckReason = (reason?: string | null) => {
+  const raw = (reason || '').trim()
+  if (!raw) return { verdict: '', details: [] as string[] }
+  const details = [...raw.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1])
+  const verdict = raw.replace(/\[[^\]]*\]/g, '').trim()
+  return { verdict: verdict || details.join('；'), details }
+}
+
 export default defineComponent({
   name: 'ShareDetailModal',
   props: {
@@ -42,9 +61,43 @@ export default defineComponent({
     categories: { type: Array as PropType<CategoryOption[]>, default: () => [] }
   },
   setup(props) {
-    const { copy } = useCopy()
     const overviewExpanded = ref(false)
     const moreExpanded = ref(false)
+    /** 就近反馈：刚复制完成的字段 key，短暂高亮后复原 */
+    const copiedKey = ref('')
+    const copiedOk = ref(true)
+    let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+    // 剪贴板写入：优先生命周期安全的本地实现（不弹全局 toast），execCommand 兜底非安全上下文
+    const writeClipboard = async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text)
+        return true
+      } catch {
+        const input = document.createElement('input')
+        input.value = text
+        document.body.appendChild(input)
+        input.select()
+        const ok = document.execCommand('Copy')
+        document.body.removeChild(input)
+        return ok
+      }
+    }
+
+    const copyField = async (key: string, text: string) => {
+      const ok = await writeClipboard(text)
+      copiedOk.value = ok
+      copiedKey.value = key
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        copiedKey.value = ''
+        copiedTimer = null
+      }, 1600)
+    }
+
+    onUnmounted(() => {
+      if (copiedTimer) clearTimeout(copiedTimer)
+    })
 
     const detail = props.detail || {}
     const tmdb = detail.tmdbMeta as ShareDetailRecord | undefined
@@ -52,30 +105,55 @@ export default defineComponent({
     const sourceLabel = SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType
     const statusBadge = SHARE_STATUS_BADGE[detail.status]
     const linkBadge = LINK_STATUS_BADGE[detail.linkStatus]
+    const linkTone = linkBadge?.tone || 'default'
     const checked = Boolean(detail.linkCheckedAt)
+    const { verdict, details: checkDetails } = parseCheckReason(detail.linkCheckReason)
 
     const renderBadge = (item: { label: string; tone: string }, key: string) => (
       <span key={key} class={`share-detail-badge share-detail-badge-${item.tone}`}>{item.label}</span>
     )
 
-    const renderField = (label: string, value: any, options?: { copyText?: string; empty?: boolean }) => (
-      <div class="share-detail-field">
-        <span class="share-detail-field-label">{label}</span>
-        <span class={{ 'share-detail-field-value': true, 'share-detail-field-value-empty': options?.empty }}>
-          {value}
-          {options?.copyText && (
-            <button class="share-detail-copy" type="button" onClick={() => copy(options.copyText!)}>
-              复制
+    const renderField = (label: string, value: any, options?: { copyText?: string; empty?: boolean }) => {
+      const copyKey = options?.copyText ? label : ''
+      return (
+        <div class="share-detail-field">
+          <span class="share-detail-field-label">{label}</span>
+          <span class={{ 'share-detail-field-value': true, 'share-detail-field-value-empty': options?.empty }}>
+            {value}
+            {options?.copyText && (
+            <button
+              class={{
+                'share-detail-copy': true,
+                'share-detail-copy-done': copiedKey.value === copyKey && copiedOk.value,
+                'share-detail-copy-fail': copiedKey.value === copyKey && !copiedOk.value
+              }}
+              type="button"
+              onClick={() => copyField(copyKey, options.copyText!)}
+            >
+              {copiedKey.value === copyKey ? (copiedOk.value ? '已复制 ✓' : '复制失败') : '复制'}
             </button>
-          )}
-        </span>
-      </div>
+            )}
+          </span>
+        </div>
+      )
+    }
+
+    const renderToggle = (
+      expanded: boolean,
+      label: string,
+      onClick: () => void
+    ) => (
+      <Button class="share-detail-toggle" type="text" onClick={onClick}>
+        <span class={{ 'share-detail-toggle-chevron': true, 'share-detail-toggle-chevron-open': expanded }} />
+        {label}
+      </Button>
     )
 
     return () => {
       const overviewLong = Boolean(tmdb?.overview && tmdb.overview.length > 90)
+      const rating = formatRating(tmdb?.voteAverage)
       return (
-        <div class="share-detail">
+        <div class="admin-share-detail">
           <div class="share-detail-header">
             {tmdb?.posterPath ? (
               <img
@@ -87,7 +165,19 @@ export default defineComponent({
               <div class="share-detail-header-poster-empty">暂无海报</div>
             )}
             <div class="share-detail-header-info">
-              <h3 class="share-detail-header-title">{detail.title || '未命名资源'}</h3>
+              <div class="share-detail-header-top">
+                <h3 class="share-detail-header-title">{detail.title || '未命名资源'}</h3>
+                {rating && (
+                  <div class="share-detail-rating">
+                    <span class="share-detail-rating-number">{rating}</span>
+                    <span class="share-detail-rating-max">/ 10</span>
+                    <span class="share-detail-rating-meta">
+                      {tmdb?.mediaType === 'tv' ? '剧集' : '电影'}
+                      {tmdb?.year ? ` · ${tmdb.year}` : ''}
+                    </span>
+                  </div>
+                )}
+              </div>
               <div class="share-detail-header-tags">
                 {detail.platform && <span class="share-detail-chip">{PLATFORM_LABELS[detail.platform] || detail.platform}</span>}
                 {categoryName && <span class="share-detail-chip">{categoryName}</span>}
@@ -106,14 +196,16 @@ export default defineComponent({
 
           <section class="share-detail-section">
             <h4 class="share-detail-section-title">链接检测</h4>
-            <div class="share-detail-check">
-              <span class="share-detail-check-reason">
-                {checked
-                  ? detail.linkCheckReason || '未记录判定原因'
-                  : '该链接尚未检测过，可点击下方「检测此链接」获取可用性结论'}
-              </span>
+            <div class={`share-detail-verdict share-detail-verdict-${linkTone}`}>
+              {checked ? (
+                <>
+                  <span class="share-detail-verdict-text">{verdict || '已检测（未记录判定原因）'}</span>
+                  <span class="share-detail-verdict-time">检测于 {formatTime(detail.linkCheckedAt)}</span>
+                </>
+              ) : (
+                <span class="share-detail-verdict-text">该链接尚未检测，可在列表点击「检测」获取可用性结论</span>
+              )}
             </div>
-            {checked && renderField('检测时间', formatTime(detail.linkCheckedAt))}
             {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url })}
             {renderField('提取码', detail.extractCode || '—', {
               copyText: detail.extractCode || undefined,
@@ -162,18 +254,6 @@ export default defineComponent({
           {tmdb && (
             <section class="share-detail-section">
               <h4 class="share-detail-section-title">影视信息</h4>
-              <div class="share-detail-rating">
-                {tmdb.voteAverage != null && (
-                  <>
-                    <span class="share-detail-rating-number">{tmdb.voteAverage}</span>
-                    <span class="share-detail-rating-max">/ 10</span>
-                  </>
-                )}
-                <span class="share-detail-rating-meta">
-                  {tmdb.mediaType === 'tv' ? '剧集' : '电影'}
-                  {tmdb.year ? ` · ${tmdb.year}` : ''}
-                </span>
-              </div>
               {Array.isArray(tmdb.genres) && tmdb.genres.length > 0 && (
                 <div class="share-detail-genres">
                   {tmdb.genres.map((genre: string) => (
@@ -192,26 +272,17 @@ export default defineComponent({
                   >
                     {tmdb.overview}
                   </p>
-                  {overviewLong && (
-                    <Button
-                      class="share-detail-toggle"
-                      type="text"
-                      onClick={() => (overviewExpanded.value = !overviewExpanded.value)}
-                    >
-                      {overviewExpanded.value ? '收起' : '展开全部'}
-                    </Button>
-                  )}
+                  {overviewLong && renderToggle(overviewExpanded.value, overviewExpanded.value ? '收起' : '展开全部', () => (overviewExpanded.value = !overviewExpanded.value))}
                 </>
               )}
             </section>
           )}
 
           <section class="share-detail-section">
-            <Button class="share-detail-toggle" type="text" onClick={() => (moreExpanded.value = !moreExpanded.value)}>
-              {moreExpanded.value ? '收起来源数据' : '更多来源数据'}
-            </Button>
+            {renderToggle(moreExpanded.value, moreExpanded.value ? '收起来源数据' : '更多来源数据', () => (moreExpanded.value = !moreExpanded.value))}
             {moreExpanded.value && (
               <div class="share-detail-more">
+                {checkDetails.length > 0 && renderField('检测明细', checkDetails.join('；'))}
                 {tmdb?.originalTitle && renderField('原始标题', tmdb.originalTitle)}
                 {tmdb?.tmdbId && renderField('TMDB ID', tmdb.tmdbId)}
                 {tmdb && renderField('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
