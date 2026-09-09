@@ -20,10 +20,18 @@ description: 项目全局 CSS 自定义属性速查（P0/P1/P2 三级，130+ 变
 | 场景 | 变量体系 | 示例 |
 |------|---------|------|
 | 通用管理后台、表格、表单 | `--ice-color-*` | `background: var(--ice-color-bg-300)` |
-| 手绘涂鸦风格页面 | `--doodle-*` | `background: var(--doodle-paper)` |
+| 手绘涂鸦风格页面 | `--doodle-*`（⚠️ 见下方警示） | `background: var(--doodle-paper)` |
 | 不确定时 | 问用户 | — |
 
 **注意**：两套变量**不要混用**。同一个组件/页面应保持风格一致。
+
+> ⚠️ **`--doodle-*` 幽灵变量警告（2026-09-09 实测）**：本文件 P2 列出的 `--doodle-*` 全系变量
+> （`--doodle-paper` / `--doodle-ink` / `--doodle-marker-*` / `--doodle-jitter-*` / `--doodle-shadow-*` /
+> `--doodle-radius` / `--doodle-transition` / `--doodle-border-*` 等）**全仓无任何定义文件**，
+> 只有 `@pkg/ui` 的 `doodle-decorations` 组件和 `views/demo/doodle-test` 在裸引用。
+> 按此写 doodle 页面**必然渲染失败**。如需 doodle 风格：先在页面级定义局部变量
+> （值引用 `--ice-color-*` / `--color-text-*`，参考 `views/landing/index.scss` 的 `--board-*` 做法），
+> 再使用。见 `style-writing` §4 局部变量例外。
 
 ---
 
@@ -88,19 +96,25 @@ description: 项目全局 CSS 自定义属性速查（P0/P1/P2 三级，130+ 变
 | `--ui-text` | `rgba(0,0,0,0.87)` | UI 文本色 |
 | `--ui-border-color` | `#e5e4e4` | UI 边框色 |
 
-#### Glass 效果 `--ui-glass-*`
-| 变量 | 值 | 用途 |
-|------|-----|------|
-| `--ui-glass-bg` | `#ffffff` | glass 容器背景 |
-| `--ui-glass-bg-hover` | `#f7f7f7` | glass hover |
-| `--ui-glass-bg-active` | `#f2f2f2` | glass active |
-| `--ui-glass-blur` | `0px` | glass 模糊半径 |
-| `--ui-glass-border` | `#e5e4e4` | glass 边框 |
-| `--ui-glass-border-strong` | `#d9d9d9` | glass 强调边框 |
-| `--ui-glass-shadow` | `0 4px 12px rgba(15,23,42,0.08)` | **卡片阴影（推荐）** |
-| `--ui-glass-shadow-hover` | `0 6px 16px rgba(15,23,42,0.1)` | 卡片 hover 阴影 |
+#### Glass 效果 `--ui-glass-*`（⚠️ 幽灵变量，全仓无定义，禁止使用）
 
-#### 阴影 `--ui-shadow-*`
+> 2026-09-09 实测：以下 8 个变量在 `packages/styles` / `packages/ui` 中**均无定义**，引用会渲染为空。
+> 卡片阴影请改用已定义的 `--ui-shadow-soft` / `--ui-shadow-soft-hover`（见下表）。
+
+~~下表为历史文档，实际不存在：~~
+
+| 变量 | 误记值 | 替代方案 |
+|------|-----|------|
+| `--ui-glass-bg` | `#ffffff` | 用 `--ui-bg` |
+| `--ui-glass-bg-hover` | `#f7f7f7` | 用 `--ui-bg-lighten-2` |
+| `--ui-glass-bg-active` | `#f2f2f2` | 用 `--ui-bg-lighten-4` |
+| `--ui-glass-blur` | `0px` | 直接写 `backdrop-filter` |
+| `--ui-glass-border` | `#e5e4e4` | 用 `--ui-border-color` |
+| `--ui-glass-border-strong` | `#d9d9d9` | 无，需新增定义后再用 |
+| `--ui-glass-shadow` | `0 4px 12px …` | **用 `--ui-shadow-soft`** |
+| `--ui-glass-shadow-hover` | `0 6px 16px …` | **用 `--ui-shadow-soft-hover`** |
+
+#### 阴影 `--ui-shadow-*`（✅ 已定义，来源 `packages/ui/src/styles/settings.scss`，深浅色各一套）
 | 变量 | 值 | 用途 |
 |------|-----|------|
 | `--ui-shadow-soft` | `0 0 4px rgba(15,23,42,0.2)` | 柔和阴影 |
@@ -244,11 +258,11 @@ CSS 变量存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`）�
   background: var(--ice-color-bg-300);
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-lg);
-  box-shadow: var(--ui-glass-shadow);
+  box-shadow: var(--ui-shadow-soft);
   transition: box-shadow 0.2s var(--ease-out);
 
   &:hover {
-    box-shadow: var(--ui-glass-shadow-hover);
+    box-shadow: var(--ui-shadow-soft-hover);
   }
 }
 ```
@@ -334,6 +348,11 @@ CSS 变量存的是完整颜色字符串（如 `#fcfcfc`、`rgba(0,0,0,0.6)`）�
 ---
 
 ## 手绘涂鸦风模式速查
+
+> ⚠️ 以下示例中的 `--doodle-*` 变量**当前全仓无定义**（见顶部警示框）。
+> 示例保留的是「形态写法」（dashed 边框、位移 hover 等）；落地时必须先在页面级定义
+> `--board-*` 局部变量（参考 `views/landing/index.scss`），把示例中的 `--doodle-xxx`
+> 换成你定义的局部变量，否则渲染为空。
 
 ### 手绘卡片
 ```scss
@@ -610,16 +629,15 @@ import { DoodleDecorations } from '@pkg/ui'
 手绘涂鸦风变量（`--doodle-*`）是**风格层变量**，与通用设计令牌（`--ice-color-*`）并行：
 
 - 通用场景：使用 `--ice-color-*` 体系
-- 手绘风格：使用 `--doodle-*` 体系
+- 手绘风格：**先在页面级定义局部变量**（值引用已有 `--ice-color-*` / `--color-text-*`），见顶部警示框；`--doodle-*` 全系当前无定义
 - 可通过 CSS 变量覆盖实现风格切换
 
 ```scss
-// 在根元素上覆盖变量实现风格切换
+// ✅ 正确示例：页面级局部变量覆盖（先定义再使用，参考 views/landing/index.scss 的 --board-* 做法）
 [data-style="doodle"] {
-  --ice-color-bg-300: var(--doodle-paper);
-  --ice-color-primary: var(--doodle-ink);
-  --color-text-base: var(--doodle-ink);
-  --ui-glass-shadow: var(--doodle-shadow-md);
+  --board-paper: var(--ice-color-bg-100);   // 纸色背景（引用已定义变量）
+  --board-ink: var(--color-text-base);      // 墨色文本（引用已定义变量）
+  box-shadow: var(--ui-shadow-soft);        // 阴影用已定义的 --ui-shadow-*
 }
 ```
 

@@ -81,13 +81,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--ui-glass-shadow);
+  box-shadow: var(--ui-shadow-soft);
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
   z-index: 100;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: var(--ui-glass-shadow-hover);
+    box-shadow: var(--ui-shadow-soft-hover);
   }
 }
 

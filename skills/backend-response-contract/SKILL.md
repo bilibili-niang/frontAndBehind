@@ -9,7 +9,7 @@ description: 后端响应统一契约（code/success/msg/data + 分页字段）�
 
 统一本仓库后端（尤其 `admin/apps/file-manager/server`）的返回结构与通用中间逻辑，避免前后端分页协议不一致、列表组件无法渲染、错误处理分散。
 
-本 skill 同时吸收 `backend/apps/koa-api/` 项目的规范化经验：
+本 skill 同时吸收历史 `koa-api` 项目的规范化经验（该项目已移出仓库，仅存经验引用）：
 
 - 统一响应包装（`code/success/msg/data`）
 - 统一错误出口（全局错误处理中间件）
@@ -27,7 +27,7 @@ description: 后端响应统一契约（code/success/msg/data + 分页字段）�
 - 前端请求类型定义：`admin/packages/core/src/api/request.ts`
 - 列表协议实际消费方：`admin/packages/core/src/components/search-table/index.tsx`
 - 现有 file-manager 列表示例：`admin/apps/file-manager/server/src/routes/files.ts`
-- 参考项目统一响应工具：`backend/apps/koa-api/src/utils/response.ts`
+- 统一响应工具：`backend/packages/utils/src/response.ts`（`successResponse` / `errorResponse` / `paginationResponse`；后端经 `src/utils/index.ts` 的 `ctxBody` 转出）
 
 ## Contract levels
 
@@ -194,13 +194,14 @@ interface PageResult<T> {
 ### Controller 直接返回
 
 ```typescript
-import { successResponse } from '@/utils/response'
+// Admin 后端（crossPlatformBackend）惯用 ctxBody（已从 @/utils 导出 successResponse/errorResponse）
+import { ctxBody, ResponseCode } from '@/utils'
 
 @routeConfig({ method: 'get', path: '/user/list', tags: ['用户'] })
 async getUserList(ctx: Context) {
   const req = ctx.query as PageRequest
   const result = await userService.getUserList(req)
-  ctx.body = successResponse(result)  // 直接返回，无需手动包装
+  ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取列表成功', data: result })
 }
 ```
 

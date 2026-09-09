@@ -18,10 +18,7 @@
 
 ## 1. 测试账号（AI 调试用）
 
-| 环境 | 账号 | 密码 | 用途 |
-|------|------|------|------|
-| 本地开发 | `admin` | `123456` | 管理员，拥有所有权限 |
-| 本地开发 | `guest` | `123456` | 测试访客，仅只读权限 |
+开发啊
 
 AI 调试前端页面、验证权限、测试登录流程时直接使用，无需询问用户。
 
@@ -348,17 +345,12 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ## 14. 其他注意事项
 
-### 13.1 其他目录（AGENTS.md 未详述，改动前先看内容）
-
 - `rust/`：Rust 子项目（Cargo，含 `src/`），与 Node 工作区完全独立，勿混用 pnpm 命令
 - `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
-- `example/`、`games/`、`rust/` 均非当前交付重点，未经用户确认不要主动重构或删除
-
----
-
 - `example/` 目录为示例/参考项目，**不可修改**
+- `example/`、`games/`、`rust/` 均非当前交付重点，未经用户确认不要主动重构或删除
 - 服务器部署脚本在 `.github/workflows/backend-deploy.yml`（原 `deployee/` 目录已删除）
 - 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本
 - `.gitignore` 排除了 `.env*`、`superutils.db`、上传目录、`node_modules/`、`dist/` 等
@@ -383,3 +375,169 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 远程生产数据库当前仅有 `icestone` 一个用户，密码为 md5 格式。
 - 本地测试账号：`admin` / `123456`、`guest` / `123456`（§0）。
 - 历史注意：commit `df70d07` 曾误删前端 `md5` 加密，经核实后端已改为统一接收明文，**该删除是正确的**，不要恢复前端 md5。
+
+---
+
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全）
+
+> 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
+
+### 17.1 页面路由元数据（routeMeta 导出模式）
+
+每个页面文件**在同文件里导出 `routeMeta`**，路由系统（`router/auto.ts`）自动收集，不写集中式路由表：
+
+```tsx
+// frontApps/apps/admin/src/views/<模块>/<页面>/index.tsx
+import type { RouteMeta } from '@/router/routeMeta'
+
+export const routeMeta: RouteMeta = {
+  title: '分享管理',
+  icon: 'List',
+  order: 1,
+  requiresAuth: true,
+  permission: 'share:manage'   // 缺省视为公开页面
+}
+```
+
+常用字段：`hideInMenu` / `hideInProd`（生产隐藏，父级 true 子路由跟随）/ `keepAlive` / `purePage`（仅渲染 RouterView）/ SEO 三件套（`description` / `keywords` / `noindex`）。
+
+### 17.2 异步批量任务 + WS 进度推送模式（重点套路）
+
+耗时批量操作（链接检测 / TMDB 匹配 / 提码找回）统一走「HTTP 秒回 jobId → WS 逐条推进度」：
+
+1. HTTP 接口只返回 `{ jobId, total }` 立即返回，**不做长阻塞**
+2. 前端 `realtimeClient.subscribe('share:<task>:<jobId>:progress' | ':finished', handler)` 收进度
+3. 必须配**安全超时**：`setTimeout(total * 单条估时 + 30~60s 缓冲)`，超时则解除前端占用并提示"已转入后台继续执行"（服务端任务继续跑完写库，结果刷新列表可见）
+4. `message.loading({ key, duration: 0 })` 用固定 key 复用同一 toast；结束 `message.destroy(key)` 或 `message.success({ key, ... })`
+5. 模块级 `xxxActive` 标志防并发重入；`onBeforeUnmount` 里 teardown 退订（WS 事件总线**无重放**，断线期间事件会丢）
+6. 完成后调 `refresh()` 刷新列表
+
+参考实现：`frontApps/apps/admin/src/views/admin/share/list/index.tsx`（三个任务镜像同构）。
+
+### 17.3 useSearchTable 多选批量操作技巧
+
+`SearchTable` 把 `config.table` 展开成 nativeProps 直传 AntTable，多选要这样写：
+
+- `table: () => ({ rowSelection: makeRowSelection(), columns: [...] })` — **table 必须是函数式**（每次渲染生成纯对象），`rowSelection.selectedRowKeys` 引用外部 `ref`，选中态才响应更新
+- 第二参传插槽：`useSearchTable(config, { toolbar: renderToolbar })` — toolbar 也要**渲染函数**，且 `_Table` 函数组件不吃 `v-slots`，只透传第二参 slots
+- `onInterceptRequest` 转换参数：空字符串/`null` → `undefined`，数字枚举要 `Number()` 显式转换（避免后端收到 `'0'` 字符串误判）
+- 操作列 `customRender` 里调 `useTableAction({ list: [...] })`，按 `record` 状态条件展开按钮数组
+
+### 17.4 后端请求参数规范化
+
+Controller 收到的 query 全是字符串，项目惯例是写 `normalizePage` 类小工具：
+
+```typescript
+const normalizePage = (value: unknown, fallback: number, max?: number) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback
+  return Math.min(Math.floor(parsed), max ?? Number.MAX_SAFE_INTEGER)
+}
+```
+
+- 分页参数要设 **max 上限**（列表 size 上限 100），防止恶意大分页拖库
+- 列表接口固定 `status: SHARE_STATUS.ONLINE`（C 端只看已上架）；后台管理接口不过滤
+
+### 17.5 后端 Controller 三件套（实际写法）
+
+```typescript
+@routeConfig({ method: 'get', path: '/share/list', summary: '...', tags: ['资源分享'] })
+@responses(commonResponse({ data: z.object({...}) }))   // commonResponse 来自 @/controller/common
+async list(ctx: Context) {
+  try {
+    const result = await shareService.list({...})
+    ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
+  } catch (e: unknown) {
+    ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取分享列表失败', data: null })
+  }
+}
+```
+
+- 错误码透传：`e?.code || ResponseCode.INTERNAL_ERROR`（Service 层抛 `BusinessError` 带 code）
+- 计数用 `Model.increment('viewCount', { by: 1, where })` **原子自增**，禁止读改写
+- 副作用富化（如 TMDB 元数据）用 `void service.xxx().catch(log)` **fire-and-forget**，不阻塞响应
+- Controller 内禁止写 SQL，急用模型可 `(await import('@/config/db')).default.models.Xxx`（少见，Share.publicByHash 先例）
+
+### 17.6 鉴权中间件选型
+
+- 全局 `jwtMiddleware`：只解析 token 挂 `ctx.decode`，**不强制**（公开接口直接用）
+- 路由级 `jwtMust`：强制登录；**dev 环境仅回环地址（127.0.0.1/::1）自动放行**，私网段等同外网
+- `permissionMust('share:manage')`：权限校验；另有 `@RequirePermission()` / `@RequireRole()` 装饰器（元数据方式）
+- 双头：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
+
+### 17.7 前端请求层特性（api/request.ts）
+
+axios 实例带三个自定义 config（已 `declare module 'axios'` 类型增强）：
+
+- `ignoreLogin: true` — 不要求登录（不发登录弹窗）
+- `noToken: true` — 不携带 JWT
+- `silent401: true` — 静默处理 401，不弹登录框（启动验证 token 用）
+- 双 token 从 localStorage 读：`Authorization`（含 Bearer 前缀）+ `Blade-Auth`（纯 JWT，去 Bearer）
+- 401 会走 `openLoginModal` / `waitForLogin` 登录流程（`composables/authFlow.tsx`）
+
+### 17.8 响应链式判断（ResponseChain）
+
+`reqResolve` 返回的响应对象带链式方法，业务代码惯用：
+
+```typescript
+const res = await adminGetShareDetail(id)
+if (!res?.isSuccess()) { message.error('获取详情失败'); return }
+const detail = res.getData()
+```
+
+- 注意：`reqToast` 之外的**手动判断**场景（如需要拿 data 做分支）用 `res.isSuccess()` + `res.getData()`，失败 toast 仍交给 reqToast 统一处理
+- `@pkg/utils` 对 `@pkg/ui` 是函数内 dynamic import（避免 ESM 循环依赖），不要改成顶层 import
+
+### 17.9 WS 实时通道（services/realtimeClient.ts）
+
+- 单例 `RealtimeClient`，token 从 localStorage `Blade-Auth` 读，拼到 `?token=` 查询参数
+- WS 地址跟随 `VITE_APP_REQUEST_BASE_URL || VITE_APP_BASE_API`，生产自动 `wss://api.fight4beauty.com/ws/realtime`
+- 内置：断线自动重连、`subscribe(key, handler)` 按 key 订阅、重连后自动重发订阅集合
+- 事件带 `sequence`/`eventId`，**无重放**——消费方必须自己兜底（安全超时模式见 §17.2）
+
+### 17.10 useModal 命令式弹窗模式
+
+项目弹窗不用 `<Modal v-model>`，用 `useModal` 命令式 API：
+
+```tsx
+let modal: { close?: () => void } | null = null
+modal = useModal({
+  title: '资源详情',
+  width: 760,
+  rootClassName: 'admin-share-detail-modal',   // 弹窗样式钩子，样式写进页面 index.scss
+  content: () => <SomeModal ... onClose={() => modal?.close?.()} />,
+  actions: () => (<><Button type="primary" onClick={...}>确定</Button><Button onClick={() => modal?.close?.()}>关闭</Button></>)
+})
+```
+
+- `content`/`actions` 必须**渲染函数**（惰性求值），不是 VNode
+- 子组件通过 `onClose` 回调通知父级关闭，父持 `modal?.close?.()`
+- `rootClassName` 配合页面 scss 穿透弹窗样式
+
+### 17.11 后端 404 / SPA 回退机制（app/index.ts）
+
+- 中间件链 14+ 个 `.use()`：koaBody → logger → CORS（OPTIONS 直接 204）→ jwtMiddleware → 静态资源 7 个挂载 → 主路由 → /api 路由 → SPA 回退 → 404
+- SPA 回退是**后置处理**（先 `await next()` 再判 404），按 `/mini-app` → `/yesong-admin` → `/admin` 顺序回退 index.html
+- 404 按Accept 协商：浏览器（text/html）→ 302 前端站；API 客户端 → 404 JSON 契约
+- 非白名单 404 会落库 `illegal_request` 表（`logIllegalRequest`），调试时注意别被采集干扰
+- 裸根路径 `/` 返回 SEO landing HTML（canonical 指向 fight4beauty.com）
+
+### 17.12 前端 API 目录组织
+
+- `api/<模块>/index.ts` 一个模块一个目录，`api/index.ts` 聚合导出（注意：目前只导出 config/tool/user，share 等模块**各自显式 import**）
+- 请求类型：`ResponseData<D>`（单条）/ `ResponsePaginationData<Record>`（分页 records/total/current/size）
+- 分页入参：`RequestPagination<T>` = `{ current, size } & T`
+
+### 17.13 数据库/模型技巧
+
+- `sync({alter:true})` + 列定义 `unique: true` 会产生重复索引（历史 bug：slug_2..slug_62）——唯一索引必须定义在**表级 indexes**，不写在列上
+- 状态枚举统一放 `@/config/shareEnums`（后端）/ `@/constants/share`（前端），两处需人工保持一致
+- 启动时 `initDatabase()` 自动建表 + 差集 DROP 未注册表（三层安全阀：env 开关/非空表只告警/保护名单），新增模型必须注册进 `config/db` 否则会被清表
+
+### 17.14 开发环境坑（实测记录）
+
+- 公司环境 shell 代理不通外网，外部 HTTP 请求让**后端 Node 代发**（如爬取/搜刮接口）
+- Git Bash curl 直接传中文会变 U+FFFD：中文请求体先 `Write` 写文件再 `curl -d @file`
+- `.env.development` 后端端口是 **3279**（非 30033），键名是 `USER_NAME`（非 ADMIN_USER_NAME）
+- `.temp` 临时脚本用 `createRequire` 引 app 依赖（脚本在 app 目录外解析不到 pnpm 依赖）
+- pan-crawl 等部分路由挂在 `/api` 前缀下，前端请求路径写 `/api/pan-crawl/...`

@@ -32,7 +32,7 @@ description: API 接口测试。REST 端点测试、响应验证、认证流程�
 curl -s -w "\nHTTP Status: %{http_code}\nTime: %{time_total}s\n" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Blade-Auth: $BLADE_TOKEN" \
-  "http://localhost:3000/api/user/list"
+  "http://localhost:30033/api/user/list"
 
 # POST 请求
 curl -s -w "\nHTTP Status: %{http_code}\nTime: %{time_total}s\n" \
@@ -40,7 +40,7 @@ curl -s -w "\nHTTP Status: %{http_code}\nTime: %{time_total}s\n" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"userName":"test","password":"123456"}' \
-  "http://localhost:3000/api/user/login"
+  "http://localhost:30033/api/user/login"
 ```
 
 ### 3. 验证响应
@@ -96,7 +96,7 @@ Body: 合法 JSON，含 token
 
 ## 项目内参考
 
-- Admin 后端：`http://localhost:3000`
-- Swagger 文档：`http://localhost:3000/swagger-html`
+- Admin 后端：`http://localhost:30033`（`.env` 默认；`.env.development` = 3279）
+- Swagger 文档：`http://localhost:30033/swagger-html`
 - 双 Token 机制：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 - 测试账号：admin / 123456
