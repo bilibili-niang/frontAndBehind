@@ -11,5 +11,5 @@ export const routeMeta: RouteMeta = {
   keepAlive: true,
   order: 9,
   hideInMenu: true,
-  permission: 'decorate:list'
+  role: 'admin'
 }

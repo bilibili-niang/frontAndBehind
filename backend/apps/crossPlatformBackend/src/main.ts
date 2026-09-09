@@ -14,7 +14,7 @@ import { info, error } from '@/config/log4j'
 import { initDatabase } from './utils/database-check'
 import { PortManager } from './utils/port-manager'
 import { jwtDecrypt } from '@/utils'
-import { permissionService } from '@/service/PermissionService'
+import { roleService } from '@/service/PermissionService'
 import { RealtimeWebSocketGateway } from '@/realtime/wsGateway'
 import { realtimeEventBus } from '@/realtime/eventBus'
 
@@ -79,14 +79,14 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
     }
   },
   authorizeSubscription: async (session, key) => {
-    // 资源分享域的实时通道（爬取任务进度 / 链接检测进度 / 提码找回进度）都要求 share:manage 权限
+    // 资源分享域的实时通道（爬取任务进度 / 链接检测进度 / 提码找回进度）要求 admin 角色
     const allowed =
       key.startsWith('pan-crawl:task:') ||
       key.startsWith('share:link-check:') ||
       key.startsWith('share:passcode-recovery:')
     if (!allowed) return false
-    const result = await permissionService.getUserPermissions(session.userId)
-    return result.permissions.includes('share:manage')
+    const roles = await roleService.getUserRoleNames(session.userId)
+    return roles.includes('admin')
   }
 })
 

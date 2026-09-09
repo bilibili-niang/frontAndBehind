@@ -39,6 +39,15 @@ export class UserRoleRepository extends BaseRepository<UserRole> {
   }
 
   /**
+   * 删除角色的所有用户关联（删角色时连带解除绑定）
+   * @param roleId 角色ID
+   * @returns 删除的记录数
+   */
+  async deleteByRoleId(roleId: string): Promise<number> {
+    return await this.model.destroy({ where: { roleId } })
+  }
+
+  /**
    * 批量创建用户角色关联
    * @param userId 用户ID
    * @param roleIds 角色ID列表

@@ -12,7 +12,7 @@ import {
 import { getErrorMessage } from '@/types/controller'
 import { normalizePositiveInt } from '@behind/common'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 
 class DecorateController {
   @routeConfig({
@@ -80,7 +80,7 @@ class DecorateController {
     summary: '创建自定义装修页面',
     tags: ['装修-自定义装修']
   })
-  @middlewares([jwtMust, permissionMust('decorate:create')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     scene: z.string(),
     title: z.string(),
@@ -112,7 +112,7 @@ class DecorateController {
     summary: '更新自定义装修页面',
     tags: ['装修-自定义装修']
   })
-  @middlewares([jwtMust, permissionMust('decorate:update')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     title: z.string().optional(),
     description: z.string().optional(),
@@ -184,7 +184,7 @@ class DecorateController {
       query: z.object({ id: z.string().nonempty() })
     }
   })
-  @middlewares([jwtMust, permissionMust('decorate:delete')])
+  @middlewares([jwtMust, roleMust('admin')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as DecorateQuery

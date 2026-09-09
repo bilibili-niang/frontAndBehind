@@ -14,7 +14,7 @@ export const routeMeta: RouteMeta = {
   icon: 'Download',
   order: 0,
   requiresAuth: true,
-  permission: 'share:manage'
+  role: 'admin'
 }
 
 const RUNNING_STATUSES = ['pending', 'running']

@@ -1,7 +1,7 @@
 import { userRepository, FindUserCriteria } from '@/repository/UserRepository'
 import { roleRepository } from '@/repository/RoleRepository'
 import { userRoleRepository } from '@/repository/UserRoleRepository'
-import { permissionService, UserPermissionInfo } from '@/service/PermissionService'
+import { roleService } from '@/service/PermissionService'
 import { jwtEncryption } from '@behind/utils'
 import { UserInfo } from '@/types'
 import Role from '@/schema/role'
@@ -24,7 +24,8 @@ export interface LoginCredentials {
 export interface LoginResult {
   token: string
   userInfo: UserInfo
-  permissions: UserPermissionInfo
+  /** 用户角色名列表（角色制权限模型） */
+  roles: string[]
   /**
    * 是否需要改密：true 表示用户使用 md5 旧密码登录成功,
    * 需强制改密(下次登录时改写为 bcrypt)
@@ -128,13 +129,13 @@ export class UserService {
       updatedAt: plain.updatedAt,
     }
 
-    // 获取用户权限信息
-    const permissions = await permissionService.getUserPermissions(plain.id)
+    // 获取用户角色（角色制权限模型）
+    const roles = await roleService.getUserRoleNames(plain.id)
 
     return {
       token,
       userInfo,
-      permissions,
+      roles,
       needChangePassword: pwdResult.needChangePassword
     }
   }

@@ -13,9 +13,19 @@ export default defineComponent({
     const r = useRouter()
     const permissionStore = usePermissionStore()
 
-    // 始终使用前端自动生成的 menuTree（基于 views 目录结构）
-    // 后端菜单数据仅用于权限校验，不用于菜单展示
-    const displayTree = computed(() => menuTree)
+    // 基于前端 routeMeta 自动生成的 menuTree，并按当前用户角色过滤（routeMeta.role）
+    const displayTree = computed(() => {
+      const matchRole = (item: { role?: string | string[] }) =>
+        !item.role || permissionStore.hasRole(item.role)
+      return menuTree
+        .map((group: any) => ({
+          ...group,
+          children: (group.children || []).filter(
+            (child: any) => !child.hidden && matchRole(child)
+          )
+        }))
+        .filter((group: any) => matchRole(group) && (group.path || group.children.length > 0))
+    })
 
     // 选中与展开状态
     const selectedKeys = computed(() => [route.path])

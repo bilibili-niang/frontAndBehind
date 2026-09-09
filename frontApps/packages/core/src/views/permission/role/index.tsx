@@ -18,16 +18,12 @@ import {
   type CreateRoleData
 } from '../../../api/permission'
 import {onCreate, onUpdate} from './modal'
-import {
-  useAssignPermissionModal
-} from './modal-permission'
 
 export default defineComponent({
   name: 'PermissionRole',
   setup() {
     const roleList = ref<Role[]>([])
-    const assignPermission = useAssignPermissionModal()
-    
+
     const loadRoles = async () => {
       try {
         const res = await getRoleList()
@@ -36,11 +32,11 @@ export default defineComponent({
         message.error('获取角色列表失败')
       }
     }
-    
+
     onMounted(() => {
       loadRoles()
     })
-    
+
     const {
       Table,
       refresh
@@ -107,23 +103,14 @@ export default defineComponent({
           },
           {
             title: '操作',
-            width: 280,
+            width: 200,
             fixed: 'right',
             customRender: ({record}) => {
               return useTableAction({
                 list: [
                   {
-                    title: '分配权限',
-                    type: 'default',
-                    vPermission: 'button:role:permission',
-                    onClick: () => {
-                      assignPermission.open(record.id, record.displayName)
-                    }
-                  },
-                  {
                     title: '编辑',
                     type: 'default',
-                    vPermission: 'button:role:update',
                     onClick: () => {
                       onUpdate(
                         record,
@@ -137,7 +124,6 @@ export default defineComponent({
                   {
                     title: '删除',
                     type: 'danger',
-                    vPermission: 'button:role:delete',
                     disabled: record.isDefault,
                     onClick: () => {
                       commonDelete(
@@ -157,11 +143,10 @@ export default defineComponent({
         ]
       }
     })
-    
+
     return () => (
       <>
         <Table/>
-        {assignPermission.render()}
       </>
     )
   }

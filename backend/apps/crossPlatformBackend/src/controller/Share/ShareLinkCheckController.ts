@@ -14,7 +14,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { shareLinkCheckService } from '@/service/Share/ShareLinkCheckService'
 
@@ -32,7 +32,7 @@ class ShareLinkCheckController {
     summary: '手动触发网盘链接有效性检测（异步任务，进度经 WS 推送）',
     tags: ['资源分享']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(TriggerLinkCheckReq)
   @responses(commonResponse({
     data: z.object({

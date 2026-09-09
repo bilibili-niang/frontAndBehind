@@ -101,7 +101,7 @@ registerRoutes([
 ])
 
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   // 0. 全局设置页面标题（SEO）
   const pageTitle = to.meta?.title
   document.title = pageTitle ? `攒点工具-${pageTitle}` : '攒点工具 | 资源分享社区'
@@ -118,9 +118,9 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 3. 权限路由过滤：meta.permission 缺失则视为公开页面
-  const requiredPermission = (to.meta as any)?.permission as string | undefined
-  if (!requiredPermission) {
+  // 3. 角色路由过滤：meta.role 缺失则视为登录即可访问
+  const requiredRole = (to.meta as any)?.role as string | string[] | undefined
+  if (!requiredRole) {
     next()
     return
   }
@@ -133,15 +133,14 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 5. 权限 store 还没初始化完成（刚登录完 / 刷新页面），先放行一次
+  // 5. 角色 store 还没初始化完成（刚登录完 / 刷新页面），先拉取再校验，消除越权闪现窗口
   const permissionStore = usePermissionStore()
   if (!permissionStore.isLoaded) {
-    next()
-    return
+    await auth.initPermission()
   }
 
-  // 6. 已登录 + 权限已加载 → 真正校验权限
-  if (!permissionStore.hasPermission(requiredPermission)) {
+  // 6. 已登录 + 角色已加载 → 真正校验角色
+  if (!permissionStore.hasRole(requiredRole)) {
     next({ path: '/403', replace: true })
     return
   }

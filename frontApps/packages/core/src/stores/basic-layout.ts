@@ -4,7 +4,6 @@ import { computed, ref, shallowRef } from 'vue'
 import type { IRoute } from '../router'
 import { message } from '@pkg/ui'
 import urlParse from 'url-parse'
-import usePermissionStore from './permission'
 
 // 动态导入 router 避免循环依赖
 let routerInstance: any = null
@@ -114,8 +113,6 @@ const useBasicLayoutStore = defineStore('basic-layout', () => {
     const { router, BasicLayout } = await getRouter()
     getSideMenus(topMenuId)
       .then(async (res) => {
-        usePermissionStore().generatePermission(res.data)
-
         const menus = await Promise.all(res.data.map(retrieveSideMenus))
         sideMenus.value = menus
 

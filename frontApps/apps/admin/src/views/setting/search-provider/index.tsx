@@ -9,7 +9,7 @@ export const routeMeta: RouteMeta = {
   keywords: ['搜索接口', 'SerpAPI', '博查API', '网盘爬取'],
   order: 10,
   requiresAuth: true,
-  permission: 'share:manage'
+  role: 'admin'
 }
 
 export default defineComponent({

@@ -13,7 +13,7 @@ import {
 import { getErrorMessage } from '@/types/controller'
 import { normalizePositiveInt } from '@behind/common'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 
 class NavigationController {
   @routeConfig({
@@ -54,7 +54,7 @@ class NavigationController {
   }
 
   @routeConfig({ method: 'post', path: '/navigation/create', summary: '创建导航配置', tags: ['装修-系统装修'] })
-  @middlewares([jwtMust, permissionMust('navigation:create')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     name: z.string().nonempty(),
     scene: z.string().nonempty(),
@@ -74,7 +74,7 @@ class NavigationController {
   }
 
   @routeConfig({ method: 'put', path: '/navigation/:id', summary: '更新导航配置', tags: ['装修-系统装修'] })
-  @middlewares([jwtMust, permissionMust('navigation:update')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     id: z.string().optional(),
     name: z.string().optional(),
@@ -108,7 +108,7 @@ class NavigationController {
     tags: ['装修-系统装修'],
     request: { query: z.object({ id: z.string().nonempty() }) }
   })
-  @middlewares([jwtMust, permissionMust('navigation:delete')])
+  @middlewares([jwtMust, roleMust('admin')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as NavigationQuery

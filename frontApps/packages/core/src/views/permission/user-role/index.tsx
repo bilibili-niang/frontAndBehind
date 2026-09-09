@@ -1,16 +1,11 @@
 /**
- * 用户角色与权限管理
- * 包含两个 Tab：
- * 1. 用户角色分配 - 为用户分配角色
- * 2. 角色权限管理 - 管理角色的权限
+ * 用户角色分配
+ * 左侧用户列表 + 右侧穿梭框为选中用户分配角色
  */
 import { defineComponent, ref, onMounted, computed } from "vue";
 import {
-  Tabs,
-  TabPane,
   Card,
   Transfer,
-  Table,
   Tag,
   Button,
   message,
@@ -20,16 +15,12 @@ import {
 import request from '../../../api/request'
 import { reqResolve } from "@pkg/utils";
 import { useSearchTable } from "../../../components/search-table";
-import {
-  type Role,
-  type Permission,
-} from "../../../api/permission";
+import type { Role } from "../../../api/permission";
 import "./index.scss";
 
 export default defineComponent({
   name: "UserRoleManagement",
   setup() {
-    const activeTab = ref("user-role");
     const loading = ref(false);
 
     // 用户角色分配相关
@@ -38,13 +29,7 @@ export default defineComponent({
     const allRoles = ref<Role[]>([]);
     const targetKeys = ref<string[]>([]);
 
-    // 角色权限相关
-    const selectedRoleId = ref<string>("");
-    const roleAssignedPermissions = ref<Permission[]>([]);
-    const allPermissions = ref<Permission[]>([]);
-    const permissionTargetKeys = ref<string[]>([]);
-
-    // 加载数据
+    // 加载角色列表
     const loadRoles = async () => {
       // 后端 /api/role/list 响应包了一层: { code, success, msg, data: { records, total, ... } }
       // 通过 request 直接调用以便 reqResolve 能正确识别 success 字段
@@ -56,18 +41,8 @@ export default defineComponent({
       allRoles.value = records.filter((r: Role) => r.status === 1)
     };
 
-    const loadPermissions = async () => {
-      const res = await reqResolve<Permission[]>(
-        request.get("/api/permission/list") as any
-      )
-      const data = res.getData() as any
-      const records = (Array.isArray(data) ? data : (data?.records || [])) as Permission[]
-      allPermissions.value = records.filter((p: Permission) => p.status === 1)
-    };
-
     onMounted(() => {
       loadRoles();
-      loadPermissions();
     });
 
     // 加载用户的角色
@@ -86,21 +61,6 @@ export default defineComponent({
       }
     };
 
-    // 加载角色的权限
-    const loadRolePerms = async (roleId: string) => {
-      loading.value = true;
-      try {
-        const res = await request.get<any>(`/api/role/permission/${roleId}`);
-        const list = (Array.isArray(res) ? res : (res?.data || [])) as Permission[];
-        roleAssignedPermissions.value = list;
-        permissionTargetKeys.value = list.map((p: Permission) => p.id);
-      } catch (err) {
-        message.error("获取角色权限失败");
-      } finally {
-        loading.value = false;
-      }
-    };
-
     // 保存用户角色
     const saveUserRoles = async () => {
       if (!selectedUserId.value) {
@@ -113,20 +73,6 @@ export default defineComponent({
           roleIds: targetKeys.value,
         }) as any
       ).reqToast({ successMsg: "保存用户角色成功", errorMsg: "保存用户角色失败" });
-    };
-
-    // 保存角色权限
-    const saveRolePermissions = async () => {
-      if (!selectedRoleId.value) {
-        message.warning("请选择角色");
-        return;
-      }
-      await reqResolve(
-        request.post("/api/role/permission", {
-          roleId: selectedRoleId.value,
-          permissionIds: permissionTargetKeys.value,
-        }) as any
-      ).reqToast({ successMsg: "保存角色权限成功", errorMsg: "保存角色权限失败" });
     };
 
     // 用户列表相关
@@ -194,12 +140,6 @@ export default defineComponent({
       },
     });
 
-    // 角色选择变化
-    const handleRoleRowClick = (record: Role) => {
-      selectedRoleId.value = record.id;
-      loadRolePerms(record.id);
-    };
-
     // Transfer 数据源
     const roleTransferData = computed(() => {
       return allRoles.value.map((role: Role) => ({
@@ -209,144 +149,58 @@ export default defineComponent({
       }));
     });
 
-    const permissionTransferData = computed(() => {
-      return allPermissions.value.map((perm: Permission) => ({
-        key: perm.id,
-        title: perm.displayName,
-        description: `${perm.resource}:${perm.action}`,
-      }));
-    });
-
     return () => (
       <Card class="user-role-card">
-        <Tabs v-model:activeKey={activeTab.value}>
-          {/* Tab 1: 用户分配 */}
-          <TabPane key="user-role" tab="用户分配">
-            <Spin spinning={loading.value}>
-              <div class="user-role-page">
-                {/* 用户列表 - 左侧固定宽度或自适应 */}
-                <div class="user-role-left">
-                  {/* 使用 SearchTable 组件，确保它能自适应高度 */}
-                  <div class="user-role-table-wrap">
-                    <UserTable />
+        <Spin spinning={loading.value}>
+          <div class="user-role-page">
+            {/* 用户列表 - 左侧固定宽度或自适应 */}
+            <div class="user-role-left">
+              {/* 使用 SearchTable 组件，确保它能自适应高度 */}
+              <div class="user-role-table-wrap">
+                <UserTable />
+              </div>
+            </div>
+
+            {/* 角色分配 - 右侧 */}
+            <div class="user-role-right">
+              <h3 class="user-role-title">
+                分配角色{" "}
+                {selectedUserId.value ? (
+                  <Tag color="blue">已选择用户</Tag>
+                ) : (
+                  <Tag>请选择左侧用户</Tag>
+                )}
+              </h3>
+              {selectedUserId.value ? (
+                <div class="user-role-transfer">
+                  <Transfer
+                    dataSource={roleTransferData.value}
+                    titles={["可选角色", "已分配角色"]}
+                    targetKeys={targetKeys.value}
+                    onChange={(keys: any) => {
+                      targetKeys.value = keys;
+                    }}
+                    render={(item: any) => item.title}
+                  />
+                  <div class="user-role-action">
+                    <Button
+                      type="primary"
+                      onClick={saveUserRoles}
+                      disabled={!selectedUserId.value}
+                      size="large"
+                    >
+                      保存用户角色配置
+                    </Button>
                   </div>
                 </div>
-
-                {/* 角色分配 - 右侧 */}
-                <div class="user-role-right">
-                  <h3 class="user-role-title">
-                    分配角色{" "}
-                    {selectedUserId.value ? (
-                      <Tag color="blue">已选择用户</Tag>
-                    ) : (
-                      <Tag>请选择左侧用户</Tag>
-                    )}
-                  </h3>
-                  {selectedUserId.value ? (
-                    <div class="user-role-transfer">
-                      <Transfer
-                        dataSource={roleTransferData.value}
-                        titles={["可选角色", "已分配角色"]}
-                        targetKeys={targetKeys.value}
-                        onChange={(keys: any) => {
-                          targetKeys.value = keys;
-                        }}
-                        render={(item: any) => item.title}
-                      />
-                      <div class="user-role-action">
-                        <Button
-                          type="primary"
-                          onClick={saveUserRoles}
-                          disabled={!selectedUserId.value}
-                          size="large"
-                        >
-                          保存用户角色配置
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div class="user-role-empty">
-                      <Empty description="请先在左侧列表中选择一个用户进行分配" />
-                    </div>
-                  )}
+              ) : (
+                <div class="user-role-empty">
+                  <Empty description="请先在左侧列表中选择一个用户进行分配" />
                 </div>
-              </div>
-            </Spin>
-          </TabPane>
-
-          {/* Tab 2: 权限管理 */}
-          <TabPane key="role-permission" tab="权限管理">
-            <Spin spinning={loading.value}>
-              <div class="user-role-page">
-                {/* 角色列表 */}
-                <div class="perm-role-list">
-                  <h3 class="user-role-title">角色列表</h3>
-                  <div class="user-role-table-wrap">
-                    <Table
-                      columns={[
-                        {
-                          title: "角色名称",
-                          dataIndex: "displayName",
-                        },
-                      ]}
-                      dataSource={allRoles.value}
-                      rowKey="id"
-                      size="small"
-                      onRow={(record: Role) => ({
-                        onClick: () => handleRoleRowClick(record),
-                        class:
-                          selectedRoleId.value === record.id
-                            ? "clickable-row selected"
-                            : "clickable-row",
-                      })}
-                      pagination={false}
-                    />
-                  </div>
-                </div>
-
-                {/* 权限分配 */}
-                <div class="user-role-right">
-                  <h3 class="user-role-title">
-                    分配权限{" "}
-                    {selectedRoleId.value ? (
-                      <Tag color="blue">已选择角色</Tag>
-                    ) : (
-                      <Tag>请选择左侧角色</Tag>
-                    )}
-                  </h3>
-                  {selectedRoleId.value ? (
-                    <div class="user-role-transfer">
-                      <Transfer
-                        dataSource={permissionTransferData.value}
-                        titles={["可选权限", "已分配权限"]}
-                        targetKeys={permissionTargetKeys.value}
-                        onChange={(keys: any) => {
-                          permissionTargetKeys.value = keys;
-                        }}
-                        render={(item: any) => item.title}
-                        showSearch
-                      />
-                      <div class="user-role-action">
-                        <Button
-                          type="primary"
-                          onClick={saveRolePermissions}
-                          disabled={!selectedRoleId.value}
-                          size="large"
-                        >
-                          保存角色权限配置
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div class="user-role-empty">
-                      <Empty description="请先在左侧列表中选择一个角色进行分配" />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </Spin>
-          </TabPane>
-        </Tabs>
+              )}
+            </div>
+          </div>
+        </Spin>
       </Card>
     );
   },

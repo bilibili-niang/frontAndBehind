@@ -5,8 +5,6 @@ import App from './App'
 import router from './router'
 import { useAuthStore } from '@/store/auth'
 import { registerDecorationActions } from '@pkg/decoration'
-import { setupPermissionDirectives } from '@pkg/core/src/directives/permission'
-import Permission from '@/components/Permission/index.vue'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -38,12 +36,6 @@ if (auth.isLogin) {
 registerDecorationActions()
 
 app.use(router)
-
-// 注册 v-permission / v-role 指令（指令定义在 @pkg/core/src/directives/permission.ts）
-setupPermissionDirectives(app)
-
-// 全局注册权限控制组件,模板中可直接使用 <Permission permission="...">
-app.component('Permission', Permission)
 // 已移除 notify 安装，改用 message.*
 const vm = app.mount('#app')
 

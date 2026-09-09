@@ -49,7 +49,7 @@ export { default as useUserStore } from './src/stores/user'
 // 权限 Store（re-export,统一包入口收敛）
 export { default as usePermissionStore } from './src/stores/permission'
 // 权限/角色检查辅助函数
-export { withPermission, withRole } from './src/stores/permission'
+export { withRole } from './src/stores/permission'
 export { registerActions, defineAction, registerPreCondition, useAction, type ActionItem } from './src/hooks/useAction'
 export {default  as Action} from './src/widgets/action'
 export { default as emitter } from './src/utils/emitter'

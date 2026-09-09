@@ -2,7 +2,7 @@ import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import {
@@ -49,7 +49,7 @@ class PanCrawlController {
     summary: '创建网盘爬取任务',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(CreateTaskReq)
   @responses(CreateTaskRes)
   async createTask(ctx: Context) {
@@ -69,7 +69,7 @@ class PanCrawlController {
     summary: '查询爬取任务列表',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(TaskListRes)
   async listTasks(ctx: Context) {
     try {
@@ -93,7 +93,7 @@ class PanCrawlController {
     summary: '查询爬取任务详情',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(TaskDetailRes)
   async getTask(ctx: Context) {
     try {
@@ -111,7 +111,7 @@ class PanCrawlController {
     summary: '查询爬取任务进度',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(TaskProgressRes)
   async getTaskProgress(ctx: Context) {
     try {
@@ -129,7 +129,7 @@ class PanCrawlController {
     summary: '查询爬取结果列表（从 share 表查询 sourceType=crawl 的记录）',
     tags: ['网盘爬取']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(ResourceListRes)
   async listResources(ctx: Context) {
     try {

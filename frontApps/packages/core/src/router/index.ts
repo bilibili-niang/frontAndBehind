@@ -81,17 +81,11 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  * @param permissionStore 权限 store
  * @returns 是否有权限
  */
-function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
-  // 不需要权限的路由
+function checkRoutePermission(to: any, _permissionStore: ReturnType<typeof usePermissionStore>): boolean {
+  // 不需要权限的路由。角色校验统一由各 app 层守卫处理（admin 层 403），此处只做公开路径放行
   const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
   if (isPublicPath(to.path, publicPaths)) {
     return true
-  }
-
-  // 检查是否需要特定角色
-  const requiredRole = to.meta?.role as string | undefined
-  if (requiredRole) {
-    return permissionStore.hasRole(requiredRole)
   }
 
   // 默认允许访问

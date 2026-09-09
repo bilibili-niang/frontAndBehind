@@ -2,7 +2,7 @@ import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { providerConfigService } from '@/service/PanCrawl/search/providerConfigService'
 import type { ProviderConfigInput, ProviderConfig } from '@/service/PanCrawl/search/providerConfigService'
@@ -26,7 +26,7 @@ class SearchProviderController {
     summary: '获取所有搜索提供者配置',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async listProviders(ctx: Context) {
     try {
       const providers = await providerConfigService.getProviders()
@@ -42,7 +42,7 @@ class SearchProviderController {
     summary: '获取默认搜索提供者',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async getDefaultProvider(ctx: Context) {
     try {
       const provider = await providerConfigService.getDefaultProvider()
@@ -58,7 +58,7 @@ class SearchProviderController {
     summary: '获取单个搜索提供者配置',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async getProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
@@ -79,7 +79,7 @@ class SearchProviderController {
     summary: '添加搜索提供者配置',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async addProvider(ctx: Context) {
     try {
       const data = ctx.request.body as ProviderConfigInput
@@ -96,7 +96,7 @@ class SearchProviderController {
     summary: '更新搜索提供者配置',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async updateProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
@@ -114,7 +114,7 @@ class SearchProviderController {
     summary: '删除搜索提供者配置',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async deleteProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
@@ -134,7 +134,7 @@ class SearchProviderController {
     summary: '设置默认搜索提供者',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async setDefaultProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
@@ -151,7 +151,7 @@ class SearchProviderController {
     summary: '启用/禁用搜索提供者',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async toggleProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
@@ -169,7 +169,7 @@ class SearchProviderController {
     summary: '测试搜索提供者连通性',
     tags: ['搜索接口配置']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async testProvider(ctx: Context) {
     try {
       const { id } = ctx.params as any
