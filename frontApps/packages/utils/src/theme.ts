@@ -1,4 +1,4 @@
-import { PREFIX_CLS } from '@pkg/config'
+import { PREFIX_CLS, colorThemes } from '@pkg/config'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -48,13 +48,47 @@ export const initTheme = () => {
   localStorage.setItem(THEME_KEY, saved)
   localStorage.removeItem(LEGACY_THEME_KEY)
 
+  // 存量清洗：色板收缩/改名后，本地存的 key 可能已无对应主题块，回退默认蓝
   const savedPrimary = localStorage.getItem(PRIMARY_KEY)
-  const initialPrimary = (savedPrimary || document.documentElement.getAttribute('primary-color') || 'blue') as string
+  const candidate = savedPrimary || document.documentElement.getAttribute('primary-color') || 'blue'
+  const initialPrimary = colorThemes.some(({ key }) => key === candidate) ? candidate : 'blue'
   document.documentElement.setAttribute('primary-color', initialPrimary)
+  if (savedPrimary && savedPrimary !== initialPrimary) {
+    localStorage.setItem(PRIMARY_KEY, initialPrimary)
+  }
+
+  if ((import.meta as any)?.env?.DEV) validatePrimaryColorPalette()
 
   dispatchThemeChange()
 }
 
 export const dispatchThemeChange = () => {
   window.dispatchEvent(new Event('theme-change'))
+}
+
+/**
+ * dev-only：校验 colorThemes 每个 key 都能命中 theme.scss 的
+ * `[primary-color='<key>']` 块。两侧漂移会导致点击色块后属性变了
+ * 但没有任何 CSS 规则匹配、页面主题色不动（历史 bug）。
+ * 注意被删 key 会回退到 ui/settings.scss 的默认蓝而非空值，
+ * 所以这里按 colors.ts 登记的期望值精确比对，而不是判空。
+ */
+let paletteValidated = false
+export const validatePrimaryColorPalette = () => {
+  if (paletteValidated || typeof document === 'undefined') return
+  paletteValidated = true
+  const initial = getPrimaryColor()
+  const broken = colorThemes.filter(({ key, value }) => {
+    document.documentElement.setAttribute('primary-color', key)
+    const resolved = getComputedStyle(document.documentElement).getPropertyValue('--ice-color-primary').trim()
+    return resolved.toLowerCase() !== value.toLowerCase()
+  })
+  document.documentElement.setAttribute('primary-color', initial)
+  if (broken.length) {
+    console.error(
+      `[theme] 主题色 key 与 theme.scss 不匹配（无 [primary-color] 块或色值不符，点击不会生效）: ${broken
+        .map(({ key }) => key)
+        .join(', ')}`
+    )
+  }
 }
