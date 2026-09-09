@@ -45,6 +45,19 @@ router.addRoute({
   }
 })
 
+// 覆盖 core 注册的 /login：原版是无布局独立页，未登录用户进入后无法返回首页；
+// 这里替换为带落地页 Header 的版本（同名路由覆盖），登录表单复用 core 的 LoginView
+router.addRoute({
+  path: '/login',
+  name: 'login',
+  component: () => import('@/components/loginPage'),
+  meta: {
+    title: '登录',
+    requiresAuth: false,
+    hideInMenu: true
+  }
+})
+
 // 注册 Share 详情路由（需要 :id 动态参数，添加到 root 路由下）
 router.addRoute('root', {
   path: 'share/detail/:id',
