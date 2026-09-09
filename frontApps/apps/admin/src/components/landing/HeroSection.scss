@@ -30,7 +30,7 @@
   }
 
   &__eyebrow {
-    margin: 0 0 var(--spacing-md);
+    margin: 0 0 calc(var(--spacing) * 3);
     font-size: var(--text-sm);
     letter-spacing: 0.35em;
     color: var(--board-text-soft);
@@ -42,7 +42,7 @@
     font-weight: 700;
     color: var(--board-text);
     line-height: 1.2;
-    margin: 0 0 var(--spacing-lg);
+    margin: 0 0 calc(var(--spacing) * 4);
     letter-spacing: -0.5px;
   }
 
@@ -54,7 +54,7 @@
     font-size: var(--text-lg);
     color: var(--board-text-soft);
     line-height: 1.7;
-    margin: 0 0 var(--spacing-2xl);
+    margin: 0 0 calc(var(--spacing) * 8);
     max-width: 520px;
   }
 
@@ -78,7 +78,7 @@
     flex: 1;
     min-width: 0;
     height: 52px;
-    padding: 0 var(--spacing-lg);
+    padding: 0 calc(var(--spacing) * 4);
     border: none;
     outline: none;
     background: transparent;
@@ -111,14 +111,14 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--spacing-sm);
+    gap: calc(var(--spacing) * 2);
     list-style: none;
-    margin: var(--spacing-lg) 0 0;
+    margin: calc(var(--spacing) * 4) 0 0;
     padding: 0;
   }
 
   &__platform-chip {
-    padding: calc(var(--spacing) * 0.5) var(--spacing-md);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 3);
     border: 1px dashed var(--board-line-soft);
     border-radius: var(--radius-full, 999px);
     font-size: var(--text-xs);
@@ -127,9 +127,9 @@
 
   &__stats {
     display: flex;
-    gap: clamp(var(--spacing-2xl), 6vw, calc(var(--spacing) * 12));
-    margin: var(--spacing-2xl) 0 0;
-    padding: var(--spacing-lg) 0 0;
+    gap: clamp(calc(var(--spacing) * 8), 6vw, calc(var(--spacing) * 12));
+    margin: calc(var(--spacing) * 8) 0 0;
+    padding: calc(var(--spacing) * 4) 0 0;
     border-top: 3px dotted var(--board-line-soft);
     width: 100%;
     max-width: 560px;
@@ -140,7 +140,7 @@
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
-    gap: var(--spacing-xs);
+    gap: var(--spacing);
   }
 
   &__stat-value {
@@ -161,7 +161,7 @@
 /* Responsive */
 @media (max-width: 768px) {
   .hero-section {
-    padding: clamp(48px, 8vw, 72px) var(--spacing-md) var(--spacing-2xl);
+    padding: clamp(48px, 8vw, 72px) calc(var(--spacing) * 3) calc(var(--spacing) * 8);
   }
 
   .hero-section__title {
@@ -173,10 +173,10 @@
   }
 
   .hero-section__search-btn {
-    padding: 0 var(--spacing-lg);
+    padding: 0 calc(var(--spacing) * 4);
   }
 
   .hero-section__stats {
-    gap: var(--spacing-2xl);
+    gap: calc(var(--spacing) * 8);
   }
 }
