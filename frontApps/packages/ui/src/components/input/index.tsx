@@ -17,15 +17,16 @@ export default defineComponent({
   emits: ['update:modelValue'],
   setup(props, { emit, attrs }) {
     const onUpdate = (val: string) => emit('update:modelValue', val)
-    const ph = props.placeholder ?? props.label
-    const commonProps = {
-      value: props.modelValue as any,
-      'onUpdate:value': onUpdate,
-      placeholder: ph,
-      disabled: props.disabled,
-      allowClear: props.allowClear,
-    }
     return () => {
+      // commonProps 必须在渲染函数内构建:value 读 setup 主体是非响应式的,
+      // 挂载后再更新的 modelValue(如路由 query 预填)永远不会同步到输入框
+      const commonProps = {
+        value: props.modelValue as any,
+        'onUpdate:value': onUpdate,
+        placeholder: props.placeholder ?? props.label,
+        disabled: props.disabled,
+        allowClear: props.allowClear,
+      }
       if (props.type === 'textarea') {
         // type/rows 等 textarea 专属属性随 attrs 透传，不能整体展开到 AntInput
         const { type: _type, ...restAttrs } = attrs as Record<string, any>
