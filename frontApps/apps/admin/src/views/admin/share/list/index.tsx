@@ -16,10 +16,13 @@ import {
   adminRestoreShare,
   adminBatchShareStatus,
   adminLinkCheck,
+  adminPasscodeRecover,
   adminTmdbEnrichByIds,
   type LinkCheckParams,
   type LinkCheckProgress,
   type LinkCheckSummary,
+  type PasscodeRecoveryProgress,
+  type PasscodeRecoverySummary,
   type TmdbEnrichProgress,
   type TmdbEnrichSummary,
   type ShareItem
@@ -390,6 +393,120 @@ export default defineComponent({
       handleBatchTmdbEnrich(ids)
     }
 
+    // ========== 批量找回提取码（异步任务 + WS 进度，镜像链接检测模式；2026-09-09） ==========
+    // 对选中的缺码资源：诊断需码 → 反搜第三方收录页配对候选码 → 平台实证 → 回填 extractCode。
+    // 单条需多次搜索（UAPI 聚合 6~20s/次），耗时明显长于链接检测，单次上限 20 条
+    const PASSCODE_RECOVERY_MSG_KEY = 'admin-share-passcode-recovery'
+
+    let passcodeRecoveryActive = false
+    let passcodeRecoveryUnsubs: Array<() => void> = []
+    let passcodeRecoveryTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+
+    const teardownPasscodeRecovery = (closeToast: boolean) => {
+      passcodeRecoveryUnsubs.forEach(unsub => unsub())
+      passcodeRecoveryUnsubs = []
+      if (passcodeRecoveryTimeoutTimer) clearTimeout(passcodeRecoveryTimeoutTimer)
+      passcodeRecoveryTimeoutTimer = null
+      if (closeToast) message.destroy(PASSCODE_RECOVERY_MSG_KEY)
+      passcodeRecoveryActive = false
+    }
+
+    onBeforeUnmount(() => teardownPasscodeRecovery(true))
+
+    const handleBatchPasscodeRecover = async (ids: string[]) => {
+      if (passcodeRecoveryActive) {
+        message.warning('已有提码找回任务进行中，请等待完成')
+        return
+      }
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '找回提取码',
+        width: 460,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源逐条执行：诊断是否缺码 → 反搜第三方收录页配对提取码 →
+            网盘官方接口验证 → 验证通过才写回。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              仅支持百度/夸克；单条需多次搜索，耗时较长；已有提取码的资源会自动跳过，不会被覆盖。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                passcodeRecoveryActive = true
+                try {
+                  const res = await adminPasscodeRecover(ids)
+                  const start = res?.getData()
+                  if (!start?.jobId) {
+                    message.info('选中资源中没有可处理的条目')
+                    passcodeRecoveryActive = false
+                    return
+                  }
+                  message.loading({
+                    key: PASSCODE_RECOVERY_MSG_KEY,
+                    content: `提取码找回中 0/${start.total}…`,
+                    duration: 0
+                  })
+                  // 安全超时：单条上限按 2 分钟估；超时转后台，服务端继续跑完写库
+                  passcodeRecoveryTimeoutTimer = setTimeout(() => {
+                    teardownPasscodeRecovery(true)
+                    message.info('找回耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
+                  }, start.total * 120_000 + 60_000)
+                  passcodeRecoveryUnsubs = [
+                    realtimeClient.subscribe(
+                      `share:passcode-recovery:${start.jobId}:progress`,
+                      (event: RealtimeEvent<PasscodeRecoveryProgress>) => {
+                        const p = event.data
+                        message.loading({
+                          key: PASSCODE_RECOVERY_MSG_KEY,
+                          content: `提取码找回中 ${p.current}/${p.total}（找回 ${p.summary.recovered} / 跳过 ${p.summary.skipped} / 失败 ${p.summary.failed}）…`,
+                          duration: 0
+                        })
+                      }
+                    ),
+                    realtimeClient.subscribe(
+                      `share:passcode-recovery:${start.jobId}:finished`,
+                      (event: RealtimeEvent<PasscodeRecoverySummary>) => {
+                        const s = event.data
+                        teardownPasscodeRecovery(false)
+                        message.success({
+                          key: PASSCODE_RECOVERY_MSG_KEY,
+                          content: `提码找回完成：找回 ${s.recovered} / 跳过 ${s.skipped} / 失败 ${s.failed}，共 ${s.total} 条`,
+                          duration: 6
+                        })
+                        refresh()
+                      }
+                    )
+                  ]
+                } catch (err: any) {
+                  message.error(err?.message || '触发提码找回失败')
+                  passcodeRecoveryActive = false
+                }
+              }}
+            >
+              开始找回
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    const handleRecoverSelected = () => {
+      const ids = selectedRowKeys.value
+      if (!ids.length) return
+      if (ids.length > 20) {
+        message.warning(`单次最多找回 20 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      handleBatchPasscodeRecover(ids)
+    }
+
     // toolbar 用函数式插槽（渲染时才求值，选中计数随 ref 响应更新）；
     // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
     const renderToolbar = () => (
@@ -409,6 +526,9 @@ export default defineComponent({
             </Button>
             <Button type="primary" ghost disabled={tmdbEnrichActive} onClick={handleEnrichSelected}>
               匹配 TMDB
+            </Button>
+            <Button type="primary" ghost disabled={passcodeRecoveryActive} onClick={handleRecoverSelected}>
+              找回提取码
             </Button>
             <Button type="text" onClick={clearSelection}>
               取消选择

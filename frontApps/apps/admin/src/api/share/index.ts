@@ -250,6 +250,55 @@ export interface TmdbEnrichSummary {
 export const adminTmdbEnrichByIds = (ids: string[]): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));
 
+// ============ 提取码找回（异步任务 + WS 进度，2026-09-09） ============
+
+/** 单条找回结论 */
+export interface PasscodeRecoveryResult {
+  id: string;
+  title: string;
+  platform: string;
+  url: string;
+  /** recovered=找回并回填 / has-code=本就有码 / no-code-needed=诊断免码 / link-invalid=分享失效 / unsupported=平台不支持 / no-candidate=反搜无候选码 / verify-failed=候选码全验证失败 / error=异常 */
+  outcome:
+    | "recovered"
+    | "has-code"
+    | "no-code-needed"
+    | "link-invalid"
+    | "unsupported"
+    | "no-candidate"
+    | "verify-failed"
+    | "error";
+  /** outcome=recovered 时为找回并已回填的提取码 */
+  code: string | null;
+  message: string;
+  candidates?: Array<{ code: string; ok: boolean; message: string }>;
+  elapsedMs: number;
+}
+
+/** 单条进度（WS share:passcode-recovery:{jobId}:progress 事件负载） */
+export interface PasscodeRecoveryProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  item: PasscodeRecoveryResult;
+  summary: { recovered: number; skipped: number; failed: number };
+}
+
+/** 任务结束汇总（WS share:passcode-recovery:{jobId}:finished 事件负载） */
+export interface PasscodeRecoverySummary {
+  total: number;
+  recovered: number;
+  skipped: number;
+  failed: number;
+  items: PasscodeRecoveryResult[];
+}
+
+/** 触发提取码找回（ids 必传，单次最多 20 条；进度走 WS，不在 HTTP 里等结果） */
+export const adminPasscodeRecover = (
+  ids: string[],
+): ResponseBody<LinkCheckJobStart> =>
+  reqResolve(request.post("/api/share/passcode-recover", { ids }));
+
 // ============ TMDB 手动匹配（2026-09-07） ============
 
 /** TMDB 搜索结果项 */

@@ -362,3 +362,91 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
 function sleep(ms: number) {
   return new Promise<void>(r => setTimeout(r, ms))
 }
+
+/** verifyBaiduPasscode 的单请求验证结论（语义与 verifyQuarkPasscode 对齐） */
+export interface BaiduPasscodeVerifyResult {
+  /** ok=无需码即可访问（无码分享直出内容页）或码验证通过 */
+  ok: boolean
+  /** ok=码对或免码 / wrong-code=码错 / need-code=需码未提供 / invalid=分享失效 / error=网络风控等 */
+  kind: 'ok' | 'wrong-code' | 'need-code' | 'invalid' | 'error'
+  message: string
+  title: string | null
+}
+
+/**
+ * 轻量取件码验证：摸分享页判定是否需码，需码时走干净会话 init→verify 出结论。
+ * passcode 传空 = 诊断模式（只判"需码/免码/失效"），供找回管线先诊断再找码；
+ * 与 baiduProbe 的全量探测（验活+建树）分工。errno 判定与 baiduProbe 完全对齐
+ */
+export async function verifyBaiduPasscode(
+  url: string,
+  passcode: string,
+  opts: { timeoutMs?: number; fetchImpl?: typeof fetch } = {}
+): Promise<BaiduPasscodeVerifyResult> {
+  const fail = (kind: BaiduPasscodeVerifyResult['kind'], message: string): BaiduPasscodeVerifyResult =>
+    ({ ok: false, kind, message, title: null })
+  const surl = extractSurl(url)
+  if (!surl) return fail('error', '百度链接无法解析 surl')
+  const timeoutMs = opts.timeoutMs ?? 10000
+  const code = (passcode || '').trim()
+  const jar = new BaiduCookieJar()
+
+  try {
+    // ① 摸分享页：无码分享 200 直出内容页；需码分享 302 到 init 页
+    const firstRes = await requestWithTimeout(
+      url,
+      { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html,application/xhtml+xml' }, redirect: 'follow' },
+      timeoutMs,
+      opts.fetchImpl || fetch,
+    )
+    jar.collect(firstRes)
+    if (firstRes.status === 404 || firstRes.status === 410) return fail('invalid', `HTTP ${firstRes.status}`)
+    const html = await firstRes.text()
+    const pageTitle = html.match(/<title[^>]*>([^<]{1,200})<\/title>/i)?.[1]?.trim() || ''
+    const invalidHit = ['分享的文件已经被取消', '分享的文件已经被删除', '你访问的页面不存在', '分享不存在', '链接不存在', '此链接分享内容因涉嫌违规']
+      .find(t => pageTitle.includes(t) || html.includes(t))
+    if (invalidHit) return fail('invalid', `命中失效文案「${invalidHit}」`)
+    const needsCode = /share\/init|请输入提取码|输入提取码/.test(firstRes.url + html.slice(0, 2000))
+    if (!needsCode) return { ok: true, kind: 'ok', message: '分享无需提取码', title: pageTitle || null }
+    if (!code) return { ok: false, kind: 'need-code', message: '分享需要提取码', title: pageTitle || null }
+
+    // ② 需码：干净会话 init → verify（复用 baiduProbe 实测结论：复用 302 链 cookie 会 errno=2）
+    const verifyJar = new BaiduCookieJar()
+    try {
+      const initRes = await requestWithTimeout(
+        `https://pan.baidu.com/share/init?surl=${surl}`,
+        { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html' } },
+        timeoutMs,
+        opts.fetchImpl || fetch,
+      )
+      verifyJar.collect(initRes)
+      await initRes.arrayBuffer()
+    } catch { /* init 页失败不阻塞，verify 可能仍可用 */ }
+    const vres = await requestWithTimeout(
+      `https://pan.baidu.com/share/verify?surl=${surl}&t=${Date.now()}`,
+      {
+        method: 'POST',
+        headers: {
+          'user-agent': DESKTOP_UA,
+          'content-type': 'application/x-www-form-urlencoded',
+          referer: `https://pan.baidu.com/s/1${surl}`,
+          ...(verifyJar.header() ? { cookie: verifyJar.header() } : {}),
+        },
+        body: `pwd=${encodeURIComponent(code)}`,
+      },
+      timeoutMs,
+      opts.fetchImpl || fetch,
+    )
+    verifyJar.collect(vres)
+    const vj: any = await vres.json().catch(() => null)
+    if (!vj) return fail('error', '百度 verify 响应非 JSON')
+    if (vj.errno === 0 && verifyJar.get('BDCLND')) return { ok: true, kind: 'ok', message: '提取码正确', title: pageTitle || null }
+    if (vj.errno === -9 || vj.errno === -6) return fail('wrong-code', '百度接口: 提取码错误')
+    if (vj.errno === -12) return fail('need-code', '百度接口: 需要提取码')
+    if (vj.errno === -20 || vj.errno === -62) return fail('error', '百度接口触发频控/安全验证')
+    if (vj.errno === 105 || vj.errno === 2 || vj.errno === 4) return fail('invalid', `百度接口: 分享失效(errno ${vj.errno})`)
+    return fail('error', `百度 verify errno=${vj.errno}`)
+  } catch (e: any) {
+    return fail('error', String(e?.message || e))
+  }
+}
