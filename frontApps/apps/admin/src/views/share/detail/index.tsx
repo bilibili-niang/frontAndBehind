@@ -1,8 +1,11 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
+import { usePermissionStore } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
+import { adminGetShareDetail } from "@/api/share";
 import LandingHeader from "@/components/landing/LandingHeader";
+import ShareResourceActions from "@/components/ShareResourceActions";
 import FileTree from "./components/FileTree";
 import MediaMetaCard from "./components/MediaMetaCard";
 import MediaPosterCard from "./components/MediaPosterCard";
@@ -50,6 +53,24 @@ export default defineComponent({
       } finally {
         loading.value = false;
       }
+    };
+
+    // 管理员操作后的刷新：走管理端详情接口，下架/离线态仍能拿到数据；
+    // 非 admin（或管理端拉取失败）回退 C 端接口，404 即下架/删除
+    const permissionStore = usePermissionStore();
+    const refreshDetail = async () => {
+      if (permissionStore.isAdmin) {
+        try {
+          const res = await adminGetShareDetail(shareId.value);
+          if (res?.isSuccess() && res.getData()) {
+            store.detail = res.getData() as any;
+            return;
+          }
+        } catch {
+          // 管理端拉取失败时回退 C 端接口
+        }
+      }
+      await loadDetail();
     };
 
     onMounted(() => {
@@ -166,6 +187,12 @@ export default defineComponent({
               onCopy={copyText}
               onOpen={handleOpenUrl}
             />
+
+            {permissionStore.isAdmin && (
+              <div class="share-detail__admin-bar">
+                <ShareResourceActions record={share} onChanged={refreshDetail} />
+              </div>
+            )}
 
             <section class="share-detail__layout">
               <div class="share-detail__top-row">
