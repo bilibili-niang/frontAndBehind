@@ -1,0 +1,193 @@
+/**
+ * Admin Share Tag Management - 标签管理（字典式两级：左类型 / 右标签）
+ *
+ * - 左侧类型列表（可新增类型），右侧当前类型的标签表（新增/重命名/删除）
+ * - 内置标签（初始词表：网盘资源/影片/剧集/动漫/电子书）不可删除，删除接口后端拒绝
+ * - 引用数 = 挂载该标签的未删除资源数
+ */
+
+import { computed, defineComponent, onMounted, ref } from "vue";
+import { Button, Input, Modal, Table, Tag } from "@pkg/ui";
+import {
+  createShareTag,
+  createShareTagType,
+  deleteShareTag,
+  getShareTagTypes,
+  updateShareTag,
+  type ShareTagItem,
+  type ShareTagTypeItem,
+} from "@/api/share";
+import type { RouteMeta } from "@/router/routeMeta";
+import "./index.scss";
+
+export const routeMeta: RouteMeta = {
+  title: "标签管理",
+  icon: "Tags",
+  order: 3,
+  requiresAuth: true,
+  role: "admin",
+};
+
+export default defineComponent({
+  name: "AdminShareTag",
+  setup() {
+    const types = ref<ShareTagTypeItem[]>([]);
+    const selectedTypeId = ref<string>("");
+    const loading = ref(false);
+
+    /** 弹出带输入框的确认框（新增/重命名共用） */
+    const promptInput = (title: string, placeholder: string, onOk: (value: string) => Promise<void>) => {
+      const value = ref("");
+      Modal.confirm({
+        title,
+        content: (
+          <Input
+            v-model={[value.value, "value"]}
+            placeholder={placeholder}
+            maxlength={20}
+            onPressEnter={() => {
+              if (value.value.trim()) onOk(value.value.trim());
+            }}
+          />
+        ),
+        okText: "确定",
+        cancelText: "取消",
+        onOk: async () => {
+          const trimmed = value.value.trim();
+          if (!trimmed) {
+            return Promise.reject(new Error("empty"));
+          }
+          await onOk(trimmed);
+        },
+      });
+    };
+
+    const loadTypes = async () => {
+      loading.value = true;
+      try {
+        const res = await getShareTagTypes();
+        if (res?.isSuccess()) {
+          types.value = res.getData() || [];
+          if (!types.value.some((t) => t.id === selectedTypeId.value)) {
+            selectedTypeId.value = types.value[0]?.id ?? "";
+          }
+        }
+      } finally {
+        loading.value = false;
+      }
+    };
+    onMounted(loadTypes);
+
+    const currentType = computed(() => types.value.find((t) => t.id === selectedTypeId.value));
+    const currentTags = computed(() => currentType.value?.tags ?? []);
+
+    const handleCreateType = () => {
+      promptInput("新增标签类型", "如：资源分类 / 规格 / 地区", async (name) => {
+        const res = await createShareTagType(name);
+        if (res?.isSuccess()) {
+          await loadTypes();
+          selectedTypeId.value = (res.getData() as ShareTagTypeItem)?.id ?? "";
+        }
+      });
+    };
+
+    const handleCreateTag = () => {
+      if (!currentType.value) return;
+      const typeId = currentType.value.id;
+      promptInput(`新增「${currentType.value.name}」标签`, "标签名称", async (name) => {
+        const res = await createShareTag(typeId, name);
+        if (res?.isSuccess()) await loadTypes();
+      });
+    };
+
+    const handleRenameTag = (tag: ShareTagItem) => {
+      promptInput("重命名标签", "标签名称", async (name) => {
+        const res = await updateShareTag(tag.id, name);
+        if (res?.isSuccess()) await loadTypes();
+      });
+    };
+
+    const handleDeleteTag = (tag: ShareTagItem) => {
+      Modal.confirm({
+        title: "删除标签",
+        content: `确定删除标签「${tag.name}」吗？将同时解除 ${tag.shareCount} 条资源的挂载。`,
+        okText: "删除",
+        okType: "danger",
+        cancelText: "取消",
+        onOk: async () => {
+          const res = await deleteShareTag(tag.id);
+          if (res?.isSuccess()) await loadTypes();
+        },
+      });
+    };
+
+    const tagColumns = [
+      { title: "标签名", dataIndex: "name" },
+      { title: "引用资源数", dataIndex: "shareCount", width: 120 },
+      {
+        title: "内置",
+        dataIndex: "isBuiltin",
+        width: 90,
+        customRender: ({ record }: any) =>
+          record.isBuiltin ? <Tag color="blue">内置</Tag> : <Tag>普通</Tag>,
+      },
+      {
+        title: "操作",
+        width: 160,
+        customRender: ({ record }: any) => (
+          <div class="share-tag-admin__row-actions">
+            <Button type="link" size="small" onClick={() => handleRenameTag(record)}>
+              重命名
+            </Button>
+            <Button type="link" size="small" danger disabled={!!record.isBuiltin} onClick={() => handleDeleteTag(record)}>
+              删除
+            </Button>
+          </div>
+        ),
+      },
+    ];
+
+    return () => (
+      <div class="share-tag-admin">
+        <aside class="share-tag-admin__types">
+          <div class="share-tag-admin__types-head">
+            <span>标签类型</span>
+            <Button type="link" size="small" onClick={handleCreateType}>
+              + 新增类型
+            </Button>
+          </div>
+          {types.value.map((t) => (
+            <div
+              key={t.id}
+              class={[
+                "share-tag-admin__type",
+                { "share-tag-admin__type--active": t.id === selectedTypeId.value },
+              ]}
+              onClick={() => (selectedTypeId.value = t.id)}
+            >
+              <span>{t.name}</span>
+              <span class="share-tag-admin__type-count">{t.tags.length}</span>
+            </div>
+          ))}
+        </aside>
+
+        <section class="share-tag-admin__panel">
+          <div class="share-tag-admin__panel-head">
+            <h3>{currentType.value?.name ?? "标签"}</h3>
+            <Button type="primary" size="small" disabled={!currentType.value} onClick={handleCreateTag}>
+              新增标签
+            </Button>
+          </div>
+          <Table
+            rowKey="id"
+            size="small"
+            loading={loading.value}
+            columns={tagColumns as any}
+            dataSource={currentTags.value}
+            pagination={false}
+          />
+        </section>
+      </div>
+    );
+  },
+});

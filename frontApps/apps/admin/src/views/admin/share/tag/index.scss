@@ -1,0 +1,77 @@
+// 标签管理页（字典式两级：左类型 / 右标签）
+.share-tag-admin {
+  display: flex;
+  gap: var(--ice-spacing-lg);
+  align-items: flex-start;
+  min-height: 60vh;
+}
+
+// 左侧类型列表
+.share-tag-admin__types {
+  flex: 0 0 220px;
+  padding: var(--ice-spacing-sm);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--radius-md);
+  background: var(--ice-color-bg-200);
+}
+
+.share-tag-admin__types-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.share-tag-admin__type {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--color-text-base);
+  transition: background-color var(--default-transition-duration) var(--ease-out);
+
+  &:hover {
+    background: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  }
+
+  &.share-tag-admin__type--active {
+    background: color-mix(in srgb, var(--ice-color-primary) 14%, transparent);
+    color: var(--ice-color-primary);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.share-tag-admin__type-count {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+// 右侧标签面板
+.share-tag-admin__panel {
+  flex: 1;
+  min-width: 0;
+  padding: var(--ice-spacing-md) var(--ice-spacing-lg);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--radius-md);
+}
+
+.share-tag-admin__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ice-spacing-md);
+
+  h3 {
+    margin: 0;
+    color: var(--color-text-base);
+  }
+}
+
+.share-tag-admin__row-actions {
+  display: flex;
+  gap: var(--ice-spacing-xs);
+}

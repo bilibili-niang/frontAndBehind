@@ -328,3 +328,37 @@
   width: 124px;
   flex-shrink: 0;
 }
+
+// 标签筛选 chips（多选 AND）
+.share-home__tag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ice-spacing-xs);
+  margin-top: var(--ice-spacing-md);
+}
+
+.share-home__tag-chip {
+  padding: 2px var(--ice-spacing-md);
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  transition:
+    border-color var(--default-transition-duration) var(--ease-out),
+    color var(--default-transition-duration) var(--ease-out),
+    background-color var(--default-transition-duration) var(--ease-out);
+
+  &:hover {
+    color: var(--access-accent, var(--ice-color-primary));
+    border-color: var(--access-accent, var(--ice-color-primary));
+  }
+
+  &.share-home__tag-chip--active {
+    background: var(--ice-color-primary);
+    border-color: var(--ice-color-primary);
+    color: #fff;
+  }
+}

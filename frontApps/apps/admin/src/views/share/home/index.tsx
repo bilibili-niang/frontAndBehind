@@ -12,13 +12,14 @@ import {
   computed,
   watch,
 } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
+import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
 import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS } from "@/constants/share";
+import { getShareTagTypes, type ShareTagItem } from "@/api/share";
 import { useSeenResources } from "@/composables/useSeenResources";
 import "./index.scss";
 
@@ -62,6 +63,7 @@ export default defineComponent({
   name: "ShareHome",
   setup() {
     const store = useShareStore();
+    const route = useRoute();
     const keyword = ref("");
     const selectedPlatform = ref("");
     const displayPage = ref(1);
@@ -69,6 +71,23 @@ export default defineComponent({
     const selectedSort = ref("createdAt");
     // FR-3b 已读标记（列表卡片透明度降权）
     const { has: isSeen } = useSeenResources();
+    // 标签筛选（多选 AND：资源需同时拥有全部选中标签）
+    const selectedTagIds = ref<string[]>([]);
+    const tagList = ref<ShareTagItem[]>([]);
+
+    const loadTags = async () => {
+      const res = await getShareTagTypes();
+      if (res?.isSuccess()) {
+        tagList.value = (res.getData() ?? []).flatMap((t) => t.tags);
+      }
+    };
+
+    const toggleTag = async (tagId: string) => {
+      const index = selectedTagIds.value.indexOf(tagId);
+      if (index > -1) selectedTagIds.value.splice(index, 1);
+      else selectedTagIds.value.push(tagId);
+      await loadPage(1);
+    };
 
     const SORT_OPTIONS = [
       { label: "最新收录", value: "createdAt" },
@@ -154,6 +173,7 @@ export default defineComponent({
         keyword: keyword.value || undefined,
         platform: selectedPlatform.value || undefined,
         sort: selectedSort.value || undefined,
+        tagIds: selectedTagIds.value.length ? selectedTagIds.value : undefined,
         current: page,
         size: 30,
       });
@@ -176,8 +196,13 @@ export default defineComponent({
     };
 
     onMounted(async () => {
+      await loadTags();
       const snapshot = readListSnapshot()
       if (!snapshot) {
+        // 落地页搜索带词进入：?keyword= 预填后首查
+        const queryKeyword =
+          typeof route.query.keyword === "string" ? route.query.keyword : "";
+        if (queryKeyword) keyword.value = queryKeyword;
         await loadPage(1)
         return
       }
@@ -208,8 +233,9 @@ export default defineComponent({
     };
 
     // FR-4 排序切换：回第一页重拉，排序状态随快照保存（返回时保持用户选的排序）
+    // 注意：UiSelect 的 v-model 生效后 update:modelValue 先于 change 更新 selectedSort，
+    // 这里不能再做 sort === selectedSort 同值守卫（会吞掉真实切换），同值点击由 rc-select 不派发 change 保证
     const handleSortChange = async (sort: string) => {
-      if (sort === selectedSort.value) return;
       selectedSort.value = sort;
       await loadData();
     };
@@ -279,6 +305,23 @@ export default defineComponent({
               搜索
             </button>
           </div>
+          {tagList.value.length > 0 && (
+            <div class="share-home__tag-bar">
+              {tagList.value.map((tag) => (
+                <button
+                  type="button"
+                  key={tag.id}
+                  class={[
+                    "share-home__tag-chip",
+                    { "share-home__tag-chip--active": selectedTagIds.value.includes(tag.id) },
+                  ]}
+                  onClick={() => toggleTag(tag.id)}
+                >
+                  {tag.name}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         <Spin spinning={store.loading}>
