@@ -17,6 +17,7 @@
 import { randomUUID } from 'node:crypto'
 import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
+import type { RecoveryPageRecord } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { RateLimitError } from '@/utils/httpFetch'
 import { info as logInfo, error as logError } from '@/config/log4j'
@@ -97,6 +98,8 @@ const HARD_LIMIT = 20
 const REQUEST_INTERVAL_MS = 1500
 /** UAPI 聚合接口 500 瞬时波动重试（2026-09-08 实测忽 500 忽 200） */
 const SEARCH_RETRY_TIMES = 3
+/** FR-2 recoveryPages 上限：按任务分组保留最近 N 次（防数组无限膨胀） */
+const RECOVERY_PAGES_MAX_TASKS = 5
 
 /** 支持找回的平台 → 空码诊断/候选码验证函数 */
 const VERIFY_BY_PLATFORM: Record<RecoveryPlatform, (url: string, passcode: string) => Promise<{ ok: boolean; kind: string; message: string }>> = {
@@ -165,7 +168,7 @@ export default class SharePasscodeRecoveryService {
       const startedAt = Date.now()
       let item: PasscodeRecoveryItemResult
       try {
-        item = await this.processItem(row, search)
+        item = await this.processItem(job.jobId, row, search)
       } catch (err: any) {
         // UAPI 限额熔断：终止整个任务（当日额度已尽，继续只会全部 no-candidate）
         const message = String(err?.message || err)
@@ -198,6 +201,7 @@ export default class SharePasscodeRecoveryService {
 
   /** 单条找回：诊断 → 反搜配对 → 平台实证 → 守卫回填 */
   private async processItem(
+    jobId: string,
     row: { id: string; title: string; platform: string; url: string; searchQuery: string | null; extractCode: string | null },
     search: (query: string) => Promise<SearchResult[]>
   ): Promise<PasscodeRecoveryItemResult> {
@@ -233,7 +237,27 @@ export default class SharePasscodeRecoveryService {
       { url: row.url, title: row.title, searchQuery: row.searchQuery },
       { search }
     )
+    const checkedAt = new Date().toISOString()
+
+    // FR-2 命中页沉淀：有命中页按页记录，未命中写 outcome 摘要；旁路写库失败不阻断主流程
+    const persistPages = (outcome: string, candidateResults: Array<{ code: string; ok: boolean; message: string }>) => {
+      const pages = found.hitPages.length
+        ? found.hitPages
+        : [{ pageUrl: '', pageTitle: '', matchedUrl: '', code: '' }]
+      const records: RecoveryPageRecord[] = pages.map(p => ({
+        jobId,
+        pageUrl: p.pageUrl,
+        pageTitle: p.pageTitle,
+        matchedUrl: p.matchedUrl,
+        candidates: candidateResults,
+        outcome,
+        checkedAt
+      }))
+      return this.saveRecoveryPages(row.id, records).catch(() => {})
+    }
+
     if (found.candidates.length === 0) {
+      await persistPages(found.outcome, [])
       return done('no-candidate', null, `反搜无候选码（${found.outcome === 'no-index-page' ? '未命中收录页' : '收录页未配到码'}）`)
     }
 
@@ -249,11 +273,40 @@ export default class SharePasscodeRecoveryService {
           { extractCode: code },
           { id: row.id, deletedAt: null, [Op.or]: [{ extractCode: null }, { extractCode: '' }] }
         ).catch(() => 0)
-        if (affected <= 0) return done('has-code', null, '资源在处理期间已有提取码，未覆盖', candidates)
+        if (affected <= 0) {
+          await persistPages('recovered', candidates)
+          return done('has-code', null, '资源在处理期间已有提取码，未覆盖', candidates)
+        }
+        await persistPages('recovered', candidates)
         return done('recovered', code, `找回提取码 ${code}（已实证）`, candidates)
       }
     }
+    await persistPages('verify-failed', candidates)
     return done('verify-failed', null, `候选码 ${found.candidates.length} 个全部验证失败`, candidates)
+  }
+
+  /**
+   * FR-2 命中页沉淀写库：追加 recoveryPages，按 jobId 分组保留最近 5 次任务，
+   * 旁路容错——失败仅记日志不阻断找回主流程（对齐 fileTree 探测的降级哲学）
+   */
+  private async saveRecoveryPages(shareId: string, records: RecoveryPageRecord[]) {
+    if (!records.length) return
+    try {
+      const row: any = await this.shareRepo.findById(shareId)
+      const existing: RecoveryPageRecord[] = Array.isArray(row?.recoveryPages) ? row.recoveryPages : []
+      const groups = new Map<string, RecoveryPageRecord[]>()
+      for (const r of [...existing, ...records]) {
+        const list = groups.get(r.jobId) || []
+        list.push(r)
+        groups.set(r.jobId, list)
+      }
+      const latest = [...groups.entries()]
+        .slice(-RECOVERY_PAGES_MAX_TASKS)
+        .flatMap(([, v]) => v)
+      await this.shareRepo.updateWhere({ recoveryPages: latest }, { id: shareId })
+    } catch (e: any) {
+      logError(`[PasscodeRecovery] recoveryPages 写入失败（旁路不阻断）id=${shareId}: ${e?.message}`)
+    }
   }
 
   /** 进度推送 + 任务计数 */
