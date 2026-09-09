@@ -196,13 +196,19 @@ export default defineComponent({
     };
 
     onMounted(async () => {
-      await loadTags();
+      // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
+      await loadTags().catch(() => {});
+      // 落地页搜索带词进入：显式用户意图，优先于快照恢复并强制回第一页重查
+      const queryKeyword =
+        typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
+      if (queryKeyword) {
+        keyword.value = queryKeyword;
+        clearListSnapshot();
+        await loadPage(1);
+        return;
+      }
       const snapshot = readListSnapshot()
       if (!snapshot) {
-        // 落地页搜索带词进入：?keyword= 预填后首查
-        const queryKeyword =
-          typeof route.query.keyword === "string" ? route.query.keyword : "";
-        if (queryKeyword) keyword.value = queryKeyword;
         await loadPage(1)
         return
       }
