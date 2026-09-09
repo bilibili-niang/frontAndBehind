@@ -15,7 +15,11 @@
     .#{$prefix}-select-selection-item {
       line-height: $jsf-ui-component-line-height;
       font-weight: 500;
+      // 选中值高度被拉伸至整个选择器，文字行盒默认顶在容器顶部；
+      // 且 --ui-component-line-height 仅 jsf 主题定义，未定义时 line-height 回退 normal，
+      // 不能依赖 line-height 垂直居中，必须显式 align-items
       display: flex;
+      align-items: center;
       justify-content: center;
     }
 
