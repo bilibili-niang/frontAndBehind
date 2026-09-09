@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-09-09T02:23:37.959Z",
+  "total": 10,
+  "filled": 5,
+  "results": [
+    {
+      "id": "b4acbda287924b1d9ff74ca073c8f931",
+      "title": "速度与激情7",
+      "url": "https://pan.quark.cn/s/eb69193d491a",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供，标题可判）",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": false,
+      "updated": false
+    },
+    {
+      "id": "e437d8b6677c4a848b190648bcc36b3c",
+      "title": "归来",
+      "url": "https://pan.quark.cn/s/4367e4d5ff16",
+      "extractCode": null,
+      "linkStatus": 3,
+      "reason": "QUARK 探测异常: 探测预算耗尽",
+      "fileCount": null,
+      "totalSize": null,
+      "truncated": false,
+      "updated": false
+    },
+    {
+      "id": "3fbd2b86acf7437cb84031a8fadcac79",
+      "title": "最后生还者",
+      "url": "https://pan.quark.cn/s/d068c9157cef",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "夸克接口返回 stoken，分享存在",
+      "fileCount": 1,
+      "totalSize": 243823886964,
+      "truncated": false,
+      "updated": true,
+      "treeTop": [
+        "[D] 最后的生还者"
+      ]
+    },
+    {
+      "id": "2a6536ef6a614771ab4e205493031f33",
+      "title": "遗落战境",
+      "url": "https://pan.quark.cn/s/105417644d9a",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "夸克接口返回 stoken，分享存在",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": true,
+      "updated": true,
+      "treeTop": [
+        "[D] 小学资料汇总"
+      ]
+    },
+    {
+      "id": "5e476cdda9794313a503859dc50237eb",
+      "title": "赌圣",
+      "url": "https://pan.quark.cn/s/7d5305c0a1a2",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "夸克接口返回 stoken，分享存在",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": true,
+      "updated": true,
+      "treeTop": [
+        "[D] 9月12日更新"
+      ]
+    },
+    {
+      "id": "24fbfaf5e320442e805084803647d4f3",
+      "title": "火线",
+      "url": "https://pan.quark.cn/s/8c6269497bec",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "夸克接口返回 stoken，分享存在",
+      "fileCount": 1,
+      "totalSize": 131489883301,
+      "truncated": false,
+      "updated": true,
+      "treeTop": [
+        "[D] 火线 1-5 美剧"
+      ]
+    },
+    {
+      "id": "8af74ab7b97d48bfbe35f3dc891a132b",
+      "title": "黑镜（2025） 第7季【含前6季+圣诞特别篇】",
+      "url": "https://pan.quark.cn/s/1ee1408ba136",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "夸克接口返回 stoken，分享存在",
+      "fileCount": 1,
+      "totalSize": 105459110251,
+      "truncated": false,
+      "updated": true,
+      "treeTop": [
+        "[D] 黑镜（2025） 第7季【含前6季+圣诞特别篇】"
+      ]
+    },
+    {
+      "id": "2a44aa98f3af4749b59214c2c2453bdb",
+      "title": "西部世界",
+      "url": "https://pan.quark.cn/s/a530d8572012",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供，标题可判）",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": false,
+      "updated": false
+    },
+    {
+      "id": "60c4d4e646184ca0aa9d29017dd40436",
+      "title": "西部世界",
+      "url": "https://pan.quark.cn/s/dfd64c54e05a",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供，标题可判）",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": false,
+      "updated": false
+    },
+    {
+      "id": "898028efa21d449282e7ceacb3025cb0",
+      "title": "废用身",
+      "url": "https://pan.quark.cn/s/a5a88dcf893f%EF%BC%88%E6%8F%90%E5%8F%96",
+      "extractCode": null,
+      "linkStatus": 1,
+      "reason": "分享存在（需提取码，未提供，标题可判）",
+      "fileCount": 1,
+      "totalSize": null,
+      "truncated": false,
+      "updated": false
+    }
+  ]
+}
