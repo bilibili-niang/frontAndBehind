@@ -5,8 +5,10 @@
  * 业务方法（搜刮 / 计数维护 / 自动下架）留 ShareService
  */
 
+import { Op } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
+import { SHARE_STATUS } from '@/config/shareEnums'
 
 export default class ShareRepository extends BaseRepository<Share> {
   constructor() {
@@ -32,5 +34,16 @@ export default class ShareRepository extends BaseRepository<Share> {
   /** 按 ID 集合查未软删行（管理端多选批量富化用） */
   async findWhereIn(ids: string[]): Promise<Share[]> {
     return this.model.findAll({ where: { id: ids, deletedAt: null } as any })
+  }
+
+  /** C 端落地页统计：上架总数 / 覆盖平台数 / 已匹配影视条目数（paranoid 自动滤软删） */
+  async stats(): Promise<{ totalShares: number; platformCount: number; movieCount: number }> {
+    const where = { status: SHARE_STATUS.ONLINE }
+    const [totalShares, platformCount, movieCount] = await Promise.all([
+      this.model.count({ where } as any),
+      this.model.count({ where, distinct: true, col: 'platform' } as any),
+      this.model.count({ where: { ...where, tmdbMeta: { [Op.not]: null } } } as any)
+    ])
+    return { totalShares, platformCount, movieCount }
   }
 }
