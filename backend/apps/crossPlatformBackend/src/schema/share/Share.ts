@@ -93,29 +93,34 @@ export interface RecoveryPageRecord {
   checkedAt: string
 }
 
+/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；历史数据缺省视为 tmdb） */
+export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi'
+
 /**
- * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化）
+ * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化；2026-09-09 多来源改造）
  * notFound = true 表示查过但无结果，落库防止反复空查；超过 notFoundRetryDays 可重试
  */
 export interface TmdbMetaColumn {
-  /** TMDB 影片/剧集 id */
+  /** 外部平台 ID：source=tmdb 为 TMDB id，source=bangumi 为条目 id（notFound 时为 0） */
   tmdbId: number
+  /** 元数据来源，缺省视为 tmdb */
+  source?: TmdbMetaSource
   /** movie | tv */
   mediaType: 'movie' | 'tv'
-  /** 中文标题（zh-CN） */
+  /** 中文标题（zh-CN / Bangumi name_cn） */
   title: string
   originalTitle: string | null
   /** 上映/首播日期 YYYY-MM-DD */
   releaseDate: string | null
   /** 年份（releaseDate 前 4 位，冗余存便于列表展示） */
   year: number | null
-  /** 海报相对路径（前端拼 https://image.tmdb.org/t/p/w500 前缀） */
+  /** 海报：TMDB 为相对路径（前端走代理拼接），其他平台为完整 URL（tmdbImageUrl 对 http 开头原样透传） */
   posterPath: string | null
   /** 背景图相对路径（w780） */
   backdropPath: string | null
-  /** 简介（zh-CN，可能为空串） */
+  /** 简介（zh-CN / Bangumi summary） */
   overview: string
-  /** TMDB 评分 0-10 */
+  /** 评分 0-10（TMDB vote_average / Bangumi rating.score） */
   voteAverage: number | null
   /** 类型名数组，如 ['科幻','冒险'] */
   genres: string[]
