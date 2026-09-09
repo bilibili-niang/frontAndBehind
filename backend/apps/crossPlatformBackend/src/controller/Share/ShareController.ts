@@ -30,7 +30,7 @@ class ShareController {
   @routeConfig({
     method: 'get',
     path: '/share/list',
-    summary: '分享列表（公开浏览，按分类/平台/关键词筛选，仅爬取来源）',
+    summary: '分享列表（公开浏览，仅爬取来源；仅返回有文件树的资源，支持 sort 排序）',
     tags: ['资源分享']
   })
   @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
@@ -44,7 +44,11 @@ class ShareController {
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
-        status: SHARE_STATUS.ONLINE
+        status: SHARE_STATUS.ONLINE,
+        // FR-1 首页文件树门槛：公开列表仅出有树资源（管理端 adminList 不传，看全量）
+        publicScope: true,
+        // FR-4 排序：白名单在 service 层，非法值回落默认
+        sort: q.sort
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {

@@ -10,7 +10,15 @@ import ShareRepository from '@/repository/ShareRepository'
 import { SHARE_STATUS, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { BusinessError } from '@behind/utils'
+import { Op, literal } from 'sequelize'
 import seq from '@/config/db'
+
+/**
+ * FR-1 首页文件树门槛过滤（仅 C 端公开列表）：
+ * 双层判 SQL NULL 与 JSON null（探测过但 tree=null 的资源如百度 -21 处罚态也算无树）。
+ * JSON_EXTRACT 无索引全表扫——当前量级（数百行）可接受，过万需生成列+索引（需求 §3.5）
+ */
+const HAS_TREE_SQL = `(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`
 
 export default class ShareService {
   private shareRepo: ShareRepository
@@ -19,7 +27,14 @@ export default class ShareService {
     this.shareRepo = new ShareRepository()
   }
 
-  /** 列表（分页 + 筛选；公开调用方由 Controller 固定来源和状态） */
+  /**
+   * 列表（分页 + 筛选 + 排序；公开调用方由 Controller 固定来源和状态）
+   *
+   * sort 白名单映射（FR-4）：拒绝任意列名防注入；所有排序追加 id 次级键，
+   * 保证同值行分页稳定（爬取资源 createdAt 同秒入库大量存在）
+   * publicScope（FR-1）：仅 C 端公开列表传 true——附加「有文件树」硬过滤，
+   * 管理端不传看全量（无树资源留给管理员补探测/找回码）
+   */
   async list(query: {
     current?: number
     size?: number
@@ -29,12 +44,24 @@ export default class ShareService {
     status?: number
     linkStatus?: number
     sourceType?: ShareSourceType
+    sort?: string
+    publicScope?: boolean
   }) {
     const where: any = buildShareListWhere(query)
+    if (query.publicScope) {
+      where[Op.and] = [literal(HAS_TREE_SQL)]
+    }
+    const SORT_WHITELIST: Record<string, string> = {
+      createdAt: 'createdAt',
+      viewCount: 'viewCount',
+      updatedAt: 'updatedAt'
+    }
+    const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
+    const order: any[] = [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
     return this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
-      { where, order: [['createdAt', 'DESC']] }
+      { where, order }
     )
   }
 
@@ -62,6 +89,7 @@ export default class ShareService {
       source: data.source,
       fileTree: data.fileTree,
       tmdbMeta: data.tmdbMeta,
+      recoveryPages: data.recoveryPages,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt
     }
