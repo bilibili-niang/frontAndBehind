@@ -211,6 +211,11 @@
   margin-bottom: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
 }
 
+// 管理员操作条：仅在 admin 登录时由组件渲染，保持与主内容区的节奏
+.share-detail__admin-bar {
+  margin-bottom: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
+}
+
 .share-detail__layout {
   display: grid;
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
