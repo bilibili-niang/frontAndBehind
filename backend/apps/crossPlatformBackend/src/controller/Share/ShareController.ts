@@ -48,7 +48,9 @@ class ShareController {
         // FR-1 首页文件树门槛：公开列表仅出有树资源（管理端 adminList 不传，看全量）
         publicScope: true,
         // FR-4 排序：白名单在 service 层，非法值回落默认
-        sort: q.sort
+        sort: q.sort,
+        // 标签 AND 筛选：逗号分隔的标签 ID（资源需同时拥有全部标签）
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
@@ -297,7 +299,7 @@ class ShareController {
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     limit: z.coerce.number().int().min(1).max(100).default(20)
-  }).default({}))
+  }))
   async adminTmdbEnrichBatch(ctx: Context) {
     try {
       const { limit } = (ctx.parsed?.body as any) ?? { limit: 20 }

@@ -7,6 +7,7 @@ import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
 import KeywordRepository from '@/repository/KeywordRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
+import { shareTagService } from '@/service/Share/ShareTagService'
 import { RateLimitError } from '@/utils/httpFetch'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
@@ -596,6 +597,14 @@ export default class PanCrawlService {
       return { share: concurrent, created: false }
     }
     detailOnlyLogger.trace(`[persistResource] 写入成功: id=${(share as any).id}`)
+    // 默认打"网盘资源"标签（幂等：ensureTagByName 自动建缺失标签，重复挂载跳过）
+    try {
+      const panTag = await shareTagService.ensureTagByName('网盘资源')
+      await shareTagService.mapShareToTag((share as any).id, panTag.id)
+    } catch (tagError) {
+      // 打标失败不阻断爬取主流程，可由回填脚本补齐
+      detailOnlyLogger.trace(`[persistResource] 默认标签挂载失败（不影响入库）: ${(tagError as Error)?.message}`)
+    }
 
     await this.publishRealtime({
       key: createPanCrawlEventKey(taskId, 'resource'),

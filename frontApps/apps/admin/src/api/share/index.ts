@@ -34,6 +34,8 @@ export interface FileTreeData {
 
 export interface TmdbMeta {
   tmdbId: number;
+  /** 元数据来源，缺省视为 tmdb（tmdbId 字段语义为外部平台 ID） */
+  source?: TmdbMetaSource;
   mediaType: "movie" | "tv";
   title: string;
   originalTitle: string | null;
@@ -74,6 +76,8 @@ export interface ShareItem {
   source: string | null;
   fileTree: FileTreeData | null;
   tmdbMeta: TmdbMeta | null;
+  /** 资源标签（列表/详情接口返回） */
+  tags?: Array<{ id: string; name: string }>;
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   manualMatch: boolean;
 }
@@ -94,19 +98,44 @@ export interface ListParams extends Partial<RequestPagination> {
   status?: number;
   linkStatus?: number;
   sourceType?: "all" | "manual" | "crawl";
+  /** 标签 AND 筛选：资源需同时拥有全部给定标签 ID */
+  tagIds?: string[];
 }
 
 // ============ C 端公开 API ============
 
+/** GET 数组参数按逗号拼接（后端 split(',') 解析；避免 axios 默认的 tagIds[] 格式） */
 export const listShares = (
   params: ListParams,
 ): ResponseBody<PaginationData<ShareItem>> =>
-  reqResolve(request.get("/api/share/list", { params })).reqToast({
+  reqResolve(
+    request.get("/api/share/list", {
+      params: {
+        ...params,
+        tagIds: params.tagIds?.join(","),
+      },
+    })
+  ).reqToast({
     showSuccess: false,
   });
 
 export const getShareDetail = (id: string): ResponseBody<ShareItem> =>
   reqResolve(request.get(`/api/share/detail/${id}`)).reqToast({
+    showSuccess: false,
+  });
+
+/** 资源统计（公开；落地页信任背书数字） */
+export interface ShareStats {
+  /** 上架资源总数 */
+  totalShares: number;
+  /** 覆盖网盘平台数 */
+  platformCount: number;
+  /** 已匹配影视条目数 */
+  movieCount: number;
+}
+
+export const getShareStats = (): ResponseBody<ShareStats> =>
+  reqResolve(request.get("/api/share/stats")).reqToast({
     showSuccess: false,
   });
 
@@ -299,11 +328,16 @@ export const adminPasscodeRecover = (
 ): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/share/passcode-recover", { ids }));
 
-// ============ TMDB 手动匹配（2026-09-07） ============
+// ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi） ============
 
-/** TMDB 搜索结果项 */
+/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用） */
+export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi";
+
+/** 影视搜索结果项（来源平台已归一化） */
 export interface TmdbSearchItem {
-  tmdbId: number;
+  /** 外部平台 ID（TMDB id / Bangumi 条目 id） */
+  externalId: number;
+  source: TmdbMetaSource;
   mediaType: "movie" | "tv";
   title: string;
   originalTitle: string | null;
@@ -315,37 +349,92 @@ export interface TmdbSearchItem {
   genres: string[];
 }
 
-/** TMDB 搜索结果 */
+/** 影视搜索结果 */
 export interface TmdbSearchResult {
   results: TmdbSearchItem[];
   totalResults: number;
   totalPages: number;
 }
 
-/** 搜索 TMDB 影片/剧集 */
+/** 搜索影视条目（source 缺省 tmdb；bangumi 忽略 type） */
 export const adminTmdbSearch = (params: {
   query: string;
   type?: "movie" | "tv";
   page?: number;
+  source?: TmdbMetaSource;
 }): ResponseBody<TmdbSearchResult> =>
-  reqResolve(request.get("/api/admin/share/tmdb-search", { params })).reqToast({
+  reqResolve(
+    request.get("/api/admin/share/meta-search", { params })
+  ).reqToast({
     showSuccess: false,
   });
 
-/** 手动绑定 TMDB */
+/** 手动绑定影视条目（指定来源平台） */
 export const adminTmdbManualBind = (data: {
   shareId: string;
-  tmdbId: number;
+  source: TmdbMetaSource;
+  externalId: number;
   mediaType: "movie" | "tv";
 }): ResponseBody<TmdbMeta> =>
-  reqResolve(request.post("/api/admin/share/tmdb-manual-bind", data)).reqToast({
+  reqResolve(
+    request.post("/api/admin/share/meta-manual-bind", data)
+  ).reqToast({
     successMsg: "手动绑定成功",
   });
 
-/** 解除 TMDB 绑定 */
+/** 解除影视信息绑定 */
 export const adminTmdbUnbind = (data: {
   shareId: string;
 }): ResponseBody<any> =>
-  reqResolve(request.post("/api/admin/share/tmdb-unbind", data)).reqToast({
+  reqResolve(request.post("/api/admin/share/meta-unbind", data)).reqToast({
     successMsg: "已解除绑定",
   });
+
+// ============ 标签系统（字典式两级：类型 → 标签；2026-09-09） ============
+
+export interface ShareTagItem {
+  id: string;
+  typeId: string;
+  typeName?: string;
+  name: string;
+  sort: number;
+  /** 初始词表内置标签，不可删除 */
+  isBuiltin: boolean;
+  /** 引用该标签的未删除资源数 */
+  shareCount: number;
+}
+
+export interface ShareTagTypeItem {
+  id: string;
+  name: string;
+  sort: number;
+  isBuiltin: boolean;
+  tags: ShareTagItem[];
+}
+
+/** 标签全量列表（按类型分组，含引用数；公开） */
+export const getShareTagTypes = (): ResponseBody<ShareTagTypeItem[]> =>
+  reqResolve(request.get("/api/share/tag/list"));
+
+/** 新增标签类型 */
+export const createShareTagType = (name: string): ResponseBody<ShareTagTypeItem> =>
+  reqResolve(request.post("/api/share/tag/type/create", { name }));
+
+/** 新增标签 */
+export const createShareTag = (
+  typeId: string,
+  name: string
+): ResponseBody<ShareTagItem> =>
+  reqResolve(request.post("/api/share/tag/create", { typeId, name }));
+
+/** 重命名标签 */
+export const updateShareTag = (id: string, name: string): ResponseBody<ShareTagItem> =>
+  reqResolve(request.put(`/api/share/tag/update/${id}`, { name }));
+
+/** 删除标签（内置标签后端拒绝） */
+export const deleteShareTag = (id: string): ResponseBody<null> =>
+  reqResolve(request.delete(`/api/share/tag/delete/${id}`));
+
+/** 覆盖式设置资源标签 */
+export const setShareTags = (id: string, tagIds: string[]): ResponseBody<null> =>
+  reqResolve(request.put(`/api/admin/share/${id}/tags`, { tagIds }));

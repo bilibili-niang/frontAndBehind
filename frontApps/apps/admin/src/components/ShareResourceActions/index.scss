@@ -37,3 +37,47 @@
 		color: var(--ice-color-warning);
 	}
 }
+
+// 编辑标签弹窗：按类型分组的标签勾选
+.share-resource-actions__tag-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-md);
+}
+
+.share-resource-actions__tag-group-name {
+  margin-bottom: var(--ice-spacing-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.share-resource-actions__tag-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-xs);
+}
+
+.share-resource-actions__tag-option {
+  padding: 2px var(--ice-spacing-md);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-base);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  transition:
+    border-color var(--default-transition-duration) var(--ease-out),
+    background-color var(--default-transition-duration) var(--ease-out),
+    color var(--default-transition-duration) var(--ease-out);
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+  }
+
+  &.share-resource-actions__tag-option--active {
+    border-color: var(--ice-color-primary);
+    background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+    color: var(--ice-color-primary);
+  }
+}

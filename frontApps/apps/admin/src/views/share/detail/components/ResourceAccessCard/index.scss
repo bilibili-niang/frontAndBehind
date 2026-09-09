@@ -66,6 +66,14 @@
   color: var(--ice-color-success);
 }
 
+// 无码空态：弱化文案行，替代提取码 chip 的位置（免码平台 / 受限平台缺码）
+.share-access-card__code-empty {
+  margin-left: auto;
+  padding: var(--ice-spacing-sm) 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
 .share-access-card__code-label {
   color: var(--color-text-secondary);
   font-size: var(--text-xs);

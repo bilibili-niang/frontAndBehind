@@ -5,6 +5,9 @@ import Navigation from './navigation'
 import AuthWeapp from './authWeapp'
 import Role from './role'
 import UserRole from './userRole'
+import ShareTagType from './share/ShareTagType'
+import ShareTag from './share/ShareTag'
+import ShareTagMap from './share/ShareTagMap'
 import SeoPushLog from './SeoPushLog'
 import SeoUrlList from './SeoUrlList'
 
@@ -19,6 +22,9 @@ export {
   AuthWeapp,
   Role,
   UserRole,
+  ShareTagType,
+  ShareTag,
+  ShareTagMap,
   SeoPushLog,
   SeoUrlList
 }

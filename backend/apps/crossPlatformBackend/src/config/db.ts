@@ -13,6 +13,9 @@ import UserRole from '@/schema/userRole'
 import SeoPushLog from '@/schema/SeoPushLog'
 import SeoUrlList from '@/schema/SeoUrlList'
 import ShareCategory from '@/schema/share/ShareCategory'
+import ShareTagType from '@/schema/share/ShareTagType'
+import ShareTag from '@/schema/share/ShareTag'
+import ShareTagMap from '@/schema/share/ShareTagMap'
 import Share from '@/schema/share/Share'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
@@ -66,6 +69,9 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     SeoPushLog,
     SeoUrlList,
     ShareCategory,
+    ShareTagType,
+    ShareTag,
+    ShareTagMap,
     Share,
     PanCrawlTask,
     PanCrawlSearchProvider,

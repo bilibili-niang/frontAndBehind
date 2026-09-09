@@ -1,6 +1,7 @@
 import { defineComponent, onBeforeUnmount, PropType, ref } from "vue";
 import { Button } from "@pkg/ui";
 import type { ShareItem } from "@/api/share";
+import { PASSCODE_RECOVERY_PLATFORMS } from "@/constants/share";
 import "./index.scss";
 
 export default defineComponent({
@@ -49,7 +50,7 @@ export default defineComponent({
             {copiedField.value === "link" ? "已复制 ✓" : "复制链接"}
           </Button>
         </div>
-        {props.share.extractCode && (
+        {props.share.extractCode ? (
           <button
             type="button"
             class={[
@@ -69,6 +70,12 @@ export default defineComponent({
               {copiedField.value === "code" ? "已复制 ✓" : "点击复制"}
             </span>
           </button>
+        ) : (
+          <div class="share-access-card__code-empty">
+            {PASSCODE_RECOVERY_PLATFORMS.includes(props.share.platform)
+              ? "暂无提取码，打开链接后以网盘页面提示为准"
+              : "该平台分享免提取码，打开即可访问"}
+          </div>
         )}
       </section>
     );
