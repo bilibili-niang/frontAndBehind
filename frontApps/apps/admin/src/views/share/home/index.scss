@@ -322,3 +322,9 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+// FR-4 排序下拉（宽度比平台筛选窄，仅三个选项）
+.share-home__search .share-home__sort-select {
+  width: 124px;
+  flex-shrink: 0;
+}

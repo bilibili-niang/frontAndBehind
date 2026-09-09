@@ -412,3 +412,8 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
     transform: none;
   }
 }
+
+// FR-3b 已读标记：整体降权但保持可点（不透明度方案，明暗主题通用）
+.resource-card--seen {
+  opacity: 0.55;
+}
