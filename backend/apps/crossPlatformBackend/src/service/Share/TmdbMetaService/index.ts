@@ -98,6 +98,7 @@ export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallb
   const releaseDate = detail.release_date || detail.first_air_date || null
   return {
     tmdbId: detail.id,
+    source: 'tmdb',
     mediaType: type,
     title: detail.title || detail.name || fallbackTitle,
     originalTitle: detail.original_title || detail.original_name || null,
@@ -220,6 +221,7 @@ export default class TmdbMetaService {
     const title = cleanTitle(rawTitle)
     const notFound: TmdbMetaColumn = {
       tmdbId: 0,
+      source: 'tmdb',
       mediaType: 'movie',
       title: rawTitle,
       originalTitle: null,
@@ -345,7 +347,7 @@ export default class TmdbMetaService {
 
     // 手动匹配的记录拒绝自动富化
     if (share.manualMatch) {
-      throw new BusinessError('该资源已手动匹配 TMDB，请先解除绑定后再操作', 400)
+      throw new BusinessError('该资源已手动匹配影视信息，请先解除绑定后再操作', 400)
     }
 
     // 标题优先 share.title，回退文件树根名；空标题走 enrichByTitle 短路 notFound
@@ -399,74 +401,9 @@ export default class TmdbMetaService {
     }
   }
 
-  // ========== 手动匹配 TMDB（2026-09-07 管理端单条操作） ==========
+  // ========== 解除绑定（来源无关的通用清除操作） ==========
 
-  /** 搜索 TMDB 影片/剧集（管理端手动匹配用） */
-  async searchTmdb(query: string, type: 'movie' | 'tv' = 'movie', page = 1): Promise<{
-    results: Array<{
-      tmdbId: number
-      mediaType: 'movie' | 'tv'
-      title: string
-      originalTitle: string | null
-      releaseDate: string | null
-      year: number | null
-      posterPath: string | null
-      overview: string
-      voteAverage: number | null
-      genres: string[]
-    }>
-    totalResults: number
-    totalPages: number
-  }> {
-    const data = await this.tmdbGet(`/3/search/${type}`, {
-      query,
-      language: 'zh-CN',
-      page: String(page)
-    })
-
-    const results = (data.results || []).map((item: any) => ({
-      tmdbId: item.id,
-      mediaType: type,
-      title: item.title || item.name || '',
-      originalTitle: item.original_title || item.original_name || null,
-      releaseDate: item.release_date || item.first_air_date || null,
-      year: item.release_date?.slice(0, 4) || item.first_air_date?.slice(0, 4) || null,
-      posterPath: item.poster_path ?? null,
-      overview: item.overview || '',
-      voteAverage: item.vote_average ?? null,
-      genres: [] // 搜索接口不返回 genres，需调详情接口补充
-    }))
-
-    return {
-      results,
-      totalResults: data.total_results || 0,
-      totalPages: data.total_pages || 0
-    }
-  }
-
-  /** 手动绑定 TMDB（管理端指定 tmdbId + mediaType） */
-  async manualBindTmdb(shareId: string, tmdbId: number, mediaType: 'movie' | 'tv'): Promise<TmdbMetaColumn> {
-    // 1. 查询 TMDB 详情
-    const detail: TmdbDetail = await this.tmdbGet(`/3/${mediaType}/${tmdbId}`, { language: 'zh-CN' })
-
-    // 2. 转换为 TmdbMetaColumn
-    const meta = tmdbDetailToMeta(detail, mediaType)
-
-    // 3. 标记为手动匹配
-    meta.manualMatched = true
-
-    // 4. 更新 share 记录（设置 manualMatch=true）
-    const affected = await this.shareRepo.update(shareId, {
-      tmdbMeta: meta,
-      manualMatch: true
-    })
-    if (!affected) throw new BusinessError('分享不存在', 404)
-
-    detailOnlyLogger.info(`[TmdbMetaService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) tmdbId=${tmdbId}`)
-    return meta
-  }
-
-  /** 解除 TMDB 绑定（管理端清除手动匹配） */
+  /** 解除绑定（管理端清除手动匹配，恢复自动匹配能力） */
   async unbindTmdb(shareId: string): Promise<void> {
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: null,

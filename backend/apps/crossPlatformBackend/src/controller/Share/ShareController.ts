@@ -13,6 +13,8 @@ import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { metaMatchService } from '@/service/Share/MetaMatchService'
+import { isMetaSource } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
@@ -55,6 +57,23 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分享列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 统计（公开）：C 端落地页信任背书数字 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/stats',
+    summary: '资源统计（公开）：上架总数 / 覆盖平台数 / 影视条目匹配数',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.object({ totalShares: z.number(), platformCount: z.number(), movieCount: z.number() }) }))
+  async stats(ctx: Context) {
+    try {
+      const result = await shareService.stats()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取资源统计成功', data: result })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取资源统计失败', data: getErrorMessage(e) })
     }
   }
 
@@ -310,13 +329,13 @@ class ShareController {
     }
   }
 
-  // ========== 后台管理：手动匹配 TMDB（2026-09-07） ==========
+  // ========== 后台管理：手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi） ==========
 
-  /** 搜索 TMDB 影片/剧集（管理端手动匹配用） */
+  /** 搜索影视条目（管理端手动匹配用，source 路由到对应 Provider） */
   @routeConfig({
     method: 'get',
-    path: '/admin/share/tmdb-search',
-    summary: '搜索 TMDB 影片/剧集（管理端手动匹配用，返回最多 10 条结果）',
+    path: '/admin/share/meta-search',
+    summary: '搜索影视条目（管理端手动匹配用；source=tmdb|anilist|bangumi 缺省 tmdb）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
@@ -325,6 +344,7 @@ class ShareController {
       const query = String(ctx.query.query || '').trim()
       const type = (ctx.query.type as string) || 'movie'
       const page = Number(ctx.query.page) || 1
+      const source = (ctx.query.source as string) || 'tmdb'
 
       if (!query) {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '请提供搜索关键词', data: null })
@@ -334,42 +354,47 @@ class ShareController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '类型必须为 movie 或 tv', data: null })
         return
       }
+      if (!isMetaSource(source)) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '来源必须为 tmdb / anilist / bangumi', data: null })
+        return
+      }
 
-      const result = await tmdbMetaService.searchTmdb(query, type, page)
+      const result = await metaMatchService.search(query, type, page, source)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '搜索成功', data: result })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '搜索失败', data: null })
     }
   }
 
-  /** 手动绑定 TMDB（管理端指定 tmdbId + mediaType） */
+  /** 手动绑定影视条目（管理端指定 source + externalId + mediaType） */
   @routeConfig({
     method: 'post',
-    path: '/admin/share/tmdb-manual-bind',
-    summary: '手动绑定 TMDB（管理端指定 tmdbId + mediaType，绑定后自动匹配跳过）',
+    path: '/admin/share/meta-manual-bind',
+    summary: '手动绑定影视条目（管理端指定 source + externalId + mediaType，绑定后自动匹配跳过）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
-    tmdbId: z.number().int().positive(),
+    source: z.enum(['tmdb', 'anilist', 'bangumi']).optional(),
+    externalId: z.number().int().positive(),
     mediaType: z.enum(['movie', 'tv'])
   }))
   async adminTmdbManualBind(ctx: Context) {
     try {
-      const { shareId, tmdbId, mediaType } = ctx.parsed?.body as any
-      const meta = await tmdbMetaService.manualBindTmdb(shareId, tmdbId, mediaType)
+      const { shareId, source, externalId, mediaType } = ctx.parsed?.body as any
+      const meta = await metaMatchService.manualBind(shareId, externalId, mediaType, source)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '手动绑定失败', data: null })
     }
   }
 
-  /** 解除 TMDB 绑定（管理端清除手动匹配） */
+  /** 解除绑定（管理端清除手动匹配） */
   @routeConfig({
     method: 'post',
-    path: '/admin/share/tmdb-unbind',
-    summary: '解除 TMDB 绑定（管理端清除手动匹配，恢复自动匹配能力）',
+    path: '/admin/share/meta-unbind',
+    summary: '解除影视信息绑定（管理端清除手动匹配，恢复自动匹配能力）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
