@@ -38,34 +38,6 @@
   line-height: 1.6;
 }
 
-.footer-section__links {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--spacing-sm);
-  font-size: var(--text-sm);
-}
-
-.footer-section__link {
-  color: var(--board-text-soft);
-  text-decoration: none;
-  transition: color 0.2s var(--ease-out);
-
-  &:hover {
-    color: var(--board-accent);
-  }
-}
-
-.footer-section__sep {
-  color: var(--board-line);
-  user-select: none;
-}
-
-.footer-section__icp {
-  color: var(--board-text-soft);
-}
-
 // 回到顶部按钮
 .footer-section__back-top {
   position: fixed;
@@ -95,9 +67,5 @@
 @media (max-width: 768px) {
   .footer-section {
     padding: var(--spacing-2xl) var(--spacing-md);
-  }
-
-  .footer-section__links {
-    gap: var(--spacing-xs);
   }
 }

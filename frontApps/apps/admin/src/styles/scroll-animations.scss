@@ -102,3 +102,12 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+// 动效降级：偏好减弱动效时直接呈现终态，不做位移/缩放过渡
+@media (prefers-reduced-motion: reduce) {
+  [data-animate] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

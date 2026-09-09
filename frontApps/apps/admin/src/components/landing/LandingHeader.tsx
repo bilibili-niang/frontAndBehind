@@ -13,7 +13,11 @@ import './LandingHeader.scss'
 
 export default defineComponent({
   name: 'LandingHeader',
-  setup() {
+  props: {
+    // 登录页等场景隐藏「登录/注册」入口，避免与当前页面功能重复
+    hideAuthActions: { type: Boolean, default: false }
+  },
+  setup(props) {
     const router = useRouter()
     const { auth } = useUserDropdown()
     const { requireLogin } = useLoginGuard()
@@ -114,7 +118,7 @@ export default defineComponent({
           {/* User area */}
           <div class="landing-header__user">
             <AppUserDropdown />
-            {!auth.isLogin && (
+            {!auth.isLogin && !props.hideAuthActions && (
               <div class="landing-header__guest-actions">
                 <ThemeToggle />
                 <ThemeColorPicker />

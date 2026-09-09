@@ -5,10 +5,7 @@ import './index.scss'
 import '@/styles/scroll-animations.scss'
 import LandingHeader from '@/components/landing/LandingHeader'
 import HeroSection from '@/components/landing/HeroSection'
-import FeaturesSection from '@/components/landing/FeaturesSection'
-import StatisticsSection from '@/components/landing/StatisticsSection'
-import TemplatesSection from '@/components/landing/TemplatesSection'
-import AdvantagesSection from '@/components/landing/AdvantagesSection'
+import HotResourcesSection from '@/components/landing/HotResourcesSection'
 import BottomRevealSection from '@/components/landing/BottomRevealSection'
 import FooterSection from '@/components/landing/FooterSection'
 
@@ -104,10 +101,7 @@ export default defineComponent({
         <LandingHeader />
         <main class="landing-main">
           <HeroSection />
-          <FeaturesSection />
-          <StatisticsSection />
-          <TemplatesSection />
-          <AdvantagesSection />
+          <HotResourcesSection />
           <BottomRevealSection />
           <FooterSection />
         </main>
