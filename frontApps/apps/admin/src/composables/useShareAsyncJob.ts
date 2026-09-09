@@ -1,0 +1,106 @@
+import { onBeforeUnmount, ref } from 'vue'
+import { message } from '@pkg/ui'
+import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
+
+/**
+ * share 域异步任务 composable（链接检测 / TMDB 匹配 / 提码找回共用）
+ *
+ * 统一封装「HTTP 触发秒回 jobId → WS 逐条推进度 → 安全超时转后台」模式：
+ * - 模块级 active 标志防并发重入
+ * - 固定 key 复用同一条 loading toast，结束/退出时销毁
+ * - 安全超时：WS 事件总线无重放，断线期间事件会丢；超时后解除占用并提示
+ *   已转后台（服务端任务继续跑完写库，结果由宿主刷新后可见）
+ * - 组件卸载时自动退订
+ */
+export interface ShareAsyncJobOptions<P, S> {
+  /** toast 固定 key（复用同一条提示） */
+  msgKey: string
+  /** start 返回空 jobId 时的提示文案 */
+  emptyMessage: string
+  /** 进行中文案前缀，如「链接检测中」 */
+  runningLabel: string
+  /** 触发任务（HTTP，秒回 jobId） */
+  start: () => Promise<{ jobId?: string; total?: number } | null | undefined>
+  /** WS topic 前缀，如 share:link-check（实际 topic: {prefix}:{jobId}:progress|finished） */
+  topicPrefix: string
+  /** 单条预估耗时 ms（安全超时 = total * estimate + buffer） */
+  estimateMsPerItem: number
+  /** 安全超时缓冲 ms */
+  bufferMs: number
+  formatProgress: (summary: P, current: number, total: number) => string
+  formatDone: (summary: S, total: number) => string
+  /** 任务正常完成后回调（宿主刷新数据）；超时转后台时不回调 */
+  onFinished?: () => void
+}
+
+export function useShareAsyncJob<P extends Record<string, number>, S extends Record<string, number>>(
+  options: ShareAsyncJobOptions<P, S>
+) {
+  const active = ref(false)
+  let unsubs: Array<() => void> = []
+  let timeoutTimer: ReturnType<typeof setTimeout> | null = null
+
+  const teardown = (closeToast: boolean) => {
+    unsubs.forEach(unsub => unsub())
+    unsubs = []
+    if (timeoutTimer) clearTimeout(timeoutTimer)
+    timeoutTimer = null
+    if (closeToast) message.destroy(options.msgKey)
+    active.value = false
+  }
+
+  onBeforeUnmount(() => teardown(true))
+
+  const run = async () => {
+    if (active.value) {
+      message.warning(`已有${options.runningLabel.replace(/中$/, '')}任务进行中，请等待完成`)
+      return
+    }
+    active.value = true
+    try {
+      const start = await options.start()
+      if (!start?.jobId) {
+        message.info(options.emptyMessage)
+        active.value = false
+        return
+      }
+      const total = start.total ?? 1
+      message.loading({ key: options.msgKey, content: `${options.runningLabel} 0/${total}…`, duration: 0 })
+      timeoutTimer = setTimeout(() => {
+        teardown(true)
+        message.info('耗时较长，已转入后台继续执行，结果请稍后刷新查看')
+      }, total * options.estimateMsPerItem + options.bufferMs)
+      unsubs = [
+        realtimeClient.subscribe(
+          `${options.topicPrefix}:${start.jobId}:progress`,
+          (event: RealtimeEvent<{ current: number; total: number; summary: P }>) => {
+            const p = event.data
+            message.loading({
+              key: options.msgKey,
+              content: options.formatProgress(p.summary, p.current, p.total),
+              duration: 0
+            })
+          }
+        ),
+        realtimeClient.subscribe(
+          `${options.topicPrefix}:${start.jobId}:finished`,
+          (event: RealtimeEvent<S & { total: number }>) => {
+            const s = event.data
+            teardown(false)
+            message.success({
+              key: options.msgKey,
+              content: options.formatDone(s, s.total),
+              duration: 5
+            })
+            options.onFinished?.()
+          }
+        )
+      ]
+    } catch (err: any) {
+      message.error(err?.message || `触发${options.runningLabel.replace(/中$/, '')}失败`)
+      active.value = false
+    }
+  }
+
+  return { run, active }
+}
