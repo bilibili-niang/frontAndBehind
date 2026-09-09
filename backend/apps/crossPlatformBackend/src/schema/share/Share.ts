@@ -37,6 +37,8 @@ export interface ShareAttributes {
   fileTree: FileTreeColumn | null
   /** TMDB 影视元数据（标题富化产物）：{ tmdbId, mediaType, title, posterPath, ... , retrievedAt } */
   tmdbMeta: TmdbMetaColumn | null
+  /** 提取码找回命中页沉淀（找回任务旁路产物）：RecoveryPageRecord[] */
+  recoveryPages: RecoveryPageRecord[] | null
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   manualMatch: boolean
   createdAt: Date
@@ -69,6 +71,26 @@ export interface FileTreeNode {
   /** 文件字节大小；目录无此字段 */
   size?: number
   children?: FileTreeNode[]
+}
+
+/**
+ * share.recoveryPages 列存储结构（2026-09-09 FR-2 提取码找回命中页沉淀）
+ * 每个反搜命中页一条记录；未命中收录页时写一条 outcome 摘要（pageUrl 为空串）。
+ * 追加带上限：按 jobId 分组保留最近 5 次任务（写入方 SharePasscodeRecoveryService）
+ */
+export interface RecoveryPageRecord {
+  /** 找回任务 ID（同一任务的记录成组，截断按组保留） */
+  jobId: string
+  /** 第三方收录页 URL（摘要记录为空串） */
+  pageUrl: string
+  pageTitle: string
+  /** 页内含目标资源 ID 的盘链 */
+  matchedUrl: string
+  /** 本批候选码与验证结论 */
+  candidates: Array<{ code: string; ok: boolean; message: string }>
+  /** recovered / verify-failed / no-index-page / index-no-code */
+  outcome: string
+  checkedAt: string
 }
 
 /**
@@ -194,6 +216,10 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** TMDB 影视元数据（JSON，标题富化产物，见 TmdbMetaColumn） */
   @Column({ type: DataType.JSON, allowNull: true })
   declare tmdbMeta: TmdbMetaColumn | null
+
+  /** 提取码找回命中页沉淀（JSON，找回任务旁路产物，见 RecoveryPageRecord） */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare recoveryPages: RecoveryPageRecord[] | null
 
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
