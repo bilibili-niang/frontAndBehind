@@ -267,3 +267,52 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
     totalSize: ctx.truncated ? null : sumFileSize([tree]),
   }
 }
+
+/** verifyQuarkPasscode 的单请求验证结论 */
+export interface QuarkPasscodeVerifyResult {
+  /** token code=0（stoken 到手）= 码对且分享可用 */
+  ok: boolean
+  /** ok=码对 / wrong-code=41007 码错 / need-code=41008 需码 / invalid=分享失效 / error=网络风控等 */
+  kind: 'ok' | 'wrong-code' | 'need-code' | 'invalid' | 'error'
+  message: string
+  stoken: string | null
+  title: string | null
+}
+
+/**
+ * 轻量取件码验证：只打 token 接口单请求出结论，不列目录不建树。
+ * 供找回管线批量验证候选码（41007 码错 / 41008 需码 / code=0 码对），
+ * 与 quarkProbe 的全量探测（验活+建树）分工。无码分享传空 passcode 即返回 ok
+ */
+export async function verifyQuarkPasscode(
+  url: string,
+  passcode: string,
+  opts: { timeoutMs?: number; fetchImpl?: typeof fetch } = {}
+): Promise<QuarkPasscodeVerifyResult> {
+  const fail = (kind: QuarkPasscodeVerifyResult['kind'], message: string): QuarkPasscodeVerifyResult =>
+    ({ ok: false, kind, message, stoken: null, title: null })
+  const pwdId = url.match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
+  if (!pwdId) return fail('error', '夸克链接无法解析 pwd_id')
+  try {
+    const json: any = await quarkFetch(
+      'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', referer: 'https://pan.quark.cn/' },
+        body: JSON.stringify({ pwd_id: pwdId, passcode: (passcode || '').trim() }),
+      },
+      { fetchFn: opts.fetchImpl || fetch, deadline: Date.now() + (opts.timeoutMs ?? 10000) },
+    )
+    const code = Number(json?.code)
+    const title = json?.data?.title ? String(json.data.title) : null
+    if (code === 0 && json?.data?.stoken) {
+      return { ok: true, kind: 'ok', message: '提取码正确', stoken: String(json.data.stoken), title }
+    }
+    if (code === 41007) return fail('wrong-code', '夸克接口: 提取码错误')
+    if (code === 41008) return { ok: false, kind: 'need-code', message: '分享需要提取码', stoken: null, title }
+    return fail('invalid', `夸克接口: ${String(json?.message || `错误码 ${code}`)}`)
+  } catch (e: any) {
+    if (e instanceof QuarkRateLimitError) return fail('error', '夸克接口 HTTP 429 频控')
+    return fail('error', String(e?.message || e))
+  }
+}
