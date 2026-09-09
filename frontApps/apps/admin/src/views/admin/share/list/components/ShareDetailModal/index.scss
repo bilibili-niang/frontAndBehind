@@ -109,6 +109,21 @@
   font-size: var(--text-xs);
 }
 
+// 链接检测块：收进头部信息列（meta 下方），虚线与 meta 分隔
+.share-detail-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-xs);
+  margin-top: var(--ice-spacing-sm);
+  padding-top: var(--ice-spacing-sm);
+  border-top: 1px dashed var(--color-border-base);
+}
+
+.share-detail-check-title {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
 .share-detail-chip {
   padding: 2px 10px;
   border-radius: var(--radius-sm);
@@ -161,10 +176,58 @@
 }
 
 .share-detail-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ice-spacing-sm);
   margin: 0 0 var(--ice-spacing-md);
   color: var(--color-text-base);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
+}
+
+.share-detail-section-title-meta {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+// 资源树：目录行加深、文件行右侧对齐大小
+.share-detail-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-xs);
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  border: 1px dashed var(--color-border-base);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1.8;
+}
+
+.share-detail-tree-node {
+  min-width: 0;
+}
+
+.share-detail-tree-name {
+  color: var(--color-text-base);
+  overflow-wrap: anywhere;
+}
+
+.share-detail-tree-name-dir {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.share-detail-tree-size {
+  margin-left: var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.share-detail-tree-children {
+  padding-left: var(--ice-spacing-lg);
+  border-left: 1px dashed var(--color-border-base);
 }
 
 // 链接检测结论条：语义色只表状态，色调随 linkStatus

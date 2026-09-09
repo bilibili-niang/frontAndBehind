@@ -23,6 +23,12 @@ export default defineComponent({
       return props.tmdbMeta?.mediaType === "tv" ? "剧集" : "电影";
     });
 
+    const sourceLabel = computed(() => {
+      if (props.tmdbMeta?.source === "bangumi") return "Bangumi";
+      if (props.tmdbMeta?.source === "anilist") return "AniList";
+      return "TMDB";
+    });
+
     return () => (
       <div class="media-meta-card">
         {props.tmdbMeta && !props.tmdbMeta.notFound ? (
@@ -52,7 +58,7 @@ export default defineComponent({
             {props.tmdbMeta.overview && (
               <p class="media-meta-card__overview">{props.tmdbMeta.overview}</p>
             )}
-            <p class="media-meta-card__source">影视资料来自 TMDB</p>
+            <p class="media-meta-card__source">影视资料来自 {sourceLabel.value}</p>
           </>
         ) : (
           <div class="media-meta-card__empty-content">

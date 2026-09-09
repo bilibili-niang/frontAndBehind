@@ -13,5 +13,7 @@ const API_BASE =
 
 export function tmdbImageUrl(posterPath: string | null | undefined, size = 'w500'): string | null {
   if (!posterPath) return null
+  // 完整 URL（如 Bangumi lain.bgm.tv 海报，国内可直连）原样返回；仅 TMDB 相对路径走代理拼接
+  if (/^https?:\/\//.test(posterPath)) return posterPath
   return `${API_BASE}/api/share/tmdb-image/t/p/${size}${posterPath}`
 }

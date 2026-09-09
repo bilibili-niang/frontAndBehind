@@ -15,18 +15,18 @@
     align-items: center;
     gap: 8px;
     padding: 12px;
-    background: rgba(var(--v-theme-surface-variant), 0.5);
+    background: var(--ice-color-bg-200);
     border-radius: 8px;
 
     .label {
       font-weight: 500;
-      color: rgba(var(--v-theme-on-surface), 0.7);
+      color: var(--color-text-secondary);
       white-space: nowrap;
     }
 
     .value {
       flex: 1;
-      color: rgb(var(--v-theme-on-surface));
+      color: var(--color-text-base);
     }
   }
 
@@ -51,19 +51,19 @@
       display: flex;
       gap: 12px;
       padding: 12px;
-      border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+      border: 1px solid var(--color-border-base);
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: rgb(var(--v-theme-primary));
-        background: rgba(var(--v-theme-primary), 0.05);
+        border-color: var(--ice-color-primary);
+        background: var(--ice-color-primary-01);
       }
 
       &--selected {
-        border-color: rgb(var(--v-theme-primary));
-        background: rgba(var(--v-theme-primary), 0.1);
+        border-color: var(--ice-color-primary);
+        background: var(--ice-color-primary-02);
       }
 
       &__poster {
@@ -72,7 +72,7 @@
         flex-shrink: 0;
         border-radius: 4px;
         overflow: hidden;
-        background: rgba(var(--v-theme-on-surface), 0.1);
+        background: var(--ice-color-bg-200);
 
         img {
           width: 100%;
@@ -87,7 +87,7 @@
           align-items: center;
           justify-content: center;
           font-size: 12px;
-          color: rgba(var(--v-theme-on-surface), 0.5);
+          color: var(--color-text-tertiary);
         }
       }
 
@@ -101,7 +101,7 @@
       &__title {
         font-size: 16px;
         font-weight: 500;
-        color: rgb(var(--v-theme-on-surface));
+        color: var(--color-text-base);
         display: flex;
         align-items: center;
         gap: 8px;
@@ -109,7 +109,7 @@
 
       &__year {
         font-size: 14px;
-        color: rgba(var(--v-theme-on-surface), 0.7);
+        color: var(--color-text-secondary);
       }
 
       &__rating {
@@ -120,7 +120,7 @@
 
       &__original {
         font-size: 13px;
-        color: rgba(var(--v-theme-on-surface), 0.6);
+        color: var(--color-text-secondary);
       }
 
       &__genres {
@@ -131,7 +131,7 @@
 
       &__overview {
         font-size: 13px;
-        color: rgba(var(--v-theme-on-surface), 0.7);
+        color: var(--color-text-secondary);
         line-height: 1.4;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -146,6 +146,6 @@
     justify-content: flex-end;
     gap: 8px;
     padding-top: 16px;
-    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    border-top: 1px solid var(--color-border-split);
   }
 }
