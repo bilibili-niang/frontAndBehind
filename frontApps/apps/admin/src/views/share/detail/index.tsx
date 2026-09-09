@@ -10,6 +10,7 @@ import ResourceAccessCard from "./components/ResourceAccessCard";
 import type { RouteMeta } from "@/router/routeMeta";
 import { formatBytes, formatDateTime, getLinkFreshness, getTreeStats } from "./utils";
 import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS } from "@/constants/share";
+import { useSeenResources } from "@/composables/useSeenResources";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -30,6 +31,7 @@ export default defineComponent({
     const route = useRoute();
     const router = useRouter();
     const store = useShareStore();
+    const { markSeen } = useSeenResources();
     const shareId = computed(() => route.params.id as string);
     const loading = ref(true);
     const notFound = ref(false);
@@ -50,8 +52,15 @@ export default defineComponent({
       }
     };
 
-    onMounted(loadDetail);
-    watch(shareId, loadDetail);
+    onMounted(() => {
+      // FR-3b 已读标记：进入详情页 mount 即记入本地已读集合（v1 语义，见需求 §5.3）
+      if (shareId.value) markSeen(shareId.value)
+      loadDetail();
+    });
+    watch(shareId, (val) => {
+      if (val) markSeen(val)
+      loadDetail();
+    });
 
     // 成功只给按钮内联反馈（ResourceAccessCard 内部），失败才全局提示
     const copyText = async (value: string): Promise<boolean> => {

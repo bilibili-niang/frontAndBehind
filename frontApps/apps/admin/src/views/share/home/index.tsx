@@ -19,6 +19,7 @@ import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS } from "@/constants/share";
+import { useSeenResources } from "@/composables/useSeenResources";
 import "./index.scss";
 
 // 从详情页返回时恢复列表上下文（页码/搜索词/平台/滚动位置）。
@@ -30,6 +31,7 @@ interface ListSnapshot {
   page: number;
   keyword: string;
   platform: string;
+  sort: string;
   scrollTop: number;
   savedAt: number;
 }
@@ -63,6 +65,16 @@ export default defineComponent({
     const keyword = ref("");
     const selectedPlatform = ref("");
     const displayPage = ref(1);
+    // FR-4 排序（白名单校验在后端，非法值自动回落 createdAt）
+    const selectedSort = ref("createdAt");
+    // FR-3b 已读标记（列表卡片透明度降权）
+    const { has: isSeen } = useSeenResources();
+
+    const SORT_OPTIONS = [
+      { label: "最新收录", value: "createdAt" },
+      { label: "浏览最多", value: "viewCount" },
+      { label: "最近更新", value: "updatedAt" },
+    ];
 
 
     const totalPages = computed(() => {
@@ -119,6 +131,7 @@ export default defineComponent({
         page: displayPage.value,
         keyword: keyword.value,
         platform: selectedPlatform.value,
+        sort: selectedSort.value,
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
       };
@@ -140,6 +153,7 @@ export default defineComponent({
       await store.fetchList({
         keyword: keyword.value || undefined,
         platform: selectedPlatform.value || undefined,
+        sort: selectedSort.value || undefined,
         current: page,
         size: 30,
       });
@@ -169,6 +183,17 @@ export default defineComponent({
       }
       keyword.value = snapshot.keyword
       selectedPlatform.value = snapshot.platform
+      selectedSort.value = snapshot.sort || "createdAt"
+      // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
+      // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
+      const storeMatches =
+        store.list.length > 0 && store.current === snapshot.page
+      if (storeMatches) {
+        clearListSnapshot()
+        await nextTick()
+        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop })
+        return
+      }
       clearListSnapshot()
       await loadPage(snapshot.page, snapshot.scrollTop)
     });
@@ -179,6 +204,13 @@ export default defineComponent({
 
     const handlePlatformChange = async (platform: string) => {
       selectedPlatform.value = platform;
+      await loadData();
+    };
+
+    // FR-4 排序切换：回第一页重拉，排序状态随快照保存（返回时保持用户选的排序）
+    const handleSortChange = async (sort: string) => {
+      if (sort === selectedSort.value) return;
+      selectedSort.value = sort;
       await loadData();
     };
 
@@ -236,6 +268,13 @@ export default defineComponent({
               placeholder="全部平台"
               onChange={handlePlatformChange}
             />
+            <Select
+              class="share-home__sort-select"
+              v-model={selectedSort.value}
+              options={SORT_OPTIONS}
+              size="large"
+              onChange={handleSortChange}
+            />
             <button class="share-home__search-btn" onClick={handleSearch}>
               搜索
             </button>
@@ -253,6 +292,7 @@ export default defineComponent({
                     key={item.id}
                     item={item}
                     to={`/share/detail/${item.id}`}
+                    seen={isSeen(item.id)}
                   />
                 ))}
               </div>
