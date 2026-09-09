@@ -10,5 +10,5 @@ export const routeMeta: RouteMeta = {
   // 是否隐藏侧边菜单
   [ROUTE_META_PURE]: true,
   order: 1000,
-  permission: 'decorate:list'
+  role: 'admin'
 }

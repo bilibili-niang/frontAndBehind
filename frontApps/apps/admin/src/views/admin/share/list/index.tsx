@@ -75,7 +75,7 @@ export const routeMeta: RouteMeta = {
   icon: 'List',
   order: 1,
   requiresAuth: true,
-  permission: 'share:manage'
+  role: 'admin'
 }
 
 export default defineComponent({

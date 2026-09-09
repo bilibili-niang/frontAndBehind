@@ -9,10 +9,7 @@ import SystemPage from '@/schema/systemPage'
 import CustomPage from '@/schema/customPage'
 import AuthWeapp from '@/schema/authWeapp'
 import Role from '@/schema/role'
-import Permission from '@/schema/permission'
 import UserRole from '@/schema/userRole'
-import RolePermission from '@/schema/rolePermission'
-import Menu from '@/schema/menu'
 import SeoPushLog from '@/schema/SeoPushLog'
 import SeoUrlList from '@/schema/SeoUrlList'
 import ShareCategory from '@/schema/share/ShareCategory'
@@ -65,10 +62,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     CustomPage,
     AuthWeapp,
     Role,
-    Permission,
     UserRole,
-    RolePermission,
-    Menu,
     SeoPushLog,
     SeoUrlList,
     ShareCategory,

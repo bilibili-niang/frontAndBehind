@@ -17,7 +17,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { sharePasscodeRecoveryService } from '@/service/Share/SharePasscodeRecoveryService'
 
@@ -34,7 +34,7 @@ class SharePasscodeRecoveryController {
     description: '对选中资源逐条：诊断是否需码 → 反搜第三方收录页配对候选码 → 平台接口实证 → 实证通过回填 extractCode（不覆盖已有码）。支持百度/夸克。',
     tags: ['资源分享']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(PasscodeRecoverReq)
   @responses(commonResponse({
     data: z.object({

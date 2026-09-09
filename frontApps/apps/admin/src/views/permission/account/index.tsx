@@ -7,7 +7,8 @@ export const routeMeta: RouteMeta = {
   description: '管理系统用户账号，支持创建、编辑、禁用、删除用户。',
   keywords: ['账号管理', '用户管理', '用户列表'],
   requiresAuth: true,
-  order: 805
+  order: 805,
+  role: 'admin'
 }
 
 export default defineComponent({

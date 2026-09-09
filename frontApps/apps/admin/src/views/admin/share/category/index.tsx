@@ -29,7 +29,7 @@ export const routeMeta: RouteMeta = {
   icon: 'Appstore',
   order: 2,
   requiresAuth: true,
-  permission: 'share:manage'
+  role: 'admin'
 }
 
 export default defineComponent({

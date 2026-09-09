@@ -7,7 +7,6 @@ import sequelize from '@/config/db'
 import { info, error } from '@/config/log4j'
 import { setAdminUser, setDefaultNavigation, setDefaultSystemPages, setDefaultRoles } from '@/utils/initialize'
 import { seedUserRoles } from '../../scripts/seed-user-roles'
-import { seedPermissionData } from '../../scripts/seed-permission-data'
 
 /**
  * 检查数据库连接
@@ -50,7 +49,6 @@ async function initializeBaseData() {
     await setDefaultNavigation()
     await setDefaultSystemPages()
     await seedUserRoles()
-    await seedPermissionData()
     info('✅ 基础数据初始化完成')
   } catch (err) {
     error('❌ 基础数据初始化失败:', err)

@@ -5,7 +5,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { paginationQuery } from '@/controller/common'
 import { toolService } from '@/service/ToolService'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 
 /**
  * 工具控制器
@@ -57,7 +57,7 @@ class ToolController {
       query: paginationQuery()
     }
   })
-  @middlewares([jwtMust, permissionMust('system:log')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(IllegalLogListRes)
   async getIllegalRequestList(ctx: Context) {
     try {

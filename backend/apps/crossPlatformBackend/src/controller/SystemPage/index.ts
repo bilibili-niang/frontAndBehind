@@ -11,7 +11,7 @@ import {
 } from '@/types/systemPage'
 import { normalizePositiveInt } from '@behind/common'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 
 class SystemPageController {
   @routeConfig({
@@ -20,7 +20,7 @@ class SystemPageController {
     summary: '创建系统页面',
     tags: ['装修-系统装修']
   })
-  @middlewares([jwtMust, permissionMust('system-page:create')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     scene: z.string().nonempty(),
     key: z.string().optional(),
@@ -51,7 +51,7 @@ class SystemPageController {
     summary: '更新系统页面',
     tags: ['装修-系统装修']
   })
-  @middlewares([jwtMust, permissionMust('system-page:update')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     id: z.string().optional(),
     scene: z.string().optional(),
@@ -97,7 +97,7 @@ class SystemPageController {
     tags: ['装修-系统装修'],
     request: { query: z.object({ id: z.string().nonempty() }) }
   })
-  @middlewares([jwtMust, permissionMust('system-page:delete')])
+  @middlewares([jwtMust, roleMust('admin')])
   async delete(ctx: Context) {
     try {
       const { id } = ctx.parsed?.query as SystemPageQuery
