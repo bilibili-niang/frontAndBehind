@@ -50,15 +50,6 @@ export default defineComponent({
           <p class="footer-section__copyright">
             {LANDING_COPYRIGHT}
           </p>
-          <div class="footer-section__links">
-            <a class="footer-section__link" href="#">联系我们</a>
-            <span class="footer-section__sep">|</span>
-            <a class="footer-section__link" href="#">隐私政策</a>
-            <span class="footer-section__sep">|</span>
-            <a class="footer-section__link" href="#">服务条款</a>
-            <span class="footer-section__sep">|</span>
-            <span class="footer-section__icp">ICP备XXXXXXXX号</span>
-          </div>
         </div>
 
         {/* 回到顶部按钮 */}
