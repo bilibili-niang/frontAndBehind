@@ -21,6 +21,10 @@
 | `stat-quark-notree.mts` | 只读统计：夸克无树资源分布（总览/linkStatus/linkCheckReason/目标样本） | `npx tsx stat-quark-notree.mts` |
 | `recover-quark.mts` | **主 demo**：查库取目标 → 逐条空码诊断（need-code 才找码；ok=码不缺跳过）→ UAPI 反搜配对 → 夸克 verify → 命中回填 extractCode（无码守卫） | `cd backend/apps/crossPlatformBackend && npx tsx --tsconfig tsconfig.json ../../../.temp/quark-pwd-recovery/recover-quark.mts [limit]` |
 | `backfill-tree.mts` | 补树：对「无树 + 活链」用正式入口 probeShare（带码/免码）重新探测建树，回填 fileTree（与 persistResource 落库结构一致 version:1） | 同上姿势 `... backfill-tree.mts` |
+| `s5-backfill-all.mts` | **S5 存量补探测**（FR-1/Q6）：58 条活链无树重探（verifyPanLink fetchTree 带码），21 条建树回血，C 端可见 268→289；无树条目仅刷新 linkStatus/linkCheckReason（含 1 条如实改判失效） | 同上姿势 `... s5-backfill-all.mts` |
+| `s5-targets.mts` / `stat-filetree.mts` / `verify-fr1.mts` | 只读统计与验证：S5 目标分布 / fileTree 平台覆盖（S5 前后对照）/ FR-1 双层 null+EXPLAIN | `npx tsx xxx.mts` |
+| `run-migration.mts` | 手动执行 2026-09-09-001 share.recoveryPages migration（幂等；⚠️ 勿设 NODE_ENV=development，会连本地 birthdayDb） | 同上姿势 `... run-migration.mts` |
+| `test-recover-api.mts` | **接口逻辑测试**：直调 `sharePasscodeRecoveryService.startJob` 覆盖全分支（空 ids/超限/空目标/已有码/免码/失效/不支持平台/真缺码），用已知答案资源断言 outcome 分类 + 守卫不误写库，10 用例 | 同上姿势 `... test-recover-api.mts`（注意脚本开头须先 import `@/config/db` 注册模型） |
 
 ## 实测结果（2026-09-09，远程库 admin_project）
 
