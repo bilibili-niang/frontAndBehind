@@ -1,38 +1,46 @@
 import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
-import { useLoginGuard } from '@pkg/core'
-import { jumpCreateResume, jumpWelcome } from '@/router/jump'
+import { useRouter } from 'vue-router'
+import { registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import './BottomRevealSection.scss'
 
 /**
  * 底部信息展示区
  * - 仅在用户滚动到接近页面底部时才从下方滑入出现
  * - 伴随透明度 + 缩放 + 位移的复合动画
- * - 整段是一个"开始行动"的 CTA，配合若干信息条目（更新 / 用户 / 数据）
+ * - 整段是一个"开始行动"的 CTA，配合若干信息条目（更新 / 平台 / 检测）
  */
 export default defineComponent({
   name: 'BottomRevealSection',
   setup() {
-    const { requireLogin } = useLoginGuard()
+    const router = useRouter()
 
-    // 信息条目 - 占位用，运营 / 文案可后续替换
+    // 信息条目 - icon key 对应 scss 的 __icon--<key> 配色，改 key 需同步 scss
     const infoItems = [
       {
         icon: 'sparkle',
         title: '持续更新',
-        desc: '每周新增模板，紧跟行业趋势'
+        desc: '爬取管线每日收录新资源'
       },
       {
         icon: 'team',
-        title: '服务用户',
-        desc: '10,000+ 用户正在使用'
+        title: '多平台覆盖',
+        desc: '阿里 / 夸克 / 百度等主流网盘一站聚合'
       },
       {
         icon: 'shield',
-        title: '隐私保护',
-        desc: '本地加密存储，隐私数据自主可控'
+        title: '失效检测',
+        desc: '链接健康实时检测，失效自动标记'
       }
     ]
+
+    /** 浏览资源无需登录，主 CTA 直接进资源首页 */
+    const goShareHome = () => router.push('/share/home')
+
+    const openRegister = () => {
+      registerVisible.value = true
+      ensureRegisterModal()
+    }
 
     return () => (
       <section
@@ -42,10 +50,10 @@ export default defineComponent({
       >
         <div class="bottom-reveal-section__inner">
           <div class="bottom-reveal-section__head">
-            <span class="bottom-reveal-section__eyebrow">READY TO START</span>
-            <h2 class="bottom-reveal-section__title">从今天起，让简历为你代言</h2>
+            <span class="bottom-reveal-section__eyebrow">READY TO EXPLORE</span>
+            <h2 class="bottom-reveal-section__title">找资源，从攒点开始</h2>
             <p class="bottom-reveal-section__subtitle">
-              无需设计基础，3 步即可完成专业简历。立即体验 简历 智能简历制作平台。
+              浏览无需注册，资源持续更新，失效链接自动检测标记。
             </p>
           </div>
 
@@ -53,6 +61,7 @@ export default defineComponent({
             {infoItems.map((item, index) => (
               <li
                 class="bottom-reveal-section__item"
+                key={item.title}
                 data-animate="reveal-up-item"
                 data-animate-delay={String((index + 1) * 120)}
               >
@@ -72,17 +81,17 @@ export default defineComponent({
               type="primary"
               size="large"
               class="bottom-reveal-section__cta-primary"
-              onClick={() => requireLogin(() => jumpCreateResume())}
+              onClick={goShareHome}
             >
-              立即开始制作
+              立即浏览资源
             </Button>
             <Button
               size="large"
               variant="outlined"
               class="bottom-reveal-section__cta-secondary"
-              onClick={() => requireLogin(() => jumpWelcome())}
+              onClick={openRegister}
             >
-              进入管理后台
+              创建账号
             </Button>
           </div>
         </div>

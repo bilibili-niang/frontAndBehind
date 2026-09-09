@@ -274,7 +274,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-base);
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -304,8 +304,14 @@
     gap: var(--spacing);
   }
 
+  // 移动端收窄：主题色板低频操作收起，只留明暗切换 + 登录/注册
+  .landing-header__guest-actions .theme-color-picker {
+    display: none;
+  }
+
+  // 56px 高度内保持横排紧凑；竖排会溢出 header
   .landing-header__auth {
-    gap: var(--spacing);
+    gap: calc(var(--spacing) * 0.5);
   }
 
   .landing-header__nav-item {
@@ -405,7 +411,7 @@
   font-size: var(--text-base);
   color: var(--color-text-base);
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -425,10 +431,5 @@
 
   .landing-header__user {
     gap: var(--spacing);
-  }
-
-  .landing-header__auth {
-    flex-direction: column;
-    align-items: stretch;
   }
 }
