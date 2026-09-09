@@ -272,7 +272,7 @@ app
     ctx.status = ResponseCode.NOT_FOUND
     if (isBrowserLike) {
       const baseUrl = process.env.PUBLIC_BASE_URL || 'https://fight4beauty.com'
-      ctx.redirect(baseUrl, 302)
+      ctx.redirect(baseUrl)
       return
     }
     ctx.body = ctxBody({

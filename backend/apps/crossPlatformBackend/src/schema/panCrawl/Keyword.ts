@@ -35,9 +35,9 @@ export interface KeywordAttributes {
   tags: string[] | null
   priority: number
   metadata: Record<string, any> | null
-  createdAt: Date
-  updatedAt: Date
-  deletedAt: Date | null
+  createdAt?: Date
+  updatedAt?: Date
+  deletedAt?: Date | null
 }
 
 @Table({
