@@ -2,13 +2,15 @@
  * 分享详情弹窗内容（页面私有组件）
  *
  * 信息架构（page-design 分桶）：
- * 头部主视觉（海报/标题/评分/标签/双状态徽章/meta）→ 链接检测（语义色结论）
- * → 影视信息 → 更多来源数据（调试溯源字段，默认折叠）
+ * 头部主视觉（海报/标题/评分/标签/双状态徽章/meta + 链接检测结论与地址）→ 找回记录
+ * → 资源树（默认折叠）→ 影视信息 → 更多来源数据（调试溯源字段，默认折叠）
  * 遵循：style-writing（完整类名 / 全 CSS 变量 / 无行内样式）、语义色只表状态、反馈就近不弹 toast
+ * 根类名带 admin- 前缀：避免与 C 端分享详情页的 .share-detail 全局样式撞车
  */
-import { defineComponent, onUnmounted, ref, type PropType } from 'vue'
+import { defineComponent, nextTick, onMounted, onUnmounted, ref, watch, type PropType } from 'vue'
 import { Button } from '@pkg/ui'
 import { tmdbImageUrl } from '@pkg/utils'
+import type { FileTreeNode } from '@/api/share'
 import {
   LINK_STATUS,
   SHARE_STATUS,
@@ -42,6 +44,22 @@ const formatRating = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed.toFixed(1) : ''
 }
 
+/** 字节数 → 人类可读大小 */
+const formatSize = (bytes: unknown) => {
+  const size = Number(bytes)
+  if (!Number.isFinite(size) || size < 0) return '大小未知'
+  if (size < 1024) return `${size} B`
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let value = size
+  let unit = 'B'
+  for (const next of units) {
+    if (value < 1024) break
+    value /= 1024
+    unit = next
+  }
+  return `${value.toFixed(value >= 100 ? 0 : 1)} ${unit}`
+}
+
 /**
  * 剥离 linkCheckReason 内的 [key:value] 调试标记，只留人类可读结论；
  * 标记块降级到「更多来源数据 · 检测明细」展示
@@ -63,10 +81,25 @@ export default defineComponent({
   setup(props) {
     const overviewExpanded = ref(false)
     const moreExpanded = ref(false)
+    const treeExpanded = ref(false)
     /** 就近反馈：刚复制完成的字段 key，短暂高亮后复原 */
     const copiedKey = ref('')
     const copiedOk = ref(true)
     let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+    // 简介折叠：按真实溢出判断（字数启发式在窄行宽下会误判「展开了却没多字」）
+    const overviewRef = ref<HTMLElement | null>(null)
+    const overviewClamped = ref(false)
+    const measureOverview = () => {
+      const el = overviewRef.value
+      overviewClamped.value = Boolean(el && el.scrollHeight > el.clientHeight + 1)
+    }
+    watch(overviewExpanded, () => nextTick(measureOverview))
+    onMounted(() => {
+      measureOverview()
+      window.addEventListener('resize', measureOverview)
+    })
+    onUnmounted(() => window.removeEventListener('resize', measureOverview))
 
     // 剪贴板写入：优先生命周期安全的本地实现（不弹全局 toast），execCommand 兜底非安全上下文
     const writeClipboard = async (text: string) => {
@@ -101,6 +134,8 @@ export default defineComponent({
 
     const detail = props.detail || {}
     const tmdb = detail.tmdbMeta as ShareDetailRecord | undefined
+    const fileTree = detail.fileTree as ShareDetailRecord | null | undefined
+    const treeRoot = (fileTree?.tree || null) as FileTreeNode | null
     const categoryName = props.categories.find((item: any) => item.id === detail.categoryId)?.name
     const sourceLabel = SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType
     const statusBadge = SHARE_STATUS_BADGE[detail.status]
@@ -121,17 +156,17 @@ export default defineComponent({
           <span class={{ 'share-detail-field-value': true, 'share-detail-field-value-empty': options?.empty }}>
             {value}
             {options?.copyText && (
-            <button
-              class={{
-                'share-detail-copy': true,
-                'share-detail-copy-done': copiedKey.value === copyKey && copiedOk.value,
-                'share-detail-copy-fail': copiedKey.value === copyKey && !copiedOk.value
-              }}
-              type="button"
-              onClick={() => copyField(copyKey, options.copyText!)}
-            >
-              {copiedKey.value === copyKey ? (copiedOk.value ? '已复制 ✓' : '复制失败') : '复制'}
-            </button>
+              <button
+                class={{
+                  'share-detail-copy': true,
+                  'share-detail-copy-done': copiedKey.value === copyKey && copiedOk.value,
+                  'share-detail-copy-fail': copiedKey.value === copyKey && !copiedOk.value
+                }}
+                type="button"
+                onClick={() => copyField(copyKey, options.copyText!)}
+              >
+                {copiedKey.value === copyKey ? (copiedOk.value ? '已复制 ✓' : '复制失败') : '复制'}
+              </button>
             )}
           </span>
         </div>
@@ -149,9 +184,35 @@ export default defineComponent({
       </Button>
     )
 
+    const renderTreeNodes = (node: FileTreeNode) => (
+      <div class="share-detail-tree-node">
+        <span class={{ 'share-detail-tree-name': true, 'share-detail-tree-name-dir': node.type === 'dir' }}>
+          {node.name}
+        </span>
+        {node.type === 'file' && node.size != null && (
+          <span class="share-detail-tree-size">{formatSize(node.size)}</span>
+        )}
+        {node.children && node.children.length > 0 && (
+          <div class="share-detail-tree-children">
+            {node.children.map((child, i) => (
+              <div key={i}>{renderTreeNodes(child)}</div>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+
     return () => {
-      const overviewLong = Boolean(tmdb?.overview && tmdb.overview.length > 90)
       const rating = formatRating(tmdb?.voteAverage)
+      const fileCount = Number(fileTree?.fileCount)
+      const treeStats = treeRoot
+        ? [
+            Number.isFinite(fileCount) ? `${fileCount} 个文件` : null,
+            fileTree?.totalSize != null ? formatSize(fileTree.totalSize) : null,
+            fileTree?.probedAt ? `探测于 ${formatTime(fileTree.probedAt)}` : null,
+            fileTree?.truncated ? '内容过长已截断' : null
+          ].filter(Boolean).join(' · ')
+        : ''
       return (
         <div class="admin-share-detail">
           <div class="share-detail-header">
@@ -191,27 +252,26 @@ export default defineComponent({
                 <span>浏览 {detail.viewCount ?? 0} 次</span>
                 {detail.createdAt && <span>发布于 {formatTime(detail.createdAt)}</span>}
               </div>
+              <div class="share-detail-check">
+                <div class="share-detail-check-title">链接检测</div>
+                <div class={`share-detail-verdict share-detail-verdict-${linkTone}`}>
+                  {checked ? (
+                    <>
+                      <span class="share-detail-verdict-text">{verdict || '已检测（未记录判定原因）'}</span>
+                      <span class="share-detail-verdict-time">检测于 {formatTime(detail.linkCheckedAt)}</span>
+                    </>
+                  ) : (
+                    <span class="share-detail-verdict-text">该链接尚未检测，可在列表点击「检测」获取可用性结论</span>
+                  )}
+                </div>
+                {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url })}
+                {renderField('提取码', detail.extractCode || '—', {
+                  copyText: detail.extractCode || undefined,
+                  empty: !detail.extractCode
+                })}
+              </div>
             </div>
           </div>
-
-          <section class="share-detail-section">
-            <h4 class="share-detail-section-title">链接检测</h4>
-            <div class={`share-detail-verdict share-detail-verdict-${linkTone}`}>
-              {checked ? (
-                <>
-                  <span class="share-detail-verdict-text">{verdict || '已检测（未记录判定原因）'}</span>
-                  <span class="share-detail-verdict-time">检测于 {formatTime(detail.linkCheckedAt)}</span>
-                </>
-              ) : (
-                <span class="share-detail-verdict-text">该链接尚未检测，可在列表点击「检测」获取可用性结论</span>
-              )}
-            </div>
-            {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url })}
-            {renderField('提取码', detail.extractCode || '—', {
-              copyText: detail.extractCode || undefined,
-              empty: !detail.extractCode
-            })}
-          </section>
 
           {(detail.recoveryPages?.length ?? 0) > 0 && (
             <section class="share-detail-section">
@@ -251,6 +311,19 @@ export default defineComponent({
             </section>
           )}
 
+          {treeRoot && (
+            <section class="share-detail-section">
+              <h4 class="share-detail-section-title">
+                <span class="share-detail-section-title-text">资源树</span>
+                <span class="share-detail-section-title-meta">{treeStats}</span>
+              </h4>
+              {treeExpanded.value ? (
+                <div class="share-detail-tree">{renderTreeNodes(treeRoot)}</div>
+              ) : null}
+              {renderToggle(treeExpanded.value, treeExpanded.value ? '收起资源树' : '展开资源树', () => (treeExpanded.value = !treeExpanded.value))}
+            </section>
+          )}
+
           {tmdb && (
             <section class="share-detail-section">
               <h4 class="share-detail-section-title">影视信息</h4>
@@ -265,6 +338,7 @@ export default defineComponent({
               {tmdb.overview && (
                 <>
                   <p
+                    ref={overviewRef}
                     class={{
                       'share-detail-overview': true,
                       'share-detail-overview-expanded': overviewExpanded.value
@@ -272,7 +346,8 @@ export default defineComponent({
                   >
                     {tmdb.overview}
                   </p>
-                  {overviewLong && renderToggle(overviewExpanded.value, overviewExpanded.value ? '收起' : '展开全部', () => (overviewExpanded.value = !overviewExpanded.value))}
+                  {(overviewExpanded.value || overviewClamped.value) &&
+                    renderToggle(overviewExpanded.value, overviewExpanded.value ? '收起' : '展开全部', () => (overviewExpanded.value = !overviewExpanded.value))}
                 </>
               )}
             </section>
@@ -284,12 +359,9 @@ export default defineComponent({
               <div class="share-detail-more">
                 {checkDetails.length > 0 && renderField('检测明细', checkDetails.join('；'))}
                 {tmdb?.originalTitle && renderField('原始标题', tmdb.originalTitle)}
-                {tmdb?.tmdbId && renderField('TMDB ID', tmdb.tmdbId)}
+                {tmdb?.tmdbId && renderField(tmdb.source === 'bangumi' ? 'Bangumi ID' : 'TMDB ID', tmdb.tmdbId)}
                 {tmdb && renderField('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
                 {detail.searchQuery && renderField('搜索关键词', detail.searchQuery)}
-                {detail.source && renderField('来源地址', detail.source)}
-                {detail.taskId && renderField('关联任务', detail.taskId)}
-                {detail.urlHash && renderField('URL Hash', detail.urlHash)}
               </div>
             )}
           </section>
