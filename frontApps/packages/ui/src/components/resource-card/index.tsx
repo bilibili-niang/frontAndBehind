@@ -87,6 +87,11 @@ export default defineComponent({
       type: String,
       required: true,
     },
+    // FR-3b 已读标记：true 时根节点追加 resource-card--seen（透明度降权），可选 prop 不破坏既有调用
+    seen: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup(props) {
     // 3D 倾斜 + 视差交互（共享 composable）；变换作用于 .card，感应区为整张卡
@@ -110,9 +115,8 @@ export default defineComponent({
     const statusLabel = computed(
       () => LINK_STATUS_LABELS[linkStatus.value] || "待检测",
     );
-    const resourceTime = computed(() =>
-      formatResourceTime(props.item.updatedAt || props.item.createdAt),
-    );
+    // 收录时间语义 = 首次入库时间（createdAt）；updatedAt 会被链接复检等副作用刷新，不能代表收录
+    const resourceTime = computed(() => formatResourceTime(props.item.createdAt));
     const posterUrl = computed(() => {
       const posterPath = props.item.tmdbMeta?.posterPath;
       return tmdbImageUrl(posterPath);
@@ -133,6 +137,7 @@ export default defineComponent({
           {
             "resource-card--invalid": linkStatus.value === LINK_STATUS.INVALID,
             "resource-card--error": linkStatus.value === LINK_STATUS.ERROR,
+            "resource-card--seen": props.seen,
           },
         ]}
         to={props.to}

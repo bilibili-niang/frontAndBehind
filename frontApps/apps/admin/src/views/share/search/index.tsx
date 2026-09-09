@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
+import { useSeenResources } from '@/composables/useSeenResources'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -28,6 +29,7 @@ export default defineComponent({
     const store = useShareStore()
     const keyword = ref((route.query.keyword as string) || '')
     const hasSearched = ref(!!(route.query.keyword as string))
+    const { has: isSeen } = useSeenResources()
 
     const loadData = async () => {
       if (!keyword.value.trim()) return
@@ -76,6 +78,7 @@ export default defineComponent({
                       key={item.id}
                       item={item}
                       to={`/share/detail/${item.id}`}
+                      seen={isSeen(item.id)}
                     />
                   ))}
                 </div>}
