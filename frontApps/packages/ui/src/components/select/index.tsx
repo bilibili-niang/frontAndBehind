@@ -5,14 +5,17 @@ import './style.scss'
 export default defineComponent({
   name: 'UiSelect',
   props: {
+    // JSX 里 v-model={x} 编译为 modelValue；antd Select 只认 value/onUpdate:value，
+    // 这里对齐 Input 封装做映射，否则 v-model 是死绑定（初始值不显示、回显失效）
+    modelValue: { type: [String, Number, Array] as any, default: undefined },
     popupClassName: { type: String, default: '' },
     dropdownClassName: { type: String, default: '' }
   },
-  setup(props, { attrs, slots }) {
+  emits: ['update:modelValue'],
+  setup(props, { emit, attrs, slots }) {
     const className = attrs?.class as any
     const popupClass = [props.popupClassName, props.dropdownClassName, 'ui-liquid-glass-popup'].filter(Boolean).join(' ')
-
-    console.log('[UiSelect] setup, attrs:', attrs)
+    const onUpdateValue = (val: any) => emit('update:modelValue', val)
 
     return () => {
       try {
@@ -20,6 +23,8 @@ export default defineComponent({
           <AntSelect
             class={[className, 'ui-liquid-glass-surface']}
             popupClassName={popupClass}
+            value={props.modelValue}
+            onUpdate:value={onUpdateValue}
             {...attrs}
             v-slots={slots}
           />
