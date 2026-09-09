@@ -10,7 +10,7 @@ import {
   resumeUpdateRes
 } from './type'
 import { jwtMust, validateUserExist } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+
 import { headerParams, paginationQuery } from '@/controller/common'
 import { resumeService } from '@/service/ResumeService'
 import { KoaContextWithUser } from '@/types'
@@ -33,7 +33,7 @@ class ResumeController {
     }
   })
   @body(resumeCreateReq)
-  @middlewares([jwtMust, validateUserExist, permissionMust('resume:create')])
+  @middlewares([jwtMust, validateUserExist])
   async createResume(ctx: Context, args: ParsedArgs<{ body: any }>) {
     try {
       const userId = getCurrentUserId(ctx)
@@ -190,7 +190,7 @@ class ResumeController {
     }
   })
   @body(resumeUpdateReq)
-  @middlewares([jwtMust, permissionMust('resume:update')])
+  @middlewares([jwtMust])
   @responses(resumeUpdateRes)
   async updateResume(ctx: Context, args: ParsedArgs<{ body: any }>) {
     try {
@@ -257,7 +257,7 @@ class ResumeController {
       headers: headerParams()
     }
   })
-  @middlewares([jwtMust, permissionMust('resume:delete')])
+  @middlewares([jwtMust])
   @responses(resumeDeleteRes)
   async deleteResume(ctx: Context) {
     try {

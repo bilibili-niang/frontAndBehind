@@ -1046,15 +1046,10 @@ export const useTableAction = (cfg: {
       return null
     }
     
-    // 统一用 <a> 渲染，并基于 vPermission/perm/permission 控制显隐或禁用
-    // 1) 优先使用 item.vPermission；2) 否则使用 item.perm；3) 否则使用 item.permission；4) 皆无则直接渲染
+    // 统一用 <a> 渲染；vPermission/perm/permission 字段在角色制模型下语义为「仅管理员可见」
     let allow = true
-    if (item.vPermission) {
-      allow = permissionStore.hasPermission(item.vPermission)
-    } else if (item.perm) {
-      allow = permissionStore.hasPermission(item.perm)
-    } else if (item.permission !== undefined) {
-      allow = permissionStore.hasPermission(item.permission)
+    if (item.vPermission !== undefined || item.perm !== undefined || item.permission !== undefined) {
+      allow = permissionStore.isAdmin
     }
     
     // 根据 hiddenMode 处理无权限情况

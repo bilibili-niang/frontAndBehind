@@ -71,8 +71,8 @@ const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
       purePage: !!meta.purePage,
       // 仅用于运行时判断（不参与菜单显示），保留 hideInProd 信息
       hideInProd: !!meta.hideInProd,
-      // 路由权限标识：缺省视为公开页面，路由守卫按需拦截
-      permission: meta.permission
+      // 路由所需角色：缺省视为登录即可访问，路由守卫按需拦截
+      role: (meta as any).role
     } as any,
     // 组件采用按需加载，避免一次性打包所有视图
     component: viewModules[key] as any
@@ -165,6 +165,8 @@ export type MenuItem = {
   path?: string
   icon?: string
   order: number
+  /** 访问所需角色（来自 routeMeta.role）；缺省表示登录即可见 */
+  role?: string | string[]
   children: MenuItem[]
 }
 
@@ -184,6 +186,7 @@ const buildMenuTree = (): MenuItem[] => {
         path: pm.hideInMenu ? undefined : parentRoute?.path,
         icon: pm.icon,
         order: pm.order ?? 1000,
+        role: pm.role,
         children: []
       }
       parents.set(seg, parent)
@@ -204,6 +207,7 @@ const buildMenuTree = (): MenuItem[] => {
       parent.path = r.path
       parent.icon = meta.icon || parent.icon
       parent.order = meta.order ?? parent.order
+      parent.role = meta.role
     } else {
       // 二级页面：挂到父级 children
       parent.children.push({
@@ -211,6 +215,7 @@ const buildMenuTree = (): MenuItem[] => {
         path: r.path,
         icon: meta.icon,
         order: meta.order ?? 1000,
+        role: meta.role,
         children: []
       })
     }

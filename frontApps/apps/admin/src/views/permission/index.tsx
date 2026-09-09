@@ -8,7 +8,7 @@ export const routeMeta = {
   requiresAuth: true,
   order: 800,
   icon: 'data-user',
-  permission: 'permission:list'
+  role: 'admin'
 }
 
 export default defineComponent({

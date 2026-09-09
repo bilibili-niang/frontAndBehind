@@ -29,7 +29,7 @@ export const routeMeta: RouteMeta = {
   icon: 'Clock',
   order: 3,
   requiresAuth: true,
-  permission: 'cron:manage'
+  role: 'admin'
 }
 
 export default defineComponent({

@@ -14,7 +14,7 @@ import { shareService } from '@/service/Share/ShareService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
@@ -140,7 +140,7 @@ class ShareController {
     summary: '后台分享管理列表（全量含已下架，仅爬取来源）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminList(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -168,7 +168,7 @@ class ShareController {
     summary: '后台分享详情（不增加浏览量）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminDetail(ctx: Context) {
     try {
       const data = await shareService.adminDetail(ctx.params.id)
@@ -188,7 +188,7 @@ class ShareController {
     summary: '后台强制下架/删除',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminRemove(ctx: Context) {
     try {
       const id = ctx.params.id
@@ -205,7 +205,7 @@ class ShareController {
     summary: '后台恢复分享',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminRestore(ctx: Context) {
     try {
       const id = ctx.params.id
@@ -223,7 +223,7 @@ class ShareController {
     summary: '后台批量上架/下架（单次上限 100；仅支持 上架(0)/下架(1)）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     ids: z.array(z.string()).min(1).max(100),
     status: z
@@ -250,7 +250,7 @@ class ShareController {
     summary: '按选中 IDs 批量 TMDB 匹配（异步任务，jobId + WS 进度；单次上限 100）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     ids: z.array(z.string()).min(1).max(100)
   }))
@@ -277,7 +277,7 @@ class ShareController {
     summary: '后台单条 TMDB 立即富化（同步强制重查，返回富化后的 tmdbMeta）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminTmdbEnrichOne(ctx: Context) {
     try {
       const meta = await tmdbMetaService.enrichShareNow(ctx.params.id)
@@ -294,7 +294,7 @@ class ShareController {
     summary: '后台批量 TMDB 富化（默认 20 条，上限 100）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     limit: z.coerce.number().int().min(1).max(100).default(20)
   }).default({}))
@@ -317,7 +317,7 @@ class ShareController {
     summary: '搜索 TMDB 影片/剧集（管理端手动匹配用，返回最多 10 条结果）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminTmdbSearch(ctx: Context) {
     try {
       const query = String(ctx.query.query || '').trim()
@@ -347,7 +347,7 @@ class ShareController {
     summary: '手动绑定 TMDB（管理端指定 tmdbId + mediaType，绑定后自动匹配跳过）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
     tmdbId: z.number().int().positive(),
@@ -370,7 +370,7 @@ class ShareController {
     summary: '解除 TMDB 绑定（管理端清除手动匹配，恢复自动匹配能力）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty()
   }))
@@ -393,7 +393,7 @@ class ShareController {
     summary: '读取 TMDB 配置（明文不脱敏；accessToken 主凭据 / apiKey 备用 / fixedIp DNS 污染 workaround）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminTmdbConfigGet(ctx: Context) {
     try {
       const config = await tmdbMetaService.peekConfig()
@@ -410,7 +410,7 @@ class ShareController {
     summary: '写入 TMDB 配置（整体覆盖）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     accessToken: z.string().nonempty(),
     apiKey: z.string().optional(),
@@ -433,7 +433,7 @@ class ShareController {
     summary: 'TMDB 连通性测试（用当前配置请求 /3/configuration）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminTmdbConfigTest(ctx: Context) {
     try {
       const result = await tmdbMetaService.testConfig()
@@ -517,7 +517,7 @@ class ShareController {
     summary: '后台分类列表（分页）',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminCategoryList(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -537,7 +537,7 @@ class ShareController {
     summary: '后台创建分类',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     name: z.string().nonempty(),
     slug: z.string().nonempty(),
@@ -561,7 +561,7 @@ class ShareController {
     summary: '后台更新分类',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminCategoryUpdate(ctx: Context) {
     try {
       const id = ctx.params.id
@@ -579,7 +579,7 @@ class ShareController {
     summary: '后台删除分类',
     tags: ['资源分享-后台']
   })
-  @middlewares([jwtMust, permissionMust('share:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   async adminCategoryDelete(ctx: Context) {
     try {
       const id = ctx.params.id

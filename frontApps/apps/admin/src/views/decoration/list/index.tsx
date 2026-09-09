@@ -8,5 +8,5 @@ export const routeMeta: RouteMeta = {
   title: '导航管理',
   keepAlive: true,
   order: 3,
-  permission: 'decorate:list'
+  role: 'admin'
 }

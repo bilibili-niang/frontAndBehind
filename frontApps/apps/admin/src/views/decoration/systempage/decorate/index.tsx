@@ -10,5 +10,5 @@ export const routeMeta: RouteMeta = {
   // 纯界面模式：进入装修页时隐藏布局与菜单
   [ROUTE_META_PURE]: true,
   order: 1001,
-  permission: 'decorate:list'
+  role: 'admin'
 }

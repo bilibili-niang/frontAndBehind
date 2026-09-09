@@ -18,10 +18,7 @@ import SystemPage from '@/schema/systemPage'
 import CustomPage from '@/schema/customPage'
 import AuthWeapp from '@/schema/authWeapp'
 import Role from '@/schema/role'
-import Permission from '@/schema/permission'
 import UserRole from '@/schema/userRole'
-import RolePermission from '@/schema/rolePermission'
-import Menu from '@/schema/menu'
 import { seedUserRoles } from './seed-user-roles'
 
 // 根据环境确定数据库名称
@@ -56,10 +53,7 @@ const seq = new Sequelize(DATABASE_NAME, dbUser, dbPass, {
     CustomPage,
     AuthWeapp,
     Role,
-    Permission,
-    UserRole,
-    RolePermission,
-    Menu
+    UserRole
   ],
   pool: {
     max: 5,

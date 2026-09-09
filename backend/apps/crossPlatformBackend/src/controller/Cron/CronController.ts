@@ -2,7 +2,7 @@ import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
-import { permissionMust } from '@/middleware/permission'
+import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import CronService from '@/service/Cron/CronService'
 import CronLogService from '@/service/Cron/CronLogService'
@@ -37,7 +37,7 @@ class CronController {
     summary: '获取定时任务列表',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(JobListRes)
   async listJobs(ctx: Context) {
     try {
@@ -61,7 +61,7 @@ class CronController {
     summary: '获取定时任务详情',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(JobDetailRes)
   async getJob(ctx: Context) {
     try {
@@ -79,7 +79,7 @@ class CronController {
     summary: '创建定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(CreateJobReq)
   @responses(CreateJobRes)
   async createJob(ctx: Context) {
@@ -99,7 +99,7 @@ class CronController {
     summary: '更新定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(UpdateJobReq)
   @responses(UpdateJobRes)
   async updateJob(ctx: Context) {
@@ -119,7 +119,7 @@ class CronController {
     summary: '删除定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(DeleteJobRes)
   async deleteJob(ctx: Context) {
     try {
@@ -137,7 +137,7 @@ class CronController {
     summary: '启动定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(StartJobRes)
   async startJob(ctx: Context) {
     try {
@@ -155,7 +155,7 @@ class CronController {
     summary: '停止定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(StopJobRes)
   async stopJob(ctx: Context) {
     try {
@@ -173,7 +173,7 @@ class CronController {
     summary: '立即执行定时任务',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(ExecuteJobRes)
   async executeJob(ctx: Context) {
     try {
@@ -193,7 +193,7 @@ class CronController {
     summary: '获取任务执行日志',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(JobLogListRes)
   async getJobLogs(ctx: Context) {
     try {
@@ -219,7 +219,7 @@ class CronController {
     summary: '获取任务执行统计',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(JobStatsRes)
   async getJobStats(ctx: Context) {
     try {
@@ -243,7 +243,7 @@ class CronController {
     summary: '获取定时任务系统配置',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(CronConfigRes)
   async getConfig(ctx: Context) {
     try {
@@ -260,7 +260,7 @@ class CronController {
     summary: '更新定时任务系统配置',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @body(UpdateConfigReq)
   @responses(CronConfigRes)
   async updateConfig(ctx: Context) {
@@ -281,7 +281,7 @@ class CronController {
     summary: '获取任务类型列表（含配置表单 Schema）',
     tags: ['定时任务']
   })
-  @middlewares([jwtMust, permissionMust('cron:manage')])
+  @middlewares([jwtMust, roleMust('admin')])
   @responses(JobTypesRes)
   async getJobTypes(ctx: Context) {
     try {
