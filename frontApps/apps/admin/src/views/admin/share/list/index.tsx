@@ -301,7 +301,7 @@ export default defineComponent({
     const handleManualMatch = (record: ShareItem) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '手动匹配 TMDB',
+        title: '手动匹配影视信息',
         width: 760,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
         content: () => (
