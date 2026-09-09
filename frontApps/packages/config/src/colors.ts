@@ -8,10 +8,6 @@
  */
 export const colorThemes = [
   { key: 'slate', value: '#64748b', label: '岩灰' },
-  { key: 'gray', value: '#6b7280', label: '灰' },
-  { key: 'zinc', value: '#71717a', label: '锌灰' },
-  { key: 'neutral', value: '#737373', label: '中性' },
-  { key: 'stone', value: '#78716c', label: '石灰' },
   { key: 'red', value: '#ef4444', label: '红' },
   { key: 'orange', value: '#f97316', label: '橙' },
   { key: 'amber', value: '#f59e0b', label: '琥珀' },
