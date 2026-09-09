@@ -363,9 +363,13 @@ export class UserService {
       status = 1
     }
 
+    // 入库必须 bcrypt 哈希（登录按 $2b$ 前缀识别比对，明文会导致创建的账号无法登录）
+    const bcrypt = require('bcryptjs')
+    const hashedPassword = await bcrypt.hash(password, 10)
+
     return await userRepository.create({
       ...restData,
-      password,
+      password: hashedPassword,
       status
     })
   }
