@@ -28,7 +28,7 @@
 
 .admin-share-batch-bar__count {
   color: var(--ice-color-primary);
-  font-size: var(--text-sm);
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -39,5 +39,18 @@
 
   &__warn {
     color: var(--ice-color-warning);
+  }
+}
+
+// 提取码列：码文本 + 复制按钮
+.admin-share-code-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+
+  &__code {
+    font-family: monospace;
+    font-weight: 500;
+    letter-spacing: 1px;
   }
 }
