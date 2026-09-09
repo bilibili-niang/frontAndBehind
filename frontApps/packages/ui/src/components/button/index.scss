@@ -41,6 +41,9 @@
 
 // 默认按钮
 .#{$prefix}-btn-default {
+  // 显式接管背景：antd token 恒为纯白，暗色主题下会出现白底白字
+  // --ui-bg 亮色即 #ffffff（视觉不变），暗色为半透明白，随主题自动切换
+  background: var(--ui-bg);
   color: var(--color-text-base);
   box-shadow: var(--ui-btn-shadow);
 

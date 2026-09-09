@@ -15,7 +15,7 @@
     align-items: center;
     gap: 6px;
     padding: 8px 16px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--ice-color-primary);
     color: #fff;
     border-radius: 10px;
     font-size: 14px;
@@ -23,7 +23,7 @@
     transition: all 0.2s ease;
 
     &:hover {
-      background: rgb(var(--v-theme-primary-600, var(--v-theme-primary)));
+      background: var(--ice-color-primary-600);
       transform: translateY(-1px);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
@@ -126,7 +126,7 @@
   &__item-label {
     display: block;
     font-size: 14px;
-    color: rgb(var(--v-theme-on-surface));
+    color: var(--color-text-base);
     transition: color 0.15s ease;
   }
 
@@ -138,7 +138,7 @@
   }
 
   &__item-check {
-    color: rgb(var(--v-theme-primary));
+    color: var(--ice-color-primary);
     font-weight: 700;
     font-size: 14px;
     animation: check-in 0.2s ease;
