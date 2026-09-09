@@ -3,7 +3,7 @@ import { SerpApiProvider } from './serpApiProvider'
 import { BochaApiProvider } from './bochaApiProvider'
 import { DuckDuckGoProvider } from './duckDuckGoProvider'
 import { BingProvider } from './bingProvider'
-import { UapiProvider } from './uapiProvider'
+import { UapiProvider, type UapiProviderOptions } from './uapiProvider'
 import { BaiduAiSearchProvider } from './baiduAiSearchProvider'
 
 export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch'
@@ -87,7 +87,7 @@ export class ProviderRegistry {
       case 'bing':
         return new BingProvider(config)
       case 'uapi':
-        return new UapiProvider(config)
+        return new UapiProvider(config as UapiProviderOptions)
       case 'baiduAiSearch':
         return new BaiduAiSearchProvider(config)
       default:

@@ -16,10 +16,10 @@
  * （INTEGER.UNSIGNED, allowNull: false, defaultValue: 0）
  */
 
-import { QueryInterface, DataTypes } from 'sequelize'
+import { QueryInterface, DataTypes, DataType } from 'sequelize'
 
 const COUNT_COLUMNS = ['likeCount', 'favoriteCount', 'commentCount', 'reportCount'] as const
-const PUBLISH_COLUMNS: Record<string, { type: DataTypes.AbstractDataType; allowNull: true }> = {
+const PUBLISH_COLUMNS: Record<string, { type: DataType; allowNull: true }> = {
   scrapedData: { type: DataTypes.JSON, allowNull: true },
   description: { type: DataTypes.TEXT, allowNull: true },
   coverImage: { type: DataTypes.STRING(500), allowNull: true }

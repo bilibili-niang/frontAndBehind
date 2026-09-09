@@ -2,14 +2,14 @@ import type { WebSocket } from 'ws'
 import type { RealtimeEvent } from './protocol'
 
 export class SubscriptionRegistry<TSession = unknown> {
-  private readonly bySocket = new Map<WebSocket, Map<string, (event: RealtimeEvent) => void>>()
+  private readonly bySocket = new Map<WebSocket, Map<string, () => void>>()
   private readonly maxKeys: number
 
   constructor(maxKeys = 50) {
     this.maxKeys = maxKeys
   }
 
-  add(socket: WebSocket, key: string, listener: (event: RealtimeEvent) => void) {
+  add(socket: WebSocket, key: string, listener: () => void) {
     let subscriptions = this.bySocket.get(socket)
     if (!subscriptions) {
       subscriptions = new Map()
