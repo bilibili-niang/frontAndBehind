@@ -14,8 +14,9 @@ import {
 } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
+import { tmdbImageUrl } from "@pkg/utils";
 import { useShareStore } from "@/store/share";
-import { ResourceCard, tmdbImageUrl } from "@pkg/ui";
+import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, LINK_STATUS_LABEL } from "@/constants/share";
