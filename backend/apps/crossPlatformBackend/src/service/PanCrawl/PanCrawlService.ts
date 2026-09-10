@@ -31,7 +31,7 @@ export interface CreatePanCrawlTaskInput {
   pageLimit?: number
   searchSuffix?: string
   remark?: string
-  /** 自动模式：关键词来源（默认 ['douban','maoyan']） */
+  /** 自动模式：关键词来源（默认 ['douban']；'maoyan' 仅兼容历史配置，已下线） */
   keywordSources?: KeywordSource[]
   /** 自动模式：豆瓣标签轮换池（默认 ['热门']） */
   doubanTags?: DoubanTag[]
@@ -193,7 +193,8 @@ export default class PanCrawlService {
       let runTags: DoubanTag[] | undefined
       if ((task as any).mode === 'auto') {
         try {
-          runSources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : ['douban', 'maoyan']
+          // 默认只走豆瓣：maoyan 源已下线（接口不稳 + 热映语义不适合网盘站，2026-09-10）
+          runSources = (task as any).keywordSources ? JSON.parse((task as any).keywordSources) as KeywordSource[] : ['douban']
           runTags = (task as any).doubanTags ? JSON.parse((task as any).doubanTags) as DoubanTag[] : ['热门']
         } catch {
           // 静默忽略：不传则 collector 用构造默认配置
