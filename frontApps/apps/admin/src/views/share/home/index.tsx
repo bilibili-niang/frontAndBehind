@@ -12,14 +12,14 @@ import {
   computed,
   watch,
 } from "vue";
-import { onBeforeRouteLeave, useRoute } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { Empty, Spin, Select, Input } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
-import { ResourceCard } from "@pkg/ui";
+import { ResourceCard, tmdbImageUrl } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
-import { PLATFORM_OPTIONS } from "@/constants/share";
-import { getShareTagTypes, type ShareTagItem } from "@/api/share";
+import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, LINK_STATUS_LABEL } from "@/constants/share";
+import { getShareTagTypes, listWorks, type ShareTagItem, type WorkCard, type WorkVersion } from "@/api/share";
 import { useSeenResources } from "@/composables/useSeenResources";
 import "./index.scss";
 
@@ -64,6 +64,7 @@ export default defineComponent({
   setup() {
     const store = useShareStore();
     const route = useRoute();
+    const router = useRouter();
     const keyword = ref("");
     const selectedPlatform = ref("");
     const displayPage = ref(1);
@@ -93,7 +94,88 @@ export default defineComponent({
       { label: "最新收录", value: "createdAt" },
       { label: "浏览最多", value: "viewCount" },
       { label: "最近更新", value: "updatedAt" },
+      { label: "评分最高", value: "rating" },
     ];
+
+    // R5 TMDB 元数据筛选（genre 白名单/年代区间映射 yearFrom-yearTo）
+    const selectedGenre = ref("");
+    const selectedYearRange = ref("");
+
+    const yearRangeToParams = (value: string) => {
+      if (!value) return {};
+      if (value.endsWith("-")) return { yearFrom: Number(value.slice(0, -1)) };
+      if (value.startsWith("-")) return { yearTo: Number(value.slice(1)) };
+      const [from, to] = value.split("-");
+      return { yearFrom: Number(from), yearTo: Number(to) };
+    };
+
+    const handleGenreChange = async (genre: string) => {
+      selectedGenre.value = genre;
+      await loadData();
+    };
+
+    const handleYearRangeChange = async (range: string) => {
+      selectedYearRange.value = range;
+      await loadData();
+    };
+
+    // R3 作品视图（独立数据源，不进列表快照）
+    const viewMode = ref<"list" | "work">("list");
+    const works = ref<WorkCard[]>([]);
+    const worksTotal = ref(0);
+    const worksPage = ref(1);
+    const worksLoading = ref(false);
+    const expandedTmdbId = ref<number | null>(null);
+    const expandedVersions = ref<WorkVersion[]>([]);
+    const expandedLoading = ref(false);
+
+    const loadWorks = async (page = 1) => {
+      worksLoading.value = true;
+      try {
+        const res = await listWorks({
+          keyword: keyword.value || undefined,
+          sort: selectedSort.value === "viewCount" ? "viewCount" : undefined,
+          current: page,
+          size: 20,
+        });
+        if (res?.isSuccess()) {
+          const data = res.getData();
+          works.value = data.records;
+          worksTotal.value = data.total;
+          worksPage.value = data.current;
+        }
+      } finally {
+        worksLoading.value = false;
+      }
+    };
+
+    const switchView = async (mode: "list" | "work") => {
+      if (viewMode.value === mode) return;
+      viewMode.value = mode;
+      expandedTmdbId.value = null;
+      expandedVersions.value = [];
+      if (mode === "work") await loadWorks(1);
+    };
+
+    const toggleWorkExpand = async (work: WorkCard) => {
+      if (!work.tmdbId) return;
+      if (expandedTmdbId.value === work.tmdbId) {
+        expandedTmdbId.value = null;
+        expandedVersions.value = [];
+        return;
+      }
+      expandedTmdbId.value = work.tmdbId;
+      expandedVersions.value = [];
+      expandedLoading.value = true;
+      try {
+        const res = await getWorkVersions(work.tmdbId);
+        if (res?.isSuccess()) expandedVersions.value = res.getData()?.versions ?? [];
+      } finally {
+        expandedLoading.value = false;
+      }
+    };
+
+    const worksTotalPages = computed(() => Math.max(1, Math.ceil(worksTotal.value / 20)));
 
 
     const totalPages = computed(() => {
@@ -174,6 +256,8 @@ export default defineComponent({
         platform: selectedPlatform.value || undefined,
         sort: selectedSort.value || undefined,
         tagIds: selectedTagIds.value.length ? selectedTagIds.value : undefined,
+        genre: selectedGenre.value || undefined,
+        ...yearRangeToParams(selectedYearRange.value),
         current: page,
         size: 30,
       });
@@ -307,8 +391,42 @@ export default defineComponent({
               size="large"
               onChange={handleSortChange}
             />
+            {/* R5 TMDB 元数据筛选：类型 + 年代 */}
+            <Select
+              class="share-home__genre-select"
+              v-model={selectedGenre.value}
+              options={TMDB_GENRE_OPTIONS}
+              size="large"
+              placeholder="全部类型"
+              onChange={handleGenreChange}
+            />
+            <Select
+              class="share-home__year-select"
+              v-model={selectedYearRange.value}
+              options={YEAR_RANGE_OPTIONS}
+              size="large"
+              placeholder="全部年份"
+              onChange={handleYearRangeChange}
+            />
             <button class="share-home__search-btn" onClick={handleSearch}>
               搜索
+            </button>
+          </div>
+          {/* R3 视图切换：列表 / 作品聚合 */}
+          <div class="share-home__view-switch" role="tablist">
+            <button
+              type="button"
+              class={["share-home__view-btn", { "is-active": viewMode.value === "list" }]}
+              onClick={() => switchView("list")}
+            >
+              资源列表
+            </button>
+            <button
+              type="button"
+              class={["share-home__view-btn", { "is-active": viewMode.value === "work" }]}
+              onClick={() => switchView("work")}
+            >
+              按作品聚合
             </button>
           </div>
           {tagList.value.length > 0 && (
@@ -330,6 +448,96 @@ export default defineComponent({
           )}
         </section>
 
+        {viewMode.value === "work" ? (
+          /* R3 作品聚合视图：同 tmdbId 资源聚合为作品卡，展开显示全部版本 */
+          <Spin spinning={worksLoading.value}>
+            {works.value.length === 0 ? (
+              <Empty description="暂无作品" />
+            ) : (
+              <>
+                <div class="share-home__grid share-home__grid--work">
+                  {works.value.map((work) => (
+                    <div
+                      key={work.id}
+                      class={["share-home__work-card", { "is-expanded": expandedTmdbId.value === work.tmdbId }]}
+                    >
+                      <div
+                        class="share-home__work-main"
+                        onClick={() => toggleWorkExpand(work)}
+                      >
+                        {work.posterPath ? (
+                          <img
+                            class="share-home__work-poster"
+                            src={tmdbImageUrl(work.posterPath)}
+                            alt={work.title}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span class="share-home__work-poster is-empty" aria-hidden />
+                        )}
+                        <span class="share-home__work-info">
+                          <span class="share-home__work-title">{work.title}</span>
+                          <span class="share-home__work-meta">
+                            {work.year ? `${work.year} 年 · ` : ""}
+                            {work.rating ? `${Number(work.rating).toFixed(1)} 分 · ` : ""}
+                            {work.viewCount} 次浏览
+                          </span>
+                          <span class="share-home__work-badge">
+                            {work.versionCount} 个版本{work.tmdbId ? "" : "（未匹配作品）"}
+                          </span>
+                        </span>
+                      </div>
+                      {expandedTmdbId.value === work.tmdbId && (
+                        <div class="share-home__work-versions">
+                          {expandedLoading.value ? (
+                            <Spin />
+                          ) : (
+                            expandedVersions.value.map((v) => (
+                              <button
+                                key={v.id}
+                                type="button"
+                                class="share-home__work-version"
+                                onClick={(e: MouseEvent) => {
+                                  e.stopPropagation();
+                                  void router.push(`/share/detail/${v.id}`);
+                                }}
+                              >
+                                <span class="share-home__work-version-title">{v.title}</span>
+                                <span class="share-home__work-version-meta">
+                                  {v.platform} · {LINK_STATUS_LABEL[v.linkStatus] ?? "未知"}
+                                  {v.hasExtractCode ? " · 有码" : ""}
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <nav class="share-home__pagination" aria-label="作品分页">
+                  <button
+                    class="share-home__page-btn"
+                    disabled={worksPage.value <= 1 || worksLoading.value}
+                    onClick={() => loadWorks(worksPage.value - 1)}
+                  >
+                    上一页
+                  </button>
+                  <span class="share-home__page-num share-home__page-num--active">
+                    {worksPage.value} / {worksTotalPages.value}
+                  </span>
+                  <button
+                    class="share-home__page-btn share-home__page-btn--primary"
+                    disabled={worksLoading.value || worksPage.value >= worksTotalPages.value}
+                    onClick={() => loadWorks(worksPage.value + 1)}
+                  >
+                    下一页
+                  </button>
+                </nav>
+              </>
+            )}
+          </Spin>
+        ) : (
         <Spin spinning={store.loading}>
           {store.list.length === 0 ? (
             <Empty description="暂无资源" />
@@ -438,6 +646,7 @@ export default defineComponent({
             </>
           )}
         </Spin>
+        )}
       </div>
     );
   },

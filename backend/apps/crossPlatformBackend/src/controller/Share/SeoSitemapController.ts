@@ -1,0 +1,77 @@
+/**
+ * SEO Sitemap Controller（R10）
+ *
+ * GET /api/sitemap.xml：动态拼接静态页 + 作品资源详情页（ONLINE 且非失效——死链不进 sitemap），
+ * 内存 1h 节流缓存（不引依赖）。生产可在 CF/nginx 层把 /sitemap.xml 重写到 /api/sitemap.xml
+ * （Search Console 支持任意路径 sitemap，重写非硬依赖）。
+ * 来源：.docs/09-10/攒点工具需求开发文档.md §9.5
+ */
+import { Context } from 'koa'
+import { routeConfig } from 'koa-swagger-decorator'
+import seq from '@/config/db'
+import { SHARE_STATUS } from '@/config/shareEnums'
+import { info as logInfo } from '@/config/log4j'
+
+const SITE_BASE = 'https://fight4beauty.com'
+const CACHE_TTL_MS = 3600_000
+
+/** 静态入口页（与前端 routeMeta 目录对齐） */
+const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/share/category', '/weather']
+
+let cache: { at: number; xml: string } | null = null
+
+export function invalidateSitemapCache() {
+  cache = null
+}
+
+async function buildSitemap(): Promise<string> {
+  if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.xml
+
+  const rows: any[] = await seq.query(
+    `SELECT id, updatedAt FROM share
+      WHERE deletedAt IS NULL AND sourceType = 'crawl' AND status = ${SHARE_STATUS.ONLINE}
+        AND linkStatus <> 2
+      ORDER BY viewCount DESC
+      LIMIT 5000`
+  ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+
+  const urls = [
+    ...STATIC_PATHS.map(p => ({ loc: `${SITE_BASE}${p}`, updatedAt: null as string | null })),
+    ...rows.map(r => ({ loc: `${SITE_BASE}/share/detail/${r.id}`, updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null }))
+  ]
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls
+      .map(u =>
+        `  <url>\n    <loc>${u.loc}</loc>\n` +
+        (u.updatedAt ? `    <lastmod>${u.updatedAt}</lastmod>\n` : '') +
+        `  </url>`
+      )
+      .join('\n') +
+    `\n</urlset>`
+
+  cache = { at: Date.now(), xml }
+  logInfo(`[SeoSitemap] sitemap 已生成：静态 ${STATIC_PATHS.length} + 资源 ${rows.length} 条`)
+  return xml
+}
+
+class SeoSitemapController {
+  @routeConfig({
+    method: 'get',
+    path: '/sitemap.xml',
+    summary: 'sitemap.xml（公开）：静态页 + 在线且非失效资源详情页，1h 缓存',
+    tags: ['资源分享']
+  })
+  async sitemap(ctx: Context) {
+    try {
+      ctx.type = 'application/xml; charset=utf-8'
+      ctx.body = await buildSitemap()
+    } catch {
+      ctx.type = 'application/xml; charset=utf-8'
+      ctx.body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+    }
+  }
+}
+
+export default SeoSitemapController

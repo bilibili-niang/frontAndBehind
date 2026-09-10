@@ -84,3 +84,14 @@ export function detectPlatform(url: string): SharePlatform {
   }
   return 'OTHER'
 }
+/**
+ * R5 分类筛选：TMDB 类型白名单（zh-CN genres 名称，与 tmdbDetailToMeta 落库值同源）。
+ * 筛选参数必须命中白名单才生效——防 LIKE 注入，同时保证与前端下拉一致。
+ */
+export const TMDB_GENRE_WHITELIST = [
+  '剧情', '喜剧', '动作', '爱情', '科幻', '动画', '悬疑', '惊悚', '恐怖',
+  '犯罪', '奇幻', '冒险', '战争', '歌舞', '历史', '西部', '传记', '运动', '灾难', '黑色电影',
+  '纪录', '短片', '音乐', '家庭', '儿童', '现实', '武侠', '古装'
+] as const
+
+export type TmdbGenre = (typeof TMDB_GENRE_WHITELIST)[number]

@@ -26,3 +26,53 @@
 .share-search__hint-empty {
   padding: 80px 0;
 }
+
+/* R6 搜索建议下拉 */
+.share-search__bar {
+  position: relative;
+}
+
+.share-search__suggest {
+  position: absolute;
+  z-index: 30;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  background: rgb(var(--ice-color-bg-container));
+  border: 1px solid rgb(var(--ice-color-border));
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.share-search__suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(var(--ice-color-fill-quaternary));
+  }
+}
+
+.share-search__suggest-name {
+  overflow: hidden;
+  color: rgb(var(--ice-color-text));
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-search__suggest-meta {
+  flex: none;
+  color: rgb(var(--ice-color-text-secondary));
+  font-size: 12px;
+}

@@ -12,6 +12,7 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, literal } from 'sequelize'
+import type { SQL } from 'sequelize'
 import seq from '@/config/db'
 
 /**
@@ -49,6 +50,10 @@ export default class ShareService {
     publicScope?: boolean
     /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
     tagIds?: string[]
+    /** R5 TMDB 元数据筛选 */
+    genre?: string
+    yearFrom?: number
+    yearTo?: number
   }) {
     const where: any = buildShareListWhere(query)
     if (query.tagIds?.length) {
@@ -59,12 +64,15 @@ export default class ShareService {
       where.id = { [Op.in]: taggedIds }
     }
     if (query.publicScope) {
-      where[Op.and] = [literal(HAS_TREE_SQL)]
+      // 合并而非覆盖：buildShareListWhere 的 R5 元数据条件（genre/年份）也挂在 Op.and 上
+      where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), literal(HAS_TREE_SQL)]
     }
-    const SORT_WHITELIST: Record<string, string> = {
+    const SORT_WHITELIST: Record<string, string | SQL> = {
       createdAt: 'createdAt',
       viewCount: 'viewCount',
-      updatedAt: 'updatedAt'
+      updatedAt: 'updatedAt',
+      // R5 评分排序：tmdbMeta JSON 列（未富化行 rating 为 NULL 排在后）
+      rating: literal("JSON_EXTRACT(tmdbMeta, '$.rating')")
     }
     const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
     const order: any[] = [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
@@ -115,6 +123,163 @@ export default class ShareService {
       updatedAt: data.updatedAt,
       tags: await shareTagService.getShareTags(id)
     }
+  }
+
+  /** R6 搜索建议（公开）：title LIKE 去重，仅回头部展示字段，LIMIT 10 */
+  async suggest(kw: string) {
+    const keyword = kw?.trim()
+    if (!keyword) return []
+    const rows = await this.shareRepo.findSuggestRows(keyword, 10)
+    // 同名去重（同一作品多平台版本只出一条建议）
+    const seen = new Set<string>()
+    const out: any[] = []
+    for (const row of rows) {
+      const r = row.get({ plain: true }) as any
+      if (seen.has(String(r.title).trim())) continue
+      seen.add(String(r.title).trim())
+      out.push({
+        id: r.id,
+        title: r.title,
+        platform: r.platform,
+        linkStatus: Number(r.linkStatus),
+        year: r.tmdbMeta?.year ?? null,
+        posterPath: r.tmdbMeta?.posterPath ?? null
+      })
+    }
+    return out
+  }
+
+  /**
+   * R3 作品聚合列表（公开）：按 tmdbId 分组取代表行（活链 > 有树 > 高浏览 > 稳定 id）。
+   * 实现说明：ORM 查全量公开口径行后在 JS 内存分组——当前量级（数百行）远低于需要
+   * 窗口函数的阈值，内存分组分页比原生 SQL 更可维护（模型校验/paranoid 自动带上）。
+   * tmdbId 为 NULL 的行各自成组（未富化资源平铺追加，不强行归组）。
+   */
+  async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string }) {
+    const current = Math.max(1, Number(query.current) || 1)
+    const size = Math.min(50, Math.max(1, Number(query.size) || 20))
+    const rows = await this.shareRepo.model.findAll({
+      where: this.shareRepo.buildPublicScopeWhere(
+        query.keyword?.trim() ? { title: { [Op.like]: `%${query.keyword.trim()}%` } } : {}
+      ),
+      order: [['viewCount', 'DESC'], ['id', 'ASC']]
+    })
+
+    // JS 分组：tmdbId 相同归一组；无 tmdbId 的行用自身 id 兜底（各自成组）
+    const groups = new Map<string, any[]>()
+    for (const row of rows) {
+      const plain = row.get({ plain: true }) as any
+      const tmdbId = plain.tmdbMeta?.tmdbId
+      const key = tmdbId != null ? String(tmdbId) : `id-${plain.id}`
+      const bucket = groups.get(key)
+      if (bucket) bucket.push(plain)
+      else groups.set(key, [plain])
+    }
+
+    // 组内代表：活链 > 有树 > viewCount > id（rows 已按 viewCount 有序，组内需重排）
+    const byVersionPriority = (a: any, b: any) => {
+      const aValid = Number(a.linkStatus) === 1 ? 1 : 0
+      const bValid = Number(b.linkStatus) === 1 ? 1 : 0
+      if (aValid !== bValid) return bValid - aValid
+      const aTree = a.fileTree?.tree ? 1 : 0
+      const bTree = b.fileTree?.tree ? 1 : 0
+      if (aTree !== bTree) return bTree - aTree
+      if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
+      return String(a.id) < String(b.id) ? -1 : 1
+    }
+
+    const groupEntries = [...groups.values()].map(members => {
+      const rep = [...members].sort(byVersionPriority)[0]
+      return { rep, versionCount: members.length }
+    })
+    // 组间排序：按代表行的热度/收录时间
+    groupEntries.sort((a, b) => {
+      if (query.sort === 'createdAt') {
+        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || String(a.rep.id) < String(b.rep.id) ? -1 : 1
+      }
+      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+    })
+
+    const total = groupEntries.length
+    const page = groupEntries.slice((current - 1) * size, (current - 1) * size + size)
+    return {
+      records: page.map(({ rep, versionCount }) => this.pluckWorkCard(rep, versionCount)),
+      total,
+      current,
+      size,
+      pages: Math.ceil(total / size)
+    }
+  }
+
+  /** R3 作品卡片字段裁剪 */
+  private pluckWorkCard(r: any, versionCount = 1) {
+    return {
+      id: r.id,
+      title: r.tmdbMeta?.title || r.title,
+      platform: r.platform,
+      hasExtractCode: !!r.extractCode,
+      linkStatus: Number(r.linkStatus),
+      viewCount: Number(r.viewCount || 0),
+      createdAt: r.createdAt,
+      tmdbId: r.tmdbMeta?.tmdbId ?? null,
+      year: r.tmdbMeta?.year ?? null,
+      posterPath: r.tmdbMeta?.posterPath ?? null,
+      rating: r.tmdbMeta?.rating ?? null,
+      fileCount: r.fileTree?.fileCount ?? null,
+      versionCount: Number(versionCount || 1)
+    }
+  }
+
+  /** R3 作品版本列表（公开）：同一 tmdbId 的全部资源，活链优先 */
+  async workVersions(tmdbId: string) {
+    const id = Number(tmdbId)
+    if (!Number.isFinite(id) || id <= 0) throw new BusinessError('tmdbId 非法', 400)
+    const rows = await this.shareRepo.findVersionsByTmdbId(id)
+    const plains = rows.map(r => r.get({ plain: true }) as any)
+    // 活链优先（viewCount 已序，仅按健康度稳定重排）
+    plains.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))
+    return {
+      tmdbId: id,
+      tmdbTitle: plains[0]?.tmdbMeta?.title || null,
+      year: plains[0]?.tmdbMeta?.year ?? null,
+      posterPath: plains[0]?.tmdbMeta?.posterPath ?? null,
+      versions: plains.map(r => ({
+        id: r.id,
+        title: r.title,
+        platform: r.platform,
+        hasExtractCode: !!r.extractCode,
+        linkStatus: Number(r.linkStatus),
+        linkCheckedAt: r.linkCheckedAt,
+        viewCount: Number(r.viewCount || 0),
+        fileCount: r.fileTree?.fileCount ?? null,
+        createdAt: r.createdAt
+      }))
+    }
+  }
+
+  /** R7 榜单（公开）：hot=全量热度；weekly=近 7 天上新按热度。ORM 实时查询（量级数百行） */
+  async rank(type: 'hot' | 'weekly' = 'hot', limit = 20) {
+    const rows = await this.shareRepo.model.findAll({
+      where: this.shareRepo.buildPublicScopeWhere(
+        type === 'weekly' ? { createdAt: { [Op.gte]: new Date(Date.now() - 7 * 86400000) } } : {}
+      ),
+      order: [['viewCount', 'DESC'], ['id', 'ASC']],
+      limit: Math.min(50, Math.max(1, limit))
+    })
+    return rows.map((row, i) => {
+      const r = row.get({ plain: true }) as any
+      return {
+        rank: i + 1,
+        id: r.id,
+        title: r.title,
+        platform: r.platform,
+        viewCount: Number(r.viewCount || 0),
+        createdAt: r.createdAt,
+        year: r.tmdbMeta?.year ?? null,
+        posterPath: r.tmdbMeta?.posterPath ?? null,
+        rating: r.tmdbMeta?.rating ?? null
+      }
+    })
   }
 
   /** 详情（viewCount +1 原子操作） */

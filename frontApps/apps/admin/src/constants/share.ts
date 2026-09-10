@@ -110,3 +110,31 @@ export const SOURCE_TYPE_TAG_OPTIONS = [
   { value: 'all', label: '全部' },
   ...toOptions(SOURCE_TYPE_TAG_LABEL)
 ]
+
+/** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
+export const TMDB_GENRE_OPTIONS = [
+  { value: '', label: '全部类型' },
+  { value: '科幻', label: '科幻' },
+  { value: '动作', label: '动作' },
+  { value: '喜剧', label: '喜剧' },
+  { value: '剧情', label: '剧情' },
+  { value: '悬疑', label: '悬疑' },
+  { value: '惊悚', label: '惊悚' },
+  { value: '恐怖', label: '恐怖' },
+  { value: '犯罪', label: '犯罪' },
+  { value: '爱情', label: '爱情' },
+  { value: '动画', label: '动画' },
+  { value: '奇幻', label: '奇幻' },
+  { value: '冒险', label: '冒险' },
+  { value: '战争', label: '战争' },
+  { value: '纪录', label: '纪录' },
+]
+
+/** R5 年代区间选项（映射 yearFrom/yearTo） */
+export const YEAR_RANGE_OPTIONS = [
+  { value: '', label: '全部年份' },
+  { value: '2024-', label: '2024 至今' },
+  { value: '2020-2023', label: '2020 - 2023' },
+  { value: '2010-2019', label: '2010 - 2019' },
+  { value: '-2009', label: '2010 之前' },
+]
