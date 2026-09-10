@@ -1,5 +1,6 @@
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { providerRegistry, type ProviderConfig, type ProviderType } from './providerRegistry'
+import { error as logError } from '@/config/log4j'
 
 export type { ProviderConfig }
 import { BUILT_IN_PROVIDERS, BUILT_IN_BY_TYPE } from './builtInProviders'
@@ -30,10 +31,16 @@ export class ProviderConfigService {
     // 注册所有启用的提供者
     for (const provider of providers) {
       if (provider.isEnabled) {
-        providerRegistry.register({
-          ...provider,
-          isDefault: provider.id === defaultProviderId
-        })
+        try {
+          providerRegistry.register({
+            ...provider,
+            isDefault: provider.id === defaultProviderId
+          })
+        } catch (e: any) {
+          // 配置非法（如 apiKey 缺失）只跳过该 provider，绝不炸启动链——
+          // 运行时无可用 provider 时 getSearchProvider 有明确报错兜底（2026-09-10 实测 key 缺失致 main.ts 崩溃）
+          logError(`[ProviderConfig] provider「${provider.name}」注册失败，已跳过: ${e?.message}`)
+        }
       }
     }
   }
