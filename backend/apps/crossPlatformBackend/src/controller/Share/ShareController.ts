@@ -52,7 +52,11 @@ class ShareController {
         // FR-4 排序：白名单在 service 层，非法值回落默认
         sort: q.sort,
         // 标签 AND 筛选：逗号分隔的标签 ID（资源需同时拥有全部标签）
-        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
+        // R5 TMDB 元数据筛选：genre 白名单校验在 service 层，年份 Number 强转
+        genre: q.genre,
+        yearFrom: q.yearFrom !== undefined ? Number(q.yearFrom) : undefined,
+        yearTo: q.yearTo !== undefined ? Number(q.yearTo) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
     } catch (e: unknown) {
@@ -74,6 +78,81 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取资源统计成功', data: result })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取资源统计失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** R6 搜索建议（公开）：输入防抖调用，仅回标题/海报/年份 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/suggest',
+    summary: '搜索建议（公开）：按标题前 10 条去重建议',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.array(z.any()) }))
+  async suggest(ctx: Context) {
+    try {
+      const data = await shareService.suggest(String((ctx.query as any).kw || ''))
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索建议成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取搜索建议失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** R3 作品聚合列表（公开）：按 tmdbId 分组，每组代表行 + 版本数 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/works',
+    summary: '作品聚合列表（公开）：同 tmdbId 资源聚合为作品，代表行=活链>有树>高浏览',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  async works(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await shareService.listWorks({
+        current: normalizePage(q.current || q.page, 1),
+        size: normalizePage(q.size, 20, 50),
+        keyword: q.keyword,
+        sort: q.sort
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品列表成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取作品列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** R3 作品版本列表（公开）：同一作品全部资源版本 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/works/:tmdbId',
+    summary: '作品版本列表（公开）：活链优先，含平台/码状态/健康状态',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.any() }))
+  async workVersions(ctx: Context) {
+    try {
+      const data = await shareService.workVersions(ctx.params.tmdbId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品版本成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取作品版本失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** R7 榜单（公开）：hot 热度榜 / weekly 近一周上新 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/rank',
+    summary: '资源榜单（公开）：type=hot 热度榜（默认）/ weekly 近 7 天上新',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.array(z.any()) }))
+  async rank(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await shareService.rank(q.type === 'weekly' ? 'weekly' : 'hot', Number(q.limit) || 20)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取榜单成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取榜单失败', data: getErrorMessage(e) })
     }
   }
 

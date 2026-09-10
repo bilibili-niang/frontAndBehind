@@ -5,10 +5,10 @@
  * 业务方法（搜刮 / 计数维护 / 自动下架）留 ShareService
  */
 
-import { Op } from 'sequelize'
+import { Op, literal } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
-import { SHARE_STATUS } from '@/config/shareEnums'
+import { SHARE_STATUS, SHARE_SOURCE_TYPE } from '@/config/shareEnums'
 
 export default class ShareRepository extends BaseRepository<Share> {
   constructor() {
@@ -35,6 +35,67 @@ export default class ShareRepository extends BaseRepository<Share> {
       limit,
       order: [['createdAt', 'DESC']]
     } as any)
+  }
+
+  // ========== R3/R5/R6/R7 公开口径查询（2026-09-10） ==========
+  //
+  // 公开口径约定（C 端浏览）：crawl 来源 + ONLINE 上架 + HAS_TREE 文件树门槛。
+  // HAS_TREE 的 SQL/JSON 双判无 ORM 表达，以局部 literal 收敛在本仓储层，
+  // Service 层只做业务编排不摸查询细节（backend-service-dev：Service 禁写 SQL）。
+
+  /** 组装公开口径 where（rank/listWorks 等共用） */
+  buildPublicScopeWhere(extra: Record<string, any> = {}) {
+    return {
+      sourceType: SHARE_SOURCE_TYPE.CRAWL,
+      status: SHARE_STATUS.ONLINE,
+      [Op.and]: [literal(`(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`)],
+      ...extra
+    }
+  }
+
+  /** R6 搜索建议行：标题 LIKE，热度优先 */
+  findSuggestRows(keyword: string, limit = 10) {
+    return this.model.findAll({
+      where: this.buildPublicScopeWhere({ title: { [Op.like]: `%${keyword}%` } }),
+      order: [['viewCount', 'DESC'], ['id', 'ASC']],
+      limit
+    })
+  }
+
+  /** R3 作品版本行：同一 tmdbId 的全部在线资源（Sequelize JSON 路径查询） */
+  findVersionsByTmdbId(tmdbId: number) {
+    return this.model.findAll({
+      where: this.buildPublicScopeWhere({ tmdbMeta: { tmdbId } }),
+      order: [['viewCount', 'DESC'], ['id', 'ASC']]
+    })
+  }
+
+  /** R1 换源候选：失效 + 有 tmdbId（脏标题/冷却在 Service 过滤） */
+  findResupplyCandidates(limit = 200) {
+    return this.model.findAll({
+      where: {
+        linkStatus: 2,
+        sourceType: SHARE_SOURCE_TYPE.CRAWL,
+        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+      },
+      order: [['linkCheckedAt', 'DESC']],
+      limit
+    })
+  }
+
+  /** R2 追更候选：活链剧集 + 有 tmdbId（轮询排序在 Service） */
+  findTvFollowCandidates(limit = 300) {
+    return this.model.findAll({
+      where: {
+        linkStatus: 1,
+        sourceType: SHARE_SOURCE_TYPE.CRAWL,
+        // Sequelize JSON 路径查询：tmdbMeta->'$.mediaType' = 'tv'
+        tmdbMeta: { mediaType: 'tv' },
+        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+      },
+      order: [['updatedAt', 'DESC']],
+      limit
+    })
   }
 
   /** 按 ID 集合查未软删行（管理端多选批量富化用） */

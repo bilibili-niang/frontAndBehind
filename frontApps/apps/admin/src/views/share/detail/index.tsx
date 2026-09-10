@@ -1,5 +1,6 @@
-import { computed, defineComponent, onMounted, ref, watch } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
+import { tmdbImageUrl } from "@pkg/utils";
 import { usePermissionStore } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
@@ -78,6 +79,29 @@ export default defineComponent({
       if (shareId.value) markSeen(shareId.value)
       loadDetail();
     });
+
+    // R10 SEO：详情注入 JSON-LD 结构化数据（爬虫执行 JS 后读取；name/description 取 tmdbMeta）
+    const JSONLD_EL_ID = "seo-jsonld-share-detail";
+    watch(detail, (val) => {
+      document.getElementById(JSONLD_EL_ID)?.remove();
+      const meta = (val as any)?.tmdbMeta;
+      if (!meta?.title) return;
+      const ld = {
+        "@context": "https://schema.org",
+        "@type": meta.mediaType === "tv" ? "TVSeries" : "Movie",
+        name: meta.title,
+        alternateName: meta.originalTitle || undefined,
+        description: meta.overview || undefined,
+        image: meta.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
+        datePublished: meta.releaseDate || undefined,
+      };
+      const el = document.createElement("script");
+      el.type = "application/ld+json";
+      el.id = JSONLD_EL_ID;
+      el.textContent = JSON.stringify(ld);
+      document.head.appendChild(el);
+    });
+    onBeforeUnmount(() => document.getElementById(JSONLD_EL_ID)?.remove());
     watch(shareId, (val) => {
       if (val) markSeen(val)
       loadDetail();

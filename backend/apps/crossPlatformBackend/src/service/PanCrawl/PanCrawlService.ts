@@ -92,6 +92,23 @@ export default class PanCrawlService {
     return defaultProvider.provider
   }
 
+  /**
+   * 单关键词网盘链接搜索（R1 失效换源 / R2 剧集追更共用，与 runTask 主循环同策略）：
+   * provider 搜索 1 页 + 页面探索线（失败静默降级）+ 链接提取截断。
+   */
+  async searchPanLinks(keyword: string, searchSuffix?: string, maxLinks = 8) {
+    const provider = await this.getSearchProvider()
+    const query = [keyword, searchSuffix].filter(Boolean).join(' ').trim()
+    const result = await provider.search(query, 1, searchSuffix || undefined)
+    let pageCandidates: Awaited<ReturnType<typeof harvestPageCandidates>> = []
+    try {
+      pageCandidates = await harvestPageCandidates(result.results)
+    } catch (e: any) {
+      detailOnlyLogger.trace(`[PanCrawlService.searchPanLinks] 页面探索线失败降级: ${(e as any)?.message?.slice(0, 100)}`)
+    }
+    return { query, links: extractPanLinks([...result.results, ...pageCandidates]).slice(0, maxLinks) }
+  }
+
   async createTask(userId: string, data: CreatePanCrawlTaskInput) {
     if (!data.mode) throw new BusinessError('爬取模式必填', 400)
     const keywords = data.mode === 'manual'
