@@ -155,13 +155,29 @@ export default class ShareService {
    * 窗口函数的阈值，内存分组分页比原生 SQL 更可维护（模型校验/paranoid 自动带上）。
    * tmdbId 为 NULL 的行各自成组（未富化资源平铺追加，不强行归组）。
    */
-  async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string }) {
+  async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const current = Math.max(1, Number(query.current) || 1)
-    const size = Math.min(50, Math.max(1, Number(query.size) || 20))
+    const size = Math.min(50, Math.max(1, Number(query.size)) || 20)
+    // 业务筛选复用列表 where 构造（keyword/platform/genre/年份），整体并入公开口径的
+    // Op.and——直接展开会覆盖 buildPublicScopeWhere 自身的 Op.and（HAS_TREE 门槛）
+    const listWhere = buildShareListWhere({
+      keyword: query.keyword,
+      platform: query.platform,
+      genre: query.genre,
+      yearFrom: query.yearFrom,
+      yearTo: query.yearTo
+    })
+    const extra: Record<string | symbol, unknown> = { [Op.and]: [listWhere] }
+    // 标签 AND 筛选：资源需同时拥有全部给定标签（与列表 list 同口径）
+    if (query.tagIds?.length) {
+      const taggedIds = await shareTagService.findShareIdsByAllTags(query.tagIds)
+      if (!taggedIds?.length) {
+        return { records: [], total: 0, current, size, pages: 0 }
+      }
+      extra.id = { [Op.in]: taggedIds }
+    }
     const rows = await this.shareRepo.model.findAll({
-      where: this.shareRepo.buildPublicScopeWhere(
-        query.keyword?.trim() ? { title: { [Op.like]: `%${query.keyword.trim()}%` } } : {}
-      ),
+      where: this.shareRepo.buildPublicScopeWhere(extra),
       order: [['viewCount', 'DESC'], ['id', 'ASC']]
     })
 

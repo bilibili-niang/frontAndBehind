@@ -617,14 +617,8 @@ export default class PanCrawlService {
       return { share: concurrent, created: false }
     }
     detailOnlyLogger.trace(`[persistResource] 写入成功: id=${(share as any).id}`)
-    // 默认打"网盘资源"标签（幂等：ensureTagByName 自动建缺失标签，重复挂载跳过）
-    try {
-      const panTag = await shareTagService.ensureTagByName('网盘资源')
-      await shareTagService.mapShareToTag((share as any).id, panTag.id)
-    } catch (tagError) {
-      // 打标失败不阻断爬取主流程，可由回填脚本补齐
-      detailOnlyLogger.trace(`[persistResource] 默认标签挂载失败（不影响入库）: ${(tagError as Error)?.message}`)
-    }
+    // 说明：不再默认打"网盘资源"标签——来源属性由 sourceType=crawl 表达，
+    // 标签体系只保留有区分度的内容类型（影片/剧集/动漫/电子书，TMDB 规则自动打标）
 
     await this.publishRealtime({
       key: createPanCrawlEventKey(taskId, 'resource'),

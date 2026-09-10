@@ -1,85 +1,20 @@
-// 海报卡：大图居中，与右侧信息卡同视觉基座；
-// hover = 倾斜 + 视差 + 放大上浮 + 光泽扫过 + 方向性投影（useCardTilt 驱动 CSS 变量）
-.media-poster-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--ice-spacing-lg);
-  background-color: var(--ice-color-bg-200);
-  background-image: var(--share-detail-texture);
-  background-blend-mode: soft-light;
-  border: 1px solid var(--color-border-base);
-  border-radius: var(--radius-sm);
-  // 方向性投影基座：--sdx/--sdy 由 useCardTilt 随鼠标位置驱动
-  box-shadow: color-mix(in srgb, var(--color-black) 55%, transparent)
-    var(--sdx, 0px) calc(var(--sdy, 0px) + var(--ice-spacing-sm)) 32px 0;
-  // transform 无 transition：倾斜即时跟手；回弹由 .is-returning 临时接管
-  transform: perspective(800px) rotateY(var(--ry, 0deg))
-    rotateX(var(--rx, 0deg));
-  will-change: transform;
-  transition: box-shadow var(--default-transition-duration) var(--ease-out);
+// 详情页海报卡：PosterCard 壳（card-wrap 基座）+ 影视匹配空态。
+// 卡片视觉、3D 倾斜、投影、空态插画兜底全部来自 @pkg/ui 全局卡片样式，
+// 此处只保留详情页空态（Placeholder 插画 + 三态文案）的少量定制。
+
+// 详情左栏内顶格展示，不留列表卡片间的间距
+.media-poster-card.card-wrap {
+  margin: 0;
 }
 
-.media-poster-card:hover {
-  border-color: color-mix(in srgb, var(--ice-color-primary) 55%, var(--color-border-base));
-}
-
-// 海报画框：视差平移 + hover 放大上浮；光泽扫过被圆角裁切
-.media-poster-card__frame {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  max-width: calc(var(--spacing) * 62);
-  aspect-ratio: 2 / 3;
-  border-radius: var(--radius-md);
-  box-shadow: var(--ui-shadow-soft);
-  // transition 让视差变成平滑跟随，同时承载放大的过渡
-  transform: translate(var(--bgx, 0px), var(--bgy, 0px))
-    scale(var(--frame-scale, 1));
-  transition: transform 0.25s var(--ease-out);
-  will-change: transform;
-}
-
-.media-poster-card:hover .media-poster-card__frame {
-  --frame-scale: 1.045;
-  box-shadow: var(--ui-shadow-soft-hover);
-}
-
-.media-poster-card__frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-// 光泽扫过：hover 进入时一道斜向高光掠过海报
-.media-poster-card__frame::after {
-  content: "";
+// 空态：Placeholder 插画 + 文案铺满卡片居中（渲染于 card-bg 层内）
+.media-poster-card__empty {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    115deg,
-    transparent 32%,
-    color-mix(in srgb, var(--color-white) 14%, transparent) 46%,
-    color-mix(in srgb, var(--color-white) 30%, transparent) 50%,
-    color-mix(in srgb, var(--color-white) 14%, transparent) 54%,
-    transparent 68%
-  );
-  transform: translateX(-130%);
-  pointer-events: none;
-}
-
-.media-poster-card:hover .media-poster-card__frame::after {
-  transform: translateX(130%);
-  transition: transform 0.8s var(--ease-out);
-}
-
-// 空态占位：海报形插画 + 文案，替代通用 Empty
-.media-poster-card__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--ice-spacing-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
@@ -87,6 +22,11 @@
 
 .media-poster-card__empty p {
   margin: 0;
+}
+
+// 空态不显示列表卡的 accent 斜纹装饰底，保持纸面干净
+.media-poster-card .card-bg--no-image::after {
+  display: none;
 }
 
 .ice-poster-placeholder {
@@ -129,27 +69,4 @@
   stroke: color-mix(in srgb, var(--color-text-base) 25%, transparent);
   stroke-width: 2.4;
   stroke-linecap: round;
-}
-
-// 空态兜底时卡片不至于塌成一条
-.media-poster-card:has(.media-poster-card__empty) {
-  min-height: calc(var(--spacing) * 56);
-}
-
-// 回弹：松手后 0.4s 缓出归位
-.media-poster-card.is-returning,
-.media-poster-card.is-returning .media-poster-card__frame {
-  transition: transform 0.4s cubic-bezier(0.445, 0.05, 0.55, 0.95);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .media-poster-card,
-  .media-poster-card__frame {
-    transition: none;
-    transform: none;
-  }
-
-  .media-poster-card__frame::after {
-    display: none;
-  }
 }

@@ -5,7 +5,7 @@
  * 遵循 skill: use-search-table-modal/SKILL.md
  */
 
-import { defineComponent, computed, onBeforeUnmount, ref } from 'vue'
+import { defineComponent, computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareStore } from '@/store/share'
@@ -18,6 +18,7 @@ import {
   adminLinkCheck,
   adminPasscodeRecover,
   adminTmdbEnrichByIds,
+  getShareTagTypes,
   type LinkCheckParams,
   type LinkCheckProgress,
   type LinkCheckSummary,
@@ -83,6 +84,23 @@ export default defineComponent({
   setup() {
     const store = useShareStore()
     const { copy } = useCopy()
+
+    // 「类型」= 标签管理"资源分类"类型下的标签（字典式，运营可维护）。
+    // resourceTagOptions 用 reactive 数组传给 Select，异步拉取后 push 仍会触发下拉更新
+    const resourceTagOptions = reactive<any[]>([])
+    const resourceTagIds = ref<Set<string>>(new Set())
+
+    const loadResourceTags = async () => {
+      const res = await getShareTagTypes()
+      if (!res?.isSuccess()) return
+      const categoryType = (res.getData() ?? []).find((t) => t.name === '资源分类')
+      if (!categoryType) return
+      resourceTagOptions.push(
+        ...categoryType.tags.map((t) => ({ value: t.id, label: t.name }))
+      )
+      resourceTagIds.value = new Set(categoryType.tags.map((t) => t.id))
+    }
+    onMounted(loadResourceTags)
 
     const handleRemove = async (record: any) => {
       await adminRemoveShare(record.id)
@@ -586,6 +604,16 @@ export default defineComponent({
             config: { options: PLATFORM_TAG_OPTIONS }
           },
           {
+            key: 'tagIds',
+            label: '类型',
+            type: 'select',
+            autoSearchOnChange: true,
+            fixed: true,
+            flex: 2,
+            minWidth: 150,
+            config: { options: resourceTagOptions, placeholder: '全部类型' }
+          },
+          {
             key: 'status',
             label: '状态',
             type: 'select',
@@ -622,6 +650,12 @@ export default defineComponent({
         size: params.size,
         keyword: params.keyword,
         platform: params.platform || undefined,
+        // 字符串直传（axios 默认把数组序列化成 tagIds[]=x，后端 q.tagIds 取不到）
+        tagIds: params.tagIds
+          ? Array.isArray(params.tagIds)
+            ? params.tagIds.join(',')
+            : String(params.tagIds)
+          : undefined,
         status: params.status !== undefined && params.status !== null && params.status !== ''
           ? Number(params.status)
           : undefined,
@@ -667,6 +701,23 @@ export default defineComponent({
             title: '分类',
             width: 100,
             customRender: ({ text }: any) => store.categories.find((c: any) => c.id === text)?.name || '-'
+          },
+          {
+            dataIndex: 'tags',
+            title: '类型',
+            width: 120,
+            customRender: ({ record }: any) => {
+              // 只展示"资源分类"类型下的标签（tmdb 的科幻/动作等 genre 不在此列）
+              const typeTags = (record.tags ?? []).filter((t: any) => resourceTagIds.value.has(t.id))
+              if (!typeTags.length) return '-'
+              return (
+                <span>
+                  {typeTags.map((t: any) => (
+                    <Tag key={t.id} color="blue">{t.name}</Tag>
+                  ))}
+                </span>
+              )
+            }
           },
           {
             dataIndex: 'sourceType',
