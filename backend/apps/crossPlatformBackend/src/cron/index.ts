@@ -68,6 +68,27 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'hour',
     config: { logRetentionDays: 90 },
     enabled: true
+  },
+  {
+    // R11 资源健康度日报：纯读库统计无外部请求，默认启用
+    name: '资源健康度日报（内置）',
+    type: 'shareHealth',
+    description: '每日采集资源健康度快照（总量/失效率/提码率/建树率/TMDB 覆盖率/缺口）落 share_health_snapshot',
+    scheduleType: 'interval',
+    intervalValue: 24,
+    intervalUnit: 'hour',
+    config: { snapshot: true },
+    enabled: true
+  },
+  {
+    // R12 管线告警巡检：纯读库巡检；发送仅在 cron_config alert_config.webhookUrl 配置后发生
+    name: '管线告警巡检（内置）',
+    type: 'alertCheck',
+    description: '巡检调度连续失败/爬取任务连续失败，超阈值经 webhook 告警（配置在 cron_config alert_config，未配渠道仅记录）',
+    scheduleType: 'interval',
+    intervalValue: 30,
+    intervalUnit: 'minute',
+    enabled: true
   }
 ]
 
