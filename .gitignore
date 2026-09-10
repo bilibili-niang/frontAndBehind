@@ -147,3 +147,4 @@ behind/src/upload/**
 # Windows 保留设备名（Git on Windows 误报为 untracked 文件）
 NUL
 
+stats.html
