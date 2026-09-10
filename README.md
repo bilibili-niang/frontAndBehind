@@ -1,6 +1,6 @@
-# 🚀 智能简历制作平台 | Resume Builder (SuperUtils)
+# 攒点工具 | fight4beauty.com
 
-> 面向 C 端求职者的全栈简历制作 Monorepo（**front-and-behind**）。
+> 面向 C 端用户的工具站全栈 Monorepo（**front-and-behind**）。核心业务是**网盘资源聚合与分享**（自动爬取 → 链接验活 → 提取码找回 → C 端展示），辅以简历、天气、装饰装修等多个工具域。
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.3+-green.svg)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
@@ -10,301 +10,166 @@
 
 ---
 
-## 📖 项目简介
+## 项目简介
 
-SuperUtils 是一个面向 C 端求职者的全栈简历制作平台，包含三块独立工作区：
+**攒点工具**（线上站 [fight4beauty.com](https://fight4beauty.com)）是一个面向 C 端消费者的工具集合站，当前主业务线：
 
-- **`backend/`** —— Koa + Sequelize 全栈后端（双应用，均 Koa 2.x）
-- **`frontApps/`** —— Vue 3 + Vite + Pinia 管理后台（Monorepo）
-- **`mini-app/`** —— Taro 微信小程序
+1. **网盘资源分享（Share）**：自动爬取百度/夸克等网盘分享链接 → 探测真实标题与文件树 → TMDB 元数据匹配 → C 端首页/搜索/详情页展示
+2. **链接质量保障**：定时链接有效性检测（linkStatus 角标）、失效资源补探、**提取码反搜找回**（反搜第三方收录页配对候选码 → 网盘官方接口实证 → 验证通过才回填）
+3. **管理后台**：分享资源管理（批量上下架/检测/匹配/找码）、网盘爬取任务调度（cron 随机 3-4 小时）、权限/菜单/角色管理
+4. **其他工具域**：在线简历（Resume）、天气（高德）、装修装修（Decorate）、3D 车、假期、图标等
 
-**项目愿景**：打造一个简洁高效、视觉吸引力强的简历制作工具，帮助求职者快速创建专业简历。
+三块独立工作区：
+
+| 工作区 | 说明 |
+|--------|------|
+| `backend/` | Koa + Sequelize 后端 Monorepo（双应用） |
+| `frontApps/` | Vue 3 + Vite 前端 Monorepo（C 端 + 管理端 + 文件管理） |
+| `mini-app/` | Taro 小程序（H5 / 微信端） |
 
 ---
 
-## ✨ 当前功能
+## 当前功能
 
 | 功能模块 | 状态 | 说明 |
 |---------|------|------|
-| 在线简历编辑 | ✅ 已完成 | 支持多模块内容编辑 |
-| 模板系统 | ✅ 已完成 | 多种简历模板可选 |
-| 用户系统 | ✅ 已完成 | 注册、登录、JWT 认证 |
-| 权限管理 | ✅ 已完成 | RBAC 角色权限控制 |
-| 数据持久化 | ✅ 已完成 | 云端保存简历数据 |
-| PDF/图片导出 | 🚧 开发中 | 简历导出 |
-| 微信小程序 | 🚧 开发中 | 移动端简历编辑 |
-| AI 简历优化 | 📋 规划中 | 智能简历优化建议 |
+| 网盘资源自动爬取 | ✅ | PanCrawl 提链器 + 关键词搜索（默认 UAPI），cron 调度随机 3-4h |
+| 资源链接验活 | ✅ | 百度/夸克探测（含文件树递归）、linkStatus 角标、失效补探 |
+| 提取码反搜找回 | ✅ | 反搜收录页配对候选码 → 官方接口实证 → 回填（百度/夸克） |
+| TMDB 元数据匹配 | ✅ | 自动 + 手动匹配，海报墙/影片信息富化 |
+| C 端资源首页/搜索/详情 | ✅ | 文件树门槛、排序（最新/最热/最近更新）、已读标记、返回不刷新 |
+| 管理后台批量操作 | ✅ | 批量上下架/链接检测/TMDB 匹配/提码找回，WS 实时进度 |
+| 用户/权限系统 | ✅ | JWT 双 Token、RBAC 角色权限、数据权限 |
+| 在线简历 | ✅ | 多模块编辑、模板、云端保存 |
+| 微信小程序 | 🚧 | Taro 骨架已就绪，页面开发中 |
 
 ---
 
-## 🛠 技术栈
+## 技术栈
 
-### 后端
-- **运行环境**：Node.js >= 18
-- **Admin 后端**（`backend/apps/crossPlatformBackend`）：Koa 2.x + Sequelize + MySQL
-- **文件管理后端**（`backend/apps/fileManagerServer`）：Koa 2.x + **koa-swagger-decorator** + Sequelize + **MySQL**（`FM_DB_*`，不是 SQLite/sql.js）
-- **缓存**：Redis（可选）
-- **日志**：log4js
-- **API 文档**：Swagger / OpenAPI（`/swagger-html`）
+### 后端（`backend/`）
+- **Admin 后端**（`apps/crossPlatformBackend`，包名 `@pkg/koa-api`）：Koa 2.x + koa-swagger-decorator + Sequelize 6 + MySQL，分层 `controller → service → repository`
+- **文件管理后端**（`apps/fileManagerServer`，包名 `@pkg/file-manager-server`）：同构技术栈，端口 30999
+- **实时推送**：WebSocket（`/ws/realtime`），异步批量任务进度
+- **日志**：log4js + cron 日志双写（文件 + `cron_log` 表）
+- **API 文档**：Swagger（`/swagger-html`）
 
 ### 前端（`frontApps/`）
-- **框架**：Vue 3 + TypeScript + Composition API
-- **构建工具**：Vite 5
-- **UI 组件库**：**ICE UI**（`@pkg/ui`，CSS 前缀 `ice-`）
-- **样式**：SCSS + CSS 变量体系
-- **状态管理**：Pinia
-- **路由**：Vue Router 4
-- **包管理**：pnpm workspace
+- **框架**：Vue 3 + TypeScript + TSX（页面/组件以 `.tsx` 为主）
+- **构建**：Vite 5（**不用 webpack**）
+- **UI**：ICE UI（`@pkg/ui`，本地 fork ant-design-vue 二次封装，CSS 前缀 `ice-`）
+- **状态/路由**：Pinia + Vue Router 4（路由按页面 `routeMeta` 导出自动收集）
+- **样式**：SCSS + CSS 变量体系（`--ice-color-*`），禁止行内样式与硬编码颜色
 
 ### 小程序（`mini-app/`）
-- **框架**：Taro 3（多端统一）
-- **目标**：微信小程序 / H5
+- Taro 3 多端（H5 / 微信小程序）
 
 ---
 
-## 📁 项目结构
+## 项目结构
 
 ```
 front-and-behind/
-├── AGENTS.md                   # ⭐ AI 入口规则（权威）
-├── CLAUDE.md                   # Claude Code 速查
-├── README.md                   # 本文件
-├── package.json                # 根 package.json + 快捷命令
+├── AGENTS.md                   # ⭐ AI/开发权威规则（每次任务必读）
+├── CLAUDE.md                   # Claude Code 速查指针
 ├── backend/                    # 后端 Monorepo
 │   ├── apps/
-│   │   ├── crossPlatformBackend/   # Admin 后端（Koa + 装饰器路由）
-│   │   └── fileManagerServer/      # 文件管理后端（Koa + koa-swagger-decorator + MySQL + 严格分层）
+│   │   ├── crossPlatformBackend/   # Admin 后端（Share/PanCrawl/Cron/Resume 等 24 业务域）
+│   │   └── fileManagerServer/      # 文件管理后端
 │   └── packages/
-│       ├── shared/                  # 通用工具
-│       └── utils/                   # 全局错误处理等
+│       ├── shared/  utils/          # 分页/路径/全局错误处理
 ├── frontApps/                  # 前端 Monorepo
 │   ├── apps/
-│   │   ├── admin/                   # 管理后台主应用
-│   │   └── file-manager/            # 文件管理前端
+│   │   ├── admin/                   # 主应用（C 端 share/home|search|detail + admin 管理端）
+│   │   └── file-manager/            # 文件管理前端（Electron 可选）
 │   └── packages/
-│       ├── core/                    # useSearchTable / useTableAction / useModal
+│       ├── core/                    # useSearchTable / useTableAction / useModal / 路由注册
 │       ├── ui/                      # ICE UI 组件库（@pkg/ui）
-│       ├── styles/                  # 样式系统
-│       ├── utils/                   # 工具函数
-│       ├── config/                  # 通用配置
-│       ├── jsf/                     # JSON Schema Form
-│       ├── resume/                  # 简历相关组件
-│       ├── decoration/              # 装修系统
-│       ├── file-utils/              # 文件工具
-│       ├── debug/                   # 调试工具
-│       └── markdown/                # Markdown 处理
-├── mini-app/                   # 小程序 Monorepo
-│   ├── apps/admin/                  # 小程序主应用
-│   └── packages/
-│       ├── core/  ui/  styles/  utils/  config/
-│       ├── deck/                    # 卡片相关
-│       ├── survey/                  # 问卷相关
-│       └── shared/                  # 共享代码
-├── skills/                     # 项目级 AI skills（30 个，INDEX.md 已列全）
-│   └── INDEX.md                    # skills 总目录
-├── .claude/                    # Claude Code 项目配置（worktrees）
-├── .docs/                      # 项目文档（按日期分组）
-└── example/                    # 示例/参考项目（不可修改）
+│       ├── styles/ utils/ config/   # 样式系统（--ice-color-*）/ 工具 / 配置
+│       └── jsf/ resume/ decoration/ markdown/ ...
+├── mini-app/                   # 小程序 Monorepo（apps/admin + packages）
+├── skills/                     # 项目级 AI skills（INDEX.md 总目录）
+├── .docs/                      # 开发文档（按 <月-日> 分组）
+├── .temp/                      # 临时脚本（须带 readme，随代码提交）
+├── .test/                      # 测试文件统一目录
+├── scripts/  games/  rust/  example/   # 非主交付目录（勿混用 workspace 命令）
+└── .github/workflows/          # backend-deploy（scp 部署）/ frontend-build
 ```
 
 ---
 
-## 🚀 快速开始
+## 快速开始
 
 ### 环境要求
 
-- **Node.js** >= 18
-- **pnpm** >= 10.13.1（项目强制）
-- **MySQL** >= 8.0（Admin 后端需要）
-- **Redis**（可选）
+- Node.js >= 18、pnpm@10.13.1（`packageManager` 字段锁定，**不用 npm/yarn**）
+- MySQL >= 8.0（Admin 后端）
 
-### 1. 安装依赖
+### 启动
 
 ```bash
-pnpm install
+pnpm install                  # 根目录装依赖
+
+# 根目录快捷命令（转发到各工作区）
+pnpm adminBackend:dev         # Admin 后端（默认 30033；.env.development 为 3279）
+pnpm adminFront:dev           # Admin 前端（3300）
+pnpm fileManagerBackend:dev   # 文件管理后端（30999）
+pnpm fileManagerFront:dev     # 文件管理前端（5174）
+pnpm adminMini:build:h5       # 小程序 H5 构建
 ```
 
-### 2. 启动开发服务
-
-#### 启动 Admin 后端 + 前端 + 小程序（最常用）
-
-```bash
-# 根目录快捷命令
-pnpm start:admin:backend   # 启动 Admin 后端（Koa）
-pnpm start:admin:front     # 启动 Admin 前端（Vite dev）
-pnpm start:admin:mini      # 启动小程序 H5 构建
-pnpm start:fileManager:backend  # 启动文件管理后端
-pnpm start:fileManager:front    # 启动文件管理前端
-```
-
-#### 详细命令（按工作区）
-
-```bash
-# Admin 后端（Koa）
-pnpm adminBackend:dev
-
-# Admin 前端
-pnpm adminFront:dev
-
-# 文件管理后端（Koa）
-pnpm fileManagerBackend:dev
-
-# 文件管理前端
-pnpm fileManagerFront:dev
-
-# 小程序 H5 构建
-pnpm adminMini:build:h5
-
-# 小程序微信端构建
-pnpm adminMini:build:weapp
-```
-
-### 3. 访问应用
+### 访问地址
 
 | 应用 | 地址 |
 |------|------|
-| Admin 后端 API | http://localhost:30033（`.env` 默认） |
-| Admin 后端 Swagger | http://localhost:30033/swagger-html |
-| **Admin 前端** | **http://localhost:3300** |
-| 文件管理后端 | http://localhost:**30999**（默认，可被 `.env` 中 `PORT` 覆盖） |
-| 文件管理前端 | http://localhost:5174（默认） |
+| Admin 后端 API | http://localhost:30033 |
+| Swagger 文档 | http://localhost:30033/swagger-html |
+| Admin 前端 | http://localhost:3300 |
+| 文件管理后端 | http://localhost:30999 |
+| 文件管理前端 | http://localhost:5174 |
 
-### 4. API 冒烟测试
+### 环境变量
 
-已移除（`api:test:all` 及配套脚本 2026-09-04 清理，接口验证用 Swagger `/swagger-html` 手测或 `api-tester` skill）。
-
----
-
-## 📚 文档体系
-
-### 项目内文档
-
-| 路径 | 说明 |
-|------|------|
-| `AGENTS.md` | ⭐ **权威**：AI 入口规则、所有开发规范 |
-| `CLAUDE.md` | Claude Code 速查子集 |
-| `.docs/<月-日>/` | 按日期的开发文档 |
-| `skills/INDEX.md` | 30 个项目 skills 总目录 |
-
-### AI 工作流
-
-**编码前**：
-1. 读 `AGENTS.md`（必读）
-2. 读 `skills/INDEX.md` 找到对应 skill
-3. 加载对应 `SKILL.md`
+- `.env*` 文件**禁止提交**（`.gitignore` 已排除），配置项详见 `AGENTS.md` §13
+- Admin 后端必须：`PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`
 
 ---
 
-## 🎨 设计原则（C 端）
-
-> 详见 `AGENTS.md` 第 0 节
-
-- **C 端用户体验优先**（视觉吸引力 > 工程严谨）
-- **移动端优先**（mobile-first），但桌面端不能破
-- **动效丰富**：hover / transition / animation（0.2~0.3s 过渡，不要突变）
-- **暗色模式一等公民**（不能事后补丁）
-- **品牌一致性**：色彩 / 字体 / 圆角 / 阴影 / 动效曲线统一
-- **禁止 Tailwind**：项目用 ICE UI + CSS 变量 + SCSS
-
----
-
-## 🧪 测试与质量
-
-```bash
-# 后端单文件测试
-cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
-```
-
-**测试文件位置规范**：统一放 `.test/<工作区>/<类型>/` 目录（详见 `AGENTS.md` §9.1）。
-⚠️ 现状（2026-08）：backend 各 `.test/` 目录已清理删除，全仓仅 3 个测试文件在 `frontApps/apps/file-manager/src/` 源码内（历史遗留，待迁移）。
-
----
-
-## 📝 开发规范
-
-### 提交信息格式（conventional commits）
+## 部署架构
 
 ```
-type(scope1,scope2): description
-
-- 变更内容1
-- 变更内容2
+浏览器 → https://fight4beauty.com        （Vercel，前端静态）
+       → https://api.fight4beauty.com    （Cloudflare Tunnel → 腾讯云 122.51.117.18:30033）
 ```
 
-### type 类型
-
-| type | 说明 |
-|------|------|
-| feat | 新功能 |
-| fix | bug 修复 |
-| docs | 文档变更 |
-| style | 代码格式 |
-| refactor | 重构 |
-| perf | 性能优化 |
-| test | 测试相关 |
-| build | 构建相关 |
-| ci | CI 配置 |
-| chore | 其他变更 |
-
-### 分支管理
-
-- `main` —— 主分支
-- `feature-*` —— 功能分支
-- `fix-*` —— 修复分支
+- **前端**：Vercel 自动部署（push `main`；`vercel.json` 配置 buildCommand / assets 强缓存 / seo-push cron）
+- **后端**：GitHub Actions `backend-deploy.yml` scp 到服务器 → 容器重启
+- **WS 推送**：`wss://api.fight4beauty.com/ws/realtime` 走 Tunnel（零函数、无 30s 超时限制）
+- **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 Tunnel 失效
 
 ---
 
-## 🗓 开发路线图
+## 开发规范
 
-### 第一阶段：基础功能 ✅
-- [x] 简历编辑器
-- [x] 用户系统
-- [x] 模板系统
-- [x] 数据持久化
+**一切规范以 [`AGENTS.md`](./AGENTS.md) 为权威**，本节仅速查。
 
-### 第二阶段：权限系统 ✅
-- [x] RBAC 权限控制
-- [x] 角色管理
-- [x] 菜单权限
-- [x] 数据权限
-
-### 第三阶段：导出功能 🚧
-- [ ] PDF 导出
-- [ ] 图片导出
-- [ ] Word 导出
-
-### 第四阶段：多端适配 🚧
-- [x] 微信小程序（基础）
-- [ ] 移动端适配完善
-
-### 第五阶段：高级功能 📋
-- [ ] AI 简历优化建议
-- [ ] 简历评分系统
-- [ ] 模板市场
+- 提交信息：`type(scope): 中文描述`，正文 `- ` 前缀列变更（type：feat/fix/docs/style/refactor/perf/test/build/ci/chore）
+- 前端：业务代码只从 `@pkg/ui` 导入组件；禁止行内样式；样式写独立 `.scss`；页面组件 `.tsx`
+- 后端：Controller 三件套（`@routeConfig` + `@responses(commonResponse)` + `ctxBody`）；列表接口统一 `records/total/current/size`
+- 测试：统一放 `.test/` 目录
+- 文档：`.docs/<月-日>/`，文件名中文、禁空格/下划线/括号
+- AI 协作：任务前读 `skills/INDEX.md` 加载对应 `SKILL.md`
 
 ---
 
-## 🤝 贡献指南
+## 测试账号（本地调试）
 
-1. 创建你的功能分支（`git checkout -b feature/AmazingFeature`）
-2. 按 `AGENTS.md` + `skills/` 体系开发
-3. 写测试（统一放 `.test/` 目录）
-4. 生成 commit 信息（**不直接提交**）
-5. 发起 Pull Request
-
----
-
-## 📄 许可证
-
-本项目基于 ISC 许可证开源。
-
----
-
-## 🙏 致谢
-
-感谢所有为本项目做出贡献的开发者！
+| 账号 | 密码 | 说明 |
+|------|------|------|
+| `admin` | `123456` | 本地管理员 |
+| `guest` | `123456` | 本地普通用户 |
 
 ---
 
 **维护者**：Icestone
-**最后更新**：2026-08-28
+**最后更新**：2026-09-10
