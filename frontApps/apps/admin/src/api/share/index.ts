@@ -485,11 +485,26 @@ export interface WorkListParams extends Partial<RequestPagination> {
   keyword?: string;
   /** createdAt（默认最新）/ viewCount（最热） */
   sort?: string;
+  platform?: string;
+  /** TMDB 类型（后端白名单校验） */
+  genre?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  /** 标签 AND 筛选（资源需同时拥有全部标签，axios 数组自动逗号化） */
+  tagIds?: string[];
 }
 
 /** R3 作品聚合列表（公开） */
 export const listWorks = (params: WorkListParams): ResponseBody<PaginationData<WorkCard>> =>
-  reqResolve(request.get("/api/share/works", { params })).reqToast({
+  reqResolve(
+    request.get("/api/share/works", {
+      params: {
+        ...params,
+        // GET 数组按逗号拼接（同 listShares；避免 axios 默认的 tagIds[] 键格式后端取不到）
+        tagIds: params.tagIds?.join(","),
+      },
+    })
+  ).reqToast({
     showSuccess: false,
   });
 

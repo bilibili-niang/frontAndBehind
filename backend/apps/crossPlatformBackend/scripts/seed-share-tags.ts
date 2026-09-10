@@ -7,12 +7,14 @@ import seq from '@/config/db'
  * 标签系统基础数据（幂等 findOrCreate）
  *
  * 内置类型"资源分类" + 初始词表（isBuiltin=true，后端删除接口拒绝内置项）：
- * 网盘资源（爬虫默认打标）/ 影片 / 剧集 / 动漫（tmdb 规则自动打标）/ 电子书（fileTree 扩展名规则）
+ * 影片 / 剧集 / 动漫（tmdb 规则自动打标）/ 电子书（fileTree 扩展名规则）
+ *
+ * 注："网盘资源"已从标签体系退役（2026-09-11）——它是来源属性（sourceType=crawl），
+ * 覆盖几乎全部资源、无筛选区分度，存量清理见 .temp/cleanup-pan-resource-tag/
  */
 const BUILTIN_TYPE = { name: '资源分类', sort: 0 }
 
 const BUILTIN_TAGS: Array<{ name: string; sort: number }> = [
-  { name: '网盘资源', sort: 0 },
   { name: '影片', sort: 1 },
   { name: '剧集', sort: 2 },
   { name: '动漫', sort: 3 },
