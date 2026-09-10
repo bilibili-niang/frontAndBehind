@@ -6,6 +6,7 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import CronService from '@/service/Cron/CronService'
 import CronLogService from '@/service/Cron/CronLogService'
+import { alertService } from '@/service/Cron/AlertService'
 import { getJobTypes } from '@/cron/jobs'
 import {
   CreateJobReq,
@@ -274,6 +275,46 @@ class CronController {
   }
 
   // ========== 任务类型接口 ==========
+
+  // ========== 管线告警配置（R12） ==========
+
+  @routeConfig({
+    method: 'get',
+    path: '/cron/alert-config',
+    summary: '获取管线告警配置（R12：webhook 地址/连续失败阈值/节流分钟）',
+    tags: ['定时任务']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async getAlertConfig(ctx: Context) {
+    try {
+      const data = await alertService.getAlertConfig()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取告警配置成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取告警配置失败', data: getErrorMessage(e) })
+    }
+  }
+
+  @routeConfig({
+    method: 'put',
+    path: '/cron/alert-config',
+    summary: '更新管线告警配置（R12；webhookUrl 置空 = 只记录不发送）',
+    tags: ['定时任务']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async updateAlertConfig(ctx: Context) {
+    try {
+      const body = (ctx.request as any).body || {}
+      if (body.webhookUrl !== undefined && typeof body.webhookUrl !== 'string') {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'webhookUrl 必须是字符串', data: null })
+        return
+      }
+      const data = await alertService.updateAlertConfig(body)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新告警配置成功', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新告警配置失败', data: null })
+    }
+  }
+
 
   @routeConfig({
     method: 'get',
