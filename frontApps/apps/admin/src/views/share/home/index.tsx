@@ -1,7 +1,8 @@
 /**
- * Share Home - C 端首页（搜索 + 瀑布流 + 来源类型 Tab + 平台筛选）
+ * Share Home - C 端首页（搜索 + 筛选 + 资源列表/作品聚合双视图）
  *
- * 网盘搜索主页，核心交互为搜索框 + 来源类型切换 + 平台筛选
+ * 默认展示作品聚合视图（同 tmdbId 聚合为作品卡，复用 ResourceCard 卡片视觉），
+ * 可切换回资源列表视图；筛选/排序/搜索按当前激活视图分发刷新
  */
 
 import {
@@ -13,15 +14,14 @@ import {
   watch,
 } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { Empty, Spin, Select, Input } from "@pkg/ui";
-import { tmdbImageUrl } from "@pkg/utils";
+import { Empty, Spin, Select, Input, ResourceCard } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
-import { ResourceCard } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, LINK_STATUS_LABEL } from "@/constants/share";
-import { getShareTagTypes, listWorks, type ShareTagItem, type WorkCard, type WorkVersion } from "@/api/share";
+import { getShareTagTypes, getWorkVersions, listWorks, type ShareTagItem, type WorkCard, type WorkVersion } from "@/api/share";
 import { useSeenResources } from "@/composables/useSeenResources";
+import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
 // 从详情页返回时恢复列表上下文（页码/搜索词/平台/滚动位置）。
@@ -88,7 +88,7 @@ export default defineComponent({
       const index = selectedTagIds.value.indexOf(tagId);
       if (index > -1) selectedTagIds.value.splice(index, 1);
       else selectedTagIds.value.push(tagId);
-      await loadPage(1);
+      await refreshActiveView();
     };
 
     const SORT_OPTIONS = [
@@ -112,16 +112,16 @@ export default defineComponent({
 
     const handleGenreChange = async (genre: string) => {
       selectedGenre.value = genre;
-      await loadData();
+      await refreshActiveView();
     };
 
     const handleYearRangeChange = async (range: string) => {
       selectedYearRange.value = range;
-      await loadData();
+      await refreshActiveView();
     };
 
-    // R3 作品视图（独立数据源，不进列表快照）
-    const viewMode = ref<"list" | "work">("list");
+    // R3 作品视图（独立数据源，不进列表快照）；默认作品聚合，列表视图首次切换时才懒加载
+    const viewMode = ref<"list" | "work">("work");
     const works = ref<WorkCard[]>([]);
     const worksTotal = ref(0);
     const worksPage = ref(1);
@@ -150,19 +150,21 @@ export default defineComponent({
       }
     };
 
-    const switchView = async (mode: "list" | "work") => {
-      if (viewMode.value === mode) return;
-      viewMode.value = mode;
+    const closeExpanded = () => {
       expandedTmdbId.value = null;
       expandedVersions.value = [];
-      if (mode === "work") await loadWorks(1);
     };
 
+    const workPanelRef = ref<HTMLElement | null>(null);
+
     const toggleWorkExpand = async (work: WorkCard) => {
-      if (!work.tmdbId) return;
+      // 未匹配作品的卡本身就是唯一版本，直接进详情
+      if (!work.tmdbId) {
+        void router.push(`/share/detail/${work.id}`);
+        return;
+      }
       if (expandedTmdbId.value === work.tmdbId) {
-        expandedTmdbId.value = null;
-        expandedVersions.value = [];
+        closeExpanded();
         return;
       }
       expandedTmdbId.value = work.tmdbId;
@@ -174,6 +176,31 @@ export default defineComponent({
       } finally {
         expandedLoading.value = false;
       }
+      // 版本面板在网格下方，可能远离点击的卡片，展开后滚到可见
+      await nextTick();
+      workPanelRef.value?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    // 当前展开面板对应的作品（标题展示用）
+    const expandedWork = computed(
+      () => works.value.find((w) => w.tmdbId === expandedTmdbId.value) ?? null,
+    );
+
+    const switchView = async (mode: "list" | "work") => {
+      if (viewMode.value === mode) return;
+      viewMode.value = mode;
+      closeExpanded();
+      if (mode === "work") {
+        if (works.value.length === 0) await loadWorks(1);
+      } else {
+        await initListView();
+      }
+    };
+
+    // 按当前激活视图分发刷新（作品视图只吃 keyword/sort，其余筛选参数由后端忽略）
+    const refreshActiveView = async () => {
+      if (viewMode.value === "work") await loadWorks(1);
+      else await loadData();
     };
 
     const worksTotalPages = computed(() => Math.max(1, Math.ceil(worksTotal.value / 20)));
@@ -280,47 +307,53 @@ export default defineComponent({
       await loadPage(1);
     };
 
+    // 列表视图懒初始化（默认展示作品聚合，首次切到列表才恢复快照/发请求）
+    const listInitialized = ref(false);
+    const initListView = async () => {
+      if (listInitialized.value) return;
+      listInitialized.value = true;
+      const snapshot = readListSnapshot();
+      if (!snapshot) {
+        await loadPage(1);
+        return;
+      }
+      keyword.value = snapshot.keyword;
+      selectedPlatform.value = snapshot.platform;
+      selectedSort.value = snapshot.sort || "createdAt";
+      // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
+      // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
+      const storeMatches =
+        store.list.length > 0 && store.current === snapshot.page;
+      if (storeMatches) {
+        clearListSnapshot();
+        await nextTick();
+        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
+        return;
+      }
+      clearListSnapshot();
+      await loadPage(snapshot.page, snapshot.scrollTop);
+    };
+
     onMounted(async () => {
       // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
       await loadTags().catch(() => {});
-      // 落地页搜索带词进入：显式用户意图，优先于快照恢复并强制回第一页重查
+      // 落地页搜索带词进入：显式用户意图，直接按词检索作品，且不让旧快照覆盖关键词
       const queryKeyword =
         typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
       if (queryKeyword) {
         keyword.value = queryKeyword;
         clearListSnapshot();
-        await loadPage(1);
-        return;
       }
-      const snapshot = readListSnapshot()
-      if (!snapshot) {
-        await loadPage(1)
-        return
-      }
-      keyword.value = snapshot.keyword
-      selectedPlatform.value = snapshot.platform
-      selectedSort.value = snapshot.sort || "createdAt"
-      // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
-      // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
-      const storeMatches =
-        store.list.length > 0 && store.current === snapshot.page
-      if (storeMatches) {
-        clearListSnapshot()
-        await nextTick()
-        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop })
-        return
-      }
-      clearListSnapshot()
-      await loadPage(snapshot.page, snapshot.scrollTop)
+      await loadWorks(1);
     });
 
     const handleSearch = async () => {
-      await loadData();
+      await refreshActiveView();
     };
 
     const handlePlatformChange = async (platform: string) => {
       selectedPlatform.value = platform;
-      await loadData();
+      await refreshActiveView();
     };
 
     // FR-4 排序切换：回第一页重拉，排序状态随快照保存（返回时保持用户选的排序）
@@ -328,7 +361,7 @@ export default defineComponent({
     // 这里不能再做 sort === selectedSort 同值守卫（会吞掉真实切换），同值点击由 rc-select 不派发 change 保证
     const handleSortChange = async (sort: string) => {
       selectedSort.value = sort;
-      await loadData();
+      await refreshActiveView();
     };
 
     const handlePrev = async () => {
@@ -367,8 +400,6 @@ export default defineComponent({
       <div class="share-home">
         <LandingHeader />
         <section class="share-home__hero">
-          <p>发现优质网盘资源，一键复制下载</p>
-
           <div class="share-home__search">
             <Input
               class="share-home__search-input"
@@ -450,72 +481,62 @@ export default defineComponent({
         </section>
 
         {viewMode.value === "work" ? (
-          /* R3 作品聚合视图：同 tmdbId 资源聚合为作品卡，展开显示全部版本 */
+          /* R3 作品聚合视图：与资源列表同款卡片网格；点卡片在网格下方展开版本面板 */
           <Spin spinning={worksLoading.value}>
             {works.value.length === 0 ? (
               <Empty description="暂无作品" />
             ) : (
               <>
-                <div class="share-home__grid share-home__grid--work">
+                <div class="share-home__grid">
                   {works.value.map((work) => (
-                    <div
+                    <WorkCardItem
                       key={work.id}
-                      class={["share-home__work-card", { "is-expanded": expandedTmdbId.value === work.tmdbId }]}
-                    >
-                      <div
-                        class="share-home__work-main"
-                        onClick={() => toggleWorkExpand(work)}
-                      >
-                        {work.posterPath ? (
-                          <img
-                            class="share-home__work-poster"
-                            src={tmdbImageUrl(work.posterPath)}
-                            alt={work.title}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span class="share-home__work-poster is-empty" aria-hidden />
-                        )}
-                        <span class="share-home__work-info">
-                          <span class="share-home__work-title">{work.title}</span>
-                          <span class="share-home__work-meta">
-                            {work.year ? `${work.year} 年 · ` : ""}
-                            {work.rating ? `${Number(work.rating).toFixed(1)} 分 · ` : ""}
-                            {work.viewCount} 次浏览
-                          </span>
-                          <span class="share-home__work-badge">
-                            {work.versionCount} 个版本{work.tmdbId ? "" : "（未匹配作品）"}
-                          </span>
-                        </span>
-                      </div>
-                      {expandedTmdbId.value === work.tmdbId && (
-                        <div class="share-home__work-versions">
-                          {expandedLoading.value ? (
-                            <Spin />
-                          ) : (
-                            expandedVersions.value.map((v) => (
-                              <button
-                                key={v.id}
-                                type="button"
-                                class="share-home__work-version"
-                                onClick={(e: MouseEvent) => {
-                                  e.stopPropagation();
-                                  void router.push(`/share/detail/${v.id}`);
-                                }}
-                              >
-                                <span class="share-home__work-version-title">{v.title}</span>
-                                <span class="share-home__work-version-meta">
-                                  {v.platform} · {LINK_STATUS_LABEL[v.linkStatus] ?? "未知"}
-                                  {v.hasExtractCode ? " · 有码" : ""}
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
+                      work={work}
+                      active={work.tmdbId !== null && expandedTmdbId.value === work.tmdbId}
+                      onToggle={toggleWorkExpand}
+                    />
                   ))}
                 </div>
+                {expandedTmdbId.value !== null && (
+                  <div ref={workPanelRef} class="share-home__work-panel">
+                    <div class="share-home__work-panel-head">
+                      <span class="share-home__work-panel-title">
+                        {expandedWork.value?.title ?? "该作品"}
+                        {expandedWork.value?.year ? `（${expandedWork.value.year}）` : ""}
+                        {" "}· 全部版本
+                      </span>
+                      <button
+                        type="button"
+                        class="share-home__work-panel-close"
+                        onClick={closeExpanded}
+                      >
+                        收起
+                      </button>
+                    </div>
+                    {expandedLoading.value ? (
+                      <div class="share-home__work-panel-body">
+                        <Spin />
+                      </div>
+                    ) : (
+                      <div class="share-home__work-panel-body">
+                        {expandedVersions.value.map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            class="share-home__work-version"
+                            onClick={() => void router.push(`/share/detail/${v.id}`)}
+                          >
+                            <span class="share-home__work-version-title">{v.title}</span>
+                            <span class="share-home__work-version-meta">
+                              {v.platform} · {LINK_STATUS_LABEL[v.linkStatus] ?? "未知"}
+                              {v.hasExtractCode ? " · 有码" : ""}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <nav class="share-home__pagination" aria-label="作品分页">
                   <button
                     class="share-home__page-btn"
