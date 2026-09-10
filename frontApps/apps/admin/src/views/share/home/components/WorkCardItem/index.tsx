@@ -1,19 +1,19 @@
 import { computed, defineComponent, type PropType } from "vue";
+import { useRouter } from "vue-router";
 import { useCardTilt } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
 import type { WorkCard } from "@/api/share";
 import "./index.scss";
 
 // 作品聚合卡：复用 ResourceCard 的卡片视觉与 3D 倾斜交互（card-wrap/card-info 等全局 class），
-// 仅交互不同——点击展开版本面板而非跳转（未匹配作品由父级兜底跳详情）
+// 点击进入作品详情页（同 TMDB 作品的全部版本聚合）；未匹配作品本身即唯一版本，直接进资源详情
 export default defineComponent({
   name: "WorkCardItem",
   props: {
     work: { type: Object as PropType<WorkCard>, required: true },
-    active: { type: Boolean, default: false },
   },
-  emits: ["toggle"],
-  setup(props, { emit }) {
+  setup(props) {
+    const router = useRouter();
     const { cardRef, onHoverEnter, onHoverMove, onHoverLeave } = useCardTilt();
 
     const posterStyle = computed(() => {
@@ -21,21 +21,22 @@ export default defineComponent({
       return url ? { backgroundImage: `url(${url})` } : {};
     });
 
+    const open = () => {
+      if (props.work.tmdbId) void router.push(`/share/work/${props.work.tmdbId}`);
+      else void router.push(`/share/detail/${props.work.id}`);
+    };
+
     return () => (
       <div
-        class={[
-          "card-wrap",
-          "work-card-item",
-          { "work-card-item--active": props.active },
-        ]}
-        role="button"
+        class={["card-wrap", "work-card-item"]}
+        role="link"
         tabindex={0}
         aria-label={`查看作品：${props.work.title}，共 ${props.work.versionCount} 个版本`}
-        onClick={() => emit("toggle", props.work)}
+        onClick={open}
         onKeydown={(e: KeyboardEvent) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            emit("toggle", props.work);
+            open();
           }
         }}
         onMouseenter={onHoverEnter}

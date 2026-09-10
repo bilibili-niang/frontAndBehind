@@ -11,15 +11,14 @@ import {
   onMounted,
   ref,
   computed,
-  watch,
 } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { Empty, Spin, Select, Input, ResourceCard } from "@pkg/ui";
+import { onBeforeRouteLeave, useRoute } from "vue-router";
+import { Empty, Pagination, Spin, Select, Input, ResourceCard } from "@pkg/ui";
 import { useShareStore } from "@/store/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
-import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, LINK_STATUS_LABEL } from "@/constants/share";
-import { getShareTagTypes, getWorkVersions, listWorks, type ShareTagItem, type WorkCard, type WorkVersion } from "@/api/share";
+import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
+import { getShareTagTypes, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
 import { useSeenResources } from "@/composables/useSeenResources";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
@@ -65,7 +64,6 @@ export default defineComponent({
   setup() {
     const store = useShareStore();
     const route = useRoute();
-    const router = useRouter();
     const keyword = ref("");
     const selectedPlatform = ref("");
     const displayPage = ref(1);
@@ -126,9 +124,6 @@ export default defineComponent({
     const worksTotal = ref(0);
     const worksPage = ref(1);
     const worksLoading = ref(false);
-    const expandedTmdbId = ref<number | null>(null);
-    const expandedVersions = ref<WorkVersion[]>([]);
-    const expandedLoading = ref(false);
 
     const loadWorks = async (page = 1) => {
       worksLoading.value = true;
@@ -150,46 +145,9 @@ export default defineComponent({
       }
     };
 
-    const closeExpanded = () => {
-      expandedTmdbId.value = null;
-      expandedVersions.value = [];
-    };
-
-    const workPanelRef = ref<HTMLElement | null>(null);
-
-    const toggleWorkExpand = async (work: WorkCard) => {
-      // 未匹配作品的卡本身就是唯一版本，直接进详情
-      if (!work.tmdbId) {
-        void router.push(`/share/detail/${work.id}`);
-        return;
-      }
-      if (expandedTmdbId.value === work.tmdbId) {
-        closeExpanded();
-        return;
-      }
-      expandedTmdbId.value = work.tmdbId;
-      expandedVersions.value = [];
-      expandedLoading.value = true;
-      try {
-        const res = await getWorkVersions(work.tmdbId);
-        if (res?.isSuccess()) expandedVersions.value = res.getData()?.versions ?? [];
-      } finally {
-        expandedLoading.value = false;
-      }
-      // 版本面板在网格下方，可能远离点击的卡片，展开后滚到可见
-      await nextTick();
-      workPanelRef.value?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-
-    // 当前展开面板对应的作品（标题展示用）
-    const expandedWork = computed(
-      () => works.value.find((w) => w.tmdbId === expandedTmdbId.value) ?? null,
-    );
-
     const switchView = async (mode: "list" | "work") => {
       if (viewMode.value === mode) return;
       viewMode.value = mode;
-      closeExpanded();
       if (mode === "work") {
         if (works.value.length === 0) await loadWorks(1);
       } else {
@@ -202,48 +160,6 @@ export default defineComponent({
       if (viewMode.value === "work") await loadWorks(1);
       else await loadData();
     };
-
-    const worksTotalPages = computed(() => Math.max(1, Math.ceil(worksTotal.value / 20)));
-
-
-    const totalPages = computed(() => {
-      if (!store.total || !store.size) return 1;
-      return Math.ceil(store.total / store.size);
-    });
-    const hasMore = computed(() => displayPage.value < totalPages.value);
-
-    // 页码条折叠算法：始终含首末页与当前页邻域，其余以省略号折叠
-    // 输出元素为 { type: 'page'|'ellipsis', page?: number, key: string }
-    const pageItems = computed(() => {
-      const total = totalPages.value;
-      const current = displayPage.value;
-      if (total <= 7) {
-        return Array.from({ length: total }, (_, i) => ({
-          type: "page" as const,
-          page: i + 1,
-          key: `p${i + 1}`,
-        }));
-      }
-      const items: Array<
-        { type: "page"; page: number; key: string } | { type: "ellipsis"; key: string }
-      > = [{ type: "page", page: 1, key: "p1" }];
-      const left = Math.max(2, current - 1);
-      const right = Math.min(total - 1, current + 1);
-      if (left > 2) items.push({ type: "ellipsis", key: "el" });
-      for (let p = left; p <= right; p++) {
-        items.push({ type: "page", page: p, key: `p${p}` });
-      }
-      if (right < total - 1) items.push({ type: "ellipsis", key: "er" });
-      items.push({ type: "page", page: total, key: `p${total}` });
-      return items;
-    });
-
-    watch(
-      () => store.current,
-      (val) => {
-        displayPage.value = val;
-      },
-    );
 
     const scrollToTop = () => {
       document.querySelector(".main-layout__page-only")?.scrollTo({
@@ -364,36 +280,16 @@ export default defineComponent({
       await refreshActiveView();
     };
 
-    const handlePrev = async () => {
-      if (displayPage.value <= 1 || store.loading) return;
-      await loadPage(displayPage.value - 1);
+    // 分页统一走 @pkg/ui 的 Pagination（fork ant-design-vue 封装）：
+    // 资源列表标准模式（页码折叠 + 快速跳页），作品聚合 simple 模式
+    const handlePageChange = (page: number) => {
+      if (store.loading || page === displayPage.value) return;
+      void loadPage(page);
     };
 
-    const handleNext = async () => {
-      if (store.loading || !hasMore.value) return;
-      await loadPage(displayPage.value + 1);
-    };
-
-    const handleJumpPage = async (page: number) => {
-      if (
-        store.loading ||
-        page === displayPage.value ||
-        page < 1 ||
-        page > totalPages.value
-      ) {
-        return;
-      }
-      await loadPage(page);
-    };
-
-    // P1：移动端跳页输入（回车提交，非法输入回显当前页）
-    const jumpInput = ref("");
-    const handleJumpInput = async () => {
-      const parsed = Number.parseInt(jumpInput.value, 10);
-      jumpInput.value = "";
-      if (Number.isNaN(parsed)) return;
-      const target = Math.min(Math.max(parsed, 1), totalPages.value);
-      await handleJumpPage(target);
+    const handleWorksPageChange = (page: number) => {
+      if (worksLoading.value || page === worksPage.value) return;
+      void loadWorks(page);
     };
 
     return () => (
@@ -481,7 +377,7 @@ export default defineComponent({
         </section>
 
         {viewMode.value === "work" ? (
-          /* R3 作品聚合视图：与资源列表同款卡片网格；点卡片在网格下方展开版本面板 */
+          /* R3 作品聚合视图：与资源列表同款卡片网格，点卡片进入作品详情页 */
           <Spin spinning={worksLoading.value}>
             {works.value.length === 0 ? (
               <Empty description="暂无作品" />
@@ -489,73 +385,19 @@ export default defineComponent({
               <>
                 <div class="share-home__grid">
                   {works.value.map((work) => (
-                    <WorkCardItem
-                      key={work.id}
-                      work={work}
-                      active={work.tmdbId !== null && expandedTmdbId.value === work.tmdbId}
-                      onToggle={toggleWorkExpand}
-                    />
+                    <WorkCardItem key={work.id} work={work} />
                   ))}
                 </div>
-                {expandedTmdbId.value !== null && (
-                  <div ref={workPanelRef} class="share-home__work-panel">
-                    <div class="share-home__work-panel-head">
-                      <span class="share-home__work-panel-title">
-                        {expandedWork.value?.title ?? "该作品"}
-                        {expandedWork.value?.year ? `（${expandedWork.value.year}）` : ""}
-                        {" "}· 全部版本
-                      </span>
-                      <button
-                        type="button"
-                        class="share-home__work-panel-close"
-                        onClick={closeExpanded}
-                      >
-                        收起
-                      </button>
-                    </div>
-                    {expandedLoading.value ? (
-                      <div class="share-home__work-panel-body">
-                        <Spin />
-                      </div>
-                    ) : (
-                      <div class="share-home__work-panel-body">
-                        {expandedVersions.value.map((v) => (
-                          <button
-                            key={v.id}
-                            type="button"
-                            class="share-home__work-version"
-                            onClick={() => void router.push(`/share/detail/${v.id}`)}
-                          >
-                            <span class="share-home__work-version-title">{v.title}</span>
-                            <span class="share-home__work-version-meta">
-                              {v.platform} · {LINK_STATUS_LABEL[v.linkStatus] ?? "未知"}
-                              {v.hasExtractCode ? " · 有码" : ""}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                {worksTotal.value > 20 && (
+                  <Pagination
+                    class="share-home__pagination"
+                    simple
+                    current={worksPage.value}
+                    pageSize={20}
+                    total={worksTotal.value}
+                    onChange={handleWorksPageChange}
+                  />
                 )}
-                <nav class="share-home__pagination" aria-label="作品分页">
-                  <button
-                    class="share-home__page-btn"
-                    disabled={worksPage.value <= 1 || worksLoading.value}
-                    onClick={() => loadWorks(worksPage.value - 1)}
-                  >
-                    上一页
-                  </button>
-                  <span class="share-home__page-num share-home__page-num--active">
-                    {worksPage.value} / {worksTotalPages.value}
-                  </span>
-                  <button
-                    class="share-home__page-btn share-home__page-btn--primary"
-                    disabled={worksLoading.value || worksPage.value >= worksTotalPages.value}
-                    onClick={() => loadWorks(worksPage.value + 1)}
-                  >
-                    下一页
-                  </button>
-                </nav>
               </>
             )}
           </Spin>
@@ -575,95 +417,16 @@ export default defineComponent({
                   />
                 ))}
               </div>
-              {totalPages.value > 1 && (
-                <>
-                  {/* P0：桌面页码条（省略号折叠，点击直达） */}
-                  <nav
-                    class={{
-                      "share-home__pagination": true,
-                      "share-home__pagination--loading": store.loading,
-                    }}
-                    aria-label="分页导航"
-                  >
-                    <button
-                      class="share-home__page-btn"
-                      disabled={displayPage.value <= 1 || store.loading}
-                      onClick={handlePrev}
-                    >
-                      上一页
-                    </button>
-                    <div class="share-home__page-numbers">
-                      {pageItems.value.map((item) =>
-                        item.type === "ellipsis" ? (
-                          <span key={item.key} class="share-home__page-ellipsis">
-                            …
-                          </span>
-                        ) : item.page === displayPage.value ? (
-                          <span
-                            key={item.key}
-                            class="share-home__page-num share-home__page-num--active"
-                            aria-current="page"
-                          >
-                            {item.page}
-                          </span>
-                        ) : (
-                          <button
-                            key={item.key}
-                            class="share-home__page-num"
-                            disabled={store.loading}
-                            onClick={() => handleJumpPage(item.page!)}
-                          >
-                            {item.page}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                    <button
-                      class="share-home__page-btn share-home__page-btn--primary"
-                      disabled={store.loading || !hasMore.value}
-                      onClick={handleNext}
-                    >
-                      {store.loading && displayPage.value > 1
-                        ? "加载中..."
-                        : "下一页"}
-                    </button>
-                  </nav>
-                  {/* P1：移动端跳页（页码条在窄屏隐藏） */}
-                  <div class="share-home__page-jump">
-                    <button
-                      class="share-home__page-btn"
-                      disabled={displayPage.value <= 1 || store.loading}
-                      onClick={handlePrev}
-                    >
-                      上一页
-                    </button>
-                    <span class="share-home__page-jump-label">
-                      第
-                      <input
-                        class="share-home__page-jump-input"
-                        type="number"
-                        min={1}
-                        max={totalPages.value}
-                        value={jumpInput.value}
-                        placeholder={String(displayPage.value)}
-                        onInput={(e: Event) => {
-                          jumpInput.value = (e.target as HTMLInputElement).value;
-                        }}
-                        onKeydown={(e: KeyboardEvent) => {
-                          if (e.key === "Enter") handleJumpInput();
-                        }}
-                      />
-                      / {totalPages.value} 页
-                    </span>
-                    <button
-                      class="share-home__page-btn share-home__page-btn--primary"
-                      disabled={store.loading || !hasMore.value}
-                      onClick={handleNext}
-                    >
-                      下一页
-                    </button>
-                  </div>
-                </>
+              {store.total > store.size && (
+                <Pagination
+                  class="share-home__pagination"
+                  current={displayPage.value}
+                  pageSize={store.size}
+                  total={store.total}
+                  showSizeChanger={false}
+                  showQuickJumper
+                  onChange={handlePageChange}
+                />
               )}
             </>
           )}
