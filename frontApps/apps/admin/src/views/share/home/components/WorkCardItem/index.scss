@@ -1,15 +1,5 @@
-// 作品聚合卡私有样式：结构与hover视觉来自 resource-card 全局 class（card-wrap/card/card-info...），
-// 这里只补作品语义——accent 走主色（驱动年份 tag 配色）+ 展开态描边
+// 作品聚合卡私有样式：结构与 hover 视觉来自 resource-card 全局 class（card-wrap/card/card-info...），
+// 这里只补作品语义——accent 走主色（驱动年份 tag 配色）
 .work-card-item {
   --resource-accent: var(--ice-color-primary);
-
-  &.work-card-item--active::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border: 2px solid var(--ice-color-primary);
-    border-radius: var(--radius-md);
-    pointer-events: none;
-  }
 }
