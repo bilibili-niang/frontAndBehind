@@ -53,22 +53,15 @@
   z-index: 1;
 }
 
-.share-home__hero p {
-  margin: 0 0 var(--ice-spacing-lg);
-  color: var(--board-accent);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0;
-}
-
 
 // ========== 搜索纸条 ==========
 // 输入框/选择器使用 @pkg/ui 组件，配色由组件主题（ice-* 变量 + darkAlgorithm）接管，
 // 此处只做容器装饰，禁止覆盖组件内部背景/文字色
 .share-home__search {
-  max-width: 640px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ice-spacing-sm);
   align-items: stretch;
   padding: var(--ice-spacing-sm);
@@ -78,14 +71,33 @@
 }
 
 .share-home__search-input {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 240px;
+  min-width: 220px;
 }
 
-// 组件库默认 .ice-select 宽度不足以同时容纳平台名称和下拉箭头。
+// 组件库默认 .ice-select 宽度不足以容纳选项文案 + 下拉箭头，各筛选显式定宽
 .share-home__search .share-home__platform-select {
   width: 148px;
   flex-shrink: 0;
+}
+
+// R5 类型/年代筛选（原默认宽度过窄，选项文案被截断）
+.share-home__search .share-home__genre-select {
+  width: 116px;
+  flex-shrink: 0;
+}
+
+.share-home__search .share-home__year-select {
+  width: 136px;
+  flex-shrink: 0;
+}
+
+// 窄屏：输入框独占一行，筛选按定宽自动换行
+@media (max-width: 640px) {
+  .share-home__search-input {
+    flex-basis: 100%;
+    min-width: 0;
+  }
 }
 
 // 搜索按钮：主色实体块（纸条上的 accent，深浅色均可见）
@@ -394,92 +406,60 @@
   }
 }
 
-.share-home__grid--work {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+// 版本面板：作品卡下方展开，板报风虚线框与 hero 呼应
+.share-home__work-panel {
+  margin-top: var(--ice-spacing-lg);
+  padding: var(--ice-spacing-md) var(--ice-spacing-lg);
+  border: 2px dashed color-mix(in srgb, var(--board-accent) 45%, transparent);
+  border-radius: var(--radius-md);
+  background-color: var(--ice-color-bg-300);
 }
 
-.share-home__work-card {
-  background: rgb(var(--ice-color-bg-container));
-  border: 1px solid rgb(var(--ice-color-border));
-  border-radius: 12px;
-  overflow: hidden;
+.share-home__work-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ice-spacing-md);
+  margin-bottom: var(--ice-spacing-md);
+}
+
+.share-home__work-panel-title {
+  color: var(--color-text-base);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.share-home__work-panel-close {
+  flex-shrink: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--color-border-base);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
   transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
+    color var(--default-transition-duration) var(--ease-out),
+    border-color var(--default-transition-duration) var(--ease-out);
 
   &:hover {
-    box-shadow: rgb(var(--ice-color-shadow));
-  }
-
-  &.is-expanded {
-    border-color: rgb(var(--ice-color-primary));
+    color: var(--ice-color-primary);
+    border-color: var(--ice-color-primary);
   }
 }
 
-.share-home__work-main {
-  display: flex;
-  gap: 12px;
-  padding: 12px;
-  cursor: pointer;
-}
-
-.share-home__work-poster {
-  flex: none;
-  width: 64px;
-  height: 90px;
-  object-fit: cover;
-  border-radius: 8px;
-
-  &.is-empty {
-    background: rgb(var(--ice-color-fill-quaternary));
-  }
-}
-
-.share-home__work-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.share-home__work-title {
-  overflow: hidden;
-  color: rgb(var(--ice-color-text));
-  font-size: 16px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.share-home__work-meta {
-  color: rgb(var(--ice-color-text-secondary));
-  font-size: 12px;
-}
-
-.share-home__work-badge {
-  align-self: flex-start;
-  padding: 2px 10px;
-  color: rgb(var(--ice-color-primary));
-  font-size: 12px;
-  background: rgb(var(--ice-color-fill-quaternary));
-  border-radius: 999px;
-}
-
-.share-home__work-versions {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 12px 12px;
+.share-home__work-panel-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--ice-spacing-sm);
 }
 
 .share-home__work-version {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
   text-align: left;
   background: rgb(var(--ice-color-fill-quaternary));
   border: none;
