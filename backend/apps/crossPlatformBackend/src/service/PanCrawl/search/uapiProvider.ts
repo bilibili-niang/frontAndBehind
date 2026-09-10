@@ -86,16 +86,33 @@ export class UapiProvider implements PanCrawlSearchProvider {
       // 站内全空兜底：退回普通聚合搜索（带 suffix），避免空手
       if (results.length === 0) {
         detailOnlyLogger.trace(`[UapiProvider.search] 站内搜索全部为空，回退普通聚合搜索: ${query}`)
-        results = await this.searchAggregate(query, page)
+        results = await this.searchAggregateWithRetry(query, page)
       }
     } else {
-      results = await this.searchAggregate(query, page)
+      results = await this.searchAggregateWithRetry(query, page)
     }
 
     return {
       results,
       searchUrl: `Uapi: ${query}`,
       page
+    }
+  }
+
+  /**
+   * 聚合搜索（带一次 5xx 重试）：UAPI 免费层服务端间歇性 HTTP 500/502/503
+   * （2026-09-10 实测同一关键词几分钟内自愈），延迟 2.5s 重试一次可显著降低
+   * 单轮爬取的失败关键词占比；429/401 等其它错误不重试（分别有专门语义）。
+   */
+  private async searchAggregateWithRetry(query: string, page: number): Promise<SearchResult[]> {
+    try {
+      return await this.searchAggregate(query, page)
+    } catch (e: any) {
+      if (/HTTP 5\d\d/.test(String(e?.message))) {
+        await new Promise(resolve => setTimeout(resolve, 2500))
+        return await this.searchAggregate(query, page)
+      }
+      throw e
     }
   }
 
