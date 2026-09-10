@@ -82,7 +82,8 @@ export default class PanCrawlService {
   }
 
   /** 恒走默认 provider（cron_config.pan_crawl_default_provider，管理端可切）；2026-09-09 起 providerId 不再由任务指定 */
-  private async getSearchProvider(): Promise<PanCrawlSearchProvider> {
+  // public：R1 失效换源（ShareResupplyService）复用 provider 选择逻辑
+  async getSearchProvider(): Promise<PanCrawlSearchProvider> {
     await this.ensureInitialized()
     const defaultProvider = providerRegistry.getDefault()
     if (!defaultProvider) {
@@ -447,7 +448,8 @@ export default class PanCrawlService {
    *
    * 返回 { share, created }，created=false 表示本资源已存在（重复跳过）
    */
-  private async persistResource(taskId: string, keyword: string, query: string, link: { url: string; extractCode?: string | null; source: string; searchTitle: string }, categoryId?: string | null) {
+  // public：R1 失效换源（ShareResupplyService）复用完整入库管线（验活/建树/TMDB/去重/打标）
+  async persistResource(taskId: string, keyword: string, query: string, link: { url: string; extractCode?: string | null; source: string; searchTitle: string }, categoryId?: string | null) {
     // ① 先取走 pwd/query 中的提取码，避免 normalizePanUrl 一并剥掉丢失
     const extractCode = extractExtractCodeFromUrl(link.url)
     const normalized = normalizePanUrl(link.url)
