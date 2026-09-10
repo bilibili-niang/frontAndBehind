@@ -29,7 +29,7 @@ export default defineComponent({
         url: '/resume/home',
         title: '我的简历',
         description: '查看和管理你的简历',
-        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=resume%20cv%20portfolio&image_size=square',
+        image: `${import.meta.env.BASE_URL}images/welcome/resume.png`,
         useRouter: true,
         target: '_blank'
       },
@@ -37,7 +37,7 @@ export default defineComponent({
         url: '/share/home',
         title: '资源分享',
         description: '发现并分享全网优质网盘资源',
-        image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cloud%20storage%20sharing%20community&image_size=square',
+        image: `${import.meta.env.BASE_URL}images/welcome/share.png`,
         useRouter: true,
         target: '_blank'
       }

@@ -22,6 +22,20 @@ description: 生成 Ian 风格的中文正文配图。用于用户要求为中�
 - `references/qa-checklist.md`：生成后检查和迭代规则。
 - `assets/examples/`：只作低频视觉校准，不进入默认生成路径。不要照抄这些案例的构图、物件或标注。
 
+## 本环境生图工具(重要)
+
+ZCode 环境没有 OpenAI 内置 `image_gen`。本仓库的等效工具:
+
+```bash
+node .temp/image-gen/gen.mjs --prompt "<按 prompt-template 填写的提示词>" --output 输出.png --size 1280x800
+```
+
+- 免费档 `--model cogview-3-flash` 仅支持 1024x1024,输出右下角带「AI生成」水印:
+  构图要求内容集中在画面中部横带,再裁掉上下边缘;中文标注不由模型生成(易错字),
+  裁切后用 HTML(KaiTi 字体)叠加后整屏截图导出。
+- 付费档 `--model cogview-4-250304`(默认)支持自定义尺寸、无水印,但需要账户有余额。
+- key 自动读本机 ZCode CLI 配置,无需设置环境变量。详见 `.temp/image-gen/README.md`。
+
 ## 工作流
 
 ### 1. 消化正文
