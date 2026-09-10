@@ -133,6 +133,30 @@
   }
 }
 
+// ========== 首查加载骨架（与卡片同 3:4 海报比例的呼吸占位块） ==========
+.share-home__skeleton {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-lg);
+  background: var(--ui-bg-hover);
+  animation: share-home-skeleton-breath 1.6s ease-in-out infinite;
+}
+
+@keyframes share-home-skeleton-breath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-home__skeleton {
+    animation: none;
+  }
+}
+
 .share-home__empty {
   padding: var(--ice-spacing-xl) 0;
 }
@@ -172,9 +196,10 @@
 
 .share-home__tag-chip {
   padding: 2px var(--ice-spacing-md);
-  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: transparent;
+  // 与视图切换按钮同语言：未选=浅填充胶囊，选中=主色实底白字（无描边跳变）
+  background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
   color: var(--color-text-secondary);
   cursor: pointer;
   font-size: var(--text-xs);
@@ -184,8 +209,8 @@
     background-color var(--default-transition-duration) var(--ease-out);
 
   &:hover {
-    color: var(--access-accent, var(--ice-color-primary));
-    border-color: var(--access-accent, var(--ice-color-primary));
+    color: var(--color-text-base);
+    background: color-mix(in srgb, var(--color-text-base) 10%, transparent);
   }
 
   &.share-home__tag-chip--active {
@@ -205,24 +230,27 @@
 
 .share-home__view-btn {
   padding: 6px 18px;
-  color: rgb(var(--ice-color-text-secondary));
+  color: var(--color-text-secondary);
   font-size: 14px;
-  background: rgb(var(--ice-color-fill-quaternary));
+  // 未选中与选中必须同构（胶囊），只切换填充；选中语言与 tag-chip 一致（主色实底白字）
+  background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
   border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;
   transition:
     color 0.2s,
-    background-color 0.2s;
+    background-color 0.2s,
+    border-color 0.2s;
 
   &:hover {
-    color: rgb(var(--ice-color-text));
+    color: var(--color-text-base);
+    background: color-mix(in srgb, var(--color-text-base) 10%, transparent);
   }
 
   &.is-active {
-    color: rgb(var(--ice-color-primary));
-    border-color: rgb(var(--ice-color-primary));
-    background: rgb(var(--ice-color-bg-container));
+    color: #fff;
+    border-color: var(--ice-color-primary);
+    background: var(--ice-color-primary);
   }
 }
 

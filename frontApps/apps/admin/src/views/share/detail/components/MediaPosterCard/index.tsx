@@ -1,13 +1,13 @@
 import { computed, defineComponent, PropType, ref, watch } from "vue";
-import { useCardTilt } from "@pkg/ui";
+import { PosterCard } from "@pkg/ui";
 import type { TmdbMeta } from "@/api/share";
 import PosterPlaceholder from "./Placeholder";
 import "./index.scss";
 
 import { tmdbImageUrl } from "@pkg/utils";
 
-// 海报卡：顶排左侧独立卡片，只负责海报展示与兜底；
-// hover 交互（3D 倾斜 + 视差 + 回弹）与资源列表卡片共用 useCardTilt
+// 详情页海报卡：PosterCard 壳 + 影视匹配空态（正在匹配/未匹配/无海报三态文案）；
+// 倾斜参数比列表卡收敛（6/10），卡片视觉与列表完全同源
 export default defineComponent({
   name: "MediaPosterCard",
   props: {
@@ -18,10 +18,6 @@ export default defineComponent({
   },
   setup(props) {
     const posterLoadFailed = ref(false);
-    const { cardRef, onHoverEnter, onHoverMove, onHoverLeave } = useCardTilt({
-      maxTilt: 6,
-      maxShift: 10,
-    });
 
     watch(
       () => props.tmdbMeta?.posterPath,
@@ -35,51 +31,38 @@ export default defineComponent({
       return tmdbImageUrl(props.tmdbMeta.posterPath);
     });
 
-    const renderPoster = () => {
-      if (
-        props.tmdbMeta &&
+    const hasPoster = computed(
+      () =>
+        !!props.tmdbMeta &&
         !props.tmdbMeta.notFound &&
-        posterUrl.value &&
-        !posterLoadFailed.value
-      ) {
-        return (
-          <div class="media-poster-card__frame">
-            <img
-              src={posterUrl.value}
-              alt={`${props.tmdbMeta.title} 海报`}
-              onError={() => {
-                posterLoadFailed.value = true;
-              }}
-            />
-          </div>
-        );
-      }
+        !!posterUrl.value &&
+        !posterLoadFailed.value,
+    );
 
-      const emptyText = !props.tmdbMeta
-        ? "正在匹配影视信息"
-        : props.tmdbMeta.notFound
-          ? "暂未匹配影视信息"
-          : "暂无影视海报";
-
-      return (
-        <div class="media-poster-card__empty">
-          <PosterPlaceholder />
-          <p>{emptyText}</p>
-        </div>
-      );
-    };
+    const emptyText = computed(() => {
+      if (!props.tmdbMeta) return "正在匹配影视信息";
+      if (props.tmdbMeta.notFound) return "暂未匹配影视信息";
+      return posterLoadFailed.value ? "海报加载失败" : "暂无影视海报";
+    });
 
     return () => (
-      <aside
-        ref={cardRef}
-        class="media-poster-card"
+      <PosterCard
+        rootClass="media-poster-card"
+        image={hasPoster.value ? posterUrl.value : ""}
+        imageAlt={hasPoster.value ? `${props.tmdbMeta!.title} 海报` : ""}
         aria-live="polite"
-        onMouseenter={onHoverEnter}
-        onMousemove={onHoverMove}
-        onMouseleave={onHoverLeave}
+        tilt={{ maxTilt: 6, maxShift: 10 }}
+        emptyText={emptyText.value}
       >
-        {renderPoster()}
-      </aside>
+        {{
+          empty: () => (
+            <div class="media-poster-card__empty">
+              <PosterPlaceholder />
+              <p>{emptyText.value}</p>
+            </div>
+          ),
+        }}
+      </PosterCard>
     );
   },
 });

@@ -124,13 +124,20 @@ export default defineComponent({
     const worksTotal = ref(0);
     const worksPage = ref(1);
     const worksLoading = ref(false);
+    // 首查完成标记：进入页面时列表为空 + loading=false 会闪「暂无」空态，
+    // 首查出结果前必须渲染加载骨架，而不是空态
+    const worksLoaded = ref(false);
 
     const loadWorks = async (page = 1) => {
       worksLoading.value = true;
       try {
         const res = await listWorks({
           keyword: keyword.value || undefined,
-          sort: selectedSort.value === "viewCount" ? "viewCount" : undefined,
+          sort: selectedSort.value || undefined,
+          platform: selectedPlatform.value || undefined,
+          genre: selectedGenre.value || undefined,
+          ...yearRangeToParams(selectedYearRange.value),
+          tagIds: selectedTagIds.value.length ? selectedTagIds.value : undefined,
           current: page,
           size: 20,
         });
@@ -142,6 +149,7 @@ export default defineComponent({
         }
       } finally {
         worksLoading.value = false;
+        worksLoaded.value = true;
       }
     };
 
@@ -155,7 +163,7 @@ export default defineComponent({
       }
     };
 
-    // 按当前激活视图分发刷新（作品视图只吃 keyword/sort，其余筛选参数由后端忽略）
+    // 按当前激活视图分发刷新（两视图筛选参数同源，后端各自落地）
     const refreshActiveView = async () => {
       if (viewMode.value === "work") await loadWorks(1);
       else await loadData();
@@ -225,29 +233,38 @@ export default defineComponent({
 
     // 列表视图懒初始化（默认展示作品聚合，首次切到列表才恢复快照/发请求）
     const listInitialized = ref(false);
+    // 首查完成标记：出结果前渲染骨架而不是「暂无资源」空态（同作品视图）
+    const listLoaded = ref(false);
     const initListView = async () => {
-      if (listInitialized.value) return;
+      if (listInitialized.value) {
+        listLoaded.value = true;
+        return;
+      }
       listInitialized.value = true;
-      const snapshot = readListSnapshot();
-      if (!snapshot) {
-        await loadPage(1);
-        return;
-      }
-      keyword.value = snapshot.keyword;
-      selectedPlatform.value = snapshot.platform;
-      selectedSort.value = snapshot.sort || "createdAt";
-      // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
-      // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
-      const storeMatches =
-        store.list.length > 0 && store.current === snapshot.page;
-      if (storeMatches) {
+      try {
+        const snapshot = readListSnapshot();
+        if (!snapshot) {
+          await loadPage(1);
+          return;
+        }
+        keyword.value = snapshot.keyword;
+        selectedPlatform.value = snapshot.platform;
+        selectedSort.value = snapshot.sort || "createdAt";
+        // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
+        // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
+        const storeMatches =
+          store.list.length > 0 && store.current === snapshot.page;
+        if (storeMatches) {
+          clearListSnapshot();
+          await nextTick();
+          getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
+          return;
+        }
         clearListSnapshot();
-        await nextTick();
-        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
-        return;
+        await loadPage(snapshot.page, snapshot.scrollTop);
+      } finally {
+        listLoaded.value = true;
       }
-      clearListSnapshot();
-      await loadPage(snapshot.page, snapshot.scrollTop);
     };
 
     onMounted(async () => {
@@ -291,6 +308,13 @@ export default defineComponent({
       if (worksLoading.value || page === worksPage.value) return;
       void loadWorks(page);
     };
+
+    // 首查加载骨架：与卡片网格同 3:4 比例的呼吸占位块
+    const SKELETON_COUNT = 12;
+    const renderSkeletons = () =>
+      Array.from({ length: SKELETON_COUNT }, (_, i) => (
+        <div key={i} class="share-home__skeleton" />
+      ));
 
     return () => (
       <div class="share-home">
@@ -379,7 +403,11 @@ export default defineComponent({
         {viewMode.value === "work" ? (
           /* R3 作品聚合视图：与资源列表同款卡片网格，点卡片进入作品详情页 */
           <Spin spinning={worksLoading.value}>
-            {works.value.length === 0 ? (
+            {!worksLoaded.value ? (
+              <div class="share-home__grid" aria-busy="true">
+                {renderSkeletons()}
+              </div>
+            ) : works.value.length === 0 ? (
               <Empty description="暂无作品" />
             ) : (
               <>
@@ -403,7 +431,11 @@ export default defineComponent({
           </Spin>
         ) : (
         <Spin spinning={store.loading}>
-          {store.list.length === 0 ? (
+          {!listLoaded.value ? (
+            <div class="share-home__grid" aria-busy="true">
+              {renderSkeletons()}
+            </div>
+          ) : store.list.length === 0 ? (
             <Empty description="暂无资源" />
           ) : (
             <>

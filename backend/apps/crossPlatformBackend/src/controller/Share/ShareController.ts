@@ -113,7 +113,12 @@ class ShareController {
         current: normalizePage(q.current || q.page, 1),
         size: normalizePage(q.size, 20, 50),
         keyword: q.keyword,
-        sort: q.sort
+        sort: q.sort,
+        platform: q.platform,
+        genre: q.genre,
+        yearFrom: q.yearFrom !== undefined && q.yearFrom !== '' ? Number(q.yearFrom) : undefined,
+        yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品列表成功', data })
     } catch (e: unknown) {
@@ -253,7 +258,8 @@ class ShareController {
         platform: q.platform,
         status: q.status !== undefined ? Number(q.status) : undefined,
         linkStatus: q.linkStatus !== undefined ? Number(q.linkStatus) : undefined,
-        sourceType: q.sourceType && q.sourceType !== 'all' ? q.sourceType : undefined
+        sourceType: q.sourceType && q.sourceType !== 'all' ? q.sourceType : undefined,
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e: unknown) {

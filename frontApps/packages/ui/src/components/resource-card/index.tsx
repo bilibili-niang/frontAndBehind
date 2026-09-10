@@ -1,8 +1,6 @@
 import { computed, defineComponent, type PropType } from "vue";
-import { RouterLink } from "vue-router";
+import PosterCard from "../poster-card";
 import { tmdbImageUrl } from "@pkg/utils";
-import { useCardTilt } from "../../composables/use-card-tilt";
-import "./index.scss";
 
 const PLATFORM_CLASSES: Record<string, string> = {
   ALIYUN: "resource-card--platform-aliyun",
@@ -64,6 +62,8 @@ function formatResourceTime(value?: string): string {
   return `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, "0")}`;
 }
 
+// 资源卡：PosterCard 壳 + 资源信息层（链接状态/平台/标题/收录与浏览）；
+// 壳负责卡片视觉、3D 倾斜、背景图与空态，这里只拼装业务内容
 export default defineComponent({
   name: "ResourceCard",
   props: {
@@ -94,9 +94,6 @@ export default defineComponent({
     },
   },
   setup(props) {
-    // 3D 倾斜 + 视差交互（共享 composable）；变换作用于 .card，感应区为整张卡
-    const { cardRef, onHoverEnter, onHoverMove, onHoverLeave } = useCardTilt();
-
     const platformClass = computed(
       () =>
         PLATFORM_CLASSES[props.item.platform] || "resource-card--platform-other",
@@ -122,64 +119,53 @@ export default defineComponent({
       return tmdbImageUrl(posterPath);
     });
 
-    const cardBgImage = computed(() => {
-      if (!posterUrl.value) return {};
-      return {
-        backgroundImage: `url(${posterUrl.value})`,
-      };
-    });
-
     return () => (
-      <RouterLink
-        class={[
-          "card-wrap",
+      <PosterCard
+        image={posterUrl.value}
+        imageAlt={`${props.item.title} 海报`}
+        to={props.to}
+        ariaLabel={`查看资源：${props.item.title}`}
+        seen={props.seen}
+        rootClass={[
           platformClass.value,
           {
             "resource-card--invalid": linkStatus.value === LINK_STATUS.INVALID,
             "resource-card--error": linkStatus.value === LINK_STATUS.ERROR,
-            "resource-card--seen": props.seen,
           },
         ]}
-        to={props.to}
-        aria-label={`查看资源：${props.item.title}`}
-        onMousemove={onHoverMove}
-        onMouseenter={onHoverEnter}
-        onMouseleave={onHoverLeave}
       >
-        <div ref={cardRef} class="card">
-          <div
-            class={["card-bg", { "card-bg--no-image": !posterUrl.value }]}
-            style={cardBgImage.value}
-          />
-          <div class="card-info">
-            <div class="card-info-head">
-              <span
-                class={[
-                  "resource-card__status",
-                  "resource-card__tag",
-                  "card-info-status",
-                  statusClass.value,
-                ]}
-              >
-                {statusLabel.value}
-              </span>
-              <span class="resource-card__platform resource-card__tag card-info-platform">
-                {platformLabel.value}
-              </span>
-            </div>
-            <h3 class="card-info-title">{props.item.title}</h3>
-            <div class="card-info-secondary">
-              <div class="card-info-meta">
-                <span>{resourceTime.value}</span>
-                <span>{props.item.viewCount} 次浏览</span>
+        {{
+          info: () => (
+            <>
+              <div class="card-info-head">
+                <span
+                  class={[
+                    "resource-card__status",
+                    "resource-card__tag",
+                    "card-info-status",
+                    statusClass.value,
+                  ]}
+                >
+                  {statusLabel.value}
+                </span>
+                <span class="resource-card__platform resource-card__tag card-info-platform">
+                  {platformLabel.value}
+                </span>
               </div>
-              <div class="card-info-footer">
-                <span class="card-info-action">查看详情</span>
+              <h3 class="card-info-title">{props.item.title}</h3>
+              <div class="card-info-secondary">
+                <div class="card-info-meta">
+                  <span>{resourceTime.value}</span>
+                  <span>{props.item.viewCount} 次浏览</span>
+                </div>
+                <div class="card-info-footer">
+                  <span class="card-info-action">查看详情</span>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </RouterLink>
+            </>
+          ),
+        }}
+      </PosterCard>
     );
   },
 });

@@ -118,6 +118,22 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   opacity: 1;
 }
 
+// 无海报空态：项目统一小黑插画居中（斜纹保留作淡装饰底）
+.card-bg__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ice-spacing-sm);
+}
+
+.card-bg__fallback-text {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
 // ========== 信息层 ==========
 
 .card-info {
