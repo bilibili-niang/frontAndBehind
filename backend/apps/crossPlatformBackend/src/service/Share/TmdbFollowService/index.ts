@@ -10,19 +10,16 @@
  * （与 R1 换源同构——同一部剧的多版本经 tmdbId 自然归组，R3 聚合兑现）。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §5.2
  */
-import seq from '@/config/db'
+import { Op, literal } from 'sequelize'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import ShareRepository from '@/repository/ShareRepository'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import { harvestPageCandidates } from '@/service/PanCrawl/search/pageLinkHarvester'
-import { extractPanLinks } from '@/service/PanCrawl/search/panLinkExtractor'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo } from '@/config/log4j'
 import type { FileTreeNode } from '@/schema/share/Share'
 
 const STATE_KEY = 'tv_follow_state'
-/** 单条追更最多送入 persistResource 的链接数 */
-const MAX_LINKS_PER_FOLLOW = 8
 
 const PLATFORM_SEARCH_SUFFIX: Record<string, string> = {
   BAIDU: '百度网盘',
@@ -110,6 +107,7 @@ export function parseLocalProgress(tree: FileTreeNode | null | undefined): Local
 
 export default class TmdbFollowService {
   private configRepo = new CronConfigRepository()
+  private shareRepo = new ShareRepository()
 
   private async getCheckedAtMap(): Promise<Record<string, string>> {
     const state = await this.configRepo.getJson<{ checkedAt?: Record<string, string> }>(STATE_KEY, {})
@@ -125,19 +123,19 @@ export default class TmdbFollowService {
   /** 候选集（只读）：活链剧集 + 有 tmdbId；按上次检查时间最旧优先取 limit 部（配额分批轮询） */
   async findTvCandidates(limit: number): Promise<TvFollowCandidate[]> {
     const checkedAt = await this.getCheckedAtMap()
-    const rows: any[] = await seq.query(
-      `SELECT id, title, platform,
-              JSON_EXTRACT(tmdbMeta, '$.tmdbId') AS tmdbId,
-              JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.title')) AS tmdbTitle
-         FROM share
-        WHERE deletedAt IS NULL AND sourceType = 'crawl' AND linkStatus = 1
-          AND tmdbMeta IS NOT NULL
-          AND JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.mediaType')) = 'tv'
-          AND JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL
-        ORDER BY updatedAt DESC
-        LIMIT 300`
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+    const rows = await this.shareRepo.model.findAll({
+      where: {
+        sourceType: 'crawl',
+        linkStatus: 1,
+        // Sequelize JSON 路径查询：tmdbMeta->'$.mediaType' = 'tv'
+        tmdbMeta: { mediaType: 'tv' },
+        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+      },
+      order: [['updatedAt', 'DESC']],
+      limit: 300
+    })
     return rows
+      .map(r => r.get({ plain: true }) as any)
       .map(r => ({
         row: r,
         checked: checkedAt[String(r.id)] ? new Date(checkedAt[String(r.id)]).getTime() : 0
@@ -148,8 +146,8 @@ export default class TmdbFollowService {
         id: String(row.id),
         title: String(row.title || ''),
         platform: String(row.platform || ''),
-        tmdbId: Number(row.tmdbId),
-        tmdbTitle: row.tmdbTitle ? String(row.tmdbTitle) : String(row.title || '')
+        tmdbId: Number(row.tmdbMeta.tmdbId),
+        tmdbTitle: row.tmdbMeta?.title ? String(row.tmdbMeta.title) : String(row.title || '')
       }))
   }
 
@@ -186,17 +184,8 @@ export default class TmdbFollowService {
 
     // 有新集：搜同平台替代资源入库（与 R1 换源同构的搜索单元）
     const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform]
-    const query = [candidate.tmdbTitle, searchSuffix].filter(Boolean).join(' ').trim()
     try {
-      const provider = await panCrawlService.getSearchProvider()
-      const result = await provider.search(query, 1, searchSuffix || undefined)
-      let pageCandidates: any[] = []
-      try {
-        pageCandidates = await harvestPageCandidates(result.results)
-      } catch {
-        // 页面探索线失败降级，仅用 snippet 线
-      }
-      const links = extractPanLinks([...result.results, ...pageCandidates]).slice(0, MAX_LINKS_PER_FOLLOW)
+      const { query, links } = await panCrawlService.searchPanLinks(candidate.tmdbTitle, searchSuffix)
       if (!links.length) {
         await this.markChecked(candidate.id)
         return { ...base, hasNew: true, ok: false, detail: `发现新集（本地 S${progress.maxSeason}E${progress.maxEp} / 应有 ${expected}）但搜索无网盘链接` }
@@ -218,11 +207,8 @@ export default class TmdbFollowService {
   }
 
   private async loadTree(shareId: string): Promise<unknown> {
-    const rows: any[] = await seq.query(
-      `SELECT fileTree FROM share WHERE id = ? AND deletedAt IS NULL`,
-      { replacements: [shareId] }
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
-    return rows[0]?.fileTree ? (typeof rows[0].fileTree === 'string' ? JSON.parse(rows[0].fileTree) : rows[0].fileTree) : null
+    const row = await this.shareRepo.model.findByPk(shareId)
+    return row ? (row.get({ plain: true }) as any).fileTree ?? null : null
   }
 
   /** 批量追更入口（job 调用）：选最久未查的 K 部逐条检查 */

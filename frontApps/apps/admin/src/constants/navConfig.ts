@@ -39,6 +39,7 @@ export const NAV_CONFIG: NavItem[] = [
   // —— 工具下拉 ——
   { key: 'weather', label: '天气预报', group: 'tool', path: '/weather' },
   { key: 'holiday', label: '节假日计算', group: 'tool', path: '/holiday' },
+  { key: 'shareRank', label: '资源榜单', group: 'tool', path: '/share/rank' },
   // 未上线工具先收录,visible: false 不渲染
   { key: 'car3d', label: '3D汽车展示', group: 'tool', path: '/car3d', visible: false },
 ]

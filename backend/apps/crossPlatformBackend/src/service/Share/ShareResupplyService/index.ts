@@ -10,18 +10,15 @@
  * 搜不到新源的标题短期重试也是白打搜索请求。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §5.1
  */
-import seq from '@/config/db'
+import { Op, literal } from 'sequelize'
+import ShareRepository from '@/repository/ShareRepository'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import { harvestPageCandidates } from '@/service/PanCrawl/search/pageLinkHarvester'
-import { extractPanLinks } from '@/service/PanCrawl/search/panLinkExtractor'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo } from '@/config/log4j'
 
 export const RESUPPLY_COOLDOWN_DAYS = 7
 const STATE_KEY = 'resupply_state'
-/** 单条换源最多送入 persistResource 的链接数（防止低质搜索结果刷库） */
-const MAX_LINKS_PER_RESUPPLY = 8
 
 /** 平台 → 搜索后缀（同平台优先换源） */
 const PLATFORM_SEARCH_SUFFIX: Record<string, string> = {
@@ -54,6 +51,7 @@ export interface ResupplyBatchReport {
 
 export default class ShareResupplyService {
   private configRepo = new CronConfigRepository()
+  private shareRepo = new ShareRepository()
 
   /** 冷却期内的 shareId 集合（应用层过滤，零 DDL） */
   private async getCooledIds(): Promise<Set<string>> {
@@ -72,29 +70,35 @@ export default class ShareResupplyService {
     await this.configRepo.setJson(STATE_KEY, next, '失效换源冷却状态（R1）')
   }
 
-  /** 候选集：失效 + crawl 来源 + 有 TMDB 元数据，排除冷却期（只读） */
+  /** 候选集：失效 + crawl 来源 + 有 TMDB 元数据，排除冷却期与脏标题（只读） */
   async findCandidates(limit: number): Promise<ResupplyCandidate[]> {
     const cooled = await this.getCooledIds()
-    const rows: any[] = await seq.query(
-      `SELECT id, title, platform,
-              JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.title')) AS tmdbTitle
-         FROM share
-        WHERE deletedAt IS NULL AND sourceType = 'crawl' AND linkStatus = 2
-          AND tmdbMeta IS NOT NULL AND JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL
-          AND CHAR_LENGTH(JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.title'))) <= 40
-          AND JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.title')) NOT REGEXP '下载|百度云|网盘|高清电影|www\\.'
-        ORDER BY linkCheckedAt DESC
-        LIMIT 200`
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+    const rows = await this.shareRepo.model.findAll({
+      where: {
+        linkStatus: 2,
+        sourceType: 'crawl',
+        // JSON 存在性判定 ORM 无直接 API，局部 literal（与 HAS_TREE_SQL 同模式）
+        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+      },
+      order: [['linkCheckedAt', 'DESC']],
+      limit: 200
+    })
+    // 脏标题过滤放应用层：tmdbTitle 超 40 字或含 SEO 噪声词的搜索价值低，剔除
+    const DIRTY_TITLE = /下载|百度云|网盘|高清电影|www\./
     return rows
+      .map(r => r.get({ plain: true }) as any)
       .filter(r => !cooled.has(String(r.id)))
-      .slice(0, limit)
       .map(r => ({
         id: String(r.id),
         title: String(r.title || ''),
         platform: String(r.platform || ''),
-        tmdbTitle: r.tmdbTitle ? String(r.tmdbTitle) : null
+        tmdbTitle: r.tmdbMeta?.title ? String(r.tmdbMeta.title) : null
       }))
+      .filter(c => {
+        const title = c.tmdbTitle || c.title
+        return title.length <= 40 && !DIRTY_TITLE.test(title)
+      })
+      .slice(0, limit)
   }
 
   /** 单条换源：搜同平台替代链接，走 persistResource 管线入库为新行（多版本并存） */
@@ -106,18 +110,9 @@ export default class ShareResupplyService {
       return { ...base, ok: false, detail: '标题为空，跳过' }
     }
     const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform]
-    const query = [title, searchSuffix].filter(Boolean).join(' ').trim()
 
     try {
-      const provider = await (panCrawlService as any).getSearchProvider()
-      const result = await provider.search(query, 1, searchSuffix || undefined)
-      let pageCandidates: any[] = []
-      try {
-        pageCandidates = await harvestPageCandidates(result.results)
-      } catch {
-        // 页面探索线失败降级，仅用 snippet 线（与 runTask 同策略）
-      }
-      const links = extractPanLinks([...result.results, ...pageCandidates]).slice(0, MAX_LINKS_PER_RESUPPLY)
+      const { query, links } = await panCrawlService.searchPanLinks(title, searchSuffix)
       if (!links.length) {
         await this.markTried(candidate.id)
         return { ...base, ok: false, detail: `搜索无网盘链接（query=${query.slice(0, 60)}）` }

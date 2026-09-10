@@ -100,6 +100,13 @@ export interface ListParams extends Partial<RequestPagination> {
   sourceType?: "all" | "manual" | "crawl";
   /** 标签 AND 筛选：资源需同时拥有全部给定标签 ID */
   tagIds?: string[];
+  /** R5 TMDB 类型筛选（后端白名单校验） */
+  genre?: string;
+  /** R5 年份区间 */
+  yearFrom?: number;
+  yearTo?: number;
+  /** R5 排序：createdAt（默认）/ viewCount / rating */
+  sort?: string;
 }
 
 // ============ C 端公开 API ============
@@ -438,3 +445,96 @@ export const deleteShareTag = (id: string): ResponseBody<null> =>
 /** 覆盖式设置资源标签 */
 export const setShareTags = (id: string, tagIds: string[]): ResponseBody<null> =>
   reqResolve(request.put(`/api/admin/share/${id}/tags`, { tagIds }));
+
+// ============ R3 作品聚合 / R6 搜索建议 / R7 榜单（2026-09-10） ============
+
+/** R6 搜索建议项 */
+export interface ShareSuggestItem {
+  id: string;
+  title: string;
+  platform: string;
+  linkStatus: number;
+  year: number | null;
+  posterPath: string | null;
+}
+
+/** R6 搜索建议（输入防抖调用，最多 10 条，同名去重） */
+export const suggestShares = (kw: string): ResponseBody<ShareSuggestItem[]> =>
+  reqResolve(request.get("/api/share/suggest", { params: { kw } })).reqToast({
+    showSuccess: false,
+  });
+
+/** R3 作品卡片（同 tmdbId 资源的代表行 + 版本计数） */
+export interface WorkCard {
+  id: string;
+  title: string;
+  platform: string;
+  hasExtractCode: boolean;
+  linkStatus: number;
+  viewCount: number;
+  createdAt: string;
+  tmdbId: number | null;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  fileCount: number | null;
+  versionCount: number;
+}
+
+export interface WorkListParams extends Partial<RequestPagination> {
+  keyword?: string;
+  /** createdAt（默认最新）/ viewCount（最热） */
+  sort?: string;
+}
+
+/** R3 作品聚合列表（公开） */
+export const listWorks = (params: WorkListParams): ResponseBody<PaginationData<WorkCard>> =>
+  reqResolve(request.get("/api/share/works", { params })).reqToast({
+    showSuccess: false,
+  });
+
+/** R3 作品版本行 */
+export interface WorkVersion {
+  id: string;
+  title: string;
+  platform: string;
+  hasExtractCode: boolean;
+  linkStatus: number;
+  linkCheckedAt: string | null;
+  viewCount: number;
+  fileCount: number | null;
+  createdAt: string;
+}
+
+export interface WorkVersions {
+  tmdbId: number;
+  tmdbTitle: string | null;
+  year: number | null;
+  posterPath: string | null;
+  versions: WorkVersion[];
+}
+
+/** R3 同一作品的全部资源版本（活链优先） */
+export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
+  reqResolve(request.get(`/api/share/works/${tmdbId}`)).reqToast({
+    showSuccess: false,
+  });
+
+/** R7 榜单行 */
+export interface ShareRankItem {
+  rank: number;
+  id: string;
+  title: string;
+  platform: string;
+  viewCount: number;
+  createdAt: string;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+}
+
+/** R7 榜单（type=hot 热度榜 / weekly 近一周上新） */
+export const getShareRank = (type: "hot" | "weekly", limit = 20): ResponseBody<ShareRankItem[]> =>
+  reqResolve(request.get("/api/share/rank", { params: { type, limit } })).reqToast({
+    showSuccess: false,
+  });
