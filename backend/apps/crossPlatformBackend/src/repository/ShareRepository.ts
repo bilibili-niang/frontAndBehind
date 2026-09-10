@@ -26,9 +26,15 @@ export default class ShareRepository extends BaseRepository<Share> {
     return affected || 0
   }
 
-  /** 查待 TMDB 富化的行（tmdbMeta 为空，最新优先；批量富化扫表用） */
+  /** 查待 TMDB 富化的行（tmdbMeta 为空且非手动匹配，最新优先；批量富化扫表用） */
   async findNeedEnrichMeta(limit: number): Promise<Share[]> {
-    return this.model.findAll({ where: { tmdbMeta: null } as any, limit, order: [['createdAt', 'DESC']] } as any)
+    // manualMatch=true 表示等人工处理，自动富化永不触碰——否则这些行占住 createdAt DESC
+    // 队头，被 enrichShareLazy 逐条拒绝，触发 batchEnrich 连续失败早停（2026-09-10 实锤 54 条堵队）
+    return this.model.findAll({
+      where: { tmdbMeta: null, manualMatch: false } as any,
+      limit,
+      order: [['createdAt', 'DESC']]
+    } as any)
   }
 
   /** 按 ID 集合查未软删行（管理端多选批量富化用） */
