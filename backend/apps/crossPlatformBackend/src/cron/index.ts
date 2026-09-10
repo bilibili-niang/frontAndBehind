@@ -89,6 +89,28 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalValue: 30,
     intervalUnit: 'minute',
     enabled: true
+  },
+  {
+    // R1 失效自动换源：产生真实搜索请求与写库，默认停用——管理员确认稳定后手动启用
+    name: '失效自动换源（内置）',
+    type: 'resupply',
+    description: '对失效且有 TMDB 元数据的资源自动搜索同平台替代链接并入库（多版本并存，冷却 7 天）',
+    scheduleType: 'interval',
+    intervalValue: 24,
+    intervalUnit: 'hour',
+    config: { batchLimit: 3 },
+    enabled: false
+  },
+  {
+    // R2 剧集追更：产生 TMDB API 调用与真实搜索写库，默认停用——管理员确认后手动启用
+    name: '剧集追更（内置）',
+    type: 'tvFollow',
+    description: '比对 TMDB 最新集数与本地文件树进度，发现新集自动搜索同平台资源入库（配额分批轮询）',
+    scheduleType: 'interval',
+    intervalValue: 24,
+    intervalUnit: 'hour',
+    config: { batchLimit: 10 },
+    enabled: false
   }
 ]
 
