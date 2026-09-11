@@ -65,12 +65,15 @@
 
 // ========== 空态 ==========
 
+// 整页空态：撑满 header 之下的视口做居中；顶部 padding 让出固定 header，
+// 内容不会被 header 压住
 .share-work__empty {
   display: flex;
-  min-height: calc(var(--spacing) * 80);
+  min-height: calc(100vh - var(--page-header-offset));
   align-items: center;
   justify-content: center;
   padding: var(--ice-spacing-xl);
+  padding-top: calc(var(--page-header-offset) + var(--ice-spacing-xl));
 }
 
 // ========== 页头：返回条 + 海报 | 作品信息 ==========

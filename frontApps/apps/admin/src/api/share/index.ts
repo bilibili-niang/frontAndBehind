@@ -513,6 +513,7 @@ export interface WorkVersion {
   id: string;
   title: string;
   platform: string;
+  posterPath: string | null;
   hasExtractCode: boolean;
   linkStatus: number;
   linkCheckedAt: string | null;
