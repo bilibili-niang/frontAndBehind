@@ -20,7 +20,6 @@ import {
 import './index.scss'
 
 type ShareDetailRecord = Record<string, any>
-type CategoryOption = { id: string; name: string }
 
 /** 状态徽章语义档位（success/warning/danger/default，类名完整拼接 tone） */
 const SHARE_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
@@ -75,8 +74,7 @@ const parseCheckReason = (reason?: string | null) => {
 export default defineComponent({
   name: 'ShareDetailModal',
   props: {
-    detail: { type: Object as PropType<ShareDetailRecord>, required: true },
-    categories: { type: Array as PropType<CategoryOption[]>, default: () => [] }
+    detail: { type: Object as PropType<ShareDetailRecord>, required: true }
   },
   setup(props) {
     const overviewExpanded = ref(false)
@@ -136,7 +134,6 @@ export default defineComponent({
     const tmdb = detail.tmdbMeta as ShareDetailRecord | undefined
     const fileTree = detail.fileTree as ShareDetailRecord | null | undefined
     const treeRoot = (fileTree?.tree || null) as FileTreeNode | null
-    const categoryName = props.categories.find((item: any) => item.id === detail.categoryId)?.name
     const sourceLabel = SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType
     const statusBadge = SHARE_STATUS_BADGE[detail.status]
     const linkBadge = LINK_STATUS_BADGE[detail.linkStatus]
@@ -241,7 +238,6 @@ export default defineComponent({
               </div>
               <div class="share-detail-header-tags">
                 {detail.platform && <span class="share-detail-chip">{PLATFORM_LABELS[detail.platform] || detail.platform}</span>}
-                {categoryName && <span class="share-detail-chip">{categoryName}</span>}
                 {sourceLabel && <span class="share-detail-chip">{sourceLabel}</span>}
               </div>
               <div class="share-detail-header-status">
