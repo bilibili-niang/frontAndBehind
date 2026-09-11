@@ -9,6 +9,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard } from "@pkg/ui";
 import { getWorkVersions, type WorkVersions } from "@/api/share";
 import { LINK_STATUS } from "@/constants/share";
+import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 import { useSeenResources } from "@/composables/useSeenResources";
 import type { RouteMeta } from "@/router/routeMeta";
@@ -63,11 +64,9 @@ export default defineComponent({
       void loadWork();
     });
 
-    // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）
-    const posterUrl = computed(() => {
-      const path = work.value?.posterPath;
-      return path || "";
-    });
+    // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
+    // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
+    const posterUrl = computed(() => tmdbImageUrl(work.value?.posterPath) ?? "");
 
     const versionCount = computed(() => work.value?.versions?.length ?? 0);
     const validCount = computed(
@@ -103,14 +102,14 @@ export default defineComponent({
         return (
           <div class="share-work">
             <LandingHeader />
-            <Empty
-              description="作品不存在或暂无可用版本"
-              class="share-work__empty"
-            >
-              <Button type="primary" onClick={() => void router.push("/share/home")}>
-                返回资源广场
-              </Button>
-            </Empty>
+            {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
+            <div class="share-work__empty">
+              <Empty description="作品不存在或暂无可用版本">
+                <Button type="primary" onClick={() => void router.push("/share/home")}>
+                  返回资源广场
+                </Button>
+              </Empty>
+            </div>
           </div>
         );
       }

@@ -148,14 +148,14 @@ export default defineComponent({
         return (
           <div class="share-detail share-detail--pure">
             <LandingHeader />
-            <Empty
-              description="分享不存在或已下架"
-              class="share-detail__loading"
-            >
-              <Button type="primary" onClick={() => router.push("/share/home")}>
-                返回资源广场
-              </Button>
-            </Empty>
+            {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
+            <div class="share-detail__loading">
+              <Empty description="分享不存在或已下架">
+                <Button type="primary" onClick={() => router.push("/share/home")}>
+                  返回资源广场
+                </Button>
+              </Empty>
+            </div>
           </div>
         );
       }

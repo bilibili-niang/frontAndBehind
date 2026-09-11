@@ -158,8 +158,8 @@ export default class ShareService {
   async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const current = Math.max(1, Number(query.current) || 1)
     const size = Math.min(50, Math.max(1, Number(query.size)) || 20)
-    // 业务筛选复用列表 where 构造（keyword/platform/genre/年份），整体并入公开口径的
-    // Op.and——直接展开会覆盖 buildPublicScopeWhere 自身的 Op.and（HAS_TREE 门槛）
+    // 业务筛选复用列表 where 构造（keyword/platform/genre/年份），挂在 Op.and 上；
+    // 仓储层 buildPublicScopeWhere 会把它与 HAS_TREE 门槛合并而非覆盖
     const listWhere = buildShareListWhere({
       keyword: query.keyword,
       platform: query.platform,
@@ -263,6 +263,8 @@ export default class ShareService {
         id: r.id,
         title: r.title,
         platform: r.platform,
+        // 版本卡复用 ResourceCard，带上海报（同作品各版本同图）
+        posterPath: r.tmdbMeta?.posterPath ?? null,
         hasExtractCode: !!r.extractCode,
         linkStatus: Number(r.linkStatus),
         linkCheckedAt: r.linkCheckedAt,

@@ -77,6 +77,8 @@ export default defineComponent({
         createdAt?: string;
         updatedAt?: string;
         linkStatus?: number;
+        /** 扁平海报路径（作品版本行等无 tmdbMeta 的轻量行） */
+        posterPath?: string | null;
         tmdbMeta?: {
           posterPath?: string | null;
         } | null;
@@ -115,7 +117,8 @@ export default defineComponent({
     // 收录时间语义 = 首次入库时间（createdAt）；updatedAt 会被链接复检等副作用刷新，不能代表收录
     const resourceTime = computed(() => formatResourceTime(props.item.createdAt));
     const posterUrl = computed(() => {
-      const posterPath = props.item.tmdbMeta?.posterPath;
+      // 完整列表行带 tmdbMeta，轻量行（作品版本等）带扁平 posterPath，二者取其一
+      const posterPath = props.item.tmdbMeta?.posterPath ?? props.item.posterPath;
       return tmdbImageUrl(posterPath);
     });
 
