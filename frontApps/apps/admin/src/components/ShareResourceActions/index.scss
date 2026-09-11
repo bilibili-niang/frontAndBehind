@@ -80,4 +80,28 @@
     background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
     color: var(--ice-color-primary);
   }
+
+  // 爬取资源默认类型的锁定态：不可点、去色、虚线框
+  &.share-resource-actions__tag-option--locked {
+    cursor: not-allowed;
+    border-style: dashed;
+    background: transparent;
+    color: var(--color-text-secondary);
+
+    &:hover {
+      border-color: var(--color-border-base);
+    }
+
+    &.share-resource-actions__tag-option--active {
+      border-color: color-mix(in srgb, var(--ice-color-primary) 45%, transparent);
+      background: transparent;
+      color: color-mix(in srgb, var(--ice-color-primary) 70%, var(--color-text-secondary));
+    }
+  }
+}
+
+.share-resource-actions__tag-lock-hint {
+  margin: 0 0 var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
 }
