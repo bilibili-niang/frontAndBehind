@@ -10,7 +10,6 @@ import {
   nextTick,
   onMounted,
   ref,
-  computed,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Empty, Pagination, Spin, Select, Input, ResourceCard } from "@pkg/ui";
@@ -23,19 +22,28 @@ import { useSeenResources } from "@/composables/useSeenResources";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
-// 从详情页返回时恢复列表上下文（页码/搜索词/平台/滚动位置）。
-// 仅在去往详情页时写入快照，其他离开目标清除，保证从导航重新进入时回到第一页。
+// 从详情/作品页返回时恢复列表上下文（视图/页码/全部筛选/滚动位置）。
+// 仅在去往详情类页面时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
 const LIST_SNAPSHOT_KEY = "share-home:list-snapshot";
 const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
 
 interface ListSnapshot {
+  viewMode: "list" | "work";
   page: number;
+  worksPage: number;
   keyword: string;
   platform: string;
   sort: string;
+  genre: string;
+  yearRange: string;
+  tagIds: string[];
+  // 离开时列表请求的筛选指纹：返回时比对，防止 store 里的旧筛选数据被误复用
+  listFilterKey: string;
   scrollTop: number;
   savedAt: number;
 }
+
+const asString = (value: unknown) => (typeof value === "string" ? value : "");
 
 function readListSnapshot(): ListSnapshot | null {
   try {
@@ -44,7 +52,25 @@ function readListSnapshot(): ListSnapshot | null {
     const snapshot = JSON.parse(raw) as ListSnapshot;
     if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
     if (!Number.isInteger(snapshot.page) || snapshot.page < 1) return null;
-    return snapshot;
+    return {
+      viewMode: snapshot.viewMode === "list" ? "list" : "work",
+      page: snapshot.page,
+      worksPage:
+        Number.isInteger(snapshot.worksPage) && snapshot.worksPage >= 1
+          ? snapshot.worksPage
+          : 1,
+      keyword: asString(snapshot.keyword),
+      platform: asString(snapshot.platform),
+      sort: asString(snapshot.sort),
+      genre: asString(snapshot.genre),
+      yearRange: asString(snapshot.yearRange),
+      tagIds: Array.isArray(snapshot.tagIds)
+        ? snapshot.tagIds.filter((id) => typeof id === "string")
+        : [],
+      listFilterKey: asString(snapshot.listFilterKey),
+      scrollTop: Number.isFinite(snapshot.scrollTop) ? snapshot.scrollTop : 0,
+      savedAt: snapshot.savedAt,
+    };
   } catch {
     return null;
   }
@@ -128,7 +154,7 @@ export default defineComponent({
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
-    const loadWorks = async (page = 1) => {
+    const loadWorks = async (page = 1, restoreScrollTop?: number) => {
       worksLoading.value = true;
       try {
         const res = await listWorks({
@@ -151,6 +177,17 @@ export default defineComponent({
         worksLoading.value = false;
         worksLoaded.value = true;
       }
+      if (restoreScrollTop === undefined) {
+        scrollToTop();
+        return;
+      }
+      // 恢复型加载：数据收缩导致该页已不存在时，兜底回第一页
+      if (page > 1 && works.value.length === 0) {
+        await loadWorks(1);
+        return;
+      }
+      await nextTick();
+      getScrollContainer()?.scrollTo({ top: restoreScrollTop });
     };
 
     const switchView = async (mode: "list" | "work") => {
@@ -179,12 +216,40 @@ export default defineComponent({
     const getScrollContainer = () =>
       document.querySelector<HTMLElement>(".main-layout__page-only");
 
+    // 当前全部筛选的指纹：快照里存一份，返回时与 store 数据比对防误复用
+    const filterKey = () =>
+      JSON.stringify([
+        keyword.value,
+        selectedPlatform.value,
+        selectedSort.value,
+        selectedGenre.value,
+        selectedYearRange.value,
+        selectedTagIds.value,
+      ]);
+
+    // 快照筛选 → refs（含视图模式；页码/滚动由各视图自己的恢复链路处理）
+    const applySnapshotFilters = (snapshot: ListSnapshot) => {
+      keyword.value = snapshot.keyword;
+      selectedPlatform.value = snapshot.platform;
+      selectedSort.value = snapshot.sort || "createdAt";
+      selectedGenre.value = snapshot.genre;
+      selectedYearRange.value = snapshot.yearRange;
+      selectedTagIds.value = snapshot.tagIds;
+      viewMode.value = snapshot.viewMode;
+    };
+
     const saveListSnapshot = () => {
       const snapshot: ListSnapshot = {
+        viewMode: viewMode.value,
         page: displayPage.value,
+        worksPage: worksPage.value,
         keyword: keyword.value,
         platform: selectedPlatform.value,
         sort: selectedSort.value,
+        genre: selectedGenre.value,
+        yearRange: selectedYearRange.value,
+        tagIds: [...selectedTagIds.value],
+        listFilterKey: filterKey(),
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
       };
@@ -195,7 +260,11 @@ export default defineComponent({
       sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
 
     onBeforeRouteLeave((to) => {
-      if (to.path.startsWith("/share/detail/")) {
+      // 作品卡进 /share/work/:tmdbId（未匹配作品直接进 /share/detail/:id），两条路都要保留现场
+      if (
+        to.path.startsWith("/share/detail/") ||
+        to.path.startsWith("/share/work/")
+      ) {
         saveListSnapshot();
       } else {
         clearListSnapshot();
@@ -247,14 +316,16 @@ export default defineComponent({
           await loadPage(1);
           return;
         }
-        keyword.value = snapshot.keyword;
-        selectedPlatform.value = snapshot.platform;
-        selectedSort.value = snapshot.sort || "createdAt";
-        // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与快照一致 → 直接复用，
-        // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码错位 → 回退 fetch
+        applySnapshotFilters(snapshot);
+        // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与筛选指纹一致 → 直接复用，
+        // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码/筛选错位 → 回退 fetch
         const storeMatches =
-          store.list.length > 0 && store.current === snapshot.page;
+          store.list.length > 0 &&
+          store.current === snapshot.page &&
+          filterKey() === snapshot.listFilterKey;
         if (storeMatches) {
+          // 复用 store 数据时页码指示也要回到快照页（displayPage 是新组件实例的 ref，默认 1）
+          displayPage.value = snapshot.page;
           clearListSnapshot();
           await nextTick();
           getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
@@ -276,6 +347,22 @@ export default defineComponent({
       if (queryKeyword) {
         keyword.value = queryKeyword;
         clearListSnapshot();
+        await loadWorks(1);
+        return;
+      }
+      // 详情/作品页返回：恢复快照筛选与视图模式，再按视图走各自的数据+滚动恢复
+      const snapshot = readListSnapshot();
+      if (snapshot) applySnapshotFilters(snapshot);
+      if (viewMode.value === "list") {
+        // 列表视图：页码/滚动/防陈旧校验在 initListView 内消费快照
+        await initListView();
+        return;
+      }
+      if (snapshot) {
+        // 作品视图：按快照页码与滚动位置恢复；快照到此消费完毕
+        clearListSnapshot();
+        await loadWorks(snapshot.worksPage, snapshot.scrollTop);
+        return;
       }
       await loadWorks(1);
     });
