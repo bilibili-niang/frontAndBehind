@@ -1,6 +1,8 @@
 // 全局 Spin 指示器样式:七个小球竖列左右交替游动成波浪
 // 复刻 codepen.io/patrikhjelm/pen/DZNOpb;颜色跟随主题主色,禁止硬编码
-.ice-spin-balls {
+// 复合选择器(0,2,0)用于压过 antd 运行时注入的 :where(.css-hash).ice-spin-dot
+.ice-spin-balls,
+.ice-spin-balls.ice-spin-dot {
   display: flex;
   flex-direction: column;
   align-items: center;
