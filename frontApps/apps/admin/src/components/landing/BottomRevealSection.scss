@@ -49,11 +49,36 @@
   border: 2px solid var(--board-line-soft);
 }
 
-.bottom-reveal-section__icon-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-full);
-  background: var(--board-accent);
+// 小黑主题 icon（bottom-reveal-icons.tsx 手绘 SVG）：线稿/身体/眼点三色走主题变量
+.xh-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.xh-icon__body {
+  fill: var(--ice-empty-figure, var(--color-text-base));
+}
+
+.xh-icon__eye {
+  fill: var(--ice-color-bg-100);
+}
+
+.xh-icon__accent {
+  stroke: var(--board-accent, var(--ice-color-primary));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+
+  &--fill {
+    fill: color-mix(in srgb, var(--board-accent, var(--ice-color-primary)) 18%, transparent);
+  }
+}
+
+.xh-icon__limb {
+  stroke: var(--ice-empty-figure, var(--color-text-base));
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
 }
 
 .bottom-reveal-section__item-title {
@@ -131,7 +156,7 @@
 .bottom-reveal-section__shadow {
   position: relative;
   width: 200px;
-  height: 40px;
+  height: 44px;
   margin: var(--spacing-2xl) auto 0;
   border-radius: 50%;
   background: color-mix(in srgb, var(--board-text) 25%, transparent);
