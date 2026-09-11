@@ -45,11 +45,20 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** 组装公开口径 where（rank/listWorks 等共用） */
   buildPublicScopeWhere(extra: Record<string, any> = {}) {
+    // extra 自带 Op.and 时（如 listWorks 的业务筛选）必须与 HAS_TREE 门槛合并，
+    // 展开覆盖会让无文件树的下架门槛失守（历史 bug：聚合展示无树资源，版本接口却查不到）
+    const { [Op.and]: extraAnd, ...rest } = extra
+    const andConditions: any[] = [
+      literal(`(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`),
+    ]
+    if (extraAnd != null) {
+      andConditions.push(...(Array.isArray(extraAnd) ? extraAnd : [extraAnd]))
+    }
     return {
       sourceType: SHARE_SOURCE_TYPE.CRAWL,
       status: SHARE_STATUS.ONLINE,
-      [Op.and]: [literal(`(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`)],
-      ...extra
+      ...rest,
+      [Op.and]: andConditions,
     }
   }
 
