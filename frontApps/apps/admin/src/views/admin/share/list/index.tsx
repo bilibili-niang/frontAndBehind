@@ -129,7 +129,7 @@ export default defineComponent({
           title: '资源详情',
           width: 760,
           rootClassName: 'admin-share-detail-modal',
-          content: () => <ShareDetailModal detail={detail} categories={store.categories} />,
+          content: () => <ShareDetailModal detail={detail} />,
           actions: () => (
             <>
               {detail.url && (
@@ -697,12 +697,6 @@ export default defineComponent({
             }
           },
           {
-            dataIndex: 'categoryId',
-            title: '分类',
-            width: 100,
-            customRender: ({ text }: any) => store.categories.find((c: any) => c.id === text)?.name || '-'
-          },
-          {
             dataIndex: 'tags',
             title: '类型',
             width: 120,
@@ -782,9 +776,6 @@ export default defineComponent({
         ]
       })
     } as any, { toolbar: renderToolbar })
-
-    // 预加载分类用于列渲染
-    store.fetchCategories()
 
     return () => <Table />
   }
