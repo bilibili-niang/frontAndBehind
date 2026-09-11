@@ -2,6 +2,7 @@ import { defineComponent } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { registerVisible, ensureRegisterModal } from '@/composables/authFlow'
+import { IconRefresh, IconPlatforms, IconDetect } from './bottom-reveal-icons'
 import './BottomRevealSection.scss'
 
 /**
@@ -15,20 +16,20 @@ export default defineComponent({
   setup() {
     const router = useRouter()
 
-    // 信息条目 - icon key 对应 scss 的 __icon--<key> 配色，改 key 需同步 scss
+    // icon 为小黑主题手绘 SVG（bottom-reveal-icons.tsx，ian-xiaohei 技能 IP 规范）
     const infoItems = [
       {
-        icon: 'sparkle',
+        Icon: IconRefresh,
         title: '持续更新',
         desc: '爬取管线每日收录新资源'
       },
       {
-        icon: 'team',
+        Icon: IconPlatforms,
         title: '多平台覆盖',
         desc: '阿里 / 夸克 / 百度等主流网盘一站聚合'
       },
       {
-        icon: 'shield',
+        Icon: IconDetect,
         title: '失效检测',
         desc: '链接健康实时检测，失效自动标记'
       }
@@ -65,8 +66,8 @@ export default defineComponent({
                 data-animate="reveal-up-item"
                 data-animate-delay={String((index + 1) * 120)}
               >
-                <div class={`bottom-reveal-section__icon bottom-reveal-section__icon--${item.icon}`}>
-                  <span class="bottom-reveal-section__icon-dot" />
+                <div class="bottom-reveal-section__icon">
+                  <item.Icon />
                 </div>
                 <div class="bottom-reveal-section__item-body">
                   <h3 class="bottom-reveal-section__item-title">{item.title}</h3>
