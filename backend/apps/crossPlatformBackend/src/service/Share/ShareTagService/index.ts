@@ -6,6 +6,9 @@ import Share from '@/schema/share/Share'
 import sequelize from '@/config/db'
 import { detailOnlyLogger } from '@/config/log4j'
 
+/** 爬取资源默认类型标签（入库自动挂载、设置标签时强制保留） */
+export const DEFAULT_CRAWL_TAG_NAME = '网盘资源'
+
 export interface TagItem {
   id: string
   typeId: string
@@ -102,10 +105,17 @@ export class ShareTagService {
     }
   }
 
-  /** 覆盖式设置资源标签（shareTagMap 全量重建） */
+  /** 覆盖式设置资源标签（shareTagMap 全量重建）；爬取来源强制保留默认标签「网盘资源」 */
   async setShareTags(shareId: string, tagIds: string[]) {
     const validTags = tagIds.length ? await ShareTag.findAll({ where: { id: { [Op.in]: tagIds } } }) : []
-    const validIds = validTags.map(t => t.id)
+    const validIdSet = new Set(validTags.map(t => t.id))
+    // 「网盘资源」是爬取资源的默认类型，不允许被取消（防接口直改）
+    const share = await Share.findByPk(shareId, { attributes: ['id', 'sourceType'] })
+    if (share && (share as any).sourceType === 'crawl') {
+      const panTag = await this.ensureTagByName(DEFAULT_CRAWL_TAG_NAME)
+      validIdSet.add(panTag.id)
+    }
+    const validIds = [...validIdSet]
     const transaction = await sequelize.transaction()
     try {
       await ShareTagMap.destroy({ where: { shareId }, transaction })

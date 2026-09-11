@@ -19,6 +19,7 @@ import {
   adminBatchShareStatus,
   getShareTagTypes,
   setShareTags,
+  type ShareTagItem,
   type ShareTagTypeItem,
   adminLinkCheck,
   adminPasscodeRecover,
@@ -214,6 +215,9 @@ export default defineComponent({
     const savingTags = ref(false)
     const tagTypes = ref<ShareTagTypeItem[]>([])
     const selectedTagIds = ref<string[]>([])
+    // 爬取来源的「网盘资源」是默认类型，前端禁止取消（后端 setShareTags 亦有守卫）
+    const isCrawlSource = computed(() => props.record.sourceType === 'crawl')
+    const isTagLocked = (tag: ShareTagItem) => isCrawlSource.value && tag.name === '网盘资源'
 
     const openTagModal = async () => {
       selectedTagIds.value = (props.record.tags ?? []).map(t => t.id)
@@ -222,10 +226,11 @@ export default defineComponent({
       showTagModal.value = true
     }
 
-    const toggleTag = (id: string) => {
-      const index = selectedTagIds.value.indexOf(id)
+    const toggleTag = (tag: ShareTagItem) => {
+      if (isTagLocked(tag)) return
+      const index = selectedTagIds.value.indexOf(tag.id)
       if (index > -1) selectedTagIds.value.splice(index, 1)
-      else selectedTagIds.value.push(id)
+      else selectedTagIds.value.push(tag.id)
     }
 
     const saveTags = async () => {
@@ -296,23 +301,36 @@ export default defineComponent({
             onCancel={() => (showTagModal.value = false)}
           >
             <div class="share-resource-actions__tag-groups">
+              {isCrawlSource.value && (
+                <p class="share-resource-actions__tag-lock-hint">
+                  「网盘资源」为爬取资源默认类型，不可取消
+                </p>
+              )}
               {tagTypes.value.map(type => (
                 <div key={type.id} class="share-resource-actions__tag-group">
                   <div class="share-resource-actions__tag-group-name">{type.name}</div>
                   <div class="share-resource-actions__tag-options">
-                    {type.tags.map(tag => (
-                      <button
-                        type="button"
-                        key={tag.id}
-                        class={[
-                          'share-resource-actions__tag-option',
-                          { 'share-resource-actions__tag-option--active': selectedTagIds.value.includes(tag.id) }
-                        ]}
-                        onClick={() => toggleTag(tag.id)}
-                      >
-                        {tag.name}
-                      </button>
-                    ))}
+                    {type.tags.map(tag => {
+                      const locked = isTagLocked(tag)
+                      return (
+                        <button
+                          type="button"
+                          key={tag.id}
+                          class={[
+                            'share-resource-actions__tag-option',
+                            {
+                              'share-resource-actions__tag-option--active': locked || selectedTagIds.value.includes(tag.id),
+                              'share-resource-actions__tag-option--locked': locked
+                            }
+                          ]}
+                          disabled={locked}
+                          title={locked ? '爬取资源默认类型，不可取消' : undefined}
+                          onClick={() => toggleTag(tag)}
+                        >
+                          {tag.name}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               ))}

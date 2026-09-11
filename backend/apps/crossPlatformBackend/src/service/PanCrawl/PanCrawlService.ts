@@ -7,7 +7,7 @@ import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
 import KeywordRepository from '@/repository/KeywordRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
-import { shareTagService } from '@/service/Share/ShareTagService'
+import { shareTagService, DEFAULT_CRAWL_TAG_NAME } from '@/service/Share/ShareTagService'
 import { RateLimitError } from '@/utils/httpFetch'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
@@ -620,7 +620,7 @@ export default class PanCrawlService {
     // 默认打「网盘资源」类型标签（幂等；失败不阻断爬取主流程，可由回填脚本补齐）。
     // 爬取来源的该标签视为默认类型，后续在 setShareTags 服务层强制保留
     try {
-      const panTag = await shareTagService.ensureTagByName('网盘资源')
+      const panTag = await shareTagService.ensureTagByName(DEFAULT_CRAWL_TAG_NAME)
       await shareTagService.mapShareToTag((share as any).id, panTag.id)
     } catch (tagError) {
       detailOnlyLogger.trace(`[persistResource] 默认标签挂载失败（不影响入库）: ${(tagError as Error)?.message}`)
