@@ -79,7 +79,8 @@ export default defineComponent({
   setup(props) {
     const overviewExpanded = ref(false)
     const moreExpanded = ref(false)
-    const treeExpanded = ref(false)
+    // 资源树默认展开直接可见（长树可手动收起）
+    const treeExpanded = ref(true)
     /** 就近反馈：刚复制完成的字段 key，短暂高亮后复原 */
     const copiedKey = ref('')
     const copiedOk = ref(true)
