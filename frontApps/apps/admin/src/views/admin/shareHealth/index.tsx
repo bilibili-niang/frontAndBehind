@@ -1,19 +1,23 @@
 /**
  * 资源健康度日报页（R11）
  *
- * 最新快照摘要卡（四率 + 三缺口）+ 趋势分页表（useSearchTable），
- * 行展开显示当日平台分布。数据由 shareHealth 定时任务每日落库。
+ * 2026-09-12 改版：
+ * - 顶部最新快照摘要卡（四率 + 三缺口），缺口/失效率卡片可点击下钻异常资源清单
+ * - Tabs：健康度趋势（快照表，加统计日期范围筛选）| 异常资源（实时清单，类型/平台/关键词筛选）
+ * 异常资源口径与快照指标冻结一致（ShareHealthService.collectMetrics / ShareRepository.findAbnormalPage）。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
 import { defineComponent, onMounted, ref } from 'vue'
-import { Tag } from '@pkg/ui'
+import { Segmented, Tag } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
 import {
   getLatestShareHealth,
+  type AbnormalType,
   type HealthMetrics,
   type LatestSnapshot,
   type ShareHealthSnapshot
 } from '@/api/shareHealth'
+import { LINK_STATUS_TAG_LABEL, PLATFORM_LABELS, PLATFORM_OPTIONS } from '@/constants/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -38,21 +42,58 @@ const GAP_CARDS: Array<{ key: keyof HealthMetrics['gaps']; label: string }> = [
   { key: 'notFoundStale', label: 'notFound 超期' }
 ]
 
+/** 卡片 → 异常资源下钻映射（可点击下钻的卡片） */
+const CARD_DRILLDOWN: Partial<Record<keyof HealthMetrics['rates'] | keyof HealthMetrics['gaps'], AbnormalType>> = {
+  invalidRate: 'invalid',
+  tmdbMissing: 'tmdbMissing',
+  liveNoTree: 'liveNoTree',
+  notFoundStale: 'notFoundStale'
+}
+
 const PLATFORM_TABLE_HEADER = ['平台', '总量', '活链', '有树', '有元数据']
+
+const ABNORMAL_TYPE_OPTIONS: Array<{ label: string; value: AbnormalType }> = [
+  { label: '失效链接', value: 'invalid' },
+  { label: '活链无树', value: 'liveNoTree' },
+  { label: 'TMDB 缺失', value: 'tmdbMissing' },
+  { label: 'notFound 超期', value: 'notFoundStale' },
+  { label: '检测异常', value: 'error' },
+  { label: '未检测', value: 'unchecked' }
+]
 
 export default defineComponent({
   name: 'ShareHealthList',
   setup() {
     const latest = ref<LatestSnapshot | null>(null)
+    const activeTab = ref<'trend' | 'abnormal'>('trend')
+    const abnormalType = ref<AbnormalType>('invalid')
 
     onMounted(async () => {
       const res = await getLatestShareHealth()
       latest.value = res.data || null
     })
 
+    /** 卡片下钻：切到异常资源 Tab 并定位类型 */
+    const drillToAbnormal = (type: AbnormalType) => {
+      abnormalType.value = type
+      activeTab.value = 'abnormal'
+      abnormalTable.refresh()
+    }
+
     const renderLatest = () => {
       if (!latest.value) return null
       const { metrics, statDate, persisted } = latest.value
+      const renderCard = (key: string, value: string | number, label: string, drill?: AbnormalType) => (
+        <div
+          key={key}
+          class={['health-card', { 'is-gap': !!drill, 'is-clickable': !!drill }]}
+          title={drill ? `点击查看${label}清单` : undefined}
+          onClick={drill ? () => drillToAbnormal(drill) : undefined}
+        >
+          <span class="health-card-value">{value}</span>
+          <span class="health-card-label">{label}</span>
+        </div>
+      )
       return (
         <div class="health-summary">
           <div class="health-summary-head">
@@ -65,18 +106,12 @@ export default defineComponent({
             )}
           </div>
           <div class="health-cards">
-            {RATE_CARDS.map(({ key, label }) => (
-              <div class="health-card" key={key}>
-                <span class="health-card-value">{metrics.rates[key]}%</span>
-                <span class="health-card-label">{label}</span>
-              </div>
-            ))}
-            {GAP_CARDS.map(({ key, label }) => (
-              <div class="health-card is-gap" key={key}>
-                <span class="health-card-value">{metrics.gaps[key]}</span>
-                <span class="health-card-label">{label}</span>
-              </div>
-            ))}
+            {RATE_CARDS.map(({ key, label }) =>
+              renderCard(key, `${metrics.rates[key]}%`, label, CARD_DRILLDOWN[key])
+            )}
+            {GAP_CARDS.map(({ key, label }) =>
+              renderCard(key, metrics.gaps[key], label, CARD_DRILLDOWN[key])
+            )}
           </div>
         </div>
       )
@@ -103,12 +138,40 @@ export default defineComponent({
       </div>
     )
 
-    const { Table } = useSearchTable({
+    // ---- 健康度趋势：统计日期范围筛选 ----
+    const trendTable = useSearchTable({
       key: 'share-health-list',
       title: '健康度趋势',
       className: 'share-health-list',
       requestURL: '/api/admin/share-health/snapshots',
+      filter: {
+        list: [
+          {
+            key: 'statDateFrom',
+            label: '统计日期从',
+            type: 'date-picker',
+            flex: 2,
+            minWidth: 170,
+            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '开始日期' }
+          },
+          {
+            key: 'statDateTo',
+            label: '至',
+            type: 'date-picker',
+            flex: 2,
+            minWidth: 170,
+            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '结束日期' }
+          }
+        ]
+      },
+      onInterceptRequest: (params: any) => ({
+        current: params.current,
+        size: params.size,
+        statDateFrom: params.statDateFrom || undefined,
+        statDateTo: params.statDateTo || undefined
+      }),
       table: {
+        rowKey: 'id',
         columns: [
           { dataIndex: 'statDate', title: '统计日期', width: 120 },
           { dataIndex: ['metrics', 'total'], title: '资源总量', width: 100 },
@@ -162,10 +225,133 @@ export default defineComponent({
       }
     } as any)
 
+    // ---- 异常资源清单：类型 Segmented + 平台/关键词筛选 ----
+    const abnormalTable = useSearchTable({
+      key: 'share-health-abnormal',
+      title: '异常资源',
+      className: 'share-health-abnormal',
+      requestURL: '/api/admin/share-health/abnormal-resources',
+      filter: {
+        list: [
+          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 3, minWidth: 200 },
+          {
+            key: 'platform',
+            label: '平台',
+            type: 'select',
+            autoSearchOnChange: true,
+            fixed: true,
+            flex: 2,
+            minWidth: 150,
+            config: { options: PLATFORM_OPTIONS, placeholder: '全部平台' }
+          }
+        ]
+      },
+      onInterceptRequest: (params: any) => ({
+        current: params.current,
+        size: params.size,
+        abnormalType: abnormalType.value,
+        platform: params.platform || undefined,
+        keyword: params.keyword || undefined
+      }),
+      table: {
+        rowKey: 'id',
+        columns: [
+          {
+            dataIndex: 'title',
+            title: '标题',
+            width: 220,
+            customRender: ({ record }: any) => (
+              <span title={record.url}>{record.title || '-'}</span>
+            )
+          },
+          {
+            dataIndex: 'platform',
+            title: '平台',
+            width: 110,
+            customRender: ({ text }: any) => PLATFORM_LABELS[text] || text || '-'
+          },
+          {
+            dataIndex: 'linkStatus',
+            title: '链接状态',
+            width: 100,
+            customRender: ({ text }: any) => {
+              const conf = (LINK_STATUS_TAG_LABEL as any)[text]
+              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
+            }
+          },
+          { dataIndex: 'extractCode', title: '提取码', width: 90, customRender: ({ text }: any) => text || '-' },
+          {
+            dataIndex: 'tmdbTitle',
+            title: 'TMDB 标题',
+            width: 180,
+            customRender: ({ record }: any) => {
+              if (record.tmdbTitle) return record.tmdbTitle
+              return record.tmdbNotFound ? <Tag color="orange">未匹配</Tag> : '-'
+            }
+          },
+          {
+            dataIndex: 'linkCheckReason',
+            title: '判定依据',
+            width: 220,
+            customRender: ({ text }: any) => (
+              <span class="abnormal-reason" title={text || undefined}>
+                {text || '-'}
+              </span>
+            )
+          },
+          {
+            dataIndex: 'updatedAt',
+            title: '更新时间',
+            width: 160,
+            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+          },
+          {
+            dataIndex: 'actions',
+            title: '操作',
+            width: 80,
+            customRender: ({ record }: any) => (
+              <a href={`/share/detail/${record.id}`} target="_blank" rel="noopener">
+                详情
+              </a>
+            )
+          }
+        ]
+      }
+    } as any)
+
+    // 组件别名（JSX 大写开头规范；useSearchTable 返回的 Table 为组件对象）
+    const TrendTable = trendTable.Table
+    const AbnormalTable = abnormalTable.Table
+
     return () => (
       <div class="share-health-page">
         {renderLatest()}
-        <Table />
+        <Segmented
+          value={activeTab.value}
+          onUpdate:value={(val: 'trend' | 'abnormal') => (activeTab.value = val)}
+          options={[
+            { label: '健康度趋势', value: 'trend' },
+            { label: '异常资源', value: 'abnormal' }
+          ]}
+          class="share-health-tabs"
+        />
+        {activeTab.value === 'trend' ? (
+          <TrendTable />
+        ) : (
+          <div class="share-health-abnormal-panel">
+            <div class="share-health-abnormal-toolbar">
+              <Segmented
+                value={abnormalType.value}
+                onUpdate:value={(val: AbnormalType) => {
+                  abnormalType.value = val
+                  abnormalTable.refresh()
+                }}
+                options={ABNORMAL_TYPE_OPTIONS}
+              />
+            </div>
+            <AbnormalTable />
+          </div>
+        )}
       </div>
     )
   }

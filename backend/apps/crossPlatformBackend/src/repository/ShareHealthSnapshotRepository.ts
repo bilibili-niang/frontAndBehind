@@ -22,9 +22,12 @@ export default class ShareHealthSnapshotRepository extends BaseRepository<ShareH
     return this.model.create({ statDate, metrics } as any) as unknown as Promise<ShareHealthSnapshot>
   }
 
-  /** 分页拉趋势（新 → 旧） */
-  async paginateDesc(current: number, size: number) {
-    return this.paginate({ current, size }, { order: [['statDate', 'DESC']] })
+  /** 分页拉趋势（新 → 旧；可按统计日期范围筛选） */
+  async paginateDesc(current: number, size: number, where: Record<string, any> = {}) {
+    return this.paginate(
+      { current, size },
+      { where: where as any, order: [['statDate', 'DESC']] }
+    )
   }
 
   /** 最新一条快照（无数据返回 null，管理端据此提示"尚未生成"） */

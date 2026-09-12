@@ -57,6 +57,10 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   host: process.env.DATABASE_HOST || '127.0.0.1',
   port: Number(process.env.DATABASE_PORT),
   logging: false,
+  // 读写时区对称（2026-09-12 方案A）：写入按 UTC 字面值（Sequelize 默认），
+  // 读取也按 UTC 解释 DATETIME 字面值——修复本机 (+8) 读 UTC 字面值显示差 8 小时的问题；
+  // 生产容器 (UTC) 行为不变。库内 DATETIME 字面值语义 = UTC，直查工具按 UTC 读
+  timezone: '+00:00',
   models: [
     User,
     Resume,

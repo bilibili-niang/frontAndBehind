@@ -12,12 +12,24 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { Op, literal } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareFileTreeRefreshEventKey } from '@/realtime/eventKey'
+
+export interface FileTreeRefreshInput {
+  /** 精确指定资源 ID 列表（优先于 scope） */
+  ids?: string[]
+  /** scope=stale：重刷探测时间早于 before 的旧树（仅活链），用于树逻辑升级后的存量修复 */
+  scope?: 'stale'
+  /** stale 模式的平台过滤（如 BAIDU），缺省全平台 */
+  platform?: string
+  /** stale 模式的探测时间阈值（YYYY-MM-DD，缺省 7 天前） */
+  before?: string
+}
 
 export interface FileTreeRefreshJobStart {
   /** 空 jobId = 没有可处理的条目，不会启动任务 */
@@ -71,8 +83,9 @@ interface FileTreeRefreshJobState {
   items: FileTreeRefreshItemResult[]
 }
 
-/** 单次条目上限（与链接检测一致，防超长任务挤占防风控节奏） */
+/** 单次条目上限：ids 模式与链接检测一致；stale 批刷放宽（异步串行 + 限频，后台跑） */
 const HARD_LIMIT = 50
+const STALE_HARD_LIMIT = 500
 /** 条目间隔防风控（与 ShareLinkCheckService.REQUEST_INTERVAL_MS 对齐） */
 const REQUEST_INTERVAL_MS = 800
 
@@ -80,18 +93,44 @@ export default class ShareFileTreeService {
   private shareRepo = new ShareRepository()
   private activeJob: FileTreeRefreshJobState | null = null
 
+  /** stale 目标解析：活链 + fileTree 非空 + probedAt 早于 before（可选平台过滤），旧树优先 */
+  private async resolveStaleRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
+    const rawBefore = (input.before || '').trim()
+    // 字符串比较可行：probedAt 存 ISO 字符串，'2026-09-07T..' < '2026-09-08'
+    const before = /^\d{4}-\d{2}-\d{2}$/.test(rawBefore)
+      ? rawBefore
+      : new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const rows = (await this.shareRepo.model.findAll({
+      where: {
+        deletedAt: null,
+        linkStatus: 1,
+        ...(input.platform ? { platform: String(input.platform).toUpperCase() } : {}),
+        [Op.and]: [
+          literal(`fileTree IS NOT NULL`),
+          literal(`JSON_UNQUOTE(JSON_EXTRACT(fileTree, '$.probedAt')) < '${before}'`),
+        ],
+      },
+      order: [[literal(`JSON_EXTRACT(fileTree, '$.probedAt')`), 'ASC']],
+      limit: STALE_HARD_LIMIT,
+    })) as any[]
+    return rows.map(r => r.get({ plain: true }) as any)
+  }
+
   /** 启动异步刷新任务：立即返回 jobId，逐条进度经 WS 推送（全局单任务，重复触发复用） */
-  async startJob(input: { ids: string[] }): Promise<FileTreeRefreshJobStart> {
+  async startJob(input: FileTreeRefreshInput): Promise<FileTreeRefreshJobStart> {
     if (this.activeJob?.status === 'running') {
       return { jobId: this.activeJob.jobId, total: this.activeJob.total, reused: true }
     }
 
-    const ids = (input.ids || []).filter(Boolean).slice(0, HARD_LIMIT)
-    // 空任务不启动：瞬时结束的 finished 事件会在前端订阅前发布（事件总线无重放），前端会收不到
-    if (ids.length === 0) {
-      return { jobId: '', total: 0, reused: false }
+    let rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>
+    if (!input.ids?.length && input.scope === 'stale') {
+      rows = await this.resolveStaleRows(input)
+    } else {
+      const ids = (input.ids || []).filter(Boolean).slice(0, HARD_LIMIT)
+      if (ids.length === 0) return { jobId: '', total: 0, reused: false }
+      rows = await this.shareRepo.findWhereIn(ids)
     }
-    const rows = await this.shareRepo.findWhereIn(ids)
+    // 空任务不启动：瞬时结束的 finished 事件会在前端订阅前发布（事件总线无重放），前端会收不到
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
     }
@@ -108,7 +147,7 @@ export default class ShareFileTreeService {
     }
     this.activeJob = job
 
-    logInfo(`[ShareFileTree] 任务启动 jobId=${job.jobId} 共 ${rows.length} 条`)
+    logInfo(`[ShareFileTree] 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'}）`)
     // 后台执行不阻塞响应；异常时兜底发布 finished，避免订阅方进度提示永久挂起
     void this.runJob(job, rows).catch(async (err: any) => {
       logError(`[ShareFileTree] 任务执行异常 jobId=${job.jobId}: ${err?.message || err}`)
