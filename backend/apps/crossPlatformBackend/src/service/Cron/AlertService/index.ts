@@ -104,7 +104,7 @@ export default class AlertService {
     }
 
     // 节流过滤
-    const state = await this.configRepo.getJson<Record<string, string>>(STATE_KEY, {})
+    const state = await this.configRepo.getJson<{ lastAlertAt?: Record<string, string> }>(STATE_KEY, {})
     const now = Date.now()
     const throttleMs = Math.max(1, config.throttleMinutes) * 60 * 1000
     const toSend = alerts.filter(a => {

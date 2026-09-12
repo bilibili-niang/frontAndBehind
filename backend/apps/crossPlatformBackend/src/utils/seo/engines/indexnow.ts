@@ -129,36 +129,3 @@ export async function pushToIndexNow(
     }
   }
 }
-
-/**
- * 验证 IndexNow key 文件是否可访问
- * 用于首次接入时检查 keyLocation 是否配置正确
- */
-export async function verifyIndexNowKey(keyLocation: string, timeoutMs = 10_000): Promise<boolean> {
-  if (!keyLocation) return false
-  try {
-    const res = await fetchWithTimeout(
-      keyLocation,
-      { method: 'GET', headers: { 'User-Agent': USER_AGENT } },
-      timeoutMs,
-    )
-    if (!res.ok) return false
-    const text = (await res.text()).trim()
-    return text.length > 0
-  } catch {
-    return false
-  }
-}
-
-/**
- * 生成 32 位 hex 形式的 IndexNow key
- */
-export function generateIndexNowKey(): string {
-  // 用 crypto.randomBytes 生成 16 字节 → 32 个 hex 字符
-  // 兼容 Node 18+ 全局 crypto
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}

@@ -74,7 +74,7 @@ function refillBucket(bucket: Bucket, config: BucketConfig): void {
  * 尝试立即获取一个令牌（不等待）
  * @returns true 表示成功，false 表示当前没有可用令牌
  */
-export function tryAcquire(engine: string): boolean {
+function tryAcquire(engine: string): boolean {
   const config = ENGINE_CONFIGS[engine]
   if (!config) {
     throw new Error(`[rateLimiter] unknown engine: ${engine}`)
@@ -134,12 +134,4 @@ export function acquireSlot(engine: string): Promise<void> {
     next.catch(() => undefined),
   )
   return next
-}
-
-/**
- * 重置所有桶（测试用）
- */
-export function resetLimiter(): void {
-  buckets.clear()
-  waitQueues.clear()
 }

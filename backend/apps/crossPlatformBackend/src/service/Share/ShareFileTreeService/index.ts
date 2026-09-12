@@ -100,17 +100,11 @@ export default class ShareFileTreeService {
     const before = /^\d{4}-\d{2}-\d{2}$/.test(rawBefore)
       ? rawBefore
       : new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10)
-    const rows = (await this.shareRepo.model.findAll({
-      where: {
-        linkStatus: 1,
-        ...(input.platform ? { platform: String(input.platform).toUpperCase() } : {}),
-        // Sequelize JSON 路径查询：probedAt < before（before 为 ISO 字符串，字典序=时间序）。
-        // 比较已隐含 fileTree 非 NULL（SQL NULL 行 JSON 路径比较不命中），无需再判 fileTree IS NOT NULL
-        'fileTree.probedAt': { [Op.lt]: before },
-      },
-      order: [['fileTree.probedAt', 'ASC']],
-      limit: STALE_HARD_LIMIT,
-    })) as any[]
+    const rows = (await this.shareRepo.findStaleTreeRows(
+      before,
+      input.platform ? String(input.platform).toUpperCase() : undefined,
+      STALE_HARD_LIMIT
+    )) as any[]
     return rows.map(r => r.get({ plain: true }) as any)
   }
 

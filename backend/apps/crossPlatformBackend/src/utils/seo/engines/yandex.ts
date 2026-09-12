@@ -150,36 +150,3 @@ export async function pushToYandex(
     ...(errors.length > 0 ? { errors } : {}),
   }
 }
-
-/**
- * 查询 Yandex 队列配额（GET recrawl/queue）
- */
-export async function getYandexQuota(
-  oauthToken: string,
-  userId: string,
-  hostId: string,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<{ dailyQuota?: number; raw?: unknown }> {
-  const endpoint = YANDEX_ENDPOINT_TEMPLATE.replace('{userId}', encodeURIComponent(userId)).replace(
-    '{hostId}',
-    encodeURIComponent(hostId),
-  )
-  try {
-    const res = await fetchWithTimeout(
-      endpoint,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: `OAuth ${oauthToken}`,
-          'User-Agent': USER_AGENT,
-        },
-      },
-      timeoutMs,
-    )
-    if (!res.ok) return {}
-    const data = (await res.json()) as { daily_quota?: number }
-    return { dailyQuota: data?.daily_quota, raw: data }
-  } catch {
-    return {}
-  }
-}
