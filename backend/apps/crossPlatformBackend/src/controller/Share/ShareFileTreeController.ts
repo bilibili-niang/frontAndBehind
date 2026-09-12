@@ -1,0 +1,68 @@
+/**
+ * Share 文件树刷新 Controller
+ *
+ * POST /share/file-tree/refresh — 管理端手动触发网盘分享文件树重新探测（异步任务）
+ * 探测结果只写回 share.fileTree 列（不触碰 linkStatus 等健康字段）
+ * 立即返回 jobId；逐条进度经 /ws/realtime 推送：
+ *   share:file-tree-refresh:{jobId}:progress — 每条刷新完成
+ *   share:file-tree-refresh:{jobId}:finished — 任务结束，负载为完整汇总
+ * 订阅需 share:manage 权限（见 main.ts authorizeSubscription）
+ */
+
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
+import { Context } from 'koa'
+import { ctxBody, ResponseCode } from '@/utils'
+import { commonResponse } from '@/controller/common'
+import { jwtMust } from '@/middleware'
+import { roleMust } from '@/middleware/permission'
+import { getErrorMessage } from '@/types/controller'
+import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
+
+/** 触发文件树刷新请求 Body */
+export const TriggerFileTreeRefreshReq = z.object({
+  ids: z.array(z.string()).min(1).max(50).describe('资源 ID 列表（单条复刷传 1 个，上限 50）')
+})
+
+class ShareFileTreeController {
+  @routeConfig({
+    method: 'post',
+    path: '/share/file-tree/refresh',
+    summary: '手动触发网盘分享文件树重新探测（异步任务，进度经 WS 推送；只更新 fileTree 列）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(TriggerFileTreeRefreshReq)
+  @responses(commonResponse({
+    data: z.object({
+      jobId: z.string().describe('刷新任务 ID（空字符串 = 没有待处理条目）'),
+      total: z.number().int().describe('本次刷新条数'),
+      reused: z.boolean().describe('是否复用了正在运行的任务')
+    })
+  }))
+  async trigger(ctx: Context) {
+    try {
+      const data = ctx.parsed?.body as any
+      const start = await shareFileTreeService.startJob({ ids: data.ids })
+      const msg = start.reused
+        ? '已有文件树刷新任务进行中，已复用该任务'
+        : start.jobId
+          ? `已开始刷新 ${start.total} 条文件树`
+          : '没有可刷新的资源'
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg,
+        data: start
+      })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({
+        success: false,
+        code: ResponseCode.INTERNAL_ERROR,
+        msg: getErrorMessage(e) || '文件树刷新失败',
+        data: null
+      })
+    }
+  }
+}
+
+export { ShareFileTreeController }
