@@ -11,14 +11,12 @@
  * （share:file-tree-refresh:{jobId}:progress / :finished），全局单任务防挤占。
  */
 
-import { randomUUID } from 'node:crypto'
-import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
-import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareFileTreeRefreshEventKey } from '@/realtime/eventKey'
+import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
 
 export interface FileTreeRefreshInput {
   /** 精确指定资源 ID 列表（优先于 scope） */
@@ -72,14 +70,10 @@ export interface FileTreeRefreshSummary {
   items: FileTreeRefreshItemResult[]
 }
 
-interface FileTreeRefreshJobState {
-  jobId: string
-  total: number
-  done: number
+interface FileTreeRefreshJobState extends JobState {
   updated: number
   unchanged: number
   failed: number
-  status: 'running' | 'finished'
   items: FileTreeRefreshItemResult[]
 }
 
@@ -89,9 +83,20 @@ const STALE_HARD_LIMIT = 500
 /** 条目间隔防风控（与 ShareLinkCheckService.REQUEST_INTERVAL_MS 对齐） */
 const REQUEST_INTERVAL_MS = 800
 
-export default class ShareFileTreeService {
+export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefreshJobState> {
   private shareRepo = new ShareRepository()
-  private activeJob: FileTreeRefreshJobState | null = null
+
+  protected readonly logTag = '[ShareFileTree]'
+  protected readonly eventKey = createShareFileTreeRefreshEventKey
+  protected readonly intervalMs = REQUEST_INTERVAL_MS
+
+  protected initState(total: number): Omit<FileTreeRefreshJobState, 'jobId' | 'status'> {
+    return { total, done: 0, updated: 0, unchanged: 0, failed: 0, items: [] }
+  }
+
+  protected finishedPayload(state: FileTreeRefreshJobState): Record<string, unknown> {
+    return { total: state.items.length, updated: state.updated, unchanged: state.unchanged, failed: state.failed, items: state.items }
+  }
 
   /** stale 目标解析：活链 + fileTree 非空 + probedAt 早于 before（可选平台过滤），旧树优先 */
   private async resolveStaleRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
@@ -110,9 +115,7 @@ export default class ShareFileTreeService {
 
   /** 启动异步刷新任务：立即返回 jobId，逐条进度经 WS 推送（全局单任务，重复触发复用） */
   async startJob(input: FileTreeRefreshInput): Promise<FileTreeRefreshJobStart> {
-    if (this.activeJob?.status === 'running') {
-      return { jobId: this.activeJob.jobId, total: this.activeJob.total, reused: true }
-    }
+    if (this.isRunning()) return this.onConflictRunning() as FileTreeRefreshJobStart
 
     let rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>
     if (!input.ids?.length && input.scope === 'stale') {
@@ -127,34 +130,10 @@ export default class ShareFileTreeService {
       return { jobId: '', total: 0, reused: false }
     }
 
-    const job: FileTreeRefreshJobState = {
-      jobId: randomUUID(),
-      total: rows.length,
-      done: 0,
-      updated: 0,
-      unchanged: 0,
-      failed: 0,
-      status: 'running',
-      items: []
-    }
-    this.activeJob = job
+    const job = this.startLocked(rows.length)
 
-    logInfo(`[ShareFileTree] 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'}）`)
-    // 后台执行不阻塞响应；异常时兜底发布 finished，避免订阅方进度提示永久挂起
-    void this.runJob(job, rows).catch(async (err: any) => {
-      logError(`[ShareFileTree] 任务执行异常 jobId=${job.jobId}: ${err?.message || err}`)
-      job.status = 'finished'
-      await realtimeEventBus.publish({
-        key: createShareFileTreeRefreshEventKey(job.jobId, 'finished'),
-        data: {
-          total: job.items.length,
-          updated: job.updated,
-          unchanged: job.unchanged,
-          failed: job.failed,
-          items: job.items
-        }
-      }).catch(() => {})
-    })
+    logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'}）`)
+    this.guard(job, () => this.runJob(job, rows))
 
     return { jobId: job.jobId, total: job.total, reused: false }
   }
@@ -209,37 +188,21 @@ export default class ShareFileTreeService {
         `[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} ` +
         `updated=${item.updated} fileCount=${item.fileCount ?? '-'} truncated=${item.truncated}`
       )
-      await realtimeEventBus.publish({
-        key: createShareFileTreeRefreshEventKey(job.jobId, 'progress'),
-        data: {
-          jobId: job.jobId,
-          current: job.done,
-          total: job.total,
-          item,
-          summary: { updated: job.updated, unchanged: job.unchanged, failed: job.failed }
-        } as FileTreeRefreshProgressPayload
+      await this.publishProgress(job, {
+        jobId: job.jobId,
+        current: job.done,
+        total: job.total,
+        item,
+        summary: { updated: job.updated, unchanged: job.unchanged, failed: job.failed }
       })
 
-      if (index < rows.length - 1) {
-        await new Promise(r => setTimeout(r, REQUEST_INTERVAL_MS))
-      }
+      if (index < rows.length - 1) await this.sleep()
     }
 
-    job.status = 'finished'
-    const summary: FileTreeRefreshSummary = {
-      total: job.items.length,
-      updated: job.updated,
-      unchanged: job.unchanged,
-      failed: job.failed,
-      items: job.items
-    }
     logInfo(
-      `[ShareFileTree] 任务完成 jobId=${job.jobId} 共 ${summary.total} 条（更新 ${summary.updated} / 无树 ${summary.unchanged} / 失败 ${summary.failed}）`
+      `${this.logTag} 任务完成 jobId=${job.jobId} 共 ${job.items.length} 条（更新 ${job.updated} / 无树 ${job.unchanged} / 失败 ${job.failed}）`
     )
-    await realtimeEventBus.publish({
-      key: createShareFileTreeRefreshEventKey(job.jobId, 'finished'),
-      data: summary
-    })
+    await this.publishFinished(job)
   }
 }
 
