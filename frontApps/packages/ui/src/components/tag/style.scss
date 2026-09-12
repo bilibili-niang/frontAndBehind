@@ -10,6 +10,13 @@
 .#{$prefix}-tag-close-icon {
   margin-left: 8px;
 }
+// 小号 Tag（size="small"）：双类选择器压过上方默认尺寸规则，不依赖加载顺序
+.#{$prefix}-tag.#{$prefix}-tag-sm {
+  height: 22px;
+  line-height: 20px;
+  padding: 0 calc(var(--spacing) * 1.75);
+  font-size: 12px;
+}
 
 // 中性灰仅作用于"无 color prop"的 Tag。
 // 带 color 的 Tag，fork 会追加 .ice-tag-<preset> / .ice-tag-has-color 类；

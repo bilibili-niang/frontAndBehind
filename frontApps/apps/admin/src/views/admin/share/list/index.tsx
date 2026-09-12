@@ -675,7 +675,7 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = PLATFORM_TAG_LABEL[text as string]
-              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : text || '-'
+              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text || '-'
             }
           },
           {
@@ -694,7 +694,7 @@ export default defineComponent({
                   </span>
                 )
               }
-              return <Tag color={status.color}>{status.label}</Tag>
+              return <Tag color={status.color} size="small">{status.label}</Tag>
             }
           },
           {
@@ -708,7 +708,7 @@ export default defineComponent({
               return (
                 <span>
                   {typeTags.map((t: any) => (
-                    <Tag key={t.id} color="blue">{t.name}</Tag>
+                    <Tag key={t.id} color="blue" size="small">{t.name}</Tag>
                   ))}
                 </span>
               )
@@ -720,7 +720,7 @@ export default defineComponent({
             width: 80,
             customRender: ({ text }: any) => {
               const conf = SOURCE_TYPE_TAG_LABEL[text] || { label: text || '-', color: 'default' }
-              return <Tag color={conf.color}>{conf.label}</Tag>
+              return <Tag color={conf.color} size="small">{conf.label}</Tag>
             }
           },
           { dataIndex: 'viewCount', title: '浏览', width: 80 },
@@ -730,7 +730,7 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = SHARE_STATUS_TAG_LABEL[text as number]
-              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
+              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
             }
           },
           {
@@ -739,7 +739,7 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = LINK_STATUS_TAG_LABEL[text as number]
-              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
+              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
             }
           },
           {
