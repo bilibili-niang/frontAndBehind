@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|--------|
 | `AGENTS.md` | 所有项目规则、命令、规范、约束 | **每次任务前** |
 | `README.md` | 项目愿景、技术栈、路线图 | 需要背景时 |
-| `skills/INDEX.md` | 35 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） + 29 个 BMAD 方法论 skill（`.claude/skills/bmad-*`） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行；BMAD 入口 `bmad-help` |
+| `skills/INDEX.md` | 36 个项目 skill 总目录（含 `skills/ace-taffy/` 永雏塔菲人格 skill） + 29 个 BMAD 方法论 skill（`.claude/skills/bmad-*`） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行；BMAD 入口 `bmad-help`；**多会话并行先看 AGENTS.md §3 公告板铁律** |
 | `.docs/09-07/攒点工具品牌规范.md` | **项目品牌（2026-09-07 锁定）**：中文站名 `攒点工具` / 英文代号 `zandian` / 域名 `fight4beauty.com`（崩坏 3 slogan 致敬）/ 子域 `zandian.fight4beauty.com`（用户手动加）/ 包前缀**保持 `@pkg/*` 不变** | 改 admin 前后端、品牌文案、路由、CORS 白名单前必查 |
 
 ✅ BMAD-METHOD v6.12.0 已装（2026-09-07）：29 个 skill 落在 `.claude/skills/bmad-*`，工作目录在 `_bmad/`，文档输出在 `_bmad-output/`。触发入口 `bmad-help`；与本项目 `skills/` 开发规范 skill 并存，互不替代。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。

@@ -26,7 +26,6 @@ export { default as TimePicker } from './components/timePicker'
 export type { TimePickerProps } from './components/timePicker'
 export { default as ThemeSwitch } from './components/themeSwitch'
 export { default as Switch } from './components/switch'
-export {
 export { default as Empty } from './components/empty'
 export { default as EmptyImage } from './components/empty/Image'
 export { default as Tabs, TabPane } from './components/tabs'
