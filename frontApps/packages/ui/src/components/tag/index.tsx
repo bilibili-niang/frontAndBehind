@@ -8,11 +8,16 @@ export default defineComponent({
     effect: {
       type: String as () => 'default' | 'liquid-glass' | undefined,
       default: 'liquid-glass'
+    },
+    size: {
+      type: String as () => 'default' | 'small',
+      default: 'default'
     }
   },
   setup(props, { attrs, slots }: { attrs: Record<string, unknown>; slots: Slots }) {
     const className = attrs?.class as any
     const effectClass = props.effect === 'liquid-glass' ? 'ui-liquid-glass-surface' : null
-    return () => <AntTag {...attrs} class={[className, effectClass]} v-slots={slots} />
+    const sizeClass = props.size === 'small' ? 'ice-tag-sm' : null
+    return () => <AntTag {...attrs} class={[className, sizeClass, effectClass]} v-slots={slots} />
   }
 })
