@@ -17,7 +17,7 @@
 
     <article v-else class="share-public__card">
       <header class="share-public__head">
-        <span class="share-public__platform">{{ data.platform }}</span>
+        <span class="share-public__platform">{{ platformLabel }}</span>
         <h1 class="share-public__title">{{ data.title }}</h1>
         <div v-if="data.linkStatus !== undefined && data.linkStatus !== LINK_STATUS.UNCHECKED" class="share-public__link-status">
           <span
@@ -60,10 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import request from '@/api/request'
-import { LINK_STATUS } from '@/constants/share'
+import { LINK_STATUS, PLATFORM_LABELS } from '@pkg/config'
 
 interface SharePublicData {
   id: string
@@ -91,6 +91,7 @@ const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
 const route = useRoute()
 const router = useRouter()
 const data = ref<SharePublicData>({} as SharePublicData)
+const platformLabel = computed(() => PLATFORM_LABELS[data.value?.platform] || data.value?.platform || '')
 const loading = ref(true)
 const errorMsg = ref('')
 

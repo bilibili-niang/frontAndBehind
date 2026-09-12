@@ -58,6 +58,16 @@ router.addRoute({
   }
 })
 
+// 兜底:未匹配路由直接渲染 404 组件。core 自带的同名匿名兜底会先注册并
+// 抢占同分值路由,这里先移除它再挂独立实现的兜底页(redirect 到 /404 会
+// 重挂载组件,其 showLoading 永不翻转,卡在「页面正在加载中」)
+router.removeRoute('CoreNotFound')
+router.addRoute({
+  path: '/:pathMatch(.*)*',
+  name: 'NotFound',
+  component: () => import('@/views/error/404')
+})
+
 // 注册 Share 详情路由（需要 :id 动态参数，添加到 root 路由下）
 router.addRoute('root', {
   path: 'share/detail/:id',
