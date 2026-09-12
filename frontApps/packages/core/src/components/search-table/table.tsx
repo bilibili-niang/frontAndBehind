@@ -43,19 +43,16 @@ export default defineComponent({
     })
     const resize = () => {
       const width = containerRef.value!.offsetWidth
+      // 可用高度取外层宿主分配的高度：表体限高后表格总高 ≤ 宿主高度，
+      // 滚动只发生在 antd 表体内部（scroll.y），避免多层嵌套滚动条
       const host = containerRef.value?.parentElement
       const height = host?.clientHeight ?? containerRef.value!.offsetHeight
-      // 检测 st-body 是否有滚动条：
-      //   - 有滚动条 → 启用 sticky，heightRef 反映可用高度
-      //   - 无滚动条 → 禁用 sticky，heightRef = 0（避免 thead 被偏移）
-      const hasScroll = host ? (host.scrollHeight > host.clientHeight + 1) : false
       const header = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-header`) as HTMLElement
       const summary = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-summary`) as HTMLElement
       widthRef.value = width
-      stickyEnabled.value = hasScroll
-      heightRef.value = hasScroll
-        ? height - (header?.offsetHeight ?? 0) - (summary?.offsetHeight ?? 0) - 24
-        : 0
+      // 有实际可用空间即启用表体内滚；页面级滚动吸附（sticky）另行判断容器是否存在
+      stickyEnabled.value = height > 120
+      heightRef.value = height - (header?.offsetHeight ?? 0) - (summary?.offsetHeight ?? 0) - 24
     }
 
     const tableDefaultSortKeys = ['sort', 'createTime', 'updateTime']
@@ -91,15 +88,20 @@ export default defineComponent({
       // 仅在 st-body 真正有滚动空间（数据足够多）时启用 sticky，
       // 否则 antd 会给 thead 加 position: sticky; top: Xpx，
       // 但无滚动容器时 thead 会被永久偏移到 X 像素位置。
-      const stickyProp = stickyEnabled.value
-        ? {
-            getContainer: () =>
-              (document.querySelector('.ice-basic-layout__router-view-content') as HTMLElement) ||
-              containerRef.value!,
-            offsetHeader: (props.tableStickyTop ?? 0) + 8,
-            offsetScroll: 4
-          }
-        : false
+      // 另外吸附容器必须真实存在：scroll.y 模式下表头本来就固定在表格顶部，
+      // 若 getContainer 回退到一个不滚动的节点，fixed 表头克隆会悬停残影
+      //（admin 新布局无 .ice-basic-layout__router-view-content 时曾出现）。
+      const stickyContainer = document.querySelector(
+        '.ice-basic-layout__router-view-content'
+      ) as HTMLElement | null
+      const stickyProp =
+        stickyEnabled.value && stickyContainer
+          ? {
+              getContainer: () => stickyContainer,
+              offsetHeader: (props.tableStickyTop ?? 0) + 8,
+              offsetScroll: 4
+            }
+          : false
       return (
         <div class="st-table-area" ref={containerRef} data-sticky-top={heightRef.value}>
           <div class="st-table-inner">

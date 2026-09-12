@@ -1,4 +1,35 @@
 .admin-share-list {
+  // 页面级布局：SearchTable 填满内容区高度，表格区内部滚动（筛选表单/分页常驻），
+  // 筛选表单折行（窄屏多一行）不再把整页高度撑走
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .st-container {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+
+  .st-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  // 外层 area 只作布局容器（高度差 ≤4px 不产生滚动条）；
+  // 真正的滚动交给内层组件 area 兜底与 antd 表体自身（scroll.y）
+  .st-table-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: hidden;
+  }
+
+  .st-table-area .st-table-area {
+    overflow-y: auto;
+  }
+
   .st-filter-item {
     min-width: 150px;
   }
