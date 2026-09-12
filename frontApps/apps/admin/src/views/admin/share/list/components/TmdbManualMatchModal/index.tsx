@@ -1,36 +1,39 @@
 /**
- * TmdbManualMatchModal - 手动匹配影视信息弹窗组件（2026-09-09 泛化多来源）
+ * TmdbManualMatchModal - 手动匹配影视信息弹窗组件
  *
- * 功能：按来源（TMDB / Bangumi）搜索影视条目，选择结果绑定到 Share 资源
- * 交互：切换来源 → 搜索 → 选择 → 绑定/解绑
+ * 2026-09-09 泛化多来源（TMDB / AniList / Bangumi）
+ * 2026-09-12 改版：
+ *   1. 搜索不再指定来源/类型——点击搜索全平台并行（meta-search-all），来源以 Tag 区分，
+ *      有结果的来源 Tag 右上角红点，点击 Tag 切换查看该来源结果；
+ *   2. 新增「自定义信息」模式——管理员手工填写元数据直接绑定（meta-custom-bind，source=custom），
+ *      不依赖外部平台搜索结果。
+ * 复用说明：本弹窗被 ShareResourceActions（C 端详情页等）与后台列表操作列共同复用，
+ * 改动只在弹窗内部，宿主无感知。
  */
 
 import { defineComponent, ref, computed } from 'vue'
-import { Button, Input, Select, Tag, message } from '@pkg/ui'
-import { tmdbImageUrl } from '@pkg/utils'
+import { Badge, Button, Input, InputNumber, message, Segmented, Tag } from '@pkg/ui'
 import {
-  adminTmdbSearch,
+  adminTmdbSearchAll,
+  adminTmdbCustomBind,
   adminTmdbManualBind,
   adminTmdbUnbind,
+  type MetaSearchAllResult,
+  type SearchableMetaSource,
   type TmdbSearchItem,
-  type TmdbMetaSource,
   type ShareItem
 } from '@/api/share'
+import MetaResultList from './components/MetaResultList'
 import './index.scss'
 
-/** 来源切换选项（bangumi 忽略 movie/tv 类型筛选；anilist 类型映射 format 过滤） */
-const SOURCE_OPTIONS = [
+/** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索） */
+const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = [
   { label: 'TMDB', value: 'tmdb' },
   { label: 'AniList', value: 'anilist' },
   { label: 'Bangumi', value: 'bangumi' }
 ]
 
-/** 各来源搜索框提示文案 */
-const SOURCE_PLACEHOLDERS: Record<TmdbMetaSource, string> = {
-  tmdb: '请输入关键词',
-  anilist: '罗马字/英文/日文名',
-  bangumi: '动画/真人剧名称（中/日文均可）'
-}
+type MatchMode = 'search' | 'custom'
 
 export default defineComponent({
   name: 'TmdbManualMatchModal',
@@ -39,28 +42,30 @@ export default defineComponent({
   },
   emits: ['success', 'close'],
   setup(props, { emit }) {
-    const searchQuery = ref(props.share.title || '')
-    const searchSource = ref<TmdbMetaSource>('tmdb')
-    const searchType = ref<'movie' | 'tv'>('movie')
-    const searchResults = ref<TmdbSearchItem[]>([])
-    const searching = ref(false)
-    const selectedResult = ref<TmdbSearchItem | null>(null)
-    const binding = ref(false)
+    const mode = ref<MatchMode>('search')
 
-    // 当前绑定状态
+    // ---- 当前绑定状态 ----
     const currentBind = computed(() => props.share.tmdbMeta)
     const isManualMatch = computed(() => props.share.tmdbMeta?.manualMatched)
     const currentSourceLabel = computed(() => {
       const source = props.share.tmdbMeta?.source
-      return source === 'bangumi' ? 'Bangumi' : source === 'anilist' ? 'AniList' : 'TMDB'
+      if (source === 'bangumi') return 'Bangumi'
+      if (source === 'anilist') return 'AniList'
+      if (source === 'custom') return '自定义'
+      return 'TMDB'
     })
 
-    // 结果唯一键：来源 + 平台 ID（跨来源防 ID 撞选）
-    const resultKeyOf = (item: TmdbSearchItem) => `${item.source}:${item.externalId}`
-    const isSelected = (item: TmdbSearchItem) =>
-      !!selectedResult.value && resultKeyOf(selectedResult.value) === resultKeyOf(item)
+    // ---- 搜索模式：全平台并行搜索 ----
+    const searchQuery = ref(props.share.title || '')
+    const searching = ref(false)
+    const allResult = ref<MetaSearchAllResult | null>(null)
+    const activeSource = ref<SearchableMetaSource>('tmdb')
+    const selectedResult = ref<TmdbSearchItem | null>(null)
+    const binding = ref(false)
 
-    // 搜索影视条目
+    const hasResultOf = (source: SearchableMetaSource) =>
+      !!allResult.value?.sources[source]?.results.length
+
     const handleSearch = async () => {
       if (!searchQuery.value.trim()) {
         message.warning('请输入搜索关键词')
@@ -69,15 +74,14 @@ export default defineComponent({
       searching.value = true
       selectedResult.value = null
       try {
-        const res = await adminTmdbSearch({
-          query: searchQuery.value.trim(),
-          type: searchType.value,
-          source: searchSource.value
-        })
+        const res = await adminTmdbSearchAll({ query: searchQuery.value.trim() })
         if (res?.isSuccess()) {
-          searchResults.value = res.getData()?.results || []
-          if (!searchResults.value.length) {
-            message.info('未找到匹配结果')
+          allResult.value = res.getData() ?? null
+          // 自动切到第一个有结果的来源（顺序 TMDB → AniList → Bangumi）
+          const firstHit = SOURCE_OPTIONS.find(opt => hasResultOf(opt.value))
+          activeSource.value = firstHit?.value ?? 'tmdb'
+          if (allResult.value && !firstHit) {
+            message.info('全部平台均未找到匹配结果')
           }
         }
       } catch {
@@ -87,19 +91,17 @@ export default defineComponent({
       }
     }
 
-    // 切换来源：清空结果与选中（不同来源结果不可比）
-    const handleSourceChange = (val: TmdbMetaSource) => {
-      searchSource.value = val
-      searchResults.value = []
+    // 切换查看来源：清空选中（不同来源结果不可比）
+    const handleSourceTagClick = (source: SearchableMetaSource) => {
+      activeSource.value = source
       selectedResult.value = null
     }
 
-    // 选择结果
     const handleSelect = (item: TmdbSearchItem) => {
       selectedResult.value = item
     }
 
-    // 确认绑定
+    // 确认绑定搜索选中项
     const handleBind = async () => {
       if (!selectedResult.value) {
         message.warning('请先选择一个结果')
@@ -125,7 +127,73 @@ export default defineComponent({
       }
     }
 
-    // 解除绑定
+    // ---- 自定义模式：手工填写元数据直接绑定 ----
+    const customForm = ref({
+      title: props.share.title || '',
+      mediaType: 'movie' as 'movie' | 'tv',
+      originalTitle: '',
+      year: null as number | null,
+      posterUrl: '',
+      voteAverage: null as number | null,
+      genres: '',
+      overview: ''
+    })
+    const customBinding = ref(false)
+
+    const validateCustom = (): string | null => {
+      if (!customForm.value.title.trim()) return '请填写影片标题'
+      if (
+        customForm.value.posterUrl.trim() &&
+        !/^https?:\/\//i.test(customForm.value.posterUrl.trim())
+      ) {
+        return '海报地址必须为 http(s) 开头的完整 URL'
+      }
+      if (customForm.value.year != null && !Number.isInteger(Number(customForm.value.year))) {
+        return '年份必须为整数'
+      }
+      if (customForm.value.voteAverage != null) {
+        const v = Number(customForm.value.voteAverage)
+        if (Number.isNaN(v) || v < 0 || v > 10) return '评分范围为 0-10'
+      }
+      return null
+    }
+
+    const handleCustomBind = async () => {
+      const error = validateCustom()
+      if (error) {
+        message.warning(error)
+        return
+      }
+      customBinding.value = true
+      try {
+        const res = await adminTmdbCustomBind({
+          shareId: props.share.id,
+          title: customForm.value.title.trim(),
+          mediaType: customForm.value.mediaType,
+          originalTitle: customForm.value.originalTitle.trim() || null,
+          year: customForm.value.year != null ? Number(customForm.value.year) : null,
+          posterPath: customForm.value.posterUrl.trim() || null,
+          overview: customForm.value.overview.trim() || null,
+          voteAverage:
+            customForm.value.voteAverage != null ? Number(customForm.value.voteAverage) : null,
+          genres: customForm.value.genres
+            .split(/[,，、]/)
+            .map(s => s.trim())
+            .filter(Boolean)
+        })
+        if (res?.isSuccess()) {
+          message.success('自定义匹配成功')
+          emit('success')
+          emit('close')
+        }
+      } catch {
+        message.error('自定义匹配失败')
+      } finally {
+        customBinding.value = false
+      }
+    }
+
+    // ---- 解除绑定 ----
     const handleUnbind = async () => {
       try {
         const res = await adminTmdbUnbind({ shareId: props.share.id })
@@ -159,107 +227,184 @@ export default defineComponent({
               {currentBind.value.title} ({currentBind.value.year || '未知年份'})
             </span>
             {isManualMatch.value && (
-              <Button size="small" danger onClick={handleUnbind}>解除绑定</Button>
+              <Button size="small" danger onClick={handleUnbind}>
+                解除绑定
+              </Button>
             )}
           </div>
         )}
 
-        {/* 搜索区域 */}
-        <div class="tmdb-manual-match-modal__search">
-          <Select
-            value={searchSource.value}
-            onUpdate:value={handleSourceChange}
-            options={SOURCE_OPTIONS}
-            style={{ width: 110 }}
+        {/* 模式切换：搜索匹配 / 自定义信息 */}
+        <div class="tmdb-manual-match-modal__mode">
+          <Segmented
+            value={mode.value}
+            onUpdate:value={(val: MatchMode) => (mode.value = val)}
+            options={[
+              { label: '搜索匹配', value: 'search' },
+              { label: '自定义信息', value: 'custom' }
+            ]}
           />
-          <Input
-            value={searchQuery.value}
-            onUpdate:value={(val: string) => (searchQuery.value = val)}
-            placeholder={SOURCE_PLACEHOLDERS[searchSource.value]}
-            onPressEnter={handleSearch}
-          />
-          {searchSource.value !== 'bangumi' && (
-            <Select
-              value={searchType.value}
-              onUpdate:value={(val: 'movie' | 'tv') => (searchType.value = val)}
-              options={[
-                { label: '电影', value: 'movie' },
-                { label: '剧集', value: 'tv' }
-              ]}
-              style={{ width: 100 }}
-            />
-          )}
-          <Button type="primary" loading={searching.value} onClick={handleSearch}>
-            搜索
-          </Button>
         </div>
 
-        {/* 搜索结果列表 */}
-        <div class="tmdb-manual-match-modal__results">
-          {searchResults.value.map(item => (
-            <div
-              key={resultKeyOf(item)}
-              class={{
-                'result-item': true,
-                'result-item--selected': isSelected(item)
-              }}
-              onClick={() => handleSelect(item)}
-            >
-              <div class="result-item__poster">
-                {item.posterPath ? (
-                  <img
-                    src={tmdbImageUrl(item.posterPath, 'w200') || undefined}
-                    alt={item.title}
-                  />
-                ) : (
-                  <div class="result-item__poster-empty">暂无海报</div>
-                )}
+        {mode.value === 'search' ? (
+          <>
+            {/* 搜索区域：一次搜全部平台，来源以 Tag 区分 */}
+            <div class="tmdb-manual-match-modal__search">
+              <Input
+                value={searchQuery.value}
+                onUpdate:value={(val: string) => (searchQuery.value = val)}
+                placeholder="输入影视名称，全平台同时搜索"
+                onPressEnter={handleSearch}
+              />
+              <Button type="primary" loading={searching.value} onClick={handleSearch}>
+                搜索
+              </Button>
+            </div>
+
+            {/* 来源 Tag 行：有结果的来源展示红点，点击切换查看 */}
+            {allResult.value && (
+              <div class="tmdb-manual-match-modal__source-tags">
+                {SOURCE_OPTIONS.map(opt => {
+                  const outcome = allResult.value?.sources[opt.value]
+                  const failed = outcome && !outcome.ok
+                  return (
+                    <Badge
+                      key={opt.value}
+                      dot={hasResultOf(opt.value)}
+                      offset={[-4, 0]}
+                      class="tmdb-manual-match-modal__source-badge"
+                    >
+                      <Tag
+                        color={activeSource.value === opt.value ? 'processing' : 'default'}
+                        style={{ cursor: 'pointer' }}
+                        title={failed ? outcome!.error || '该来源搜索失败' : undefined}
+                        onClick={() => handleSourceTagClick(opt.value)}
+                      >
+                        {opt.label}
+                        {failed ? '（失败）' : ''}
+                      </Tag>
+                    </Badge>
+                  )
+                })}
               </div>
-              <div class="result-item__info">
-                <div class="result-item__title">
-                  {item.title}
-                  {item.year && <span class="result-item__year">({item.year})</span>}
-                  {item.voteAverage && (
-                    <span class="result-item__rating">⭐ {item.voteAverage.toFixed(1)}</span>
-                  )}
-                </div>
-                {item.originalTitle && (
-                  <div class="result-item__original">{item.originalTitle}</div>
-                )}
-                {item.genres.length > 0 && (
-                  <div class="result-item__genres">
-                    {item.genres.map(g => <Tag key={g}>{g}</Tag>)}
-                  </div>
-                )}
-                {item.overview && (
-                  <div class="result-item__overview">{item.overview.slice(0, 100)}...</div>
-                )}
-                <Button
-                  size="small"
-                  type={isSelected(item) ? 'primary' : 'default'}
-                  onClick={(e: MouseEvent) => {
-                    e.stopPropagation()
-                    handleSelect(item)
-                  }}
-                >
-                  {isSelected(item) ? '已选择' : '选择此项'}
-                </Button>
+            )}
+
+            {/* 搜索结果列表（当前来源） */}
+            <MetaResultList
+              results={allResult.value?.sources[activeSource.value]?.results ?? []}
+              selected={selectedResult.value}
+              loading={searching.value}
+              error={allResult.value?.sources[activeSource.value]?.error ?? null}
+              onSelect={handleSelect}
+            />
+          </>
+        ) : (
+          /* 自定义信息表单 */
+          <div class="tmdb-manual-match-modal__custom-form">
+            <div class="form-row">
+              <label class="form-row__label">影片标题 *</label>
+              <Input
+                value={customForm.value.title}
+                onUpdate:value={(val: string) => (customForm.value.title = val)}
+                placeholder="必填，展示给用户的中文名称"
+              />
+            </div>
+            <div class="form-row">
+              <label class="form-row__label">类型</label>
+              <Segmented
+                value={customForm.value.mediaType}
+                onUpdate:value={(val: 'movie' | 'tv') => (customForm.value.mediaType = val)}
+                options={[
+                  { label: '电影', value: 'movie' },
+                  { label: '剧集', value: 'tv' }
+                ]}
+              />
+            </div>
+            <div class="form-row">
+              <label class="form-row__label">原名</label>
+              <Input
+                value={customForm.value.originalTitle}
+                onUpdate:value={(val: string) => (customForm.value.originalTitle = val)}
+                placeholder="选填，外文原名/日文名"
+              />
+            </div>
+            <div class="form-row form-row--inline">
+              <div class="form-field">
+                <label class="form-row__label">年份</label>
+                <InputNumber
+                  value={customForm.value.year}
+                  onUpdate:value={(val: number | null) => (customForm.value.year = val)}
+                  min={1900}
+                  max={2999}
+                  precision={0}
+                  placeholder="如 2024"
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div class="form-field">
+                <label class="form-row__label">评分（0-10）</label>
+                <InputNumber
+                  value={customForm.value.voteAverage}
+                  onUpdate:value={(val: number | null) => (customForm.value.voteAverage = val)}
+                  min={0}
+                  max={10}
+                  step={0.1}
+                  placeholder="如 8.5"
+                  style={{ width: '100%' }}
+                />
               </div>
             </div>
-          ))}
-        </div>
+            <div class="form-row">
+              <label class="form-row__label">海报地址</label>
+              <Input
+                value={customForm.value.posterUrl}
+                onUpdate:value={(val: string) => (customForm.value.posterUrl = val)}
+                placeholder="选填，http(s) 完整图片 URL"
+              />
+            </div>
+            <div class="form-row">
+              <label class="form-row__label">类型标签</label>
+              <Input
+                value={customForm.value.genres}
+                onUpdate:value={(val: string) => (customForm.value.genres = val)}
+                placeholder="选填，逗号分隔，如：科幻, 冒险"
+              />
+            </div>
+            <div class="form-row">
+              <label class="form-row__label">简介</label>
+              <Input
+                type="textarea"
+                value={customForm.value.overview}
+                onUpdate:value={(val: string) => (customForm.value.overview = val)}
+                placeholder="选填，剧情简介"
+                rows={3}
+              />
+            </div>
+          </div>
+        )}
 
         {/* 底部按钮 */}
         <div class="tmdb-manual-match-modal__footer">
           <Button onClick={() => emit('close')}>取消</Button>
-          <Button
-            type="primary"
-            disabled={!selectedResult.value}
-            loading={binding.value}
-            onClick={handleBind}
-          >
-            确认绑定
-          </Button>
+          {mode.value === 'search' ? (
+            <Button
+              type="primary"
+              disabled={!selectedResult.value}
+              loading={binding.value}
+              onClick={handleBind}
+            >
+              确认绑定
+            </Button>
+          ) : (
+            <Button
+              type="primary"
+              disabled={!customForm.value.title.trim()}
+              loading={customBinding.value}
+              onClick={handleCustomBind}
+            >
+              保存并绑定
+            </Button>
+          )}
         </div>
       </div>
     )

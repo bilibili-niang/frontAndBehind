@@ -148,7 +148,8 @@ export const anilistProvider: MetaProvider = {
   async search(query, type, page): Promise<MetaSearchResult> {
     const data = await graphql(SEARCH_QUERY, {
       search: query,
-      formats: type === 'movie' ? MOVIE_FORMATS : TV_FORMATS,
+      // multi=不过滤 format（MOVIE + TV 系列全量）；movie/tv 精确过滤
+      formats: type === 'movie' ? MOVIE_FORMATS : type === 'tv' ? TV_FORMATS : undefined,
       page: Math.max(1, page),
       perPage: SEARCH_PAGE_SIZE
     })

@@ -451,6 +451,29 @@ class ShareController {
     }
   }
 
+  /** 全平台并行搜索（管理端手动匹配 2026-09-12 改版：不指定来源/类型，一次搜全部平台，单来源失败不影响整体） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/meta-search-all',
+    summary: '全平台并行搜索影视条目（tmdb/anilist/bangumi 同时搜，按来源分组返回，含单来源失败状态）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminTmdbSearchAll(ctx: Context) {
+    try {
+      const query = String(ctx.query.query || '').trim()
+      const page = Number(ctx.query.page) || 1
+      if (!query) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '请提供搜索关键词', data: null })
+        return
+      }
+      const result = await metaMatchService.searchAll(query, page)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '搜索成功', data: result })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '搜索失败', data: null })
+    }
+  }
+
   /** 手动绑定影视条目（管理端指定 source + externalId + mediaType） */
   @routeConfig({
     method: 'post',
@@ -472,6 +495,35 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '手动绑定失败', data: null })
+    }
+  }
+
+  /** 自定义匹配信息（管理端手工填写元数据直接绑定，不经外部平台；source=custom，绑定后自动匹配跳过） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/meta-custom-bind',
+    summary: '自定义匹配影视信息（管理端手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    shareId: z.string().nonempty(),
+    title: z.string().nonempty(),
+    mediaType: z.enum(['movie', 'tv']),
+    originalTitle: z.string().optional().nullable(),
+    year: z.number().int().min(1900).max(2999).optional().nullable(),
+    posterPath: z.string().optional().nullable(),
+    overview: z.string().optional().nullable(),
+    voteAverage: z.number().min(0).max(10).optional().nullable(),
+    genres: z.array(z.string()).max(10).optional()
+  }))
+  async adminTmdbCustomBind(ctx: Context) {
+    try {
+      const { shareId, ...input } = ctx.parsed?.body as any
+      const meta = await metaMatchService.customBind(shareId, input)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '自定义匹配成功', data: meta })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '自定义匹配失败', data: null })
     }
   }
 
