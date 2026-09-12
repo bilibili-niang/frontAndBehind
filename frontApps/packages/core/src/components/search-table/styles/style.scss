@@ -539,3 +539,28 @@
   top: 2px;
   margin-right: var(--spacing);
 }
+
+/* ---- 滚动条美化：表格区与表体统一细圆角，主题色半透明 ---- */
+.st-table-area,
+.st-table-area .ice-table-body {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-base) 28%, transparent) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-full, 999px);
+    background: color-mix(in srgb, var(--color-text-base) 28%, transparent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-text-base) 42%, transparent);
+    }
+  }
+}
