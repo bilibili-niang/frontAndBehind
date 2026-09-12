@@ -57,14 +57,4 @@ export interface CreateUserResponse {
   userName: string
   password?: string
 }
-
-export const $userCreate = (data: CreateUserParams) => {
-  // 使用绝对地址以兼容提供的 Mock 接口
-  // 若后端网关提供统一前缀，可改为 '/api/user/create'
-  return request<CreateUserResponse>({
-    method: 'post',
-    url: '/api/user/create',
-    data,
-    // 创建接口需要登录态，默认会携带 Blade-Auth
-  })
 }
