@@ -8,12 +8,12 @@
  */
 import { Context } from 'koa'
 import { routeConfig } from 'koa-swagger-decorator'
-import seq from '@/config/db'
-import { SHARE_STATUS } from '@/config/shareEnums'
+import ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo } from '@/config/log4j'
 
 const SITE_BASE = 'https://fight4beauty.com'
 const CACHE_TTL_MS = 3600_000
+const shareRepo = new ShareRepository()
 
 /** 静态入口页（与前端 routeMeta 目录对齐） */
 const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/share/category', '/weather']
@@ -27,13 +27,7 @@ export function invalidateSitemapCache() {
 async function buildSitemap(): Promise<string> {
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.xml
 
-  const rows: any[] = await seq.query(
-    `SELECT id, updatedAt FROM share
-      WHERE deletedAt IS NULL AND sourceType = 'crawl' AND status = ${SHARE_STATUS.ONLINE}
-        AND linkStatus <> 2
-      ORDER BY viewCount DESC
-      LIMIT 5000`
-  ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+  const rows = await shareRepo.listSitemapShares()
 
   const urls = [
     ...STATIC_PATHS.map(p => ({ loc: `${SITE_BASE}${p}`, updatedAt: null as string | null })),

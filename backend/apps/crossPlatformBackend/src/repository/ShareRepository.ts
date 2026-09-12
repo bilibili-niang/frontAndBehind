@@ -8,7 +8,7 @@
 import { Op, literal } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
-import { SHARE_STATUS, SHARE_SOURCE_TYPE } from '@/config/shareEnums'
+import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS } from '@/config/shareEnums'
 
 export default class ShareRepository extends BaseRepository<Share> {
   constructor() {
@@ -121,6 +121,21 @@ export default class ShareRepository extends BaseRepository<Share> {
       this.model.count({ where: { ...where, tmdbMeta: { [Op.not]: null } } } as any)
     ])
     return { totalShares, platformCount, movieCount }
+  }
+
+  /** SEO sitemap 资源清单：爬取 + 上架 + 非失效（死链不进 sitemap），热度优先 */
+  async listSitemapShares(limit = 5000): Promise<Array<{ id: string; updatedAt: Date | null }>> {
+    return this.model.findAll({
+      attributes: ['id', 'updatedAt'],
+      where: {
+        sourceType: SHARE_SOURCE_TYPE.CRAWL,
+        status: SHARE_STATUS.ONLINE,
+        linkStatus: { [Op.ne]: LINK_STATUS.INVALID }
+      },
+      order: [['viewCount', 'DESC']],
+      limit,
+      raw: true
+    } as any)
   }
 
   /**
