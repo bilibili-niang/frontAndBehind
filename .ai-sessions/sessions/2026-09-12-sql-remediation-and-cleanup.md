@@ -13,4 +13,5 @@
 - 17:07 收到用户转告补读 session-board 机制，补写本公告 + 签到
 - 17:26 P1-B1 完成并推送（b8d25cd7，四 Service 迁基类 + TmdbMeta 分叉 bug 修复）
 - 17:28 挂起：前端 B1 改动在工作区未提交，adminFront:typecheck 933 错误待排查（疑似缓存/环境，排查思路见 .task/0912-审查报告处置续接.md 第二节）
+- 21:30（续接会话）B1 六文件已随 907abff1 进 HEAD;933 破案=历史欠账非 B1 引入,已修至 493(env.d.ts/LottieScene 回退恢复+坏 import+antd 类型桥接+4 处批删真回归),详见 .task 文件第二节更新
 - 持有范围不变；B1 六个文件在我回来续接前请勿动
