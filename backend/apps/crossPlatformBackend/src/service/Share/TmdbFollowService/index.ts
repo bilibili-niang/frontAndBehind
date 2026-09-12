@@ -14,17 +14,12 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import { LINK_STATUS } from '@/config/shareEnums'
+import { LINK_STATUS, PLATFORM_SEARCH_SUFFIX, type SharePlatform } from '@/config/shareEnums'
 import { info as logInfo } from '@/config/log4j'
 import type { FileTreeNode } from '@/schema/share/Share'
 
 const STATE_KEY = 'tv_follow_state'
 
-const PLATFORM_SEARCH_SUFFIX: Record<string, string> = {
-  BAIDU: '百度网盘',
-  QUARK: '夸克网盘',
-  ALIYUN: '阿里云盘'
-}
 
 export interface TvFollowCandidate {
   id: string
@@ -174,7 +169,7 @@ export default class TmdbFollowService {
     }
 
     // 有新集：搜同平台替代资源入库（与 R1 换源同构的搜索单元）
-    const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform]
+    const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform as SharePlatform]
     try {
       const { query, links } = await panCrawlService.searchPanLinks(candidate.tmdbTitle, searchSuffix)
       if (!links.length) {

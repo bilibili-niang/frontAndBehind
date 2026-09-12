@@ -13,18 +13,13 @@
 import ShareRepository from '@/repository/ShareRepository'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import { LINK_STATUS } from '@/config/shareEnums'
+import { LINK_STATUS , PLATFORM_SEARCH_SUFFIX, type SharePlatform} from '@/config/shareEnums'
 import { info as logInfo } from '@/config/log4j'
 
 export const RESUPPLY_COOLDOWN_DAYS = 7
 const STATE_KEY = 'resupply_state'
 
 /** 平台 → 搜索后缀（同平台优先换源） */
-const PLATFORM_SEARCH_SUFFIX: Record<string, string> = {
-  BAIDU: '百度网盘',
-  QUARK: '夸克网盘',
-  ALIYUN: '阿里云盘'
-}
 
 export interface ResupplyCandidate {
   id: string
@@ -99,7 +94,7 @@ export default class ShareResupplyService {
       await this.markTried(candidate.id)
       return { ...base, ok: false, detail: '标题为空，跳过' }
     }
-    const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform]
+    const searchSuffix = PLATFORM_SEARCH_SUFFIX[candidate.platform as SharePlatform]
 
     try {
       const { query, links } = await panCrawlService.searchPanLinks(title, searchSuffix)
