@@ -5,10 +5,21 @@
  * 业务方法（搜刮 / 计数维护 / 自动下架）留 ShareService
  */
 
-import { Op, literal } from 'sequelize'
+import { Op, literal, Sequelize } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
-import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS } from '@/config/shareEnums'
+import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
+
+/** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
+export interface ShareHealthRawStats {
+  byPlatformRows: Array<{ platform: string; total: number; valid: number; hasTree: number; hasMeta: number }>
+  statusRows: Array<{ linkStatus: number; c: number }>
+  sourceRows: Array<{ sourceType: string; c: number }>
+  extractCount: number
+  tmdbMissing: number
+  notFoundStale: number
+  liveNoTree: number
+}
 
 export default class ShareRepository extends BaseRepository<Share> {
   constructor() {
@@ -141,6 +152,84 @@ export default class ShareRepository extends BaseRepository<Share> {
       limit,
       raw: true
     } as any)
+  }
+
+  /**
+   * R11 健康度原始统计（ShareHealthService.collectMetrics 的数据访问部分，指标组装留在 Service）。
+   * SUM(CASE WHEN…) 条件计数是 ORM 无抽象的聚合场景，fn/literal 收敛在本仓储层（合规逃生舱）；
+   * paranoid 自动滤软删，替代原 5 条原生 SQL 手写的 deletedAt IS NULL。
+   * 口径冻结：.docs/09-10/攒点工具需求开发文档.md §3.1
+   */
+  async collectHealthStats(): Promise<ShareHealthRawStats> {
+    const HAS_TREE_COND = `(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`
+
+    const [byPlatformRows, statusRows, sourceRows, extractCount, tmdbMissing, notFoundStale, liveNoTree] =
+      await Promise.all([
+        this.model.findAll({
+          attributes: [
+            'platform',
+            [Sequelize.fn('COUNT', Sequelize.col('*')), 'total'],
+            [Sequelize.fn('SUM', Sequelize.literal('CASE WHEN linkStatus = 1 THEN 1 ELSE 0 END')), 'valid'],
+            [Sequelize.fn('SUM', Sequelize.literal(`CASE WHEN ${HAS_TREE_COND} THEN 1 ELSE 0 END`)), 'hasTree'],
+            [Sequelize.fn('SUM', Sequelize.literal('CASE WHEN tmdbMeta IS NOT NULL THEN 1 ELSE 0 END')), 'hasMeta']
+          ],
+          group: ['platform'],
+          order: [[Sequelize.literal('total'), 'DESC']],
+          raw: true
+        } as any),
+        this.model.findAll({
+          attributes: ['linkStatus', [Sequelize.fn('COUNT', Sequelize.col('*')), 'c']],
+          group: ['linkStatus'],
+          raw: true
+        } as any),
+        this.model.findAll({
+          attributes: ['sourceType', [Sequelize.fn('COUNT', Sequelize.col('*')), 'c']],
+          group: ['sourceType'],
+          raw: true
+        } as any),
+        // extractCode != '' 对 NULL 行不命中（三值逻辑），等价原 SQL 的 IS NOT NULL AND != ''
+        this.model.count({ where: { extractCode: { [Op.ne]: '' } } } as any),
+        this.model.count({
+          where: {
+            sourceType: SHARE_SOURCE_TYPE.CRAWL,
+            tmdbMeta: null,
+            manualMatch: { [Op.or]: [false, null] }
+          }
+        } as any),
+        this.model.count({
+          where: {
+            sourceType: SHARE_SOURCE_TYPE.CRAWL,
+            'tmdbMeta.notFound': true,
+            // retrievedAt 存 ISO 字符串：传同格式 ISO 串字典序比较（=时间序）；
+            // 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源
+            'tmdbMeta.retrievedAt': { [Op.lt]: new Date(Date.now() - NOT_FOUND_RETRY_MS).toISOString() }
+          }
+        } as any),
+        this.model.count({
+          where: {
+            linkStatus: LINK_STATUS.VALID,
+            // 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null；JSON 路径 is null 会生成
+            // `IS 'null'` 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）
+            [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
+          }
+        } as any)
+      ])
+
+    return {
+      byPlatformRows: (byPlatformRows as any[]).map(r => ({
+        platform: String(r.platform),
+        total: Number(r.total),
+        valid: Number(r.valid),
+        hasTree: Number(r.hasTree),
+        hasMeta: Number(r.hasMeta)
+      })),
+      statusRows: (statusRows as any[]).map(r => ({ linkStatus: Number(r.linkStatus), c: Number(r.c) })),
+      sourceRows: (sourceRows as any[]).map(r => ({ sourceType: String(r.sourceType), c: Number(r.c) })),
+      extractCount: Number(extractCount),
+      tmdbMissing: Number(tmdbMissing),
+      notFoundStale: Number(notFoundStale),
+      liveNoTree: Number(liveNoTree)
+    }
   }
 
   /**
