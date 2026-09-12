@@ -19,8 +19,8 @@ export interface ShareAsyncJobOptions<P, S> {
   emptyMessage: string
   /** 进行中文案前缀，如「链接检测中」 */
   runningLabel: string
-  /** 触发任务（HTTP，秒回 jobId） */
-  start: () => Promise<{ jobId?: string; total?: number } | null | undefined>
+  /** 触发任务（HTTP，秒回 jobId）。可直接返回 API 层响应（ResponseBody/reqResolve 包装均可，内部归一化解包） */
+  start: () => Promise<unknown>
   /** WS topic 前缀，如 share:link-check（实际 topic: {prefix}:{jobId}:progress|finished） */
   topicPrefix: string
   /** 单条预估耗时 ms（安全超时 = total * estimate + buffer） */
@@ -33,7 +33,18 @@ export interface ShareAsyncJobOptions<P, S> {
   onFinished?: () => void
 }
 
-export function useShareAsyncJob<P extends Record<string, number>, S extends Record<string, number>>(
+
+/** 归一化 start 返回：兼容 ResponseBody（class,带 getData）与已解包的 {jobId,total} */
+const extractJobStart = (res: unknown): { jobId?: string; total?: number } | null | undefined => {
+  if (res == null) return res as null | undefined
+  const withGetData = res as { getData?: () => unknown }
+  if (typeof withGetData.getData === 'function') {
+    return withGetData.getData() as { jobId?: string; total?: number } | null | undefined
+  }
+  return res as { jobId?: string; total?: number }
+}
+
+export function useShareAsyncJob<P extends Record<string, unknown>, S extends Record<string, unknown>>(
   options: ShareAsyncJobOptions<P, S>
 ) {
   const active = ref(false)
@@ -58,7 +69,7 @@ export function useShareAsyncJob<P extends Record<string, number>, S extends Rec
     }
     active.value = true
     try {
-      const start = await options.start()
+      const start = extractJobStart(await options.start())
       if (!start?.jobId) {
         message.info(options.emptyMessage)
         active.value = false
