@@ -1,4 +1,4 @@
-import type { Schema } from '@pkgjsf'
+import type { Schema } from '@pkg/jsf'
 
 export type ActionDefine = {
   key: string

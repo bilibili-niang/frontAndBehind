@@ -50,3 +50,4 @@ export const resumeRoutes: IRoute[] = [
 ]
 
 export { default as useResumeStore } from './src/stores/resume'
+export type { MarkdownConfig } from './src/types/resume'
