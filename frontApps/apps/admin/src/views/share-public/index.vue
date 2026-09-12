@@ -63,6 +63,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import request from '@/api/request'
+import { LINK_STATUS } from '@/constants/share'
 
 interface SharePublicData {
   id: string
@@ -78,13 +79,7 @@ interface SharePublicData {
   linkCheckedAt: string | null
 }
 
-/** 链接健康状态常量（与后端 LINK_STATUS 一致） */
-const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3
-} as const
+// LINK_STATUS 常量由 @/constants/share 提供（前端 B6 去重） as const
 
 const LINK_STATUS_LABEL: Record<number, { label: string; color: string }> = {
   [LINK_STATUS.UNCHECKED]: { label: '未检测', color: 'default' },

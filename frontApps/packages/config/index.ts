@@ -45,3 +45,4 @@ export * from './src/appScene'
 
 export * from './src/user'
 export * from './src/file/extensions'
+export * from './src/share'
