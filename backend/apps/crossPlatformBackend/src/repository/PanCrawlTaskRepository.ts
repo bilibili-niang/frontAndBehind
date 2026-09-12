@@ -62,4 +62,14 @@ export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask>
     } as any)
     return (affected || 0) > 0
   }
+
+  /** 最近 N 条任务的状态与错误信息（告警连败判定用，新→旧；paranoid 自动滤软删） */
+  async listRecentWithErrors(limit = 20): Promise<Array<{ status: string | null; errorMessage: string | null }>> {
+    return this.model.findAll({
+      attributes: ['status', 'errorMessage'],
+      order: [['createdAt', 'DESC']],
+      limit,
+      raw: true
+    } as any)
+  }
 }

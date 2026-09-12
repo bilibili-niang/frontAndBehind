@@ -87,4 +87,16 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
   async deleteBefore(date: Date) {
     return this.model.destroy({ where: { createdAt: { [Op.lt]: date } } as any })
   }
+
+  /** 某任务最近 N 条 scheduled 执行状态（告警连败判定用，新→旧） */
+  async listRecentScheduledStatuses(jobId: string, limit = 20): Promise<string[]> {
+    const rows = (await this.model.findAll({
+      where: { jobId, triggerType: 'scheduled' } as any,
+      order: [['startedAt', 'DESC']],
+      limit,
+      attributes: ['status'],
+      raw: true
+    } as any)) as Array<{ status: string | null }>
+    return rows.map(r => String(r.status))
+  }
 }

@@ -65,4 +65,12 @@ export default class CronJobRepository extends BaseRepository<CronJob> {
     const [affected] = await this.model.update({ status: 'idle' } as any, { where: { status: 'running' } as any })
     return affected || 0
   }
+
+  /** 启用中且最近一次执行失败的任务（告警巡检用） */
+  async listEnabledFailed(): Promise<CronJob[]> {
+    return this.model.findAll({
+      where: { enabled: true, lastRunStatus: 'failed' } as any,
+      attributes: ['id', 'name', 'type', 'lastRunMessage']
+    } as any)
+  }
 }
