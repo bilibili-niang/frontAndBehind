@@ -5,4 +5,10 @@
 - git 写操作:**是**(每个需求完成即独立提交,只 add 上述文件)。
 - 不触碰:codeScope、probers 重构、.task 等其他会话未提交内容。
 
-状态:in_progress
+## 提交记录
+
+- f934d63c fix(share): 后台分享列表滚动体验——收敛双滚动条并美化滚动条样式
+- 618c60f1 feat(share): 手动匹配绑定成功后自动关闭弹窗并刷新列表
+- b85f3eba fix(share): C 端详情接口过滤下架资源
+
+状态:completed
