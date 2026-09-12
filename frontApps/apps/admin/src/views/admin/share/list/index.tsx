@@ -5,11 +5,11 @@
  * 遵循 skill: use-search-table-modal/SKILL.md
  */
 
-import { defineComponent, computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { defineComponent, computed, onMounted, reactive, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
+import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import { useShareStore } from '@/store/share'
-import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
 import {
   adminGetShareDetail,
   adminRemoveShare,
@@ -155,79 +155,26 @@ export default defineComponent({
       }
     }
 
-    const LINK_CHECK_MSG_KEY = 'admin-share-link-check'
+    // ========== 链接检测（单条/批量共用）：useShareAsyncJob 统一「HTTP 秒回 jobId → WS 进度 → 超时转后台」 ==========
+    let linkCheckParams: LinkCheckParams | null = null
+    const linkCheckJob = useShareAsyncJob<LinkCheckProgress['summary'], Omit<LinkCheckSummary, 'total'>>({
+      msgKey: 'admin-share-link-check',
+      emptyMessage: '没有待检测的链接',
+      runningLabel: '链接检测中',
+      topicPrefix: 'share:link-check',
+      estimateMsPerItem: 15_000,
+      bufferMs: 30_000,
+      start: () => adminLinkCheck(linkCheckParams!),
+      formatProgress: (summary, current, total) =>
+        `链接检测中 ${current}/${total}（有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}）…`,
+      formatDone: (summary, total) =>
+        `检测完成：有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${total} 条`,
+      onFinished: () => refresh()
+    })
 
-    let linkCheckActive = false
-    let linkCheckUnsubs: Array<() => void> = []
-    let linkCheckTimeoutTimer: ReturnType<typeof setTimeout> | null = null
-
-    const teardownLinkCheck = (closeToast: boolean) => {
-      linkCheckUnsubs.forEach(unsub => unsub())
-      linkCheckUnsubs = []
-      if (linkCheckTimeoutTimer) clearTimeout(linkCheckTimeoutTimer)
-      linkCheckTimeoutTimer = null
-      if (closeToast) message.destroy(LINK_CHECK_MSG_KEY)
-      linkCheckActive = false
-    }
-
-    // 离开页面时退订；服务端任务继续跑完并写库，结果在列表里可见
-    onBeforeUnmount(() => teardownLinkCheck(true))
-
-    /**
-     * 触发链接检测（单条/批量共用）：HTTP 只换回 jobId 并立即返回，
-     * 逐条进度经 WS 推送（share:link-check:{jobId}:progress/finished）
-     */
-    const startLinkCheck = async (params: LinkCheckParams) => {
-      if (linkCheckActive) {
-        message.warning('已有链接检测任务进行中，请等待完成')
-        return
-      }
-      linkCheckActive = true
-      try {
-        const res = await adminLinkCheck(params)
-        const start = res?.getData()
-        if (!start?.jobId) {
-          message.info('没有待检测的链接')
-          linkCheckActive = false
-          return
-        }
-        message.loading({ key: LINK_CHECK_MSG_KEY, content: `链接检测中 0/${start.total}…`, duration: 0 })
-        // 安全超时：事件总线无重放，WS 断线期间的事件会丢失；超时则解除占用，
-        // 服务端任务继续跑完并写库，结果稍后刷新列表可见
-        linkCheckTimeoutTimer = setTimeout(() => {
-          teardownLinkCheck(true)
-          message.info('检测耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
-        }, start.total * 15_000 + 30_000)
-        linkCheckUnsubs = [
-          realtimeClient.subscribe(
-            `share:link-check:${start.jobId}:progress`,
-            (event: RealtimeEvent<LinkCheckProgress>) => {
-              const p = event.data
-              message.loading({
-                key: LINK_CHECK_MSG_KEY,
-                content: `链接检测中 ${p.current}/${p.total}（有效 ${p.summary.valid} / 失效 ${p.summary.invalid} / 异常 ${p.summary.error}）…`,
-                duration: 0
-              })
-            }
-          ),
-          realtimeClient.subscribe(
-            `share:link-check:${start.jobId}:finished`,
-            (event: RealtimeEvent<LinkCheckSummary>) => {
-              const s = event.data
-              teardownLinkCheck(false)
-              message.success({
-                key: LINK_CHECK_MSG_KEY,
-                content: `检测完成：有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}，共 ${s.total} 条`,
-                duration: 5
-              })
-              refresh()
-            }
-          )
-        ]
-      } catch (err: any) {
-        message.error(err?.message || '触发检测失败')
-        linkCheckActive = false
-      }
+    const startLinkCheck = (params: LinkCheckParams) => {
+      linkCheckParams = params
+      return linkCheckJob.run()
     }
 
     const handleLinkCheck = (record: any) => startLinkCheck({ ids: [record.id] })
@@ -331,29 +278,24 @@ export default defineComponent({
         )
       })
     }
-    // ========== TMDB 批量匹配（异步任务 + WS 进度，镜像链接检测模式） ==========
-    const TMDB_ENRICH_MSG_KEY = 'admin-share-tmdb-enrich'
+    // ========== TMDB 批量匹配（异步任务 + WS 进度；确认后执行会覆盖现有元数据） ==========
+    let tmdbEnrichIds: string[] = []
+    const tmdbEnrichJob = useShareAsyncJob<TmdbEnrichProgress['summary'], Omit<TmdbEnrichSummary, 'total'>>({
+      msgKey: 'admin-share-tmdb-enrich',
+      emptyMessage: '没有可匹配的记录',
+      runningLabel: 'TMDB 匹配中',
+      topicPrefix: 'share:tmdb-enrich',
+      estimateMsPerItem: 20_000,
+      bufferMs: 60_000,
+      start: () => adminTmdbEnrichByIds(tmdbEnrichIds),
+      formatProgress: (summary, current, total) =>
+        `TMDB 匹配中 ${current}/${total}（成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}）…`,
+      formatDone: (summary, total) =>
+        `TMDB 匹配完成：成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}，共 ${total} 条`,
+      onFinished: () => refresh()
+    })
 
-    let tmdbEnrichActive = false
-    let tmdbEnrichUnsubs: Array<() => void> = []
-    let tmdbEnrichTimeoutTimer: ReturnType<typeof setTimeout> | null = null
-
-    const teardownTmdbEnrich = (closeToast: boolean) => {
-      tmdbEnrichUnsubs.forEach(unsub => unsub())
-      tmdbEnrichUnsubs = []
-      if (tmdbEnrichTimeoutTimer) clearTimeout(tmdbEnrichTimeoutTimer)
-      tmdbEnrichTimeoutTimer = null
-      if (closeToast) message.destroy(TMDB_ENRICH_MSG_KEY)
-      tmdbEnrichActive = false
-    }
-
-    onBeforeUnmount(() => teardownTmdbEnrich(true))
-
-    const handleBatchTmdbEnrich = async (ids: string[]) => {
-      if (tmdbEnrichActive) {
-        message.warning('已有 TMDB 匹配任务进行中，请等待完成')
-        return
-      }
+    const handleBatchTmdbEnrich = (ids: string[]) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '批量匹配 TMDB',
@@ -371,52 +313,10 @@ export default defineComponent({
           <>
             <Button
               type="primary"
-              onClick={async () => {
+              onClick={() => {
                 modal?.close?.()
-                tmdbEnrichActive = true
-                try {
-                  const res = await adminTmdbEnrichByIds(ids)
-                  const start = res?.getData()
-                  if (!start?.jobId) {
-                    message.info('没有可匹配的记录')
-                    tmdbEnrichActive = false
-                    return
-                  }
-                  message.loading({ key: TMDB_ENRICH_MSG_KEY, content: `TMDB 匹配中 0/${start.total}…`, duration: 0 })
-                  tmdbEnrichTimeoutTimer = setTimeout(() => {
-                    teardownTmdbEnrich(true)
-                    message.info('匹配耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
-                  }, start.total * 20_000 + 60_000)
-                  tmdbEnrichUnsubs = [
-                    realtimeClient.subscribe(
-                      `share:tmdb-enrich:${start.jobId}:progress`,
-                      (event: RealtimeEvent<TmdbEnrichProgress>) => {
-                        const p = event.data
-                        message.loading({
-                          key: TMDB_ENRICH_MSG_KEY,
-                          content: `TMDB 匹配中 ${p.current}/${p.total}（成功 ${p.summary.enriched} / 未匹配 ${p.summary.notFound} / 失败 ${p.summary.failed}）…`,
-                          duration: 0
-                        })
-                      }
-                    ),
-                    realtimeClient.subscribe(
-                      `share:tmdb-enrich:${start.jobId}:finished`,
-                      (event: RealtimeEvent<TmdbEnrichSummary>) => {
-                        const s = event.data
-                        teardownTmdbEnrich(false)
-                        message.success({
-                          key: TMDB_ENRICH_MSG_KEY,
-                          content: `TMDB 匹配完成：成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}，共 ${s.total} 条`,
-                          duration: 5
-                        })
-                        refresh()
-                      }
-                    )
-                  ]
-                } catch (err: any) {
-                  message.error(err?.message || '触发 TMDB 匹配失败')
-                  tmdbEnrichActive = false
-                }
+                tmdbEnrichIds = ids
+                tmdbEnrichJob.run()
               }}
             >
               开始匹配
@@ -437,31 +337,26 @@ export default defineComponent({
       handleBatchTmdbEnrich(ids)
     }
 
-    // ========== 批量找回提取码（异步任务 + WS 进度，镜像链接检测模式；2026-09-09） ==========
+    // ========== 批量找回提取码（异步任务 + WS 进度；2026-09-09） ==========
     // 对选中的缺码资源：诊断需码 → 反搜第三方收录页配对候选码 → 平台实证 → 回填 extractCode。
     // 单条需多次搜索（UAPI 聚合 6~20s/次），耗时明显长于链接检测，单次上限 20 条
-    const PASSCODE_RECOVERY_MSG_KEY = 'admin-share-passcode-recovery'
+    let passcodeRecoveryIds: string[] = []
+    const passcodeJob = useShareAsyncJob<PasscodeRecoveryProgress['summary'], Omit<PasscodeRecoverySummary, 'total'>>({
+      msgKey: 'admin-share-passcode-recovery',
+      emptyMessage: '选中资源中没有可处理的条目',
+      runningLabel: '提取码找回中',
+      topicPrefix: 'share:passcode-recovery',
+      estimateMsPerItem: 120_000,
+      bufferMs: 60_000,
+      start: () => adminPasscodeRecover(passcodeRecoveryIds),
+      formatProgress: (summary, current, total) =>
+        `提取码找回中 ${current}/${total}（找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}）…`,
+      formatDone: (summary, total) =>
+        `提码找回完成：找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}，共 ${total} 条`,
+      onFinished: () => refresh()
+    })
 
-    let passcodeRecoveryActive = false
-    let passcodeRecoveryUnsubs: Array<() => void> = []
-    let passcodeRecoveryTimeoutTimer: ReturnType<typeof setTimeout> | null = null
-
-    const teardownPasscodeRecovery = (closeToast: boolean) => {
-      passcodeRecoveryUnsubs.forEach(unsub => unsub())
-      passcodeRecoveryUnsubs = []
-      if (passcodeRecoveryTimeoutTimer) clearTimeout(passcodeRecoveryTimeoutTimer)
-      passcodeRecoveryTimeoutTimer = null
-      if (closeToast) message.destroy(PASSCODE_RECOVERY_MSG_KEY)
-      passcodeRecoveryActive = false
-    }
-
-    onBeforeUnmount(() => teardownPasscodeRecovery(true))
-
-    const handleBatchPasscodeRecover = async (ids: string[]) => {
-      if (passcodeRecoveryActive) {
-        message.warning('已有提码找回任务进行中，请等待完成')
-        return
-      }
+    const handleBatchPasscodeRecover = (ids: string[]) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '找回提取码',
@@ -480,57 +375,10 @@ export default defineComponent({
           <>
             <Button
               type="primary"
-              onClick={async () => {
+              onClick={() => {
                 modal?.close?.()
-                passcodeRecoveryActive = true
-                try {
-                  const res = await adminPasscodeRecover(ids)
-                  const start = res?.getData()
-                  if (!start?.jobId) {
-                    message.info('选中资源中没有可处理的条目')
-                    passcodeRecoveryActive = false
-                    return
-                  }
-                  message.loading({
-                    key: PASSCODE_RECOVERY_MSG_KEY,
-                    content: `提取码找回中 0/${start.total}…`,
-                    duration: 0
-                  })
-                  // 安全超时：单条上限按 2 分钟估；超时转后台，服务端继续跑完写库
-                  passcodeRecoveryTimeoutTimer = setTimeout(() => {
-                    teardownPasscodeRecovery(true)
-                    message.info('找回耗时较长，已转入后台继续执行，结果请稍后刷新列表查看')
-                  }, start.total * 120_000 + 60_000)
-                  passcodeRecoveryUnsubs = [
-                    realtimeClient.subscribe(
-                      `share:passcode-recovery:${start.jobId}:progress`,
-                      (event: RealtimeEvent<PasscodeRecoveryProgress>) => {
-                        const p = event.data
-                        message.loading({
-                          key: PASSCODE_RECOVERY_MSG_KEY,
-                          content: `提取码找回中 ${p.current}/${p.total}（找回 ${p.summary.recovered} / 跳过 ${p.summary.skipped} / 失败 ${p.summary.failed}）…`,
-                          duration: 0
-                        })
-                      }
-                    ),
-                    realtimeClient.subscribe(
-                      `share:passcode-recovery:${start.jobId}:finished`,
-                      (event: RealtimeEvent<PasscodeRecoverySummary>) => {
-                        const s = event.data
-                        teardownPasscodeRecovery(false)
-                        message.success({
-                          key: PASSCODE_RECOVERY_MSG_KEY,
-                          content: `提码找回完成：找回 ${s.recovered} / 跳过 ${s.skipped} / 失败 ${s.failed}，共 ${s.total} 条`,
-                          duration: 6
-                        })
-                        refresh()
-                      }
-                    )
-                  ]
-                } catch (err: any) {
-                  message.error(err?.message || '触发提码找回失败')
-                  passcodeRecoveryActive = false
-                }
+                passcodeRecoveryIds = ids
+                passcodeJob.run()
               }}
             >
               开始找回
@@ -559,19 +407,19 @@ export default defineComponent({
         {selectedRowKeys.value.length > 0 && (
           <span class="admin-share-batch-bar__selection">
             <span class="admin-share-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
-            <Button type="primary" disabled={linkCheckActive} onClick={handleCheckSelected}>
+            <Button type="primary" disabled={linkCheckJob.active.value} onClick={handleCheckSelected}>
               检测链接
             </Button>
-            <Button disabled={tmdbEnrichActive} onClick={() => handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.OFFLINE)}>
+            <Button disabled={tmdbEnrichJob.active.value} onClick={() => handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.OFFLINE)}>
               下架
             </Button>
             <Button type="primary" ghost onClick={() => handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.ONLINE)}>
               上架
             </Button>
-            <Button type="primary" ghost disabled={tmdbEnrichActive} onClick={handleEnrichSelected}>
+            <Button type="primary" ghost disabled={tmdbEnrichJob.active.value} onClick={handleEnrichSelected}>
               匹配 TMDB
             </Button>
-            <Button type="primary" ghost disabled={passcodeRecoveryActive} onClick={handleRecoverSelected}>
+            <Button type="primary" ghost disabled={passcodeJob.active.value} onClick={handleRecoverSelected}>
               找回提取码
             </Button>
             <Button type="text" onClick={clearSelection}>
