@@ -122,4 +122,61 @@ export default class ShareRepository extends BaseRepository<Share> {
     ])
     return { totalShares, platformCount, movieCount }
   }
+
+  /**
+   * R11 异常资源分页（健康度缺口下钻，口径与 ShareHealthService.collectMetrics 冻结一致）。
+   * abnormalType: invalid=失效 / error=检测异常 / unchecked=未检测 / liveNoTree=活链无树 /
+   * tmdbMissing=TMDB缺失 / notFoundStale=notFound超期
+   */
+  findAbnormalPage(
+    abnormalType: string,
+    page: { current: number; size: number },
+    extra: { platform?: string; keyword?: string } = {}
+  ) {
+    const andConditions: any[] = []
+    if (extra.platform) andConditions.push({ platform: extra.platform })
+    if (extra.keyword) andConditions.push({ title: { [Op.like]: `%${extra.keyword}%` } })
+
+    switch (abnormalType) {
+      case 'invalid':
+        andConditions.push({ linkStatus: 2 })
+        break
+      case 'error':
+        andConditions.push({ linkStatus: 3 })
+        break
+      case 'unchecked':
+        andConditions.push({ linkStatus: 0 })
+        break
+      case 'liveNoTree':
+        andConditions.push(
+          { linkStatus: 1 },
+          literal(`NOT (fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`)
+        )
+        break
+      case 'tmdbMissing':
+        andConditions.push(
+          { sourceType: 'crawl' },
+          { tmdbMeta: null },
+          literal(`(manualMatch = 0 OR manualMatch IS NULL)`)
+        )
+        break
+      case 'notFoundStale':
+        andConditions.push(
+          { sourceType: 'crawl' },
+          literal(`JSON_EXTRACT(tmdbMeta, '$.notFound') = true`),
+          literal(`JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.retrievedAt')) < DATE_SUB(NOW(), INTERVAL 7 DAY)`)
+        )
+        break
+      default:
+        throw new Error(`未知异常类型: ${abnormalType}`)
+    }
+
+    const where = andConditions.length === 1 ? andConditions[0] : { [Op.and]: andConditions }
+    return this.model.findAndCountAll({
+      where,
+      order: [['updatedAt', 'DESC']],
+      offset: (page.current - 1) * page.size,
+      limit: page.size
+    })
+  }
 }

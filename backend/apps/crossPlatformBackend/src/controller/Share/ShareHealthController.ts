@@ -45,10 +45,36 @@ class ShareHealthController {
       const q = ctx.query as any
       const current = Math.max(1, Math.floor(Number(q.current) || 1))
       const size = Math.min(100, Math.max(1, Math.floor(Number(q.size) || 20)))
-      const data = await shareHealthService.listSnapshots(current, size)
+      const statDateFrom = /^\d{4}-\d{2}-\d{2}$/.test(String(q.statDateFrom || '')) ? q.statDateFrom : undefined
+      const statDateTo = /^\d{4}-\d{2}-\d{2}$/.test(String(q.statDateTo || '')) ? q.statDateTo : undefined
+      const data = await shareHealthService.listSnapshots(current, size, { statDateFrom, statDateTo })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取快照列表成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取快照列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 异常资源分页（缺口下钻清单，实时口径与快照指标一致） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share-health/abnormal-resources',
+    summary: '异常资源分页（abnormalType=invalid|error|unchecked|liveNoTree|tmdbMissing|notFoundStale）',
+    tags: ['资源健康度']
+  })
+  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() }) }))
+  @middlewares([jwtMust, roleMust('admin')])
+  async abnormalResources(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const current = Math.max(1, Math.floor(Number(q.current) || 1))
+      const size = Math.min(100, Math.max(1, Math.floor(Number(q.size) || 20)))
+      const abnormalType = String(q.abnormalType || 'invalid')
+      const platform = String(q.platform || '').trim() || undefined
+      const keyword = String(q.keyword || '').trim() || undefined
+      const data = await shareHealthService.listAbnormal(abnormalType, current, size, { platform, keyword })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取异常资源列表成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取异常资源列表失败', data: getErrorMessage(e) })
     }
   }
 }

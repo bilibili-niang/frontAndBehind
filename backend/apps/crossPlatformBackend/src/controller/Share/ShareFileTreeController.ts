@@ -18,10 +18,13 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
 
-/** 触发文件树刷新请求 Body */
+/** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
-  ids: z.array(z.string()).min(1).max(50).describe('资源 ID 列表（单条复刷传 1 个，上限 50）')
-})
+  ids: z.array(z.string()).min(1).max(50).optional().describe('资源 ID 列表（单条复刷传 1 个，上限 50；优先于 scope）'),
+  scope: z.enum(['stale']).optional().describe('stale=重刷探测时间早于 before 的旧树（仅活链，上限 500）'),
+  platform: z.string().optional().describe('stale 模式平台过滤（如 BAIDU）'),
+  before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）')
+}).refine(data => data.ids?.length || data.scope === 'stale', { message: 'ids 与 scope=stale 必须传其一' })
 
 class ShareFileTreeController {
   @routeConfig({
@@ -42,7 +45,12 @@ class ShareFileTreeController {
   async trigger(ctx: Context) {
     try {
       const data = ctx.parsed?.body as any
-      const start = await shareFileTreeService.startJob({ ids: data.ids })
+      const start = await shareFileTreeService.startJob({
+        ids: data.ids,
+        scope: data.scope,
+        platform: data.platform,
+        before: data.before
+      })
       const msg = start.reused
         ? '已有文件树刷新任务进行中，已复用该任务'
         : start.jobId

@@ -5,8 +5,10 @@
  * 统计走原生 SQL（JSON_EXTRACT 无 ORM 映射；share 为 paranoid 表，手动带 deletedAt IS NULL）。
  * statDate 由应用层按 Asia/Shanghai 日界计算——服务器 MySQL 时区为 UTC-8，不可依赖 DB NOW()（MEMORY: server-db-timezone-utc8）。
  */
+import { Op } from 'sequelize'
 import seq from '@/config/db'
 import ShareHealthSnapshotRepository from '@/repository/ShareHealthSnapshotRepository'
+import ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo } from '@/config/log4j'
 
 /** 与 ShareService/index.ts HAS_TREE_SQL 同口径：SQL NULL 与 JSON null 双判 */
@@ -25,6 +27,7 @@ const pct = (num: number, den: number): number => (den === 0 ? 0 : Math.round((n
 
 export default class ShareHealthService {
   private snapshotRepo = new ShareHealthSnapshotRepository()
+  private shareRepo = new ShareRepository()
 
   /** 采集当日全量指标（只读，幂等） */
   async collectMetrics(): Promise<HealthMetrics> {
@@ -110,9 +113,55 @@ export default class ShareHealthService {
     return { statDate, metrics, reused: !!(existing as any).createdAt }
   }
 
-  /** 管理端趋势分页 */
-  async listSnapshots(current: number, size: number) {
-    return this.snapshotRepo.paginateDesc(current, size)
+  /** 管理端趋势分页（可按统计日期范围筛选） */
+  async listSnapshots(
+    current: number,
+    size: number,
+    filter: { statDateFrom?: string; statDateTo?: string } = {}
+  ) {
+    const where: Record<string, any> = {}
+    if (filter.statDateFrom || filter.statDateTo) {
+      const cond: Record<string, string> = {}
+      if (filter.statDateFrom) cond[Op.gte] = filter.statDateFrom
+      if (filter.statDateTo) cond[Op.lte] = filter.statDateTo
+      where.statDate = cond
+    }
+    return this.snapshotRepo.paginateDesc(current, size, where)
+  }
+
+  /**
+   * 异常资源分页（缺口下钻清单，实时口径与快照指标一致）
+   * abnormalType: invalid / error / unchecked / liveNoTree / tmdbMissing / notFoundStale
+   */
+  async listAbnormal(
+    abnormalType: string,
+    current: number,
+    size: number,
+    extra: { platform?: string; keyword?: string } = {}
+  ) {
+    const { rows, count } = await this.shareRepo.findAbnormalPage(abnormalType, { current, size }, extra)
+    return {
+      records: (rows as any[]).map(r => {
+        const plain = r.get({ plain: true }) as any
+        return {
+          id: plain.id,
+          title: plain.title,
+          platform: plain.platform,
+          url: plain.url,
+          linkStatus: plain.linkStatus,
+          linkCheckReason: plain.linkCheckReason,
+          extractCode: plain.extractCode,
+          sourceType: plain.sourceType,
+          tmdbTitle: plain.tmdbMeta?.title ?? null,
+          tmdbNotFound: plain.tmdbMeta?.notFound ?? false,
+          manualMatched: plain.tmdbMeta?.manualMatched ?? false,
+          updatedAt: plain.updatedAt
+        }
+      }),
+      total: count,
+      current,
+      size
+    }
   }
 
   /** 最新一条（无则现场采集一份不落库，管理端首访也有数据） */
