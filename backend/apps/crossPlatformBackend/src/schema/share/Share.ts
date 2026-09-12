@@ -93,15 +93,15 @@ export interface RecoveryPageRecord {
   checkedAt: string
 }
 
-/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；历史数据缺省视为 tmdb） */
-export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi'
+/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；custom=管理员自定义填写；历史数据缺省视为 tmdb） */
+export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi' | 'custom'
 
 /**
  * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化；2026-09-09 多来源改造）
  * notFound = true 表示查过但无结果，落库防止反复空查；超过 notFoundRetryDays 可重试
  */
 export interface TmdbMetaColumn {
-  /** 外部平台 ID：source=tmdb 为 TMDB id，source=bangumi 为条目 id（notFound 时为 0） */
+  /** 外部平台 ID：source=tmdb 为 TMDB id，source=bangumi 为条目 id（notFound 时为 0）；source=custom 为绑定时生成的唯一伪 ID（时间戳，保证作品聚合独立成组） */
   tmdbId: number
   /** 元数据来源，缺省视为 tmdb */
   source?: TmdbMetaSource
