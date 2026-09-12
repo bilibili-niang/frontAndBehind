@@ -1,6 +1,7 @@
 import { computed, defineComponent, type PropType } from "vue";
 import PosterCard from "../poster-card";
 import { tmdbImageUrl } from "@pkg/utils";
+import { LINK_STATUS, PLATFORM_LABELS_CARD as PLATFORM_LABELS } from "@pkg/config";
 
 const PLATFORM_CLASSES: Record<string, string> = {
   ALIYUN: "resource-card--platform-aliyun",
@@ -14,24 +15,7 @@ const PLATFORM_CLASSES: Record<string, string> = {
   OTHER: "resource-card--platform-other",
 };
 
-const PLATFORM_LABELS: Record<string, string> = {
-  ALIYUN: "阿里云盘",
-  QUARK: "夸克",
-  BAIDU: "百度网盘",
-  PAN_115: "115",
-  LANZOU: "蓝奏云",
-  PAN_123: "123 盘",
-  ONEDRIVE: "OneDrive",
-  GOOGLE: "GDrive",
-  OTHER: "其他",
-};
 
-const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3,
-} as const;
 
 const LINK_STATUS_CLASSES: Record<number, string> = {
   [LINK_STATUS.UNCHECKED]: "resource-card__status--unchecked",

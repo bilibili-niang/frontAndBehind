@@ -20,30 +20,17 @@ export const SHARE_STATUS = {
  */
 export const PASSCODE_RECOVERY_PLATFORMS: readonly string[] = ['BAIDU', 'QUARK']
 
-export const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3
-} as const
+import { LINK_STATUS } from '@pkg/config'
+export { LINK_STATUS }
 
 export const SHARE_SOURCE_TYPE = {
   MANUAL: 'manual',
   CRAWL: 'crawl'
 } as const
 
-/** 平台名称映射 */
-export const PLATFORM_LABELS: Record<string, string> = {
-  ALIYUN: '阿里云盘',
-  QUARK: '夸克网盘',
-  BAIDU: '百度网盘',
-  PAN_115: '115网盘',
-  LANZOU: '蓝奏云',
-  PAN_123: '123盘',
-  ONEDRIVE: 'OneDrive',
-  GOOGLE: 'GDrive',
-  OTHER: '其他',
-}
+/** 平台名称映射(单一来源在 @pkg/config,前端 B2/B6 收敛,此处 re-export 维持既有导入路径) */
+import { PLATFORM_LABELS } from '@pkg/config'
+export { PLATFORM_LABELS }
 
 /** 平台筛选选项（Select 组件用） */
 export const PLATFORM_OPTIONS = [
