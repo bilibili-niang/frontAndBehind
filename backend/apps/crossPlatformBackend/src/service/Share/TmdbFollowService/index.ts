@@ -10,7 +10,6 @@
  * （与 R1 换源同构——同一部剧的多版本经 tmdbId 自然归组，R3 聚合兑现）。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §5.2
  */
-import { Op, literal } from 'sequelize'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
@@ -123,23 +122,9 @@ export default class TmdbFollowService {
   /** 候选集（只读）：活链剧集 + 有 tmdbId + TMDB 来源；按上次检查时间最旧优先取 limit 部（配额分批轮询） */
   async findTvCandidates(limit: number): Promise<TvFollowCandidate[]> {
     const checkedAt = await this.getCheckedAtMap()
-    const rows = await this.shareRepo.model.findAll({
-      where: {
-        sourceType: 'crawl',
-        linkStatus: 1,
-        // Sequelize JSON 路径查询：tmdbMeta->'$.mediaType' = 'tv'
-        tmdbMeta: { mediaType: 'tv' },
-        [Op.and]: [
-          literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`),
-          // 只追更 TMDB 来源：bangumi/anilist/custom 的 tmdbId 是外部平台 ID/伪 ID，
-          // 拿去调 /3/tv/{id} 必然查错（custom 为时间戳伪 ID，bangumi/anilist 为各自平台 ID）；
-          // 历史数据 source 缺省视为 tmdb，显式 'tmdb' 一并保留
-          literal(`(JSON_EXTRACT(tmdbMeta, '$.source') IS NULL OR JSON_EXTRACT(tmdbMeta, '$.source') = 'tmdb')`),
-        ]
-      },
-      order: [['updatedAt', 'DESC']],
-      limit: 300
-    })
+    // 候选池固定 300（updatedAt DESC）拉回后按 checkedAt 应用层排序取 limit 部——池子不能收窄为 limit，
+    // 否则「从全池挑最久未查」会退化为「只看最近 limit 条里挑」
+    const rows = await this.shareRepo.findTvFollowCandidates(300)
     return rows
       .map(r => r.get({ plain: true }) as any)
       .map(r => ({

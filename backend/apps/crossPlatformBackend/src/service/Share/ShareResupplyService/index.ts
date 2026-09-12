@@ -10,7 +10,6 @@
  * 搜不到新源的标题短期重试也是白打搜索请求。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §5.1
  */
-import { Op, literal } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
@@ -73,16 +72,7 @@ export default class ShareResupplyService {
   /** 候选集：失效 + crawl 来源 + 有 TMDB 元数据，排除冷却期与脏标题（只读） */
   async findCandidates(limit: number): Promise<ResupplyCandidate[]> {
     const cooled = await this.getCooledIds()
-    const rows = await this.shareRepo.model.findAll({
-      where: {
-        linkStatus: 2,
-        sourceType: 'crawl',
-        // JSON 存在性判定 ORM 无直接 API，局部 literal（与 HAS_TREE_SQL 同模式）
-        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
-      },
-      order: [['linkCheckedAt', 'DESC']],
-      limit: 200
-    })
+    const rows = await this.shareRepo.findResupplyCandidates(200)
     // 脏标题过滤放应用层：tmdbTitle 超 40 字或含 SEO 噪声词的搜索价值低，剔除
     const DIRTY_TITLE = /下载|百度云|网盘|高清电影|www\./
     return rows

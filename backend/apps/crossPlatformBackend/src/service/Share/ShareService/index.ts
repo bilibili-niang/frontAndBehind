@@ -11,16 +11,16 @@ import { SHARE_STATUS, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
-import { Op, literal } from 'sequelize'
-import type { SQL } from 'sequelize'
+import { Op, Sequelize } from 'sequelize'
+import type { SQL, Fn } from 'sequelize'
 import seq from '@/config/db'
 
 /**
  * FR-1 首页文件树门槛过滤（仅 C 端公开列表）：
- * 双层判 SQL NULL 与 JSON null（探测过但 tree=null 的资源如百度 -21 处罚态也算无树）。
+ * JSON 路径 `'fileTree.tree' != null` 生成 `json_unquote(json_extract(...)) != 'null'`，
+ * 双判 SQL NULL 与 JSON null（探测过但 tree=null 的资源如百度 -21 处罚态也算无树）。
  * JSON_EXTRACT 无索引全表扫——当前量级（数百行）可接受，过万需生成列+索引（需求 §3.5）
  */
-const HAS_TREE_SQL = `(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`
 
 export default class ShareService {
   private shareRepo: ShareRepository
@@ -64,15 +64,17 @@ export default class ShareService {
       where.id = { [Op.in]: taggedIds }
     }
     if (query.publicScope) {
-      // 合并而非覆盖：buildShareListWhere 的 R5 元数据条件（genre/年份）也挂在 Op.and 上
-      where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), literal(HAS_TREE_SQL)]
+      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树）。
+      // buildShareListWhere 的 R5 元数据条件（genre/年份）已是 JSON 路径顶层键，直接并列 AND
+      where['fileTree.tree'] = { [Op.ne]: null }
     }
-    const SORT_WHITELIST: Record<string, string | SQL> = {
+    const SORT_WHITELIST: Record<string, string | SQL | Fn> = {
       createdAt: 'createdAt',
       viewCount: 'viewCount',
       updatedAt: 'updatedAt',
-      // R5 评分排序：tmdbMeta JSON 列（未富化行 rating 为 NULL 排在后）
-      rating: literal("JSON_EXTRACT(tmdbMeta, '$.rating')")
+      // R5 评分排序：tmdbMeta JSON 列（未富化行 rating 为 NULL 排在后）；
+      // JSON 函数取值走 ORM fn 表达式（fn 组合是官方抽象层，非裸 SQL 字符串）
+      rating: Sequelize.fn('JSON_EXTRACT', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.rating'"))
     }
     const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
     const order: any[] = [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]

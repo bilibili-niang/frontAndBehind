@@ -85,22 +85,27 @@ export default class ShareRepository extends BaseRepository<Share> {
       where: {
         linkStatus: 2,
         sourceType: SHARE_SOURCE_TYPE.CRAWL,
-        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+        // Sequelize JSON 路径查询（嵌套对象写法，生成 json_unquote(json_extract(...)) != 'null'）
+        tmdbMeta: { tmdbId: { [Op.ne]: null } }
       },
       order: [['linkCheckedAt', 'DESC']],
       limit
     })
   }
 
-  /** R2 追更候选：活链剧集 + 有 tmdbId（轮询排序在 Service） */
+  /** R2 追更候选：活链剧集 + 有 tmdbId + 仅 TMDB 来源（轮询排序在 Service）。
+   *  source 判定含 SQL NULL 语义（历史数据缺省视为 tmdb），JSON 路径 is null 对 SQL NULL 行
+   *  会生成 `IS 'null'` 而漏行，ORM 无等价表达——以局部 literal 收敛在本仓储层兜底 */
   findTvFollowCandidates(limit = 300) {
     return this.model.findAll({
       where: {
         linkStatus: 1,
         sourceType: SHARE_SOURCE_TYPE.CRAWL,
         // Sequelize JSON 路径查询：tmdbMeta->'$.mediaType' = 'tv'
-        tmdbMeta: { mediaType: 'tv' },
-        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+        tmdbMeta: { mediaType: 'tv', tmdbId: { [Op.ne]: null } },
+        [Op.and]: [
+          literal(`(JSON_EXTRACT(tmdbMeta, '$.source') IS NULL OR JSON_EXTRACT(tmdbMeta, '$.source') = 'tmdb')`)
+        ]
       },
       order: [['updatedAt', 'DESC']],
       limit
