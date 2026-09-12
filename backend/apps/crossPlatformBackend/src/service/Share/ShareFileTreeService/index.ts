@@ -12,7 +12,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { Op, literal } from 'sequelize'
+import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
@@ -102,15 +102,13 @@ export default class ShareFileTreeService {
       : new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10)
     const rows = (await this.shareRepo.model.findAll({
       where: {
-        deletedAt: null,
         linkStatus: 1,
         ...(input.platform ? { platform: String(input.platform).toUpperCase() } : {}),
-        [Op.and]: [
-          literal(`fileTree IS NOT NULL`),
-          literal(`JSON_UNQUOTE(JSON_EXTRACT(fileTree, '$.probedAt')) < '${before}'`),
-        ],
+        // Sequelize JSON 路径查询：probedAt < before（before 为 ISO 字符串，字典序=时间序）。
+        // 比较已隐含 fileTree 非 NULL（SQL NULL 行 JSON 路径比较不命中），无需再判 fileTree IS NOT NULL
+        'fileTree.probedAt': { [Op.lt]: before },
       },
-      order: [[literal(`JSON_EXTRACT(fileTree, '$.probedAt')`), 'ASC']],
+      order: [['fileTree.probedAt', 'ASC']],
       limit: STALE_HARD_LIMIT,
     })) as any[]
     return rows.map(r => r.get({ plain: true }) as any)
