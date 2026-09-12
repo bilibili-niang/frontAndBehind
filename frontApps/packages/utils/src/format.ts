@@ -42,10 +42,3 @@ export function numberToChinese(num: number): string {
 
   return result
 }
-
-/*
- * 百分比数据格式化,只保留一位小数
- * */
-export function percentFormat(num: number): string {
-  return (num).toFixed(1) + '%'
-}

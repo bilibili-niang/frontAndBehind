@@ -72,25 +72,6 @@ export function isJwtValid(token: string, bufferSeconds: number = 60): boolean {
 }
 
 /**
- * 获取 JWT token 的剩余有效时间（秒）
- * @param token JWT token 字符串
- * @returns 剩余秒数，已过期返回负数，无效 token 返回 0
- */
-export function getJwtRemainingTime(token: string): number {
-  if (!token) {
-    return 0
-  }
-
-  const payload = parseJwt(token)
-  if (!payload || !payload.exp) {
-    return 0
-  }
-
-  const now = Math.floor(Date.now() / 1000)
-  return payload.exp - now
-}
-
-/**
  * Base64Url 解码
  * @param str Base64Url 编码的字符串
  * @returns 解码后的字符串
