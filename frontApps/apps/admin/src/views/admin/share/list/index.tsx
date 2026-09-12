@@ -667,7 +667,8 @@ export default defineComponent({
       table: () => ({
         rowSelection: makeRowSelection(),
         columns: [
-          { dataIndex: 'title', title: '标题', minWidth: 200 },
+          // 固定宽 + ellipsis：长标题截断悬停显示，防止动态列宽按最长内容把表格撑宽
+          { dataIndex: 'title', title: '标题', width: 260, ellipsis: true },
           {
             dataIndex: 'platform',
             title: '平台',

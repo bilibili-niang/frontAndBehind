@@ -114,7 +114,10 @@ export default defineComponent({
               {...injectedProps}
               scroll={{
                 scrollToFirstRowOnChange: true,
-                x: injectedProps?.scroll?.x,
+                // 页面未声明 scroll.x 时兜底 'max-content'：
+                // 让总列宽超容器时在表格区域内横滚（tableLayout 转 fixed），
+                // 而不是把 st-body / 页面容器撑出横向滚动
+                x: injectedProps?.scroll?.x ?? 'max-content',
                 y: stickyEnabled.value
                   ? (injectedProps?.scroll?.y ?? heightRef.value)
                   : undefined
