@@ -27,6 +27,8 @@ import { extractFromContent } from './extract'
 import { buildEdges } from './resolve'
 import { detectIssues } from './detect'
 
+export type { AnalyzeProgress } from './types'
+
 export interface AnalyzeOptions {
   /** 默认 true（A2 §4.3） */
   respectGitignore?: boolean
