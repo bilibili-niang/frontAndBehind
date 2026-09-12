@@ -1,0 +1,22 @@
+{
+  "total": 253,
+  "bySource": {
+    "ruiwen": 253
+  },
+  "bySubject": {
+    "数学": 68,
+    "未知": 151,
+    "语文": 34
+  },
+  "byType": {
+    "填空": 20,
+    "判断": 5,
+    "选择": 20,
+    "解答": 13,
+    "未知": 195
+  },
+  "withAnswer": 198,
+  "withOptions": 26,
+  "uniqueStems": 253,
+  "papers": 7
+}
