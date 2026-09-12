@@ -1,9 +1,47 @@
 /**
- * preload：contextBridge 最小 API 面（F4：面越小越好，按需增加，与 F4 白名单镜像）。
+ * preload：contextBridge 最小 API 面（F4 §4.2 白名单镜像，禁止运行时动态扩展）。
+ * 当前实现子集：project/analyze/config/engine/system(openPath 受限)。
+ * 新增通道 = 主进程 ipcMain + 本文件 + renderer env.d.ts 三处同步（F4 §6 元约定）。
  */
 import { contextBridge, ipcRenderer } from 'electron'
 
-contextBridge.exposeInMainWorld('codeScope', {
-  ping: (): Promise<{ pong: boolean; version: string }> =>
-    ipcRenderer.invoke('cs:ping'),
-})
+const bridge = {
+  project: {
+    selectDirectory: (): Promise<{ opened: boolean; path?: string }> =>
+      ipcRenderer.invoke('project:selectDirectory'),
+  },
+  analyze: {
+    start: (options: {
+      projectRoot: string
+      respectGitignore?: boolean
+      customExclude?: string[]
+      customInclude?: string[]
+      entries?: string[]
+    }): Promise<{ jobId: string }> => ipcRenderer.invoke('analyze:start', options),
+    cancel: (): Promise<{ ok: boolean; cancelled: boolean }> => ipcRenderer.invoke('analyze:cancel'),
+    onProgress: (jobId: string, handler: (progress: unknown) => void): void => {
+      ipcRenderer.on(`analyze:progress:${jobId}`, (_e, progress) => handler(progress))
+    },
+    onFinish: (jobId: string, handler: (payload: unknown) => void): void => {
+      ipcRenderer.on(`analyze:finished:${jobId}`, (_e, payload) => handler(payload))
+    },
+  },
+  config: {
+    get: (req: unknown): Promise<{ values: Record<string, unknown> }> => ipcRenderer.invoke('config:get', req),
+    set: (req: unknown): Promise<{ ok: boolean; reason?: string; values?: Record<string, unknown> }> =>
+      ipcRenderer.invoke('config:set', req),
+  },
+  engine: {
+    onHealth: (handler: (payload: unknown) => void): void => {
+      ipcRenderer.on('engine:health', (_e, payload) => handler(payload))
+    },
+  },
+  system: {
+    openPath: (p: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openPath', { path: p }),
+    openExternal: (url: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openExternal', { url }),
+  },
+}
+
+contextBridge.exposeInMainWorld('codeScope', bridge)
+
+export type CodeScopeBridgeApi = typeof bridge
