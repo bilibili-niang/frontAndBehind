@@ -4,7 +4,7 @@
  * Story: 2.2-list-and-category-page
  */
 
-import { computed, defineComponent, onMounted, watch } from 'vue'
+import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { Spin, Empty, Button } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'

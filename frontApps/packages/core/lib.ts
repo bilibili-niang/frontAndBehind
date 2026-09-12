@@ -8,6 +8,8 @@ import test from './src/utils/test'
 
 // 导出组件/方法
 export { useLoginGuard } from './src/hooks/useLoginGuard'
+export type { LoginRequiredEvent } from './src/hooks/useLoginGuard'
+export type { Schema } from '@pkg/jsf'
 export { default as request } from './src/api/request'
 export * from './src/api/request'  // 导出 request 相关类型
 export {

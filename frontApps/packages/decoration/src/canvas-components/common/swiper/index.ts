@@ -1,4 +1,4 @@
-﻿import { DeckComponent } from '../../../lib'
+import { DeckComponent } from '../../../../lib'
 import { defineDeckComponent } from '../../defineDeckComponent'
 
 export default defineDeckComponent({
