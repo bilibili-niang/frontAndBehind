@@ -1,6 +1,7 @@
 import { computed, defineComponent, PropType } from "vue";
 import { Tag } from "@pkg/ui";
 import type { TmdbMeta } from "@/api/share";
+import { TMDB_SOURCE_LABEL } from "@/constants/share";
 import "./index.scss";
 
 // 影片信息：纯内容区块（标题/标签/简介），卡片壳与"影片信息"标题由页面组装
@@ -24,10 +25,7 @@ export default defineComponent({
     });
 
     const sourceLabel = computed(() => {
-      if (props.tmdbMeta?.source === "bangumi") return "Bangumi";
-      if (props.tmdbMeta?.source === "anilist") return "AniList";
-      if (props.tmdbMeta?.source === "custom") return "自定义";
-      return "TMDB";
+      return TMDB_SOURCE_LABEL[props.tmdbMeta?.source ?? 'tmdb'] ?? 'TMDB';
     });
 
     return () => (
