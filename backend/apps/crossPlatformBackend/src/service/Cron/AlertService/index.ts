@@ -11,8 +11,10 @@
  * 节流状态（cron_config key=alert_state）：{ lastAlertAt: { [alertKey]: iso } }
  * 来源：.docs/09-10/攒点工具需求方向规划.md R12
  */
-import seq from '@/config/db'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import CronJobRepository from '@/repository/CronJobRepository'
+import CronLogRepository from '@/repository/CronLogRepository'
+import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
 import { error as logError, info as logInfo } from '@/config/log4j'
 
 export interface AlertConfig {
@@ -46,6 +48,9 @@ const STATE_KEY = 'alert_state'
 
 export default class AlertService {
   private configRepo = new CronConfigRepository()
+  private cronJobRepo = new CronJobRepository()
+  private cronLogRepo = new CronLogRepository()
+  private panCrawlTaskRepo = new PanCrawlTaskRepository()
 
   async getAlertConfig(): Promise<AlertConfig> {
     return this.configRepo.getJson<AlertConfig>(CONFIG_KEY, DEFAULT_ALERT_CONFIG)
@@ -69,10 +74,7 @@ export default class AlertService {
     const alerts: AlertItem[] = []
 
     // 1. 调度连续失败
-    const failedJobs: any[] = await seq.query(
-      `SELECT id, name, type, lastRunMessage FROM cron_job
-        WHERE deletedAt IS NULL AND enabled = 1 AND lastRunStatus = 'failed'`
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+    const failedJobs = await this.cronJobRepo.listEnabledFailed()
 
     for (const job of failedJobs) {
       const consecutive = await this.countConsecutiveScheduledFailures(job.id)
@@ -135,14 +137,11 @@ export default class AlertService {
 
   /** 某 jobId 最近 scheduled 执行（新 → 旧）开头的连续 failed 数 */
   private async countConsecutiveScheduledFailures(jobId: string): Promise<number> {
-    const rows: any[] = await seq.query(
-      `SELECT status FROM cron_log WHERE jobId = ? AND triggerType = 'scheduled' ORDER BY startedAt DESC LIMIT 20`,
-      { replacements: [jobId] }
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+    const statuses = await this.cronLogRepo.listRecentScheduledStatuses(jobId, 20)
 
     let n = 0
-    for (const row of rows) {
-      if (row.status === 'failed') n++
+    for (const status of statuses) {
+      if (status === 'failed') n++
       else break // 遇到任何非 failed（success/skip/running）即断连击
     }
     return n
@@ -150,9 +149,7 @@ export default class AlertService {
 
   /** pan_crawl_task 最近 N 条（新 → 旧）开头的连续 failed 数 + 最近失败原因 */
   private async countConsecutiveTaskFailures(): Promise<{ count: number; lastMessage: string | null }> {
-    const rows: any[] = await seq.query(
-      `SELECT status, errorMessage FROM pan_crawl_task WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT 20`
-    ).then(r => (Array.isArray(r) ? (r[0] as any[]) : []))
+    const rows = await this.panCrawlTaskRepo.listRecentWithErrors(20)
 
     let n = 0
     for (const row of rows) {
