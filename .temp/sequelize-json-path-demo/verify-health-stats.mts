@@ -89,6 +89,26 @@ eq('tmdbMissing', newStats.tmdbMissing, rows(oldGaps)[0].tmdbMissing)
 eq('notFoundStale(±1 时钟窗口)', newStats.notFoundStale, rows(oldGaps)[0].notFoundStale, 1)
 eq('liveNoTree', newStats.liveNoTree, rows(oldGaps)[0].liveNoTree)
 
+// ---- 步骤⑥：findAbnormalPage（与 collectHealthStats 共用 buildGapWhere）口径一致性 ----
+// 无 extra 过滤时，各 gap 下钻分页总数应等于对应缺口计数
+console.log('== findAbnormalPage 口径一致性（共用 buildGapWhere）==')
+const repoB = new (ShareRepository as any)()
+eq('下钻 tmdbMissing 总数', (await repoB.findAbnormalPage('tmdbMissing', { current: 1, size: 1 })).count, newStats.tmdbMissing)
+eq('下钻 notFoundStale 总数', (await repoB.findAbnormalPage('notFoundStale', { current: 1, size: 1 })).count, newStats.notFoundStale)
+eq('下钻 liveNoTree 总数', (await repoB.findAbnormalPage('liveNoTree', { current: 1, size: 1 })).count, newStats.liveNoTree)
+
+// ---- 步骤⑥：KeywordRepository.findRecentUsed 应用侧时间 vs 旧 NOW()-INTERVAL 行数对比 ----
+console.log('== keyword 冷却窗口（应用侧时钟 vs DB NOW()）==')
+const kwRows = rows(await seq.query(
+  `SELECT COUNT(*) AS c FROM pan_crawl_keyword WHERE lastUsedAt >= NOW() - INTERVAL 10 DAY AND status = 'active' AND deletedAt IS NULL`
+))
+const since = new Date(Date.now() - 10 * 86400_000)
+const kwRowsNew = rows(await seq.query(
+  `SELECT COUNT(*) AS c FROM pan_crawl_keyword WHERE lastUsedAt >= ? AND status = 'active' AND deletedAt IS NULL`,
+  { replacements: [since] }
+))
+eq('keyword 冷却行数(10天)', kwRowsNew[0].c, kwRows[0].c)
+
 console.log(fail === 0 ? '\n[ALL PASS] 新旧口径全部一致' : `\n[FAIL] ${fail} 项不一致`)
 await seq.close()
 process.exit(fail === 0 ? 0 : 1)

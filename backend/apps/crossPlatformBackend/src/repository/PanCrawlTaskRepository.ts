@@ -1,4 +1,4 @@
-import { Op, Sequelize } from 'sequelize'
+import { Op } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 
@@ -13,15 +13,15 @@ export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask>
     return row ? (row as any).status : null
   }
 
-  /** 最近 N 天所有任务（auto + manual）的 keywords JSON 数组（冷却期过滤数据源）
-   *  时间比较用 DB 侧 NOW()：Sequelize 序列化 JS Date 存在时区错位（实测偏 8h），
-   *  传 Date 字面比较会把 N 天窗口偏移成 N 天±8h
-   *  修复：manual 用过的关键词也应冷却，避免同一关键词被反复搜索 */
+  /** 最近 N 天所有任务（auto + manual）的 keywords JSON 数组（冷却期过滤数据源）。
+   *  冷却窗口锚点用应用侧时钟：历史注释称 Date 序列化偏 8h，系连接层未配 timezone 的旧问题，
+   *  DB 时区方案 A（config/db.ts 连接层 '+00:00'）后读写对称，不再依赖 DB NOW() */
   async findRecentAutoKeywords(days: number): Promise<string[]> {
+    const since = new Date(Date.now() - Math.max(0, Math.floor(days)) * 86400_000)
     const rows = (await this.model.findAll({
       where: {
         deletedAt: null,
-        createdAt: { [Op.gte]: Sequelize.literal(`NOW() - INTERVAL ${Math.max(0, Math.floor(days))} DAY`) }
+        createdAt: { [Op.gte]: since }
       } as any,
       attributes: ['keywords'],
       raw: true
@@ -39,12 +39,13 @@ export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask>
     return out
   }
 
-  /** 超时无进度的 pending/running 任务（僵尸清理查询；分钟阈值同样走 DB 侧 NOW() 防时区错位） */
+  /** 超时无进度的 pending/running 任务（僵尸清理查询；分钟阈值锚点同样用应用侧时钟） */
   async findStaleTasks(staleMinutes: number): Promise<PanCrawlTask[]> {
+    const staleBefore = new Date(Date.now() - Math.max(0, Math.floor(staleMinutes)) * 60_000)
     return this.model.findAll({
       where: {
         status: { [Op.in]: ['pending', 'running'] },
-        updatedAt: { [Op.lt]: Sequelize.literal(`NOW() - INTERVAL ${Math.max(0, Math.floor(staleMinutes))} MINUTE`) },
+        updatedAt: { [Op.lt]: staleBefore },
         deletedAt: null
       } as any,
       order: [['createdAt', 'ASC']]

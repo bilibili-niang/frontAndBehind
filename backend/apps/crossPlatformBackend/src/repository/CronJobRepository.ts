@@ -1,5 +1,4 @@
 import { BaseRepository } from './BaseRepository'
-import { Sequelize } from 'sequelize'
 import CronJob from '@/schema/cron/CronJob'
 
 /**
@@ -17,14 +16,14 @@ export default class CronJobRepository extends BaseRepository<CronJob> {
     return this.model.findAll({ where: { enabled: true } as any })
   }
 
-  /** 原子自增执行统计（避免内存快照计数在重启/并发后丢失） */
+  /** 原子自增执行统计（避免内存快照计数在重启/并发后丢失）；increment 不刷 updatedAt（与原 update 差异，无消费方依赖） */
   async incrementStats(jobId: string, fields: { run?: boolean; success?: boolean; fail?: boolean }) {
-    const patch: Record<string, any> = {}
-    if (fields.run) patch.runCount = Sequelize.literal('runCount + 1')
-    if (fields.success) patch.successCount = Sequelize.literal('successCount + 1')
-    if (fields.fail) patch.failCount = Sequelize.literal('failCount + 1')
-    if (Object.keys(patch).length === 0) return
-    await this.model.update(patch, { where: { id: jobId } as any })
+    const inc: string[] = []
+    if (fields.run) inc.push('runCount')
+    if (fields.success) inc.push('successCount')
+    if (fields.fail) inc.push('failCount')
+    if (inc.length === 0) return
+    await this.model.increment(inc, { by: 1, where: { id: jobId } } as any)
   }
 
   /** 更新任务执行后的状态与最近一次执行信息 */
