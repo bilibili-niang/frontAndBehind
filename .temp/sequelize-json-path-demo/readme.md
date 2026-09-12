@@ -12,10 +12,18 @@
 
 ```bash
 cd backend/apps/crossPlatformBackend
+# SQL 生成验证（不连库）
 npx tsx ../../../.temp/sequelize-json-path-demo/check-json-path.ts
+# 健康度新旧口径数值对比（连 .env 库只读查询；迁移后保留作回归基线）
+npx tsx --tsconfig tsconfig.json ../../../.temp/sequelize-json-path-demo/verify-health-stats.mts
 ```
 
 （脚本通过 `createRequire` 从 backend app 解析 sequelize 依赖，脚本自身在 app 目录外）
+
+## verify-health-stats.mts 实测结论（2026-09-12，远程线上库）
+
+`ShareRepository.collectHealthStats()`（新 ORM 口径）vs 迁移前 5 条原生 SQL（旧口径）逐项对比：
+**26 项全部一致**（byPlatform 4 平台 × 4 指标、linkStatus 4 档、sourceType 2 项、extractCount、tmdbMissing、notFoundStale、liveNoTree）。
 
 ## 用例清单与结论（2026-09-12 实测）
 

@@ -20,7 +20,7 @@ import ShareRepository from '@/repository/ShareRepository'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
 import { matchTitle } from '@/service/PanCrawl/search/titleMatcher'
-import { LINK_STATUS } from '@/config/shareEnums'
+import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 
@@ -29,8 +29,6 @@ const HOST = 'api.themoviedb.org'
 const CONFIG_KEY = 'tmdb_config'
 /** 配置内存缓存时长（tmdbGet 高频读，避免每次打 DB） */
 const CONFIG_CACHE_MS = 5 * 60 * 1000
-/** notFound 落库后多少天内不重查（避免空结果反复打 API） */
-const NOT_FOUND_RETRY_MS = 7 * 24 * 3600 * 1000
 /** 瞬时失败负缓存时长：TMDB/DB 故障期同标题 5 分钟内不重试（防每 PV 重打满额超时） */
 const FAIL_RETRY_MS = 5 * 60 * 1000
 /** 批量富化连续失败早停阈值（TMDB 宕机时快速返回而非拖满 limit×30s） */

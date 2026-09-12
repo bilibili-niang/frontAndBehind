@@ -2,17 +2,13 @@
  * 资源健康度日报 Service（R11）
  *
  * 口径冻结：.docs/09-10/攒点工具需求开发文档.md §3.1（蓝本 .temp/share-meta-backfill/stat-meta-gaps.mts）。
- * 统计走原生 SQL（JSON_EXTRACT 无 ORM 映射；share 为 paranoid 表，手动带 deletedAt IS NULL）。
- * statDate 由应用层按 Asia/Shanghai 日界计算——服务器 MySQL 时区为 UTC-8，不可依赖 DB NOW()（MEMORY: server-db-timezone-utc8）。
+ * 数据访问全部走 ShareRepository.collectHealthStats（聚合 fn/literal 收敛在仓储层，Service 只做指标组装）；
+ * statDate 由应用层按 Asia/Shanghai 日界计算——不可依赖 DB NOW()（MEMORY: server-db-timezone-utc8）。
  */
 import { Op } from 'sequelize'
-import seq from '@/config/db'
 import ShareHealthSnapshotRepository from '@/repository/ShareHealthSnapshotRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo } from '@/config/log4j'
-
-/** 与 ShareService/index.ts HAS_TREE_SQL 同口径：SQL NULL 与 JSON null 双判 */
-const HAS_TREE_SQL = `(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`
 
 export interface HealthMetrics {
   total: number
@@ -31,58 +27,30 @@ export default class ShareHealthService {
 
   /** 采集当日全量指标（只读，幂等） */
   async collectMetrics(): Promise<HealthMetrics> {
-    // 平台分布 + 各平台内 valid/hasTree/hasMeta 一次查完
-    const [byPlatformRows]: any = await seq.query(`
-      SELECT platform,
-             COUNT(*) AS total,
-             SUM(linkStatus = 1) AS valid,
-             SUM(${HAS_TREE_SQL}) AS hasTree,
-             SUM(tmdbMeta IS NOT NULL) AS hasMeta
-        FROM share WHERE deletedAt IS NULL GROUP BY platform ORDER BY total DESC`)
+    const stats = await this.shareRepo.collectHealthStats()
+    const { byPlatformRows, statusRows, sourceRows, extractCount, tmdbMissing, notFoundStale, liveNoTree } = stats
 
-    const total = byPlatformRows.reduce((s: number, r: any) => s + Number(r.total), 0)
-    const valid = byPlatformRows.reduce((s: number, r: any) => s + Number(r.valid), 0)
-    const hasTree = byPlatformRows.reduce((s: number, r: any) => s + Number(r.hasTree), 0)
-    const hasMeta = byPlatformRows.reduce((s: number, r: any) => s + Number(r.hasMeta), 0)
+    const total = byPlatformRows.reduce((s, r) => s + r.total, 0)
+    const valid = byPlatformRows.reduce((s, r) => s + r.valid, 0)
+    const hasTree = byPlatformRows.reduce((s, r) => s + r.hasTree, 0)
+    const hasMeta = byPlatformRows.reduce((s, r) => s + r.hasMeta, 0)
 
-    // linkStatus 分布 + 来源分布 + 有码数
-    const [statusRows]: any = await seq.query(
-      `SELECT linkStatus, COUNT(*) AS c FROM share WHERE deletedAt IS NULL GROUP BY linkStatus`
-    )
-    const [sourceRows]: any = await seq.query(
-      `SELECT sourceType, COUNT(*) AS c FROM share WHERE deletedAt IS NULL GROUP BY sourceType`
-    )
-    const [extractRows]: any = await seq.query(
-      `SELECT COUNT(*) AS c FROM share WHERE deletedAt IS NULL AND extractCode IS NOT NULL AND extractCode != ''`
-    )
-
-    const statusMap = new Map<number, number>(statusRows.map((r: any) => [Number(r.linkStatus), Number(r.c)]))
-
-    // 可行动缺口（照 stat-meta-gaps.mts 口径）
-    const [gapRows]: any = await seq.query(`
-      SELECT
-        (SELECT COUNT(*) FROM share WHERE deletedAt IS NULL AND sourceType = 'crawl'
-           AND tmdbMeta IS NULL AND (manualMatch = 0 OR manualMatch IS NULL)) AS tmdbMissing,
-        (SELECT COUNT(*) FROM share WHERE deletedAt IS NULL AND sourceType = 'crawl'
-           AND JSON_EXTRACT(tmdbMeta, '$.notFound') = true
-           AND JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.retrievedAt')) < DATE_SUB(NOW(), INTERVAL 7 DAY)) AS notFoundStale,
-        (SELECT COUNT(*) FROM share WHERE deletedAt IS NULL AND linkStatus = 1 AND NOT ${HAS_TREE_SQL}) AS liveNoTree
-    `)
+    const statusMap = new Map(statusRows.map(r => [r.linkStatus, r.c]))
 
     const invalid = statusMap.get(2) || 0
 
     return {
       total,
       bySourceType: {
-        crawl: Number(sourceRows.find((r: any) => r.sourceType === 'crawl')?.c || 0),
-        manual: Number(sourceRows.find((r: any) => r.sourceType === 'manual')?.c || 0)
+        crawl: sourceRows.find(r => r.sourceType === 'crawl')?.c || 0,
+        manual: sourceRows.find(r => r.sourceType === 'manual')?.c || 0
       },
-      byPlatform: byPlatformRows.map((r: any) => ({
-        platform: String(r.platform),
-        total: Number(r.total),
-        valid: Number(r.valid),
-        hasTree: Number(r.hasTree),
-        hasMeta: Number(r.hasMeta)
+      byPlatform: byPlatformRows.map(r => ({
+        platform: r.platform,
+        total: r.total,
+        valid: r.valid,
+        hasTree: r.hasTree,
+        hasMeta: r.hasMeta
       })),
       linkStatus: {
         unchecked: statusMap.get(0) || 0,
@@ -92,14 +60,14 @@ export default class ShareHealthService {
       },
       rates: {
         invalidRate: pct(invalid, total),
-        extractRate: pct(Number(extractRows[0].c), total),
+        extractRate: pct(extractCount, total),
         treeRate: pct(hasTree, total),
         tmdbRate: pct(hasMeta, total)
       },
       gaps: {
-        tmdbMissing: Number(gapRows[0].tmdbMissing),
-        notFoundStale: Number(gapRows[0].notFoundStale),
-        liveNoTree: Number(gapRows[0].liveNoTree)
+        tmdbMissing,
+        notFoundStale,
+        liveNoTree
       }
     }
   }

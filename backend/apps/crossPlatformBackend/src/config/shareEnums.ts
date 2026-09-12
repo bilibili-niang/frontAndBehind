@@ -50,6 +50,12 @@ export type ShareSourceType = typeof SHARE_SOURCE_TYPE[keyof typeof SHARE_SOURCE
 export type ShareStatus = typeof SHARE_STATUS[keyof typeof SHARE_STATUS]
 
 /**
+ * notFound 落库后多少天内不重查（避免空结果反复打 TMDB API）。
+ * 唯一来源：TmdbMetaService 重查策略与 ShareRepository 健康度 notFoundStale 口径共用
+ */
+export const NOT_FOUND_RETRY_MS = 7 * 24 * 3600 * 1000
+
+/**
  * 链接健康状态（share.linkStatus）
  * 与运营状态 status 正交：status 是运营决策（人工上下架/举报下架），
  * linkStatus 是对网盘分享链接的客观探测结果，由链接检测接口手动触发写入。
