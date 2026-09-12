@@ -4,13 +4,43 @@
  * 2026-09-09 从 TmdbMetaService.searchTmdb/manualBindTmdb 泛化迁出：
  * 搜索/绑定按 source 路由到 MetaProvider（tmdb/bangumi），落库形态统一为 TmdbMetaColumn。
  * 自动富化链路（批量任务/WS 进度/标题匹配）仍归 TmdbMetaService，本 Service 只管手动操作。
+ *
+ * 2026-09-12 新增：searchAll 全来源并行搜索（手动匹配弹窗一次搜全部平台，单来源失败不炸整体）、
+ * customBind 自定义匹配信息（管理员手工填写元数据直接绑定，source='custom'）。
  */
 import { BusinessError } from '@behind/utils'
 import { detailOnlyLogger } from '@/config/log4j'
-import type { TmdbMetaColumn, TmdbMetaSource } from '@/schema/share/Share'
+import type { TmdbMetaColumn } from '@/schema/share/Share'
 import ShareRepository from '@/repository/ShareRepository'
-import { getMetaProvider, type MetaSearchResult } from '@/service/Share/MetaProvider'
+import {
+  getMetaProvider,
+  providers,
+  type MetaSearchResult,
+  type SearchableMetaSource
+} from '@/service/Share/MetaProvider'
 
+/** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
+export interface MetaSourceSearchOutcome extends MetaSearchResult {
+  ok: boolean
+  error: string | null
+}
+
+/** 全来源并行搜索结果（键=可搜索来源，custom 不参与搜索） */
+export interface MetaSearchAllResult {
+  sources: Record<SearchableMetaSource, MetaSourceSearchOutcome>
+}
+
+/** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
+export interface CustomMetaInput {
+  title: string
+  mediaType: 'movie' | 'tv'
+  originalTitle?: string | null
+  year?: number | null
+  posterPath?: string | null
+  overview?: string | null
+  voteAverage?: number | null
+  genres?: string[]
+}
 
 export default class MetaMatchService {
   private shareRepo = new ShareRepository()
@@ -20,18 +50,43 @@ export default class MetaMatchService {
     query: string,
     type: 'movie' | 'tv',
     page = 1,
-    source: TmdbMetaSource = 'tmdb'
+    source: SearchableMetaSource = 'tmdb'
   ): Promise<MetaSearchResult> {
     if (!query.trim()) throw new BusinessError('请提供搜索关键词', 400)
     return getMetaProvider(source).search(query, type, page)
   }
 
-  /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true） */
+  /** 全来源并行搜索（手动匹配弹窗 2026-09-12 改版：不再指定来源/类型，一次搜全部平台） */
+  async searchAll(query: string, page = 1): Promise<MetaSearchAllResult> {
+    if (!query.trim()) throw new BusinessError('请提供搜索关键词', 400)
+    const keyword = query.trim()
+    const sourceKeys = Object.keys(providers) as SearchableMetaSource[]
+
+    const settled = await Promise.allSettled(
+      sourceKeys.map(source => getMetaProvider(source).search(keyword, 'multi', page))
+    )
+
+    const result = {} as MetaSearchAllResult['sources']
+    sourceKeys.forEach((source, i) => {
+      const outcome = settled[i]
+      if (outcome.status === 'fulfilled') {
+        result[source] = { ...outcome.value, ok: true, error: null }
+      } else {
+        // 单来源失败只降级该来源（如 bangumi 未配反代），不让整体搜索报错
+        const error = outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason)
+        detailOnlyLogger.warn(`[MetaMatchService] 全平台搜索 ${source} 失败: ${error.slice(0, 200)}`)
+        result[source] = { results: [], totalResults: 0, totalPages: 0, ok: false, error }
+      }
+    })
+    return { sources: result }
+  }
+
+  /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true；custom 来源走 customBind） */
   async manualBind(
     shareId: string,
     externalId: number,
     mediaType: 'movie' | 'tv',
-    source: TmdbMetaSource = 'tmdb'
+    source: SearchableMetaSource = 'tmdb'
   ): Promise<TmdbMetaColumn> {
     // 1. 查询来源平台详情（输出已带 source 标记）
     const meta = await getMetaProvider(source).fetchDetail(externalId, mediaType)
@@ -48,6 +103,47 @@ export default class MetaMatchService {
 
     detailOnlyLogger.info(
       `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
+    )
+    return meta
+  }
+
+  /**
+   * 自定义匹配信息（2026-09-12）：管理员手工填写元数据直接绑定，不经外部平台。
+   * tmdbId 用绑定时的时间戳伪 ID——正数保证 workVersions 的 id>0 校验合法，
+   * 唯一性保证各资源在作品聚合中独立成组（不会因固定值被错误归并为同一部作品）。
+   */
+  async customBind(shareId: string, input: CustomMetaInput): Promise<TmdbMetaColumn> {
+    const title = input.title.trim()
+    if (!title) throw new BusinessError('请提供影片标题', 400)
+    if (input.posterPath && !/^https?:\/\//i.test(input.posterPath.trim())) {
+      throw new BusinessError('海报地址必须为 http(s) 完整 URL', 400)
+    }
+
+    const meta: TmdbMetaColumn = {
+      tmdbId: Date.now(),
+      source: 'custom',
+      mediaType: input.mediaType,
+      title,
+      originalTitle: input.originalTitle?.trim() || null,
+      releaseDate: null, // 自定义只采集年份，具体日期留空（C 端展示 year 优先）
+      year: input.year ?? null,
+      posterPath: input.posterPath?.trim() || null,
+      backdropPath: null,
+      overview: input.overview?.trim() || '',
+      voteAverage: input.voteAverage ?? null,
+      genres: input.genres?.filter(Boolean) ?? [],
+      manualMatched: true,
+      retrievedAt: new Date().toISOString()
+    }
+
+    const affected = await this.shareRepo.update(shareId, {
+      tmdbMeta: meta,
+      manualMatch: true
+    })
+    if (!affected) throw new BusinessError('分享不存在', 404)
+
+    detailOnlyLogger.info(
+      `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
     return meta
   }

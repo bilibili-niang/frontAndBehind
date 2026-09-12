@@ -335,10 +335,13 @@ export const adminPasscodeRecover = (
 ): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/share/passcode-recover", { ids }));
 
-// ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi） ============
+// ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi；2026-09-12 全平台并行搜索 + 自定义匹配） ============
 
-/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用） */
-export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi";
+/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用；custom=管理员自定义填写，仅落库不参与搜索） */
+export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "custom";
+
+/** 可搜索来源（custom 不参与搜索，仅自定义绑定接口使用） */
+export type SearchableMetaSource = Exclude<TmdbMetaSource, "custom">;
 
 /** 影视搜索结果项（来源平台已归一化） */
 export interface TmdbSearchItem {
@@ -376,6 +379,31 @@ export const adminTmdbSearch = (params: {
     showSuccess: false,
   });
 
+/** 全平台并行搜索的单来源结果（ok=false 时 error 有值且 results 为空） */
+export interface MetaSourceSearchOutcome {
+  results: TmdbSearchItem[];
+  totalResults: number;
+  totalPages: number;
+  ok: boolean;
+  error: string | null;
+}
+
+/** 全平台并行搜索结果（键=可搜索来源） */
+export interface MetaSearchAllResult {
+  sources: Record<SearchableMetaSource, MetaSourceSearchOutcome>;
+}
+
+/** 全平台并行搜索影视条目（不指定来源/类型，一次搜全部平台；单来源失败不影响整体） */
+export const adminTmdbSearchAll = (params: {
+  query: string;
+  page?: number;
+}): ResponseBody<MetaSearchAllResult> =>
+  reqResolve(
+    request.get("/api/admin/share/meta-search-all", { params })
+  ).reqToast({
+    showSuccess: false,
+  });
+
 /** 手动绑定影视条目（指定来源平台） */
 export const adminTmdbManualBind = (data: {
   shareId: string;
@@ -387,6 +415,28 @@ export const adminTmdbManualBind = (data: {
     request.post("/api/admin/share/meta-manual-bind", data)
   ).reqToast({
     successMsg: "手动绑定成功",
+  });
+
+/** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
+export interface TmdbCustomBindInput {
+  title: string;
+  mediaType: "movie" | "tv";
+  originalTitle?: string | null;
+  year?: number | null;
+  posterPath?: string | null;
+  overview?: string | null;
+  voteAverage?: number | null;
+  genres?: string[];
+}
+
+/** 自定义匹配影视信息（手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过） */
+export const adminTmdbCustomBind = (
+  data: TmdbCustomBindInput & { shareId: string }
+): ResponseBody<TmdbMeta> =>
+  reqResolve(
+    request.post("/api/admin/share/meta-custom-bind", data)
+  ).reqToast({
+    successMsg: "自定义匹配成功",
   });
 
 /** 解除影视信息绑定 */

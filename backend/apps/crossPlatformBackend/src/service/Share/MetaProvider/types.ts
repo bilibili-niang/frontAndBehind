@@ -7,6 +7,9 @@
  */
 import type { TmdbMetaColumn, TmdbMetaSource } from '@/schema/share/Share'
 
+/** 可搜索（可作 Provider）的来源；custom 仅落库形态（管理员自定义填写），不参与搜索 */
+export type SearchableMetaSource = Exclude<TmdbMetaSource, 'custom'>
+
 /** 归一化搜索结果项（各 Provider 统一输出，供手动匹配弹窗渲染） */
 export interface MetaSearchResultItem {
   /** 外部平台 ID（TMDB id / Bangumi 条目 id） */
@@ -30,11 +33,14 @@ export interface MetaSearchResult {
   totalPages: number
 }
 
+/** 搜索类型：movie/tv 精确过滤；multi=不过滤（全平台并行搜索用，各 Provider 自行降级） */
+export type MetaSearchType = 'movie' | 'tv' | 'multi'
+
 /** 元数据 Provider：搜索给弹窗选，详情给绑定落库 */
 export interface MetaProvider {
   readonly source: TmdbMetaSource
-  /** 关键词搜索；type 仅区分 movie/tv 的来源消费（如 Bangumi 忽略） */
-  search(query: string, type: 'movie' | 'tv', page: number): Promise<MetaSearchResult>
+  /** 关键词搜索；type 仅区分 movie/tv 的来源消费（Bangumi 忽略；multi=混合搜索，结果自带 mediaType） */
+  search(query: string, type: MetaSearchType, page: number): Promise<MetaSearchResult>
   /** 按 ID 取详情，输出落库形态（含 source 标记） */
   fetchDetail(externalId: number, type: 'movie' | 'tv'): Promise<TmdbMetaColumn>
 }

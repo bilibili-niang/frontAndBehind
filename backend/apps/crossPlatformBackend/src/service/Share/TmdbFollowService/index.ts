@@ -120,7 +120,7 @@ export default class TmdbFollowService {
     await this.configRepo.setJson(STATE_KEY, next, '剧集追更轮询状态（R2）')
   }
 
-  /** 候选集（只读）：活链剧集 + 有 tmdbId；按上次检查时间最旧优先取 limit 部（配额分批轮询） */
+  /** 候选集（只读）：活链剧集 + 有 tmdbId + TMDB 来源；按上次检查时间最旧优先取 limit 部（配额分批轮询） */
   async findTvCandidates(limit: number): Promise<TvFollowCandidate[]> {
     const checkedAt = await this.getCheckedAtMap()
     const rows = await this.shareRepo.model.findAll({
@@ -129,7 +129,13 @@ export default class TmdbFollowService {
         linkStatus: 1,
         // Sequelize JSON 路径查询：tmdbMeta->'$.mediaType' = 'tv'
         tmdbMeta: { mediaType: 'tv' },
-        [Op.and]: [literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`)]
+        [Op.and]: [
+          literal(`JSON_EXTRACT(tmdbMeta, '$.tmdbId') IS NOT NULL`),
+          // 只追更 TMDB 来源：bangumi/anilist/custom 的 tmdbId 是外部平台 ID/伪 ID，
+          // 拿去调 /3/tv/{id} 必然查错（custom 为时间戳伪 ID，bangumi/anilist 为各自平台 ID）；
+          // 历史数据 source 缺省视为 tmdb，显式 'tmdb' 一并保留
+          literal(`(JSON_EXTRACT(tmdbMeta, '$.source') IS NULL OR JSON_EXTRACT(tmdbMeta, '$.source') = 'tmdb')`),
+        ]
       },
       order: [['updatedAt', 'DESC']],
       limit: 300

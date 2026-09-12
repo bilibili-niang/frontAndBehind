@@ -26,6 +26,7 @@ export default defineComponent({
     const sourceLabel = computed(() => {
       if (props.tmdbMeta?.source === "bangumi") return "Bangumi";
       if (props.tmdbMeta?.source === "anilist") return "AniList";
+      if (props.tmdbMeta?.source === "custom") return "自定义";
       return "TMDB";
     });
 

@@ -356,7 +356,7 @@ export default defineComponent({
               <div class="share-detail-more">
                 {checkDetails.length > 0 && renderField('检测明细', checkDetails.join('；'))}
                 {tmdb?.originalTitle && renderField('原始标题', tmdb.originalTitle)}
-                {tmdb?.tmdbId && renderField(tmdb.source === 'bangumi' ? 'Bangumi ID' : 'TMDB ID', tmdb.tmdbId)}
+                {tmdb?.tmdbId && renderField(tmdb.source === 'bangumi' ? 'Bangumi ID' : tmdb.source === 'custom' ? '自定义匹配 ID' : 'TMDB ID', tmdb.tmdbId)}
                 {tmdb && renderField('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
                 {detail.searchQuery && renderField('搜索关键词', detail.searchQuery)}
               </div>

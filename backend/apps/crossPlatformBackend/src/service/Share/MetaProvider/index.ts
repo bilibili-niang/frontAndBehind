@@ -9,16 +9,17 @@ import type { TmdbMetaSource } from '@/schema/share/Share'
 import { anilistProvider } from './anilistProvider'
 import { bangumiProvider } from './bangumiProvider'
 import { tmdbProvider } from './tmdbProvider'
-import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
+import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, SearchableMetaSource } from './types'
 
-const providers: Record<TmdbMetaSource, MetaProvider> = {
+/** 全部已注册 Provider（searchAll 全平台并行搜索遍历用；键为可搜索来源，custom 不在列） */
+export const providers: Record<SearchableMetaSource, MetaProvider> = {
   tmdb: tmdbProvider,
   anilist: anilistProvider,
   bangumi: bangumiProvider
 }
 
-/** 来源白名单校验（controller 查询参数/请求体用） */
-export const isMetaSource = (value: unknown): value is TmdbMetaSource =>
+/** 来源白名单校验（controller 查询参数/请求体用；custom 仅用于自定义绑定接口，不在此列） */
+export const isMetaSource = (value: unknown): value is SearchableMetaSource =>
   value === 'tmdb' || value === 'anilist' || value === 'bangumi'
 
 /** 按来源取 Provider；未传兜底 tmdb（历史调用兼容），非法值抛 400 */
@@ -28,4 +29,4 @@ export function getMetaProvider(source?: string | null): MetaProvider {
   return providers[source]
 }
 
-export type { MetaProvider, MetaSearchResult, MetaSearchResultItem }
+export type { MetaProvider, MetaSearchResult, MetaSearchResultItem, SearchableMetaSource }
