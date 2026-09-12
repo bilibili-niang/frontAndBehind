@@ -80,7 +80,17 @@ show('genres 数组 LIKE', {
   where: { 'tmdbMeta.genres': { [Op.like]: '%"爱情"%' } as never }
 })
 
-// 10. 聚合分组：byPlatform 一次查完（COUNT + SUM CASE WHEN 保留 fn/literal——Repository 层最后阵地）
+// 10. 嵌套对象写法（项目先例 findVersionsByTmdbId 风格）：tmdbId 非空
+show('嵌套对象 tmdbMeta.tmdbId 非空', {
+  where: { tmdbMeta: { tmdbId: { [Op.ne]: null } } } as never
+})
+
+// 11. 嵌套对象写法：HAS_TREE 等价（fileTree.tree 非空）
+show('嵌套对象 fileTree.tree 非空', {
+  where: { fileTree: { tree: { [Op.ne]: null } } } as never
+})
+
+// 12. 聚合分组：byPlatform 一次查完（COUNT + SUM CASE WHEN 保留 fn/literal——Repository 层最后阵地）
 show('byPlatform 聚合（fn 版）', {
   attributes: [
     'platform',

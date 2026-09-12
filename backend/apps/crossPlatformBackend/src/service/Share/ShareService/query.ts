@@ -1,4 +1,4 @@
-import { Op, literal } from 'sequelize'
+import { Op } from 'sequelize'
 import { SHARE_SOURCE_TYPE, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import type { ShareSourceType } from '@/config/shareEnums'
 
@@ -27,29 +27,30 @@ export function buildShareListWhere(query: ShareListQuery) {
   if (query.categoryId) where.categoryId = query.categoryId
   if (query.platform) where.platform = query.platform
   if (query.linkStatus !== undefined) where.linkStatus = query.linkStatus
-  // R6：keyword 同时匹配中文标题与 TMDB 外文原名（originalTitle LIKE 走 literal，需转义特殊字符）
+  // R6：keyword 同时匹配中文标题与 TMDB 外文原名（JSON 路径 LIKE 走 ORM 参数化，无需手写转义）
   if (query.keyword?.trim()) {
     const kw = query.keyword.trim()
-    const escaped = kw.replace(/[\\"'%_]/g, ch => `\\${ch}`)
     where[Op.or] = [
       { title: { [Op.like]: `%${kw}%` } },
-      literal(`JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.originalTitle')) LIKE '%${escaped}%'`)
+      { 'tmdbMeta.originalTitle': { [Op.like]: `%${kw}%` } }
     ]
   }
 
   // R5 TMDB 元数据筛选（JSON_EXTRACT 无索引全表扫——量级数百行可接受，过万需生成列，同 HAS_TREE 结论）
-  const jsonConds: string[] = []
-  // genre 走白名单：防 LIKE 注入，同时保证与前端下拉一致（genres 落库为 zh-CN 名称数组）
+  // genre 走白名单：保证与前端下拉一致（genres 落库为 zh-CN 名称数组，LIKE 匹配数组整体文本）
   const genre = query.genre?.trim()
   if (genre && (TMDB_GENRE_WHITELIST as readonly string[]).includes(genre)) {
-    jsonConds.push(`JSON_EXTRACT(tmdbMeta, '$.genres') LIKE '%"${genre}"%'`)
+    where['tmdbMeta.genres'] = { [Op.like]: `%"${genre}"%` }
   }
-  // 年份为 Number 强转后的安全值，可直接内插
+  // 年份为 Number 强转后的安全值；JSON 路径数值比较生成 CAST(json_unquote(...) AS DECIMAL)
   const yearFrom = Math.floor(Number(query.yearFrom))
-  if (Number.isFinite(yearFrom) && yearFrom > 1900) jsonConds.push(`JSON_EXTRACT(tmdbMeta, '$.year') >= ${yearFrom}`)
   const yearTo = Math.floor(Number(query.yearTo))
-  if (Number.isFinite(yearTo) && yearTo > 1900) jsonConds.push(`JSON_EXTRACT(tmdbMeta, '$.year') <= ${yearTo}`)
-  if (jsonConds.length) where[Op.and] = jsonConds.map(c => literal(c))
+  if ((Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)) {
+    const yearRange: Record<symbol, number> = {}
+    if (Number.isFinite(yearFrom) && yearFrom > 1900) yearRange[Op.gte] = yearFrom
+    if (Number.isFinite(yearTo) && yearTo > 1900) yearRange[Op.lte] = yearTo
+    where['tmdbMeta.year'] = yearRange
+  }
 
   return where
 }
