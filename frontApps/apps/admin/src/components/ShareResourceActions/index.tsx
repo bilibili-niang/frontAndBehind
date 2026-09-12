@@ -22,6 +22,7 @@ import {
   type ShareTagItem,
   type ShareTagTypeItem,
   adminLinkCheck,
+  adminRefreshFileTree,
   adminPasscodeRecover,
   adminRemoveShare,
   adminRestoreShare,
@@ -71,6 +72,25 @@ export default defineComponent({
       formatProgress: (s, c, t) =>
         `链接检测中 ${c}/${t}（有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}）…`,
       formatDone: (s, t) => `检测完成：有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}，共 ${t} 条`,
+      onFinished: emitChanged
+    })
+
+    // ---- 文件树刷新：直接执行（只更新 fileTree 列，不触碰链接健康字段） ----
+    const fileTreeJob = useShareAsyncJob<
+      { updated: number; unchanged: number; failed: number },
+      { total: number; updated: number; unchanged: number; failed: number }
+    >({
+      msgKey: 'share-resource-actions:file-tree-refresh',
+      emptyMessage: '没有可刷新的资源',
+      runningLabel: '文件树刷新中',
+      start: () => adminRefreshFileTree([props.record.id]),
+      topicPrefix: 'share:file-tree-refresh',
+      estimateMsPerItem: 20_000,
+      bufferMs: 30_000,
+      formatProgress: (s, c, t) =>
+        `文件树刷新中 ${c}/${t}（更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}）…`,
+      formatDone: (s, t) =>
+        `文件树刷新完成：更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}，共 ${t} 条`,
       onFinished: emitChanged
     })
 
@@ -255,6 +275,9 @@ export default defineComponent({
           <div class="share-resource-actions__group">
             <Button size="small" disabled={linkJob.active.value} onClick={() => linkJob.run()}>
               检测链接
+            </Button>
+            <Button size="small" disabled={fileTreeJob.active.value} onClick={() => fileTreeJob.run()}>
+              更新文件树
             </Button>
             {isOnline.value && (
               <Button size="small" danger onClick={() => setStatus(SHARE_STATUS.OFFLINE)}>
