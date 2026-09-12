@@ -20,7 +20,7 @@
 import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
-import { sleep, sumFileSize, countEntries } from './shared'
+import { makeProbeResult, sleep, sumFileSize, countEntries, type BaseProbeContext } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 /** 夸克专属 429（分发层映射为 ERROR 而非 INVALID） */
@@ -30,18 +30,9 @@ export class QuarkRateLimitError extends Error {
   }
 }
 
-interface QuarkProbeContext {
+interface QuarkProbeContext extends BaseProbeContext {
   pwdId: string
   stoken: string
-  fetchFn: typeof fetch
-  deadline: number
-  intervalMs: number
-  pageSize: number
-  maxDepth: number
-  maxEntries: number
-  /** 全树累计条目数（含根） */
-  entryCount: number
-  truncated: boolean
 }
 
 async function quarkFetch(
@@ -143,7 +134,7 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
   const startedAt = Date.now()
   const pwdId = url.match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
   if (!pwdId) {
-    return { linkStatus: LINK_STATUS.ERROR, reason: '夸克链接无法解析 pwd_id', title: null, fileCount: null, tree: null, totalSize: null, truncated: false, elapsedMs: Date.now() - startedAt }
+    return makeProbeResult(startedAt, LINK_STATUS.ERROR, '夸克链接无法解析 pwd_id')
   }
   const fetchImpl = opts.fetchImpl || fetch
   const passcode = (opts.extractCode || '').trim()
@@ -167,27 +158,24 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
     if (code === 41008) {
       const title = tokenJson?.data?.title || null
       const fileCount = tokenJson?.data?.file_num ?? null
-      return {
-        linkStatus: LINK_STATUS.VALID,
-        reason: `分享存在（需提取码，未提供${title ? '，标题可判' : ''}）`,
+      return makeProbeResult(startedAt, LINK_STATUS.VALID, `分享存在（需提取码，未提供${title ? '，标题可判' : ''}）`, {
         title: title ? String(title) : null,
-        fileCount: fileCount !== null ? Number(fileCount) : null,
-        tree: null,
-        totalSize: null,
-        truncated: false,
-        elapsedMs: Date.now() - startedAt,
-      }
+        fileCount: fileCount !== null ? Number(fileCount) : null
+      })
     }
     if (code === 41007) {
-      return { linkStatus: LINK_STATUS.INVALID, reason: '夸克接口: 提取码错误', title: null, fileCount: null, tree: null, totalSize: null, truncated: false, elapsedMs: Date.now() - startedAt }
+      return makeProbeResult(startedAt, LINK_STATUS.INVALID, '夸克接口: 提取码错误')
     }
     // 其余（好友已取消分享 / 分享不存在 / 41038 审核中等）→ INVALID
-    return { linkStatus: LINK_STATUS.INVALID, reason: `夸克接口: ${message || `错误码 ${code}`}`, title: null, fileCount: null, tree: null, totalSize: null, truncated: false, elapsedMs: Date.now() - startedAt }
+    return makeProbeResult(startedAt, LINK_STATUS.INVALID, `夸克接口: ${message || `错误码 ${code}`}`)
   }
 
   const stoken: string = tokenJson?.data?.stoken || ''
   if (!stoken) {
-    return { linkStatus: LINK_STATUS.ERROR, reason: '夸克接口返回 code=0 但缺 stoken', title: tokenJson?.data?.title || null, fileCount: tokenJson?.data?.file_num ?? null, tree: null, totalSize: null, truncated: false, elapsedMs: Date.now() - startedAt }
+    return makeProbeResult(startedAt, LINK_STATUS.ERROR, '夸克接口返回 code=0 但缺 stoken', {
+      title: tokenJson?.data?.title || null,
+      fileCount: tokenJson?.data?.file_num ?? null
+    })
   }
 
   const ctx: QuarkProbeContext = {
@@ -215,16 +203,9 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
   const status = Number(shareMeta?.status ?? 1)
   if (status !== 1 && (status === 3 || shareMeta?.partial_violation === true)) {
     const violation = shareMeta?.violation_cnt ? `，violation_cnt=${shareMeta.violation_cnt}` : ''
-    return {
-      linkStatus: LINK_STATUS.INVALID,
-      reason: `夸克分享已被删除/取消（status=${status}${violation}）`,
-      title: shareMeta?.title ? String(shareMeta.title) : null,
-      fileCount: null,
-      tree: null,
-      totalSize: null,
-      truncated: false,
-      elapsedMs: Date.now() - startedAt,
-    }
+    return makeProbeResult(startedAt, LINK_STATUS.INVALID, `夸克分享已被删除/取消（status=${status}${violation}）`, {
+      title: shareMeta?.title ? String(shareMeta.title) : null
+    })
   }
 
   // 单文件夹包裹形态：根 list 空 && share.first_file 是目录 → 从 first_file.fid 进
@@ -242,16 +223,12 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
   const shareTitle = shareMeta?.title ? String(shareMeta.title) : null
   const fileCount = shareMeta?.file_num !== undefined && shareMeta?.file_num !== null ? Number(shareMeta.file_num) : null
 
-  const result = (): ProberProbeResult => ({
-    linkStatus: LINK_STATUS.VALID,
-    reason: '夸克接口返回 stoken，分享存在',
-    title: shareTitle,
-    fileCount,
-    tree: null,
-    totalSize: null,
-    truncated: ctx.truncated,
-    elapsedMs: Date.now() - startedAt,
-  })
+  const result = (): ProberProbeResult =>
+    makeProbeResult(startedAt, LINK_STATUS.VALID, '夸克接口返回 stoken，分享存在', {
+      title: shareTitle,
+      fileCount,
+      truncated: ctx.truncated
+    })
 
   if (!opts.fetchTree) return result()
 

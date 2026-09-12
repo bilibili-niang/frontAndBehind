@@ -9,7 +9,7 @@
 import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
-import { sleep, sumFileSize } from './shared'
+import { sleep, sumFileSize, type BaseProbeContext } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 const ALIYUN_BASE = 'https://api.alipan.com'
@@ -19,18 +19,6 @@ const ALIYUN_HEADERS = {
   origin: 'https://www.alipan.com',
   referer: 'https://www.alipan.com/',
   'x-canary': 'client=web,app=share,version=v2.3.1',
-}
-
-/** 通用探测上下文（预算/限频/树上限），夸克与阿里共用 */
-interface BaseProbeContext {
-  fetchFn: typeof fetch
-  deadline: number
-  intervalMs: number
-  pageSize: number
-  maxDepth: number
-  maxEntries: number
-  entryCount: number
-  truncated: boolean
 }
 
 function aliyunIsInvalidCode(code: string): boolean {
