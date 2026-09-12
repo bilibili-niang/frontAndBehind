@@ -29,7 +29,7 @@ import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 import { stripReleaseNoise } from '@/service/Share/TmdbMetaService'
-import { sumFileSize } from './shared'
+import { sleep, sumFileSize } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 /** 每分享独立 cookie 会话：Node fetch 不自动管 cookie，全程收发 set-cookie */
@@ -182,6 +182,58 @@ async function baiduBuildNode(ctx: BaiduTreeContext, dir: string, depth: number)
   return { nodes, dirTitle }
 }
 
+
+/**
+ * 百度「干净会话 init → verify」公共段（baiduProbe ② 与 verifyBaiduPasscode ② 双写收编）。
+ * 关键实测结论（2026-09-08）：必须用全新会话走 init → verify，
+ * 复用第①步 302 链收下的 cookie 会触发 verify errno=2（百度按会话行为风控）。
+ * errno 阶梯与 baiduProbe/verifyBaiduPasscode 原语义逐条对齐：
+ *   ok=errno 0 且拿到 BDCLND / wrong-code=-9,-6 / need-code=-12 /
+ *   invalid=105,2,4 / error=频控-20,-62、非 JSON、缺 BDCLND、其余 errno
+ */
+async function initAndVerifyBaidu(
+  surl: string,
+  passcode: string,
+  timeoutMs: number,
+  fetchImpl: typeof fetch
+): Promise<{ verdict: 'ok' | 'wrong-code' | 'need-code' | 'invalid' | 'error'; message: string; verifyJar: BaiduCookieJar }> {
+  const verifyJar = new BaiduCookieJar()
+  try {
+    const initRes = await requestWithTimeout(
+      `https://pan.baidu.com/share/init?surl=${surl}`,
+      { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html' } },
+      timeoutMs,
+      fetchImpl,
+    )
+    verifyJar.collect(initRes)
+    await initRes.arrayBuffer()
+  } catch { /* init 页失败不阻塞，verify 可能仍可用 */ }
+  const vres = await requestWithTimeout(
+    `https://pan.baidu.com/share/verify?surl=${surl}&t=${Date.now()}`,
+    {
+      method: 'POST',
+      headers: {
+        'user-agent': DESKTOP_UA,
+        'content-type': 'application/x-www-form-urlencoded',
+        referer: `https://pan.baidu.com/s/1${surl}`,
+        ...(verifyJar.header() ? { cookie: verifyJar.header() } : {}),
+      },
+      body: `pwd=${encodeURIComponent(passcode)}`,
+    },
+    timeoutMs,
+    fetchImpl,
+  )
+  verifyJar.collect(vres)
+  const vj: any = await vres.json().catch(() => null)
+  if (!vj) return { verdict: 'error', message: '百度 verify 响应非 JSON', verifyJar }
+  if (vj.errno === 0 && verifyJar.get('BDCLND')) return { verdict: 'ok', message: '提取码正确', verifyJar }
+  if (vj.errno === -9 || vj.errno === -6) return { verdict: 'wrong-code', message: '百度接口: 提取码错误', verifyJar }
+  if (vj.errno === -12) return { verdict: 'need-code', message: '百度接口: 需要提取码', verifyJar }
+  if (vj.errno === -20 || vj.errno === -62) return { verdict: 'error', message: '百度接口触发频控/安全验证', verifyJar }
+  if (vj.errno === 105 || vj.errno === 2 || vj.errno === 4) return { verdict: 'invalid', message: `百度接口: 分享失效(errno ${vj.errno})`, verifyJar }
+  return { verdict: 'error', message: `百度 verify errno=${vj.errno}`, verifyJar }
+}
+
 export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise<ProberProbeResult> {
   const startedAt = Date.now()
   // 约束（maxDepth 100 递归到底 / maxEntries 2000 / budget 30s）由分发层统一注入（probeLimits.ts）
@@ -192,7 +244,6 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   if (!surl) return fail(LINK_STATUS.ERROR, '百度链接无法解析 surl')
 
   const jar = new BaiduCookieJar()
-  const initUrl = `https://pan.baidu.com/share/init?surl=${surl}`
   const passcode = (opts.extractCode || '').trim()
 
   // ① 先摸一次分享页（无码直出内容页；有码 302 到 init 页）
@@ -214,41 +265,15 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   //    09-03 demo backfill 的成功链路 = 干净会话 init → verify，这里对齐
   if (/share\/init|请输入提取码|输入提取码/.test(firstRes.url + html.slice(0, 2000))) {
     if (!passcode) return fail(LINK_STATUS.VALID, '分享存在（需提取码，未提供）')
-    const verifyJar = new BaiduCookieJar()
-    try {
-      const initRes = await requestWithTimeout(initUrl, { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html' } }, opts.budgetMs, opts.fetchImpl || fetch)
-      verifyJar.collect(initRes)
-      await initRes.arrayBuffer()
-    } catch { /* init 页失败不阻塞，verify 可能仍可用 */ }
-    const vres = await requestWithTimeout(
-      `https://pan.baidu.com/share/verify?surl=${surl}&t=${Date.now()}`,
-      {
-        method: 'POST',
-        headers: {
-          'user-agent': DESKTOP_UA,
-          'content-type': 'application/x-www-form-urlencoded',
-          referer: `https://pan.baidu.com/s/1${surl}`,
-          ...(verifyJar.header() ? { cookie: verifyJar.header() } : {}),
-        },
-        body: `pwd=${encodeURIComponent(passcode)}`,
-      },
-      opts.budgetMs,
-      opts.fetchImpl || fetch,
-    )
-    verifyJar.collect(vres)
-    const vj: any = await vres.json().catch(() => null)
-    if (!vj) return fail(LINK_STATUS.ERROR, '百度 verify 响应非 JSON')
-    if (vj.errno === -9 || vj.errno === -6) return fail(LINK_STATUS.INVALID, '百度接口: 提取码错误')
-    // -20 请求过于频繁 / -62 需要安全验证 → ERROR 不误杀
-    if (vj.errno === -20 || vj.errno === -62) return fail(LINK_STATUS.ERROR, '百度接口触发频控/安全验证')
-    if (vj.errno === 105 || vj.errno === 2 || vj.errno === 4) {
-      return fail(LINK_STATUS.INVALID, `百度接口: 分享失效(errno ${vj.errno})`)
-    }
-    if (vj.errno !== 0 || !verifyJar.get('BDCLND')) return fail(LINK_STATUS.ERROR, `百度 verify errno=${vj.errno}`)
+    const { verdict, message, verifyJar } = await initAndVerifyBaidu(surl, passcode, opts.budgetMs, opts.fetchImpl || fetch)
+    if (verdict === 'wrong-code') return fail(LINK_STATUS.INVALID, message)
+    if (verdict === 'invalid') return fail(LINK_STATUS.INVALID, message)
+    // need-code / error → ERROR 不误杀（need-code 带码仍被拒属异常态，保守不判死）
+    if (verdict !== 'ok') return fail(LINK_STATUS.ERROR, message)
 
     // 内容页重取：整体切到 verify 会话（demo backfill 同构：init→verify→内容页→list 全程同一 jar；
     // 混搭"主 jar + BDCLND"会拿到 JS 骨架页，页面缺 shareid/uk，2026-09-08 实测 2/10）
-    await new Promise(r => setTimeout(r, 300))
+    await sleep(300)
     jar.adopt(verifyJar)
     const pageRes = await requestWithTimeout(
       url,
@@ -277,7 +302,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   // 百度分享页 SSR 间歇波动：同一链接时而返回完整页时而 JS 骨架页（无 shareid/uk，
   // 2026-09-08 实测同链三测两稳一降）。间隔后重取一次，命中完整页即可建树
   if ((!shareid || !uk) && opts.fetchTree) {
-    await new Promise(r => setTimeout(r, 1200))
+    await sleep(1200)
     try {
       const retryRes = await requestWithTimeout(
         url,
@@ -359,10 +384,6 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   }
 }
 
-function sleep(ms: number) {
-  return new Promise<void>(r => setTimeout(r, ms))
-}
-
 /** verifyBaiduPasscode 的单请求验证结论（语义与 verifyQuarkPasscode 对齐） */
 export interface BaiduPasscodeVerifyResult {
   /** ok=无需码即可访问（无码分享直出内容页）或码验证通过 */
@@ -410,42 +431,10 @@ export async function verifyBaiduPasscode(
     if (!needsCode) return { ok: true, kind: 'ok', message: '分享无需提取码', title: pageTitle || null }
     if (!code) return { ok: false, kind: 'need-code', message: '分享需要提取码', title: pageTitle || null }
 
-    // ② 需码：干净会话 init → verify（复用 baiduProbe 实测结论：复用 302 链 cookie 会 errno=2）
-    const verifyJar = new BaiduCookieJar()
-    try {
-      const initRes = await requestWithTimeout(
-        `https://pan.baidu.com/share/init?surl=${surl}`,
-        { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html' } },
-        timeoutMs,
-        opts.fetchImpl || fetch,
-      )
-      verifyJar.collect(initRes)
-      await initRes.arrayBuffer()
-    } catch { /* init 页失败不阻塞，verify 可能仍可用 */ }
-    const vres = await requestWithTimeout(
-      `https://pan.baidu.com/share/verify?surl=${surl}&t=${Date.now()}`,
-      {
-        method: 'POST',
-        headers: {
-          'user-agent': DESKTOP_UA,
-          'content-type': 'application/x-www-form-urlencoded',
-          referer: `https://pan.baidu.com/s/1${surl}`,
-          ...(verifyJar.header() ? { cookie: verifyJar.header() } : {}),
-        },
-        body: `pwd=${encodeURIComponent(code)}`,
-      },
-      timeoutMs,
-      opts.fetchImpl || fetch,
-    )
-    verifyJar.collect(vres)
-    const vj: any = await vres.json().catch(() => null)
-    if (!vj) return fail('error', '百度 verify 响应非 JSON')
-    if (vj.errno === 0 && verifyJar.get('BDCLND')) return { ok: true, kind: 'ok', message: '提取码正确', title: pageTitle || null }
-    if (vj.errno === -9 || vj.errno === -6) return fail('wrong-code', '百度接口: 提取码错误')
-    if (vj.errno === -12) return fail('need-code', '百度接口: 需要提取码')
-    if (vj.errno === -20 || vj.errno === -62) return fail('error', '百度接口触发频控/安全验证')
-    if (vj.errno === 105 || vj.errno === 2 || vj.errno === 4) return fail('invalid', `百度接口: 分享失效(errno ${vj.errno})`)
-    return fail('error', `百度 verify errno=${vj.errno}`)
+    // ② 需码：干净会话 init → verify（errno 阶梯收编至 initAndVerifyBaidu 公共段）
+    const { verdict, message } = await initAndVerifyBaidu(surl, code, timeoutMs, opts.fetchImpl || fetch)
+    if (verdict === 'ok') return { ok: true, kind: 'ok', message: '提取码正确', title: pageTitle || null }
+    return fail(verdict, message)
   } catch (e: any) {
     return fail('error', String(e?.message || e))
   }
