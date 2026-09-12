@@ -17,15 +17,10 @@ import { metaMatchService } from '@/service/Share/MetaMatchService'
 import { isMetaSource } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
-import { getErrorMessage } from '@/types/controller'
+import { getErrorCode, getErrorMessage } from '@/types/controller'
+import { normalizePositiveInt } from '@behind/common'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
-
-const normalizePage = (value: unknown, fallback: number, max?: number) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max ?? Number.MAX_SAFE_INTEGER)
-}
 
 class ShareController {
   /** 列表（公开） */
@@ -41,8 +36,8 @@ class ShareController {
       const q = ctx.query as any
       detailOnlyLogger.trace(`[ShareController.list] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
-        current: normalizePage(q.current || q.page, 1),
-        size: normalizePage(q.size, 20, 100),
+        current: normalizePositiveInt(q.current || q.page, 1),
+        size: normalizePositiveInt(q.size, 20, 100),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
@@ -59,8 +54,8 @@ class ShareController {
         yearTo: q.yearTo !== undefined ? Number(q.yearTo) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分享列表成功', data: result })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分享列表失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取分享列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -76,8 +71,8 @@ class ShareController {
     try {
       const result = await shareService.stats()
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取资源统计成功', data: result })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取资源统计失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取资源统计失败', data: getErrorMessage(e) })
     }
   }
 
@@ -93,8 +88,8 @@ class ShareController {
     try {
       const data = await shareService.suggest(String((ctx.query as any).kw || ''))
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取搜索建议成功', data })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取搜索建议失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取搜索建议失败', data: getErrorMessage(e) })
     }
   }
 
@@ -110,8 +105,8 @@ class ShareController {
     try {
       const q = ctx.query as any
       const data = await shareService.listWorks({
-        current: normalizePage(q.current || q.page, 1),
-        size: normalizePage(q.size, 20, 50),
+        current: normalizePositiveInt(q.current || q.page, 1),
+        size: normalizePositiveInt(q.size, 20, 50),
         keyword: q.keyword,
         sort: q.sort,
         platform: q.platform,
@@ -121,8 +116,8 @@ class ShareController {
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品列表成功', data })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取作品列表失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取作品列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -138,8 +133,8 @@ class ShareController {
     try {
       const data = await shareService.workVersions(ctx.params.tmdbId)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品版本成功', data })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取作品版本失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取作品版本失败', data: getErrorMessage(e) })
     }
   }
 
@@ -156,8 +151,8 @@ class ShareController {
       const q = ctx.query as any
       const data = await shareService.rank(q.type === 'weekly' ? 'weekly' : 'hot', Number(q.limit) || 20)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取榜单成功', data })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取榜单失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取榜单失败', data: getErrorMessage(e) })
     }
   }
 
@@ -177,8 +172,8 @@ class ShareController {
         detailOnlyLogger.error(`[ShareController.detail] TMDB 惰性富化异常: ${err?.message || err}`)
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取详情成功', data })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取详情失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取详情失败', data: null })
     }
   }
 
@@ -231,7 +226,7 @@ class ShareController {
           createdAt: json.createdAt
         }
       })
-    } catch (e: any) {
+    } catch (e) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: e?.message || '查询失败', data: null })
     }
   }
@@ -251,8 +246,8 @@ class ShareController {
       const q = ctx.query as any
       detailOnlyLogger.trace(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
-        current: normalizePage(q.current, 1),
-        size: normalizePage(q.size, 20, 100),
+        current: normalizePositiveInt(q.current, 1),
+        size: normalizePositiveInt(q.size, 20, 100),
         keyword: q.keyword,
         categoryId: q.categoryId,
         platform: q.platform,
@@ -262,8 +257,8 @@ class ShareController {
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取后台分享列表失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取后台分享列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -283,8 +278,8 @@ class ShareController {
         detailOnlyLogger.error(`[ShareController.adminDetail] TMDB 惰性富化异常: ${err?.message || err}`)
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台详情成功', data })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取后台详情失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取后台详情失败', data: null })
     }
   }
 
@@ -300,8 +295,8 @@ class ShareController {
       const id = ctx.params.id
       const res = await shareService.adminSetStatus(id, SHARE_STATUS.DELETED)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '强制删除成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '删除失败', data: null })
     }
   }
 
@@ -317,8 +312,8 @@ class ShareController {
       const id = ctx.params.id
       const res = await shareService.adminSetStatus(id, SHARE_STATUS.ONLINE)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '恢复成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '恢复失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '恢复失败', data: null })
     }
   }
 
@@ -342,8 +337,8 @@ class ShareController {
       const { ids, status } = ctx.parsed?.body as any
       const res = await shareService.adminBatchSetStatus(ids, status)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `已更新 ${res.affected} 条`, data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量操作失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量操作失败', data: null })
     }
   }
 
@@ -370,8 +365,8 @@ class ShareController {
         msg: start.jobId ? `已开始匹配 ${start.total} 条` : '没有可匹配的记录',
         data: start
       })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量匹配失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量匹配失败', data: null })
     }
   }
 
@@ -388,8 +383,8 @@ class ShareController {
     try {
       const meta = await tmdbMetaService.enrichShareNow(ctx.params.id)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '富化完成', data: meta })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '富化失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '富化失败', data: null })
     }
   }
 
@@ -409,8 +404,8 @@ class ShareController {
       const { limit } = (ctx.parsed?.body as any) ?? { limit: 20 }
       const report = await tmdbMetaService.batchEnrich(limit)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量富化完成', data: report })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量富化失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量富化失败', data: null })
     }
   }
 
@@ -446,8 +441,8 @@ class ShareController {
 
       const result = await metaMatchService.search(query, type, page, source)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '搜索成功', data: result })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '搜索失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '搜索失败', data: null })
     }
   }
 
@@ -469,8 +464,8 @@ class ShareController {
       }
       const result = await metaMatchService.searchAll(query, page)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '搜索成功', data: result })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '搜索失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '搜索失败', data: null })
     }
   }
 
@@ -493,8 +488,8 @@ class ShareController {
       const { shareId, source, externalId, mediaType } = ctx.parsed?.body as any
       const meta = await metaMatchService.manualBind(shareId, externalId, mediaType, source)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '手动绑定失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '手动绑定失败', data: null })
     }
   }
 
@@ -522,8 +517,8 @@ class ShareController {
       const { shareId, ...input } = ctx.parsed?.body as any
       const meta = await metaMatchService.customBind(shareId, input)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '自定义匹配成功', data: meta })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '自定义匹配失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '自定义匹配失败', data: null })
     }
   }
 
@@ -543,8 +538,8 @@ class ShareController {
       const { shareId } = ctx.parsed?.body as any
       await tmdbMetaService.unbindTmdb(shareId)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已解除绑定', data: null })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '解除绑定失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '解除绑定失败', data: null })
     }
   }
 
@@ -562,8 +557,8 @@ class ShareController {
     try {
       const config = await tmdbMetaService.peekConfig()
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取 TMDB 配置成功', data: config })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取 TMDB 配置失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取 TMDB 配置失败', data: null })
     }
   }
 
@@ -585,8 +580,8 @@ class ShareController {
       const config = (ctx.parsed?.body as any) ?? {}
       const saved = await tmdbMetaService.setConfig(config)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'TMDB 配置已保存', data: saved })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '保存 TMDB 配置失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '保存 TMDB 配置失败', data: null })
     }
   }
 
@@ -607,8 +602,8 @@ class ShareController {
         msg: result.message,
         data: result
       })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '测试失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '测试失败', data: null })
     }
   }
 
@@ -667,7 +662,7 @@ class ShareController {
       ctx.set('content-type', result.type || 'image/jpeg')
       ctx.set('cache-control', 'public, max-age=604800')
       ctx.body = result.body
-    } catch (e: any) {
+    } catch (e) {
       ctx.status = ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `海报代理失败: ${e?.message || e}` })
     }
@@ -686,12 +681,12 @@ class ShareController {
     try {
       const q = ctx.query as any
       const result = await shareCategoryService.listPaged({
-        current: normalizePage(q.current, 1),
-        size: normalizePage(q.size, 20, 100)
+        current: normalizePositiveInt(q.current, 1),
+        size: normalizePositiveInt(q.size, 20, 100)
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分类列表成功', data: result })
-    } catch (e: unknown) {
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取分类列表失败', data: getErrorMessage(e) })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取分类列表失败', data: getErrorMessage(e) })
     }
   }
 
@@ -714,8 +709,8 @@ class ShareController {
       const data = ctx.parsed?.body as any
       const res = await shareCategoryService.create(data)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建分类成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '创建分类失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '创建分类失败', data: null })
     }
   }
 
@@ -732,8 +727,8 @@ class ShareController {
       const data = ctx.request.body as any
       const res = await shareCategoryService.update(id, data)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新分类成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '更新分类失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '更新分类失败', data: null })
     }
   }
 
@@ -749,8 +744,8 @@ class ShareController {
       const id = ctx.params.id
       const res = await shareCategoryService.delete(id)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除分类成功', data: res })
-    } catch (e: any) {
-      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '删除分类失败', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '删除分类失败', data: null })
     }
   }
 }

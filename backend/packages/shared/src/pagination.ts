@@ -3,14 +3,15 @@
  *
  * @param value 原始输入
  * @param fallback 回退值
+ * @param max 结果上限（可选,防恶意大分页拖库,如列表 size 上限 100）
  * @returns 正整数结果
  */
-export const normalizePositiveInt = (value: unknown, fallback: number): number => {
+export const normalizePositiveInt = (value: unknown, fallback: number, max?: number): number => {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) {
     return fallback;
   }
-  return Math.floor(parsed);
+  return Math.min(Math.floor(parsed), max ?? Number.MAX_SAFE_INTEGER);
 };
 
 /**
