@@ -82,14 +82,13 @@ pnpm fileManagerBackend:dev   # 文件管理后端
 pnpm fileManagerFront:dev     # 文件管理前端
 ```
 
-### 各工作区内命令（按脚本实际所在层级，2026-08 实测）
+### 各工作区内命令（按脚本实际所在层级，2026-09 实测）
 ```bash
 # backend/（工作区根）
-pnpm adminBackend:dev / :prod / :start / :build / :lint / :typecheck / :test
-pnpm fileManagerBackend:dev / :start / :build / :test:api
+pnpm adminBackend:dev / :prod / :start / :build / :lint / :typecheck
+pnpm fileManagerBackend:dev / :start / :build
 
-# backend/apps/crossPlatformBackend/（app 级才有）
-pnpm adminBackend:db:migrate / :db:seed
+# backend/apps/crossPlatformBackend/（建表由启动时 initDatabase() 自动同步，app 级无 db:migrate / db:seed 脚本键）
 
 # backend/apps/fileManagerServer/（app 级才有）
 pnpm fileManagerBackend:typecheck
@@ -232,7 +231,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：24 域（含 Share 3 controller：ShareController / ShareCategoryController / ShareLinkCheckController，另 PanCrawl / Cron / AuthWeapp / DataPermission / Decorate / FakeApi / Icons / Log / Menu / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
+- 业务域：28 个 Controller（Share 域 7 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController，另 PanCrawl / Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
 - 测试现状：`backend/` 全树当前**无任何** `*.test.ts`（历史 `.test/` 目录已随清理提交删除）；新测试按 §9.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）
