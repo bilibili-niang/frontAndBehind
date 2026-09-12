@@ -11,6 +11,12 @@
     "========== FileManager 前端 ==========": "",
     "fileManagerFront:dev": "pnpm --filter @pkg/file-manager fileManagerFront:dev",
     "fileManagerFront:build": "pnpm --filter @pkg/file-manager fileManagerFront:build",
+    "========== CodeScope ==========": "",
+    "codeScope:dev": "pnpm --filter @pkg/code-scope codeScope:dev",
+    "codeScope:build": "pnpm --filter @pkg/code-scope codeScope:build",
+    "codeScope:typecheck": "pnpm --filter @pkg/code-scope codeScope:typecheck",
+    "codeScope:lint": "pnpm --filter @pkg/code-scope codeScope:lint",
+    "codeScope:test": "pnpm --filter @pkg/code-scope codeScope:test",
     "========== 快捷启动命令 ==========": "",
     "start:admin": "pnpm adminFront:dev",
     "start:fileManager": "pnpm fileManagerFront:dev"
@@ -97,6 +103,7 @@
       "vue": "3.5.39"
     },
     "onlyBuiltDependencies": [
+      "electron",
       "esbuild",
       "@swc/core",
       "@parcel/watcher",
@@ -104,8 +111,6 @@
       "vue-demi",
       "sass-embedded"
     ],
-    "ignoredBuiltDependencies": [
-      "electron"
-    ]
+    "ignoredBuiltDependencies": []
   }
 }

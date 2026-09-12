@@ -20,6 +20,12 @@
     "fileManagerFront:dev": "cd frontApps && pnpm fileManagerFront:dev",
     "fileManagerFront:build": "cd frontApps && pnpm fileManagerFront:build",
 
+    "========== CodeScope 命令（文档见 codeScope/docs/） ==========": "",
+    "codeScope:dev": "cd frontApps && pnpm codeScope:dev",
+    "codeScope:build": "cd frontApps && pnpm codeScope:build",
+    "codeScope:typecheck": "cd frontApps && pnpm codeScope:typecheck",
+    "codeScope:test": "cd frontApps && pnpm codeScope:test",
+
     "========== 快捷启动命令 ==========": "",
     "start:admin:backend": "pnpm adminBackend:dev",
     "start:admin:front": "pnpm adminFront:dev",
