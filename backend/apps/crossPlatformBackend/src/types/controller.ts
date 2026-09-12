@@ -64,3 +64,12 @@ export function getErrorMessage(error: ErrorType): string {
   }
   return String(error)
 }
+
+/**
+ * 获取业务错误码（BusinessError 等携带 code 的错误透传,其余归 INTERNAL_ERROR）
+ * 与 getErrorMessage 搭配使用,统一 Controller 的 catch 块错误body构造
+ */
+export function getErrorCode(error: ErrorType): number {
+  const code = (error as { code?: unknown })?.code
+  return typeof code === 'number' ? code : 500
+}
