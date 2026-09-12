@@ -59,6 +59,7 @@ const router = createRouter({
     },
     {
       path: '/:pathMatch(.*)*',
+      name: 'CoreNotFound',
       component: BasicLayoutException
     }
   ]
