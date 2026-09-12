@@ -11,6 +11,7 @@
  * 改动只在弹窗内部，宿主无感知。
  */
 
+import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, ref, computed } from 'vue'
 import { Badge, Button, Input, InputNumber, message, Segmented, Tag } from '@pkg/ui'
 import {
@@ -26,12 +27,10 @@ import {
 import MetaResultList from './components/MetaResultList'
 import './index.scss'
 
-/** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索） */
-const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = [
-  { label: 'TMDB', value: 'tmdb' },
-  { label: 'AniList', value: 'anilist' },
-  { label: 'Bangumi', value: 'bangumi' }
-]
+/** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索），标签从 TMDB_SOURCE_LABEL 派生 */
+const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = (
+  ['tmdb', 'anilist', 'bangumi'] as SearchableMetaSource[]
+).map(value => ({ value, label: TMDB_SOURCE_LABEL[value] ?? value }))
 
 type MatchMode = 'search' | 'custom'
 
@@ -47,13 +46,7 @@ export default defineComponent({
     // ---- 当前绑定状态 ----
     const currentBind = computed(() => props.share.tmdbMeta)
     const isManualMatch = computed(() => props.share.tmdbMeta?.manualMatched)
-    const currentSourceLabel = computed(() => {
-      const source = props.share.tmdbMeta?.source
-      if (source === 'bangumi') return 'Bangumi'
-      if (source === 'anilist') return 'AniList'
-      if (source === 'custom') return '自定义'
-      return 'TMDB'
-    })
+    const currentSourceLabel = computed(() => TMDB_SOURCE_LABEL[props.share.tmdbMeta?.source ?? 'tmdb'] ?? 'TMDB')
 
     // ---- 搜索模式：全平台并行搜索 ----
     const searchQuery = ref(props.share.title || '')

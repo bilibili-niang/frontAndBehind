@@ -1,5 +1,13 @@
 import type { StatusTagConfig } from './types'
 
+/** TMDB 元数据来源标签（与后端 TmdbMetaSource 四值一一对应；审查报告前端 B1 单一来源） */
+export const TMDB_SOURCE_LABEL: Record<string, string> = {
+  tmdb: 'TMDB',
+  anilist: 'AniList',
+  bangumi: 'Bangumi',
+  custom: '自定义',
+}
+
 export const SHARE_STATUS = {
   ONLINE: 0,
   OFFLINE: 1,

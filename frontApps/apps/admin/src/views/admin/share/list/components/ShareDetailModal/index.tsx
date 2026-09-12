@@ -7,6 +7,7 @@
  * 遵循：style-writing（完整类名 / 全 CSS 变量 / 无行内样式）、语义色只表状态、反馈就近不弹 toast
  * 根类名带 admin- 前缀：避免与 C 端分享详情页的 .share-detail 全局样式撞车
  */
+import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, nextTick, onMounted, onUnmounted, ref, watch, type PropType } from 'vue'
 import { Button } from '@pkg/ui'
 import { tmdbImageUrl } from '@pkg/utils'
@@ -356,7 +357,7 @@ export default defineComponent({
               <div class="share-detail-more">
                 {checkDetails.length > 0 && renderField('检测明细', checkDetails.join('；'))}
                 {tmdb?.originalTitle && renderField('原始标题', tmdb.originalTitle)}
-                {tmdb?.tmdbId && renderField(tmdb.source === 'bangumi' ? 'Bangumi ID' : tmdb.source === 'custom' ? '自定义匹配 ID' : 'TMDB ID', tmdb.tmdbId)}
+                {tmdb?.tmdbId && renderField(tmdb.source === 'custom' ? '自定义匹配 ID' : `${TMDB_SOURCE_LABEL[tmdb.source ?? 'tmdb'] ?? 'TMDB'} ID`, tmdb.tmdbId)}
                 {tmdb && renderField('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
                 {detail.searchQuery && renderField('搜索关键词', detail.searchQuery)}
               </div>

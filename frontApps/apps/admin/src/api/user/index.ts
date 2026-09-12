@@ -46,15 +46,3 @@ export const $register = (data: RegisterParams) => {
   })
 }
 
-// 创建用户
-export interface CreateUserParams {
-  userName: string
-  password: string
-}
-
-export interface CreateUserResponse {
-  id?: string
-  userName: string
-  password?: string
-}
-}
