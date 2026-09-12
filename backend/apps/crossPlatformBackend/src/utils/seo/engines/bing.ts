@@ -15,7 +15,6 @@
  */
 
 const BING_ENDPOINT_BATCH = 'https://ssl.bing.com/webmaster/api.svc/json/SubmitUrlBatch'
-const BING_ENDPOINT_SINGLE = 'https://ssl.bing.com/webmaster/api.svc/json/SubmitUrl'
 
 /** 默认超时：30 秒 */
 const DEFAULT_TIMEOUT_MS = 30_000
@@ -125,73 +124,5 @@ export async function pushToBing(
     ok: success,
     fail,
     ...(errors.length > 0 ? { errors } : {}),
-  }
-}
-
-/**
- * 提交单条 URL 到 Bing（用于单条补推场景）
- */
-export async function pushSingleToBing(
-  apiKey: string,
-  siteUrl: string,
-  url: string,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<{ success: boolean; status: number; message?: string }> {
-  if (!apiKey || !siteUrl || !url) {
-    return { success: false, status: 0, message: 'apiKey/siteUrl/url is empty' }
-  }
-  const endpoint = `${BING_ENDPOINT_SINGLE}?apikey=${encodeURIComponent(apiKey)}`
-  try {
-    const res = await fetchWithTimeout(
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'BingAPI-Key': apiKey,
-          'User-Agent': USER_AGENT,
-        },
-        body: JSON.stringify({ siteUrl, url }),
-      },
-      timeoutMs,
-    )
-    if (res.ok) return { success: true, status: res.status }
-    const text = await res.text().catch(() => '')
-    return { success: false, status: res.status, message: text.slice(0, 200) }
-  } catch (err) {
-    return { success: false, status: 0, message: err instanceof Error ? err.message : String(err) }
-  }
-}
-
-/** 查询 Bing 当前账户推送配额 */
-export async function getBingQuota(
-  apiKey: string,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<{ dailyQuota?: number; monthlyQuota?: number; raw?: unknown }> {
-  if (!apiKey) {
-    return {}
-  }
-  const endpoint = `https://ssl.bing.com/webmaster/api.svc/json/GetUrlSubmissionQuota?apikey=${encodeURIComponent(apiKey)}`
-  try {
-    const res = await fetchWithTimeout(
-      endpoint,
-      {
-        method: 'GET',
-        headers: {
-          'BingAPI-Key': apiKey,
-          'User-Agent': USER_AGENT,
-        },
-      },
-      timeoutMs,
-    )
-    if (!res.ok) return {}
-    const data = (await res.json()) as { d?: { DailyQuota?: number; MonthlyQuota?: number } }
-    return {
-      dailyQuota: data?.d?.DailyQuota,
-      monthlyQuota: data?.d?.MonthlyQuota,
-      raw: data,
-    }
-  } catch {
-    return {}
   }
 }

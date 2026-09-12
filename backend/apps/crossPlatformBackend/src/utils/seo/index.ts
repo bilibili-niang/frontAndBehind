@@ -11,8 +11,7 @@
 export * from './engines'
 
 // 限流
-export { acquireSlot, tryAcquire, ENGINE_CONFIGS, resetLimiter } from './rateLimiter'
-export type { BucketConfig } from './rateLimiter'
+export { acquireSlot, ENGINE_CONFIGS } from './rateLimiter'
 
 // 重试
 export { withRetry } from './retry'

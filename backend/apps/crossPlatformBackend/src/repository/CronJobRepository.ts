@@ -23,7 +23,7 @@ export default class CronJobRepository extends BaseRepository<CronJob> {
     if (fields.success) inc.push('successCount')
     if (fields.fail) inc.push('failCount')
     if (inc.length === 0) return
-    await this.model.increment(inc, { by: 1, where: { id: jobId } } as any)
+    await (this.model as any).increment(inc, { by: 1, where: { id: jobId } })
   }
 
   /** 更新任务执行后的状态与最近一次执行信息 */

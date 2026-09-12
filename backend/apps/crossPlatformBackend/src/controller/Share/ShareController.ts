@@ -138,7 +138,7 @@ class ShareController {
     try {
       const data = await shareService.workVersions(ctx.params.tmdbId)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品版本成功', data })
-    } catch (e: unknown) {
+    } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取作品版本失败', data: getErrorMessage(e) })
     }
   }
