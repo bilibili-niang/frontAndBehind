@@ -19,6 +19,7 @@ import seq from '@/config/db'
 import { BusinessError } from '@behind/utils'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
+import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareLinkCheckEventKey } from '@/realtime/eventKey'
@@ -158,16 +159,10 @@ export default class ShareLinkCheckService {
         linkCheckedAt: new Date(),
         linkCheckReason: result.reason.slice(0, 255)
       }
-      // 探测到文件树 → 原子刷新 fileTree（探测不到的保留原值，不覆盖为 null）
-      if (result.tree) {
-        payload.fileTree = {
-          version: 1,
-          tree: result.tree,
-          fileCount: result.fileCount ?? null,
-          totalSize: result.totalSize ?? null,
-          probedAt: new Date().toISOString(),
-          truncated: result.truncated ?? false
-        }
+      // 探测到文件树 → 原子刷新 fileTree（公共构造，与「更新文件树」操作同一落库格式；探测不到保留原值）
+      const fileTree = buildFileTreeColumn(result)
+      if (fileTree) {
+        payload.fileTree = fileTree
       }
       try {
         await this.shareRepo.update(row.id, payload as any)

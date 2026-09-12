@@ -259,6 +259,47 @@ export const adminLinkCheck = (
   data: LinkCheckParams,
 ): ResponseBody<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));
 
+// ============ 文件树刷新（异步任务 + WS 进度，2026-09-12） ============
+
+/** 单条文件树刷新结果（WS share:file-tree-refresh:{jobId}:progress.item） */
+export interface FileTreeRefreshResult {
+  id: string;
+  title: string;
+  platform: string;
+  /** true = 本次探测到树并已写入 */
+  updated: boolean;
+  /** 树是否被预算/上限截断 */
+  truncated: boolean;
+  /** 平台直出的文件+目录总数 */
+  fileCount: number | null;
+  /** 未探测到树的原因（失效/需提取码/探测异常等） */
+  reason: string;
+}
+
+/** 刷新任务汇总（WS share:file-tree-refresh:{jobId}:finished 事件负载） */
+export interface FileTreeRefreshSummary {
+  total: number;
+  updated: number;
+  unchanged: number;
+  failed: number;
+  items: FileTreeRefreshResult[];
+}
+
+/** 单条刷新进度（WS share:file-tree-refresh:{jobId}:progress 事件负载） */
+export interface FileTreeRefreshProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  item: FileTreeRefreshResult;
+  summary: { updated: number; unchanged: number; failed: number };
+}
+
+/** 触发文件树刷新：只更新 fileTree 列，不触碰链接健康字段（进度走 WS） */
+export const adminRefreshFileTree = (
+  ids: string[],
+): ResponseBody<LinkCheckJobStart> =>
+  reqResolve(request.post("/api/share/file-tree/refresh", { ids }));
+
 // ============ TMDB 批量匹配（异步任务 + WS 进度） ============
 
 /** 单条匹配进度（WS share:tmdb-enrich:{jobId}:progress 事件负载） */
