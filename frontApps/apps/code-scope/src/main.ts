@@ -1,23 +1,18 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { ConfigProvider } from '@pkg/ui'
-import { defineComponent, h } from 'vue'
 import App from './App.vue'
+import { useProjectStore } from './stores/project'
 // 全局令牌与 ice- 前缀基础样式（admin 同款接入姿势，技术调查 §3.2）
 import '@pkg/styles'
 
-/**
- * CsApp：CodeScope 根组件。复刻 BaseApp 的最小必需行为（ice- 前缀注入），
- * 不依赖 @pkg/core（其为后台 CRUD 体系）——阶段 2 补 theme/renderEmpty。
- */
-const CsApp = defineComponent({
-  name: 'CsApp',
-  setup() {
-    return () =>
-      h(ConfigProvider, { prefixCls: 'ice-' }, { default: () => h(App) })
-  },
-})
-
-const app = createApp(CsApp)
-app.use(createPinia())
+const pinia = createPinia()
+const app = createApp(App)
+app.use(pinia)
 app.mount('#app')
+
+// E2E 冒烟钩子：?e2eProject=<路径> 自动打开项目（配合 CODESCOPE_E2E_PROJECT 注入）
+const e2eProject = new URLSearchParams(location.search).get('e2eProject')
+if (e2eProject) {
+  const store = useProjectStore(pinia)
+  void store.openProject(e2eProject)
+}

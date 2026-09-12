@@ -1,52 +1,122 @@
 /**
- * CodeScope 主进程入口（阶段 0：空窗口壳；调度/worker 自阶段 2 起接入）。
- * 职责边界（界面规范 §1）：目录对话框、worker 调度、IPC 转发、菜单——禁止 UI 逻辑。
+ * CodeScope 主进程入口。
+ * 职责边界（界面规范 §1）：窗口/IPC/配置/调度——永不执行解析（F6 进程模型）。
+ * 安全基线（F4 §4.1/§4.4）：contextIsolation+沙箱+禁 Node、导航与新窗口拦截、
+ * 单实例锁；CSP 见 index.html（unsafe-eval 为 antd cssinjs 已知需求，阶段 3 复核收紧）。
  */
 import { app, BrowserWindow } from 'electron'
 import * as path from 'node:path'
-import { registerIpc } from './ipc'
+import { AnalyzeManager } from './analyzer'
+import { ConfigStore } from './config'
+import { registerDialogHelper, registerIpc } from './ipc'
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
 
+let mainWindow: BrowserWindow | null = null
+let configStore: ConfigStore
+let analyzer: AnalyzeManager
+
 function createWindow(): void {
+  // F5 windowState：跨会话恢复窗口尺寸/位置（损坏自愈由 ConfigStore 兜底）
+  const state = configStore.readProjectState('').values.windowState
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: state.width ?? 1280,
+    height: state.height ?? 800,
+    x: state.x,
+    y: state.y,
     minWidth: 960,
     minHeight: 600,
     title: 'CodeScope',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
-      // F4 安全基线：渲染层零 Node；IPC 走白名单（F4 §4.2）
+      // F4 §4.1 六项强制配置
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      devTools: !app.isPackaged,
     },
   })
+
+  // F4 §4.4：导航与新窗口拦截
+  win.webContents.on('will-navigate', (event) => {
+    event.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   if (DEV_SERVER_URL) {
     void win.loadURL(DEV_SERVER_URL)
   } else {
-    void win.loadFile(path.join(__dirname, '../../dist/index.html'))
+    // E2E 冒烟钩子：CODESCOPE_E2E_PROJECT 注入后自动打开指定项目（仅测试用途）
+    const e2eProject = process.env.CODESCOPE_E2E_PROJECT
+    void win.loadFile(path.join(__dirname, '../../dist/index.html'), {
+      search: e2eProject ? `e2eProject=${encodeURIComponent(e2eProject)}` : undefined,
+    })
   }
 
   win.once('ready-to-show', () => {
     win.show()
-    // 自测锚点：阶段 0 DoD 空窗口验证读这行日志
     console.log('[codeScope] window ready')
   })
+
+  // F5 §7.3：窗口状态即时持久化（关闭/移动/缩放节流写）
+  const saveState = (): void => {
+    if (!win.isDestroyed()) {
+      const bounds = win.getBounds()
+      configStore.writeProjectState('', {
+        ...configStore.readProjectState('').values,
+        windowState: { ...bounds, maximized: win.isMaximized() },
+      })
+    }
+  }
+  win.on('close', saveState)
+
+  mainWindow = win
 }
 
-app.whenReady().then(() => {
-  registerIpc()
-  createWindow()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+// F6 §5：单实例锁
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+  app.whenReady().then(() => {
+    configStore = new ConfigStore(app.getPath('userData'))
+    analyzer = new AnalyzeManager(path.join(__dirname, '../workers/analyzer.worker.js'))
+
+    // engine:health 事件 → 渲染层（F6 §6 恢复 Banner 数据源）
+    analyzer.on('health', (state, info) => {
+      mainWindow?.webContents.send('engine:health', { state, ...info })
+    })
+    // 分析进度转发渲染层（A2 §6）
+    analyzer.on('progress', (jobId, progress) => {
+      mainWindow?.webContents.send(`analyze:progress:${jobId}`, progress)
+    })
+    analyzer.on('finished', (jobId, result) => {
+      mainWindow?.webContents.send(`analyze:finished:${jobId}`, { jobId, result })
+    })
+
+    registerIpc({
+      configStore,
+      analyzer,
+      getMainWindow: () => mainWindow,
+    })
+    registerDialogHelper(() => mainWindow)
+
+    createWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}
