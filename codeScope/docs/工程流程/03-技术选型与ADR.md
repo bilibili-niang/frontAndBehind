@@ -33,9 +33,10 @@
 | 层 | 选型 | 版本线 | 理由（简） | 备选与不选原因 | ADR |
 |----|------|--------|-----------|---------------|-----|
 | 桌面壳 | Electron | ≥30 | 跨平台 + file-manager 先例经验；FS/子进程能力完整 | Tauri（ Rust 维护成本超能力圈）；替换成本极高=终身项 | ADR-000 |
+| 集成形态 | frontApps monorepo 子应用 | — | 复用组件资产与 CI；AI 协作机制沿用 | 独立仓库（副本迁移 3000 文件、工具链重复，ADR-006 弃） | ADR-006 |
 | 前端框架 | Vue 3 + Vite + TypeScript(strict) | Vue≥3.4 / Vite≥6 | 能力圈主场；禁 webpack | React（生态好但偏离能力圈） | ADR-000 |
 | 状态 | Pinia | ≥2 | Vue3 官方配 | Vuex（过时） | — |
-| 组件库 | ICE UI（@pkg/ui 随迁，`ice-` 前缀） | 锁定 | 视觉一致性 + 个人组件资产复用 | ant-design-vue 直引（**禁止**，绕过封装层） | ADR-001 |
+| 组件库 | ICE UI（`@pkg/ui` workspace 直引，`ice-` 前缀；ADR-006） | 锁定 | 视觉一致性 + 个人组件资产复用 | ant-design-vue 直引（**禁止**，绕过封装层）；副本迁入（ADR-006 弃，workspace 直引零拷贝） | ADR-001 |
 | 图可视化 | AntV G6 v5 | v5.x | 中文文档、force/dagre 内置、大图局部渲染、Behavior 插件机制 | cytoscape.js（插件生态弱于 G6 的中文场景与 dagre 集成）；d3（太底层） | ADR-002 |
 | 符号解析 | ts-morph | 最新 minor | 编译器级符号语义（跨文件类型感知），B1/B2 准确率地基 | tree-sitter（语法级，符号语义要自建，B 域精度不达标）；原生 TS Compiler API（ts-morph 即其封装） | ADR-003 |
 | 代码高亮 | shiki | ≥1 | VS Code 同源 grammar、离线、主题质量高 | highlight.js（精度不足）；Monaco（编辑器太重，D3 只读不需要） | ADR-004 |
