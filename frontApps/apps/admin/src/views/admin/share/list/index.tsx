@@ -272,7 +272,11 @@ export default defineComponent({
         content: () => (
           <TmdbManualMatchModal
             share={record}
-            onSuccess={() => refresh()}
+            onSuccess={() => {
+              // 绑定成功：列表刷新 + 弹窗自动关闭（此前只刷新，弹窗留在原地易重复操作）
+              refresh()
+              modal?.close?.()
+            }}
             onClose={() => modal?.close?.()}
           />
         )
