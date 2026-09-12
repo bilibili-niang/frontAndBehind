@@ -56,20 +56,46 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** 组装公开口径 where（rank/listWorks 等共用） */
   buildPublicScopeWhere(extra: Record<string, any> = {}) {
-    // extra 自带 Op.and 时（如 listWorks 的业务筛选）必须与 HAS_TREE 门槛合并，
-    // 展开覆盖会让无文件树的下架门槛失守（历史 bug：聚合展示无树资源，版本接口却查不到）
+    // extra 自带 Op.and 时（如 listWorks 的业务筛选）保留合并，展开覆盖会丢业务条件
     const { [Op.and]: extraAnd, ...rest } = extra
-    const andConditions: any[] = [
-      literal(`(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`),
-    ]
-    if (extraAnd != null) {
-      andConditions.push(...(Array.isArray(extraAnd) ? extraAnd : [extraAnd]))
-    }
-    return {
+    const where: Record<string, any> = {
       sourceType: SHARE_SOURCE_TYPE.CRAWL,
       status: SHARE_STATUS.ONLINE,
-      ...rest,
-      [Op.and]: andConditions,
+      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）
+      fileTree: { tree: { [Op.ne]: null } },
+      ...rest
+    }
+    if (extraAnd != null) {
+      where[Op.and] = Array.isArray(extraAnd) ? extraAnd : [extraAnd]
+    }
+    return where
+  }
+
+  /**
+   * 健康度缺口 where（collectHealthStats 计数与 findAbnormalPage 下钻共用，口径冻结一致）。
+   * 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null——JSON 路径 is null 会生成 `IS 'null'`
+   * 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）；
+   * notFoundStale 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源，锚点用应用侧时钟
+   */
+  private buildGapWhere(type: 'tmdbMissing' | 'notFoundStale' | 'liveNoTree'): Record<string, any> {
+    switch (type) {
+      case 'tmdbMissing':
+        return {
+          sourceType: SHARE_SOURCE_TYPE.CRAWL,
+          tmdbMeta: null,
+          manualMatch: { [Op.or]: [false, null] }
+        }
+      case 'notFoundStale':
+        return {
+          sourceType: SHARE_SOURCE_TYPE.CRAWL,
+          'tmdbMeta.notFound': true,
+          'tmdbMeta.retrievedAt': { [Op.lt]: new Date(Date.now() - NOT_FOUND_RETRY_MS).toISOString() }
+        }
+      case 'liveNoTree':
+        return {
+          linkStatus: LINK_STATUS.VALID,
+          [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
+        }
     }
   }
 
@@ -189,30 +215,9 @@ export default class ShareRepository extends BaseRepository<Share> {
         } as any),
         // extractCode != '' 对 NULL 行不命中（三值逻辑），等价原 SQL 的 IS NOT NULL AND != ''
         this.model.count({ where: { extractCode: { [Op.ne]: '' } } } as any),
-        this.model.count({
-          where: {
-            sourceType: SHARE_SOURCE_TYPE.CRAWL,
-            tmdbMeta: null,
-            manualMatch: { [Op.or]: [false, null] }
-          }
-        } as any),
-        this.model.count({
-          where: {
-            sourceType: SHARE_SOURCE_TYPE.CRAWL,
-            'tmdbMeta.notFound': true,
-            // retrievedAt 存 ISO 字符串：传同格式 ISO 串字典序比较（=时间序）；
-            // 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源
-            'tmdbMeta.retrievedAt': { [Op.lt]: new Date(Date.now() - NOT_FOUND_RETRY_MS).toISOString() }
-          }
-        } as any),
-        this.model.count({
-          where: {
-            linkStatus: LINK_STATUS.VALID,
-            // 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null；JSON 路径 is null 会生成
-            // `IS 'null'` 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）
-            [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
-          }
-        } as any)
+        this.model.count({ where: this.buildGapWhere('tmdbMissing') } as any),
+        this.model.count({ where: this.buildGapWhere('notFoundStale') } as any),
+        this.model.count({ where: this.buildGapWhere('liveNoTree') } as any)
       ])
 
     return {
@@ -257,24 +262,13 @@ export default class ShareRepository extends BaseRepository<Share> {
         andConditions.push({ linkStatus: 0 })
         break
       case 'liveNoTree':
-        andConditions.push(
-          { linkStatus: 1 },
-          literal(`NOT (fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`)
-        )
+        andConditions.push(this.buildGapWhere('liveNoTree'))
         break
       case 'tmdbMissing':
-        andConditions.push(
-          { sourceType: 'crawl' },
-          { tmdbMeta: null },
-          literal(`(manualMatch = 0 OR manualMatch IS NULL)`)
-        )
+        andConditions.push(this.buildGapWhere('tmdbMissing'))
         break
       case 'notFoundStale':
-        andConditions.push(
-          { sourceType: 'crawl' },
-          literal(`JSON_EXTRACT(tmdbMeta, '$.notFound') = true`),
-          literal(`JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.retrievedAt')) < DATE_SUB(NOW(), INTERVAL 7 DAY)`)
-        )
+        andConditions.push(this.buildGapWhere('notFoundStale'))
         break
       default:
         throw new Error(`未知异常类型: ${abnormalType}`)

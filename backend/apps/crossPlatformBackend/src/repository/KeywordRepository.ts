@@ -9,7 +9,7 @@
  * 5. 检查并禁用无效关键词
  */
 
-import { Op, Sequelize } from 'sequelize'
+import { Op } from 'sequelize'
 import crypto from 'crypto'
 import { BaseRepository } from './BaseRepository'
 import Keyword from '@/schema/panCrawl/Keyword'
@@ -50,9 +50,11 @@ export default class KeywordRepository extends BaseRepository<Keyword> {
 
   /** 查询最近 N 天用过的关键词（用于冷却） */
   async findRecentUsed(days: number): Promise<Set<string>> {
+    // 冷却窗口锚点用应用侧时钟（方案 A 后连接层 UTC，Date 序列化读写对称，不再依赖 DB NOW()）
+    const since = new Date(Date.now() - Math.max(0, Math.floor(days)) * 86400_000)
     const rows = await this.model.findAll({
       where: {
-        lastUsedAt: { [Op.gte]: Sequelize.literal(`NOW() - INTERVAL ${days} DAY`) },
+        lastUsedAt: { [Op.gte]: since },
         status: 'active',
         deletedAt: null
       } as any,
@@ -63,32 +65,30 @@ export default class KeywordRepository extends BaseRepository<Keyword> {
     return new Set(rows.map(r => r.normalizedKeyword))
   }
 
-  /** 更新最后使用时间 */
+  /** 更新最后使用时间（usedCount 原子自增走 increment；与标记更新分两条，字段间无一致性约束） */
   async updateLastUsed(keywordId: string, taskId: string) {
     await this.model.update(
-      {
-        lastUsedAt: new Date(),
-        lastTaskId: taskId,
-        usedCount: Sequelize.literal('usedCount + 1')
-      } as any,
+      { lastUsedAt: new Date(), lastTaskId: taskId } as any,
       { where: { id: keywordId } as any }
     )
+    await this.model.increment({ usedCount: 1 }, { where: { id: keywordId } } as any)
   }
 
-  /** 更新统计字段（原子累加；表列名为驼峰，literal 裸 SQL 必须用真实列名） */
+  /** 更新统计字段（increment 字段→增量对象，生成 SET x = x + n 原子累加，替代 literal） */
   async updateStats(keywordId: string, stats: {
     searchCount?: number
     successCount?: number
     linkCount?: number
     importCount?: number
   }) {
-    const updates: any = {}
-    if (stats.searchCount) updates.searchCount = Sequelize.literal(`searchCount + ${stats.searchCount}`)
-    if (stats.successCount) updates.successCount = Sequelize.literal(`successCount + ${stats.successCount}`)
-    if (stats.linkCount) updates.linkCount = Sequelize.literal(`linkCount + ${stats.linkCount}`)
-    if (stats.importCount) updates.importCount = Sequelize.literal(`importCount + ${stats.importCount}`)
+    const inc: Record<string, number> = {}
+    if (stats.searchCount) inc.searchCount = stats.searchCount
+    if (stats.successCount) inc.successCount = stats.successCount
+    if (stats.linkCount) inc.linkCount = stats.linkCount
+    if (stats.importCount) inc.importCount = stats.importCount
+    if (Object.keys(inc).length === 0) return
 
-    await this.model.update(updates, { where: { id: keywordId } as any })
+    await this.model.increment(inc, { where: { id: keywordId } } as any)
   }
 
   /** 检查并禁用无效关键词（成功率过低） */

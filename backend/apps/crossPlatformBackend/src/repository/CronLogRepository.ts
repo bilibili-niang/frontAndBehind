@@ -3,6 +3,17 @@ import { Op, Sequelize } from 'sequelize'
 import CronLog from '@/schema/cron/CronLog'
 
 /**
+ * panCrawl 结果 JSON 聚合 attributes 工厂（每日聚合与总量两处共用，每次新建防共享实例被 Sequelize 改写）。
+ * SUM(CASE/JSON_EXTRACT) 为 ORM 无抽象的聚合场景，fn/literal 收敛在仓储层（合规逃生舱）
+ */
+const buildJsonSumAttrs = () => [
+  [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links'],
+  [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.extractedCount'), JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'extracted'],
+  [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.importedCount'), 0)")), 'imported'],
+  [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.duplicateCount'), 0)")), 'duplicate']
+]
+
+/**
  * 定时任务执行日志 Repository
  *
  * 在 BaseRepository 之上补充：统计聚合、过期清理
@@ -39,10 +50,7 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
         [Sequelize.fn('COUNT', Sequelize.col('id')), 'runs'],
         [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'success' THEN 1 ELSE 0 END")), 'success'],
         [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'failed' THEN 1 ELSE 0 END")), 'fail'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.extractedCount'), JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'extracted'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.importedCount'), 0)")), 'imported'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.duplicateCount'), 0)")), 'duplicate']
+        ...buildJsonSumAttrs()
       ],
       group: [Sequelize.fn('DATE_FORMAT', Sequelize.col('createdAt'), '%Y-%m-%d')],
       order: [[Sequelize.fn('DATE_FORMAT', Sequelize.col('createdAt'), '%Y-%m-%d'), 'DESC']],
@@ -52,12 +60,7 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
     // 总链接数（panCrawl 任务的结果里带 panLinkCount）
     const totalLinksRow = await this.model.findOne({
       where,
-      attributes: [
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'links'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.extractedCount'), JSON_EXTRACT(result, '$.panLinkCount'), 0)")), 'extracted'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.importedCount'), 0)")), 'imported'],
-        [Sequelize.fn('SUM', Sequelize.literal("COALESCE(JSON_EXTRACT(result, '$.duplicateCount'), 0)")), 'duplicate']
-      ],
+      attributes: buildJsonSumAttrs(),
       raw: true
     } as any)
 
