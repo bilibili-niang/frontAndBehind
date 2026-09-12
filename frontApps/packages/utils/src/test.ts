@@ -27,15 +27,3 @@ export const validateEmail = (email: string) => {
 export const validateBankCardNumber = (cardNumber: string) => {
   return /^([1-9]{1})(\d{15}|\d{18})$/.test(cardNumber)
 }
-
-/**
- * 验证给定的字符串是否可以表示一个合法的金额数字。
- *
- * @param amountStr 要验证的金额字符串
- * @returns 如果是合法的金额数字返回true，否则返回false
- */
-export const validateAmount = (amountStr: any) => {
-  // 正则表达式匹配合法的金额格式，包括正负号、数字以及小数点
-  // 小数点后至少需要有一位数字，整体数字长度至少为1
-  return /^-?\d+(\.\d+)?$/.test(amountStr)
-}

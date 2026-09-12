@@ -1,9 +1,5 @@
 import dayjs, { Dayjs } from 'dayjs'
 
-/**
- * 计算出两个日期之间的完整日期列表
- * 格式 YYYY-MM-DD
- */
 export function generateDateRange(startDate: string, endDate: string): string[] {
   const start = dayjs(startDate)
   const end = dayjs(endDate)

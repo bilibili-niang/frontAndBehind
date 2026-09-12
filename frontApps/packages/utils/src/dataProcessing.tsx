@@ -2,13 +2,6 @@
 // 注意:为避免与 @pkg/ui / @pkg/core 形成 ESM 循环依赖,
 // 这里改为函数内 dynamic import,模块加载时不再触发反向依赖
 
-/**
- * 通用修改状态,不止是修改状态,还可以修改其他字段
- * @param recordId 将要修改的数据的id
- * @param v 对象或者是布尔值 如果为对象则是修改整个对象,否则只修改状态
- * @param requestFunction 请求函数
- * @param refresh 一般是刷新 请求结束后的function
- */
 export const commonUpdate = async (
   recordId: string,
   v: boolean | object,
