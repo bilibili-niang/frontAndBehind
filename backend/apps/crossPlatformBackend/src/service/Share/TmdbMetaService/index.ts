@@ -21,8 +21,8 @@ import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
 import { matchTitle } from '@/service/PanCrawl/search/titleMatcher'
 import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
-import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
+import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
 
 const HOST = 'api.themoviedb.org'
 /** cron_config 表的 TMDB 配置键 */
@@ -111,7 +111,31 @@ export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallb
   }
 }
 
-export default class TmdbMetaService {
+/** 按 IDs 富化任务内部状态 */
+interface TmdbEnrichJobState extends JobState {
+  enriched: number
+  notFound: number
+  failed: number
+}
+
+export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobState> {
+  protected readonly logTag = '[TmdbMetaService]'
+  protected readonly eventKey = createShareTmdbEnrichEventKey
+  protected readonly intervalMs = 600
+
+  protected initState(total: number): Omit<TmdbEnrichJobState, 'jobId' | 'status'> {
+    return { total, done: 0, enriched: 0, notFound: 0, failed: 0 }
+  }
+
+  protected finishedPayload(state: TmdbEnrichJobState): Record<string, unknown> {
+    return { total: state.total, enriched: state.enriched, notFound: state.notFound, failed: state.failed }
+  }
+
+  /** 本任务冲突语义与链检/文件树/提码不同：复用会改别人的数据，直接 409 */
+  protected onConflictRunning(): JobStart {
+    throw new BusinessError('已有批量任务进行中，请稍后再试', 409)
+  }
+
   /** 标题级单飞：同标题并发请求只打一次 API */
   private inflight = new Map<string, Promise<TmdbMetaColumn>>()
   /** 轻量 LRU 结果缓存（进程内，重启即失） */
@@ -119,9 +143,7 @@ export default class TmdbMetaService {
   /** 瞬时失败负缓存（cleanTitle → 失败时间戳）：故障期防重复打满额超时请求 */
   private failCache = new Map<string, number>()
   /** 批量富化互斥：防止 admin 超时重试产生并发重叠批次 */
-  private batchRunning = false
-  /** 按 IDs 富化任务进行中的 jobId（全局单任务互斥复用 batchRunning） */
-  private enrichJobId: string | null = null
+
   /** cron_config 仓库（tmdb_config 键） */
   private configRepo = new CronConfigRepository()
   /** share 表访问走 repository（原直连 seq.models，2026-09-04 下沉） */
@@ -361,8 +383,9 @@ export default class TmdbMetaService {
 
   /** 后台批量富化：扫 tmdbMeta 为空（含 notFound 过期）的记录，逐条处理；互斥 + 连续失败早停 */
   async batchEnrich(limit = 20): Promise<{ total: number; enriched: number; notFound: number; failed: number; earlyStopped: boolean }> {
-    if (this.batchRunning) throw new BusinessError('批量富化进行中，请稍后再试', 409)
-    this.batchRunning = true
+    // 与按 IDs 富化任务共享基类锁（探测网盘 + TMDB 查询都打外部资源，避免并发挤占）
+    if (this.isRunning()) throw new BusinessError('批量富化进行中，请稍后再试', 409)
+    const lockState = this.startLocked(0)
     try {
       const rows = (await this.shareRepo.findNeedEnrichMeta(limit)) as Array<{
         id: string
@@ -395,7 +418,7 @@ export default class TmdbMetaService {
       }
       return report
     } finally {
-      this.batchRunning = false
+      lockState.status = 'finished'
     }
   }
 
@@ -418,8 +441,8 @@ export default class TmdbMetaService {
   async startEnrichJobByIds(
     ids: string[]
   ): Promise<{ jobId: string; total: number; reused: boolean }> {
-    // 与链接检测任务共享互斥（探测网盘 + TMDB 查询都会打外部资源，避免并发挤占）
-    if (this.batchRunning) throw new BusinessError('已有批量任务进行中，请稍后再试', 409)
+    // 与链接检测任务共享互斥语义（探测网盘 + TMDB 查询都会打外部资源，避免并发挤占）
+    if (this.isRunning()) return this.onConflictRunning()
     const uniqIds = [...new Set(ids.filter(Boolean))]
     if (!uniqIds.length) return { jobId: '', total: 0, reused: false }
 
@@ -433,15 +456,15 @@ export default class TmdbMetaService {
     }>
     if (!rows.length) return { jobId: '', total: 0, reused: false }
 
-    this.batchRunning = true
-    void this.runEnrichJob(rows).catch((err: any) => {
-      detailOnlyLogger.error(`[TmdbMetaService] 按IDs富化任务异常: ${err?.message || err}`)
-    })
-    return { jobId: this.enrichJobId!, total: rows.length, reused: false }
+    const job = this.startLocked(rows.length)
+    // 审查报告 B1 分叉修复：异常兜底 publish finished（部分汇总），此前只 log 不 publish 会挂死前端进度
+    this.guard(job, () => this.runEnrichJob(job, rows))
+    return { jobId: job.jobId, total: job.total, reused: false }
   }
 
   /** 逐条：探测真实标题 → matchTitle 采信则覆盖 title+tmdbMeta；WS 推进度 */
   private async runEnrichJob(
+    job: TmdbEnrichJobState,
     rows: Array<{
       id: string
       title: string
@@ -452,31 +475,23 @@ export default class TmdbMetaService {
       manualMatch?: boolean
     }>
   ) {
-    this.enrichJobId = randomUUID()
-    const jobId = this.enrichJobId
-    let done = 0
-    let enriched = 0
-    let notFound = 0
-    let failed = 0
+    const jobId = job.jobId
     detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务启动 jobId=${jobId} 共 ${rows.length} 条`)
 
     for (const row of rows) {
       // 手动匹配的记录跳过
       if (row.manualMatch) {
-        done++
-        await realtimeEventBus.publish({
-          key: createShareTmdbEnrichEventKey(jobId, 'progress'),
-          data: {
-            jobId,
-            current: done,
-            total: rows.length,
-            id: row.id,
-            title: row.title,
-            outcome: 'skipped',
-            summary: { enriched, notFound, failed }
-          }
-        }).catch(() => {})
-        if (done < rows.length) await new Promise(r => setTimeout(r, 100))
+        job.done++
+        await this.publishProgress(job, {
+          jobId,
+          current: job.done,
+          total: rows.length,
+          id: row.id,
+          title: row.title,
+          outcome: 'skipped',
+          summary: { enriched: job.enriched, notFound: job.notFound, failed: job.failed }
+        })
+        if (job.done < rows.length) await new Promise(r => setTimeout(r, 100))
         continue
       }
 
@@ -496,44 +511,36 @@ export default class TmdbMetaService {
           await this.shareRepo.update(row.id, { title: matched.finalTitle, tmdbMeta: matched.meta })
           finalTitle = matched.finalTitle
           outcome = finalTitle === row.title ? 'kept' : 'matched'
-          enriched++
+          job.enriched++
         } else {
           // 无置信匹配：保留现标题，仅刷新 TMDB 富化（按现标题）
           const meta = await this.enrichByTitle(row.title || '')
           await this.shareRepo.update(row.id, { tmdbMeta: meta })
           outcome = meta.notFound ? 'notFound' : 'kept'
-          if (meta.notFound) notFound++
-          else enriched++
+          if (meta.notFound) job.notFound++
+          else job.enriched++
         }
       } catch (e: any) {
         detailOnlyLogger.warn(`[TmdbMetaService] 按IDs富化单条失败 id=${row.id.slice(0, 8)}: ${e?.message?.slice(0, 80)}`)
-        failed++
+        job.failed++
       }
 
-      done++
-      await realtimeEventBus.publish({
-        key: createShareTmdbEnrichEventKey(jobId, 'progress'),
-        data: {
-          jobId,
-          current: done,
-          total: rows.length,
-          id: row.id,
-          title: row.title,
-          outcome,
-          finalTitle,
-          summary: { enriched, notFound, failed }
-        }
-      }).catch(() => {})
-      if (done < rows.length) await new Promise(r => setTimeout(r, 600))
+      job.done++
+      await this.publishProgress(job, {
+        jobId,
+        current: job.done,
+        total: rows.length,
+        id: row.id,
+        title: row.title,
+        outcome,
+        finalTitle,
+        summary: { enriched: job.enriched, notFound: job.notFound, failed: job.failed }
+      })
+      if (job.done < rows.length) await new Promise(r => setTimeout(r, 600))
     }
 
-    detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务完成 jobId=${jobId} 成功=${enriched} 未匹配=${notFound} 失败=${failed}`)
-    await realtimeEventBus.publish({
-      key: createShareTmdbEnrichEventKey(jobId, 'finished'),
-      data: { total: rows.length, enriched, notFound, failed }
-    }).catch(() => {})
-    this.batchRunning = false
-    this.enrichJobId = null
+    detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务完成 jobId=${jobId} 成功=${job.enriched} 未匹配=${job.notFound} 失败=${job.failed}`)
+    await this.publishFinished(job)
   }
 }
 

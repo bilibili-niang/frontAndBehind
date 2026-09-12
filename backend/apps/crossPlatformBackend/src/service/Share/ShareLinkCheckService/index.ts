@@ -12,7 +12,6 @@
  * 全局同时只允许一个检测任务，重复触发复用同一 jobId。
  */
 
-import { randomUUID } from 'node:crypto'
 import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import seq from '@/config/db'
@@ -21,8 +20,8 @@ import { LINK_STATUS } from '@/config/shareEnums'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
-import { realtimeEventBus } from '@/realtime/eventBus'
 import { createShareLinkCheckEventKey } from '@/realtime/eventKey'
+import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
 
 export interface TriggerLinkCheckInput {
   /** 精确指定资源 ID（优先于 scope） */
@@ -72,14 +71,10 @@ export interface LinkCheckProgressPayload {
 }
 
 /** 任务内部状态 */
-interface LinkCheckJobState {
-  jobId: string
-  total: number
-  done: number
+interface LinkCheckJobState extends JobState {
   valid: number
   invalid: number
   error: number
-  status: 'running' | 'finished'
   items: LinkCheckItemResult[]
 }
 
@@ -94,11 +89,20 @@ const LINK_STATUS_LABEL: Record<number, string> = {
   [LINK_STATUS.ERROR]: '检测异常'
 }
 
-export default class ShareLinkCheckService {
+export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJobState> {
   private shareRepo = new ShareRepository()
 
-  /** 当前检测任务（全局单任务：防重复触发挤占防风控节奏） */
-  private activeJob: LinkCheckJobState | null = null
+  protected readonly logTag = '[ShareLinkCheck]'
+  protected readonly eventKey = createShareLinkCheckEventKey
+  protected readonly intervalMs = REQUEST_INTERVAL_MS
+
+  protected initState(total: number): Omit<LinkCheckJobState, 'jobId' | 'status'> {
+    return { total, done: 0, valid: 0, invalid: 0, error: 0, items: [] }
+  }
+
+  protected finishedPayload(state: LinkCheckJobState): Record<string, unknown> {
+    return { total: state.items.length, valid: state.valid, invalid: state.invalid, error: state.error, items: state.items }
+  }
 
   /**
    * 启动异步检测任务：立即返回 jobId，不阻塞 HTTP 请求。
@@ -106,9 +110,7 @@ export default class ShareLinkCheckService {
    * 结束推送 share:link-check:{jobId}:finished（负载为完整 LinkCheckSummary）。
    */
   async startJob(input: TriggerLinkCheckInput): Promise<LinkCheckJobStart> {
-    if (this.activeJob?.status === 'running') {
-      return { jobId: this.activeJob.jobId, total: this.activeJob.total, reused: true }
-    }
+    if (this.isRunning()) return this.onConflictRunning() as LinkCheckJobStart
 
     const limit = Math.min(Math.max(1, Number(input.limit) || 20), HARD_LIMIT)
     const rows = await this.resolveTargets(input, limit)
@@ -116,34 +118,10 @@ export default class ShareLinkCheckService {
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
     }
-    const job: LinkCheckJobState = {
-      jobId: randomUUID(),
-      total: rows.length,
-      done: 0,
-      valid: 0,
-      invalid: 0,
-      error: 0,
-      status: 'running',
-      items: []
-    }
-    this.activeJob = job
+    const job = this.startLocked(rows.length)
 
-    logInfo(`[ShareLinkCheck] 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
-    // 后台执行不阻塞响应；异常时兜底发布 finished（带已完成的部分汇总），避免订阅方进度提示永久挂起
-    void this.runJob(job, rows).catch(async (err: any) => {
-      logError(`[ShareLinkCheck] 任务执行异常 jobId=${job.jobId}: ${err?.message || err}`)
-      job.status = 'finished'
-      await realtimeEventBus.publish({
-        key: createShareLinkCheckEventKey(job.jobId, 'finished'),
-        data: {
-          total: job.items.length,
-          valid: job.valid,
-          invalid: job.invalid,
-          error: job.error,
-          items: job.items
-        }
-      }).catch(() => {})
-    })
+    logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
+    this.guard(job, () => this.runJob(job, rows))
 
     return { jobId: job.jobId, total: job.total, reused: false }
   }
@@ -192,35 +170,21 @@ export default class ShareLinkCheckService {
         `分享标题=${result.title ?? '-'} htmlLength=${result.htmlLength} 耗时=${result.elapsedMs}ms) ` +
         `判定依据：${result.reason}`
       )
-      await realtimeEventBus.publish({
-        key: createShareLinkCheckEventKey(job.jobId, 'progress'),
-        data: {
-          jobId: job.jobId,
-          current: job.done,
-          total: job.total,
-          item,
-          summary: { valid: job.valid, invalid: job.invalid, error: job.error }
-        } as LinkCheckProgressPayload
+      await this.publishProgress(job, {
+        jobId: job.jobId,
+        current: job.done,
+        total: job.total,
+        item,
+        summary: { valid: job.valid, invalid: job.invalid, error: job.error }
       })
 
-      if (index < rows.length - 1) {
-        await new Promise(r => setTimeout(r, REQUEST_INTERVAL_MS))
-      }
+      if (index < rows.length - 1) await this.sleep()
     }
 
-    job.status = 'finished'
-    const summary: LinkCheckSummary = {
-      total: job.items.length,
-      valid: job.valid,
-      invalid: job.invalid,
-      error: job.error,
-      items: job.items
-    }
-    await realtimeEventBus.publish({
-      key: createShareLinkCheckEventKey(job.jobId, 'finished'),
-      data: summary
-    })
-    logInfo(`[ShareLinkCheck] 检测完成: 有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${summary.total}`)
+    await this.publishFinished(
+      job,
+      `检测完成: 有效 ${job.valid} / 失效 ${job.invalid} / 异常 ${job.error}，共 ${job.items.length}`
+    )
   }
 
   /** 解析检测目标：ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享 */
