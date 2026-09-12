@@ -63,3 +63,45 @@ export const listShareHealthSnapshots = (
   params: SnapshotListParams
 ): ResponseBody<PaginationData<ShareHealthSnapshot>> =>
   reqResolve(request.get('/api/admin/share-health/snapshots', { params })).reqToast({ showSuccess: false })
+
+// ============ 异常资源下钻（2026-09-12，实时口径与快照指标一致） ============
+
+/** 异常类型（与后端 ShareRepository.findAbnormalPage 口径一致） */
+export type AbnormalType =
+  | 'invalid'
+  | 'error'
+  | 'unchecked'
+  | 'liveNoTree'
+  | 'tmdbMissing'
+  | 'notFoundStale'
+
+/** 异常资源行 */
+export interface AbnormalResourceItem {
+  id: string
+  title: string
+  platform: string
+  url: string
+  linkStatus: number
+  /** 最近一次检测判定依据（失效排查用） */
+  linkCheckReason: string | null
+  extractCode: string | null
+  sourceType: 'manual' | 'crawl'
+  tmdbTitle: string | null
+  tmdbNotFound: boolean
+  manualMatched: boolean
+  updatedAt: string
+}
+
+export interface AbnormalResourceParams extends Partial<RequestPagination> {
+  abnormalType: AbnormalType
+  platform?: string
+  keyword?: string
+}
+
+/** 异常资源分页（健康度缺口下钻清单） */
+export const getAbnormalShareResources = (
+  params: AbnormalResourceParams
+): ResponseBody<PaginationData<AbnormalResourceItem>> =>
+  reqResolve(request.get('/api/admin/share-health/abnormal-resources', { params })).reqToast({
+    showSuccess: false
+  })

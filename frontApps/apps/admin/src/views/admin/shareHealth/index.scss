@@ -52,6 +52,34 @@
   &.is-gap .health-card-value {
     color: rgb(var(--ice-color-warning));
   }
+
+  // 可下钻卡片：hover 提示可点击
+  &.is-clickable {
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+      background: rgb(var(--ice-color-primary-01));
+      transform: translateY(-1px);
+    }
+  }
+}
+
+.share-health-tabs {
+  align-self: flex-start;
+}
+
+.share-health-abnormal-toolbar {
+  margin-bottom: 12px;
+}
+
+.abnormal-reason {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .health-card-value {

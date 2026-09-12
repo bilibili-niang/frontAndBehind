@@ -189,6 +189,16 @@ export async function aliyunProbe(url: string, opts: ProberProbeOptions): Promis
   // ③ 递归建树
   const children = await aliyunListDir(shareToken, shareId, 'root', 0, ctx)
   const tree: FileTreeNode = { name: String(shareTitle || '分享根目录'), type: 'dir', children }
+
+  // 平台侧空目录（2026-09-12 实测：「亮剑」类分享 file_count>0 但 root 列表稳定返回空 items）：
+  // 如实写空壳树会让前端渲染成"只有一层空文件夹"，故置 null 交由写库方保留语义
+  if (children.length === 0 && (fileCount ?? 0) > 0) {
+    return {
+      ...baseResult(null, null),
+      reason: '阿里接口分享存在（平台列目录返回空，内容可能被平台屏蔽，未建树）',
+    }
+  }
+
   return {
     ...baseResult(tree, ctx.truncated ? null : sumFileSize([tree])),
     fileCount: fileCount ?? ctx.entryCount,
