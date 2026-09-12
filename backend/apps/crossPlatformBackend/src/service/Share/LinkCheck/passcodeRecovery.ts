@@ -14,6 +14,7 @@
  */
 
 import { extractCodeAroundIndex } from '@/service/PanCrawl/search/panLinkExtractor'
+import { PLATFORM_SEARCH_SUFFIX } from '@/config/shareEnums'
 import type { SearchResult } from '@/service/PanCrawl/search/types'
 
 /** 已支持找回的平台（其余平台免码或无 verify 手段，不进找回范围） */
@@ -26,11 +27,6 @@ const RESOURCE_ID_EXTRACTORS: Record<RecoveryPlatform, (url: string) => string |
   QUARK: url => url.match(/pan\.quark\.cn\/s\/([a-zA-Z0-9_-]{6,})/)?.[1] || null
 }
 
-/** 平台名搜索后缀（标题线搜索词用） */
-const PLATFORM_SEARCH_SUFFIX: Record<RecoveryPlatform, string> = {
-  BAIDU: '百度网盘',
-  QUARK: '夸克网盘'
-}
 
 /** 通用 URL 收集（与 panLinkExtractor 的 PAN_URL 排除集同源；markdown 尾巴由配对前剥离） */
 const PAN_URL = /https?:\/\/[^\s<>"']+/gi

@@ -70,6 +70,17 @@ export const LINK_STATUS = {
 export type LinkStatus = typeof LINK_STATUS[keyof typeof LINK_STATUS]
 
 /** 平台识别正则（PRD v0.1 §12.2） */
+/**
+ * 平台名搜索后缀（标题线反搜/补源的搜索词用）。
+ * 单一来源：ShareResupplyService / TmdbFollowService / LinkCheck(passcodeRecovery) 共用；
+ * 未知平台无后缀（Partial 语义），调用方自行判空
+ */
+export const PLATFORM_SEARCH_SUFFIX: Partial<Record<SharePlatform, string>> = {
+  BAIDU: '百度网盘',
+  QUARK: '夸克网盘',
+  ALIYUN: '阿里云盘'
+}
+
 export const PLATFORM_PATTERNS: Record<SharePlatform, RegExp> = {
   ALIYUN: /aliyundrive\.com|alipan\.com/i,
   QUARK: /quark\.cn|quarkpan\.cn/i,
