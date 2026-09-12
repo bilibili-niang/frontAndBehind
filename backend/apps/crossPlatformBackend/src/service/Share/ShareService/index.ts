@@ -296,12 +296,16 @@ export default class ShareService {
     })
   }
 
-  /** 详情（viewCount +1 原子操作） */
+  /** 详情（viewCount +1 原子操作；C 端口径：下架/删除资源一律不可见） */
   async detail(id: string) {
     const share = await this.shareRepo.findById(id)
     if (!share) throw new BusinessError('分享不存在', 404)
-    if ((share as any).status === SHARE_STATUS.DELETED) {
+    const status = (share as any).status
+    if (status === SHARE_STATUS.DELETED) {
       throw new BusinessError('分享已被删除', 404)
+    }
+    if (status === SHARE_STATUS.OFFLINE) {
+      throw new BusinessError('资源已下架', 404)
     }
 
     // 原子 +1（避免并发覆盖）
