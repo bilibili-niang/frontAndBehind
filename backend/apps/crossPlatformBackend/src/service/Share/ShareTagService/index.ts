@@ -35,16 +35,18 @@ export class ShareTagService {
   > {
     const types = await ShareTagType.findAll({ order: [['sort', 'ASC'], ['createdAt', 'ASC']] })
     const tags = await ShareTag.findAll({ order: [['sort', 'ASC'], ['createdAt', 'ASC']] })
-    // 引用数按"未删除资源"统计
-    const [countRows] = await sequelize.query(`
-      SELECT m.tagId AS tagId, COUNT(*) AS cnt
-      FROM shareTagMap m
-      JOIN share s ON s.id = m.shareId AND s.deletedAt IS NULL
-      GROUP BY m.tagId
-    `)
-    const countByTag = new Map<string, number>(
-      (countRows as Array<{ tagId: string; cnt: number | string }>).map(r => [r.tagId, Number(r.cnt)])
-    )
+    // 引用数按"未删除资源"统计：ShareTagMap 与 Share 未建 association，
+    // JOIN 用两步查询替代——映射行拉回后按存活资源过滤计数（量级千内，内存聚合可行）
+    const [maps, aliveRows] = await Promise.all([
+      ShareTagMap.findAll({ attributes: ['tagId', 'shareId'], raw: true }),
+      Share.findAll({ attributes: ['id'], raw: true }) // paranoid 自动滤软删
+    ])
+    const aliveSet = new Set((aliveRows as Array<{ id: string }>).map(r => r.id))
+    const countByTag = new Map<string, number>()
+    for (const m of maps as Array<{ tagId: string; shareId: string }>) {
+      if (!aliveSet.has(m.shareId)) continue
+      countByTag.set(m.tagId, (countByTag.get(m.tagId) ?? 0) + 1)
+    }
 
     return types.map(t => ({
       id: t.id,
@@ -159,17 +161,25 @@ export class ShareTagService {
   /** AND 语义：返回同时拥有全部给定标签且未删除的资源 ID */
   async findShareIdsByAllTags(tagIds: string[]): Promise<string[] | null> {
     if (tagIds.length === 0) return null
-    const placeholders = tagIds.map(() => '?').join(',')
-    const [rows] = await sequelize.query(
-      `SELECT m.shareId AS shareId
-       FROM shareTagMap m
-       JOIN share s ON s.id = m.shareId AND s.deletedAt IS NULL
-       WHERE m.tagId IN (${placeholders})
-       GROUP BY m.shareId
-       HAVING COUNT(DISTINCT m.tagId) = ?`,
-      { replacements: [...tagIds, tagIds.length] }
-    )
-    return (rows as Array<{ shareId: string }>).map(r => r.shareId)
+    // JOIN/GROUP BY/HAVING 用两步查询替代（ShareTagMap 与 Share 未建 association）：
+    // ① 映射行按 shareId 聚合去重标签数 ② 存活资源交集（paranoid 自动滤软删）
+    const maps = await ShareTagMap.findAll({
+      where: { tagId: { [Op.in]: tagIds } },
+      attributes: ['shareId', 'tagId'],
+      raw: true
+    })
+    const tagsByShare = new Map<string, Set<string>>()
+    for (const m of maps as Array<{ shareId: string; tagId: string }>) {
+      const set = tagsByShare.get(m.shareId) ?? new Set<string>()
+      set.add(m.tagId)
+      tagsByShare.set(m.shareId, set)
+    }
+    const candidates = [...tagsByShare.entries()]
+      .filter(([, set]) => set.size >= tagIds.length)
+      .map(([shareId]) => shareId)
+    if (candidates.length === 0) return []
+    const aliveRows = await Share.findAll({ where: { id: candidates }, attributes: ['id'], raw: true })
+    return (aliveRows as Array<{ id: string }>).map(r => r.id)
   }
 
   /** 确保标签存在（爬虫/回填用）：按名字全局查找，不存在则在首个内置类型下创建 */
