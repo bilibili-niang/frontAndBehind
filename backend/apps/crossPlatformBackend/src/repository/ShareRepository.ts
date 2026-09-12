@@ -55,10 +55,10 @@ export default class ShareRepository extends BaseRepository<Share> {
   // Service 层只做业务编排不摸查询细节（backend-service-dev：Service 禁写 SQL）。
 
   /** 组装公开口径 where（rank/listWorks 等共用） */
-  buildPublicScopeWhere(extra: Record<string, any> = {}) {
+  buildPublicScopeWhere(extra: Record<string | symbol, any> = {}) {
     // extra 自带 Op.and 时（如 listWorks 的业务筛选）保留合并，展开覆盖会丢业务条件
     const { [Op.and]: extraAnd, ...rest } = extra
-    const where: Record<string, any> = {
+    const where: Record<string | symbol, any> = {
       sourceType: SHARE_SOURCE_TYPE.CRAWL,
       status: SHARE_STATUS.ONLINE,
       // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）
@@ -69,6 +69,30 @@ export default class ShareRepository extends BaseRepository<Share> {
       where[Op.and] = Array.isArray(extraAnd) ? extraAnd : [extraAnd]
     }
     return where
+  }
+
+  /** 公开口径行查询（listWorks/rank 等共用；order/limit 由调用方给定） */
+  findPublicScopeRows(extra: Record<string | symbol, unknown> = {}, order: any[] = [['viewCount', 'DESC'], ['id', 'ASC']], limit?: number) {
+    return this.model.findAll({
+      where: this.buildPublicScopeWhere(extra),
+      order,
+      ...(limit != null ? { limit } : {})
+    } as any)
+  }
+
+  /** stale 文件树批刷目标：活链 + probedAt 早于 before（可选平台过滤），旧树优先 */
+  findStaleTreeRows(before: string, platform?: string, limit = 500) {
+    return this.model.findAll({
+      where: {
+        linkStatus: LINK_STATUS.VALID,
+        ...(platform ? { platform: platform.toUpperCase() } : {}),
+        // Sequelize JSON 路径查询：probedAt < before（before 为 ISO 字符串，字典序=时间序）。
+        // 比较已隐含 fileTree 非 NULL（SQL NULL 行 JSON 路径比较不命中），无需再判 fileTree IS NOT NULL
+        'fileTree.probedAt': { [Op.lt]: before }
+      },
+      order: [['fileTree.probedAt', 'ASC']],
+      limit
+    } as any)
   }
 
   /**
@@ -162,7 +186,11 @@ export default class ShareRepository extends BaseRepository<Share> {
       this.model.count({ where, distinct: true, col: 'platform' } as any),
       this.model.count({ where: { ...where, tmdbMeta: { [Op.not]: null } } } as any)
     ])
-    return { totalShares, platformCount, movieCount }
+    return {
+      totalShares: Number(totalShares),
+      platformCount: Number(platformCount),
+      movieCount: Number(movieCount)
+    }
   }
 
   /** SEO sitemap 资源清单：爬取 + 上架 + 非失效（死链不进 sitemap），热度优先 */

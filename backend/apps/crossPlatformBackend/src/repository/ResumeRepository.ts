@@ -1,4 +1,4 @@
-import { Resume } from '@/schema'
+import Resume from '@/schema/resume'
 import { BaseRepository } from './BaseRepository'
 import { FindOptions } from 'sequelize'
 

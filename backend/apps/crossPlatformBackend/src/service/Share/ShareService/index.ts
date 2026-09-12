@@ -12,7 +12,6 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, Sequelize } from 'sequelize'
-import type { SQL, Fn } from 'sequelize'
 import seq from '@/config/db'
 
 /**
@@ -68,7 +67,7 @@ export default class ShareService {
       // buildShareListWhere 的 R5 元数据条件（genre/年份）已是 JSON 路径顶层键，直接并列 AND
       where['fileTree.tree'] = { [Op.ne]: null }
     }
-    const SORT_WHITELIST: Record<string, string | SQL | Fn> = {
+    const SORT_WHITELIST: Record<string, any> = {
       createdAt: 'createdAt',
       viewCount: 'viewCount',
       updatedAt: 'updatedAt',
@@ -178,10 +177,7 @@ export default class ShareService {
       }
       extra.id = { [Op.in]: taggedIds }
     }
-    const rows = await this.shareRepo.model.findAll({
-      where: this.shareRepo.buildPublicScopeWhere(extra),
-      order: [['viewCount', 'DESC'], ['id', 'ASC']]
-    })
+    const rows = await this.shareRepo.findPublicScopeRows(extra)
 
     // JS 分组：tmdbId 相同归一组；无 tmdbId 的行用自身 id 兜底（各自成组）
     const groups = new Map<string, any[]>()
@@ -279,13 +275,11 @@ export default class ShareService {
 
   /** R7 榜单（公开）：hot=全量热度；weekly=近 7 天上新按热度。ORM 实时查询（量级数百行） */
   async rank(type: 'hot' | 'weekly' = 'hot', limit = 20) {
-    const rows = await this.shareRepo.model.findAll({
-      where: this.shareRepo.buildPublicScopeWhere(
-        type === 'weekly' ? { createdAt: { [Op.gte]: new Date(Date.now() - 7 * 86400000) } } : {}
-      ),
-      order: [['viewCount', 'DESC'], ['id', 'ASC']],
-      limit: Math.min(50, Math.max(1, limit))
-    })
+    const rows = await this.shareRepo.findPublicScopeRows(
+      type === 'weekly' ? { createdAt: { [Op.gte]: new Date(Date.now() - 7 * 86400000) } } : {},
+      [['viewCount', 'DESC'], ['id', 'ASC']],
+      Math.min(50, Math.max(1, limit))
+    )
     return rows.map((row, i) => {
       const r = row.get({ plain: true }) as any
       return {

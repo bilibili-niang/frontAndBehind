@@ -4,7 +4,5 @@ export * from './fs';
 export * from './pagination';
 export * from './path';
 export * from './io';
-export * from './common-types';
 export * from './datetime';
-export * from './repository';
 export * from './mysql';

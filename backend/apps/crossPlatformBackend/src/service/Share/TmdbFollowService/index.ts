@@ -198,7 +198,7 @@ export default class TmdbFollowService {
   }
 
   private async loadTree(shareId: string): Promise<unknown> {
-    const row = await this.shareRepo.model.findByPk(shareId)
+    const row = await this.shareRepo.findById(shareId)
     return row ? (row.get({ plain: true }) as any).fileTree ?? null : null
   }
 

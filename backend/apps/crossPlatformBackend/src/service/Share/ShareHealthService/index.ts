@@ -89,7 +89,7 @@ export default class ShareHealthService {
   ) {
     const where: Record<string, any> = {}
     if (filter.statDateFrom || filter.statDateTo) {
-      const cond: Record<string, string> = {}
+      const cond: Record<symbol, string> = {}
       if (filter.statDateFrom) cond[Op.gte] = filter.statDateFrom
       if (filter.statDateTo) cond[Op.lte] = filter.statDateTo
       where.statDate = cond

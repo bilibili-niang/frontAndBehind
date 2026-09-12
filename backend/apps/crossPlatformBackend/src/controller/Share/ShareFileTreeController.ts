@@ -12,6 +12,7 @@
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
+import { BusinessError } from '@behind/utils'
 import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -24,7 +25,13 @@ export const TriggerFileTreeRefreshReq = z.object({
   scope: z.enum(['stale']).optional().describe('stale=重刷探测时间早于 before 的旧树（仅活链，上限 500）'),
   platform: z.string().optional().describe('stale 模式平台过滤（如 BAIDU）'),
   before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）')
-}).refine(data => data.ids?.length || data.scope === 'stale', { message: 'ids 与 scope=stale 必须传其一' })
+})
+/** refine 产生的 ZodEffects 无法传给 @body（要求 ZodObject），互斥校验在 handler 内手工执行 */
+export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' }): void {
+  if (!input.ids?.length && input.scope !== 'stale') {
+    throw new BusinessError('ids 与 scope=stale 必须传其一')
+  }
+}
 
 class ShareFileTreeController {
   @routeConfig({
@@ -45,6 +52,7 @@ class ShareFileTreeController {
   async trigger(ctx: Context) {
     try {
       const data = ctx.parsed?.body as any
+      assertFileTreeRefreshInput(data)
       const start = await shareFileTreeService.startJob({
         ids: data.ids,
         scope: data.scope,

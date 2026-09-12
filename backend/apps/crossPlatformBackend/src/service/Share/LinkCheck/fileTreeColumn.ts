@@ -7,8 +7,9 @@
  */
 import type { FileTreeColumn } from '@/schema/share/Share'
 import type { ProbeShareResult } from './platformProbers'
+import type { LinkCheckResult } from './panLinkChecker'
 
-export function buildFileTreeColumn(result: ProbeShareResult): FileTreeColumn | null {
+export function buildFileTreeColumn(result: ProbeShareResult | LinkCheckResult): FileTreeColumn | null {
   if (!result.tree) return null
   return {
     version: 1,
