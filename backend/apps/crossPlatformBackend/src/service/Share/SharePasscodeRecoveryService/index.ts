@@ -14,15 +14,14 @@
  * 因此必须异步；UAPI 429 限额直接熔断终止任务（已完成条目不回滚）。
  */
 
-import { randomUUID } from 'node:crypto'
 import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import type { RecoveryPageRecord } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { RateLimitError } from '@/utils/httpFetch'
 import { info as logInfo, error as logError } from '@/config/log4j'
-import { realtimeEventBus } from '@/realtime/eventBus'
 import { createSharePasscodeRecoveryEventKey } from '@/realtime/eventKey'
+import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
 import { providerRegistry } from '@/service/PanCrawl/search/providerRegistry'
 import type { SearchResult } from '@/service/PanCrawl/search/types'
 import { searchPasscodeCandidates, type RecoveryPlatform } from '../LinkCheck/passcodeRecovery'
@@ -82,14 +81,10 @@ export interface PasscodeRecoveryProgressPayload {
 }
 
 /** 任务内部状态 */
-interface PasscodeRecoveryJobState {
-  jobId: string
-  total: number
-  done: number
+interface PasscodeRecoveryJobState extends JobState {
   recovered: number
   skipped: number
   failed: number
-  status: 'running' | 'finished'
   items: PasscodeRecoveryItemResult[]
 }
 
@@ -107,11 +102,21 @@ const VERIFY_BY_PLATFORM: Record<RecoveryPlatform, (url: string, passcode: strin
   QUARK: (url, passcode) => verifyQuarkPasscode(url, passcode)
 }
 
-export default class SharePasscodeRecoveryService {
+export default class SharePasscodeRecoveryService extends SequentialItemJob<PasscodeRecoveryJobState> {
   private shareRepo = new ShareRepository()
 
-  /** 当前找回任务（全局单任务：防重复触发挤占 UAPI 限额与防风控节奏） */
-  private activeJob: PasscodeRecoveryJobState | null = null
+  protected readonly logTag = '[PasscodeRecovery]'
+  protected readonly eventKey = createSharePasscodeRecoveryEventKey
+  protected readonly intervalMs = REQUEST_INTERVAL_MS
+
+  protected initState(total: number): Omit<PasscodeRecoveryJobState, 'jobId' | 'status'> {
+    return { total, done: 0, recovered: 0, skipped: 0, failed: 0, items: [] }
+  }
+
+  protected finishedPayload(state: PasscodeRecoveryJobState): Record<string, unknown> {
+    // PasscodeRecoverySummary 为 interface（无 index signature），事件负载按宽类型发布
+    return this.buildSummary(state) as unknown as Record<string, unknown>
+  }
 
   /**
    * 启动异步找回任务：立即返回 jobId，不阻塞 HTTP 请求。
@@ -119,9 +124,7 @@ export default class SharePasscodeRecoveryService {
    * 结束推送 :finished（负载为完整 PasscodeRecoverySummary）。
    */
   async startJob(input: StartPasscodeRecoveryInput): Promise<PasscodeRecoveryJobStart> {
-    if (this.activeJob?.status === 'running') {
-      return { jobId: this.activeJob.jobId, total: this.activeJob.total, reused: true }
-    }
+    if (this.isRunning()) return this.onConflictRunning() as PasscodeRecoveryJobStart
     if (!input.ids?.length) {
       throw new BusinessError('请先选择要找回提取码的资源', 400)
     }
@@ -136,28 +139,10 @@ export default class SharePasscodeRecoveryService {
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
     }
-    const job: PasscodeRecoveryJobState = {
-      jobId: randomUUID(),
-      total: rows.length,
-      done: 0,
-      recovered: 0,
-      skipped: 0,
-      failed: 0,
-      status: 'running',
-      items: []
-    }
-    this.activeJob = job
+    const job = this.startLocked(rows.length)
 
-    logInfo(`[PasscodeRecovery] 任务启动 jobId=${job.jobId} 共 ${rows.length} 条`)
-    // 后台执行不阻塞响应；异常时兜底发布 finished（带已完成的部分汇总），避免订阅方进度提示永久挂起
-    void this.runJob(job, rows, search).catch(async (err: any) => {
-      logError(`[PasscodeRecovery] 任务执行异常 jobId=${job.jobId}: ${err?.message || err}`)
-      job.status = 'finished'
-      await realtimeEventBus.publish({
-        key: createSharePasscodeRecoveryEventKey(job.jobId, 'finished'),
-        data: this.buildSummary(job)
-      }).catch(() => {})
-    })
+    logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条`)
+    this.guard(job, () => this.runJob(job, rows, search))
 
     return { jobId: job.jobId, total: job.total, reused: false }
   }
@@ -190,13 +175,9 @@ export default class SharePasscodeRecoveryService {
       }
     }
 
-    job.status = 'finished'
     const summary = this.buildSummary(job)
-    await realtimeEventBus.publish({
-      key: createSharePasscodeRecoveryEventKey(job.jobId, 'finished'),
-      data: summary
-    })
-    logInfo(`[PasscodeRecovery] 任务完成: 找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}，共 ${summary.total}`)
+    logInfo(`${this.logTag} 任务完成: 找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}，共 ${summary.total}`)
+    await this.publishFinished(job)
   }
 
   /** 单条找回：诊断 → 反搜配对 → 平台实证 → 守卫回填 */
@@ -317,16 +298,13 @@ export default class SharePasscodeRecoveryService {
     else if (['has-code', 'no-code-needed', 'link-invalid', 'unsupported', 'no-candidate'].includes(item.outcome)) job.skipped += 1
     else job.failed += 1
 
-    void realtimeEventBus.publish({
-      key: createSharePasscodeRecoveryEventKey(job.jobId, 'progress'),
-      data: {
-        jobId: job.jobId,
-        current: job.done,
-        total: job.total,
-        item,
-        summary: { recovered: job.recovered, skipped: job.skipped, failed: job.failed }
-      } as PasscodeRecoveryProgressPayload
-    }).catch(() => {})
+    void this.publishProgress(job, {
+      jobId: job.jobId,
+      current: job.done,
+      total: job.total,
+      item,
+      summary: { recovered: job.recovered, skipped: job.skipped, failed: job.failed }
+    })
   }
 
   private buildSummary(job: PasscodeRecoveryJobState): PasscodeRecoverySummary {
