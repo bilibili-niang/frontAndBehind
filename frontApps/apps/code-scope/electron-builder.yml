@@ -10,4 +10,5 @@ files:
 # Windows 优先（工程章程 §1）；asar 保持默认开启以符合 F4 沙箱基线
 win:
   target:
+    - nsis
     - dir
