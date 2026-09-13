@@ -8,7 +8,7 @@
 import { Graph } from '@antv/g6'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-const emit = defineEmits<{ (e: 'drillSymbol', filePath: string): void }>()
+const emit = defineEmits<{ (e: 'drillSymbol', filePath: string): void; (e: 'selectFile', filePath: string): void }>()
 
 const container = ref<HTMLDivElement | null>(null)
 let graph: Graph | null = null
@@ -18,7 +18,9 @@ onMounted(async () => {
   const graphData = (await window.codeScope.graph.query()) as {
     nodes: { id: string; label: string; dir: string; reachability: string }[]
     edges: { source: string; target: string; weight: number }[]
+    cycleEdges?: string[]
   }
+  const cycleEdgeSet = new Set(graphData.cycleEdges ?? [])
   // C4 着色：不可达=error / 动态疑似=warning / 可达=默认（颜色在数据侧预算，规避 NodeData.data 联合类型）
   const colorOf = (reachability: string): string =>
     reachability === 'unreachable'
@@ -33,29 +35,37 @@ onMounted(async () => {
     data: {
       nodes: graphData.nodes.map((n) => ({
         id: n.id,
-        data: { label: n.label, reachability: n.reachability },
+        data: { label: n.label, reachability: n.reachability, dir: n.dir },
       })),
-      edges: graphData.edges.map((e) => ({ id: `${e.source}\u0000${e.target}`, source: e.source, target: e.target, data: { weight: e.weight } })),
+      edges: graphData.edges.map((e) => ({
+        id: `${e.source}\u0000${e.target}`,
+        source: e.source,
+        target: e.target,
+        data: { weight: e.weight, isCycle: cycleEdgeSet.has(`${e.source}#${e.target}`) },
+      })),
     },
     node: {
       style: (d: unknown) => {
         const data = (d as { data?: { label?: string; reachability?: string } }).data ?? {}
         return {
-          size: 18,
+          size: 20,
           fill: colorOf(data.reachability ?? ''),
           labelText: data.label ?? '',
-          labelFontSize: 9,
+          labelFontSize: 10,
           labelPlacement: 'bottom' as const,
+          labelCursor: 'pointer' as const,
+          cursor: 'pointer' as const,
         }
       },
     },
     edge: {
       style: (d: unknown) => {
-        const data = (d as { data?: { weight?: number } }).data ?? {}
+        const data = (d as { data?: { weight?: number; isCycle?: boolean } }).data ?? {}
         return {
-          stroke: '#8897b0',
-          lineWidth: Math.min(3, 0.6 + (data.weight ?? 0) * 0.4),
+          stroke: data.isCycle ? '#cf1322' : '#8897b0',
+          lineWidth: data.isCycle ? Math.min(3.5, 1 + (data.weight ?? 0) * 0.5) : Math.min(3, 0.6 + (data.weight ?? 0) * 0.4),
           endArrow: true,
+          lineDash: data.isCycle ? undefined : undefined,
         }
       },
     },
@@ -73,6 +83,12 @@ onMounted(async () => {
     const id = (evt as { target?: { id?: string } }).target?.id
     if (!id) return
     emit('drillSymbol', id)
+  })
+  // 点击节点：打开该文件详情（右栏联动，单击轻量操作）
+  graph.on('node:click', (evt: unknown) => {
+    const id = (evt as { target?: { id?: string } }).target?.id
+    if (!id) return
+    emit('selectFile', id)
   })
 
   await graph.render()
@@ -106,7 +122,8 @@ async function zoomOut(): Promise<void> {
       <span><i style="background: #d4380d" /> 确定零引用</span>
       <span><i style="background: #d48806" /> 疑似未使用</span>
       <span><i style="background: #5b6b8c" /> 正常引用</span>
-      <span class="dep-graph__hint">双击文件节点下钻符号图</span>
+      <span><i style="background: #cf1322" /> 循环依赖边</span>
+      <span class="dep-graph__hint">双击下钻符号图 · 单击查看详情</span>
     </div>
   </div>
 </template>

@@ -97,11 +97,13 @@ function lineClass(line: number): string {
     <template v-if="issue">
       <p class="d3__path" :title="issue.filePath">{{ issue.filePath }}</p>
       <p class="d3__name">
-        <span class="d3__tag" :class="`d3__tag--${issue.level}`">
-          {{ issue.level === 'confirmed' ? '确定零引用' : '疑似未使用' }}
+        <span v-if="issue.kind !== 'file'" class="d3__tag" :class="`d3__tag--${issue.level}`">
+          {{ issue.level === 'confirmed' ? '确定' : '疑似' }}
         </span>
+        <span v-else class="d3__tag d3__tag--file">文件</span>
         {{ issue.name }}
       </p>
+      <p v-if="issue.reason && issue.kind !== 'file'" class="d3__reason">{{ issue.reason }}</p>
 
       <div class="d3__code" :class="{ 'd3__code--hl': highlighted }">
         <!-- shiki 高亮路径 -->
@@ -170,6 +172,16 @@ function lineClass(line: number): string {
     &--suspect {
       color: var(--ice-color-warning, #d48806);
     }
+
+    &--file {
+      color: var(--ice-color-primary, #4b5bd6);
+    }
+  }
+
+  &__reason {
+    margin: 0 0 calc(var(--spacing) * 2);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm, 0.8125rem);
   }
 
   &__code {

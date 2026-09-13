@@ -6,7 +6,7 @@
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
-  type: 'unreferenced-file' | 'unreferenced-export'
+  type: 'unreferenced-file' | 'unreferenced-export' | 'cycle' | 'clone-pair' | 'unused-dep' | 'missing-dep'
   level?: 'confirmed' | 'suspect'
   keyword?: string
   hasData: boolean

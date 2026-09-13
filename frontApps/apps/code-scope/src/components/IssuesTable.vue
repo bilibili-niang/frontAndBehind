@@ -116,7 +116,6 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
           <th>对象</th>
           <th class="d2__col-level">档位</th>
           <th>理由</th>
-          <th class="d2__col-refs">引用</th>
           <th class="d2__col-mark">治理</th>
         </tr>
       </thead>
@@ -132,7 +131,6 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
             </span>
           </td>
           <td class="d2__reason">{{ rec.reason }}</td>
-          <td>{{ rec.kind === 'cycle' ? `${rec.refCount} 边` : `${rec.dynamicRefs.length} 动态` }}</td>
           <td @click.stop>
             <div class="d2__marks">
               <button
@@ -156,6 +154,7 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
         </tr>
       </tbody>
     </table>
+    <p v-if="records.length === 0" class="d2__empty">没有符合条件的条目——调整筛选或重新扫描</p>
 
     <div class="d2__pager">
       <button :disabled="page <= 1" @click="page -= 1">上一页</button>
@@ -252,6 +251,12 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
 
   &__col-mark {
     width: 150px;
+  }
+
+  &__empty {
+    padding: calc(var(--spacing) * 6) 0;
+    color: var(--color-text-tertiary);
+    text-align: center;
   }
 
   &__marks {
