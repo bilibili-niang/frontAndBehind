@@ -42,6 +42,9 @@ const bridge = {
   },
   graph: {
     query: (): Promise<unknown> => ipcRenderer.invoke('graph:query'),
+    symbols: (filePath: string): Promise<unknown> => ipcRenderer.invoke('graph:symbols', { filePath }),
+    neighborhood: (req: { symbolId: string; direction: 'refs' | 'refBy'; depth: 1 | 2 }): Promise<unknown> =>
+      ipcRenderer.invoke('graph:neighborhood', req),
   },
   file: {
     read: (req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }> =>
@@ -49,6 +52,9 @@ const bridge = {
   },
   refs: {
     query: (targetId: string): Promise<unknown> => ipcRenderer.invoke('refs:query', { targetId }),
+  },
+  exportReport: {
+    run: (req: unknown): Promise<unknown> => ipcRenderer.invoke('export:run', req),
   },
   index: {
     info: (projectPath?: string): Promise<unknown> => ipcRenderer.invoke('index:info', { projectPath }),

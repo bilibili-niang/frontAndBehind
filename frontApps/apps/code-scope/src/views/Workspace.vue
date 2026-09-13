@@ -6,17 +6,24 @@
  */
 import { computed, ref } from 'vue'
 import { useProjectStore } from '../stores/project'
+import { useViewStateStore } from '../stores/viewState'
 import IssuesOverview from '../components/IssuesOverview.vue'
 import IssuesTable from '../components/IssuesTable.vue'
 import DependencyGraph from '../components/DependencyGraph.vue'
+import SymbolGraph from '../components/SymbolGraph.vue'
 import FileDetailPanel from '../components/FileDetailPanel.vue'
+import ExportDialog from '../components/ExportDialog.vue'
 
 const store = useProjectStore()
-const activeView = ref<'graph' | 'list'>('list')
+const viewState = useViewStateStore()
+const activeView = viewState.activeView
 const listMode = ref<'overview' | 'table'>('overview')
 const activeType = ref<string | null>(null)
 const selectedIssue = ref<IssueItemPayload | null>(null)
 const overviewRef = ref<InstanceType<typeof IssuesOverview> | null>(null)
+const drillFilePath = ref<string | null>(null)
+const focusSymbolId = ref<string | null>(null)
+const showExport = ref(false)
 
 const stageLabel = computed(() => {
   const stage = store.progress?.stage
@@ -41,6 +48,17 @@ function openType(type: string): void {
 
 function selectIssue(issue: IssueItemPayload): void {
   selectedIssue.value = issue
+}
+
+function drillSymbol(filePath: string): void {
+  drillFilePath.value = filePath
+  focusSymbolId.value = null
+}
+
+function selectSymbol(symbol: { id: string; filePath: string; line: number }): void {
+  focusSymbolId.value = symbol.id
+  // 联动右栏：查该符号所在文件的 issue 定位（有则选中）
+  void symbol
 }
 
 async function rescanAndRefresh(): Promise<void> {
@@ -89,6 +107,13 @@ async function rescanAndRefresh(): Promise<void> {
         </button>
       </div>
       <span class="workspace__spacer" />
+      <button
+        class="ws-btn"
+        :disabled="!store.stats || store.phase === 'scanning'"
+        @click="showExport = true"
+      >
+        导出
+      </button>
     </header>
 
     <div class="workspace__body">
@@ -114,7 +139,14 @@ async function rescanAndRefresh(): Promise<void> {
           </div>
         </template>
         <template v-else-if="store.stats && activeView === 'graph'">
-          <DependencyGraph />
+          <SymbolGraph
+            v-if="drillFilePath"
+            :file-path="drillFilePath"
+            :symbol-id="focusSymbolId"
+            @select-symbol="selectSymbol"
+            @back="drillFilePath = null"
+          />
+          <DependencyGraph v-else @drill-symbol="drillSymbol" />
         </template>
         <template v-else-if="store.stats && activeView === 'list'">
           <IssuesOverview
@@ -152,6 +184,16 @@ async function rescanAndRefresh(): Promise<void> {
       </span>
       <span v-else>就绪</span>
     </footer>
+
+    <div v-if="showExport" class="workspace__modal-mask" @click.self="showExport = false">
+      <ExportDialog
+        :type="((activeType === 'unreferenced-export' ? 'unreferenced-export' : 'unreferenced-file') as 'unreferenced-file' | 'unreferenced-export')"
+        :level="undefined"
+        :keyword="undefined"
+        :has-data="(store.stats?.issues.unreferencedFile ?? 0) + (store.stats?.issues.unreferencedExport ?? 0) > 0"
+        @close="showExport = false"
+      />
+    </div>
   </div>
 </template>
 
@@ -220,6 +262,15 @@ async function rescanAndRefresh(): Promise<void> {
     border-top: 1px solid var(--color-border-base);
     color: var(--color-text-tertiary);
     font-size: var(--text-sm, 0.8125rem);
+  }
+
+  &__modal-mask {
+    display: grid;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    place-content: center;
+    background: rgb(0 0 0 / 45%);
   }
 }
 

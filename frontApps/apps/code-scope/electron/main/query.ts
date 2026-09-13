@@ -23,6 +23,12 @@ const FileReadSchema = z.object({
   filePath: z.string().min(1),
 })
 
+const NeighborhoodSchema = z.object({
+  symbolId: z.string().min(1),
+  direction: z.enum(['refs', 'refBy']),
+  depth: z.union([z.literal(1), z.literal(2)]),
+})
+
 /** 文件级图聚合投影（C1 §6：kind 合并 + 权重映射） */
 function buildFileGraph(
   files: Record<string, { reachability: string }>,
@@ -55,7 +61,24 @@ export function registerQueryIpc(deps: {
 }): void {
   const requireResult = () => {
     const result = deps.getAnalyzer().lastResult as {
-      index: { version: string; files: Record<string, { reachability: string }>; symbols: Record<string, unknown>; edges: { from: string; to: string; kind: string }[] }
+      index: {
+        version: string
+        files: Record<string, { reachability: string }>
+        symbols: Record<
+          string,
+          {
+            id: string
+            name: string
+            kind: string
+            filePath: string
+            line: number
+            isExported: boolean
+            refCount: number
+            dynamicRefCount: number
+          }
+        >
+        edges: { from: string; to: string; kind: string }[]
+      }
       issues: { id: string; kind: string; level: string; reason: string; name: string; filePath: string; position?: { line: number; character: number }; refCount: number; dynamicRefCount: number; dynamicRefs: unknown[] }[]
     } | null
     if (!result) throw new Error('no analysis result')
@@ -128,5 +151,114 @@ export function registerQueryIpc(deps: {
       .filter((e) => e.to === target)
       .map((e) => ({ from: e.from, to: e.to, kind: e.kind, fromFile: fileOf(e.from) }))
     return { records }
+  })
+
+  // ---------- graph:symbols（C2 §4.1：文件内顶层符号） ----------
+  ipcMain.handle('graph:symbols', (_e, raw: { filePath?: string } = {}) => {
+    const result = requireResult()
+    const filePath = raw.filePath
+    if (!filePath) return { symbols: [] }
+    const symbols = Object.values(result.index.symbols)
+      .filter((s) => s.filePath === filePath)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        kind: s.kind as string,
+        isExported: s.isExported,
+        refCount: s.refCount,
+        dynamicRefCount: s.dynamicRefCount,
+        inDegree: 0,
+        outDegree: 0,
+        line: s.line,
+        reachability: result.index.files[s.filePath]?.reachability ?? 'reachable',
+      }))
+    for (const edge of result.index.edges) {
+      const from = symbols.find((s) => s.id === edge.from)
+      const to = symbols.find((s) => s.id === edge.to)
+      if (from) from.outDegree += 1
+      if (to) to.inDegree += 1
+    }
+    return { symbols }
+  })
+
+  // ---------- graph:neighborhood（C2 §4.2：单符号邻域径向展开，1~2 跳） ----------
+  ipcMain.handle('graph:neighborhood', (_e, raw: unknown) => {
+    const req = NeighborhoodSchema.parse(raw)
+    const result = requireResult()
+    const center = result.index.symbols[req.symbolId]
+    if (!center) return { center: null, nodes: [], edges: [], truncated: false }
+    const fileOf = (id: string) => (id.includes('#') ? id.split('#')[0] : id)
+
+    const level1Ids = new Set<string>()
+    const level1Edges = result.index.edges.filter((e) =>
+      req.direction === 'refBy' ? e.to === req.symbolId : e.from === req.symbolId,
+    )
+    for (const e of level1Edges) level1Ids.add(req.direction === 'refBy' ? e.from : e.to)
+
+    // 2 跳：从 1 跳节点继续扩展；节点数上限 300（C2 §4.2）
+    const level2Ids = new Set<string>()
+    if (req.depth === 2) {
+      for (const id of level1Ids) {
+        for (const e of result.index.edges) {
+          if (req.direction === 'refBy' ? e.to === id : e.from === id) {
+            const other = req.direction === 'refBy' ? e.from : e.to
+            if (other !== req.symbolId && !level1Ids.has(other)) level2Ids.add(other)
+          }
+        }
+      }
+    }
+    const truncated = level1Ids.size + level2Ids.size > 300
+    const toSymbolRef = (id: string, level: 1 | 2) => {
+      const s = result.index.symbols[id]
+      return s
+        ? {
+            id: s.id,
+            name: s.name,
+            kind: s.kind as string,
+            isExported: s.isExported,
+            filePath: s.filePath,
+            line: s.line,
+            level,
+            reachability: result.index.files[s.filePath]?.reachability ?? 'reachable',
+          }
+        : null
+    }
+    const nodes: NonNullable<ReturnType<typeof toSymbolRef>>[] = []
+    for (const id of level1Ids) {
+      const n = toSymbolRef(id, 1)
+      if (n) nodes.push(n)
+    }
+    for (const id of level2Ids) {
+      const n = toSymbolRef(id, 2)
+      if (n) nodes.push(n)
+    }
+    nodes.sort((a, b) => (a.level - b.level) || b.isExported.toString().localeCompare(a.isExported.toString()))
+    if (truncated) nodes.length = Math.min(nodes.length, 300)
+
+    const keptIds = new Set(nodes.map((n) => n.id))
+    const edges = result.index.edges
+      .filter((e) => {
+        if (req.direction === 'refBy' ? e.to !== req.symbolId : e.from !== req.symbolId) return false
+        const other = req.direction === 'refBy' ? e.from : e.to
+        return keptIds.has(other)
+      })
+      .map((e) => ({ source: e.from, target: e.to, kind: e.kind as string }))
+
+    return {
+      center: {
+        id: center.id,
+        name: center.name,
+        kind: center.kind as string,
+        isExported: center.isExported,
+        filePath: center.filePath,
+        line: center.line,
+        level: 0 as const,
+        reachability: result.index.files[center.filePath]?.reachability ?? 'reachable',
+      },
+      nodes,
+      edges,
+      truncated,
+      fileOf: fileOf(center.filePath),
+    }
   })
 }
