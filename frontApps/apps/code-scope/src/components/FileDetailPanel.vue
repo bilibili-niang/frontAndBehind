@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * D3 代码查看器（右栏 MVP 版）：文件内容 pre + 行号 + 定义行高亮 + 引用位置列表。
- * shiki 语法高亮与 ±40 行扩展自阶段 4 完善（验收清单已注明裁剪）。
+ * D3 代码查看器（右栏）：shiki 语法高亮 + 行号 + 定义行高亮 + 引用位置列表。
+ * shiki 按需 load（首行触发动态 import，失败回退纯文本）。
  */
+import { createHighlighterCoreSync } from 'shiki/core'
+import { createOnigurumaEngine } from 'shiki/engine/oniguruma'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{ issue: IssueItemPayload | null; projectRoot: string }>()
@@ -34,6 +36,56 @@ watch(
 
 const lines = computed(() => content.value.split('\n'))
 
+/** shiki 高亮 HTML（失败/超时回退 null → 纯文本行渲染） */
+const highlighted = ref<string | null>(null)
+
+/** shiki 按需引擎（仅 typescript/tsx/javascript/vue 四语言 + 单主题，异步初始化） */
+let highlighter: ReturnType<typeof createHighlighterCoreSync> | null = null
+let highlighterReady: Promise<boolean> | null = null
+
+async function ensureHighlighter(): Promise<boolean> {
+  if (highlighter) return true
+  if (!highlighterReady) {
+    highlighterReady = (async () => {
+      try {
+        const [typescript, javascript, vue, theme, engine] = await Promise.all([
+          import('shiki/langs/typescript.mjs'),
+          import('shiki/langs/javascript.mjs'),
+          import('shiki/langs/vue.mjs'),
+          import('shiki/themes/github-dark-default.mjs'),
+          createOnigurumaEngine(import('shiki/wasm')),
+        ])
+        highlighter = createHighlighterCoreSync({
+          langs: [typescript.default, javascript.default, vue.default],
+          themes: [theme.default],
+          engine,
+        })
+        return true
+      } catch {
+        return false
+      }
+    })()
+  }
+  return highlighterReady
+}
+
+async function renderHighlight(): Promise<void> {
+  highlighted.value = null
+  if (!content.value) return
+  const ext = props.issue?.filePath.split('.').pop() ?? 'ts'
+  const lang = ({ ts: 'typescript', tsx: 'tsx', js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript', vue: 'vue' })[ext]
+  if (!lang) return
+  const ok = await ensureHighlighter()
+  if (!ok || !highlighter) return
+  try {
+    highlighted.value = highlighter.codeToHtml(content.value, { lang, theme: 'github-dark-default' })
+  } catch {
+    highlighted.value = null
+  }
+}
+
+watch(content, () => void renderHighlight())
+
 function lineClass(line: number): string {
   if (props.issue && line === props.issue.position?.line) return 'is-target'
   return ''
@@ -51,11 +103,16 @@ function lineClass(line: number): string {
         {{ issue.name }}
       </p>
 
-      <div class="d3__code">
-        <div v-for="(line, i) in lines" :key="i" class="d3__line" :class="lineClass(i + 1)">
-          <span class="d3__no">{{ i + 1 }}</span>
-          <code>{{ line }}</code>
-        </div>
+      <div class="d3__code" :class="{ 'd3__code--hl': highlighted }">
+        <!-- shiki 高亮路径 -->
+        <div v-if="highlighted" class="d3__hl" v-html="highlighted" />
+        <!-- 回退：纯文本行 -->
+        <template v-else>
+          <div v-for="(line, i) in lines" :key="i" class="d3__line" :class="lineClass(i + 1)">
+            <span class="d3__no">{{ i + 1 }}</span>
+            <code>{{ line }}</code>
+          </div>
+        </template>
       </div>
 
       <section class="d3__refs">
@@ -142,6 +199,40 @@ function lineClass(line: number): string {
 
     code {
       white-space: pre;
+    }
+  }
+
+  // shiki 高亮路径（github-dark-default 主题内嵌行内色）
+  &__hl {
+    font-size: 0.75rem;
+    line-height: 1.6;
+
+    :deep(pre) {
+      margin: 0;
+      padding: calc(var(--spacing) * 2);
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', Cascadia Code, Consolas, monospace;
+    }
+
+    :deep(code) {
+      counter-reset: line;
+    }
+
+    :deep(.line) {
+      display: inline-block;
+      width: 100%;
+      border-left: 2px solid transparent;
+
+      &::before {
+        counter-increment: line;
+        content: counter(line);
+        display: inline-block;
+        width: 3em;
+        margin-right: calc(var(--spacing) * 2);
+        color: var(--color-text-tertiary, #6e7681);
+        text-align: right;
+        user-select: none;
+      }
     }
   }
 

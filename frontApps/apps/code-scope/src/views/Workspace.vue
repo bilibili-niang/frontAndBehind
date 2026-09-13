@@ -106,6 +106,18 @@ function onRescanNeeded(): void {
   rescanPending.value = true
 }
 
+// ---------- F10 性能分级模式（状态栏提示） ----------
+const perfMode = ref<string>('auto')
+
+onMounted(async () => {
+  void loadPerfMode()
+})
+
+async function loadPerfMode(): Promise<void> {
+  const res = await window.codeScope?.perf.get()
+  if (res) perfMode.value = res.mode
+}
+
 // ---------- F2 首次引导 ----------
 onMounted(async () => {
   const state = await window.codeScope?.guide.state()
@@ -270,6 +282,7 @@ const GUIDE_STEPS = [
         {{ store.stats.files }} 文件 · {{ store.stats.symbols }} 符号 · {{ store.stats.edges }} 边
         · 未引用文件 {{ store.stats.issues.unreferencedFile }} · 未引用导出 {{ store.stats.issues.unreferencedExport }}
       </span>
+      <span v-if="perfMode !== 'auto'" class="ws-perf-tag">性能模式 L{{ perfMode }}</span>
       <span v-else>就绪</span>
     </footer>
 
@@ -499,6 +512,14 @@ const GUIDE_STEPS = [
   height: 8px;
   border-radius: 50%;
   background: var(--ice-color-warning, #d48806);
+}
+
+.ws-perf-tag {
+  padding: 0 calc(var(--spacing) * 1);
+  border: 1px solid var(--ice-color-warning, #d48806);
+  border-radius: var(--radius-sm);
+  color: var(--ice-color-warning, #d48806);
+  font-size: 0.75rem;
 }
 
 .ws-guide {
