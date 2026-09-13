@@ -27,6 +27,38 @@ interface EngineHealthPayload {
   lastError?: string
 }
 
+interface IssuesSummaryPayload {
+  indexVersion: string
+  stale: boolean
+  categories: { type: string; total: number; confirmed: number; suspect: number; enabled: boolean }[]
+}
+
+interface IssueItemPayload {
+  id: string
+  kind: string
+  level: 'confirmed' | 'suspect'
+  reason: string
+  name: string
+  filePath: string
+  position?: { line: number; character: number }
+  refCount: number
+  dynamicRefCount: number
+  dynamicRefs: { filePath: string; position: { line: number; character: number }; snippet: string }[]
+}
+
+interface IssuesQueryPayload {
+  records: IssueItemPayload[]
+  total: number
+  page: number
+  size: number
+  dirOptions: string[]
+}
+
+interface GraphQueryPayload {
+  nodes: { id: string; label: string; dir: string; reachability: string }[]
+  edges: { source: string; target: string; weight: number }[]
+}
+
 interface CodeScopeBridge {
   project: {
     selectDirectory(): Promise<{ opened: boolean; path?: string }>
@@ -42,6 +74,29 @@ interface CodeScopeBridge {
     cancel(): Promise<{ ok: boolean; cancelled: boolean }>
     onProgress(jobId: string, handler: (progress: AnalyzeProgressPayload) => void): void
     onFinish(jobId: string, handler: (payload: AnalyzeFinishedPayload) => void): void
+  }
+  issues: {
+    summary(): Promise<IssuesSummaryPayload>
+    query(req: {
+      type: string
+      level?: string
+      keyword?: string
+      page: number
+      size: number
+    }): Promise<IssuesQueryPayload>
+  }
+  graph: {
+    query(): Promise<GraphQueryPayload>
+  }
+  file: {
+    read(req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }>
+  }
+  refs: {
+    query(targetId: string): Promise<{ records: { from: string; to: string; kind: string; fromFile: string }[] }>
+  }
+  index: {
+    info(projectPath?: string): Promise<unknown>
+    clear(): Promise<unknown>
   }
   config: {
     get(req: {

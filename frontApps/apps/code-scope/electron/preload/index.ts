@@ -36,6 +36,24 @@ const bridge = {
       ipcRenderer.on('engine:health', (_e, payload) => handler(payload))
     },
   },
+  issues: {
+    summary: (): Promise<unknown> => ipcRenderer.invoke('issues:summary'),
+    query: (req: unknown): Promise<unknown> => ipcRenderer.invoke('issues:query', req),
+  },
+  graph: {
+    query: (): Promise<unknown> => ipcRenderer.invoke('graph:query'),
+  },
+  file: {
+    read: (req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }> =>
+      ipcRenderer.invoke('file:read', req),
+  },
+  refs: {
+    query: (targetId: string): Promise<unknown> => ipcRenderer.invoke('refs:query', { targetId }),
+  },
+  index: {
+    info: (projectPath?: string): Promise<unknown> => ipcRenderer.invoke('index:info', { projectPath }),
+    clear: (): Promise<unknown> => ipcRenderer.invoke('index:clear'),
+  },
   system: {
     openPath: (p: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openPath', { path: p }),
     openExternal: (url: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openExternal', { url }),

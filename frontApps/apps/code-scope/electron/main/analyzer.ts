@@ -35,6 +35,9 @@ export class AnalyzeManager extends EventEmitter {
   private health: EngineHealth = 'normal'
   private lastError: string | undefined
   private cancelled = false
+  /** 最近一次成功分析的完整结果（查询通道的数据源；A3 落盘之外还留内存态供 IPC 即时查询） */
+  lastResult: AnalyzeResult | null = null
+  lastProjectRoot: string | null = null
 
   constructor(private readonly workerEntry: string) {
     super()
@@ -55,6 +58,7 @@ export class AnalyzeManager extends EventEmitter {
     const jobId = `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     this.currentJobId = jobId
     this.currentRoot = projectRoot
+    this.lastProjectRoot = projectRoot
     this.currentOptions = options
     this.crashCountForTask = 0
     this.cancelled = false
@@ -95,6 +99,7 @@ export class AnalyzeManager extends EventEmitter {
         this.cleanupWorker()
         this.crashCountForTask = 0
         this.currentJobId = null
+        this.lastResult = msg.result
         if (doneId) this.emit('finished', doneId, msg.result)
       } else if (msg.type === 'failed') {
         this.lastError = msg.error
