@@ -327,6 +327,9 @@ export default defineComponent({
           message.success('标签已保存')
           showTagModal.value = false
           emitChanged()
+        } else {
+          // 保存失败（如资源已不存在）必须给出提示，不能静默留在弹窗里
+          message.error('标签保存失败，请刷新页面后重试')
         }
       } finally {
         savingTags.value = false
