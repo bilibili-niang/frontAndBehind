@@ -11,6 +11,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 const emit = defineEmits<{ (e: 'drillSymbol', filePath: string): void; (e: 'selectFile', filePath: string): void }>()
 
 const container = ref<HTMLDivElement | null>(null)
+const aggregated = ref(false)
 let graph: Graph | null = null
 
 onMounted(async () => {
@@ -19,7 +20,9 @@ onMounted(async () => {
     nodes: { id: string; label: string; dir: string; reachability: string }[]
     edges: { source: string; target: string; weight: number }[]
     cycleEdges?: string[]
+    aggregated?: boolean
   }
+  aggregated.value = Boolean(graphData.aggregated)
   const cycleEdgeSet = new Set(graphData.cycleEdges ?? [])
   // C4 着色：不可达=error / 动态疑似=warning / 可达=默认（颜色在数据侧预算，规避 NodeData.data 联合类型）
   const colorOf = (reachability: string): string =>
@@ -118,6 +121,9 @@ async function zoomOut(): Promise<void> {
       <button title="缩小" @click="zoomOut">－</button>
       <button title="适配画布" @click="fitView">⤢</button>
     </div>
+    <div v-if="aggregated" class="dep-graph__notice">
+      文件数超过 2000，已按目录聚合展示（C1 降级模式）
+    </div>
     <div class="dep-graph__legend">
       <span><i style="background: #d4380d" /> 确定零引用</span>
       <span><i style="background: #d48806" /> 疑似未使用</span>
@@ -179,6 +185,18 @@ async function zoomOut(): Promise<void> {
       height: 10px;
       border-radius: 2px;
     }
+  }
+
+  &__notice {
+    position: absolute;
+    top: calc(var(--spacing) * 3);
+    left: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border: 1px solid var(--ice-color-warning, #d48806);
+    border-radius: var(--radius-sm);
+    color: var(--ice-color-warning, #d48806);
+    background: var(--ice-color-bg-100, rgb(0 0 0 / 40%));
+    font-size: 0.75rem;
   }
 
   &__hint {

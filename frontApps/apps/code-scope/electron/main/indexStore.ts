@@ -20,12 +20,12 @@ interface IndexMigrator {
 
 /** 迁移器注册表：from → to 链式衔接（patch 版本兼容不注册） */
 const MIGRATORS: IndexMigrator[] = [
-  // 示例：v1.0 → v1.1（新增字段补默认值）
-  // {
-  //   from: '1.0',
-  //   to: '1.1',
-  //   migrate: (index) => ({ ...index, perfMode: 'auto' }),
-  // },
+  // v1.0 → v1.1：新增 extracts 增量缓存字段（缺失即补空对象，下次扫描重建）
+  {
+    from: '1.0',
+    to: '1.1',
+    migrate: (index) => ({ ...index, extracts: {} }),
+  },
 ]
 
 const versionOf = (raw: Record<string, unknown>): string => String(raw.version ?? '0.0')

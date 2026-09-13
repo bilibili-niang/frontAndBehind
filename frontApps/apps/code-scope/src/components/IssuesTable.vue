@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'select', issue: IssueItemPayload): void; (e: 'ba
 const records = ref<IssueItemPayload[]>([])
 const total = ref(0)
 const page = ref(1)
-const size = ref(20)
+const size = ref(50)
 const level = ref<'all' | 'confirmed' | 'suspect'>('all')
 const keyword = ref('')
 const dirOptions = ref<string[]>([])
@@ -247,6 +247,15 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
     width: 100%;
     border-collapse: collapse;
     font-size: var(--text-sm, 0.8125rem);
+    display: block; // D2 大清单滚动承载（50 行/页 + 表格区滚动，防整页卡）
+    overflow-y: auto;
+    max-height: calc(100% - 120px);
+
+    thead,
+    tbody {
+      display: table;
+      width: 100%;
+    }
 
     th,
     td {
