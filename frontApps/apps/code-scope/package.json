@@ -1,6 +1,6 @@
 {
   "name": "@pkg/code-scope",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "CodeScope —— 纯本地 JS/TS 项目静态审查桌面客户端（引用关系图 + 未引用代码清单）",
   "main": "dist-electron/main/index.js",
