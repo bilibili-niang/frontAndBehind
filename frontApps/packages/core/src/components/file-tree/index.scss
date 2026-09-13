@@ -77,10 +77,30 @@
   white-space: nowrap;
 }
 
-.file-tree__children {
-  border-left: 1px dashed var(--color-border-base);
+// 展开/收起高度过渡：grid 0fr→1fr 技巧（内容包一层 min-height:0 的内格，height 可平滑动画）
+.file-tree__children-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
   margin-left: calc(var(--spacing) * 5);
-  animation: file-tree-expand 200ms var(--ease-out) both;
+  border-left: 1px dashed transparent;
+  transition: grid-template-rows 220ms var(--ease-out);
+}
+
+.file-tree__children-wrap--open {
+  grid-template-rows: 1fr;
+  border-left-color: var(--color-border-base);
+}
+
+.file-tree__children {
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px dashed var(--color-border-base);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.file-tree__children-wrap--open .file-tree__children {
+  opacity: 1;
 }
 
 @keyframes file-tree-expand {
@@ -103,7 +123,7 @@
 }
 
 @media (max-width: 540px) {
-  .file-tree__children {
+  .file-tree__children-wrap {
     margin-left: var(--ice-spacing-md);
   }
 }
@@ -111,8 +131,8 @@
 @media (prefers-reduced-motion: reduce) {
   .file-tree__row,
   .file-tree__caret,
+  .file-tree__children-wrap,
   .file-tree__children {
-    animation: none;
     transition: none;
   }
 }
