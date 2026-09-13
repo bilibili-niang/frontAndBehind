@@ -19,6 +19,15 @@ export const SettingsSchema = z.object({
   autoCheckUpdate: z.boolean().default(true),
   firstRunDone: z.boolean().default(false),
   lastOpenDir: z.string().default(''),
+  logLevel: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
+  update: z
+    .object({
+      autoCheck: z.boolean().default(true),
+      frequency: z.string().default('weekly'),
+      skippedVersion: z.string().optional(),
+      lastCheckAt: z.number().optional(),
+    })
+    .default({}),
   schemaVersion: z.number().int().default(1),
 })
 

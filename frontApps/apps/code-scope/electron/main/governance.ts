@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import type { ConfigStore } from './config'
+import { projectHasIndex } from './indexStore'
 
 const GovernanceSetSchema = z.object({
   projectPath: z.string().min(1),
@@ -32,7 +33,9 @@ export function registerGovernanceIpc(deps: { configStore: ConfigStore }): void 
 
   // ---------- governance（D4：三态标记 + 备注，按项目持久化） ----------
   ipcMain.handle('governance:query', (_e, raw: unknown) => {
-    const req = GovernanceQuerySchema.parse(raw)
+    // E2E/无项目场景容错：空参返回空记录（渲染层启动即查）
+    const req = raw == null || typeof raw !== 'object' ? { projectPath: '' } : GovernanceQuerySchema.parse(raw)
+    if (!req.projectPath) return { records: {} }
     const state = configStore.readProjectState(req.projectPath).values
     return { records: state.issueMarks }
   })
@@ -83,7 +86,8 @@ export function registerGovernanceIpc(deps: { configStore: ConfigStore }): void 
       })
       .map((record) => ({
         ...record,
-        hasIndex: existsSync(record.path),
+        // E3 三分支判定依据：项目内 .codescope/index.json 存在（非目录存在）
+        hasIndex: projectHasIndex(record.path),
         invalid: !existsSync(record.path),
       }))
     return { records, maxKeep: projects.maxKeep }

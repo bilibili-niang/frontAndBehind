@@ -15,6 +15,7 @@ export interface AnalyzeTaskOptions {
   customExclude?: string[]
   customInclude?: string[]
   entries?: string[]
+  perfMode?: 'auto' | 0 | 1 | 2
 }
 
 export interface AnalyzeTaskEvents {
