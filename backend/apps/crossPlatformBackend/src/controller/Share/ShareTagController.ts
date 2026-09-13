@@ -112,8 +112,9 @@ class ShareTagController {
   async setShareTags(ctx: Context, args: ParsedArgs<{ tagIds: string[] }>) {
     try {
       const { id } = ctx.params
-      await shareTagService.setShareTags(id, args.body.tagIds)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '设置标签成功', data: null })
+      // data 返回最终生效标签(非 null):前端响应链以 data!==null 判定成功
+      const tags = await shareTagService.setShareTags(id, args.body.tagIds)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '设置标签成功', data: tags })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e), data: null })
     }

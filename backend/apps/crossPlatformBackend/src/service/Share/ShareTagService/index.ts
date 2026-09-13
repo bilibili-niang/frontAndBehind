@@ -130,6 +130,8 @@ export class ShareTagService {
       throw err
     }
     detailOnlyLogger.trace(`[ShareTag] 资源 ${shareId} 标签已设置为: ${validIds.join(',') || '(空)'}`)
+    // 返回最终生效标签(含强制保留项),供前端响应链判定成功并直接更新展示
+    return this.getShareTags(shareId)
   }
 
   /** 单资源标签（详情页用） */
