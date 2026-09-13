@@ -169,10 +169,41 @@
 	transform: translateY(-4px);
 }
 
-/* 页面切换 */
+/* 页面切换
+ * 用 CSS animation 而非 transition：animation 的 animationend 由合成器保证触发，
+ * 不依赖渲染帧；后台标签页/渲染被节流时 transition 可能永远不产生 transitionend，
+ * mode="out-in" 下离场钩子不结束会卡死路由切换（视图停留在旧页面） */
 .view-fade-enter-active,
 .view-fade-leave-active {
-	transition: opacity 0.2s ease, transform 0.2s ease;
+	animation: view-fade-out-in 0.2s ease both;
+}
+
+.view-fade-leave-active {
+	animation-name: view-fade-leave;
+}
+
+@keyframes view-fade-leave {
+	from {
+		opacity: 1;
+		transform: none;
+	}
+
+	to {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@keyframes view-fade-out-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
 }
 
 .view-fade-enter-from,
