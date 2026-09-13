@@ -327,6 +327,17 @@ export interface TmdbEnrichSummary {
 export const adminTmdbEnrichByIds = (ids: string[]): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));
 
+/** 后台单条立即刮削（source=tmdb 走精细匹配；anilist/bangumi 按标题取首条结果） */
+export const adminMetaEnrichOne = (
+  id: string,
+  source: TmdbMetaSource = "tmdb"
+): ResponseBody<TmdbMeta> =>
+  reqResolve(
+    request.post(`/api/admin/share/meta-enrich/${id}`, null, {
+      params: { source },
+    })
+  ).reqToast({ showSuccess: false });
+
 // ============ 提取码找回（异步任务 + WS 进度，2026-09-09） ============
 
 /** 单条找回结论 */
