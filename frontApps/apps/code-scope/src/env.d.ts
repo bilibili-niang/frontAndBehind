@@ -16,7 +16,18 @@ interface AnalyzeFinishedPayload {
       symbols: number
       edges: number
       skippedParse: number
-      issues: { unreferencedFile: number; unreferencedExport: number; cycle: number }
+      issues: {
+        unreferencedFile: number
+        unreferencedExport: number
+        cycle: number
+        clonePair: number
+        unusedDep: number
+        missingDep: number
+      }
+      mode?: string
+      skippedByMode?: string[]
+      indexVersion?: string
+      rebuildReason?: string
     }
   }
 }
@@ -57,6 +68,61 @@ interface IssuesQueryPayload {
 interface GraphQueryPayload {
   nodes: { id: string; label: string; dir: string; reachability: string }[]
   edges: { source: string; target: string; weight: number }[]
+  cycleEdges?: string[]
+}
+
+interface CycleItemPayload {
+  id: string
+  path: string[]
+  suggestedBreakAt: string
+  length: number
+}
+
+interface ClonePairPayload {
+  id: string
+  a: { filePath: string; startLine: number; endLine: number }
+  b: { filePath: string; startLine: number; endLine: number }
+  lines: number
+  similarity: number
+  tokens: number
+}
+
+interface DependencyIssuePayload {
+  id: string
+  name: string
+  version?: string
+  section: 'dependencies' | 'devDependencies'
+  refs: { filePath: string; position: { line: number; character: number }; via: string }[]
+}
+
+interface GovernanceRecordPayload {
+  status: 'unprocessed' | 'whitelisted' | 'false-positive' | 'confirmed-issue' | string
+  note?: string
+  updatedAt: number
+}
+
+interface ProjectRecordPayload {
+  path: string
+  name: string
+  lastOpenedAt: number
+  pinned?: boolean
+  pinnedAt?: number
+  hasIndex: boolean
+  invalid: boolean
+}
+
+interface UpdateCheckPayload {
+  status: 'latest' | 'available' | 'failed' | 'dev' | 'throttled'
+  currentVersion: string
+  latestVersion: string | null
+  notes: string | null
+  releaseUrl: string | null
+}
+
+interface PrivacyInfoPayload {
+  dataDir: string
+  indexDir: string
+  sections: { stored: string[]; notSent: string; verify: string }
 }
 
 interface SymbolRefPayload {
@@ -122,6 +188,55 @@ interface CodeScopeBridge {
     query(): Promise<GraphQueryPayload>
     symbols(filePath: string): Promise<SymbolsQueryPayload>
     neighborhood(req: { symbolId: string; direction: 'refs' | 'refBy'; depth: 1 | 2 }): Promise<NeighborhoodPayload>
+  }
+  cycles: {
+    query(): Promise<{ cycles: CycleItemPayload[]; cycleEdges: string[] }>
+  }
+  clones: {
+    query(req: { keyword?: string; page: number; size: number }): Promise<{ records: ClonePairPayload[]; total: number; page: number; size: number }>
+  }
+  deps: {
+    query(): Promise<{ unused: DependencyIssuePayload[]; missing: DependencyIssuePayload[]; appliedRules: string[] }>
+  }
+  governance: {
+    query(req: { projectPath: string }): Promise<{ records: Record<string, GovernanceRecordPayload> }>
+    set(req: { projectPath: string; records: Record<string, { status: string; note?: string; updatedAt: number }> }): Promise<{ ok: boolean }>
+    clear(req: { projectPath: string }): Promise<{ ok: boolean }>
+  }
+  projects: {
+    list(): Promise<{ records: ProjectRecordPayload[]; maxKeep: number }>
+    touch(req: { path: string; name?: string }): Promise<{ ok: boolean }>
+    update(req: { action: 'pin' | 'unpin' | 'remove'; path: string }): Promise<{ ok: boolean }>
+    clear(): Promise<{ ok: boolean }>
+  }
+  sample: {
+    prepare(): Promise<{ path: string }>
+    reset(): Promise<{ path: string }>
+  }
+  guide: {
+    state(): Promise<{ guided: boolean }>
+    set(req: { guided: boolean }): Promise<{ ok: boolean }>
+  }
+  diag: {
+    export(): Promise<{ path: string }>
+    queryLogs(): Promise<{ logDir: string; files: string[]; lines: unknown[] }>
+  }
+  log: {
+    fromRenderer(req: unknown): Promise<{ ok: boolean }>
+    setLevel(req: { level: string }): Promise<{ ok: boolean }>
+  }
+  update: {
+    check(): Promise<UpdateCheckPayload>
+    config(req: unknown): Promise<{ ok: boolean }>
+  }
+  privacy: {
+    info(): Promise<PrivacyInfoPayload>
+    netCheck(): Promise<{ outbound: string; note: string }>
+    wipe(req: { confirm: 'DELETE' }): Promise<{ ok: boolean }>
+  }
+  perf: {
+    get(): Promise<{ mode: string; locked: boolean; l1Dirs: string[] }>
+    set(req: unknown): Promise<{ ok: boolean }>
   }
   file: {
     read(req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }>
