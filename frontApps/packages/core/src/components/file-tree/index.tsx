@@ -103,11 +103,13 @@ const FileTree = defineComponent({
               {isDirectory ? `${children.length} 项` : formatBytes(node.size)}
             </span>
           </button>
-          {canExpand && expanded && (
-            <div class="file-tree__children">
-              {children.map((child, index) =>
-                renderNode(child, `${key}-${index}`),
-              )}
+          {canExpand && (
+            <div class={{ 'file-tree__children-wrap': true, 'file-tree__children-wrap--open': expanded }}>
+              <div class="file-tree__children">
+                {children.map((child, index) =>
+                  renderNode(child, `${key}-${index}`),
+                )}
+              </div>
             </div>
           )}
         </div>
