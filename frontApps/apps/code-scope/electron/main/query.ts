@@ -58,6 +58,7 @@ function buildFileGraph(
 export function registerQueryIpc(deps: {
   getAnalyzer: () => AnalyzeManager & { lastResult: unknown; lastProjectRoot: string | null }
   getProjectRoot: () => string | null
+  readIssueMarks?: (projectRoot: string) => Record<string, { status?: string }> | undefined
 }): void {
   const requireResult = () => {
     const result = deps.getAnalyzer().lastResult as {
@@ -105,10 +106,19 @@ export function registerQueryIpc(deps: {
     return { indexVersion: result.index.version, stale: false, categories }
   })
 
-  // ---------- issues:query（D2 明细分页，B3 §6/D2 §6；cycle/clone/dep 归一化为 IssueItem 形状） ----------
+  // ---------- issues:query（D2 明细分页；D4 白名单默认隐藏，includeGoverned=true 时可见） ----------
   ipcMain.handle('issues:query', (_e, raw: unknown) => {
-    const req = IssuesQuerySchema.parse(raw)
+    const req = IssuesQuerySchema.extend({ includeGoverned: z.boolean().optional() }).parse(raw)
     const result = requireResult()
+    // D4 治理标记（白名单/误报默认隐藏）
+    let governed: Record<string, { status?: string }> = {}
+    try {
+      const projectRoot = deps.getProjectRoot()
+      if (projectRoot) {
+        const marks = deps.readIssueMarks?.(projectRoot)
+        if (marks) governed = marks
+      }
+    } catch { /* 治理读取失败不影响清单 */ }
     const index = result.index as {
       cycles?: { id: string; path: string[]; suggestedBreakAt: string; length: number }[]
       clones?: { id: string; a: { filePath: string; startLine: number; endLine: number }; b: { filePath: string; startLine: number; endLine: number }; lines: number; similarity: number; tokens: number }[]
@@ -140,6 +150,14 @@ export function registerQueryIpc(deps: {
         refCount: d.refs.length, dynamicRefCount: 0, dynamicRefs: [],
       }))
     }
+    // D4：白名单/误报默认隐藏（includeGoverned 时保留并附 governance 字段）
+    if (!req.includeGoverned) {
+      list = list.filter((i) => {
+        const mark = governed[i.id]?.status
+        return mark !== 'whitelisted' && mark !== 'false-positive'
+      })
+    }
+    list = list.map((i) => ({ ...i, governance: governed[i.id]?.status ?? 'unprocessed' }))
     if (req.level) list = list.filter((i) => i.level === req.level)
     if (req.keyword) {
       const kw = req.keyword.toLowerCase()
