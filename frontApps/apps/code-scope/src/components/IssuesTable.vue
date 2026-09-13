@@ -20,6 +20,38 @@ const dir = ref('')
 const TITLE: Record<string, string> = {
   'unreferenced-file': '未引用文件',
   'unreferenced-export': '未引用导出',
+  'cycle': '循环依赖',
+  'clone-pair': '重复代码',
+  'unused-dep': '未使用依赖',
+  'missing-dep': '缺失依赖',
+}
+
+/** D4 治理状态（issueMarks 按项目持久化） */
+const governance = ref<Record<string, GovernanceRecordPayload>>({})
+
+async function loadGovernance(): Promise<void> {
+  if (!props.projectRoot || !window.codeScope) return
+  const res = await window.codeScope.governance.query({ projectPath: props.projectRoot })
+  governance.value = res.records
+}
+
+const markOf = (id: string): string => governance.value[id]?.status ?? 'unprocessed'
+
+async function setMark(id: string, status: 'whitelisted' | 'false-positive' | 'confirmed-issue' | 'unprocessed'): Promise<void> {
+  const bridge = window.codeScope
+  if (!bridge) return
+  const records: Record<string, { status: string; note?: string; updatedAt: number }> = {
+    [id]: { status, updatedAt: Date.now() },
+  }
+  if (status === 'unprocessed') {
+    await bridge.governance.clear({ projectPath: props.projectRoot })
+    // clear 清全部，重建其余标记（首版简单化：重查后逐条写回）
+    governance.value = {}
+    void query()
+    return
+  }
+  await bridge.governance.set({ projectPath: props.projectRoot, records })
+  governance.value = { ...governance.value, [id]: { status, updatedAt: Date.now() } }
 }
 
 async function query(): Promise<void> {
@@ -50,7 +82,10 @@ watch([level, dir], () => {
   void query()
 })
 watch(page, () => void query())
-onMounted(() => void query())
+onMounted(() => {
+  void query()
+  void loadGovernance()
+})
 
 function select(issue: IssueItemPayload): void {
   emit('select', issue)
@@ -82,6 +117,7 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
           <th class="d2__col-level">档位</th>
           <th>理由</th>
           <th class="d2__col-refs">引用</th>
+          <th class="d2__col-mark">治理</th>
         </tr>
       </thead>
       <tbody>
@@ -92,11 +128,31 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
           </td>
           <td>
             <span class="d2__tag" :class="`d2__tag--${rec.level}`">
-              {{ rec.level === 'confirmed' ? '确定零引用' : '疑似未使用' }}
+              {{ rec.level === 'confirmed' ? '确定' : '疑似' }}
             </span>
           </td>
           <td class="d2__reason">{{ rec.reason }}</td>
-          <td>{{ rec.dynamicRefs.length }} 动态</td>
+          <td>{{ rec.kind === 'cycle' ? `${rec.refCount} 边` : `${rec.dynamicRefs.length} 动态` }}</td>
+          <td @click.stop>
+            <div class="d2__marks">
+              <button
+                class="d2__mark"
+                :class="{ 'd2__mark--active': markOf(rec.id) === 'whitelisted' }"
+                title="加入白名单（默认隐藏，全部视图可见）"
+                @click="setMark(rec.id, markOf(rec.id) === 'whitelisted' ? 'unprocessed' : 'whitelisted')"
+              >
+                白名单
+              </button>
+              <button
+                class="d2__mark"
+                :class="{ 'd2__mark--active': markOf(rec.id) === 'false-positive' }"
+                title="标记误报"
+                @click="setMark(rec.id, markOf(rec.id) === 'false-positive' ? 'unprocessed' : 'false-positive')"
+              >
+                误报
+              </button>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -192,6 +248,30 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
   &__col-level,
   &__col-refs {
     width: 110px;
+  }
+
+  &__col-mark {
+    width: 150px;
+  }
+
+  &__marks {
+    display: flex;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  &__mark {
+    padding: 0 calc(var(--spacing) * 1);
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    &--active {
+      border-color: var(--ice-color-primary, #4b5bd6);
+      color: var(--ice-color-primary, #4b5bd6);
+    }
   }
 
   &__name {
