@@ -4,7 +4,7 @@
  * 顶部工具栏 48 + 左栏 260 + 中部 flex（依赖图 C1 / 清单 D1↔D2）+ 右栏 360（D3 详情）+ 状态栏 28。
  * 四态矩阵按 E1 §5；视图状态为渲染层内存态（F5 viewState 持久化归阶段 4）。
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useProjectStore } from '../stores/project'
 import { useViewStateStore } from '../stores/viewState'
 import IssuesOverview from '../components/IssuesOverview.vue'
@@ -13,6 +13,8 @@ import DependencyGraph from '../components/DependencyGraph.vue'
 import SymbolGraph from '../components/SymbolGraph.vue'
 import FileDetailPanel from '../components/FileDetailPanel.vue'
 import ExportDialog from '../components/ExportDialog.vue'
+import SettingsDialog from '../components/SettingsDialog.vue'
+import LegendPanel from '../components/LegendPanel.vue'
 
 const store = useProjectStore()
 const viewState = useViewStateStore()
@@ -24,6 +26,12 @@ const overviewRef = ref<InstanceType<typeof IssuesOverview> | null>(null)
 const drillFilePath = ref<string | null>(null)
 const focusSymbolId = ref<string | null>(null)
 const showExport = ref(false)
+const showSettings = ref(false)
+const showProjects = ref(false)
+const recentProjects = ref<ProjectRecordPayload[]>([])
+const rescanPending = ref(false)
+const showGuide = ref(false)
+const guideStep = ref(0)
 
 const stageLabel = computed(() => {
   const stage = store.progress?.stage
@@ -36,10 +44,6 @@ const stageLabel = computed(() => {
   }
   return stage ? names[stage] ?? stage : ''
 })
-
-function closeProject(): void {
-  store.closeProject()
-}
 
 function openType(type: string): void {
   activeType.value = type
@@ -68,12 +72,90 @@ async function rescanAndRefresh(): Promise<void> {
   selectedIssue.value = null
   overviewRef.value?.refresh()
 }
+
+// ---------- E4 设置中心 / E3 项目切换 / F2 引导 ----------
+async function openProjects(): Promise<void> {
+  showProjects.value = !showProjects.value
+  const res = await window.codeScope?.projects.list()
+  recentProjects.value = res?.records ?? []
+}
+
+async function switchProject(path: string): Promise<void> {
+  showProjects.value = false
+  if (path === store.projectPath) return
+  // E3：项目切换 → 关闭当前 + 打开新项目（自动扫描）
+  await window.codeScope?.projects.touch({ path })
+  store.closeProject()
+  await store.openProject(path)
+}
+
+async function pinProject(path: string, pinned: boolean): Promise<void> {
+  await window.codeScope?.projects.update({ action: pinned ? 'unpin' : 'pin', path })
+  const res = await window.codeScope?.projects.list()
+  recentProjects.value = res?.records ?? []
+}
+
+async function removeProject(path: string): Promise<void> {
+  await window.codeScope?.projects.update({ action: 'remove', path })
+  const res = await window.codeScope?.projects.list()
+  recentProjects.value = res?.records ?? []
+}
+
+function onRescanNeeded(): void {
+  // E4：需重扫设置变更 → 工具栏小点提示（rescanPending）
+  rescanPending.value = true
+}
+
+// ---------- F2 首次引导 ----------
+onMounted(async () => {
+  const state = await window.codeScope?.guide.state()
+  if (state && !state.guided) showGuide.value = true
+})
+
+async function finishGuide(): Promise<void> {
+  showGuide.value = false
+  await window.codeScope?.guide.set({ guided: true })
+}
+
+async function openSample(): Promise<void> {
+  showGuide.value = false
+  await window.codeScope?.guide.set({ guided: true })
+  const res = await window.codeScope?.sample.prepare()
+  if (res) await switchProject(res.path)
+}
+
+const GUIDE_STEPS = [
+  { title: '选择项目', desc: '点击左上角项目按钮打开任意 JS/TS 项目目录，CodeScope 将自动扫描分析' },
+  { title: '查看问题', desc: '清单视图展示未引用文件/导出、循环依赖、重复代码、依赖健康五类问题，支持白名单与误报治理' },
+  { title: '图视图下钻', desc: '依赖图双击文件节点进入符号级引用图，方向与跳数可调；导出按钮生成报告' },
+]
 </script>
 
 <template>
   <div class="workspace">
     <header class="workspace__toolbar">
-      <button class="ws-btn" @click="closeProject">{{ store.projectName }}</button>
+      <div class="ws-projects">
+        <button class="ws-btn" @click="openProjects">
+          {{ store.projectName || '打开项目' }}
+        </button>
+        <span v-if="rescanPending" class="ws-dot" title="有设置变更待重扫" />
+        <div v-if="showProjects" class="ws-projects__menu">
+          <button class="ws-projects__item ws-projects__item--action" @click="switchProject('')">
+            打开其他目录…
+          </button>
+          <div v-for="project in recentProjects" :key="project.path" class="ws-projects__row">
+            <button class="ws-projects__item" :title="project.path" @click="switchProject(project.path)">
+              {{ project.name }}
+              <span v-if="project.pinned" class="ws-projects__pin">📌</span>
+              <span v-if="project.invalid" class="ws-projects__invalid">已失效</span>
+            </button>
+            <button class="ws-projects__op" @click="pinProject(project.path, Boolean(project.pinned))">
+              {{ project.pinned ? '取消固定' : '固定' }}
+            </button>
+            <button class="ws-projects__op" @click="removeProject(project.path)">移除</button>
+          </div>
+        </div>
+      </div>
       <button
         v-if="store.phase === 'scanning'"
         class="ws-btn"
@@ -114,6 +196,7 @@ async function rescanAndRefresh(): Promise<void> {
       >
         导出
       </button>
+      <button class="ws-btn" @click="showSettings = true">设置</button>
     </header>
 
     <div class="workspace__body">
@@ -125,6 +208,10 @@ async function rescanAndRefresh(): Promise<void> {
           <p class="ws-section-title workspace__left-gap">问题</p>
           <p class="ws-line">未引用文件 {{ store.stats.issues.unreferencedFile }}</p>
           <p class="ws-line">未引用导出 {{ store.stats.issues.unreferencedExport }}</p>
+          <p class="ws-line">循环依赖 {{ store.stats.issues.cycle }}</p>
+          <p class="ws-line">重复代码 {{ store.stats.issues.clonePair }}</p>
+          <p class="ws-line">未使用依赖 {{ store.stats.issues.unusedDep }}</p>
+          <p class="ws-line">缺失依赖 {{ store.stats.issues.missingDep }}</p>
         </template>
       </aside>
 
@@ -178,6 +265,7 @@ async function rescanAndRefresh(): Promise<void> {
     </div>
 
     <footer class="workspace__status">
+      <LegendPanel v-if="store.stats" class="workspace__legend" />
       <span v-if="store.stats">
         {{ store.stats.files }} 文件 · {{ store.stats.symbols }} 符号 · {{ store.stats.edges }} 边
         · 未引用文件 {{ store.stats.issues.unreferencedFile }} · 未引用导出 {{ store.stats.issues.unreferencedExport }}
@@ -193,6 +281,38 @@ async function rescanAndRefresh(): Promise<void> {
         :has-data="(store.stats?.issues.unreferencedFile ?? 0) + (store.stats?.issues.unreferencedExport ?? 0) > 0"
         @close="showExport = false"
       />
+    </div>
+
+    <div v-if="showSettings" class="workspace__modal-mask" @click.self="showSettings = false">
+      <div class="workspace__modal settings-modal">
+        <SettingsDialog @close="showSettings = false" @rescan-needed="onRescanNeeded" />
+      </div>
+    </div>
+
+    <div v-if="showGuide" class="workspace__modal-mask">
+      <div class="ws-guide">
+        <template v-if="guideStep < GUIDE_STEPS.length">
+          <h3 class="ws-guide__title">{{ GUIDE_STEPS[guideStep]?.title }}</h3>
+          <p class="ws-guide__desc">{{ GUIDE_STEPS[guideStep]?.desc }}</p>
+          <div class="ws-guide__actions">
+            <button class="ws-btn" @click="finishGuide">跳过</button>
+            <button class="ws-btn ws-btn--primary" @click="guideStep += 1">
+              {{ guideStep === GUIDE_STEPS.length - 1 ? '开始使用' : '下一步' }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <h3 class="ws-guide__title">用示例项目试试</h3>
+          <p class="ws-guide__desc">内置示例项目包含循环依赖、未引用文件与未使用依赖，帮你快速了解 CodeScope 的分析能力。</p>
+          <div class="ws-guide__actions">
+            <button class="ws-btn" @click="finishGuide">跳过</button>
+            <button class="ws-btn ws-btn--primary" @click="openSample">打开示例项目</button>
+          </div>
+        </template>
+        <div class="ws-guide__dots">
+          <span v-for="i in GUIDE_STEPS.length + 1" :key="i" class="ws-guide__dot" :class="{ 'ws-guide__dot--active': guideStep === i - 1 }" />
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -257,11 +377,26 @@ async function rescanAndRefresh(): Promise<void> {
   &__status {
     display: flex;
     align-items: center;
+    gap: calc(var(--spacing) * 4);
     height: 28px;
     padding: 0 calc(var(--spacing) * 3);
     border-top: 1px solid var(--color-border-base);
     color: var(--color-text-tertiary);
     font-size: var(--text-sm, 0.8125rem);
+
+    .workspace__legend {
+      position: relative;
+
+      .legend__body {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        z-index: 110;
+        min-width: 420px;
+        background: var(--ice-color-bg-100, #fff);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+      }
+    }
   }
 
   &__modal-mask {
@@ -271,6 +406,143 @@ async function rescanAndRefresh(): Promise<void> {
     z-index: 100;
     place-content: center;
     background: rgb(0 0 0 / 45%);
+  }
+
+  &__modal {
+    background: var(--ice-color-bg-100, #fff);
+    border-radius: var(--radius-md, 8px);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 24%);
+  }
+}
+
+.settings-modal {
+  width: 680px;
+  height: 520px;
+  padding: calc(var(--spacing) * 4);
+}
+
+.ws-projects {
+  position: relative;
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    min-width: 300px;
+    max-height: 420px;
+    padding: calc(var(--spacing) * 1);
+    overflow-y: auto;
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
+    background: var(--ice-color-bg-100, #fff);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  &__item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ice-color-bg-200, rgb(0 0 0 / 6%));
+    }
+
+    &--action {
+      color: var(--ice-color-primary, #4b5bd6);
+    }
+  }
+
+  &__op {
+    border: 0;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ice-color-primary, #4b5bd6);
+    }
+  }
+
+  &__pin {
+    font-size: 0.75rem;
+  }
+
+  &__invalid {
+    color: var(--ice-color-warning, #d48806);
+    font-size: 0.75rem;
+  }
+}
+
+.ws-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ice-color-warning, #d48806);
+}
+
+.ws-guide {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  width: 420px;
+  padding: calc(var(--spacing) * 6);
+  border-radius: var(--radius-md, 8px);
+  background: var(--ice-color-bg-100, #fff);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 24%);
+
+  &__title {
+    margin: 0;
+    text-align: center;
+  }
+
+  &__desc {
+    margin: 0;
+    color: var(--color-text-secondary);
+    text-align: center;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--spacing) * 3);
+  }
+
+  &__dots {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-border-base);
+
+    &--active {
+      background: var(--ice-color-primary, #4b5bd6);
+    }
   }
 }
 
