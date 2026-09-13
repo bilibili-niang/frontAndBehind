@@ -81,6 +81,34 @@ export default class MetaMatchService {
     return { sources: result }
   }
 
+  /**
+   * 指定来源自动刮削（2026-09-13）：资源标题在该来源搜索，取首个结果绑定。
+   * 与 manualBind 的差异：不标记 manualMatch——仍属自动链路，后续批量任务可覆盖；
+   * TMDB 来源不走此方法（enrichShareNow 有更精细的标题匹配），此处服务 anilist/bangumi。
+   */
+  async autoEnrichBySource(shareId: string, source: SearchableMetaSource): Promise<TmdbMetaColumn> {
+    const share = await this.shareRepo.findById(shareId)
+    if (!share) throw new BusinessError('分享不存在', 404)
+    if ((share as any).manualMatch) {
+      throw new BusinessError('该资源已手动匹配影视信息，请先解除绑定后再操作', 400)
+    }
+    const title = ((share as any).title || (share as any).fileTree?.tree?.name || '').trim()
+    if (!title) throw new BusinessError('资源无标题，无法自动刮削', 400)
+
+    const result = await getMetaProvider(source).search(title, 'multi', 1)
+    const first = result.results[0]
+    if (!first) {
+      throw new BusinessError(`来源 ${source} 未找到「${title}」的匹配结果，可改用手动匹配挑选`, 404)
+    }
+
+    const meta = await getMetaProvider(source).fetchDetail(first.externalId, first.mediaType)
+    await this.shareRepo.update(shareId, { tmdbMeta: meta })
+    detailOnlyLogger.info(
+      `[MetaMatchService] 自动刮削 ${shareId.slice(0, 8)} "${title}" → ${meta.title}(${meta.year}) source=${source} id=${first.externalId}`
+    )
+    return meta
+  }
+
   /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true；custom 来源走 customBind） */
   async manualBind(
     shareId: string,

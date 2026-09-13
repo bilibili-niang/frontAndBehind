@@ -27,6 +27,7 @@ import {
   adminRemoveShare,
   adminRestoreShare,
   adminTmdbEnrichByIds,
+  adminMetaEnrichOne,
   type ShareItem
 } from '@/api/share'
 import { SHARE_STATUS, LINK_STATUS, PASSCODE_RECOVERY_PLATFORMS, SHARE_MODAL_WIDTH } from '@/constants/share'
@@ -196,6 +197,71 @@ export default defineComponent({
         tmdbJob.run
       )
 
+    // ---- 多来源刮削：AniList / Bangumi 同步刮削（标题取首条结果） ----
+    const metaEnrichLoading = ref(false)
+    const runMetaEnrich = async (source: 'anilist' | 'bangumi', label: string) => {
+      metaEnrichLoading.value = true
+      try {
+        const res = await adminMetaEnrichOne(props.record.id, source)
+        if (res?.isSuccess()) {
+          message.success(`${label} 刮削完成`)
+          emitChanged()
+        }
+      } finally {
+        metaEnrichLoading.value = false
+      }
+    }
+
+    const META_ENRICH_SOURCES = [
+      { source: 'tmdb' as const, label: 'TMDB', desc: '中文资源覆盖最全，按标题精细匹配（推荐）' },
+      { source: 'anilist' as const, label: 'AniList', desc: '动漫条目优先，按标题取首个结果' },
+      { source: 'bangumi' as const, label: 'Bangumi', desc: 'Bangumi 词条，需已配置反向代理' }
+    ]
+
+    /** 「刮削」入口：先选来源；TMDB 走原异步任务，其余同步刮削 */
+    const openEnrichSource = () => {
+      let modal: { close?: () => void } | null = null
+      const pick = (source: 'tmdb' | 'anilist' | 'bangumi', label: string) => {
+        modal?.close?.()
+        if (source === 'tmdb') {
+          confirmEnrich()
+          return
+        }
+        confirmAction(
+          `${label} 刮削`,
+          <div class="share-resource-actions__confirm">
+            将用资源标题在 {label} 搜索并采用首个匹配结果。
+            <br />
+            <span class="share-resource-actions__confirm-warn">
+              注意：会覆盖现有影片元数据；自动匹配可能出错，可随时改用「手动匹配」纠正。
+            </span>
+          </div>,
+          '开始刮削',
+          () => runMetaEnrich(source, label)
+        )
+      }
+      modal = useModal({
+        title: '选择刮削来源',
+        width: 420,
+        content: () => (
+          <div class="share-resource-actions__enrich-sources">
+            {META_ENRICH_SOURCES.map((s) => (
+              <button
+                key={s.source}
+                type="button"
+                class="share-resource-actions__enrich-source"
+                disabled={metaEnrichLoading.value}
+                onClick={() => pick(s.source, s.label)}
+              >
+                <span class="share-resource-actions__enrich-source-label">{s.label}</span>
+                <span class="share-resource-actions__enrich-source-desc">{s.desc}</span>
+              </button>
+            ))}
+          </div>
+        )
+      })
+    }
+
     const confirmRecover = () =>
       confirmAction(
         '找回提取码',
@@ -289,8 +355,12 @@ export default defineComponent({
                 上架
               </Button>
             )}
-            <Button size="small" disabled={tmdbJob.active.value} onClick={confirmEnrich}>
-              TMDB 刮削
+            <Button
+              size="small"
+              disabled={tmdbJob.active.value || metaEnrichLoading.value}
+              onClick={openEnrichSource}
+            >
+              刮削
             </Button>
             <Button size="small" onClick={openManualMatch}>
               {props.record.tmdbMeta?.manualMatched ? '重新手动匹配' : '手动匹配'}
