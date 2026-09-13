@@ -11,7 +11,7 @@ import type { AnalyzeManager } from './analyzer'
 const ExportRunSchema = z.object({
   format: z.enum(['markdown', 'json', 'csv']),
   scope: z.enum(['current', 'all']),
-  type: z.enum(['unreferenced-file', 'unreferenced-export']),
+  type: z.enum(['unreferenced-file', 'unreferenced-export', 'cycle', 'clone-pair', 'unused-dep', 'missing-dep']),
   level: z.enum(['confirmed', 'suspect']).optional(),
   keyword: z.string().optional(),
   dirPath: z.string().optional(),
@@ -69,12 +69,20 @@ function buildReport(
     '',
   ]
   let currentKind = ''
+  const KIND_NAMES: Record<string, string> = {
+    'unreferenced-file': '未引用文件',
+    'unreferenced-export': '未引用导出',
+    'cycle': '循环依赖',
+    'clone-pair': '重复代码',
+    'unused-dep': '未使用依赖',
+    'missing-dep': '缺失依赖',
+  }
   for (const i of issues) {
     if (i.kind !== currentKind) {
       currentKind = i.kind
-      lines.push(`## ${i.kind === 'unreferenced-file' ? '未引用文件' : '未引用导出'}（${issues.filter((x) => x.kind === i.kind).length}）`, '')
+      lines.push(`## ${KIND_NAMES[i.kind] ?? i.kind}（${issues.filter((x) => x.kind === i.kind).length}）`, '')
     }
-    lines.push(`- \`${i.filePath}\`${i.position ? `:${i.position.line}` : ''} — **${i.name}**（${i.level === 'confirmed' ? '确定零引用' : '疑似未使用'}）：${i.reason}`)
+    lines.push(`- \`${i.filePath}\`${i.position ? `:${i.position.line}` : ''} — **${i.name}**（${i.level === 'confirmed' ? '确定' : '疑似'}）：${i.reason}`)
   }
   return { ext: 'md', mime: 'text/markdown', content: lines.join('\n') }
 }
@@ -90,6 +98,30 @@ export function registerExportIpc(deps: { getAnalyzer: () => AnalyzeManager & { 
     if (!result) throw new Error('no analysis result')
 
     let issues = result.issues.filter((i) => i.kind === req.type)
+    // cycle/clone-pair/unused-dep/missing-dep 从 index 归一化（与 issues:query 同构）
+    const index = result.index as {
+      cycles?: { id: string; path: string[]; suggestedBreakAt: string; length: number }[]
+      clones?: { id: string; a: { filePath: string; startLine: number; endLine: number }; b: { filePath: string; startLine: number; endLine: number }; lines: number; similarity: number }[]
+      deps?: { unused: { id: string; name: string; section: string; refs: { filePath: string }[] }[]; missing: { id: string; name: string; section: string; refs: { filePath: string }[] }[] }
+    }
+    if (req.type === 'cycle') {
+      issues = (index.cycles ?? []).map((c) => ({
+        id: c.id, kind: 'cycle', level: 'confirmed', reason: c.path.join(' → '), name: `${c.length} 节点环`,
+        filePath: c.suggestedBreakAt, refCount: c.length, dynamicRefCount: 0,
+      }))
+    } else if (req.type === 'clone-pair') {
+      issues = (index.clones ?? []).map((c) => ({
+        id: c.id, kind: 'clone-pair', level: 'suspect', name: `${c.a.filePath.split('/').pop()} ↔ ${c.b.filePath.split('/').pop()}`,
+        filePath: `${c.a.filePath}:${c.a.startLine}-${c.a.endLine} ↔ ${c.b.filePath}:${c.b.startLine}-${c.b.endLine}`,
+        reason: `${c.lines} 行相似度 ${Math.round(c.similarity * 100)}%`, refCount: 0, dynamicRefCount: 0,
+      }))
+    } else if (req.type === 'unused-dep' || req.type === 'missing-dep') {
+      const rows = req.type === 'unused-dep' ? index.deps?.unused ?? [] : index.deps?.missing ?? []
+      issues = rows.map((d) => ({
+        id: d.id, kind: req.type, level: req.type === 'missing-dep' ? 'suspect' : 'confirmed',
+        name: d.name, filePath: 'package.json', reason: `${d.section} 段`, refCount: d.refs.length, dynamicRefCount: 0,
+      }))
+    }
     if (req.scope === 'current') {
       if (req.level) issues = issues.filter((i) => i.level === req.level)
       if (req.keyword) {

@@ -248,7 +248,7 @@ interface CodeScopeBridge {
     run(req: {
       format: 'markdown' | 'json' | 'csv'
       scope: 'current' | 'all'
-      type: 'unreferenced-file' | 'unreferenced-export'
+      type: 'unreferenced-file' | 'unreferenced-export' | 'cycle' | 'clone-pair' | 'unused-dep' | 'missing-dep'
       level?: 'confirmed' | 'suspect'
       keyword?: string
       dirPath?: string
