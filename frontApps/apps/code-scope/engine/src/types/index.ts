@@ -10,7 +10,7 @@
 export const ANALYZER_VERSION = '0.0.0'
 
 /** 索引结构版本；不兼容变更 +1 minor 触发 F7 迁移/重建 */
-export const INDEX_VERSION = '1.0'
+export const INDEX_VERSION = '1.1'
 
 // ---------- A2 扫描 ----------
 
@@ -130,6 +130,8 @@ export interface CodeIndex {
   clones: ClonePairItem[]
   /** 依赖健康（B6） */
   deps: DepHealthResult
+  /** A3 增量缓存：每文件提取产物（含 hash），重扫时 hash 一致直接复用 */
+  extracts?: Record<string, ExtractResult>
 }
 
 export interface FileNode {

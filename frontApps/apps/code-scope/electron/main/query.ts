@@ -29,12 +29,50 @@ const NeighborhoodSchema = z.object({
   depth: z.union([z.literal(1), z.literal(2)]),
 })
 
-/** 文件级图聚合投影（C1 §6：kind 合并 + 权重映射） */
+/** 文件级图聚合投影（C1 §6：kind 合并 + 权重映射；>2000 节点按一级目录聚合防卡死） */
 function buildFileGraph(
   files: Record<string, { reachability: string }>,
   edges: { from: string; to: string; kind: string }[],
 ) {
-  const fileOf = (id: string) => (id.includes('#') ? id.split('#')[0] : id)
+  const fileOf = (id: string) => (id.includes("#") ? id.split("#")[0] ?? id : id)
+  const AGGREGATE_THRESHOLD = 2000
+
+  // 大图降级：节点聚合为目录（C1 §4.1 degraded 模式）
+  if (Object.keys(files).length > AGGREGATE_THRESHOLD) {
+    const dirOf = (p: string): string => {
+      const parts = p.split('/')
+      return parts.length > 1 ? parts.slice(0, -1).join('/') : '(root)'
+    }
+    const dirAgg = new Map<string, { total: number; unreachable: number; suspect: number }>()
+    for (const [p, node] of Object.entries(files)) {
+      const dir = dirOf(p)
+      const agg = dirAgg.get(dir) ?? { total: 0, unreachable: 0, suspect: 0 }
+      agg.total += 1
+      if (node.reachability === 'unreachable') agg.unreachable += 1
+      else if (node.reachability === 'unreachable-but-dynamic-ref') agg.suspect += 1
+      dirAgg.set(dir, agg)
+    }
+    const nodes = [...dirAgg.entries()].map(([dir, agg]) => ({
+      id: `dir:${dir}`,
+      label: `${dir.split('/').pop()} (${agg.total})`,
+      dir,
+      reachability: agg.unreachable > 0 ? 'unreachable' : agg.suspect > 0 ? 'unreachable-but-dynamic-ref' : 'reachable',
+    }))
+    const dirEdges = new Map<string, number>()
+    for (const edge of edges) {
+      const fromDir = dirOf(fileOf(edge.from)) ?? '(root)'
+      const toDir = dirOf(fileOf(edge.to)) ?? '(root)'
+      if (fromDir === toDir) continue
+      const key = `${fromDir}\u0000${toDir}`
+      dirEdges.set(key, (dirEdges.get(key) ?? 0) + 1)
+    }
+    const graphEdges = [...dirEdges.entries()].map(([key, w]) => {
+      const [source, target] = key.split('\u0000')
+      return { source: `dir:${source}`, target: `dir:${target}`, weight: w }
+    })
+    return { nodes, edges: graphEdges, aggregated: true }
+  }
+
   const nodes = Object.keys(files).map((p) => {
     const name = p.split('/').pop() ?? p
     const dir = p.includes('/') ? p.split('/').slice(0, -1).join('/') : '(root)'
@@ -52,7 +90,7 @@ function buildFileGraph(
     const [source, target] = key.split('\u0000')
     return { source, target, weight: w }
   })
-  return { nodes, edges: graphEdges }
+  return { nodes, edges: graphEdges, aggregated: false }
 }
 
 export function registerQueryIpc(deps: {
@@ -230,7 +268,7 @@ export function registerQueryIpc(deps: {
     const result = requireResult()
     const target = raw.targetId
     if (!target) return { records: [] }
-    const fileOf = (id: string) => (id.includes('#') ? id.split('#')[0] : id)
+    const fileOf = (id: string) => (id.includes("#") ? id.split("#")[0] ?? id : id)
     const records = result.index.edges
       .filter((e) => e.to === target)
       .map((e) => ({ from: e.from, to: e.to, kind: e.kind, fromFile: fileOf(e.from) }))
@@ -271,7 +309,7 @@ export function registerQueryIpc(deps: {
     const result = requireResult()
     const center = result.index.symbols[req.symbolId]
     if (!center) return { center: null, nodes: [], edges: [], truncated: false }
-    const fileOf = (id: string) => (id.includes('#') ? id.split('#')[0] : id)
+    const fileOf = (id: string) => (id.includes("#") ? id.split("#")[0] ?? id : id)
 
     const level1Ids = new Set<string>()
     const level1Edges = result.index.edges.filter((e) =>
