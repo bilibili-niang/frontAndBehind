@@ -35,7 +35,18 @@ export const ProjectsSchema = z.object({
 
 export const ProjectStateSchema = z.object({
   whitelist: z.array(z.object({ id: z.string(), reason: z.string().optional(), createdAt: z.number() })).default([]),
-  issueMarks: z.record(z.string(), z.enum(['confirmed-issue', 'whitelisted'])).default({}),
+  issueMarks: z.record(
+    z.string(),
+    z.union([
+      // 旧格式兼容（F5 升级）：裸状态字符串
+      z.enum(['confirmed-issue', 'whitelisted']),
+      z.object({
+        status: z.enum(['unprocessed', 'whitelisted', 'false-positive', 'confirmed-issue']),
+        note: z.string().optional(),
+        updatedAt: z.number(),
+      }),
+    ]),
+  ).default({}),
   scanConfig: z
     .object({
       respectGitignore: z.boolean().optional(),
