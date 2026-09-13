@@ -1,9 +1,4 @@
-export interface FileTreeNode {
-  name: string;
-  type: "dir" | "file";
-  size?: number;
-  children?: FileTreeNode[];
-}
+import type { FileTreeNode } from "@pkg/core";
 
 export interface LinkFreshness {
   label: "最近检测" | "检测较早" | "建议复检" | "尚未检测";

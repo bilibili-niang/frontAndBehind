@@ -1,10 +1,28 @@
 import { defineComponent, PropType, ref } from "vue";
 import { Icon } from "@pkg/ui";
-import type { FileTreeNode } from "../../utils";
-import { formatBytes } from "../../utils";
 import "./index.scss";
 
-// 单组件递归渲染：展开状态收敛为一个 Set，支持展开全部/收起全部
+/** 资源文件树节点（后端 fileTree.tree 结构） */
+export interface FileTreeNode {
+  name: string;
+  type: "dir" | "file";
+  size?: number;
+  children?: FileTreeNode[];
+}
+
+/** 字节数 → 人类可读大小 */
+const formatBytes = (value: number | null | undefined) => {
+  if (!value || value < 0) return "大小未知";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = Math.min(
+    Math.floor(Math.log(value) / Math.log(1024)),
+    units.length - 1,
+  );
+  const size = value / 1024 ** index;
+  return `${size.toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+};
+
+// 单组件递归渲染：展开状态收敛为一个 Set，支持展开全部/收起全部（expose）
 const FileTree = defineComponent({
   name: "FileTree",
   props: {
@@ -56,12 +74,12 @@ const FileTree = defineComponent({
       const expanded = expandedKeys.value.has(key);
 
       return (
-        <div class="share-file-tree__branch" key={key}>
+        <div class="file-tree__branch" key={key}>
           <button
             type="button"
             class={[
-              "share-file-tree__row",
-              { "share-file-tree__row--leaf": !canExpand },
+              "file-tree__row",
+              { "file-tree__row--leaf": !canExpand },
             ]}
             onClick={canExpand ? () => toggle(key) : undefined}
             aria-expanded={canExpand ? expanded : undefined}
@@ -69,10 +87,10 @@ const FileTree = defineComponent({
           >
             <span
               class={[
-                "share-file-tree__caret",
+                "file-tree__caret",
                 {
-                  "share-file-tree__caret--open": expanded,
-                  "share-file-tree__caret--leaf": !canExpand,
+                  "file-tree__caret--open": expanded,
+                  "file-tree__caret--leaf": !canExpand,
                 },
               ]}
               aria-hidden="true"
@@ -80,13 +98,13 @@ const FileTree = defineComponent({
               <Icon name="down-solid" />
             </span>
             <Icon name={isDirectory ? "folder-arrow" : "notebook-and-pen"} />
-            <span class="share-file-tree__name">{node.name}</span>
-            <span class="share-file-tree__count">
+            <span class="file-tree__name">{node.name}</span>
+            <span class="file-tree__count">
               {isDirectory ? `${children.length} 项` : formatBytes(node.size)}
             </span>
           </button>
           {canExpand && expanded && (
-            <div class="share-file-tree__children">
+            <div class="file-tree__children">
               {children.map((child, index) =>
                 renderNode(child, `${key}-${index}`),
               )}
@@ -97,7 +115,7 @@ const FileTree = defineComponent({
     };
 
     return () => (
-      <div class="share-file-tree">{renderNode(props.node, ROOT_KEY)}</div>
+      <div class="file-tree">{renderNode(props.node, ROOT_KEY)}</div>
     );
   },
 });

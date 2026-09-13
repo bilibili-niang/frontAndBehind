@@ -1,13 +1,12 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
-import { usePermissionStore } from "@pkg/core";
+import { usePermissionStore, FileTree } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import { adminGetShareDetail } from "@/api/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
-import FileTree from "./components/FileTree";
 import MediaMetaCard from "./components/MediaMetaCard";
 import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
