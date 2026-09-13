@@ -22,6 +22,10 @@ const checking = ref(false)
 const wiping = ref(false)
 const wipeConfirm = ref('')
 const privacy = ref<PrivacyInfoPayload | null>(null)
+const resettingGuide = ref(false)
+const resettingSample = ref(false)
+const recentLogs = ref<string[]>([])
+const logLevel = ref('info')
 
 /** 需重扫的设置键（变更后行尾橙 Tag，扫描后清除提示） */
 const RESCAN_KEYS = new Set(['respectGitignore', 'customExcludeGlobs', 'customIncludeGlobs', 'concurrency'])
@@ -31,6 +35,13 @@ onMounted(async () => {
   const res = await window.codeScope?.config.get({ scope: 'settings' })
   settings.value = res?.values ?? {}
   privacy.value = (await window.codeScope?.privacy.info()) ?? null
+  const logs = await window.codeScope?.diag.queryLogs()
+  if (logs) {
+    recentLogs.value = (logs.lines as Record<string, unknown>[])
+      .slice(-50)
+      .map((l) => `${String(l.ts ?? '').slice(11, 19)} [${String(l.level ?? 'info').toUpperCase()}] ${String(l.source ?? '')}: ${String(l.msg ?? '')}`)
+  }
+  logLevel.value = (settings.value.logLevel as string) ?? 'info'
 })
 
 async function save(key: string, value: unknown): Promise<void> {
@@ -59,6 +70,11 @@ async function exportDiag(): Promise<void> {
   await window.codeScope?.diag.export()
 }
 
+async function changeLogLevel(level: string): Promise<void> {
+  logLevel.value = level
+  await window.codeScope?.log.setLevel({ level })
+}
+
 async function wipeAll(): Promise<void> {
   if (wipeConfirm.value !== 'DELETE') return
   wiping.value = true
@@ -72,6 +88,24 @@ async function wipeAll(): Promise<void> {
 
 async function openExternal(url: string): Promise<void> {
   await window.codeScope?.system.openExternal(url)
+}
+
+async function resetGuide(): Promise<void> {
+  resettingGuide.value = true
+  try {
+    await window.codeScope?.guide.set({ guided: false })
+  } finally {
+    resettingGuide.value = false
+  }
+}
+
+async function resetSample(): Promise<void> {
+  resettingSample.value = true
+  try {
+    await window.codeScope?.sample.reset()
+  } finally {
+    resettingSample.value = false
+  }
 }
 
 const themeValue = computed(() => (settings.value.theme as string) ?? 'system')
@@ -126,6 +160,11 @@ async function saveGlobs(value: string): Promise<void> {
             />
             <span v-if="dirtyRescan.has('respectGitignore')" class="settings__rescan-tag">需重扫</span>
           </label>
+          <div class="settings__row">
+            <span>引导与示例</span>
+            <button class="settings__btn" :disabled="resettingGuide" @click="resetGuide">重置引导（下次启动重新显示）</button>
+            <button class="settings__btn" :disabled="resettingSample" @click="resetSample">重置示例项目</button>
+          </div>
         </template>
 
         <!-- 分析选项 -->
@@ -171,6 +210,24 @@ async function saveGlobs(value: string): Promise<void> {
           <div class="settings__row">
             <span>打开日志目录</span>
             <button class="settings__btn" @click="openDataDir">打开</button>
+          </div>
+          <div class="settings__row">
+            <span>日志级别</span>
+            <select :value="logLevel" @change="changeLogLevel(($event.target as HTMLSelectElement).value)">
+              <option value="error">error</option>
+              <option value="warn">warn</option>
+              <option value="info">info</option>
+              <option value="debug">debug（更详细，写入更多）</option>
+            </select>
+          </div>
+          <div class="settings__logs">
+            <p class="settings__section-title">最近日志（脱敏后）</p>
+            <div v-if="recentLogs.length === 0" class="settings__muted">暂无日志</div>
+            <div v-else class="settings__log-list">
+              <code v-for="(entry, i) in recentLogs" :key="i" class="settings__log-line">
+                {{ entry }}
+              </code>
+            </div>
           </div>
         </template>
 
@@ -354,6 +411,32 @@ async function saveGlobs(value: string): Promise<void> {
       background: transparent;
       color: inherit;
     }
+  }
+
+  &__logs {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    padding: calc(var(--spacing) * 2) 0;
+  }
+
+  &__log-list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    max-height: 220px;
+    overflow-y: auto;
+    padding: calc(var(--spacing) * 2);
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
+    background: var(--ice-color-bg-200, rgb(0 0 0 / 4%));
+  }
+
+  &__log-line {
+    font-family: 'JetBrains Mono', Cascadia Code, Consolas, monospace;
+    font-size: 0.6875rem;
+    white-space: pre-wrap;
+    word-break: break-all;
   }
 
   &__btn {

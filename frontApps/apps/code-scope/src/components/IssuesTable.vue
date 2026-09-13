@@ -28,11 +28,13 @@ const TITLE: Record<string, string> = {
 
 /** D4 治理状态（issueMarks 按项目持久化） */
 const governance = ref<Record<string, GovernanceRecordPayload>>({})
+/** 全部视图：包含白名单/误报（默认隐藏） */
+const showGoverned = ref(false)
 
 async function loadGovernance(): Promise<void> {
   if (!props.projectRoot || !window.codeScope) return
   const res = await window.codeScope.governance.query({ projectPath: props.projectRoot })
-  governance.value = res.records
+  governance.value = res.records ?? {}
 }
 
 const markOf = (id: string): string => governance.value[id]?.status ?? 'unprocessed'
@@ -40,18 +42,22 @@ const markOf = (id: string): string => governance.value[id]?.status ?? 'unproces
 async function setMark(id: string, status: 'whitelisted' | 'false-positive' | 'confirmed-issue' | 'unprocessed'): Promise<void> {
   const bridge = window.codeScope
   if (!bridge) return
-  const records: Record<string, { status: string; note?: string; updatedAt: number }> = {
-    [id]: { status, updatedAt: Date.now() },
-  }
   if (status === 'unprocessed') {
-    await bridge.governance.clear({ projectPath: props.projectRoot })
-    // clear 清全部，重建其余标记（首版简单化：重查后逐条写回）
-    governance.value = {}
-    void query()
-    return
+    // 撤销标记 = 写回 unprocessed 状态（保留其余标记，不做全清）
+    const records: Record<string, { status: string; updatedAt: number }> = {
+      [id]: { status: 'unprocessed', updatedAt: Date.now() },
+    }
+    await bridge.governance.set({ projectPath: props.projectRoot, records })
+    governance.value = { ...governance.value, [id]: { status: 'unprocessed', updatedAt: Date.now() } }
+  } else {
+    const records: Record<string, { status: string; updatedAt: number }> = {
+      [id]: { status, updatedAt: Date.now() },
+    }
+    await bridge.governance.set({ projectPath: props.projectRoot, records })
+    governance.value = { ...governance.value, [id]: { status, updatedAt: Date.now() } }
   }
-  await bridge.governance.set({ projectPath: props.projectRoot, records })
-  governance.value = { ...governance.value, [id]: { status, updatedAt: Date.now() } }
+  // 白名单/误报后主进程默认隐藏该条目 → 重查刷新
+  void query()
 }
 
 async function query(): Promise<void> {
@@ -63,6 +69,7 @@ async function query(): Promise<void> {
     keyword: keyword.value || undefined,
     page: page.value,
     size: size.value,
+    includeGoverned: showGoverned.value,
   })
   records.value = res.records
   total.value = res.total
@@ -108,6 +115,10 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
         <button :class="{ active: level === 'suspect' }" @click="level = 'suspect'">疑似</button>
       </div>
       <input v-model="keyword" class="d2__kw" placeholder="搜索名称 / 路径" />
+      <label class="d2__governed-toggle" title="白名单/误报条目默认隐藏">
+        <input v-model="showGoverned" type="checkbox" @change="page = 1; query()" />
+        显示已治理
+      </label>
     </div>
 
     <table class="d2__table">
@@ -221,6 +232,15 @@ const totalPages = () => Math.max(1, Math.ceil(total.value / size.value))
     border-radius: var(--radius-sm);
     background: transparent;
     color: inherit;
+  }
+
+  &__governed-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm, 0.8125rem);
+    cursor: pointer;
   }
 
   &__table {

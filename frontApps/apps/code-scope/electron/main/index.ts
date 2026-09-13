@@ -11,6 +11,7 @@ import { ConfigStore } from './config'
 import { registerExportIpc } from './export'
 import { registerGovernanceIpc } from './governance'
 import { registerDialogHelper, registerIpc } from './ipc'
+import { Logger } from './logger'
 import { registerMiscIpc } from './misc'
 import { registerQueryIpc } from './query'
 
@@ -19,6 +20,7 @@ const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
 let mainWindow: BrowserWindow | null = null
 let configStore: ConfigStore
 let analyzer: AnalyzeManager
+let logger: Logger
 
 function createWindow(): void {
   // F5 windowState：跨会话恢复窗口尺寸/位置（损坏自愈由 ConfigStore 兜底）
@@ -95,6 +97,13 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     configStore = new ConfigStore(app.getPath('userData'))
+    // F3 日志系统：统一落盘（脱敏上下文含用户目录；项目根在 openProject 时 setProjectRoot）
+    logger = new Logger(app.getPath('userData'), {
+      homeDir: app.getPath('home'),
+      projectRoot: configStore.readSettings().values.lastOpenDir || undefined,
+    })
+    logger.setLevel(configStore.readSettings().values.logLevel)
+    logger.info('main', `CodeScope 启动 v${app.getVersion()}`)
     analyzer = new AnalyzeManager(path.join(__dirname, '../workers/analyzer.worker.js'))
 
     // engine:health 事件 → 渲染层（F6 §6 恢复 Banner 数据源）
@@ -117,10 +126,11 @@ if (!app.requestSingleInstanceLock()) {
     registerQueryIpc({
       getAnalyzer: () => analyzer,
       getProjectRoot: () => analyzer.lastProjectRoot,
+      readIssueMarks: (projectRoot) => configStore.readProjectState(projectRoot).values.issueMarks as Record<string, { status?: string }>,
     })
     registerExportIpc({ getAnalyzer: () => analyzer })
     registerGovernanceIpc({ configStore })
-    registerMiscIpc({ configStore })
+    registerMiscIpc({ configStore, logger })
     registerDialogHelper(() => mainWindow)
 
     createWindow()

@@ -2,11 +2,12 @@
  * F2 示例项目与引导 + F3 日志诊断 + F1 更新检查 + E5 隐私 + F10 性能模式
  * （挂 registerMiscIpc；全部窄权限，出网点仅 update:check 的 https 跳转）。
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { z } from 'zod'
 import type { ConfigStore } from './config'
+import type { Logger } from './logger'
 
 const GuideSetSchema = z.object({ guided: z.boolean() })
 const PerfSetSchema = z.object({
@@ -24,8 +25,8 @@ const WipeSchema = z.object({ confirm: z.literal('DELETE') })
 const UPDATE_MANIFEST_URL = 'https://fight4beauty.com/codescope/latest.json'
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-export function registerMiscIpc(deps: { configStore: ConfigStore }): void {
-  const { configStore } = deps
+export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger }): void {
+  const { configStore, logger } = deps
 
   // ---------- F2：示例项目 + 引导状态 ----------
   const sampleDir = () => path.join(app.getPath('userData'), 'codeScope', 'sample-project')
@@ -59,65 +60,59 @@ export function registerMiscIpc(deps: { configStore: ConfigStore }): void {
     return { ok: true }
   })
 
-  // ---------- F3：日志查询 + 诊断导出 ----------
+  // ---------- F3：日志查询 + 诊断导出（Logger 统一落盘后的真实数据） ----------
   ipcMain.handle('diag:queryLogs', () => {
-    const logDir = path.join(app.getPath('userData'), 'codeScope', 'logs')
-    const files = existsSync(logDir) ? readdirSync(logDir).filter((f) => f.endsWith('.jsonl')).sort().reverse() : []
-    const lines: unknown[] = []
-    for (const file of files.slice(0, 3)) {
-      try {
-        const content = readFileSync(path.join(logDir, file), 'utf8')
-        for (const line of content.split('\n').slice(-500)) {
-          if (line.trim()) {
-            try { lines.push(JSON.parse(line)) } catch { /* 单行损坏跳过 */ }
-          }
-        }
-      } catch { /* 文件不可读跳过 */ }
-    }
-    return { logDir, files: files.slice(0, 3), lines }
+    const { files, lines } = logger.readRecent(3)
+    return { logDir: logger.directory, files, lines }
   })
 
   ipcMain.handle('diag:export', async () => {
     const base = path.join(app.getPath('userData'), 'codeScope')
-    const logDir = path.join(base, 'logs')
     const target = path.join(base, `diagnostic-${new Date().toISOString().slice(0, 10)}.json`)
-    const meta = {
-      appVersion: app.getVersion(),
-      platform: process.platform,
-      exportedAt: new Date().toISOString(),
-    }
-    const logs = existsSync(logDir) ? readdirSync(logDir).filter((f) => f.endsWith('.jsonl')) : []
+    const { files, lines } = logger.readRecent(7)
     const payload = {
-      meta,
-      logs: logs.map((f) => ({ file: f, content: readFileSync(path.join(logDir, f), 'utf8').split('\n').slice(-1000) })),
+      meta: {
+        appVersion: app.getVersion(),
+        platform: process.platform,
+        exportedAt: new Date().toISOString(),
+      },
+      logs: [{ files, lines }],
       readme: 'CodeScope 诊断包：仅含应用元数据与脱敏日志，不含项目源码（E5 §7）。',
     }
-    require('node:fs').writeFileSync(target, JSON.stringify(payload, null, 2), 'utf8')
+    writeFileSync(target, JSON.stringify(payload, null, 2), 'utf8')
+    logger.info('diag', '诊断包已导出')
     return { path: target }
   })
 
-  ipcMain.handle('log:fromRenderer', (_e, _raw: unknown) => {
-    // renderer 日志经主进程统一落盘（脱敏在 logger 侧）
+  ipcMain.handle('log:fromRenderer', (_e, raw: unknown) => {
+    const req = z.object({
+      level: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
+      msg: z.string().min(1).max(2000),
+      extra: z.unknown().optional(),
+    }).parse(raw)
+    logger.log(req.level, 'renderer', req.msg, req.extra)
     return { ok: true }
   })
 
   ipcMain.handle('log:setLevel', (_e, raw: unknown) => {
     const req = z.object({ level: z.enum(['error', 'warn', 'info', 'debug']) }).parse(raw)
+    logger.setLevel(req.level)
     const settings = configStore.readSettings().values
     configStore.writeSettings({ ...settings, logLevel: req.level } as typeof settings)
+    logger.info('main', `日志级别已调整为 ${req.level}`)
     return { ok: true }
   })
 
   // ---------- F1：更新检查（M2 仅检查+跳转下载；唯一出网点） ----------
   ipcMain.handle('update:check', async () => {
     const settings = configStore.readSettings().values
-    const update = (settings as { update?: { autoCheck?: boolean; frequency?: string; skippedVersion?: string; lastCheckAt?: number } }).update ?? {}
+    const update = settings.update ?? { autoCheck: true }
     if (app.isPackaged === false) {
       return { status: 'dev', currentVersion: app.getVersion(), latestVersion: null, notes: '开发模式：不检查更新', releaseUrl: null }
     }
     // 每周节流（F1 §4）
     const now = Date.now()
-    if (update.lastCheckAt && now - update.lastCheckAt < WEEK_MS && update.autoCheck !== false) {
+    if (update.lastCheckAt && now - update.lastCheckAt < WEEK_MS) {
       return { status: 'throttled', currentVersion: app.getVersion(), latestVersion: null, notes: null, releaseUrl: null }
     }
     try {
@@ -126,7 +121,9 @@ export function registerMiscIpc(deps: { configStore: ConfigStore }): void {
       const manifest = (await res.json()) as { version?: string; notes?: string; releaseUrl?: string }
       const latest = manifest.version ?? ''
       const skipped = update.skippedVersion === latest
-      configStore.writeSettings({ ...settings, ...( {} as Record<string, never>), } as typeof settings)
+      // 检查时间戳持久化（F1 §4 节流数据源）
+      configStore.writeSettings({ ...settings, update: { ...update, lastCheckAt: now } })
+      logger.info('update', `检查更新：当前 ${app.getVersion()}，远端 ${latest || '未知'}`)
       return {
         status: latest && compareVersion(latest, app.getVersion()) > 0 && !skipped ? 'available' : 'latest',
         currentVersion: app.getVersion(),
@@ -136,13 +133,19 @@ export function registerMiscIpc(deps: { configStore: ConfigStore }): void {
       }
     } catch {
       // 失败全静默（F1 §4）
+      logger.warn('update', '检查更新失败（已静默）')
       return { status: 'failed', currentVersion: app.getVersion(), latestVersion: null, notes: null, releaseUrl: null }
     }
   })
 
   ipcMain.handle('update:config', (_e, raw: unknown) => {
     const req = UpdateConfigSchema.parse(raw)
-    return { ok: true, applied: req }
+    const settings = configStore.readSettings().values
+    configStore.writeSettings({
+      ...settings,
+      update: { ...settings.update, ...req },
+    })
+    return { ok: true }
   })
 
   // ---------- E5：隐私信息 + 数据目录打开 + 清除全部数据 ----------
@@ -170,6 +173,7 @@ export function registerMiscIpc(deps: { configStore: ConfigStore }): void {
     for (const dir of ['config', 'logs']) {
       rmSync(path.join(base, dir), { recursive: true, force: true })
     }
+    logger.warn('main', '用户已清除全部本地数据')
     // 项目内索引不自动删（E5 §4）
     return { ok: true, kept: '项目内 .codescope/ 索引未删除' }
   })
@@ -233,8 +237,6 @@ function writeMinimalSample(target: string): void {
   for (const [file, content] of Object.entries(files)) {
     const p = path.join(target, file)
     mkdirSync(path.dirname(p), { recursive: true })
-    require('node:fs').writeFileSync(p, content, 'utf8')
+    writeFileSync(p, content, 'utf8')
   }
 }
-
-void statSync

@@ -41,6 +41,8 @@ export interface AnalyzeOptions {
   entries?: string[]
   /** <root>/.codescope 索引落盘（默认 true；CLI --no-persist 可关） */
   persist?: boolean
+  /** F10 性能分级：auto（按文件数）/ 0（L0 全量）/ 1（L1 聚合+降级）/ 2（L2 禁图禁环禁克隆） */
+  perfMode?: 'auto' | 0 | 1 | 2
   onProgress?: (progress: AnalyzeProgress) => void
 }
 
@@ -163,6 +165,19 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     customExclude: options.customExclude ?? [],
     customInclude: options.customInclude ?? [],
   })
+  // F10 性能分级（铁律：降级不静默——结果带 mode/skippedByMode 透出）
+  const fileCount = scan.files.length
+  const L0_MAX = 8000
+  const L1_MAX = 30000
+  const mode: 0 | 1 | 2 =
+    options.perfMode === 0 || options.perfMode === 1 || options.perfMode === 2
+      ? options.perfMode
+      : fileCount <= L0_MAX
+        ? 0
+        : fileCount <= L1_MAX
+          ? 1
+          : 2
+  const skippedByMode: string[] = []
   report('parse', scan.files.length)
 
   // ---- parse + symbols（B1 提取） ----
@@ -219,8 +234,16 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     const to = edge.to.includes('#') ? edge.to.split('#')[0] ?? edge.to : edge.to
     refCountByFile.set(to, (refCountByFile.get(to) ?? 0) + 1)
   }
-  const { cycles, cycleEdges } = detectCycles(resolution, refCountByFile)
-  const cloneResult = detectClones(extracts, contents)
+  // F10：L2 禁图/禁环/禁克隆；L1 克隆 minLines 提升到 16
+  const skipGraph = mode === 2
+  const { cycles, cycleEdges } = skipGraph
+    ? { cycles: [], cycleEdges: new Set<string>() }
+    : detectCycles(resolution, refCountByFile)
+  if (skipGraph) skippedByMode.push('cycle', 'graph')
+  const cloneResult = skipGraph
+    ? { pairs: [], truncated: false, params: { minLines: 16 } }
+    : detectClones(extracts, contents, { minLines: mode === 1 ? 16 : 8 })
+  if (skipGraph) skippedByMode.push('clone')
   const depHealth = detectDepHealth(projectRoot, resolution.externalRefs)
 
   // ---- 组装 CodeIndex ----
@@ -284,7 +307,7 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     deps: depHealth,
   }
 
-  const stats: AnalyzeStats = {
+  const stats: AnalyzeStats & { mode?: number; skippedByMode?: string[] } = {
     files: Object.keys(fileNodes).length,
     symbols: Object.keys(symbolNodes).length,
     edges: graphEdges.length,
@@ -297,6 +320,8 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
       missingDep: depHealth.missing.length,
     },
     skippedParse: parseErrors,
+    mode,
+    skippedByMode,
   }
 
   // ---- persist（A3：原子写） ----

@@ -182,6 +182,7 @@ interface CodeScopeBridge {
       keyword?: string
       page: number
       size: number
+      includeGoverned?: boolean
     }): Promise<IssuesQueryPayload>
   }
   graph: {

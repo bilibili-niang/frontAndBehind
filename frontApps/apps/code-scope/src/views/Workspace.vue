@@ -66,6 +66,11 @@ function openType(type: string): void {
 
 function selectIssue(issue: IssueItemPayload): void {
   selectedIssue.value = issue
+  // B4 双向联动收尾：清单点环条目 → 自动切图视图（环边已红色高亮）
+  if (issue.kind === 'cycle') {
+    activeView.value = 'graph'
+    drillFilePath.value = null
+  }
 }
 
 function drillSymbol(filePath: string): void {
@@ -120,10 +125,11 @@ async function pickAndSwitch(): Promise<void> {
 async function switchProject(path: string): Promise<void> {
   showProjects.value = false
   if (path === store.projectPath) return
-  // E3：项目切换 → 关闭当前 + 打开新项目（自动扫描）
+  // E3 三分支切换：有索引秒开（清单立即呈现，重扫手动）；无索引自动扫
   await window.codeScope?.projects.touch({ path })
   store.closeProject()
-  await store.openProject(path)
+  const recent = recentProjects.value.find((p) => p.path === path)
+  await store.openProject(path, { useCachedIndex: Boolean(recent?.hasIndex) })
 }
 
 async function pinProject(path: string, pinned: boolean): Promise<void> {
@@ -174,9 +180,10 @@ async function openSample(): Promise<void> {
 }
 
 const GUIDE_STEPS = [
-  { title: '选择项目', desc: '点击左上角项目按钮打开任意 JS/TS 项目目录，CodeScope 将自动扫描分析' },
-  { title: '查看问题', desc: '清单视图展示未引用文件/导出、循环依赖、重复代码、依赖健康五类问题，支持白名单与误报治理' },
-  { title: '图视图下钻', desc: '依赖图双击文件节点进入符号级引用图，方向与跳数可调；导出按钮生成报告' },
+  { title: '选择项目', desc: 'CodeScope 分析任意 JS/TS 项目的未引用代码、循环依赖、重复代码与依赖健康。现在选择一个项目目录开始。', action: 'pick' as const },
+  { title: '查看问题', desc: '清单视图展示六类问题，左栏可点击直跳；支持白名单与误报治理，治理后默认隐藏。', action: null },
+  { title: '图视图下钻', desc: '依赖图单击节点看详情，双击下钻符号级引用图；导出按钮生成 Markdown/JSON/CSV 报告。', action: null },
+  { title: '用示例项目试试', desc: '内置示例项目包含循环依赖、未引用文件与未使用依赖，一键体验完整分析流程。', action: 'sample' as const },
 ]
 </script>
 
@@ -346,25 +353,31 @@ const GUIDE_STEPS = [
     <div v-if="showGuide" class="workspace__modal-mask">
       <div class="ws-guide">
         <template v-if="guideStep < GUIDE_STEPS.length">
+          <div class="ws-guide__badge">{{ guideStep + 1 }} / {{ GUIDE_STEPS.length }}</div>
           <h3 class="ws-guide__title">{{ GUIDE_STEPS[guideStep]?.title }}</h3>
           <p class="ws-guide__desc">{{ GUIDE_STEPS[guideStep]?.desc }}</p>
           <div class="ws-guide__actions">
             <button class="ws-btn" @click="finishGuide">跳过</button>
-            <button class="ws-btn ws-btn--primary" @click="guideStep += 1">
-              {{ guideStep === GUIDE_STEPS.length - 1 ? '开始使用' : '下一步' }}
+            <!-- F2：步骤一/末步的主操作按钮直触发对应动作 -->
+            <button
+              v-if="GUIDE_STEPS[guideStep]?.action === 'pick'"
+              class="ws-btn ws-btn--primary"
+              @click="finishGuide(); pickAndSwitch()"
+            >
+              现在选择
             </button>
-          </div>
-        </template>
-        <template v-else>
-          <h3 class="ws-guide__title">用示例项目试试</h3>
-          <p class="ws-guide__desc">内置示例项目包含循环依赖、未引用文件与未使用依赖，帮你快速了解 CodeScope 的分析能力。</p>
-          <div class="ws-guide__actions">
-            <button class="ws-btn" @click="finishGuide">跳过</button>
-            <button class="ws-btn ws-btn--primary" @click="openSample">打开示例项目</button>
+            <button
+              v-else-if="GUIDE_STEPS[guideStep]?.action === 'sample'"
+              class="ws-btn ws-btn--primary"
+              @click="openSample"
+            >
+              打开示例项目
+            </button>
+            <button v-else class="ws-btn ws-btn--primary" @click="guideStep += 1">下一步</button>
           </div>
         </template>
         <div class="ws-guide__dots">
-          <span v-for="i in GUIDE_STEPS.length + 1" :key="i" class="ws-guide__dot" :class="{ 'ws-guide__dot--active': guideStep === i - 1 }" />
+          <span v-for="i in GUIDE_STEPS.length" :key="i" class="ws-guide__dot" :class="{ 'ws-guide__dot--active': guideStep === i - 1 }" />
         </div>
       </div>
     </div>
@@ -576,6 +589,15 @@ const GUIDE_STEPS = [
   &__title {
     margin: 0;
     text-align: center;
+  }
+
+  &__badge {
+    align-self: center;
+    padding: 0 calc(var(--spacing) * 2);
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-tertiary);
+    font-size: 0.75rem;
   }
 
   &__desc {

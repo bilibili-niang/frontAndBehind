@@ -24,9 +24,14 @@ export const useProjectStore = defineStore('project', () => {
   const lastError = ref('')
   const hasProject = computed(() => phase.value !== 'no-project')
 
-  async function openProject(dir: string): Promise<void> {
+  async function openProject(dir: string, options: { useCachedIndex?: boolean } = {}): Promise<void> {
     projectPath.value = dir
     projectName.value = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir
+    // E3 三分支：有索引 → 秒开（查询通道走引擎加载的索引；重扫手动触发）
+    if (options.useCachedIndex) {
+      phase.value = 'result'
+      return
+    }
     await startScan()
   }
 
