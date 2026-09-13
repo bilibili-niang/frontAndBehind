@@ -40,6 +40,20 @@ const bridge = {
     summary: (): Promise<unknown> => ipcRenderer.invoke('issues:summary'),
     query: (req: unknown): Promise<unknown> => ipcRenderer.invoke('issues:query', req),
   },
+  cycles: {
+    query: (): Promise<unknown> => ipcRenderer.invoke('cycles:query'),
+  },
+  clones: {
+    query: (req: unknown): Promise<unknown> => ipcRenderer.invoke('clones:query', req),
+  },
+  deps: {
+    query: (): Promise<unknown> => ipcRenderer.invoke('deps:query'),
+  },
+  governance: {
+    query: (): Promise<unknown> => ipcRenderer.invoke('governance:query'),
+    set: (req: unknown): Promise<unknown> => ipcRenderer.invoke('governance:set', req),
+    clear: (): Promise<unknown> => ipcRenderer.invoke('governance:clear'),
+  },
   graph: {
     query: (): Promise<unknown> => ipcRenderer.invoke('graph:query'),
     symbols: (filePath: string): Promise<unknown> => ipcRenderer.invoke('graph:symbols', { filePath }),
@@ -63,6 +77,41 @@ const bridge = {
   system: {
     openPath: (p: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openPath', { path: p }),
     openExternal: (url: string): Promise<{ opened: boolean }> => ipcRenderer.invoke('system:openExternal', { url }),
+  },
+  projects: {
+    list: (): Promise<unknown> => ipcRenderer.invoke('projects:list'),
+    touch: (req: unknown): Promise<unknown> => ipcRenderer.invoke('projects:touch', req),
+    update: (req: unknown): Promise<unknown> => ipcRenderer.invoke('projects:update', req),
+    clear: (): Promise<unknown> => ipcRenderer.invoke('projects:clear'),
+  },
+  sample: {
+    prepare: (): Promise<unknown> => ipcRenderer.invoke('sample:prepare'),
+    reset: (): Promise<unknown> => ipcRenderer.invoke('sample:reset'),
+  },
+  guide: {
+    state: (): Promise<unknown> => ipcRenderer.invoke('guide:state'),
+    set: (req: unknown): Promise<unknown> => ipcRenderer.invoke('guide:set', req),
+  },
+  diag: {
+    export: (): Promise<unknown> => ipcRenderer.invoke('diag:export'),
+    queryLogs: (): Promise<unknown> => ipcRenderer.invoke('diag:queryLogs'),
+  },
+  log: {
+    fromRenderer: (req: unknown): Promise<unknown> => ipcRenderer.invoke('log:fromRenderer', req),
+    setLevel: (req: unknown): Promise<unknown> => ipcRenderer.invoke('log:setLevel', req),
+  },
+  update: {
+    check: (): Promise<unknown> => ipcRenderer.invoke('update:check'),
+    config: (req: unknown): Promise<unknown> => ipcRenderer.invoke('update:config', req),
+  },
+  privacy: {
+    info: (): Promise<unknown> => ipcRenderer.invoke('privacy:info'),
+    netCheck: (): Promise<unknown> => ipcRenderer.invoke('privacy:netCheck'),
+    wipe: (req: unknown): Promise<unknown> => ipcRenderer.invoke('privacy:wipe', req),
+  },
+  perf: {
+    get: (): Promise<unknown> => ipcRenderer.invoke('perf:mode:get'),
+    set: (req: unknown): Promise<unknown> => ipcRenderer.invoke('perf:mode:set', req),
   },
 }
 

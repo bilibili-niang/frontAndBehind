@@ -8,7 +8,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import type { AnalyzeManager } from './analyzer'
 
-const ISSUE_TYPES = ['unreferenced-file', 'unreferenced-export'] as const
+const ISSUE_TYPES = ['unreferenced-file', 'unreferenced-export', 'cycle', 'clone-pair', 'unused-dep', 'missing-dep'] as const
 
 const IssuesQuerySchema = z.object({
   type: z.enum(ISSUE_TYPES),
@@ -78,6 +78,10 @@ export function registerQueryIpc(deps: {
           }
         >
         edges: { from: string; to: string; kind: string }[]
+        cycles?: { id: string; path: string[]; suggestedBreakAt: string; length: number }[]
+        cycleEdges?: string[]
+        clones?: { id: string; a: { filePath: string; startLine: number; endLine: number }; b: { filePath: string; startLine: number; endLine: number }; lines: number; similarity: number; tokens: number }[]
+        deps?: { unused: unknown[]; missing: unknown[]; appliedRules: string[] }
       }
       issues: { id: string; kind: string; level: string; reason: string; name: string; filePath: string; position?: { line: number; character: number }; refCount: number; dynamicRefCount: number; dynamicRefs: unknown[] }[]
     } | null
@@ -101,11 +105,41 @@ export function registerQueryIpc(deps: {
     return { indexVersion: result.index.version, stale: false, categories }
   })
 
-  // ---------- issues:query（D2 明细分页，B3 §6/D2 §6） ----------
+  // ---------- issues:query（D2 明细分页，B3 §6/D2 §6；cycle/clone/dep 归一化为 IssueItem 形状） ----------
   ipcMain.handle('issues:query', (_e, raw: unknown) => {
     const req = IssuesQuerySchema.parse(raw)
     const result = requireResult()
-    let list = result.issues.filter((i) => i.kind === req.type)
+    const index = result.index as {
+      cycles?: { id: string; path: string[]; suggestedBreakAt: string; length: number }[]
+      clones?: { id: string; a: { filePath: string; startLine: number; endLine: number }; b: { filePath: string; startLine: number; endLine: number }; lines: number; similarity: number; tokens: number }[]
+      deps?: { unused: { id: string; name: string; version?: string; section: string }[]; missing: { id: string; name: string; section: string; refs: { filePath: string }[] }[] }
+    }
+    let list: { id: string; kind: string; level: string; reason: string; name: string; filePath: string; refCount: number; dynamicRefCount: number; dynamicRefs: unknown[]; path?: string[]; suggestedBreakAt?: string; pair?: unknown }[] = [...result.issues]
+    // B4/B5/B6 三类归一化（issues 统一出口，D2 表格零特判）
+    if (req.type === 'cycle') {
+      list = (index.cycles ?? []).map((c) => ({
+        id: c.id, kind: 'cycle', level: 'confirmed', name: `${c.length} 节点环`, filePath: c.suggestedBreakAt,
+        reason: `${c.path.join(' → ')}（建议先解 ${c.suggestedBreakAt}）`, refCount: c.length, dynamicRefCount: 0, dynamicRefs: [],
+        path: c.path, suggestedBreakAt: c.suggestedBreakAt,
+      }))
+    } else if (req.type === 'clone-pair') {
+      list = (index.clones ?? []).map((c) => ({
+        id: c.id, kind: 'clone-pair', level: 'suspect', name: `${c.a.filePath.split('/').pop()} ↔ ${c.b.filePath.split('/').pop()}`,
+        filePath: c.a.filePath, reason: `${c.lines} 行相似度 ${Math.round(c.similarity * 100)}%（${c.a.startLine}~${c.a.endLine} ↔ ${c.b.startLine}~${c.b.endLine}）`,
+        refCount: 0, dynamicRefCount: 0, dynamicRefs: [], pair: c,
+      }))
+    } else if (req.type === 'unused-dep' || req.type === 'missing-dep') {
+      const deps = index.deps ?? { unused: [], missing: [] }
+      const rows = (req.type === 'unused-dep' ? deps.unused : deps.missing) as { id: string; name: string; section: string; refs: { filePath: string }[] }[]
+      list = rows.map((d) => ({
+        id: d.id, kind: req.type, level: req.type === 'missing-dep' ? 'suspect' : 'confirmed',
+        name: d.name, filePath: 'package.json',
+        reason: req.type === 'unused-dep'
+          ? `声明于 ${d.section} 但全项目零引用`
+          : `代码引用但未声明于 package.json（${d.refs.length} 处引用）`,
+        refCount: d.refs.length, dynamicRefCount: 0, dynamicRefs: [],
+      }))
+    }
     if (req.level) list = list.filter((i) => i.level === req.level)
     if (req.keyword) {
       const kw = req.keyword.toLowerCase()
@@ -123,10 +157,42 @@ export function registerQueryIpc(deps: {
     }
   })
 
-  // ---------- graph:query（C1 文件级图，kind 合并 + 权重） ----------
+  // ---------- graph:query（C1 文件级图，kind 合并 + 权重；B4 环边标记） ----------
   ipcMain.handle('graph:query', () => {
     const result = requireResult()
-    return buildFileGraph(result.index.files, result.index.edges)
+    const graph = buildFileGraph(result.index.files, result.index.edges)
+    const cycleEdges = (result.index as { cycleEdges?: string[] }).cycleEdges ?? []
+    return { ...graph, cycleEdges }
+  })
+
+  // ---------- cycles:query（B4 §6：环列表 + 环边集合） ----------
+  ipcMain.handle('cycles:query', () => {
+    const result = requireResult()
+    const index = result.index as { cycles?: { id: string; path: string[]; suggestedBreakAt: string; length: number }[]; cycleEdges?: string[] }
+    return { cycles: index.cycles ?? [], cycleEdges: index.cycleEdges ?? [] }
+  })
+
+  // ---------- clones:query（B5 §6：克隆对分页） ----------
+  ipcMain.handle('clones:query', (_e, raw: unknown) => {
+    const req = IssuesQuerySchema.parse({ type: 'clone-pair', ...(raw as Record<string, unknown>) })
+    const result = requireResult()
+    const index = result.index as { clones?: { id: string; a: { filePath: string; startLine: number; endLine: number }; b: { filePath: string; startLine: number; endLine: number }; lines: number; similarity: number; tokens: number }[] }
+    let list = index.clones ?? []
+    if (req.keyword) {
+      const kw = req.keyword.toLowerCase()
+      list = list.filter((c) => c.a.filePath.toLowerCase().includes(kw) || c.b.filePath.toLowerCase().includes(kw))
+    }
+    const total = list.length
+    const start = (req.page - 1) * req.size
+    return { records: list.slice(start, start + req.size), total, page: req.page, size: req.size }
+  })
+
+  // ---------- deps:query（B6 §6：依赖健康两类） ----------
+  ipcMain.handle('deps:query', () => {
+    const result = requireResult()
+    const index = result.index as { deps?: { unused: unknown[]; missing: unknown[]; appliedRules: string[] } }
+    const deps = index.deps ?? { unused: [], missing: [], appliedRules: [] }
+    return deps
   })
 
   // ---------- file:read（D3；F4 白名单 + realpath 越界断言） ----------
