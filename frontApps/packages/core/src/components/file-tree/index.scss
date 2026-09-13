@@ -1,8 +1,8 @@
-.share-file-tree {
+.file-tree {
   min-width: 0;
 }
 
-.share-file-tree__row {
+.file-tree__row {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
@@ -22,21 +22,21 @@
     color var(--default-transition-duration) var(--ease-out);
 }
 
-.share-file-tree__row:hover {
+.file-tree__row:hover {
   background-color: var(--ui-bg-hover);
   color: var(--color-text-base);
 }
 
-.share-file-tree__row:focus-visible {
-  outline: 2px solid var(--share-detail-accent);
+.file-tree__row:focus-visible {
+  outline: 2px solid var(--ice-color-primary);
   outline-offset: -2px;
 }
 
-.share-file-tree__row--leaf {
+.file-tree__row--leaf {
   cursor: default;
 }
 
-.share-file-tree__caret {
+.file-tree__caret {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -46,21 +46,21 @@
   transition: transform var(--default-transition-duration) var(--ease-out);
 }
 
-.share-file-tree__caret--open {
+.file-tree__caret--open {
   transform: rotate(0deg);
 }
 
 // 叶子行不显示箭头，仅保留占位宽度维持名称对齐
-.share-file-tree__caret--leaf {
+.file-tree__caret--leaf {
   visibility: hidden;
 }
 
 // 文件/文件夹图标保持中性灰，accent 只留给状态与主操作，避免满屏红噪
-.share-file-tree__row > .ice-icon {
+.file-tree__row > .ice-icon {
   color: var(--color-text-tertiary);
 }
 
-.share-file-tree__name {
+.file-tree__name {
   min-width: 0;
   overflow: hidden;
   color: var(--color-text-base);
@@ -70,20 +70,20 @@
   white-space: nowrap;
 }
 
-.share-file-tree__count {
+.file-tree__count {
   color: var(--color-text-tertiary);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   white-space: nowrap;
 }
 
-.share-file-tree__children {
+.file-tree__children {
   border-left: 1px dashed var(--color-border-base);
   margin-left: calc(var(--spacing) * 5);
-  animation: share-file-tree-expand 200ms var(--ease-out) both;
+  animation: file-tree-expand 200ms var(--ease-out) both;
 }
 
-@keyframes share-file-tree-expand {
+@keyframes file-tree-expand {
   from {
     opacity: 0;
     transform: translateY(calc(var(--spacing) * -1));
@@ -96,22 +96,22 @@
 }
 
 @media (max-width: 640px) {
-  .share-file-tree__row {
+  .file-tree__row {
     padding-right: var(--ice-spacing-sm);
     padding-left: var(--ice-spacing-sm);
   }
 }
 
 @media (max-width: 540px) {
-  .share-file-tree__children {
+  .file-tree__children {
     margin-left: var(--ice-spacing-md);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .share-file-tree__row,
-  .share-file-tree__caret,
-  .share-file-tree__children {
+  .file-tree__row,
+  .file-tree__caret,
+  .file-tree__children {
     animation: none;
     transition: none;
   }

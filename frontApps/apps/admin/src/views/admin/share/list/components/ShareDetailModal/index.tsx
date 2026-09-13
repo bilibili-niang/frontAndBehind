@@ -10,8 +10,8 @@
 import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, nextTick, onMounted, onUnmounted, ref, watch, type PropType } from 'vue'
 import { Button } from '@pkg/ui'
+import { FileTree, type FileTreeNode } from '@pkg/core'
 import { tmdbImageUrl } from '@pkg/utils'
-import type { FileTreeNode } from '@/api/share'
 import {
   LINK_STATUS,
   SHARE_STATUS,
@@ -183,26 +183,6 @@ export default defineComponent({
       </Button>
     )
 
-    const renderTreeNodes = (node: FileTreeNode) => (
-      <div class="share-detail-tree-node">
-        <div class="share-detail-tree-row">
-          <span class={{ 'share-detail-tree-name': true, 'share-detail-tree-name-dir': node.type === 'dir' }}>
-            {node.name}
-          </span>
-          {node.type === 'file' && node.size != null && (
-            <span class="share-detail-tree-size">{formatSize(node.size)}</span>
-          )}
-        </div>
-        {node.children && node.children.length > 0 && (
-          <div class="share-detail-tree-children">
-            {node.children.map((child, i) => (
-              <div key={i}>{renderTreeNodes(child)}</div>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-
     return () => {
       const rating = formatRating(tmdb?.voteAverage)
       const fileCount = Number(fileTree?.fileCount)
@@ -318,7 +298,7 @@ export default defineComponent({
                 <span class="share-detail-section-title-meta">{treeStats}</span>
               </h4>
               {treeExpanded.value ? (
-                <div class="share-detail-tree">{renderTreeNodes(treeRoot)}</div>
+                <div class="share-detail-tree"><FileTree node={treeRoot} /></div>
               ) : null}
               {renderToggle(treeExpanded.value, treeExpanded.value ? '收起资源树' : '展开资源树', () => (treeExpanded.value = !treeExpanded.value))}
             </section>
