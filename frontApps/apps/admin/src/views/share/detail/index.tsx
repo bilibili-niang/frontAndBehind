@@ -254,28 +254,6 @@ export default defineComponent({
                           <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
                         </div>
                       )}
-                      {share.searchQuery && (
-                        <div class="share-detail__archive-item share-detail__archive-item--wide">
-                          <dt>检索词</dt>
-                          <dd>{share.searchQuery}</dd>
-                        </div>
-                      )}
-                      {share.source && (
-                        <div class="share-detail__archive-item share-detail__archive-item--wide">
-                          <dt>来源</dt>
-                          <dd>
-                            {share.source === "search_text"
-                              ? "搜索结果文本"
-                              : "搜索结果链接"}
-                          </dd>
-                        </div>
-                      )}
-                      {share.linkCheckReason && (
-                        <div class="share-detail__archive-item share-detail__archive-item--wide">
-                          <dt>检测说明</dt>
-                          <dd>{share.linkCheckReason}</dd>
-                        </div>
-                      )}
                     </dl>
                   </section>
                 </section>
