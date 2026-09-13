@@ -23,11 +23,6 @@ export const routeMeta: RouteMeta = {
   purePage: true,
 };
 
-interface FileTreeHandle {
-  expandAll: () => void;
-  collapseAll: () => void;
-}
-
 export default defineComponent({
   name: "ShareDetail",
   setup() {
@@ -38,7 +33,6 @@ export default defineComponent({
     const shareId = computed(() => route.params.id as string);
     const loading = ref(true);
     const notFound = ref(false);
-    const treeRef = ref<FileTreeHandle | null>(null);
     const detail = computed(() => store.detail);
 
     const loadDetail = async () => {
@@ -293,24 +287,6 @@ export default defineComponent({
               <section class="share-detail__tree-card">
                 <div class="share-detail__section-heading">
                   <span>资源文件树</span>
-                  {hasTree && (
-                    <div class="share-detail__tree-toolbar">
-                      <button
-                        type="button"
-                        class="share-detail__tree-tool"
-                        onClick={() => treeRef.value?.expandAll()}
-                      >
-                        展开全部
-                      </button>
-                      <button
-                        type="button"
-                        class="share-detail__tree-tool"
-                        onClick={() => treeRef.value?.collapseAll()}
-                      >
-                        收起全部
-                      </button>
-                    </div>
-                  )}
                 </div>
                 {hasTree ? (
                   <>
@@ -325,7 +301,7 @@ export default defineComponent({
                       </p>
                     )}
                     <div class="share-detail__tree-scroll">
-                      <FileTree ref={treeRef} node={tree!} />
+                      <FileTree node={tree!} />
                     </div>
                   </>
                 ) : (

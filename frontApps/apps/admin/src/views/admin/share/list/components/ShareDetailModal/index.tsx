@@ -80,8 +80,6 @@ export default defineComponent({
   setup(props) {
     const overviewExpanded = ref(false)
     const moreExpanded = ref(false)
-    // 资源树默认展开直接可见（长树可手动收起）
-    const treeExpanded = ref(true)
     /** 就近反馈：刚复制完成的字段 key，短暂高亮后复原 */
     const copiedKey = ref('')
     const copiedOk = ref(true)
@@ -297,10 +295,7 @@ export default defineComponent({
                 <span class="share-detail-section-title-text">资源树</span>
                 <span class="share-detail-section-title-meta">{treeStats}</span>
               </h4>
-              {treeExpanded.value ? (
-                <div class="share-detail-tree"><FileTree node={treeRoot} /></div>
-              ) : null}
-              {renderToggle(treeExpanded.value, treeExpanded.value ? '收起资源树' : '展开资源树', () => (treeExpanded.value = !treeExpanded.value))}
+              <div class="share-detail-tree"><FileTree node={treeRoot} /></div>
             </section>
           )}
 
