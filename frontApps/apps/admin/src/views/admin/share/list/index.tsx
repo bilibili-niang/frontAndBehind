@@ -42,6 +42,7 @@ import {
   LINK_STATUS_TAG_OPTIONS,
   SOURCE_TYPE_TAG_OPTIONS
 } from '@/constants/share'
+import { SHARE_MODAL_WIDTH } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
 import TmdbManualMatchModal from './components/TmdbManualMatchModal'
 import './index.scss'
@@ -127,7 +128,7 @@ export default defineComponent({
         let modal: { close?: () => void } | null = null
         modal = useModal({
           title: '资源详情',
-          width: 920,
+          width: SHARE_MODAL_WIDTH.DETAIL,
           rootClassName: 'admin-share-detail-modal',
           content: () => <ShareDetailModal detail={detail} />,
           actions: () => (
@@ -217,7 +218,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: `批量${actionLabel}`,
-        width: 420,
+        width: SHARE_MODAL_WIDTH.CONFIRM,
         content: () => (
           <div class="admin-share-enrich-confirm">
             将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
@@ -267,7 +268,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '手动匹配影视信息',
-        width: 760,
+        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
         content: () => (
           <TmdbManualMatchModal
@@ -303,7 +304,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '批量匹配 TMDB',
-        width: 420,
+        width: SHARE_MODAL_WIDTH.CONFIRM,
         content: () => (
           <div class="admin-share-enrich-confirm">
             将对选中的 <b>{ids.length}</b> 条资源重新执行：
@@ -364,7 +365,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '找回提取码',
-        width: 460,
+        width: SHARE_MODAL_WIDTH.CONFIRM,
         content: () => (
           <div class="admin-share-enrich-confirm">
             将对选中的 <b>{ids.length}</b> 条资源逐条执行：诊断是否缺码 → 反搜第三方收录页配对提取码 →
