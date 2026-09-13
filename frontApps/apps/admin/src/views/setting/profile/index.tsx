@@ -137,8 +137,8 @@ export default defineComponent({
     }
 
     // 渲染
-    return () => (
-      <div class="account-profile-page">
+  return () => (
+    <div class="account-profile-page account-profile">
         {pageLoading.value ? (
           <div class="account-profile__loading"><Spin /></div>
         ) : (
