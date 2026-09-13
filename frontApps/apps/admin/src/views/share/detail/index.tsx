@@ -226,9 +226,6 @@ export default defineComponent({
 
                 <section class="share-detail__info-card">
                   <section class="share-detail__info-section">
-                    <div class="share-detail__section-heading">
-                      <span>影片信息</span>
-                    </div>
                     <MediaMetaCard tmdbMeta={share.tmdbMeta} />
                   </section>
 
