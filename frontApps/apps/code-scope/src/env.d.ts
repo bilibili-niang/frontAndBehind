@@ -59,6 +59,39 @@ interface GraphQueryPayload {
   edges: { source: string; target: string; weight: number }[]
 }
 
+interface SymbolRefPayload {
+  id: string
+  name: string
+  kind: string
+  isExported: boolean
+  filePath: string
+  line: number
+  level: 0 | 1 | 2
+  reachability: string
+}
+
+interface SymbolsQueryPayload {
+  symbols: {
+    id: string
+    name: string
+    kind: string
+    isExported: boolean
+    refCount: number
+    dynamicRefCount: number
+    inDegree: number
+    outDegree: number
+    line: number
+    reachability: string
+  }[]
+}
+
+interface NeighborhoodPayload {
+  center: SymbolRefPayload | null
+  nodes: SymbolRefPayload[]
+  edges: { source: string; target: string; kind: string }[]
+  truncated: boolean
+}
+
 interface CodeScopeBridge {
   project: {
     selectDirectory(): Promise<{ opened: boolean; path?: string }>
@@ -87,12 +120,24 @@ interface CodeScopeBridge {
   }
   graph: {
     query(): Promise<GraphQueryPayload>
+    symbols(filePath: string): Promise<SymbolsQueryPayload>
+    neighborhood(req: { symbolId: string; direction: 'refs' | 'refBy'; depth: 1 | 2 }): Promise<NeighborhoodPayload>
   }
   file: {
     read(req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }>
   }
   refs: {
     query(targetId: string): Promise<{ records: { from: string; to: string; kind: string; fromFile: string }[] }>
+  }
+  exportReport: {
+    run(req: {
+      format: 'markdown' | 'json' | 'csv'
+      scope: 'current' | 'all'
+      type: 'unreferenced-file' | 'unreferenced-export'
+      level?: 'confirmed' | 'suspect'
+      keyword?: string
+      dirPath?: string
+    }): Promise<{ saved: boolean; filePath?: string; count?: number }>
   }
   index: {
     info(projectPath?: string): Promise<unknown>
