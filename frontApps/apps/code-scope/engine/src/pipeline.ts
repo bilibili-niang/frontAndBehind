@@ -2,7 +2,7 @@
  * 引擎流水线：A2 扫描 → B1 提取 → B2 解析 → B3 判定 → A3 落盘（五阶段）。
  * 引擎唯一对外入口（CLI 与 worker 共用），不知道 Electron 的存在。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { ts } from 'ts-morph'
 import { readFile, stat, mkdir, writeFile, rename } from 'node:fs/promises'
 import * as path from 'node:path'
@@ -155,6 +155,24 @@ class ProgressReporter {
 const hashContent = (content: string) =>
   createHash('sha256').update(content).digest('hex').slice(0, 16)
 
+/** A3 增量：读取旧索引中的提取产物缓存（结构无效/版本不匹配返回空 Map，走全量） */
+async function loadPreviousExtracts(projectRoot: string, enabled: boolean): Promise<Map<string, ExtractResult>> {
+  const empty = new Map<string, ExtractResult>()
+  if (!enabled) return empty
+  try {
+    const file = path.join(projectRoot, '.codescope', 'index.json')
+    if (!existsSync(file)) return empty
+    const raw = JSON.parse(await readFile(file, 'utf8')) as {
+      version?: string
+      extracts?: Record<string, ExtractResult>
+    }
+    if (raw.version !== INDEX_VERSION || !raw.extracts || typeof raw.extracts !== 'object') return empty
+    return new Map(Object.entries(raw.extracts))
+  } catch {
+    return empty
+  }
+}
+
 export async function analyze(projectRoot: string, options: AnalyzeOptions = {}): Promise<AnalyzeResult> {
   const emit = options.onProgress
   const report = (stage: AnalyzeStage, total: number, file?: string) => emit?.({ stage, current: 0, total, file })
@@ -180,12 +198,38 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
   const skippedByMode: string[] = []
   report('parse', scan.files.length)
 
-  // ---- parse + symbols（B1 提取） ----
+  // ---- parse + symbols（B1 提取；A3 增量：hash 与旧索引一致 → 复用提取产物免解析） ----
+  const previousExtracts = await loadPreviousExtracts(projectRoot, options.persist !== false)
   const contents = new Map<string, string>()
   const extracts = new Map<string, ExtractResult>()
   let parseErrors = 0
+  let reusedFromCache = 0
   const reporter = new ProgressReporter(emit)
   for (const file of scan.files) {
+    const cached = previousExtracts.get(file.path)
+    // A3 增量：先以 size 粗筛（不一致必变），命中后读内容 hash 精确比对
+    if (cached && !cached.parseError && file.sizeBytes >= 0) {
+      try {
+        const abs = path.join(projectRoot, file.path)
+        const info = await stat(abs)
+        if (info.size > 1024 * 1024) {
+          extracts.set(file.path, { filePath: file.path, hash: 'skipped-large', symbols: [], parseError: 'file too large' })
+          parseErrors += 1
+          continue
+        }
+        const content = await readFile(abs, 'utf8')
+        if (hashContent(content) === cached.hash) {
+          extracts.set(file.path, cached)
+          reusedFromCache += 1
+          continue
+        }
+        contents.set(file.path, content)
+      } catch {
+        parseErrors += 1
+        continue
+      }
+      continue
+    }
     reporter.tick('parse', scan.files.length, file.path)
     try {
       const abs = path.join(projectRoot, file.path)
@@ -202,11 +246,13 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     }
   }
   for (const file of scan.files) {
+    if (extracts.has(file.path)) continue // 缓存命中跳过
     const content = contents.get(file.path)
     if (content === undefined) continue
     reporter.tick('symbols', scan.files.length, file.path)
     extracts.set(file.path, extractFromContent(file.path, content))
   }
+  void reusedFromCache
 
   // ---- references（B2 建边） ----
   report('references', extracts.size)
@@ -305,6 +351,7 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     cycleEdges: [...cycleEdges],
     clones: cloneResult.pairs,
     deps: depHealth,
+    extracts: Object.fromEntries(extracts),
   }
 
   const stats: AnalyzeStats & { mode?: number; skippedByMode?: string[] } = {
