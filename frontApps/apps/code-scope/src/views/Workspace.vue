@@ -1,18 +1,22 @@
 <script setup lang="ts">
 /**
- * P2 三栏工作台骨架（E1 §2/§4）：
- * 顶部工具栏 48 + 左栏 260（可折叠）+ 中部 flex + 右栏 360（阶段 3 接详情）+ 状态栏 28。
- * 四态矩阵按 E1 §5；中部清单/图内容自阶段 3 填充（本阶段为统计占位 + 扫描遮罩）。
+ * P2 三栏工作台（E1 §2/§4 骨架）+ 阶段 3 装配：
+ * 顶部工具栏 48 + 左栏 260 + 中部 flex（依赖图 C1 / 清单 D1↔D2）+ 右栏 360（D3 详情）+ 状态栏 28。
+ * 四态矩阵按 E1 §5；视图状态为渲染层内存态（F5 viewState 持久化归阶段 4）。
  */
 import { computed, ref } from 'vue'
 import { useProjectStore } from '../stores/project'
+import IssuesOverview from '../components/IssuesOverview.vue'
+import IssuesTable from '../components/IssuesTable.vue'
+import DependencyGraph from '../components/DependencyGraph.vue'
+import FileDetailPanel from '../components/FileDetailPanel.vue'
 
 const store = useProjectStore()
-// E1 §4.2/§4.3：折叠与视图切换自阶段 3 接入交互，当前先声明状态占位
-const leftCollapsed = ref(false)
-void leftCollapsed.value
-const activeView = ref<'list' | 'graph'>('list')
-void activeView.value
+const activeView = ref<'graph' | 'list'>('list')
+const listMode = ref<'overview' | 'table'>('overview')
+const activeType = ref<string | null>(null)
+const selectedIssue = ref<IssueItemPayload | null>(null)
+const overviewRef = ref<InstanceType<typeof IssuesOverview> | null>(null)
 
 const stageLabel = computed(() => {
   const stage = store.progress?.stage
@@ -29,6 +33,23 @@ const stageLabel = computed(() => {
 function closeProject(): void {
   store.closeProject()
 }
+
+function openType(type: string): void {
+  activeType.value = type
+  listMode.value = 'table'
+}
+
+function selectIssue(issue: IssueItemPayload): void {
+  selectedIssue.value = issue
+}
+
+async function rescanAndRefresh(): Promise<void> {
+  await store.startScan()
+  listMode.value = 'overview'
+  activeType.value = null
+  selectedIssue.value = null
+  overviewRef.value?.refresh()
+}
 </script>
 
 <template>
@@ -42,18 +63,44 @@ function closeProject(): void {
       >
         取消
       </button>
-      <button v-else class="ws-btn ws-btn--primary" @click="store.startScan()">
+      <button v-else class="ws-btn ws-btn--primary" @click="rescanAndRefresh">
         {{ store.stats ? '重新扫描' : '开始扫描' }}
       </button>
+      <div
+        class="ws-seg"
+        :class="{ 'ws-seg--disabled': store.phase === 'scanning' }"
+        role="tablist"
+      >
+        <button
+          class="ws-seg__item"
+          :class="{ 'ws-seg__item--active': activeView === 'graph' }"
+          :disabled="store.phase === 'scanning'"
+          @click="activeView = 'graph'"
+        >
+          依赖图
+        </button>
+        <button
+          class="ws-seg__item"
+          :class="{ 'ws-seg__item--active': activeView === 'list' }"
+          :disabled="store.phase === 'scanning'"
+          @click="activeView = 'list'"
+        >
+          清单
+        </button>
+      </div>
       <span class="workspace__spacer" />
-      <span class="ws-hint">阶段 2 骨架 · 图与清单视图自阶段 3 接入</span>
     </header>
 
     <div class="workspace__body">
       <aside class="workspace__left">
         <p class="ws-section-title">文件</p>
-        <p v-if="store.stats" class="ws-metric">{{ store.stats.files }} 文件</p>
+        <p v-if="store.stats" class="ws-metric">{{ store.stats.files }}</p>
         <p v-else class="ws-muted">扫描后展示</p>
+        <template v-if="store.stats">
+          <p class="ws-section-title workspace__left-gap">问题</p>
+          <p class="ws-line">未引用文件 {{ store.stats.issues.unreferencedFile }}</p>
+          <p class="ws-line">未引用导出 {{ store.stats.issues.unreferencedExport }}</p>
+        </template>
       </aside>
 
       <main class="workspace__center">
@@ -66,15 +113,22 @@ function closeProject(): void {
             <p class="ws-muted">{{ store.progress?.file }}</p>
           </div>
         </template>
-        <template v-else-if="store.stats">
-          <div class="ws-summary">
-            <p>{{ store.stats.files }} 文件 · {{ store.stats.symbols }} 符号 · {{ store.stats.edges }} 边</p>
-            <p>
-              未引用文件 <strong>{{ store.stats.issues.unreferencedFile }}</strong>
-              · 未引用导出 <strong>{{ store.stats.issues.unreferencedExport }}</strong>
-            </p>
-            <p class="ws-muted">图形化视图与清单明细自阶段 3 接入</p>
-          </div>
+        <template v-else-if="store.stats && activeView === 'graph'">
+          <DependencyGraph />
+        </template>
+        <template v-else-if="store.stats && activeView === 'list'">
+          <IssuesOverview
+            v-if="listMode === 'overview'"
+            ref="overviewRef"
+            @open="openType"
+          />
+          <IssuesTable
+            v-else
+            :type="activeType ?? ''"
+            :project-root="store.projectPath"
+            @select="selectIssue"
+            @back="listMode = 'overview'"
+          />
         </template>
         <template v-else>
           <div class="workspace__scanning">
@@ -84,8 +138,10 @@ function closeProject(): void {
       </main>
 
       <aside class="workspace__right">
-        <p class="ws-section-title">详情</p>
-        <p class="ws-muted">阶段 3 接入</p>
+        <FileDetailPanel
+          :issue="selectedIssue"
+          :project-root="store.projectPath"
+        />
       </aside>
     </div>
 
@@ -118,6 +174,10 @@ function closeProject(): void {
     flex: 1;
   }
 
+  &__left-gap {
+    margin-top: calc(var(--spacing) * 4);
+  }
+
   &__body {
     display: flex;
     flex: 1;
@@ -140,10 +200,11 @@ function closeProject(): void {
   &__center {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  &__scanning,
-  &__center .ws-summary {
+  &__scanning {
     display: grid;
     place-content: center;
     min-height: 60vh;
@@ -177,6 +238,34 @@ function closeProject(): void {
   color: #fff;
 }
 
+.ws-seg {
+  display: flex;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+
+  &--disabled {
+    opacity: 0.5;
+  }
+
+  &__item {
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    &--active {
+      background: var(--ice-color-primary, #4b5bd6);
+      color: #fff;
+    }
+  }
+}
+
 .ws-section-title {
   margin: 0 0 calc(var(--spacing) * 2);
   font-weight: 600;
@@ -186,12 +275,11 @@ function closeProject(): void {
   font-size: 1.5rem;
 }
 
-.ws-muted {
-  color: var(--color-text-tertiary);
+.ws-line {
+  margin: 0 0 calc(var(--spacing) * 1);
 }
 
-.ws-hint {
+.ws-muted {
   color: var(--color-text-tertiary);
-  font-size: var(--text-sm, 0.8125rem);
 }
 </style>

@@ -9,6 +9,7 @@ import * as path from 'node:path'
 import { AnalyzeManager } from './analyzer'
 import { ConfigStore } from './config'
 import { registerDialogHelper, registerIpc } from './ipc'
+import { registerQueryIpc } from './query'
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
 
@@ -106,6 +107,10 @@ if (!app.requestSingleInstanceLock()) {
       configStore,
       analyzer,
       getMainWindow: () => mainWindow,
+    })
+    registerQueryIpc({
+      getAnalyzer: () => analyzer,
+      getProjectRoot: () => analyzer.lastProjectRoot,
     })
     registerDialogHelper(() => mainWindow)
 

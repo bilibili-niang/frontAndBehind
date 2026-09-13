@@ -17,6 +17,7 @@
     "codeScope:cli": "tsx engine/src/cli.ts"
   },
   "dependencies": {
+    "@antv/g6": "^5.1.1",
     "@pkg/styles": "workspace:*",
     "@pkg/ui": "workspace:*",
     "@vue/compiler-sfc": "3.5.39",
