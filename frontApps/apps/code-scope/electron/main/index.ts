@@ -8,6 +8,7 @@ import { app, BrowserWindow } from 'electron'
 import * as path from 'node:path'
 import { AnalyzeManager } from './analyzer'
 import { ConfigStore } from './config'
+import { registerExportIpc } from './export'
 import { registerDialogHelper, registerIpc } from './ipc'
 import { registerQueryIpc } from './query'
 
@@ -112,6 +113,7 @@ if (!app.requestSingleInstanceLock()) {
       getAnalyzer: () => analyzer,
       getProjectRoot: () => analyzer.lastProjectRoot,
     })
+    registerExportIpc({ getAnalyzer: () => analyzer })
     registerDialogHelper(() => mainWindow)
 
     createWindow()

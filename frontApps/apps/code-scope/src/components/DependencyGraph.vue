@@ -3,9 +3,12 @@
  * C1 文件级依赖图（G6 v5 力导向）+ C4 未引用着色。
  * 节点 = 文件（不可达→error 色 / 动态疑似→warning 色 / 可达→默认色）；
  * 边 = 引用（权重合并）。工具条：放大/缩小/适配。
+ * C2 下钻：双击文件节点 emit drill 文件路径，父级切符号图。
  */
 import { Graph } from '@antv/g6'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+const emit = defineEmits<{ (e: 'drillSymbol', filePath: string): void }>()
 
 const container = ref<HTMLDivElement | null>(null)
 let graph: Graph | null = null
@@ -65,6 +68,12 @@ onMounted(async () => {
     behaviors: ['zoom-canvas', 'drag-canvas', 'drag-element', 'hover-activate'],
     autoFit: 'view',
   })
+  // C2 下钻入口：双击文件节点切符号图（C1 §4.2）
+  graph.on('node:dblclick', (evt: unknown) => {
+    const id = (evt as { target?: { id?: string } }).target?.id
+    if (!id) return
+    emit('drillSymbol', id)
+  })
 
   await graph.render()
 })
@@ -97,6 +106,7 @@ async function zoomOut(): Promise<void> {
       <span><i style="background: #d4380d" /> 确定零引用</span>
       <span><i style="background: #d48806" /> 疑似未使用</span>
       <span><i style="background: #5b6b8c" /> 正常引用</span>
+      <span class="dep-graph__hint">双击文件节点下钻符号图</span>
     </div>
   </div>
 </template>
@@ -152,6 +162,11 @@ async function zoomOut(): Promise<void> {
       height: 10px;
       border-radius: 2px;
     }
+  }
+
+  &__hint {
+    margin-top: calc(var(--spacing) * 1);
+    color: var(--color-text-tertiary);
   }
 }
 </style>
