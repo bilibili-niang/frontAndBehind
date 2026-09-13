@@ -29,7 +29,7 @@ import {
   adminTmdbEnrichByIds,
   type ShareItem
 } from '@/api/share'
-import { SHARE_STATUS, LINK_STATUS, PASSCODE_RECOVERY_PLATFORMS } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, PASSCODE_RECOVERY_PLATFORMS, SHARE_MODAL_WIDTH } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
 import './index.scss'
@@ -215,7 +215,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null
       modal = useModal({
         title: '手动匹配影视信息',
-        width: 760,
+        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
         content: () => (
           <TmdbManualMatchModal

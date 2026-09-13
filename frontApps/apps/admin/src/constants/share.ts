@@ -1,5 +1,17 @@
 import type { StatusTagConfig } from './types'
 
+/**
+ * 分享域弹窗宽度常量（useModal width 引用，避免字面量散落各处）
+ */
+export const SHARE_MODAL_WIDTH = {
+  /** 资源详情（海报 + 信息 + 资源树） */
+  DETAIL: 920,
+  /** 手动匹配影视信息（TMDB 结果列表 + 自定义表单） */
+  TMDB_MANUAL_MATCH: 860,
+  /** 下架等单一确认类小弹窗 */
+  CONFIRM: 420
+} as const
+
 /** TMDB 元数据来源标签（与后端 TmdbMetaSource 四值一一对应；审查报告前端 B1 单一来源） */
 export const TMDB_SOURCE_LABEL: Record<string, string> = {
   tmdb: 'TMDB',
