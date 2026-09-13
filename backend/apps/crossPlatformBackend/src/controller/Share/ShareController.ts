@@ -371,20 +371,28 @@ class ShareController {
   }
 
 
-  /** 后台单条立即富化（同步强制重查） */
+  /** 后台单条立即刮削（同步强制重查；source=tmdb 走原精细匹配，anilist/bangumi 走来源搜索取首条） */
   @routeConfig({
     method: 'post',
-    path: '/admin/share/tmdb-enrich/:id',
-    summary: '后台单条 TMDB 立即富化（同步强制重查，返回富化后的 tmdbMeta）',
+    path: '/admin/share/meta-enrich/:id',
+    summary: '后台单条立即刮削（source=tmdb|anilist|bangumi，返回刮削后的 tmdbMeta）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
-  async adminTmdbEnrichOne(ctx: Context) {
+  async adminMetaEnrichOne(ctx: Context) {
     try {
-      const meta = await tmdbMetaService.enrichShareNow(ctx.params.id)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '富化完成', data: meta })
+      const source = (ctx.query.source as string) || 'tmdb'
+      const id = ctx.params.id
+      const meta =
+        source === 'tmdb'
+          ? await tmdbMetaService.enrichShareNow(id)
+          : await metaMatchService.autoEnrichBySource(
+              id,
+              source as 'anilist' | 'bangumi'
+            )
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '刮削完成', data: meta })
     } catch (e) {
-      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '富化失败', data: null })
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '刮削失败', data: null })
     }
   }
 
