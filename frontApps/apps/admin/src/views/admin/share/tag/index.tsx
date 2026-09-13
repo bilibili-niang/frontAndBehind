@@ -46,7 +46,7 @@ export default defineComponent({
         await onOk(trimmed);
         modal?.close?.();
       }
-      useModal({
+      modal = useModal({
         title,
         // content 必须是渲染函数：静态 VNode 只求值一次，输入更新 ref 后弹窗内容
         // 不会重渲染，受控 Input 会被旧 value 重置（表现即"无法输入"）
