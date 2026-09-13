@@ -132,6 +132,9 @@ frontApps/apps/file-manager/server/src/data/
 frontApps/apps/file-manager/release/
 frontApps/apps/file-manager/release2/
 
+# code-scope: 扫描索引（引擎生成产物，随时可重建）
+**/.codescope/
+
 # upload 目录（旧路径）
 behind/src/upload/**
 
