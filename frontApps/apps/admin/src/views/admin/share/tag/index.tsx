@@ -8,6 +8,7 @@
 
 import { computed, defineComponent, onMounted, ref } from "vue";
 import { Button, Input, Modal, Table, Tag } from "@pkg/ui";
+import { useModal } from "@pkg/core";
 import {
   createShareTag,
   createShareTagType,
@@ -35,36 +36,40 @@ export default defineComponent({
     const selectedTypeId = ref<string>("");
     const loading = ref(false);
 
-    /** 弹出带输入框的确认框（新增/重命名共用） */
+    /** 弹出带输入框的确认框（新增/重命名共用；走项目 useModal 保证按钮跟随主题色） */
     const promptInput = (title: string, placeholder: string, onOk: (value: string) => Promise<void>) => {
       const value = ref("");
-      Modal.confirm({
+      let modal: { close?: () => void } | null = null
+      const submit = async () => {
+        const trimmed = value.value.trim();
+        if (!trimmed) return;
+        await onOk(trimmed);
+        modal?.close?.();
+      }
+      useModal({
         title,
         // content 必须是渲染函数：静态 VNode 只求值一次，输入更新 ref 后弹窗内容
         // 不会重渲染，受控 Input 会被旧 value 重置（表现即"无法输入"）
         // 注意显式 modelValue/onUpdate:modelValue：TSX 的 v-model={ref} 编译器
         // 会把 Ref 对象整个传入（不解包 .value），Input 收到非字符串导致无法输入
         content: () => (
-          <Input
-            modelValue={value.value}
-            onUpdate:modelValue={(v: string) => (value.value = v)}
-            placeholder={placeholder}
-            maxlength={20}
-            onPressEnter={() => {
-              if (value.value.trim()) onOk(value.value.trim());
-            }}
-          />
+          <div>
+            <Input
+              modelValue={value.value}
+              onUpdate:modelValue={(v: string) => (value.value = v)}
+              placeholder={placeholder}
+              maxlength={20}
+              onPressEnter={() => submit()}
+            />
+            <div class="tag-prompt-actions">
+              <Button onClick={() => modal?.close?.()}>取消</Button>
+              <Button type="primary" onClick={() => submit()}>
+                确定
+              </Button>
+            </div>
+          </div>
         ),
-        okText: "确定",
-        cancelText: "取消",
-        onOk: async () => {
-          const trimmed = value.value.trim();
-          if (!trimmed) {
-            return Promise.reject(new Error("empty"));
-          }
-          await onOk(trimmed);
-        },
-      });
+      })
     };
 
     const loadTypes = async () => {
