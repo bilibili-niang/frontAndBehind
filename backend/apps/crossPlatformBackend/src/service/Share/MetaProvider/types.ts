@@ -15,7 +15,7 @@ export interface MetaSearchResultItem {
   /** 外部平台 ID（TMDB id / Bangumi 条目 id） */
   externalId: number
   source: TmdbMetaSource
-  mediaType: 'movie' | 'tv'
+  mediaType: 'movie' | 'tv' | 'game'
   title: string
   originalTitle: string | null
   releaseDate: string | null
