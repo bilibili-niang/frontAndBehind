@@ -47,7 +47,7 @@ export default defineComponent({
               <RouterView
                 v-slots={{
                   default: ({ Component, route }: any) => (
-                    <Transition name="view-fade" mode="out-in">
+                    <Transition name="view-fade" mode="out-in" duration={{ enter: 200, leave: 250 }}>
                       {/**
                         异步路由组件在加载完成前会渲染 placeholder(非 element 根),
                         外层包一个稳定的 div + :key=route.fullPath,
@@ -120,7 +120,7 @@ export default defineComponent({
                           return h(Component)
                         }
                         return (
-                          <Transition name="view-fade" mode="out-in">
+                          <Transition name="view-fade" mode="out-in" duration={{ enter: 200, leave: 250 }}>
                             {/**
                               异步路由组件在加载完成前会渲染 placeholder(非 element 根),
                               外层包一个稳定的 div + :key=route.fullPath,
