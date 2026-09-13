@@ -40,9 +40,14 @@ export default defineComponent({
       const value = ref("");
       Modal.confirm({
         title,
-        content: (
+        // content 必须是渲染函数：静态 VNode 只求值一次，输入更新 ref 后弹窗内容
+        // 不会重渲染，受控 Input 会被旧 value 重置（表现即"无法输入"）
+        // 注意显式 modelValue/onUpdate:modelValue：TSX 的 v-model={ref} 编译器
+        // 会把 Ref 对象整个传入（不解包 .value），Input 收到非字符串导致无法输入
+        content: () => (
           <Input
-            v-model={[value.value, "value"]}
+            modelValue={value.value}
+            onUpdate:modelValue={(v: string) => (value.value = v)}
             placeholder={placeholder}
             maxlength={20}
             onPressEnter={() => {
