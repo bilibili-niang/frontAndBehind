@@ -8,6 +8,7 @@ import { BusinessError } from '@behind/utils'
 import type { TmdbMetaSource } from '@/schema/share/Share'
 import { anilistProvider } from './anilistProvider'
 import { bangumiProvider } from './bangumiProvider'
+import { gameProvider } from './gameProvider'
 import { tmdbProvider } from './tmdbProvider'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, SearchableMetaSource } from './types'
 
@@ -15,17 +16,18 @@ import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, SearchableMe
 export const providers: Record<SearchableMetaSource, MetaProvider> = {
   tmdb: tmdbProvider,
   anilist: anilistProvider,
-  bangumi: bangumiProvider
+  bangumi: bangumiProvider,
+  game: gameProvider
 }
 
 /** 来源白名单校验（controller 查询参数/请求体用；custom 仅用于自定义绑定接口，不在此列） */
 export const isMetaSource = (value: unknown): value is SearchableMetaSource =>
-  value === 'tmdb' || value === 'anilist' || value === 'bangumi'
+  value === 'tmdb' || value === 'anilist' || value === 'bangumi' || value === 'game'
 
 /** 按来源取 Provider；未传兜底 tmdb（历史调用兼容），非法值抛 400 */
 export function getMetaProvider(source?: string | null): MetaProvider {
   if (source == null || source === '') return providers.tmdb
-  if (!isMetaSource(source)) throw new BusinessError('未知影视元数据来源，必须为 tmdb / anilist / bangumi', 400)
+  if (!isMetaSource(source)) throw new BusinessError('未知影视元数据来源，必须为 tmdb / anilist / bangumi / game', 400)
   return providers[source]
 }
 

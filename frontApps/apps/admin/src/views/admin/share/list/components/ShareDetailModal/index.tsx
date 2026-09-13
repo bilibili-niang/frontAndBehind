@@ -212,7 +212,7 @@ export default defineComponent({
                     <span class="share-detail-rating-number">{rating}</span>
                     <span class="share-detail-rating-max">/ 10</span>
                     <span class="share-detail-rating-meta">
-                      {tmdb?.mediaType === 'tv' ? '剧集' : '电影'}
+                      {tmdb?.mediaType === 'game' ? '游戏' : tmdb?.mediaType === 'tv' ? '剧集' : '电影'}
                       {tmdb?.year ? ` · ${tmdb.year}` : ''}
                     </span>
                   </div>

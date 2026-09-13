@@ -21,6 +21,7 @@ export default defineComponent({
     });
 
     const mediaTypeLabel = computed(() => {
+      if (props.tmdbMeta?.mediaType === "game") return "游戏";
       return props.tmdbMeta?.mediaType === "tv" ? "剧集" : "电影";
     });
 

@@ -12,11 +12,12 @@ export const SHARE_MODAL_WIDTH = {
   CONFIRM: 420
 } as const
 
-/** TMDB 元数据来源标签（与后端 TmdbMetaSource 四值一一对应；审查报告前端 B1 单一来源） */
+/** 元数据来源标签（与后端 TmdbMetaSource 值一一对应；审查报告前端 B1 单一来源） */
 export const TMDB_SOURCE_LABEL: Record<string, string> = {
   tmdb: 'TMDB',
   anilist: 'AniList',
   bangumi: 'Bangumi',
+  game: 'RAWG',
   custom: '自定义',
 }
 
