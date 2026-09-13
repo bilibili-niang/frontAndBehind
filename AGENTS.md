@@ -9,7 +9,7 @@
 
 - 仓库分三块独立工作区：`backend/`、`frontApps/`、`mini-app/`；优先在对应工作区目录执行命令。
 - 每次任务开始先读 `skills/INDEX.md`，再按任务加载对应的 `SKILL.md`。
-- 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm fileManagerBackend:dev`、`pnpm fileManagerFront:dev`。
+- 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm fileManagerBackend:dev`、`pnpm fileManagerFront:dev`、`pnpm codeScope:dev`。
 - 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
 - 样式禁止行内样式；写 `.scss/.css` 前先加载 `style-writing` 和 `css-variable-reference`。
 - 新测试放 `.test/` 目录，不要散落在源码里。
@@ -90,6 +90,7 @@ pnpm adminMini:build:h5      # 小程序 H5 构建
 pnpm adminMini:build:weapp   # 小程序微信端构建
 pnpm fileManagerBackend:dev   # 文件管理后端
 pnpm fileManagerFront:dev     # 文件管理前端
+pnpm codeScope:dev / :build / :typecheck / :test   # CodeScope 代码审查工具（vitest；文档见 codeScope/docs/）
 ```
 
 ### 各工作区内命令（按脚本实际所在层级，2026-09 实测）
@@ -242,7 +243,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 - 业务域：28 个 Controller（Share 域 7 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController，另 PanCrawl / Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
-- 测试现状：`backend/` 全树当前**无任何** `*.test.ts`（历史 `.test/` 目录已随清理提交删除）；新测试按 §9.1 放 `.test/`
+- 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/backend/` 下少量测试）；新测试按 §10.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）
 
@@ -251,7 +252,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **严格分层**：Router → Controller → Service → Repository
 - 禁止在 Router/Controller 写 SQL
 - `services/databaseInit.ts`（原 databaseService.ts 已删除重构）禁止新增业务逻辑
-- 测试现状：老冒烟/测试 npm 键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 移除；实际跑法只有 `tsx --test` / `node --test` 指定真实路径；新测试按 §9.1 放 `.test/`
+- 测试现状：老冒烟/测试 npm 键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 移除；实际跑法只有 `tsx --test` / `node --test` 指定真实路径；新测试按 §10.1 放 `.test/`
 
 ### 8.3 响应契约
 
@@ -289,7 +290,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
-- ⚠️ 现状（2026-08 实测）：backend 各 `.test/` 目录已全部删除，全仓仅 3 个测试文件散落在 `frontApps/apps/file-manager/src/` 源码内（历史遗留，待迁移）；新测试一律按上述规范新建 `.test/`
+- ⚠️ 现状（2026-09-14 实测）：`.test/` 体系已恢复使用——`backend/.test/crossPlatformBackend/unit/`、根 `.test/backend/` 与 `.test/frontApps/` 各有少量测试；`frontApps/apps/file-manager/src/` 内仍有 3 个历史散落测试（待迁移）；新测试一律按上述规范新建 `.test/`
 
 ### 10.2 调试输出
 
@@ -360,6 +361,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - `rust/`：Rust 子项目（Cargo，含 `src/`），与 Node 工作区完全独立，勿混用 pnpm 命令
 - `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
+- `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
 - `example/` 目录为示例/参考项目，**不可修改**
