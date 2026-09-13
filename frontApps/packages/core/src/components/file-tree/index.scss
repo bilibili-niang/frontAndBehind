@@ -18,8 +18,8 @@
   font: inherit;
   text-align: left;
   transition:
-    background-color var(--default-transition-duration) var(--ease-out),
-    color var(--default-transition-duration) var(--ease-out);
+    background-color 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .file-tree__row:hover {
@@ -43,7 +43,7 @@
   width: calc(var(--spacing) * 4);
   color: var(--color-text-tertiary);
   transform: rotate(-90deg);
-  transition: transform var(--default-transition-duration) var(--ease-out);
+  transition: transform 200ms ease-out;
 }
 
 .file-tree__caret--open {
@@ -78,12 +78,13 @@
 }
 
 // 展开/收起高度过渡：grid 0fr→1fr 技巧（内容包一层 min-height:0 的内格，height 可平滑动画）
+// 注意：缓动直接写字面量 —— --ease-out 在宿主应用未定义（解析失败会让整条 transition 无效）
 .file-tree__children-wrap {
   display: grid;
   grid-template-rows: 0fr;
   margin-left: calc(var(--spacing) * 5);
   border-left: 1px dashed transparent;
-  transition: grid-template-rows 220ms var(--ease-out);
+  transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .file-tree__children-wrap--open {
@@ -96,7 +97,7 @@
   overflow: hidden;
   border-left: 1px dashed var(--color-border-base);
   opacity: 0;
-  transition: opacity 180ms var(--ease-out);
+  transition: opacity 180ms ease-out;
 }
 
 .file-tree__children-wrap--open .file-tree__children {
