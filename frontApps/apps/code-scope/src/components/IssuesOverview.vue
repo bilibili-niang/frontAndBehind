@@ -9,6 +9,10 @@ const emit = defineEmits<{ (e: 'open', type: string): void }>()
 const CATEGORY_META: Record<string, { name: string; desc: string }> = {
   'unreferenced-file': { name: '未引用文件', desc: '入口可达性分析判定不可达的文件' },
   'unreferenced-export': { name: '未引用导出', desc: '导出后全项目零引用的符号' },
+  'cycle': { name: '循环依赖', desc: '互相引用形成的环，建议按破环点解环' },
+  'clone-pair': { name: '重复代码', desc: '跨文件高度相似的代码块对' },
+  'unused-dep': { name: '未使用依赖', desc: 'package.json 声明但全项目零引用' },
+  'missing-dep': { name: '缺失依赖', desc: '代码引用但 package.json 未声明' },
 }
 
 const summary = ref<IssuesSummaryPayload | null>(null)
