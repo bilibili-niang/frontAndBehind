@@ -33,7 +33,7 @@ export interface MetaSearchAllResult {
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
 export interface CustomMetaInput {
   title: string
-  mediaType: 'movie' | 'tv'
+  mediaType: 'movie' | 'tv' | 'game'
   originalTitle?: string | null
   year?: number | null
   posterPath?: string | null
@@ -113,7 +113,7 @@ export default class MetaMatchService {
   async manualBind(
     shareId: string,
     externalId: number,
-    mediaType: 'movie' | 'tv',
+    mediaType: 'movie' | 'tv' | 'game',
     source: SearchableMetaSource = 'tmdb'
   ): Promise<TmdbMetaColumn> {
     // 1. 查询来源平台详情（输出已带 source 标记）

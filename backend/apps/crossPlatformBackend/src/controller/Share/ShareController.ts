@@ -487,9 +487,9 @@ class ShareController {
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
-    source: z.enum(['tmdb', 'anilist', 'bangumi']).optional(),
+    source: z.enum(['tmdb', 'anilist', 'bangumi', 'game']).optional(),
     externalId: z.number().int().positive(),
-    mediaType: z.enum(['movie', 'tv'])
+    mediaType: z.enum(['movie', 'tv', 'game'])
   }))
   async adminTmdbManualBind(ctx: Context) {
     try {
