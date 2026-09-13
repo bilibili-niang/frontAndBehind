@@ -193,23 +193,34 @@
   font-weight: 400;
 }
 
-// 资源树：目录行加深、文件行右侧对齐大小
+// 资源树：目录行加深、文件行两端对齐（名称左、大小右）；长树内部滚动不撑开弹窗
 .share-detail-tree {
   display: flex;
   flex-direction: column;
   gap: var(--ice-spacing-xs);
+  max-height: 320px;
   padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  overflow-y: auto;
   border: 1px dashed var(--color-border-base);
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
   line-height: 1.8;
+  overscroll-behavior: contain;
 }
 
 .share-detail-tree-node {
   min-width: 0;
 }
 
+.share-detail-tree-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ice-spacing-md);
+}
+
 .share-detail-tree-name {
+  min-width: 0;
   color: var(--color-text-base);
   overflow-wrap: anywhere;
 }
@@ -220,7 +231,7 @@
 }
 
 .share-detail-tree-size {
-  margin-left: var(--ice-spacing-sm);
+  flex-shrink: 0;
   color: var(--color-text-tertiary);
   white-space: nowrap;
 }

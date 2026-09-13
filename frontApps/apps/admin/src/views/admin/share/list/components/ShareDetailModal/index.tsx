@@ -185,12 +185,14 @@ export default defineComponent({
 
     const renderTreeNodes = (node: FileTreeNode) => (
       <div class="share-detail-tree-node">
-        <span class={{ 'share-detail-tree-name': true, 'share-detail-tree-name-dir': node.type === 'dir' }}>
-          {node.name}
-        </span>
-        {node.type === 'file' && node.size != null && (
-          <span class="share-detail-tree-size">{formatSize(node.size)}</span>
-        )}
+        <div class="share-detail-tree-row">
+          <span class={{ 'share-detail-tree-name': true, 'share-detail-tree-name-dir': node.type === 'dir' }}>
+            {node.name}
+          </span>
+          {node.type === 'file' && node.size != null && (
+            <span class="share-detail-tree-size">{formatSize(node.size)}</span>
+          )}
+        </div>
         {node.children && node.children.length > 0 && (
           <div class="share-detail-tree-children">
             {node.children.map((child, i) => (
