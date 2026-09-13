@@ -5,8 +5,23 @@ import useUserStore from '@pkg/core/src/stores/user'
 import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core/src/api/account'
 import { reqResolve } from '@pkg/utils'
 import LegoImageUploader from '@pkg/core/src/components/image-uploader'
-import defaultAvatar from '@pkg/core/src/assets/default-avatar.svg'
 import './style.scss'
+
+/**
+ * avatar 字段可能存应用内相对路径（如历史默认值 '/defaultAvatar.png'）。
+ * 应用部署在 /pkg-admin/ 子路径下，根绝对路径会解析到域名根 404，
+ * 这里统一补 PUBLIC_BASE 前缀；完整 URL（http/data/blob）原样使用。
+ * avatar 为空时用 public 下的 /defaultAvatar.png（同样补前缀）。
+ * 注意用 vite define 注入的 VITE_APP_PUBLIC_BASE，而非 import.meta.env.BASE
+ * （后者在 dev 模块图里不会被静态替换，运行时为 undefined）。
+ */
+const resolveAvatarSrc = (avatar?: string | null) => {
+  const base = (import.meta.env.VITE_APP_PUBLIC_BASE || '/').replace(/\/$/, '')
+  const value = avatar || '/defaultAvatar.png'
+  if (/^(https?:|data:|blob:)/.test(value)) return value
+  if (value.startsWith('/')) return `${base}${value}`
+  return value
+}
 
 export const routeMeta: RouteMeta = {
   title: '账号设置',
@@ -136,12 +151,12 @@ export default defineComponent({
                   <div class="account-profile__avatar-value">
                     <img
                       class="account-profile__avatar-img"
-                      src={profileForm.avatar || defaultAvatar}
+                      src={resolveAvatarSrc(profileForm.avatar)}
                       alt="头像"
                     />
                     <div class="account-profile__avatar-upload">
                       <LegoImageUploader
-                        src={profileForm.avatar || ''}
+                        src={resolveAvatarSrc(profileForm.avatar)}
                         type="image"
                         onChange={handleAvatarChange}
                       />
