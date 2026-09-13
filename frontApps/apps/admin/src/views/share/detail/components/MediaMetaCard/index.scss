@@ -5,16 +5,24 @@
   min-width: 0;
 }
 
+// 标题行：片名（含原名）靠左，元数据/类型 tags 紧随其右，空间不足自动换行
+.media-meta-card__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ice-spacing-md);
+}
+
 .media-meta-card__title-block {
   min-width: 0;
 }
 
-.media-meta-card__meta,
-.media-meta-card__genres {
+.media-meta-card__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ice-spacing-sm);
+  padding-top: var(--ice-spacing-xs);
 }
 
 .media-meta-card__title-block h2,
@@ -41,8 +49,7 @@
   line-height: var(--text-sm--line-height);
 }
 
-.media-meta-card__meta .ice-tag,
-.media-meta-card__genres .ice-tag {
+.media-meta-card__meta .ice-tag {
   border-color: var(--color-border-base);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
