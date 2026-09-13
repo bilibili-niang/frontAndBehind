@@ -32,28 +32,26 @@ export default defineComponent({
       <div class="media-meta-card">
         {props.tmdbMeta && !props.tmdbMeta.notFound ? (
           <>
-            <div class="media-meta-card__title-block">
-              <h2>{props.tmdbMeta.title}</h2>
-              {props.tmdbMeta.originalTitle && (
-                <p>{props.tmdbMeta.originalTitle}</p>
-              )}
-            </div>
-            <div class="media-meta-card__meta" aria-label="影片元数据">
-              <Tag>{releaseLabel.value}</Tag>
-              <Tag>{mediaTypeLabel.value}</Tag>
-              {props.tmdbMeta.voteAverage !== null && (
-                <Tag color="orange">
-                  评分 {props.tmdbMeta.voteAverage.toFixed(1)}
-                </Tag>
-              )}
-            </div>
-            {props.tmdbMeta.genres.length > 0 && (
-              <div class="media-meta-card__genres" aria-label="影片类型">
+            <div class="media-meta-card__title-row">
+              <div class="media-meta-card__title-block">
+                <h2>{props.tmdbMeta.title}</h2>
+                {props.tmdbMeta.originalTitle && (
+                  <p>{props.tmdbMeta.originalTitle}</p>
+                )}
+              </div>
+              <div class="media-meta-card__meta" aria-label="影片元数据">
+                <Tag>{releaseLabel.value}</Tag>
+                <Tag>{mediaTypeLabel.value}</Tag>
+                {props.tmdbMeta.voteAverage !== null && (
+                  <Tag color="orange">
+                    评分 {props.tmdbMeta.voteAverage.toFixed(1)}
+                  </Tag>
+                )}
                 {props.tmdbMeta.genres.map((genre) => (
                   <Tag key={genre}>{genre}</Tag>
                 ))}
               </div>
-            )}
+            </div>
             {props.tmdbMeta.overview && (
               <p class="media-meta-card__overview">{props.tmdbMeta.overview}</p>
             )}
