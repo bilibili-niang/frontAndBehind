@@ -111,5 +111,10 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+
+    // 选择按钮按内容自适应，不随 info 列拉伸到整行宽
+    .ice-btn {
+      align-self: flex-start;
+    }
   }
 }
