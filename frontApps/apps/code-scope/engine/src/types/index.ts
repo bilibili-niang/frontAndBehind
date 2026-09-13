@@ -122,8 +122,14 @@ export interface CodeIndex {
   files: Record<string, FileNode>
   symbols: Record<string, SymbolNode>
   edges: CodeEdge[]
-  /** 循环依赖（B4，阶段 1 仅占位空数组） */
-  cycles: unknown[]
+  /** 循环依赖（B4） */
+  cycles: CycleItem[]
+  /** 环边集合（from#to），C1 图高亮消费（B4） */
+  cycleEdges: string[]
+  /** 重复代码对（B5） */
+  clones: ClonePairItem[]
+  /** 依赖健康（B6） */
+  deps: DepHealthResult
 }
 
 export interface FileNode {
@@ -160,7 +166,50 @@ export type IssueLevel = 'confirmed' | 'suspect'
 /** 治理状态（D4） */
 export type GovernanceStatus = 'unprocessed' | 'whitelisted' | 'false-positive' | 'confirmed-issue'
 
-export type IssueKind = 'unreferenced-file' | 'unreferenced-export' | 'cycle'
+export type IssueKind = 'unreferenced-file' | 'unreferenced-export' | 'cycle' | 'clone-pair' | 'unused-dep' | 'missing-dep'
+
+/** B4 循环依赖条目（B4 §6） */
+export interface CycleItem {
+  id: string
+  /** 完整环路径（文件级，依次引用首尾相接） */
+  path: string[]
+  /** 建议破环点（环内被引用最多文件） */
+  suggestedBreakAt: string
+  length: number
+}
+
+/** B5 重复代码条目（B5 §6） */
+export interface ClonePairItem {
+  id: string
+  a: CloneSegment
+  b: CloneSegment
+  lines: number
+  similarity: number
+  tokens: number
+}
+
+export interface CloneSegment {
+  filePath: string
+  startLine: number
+  endLine: number
+}
+
+/** B6 依赖健康条目（B6 §6） */
+export interface DependencyIssueItem {
+  id: string
+  name: string
+  version?: string
+  /** package.json 依赖段 */
+  section: 'dependencies' | 'devDependencies'
+  refs: { filePath: string; position: { line: number; character: number }; via: string }[]
+}
+
+/** B6 依赖健康产物（DepHealthIndex） */
+export interface DepHealthResult {
+  unused: DependencyIssueItem[]
+  missing: DependencyIssueItem[]
+  appliedRules: string[]
+}
 
 /** 问题条目（B3 §6 IssueItem） */
 export interface IssueItem {
@@ -189,6 +238,13 @@ export interface AnalyzeStats {
   files: number
   symbols: number
   edges: number
-  issues: { unreferencedFile: number; unreferencedExport: number; cycle: number }
+  issues: {
+    unreferencedFile: number
+    unreferencedExport: number
+    cycle: number
+    clonePair: number
+    unusedDep: number
+    missingDep: number
+  }
   skippedParse: number
 }

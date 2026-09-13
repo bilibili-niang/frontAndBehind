@@ -26,6 +26,9 @@ import { expandScope } from './scan'
 import { extractFromContent } from './extract'
 import { buildEdges } from './resolve'
 import { detectIssues } from './detect'
+import { detectCycles } from './detect/cycle'
+import { detectClones } from './detect/clone'
+import { detectDepHealth } from './detect/depHealth'
 
 export type { AnalyzeProgress } from './types'
 
@@ -210,6 +213,16 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
   const entries = options.entries ?? discoverEntries(projectRoot, scan.files)
   const issues = detectIssues({ files: new Map([...extracts.entries()].map(([p, extract]) => [p, { content: '', extract }])), resolution, entries })
 
+  // ---- B4 循环依赖 / B5 重复代码 / B6 依赖健康（复用 B2 产物，不重新解析） ----
+  const refCountByFile = new Map<string, number>()
+  for (const edge of resolution.edges) {
+    const to = edge.to.includes('#') ? edge.to.split('#')[0] ?? edge.to : edge.to
+    refCountByFile.set(to, (refCountByFile.get(to) ?? 0) + 1)
+  }
+  const { cycles, cycleEdges } = detectCycles(resolution, refCountByFile)
+  const cloneResult = detectClones(extracts, contents)
+  const depHealth = detectDepHealth(projectRoot, resolution.externalRefs)
+
   // ---- 组装 CodeIndex ----
   const fileNodes: Record<string, FileNode> = {}
   const symbolNodes: Record<string, SymbolNode> = {}
@@ -265,7 +278,10 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     files: fileNodes,
     symbols: symbolNodes,
     edges: graphEdges,
-    cycles: [],
+    cycles,
+    cycleEdges: [...cycleEdges],
+    clones: cloneResult.pairs,
+    deps: depHealth,
   }
 
   const stats: AnalyzeStats = {
@@ -275,7 +291,10 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     issues: {
       unreferencedFile: issues.filter((i) => i.kind === 'unreferenced-file').length,
       unreferencedExport: issues.filter((i) => i.kind === 'unreferenced-export').length,
-      cycle: 0,
+      cycle: cycles.length,
+      clonePair: cloneResult.pairs.length,
+      unusedDep: depHealth.unused.length,
+      missingDep: depHealth.missing.length,
     },
     skippedParse: parseErrors,
   }
