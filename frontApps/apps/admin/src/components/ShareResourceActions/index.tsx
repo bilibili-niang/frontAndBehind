@@ -199,7 +199,7 @@ export default defineComponent({
 
     // ---- 多来源刮削：AniList / Bangumi 同步刮削（标题取首条结果） ----
     const metaEnrichLoading = ref(false)
-    const runMetaEnrich = async (source: 'anilist' | 'bangumi', label: string) => {
+    const runMetaEnrich = async (source: 'anilist' | 'bangumi' | 'game', label: string) => {
       metaEnrichLoading.value = true
       try {
         const res = await adminMetaEnrichOne(props.record.id, source)
@@ -213,15 +213,16 @@ export default defineComponent({
     }
 
     const META_ENRICH_SOURCES = [
-      { source: 'tmdb' as const, label: 'TMDB', desc: '中文资源覆盖最全，按标题精细匹配（推荐）' },
+      { source: 'tmdb' as const, label: 'TMDB', desc: '影视/剧集覆盖最全，按标题精细匹配（推荐）' },
       { source: 'anilist' as const, label: 'AniList', desc: '动漫条目优先，按标题取首个结果' },
-      { source: 'bangumi' as const, label: 'Bangumi', desc: 'Bangumi 词条，需已配置反向代理' }
+      { source: 'bangumi' as const, label: 'Bangumi', desc: 'Bangumi 词条，需已配置反向代理' },
+      { source: 'game' as const, label: 'RAWG', desc: '游戏资源元数据库（The Last of Us 等）' }
     ]
 
     /** 「刮削」入口：先选来源；TMDB 走原异步任务，其余同步刮削 */
     const openEnrichSource = () => {
       let modal: { close?: () => void } | null = null
-      const pick = (source: 'tmdb' | 'anilist' | 'bangumi', label: string) => {
+      const pick = (source: 'tmdb' | 'anilist' | 'bangumi' | 'game', label: string) => {
         modal?.close?.()
         if (source === 'tmdb') {
           confirmEnrich()

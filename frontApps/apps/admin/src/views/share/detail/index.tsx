@@ -81,7 +81,7 @@ export default defineComponent({
       if (!meta?.title) return;
       const ld = {
         "@context": "https://schema.org",
-        "@type": meta.mediaType === "tv" ? "TVSeries" : "Movie",
+        "@type": meta.mediaType === "game" ? "VideoGame" : meta.mediaType === "tv" ? "TVSeries" : "Movie",
         name: meta.title,
         alternateName: meta.originalTitle || undefined,
         description: meta.overview || undefined,
