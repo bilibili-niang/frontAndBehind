@@ -32,6 +32,7 @@ function createWindow(): void {
     minHeight: 600,
     title: 'CodeScope',
     show: false,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
       // F4 §4.1 六项强制配置
@@ -60,6 +61,8 @@ function createWindow(): void {
   }
 
   win.once('ready-to-show', () => {
+    // 彻底移除原生菜单栏（应用自绘工具栏，Menu 为 null 同时解除 Alt 唤起）
+    win.setMenu(null)
     win.show()
     console.log('[codeScope] window ready')
   })

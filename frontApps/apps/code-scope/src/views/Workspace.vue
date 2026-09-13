@@ -80,6 +80,12 @@ async function openProjects(): Promise<void> {
   recentProjects.value = res?.records ?? []
 }
 
+async function pickAndSwitch(): Promise<void> {
+  showProjects.value = false
+  const res = await window.codeScope?.project.selectDirectory()
+  if (res?.opened && res.path) await switchProject(res.path)
+}
+
 async function switchProject(path: string): Promise<void> {
   showProjects.value = false
   if (path === store.projectPath) return
@@ -152,7 +158,7 @@ const GUIDE_STEPS = [
         </button>
         <span v-if="rescanPending" class="ws-dot" title="有设置变更待重扫" />
         <div v-if="showProjects" class="ws-projects__menu">
-          <button class="ws-projects__item ws-projects__item--action" @click="switchProject('')">
+          <button class="ws-projects__item ws-projects__item--action" @click="pickAndSwitch">
             打开其他目录…
           </button>
           <div v-for="project in recentProjects" :key="project.path" class="ws-projects__row">
