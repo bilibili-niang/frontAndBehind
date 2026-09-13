@@ -45,6 +45,20 @@ const stageLabel = computed(() => {
   return stage ? names[stage] ?? stage : ''
 })
 
+/** 左栏问题行（类型→清单直跳；颜色语义与档位一致） */
+const leftRows = computed(() => {
+  const issues = store.stats?.issues
+  if (!issues) return []
+  return [
+    { type: 'unreferenced-file', name: '未引用文件', count: issues.unreferencedFile, tone: issues.unreferencedFile > 0 ? 'danger' : 'zero' },
+    { type: 'unreferenced-export', name: '未引用导出', count: issues.unreferencedExport, tone: issues.unreferencedExport > 0 ? 'danger' : 'zero' },
+    { type: 'cycle', name: '循环依赖', count: issues.cycle, tone: issues.cycle > 0 ? 'danger' : 'zero' },
+    { type: 'clone-pair', name: '重复代码', count: issues.clonePair, tone: issues.clonePair > 0 ? 'warning' : 'zero' },
+    { type: 'unused-dep', name: '未使用依赖', count: issues.unusedDep, tone: issues.unusedDep > 0 ? 'warning' : 'zero' },
+    { type: 'missing-dep', name: '缺失依赖', count: issues.missingDep, tone: issues.missingDep > 0 ? 'warning' : 'zero' },
+  ]
+})
+
 function openType(type: string): void {
   activeType.value = type
   listMode.value = 'table'
@@ -59,6 +73,21 @@ function drillSymbol(filePath: string): void {
   focusSymbolId.value = null
 }
 
+/** 图视图单击文件节点 → 构造文件级 issue 供右栏详情展示 */
+function selectFileFromGraph(filePath: string): void {
+  selectedIssue.value = {
+    id: filePath,
+    kind: 'file',
+    level: 'suspect',
+    reason: '文件级依赖图节点',
+    name: filePath.split('/').pop() ?? filePath,
+    filePath,
+    refCount: 0,
+    dynamicRefCount: 0,
+    dynamicRefs: [],
+  }
+}
+
 function selectSymbol(symbol: { id: string; filePath: string; line: number }): void {
   focusSymbolId.value = symbol.id
   // 联动右栏：查该符号所在文件的 issue 定位（有则选中）
@@ -67,9 +96,11 @@ function selectSymbol(symbol: { id: string; filePath: string; line: number }): v
 
 async function rescanAndRefresh(): Promise<void> {
   await store.startScan()
+  // 扫描完成自动回总览（新结果优先呈现总览卡片）
   listMode.value = 'overview'
   activeType.value = null
   selectedIssue.value = null
+  rescanPending.value = false
   overviewRef.value?.refresh()
 }
 
@@ -223,13 +254,17 @@ const GUIDE_STEPS = [
         <p v-if="store.stats" class="ws-metric">{{ store.stats.files }}</p>
         <p v-else class="ws-muted">扫描后展示</p>
         <template v-if="store.stats">
-          <p class="ws-section-title workspace__left-gap">问题</p>
-          <p class="ws-line">未引用文件 {{ store.stats.issues.unreferencedFile }}</p>
-          <p class="ws-line">未引用导出 {{ store.stats.issues.unreferencedExport }}</p>
-          <p class="ws-line">循环依赖 {{ store.stats.issues.cycle }}</p>
-          <p class="ws-line">重复代码 {{ store.stats.issues.clonePair }}</p>
-          <p class="ws-line">未使用依赖 {{ store.stats.issues.unusedDep }}</p>
-          <p class="ws-line">缺失依赖 {{ store.stats.issues.missingDep }}</p>
+          <p class="ws-section-title workspace__left-gap">问题（点击查看）</p>
+          <button
+            v-for="row in leftRows"
+            :key="row.type"
+            class="ws-issue-line"
+            :class="{ 'ws-issue-line--zero': row.count === 0 }"
+            @click="row.count > 0 && openType(row.type)"
+          >
+            <span>{{ row.name }}</span>
+            <span class="ws-issue-line__count" :class="`ws-issue-line__count--${row.tone}`">{{ row.count }}</span>
+          </button>
         </template>
       </aside>
 
@@ -251,7 +286,7 @@ const GUIDE_STEPS = [
             @select-symbol="selectSymbol"
             @back="drillFilePath = null"
           />
-          <DependencyGraph v-else @drill-symbol="drillSymbol" />
+          <DependencyGraph v-else @drill-symbol="drillSymbol" @select-file="selectFileFromGraph" />
         </template>
         <template v-else-if="store.stats && activeView === 'list'">
           <IssuesOverview
@@ -294,10 +329,10 @@ const GUIDE_STEPS = [
 
     <div v-if="showExport" class="workspace__modal-mask" @click.self="showExport = false">
       <ExportDialog
-        :type="((activeType === 'unreferenced-export' ? 'unreferenced-export' : 'unreferenced-file') as 'unreferenced-file' | 'unreferenced-export')"
+        :type="((activeType ?? 'unreferenced-file') as 'unreferenced-file' | 'unreferenced-export' | 'cycle' | 'clone-pair' | 'unused-dep' | 'missing-dep')"
         :level="undefined"
         :keyword="undefined"
-        :has-data="(store.stats?.issues.unreferencedFile ?? 0) + (store.stats?.issues.unreferencedExport ?? 0) > 0"
+        :has-data="Boolean(store.stats) && Object.values(store.stats?.issues ?? {}).some((n) => n > 0)"
         @close="showExport = false"
       />
     </div>
@@ -627,6 +662,54 @@ const GUIDE_STEPS = [
 
 .ws-line {
   margin: 0 0 calc(var(--spacing) * 1);
+}
+
+.ws-issue-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  margin: 0 0 calc(var(--spacing) * 1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-sm, 0.8125rem);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+
+  &:hover {
+    background: var(--ice-color-bg-200, rgb(0 0 0 / 5%));
+    border-color: var(--color-border-base);
+  }
+
+  &--zero {
+    opacity: 0.45;
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+      border-color: transparent;
+    }
+  }
+
+  &__count {
+    font-weight: 600;
+
+    &--danger {
+      color: var(--ice-color-danger, #d4380d);
+    }
+
+    &--warning {
+      color: var(--ice-color-warning, #d48806);
+    }
+
+    &--zero {
+      color: var(--color-text-tertiary);
+    }
+  }
 }
 
 .ws-muted {
