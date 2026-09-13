@@ -1,6 +1,0 @@
-require('dotenv').config({ path: 'R:/frontAndBehind/backend/apps/crossPlatformBackend/.env' })
-const svc = await import('@/service/Share/TmdbMetaService/index.ts')
-const movie = await svc.tmdbMetaService.tmdbGet('/3/search/movie', { query: '钢铁森林', language: 'zh-CN', page: '1' })
-const tv = await svc.tmdbMetaService.tmdbGet('/3/search/tv', { query: '钢铁森林', language: 'zh-CN', page: '1' })
-console.log('movie:', (movie.results||[]).slice(0,3).map(r => ({ id: r.id, t: r.title, d: r.release_date })))
-console.log('tv:', (tv.results||[]).slice(0,3).map(r => ({ id: r.id, t: r.name, d: r.first_air_date })))

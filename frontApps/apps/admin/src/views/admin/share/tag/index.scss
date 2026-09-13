@@ -75,3 +75,11 @@
   display: flex;
   gap: var(--ice-spacing-xs);
 }
+
+// 输入弹窗的按钮行（useModal 无系统 footer，按钮随 content 渲染）
+.tag-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ice-spacing-sm);
+  margin-top: var(--ice-spacing-md);
+}
