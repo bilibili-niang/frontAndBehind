@@ -253,6 +253,7 @@ export async function analyze(projectRoot: string, options: AnalyzeOptions = {})
     extracts.set(file.path, extractFromContent(file.path, content))
   }
   void reusedFromCache
+  reporter.reset()
 
   // ---- references（B2 建边） ----
   report('references', extracts.size)
