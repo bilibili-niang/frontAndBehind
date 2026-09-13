@@ -388,7 +388,7 @@ class ShareController {
           ? await tmdbMetaService.enrichShareNow(id)
           : await metaMatchService.autoEnrichBySource(
               id,
-              source as 'anilist' | 'bangumi'
+              source as 'anilist' | 'bangumi' | 'game'
             )
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '刮削完成', data: meta })
     } catch (e) {

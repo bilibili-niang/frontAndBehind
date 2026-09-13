@@ -36,7 +36,7 @@ export interface TmdbMeta {
   tmdbId: number;
   /** 元数据来源，缺省视为 tmdb（tmdbId 字段语义为外部平台 ID） */
   source?: TmdbMetaSource;
-  mediaType: "movie" | "tv";
+  mediaType: "movie" | "tv" | "game";
   title: string;
   originalTitle: string | null;
   releaseDate: string | null;
@@ -390,7 +390,7 @@ export const adminPasscodeRecover = (
 // ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi；2026-09-12 全平台并行搜索 + 自定义匹配） ============
 
 /** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用；custom=管理员自定义填写，仅落库不参与搜索） */
-export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "custom";
+export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "game" | "custom";
 
 /** 可搜索来源（custom 不参与搜索，仅自定义绑定接口使用） */
 export type SearchableMetaSource = Exclude<TmdbMetaSource, "custom">;
@@ -400,7 +400,7 @@ export interface TmdbSearchItem {
   /** 外部平台 ID（TMDB id / Bangumi 条目 id） */
   externalId: number;
   source: TmdbMetaSource;
-  mediaType: "movie" | "tv";
+  mediaType: "movie" | "tv" | "game";
   title: string;
   originalTitle: string | null;
   releaseDate: string | null;
@@ -461,7 +461,7 @@ export const adminTmdbManualBind = (data: {
   shareId: string;
   source: TmdbMetaSource;
   externalId: number;
-  mediaType: "movie" | "tv";
+  mediaType: "movie" | "tv" | "game";
 }): ResponseBody<TmdbMeta> =>
   reqResolve(
     request.post("/api/admin/share/meta-manual-bind", data)
@@ -472,7 +472,7 @@ export const adminTmdbManualBind = (data: {
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
 export interface TmdbCustomBindInput {
   title: string;
-  mediaType: "movie" | "tv";
+  mediaType: "movie" | "tv" | "game";
   originalTitle?: string | null;
   year?: number | null;
   posterPath?: string | null;
