@@ -46,6 +46,8 @@ export { default as PosterCard } from './components/poster-card'
 export { default as Transfer } from './components/transfer/index'
 export { default as Table } from './components/table/index'
 export { default as Spin } from './components/spin/index'
+// 必须显式导出：缺此行 Pagination 会经末尾 export * 裸透传 antd，主题覆盖（style.scss）随之失效
+export { default as Pagination } from './components/pagination'
 export { default as Popover } from './components/popover/index'
 export { default as UserDropdown } from './components/userDropdown/index'
 
