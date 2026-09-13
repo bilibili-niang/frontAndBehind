@@ -127,7 +127,7 @@ export default defineComponent({
         let modal: { close?: () => void } | null = null
         modal = useModal({
           title: '资源详情',
-          width: 760,
+          width: 920,
           rootClassName: 'admin-share-detail-modal',
           content: () => <ShareDetailModal detail={detail} />,
           actions: () => (
