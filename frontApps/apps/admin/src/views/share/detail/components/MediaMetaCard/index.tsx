@@ -12,6 +12,8 @@ export default defineComponent({
       type: Object as PropType<TmdbMeta | null>,
       required: true,
     },
+    // 类型徽章已在页头展示同一语义（如「游戏资源」）时隐藏卡内重复的类型 Tag
+    hideMediaTypeTag: { type: Boolean, default: false },
   },
   setup(props) {
     const releaseLabel = computed(() => {
@@ -42,7 +44,7 @@ export default defineComponent({
               </div>
               <div class="media-meta-card__meta" aria-label="影片元数据">
                 <Tag>{releaseLabel.value}</Tag>
-                <Tag>{mediaTypeLabel.value}</Tag>
+                {!props.hideMediaTypeTag && <Tag>{mediaTypeLabel.value}</Tag>}
                 {props.tmdbMeta.voteAverage !== null && (
                   <Tag color="orange">
                     评分 {props.tmdbMeta.voteAverage.toFixed(1)}

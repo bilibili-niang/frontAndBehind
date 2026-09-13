@@ -135,11 +135,22 @@ export class ShareTagService {
   }
 
   /** 单资源标签（详情页用） */
-  async getShareTags(shareId: string): Promise<Array<{ id: string; name: string }>> {
+  async getShareTags(shareId: string): Promise<Array<{ id: string; name: string; typeId: string; typeName: string }>> {
     const maps = await ShareTagMap.findAll({ where: { shareId } })
     if (maps.length === 0) return []
     const tags = await ShareTag.findAll({ where: { id: { [Op.in]: maps.map(m => m.tagId) } } })
-    return tags.map(t => ({ id: t.id, name: t.name }))
+    // 带出所属类型名：C 端详情页靠 typeName 识别「资源分类」标签做资源类型视觉区分
+    const typeIds = [...new Set(tags.map(t => t.typeId).filter(Boolean))]
+    const types = typeIds.length
+      ? await ShareTagType.findAll({ where: { id: { [Op.in]: typeIds } } })
+      : []
+    const typeNameById = new Map(types.map(t => [t.id, t.name]))
+    return tags.map(t => ({
+      id: t.id,
+      name: t.name,
+      typeId: t.typeId,
+      typeName: typeNameById.get(t.typeId) ?? '',
+    }))
   }
 
   /** 批量资源的标签映射（列表页用，一次查询避免 N+1） */
