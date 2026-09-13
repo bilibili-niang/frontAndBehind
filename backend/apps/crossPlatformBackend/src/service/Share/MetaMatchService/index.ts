@@ -123,9 +123,12 @@ export default class MetaMatchService {
     meta.manualMatched = true
 
     // 3. 更新 share 记录（设置 manualMatch=true）
+    // 同步纠正资源标题：手动绑定是管理员对资源身份的人工断言（爬虫入库标题可能抓错），
+    // 且系统没有独立的标题编辑接口——绑定后标题跟随元数据，列表/详情/SEO 一并纠正
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: meta,
-      manualMatch: true
+      manualMatch: true,
+      title: meta.title
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
@@ -166,7 +169,8 @@ export default class MetaMatchService {
 
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: meta,
-      manualMatch: true
+      manualMatch: true,
+      title: meta.title // 与 manualBind 同理：人工断言身份，标题一并纠正
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
