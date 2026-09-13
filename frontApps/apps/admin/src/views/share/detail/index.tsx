@@ -10,8 +10,16 @@ import ShareResourceActions from "@/components/ShareResourceActions";
 import MediaMetaCard from "./components/MediaMetaCard";
 import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
+import KindBadge from "./components/KindBadge";
 import type { RouteMeta } from "@/router/routeMeta";
-import { formatBytes, formatDateTime, getLinkFreshness, getTreeStats } from "./utils";
+import {
+  formatBytes,
+  formatDateTime,
+  getLinkFreshness,
+  getTreeStats,
+  mediaTypeMatchesKind,
+  resolveResourceKind,
+} from "./utils";
 import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS } from "@/constants/share";
 import { useSeenResources } from "@/composables/useSeenResources";
 import "./index.scss";
@@ -128,11 +136,11 @@ export default defineComponent({
                 <div class="share-detail__skeleton-card" />
                 <div class="share-detail__skeleton-top">
                   <div class="share-detail__skeleton-card share-detail__skeleton-card--media" />
-                  <div class="share-detail__skeleton-card share-detail__skeleton-card--archive" />
+                  <div class="share-detail__skeleton-card share-detail__skeleton-card--info" />
                 </div>
+                <div class="share-detail__skeleton-card share-detail__skeleton-card--archive" />
                 <div class="share-detail__skeleton-card share-detail__skeleton-card--tree" />
-              </div>
-            </main>
+              </div>            </main>
           </div>
         );
       }
@@ -163,9 +171,14 @@ export default defineComponent({
         ? share.linkStatus
         : LINK_STATUS.UNCHECKED;
       const hasTree = Boolean(tree);
+      // 资源类型：徽章 + 整页点缀色（data-kind）；命中的标签不再重复出现在 chips 里
+      const kindInfo = resolveResourceKind(share);
 
       return (
-        <div class="share-detail share-detail--pure">
+        <div
+          class="share-detail share-detail--pure"
+          data-kind={kindInfo.kind ?? undefined}
+        >
           <LandingHeader />
           <main class="share-detail__main">
             <header class="share-detail__header">
@@ -174,6 +187,16 @@ export default defineComponent({
                 返回资源广场
               </Button>
               <h1 class="share-detail__title">{share.title}</h1>
+              <div class="share-detail__tags">
+                {kindInfo.kind && <KindBadge kind={kindInfo.kind} />}
+                {(share.tags ?? [])
+                  .filter((tag) => tag.id !== kindInfo.tag?.id)
+                  .map((tag) => (
+                    <span key={tag.id} class="share-detail__tag">
+                      {tag.name}
+                    </span>
+                  ))}
+              </div>
               <div class="share-detail__meta-row">
                 <span class="share-detail__platform">{platformLabel}</span>
                 <span
@@ -197,15 +220,6 @@ export default defineComponent({
                   最后检测 {formatDateTime(share.linkCheckedAt)}
                 </span>
               </div>
-              {share.tags && share.tags.length > 0 && (
-                <div class="share-detail__tags">
-                  {share.tags.map((tag) => (
-                    <span key={tag.id} class="share-detail__tag">
-                      {tag.name}
-                    </span>
-                  ))}
-                </div>
-              )}
             </header>
 
             <ResourceAccessCard
@@ -226,36 +240,42 @@ export default defineComponent({
 
                 <section class="share-detail__info-card">
                   <section class="share-detail__info-section">
-                    <MediaMetaCard tmdbMeta={share.tmdbMeta} />
-                  </section>
-
-                  <section class="share-detail__archive">
-                    <div class="share-detail__section-heading">
-                      <span>收录详情</span>
-                    </div>
-                    <dl class="share-detail__archive-list">
-                      <div class="share-detail__archive-item">
-                        <dt>收录时间</dt>
-                        <dd>{formatDateTime(share.createdAt)}</dd>
-                      </div>
-                      <div class="share-detail__archive-item">
-                        <dt>收录方式</dt>
-                        <dd>
-                          {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
-                        </dd>
-                      </div>
-                      <div class="share-detail__archive-item">
-                        <dt>浏览次数</dt>
-                        <dd>{share.viewCount}</dd>
-                      </div>
-                      {share.fileTree?.probedAt && (
-                        <div class="share-detail__archive-item">
-                          <dt>结构探测</dt>
-                          <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
-                        </div>
+                    <MediaMetaCard
+                      tmdbMeta={share.tmdbMeta}
+                      hideMediaTypeTag={mediaTypeMatchesKind(
+                        kindInfo.kind,
+                        share.tmdbMeta?.mediaType,
                       )}
-                    </dl>
+                    />
                   </section>
+                </section>
+
+                <section class="share-detail__archive-card">
+                  <div class="share-detail__section-heading">
+                    <span>收录详情</span>
+                  </div>
+                  <dl class="share-detail__archive-list">
+                    <div class="share-detail__archive-item">
+                      <dt>收录时间</dt>
+                      <dd>{formatDateTime(share.createdAt)}</dd>
+                    </div>
+                    <div class="share-detail__archive-item">
+                      <dt>收录方式</dt>
+                      <dd>
+                        {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
+                      </dd>
+                    </div>
+                    <div class="share-detail__archive-item">
+                      <dt>浏览次数</dt>
+                      <dd>{share.viewCount}</dd>
+                    </div>
+                    {share.fileTree?.probedAt && (
+                      <div class="share-detail__archive-item">
+                        <dt>结构探测</dt>
+                        <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
+                      </div>
+                    )}
+                  </dl>
                 </section>
               </div>
 
