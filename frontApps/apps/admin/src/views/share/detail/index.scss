@@ -1,6 +1,7 @@
 // Share Detail — C 端资源详情页（板报/画报风）
-// 布局：上下结构——上排「影视信息 | 收录详情」双卡，下排「资源文件树」通栏
-// 强调色纪律：primary 只归主操作卡；success/danger/warning 只表状态；灰阶表信息
+// 布局：上下结构——上排「海报 | 影片信息 / 收录详情」，下排「资源文件树」通栏
+// 强调色纪律：primary 只归主操作卡；success/danger/warning 只表状态；
+// 类型身份色（--kind-*）只出现在类型徽章、标签 chips 与卡片点缀线上，data-kind 驱动
 .share-detail {
   --share-detail-paper: var(--ice-color-bg-300);
   --share-detail-paper-alt: var(--ice-color-bg-200);
@@ -8,12 +9,70 @@
   --share-detail-accent: var(--ice-color-primary);
   --share-detail-warning: var(--ice-color-warning);
   --share-detail-danger: var(--ice-color-danger);
+  // 无明确类型时的中性 chips；data-kind 命中后换成类型色
+  --share-detail-chip-accent: var(--color-text-tertiary);
+  --share-detail-on-kind: var(--ice-color-bg-100);
+  // 资源类型色板（浅色主题：压暗保白字对比；深色主题在下方提亮适配纸面）
+  --kind-game: #7b4fc9;
+  --kind-film: #3565d6;
+  --kind-tv: #178f85;
+  --kind-anime: #c14e7c;
+  --kind-book: #9c641f;
+  --kind-course: #4a52ce;
+  --kind-software: #566b80;
   --share-detail-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
   min-height: 100vh;
   background-color: var(--share-detail-paper-alt);
   background-image: var(--share-detail-texture);
   background-blend-mode: soft-light;
   color: var(--share-detail-ink);
+}
+
+// 深色主题：类型色提亮为粉彩（徽章字色用 --ice-color-bg-100 自适应深墨）
+html[theme="dark"] .share-detail {
+  --kind-game: #b39ce4;
+  --kind-film: #8aa9ee;
+  --kind-tv: #55c2b8;
+  --kind-anime: #e18fb1;
+  --kind-book: #c99a5b;
+  --kind-course: #9098ea;
+  --kind-software: #93a9be;
+}
+
+// 类型身份：命中后点缀线 / chips / 徽章统一换类型色
+.share-detail[data-kind="game"] {
+  --share-detail-accent: var(--kind-game);
+  --share-detail-chip-accent: var(--kind-game);
+}
+
+.share-detail[data-kind="film"] {
+  --share-detail-accent: var(--kind-film);
+  --share-detail-chip-accent: var(--kind-film);
+}
+
+.share-detail[data-kind="tv"] {
+  --share-detail-accent: var(--kind-tv);
+  --share-detail-chip-accent: var(--kind-tv);
+}
+
+.share-detail[data-kind="anime"] {
+  --share-detail-accent: var(--kind-anime);
+  --share-detail-chip-accent: var(--kind-anime);
+}
+
+.share-detail[data-kind="book"] {
+  --share-detail-accent: var(--kind-book);
+  --share-detail-chip-accent: var(--kind-book);
+}
+
+.share-detail[data-kind="course"] {
+  --share-detail-accent: var(--kind-course);
+  --share-detail-chip-accent: var(--kind-course);
+}
+
+.share-detail[data-kind="software"] {
+  --share-detail-accent: var(--kind-software);
+  --share-detail-chip-accent: var(--kind-software);
 }
 
 .share-detail__main {
@@ -71,9 +130,14 @@
   min-height: 24rem;
 }
 
-.share-detail__skeleton-card--archive {
+.share-detail__skeleton-card--info {
   min-height: 20rem;
   animation-delay: 0.4s;
+}
+
+.share-detail__skeleton-card--archive {
+  min-height: 9rem;
+  animation-delay: 0.45s;
 }
 
 .share-detail__skeleton-card--tree {
@@ -139,7 +203,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ice-spacing-sm);
-  margin-top: var(--ice-spacing-md);
+  margin-top: var(--ice-spacing-sm);
 }
 
 .share-detail__platform,
@@ -205,20 +269,28 @@
   font-size: var(--text-xs);
 }
 
-// 标签 chips（详情接口返回的 tags）
+// 标签行：类型徽章 + 内容标签 chips，紧跟标题（身份信息优先于状态信息）
 .share-detail__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ice-spacing-xs);
-  margin-top: var(--ice-spacing-sm);
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+  margin-top: var(--ice-spacing-md);
 }
 
+// 内容标签 chips：类型色点缀（虚线边 + 浅底），无类型时退化为中性灰
 .share-detail__tag {
-  padding: 2px var(--ice-spacing-md);
-  border: 1px solid var(--color-border-split);
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--spacing) * 6.5);
+  padding: 0 var(--ice-spacing-md);
+  border: 1px dashed
+    color-mix(in srgb, var(--share-detail-chip-accent) 60%, var(--color-border-base));
   border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  background: color-mix(in srgb, var(--share-detail-chip-accent) 10%, var(--share-detail-paper));
+  color: color-mix(in srgb, var(--share-detail-chip-accent) 65%, var(--color-text-base));
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium, 500);
 }
 
 // ========== 主操作卡（组件自带样式）与内容区节奏 ==========
@@ -237,17 +309,33 @@
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
 }
 
-// 上排：左海报卡（独立大图）| 右信息卡（影片信息 + 收录详情 上下两段）
+// 上排：左海报卡（跨两行）| 右列「影片信息卡 + 收录详情卡」上下两卡
 .share-detail__top-row {
   display: grid;
-  grid-template-columns: clamp(220px, 22vw, 280px) minmax(0, 1fr);
+  grid-template-columns: clamp(200px, 22vw, 280px) minmax(0, 1fr);
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
   align-items: start;
 }
 
-// ========== 内容卡共用基座（信息卡 / 文件树卡） ==========
+.share-detail__top-row > .media-poster-card {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.share-detail__top-row > .share-detail__info-card {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.share-detail__top-row > .share-detail__archive-card {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+// ========== 内容卡共用基座（信息卡 / 收录详情卡 / 文件树卡） ==========
 
 .share-detail__info-card,
+.share-detail__archive-card,
 .share-detail__tree-card {
   position: relative;
   display: grid;
@@ -263,8 +351,9 @@
   box-shadow: var(--ui-shadow-soft);
 }
 
-// 每卡唯一装饰：一条 dotted 强调线
+// 每卡唯一装饰：一条 dotted 强调线（跟随资源类型色）
 .share-detail__info-card::before,
+.share-detail__archive-card::before,
 .share-detail__tree-card::before {
   position: absolute;
   top: var(--spacing);
@@ -344,14 +433,7 @@
   line-height: var(--text-sm--line-height);
 }
 
-// ========== 收录详情（信息卡内的下段，上边界做分隔线） ==========
-
-.share-detail__archive {
-  display: grid;
-  gap: var(--ice-spacing-md);
-  padding-top: var(--ice-spacing-md);
-  border-top: 1px solid var(--color-border-split);
-}
+// ========== 收录详情（上排右列的第二张卡） ==========
 
 .share-detail__archive-list {
   position: relative;
@@ -364,8 +446,8 @@
 
 .share-detail__archive-item {
   display: grid;
-  // 64px 列宽：四字标签（收录时间/检测说明）在 14px 下不被折行
-  grid-template-columns: calc(var(--spacing) * 16) minmax(0, 1fr);
+  // dt 用 max-content：四字标签 + 长日期在各断点都不折行、不溢出顶住值
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--ice-spacing-md);
   align-items: baseline;
   font-size: var(--text-xs);
@@ -403,10 +485,34 @@
 
 // ========== 响应式 ==========
 
+// 平板/移动：海报收窄与影片信息并排（豆瓣式），收录详情通栏垫底
 @media (max-width: 767px) {
   .share-detail__top-row,
   .share-detail__skeleton-top {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(96px, 34vw) minmax(0, 1fr);
+    gap: var(--ice-spacing-md);
+  }
+
+  .share-detail__top-row > .media-poster-card {
+    grid-row: 1;
+  }
+
+  .share-detail__top-row > .share-detail__archive-card,
+  .share-detail__skeleton-top ~ .share-detail__skeleton-card--archive {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .share-detail__skeleton-card--media {
+    min-height: 16rem;
+  }
+
+  .share-detail__skeleton-card--info {
+    min-height: 16rem;
+  }
+
+  .share-detail__skeleton-card--archive {
+    min-height: 8rem;
   }
 }
 
@@ -416,6 +522,7 @@
   }
 
   .share-detail__info-card,
+  .share-detail__archive-card,
   .share-detail__tree-card {
     padding: var(--ice-spacing-md);
   }

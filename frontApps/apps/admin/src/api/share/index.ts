@@ -76,8 +76,8 @@ export interface ShareItem {
   source: string | null;
   fileTree: FileTreeData | null;
   tmdbMeta: TmdbMeta | null;
-  /** 资源标签（列表/详情接口返回） */
-  tags?: Array<{ id: string; name: string }>;
+  /** 资源标签（列表/详情接口返回；详情带 typeName 供类型识别） */
+  tags?: Array<{ id: string; name: string; typeId?: string; typeName?: string }>;
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   manualMatch: boolean;
 }
