@@ -182,6 +182,8 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 - ⛔ **禁止**直接 `import 'ant-design-vue'`（绕过封装层）
 - ⛔ **禁止** `ant-` 前缀
 - ⛔ **`packages/ant-design-vue/` 不可删除**（本地 fork 源码，二次封装依赖）
+- ⚠️ `lib.ts` 末尾有 `export * from 'ant-design-vue'` 兜底：未建专属封装的组件 = 裸 antd 透传
+- ⚠️ 主题色只走 CSS 变量链路（`colors.ts` ↔ `theme.scss`），`BaseApp` 的 ConfigProvider 不喂 antd token——裸透传组件**不随主题色联动**（露 antd 默认蓝）。凡主题强相关组件必须建封装 + scss 变量覆盖（先例：`components/pagination/`，commit `7bfe288a`；覆盖技巧见 §17.15）
 
 ### 6.2 组件抽离
 
@@ -393,7 +395,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全）
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15）
 
 > 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
 
@@ -556,3 +558,11 @@ modal = useModal({
 - `.env.development` 后端端口是 **3279**（非 30033），键名是 `USER_NAME`（非 ADMIN_USER_NAME）
 - `.temp` 临时脚本用 `createRequire` 引 app 依赖（脚本在 app 目录外解析不到 pnpm 依赖）
 - pan-crawl 等部分路由挂在 `/api` 前缀下，前端请求路径写 `/api/pan-crawl/...`
+
+### 17.15 @pkg/ui 封装组件的主题覆盖样式写法（2026-09-14 增补）
+
+给封装组件写主题变量覆盖（压过 antd cssinjs 注入样式）时：
+
+- cssinjs 规则形如 `:where(<hash>)`——`:where` 只把 hash 段特异性归零，**后面的类链照样计特异性**；覆盖方用同元素双类开头即可压过：`.ice-pagination.ice-pagination .ice-pagination-xxx { ... }`
+- 覆盖写在封装组件的 `style.scss`（CSS 变量驱动，明暗主题自动生效），并在 `lib.ts` **显式导出**遮蔽 `export *` 兜底
+- 参考实现：`frontApps/packages/ui/src/components/pagination/`（commit `7bfe288a`，浏览器实测暗色+自定义主题色通过）
