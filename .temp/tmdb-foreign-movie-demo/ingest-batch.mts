@@ -21,8 +21,33 @@ const require = createRequire(
 )
 require('dotenv').config({ path: new URL('../../backend/apps/crossPlatformBackend/.env', import.meta.url) })
 
-const fileUrl = (rel: string) =>
-  require('node:url').pathToFileURL(require('node:path').resolve(import.meta.dirname ?? '.', rel))
+const { pathToFileURL } = require('node:url')
+const { resolve, dirname } = require('node:path')
+// 位置自适应：脚本可放 .temp/tmdb-foreign-movie-demo/（相对 app 三级）或服务器 backend/apps/crossPlatformBackend/scripts/（一级）。
+// 以「向上找含 src/config/db.ts 的目录」为准，两种位置都命中 app 根
+function findAppRoot(): string {
+  const fs = require('node:fs')
+  const { fileURLToPath } = require('node:url')
+  const scriptDir = import.meta.url ? dirname(fileURLToPath(import.meta.url)) : process.cwd()
+  // 候选 ①：脚本目录向上爬（.temp/tmdb-foreign-movie-demo → 仓库根都不含 app，但服务器 scripts/ 一级即中）
+  // 候选 ②：仓库根 + backend/apps/crossPlatformBackend（.temp 三级深度场景：脚本目录向上 2 层到仓库根）
+  const candidates: string[] = []
+  let dir = scriptDir
+  for (let i = 0; i < 6; i++) {
+    candidates.push(resolve(dir, 'backend/apps/crossPlatformBackend'), resolve(dir, 'apps/crossPlatformBackend'), dir)
+    dir = dirname(dir)
+  }
+  for (const c of candidates) {
+    if (fs.existsSync(resolve(c, 'src/config/db.ts'))) return c
+  }
+  throw new Error(`找不到 crossPlatformBackend 根（脚本目录 ${scriptDir}，未命中 src/config/db.ts）`)
+}
+const APP_ROOT = findAppRoot()
+const fileUrl = (rel: string) => {
+  // rel 两种形态：'../../backend/apps/crossPlatformBackend/src/...'（本地 .temp 深度）与 './failed.log'
+  const m = rel.match(/crossPlatformBackend\/(src\/.+)$/)
+  return pathToFileURL(resolve(APP_ROOT, m ? m[1] : rel))
+}
 
 const TOTAL = Math.min(5000, Math.max(20, Number(process.argv[2] || 3000)))
 const BATCH_SIZE = Math.min(100, Math.max(10, Number(process.argv[3] || 50)))
