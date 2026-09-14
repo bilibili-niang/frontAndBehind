@@ -37,10 +37,27 @@ export abstract class BaseJob {
   }
 
   /**
-   * 实时进度摘要（可选覆写）：定时任务列表「当前进度」列数据源，无进度概念的任务不覆写
+   * 实时进度摘要：定时任务列表「当前进度」列数据源。
+   * 默认实现查 cron_log 该任务 running 中的执行记录（所有任务类型通用兜底），
+   * 显示「执行中 · 已运行 N」；有更精确进度源的任务（任务行统计等）可覆写，覆写方收 jobId 可用可不用。
    */
-  async getLiveProgress(): Promise<string | null> {
-    return null
+  async getLiveProgress(jobId?: string): Promise<string | null> {
+    if (!jobId) return null
+    try {
+      const { default: db } = await import('@/config/db')
+      const [rows] = (await (db as any).query(
+        `SELECT startedAt, createdAt FROM cron_log WHERE jobId = :jobId AND status = 'running' ORDER BY createdAt DESC LIMIT 1`,
+        { replacements: { jobId } }
+      )) as [any[], any?]
+      const row = rows?.[0]
+      if (!row) return null
+      const startedMs = row.startedAt || row.createdAt ? new Date(row.startedAt || row.createdAt).getTime() : Date.now()
+      const sec = Math.max(0, Math.round((Date.now() - startedMs) / 1000))
+      const durationLabel = sec < 60 ? `${sec} 秒` : sec < 3600 ? `${Math.floor(sec / 60)} 分钟` : `${Math.floor(sec / 3600)} 小时 ${Math.floor((sec % 3600) / 60)} 分`
+      return `执行中 · 已运行 ${durationLabel}`
+    } catch {
+      return null
+    }
   }
 
   /**
