@@ -1,0 +1,173 @@
+{
+  "kind": "tv",
+  "legal": "legal",
+  "match": "match",
+  "works": [
+    {
+      "year": 2014,
+      "title": "哥谭 第 1 季",
+      "genres": [
+        "剧情",
+        "犯罪",
+        "Sci-Fi & Fantasy"
+      ],
+      "source": "tmdb",
+      "tmdbId": 60708,
+      "aiTitle": "哥谭 第一季",
+      "seasons": "S01",
+      "episodes": 22,
+      "evidence": "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S01/Gotham.S01E01-E22.mp4",
+      "overview": "James Gordon在哥谭市的郊区长大，对这座迷人的、让人兴奋的大都市充满浪漫的幻想。他已故的父亲曾是城中有名的地区检察官，而他自己也光荣地成为哥谭市警察局的一名侦探。他刚刚走上新的工作岗位两个星期，与医生Barbara Kean订了婚，并发誓要让这座城市变回自己童年记忆中的那个样子。",
+      "sizeHint": null,
+      "mediaType": "tv",
+      "posterPath": "/xT5VlSSbqrSmhi09n8O6p44jgYE.jpg",
+      "releaseDate": "2014-09-22",
+      "retrievedAt": "2026-09-14T12:11:07.931Z",
+      "voteAverage": 7.5,
+      "backdropPath": "/rbDFI2I1nMyJtX4Y3jJ4H1QRdRX.jpg",
+      "seasonNumber": 1,
+      "episodesCount": 22,
+      "originalTitle": "Gotham"
+    },
+    {
+      "year": 2015,
+      "title": "哥谭 第 2 季",
+      "genres": [
+        "剧情",
+        "犯罪",
+        "Sci-Fi & Fantasy"
+      ],
+      "source": "tmdb",
+      "tmdbId": 60708,
+      "aiTitle": "哥谭 第二季",
+      "seasons": "S02",
+      "episodes": 22,
+      "evidence": "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S02/Gotham.S02E01-E22.mp4",
+      "overview": "哥谭第二季延续了第一季的剧情，讲述了DC漫画中罪恶都市哥谭市的早期情况，第二季名为反派的崛起，其中讲述了各大DC反派和英雄的发展史，包括小丑（第二季第三集死亡，并于第三季复活，演员不变）早期的故事，艾德华·尼格玛（谜语人）开始步入歧途，企鹅人开始掌控哥谭，蝙蝠侠，猫女，毒藤女，稻草人等人幼年时期成长的故事。本季引入漫画反派“飞虎女”和她的哥哥Theo·Galvan——拥有亿万资产的实业家，自诩为哥谭的救世主，组织了阿卡姆疯人院首次越狱，包括芭芭拉，小丑等人，并利用他们组织犯罪活动。",
+      "sizeHint": null,
+      "mediaType": "tv",
+      "posterPath": "/8SaXrtKanONwycmWqPiCZWliJbQ.jpg",
+      "releaseDate": "2015-09-20",
+      "retrievedAt": "2026-09-14T12:11:07.931Z",
+      "voteAverage": 7.6,
+      "backdropPath": "/rbDFI2I1nMyJtX4Y3jJ4H1QRdRX.jpg",
+      "seasonNumber": 2,
+      "episodesCount": 22,
+      "originalTitle": "Gotham"
+    },
+    {
+      "year": 2016,
+      "title": "哥谭 第 3 季",
+      "genres": [
+        "剧情",
+        "犯罪",
+        "Sci-Fi & Fantasy"
+      ],
+      "source": "tmdb",
+      "tmdbId": 60708,
+      "aiTitle": "哥谭 第三季",
+      "seasons": "S03",
+      "episodes": 22,
+      "evidence": "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S03/Gotham.S03E01-E20.mp4 与 Gotham.S03E21-22.mp4",
+      "overview": "《哥谭》是由本·麦肯锡（Ben McKenzie）主演的电视剧，讲述的是蝙蝠侠多年的合作搭档、戈登局长年轻时的故事。在这部电视剧中，“蝙蝠侠”布鲁斯·韦恩还是个年轻的少年。本季主要讲述猫头鹰法庭利用艾丽丝·泰奇的血液和布鲁斯·韦恩来毁灭哥谭的故事。",
+      "sizeHint": null,
+      "mediaType": "tv",
+      "posterPath": "/uAgmQGjH8T6J8edHcYFqyFacmFP.jpg",
+      "releaseDate": "2016-09-19",
+      "retrievedAt": "2026-09-14T12:11:07.931Z",
+      "voteAverage": 7.4,
+      "backdropPath": "/rbDFI2I1nMyJtX4Y3jJ4H1QRdRX.jpg",
+      "seasonNumber": 3,
+      "episodesCount": 22,
+      "originalTitle": "Gotham"
+    },
+    {
+      "year": 2017,
+      "title": "哥谭 第 4 季",
+      "genres": [
+        "剧情",
+        "犯罪",
+        "Sci-Fi & Fantasy"
+      ],
+      "source": "tmdb",
+      "tmdbId": 60708,
+      "aiTitle": "哥谭 第四季",
+      "seasons": "S04",
+      "episodes": null,
+      "evidence": "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S04/（文件采样为空，目录存在）",
+      "overview": "布鲁斯·韦恩第一次夺取了一个人的生命，杀害他父母的雷宵·奥古，虽然是缓解了奥古永生带来的痛苦，帮他完成心愿，但却也无法缓解少年的内疚和不安感，为了逃避，他开始过起了醉生梦死的生活，为了满足空虚感不惜买下酒吧，整个人变得暴躁多怒。更可怕的是，在他失控之际让小丑钻了空子，在小丑看来，布鲁斯和自己有着惊人的相似，他看到了布鲁斯的黑暗面，希望引诱他成为同类，在紧要关头，布鲁斯也面临着人生的重要抉择：继续做布鲁斯，还是哥谭的黑暗骑",
+      "sizeHint": null,
+      "mediaType": "tv",
+      "posterPath": "/5FueTUiR5DIzAKJ9Sjc1xQ9YXHJ.jpg",
+      "releaseDate": "2017-09-20",
+      "retrievedAt": "2026-09-14T12:11:07.931Z",
+      "voteAverage": 7.5,
+      "backdropPath": "/rbDFI2I1nMyJtX4Y3jJ4H1QRdRX.jpg",
+      "seasonNumber": 4,
+      "episodesCount": 22,
+      "originalTitle": "Gotham"
+    },
+    {
+      "year": 2019,
+      "title": "哥谭 第 5 季",
+      "genres": [
+        "剧情",
+        "犯罪",
+        "Sci-Fi & Fantasy"
+      ],
+      "source": "tmdb",
+      "tmdbId": 60708,
+      "aiTitle": "哥谭 第五季",
+      "seasons": "S05",
+      "episodes": 12,
+      "evidence": "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S05/Gotham.S05E01-E12.mp4",
+      "overview": "戈登和布鲁斯·韦恩要面对处于混乱的哥谭市，应对那些反派们的攻击，更要在这种情况下使城市复兴。",
+      "sizeHint": null,
+      "mediaType": "tv",
+      "posterPath": "/4XddcRDtnNjYmLRMYpbrhFxsbuq.jpg",
+      "releaseDate": "2019-01-03",
+      "retrievedAt": "2026-09-14T12:11:07.931Z",
+      "voteAverage": 7.5,
+      "backdropPath": "/rbDFI2I1nMyJtX4Y3jJ4H1QRdRX.jpg",
+      "seasonNumber": 5,
+      "episodesCount": 12,
+      "originalTitle": "Gotham"
+    }
+  ],
+  "category": "pan-resource",
+  "keywords": {
+    "tags": [
+      "insane asylum",
+      "based on comic",
+      "super power",
+      "super villain",
+      "origin story",
+      "哥谭"
+    ],
+    "actors": [
+      "本杰明·麦肯锡",
+      "多纳尔·罗格",
+      "大卫·马佐兹",
+      "肖恩·珀特威"
+    ]
+  },
+  "worksCount": 5,
+  "legalCategory": null,
+  "legalEvidence": [
+    "G 哥谭 1-5季合集 1080P 内嵌简英字幕/"
+  ],
+  "matchEvidence": [
+    "S01目录内含Gotham.S01E01-E22共22集",
+    "S02目录内含Gotham.S02E01-E22共22集",
+    "S03目录内含Gotham.S03E01-E21共21集（含E21-22合并文件）",
+    "S05目录内含Gotham.S05E01-E12共12集"
+  ],
+  "suggestedTitle": null,
+  "legalConfidence": 0.95,
+  "matchConfidence": 0.99,
+  "categoryEvidence": [
+    "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S01/Gotham.S01E01.1080p.BluRay.CHS&ENG-HAN@CHAOSPACE.mp4",
+    "G 哥谭 1-5季合集 1080P 内嵌简英字幕/S05/Gotham.S05E01.1080p.BluRay.CHS&ENG-HAN@CHAOSPACE.mp4"
+  ],
+  "categoryConfidence": 0.99
+}
