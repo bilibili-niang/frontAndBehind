@@ -78,6 +78,37 @@
   gap: 8px;
 }
 
+// ============ 表单调度字段辅助区（快捷模板 / 反馈文案） ============
+
+.cron-job-form__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cron-job-form__preset {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s;
+}
+
+.cron-job-form__preset:hover {
+  color: var(--ice-color-primary);
+}
+
+.cron-job-form__feedback {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cron-job-form__feedback--error {
+  color: var(--ice-color-danger);
+}
+
 // ============ 任务详情弹层 ============
 
 .cron-job-detail {

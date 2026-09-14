@@ -5,8 +5,9 @@
  * - 任务配置：按所选类型的 configSchema 动态渲染（string/number/boolean/select/textarea）
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3
  */
-import { defineComponent, reactive, type PropType } from 'vue'
-import { Button, Input, InputNumber, Select, Switch, message } from '@pkg/ui'
+import { defineComponent, reactive, ref, type PropType } from 'vue'
+import dayjs from 'dayjs'
+import { Button, DatePicker, Input, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
 import { useModal } from '@pkg/core'
 import {
   createCronJob,
@@ -15,6 +16,7 @@ import {
   type JobType,
   type ConfigField
 } from '@/api/cron'
+import { CRON_PRESETS, getNextRun, validateCronExpression } from './cronUtils'
 
 const SCHEDULE_TYPE_OPTIONS = [
   { value: 'cron', label: 'Cron 表达式' },
@@ -52,6 +54,40 @@ export default defineComponent({
       submitting: false
     })
 
+    /** 单次执行时间（once 专用；编辑时从库里存的 ISO 字符串还原） */
+    const initialOnce = props.job?.scheduleType === 'once' && props.job?.schedule && dayjs(props.job.schedule).isValid()
+      ? dayjs(props.job.schedule)
+      : null
+    const onceTime = ref<dayjs.Dayjs | null>(initialOnce)
+
+    /** cron 表达式即时反馈（防抖 300ms：非法提示 + 下次执行时间预览） */
+    const cronError = ref('')
+    const nextRunText = ref('')
+    let previewTimer: ReturnType<typeof setTimeout> | null = null
+    const updateCronFeedback = () => {
+      if (previewTimer) clearTimeout(previewTimer)
+      previewTimer = setTimeout(() => {
+        const expr = state.schedule.trim()
+        if (state.scheduleType !== 'cron' || !expr) {
+          cronError.value = ''
+          nextRunText.value = ''
+          return
+        }
+        if (!validateCronExpression(expr)) {
+          cronError.value = '表达式非法：需 5 个字段（分 时 日 月 周），支持 * 、a-b 范围、a,b,c 列表、*/n 步进'
+          nextRunText.value = ''
+          return
+        }
+        cronError.value = ''
+        const next = getNextRun(expr)
+        nextRunText.value = next ? `下次执行：${dayjs(next).format('YYYY-MM-DD HH:mm')}` : '该表达式在一年内没有执行时间'
+      }, 300)
+    }
+    if (state.scheduleType === 'cron' && state.schedule) updateCronFeedback()
+
+    /** 切换调度类型时重置 cron 反馈 */
+    const handleScheduleTypeChange = () => updateCronFeedback()
+
     /** 切换任务类型时，config 重置为新类型的默认值 */
     const handleTypeChange = (type: string) => {
       state.type = type
@@ -68,9 +104,17 @@ export default defineComponent({
     const validate = (): string | null => {
       if (!state.name.trim()) return '请填写任务名称'
       if (!state.type) return '请选择任务类型'
-      if (state.scheduleType === 'cron' && !state.schedule.trim()) return '请填写 Cron 表达式（如 0 */4 * * *）'
+      if (state.scheduleType === 'cron') {
+        if (!state.schedule.trim()) return '请填写 Cron 表达式（5 个字段：分 时 日 月 周）'
+        if (!validateCronExpression(state.schedule.trim())) {
+          return 'Cron 表达式非法：需 5 个字段，支持 * 、a-b 范围、a,b,c 列表、*/n 步进，不支持秒'
+        }
+      }
       if (state.scheduleType === 'interval' && (!state.intervalValue || state.intervalValue < 1)) return '请填写有效的间隔值'
-      if (state.scheduleType === 'once' && !state.schedule.trim()) return '请填写执行时间（ISO 格式，如 2026-08-27T10:00:00）'
+      if (state.scheduleType === 'once') {
+        if (!onceTime.value) return '请选择执行时间'
+        if (onceTime.value.isBefore(dayjs())) return '执行时间不能早于当前时间'
+      }
       const schema = currentJobType()?.configSchema
       if (schema) {
         for (const field of schema.fields) {
@@ -94,7 +138,13 @@ export default defineComponent({
         name: state.name.trim(),
         description: state.description.trim() || undefined,
         scheduleType: state.scheduleType,
-        schedule: state.scheduleType === 'interval' ? undefined : state.schedule.trim(),
+        // once 存带时区的 ISO 字符串（后端 new Date() 解析无歧义）；interval 不存 schedule
+        schedule:
+          state.scheduleType === 'interval'
+            ? undefined
+            : state.scheduleType === 'once'
+              ? onceTime.value?.toISOString()
+              : state.schedule.trim(),
         intervalValue: state.scheduleType === 'interval' ? state.intervalValue : undefined,
         intervalUnit: state.scheduleType === 'interval' ? state.intervalUnit : undefined,
         randomDelayMin: state.randomDelayMin || 0,
@@ -241,6 +291,7 @@ export default defineComponent({
                 class="cron-job-form__control"
                 v-model={state.scheduleType}
                 options={SCHEDULE_TYPE_OPTIONS}
+                onChange={handleScheduleTypeChange}
               />
             </div>
 
@@ -263,18 +314,53 @@ export default defineComponent({
                   />
                 </div>
               </div>
-            ) : (
+            ) : state.scheduleType === 'cron' ? (
               <div class="cron-job-form__field">
                 <label class="cron-job-form__label">
-                  {state.scheduleType === 'cron' ? 'Cron 表达式' : '执行时间'}
+                  Cron 表达式（分 时 日 月 周）
                   <span class="cron-job-form__required">*</span>
                 </label>
                 <Input
                   class="cron-job-form__control"
                   modelValue={state.schedule}
-                  placeholder={state.scheduleType === 'cron' ? '如：0 */4 * * *' : '如：2026-08-27T10:00:00'}
-                  onUpdate:modelValue={(v: string) => { state.schedule = v }}
+                  placeholder="如：0 9 * * *（每天 9 点）"
+                  onUpdate:modelValue={(v: string) => { state.schedule = v; updateCronFeedback() }}
                 />
+                <div class="cron-job-form__presets">
+                  {CRON_PRESETS.map((p) => (
+                    <Tag
+                      key={p.expr}
+                      class="cron-job-form__preset"
+                      onClick={() => { state.schedule = p.expr; updateCronFeedback() }}
+                    >
+                      {p.label}
+                    </Tag>
+                  ))}
+                </div>
+                {cronError.value ? (
+                  <div class="cron-job-form__feedback cron-job-form__feedback--error">{cronError.value}</div>
+                ) : nextRunText.value ? (
+                  <div class="cron-job-form__feedback">{nextRunText.value}</div>
+                ) : (
+                  <div class="cron-job-form__feedback">5 个字段，不支持秒级调度；支持 * 、a-b 范围、a,b,c 列表、*/n 步进</div>
+                )}
+              </div>
+            ) : (
+              <div class="cron-job-form__field">
+                <label class="cron-job-form__label">
+                  执行时间
+                  <span class="cron-job-form__required">*</span>
+                </label>
+                <DatePicker
+                  class="cron-job-form__control"
+                  showTime
+                  format="YYYY-MM-DD HH:mm:ss"
+                  placeholder="选择日期与时间"
+                  value={onceTime.value}
+                  disabledDate={(d: any) => !!d && d.isBefore(dayjs().startOf('day'))}
+                  onChange={(d: any) => { onceTime.value = d }}
+                />
+                <div class="cron-job-form__feedback">到所选时间执行一次，执行后自动停止调度</div>
               </div>
             )}
           </div>
