@@ -29,9 +29,13 @@
 	top: 100px;
 	width: auto;
 	max-width: calc(100vw - 32px);
+	/* 弹窗整体不超过视口：顶部偏移 + header/footer/余量预算，超出部分由 body 内部滚动，
+	 * 保证窗口高度不够时 footer 按钮始终可见 */
+	max-height: calc(100vh - (var(--ice-modal-offset-top) + var(--ice-modal-offset-extra)));
 	margin: 0 auto;
 	padding: 0;
-	transition: none;
+	/* 保留 antd zoom 出入场动画（原 transition:none 会把弹窗动画压成瞬变，
+	 * 观感僵硬），缩放/淡入曲线由 antd zoom-* 类自带 */
 
 	.#{$prefix}-modal-content {
 		border-radius: 10px;
@@ -40,6 +44,12 @@
 		border: 1px solid var(--color-border-base);
 		box-shadow: var(--ui-shadow-soft-hover);
 		overflow: hidden;
+		/* header/footer 固定、body 弹性滚动的纵向骨架。
+		 * 注意不能用 max-height:100%——父级 .ice-modal 只有 max-height 而 height:auto，
+		 * 百分比参照不到会退化为 none，必须直接引用同一视口预算 */
+		max-height: calc(100vh - (var(--ice-modal-offset-top) + var(--ice-modal-offset-extra)));
+		display: flex;
+		flex-direction: column;
 
 		.jsf_form {
 			// 弹窗中表单容器的最大高度（与顶部偏移一致）
@@ -56,6 +66,7 @@
 		margin-bottom: 0;
 		display: flex;
 		align-items: center;
+		flex-shrink: 0;
 	}
 
 	.#{$prefix}-modal-title {
@@ -99,6 +110,10 @@
 		min-width: 168px;
 		position: relative;
 		z-index: 0;
+		/* 弹窗超高的滚动发生在 body：header/footer 保持可见 */
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
 
 		.simplebar-content {
 			padding-bottom: 0 !important;
@@ -107,9 +122,12 @@
 
 	.#{$prefix}-modal-footer {
 		border-top: none;
-		padding: 12px 16px 8px;
+		padding: 12px 16px;
+		/* 底部让出全面屏安全距离（桌面端 env()=0，视觉不变） */
+		padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 		margin-top: 0;
 		background-color: $ui-bg-hover;
+		flex-shrink: 0;
 	}
 }
 .#{$prefix}-modal-confirm-body .#{$prefix}-modal-confirm-title {
@@ -133,13 +151,17 @@
 		bottom: 0;
 		width: 100vw !important;
 		max-width: 100vw !important;
+		/* 全屏态自行占满视口，不参与通用 max-height 预算 */
+		max-height: none;
 		height: 100vh;
+		height: 100dvh;
 		margin: 0 !important;
 		padding: 0 !important;
 	}
 
 	.#{$prefix}-modal-content {
 		height: 100vh;
+		height: 100dvh;
 		min-height: 100vh;
 		border-radius: 0;
 		display: flex;
@@ -156,5 +178,47 @@
 		min-height: 0;
 		overflow: auto;
 		padding: 0;
+	}
+}
+
+/* =============================================================
+ * 移动端适配（≤768px）：弹窗贴近屏宽、顶部偏移收紧、
+ * 超高内容内部滚动、footer 按钮等宽铺满 + 底部安全距离
+ * （安全距离已在基础 footer 用 env() 兜底，桌面端视觉不变）
+ * ============================================================= */
+@media (max-width: 768px) {
+	.#{$prefix}-modal {
+		top: calc(var(--spacing) * 4);
+		max-width: calc(100vw - 16px);
+		/* 压低弹窗内表单的最大高度预算（原为桌面偏移 100px/160px） */
+		--ice-modal-offset-top: calc(var(--spacing) * 4);
+		--ice-modal-offset-extra: calc(var(--spacing) * 28);
+
+		.#{$prefix}-modal-header {
+			padding: 10px 12px;
+		}
+
+		.#{$prefix}-modal-body {
+			padding: 12px;
+			max-height: calc(100dvh - 180px);
+			overflow-y: auto;
+		}
+
+		.#{$prefix}-modal-footer {
+			display: flex;
+			/* 按钮过多时换行，避免 flex:1 挤压把首个按钮推出屏幕 */
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: calc(var(--spacing) * 2);
+
+			.#{$prefix}-btn {
+				flex: 1;
+				min-width: calc(var(--spacing) * 24);
+			}
+
+			.#{$prefix}-btn + .#{$prefix}-btn {
+				margin-inline-start: 0;
+			}
+		}
 	}
 }
