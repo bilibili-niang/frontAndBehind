@@ -7,7 +7,7 @@ import { getErrorMessage } from '@/types/controller'
 import CronService from '@/service/Cron/CronService'
 import CronLogService from '@/service/Cron/CronLogService'
 import { alertService } from '@/service/Cron/AlertService'
-import { getJobTypes } from '@/cron/jobs'
+import { getJobTypes, jobRegistry } from '@/cron/jobs'
 import {
   CreateJobReq,
   UpdateJobReq,
@@ -50,6 +50,15 @@ class CronController {
         type: q.type,
         keyword: q.keyword
       })
+      // 实时进度注入：覆写了 getLiveProgress 的任务类型（如 tmdbIngest）在列表展示当前/最近进度
+      // 注意 records 是 sequelize 模型实例，必须 setDataValue 才会进 JSON 序列化
+      await Promise.all(
+        (data.records as any[]).map(async (record) => {
+          const JobClass = jobRegistry[record.type]
+          if (!JobClass) return
+          record.setDataValue('progress', await new JobClass().getLiveProgress().catch(() => null))
+        })
+      )
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务列表成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取任务列表失败', data: getErrorMessage(e) })

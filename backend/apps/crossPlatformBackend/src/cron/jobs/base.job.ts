@@ -37,6 +37,13 @@ export abstract class BaseJob {
   }
 
   /**
+   * 实时进度摘要（可选覆写）：定时任务列表「当前进度」列数据源，无进度概念的任务不覆写
+   */
+  async getLiveProgress(): Promise<string | null> {
+    return null
+  }
+
+  /**
    * 获取任务配置 Schema（用于前端表单生成，GET /api/cron/job-types）
    */
   abstract getConfigSchema(): ConfigSchema

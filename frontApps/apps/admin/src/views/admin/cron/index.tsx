@@ -5,7 +5,7 @@
  * 表单与详情：components/JobForm、components/JobDetail 弹层
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3.1
  */
-import { defineComponent, onMounted, ref } from 'vue'
+import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Tag, message, Modal } from '@pkg/ui'
 import { useSearchTable, useTableAction } from '@pkg/core'
 import {
@@ -48,6 +48,10 @@ export default defineComponent({
     const refresh = () => {
       void tableRefresh()
     }
+
+    // 运行中任务的进度展示靠列表数据刷新，15s 轮询保证「当前进度」列近实时
+    const pollTimer = setInterval(refresh, 15000)
+    onBeforeUnmount(() => clearInterval(pollTimer))
 
     const handleStart = async (record: CronJob) => {
       await startCronJob(record.id)
@@ -181,6 +185,12 @@ export default defineComponent({
               const conf = CRON_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
               return <Tag color={conf.color}>{conf.label}</Tag>
             }
+          },
+          {
+            dataIndex: 'progress',
+            title: '当前进度',
+            minWidth: 230,
+            customRender: ({ record }: any) => record.progress || '-'
           },
           {
             dataIndex: 'nextRunAt',
