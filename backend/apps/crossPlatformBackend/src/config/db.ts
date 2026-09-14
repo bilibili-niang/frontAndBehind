@@ -17,6 +17,7 @@ import ShareTagType from '@/schema/share/ShareTagType'
 import ShareTag from '@/schema/share/ShareTag'
 import ShareTagMap from '@/schema/share/ShareTagMap'
 import Share from '@/schema/share/Share'
+import ShareReport from '@/schema/share/ShareReport'
 import ShareHealthSnapshot from '@/schema/share/ShareHealthSnapshot'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
@@ -74,6 +75,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     SeoPushLog,
     SeoUrlList,
     ShareCategory,
+    ShareReport,
     ShareTagType,
     ShareTag,
     ShareTagMap,

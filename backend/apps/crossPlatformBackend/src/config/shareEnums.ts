@@ -69,6 +69,32 @@ export const LINK_STATUS = {
 
 export type LinkStatus = typeof LINK_STATUS[keyof typeof LINK_STATUS]
 
+/** 投诉类型（share_report.reportType） */
+export const REPORT_TYPE = {
+  INFRINGEMENT: 'infringement' // 侵权
+} as const
+
+export type ReportType = (typeof REPORT_TYPE)[keyof typeof REPORT_TYPE]
+
+export const REPORT_TYPE_LABELS: Record<string, string> = {
+  infringement: '侵权'
+}
+
+/** 投诉处理状态（share_report.status）——与 schema/share/ShareReport.ts 的 REPORT_STATUS 同步维护 */
+export const REPORT_STATUS = {
+  PENDING: 0,   // 待处理
+  HANDLED: 1,   // 已处理
+  IGNORED: 2    // 已忽略
+} as const
+
+export type ReportStatus = (typeof REPORT_STATUS)[keyof typeof REPORT_STATUS]
+
+export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+  0: '待处理',
+  1: '已处理',
+  2: '已忽略'
+}
+
 /** 平台识别正则（PRD v0.1 §12.2） */
 /**
  * 平台名搜索后缀（标题线反搜/补源的搜索词用）。

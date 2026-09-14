@@ -13,6 +13,10 @@ export default defineComponent({
       required: true,
     },
     onOpen: { type: Function as PropType<(url: string) => void>, required: true },
+    onReport: {
+      type: Function as PropType<() => void>,
+      default: undefined,
+    },
   },
   setup(props) {
     const copiedField = ref<"link" | "code" | null>(null);
@@ -49,6 +53,16 @@ export default defineComponent({
           >
             {copiedField.value === "link" ? "已复制 ✓" : "复制链接"}
           </Button>
+          {props.onReport && (
+            <Button
+              size="large"
+              variant="text"
+              class="share-access-card__report"
+              onClick={() => props.onReport?.()}
+            >
+              投诉侵权
+            </Button>
+          )}
         </div>
         {props.share.extractCode ? (
           <button
