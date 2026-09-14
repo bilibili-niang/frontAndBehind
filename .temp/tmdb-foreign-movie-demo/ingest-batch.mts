@@ -46,18 +46,16 @@ const fileUrl = (rel: string) => {
 
 requireApp('dotenv').config({ path: resolve(APP_ROOT, '.env') })
 
-/** 搜索源：uapi（默认，付费）| baidu（免费爬页，分钟级限频）——2026-09-14 额度告急实测后新增 */
-const SOURCE = (process.argv[5] || 'uapi').toLowerCase()
+/** 目录类型：tv（默认，用户主诉求：国外电视剧）| movie */
+const CATALOG_TYPE = (process.argv[6] || 'tv').toLowerCase()
 const TOTAL = Math.min(5000, Math.max(20, Number(process.argv[2] || 3000)))
 const BATCH_SIZE = Math.min(100, Math.max(10, Number(process.argv[3] || 50)))
 /** 连续 N 批零导入熔断 */
 const EMPTY_BATCH_ABORT = 3
 /** 每片最多入库链接数（searchPanLinks 默认 8，与 runTask 一致） */
 const MAX_LINKS_PER_MOVIE = 8
-/** 片间隔（防风控；入库链路自身还有验活等请求，留足余量）；baidu 源反爬极严用 30s */
-const MOVIE_INTERVAL_MS = SOURCE === 'baidu' ? 30_000 : 2000
-/** 百度安全页阈值：正常结果页 500KB+，<10KB 即安全验证页 */
-const BAIDU_SAFE_PAGE_MIN = 10 * 1024
+/** 片间隔（防风控；入库链路自身还有验活等请求，留足余量） */
+const MOVIE_INTERVAL_MS = 2000
 
 const { panCrawlService } = await import(
   fileUrl('../../backend/apps/crossPlatformBackend/src/service/PanCrawl/PanCrawlService.ts')
@@ -84,24 +82,26 @@ const FAILED_LOG = new URL('./failed.log', import.meta.url).pathname.replace(/^\
 
 // ---- 1. TMDB 拉片单（上映 90 天+，全球热度） ----
 const RELEASED_BEFORE = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10)
-console.log(`[plan] 目标 ${TOTAL} 部（primary_release_date <= ${RELEASED_BEFORE}，全球热度序），批大小 ${BATCH_SIZE}`)
+console.log(`[plan] 目标 ${TOTAL} 部${CATALOG_TYPE === 'tv' ? '电视剧' : '电影'}（首播/上映 <= ${RELEASED_BEFORE}，全球热度序），批大小 ${BATCH_SIZE}`)
 
 const titles: string[] = []
 const seen = new Set<string>()
 for (let page = 1; titles.length < TOTAL && page <= 500; page++) {
-  const json = await tmdb.tmdbGet('/3/discover/movie', {
+  const isTv = CATALOG_TYPE === 'tv'
+  const json = await tmdb.tmdbGet(isTv ? '/3/discover/tv' : '/3/discover/movie', {
     sort_by: 'popularity.desc',
     language: 'zh-CN',
     include_adult: 'false',
-    'primary_release_date.lte': RELEASED_BEFORE,
+    [isTv ? 'first_air_date.lte' : 'primary_release_date.lte']: RELEASED_BEFORE,
     page: String(page)
   })
   const list: any[] = json?.results ?? []
   if (list.length === 0) break
   for (const m of list) {
-    if (!m.title || seen.has(m.title)) continue
-    seen.add(m.title)
-    titles.push(m.title)
+    const name = isTv ? m.name : m.title
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    titles.push(name)
     if (titles.length >= TOTAL) break
   }
   console.log(`[tmdb] page=${page} 累计 ${titles.length} 部`)
@@ -143,23 +143,7 @@ for (let b = 0; b < pending.length; b += BATCH_SIZE) {
       const { keyword: kwRecord } = await keywordRepo.findOrCreate(title, 'auto', `tmdb_ingest_${taskId}`)
       await keywordRepo.updateLastUsed(kwRecord.id, taskId)
 
-      let links: Array<{ url: string; extractCode: string | null; source: string; searchTitle: string }>
-      if (SOURCE === 'baidu') {
-        // 免费百度爬页线：结果页 HTML 整体喂提链器（复用生产 extractPanLinks）
-        const res = await fetch(`https://www.baidu.com/s?wd=${encodeURIComponent(`${title} 网盘`)}&rn=20`, {
-          headers: { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'zh-CN,zh;q=0.9', Accept: 'text/html' },
-          signal: AbortSignal.timeout(20_000)
-        })
-        if (!res.ok) throw new Error(`Baidu HTTP ${res.status}`)
-        const html = await res.text()
-        if (html.length < BAIDU_SAFE_PAGE_MIN) {
-          // 安全验证页：不烧额度不硬刚，抛错走 failed.log，靠下一片 30s 间隔自然冷却
-          throw new Error(`百度安全页拦截（HTML ${html.length}B），建议暂停 10 分钟后续跑`)
-        }
-        links = (extractPanLinks as any)([{ title, url: '', snippet: '', pageHtml: html }])
-      } else {
-        ;({ links } = await panCrawlService.searchPanLinks(title, '网盘', MAX_LINKS_PER_MOVIE))
-      }
+      const { links } = await panCrawlService.searchPanLinks(title, '网盘', MAX_LINKS_PER_MOVIE)
       // 3.3 生产同款入库（验活 → fileTree/tmdbMeta 直写 → urlHash 去重）
       let created = 0
       for (const link of links) {
