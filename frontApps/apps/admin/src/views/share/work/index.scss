@@ -242,8 +242,35 @@
     padding: var(--page-header-offset) var(--ice-spacing-md) var(--ice-spacing-md);
   }
 
+  // 紧凑头部：小海报居左、标题/元信息居右，替代「大海报独占一行 + 右侧留白」
+  .share-work__head-row {
+    grid-template-columns: minmax(96px, 38vw) minmax(0, 1fr);
+    gap: var(--ice-spacing-md);
+    align-items: center;
+  }
+
+  .share-work__poster {
+    max-width: none;
+  }
+
+  .share-work__title {
+    font-size: clamp(var(--text-lg, 1.125rem), 4.8vw, var(--text-xl, 1.375rem));
+  }
+
+  .share-work__meta-row {
+    margin-top: var(--ice-spacing-sm);
+  }
+
   .share-work__versions-card {
     padding: var(--ice-spacing-md);
+  }
+
+  // 版本卡（ResourceCard .card-wrap 原生 min-width 240px）在手机上单卡 320px 宽
+  // + 3:4 比例会巨型化，改为两列铺排
+  .share-work__grid > .card-wrap {
+    width: calc(50% - 10px);
+    min-width: 0;
+    max-width: none;
   }
 }
 

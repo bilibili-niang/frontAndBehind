@@ -261,6 +261,33 @@ const scriptDir = dirname(fileURLToPath(import.meta.url))
 const LOG_PATH = resolve(scriptDir, `review-log-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jsonl`)
 const logStream = fs.createWriteStream(LOG_PATH, { flags: 'a' })
 const logLine = (obj: Record<string, unknown>) => logStream.write(JSON.stringify(obj) + '\n')
+const HEARTBEAT_PATH = resolve(scriptDir, '.heartbeat')
+const writeHeartbeat = (label: string) => fs.writeFileSync(HEARTBEAT_PATH, `${Date.now()}\t${label}\n`)
+// 保活心跳（外部监控用）：每 10 秒刷新一次，文件存在 = 进程活着
+setInterval(() => writeHeartbeat('running'), 10_000)
+
+// ---- 信号 / 异常兜底（被强杀时也要留痕）----
+let shuttingDown = false
+const onSignal = (signal: string) => {
+  if (shuttingDown) { console.error(`[signal] 重复 ${signal}，强制退出`); process.exit(1) }
+  shuttingDown = true
+  const msg = `[signal] 收到 ${signal}，当前进度已落盘，等待本处理完…`
+  console.error(msg)
+  logLine({ outcome: 'signal', signal, at: new Date().toISOString() })
+  writeHeartbeat(`signal:${signal}`)
+}
+process.on('SIGINT', () => onSignal('SIGINT'))
+process.on('SIGTERM', () => onSignal('SIGTERM'))
+process.on('unhandledRejection', (e) => {
+  console.error('[unhandledRejection]', e)
+  logLine({ outcome: 'unhandledRejection', error: String((e as any)?.message || e), at: new Date().toISOString() })
+  writeHeartbeat('unhandledRejection')
+})
+process.on('uncaughtException', (e) => {
+  console.error('[uncaughtException]', e)
+  logLine({ outcome: 'uncaughtException', error: String((e as any)?.message || e), at: new Date().toISOString() })
+  writeHeartbeat('uncaughtException')
+})
 
 // ---- 1. share 表补列（幂等）----
 async function ensureColumns(): Promise<void> {
@@ -337,6 +364,7 @@ function mapStatus(r: Record<string, any>, manualMatch: boolean): string {
 async function main() {
   console.log('='.repeat(60))
   console.log(`[start] AI 资源审查  provider/model=${process.env.AI_REVIEW_PROVIDER || 'auto'}/${REVIEW_MODEL}  apply=${APPLY}  limit=${LIMIT || '∞'}`)
+  writeHeartbeat('starting')
 
   // 探活：代理 → 网关 → 模型 全链路（内网/代理不可达时立刻失败，不产生脏数据）
   console.log('[probe] 探活 LLM 网关…')
@@ -387,6 +415,10 @@ async function main() {
   let totalTokensOut = 0
 
   for (let i = 0; i < rows.length; i++) {
+    if (shuttingDown) {
+      console.log('[shutdown] 收到终止信号，跳出主循环（进度已保存）')
+      break
+    }
     const row = rows[i]
     const share = row.toJSON()
     const shortTitle = (share.title || '').slice(0, 40)
@@ -503,9 +535,11 @@ async function main() {
       console.error(`[${i + 1}/${rows.length}] ✗ failed：${shortTitle}  ${String(e?.message || e).slice(0, 120)}`)
     }
     if (i < rows.length - 1 && INTERVAL_MS > 0) await new Promise((r) => setTimeout(r, INTERVAL_MS))
+    writeHeartbeat(`progress:${i + 1}/${rows.length}`)
   }
 
   logStream.end()
+  writeHeartbeat('done')
   console.log('='.repeat(60))
   console.log(`[summary] 状态分布：${JSON.stringify(stats)}`)
   if (APPLY) console.log(`[summary] 处置动作：${JSON.stringify(applied)}`)

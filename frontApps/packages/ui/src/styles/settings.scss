@@ -95,7 +95,9 @@ $prefix: 'ice';
   /* 间距单位（css-variable-reference skill P1） */
   --spacing: 0.25rem;
   --spacing-md: 0.75rem;
-  --page-header-offset: clamp(3.5rem, 6vw, 5rem);
+  /* 固定 header 高 56px + 呼吸间距；必须用 px——宿主根字号是 14px（base.scss），
+   * rem 写法会算出 49px 导致内容顶进 header */
+  --page-header-offset: clamp(64px, 6vw, 80px);
   --interaction-transition: 220ms;
 
   /* 标准组件高度（输入框/选择器/按钮等） */

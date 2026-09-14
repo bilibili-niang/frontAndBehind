@@ -1,5 +1,5 @@
 import './style.scss'
-import { computed, defineComponent, h, KeepAlive, ref, Transition, watch } from 'vue'
+import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, Transition, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
@@ -25,6 +25,28 @@ export default defineComponent({
         return Boolean(metaVal) || queryVal
       })
 
+      // 移动端适配：≤768px 时侧边栏转为抽屉，顶栏出现汉堡开关
+      const sidebarOpen = ref(false)
+      const mobileQuery = window.matchMedia('(max-width: 768px)')
+      const isMobile = ref(mobileQuery.matches)
+      const onMobileQueryChange = (e: MediaQueryListEvent) => {
+        isMobile.value = e.matches
+        if (!e.matches) sidebarOpen.value = false
+      }
+      // resize 兜底：老 Safari/部分 webview 的 matchMedia change 事件不可靠
+      const syncMobileState = () => {
+        isMobile.value = mobileQuery.matches
+        if (!mobileQuery.matches) sidebarOpen.value = false
+      }
+      onMounted(() => {
+        mobileQuery.addEventListener('change', onMobileQueryChange)
+        window.addEventListener('resize', syncMobileState)
+      })
+      onBeforeUnmount(() => {
+        mobileQuery.removeEventListener('change', onMobileQueryChange)
+        window.removeEventListener('resize', syncMobileState)
+      })
+
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
         const activeGroup = menuTree.find(g => g.children?.some((c: any) => c.path === route.path))
@@ -38,6 +60,8 @@ export default defineComponent({
       ensureActiveGroupExpanded()
       watch(() => route.path, () => {
         ensureActiveGroupExpanded()
+        // 移动端抽屉：路由跳转后自动收起侧边栏
+        sidebarOpen.value = false
       })
 
       return () => (
@@ -72,7 +96,22 @@ export default defineComponent({
               />
             </div>
           ) : (
-            <div class={{ 'main-layout': true, 'no-sidebar': pureInterface.value }}>
+            <div class={{
+              'main-layout': true,
+              'no-sidebar': pureInterface.value,
+              'mobile-sidebar-open': sidebarOpen.value
+            }}>
+              {!pureInterface.value && (
+                <div
+                  class={{
+                    'main-sidebar-mask': true,
+                    'main-sidebar-mask-visible': sidebarOpen.value
+                  }}
+                  onClick={() => {
+                    sidebarOpen.value = false
+                  }}
+                />
+              )}
               {!pureInterface.value ? <SidebarMenu/> : null}
               <section class={{
                 'main-content': true,
@@ -85,6 +124,17 @@ export default defineComponent({
                   'main-topbar-pure-background': pureInterface.value
                 }}>
                   <div class="main-topbar__inner">
+                    {!pureInterface.value && isMobile.value && (
+                      <Button
+                        type="text"
+                        class="topbar-menu-toggle"
+                        aria-label="打开导航菜单"
+                        icon={<Icon name="menu"/>}
+                        onClick={() => {
+                          sidebarOpen.value = !sidebarOpen.value
+                        }}
+                      />
+                    )}
                     {pureInterface.value && (
                       <Button
                         type="primary"
