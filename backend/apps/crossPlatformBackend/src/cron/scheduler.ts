@@ -94,10 +94,15 @@ export class Scheduler {
 
   /** 设置到点执行的 timer */
   private setTimer(job: SchedulerJob, nextRun: Date): void {
-    const delay = nextRun.getTime() - Date.now()
+    const targetMs = nextRun.getTime()
     const timer = setTimeout(() => {
+      // Node setTimeout delay 上限 2^31-1ms（约 24.8 天），超长 interval 到点重排继续等，防止溢出立即触发成风暴
+      if (Date.now() < targetMs - 1000) {
+        this.setTimer(job, nextRun)
+        return
+      }
       void this.executeJob(job, 'scheduled').finally(() => this.scheduleNext(job))
-    }, Math.max(delay, 0))
+    }, Math.min(Math.max(targetMs - Date.now(), 0), 2147483647))
     timer.unref?.()
     this.timers.set(job.id, timer)
     void this.jobRepo.updateNextRunAt(job.id, nextRun)

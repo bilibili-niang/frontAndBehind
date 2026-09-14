@@ -69,7 +69,8 @@ const JobItem = z.object({
   failCount: z.number().int().describe('失败次数'),
   createdBy: z.string().nullable().describe('创建者'),
   createdAt: z.string().describe('创建时间'),
-  updatedAt: z.string().describe('更新时间')
+  updatedAt: z.string().describe('更新时间'),
+  progress: z.string().nullable().optional().describe('实时进度摘要（覆写 getLiveProgress 的任务类型才有，如 tmdbIngest）')
 })
 
 const LogItem = z.object({
