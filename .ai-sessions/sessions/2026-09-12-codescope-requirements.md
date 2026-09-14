@@ -1,10 +1,10 @@
 # 会话公告：CodeScope 代码审查工具需求文档体系（总纲/需求总览/需求说明书 18 文件）
 - 会话标识: 2026-09-12-codescope-requirements
-- 状态: working（用户暂停离开，凭 .task/0912-codeScope需求文档.md 恢复）
+- 状态: working（CodeScope 文档任务已暂停，凭 .task/0912-codeScope需求文档.md 恢复；当前在跑新任务：网盘资源侵权投诉功能）
 - 开始时间: 2026-09-12T14:00:00+08:00
-- 最近心跳: 2026-09-12T20:40:00+08:00
-- 持有范围: codeScope/docs/**, .ai-sessions/sessions/2026-09-12-codescope-requirements.md, .ai-sessions/board/2026-09-12-notice-board-online.md(仅追加签到)
-- git 操作: 无（按用户规则不自动提交；提交由用户执行，届时本公告随任务一起提交）
+- 最近心跳: 2026-09-14T11:30:00+08:00
+- 持有范围: backend/apps/crossPlatformBackend/src/**（新增投诉功能）, backend/.test/crossPlatformBackend/**, frontApps/apps/admin/src/views/share/**, frontApps/apps/admin/src/views/admin/share/**, frontApps/apps/admin/src/api/**, .task/0912-codeScope需求文档.md, .ai-sessions/sessions/2026-09-12-codescope-requirements.md
+- git 操作: 无（AI 不自动提交）
 
 ## 进展
 - 14:00 起与用户讨论方案可行性（桌面客户端/JS 选型/性能瓶颈/多语言），产出讨论结论未落盘
@@ -15,6 +15,7 @@
 - 19:30 补写本公告（用户转告触达 session-board 机制），扫码签到中
 - 20:10 用户指出缺工程执行层（AI 全托管开发流程），新增 `docs/工程流程/` 5 篇：00 工程章程 / 01 AI开发工作流 / 02 分支与发布管理 / 03 技术选型与ADR / 04 需求变更管理；总纲补文档体系总览（23 篇）
 - 20:40 用户暂停离开：任务交接文档落 `.task/0912-codeScope需求文档.md`（含待拍板事项与任务队列）；本公告保持 working，恢复后按交接文档继续
+- 09-14 11:30 网盘资源侵权投诉功能完成：后端 ShareReport 表（4 接口，提交免登录+IP限流+24h重复窗口）+ C 端详情页投诉弹窗 + 管理端侵权投诉列表页；单测 12/12、端到端（含真实库建表落库处理流转）、HTTP 全链路、免登录边界（非回环 401）全部验证通过；前端 vue-tsc 0 错误。**未跑前端构建**（按用户约定），待用户提交
 
 ## 备注
 - `.docs/09-12/代码审查报告.md` 非本会话创建（16:26 出现），本会话不持有不动它

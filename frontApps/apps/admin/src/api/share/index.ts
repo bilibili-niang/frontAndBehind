@@ -656,3 +656,62 @@ export const getShareRank = (type: "hot" | "weekly", limit = 20): ResponseBody<S
   reqResolve(request.get("/api/share/rank", { params: { type, limit } })).reqToast({
     showSuccess: false,
   });
+
+// ============ 侵权投诉 API ============
+
+/** 投诉记录（后台列表行） */
+export interface ShareReportItem {
+  id: string;
+  reportShareId: string;
+  reportType: string;
+  reason: string;
+  contact: string | null;
+  status: number;
+  handleNote: string | null;
+  createdAt: string;
+  /** 关联资源快照（后台列表展示用，后端富化） */
+  share?: { id: string; title: string; url: string; platform: string } | null;
+}
+
+/** C 端提交侵权投诉（免登录接口：noToken + ignoreLogin） */
+export const submitShareReport = (data: {
+  reportShareId: string;
+  reportType: "infringement";
+  reason: string;
+  contact?: string | null;
+}): ResponseBody<{ id: string }> =>
+  reqResolve(
+    request.post("/api/share/report", data, { noToken: true, ignoreLogin: true } as any),
+  );
+
+/** 管理端投诉列表 */
+export const adminListShareReports = (params: {
+  current: number;
+  size: number;
+  status?: number;
+  keyword?: string;
+}): ResponseBody<PaginationData<ShareReportItem>> =>
+  reqResolve(request.get("/api/share/report/list", { params })).reqToast({
+    showSuccess: false,
+  });
+
+/** 管理端处理投诉（status: 1=已处理 2=已忽略） */
+export const adminHandleShareReport = (data: {
+  id: string;
+  status: number;
+  handleNote?: string;
+}): ResponseBody<{ affected: number }> =>
+  reqResolve(request.post("/api/share/report/handle", data)).reqToast({
+    successMsg: "处理成功",
+  });
+
+/** 管理端投诉统计（待处理角标） */
+export const getShareReportSummary = (): ResponseBody<{
+  pending: number;
+  handled: number;
+  ignored: number;
+  total: number;
+}> =>
+  reqResolve(request.get("/api/share/report/summary")).reqToast({
+    showSuccess: false,
+  });

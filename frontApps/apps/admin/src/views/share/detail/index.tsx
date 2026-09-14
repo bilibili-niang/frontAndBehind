@@ -1,7 +1,7 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
-import { usePermissionStore, FileTree } from "@pkg/core";
+import { usePermissionStore, FileTree, useModal } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import { adminGetShareDetail } from "@/api/share";
@@ -10,6 +10,7 @@ import ShareResourceActions from "@/components/ShareResourceActions";
 import MediaMetaCard from "./components/MediaMetaCard";
 import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
+import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
@@ -123,6 +124,23 @@ export default defineComponent({
       window.open(url, "_blank", "noopener,noreferrer");
     };
 
+    // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
+    let reportModal: { close?: () => void } | null = null;
+    const openReportModal = () => {
+      reportModal = useModal({
+        title: "投诉侵权",
+        width: 520,
+        content: () => (
+          <ShareReportModal
+            shareId={shareId.value}
+            shareTitle={store.detail?.title || ""}
+            onClose={() => reportModal?.close?.()}
+          />
+        ),
+        actions: () => null,
+      });
+    };
+
     return () => {
       if (loading.value) {
         return (
@@ -226,6 +244,7 @@ export default defineComponent({
               share={share}
               onCopy={copyText}
               onOpen={handleOpenUrl}
+              onReport={openReportModal}
             />
 
             {permissionStore.isAdmin && (
