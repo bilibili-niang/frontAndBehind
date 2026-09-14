@@ -35,6 +35,8 @@ export interface CronJob {
   createdBy: string | null
   createdAt: string
   updatedAt: string
+  /** 实时进度摘要（tmdbIngest 等覆写 getLiveProgress 的类型才有） */
+  progress?: string | null
 }
 
 export interface CronLog {

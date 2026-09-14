@@ -111,6 +111,18 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'hour',
     config: { batchLimit: 10 },
     enabled: false
+  },
+  {
+    // TMDB 片单批量收录：外部请求 + 真实写库，默认停用——管理员确认后手动启用
+    // 来源：.docs/09-14/TMDB片单批量收录定时任务需求.md（脚本服务端化）
+    name: 'TMDB 片单收录（内置）',
+    type: 'tmdbIngest',
+    description: '拉取 TMDB 全球热度片单，冷却与库存过滤后分批搜网盘资源收录入库（预算制单轮）',
+    scheduleType: 'interval',
+    intervalValue: 6,
+    intervalUnit: 'hour',
+    config: { catalogType: 'tv', targetTotal: 3000, batchBudget: 4, batchSize: 50 },
+    enabled: false
   }
 ]
 
