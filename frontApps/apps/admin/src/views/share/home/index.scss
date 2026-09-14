@@ -92,11 +92,66 @@
   flex-shrink: 0;
 }
 
-// 窄屏：输入框独占一行，筛选按定宽自动换行
+// 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
+// 网格化布局（输入框+按钮一行、选择器两行两列）、内边距收紧，
+// 避免筛选卡吃掉近半首屏
 @media (max-width: 640px) {
+  .share-home__hero {
+    margin-bottom: var(--ice-spacing-md);
+    padding: var(--ice-spacing-md) var(--ice-spacing-sm);
+  }
+
+  .share-home__search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "input btn"
+      "s-platform s-sort"
+      "s-genre s-year";
+    gap: var(--ice-spacing-xs);
+    padding: var(--ice-spacing-xs);
+  }
+
   .share-home__search-input {
-    flex-basis: 100%;
+    grid-area: input;
     min-width: 0;
+  }
+
+  // 搜索按钮与输入框同行占右格，不做通栏大色块
+  .share-home__search-btn {
+    grid-area: btn;
+  }
+
+  .share-home__search .share-home__platform-select {
+    grid-area: s-platform;
+    width: auto;
+    min-width: 0;
+  }
+
+  .share-home__search .share-home__sort-select {
+    grid-area: s-sort;
+    width: auto;
+    min-width: 0;
+  }
+
+  .share-home__search .share-home__genre-select {
+    grid-area: s-genre;
+    width: auto;
+    min-width: 0;
+  }
+
+  .share-home__search .share-home__year-select {
+    grid-area: s-year;
+    width: auto;
+    min-width: 0;
+  }
+
+  .share-home__view-switch {
+    margin-top: var(--ice-spacing-sm);
+  }
+
+  .share-home__tag-bar {
+    margin-top: var(--ice-spacing-sm);
   }
 }
 
@@ -202,7 +257,8 @@
   background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
   color: var(--color-text-secondary);
   cursor: pointer;
-  font-size: var(--text-xs);
+  // --text-xs 不存在（幽灵变量），带回退值（根字号 14px，rem 回退会偏小，用 px）
+  font-size: var(--text-xs, 12px);
   transition:
     border-color var(--default-transition-duration) var(--ease-out),
     color var(--default-transition-duration) var(--ease-out),

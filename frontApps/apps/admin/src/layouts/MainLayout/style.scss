@@ -4,18 +4,11 @@
 
 	display: flex;
 	width: 100vw;
+	/* 100vh 作旧浏览器回退；dvh 跟随移动端地址栏收展 */
 	height: 100vh;
+	height: 100dvh;
 	background: var(--ice-color-bg-800);
 	transition: grid-template-columns 0.28s ease;
-
-	&__page-only {
-		display: flex;
-		flex-direction: column;
-		width: 100%;
-		height: 100vh;
-		overflow-y: auto;
-		background: transparent;
-	}
 
 	.main-sidebar {
 		flex-shrink: 0;
@@ -50,9 +43,10 @@
 			height: 56px;
 			backdrop-filter: blur(var(--blur-md));
 			-webkit-backdrop-filter: blur(var(--blur-md));
-			/* 显式列出过渡属性，避免 transition: all 误覆盖 top/left/right 等位置属性 */
-			transition: background var(--default-transition-duration) var(--ease-out),
-			box-shadow var(--default-transition-duration) var(--ease-out);
+			/* 显式列出过渡属性，避免 transition: all 误覆盖 top/left/right 等位置属性；
+			 * 不用 var(--ease-out)/var(--default-transition-duration)——运行时未定义会整条失效 */
+			transition: background 0.2s ease-out,
+			box-shadow 0.2s ease-out;
 
 			.main-topbar__inner {
 				display: flex;
@@ -142,6 +136,18 @@
 	--sidebar-width: 0px;
 }
 
+/* page-only 独立根节点（无 .main-layout 祖先），平铺书写 */
+.main-layout__page-only {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	/* 100vh 作旧浏览器回退；dvh 跟随移动端地址栏收展 */
+	height: 100vh;
+	height: 100dvh;
+	overflow-y: auto;
+	background: transparent;
+}
+
 .main-layout.no-sidebar .main-sidebar {
 	opacity: 0;
 	pointer-events: none;
@@ -150,6 +156,100 @@
 /* ---------- .main-content 同元素状态类 ---------- */
 .main-layout .main-content.main-content-full-width {
 	width: 100% !important;
+}
+
+/* =============================================================
+ * 移动端适配（≤768px）
+ * 侧边栏转固定抽屉 + 遮罩；顶栏收紧；内容区留出底部安全距离。
+ * 汉堡按钮仅在移动端渲染（JS 侧 isMobile 控制），CSS 再兜底隐藏防抖动。
+ * ============================================================= */
+.topbar-menu-toggle {
+	display: none;
+}
+
+.main-sidebar-mask {
+	position: fixed;
+	inset: 0;
+	z-index: 89;
+	background: var(--ui-overlay-soft);
+	opacity: 0;
+	pointer-events: none;
+	/* 注意：transition 内禁用 var(--ease-out) 等变量——该变量在 admin 运行时
+	 * 未定义，会导致整条 transition 声明失效退化为 all 0s（瞬变僵硬） */
+	transition: opacity 0.2s ease-out;
+}
+
+@media (max-width: 768px) {
+	.topbar-menu-toggle {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.main-sidebar-mask-visible {
+		opacity: 1;
+		pointer-events: auto;
+		/* 遮罩淡入与抽屉滑入同曲线同时长，避免"两层各动各的"的割裂感 */
+		transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	/* 侧边栏：脱流为左侧抽屉，默认推出屏幕外。
+	 * 收起用加速曲线快速让位（Material accelerate-out） */
+	.main-layout .main-sidebar {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 90;
+		width: min(80vw, 300px);
+		padding-top: calc(var(--spacing) * 3 + env(safe-area-inset-top, 0px));
+		padding-bottom: calc(var(--spacing) * 3 + env(safe-area-inset-bottom, 0px));
+		background: var(--ice-color-bg-800);
+		box-shadow: var(--ui-shadow-soft);
+		transform: translateX(-105%);
+		transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease;
+	}
+
+	/* 滑入用 iOS Sheet 同款缓动（cubic-bezier(0.32,0.72,0,1)，
+	 * 参考 Emil Kowalski《Building a drawer component》），起步快收尾缓 */
+	.main-layout.mobile-sidebar-open .main-sidebar {
+		transform: translateX(0);
+		transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease-out;
+	}
+
+	/* 内容区：侧边栏已脱流，占满整行；顶栏与内容边距收紧 */
+	.main-layout .main-content {
+		width: 100%;
+
+		.main-topbar {
+			top: calc(var(--spacing) * 2);
+			right: calc(var(--spacing) * 2);
+
+			.main-topbar__inner {
+				gap: calc(var(--spacing) * 2);
+				padding: 0 calc(var(--spacing) * 3);
+			}
+		}
+
+		.bottom-content {
+			height: calc(100dvh - 56px - var(--spacing) * 4);
+			margin-top: calc(56px + var(--spacing) * 4);
+			padding-right: calc(var(--spacing) * 2);
+			/* 底部安全距离：全面屏手势条不遮挡页面内容 */
+			padding-bottom: calc(var(--spacing) * 2 + env(safe-area-inset-bottom, 0px));
+
+			.view-transition-wrapper {
+				padding: calc(var(--spacing) * 2.5);
+			}
+		}
+	}
+}
+
+/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡 */
+@media (prefers-reduced-motion: reduce) {
+	.main-layout .main-sidebar,
+	.main-sidebar-mask {
+		transition: none;
+	}
 }
 
 

@@ -8,6 +8,7 @@
 import {
   defineComponent,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   ref,
 } from "vue";
@@ -100,6 +101,21 @@ export default defineComponent({
     // 标签筛选（多选 AND：资源需同时拥有全部选中标签）
     const selectedTagIds = ref<string[]>([]);
     const tagList = ref<ShareTagItem[]>([]);
+
+    // 窄屏（≤640，与 index.scss 断点一致）筛选控件降为 middle 规格，压缩筛选区高度
+    const narrowQuery = window.matchMedia("(max-width: 640px)");
+    const isNarrowViewport = ref(narrowQuery.matches);
+    const syncNarrowViewport = () => {
+      isNarrowViewport.value = narrowQuery.matches;
+    };
+    onMounted(() => {
+      narrowQuery.addEventListener("change", syncNarrowViewport);
+      window.addEventListener("resize", syncNarrowViewport);
+    });
+    onBeforeUnmount(() => {
+      narrowQuery.removeEventListener("change", syncNarrowViewport);
+      window.removeEventListener("resize", syncNarrowViewport);
+    });
 
     const loadTags = async () => {
       const res = await getShareTagTypes();
@@ -412,14 +428,14 @@ export default defineComponent({
               class="share-home__search-input"
               v-model={keyword.value}
               placeholder="搜索资源标题、描述..."
-              size="large"
+              size={isNarrowViewport.value ? "middle" : "large"}
               onPressEnter={handleSearch}
             />
             <Select
               class="share-home__platform-select"
               v-model={selectedPlatform.value}
               options={PLATFORM_OPTIONS}
-              size="large"
+              size={isNarrowViewport.value ? "middle" : "large"}
               placeholder="全部平台"
               onChange={handlePlatformChange}
             />
@@ -427,7 +443,7 @@ export default defineComponent({
               class="share-home__sort-select"
               v-model={selectedSort.value}
               options={SORT_OPTIONS}
-              size="large"
+              size={isNarrowViewport.value ? "middle" : "large"}
               onChange={handleSortChange}
             />
             {/* R5 TMDB 元数据筛选：类型 + 年代 */}
@@ -435,7 +451,7 @@ export default defineComponent({
               class="share-home__genre-select"
               v-model={selectedGenre.value}
               options={TMDB_GENRE_OPTIONS}
-              size="large"
+              size={isNarrowViewport.value ? "middle" : "large"}
               placeholder="全部类型"
               onChange={handleGenreChange}
             />
@@ -443,7 +459,7 @@ export default defineComponent({
               class="share-home__year-select"
               v-model={selectedYearRange.value}
               options={YEAR_RANGE_OPTIONS}
-              size="large"
+              size={isNarrowViewport.value ? "middle" : "large"}
               placeholder="全部年份"
               onChange={handleYearRangeChange}
             />

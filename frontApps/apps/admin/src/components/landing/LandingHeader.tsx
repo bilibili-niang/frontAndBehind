@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref } from 'vue'
+import { computed, defineComponent, ref, Transition } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
@@ -150,16 +150,18 @@ export default defineComponent({
           </button>
         </div>
 
-        {/* Mobile menu overlay */}
-        {mobileMenuOpen.value && (
-          <div class="landing-header__mobile-menu" onClick={() => mobileMenuOpen.value = false}>
-            <div class="landing-header__mobile-menu-inner" onClick={(e) => e.stopPropagation()}>
-              {mainItems.map(renderMobileMenuItem)}
-              <div class="landing-header__mobile-menu-group-title">工具</div>
-              {toolItems.map(renderMobileMenuItem)}
+        {/* Mobile menu overlay（Transition 驱动进出场，避免瞬现瞬消失） */}
+        <Transition name="landing-menu">
+          {mobileMenuOpen.value && (
+            <div class="landing-header__mobile-menu" onClick={() => mobileMenuOpen.value = false}>
+              <div class="landing-header__mobile-menu-inner" onClick={(e) => e.stopPropagation()}>
+                {mainItems.map(renderMobileMenuItem)}
+                <div class="landing-header__mobile-menu-group-title">工具</div>
+                {toolItems.map(renderMobileMenuItem)}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </Transition>
       </header>
     )
   }
