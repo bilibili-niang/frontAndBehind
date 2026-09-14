@@ -355,8 +355,8 @@
   height: 2px;
   background: var(--color-text-base);
   border-radius: 2px;
-  transition: transform var(--default-transition-duration) var(--ease-out),
-              opacity var(--default-transition-duration) var(--ease-out);
+  /* 字面量曲线：var(--default-transition-duration)/var(--ease-out) 不存在，会让整条 transition 失效 */
+  transition: transform 0.2s ease-out, opacity 0.2s ease-out;
 }
 
 .landing-header__hamburger::before {
@@ -408,7 +408,8 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  font-size: var(--text-base);
+  /* --text-base 不存在，写回退值（同文件 414 行既有模式） */
+  font-size: var(--text-base, 1rem);
   color: var(--color-text-base);
   text-align: left;
   transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
@@ -420,8 +421,50 @@
 
 .landing-header__mobile-menu-group-title {
   padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4) calc(var(--spacing) * 1);
-  font-size: var(--text-xs);
+  font-size: var(--text-xs, 12px);
   color: var(--color-text-secondary);
+}
+
+/* =============================================================
+ * 移动端菜单进出场（Transition name="landing-menu"）
+ * 遮罩淡入淡出 + 面板自汉堡方向轻微下沉缩放；进出非对称时长
+ * ============================================================= */
+.landing-menu-enter-active {
+  transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.landing-menu-leave-active {
+  transition: opacity 0.18s ease-out;
+}
+
+.landing-menu-enter-from,
+.landing-menu-leave-to {
+  opacity: 0;
+}
+
+.landing-menu-enter-active .landing-header__mobile-menu-inner {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.landing-menu-leave-active .landing-header__mobile-menu-inner {
+  transition: transform 0.18s ease-out;
+}
+
+.landing-menu-enter-from .landing-header__mobile-menu-inner {
+  transform: translateY(calc(var(--spacing) * -3)) scale(0.96);
+}
+
+.landing-menu-leave-to .landing-header__mobile-menu-inner {
+  transform: translateY(calc(var(--spacing) * -2)) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-menu-enter-active,
+  .landing-menu-leave-active,
+  .landing-menu-enter-active .landing-header__mobile-menu-inner,
+  .landing-menu-leave-active .landing-header__mobile-menu-inner {
+    transition: none;
+  }
 }
 
 @media (max-width: 768px) {

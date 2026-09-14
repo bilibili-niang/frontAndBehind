@@ -244,7 +244,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：28 个 Controller（Share 域 7 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController，另 PanCrawl / Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume / Role / SeoController / SeoProtocolController / SystemPage / Test / Tool / Upload / User / UserProfile / WeatherForGaode / common）
+- 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController；另 PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
 - 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/backend/` 下少量测试）；新测试按 §10.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）
@@ -362,6 +362,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 ## 14. 其他注意事项
 
 - `rust/`：Rust 子项目（Cargo，含 `src/`），与 Node 工作区完全独立，勿混用 pnpm 命令
+- `_bmad/`：BMAD-METHOD 框架源目录（配合 §12 的 `.claude/skills/bmad-*` 29 个技能使用）
+- `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
@@ -555,6 +557,7 @@ modal = useModal({
 
 - 公司环境 shell 代理不通外网，外部 HTTP 请求让**后端 Node 代发**（如爬取/搜刮接口）
 - Git Bash curl 直接传中文会变 U+FFFD：中文请求体先 `Write` 写文件再 `curl -d @file`
+- **项目没有 Tailwind**（全仓无依赖、postcss 仅 autoprefixer，`apps/admin/src/styles/tailwindcss.css` 是无人引用的孤儿文件）；**transition/animation 内禁用 `var(--ease-out)`、`var(--default-transition-duration)`、`var(--text-*)`、`var(--font-weight-*)`、`var(--blur-*)`**——这批变量全仓无定义（css-variable-reference 有记载但与实测不符），var() 解析失败会让**整条声明静默失效**（transition 退化为 all 0s 动画瞬变僵硬，2026-09-14 抽屉动效实测中招）。曲线写字面量 `cubic-bezier(...)`，排查动效/字号/模糊"不生效"先查这条
 - `.env.development` 后端端口是 **3279**（非 30033），键名是 `USER_NAME`（非 ADMIN_USER_NAME）
 - `.temp` 临时脚本用 `createRequire` 引 app 依赖（脚本在 app 目录外解析不到 pnpm 依赖）
 - pan-crawl 等部分路由挂在 `/api` 前缀下，前端请求路径写 `/api/pan-crawl/...`
