@@ -41,6 +41,12 @@ export interface ShareAttributes {
   recoveryPages: RecoveryPageRecord[] | null
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   manualMatch: boolean
+  /** AI 审查状态（.temp/share-ai-review 脚本写入）：passed / offline_illegal / unbound / suspicious / failed */
+  aiReviewStatus: string | null
+  /** AI 审查结果（JSON）：分类/匹配/违法三项结论 + 证据链 + works 作品清单（含完整 TMDB 元数据） */
+  aiReviewResult: Record<string, any> | null
+  /** AI 审查时间 */
+  aiReviewedAt: Date | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -229,6 +235,23 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   declare manualMatch: boolean
+
+  /**
+   * AI 审查状态（.temp/share-ai-review 本地脚本写入，2026-09-14）：
+   * passed=通过 / offline_illegal=违法下架 / unbound=误匹配待重绑 / suspicious=待人工 / failed=审查失败
+   * ⚠️ 必须在模型中定义：sync({alter:true}) 会删除模型外自建的列（2026-09-14 实锤：脚本 queryInterface
+   * 自建列在容器重启后被 sync 删除，审查数据全失）
+   */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare aiReviewStatus: string | null
+
+  /** AI 审查结果（JSON）：三项结论 + 置信度 + 证据链 + works 作品清单（完整 TMDB 元数据） */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare aiReviewResult: Record<string, any> | null
+
+  /** AI 审查时间 */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare aiReviewedAt: Date | null
 
   declare createdAt: Date
   declare updatedAt: Date

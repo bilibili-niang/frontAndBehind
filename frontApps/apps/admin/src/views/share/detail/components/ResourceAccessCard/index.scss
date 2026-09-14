@@ -40,6 +40,17 @@
   border-color: var(--access-accent);
 }
 
+// 投诉侵权：三级弱操作（text 形态），次色调 + hover 危险色提示性质
+.share-access-card .share-access-card__report.ice-btn,
+.share-access-card .share-access-card__report.ice-btn-text {
+  color: var(--color-text-tertiary);
+}
+
+.share-access-card .share-access-card__report.ice-btn:not(:disabled):hover {
+  color: var(--ice-color-danger);
+  background: transparent;
+}
+
 .share-access-card__code {
   display: inline-flex;
   align-items: center;
