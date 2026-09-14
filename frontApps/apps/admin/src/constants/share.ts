@@ -146,3 +146,23 @@ export const YEAR_RANGE_OPTIONS = [
   { value: '2010-2019', label: '2010 - 2019' },
   { value: '-2009', label: '2010 之前' },
 ]
+
+// ========== 侵权投诉（share_report） ==========
+
+export const REPORT_STATUS_LABEL: Record<number, string> = {
+  0: '待处理',
+  1: '已处理',
+  2: '已忽略'
+}
+
+export const REPORT_STATUS_TAG_CONFIG: Record<number, { label: string; color: string }> = {
+  0: { label: '待处理', color: 'warning' },
+  1: { label: '已处理', color: 'success' },
+  2: { label: '已忽略', color: 'default' }
+}
+
+/** 投诉处理状态筛选选项 */
+export const REPORT_STATUS_TAG_OPTIONS = [
+  { value: 'all', label: '全部' },
+  ...toOptions(REPORT_STATUS_LABEL, true)
+]
