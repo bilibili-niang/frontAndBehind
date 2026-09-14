@@ -1,0 +1,5 @@
+# 运行产物不随仓库提交（断点与日志，生成即用）
+review-log-*.jsonl
+reviewed-ids.txt
+failed*.log
+*.log
