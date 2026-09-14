@@ -112,10 +112,10 @@ $ui-wave: 0 0 0 4px $color-primary-02;
 $ui-popup-bg: var(--ui-popup-bg);
 $ui-switch-bg: var(--ui-switch-bg);
 $ui-switch-bg-hover: var(--ui-switch-bg-hover);
-// 全局 CSS 变量：弹窗距离顶部的偏移与额外减值
+// 全局 CSS 变量：弹窗距离顶部的偏移与底部留白
 :root {
 	--ice-modal-offset-top: 100px; // 弹窗与页面顶部的起始偏移
-	--ice-modal-offset-extra: 160px; // 额外减去的空间（头部、内边距、页脚等）
+	--ice-modal-offset-extra: calc(var(--spacing) * 8); // 顶部偏移之外的底部留白（header/footer 已在弹窗 flex 骨架内部，不再单独预留）
 
 	/* 圆角变量 */
 	--radius-sm: 4px;
