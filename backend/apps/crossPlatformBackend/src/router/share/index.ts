@@ -14,6 +14,7 @@ import { ShareTagController } from '@/controller/Share/ShareTagController'
 import ShareHealthController from '@/controller/Share/ShareHealthController'
 import SeoSitemapController from '@/controller/Share/SeoSitemapController'
 import { ShareFileTreeController } from '@/controller/Share/ShareFileTreeController'
+import ShareReportController from '@/controller/Share/ShareReportController'
 
 
 const router = new SwaggerRouter({
@@ -30,5 +31,6 @@ router.applyRoute(ShareTagController)
 router.applyRoute(ShareHealthController)
 router.applyRoute(SeoSitemapController)
 router.applyRoute(ShareFileTreeController)
+router.applyRoute(ShareReportController)
 
 export default router
