@@ -72,6 +72,18 @@ npx tsx --tsconfig tsconfig.json ../../../.temp/share-ai-review/review.mts [选�
 - **必须走公司代理 `http://172.21.101.102:8050`**（直连超时）；脚本内 `http.request` 绝对 URL 方式转发，零依赖
 - 模型名 `MiniMax-M3`（**不能带 `[1m]`**，否则 403）；key 为网关虚拟 key（可用 env `AI_REVIEW_API_KEY` 等覆盖，默认值内置于 llmClient.mts）
 
+## 服务端化（2026-09-14 深夜已收编进项目）
+
+审查逻辑已全部进 backend 正式分层，**本目录脚本保留作手动备用通道**（两者断点语义一致，可交替使用）：
+
+- 服务：`backend/apps/crossPlatformBackend/src/service/Share/AiReviewService/`（index.ts 主流程+黑名单+采样+富化 / llmClient.ts 双通道 / prompts.ts 提示词）
+- 定时任务：`src/cron/jobs/aiReview.job.ts`，type=`aiReview` 已注册 jobRegistry——管理页「定时任务」→ 新建任务 → 类型选「AI 资源审查」，支持 cron/interval/once 任意调度与「立即执行」
+- 任务配置项：`limit`（条数上限，0=不限）/ `apply`（自动处置）/ `intervalMs`（条间隔）/ `ids`（逗号分隔定向重审，含已审行）
+- 进度：WS `share:ai-review:<runId>:progress|finished`；整轮汇总写 cron_log
+- 断点语义服务端化后不变：候选集 = status=0 且 aiReviewStatus IS NULL；**failed 行不自动重试**，重审先 `UPDATE share SET aiReviewStatus=NULL WHERE aiReviewStatus='failed'`
+- `MAX_TOKENS=8000`（2026-09-14 实测：4000 会被大合集资源的推理耗尽 → content 空 → 整条 failed；本目录 llmClient.mts 已同步）
+- 环境变量：`AI_REVIEW_PROVIDER / AI_REVIEW_STEPFUN_KEY / AI_REVIEW_MODEL` 已入 backend `.env` 与 `.env.development`
+
 ## 维护说明
 
 - fileTree 采样规则：目录全量 + 200 行上限 + 深度 8（`sampleTree`）；大树截断会在 prompt 里告知 AI

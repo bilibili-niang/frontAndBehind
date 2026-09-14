@@ -42,7 +42,7 @@ export const REVIEW_MODEL = process.env.AI_REVIEW_MODEL || DEFAULT_MODEL[PROVIDE
 
 const TIMEOUT_MS = 90_000
 /** 审查调用预算：step-3.7-flash 是推理模型（推理与答案共享预算），大合集 works JSON 输出大，1600 会截断 */
-const MAX_TOKENS = 4000
+const MAX_TOKENS = 8000
 /** 探活专用预算（实测推理模型预算 <50 会被推理耗尽导致 content 为空） */
 const PROBE_MAX_TOKENS = 512
 
