@@ -57,12 +57,20 @@ npx tsx --tsconfig tsconfig.json ../../../.temp/share-ai-review/review.mts [选�
 - **本地明细日志**：脚本目录 `review-log-<时间戳>.jsonl`（含 AI 原始结论、token 用量、耗时）
 - 汇总报告跑完打印；待人工清单 SQL：`SELECT * FROM share WHERE aiReviewStatus IN ('offline_illegal','suspicious','unbound')`
 
-## LLM 通道（实测结论 2026-09-14）
+## LLM 通道（双通道，env `AI_REVIEW_PROVIDER=stepfun|litellm` 切换）
+
+### stepfun（家里外网用，默认——有 key 即自动选中）
+
+- Step Plan 订阅端点 `https://api.stepfun.com/step_plan/v1/chat/completions`（**OpenAI 兼容协议**，HTTPS 直连，无需代理）
+- 订阅账号 Mini Plan（有效期至 2026-09-29），可用模型：`step-3.7-flash`（默认）/ `step-3.5-flash` / `step-3.5-flash-2603` / `step-router-v1` 等，以订阅页「可用模型」为准
+- 专用 key「share-ai-review」内置于 `llmClient.mts`（env `AI_REVIEW_STEPFUN_KEY` 可覆盖）
+- ⚠️ 密钥页面行内两个按钮 = 编辑名称 / **查看（删除确认弹窗里显示完整 key）**，查看时千万别点删除
+
+### litellm（公司内网用）
 
 - 内网 LiteLLM 网关 `http://172.21.103.57:4000/v1/messages`，**Anthropic messages 协议**
 - **必须走公司代理 `http://172.21.101.102:8050`**（直连超时）；脚本内 `http.request` 绝对 URL 方式转发，零依赖
 - 模型名 `MiniMax-M3`（**不能带 `[1m]`**，否则 403）；key 为网关虚拟 key（可用 env `AI_REVIEW_API_KEY` 等覆盖，默认值内置于 llmClient.mts）
-- **仅公司网络可用**——家里/无 VPN 环境启动探活会直接报错退出
 
 ## 维护说明
 

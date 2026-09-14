@@ -4,14 +4,14 @@
  * 形态：本地临时脚本（公司内网运行，不在服务器跑）；LLM = 内网 LiteLLM 网关 MiniMax-M3
  * 动作：读线上库 share → 三项审查（分类/匹配/违法）→ 结果写回 share 三列 + 本地 jsonl 日志
  *
- * 安全默认：默认只「标记」不处置；--apply 才执行自动处置（改分类/解绑/下架）
+ * 安全默认：默认带自动处置（用户拍板 2026-09-14：下架/改分类）；--no-apply 才是只标记
  * 断点续跑：默认跳过 aiReviewStatus 已有的行；--all 强制全量重审
  * 幂等建列：启动时 describeTable，share 缺 aiReviewStatus/aiReviewResult/aiReviewedAt 则动态补列
  *   （不改动项目模型定义；Sequelize sync alter 不删列，已注册表上的手工列安全）
  *
  * 运行（公司内网）：
  *   cd backend/apps/crossPlatformBackend && npx tsx --tsconfig tsconfig.json ../../../.temp/share-ai-review/review.mts [选项]
- *   选项：--limit N（默认 50，0=不限）/ --ids id1,id2 / --apply（执行处置）/ --all（重审全部）/ --interval ms
+ *   选项：--limit N（默认 50，0=不限）/ --ids id1,id2 / --no-apply（只标记不处置）/ --all（重审全部）/ --interval ms
  */
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -58,9 +58,9 @@ const INTERVAL_MS = Math.max(0, Number(argOf('--interval') ?? 1000))
 /** 审查过的 id 固定清单（本地断点，与库内 aiReviewStatus 双保险）；格式：每行 `<id> <状态>` */
 const REVIEWED_FILE = resolve(dirname(fileURLToPath(import.meta.url)), 'reviewed-ids.txt')
 
-// ---- 处置阈值（置信度，需求文档 §3/§8；首批建议先无 --apply 看准确率）----
+// ---- 处置阈值（置信度，需求文档 §3/§8）----
 const TH_LEGAL_OFFLINE = 0.85 // 高置信违法 → offline_illegal（--apply 时下架）
-const TH_UNBIND = 0.85 // 高置信误匹配 → unbound（--apply 时清 tmdbMeta）
+const TH_UNBIND = 0.85 // 高置信误匹配 → unbound（仅标记；AI 永不写 tmdbMeta，修正走人工重绑）
 const TH_CATEGORY = 0.8 // 高置信分类 → （--apply 时改 categoryId）
 
 /**
@@ -72,7 +72,7 @@ function hitBlocklist(text: string): string[] {
   return CONTENT_BLOCKLIST.filter((k) => text.includes(k))
 }
 
-const { chat, pingGateway, LlmFatalError } = await import(new URL('./llmClient.mts', import.meta.url).href)
+const { chat, pingGateway, LlmFatalError, REVIEW_MODEL } = await import(new URL('./llmClient.mts', import.meta.url).href)
 const { buildSystemPrompt, buildUserPrompt, parseReviewOutput } = await import(
   new URL('./prompts.mts', import.meta.url).href
 )
@@ -156,8 +156,19 @@ async function enrichWorks(result: Record<string, any>): Promise<void> {
   for (const w of result.works) {
     try {
       // cleanTitle 只剥「｜尾巴」与分辨率噪声、不剥年份括号；AI title 带的「 (2017)」后缀
-      // 会显著拉低 TMDB search 命中率（实测带年份 4/5 未命中，剥掉后命中），故先剥再查
-      let queryTitle = w.title.replace(/[（(]\s*(?:19|20)\d{2}\s*[)）]\s*$/, '').trim() || w.title
+      // 会显著拉低 TMDB search 命中率（实测带年份 4/5 未命中，剥掉后命中），故先剥再查。
+      // 尾部「(美版)」「(未删减)」等短注释括号同样干扰搜索（ER 实测遗留 bug），连同年份括号
+      // 迭代剥净（「名 (2017)(美版)」两段都剥）；只剥尾部 ≤12 字注释，防误伤正常副标题
+      let queryTitle = w.title
+      for (;;) {
+        const next = queryTitle
+          .replace(/[（(]\s*(?:19|20)\d{2}\s*[)）]\s*$/, '')
+          .replace(/[（(]\s*[^（）()]{1,12}\s*[)）]\s*$/, '')
+          .trim()
+        if (!next || next === queryTitle) break
+        queryTitle = next
+      }
+      queryTitle = queryTitle.trim() || w.title
       // 剧集季项的 title 带季尾缀（「哥谭 第四季」），整串去搜剧必失败（实测 tmdbId=0），
       // 剥掉季尾缀拿剧名搜到剧，再用 seasonNumber 走季接口
       if (w.seasonNumber) {
@@ -270,23 +281,48 @@ async function ensureColumns(): Promise<void> {
 }
 
 // ---- 2. fileTree 采样：目录全量 + 行数上限 ----
+/**
+ * DFS 顺序采样，但保证「每目录同级子项保底覆盖」：任何被展开的目录，其直接子项
+ * 要么全部列出、要么列满剩余预算并显式标记缺口（不会像纯 DFS 截断那样把排后的
+ * 顶级目录整棵吞掉，导致 AI 漏判半个资源）；同级列全后预算富余才继续下钻。
+ */
 function sampleTree(tree: any, maxLines = 200): string {
   if (!tree) return '(无文件树)'
   const lines: string[] = []
   let truncated = false
-  const walk = (node: any, prefix: string, depth: number) => {
+  const labelOf = (n: any) => (n.type === 'dir' ? `${n.name}/` : String(n?.name ?? ''))
+  const walkChildren = (children: any[], prefix: string, depth: number) => {
     if (lines.length >= maxLines) {
       truncated = true
       return
     }
-    const label = node.type === 'dir' ? `${node.name}/` : node.name
-    lines.push(`${prefix}${label}`)
-    if (Array.isArray(node.children) && depth < 8) {
-      for (const c of node.children) walk(c, prefix + '  ', depth + 1)
+    if (children.length > maxLines - lines.length) {
+      // 预算列不全同级子项：能列多少列多少 + 缺口标记（子项数量对 AI 判断仍有价值）
+      const fits = Math.max(0, maxLines - lines.length - 1)
+      for (const c of children.slice(0, fits)) lines.push(prefix + labelOf(c))
+      lines.push(`${prefix}...(同级还有 ${children.length - fits} 项未列出)`)
+      truncated = true
+      return
+    }
+    for (const c of children) lines.push(prefix + labelOf(c))
+    if (depth + 1 >= 8) {
+      truncated = true
+      return
+    }
+    // 同级已列全，预算富余才下钻子目录（展开一个目录至少要有 2 行余量，否则留给标记）
+    for (const c of children) {
+      if (c.type === 'dir' && Array.isArray(c.children) && c.children.length > 0) {
+        if (maxLines - lines.length <= 2) {
+          truncated = true
+          break
+        }
+        walkChildren(c.children, `${prefix}  `, depth + 1)
+      }
     }
   }
-  walk(tree, '', 0)
-  if (truncated) lines.push(`...(采样截断，仅前 ${maxLines} 行)`)
+  lines.push(labelOf(tree))
+  if (Array.isArray(tree.children) && tree.children.length > 0) walkChildren(tree.children, '', 0)
+  if (truncated) lines.push('...(文件树过大，已采样截断；未列出的部分不代表不存在)')
   return lines.join('\n')
 }
 
@@ -300,7 +336,7 @@ function mapStatus(r: Record<string, any>, manualMatch: boolean): string {
 
 async function main() {
   console.log('='.repeat(60))
-  console.log(`[start] AI 资源审查  model=${process.env.AI_REVIEW_MODEL || 'MiniMax-M3'}  apply=${APPLY}  limit=${LIMIT || '∞'}`)
+  console.log(`[start] AI 资源审查  provider/model=${process.env.AI_REVIEW_PROVIDER || 'auto'}/${REVIEW_MODEL}  apply=${APPLY}  limit=${LIMIT || '∞'}`)
 
   // 探活：代理 → 网关 → 模型 全链路（内网/代理不可达时立刻失败，不产生脏数据）
   console.log('[probe] 探活 LLM 网关…')
