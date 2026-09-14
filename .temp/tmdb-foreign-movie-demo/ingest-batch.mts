@@ -15,22 +15,13 @@
  */
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { resolve, dirname } from 'node:path'
 
-const require = createRequire(
-  new URL('../../backend/apps/crossPlatformBackend/package.json', import.meta.url)
-)
-require('dotenv').config({ path: new URL('../../backend/apps/crossPlatformBackend/.env', import.meta.url) })
-
-const { pathToFileURL } = require('node:url')
-const { resolve, dirname } = require('node:path')
 // 位置自适应：脚本可放 .temp/tmdb-foreign-movie-demo/（相对 app 三级）或服务器 backend/apps/crossPlatformBackend/scripts/（一级）。
-// 以「向上找含 src/config/db.ts 的目录」为准，两种位置都命中 app 根
+// 以「含 src/config/db.ts 的目录」为准，两种位置都命中 app 根
 function findAppRoot(): string {
-  const fs = require('node:fs')
-  const { fileURLToPath } = require('node:url')
   const scriptDir = import.meta.url ? dirname(fileURLToPath(import.meta.url)) : process.cwd()
-  // 候选 ①：脚本目录向上爬（.temp/tmdb-foreign-movie-demo → 仓库根都不含 app，但服务器 scripts/ 一级即中）
-  // 候选 ②：仓库根 + backend/apps/crossPlatformBackend（.temp 三级深度场景：脚本目录向上 2 层到仓库根）
   const candidates: string[] = []
   let dir = scriptDir
   for (let i = 0; i < 6; i++) {
@@ -43,11 +34,17 @@ function findAppRoot(): string {
   throw new Error(`找不到 crossPlatformBackend 根（脚本目录 ${scriptDir}，未命中 src/config/db.ts）`)
 }
 const APP_ROOT = findAppRoot()
+const requireApp = createRequire(resolve(APP_ROOT, 'package.json'))
+requireApp('dotenv').config({ path: resolve(APP_ROOT, '.env') })
+
+// 位置无关的 app 模块加载器：rel 支持 '../../backend/apps/crossPlatformBackend/src/...'（历史写法）或 'src/...'（相对 APP_ROOT）
 const fileUrl = (rel: string) => {
-  // rel 两种形态：'../../backend/apps/crossPlatformBackend/src/...'（本地 .temp 深度）与 './failed.log'
   const m = rel.match(/crossPlatformBackend\/(src\/.+)$/)
   return pathToFileURL(resolve(APP_ROOT, m ? m[1] : rel))
 }
+
+
+requireApp('dotenv').config({ path: resolve(APP_ROOT, '.env') })
 
 const TOTAL = Math.min(5000, Math.max(20, Number(process.argv[2] || 3000)))
 const BATCH_SIZE = Math.min(100, Math.max(10, Number(process.argv[3] || 50)))
