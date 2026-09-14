@@ -72,8 +72,8 @@ export class TmdbIngestJob extends BaseJob {
     return { success: result.ok, message: summary, data: result }
   }
 
-  /** 列表页「当前进度」列数据源（CronController.listJobs 注入） */
-  override async getLiveProgress(): Promise<string | null> {
+  /** 列表页「当前进度」列数据源（CronController.listJobs 注入）：读本类型最新任务行 */
+  override async getLiveProgress(_jobId?: string): Promise<string | null> {
     try {
       return await tmdbIngestService.getLiveProgress()
     } catch {
