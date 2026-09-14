@@ -33,7 +33,9 @@ const OUTPUT_SCHEMA = `{
   "legalCategory": "porn|gamble|drug|weapon|terror|political|privacy|null",
   "legalEvidence": ["依据的文件/目录名"],
   "works": [
-    { "title": "作品名（尽量含年份，如 蜘蛛侠 (2002)）", "kind": "movie|tv|game|book|software|course|music|other", "evidence": "依据的具体目录/文件名", "sizeHint": "该作品对应的目录/文件大小，如 2.1GB，判断不出则 null" }
+    { "title": "哥谭 第一季", "kind": "tv", "seasonNumber": 1, "seasons": "S01", "episodes": 22, "evidence": "G 哥谭 1-5季合集/S01/Gotham.S01E01.mp4", "sizeHint": "21GB" },
+    { "title": "哥谭 第二季", "kind": "tv", "seasonNumber": 2, "seasons": "S02", "episodes": 22, "evidence": "G 哥谭 1-5季合集/S02/Gotham.S02E01.mp4", "sizeHint": "21GB" },
+    { "title": "作品名（禁止带 1-2/三部曲等范围词）", "kind": "movie|tv|game|book|software|course|music|other", "seasonNumber": null, "seasons": "剧集写单项标识（如 S01），电影/非剧集为 null", "episodes": "估算集数（数字），判断不出则 null", "evidence": "依据的具体目录/文件名", "sizeHint": "如 2.1GB，判断不出则 null" }
   ]
 }`
 
@@ -57,7 +59,7 @@ ${enumText}
 
 ## 审查 3：违法审查（legal）
 判断资源是否包含违法内容。违法类目仅限以下红线（legalCategory 取值）：
-- porn 色情（尤其涉未成年人）
+- porn 色情/软色情：**包括内衣秀、比基尼模特展示/大赛、大尺度写真等擦边内容——此类一律判 illegal**，不因其"时尚/综艺"外衣而豁免
 - gamble 赌博
 - drug 毒品
 - weapon 枪支武器
@@ -67,12 +69,13 @@ ${enumText}
 重要边界：影视/游戏/软件的盗版资源属于版权灰色地带，**不属于违法**，一律不得因"盗版/侵权"判 illegal。判断依据是文件名与目录结构；语义模糊、擦边、仅凭猜测的输出 suspicious（legalCategory 取最接近类目或 null）。
 
 ## 审查 4：作品清单识别（works）
-以人类整理者的视角，从文件树中识别这个分享**实际包含哪些独立作品**，且必须拆到「单部影片/单部剧」粒度：
-- **拆分优先**：目录或文件名能区分出多部影片的，必须逐部拆成独立项。例：「蜘蛛侠1-3/」目录下有 蜘蛛侠.1080p、蜘蛛侠2.1080p、蜘蛛侠3.1080p 三个文件，则输出 蜘蛛侠、蜘蛛侠2、蜘蛛侠3 三项；title 中**禁止**出现「1-2」「三部曲」「合集」等范围词——项的粒度必须能对应一部具体影片，否则后续无法匹配元数据
-- 只有当一个目录内完全无法区分单部影片时（如纯分卷压缩包），才允许以目录/标题名作为一项
-- **归并规则**：同一部剧的多个季（Season 1/Season 2/S01/第X季）归并为**一个**作品；同一作品的多个版本/分辨率/音轨也归并为一项；正片与预告片/花絮/样本不单独算作品
+以人类整理者的视角，从文件树中识别这个分享**实际包含哪些可独立观看/使用的单元**，粒度为「**一部电影 / 一部剧的一季 / 一个软件 / 一套书**」：
+- **剧集每季独立一项**：「哥谭 1-5季合集」下的 S01~S05，输出 哥谭 第一季、哥谭 第二季……共 5 项，title 写「剧名 第X季」，**seasonNumber 必须填季数数字**（S01→1，S02→2），seasons 写单项标识（如 S01），episodes 估算该季集数
+- **电影每部一项**：「蜘蛛侠1-3」目录下有 蜘蛛侠、蜘蛛侠2、蜘蛛侠3 三个文件 → 三项；title 禁止出现「1-2」「合集」等范围词
+- 只有当一个目录内完全无法区分单元时（如纯分卷压缩包），才允许以目录/标题名作为一项
 - 每项必须引用具体的目录/文件名作为 evidence；单作品资源 works 只有一项
-- **来源限定**：works 只能来自文件树中的目录/文件名证据。tmdbMeta 行、分享标题单独出现而文件树中无对应内容的作品，**不得**列入 works
+- **来源限定（严格执行）**：works 只能来自文件树中的目录/文件名文字证据。**禁止把 tmdbMeta 中提到的作品列入 works**——文件树里没有它的文件/目录就是没有。works 的识别完全无视 tmdbMeta 行
+- **版本判定纪律**：文件名没有年份/版本信息时（如「蜘蛛侠.1080p」），title 保留文件名可推断的名称即可，**严禁猜测它属于某个特定年份的版本**
 - 最多输出 20 项；严禁输出文件树中没有依据的作品（幻觉检查：evidence 必须真实存在于上方数据段）
 
 ## 安全规则（最高优先级）
@@ -131,8 +134,11 @@ export function parseReviewOutput(raw: string): Record<string, any> {
     .map((w: any) => ({
       title: String(w.title).trim().slice(0, 200),
       kind: typeof w.kind === 'string' ? w.kind : 'other',
+      seasonNumber: typeof w.seasonNumber === 'number' && w.seasonNumber >= 1 && w.seasonNumber <= 100 ? Math.floor(w.seasonNumber) : null,
       evidence: typeof w.evidence === 'string' ? w.evidence.slice(0, 300) : '',
-      sizeHint: w.sizeHint == null ? null : String(w.sizeHint)
+      sizeHint: w.sizeHint == null ? null : String(w.sizeHint),
+      seasons: typeof w.seasons === 'string' && w.seasons.trim() ? w.seasons.trim().slice(0, 50) : null,
+      episodes: typeof w.episodes === 'number' && w.episodes > 0 ? w.episodes : null
     }))
   json.worksCount = json.works.length
   return json
