@@ -357,7 +357,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 | 文件 | 必需 | 关键变量 |
 |------|------|---------|
-| `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`、`AI_REVIEW_*`（LLM 资源审查：`PROVIDER`=stepfun/litellm 双通道，stepfun=外网订阅端点 / litellm=公司内网网关，另含 `MODEL`、`STEPFUN_KEY`） |
+| `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`、`AI_REVIEW_*`（LLM 资源审查：`PROVIDER`=stepfun/litellm/m3 适配器注册表（llmClient 每次调用动态解析，改 env 免重启，未知标识符 fail fast）；stepfun=外网订阅端点 / litellm、m3=公司内网网关；**dev 环境默认 m3**（内网 MiniMax-M3 免费，`AI_REVIEW_MODEL` 已删——m3 锁定模型无需配置），生产保持 stepfun；`STEPFUN_KEY` 内置） |
 | `frontApps/apps/admin/.env` | 可选 | `VITE_APP_NAME`、`VITE_APP_PROXY_TARGET`、`VITE_TENCENT_MAP_KEY` |
 | `mini-app/apps/admin/.env` | 可选 | `TARO_APP_REQUEST_PROXY_TARGET` |
 
