@@ -38,6 +38,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 - **禁止套 B 端思维**：避免表格密集/冷灰底/纯键盘操作/功能完整>体验流畅
 - 可参考风格：Notion / Linear / Raycast / 飞书 / 微信读书 / 小红书
 - **冲突判定**：skill 规范与 C 端体验冲突时，以 C 端体验为准
+- **品牌锁定（2026-09-07）**：中文站名 `攒点工具` / 英文代号 `zandian` / 域名 `fight4beauty.com`（子域 `zandian.fight4beauty.com`）；包前缀**保持 `@pkg/*` 不变**。规范全文：`.docs/09-07/攒点工具品牌规范.md`
 
 ---
 
@@ -245,6 +246,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 - 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController；另 PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
+- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 10 类 job：panCrawl / seoPush / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）
+- **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
+- **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
 - 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/backend/` 下少量测试）；新测试按 §10.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）
@@ -353,7 +357,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 | 文件 | 必需 | 关键变量 |
 |------|------|---------|
-| `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*` |
+| `backend/apps/crossPlatformBackend/.env` | 是 | `PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`、`AI_REVIEW_*`（LLM 资源审查：`PROVIDER`=stepfun/litellm 双通道，stepfun=外网订阅端点 / litellm=公司内网网关，另含 `MODEL`、`STEPFUN_KEY`） |
 | `frontApps/apps/admin/.env` | 可选 | `VITE_APP_NAME`、`VITE_APP_PROXY_TARGET`、`VITE_TENCENT_MAP_KEY` |
 | `mini-app/apps/admin/.env` | 可选 | `TARO_APP_REQUEST_PROXY_TARGET` |
 
@@ -361,8 +365,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ## 14. 其他注意事项
 
-- `rust/`：Rust 子项目（Cargo，含 `src/`），与 Node 工作区完全独立，勿混用 pnpm 命令
-- `_bmad/`：BMAD-METHOD 框架源目录（配合 §12 的 `.claude/skills/bmad-*` 29 个技能使用）
+- `rust/`：空壳遗留（`src/` 空、无 Cargo.toml，仅 Cargo.lock + target/，2026-09-15 实测），与 Node 工作区完全独立，勿混用 pnpm 命令
+- `_bmad/`：BMAD-METHOD 框架源目录（配合 §12 的 `.claude/skills/bmad-*` 29 个技能使用）；`_bmad-output/`：BMAD 方法论的文档输出目录
+- `opencode.jsonc`：OpenCode AI 工具配置（chrome-devtools MCP），与 CLAUDE.md 同属 AI 工具入口文件
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
