@@ -15,6 +15,7 @@
 | `repair-share-title.ts` | share 标题修复 | 已执行 |
 | `retile-shares.mts` / `retile-by-tree.ts` / `R-temp-retile-shares.ts` / `tsx-retile.json` / `retile-report.md` | share 按树重分类批次 | 已执行 |
 | `backfill-share-tree.ts` | QUARK/ALIYUN 全量探测回填（Step 8，含标题重决策——**勿用于"活链无树补树"目标**，会致 title 与已富化 tmdbMeta 错位） | 保留参考 |
+| `migrate-status2-to-paranoid.ts` | share 存量 status=2 迁移为 paranoid 软删（deletedAt 写入，status 复位上架；删除语义切换 2026-09-15） | 已执行（5 行） |
 | `clean-zombie.mjs` | 僵死任务清理 | 按需 |
 
 运行姿势与注意事项见 [../README.md](../README.md)。
