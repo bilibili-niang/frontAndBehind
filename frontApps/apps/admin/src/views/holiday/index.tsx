@@ -2,21 +2,12 @@ import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
 import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
+import { HOLIDAYS, type Holiday } from '@/constants/holidays'
 import type { RouteMeta } from '@/router/routeMeta'
 import '@/styles/scroll-animations.scss'
 import './index.scss'
 
-// ==================== 节假日数据定义 ====================
-
-interface Holiday {
-  name: string
-  date: string // YYYY-MM-DD
-  days: number // 放假天数
-  workDays?: string[] // 调休补班日期（如 ['2025-01-26']）
-  restDays?: string[] // 实际休息日期（包含周末）
-  /** 视觉色调：用于卡片左侧条 + 月日徽章背景，留空则用主色 */
-  accent?: string
-}
+// 节假日数据与类型已抽取至 @/constants/holidays（与时间计算器共用同一数据源）
 
 interface HolidayStory {
   summary: string
@@ -96,109 +87,6 @@ const FESTIVAL_COLORS: Record<string, string> = {
   中秋: '#f59e0b',
   国庆: '#dc2626'
 }
-
-const HOLIDAYS: Holiday[] = [
-  // 2025年
-  { name: '元旦', date: '2025-01-01', days: 1 },
-  {
-    name: '春节',
-    date: '2025-01-29',
-    days: 8,
-    workDays: ['2025-01-26', '2025-02-08'],
-    restDays: [
-      '2025-01-28', '2025-01-29', '2025-01-30', '2025-01-31',
-      '2025-02-01', '2025-02-02', '2025-02-03', '2025-02-04'
-    ]
-  },
-  {
-    name: '清明节',
-    date: '2025-04-04',
-    days: 3,
-    workDays: ['2025-04-06'],
-    restDays: ['2025-04-04', '2025-04-05', '2025-04-06']
-  },
-  {
-    name: '劳动节',
-    date: '2025-05-01',
-    days: 5,
-    workDays: ['2025-04-27'],
-    restDays: ['2025-05-01', '2025-05-02', '2025-05-03', '2025-05-04', '2025-05-05']
-  },
-  {
-    name: '端午节',
-    date: '2025-05-31',
-    days: 3,
-    workDays: ['2025-05-26'],
-    restDays: ['2025-05-31', '2025-06-01', '2025-06-02']
-  },
-  {
-    name: '中秋节',
-    date: '2025-10-06',
-    days: 3,
-    workDays: ['2025-10-12'],
-    restDays: ['2025-10-06', '2025-10-07', '2025-10-08']
-  },
-  {
-    name: '国庆节',
-    date: '2025-10-01',
-    days: 8,
-    workDays: ['2025-09-28', '2025-10-11'],
-    restDays: [
-      '2025-10-01', '2025-10-02', '2025-10-03', '2025-10-04',
-      '2025-10-05', '2025-10-06', '2025-10-07', '2025-10-08'
-    ]
-  },
-  // 2026年
-  { name: '元旦', date: '2026-01-01', days: 1 },
-  {
-    name: '春节',
-    date: '2026-02-17',
-    days: 8,
-    workDays: ['2026-02-14', '2026-02-28'],
-    restDays: [
-      '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19',
-      '2026-02-20', '2026-02-21', '2026-02-22', '2026-02-23'
-    ]
-  },
-  {
-    name: '清明节',
-    date: '2026-04-05',
-    days: 3,
-    workDays: ['2026-04-05'],
-    restDays: ['2026-04-04', '2026-04-05', '2026-04-06']
-  },
-  {
-    name: '劳动节',
-    date: '2026-05-01',
-    days: 5,
-    workDays: ['2026-04-26'],
-    restDays: ['2026-05-01', '2026-05-02', '2026-05-03', '2026-05-04', '2026-05-05']
-  },
-  {
-    name: '端午节',
-    date: '2026-06-19',
-    days: 3,
-    workDays: ['2026-06-13'],
-    restDays: ['2026-06-19', '2026-06-20', '2026-06-21']
-  },
-  {
-    name: '中秋节',
-    date: '2026-09-25',
-    days: 3,
-    workDays: ['2026-09-19'],
-    restDays: ['2026-09-25', '2026-09-26', '2026-09-27']
-  },
-  {
-    name: '国庆节',
-    date: '2026-10-01',
-    days: 8,
-    workDays: ['2026-09-27', '2026-10-10'],
-    restDays: [
-      '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04',
-      '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08'
-    ]
-  }
-]
 
 // ==================== 工具函数 ====================
 
