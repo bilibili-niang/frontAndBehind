@@ -1,0 +1,92 @@
+// 简单工具页通用样式（tool-plain 系列）：面板/输入区/结果区
+// 颜色走 --ice-color-* / --ui-*；动效字面量曲线
+
+.tool-plain__panel {
+  background-color: var(--ui-bg);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-lg, 14px);
+  padding: 24px;
+}
+
+.tool-plain__controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tool-plain__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-plain__inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-plain__label {
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.tool-plain__divider {
+  height: 1px;
+  background-color: var(--color-border-base);
+  margin: 20px 0;
+  opacity: 0.6;
+}
+
+.tool-plain__result-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+
+  textarea {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    flex-shrink: 0;
+  }
+
+  .ant-input {
+    flex: 1;
+  }
+}
+
+.tool-plain__big-number {
+  font-size: 48px;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--ice-color-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.tool-plain__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .tool-plain__panel {
+    padding: 16px;
+  }
+
+  .tool-plain__result-row {
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .tool-plain__big-number {
+    font-size: 36px;
+  }
+}
