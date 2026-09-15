@@ -47,7 +47,7 @@ export default defineComponent({
         <div class="tool-plain__panel">
           <label class="tool-plain__field">
             <span class="tool-plain__label">待转换的字符串</span>
-            <Input.TextArea
+            <Input type="textarea"
               value={text.value}
               placeholder="例如：攒点工具 Time Calculator!"
               autoSize={{ minRows: 3 }}
