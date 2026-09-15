@@ -48,6 +48,10 @@ export { default as Table } from './components/table/index'
 export { default as Spin } from './components/spin/index'
 // 必须显式导出：缺此行 Pagination 会经末尾 export * 裸透传 antd，主题覆盖（style.scss）随之失效
 export { default as Pagination } from './components/pagination'
+
+// 必须显式导出：同理遮蔽 export * 的裸透传（时间计算器等日期输入场景）
+export { default as DatePicker } from './components/datePicker/index'
+export type { DatePickerProps } from './components/datePicker/index'
 export { default as Popover } from './components/popover/index'
 export { default as UserDropdown } from './components/userDropdown/index'
 
