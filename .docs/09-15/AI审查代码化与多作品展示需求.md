@@ -2,7 +2,7 @@
 
 - 日期：2026-09-15
 - 作者：AI（ZCode）
-- 状态：已批准（用户 2026-09-15 指令直接实施：「修改一步，审查一步，提交一步」）
+- 状态：已实施（2026-09-16 全步落地，见 §11 实施结果）
 - 关联：[../09-14/AI资源审查需求.md](../09-14/AI资源审查需求.md)、[../09-14/TMDB片单批量收录定时任务需求.md](../09-14/TMDB片单批量收录定时任务需求.md)
 
 ## 1. 背景
@@ -122,3 +122,16 @@
 | ③ | listWorks/workVersions works 驱动聚合 + coveredSeasons | `feat(share)` |
 | ④ | C 端作品页季覆盖 chip + 详情页「包含作品」区 | `feat(share)` |
 | ⑤ | tmdbMeta 定位文档化（模型注释 + 本文档收口） | `docs(share)` |
+
+## 11. 实施结果（2026-09-16 收口）
+
+| 步骤 | 结果 | 提交 |
+|------|------|------|
+| ① 代码审查器 | CodeReviewService 四规则模块（works/match/legal/category）+ 单测 19 例（含 5 种子×1000 棵随机树）；真库 500 样本对齐率 status 70% / match 70% / legal 97%，剩余分歧为 AI 世界知识场景（乱码反推/无重叠译名），代码引擎保守输出 uncertain/suspicious | 0e66a8ee |
+| ② 双引擎 + 爬取接入 | runBatch engine=code\|llm（job 默认 code）；persistResource 入库即审查（串行队列 fire-and-forget）；e2e 备份/恢复探针验证落库 | de298644 |
+| ③ works 驱动聚合 | listWorks/workVersions 归属 = tmdbMeta ∪ works；coveredSeasons/rating 修复；**性能收口**：works 全量行 findAll 实测 120s+/95s 超时（重 JSON 远程传输），归属下推 SQL + JSON_OBJECT 瘦身投影后 1.5s / 0.4s | 4e875e3d + f6d15770 |
+| ④ C 端展示 | 作品页季覆盖 chip + 头部评分；详情页「包含作品」区（按 tmdbId 去重，多部/多季才渲染）；浏览器实测渲染与点击跳转闭环 | 09a8a541 |
+| ⑤ tmdbMeta 定位 | 模型注释收口（主绑定四职责 + works 内容清单语义） | 本提交 |
+
+遗留：真库对齐率可随规则迭代继续爬坡（探针已沉淀 `.temp/code-review-dev/compare-ai.mts`）；
+存量 AI 审查结论不重刷（断点续跑语义），新引擎只覆盖增量与定向重审。
