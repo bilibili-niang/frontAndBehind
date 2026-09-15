@@ -21,6 +21,7 @@ import { providerConfigService } from './search/providerConfigService'
 import type { PanCrawlSearchProvider } from './search/types'
 import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShareProber'
 import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
+import { codeReviewRunner } from '@/service/Share/CodeReview/runner'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 import { PAN_CRAWL_MAX_PAGE_LIMIT, PAN_CRAWL_DEFAULT_PAGE_LIMIT, PAN_CRAWL_KEYWORD_LIMIT, PAN_CRAWL_COOLDOWN_DAYS } from './constants'
@@ -625,6 +626,16 @@ export default class PanCrawlService {
     } catch (tagError) {
       detailOnlyLogger.trace(`[persistResource] 默认标签挂载失败（不影响入库）: ${(tagError as Error)?.message}`)
     }
+
+    // 入库即审查（2026-09-15 代码审查化）：零成本规则引擎 fire-and-forget，
+    // 串行队列防 TMDB 富化并发冲击；异常只记日志，绝不阻断爬取主流程
+    codeReviewRunner.enqueue({
+      id: (share as any).id,
+      title: (share as any).title,
+      platform: (share as any).platform,
+      tmdbMeta: (share as any).tmdbMeta ?? null,
+      fileTree: (share as any).fileTree ?? null
+    })
 
     await this.publishRealtime({
       key: createPanCrawlEventKey(taskId, 'resource'),
