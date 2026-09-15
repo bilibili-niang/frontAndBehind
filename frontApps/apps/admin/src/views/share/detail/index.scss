@@ -382,6 +382,80 @@ html[theme="dark"] .share-detail {
   font-weight: var(--font-weight-bold);
 }
 
+// ========== 包含作品卡（works 驱动：多季合集/多作品打包的内容清单） ==========
+
+.share-detail__works-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--ice-spacing-md);
+  padding: var(--ice-spacing-xl);
+  background-color: var(--share-detail-paper);
+  background-image: var(--share-detail-texture);
+  background-blend-mode: soft-light;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ui-shadow-soft);
+}
+
+.share-detail__works-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-md);
+}
+
+.share-detail__work {
+  position: relative;
+  display: grid;
+  width: clamp(96px, 12vw, 128px);
+  align-content: start;
+  gap: var(--ice-spacing-xs);
+  cursor: pointer;
+  transition: transform 0.2s ease-out;
+}
+
+.share-detail__work:hover {
+  transform: translateY(-2px);
+}
+
+.share-detail__work-poster {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background-color: var(--share-detail-paper);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ui-shadow-soft);
+  object-fit: cover;
+}
+
+.share-detail__work-poster--empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.share-detail__work-title {
+  overflow: hidden;
+  color: var(--share-detail-ink);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-detail__work-seasons {
+  justify-self: start;
+  padding: 1px var(--ice-spacing-sm);
+  background: color-mix(in srgb, var(--ice-color-primary) 88%, transparent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+}
+
 // ========== 文件树卡 ==========
 
 .share-detail__tree-summary {

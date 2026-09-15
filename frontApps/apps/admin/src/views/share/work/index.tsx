@@ -12,6 +12,7 @@ import { LINK_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 import { useSeenResources } from "@/composables/useSeenResources";
+import { formatSeasonCoverage } from "../seasons";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
 
@@ -141,6 +142,9 @@ export default defineComponent({
                   <h1 class="share-work__title">{work.value.tmdbTitle ?? "未知作品"}</h1>
                   <p class="share-work__meta-row">
                     {work.value.year ? <span>{work.value.year} 年</span> : null}
+                    {work.value.rating != null && (
+                      <span class="share-work__rating">{work.value.rating.toFixed(1)} 分</span>
+                    )}
                     <span>{versionCount.value} 个版本</span>
                     <span>{validCount.value} 条有效链接</span>
                   </p>
@@ -154,12 +158,19 @@ export default defineComponent({
               </div>
               <div class="share-work__grid">
                 {work.value.versions.map((v) => (
-                  <ResourceCard
-                    key={v.id}
-                    item={v}
-                    to={`/share/detail/${v.id}`}
-                    seen={isSeen(v.id)}
-                  />
+                  <div key={v.id} class="share-work__cell">
+                    <ResourceCard
+                      item={v}
+                      to={`/share/detail/${v.id}`}
+                      seen={isSeen(v.id)}
+                    />
+                    {/* 多季合集资源覆盖标识（works 驱动聚合：一个资源可含该作品多季） */}
+                    {formatSeasonCoverage(v.coveredSeasons) && (
+                      <span class="share-work__seasons">
+                        {formatSeasonCoverage(v.coveredSeasons)}
+                      </span>
+                    )}
+                  </div>
                 ))}
               </div>
             </section>
