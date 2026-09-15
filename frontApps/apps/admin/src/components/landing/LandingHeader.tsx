@@ -2,7 +2,9 @@ import { computed, defineComponent, ref, Transition } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
+import ToolMegaMenu from './ToolMegaMenu'
 import { LANDING_BRAND_NAME, NAV_CONFIG, navRoutePrefix, type NavItem } from '@/constants'
+import { TOOL_REGISTRY, TOOL_CATEGORIES, isToolAvailable } from '@/constants/tools'
 import { openLoginModal, registerVisible, ensureRegisterModal } from '@/composables/authFlow'
 import { useLoginGuard } from '@/composables/useLoginGuard'
 import { useUserDropdown } from '@/composables/useUserDropdown'
@@ -78,6 +80,58 @@ export default defineComponent({
       </button>
     )
 
+    // —— 移动端工具分类手风琴（FR-A13）：注册表驱动，默认折叠 ——
+    const expandedCategories = ref<Record<string, boolean>>({})
+    const toggleCategory = (category: string) => {
+      expandedCategories.value = { ...expandedCategories.value, [category]: !expandedCategories.value[category] }
+    }
+    const goTool = (key: string) => {
+      router.push(`/tools/${key}`)
+      mobileMenuOpen.value = false
+    }
+    const renderMobileToolAccordion = () => (
+      <>
+        <div class="landing-header__mobile-menu-group-title">站内经典</div>
+        {toolItems.map(renderMobileMenuItem)}
+        <div class="landing-header__mobile-menu-group-title">工具箱（{TOOL_REGISTRY.filter(isToolAvailable).length} 个可用）</div>
+        {TOOL_CATEGORIES.map((category) => {
+          const tools = TOOL_REGISTRY.filter((t) => t.category === category)
+          const opened = !!expandedCategories.value[category]
+          return (
+            <div key={category} class="landing-header__mobile-cat">
+              <button
+                class={['landing-header__mobile-cat-toggle', { 'is-open': opened }]}
+                onClick={() => toggleCategory(category)}
+              >
+                {category}
+                <span class="landing-header__mobile-cat-meta">{tools.filter(isToolAvailable).length}/{tools.length}</span>
+                <span class="landing-header__mobile-cat-caret">▾</span>
+              </button>
+              {opened ? (
+                <div class="landing-header__mobile-cat-body">
+                  {tools.map((tool) =>
+                    isToolAvailable(tool) ? (
+                      <button
+                        key={tool.key}
+                        class="landing-header__mobile-menu-item"
+                        onClick={() => goTool(tool.key)}
+                      >
+                        {tool.title}
+                      </button>
+                    ) : (
+                      <span key={tool.key} class="landing-header__mobile-cat-planned">
+                        {tool.title}（规划中）
+                      </span>
+                    )
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
+      </>
+    )
+
     return () => (
       <header class={{
         'landing-header': true,
@@ -93,26 +147,11 @@ export default defineComponent({
           <nav class="landing-header__nav">
             {mainItems.map(renderNavItem)}
 
-            {/* 工具下拉 */}
-            <div class="landing-header__dropdown">
-              <button
-                class={['landing-header__nav-item', { 'is-active': toolItems.some(isItemActive) }]}
-              >
-                工具
-                <span class="landing-header__dropdown-caret">▾</span>
-              </button>
-              <div class="landing-header__dropdown-panel">
-                {toolItems.map((item) => (
-                  <button
-                    key={item.key}
-                    class={['landing-header__dropdown-item', { 'is-active': isItemActive(item) }]}
-                    onClick={() => handleNavClick(item)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* 工具 hover 大卡片（ToolMegaMenu，注册表驱动 FR-A10~A14） */}
+            <ToolMegaMenu
+              classicItems={toolItems.map((item) => ({ key: item.key, label: item.label, path: item.path }))}
+              active={toolItems.some(isItemActive)}
+            />
           </nav>
 
           {/* User area */}
@@ -156,8 +195,7 @@ export default defineComponent({
             <div class="landing-header__mobile-menu" onClick={() => mobileMenuOpen.value = false}>
               <div class="landing-header__mobile-menu-inner" onClick={(e) => e.stopPropagation()}>
                 {mainItems.map(renderMobileMenuItem)}
-                <div class="landing-header__mobile-menu-group-title">工具</div>
-                {toolItems.map(renderMobileMenuItem)}
+                {renderMobileToolAccordion()}
               </div>
             </div>
           )}
