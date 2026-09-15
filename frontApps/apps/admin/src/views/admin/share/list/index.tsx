@@ -103,9 +103,38 @@ export default defineComponent({
     }
     onMounted(loadResourceTags)
 
-    const handleRemove = async (record: any) => {
-      await adminRemoveShare(record.id)
-      refresh()
+    const handleRemove = (record: any) => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '删除确认',
+        width: SHARE_MODAL_WIDTH.CONFIRM,
+        rootClassName: 'admin-share-remove-confirm',
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将删除资源 <b>{record.title}</b>（{record.platform}）。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              删除为软删（可恢复），C 端将立即不可见。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              danger
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                await adminRemoveShare(record.id)
+                refresh()
+              }}
+            >
+              确认删除
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
     }
 
     const handleRestore = async (record: any) => {
@@ -224,7 +253,7 @@ export default defineComponent({
             将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
             <br />
             <span class="admin-share-enrich-confirm__warn">
-              已删除记录不会被操作；实际生效条数以结果提示为准。
+              已删除（软删）记录不会被操作；实际生效条数以结果提示为准。
             </span>
           </div>
         ),
@@ -616,6 +645,7 @@ export default defineComponent({
                     type: record.tmdbMeta?.manualMatched ? 'default' : 'primary',
                     onClick: () => handleManualMatch(record)
                   },
+                  // 列表默认滤掉软删行（paranoid），此处只处理未删行的状态机
                   ...(record.status === SHARE_STATUS.ONLINE
                     ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
                     : record.status === SHARE_STATUS.OFFLINE
