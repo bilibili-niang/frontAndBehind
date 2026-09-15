@@ -26,3 +26,15 @@ pnpm exec tsx ../../../.temp/code-review-dev/<脚本>.mts [参数]
   代码引擎对这些场景保守输出 uncertain/suspicious（宁可疑而不误判）。
 - 迭代规则记录：中文数字一~九单字、季族命名家族判定（防合集误拆）、纯编号文件族收敛、
   单子链下钻、分段相似度（titleMatcher.segments）、汉字重叠率 ≥0.6 桥接译名变体。
+
+## 追加（2026-09-16）
+
+| 脚本 | 作用 |
+|------|------|
+| `profile-sql.mjs` | 作品聚合查询分段计时（全行 vs JSON_OBJECT 投影 vs 纯标量），定位 works 全量行传输瓶颈 |
+| `e2e-code-engine.mts` / `probe-display.mts` | 见上表 |
+
+## 性能结论
+
+works 全量元数据入库后，公开口径全行 findAll 实测 listWorks 120s+ / workVersions 95s；
+归属下推 SQL + JSON 瘦身投影（`findWorkGroupRows`/`findWorkVersionRows`）后 1.5s / 0.4s。
