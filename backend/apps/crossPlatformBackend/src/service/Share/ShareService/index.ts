@@ -81,6 +81,8 @@ export default class ShareService {
     const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
       { where, order }
+      // 不传 paranoid:false：Share 模型 paranoid:true，默认滤掉软删行（deletedAt 非空），
+      // 已删除记录管理列表/批量操作均不可见；恢复走 adminDetail（paranoid:false）单条入口
     )
     // 嵌入标签（一次查询避免 N+1）
     const tagMap = await shareTagService.getTagsForShares((page.records as any[]).map(r => r.id))
@@ -95,9 +97,9 @@ export default class ShareService {
     return this.shareRepo.stats()
   }
 
-  /** 后台详情（不增加浏览量，保留管理字段） */
+  /** 后台详情（不增加浏览量，保留管理字段；含软删行） */
   async adminDetail(id: string) {
-    const share = await this.shareRepo.findById(id)
+    const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
     const data = share.toJSON() as any
     return {
@@ -122,6 +124,7 @@ export default class ShareService {
       recoveryPages: data.recoveryPages,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
+      deletedAt: data.deletedAt,
       tags: await shareTagService.getShareTags(id)
     }
   }
@@ -323,11 +326,30 @@ export default class ShareService {
     return plain
   }
 
-  /** 后台设置运营状态（强制下架/恢复，替代原用户编辑入口） */
+  /** 后台设置运营状态（上架/下架互转；查找带 paranoid:false 兼容软删行恢复前操作） */
   async adminSetStatus(id: string, status: number) {
-    const share = await this.shareRepo.findById(id)
+    const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
     return this.shareRepo.update(id, { status } as any)
+  }
+
+  /**
+   * 后台删除（单条）：paranoid 软删写 deletedAt（非 status 状态位）。
+   * C 端所有查询由 paranoid 自动滤掉软删行；管理端列表/详情带 paranoid:false 仍可见可恢复
+   */
+  async adminRemove(id: string) {
+    const share = await this.shareRepo.findById(id, { paranoid: false })
+    if (!share) throw new BusinessError('分享不存在', 404)
+    await (share as any).destroy()
+    return { id }
+  }
+
+  /** 后台恢复软删行：restore() 清 deletedAt 并复位上架（前端「恢复」按钮对软删行也走这里） */
+  async adminRestore(id: string) {
+    const share = await this.shareRepo.findById(id, { paranoid: false })
+    if (!share) throw new BusinessError('分享不存在', 404)
+    await (share as any).restore()
+    return this.shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
   }
 
   /**
