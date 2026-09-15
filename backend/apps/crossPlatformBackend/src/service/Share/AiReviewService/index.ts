@@ -20,8 +20,22 @@ import { info as logInfo, error as logError } from '@/config/log4j'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import db from '@/config/db'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
-import { chat, pingGateway, LlmFatalError } from './llmClient'
+import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
+import { verifyPanLink } from '../LinkCheck/panLinkChecker'
+import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
+import {
+  computeTreeBytes,
+  renderTreeWithSizes,
+  buildTinyTreeJudgePrompt,
+  parseTinyTreeVerdict,
+  decideTinyTreeAction,
+  TINY_TREE_THRESHOLD_BYTES,
+  summarizeTreeStructure,
+  buildSanitizedReviewPrompt,
+  parseSanitizedVerdict
+} from './tinyTree'
+import type { FileTreeColumn, FileTreeNode } from '@/schema/share/Share'
 
 // ---- 处置阈值（置信度，需求文档 §3/§8）----
 const TH_LEGAL_OFFLINE = 0.85 // 高置信违法 → offline_illegal（apply 时下架）
@@ -39,10 +53,16 @@ export interface RunBatchOptions {
   limit?: number
   /** 自动处置（下架/分类修正），默认 true */
   apply?: boolean
-  /** 条间隔毫秒（对 LLM 网关限速），默认 1000 */
+  /** 条间隔毫秒（对 LLM 网关限速），默认 300（m3 内网免费模型，实测 300ms 无压力；stepfun 外网可手动调大） */
   intervalMs?: number
   /** 指定 share id 定向审查（含已审行强制重审）；缺省按「上架中 + 未审」候选集 */
   ids?: string[]
+  /**
+   * 并发路数（2026-09-15 用户需求），默认 1 = 串行。
+   * 瓶颈在 LLM 网关 RTT（每条等一个完整对话往返），N 路并发 ≈ 吞吐 ×N；
+   * m3 内网免费网关实测 4 路安全，过高怕网关堆积 5xx。熔断全池共享：任一路触发即停止派发新行。
+   */
+  concurrency?: number
 }
 
 export interface ReviewSummary {
@@ -307,12 +327,112 @@ class AiReviewService {
   }
 
   /**
+   * 小树复检（2026-09-15 用户需求）
+   * 树总大小 <10M 疑似当初探测不完整：重探测（与文件树刷新服务同源原子链，只写 fileTree 列）
+   * → 新树仍 <10M → AI 判定「是否全部空文件/无效文件」→ 高置信且 apply → Share 模型删除（软删可恢复）。
+   * @returns tree 供后续审查用的树（未触发=原树 / 重探测更新=新树）；deleted=true 表示本方法已完成处置
+   */
+  private async recheckTinyTree(
+    share: {
+      id: string
+      title: string
+      platform: string
+      url: string
+      extractCode: string | null
+      fileTree: FileTreeColumn | null
+    },
+    apply: boolean
+  ): Promise<{ tree: FileTreeNode | null; deleted: boolean }> {
+    const Share = db.models.Share
+    const old = computeTreeBytes(share.fileTree)
+    if (decideTinyTreeAction({ oldBytes: old.bytes, oldKnown: old.known }) !== 'reprobe') {
+      return { tree: share.fileTree?.tree ?? null, deleted: false }
+    }
+    const shortTitle = (share.title || '').slice(0, 40)
+    const mb = (n: number) => `${(n / 1024 / 1024).toFixed(2)}MB`
+
+    // 1. 重探测（verifyPanLink → buildFileTreeColumn，与 ShareFileTreeService 同链路防漂移）
+    let newTree: FileTreeColumn | null = null
+    try {
+      const probed = await verifyPanLink(share.url, { extractCode: share.extractCode ?? undefined, fetchTree: true })
+      newTree = buildFileTreeColumn(probed)
+    } catch (e: any) {
+      logError(`[AiReview] 小树重探测异常 ${shortTitle}: ${String(e?.message || e).slice(0, 120)}`)
+    }
+    if (!newTree) {
+      logInfo(`[AiReview] 小树重探测未获新树，保守用原树审查（${mb(old.bytes)}）：${shortTitle}`)
+      return { tree: share.fileTree?.tree ?? null, deleted: false }
+    }
+    await Share.update({ fileTree: newTree }, { where: { id: share.id } })
+    const fresh = computeTreeBytes(newTree)
+    if (fresh.known && fresh.bytes >= TINY_TREE_THRESHOLD_BYTES) {
+      logInfo(`[AiReview] 小树重探测修复（${mb(old.bytes)} → ${mb(fresh.bytes)}），用新树审查：${shortTitle}`)
+      return { tree: newTree.tree ?? null, deleted: false }
+    }
+
+    // 2. 新树仍小：AI 判定是否全部空文件/无效文件
+    if (decideTinyTreeAction({ oldBytes: old.bytes, oldKnown: old.known, probeUpdated: true, newBytes: fresh.bytes, newKnown: fresh.known }) !== 'judge') {
+      return { tree: newTree.tree ?? null, deleted: false }
+    }
+    let verdict: { allInvalid: boolean; confidence: number; reason: string } | null = null
+    try {
+      const prompt = buildTinyTreeJudgePrompt({
+        title: share.title || '',
+        platform: share.platform || '',
+        treeText: renderTreeWithSizes(newTree.tree),
+        bytes: fresh.bytes,
+        fileCount: newTree.fileCount ?? null
+      })
+      const r = await chat({ system: prompt.system, user: prompt.user, maxTokens: 1024 })
+      verdict = parseTinyTreeVerdict(r.text)
+    } catch (e: any) {
+      logError(`[AiReview] 小树 AI 判定异常 ${shortTitle}: ${String(e?.message || e).slice(0, 120)}`)
+    }
+    if (!verdict) return { tree: newTree.tree ?? null, deleted: false }
+    const action = decideTinyTreeAction({
+      oldBytes: old.bytes,
+      oldKnown: old.known,
+      probeUpdated: true,
+      newBytes: fresh.bytes,
+      newKnown: fresh.known,
+      aiAllInvalid: verdict.allInvalid,
+      aiConfidence: verdict.confidence,
+      apply
+    })
+    if (action !== 'delete') {
+      logInfo(`[AiReview] 小树 AI 判定非全空（conf=${verdict.confidence}），正常审查：${shortTitle}`)
+      return { tree: newTree.tree ?? null, deleted: false }
+    }
+
+    // 3. 删除：先写审查列再软删——paranoid 软删后 update 会因默认 deletedAt IS NULL 条件更新不到行
+    await Share.update(
+      {
+        aiReviewStatus: 'deleted_invalid',
+        aiReviewResult: {
+          tinyTree: {
+            oldBytes: old.bytes,
+            newBytes: fresh.bytes,
+            allInvalid: verdict.allInvalid,
+            confidence: verdict.confidence,
+            reason: verdict.reason
+          }
+        },
+        aiReviewedAt: new Date()
+      },
+      { where: { id: share.id } }
+    )
+    await Share.destroy({ where: { id: share.id } })
+    logInfo(`[AiReview] 小树判定全空，删除（软删可恢复，${mb(fresh.bytes)}）：${shortTitle} — ${verdict.reason}`)
+    return { tree: null, deleted: true }
+  }
+
+  /**
    * 执行一轮批量审查（await 到整轮结束，返回汇总；进度经 WS 实时推送）
    * 事件 key：share:ai-review:<runId>:progress / :finished
    */
   async runBatch(options: RunBatchOptions = {}): Promise<ReviewSummary> {
     if (this.running) throw new Error('已有 AI 审查任务在运行中')
-    const { limit = 50, apply = true, intervalMs = 1000, ids } = options
+    const { limit = 50, apply = true, intervalMs = 300, ids, concurrency = 1 } = options
     this.running = true
 
     const runId = randomUUID()
@@ -320,6 +440,7 @@ class AiReviewService {
     const summary: ReviewSummary = { runId, total: 0, stats: {}, applied: {}, aborted: false }
 
     try {
+      const roundStart = Date.now()
       const Share = db.models.Share
       const ShareCategory = db.models.ShareCategory
       if (!Share || !ShareCategory) throw new Error('db.models 中未找到 Share / ShareCategory（模型注册异常）')
@@ -330,9 +451,9 @@ class AiReviewService {
       if (categories.length === 0) throw new Error('shareCategory 表为空，无法注入分类枚举')
       const catIdBySlug = new Map(categories.map((c: any) => [c.slug, c.id]))
 
-      // 候选集：上架中 + 未审（aiReviewStatus IS NULL 即断点续跑语义）；ids 指定时定向重审
-      const where: Record<string, unknown> = { status: 0, aiReviewStatus: null }
-      if (ids && ids.length > 0) where.id = ids
+      // 候选集：上架中 + 未审（aiReviewStatus IS NULL 即断点续跑语义）
+      // ids 指定时不过滤 aiReviewStatus/status——定向重审要能救回 failed / content_blocked 等历史行
+      const where: Record<string, unknown> = ids && ids.length > 0 ? { id: ids } : { status: 0, aiReviewStatus: null }
       const findOpts: Record<string, unknown> = { where, order: [['createdAt', 'DESC']] }
       if (limit > 0 && !(ids && ids.length > 0)) findOpts.limit = limit
       const rows: any[] = await Share.findAll(findOpts as any)
@@ -346,10 +467,18 @@ class AiReviewService {
 
       const systemPrompt = buildSystemPrompt(categories)
 
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i]
+      // ---- worker 池（concurrency=1 等价串行；>1 时 N 路并发抢共享游标，熔断全池共享）----
+      const workerCount = Math.max(1, Math.min(concurrency, rows.length))
+      let cursor = 0 // 共享游标：单线程 JS 事件循环里取号无竞争
+      let doneCount = 0
+      let abortedLocal = false
+      const itemMs: number[] = []
+
+      const processRow = async (index: number): Promise<void> => {
+        const row = rows[index]
         const share = row.toJSON()
         const shortTitle = (share.title || '').slice(0, 40)
+        const rowStart = Date.now()
         let itemStatus = ''
         try {
           const tree = share.fileTree?.tree ?? null
@@ -385,80 +514,148 @@ class AiReviewService {
               if (apply) summary.applied.offline = (summary.applied.offline || 0) + 1
               logInfo(`[AiReview] 黑名单下架（${blockHits.join('、')}）：${shortTitle}`)
             } else {
-              const userPrompt = buildUserPrompt({
-                title: share.title || '',
-                platform: share.platform || '',
-                tmdbMeta: share.tmdbMeta
-                  ? {
-                      title: share.tmdbMeta.title,
-                      originalTitle: share.tmdbMeta.originalTitle ?? null,
-                      mediaType: share.tmdbMeta.mediaType,
-                      year: share.tmdbMeta.year ?? null
-                    }
-                  : null,
-                treeText: sampleTree(tree),
-                categories
-              })
+              // 小树复检（2026-09-15）：<10M 先重探测，仍小则 AI 判定全空/无效，高置信删除
+              const tiny = await this.recheckTinyTree(share, apply)
+              if (tiny.deleted) {
+                itemStatus = 'deleted_invalid'
+              } else {
+                const userPrompt = buildUserPrompt({
+                  title: share.title || '',
+                  platform: share.platform || '',
+                  tmdbMeta: share.tmdbMeta
+                    ? {
+                        title: share.tmdbMeta.title,
+                        originalTitle: share.tmdbMeta.originalTitle ?? null,
+                        mediaType: share.tmdbMeta.mediaType,
+                        year: share.tmdbMeta.year ?? null
+                      }
+                    : null,
+                  treeText: sampleTree(tiny.tree),
+                  categories
+                })
 
-              let { text: raw } = await chat({ system: systemPrompt, user: userPrompt })
-              let result: Record<string, any>
-              try {
-                result = parseReviewOutput(raw)
-              } catch {
-                // 解析失败：整条重试一次（LLM 偶发不守格式）
-                const retry = await chat({ system: systemPrompt, user: userPrompt + '\n\n（再次强调：只输出一个 JSON 对象，不要任何解释或围栏）' })
-                raw = retry.text
-                result = parseReviewOutput(raw)
-              }
-
-              itemStatus = mapStatus(result, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch))
-              // 合集（works>1）逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，结果一并落 aiReviewResult
-              await enrichWorks(result)
-              // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
-              const update: Record<string, unknown> = {
-                aiReviewStatus: itemStatus,
-                aiReviewResult: result,
-                aiReviewedAt: new Date()
-              }
-              if (apply) {
-                if (itemStatus === 'offline_illegal') update.status = 1
-                if (result.category !== 'other' && result.categoryConfidence >= TH_CATEGORY && catIdBySlug.has(result.category)) {
-                  update.categoryId = catIdBySlug.get(result.category)
-                  summary.applied.re_category = (summary.applied.re_category || 0) + 1
+                let { text: raw } = await chat({ system: systemPrompt, user: userPrompt })
+                let result: Record<string, any>
+                try {
+                  result = parseReviewOutput(raw)
+                } catch {
+                  // 解析失败：整条重试一次（LLM 偶发不守格式）
+                  const retry = await chat({ system: systemPrompt, user: userPrompt + '\n\n（再次强调：只输出一个 JSON 对象，不要任何解释或围栏）' })
+                  raw = retry.text
+                  result = parseReviewOutput(raw)
                 }
+
+                itemStatus = mapStatus(result, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch))
+                // 合集（works>1）逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，结果一并落 aiReviewResult
+                await enrichWorks(result)
+                // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
+                const update: Record<string, unknown> = {
+                  aiReviewStatus: itemStatus,
+                  aiReviewResult: result,
+                  aiReviewedAt: new Date()
+                }
+                if (apply) {
+                  if (itemStatus === 'offline_illegal') update.status = 1
+                  if (result.category !== 'other' && result.categoryConfidence >= TH_CATEGORY && catIdBySlug.has(result.category)) {
+                    update.categoryId = catIdBySlug.get(result.category)
+                    summary.applied.re_category = (summary.applied.re_category || 0) + 1
+                  }
+                }
+                await Share.update(update, { where: { id: share.id } })
+                logInfo(
+                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${result.worksCount}`
+                )
               }
-              await Share.update(update, { where: { id: share.id } })
-              logInfo(
-                `[AiReview] [${i + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${result.worksCount}`
-              )
             }
           }
         } catch (e: any) {
           if (e instanceof LlmFatalError) {
-            // 额度/权限类不可恢复错误：熔断整轮停止（跑下去无意义）
+            // 额度/权限类不可恢复错误：熔断（并发下置共享标志，各 worker 不再领新行）
+            abortedLocal = true
             summary.aborted = true
             logError(`[AiReview] LLM 熔断中止：${e.message}`)
-            break
+            return
           }
-          itemStatus = 'failed'
-          logError(`[AiReview] 单条审查失败 ${shortTitle}: ${String(e?.message || e)}`)
-          try {
-            await Share.update({ aiReviewStatus: 'failed', aiReviewedAt: new Date() }, { where: { id: share.id } })
-          } catch {
-            /* 落失败标记失败则仅计数 */
+          if (e instanceof LlmContentRejectedError) {
+            // MiniMax 输入侧敏感拦截（new_sensitive）：主审查的标题/文件名进不了请求体，
+            // 换净化输入重审（标题脱敏 + 树只给结构统计零文件名）；再失败标记待人工
+            itemStatus = 'content_blocked'
+            try {
+              const treeS = share.fileTree?.tree ?? null
+              const sanitized = buildSanitizedReviewPrompt({
+                titleLength: (share.title || '').length,
+                platform: share.platform || '',
+                summary: summarizeTreeStructure(treeS)
+              })
+              const sr = await chat({ system: sanitized.system, user: sanitized.user, maxTokens: 1024 })
+              const verdict = parseSanitizedVerdict(sr.text)
+              const update: Record<string, unknown> = {
+                aiReviewStatus: mapStatus(verdict as any, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch)),
+                aiReviewResult: {
+                  sanitized: true,
+                  ...verdict,
+                  contentRejected: String(e?.message || e).slice(0, 160)
+                },
+                aiReviewedAt: new Date()
+              }
+              if (apply) {
+                if (update.aiReviewStatus === 'offline_illegal') update.status = 1
+              }
+              await Share.update(update, { where: { id: share.id } })
+              itemStatus = String(update.aiReviewStatus)
+              logInfo(`[AiReview] 敏感拒审→净化重审 ${itemStatus} ${shortTitle} legal=${verdict.legal}(${verdict.legalConfidence}) 依据: ${verdict.legalEvidence}`)
+            } catch (se: any) {
+              logError(`[AiReview] 敏感拒审且净化重审失败，标记待人工 ${shortTitle}: ${String(se?.message || se).slice(0, 120)}`)
+              try {
+                await Share.update(
+                  { aiReviewStatus: 'content_blocked', aiReviewResult: { contentRejected: String(e?.message || e).slice(0, 160), sanitizeFailed: String(se?.message || se).slice(0, 160) }, aiReviewedAt: new Date() },
+                  { where: { id: share.id } }
+                )
+              } catch {
+                /* 落标记失败则仅计数 */
+              }
+            }
+          } else {
+            itemStatus = 'failed'
+            logError(`[AiReview] 单条审查失败 ${shortTitle}: ${String(e?.message || e)}`)
+            try {
+              await Share.update({ aiReviewStatus: 'failed', aiReviewedAt: new Date() }, { where: { id: share.id } })
+            } catch {
+              /* 落失败标记失败则仅计数 */
+            }
           }
         }
 
         summary.stats[itemStatus] = (summary.stats[itemStatus] || 0) + 1
+        itemMs.push(Date.now() - rowStart)
+        doneCount++
         await realtimeEventBus.publish({
           key: progressKey,
-          data: { done: i + 1, total: rows.length, shareId: share.id, title: share.title, status: itemStatus }
+          data: { done: doneCount, total: rows.length, shareId: share.id, title: share.title, status: itemStatus }
         })
-
-        if (i < rows.length - 1 && intervalMs > 0) await new Promise((r) => setTimeout(r, intervalMs))
       }
 
-      logInfo(`[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted}`)
+      if (workerCount === 1) {
+        // 串行：保持原节奏（条间隔限速对网关友好）
+        while (cursor < rows.length && !abortedLocal) {
+          await processRow(cursor++)
+          if (cursor < rows.length && intervalMs > 0) await new Promise((r) => setTimeout(r, intervalMs))
+        }
+      } else {
+        // 并发：N 路 worker 共享游标；条间隔只约束领新行的节奏（防瞬时并发冲击网关）
+        const worker = async () => {
+          for (;;) {
+            if (abortedLocal || cursor >= rows.length) return
+            const myIndex = cursor++
+            await processRow(myIndex)
+            if (intervalMs > 0) await new Promise((r) => setTimeout(r, intervalMs))
+          }
+        }
+        await Promise.all(Array.from({ length: workerCount }, () => worker()))
+      }
+      logInfo(
+        `[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted} 耗时=${((Date.now() - roundStart) / 1000).toFixed(0)}s 平均=${itemMs.length ? (itemMs.reduce((a, b) => a + b, 0) / itemMs.length / 1000).toFixed(1) : '-'}s/条 并发=${workerCount}`
+      )
       await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })
       return summary
     } finally {
