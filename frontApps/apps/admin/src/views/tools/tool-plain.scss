@@ -90,3 +90,51 @@
     font-size: 36px;
   }
 }
+
+// —— 双栏转换面板（TransformPane，JSON/YAML/XML 系工具共用）——
+.transform-pane {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.transform-pane__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.transform-pane__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  border: 1px dashed var(--color-border-base);
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+}
+
+.transform-pane__error {
+  min-height: 220px;
+  padding: 14px;
+  border: 1px solid var(--ice-color-danger, #ef4444);
+  border-radius: var(--radius-md);
+  background-color: rgba(239, 68, 68, 0.06);
+  color: var(--ice-color-danger, #ef4444);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.transform-pane__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+@media (max-width: 768px) {
+  .transform-pane {
+    grid-template-columns: 1fr;
+  }
+}
