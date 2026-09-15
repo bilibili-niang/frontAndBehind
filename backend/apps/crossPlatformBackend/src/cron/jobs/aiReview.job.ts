@@ -21,6 +21,8 @@ export interface AiReviewConfig {
   intervalMs: number
   /** 指定 share id 定向重审（逗号/换行分隔；优先于 limit 候选集） */
   ids?: string
+  /** 并发路数（默认 1 串行；m3 内网免费网关建议 ≤4，过高怕网关堆积 5xx） */
+  concurrency?: number
 }
 
 export class AiReviewJob extends BaseJob {
@@ -31,7 +33,7 @@ export class AiReviewJob extends BaseJob {
 
   async execute(config: AiReviewConfig, context: JobContext): Promise<JobResult> {
     void context
-    const { limit = 50, apply = true, intervalMs = 1000, ids } = config || {}
+    const { limit = 50, apply = true, intervalMs = 300, ids, concurrency } = config || {}
     const idList = (ids || '')
       .split(/[\s,，]+/)
       .map((s) => s.trim())
@@ -41,7 +43,7 @@ export class AiReviewJob extends BaseJob {
       return { success: true, message: '已有 AI 审查任务在运行，跳过本次' }
     }
 
-    const summary = await aiReviewService.runBatch({ limit, apply, intervalMs, ids: idList.length > 0 ? idList : undefined })
+    const summary = await aiReviewService.runBatch({ limit, apply, intervalMs, concurrency, ids: idList.length > 0 ? idList : undefined })
 
     if (summary.aborted) {
       throw new Error(`AI 审查熔断中止（LLM 额度/权限类错误）：已审 ${Object.values(summary.stats).reduce((a, b) => a + b, 0)}/${summary.total}`)
