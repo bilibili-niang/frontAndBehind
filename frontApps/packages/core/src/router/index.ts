@@ -84,7 +84,7 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  */
 function checkRoutePermission(to: any, _permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由。角色校验统一由各 app 层守卫处理（admin 层 403），此处只做公开路径放行
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
   if (isPublicPath(to.path, publicPaths)) {
     return true
   }
@@ -100,7 +100,7 @@ router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
   // 0. 白名单路由直接放行
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday']
+  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
   if (isPublicPath(to.path, publicPaths)) {
     next()
     return
