@@ -80,6 +80,134 @@ export default class ShareRepository extends BaseRepository<Share> {
     } as any)
   }
 
+  // ========== works 驱动作品聚合（2026-09-15，瘦身投影） ==========
+  //
+  // 背景：aiReviewResult.works（每作品全量 TMDB 元数据）入库后，公开口径全行传输
+  // 单请求可达数百 MB（3000+ 行 × 重 JSON，实测 listWorks 98s+ 超时）。
+  // 作品归属判定只需要「tmdbId/季号数字数组 + 卡片元数据子集」——统一在本仓储层
+  // 用 JSON 路径投影瘦身，Service 层不摸查询细节。
+
+  /** 卡片用 tmdbMeta 子集投影（剥 overview/genres/backdrop 等展示无关重量字段） */
+  private tmdbMetaCardProjection(): [any, string] {
+    return [
+      Sequelize.literal(
+        `JSON_OBJECT('tmdbId', CAST(tmdbMeta->>'$.tmdbId' AS SIGNED), 'title', tmdbMeta->>'$.title', 'originalTitle', tmdbMeta->>'$.originalTitle', 'mediaType', tmdbMeta->>'$.mediaType', 'year', CAST(tmdbMeta->>'$.year' AS SIGNED), 'posterPath', tmdbMeta->>'$.posterPath', 'voteAverage', tmdbMeta->>'$.voteAverage')`
+      ),
+      'tmdbMetaCard'
+    ]
+  }
+
+  /**
+   * 作品聚合分组行（listWorks 专用）：手写 SQL 瘦身投影。
+   * 背景：works 全量元数据入库后，Sequelize 全行/投影 findAll 实测 6~53s（远程库 + 重 JSON 行
+   * 的模型装配开销），同 SQL 走 mysql2 直查 0.5~1.2s——分组只读字段无需模型实例，本方法直查平面行。
+   * 过滤语义与 buildShareListWhere 对齐（keyword 双列 LIKE / platform / genre 白名单后传入 /
+   * 年份区间 / ids=标签 AND 预解析结果），全部参数化绑定无注入面。
+   */
+  async findWorkGroupRows(
+    filters: { keyword?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; ids?: string[] },
+    order: 'hot' | 'createdAt' = 'hot'
+  ) {
+    const replacements: Record<string, unknown> = {}
+    const conds: string[] = [
+      'deletedAt IS NULL',
+      "sourceType = 'crawl'",
+      'status = 0',
+      // HAS_TREE 双判：SQL NULL 与 JSON null 都算无树（与 buildPublicScopeWhere 语义一致）
+      "JSON_TYPE(JSON_EXTRACT(fileTree, '$.tree')) IS NOT NULL",
+      "JSON_TYPE(JSON_EXTRACT(fileTree, '$.tree')) <> 'NULL'"
+    ]
+    const keyword = filters.keyword?.trim()
+    if (keyword) {
+      // keyword 双列：中文标题 + TMDB 外文原名（与列表 keyword 口径一致）
+      conds.push("(title LIKE :keyword OR JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.originalTitle')) LIKE :keyword)")
+      replacements.keyword = `%${keyword}%`
+    }
+    if (filters.platform) {
+      conds.push('platform = :platform')
+      replacements.platform = filters.platform
+    }
+    if (filters.genre) {
+      // genre 由 Service 层过 TMDB_GENRE_WHITELIST 白名单后传入，此处仅按数组整体文本匹配
+      conds.push("JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.genres')) LIKE :genre")
+      replacements.genre = `%"${filters.genre}"%`
+    }
+    const yearFrom = Math.floor(Number(filters.yearFrom))
+    const yearTo = Math.floor(Number(filters.yearTo))
+    if ((Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)) {
+      const yearConds: string[] = []
+      if (Number.isFinite(yearFrom) && yearFrom > 1900) {
+        yearConds.push("CAST(JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.year')) AS SIGNED) >= :yearFrom")
+        replacements.yearFrom = yearFrom
+      }
+      if (Number.isFinite(yearTo) && yearTo > 1900) {
+        yearConds.push("CAST(JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.year')) AS SIGNED) <= :yearTo")
+        replacements.yearTo = yearTo
+      }
+      conds.push(`(${yearConds.join(' AND ')})`)
+    }
+    if (filters.ids && filters.ids.length > 0) {
+      conds.push('id IN (:ids)')
+      replacements.ids = filters.ids
+    }
+    const orderBy = order === 'createdAt' ? 'createdAt DESC, id ASC' : 'viewCount DESC, id ASC'
+    const sql = `
+      SELECT id, title, platform, extractCode, linkStatus, linkCheckedAt, viewCount, createdAt,
+        JSON_OBJECT(
+          'tmdbId', CAST(tmdbMeta->>'$.tmdbId' AS SIGNED),
+          'title', tmdbMeta->>'$.title',
+          'originalTitle', tmdbMeta->>'$.originalTitle',
+          'mediaType', tmdbMeta->>'$.mediaType',
+          'year', CAST(tmdbMeta->>'$.year' AS SIGNED),
+          'posterPath', tmdbMeta->>'$.posterPath',
+          'voteAverage', tmdbMeta->>'$.voteAverage'
+        ) AS tmdbMetaCard,
+        JSON_EXTRACT(aiReviewResult, '$.works[*].tmdbId') AS workTmdbIds,
+        JSON_EXTRACT(aiReviewResult, '$.works[*].seasonNumber') AS workSeasons,
+        JSON_EXTRACT(fileTree, '$.fileCount') AS fileCountPath
+      FROM share
+      WHERE ${conds.join(' AND ')}
+      ORDER BY ${orderBy}`
+    const [rows] = await (this.model.sequelize as any).query(sql, { replacements, raw: true })
+    return rows as Array<Record<string, any>>
+  }
+
+  /**
+   * 作品版本行（workVersions 专用）：归属下推 SQL——
+   * tmdbMeta 主绑定命中 OR works 清单 JSON_CONTAINS 命中，只传输成员行的 works 投影。
+   * @param tmdbId 已由 Service 层校验为正整数
+   */
+  async findWorkVersionRows(tmdbId: number) {
+    const idNum = Math.floor(tmdbId)
+    return this.model.findAll({
+      where: {
+        ...this.buildPublicScopeWhere(),
+        [Op.or]: [
+          literal(`JSON_UNQUOTE(JSON_EXTRACT(\`share\`.\`tmdbMeta\`, '$.tmdbId')) = '${idNum}'`),
+          literal(`JSON_CONTAINS(COALESCE(JSON_EXTRACT(\`share\`.\`aiReviewResult\`, '$.works[*].tmdbId'), JSON_ARRAY()), '${idNum}')`)
+        ]
+      },
+      order: [['viewCount', 'DESC'], ['id', 'ASC']],
+      attributes: {
+        include: [
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList'],
+          this.tmdbMetaCardProjection()
+        ],
+        exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch']
+      }
+    } as any)
+  }
+
+  /** 二段查询：按资源 id 取 works 清单（作品聚合页元数据兜底，仅当前页 ≤20 行） */
+  async findWorksListByIds(ids: string[]) {
+    if (ids.length === 0) return [] as Array<{ id: string; worksList: any }>
+    return this.model.findAll({
+      where: { id: ids },
+      attributes: ['id', [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList']]
+    } as any)
+  }
+
   /** stale 文件树批刷目标：活链 + probedAt 早于 before（可选平台过滤），旧树优先 */
   findStaleTreeRows(before: string, platform?: string, limit = 500) {
     return this.model.findAll({
