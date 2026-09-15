@@ -54,10 +54,11 @@ export abstract class BaseRepository<T extends Model> {
   /**
    * 根据 ID 查找
    * @param id 记录 ID
+   * @param findOptions 额外查询选项（如 paranoid:false 查含软删行）
    * @returns 记录或 null
    */
-  async findById(id: string): Promise<T | null> {
-    return await this.model.findByPk(id)
+  async findById(id: string, findOptions?: FindOptions): Promise<T | null> {
+    return await this.model.findByPk(id, findOptions)
   }
 
   /**

@@ -286,15 +286,15 @@ class ShareController {
   @routeConfig({
     method: 'delete',
     path: '/admin/share/remove/:id',
-    summary: '后台强制下架/删除',
+    summary: '后台删除（paranoid 软删写 deletedAt）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   async adminRemove(ctx: Context) {
     try {
       const id = ctx.params.id
-      const res = await shareService.adminSetStatus(id, SHARE_STATUS.DELETED)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '强制删除成功', data: res })
+      const res = await shareService.adminRemove(id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除成功', data: res })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '删除失败', data: null })
     }
@@ -303,14 +303,14 @@ class ShareController {
   @routeConfig({
     method: 'post',
     path: '/admin/share/restore/:id',
-    summary: '后台恢复分享',
+    summary: '后台恢复分享（软删行清 deletedAt 复位上架）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   async adminRestore(ctx: Context) {
     try {
       const id = ctx.params.id
-      const res = await shareService.adminSetStatus(id, SHARE_STATUS.ONLINE)
+      const res = await shareService.adminRestore(id)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '恢复成功', data: res })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '恢复失败', data: null })
