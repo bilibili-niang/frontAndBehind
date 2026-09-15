@@ -80,7 +80,7 @@ export default defineComponent({
           <div class="tool-plain__result">
             <span class="tool-plain__label">生成结果（{items.value.length} 条）</span>
             <div class="tool-plain__result-row">
-              <Input.TextArea
+              <Input type="textarea"
                 value={joined.value}
                 readonly
                 autoSize={{ minRows: Math.min(8, items.value.length) }}
