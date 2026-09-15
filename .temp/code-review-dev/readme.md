@@ -15,6 +15,8 @@ pnpm exec tsx ../../../.temp/code-review-dev/<脚本>.mts [参数]
 | `sample-ai-results.mjs` | 查看库里 AI 审查结果结构与分布（状态分布/works 数分布/富化率/样例） |
 | `compare-ai.mts` | **随机抽已审资源跑代码审查 vs AI 结论对齐率**：`pnpm exec tsx ../../../.temp/code-review-dev/compare-ai.mts [样本数=200]`，输出 status/match/legal 一致率 + works 双向命中率 + 分歧样例 |
 | `inspect-row.mts` | 按标题片段抽查单条：树采样 + AI works vs 代码 works + match 判定对照；`... inspect-row.mts <标题片段> [条数=3]` |
+| `e2e-code-engine.mts` | code 引擎批量审查端到端（定向 ids 重审，自动备份/恢复 aiReview* 三列） |
+| `probe-display.mts` | works 驱动展示聚合自测：listWorks 卡片（coveredSeasons/rating）+ workVersions 新口径 |
 | `tree-sample.mts` | inspect-row 的树采样辅助（缩进树文本） |
 
 ## 校准结论（2026-09-15，500 样本随机抽测）
