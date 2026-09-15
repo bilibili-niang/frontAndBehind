@@ -224,7 +224,14 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.JSON, allowNull: true })
   declare fileTree: FileTreeColumn | null
 
-  /** TMDB 影视元数据（JSON，标题富化产物，见 TmdbMetaColumn） */
+  /**
+   * 主作品绑定（JSON，见 TmdbMetaColumn）——四项职责（2026-09-15 定位收口）：
+   * ① C 端卡片/详情展示富化唯一来源（海报/年份/评分/简介）
+   * ② 作品聚合的兜底锚点（未审资源无 works 时仍可按 tmdbId 聚合）
+   * ③ 爬取去重键（tmdbIngest 库存过滤 tmdbMeta->>'$.tmdbId' + 归一化 title）
+   * ④ 审查匹配基线（works 内容清单与本绑定不一致 → mismatch/unbound 交人工重绑）
+   * 写入边界：只有爬取管线（titleMatcher/富化）与管理员手动绑定可写，审查引擎永不写
+   */
   @Column({ type: DataType.JSON, allowNull: true })
   declare tmdbMeta: TmdbMetaColumn | null
 
@@ -237,15 +244,20 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   declare manualMatch: boolean
 
   /**
-   * AI 审查状态（.temp/share-ai-review 本地脚本写入，2026-09-14）：
-   * passed=通过 / offline_illegal=违法下架 / unbound=误匹配待重绑 / suspicious=待人工 / failed=审查失败
-   * ⚠️ 必须在模型中定义：sync({alter:true}) 会删除模型外自建的列（2026-09-14 实锤：脚本 queryInterface
-   * 自建列在容器重启后被 sync 删除，审查数据全失）
+   * 资源审查状态（2026-09-14 落列；2026-09-15 起双引擎：code 纯规则 / llm LLM 网关）：
+   * passed=通过 / offline_illegal=违法下架 / unbound=误匹配待重绑 / suspicious=待人工 /
+   * failed=审查失败 / content_blocked=敏感拒审 / deleted_invalid=小树全空软删
+   * ⚠️ 必须在模型中定义：sync({alter:true}) 会删除模型外自建的列（2026-09-14 实锤）
    */
   @Column({ type: DataType.STRING(32), allowNull: true })
   declare aiReviewStatus: string | null
 
-  /** AI 审查结果（JSON）：三项结论 + 置信度 + 证据链 + works 作品清单（完整 TMDB 元数据） */
+  /**
+   * 审查结果（JSON）：分类/匹配/违法三项结论 + 置信度证据链 + works 作品清单 + engine 来源标记。
+   * works = 资源内容清单（一等数据源）：一个网盘资源可含多部作品/多季（逐季一项、
+   * 含富化后完整 TMDB 元数据），作品页聚合与详情页「包含作品」区以此驱动；
+   * 与 tmdbMeta（主绑定）不一致即 unbound 待人工重绑
+   */
   @Column({ type: DataType.JSON, allowNull: true })
   declare aiReviewResult: Record<string, any> | null
 
