@@ -1,0 +1,512 @@
+/**
+ * 代码审查器 - works 作品清单提取（纯函数，无 LLM/无网络）
+ *
+ * 来源：.docs/09-15/AI审查代码化与多作品展示需求.md §5.2
+ * 对标 AI 审查「审查 4：作品清单识别」（AiReviewService/prompts.ts）的人类整理者视角：
+ *   - 剧集每季独立一项（S01~S05 → 5 项，seasonNumber 必填）
+ *   - 电影每部一项（蜘蛛侠/蜘蛛侠2/蜘蛛侠3 → 3 项，title 禁带范围词）
+ *   - 无法分单元时以目录/标题名兜底一项
+ * works 只能来自文件树真实目录/文件名（evidence 全部为真实路径）
+ */
+import type { FileTreeNode } from '@/schema/share/Share'
+
+export interface RawWork {
+  title: string
+  kind: string
+  seasonNumber: number | null
+  seasons: string | null
+  episodes: number | null
+  evidence: string
+  sizeHint: string | null
+}
+
+// ---- 扩展名分类 ----
+const VIDEO_EXT = /\.(mp4|mkv|avi|rmvb|rm|wmv|mpg|mpeg|flv|mov|m2ts|ts|webm|vob|iso)$/i
+const AUDIO_EXT = /\.(mp3|flac|wav|ape|aac|ogg|m4a|wma)$/i
+const EBOOK_EXT = /\.(pdf|epub|mobi|azw3|azw|djvu|caj)$/i
+const SOFTWARE_EXT = /\.(exe|dmg|msi|pkg|apk|appimage|deb|rpm)$/i
+const DOC_EXT = /\.(docx?|pptx?|xlsx?|csv|chm)$/i
+const ARCHIVE_EXT = /\.(rar|zip|7z|tar|gz)$/i
+
+// ---- 季标记识别 ----
+const CN_DIGIT: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+
+/** 中文数字（一~九十九）或阿拉伯数字 → 数值；解析失败返回 null */
+export function parseCnNumber(s: string): number | null {
+  const t = s.trim()
+  if (/^\d{1,3}$/.test(t)) return Number(t)
+  if (t === '十') return 10
+  const m10 = t.match(/^([一二三四五六七八九])?十([一二三四五六七八九]?)$/)
+  if (m10) return (m10[1] ? CN_DIGIT[m10[1]] : 1) * 10 + (m10[2] ? CN_DIGIT[m10[2]] : 0)
+  if (CN_DIGIT[t] != null) return CN_DIGIT[t]
+  return null
+}
+
+/**
+ * 从名称中识别季号（S01 / 第X季 / Season N / 「N季」）。
+ * 「1-5季」等范围段先剥再匹配，防把 5 当季号。
+ */
+export function matchSeasonMarker(name: string): number | null {
+  let m = name.match(/(?:^|[^a-z0-9])s(\d{1,2})(?:e\d{1,3})?(?![a-z0-9])/i)
+  if (m) return Number(m[1])
+  m = name.match(/第\s*([0-9一二三四五六七八九十两]+)\s*季/i)
+  if (m) return parseCnNumber(m[1])
+  m = name.match(/season\s*(\d{1,2})/i)
+  if (m) return Number(m[1])
+  const stripped = name.replace(/\d{1,2}\s*[-~～到至]\s*\d{1,2}\s*季/g, ' ')
+  m = stripped.match(/(?:^|[\s._\-[【(（])?(\d{1,2})\s*季(?:$|[\s._\-\]】)）])/)
+  if (m) return Number(m[1])
+  return null
+}
+
+/** 集号识别（SxxEyy / 第N集 / EPyy）→ 最大集号 */
+function matchEpisodeNumber(name: string): number | null {
+  let m = name.match(/(?:^|[^a-z0-9])s\d{1,2}e(\d{1,3})(?![a-z0-9])/i)
+  if (m) return Number(m[1])
+  m = name.match(/第\s*(\d{1,3})\s*[集话話回]/)
+  if (m) return Number(m[1])
+  m = name.match(/(?:^|[^a-z0-9])ep?(\d{1,3})(?![a-z0-9])/i)
+  if (m) return Number(m[1])
+  return null
+}
+
+/** 课程/教程标记（视频按「讲/课时/Lesson」组织 → kind=course，不做多作品拆分） */
+const COURSE_MARKER = /(第\s*\d{1,3}\s*[讲课时]|课时\s*\d{1,3}|\d{1,3}\s*讲(?![期放])|lesson\s*\d+|chapter\s*\d+|课程|教程)/i
+
+// ---- 噪声清洗（保留可读性，不破坏中英文主体）----
+const NOISE_TAG = new RegExp(
+  [
+    '4k|8k|2k|2160p|1080[pi]|720p|480p|h\\.?26[45]|x\\.?26[45]|hevc|avc|web-?dl|webrip|blu-?ray|bdrip|hdr10?|dolby|dts(-hd)?|aac\\d?(\\.\\d)?|flac|ac3|truehd|atmos',
+    '60帧|高清|超清|蓝光|原盘|无水印|完整版|全集|中字|双语|双字|官中|官译|国语|粤语|台配|简体|繁体|字幕|压制|内置|内嵌|内封|外挂|特效|典藏版|修复版|加长版|导演剪辑|纪念版|remux|remaster(ed)?',
+    '国英双音|国英双语|默认国音|多音轨|多字幕|音轨|配音|重置版?|重制版?|豪华中文版|中文版|打包|存档'
+  ].join('|'),
+  'gi'
+)
+
+/** 剥扩展名/画质编码噪声/组名后缀/集号标记/范围词，保留主标题可读形态 */
+export function stripNoise(raw: string): string {
+  let s = String(raw ?? '')
+    .replace(/\.[a-z0-9]{1,5}$/i, '')
+    .replace(/[@＠].*$/, '')
+    .replace(/（[^（]*）|\([^()]*\)|【[^【]*】|\[[^\[\]]*\]/g, ' ')
+    .replace(NOISE_TAG, ' ')
+    .replace(/\s*[._·]+\s*/g, ' ')
+    .replace(/(?:^|[^a-z0-9])s\d{1,2}e\d{1,3}(?![a-z0-9])/gi, ' ')
+    .replace(/第\s*\d{1,4}\s*[集话話回]/g, ' ')
+    .replace(/(?:^|[^a-z0-9])ep?\d{1,4}(?![a-z0-9])/gi, ' ')
+    .replace(/[丨〓●★☆※■◆▲▼◎◇♦♠♣♥~··]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  // 范围词残留（1-5季 / 全5季 / 1-3部 / 三部曲 / 合集）——作品 title 禁带范围词
+  s = s
+    .replace(/\d{1,2}\s*[-~～到至]\s*[0-9一二三四五六七八九十]{1,3}\s*[季部]/g, ' ')
+    .replace(/全\s*[0-9一二三四五六七八九十]{1,3}\s*[季部]/g, ' ')
+    .replace(/[0-9一二三四五六七八九十]{1,3}\s*部曲/g, ' ')
+    .replace(/合集/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  // 版本尾缀（foundation v1 / 某资源_v2）——同一作品的压制版本，不是识别信息
+  s = s.replace(/(?:\s|[._-])v\d{1,2}$/i, '').trim()
+  return s.replace(/^[-_.、,，。:：|]+|[-_.、,，。:：|]+$/g, '').trim()
+}
+
+/** 分卷/分片标记（cd1 / part2 / disc / 上 / 下 / vol.2）——多分片=同一作品的本地拆分，不是多部 */
+const PART_MARKER = /(?:\b(?:cd|disc|dvd|part|pt|vol)\s*[._-]?\s*\d{1,2}|[._\-\s(（]?[上下])$/i
+
+// ---- 树工具 ----
+
+function joinPath(parent: string, name: string): string {
+  return parent ? `${parent}/${name}` : name
+}
+
+function walk(node: FileTreeNode, visit: (n: FileTreeNode) => void): void {
+  visit(node)
+  for (const c of node.children ?? []) walk(c, visit)
+}
+
+/** 树统计：文件/目录数与扩展名类别计数（category、match uncertain、kind 判定输入） */
+export interface TreeStats {
+  fileCount: number
+  dirCount: number
+  video: number
+  audio: number
+  ebook: number
+  software: number
+  doc: number
+  archive: number
+  courseMarked: number
+  seasonMarked: number
+  episodeMarked: number
+}
+
+export function analyzeTree(root: FileTreeNode | null): TreeStats {
+  const stats: TreeStats = { fileCount: 0, dirCount: 0, video: 0, audio: 0, ebook: 0, software: 0, doc: 0, archive: 0, courseMarked: 0, seasonMarked: 0, episodeMarked: 0 }
+  if (!root) return stats
+  walk(root, (n) => {
+    if (n.type === 'dir') {
+      stats.dirCount++
+      return
+    }
+    stats.fileCount++
+    const name = String(n.name ?? '')
+    if (VIDEO_EXT.test(name)) stats.video++
+    else if (AUDIO_EXT.test(name)) stats.audio++
+    else if (EBOOK_EXT.test(name)) stats.ebook++
+    else if (SOFTWARE_EXT.test(name)) stats.software++
+    else if (DOC_EXT.test(name)) stats.doc++
+    else if (ARCHIVE_EXT.test(name)) stats.archive++
+    if (COURSE_MARKER.test(name)) stats.courseMarked++
+    if (matchSeasonMarker(name) != null) stats.seasonMarked++
+    if (matchEpisodeNumber(name) != null) stats.episodeMarked++
+  })
+  return stats
+}
+
+/** 子树内媒体文件数（video/audio/ebook/software/doc） */
+function mediaFileCount(node: FileTreeNode): number {
+  let n = 0
+  walk(node, (x) => {
+    if (x.type !== 'file') return
+    const name = String(x.name ?? '')
+    if (VIDEO_EXT.test(name) || AUDIO_EXT.test(name) || EBOOK_EXT.test(name) || SOFTWARE_EXT.test(name) || DOC_EXT.test(name)) n++
+  })
+  return n
+}
+
+/** 子树字节合计；任一文件缺 size 返回 null（sizeHint 只在可信时给） */
+function sumSize(node: FileTreeNode): number | null {
+  let total = 0
+  let known = true
+  walk(node, (x) => {
+    if (x.type !== 'file') return
+    if (typeof x.size === 'number') total += x.size
+    else known = false
+  })
+  return known ? total : null
+}
+
+export function humanSize(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)}GB`
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(0)}MB`
+  return `${bytes}B`
+}
+
+/** 子树主扩展形态：video/music/book/software/other（video 是否 tv 由调用方按集/季标记定） */
+function kindOfSubtree(node: FileTreeNode): string {
+  let video = 0, audio = 0, ebook = 0, software = 0, doc = 0
+  walk(node, (x) => {
+    if (x.type !== 'file') return
+    const name = String(x.name ?? '')
+    if (VIDEO_EXT.test(name)) video++
+    else if (AUDIO_EXT.test(name)) audio++
+    else if (EBOOK_EXT.test(name)) ebook++
+    else if (SOFTWARE_EXT.test(name)) software++
+    else if (DOC_EXT.test(name)) doc++
+  })
+  const dominant = Math.max(video, audio, ebook, software, doc)
+  if (dominant === 0) return 'other'
+  if (video === dominant) return 'video'
+  if (audio === dominant) return 'music'
+  if (ebook === dominant) return 'book'
+  if (software === dominant) return 'software'
+  return 'other'
+}
+
+/** 目录/标题关键词形态兜底（纯压缩包/无扩展名树用） */
+const KIND_KEYWORDS: Array<[RegExp, string]> = [
+  [/游戏|game/i, 'game'],
+  [/软件|software|程序/i, 'software'],
+  [/教程|课程|网课|培训/i, 'course'],
+  [/电子书|漫画|图书/i, 'book'],
+  [/音乐|无损|歌曲/i, 'music']
+]
+
+// ---- works 提取主逻辑 ----
+
+interface SeasonGroup {
+  seasonNumber: number
+  node: FileTreeNode
+  path: string
+}
+
+/**
+ * 在一个目录内收集季分组：优先子目录名带季标记；无则用子视频文件名的 SxxE 季标记归组。
+ * 返回按季号升序的分组（季号去重）。
+ */
+function collectSeasonGroups(dir: FileTreeNode, dirPath: string): SeasonGroup[] {
+  const map = new Map<number, SeasonGroup>()
+  for (const c of dir.children ?? []) {
+    if (c.type !== 'dir') continue
+    const n = matchSeasonMarker(String(c.name ?? ''))
+    if (n != null && !map.has(n)) map.set(n, { seasonNumber: n, node: c, path: joinPath(dirPath, c.name) })
+  }
+  if (map.size === 0) {
+    for (const c of dir.children ?? []) {
+      if (c.type !== 'file' || !VIDEO_EXT.test(String(c.name ?? ''))) continue
+      const n = matchSeasonMarker(String(c.name ?? ''))
+      if (n == null || map.has(n)) continue
+      map.set(n, { seasonNumber: n, node: dir, path: joinPath(dirPath, String(c.name ?? '')) })
+    }
+  }
+  return [...map.values()].sort((a, b) => a.seasonNumber - b.seasonNumber)
+}
+
+/** 季目录/散文件组的集数估算：E 号最大值 > 视频文件数 > null */
+function countEpisodes(node: FileTreeNode): number | null {
+  let maxE: number | null = null
+  let videoCount = 0
+  walk(node, (x) => {
+    if (x.type !== 'file') return
+    const name = String(x.name ?? '')
+    if (!VIDEO_EXT.test(name)) return
+    videoCount++
+    const e = matchEpisodeNumber(name)
+    if (e != null && (maxE == null || e > maxE)) maxE = e
+  })
+  if (maxE != null) return maxE
+  return videoCount > 0 ? videoCount : null
+}
+
+/** 剥季标/孤立字母（Pack 剧名规整用：「G 哥谭 1-5季」→「哥谭」） */
+function stripSeasonWords(s: string): string {
+  return s
+    .replace(/第\s*[0-9一二三四五六七八九十两]+\s*季/gi, ' ')
+    .replace(/(?:^|[^a-z0-9])s\d{1,2}(?![a-z0-9])/gi, ' ')
+    .replace(/season\s*\d{1,2}/gi, ' ')
+    .replace(/\d{1,2}\s*季/g, ' ')
+    .replace(/(?:^|\s)[a-z](?=\s|$)/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const EXTRA_DIR = /(花絮|特典|extras?|sample|预告|trailer|menu|字幕(?!组))/i
+
+/** 标题候选择名：优先汉字名（外层先看，站点以中文名为准），无汉字取最内层有文字的 */
+function pickTitleCandidate(candidates: string[]): string {
+  const cleaned = candidates.map((c) => stripNoise(c)).filter((c) => c.length >= 2)
+  const han = cleaned.find((c) => /\p{Script=Han}/u.test(c))
+  return han ?? [...cleaned].reverse()[0] ?? ''
+}
+
+/**
+ * 季族判定：≥2 个季分组，且全部媒体子目录/视频文件统一带季标（命名家族）。
+ * 防误判合集：兄弟目录各自异名（网球王子合集下 OVA 第一季/剧场版/正篇并存）不算季族，走单元拆分。
+ */
+function isUniformSeasonFamily(dir: FileTreeNode, groups: SeasonGroup[]): boolean {
+  if (groups.length < 2) return false
+  for (const c of dir.children ?? []) {
+    const name = String(c.name ?? '')
+    if (c.type === 'dir') {
+      if (mediaFileCount(c) === 0) continue
+      if (matchSeasonMarker(name) == null) return false
+    } else if (VIDEO_EXT.test(name) && matchSeasonMarker(name) == null) {
+      return false
+    }
+  }
+  return true
+}
+
+/** 季分组 → 每季一项 works（剧名统一，episodes/sizeHint 按季子树估算） */
+function packWorks(groups: SeasonGroup[], showName: string): RawWork[] {
+  return groups.slice(0, 20).map((g) => {
+    const size = sumSize(g.node)
+    return {
+      title: `${showName} 第${g.seasonNumber}季`,
+      kind: 'tv',
+      seasonNumber: g.seasonNumber,
+      seasons: `S${String(g.seasonNumber).padStart(2, '0')}`,
+      episodes: countEpisodes(g.node),
+      evidence: g.path.slice(0, 300),
+      sizeHint: size != null && size > 0 ? humanSize(size) : null
+    }
+  })
+}
+
+/** 散文件树里第一个带季标记的视频文件（无季目录时的季号来源） */
+function firstSeasonFromFile(root: FileTreeNode): number | null {
+  let found: number | null = null
+  walk(root, (x) => {
+    if (found != null || x.type !== 'file') return
+    const name = String(x.name ?? '')
+    if (VIDEO_EXT.test(name)) found = matchSeasonMarker(name)
+  })
+  return found
+}
+
+/**
+ * 文件树 → works 清单（对标 AI 审查 4 的确定性实现）。
+ * 优先级：单子链下钻（剥无信息包装层）> 根级季族（全部媒体兄弟统一带季标）>
+ *          顶层媒体单元拆分（≥2 个，单元内嵌套季族再展开）> 单作品兜底。
+ */
+export function extractWorks(root: FileTreeNode | null, shareTitle: string): RawWork[] {
+  if (!root) return []
+  const rootName = String(root.name ?? '')
+
+  // 0. 单子链下钻：每层只有一个媒体子项时继续下钻（网盘 id 包装层/无信息壳），沿途收集候选名
+  const nameCandidates = [rootName]
+  let eff = root
+  for (;;) {
+    const children = eff.children ?? []
+    const mediaDirs = children.filter((c) => c.type === 'dir' && mediaFileCount(c) > 0)
+    const mediaFiles = children.filter((c) => c.type === 'file' && (VIDEO_EXT.test(String(c.name ?? '')) || AUDIO_EXT.test(String(c.name ?? '')) || EBOOK_EXT.test(String(c.name ?? '')) || SOFTWARE_EXT.test(String(c.name ?? ''))))
+    if (mediaDirs.length + mediaFiles.length !== 1) break
+    const next = mediaDirs[0] ?? mediaFiles[0]
+    nameCandidates.push(String(next.name ?? ''))
+    eff = next
+  }
+  const effName = String(eff.name ?? '')
+
+  // 1. 根级季族：S01..S05（或 第X季/散文件 SxxExx）统一命名 → 剧名 + 每季一项
+  const rootGroups = collectSeasonGroups(eff, effName)
+  if (isUniformSeasonFamily(eff, rootGroups)) {
+    const picked = pickTitleCandidate([...nameCandidates, shareTitle])
+    const showName = stripSeasonWords(picked) || picked || stripNoise(shareTitle) || rootName
+    return packWorks(rootGroups, showName)
+  }
+
+  const stats = analyzeTree(eff)
+  const rootSeason = matchSeasonMarker(rootName)
+  const effSeason = matchSeasonMarker(effName)
+  const firstDir = (eff.children ?? []).find((c) => c.type === 'dir')
+  const childSeason = firstDir ? matchSeasonMarker(String(firstDir.name ?? '')) : null
+  const seasonNumber = rootSeason ?? effSeason ?? childSeason ?? (stats.episodeMarked > 0 ? firstSeasonFromFile(eff) : null)
+
+  // 2. 顶层媒体单元拆分（≥2 个可分单元且非分卷/分集 → 每单元一项）。
+  //    文件级单元只拆视频/电子书（不同名=不同部）；音频按整册、软件/文档不拆（setup+crack=同一部软件）
+  const children = (eff.children ?? []).filter((c) => (c.type === 'file' ? true : (c.children ?? []).length > 0))
+  const isSplittableFile = (name: string) => VIDEO_EXT.test(name) || EBOOK_EXT.test(name)
+  const mediaUnits = children.filter((c) => (c.type === 'file' ? isSplittableFile(String(c.name ?? '')) : mediaFileCount(c) > 0))
+  let meaningfulUnits = mediaUnits.length >= 2 ? mediaUnits.filter((c) => !EXTRA_DIR.test(String(c.name ?? ''))) : mediaUnits
+
+  // 纯编号文件族（001.mkv / 002.mkv…）= 同一作品的分集，收敛为单一作品（集数=文件数），不是多部
+  if (meaningfulUnits.length >= 2 && meaningfulUnits.every((u) => u.type === 'file')) {
+    const bare = meaningfulUnits.map((u) => stripNoise(String(u.name ?? '')).replace(/\s/g, ''))
+    if (bare.every((b) => /^\d{0,4}$/.test(b)) && bare.some((b) => b.length > 0)) {
+      const title = pickTitleCandidate([...nameCandidates, shareTitle]) || effName
+      if (!title) return []
+      const size = sumSize(eff)
+      return [
+        {
+          title,
+          kind: 'tv',
+          seasonNumber: null,
+          seasons: null,
+          episodes: meaningfulUnits.length,
+          evidence: joinPath(rootName, effName).slice(0, 300),
+          sizeHint: size != null && size > 0 ? humanSize(size) : null
+        }
+      ]
+    }
+  }
+
+  if (meaningfulUnits.length >= 2 && stats.episodeMarked === 0 && stats.courseMarked === 0) {
+    const works: RawWork[] = []
+    const seen = new Set<string>()
+    let truncatedByParts = false
+    for (const unit of meaningfulUnits) {
+      const unitPath = joinPath(effName, String(unit.name ?? ''))
+      // 单元自身是季族目录（合集/剧名/S01..S05）→ 嵌套展开为「单元名 第N季」
+      if (unit.type === 'dir') {
+        const nestedGroups = collectSeasonGroups(unit, unitPath)
+        if (isUniformSeasonFamily(unit, nestedGroups)) {
+          const pickedU = pickTitleCandidate([String(unit.name ?? ''), shareTitle])
+          const showName = stripSeasonWords(pickedU) || pickedU || String(unit.name ?? '')
+          for (const w of packWorks(nestedGroups, showName)) {
+            if (seen.has(w.title.toLowerCase())) continue
+            seen.add(w.title.toLowerCase())
+            works.push(w)
+          }
+          truncatedByParts = true
+          continue
+        }
+      }
+      const title = stripNoise(String(unit.name ?? '')) || String(unit.name ?? '').trim()
+      if (!title) continue
+      const dedupKey = title.toLowerCase()
+      if (seen.has(dedupKey)) continue
+      seen.add(dedupKey)
+      const size = sumSize(unit)
+      let dominant: string
+      if (unit.type === 'dir') dominant = kindOfSubtree(unit)
+      else {
+        const n = String(unit.name ?? '')
+        dominant = VIDEO_EXT.test(n) ? 'video' : EBOOK_EXT.test(n) ? 'book' : AUDIO_EXT.test(n) ? 'music' : SOFTWARE_EXT.test(n) ? 'software' : 'other'
+      }
+      const unitSeason = matchSeasonMarker(String(unit.name ?? ''))
+      const kind = dominant === 'video' ? (unitSeason != null ? 'tv' : 'movie') : dominant
+      works.push({
+        title,
+        kind,
+        seasonNumber: kind === 'tv' && unitSeason != null ? unitSeason : null,
+        seasons: kind === 'tv' && unitSeason != null ? `S${String(unitSeason).padStart(2, '0')}` : null,
+        episodes: kind === 'tv' && unit.type === 'dir' ? countEpisodes(unit) : null,
+        evidence: unitPath.slice(0, 300),
+        sizeHint: size != null && size > 0 ? humanSize(size) : null
+      })
+      if (works.length >= 20) break
+    }
+    // 分卷合并：全部单元剥分卷标记后同名（英雄本色cd1/cd2、某课上下）→ 收敛为单作品。
+    // 季族展开过的单元组不合并（每季本就该是独立一项）
+    if (works.length >= 2 && !truncatedByParts) {
+      const bases = works.map((w) => w.title.replace(PART_MARKER, '').trim().toLowerCase())
+      const allParts = bases.length >= 2 && new Set(bases).size === 1 && works.every((w) => PART_MARKER.test(w.title))
+      if (!allParts) return works
+    } else if (works.length >= 2) {
+      return works
+    }
+  }
+
+  // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/关键词修正
+  let kind = 'other'
+  if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
+  else if (stats.audio > 0) kind = 'music'
+  else if (stats.ebook > 0) kind = 'book'
+  else if (stats.software > 0) kind = 'software'
+  if (kind === 'movie' && stats.courseMarked > 0) kind = 'course'
+  if (kind === 'other') {
+    const blob = `${effName} ${rootName} ${shareTitle}`
+    for (const [re, k] of KIND_KEYWORDS) {
+      if (re.test(blob)) {
+        kind = k
+        break
+      }
+    }
+  }
+  let title0 = pickTitleCandidate(nameCandidates)
+  if (!title0) {
+    for (const cand of nameCandidates) {
+      const cleaned = stripNoise(cand)
+      if (cleaned.length >= 2) {
+        title0 = cleaned
+        break
+      }
+    }
+  }
+  title0 = title0 || stripNoise(shareTitle) || rootName.trim() || String(shareTitle ?? '')
+  if (!title0) return []
+  const size = sumSize(eff)
+  const hasSeason = seasonNumber != null && (kind === 'tv' || rootSeason != null || effSeason != null)
+  // 带季标的单作品：标题规整为「剧名 第N季」（剥裸季标，与 pack 路径产出同构）
+  let title = title0
+  if (hasSeason && seasonNumber != null) {
+    const stripped = title0
+      .replace(/第\s*[0-9一二三四五六七八九十两]+\s*季/gi, ' ')
+      .replace(/(?:^|\s)s\d{1,2}(?![a-z0-9])/gi, ' ')
+      .replace(/\d{1,2}\s*季/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (stripped.length >= 2) title = stripped
+    title = `${title} 第${seasonNumber}季`
+  }
+  return [
+    {
+      title,
+      kind,
+      seasonNumber: hasSeason ? seasonNumber : null,
+      seasons: hasSeason ? `S${String(seasonNumber).padStart(2, '0')}` : null,
+      episodes: kind === 'tv' ? countEpisodes(eff) : null,
+      evidence: rootName.slice(0, 300),
+      sizeHint: size != null && size > 0 ? humanSize(size) : null
+    }
+  ]
+}
