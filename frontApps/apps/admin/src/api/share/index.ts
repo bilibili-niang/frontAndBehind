@@ -622,6 +622,8 @@ export interface WorkVersion {
   viewCount: number;
   fileCount: number | null;
   createdAt: string;
+  /** 该资源覆盖此作品的季（多季合集：[1,2,3,4,5]；空=整部/电影/未识别季） */
+  coveredSeasons: number[];
 }
 
 export interface WorkVersions {
@@ -629,6 +631,8 @@ export interface WorkVersions {
   tmdbTitle: string | null;
   year: number | null;
   posterPath: string | null;
+  /** TMDB 评分（0-10，works 富化项兜底来源；无评分 null） */
+  rating: number | null;
   versions: WorkVersion[];
 }
 

@@ -224,6 +224,45 @@
   justify-content: center;
 }
 
+// 版本卡定位壳：承载「覆盖季」chip（绝对定位在海报右上角，不侵入 ResourceCard 公共封装）。
+// 卡宽/比例契约由壳承担（包壳后 flex 子项会吞掉 card-wrap 自身 aspect-ratio，实测踩中），
+// card-wrap 高度跟随壳铺满
+.share-work__cell {
+  position: relative;
+  flex: 0 0 auto;
+  width: 280px;
+  min-width: 240px;
+  aspect-ratio: 3 / 4;
+}
+
+.share-work__cell .card-wrap {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.share-work__seasons {
+  position: absolute;
+  top: var(--ice-spacing-sm);
+  right: var(--ice-spacing-sm);
+  z-index: 2;
+  padding: 2px var(--ice-spacing-sm);
+  background: color-mix(in srgb, var(--ice-color-primary) 88%, transparent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+// 头部评分（TMDB voteAverage，works 富化兜底）
+.share-work__rating {
+  color: var(--share-work-accent);
+  font-weight: var(--font-weight-bold);
+}
+
 // ========== 响应式 ==========
 
 @media (max-width: 767px) {
@@ -266,11 +305,10 @@
   }
 
   // 版本卡（ResourceCard .card-wrap 原生 min-width 240px）在手机上单卡 320px 宽
-  // + 3:4 比例会巨型化，改为两列铺排
-  .share-work__grid > .card-wrap {
+  // + 3:4 比例会巨型化，改为两列铺排（卡外包了 .share-work__cell 壳，宽度契约在壳上）
+  .share-work__grid > .share-work__cell {
     width: calc(50% - 10px);
     min-width: 0;
-    max-width: none;
   }
 }
 
