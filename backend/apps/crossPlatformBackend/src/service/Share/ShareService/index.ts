@@ -7,12 +7,18 @@
  */
 
 import ShareRepository from '@/repository/ShareRepository'
-import { SHARE_STATUS, type ShareSourceType } from '@/config/shareEnums'
+import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, Sequelize } from 'sequelize'
 import seq from '@/config/db'
+
+/** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number） */
+function numOrNull(v: unknown): number | null {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
 
 /**
  * FR-1 首页文件树门槛过滤（仅 C 端公开列表）：
@@ -153,94 +159,107 @@ export default class ShareService {
     return out
   }
 
-  /**
-   * 行的作品归属（2026-09-15 works 驱动聚合）：
-   * tmdbMeta 主绑定 ∪ aiReviewResult.works 内容清单（tmdbId>0）。
-   * 一部作品对应多个资源；一个资源可含多部作品/多季——按 tmdbId 收集季覆盖（coveredSeasons）。
-   */
-  private workMembershipOf(plain: any): Map<string, number[]> {
-    const map = new Map<string, number[]>()
-    const addKey = (tmdbId: any, seasonNumber?: any) => {
-      const id = Number(tmdbId)
-      if (!Number.isFinite(id) || id <= 0) return
-      const key = String(id)
-      const seasons = map.get(key) ?? []
-      const sn = Number(seasonNumber)
-      if (Number.isFinite(sn) && sn >= 1) seasons.push(sn)
-      map.set(key, seasons)
+  /** JSON 投影安全解析：mysql2 对 JSON_EXTRACT/JSON_OBJECT 函数结果可能回字符串（与 JSON 列自动 parse 不同） */
+  private parseJsonValue<T = unknown>(v: unknown): T | null {
+    if (v == null) return null
+    if (typeof v === 'object') return v as T
+    if (typeof v === 'string') {
+      try {
+        return JSON.parse(v) as T
+      } catch {
+        return null
+      }
     }
-    addKey(plain.tmdbMeta?.tmdbId)
-    for (const w of plain.aiReviewResult?.works ?? []) addKey(w.tmdbId, w.seasonNumber)
-    return map
+    return null
   }
 
-  /** 组内命中某 tmdbId 的作品元数据：优先成员主绑定，缺失回退 works 富化项（未绑定资源也能出海报/年份） */
-  private workMetaOf(plain: any, key: string): any {
-    const meta = plain.tmdbMeta
-    if (meta?.tmdbId != null && String(Number(meta.tmdbId)) === key) return meta
-    return (plain.aiReviewResult?.works ?? []).find((w: any) => w.tmdbId != null && String(Number(w.tmdbId)) === key) ?? null
+  /** 归属键归一：tmdbId → 正整数字符串（非法返回 null） */
+  private workKeyOf(tmdbId: unknown): string | null {
+    const id = Math.floor(Number(tmdbId))
+    return Number.isFinite(id) && id > 0 ? String(id) : null
   }
 
   /**
-   * R3 作品聚合列表（公开）：按作品归属分组取代表行（活链 > 有树 > 高浏览 > 稳定 id）。
-   * 实现说明：ORM 查全量公开口径行后在 JS 内存分组——当前量级（数千行）远低于需要
-   * 窗口函数的阈值，内存分组分页比原生 SQL 更可维护（模型校验/paranoid 自动带上）。
-   * works 驱动：多作品合集资源会同时出现在它包含的每部作品分组下。
+   * R3 作品聚合列表（公开）：按作品归属分组取代表行（活链 > 高浏览 > 稳定 id）。
+   * 归属口径（works 驱动，2026-09-15）= tmdbMeta 主绑定 ∪ aiReviewResult.works 清单：
+   * 一部作品对应多个资源；多作品合集资源同时出现在它包含的每部作品分组下。
+   * 性能：分组行走仓储层手写 SQL 瘦身投影（works 全量行 findAll 实测 6~53s，直查 0.5~1.2s）；
+   * works 元数据兜底只对当前页二段查询。
    */
   async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const current = Math.max(1, Number(query.current) || 1)
     const size = Math.min(50, Math.max(1, Number(query.size)) || 20)
-    // 业务筛选复用列表 where 构造（keyword/platform/genre/年份），挂在 Op.and 上；
-    // 仓储层 buildPublicScopeWhere 会把它与 HAS_TREE 门槛合并而非覆盖
-    const listWhere = buildShareListWhere({
-      keyword: query.keyword,
-      platform: query.platform,
-      genre: query.genre,
-      yearFrom: query.yearFrom,
-      yearTo: query.yearTo
-    })
-    const extra: Record<string | symbol, unknown> = { [Op.and]: [listWhere] }
-    // 标签 AND 筛选：资源需同时拥有全部给定标签（与列表 list 同口径）
+    // 标签 AND 筛选：资源需同时拥有全部给定标签（预解析为 id 集合传给仓储 SQL）
+    let taggedIds: string[] | undefined
     if (query.tagIds?.length) {
-      const taggedIds = await shareTagService.findShareIdsByAllTags(query.tagIds)
-      if (!taggedIds?.length) {
+      const resolved = await shareTagService.findShareIdsByAllTags(query.tagIds)
+      if (!resolved?.length) {
         return { records: [], total: 0, current, size, pages: 0 }
       }
-      extra.id = { [Op.in]: taggedIds }
+      taggedIds = resolved
     }
-    const rows = await this.shareRepo.findPublicScopeRows(extra)
+    // genre 白名单校验与列表口径一致，通过才下推 SQL
+    const genre = query.genre?.trim()
+    const rows = await this.shareRepo.findWorkGroupRows(
+      {
+        keyword: query.keyword,
+        platform: query.platform,
+        genre: genre && (TMDB_GENRE_WHITELIST as readonly string[]).includes(genre) ? genre : undefined,
+        yearFrom: query.yearFrom,
+        yearTo: query.yearTo,
+        ids: taggedIds
+      },
+      query.sort === 'createdAt' ? 'createdAt' : 'hot'
+    )
 
-    // JS 分组：作品归属 = tmdbMeta ∪ works 清单；无任何归属的行用自身 id 兜底（各自成组平铺）
-    const groups = new Map<string, { members: any[]; seasons: Set<number>; workMeta: any | null }>()
-    for (const row of rows) {
-      const plain = row.get({ plain: true }) as any
-      const membership = this.workMembershipOf(plain)
-      const keys = [...membership.keys()]
-      for (const key of keys.length > 0 ? keys : [`id-${plain.id}`]) {
-        const g = groups.get(key) ?? { members: [], seasons: new Set<number>(), workMeta: null }
+    // JS 分组：归属键 = 主绑定 ∪ works 投影；无任何归属的行用自身 id 兜底（各自成组平铺）
+    interface WorkGroup {
+      members: any[]
+      seasons: Set<number>
+      /** 组内存在主绑定命中该键的成员（组元数据直接取其 tmdbMetaCard，免二段查询） */
+      metaHit: boolean
+      /** 二段查询兜底：代表行 works 清单中命中组键的条目（组内无主绑定成员时用） */
+      workMetaFallback: any | null
+    }
+    const groups = new Map<string, WorkGroup>()
+    for (const plain of rows as any[]) {
+      plain.tmdbMetaCard = this.parseJsonValue(plain.tmdbMetaCard)
+      const metaKey = this.workKeyOf(plain.tmdbMetaCard?.tmdbId)
+      const keys = new Map<string, number[]>()
+      if (metaKey) keys.set(metaKey, [])
+      const workTmdbIds = this.parseJsonValue<number[]>(plain.workTmdbIds) ?? []
+      const workSeasons = this.parseJsonValue<number[]>(plain.workSeasons) ?? []
+      workTmdbIds.forEach((tid, i) => {
+        const key = this.workKeyOf(tid)
+        if (!key) return
+        const arr = keys.get(key) ?? []
+        const sn = Math.floor(Number(workSeasons?.[i]))
+        if (Number.isFinite(sn) && sn >= 1) arr.push(sn)
+        keys.set(key, arr)
+      })
+      for (const key of keys.size > 0 ? [...keys.keys()] : [`id-${plain.id}`]) {
+        const g = groups.get(key) ?? { members: [], seasons: new Set<number>(), metaHit: false, workMetaFallback: null }
         g.members.push(plain)
-        for (const s of membership.get(key) ?? []) g.seasons.add(s)
-        g.worksMeta = g.worksMeta ?? this.workMetaOf(plain, key)
+        for (const s of keys.get(key) ?? []) g.seasons.add(s)
+        if (key === metaKey) g.metaHit = true
         groups.set(key, g)
       }
     }
 
-    // 组内代表：活链 > 有树 > viewCount > id（rows 已按 viewCount 有序，组内需重排）
+    // 组内代表：活链 > viewCount > id（公开口径行均有树，不再比树存在性；rows 已按 viewCount 有序）
     const byVersionPriority = (a: any, b: any) => {
       const aValid = Number(a.linkStatus) === 1 ? 1 : 0
       const bValid = Number(b.linkStatus) === 1 ? 1 : 0
       if (aValid !== bValid) return bValid - aValid
-      const aTree = a.fileTree?.tree ? 1 : 0
-      const bTree = b.fileTree?.tree ? 1 : 0
-      if (aTree !== bTree) return bTree - aTree
       if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
       return String(a.id) < String(b.id) ? -1 : 1
     }
 
     const groupList = [...groups.entries()].map(([key, g]) => {
       const rep = [...g.members].sort(byVersionPriority)[0]
-      const workMeta = g.worksMeta ?? this.workMetaOf(rep, key)
-      return { key, rep, workMeta, coveredSeasons: [...g.seasons], versionCount: g.members.length }
+      // 组元数据：主绑定命中成员的卡片元数据优先（同组内查找），缺失由当前页二段查询兜底
+      const metaMember = g.metaHit ? g.members.find((m) => this.workKeyOf(m.tmdbMetaCard?.tmdbId) === key) : null
+      return { key, rep, group: g, metaMember, versionCount: g.members.length }
     })
     // 组间排序：按代表行的热度/收录时间
     groupList.sort((a, b) => {
@@ -252,8 +271,30 @@ export default class ShareService {
 
     const total = groupList.length
     const page = groupList.slice((current - 1) * size, (current - 1) * size + size)
+
+    // 二段查询（仅当前页 ≤20 行）：主绑定未命中的组，从代表行 works 清单取作品元数据兜底
+    const needMeta = page.filter(({ group, metaMember }) => !metaMember)
+    if (needMeta.length > 0) {
+      const metaRows = await this.shareRepo.findWorksListByIds(needMeta.map(({ rep }) => rep.id))
+      const worksById = new Map<string, any[] | null>(
+        metaRows.map((r: any) => {
+          const plain = r.get({ plain: true }) as any
+          return [plain.id, this.parseJsonValue<any[]>(plain.worksList)]
+        })
+      )
+      for (const entry of needMeta) {
+        const works = worksById.get(entry.rep.id) ?? []
+        entry.group.workMetaFallback = works.find((w: any) => this.workKeyOf(w?.tmdbId) === entry.key) ?? null
+      }
+    }
+
     return {
-      records: page.map(({ rep, workMeta, coveredSeasons, versionCount }) => this.pluckWorkCard(rep, versionCount, { workMeta, coveredSeasons })),
+      records: page.map(({ key, rep, group, metaMember, versionCount }) =>
+        this.pluckWorkCard(rep, versionCount, {
+          workMeta: metaMember?.tmdbMetaCard ?? group.workMetaFallback ?? null,
+          coveredSeasons: [...group.seasons]
+        })
+      ),
       total,
       current,
       size,
@@ -261,9 +302,9 @@ export default class ShareService {
     }
   }
 
-  /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=代表资源对该作品的季覆盖） */
+  /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=全组对该作品的季覆盖） */
   private pluckWorkCard(r: any, versionCount = 1, opts: { workMeta?: any | null; coveredSeasons?: number[] } = {}) {
-    const meta = opts.workMeta ?? r.tmdbMeta ?? null
+    const meta = opts.workMeta ?? r.tmdbMetaCard ?? null
     return {
       id: r.id,
       title: meta?.title || r.title,
@@ -276,55 +317,63 @@ export default class ShareService {
       year: meta?.year ?? null,
       posterPath: meta?.posterPath ?? null,
       // TMDB 评分存于 voteAverage（历史代码误读 rating 恒 null，2026-09-15 修正）
-      rating: meta?.voteAverage ?? null,
-      fileCount: r.fileTree?.fileCount ?? null,
+      rating: numOrNull(meta?.voteAverage),
+      fileCount: r.fileCountPath ?? null,
       versionCount: Number(versionCount || 1),
-      /** 代表资源覆盖该作品的季（多季合集资源：如 [1,2,3,4,5]；空数组=整部/非剧集） */
+      /** 全组资源对该作品的季覆盖（多季合集：如 [1,2,3,4,5]；空=整部/非剧集） */
       coveredSeasons: [...(opts.coveredSeasons ?? [])].sort((a, b) => a - b)
     }
   }
 
   /**
-   * R3 作品版本列表（公开）：同一作品（tmdbMeta 主绑定 ∪ works 清单命中）的全部资源，活链优先。
+   * R3 作品版本列表（公开）：同一作品（主绑定 ∪ works 清单命中，归属下推 SQL）的全部资源，活链优先。
    * 一个资源含该作品多季时整体入列，versions[].coveredSeasons 带季覆盖信息。
    */
   async workVersions(tmdbId: string) {
-    const id = Number(tmdbId)
+    const id = Math.floor(Number(tmdbId))
     if (!Number.isFinite(id) || id <= 0) throw new BusinessError('tmdbId 非法', 400)
-    const key = String(id)
-    const rows = await this.shareRepo.findPublicScopeRows()
-    const members: Array<{ plain: any; seasons: number[] }> = []
-    for (const row of rows) {
-      const plain = row.get({ plain: true }) as any
-      const seasons = this.workMembershipOf(plain).get(key)
-      if (seasons) members.push({ plain, seasons })
-    }
+    const rows = await this.shareRepo.findWorkVersionRows(id)
+    const members = rows.map((r) => r.get({ plain: true }) as any)
     // 活链优先（viewCount 已序，仅按健康度稳定重排）
-    members.sort((a, b) => (Number(b.plain.linkStatus) === 1 ? 1 : 0) - (Number(a.plain.linkStatus) === 1 ? 1 : 0))
-    // 作品头信息：任一成员命中元数据（主绑定优先语义在 workMetaOf 内）
-    const head = members.map((m) => this.workMetaOf(m.plain, key)).find(Boolean) ?? null
+    members.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))
+
+    // 作品头信息：主绑定成员的卡片元数据优先；未绑定作品组从 works 清单条目兜底
+    const headMeta = members.map((m) => (this.workKeyOf(m.tmdbMetaCard?.tmdbId) === String(id) ? m.tmdbMetaCard : null)).find(Boolean) ?? null
+    let headWork: any = null
+    if (!headMeta) {
+      for (const m of members) {
+        const works = this.parseJsonValue(m.worksList) ?? []
+        headWork = works.find((w: any) => this.workKeyOf(w?.tmdbId) === String(id)) ?? null
+        if (headWork) break
+      }
+    }
+    const headTitle = headMeta?.title ?? (headWork ? String(headWork.title || '').replace(/\s*第\s*[0-9一二三四五六七八九十百]+\s*季\s*$/, '').trim() : null)
+
     return {
       tmdbId: id,
-      tmdbTitle: head?.title || null,
-      year: head?.year ?? null,
-      posterPath: head?.posterPath ?? null,
-      rating: head?.voteAverage ?? null,
-      versions: members.map(({ plain, seasons }) => {
-        const workEntry = (plain.aiReviewResult?.works ?? []).find((w: any) => w.tmdbId != null && String(Number(w.tmdbId)) === key)
+      tmdbTitle: headTitle || null,
+      year: headMeta?.year ?? headWork?.year ?? null,
+      posterPath: headMeta?.posterPath ?? headWork?.posterPath ?? null,
+      rating: numOrNull(headMeta?.voteAverage ?? headWork?.voteAverage),
+      versions: members.map((plain) => {
+        const works = this.parseJsonValue(plain.worksList) ?? []
+        // 该资源对本作品的 works 条目（季覆盖 + 未绑定时的海报来源）
+        const matched = works.filter((w: any) => this.workKeyOf(w?.tmdbId) === String(id))
+        const covered = [...new Set(matched.map((w: any) => Math.floor(Number(w.seasonNumber))).filter((sn) => Number.isFinite(sn) && sn >= 1))].sort((a, b) => a - b)
         return {
           id: plain.id,
           title: plain.title,
           platform: plain.platform,
-          // 版本卡复用 ResourceCard：主绑定海报优先，未绑定资源回退 works 富化海报（同作品同图）
-          posterPath: plain.tmdbMeta?.posterPath ?? workEntry?.posterPath ?? null,
+          // 版本卡复用 ResourceCard：works 命中条目海报优先（同作品同图），主绑定海报兜底
+          posterPath: matched.find((w: any) => w.posterPath)?.posterPath ?? plain.tmdbMetaCard?.posterPath ?? null,
           hasExtractCode: !!plain.extractCode,
           linkStatus: Number(plain.linkStatus),
           linkCheckedAt: plain.linkCheckedAt,
           viewCount: Number(plain.viewCount || 0),
-          fileCount: plain.fileTree?.fileCount ?? null,
+          fileCount: plain.fileCountPath ?? null,
           createdAt: plain.createdAt,
           /** 该资源覆盖此作品的季（多季合集：[1,2,3]；空=整部/电影/未识别季） */
-          coveredSeasons: [...new Set(seasons)].sort((a, b) => a - b)
+          coveredSeasons: covered
         }
       })
     }
