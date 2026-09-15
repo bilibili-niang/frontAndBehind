@@ -49,7 +49,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 层 | 关键事实 |
 |----|---------|
 | 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理） |
-| 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删） |
+| 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；code-scope 用 Vue 3 + Vite 6 + Electron 31 + ts-morph 28（本地 JS/TS 静态审查客户端，详见 §8）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删） |
 | 小程序 | Taro 3 + Vue 3，独立 `@pkg/*` 体系，**不共享** frontApps node_modules |
 | 路由 | `koa-swagger-decorator` 装饰器；Swagger `/swagger-html` |
 | 分层 | crossPlatformBackend `controller/ → service/ → repository/`；fileManagerServer 严格 `Router → Controller → Service → Repository`，**Router/Controller 禁写 SQL** |
@@ -69,6 +69,12 @@ pnpm adminFront:dev            # Admin 前端（端口 3300）
 pnpm fileManagerBackend:dev    # 文件管理后端（端口 30999）
 pnpm fileManagerFront:dev      # 文件管理前端（端口 5174）
 
+# CodeScope（桌面客户端，frontApps/apps/code-scope）
+pnpm codeScope:dev             # vite + electron 开发
+pnpm codeScope:typecheck       # vue-tsc --build
+pnpm codeScope:lint            # eslint --fix
+pnpm codeScope:test            # vitest run（引擎改动必须在真实项目上验证，见 codeScope/项目记忆.md）
+
 # 单文件测试
 cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <路径>
 cd backend/apps/fileManagerServer && node --test <完整路径>
@@ -87,7 +93,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | CI 后端 workflow | `backend-test.yml`（Node 20 测试） | **`backend-deploy.yml`**（push main → scp `backend/` 到 `122.51.117.18:/opt/projects/frontAndBehind/` → 服务器 pnpm install → 重启容器；已无后端测试 CI） |
 | Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
 | fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
-| skills 总数 | 20~29 | **35**（`skills/*/SKILL.md` 实测，2026-09-12） |
+| skills 总数 | 20~29 | **36**（`skills/` 子目录实测，2026-09-15，另加 29 个 `.claude/skills/bmad-*`） |
 | `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
 | `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
 | fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
@@ -136,8 +142,10 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | 工作区 | 说明 | 关键入口 |
 |--------|------|---------|
 | `backend/` | 后端 Monorepo | `apps/crossPlatformBackend/` + `apps/fileManagerServer/` + `packages/`（`@behind/common`、`@behind/utils`） |
-| `frontApps/` | 前端 Monorepo（admin + file-manager） | `apps/admin/`（端口 3300） |
+| `frontApps/` | 前端 Monorepo（admin + file-manager + code-scope） | `apps/admin/`（端口 3300）；`apps/code-scope/`（Electron 31 + ts-morph，包名 `@pkg/code-scope`） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信） |
+
+**CodeScope 特殊约定**（根 `codeScope/` 目录是**文档区**，非 workspace）：规格在 `codeScope/docs/`（产品总纲/界面规范/ADR），工作记忆在 `codeScope/项目记忆.md`——引擎每次改动必须在真实开源项目验证（不准只跑单测）、基准项目用 `npm pack` tarball 获取（不 clone GitHub）、修 bug 必须补回归单测。CLI 入口 `codeScope:cli`（`engine/src/cli.ts`）。
 
 `example/` 示例项目**不可修改**；`.temp/` 集中存放临时/运维脚本并已纳入版本管理（按主题子目录组织，每个子目录带 readme.md，见 `temp-scripts` skill）。
 
@@ -154,6 +162,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | 项目愿景 / 技术栈 / 路线图 | `README.md` |
 | 团队模式 / 后端+前端并行 | `superutils-orchestrator` |
 | 历史决策 / 实施记录 | `.docs/<历史日期>/` |
+| CodeScope 规格 / 工作记忆 | `codeScope/docs/` + `codeScope/项目记忆.md` |
 | 部署脚本（CI workflow） | `.github/workflows/`（`backend-deploy.yml` + `frontend-build.yml`） |
 | 示例项目（不可修改） | `example/` |
 | 样式设计系统（手绘风） | `.docs/style.md` |
