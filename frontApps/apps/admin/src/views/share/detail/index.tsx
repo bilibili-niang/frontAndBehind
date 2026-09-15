@@ -12,6 +12,7 @@ import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
 import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
+import { formatSeasonCoverage, stripSeasonSuffix } from "../seasons";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
   formatBytes,
@@ -123,6 +124,40 @@ export default defineComponent({
     const handleOpenUrl = (url: string) => {
       window.open(url, "_blank", "noopener,noreferrer");
     };
+
+    // 「包含作品」区（works 驱动，2026-09-15）：aiReviewResult.works 是资源内容清单——
+    // 一个网盘资源可含同一作品的多季或多部不同作品；按 tmdbId 去重、聚合季覆盖，
+    // 仅在内容多于「单作品单季」（详情卡已展示）时渲染，点击进入对应作品页
+    const worksOfShare = computed(() => {
+      const works: any[] = (detail.value as any)?.aiReviewResult?.works ?? [];
+      const byTmdb = new Map<
+        number,
+        { tmdbId: number; title: string; posterPath: string | null; seasons: number[]; entryCount: number }
+      >();
+      for (const w of works) {
+        const tmdbId = Number(w?.tmdbId);
+        if (!Number.isFinite(tmdbId) || tmdbId <= 0) continue;
+        const cur = byTmdb.get(tmdbId);
+        if (cur) {
+          if (Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1) {
+            cur.seasons.push(Number(w.seasonNumber));
+          }
+          cur.entryCount += 1;
+          continue;
+        }
+        byTmdb.set(tmdbId, {
+          tmdbId,
+          title: stripSeasonSuffix(String(w.title || "")) || String(w.title || ""),
+          posterPath: w.posterPath ?? null,
+          seasons: Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1 ? [Number(w.seasonNumber)] : [],
+          entryCount: 1,
+        });
+      }
+      const list = [...byTmdb.values()];
+      // 多部作品 或 单作品多季/多版本才值得展示（单作品单项 = 详情卡已覆盖）
+      const totalEntries = list.reduce((sum, w) => sum + w.entryCount, 0);
+      return totalEntries >= 2 ? list : [];
+    });
 
     // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
     let reportModal: { close?: () => void } | null = null;
@@ -297,6 +332,46 @@ export default defineComponent({
                   </dl>
                 </section>
               </div>
+
+              {/* 「包含作品」：多季合集 / 多作品打包资源的内容清单（works 驱动） */}
+              {worksOfShare.value.length > 0 && (
+                <section class="share-detail__works-card">
+                  <div class="share-detail__section-heading">
+                    <span>包含作品</span>
+                  </div>
+                  <div class="share-detail__works-row">
+                    {worksOfShare.value.map((w) => (
+                      <div
+                        key={w.tmdbId}
+                        class="share-detail__work"
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => router.push(`/share/work/${w.tmdbId}`)}
+                        onKeydown={(e: KeyboardEvent) => {
+                          if (e.key === "Enter" || e.key === " ") router.push(`/share/work/${w.tmdbId}`);
+                        }}
+                      >
+                        {w.posterPath ? (
+                          <img
+                            class="share-detail__work-poster"
+                            src={tmdbImageUrl(w.posterPath) ?? ""}
+                            alt={`${w.title} 海报`}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
+                            暂无海报
+                          </span>
+                        )}
+                        <span class="share-detail__work-title">{w.title}</span>
+                        {formatSeasonCoverage(w.seasons) && (
+                          <span class="share-detail__work-seasons">{formatSeasonCoverage(w.seasons)}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <section class="share-detail__tree-card">
                 <div class="share-detail__section-heading">
