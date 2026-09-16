@@ -47,7 +47,13 @@ export default defineConfig({
       // 让 @pkg/* 工作区包也能解析（vitest 在 admin app 目录跑，可继承 workspace 解析）
       '@pkg': fileURLToPath(new URL('../../packages', import.meta.url)),
       // 根 .test/（workspace 外）测试文件直接 import dayjs 的解析兜底（指向 admin 自身安装）
-      dayjs: fileURLToPath(new URL('./node_modules/dayjs', import.meta.url))
+      dayjs: fileURLToPath(new URL('./node_modules/dayjs', import.meta.url)),
+      // 组件冒烟测试（.test/ 外部文件）的 @vue/test-utils 解析兜底（挂在 ant-design-vue 包下）
+      '@vue/test-utils': fileURLToPath(new URL('../../packages/ant-design-vue/node_modules/@vue/test-utils', import.meta.url)),
+      // 同上：vue-router 兜底（组件测试真路由）
+      'vue-router': fileURLToPath(new URL('./node_modules/vue-router', import.meta.url)),
+      // 本地 fork 的 antd 入口兜底：main=CJS(require.context 不兼容 vite)，组件测试走 ES 入口
+      'ant-design-vue': fileURLToPath(new URL('../../packages/ant-design-vue/index.esm.js', import.meta.url))
     }
   },
   test: {

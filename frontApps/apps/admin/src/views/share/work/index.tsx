@@ -7,7 +7,7 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard } from "@pkg/ui";
-import { getWorkVersions, type WorkVersions } from "@/api/share";
+import { getWorkVersions, getSeriesByFilm, type WorkVersions } from "@/api/share";
 import { LINK_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
@@ -64,6 +64,18 @@ export default defineComponent({
     watch(tmdbId, () => {
       void loadWork();
     });
+
+    // 三级模型 P2：影片归属系列（「属于作品」入口；未归组 data=null 不展示）
+    const seriesOf = ref<{ seriesId: string; name: string } | null>(null);
+    const loadSeriesOf = async () => {
+      try {
+        const res = await getSeriesByFilm(tmdbId.value);
+        seriesOf.value = res?.isSuccess() ? res.getData() : null;
+      } catch {
+        seriesOf.value = null;
+      }
+    };
+    watch(tmdbId, () => void loadSeriesOf(), { immediate: true });
 
     // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
     // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
@@ -140,6 +152,18 @@ export default defineComponent({
                 </aside>
                 <div class="share-work__head-info">
                   <h1 class="share-work__title">{work.value.tmdbTitle ?? "未知作品"}</h1>
+                  {seriesOf.value ? (
+                    <p class="share-work__series-link">
+                      属于作品：
+                      <button
+                        type="button"
+                        class="share-work__series-btn"
+                        onClick={() => void router.push(`/share/series/${seriesOf.value?.seriesId}`)}
+                      >
+                        {seriesOf.value.name}
+                      </button>
+                    </p>
+                  ) : null}
                   <p class="share-work__meta-row">
                     {work.value.year ? <span>{work.value.year} 年</span> : null}
                     {work.value.rating != null && (

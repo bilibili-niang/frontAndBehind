@@ -12,8 +12,8 @@
  * 写入边界（§7.3）：本服务由爬取管线/定时任务/管理员操作调用；
  * 审查引擎不调用（works 只写 aiReviewResult 原列）。
  */
-import { Op, QueryTypes } from 'sequelize'
-import sequelize from '@/config/db'
+import { Op } from 'sequelize'
+import { v4 as uuidv4 } from 'uuid'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import ShareSeries from '@/schema/share/ShareSeries'
@@ -44,11 +44,8 @@ interface WorkItem {
 let pseudoSeed: number | null = null
 async function nextPseudoId(): Promise<number> {
   if (pseudoSeed === null) {
-    const [row] = await sequelize.query(
-      'SELECT COALESCE(MIN(tmdbId), 0) - 1 AS next FROM share_film WHERE tmdbId < 0',
-      { type: QueryTypes.SELECT }
-    ) as [{ next: number }, unknown]
-    pseudoSeed = Number(row?.next ?? -1)
+    const min = (await ShareFilm.min('tmdbId', { where: { tmdbId: { [Op.lt]: 0 } } })) as number | null
+    pseudoSeed = min != null ? Number(min) : 0
   }
   pseudoSeed -= 1
   return pseudoSeed
@@ -96,6 +93,102 @@ async function findOrCreateFilm(item: {
 
 export default class FilmService {
   protected readonly logTag = '[FilmService]'
+
+  // ==================== P2 读路径（系列页/归属查询；灰度期与 JSON 口径并存）====================
+
+  /** 系列列表（作品卡：影片数/版本数汇总，上架系列） */
+  async listSeries(params: { current: number; size: number; keyword?: string }): Promise<{
+    records: Array<Record<string, unknown>>
+    total: number
+    current: number
+    size: number
+    pages: number
+  }> {
+    const where: Record<string, unknown> = { status: 0 }
+    if (params.keyword) {
+      where.name = { [Op.like]: `%${params.keyword}%` }
+    }
+    const { rows, count } = await ShareSeries.findAndCountAll({
+      where,
+      order: [['createdAt', 'DESC']],
+      limit: params.size,
+      offset: (params.current - 1) * params.size,
+      paranoid: true
+    })
+    // 汇总影片数/版本数：取本页系列的影片行，内存聚合（film 行轻量投影）
+    const ids = rows.map((r) => r.id)
+    const filmRows = ids.length
+      ? await ShareFilm.findAll({ where: { seriesId: ids }, attributes: ['seriesId', 'onlineVersionCount'], paranoid: true })
+      : []
+    const statMap = new Map<string, { filmCount: number; versionCount: number }>()
+    for (const f of filmRows) {
+      const s = statMap.get(f.seriesId as string) ?? { filmCount: 0, versionCount: 0 }
+      s.filmCount += 1
+      s.versionCount += f.onlineVersionCount ?? 0
+      statMap.set(f.seriesId as string, s)
+    }
+    return {
+      records: rows.map((r) => {
+        const s = statMap.get(r.id)
+        return {
+          id: r.id,
+          name: r.name,
+          poster: r.poster,
+          backdrop: r.backdrop,
+          tmdbCollectionIds: r.tmdbCollectionIds ?? [],
+          source: r.source,
+          filmCount: s?.filmCount ?? 0,
+          versionCount: s?.versionCount ?? 0
+        }
+      }),
+      total: count,
+      current: params.current,
+      size: params.size,
+      pages: Math.ceil(count / params.size)
+    }
+  }
+
+  /** 系列详情：影片清单（season 维度折叠展示：同 tmdbId 的季行归并为一个影片卡） */
+  async getSeriesDetail(seriesId: string): Promise<Record<string, unknown> | null> {
+    const series = await ShareSeries.findByPk(seriesId)
+    if (!series) return null
+    const filmRows = await ShareFilm.findAll({
+      where: { seriesId },
+      attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage', 'onlineVersionCount'],
+      order: [['year', 'ASC'], ['seasonNumber', 'ASC']],
+      paranoid: true
+    })
+    const films = filmRows.map((f) => f.get({ plain: true }))
+    // 同 tmdbId 折叠（tv 季行合并：seasons 聚合，版本数取 max 季行口径近似）
+    const grouped = new Map<number, Record<string, any>>()
+    for (const f of films) {
+      const g = grouped.get(f.tmdbId)
+      if (g) {
+        g.seasons.push(f.seasonNumber)
+        g.onlineVersionCount = Math.max(g.onlineVersionCount, f.onlineVersionCount)
+      } else {
+        grouped.set(f.tmdbId, { ...f, seasons: [f.seasonNumber] })
+      }
+    }
+    return {
+      id: series.id,
+      name: series.name,
+      overview: series.overview,
+      poster: series.poster,
+      backdrop: series.backdrop,
+      tmdbCollectionIds: series.tmdbCollectionIds ?? [],
+      source: series.source,
+      films: [...grouped.values()]
+    }
+  }
+
+  /** 影片归属系列（影片页「属于作品」入口；按 tmdbId 查任一 film 行的 seriesId） */
+  async getSeriesByFilm(tmdbId: number): Promise<{ seriesId: string; name: string } | null> {
+    const film = await ShareFilm.findOne({ where: { tmdbId, seriesId: { [Op.ne]: null } } })
+    if (!film?.seriesId) return null
+    const series = await ShareSeries.findByPk(film.seriesId)
+    return series ? { seriesId: series.id, name: series.name } : null
+  }
 
   /**
    * 运行时挂接：一条 share 的主绑定 + works → film 行 + map 边。
@@ -155,14 +248,21 @@ export default class FilmService {
         }
       }
 
-      // 落边（幂等：忽略唯一键冲突）
+      // 落边：findOrCreate 幂等；主绑定语义收敛（旧 works 边升级 isPrimary）
       for (const edge of edges.values()) {
-        await sequelize.query(
-          `INSERT INTO share_film_map (id, shareId, filmId, isPrimary, evidence, createdAt)
-           VALUES (REPLACE(UUID(),'-',''), ?, ?, ?, ?, NOW())
-           ON DUPLICATE KEY UPDATE isPrimary = GREATEST(isPrimary, VALUES(isPrimary))`,
-          { replacements: [shareId, edge.filmId, edge.isPrimary ? 1 : 0, edge.evidence ? JSON.stringify(edge.evidence) : null], type: QueryTypes.INSERT }
-        )
+        const [mapRow, created] = await ShareFilmMap.findOrCreate({
+          where: { shareId, filmId: edge.filmId },
+          defaults: {
+            id: uuidv4().replace(/-/g, ''),
+            shareId,
+            filmId: edge.filmId,
+            isPrimary: edge.isPrimary,
+            evidence: edge.evidence
+          } as any
+        })
+        if (!created && edge.isPrimary && !mapRow.isPrimary) {
+          await mapRow.update({ isPrimary: true, evidence: edge.evidence ?? mapRow.evidence })
+        }
       }
 
       // 冗余计数刷新（在线边数）
@@ -173,16 +273,14 @@ export default class FilmService {
     }
   }
 
-  /** 刷新指定 film 的在线版本数（share 在线 = deletedAt 空且 status=0） */
+  /** 刷新指定 film 的在线版本数（share 在线 = paranoid 默认口径 + status=0）；逐影片两段 ORM 查询（挂接为低频路径） */
   async refreshOnlineCount(filmIds: string[]): Promise<void> {
-    if (!filmIds.length) return
-    await sequelize.query(
-      `UPDATE share_film f SET onlineVersionCount = (
-         SELECT COUNT(*) FROM share_film_map m JOIN share s ON s.id = m.shareId
-         WHERE m.filmId = f.id AND s.deletedAt IS NULL AND s.status = 0)
-       WHERE f.id IN (?)`,
-      { replacements: [filmIds], type: QueryTypes.UPDATE }
-    )
+    for (const filmId of filmIds) {
+      const maps = await ShareFilmMap.findAll({ where: { filmId }, attributes: ['shareId'] })
+      if (!maps.length) continue
+      const online = await Share.count({ where: { id: maps.map((m) => m.shareId), status: 0 } })
+      await ShareFilm.update({ onlineVersionCount: online }, { where: { id: filmId } })
+    }
   }
 
   /**
@@ -211,13 +309,9 @@ export default class FilmService {
           result.noCollection += 1
           continue
         }
-        // find-or-create series：已有系列包含该合集 id 则复用
-        let series = await ShareSeries.findOne({
-          where: sequelize.where(
-            sequelize.fn('JSON_CONTAINS', sequelize.col('tmdbCollectionIds'), String(collection.id)),
-            1
-          )
-        })
+        // find-or-create series：已有系列包含该合集 id 则复用（系列表量级小，内存过滤足够）
+        const allSeries = await ShareSeries.findAll({ paranoid: true })
+        let series = allSeries.find((s) => (s.tmdbCollectionIds ?? []).includes(collection.id)) ?? null
         if (!series) {
           series = await ShareSeries.create({
             name: collection.name.replace(/\s*合集\s*$/, '') || collection.name,
