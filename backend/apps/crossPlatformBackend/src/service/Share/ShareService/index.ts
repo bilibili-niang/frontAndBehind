@@ -181,12 +181,23 @@ export default class ShareService {
 
   /**
    * R3 作品聚合列表（公开）：按作品归属分组取代表行（活链 > 高浏览 > 稳定 id）。
-   * 归属口径（works 驱动，2026-09-15）= tmdbMeta 主绑定 ∪ aiReviewResult.works 清单：
-   * 一部作品对应多个资源；多作品合集资源同时出现在它包含的每部作品分组下。
-   * 性能：分组行走仓储层手写 SQL 瘦身投影（works 全量行 findAll 实测 6~53s，直查 0.5~1.2s）；
-   * works 元数据兜底只对当前页二段查询。
+   * 读口径（5.6 迁移，2026-09-16）：默认三级模型（share_film_map + share_film），
+   * env THREE_MODEL_READ=legacy 逃生回旧 JSON 口径（tmdbMeta ∪ aiReviewResult.works）。
+   * 部署顺序⚠️：远程库三表为空，须先同步 DDL + 影子迁移再部署本口径，否则作品页为空。
    */
   async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+    if (process.env.THREE_MODEL_READ === 'legacy') return this.listWorksLegacy(query)
+    return this.listWorksViaMap(query)
+  }
+
+  /** 解析标签/genre 公共入参（两种口径共用），返回规范化筛选；empty 非 null 表示标签筛出空集直接返回 */
+  private async resolveWorksFilters(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }): Promise<{
+    empty: { records: never[]; total: number; current: number; size: number; pages: number } | null
+    taggedIds: string[] | undefined
+    current: number
+    size: number
+    genre: string | undefined
+  }> {
     const current = Math.max(1, Number(query.current) || 1)
     const size = Math.min(50, Math.max(1, Number(query.size)) || 20)
     // 标签 AND 筛选：资源需同时拥有全部给定标签（预解析为 id 集合传给仓储 SQL）
@@ -194,17 +205,39 @@ export default class ShareService {
     if (query.tagIds?.length) {
       const resolved = await shareTagService.findShareIdsByAllTags(query.tagIds)
       if (!resolved?.length) {
-        return { records: [], total: 0, current, size, pages: 0 }
+        return { empty: { records: [], total: 0, current, size, pages: 0 }, taggedIds: undefined, current, size, genre: undefined }
       }
       taggedIds = resolved
     }
     // genre 白名单校验与列表口径一致，通过才下推 SQL
     const genre = query.genre?.trim()
+    return {
+      empty: null,
+      taggedIds,
+      current,
+      size,
+      genre: genre && (TMDB_GENRE_WHITELIST as readonly string[]).includes(genre) ? genre : undefined
+    }
+  }
+
+  /** 组内代表行比较器（两种口径共用）：活链 > 高浏览 > 稳定 id */
+  private workRepComparator(a: any, b: any) {
+    const aValid = Number(a.linkStatus) === 1 ? 1 : 0
+    const bValid = Number(b.linkStatus) === 1 ? 1 : 0
+    if (aValid !== bValid) return bValid - aValid
+    if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
+    return String(a.id) < String(b.id) ? -1 : 1
+  }
+
+  /** legacy JSON 口径：归属 = tmdbMeta 主绑定 ∪ aiReviewResult.works 清单（THREE_MODEL_READ=legacy 时启用） */
+  private async listWorksLegacy(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+    const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
+    if (empty) return empty
     const rows = await this.shareRepo.findWorkGroupRows(
       {
         keyword: query.keyword,
         platform: query.platform,
-        genre: genre && (TMDB_GENRE_WHITELIST as readonly string[]).includes(genre) ? genre : undefined,
+        genre,
         yearFrom: query.yearFrom,
         yearTo: query.yearTo,
         ids: taggedIds
@@ -302,6 +335,125 @@ export default class ShareService {
     }
   }
 
+  /**
+   * 三级模型口径（5.6 读迁移默认）：归属 = share_film_map × share_film 的影片 tmdbId 集合，
+   * 卡片元数据取该作品影片行（季 0 优先），不再读 tmdbMeta / aiReviewResult.works。
+   * 多作品合集资源同时出现在它映射到的每部作品分组下（与 legacy 语义一致）。
+   */
+  private async listWorksViaMap(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+    const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
+    if (empty) return empty
+    const rows = await this.shareRepo.findWorkGroupRowsViaMap(
+      { platform: query.platform, ids: taggedIds },
+      query.sort === 'createdAt' ? 'createdAt' : 'hot'
+    )
+
+    // 平行行 → 按资源聚合影片（一资源多影片；无映射影片的资源单行 films=[]）
+    interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; poster: string | null; year: number | null; vote: number | null }
+    interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; films: WorkFilm[] }
+    const byShare = new Map<string, ShareRow>()
+    for (const r of rows as any[]) {
+      let s = byShare.get(r.id)
+      if (!s) {
+        s = { id: r.id, title: r.title, platform: r.platform, extractCode: r.extractCode, linkStatus: r.linkStatus, linkCheckedAt: r.linkCheckedAt, viewCount: r.viewCount, createdAt: r.createdAt, fileCountPath: r.fileCountPath, films: [] }
+        byShare.set(r.id, s)
+      }
+      const tid = Math.floor(Number(r.filmTmdbId))
+      if (Number.isFinite(tid) && tid > 0) {
+        let genres: string[] = []
+        if (Array.isArray(r.filmGenres)) genres = r.filmGenres.map(String)
+        else if (typeof r.filmGenres === 'string') { try { genres = JSON.parse(r.filmGenres) ?? [] } catch { genres = [] } }
+        s.films.push({
+          tmdbId: tid, season: Math.floor(Number(r.filmSeason)) || 0,
+          title: r.filmTitle, originalTitle: r.filmOriginalTitle ?? null, genres,
+          poster: r.filmPoster, year: r.filmYear, vote: r.filmVote
+        })
+      }
+    }
+
+    // 分组：资源 → 其映射影片的 tmdbId 键；无可归键的资源以自身 id 兜底（各自成组平铺）。
+    // 组元数据取「全组范围内的季 0 整剧行」——首个成员可能只含某季影片（如只有第 2 季），
+    // 必须让位给后续成员带来的季 0 行，否则卡片标题/年份会被季行顶替（parity 实测踩坑）。
+    interface WorkGroup { members: ShareRow[]; seasons: Set<number>; films: WorkFilm[]; meta: { tmdbId: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null; season: number } | null }
+    const groups = new Map<string, WorkGroup>()
+    const put = (key: string, share: ShareRow, films: WorkFilm[]) => {
+      const g = groups.get(key) ?? { members: [], seasons: new Set<number>(), films: [], meta: null }
+      g.members.push(share)
+      g.films.push(...films)
+      for (const f of films) if (f.season >= 1) g.seasons.add(f.season)
+      if (films.length > 0) {
+        const whole = films.find((f) => f.season === 0) ?? films[0]
+        if (!g.meta || (g.meta.season !== 0 && whole.season === 0)) {
+          g.meta = { tmdbId: whole.tmdbId, title: whole.title, posterPath: whole.poster || null, year: whole.year || null, voteAverage: whole.vote, season: whole.season }
+        }
+      }
+      groups.set(key, g)
+    }
+    for (const s of byShare.values()) {
+      const keys = new Map<string, WorkFilm[]>()
+      for (const f of s.films) {
+        const arr = keys.get(String(f.tmdbId)) ?? []
+        arr.push(f)
+        keys.set(String(f.tmdbId), arr)
+      }
+      if (keys.size > 0) {
+        for (const [key, films] of keys) put(key, s, films)
+      } else {
+        put(`id-${s.id}`, s, [])
+      }
+    }
+
+    // 作品维度筛选在分组后判定（组级语义）：作品的任一影片命中类型/年代/关键词才算命中。
+    // 不下推 SQL 的原因：多作品合集资源会被任一影片的 EXISTS 拉进不相干分组（动作 296 虚高到 625 实测）。
+    const kw = query.keyword?.trim().toLowerCase()
+    const yearFrom = Math.floor(Number(query.yearFrom))
+    const yearTo = Math.floor(Number(query.yearTo))
+    const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
+    const needFilter = Boolean(genre || hasYear || kw)
+    const groupHit = (g: WorkGroup): boolean => {
+      if (!needFilter) return true
+      const genreHit = !genre || g.films.some((f) => f.genres.includes(genre!))
+      const yearHit = !hasYear || g.films.some((f) => Number.isFinite(f.year) && Number(f.year) > 1900
+        && (!Number.isFinite(yearFrom) || !yearFrom || yearFrom <= 1900 || Number(f.year) >= yearFrom)
+        && (!Number.isFinite(yearTo) || !yearTo || yearTo <= 1900 || Number(f.year) <= yearTo))
+      const kwHit = !kw || g.films.some((f) => (f.title || '').toLowerCase().includes(kw!) || (f.originalTitle || '').toLowerCase().includes(kw!))
+        || g.members.some((m) => (m.title || '').toLowerCase().includes(kw!))
+      return genreHit && yearHit && kwHit
+    }
+
+    const groupList = [...groups.entries()]
+      .filter(([, g]) => groupHit(g))
+      .map(([key, g]) => ({
+        key,
+        rep: [...g.members].sort(this.workRepComparator)[0],
+        group: g,
+        versionCount: g.members.length
+      }))
+    // 组间排序：按代表行的热度/收录时间
+    groupList.sort((a, b) => {
+      if (query.sort === 'createdAt') {
+        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+      }
+      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+    })
+
+    const total = groupList.length
+    const page = groupList.slice((current - 1) * size, (current - 1) * size + size)
+
+    return {
+      records: page.map(({ key, rep, group, versionCount }) =>
+        this.pluckWorkCard(rep, versionCount, {
+          workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
+          coveredSeasons: [...group.seasons]
+        })
+      ),
+      total,
+      current,
+      size,
+      pages: Math.ceil(total / size)
+    }
+  }
+
   /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=全组对该作品的季覆盖） */
   private pluckWorkCard(r: any, versionCount = 1, opts: { workMeta?: any | null; coveredSeasons?: number[] } = {}) {
     const meta = opts.workMeta ?? r.tmdbMetaCard ?? null
@@ -326,16 +478,20 @@ export default class ShareService {
   }
 
   /**
-   * R3 作品版本列表（公开）：同一作品（主绑定 ∪ works 清单命中，归属下推 SQL）的全部资源，活链优先。
-   * 一个资源含该作品多季时整体入列，versions[].coveredSeasons 带季覆盖信息。
+   * R3 作品版本列表（公开）：同一作品的全部资源，活链优先。
+   * 读口径（5.6 迁移，2026-09-16）：默认三级模型（归属与头元数据/季覆盖全走 film/map），
+   * env THREE_MODEL_READ=legacy 逃生回 JSON 口径。一个资源含该作品多季时整体入列。
    */
   async workVersions(tmdbId: string) {
     const id = Math.floor(Number(tmdbId))
     if (!Number.isFinite(id) || id <= 0) throw new BusinessError('tmdbId 非法', 400)
-    // 三级模型读灰度（P2）：THREE_MODEL_READ=map 切 share_film_map 口径，默认 legacy JSON 口径
-    const rows = process.env.THREE_MODEL_READ === 'map'
-      ? await this.shareRepo.findWorkVersionRowsViaMap(id)
-      : await this.shareRepo.findWorkVersionRows(id)
+    if (process.env.THREE_MODEL_READ === 'legacy') return this.workVersionsLegacy(id)
+    return this.workVersionsViaMap(id)
+  }
+
+  /** legacy JSON 口径：归属 = 主绑定 ∪ works 清单命中，元数据从资源行 JSON 投影 */
+  private async workVersionsLegacy(id: number) {
+    const rows = await this.shareRepo.findWorkVersionRows(id)
     const members = rows.map((r) => r.get({ plain: true }) as any)
     // 活链优先（viewCount 已序，仅按健康度稳定重排）
     members.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))
@@ -379,6 +535,52 @@ export default class ShareService {
           coveredSeasons: covered
         }
       })
+    }
+  }
+
+  /** 三级模型口径：归属走 share_film_map，头元数据取作品影片行（季 0 优先），季覆盖走 film.seasonNumber */
+  private async workVersionsViaMap(id: number) {
+    const rows = await this.shareRepo.findWorkVersionRowsViaMap(id)
+    const members = rows.map((r) => r.get({ plain: true }) as any)
+    // 活链优先（viewCount 已序，仅按健康度稳定重排）
+    members.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))
+
+    // 作品头信息：整剧/电影行（季 0）优先；该作品无影片行时版本列表本就为空
+    const films = await this.shareRepo.findWorkFilms(id)
+    const head = films.find((f) => Number(f.seasonNumber) === 0) ?? films[0] ?? null
+    // 逐资源季覆盖：map 边指向该 tmdbId 各季影片的 seasonNumber（≥1）
+    const coverage = await this.shareRepo.findWorkSeasonCoverage(id, members.map((m) => String(m.id)))
+    const seasonsByShare = new Map<string, number[]>()
+    for (const c of coverage) {
+      const sn = Math.floor(Number(c.seasonNumber))
+      if (!Number.isFinite(sn) || sn < 1) continue
+      const arr = seasonsByShare.get(String(c.shareId)) ?? []
+      arr.push(sn)
+      seasonsByShare.set(String(c.shareId), arr)
+    }
+
+    return {
+      tmdbId: id,
+      // 季行兜底作头时剥掉「第 N 季」尾巴（与 legacy works 兜底口径一致）
+      tmdbTitle: head ? String(head.title || '').replace(/\s*第\s*[0-9一二三四五六七八九十百]+\s*季\s*$/, '').trim() || null : null,
+      year: head?.year ?? null,
+      posterPath: head?.posterPath ?? null,
+      rating: numOrNull(head?.voteAverage),
+      versions: members.map((plain) => ({
+        id: plain.id,
+        title: plain.title,
+        platform: plain.platform,
+        // 版本卡复用 ResourceCard：同作品同图（影片行海报）
+        posterPath: head?.posterPath ?? null,
+        hasExtractCode: !!plain.extractCode,
+        linkStatus: Number(plain.linkStatus),
+        linkCheckedAt: plain.linkCheckedAt,
+        viewCount: Number(plain.viewCount || 0),
+        fileCount: plain.fileCountPath ?? null,
+        createdAt: plain.createdAt,
+        /** 该资源覆盖此作品的季（多季合集：[1,2,3]；空=整部/电影/未识别季） */
+        coveredSeasons: (seasonsByShare.get(String(plain.id)) ?? []).sort((a, b) => a - b)
+      }))
     }
   }
 
