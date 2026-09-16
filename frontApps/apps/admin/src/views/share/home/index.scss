@@ -92,6 +92,12 @@
   flex-shrink: 0;
 }
 
+// 标签筛选（多选）：可容纳 2 个选中标签 chip + 展开位
+.share-home__search .share-home__tag-select {
+  width: 168px;
+  flex-shrink: 0;
+}
+
 // 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
 // 网格化布局（输入框+按钮一行、选择器两行两列）、内边距收紧，
 // 避免筛选卡吃掉近半首屏
@@ -107,7 +113,8 @@
     grid-template-areas:
       "input btn"
       "s-platform s-sort"
-      "s-genre s-year";
+      "s-genre s-year"
+      "s-tag s-tag";
     gap: var(--ice-spacing-xs);
     padding: var(--ice-spacing-xs);
   }
@@ -146,8 +153,10 @@
     min-width: 0;
   }
 
-  .share-home__tag-bar {
-    margin-top: var(--ice-spacing-sm);
+  .share-home__search .share-home__tag-select {
+    grid-area: s-tag;
+    width: auto;
+    min-width: 0;
   }
 }
 
@@ -234,42 +243,6 @@
 .share-home__search .share-home__sort-select {
   width: 124px;
   flex-shrink: 0;
-}
-
-// 标签筛选 chips（多选 AND）
-.share-home__tag-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--ice-spacing-xs);
-  margin-top: var(--ice-spacing-md);
-}
-
-.share-home__tag-chip {
-  padding: 2px var(--ice-spacing-md);
-  border: 1px solid transparent;
-  border-radius: 999px;
-  // 与视图切换按钮同语言：未选=浅填充胶囊，选中=主色实底白字（无描边跳变）
-  background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  // --text-xs 不存在（幽灵变量），带回退值（根字号 14px，rem 回退会偏小，用 px）
-  font-size: var(--text-xs, 12px);
-  transition:
-    border-color var(--default-transition-duration) var(--ease-out),
-    color var(--default-transition-duration) var(--ease-out),
-    background-color var(--default-transition-duration) var(--ease-out);
-
-  &:hover {
-    color: var(--color-text-base);
-    background: color-mix(in srgb, var(--color-text-base) 10%, transparent);
-  }
-
-  &.share-home__tag-chip--active {
-    background: var(--ice-color-primary);
-    border-color: var(--ice-color-primary);
-    color: #fff;
-  }
 }
 
 
