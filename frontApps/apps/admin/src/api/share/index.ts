@@ -47,8 +47,6 @@ export interface TmdbMeta {
   voteAverage: number | null;
   genres: string[];
   notFound?: boolean;
-  /** 是否手动匹配（冗余标记，便于前端判断绑定来源） */
-  manualMatched?: boolean;
   retrievedAt: string;
 }
 

@@ -369,7 +369,7 @@ export default defineComponent({
               刮削
             </Button>
             <Button size="small" onClick={openManualMatch}>
-              {props.record.tmdbMeta?.manualMatched ? '重新手动匹配' : '手动匹配'}
+              {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
             </Button>
             {canRecoverPasscode.value && (
               <Button size="small" disabled={passcodeJob.active.value} onClick={confirmRecover}>

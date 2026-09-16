@@ -132,8 +132,6 @@ export interface TmdbMetaColumn {
   genres: string[]
   /** 查询无结果标记（此时仅 retrievedAt 有意义） */
   notFound?: boolean
-  /** 是否手动匹配（冗余标记，便于前端判断绑定来源） */
-  manualMatched?: boolean
   /** TMDB 合集 id（movie 详情 belongs_to_collection 白拿；三级模型 P1 采集产物，tv 无此字段） */
   collectionId?: number | null
   /** TMDB 合集名（与 collectionId 同源） */

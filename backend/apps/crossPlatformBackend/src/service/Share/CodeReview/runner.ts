@@ -22,7 +22,7 @@ class CodeReviewRunner {
   private categoriesCacheAt = 0
 
   /** 入队一条资源的自动审查（不 await，内部自吞异常） */
-  enqueue(share: { id: string; title: string; platform: string; tmdbMeta: any; fileTree: any }): void {
+  enqueue(share: { id: string; title: string; platform: string; tmdbMeta: any; fileTree: any; manualMatch?: boolean }): void {
     this.pending++
     this.queue = this.queue
       .then(() => this.run(share))
@@ -45,7 +45,7 @@ class CodeReviewRunner {
     return this.categoriesCache
   }
 
-  private async run(share: { id: string; title: string; platform: string; tmdbMeta: any; fileTree: any }): Promise<void> {
+  private async run(share: { id: string; title: string; platform: string; tmdbMeta: any; fileTree: any; manualMatch?: boolean }): Promise<void> {
     const Share = db.models.Share
     if (!Share) return
     // 已审过（含批量任务并行期）不重跑；无树保持未审（留给批量任务候选集/人工）
@@ -65,7 +65,7 @@ class CodeReviewRunner {
     if (!result) return
 
     await enrichWorks(result)
-    const status = mapStatus(result, Boolean(meta?.manualMatched))
+    const status = mapStatus(result, Boolean(share.manualMatch))
     const update: Record<string, unknown> = { aiReviewStatus: status, aiReviewResult: result, aiReviewedAt: new Date() }
     if (status === 'offline_illegal') update.status = 1
     if (result.category !== 'other' && (result.categoryConfidence as number) >= TH_CATEGORY) {
