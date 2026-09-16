@@ -11,7 +11,6 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '网盘资源爬取',
-  icon: 'Download',
   order: 0,
   requiresAuth: true,
   role: 'admin'

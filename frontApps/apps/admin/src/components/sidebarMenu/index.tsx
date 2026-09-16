@@ -39,7 +39,9 @@ export default defineComponent({
       openKeys.value = activeGroup ? [activeGroup.path || activeGroup.title] : []
     })
 
-    // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)
+    // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)。
+    // 对齐契约：icon 只归一级分组，二级项一律纯文字——二级若渲染 icon（哪怕名字无效的
+    // 透明占位）会把文本右推 24px，与无 icon 的组错位（2026-09-17 实测踩中）
     const items = computed(() =>
       displayTree.value.map((group: any) => {
         const key = group.path || group.title
@@ -47,8 +49,7 @@ export default defineComponent({
           .filter((child: any) => !child.hidden)
           .map((child: any) => ({
             key: child.path!,
-            label: child.title,
-            icon: child.icon ? <Icon name={child.icon}/> : undefined
+            label: child.title
           }))
         if (children.length > 0) {
           return {

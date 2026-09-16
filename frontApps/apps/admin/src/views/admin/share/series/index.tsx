@@ -1,23 +1,25 @@
 /**
  * Admin Series - 后台系列（作品集合）管理列表
  * 三级模型 P3 入口（.docs/09-16/资源影片作品三级模型需求.md §8 P3）：
- * D6 默认自动建（爬取富化触发），管理员在管理端：查看 / 手工建 / 合并多合集。
+ * D6 默认自动建（爬取富化触发），管理员在管理端：查看 / 手工建 / 合并多合集 / 上下架。
+ * 2026-09-17 重构为 useSearchTable 标准范式（列表/筛选/分页交 @pkg/core，不再手撸 table）。
  * 路由：/admin/share/series
  */
-import { computed, defineComponent, onMounted, ref } from "vue";
+import { defineComponent, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button, Empty, Input, Modal, Tag, message } from "@pkg/ui";
+import { useSearchTable, useTableAction } from "@pkg/core";
 import {
   adminCreateSeries,
   adminListSeries,
   adminMergeSeries,
+  adminSetSeriesStatus,
   type SeriesCard
 } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 
 export const routeMeta: RouteMeta = {
   title: "系列管理",
-  icon: "Appstore",
   order: 6,
   requiresAuth: true,
   role: "admin"
@@ -27,21 +29,6 @@ export default defineComponent({
   name: "AdminSeries",
   setup() {
     const router = useRouter();
-    const items = ref<SeriesCard[]>([]);
-    const loading = ref(false);
-    const keyword = ref("");
-
-    const load = async () => {
-      loading.value = true;
-      try {
-        const res = await adminListSeries({ size: 50, keyword: keyword.value || undefined });
-        if (res?.isSuccess()) items.value = res.getData()?.records ?? [];
-      } finally {
-        loading.value = false;
-      }
-    };
-
-    onMounted(load);
 
     // 新建系列弹窗状态
     const showCreate = ref(false);
@@ -63,113 +50,141 @@ export default defineComponent({
         const res = await adminCreateSeries({ name });
         if (res?.isSuccess()) {
           const data = res.getData();
-          message.success(data?.created ? "系列已创建" : "系列已存在")
-          showCreate.value = false
-          await load()
+          message.success(data?.created ? "系列已创建" : "系列已存在");
+          showCreate.value = false;
+          refresh();
         }
       } finally {
         creating.value = false;
       }
     };
 
-    // 合并弹窗状态
+    // 合并弹窗状态（目标列表打开时现拉，排除源自身）
     const showMerge = ref(false);
-    const mergeSourceId = ref<string | null>(null);
+    const mergeSource = ref<SeriesCard | null>(null);
+    const mergeTargets = ref<SeriesCard[]>([]);
     const mergeTargetId = ref<string | null>(null);
     const merging = ref(false);
 
-    const openMerge = (sourceId: string) => {
-      mergeSourceId.value = sourceId;
+    const openMerge = async (source: SeriesCard) => {
+      mergeSource.value = source;
       mergeTargetId.value = null;
       showMerge.value = true;
+      const res = await adminListSeries({ size: 200 });
+      if (res?.isSuccess()) {
+        mergeTargets.value = (res.getData()?.records ?? []).filter((s) => s.id !== source.id);
+      }
     };
     const submitMerge = async () => {
-      if (!mergeSourceId.value || !mergeTargetId.value) {
+      if (!mergeSource.value || !mergeTargetId.value) {
         message.error("请选择目标系列");
-        return;
-      }
-      if (mergeSourceId.value === mergeTargetId.value) {
-        message.error("不能合并到自身");
         return;
       }
       merging.value = true;
       try {
-        const res = await adminMergeSeries(mergeSourceId.value, mergeTargetId.value);
+        const res = await adminMergeSeries(mergeSource.value.id, mergeTargetId.value);
         if (res?.isSuccess()) {
           message.success("已合并");
           showMerge.value = false;
-          await load();
+          refresh();
         }
       } finally {
         merging.value = false;
       }
     };
 
-    // 合并目标可选下拉：排除源本身
-    const mergeTargets = computed(() => items.value.filter((s) => s.id !== mergeSourceId.value));
-
     const goDetail = (id: string) => router.push(`/share/series/${id}`);
+
+    const { Table, refresh } = useSearchTable({
+      key: "admin-share-series-list",
+      title: "系列管理",
+      className: "admin-share-series",
+      requestURL: "/api/admin/share/series/list",
+      toolbar: (
+        <Button type="primary" onClick={openCreate}>
+          + 新建系列
+        </Button>
+      ),
+      filter: {
+        list: [{ key: "keyword", label: "系列名", type: "input", fixed: true, flex: 3, minWidth: 200 }]
+      },
+      onInterceptRequest: (params: any) => ({
+        current: params.current,
+        size: params.size,
+        keyword: params.keyword || undefined
+      }),
+      table: {
+        columns: [
+          {
+            dataIndex: "name",
+            title: "名称",
+            minWidth: 180,
+            customRender: ({ record }: { record: SeriesCard }) => (
+              <Button type="link" size="small" onClick={() => goDetail(record.id)}>
+                {record.name}
+              </Button>
+            )
+          },
+          {
+            dataIndex: "status",
+            title: "状态",
+            width: 90,
+            customRender: ({ record }: { record: SeriesCard }) =>
+              record.status === 1 ? <Tag color="red">已下架</Tag> : <Tag color="green">上架</Tag>
+          },
+          {
+            dataIndex: "collectionId",
+            title: "合集",
+            width: 110,
+            customRender: ({ record }: { record: SeriesCard }) =>
+              record.collectionId ? (
+                <Tag title={record.collectionName ?? undefined}>{record.collectionId}</Tag>
+              ) : (
+                <span>—</span>
+              )
+          },
+          {
+            dataIndex: "source",
+            title: "来源",
+            width: 90,
+            customRender: ({ record }: { record: SeriesCard }) => (
+              <Tag color={record.source === "manual" ? "blue" : undefined}>{record.source}</Tag>
+            )
+          },
+          { dataIndex: "filmCount", title: "影片数", width: 90 },
+          { dataIndex: "versionCount", title: "版本数", width: 90 },
+          {
+            dataIndex: "actions",
+            title: "操作",
+            width: 200,
+            fixed: "right",
+            customRender: ({ record }: { record: SeriesCard }) =>
+              useTableAction({
+                list: [
+                  { title: "查看", type: "default", onClick: () => goDetail(record.id) },
+                  { title: "合并到", type: "default", onClick: () => openMerge(record) },
+                  {
+                    title: record.status === 1 ? "上架" : "下架",
+                    type: record.status === 1 ? "default" : "danger",
+                    onClick: async () => {
+                      const next = record.status === 1 ? 0 : 1;
+                      const res = await adminSetSeriesStatus(record.id, next);
+                      if (res?.isSuccess()) {
+                        message.success(next === 1 ? "已下架" : "已上架");
+                        refresh();
+                      }
+                    }
+                  }
+                ]
+              })
+          }
+        ]
+      }
+    } as any);
 
     return () => (
       <div class="admin-series">
-        <header class="admin-series__head">
-          <div>
-            <h2>系列管理</h2>
-            <p class="admin-series__sub">三级模型作品集合；自动归组（爬取富化）+ 手工建 + 多合集合并</p>
-          </div>
-          <div class="admin-series__head-tools">
-            <Input
-              class="admin-series__search"
-              value={keyword.value}
-              placeholder="按系列名搜索"
-              allowClear
-              onChange={(e: { target: { value: string } }) => (keyword.value = e.target.value)}
-              onPressEnter={load}
-            />
-            <Button onClick={load}>搜索</Button>
-            <Button type="primary" onClick={openCreate}>+ 新建系列</Button>
-          </div>
-        </header>
-
-        <table class="admin-series__table">
-          <thead>
-            <tr>
-              <th>名称</th>
-              <th>合集</th>
-              <th>来源</th>
-              <th>影片数</th>
-              <th>版本数</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading.value ? (
-              <tr><td colSpan={6} class="admin-series__loading">加载中…</td></tr>
-            ) : items.value.length === 0 ? (
-              <tr><td colSpan={6} class="admin-series__empty">
-                <Empty description="暂无系列（爬取富化后自动生成）" />
-              </td></tr>
-            ) : items.value.map((s) => (
-              <tr key={s.id}>
-                <td>
-                  <button class="admin-series__name" onClick={() => goDetail(s.id)}>{s.name}</button>
-                </td>
-                <td>
-                  {s.collectionId ? (
-                    <Tag class="admin-series__tag" title={s.collectionName ?? undefined}>{s.collectionId}</Tag>
-                  ) : <span class="admin-series__muted">—</span>}
-                </td>
-                <td><Tag color={s.source === "manual" ? "blue" : undefined}>{s.source}</Tag></td>
-                <td>{s.filmCount}</td>
-                <td>{s.versionCount}</td>
-                <td>
-                  <Button size="small" onClick={() => goDetail(s.id)}>查看</Button>
-                  <Button size="small" onClick={() => openMerge(s.id)}>合并到</Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table />
 
         <Modal
           open={showCreate.value}
@@ -203,9 +218,7 @@ export default defineComponent({
         >
           <div class="admin-series__form">
             <span class="admin-series__form-label">源系列</span>
-            <Tag color="orange">
-              {items.value.find((s) => s.id === mergeSourceId.value)?.name ?? "—"}
-            </Tag>
+            <Tag color="orange">{mergeSource.value?.name ?? "—"}</Tag>
             <p class="admin-series__form-tip">合并后该系列会被软删</p>
             <span class="admin-series__form-label">目标系列</span>
             {mergeTargets.value.length === 0 ? (
@@ -234,5 +247,5 @@ export default defineComponent({
         </Modal>
       </div>
     );
-  },
+  }
 });
