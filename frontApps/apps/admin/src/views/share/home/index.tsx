@@ -6,6 +6,7 @@
  */
 
 import {
+  computed,
   defineComponent,
   nextTick,
   onBeforeUnmount,
@@ -108,10 +109,12 @@ export default defineComponent({
       }
     };
 
-    const toggleTag = async (tagId: string) => {
-      const index = selectedTagIds.value.indexOf(tagId);
-      if (index > -1) selectedTagIds.value.splice(index, 1);
-      else selectedTagIds.value.push(tagId);
+    // 标签筛选下拉（多选 AND：资源需同时拥有全部选中标签）
+    const TAG_OPTIONS = computed(() =>
+      tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
+    );
+    const handleTagChange = async (tagIds: string[]) => {
+      selectedTagIds.value = tagIds ?? [];
       await loadWorks(1);
     };
 
@@ -333,27 +336,23 @@ export default defineComponent({
               placeholder="全部年份"
               onChange={handleYearRangeChange}
             />
+            {/* 标签筛选（多选 AND）：与平台/类型下拉同排 */}
+            {TAG_OPTIONS.value.length > 0 && (
+              <Select
+                class="share-home__tag-select"
+                v-model={selectedTagIds.value}
+                options={TAG_OPTIONS.value}
+                mode="multiple"
+                size={isNarrowViewport.value ? "middle" : "large"}
+                placeholder="全部标签"
+                maxTagCount={2}
+                onChange={handleTagChange}
+              />
+            )}
             <button class="share-home__search-btn" onClick={handleSearch}>
               搜索
             </button>
           </div>
-          {tagList.value.length > 0 && (
-            <div class="share-home__tag-bar">
-              {tagList.value.map((tag) => (
-                <button
-                  type="button"
-                  key={tag.id}
-                  class={[
-                    "share-home__tag-chip",
-                    { "share-home__tag-chip--active": selectedTagIds.value.includes(tag.id) },
-                  ]}
-                  onClick={() => toggleTag(tag.id)}
-                >
-                  {tag.name}
-                </button>
-              ))}
-            </div>
-          )}
         </section>
 
         {/* 作品聚合视图（唯一列表）：点卡片进入作品详情页 */}
