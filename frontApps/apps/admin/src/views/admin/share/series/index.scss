@@ -1,0 +1,128 @@
+// Admin Series - 后台系列管理（P3 入口）
+.admin-series {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+  }
+
+  &__sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--color-text-secondary, #666);
+  }
+
+  &__head-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__search {
+    width: 200px;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--ice-color-bg-300);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--ice-color-bg-100, transparent);
+
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 13px;
+      border-bottom: 1px solid var(--ice-color-bg-100, transparent);
+    }
+
+    th {
+      background: color-mix(in srgb, var(--ice-color-primary) 6%, transparent);
+      font-weight: 600;
+      color: var(--ice-color-text-1, #222);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  &__name {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ice-color-primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  &__tag {
+    margin-right: 4px;
+  }
+
+  &__muted {
+    color: var(--ice-color-text-3, #999);
+  }
+
+  &__loading,
+  &__empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--ice-color-text-3, #999);
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__form-label {
+    font-size: 13px;
+    color: var(--ice-color-text-2, #666);
+  }
+
+  &__form-tip {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ice-color-text-3, #999);
+  }
+
+  &__target-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  &__target {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--ice-color-bg-100, transparent);
+    border-radius: 8px;
+    cursor: pointer;
+
+    &.is-active {
+      border-color: var(--ice-color-primary);
+      background: color-mix(in srgb, var(--ice-color-primary) 6%, transparent);
+    }
+  }
+}

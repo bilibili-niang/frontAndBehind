@@ -642,6 +642,34 @@ export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
     showSuccess: false,
   });
 
+// ==================== 三级模型系列管理接口（P3 admin）====================
+
+export const adminListSeries = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {
+  const query = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join("&");
+  return reqResolve(request.get(`/api/admin/share/series/list${query ? `?${query}` : ""}`)).reqToast({ showSuccess: false });
+};
+
+export const adminCreateSeries = (params: {
+  name: string;
+  overview?: string;
+  poster?: string;
+  backdrop?: string;
+  tmdbCollectionIds?: number[];
+}): ResponseBody<{ created: boolean; series: { id: string; name: string } }> =>
+  reqResolve(request.post(`/api/admin/share/series/create`, params));
+
+export const adminAssignFilmToSeries = (
+  filmId: string,
+  params: { seriesId: string | null }
+): ResponseBody<{ filmId: string; seriesId: string | null }> =>
+  reqResolve(request.post(`/api/admin/share/film/${filmId}/assign-series`, params));
+
+export const adminMergeSeries = (srcId: string, dstId: string): ResponseBody<null> =>
+  reqResolve(request.post(`/api/admin/share/series/${srcId}/merge-into/${dstId}`, {}));
+
 // ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
 
 /** 系列列表行（作品卡） */
