@@ -89,6 +89,9 @@ collection.parts 才是"季"的真正来源——汇齐后同 collection 的多�
 | **5.7** 写入路径迁移：FilmService.attachShareFilms 与富化器双写 film 后停写 share.tmdbMeta | 半天 | 中 | 5.3 |
 | **5.8** 观察期 + 1~2 周后 DROP COLUMN tmdbMeta / fileTree | 30 分钟 | 高（不可逆） | 5.6 + 5.7 |
 
+> ⚠️ **5.8 已于 2026-09-16 拍板修订**：fileTree 移出 DROP 清单、tmdbMeta 整列不再退役（职责收窄），
+> 详见 §10 执行记录。
+
 当前在做的是 **5.1**（准备回滚），后续按你拍板的优先级推进。
 
 ---
@@ -134,4 +137,41 @@ collection.parts 才是"季"的真正来源——汇齐后同 collection 的多�
 
 ## 9. 完结定义
 
-当 5.8 完成（远程库 + 本地库的 share.tmdbMeta / share.fileTree 都 DROP，且所有 reader 切到 film 表），本任务结题。建议完整周期：**2 周**（1 周实施 + 1 周观察）。
+~~当 5.8 完成（远程库 + 本地库的 share.tmdbMeta / share.fileTree 都 DROP，且所有 reader 切到 film 表），本任务结题。~~
+**已修订（2026-09-16 拍板，见 §10）**：完结定义改为「作品视角读路径全量切三级表 + parity 验收通过」，
+tmdbMeta / fileTree 均保留（职责收窄，不再退役）。
+
+---
+
+## 10. 2026-09-16 拍板执行记录（冗余字段审查后定稿）
+
+> 触发：用户要求审查本次长任务涉及数据表的冗余字段。授权「从长远和工程化角度决定，不要怕麻烦」。
+> 审计脚本：`.temp/three-model-migrate/audit-columns.js`（列盘点 + 数据分布）、`parity-works.js`（读迁移双跑验收）。
+
+### 10.1 各字段终局决议
+
+| 对象 | 决议 | 依据 |
+|------|------|------|
+| `share.fileTree` | **保留，移出 5.8 DROP 清单** | C 端详情页文件树展示、聚合 HAS_TREE 公开口径、$.fileCount 投影、ShareFileTreeService 探测任务全压在它上面；film/map 无等价物（evidence.paths 只是识别证据摘要） |
+| `share.tmdbMeta` 整列 | **保留，不再退役；职责收窄为「资源级主绑定 + 管线工作集」** | 24 个后端文件在读：爬取管线（titleMatcher/PanCrawl/TmdbIngest 去重键）、审查引擎（匹配基线）、健康检查、补货、follow；三级表承接的是「作品视角」，资源级绑定语义不可替代 |
+| `share.tmdbMeta.collectionId/collectionName`（JSON 键） | **已无读者**；唯一消费链是 attachShareFilms 搬运到 film.collectionId，refreshFilmMeta 直连 TMDB 后该链可彻底替代 | 本地库 0 行携带；不单独动，随管线演进自然消亡 |
+| `share.tmdbMeta.manualMatched`（JSON 键） | **本轮已清理**：4 处读取统一改 `share.manualMatch` 列（列是 JSON 键的严格超集：62 vs 38，错位 0），MetaMatchService 停写 JSON 键，接口字段删除 | 数据零回退 |
+| `aiReviewResult.works`（作品清单 JSON） | **保留**：它是 attachShareFilms 的运行时输入（审查管线产物 → film/map 的源头），不是纯冗余；瘦身前提是匹配管线直写 film/map，属管线重构议题（P5 另立） | 审计报告初判「完全重叠」不成立，予以纠正 |
+| `share_film.collectionId/collectionName`、`onlineVersionCount`、`share_series.collectionName` | 保留（D7 方案 a 设计内冗余加速） | — |
+
+### 10.2 5.6 读迁移：作品视角已全量切三级表（本轮完成）
+
+- **works 聚合列表**：新增 `findWorkGroupRowsViaMap`（share LEFT JOIN map/film 一把出），分组/组元数据/组间排序全走三级表；genre/year/keyword 改为**组级筛选**（作品自身影片命中才入列）——legacy 的「主绑定命中」会让多作品合集串组（genre=动作 296→387 中含 legacy 漏掉的真动作组，语义修正）。
+- **workVersions**：归属 + 头元数据 + 逐资源季覆盖全走 film/map（`findWorkVersionRowsViaMap` + `findWorkFilms` + `findWorkSeasonCoverage`），资源行投影不再携带 worksList/tmdbMetaCard 两个 JSON 投影。
+- **口径开关反转**：`THREE_MODEL_READ=legacy` 为逃生门（回旧 JSON 口径），默认 map。
+- **Parity 验收**（11 works 组合 + 8 版本样本，legacy 基线 vs map 实测）：
+  - versions 8/8 完全一致；
+  - 无筛选浏览（hot/平台/标签）**组键集合完全相等**，仅同 viewCount 平局的相邻顺序抖动（legacy 平局序取决于 works JSON 数组序，本质任意）；
+  - 评分小数位漂移 = film 表经 TMDB 刷新后与 JSON 旧值的数据级差异，非逻辑差异；
+  - genre/year/keyword 总数变化为组级筛选语义修正（见上）。
+- **部署顺序⚠️**：远程库三表（share_series/share_film/share_film_map）为 0 行，必须先同步 P4 DDL + 跑影子迁移（migrate.js）再部署本口径，否则线上作品页为空；回滚 = 设 `THREE_MODEL_READ=legacy`，无需回代码。
+
+### 10.3 5.7 撤销
+
+原「停写 share.tmdbMeta」不再执行：管线以 tmdbMeta 为资源级工作集（去重键/审查基线/富化产物），
+停写即断管线。tmdbMeta 与三级表的职责边界以此为准：**资源级真相在 tmdbMeta，作品级真相在三级表**。
