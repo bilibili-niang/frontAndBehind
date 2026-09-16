@@ -824,6 +824,90 @@ class ShareController {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '删除分类失败', data: null })
     }
   }
+
+  // ==================== P3 管理端系列归组（admin roleMust）====================
+
+  /** 列出全部系列（含手动/自动建，status=0 与下架分页可由参数过滤——默认仅上架） */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/series/list',
+    summary: '后台系列列表（管理员）',
+    tags: ['资源分享-后台', '三级模型']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminSeriesList(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await filmService.listSeries({
+        current: normalizePositiveInt(q.current || q.page, 1),
+        size: normalizePositiveInt(q.size, 20, 50),
+        keyword: q.keyword ? String(q.keyword) : undefined
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系列列表成功', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取系列列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 创建系列（按 name 幂等：存在则返回已有） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/series/create',
+    summary: '新建系列（按 name 幂等；管理员手工归组入口）',
+    tags: ['资源分享-后台', '三级模型']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    name: z.string().min(1).max(120),
+    overview: z.string().max(2000).optional(),
+    poster: z.string().max(500).optional(),
+    backdrop: z.string().max(500).optional(),
+    tmdbCollectionIds: z.array(z.number().int()).optional()
+  }))
+  @responses(commonResponse({ data: z.object({ created: z.boolean(), series: z.object({ id: z.string(), name: z.string() }) }) }))
+  async adminSeriesCreate(ctx: Context) {
+    try {
+      const data = await filmService.createSeries(ctx.parsed?.body as any)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: data.created ? '系列已创建' : '系列已存在', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '创建系列失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 把影片挂到系列（或解除：seriesId=null） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/film/:filmId/assign-series',
+    summary: '挂载/解除影片的 seriesId（seriesId=null 即解除）',
+    tags: ['资源分享-后台', '三级模型']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({ seriesId: z.string().min(32).max(32).nullable() }))
+  async adminFilmAssignSeries(ctx: Context) {
+    try {
+      await filmService.assignFilmToSeries(ctx.params.filmId, (ctx.parsed?.body as any).seriesId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '挂载成功', data: { filmId: ctx.params.filmId, seriesId: (ctx.parsed?.body as any).seriesId } })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '挂载失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 合并系列（src 一并入 dst 后软删） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/series/:srcId/merge-into/:dstId',
+    summary: '合并系列：src 影片迁入 dst，合集 id 合并去重，src 软删',
+    tags: ['资源分享-后台', '三级模型']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminSeriesMerge(ctx: Context) {
+    try {
+      await filmService.mergeSeries(ctx.params.srcId, ctx.params.dstId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '合并成功', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '合并失败', data: getErrorMessage(e) })
+    }
+  }
 }
 
 export { ShareController }

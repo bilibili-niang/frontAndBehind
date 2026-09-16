@@ -20,6 +20,7 @@ import ShareSeries from '@/schema/share/ShareSeries'
 import Share from '@/schema/share/Share'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { BusinessError } from '@/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** works 项（审查产物）的最小结构（与 CodeReview/works.ts 富化后形态对齐） */
@@ -188,6 +189,65 @@ export default class FilmService {
     if (!film?.seriesId) return null
     const series = await ShareSeries.findByPk(film.seriesId)
     return series ? { seriesId: series.id, name: series.name } : null
+  }
+
+  // ==================== P3 管理端归组（admin roleMust）====================
+
+  /**
+   * 新建系列（管理员手工建 / 自动归组任务也走此入口；幂等按 name 查重复用）。
+   * tmdbCollectionIds 可空：人工创建时仅给 name，标记 source='manual' 由管理员后续挂合集或挂影片。
+   */
+  async createSeries(input: {
+    name: string
+    overview?: string | null
+    poster?: string | null
+    backdrop?: string | null
+    tmdbCollectionIds?: number[]
+  }): Promise<{ created: boolean; series: SeriesLike }> {
+    const name = String(input.name || '').trim()
+    if (!name) throw new BusinessError('系列名不能为空', 400)
+    const existing = await ShareSeries.findOne({ where: { name } })
+    if (existing) return { created: false, series: { id: existing.id, name: existing.name } }
+    const series = await ShareSeries.create({
+      name,
+      overview: input.overview ?? null,
+      poster: input.poster ?? null,
+      backdrop: input.backdrop ?? null,
+      tmdbCollectionIds: input.tmdbCollectionIds ?? [],
+      source: 'manual',
+      status: 0
+    } as any)
+    return { created: true, series: { id: series.id, name: series.name } }
+  }
+
+  /** 挂载/解除电影的 seriesId；null 解除；幂等 */
+  async assignFilmToSeries(filmId: string, seriesId: string | null): Promise<void> {
+    const film = await ShareFilm.findByPk(filmId, { paranoid: false })
+    if (!film) throw new BusinessError('影片不存在', 404)
+    if (seriesId) {
+      const series = await ShareSeries.findByPk(seriesId)
+      if (!series) throw new BusinessError('系列不存在', 404)
+    }
+    await film.update({ seriesId })
+  }
+
+  /** 合并系列：将 src 一并入 dst，src 软删（PARANOID）
+   *  - 所有 src 下影片 seriesId 改为 dst
+   *  - dst.tmdbCollectionIds 合并去重
+   *  - dst.name 取目标（不重命名）
+   */
+  async mergeSeries(srcId: string, dstId: string): Promise<void> {
+    if (srcId === dstId) throw new BusinessError('不能合并到自身', 400)
+    const src = await ShareSeries.findByPk(srcId)
+    const dst = await ShareSeries.findByPk(dstId)
+    if (!src || !dst) throw new BusinessError('系列不存在', 404)
+    // 影片迁移
+    await ShareFilm.update({ seriesId: dstId }, { where: { seriesId: srcId } })
+    // 合集 id 合并去重
+    const ids = new Set<number>([...(dst.tmdbCollectionIds ?? []), ...(src.tmdbCollectionIds ?? [])])
+    await dst.update({ tmdbCollectionIds: [...ids], source: 'manual' /* 合并后视为人工 */ })
+    // 软删源
+    await src.destroy()
   }
 
   /**
