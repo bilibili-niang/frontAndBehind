@@ -34,6 +34,10 @@ export interface ShareFilmAttributes {
   genres: string[] | null
   /** （冗余加速）该影片当前在线资源版本数，写 map 时维护 */
   onlineVersionCount: number
+  /** 季/部所属 TMDB collection id（P4：movie+tv 详情 belongs_to_collection 都会填；季行继承整剧行） */
+  collectionId: number | null
+  /** TMDB 合集名冗余展示字段（与 collectionId 同源） */
+  collectionName: string | null
   /** 元数据来源标记（与 share.tmdbMeta.source 同枚举；tid=0 时为 'custom'） */
   source: string
   createdAt: Date
@@ -103,6 +107,12 @@ export default class ShareFilm extends Model<ShareFilmAttributes> implements Sha
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare onlineVersionCount: number
+
+  @Column({ type: DataType.INTEGER, allowNull: true, comment: '所属 TMDB 合集 id（P4：季/部与整剧同 collection）' })
+  declare collectionId: number | null
+
+  @Column({ type: DataType.STRING(200), allowNull: true, comment: 'TMDB 合集名冗余展示' })
+  declare collectionName: string | null
 
   @Column({ type: DataType.STRING(20), allowNull: false, defaultValue: 'tmdb' })
   declare source: string

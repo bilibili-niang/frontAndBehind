@@ -6,8 +6,8 @@
 //   tmdbId 负数 = 站内伪影片（works tid=0 的内容，全局递减，永不与真实 TMDB id 冲突）
 //   主绑定边 isPrimary=true（每 share 至多一条）；与 works 同 film 时合并为一条
 //   元数据冲突策略：先到先写，后到的只补 null 字段（不覆盖非空）
-const mysql = require('Z:/frontAndBehind/backend/node_modules/mysql2/promise')
-const { v4: uuidv4 } = require('Z:/frontAndBehind/backend/node_modules/uuid')
+const mysql = require("R:/frontAndBehind/backend/node_modules/mysql2/promise")
+const { v4: uuidv4 } = require("R:/frontAndBehind/backend/node_modules/uuid")
 
 const BATCH = 200
 

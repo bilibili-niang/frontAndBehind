@@ -7,11 +7,11 @@ async function main() {
   const r = await filmService.syncSeriesFromCollections(5)
   console.log('归组结果:', JSON.stringify(r))
   const series = await db.query(
-    'SELECT id, name, JSON_EXTRACT(tmdbCollectionIds, "$[0]") cid, source FROM share_series LIMIT 5',
+    'SELECT id, name, collectionId cid, collectionName, source FROM share_series LIMIT 5',
     { type: db.QueryTypes.SELECT }
   ) as any
   console.log('已建系列:')
-  series.forEach((s: any) => console.log(`  ${s.name}（合集 ${s.cid}，source=${s.source}）`))
+  series.forEach((s: any) => console.log(`  ${s.name}（合集 ${s.cid}${s.collectionName ? ' ' + s.collectionName : ''}，source=${s.source}）`))
   await db.close()
 }
 
