@@ -119,10 +119,7 @@ export default class MetaMatchService {
     // 1. 查询来源平台详情（输出已带 source 标记）
     const meta = await getMetaProvider(source).fetchDetail(externalId, mediaType)
 
-    // 2. 标记为手动匹配
-    meta.manualMatched = true
-
-    // 3. 更新 share 记录（设置 manualMatch=true）
+    // 2. 更新 share 记录（设置 manualMatch=true；手动标记统一走列，不再写 tmdbMeta.manualMatched）
     // 同步纠正资源标题：手动绑定是管理员对资源身份的人工断言（爬虫入库标题可能抓错），
     // 且系统没有独立的标题编辑接口——绑定后标题跟随元数据，列表/详情/SEO 一并纠正
     const affected = await this.shareRepo.update(shareId, {
@@ -163,7 +160,6 @@ export default class MetaMatchService {
       overview: input.overview?.trim() || '',
       voteAverage: input.voteAverage ?? null,
       genres: input.genres?.filter(Boolean) ?? [],
-      manualMatched: true,
       retrievedAt: new Date().toISOString()
     }
 

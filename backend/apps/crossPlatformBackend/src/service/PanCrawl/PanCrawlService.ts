@@ -634,7 +634,8 @@ export default class PanCrawlService {
       title: (share as any).title,
       platform: (share as any).platform,
       tmdbMeta: (share as any).tmdbMeta ?? null,
-      fileTree: (share as any).fileTree ?? null
+      fileTree: (share as any).fileTree ?? null,
+      manualMatch: Boolean((share as any).manualMatch)
     })
 
     await this.publishRealtime({

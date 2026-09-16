@@ -365,7 +365,7 @@ class AiReviewService {
                   { where: { id: share.id } }
                 )
               } else {
-                itemStatus = mapStatus(result, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch))
+                itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
                 await enrichWorks(result)
                 // ⚠️ 审查永不写 tmdbMeta（见文件头边界说明）
@@ -414,7 +414,7 @@ class AiReviewService {
                   result = parseReviewOutput(raw)
                 }
 
-                itemStatus = mapStatus(result, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch))
+                itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // 合集（works>1）逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，结果一并落 aiReviewResult
                 await enrichWorks(result)
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
@@ -459,7 +459,7 @@ class AiReviewService {
               const sr = await chat({ system: sanitized.system, user: sanitized.user, maxTokens: 1024 })
               const verdict = parseSanitizedVerdict(sr.text)
               const update: Record<string, unknown> = {
-                aiReviewStatus: mapStatus(verdict as any, Boolean(share.tmdbMeta?.manualMatched || share.manualMatch)),
+                aiReviewStatus: mapStatus(verdict as any, Boolean(share.manualMatch)),
                 aiReviewResult: {
                   sanitized: true,
                   ...verdict,
