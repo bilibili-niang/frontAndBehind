@@ -11,6 +11,7 @@ import db from '@/config/db'
 import { codeReviewService } from './index'
 import { mapStatus, TH_CATEGORY } from './status'
 import { enrichWorks } from '../AiReviewService/enrich'
+import { filmService } from '../FilmService'
 
 class CodeReviewRunner {
   /** 进程内串行队列：多任务并发爬取时逐条消费，防 TMDB 突发流量 */
@@ -73,6 +74,11 @@ class CodeReviewRunner {
     }
     await Share.update(update, { where: { id: share.id } })
     logInfo(`[CodeReview] 自动审查 ${status} ${String(share.title || '').slice(0, 40)} cat=${result.category} match=${result.match} legal=${result.legal} works=${result.worksCount}`)
+
+    // 三级模型挂接（P1，.docs/09-16/资源影片作品三级模型需求.md §8）：
+    // 审查产出 works 后拆解为 share_film/share_film_map；复用本串行队列（纯 DB 写，无 TMDB 请求）；
+    // attachShareFilms 内部自吞异常，不影响审查链路
+    await filmService.attachShareFilms(share.id, meta ?? null, (Array.isArray(result.works) ? result.works : []) as any)
   }
 }
 
