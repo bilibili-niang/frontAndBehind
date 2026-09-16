@@ -11,6 +11,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
+import { filmService } from '@/service/Share/FilmService'
 import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { metaMatchService } from '@/service/Share/MetaMatchService'
@@ -135,6 +136,73 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品版本成功', data })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取作品版本失败', data: getErrorMessage(e) })
+    }
+  }
+
+  // ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
+
+  /** 系列列表（公开）：作品卡分页，keyword 按名称过滤 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/series/list',
+    summary: '系列（作品）列表（公开）：影片数/版本数汇总',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  async seriesList(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await filmService.listSeries({
+        current: normalizePositiveInt(q.current || q.page, 1),
+        size: normalizePositiveInt(q.size, 20, 50),
+        keyword: q.keyword ? String(q.keyword) : undefined
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系列列表成功', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取系列列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 系列详情（公开）：影片清单（同 tmdbId 季折叠）+ 每部版本数 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/series/:seriesId',
+    summary: '系列详情（公开）：影片清单按年份排序',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.any() }))
+  async seriesDetail(ctx: Context) {
+    try {
+      const data = await filmService.getSeriesDetail(ctx.params.seriesId)
+      if (!data) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '系列不存在', data: null })
+        return
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系列详情成功', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取系列详情失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 影片归属系列（公开）：影片页「属于作品」入口 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/series/by-film/:tmdbId',
+    summary: '影片归属系列（公开）：tmdbId → 系列卡片信息',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.any() }))
+  async seriesByFilm(ctx: Context) {
+    try {
+      const id = Math.floor(Number(ctx.params.tmdbId))
+      if (!Number.isFinite(id) || id <= 0) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'tmdbId 非法', data: null })
+        return
+      }
+      const data = await filmService.getSeriesByFilm(id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: data ? '获取归属系列成功' : '该影片未归组', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取归属系列失败', data: getErrorMessage(e) })
     }
   }
 

@@ -332,7 +332,10 @@ export default class ShareService {
   async workVersions(tmdbId: string) {
     const id = Math.floor(Number(tmdbId))
     if (!Number.isFinite(id) || id <= 0) throw new BusinessError('tmdbId 非法', 400)
-    const rows = await this.shareRepo.findWorkVersionRows(id)
+    // 三级模型读灰度（P2）：THREE_MODEL_READ=map 切 share_film_map 口径，默认 legacy JSON 口径
+    const rows = process.env.THREE_MODEL_READ === 'map'
+      ? await this.shareRepo.findWorkVersionRowsViaMap(id)
+      : await this.shareRepo.findWorkVersionRows(id)
     const members = rows.map((r) => r.get({ plain: true }) as any)
     // 活链优先（viewCount 已序，仅按健康度稳定重排）
     members.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))

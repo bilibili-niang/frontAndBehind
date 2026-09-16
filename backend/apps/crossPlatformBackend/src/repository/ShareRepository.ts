@@ -8,6 +8,8 @@
 import { Op, literal, Sequelize } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
+import ShareFilm from '@/schema/share/ShareFilm'
+import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
@@ -188,15 +190,42 @@ export default class ShareRepository extends BaseRepository<Share> {
         ]
       },
       order: [['viewCount', 'DESC'], ['id', 'ASC']],
-      attributes: {
-        include: [
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList'],
-          this.tmdbMetaCardProjection()
-        ],
-        exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch']
-      }
+      attributes: this.workVersionProjection()
     } as any)
+  }
+
+  /**
+   * 作品版本行（三级模型口径）：两段 ORM——film 行（同 tmdbId 各季）→ map 边 shareIds → IN 查询。
+   * 灰度开关 THREE_MODEL_READ=map 时由 ShareService.workVersions 分流到本方法
+   * （.docs/09-16/资源影片作品三级模型需求.md §8 P2，行为与 JSON 口径对齐，D2 季维度折叠）。
+   */
+  async findWorkVersionRowsViaMap(tmdbId: number) {
+    const idNum = Math.floor(tmdbId)
+    const films = await ShareFilm.findAll({ where: { tmdbId: idNum }, attributes: ['id'], paranoid: false })
+    if (!films.length) return []
+    const maps = await ShareFilmMap.findAll({ where: { filmId: films.map((f) => f.id) }, attributes: ['shareId'] })
+    const shareIds = [...new Set(maps.map((m) => m.shareId))]
+    if (!shareIds.length) return []
+    return this.model.findAll({
+      where: {
+        ...this.buildPublicScopeWhere(),
+        id: { [Op.in]: shareIds }
+      },
+      order: [['viewCount', 'DESC'], ['id', 'ASC']],
+      attributes: this.workVersionProjection()
+    } as any)
+  }
+
+  /** workVersions 投影（两种口径共用）：works 清单 + 主绑定卡片 + 文件计数，剔除重列 */
+  private workVersionProjection() {
+    return {
+      include: [
+        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList'],
+        this.tmdbMetaCardProjection()
+      ],
+      exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch']
+    }
   }
 
   /** 二段查询：按资源 id 取 works 清单（作品聚合页元数据兜底，仅当前页 ≤20 行） */
