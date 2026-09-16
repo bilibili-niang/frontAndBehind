@@ -1,4 +1,4 @@
-import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator'
+import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { TranslateReqType, TranslateResType, IllegalLogListRes } from './type'
 import { ctxBody, ResponseCode } from '@/utils'
@@ -40,6 +40,40 @@ class ToolController {
         success: false,
         code: e?.code || ResponseCode.INTERNAL_ERROR,
         msg: e?.message || '翻译失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 汇率牌价（工具箱 currency-converter 数据源；公开接口，后端代发外部请求）
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/tool/exchange-rates',
+    summary: '汇率牌价（后端代理 ECB 日更数据）',
+    tags: ['工具', '汇率'],
+    request: {
+      query: z.object({
+        base: z.string().default('CNY').describe('基准货币 ISO 4217')
+      })
+    }
+  })
+  async getExchangeRates(ctx: Context) {
+    try {
+      const base = String((ctx.query as Record<string, string>).base || 'CNY')
+      const res = await toolService.getExchangeRates(base)
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: '获取汇率成功',
+        data: res
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({
+        success: false,
+        code: e?.code || ResponseCode.INTERNAL_ERROR,
+        msg: e?.message || '获取汇率失败',
         data: null
       })
     }
