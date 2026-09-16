@@ -84,6 +84,8 @@ interface TmdbDetail {
   overview?: string
   vote_average?: number
   genres?: Array<{ id: number; name: string }>
+  /** movie 详情自带：所属 TMDB 合集（三级模型 P1 起采集） */
+  belongs_to_collection?: { id: number; name: string; poster_path?: string | null; backdrop_path?: string | null } | null
 }
 
 /**
@@ -107,6 +109,9 @@ export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallb
     overview: detail.overview || '',
     voteAverage: detail.vote_average ?? null,
     genres: (detail.genres || []).map(g => g.name),
+    // movie 详情白拿的合集归属（tv 无此字段）；供系列同步任务消费
+    collectionId: detail.belongs_to_collection?.id ?? null,
+    collectionName: detail.belongs_to_collection?.name ?? null,
     retrievedAt: new Date().toISOString()
   }
 }
