@@ -641,8 +641,8 @@ export default defineComponent({
                   { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
                   { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
                   {
-                    title: record.tmdbMeta?.manualMatched ? '已手动匹配' : '手动匹配',
-                    type: record.tmdbMeta?.manualMatched ? 'default' : 'primary',
+                    title: record.manualMatch ? '已手动匹配' : '手动匹配',
+                    type: record.manualMatch ? 'default' : 'primary',
                     onClick: () => handleManualMatch(record)
                   },
                   // 列表默认滤掉软删行（paranoid），此处只处理未删行的状态机
