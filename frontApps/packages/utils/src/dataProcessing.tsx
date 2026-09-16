@@ -56,7 +56,10 @@ export const commonDelete = async (
   const tip = record.tip || '删除'
   Modal.confirm({
     title: `是否确认${tip}`,
-    maskClosable: true,
+    // 删除属高危操作：禁点蒙层关闭（防连点误关后误以为无确认），
+    // 默认焦点落在「取消」而非「确定」（防弹窗弹出后回车直接删除）
+    maskClosable: false,
+    autoFocusButton: 'cancel',
     content: record.customContent?.(record) ? (
       record.customContent(record)
     ) : (
