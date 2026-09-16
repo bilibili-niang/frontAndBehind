@@ -19,6 +19,9 @@ import ShareTagMap from '@/schema/share/ShareTagMap'
 import Share from '@/schema/share/Share'
 import ShareReport from '@/schema/share/ShareReport'
 import ShareHealthSnapshot from '@/schema/share/ShareHealthSnapshot'
+import ShareSeries from '@/schema/share/ShareSeries'
+import ShareFilm from '@/schema/share/ShareFilm'
+import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
 import Keyword from '@/schema/panCrawl/Keyword'
@@ -81,6 +84,9 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareTagMap,
     Share,
     ShareHealthSnapshot,
+    ShareSeries,
+    ShareFilm,
+    ShareFilmMap,
     PanCrawlTask,
     PanCrawlSearchProvider,
     Keyword,
