@@ -105,10 +105,12 @@ export default defineComponent({
       }
     };
 
-    // 标签筛选下拉（单选；空值=不过滤）
-    const TAG_OPTIONS = computed(() =>
-      tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
-    );
+    // 标签筛选下拉（单选；空值=不过滤）。首项空值选项承载「全部标签」文案：
+    // Select 初始值为 ""，没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式
+    const TAG_OPTIONS = computed(() => [
+      { label: "全部标签", value: "" },
+      ...tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
+    ]);
     const selectedTagId = ref("");
     const handleTagChange = async (tagId: string) => {
       selectedTagId.value = tagId ?? "";
