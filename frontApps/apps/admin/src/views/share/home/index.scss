@@ -70,9 +70,18 @@
   background-color: var(--ice-color-bg-300);
 }
 
+// 输入框 + 搜索按钮编组：flex 拉伸占据首行剩余宽度，按钮不被下拉挤到下一行
+.share-home__search-group {
+  display: flex;
+  flex: 1 1 360px;
+  min-width: 280px;
+  gap: var(--ice-spacing-sm);
+  align-items: stretch;
+}
+
 .share-home__search-input {
-  flex: 1 1 240px;
-  min-width: 220px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 // 组件库默认 .ice-select 宽度不足以容纳选项文案 + 下拉箭头，各筛选显式定宽
@@ -111,7 +120,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "input btn"
+      "group group"
       "s-platform s-sort"
       "s-genre s-year"
       "s-tag s-tag";
@@ -119,14 +128,10 @@
     padding: var(--ice-spacing-xs);
   }
 
-  .share-home__search-input {
-    grid-area: input;
+  // 输入框+按钮编组占通栏首行（组内 flex 已保证同行）
+  .share-home__search-group {
+    grid-area: group;
     min-width: 0;
-  }
-
-  // 搜索按钮与输入框同行占右格，不做通栏大色块
-  .share-home__search-btn {
-    grid-area: btn;
   }
 
   .share-home__search .share-home__platform-select {
