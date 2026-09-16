@@ -58,7 +58,7 @@
 // 输入框/选择器使用 @pkg/ui 组件，配色由组件主题（ice-* 变量 + darkAlgorithm）接管，
 // 此处只做容器装饰，禁止覆盖组件内部背景/文字色
 .share-home__search {
-  max-width: 960px;
+  max-width: 720px;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
@@ -99,6 +99,12 @@
   flex-shrink: 0;
 }
 
+// 排序下拉：四个选项文案比平台短，定宽略窄
+.share-home__search .share-home__sort-select {
+  width: 124px;
+  flex-shrink: 0;
+}
+
 // R5 类型/年代筛选（原默认宽度过窄，选项文案被截断）
 .share-home__search .share-home__genre-select {
   width: 116px;
@@ -117,7 +123,7 @@
 }
 
 // 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
-// 网格化布局（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
+// 纵向堆叠（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
 @media (max-width: 640px) {
   .share-home__hero {
     margin-bottom: var(--ice-spacing-md);
@@ -148,21 +154,11 @@
   }
 }
 
-// 搜索按钮：主色实体块（纸条上的 accent，深浅色均可见）
-.share-home__search-btn {
-  align-self: stretch;
-  padding: 0 var(--ice-spacing-lg);
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--board-accent);
-  color: var(--color-white);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:hover {
-    background: var(--ice-color-primary-600);
-  }
+// 搜索按钮：@pkg/ui Button（type=primary）接管主题配色，这里只做布局约束：
+// ICE UI 把输入框统一为 var(--ui-component-height)（36px），按钮跟进同一变量保持等高
+.share-home__search .share-home__search-btn {
+  height: var(--ui-component-height);
+  flex-shrink: 0;
 }
 
 // ========== 卡片网格 ==========
@@ -226,12 +222,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-
-// FR-4 排序下拉（宽度比平台筛选窄，仅三个选项）
-.share-home__search .share-home__sort-select {
-  width: 124px;
-  flex-shrink: 0;
-}
-
-
-
