@@ -1,7 +1,8 @@
 import { defineComponent, ref } from 'vue'
 import { Button, Radio } from '@pkg/ui'
 import { generateMnemonic } from '@scure/bip39'
-import { wordlist } from '@scure/bip39/wordlists/english'
+// bip39 2.4.0 的 exports 子路径带 .js 后缀（严格 exports 匹配）
+import { wordlist } from '@scure/bip39/wordlists/english.js'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
