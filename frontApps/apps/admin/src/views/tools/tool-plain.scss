@@ -138,3 +138,319 @@
     grid-template-columns: 1fr;
   }
 }
+
+// —— 单位换算面板（UnitConverterPane，长度/质量/面积/能量共用）——
+.unit-pane__unit {
+  font-size: 16px;
+  color: var(--color-text-secondary);
+  align-self: center;
+}
+
+.unit-pane__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.unit-pane__row--wide {
+  grid-column: 1 / -1;
+}
+
+.unit-pane__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background-color: var(--ui-bg);
+  cursor: pointer;
+  font-size: 13px;
+  transition: border-color 0.2s ease-out, background-color 0.2s ease-out;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ice-color-primary);
+    background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+}
+
+.unit-pane__select {
+  width: 180px;
+}
+
+.unit-pane__row-static {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.unit-pane__row-name {
+  color: var(--color-text-secondary);
+}
+
+.unit-pane__row-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  word-break: break-all;
+  text-align: right;
+}
+
+// —— 温标联动面板（temperature-converter）——
+.temp-pane__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.temp-pane__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.temp-pane__label {
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
+
+// —— JWT 解析（jwt-parser）——
+.jwt-pane__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jwt-pane__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jwt-pane__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.jwt-pane__copy {
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background: none;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.2s ease-out, color 0.2s ease-out;
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+    color: var(--ice-color-primary);
+  }
+}
+
+.jwt-pane__signature {
+  font-family: var(--font-family-code, monospace);
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+// —— JSON 差异（json-diff）——
+.json-diff-pane__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.json-diff-pane__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.json-diff-pane__path {
+  font-family: var(--font-family-code, monospace);
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.json-diff-pane__values {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.json-diff-pane__old,
+.json-diff-pane__new {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 6px);
+  font-family: var(--font-family-code, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.json-diff-pane__old {
+  background-color: color-mix(in srgb, #ef4444 10%, transparent);
+  color: var(--ice-color-danger, #ef4444);
+}
+
+.json-diff-pane__new {
+  background-color: color-mix(in srgb, #22c55e 10%, transparent);
+  color: var(--ice-color-success, #22c55e);
+}
+
+// —— chmod 权限矩阵（chmod-calculator）——
+.chmod-pane__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.chmod-pane__who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+}
+
+// —— 正则测试（regex-tester）——
+.regex-pane__pattern {
+  flex: 1;
+}
+
+.regex-pane__preview {
+  padding: 14px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-family-code, monospace);
+  font-size: 13px;
+}
+
+.regex-pane__hit {
+  background-color: color-mix(in srgb, var(--ice-color-primary) 22%, transparent);
+  color: var(--color-text);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+// —— cron（crontab-generator）——
+.cron-pane__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+// —— 文本比较（text-diff）——
+.diff-pane__row {
+  display: flex;
+  font-family: var(--font-family-code, monospace);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.diff-pane__lineno {
+  flex-shrink: 0;
+  width: 44px;
+  text-align: right;
+  padding-right: 10px;
+  color: var(--color-text-tertiary);
+  user-select: none;
+}
+
+.diff-pane__content {
+  flex: 1;
+  padding: 0 10px;
+  border-radius: 3px;
+}
+
+.diff-pane__row--added .diff-pane__content {
+  background-color: color-mix(in srgb, #22c55e 12%, transparent);
+  color: var(--ice-color-success, #22c55e);
+}
+
+.diff-pane__row--removed .diff-pane__content {
+  background-color: color-mix(in srgb, #ef4444 12%, transparent);
+  color: var(--ice-color-danger, #ef4444);
+}
+
+// —— CSV 工具箱（csv-tools）——
+.csv-pane__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+}
+
+.csv-pane__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border-base);
+  }
+
+  th {
+    background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+    color: var(--color-text);
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.csv-pane__file {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.csv-pane__chunks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.csv-pane__chunk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+}
+
+.csv-pane__chunk-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}

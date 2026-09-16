@@ -51,6 +51,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理） |
 | 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；code-scope 用 Vue 3 + Vite 6 + Electron 31 + ts-morph 28（本地 JS/TS 静态审查客户端，详见 §8）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删） |
 | 小程序 | Taro 3 + Vue 3，独立 `@pkg/*` 体系，**不共享** frontApps node_modules |
+| 工具箱 | **攒点工具**（109 工具全目录，需求：`.docs/09-15/时间计算器与工具箱模块需求.md`）：注册表唯一数据源 `apps/admin/src/constants/tools.ts`（`RELEASED_WAVE` 控制上线波次，未上线渲染「规划中」占位）；工具页 `views/tools/<key>/index.tsx`（routeMeta 含 SEO 三件套 + `requiresAuth:false + hideInMenu + purePage`）；公共壳 `ToolPageShell`/`TransformPane`，转换内核 `views/tools/utils/`（纯函数 + `.test/frontApps/unit/` 单测）；**新增工具 = 建目录 + 注册表一行**，门户/header ToolMegaMenu/搜索三处自动出现 |
 | 路由 | `koa-swagger-decorator` 装饰器；Swagger `/swagger-html` |
 | 分层 | crossPlatformBackend `controller/ → service/ → repository/`；fileManagerServer 严格 `Router → Controller → Service → Repository`，**Router/Controller 禁写 SQL** |
 | 双 Token | `Authorization`（`Bearer JWT`，兼容老 Basic）+ `Blade-Auth`（纯 JWT，**主校验**）。真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts` 的 `jwtMust`（不是 `@behind/utils/src/jwt.ts`）；前端 `apps/admin/src/api/request.ts` 自动注入；401 → 重试 1 次；dev 环境 + 本地访问自动放行（按 `isAdmin=1` 查用户） |
@@ -79,6 +80,9 @@ pnpm codeScope:test            # vitest run（引擎改动必须在真实项目�
 cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <路径>
 cd backend/apps/fileManagerServer && node --test <完整路径>
 
+# 前端（admin）工具内核单测——vitest（tsx --test 跑不了，测试文件 import 'vitest'）
+cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
+
 # file-manager dev 启动顺序：后端 + vite + electron，concurrently + wait-on http://localhost:30999/api/health http://localhost:5174 同步
 ```
 
@@ -96,7 +100,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | skills 总数 | 20~29 | **36**（`skills/` 子目录实测，2026-09-15，另加 29 个 `.claude/skills/bmad-*`） |
 | `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
 | `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
-| fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在，仅剩 `src/.test/everything/`（空） |
+| fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在；`.test/` 体系**已恢复**（根 `.test/frontApps/unit/` + `backend/.test/crossPlatformBackend/unit/`，2026-09-14 实测），新测试一律进 `.test/`（AGENTS.md §10.1） |
 | BMAD / `.claude/PROJECT_RULES.md` | README 引用 | **均已删除**，勿找 |
 | 测试文件禁散落源码 | AGENTS.md §9.1 | file-manager 现有 3 个测试在源码内（历史遗留） |
 | crossPlatformBackend `service/` vs `services/` | 单一目录 | 仅 `service/`（`services/` 遗留目录已删除，2026-09 核实），新增代码一律进 `service/` |
@@ -165,5 +169,7 @@ cd backend/apps/fileManagerServer && node --test <完整路径>
 | CodeScope 规格 / 工作记忆 | `codeScope/docs/` + `codeScope/项目记忆.md` |
 | 部署脚本（CI workflow） | `.github/workflows/`（`backend-deploy.yml` + `frontend-build.yml`） |
 | 示例项目（不可修改） | `example/` |
+| 工具箱需求（109 工具波次计划） | `.docs/09-15/时间计算器与工具箱模块需求.md` |
+| 多会话群聊（开工报到/git 写操作公告） | `.ai-sessions/chat/`（三天一届，格式见 `skills/session-board`） |
 | 样式设计系统（手绘风） | `.docs/style.md` |
 | 生产隧道状态 / 凭据 | MEMORY: `cloudflare-tunnel-fight4beauty` + `server-122-51-117-18` |
