@@ -45,7 +45,9 @@ export default defineConfig({
       // 让测试文件能用相对路径访问 admin src
       '~admin': fileURLToPath(new URL('./src', import.meta.url)),
       // 让 @pkg/* 工作区包也能解析（vitest 在 admin app 目录跑，可继承 workspace 解析）
-      '@pkg': fileURLToPath(new URL('../../packages', import.meta.url))
+      '@pkg': fileURLToPath(new URL('../../packages', import.meta.url)),
+      // 根 .test/（workspace 外）测试文件直接 import dayjs 的解析兜底（指向 admin 自身安装）
+      dayjs: fileURLToPath(new URL('./node_modules/dayjs', import.meta.url))
     }
   },
   test: {
