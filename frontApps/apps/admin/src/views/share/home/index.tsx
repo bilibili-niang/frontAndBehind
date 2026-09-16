@@ -294,13 +294,19 @@ export default defineComponent({
         <LandingHeader />
         <section class="share-home__hero">
           <div class="share-home__search">
-            <Input
-              class="share-home__search-input"
-              v-model={keyword.value}
-              placeholder="搜索资源标题、描述..."
-              size={isNarrowViewport.value ? "middle" : "large"}
-              onPressEnter={handleSearch}
-            />
+            {/* 输入框 + 搜索按钮编组：按钮永远同行贴着输入框，不被下拉挤到下一行 */}
+            <div class="share-home__search-group">
+              <Input
+                class="share-home__search-input"
+                v-model={keyword.value}
+                placeholder="搜索资源标题、描述..."
+                size={isNarrowViewport.value ? "middle" : "large"}
+                onPressEnter={handleSearch}
+              />
+              <button class="share-home__search-btn" onClick={handleSearch}>
+                搜索
+              </button>
+            </div>
             <Select
               class="share-home__platform-select"
               v-model={selectedPlatform.value}
@@ -345,9 +351,6 @@ export default defineComponent({
                 onChange={handleTagChange}
               />
             )}
-            <button class="share-home__search-btn" onClick={handleSearch}>
-              搜索
-            </button>
           </div>
         </section>
 
