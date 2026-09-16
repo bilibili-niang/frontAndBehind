@@ -642,6 +642,75 @@ export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
     showSuccess: false,
   });
 
+// ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
+
+/** 系列列表行（作品卡） */
+export interface SeriesCard {
+  id: string;
+  name: string;
+  poster: string | null;
+  backdrop: string | null;
+  tmdbCollectionIds: number[];
+  source: string;
+  filmCount: number;
+  versionCount: number;
+}
+
+/** 系列详情：影片清单（同 tmdbId 季折叠） */
+export interface SeriesDetail {
+  id: string;
+  name: string;
+  overview: string | null;
+  poster: string | null;
+  backdrop: string | null;
+  tmdbCollectionIds: number[];
+  source: string;
+  films: Array<{
+    id: string;
+    tmdbId: number;
+    mediaType: string;
+    seasonNumber: number;
+    title: string;
+    posterPath: string | null;
+    year: number | null;
+    voteAverage: number | null;
+    onlineVersionCount: number;
+    /** 同 tmdbId 折叠后的季集合 */
+    seasons: number[];
+  }>;
+}
+
+export interface SeriesListData {
+  records: SeriesCard[];
+  total: number;
+  current: number;
+  size: number;
+  pages: number;
+}
+
+/** 系列列表（公开，分页，keyword 过滤名称） */
+export const getSeriesList = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {
+  const query = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join("&");
+  return reqResolve(request.get(`/api/share/series/list${query ? `?${query}` : ""}`)).reqToast({
+    showSuccess: false,
+  });
+};
+
+/** 系列详情（影片清单按年份排序） */
+export const getSeries = (seriesId: string): ResponseBody<SeriesDetail> =>
+  reqResolve(request.get(`/api/share/series/${seriesId}`)).reqToast({
+    showSuccess: false,
+  });
+
+/** 影片归属系列（影片页「属于作品」入口；未归组 data 为 null） */
+export const getSeriesByFilm = (tmdbId: number): ResponseBody<{ seriesId: string; name: string } | null> =>
+  reqResolve(request.get(`/api/share/series/by-film/${tmdbId}`)).reqToast({
+    showSuccess: false,
+  });
+
 /** R7 榜单行 */
 export interface ShareRankItem {
   rank: number;
