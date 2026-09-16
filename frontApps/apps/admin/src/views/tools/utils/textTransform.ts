@@ -127,3 +127,286 @@ export function transformList(input: string, options: ListTransformOptions): str
   if (options.prefix || options.suffix) lines = lines.map((l) => `${options.prefix}${l}${options.suffix}`)
   return lines.join(options.separator)
 }
+
+// —— 大小写/命名风格转换（W3 case-converter）—— //
+
+export type CaseMode = 'upper' | 'lower' | 'camel' | 'pascal' | 'snake' | 'kebab' | 'constant' | 'title'
+
+/** 任意命名风格 → 词元数组（按空格/_-与驼峰边界切分） */
+function toWords(input: string): string[] {
+  return input
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+}
+
+export function convertCase(input: string, mode: CaseMode): string {
+  const words = toWords(input)
+  switch (mode) {
+    case 'upper': return input.toUpperCase()
+    case 'lower': return input.toLowerCase()
+    case 'camel':
+      return words
+        .map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+        .join('')
+    case 'pascal':
+      return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('')
+    case 'snake':
+      return words.map((w) => w.toLowerCase()).join('_')
+    case 'kebab':
+      return words.map((w) => w.toLowerCase()).join('-')
+    case 'constant':
+      return words.map((w) => w.toUpperCase()).join('_')
+    case 'title':
+      return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ')
+    default: return input
+  }
+}
+
+export const CASE_MODES: { value: CaseMode; label: string }[] = [
+  { value: 'upper', label: '全大写' },
+  { value: 'lower', label: '全小写' },
+  { value: 'camel', label: '小驼峰 camelCase' },
+  { value: 'pascal', label: '大驼峰 PascalCase' },
+  { value: 'snake', label: '下划线 snake_case' },
+  { value: 'kebab', label: '短横线 kebab-case' },
+  { value: 'constant', label: '常量 CONSTANT_CASE' },
+  { value: 'title', label: '标题 Title Case' }
+]
+
+// —— 文本 ↔ 二进制（UTF-8 字节流，8 位组空格分隔）—— //
+
+export function textToBinary(input: string): string {
+  return [...new TextEncoder().encode(input)].map((b) => b.toString(2).padStart(8, '0')).join(' ')
+}
+
+export function binaryToText(input: string): string {
+  const groups = input.trim().split(/\s+/).filter(Boolean)
+  const bytes = new Uint8Array(groups.length)
+  for (let i = 0; i < groups.length; i += 1) {
+    if (!/^[01]{1,8}$/.test(groups[i])) throw new Error(`非法二进制组：${groups[i]}`)
+    bytes[i] = Number.parseInt(groups[i], 2)
+  }
+  return new TextDecoder().decode(bytes)
+}
+
+// —— 文本 ↔ Unicode 转义（\uXXXX）—— //
+
+export function textToUnicodeEscape(input: string): string {
+  return [...input].map((ch) => `\\u${ch.codePointAt(0)?.toString(16).padStart(4, '0')}`).join('')
+}
+
+export function unicodeEscapeToText(input: string): string {
+  return input.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, (_, braced, plain) => {
+    const code = Number.parseInt(braced ?? plain, 16)
+    return String.fromCodePoint(code)
+  })
+}
+
+// —— NATO 音标字母 —— //
+
+const NATO_ALPHABET: Record<string, string> = {
+  a: 'Alfa', b: 'Bravo', c: 'Charlie', d: 'Delta', e: 'Echo', f: 'Foxtrot', g: 'Golf',
+  h: 'Hotel', i: 'India', j: 'Juliett', k: 'Kilo', l: 'Lima', m: 'Mike', n: 'November',
+  o: 'Oscar', p: 'Papa', q: 'Quebec', r: 'Romeo', s: 'Sierra', t: 'Tango', u: 'Uniform',
+  v: 'Victor', w: 'Whiskey', x: 'X-ray', y: 'Yankee', z: 'Zulu',
+  '0': 'Zero', '1': 'One', '2': 'Two', '3': 'Three', '4': 'Four',
+  '5': 'Five', '6': 'Six', '7': 'Seven', '8': 'Eight', '9': 'Nine'
+}
+
+export function textToNato(input: string): string {
+  return [...input.toLowerCase()].map((ch) => NATO_ALPHABET[ch] ?? ch).join(' ')
+}
+
+// —— 单词缩写（numeronym：internationalization → i18n）—— //
+
+export function toNumeronym(word: string): string {
+  const w = word.trim()
+  if (w.length <= 2) return w
+  return `${w[0]}${w.length - 2}${w[w.length - 1]}`
+}
+
+// —— 零宽字符混淆 —— //
+
+/** 每个可见字符间插入零宽空格（U+200B），肉眼不可见但可防简单爬取比对 */
+export function obfuscateWithZeroWidth(input: string, everyNth = 1): string {
+  const ZERO_WIDTH_SPACE = '​'
+  return [...input].map((ch, i) => (i > 0 && i % everyNth === 0 ? ZERO_WIDTH_SPACE + ch : ch)).join('')
+}
+
+export function stripZeroWidth(input: string): string {
+  return input.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+}
+
+// —— Lorem ipsum —— //
+
+const LOREM_WORDS = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum'.split(' ')
+
+function randomWords(count: number): string[] {
+  const out: string[] = []
+  for (let i = 0; i < count; i += 1) {
+    out.push(LOREM_WORDS[Math.floor(Math.random() * LOREM_WORDS.length)])
+  }
+  return out
+}
+
+export function generateLorem(paragraphs: number): string {
+  const out: string[] = []
+  for (let p = 0; p < paragraphs; p += 1) {
+    const sentenceCount = 3 + Math.floor(Math.random() * 3)
+    const sentences: string[] = []
+    for (let s = 0; s < sentenceCount; s += 1) {
+      const wordCount = 6 + Math.floor(Math.random() * 10)
+      const words = randomWords(wordCount)
+      sentences.push(words[0][0].toUpperCase() + words[0].slice(1) + ' ' + words.slice(1).join(' ') + '.')
+    }
+    out.push(sentences.join(' '))
+  }
+  return out.join('\n\n')
+}
+
+// —— 文本统计 —— //
+
+export interface TextStatistics {
+  characters: number
+  /** 不含空白 */
+  charactersNoSpaces: number
+  /** CJK 字符数（中文习惯的「字数」） */
+  cjkCharacters: number
+  words: number
+  lines: number
+  paragraphs: number
+  bytes: number
+  sentences: number
+}
+
+export function analyzeText(input: string): TextStatistics {
+  const cjk = (input.match(/[一-鿿㐀-䶿]/g) ?? []).length
+  const latinWords = (input.match(/[a-zA-Z0-9']+/g) ?? []).length
+  return {
+    characters: [...input].length,
+    charactersNoSpaces: input.replace(/\s/g, '').length,
+    cjkCharacters: cjk,
+    words: cjk + latinWords,
+    lines: input === '' ? 0 : input.split(/\r?\n/).length,
+    paragraphs: input.split(/\r?\n\s*\r?\n/).filter((p) => p.trim()).length,
+    bytes: new TextEncoder().encode(input).length,
+    sentences: (input.match(/[。！？.!?]+(\s|$)/g) ?? []).length
+  }
+}
+
+/** 清洗选项（text-statistics 参考站同款） */
+export function cleanText(input: string, options: { stripControl: boolean; stripSpaces: boolean; dedupeLines: boolean }): string {
+  let text = input
+  if (options.stripControl) text = text.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '')
+  if (options.stripSpaces) text = text.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim()
+  if (options.dedupeLines) text = [...new Set(text.split(/\r?\n/))].join('\n')
+  return text
+}
+
+// —— HTML 实体转义/反转义（W3 html-entities）—— //
+
+const NAMED_ENTITIES: Record<string, string> = {
+  '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'",
+  '&nbsp;': ' ', '&copy;': '©', '&reg;': '®', '&trade;': '™', '&hellip;': '…',
+  '&mdash;': '—', '&ndash;': '–', '&lsquo;': '‘', '&rsquo;': '’',
+  '&ldquo;': '“', '&rdquo;': '”', '&times;': '×', '&divide;': '÷', '&deg;': '°'
+}
+
+export function escapeHtmlEntities(input: string): string {
+  return input.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch] as string))
+}
+
+export function unescapeHtmlEntities(input: string): string {
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&[a-zA-Z]+;/g, (entity) => NAMED_ENTITIES[entity] ?? entity)
+}
+
+// —— 邮箱整理（W3 email-normalizer）—— //
+
+export interface EmailNormalizeOptions {
+  toLowerCase: boolean
+  dedupe: boolean
+  sort: boolean
+}
+
+/** 每行邮箱规范化：去空白/引号、统一分隔符、可去重排序；返回有效与无效两组 */
+export function normalizeEmails(input: string, options: EmailNormalizeOptions): { emails: string[]; invalid: string[] } {
+  let lines = input
+    .split(/[\n,，;；]+/)
+    .map((l) => l.trim().replace(/^[\"'<[]|[\">'\]]+$/g, ''))
+    .filter(Boolean)
+  if (options.toLowerCase) lines = lines.map((l) => l.toLowerCase())
+  const valid: string[] = []
+  const invalid: string[] = []
+  const seen = new Set<string>()
+  for (const line of lines) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line)) {
+      if (options.dedupe) {
+        if (seen.has(line)) continue
+        seen.add(line)
+      }
+      valid.push(line)
+    } else {
+      invalid.push(line)
+    }
+  }
+  if (options.sort) valid.sort()
+  return { emails: valid, invalid }
+}
+
+// —— 数据脱敏（W3 data-masker，正则打码纯函数）—— //
+
+/** 手机号留前 3 后 4；身份证留前 3 后 4；邮箱 local 首字符+***；银行卡留后 4 */
+export function maskSensitiveText(input: string, options: { phone: boolean; idCard: boolean; email: boolean; bankCard: boolean }): string {
+  let text = input
+  if (options.bankCard) {
+    text = text.replace(/\b\d{12,19}\b/g, (card) => card.replace(/\d(?=\d{4})/g, '*'))
+  }
+  if (options.idCard) {
+    text = text.replace(/\b\d{17}[\dXx]\b/g, (id) => id.slice(0, 3) + '*'.repeat(11) + id.slice(-4))
+  }
+  if (options.phone) {
+    text = text.replace(/\b1[3-9]\d{9}\b/g, (phone) => phone.slice(0, 3) + '****' + phone.slice(-4))
+  }
+  if (options.email) {
+    text = text.replace(/\b([^\s@])[^@\s]*@([^\s@]+)/g, (_, first: string, domain: string) => `${first}***@${domain}`)
+  }
+  return text
+}
+
+// —— SafeLink 还原（W3 safelink-decoder）—— //
+
+/**
+ * 还原跳转链接中的真实 URL：解析 url= 查询参数（Outlook SafeLink 等），
+ * 支持多层 percent 编码；无 url= 参数时原样返回。
+ */
+export function decodeSafelink(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed) return ''
+  return trimmed
+    .split(/\s+/)
+    .map((link) => {
+      try {
+        const url = new URL(link)
+        const target = url.searchParams.get('url')
+        if (!target) return link
+        let decoded = target
+        for (let depth = 0; depth < 3; depth += 1) {
+          try {
+            const next = decodeURIComponent(decoded)
+            if (next === decoded) break
+            decoded = next
+          } catch {
+            break
+          }
+        }
+        return decoded
+      } catch {
+        return link
+      }
+    })
+    .join('\n')
+}
