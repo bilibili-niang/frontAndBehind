@@ -146,10 +146,6 @@
     min-width: 0;
   }
 
-  .share-home__view-switch {
-    margin-top: var(--ice-spacing-sm);
-  }
-
   .share-home__tag-bar {
     margin-top: var(--ice-spacing-sm);
   }
@@ -276,37 +272,5 @@
   }
 }
 
-/* ===== R3 作品聚合视图 ===== */
-.share-home__view-switch {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-}
 
-.share-home__view-btn {
-  padding: 6px 18px;
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  // 未选中与选中必须同构（胶囊），只切换填充；选中语言与 tag-chip 一致（主色实底白字）
-  background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
-  border: 1px solid transparent;
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    background-color 0.2s,
-    border-color 0.2s;
-
-  &:hover {
-    color: var(--color-text-base);
-    background: color-mix(in srgb, var(--color-text-base) 10%, transparent);
-  }
-
-  &.is-active {
-    color: #fff;
-    border-color: var(--ice-color-primary);
-    background: var(--ice-color-primary);
-  }
-}
 

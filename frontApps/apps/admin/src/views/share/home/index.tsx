@@ -1,8 +1,8 @@
 /**
- * Share Home - C 端首页（搜索 + 筛选 + 资源列表/作品聚合双视图）
+ * Share Home - C 端首页（搜索 + 筛选 + 作品聚合列表）
  *
- * 默认展示作品聚合视图（同 tmdbId 聚合为作品卡，复用 ResourceCard 卡片视觉），
- * 可切换回资源列表视图；筛选/排序/搜索按当前激活视图分发刷新
+ * 仅作品聚合视图（同 tmdbId 聚合为作品卡，WorkCardItem 卡片视觉）；
+ * 筛选/排序/搜索直接刷新作品列表
  */
 
 import {
@@ -13,33 +13,27 @@ import {
   ref,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
-import { Empty, Pagination, Spin, Select, Input, ResourceCard } from "@pkg/ui";
-import { useShareStore } from "@/store/share";
+import { Empty, Pagination, Spin } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
 import { getShareTagTypes, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
-import { useSeenResources } from "@/composables/useSeenResources";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
-// 从详情/作品页返回时恢复列表上下文（视图/页码/全部筛选/滚动位置）。
-// 仅在去往详情类页面时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
+// 从作品页返回时恢复列表上下文（页码/全部筛选/滚动位置）。
+// 仅在去往作品页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
 const LIST_SNAPSHOT_KEY = "share-home:list-snapshot";
 const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
 
 interface ListSnapshot {
-  viewMode: "list" | "work";
   page: number;
-  worksPage: number;
   keyword: string;
   platform: string;
   sort: string;
   genre: string;
   yearRange: string;
   tagIds: string[];
-  // 离开时列表请求的筛选指纹：返回时比对，防止 store 里的旧筛选数据被误复用
-  listFilterKey: string;
   scrollTop: number;
   savedAt: number;
 }
@@ -54,12 +48,7 @@ function readListSnapshot(): ListSnapshot | null {
     if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
     if (!Number.isInteger(snapshot.page) || snapshot.page < 1) return null;
     return {
-      viewMode: snapshot.viewMode === "list" ? "list" : "work",
       page: snapshot.page,
-      worksPage:
-        Number.isInteger(snapshot.worksPage) && snapshot.worksPage >= 1
-          ? snapshot.worksPage
-          : 1,
       keyword: asString(snapshot.keyword),
       platform: asString(snapshot.platform),
       sort: asString(snapshot.sort),
@@ -68,7 +57,6 @@ function readListSnapshot(): ListSnapshot | null {
       tagIds: Array.isArray(snapshot.tagIds)
         ? snapshot.tagIds.filter((id) => typeof id === "string")
         : [],
-      listFilterKey: asString(snapshot.listFilterKey),
       scrollTop: Number.isFinite(snapshot.scrollTop) ? snapshot.scrollTop : 0,
       savedAt: snapshot.savedAt,
     };
@@ -89,15 +77,11 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "ShareHome",
   setup() {
-    const store = useShareStore();
     const route = useRoute();
     const keyword = ref("");
     const selectedPlatform = ref("");
-    const displayPage = ref(1);
     // FR-4 排序（白名单校验在后端，非法值自动回落 createdAt）
     const selectedSort = ref("createdAt");
-    // FR-3b 已读标记（列表卡片透明度降权）
-    const { has: isSeen } = useSeenResources();
     // 标签筛选（多选 AND：资源需同时拥有全部选中标签）
     const selectedTagIds = ref<string[]>([]);
     const tagList = ref<ShareTagItem[]>([]);
@@ -128,7 +112,7 @@ export default defineComponent({
       const index = selectedTagIds.value.indexOf(tagId);
       if (index > -1) selectedTagIds.value.splice(index, 1);
       else selectedTagIds.value.push(tagId);
-      await refreshActiveView();
+      await loadWorks(1);
     };
 
     const SORT_OPTIONS = [
@@ -150,18 +134,17 @@ export default defineComponent({
       return { yearFrom: Number(from), yearTo: Number(to) };
     };
 
-    const handleGenreChange = async (genre: string) => {
-      selectedGenre.value = genre;
-      await refreshActiveView();
+    const scrollToTop = () => {
+      document.querySelector(".main-layout__page-only")?.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     };
 
-    const handleYearRangeChange = async (range: string) => {
-      selectedYearRange.value = range;
-      await refreshActiveView();
-    };
+    const getScrollContainer = () =>
+      document.querySelector<HTMLElement>(".main-layout__page-only");
 
-    // R3 作品视图（独立数据源，不进列表快照）；默认作品聚合，列表视图首次切换时才懒加载
-    const viewMode = ref<"list" | "work">("work");
+    // 作品聚合列表（唯一视图）
     const works = ref<WorkCard[]>([]);
     const worksTotal = ref(0);
     const worksPage = ref(1);
@@ -206,44 +189,7 @@ export default defineComponent({
       getScrollContainer()?.scrollTo({ top: restoreScrollTop });
     };
 
-    const switchView = async (mode: "list" | "work") => {
-      if (viewMode.value === mode) return;
-      viewMode.value = mode;
-      if (mode === "work") {
-        if (works.value.length === 0) await loadWorks(1);
-      } else {
-        await initListView();
-      }
-    };
-
-    // 按当前激活视图分发刷新（两视图筛选参数同源，后端各自落地）
-    const refreshActiveView = async () => {
-      if (viewMode.value === "work") await loadWorks(1);
-      else await loadData();
-    };
-
-    const scrollToTop = () => {
-      document.querySelector(".main-layout__page-only")?.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    };
-
-    const getScrollContainer = () =>
-      document.querySelector<HTMLElement>(".main-layout__page-only");
-
-    // 当前全部筛选的指纹：快照里存一份，返回时与 store 数据比对防误复用
-    const filterKey = () =>
-      JSON.stringify([
-        keyword.value,
-        selectedPlatform.value,
-        selectedSort.value,
-        selectedGenre.value,
-        selectedYearRange.value,
-        selectedTagIds.value,
-      ]);
-
-    // 快照筛选 → refs（含视图模式；页码/滚动由各视图自己的恢复链路处理）
+    // 快照筛选 → refs（页码/滚动由恢复链路处理）
     const applySnapshotFilters = (snapshot: ListSnapshot) => {
       keyword.value = snapshot.keyword;
       selectedPlatform.value = snapshot.platform;
@@ -251,21 +197,17 @@ export default defineComponent({
       selectedGenre.value = snapshot.genre;
       selectedYearRange.value = snapshot.yearRange;
       selectedTagIds.value = snapshot.tagIds;
-      viewMode.value = snapshot.viewMode;
     };
 
     const saveListSnapshot = () => {
       const snapshot: ListSnapshot = {
-        viewMode: viewMode.value,
-        page: displayPage.value,
-        worksPage: worksPage.value,
+        page: worksPage.value,
         keyword: keyword.value,
         platform: selectedPlatform.value,
         sort: selectedSort.value,
         genre: selectedGenre.value,
         yearRange: selectedYearRange.value,
         tagIds: [...selectedTagIds.value],
-        listFilterKey: filterKey(),
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
       };
@@ -276,83 +218,13 @@ export default defineComponent({
       sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
 
     onBeforeRouteLeave((to) => {
-      // 作品卡进 /share/work/:tmdbId（未匹配作品直接进 /share/detail/:id），两条路都要保留现场
-      if (
-        to.path.startsWith("/share/detail/") ||
-        to.path.startsWith("/share/work/")
-      ) {
+      // 作品卡进 /share/work/:tmdbId 保留现场；其他离开目标清除
+      if (to.path.startsWith("/share/work/")) {
         saveListSnapshot();
       } else {
         clearListSnapshot();
       }
     });
-
-    const loadPage = async (page: number, restoreScrollTop?: number) => {
-      await store.fetchList({
-        keyword: keyword.value || undefined,
-        platform: selectedPlatform.value || undefined,
-        sort: selectedSort.value || undefined,
-        tagIds: selectedTagIds.value.length ? selectedTagIds.value : undefined,
-        genre: selectedGenre.value || undefined,
-        ...yearRangeToParams(selectedYearRange.value),
-        current: page,
-        size: 30,
-      });
-      displayPage.value = store.current;
-      if (restoreScrollTop === undefined) {
-        scrollToTop();
-        return;
-      }
-      // 恢复型加载：数据收缩导致该页已不存在时，兜底回第一页
-      if (page > 1 && store.list.length === 0) {
-        await loadPage(1);
-        return;
-      }
-      await nextTick();
-      getScrollContainer()?.scrollTo({ top: restoreScrollTop });
-    };
-
-    const loadData = async () => {
-      await loadPage(1);
-    };
-
-    // 列表视图懒初始化（默认展示作品聚合，首次切到列表才恢复快照/发请求）
-    const listInitialized = ref(false);
-    // 首查完成标记：出结果前渲染骨架而不是「暂无资源」空态（同作品视图）
-    const listLoaded = ref(false);
-    const initListView = async () => {
-      if (listInitialized.value) {
-        listLoaded.value = true;
-        return;
-      }
-      listInitialized.value = true;
-      try {
-        const snapshot = readListSnapshot();
-        if (!snapshot) {
-          await loadPage(1);
-          return;
-        }
-        applySnapshotFilters(snapshot);
-        // FR-3a 返回不刷新：store 数据仍在（路由切换不销毁）且页码与筛选指纹一致 → 直接复用，
-        // 不发请求（Network 无 /share/list）；store 为空（刷新/新标签）或页码/筛选错位 → 回退 fetch
-        const storeMatches =
-          store.list.length > 0 &&
-          store.current === snapshot.page &&
-          filterKey() === snapshot.listFilterKey;
-        if (storeMatches) {
-          // 复用 store 数据时页码指示也要回到快照页（displayPage 是新组件实例的 ref，默认 1）
-          displayPage.value = snapshot.page;
-          clearListSnapshot();
-          await nextTick();
-          getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
-          return;
-        }
-        clearListSnapshot();
-        await loadPage(snapshot.page, snapshot.scrollTop);
-      } finally {
-        listLoaded.value = true;
-      }
-    };
 
     onMounted(async () => {
       // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
@@ -366,30 +238,24 @@ export default defineComponent({
         await loadWorks(1);
         return;
       }
-      // 详情/作品页返回：恢复快照筛选与视图模式，再按视图走各自的数据+滚动恢复
+      // 作品页返回：恢复快照筛选、页码与滚动位置
       const snapshot = readListSnapshot();
-      if (snapshot) applySnapshotFilters(snapshot);
-      if (viewMode.value === "list") {
-        // 列表视图：页码/滚动/防陈旧校验在 initListView 内消费快照
-        await initListView();
-        return;
-      }
       if (snapshot) {
-        // 作品视图：按快照页码与滚动位置恢复；快照到此消费完毕
+        applySnapshotFilters(snapshot);
         clearListSnapshot();
-        await loadWorks(snapshot.worksPage, snapshot.scrollTop);
+        await loadWorks(snapshot.page, snapshot.scrollTop);
         return;
       }
       await loadWorks(1);
     });
 
     const handleSearch = async () => {
-      await refreshActiveView();
+      await loadWorks(1);
     };
 
     const handlePlatformChange = async (platform: string) => {
       selectedPlatform.value = platform;
-      await refreshActiveView();
+      await loadWorks(1);
     };
 
     // FR-4 排序切换：回第一页重拉，排序状态随快照保存（返回时保持用户选的排序）
@@ -397,16 +263,20 @@ export default defineComponent({
     // 这里不能再做 sort === selectedSort 同值守卫（会吞掉真实切换），同值点击由 rc-select 不派发 change 保证
     const handleSortChange = async (sort: string) => {
       selectedSort.value = sort;
-      await refreshActiveView();
+      await loadWorks(1);
     };
 
-    // 分页统一走 @pkg/ui 的 Pagination（fork ant-design-vue 封装）：
-    // 资源列表标准模式（页码折叠 + 快速跳页），作品聚合 simple 模式
-    const handlePageChange = (page: number) => {
-      if (store.loading || page === displayPage.value) return;
-      void loadPage(page);
+    const handleGenreChange = async (genre: string) => {
+      selectedGenre.value = genre;
+      await loadWorks(1);
     };
 
+    const handleYearRangeChange = async (range: string) => {
+      selectedYearRange.value = range;
+      await loadWorks(1);
+    };
+
+    // 分页统一走 @pkg/ui 的 Pagination（fork ant-design-vue 封装），作品聚合 simple 模式
     const handleWorksPageChange = (page: number) => {
       if (worksLoading.value || page === worksPage.value) return;
       void loadWorks(page);
@@ -467,23 +337,6 @@ export default defineComponent({
               搜索
             </button>
           </div>
-          {/* R3 视图切换：列表 / 作品聚合 */}
-          <div class="share-home__view-switch" role="tablist">
-            <button
-              type="button"
-              class={["share-home__view-btn", { "is-active": viewMode.value === "list" }]}
-              onClick={() => switchView("list")}
-            >
-              资源列表
-            </button>
-            <button
-              type="button"
-              class={["share-home__view-btn", { "is-active": viewMode.value === "work" }]}
-              onClick={() => switchView("work")}
-            >
-              按作品聚合
-            </button>
-          </div>
           {tagList.value.length > 0 && (
             <div class="share-home__tag-bar">
               {tagList.value.map((tag) => (
@@ -503,70 +356,34 @@ export default defineComponent({
           )}
         </section>
 
-        {viewMode.value === "work" ? (
-          /* R3 作品聚合视图：与资源列表同款卡片网格，点卡片进入作品详情页 */
-          <Spin spinning={worksLoading.value}>
-            {!worksLoaded.value ? (
-              <div class="share-home__grid" aria-busy="true">
-                {renderSkeletons()}
-              </div>
-            ) : works.value.length === 0 ? (
-              <Empty description="暂无作品" />
-            ) : (
-              <>
-                <div class="share-home__grid">
-                  {works.value.map((work) => (
-                    <WorkCardItem key={work.id} work={work} />
-                  ))}
-                </div>
-                {worksTotal.value > 20 && (
-                  <Pagination
-                    class="share-home__pagination"
-                    simple
-                    current={worksPage.value}
-                    pageSize={20}
-                    total={worksTotal.value}
-                    onChange={handleWorksPageChange}
-                  />
-                )}
-              </>
-            )}
-          </Spin>
-        ) : (
-        <Spin spinning={store.loading}>
-          {!listLoaded.value ? (
+        {/* 作品聚合视图（唯一列表）：点卡片进入作品详情页 */}
+        <Spin spinning={worksLoading.value}>
+          {!worksLoaded.value ? (
             <div class="share-home__grid" aria-busy="true">
               {renderSkeletons()}
             </div>
-          ) : store.list.length === 0 ? (
-            <Empty description="暂无资源" />
+          ) : works.value.length === 0 ? (
+            <Empty description="暂无作品" />
           ) : (
             <>
               <div class="share-home__grid">
-                {store.list.map((item) => (
-                  <ResourceCard
-                    key={item.id}
-                    item={item}
-                    to={`/share/detail/${item.id}`}
-                    seen={isSeen(item.id)}
-                  />
+                {works.value.map((work) => (
+                  <WorkCardItem key={work.id} work={work} />
                 ))}
               </div>
-              {store.total > store.size && (
+              {worksTotal.value > 20 && (
                 <Pagination
                   class="share-home__pagination"
-                  current={displayPage.value}
-                  pageSize={store.size}
-                  total={store.total}
-                  showSizeChanger={false}
-                  showQuickJumper
-                  onChange={handlePageChange}
+                  simple
+                  current={worksPage.value}
+                  pageSize={20}
+                  total={worksTotal.value}
+                  onChange={handleWorksPageChange}
                 />
               )}
             </>
           )}
         </Spin>
-        )}
       </div>
     );
   },
