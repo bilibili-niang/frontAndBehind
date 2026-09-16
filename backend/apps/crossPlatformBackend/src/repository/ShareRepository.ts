@@ -175,6 +175,74 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
+   * 作品聚合行（三级模型口径，5.6 读迁移）：share LEFT JOIN map/film 一把出。
+   * 归属键 = 资源映射影片的 tmdbId（与 legacy「主绑定 ∪ works 清单」等价——影片行即由其拆解而来，
+   * 见 FilmService.attachShareFilms）。作品维度筛选（keyword 原名/genre/year）不下推 SQL——
+   * 多作品合集资源会被任一影片的 EXISTS 拉进不相干分组，必须在 Service 层分组后按组自身影片判定。
+   * 平行行（一资源多影片）由 Service 层按资源聚合后分组。
+   */
+  async findWorkGroupRowsViaMap(
+    filters: { keyword?: string; platform?: string; ids?: string[] },
+    order: 'hot' | 'createdAt' = 'hot'
+  ) {
+    const replacements: Record<string, unknown> = {}
+    const conds: string[] = [
+      's.deletedAt IS NULL',
+      "s.sourceType = 'crawl'",
+      's.status = 0',
+      // HAS_TREE 双判：SQL NULL 与 JSON null 都算无树（与 buildPublicScopeWhere 语义一致）
+      "JSON_TYPE(JSON_EXTRACT(s.fileTree, '$.tree')) IS NOT NULL",
+      "JSON_TYPE(JSON_EXTRACT(s.fileTree, '$.tree')) <> 'NULL'"
+    ]
+    if (filters.platform) {
+      conds.push('s.platform = :platform')
+      replacements.platform = filters.platform
+    }
+    if (filters.ids && filters.ids.length > 0) {
+      conds.push('s.id IN (:ids)')
+      replacements.ids = filters.ids
+    }
+    const orderBy = order === 'createdAt' ? 's.createdAt DESC, s.id ASC' : 's.viewCount DESC, s.id ASC'
+    // 影片行确定性 tie-break：多作品资源的组插入顺序稳定（不依赖存储返回顺序）
+    const sql = `
+      SELECT s.id, s.title, s.platform, s.extractCode, s.linkStatus, s.linkCheckedAt, s.viewCount, s.createdAt,
+        JSON_EXTRACT(s.fileTree, '$.fileCount') AS fileCountPath,
+        f.id AS filmId, f.tmdbId AS filmTmdbId, f.seasonNumber AS filmSeason,
+        f.title AS filmTitle, f.originalTitle AS filmOriginalTitle, f.genres AS filmGenres,
+        f.posterPath AS filmPoster, f.year AS filmYear, f.voteAverage AS filmVote
+      FROM share s
+      LEFT JOIN share_film_map m ON m.shareId = s.id
+      LEFT JOIN share_film f ON f.id = m.filmId AND f.deletedAt IS NULL
+      WHERE ${conds.join(' AND ')}
+      ORDER BY ${orderBy}, f.seasonNumber ASC, f.tmdbId ASC`
+    const [rows] = await (this.model.sequelize as any).query(sql, { replacements, raw: true })
+    return rows as Array<Record<string, any>>
+  }
+
+  /** 作品头元数据（三级模型口径）：该 tmdbId 的影片行（含季 0 整剧行），季升序 */
+  async findWorkFilms(tmdbId: number) {
+    const [rows] = await (this.model.sequelize as any).query(
+      `SELECT tmdbId, seasonNumber, title, posterPath, year, voteAverage
+       FROM share_film WHERE tmdbId = :tmdbId AND deletedAt IS NULL ORDER BY seasonNumber ASC`,
+      { replacements: { tmdbId }, raw: true }
+    )
+    return rows as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
+  }
+
+  /** 作品季覆盖（三级模型口径）：一批资源对该 tmdbId 的逐资源季覆盖（film.seasonNumber，≥1 才算季） */
+  async findWorkSeasonCoverage(tmdbId: number, shareIds: string[]) {
+    if (shareIds.length === 0) return [] as Array<{ shareId: string; seasonNumber: number }>
+    const [rows] = await (this.model.sequelize as any).query(
+      `SELECT m.shareId, f.seasonNumber
+       FROM share_film_map m
+       JOIN share_film f ON f.id = m.filmId AND f.deletedAt IS NULL
+       WHERE f.tmdbId = :tmdbId AND m.shareId IN (:shareIds)`,
+      { replacements: { tmdbId, shareIds }, raw: true }
+    )
+    return rows as Array<{ shareId: string; seasonNumber: number }>
+  }
+
+  /**
    * 作品版本行（workVersions 专用）：归属下推 SQL——
    * tmdbMeta 主绑定命中 OR works 清单 JSON_CONTAINS 命中，只传输成员行的 works 投影。
    * @param tmdbId 已由 Service 层校验为正整数
@@ -212,7 +280,7 @@ export default class ShareRepository extends BaseRepository<Share> {
         id: { [Op.in]: shareIds }
       },
       order: [['viewCount', 'DESC'], ['id', 'ASC']],
-      attributes: this.workVersionProjection()
+      attributes: this.workVersionProjectionViaMap()
     } as any)
   }
 
@@ -225,6 +293,16 @@ export default class ShareRepository extends BaseRepository<Share> {
         this.tmdbMetaCardProjection()
       ],
       exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch']
+    }
+  }
+
+  /** workVersions 投影（三级模型口径）：头元数据/季覆盖来自 film 行，不再携带两个 JSON 投影 */
+  private workVersionProjectionViaMap() {
+    return {
+      include: [
+        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath']
+      ],
+      exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch', 'tmdbMeta', 'aiReviewResult']
     }
   }
 
