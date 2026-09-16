@@ -45,7 +45,8 @@ export default defineComponent({
 
     // ---- 当前绑定状态 ----
     const currentBind = computed(() => props.share.tmdbMeta)
-    const isManualMatch = computed(() => props.share.tmdbMeta?.manualMatched)
+    // 手动匹配标记以列为准（tmdbMeta.manualMatched 已停写，2026-09-16 统一）
+    const isManualMatch = computed(() => props.share.manualMatch)
     const currentSourceLabel = computed(() => TMDB_SOURCE_LABEL[props.share.tmdbMeta?.source ?? 'tmdb'] ?? 'TMDB')
 
     // ---- 搜索模式：全平台并行搜索 ----

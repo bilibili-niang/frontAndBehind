@@ -103,15 +103,22 @@ export default class FilmService {
 
   // ==================== P2 读路径（系列页/归属查询；灰度期与 JSON 口径并存）====================
 
-  /** 系列列表（作品卡：影片数/版本数汇总，上架系列） */
-  async listSeries(params: { current: number; size: number; keyword?: string }): Promise<{
+  /**
+   * 系列列表（作品卡：影片数/版本数汇总）。
+   * 默认只回上架系列（公开口径）；管理端传 includeOfflined 放开——
+   * 否则已下架系列在管理端也不可见、无法从界面恢复（2026-09-17 修复）。
+   */
+  async listSeries(params: { current: number; size: number; keyword?: string; includeOfflined?: boolean }): Promise<{
     records: Array<Record<string, unknown>>
     total: number
     current: number
     size: number
     pages: number
   }> {
-    const where: Record<string, unknown> = { status: 0 }
+    const where: Record<string, unknown> = {}
+    if (!params.includeOfflined) {
+      where.status = 0
+    }
     if (params.keyword) {
       where.name = { [Op.like]: `%${params.keyword}%` }
     }
@@ -145,6 +152,7 @@ export default class FilmService {
           collectionId: r.collectionId,
           collectionName: r.collectionName,
           source: r.source,
+          status: r.status,
           filmCount: s?.filmCount ?? 0,
           versionCount: s?.versionCount ?? 0
         }
@@ -156,10 +164,10 @@ export default class FilmService {
     }
   }
 
-  /** 系列详情：影片清单（season 维度折叠展示：同 tmdbId 的季行归并为一个影片卡） */
+  /** 系列详情：影片清单（season 维度折叠展示：同 tmdbId 的季行归并为一个影片卡）；公开口径下架系列不可见 */
   async getSeriesDetail(seriesId: string): Promise<Record<string, unknown> | null> {
     const series = await ShareSeries.findByPk(seriesId)
-    if (!series) return null
+    if (!series || series.status !== 0) return null
     const filmRows = await ShareFilm.findAll({
       where: { seriesId },
       attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage', 'onlineVersionCount'],
@@ -237,6 +245,18 @@ export default class FilmService {
       if (!series) throw new BusinessError('系列不存在', 404)
     }
     await film.update({ seriesId })
+  }
+
+  /**
+   * 后台设置系列运营状态（2026-09-17）：0=上架 / 1=已下架。
+   * 此前 status 无任何写路径——下架系列在公开/管理端列表同时消失且无法恢复；
+   * 管理端列表经 includeOfflined 放开后，由本方法承担下架/恢复的唯一入口。
+   */
+  async setSeriesStatus(id: string, status: number): Promise<void> {
+    if (status !== 0 && status !== 1) throw new BusinessError('status 仅允许 0（上架）/ 1（下架）', 400)
+    const series = await ShareSeries.findByPk(id, { paranoid: false })
+    if (!series) throw new BusinessError('系列不存在', 404)
+    await (series as any).update({ status })
   }
 
   /** 合并系列：将 src 一并入 dst，src 软删（PARANOID）

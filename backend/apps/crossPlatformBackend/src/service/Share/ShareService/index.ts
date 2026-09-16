@@ -181,7 +181,7 @@ export default class ShareService {
 
   /**
    * R3 作品聚合列表（公开）：按作品归属分组取代表行（活链 > 高浏览 > 稳定 id）。
-   * 读口径（5.6 迁移，2026-09-16）：默认三级模型（share_film_map + share_film），
+   * 读口径（5.6 迁移，2026-09-17）：默认三级模型（share_film_map + share_film），
    * env THREE_MODEL_READ=legacy 逃生回旧 JSON 口径（tmdbMeta ∪ aiReviewResult.works）。
    * 部署顺序⚠️：远程库三表为空，须先同步 DDL + 影子迁移再部署本口径，否则作品页为空。
    */
@@ -479,7 +479,7 @@ export default class ShareService {
 
   /**
    * R3 作品版本列表（公开）：同一作品的全部资源，活链优先。
-   * 读口径（5.6 迁移，2026-09-16）：默认三级模型（归属与头元数据/季覆盖全走 film/map），
+   * 读口径（5.6 迁移，2026-09-17）：默认三级模型（归属与头元数据/季覆盖全走 film/map），
    * env THREE_MODEL_READ=legacy 逃生回 JSON 口径。一个资源含该作品多季时整体入列。
    */
   async workVersions(tmdbId: string) {
@@ -602,7 +602,8 @@ export default class ShareService {
         createdAt: r.createdAt,
         year: r.tmdbMeta?.year ?? null,
         posterPath: r.tmdbMeta?.posterPath ?? null,
-        rating: r.tmdbMeta?.rating ?? null
+        // TMDB 评分存于 voteAverage（与 pluckWorkCard 同源修正；rating 字段不存在恒 null）
+        rating: numOrNull(r.tmdbMeta?.voteAverage)
       }
     })
   }
