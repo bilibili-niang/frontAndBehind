@@ -89,7 +89,7 @@ collection.parts 才是"季"的真正来源——汇齐后同 collection 的多�
 | **5.7** 写入路径迁移：FilmService.attachShareFilms 与富化器双写 film 后停写 share.tmdbMeta | 半天 | 中 | 5.3 |
 | **5.8** 观察期 + 1~2 周后 DROP COLUMN tmdbMeta / fileTree | 30 分钟 | 高（不可逆） | 5.6 + 5.7 |
 
-> ⚠️ **5.8 已于 2026-09-16 拍板修订**：fileTree 移出 DROP 清单、tmdbMeta 整列不再退役（职责收窄），
+> ⚠️ **5.8 已于 2026-09-17 拍板修订**：fileTree 移出 DROP 清单、tmdbMeta 整列不再退役（职责收窄），
 > 详见 §10 执行记录。
 
 当前在做的是 **5.1**（准备回滚），后续按你拍板的优先级推进。
@@ -138,12 +138,12 @@ collection.parts 才是"季"的真正来源——汇齐后同 collection 的多�
 ## 9. 完结定义
 
 ~~当 5.8 完成（远程库 + 本地库的 share.tmdbMeta / share.fileTree 都 DROP，且所有 reader 切到 film 表），本任务结题。~~
-**已修订（2026-09-16 拍板，见 §10）**：完结定义改为「作品视角读路径全量切三级表 + parity 验收通过」，
+**已修订（2026-09-17 拍板，见 §10）**：完结定义改为「作品视角读路径全量切三级表 + parity 验收通过」，
 tmdbMeta / fileTree 均保留（职责收窄，不再退役）。
 
 ---
 
-## 10. 2026-09-16 拍板执行记录（冗余字段审查后定稿）
+## 10. 2026-09-17 拍板执行记录（冗余字段审查后定稿）
 
 > 触发：用户要求审查本次长任务涉及数据表的冗余字段。授权「从长远和工程化角度决定，不要怕麻烦」。
 > 审计脚本：`.temp/three-model-migrate/audit-columns.js`（列盘点 + 数据分布）、`parity-works.js`（读迁移双跑验收）。
@@ -175,3 +175,35 @@ tmdbMeta / fileTree 均保留（职责收窄，不再退役）。
 
 原「停写 share.tmdbMeta」不再执行：管线以 tmdbMeta 为资源级工作集（去重键/审查基线/富化产物），
 停写即断管线。tmdbMeta 与三级表的职责边界以此为准：**资源级真相在 tmdbMeta，作品级真相在三级表**。
+
+---
+
+## 11. 2026-09-17 前后端字段对齐审查 + 系列状态管理补全
+
+### 11.1 字段对齐审查结论（删/改/增三类）
+
+- **已删字段**：`tmdbCollectionIds` 全仓零残留；`tmdbMeta.manualMatched` 唯一漏网读者
+  `TmdbManualMatchModal` 已补修（改读 `share.manualMatch` 列）。
+- **结构变更**：WorkCard / WorkVersion / WorkVersions 与 map 口径响应逐字段吻合（WorkCard 类型补声明
+  后端已返回的 `coveredSeasons`）；系列 6 接口 zod 入参与前端类型逐字段一致。
+- **新增字段**：`collectionId/collectionName`（series/film）管理端与 C 端消费端全部就位；
+  mini-app 无 share 类型依赖不受影响。
+- **存量同源 bug 顺带修复**：`rank()` 榜单读 `tmdbMeta?.rating`（字段不存在恒 null，2026-09-15 修
+  作品卡时漏了榜单），改 `numOrNull(voteAverage)`，实测恢复返回评分。
+
+### 11.2 系列状态管理补全（本次修复）
+
+**问题**：`series.status`（0=上架/1=下架）此前无任何写路径，且 `listSeries` 对公开/管理端共用
+`where status=0`——系列一旦下架（只能直改库）在两端同时消失，管理端无法恢复。
+
+**修复**：
+1. `FilmService.listSeries` 增加 `includeOfflined` 参数；管理端列表放开，公开口径维持仅上架。
+2. 新增 `POST /api/admin/share/series/:id/status`（body: `{ status: 0|1 }`）——系列状态唯一写入口。
+3. `getSeriesDetail`（公开）对下架系列返回 null（详情页 404），防绕过列表直链访问。
+4. 管理端系列页：新增「状态」列（上架/已下架 Tag）+ 每行「上架/下架」操作按钮；
+   `SeriesCard` 类型补 `status` 字段。
+
+### 11.3 备注
+
+- §10 执行与 §11 审查实际跨 2026-09-16 深夜至 09-17，统一以 09-17 为定稿日期。
+- 遗留：远程库 P4 DDL + 影子迁移 + 部署（须先于读口径代码上线）；works JSON 瘦身（P5 管线重构议题）。
