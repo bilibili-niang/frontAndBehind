@@ -579,6 +579,8 @@ export interface WorkCard {
   rating: number | null;
   fileCount: number | null;
   versionCount: number;
+  /** 全组资源对该作品的季覆盖（多季合集：[1,2,3,4,5]；空=整部/非剧集） */
+  coveredSeasons: number[];
 }
 
 export interface WorkListParams extends Partial<RequestPagination> {
@@ -668,6 +670,10 @@ export const adminAssignFilmToSeries = (
 export const adminMergeSeries = (srcId: string, dstId: string): ResponseBody<null> =>
   reqResolve(request.post(`/api/admin/share/series/${srcId}/merge-into/${dstId}`, {}));
 
+/** 系列上架/下架（status: 0=上架 / 1=下架） */
+export const adminSetSeriesStatus = (seriesId: string, status: number): ResponseBody<{ id: string; status: number }> =>
+  reqResolve(request.post(`/api/admin/share/series/${seriesId}/status`, { status }));
+
 // ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
 
 /** 系列列表行（作品卡） */
@@ -679,6 +685,8 @@ export interface SeriesCard {
   collectionId: number | null;
   collectionName: string | null;
   source: string;
+  /** 0=上架 / 1=已下架（管理端含下架行，公开口径仅上架） */
+  status: number;
   filmCount: number;
   versionCount: number;
 }
