@@ -26,7 +26,6 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '定时任务',
-  icon: 'Clock',
   order: 3,
   requiresAuth: true,
   role: 'admin'

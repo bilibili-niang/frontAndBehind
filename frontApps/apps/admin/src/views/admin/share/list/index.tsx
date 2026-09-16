@@ -74,7 +74,6 @@ const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
 
 export const routeMeta: RouteMeta = {
   title: '分享管理',
-  icon: 'List',
   order: 1,
   requiresAuth: true,
   role: 'admin'
