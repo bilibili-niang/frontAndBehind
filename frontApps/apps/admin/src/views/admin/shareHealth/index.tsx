@@ -23,7 +23,6 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '资源健康度',
-  icon: 'trend-two',
   order: 4,
   requiresAuth: true,
   role: 'admin'

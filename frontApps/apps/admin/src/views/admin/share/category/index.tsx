@@ -26,7 +26,6 @@ interface CategoryRecord {
 
 export const routeMeta: RouteMeta = {
   title: '分类管理',
-  icon: 'Appstore',
   order: 2,
   requiresAuth: true,
   role: 'admin'

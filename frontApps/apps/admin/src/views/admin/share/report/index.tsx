@@ -18,7 +18,6 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '侵权投诉',
-  icon: 'WarningOutlined',
   order: 5,
   requiresAuth: true,
   role: 'admin'
