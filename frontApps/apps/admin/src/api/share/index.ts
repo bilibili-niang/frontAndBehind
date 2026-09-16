@@ -657,7 +657,7 @@ export const adminCreateSeries = (params: {
   overview?: string;
   poster?: string;
   backdrop?: string;
-  tmdbCollectionIds?: number[];
+  collectionId?: number | null;
 }): ResponseBody<{ created: boolean; series: { id: string; name: string } }> =>
   reqResolve(request.post(`/api/admin/share/series/create`, params));
 
@@ -678,7 +678,8 @@ export interface SeriesCard {
   name: string;
   poster: string | null;
   backdrop: string | null;
-  tmdbCollectionIds: number[];
+  collectionId: number | null;
+  collectionName: string | null;
   source: string;
   filmCount: number;
   versionCount: number;
@@ -691,7 +692,8 @@ export interface SeriesDetail {
   overview: string | null;
   poster: string | null;
   backdrop: string | null;
-  tmdbCollectionIds: number[];
+  collectionId: number | null;
+  collectionName: string | null;
   source: string;
   films: Array<{
     id: string;

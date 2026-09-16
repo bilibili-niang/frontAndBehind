@@ -66,6 +66,8 @@ async function findOrCreateFilm(item: {
   overview?: string | null
   voteAverage?: number | null
   genres?: string[] | null
+  collectionId?: number | null
+  collectionName?: string | null
   source?: string
 }): Promise<string> {
   const existing = await ShareFilm.findOne({
@@ -81,6 +83,10 @@ async function findOrCreateFilm(item: {
     if (existing.voteAverage === null && item.voteAverage != null) fills.voteAverage = item.voteAverage
     if (existing.overview === null && item.overview) fills.overview = item.overview
     if ((existing.genres === null || (existing.genres ?? []).length === 0) && item.genres?.length) fills.genres = item.genres
+    if (existing.collectionId === null && item.collectionId != null) {
+      fills.collectionId = item.collectionId
+      fills.collectionName = item.collectionName ?? null
+    }
     if (Object.keys(fills).length) await existing.update(fills)
     if (existing.deletedAt !== null) await existing.restore()
     return existing.id
@@ -136,7 +142,8 @@ export default class FilmService {
           name: r.name,
           poster: r.poster,
           backdrop: r.backdrop,
-          tmdbCollectionIds: r.tmdbCollectionIds ?? [],
+          collectionId: r.collectionId,
+          collectionName: r.collectionName,
           source: r.source,
           filmCount: s?.filmCount ?? 0,
           versionCount: s?.versionCount ?? 0
@@ -177,7 +184,8 @@ export default class FilmService {
       overview: series.overview,
       poster: series.poster,
       backdrop: series.backdrop,
-      tmdbCollectionIds: series.tmdbCollectionIds ?? [],
+      collectionId: series.collectionId,
+      collectionName: series.collectionName,
       source: series.source,
       films: [...grouped.values()]
     }
@@ -195,15 +203,15 @@ export default class FilmService {
 
   /**
    * 新建系列（管理员手工建 / 自动归组任务也走此入口；幂等按 name 查重复用）。
-   * tmdbCollectionIds 可空：人工创建时仅给 name，标记 source='manual' 由管理员后续挂合集或挂影片。
+   * collectionId 可空：人工创建时仅给 name，标记 source='manual' 由管理员后续挂合集或挂影片。
    */
   async createSeries(input: {
     name: string
     overview?: string | null
     poster?: string | null
     backdrop?: string | null
-    tmdbCollectionIds?: number[]
-  }): Promise<{ created: boolean; series: SeriesLike }> {
+    collectionId?: number | null
+  }): Promise<{ created: boolean; series: { id: string; name: string } }> {
     const name = String(input.name || '').trim()
     if (!name) throw new BusinessError('系列名不能为空', 400)
     const existing = await ShareSeries.findOne({ where: { name } })
@@ -213,7 +221,7 @@ export default class FilmService {
       overview: input.overview ?? null,
       poster: input.poster ?? null,
       backdrop: input.backdrop ?? null,
-      tmdbCollectionIds: input.tmdbCollectionIds ?? [],
+      collectionId: input.collectionId ?? null,
       source: 'manual',
       status: 0
     } as any)
@@ -233,7 +241,7 @@ export default class FilmService {
 
   /** 合并系列：将 src 一并入 dst，src 软删（PARANOID）
    *  - 所有 src 下影片 seriesId 改为 dst
-   *  - dst.tmdbCollectionIds 合并去重
+   *  - dst.collectionId 缺失时继承 src 的（单值 1:1 语义，不做数组合并）
    *  - dst.name 取目标（不重命名）
    */
   async mergeSeries(srcId: string, dstId: string): Promise<void> {
@@ -243,9 +251,12 @@ export default class FilmService {
     if (!src || !dst) throw new BusinessError('系列不存在', 404)
     // 影片迁移
     await ShareFilm.update({ seriesId: dstId }, { where: { seriesId: srcId } })
-    // 合集 id 合并去重
-    const ids = new Set<number>([...(dst.tmdbCollectionIds ?? []), ...(src.tmdbCollectionIds ?? [])])
-    await dst.update({ tmdbCollectionIds: [...ids], source: 'manual' /* 合并后视为人工 */ })
+    // 合集 id：dst 缺失才继承 src（单值语义）；合并后视为人工
+    await dst.update({
+      collectionId: dst.collectionId ?? src.collectionId,
+      collectionName: dst.collectionName ?? src.collectionName,
+      source: 'manual'
+    })
     // 软删源
     await src.destroy()
   }
@@ -274,6 +285,8 @@ export default class FilmService {
           overview: meta.overview ?? null,
           voteAverage: meta.voteAverage ?? null,
           genres: meta.genres ?? null,
+          collectionId: meta.collectionId ?? null,
+          collectionName: meta.collectionName ?? null,
           source: meta.source || 'tmdb'
         })
         edges.set(filmId, { filmId, isPrimary: true, evidence: null })
@@ -344,16 +357,17 @@ export default class FilmService {
   }
 
   /**
-   * 系列归组（D6：TMDB 合集 1:1 自动建）。
-   * 对未归组的 movie 影片逐个拉详情：belongs_to_collection 有值 → find-or-create series
-   * （按 tmdbCollectionIds 包含匹配）→ 挂 film.seriesId。
-   * 人工系列（source=manual 的 series）不会被覆盖：film.seriesId 已有值即跳过。
+   * 系列归组（D6 修订：TMDB collection 1:1 建系列）。
+   * 对未归组的 TMDB 影片（movie 主行 + tv 整剧行）逐个拉详情：belongs_to_collection 有值 →
+   * 按 collectionId 单值 find-or-create series（1:1，一个合集一个系列）→ 挂 film.seriesId，
+   * 并把 collectionId/collectionName 回填到该 (tmdbId, mediaType) 的所有行（季行继承整剧行）。
+   * 人工系列（source=manual）不被覆盖：film.seriesId 已有值即跳过。
    * @param limit 单次处理上限（默认 50，TMDB 限流友好）
    */
   async syncSeriesFromCollections(limit = 50): Promise<{ scanned: number; grouped: number; seriesCreated: number; noCollection: number; failed: number }> {
     const result = { scanned: 0, grouped: 0, seriesCreated: 0, noCollection: 0, failed: 0 }
     const films = await ShareFilm.findAll({
-      where: { seriesId: null, tmdbId: { [Op.gt]: 0 }, mediaType: 'movie' },
+      where: { seriesId: null, tmdbId: { [Op.gt]: 0 }, seasonNumber: 0 },
       limit,
       order: [['onlineVersionCount', 'DESC']] // 高价值影片优先归组
     })
@@ -361,7 +375,8 @@ export default class FilmService {
     for (const film of films) {
       result.scanned += 1
       try {
-        const detail = await tmdbMetaService.tmdbGet(`/3/movie/${film.tmdbId}`, { language: 'zh-CN' }) as {
+        const isTv = film.mediaType === 'tv'
+        const detail = await tmdbMetaService.tmdbGet(`/3/${isTv ? 'tv' : 'movie'}/${film.tmdbId}`, { language: 'zh-CN' }) as {
           belongs_to_collection?: { id: number; name: string; poster_path?: string | null; backdrop_path?: string | null; overview?: string } | null
         }
         const collection = detail.belongs_to_collection
@@ -369,22 +384,27 @@ export default class FilmService {
           result.noCollection += 1
           continue
         }
-        // find-or-create series：已有系列包含该合集 id 则复用（系列表量级小，内存过滤足够）
-        const allSeries = await ShareSeries.findAll({ paranoid: true })
-        let series = allSeries.find((s) => (s.tmdbCollectionIds ?? []).includes(collection.id)) ?? null
+        // 1:1：同 collectionId 直接复用既有系列（唯一索引查询，量级小）
+        let series = await ShareSeries.findOne({ where: { collectionId: collection.id }, paranoid: true })
         if (!series) {
           series = await ShareSeries.create({
             name: collection.name.replace(/\s*合集\s*$/, '') || collection.name,
             overview: (detail as { overview?: string }).overview ?? null,
             poster: collection.poster_path ?? null,
             backdrop: collection.backdrop_path ?? null,
-            tmdbCollectionIds: [collection.id],
+            collectionId: collection.id,
+            collectionName: collection.name ?? null,
             source: 'tmdb',
             status: 0
           } as any)
           result.seriesCreated += 1
         }
         await film.update({ seriesId: series.id })
+        // 同 (tmdbId, mediaType) 扩展：所有行（含季行）继承 collectionId/collectionName
+        await ShareFilm.update(
+          { collectionId: collection.id, collectionName: collection.name ?? null },
+          { where: { tmdbId: film.tmdbId, mediaType: film.mediaType, collectionId: null } }
+        )
         result.grouped += 1
       } catch (e) {
         result.failed += 1
@@ -408,6 +428,10 @@ export default class FilmService {
       try {
         const detail = await tmdbMetaService.tmdbGet(`/3/${mediaType}/${tid}`, { language: 'zh-CN' }) as Record<string, any>
         const releaseDate = detail.release_date || detail.first_air_date || null
+        // P4：belongs_to_collection movie+tv 都会返回，落 collectionId/collectionName（季行继承）
+        const collection = detail.belongs_to_collection as { id: number; name: string } | null | undefined
+        const collectionId = collection?.id ?? null
+        const collectionName = collection?.name ?? null
         for (const film of films) {
           await film.update({
             title: detail.title || detail.name || film.title,
@@ -418,7 +442,9 @@ export default class FilmService {
             backdropPath: detail.backdrop_path ?? film.backdropPath,
             overview: detail.overview || film.overview,
             voteAverage: detail.vote_average ?? film.voteAverage,
-            genres: Array.isArray(detail.genres) ? detail.genres.map((g: { name: string }) => g.name) : film.genres
+            genres: Array.isArray(detail.genres) ? detail.genres.map((g: { name: string }) => g.name) : film.genres,
+            collectionId: collectionId ?? film.collectionId,
+            collectionName: collectionName ?? film.collectionName
           })
         }
         result.refreshed += 1

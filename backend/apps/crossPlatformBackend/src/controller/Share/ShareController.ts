@@ -862,7 +862,7 @@ class ShareController {
     overview: z.string().max(2000).optional(),
     poster: z.string().max(500).optional(),
     backdrop: z.string().max(500).optional(),
-    tmdbCollectionIds: z.array(z.number().int()).optional()
+    collectionId: z.number().int().optional().nullable()
   }))
   @responses(commonResponse({ data: z.object({ created: z.boolean(), series: z.object({ id: z.string(), name: z.string() }) }) }))
   async adminSeriesCreate(ctx: Context) {

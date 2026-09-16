@@ -13,6 +13,15 @@ import {
   adminMergeSeries,
   type SeriesCard
 } from "@/api/share";
+import type { RouteMeta } from "@/router/routeMeta";
+
+export const routeMeta: RouteMeta = {
+  title: "系列管理",
+  icon: "Appstore",
+  order: 6,
+  requiresAuth: true,
+  role: "admin"
+};
 
 export default defineComponent({
   name: "AdminSeries",
@@ -146,9 +155,9 @@ export default defineComponent({
                   <button class="admin-series__name" onClick={() => goDetail(s.id)}>{s.name}</button>
                 </td>
                 <td>
-                  {s.tmdbCollectionIds.length ? s.tmdbCollectionIds.map((id) => (
-                    <Tag key={id} class="admin-series__tag">{id}</Tag>
-                  )) : <span class="admin-series__muted">—</span>}
+                  {s.collectionId ? (
+                    <Tag class="admin-series__tag" title={s.collectionName ?? undefined}>{s.collectionId}</Tag>
+                  ) : <span class="admin-series__muted">—</span>}
                 </td>
                 <td><Tag color={s.source === "manual" ? "blue" : undefined}>{s.source}</Tag></td>
                 <td>{s.filmCount}</td>
