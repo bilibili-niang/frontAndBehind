@@ -178,7 +178,9 @@ export default defineComponent({
         content,
         okText,
         cancelText: '取消',
-        maskClosable: true,
+        // 与 commonDelete 同款高危防线：禁蒙层误关 + 焦点默认落在「取消」
+        maskClosable: false,
+        autoFocusButton: 'cancel',
         onOk: () => onOk()
       })
     }
