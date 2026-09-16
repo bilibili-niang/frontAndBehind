@@ -28,6 +28,21 @@ export const tomlToYaml = (raw: string): string => yamlDump(tomlParse(raw), { li
 export const xmlToJson = (raw: string): string => toJson(new XMLParser().parse(raw))
 export const jsonToXml = (raw: string): string => buildXml(parseJson(raw))
 
+// —— 格式化（W2 xml-formatter / yaml-prettify）：属性感知往返，保留 XML 属性 —— //
+
+const XML_FORMAT_OPTS = {
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  format: true,
+  indentBy: '  ',
+  suppressEmptyNode: true
+} as const
+
+export const xmlFormat = (raw: string): string =>
+  new XMLBuilder(XML_FORMAT_OPTS).build(new XMLParser(XML_FORMAT_OPTS).parse(raw))
+
+export const yamlFormat = (raw: string): string => yamlDump(yamlLoad(raw), { indent: 2, lineWidth: -1 })
+
 /** 格式化器注册表：slug → 转换函数（页面按 key 取用） */
 export const FORMAT_ADAPTERS: Record<string, (raw: string) => string> = {
   'yaml-to-json-converter': yamlToJson,
@@ -37,5 +52,7 @@ export const FORMAT_ADAPTERS: Record<string, (raw: string) => string> = {
   'yaml-to-toml': yamlToToml,
   'toml-to-yaml': tomlToYaml,
   'xml-to-json': xmlToJson,
-  'json-to-xml': jsonToXml
+  'json-to-xml': jsonToXml,
+  'xml-formatter': xmlFormat,
+  'yaml-prettify': yamlFormat
 }

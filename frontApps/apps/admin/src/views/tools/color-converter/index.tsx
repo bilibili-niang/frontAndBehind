@@ -1,0 +1,97 @@
+import { defineComponent, computed, ref } from 'vue'
+import { ColorPicker, Input } from '@pkg/ui'
+import type { RouteMeta } from '@/router/routeMeta'
+import ToolPageShell from '../components/ToolPageShell/index'
+import '../tool-plain.scss'
+import { copyTextWithToast } from '../utils/clipboard'
+import { hexToRgb, parseColorToAll, rgbToHex } from '../utils/colorConvert'
+
+export const routeMeta: RouteMeta = {
+  title: '颜色转换器',
+  description: 'HEX / RGB / HSL 颜色格式互转，支持取色器与文本输入。',
+  keywords: ['颜色转换', 'hex', 'rgb', 'hsl', '取色器'],
+  requiresAuth: false,
+  hideInMenu: true,
+  purePage: true
+}
+
+/**
+ * 颜色转换器（W2）：取色器或任意格式文本输入 → HEX/RGB/HSL 并列展示逐行复制。
+ * 内核见 utils/colorConvert.ts。
+ */
+export default defineComponent({
+  name: 'ToolsColorConverter',
+  setup() {
+    const text = ref('#4f6ef7')
+    const error = ref('')
+
+    const parsed = computed(() => {
+      if (!text.value.trim()) return null
+      try {
+        const result = parseColorToAll(text.value)
+        error.value = ''
+        return result
+      } catch (e) {
+        error.value = (e as Error).message
+        return null
+      }
+    })
+
+    const rows = computed(() => {
+      if (!parsed.value) return []
+      return [
+        { label: 'HEX', value: parsed.value.hex },
+        { label: 'RGB', value: parsed.value.rgb },
+        { label: 'HSL', value: parsed.value.hsl }
+      ]
+    })
+
+    const pickerValue = computed(() => {
+      try {
+        return rgbToHex(hexToRgb(parsed.value?.hex ?? '#4f6ef7'))
+      } catch {
+        return '#4f6ef7'
+      }
+    })
+
+    return () => (
+      <ToolPageShell title="颜色转换器" description="取色或输入任意格式，HEX / RGB / HSL 实时互转。">
+        <div class="tool-plain__panel">
+          <div class="tool-plain__controls">
+            <ColorPicker
+              value={pickerValue.value}
+              onChange={(hex: string) => {
+                text.value = hex
+              }}
+            />
+            <div class="tool-plain__field">
+              <span class="tool-plain__label">颜色文本（HEX / rgb() / hsl()）</span>
+              <Input
+                value={text.value}
+                placeholder="如 #4f6ef7 / rgb(79, 110, 247) / hsl(225, 92%, 64%)"
+                onChange={(e: { target: { value: string } }) => (text.value = e.target.value)}
+              />
+            </div>
+          </div>
+          <div class="tool-plain__divider" />
+          {error.value ? (
+            <div class="transform-pane__error" role="alert">{error.value}</div>
+          ) : (
+            <div class="unit-pane__grid">
+              {rows.value.map((row) => (
+                <button
+                  key={row.label}
+                  class="unit-pane__row"
+                  onClick={() => copyTextWithToast(row.value, `已复制 ${row.label}`)}
+                >
+                  <span class="unit-pane__row-name">{row.label}</span>
+                  <span class="unit-pane__row-value">{row.value}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </ToolPageShell>
+    )
+  }
+})
