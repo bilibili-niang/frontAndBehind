@@ -13,7 +13,7 @@ import {
   ref,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
-import { Empty, Pagination, Spin } from "@pkg/ui";
+import { Empty, Pagination, Spin, Select, Input } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
