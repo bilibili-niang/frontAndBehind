@@ -70,11 +70,11 @@
   background-color: var(--ice-color-bg-300);
 }
 
-// 输入框 + 搜索按钮编组：flex 拉伸占据首行剩余宽度，按钮不被下拉挤到下一行
+// 输入框 + 搜索按钮编组：占首行（组内 flex 已保证同行）
 .share-home__search-group {
   display: flex;
-  flex: 1 1 360px;
-  min-width: 280px;
+  flex: 1 1 100%;
+  min-width: 0;
   gap: var(--ice-spacing-sm);
   align-items: stretch;
 }
@@ -82,6 +82,15 @@
 .share-home__search-input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+// 筛选下拉独立一行：flex-wrap，过窄时自动换行
+.share-home__filters {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-sm);
+  align-items: stretch;
 }
 
 // 组件库默认 .ice-select 宽度不足以容纳选项文案 + 下拉箭头，各筛选显式定宽
@@ -108,8 +117,7 @@
 }
 
 // 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
-// 网格化布局（输入框+按钮一行、选择器两行两列）、内边距收紧，
-// 避免筛选卡吃掉近半首屏
+// 网格化布局（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
 @media (max-width: 640px) {
   .share-home__hero {
     margin-bottom: var(--ice-spacing-md);
@@ -117,50 +125,25 @@
   }
 
   .share-home__search {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "group group"
-      "s-platform s-sort"
-      "s-genre s-year"
-      "s-tag s-tag";
+    display: flex;
+    flex-direction: column;
     gap: var(--ice-spacing-xs);
     padding: var(--ice-spacing-xs);
   }
 
-  // 输入框+按钮编组占通栏首行（组内 flex 已保证同行）
-  .share-home__search-group {
-    grid-area: group;
+  .share-home__search-group,
+  .share-home__filters {
     min-width: 0;
   }
 
-  .share-home__search .share-home__platform-select {
-    grid-area: s-platform;
-    width: auto;
-    min-width: 0;
-  }
-
-  .share-home__search .share-home__sort-select {
-    grid-area: s-sort;
-    width: auto;
-    min-width: 0;
-  }
-
-  .share-home__search .share-home__genre-select {
-    grid-area: s-genre;
-    width: auto;
-    min-width: 0;
-  }
-
-  .share-home__search .share-home__year-select {
-    grid-area: s-year;
-    width: auto;
-    min-width: 0;
-  }
-
+  // 窄屏各筛选下拉宽度自适应（组内 flex-wrap 换行）
+  .share-home__search .share-home__platform-select,
+  .share-home__search .share-home__sort-select,
+  .share-home__search .share-home__genre-select,
+  .share-home__search .share-home__year-select,
   .share-home__search .share-home__tag-select {
-    grid-area: s-tag;
     width: auto;
+    flex: 1 1 40%;
     min-width: 0;
   }
 }

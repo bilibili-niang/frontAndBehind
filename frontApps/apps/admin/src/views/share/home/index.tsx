@@ -307,50 +307,53 @@ export default defineComponent({
                 搜索
               </button>
             </div>
-            <Select
-              class="share-home__platform-select"
-              v-model={selectedPlatform.value}
-              options={PLATFORM_OPTIONS}
-              size={isNarrowViewport.value ? "middle" : "large"}
-              placeholder="全部平台"
-              onChange={handlePlatformChange}
-            />
-            <Select
-              class="share-home__sort-select"
-              v-model={selectedSort.value}
-              options={SORT_OPTIONS}
-              size={isNarrowViewport.value ? "middle" : "large"}
-              onChange={handleSortChange}
-            />
-            {/* R5 TMDB 元数据筛选：类型 + 年代 */}
-            <Select
-              class="share-home__genre-select"
-              v-model={selectedGenre.value}
-              options={TMDB_GENRE_OPTIONS}
-              size={isNarrowViewport.value ? "middle" : "large"}
-              placeholder="全部类型"
-              onChange={handleGenreChange}
-            />
-            <Select
-              class="share-home__year-select"
-              v-model={selectedYearRange.value}
-              options={YEAR_RANGE_OPTIONS}
-              size={isNarrowViewport.value ? "middle" : "large"}
-              placeholder="全部年份"
-              onChange={handleYearRangeChange}
-            />
-            {/* 标签筛选（单选）：与平台/类型下拉同排 */}
-            {TAG_OPTIONS.value.length > 0 && (
+            {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
+            <div class="share-home__filters">
               <Select
-                class="share-home__tag-select"
-                v-model={selectedTagId.value}
-                options={TAG_OPTIONS.value}
+                class="share-home__platform-select"
+                v-model={selectedPlatform.value}
+                options={PLATFORM_OPTIONS}
                 size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder="全部标签"
-                allowClear
-                onChange={handleTagChange}
+                placeholder="全部平台"
+                onChange={handlePlatformChange}
               />
-            )}
+              <Select
+                class="share-home__sort-select"
+                v-model={selectedSort.value}
+                options={SORT_OPTIONS}
+                size={isNarrowViewport.value ? "middle" : "large"}
+                onChange={handleSortChange}
+              />
+              {/* R5 TMDB 元数据筛选：类型 + 年代 */}
+              <Select
+                class="share-home__genre-select"
+                v-model={selectedGenre.value}
+                options={TMDB_GENRE_OPTIONS}
+                size={isNarrowViewport.value ? "middle" : "large"}
+                placeholder="全部类型"
+                onChange={handleGenreChange}
+              />
+              <Select
+                class="share-home__year-select"
+                v-model={selectedYearRange.value}
+                options={YEAR_RANGE_OPTIONS}
+                size={isNarrowViewport.value ? "middle" : "large"}
+                placeholder="全部年份"
+                onChange={handleYearRangeChange}
+              />
+              {/* 标签筛选（单选） */}
+              {TAG_OPTIONS.value.length > 0 && (
+                <Select
+                  class="share-home__tag-select"
+                  v-model={selectedTagId.value}
+                  options={TAG_OPTIONS.value}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  placeholder="全部标签"
+                  allowClear
+                  onChange={handleTagChange}
+                />
+              )}
+            </div>
           </div>
         </section>
 
