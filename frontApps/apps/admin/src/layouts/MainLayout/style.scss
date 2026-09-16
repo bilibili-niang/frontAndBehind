@@ -100,6 +100,11 @@
 
 			.view-transition-wrapper {
 				min-height: 100%;
+				/* 禁止 flex 压缩：长内容页（如资源健康度 20 行表格）内容超出视口时，
+				 * 若允许 shrink，卡片会被压回 min-height 的 100% 地板，
+				 * 内容以 overflow visible 流出卡片背景之外（2026-09-17 实测修复）。
+				 * purePage 变体的 flex: 1 简写会重置 shrink，行为不变 */
+				flex-shrink: 0;
 				padding: calc(var(--spacing) * 5);
 				display: flex;
 				flex-direction: column;
