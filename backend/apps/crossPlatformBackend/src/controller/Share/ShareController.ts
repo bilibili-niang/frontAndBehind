@@ -827,11 +827,11 @@ class ShareController {
 
   // ==================== P3 管理端系列归组（admin roleMust）====================
 
-  /** 列出全部系列（含手动/自动建，status=0 与下架分页可由参数过滤——默认仅上架） */
+  /** 列出全部系列（含手动/自动建；管理端放开下架系列，公开口径仍仅上架） */
   @routeConfig({
     method: 'get',
     path: '/admin/share/series/list',
-    summary: '后台系列列表（管理员）',
+    summary: '后台系列列表（管理员，含已下架）',
     tags: ['资源分享-后台', '三级模型']
   })
   @middlewares([jwtMust, roleMust('admin')])
@@ -841,7 +841,9 @@ class ShareController {
       const data = await filmService.listSeries({
         current: normalizePositiveInt(q.current || q.page, 1),
         size: normalizePositiveInt(q.size, 20, 50),
-        keyword: q.keyword ? String(q.keyword) : undefined
+        keyword: q.keyword ? String(q.keyword) : undefined,
+        // 管理端放开下架系列：公开口径隐藏，但管理端必须可见可恢复（2026-09-17 修复）
+        includeOfflined: true
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系列列表成功', data })
     } catch (e) {
@@ -906,6 +908,28 @@ class ShareController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '合并成功', data: null })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '合并失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** 系列上架/下架（2026-09-17：补 status 唯一写入口；下架系列公开列表隐藏、管理端可见可恢复） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/series/:id/status',
+    summary: '设置系列状态：0=上架 / 1=下架',
+    tags: ['资源分享-后台', '三级模型']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    status: z.number().int()
+  }))
+  @responses(commonResponse({ data: z.object({ id: z.string(), status: z.number() }) }))
+  async adminSeriesSetStatus(ctx: Context) {
+    try {
+      const status = (ctx.parsed?.body as any).status
+      await filmService.setSeriesStatus(ctx.params.id, status)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: status === 1 ? '系列已下架' : '系列已上架', data: { id: ctx.params.id, status } })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '设置系列状态失败', data: getErrorMessage(e) })
     }
   }
 }

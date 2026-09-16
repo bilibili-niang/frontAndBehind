@@ -122,7 +122,7 @@ export default class ShareHealthService {
           sourceType: plain.sourceType,
           tmdbTitle: plain.tmdbMeta?.title ?? null,
           tmdbNotFound: plain.tmdbMeta?.notFound ?? false,
-          // 手动匹配标记以列为准（tmdbMeta.manualMatched 已停写，2026-09-16 统一）
+          // 手动匹配标记以列为准（tmdbMeta.manualMatched 已停写，2026-09-17 统一）
           manualMatched: !!plain.manualMatch,
           updatedAt: plain.updatedAt
         }
