@@ -58,8 +58,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   '信息查询'
 ]
 
-/** 当前已发布波次：每交付一波 +1（当前 W2） */
-export const RELEASED_WAVE = 2
+/** 当前已发布波次：每交付一波 +1（当前 W3） */
+export const RELEASED_WAVE = 3
 
 export const isToolAvailable = (tool: ToolMeta) => tool.wave <= RELEASED_WAVE
 

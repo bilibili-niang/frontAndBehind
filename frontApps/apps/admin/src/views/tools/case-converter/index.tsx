@@ -1,0 +1,84 @@
+import { defineComponent, computed, ref } from 'vue'
+import { Button, Input, Select } from '@pkg/ui'
+import type { RouteMeta } from '@/router/routeMeta'
+import ToolPageShell from '../components/ToolPageShell/index'
+import '../tool-plain.scss'
+import { copyTextWithToast } from '../utils/clipboard'
+import { CASE_MODES, convertCase, type CaseMode } from '../utils/textTransform'
+
+export const routeMeta: RouteMeta = {
+  title: '大小写转换器',
+  description: '大小写、驼峰、下划线、短横线等 8 种命名风格一次转换。',
+  keywords: ['大小写', '驼峰', 'camel', 'snake', 'kebab', '命名'],
+  requiresAuth: false,
+  hideInMenu: true,
+  purePage: true
+}
+
+/** 大小写转换器（W3）：全模式并列输出，内核见 utils/textTransform.ts */
+export default defineComponent({
+  name: 'ToolsCaseConverter',
+  setup() {
+    const input = ref('hello world example')
+    const mode = ref<CaseMode>('camel')
+
+    const single = computed(() => {
+      if (!input.value.trim()) return ''
+      try {
+        return convertCase(input.value, mode.value)
+      } catch {
+        return ''
+      }
+    })
+
+    const all = computed(() =>
+      CASE_MODES.map((m) => ({
+        label: m.label,
+        value: input.value.trim() ? convertCase(input.value, m.value) : ''
+      }))
+    )
+
+    return () => (
+      <ToolPageShell title="大小写转换器" description="输入任意文本，8 种命名风格一次全出。">
+        <div class="tool-plain__panel">
+          <span class="tool-plain__label">输入</span>
+          <Input
+            value={input.value}
+            placeholder="如 hello world / helloWorld / hello_world"
+            onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
+          />
+          <div class="tool-plain__divider" />
+          <div class="tool-plain__controls">
+            <div class="tool-plain__field">
+              <span class="tool-plain__label">单选模式</span>
+              <Select
+                value={mode.value}
+                options={CASE_MODES}
+                class="unit-pane__select"
+                onChange={(v: CaseMode) => (mode.value = v)}
+              />
+            </div>
+            <Button type="primary" disabled={!single.value} onClick={() => copyTextWithToast(single.value, '已复制结果')}>
+              复制所选结果
+            </Button>
+          </div>
+          <div class="tool-plain__divider" />
+          <span class="tool-plain__label">全部格式（点击复制）</span>
+          <div class="unit-pane__grid">
+            {all.value.map((row) => (
+              <button
+                key={row.label}
+                class="unit-pane__row"
+                disabled={!row.value}
+                onClick={() => copyTextWithToast(row.value, `已复制 ${row.label}`)}
+              >
+                <span class="unit-pane__row-name">{row.label}</span>
+                <span class="unit-pane__row-value">{row.value || '—'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </ToolPageShell>
+    )
+  }
+})
