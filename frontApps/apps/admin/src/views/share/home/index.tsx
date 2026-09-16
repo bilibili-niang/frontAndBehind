@@ -34,7 +34,7 @@ interface ListSnapshot {
   sort: string;
   genre: string;
   yearRange: string;
-  tagIds: string[];
+  tagId: string;
   scrollTop: number;
   savedAt: number;
 }
@@ -55,9 +55,7 @@ function readListSnapshot(): ListSnapshot | null {
       sort: asString(snapshot.sort),
       genre: asString(snapshot.genre),
       yearRange: asString(snapshot.yearRange),
-      tagIds: Array.isArray(snapshot.tagIds)
-        ? snapshot.tagIds.filter((id) => typeof id === "string")
-        : [],
+      tagId: asString(snapshot.tagId),
       scrollTop: Number.isFinite(snapshot.scrollTop) ? snapshot.scrollTop : 0,
       savedAt: snapshot.savedAt,
     };
@@ -83,8 +81,6 @@ export default defineComponent({
     const selectedPlatform = ref("");
     // FR-4 排序（白名单校验在后端，非法值自动回落 createdAt）
     const selectedSort = ref("createdAt");
-    // 标签筛选（多选 AND：资源需同时拥有全部选中标签）
-    const selectedTagIds = ref<string[]>([]);
     const tagList = ref<ShareTagItem[]>([]);
 
     // 窄屏（≤640，与 index.scss 断点一致）筛选控件降为 middle 规格，压缩筛选区高度
@@ -109,12 +105,13 @@ export default defineComponent({
       }
     };
 
-    // 标签筛选下拉（多选 AND：资源需同时拥有全部选中标签）
+    // 标签筛选下拉（单选；空值=不过滤）
     const TAG_OPTIONS = computed(() =>
       tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
     );
-    const handleTagChange = async (tagIds: string[]) => {
-      selectedTagIds.value = tagIds ?? [];
+    const selectedTagId = ref("");
+    const handleTagChange = async (tagId: string) => {
+      selectedTagId.value = tagId ?? "";
       await loadWorks(1);
     };
 
@@ -165,7 +162,7 @@ export default defineComponent({
           platform: selectedPlatform.value || undefined,
           genre: selectedGenre.value || undefined,
           ...yearRangeToParams(selectedYearRange.value),
-          tagIds: selectedTagIds.value.length ? selectedTagIds.value : undefined,
+          tagIds: selectedTagId.value || undefined,
           current: page,
           size: 20,
         });
@@ -199,7 +196,7 @@ export default defineComponent({
       selectedSort.value = snapshot.sort || "createdAt";
       selectedGenre.value = snapshot.genre;
       selectedYearRange.value = snapshot.yearRange;
-      selectedTagIds.value = snapshot.tagIds;
+      selectedTagId.value = snapshot.tagId;
     };
 
     const saveListSnapshot = () => {
@@ -210,7 +207,7 @@ export default defineComponent({
         sort: selectedSort.value,
         genre: selectedGenre.value,
         yearRange: selectedYearRange.value,
-        tagIds: [...selectedTagIds.value],
+        tagId: selectedTagId.value,
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
       };
@@ -336,16 +333,15 @@ export default defineComponent({
               placeholder="全部年份"
               onChange={handleYearRangeChange}
             />
-            {/* 标签筛选（多选 AND）：与平台/类型下拉同排 */}
+            {/* 标签筛选（单选）：与平台/类型下拉同排 */}
             {TAG_OPTIONS.value.length > 0 && (
               <Select
                 class="share-home__tag-select"
-                v-model={selectedTagIds.value}
+                v-model={selectedTagId.value}
                 options={TAG_OPTIONS.value}
-                mode="multiple"
                 size={isNarrowViewport.value ? "middle" : "large"}
                 placeholder="全部标签"
-                maxTagCount={2}
+                allowClear
                 onChange={handleTagChange}
               />
             )}
