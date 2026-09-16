@@ -14,7 +14,7 @@ import {
   ref,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
-import { Empty, Pagination, Spin, Select, Input } from "@pkg/ui";
+import { Button, Empty, Pagination, Spin, Select, Input } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
@@ -112,7 +112,7 @@ export default defineComponent({
       ...tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
     ]);
     const selectedTagId = ref("");
-    const handleTagChange = async (tagId: string) => {
+    const handleTagChange = async (tagId?: string) => {
       selectedTagId.value = tagId ?? "";
       await loadWorks(1);
     };
@@ -164,7 +164,9 @@ export default defineComponent({
           platform: selectedPlatform.value || undefined,
           genre: selectedGenre.value || undefined,
           ...yearRangeToParams(selectedYearRange.value),
-          tagIds: selectedTagId.value || undefined,
+          // listWorks 契约是数组（内部 join 逗号串）；单选 id 必须包成数组，
+          // 否则字符串没有 .join，选中标签后所有筛选请求同步抛错、列表静默不动
+          tagIds: selectedTagId.value ? [selectedTagId.value] : undefined,
           current: page,
           size: 20,
         });
@@ -305,9 +307,14 @@ export default defineComponent({
                 size={isNarrowViewport.value ? "middle" : "large"}
                 onPressEnter={handleSearch}
               />
-              <button class="share-home__search-btn" onClick={handleSearch}>
+              <Button
+                class="share-home__search-btn"
+                type="primary"
+                size={isNarrowViewport.value ? "middle" : "large"}
+                onClick={handleSearch}
+              >
                 搜索
-              </button>
+              </Button>
             </div>
             {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
             <div class="share-home__filters">
