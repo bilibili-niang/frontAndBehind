@@ -279,4 +279,4 @@ async function run(args) {
   process.exit(allPass ? 0 : 1)
 }
 
-parseArgs(process.argv).then(run).catch((e) => { console.error('ERROR:', e.message); process.exit(1) })
+run(parseArgs(process.argv)).catch((e) => { console.error('ERROR:', e.message); process.exit(1) })
