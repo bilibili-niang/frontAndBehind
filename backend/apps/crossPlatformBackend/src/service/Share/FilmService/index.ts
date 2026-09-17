@@ -377,6 +377,27 @@ export default class FilmService {
   }
 
   /**
+   * 解除 share 的主绑定边（unbind 用）。
+   * P5-8.1：与 attachShareFilms 配对；硬删 isPrimary=true 的边（ShareFilmMap paranoid:false），
+   * works 边（从 attachShareFilms 派生）保留。fire-and-forget：失败仅 logWarn，不抛出。
+   */
+  async detachSharePrimaryEdge(shareId: string): Promise<void> {
+    try {
+      const rows = await ShareFilmMap.findAll({
+        where: { shareId, isPrimary: true },
+        attributes: ['filmId']
+      })
+      if (!rows.length) return
+      const filmIds = rows.map((r) => r.filmId)
+      await ShareFilmMap.destroy({ where: { shareId, isPrimary: true } })
+      await this.refreshOnlineCount(filmIds)
+      logInfo(`${this.logTag} 解除主绑定边 shareId=${shareId} 删除=${rows.length} 条`)
+    } catch (e) {
+      logWarn(`${this.logTag} detachSharePrimaryEdge 失败 shareId=${shareId}`, { error: (e as Error).message })
+    }
+  }
+
+  /**
    * 系列归组（D6 修订：TMDB collection 1:1 建系列）。
    * 对未归组的 TMDB 影片（movie 主行 + tv 整剧行）逐个拉详情：belongs_to_collection 有值 →
    * 按 collectionId 单值 find-or-create series（1:1，一个合集一个系列）→ 挂 film.seriesId，
