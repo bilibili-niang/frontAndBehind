@@ -1,0 +1,24 @@
+[
+  {
+    "id": "deploy-frontend",
+    "execute-command": "/opt/webhook-hooks/deploy.sh",
+    "command-working-directory": "/opt/webhook-hooks"
+  },
+  {
+    "id": "deploy-backend",
+    "execute-command": "/opt/webhook-hooks/deploy-backend.sh",
+    "command-working-directory": "/opt/webhook-hooks",
+    "pass-arguments-to-command": [
+      { "source": "entire-payload" }
+    ],
+    "pass-environment-to-command": [
+      { "source": "header", "name": "X-Hub-Signature-256", "envname": "GH_SIG" }
+    ],
+    "trigger-rule": {
+      "and": [
+        { "match": { "type": "value", "source": "header", "name": "X-GitHub-Event", "value": "push" } },
+        { "match": { "type": "value", "source": "payload", "name": "ref", "value": "refs/heads/main" } }
+      ]
+    }
+  }
+]
