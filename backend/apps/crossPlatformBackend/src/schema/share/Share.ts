@@ -43,7 +43,7 @@ export interface ShareAttributes {
   manualMatch: boolean
   /** AI 审查状态（.temp/share-ai-review 脚本写入）：passed / offline_illegal / unbound / suspicious / failed */
   aiReviewStatus: string | null
-  /** AI 审查结果（JSON）：分类/匹配/违法三项结论 + 证据链 + works 作品清单（含完整 TMDB 元数据） */
+  /** AI 审查结果（JSON）：分类/匹配/违法三项结论 + 证据链；works 字段 P5-8.5 后停写，作品清单改读 share_film_map */
   aiReviewResult: Record<string, any> | null
   /** AI 审查时间 */
   aiReviewedAt: Date | null
