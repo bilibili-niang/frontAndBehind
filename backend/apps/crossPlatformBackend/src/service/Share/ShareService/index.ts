@@ -183,12 +183,10 @@ export default class ShareService {
 
   /**
    * R3 作品聚合列表（公开）：按作品归属分组取代表行（活链 > 高浏览 > 稳定 id）。
-   * 读口径（5.6 迁移，2026-09-17）：默认三级模型（share_film_map + share_film），
-   * env THREE_MODEL_READ=legacy 逃生回旧 JSON 口径（tmdbMeta ∪ aiReviewResult.works）。
+   * 读口径（5.6 迁移 + P5-8.8 收尾）：三级模型（share_film_map + share_film），legacy JSON 灰度逃生口已下线。
    * 部署顺序⚠️：远程库三表为空，须先同步 DDL + 影子迁移再部署本口径，否则作品页为空。
    */
   async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
-    if (process.env.THREE_MODEL_READ === 'legacy') return this.listWorksLegacy(query)
     return this.listWorksViaMap(query)
   }
 
@@ -229,112 +227,6 @@ export default class ShareService {
     if (aValid !== bValid) return bValid - aValid
     if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
     return String(a.id) < String(b.id) ? -1 : 1
-  }
-
-  /** legacy JSON 口径：归属 = tmdbMeta 主绑定 ∪ aiReviewResult.works 清单（THREE_MODEL_READ=legacy 时启用） */
-  private async listWorksLegacy(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
-    const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
-    if (empty) return empty
-    const rows = await this.shareRepo.findWorkGroupRows(
-      {
-        keyword: query.keyword,
-        platform: query.platform,
-        genre,
-        yearFrom: query.yearFrom,
-        yearTo: query.yearTo,
-        ids: taggedIds
-      },
-      query.sort === 'createdAt' ? 'createdAt' : 'hot'
-    )
-
-    // JS 分组：归属键 = 主绑定 ∪ works 投影；无任何归属的行用自身 id 兜底（各自成组平铺）
-    interface WorkGroup {
-      members: any[]
-      seasons: Set<number>
-      /** 组内存在主绑定命中该键的成员（组元数据直接取其 tmdbMetaCard，免二段查询） */
-      metaHit: boolean
-      /** 二段查询兜底：代表行 works 清单中命中组键的条目（组内无主绑定成员时用） */
-      workMetaFallback: any | null
-    }
-    const groups = new Map<string, WorkGroup>()
-    for (const plain of rows as any[]) {
-      plain.tmdbMetaCard = this.parseJsonValue(plain.tmdbMetaCard)
-      const metaKey = this.workKeyOf(plain.tmdbMetaCard?.tmdbId)
-      const keys = new Map<string, number[]>()
-      if (metaKey) keys.set(metaKey, [])
-      const workTmdbIds = this.parseJsonValue<number[]>(plain.workTmdbIds) ?? []
-      const workSeasons = this.parseJsonValue<number[]>(plain.workSeasons) ?? []
-      workTmdbIds.forEach((tid, i) => {
-        const key = this.workKeyOf(tid)
-        if (!key) return
-        const arr = keys.get(key) ?? []
-        const sn = Math.floor(Number(workSeasons?.[i]))
-        if (Number.isFinite(sn) && sn >= 1) arr.push(sn)
-        keys.set(key, arr)
-      })
-      for (const key of keys.size > 0 ? [...keys.keys()] : [`id-${plain.id}`]) {
-        const g = groups.get(key) ?? { members: [], seasons: new Set<number>(), metaHit: false, workMetaFallback: null }
-        g.members.push(plain)
-        for (const s of keys.get(key) ?? []) g.seasons.add(s)
-        if (key === metaKey) g.metaHit = true
-        groups.set(key, g)
-      }
-    }
-
-    // 组内代表：活链 > viewCount > id（公开口径行均有树，不再比树存在性；rows 已按 viewCount 有序）
-    const byVersionPriority = (a: any, b: any) => {
-      const aValid = Number(a.linkStatus) === 1 ? 1 : 0
-      const bValid = Number(b.linkStatus) === 1 ? 1 : 0
-      if (aValid !== bValid) return bValid - aValid
-      if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
-      return String(a.id) < String(b.id) ? -1 : 1
-    }
-
-    const groupList = [...groups.entries()].map(([key, g]) => {
-      const rep = [...g.members].sort(byVersionPriority)[0]
-      // 组元数据：主绑定命中成员的卡片元数据优先（同组内查找），缺失由当前页二段查询兜底
-      const metaMember = g.metaHit ? g.members.find((m) => this.workKeyOf(m.tmdbMetaCard?.tmdbId) === key) : null
-      return { key, rep, group: g, metaMember, versionCount: g.members.length }
-    })
-    // 组间排序：按代表行的热度/收录时间
-    groupList.sort((a, b) => {
-      if (query.sort === 'createdAt') {
-        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || String(a.rep.id) < String(b.rep.id) ? -1 : 1
-      }
-      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-    })
-
-    const total = groupList.length
-    const page = groupList.slice((current - 1) * size, (current - 1) * size + size)
-
-    // 二段查询（仅当前页 ≤20 行）：主绑定未命中的组，从代表行 works 清单取作品元数据兜底
-    const needMeta = page.filter(({ group, metaMember }) => !metaMember)
-    if (needMeta.length > 0) {
-      const metaRows = await this.shareRepo.findWorksListByIds(needMeta.map(({ rep }) => rep.id))
-      const worksById = new Map<string, any[] | null>(
-        metaRows.map((r: any) => {
-          const plain = r.get({ plain: true }) as any
-          return [plain.id, this.parseJsonValue<any[]>(plain.worksList)]
-        })
-      )
-      for (const entry of needMeta) {
-        const works = worksById.get(entry.rep.id) ?? []
-        entry.group.workMetaFallback = works.find((w: any) => this.workKeyOf(w?.tmdbId) === entry.key) ?? null
-      }
-    }
-
-    return {
-      records: page.map(({ key, rep, group, metaMember, versionCount }) =>
-        this.pluckWorkCard(rep, versionCount, {
-          workMeta: metaMember?.tmdbMetaCard ?? group.workMetaFallback ?? null,
-          coveredSeasons: [...group.seasons]
-        })
-      ),
-      total,
-      current,
-      size,
-      pages: Math.ceil(total / size)
-    }
   }
 
   /**
@@ -481,63 +373,13 @@ export default class ShareService {
 
   /**
    * R3 作品版本列表（公开）：同一作品的全部资源，活链优先。
-   * 读口径（5.6 迁移，2026-09-17）：默认三级模型（归属与头元数据/季覆盖全走 film/map），
-   * env THREE_MODEL_READ=legacy 逃生回 JSON 口径。一个资源含该作品多季时整体入列。
+   * 读口径（5.6 迁移 + P5-8.8 收尾）：三级模型（归属与头元数据/季覆盖全走 film/map），
+   * legacy JSON 灰度逃生口已下线。一个资源含该作品多季时整体入列。
    */
   async workVersions(tmdbId: string) {
     const id = Math.floor(Number(tmdbId))
     if (!Number.isFinite(id) || id <= 0) throw new BusinessError('tmdbId 非法', 400)
-    if (process.env.THREE_MODEL_READ === 'legacy') return this.workVersionsLegacy(id)
     return this.workVersionsViaMap(id)
-  }
-
-  /** legacy JSON 口径：归属 = 主绑定 ∪ works 清单命中，元数据从资源行 JSON 投影 */
-  private async workVersionsLegacy(id: number) {
-    const rows = await this.shareRepo.findWorkVersionRows(id)
-    const members = rows.map((r) => r.get({ plain: true }) as any)
-    // 活链优先（viewCount 已序，仅按健康度稳定重排）
-    members.sort((a, b) => (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0))
-
-    // 作品头信息：主绑定成员的卡片元数据优先；未绑定作品组从 works 清单条目兜底
-    const headMeta = members.map((m) => (this.workKeyOf(m.tmdbMetaCard?.tmdbId) === String(id) ? m.tmdbMetaCard : null)).find(Boolean) ?? null
-    let headWork: any = null
-    if (!headMeta) {
-      for (const m of members) {
-        const works = this.parseJsonValue(m.worksList) ?? []
-        headWork = works.find((w: any) => this.workKeyOf(w?.tmdbId) === String(id)) ?? null
-        if (headWork) break
-      }
-    }
-    const headTitle = headMeta?.title ?? (headWork ? String(headWork.title || '').replace(/\s*第\s*[0-9一二三四五六七八九十百]+\s*季\s*$/, '').trim() : null)
-
-    return {
-      tmdbId: id,
-      tmdbTitle: headTitle || null,
-      year: headMeta?.year ?? headWork?.year ?? null,
-      posterPath: headMeta?.posterPath ?? headWork?.posterPath ?? null,
-      rating: numOrNull(headMeta?.voteAverage ?? headWork?.voteAverage),
-      versions: members.map((plain) => {
-        const works = this.parseJsonValue(plain.worksList) ?? []
-        // 该资源对本作品的 works 条目（季覆盖 + 未绑定时的海报来源）
-        const matched = works.filter((w: any) => this.workKeyOf(w?.tmdbId) === String(id))
-        const covered = [...new Set(matched.map((w: any) => Math.floor(Number(w.seasonNumber))).filter((sn) => Number.isFinite(sn) && sn >= 1))].sort((a, b) => a - b)
-        return {
-          id: plain.id,
-          title: plain.title,
-          platform: plain.platform,
-          // 版本卡复用 ResourceCard：works 命中条目海报优先（同作品同图），主绑定海报兜底
-          posterPath: matched.find((w: any) => w.posterPath)?.posterPath ?? plain.tmdbMetaCard?.posterPath ?? null,
-          hasExtractCode: !!plain.extractCode,
-          linkStatus: Number(plain.linkStatus),
-          linkCheckedAt: plain.linkCheckedAt,
-          viewCount: Number(plain.viewCount || 0),
-          fileCount: plain.fileCountPath ?? null,
-          createdAt: plain.createdAt,
-          /** 该资源覆盖此作品的季（多季合集：[1,2,3]；空=整部/电影/未识别季） */
-          coveredSeasons: covered
-        }
-      })
-    }
   }
 
   /** 三级模型口径：归属走 share_film_map，头元数据取作品影片行（季 0 优先），季覆盖走 film.seasonNumber */

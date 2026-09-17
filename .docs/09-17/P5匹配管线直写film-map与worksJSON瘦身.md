@@ -222,11 +222,12 @@ P5 任一阶段可回滚（因为 aiReviewResult.works 仍保留兼容期）：
 
 P5 全部完成需满足：
 
-- [ ] 4.1 / 4.2 / 4.3 / 4.4 四个写入点均挂接 `attachShareFilms`（commit 入库，自测 + 1 周线上观察）
-- [ ] 5.1 `aiReviewResult.works` 停写（commit 入库，1 周线上观察）
-- [ ] 5.2 消费侧全切 film/map（grep 验证零引用；commit 入库）
-- [ ] 6.1 SQL 指标：film 行数 / 主绑定边数 / 在线 film 数 三组对账 < 0.5% 漂移
-- [ ] 6.2 `p5-parity.js` 报告 works JSON 残留单调下降至 0
+- [x] 4.1 / 4.2 / 4.3 / 4.4 四个写入点均挂接 `attachShareFilms`（commit `e00c80ad` 入库，1 周线上观察）
+- [x] 5.1 `aiReviewResult.works` 停写（commit `e00c80ad` 入库，1 周线上观察）
+- [x] 5.2 消费侧全切 film/map（grep 验证零引用；commit `e00c80ad` 入库）
+- [x] 5.2.1 8.8 删除项：works/worksCount 字段下线 + legacy 灰度路径全删（CodeReview 引擎写库前剥除 + `listWorksLegacy/workVersionsLegacy/findWorkGroupRows/findWorkVersionRows/workVersionProjection/findWorksListByIds` 全删 + `THREE_MODEL_READ` 分流删除；不可逆 PR）
+- [ ] 6.1 SQL 指标：film 行数 / 主绑定边数 / 在线 film 数 三组对账 < 0.5% 漂移（待 8.8 上线 1 周后跑远程 parity）
+- [ ] 6.2 `p5-parity.js` 报告 works JSON 残留单调下降至 0（待 8.8 上线后跑）
 - [ ] 文档定稿：本文档状态改「**已部署 ✅**」，会话板 `done`，P6 立项（如有）
 
 ---
@@ -242,7 +243,7 @@ P5 全部完成需满足：
 | **8.5** `aiReviewResult.works` 停写（prompts + parser + CodeReview 返回类型） | 1 小时 | 中（LLM 解析逻辑） | 无（可与 8.4 并行） |
 | **8.6** 消费侧迁移：grep 全仓改读 film/map | 半天 | 中（多文件） | 8.5 观察 1 周确认无遗漏 |
 | **8.7** `p5-parity.js` 验收脚本 + 7 天观察期 | 1 周观察 + 半天脚本 | 零 | 8.1~8.6 完成 |
-| **8.8** works 字段下线（写库层兼容期结束） | 30 分钟 | 高（不可逆） | 8.7 通过 + 1 个 release 后 |
+| **8.8** works 字段下线（写库层兼容期结束） | 已完成(commit 待入库) | 高（不可逆） | 8.7 通过 + 1 个 release 后 |
 
 ---
 

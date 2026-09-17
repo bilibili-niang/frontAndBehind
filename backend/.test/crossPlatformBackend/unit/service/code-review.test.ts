@@ -233,7 +233,6 @@ test('review：match 四分支与 schema 完整性', () => {
     { title: '哥谭', originalTitle: 'Gotham', mediaType: 'tv', year: 2014 }
   )
   assert.equal(got!.match, 'match')
-  assert.equal(got!.worksCount, 2)
   assert.equal(got!.engine, 'code')
   assert.ok(Array.isArray(got!.rules) && got!.rules.length > 0)
 
@@ -386,7 +385,9 @@ test('随机化：review() 全链路 schema 不变量', () => {
     assert.equal(result!.engine, 'code')
     assert.ok(['match', 'mismatch', 'uncertain', 'not_applicable'].includes(result!.match as string))
     assert.ok(['legal', 'illegal', 'suspicious'].includes(result!.legal as string))
-    assert.ok(typeof result!.worksCount === 'number' && (result!.works as any[]).length === result!.worksCount)
+    // P5-8.8：works / worksCount 字段下线，断言改 schema 不变量
+    assert.equal(result!.keywords?.actors?.length ?? 0, 0)
+    assert.equal(result!.keywords?.tags?.length ?? 0, 0)
     assert.ok(typeof result!.categoryConfidence === 'number' && result!.categoryConfidence > 0)
   }
 })
