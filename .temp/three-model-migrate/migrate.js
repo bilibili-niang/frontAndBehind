@@ -1,19 +1,37 @@
-// P0-3 影子迁移（本地库）：share.tmdbMeta + aiReviewResult.works → share_film + share_film_map
-// 需求：.docs/09-16/资源影片作品三级模型需求.md §8 P0
+// P0-3 影子迁移：share.tmdbMeta + aiReviewResult.works → share_film + share_film_map
+// 需求：.docs/09-16/资源影片作品三级模型需求.md §8 P0；部署清单：.docs/09-17/P4远程库部署清单.md §3
 // 幂等方式：全量重灌（TRUNCATE 三表后重建）；增量场景由 P1 双写接管
 // 语义约定：
 //   seasonNumber 0 = 无季概念（movie/game/tv 整剧条目）；tv 逐季 1..n
 //   tmdbId 负数 = 站内伪影片（works tid=0 的内容，全局递减，永不与真实 TMDB id 冲突）
 //   主绑定边 isPrimary=true（每 share 至多一条）；与 works 同 film 时合并为一条
 //   元数据冲突策略：先到先写，后到的只补 null 字段（不覆盖非空）
+// 用法：
+//   node migrate.js                          # 默认本地库
+//   node migrate.js --host 122.51.117.18 --port 23303 --user root --password *** --database admin_project
 const mysql = require("R:/frontAndBehind/backend/node_modules/mysql2/promise")
 const { v4: uuidv4 } = require("R:/frontAndBehind/backend/node_modules/uuid")
+
+function parseArgs(argv) {
+  const args = { host: "127.0.0.1", port: 3306, user: "root", password: "123456", database: "admin_project" }
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i]
+    if (a === "--host") args.host = argv[++i]
+    else if (a === "--port") args.port = Number(argv[++i])
+    else if (a === "--user") args.user = argv[++i]
+    else if (a === "--password") args.password = argv[++i]
+    else if (a === "--database") args.database = argv[++i]
+    else throw new Error(`未知参数: ${a}`)
+  }
+  return args
+}
 
 const BATCH = 200
 
 async function main() {
-  const c = await mysql.createConnection({ host: '127.0.0.1', port: 3306, user: 'root', password: '123456', database: 'admin_project', multipleStatements: false })
-  console.log('连接本地库 admin_project')
+  const db = parseArgs(process.argv)
+  const c = await mysql.createConnection({ ...db, multipleStatements: false })
+  console.log(`连接库 ${db.host}:${db.port}/${db.database}`)
 
   // 1. 清空三表（全量重灌）
   await c.query('SET FOREIGN_KEY_CHECKS=0')
