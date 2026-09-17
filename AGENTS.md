@@ -144,9 +144,9 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 ## 6. CI 与部署
 
-- **GitHub Actions**：`.github/workflows/backend-deploy.yml`（push `main` → scp `backend/` 到服务器 `122.51.117.18` → 服务器 `pnpm install` → 重启容器；**无后端测试 CI**，原 backend-test.yml 已删除）、`frontend-build.yml`（前端构建，Node 18.20.5）
-- 前端构建 CI 需设置 `TAILWIND_DISABLE_OXIDE=1`
-- **Vercel** 已配置部署：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
+- **后端部署（2026-09-18 起）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`
+- **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
+- **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
 - `.env*` 文件禁止提交（`.gitignore` 已排除，`!.env.example` 除外）
 
 ### 5.1 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
