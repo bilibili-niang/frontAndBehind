@@ -8,16 +8,11 @@
     "id": "deploy-backend",
     "execute-command": "/opt/webhook-hooks/deploy-backend.sh",
     "command-working-directory": "/opt/webhook-hooks",
-    "pass-arguments-to-command": [
-      { "source": "entire-payload" }
-    ],
-    "pass-environment-to-command": [
-      { "source": "header", "name": "X-Hub-Signature-256", "envname": "GH_SIG" }
-    ],
     "trigger-rule": {
       "and": [
-        { "match": { "type": "value", "source": "header", "name": "X-GitHub-Event", "value": "push" } },
-        { "match": { "type": "value", "source": "payload", "name": "ref", "value": "refs/heads/main" } }
+        { "match": { "type": "payload-hmac-sha256", "secret": "897dc818242c4401489e83c77fd7b7f9bcfc248731a0b791", "parameter": { "source": "header", "name": "X-Hub-Signature-256" } } },
+        { "match": { "type": "value", "parameter": { "source": "header", "name": "X-GitHub-Event" }, "value": "push" } },
+        { "match": { "type": "value", "parameter": { "source": "payload", "name": "ref" }, "value": "refs/heads/main" } }
       ]
     }
   }

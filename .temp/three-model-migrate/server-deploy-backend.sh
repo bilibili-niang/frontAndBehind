@@ -1,27 +1,13 @@
 #!/bin/bash
 # GitHub push webhook → 后端部署：git 同步 + pnpm install + docker restart admin-prod
-# 由 adnanh/webhook（root）调用；触发条件见 github-deploy.json（X-GitHub-Event=push 且 ref=refs/heads/main）
-# 安全校验：X-Hub-Signature-256 HMAC（secret 存同目录 deploy-backend.secret，与 GitHub webhook 配置同源）
+# 由 adnanh/webhook（root）调用；auth（payload-hmac-sha256）+ push 事件 + ref=main 过滤都在 github-deploy.json 规则层
 # 2026-09-18 上线：替代 GitHub Actions backend-deploy（Actions 免费额度耗尽，见 .docs/09-18 文档）
+# 注意：webhook 对 JSON body 会按 key 字母序重排后再传参，脚本内不得对 $1 做字节级校验
 LOG_FILE="/opt/webhook-hooks/deploy-backend.log"
-SECRET_FILE="/opt/webhook-hooks/deploy-backend.secret"
 REPO_DIR="/opt/projects/frontAndBehind"
-RAW_BODY="$1"
-SIG="${GH_SIG}"
-
 export HOME=/root
-log(){ echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG_FILE"; }
 
-SECRET=$(cat "$SECRET_FILE" 2>/dev/null)
-if [ -z "$SECRET" ] || [ -z "$SIG" ]; then
-  log "拒绝：缺少 secret 文件或签名头"
-  exit 1
-fi
-COMPUTED="sha256=$(printf '%s' "$RAW_BODY" | openssl dgst -sha256 -hmac "$SECRET" -r | awk '{print $1}')"
-if [ "$COMPUTED" != "$SIG" ]; then
-  log "拒绝：HMAC 签名不匹配"
-  exit 1
-fi
+log(){ echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG_FILE"; }
 
 log "签名校验通过，部署任务转后台"
 (
