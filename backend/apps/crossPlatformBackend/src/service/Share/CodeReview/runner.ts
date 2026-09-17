@@ -66,6 +66,15 @@ class CodeReviewRunner {
 
     await enrichWorks(result)
     const status = mapStatus(result, Boolean(share.manualMatch))
+
+    // 三级模型挂接（P1，.docs/09-16/资源影片作品三级模型需求.md §8）：
+    // enrichWorks 走 film/map 富化后挂 share_film/share_film_map 边；复用本串行队列（纯 DB 写，无 TMDB 请求）；
+    // attachShareFilms 内部自吞异常，不影响审查链路
+    // P5-8.8：必须在写库前剥除 result.works/worksCount，否则 aiReviewResult JSON 仍含这两个字段
+    await filmService.attachShareFilms(share.id, meta ?? null, (Array.isArray(result.works) ? result.works : []) as any)
+    delete (result as any).works
+    delete (result as any).worksCount
+
     const update: Record<string, unknown> = { aiReviewStatus: status, aiReviewResult: result, aiReviewedAt: new Date() }
     if (status === 'offline_illegal') update.status = 1
     if (result.category !== 'other' && (result.categoryConfidence as number) >= TH_CATEGORY) {
@@ -73,12 +82,7 @@ class CodeReviewRunner {
       if (cat) update.categoryId = cat.id
     }
     await Share.update(update, { where: { id: share.id } })
-    logInfo(`[CodeReview] 自动审查 ${status} ${String(share.title || '').slice(0, 40)} cat=${result.category} match=${result.match} legal=${result.legal} works=${result.worksCount}`)
-
-    // 三级模型挂接（P1，.docs/09-16/资源影片作品三级模型需求.md §8）：
-    // 审查产出 works 后拆解为 share_film/share_film_map；复用本串行队列（纯 DB 写，无 TMDB 请求）；
-    // attachShareFilms 内部自吞异常，不影响审查链路
-    await filmService.attachShareFilms(share.id, meta ?? null, (Array.isArray(result.works) ? result.works : []) as any)
+    logInfo(`[CodeReview] 自动审查 ${status} ${String(share.title || '').slice(0, 40)} cat=${result.category} match=${result.match} legal=${result.legal}`)
   }
 }
 
