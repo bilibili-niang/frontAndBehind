@@ -382,7 +382,7 @@ class AiReviewService {
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${result.worksCount}`
+                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
                 )
               }
             } else {
@@ -433,11 +433,11 @@ class AiReviewService {
                   `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
                 )
                 // P5-8.4：LLM 引擎审查完成直挂 film/map（双引擎对称 — CodeReview 已在 CodeReviewRunner.run:81 挂）；
-                // share.tmdbMeta 完整传边；result.works ?? [] 兜底 8.5 停写后 undefined
+                // P5-8.8：result.works 字段下线（LLM 不再调 enrichWorks），film/map 仅挂主绑定
                 void filmService.attachShareFilms(
                   share.id,
                   share.tmdbMeta ?? null,
-                  Array.isArray(result.works) ? (result.works as any) : []
+                  []
                 ).catch((e: any) => logError(`[AiReview] LLM 引擎直挂 film/map 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
               }
             }

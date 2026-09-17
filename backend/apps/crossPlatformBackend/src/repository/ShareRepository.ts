@@ -100,81 +100,6 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
-   * 作品聚合分组行（listWorks 专用）：手写 SQL 瘦身投影。
-   * 背景：works 全量元数据入库后，Sequelize 全行/投影 findAll 实测 6~53s（远程库 + 重 JSON 行
-   * 的模型装配开销），同 SQL 走 mysql2 直查 0.5~1.2s——分组只读字段无需模型实例，本方法直查平面行。
-   * 过滤语义与 buildShareListWhere 对齐（keyword 双列 LIKE / platform / genre 白名单后传入 /
-   * 年份区间 / ids=标签 AND 预解析结果），全部参数化绑定无注入面。
-   */
-  async findWorkGroupRows(
-    filters: { keyword?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; ids?: string[] },
-    order: 'hot' | 'createdAt' = 'hot'
-  ) {
-    const replacements: Record<string, unknown> = {}
-    const conds: string[] = [
-      'deletedAt IS NULL',
-      "sourceType = 'crawl'",
-      'status = 0',
-      // HAS_TREE 双判：SQL NULL 与 JSON null 都算无树（与 buildPublicScopeWhere 语义一致）
-      "JSON_TYPE(JSON_EXTRACT(fileTree, '$.tree')) IS NOT NULL",
-      "JSON_TYPE(JSON_EXTRACT(fileTree, '$.tree')) <> 'NULL'"
-    ]
-    const keyword = filters.keyword?.trim()
-    if (keyword) {
-      // keyword 双列：中文标题 + TMDB 外文原名（与列表 keyword 口径一致）
-      conds.push("(title LIKE :keyword OR JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.originalTitle')) LIKE :keyword)")
-      replacements.keyword = `%${keyword}%`
-    }
-    if (filters.platform) {
-      conds.push('platform = :platform')
-      replacements.platform = filters.platform
-    }
-    if (filters.genre) {
-      // genre 由 Service 层过 TMDB_GENRE_WHITELIST 白名单后传入，此处仅按数组整体文本匹配
-      conds.push("JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.genres')) LIKE :genre")
-      replacements.genre = `%"${filters.genre}"%`
-    }
-    const yearFrom = Math.floor(Number(filters.yearFrom))
-    const yearTo = Math.floor(Number(filters.yearTo))
-    if ((Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)) {
-      const yearConds: string[] = []
-      if (Number.isFinite(yearFrom) && yearFrom > 1900) {
-        yearConds.push("CAST(JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.year')) AS SIGNED) >= :yearFrom")
-        replacements.yearFrom = yearFrom
-      }
-      if (Number.isFinite(yearTo) && yearTo > 1900) {
-        yearConds.push("CAST(JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.year')) AS SIGNED) <= :yearTo")
-        replacements.yearTo = yearTo
-      }
-      conds.push(`(${yearConds.join(' AND ')})`)
-    }
-    if (filters.ids && filters.ids.length > 0) {
-      conds.push('id IN (:ids)')
-      replacements.ids = filters.ids
-    }
-    const orderBy = order === 'createdAt' ? 'createdAt DESC, id ASC' : 'viewCount DESC, id ASC'
-    const sql = `
-      SELECT id, title, platform, extractCode, linkStatus, linkCheckedAt, viewCount, createdAt,
-        JSON_OBJECT(
-          'tmdbId', CAST(tmdbMeta->>'$.tmdbId' AS SIGNED),
-          'title', tmdbMeta->>'$.title',
-          'originalTitle', tmdbMeta->>'$.originalTitle',
-          'mediaType', tmdbMeta->>'$.mediaType',
-          'year', CAST(tmdbMeta->>'$.year' AS SIGNED),
-          'posterPath', tmdbMeta->>'$.posterPath',
-          'voteAverage', tmdbMeta->>'$.voteAverage'
-        ) AS tmdbMetaCard,
-        JSON_EXTRACT(aiReviewResult, '$.works[*].tmdbId') AS workTmdbIds,
-        JSON_EXTRACT(aiReviewResult, '$.works[*].seasonNumber') AS workSeasons,
-        JSON_EXTRACT(fileTree, '$.fileCount') AS fileCountPath
-      FROM share
-      WHERE ${conds.join(' AND ')}
-      ORDER BY ${orderBy}`
-    const [rows] = await (this.model.sequelize as any).query(sql, { replacements, raw: true })
-    return rows as Array<Record<string, any>>
-  }
-
-  /**
    * 作品聚合行（三级模型口径，5.6 读迁移）：share LEFT JOIN map/film 一把出。
    * 归属键 = 资源映射影片的 tmdbId（与 legacy「主绑定 ∪ works 清单」等价——影片行即由其拆解而来，
    * 见 FilmService.attachShareFilms）。作品维度筛选（keyword 原名/genre/year）不下推 SQL——
@@ -270,29 +195,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
-   * 作品版本行（workVersions 专用）：归属下推 SQL——
-   * tmdbMeta 主绑定命中 OR works 清单 JSON_CONTAINS 命中，只传输成员行的 works 投影。
-   * @param tmdbId 已由 Service 层校验为正整数
-   */
-  async findWorkVersionRows(tmdbId: number) {
-    const idNum = Math.floor(tmdbId)
-    return this.model.findAll({
-      where: {
-        ...this.buildPublicScopeWhere(),
-        [Op.or]: [
-          literal(`JSON_UNQUOTE(JSON_EXTRACT(\`share\`.\`tmdbMeta\`, '$.tmdbId')) = '${idNum}'`),
-          literal(`JSON_CONTAINS(COALESCE(JSON_EXTRACT(\`share\`.\`aiReviewResult\`, '$.works[*].tmdbId'), JSON_ARRAY()), '${idNum}')`)
-        ]
-      },
-      order: [['viewCount', 'DESC'], ['id', 'ASC']],
-      attributes: this.workVersionProjection()
-    } as any)
-  }
-
-  /**
    * 作品版本行（三级模型口径）：两段 ORM——film 行（同 tmdbId 各季）→ map 边 shareIds → IN 查询。
-   * 灰度开关 THREE_MODEL_READ=map 时由 ShareService.workVersions 分流到本方法
    * （.docs/09-16/资源影片作品三级模型需求.md §8 P2，行为与 JSON 口径对齐，D2 季维度折叠）。
+   * P5-8.8：legacy 灰度逃生口下线，本方法是 workVersions 唯一路径。
    */
   async findWorkVersionRowsViaMap(tmdbId: number) {
     const idNum = Math.floor(tmdbId)
@@ -311,18 +216,6 @@ export default class ShareRepository extends BaseRepository<Share> {
     } as any)
   }
 
-  /** workVersions 投影（两种口径共用）：works 清单 + 主绑定卡片 + 文件计数，剔除重列 */
-  private workVersionProjection() {
-    return {
-      include: [
-        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
-        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList'],
-        this.tmdbMetaCardProjection()
-      ],
-      exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch']
-    }
-  }
-
   /** workVersions 投影（三级模型口径）：头元数据/季覆盖来自 film 行，不再携带两个 JSON 投影 */
   private workVersionProjectionViaMap() {
     return {
@@ -333,14 +226,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     }
   }
 
-  /** 二段查询：按资源 id 取 works 清单（作品聚合页元数据兜底，仅当前页 ≤20 行） */
-  async findWorksListByIds(ids: string[]) {
-    if (ids.length === 0) return [] as Array<{ id: string; worksList: any }>
-    return this.model.findAll({
-      where: { id: ids },
-      attributes: ['id', [Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.works'")), 'worksList']]
-    } as any)
-  }
+  /** stale 文件树批刷目标：活链 + probedAt 早于 before（可选平台过滤），旧树优先 */
 
   /** stale 文件树批刷目标：活链 + probedAt 早于 before（可选平台过滤），旧树优先 */
   findStaleTreeRows(before: string, platform?: string, limit = 500) {

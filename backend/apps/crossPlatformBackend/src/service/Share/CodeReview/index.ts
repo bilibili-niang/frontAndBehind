@@ -2,11 +2,14 @@
  * 代码审查服务 - 纯规则审查引擎（无 LLM / 无网络 / 结果可复现）
  *
  * 来源：.docs/09-15/AI审查代码化与多作品展示需求.md
- * 对标 AiReviewService 的 LLM 四项审查（分类/匹配/违法/works 清单），输出同契约 JSON：
- *   { category, kind, match, legal, works[], 各项 confidence/evidence, engine:'code', rules[] }
+ * 对标 AiReviewService 的 LLM 三项审查（分类/匹配/违法），输出同契约 JSON：
+ *   { category, kind, match, legal, 各项 confidence/evidence, engine:'code', rules[] }
  * 状态机与阈值复用 AiReviewService.mapStatus（违法 0.85 / unbound 0.85 / 分类 0.8）。
  *
- * works 语义（用户拍板 2026-09-15）：works 是资源内容清单——一个网盘资源下可含
+ * P5-8.8：works / worksCount 字段下线，作品清单改读 share_film_map（CodeReviewRunner
+ * 末尾 attachShareFilms 挂 film/map 边）。本地 works 局部变量仍保留供 match/category 内部计算。
+ *
+ * 旧 works 语义（已下线）：works 是资源内容清单——一个网盘资源下可含
  * 多部作品（多部电影/多个软件）或多季多集（S01~S05 各一项），是展示聚合的一等数据源；
  * tmdbMeta 是主作品绑定（展示富化/去重/匹配基线），审查永不写它。
  */
@@ -43,8 +46,6 @@ export interface CodeReviewResult extends Record<string, unknown> {
   legalConfidence: number
   legalCategory: string | null
   legalEvidence: string[]
-  works: Array<Record<string, unknown>>
-  worksCount: number
   keywords: { actors: string[]; tags: string[] }
   rules: string[]
 }
@@ -179,7 +180,6 @@ class CodeReviewService {
 
     const rules = [
       `tree:${stats.fileCount}f/${stats.dirCount}d`,
-      `works:${works.length}`,
       ...category.rules,
       ...match.rules,
       ...legal.rules
@@ -199,8 +199,6 @@ class CodeReviewService {
       legalConfidence: legal.legalConfidence,
       legalCategory: legal.legalCategory,
       legalEvidence: legal.legalEvidence,
-      works,
-      worksCount: works.length,
       keywords: { actors: [], tags: [] },
       rules
     }

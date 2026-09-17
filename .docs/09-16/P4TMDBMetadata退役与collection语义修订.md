@@ -163,13 +163,13 @@ tmdbMeta / fileTree 均保留（职责收窄，不再退役）。
 
 - **works 聚合列表**：新增 `findWorkGroupRowsViaMap`（share LEFT JOIN map/film 一把出），分组/组元数据/组间排序全走三级表；genre/year/keyword 改为**组级筛选**（作品自身影片命中才入列）——legacy 的「主绑定命中」会让多作品合集串组（genre=动作 296→387 中含 legacy 漏掉的真动作组，语义修正）。
 - **workVersions**：归属 + 头元数据 + 逐资源季覆盖全走 film/map（`findWorkVersionRowsViaMap` + `findWorkFilms` + `findWorkSeasonCoverage`），资源行投影不再携带 worksList/tmdbMetaCard 两个 JSON 投影。
-- **口径开关反转**：`THREE_MODEL_READ=legacy` 为逃生门（回旧 JSON 口径），默认 map。
+- **口径开关反转**：`THREE_MODEL_READ=legacy` 为逃生门（回旧 JSON 口径），默认 map。（**注：P5-8.8 已下线 legacy 路径,逃生门不存在;紧急回退 = git revert + restart**）
 - **Parity 验收**（11 works 组合 + 8 版本样本，legacy 基线 vs map 实测）：
   - versions 8/8 完全一致；
   - 无筛选浏览（hot/平台/标签）**组键集合完全相等**，仅同 viewCount 平局的相邻顺序抖动（legacy 平局序取决于 works JSON 数组序，本质任意）；
   - 评分小数位漂移 = film 表经 TMDB 刷新后与 JSON 旧值的数据级差异，非逻辑差异；
   - genre/year/keyword 总数变化为组级筛选语义修正（见上）。
-- **部署顺序⚠️**：远程库三表（share_series/share_film/share_film_map）为 0 行，必须先同步 P4 DDL + 跑影子迁移（migrate.js）再部署本口径，否则线上作品页为空；回滚 = 设 `THREE_MODEL_READ=legacy`，无需回代码。
+- **部署顺序⚠️**：远程库三表（share_series/share_film/share_film_map）为 0 行，必须先同步 P4 DDL + 跑影子迁移（migrate.js）再部署本口径，否则线上作品页为空。（**注：P5-8.8 后回滚方案变更为 git revert + restart,THREE_MODEL_READ=legacy 不再可用**）
 
 ### 10.3 5.7 撤销
 
