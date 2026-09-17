@@ -18,6 +18,7 @@ import {
   type MetaSearchResult,
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
+import { filmService } from '@/service/Share/FilmService'
 
 /** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
 export interface MetaSourceSearchOutcome extends MetaSearchResult {
@@ -106,6 +107,8 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 自动刮削 ${shareId.slice(0, 8)} "${title}" → ${meta.title}(${meta.year}) source=${source} id=${first.externalId}`
     )
+    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
+    await filmService.attachShareFilms(shareId, meta, [])
     return meta
   }
 
@@ -132,6 +135,8 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
     )
+    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
+    await filmService.attachShareFilms(shareId, meta, [])
     return meta
   }
 
@@ -173,6 +178,8 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
+    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
+    await filmService.attachShareFilms(shareId, meta, [])
     return meta
   }
 }

@@ -131,7 +131,9 @@ export default class ShareService {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
-      tags: await shareTagService.getShareTags(id)
+      tags: await shareTagService.getShareTags(id),
+      // P5-8.6：详情页"包含作品"区数据从 film/map 投影（替代原 aiReviewResult.works JSON 字段）
+      worksFilms: await this.shareRepo.findShareWorks(id)
     }
   }
 

@@ -125,11 +125,12 @@ export default defineComponent({
       window.open(url, "_blank", "noopener,noreferrer");
     };
 
-    // 「包含作品」区（works 驱动，2026-09-15）：aiReviewResult.works 是资源内容清单——
+    // 「包含作品」区（works 驱动，2026-09-15）：worksFilms 是资源内容清单——
     // 一个网盘资源可含同一作品的多季或多部不同作品；按 tmdbId 去重、聚合季覆盖，
     // 仅在内容多于「单作品单季」（详情卡已展示）时渲染，点击进入对应作品页
+    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film（后端 adminDetail 返回 worksFilms）
     const worksOfShare = computed(() => {
-      const works: any[] = (detail.value as any)?.aiReviewResult?.works ?? [];
+      const works: any[] = (detail.value as any)?.worksFilms ?? [];
       const byTmdb = new Map<
         number,
         { tmdbId: number; title: string; posterPath: string | null; seasons: number[]; entryCount: number }

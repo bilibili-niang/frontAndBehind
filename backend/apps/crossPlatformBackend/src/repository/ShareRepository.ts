@@ -229,6 +229,33 @@ export default class ShareRepository extends BaseRepository<Share> {
     return rows as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
   }
 
+  /** P5-8.6：admin 详情页"包含作品"区数据 — 从 film/map 投影每资源的作品清单 */
+  async findShareWorks(shareId: string): Promise<Array<{
+    tmdbId: number
+    mediaType: string
+    seasonNumber: number
+    title: string
+    posterPath: string | null
+    isPrimary: boolean
+  }>> {
+    const [rows] = await (this.model.sequelize as any).query(
+      `SELECT f.tmdbId, f.mediaType, f.seasonNumber, f.title, f.posterPath, m.isPrimary
+       FROM share_film_map m
+       JOIN share_film f ON f.id = m.filmId
+       WHERE m.shareId = :shareId
+       ORDER BY m.isPrimary DESC, f.tmdbId ASC`,
+      { replacements: { shareId }, raw: true }
+    )
+    return (rows as any[]).map((r) => ({
+      tmdbId: Number(r.tmdbId),
+      mediaType: r.mediaType,
+      seasonNumber: Number(r.seasonNumber),
+      title: r.title,
+      posterPath: r.posterPath,
+      isPrimary: Boolean(r.isPrimary)
+    }))
+  }
+
   /** 作品季覆盖（三级模型口径）：一批资源对该 tmdbId 的逐资源季覆盖（film.seasonNumber，≥1 才算季） */
   async findWorkSeasonCoverage(tmdbId: number, shareIds: string[]) {
     if (shareIds.length === 0) return [] as Array<{ shareId: string; seasonNumber: number }>

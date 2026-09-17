@@ -27,6 +27,7 @@ import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llm
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
 import { enrichWorks } from './enrich'
 import { codeReviewService } from '../CodeReview'
+import { filmService } from '../FilmService'
 import { mapStatus, TH_CATEGORY } from '../CodeReview/status'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
@@ -325,9 +326,7 @@ class AiReviewService {
                 legalCategory: 'porn',
                 legalEvidence: [`命中内容黑名单关键字: ${blockHits.join('、')}`],
                 blocklist: blockHits,
-                works: [],
-                keywords: { actors: [], tags: [] },
-                worksCount: 0
+                keywords: { actors: [], tags: [] }
               }
               const update: Record<string, unknown> = {
                 aiReviewStatus: itemStatus,
@@ -415,8 +414,7 @@ class AiReviewService {
                 }
 
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
-                // 合集（works>1）逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，结果一并落 aiReviewResult
-                await enrichWorks(result)
+                // P5-8.5：LLM 引擎不再调用 enrichWorks（works 字段停写，film/map 由 CodeReview 引擎补）
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
                 const update: Record<string, unknown> = {
                   aiReviewStatus: itemStatus,
@@ -432,8 +430,15 @@ class AiReviewService {
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${result.worksCount}`
+                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
                 )
+                // P5-8.4：LLM 引擎审查完成直挂 film/map（双引擎对称 — CodeReview 已在 CodeReviewRunner.run:81 挂）；
+                // share.tmdbMeta 完整传边；result.works ?? [] 兜底 8.5 停写后 undefined
+                void filmService.attachShareFilms(
+                  share.id,
+                  share.tmdbMeta ?? null,
+                  Array.isArray(result.works) ? (result.works as any) : []
+                ).catch((e: any) => logError(`[AiReview] LLM 引擎直挂 film/map 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
               }
             }
           }
