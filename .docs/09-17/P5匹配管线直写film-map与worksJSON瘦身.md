@@ -226,8 +226,8 @@ P5 全部完成需满足：
 - [x] 5.1 `aiReviewResult.works` 停写（commit `e00c80ad` 入库，1 周线上观察）
 - [x] 5.2 消费侧全切 film/map（grep 验证零引用；commit `e00c80ad` 入库）
 - [x] 5.2.1 8.8 删除项：works/worksCount 字段下线 + legacy 灰度路径全删（CodeReview 引擎写库前剥除 + `listWorksLegacy/workVersionsLegacy/findWorkGroupRows/findWorkVersionRows/workVersionProjection/findWorksListByIds` 全删 + `THREE_MODEL_READ` 分流删除；不可逆 PR）
-- [ ] 6.1 SQL 指标：film 行数 / 主绑定边数 / 在线 film 数 三组对账 < 0.5% 漂移（待 8.8 上线 1 周后跑远程 parity）
-- [ ] 6.2 `p5-parity.js` 报告 works JSON 残留单调下降至 0（待 8.8 上线后跑）
+- [ ] 6.1 SQL 指标：film 行数 / 主绑定边数 / 在线 film 数 三组对账 < 0.5% 漂移（待 8.8 上线 1 周后跑远程 parity；迁移当日 2026-09-17 远程首跑 4 项 100%，见 `parity-report-remote-2026-09-17.json`）
+- [ ] 6.2 `p5-parity.js` 报告 works JSON 残留单调下降至 0（待 8.8 上线后跑；首跑基线已存档）
 - [ ] 文档定稿：本文档状态改「**已部署 ✅**」，会话板 `done`，P6 立项（如有）
 
 ---

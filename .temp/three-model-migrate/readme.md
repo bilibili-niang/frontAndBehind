@@ -19,6 +19,7 @@
 | `parity-baseline.json` | parity 对比的 legacy 口径基线快照（2026-09-16 抓取） |
 | `p5-parity.js` | P5-8.7 验收：share.tmdbMeta/aiReviewResult.works（消费方期望）vs share_film_map（事实源）四项覆盖率对账（主绑定覆盖/主绑定一致/works 覆盖/onlineCount 一致），双轨阈值，exit 1 便于 CI 拦截。2026-09-17 远程全量 4 项 100% 通过（迁移后首跑） |
 | `parity-report-remote-2026-09-17.json` | 上述远程首跑报告留档 |
+| `deploy-backend.py` | 手动后端部署（CI backend-deploy 自 2026-09-05 起持续失败期间的手动通道）：git archive backend/ → SFTP → 解包（static/admin 需 sudo 子树解包）→ pnpm install → docker restart admin-prod。2026-09-17 实测部署 P4/P5 代码成功 |
 
 ## 运行方式
 
