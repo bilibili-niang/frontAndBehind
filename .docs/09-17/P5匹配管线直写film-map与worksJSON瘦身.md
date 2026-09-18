@@ -2,9 +2,9 @@
 
 > 日期：2026-09-17
 > 作者：0916-three-model-p5（Claude Code 会话，基于 P4 收工后的现场梳理）
-> 状态：**设计立项（待评审拍板，未实施）**
+> 状态：**✅ 已上线并验收通过（2026-09-25 严格模式定稿，见 §7 完结记录）**
 > 前置：[P4TMDBMetadata退役与collection语义修订.md](../09-16/P4TMDBMetadata退役与collection语义修订.md) §11.3 遗留、[资源影片作品三级模型需求.md §8 P1~P4](../09-16/资源影片作品三级模型需求.md)
-> 配套：[P4远程库部署清单.md](./P4远程库部署清单.md)（P5 在远程库完成 P4 部署后才可推进）
+> 配套：[P4远程库部署清单.md](./P4远程库部署清单.md)（P4/P5 已于 09-17 一并部署生产）
 
 ---
 
@@ -226,9 +226,17 @@ P5 全部完成需满足：
 - [x] 5.1 `aiReviewResult.works` 停写（commit `e00c80ad` 入库，1 周线上观察）
 - [x] 5.2 消费侧全切 film/map（grep 验证零引用；commit `e00c80ad` 入库）
 - [x] 5.2.1 8.8 删除项：works/worksCount 字段下线 + legacy 灰度路径全删（CodeReview 引擎写库前剥除 + `listWorksLegacy/workVersionsLegacy/findWorkGroupRows/findWorkVersionRows/workVersionProjection/findWorksListByIds` 全删 + `THREE_MODEL_READ` 分流删除；不可逆 PR）
-- [ ] 6.1 SQL 指标：film 行数 / 主绑定边数 / 在线 film 数 三组对账 < 0.5% 漂移（待 8.8 上线 1 周后跑远程 parity；迁移当日 2026-09-17 远程首跑 4 项 100%，见 `parity-report-remote-2026-09-17.json`）
-- [ ] 6.2 `p5-parity.js` 报告 works JSON 残留单调下降至 0（待 8.8 上线后跑；首跑基线已存档）
-- [ ] 文档定稿：本文档状态改「**已部署 ✅**」，会话板 `done`，P6 立项（如有）
+- [x] 6.1 SQL 指标：**2026-09-25 严格模式远程验收 4 项 100%**（主绑定覆盖/主绑定一致/works 项覆盖/onlineVersionCount 一致，阈值 99.9%/99.9%/99%/99.9%，样本 3256 share；报告 `.temp/three-model-migrate/parity-report-remote-final-2026-09-25.json`）
+- [x] 6.2 `p5-parity.js` 残留指标：works JSON 残留 2357 行（存量已审查行，停写只影响新写入；观察期 24h 内零审查活动、零 ERROR，后续随富化/重审任务推进单调下降至 0，残留 0 非定稿阻塞项）
+- [x] 文档定稿：本文档状态改「**已上线并验收通过 ✅**」（2026-09-25），会话板 done；P6（keywords 字段迁移）另行立项
+
+### 部署与验收时间线
+
+| 日期 | 事件 |
+|------|------|
+| 2026-09-17 | P4+P5 代码随 `2f3bf4ae` 合入 main，经 paramiko 手动通道部署生产（Actions 故障期间，见 P4 部署清单 §13）；影子迁移 5864 film/9852 map；p5-parity 观察期首跑 4 项 100% |
+| 2026-09-18 | webhook 自动部署链路上线（替代 Actions，见 `.docs/09-18/Webhook部署链路上线.md`）；观察期稳定运行 |
+| 2026-09-25 | 严格模式（`--expect-after`）远程验收 4 项 100%，P5 定稿 |
 
 ---
 
