@@ -27,7 +27,7 @@ log "签名校验通过，部署任务转后台"
     log "pnpm install 失败（继续用现有依赖尝试重启）"
   fi
   docker restart admin-prod >> "$LOG_FILE" 2>&1 || { log "docker restart 失败"; exit 1; }
-  sleep 12
+  sleep 25
   STATUS=$(docker ps --filter name=admin-prod --format '{{.Status}}')
   HTTP=$(curl -s -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:30033/api/health)
   log "部署完成：容器[$STATUS] health[$HTTP]"
