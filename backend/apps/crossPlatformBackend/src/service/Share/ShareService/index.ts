@@ -237,16 +237,120 @@ export default class ShareService {
   private async listWorksViaMap(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
     if (empty) return empty
-    const rows = await this.shareRepo.findWorkGroupRowsViaMap(
-      { platform: query.platform, ids: taggedIds },
-      query.sort === 'createdAt' ? 'createdAt' : 'hot'
-    )
+    const order: 'hot' | 'createdAt' = query.sort === 'createdAt' ? 'createdAt' : 'hot'
 
-    // 平行行 → 按资源聚合影片（一资源多影片；无映射影片的资源单行 films=[]）
+    // 快路径（2026-09-19 实测优化）：无组级筛选时 schema 两段查询——share 分页主查询锁定当页资源
+    // + map/film 关联批查（远程 97ms→150ms 级），总数轻量计数；带 genre/year/keyword 走全量路径（组级语义需看全组影片）。
+    const kw = query.keyword?.trim().toLowerCase()
+    const yearFrom = Math.floor(Number(query.yearFrom))
+    const yearTo = Math.floor(Number(query.yearTo))
+    const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
+    const fast = !genre && !hasYear && !kw
+
+    if (fast) {
+      const [shareRows, total] = await Promise.all([
+        this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order, size, (current - 1) * size),
+        this.shareRepo.countWorkGroups({ platform: query.platform, ids: taggedIds })
+      ])
+      const shareIds = shareRows.map((r) => String(r.id))
+      const films = await this.shareRepo.findWorkFilmsByShares(shareIds)
+      // 当页资源走同一套聚合逻辑：按资源聚合影片 → 按 tmdbId 分组 → 卡片
+      const grouped = this.aggregateWorkRows(this.buildWorkInputRows(shareRows, films))
+      return {
+        records: grouped.list.map(({ rep, group, key, versionCount }) =>
+          this.pluckWorkCard(rep, versionCount, {
+            workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
+            coveredSeasons: [...group.seasons]
+          })
+        ),
+        total,
+        current,
+        size,
+        pages: Math.ceil(total / size)
+      }
+    }
+
+    // 全量路径（组级筛选）：share 全量行 + 关联影片 → 内存分组 → 组级筛选 → 排序分页
+    const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order)
+    const films = await this.shareRepo.findWorkFilmsByShares(shareRows.map((r) => String(r.id)))
+    const grouped = this.aggregateWorkRows(this.buildWorkInputRows(shareRows, films))
+
+    // 作品维度筛选在分组后判定（组级语义）：作品的任一影片命中类型/年代/关键词才算命中。
+    // 不下推 SQL 的原因：多作品合集资源会被任一影片的 EXISTS 拉进不相干分组（动作 296 虚高到 625 实测）。
+    const groupList = grouped.list.filter(({ group }) => this.workGroupHit(group, genre, yearFrom, yearTo, kw))
+    // 组间排序：按代表行的热度/收录时间
+    groupList.sort((a, b) => {
+      if (order === 'createdAt') {
+        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+      }
+      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+    })
+
+    const total = groupList.length
+    const page = groupList.slice((current - 1) * size, (current - 1) * size + size)
+
+    return {
+      records: page.map(({ key, rep, group, versionCount }) =>
+        this.pluckWorkCard(rep, versionCount, {
+          workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
+          coveredSeasons: [...group.seasons]
+        })
+      ),
+      total,
+      current,
+      size,
+      pages: Math.ceil(total / size)
+    }
+  }
+
+  /** 资源行 + 影片关联行 → 聚合输入行（share 行携带 films 平行数组，兼容旧聚合逻辑的输入形态） */
+  private buildWorkInputRows(
+    shareRows: Array<Record<string, any>>,
+    films: Array<{ shareId: string; tmdbId: number; seasonNumber: number; title: string; originalTitle: string | null; genres: string[] | null; posterPath: string | null; year: number | null; voteAverage: number | null }>
+  ): Array<Record<string, any>> {
+    const filmsByShare = new Map<string, typeof films>()
+    for (const f of films) {
+      const arr = filmsByShare.get(f.shareId) ?? []
+      arr.push(f)
+      filmsByShare.set(f.shareId, arr)
+    }
+    const rows: Array<Record<string, any>> = []
+    for (const s of shareRows) {
+      const list = filmsByShare.get(String(s.id))
+      if (!list || list.length === 0) {
+        // 无映射影片的资源单行（films 空聚合兜底）
+        rows.push({ ...s, filmTmdbId: null, filmSeason: null, filmTitle: null, filmOriginalTitle: null, filmGenres: null, filmPoster: null, filmYear: null, filmVote: null })
+        continue
+      }
+      for (const f of list) {
+        rows.push({
+          ...s,
+          filmTmdbId: f.tmdbId,
+          filmSeason: f.seasonNumber,
+          filmTitle: f.title,
+          filmOriginalTitle: f.originalTitle,
+          filmGenres: f.genres,
+          filmPoster: f.posterPath,
+          filmYear: f.year,
+          filmVote: f.voteAverage
+        })
+      }
+    }
+    return rows
+  }
+
+  /**
+   * 平行行 → 按资源聚合影片 → 按 tmdbId 分组（快路径与全量路径共用）。
+   * 组元数据取「全组范围内的季 0 整剧行」——首个成员可能只含某季影片（如只有第 2 季），
+   * 必须让位给后续成员带来的季 0 行，否则卡片标题/年份会被季行顶替（parity 实测踩坑）。
+   */
+  private aggregateWorkRows(rows: Array<Record<string, any>>): {
+    list: Array<{ key: string; rep: any; group: { members: any[]; seasons: Set<number>; films: any[]; meta: any }; versionCount: number }>
+  } {
     interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; poster: string | null; year: number | null; vote: number | null }
     interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; films: WorkFilm[] }
     const byShare = new Map<string, ShareRow>()
-    for (const r of rows as any[]) {
+    for (const r of rows) {
       let s = byShare.get(r.id)
       if (!s) {
         s = { id: r.id, title: r.title, platform: r.platform, extractCode: r.extractCode, linkStatus: r.linkStatus, linkCheckedAt: r.linkCheckedAt, viewCount: r.viewCount, createdAt: r.createdAt, fileCountPath: r.fileCountPath, films: [] }
@@ -265,9 +369,6 @@ export default class ShareService {
       }
     }
 
-    // 分组：资源 → 其映射影片的 tmdbId 键；无可归键的资源以自身 id 兜底（各自成组平铺）。
-    // 组元数据取「全组范围内的季 0 整剧行」——首个成员可能只含某季影片（如只有第 2 季），
-    // 必须让位给后续成员带来的季 0 行，否则卡片标题/年份会被季行顶替（parity 实测踩坑）。
     interface WorkGroup { members: ShareRow[]; seasons: Set<number>; films: WorkFilm[]; meta: { tmdbId: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null; season: number } | null }
     const groups = new Map<string, WorkGroup>()
     const put = (key: string, share: ShareRow, films: WorkFilm[]) => {
@@ -297,55 +398,32 @@ export default class ShareService {
       }
     }
 
-    // 作品维度筛选在分组后判定（组级语义）：作品的任一影片命中类型/年代/关键词才算命中。
-    // 不下推 SQL 的原因：多作品合集资源会被任一影片的 EXISTS 拉进不相干分组（动作 296 虚高到 625 实测）。
-    const kw = query.keyword?.trim().toLowerCase()
-    const yearFrom = Math.floor(Number(query.yearFrom))
-    const yearTo = Math.floor(Number(query.yearTo))
+    const list = [...groups.entries()].map(([key, g]) => ({
+      key,
+      rep: [...g.members].sort(this.workRepComparator)[0],
+      group: g as any,
+      versionCount: g.members.length
+    }))
+    return { list }
+  }
+
+  /** 组级筛选判定（作品任一影片命中类型/年代/关键词；成员标题也参与关键词命中） */
+  private workGroupHit(
+    g: { members: any[]; films: any[] },
+    genre: string | undefined,
+    yearFrom: number,
+    yearTo: number,
+    kw: string | undefined
+  ): boolean {
     const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
-    const needFilter = Boolean(genre || hasYear || kw)
-    const groupHit = (g: WorkGroup): boolean => {
-      if (!needFilter) return true
-      const genreHit = !genre || g.films.some((f) => f.genres.includes(genre!))
-      const yearHit = !hasYear || g.films.some((f) => Number.isFinite(f.year) && Number(f.year) > 1900
-        && (!Number.isFinite(yearFrom) || !yearFrom || yearFrom <= 1900 || Number(f.year) >= yearFrom)
-        && (!Number.isFinite(yearTo) || !yearTo || yearTo <= 1900 || Number(f.year) <= yearTo))
-      const kwHit = !kw || g.films.some((f) => (f.title || '').toLowerCase().includes(kw!) || (f.originalTitle || '').toLowerCase().includes(kw!))
-        || g.members.some((m) => (m.title || '').toLowerCase().includes(kw!))
-      return genreHit && yearHit && kwHit
-    }
-
-    const groupList = [...groups.entries()]
-      .filter(([, g]) => groupHit(g))
-      .map(([key, g]) => ({
-        key,
-        rep: [...g.members].sort(this.workRepComparator)[0],
-        group: g,
-        versionCount: g.members.length
-      }))
-    // 组间排序：按代表行的热度/收录时间
-    groupList.sort((a, b) => {
-      if (query.sort === 'createdAt') {
-        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-      }
-      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-    })
-
-    const total = groupList.length
-    const page = groupList.slice((current - 1) * size, (current - 1) * size + size)
-
-    return {
-      records: page.map(({ key, rep, group, versionCount }) =>
-        this.pluckWorkCard(rep, versionCount, {
-          workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
-          coveredSeasons: [...group.seasons]
-        })
-      ),
-      total,
-      current,
-      size,
-      pages: Math.ceil(total / size)
-    }
+    if (!genre && !hasYear && !kw) return true
+    const genreHit = !genre || g.films.some((f) => f.genres.includes(genre!))
+    const yearHit = !hasYear || g.films.some((f) => Number.isFinite(f.year) && Number(f.year) > 1900
+      && (!Number.isFinite(yearFrom) || !yearFrom || yearFrom <= 1900 || Number(f.year) >= yearFrom)
+      && (!Number.isFinite(yearTo) || !yearTo || yearTo <= 1900 || Number(f.year) <= yearTo))
+    const kwHit = !kw || g.films.some((f) => (f.title || '').toLowerCase().includes(kw!) || (f.originalTitle || '').toLowerCase().includes(kw!))
+      || g.members.some((m) => (m.title || '').toLowerCase().includes(kw!))
+    return genreHit && yearHit && kwHit
   }
 
   /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=全组对该作品的季覆盖） */

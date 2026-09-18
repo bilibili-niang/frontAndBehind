@@ -100,61 +100,125 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
-   * 作品聚合行（三级模型口径，5.6 读迁移）：share LEFT JOIN map/film 一把出。
-   * 归属键 = 资源映射影片的 tmdbId（与 legacy「主绑定 ∪ works 清单」等价——影片行即由其拆解而来，
-   * 见 FilmService.attachShareFilms）。作品维度筛选（keyword 原名/genre/year）不下推 SQL——
-   * 多作品合集资源会被任一影片的 EXISTS 拉进不相干分组，必须在 Service 层分组后按组自身影片判定。
-   * 平行行（一资源多影片）由 Service 层按资源聚合后分组。
+   * 作品聚合行（三级模型口径，5.6 读迁移）：schema 查询两段式——
+   * ① share 主查询（公开口径 + 平台/标签筛选，排序分页由调用方控制）
+   * ② map/film 关联批查（findWorkFilmsByShares）
+   * Service 层按资源聚合平行行后分组。作品维度筛选（keyword 原名/genre/year）是组级语义，
+   * 必须在 Service 层分组后按组自身影片判定（多作品合集资源会被任一影片的 EXISTS 拉进不相干分组）。
    */
-  async findWorkGroupRowsViaMap(
-    filters: { keyword?: string; platform?: string; ids?: string[] },
-    order: 'hot' | 'createdAt' = 'hot'
+  async findWorkShareRows(
+    filters: { platform?: string; ids?: string[] },
+    order: 'hot' | 'createdAt' = 'hot',
+    limit?: number,
+    offset?: number
   ) {
-    const replacements: Record<string, unknown> = {}
-    const conds: string[] = [
-      's.deletedAt IS NULL',
-      "s.sourceType = 'crawl'",
-      's.status = 0',
-      // HAS_TREE 双判：SQL NULL 与 JSON null 都算无树（与 buildPublicScopeWhere 语义一致）
-      "JSON_TYPE(JSON_EXTRACT(s.fileTree, '$.tree')) IS NOT NULL",
-      "JSON_TYPE(JSON_EXTRACT(s.fileTree, '$.tree')) <> 'NULL'"
-    ]
-    if (filters.platform) {
-      conds.push('s.platform = :platform')
-      replacements.platform = filters.platform
+    const rows = await this.model.findAll({
+      where: this.buildPublicScopeWhere({
+        ...(filters.platform ? { platform: filters.platform } : {}),
+        ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
+      }),
+      order: order === 'createdAt' ? [['createdAt', 'DESC'], ['id', 'ASC']] : [['viewCount', 'DESC'], ['id', 'ASC']],
+      attributes: {
+        include: [
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath']
+        ]
+      },
+      ...(limit != null ? { limit } : {}),
+      ...(offset != null && offset > 0 ? { offset } : {})
+    } as any)
+    return rows.map((r) => r.get({ plain: true }) as Record<string, any>)
+  }
+
+  /** map × film 关联批查：一批资源的影片行（一资源多影片平行行；无映射的资源缺席） */
+  async findWorkFilmsByShares(shareIds: string[]) {
+    if (shareIds.length === 0) return [] as Array<{
+      shareId: string
+      tmdbId: number
+      seasonNumber: number
+      title: string
+      originalTitle: string | null
+      genres: string[] | null
+      posterPath: string | null
+      year: number | null
+      voteAverage: number | null
+    }>
+    const maps = await ShareFilmMap.findAll({
+      where: { shareId: { [Op.in]: shareIds } },
+      attributes: ['shareId', 'filmId']
+    })
+    if (!maps.length) return []
+    const films = await ShareFilm.findAll({
+      where: { id: { [Op.in]: [...new Set(maps.map((m) => m.filmId))] } },
+      attributes: ['id', 'tmdbId', 'seasonNumber', 'title', 'originalTitle', 'genres', 'posterPath', 'year', 'voteAverage']
+    })
+    const filmById = new Map(films.map((f) => [f.get({ plain: true }).id as string, f.get({ plain: true })]))
+    return maps
+      .map((m) => {
+        const plain = m.get({ plain: true }) as any
+        const f = filmById.get(plain.filmId) as any
+        if (!f) return null
+        return {
+          shareId: plain.shareId as string,
+          tmdbId: Number(f.tmdbId),
+          seasonNumber: Number(f.seasonNumber) || 0,
+          title: f.title as string,
+          originalTitle: (f.originalTitle ?? null) as string | null,
+          genres: (f.genres ?? null) as string[] | null,
+          posterPath: (f.posterPath ?? null) as string | null,
+          year: (f.year ?? null) as number | null,
+          voteAverage: (f.voteAverage ?? null) as number | null
+        }
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null)
+  }
+
+  /**
+   * 作品总数（快路径）：资源按其映射影片 tmdbId 分组（多作品资源计多组），无映射以资源 id 兜底。
+   * schema 查询两段：map 全量边（shareId+filmId）→ film 表只取 tmdbId → JS 去重计数（万级内毫秒级）。
+   */
+  async countWorkGroups(filters: { platform?: string; ids?: string[] }): Promise<number> {
+    const shares = await this.model.findAll({
+      where: this.buildPublicScopeWhere({
+        ...(filters.platform ? { platform: filters.platform } : {}),
+        ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
+      }),
+      attributes: ['id']
+    } as any)
+    if (!shares.length) return 0
+    const shareIds = shares.map((s) => s.get({ plain: true }).id as string)
+    const maps = await ShareFilmMap.findAll({ where: { shareId: { [Op.in]: shareIds } }, attributes: ['shareId', 'filmId'] })
+    if (!maps.length) return shareIds.length
+    const films = await ShareFilm.findAll({
+      where: { id: { [Op.in]: [...new Set(maps.map((m) => m.filmId))] }, deletedAt: null as any },
+      attributes: ['id', 'tmdbId']
+    })
+    const tmdbById = new Map(films.map((f) => {
+      const p = f.get({ plain: true }) as any
+      return [p.id as string, Number(p.tmdbId)]
+    }))
+    const keys = new Set<string>()
+    for (const id of shareIds) keys.add('id-' + id)
+    for (const m of maps) {
+      const plain = m.get({ plain: true }) as any
+      const tid = tmdbById.get(plain.filmId)
+      // film 已删（soft delete）时边退回资源 id 键，与 findWorkFilmsByShares 的缺席语义一致
+      keys.delete('id-' + plain.shareId)
+      keys.add(tid != null && tid > 0 ? String(tid) : 'id-' + plain.shareId)
     }
-    if (filters.ids && filters.ids.length > 0) {
-      conds.push('s.id IN (:ids)')
-      replacements.ids = filters.ids
-    }
-    const orderBy = order === 'createdAt' ? 's.createdAt DESC, s.id ASC' : 's.viewCount DESC, s.id ASC'
-    // 影片行确定性 tie-break：多作品资源的组插入顺序稳定（不依赖存储返回顺序）
-    const sql = `
-      SELECT s.id, s.title, s.platform, s.extractCode, s.linkStatus, s.linkCheckedAt, s.viewCount, s.createdAt,
-        JSON_EXTRACT(s.fileTree, '$.fileCount') AS fileCountPath,
-        f.id AS filmId, f.tmdbId AS filmTmdbId, f.seasonNumber AS filmSeason,
-        f.title AS filmTitle, f.originalTitle AS filmOriginalTitle, f.genres AS filmGenres,
-        f.posterPath AS filmPoster, f.year AS filmYear, f.voteAverage AS filmVote
-      FROM share s
-      LEFT JOIN share_film_map m ON m.shareId = s.id
-      LEFT JOIN share_film f ON f.id = m.filmId AND f.deletedAt IS NULL
-      WHERE ${conds.join(' AND ')}
-      ORDER BY ${orderBy}, f.seasonNumber ASC, f.tmdbId ASC`
-    const [rows] = await (this.model.sequelize as any).query(sql, { replacements, raw: true })
-    return rows as Array<Record<string, any>>
+    return keys.size
   }
 
   /** 作品头元数据（三级模型口径）：该 tmdbId 的影片行（含季 0 整剧行），季升序 */
   async findWorkFilms(tmdbId: number) {
-    const [rows] = await (this.model.sequelize as any).query(
-      `SELECT tmdbId, seasonNumber, title, posterPath, year, voteAverage
-       FROM share_film WHERE tmdbId = :tmdbId AND deletedAt IS NULL ORDER BY seasonNumber ASC`,
-      { replacements: { tmdbId }, raw: true }
-    )
-    return rows as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
+    const rows = await ShareFilm.findAll({
+      where: { tmdbId: Math.floor(tmdbId), deletedAt: null as any },
+      order: [['seasonNumber', 'ASC']],
+      attributes: ['tmdbId', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage']
+    })
+    return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
   }
 
-  /** P5-8.6：admin 详情页"包含作品"区数据 — 从 film/map 投影每资源的作品清单 */
+  /** P5-8.6：admin 详情页"包含作品"区数据 — map × film 两段 schema 查询（isPrimary 优先，tmdbId 升序） */
   async findShareWorks(shareId: string): Promise<Array<{
     tmdbId: number
     mediaType: string
@@ -163,35 +227,56 @@ export default class ShareRepository extends BaseRepository<Share> {
     posterPath: string | null
     isPrimary: boolean
   }>> {
-    const [rows] = await (this.model.sequelize as any).query(
-      `SELECT f.tmdbId, f.mediaType, f.seasonNumber, f.title, f.posterPath, m.isPrimary
-       FROM share_film_map m
-       JOIN share_film f ON f.id = m.filmId
-       WHERE m.shareId = :shareId
-       ORDER BY m.isPrimary DESC, f.tmdbId ASC`,
-      { replacements: { shareId }, raw: true }
-    )
-    return (rows as any[]).map((r) => ({
-      tmdbId: Number(r.tmdbId),
-      mediaType: r.mediaType,
-      seasonNumber: Number(r.seasonNumber),
-      title: r.title,
-      posterPath: r.posterPath,
-      isPrimary: Boolean(r.isPrimary)
+    const maps = await ShareFilmMap.findAll({
+      where: { shareId },
+      attributes: ['filmId', 'isPrimary']
+    })
+    if (!maps.length) return []
+    const films = await ShareFilm.findAll({
+      where: { id: { [Op.in]: maps.map((m) => m.get({ plain: true }).filmId as string) } },
+      attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath']
+    })
+    const primaryByFilm = new Map(maps.map((m) => {
+      const p = m.get({ plain: true }) as any
+      return [p.filmId as string, Boolean(p.isPrimary)]
     }))
+    return films
+      .map((f) => {
+        const p = f.get({ plain: true }) as any
+        return {
+          tmdbId: Number(p.tmdbId),
+          mediaType: p.mediaType as string,
+          seasonNumber: Number(p.seasonNumber) || 0,
+          title: p.title as string,
+          posterPath: (p.posterPath ?? null) as string | null,
+          isPrimary: primaryByFilm.get(p.id as string) ?? false
+        }
+      })
+      .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || a.tmdbId - b.tmdbId)
   }
 
   /** 作品季覆盖（三级模型口径）：一批资源对该 tmdbId 的逐资源季覆盖（film.seasonNumber，≥1 才算季） */
   async findWorkSeasonCoverage(tmdbId: number, shareIds: string[]) {
     if (shareIds.length === 0) return [] as Array<{ shareId: string; seasonNumber: number }>
-    const [rows] = await (this.model.sequelize as any).query(
-      `SELECT m.shareId, f.seasonNumber
-       FROM share_film_map m
-       JOIN share_film f ON f.id = m.filmId AND f.deletedAt IS NULL
-       WHERE f.tmdbId = :tmdbId AND m.shareId IN (:shareIds)`,
-      { replacements: { tmdbId, shareIds }, raw: true }
-    )
-    return rows as Array<{ shareId: string; seasonNumber: number }>
+    const films = await ShareFilm.findAll({
+      where: { tmdbId: Math.floor(tmdbId), deletedAt: null as any },
+      attributes: ['id', 'seasonNumber']
+    })
+    if (!films.length) return []
+    const seasonByFilm = new Map(films.map((f) => {
+      const p = f.get({ plain: true }) as any
+      return [p.id as string, Number(p.seasonNumber) || 0]
+    }))
+    const maps = await ShareFilmMap.findAll({
+      where: { filmId: { [Op.in]: films.map((f) => f.get({ plain: true }).id as string) }, shareId: { [Op.in]: shareIds } },
+      attributes: ['shareId', 'filmId']
+    })
+    return maps
+      .map((m) => {
+        const p = m.get({ plain: true }) as any
+        return { shareId: p.shareId as string, seasonNumber: seasonByFilm.get(p.filmId) ?? 0 }
+      })
+      .filter((r) => r.seasonNumber >= 1)
   }
 
   /**
