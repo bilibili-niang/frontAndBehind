@@ -159,7 +159,7 @@ export default defineComponent({
             <AppUserDropdown />
             {!auth.isLogin && !props.hideAuthActions && (
               <div class="landing-header__guest-actions">
-                <ThemeToggle />
+                <ThemeToggle compact />
                 <ThemeColorPicker />
                 <div class="landing-header__auth">
                   <Button variant="text" onClick={() => openLoginModal()}>
