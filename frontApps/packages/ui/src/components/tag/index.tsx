@@ -18,6 +18,16 @@ export default defineComponent({
     const className = attrs?.class as any
     const effectClass = props.effect === 'liquid-glass' ? 'ui-liquid-glass-surface' : null
     const sizeClass = props.size === 'small' ? 'ice-tag-sm' : null
-    return () => <AntTag {...attrs} class={[className, sizeClass, effectClass]} v-slots={slots} />
+    // color="primary" 是主题变体：antd 预设色板不随主题联动，拦截后走 CSS 变量类
+    const { color, ...restAttrs } = attrs as { color?: string }
+    const isPrimary = color === 'primary'
+    return () => (
+      <AntTag
+        {...restAttrs}
+        color={isPrimary ? undefined : color}
+        class={[className, sizeClass, effectClass, isPrimary ? 'ice-tag-primary' : null]}
+        v-slots={slots}
+      />
+    )
   }
 })

@@ -213,7 +213,7 @@ export default defineComponent({
         {currentBind.value && (
           <div class="tmdb-manual-match-modal__current">
             <span class="label">当前绑定：</span>
-            <Tag color={isManualMatch.value ? 'orange' : 'blue'}>
+            <Tag color={isManualMatch.value ? 'primary' : undefined}>
               {isManualMatch.value ? '手动匹配' : '自动匹配'}
             </Tag>
             <Tag>{currentSourceLabel.value}</Tag>
@@ -269,7 +269,7 @@ export default defineComponent({
                       class="tmdb-manual-match-modal__source-badge"
                     >
                       <Tag
-                        color={activeSource.value === opt.value ? 'processing' : 'default'}
+                        color={activeSource.value === opt.value ? 'primary' : undefined}
                         style={{ cursor: 'pointer' }}
                         title={failed ? outcome!.error || '该来源搜索失败' : undefined}
                         onClick={() => handleSourceTagClick(opt.value)}
