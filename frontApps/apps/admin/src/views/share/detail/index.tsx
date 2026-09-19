@@ -341,17 +341,9 @@ export default defineComponent({
                     <span>包含作品</span>
                   </div>
                   <div class="share-detail__works-row">
+                    {/* 内容清单：纯展示，不支持点击跳转（跳作品页走作品广场的卡片） */}
                     {worksOfShare.value.map((w) => (
-                      <div
-                        key={w.tmdbId}
-                        class="share-detail__work"
-                        role="link"
-                        tabIndex={0}
-                        onClick={() => router.push(`/share/work/${w.tmdbId}`)}
-                        onKeydown={(e: KeyboardEvent) => {
-                          if (e.key === "Enter" || e.key === " ") router.push(`/share/work/${w.tmdbId}`);
-                        }}
-                      >
+                      <div key={`${w.tmdbId}:${w.seasonBadge}`} class="share-detail__work">
                         {w.posterPath ? (
                           <img
                             class="share-detail__work-poster"

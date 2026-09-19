@@ -411,12 +411,6 @@ html[theme="dark"] .share-detail {
   display: flex;
   width: clamp(300px, 46%, 480px);
   gap: var(--ice-spacing-sm);
-  cursor: pointer;
-  transition: transform 0.2s ease-out;
-}
-
-.share-detail__work:hover {
-  transform: translateY(-2px);
 }
 
 .share-detail__work-poster {
