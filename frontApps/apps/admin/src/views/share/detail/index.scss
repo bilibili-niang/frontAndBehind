@@ -319,7 +319,7 @@ html[theme="dark"] .share-detail {
 
 .share-detail__top-row > .media-poster-card {
   grid-column: 1;
-  grid-row: 1 / span 2;
+  grid-row: 1;
 }
 
 .share-detail__top-row > .share-detail__info-card {
@@ -327,15 +327,9 @@ html[theme="dark"] .share-detail {
   grid-row: 1;
 }
 
-.share-detail__top-row > .share-detail__archive-card {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-// ========== 内容卡共用基座（信息卡 / 收录详情卡 / 文件树卡） ==========
+// ========== 内容卡共用基座（信息卡 / 文件树卡） ==========
 
 .share-detail__info-card,
-.share-detail__archive-card,
 .share-detail__tree-card {
   position: relative;
   display: grid;
@@ -353,7 +347,6 @@ html[theme="dark"] .share-detail {
 
 // 每卡唯一装饰：一条 dotted 强调线（跟随资源类型色）
 .share-detail__info-card::before,
-.share-detail__archive-card::before,
 .share-detail__tree-card::before {
   position: absolute;
   top: var(--spacing);
@@ -362,6 +355,14 @@ html[theme="dark"] .share-detail {
   border-top: 3px dotted var(--share-detail-accent);
   content: "";
   pointer-events: none;
+}
+
+// 信息卡内「收录详情」段：与元数据段之间虚线分隔
+.share-detail__archive-section {
+  display: grid;
+  gap: var(--ice-spacing-md);
+  border-top: 1px dashed var(--color-border-base);
+  padding-top: var(--ice-spacing-md);
 }
 
 // 右侧信息卡内部：影片信息段与收录详情段的间距
@@ -595,7 +596,6 @@ html[theme="dark"] .share-detail {
     grid-row: 1;
   }
 
-  .share-detail__top-row > .share-detail__archive-card,
   .share-detail__skeleton-top ~ .share-detail__skeleton-card--archive {
     grid-column: 1 / -1;
     grid-row: auto;
@@ -620,7 +620,6 @@ html[theme="dark"] .share-detail {
   }
 
   .share-detail__info-card,
-  .share-detail__archive-card,
   .share-detail__tree-card {
     padding: var(--ice-spacing-md);
   }
