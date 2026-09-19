@@ -151,7 +151,14 @@ export interface TmdbMetaColumn {
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
     { fields: ['title'], name: 'idx_share_title' },
     { fields: ['urlHash'], name: 'uk_share_urlHash', unique: true },
-    { fields: ['sourceType', 'taskId'], name: 'idx_share_sourceType_taskId' }
+    { fields: ['sourceType', 'taskId'], name: 'idx_share_sourceType_taskId' },
+    // 列表排序口径是 [[sortField,'DESC'],['id','ASC']]（ShareService.list / ShareRepository 公开口径）。
+    // 混合方向 + id 次键无法用普通升序索引逆向扫描（会退化成 filesort 把整行含 fileTree 大 JSON
+    // 塞进 sort buffer → Out of sort memory），必须显式建成降序复合索引。
+    // 注意：Sequelize v6 索引字段只认 { name, order } 对象写法，['col','DESC'] 元组形式不受支持。
+    { fields: [{ name: 'sourceType' }, { name: 'viewCount', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_viewCount_id' },
+    { fields: [{ name: 'sourceType' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_createdAt_id' },
+    { fields: [{ name: 'sourceType' }, { name: 'updatedAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_updatedAt_id' }
   ]
 })
 export default class Share extends Model<ShareAttributes> implements ShareAttributes {
