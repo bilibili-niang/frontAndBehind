@@ -96,8 +96,8 @@ export default defineComponent({
         // 保持回落选项
       }
     };
-    // FR-4 排序（白名单校验在后端，非法值自动回落 createdAt）
-    const selectedSort = ref("createdAt");
+    // 默认评分最高（2026-09-19 用户定档）；无评分的组由后端垫底
+    const selectedSort = ref("rating");
     const tagList = ref<ShareTagItem[]>([]);
 
     // 窄屏（≤640，与 index.scss 断点一致）筛选控件降为 middle 规格，压缩筛选区高度
