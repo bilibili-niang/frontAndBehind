@@ -32,8 +32,20 @@
   outline-offset: -2px;
 }
 
-.file-tree__row--leaf {
-  cursor: default;
+// 选中态：主色淡底 + 主色文字，与 hover（中性灰）形成状态区分
+.file-tree__row--selected,
+.file-tree__row--selected:hover {
+  background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  color: var(--ice-color-primary);
+}
+
+.file-tree__row--selected .file-tree__name {
+  color: var(--ice-color-primary);
+  font-weight: 500;
+}
+
+.file-tree__row--selected > .ice-icon {
+  color: var(--ice-color-primary);
 }
 
 .file-tree__caret {
@@ -58,6 +70,10 @@
 // 文件/文件夹图标保持中性灰，accent 只留给状态与主操作，避免满屏红噪
 .file-tree__row > .ice-icon {
   color: var(--color-text-tertiary);
+}
+
+.file-tree__row--selected > .ice-icon {
+  color: var(--ice-color-primary);
 }
 
 .file-tree__name {
