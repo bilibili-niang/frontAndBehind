@@ -132,11 +132,15 @@ export default class MetaMatchService {
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
+    // 3. 手动重绑 = 推翻旧识别：先摘除旧主绑定边再挂新边（attachShareFilms 只增不减，
+    //    不摘旧边则自动匹配时代的错误影片会永久残留在「包含作品」；detach 按 isPrimary
+    //    全量删除，必须先于 attach，否则会把刚挂的新主绑定边一并删掉）
+    await filmService.detachSharePrimaryEdge(shareId)
+    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
+    await filmService.attachShareFilms(shareId, meta, [])
     detailOnlyLogger.info(
       `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
     )
-    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-    await filmService.attachShareFilms(shareId, meta, [])
     return meta
   }
 
@@ -175,11 +179,13 @@ export default class MetaMatchService {
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
+    // 与 manualBind 同理：先摘旧主绑定边再挂新边（顺序不可反，见 manualBind 注释）
+    await filmService.detachSharePrimaryEdge(shareId)
+    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
+    await filmService.attachShareFilms(shareId, meta, [])
     detailOnlyLogger.info(
       `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
-    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-    await filmService.attachShareFilms(shareId, meta, [])
     return meta
   }
 }
