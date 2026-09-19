@@ -17,6 +17,8 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
+  // 行是 div（button 原生禁拖选文字），显式声明可选中文本支持复制文件名
+  user-select: text;
   transition:
     background-color 200ms ease-out,
     color 200ms ease-out;

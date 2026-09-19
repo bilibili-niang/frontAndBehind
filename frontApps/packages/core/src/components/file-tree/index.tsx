@@ -1,5 +1,5 @@
 import { defineComponent, PropType, ref } from "vue";
-import { Icon } from "@pkg/ui";
+import { Icon, message } from "@pkg/ui";
 import "./index.scss";
 
 /** 资源文件树节点（后端 fileTree.tree 结构） */
@@ -73,6 +73,24 @@ const FileTree = defineComponent({
       selectedKey.value = selectedKey.value === key ? null : key;
     };
 
+    // 行为统一入口：拖选文件名松开会合成 click——有选区时忽略，避免误触发选中/折叠
+    const activateRow = (key: string, canExpand: boolean) => {
+      const selection = window.getSelection();
+      if (selection && selection.toString().length > 0) return;
+      select(key);
+      if (canExpand) toggle(key);
+    };
+
+    // 双击复制文件名（行内文字本就可拖选，双击是快捷路径）。
+    // 选中反馈立即生效；剪贴板写入异步提示（权限被拒/挂起时不阻塞交互）
+    const copyName = (node: FileTreeNode, key: string) => {
+      selectedKey.value = key;
+      navigator.clipboard
+        .writeText(node.name)
+        .then(() => message.success("文件名已复制"))
+        .catch(() => message.error("复制失败，请手动选择复制"));
+    };
+
     const renderNode = (node: FileTreeNode, key: string) => {
       const children = node.children || [];
       const isDirectory = node.type === "dir";
@@ -80,10 +98,13 @@ const FileTree = defineComponent({
       const expanded = expandedKeys.value.has(key);
       const selected = selectedKey.value === key;
 
+      // 行用 div 而非 button：button 原生禁止拖选内部文字（用户无法复制文件名）；
+      // role+tabindex+keydown 保留 button 的键盘可达性
       return (
         <div class="file-tree__branch" key={key}>
-          <button
-            type="button"
+          <div
+            role="button"
+            tabindex={0}
             class={[
               "file-tree__row",
               {
@@ -91,9 +112,13 @@ const FileTree = defineComponent({
                 "file-tree__row--selected": selected,
               },
             ]}
-            onClick={() => {
-              select(key);
-              if (canExpand) toggle(key);
+            onClick={() => activateRow(key, canExpand)}
+            onDblclick={() => copyName(node, key)}
+            onKeydown={(e: KeyboardEvent) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                activateRow(key, canExpand);
+              }
             }}
             aria-expanded={canExpand ? expanded : undefined}
             aria-selected={selected}
@@ -116,7 +141,7 @@ const FileTree = defineComponent({
             <span class="file-tree__count">
               {isDirectory ? `${children.length} 项` : formatBytes(node.size)}
             </span>
-          </button>
+          </div>
           {canExpand && (
             <div class={{ 'file-tree__children-wrap': true, 'file-tree__children-wrap--open': expanded }}>
               <div class="file-tree__children">
