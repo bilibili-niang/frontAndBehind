@@ -218,13 +218,16 @@ export default class ShareRepository extends BaseRepository<Share> {
     return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
   }
 
-  /** P5-8.6：admin 详情页"包含作品"区数据 — map × film 两段 schema 查询（isPrimary 优先，tmdbId 升序） */
+  /** P5-8.6：admin 详情页 + C 端「包含作品」区数据 — map × film 两段 schema 查询（季行携带各自简介/年份/评分） */
   async findShareWorks(shareId: string): Promise<Array<{
     tmdbId: number
     mediaType: string
     seasonNumber: number
     title: string
     posterPath: string | null
+    overview: string | null
+    year: number | null
+    voteAverage: number | null
     isPrimary: boolean
   }>> {
     const maps = await ShareFilmMap.findAll({
@@ -234,7 +237,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     if (!maps.length) return []
     const films = await ShareFilm.findAll({
       where: { id: { [Op.in]: maps.map((m) => m.get({ plain: true }).filmId as string) } },
-      attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath']
+      attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath', 'overview', 'year', 'voteAverage']
     })
     const primaryByFilm = new Map(maps.map((m) => {
       const p = m.get({ plain: true }) as any
@@ -249,10 +252,13 @@ export default class ShareRepository extends BaseRepository<Share> {
           seasonNumber: Number(p.seasonNumber) || 0,
           title: p.title as string,
           posterPath: (p.posterPath ?? null) as string | null,
+          overview: (p.overview ?? null) as string | null,
+          year: (p.year ?? null) as number | null,
+          voteAverage: (p.voteAverage ?? null) as number | null,
           isPrimary: primaryByFilm.get(p.id as string) ?? false
         }
       })
-      .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || a.tmdbId - b.tmdbId)
+      .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || a.tmdbId - b.tmdbId || a.seasonNumber - b.seasonNumber)
   }
 
   /** 作品季覆盖（三级模型口径）：一批资源对该 tmdbId 的逐资源季覆盖（film.seasonNumber，≥1 才算季） */

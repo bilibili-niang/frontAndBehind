@@ -126,38 +126,38 @@ export default defineComponent({
     };
 
     // 「包含作品」区（works 驱动，2026-09-15）：worksFilms 是资源内容清单——
-    // 一个网盘资源可含同一作品的多季或多部不同作品；按 tmdbId 去重、聚合季覆盖，
-    // 仅在内容多于「单作品单季」（详情卡已展示）时渲染，点击进入对应作品页
-    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film（后端 adminDetail 返回 worksFilms）
+    // 一个网盘资源可含同一作品的多季或多部不同作品，按「tmdbId × 季」逐条展示
+    // （每季简介/年份/评分各不相同，折叠成 S01–S02 角标会丢季级信息，2026-09-19 优化）。
+    // 伪影片（tmdbId≤0，站内占位）无 TMDB 详情可跳，过滤掉。仅多于「单作品单季」（详情卡已展示）时渲染。
+    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film
     const worksOfShare = computed(() => {
       const works: any[] = (detail.value as any)?.worksFilms ?? [];
-      const byTmdb = new Map<
-        number,
-        { tmdbId: number; title: string; posterPath: string | null; seasons: number[]; entryCount: number }
-      >();
+      const seen = new Set<string>();
+      const list: Array<{
+        tmdbId: number; title: string; posterPath: string | null; overview: string | null;
+        year: number | null; rating: number | null; seasonBadge: string; entryCount: number;
+      }> = [];
       for (const w of works) {
         const tmdbId = Number(w?.tmdbId);
         if (!Number.isFinite(tmdbId) || tmdbId <= 0) continue;
-        const cur = byTmdb.get(tmdbId);
-        if (cur) {
-          if (Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1) {
-            cur.seasons.push(Number(w.seasonNumber));
-          }
-          cur.entryCount += 1;
-          continue;
-        }
-        byTmdb.set(tmdbId, {
+        const sn = Number(w.seasonNumber);
+        const seasonBadge = Number.isFinite(sn) && sn >= 1 ? `S${sn}` : "整部";
+        const key = `${tmdbId}:${seasonBadge}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({
           tmdbId,
           title: stripSeasonSuffix(String(w.title || "")) || String(w.title || ""),
           posterPath: w.posterPath ?? null,
-          seasons: Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1 ? [Number(w.seasonNumber)] : [],
+          overview: w.overview ?? null,
+          year: Number.isFinite(Number(w.year)) && Number(w.year) > 1900 ? Number(w.year) : null,
+          rating: Number.isFinite(Number(w.voteAverage)) && Number(w.voteAverage) > 0 ? Number(w.voteAverage) : null,
+          seasonBadge,
           entryCount: 1,
         });
       }
-      const list = [...byTmdb.values()];
-      // 多部作品 或 单作品多季/多版本才值得展示（单作品单项 = 详情卡已覆盖）
-      const totalEntries = list.reduce((sum, w) => sum + w.entryCount, 0);
-      return totalEntries >= 2 ? list : [];
+      // 单作品单项（详情卡已覆盖该信息）不重复展示
+      return list.length >= 2 ? list : [];
     });
 
     // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
@@ -364,10 +364,19 @@ export default defineComponent({
                             暂无海报
                           </span>
                         )}
-                        <span class="share-detail__work-title">{w.title}</span>
-                        {formatSeasonCoverage(w.seasons) && (
-                          <span class="share-detail__work-seasons">{formatSeasonCoverage(w.seasons)}</span>
-                        )}
+                        <span class="share-detail__work-body">
+                          <span class="share-detail__work-title">{w.title}</span>
+                          <span class="share-detail__work-seasons">{w.seasonBadge}</span>
+                          {(w.year != null || w.rating != null) && (
+                            <span class="share-detail__work-meta">
+                              {w.year != null ? <span>{w.year}</span> : null}
+                              {w.rating != null ? <span>{w.rating.toFixed(1)} 分</span> : null}
+                            </span>
+                          )}
+                          {w.overview && (
+                            <span class="share-detail__work-overview">{w.overview}</span>
+                          )}
+                        </span>
                       </div>
                     ))}
                   </div>
