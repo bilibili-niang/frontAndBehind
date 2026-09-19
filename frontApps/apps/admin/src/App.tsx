@@ -43,9 +43,13 @@ export default defineComponent({
           <RouterView/>
           {/* 调试工具面板：仅开发模式可见，避免生产环境暴露调试入口 */}
           {import.meta.env.DEV ? <DebugPanel /> : null}
-          {/* Vercel Web Analytics：自动跟踪 SPA 路由变化，仅在生产构建上报 */}
-          <Analytics mode="auto" />
-          <SpeedInsights/>
+          {/* Vercel 统计：dev 下 SDK 会刷 debug 日志并注册 unload，仅生产挂载 */}
+          {import.meta.env.PROD ? (
+            <>
+              <Analytics mode="auto" />
+              <SpeedInsights/>
+            </>
+          ) : null}
         </BaseApp>
       </>
     )
