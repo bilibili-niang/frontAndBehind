@@ -17,8 +17,8 @@ import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Button, Empty, Pagination, Spin, Select, Input } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
-import { PLATFORM_OPTIONS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
-import { getShareTagTypes, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
+import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
+import { getShareTagTypes, listSharePlatforms, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
@@ -79,6 +79,23 @@ export default defineComponent({
     const route = useRoute();
     const keyword = ref("");
     const selectedPlatform = ref("");
+    // 平台筛选项动态化（2026-09-19）：按库内实际有资源的平台生成，避免「选中即空结果」的死选项；
+    // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义）
+    const platformOptions = ref([{ value: "", label: "全部平台" }]);
+    const loadPlatformOptions = async () => {
+      try {
+        const res = await listSharePlatforms();
+        const list = res?.isSuccess() ? (res.getData() ?? []) : [];
+        if (list.length) {
+          platformOptions.value = [
+            { value: "", label: "全部平台" },
+            ...list.map((p) => ({ value: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform })),
+          ];
+        }
+      } catch {
+        // 保持回落选项
+      }
+    };
     // FR-4 排序（白名单校验在后端，非法值自动回落 createdAt）
     const selectedSort = ref("createdAt");
     const tagList = ref<ShareTagItem[]>([]);
@@ -233,6 +250,8 @@ export default defineComponent({
     onMounted(async () => {
       // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
       await loadTags().catch(() => {});
+      // 平台筛选项动态化：失败静默回落全平台常量
+      await loadPlatformOptions().catch(() => {});
       // 落地页搜索带词进入：显式用户意图，直接按词检索作品，且不让旧快照覆盖关键词
       const queryKeyword =
         typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
@@ -321,7 +340,7 @@ export default defineComponent({
               <Select
                 class="share-home__platform-select"
                 v-model={selectedPlatform.value}
-                options={PLATFORM_OPTIONS}
+                options={platformOptions.value}
                 size={isNarrowViewport.value ? "middle" : "large"}
                 placeholder="全部平台"
                 onChange={handlePlatformChange}

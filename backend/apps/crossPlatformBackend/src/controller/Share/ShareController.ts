@@ -77,6 +77,23 @@ class ShareController {
     }
   }
 
+  /** 平台筛选选项（公开）：库内实际有资源的平台 + 数量，动态生成筛选下拉 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/platforms',
+    summary: '平台筛选选项（公开）：库内实际有资源的平台及数量',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.array(z.object({ platform: z.string(), count: z.number() })) }))
+  async platforms(ctx: Context) {
+    try {
+      const result = await shareService.listPlatforms()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取平台列表成功', data: result })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取平台列表失败', data: getErrorMessage(e) })
+    }
+  }
+
   /** R6 搜索建议（公开）：输入防抖调用，仅回标题/海报/年份 */
   @routeConfig({
     method: 'get',
