@@ -349,6 +349,9 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
       }
       this.failCache.delete(cleanTitle(title))
       detailOnlyLogger.info(`[TmdbMetaService] 富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
+      // 重识别 = 推翻旧绑定：先摘旧主绑定边再挂新边（attach 只增不减，不摘则旧影片残留「包含作品」；
+      // detach 按 isPrimary 全量删，必须先于 attach。与 manualBind 同理）
+      await filmService.detachSharePrimaryEdge(share.id)
       // P5-8.2：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
       await filmService.attachShareFilms(share.id, meta, [])
       return true
@@ -386,6 +389,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     const meta = await this.enrichByTitle(title)
     await this.shareRepo.update(share.id, { tmdbMeta: meta })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
+    // 重刮 = 推翻旧绑定：先摘旧主绑定边再挂新边（顺序不可反，同 enrichShareLazy 注释）
+    await filmService.detachSharePrimaryEdge(share.id)
     // P5-8.2：立即富化直挂 film/map（fire-and-forget）
     await filmService.attachShareFilms(share.id, meta, [])
     return meta
