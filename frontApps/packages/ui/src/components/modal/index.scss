@@ -222,3 +222,26 @@
 		}
 	}
 }
+
+// Modal.confirm/info/warn/error 静态方法脱离应用 ConfigProvider 主题上下文，
+// 主按钮会回落 antd 默认蓝 token（实测「确认下架」等确认弹窗蓝按钮，与全站主题色不符）。
+// 统一覆盖为主按钮跟随主题 CSS 变量（--ice-color-primary 随 ThemeColorPicker 切换），
+// hover 用 color-mix 提亮，兼容明暗主题。
+.#{$prefix}-modal-footer .#{$prefix}-btn-primary,
+.#{$prefix}-modal .#{$prefix}-btn-primary,
+// ant-design-vue Modal.confirm 内部按钮不走自定义 prefixCls（实测类名仍是 ant-btn-primary），
+// 且 confirm 容器类为 ice-confirm/ice-confirm-btns（非 ant-modal/ice-modal）；
+// antd cssinjs 注入规则带 :where 零特异性，普通类链即可压过
+.ice-confirm .ant-btn-primary {
+	background-color: var(--ice-color-primary);
+	border-color: var(--ice-color-primary);
+	color: #fff;
+
+	&:hover,
+	&:focus,
+	&:active {
+		background-color: color-mix(in srgb, var(--ice-color-primary) 82%, #fff);
+		border-color: color-mix(in srgb, var(--ice-color-primary) 82%, #fff);
+		color: #fff;
+	}
+}
