@@ -215,15 +215,14 @@
   font-weight: var(--font-weight-bold);
 }
 
-// 网格参数与资源广场一致，视觉无缝衔接。
-// gap 必须加在网格上：.share-work__cell 壳不吸收 card-wrap 原生 margin（280 壳 + 卡 100% 宽
+// 网格：一行固定 4 个、自动换行（窄屏断点降为 2 列）；gap 与资源广场同参。
+// gap 必须加在网格上：.share-work__cell 壳不吸收 card-wrap 原生 margin（壳内卡 100% 宽
 // + 20px margin 会溢出，相邻卡视觉贴边，实测踩中），卡 margin 在壳内归零、间距统一走 gap
 .share-work__grid {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(var(--ice-spacing-md), 2vw, var(--ice-spacing-xl));
 }
 
@@ -232,9 +231,7 @@
 // card-wrap 高度跟随壳铺满
 .share-work__cell {
   position: relative;
-  flex: 0 0 auto;
-  width: 280px;
-  min-width: 240px;
+  min-width: 0;
   aspect-ratio: 3 / 4;
 }
 
@@ -308,15 +305,10 @@
     padding: var(--ice-spacing-md);
   }
 
-  // 版本卡（ResourceCard .card-wrap 原生 min-width 240px）在手机上单卡 320px 宽
-  // + 3:4 比例会巨型化，改为两列铺排（卡外包了 .share-work__cell 壳，宽度契约在壳上）
+  // 版本卡（ResourceCard .card-wrap 原生 min-width 240px）在手机上巨型化，降为两列
   .share-work__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ice-spacing-sm);
-  }
-
-  .share-work__grid > .share-work__cell {
-    width: calc(50% - var(--ice-spacing-sm) / 2);
-    min-width: 0;
   }
 }
 
