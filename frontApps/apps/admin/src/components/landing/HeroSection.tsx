@@ -1,10 +1,10 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getShareStats, type ShareStats } from '@/api/share'
+import { getShareStats, listSharePlatforms, type SharePlatformOption, type ShareStats } from '@/api/share'
 import { PLATFORM_LABELS } from '@/constants/share'
 import './HeroSection.scss'
 
-/** 平台覆盖条展示顺序（去掉「其他」） */
+/** 平台覆盖条静态兜底（接口未就绪/失败时展示，去掉「其他」） */
 const PLATFORM_CHIPS = Object.entries(PLATFORM_LABELS)
   .filter(([value]) => value !== 'OTHER')
   .map(([, label]) => label)
@@ -15,19 +15,32 @@ export default defineComponent({
     const router = useRouter()
     const keyword = ref('')
     const stats = ref<ShareStats | null>(null)
+    // 库内实际有资源的平台（/share/platforms）；null = 未就绪或失败，回退静态全量
+    const platforms = ref<SharePlatformOption[] | null>(null)
 
     onMounted(async () => {
-      const res = await getShareStats()
-      if (res?.isSuccess()) stats.value = res.getData()
+      const [statsRes, platformsRes] = await Promise.allSettled([getShareStats(), listSharePlatforms()])
+      if (statsRes.status === 'fulfilled' && statsRes.value?.isSuccess()) stats.value = statsRes.value.getData()
+      if (platformsRes.status === 'fulfilled' && platformsRes.value?.isSuccess()) {
+        platforms.value = (platformsRes.value.getData() ?? []).filter((p) => p.platform !== 'OTHER')
+      }
     })
 
     const statItems = computed(() => {
       if (!stats.value) return []
       return [
         { value: String(stats.value.totalShares), label: '已收录资源' },
-        { value: String(stats.value.platformCount), label: '覆盖网盘平台' },
+        // 与平台条同源（/share/platforms 实际平台数）——stats 的 platformCount 是
+        // 全部上架资源 distinct 口径（含 OTHER），与平台条条数会自相矛盾
+        { value: String(platforms.value?.length ?? stats.value.platformCount), label: '覆盖网盘平台' },
         { value: String(stats.value.movieCount), label: '影视条目匹配' }
       ]
+    })
+
+    /** 平台覆盖条：优先展示库内实际平台（接口按资源量降序），未就绪回退静态全量 */
+    const platformChips = computed(() => {
+      if (!platforms.value) return PLATFORM_CHIPS.map((label) => ({ key: label, label }))
+      return platforms.value.map((p) => ({ key: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform }))
     })
 
     /** 回车或点击按钮：带词跳转资源首页（share/home 读取 ?keyword= 预填首查） */
@@ -64,8 +77,8 @@ export default defineComponent({
           </div>
 
           <ul class="hero-section__platforms" data-animate="fade-up" data-animate-delay="400">
-            {PLATFORM_CHIPS.map((label) => (
-              <li key={label} class="hero-section__platform-chip">{label}</li>
+            {platformChips.value.map((chip) => (
+              <li key={chip.key} class="hero-section__platform-chip">{chip.label}</li>
             ))}
           </ul>
 
