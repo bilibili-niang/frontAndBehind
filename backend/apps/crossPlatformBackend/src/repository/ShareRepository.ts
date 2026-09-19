@@ -432,6 +432,22 @@ export default class ShareRepository extends BaseRepository<Share> {
     }
   }
 
+  /**
+   * 平台分组统计（公开口径，2026-09-19）：作品广场「全部平台」筛选项动态化——
+   * 只返回库中实际有资源的平台及数量（写死全平台会出现选中即空结果的死选项）。
+   * 口径与作品/资源列表一致：crawl + 上架 + 有文件树（buildPublicScopeWhere）。
+   */
+  async countPlatformGroups(): Promise<Array<{ platform: string; count: number }>> {
+    const rows = await this.model.findAll({
+      where: this.buildPublicScopeWhere(),
+      attributes: ['platform', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
+      group: ['platform'],
+      order: [[Sequelize.literal('COUNT(`platform`)'), 'DESC']],
+      raw: true
+    } as any)
+    return (rows as any[]).map((r) => ({ platform: String(r.platform), count: Number(r.count) }))
+  }
+
   /** SEO sitemap 资源清单：爬取 + 上架 + 非失效（死链不进 sitemap），热度优先 */
   async listSitemapShares(limit = 5000): Promise<Array<{ id: string; updatedAt: Date | null }>> {
     return this.model.findAll({

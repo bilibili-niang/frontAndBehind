@@ -103,6 +103,11 @@ export default class ShareService {
     return this.shareRepo.stats()
   }
 
+  /** 平台筛选选项（公开口径）：库内实际有资源的平台 + 数量，供作品广场筛选下拉动态生成 */
+  async listPlatforms() {
+    return this.shareRepo.countPlatformGroups()
+  }
+
   /** 后台详情（不增加浏览量，保留管理字段；含软删行） */
   async adminDetail(id: string) {
     const share = await this.shareRepo.findById(id, { paranoid: false })

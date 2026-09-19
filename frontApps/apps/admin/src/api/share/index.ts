@@ -144,6 +144,19 @@ export const getShareStats = (): ResponseBody<ShareStats> =>
     showSuccess: false,
   });
 
+/** 平台筛选选项（公开；库内实际有资源的平台，动态生成筛选下拉） */
+export interface SharePlatformOption {
+  /** 平台标识（QUARK/BAIDU/...），展示名用 @pkg/config 的 PLATFORM_LABELS 映射 */
+  platform: string;
+  /** 该平台的上架资源数 */
+  count: number;
+}
+
+export const listSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
+  reqResolve(request.get("/api/share/platforms")).reqToast({
+    showSuccess: false,
+  });
+
 // ============ 分类 ============
 
 export const listCategories = (): ResponseBody<ShareCategory[]> =>
