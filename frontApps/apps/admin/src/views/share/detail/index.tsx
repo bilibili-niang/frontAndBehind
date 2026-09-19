@@ -293,6 +293,7 @@ export default defineComponent({
               <div class="share-detail__top-row">
                 <MediaPosterCard tmdbMeta={share.tmdbMeta} />
 
+                {/* 元数据 + 收录详情合并为一个信息卡（两段虚线分隔，2026-09-19 布局合并） */}
                 <section class="share-detail__info-card">
                   <section class="share-detail__info-section">
                     <MediaMetaCard
@@ -303,34 +304,34 @@ export default defineComponent({
                       )}
                     />
                   </section>
-                </section>
 
-                <section class="share-detail__archive-card">
-                  <div class="share-detail__section-heading">
-                    <span>收录详情</span>
-                  </div>
-                  <dl class="share-detail__archive-list">
-                    <div class="share-detail__archive-item">
-                      <dt>收录时间</dt>
-                      <dd>{formatDateTime(share.createdAt)}</dd>
+                  <section class="share-detail__archive-section">
+                    <div class="share-detail__section-heading">
+                      <span>收录详情</span>
                     </div>
-                    <div class="share-detail__archive-item">
-                      <dt>收录方式</dt>
-                      <dd>
-                        {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
-                      </dd>
-                    </div>
-                    <div class="share-detail__archive-item">
-                      <dt>浏览次数</dt>
-                      <dd>{share.viewCount}</dd>
-                    </div>
-                    {share.fileTree?.probedAt && (
+                    <dl class="share-detail__archive-list">
                       <div class="share-detail__archive-item">
-                        <dt>结构探测</dt>
-                        <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
+                        <dt>收录时间</dt>
+                        <dd>{formatDateTime(share.createdAt)}</dd>
                       </div>
-                    )}
-                  </dl>
+                      <div class="share-detail__archive-item">
+                        <dt>收录方式</dt>
+                        <dd>
+                          {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
+                        </dd>
+                      </div>
+                      <div class="share-detail__archive-item">
+                        <dt>浏览次数</dt>
+                        <dd>{share.viewCount}</dd>
+                      </div>
+                      {share.fileTree?.probedAt && (
+                        <div class="share-detail__archive-item">
+                          <dt>结构探测</dt>
+                          <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </section>
                 </section>
               </div>
 
