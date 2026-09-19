@@ -93,6 +93,12 @@ const flattenRoutes = (routes: any[]) => {
   return res
 }
 const resumeChildren = flattenRoutes(resumeRoutes)
+// 简历首页要展示站点固定 header（LandingHeader）：页面组件在 @pkg/resume 包内（包不能反向引 app 侧组件），
+// 装配层把该路由替换为宿主壳组件；仍走异步 chunk，不打进入口包
+const resumeHomeRoute = resumeChildren.find((r: any) => r.path === '/resume/home')
+if (resumeHomeRoute) {
+  resumeHomeRoute.component = (() => import('@/components/resumeHomeShell')) as any
+}
 resumeChildren.forEach((r: any) => {
   if (r.path && r.meta) {
     rawMetaMap.set(r.path, r.meta as any)
