@@ -67,11 +67,18 @@ const FileTree = defineComponent({
       expandedKeys.value = next;
     };
 
+    // 单选选中态：点击行选中（高亮），再点同行取消；目录行选中同时展开/收起
+    const selectedKey = ref<string | null>(null);
+    const select = (key: string) => {
+      selectedKey.value = selectedKey.value === key ? null : key;
+    };
+
     const renderNode = (node: FileTreeNode, key: string) => {
       const children = node.children || [];
       const isDirectory = node.type === "dir";
       const canExpand = isDirectory && children.length > 0;
       const expanded = expandedKeys.value.has(key);
+      const selected = selectedKey.value === key;
 
       return (
         <div class="file-tree__branch" key={key}>
@@ -79,10 +86,17 @@ const FileTree = defineComponent({
             type="button"
             class={[
               "file-tree__row",
-              { "file-tree__row--leaf": !canExpand },
+              {
+                "file-tree__row--leaf": !canExpand,
+                "file-tree__row--selected": selected,
+              },
             ]}
-            onClick={canExpand ? () => toggle(key) : undefined}
+            onClick={() => {
+              select(key);
+              if (canExpand) toggle(key);
+            }}
             aria-expanded={canExpand ? expanded : undefined}
+            aria-selected={selected}
             title={node.name}
           >
             <span
