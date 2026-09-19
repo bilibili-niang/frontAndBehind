@@ -78,7 +78,9 @@ export default defineComponent({
               <label class="share-report__label" for="share-report-reason">
                 投诉说明 <span class="share-report__required">*</span>
               </label>
-              <Input.TextArea
+              {/* @pkg/ui 的 Input 封装无 TextArea 静态子组件，多行走 type="textarea"（封装层转 AntInput.TextArea） */}
+              <Input
+                type="textarea"
                 id="share-report-reason"
                 v-model:value={form.reason}
                 rows={5}
