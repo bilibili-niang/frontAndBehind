@@ -42,6 +42,15 @@
   }
 }
 
+// type="textarea" 渲染为 <textarea>：高度必须交给 rows 决定，
+// 上面的单行固定高度会把它压成 1 行（实测投诉弹窗 rows=5 被压成 36px）
+:root textarea.#{$prefix}-input {
+  height: auto;
+  min-height: var(--ui-component-height);
+  padding: var(--ice-spacing-sm) var(--spacing-md);
+  line-height: 1.6;
+}
+
 .#{$prefix}-input-disabled,
 .#{$prefix}-input[disabled],
 .#{$prefix}-input-affix-wrapper-disabled {
