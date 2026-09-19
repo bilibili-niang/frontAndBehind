@@ -554,6 +554,10 @@ export default class ShareService {
     await share.reload()
     const plain = share.get({ plain: true }) as any
     plain.tags = await shareTagService.getShareTags(id)
+    // C 端「包含作品」区块：资源 ↔ 作品边（多季资源逐季一条）。
+    // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
+    // 此前 C 端接口不带该字段导致区块永不渲染
+    plain.worksFilms = await this.shareRepo.findShareWorks(id)
     return plain
   }
 
