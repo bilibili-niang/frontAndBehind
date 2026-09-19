@@ -107,6 +107,8 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 自动刮削 ${shareId.slice(0, 8)} "${title}" → ${meta.title}(${meta.year}) source=${source} id=${first.externalId}`
     )
+    // 重刮 = 推翻旧绑定：先摘旧主绑定边再挂新边（顺序不可反，见 manualBind 注释）
+    await filmService.detachSharePrimaryEdge(shareId)
     // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
     await filmService.attachShareFilms(shareId, meta, [])
     return meta
