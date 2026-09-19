@@ -242,7 +242,10 @@ export default class ShareService {
   private async listWorksViaMap(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
     if (empty) return empty
-    const order: 'hot' | 'createdAt' = query.sort === 'createdAt' ? 'createdAt' : 'hot'
+    // rating（评分最高）是组级排序：按作品影片行 voteAverage 在内存排（评分在 share_film，share 表无此列），
+    // 因此 rating 走全量路径；hot/createdAt 仍走分页快路径
+    const order: 'hot' | 'createdAt' | 'rating' =
+      query.sort === 'createdAt' ? 'createdAt' : query.sort === 'rating' ? 'rating' : 'hot'
 
     // 快路径（2026-09-19 实测优化）：无组级筛选时 schema 两段查询——share 分页主查询锁定当页资源
     // + map/film 关联批查（远程 97ms→150ms 级），总数轻量计数；带 genre/year/keyword 走全量路径（组级语义需看全组影片）。
@@ -250,7 +253,7 @@ export default class ShareService {
     const yearFrom = Math.floor(Number(query.yearFrom))
     const yearTo = Math.floor(Number(query.yearTo))
     const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
-    const fast = !genre && !hasYear && !kw
+    const fast = !genre && !hasYear && !kw && order !== 'rating'
 
     if (fast) {
       const [shareRows, total] = await Promise.all([
@@ -275,16 +278,21 @@ export default class ShareService {
       }
     }
 
-    // 全量路径（组级筛选）：share 全量行 + 关联影片 → 内存分组 → 组级筛选 → 排序分页
-    const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order)
+    // 全量路径（组级筛选 / rating 排序）：share 全量行 + 关联影片 → 内存分组 → 组级筛选 → 排序分页
+    const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order === 'rating' ? 'hot' : order)
     const films = await this.shareRepo.findWorkFilmsByShares(shareRows.map((r) => String(r.id)))
     const grouped = this.aggregateWorkRows(this.buildWorkInputRows(shareRows, films))
 
     // 作品维度筛选在分组后判定（组级语义）：作品的任一影片命中类型/年代/关键词才算命中。
     // 不下推 SQL 的原因：多作品合集资源会被任一影片的 EXISTS 拉进不相干分组（动作 296 虚高到 625 实测）。
     const groupList = grouped.list.filter(({ group }) => this.workGroupHit(group, genre, yearFrom, yearTo, kw))
-    // 组间排序：按代表行的热度/收录时间
+    // 组间排序：rating=组作品评分（无评分垫底）/ 热度 / 收录时间
     groupList.sort((a, b) => {
+      if (order === 'rating') {
+        const av = a.group.meta?.voteAverage ?? -1
+        const bv = b.group.meta?.voteAverage ?? -1
+        return bv - av || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+      }
       if (order === 'createdAt') {
         return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
       }
