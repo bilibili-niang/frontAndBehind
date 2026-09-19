@@ -20,7 +20,6 @@ export const toggleThemeMode = (mode?: 'dark' | 'light') => {
   localStorage.setItem('ice-theme-mode', v)
   // 清理旧键（一次性），防止污染
   localStorage.removeItem('theme-mode')
-  console.info('[styles] toggleThemeMode:', { modeArg: mode, saved, applied: v })
 }
 
 // 初始化时根据持久化值“应用”主题，不再进行无参切换

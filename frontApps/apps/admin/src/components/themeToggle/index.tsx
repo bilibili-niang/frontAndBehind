@@ -2,15 +2,20 @@
  * 主题切换开关
  * 封装 @pkg/ui 的 ThemeSwitch,绑定 admin 项目事实标准 applyTheme
  * 用于用户下拉菜单 info 行右侧,深色/浅色一键切换
+ * compact 档：渲染 antd small 小开关（landing 头部等窄空间场景）
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { message, ThemeSwitch } from '@pkg/ui'
+import { message, Switch, ThemeSwitch } from '@pkg/ui'
 import { applyTheme } from '@/composables/theme'
 import './style.scss'
 
 export default defineComponent({
   name: 'ThemeToggle',
-  setup() {
+  props: {
+    /** 紧凑档：antd small 小开关（默认 false = 月亮胶囊 ThemeSwitch） */
+    compact: { type: Boolean, default: false }
+  },
+  setup(props) {
     /**
      * 初始从 DOM 读取,确保下拉菜单首次打开时开关状态与实际主题一致
      */
@@ -36,7 +41,15 @@ export default defineComponent({
       message.success(mode === 'dark' ? '已切换深色模式' : '已切换浅色模式')
     }
 
-    return () => (
+    return () => props.compact ? (
+      <div class="theme-toggle" title={isDark.value ? '切换为浅色模式' : '切换为深色模式'}>
+        <Switch
+          size="small"
+          checked={isDark.value}
+          onChange={onChange}
+        />
+      </div>
+    ) : (
       <div class="theme-toggle" title={isDark.value ? '切换为浅色模式' : '切换为深色模式'}>
         <ThemeSwitch
           size="small"
