@@ -2,7 +2,7 @@
 
 > 日期：2026-09-20
 > 作者：0920-ai-content-clean 会话
-> 状态：**T1 全部完成（2026-09-21 凌晨）**——双反代 + 双 key 落库，Google Books / RAWG 富化全链路实测复活；仅剩 T4（M5 立项，独立需求）
+> 状态：**T1 全部完成 + bangumi 反代补建（2026-09-21 凌晨）**——三反代（gbooks/rawg/bgm）+ 双 key 落库，Google Books / RAWG / Bangumi 富化全链路实测复活；仅剩 T4（M5 立项，独立需求）
 > 关联：[AI资源类型清洗与多领域元数据匹配需求.md](AI资源类型清洗与多领域元数据匹配需求.md)（需求全文与里程碑定义）
 
 ---
@@ -31,7 +31,7 @@
 
 1. Cloudflare Dashboard（用户登录）→ 通过 dashboard 会话 cookie 直调 v4 API 完成：上传 `gbooks-proxy` / `rawg-proxy` 两个 Worker（通用反代代码，透传 path+query）、建 zone DNS（A 192.0.2.1 proxied 占位）+ Worker Routes（`gbooks/rawg.fight4beauty.com/*`）。注：`POST /accounts/{id}/workers/domains` 在 dashboard 同源代理返回 405，用 DNS+Route 经典组合等效
 2. RAWG key（用户注册 rawg.io @icestone 拿 key）已写入两库 `rawg_config.apiKey`；`gameProvider` 改为 config.apiKey 优先 + env 兜底，**并修正 API 路径 `/games` → `/api/games`**（官方现状，旧路径 404；实测反代搜索 The Last of Us 返回 10 条 ✓）
-3. Google Books：匿名共享配额被 Workers 出口段打爆（稳定 429），`googlebooksProvider` 已加 `googlebooks_config.apiKey` 支持；Google Cloud 项目 disco-ethos-425609-a9 已启用 Books API 并创建 key（首次误抓历史 key——正确 key 为 AIzaSyCbQ..._-90，用户手动创建后提供）。双 key 已写入本地+远程两库 cron_config，provider 端到端实测：Google Books 命中 Re:ZERO Vol.7（长月达平/Yen Press）、RAWG 命中 Elden Ring ✓
+3. Google Books：匿名共享配额被 Workers 出口段打爆（稳定 429），`googlebooksProvider` 已加 `googlebooks_config.apiKey` 支持；Google Cloud 项目 disco-ethos-425609-a9 已启用 Books API 并创建 key（首次误抓历史 key——正确 key 为 AIzaSyCbQ..._-90，用户手动创建后提供）。双 key 已写入本地+远程两库 cron_config，provider 端到端实测：Google Books 命中 Re:ZERO Vol.7（长月达平/Yen Press）、RAWG 命中 Elden Ring ✓。**追加：bangumi 反代补建**（记忆中「反代就绪」实为未部署，生产 meta-search-all 的 bangumi 源一直 FAIL）——bgm-proxy Worker 同款部署 + bgm.fight4beauty.com 绑域 + bangumi_config 落两库，生产 search-all 实测 bangumi OK 10 条 ✓
 
 ### T1 原 CF Worker 反代说明（已完成，操作细节留档）
 

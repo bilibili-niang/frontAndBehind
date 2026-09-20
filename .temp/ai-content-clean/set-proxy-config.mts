@@ -21,6 +21,7 @@ const CronConfigRepository = (
 ).default
 
 const repo = new CronConfigRepository()
+await repo.setJson('bangumi_config', { host: 'https://bgm.fight4beauty.com' })
 await repo.setJson('googlebooks_config', { host: 'https://gbooks.fight4beauty.com', apiKey: 'AIzaSyCbQFWOomLBNKnECtX65tXkHZVzKNe_-90' })
 await repo.setJson('rawg_config', { host: 'https://rawg.fight4beauty.com', apiKey: 'a7a9f048f544432895472a95bd6f7b70' })
 
