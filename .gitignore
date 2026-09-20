@@ -132,6 +132,9 @@ frontApps/apps/file-manager/server/src/data/
 frontApps/apps/file-manager/release/
 frontApps/apps/file-manager/release2/
 
+# admin: 发布包（Electron 构建产物，electron-builder 输出 win-unpacked 与安装包）
+frontApps/apps/admin/release/
+
 # code-scope: 扫描索引（引擎生成产物，随时可重建）
 **/.codescope/
 
