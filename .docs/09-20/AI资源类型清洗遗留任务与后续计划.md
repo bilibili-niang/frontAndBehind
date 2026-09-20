@@ -2,7 +2,7 @@
 
 > 日期：2026-09-20
 > 作者：0920-ai-content-clean 会话
-> 状态：**进行中**（M2/M3 代码与本地库 M4 已完成并推送部署；本文档登记剩余待办）
+> 状态：**T2/T3 已完成（2026-09-20 夜）**；仅剩 T1（CF Worker 反代，需用户操作）与 T4（M5 立项）
 > 关联：[AI资源类型清洗与多领域元数据匹配需求.md](AI资源类型清洗与多领域元数据匹配需求.md)（需求全文与里程碑定义）
 
 ---
@@ -41,34 +41,28 @@
    - 无需改代码、无需重启（`resolveHost` 5 分钟缓存自动生效；googlebooks 熔断 10 分钟后自愈）
 4. 验证：管理端手动匹配弹窗搜游戏名出 RAWG 结果；对一条 book 伪影片行重跑审查看海报/作者回填
 
-### T2 线上库存量清洗（前置：68aaa997 已部署 ✅）
+### T2 线上库存量清洗 ✅（2026-09-20 22:18 完成）
 
-**问题**：M4 写库只覆盖本地库；线上库（admin_project@23303）的 1789 条伪影片边仍是旧 movie 占位。
+**问题**：M4 写库只覆盖本地库；线上库（admin_project@23303）的 1789 条伪影片边仍是旧 movie 占位，且三列未建 → 线上 C 端 detail 接口报 `Unknown column 'extraMeta'`（生产故障，works/list 接口不受影响）。
 
-**操作步骤**（判定报告已随 commit 入库，服务器 git pull 后文件就在）：
+**执行记录**（`.temp/ai-content-clean/run-remote-apply.py`，paramiko；文档原命令有四处偏差，实测修正如下）：
 
-1. 服务器容器内执行（参照 `sync-series-full.ts` 先例；容器内 `.env` 的 127.0.0.1 是死配置，真配置在 `.env.production`）：
+1. **代码已在服务器**：webhook 部署在 push 时已 git pull 到 154450d5，无需手动 pull（服务器 .git 属 root，ubuntu 手动 pull 有 deploy key 环境问题）
+2. **不能在容器内跑**：容器只挂载 `backend/ -> /app`，仓库根的 `.temp/` 容器内不可达（文档原命令 `../../../.temp/...` 在容器内解析为 `/.temp`）；改在**宿主直接跑**（宿主 node v20 + `backend/node_modules/.bin/tsx`）
+3. **DB 连接需覆盖**：宿主解析不了 docker 网络名 `mysql`（.env.production 的 DATABASE_HOST），须前置 `DATABASE_HOST=127.0.0.1 DATABASE_PORT=23303`（dotenv 不覆盖已有 env）
+4. **日志权限**：宿主 `src/logs/` 属 root，ubuntu 跑 log4js 初始化 EACCES；用 `echo 密码 | sudo -S -p '' env PATH=$PATH ...` 以 root 身份继承 PATH 执行
 
-   ```bash
-   cd /opt/projects/frontAndBehind && git pull
-   docker exec -it admin-prod bash
-   cd /app/apps/crossPlatformBackend
-   NODE_ENV=production ../../node_modules/.bin/tsx ../../../.temp/ai-content-clean/apply.mts --dry   # 先核对统计
-   NODE_ENV=production ../../node_modules/.bin/tsx ../../../.temp/ai-content-clean/apply.mts         # 正式写库
-   ```
+**结果**：ensureColumns 补三列 → detail 接口立即恢复；写库 类型变更 530 + 仅标记 250（conf≥0.7），低置信 1009 跳过；伪影片终态分布 movie=955 / tv=374 / book=178 / software=156 / game=55 / music=33 / comic=26 / course=12。验证：线上 detail/works/list/health 全 200。
 
-2. `apply.mts` 在 `NODE_ENV=production` 时自动读 `.env.production`，并自动补 contentTypeSource/contentConfidence/extraMeta 三列（幂等；若部署时 sync 已建列则跳过）
-3. 验收：终态分布与本地一致（book≈410 / software≈281 / comic≈65 量级）；线上 C 端任一「网文书包」资源详情页出现纯文本内容行
+### T3 C 端视觉回归 ✅（2026-09-20 22:4x 完成）
 
-### T3 C 端视觉回归（前置：无，随时可做）
+**过程发现**：本地库已被恢复到清洗前状态（三列丢失、伪影片 movie=1265 旧态、且 film.id 与判定 jsonl 不同源——apply 输出「film 行缺失 1730」）。处理：
 
-**问题**：纯文本降级行只做了数据层验证（findShareWorks 返回 book/comic(伪) + extraMeta），未实机截图。
+1. 新增 `.temp/ai-content-clean/remap-judgments.mts`：按 (shareId, filmTitle, tmdbId) 把旧判定 jsonl 重映射到当前库 filmId（9850/9852 成功，2 条缺失），输出 `content-type-judgments-2026-09-20-local2.jsonl`
+2. `apply.mts --tag local2` 重跑：类型变更 1161 + 标记 569 全部命中（缺失 0），终态分布与首次 M4 一致（book=410 / software=281 / comic=65 …）
+3. 浏览器实测（本地 3279/3300，样本 `87b028e415dd49009c899d6ecc124af1`）：「包含作品」区漫画卷正确显示「书籍/漫画」角标 + cleanTitle 纯文本行（弱视觉、无海报），暗色/亮色双主题角标对比度良好；纯影视样本（`0255bbfd…`）海报卡形态不变无回归
 
-**操作步骤**：
-
-1. 本地起 `pnpm adminFront:dev`（3300）+ `pnpm adminBackend:dev`（3279；注意现跑着的 3279 进程是旧代码，需重启加载三列 model）
-2. 打开已验证样本资源详情页（本地库 shareId 前缀 `87b028e4` / `64afe3a6` / `b2317a4b`，各含 6~9 条非影视边）
-3. 检查：「包含作品」区影视海报卡与非影视纯文本行（类型角标+标题，虚线分隔弱视觉）并存；暗色模式下角标对比度；`works` 为纯影视的老资源无回归
+**注意**：本地库若再次被恢复/重建，重跑 `remap-judgments.mts` + `apply.mts --tag local2` 即可（幂等）。
 
 ### T4 M5 提链准入门槛（独立需求，待立项）
 
@@ -96,6 +90,6 @@
 ## 4. 后续行动
 
 - [ ] T1：用户建 CF Worker ×2 + RAWG key → cron_config 写配置 → 验证富化复活
-- [ ] T2：服务器容器内跑 apply.mts（--dry 先核对）→ 线上分布核对
-- [ ] T3：本地起 dev 浏览器截图回归（暗色 + 明色）
+- [x] T2：线上库清洗 ✅（2026-09-20 夜，详见 §T2 执行记录）
+- [x] T3：C 端视觉回归 ✅（暗色/亮色 + 纯影视无回归，详见 §T3）
 - [ ] T4：M5 需求立项（下次 works 质量复盘时）
