@@ -239,6 +239,9 @@
 
 ## 9. 关联文档与记忆
 
+- 姊妹需求：[游戏手动匹配Steam源需求与剩余任务路线](./游戏手动匹配Steam源需求与剩余任务路线.md)——M3 领域 API 的游戏子项（Steam 免 key 可达）提前独立立项，书籍匹配仍留 M3
+
+
 - 三级模型系列：[P4远程库部署清单](../09-17/P4远程库部署清单.md)、[P5匹配管线直写](../09-17/P5匹配管线直写film-map与worksJSON瘦身.md)
 - 资源详情「包含作品」区块：commit `13a4702a`（worksFilms 接入 C 端）、`cd2048ab`（按季逐条展示）
 - works JSON 字段下线 + 全量走 share_film_map：commit `42186036`（P5-8.8 legacy 灰度路径全删）、`e00c80ad`（P5 写路径全量对齐 film/map）
