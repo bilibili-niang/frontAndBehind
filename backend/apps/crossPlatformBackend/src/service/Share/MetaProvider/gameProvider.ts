@@ -56,10 +56,17 @@ interface RawgGame {
   genres?: Array<{ name: string }>
 }
 
-const apiKey = () => {
+/** 解析 key：cron_config rawg_config.apiKey 优先（凭据单一数据源规范），env RAWG_API_KEY 兜底 */
+async function resolveApiKey(): Promise<string> {
+  try {
+    const cfg = await configRepo.getJson<{ apiKey?: string }>(CONFIG_KEY, {})
+    if (cfg.apiKey) return cfg.apiKey
+  } catch {
+    // 配置读失败走 env 兜底
+  }
   const key = process.env.RAWG_API_KEY
   if (!key) {
-    throw new BusinessError('RAWG API key 未配置：请到 rawg.io/apidocs 免费申请，并写入 backend .env 的 RAWG_API_KEY', 400)
+    throw new BusinessError('RAWG API key 未配置：请到 rawg.io/apidocs 免费申请，写入 cron_config rawg_config.apiKey（或 env RAWG_API_KEY）', 400)
   }
   return key
 }
@@ -67,7 +74,7 @@ const apiKey = () => {
 async function rawgGet<T>(path: string, params: Record<string, string>): Promise<T> {
   const host = await resolveHost()
   const url = new URL(`${host}${path}`)
-  url.searchParams.set('key', apiKey())
+  url.searchParams.set('key', await resolveApiKey())
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
 
   let res: Response
@@ -106,7 +113,7 @@ export const gameProvider: MetaProvider = {
   source: 'game',
 
   async search(query: string, _type: MetaSearchType, page: number): Promise<MetaSearchResult> {
-    const data = await rawgGet<{ results: RawgGame[]; count: number }>('/games', {
+    const data = await rawgGet<{ results: RawgGame[]; count: number }>('/api/games', {
       search: query,
       page_size: '10',
       page: String(page)
@@ -132,7 +139,7 @@ export const gameProvider: MetaProvider = {
   },
 
   async fetchDetail(externalId: number): Promise<TmdbMetaColumn> {
-    const g = await rawgGet<RawgGame>(`/games/${externalId}`, {})
+    const g = await rawgGet<RawgGame>(`/api/games/${externalId}`, {})
     const year = g.released ? Number(g.released.slice(0, 4)) || null : null
     detailOnlyLogger.trace(`[GameProvider] RAWG 详情 ${externalId} → ${g.name}`)
     return {
