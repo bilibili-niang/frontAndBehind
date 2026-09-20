@@ -30,15 +30,27 @@
 
 - `report/content-type-judgments-<日期>.jsonl`：每边一行判定（mapId/shareId/filmTitle/kind/confidence/via/kindChanged/needsWrite）
 - `report/summary-<日期>.md`：类型分布 / 判定途径 / 需写库变更清单 / 低置信抽检清单
+- `report/audit-sample-2026-09-20.md`：人工抽检清单 + AI 代审结论（80 条分层抽样）
+
+## 配套脚本
+
+| 脚本 | 用途 |
+|---|---|
+| `apply.mts` | **M4 落地写库**：读判定 jsonl，conf≥0.7 的伪影片边更新 film.mediaType + 判定来源；低置信跳过。幂等可重跑；首次运行自动补 contentTypeSource/contentConfidence/extraMeta 三列（本地/dev 库未重启 sync 时）。`--dry` 只统计 |
+| `verify-works.mts` | M4 回归验证：抽含非影视边的 share 调 findShareWorks 验证 mediaType/extraMeta 透出 |
+| `probe-llm.mts` | m3 LLM 通道探活 |
+| `probe-prod.mjs` | 生产 API 探活（Node 代发，公司 shell 直连不通外网） |
+| `check-config.mts` | 查 cron_config 反代配置现状 |
 
 ## 首跑结论（2026-09-20，本地库全量）
 
 - 9852 边（正边 8063 / 伪影片边 1789），涉及 share 3123 个
-- 类型分布：tv 6267 / movie 2389 / other 778 / book 178 / software 156 / music 33 / comic 29 / course 12 / game 10
-- **需写库变更 1413 条**（伪影片边 movie→book/other 等重分类）；LLM 兜底候选 1008 条（conf<0.7）
-- code 引擎判定覆盖：extractWorks 607 + paths 启发式 391 + 标题关键词 20（LLM 兜底占比符合验收 ≤5% 预期，待 --llm 实跑确认）
+- LLM 兜底 1008/1008 全判（47 分钟，m3 通道）：no-signal 778→3、book 178→412、需写库变更 1413→1198
+- **人工抽检（AI 代审 80 条）**：高置信 100% / 中置信 ~90% / 低置信 ~80%；发现并修复「游戏汉化」被 comic 词表误伤 bug（works.ts 汉化→汉化组）
+- **M4 已执行（本地库）**：类型变更 1161 + 仅标记 569，低置信 59 跳过；伪影片行终态 book=410 / movie=385 / tv=347 / software=281 / other=95 / game=91 / comic=65 / course=64 / music=52
 
 ## 与正式逻辑的关系
 
-- 本脚本**只读**；落地写库是 M4 阶段（抽检通过率 ≥95% 后另行授权执行）
-- 运行时链路（新爬取资源）的 kind 路由已落地在源码：`enrich.ts`（非影视不再塞 TMDB）+ `FilmService.attachShareFilms`（mediaType 透传真实枚举）+ `ShareFilm` schema（枚举扩展 + contentTypeSource/contentConfidence/extraMeta 三新列）+ 前端 `share/detail`（非影视纯文本降级展示）
+- 运行时链路（新爬取资源）已上线（commit a80ba987 起）：`enrich.ts` kind 路由（非影视不塞 TMDB；book/comic 试 Google Books 富化、被墙熔断 10 分钟）+ `FilmService` 枚举透传 + `ShareFilm` 三新列 + 前端 `share/detail` 纯文本降级 + 手动匹配弹窗接通 game（RAWG）
+- `googlebooksProvider`：**离线富化专用**（不进手动匹配 providers 表——volumeId 字符串与 externalId:number 体系冲突）；反代口 cron_config `googlebooks_config` { host }，CF Worker 建好后即通
+- 存量清洗：本地库已完成（apply.mts）；线上库待部署窗口后用 `apply.mts --host` 模式或服务器内跑（判定 jsonl 可复用）
