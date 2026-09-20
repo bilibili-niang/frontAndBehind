@@ -23,11 +23,11 @@ import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { BusinessError } from '@/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
-/** works 项（审查产物）的最小结构（与 CodeReview/works.ts 富化后形态对齐） */
+/** works 项（审查产物）的最小结构（与 enrich.ts 富化后形态对齐；M2 扩展非影视 kind 透传） */
 interface WorkItem {
   title: string
   tmdbId?: number
-  mediaType?: 'movie' | 'tv' | 'game'
+  mediaType?: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
   seasonNumber?: number | null
   originalTitle?: string | null
   releaseDate?: string | null
@@ -39,6 +39,21 @@ interface WorkItem {
   genres?: string[] | null
   source?: string
   evidence?: string | null
+  /** 文件树体量摘要（非影视纯文本展示用，落 extraMeta） */
+  sizeHint?: string | null
+  /** 内容类型判定来源（rule/llm/领域 API；空=存量影视路径） */
+  contentTypeSource?: string | null
+  /** 内容类型判定置信度 0~1 */
+  contentConfidence?: number | null
+}
+
+/** film mediaType 白名单（与 FilmMediaType 枚举对齐；白名单外落 other，不再强制 movie） */
+const FILM_MEDIA_TYPES = new Set(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
+
+/** kind 安全透传（AI 资源类型清洗 M2：非影视按真实枚举建行，不再伪造 movie） */
+function normalizeMediaType(kind: unknown): 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other' {
+  const k = String(kind ?? '')
+  return (FILM_MEDIA_TYPES as Set<string>).has(k) ? (k as any) : 'other'
 }
 
 /** 站内伪影片 id 发号器（负数递减；进程内单调，重启后由 DB 最小值兜底） */
@@ -55,7 +70,7 @@ async function nextPseudoId(): Promise<number> {
 /** find-or-create 影片；返回 filmId。已存在时仅补 null 元数据字段（与影子迁移同策略） */
 async function findOrCreateFilm(item: {
   tmdbId: number
-  mediaType: 'movie' | 'tv' | 'game'
+  mediaType: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
   seasonNumber: number
   title: string
   originalTitle?: string | null
@@ -69,6 +84,9 @@ async function findOrCreateFilm(item: {
   collectionId?: number | null
   collectionName?: string | null
   source?: string
+  contentTypeSource?: string | null
+  contentConfidence?: number | null
+  extraMeta?: Record<string, unknown> | null
 }): Promise<string> {
   const existing = await ShareFilm.findOne({
     where: { tmdbId: item.tmdbId, mediaType: item.mediaType, seasonNumber: item.seasonNumber },
@@ -312,14 +330,14 @@ export default class FilmService {
         edges.set(filmId, { filmId, isPrimary: true, evidence: null })
       }
 
-      // ② works 项（tid=0 → 站内伪影片负数 id）
+      // ② works 项（tid=0 → 站内伪影片负数 id；M2 非影视项按真实 kind 建行，不再伪造 movie）
       for (const w of works) {
         if (!w?.title) continue
         let tid = Number(w.tmdbId) || 0
         if (tid <= 0) tid = await nextPseudoId()
         const filmId = await findOrCreateFilm({
           tmdbId: tid,
-          mediaType: w.mediaType === 'tv' ? 'tv' : w.mediaType === 'game' ? 'game' : 'movie',
+          mediaType: normalizeMediaType(w.mediaType),
           seasonNumber: Number(w.seasonNumber) > 0 ? Number(w.seasonNumber) : 0,
           title: w.title,
           originalTitle: w.originalTitle ?? null,
@@ -330,7 +348,11 @@ export default class FilmService {
           overview: w.overview ?? null,
           voteAverage: w.voteAverage ?? null,
           genres: Array.isArray(w.genres) ? w.genres : null,
-          source: w.source || 'tmdb'
+          source: w.source || 'tmdb',
+          contentTypeSource: w.contentTypeSource ?? null,
+          contentConfidence: w.contentConfidence ?? null,
+          // 领域差异信息走 extraMeta（sizeHint 供纯文本内容说明展示体量）
+          extraMeta: w.sizeHint ? { sizeHint: w.sizeHint } : null
         })
         const existing = edges.get(filmId)
         if (existing) {
