@@ -24,13 +24,16 @@ const BREAKER_COOLDOWN_MS = 10 * 60 * 1000
 
 const configRepo = new CronConfigRepository()
 let hostCache: { value: string; at: number } | null = null
+/** googlebooks_config.apiKey 缓存（无 key 时官方匿名配额常被共享出口打爆，2026-09-20 实测稳定 429） */
+let apiKeyCache: { value: string | null; at: number } | null = null
 /** 熔断态：null=未熔断；时间戳=熔断至该时刻 */
 let breakerUntil: number | null = null
 
 async function resolveHost(): Promise<string> {
   if (hostCache && Date.now() - hostCache.at < CONFIG_CACHE_MS) return hostCache.value
   try {
-    const cfg = await configRepo.getJson<{ host?: string }>(CONFIG_KEY, {})
+    const cfg = await configRepo.getJson<{ host?: string; apiKey?: string }>(CONFIG_KEY, {})
+    apiKeyCache = { value: cfg.apiKey ?? null, at: Date.now() }
     if (cfg.host) {
       hostCache = { value: cfg.host.replace(/\/+$/, ''), at: Date.now() }
       return hostCache.value
@@ -38,8 +41,16 @@ async function resolveHost(): Promise<string> {
   } catch {
     // 配置读失败按官方域名兜底
   }
+  if (!apiKeyCache) apiKeyCache = { value: null, at: Date.now() }
   hostCache = { value: OFFICIAL_HOST, at: Date.now() }
   return OFFICIAL_HOST
+}
+
+/** config.apiKey 缓存读取（resolveHost 刷新时同步更新）；未配置返回 null */
+async function resolveApiKey(): Promise<string | null> {
+  if (apiKeyCache && Date.now() - apiKeyCache.at < CONFIG_CACHE_MS) return apiKeyCache.value
+  await resolveHost()
+  return apiKeyCache?.value ?? null
 }
 
 /** 富化结果（与 enrich.ts ruleWorkItem 字段对齐；未命中返回 null） */
@@ -77,6 +88,9 @@ export async function searchBookMeta(queryTitle: string): Promise<GoogleBookMeta
   if (breakerUntil && Date.now() < breakerUntil) return null
   const host = await resolveHost()
   const qs = new URLSearchParams({ q: queryTitle, maxResults: '3', printType: 'books' })
+  // 官方匿名配额按出口 IP 共享（Workers 出口段常年 429），配置了 key 则强制走 key 配额
+  const apiKey = await resolveApiKey()
+  if (apiKey) qs.set('key', apiKey)
   try {
     const res = await fetch(`${host}/books/v1/volumes?${qs.toString()}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
