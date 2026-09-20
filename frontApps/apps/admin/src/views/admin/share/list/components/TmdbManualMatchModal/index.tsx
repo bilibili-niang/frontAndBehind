@@ -29,7 +29,7 @@ import './index.scss'
 
 /** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索），标签从 TMDB_SOURCE_LABEL 派生 */
 const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = (
-  ['tmdb', 'anilist', 'bangumi'] as SearchableMetaSource[]
+  ['tmdb', 'anilist', 'bangumi', 'game'] as SearchableMetaSource[]
 ).map(value => ({ value, label: TMDB_SOURCE_LABEL[value] ?? value }))
 
 type MatchMode = 'search' | 'custom'

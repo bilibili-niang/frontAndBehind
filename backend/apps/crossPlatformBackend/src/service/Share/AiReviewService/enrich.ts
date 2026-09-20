@@ -10,6 +10,7 @@
  */
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import type { FilmMediaType } from '@/schema/share/ShareFilm'
+import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -56,23 +57,30 @@ function notFoundWork(w: Record<string, any>): Record<string, any> {
 /**
  * 非影视项（book/comic/software/course/music/other）的规则判定结构（M2）：
  * 保留 kind/cleanTitle/sizeHint 供纯文本降级展示；tmdbId=0 由 FilmService 发站内伪 ID 建 film 行
- * （mediaType 透传真实 kind，唯一键不冲突）。
+ * （mediaType 透传真实 kind，唯一键不冲突）。extraMeta 预置 sizeHint，可选并入书籍富化字段。
  */
-function ruleWorkItem(w: Record<string, any>): Record<string, any> {
-  return {
+function ruleWorkItem(w: Record<string, any>, bookMeta?: Record<string, any> | null): Record<string, any> {
+  const extraMeta: Record<string, unknown> = {}
+  if (w.sizeHint) extraMeta.sizeHint = w.sizeHint
+  if (bookMeta) {
+    if (bookMeta.authors?.length) extraMeta.authors = bookMeta.authors
+    if (bookMeta.publisher) extraMeta.publisher = bookMeta.publisher
+    if (bookMeta.volumeId) extraMeta.volumeId = bookMeta.volumeId
+  }
+  const item: Record<string, any> = {
     tmdbId: 0,
-    source: 'rule',
+    source: bookMeta ? 'googlebooks' : 'rule',
     mediaType: normalizeMediaType(w.kind),
-    title: w.title,
-    originalTitle: null,
-    releaseDate: null,
-    year: null,
-    posterPath: null,
+    title: bookMeta?.title || w.title,
+    originalTitle: bookMeta?.subtitle ?? null,
+    releaseDate: bookMeta?.publishedDate ?? null,
+    year: bookMeta?.year ?? null,
+    posterPath: bookMeta?.posterPath ?? null,
     backdropPath: null,
-    overview: '',
+    overview: bookMeta?.overview ?? '',
     voteAverage: null,
-    genres: [],
-    notFound: true,
+    genres: bookMeta?.categories?.length ? bookMeta.categories : [],
+    notFound: !bookMeta,
     retrievedAt: new Date().toISOString(),
     aiTitle: w.title,
     evidence: w.evidence ?? null,
@@ -80,9 +88,11 @@ function ruleWorkItem(w: Record<string, any>): Record<string, any> {
     seasonNumber: w.seasonNumber ?? null,
     seasons: w.seasons ?? null,
     episodes: w.episodes ?? null,
-    contentTypeSource: 'rule',
+    contentTypeSource: bookMeta ? 'googlebooks' : 'rule',
     contentConfidence: null
   }
+  if (Object.keys(extraMeta).length) item.extraMeta = extraMeta
+  return item
 }
 
 /** TMDB detail 附带取主演与关键词（movie: keywords.keywords / tv: keywords.results）；tmdbId 级缓存避免重复请求 */
@@ -126,10 +136,17 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
   const tagSet = new Set<string>()
   for (const w of result.works) {
     try {
-      // M2 kind 路由（AI 资源类型清洗，.docs/09-20 §3）：非影视项不查外部 API，
-      // 直接落规则判定结构（真实 kind），不再被强制塞 TMDB 失败后伪造 movie 伪影片
+      // M3 kind 路由（AI 资源类型清洗，.docs/09-20 §3）：非影视项不走 TMDB；
+      // book/comic 先试 Google Books 富化（被墙熔断时快速跳过，反代配置后自动恢复），
+      // 其余 kind（software/course/music/other）直接落规则判定结构
       if (!META_MATCHABLE_KINDS.has(normalizeMediaType(w.kind))) {
-        enriched.push(ruleWorkItem(w))
+        const kind = normalizeMediaType(w.kind)
+        let bookMeta: Record<string, any> | null = null
+        if (kind === 'book' || kind === 'comic') {
+          bookMeta = (await searchBookMeta(w.title)) as Record<string, any> | null
+          await new Promise((r) => setTimeout(r, TMDB_ENRICH_GAP_MS))
+        }
+        enriched.push(ruleWorkItem(w, bookMeta))
         continue
       }
       // cleanTitle 只剥「｜尾巴」与分辨率噪声、不剥年份括号；AI title 带的「 (2017)」后缀

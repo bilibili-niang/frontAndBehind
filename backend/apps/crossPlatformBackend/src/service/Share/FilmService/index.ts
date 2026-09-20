@@ -45,6 +45,8 @@ interface WorkItem {
   contentTypeSource?: string | null
   /** 内容类型判定置信度 0~1 */
   contentConfidence?: number | null
+  /** 领域差异元数据（sizeHint/authors/volumeId 等，enrich 产出时直接透传） */
+  extraMeta?: Record<string, unknown> | null
 }
 
 /** film mediaType 白名单（与 FilmMediaType 枚举对齐；白名单外落 other，不再强制 movie） */
@@ -351,8 +353,8 @@ export default class FilmService {
           source: w.source || 'tmdb',
           contentTypeSource: w.contentTypeSource ?? null,
           contentConfidence: w.contentConfidence ?? null,
-          // 领域差异信息走 extraMeta（sizeHint 供纯文本内容说明展示体量）
-          extraMeta: w.sizeHint ? { sizeHint: w.sizeHint } : null
+          // 领域差异信息走 extraMeta：enrich 产出（含 authors/volumeId/sizeHint）直接透传，否则按 sizeHint 组装
+          extraMeta: w.extraMeta ?? (w.sizeHint ? { sizeHint: w.sizeHint } : null)
         })
         const existing = edges.get(filmId)
         if (existing) {
