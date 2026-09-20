@@ -27,6 +27,8 @@ const EBOOK_EXT = /\.(pdf|epub|mobi|azw3|azw|djvu|caj)$/i
 const SOFTWARE_EXT = /\.(exe|dmg|msi|pkg|apk|appimage|deb|rpm)$/i
 const DOC_EXT = /\.(docx?|pptx?|xlsx?|csv|chm)$/i
 const ARCHIVE_EXT = /\.(rar|zip|7z|tar|gz)$/i
+/** 图片文件（漫画散页/画集）：zip 内无法穿透，靠目录名与散图计数识别漫画 */
+const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp|bmp)$/i
 
 // ---- 季标记识别 ----
 const CN_DIGIT: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
@@ -134,13 +136,14 @@ export interface TreeStats {
   software: number
   doc: number
   archive: number
+  image: number
   courseMarked: number
   seasonMarked: number
   episodeMarked: number
 }
 
 export function analyzeTree(root: FileTreeNode | null): TreeStats {
-  const stats: TreeStats = { fileCount: 0, dirCount: 0, video: 0, audio: 0, ebook: 0, software: 0, doc: 0, archive: 0, courseMarked: 0, seasonMarked: 0, episodeMarked: 0 }
+  const stats: TreeStats = { fileCount: 0, dirCount: 0, video: 0, audio: 0, ebook: 0, software: 0, doc: 0, archive: 0, image: 0, courseMarked: 0, seasonMarked: 0, episodeMarked: 0 }
   if (!root) return stats
   walk(root, (n) => {
     if (n.type === 'dir') {
@@ -154,6 +157,7 @@ export function analyzeTree(root: FileTreeNode | null): TreeStats {
     else if (EBOOK_EXT.test(name)) stats.ebook++
     else if (SOFTWARE_EXT.test(name)) stats.software++
     else if (DOC_EXT.test(name)) stats.doc++
+    else if (IMAGE_EXT.test(name)) stats.image++
     else if (ARCHIVE_EXT.test(name)) stats.archive++
     if (COURSE_MARKER.test(name)) stats.courseMarked++
     if (matchSeasonMarker(name) != null) stats.seasonMarked++
@@ -162,13 +166,13 @@ export function analyzeTree(root: FileTreeNode | null): TreeStats {
   return stats
 }
 
-/** 子树内媒体文件数（video/audio/ebook/software/doc） */
+/** 子树内媒体文件数（video/audio/ebook/software/doc/image） */
 function mediaFileCount(node: FileTreeNode): number {
   let n = 0
   walk(node, (x) => {
     if (x.type !== 'file') return
     const name = String(x.name ?? '')
-    if (VIDEO_EXT.test(name) || AUDIO_EXT.test(name) || EBOOK_EXT.test(name) || SOFTWARE_EXT.test(name) || DOC_EXT.test(name)) n++
+    if (VIDEO_EXT.test(name) || AUDIO_EXT.test(name) || EBOOK_EXT.test(name) || SOFTWARE_EXT.test(name) || DOC_EXT.test(name) || IMAGE_EXT.test(name)) n++
   })
   return n
 }
@@ -191,9 +195,9 @@ export function humanSize(bytes: number): string {
   return `${bytes}B`
 }
 
-/** 子树主扩展形态：video/music/book/software/other（video 是否 tv 由调用方按集/季标记定） */
+/** 子树主扩展形态：video/music/book/software/image/other（image 主导 + 漫画标记 → comic；video 是否 tv 由调用方按集/季标记定） */
 function kindOfSubtree(node: FileTreeNode): string {
-  let video = 0, audio = 0, ebook = 0, software = 0, doc = 0
+  let video = 0, audio = 0, ebook = 0, software = 0, doc = 0, image = 0
   walk(node, (x) => {
     if (x.type !== 'file') return
     const name = String(x.name ?? '')
@@ -202,24 +206,50 @@ function kindOfSubtree(node: FileTreeNode): string {
     else if (EBOOK_EXT.test(name)) ebook++
     else if (SOFTWARE_EXT.test(name)) software++
     else if (DOC_EXT.test(name)) doc++
+    else if (IMAGE_EXT.test(name)) image++
   })
-  const dominant = Math.max(video, audio, ebook, software, doc)
+  const dominant = Math.max(video, audio, ebook, software, doc, image)
   if (dominant === 0) return 'other'
   if (video === dominant) return 'video'
   if (audio === dominant) return 'music'
   if (ebook === dominant) return 'book'
   if (software === dominant) return 'software'
+  if (image === dominant) return isComicTree(String(node.name ?? ''), { image, video, ebook, audio }) ? 'comic' : 'other'
   return 'other'
 }
 
-/** 目录/标题关键词形态兜底（纯压缩包/无扩展名树用） */
+/**
+ * 漫画强标记词：目录/文件名直判 comic（zip/rar 兜底形态的主依据）。
+ * 「卷」「番外」单字极易误伤影视命名，不进标记词；
+ * 「汉化」单独出现是游戏/软件 patch 语义（实测《爱丽丝：疯狂回归》游戏汉化包误判），
+ * 只认「汉化组/漢化組」（几乎只在漫画/动漫领域）。
+ */
+const COMIC_STRONG_MARKER = /漫画|畫|comic|manhua|manhwa|manga|汉化组|漢化組|条漫|單行本|单行本|画集|cg集|cg合集/i
+
+/** 目录/标题关键词形态兜底（纯压缩包/无扩展名树用；comic 在 book 前防「漫画+图书」双命中归 book） */
 const KIND_KEYWORDS: Array<[RegExp, string]> = [
   [/游戏|game/i, 'game'],
   [/软件|software|程序/i, 'software'],
   [/教程|课程|网课|培训/i, 'course'],
-  [/电子书|漫画|图书/i, 'book'],
+  [COMIC_STRONG_MARKER, 'comic'],
+  [/电子书|图书|小说|epub/i, 'book'],
   [/音乐|无损|歌曲/i, 'music']
 ]
+
+/** other 形态按名称关键词修正 kind（单元拆分/单作品兜底共用） */
+function kindByKeywords(name: string): string | null {
+  for (const [re, k] of KIND_KEYWORDS) {
+    if (re.test(name)) return k
+  }
+  return null
+}
+
+/** 漫画树判定：名称强标记直判，或散图占比高且无其他媒体形态（画集/条漫散页） */
+function isComicTree(name: string, stats: { image: number; video: number; ebook: number; audio: number }): boolean {
+  if (COMIC_STRONG_MARKER.test(name)) return true
+  if (stats.image >= 10 && stats.video === 0 && stats.ebook === 0 && stats.audio === 0) return true
+  return false
+}
 
 // ---- works 提取主逻辑 ----
 
@@ -433,7 +463,11 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
         dominant = VIDEO_EXT.test(n) ? 'video' : EBOOK_EXT.test(n) ? 'book' : AUDIO_EXT.test(n) ? 'music' : SOFTWARE_EXT.test(n) ? 'software' : 'other'
       }
       const unitSeason = matchSeasonMarker(String(unit.name ?? ''))
-      const kind = dominant === 'video' ? (unitSeason != null ? 'tv' : 'movie') : dominant
+      // video 按季标分 tv/movie；其余形态直用；other（纯压缩包/无扩展）按名称关键词修正（漫画/课程/游戏等）
+      let kind: string
+      if (dominant === 'video') kind = unitSeason != null ? 'tv' : 'movie'
+      else if (dominant === 'other') kind = kindByKeywords(String(unit.name ?? '')) ?? 'other'
+      else kind = dominant
       works.push({
         title,
         kind,
@@ -456,21 +490,17 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
     }
   }
 
-  // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/关键词修正
+  // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/漫画/关键词修正
   let kind = 'other'
   if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
   else if (stats.audio > 0) kind = 'music'
   else if (stats.ebook > 0) kind = 'book'
   else if (stats.software > 0) kind = 'software'
+  else if (stats.image > 0) kind = isComicTree(effName, stats) ? 'comic' : 'other'
   if (kind === 'movie' && stats.courseMarked > 0) kind = 'course'
   if (kind === 'other') {
     const blob = `${effName} ${rootName} ${shareTitle}`
-    for (const [re, k] of KIND_KEYWORDS) {
-      if (re.test(blob)) {
-        kind = k
-        break
-      }
-    }
+    kind = kindByKeywords(blob) ?? 'other'
   }
   let title0 = pickTitleCandidate(nameCandidates)
   if (!title0) {

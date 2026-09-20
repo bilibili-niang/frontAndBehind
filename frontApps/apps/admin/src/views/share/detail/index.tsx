@@ -128,26 +128,52 @@ export default defineComponent({
     // 「包含作品」区（works 驱动，2026-09-15）：worksFilms 是资源内容清单——
     // 一个网盘资源可含同一作品的多季或多部不同作品，按「tmdbId × 季」逐条展示
     // （每季简介/年份/评分各不相同，折叠成 S01–S02 角标会丢季级信息，2026-09-19 优化）。
-    // 伪影片（tmdbId≤0，站内占位）无 TMDB 详情可跳，过滤掉。仅多于「单作品单季」（详情卡已展示）时渲染。
-    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film
+    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film。
+    // AI 资源类型清洗分级（.docs/09-20 §3.3）：tmdbId>0 影视走作品卡；
+    // 非影视（book/comic/course…，tmdbId≤0 伪 ID 行）降级为纯文本内容说明（不丢信息不再剔除）。
+    // 作品卡仅多于「单作品单季」（详情卡已展示）时渲染；纯文本清单 ≥1 即展示。
+    const MEDIA_TYPE_LABELS: Record<string, string> = {
+      book: "书籍",
+      comic: "漫画",
+      software: "软件",
+      course: "课程",
+      music: "音乐",
+      other: "其他",
+    };
     const worksOfShare = computed(() => {
       const works: any[] = (detail.value as any)?.worksFilms ?? [];
       const seen = new Set<string>();
-      const list: Array<{
+      const textSeen = new Set<string>();
+      const cards: Array<{
         tmdbId: number; title: string; posterPath: string | null; overview: string | null;
         year: number | null; rating: number | null; seasonBadge: string; entryCount: number;
       }> = [];
+      const textItems: Array<{ title: string; label: string; sizeHint: string | null }> = [];
       for (const w of works) {
         const tmdbId = Number(w?.tmdbId);
-        if (!Number.isFinite(tmdbId) || tmdbId <= 0) continue;
+        const mediaType = String(w?.mediaType || "");
+        const title = String(w?.title || "").trim();
+        // 非影视内容：降级纯文本（cleanTitle + 类型角标 + 体量），不参与作品卡
+        if (!Number.isFinite(tmdbId) || tmdbId <= 0 || !["movie", "tv", "game"].includes(mediaType)) {
+          if (!title || !MEDIA_TYPE_LABELS[mediaType]) continue;
+          const dedupKey = `${mediaType}:${title.toLowerCase()}`;
+          if (textSeen.has(dedupKey)) continue;
+          textSeen.add(dedupKey);
+          const sizeHint =
+            w?.extraMeta && typeof w.extraMeta === "object" && typeof (w.extraMeta as any).sizeHint === "string"
+              ? (w.extraMeta as any).sizeHint
+              : null;
+          textItems.push({ title, label: MEDIA_TYPE_LABELS[mediaType], sizeHint });
+          continue;
+        }
         const sn = Number(w.seasonNumber);
         const seasonBadge = Number.isFinite(sn) && sn >= 1 ? `S${sn}` : "整部";
         const key = `${tmdbId}:${seasonBadge}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        list.push({
+        cards.push({
           tmdbId,
-          title: stripSeasonSuffix(String(w.title || "")) || String(w.title || ""),
+          title: stripSeasonSuffix(title) || title,
           posterPath: w.posterPath ?? null,
           overview: w.overview ?? null,
           year: Number.isFinite(Number(w.year)) && Number(w.year) > 1900 ? Number(w.year) : null,
@@ -156,8 +182,7 @@ export default defineComponent({
           entryCount: 1,
         });
       }
-      // 单作品单项（详情卡已覆盖该信息）不重复展示
-      return list.length >= 2 ? list : [];
+      return { cards: cards.length >= 2 ? cards : [], textItems };
     });
 
     // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
@@ -336,43 +361,57 @@ export default defineComponent({
               </div>
 
               {/* 「包含作品」：多季合集 / 多作品打包资源的内容清单（works 驱动） */}
-              {worksOfShare.value.length > 0 && (
+              {(worksOfShare.value.cards.length > 0 || worksOfShare.value.textItems.length > 0) && (
                 <section class="share-detail__works-card">
                   <div class="share-detail__section-heading">
                     <span>包含作品</span>
                   </div>
-                  <div class="share-detail__works-row">
-                    {/* 内容清单：纯展示，不支持点击跳转（跳作品页走作品广场的卡片） */}
-                    {worksOfShare.value.map((w) => (
-                      <div key={`${w.tmdbId}:${w.seasonBadge}`} class="share-detail__work">
-                        {w.posterPath ? (
-                          <img
-                            class="share-detail__work-poster"
-                            src={tmdbImageUrl(w.posterPath) ?? ""}
-                            alt={`${w.title} 海报`}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
-                            暂无海报
-                          </span>
-                        )}
-                        <span class="share-detail__work-body">
-                          <span class="share-detail__work-title">{w.title}</span>
-                          <span class="share-detail__work-seasons">{w.seasonBadge}</span>
-                          {(w.year != null || w.rating != null) && (
-                            <span class="share-detail__work-meta">
-                              {w.year != null ? <span>{w.year}</span> : null}
-                              {w.rating != null ? <span>{w.rating.toFixed(1)} 分</span> : null}
+                  {worksOfShare.value.cards.length > 0 && (
+                    <div class="share-detail__works-row">
+                      {/* 内容清单：纯展示，不支持点击跳转（跳作品页走作品广场的卡片） */}
+                      {worksOfShare.value.cards.map((w) => (
+                        <div key={`${w.tmdbId}:${w.seasonBadge}`} class="share-detail__work">
+                          {w.posterPath ? (
+                            <img
+                              class="share-detail__work-poster"
+                              src={tmdbImageUrl(w.posterPath) ?? ""}
+                              alt={`${w.title} 海报`}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
+                              暂无海报
                             </span>
                           )}
-                          {w.overview && (
-                            <span class="share-detail__work-overview">{w.overview}</span>
-                          )}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                          <span class="share-detail__work-body">
+                            <span class="share-detail__work-title">{w.title}</span>
+                            <span class="share-detail__work-seasons">{w.seasonBadge}</span>
+                            {(w.year != null || w.rating != null) && (
+                              <span class="share-detail__work-meta">
+                                {w.year != null ? <span>{w.year}</span> : null}
+                                {w.rating != null ? <span>{w.rating.toFixed(1)} 分</span> : null}
+                              </span>
+                            )}
+                            {w.overview && (
+                              <span class="share-detail__work-overview">{w.overview}</span>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {worksOfShare.value.textItems.length > 0 && (
+                    <ul class="share-detail__work-texts" aria-label="其他内容说明">
+                      {/* 非影视内容（书籍/漫画/课程等）：纯文本降级展示，弱视觉权重（.docs/09-20 §3.3） */}
+                      {worksOfShare.value.textItems.map((t) => (
+                        <li key={`${t.label}:${t.title}`} class="share-detail__work-text">
+                          <span class="share-detail__work-text-badge">{t.label}</span>
+                          <span class="share-detail__work-text-title">{t.title}</span>
+                          {t.sizeHint && <span class="share-detail__work-text-size">{t.sizeHint}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               )}
 

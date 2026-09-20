@@ -1,21 +1,38 @@
 /**
- * works 作品清单 TMDB 富化（自 AiReviewService 抽出，2026-09-15 代码审查化共用）
+ * works 作品清单元数据富化（自 AiReviewService 抽出，2026-09-15 代码审查化共用）
  *
- * AI/代码双引擎产出 works（tree 证据名）后，逐作品查 TMDB 补全
- * tmdbId/海报/年份/评分/简介/季级信息，结果就地写回 result.works/result.keywords。
+ * AI/代码双引擎产出 works（tree 证据名）后，按 kind 路由（AI 资源类型清洗 M2，.docs/09-20）：
+ *   - 影视/游戏（movie/tv/game）→ TMDB 搜索补全 tmdbId/海报/年份/评分/简介/季级信息
+ *   - 非影视（book/comic/software/course/music/other）→ 不查外部 API（领域 Provider M3 接入），
+ *     直接落规则判定结构（真实 kind + cleanTitle + sizeHint），由 FilmService 发伪 ID 建 film 行，
+ *     前端按 mediaType 分级为纯文本内容说明（信息不丢失，不再伪造 movie）
  * 与 works 平级聚合 actors/tags 搜索关键词。
  */
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import type { FilmMediaType } from '@/schema/share/ShareFilm'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
 
+/** 可走 TMDB 搜索的 kind（其余 kind 直接落规则判定结构） */
+const META_MATCHABLE_KINDS = new Set(['movie', 'tv', 'game'])
+
+/** CodeReview kind → film mediaType 透传白名单（与 FilmMediaType 枚举对齐） */
+const FILM_MEDIA_TYPES = new Set<FilmMediaType>(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
+
+/** kind 安全透传：白名单外（历史遗留未知值）落 other */
+function normalizeMediaType(kind: unknown): FilmMediaType {
+  const k = String(kind ?? '')
+  return FILM_MEDIA_TYPES.has(k as FilmMediaType) ? (k as FilmMediaType) : 'other'
+}
+
 /** TMDB 未命中项：完整字段结构 + notFound 标记（与 tmdbMeta 的 notFound 语义一致） */
 function notFoundWork(w: Record<string, any>): Record<string, any> {
+  const mediaType = normalizeMediaType(w.kind)
   return {
     tmdbId: 0,
     source: 'tmdb',
-    mediaType: ['movie', 'tv', 'game'].includes(w.kind) ? w.kind : 'movie',
+    mediaType: META_MATCHABLE_KINDS.has(mediaType) ? mediaType : 'movie',
     title: w.title,
     originalTitle: null,
     releaseDate: null,
@@ -33,6 +50,38 @@ function notFoundWork(w: Record<string, any>): Record<string, any> {
     seasonNumber: w.seasonNumber ?? null,
     seasons: w.seasons ?? null,
     episodes: w.episodes ?? null
+  }
+}
+
+/**
+ * 非影视项（book/comic/software/course/music/other）的规则判定结构（M2）：
+ * 保留 kind/cleanTitle/sizeHint 供纯文本降级展示；tmdbId=0 由 FilmService 发站内伪 ID 建 film 行
+ * （mediaType 透传真实 kind，唯一键不冲突）。
+ */
+function ruleWorkItem(w: Record<string, any>): Record<string, any> {
+  return {
+    tmdbId: 0,
+    source: 'rule',
+    mediaType: normalizeMediaType(w.kind),
+    title: w.title,
+    originalTitle: null,
+    releaseDate: null,
+    year: null,
+    posterPath: null,
+    backdropPath: null,
+    overview: '',
+    voteAverage: null,
+    genres: [],
+    notFound: true,
+    retrievedAt: new Date().toISOString(),
+    aiTitle: w.title,
+    evidence: w.evidence ?? null,
+    sizeHint: w.sizeHint ?? null,
+    seasonNumber: w.seasonNumber ?? null,
+    seasons: w.seasons ?? null,
+    episodes: w.episodes ?? null,
+    contentTypeSource: 'rule',
+    contentConfidence: null
   }
 }
 
@@ -77,6 +126,12 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
   const tagSet = new Set<string>()
   for (const w of result.works) {
     try {
+      // M2 kind 路由（AI 资源类型清洗，.docs/09-20 §3）：非影视项不查外部 API，
+      // 直接落规则判定结构（真实 kind），不再被强制塞 TMDB 失败后伪造 movie 伪影片
+      if (!META_MATCHABLE_KINDS.has(normalizeMediaType(w.kind))) {
+        enriched.push(ruleWorkItem(w))
+        continue
+      }
       // cleanTitle 只剥「｜尾巴」与分辨率噪声、不剥年份括号；AI title 带的「 (2017)」后缀
       // 会显著拉低 TMDB search 命中率（实测带年份 4/5 未命中，剥掉后命中），故先剥再查。
       // 尾部「(美版)」「(未删减)」等短注释括号同样干扰搜索（ER 实测遗留 bug），连同年份括号

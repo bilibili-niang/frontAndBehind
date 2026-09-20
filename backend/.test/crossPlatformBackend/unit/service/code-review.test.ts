@@ -332,7 +332,7 @@ function assertInvariants(root: FileTreeNode, shareTitle: string, ctx: string) {
       assert.ok(w.seasonNumber >= 1 && w.seasonNumber <= 100, `${ctx}: seasonNumber 越界 ${w.seasonNumber}`)
       assert.equal(w.seasons, `S${String(w.seasonNumber).padStart(2, '0')}`, `${ctx}: seasons 与 seasonNumber 不一致`)
     }
-    assert.ok(['movie', 'tv', 'game', 'book', 'software', 'course', 'music', 'other'].includes(w.kind), `${ctx}: kind 非法 ${w.kind}`)
+    assert.ok(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'].includes(w.kind), `${ctx}: kind 非法 ${w.kind}`)
   }
   // 季号不重复（同一资源内同一部作品同一季只出现一项）
   const seasonKeys = works.filter((w) => w.seasonNumber != null && w.kind === 'tv').map((w) => w.title)
@@ -390,4 +390,58 @@ test('随机化：review() 全链路 schema 不变量', () => {
     assert.equal(result!.keywords?.tags?.length ?? 0, 0)
     assert.ok(typeof result!.categoryConfidence === 'number' && result!.categoryConfidence > 0)
   }
+})
+
+// ---- AI 资源类型清洗 M2：comic 识别（.docs/09-20 §3 第一层扩展项）----
+
+test('works：漫画 zip 兜底（目录名带漫画标记 → comic，不再落 other/book）', () => {
+  // 纯压缩包树（zip 内不可穿透）：「漫画合集/盗墓笔记.zip」是 archive 兜底重灾区
+  const root = dir('漫画合集【168部】', [file('盗墓笔记（10卷全）.zip'), file('斗破苍穹 1-25卷.rar')])
+  const works = extractWorks(root, '漫画打包下载')
+  assert.equal(works.length, 1)
+  assert.equal(works[0].kind, 'comic', `漫画 zip 应判 comic，实得 ${works[0].kind}`)
+})
+
+test('works：漫画强标记词表覆盖（汉化组/单行本/manga），「卷」单字不误伤影视', () => {
+  const cases: Array<[FileTreeNode, string, string]> = [
+    [dir('海贼王单行本 1-100', [file('海贼王 第1卷.zip')]), '海贼王漫画', 'comic'],
+    [dir('進擊的巨人 汉化组合集', [file('進擊的巨人 c001-c139.zip')]), '巨人漫画包', 'comic'],
+    [dir('One Piece Manga Digital', [file('vol 01-99.rar')]), '海贼王', 'comic'],
+    // 「第一卷」是影视分卷语义，无其他漫画信号时不判 comic
+    [dir('某纪录片 第一卷', [file('cd1.mkv'), file('cd2.mkv')]), '纪录片', 'movie']
+  ]
+  for (const [tree, title, expected] of cases) {
+    const works = extractWorks(tree, title)
+    assert.ok(works.length >= 1)
+    assert.ok(
+      works.every((w) => w.kind === expected),
+      `title=${title} 应全为 ${expected}，实得 ${works.map((w) => w.kind).join(',')}`
+    )
+  }
+})
+
+test('works：游戏汉化包不被「汉化」词误伤为 comic（2026-09-20 抽检实锤案例）', () => {
+  // 《爱丽丝：疯狂回归》游戏汉化及修改资源——「汉化」是 patch 语义，非漫画信号
+  const root = dir('爱丽丝疯狂回归', [file('游戏汉化及修改资源.zip'), file('Alice.exe')])
+  const works = extractWorks(root, '爱丽丝游戏下载')
+  assert.ok(works.length >= 1)
+  assert.ok(
+    works.every((w) => w.kind !== 'comic'),
+    `游戏汉化包不应判 comic，实得 ${works.map((w) => w.kind).join(',')}`
+  )
+})
+
+test('works：散图画集树（≥10 张图无其他媒体）→ comic', () => {
+  const images = Array.from({ length: 12 }, (_, i) => file(`page_${String(i + 1).padStart(3, '0')}.jpg`))
+  const works = extractWorks(dir('某画集 CG 合集', images), '画集下载')
+  assert.equal(works.length, 1)
+  assert.equal(works[0].kind, 'comic', `散图画集应判 comic，实得 ${works[0].kind}`)
+})
+
+test('works：漫画 zip 优先级（漫画+图书双关键词 → comic，不落 book）', () => {
+  // 纯 zip 树（目录内 zip 不计媒体，archive 兜底 other → 关键词修正）；comic 词条在 book 前
+  const root = dir('漫画 图书 合集', [file('盗墓笔记（10卷全）.zip'), file('斗破苍穹（1-25卷）.zip')])
+  const works = extractWorks(root, '网盘打包下载')
+  assert.equal(works.length, 1)
+  assert.equal(works[0].kind, 'comic', `双关键词应判 comic，实得 ${works[0].kind}`)
 })

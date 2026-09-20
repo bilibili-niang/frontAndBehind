@@ -11,7 +11,15 @@
 import { Table, Column, DataType, Model, PrimaryKey, Index } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
-export type FilmMediaType = 'movie' | 'tv' | 'game'
+/**
+ * 内容作品类型枚举（AI 资源类型清洗需求 .docs/09-20）：
+ * 影视沿用 movie/tv/game；非影视内容（book/comic/software/course/music/other）
+ * 由 CodeReview kind 粗分 + LLM 兜底判定写入，领域 API 元数据可用时补全，否则纯文本展示。
+ */
+export type FilmMediaType = 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
+
+/** 元数据来源（contentTypeSource 取值；rule = CodeReview 规则引擎、llm = LLM 兜底判定） */
+export type FilmContentTypeSource = 'tmdb' | 'anilist' | 'bangumi' | 'rawg' | 'googlebooks' | 'llm' | 'rule'
 
 export interface ShareFilmAttributes {
   id: string
@@ -40,6 +48,12 @@ export interface ShareFilmAttributes {
   collectionName: string | null
   /** 元数据来源标记（与 share.tmdbMeta.source 同枚举；tid=0 时为 'custom'） */
   source: string
+  /** 内容类型判定来源（AI 资源类型清洗：rule=规则引擎 / llm=LLM 兜底 / 领域 API 标识；空=存量影视行） */
+  contentTypeSource: FilmContentTypeSource | null
+  /** 内容类型判定置信度 0~1（LLM 兜底判定产出；空=未判定） */
+  contentConfidence: number | null
+  /** 领域差异元数据（书籍作者/出版社、漫画卷数等，不强拆列） */
+  extraMeta: Record<string, unknown> | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -116,6 +130,19 @@ export default class ShareFilm extends Model<ShareFilmAttributes> implements Sha
 
   @Column({ type: DataType.STRING(20), allowNull: false, defaultValue: 'tmdb' })
   declare source: string
+
+  @Column({
+    type: DataType.STRING(20),
+    allowNull: true,
+    comment: '内容类型判定来源：rule/llm/tmdb/anilist/bangumi/rawg/googlebooks；空=存量影视行'
+  })
+  declare contentTypeSource: FilmContentTypeSource | null
+
+  @Column({ type: DataType.DOUBLE, allowNull: true, comment: '内容类型判定置信度 0~1；空=未判定' })
+  declare contentConfidence: number | null
+
+  @Column({ type: DataType.JSON, allowNull: true, comment: '领域差异元数据（书籍作者/出版社等，不强拆列）' })
+  declare extraMeta: Record<string, unknown> | null
 
   declare createdAt: Date
   declare updatedAt: Date
