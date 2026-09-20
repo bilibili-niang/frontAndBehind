@@ -39,6 +39,11 @@ const LIMIT = numArg('--limit', 0)
 const USE_LLM = has('--llm')
 const LLM_SAMPLE = numArg('--llm-sample', 50)
 const CONF_THRESHOLD = 0.7
+/** --tag <后缀>：输出文件名后缀（如 --tag remote → judgments-<日期>-remote.jsonl），隔离不同库的判定结果 */
+const TAG = (() => {
+  const i = args.indexOf('--tag')
+  return i >= 0 && args[i + 1] ? `-${args[i + 1]}` : ''
+})()
 
 const ts = () => new Date().toLocaleTimeString('zh-CN', { hour12: false })
 const log = (...a: unknown[]) => console.log(`[${ts()}]`, ...a)
@@ -251,7 +256,7 @@ async function main() {
   const outDir = path.resolve(__dirname, 'report')
   fs.mkdirSync(outDir, { recursive: true })
   const day = new Date().toISOString().slice(0, 10)
-  const jsonlPath = path.join(outDir, `content-type-judgments-${day}.jsonl`)
+  const jsonlPath = path.join(outDir, `content-type-judgments-${day}${TAG}.jsonl`)
   fs.writeFileSync(jsonlPath, judgments.map((j) => JSON.stringify(j)).join('\n'), 'utf-8')
 
   const dist = new Map<string, number>()
@@ -290,7 +295,7 @@ async function main() {
     '',
     `> 明细：${path.basename(jsonlPath)}`
   ]
-  const mdPath = path.join(outDir, `summary-${day}.md`)
+  const mdPath = path.join(outDir, `summary-${day}${TAG}.md`)
   fs.writeFileSync(mdPath, lines.join('\n'), 'utf-8')
   log(`判定完成：${judgments.length} 条 → ${jsonlPath}`)
   log(`汇总报告 → ${mdPath}`)

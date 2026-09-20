@@ -30,9 +30,10 @@ const { default: db } = await import('../../backend/apps/crossPlatformBackend/sr
 const args = process.argv.slice(2)
 const DRY = args.includes('--dry')
 const DAY = '2026-09-20'
+const TAG = (() => { const i = args.indexOf('--tag'); return i >= 0 && args[i + 1] ? `-${args[i + 1]}` : '' })()
 const CONF_FLOOR = 0.7
 
-const jsonlPath = path.resolve(__dirname, 'report', `content-type-judgments-${DAY}.jsonl`)
+const jsonlPath = path.resolve(__dirname, 'report', `content-type-judgments-${DAY}${TAG}.jsonl`)
 const judgments: Array<Record<string, any>> = fs
   .readFileSync(jsonlPath, 'utf-8')
   .trim()
