@@ -20,6 +20,7 @@ import { detailOnlyLogger } from '@/config/log4j'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, MetaSearchType } from './types'
+import { buildSignedHeaders } from './proxySigner'
 
 const OFFICIAL_HOST = 'https://api.rawg.io/api'
 const CONFIG_KEY = 'rawg_config'
@@ -79,7 +80,8 @@ async function rawgGet<T>(path: string, params: Record<string, string>): Promise
 
   let res: Response
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    const signedHeaders = await buildSignedHeaders('GET', url.origin, url.pathname, url.searchParams)
+    res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: signedHeaders })
   } catch (e) {
     // api.rawg.io 国内直连超时（2026-09-13 实测），给出可操作的指引而非裸 fetch failed
     throw new Error(

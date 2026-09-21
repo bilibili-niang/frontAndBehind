@@ -14,6 +14,7 @@
  * API：GET /books/v1/volumes?q=<题名>&maxResults=3&printType=books（免费无 key，限流 1000/IP/day）
  */
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import { buildSignedHeaders } from './proxySigner'
 
 const OFFICIAL_HOST = 'https://www.googleapis.com'
 const CONFIG_KEY = 'googlebooks_config'
@@ -92,8 +93,10 @@ export async function searchBookMeta(queryTitle: string): Promise<GoogleBookMeta
   const apiKey = await resolveApiKey()
   if (apiKey) qs.set('key', apiKey)
   try {
+    const signedHeaders = await buildSignedHeaders('GET', host, '/books/v1/volumes', qs)
     const res = await fetch(`${host}/books/v1/volumes?${qs.toString()}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: signedHeaders
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = (await res.json()) as { items?: Array<{ id: string; volumeInfo?: VolumeInfo }> }

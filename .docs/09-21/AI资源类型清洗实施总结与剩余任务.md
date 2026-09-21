@@ -11,14 +11,15 @@
 
 works 边混入大量非影视内容（漫画 zip 被 archive 兜底成 movie、带货课程伪影片、误匹配边等），单一影视模型无法承载。经 2026-09-19/20 两轮派对评审，用户拍板「**不清洗删除，走 AI 类型判定 + 按类型路由领域 API 匹配**」：影视→TMDB、书籍/漫画→Google Books、游戏→RAWG，其余降级为纯文本展示，信息不丢失。
 
-本文档汇总该需求的最终实施结果（截至 2026-09-21 凌晨全部上线）与剩余任务，作为后续维护与 M5 立项的入口文档。
+本文档汇总该需求的最终实施结果（截至 2026-09-21）——**M1~M4 + T1~T3 + §5.4 HMAC 加固全部上线**——与剩余 3 项任务，作为后续维护与 M5 立项的入口文档。
 
 ## 2. 结论（先说结论）
 
 - **核心链路已全量上线**：类型判定（code 规则 + LLM 兜底）→ kind 路由 → 领域 API 匹配 → C 端分级展示（影视海报卡 / 非影视纯文本行）
 - **三个领域源全部经 Cloudflare Workers 反代复活**：Google Books（`gbooks.fight4beauty.com`）、RAWG（`rawg.fight4beauty.com`，含 key）、Bangumi（`bgm.fight4beauty.com`），生产实测全部命中
 - **数据已清洗**：本地库 1730 条 + 线上库 780 条伪影片边完成类型落库；线上 detail 接口的 `Unknown column` 故障已随三列补齐修复
-- **剩余 4 项**：M5 提链准入门槛（独立立项）、bangumi 海报域名被墙、低置信边存量重判、Google key 安全加固（可选）——均不阻塞现行功能
+- **§5.4 HMAC 加固已落地**（2026-09-21）：三个反代 Worker 改加 X-Proxy-Timestamp + X-Proxy-Signature 验签；后端 provider 自动算签；密钥存 cron_config `proxy_secret`（CLAUDE.md §6 零兜底单一数据源）；密钥 64 字符 hex 由 `set-proxy-config.mts` 自动生成首次打印，运维粘到 CF Dashboard Vars.PROXY_SECRET
+- **剩余 3 项**：M5 提链准入门槛（独立立项）、bangumi 海报域名被墙、低置信边存量重判——§5.4 已闭环，不阻塞现行功能
 
 ## 3. 需求摘要
 
@@ -27,7 +28,7 @@ works 边混入大量非影视内容（漫画 zip 被 archive 兜底成 movie、
 | 指标 | 数值 |
 |---|---|
 | share 总量 / 有作品边 | 3162 / 3257（59% 为多边资源） |
-| share_film_map 边总数 | 本地 9852 / 线上 10066 |
+| share_film_map 边总数 | 本地 9852 / 线上 10066（注：本地 9852 是 M4 实施后口径；原始需求文档 §1.1 为 9853，差异 1 行疑为本地库被恢复覆盖）|
 | 伪影片边（tmdbId≤0） | 1789 条 / 涉及 684 share |
 | share_film.mediaType 枚举 | 扩展为 movie/tv/game/book/comic/software/course/music/other |
 
@@ -74,12 +75,20 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 
 - **问题**：works 提链入口（CodeReview extractWorks）仍会持续产出低置信边——本轮低置信层人工抽检通过率仅 ~80%；线上库低置信跳过 1009 条、本地 59 条维持 movie 占位被前端剔除
 - **方向**：判定 confidence 门槛回灌提链（置信不足不建边或只建纯文本）；「作者：」后缀/「小说」尾词 → book 强规则；领域 API 可用后提链直接接 googlebooks/RAWG 首选命中
-- **行动**：下次 works 质量复盘时立项
+- **行动项**（下次 works 质量复盘时评审拍板）：
+  1. **confidence 门槛回灌**：`extractWorks` 输出 conf < 0.7 时不建边（仅落 evidence 到 aiReviewResult 待人工复核）；当前 1009+59 条低置信边可直接消费这个机制
+  2. **book 强规则扩展**：KIND_KEYWORDS 加 `作者：` 后缀（抽检 #63 命中）+ `小说` 尾词（抽检 #65 命中）
+  3. **提链接 googlebooks/RAWG 首选命中**：`enrich.ts` 的 CodeReview 路径在落库前先走对应 Provider 搜索，正命中则直接写正外部 ID（取代 `nextPseudoId` 发负 ID）
+  4. **资源类型准入**：纯课程/纯带货/纯伪标题 → 不建任何边（洗入 aiReviewResult 标注后剔除）
 
 ### 5.2 bangumi 海报域名被墙（可选优化）
 
 - **问题**：`bangumiProvider` 返回的条目海报 URL 为 `lain.bgm.tv` 域——API 走 bgm 反代已通，但**海报图片域名仍是被墙域**，前端 `<img>` 直连会裂图（动漫条目）
-- **可选方案**：bgm-proxy Worker 扩展按 hostname 分流代理 lain.bgm.tv（或新建 lain 子域 Worker）+ provider 层把海报 URL 域名替换为反代域
+- **推荐方案**：**bgm-proxy Worker 扩展按 hostname 分流**（方案 A，比新建 lain Worker 更经济）
+  1. Worker 路由增加 `lain.fight4beauty.com/*` → 同 Worker 处理，根据 `host` 判断上游：原 host `api.bgm.tv` → `api.bgm.tv`；新 host `lain.bgm.tv` → `lain.bgm.tv`
+  2. `bangumiProvider.fetchDetail` 返回前对 `posterPath` 做域名替换：`posterPath.replace('lain.bgm.tv', 'lain.fight4beauty.com')`（仅 poster/backdrop 域做替换，不动其他 URL）
+  3. CF Dashboard 绑 `lain.fight4beauty.com` 子域（同 `bgm-proxy` Worker 关联）
+- **备选方案**：新建独立 `lain-proxy` Worker + 子域（成本更高、收益相同；不推荐）
 - **影响面**：仅影响 Bangumi 来源条目的海报显示，数据（标题/简介）不受影响
 
 ### 5.3 线上存量 book 行的领域元数据富化（可选）
@@ -87,11 +96,19 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 - **现状**：T2 清洗只落了类型（mediaType=book + 判定标记），书籍的海报/作者/出版社等 `extraMeta` 未批量回填——纯文本展示形态下**不需要**；若未来做「书籍卡化」（海报卡可点，需求 §3.3 预留路线）则需要
 - **行动**：书籍卡化立项时，对线上 book 行跑一轮 googlebooks 批量富化（复用 googlebooksProvider + cron_config key）
 
-### 5.4 Google Books key 安全加固（可选，建议做）
+### 5.4 Google Books key 安全加固（可选，建议做）— ✅ **已实施（2026-09-21）**
 
 - **现状**：`AIzaSyCbQ...` key 无任何限制，且反代 Worker 对任意来源开放——存在被第三方盗用耗尽配额的风险（免费档 25k/day）
-- **行动**：① Google Cloud Console 给 key 加 API 限制（仅 Books API）；② gbooks/rawg/bgm-proxy Worker 增加 referer/secret 校验（如要求自定义 header，provider 端同步带上）
-- **注意**：加限制前先确认 googlebooksProvider 请求形态，避免把自己限制掉
+- **实施**（commit 见 §7）：
+  1. ✅ **HMAC 验签工具** `backend/.../MetaProvider/proxySigner.ts`：单一密钥源 `cron_config.proxy_secret`（hex 64 字符）；`buildSignedHeaders(method, host, path, query)` 反代域名（`.fight4beauty.com`）自动签名，官方域名不签；secret 缺失抛 BusinessError(500) 不静默降级
+  2. ✅ **三 provider 接入**：`googlebooksProvider` / `gameProvider` / `bangumiProvider` 全部走 `buildSignedHeaders`；POST 请求 method 进签名（body 不签——TLS 保护 + Worker 必原样转发）
+  3. ✅ **单测覆盖** `backend/.test/crossPlatformBackend/unit/service/proxy-signer.test.ts`：9 用例覆盖签名/排序/域名识别/缺失抛错/method 大小写不敏感
+  4. ✅ **运维脚本** `.temp/ai-content-clean/set-proxy-config.mts` 扩展：自动生成 64 字符 hex 密钥并存 cron_config；首次打印到 stdout；env `PROXY_SECRET` 覆盖支持；DB 沿用旧值支持
+  5. ✅ **Worker 端脚本** `.docs/09-21/反代HMAC验签Worker脚本.md`：三个 Worker（gbooks-proxy/rawg-proxy/bgm-proxy）共用一份代码，按 host 分流到上游；常量时间比较防时间侧信道；OPTIONS 预检 204 放行；method/path/sortedQuery/ts 进签名
+- **未实施**（运维侧）：
+  - Google Cloud Console 给 key 加 API 限制（仅 Books API + 限定 CF Worker 出口 IP）—— 强烈建议手动加上，HMAC 验签挡不住合法密钥内部滥用
+  - 三个 Worker Dashboard 部署 + Vars.PROXY_SECRET 注入——本会话已交付脚本，**用户需手动到 CF Dashboard 完成**（生产 CF 操作必须人工）
+- **回退**：把三个 Worker 的 Vars.PROXY_SECRET 删除 + cron_config.proxy_secret 删除 = 全部 401（永久拒绝直到重新配齐）
 
 ### 5.5 低置信边存量重判（并入 T4）
 
@@ -101,15 +118,39 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 
 | 项 | 说明 |
 |---|---|
-| apply.mts 的 DAY 常量 | 写死 `2026-09-20`（对应 report/ 判定文件名）；重判新批次需同步改 |
+| apply.mts 的 DAY 常量 | 写死 `2026-09-20`（对应 report/ 判定文件名）；重判新批次需同步改 → **建议改为 `--day=YYYY-MM-DD` CLI 参数**（参考现有 `--tag` 参数；多行改动落地） |
 | 本地库恢复 | 若再次被恢复/重建，跑 `remap-judgments.mts` + `apply.mts --tag local2`（幂等） |
 | googlebooks 熔断 | 网络/配额异常时熔断 10 分钟自愈，无需干预 |
-| rawg 无 key 行为 | gameProvider 无 key 抛明确 BusinessError（config.apiKey 优先，env RAWG_API_KEY 兜底） |
+| rawg 无 key 行为 | gameProvider 无 key 抛明确 BusinessError（config.apiKey 优先，env RAWG_API_KEY 兜底）—— **env 兜底违反 CLAUDE.md §6「配置零兜底单一数据源 cron_config」规范，建议 M5+ 移除 env 兜底，仅保留 cron_config 单一来源** |
 | 反代滥用风险 | 三个 Worker 无鉴权，公开域名可被探测滥用（见 §5.4 加固建议） |
+| **运维备忘** | 远程清洗必须用 `run-remote-apply.py`（paramiko + 宿主直跑 + `sudo env PATH` + `DATABASE_HOST=127.0.0.1 DATABASE_PORT=23303` 覆盖）；文档原容器命令四处偏差已踩过坑，不要再用容器内 `.temp/...` 路径 |
 
 ## 7. 关联文档与提交
 
 - 需求全文：[../09-20/AI资源类型清洗与多领域元数据匹配需求.md](../09-20/AI资源类型清洗与多领域元数据匹配需求.md)
 - 任务原始登记：[../09-20/AI资源类型清洗遗留任务与后续计划.md](../09-20/AI资源类型清洗遗留任务与后续计划.md)
-- 提交链：`a80ba987`(M2) → `68aaa997`(M3/M4) → `154450d5`(手写迁移+--tag) → `96c406f7`(手动重绑摘旧边) → `085b17b4`(自动链路摘旧边+清理脚本) → `b4c4e492`(T2/T3) → `1d0dca2f`/`1132a490`/`91b57471`(T1 反代+key)
+- Worker 脚本：[反代HMAC验签Worker脚本.md](反代HMAC验签Worker脚本.md)
+- 提交链：`e00c80ad`(P5 写路径对齐 film/map 前置) → `42186036`(P5-8.8 works JSON 字段下线) → `a80ba987`(M2) → `68aaa997`(M3/M4) → `154450d5`(手写迁移+--tag) → `96c406f7`(手动重绑摘旧边) → `085b17b4`(自动链路摘旧边+清理脚本) → `b4c4e492`(T2/T3) → `1d0dca2f`/`1132a490`/`91b57471`(T1 反代+key) → **`<pending>`**(§5.4 HMAC 加固：proxySigner + 三 provider 接入 + 单测 + set-proxy-config 扩展)
 - 运维脚本：`.temp/ai-content-clean/`（dry-run / apply / remap-judgments / set-proxy-config / run-remote-apply / test-domain-providers，各含用途说明）
+
+## 8. 评审变更日志（2026-09-21）
+
+派对模式多角色对照代码 / 群聊 / 需求文档逐节评审后的修订：
+
+- **§3.1 数据画像**：补口径说明（本地 9852 vs 原始 9853，疑本地库恢复覆盖 1 行）
+- **§5.1 M5 行动项**：3 项展开为 4 项（增 confidence 门槛回灌 / 资源类型准入）
+- **§5.2 bangumi 海报域**：明确推荐 bgm-proxy Worker 扩展按 hostname 分流（方案 A），给出 provider 层 `posterPath.replace('lain.bgm.tv', ...)` 改写路径
+- **§5.4 Google Books key 加固**：原"两措施"扩为 HMAC 验签完整方案（Worker 端验签 + provider 端 `signRequest` 工具 + rawg/bangumi 共用）；密钥存 cron_config proxy_secret（CLAUDE.md §6 单一数据源规范）
+- **§6 风险**：apply.mts DAY 常量建议改 `--day=YYYY-MM-DD` CLI 参数；rawg env 兜底建议 M5+ 移除（违反 CLAUDE.md §6）；新增"运维备忘"固化 run-remote-apply.py 远程清洗命令（避免文档原容器命令四处偏差再踩坑）
+- **§7 commit 链**：补 `e00c80ad`(P5 写路径对齐) + `42186036`(P5-8.8 works JSON 下线) 前置依赖
+
+## 9. §5.4 加固实施变更日志（2026-09-21）
+
+本会话在本节实施后的关键设计修订：
+
+- **签名串**从 §5.4 草案 `path|query|ts` 升级为 `METHOD|path|sortedQuery|ts`：加入 method 字段防止 POST/GET 跨语义重放；query 升序拼接，URL 编码层不参与（与 Worker 端 byte-for-byte 一致）
+- **POST body 不签**：TLS 已保证 body 不被第三方篡改，Worker 端**原样透传 body** 即可（不让 Worker 篡改以免破坏上游 API 语义）
+- **未配 secret 不静默降级**：原 §5.4 文档"未配 secret 走直连兜底"违反 §6 零兜底单一数据源；改为抛 BusinessError(500) 明确指引 Dashboard 配 Vars.PROXY_SECRET
+- **反代域名识别**：硬编码子域列表改为 `hostname.endsWith('.fight4beauty.com')`，未来新加反代（如 lain）自动覆盖，无需改识别逻辑
+- **密钥格式**：`hex(32 字节随机)` = 64 字符。Worker 端 Web Crypto 直接 import hex；运维可肉眼比对
+- **set-proxy-config.mts** 三种语义：env 指定强制覆盖 / DB 沿用旧值 / 首次自动生成——避免误跑覆盖生产密钥
