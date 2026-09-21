@@ -367,6 +367,14 @@ class AiReviewService {
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
                 await enrichWorks(result)
+                // M5：与 CodeReviewRunner 对称挂 film/map 边（fire-and-forget）——批量重审同时修复
+                // P5-8.8 回归窗口（0917~0921 works 边断供）资源的边
+                void filmService
+                  .attachShareFilms(share.id, (share.tmdbMeta ?? null) as any, ((result as any).works ?? []) as any)
+                  .catch((e: any) => logError(`[AiReview:code] 批量挂 film/map 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
+                // P5-8.8 + M5：works/worksCount 是 review→enrich→attach 的运输字段，落 aiReviewResult 前剥离
+                delete (result as any).works
+                delete (result as any).worksCount
                 // ⚠️ 审查永不写 tmdbMeta（见文件头边界说明）
                 const update: Record<string, unknown> = {
                   aiReviewStatus: itemStatus,

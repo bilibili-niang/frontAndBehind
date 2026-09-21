@@ -13,6 +13,13 @@ import type { FileTreeNode } from '@/schema/share/Share'
 export interface RawWork {
   title: string
   kind: string
+  /**
+   * kind 判定置信度 0~1（M5-1 准入门槛，.docs/09-21/M5提链准入门槛需求.md）：
+   * 结构硬信号（扩展名/季族/集号）0.75~0.9；强规则（作者：/小说 尾词）1.0；
+   * 弱关键词猜测 0.6；无信号 other 0.3。<0.7 的 works 在序列化层拆入 rejectedWorks，
+   * 不建 film/map 边、不富化，仅落 aiReviewResult 供人工复核。
+   */
+  confidence: number
   seasonNumber: number | null
   seasons: string | null
   episodes: number | null
@@ -236,12 +243,73 @@ const KIND_KEYWORDS: Array<[RegExp, string]> = [
   [/音乐|无损|歌曲/i, 'music']
 ]
 
-/** other 形态按名称关键词修正 kind（单元拆分/单作品兜底共用） */
-function kindByKeywords(name: string): string | null {
+/**
+ * M5-2 强规则：命中即确定性判定（confidence=1.0），优先于弱关键词。
+ * 「作者：xxx」后缀与「xxx小说」尾词是书籍的命名级强信号（0920 抽检 #63/#65 实测命中）；
+ * 全半角冒号都认。漫画互斥由弱规则链路的顺序保证（comic 在 book 前）。
+ */
+const KIND_STRONG_RULES: Array<[RegExp, string]> = [[/作者[：:].+小说|.+小说$/i, 'book']]
+
+/**
+ * 弱关键词命中 confidence（M5-1 门槛下 <0.7 → 不建边）：目录名词汇猜测产出过大量
+ * ~80% 精度的噪声边（M4 抽检结论），降级为 rejectedWorks 待 M5-4 剔除池/人工复核
+ */
+export const WORK_CONFIDENCE = {
+  /** 强规则（命名级确定信号） */
+  strong: 1.0,
+  /** 结构硬信号：扩展名多数派 / 季族 / 集号计数（season family 略高） */
+  structural: 0.85,
+  structuralFamily: 0.9,
+  /** 散图占比推 comic（isComicTree 无标记词路径） */
+  comicScatter: 0.75,
+  /** 课程标记（第N讲/课时）文件主导 */
+  courseMarked: 0.8,
+  /** 弱关键词猜测 */
+  keywordGuess: 0.6,
+  /** 无任何信号 */
+  noSignal: 0.3
+} as const
+
+/** other 形态按名称关键词修正 kind：先强规则后弱关键词，返回 null=无信号。
+ *  comic 强标记词是域独有信号（汉化组/单行本/画集…）给 structural 档；其余弱猜测 keywordGuess 档（M5-1 下不建边） */
+function kindByKeywords(name: string): { kind: string; confidence: number } | null {
+  for (const [re, k] of KIND_STRONG_RULES) {
+    if (re.test(name)) return { kind: k, confidence: WORK_CONFIDENCE.strong }
+  }
   for (const [re, k] of KIND_KEYWORDS) {
-    if (re.test(name)) return k
+    if (re.test(name)) return { kind: k, confidence: k === 'comic' ? WORK_CONFIDENCE.structural : WORK_CONFIDENCE.keywordGuess }
   }
   return null
+}
+
+// ---- M5-4 资源类型准入（剔除池，.docs/09-21/M5提链准入门槛需求.md）----
+
+/** 纯带货/引流标记（分享标题级）；「福利」单字误伤率高，按 PRD 词表执行 */
+const PROMO_SPAM_MARKER = /抽奖|中奖|广告|福利|红包|优惠券|砍价|秒杀/i
+/** 伪标题标记（作品标题级） */
+const JUNK_TITLE_MARKER = /测试|test|demo|tmp/i
+
+/**
+ * 明显非资源的 works 剔除判定（纯函数）：
+ *   - 纯课程：课程标记文件 ≥3 且无任何视频 → 整组剔除（教学资源不拆作品边）
+ *   - 纯带货：分享标题含引流词 → 整组剔除（资源本身是引流壳）
+ *   - 伪标题：作品标题 <3 字或含 测试/test/demo/tmp → 单项剔除
+ * 返回 Map<works 下标, 剔除原因>；命中者不建边，落 aiReviewResult.droppedWorks。
+ */
+export function judgeDroppable(works: RawWork[], stats: TreeStats, shareTitle: string): Map<number, string[]> {
+  const out = new Map<number, string[]>()
+  if (works.length === 0) return out
+  const pureCourse = stats.courseMarked >= 3 && stats.video === 0
+  const promoSpam = PROMO_SPAM_MARKER.test(String(shareTitle ?? ''))
+  works.forEach((w, i) => {
+    const reasons: string[] = []
+    if (pureCourse) reasons.push('pure-course')
+    if (promoSpam) reasons.push('promo-spam')
+    const t = String(w.title ?? '').trim()
+    if (t.length < 3 || JUNK_TITLE_MARKER.test(t)) reasons.push('junk-title')
+    if (reasons.length) out.set(i, reasons)
+  })
+  return out
 }
 
 /** 漫画树判定：名称强标记直判，或散图占比高且无其他媒体形态（画集/条漫散页） */
@@ -343,6 +411,7 @@ function packWorks(groups: SeasonGroup[], showName: string): RawWork[] {
     return {
       title: `${showName} 第${g.seasonNumber}季`,
       kind: 'tv',
+      confidence: WORK_CONFIDENCE.structuralFamily,
       seasonNumber: g.seasonNumber,
       seasons: `S${String(g.seasonNumber).padStart(2, '0')}`,
       episodes: countEpisodes(g.node),
@@ -419,6 +488,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
         {
           title,
           kind: 'tv',
+          confidence: WORK_CONFIDENCE.structural,
           seasonNumber: null,
           seasons: null,
           episodes: meaningfulUnits.length,
@@ -465,12 +535,17 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
       const unitSeason = matchSeasonMarker(String(unit.name ?? ''))
       // video 按季标分 tv/movie；其余形态直用；other（纯压缩包/无扩展）按名称关键词修正（漫画/课程/游戏等）
       let kind: string
+      let confidence = WORK_CONFIDENCE.structural
       if (dominant === 'video') kind = unitSeason != null ? 'tv' : 'movie'
-      else if (dominant === 'other') kind = kindByKeywords(String(unit.name ?? '')) ?? 'other'
-      else kind = dominant
+      else if (dominant === 'other') {
+        const kw = kindByKeywords(String(unit.name ?? ''))
+        kind = kw?.kind ?? 'other'
+        confidence = kw?.confidence ?? WORK_CONFIDENCE.noSignal
+      } else kind = dominant
       works.push({
         title,
         kind,
+        confidence,
         seasonNumber: kind === 'tv' && unitSeason != null ? unitSeason : null,
         seasons: kind === 'tv' && unitSeason != null ? `S${String(unitSeason).padStart(2, '0')}` : null,
         episodes: kind === 'tv' && unit.type === 'dir' ? countEpisodes(unit) : null,
@@ -492,15 +567,32 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
 
   // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/漫画/关键词修正
   let kind = 'other'
+  let confidence = WORK_CONFIDENCE.structural
   if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
   else if (stats.audio > 0) kind = 'music'
   else if (stats.ebook > 0) kind = 'book'
   else if (stats.software > 0) kind = 'software'
-  else if (stats.image > 0) kind = isComicTree(effName, stats) ? 'comic' : 'other'
-  if (kind === 'movie' && stats.courseMarked > 0) kind = 'course'
+  else if (stats.image > 0) {
+    const strongMarker = COMIC_STRONG_MARKER.test(effName)
+    kind = strongMarker || isComicTree(effName, stats) ? 'comic' : 'other'
+    // 有标记词的漫画强证据；纯散图占比是弱启发（阈值之上但不给满）
+    confidence = strongMarker ? WORK_CONFIDENCE.structural : isComicTree(effName, stats) ? WORK_CONFIDENCE.comicScatter : WORK_CONFIDENCE.noSignal
+  }
+  if (kind === 'movie' && stats.courseMarked > 0) {
+    kind = 'course'
+    confidence = WORK_CONFIDENCE.courseMarked
+  }
   if (kind === 'other') {
-    const blob = `${effName} ${rootName} ${shareTitle}`
-    kind = kindByKeywords(blob) ?? 'other'
+    // 首层子项名并入证据：压缩包小说/漫画树的标记词（作者：/小说/漫画…）常在子目录名上，
+    // 根名/下钻名覆盖不到（限前 10 个防超长标题噪声）
+    const childNames = (eff.children ?? [])
+      .slice(0, 10)
+      .map((c) => String(c.name ?? ''))
+      .join(' ')
+    const blob = `${effName} ${rootName} ${shareTitle} ${childNames}`
+    const kw = kindByKeywords(blob)
+    kind = kw?.kind ?? 'other'
+    confidence = kw?.confidence ?? WORK_CONFIDENCE.noSignal
   }
   let title0 = pickTitleCandidate(nameCandidates)
   if (!title0) {
@@ -532,6 +624,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
     {
       title,
       kind,
+      confidence,
       seasonNumber: hasSeason ? seasonNumber : null,
       seasons: hasSeason ? `S${String(seasonNumber).padStart(2, '0')}` : null,
       episodes: kind === 'tv' ? countEpisodes(eff) : null,

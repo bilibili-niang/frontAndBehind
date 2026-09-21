@@ -52,6 +52,9 @@ interface WorkItem {
 /** film mediaType 白名单（与 FilmMediaType 枚举对齐；白名单外落 other，不再强制 movie） */
 const FILM_MEDIA_TYPES = new Set(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
 
+/** M5-3 伪 ID 收窄：这些域必须有正外部 ID，未命中（tid≤0）不建边（垃圾占位边的主要来源） */
+const POSITIVE_ID_KINDS = new Set(['movie', 'tv', 'game'])
+
 /** kind 安全透传（AI 资源类型清洗 M2：非影视按真实枚举建行，不再伪造 movie） */
 function normalizeMediaType(kind: unknown): 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other' {
   const k = String(kind ?? '')
@@ -333,10 +336,15 @@ export default class FilmService {
       }
 
       // ② works 项（tid=0 → 站内伪影片负数 id；M2 非影视项按真实 kind 建行，不再伪造 movie）
+      // M5-3 收窄：movie/tv/game 必须携带正外部 ID（TMDB/RAWG 命中）——未命中的不再发伪 ID 占位
+      //（历史低置信垃圾边的主要来源）；伪 ID 仅留给非影视域的纯文本展示行
       for (const w of works) {
         if (!w?.title) continue
         let tid = Number(w.tmdbId) || 0
-        if (tid <= 0) tid = await nextPseudoId()
+        if (tid <= 0) {
+          if (POSITIVE_ID_KINDS.has(normalizeMediaType(w.mediaType))) continue
+          tid = await nextPseudoId()
+        }
         const filmId = await findOrCreateFilm({
           tmdbId: tid,
           mediaType: normalizeMediaType(w.mediaType),
