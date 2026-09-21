@@ -19,7 +19,7 @@ works 边混入大量非影视内容（漫画 zip 被 archive 兜底成 movie、
 - **三个领域源全部经 Cloudflare Workers 反代复活**：Google Books（`gbooks.fight4beauty.com`）、RAWG（`rawg.fight4beauty.com`，含 key）、Bangumi（`bgm.fight4beauty.com`），生产实测全部命中
 - **数据已清洗**：本地库 1730 条 + 线上库 780 条伪影片边完成类型落库；线上 detail 接口的 `Unknown column` 故障已随三列补齐修复
 - **§5.4 HMAC 加固已落地**（2026-09-21）：三个反代 Worker 改加 X-Proxy-Timestamp + X-Proxy-Signature 验签；后端 provider 自动算签；密钥存 cron_config `proxy_secret`（CLAUDE.md §6 零兜底单一数据源）；密钥 64 字符 hex 由 `set-proxy-config.mts` 自动生成首次打印，运维粘到 CF Dashboard Vars.PROXY_SECRET
-- **剩余 3 项**：M5 提链准入门槛（独立立项）、bangumi 海报域名被墙、低置信边存量重判——§5.4 已闭环，不阻塞现行功能
+- **剩余任务收敛（2026-09-21 晚运维）**：§5.4 运维侧（Worker 部署+密钥）、§5.2（lain 域）、§5.3（key 加固）、§5.5（低置信重判）**全部执行完毕**——§5.5 结论为 no-op（低置信存量是无信号垃圾，转 M5 处置），其余三项验证全通；仅剩 M5 立项实施与 §5.3 书籍卡化（可选）
 
 ## 3. 需求摘要
 
@@ -81,7 +81,10 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
   3. **提链接 googlebooks/RAWG 首选命中**：`enrich.ts` 的 CodeReview 路径在落库前先走对应 Provider 搜索，正命中则直接写正外部 ID（取代 `nextPseudoId` 发负 ID）
   4. **资源类型准入**：纯课程/纯带货/纯伪标题 → 不建任何边（洗入 aiReviewResult 标注后剔除）
 
-### 5.2 bangumi 海报域名被墙（可选优化）
+### 5.2 bangumi 海报域名被墙（可选优化）— ✅ **已落地（2026-09-21 晚运维）**
+
+- bgm-proxy Worker 已绑 `lain.fight4beauty.com` 路由 + DNS A 记录（192.0.2.1 proxied）；provider 侧 `rewriteImageHost` 已部署（e7a08eb7）
+- **实施修订**：Worker 端 lain 作为「公开图片域」跳过 HMAC 验签（浏览器 `<img>` 直连无签名头，原文案"不依赖 HMAC 验签"在原脚本上不成立）——实测 lain 图片直连 200 image/jpeg，bgm API 域验签不受影响
 
 - **问题**：`bangumiProvider` 返回的条目海报 URL 为 `lain.bgm.tv` 域——API 走 bgm 反代已通，但**海报图片域名仍是被墙域**，前端 `<img>` 直连会裂图（动漫条目）
 - **推荐方案**：**bgm-proxy Worker 扩展按 hostname 分流**（方案 A，比新建 lain Worker 更经济）
@@ -95,7 +98,6 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 
 - **现状**：T2 清洗只落了类型（mediaType=book + 判定标记），书籍的海报/作者/出版社等 `extraMeta` 未批量回填——纯文本展示形态下**不需要**；若未来做「书籍卡化」（海报卡可点，需求 §3.3 预留路线）则需要
 - **行动**：书籍卡化立项时，对线上 book 行跑一轮 googlebooks 批量富化（复用 googlebooksProvider + cron_config key）
-
 ### 5.4 Google Books key 安全加固（可选，建议做）— ✅ **已实施（2026-09-21）**
 
 - **现状**：`AIzaSyCbQ...` key 无任何限制，且反代 Worker 对任意来源开放——存在被第三方盗用耗尽配额的风险（免费档 25k/day）
@@ -105,14 +107,17 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
   3. ✅ **单测覆盖** `backend/.test/crossPlatformBackend/unit/service/proxy-signer.test.ts`：9 用例覆盖签名/排序/域名识别/缺失抛错/method 大小写不敏感
   4. ✅ **运维脚本** `.temp/ai-content-clean/set-proxy-config.mts` 扩展：自动生成 64 字符 hex 密钥并存 cron_config；首次打印到 stdout；env `PROXY_SECRET` 覆盖支持；DB 沿用旧值支持
   5. ✅ **Worker 端脚本** `.docs/09-21/反代HMAC验签Worker脚本.md`：三个 Worker（gbooks-proxy/rawg-proxy/bgm-proxy）共用一份代码，按 host 分流到上游；常量时间比较防时间侧信道；OPTIONS 预检 204 放行；method/path/sortedQuery/ts 进签名
-- **未实施**（运维侧）：
-  - Google Cloud Console 给 key 加 API 限制（仅 Books API + 限定 CF Worker 出口 IP）—— 强烈建议手动加上，HMAC 验签挡不住合法密钥内部滥用
-  - 三个 Worker Dashboard 部署 + Vars.PROXY_SECRET 注入——本会话已交付脚本，**用户需手动到 CF Dashboard 完成**（生产 CF 操作必须人工）
+- **运维侧已全部完成（2026-09-21 晚，详见 [运维清单.md](运维清单.md) 执行实录）**：
+  - ✅ 三个 Worker Dashboard 部署 + Vars.PROXY_SECRET 注入（dashboard 同源 API 直调；过程中修正 Worker 脚本 3 处 bug：module env 绑定 / rawg 上游路径 / HMAC 密钥编码两端不一致）
+  - ✅ Google Cloud Console key 加 HTTP referrers `https://gbooks.fight4beauty.com/*` + 仅 Books API（provider 已补 Referer 头前置兼容，A/B 实测 200/403）
+  - ✅ lain 公开图片域跳过验签分支（§5.2 配套）
 - **回退**：把三个 Worker 的 Vars.PROXY_SECRET 删除 + cron_config.proxy_secret 删除 = 全部 401（永久拒绝直到重新配齐）
 
-### 5.5 低置信边存量重判（并入 T4）
+### 5.5 低置信边存量重判（并入 T4）— ✅ **已执行（2026-09-21 晚），结论 no-op**
 
-- 本地 59 条 + 线上 1009 条（conf<0.7 跳过写库，维持 movie 占位被前端剔除）；T4 立项后随新门槛一并重判
+- 本地 1009 / 远程 1009 条规则低置信边重判跑完（dry-run 补 `--provider` 提信层 + 伪标题守卫、apply 补 `--day`），**0 条可被 Provider 有意义拯救**（仅 2 条文件名型伪命中被守卫拦截）——低置信边实为无信号垃圾边，不是"差一点判对"的边
+- DB 原样未动（apply 0 写入），C 端本就剔除这些边；处置转 M5：M5-1 阻新增、M5-4 洗入剔除池
+- 全过程见 [低置信边存量重判方案.md §9](低置信边存量重判方案.md)
 
 ## 6. 风险与备注
 

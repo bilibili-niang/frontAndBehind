@@ -12,6 +12,8 @@
  *   node_modules/.bin/tsx ../../../.temp/ai-content-clean/dry-run.mts                      # 全量规则层
  *   node_modules/.bin/tsx ../../../.temp/ai-content-clean/dry-run.mts --limit 50           # 试跑 50 share
  *   node_modules/.bin/tsx ../../../.temp/ai-content-clean/dry-run.mts --llm --llm-sample 100
+ *   node_modules/.bin/tsx ../../../.temp/ai-content-clean/dry-run.mts --tag low-conf-retro --provider --only-low-conf
+ *        # §5.5 低置信重判：规则低置信且方向明确的边走 googlebooks/RAWG 正命中提信，只输出低置信子集
  */
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -39,6 +41,10 @@ const LIMIT = numArg('--limit', 0)
 const USE_LLM = has('--llm')
 const LLM_SAMPLE = numArg('--llm-sample', 50)
 const CONF_THRESHOLD = 0.7
+/** --provider：低置信且方向明确（book/comic/game）的边走领域 API 正命中提信（§5.5 低置信重判） */
+const USE_PROVIDER = has('--provider')
+/** --only-low-conf：只输出规则层低置信的边（rescue 目标集），apply 配合只写这一小撮 */
+const ONLY_LOW_CONF = has('--only-low-conf')
 /** --tag <后缀>：输出文件名后缀（如 --tag remote → judgments-<日期>-remote.jsonl），隔离不同库的判定结果 */
 const TAG = (() => {
   const i = args.indexOf('--tag')
@@ -210,7 +216,9 @@ async function main() {
 
     // 层1 规则直读：正边 TMDB 已确认
     if (Number(film.tmdbId) > 0) {
-      judgments.push({ ...base, kind: film.mediaType, confidence: 1, via: 'rule-direct-tmdb', needsWrite: false })
+      if (!ONLY_LOW_CONF) {
+        judgments.push({ ...base, kind: film.mediaType, confidence: 1, via: 'rule-direct-tmdb', needsWrite: false })
+      }
       continue
     }
 
@@ -229,6 +237,35 @@ async function main() {
       judged = kindFromPaths(paths, String(film.title))
     }
     if (!judged) judged = { kind: 'other', confidence: 0.3, via: 'no-signal' }
+    const ruleConf = judged.confidence
+
+    // 层2.5 Provider 富化（§5.5 --provider）：规则方向明确（book/comic/game）但置信不足的边，
+    // 走领域 API 正命中提信到 0.85。只做 kind 级判定（路径证据已含 epub/exe 等硬信号），
+    // 不绑正外部 ID——volumeId/externalId 记录在 via 供审计，身份绑定留 M6。
+    // 伪标题守卫：文件名型/超短标题（"86.png"）的 provider 命中是伪确认（0921 实测），不提信留 M5-4 剔除池。
+    const junkTitle = /\.(png|jpe?g|gif|webp|zip|rar|7z|pdf|epub|mp4|mkv|exe)\s*$/i.test(String(film.title)) || String(film.title).trim().length < 5
+    if (USE_PROVIDER && !junkTitle && ruleConf < CONF_THRESHOLD && ['book', 'comic', 'game'].includes(judged.kind)) {
+      if (judged.kind === 'game') {
+        try {
+          const { gameProvider } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/MetaProvider/gameProvider.js')
+          const r = await gameProvider.search(String(film.title), 'game' as any, 1)
+          const hit = r.results?.[0]
+          if (hit) judged = { kind: 'game', confidence: 0.85, via: `provider-rawg:${hit.externalId}` }
+        } catch {
+          // provider 失败（网络/熔断）保留规则低置信结果
+        }
+        await new Promise((r) => setTimeout(r, 200))
+      } else {
+        try {
+          const { searchBookMeta } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/MetaProvider/googlebooksProvider.js')
+          const hit = await searchBookMeta(String(film.title))
+          if (hit) judged = { kind: judged.kind, confidence: 0.85, via: `provider-googlebooks:${hit.volumeId}` }
+        } catch {
+          // 同上
+        }
+        await new Promise((r) => setTimeout(r, 200))
+      }
+    }
 
     // 层3 LLM 兜底：规则置信不足
     if (judged.confidence < CONF_THRESHOLD) {
@@ -240,6 +277,8 @@ async function main() {
         await new Promise((r) => setTimeout(r, 400))
       }
     }
+    // --only-low-conf：只保留规则层低置信的边（被 Provider 提信的 + 仍低置信的）
+    if (ONLY_LOW_CONF && ruleConf >= CONF_THRESHOLD) continue
     judgments.push({
       ...base,
       kind: judged.kind,

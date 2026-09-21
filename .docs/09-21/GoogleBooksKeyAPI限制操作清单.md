@@ -1,6 +1,7 @@
 # Google Books API Key 加固操作清单（§5.3 残留项）
 
 > 日期：2026-09-21
+> 状态：**✅ 已执行完毕（2026-09-21 晚，AI 经浏览器 Google 登录代操作）**——见文末执行实录
 > 适用：现有 `AIzaSyCbQFWOomLBNKnECtX65tXkHZVzKNe_-90` key（已落 cron_config.googlebooks_config.apiKey）
 > 触发：[AI资源类型清洗实施总结与剩余任务.md §5.3](AI资源类型清洗实施总结与剩余任务.md)
 > 注意：§5.4 HMAC 验签已落地（防裸探测），但挡不住合法 key 内部滥用（持有 key 的应用可消耗配额）——本清单加 API 限制做最后防线
@@ -97,3 +98,17 @@ curl 'https://www.googleapis.com/books/v1/volumes?q=test&key=AIzaSyCbQFWOomLBNKn
 - [[AI资源类型清洗实施总结与剩余任务.md §5.3]]
 - [[反代HMAC验签Worker脚本.md]]（§5.4，本清单是 §5.3 不重叠）
 - 上次会话踩坑：`.ai-sessions/chat/2026-09-20.md 00:4x`（Console 凭证页 dialog 限定 + project 编号核实）
+
+## 9. 执行实录（2026-09-21 晚）
+
+- **前置代码**：`googlebooksProvider.searchBookMeta` 请求头补固定 `Referer: https://gbooks.fight4beauty.com/`（commit `2c927344`，webhook 已部署）——HTTP referrers 限制校验该头，Node fetch 默认不发，缺了会被 403 全拦截
+- **Console 操作**（zhonglikaisa@gmail.com，项目 disco-ethos-425609-a9，key 详情页 06dae718）：
+  - 应用限制：无 → **网站**，添加 `https://gbooks.fight4beauty.com/*`
+  - API 限制：Books API + Places API (New) → **仅 Books API**（Places 取消勾选）
+  - 保存后凭据列表显示「HTTP 引荐来源网址， 1 API」
+- **双向验证**（走 CF 反代 A/B，本地/服务器直连 googleapis 均被墙无法直接验证）：
+  - 签名 + Referer → **200**（`test-domain-providers.mts` 实测命中 Re:ZERO Vol.7）
+  - 签名无 Referer → **403** `Requests from referer <empty> are blocked.`
+  - RAWG / bangumi 反代不受影响（200）
+- **未做（可选项）**：§2.2 配额告警（20k/天上限 + 80% 告警）——Console 计费告警涉及预算配置，留用户自行决定
+- **回退入口**：Console 凭据页重新编辑 key 即可，1 分钟生效

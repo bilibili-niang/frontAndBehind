@@ -13,7 +13,7 @@ const sortedQuery = (sp) =>
     .map(([k, v]) => `${k}=${v}`)
     .join('&')
 
-async function probe(name, urlStr) {
+async function probe(name, urlStr, extraHeaders = {}) {
   const url = new URL(urlStr)
   const ts = Date.now()
   const sig = createHmac('sha256', SECRET)
@@ -21,7 +21,7 @@ async function probe(name, urlStr) {
     .digest('hex')
   try {
     const res = await fetch(url, {
-      headers: { 'X-Proxy-Timestamp': String(ts), 'X-Proxy-Signature': sig },
+      headers: { 'X-Proxy-Timestamp': String(ts), 'X-Proxy-Signature': sig, ...extraHeaders },
       signal: AbortSignal.timeout(15000)
     })
     const body = await res.text()
@@ -31,6 +31,8 @@ async function probe(name, urlStr) {
   }
 }
 
-await probe('gbooks', 'https://gbooks.fight4beauty.com/books/v1/volumes?q=test&maxResults=3&printType=books&key=AIzaSyCbQFWOomLBNKnECtX65tXkHZVzKNe_-90')
+// §5.3 A/B：key 加 HTTP referrers 限制后——带 Referer 应 200，不带应 403
+await probe('gbooks+referer', 'https://gbooks.fight4beauty.com/books/v1/volumes?q=test&maxResults=3&printType=books&key=AIzaSyCbQFWOomLBNKnECtX65tXkHZVzKNe_-90', { Referer: 'https://gbooks.fight4beauty.com/' })
+await probe('gbooks-no-referer', 'https://gbooks.fight4beauty.com/books/v1/volumes?q=test&maxResults=3&printType=books&key=AIzaSyCbQFWOomLBNKnECtX65tXkHZVzKNe_-90')
 await probe('rawg', 'https://rawg.fight4beauty.com/api/games?search=elden%20ring&key=a7a9f048f544432895472a95bd6f7b70')
 await probe('bgm', 'https://bgm.fight4beauty.com/v0/subjects/1')

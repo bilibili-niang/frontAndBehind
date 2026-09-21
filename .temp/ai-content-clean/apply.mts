@@ -29,7 +29,8 @@ const { default: db } = await import('../../backend/apps/crossPlatformBackend/sr
 
 const args = process.argv.slice(2)
 const DRY = args.includes('--dry')
-const DAY = '2026-09-20'
+/** --day YYYY-MM-DD：判定文件日期（默认 2026-09-20 兼容 M4 批次；§5.5 重判批次传当天日期） */
+const DAY = (() => { const i = args.indexOf('--day'); return i >= 0 && args[i + 1] ? args[i + 1] : '2026-09-20' })()
 const TAG = (() => { const i = args.indexOf('--tag'); return i >= 0 && args[i + 1] ? `-${args[i + 1]}` : '' })()
 const CONF_FLOOR = 0.7
 
@@ -77,8 +78,16 @@ let changed = 0
 let marked = 0
 let missing = 0
 for (const j of eligible) {
+  const via = String(j.via)
+  const source = via.startsWith('llm')
+    ? 'llm'
+    : via.startsWith('provider-googlebooks')
+      ? 'googlebooks'
+      : via.startsWith('provider-rawg')
+        ? 'rawg'
+        : 'rule'
   const patch: Record<string, unknown> = {
-    contentTypeSource: String(j.via).startsWith('llm') ? 'llm' : 'rule',
+    contentTypeSource: source,
     contentConfidence: Number(j.confidence)
   }
   if (j.needsWrite) patch.mediaType = String(j.kind)
