@@ -113,7 +113,7 @@ function toMeta(subject: BangumiSubject, fallbackTitle = ''): TmdbMetaColumn {
     originalTitle: subject.name_cn ? subject.name : null,
     releaseDate,
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-    posterPath: subject.images?.large || subject.images?.common || subject.images?.medium || null,
+    posterPath: rewriteImageHost(subject.images?.large || subject.images?.common || subject.images?.medium || null),
     backdropPath: null,
     overview: subject.summary || '',
     voteAverage: subject.rating?.score ?? null,
@@ -132,11 +132,31 @@ function toSearchItem(subject: BangumiSubject): MetaSearchResultItem {
     originalTitle: subject.name_cn ? subject.name : null,
     releaseDate,
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-    posterPath: subject.images?.large || subject.images?.common || subject.images?.medium || null,
+    posterPath: rewriteImageHost(subject.images?.large || subject.images?.common || subject.images?.medium || null),
     overview: subject.summary || '',
     voteAverage: subject.rating?.score ?? null,
     genres: (subject.tags || []).slice(0, 4).map(t => t.name)
   }
+}
+
+/**
+ * 替换 bangumi 图片域 lain.bgm.tv → lain.fight4beauty.com（§5.2 落地，2026-09-21）
+ *
+ * API 走 bgm 反代已通，但**图片 CDN 域 lain.bgm.tv**仍是被墙域——前端 `<img>` 直连会裂图。
+ * bgm-proxy Worker 已扩展 HOST_UPSTREAM 支持 lain.fight4beauty.com 主机名分流到 lain.bgm.tv；
+ * provider 在出口处把 posterPath/backdropPath 域名改写，前端即可走反代加载图片。
+ *
+ * 改写策略：
+ * - **host 边界正则**：要求 `lain.bgm.tv` 前为 `/` 或 `:`（host 起始或协议分隔），
+ *   后跟 host 结束符 `/` `?` `#` 或字符串结尾——避免 `lain.bgm.tv.attacker.com` 这类
+ *   子串误替换
+ * - null 透传
+ * - 已替换的不重复替换（幂等：第二次调用 no-op，因 lookahead 不再匹配）
+ */
+export function rewriteImageHost(url: string | null | undefined): string | null {
+  if (!url) return null
+  // ([/:])lain\.bgm\.tv(?=[/?#]|$) — 前边界 `/` 或 `:`（host 前缀），后边界 lookahead
+  return url.replace(/([/:])lain\.bgm\.tv(?=[/?#]|$)/g, '$1lain.fight4beauty.com')
 }
 
 export const bangumiProvider: MetaProvider = {
