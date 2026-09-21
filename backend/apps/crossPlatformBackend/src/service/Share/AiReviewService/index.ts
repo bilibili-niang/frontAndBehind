@@ -366,6 +366,7 @@ class AiReviewService {
               } else {
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
+                result.franchiseTitle = share.tmdbMeta?.title ?? null
                 await enrichWorks(result)
                 // M5：与 CodeReviewRunner 对称挂 film/map 边（fire-and-forget）——批量重审同时修复
                 // P5-8.8 回归窗口（0917~0921 works 边断供）资源的边
