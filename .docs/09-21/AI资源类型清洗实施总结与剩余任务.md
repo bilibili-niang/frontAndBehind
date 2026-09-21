@@ -100,6 +100,12 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 - **数据层**：`enrich-books.mts` 对 book/comic 行按标题搜 Google Books 回填 poster/overview/year + extraMeta{authors,publisher,volumeId}；守卫=繁简折叠+卷号剥离后 dice≥0.35 或双向包含（防错配封面）；幂等跳过已有封面。本地 475 行 → 富化 50（35 行有封面），其余未命中/低相似维持纯文本；线上 204 行同脚本执行
 - **展示层**：C 端 detail「包含作品」区有封面的 book/comic 行升级为海报卡（封面+书籍/漫画角标+年份/作者+简介，纯展示不可点——volumeId 跳转留 M6）；无封面维持纯文本行；书籍卡不受影视卡 ≥2 渲染门槛约束（单书资源不丢展示）
 - **验证**：本地 dev 浏览器实测书籍卡渲染正常（封面/角标/作者/简介）
+
+### 5.6 P5-8.8 回归窗口 works 边回填 — ✅ **已执行（2026-09-22 凌晨）**
+
+- `backfill-works-edges.mts`：窗口（0917~0922）内已审资源 175 条定向重跑 review→enrich→attach，**145 条补上 works 边**（30 条无树可提、0 失败）；只补边不动审查结论
+- 配套 enrich 增强：**系列名前缀重试**——合集单元标题为相对部名（「第6部：万罚朝中」）直搜 TMDB 必 miss，主搜失败且标题不含系列名时按「系列名+N（parseCnNumber 换算）→ 系列名+副题 → 系列名+原查询」三级换算重搜（TMDB 只认「电锯惊魂6」紧凑形态）；runner/批量/backfill 均传 franchiseTitle
+- 生产视觉验证：星际之门 SG-1 详情页 S1~S10+电影 季卡墙 11/11 封面正常
 ### 5.4 Google Books key 安全加固（可选，建议做）— ✅ **已实施（2026-09-21）**
 
 - **现状**：`AIzaSyCbQ...` key 无任何限制，且反代 Worker 对任意来源开放——存在被第三方盗用耗尽配额的风险（免费档 25k/day）
