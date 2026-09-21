@@ -64,6 +64,8 @@ class CodeReviewRunner {
     })
     if (!result) return
 
+    // M5 回填：系列名传给富化（单元标题为相对部名时用「系列名+标题」重搜 TMDB）
+    result.franchiseTitle = meta?.title ?? null
     await enrichWorks(result)
     const status = mapStatus(result, Boolean(share.manualMatch))
 

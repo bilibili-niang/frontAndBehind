@@ -13,6 +13,7 @@ import type { FilmMediaType } from '@/schema/share/ShareFilm'
 import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
 import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
+import { parseCnNumber } from '@/service/Share/CodeReview/works'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -228,6 +229,30 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
       }
       const meta0: any = await tmdbMetaService.enrichByTitle(queryTitle)
       let meta = meta0
+      // 系列名前缀重试（M5 回填实战）：合集资源的单元标题常是相对部名（「第6部：万罚朝中」，
+      // 系列名只在根标题），直搜必 miss——主搜失败且标题不含系列名时按序号换算重搜：
+      // ①「系列名+数字」（电锯惊魂6，TMDB 只认紧凑形态）②「系列名+副题」③「系列名+原查询」
+      const franchiseTitle = String(result.franchiseTitle ?? '').trim()
+      if ((!meta || meta.tmdbId === 0) && franchiseTitle) {
+        const fq = cleanName(queryTitle)
+        if (!fq.includes(cleanName(franchiseTitle))) {
+          const candidates: string[] = []
+          const pm = queryTitle.match(/第\s*([0-9一二三四五六七八九十百两]+)\s*[部季]/)
+          const n = pm ? parseCnNumber(pm[1]) : null
+          if (n != null && n > 0) candidates.push(`${franchiseTitle}${n}`)
+          const subtitle = queryTitle.replace(/第\s*[0-9一二三四五六七八九十百两]+\s*[部季][：:]?\s*/, '').trim()
+          if (subtitle && subtitle !== queryTitle) candidates.push(`${franchiseTitle} ${subtitle}`)
+          candidates.push(`${franchiseTitle} ${queryTitle}`)
+          for (const cand of candidates) {
+            const metaF: any = await tmdbMetaService.enrichByTitle(cand)
+            if (metaF && metaF.tmdbId > 0) {
+              meta = metaF
+              break
+            }
+            await new Promise((r2) => setTimeout(r2, TMDB_ENRICH_GAP_MS))
+          }
+        }
+      }
       // 季项两级降级：篇章名干扰会搜不到剧（实测「鬼灭之刃 第二季 无限列车篇」0 命中）——
       // 先剥季词重搜，仍失败取首个空格前词（剧名主干）重搜
       if ((!meta || meta.tmdbId === 0) && w.seasonNumber) {
