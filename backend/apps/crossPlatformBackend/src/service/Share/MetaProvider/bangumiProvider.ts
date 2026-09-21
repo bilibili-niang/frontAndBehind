@@ -16,6 +16,7 @@ import { detailOnlyLogger } from '@/config/log4j'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
+import { buildSignedHeaders } from './proxySigner'
 
 /** 官方上游（国内被封锁，仅作缺省值） */
 const OFFICIAL_HOST = 'https://api.bgm.tv'
@@ -71,9 +72,12 @@ async function bangumiRequest(method: 'get' | 'post', path: string, body?: unkno
   const host = await resolveHost()
   let res: Response
   try {
+    const httpMethod = method === 'post' ? 'POST' : 'GET'
+    // 反代签名只覆盖 method/path/query/ts（POST body 不签——TLS 保护 + Worker 必原样转发）
+    const signedHeaders = await buildSignedHeaders(httpMethod, host, path, new URLSearchParams())
     res = await fetch(`${host}${path}`, {
-      method: method === 'post' ? 'POST' : 'GET',
-      headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': USER_AGENT },
+      method: httpMethod,
+      headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': USER_AGENT, ...signedHeaders },
       body: method === 'post' ? JSON.stringify(body ?? {}) : undefined,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
