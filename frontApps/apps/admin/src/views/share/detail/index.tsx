@@ -131,7 +131,9 @@ export default defineComponent({
     // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film。
     // AI 资源类型清洗分级（.docs/09-20 §3.3）：tmdbId>0 影视走作品卡；
     // 非影视（book/comic/course…，tmdbId≤0 伪 ID 行）降级为纯文本内容说明（不丢信息不再剔除）。
-    // 作品卡仅多于「单作品单季」（详情卡已展示）时渲染；纯文本清单 ≥1 即展示。
+    // 书籍卡化（.docs/09-21 §5.3）：有封面的 book/comic 行升级为海报卡（authors 取 extraMeta），
+    // 纯展示不可点（volumeId 跳转留 M6）；无封面维持纯文本行。
+    // 作品卡仅多于「单作品单季」（详情卡已展示）时渲染；书籍卡与纯文本清单 ≥1 即展示。
     const MEDIA_TYPE_LABELS: Record<string, string> = {
       book: "书籍",
       comic: "漫画",
@@ -148,21 +150,39 @@ export default defineComponent({
         tmdbId: number; title: string; posterPath: string | null; overview: string | null;
         year: number | null; rating: number | null; seasonBadge: string; entryCount: number;
       }> = [];
+      const bookCards: Array<{
+        tmdbId: number; title: string; label: string; posterPath: string | null;
+        overview: string | null; year: number | null; authors: string[] | null;
+      }> = [];
       const textItems: Array<{ title: string; label: string; sizeHint: string | null }> = [];
       for (const w of works) {
         const tmdbId = Number(w?.tmdbId);
         const mediaType = String(w?.mediaType || "");
         const title = String(w?.title || "").trim();
-        // 非影视内容：降级纯文本（cleanTitle + 类型角标 + 体量），不参与作品卡
+        // 非影视内容：有封面的 book/comic 升级海报卡（§5.3 书籍卡化，纯展示不可点），无封面降级纯文本
         if (!Number.isFinite(tmdbId) || tmdbId <= 0 || !["movie", "tv", "game"].includes(mediaType)) {
           if (!title || !MEDIA_TYPE_LABELS[mediaType]) continue;
+          const extra =
+            w?.extraMeta && typeof w.extraMeta === "object" ? (w.extraMeta as any) : null;
+          const posterPath = typeof w?.posterPath === "string" && w.posterPath ? w.posterPath : null;
           const dedupKey = `${mediaType}:${title.toLowerCase()}`;
+          if (posterPath && (mediaType === "book" || mediaType === "comic")) {
+            if (seen.has(dedupKey)) continue;
+            seen.add(dedupKey);
+            bookCards.push({
+              tmdbId,
+              title,
+              label: MEDIA_TYPE_LABELS[mediaType],
+              posterPath,
+              overview: w.overview ?? null,
+              year: Number.isFinite(Number(w.year)) && Number(w.year) > 1900 ? Number(w.year) : null,
+              authors: Array.isArray(extra?.authors) ? extra.authors.slice(0, 3) : null,
+            });
+            continue;
+          }
           if (textSeen.has(dedupKey)) continue;
           textSeen.add(dedupKey);
-          const sizeHint =
-            w?.extraMeta && typeof w.extraMeta === "object" && typeof (w.extraMeta as any).sizeHint === "string"
-              ? (w.extraMeta as any).sizeHint
-              : null;
+          const sizeHint = extra && typeof extra.sizeHint === "string" ? extra.sizeHint : null;
           textItems.push({ title, label: MEDIA_TYPE_LABELS[mediaType], sizeHint });
           continue;
         }
@@ -182,7 +202,7 @@ export default defineComponent({
           entryCount: 1,
         });
       }
-      return { cards: cards.length >= 2 ? cards : [], textItems };
+      return { cards: cards.length >= 2 ? cards : [], bookCards, textItems };
     });
 
     // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
@@ -361,7 +381,7 @@ export default defineComponent({
               </div>
 
               {/* 「包含作品」：多季合集 / 多作品打包资源的内容清单（works 驱动） */}
-              {(worksOfShare.value.cards.length > 0 || worksOfShare.value.textItems.length > 0) && (
+              {(worksOfShare.value.cards.length > 0 || worksOfShare.value.bookCards.length > 0 || worksOfShare.value.textItems.length > 0) && (
                 <section class="share-detail__works-card">
                   <div class="share-detail__section-heading">
                     <span>包含作品</span>
@@ -390,6 +410,40 @@ export default defineComponent({
                               <span class="share-detail__work-meta">
                                 {w.year != null ? <span>{w.year}</span> : null}
                                 {w.rating != null ? <span>{w.rating.toFixed(1)} 分</span> : null}
+                              </span>
+                            )}
+                            {w.overview && (
+                              <span class="share-detail__work-overview">{w.overview}</span>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {worksOfShare.value.bookCards.length > 0 && (
+                    <div class="share-detail__works-row">
+                      {/* 书籍卡化（§5.3）：带封面的书籍/漫画行，纯展示不可点（volumeId 跳转留 M6） */}
+                      {worksOfShare.value.bookCards.map((w) => (
+                        <div key={`${w.tmdbId}:book`} class="share-detail__work">
+                          {w.posterPath ? (
+                            <img
+                              class="share-detail__work-poster"
+                              src={tmdbImageUrl(w.posterPath) ?? ""}
+                              alt={`${w.title} 封面`}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
+                              暂无封面
+                            </span>
+                          )}
+                          <span class="share-detail__work-body">
+                            <span class="share-detail__work-title">{w.title}</span>
+                            <span class="share-detail__work-seasons">{w.label}</span>
+                            {(w.year != null || w.authors != null) && (
+                              <span class="share-detail__work-meta">
+                                {w.year != null ? <span>{w.year}</span> : null}
+                                {w.authors != null && w.authors.length > 0 ? <span>{w.authors.join(" / ")}</span> : null}
                               </span>
                             )}
                             {w.overview && (
