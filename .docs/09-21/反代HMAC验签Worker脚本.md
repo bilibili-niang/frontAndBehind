@@ -84,34 +84,33 @@ rawg-proxy、bgm-proxy 同样操作。三个 Worker 用**同一份代码**——
  *   signing_input = METHOD|pathname|sortedQuery|tsMs
  *   header.X-Proxy-Timestamp = tsMs（毫秒）
  *   header.X-Proxy-Signature = hex(hmac_sha256(PROXY_SECRET, signing_input))
+ *   HMAC 密钥 = PROXY_SECRET 的 UTF-8 字节（即 64 字符 hex 字符串本身，不做 hex 解码——与后端 createHmac 一致）
  *   sortedQuery = URLSearchParams 按 key 升序后 key=value&key=value 拼接（不 URL 编码）
  *
  * 与后端 proxySigner.ts 算法必须 byte-for-byte 一致——改了任一端都会破坏验签。
  */
 const HOST_UPSTREAM = {
   'gbooks.fight4beauty.com': 'https://www.googleapis.com',
-  'rawg.fight4beauty.com':    'https://api.rawg.io/api',
-  'bgm.fight4beauty.com':     'https://api.bgm.tv',
+  'rawg.fight4beauty.com':   'https://api.rawg.io',
+  'bgm.fight4beauty.com':    'https://api.bgm.tv',
   // §5.2 落地（2026-09-21）：bangumi 海报域 lain（图片 CDN，绑同 bgm-proxy Worker）
-  'lain.fight4beauty.com':    'https://lain.bgm.tv',
+  'lain.fight4beauty.com':   'https://lain.bgm.tv',
 };
 const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
+/** 公开图片域：浏览器 <img> 直连（无签名头）且上游为无配额公开 CDN——跳过验签（§5.2） */
+const PUBLIC_HOSTS = new Set(['lain.fight4beauty.com']);
 const encoder = new TextEncoder();
-
-/** hex string → Uint8Array（用于 Web Crypto importKey） */
-function hexToBytes(hex) {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return out;
-}
 
 function bytesToHex(bytes) {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function hmacSha256Hex(secretHex, msg) {
+  // ⚠️ 密钥编码：后端 proxySigner 用 createHmac('sha256', secret)——把 64 字符 hex 字符串本身
+  // 按 UTF-8 字节（64 字节）作密钥。Worker 端必须同款（encoder.encode），不能 hexToBytes 解码，
+  // 否则两端密钥不同签名永不匹配（2026-09-21 部署实测踩坑）。
   const key = await crypto.subtle.importKey(
-    'raw', hexToBytes(secretHex), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw', encoder.encode(secretHex), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
   );
   const sigBuf = await crypto.subtle.sign('HMAC', key, encoder.encode(msg));
   return bytesToHex(new Uint8Array(sigBuf));
@@ -144,7 +143,7 @@ function reject(status, message) {
 }
 
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const url = new URL(req.url);
 
     // CORS 预检：直接 204 放行（preflight 不带 body 不消耗业务数据，强制验签会让浏览器跨域拦死）
@@ -160,22 +159,24 @@ export default {
       });
     }
 
-    // 验签
-    const tsHeader = req.headers.get('x-proxy-timestamp');
-    const sigHeader = req.headers.get('x-proxy-signature');
-    if (!tsHeader || !sigHeader) return reject(401, 'missing signature headers');
+    // 验签（公开图片域跳过：浏览器 <img> 直连不带签名头，2026-09-21 §5.2 实测补丁）
+    if (!PUBLIC_HOSTS.has(url.hostname)) {
+      const tsHeader = req.headers.get('x-proxy-timestamp');
+      const sigHeader = req.headers.get('x-proxy-signature');
+      if (!tsHeader || !sigHeader) return reject(401, 'missing signature headers');
 
-    const ts = Number(tsHeader);
-    if (!Number.isFinite(ts)) return reject(401, 'invalid timestamp');
-    if (Math.abs(Date.now() - ts) > SIGNATURE_WINDOW_MS) return reject(401, 'signature expired');
+      const ts = Number(tsHeader);
+      if (!Number.isFinite(ts)) return reject(401, 'invalid timestamp');
+      if (Math.abs(Date.now() - ts) > SIGNATURE_WINDOW_MS) return reject(401, 'signature expired');
 
-    const secret = globalThis.PROXY_SECRET;
-    if (!secret) return reject(500, 'worker secret not configured (set Vars.PROXY_SECRET in Dashboard)');
+      const secret = env.PROXY_SECRET;
+      if (!secret) return reject(500, 'worker secret not configured (set Vars.PROXY_SECRET in Dashboard)');
 
-    const sortedQuery = sortedQueryString(url);
-    const signingInput = `${req.method.toUpperCase()}|${url.pathname}|${sortedQuery}|${ts}`;
-    const expected = await hmacSha256Hex(secret, signingInput);
-    if (!timingSafeEqual(expected, sigHeader)) return reject(401, 'signature mismatch');
+      const sortedQuery = sortedQueryString(url);
+      const signingInput = `${req.method.toUpperCase()}|${url.pathname}|${sortedQuery}|${ts}`;
+      const expected = await hmacSha256Hex(secret, signingInput);
+      if (!timingSafeEqual(expected, sigHeader)) return reject(401, 'signature mismatch');
+    }
 
     // 验签通过：按 host 路由上游
     const upstream = HOST_UPSTREAM[url.hostname];

@@ -94,9 +94,11 @@ export async function searchBookMeta(queryTitle: string): Promise<GoogleBookMeta
   if (apiKey) qs.set('key', apiKey)
   try {
     const signedHeaders = await buildSignedHeaders('GET', host, '/books/v1/volumes', qs)
+    // Referer 固定为反代域：key 加 HTTP referrers 限制（GoogleBooksKeyAPI限制操作清单 §5.3）后，
+    // Google 校验该头；Node fetch 默认不带 Referer，缺了会被 403 API_KEY_HTTP_REFERRER_BLOCKED 全拦截
     const res = await fetch(`${host}/books/v1/volumes?${qs.toString()}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      headers: signedHeaders
+      headers: { ...signedHeaders, Referer: 'https://gbooks.fight4beauty.com/' }
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = (await res.json()) as { items?: Array<{ id: string; volumeInfo?: VolumeInfo }> }

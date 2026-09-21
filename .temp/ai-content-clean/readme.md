@@ -41,6 +41,8 @@
 | `probe-llm.mts` | m3 LLM 通道探活 |
 | `probe-prod.mjs` | 生产 API 探活（Node 代发，公司 shell 直连不通外网） |
 | `check-config.mts` | 查 cron_config 反代配置现状 |
+| `set-proxy-config.mts` | 写 cron_config 反代配置（googlebooks/rawg/bangumi host+apiKey + §5.4 proxy_secret：env 指定 > DB 沿用 > 首次自动生成并打印） |
+| `sign-probe.mjs` | 反代签名探针（§5.4）：手动按 proxySigner 同款算法签名直打三个反代域名，打印真实状态码定位 401/500 归因；无需 DB，密钥从 argv[2] 读 |
 
 ## 首跑结论（2026-09-20，本地库全量）
 

@@ -40,7 +40,7 @@ await repo.setJson('rawg_config', { host: 'https://rawg.fight4beauty.com', apiKe
 const existing = await repo.getJson<string>('proxy_secret', '')
 let secret = process.env.PROXY_SECRET?.trim() || existing || randomBytes(32).toString('hex')
 if (!existing && !process.env.PROXY_SECRET) {
-  console.log(`\n⚠️ 首次写入——proxy_secret 自动生成（请复制到 CF Dashboard Vars.PROXY_SECRET）：')
+  console.log(`\n⚠️ 首次写入——proxy_secret 自动生成（请复制到 CF Dashboard Vars.PROXY_SECRET）：`)
   console.log(secret)
   console.log('→ gbooks-proxy / rawg-proxy / bgm-proxy 三个 Worker 必须共享同一密钥\n')
 } else if (existing && !process.env.PROXY_SECRET) {
