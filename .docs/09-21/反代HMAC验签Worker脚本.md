@@ -55,6 +55,17 @@ rawg-proxy、bgm-proxy 重复同样步骤，**三个 Worker 必须用同一个�
 
 rawg-proxy、bgm-proxy 同样操作。三个 Worker 用**同一份代码**——上游域名是通过 host 自动分流的。
 
+#### §5.2 扩展：bgm-proxy 需另绑 lain.fight4beauty.com（动漫海报图域名）
+
+`bangumiProvider` 返回的条目海报 URL 为 `lain.bgm.tv` 域——API 走 bgm 反代已通，但**海报图片域名仍是被墙域**，前端 `<img>` 直连会裂图（动漫条目）。扩展方案：
+
+1. CF Dashboard → bgm-proxy Worker → Settings → Triggers → Routes → 添加 `lain.fight4beauty.com/*`
+2. CF Dashboard → DNS → 添加 `lain.fight4beauty.com` 的 A 记录（192.0.2.1 proxied，与 bgm.fight4beauty.com 同样）
+3. 后端 `bangumiProvider.ts` 在 `fetchDetail` / `toSearchItem` 出口对 `posterPath`/`backdropPath` 做域名替换：`posterPath.replace('lain.bgm.tv', 'lain.fight4beauty.com')`（仅图片域做替换，不动其他 URL）
+4. Worker 端代码**已支持** lain 分流（见下面 `HOST_UPSTREAM['lain.fight4beauty.com']`），无需替换脚本，只需 Dashboard 加路由 + 后端代码部署
+
+**不回退**：lain 分流不依赖 HMAC 验签（与 bgm 共用密钥）。同一 Worker 多 host 路由 + 同一代码。
+
 ## Worker 脚本
 
 ```javascript
@@ -81,8 +92,8 @@ const HOST_UPSTREAM = {
   'gbooks.fight4beauty.com': 'https://www.googleapis.com',
   'rawg.fight4beauty.com':    'https://api.rawg.io/api',
   'bgm.fight4beauty.com':     'https://api.bgm.tv',
-  // §5.2 预留：bangumi 海报域 lain
-  // 'lain.fight4beauty.com': 'https://lain.bgm.tv',
+  // §5.2 落地（2026-09-21）：bangumi 海报域 lain（图片 CDN，绑同 bgm-proxy Worker）
+  'lain.fight4beauty.com':    'https://lain.bgm.tv',
 };
 const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
 const encoder = new TextEncoder();
