@@ -19,7 +19,7 @@ works 边混入大量非影视内容（漫画 zip 被 archive 兜底成 movie、
 - **三个领域源全部经 Cloudflare Workers 反代复活**：Google Books（`gbooks.fight4beauty.com`）、RAWG（`rawg.fight4beauty.com`，含 key）、Bangumi（`bgm.fight4beauty.com`），生产实测全部命中
 - **数据已清洗**：本地库 1730 条 + 线上库 780 条伪影片边完成类型落库；线上 detail 接口的 `Unknown column` 故障已随三列补齐修复
 - **§5.4 HMAC 加固已落地**（2026-09-21）：三个反代 Worker 改加 X-Proxy-Timestamp + X-Proxy-Signature 验签；后端 provider 自动算签；密钥存 cron_config `proxy_secret`（CLAUDE.md §6 零兜底单一数据源）；密钥 64 字符 hex 由 `set-proxy-config.mts` 自动生成首次打印，运维粘到 CF Dashboard Vars.PROXY_SECRET
-- **剩余任务收敛（2026-09-21 晚运维）**：§5.4 运维侧（Worker 部署+密钥）、§5.2（lain 域）、§5.3（key 加固）、§5.5（低置信重判）**全部执行完毕**——§5.5 结论为 no-op（低置信存量是无信号垃圾，转 M5 处置），其余三项验证全通；仅剩 M5 立项实施与 §5.3 书籍卡化（可选）
+- **剩余任务收敛（2026-09-21 晚运维 + 深夜 M5）**：§5.4 运维侧（Worker 部署+密钥）、§5.2（lain 域）、§5.3（key 加固）、§5.5（低置信重判 no-op）**全部执行完毕**；M5 提链准入门槛四 stories 亦已实施（§5.1）；本需求全链路闭环，唯余可选项 §5.3 书籍卡化
 
 ## 3. 需求摘要
 
@@ -71,15 +71,16 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 
 ## 5. 剩余任务
 
-### 5.1 M5 提链准入门槛（T4，独立需求立项）
+### 5.1 M5 提链准入门槛（T4，独立需求立项）— ✅ **已实施（2026-09-21 深夜）**
 
+- M5-1~M5-4 单提交全部落地（PRD 文末 §9 实施实录：落点/口径/验证），顺带修复 P5-8.8 回归（0917~0921 新资源 works 边断供，批量重审路径现已可修复该窗口资源）
 - **问题**：works 提链入口（CodeReview extractWorks）仍会持续产出低置信边——本轮低置信层人工抽检通过率仅 ~80%；线上库低置信跳过 1009 条、本地 59 条维持 movie 占位被前端剔除
 - **方向**：判定 confidence 门槛回灌提链（置信不足不建边或只建纯文本）；「作者：」后缀/「小说」尾词 → book 强规则；领域 API 可用后提链直接接 googlebooks/RAWG 首选命中
-- **行动项**（下次 works 质量复盘时评审拍板）：
-  1. **confidence 门槛回灌**：`extractWorks` 输出 conf < 0.7 时不建边（仅落 evidence 到 aiReviewResult 待人工复核）；当前 1009+59 条低置信边可直接消费这个机制
-  2. **book 强规则扩展**：KIND_KEYWORDS 加 `作者：` 后缀（抽检 #63 命中）+ `小说` 尾词（抽检 #65 命中）
-  3. **提链接 googlebooks/RAWG 首选命中**：`enrich.ts` 的 CodeReview 路径在落库前先走对应 Provider 搜索，正命中则直接写正外部 ID（取代 `nextPseudoId` 发负 ID）
-  4. **资源类型准入**：纯课程/纯带货/纯伪标题 → 不建任何边（洗入 aiReviewResult 标注后剔除）
+- ~~行动项~~（全部落地）：
+  1. ✅ **confidence 门槛回灌**：`extractWorks` 输出 conf < 0.7 时不建边（仅落 evidence 到 aiReviewResult.rejectedWorks 待人工复核）
+  2. ✅ **book 强规则扩展**：KIND_STRONG_RULES `作者：` 后缀 + `小说` 尾词（conf=1.0）；comic 强标记词 0.85
+  3. ✅ **提链接 googlebooks/RAWG 首选命中**：game 走 RAWG 正命中直写正外部 ID（dice 守卫）；book 富化命中透传 contentConfidence；`nextPseudoId` 收窄到非影视域
+  4. ✅ **资源类型准入**：judgeDroppable（纯课程/纯带货/伪标题）→ droppedWorks 剔除池
 
 ### 5.2 bangumi 海报域名被墙（可选优化）— ✅ **已落地（2026-09-21 晚运维）**
 

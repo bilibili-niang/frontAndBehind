@@ -15,9 +15,21 @@
  */
 import type { FileTreeNode } from '@/schema/share/Share'
 import { cleanName, dice, segments } from '@/service/PanCrawl/search/titleMatcher'
-import { analyzeTree, extractWorks, humanSize, type RawWork } from './works'
+import { analyzeTree, extractWorks, humanSize, judgeDroppable, WORK_CONFIDENCE, type RawWork } from './works'
 import { judgeLegal, collectTreeNames } from './legal'
 import { judgeCategory } from './category'
+
+/** works 准入门槛（M5-1）：低于该置信度不建 film/map 边，只落 rejectedWorks 供人工复核 */
+export const WORK_ADMISSION_THRESHOLD = 0.7
+
+/** rejectedWorks/droppedWorks 审计条目（aiReviewResult JSON 字段，M5-1/M5-4） */
+export interface RejectedWorkItem {
+  workTitle: string
+  kind: string
+  confidence: number
+  evidence: string | null
+  rejectReasons: string[]
+}
 
 export interface CodeReviewInput {
   /** 分享标题 */
@@ -48,6 +60,13 @@ export interface CodeReviewResult extends Record<string, unknown> {
   legalEvidence: string[]
   keywords: { actors: string[]; tags: string[] }
   rules: string[]
+  /**
+   * works 运输字段（P5-8.8 回归修复 + M5 恢复）：review 产出 → enrichWorks 富化 → attachShareFilms 挂边。
+   * **调用方写 aiReviewResult 前必须剥离**（P5-8.8 works JSON 下线约定，runner/批量路径各自 delete）。
+   * P5-8.8 曾把本字段从返回值删除，导致 0917 起 enrich/attach 收到空数组、新资源 works 边断供。
+   */
+  works?: RawWork[]
+  worksCount?: number
 }
 
 /** 汉字字符重叠率（译名变体桥接：布里奇顿/布里杰顿家族、潘神/潘神的迷宫） */
@@ -151,25 +170,45 @@ class CodeReviewService {
     const stats = analyzeTree(tree)
     const rawWorks = extractWorks(tree, input.title)
 
-    // works 序列化为 AI 契约同构字段（富化由 AiReviewService.enrichWorks 在写入前统一做）
-    const works = rawWorks.map((w) => ({
+    // 全量序列化：match 校验用全量 works（标题即匹配证据，不受建边门槛影响）
+    const allWorks: RawWork[] = rawWorks.map((w) => ({
       title: w.title,
       kind: w.kind,
+      confidence: w.confidence,
       seasonNumber: w.seasonNumber,
       seasons: w.seasons,
       episodes: w.episodes,
       evidence: w.evidence,
       sizeHint: w.sizeHint
     }))
+    // M5-4 资源级准入：纯课程/纯带货/伪标题 works 不建边，整组/单项落 droppedWorks
+    const droppable = judgeDroppable(rawWorks, stats, input.title)
+    // M5-1 准入门槛：confidence < 0.7 不建边、不富化，落 rejectedWorks（证据保留，供人工抽样）
+    const works: RawWork[] = []
+    const rejectedWorks: RejectedWorkItem[] = []
+    const droppedWorks: RejectedWorkItem[] = []
+    rawWorks.forEach((w, i) => {
+      const dropReasons = droppable.get(i)
+      const base = { workTitle: w.title, kind: w.kind, confidence: w.confidence, evidence: w.evidence || null }
+      if (dropReasons?.length) {
+        droppedWorks.push({ ...base, rejectReasons: dropReasons })
+        return
+      }
+      if (w.confidence < WORK_ADMISSION_THRESHOLD) {
+        rejectedWorks.push({ ...base, rejectReasons: [`confidence ${w.confidence} < ${WORK_ADMISSION_THRESHOLD}`] })
+        return
+      }
+      works.push(allWorks[i])
+    })
 
     const legal = judgeLegal({ title: input.title, treeNames: collectTreeNames(tree) })
     // 低信号树：全部名称（含子目录/文件）均无文字（纯数字网盘 id 命名），作品与匹配均不可识别
     const treeNames = collectTreeNames(tree, 200)
     const lowSignalTree = !treeNames.some((n) => /[\p{Script=Han}A-Za-z]/u.test(n.name))
-    const match = checkMatch(works, input.tmdbMeta, stats.fileCount + stats.dirCount, lowSignalTree)
+    const match = checkMatch(allWorks, input.tmdbMeta, stats.fileCount + stats.dirCount, lowSignalTree)
 
     // works 主形态：tv 优先（带季即 tv），其余取首个非 other
-    const dominantWorkKind = works.some((w) => w.kind === 'tv') ? 'tv' : works.find((w) => w.kind !== 'other')?.kind ?? null
+    const dominantWorkKind = allWorks.some((w) => w.kind === 'tv') ? 'tv' : allWorks.find((w) => w.kind !== 'other')?.kind ?? null
     const category = judgeCategory({
       stats,
       title: input.title,
@@ -200,7 +239,13 @@ class CodeReviewService {
       legalCategory: legal.legalCategory,
       legalEvidence: legal.legalEvidence,
       keywords: { actors: [], tags: [] },
-      rules
+      // M5-1/M5-4 审计字段（空数组不占位省略）：随 aiReviewResult 落库，works/worksCount 在调用方落库前剥离，这两组保留
+      ...(rejectedWorks.length ? { rejectedWorks } : {}),
+      ...(droppedWorks.length ? { droppedWorks } : {}),
+      rules,
+      // works 运输字段：enrichWorks/attachShareFilms 消费，落库前剥离（见接口注释）
+      works,
+      worksCount: works.length
     }
   }
 }
@@ -209,7 +254,7 @@ export const codeReviewService = new CodeReviewService()
 
 // 供测试与富化复用的类型/工具再导出
 export type { RawWork } from './works'
-export { analyzeTree, extractWorks, humanSize } from './works'
+export { analyzeTree, extractWorks, humanSize, judgeDroppable, WORK_CONFIDENCE } from './works'
 export { parseCnNumber, matchSeasonMarker, stripNoise } from './works'
 export { judgeLegal } from './legal'
 export { judgeCategory } from './category'

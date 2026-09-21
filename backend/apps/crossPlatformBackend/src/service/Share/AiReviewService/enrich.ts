@@ -11,6 +11,8 @@
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import type { FilmMediaType } from '@/schema/share/ShareFilm'
 import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
+import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
+import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -89,7 +91,8 @@ function ruleWorkItem(w: Record<string, any>, bookMeta?: Record<string, any> | n
     seasons: w.seasons ?? null,
     episodes: w.episodes ?? null,
     contentTypeSource: bookMeta ? 'googlebooks' : 'rule',
-    contentConfidence: null
+    // M5-1：works 携带的 kind 判定置信度随边落库（低于门槛的项在 CodeReview 序列化层已被拆走，不会到这里）
+    contentConfidence: typeof w.confidence === 'number' ? w.confidence : null
   }
   if (Object.keys(extraMeta).length) item.extraMeta = extraMeta
   return item
@@ -163,6 +166,54 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
         queryTitle = next
       }
       queryTitle = queryTitle.trim() || w.title
+      // M5-3（提链准入）：game 不再混入 TMDB（游戏不在 TMDB 库，历史上必 miss → 伪 ID 占位），
+      // 改走 RAWG 首选命中——正外部 ID 直写 tmdbId 成真实游戏行；未命中按未找到落库，
+      // 由 FilmService 伪 ID 收窄规则决定不建边（影视/游戏域必须正 ID）
+      if (normalizeMediaType(w.kind) === 'game') {
+        let hit: { externalId: number; title: string; originalTitle: string | null; releaseDate: string | null; year: number | null; posterPath: string | null; overview: string; voteAverage: number | null; genres: string[] } | null = null
+        try {
+          const r = await gameProvider.search(queryTitle, 'game' as any, 1)
+          const first = r.results?.[0] ?? null
+          // 首选命中相似度守卫：RAWG 对泛化/引流标题可能错配（0920 dry-run 误配教训），dice 或包含关系过线才认
+          if (first) {
+            const a = cleanName(first.title)
+            const b = cleanName(queryTitle)
+            if (a && b && (dice(a, b) >= 0.3 || a.includes(b) || b.includes(a))) hit = first
+          }
+        } catch {
+          /* RAWG 失败（网络/熔断）按未命中处理 */
+        }
+        await new Promise((r2) => setTimeout(r2, TMDB_ENRICH_GAP_MS))
+        if (hit) {
+          enriched.push({
+            tmdbId: hit.externalId,
+            source: 'rawg',
+            mediaType: 'game',
+            title: hit.title,
+            originalTitle: hit.originalTitle ?? null,
+            releaseDate: hit.releaseDate ?? null,
+            year: hit.year ?? null,
+            posterPath: hit.posterPath ?? null,
+            backdropPath: null,
+            overview: hit.overview ?? '',
+            voteAverage: hit.voteAverage ?? null,
+            genres: hit.genres ?? [],
+            notFound: false,
+            retrievedAt: new Date().toISOString(),
+            aiTitle: w.title,
+            evidence: w.evidence ?? null,
+            sizeHint: w.sizeHint ?? null,
+            seasonNumber: w.seasonNumber ?? null,
+            seasons: w.seasons ?? null,
+            episodes: w.episodes ?? null,
+            contentTypeSource: 'rawg',
+            contentConfidence: 0.85
+          })
+        } else {
+          enriched.push(notFoundWork(w))
+        }
+        continue
+      }
       // 剧集季项的 title 带季尾缀（「哥谭 第四季」），整串去搜剧必失败（实测 tmdbId=0），
       // 剥掉季尾缀拿剧名搜到剧，再用 seasonNumber 走季接口
       if (w.seasonNumber) {
