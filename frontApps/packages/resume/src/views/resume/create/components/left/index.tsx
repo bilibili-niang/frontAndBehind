@@ -144,6 +144,18 @@ export default defineComponent({
       const typeMap: Record<string, string> = { education: 'education', work: 'work', project: 'project', award: 'award' }
       store.setActiveModule(id, typeMap[type])
     }
+    // 长按拖动排序结果写回 store 数组（左侧列表与右侧简历预览共用同一数据源，顺序自动同步）
+    const listKeyMap: Record<string, string> = {
+      education: 'educations', work: 'experiences', project: 'projects', award: 'awards', skills: 'skills'
+    }
+    const onSortItems = (type: string, from: number, to: number) => {
+      const key = listKeyMap[type]
+      if (!key || from === to) return
+      const arr = (store.content as any)[key]
+      if (!Array.isArray(arr) || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return
+      const [moved] = arr.splice(from, 1)
+      arr.splice(to, 0, moved)
+    }
     const isSingleItemActive = (type: string) => {
       const activeId = type === 'basic-info' || type === 'summary' ? 'profile' : type
       const activeType = type === 'basic-info' ? 'profile' : type
@@ -165,6 +177,8 @@ export default defineComponent({
                   items={getItems(it.type)}
                   onItemClick={(id: string) => selectItem(it.type, id)}
                   activeId={store.activeModuleId}
+                  sortable
+                  onSort={(from: number, to: number) => onSortItems(it.type, from, to)}
                 />
               ) : (
                 <div
