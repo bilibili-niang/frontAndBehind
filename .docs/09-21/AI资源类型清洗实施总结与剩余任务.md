@@ -130,7 +130,11 @@ works 边 → ① kind 识别（CodeReview 纯规则默认引擎，零成本；�
 - 需求全文：[../09-20/AI资源类型清洗与多领域元数据匹配需求.md](../09-20/AI资源类型清洗与多领域元数据匹配需求.md)
 - 任务原始登记：[../09-20/AI资源类型清洗遗留任务与后续计划.md](../09-20/AI资源类型清洗遗留任务与后续计划.md)
 - Worker 脚本：[反代HMAC验签Worker脚本.md](反代HMAC验签Worker脚本.md)
-- 提交链：`e00c80ad`(P5 写路径对齐 film/map 前置) → `42186036`(P5-8.8 works JSON 字段下线) → `a80ba987`(M2) → `68aaa997`(M3/M4) → `154450d5`(手写迁移+--tag) → `96c406f7`(手动重绑摘旧边) → `085b17b4`(自动链路摘旧边+清理脚本) → `b4c4e492`(T2/T3) → `1d0dca2f`/`1132a490`/`91b57471`(T1 反代+key) → **`53f6f2a8`**(§5.4 HMAC 加固：proxySigner + 三 provider 接入 + 单测 + set-proxy-config 扩展 + Worker 脚本)
+- M5 PRD：[M5提链准入门槛需求.md](M5提链准入门槛需求.md)
+- Google Books key 加固：[GoogleBooksKeyAPI限制操作清单.md](GoogleBooksKeyAPI限制操作清单.md)
+- §5.5 重判方案：[低置信边存量重判方案.md](低置信边存量重判方案.md)
+- 晚间运维总清单：[运维清单.md](运维清单.md)
+- 提交链：`e00c80ad`(P5 写路径对齐 film/map 前置) → `42186036`(P5-8.8 works JSON 字段下线) → `a80ba987`(M2) → `68aaa997`(M3/M4) → `154450d5`(手写迁移+--tag) → `96c406f7`(手动重绑摘旧边) → `085b17b4`(自动链路摘旧边+清理脚本) → `b4c4e492`(T2/T3) → `1d0dca2f`/`1132a490`/`91b57471`(T1 反代+key) → **`53f6f2a8`**(§5.4 HMAC 加固：proxySigner + 三 provider 接入 + 单测 + set-proxy-config 扩展 + Worker 脚本) → **`3108bdf0`**(§5.1/§5.3/§5.5 立项 + §5.2 Worker 扩展) → **`e7a08eb7`**(§5.2 bangumi 海报域修复：rewriteImageHost + 测试 6/6 绿)
 - 运维脚本：`.temp/ai-content-clean/`（dry-run / apply / remap-judgments / set-proxy-config / run-remote-apply / test-domain-providers，各含用途说明）
 
 ## 8. 评审变更日志（2026-09-21）
