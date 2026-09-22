@@ -429,6 +429,7 @@ class AiReviewService {
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
                 await enrichWorks(result)
+                const worksCount = Array.isArray(result.works) ? result.works.length : 0
                 await filmService.attachShareFilms(
                   share.id,
                   share.tmdbMeta ?? null,
@@ -451,7 +452,7 @@ class AiReviewService {
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
+                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${worksCount}`
                 )
               }
             }
