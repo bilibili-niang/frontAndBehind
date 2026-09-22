@@ -11,7 +11,7 @@ import db from '@/config/db'
 import { codeReviewService } from './index'
 import { mapStatus, TH_CATEGORY } from './status'
 import { enrichWorks } from '../AiReviewService/enrich'
-import { filmService } from '../FilmService'
+import { shareItemService } from '@/service/Share/ItemService'
 
 class CodeReviewRunner {
   /** 进程内串行队列：多任务并发爬取时逐条消费，防 TMDB 突发流量 */
@@ -71,10 +71,10 @@ class CodeReviewRunner {
 
     // 三级模型挂接（P1，.docs/09-16/资源影片作品三级模型需求.md §8）：
     // enrichWorks 走 film/map 富化后挂 share_film/share_film_map 边；复用本串行队列（纯 DB 写，无 TMDB 请求）；
-    // attachShareFilms 内部自吞异常，不影响审查链路
     // P5-8.8：必须在写库前剥除 result.works/worksCount，否则 aiReviewResult JSON 仍含这两个字段
     // M5-1/M5-4：rejectedWorks/droppedWorks 审计条目补 shareId 后随 aiReviewResult 落库（PRD 字段约定）
-    await filmService.attachShareFilms(share.id, meta ?? null, (Array.isArray(result.works) ? result.works : []) as any)
+    // item 化双写（.docs/09-22 步骤4）
+   await shareItemService.syncShareItems(share.id, meta ?? null, (Array.isArray(result.works) ? result.works : []) as any)
     for (const r of ((result as any).rejectedWorks ?? []) as Array<Record<string, unknown>>) r.shareId = share.id
     for (const d of ((result as any).droppedWorks ?? []) as Array<Record<string, unknown>>) d.shareId = share.id
     delete (result as any).works

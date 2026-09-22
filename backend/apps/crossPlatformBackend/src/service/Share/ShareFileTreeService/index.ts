@@ -21,8 +21,9 @@ import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
 export interface FileTreeRefreshInput {
   /** 精确指定资源 ID 列表（优先于 scope） */
   ids?: string[]
-  /** scope=stale：重刷探测时间早于 before 的旧树（仅活链），用于树逻辑升级后的存量修复 */
-  scope?: 'stale'
+  /** scope=stale：重刷探测时间早于 before 的旧树（仅活链），用于树逻辑升级后的存量修复；
+   * scope=noTree：为从未建树的活链首次建树（item 化补树，.docs/09-22 资源item化模型重构 步骤1） */
+  scope?: 'stale' | 'noTree'
   /** stale 模式的平台过滤（如 BAIDU），缺省全平台 */
   platform?: string
   /** stale 模式的探测时间阈值（YYYY-MM-DD，缺省 7 天前） */
@@ -113,6 +114,15 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     return rows.map(r => r.get({ plain: true }) as any)
   }
 
+  /** noTree 目标解析：活链 + 从未建树（item 化补树），可选平台过滤，创建时间升序 */
+  private async resolveNoTreeRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
+    const rows = (await this.shareRepo.findNoTreeRows(
+      input.platform ? String(input.platform).toUpperCase() : undefined,
+      STALE_HARD_LIMIT
+    )) as any[]
+    return rows.map(r => r.get({ plain: true }) as any)
+  }
+
   /** 启动异步刷新任务：立即返回 jobId，逐条进度经 WS 推送（全局单任务，重复触发复用） */
   async startJob(input: FileTreeRefreshInput): Promise<FileTreeRefreshJobStart> {
     if (this.isRunning()) return this.onConflictRunning() as FileTreeRefreshJobStart
@@ -120,6 +130,8 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     let rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>
     if (!input.ids?.length && input.scope === 'stale') {
       rows = await this.resolveStaleRows(input)
+    } else if (!input.ids?.length && input.scope === 'noTree') {
+      rows = await this.resolveNoTreeRows(input)
     } else {
       const ids = (input.ids || []).filter(Boolean).slice(0, HARD_LIMIT)
       if (ids.length === 0) return { jobId: '', total: 0, reused: false }

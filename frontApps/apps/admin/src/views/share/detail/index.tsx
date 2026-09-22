@@ -300,7 +300,18 @@ export default defineComponent({
                   替代原「包含作品」works 聚合卡（聚合只认 TMDB 命中的部，未命中的条目对用户不存在） */}
               <ContentList
                 tree={tree}
-                works={share.worksFilms ?? []}
+                works={
+                  ((share.shareItems ?? []) as any[]).length
+                    ? (share.shareItems as any[]).map((it) => ({
+                        title: it.title,
+                        posterPath: it.posterPath,
+                        overview: it.overview,
+                        year: it.year,
+                        voteAverage: it.voteAverage,
+                        itemPaths: it.evidence?.paths ?? [],
+                      }))
+                    : (share.worksFilms ?? [])
+                }
                 truncated={Boolean(share.fileTree?.truncated)}
               />
             </section>

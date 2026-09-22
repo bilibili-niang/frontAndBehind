@@ -22,7 +22,7 @@ import type { PanCrawlSearchProvider } from './search/types'
 import { probeShare, decideShareTitle } from '@/service/Share/LinkCheck/panShareProber'
 import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
 import { codeReviewRunner } from '@/service/Share/CodeReview/runner'
-import { filmService } from '@/service/Share/FilmService'
+import { shareItemService } from '@/service/Share/ItemService'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 import { PAN_CRAWL_MAX_PAGE_LIMIT, PAN_CRAWL_DEFAULT_PAGE_LIMIT, PAN_CRAWL_KEYWORD_LIMIT, PAN_CRAWL_COOLDOWN_DAYS } from './constants'
@@ -630,11 +630,10 @@ export default class PanCrawlService {
 
     // P5-8.3：入库即直挂 film/map（爬取主路径最快的入口）；
     // titleMatcher 不产 works，仅直挂主绑定边；CodeReviewRunner.run:81 后续会补 works 边
-    void filmService.attachShareFilms(
-      (share as any).id,
-      (share as any).tmdbMeta ?? null,
-      []
-    ).catch((e: any) => logError(`[PanCrawl] 入库直挂 film/map 失败 ${(share as any).id}: ${String(e?.message || e).slice(0, 160)}`))
+    // item 化双写（.docs/09-22 步骤4）：主绑定镜像为 share_item 行
+    void shareItemService
+      .syncShareItems((share as any).id, (share as any).tmdbMeta ?? null, [])
+      .catch((e: any) => logError(`[PanCrawl] 入库写 share_item 失败 ${(share as any).id}: ${String(e?.message || e).slice(0, 160)}`))
 
     // 入库即审查（2026-09-15 代码审查化）：零成本规则引擎 fire-and-forget，
     // 串行队列防 TMDB 富化并发冲击；异常只记日志，绝不阻断爬取主流程

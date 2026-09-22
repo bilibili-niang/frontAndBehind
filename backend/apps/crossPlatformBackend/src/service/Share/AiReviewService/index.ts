@@ -26,9 +26,9 @@ import db from '@/config/db'
 import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
 import { enrichWorks } from './enrich'
+import { shareItemService } from '@/service/Share/ItemService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
 import { codeReviewService } from '../CodeReview'
-import { filmService } from '../FilmService'
 import { mapStatus, TH_CATEGORY } from '../CodeReview/status'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
@@ -259,7 +259,7 @@ class AiReviewService {
    */
   async runBatch(options: RunBatchOptions = {}): Promise<ReviewSummary> {
     if (this.running) throw new Error('已有 AI 审查任务在运行中')
-    const { engine = 'llm' as ReviewEngine, limit = 50, apply = true, intervalMs = 300, ids, concurrency = 1 } = options
+    const { engine = 'code' as ReviewEngine, limit = 50, apply = true, intervalMs = 300, ids, concurrency = 1 } = options
     this.running = true
 
     const runId = randomUUID()
@@ -369,11 +369,10 @@ class AiReviewService {
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
                 await enrichWorks(result)
-                // M5：与 CodeReviewRunner 对称挂 film/map 边（fire-and-forget）——批量重审同时修复
-                // P5-8.8 回归窗口（0917~0921 works 边断供）资源的边
-                void filmService
-                  .attachShareFilms(share.id, (share.tmdbMeta ?? null) as any, ((result as any).works ?? []) as any)
-                  .catch((e: any) => logError(`[AiReview:code] 批量挂 film/map 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
+                // item 化双写（.docs/09-22 步骤4）：识别产物落 share_item（读路径切换后旧 map 边停写）
+                void shareItemService
+                  .syncShareItems(share.id, (share.tmdbMeta ?? null) as any, ((result as any).works ?? []) as any)
+                  .catch((e: any) => logError(`[AiReview:code] 批量写 share_item 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
                 // P5-8.8 + M5：works/worksCount 是 review→enrich→attach 的运输字段，落 aiReviewResult 前剥离
                 delete (result as any).works
                 delete (result as any).worksCount
@@ -424,13 +423,14 @@ class AiReviewService {
                 }
 
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
-                // 0922 T6.2：LLM 引擎恢复 works 产出——与 CodeReviewRunner.run 对称：
-                // franchiseTitle 传给富化（相对部名重搜）→ enrichWorks → attachShareFilms 挂边。
+                // 0922 T6.2：LLM 引擎恢复 works 产出；franchiseTitle 传给富化（相对部名重搜）→
+                // enrichWorks → syncShareItems 写 share_item（item 化后不再挂 map 边）。
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
                 await enrichWorks(result)
                 const worksCount = Array.isArray(result.works) ? result.works.length : 0
-                await filmService.attachShareFilms(
+                // item 化双写（.docs/09-22 步骤4）
+                await shareItemService.syncShareItems(
                   share.id,
                   share.tmdbMeta ?? null,
                   (Array.isArray(result.works) ? result.works : []) as any
@@ -542,8 +542,11 @@ class AiReviewService {
         }
         await Promise.all(Array.from({ length: workerCount }, () => worker()))
       }
+      // 缓存命中统计（内部自行落日志）；必须独立调用：
+      // 此前写成 logInfo(summarize('aiReview') `...`) 缺逗号被解析为 tagged template，
+      // summarize 返回 void → 运行时 TypeError，:finished 事件发布被跳过
+      metaCacheService.summarize('aiReview')
       logInfo(
-        metaCacheService.summarize('aiReview')
         `[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted} 耗时=${((Date.now() - roundStart) / 1000).toFixed(0)}s 平均=${itemMs.length ? (itemMs.reduce((a, b) => a + b, 0) / itemMs.length / 1000).toFixed(1) : '-'}s/条 并发=${workerCount}`
       )
       await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })

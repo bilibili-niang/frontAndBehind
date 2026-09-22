@@ -18,7 +18,7 @@ import { Button, Empty, Spin, Select, Input } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
-import { getShareTagTypes, listSharePlatforms, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
+import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
 import ShareLoadMore from "../components/LoadMore";
 import "./index.scss";
@@ -165,7 +165,7 @@ export default defineComponent({
       document.querySelector<HTMLElement>(".main-layout__page-only");
 
     // 作品聚合列表（唯一视图）
-    const works = ref<WorkCard[]>([]);
+    const works = ref<ShareItemCard[]>([]);
     const worksTotal = ref(0);
     const worksPage = ref(1);
     const worksLoading = ref(false);
@@ -176,7 +176,7 @@ export default defineComponent({
     const loadWorks = async (page = 1, restoreScrollTop?: number, append = false) => {
       worksLoading.value = true;
       try {
-        const res = await listWorks({
+        const res = await listItems({
           keyword: keyword.value || undefined,
           sort: selectedSort.value || undefined,
           platform: selectedPlatform.value || undefined,
@@ -412,7 +412,7 @@ export default defineComponent({
               )}
               <div class="share-home__grid">
                 {works.value.map((work) => (
-                  <WorkCardItem key={work.id} work={work} />
+                  <WorkCardItem key={work.groupKey || work.id} work={work} />
                 ))}
               </div>
               <ShareLoadMore

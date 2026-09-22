@@ -83,7 +83,7 @@ router.addRoute('root', {
 
 // 注册 Share 作品聚合路由（需要 :tmdbId 动态参数；auto.ts 仅按目录生成静态路径，动态段必须在此手动注册）
 router.addRoute('root', {
-  path: 'share/work/:tmdbId',
+  path: 'share/work/:key',
   name: 'ShareWork',
   component: () => import('@/views/share/work/index.tsx'),
   meta: {

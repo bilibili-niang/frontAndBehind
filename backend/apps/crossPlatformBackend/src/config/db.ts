@@ -22,6 +22,7 @@ import ShareHealthSnapshot from '@/schema/share/ShareHealthSnapshot'
 import ShareSeries from '@/schema/share/ShareSeries'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
+import ShareItem from '@/schema/share/ShareItem'
 import TmdbMetaCache from '@/schema/share/TmdbMetaCache'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
@@ -88,6 +89,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareSeries,
     ShareFilm,
     ShareFilmMap,
+    ShareItem,
     TmdbMetaCache,
     PanCrawlTask,
     PanCrawlSearchProvider,

@@ -156,6 +156,53 @@ class ShareController {
     }
   }
 
+  // ==================== item 化读路径（.docs/09-22/资源item化模型重构需求实现文档.md 步骤5）====================
+
+  /** R3-item 首页聚合列表（公开）：share_item 按外部 ID+季分组，剧集按季出卡 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/items',
+    summary: 'item 聚合列表（公开）：同外部 ID+季的资源聚合为条目卡，剧集按季出卡',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  async items(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const data = await shareService.listItems({
+        current: normalizePositiveInt(q.current || q.page, 1),
+        size: normalizePositiveInt(q.size, 20, 50),
+        keyword: q.keyword,
+        sort: q.sort,
+        platform: q.platform,
+        genre: q.genre,
+        yearFrom: q.yearFrom !== undefined && q.yearFrom !== '' ? Number(q.yearFrom) : undefined,
+        yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取条目列表成功', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取条目列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  /** R3-item 组版本列表（公开）：同一条目的全部资源版本 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/items/versions/:groupKey',
+    summary: '条目版本列表（公开）：同一条目全部资源版本，活链优先',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.any() }))
+  async itemVersions(ctx: Context) {
+    try {
+      const data = await shareService.itemVersions(decodeURIComponent(ctx.params.groupKey))
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取条目版本成功', data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取条目版本失败', data: getErrorMessage(e) })
+    }
+  }
+
   // ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
 
   /** 系列列表（公开）：作品卡分页，keyword 按名称过滤 */
@@ -600,7 +647,7 @@ class ShareController {
   @body(z.object({
     shareId: z.string().nonempty(),
     title: z.string().nonempty(),
-    mediaType: z.enum(['movie', 'tv', 'game', 'book']),
+    mediaType: z.enum(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other']),
     originalTitle: z.string().optional().nullable(),
     year: z.number().int().min(1900).max(2999).optional().nullable(),
     posterPath: z.string().optional().nullable(),

@@ -19,7 +19,7 @@ import {
   type MetaSearchResult,
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
-import { filmService } from '@/service/Share/FilmService'
+import { shareItemService } from '@/service/Share/ItemService'
 
 /** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
 export interface MetaSourceSearchOutcome extends MetaSearchResult {
@@ -35,7 +35,8 @@ export interface MetaSearchAllResult {
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
 export interface CustomMetaInput {
   title: string
-  mediaType: 'movie' | 'tv' | 'game' | 'book'
+  /** item 化（.docs/09-22 §9.1）：与 share_item kind 九枚举对齐，支持全类型手工条目 */
+  mediaType: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
   originalTitle?: string | null
   year?: number | null
   posterPath?: string | null
@@ -109,9 +110,10 @@ export default class MetaMatchService {
       `[MetaMatchService] 自动刮削 ${shareId.slice(0, 8)} "${title}" → ${meta.title}(${meta.year}) source=${source} id=${first.externalId}`
     )
     // 重刮 = 推翻旧绑定：先摘旧主绑定边再挂新边（顺序不可反，见 manualBind 注释）
-    await filmService.detachSharePrimaryEdge(shareId)
-    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-    await filmService.attachShareFilms(shareId, meta, [])
+    // item 化双写（customBind 同 manualBind）
+    await shareItemService.syncShareItems(shareId, meta, [])
+    // item 化双写（.docs/09-22 步骤4，D4）：手动绑定镜像修正 share_item 行（tmdbMeta 照写）
+    await shareItemService.syncShareItems(shareId, meta, [])
     return meta
   }
 
@@ -135,12 +137,8 @@ export default class MetaMatchService {
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
-    // 3. 手动重绑 = 推翻旧识别：先摘除旧主绑定边再挂新边（attachShareFilms 只增不减，
-    //    不摘旧边则自动匹配时代的错误影片会永久残留在「包含作品」；detach 按 isPrimary
-    //    全量删除，必须先于 attach，否则会把刚挂的新主绑定边一并删掉）
-    await filmService.detachSharePrimaryEdge(shareId)
-    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-    await filmService.attachShareFilms(shareId, meta, [])
+    // 3. 手动重绑 = 推翻旧识别：item 化后写库目标为 share_item（uk 幂等 upsert 自动收敛，
+    //    无需摘边）；旧 map 边已停写，历史残留数据不再被读路径消费
     // 0922 T5.3：重绑 = 人工推翻旧识别，失效该外部 ID 与旧标题的缓存键，迫使下次自动刮削回源
     void metaCacheService.invalidate(source, metaCacheKeys.id(externalId))
     void metaCacheService.invalidate(source, metaCacheKeys.query(meta.title))
@@ -186,9 +184,6 @@ export default class MetaMatchService {
     if (!affected) throw new BusinessError('分享不存在', 404)
 
     // 与 manualBind 同理：先摘旧主绑定边再挂新边（顺序不可反，见 manualBind 注释）
-    await filmService.detachSharePrimaryEdge(shareId)
-    // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-    await filmService.attachShareFilms(shareId, meta, [])
     // 0922 T5.3：自定义重绑同样失效标题缓存键（custom 无外部平台详情，伪 ID 键无缓存价值）
     void metaCacheService.invalidate('tmdb', metaCacheKeys.query(meta.title))
     detailOnlyLogger.info(

@@ -3,7 +3,7 @@ import { useRouter } from "vue-router";
 import { PosterCard } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatBytes } from "../../../detail/utils";
-import type { WorkCard } from "@/api/share";
+import type { ShareItemCard } from "@/api/share";
 import "./index.scss";
 
 // 作品聚合卡：PosterCard 壳 + 作品信息层（版本数/年份/评分/浏览），
@@ -11,7 +11,7 @@ import "./index.scss";
 export default defineComponent({
   name: "WorkCardItem",
   props: {
-    work: { type: Object as PropType<WorkCard>, required: true },
+    work: { type: Object as PropType<ShareItemCard>, required: true },
   },
   setup(props) {
     const router = useRouter();
@@ -21,7 +21,8 @@ export default defineComponent({
     );
 
     const open = () => {
-      if (props.work.tmdbId) void router.push(`/share/work/${props.work.tmdbId}`);
+      // item 化（.docs/09-22 步骤5）：一律走条目版本页（兜底组=单资源自成一版）
+      if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
       else void router.push(`/share/detail/${props.work.id}`);
     };
 
@@ -48,7 +49,7 @@ export default defineComponent({
                   {props.work.versionCount} 个版本
                 </span>
                 <span class="resource-card__tag resource-card__platform card-info-platform">
-                  {props.work.year ? `${props.work.year} 年` : "作品"}
+                  {props.work.seasonNumber > 0 ? `第 ${props.work.seasonNumber} 季` : props.work.year ? `${props.work.year} 年` : "作品"}
                 </span>
               </div>
               <h3 class="card-info-title">{props.work.title}</h3>
@@ -65,7 +66,7 @@ export default defineComponent({
                 </div>
                 <div class="card-info-footer">
                   <span class="card-info-action">
-                    {props.work.tmdbId ? "查看全部版本" : "查看详情"}
+                    {(props.work.tmdbId || props.work.externalId || props.work.versionCount > 1) ? "查看全部版本" : "查看详情"}
                   </span>
                 </div>
               </div>

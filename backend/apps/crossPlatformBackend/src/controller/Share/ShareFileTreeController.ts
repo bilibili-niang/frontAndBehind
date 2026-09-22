@@ -22,14 +22,14 @@ import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
   ids: z.array(z.string()).min(1).max(50).optional().describe('资源 ID 列表（单条复刷传 1 个，上限 50；优先于 scope）'),
-  scope: z.enum(['stale']).optional().describe('stale=重刷探测时间早于 before 的旧树（仅活链，上限 500）'),
+  scope: z.enum(['stale', 'noTree']).optional().describe('stale=重刷旧树；noTree=为从未建树的活链首次建树（item 化补树，上限 500）'),
   platform: z.string().optional().describe('stale 模式平台过滤（如 BAIDU）'),
   before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）')
 })
 /** refine 产生的 ZodEffects 无法传给 @body（要求 ZodObject），互斥校验在 handler 内手工执行 */
-export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' }): void {
-  if (!input.ids?.length && input.scope !== 'stale') {
-    throw new BusinessError('ids 与 scope=stale 必须传其一')
+export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' | 'noTree' }): void {
+  if (!input.ids?.length && input.scope !== 'stale' && input.scope !== 'noTree') {
+    throw new BusinessError('ids 与 scope（stale|noTree）必须传其一')
   }
 }
 

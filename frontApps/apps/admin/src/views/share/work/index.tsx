@@ -7,7 +7,7 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard } from "@pkg/ui";
-import { getWorkVersions, getSeriesByFilm, type WorkVersions } from "@/api/share";
+import { getWorkVersions, getItemVersions, type ItemVersions, type WorkVersions } from "@/api/share";
 import { LINK_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
@@ -28,22 +28,22 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const router = useRouter();
-    const tmdbId = computed(() => Number(route.params.tmdbId));
+    // item 化（.docs/09-22 步骤5）：路由参数双轨——纯数字 = 旧 tmdbId 深链（兼容旧 works 接口），
+    // 其余 = item 组键（encodeURIComponent 后可能含 %2F 等，route param 已解码）
+    const routeKey = computed(() => String(route.params.key ?? ''));
+    const legacyTmdbId = computed(() => (/^\d+$/.test(routeKey.value) ? Number(routeKey.value) : 0));
     const loading = ref(true);
     const notFound = ref(false);
-    const work = ref<WorkVersions | null>(null);
+    const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | null>(null);
     const { has: isSeen } = useSeenResources();
 
     const loadWork = async () => {
-      if (!Number.isFinite(tmdbId.value) || tmdbId.value <= 0) {
-        loading.value = false;
-        notFound.value = true;
-        return;
-      }
       loading.value = true;
       notFound.value = false;
       try {
-        const res = await getWorkVersions(tmdbId.value);
+        const res = legacyTmdbId.value
+          ? await getWorkVersions(legacyTmdbId.value)
+          : await getItemVersions(routeKey.value);
         if (res?.isSuccess()) {
           work.value = res.getData();
           notFound.value = !work.value?.versions?.length;
@@ -61,21 +61,9 @@ export default defineComponent({
       void loadWork();
     });
 
-    watch(tmdbId, () => {
+    watch(routeKey, () => {
       void loadWork();
     });
-
-    // 三级模型 P2：影片归属系列（「属于作品」入口；未归组 data=null 不展示）
-    const seriesOf = ref<{ seriesId: string; name: string } | null>(null);
-    const loadSeriesOf = async () => {
-      try {
-        const res = await getSeriesByFilm(tmdbId.value);
-        seriesOf.value = res?.isSuccess() ? res.getData() : null;
-      } catch {
-        seriesOf.value = null;
-      }
-    };
-    watch(tmdbId, () => void loadSeriesOf(), { immediate: true });
 
     // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
     // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
@@ -141,7 +129,7 @@ export default defineComponent({
                   {posterUrl.value ? (
                     <img
                       src={posterUrl.value}
-                      alt={`${work.value.tmdbTitle ?? "作品"} 海报`}
+                      alt={`${work.value.title ?? work.value.tmdbTitle ?? "作品"} 海报`}
                       loading="lazy"
                     />
                   ) : (
@@ -151,19 +139,7 @@ export default defineComponent({
                   )}
                 </aside>
                 <div class="share-work__head-info">
-                  <h1 class="share-work__title">{work.value.tmdbTitle ?? "未知作品"}</h1>
-                  {seriesOf.value ? (
-                    <p class="share-work__series-link">
-                      属于作品：
-                      <button
-                        type="button"
-                        class="share-work__series-btn"
-                        onClick={() => void router.push(`/share/series/${seriesOf.value?.seriesId}`)}
-                      >
-                        {seriesOf.value.name}
-                      </button>
-                    </p>
-                  ) : null}
+                  <h1 class="share-work__title">{work.value.title ?? work.value.tmdbTitle ?? "未知作品"}</h1>
                   <p class="share-work__meta-row">
                     {work.value.year ? <span>{work.value.year} 年</span> : null}
                     {work.value.rating != null && (
@@ -188,10 +164,10 @@ export default defineComponent({
                       to={`/share/detail/${v.id}`}
                       seen={isSeen(v.id)}
                     />
-                    {/* 多季合集资源覆盖标识（works 驱动聚合：一个资源可含该作品多季） */}
-                    {formatSeasonCoverage(v.coveredSeasons) && (
+                    {/* 多季合集资源覆盖标识（旧 works 深链兼容；item 化聚合本身即季粒度） */}
+                    {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons) && (
                       <span class="share-work__seasons">
-                        {formatSeasonCoverage(v.coveredSeasons)}
+                        {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons)}
                       </span>
                     )}
                   </div>

@@ -124,7 +124,7 @@ export default defineComponent({
     // ---- 自定义模式：手工填写元数据直接绑定 ----
     const customForm = ref({
       title: props.share.title || '',
-      mediaType: 'movie' as 'movie' | 'tv' | 'game' | 'book',
+      mediaType: 'movie' as 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other',
       originalTitle: '',
       year: null as number | null,
       posterUrl: '',
@@ -307,12 +307,17 @@ export default defineComponent({
               <label class="form-row__label">类型</label>
               <Segmented
                 value={customForm.value.mediaType}
-                onUpdate:value={(val: 'movie' | 'tv' | 'game' | 'book') => (customForm.value.mediaType = val)}
+                onUpdate:value={(val: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other') => (customForm.value.mediaType = val)}
                 options={[
                   { label: '电影', value: 'movie' },
                   { label: '剧集', value: 'tv' },
                   { label: '游戏', value: 'game' },
-                  { label: '书籍', value: 'book' }
+                  { label: '书籍', value: 'book' },
+                  { label: '漫画', value: 'comic' },
+                  { label: '软件', value: 'software' },
+                  { label: '课程', value: 'course' },
+                  { label: '音乐', value: 'music' },
+                  { label: '其他', value: 'other' }
                 ]}
               />
             </div>
