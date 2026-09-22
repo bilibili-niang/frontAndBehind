@@ -339,7 +339,9 @@ class ShareController {
         status: q.status !== undefined ? Number(q.status) : undefined,
         linkStatus: q.linkStatus !== undefined ? Number(q.linkStatus) : undefined,
         sourceType: q.sourceType && q.sourceType !== 'all' ? q.sourceType : undefined,
-        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
+        // 0922 T6.3：AI 识别状态筛选（白名单在 service 层）
+        aiReviewStatus: q.aiReviewStatus || undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e) {
@@ -473,7 +475,7 @@ class ShareController {
           ? await tmdbMetaService.enrichShareNow(id)
           : await metaMatchService.autoEnrichBySource(
               id,
-              source as 'anilist' | 'bangumi' | 'game'
+              source as 'anilist' | 'bangumi' | 'game' | 'googlebooks'
             )
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '刮削完成', data: meta })
     } catch (e) {
@@ -523,12 +525,13 @@ class ShareController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '请提供搜索关键词', data: null })
         return
       }
-      if (type !== 'movie' && type !== 'tv') {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '类型必须为 movie 或 tv', data: null })
+      // 0922 T4.2：放行 multi（全平台并行搜索同款；gameProvider 忽略 type，tmdbProvider 接受 multi）
+      if (type !== 'movie' && type !== 'tv' && type !== 'multi') {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '类型必须为 movie / tv / multi', data: null })
         return
       }
       if (!isMetaSource(source)) {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '来源必须为 tmdb / anilist / bangumi', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '来源必须为 tmdb / anilist / bangumi / game', data: null })
         return
       }
 
@@ -572,9 +575,9 @@ class ShareController {
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
-    source: z.enum(['tmdb', 'anilist', 'bangumi', 'game']).optional(),
+    source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks']).optional(),
     externalId: z.number().int().positive(),
-    mediaType: z.enum(['movie', 'tv', 'game'])
+    mediaType: z.enum(['movie', 'tv', 'game', 'book'])
   }))
   async adminTmdbManualBind(ctx: Context) {
     try {
@@ -590,14 +593,14 @@ class ShareController {
   @routeConfig({
     method: 'post',
     path: '/admin/share/meta-custom-bind',
-    summary: '自定义匹配影视信息（管理端手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过）',
+    summary: '自定义匹配媒体信息（管理端手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
     title: z.string().nonempty(),
-    mediaType: z.enum(['movie', 'tv']),
+    mediaType: z.enum(['movie', 'tv', 'game', 'book']),
     originalTitle: z.string().optional().nullable(),
     year: z.number().int().min(1900).max(2999).optional().nullable(),
     posterPath: z.string().optional().nullable(),

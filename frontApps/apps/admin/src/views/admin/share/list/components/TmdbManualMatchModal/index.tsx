@@ -29,7 +29,7 @@ import './index.scss'
 
 /** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索），标签从 TMDB_SOURCE_LABEL 派生 */
 const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = (
-  ['tmdb', 'anilist', 'bangumi', 'game'] as SearchableMetaSource[]
+  ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks'] as SearchableMetaSource[]
 ).map(value => ({ value, label: TMDB_SOURCE_LABEL[value] ?? value }))
 
 type MatchMode = 'search' | 'custom'
@@ -124,7 +124,7 @@ export default defineComponent({
     // ---- 自定义模式：手工填写元数据直接绑定 ----
     const customForm = ref({
       title: props.share.title || '',
-      mediaType: 'movie' as 'movie' | 'tv',
+      mediaType: 'movie' as 'movie' | 'tv' | 'game' | 'book',
       originalTitle: '',
       year: null as number | null,
       posterUrl: '',
@@ -307,10 +307,12 @@ export default defineComponent({
               <label class="form-row__label">类型</label>
               <Segmented
                 value={customForm.value.mediaType}
-                onUpdate:value={(val: 'movie' | 'tv') => (customForm.value.mediaType = val)}
+                onUpdate:value={(val: 'movie' | 'tv' | 'game' | 'book') => (customForm.value.mediaType = val)}
                 options={[
                   { label: '电影', value: 'movie' },
-                  { label: '剧集', value: 'tv' }
+                  { label: '剧集', value: 'tv' },
+                  { label: '游戏', value: 'game' },
+                  { label: '书籍', value: 'book' }
                 ]}
               />
             </div>

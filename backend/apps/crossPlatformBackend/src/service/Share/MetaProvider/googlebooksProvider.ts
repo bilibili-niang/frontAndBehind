@@ -84,43 +84,47 @@ interface VolumeInfo {
   imageLinks?: { thumbnail?: string; smallThumbnail?: string }
 }
 
-/** 按题名搜索书籍，取首个可读条目；网络/解析失败返回 null（不抛——富化是尽力而为） */
-export async function searchBookMeta(queryTitle: string): Promise<GoogleBookMeta | null> {
-  if (breakerUntil && Date.now() < breakerUntil) return null
+/** 按题名搜索书籍候选（0922 T4.4：手动匹配弹窗要多选，富化只取首个——由 searchBookMeta 兼容） */
+export async function searchBookCandidates(queryTitle: string, max = 5): Promise<GoogleBookMeta[]> {
+  if (breakerUntil && Date.now() < breakerUntil) return []
   const host = await resolveHost()
-  const qs = new URLSearchParams({ q: queryTitle, maxResults: '3', printType: 'books' })
-  // 官方匿名配额按出口 IP 共享（Workers 出口段常年 429），配置了 key 则强制走 key 配额
+  const qs = new URLSearchParams({ q: queryTitle, maxResults: String(Math.max(1, max)), printType: 'books' })
   const apiKey = await resolveApiKey()
   if (apiKey) qs.set('key', apiKey)
   try {
     const signedHeaders = await buildSignedHeaders('GET', host, '/books/v1/volumes', qs)
-    // Referer 固定为反代域：key 加 HTTP referrers 限制（GoogleBooksKeyAPI限制操作清单 §5.3）后，
-    // Google 校验该头；Node fetch 默认不带 Referer，缺了会被 403 API_KEY_HTTP_REFERRER_BLOCKED 全拦截
     const res = await fetch(`${host}/books/v1/volumes?${qs.toString()}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: { ...signedHeaders, Referer: 'https://gbooks.fight4beauty.com/' }
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = (await res.json()) as { items?: Array<{ id: string; volumeInfo?: VolumeInfo }> }
-    const hit = (data.items ?? []).find((it) => it.volumeInfo?.title)
-    if (!hit) return null
-    const v = hit.volumeInfo ?? {}
-    const year = v.publishedDate ? Number(String(v.publishedDate).slice(0, 4)) || null : null
-    return {
-      title: v.title ?? queryTitle,
-      subtitle: v.subtitle ?? null,
-      authors: v.authors ?? [],
-      publisher: v.publisher ?? null,
-      publishedDate: v.publishedDate ?? null,
-      year,
-      posterPath: v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? null,
-      overview: v.description ?? null,
-      categories: v.categories ?? [],
-      volumeId: hit.id
-    }
+    return (data.items ?? [])
+      .filter((it) => it.volumeInfo?.title)
+      .map((hit) => {
+        const v = hit.volumeInfo ?? {}
+        const year = v.publishedDate ? Number(String(v.publishedDate).slice(0, 4)) || null : null
+        return {
+          title: v.title ?? queryTitle,
+          subtitle: v.subtitle ?? null,
+          authors: v.authors ?? [],
+          publisher: v.publisher ?? null,
+          publishedDate: v.publishedDate ?? null,
+          year,
+          posterPath: v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? null,
+          overview: v.description ?? null,
+          categories: v.categories ?? [],
+          volumeId: hit.id
+        }
+      })
   } catch {
-    // 网络失败触发熔断（10 分钟内跳过），返回 null 保持规则判定态
     breakerUntil = Date.now() + BREAKER_COOLDOWN_MS
-    return null
+    return []
   }
+}
+
+/** 按题名搜索书籍，取首个可读条目；网络/解析失败返回 null（不抛——富化是尽力而为） */
+export async function searchBookMeta(queryTitle: string): Promise<GoogleBookMeta | null> {
+  const cands = await searchBookCandidates(queryTitle, 3)
+  return cands[0] ?? null
 }

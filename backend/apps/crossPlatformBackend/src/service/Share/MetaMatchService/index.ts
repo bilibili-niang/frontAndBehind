@@ -10,6 +10,7 @@
  */
 import { BusinessError } from '@behind/utils'
 import { detailOnlyLogger } from '@/config/log4j'
+import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import ShareRepository from '@/repository/ShareRepository'
 import {
@@ -34,7 +35,7 @@ export interface MetaSearchAllResult {
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
 export interface CustomMetaInput {
   title: string
-  mediaType: 'movie' | 'tv' | 'game'
+  mediaType: 'movie' | 'tv' | 'game' | 'book'
   originalTitle?: string | null
   year?: number | null
   posterPath?: string | null
@@ -118,7 +119,7 @@ export default class MetaMatchService {
   async manualBind(
     shareId: string,
     externalId: number,
-    mediaType: 'movie' | 'tv' | 'game',
+    mediaType: 'movie' | 'tv' | 'game' | 'book',
     source: SearchableMetaSource = 'tmdb'
   ): Promise<TmdbMetaColumn> {
     // 1. 查询来源平台详情（输出已带 source 标记）
@@ -140,6 +141,9 @@ export default class MetaMatchService {
     await filmService.detachSharePrimaryEdge(shareId)
     // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
     await filmService.attachShareFilms(shareId, meta, [])
+    // 0922 T5.3：重绑 = 人工推翻旧识别，失效该外部 ID 与旧标题的缓存键，迫使下次自动刮削回源
+    void metaCacheService.invalidate(source, metaCacheKeys.id(externalId))
+    void metaCacheService.invalidate(source, metaCacheKeys.query(meta.title))
     detailOnlyLogger.info(
       `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
     )
@@ -153,7 +157,7 @@ export default class MetaMatchService {
    */
   async customBind(shareId: string, input: CustomMetaInput): Promise<TmdbMetaColumn> {
     const title = input.title.trim()
-    if (!title) throw new BusinessError('请提供影片标题', 400)
+    if (!title) throw new BusinessError('请提供资源标题', 400)
     if (input.posterPath && !/^https?:\/\//i.test(input.posterPath.trim())) {
       throw new BusinessError('海报地址必须为 http(s) 完整 URL', 400)
     }
@@ -185,6 +189,8 @@ export default class MetaMatchService {
     await filmService.detachSharePrimaryEdge(shareId)
     // P5-8.1：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
     await filmService.attachShareFilms(shareId, meta, [])
+    // 0922 T5.3：自定义重绑同样失效标题缓存键（custom 无外部平台详情，伪 ID 键无缓存价值）
+    void metaCacheService.invalidate('tmdb', metaCacheKeys.query(meta.title))
     detailOnlyLogger.info(
       `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
