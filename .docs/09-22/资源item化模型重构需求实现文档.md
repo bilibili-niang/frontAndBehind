@@ -196,7 +196,8 @@ CREATE TABLE share_item (
 ### 步骤 6：旧关联下线与收尾
 - **实施**：map 边停写（attachShareFilms 调用点 4 处收敛为 item upsert）；share_film/share_film_map 代码标记 deprecated 注释；share_series 保留声明写入 schema 注释；全量回归
 - **验证**：C 端四页（home/detail/work/series）+ 管理端三页（share 列表/系列/健康度）全回归；`pnpm adminFront:typecheck` + 后端既有单测全绿；线上部署后抽样验证
-- **验证结果**：✅ 本地完成（2026-09-23）：①map 边停写——4 处 attachShareFilms/detach 调用点移除（批量双引擎/Runner/爬取 hook/手动重绑），旧链 6 函数按回滚开关语义保留（/share/works 过渡接口实测正常 2344 组）；②死代码清理：tmdbMetaCardProjection、findVersionsByTmdbId（零调用）删除，creditsCache 加 2000 条上限；③后端单测 110/110 全绿（清理前后各跑一轮）；④系列入口：作品页入口已删，share_series 数据与路由保留（直链可达）；线上部署与抽样验证待 push 后执行（webhook 自动部署）
+- **验证结果**：✅ 本地完成（2026-09-23）：①map 边停写——4 处 attachShareFilms/detach 调用点移除（批量双引擎/Runner/爬取 hook/手动重绑），旧链 6 函数按回滚开关语义保留（/share/works 过渡接口实测正常 2344 组）；②死代码清理：tmdbMetaCardProjection、findVersionsByTmdbId（零调用）删除，creditsCache 加 2000 条上限；③后端单测 110/110 全绿（清理前后各跑一轮）；④系列入口：作品页入口已删，share_series 数据与路由保留（直链可达）
+⑤**线上验证 ✅（2026-09-23 push 7b555e0c+e1568ead 触发部署后）**：生产 /api/share/items 200（total 2414）、/api/share/items/versions/:groupKey 200（兜底键实测）、/api/share/works 过渡接口 200（回滚通道完好）、detail 返回 shareItems 字段（生产库未回填识别数据时 0 条 + worksFilms 兜底——回退语义实测生效）；Vercel 新前端已发布（bundle 含 /api/share/items 特征串），线上首页 20 卡渲染正常、点卡跳 /share/work/:groupKey 版本页渲染正常
 - **冗杂清理**：THREE_MODEL_READ 注释痕迹（`ShareRepository.ts:300-303`、`ShareService/index.ts:211-213,493`）；弱关键词 guess 半死逻辑（keywordGuess=0.6 恒不建边，`works.ts:267`）随管道改造裁决去留；`creditsCache` 无界 Map 加上限
 
 ## 9. 决策点结论（2026-09-22 用户拍板，0923 复核确认）
