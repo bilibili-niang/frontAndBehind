@@ -14,6 +14,7 @@
 import https from 'node:https'
 import { randomUUID } from 'node:crypto'
 import { detailOnlyLogger } from '@/config/log4j'
+import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
@@ -269,6 +270,13 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     const existing = this.inflight.get(title)
     if (existing) return existing
 
+    // 0922 T5.2：二级持久缓存（进程内 LRU 未命中时查库，重启不丢；只缓存正向结果）
+    const dbHit = await metaCacheService.get('tmdb', metaCacheKeys.query(title))
+    if (dbHit && Number((dbHit as any).tmdbId) > 0) {
+      this.cache.set(title, dbHit as any)
+      return dbHit as any
+    }
+
     const task = (async () => {
       try {
         const [movie, tv] = await Promise.all([
@@ -293,6 +301,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         const detail: TmdbDetail = await this.tmdbGet(`/3/${best.type}/${best.item.id}`, { language: 'zh-CN' })
         const meta = tmdbDetailToMeta(detail, best.type, rawTitle)
         this.cache.set(title, meta)
+        // 0922 T5.2：正向结果落持久缓存（fire-and-forget，不阻塞响应）
+        void metaCacheService.put('tmdb', metaCacheKeys.query(title), 'multi', meta as any)
         if (this.cache.size > 2000) {
           // 简单防膨胀：超限清掉最早一半
           const drop = [...this.cache.keys()].slice(0, 1000)
@@ -431,6 +441,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         else if (fresh?.tmdbMeta) report.enriched++
         else report.failed++
       }
+      // 0922 T5.4：批量富化结尾输出缓存命中汇总
+      metaCacheService.summarize('batchEnrich')
       return report
     } finally {
       lockState.status = 'finished'

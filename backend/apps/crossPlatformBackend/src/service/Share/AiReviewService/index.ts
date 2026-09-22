@@ -26,6 +26,7 @@ import db from '@/config/db'
 import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
 import { enrichWorks } from './enrich'
+import { metaCacheService } from '@/service/Share/MetaCacheService'
 import { codeReviewService } from '../CodeReview'
 import { filmService } from '../FilmService'
 import { mapStatus, TH_CATEGORY } from '../CodeReview/status'
@@ -391,7 +392,7 @@ class AiReviewService {
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
+                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence})`
                 )
               }
             } else {
@@ -423,8 +424,19 @@ class AiReviewService {
                 }
 
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
-                // P5-8.5：LLM 引擎不再调用 enrichWorks（works 字段停写，film/map 由 CodeReview 引擎补）
+                // 0922 T6.2：LLM 引擎恢复 works 产出——与 CodeReviewRunner.run 对称：
+                // franchiseTitle 传给富化（相对部名重搜）→ enrichWorks → attachShareFilms 挂边。
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
+                result.franchiseTitle = share.tmdbMeta?.title ?? null
+                await enrichWorks(result)
+                await filmService.attachShareFilms(
+                  share.id,
+                  share.tmdbMeta ?? null,
+                  (Array.isArray(result.works) ? result.works : []) as any
+                )
+                // P5-8.8 教训：写库前剥除 works/worksCount，否则 aiReviewResult JSON 含这两个字段
+                delete (result as any).works
+                delete (result as any).worksCount
                 const update: Record<string, unknown> = {
                   aiReviewStatus: itemStatus,
                   aiReviewResult: result,
@@ -441,13 +453,6 @@ class AiReviewService {
                 logInfo(
                   `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=0`
                 )
-                // P5-8.4：LLM 引擎审查完成直挂 film/map（双引擎对称 — CodeReview 已在 CodeReviewRunner.run:81 挂）；
-                // P5-8.8：result.works 字段下线（LLM 不再调 enrichWorks），film/map 仅挂主绑定
-                void filmService.attachShareFilms(
-                  share.id,
-                  share.tmdbMeta ?? null,
-                  []
-                ).catch((e: any) => logError(`[AiReview] LLM 引擎直挂 film/map 失败 ${share.id}: ${String(e?.message || e).slice(0, 160)}`))
               }
             }
           }
@@ -537,6 +542,7 @@ class AiReviewService {
         await Promise.all(Array.from({ length: workerCount }, () => worker()))
       }
       logInfo(
+        metaCacheService.summarize('aiReview')
         `[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted} 耗时=${((Date.now() - roundStart) / 1000).toFixed(0)}s 平均=${itemMs.length ? (itemMs.reduce((a, b) => a + b, 0) / itemMs.length / 1000).toFixed(1) : '-'}s/条 并发=${workerCount}`
       )
       await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })
