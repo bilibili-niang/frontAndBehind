@@ -25,7 +25,9 @@ export const routeMeta: RouteMeta = {
   title: '资源健康度',
   order: 4,
   requiresAuth: true,
-  role: 'admin'
+  role: 'admin',
+  // 卡片锁到视口高：异常资源 20 行改为表体内部滚动，不再把整页撑高
+  fillHeight: true
 }
 
 const RATE_CARDS: Array<{ key: keyof HealthMetrics['rates']; label: string }> = [

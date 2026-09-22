@@ -119,6 +119,14 @@
 					box-shadow: none;
 				}
 
+				/* 按需锁高变体（routeMeta.fillHeight）：卡片高度锁到内容区视口，
+				 * 页面根 height:100% 才有确定基准，长数据改为页面内部滚动；
+				 * 保留 surface-card 视觉（区别于 --pure-page 的透明无内边距） */
+				&.view-transition-wrapper--fill {
+					flex: 1;
+					min-height: 0;
+				}
+
 				/* 整页布局下重置卡片视觉，等价于切换到 .ice-surface-card--ghost；
 				 * JSX 中静态挂 ice-surface-card，这里通过 :has 自动降级，避免
 				 * JSX 关心路由元信息 */

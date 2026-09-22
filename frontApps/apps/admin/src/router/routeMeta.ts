@@ -17,6 +17,12 @@ export interface RouteMeta {
   pureInterface?: boolean
   /** 页面独占模式：仅渲染 RouterView，不显示侧边栏与顶部栏 */
   purePage?: boolean
+  /**
+   * 页面填满内容区高度：外层卡片锁到视口高度（不再随内容长高），
+   * 由页面自行管理内部滚动（如 SearchTable 表体限高内滚、筛选/分页常驻）。
+   * 适用于数据列表页；纯展示长页不要开（会截断内容）
+   */
+  fillHeight?: boolean
   /** 可选的路由重定向，留空字符串时默认跳至该目录首个子路由 */
   redirect?: string
   /** 路由所需的角色（用于路由守卫鉴权，如 'admin'）；缺省则登录即可访问 */
