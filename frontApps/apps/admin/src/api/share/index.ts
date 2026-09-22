@@ -36,7 +36,7 @@ export interface TmdbMeta {
   tmdbId: number;
   /** 元数据来源，缺省视为 tmdb（tmdbId 字段语义为外部平台 ID） */
   source?: TmdbMetaSource;
-  mediaType: "movie" | "tv" | "game";
+  mediaType: "movie" | "tv" | "game" | "book";
   title: string;
   originalTitle: string | null;
   releaseDate: string | null;
@@ -78,6 +78,25 @@ export interface ShareItem {
   tags?: Array<{ id: string; name: string; typeId?: string; typeName?: string }>;
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   manualMatch: boolean;
+  /** 0922 T6.3：AI 审查状态（passed/unbound/suspicious/offline_illegal/failed/content_blocked/deleted_invalid/no_tree；null=未审查） */
+  aiReviewStatus?: string | null;
+  /** 0922 T6.3：AI 审查结论 JSON（分类/类型/置信度/rejectedWorks 审计条目） */
+  aiReviewResult?: Record<string, unknown> | null;
+  /** 详情接口附带：该资源的内容清单影片行（share_film_map × share_film，0922 起带 itemPaths） */
+  worksFilms?: Array<{
+    tmdbId: number;
+    mediaType: string;
+    seasonNumber: number;
+    title: string;
+    posterPath: string | null;
+    overview: string | null;
+    year: number | null;
+    voteAverage: number | null;
+    isPrimary: boolean;
+    extraMeta: Record<string, unknown> | null;
+    /** share_film_map.evidence.paths 原样（相对分享根的路径）；主绑定边为 [] */
+    itemPaths: string[];
+  }>;
 }
 
 export interface ShareCategory {
@@ -401,7 +420,7 @@ export const adminPasscodeRecover = (
 // ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi；2026-09-12 全平台并行搜索 + 自定义匹配） ============
 
 /** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用；custom=管理员自定义填写，仅落库不参与搜索） */
-export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "game" | "custom";
+export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "game" | "googlebooks" | "custom";
 
 /** 可搜索来源（custom 不参与搜索，仅自定义绑定接口使用） */
 export type SearchableMetaSource = Exclude<TmdbMetaSource, "custom">;
@@ -483,7 +502,7 @@ export const adminTmdbManualBind = (data: {
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
 export interface TmdbCustomBindInput {
   title: string;
-  mediaType: "movie" | "tv" | "game";
+  mediaType: "movie" | "tv" | "game" | "book";
   originalTitle?: string | null;
   year?: number | null;
   posterPath?: string | null;
@@ -591,6 +610,8 @@ export interface WorkCard {
   posterPath: string | null;
   rating: number | null;
   fileCount: number | null;
+  /** 0922 T2.2：全组版本体积之和（bytes；无树资源为 null）——卡片常显资源大小 */
+  totalSize: number | null;
   versionCount: number;
   /** 全组资源对该作品的季覆盖（多季合集：[1,2,3,4,5]；空=整部/非剧集） */
   coveredSeasons: number[];

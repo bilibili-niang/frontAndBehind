@@ -2,6 +2,7 @@ import { computed, defineComponent, type PropType } from "vue";
 import { useRouter } from "vue-router";
 import { PosterCard } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
+import { formatBytes } from "../../../detail/utils";
 import type { WorkCard } from "@/api/share";
 import "./index.scss";
 
@@ -51,11 +52,15 @@ export default defineComponent({
                 </span>
               </div>
               <h3 class="card-info-title">{props.work.title}</h3>
+              {/* 0922 T2.2：评分与大小常显（hover 不再是唯一获知途径）；年份/版本数已在海报角标 */}
+              <div class="card-info-meta-line">
+                <span>
+                  {props.work.rating ? `${Number(props.work.rating).toFixed(1)} 分` : "暂无评分"}
+                </span>
+                {props.work.totalSize != null && <span>{formatBytes(props.work.totalSize)}</span>}
+              </div>
               <div class="card-info-secondary">
                 <div class="card-info-meta">
-                  <span>
-                    {props.work.rating ? `${Number(props.work.rating).toFixed(1)} 分` : "暂无评分"}
-                  </span>
                   <span>{props.work.viewCount} 次浏览</span>
                 </div>
                 <div class="card-info-footer">

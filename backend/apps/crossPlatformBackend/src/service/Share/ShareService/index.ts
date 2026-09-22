@@ -20,6 +20,20 @@ function numOrNull(v: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+/** 0922 T2.1：组内各版本 fileTree.totalSize 之和（无树/无投影成员计 0；全组无树返回 null） */
+function sumTotalSize(members: Array<Record<string, any>>): number | null {
+  let sum = 0
+  let hit = false
+  for (const m of members ?? []) {
+    const n = Number((m as any)?.totalSizePath)
+    if (Number.isFinite(n) && n > 0) {
+      sum += n
+      hit = true
+    }
+  }
+  return hit ? sum : null
+}
+
 /**
  * FR-1 首页文件树门槛过滤（仅 C 端公开列表）：
  * JSON 路径 `'fileTree.tree' != null` 生成 `json_unquote(json_extract(...)) != 'null'`，
@@ -51,6 +65,8 @@ export default class ShareService {
     status?: number
     linkStatus?: number
     sourceType?: ShareSourceType
+    /** 0922 T6.3：AI 审查状态筛选（管理端） */
+    aiReviewStatus?: string
     sort?: string
     publicScope?: boolean
     /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
@@ -268,7 +284,8 @@ export default class ShareService {
         records: grouped.list.map(({ rep, group, key, versionCount }) =>
           this.pluckWorkCard(rep, versionCount, {
             workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
-            coveredSeasons: [...group.seasons]
+            coveredSeasons: [...group.seasons],
+            totalSize: sumTotalSize(group.members)
           })
         ),
         total,
@@ -306,7 +323,8 @@ export default class ShareService {
       records: page.map(({ key, rep, group, versionCount }) =>
         this.pluckWorkCard(rep, versionCount, {
           workMeta: group.meta ? { ...group.meta, tmdbId: Number(key) || group.meta.tmdbId } : null,
-          coveredSeasons: [...group.seasons]
+          coveredSeasons: [...group.seasons],
+          totalSize: sumTotalSize(group.members)
         })
       ),
       total,
@@ -361,12 +379,12 @@ export default class ShareService {
     list: Array<{ key: string; rep: any; group: { members: any[]; seasons: Set<number>; films: any[]; meta: any }; versionCount: number }>
   } {
     interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; poster: string | null; year: number | null; vote: number | null }
-    interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; films: WorkFilm[] }
+    interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; totalSizePath: number | null; films: WorkFilm[] }
     const byShare = new Map<string, ShareRow>()
     for (const r of rows) {
       let s = byShare.get(r.id)
       if (!s) {
-        s = { id: r.id, title: r.title, platform: r.platform, extractCode: r.extractCode, linkStatus: r.linkStatus, linkCheckedAt: r.linkCheckedAt, viewCount: r.viewCount, createdAt: r.createdAt, fileCountPath: r.fileCountPath, films: [] }
+        s = { id: r.id, title: r.title, platform: r.platform, extractCode: r.extractCode, linkStatus: r.linkStatus, linkCheckedAt: r.linkCheckedAt, viewCount: r.viewCount, createdAt: r.createdAt, fileCountPath: r.fileCountPath, totalSizePath: r.totalSizePath, films: [] }
         byShare.set(r.id, s)
       }
       const tid = Math.floor(Number(r.filmTmdbId))
@@ -440,7 +458,7 @@ export default class ShareService {
   }
 
   /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=全组对该作品的季覆盖） */
-  private pluckWorkCard(r: any, versionCount = 1, opts: { workMeta?: any | null; coveredSeasons?: number[] } = {}) {
+  private pluckWorkCard(r: any, versionCount = 1, opts: { workMeta?: any | null; coveredSeasons?: number[]; totalSize?: number | null } = {}) {
     const meta = opts.workMeta ?? r.tmdbMetaCard ?? null
     return {
       id: r.id,
@@ -456,6 +474,8 @@ export default class ShareService {
       // TMDB 评分存于 voteAverage（历史代码误读 rating 恒 null，2026-09-15 修正）
       rating: numOrNull(meta?.voteAverage),
       fileCount: r.fileCountPath ?? null,
+      /** 0922 T2.1：全组版本体积之和（fileTree.totalSize 投影求和；无树资源为 null） */
+      totalSize: opts.totalSize ?? null,
       versionCount: Number(versionCount || 1),
       /** 全组资源对该作品的季覆盖（多季合集：如 [1,2,3,4,5]；空=整部/非剧集） */
       coveredSeasons: [...(opts.coveredSeasons ?? [])].sort((a, b) => a - b)
@@ -512,6 +532,8 @@ export default class ShareService {
         linkCheckedAt: plain.linkCheckedAt,
         viewCount: Number(plain.viewCount || 0),
         fileCount: plain.fileCountPath ?? null,
+        /** 0922 T2.1：版本卡常显资源大小（fileTree.totalSize 投影） */
+        totalSize: numOrNull(plain.totalSizePath),
         createdAt: plain.createdAt,
         /** 该资源覆盖此作品的季（多季合集：[1,2,3]；空=整部/电影/未识别季） */
         coveredSeasons: (seasonsByShare.get(String(plain.id)) ?? []).sort((a, b) => a - b)
