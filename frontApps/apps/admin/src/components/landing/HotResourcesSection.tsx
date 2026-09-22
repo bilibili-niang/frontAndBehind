@@ -7,7 +7,7 @@ import './HotResourcesSection.scss'
 const HOT_SIZE = 8
 
 /**
- * 落地页热门资源区：调公开列表接口按浏览量取前 N 条，复用 @pkg/ui ResourceCard
+ * 落地页随机资源区：调公开列表接口 sort=random 每次访问随机取 N 条，复用 @pkg/ui ResourceCard
  * 三态：骨架屏（加载）/ 网格（有数据）/ 空态文案（接口空或失败）
  */
 export default defineComponent({
@@ -18,7 +18,7 @@ export default defineComponent({
     const loading = ref(true)
 
     onMounted(async () => {
-      const res = await listShares({ current: 1, size: HOT_SIZE, sort: 'viewCount' })
+      const res = await listShares({ current: 1, size: HOT_SIZE, sort: 'random' })
       if (res?.isSuccess()) {
         list.value = res.getData()?.records ?? []
       }
@@ -29,8 +29,8 @@ export default defineComponent({
       <section class="hot-resources-section" id="resources">
         <div class="hot-resources-section__inner">
           <div class="hot-resources-section__header" data-animate="fade-up">
-            <h2 class="hot-resources-section__title">热门资源</h2>
-            <p class="hot-resources-section__desc">按浏览量精选，链接有效性实时检测</p>
+            <h2 class="hot-resources-section__title">随机资源</h2>
+            <p class="hot-resources-section__desc">每次访问随机换一批，链接有效性实时检测</p>
           </div>
 
           {loading.value ? (

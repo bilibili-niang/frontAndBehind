@@ -98,7 +98,12 @@ export default class ShareService {
       rating: Sequelize.fn('JSON_EXTRACT', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.rating'"))
     }
     const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
-    const order: any[] = [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
+    // 0922 落地页随机推荐：sort=random 走 ORDER BY RAND()（当前量级 3k 行全表排序无压力；
+    // fn 是官方抽象层非裸 SQL。随机排序无方向语义，单元素数组不加 DESC/ASC）
+    const order: any[] =
+      query.sort === 'random'
+        ? [[Sequelize.fn('RAND')]]
+        : [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
     const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
