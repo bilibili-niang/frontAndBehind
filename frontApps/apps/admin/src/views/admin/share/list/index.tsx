@@ -40,7 +40,9 @@ import {
   PLATFORM_TAG_OPTIONS,
   SHARE_STATUS_TAG_OPTIONS,
   LINK_STATUS_TAG_OPTIONS,
-  SOURCE_TYPE_TAG_OPTIONS
+  SOURCE_TYPE_TAG_OPTIONS,
+  AI_REVIEW_STATUS_TAG_OPTIONS,
+  AI_REVIEW_STATUS_TAG_LABEL
 } from '@/constants/share'
 import { SHARE_MODAL_WIDTH } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
@@ -295,7 +297,7 @@ export default defineComponent({
     const handleManualMatch = (record: ShareItem) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '手动匹配影视信息',
+        title: '手动匹配媒体信息',
         width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
         content: () => (
@@ -523,6 +525,16 @@ export default defineComponent({
             flex: 2,
             minWidth: 150,
             config: { options: SOURCE_TYPE_TAG_OPTIONS }
+          },
+          {
+            key: 'aiReviewStatus',
+            label: 'AI 识别',
+            type: 'select',
+            autoSearchOnChange: true,
+            fixed: true,
+            flex: 2,
+            minWidth: 150,
+            config: { options: AI_REVIEW_STATUS_TAG_OPTIONS }
           }
         ]
       },
@@ -543,7 +555,9 @@ export default defineComponent({
         linkStatus: params.linkStatus !== undefined && params.linkStatus !== null && params.linkStatus !== ''
           ? Number(params.linkStatus)
           : undefined,
-        sourceType: params.sourceType || undefined
+        sourceType: params.sourceType || undefined,
+        // 0922 T6.3：AI 识别状态（'' 表示不限；'__none__' 由后端译为 NULL）
+        aiReviewStatus: params.aiReviewStatus || undefined
       }),
       table: () => ({
         rowSelection: makeRowSelection(),
@@ -621,6 +635,29 @@ export default defineComponent({
             customRender: ({ text }: any) => {
               const conf = LINK_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
+            }
+          },
+          {
+            dataIndex: 'aiReviewStatus',
+            title: 'AI 识别',
+            width: 110,
+            customRender: ({ record }: any) => {
+              const status = record.aiReviewStatus as string | null | undefined
+              if (!status) return <Tag size="small">未审查</Tag>
+              const conf = AI_REVIEW_STATUS_TAG_LABEL[status]
+              if (!conf) return <Tag size="small">{status}</Tag>
+              const result = record.aiReviewResult as Record<string, any> | null | undefined
+              // hover 摘要：分类/类型/置信度/误匹配作品数（rejectedWorks 为审查审计条目）
+              const parts: string[] = []
+              if (result?.category) parts.push(`分类 ${result.category}`)
+              if (result?.kind) parts.push(`类型 ${result.kind}`)
+              if (typeof result?.categoryConfidence === 'number') parts.push(`置信度 ${result.categoryConfidence}`)
+              if (Array.isArray(result?.rejectedWorks) && result.rejectedWorks.length) parts.push(`未采纳作品 ${result.rejectedWorks.length}`)
+              return (
+                <Tag color={conf.color} size="small" title={parts.join(' · ')}>
+                  {conf.label}
+                </Tag>
+              )
             }
           },
           {

@@ -21,6 +21,7 @@
 import type { FileTreeNode, TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService, tmdbDetailToMeta } from '@/service/Share/TmdbMetaService'
 import { detailOnlyLogger } from '@/config/log4j'
+import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 
 const ADOPT_THRESHOLD = 0.75
 
@@ -160,6 +161,14 @@ async function searchCandidates(cleaned: string, year: number | null): Promise<C
   const key = `${cleaned}|${year ?? ''}`
   const hit = searchCache.get(key)
   if (hit) return hit
+  // 0922 T5.2：持久缓存（键带年份限定——搜索参数含 year，不同年结果不同）
+  const dbKey = `${metaCacheKeys.query(cleaned)}|y${year ?? ''}`
+  const dbHit = await metaCacheService.get('tmdb', dbKey)
+  if (dbHit && Array.isArray((dbHit as any).candidates)) {
+    const cands = (dbHit as any).candidates as Candidate[]
+    searchCache.set(key, cands)
+    return cands
+  }
   const toCands = (json: any, type: 'movie' | 'tv'): Candidate[] =>
     (json?.results || []).slice(0, 5).map((r: any) => ({
       id: r.id,
@@ -177,6 +186,8 @@ async function searchCandidates(cleaned: string, year: number | null): Promise<C
   const cands = [...toCands(movie, 'movie'), ...toCands(tv, 'tv')]
   if (searchCache.size > 2000) searchCache.clear()
   searchCache.set(key, cands)
+  // 0922 T5.2：搜索结果落持久缓存（空结果也缓存——避免同一 miss 标题反复打 API）
+  if (cleaned) void metaCacheService.put('tmdb', dbKey, 'multi', { candidates: cands } as any)
   return cands
 }
 
@@ -195,9 +206,18 @@ async function fetchDetail(c: { id: number; type: 'movie' | 'tv' }): Promise<any
   const key = `${c.type}:${c.id}`
   const hit = detailCache.get(key)
   if (hit) return hit
+  // 0922 T5.2：持久缓存（movie/tv ID 分属不同命名空间，键必须带 type）
+  const dbKey = `id:${c.type}:${c.id}`
+  const dbHit = await metaCacheService.get('tmdb', dbKey)
+  if (dbHit) {
+    detailCache.set(key, dbHit)
+    return dbHit
+  }
   const detail = await tmdbGet(`/3/${c.type}/${c.id}`, { language: 'zh-CN' })
   if (detailCache.size > 1000) detailCache.clear()
   detailCache.set(key, detail)
+  // 0922 T5.2：详情落持久缓存
+  if (detail) void metaCacheService.put('tmdb', dbKey, c.type, detail)
   return detail
 }
 

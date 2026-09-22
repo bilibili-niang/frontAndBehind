@@ -2,6 +2,12 @@ import { Op } from 'sequelize'
 import { SHARE_SOURCE_TYPE, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import type { ShareSourceType } from '@/config/shareEnums'
 
+/** AI 审查状态白名单（CodeReview 状态机四态 + AiReviewService 流程态） */
+export const AI_REVIEW_STATUS_VALUES = [
+  'passed', 'unbound', 'suspicious', 'offline_illegal',
+  'failed', 'content_blocked', 'deleted_invalid', 'no_tree'
+] as const
+
 export type ShareListQuery = {
   keyword?: string
   categoryId?: string
@@ -9,6 +15,8 @@ export type ShareListQuery = {
   status?: number
   linkStatus?: number
   sourceType?: ShareSourceType
+  /** 0922 T6.3：AI 审查状态筛选（管理端；'__none__' 表示未审查 NULL，其余走白名单） */
+  aiReviewStatus?: string
   /** R5 TMDB 类型筛选（白名单校验通过才生效） */
   genre?: string
   yearFrom?: number
@@ -24,6 +32,11 @@ export function buildShareListWhere(query: ShareListQuery) {
   }
 
   if (query.status !== undefined) where.status = query.status
+  // 0922 T6.3：AI 识别状态（白名单 = CodeReview 状态机 + AiReviewService 流程态的并集）
+  if (query.aiReviewStatus === '__none__') where.aiReviewStatus = { [Op.is]: null }
+  else if (query.aiReviewStatus && (AI_REVIEW_STATUS_VALUES as readonly string[]).includes(query.aiReviewStatus)) {
+    where.aiReviewStatus = query.aiReviewStatus
+  }
   if (query.categoryId) where.categoryId = query.categoryId
   if (query.platform) where.platform = query.platform
   if (query.linkStatus !== undefined) where.linkStatus = query.linkStatus

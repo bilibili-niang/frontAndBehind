@@ -14,6 +14,7 @@ import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider
 import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
 import { parseCnNumber } from '@/service/Share/CodeReview/works'
+import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -173,7 +174,13 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
       if (normalizeMediaType(w.kind) === 'game') {
         let hit: { externalId: number; title: string; originalTitle: string | null; releaseDate: string | null; year: number | null; posterPath: string | null; overview: string; voteAverage: number | null; genres: string[] } | null = null
         try {
-          const r = await gameProvider.search(queryTitle, 'game' as any, 1)
+          // 0922 T5.2：RAWG 搜索持久缓存（同标题重复刮削直接读库）
+          const dbKey = metaCacheKeys.query(queryTitle)
+          const dbHit = await metaCacheService.get('game', dbKey)
+          const r: any = dbHit && Array.isArray((dbHit as any).results)
+            ? (dbHit as any)
+            : await gameProvider.search(queryTitle, 'game' as any, 1)
+          if (!dbHit) void metaCacheService.put('game', dbKey, 'game', { results: r?.results ?? [] } as any)
           const first = r.results?.[0] ?? null
           // 首选命中相似度守卫：RAWG 对泛化/引流标题可能错配（0920 dry-run 误配教训），dice 或包含关系过线才认
           if (first) {
