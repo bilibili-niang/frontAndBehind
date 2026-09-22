@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
+import ShareLoadMore from '../components/LoadMore'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -41,6 +42,13 @@ export default defineComponent({
         current: 1,
         size: 30
       })
+    }
+
+    // 0922 T3.2：加载更多（追加模式，筛选条件保持不变）
+    const hasMore = computed(() => store.list.length < store.total)
+    const handleLoadMore = async () => {
+      if (!currentCategory.value) return
+      await store.appendList({ categoryId: currentCategory.value.id })
     }
 
     onMounted(async () => {
@@ -78,15 +86,23 @@ export default defineComponent({
             <Spin spinning={store.loading}>
               {store.list.length === 0
                 ? <Empty description="该分类暂无资源" />
-                : <div class="share-category__grid">
-                    {store.list.map(item => (
-                      <ResourceCard
-                        key={item.id}
-                        item={item}
-                        to={`/share/detail/${item.id}`}
-                      />
-                    ))}
-                  </div>}
+                : <>
+                    <div class="share-category__count">共 {store.total} 条资源</div>
+                    <div class="share-category__grid">
+                      {store.list.map(item => (
+                        <ResourceCard
+                          key={item.id}
+                          item={item}
+                          to={`/share/detail/${item.id}`}
+                        />
+                      ))}
+                    </div>
+                    <ShareLoadMore
+                      loading={store.loading}
+                      hasMore={hasMore.value}
+                      onMore={handleLoadMore}
+                    />
+                  </>}
             </Spin>
           </>
         )}

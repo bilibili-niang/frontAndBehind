@@ -12,6 +12,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
 import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
+import ShareLoadMore from '../components/LoadMore'
 import { useSeenResources } from '@/composables/useSeenResources'
 import { suggestShares, type ShareSuggestItem } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -66,6 +67,13 @@ export default defineComponent({
         current: 1,
         size: 50
       })
+    }
+
+    // 0922 T3.2：加载更多（追加模式，关键词不变）
+    const hasMore = computed(() => store.list.length < store.total)
+    const handleLoadMore = async () => {
+      if (!keyword.value.trim()) return
+      await store.appendList({ keyword: keyword.value.trim() })
     }
 
     onMounted(() => { if (hasSearched.value) loadData() })
@@ -128,16 +136,24 @@ export default defineComponent({
           <Spin spinning={store.loading}>
             {store.list.length === 0
               ? <Empty description={`未找到"${keyword.value}"相关资源`} />
-              : <div class="share-search__grid">
-                  {store.list.map(item => (
-                    <ResourceCard
-                      key={item.id}
-                      item={item}
-                      to={`/share/detail/${item.id}`}
-                      seen={isSeen(item.id)}
-                    />
-                  ))}
-                </div>}
+              : <>
+                  <div class="share-search__count">共 {store.total} 条资源</div>
+                  <div class="share-search__grid">
+                    {store.list.map(item => (
+                      <ResourceCard
+                        key={item.id}
+                        item={item}
+                        to={`/share/detail/${item.id}`}
+                        seen={isSeen(item.id)}
+                      />
+                    ))}
+                  </div>
+                  <ShareLoadMore
+                    loading={store.loading}
+                    hasMore={hasMore.value}
+                    onMore={handleLoadMore}
+                  />
+                </>}
           </Spin>
         )}
       </div>

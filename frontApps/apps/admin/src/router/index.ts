@@ -107,6 +107,20 @@ router.addRoute('root', {
   }
 })
 
+// 注册 Share 分类页动态路由（0922 T3.2：auto.ts 只按目录生成 /share/category 静态路径，
+// :slug 动态段必须在此手工注册——此前漏注册导致 /share/category/<slug> 直接 404）
+router.addRoute('root', {
+  path: 'share/category/:slug',
+  name: 'ShareCategory',
+  component: () => import('@/views/share/category/index.tsx'),
+  meta: {
+    title: '分类',
+    requiresAuth: false,
+    hideInMenu: true,
+    purePage: true
+  }
+})
+
 // 注册 Share 公开路由（不鉴权；ENG-203）
 sharePublicRoutes.forEach((route) => {
   router.addRoute(route as any)
