@@ -676,6 +676,69 @@ export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
     showSuccess: false,
   });
 
+// ==================== item 化读路径（.docs/09-22 资源item化模型重构 步骤5）====================
+
+/** item 化卡片（share_item 按 外部ID+季 分组；无 item 资源自成一组兜底） */
+export interface ShareItemCard {
+  id: string;
+  /** 组键：e:<source>:<externalId>:<season> / t:<title>:<kind>:<season> / id-<shareId>（兜底） */
+  groupKey: string;
+  title: string;
+  kind: string;
+  seasonNumber: number;
+  externalSource: string | null;
+  externalId: string | null;
+  platform: string;
+  hasExtractCode: boolean;
+  linkStatus: number;
+  viewCount: number;
+  createdAt: string;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  fileCount: number | null;
+  totalSize: number | null;
+  versionCount: number;
+}
+
+/** R3-item 条目聚合列表（公开，读 share_item） */
+export const listItems = (params: WorkListParams): ResponseBody<PaginationData<ShareItemCard>> =>
+  reqResolve(
+    request.get("/api/share/items", {
+      params: {
+        ...params,
+        tagIds: params.tagIds?.join(","),
+      },
+    })
+  ).reqToast({
+    showSuccess: false,
+  });
+
+/** item 组版本行（与 WorkVersion 同构；coveredSeasons 为兼容 ResourceCard 的空数组） */
+export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
+  coveredSeasons?: number[];
+}
+
+export interface ItemVersions {
+  groupKey: string;
+  title: string | null;
+  kind: string;
+  seasonNumber: number;
+  externalSource: string | null;
+  externalId: string | null;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  overview: string | null;
+  versions: ItemVersion[];
+}
+
+/** R3-item 同一条目的全部资源版本（活链优先） */
+export const getItemVersions = (groupKey: string): ResponseBody<ItemVersions> =>
+  reqResolve(request.get(`/api/share/items/versions/${encodeURIComponent(groupKey)}`)).reqToast({
+    showSuccess: false,
+  });
+
 // ==================== 三级模型系列管理接口（P3 admin）====================
 
 export const adminListSeries = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {

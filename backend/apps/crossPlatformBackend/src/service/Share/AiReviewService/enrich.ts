@@ -119,6 +119,8 @@ async function fetchCreditsAndTags(mediaType: string, tmdbId: number): Promise<{
     /* 保持空 */
   }
   creditsCache.set(tmdbId, out)
+  // 无界 Map 防御：超过 2000 条清空（长跑批进程内存保护；命中价值随进程生命周期递减）
+  if (creditsCache.size > 2000) creditsCache.clear()
   return out
 }
 

@@ -10,6 +10,8 @@ import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
+import ShareItem from '@/schema/share/ShareItem'
+import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
@@ -88,16 +90,6 @@ export default class ShareRepository extends BaseRepository<Share> {
   // 单请求可达数百 MB（3000+ 行 × 重 JSON，实测 listWorks 98s+ 超时）。
   // 作品归属判定只需要「tmdbId/季号数字数组 + 卡片元数据子集」——统一在本仓储层
   // 用 JSON 路径投影瘦身，Service 层不摸查询细节。
-
-  /** 卡片用 tmdbMeta 子集投影（剥 overview/genres/backdrop 等展示无关重量字段） */
-  private tmdbMetaCardProjection(): [any, string] {
-    return [
-      Sequelize.literal(
-        `JSON_OBJECT('tmdbId', CAST(tmdbMeta->>'$.tmdbId' AS SIGNED), 'title', tmdbMeta->>'$.title', 'originalTitle', tmdbMeta->>'$.originalTitle', 'mediaType', tmdbMeta->>'$.mediaType', 'year', CAST(tmdbMeta->>'$.year' AS SIGNED), 'posterPath', tmdbMeta->>'$.posterPath', 'voteAverage', tmdbMeta->>'$.voteAverage')`
-      ),
-      'tmdbMetaCard'
-    ]
-  }
 
   /**
    * 作品聚合行（三级模型口径，5.6 读迁移）：schema 查询两段式——
@@ -349,6 +341,55 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
+   * noTree 文件树批刷目标：活链 + 从未建树（item 化补树用，口径同健康度 liveNoTree 缺口）。
+   * JSON NULL 双条件缺一不可：SQL NULL 行对 JSON 路径 'null' 比较不命中（.temp/sequelize-json-path-demo 坑①）
+   */
+  findNoTreeRows(platform?: string, limit = 500) {
+    return this.model.findAll({
+      where: {
+        linkStatus: LINK_STATUS.VALID,
+        ...(platform ? { platform: platform.toUpperCase() } : {}),
+        [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
+      },
+      order: [['createdAt', 'ASC']],
+      limit
+    } as any)
+  }
+
+  /**
+   * item 分组总数（item 化读路径，.docs/09-22 步骤5）：公开口径资源的 share_item 按分组键去重计数。
+   * 两段式与 countWorkGroups 同构（资源 id 批查 → item 键集）；无 item 的资源退回资源 id 键
+   * （与旧 map 缺席语义一致——未识别资源以自身为一组出现在首页，避免覆盖面坍缩）
+   */
+  async countItemGroups(filters: { platform?: string; ids?: string[] }): Promise<number> {
+    const shares = await this.model.findAll({
+      where: this.buildPublicScopeWhere({
+        ...(filters.platform ? { platform: filters.platform } : {}),
+        ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
+      }),
+      attributes: ['id']
+    } as any)
+    if (!shares.length) return 0
+    const shareIds = shares.map((s) => s.get({ plain: true }).id as string)
+    const items = await ShareItem.findAll({
+      where: { shareId: { [Op.in]: shareIds }, status: 0 },
+      attributes: ['shareId', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId']
+    })
+    const keys = new Set<string>()
+    const itemShares = new Set<string>()
+    for (const it of items) {
+      const p = it.get({ plain: true }) as any
+      itemShares.add(p.shareId as string)
+      keys.add(itemGroupKey(p))
+    }
+    // 无 item 的资源各占一组（退回资源 id 键）
+    for (const id of shareIds) {
+      if (!itemShares.has(id)) keys.add('id-' + id)
+    }
+    return keys.size
+  }
+
+  /**
    * 健康度缺口 where（collectHealthStats 计数与 findAbnormalPage 下钻共用，口径冻结一致）。
    * 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null——JSON 路径 is null 会生成 `IS 'null'`
    * 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）；
@@ -385,13 +426,6 @@ export default class ShareRepository extends BaseRepository<Share> {
     })
   }
 
-  /** R3 作品版本行：同一 tmdbId 的全部在线资源（Sequelize JSON 路径查询） */
-  findVersionsByTmdbId(tmdbId: number) {
-    return this.model.findAll({
-      where: this.buildPublicScopeWhere({ tmdbMeta: { tmdbId } }),
-      order: [['viewCount', 'DESC'], ['id', 'ASC']]
-    })
-  }
 
   /** R1 换源候选：失效 + 有 tmdbId（脏标题/冷却在 Service 过滤） */
   findResupplyCandidates(limit = 200) {

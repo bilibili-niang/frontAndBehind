@@ -133,7 +133,7 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     scheduleType: 'interval',
     intervalValue: 6,
     intervalUnit: 'hour',
-    config: { engine: 'code', batchLimit: 20 },
+    config: { engine: 'code', limit: 20 },
     enabled: false
   }
 ]

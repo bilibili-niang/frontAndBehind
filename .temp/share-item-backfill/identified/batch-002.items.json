@@ -1,0 +1,954 @@
+{
+ "batchId": "batch-002",
+ "identifiedBy": "zcode-agent",
+ "identifiedAt": "2026-09-23T01:40:00+08:00",
+ "items": [
+  {
+   "shareId": "4bf657ec23df421a8faab255e4bee0d9",
+   "title": "迈克尔·杰克逊：裁决",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.5,
+   "paths": [
+    "迈克尔·杰克逊/1080p.中英字幕.7z"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "玩具总动员.1-4.国台粤英多音轨.特效字幕.4k/[玩具总动员].Toy.Story.1995.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员2",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "玩具总动员.1-4.国台粤英多音轨.特效字幕.4k/[玩具总动员2].Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员3",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "玩具总动员.1-4.国台粤英多音轨.特效字幕.4k/[玩具总动员3].Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员4",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "玩具总动员.1-4.国台粤英多音轨.特效字幕.4k/[玩具总动员4].Toy.Story.4.2019.BluRay.2160p.x265.10bit.HDR.3Audio.mUHD-FRDS"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员之惊魂夜",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.85,
+   "paths": [
+    "玩具总动员之惊魂夜.Toy.Story.of.Terror.2013.BluRay.1080p.x265.10bit.3Audio.MNHD-FRDS"
+   ]
+  },
+  {
+   "shareId": "7e3aa3ad09cc44f4bfc46aa3f6e72e06",
+   "title": "玩具总动员：遗忘的时光",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.85,
+   "paths": [
+    "玩具总动员：遗忘的时光.Toy Story That Time Forgot.2014.Blu-ray.1080p.h264.8Bit.3Aidio.特效字幕.2.70G.mkv"
+   ]
+  },
+  {
+   "shareId": "e7ddeeb385d04cdeb8aace3d00a5aa49",
+   "title": "寻找艾米丽",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "寻找艾米丽（2026）/Finding.Emily.2026.1080p.中英字幕.mp4"
+   ]
+  },
+  {
+   "shareId": "b678da02193e43dabc5dd7fb7279a439",
+   "title": "拨云见日",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.6,
+   "paths": [
+    "拨云见日/01.mp4",
+    "拨云见日/02.mp4"
+   ]
+  },
+  {
+   "shareId": "13816938024a447ebb2b81c31f93ba09",
+   "title": "99.9大电影",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.4,
+   "paths": [
+    "99.9大电影/【人人電影网：www.rrdyw.net】.mp4"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "陷落绯色",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/01.陷落绯色（80集）刘萧旭＆方思畅"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "蛊惑之以爱为蛊",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/02.蛊惑之以爱为蛊（61集）吴添豪＆岳雨婷"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "坠入他的热恋陷阱",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/03.坠入他的热恋陷阱（82集）陆子栩＆王惠子"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "怎敌她动人",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/04.怎敌她动人（75集）张集骏＆侯呈玥"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "风曦揽君归",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/05.风曦揽君归（70集）常喆宽＆觅七（张迎香）"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "她的猎物先动心",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/06.她的猎物先动心（69集）李木扬＆方思畅"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "被赶出侯府假世子靠科举逆袭权臣",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/07.被赶出侯府假世子靠科举逆袭权臣（79集）权裴伦＆江炘"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "情深已迟暮",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/08.情深已迟暮（50集）张磊＆苏祈安"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "穿成绝嗣帝王唯一幼崽，被团宠了",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/09.穿成绝嗣帝王唯一幼崽，被团宠了（80集）明川"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "铭知山有匪",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/10.铭知山有匪（82集）刘润铭＆苏杉衫"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "穿成公主她玩转朝堂做女帝",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/11.穿成公主她玩转朝堂做女帝（67集）金玄雨＆董玥妤"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "掌中明月",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/12.掌中明月（60集）韦若辰＆卢鹿鹿"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "异界杂货铺_她的星河奇遇",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/13.异界杂货铺_她的星河奇遇（92集）张涵＆苏杉衫"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "昭昭引蛊",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/14.昭昭引蛊（42集）岳雨航＆苏文文"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "重生八零厂长妻子将我开除",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/15.重生八零厂长妻子将我开除（50集）彭剑雄&孙同珏"
+   ]
+  },
+  {
+   "shareId": "5e476cdda9794313a503859dc50237eb",
+   "title": "为爱忍受终生孤寂",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.5,
+   "paths": [
+    "9月12日更新/16.为爱忍受终生孤寂（60集）李子锋&张玉娇"
+   ]
+  },
+  {
+   "shareId": "2a6536ef6a614771ab4e205493031f33",
+   "title": "小学资料汇总",
+   "kind": "course",
+   "seasonNumber": 0,
+   "confidence": 0.75,
+   "paths": [
+    "小学资料汇总"
+   ]
+  },
+  {
+   "shareId": "40983fcfda844707b3a7577a11d2d0ef",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "绝命毒师 全1-5季/绝命毒师 第1季 4K"
+   ]
+  },
+  {
+   "shareId": "40983fcfda844707b3a7577a11d2d0ef",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "绝命毒师 全1-5季/绝命毒师 第2季 4K"
+   ]
+  },
+  {
+   "shareId": "40983fcfda844707b3a7577a11d2d0ef",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "绝命毒师 全1-5季/绝命毒师 第3季 4K"
+   ]
+  },
+  {
+   "shareId": "40983fcfda844707b3a7577a11d2d0ef",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "绝命毒师 全1-5季/绝命毒师 第4季 4K"
+   ]
+  },
+  {
+   "shareId": "78ecace27d8f42c08696838bb0072143",
+   "title": "绝命毒师：续命之徒",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "J-绝命毒师电影版【1080P】/绝命毒师：续命之徒].mp4"
+   ]
+  },
+  {
+   "shareId": "b7638877db0647308ca6a4adfcec297e",
+   "title": "绝命毒师：续命之徒",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "J-绝命毒师电影版【1080P】/绝命毒师：续命之徒].mp4"
+   ]
+  },
+  {
+   "shareId": "fabbaa4d1b1c4d37b46a8e15f3d14b1d",
+   "title": "绝命毒师：续命之徒",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "J-绝命毒师电影版【1080P】/绝命毒师：续命之徒].mp4"
+   ]
+  },
+  {
+   "shareId": "a59fe51278e04174a7583ded0167dc0b",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "绝-M-D师全套/S01"
+   ]
+  },
+  {
+   "shareId": "a59fe51278e04174a7583ded0167dc0b",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "绝-M-D师全套/S02"
+   ]
+  },
+  {
+   "shareId": "a59fe51278e04174a7583ded0167dc0b",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "绝-M-D师全套/S03"
+   ]
+  },
+  {
+   "shareId": "a59fe51278e04174a7583ded0167dc0b",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "绝-M-D师全套/S04"
+   ]
+  },
+  {
+   "shareId": "a59fe51278e04174a7583ded0167dc0b",
+   "title": "绝命毒师",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "绝-M-D师全套/S05"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/1"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/2"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/3"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/4"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/5"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 6,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/6"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 7,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/7"
+   ]
+  },
+  {
+   "shareId": "3caa899f708e4f058e3233874388846c",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 8,
+   "confidence": 0.95,
+   "paths": [
+    "权力的游戏/8"
+   ]
+  },
+  {
+   "shareId": "4cf0ebd2b20a4fae9f06b44e076208ca",
+   "title": "龙之家族",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E01以子偿子-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E02“残酷的”雷妮拉1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E03火磨坊1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E04红龙与金龙1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E05摄政王1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E06平民1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季熟肉/普普通通1080p，可以直接在网盘看，投屏也可以/龙王家族S02E07血色播种1080p-衣柜字幕组.mp4",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House of the Dragon S02E03 1080p MAX WEB-DL DDP5 1 x264-NTb.mkv",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House of the Dragon S02E05 1080p MAX WEB-DL DDP5 1 Atmos H 264-FLUX.mkv",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House of the Dragon S02E06 1080p MAX WEB-DL DDP5 1 Atmos H 264-FLUX.mkv",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House of the Dragon S02E07 1080p AMZN WEB-DL DDP5 1 H 264-NTb.mkv",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House.of.the.Dragon.S02E01.1080p.MAX.WEB-DL.DDP5.1.x264-NTb.mkv",
+    "龙之家族第二季/龙王家族第二季衣柜/第二季正片生肉/House.of.the.Dragon.S02E02.1080p.MAX.WEB-DL.DDP5.1.x264-NTb.mkv"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S01（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S02（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S03（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S04（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S05（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 6,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S06（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 7,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S07（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5c3ab24f9754488facf5342debcaa31a",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 8,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/S08（Blu-ray.x265.10bit.AC3￡cXcY）.zip"
+   ]
+  },
+  {
+   "shareId": "5e8e6eb055364a85816294f42b16adc0",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏1-8季 国粤英音轨 特效字幕/第一季(1)"
+   ]
+  },
+  {
+   "shareId": "5e8e6eb055364a85816294f42b16adc0",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏1-8季 国粤英音轨 特效字幕/第二季(1)"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第一季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第二季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第三季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第四季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第五季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 6,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第六季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 7,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第七季.zip"
+   ]
+  },
+  {
+   "shareId": "72e4910f8bf54a939a11c133126dec5b",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 8,
+   "confidence": 0.9,
+   "paths": [
+    "Q_权力的游戏1-8季4K（国粤英3音轨中英双字）/第八季.zip"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S01"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S02"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S03"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S04"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S05"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 6,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S06"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 7,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S07"
+   ]
+  },
+  {
+   "shareId": "a9bda72443e741e3bc96c56be6cd25cb",
+   "title": "权力的游戏",
+   "kind": "tv",
+   "seasonNumber": 8,
+   "confidence": 0.9,
+   "paths": [
+    "权力的游戏/权力的游戏 1-8 季(无删减版)(内嵌特效中英双字by云中漫步)/S08"
+   ]
+  },
+  {
+   "shareId": "244930b9d6d54b168d127b054c28ef41",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "怪奇物语S1-S4/第一季"
+   ]
+  },
+  {
+   "shareId": "244930b9d6d54b168d127b054c28ef41",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "怪奇物语S1-S4/第二季"
+   ]
+  },
+  {
+   "shareId": "244930b9d6d54b168d127b054c28ef41",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "怪奇物语S1-S4/第三季"
+   ]
+  },
+  {
+   "shareId": "244930b9d6d54b168d127b054c28ef41",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "怪奇物语S1-S4/第四季"
+   ]
+  },
+  {
+   "shareId": "86addf5d193c44bdace9b6581d4870ba",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.85,
+   "paths": [
+    "怪奇物语/[怪QW语 S01]"
+   ]
+  },
+  {
+   "shareId": "86addf5d193c44bdace9b6581d4870ba",
+   "title": "怪奇物语",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.85,
+   "paths": [
+    "怪奇物语/[怪QW语 S02]"
+   ]
+  },
+  {
+   "shareId": "7dc05fbd85df4ce78aa79966fd980ba4",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.85,
+   "paths": [
+    "黑袍纠察dui.-第五ji/03.mp4",
+    "黑袍纠察dui.-第五ji/06.mp4",
+    "黑袍纠察dui.-第五ji/07.mp4",
+    "黑袍纠察dui.-第五ji/S05E01.mp4",
+    "黑袍纠察dui.-第五ji/S05E02.mp4",
+    "黑袍纠察dui.-第五ji/S05E04.mp4",
+    "黑袍纠察dui.-第五ji/S05E05.mp4",
+    "黑袍纠察dui.-第五ji/S05E08.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10P.H.265.mkv"
+   ]
+  },
+  {
+   "shareId": "c9d19219680a4c02b463066a5d93b284",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队/The.Boys.S01E01.mp4",
+    "黑袍纠察队/The.Boys.S01E02.mp4",
+    "黑袍纠察队/The.Boys.S01E03.mp4",
+    "黑袍纠察队/The.Boys.S01E04.mp4",
+    "黑袍纠察队/The.Boys.S01E05.mp4",
+    "黑袍纠察队/The.Boys.S01E06.mp4",
+    "黑袍纠察队/The.Boys.S01E07.mp4",
+    "黑袍纠察队/The.Boys.S01E08.mp4"
+   ]
+  },
+  {
+   "shareId": "e865df817a1245838966a616da7464c0",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队1～5季/第一季/S01.zip"
+   ]
+  },
+  {
+   "shareId": "e865df817a1245838966a616da7464c0",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队1～5季/第二季/S02.zip"
+   ]
+  },
+  {
+   "shareId": "e865df817a1245838966a616da7464c0",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队1～5季/第三季/S03.zip"
+   ]
+  },
+  {
+   "shareId": "e865df817a1245838966a616da7464c0",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队1～5季/第四季/S04.zip"
+   ]
+  },
+  {
+   "shareId": "e865df817a1245838966a616da7464c0",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍纠察队1～5季/第五季/S05.zip"
+   ]
+  },
+  {
+   "shareId": "490f7a630c4f431d83c40ae81ad43dfd",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍全5季/第一季/S01.zip"
+   ]
+  },
+  {
+   "shareId": "490f7a630c4f431d83c40ae81ad43dfd",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍全5季/第二季/S02.zip"
+   ]
+  },
+  {
+   "shareId": "490f7a630c4f431d83c40ae81ad43dfd",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍全5季/第三季/S03.zip"
+   ]
+  },
+  {
+   "shareId": "490f7a630c4f431d83c40ae81ad43dfd",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍全5季/第四季/S04.zip"
+   ]
+  },
+  {
+   "shareId": "490f7a630c4f431d83c40ae81ad43dfd",
+   "title": "黑袍纠察队",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "黑袍全5季/第五季/S05.zip"
+   ]
+  }
+ ]
+}

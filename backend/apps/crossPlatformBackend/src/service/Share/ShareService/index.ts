@@ -7,6 +7,8 @@
  */
 
 import ShareRepository from '@/repository/ShareRepository'
+import { shareItemService } from '@/service/Share/ItemService'
+import { itemGroupKey, parseItemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
@@ -546,6 +548,253 @@ export default class ShareService {
     }
   }
 
+  // ========== item 化读路径（.docs/09-22 资源item化模型重构 步骤5） ==========
+  //
+  // 数据源 = share_item（item 多对一 → share），分组键见 shared/itemGroupKey。
+  // 与 listWorksViaMap 的本质差异：聚合粒度从 tmdbId 降到 item 行（剧集按季出卡，D1），
+  // 元数据直读 item 行（不再「季 0 优先」挑卡）。无 item 的公开资源退回资源自身一组。
+
+  /** 组内代表资源比较器（与 workRepComparator 同口径）：活链 > 高浏览 > 稳定 id */
+  private itemRepComparator(a: any, b: any) {
+    const aValid = Number(a.linkStatus) === 1 ? 1 : 0
+    const bValid = Number(b.linkStatus) === 1 ? 1 : 0
+    if (aValid !== bValid) return bValid - aValid
+    if (Number(a.viewCount) !== Number(b.viewCount)) return Number(b.viewCount) - Number(a.viewCount)
+    return String(a.id) < String(b.id) ? -1 : 1
+  }
+
+  /** 组代表 item：有海报/评分的行优先（卡面质量），其次任意一条 */
+  private pickGroupMeta(items: any[]): any {
+    const scored = items.map((it) => {
+      const plain = it.get ? it.get({ plain: true }) : it
+      let score = 0
+      if (plain.posterPath) score += 4
+      if (plain.externalId) score += 2
+      if (plain.matchStatus === 'matched' || plain.matchStatus === 'verified') score += 1
+      if (plain.overview) score += 1
+      return { plain, score }
+    })
+    scored.sort((a, b) => b.score - a.score)
+    return scored[0]?.plain ?? null
+  }
+
+  /**
+   * 资源行 × item 行 → 按组键聚合 → 卡片列表。
+   * filters 供全量路径做组级筛选（genre=组内任一 item 的 genres 命中；year=组元数据年份；kw=标题/原名/资源标题）
+   */
+  private buildItemGroups(
+    shareRows: Array<Record<string, any>>,
+    items: any[],
+    filters: { genre?: string; yearFrom?: number; yearTo?: number; kw?: string } = {}
+  ) {
+    const shareById = new Map(shareRows.map((r) => [String(r.id), r]))
+    const groups = new Map<string, { items: any[]; shares: Array<Record<string, any>> }>()
+    for (const it of items) {
+      const plain = (it.get ? it.get({ plain: true }) : it) as any
+      const shareId = String(plain.shareId)
+      const share = shareById.get(shareId)
+      if (!share) continue
+      const key = itemGroupKey(plain)
+      const g = groups.get(key) ?? { items: [], shares: [] }
+      g.items.push(plain)
+      g.shares.push(share)
+      groups.set(key, g)
+    }
+    // 兜底组：无 item 的公开资源以自身为一组（与 countItemGroups 的回退口径一致，避免覆盖面坍缩）；
+    // 卡面取 share.tmdbMeta（主绑定，爬虫去重指纹兼展示富化）
+    const sharesWithItems = new Set(items.map((it) => String((it.get ? it.get({ plain: true }) : it).shareId)))
+    const fallbackGroups = new Map<string, { items: any[]; shares: Array<Record<string, any>> }>()
+    for (const r of shareRows) {
+      if (!sharesWithItems.has(String(r.id))) {
+        const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
+        fallbackGroups.set('id-' + String(r.id), {
+          items: meta ? [{ title: meta.title, kind: meta.mediaType || 'other', seasonNumber: 0, externalSource: Number(meta.tmdbId) > 0 ? 'tmdb' : 'none', externalId: Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : '', year: meta.year ?? null, posterPath: meta.posterPath ?? null, voteAverage: meta.voteAverage ?? null, overview: meta.overview ?? null, genres: Array.isArray(meta.genres) ? meta.genres : [], matchStatus: 'matched' }] : [],
+          shares: [r]
+        })
+      }
+    }
+    const mergedGroups = new Map([...groups, ...fallbackGroups])
+    const list: Array<{ key: string; rep: any; meta: any; card: Record<string, any> }> = []
+    for (const [key, g] of mergedGroups) {
+      const meta = this.pickGroupMeta(g.items)
+      const rep = [...g.shares].sort((a, b) => this.itemRepComparator(a, b))[0]
+      const genreHit = !filters.genre || g.items.some((it) => Array.isArray(it.genres) && it.genres.includes(filters.genre!))
+      const year = Number(meta?.year)
+      const yearHit =
+        (!Number.isFinite(filters.yearFrom) || filters.yearFrom! <= 1900 || (Number.isFinite(year) && year >= filters.yearFrom!)) &&
+        (!Number.isFinite(filters.yearTo) || filters.yearTo! <= 1900 || (Number.isFinite(year) && year <= filters.yearTo!))
+      const kwHit =
+        !filters.kw ||
+        g.items.some((it) =>
+          String(it.title || '').toLowerCase().includes(filters.kw!) ||
+          String(it.originalTitle || '').toLowerCase().includes(filters.kw!)
+        ) ||
+        g.shares.some((m) => String(m.title || '').toLowerCase().includes(filters.kw!))
+      if (!genreHit || !yearHit || !kwHit) continue
+      const totalSize = g.shares.reduce((sum, m) => sum + (Number(m.totalSizePath) || 0), 0)
+      list.push({
+        key,
+        rep,
+        meta,
+        card: {
+          id: String(rep.id),
+          groupKey: key,
+          title: meta?.title || rep.title,
+          kind: meta?.kind ?? 'other',
+          seasonNumber: Number(meta?.seasonNumber) > 0 ? Number(meta.seasonNumber) : 0,
+          externalSource: meta?.externalSource && meta.externalSource !== 'none' ? meta.externalSource : null,
+          externalId: meta?.externalId || null,
+          platform: rep.platform,
+          hasExtractCode: !!rep.extractCode,
+          linkStatus: Number(rep.linkStatus),
+          viewCount: Number(rep.viewCount || 0),
+          createdAt: rep.createdAt,
+          year: meta?.year ?? null,
+          posterPath: meta?.posterPath ?? null,
+          rating: numOrNull(meta?.voteAverage),
+          fileCount: rep.fileCountPath ?? null,
+          totalSize: totalSize > 0 ? totalSize : null,
+          versionCount: g.shares.length
+        }
+      })
+    }
+    return { list }
+  }
+
+  /**
+   * R3-item 首页聚合列表（公开，读 share_item）。快/全量双路径与 listWorksViaMap 同构：
+   * 快路径 share 分页主查询 + 当页 item 分组 + 轻量计数；genre/year/kw/rating 走全量（组级语义）。
+   */
+  async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+    const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
+    if (empty) return empty
+    const order: 'hot' | 'createdAt' | 'rating' =
+      query.sort === 'createdAt' ? 'createdAt' : query.sort === 'rating' ? 'rating' : 'hot'
+    const kw = query.keyword?.trim().toLowerCase() || undefined
+    const yearFrom = Math.floor(Number(query.yearFrom))
+    const yearTo = Math.floor(Number(query.yearTo))
+    const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
+    const needsFull = Boolean(genre || hasYear || kw) || order === 'rating'
+
+    if (!needsFull) {
+      const [shareRows, total] = await Promise.all([
+        this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order, size, (current - 1) * size),
+        this.shareRepo.countItemGroups({ platform: query.platform, ids: taggedIds })
+      ])
+      const items = await shareItemService.listItemsByShareIds(shareRows.map((r) => String(r.id)))
+      const { list } = this.buildItemGroups(shareRows, items)
+      return {
+        records: list.map(({ card }) => card),
+        total,
+        current,
+        size,
+        pages: Math.ceil(total / size)
+      }
+    }
+
+    const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order === 'rating' ? 'hot' : order)
+    const items = await shareItemService.listItemsByShareIds(shareRows.map((r) => String(r.id)))
+    const { list } = this.buildItemGroups(shareRows, items, { genre, yearFrom, yearTo, kw })
+    list.sort((a, b) => {
+      if (order === 'rating') {
+        const av = a.meta?.voteAverage ?? -1
+        const bv = b.meta?.voteAverage ?? -1
+        return bv - av || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+      }
+      if (order === 'createdAt') {
+        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+      }
+      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
+    })
+    const total = list.length
+    return {
+      records: list.slice((current - 1) * size, (current - 1) * size + size).map(({ card }) => card),
+      total,
+      current,
+      size,
+      pages: Math.ceil(total / size)
+    }
+  }
+
+  /**
+   * R3-item 组版本列表（公开）：同组 item 的成员资源（一级直连 item.shareId，不再经 map 边）。
+   * 头元数据取组内最优 item 行；版本卡字段与旧 workVersions 对齐（ResourceCard 直接复用）。
+   */
+  async itemVersions(groupKey: string) {
+    // 兜底组（无 item 资源）：单资源自成一版
+    if (groupKey.startsWith('id-')) {
+      const shareId = groupKey.slice(3)
+      const rows = await this.shareRepo.findWorkShareRows({ ids: [shareId] }, 'hot')
+      if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
+      const r = rows[0]
+      const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
+      return {
+        groupKey,
+        title: meta?.title || r.title,
+        kind: meta?.mediaType || 'other',
+        seasonNumber: 0,
+        externalSource: Number(meta?.tmdbId) > 0 ? 'tmdb' : null,
+        externalId: Number(meta?.tmdbId) > 0 ? String(meta.tmdbId) : null,
+        year: meta?.year ?? null,
+        posterPath: meta?.posterPath ?? null,
+        rating: numOrNull(meta?.voteAverage),
+        overview: meta?.overview || null,
+        versions: rows.map((plain) => ({
+          id: String(plain.id),
+          title: plain.title,
+          platform: plain.platform,
+          posterPath: meta?.posterPath ?? null,
+          hasExtractCode: !!plain.extractCode,
+          linkStatus: Number(plain.linkStatus),
+          linkCheckedAt: plain.linkCheckedAt,
+          viewCount: Number(plain.viewCount || 0),
+          fileCount: plain.fileCountPath ?? null,
+          totalSize: numOrNull(plain.totalSizePath),
+          createdAt: plain.createdAt
+        }))
+      }
+    }
+    const parsed = parseItemGroupKey(groupKey)
+    if (!(parsed.source && parsed.externalId) && !(parsed.title && parsed.kind)) {
+      throw new BusinessError('groupKey 非法', 400)
+    }
+    const publicRows = await this.shareRepo.findPublicScopeRows({}, [['viewCount', 'DESC'], ['id', 'ASC']], 5000)
+    const candidates = await shareItemService.listItemsByShareIds(publicRows.map((r: any) => String(r.id)))
+    const members = candidates.filter((it: any) => itemGroupKey(it.get ? it.get({ plain: true }) : it) === groupKey)
+    if (!members.length) throw new BusinessError('作品不存在或暂无资源', 404)
+
+    const meta = this.pickGroupMeta(members)
+    const shareIds = [...new Set(members.map((it: any) => String((it.get ? it.get({ plain: true }) : it).shareId)))]
+    const rows = await this.shareRepo.findWorkShareRows({ ids: shareIds }, 'hot')
+    rows.sort((a, b) => this.itemRepComparator(a, b))
+
+    return {
+      groupKey,
+      title: meta?.title ?? parsed.title ?? null,
+      kind: meta?.kind ?? parsed.kind ?? 'other',
+      seasonNumber: Number(meta?.seasonNumber) > 0 ? Number(meta.seasonNumber) : 0,
+      externalSource: meta?.externalSource && meta.externalSource !== 'none' ? meta.externalSource : null,
+      externalId: meta?.externalId || null,
+      year: meta?.year ?? null,
+      posterPath: meta?.posterPath ?? null,
+      rating: numOrNull(meta?.voteAverage),
+      overview: meta?.overview || null,
+      versions: rows.map((plain) => ({
+        id: String(plain.id),
+        title: plain.title,
+        platform: plain.platform,
+        posterPath: meta?.posterPath ?? null,
+        hasExtractCode: !!plain.extractCode,
+        linkStatus: Number(plain.linkStatus),
+        linkCheckedAt: plain.linkCheckedAt,
+        viewCount: Number(plain.viewCount || 0),
+        fileCount: plain.fileCountPath ?? null,
+        totalSize: numOrNull(plain.totalSizePath),
+        createdAt: plain.createdAt
+      }))
+    }
+  }
+
   /** R7 榜单（公开）：hot=全量热度；weekly=近 7 天上新按热度。ORM 实时查询（量级数百行） */
   async rank(type: 'hot' | 'weekly' = 'hot', limit = 20) {
     const rows = await this.shareRepo.findPublicScopeRows(
@@ -598,6 +847,9 @@ export default class ShareService {
     // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
     // 此前 C 端接口不带该字段导致区块永不渲染
     plain.worksFilms = await this.shareRepo.findShareWorks(id)
+    // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
+    // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线
+    plain.shareItems = (await shareItemService.listShareItems(id)).map((it: any) => it.get({ plain: true }))
     return plain
   }
 

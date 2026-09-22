@@ -1,0 +1,193 @@
+/**
+ * item 化存量回填 · 落库脚本（.docs/09-22/资源item化模型重构需求实现文档.md 步骤 3）
+ *
+ * 输入：identified/batch-XXX.items.json（ZCode agent 识别产物）：
+ *   { batchId, items: [{ shareId, title, kind, seasonNumber, confidence,
+ *                        paths: string[],
+ *                        match?: { source, externalId, verified: boolean, note? } }] }
+ *
+ * 处理（每条 item）：
+ *   1. 证据回验：paths 逐条与该资源树的真实路径集合精确匹配（大小写不敏感），无效路径剔除并计数
+ *   2. 元数据获取优先级：
+ *      a. match.verified=true（agent 比对存量 share_film 刮削信息后判定匹配）→ 直接复用 film 行元数据，
+ *         matchStatus='verified'（需求2：已有刮削信息经 AI 校验后复用）
+ *      b. match 提供了 source/externalId → 直接写入（agent 已核对），matchStatus='matched'
+ *      c. 无 match → 按 kind 刮削：movie/tv 走 TmdbMetaService.enrichByTitle（带缓存），
+ *         game 走 RAWG，book/comic 走 Google Books；命中 matchStatus='matched'（dice≥0.3 或包含关系），
+ *         未命中 'notFound'；software/course/music/other 不刮削，保持 'pending'
+ *   3. uk(shareId,title,kind,seasonNumber) 幂等 upsert
+ *
+ * 用法（backend/apps/crossPlatformBackend 目录下）：
+ *   ../../node_modules/.bin/tsx ../../../.temp/share-item-backfill/apply-items.mts --batch batch-001        # 正式
+ *   ../../node_modules/.bin/tsx ../../../.temp/share-item-backfill/apply-items.mts --batch batch-001 --dry  # 只验不写
+ */
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const requireFromApp = createRequire(path.resolve(process.cwd(), 'package.json'))
+const dotenv = requireFromApp('dotenv') as typeof import('dotenv')
+dotenv.config({ path: '.env.development' })
+
+const { default: db } = await import('../../backend/apps/crossPlatformBackend/src/config/db.js')
+const { Op } = requireFromApp('sequelize')
+const { tmdbMetaService } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/TmdbMetaService/index.js')
+const { getMetaProvider } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/MetaProvider/index.js')
+
+const args = process.argv.slice(2)
+const DRY = args.includes('--dry')
+const argOf = (flag: string) => { const i = args.indexOf(flag); return i >= 0 && args[i + 1] ? args[i + 1] : undefined }
+const BATCH = argOf('--batch')
+if (!BATCH) { console.error('--batch batch-XXX 必填'); process.exit(1) }
+
+/** bigram dice 相似度（与 enrich/titleMatcher 口径一致的轻量版） */
+function dice(a: string, b: string): number {
+  const norm = (s: string) => s.toLowerCase().replace(/[\s·．.，,：:～~\-—_(（[【]|\d{3,4}p|4k|1080|720|hd|蓝光|无删减|国语|中字|双语/g, '')
+  const sa = norm(a), sb = norm(b)
+  if (!sa || !sb) return 0
+  if (sa.includes(sb) || sb.includes(sa)) return 0.9
+  const grams = (s: string) => { const g = new Map<string, number>(); for (let i = 0; i < s.length - 1; i++) { const t = s.slice(i, i + 2); g.set(t, (g.get(t) || 0) + 1) } return g }
+  const ga = grams(sa), gb = grams(sb)
+  let hit = 0
+  for (const [g, n] of ga) hit += Math.min(n, gb.get(g) || 0)
+  return (2 * hit) / ([...ga.values()].reduce((x, y) => x + y, 0) + [...gb.values()].reduce((x, y) => x + y, 0)) || 0
+}
+
+/** 把树文本行还原为路径集合（行 = 缩进 + 全路径） */
+function pathSetOfTreeText(treeText: string): Set<string> {
+  const set = new Set<string>()
+  for (const line of (treeText || '').split('\n')) {
+    const p = line.replace(/^\s+/, '')
+    if (p && !p.startsWith('...')) set.add(p.toLowerCase())
+  }
+  return set
+}
+
+/** 按 kind 刮削（返回写入字段或 null=未命中） */
+async function scrape(kind: string, title: string): Promise<Record<string, any> | null> {
+  if (kind === 'movie' || kind === 'tv') {
+    const meta = await tmdbMetaService.enrichByTitle(title)
+    if (meta && !meta.notFound && meta.tmdbId > 0) {
+      return { externalSource: 'tmdb', externalId: String(meta.tmdbId), matchStatus: 'matched', matchConfidence: 0.8,
+        originalTitle: meta.originalTitle, year: meta.year, releaseDate: meta.releaseDate, posterPath: meta.posterPath,
+        overview: meta.overview || null, voteAverage: meta.voteAverage, genres: meta.genres || null }
+    }
+    return null
+  }
+  const source = kind === 'game' ? 'game' : (kind === 'book' || kind === 'comic') ? 'googlebooks' : null
+  if (!source) return null
+  const res = await getMetaProvider(source).search(title, 'multi', 1)
+  const hit = (res.results || []).find((r: any) => dice(r.title, title) >= 0.3 || dice(r.originalTitle || '', title) >= 0.3)
+    || (res.results || [])[0]
+  if (hit) {
+    return { externalSource: source === 'game' ? 'rawg' : 'googlebooks', externalId: String(hit.externalId),
+      matchStatus: 'matched', matchConfidence: 0.75, originalTitle: hit.originalTitle, year: hit.year,
+      releaseDate: hit.releaseDate, posterPath: hit.posterPath, overview: hit.overview || null,
+      voteAverage: hit.voteAverage, genres: hit.genres || null }
+  }
+  return null
+}
+
+/** 存量 film 元数据复用（match.verified=true 时） */
+async function filmMetaOf(shareId: string, title: string): Promise<Record<string, any> | null> {
+  const ShareFilmMap = (db as any).models.ShareFilmMap
+  const ShareFilm = (db as any).models.ShareFilm
+  const edges = await ShareFilmMap.findAll({ where: { shareId }, attributes: ['filmId'], raw: true })
+  if (!edges.length) return null
+  const films = await ShareFilm.findAll({ where: { id: edges.map((e: any) => e.filmId), tmdbId: { [Op.gt]: 0 } }, raw: true })
+  let best: any = null
+  let bestScore = 0
+  for (const f of films) {
+    const score = dice(f.title, title) >= 0.85 || dice(f.originalTitle || '', title) >= 0.85 ? 1 : dice(f.title, title)
+    if (score >= 0.85 && score > bestScore) { best = f; bestScore = score }
+  }
+  if (!best) return null
+  return { externalSource: 'tmdb', externalId: String(best.tmdbId), matchStatus: 'verified', matchConfidence: 0.9,
+    originalTitle: best.originalTitle, year: best.year, releaseDate: best.releaseDate, posterPath: best.posterPath,
+    overview: best.overview, voteAverage: best.voteAverage, genres: best.genres, extraMeta: best.extraMeta }
+}
+
+async function main() {
+  const ShareItem = (db as any).models.ShareItem
+  const src = path.resolve(__dirname, 'identified', `${BATCH}.items.json`)
+  const payload = JSON.parse(fs.readFileSync(src, 'utf-8'))
+  const items: any[] = payload.items || []
+  console.log(`批次 ${BATCH}：识别产物 ${items.length} 条${DRY ? '（dry 只验不写）' : ''}`)
+
+  // 批次源文件（batches/batch-XXX.json）提供每条资源的 treeText/totalSize——路径回验以此为准
+  const batchSrc = path.resolve(__dirname, 'batches', `${payload.batchId}.json`)
+  const batchData = JSON.parse(fs.readFileSync(batchSrc, 'utf-8'))
+  const resById = new Map<string, any>((batchData.resources || []).map((r: any) => [r.id, r]))
+  const pathCache = new Map<string, Set<string>>()
+  /** 特殊空格归一（网盘文件名常见 NBSP/U+3000 等，识别输出用普通空格） */
+  const normWs = (s: string) => s.replace(/[\u00a0\u2002-\u200a\u202f\u3000]/g, ' ')
+  const pathsOf = (shareId: string): Set<string> => {
+    if (!pathCache.has(shareId)) {
+      const res = resById.get(shareId)
+      const set = new Set<string>()
+      for (const line of String(res?.treeText || '').split('\n')) {
+        const raw = line.replace(/^\s+$/, '')
+        if (!raw.trim() || raw.trim().startsWith('...')) continue
+        // 目录行带尾部斜杠（两种形态都收）；缩进按 2 空格步进逐档剥离生成候选——
+        // 文件名自身可能以空格开头（如「 One Battle...」），无法从行首区分缩进与名字空格
+        const body = raw.replace(/\/$/, '')
+        for (let k = 0; k <= 20; k++) {
+          const prefix = '  '.repeat(k)
+          if (!body.startsWith(prefix)) break
+          set.add(normWs(body.slice(prefix.length)).toLowerCase())
+        }
+      }
+      pathCache.set(shareId, set)
+    }
+    return pathCache.get(shareId)!
+  }
+
+  const stats = { written: 0, verified: 0, matched: 0, notFound: 0, pending: 0, droppedPaths: 0, skipped: 0 }
+
+  for (const it of items) {
+    if (!it.shareId || !it.title || !it.kind) { stats.skipped++; continue }
+    const validPaths = (it.paths || []).filter((p: string) => pathsOf(it.shareId).has(normWs(String(p)).toLowerCase()))
+    for (const p of it.paths || []) {
+      if (!pathsOf(it.shareId).has(String(p).toLowerCase())) console.log(`  [剔除无效路径] share=${it.shareId.slice(0, 8)} path=${p}`)
+    }
+    stats.droppedPaths += (it.paths || []).length - validPaths.length
+    const sizeHint = String(resById.get(it.shareId)?.totalSize ?? '') || undefined
+
+    const base: Record<string, any> = {
+      shareId: it.shareId, title: String(it.title).slice(0, 200), kind: it.kind,
+      seasonNumber: Number(it.seasonNumber) || 0,
+      evidence: { paths: validPaths, ...(sizeHint ? { sizeHint } : {}) },
+      contentConfidence: Number(it.confidence) || 0.8
+    }
+
+    // 元数据优先级：agent 校验复用存量 film > agent 已核对的外部 ID > 按 kind 刮削 > 不刮削类型保持 pending
+    let meta: Record<string, any> | null = null
+    if (it.match?.verified) meta = await filmMetaOf(it.shareId, it.title)
+    if (!meta && it.match?.source && it.match?.externalId) {
+      meta = { externalSource: it.match.source, externalId: String(it.match.externalId), matchStatus: 'matched', matchConfidence: 0.85 }
+    }
+    if (!meta) meta = await scrape(it.kind, it.title)
+    if (meta) Object.assign(base, meta)
+    else {
+      const scrapable = ['movie', 'tv', 'game', 'book', 'comic'].includes(it.kind)
+      base.externalSource = base.externalSource || 'none'
+      base.externalId = base.externalId || ''
+      base.matchStatus = scrapable ? 'notFound' : 'pending'
+    }
+    stats[base.matchStatus === 'verified' ? 'verified' : base.matchStatus === 'matched' ? 'matched' : base.matchStatus === 'notFound' ? 'notFound' : 'pending']++
+
+    const [existing, created] = await ShareItem.findOrCreate({
+      where: { shareId: base.shareId, title: base.title, kind: base.kind, seasonNumber: base.seasonNumber },
+      defaults: base
+    })
+    if (!created && !DRY) await existing.update(base)
+    stats.written++
+  }
+
+  console.log(`结果：写/验 ${stats.written}（verified=${stats.verified} matched=${stats.matched} notFound=${stats.notFound} pending=${stats.pending}）剔除无效路径 ${stats.droppedPaths} 跳过 ${stats.skipped}`)
+  await (db as any).close()
+}
+
+main().catch((e) => { console.error('ERR', e); process.exit(1) })
