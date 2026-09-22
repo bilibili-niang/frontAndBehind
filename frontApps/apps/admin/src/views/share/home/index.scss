@@ -205,12 +205,11 @@
   padding: var(--ice-spacing-xl) 0;
 }
 
-// ========== 分页（@pkg/ui Pagination 组件，此处只做布局壳） ==========
-.share-home__pagination {
-  display: flex;
-  justify-content: center;
-  padding: 32px 0 48px;
-  margin-top: var(--ice-spacing-xl);
+// ========== 总数行（0922 T3.1；加载更多按钮用共用组件 ../components/LoadMore） ==========
+.share-home__count {
+  padding: var(--ice-spacing-xs) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm, 14px);
 }
 
 @media (prefers-reduced-motion: reduce) {

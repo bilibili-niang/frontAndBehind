@@ -14,12 +14,13 @@ import {
   ref,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
-import { Button, Empty, Pagination, Spin, Select, Input } from "@pkg/ui";
+import { Button, Empty, Spin, Select, Input } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
 import { getShareTagTypes, listSharePlatforms, listWorks, type ShareTagItem, type WorkCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
+import ShareLoadMore from "../components/LoadMore";
 import "./index.scss";
 
 // 从作品页返回时恢复列表上下文（页码/全部筛选/滚动位置）。
@@ -172,7 +173,7 @@ export default defineComponent({
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
-    const loadWorks = async (page = 1, restoreScrollTop?: number) => {
+    const loadWorks = async (page = 1, restoreScrollTop?: number, append = false) => {
       worksLoading.value = true;
       try {
         const res = await listWorks({
@@ -189,7 +190,7 @@ export default defineComponent({
         });
         if (res?.isSuccess()) {
           const data = res.getData();
-          works.value = data.records;
+          works.value = append ? [...works.value, ...data.records] : data.records;
           worksTotal.value = data.total;
           worksPage.value = data.current;
         }
@@ -197,6 +198,8 @@ export default defineComponent({
         worksLoading.value = false;
         worksLoaded.value = true;
       }
+      // 加载更多：保持滚动位置，直接返回
+      if (append) return;
       if (restoreScrollTop === undefined) {
         scrollToTop();
         return;
@@ -261,12 +264,19 @@ export default defineComponent({
         await loadWorks(1);
         return;
       }
-      // 作品页返回：恢复快照筛选、页码与滚动位置
+      // 作品页返回：恢复快照筛选；追加模式下按快照页码顺序补拉后续页再恢复滚动
+      // （上限 5 页防 mount 风暴；数据收缩/超出总页数时提前停，退化为第一页）
       const snapshot = readListSnapshot();
       if (snapshot) {
         applySnapshotFilters(snapshot);
         clearListSnapshot();
-        await loadWorks(snapshot.page, snapshot.scrollTop);
+        await loadWorks(1);
+        for (let p = 2; p <= Math.min(snapshot.page, 5); p += 1) {
+          if (works.value.length >= worksTotal.value) break;
+          await loadWorks(p, undefined, true);
+        }
+        await nextTick();
+        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
         return;
       }
       await loadWorks(1);
@@ -299,10 +309,12 @@ export default defineComponent({
       await loadWorks(1);
     };
 
-    // 分页统一走 @pkg/ui 的 Pagination（fork ant-design-vue 封装），作品聚合 simple 模式
-    const handleWorksPageChange = (page: number) => {
-      if (worksLoading.value || page === worksPage.value) return;
-      void loadWorks(page);
+    // 0922 T3.1：「加载更多」替代 simple 分页器（‹ 1／100 › 无总数无页码，埋首屏外 2400px+）；
+    // append 模式：追加 records、不滚顶、不进快照恢复分支
+    const hasMoreWorks = computed(() => works.value.length < worksTotal.value);
+    const handleLoadMore = async () => {
+      if (worksLoading.value || !hasMoreWorks.value) return;
+      await loadWorks(worksPage.value + 1, undefined, true);
     };
 
     // 首查加载骨架：与卡片网格同 3:4 比例的呼吸占位块
@@ -395,21 +407,19 @@ export default defineComponent({
             <Empty description="暂无作品" />
           ) : (
             <>
+              {worksTotal.value > 0 && (
+                <div class="share-home__count">共 {worksTotal.value} 部作品</div>
+              )}
               <div class="share-home__grid">
                 {works.value.map((work) => (
                   <WorkCardItem key={work.id} work={work} />
                 ))}
               </div>
-              {worksTotal.value > 20 && (
-                <Pagination
-                  class="share-home__pagination"
-                  simple
-                  current={worksPage.value}
-                  pageSize={20}
-                  total={worksTotal.value}
-                  onChange={handleWorksPageChange}
-                />
-              )}
+              <ShareLoadMore
+                loading={worksLoading.value}
+                hasMore={hasMoreWorks.value}
+                onMore={handleLoadMore}
+              />
             </>
           )}
         </Spin>
