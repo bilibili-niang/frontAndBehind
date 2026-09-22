@@ -8,6 +8,18 @@ import type { OmittedTableProps } from '.'
 
 export type ITableSort = { key: string; order?: 'desc' | 'asc' }
 
+/** 元素纵向 padding + border 占用（clientHeight 含 padding 不含 border，需补齐） */
+const verticalBoxExtra = (el: HTMLElement | null | undefined) => {
+  if (!el) return 0
+  const cs = getComputedStyle(el)
+  return (
+    (Number.parseFloat(cs.paddingTop) || 0) +
+    (Number.parseFloat(cs.paddingBottom) || 0) +
+    (Number.parseFloat(cs.borderTopWidth) || 0) +
+    (Number.parseFloat(cs.borderBottomWidth) || 0)
+  )
+}
+
 export default defineComponent({
   name: '',
   props: {
@@ -47,12 +59,41 @@ export default defineComponent({
       // 滚动只发生在 antd 表体内部（scroll.y），避免多层嵌套滚动条
       const host = containerRef.value?.parentElement
       const height = host?.clientHeight ?? containerRef.value!.offsetHeight
-      const header = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-header`) as HTMLElement
-      const summary = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-summary`) as HTMLElement
+      const header = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-header`) as HTMLElement | null
+      const summary = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-summary`) as HTMLElement | null
+      const tableWrap = containerRef.value?.querySelector(`.${PREFIX_CLS}-table-wrapper`) as HTMLElement | null
       widthRef.value = width
+
+      // 先判定宿主高度是否被表格自身撑着（页面没给 SearchTable 分配确定高度，
+      // 如 cron/series 页）：临时把表格高度归零同帧内探一次，宿主跟着缩即无界链路。
+      // 无界链路上任何基于宿主的限高都会自反馈——旧公式扣项写死 24（真实 chrome ~87），
+      // 每轮 ResizeObserver 把限高抬高 7.5px，进页面时表格被逐级撑到自然高度以上。
+      let hostDependsOnTable = false
+      if (host && tableWrap && height > 120) {
+        const prevHeight = tableWrap.style.height
+        tableWrap.style.height = '0px'
+        const collapsedHeight = host.clientHeight
+        tableWrap.style.height = prevHeight
+        hostDependsOnTable = collapsedHeight < height - 1
+      }
+
+      if (hostDependsOnTable) {
+        // 无界链路：不限高，表格按自然高度完整渲染，滚动交回页面（同旧行为稳态，无撑高动画）
+        stickyEnabled.value = false
+        return
+      }
+
       // 有实际可用空间即启用表体内滚；页面级滚动吸附（sticky）另行判断容器是否存在
       stickyEnabled.value = height > 120
-      heightRef.value = height - (header?.offsetHeight ?? 0) - (summary?.offsetHeight ?? 0) - 24
+      // 扣项必须按实测 chrome 算，不能写固定值：宿主里包着表格自身，
+      // 少扣的每一像素都会经 ResizeObserver 正反馈抬高一轮限高。
+      // chrome = antd 固定表头 + 底部汇总 + 外层/内层 st-table-inner 的 padding 与 border
+      const chrome =
+        (header?.offsetHeight ?? 0) +
+        (summary?.offsetHeight ?? 0) +
+        verticalBoxExtra(host) +
+        verticalBoxExtra(containerRef.value?.firstElementChild as HTMLElement | null)
+      heightRef.value = Math.max(height - chrome, 0)
     }
 
     const tableDefaultSortKeys = ['sort', 'createTime', 'updateTime']

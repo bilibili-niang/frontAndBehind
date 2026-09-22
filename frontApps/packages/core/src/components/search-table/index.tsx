@@ -879,7 +879,10 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
   
   const _Table = () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { customRequest: _unused, ...restConfig } = config
+    // className 只应作用于外层 st-wrapper：若随 restConfig 扩散进 SearchTable，
+    // 会以 DOM property 形式落到根 div 上并覆盖其 st-container 类，
+    // 导致该层失去 display:flex/flex:1/min-height:100%，表格限高链断在这环
+    const { customRequest: _unused, className: _className, ...restConfig } = config
     return (
       <div class={['st-wrapper', config.className]}
            key={tableKey} ref={tableRef}>

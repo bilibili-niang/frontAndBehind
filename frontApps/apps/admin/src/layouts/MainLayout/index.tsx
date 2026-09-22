@@ -81,7 +81,8 @@ export default defineComponent({
                         key={route?.fullPath}
                         class={[
                           'view-transition-wrapper',
-                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card'
+                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
+                          route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
                         ]}
                       >
                         {route?.meta?.keepAlive ? (
@@ -176,7 +177,14 @@ export default defineComponent({
                               外层包一个稳定的 div + :key=route.fullPath,
                               既能消除 [Vue warn] non-element root node,又不影响过渡动画
                             */}
-                            <div key={route?.fullPath} class="view-transition-wrapper ice-surface-card">
+                            <div
+                              key={route?.fullPath}
+                              class={[
+                                'view-transition-wrapper',
+                                'ice-surface-card',
+                                route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
+                              ]}
+                            >
                               {route?.meta?.keepAlive ? (
                                 <KeepAlive>{h(Component)}</KeepAlive>
                               ) : (

@@ -69,6 +69,8 @@ const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
       pureInterface: !!meta.pureInterface,
       // 页面独占模式：仅渲染 RouterView，不显示侧边栏与顶部栏
       purePage: !!meta.purePage,
+      // 页面填满内容区高度：外层卡片锁到视口高，页面自行管理内部滚动
+      fillHeight: !!meta.fillHeight,
       // 仅用于运行时判断（不参与菜单显示），保留 hideInProd 信息
       hideInProd: !!meta.hideInProd,
       // 路由所需角色：缺省视为登录即可访问，路由守卫按需拦截
