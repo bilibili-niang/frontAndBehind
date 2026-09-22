@@ -1,5 +1,6 @@
 // 作品聚合卡私有样式：结构与 hover 视觉来自 resource-card 全局 class（card-wrap/card/card-info...），
-// 这里只补作品语义——accent 走主色（驱动年份 tag 配色）
+// 这里只补作品语义——accent 走主色（驱动年份 tag 配色）。
+// 评分/大小常显行（card-info-meta-line）样式由 resource-card 共享 scss 提供（0922 T2.2）
 .work-card-item {
   --resource-accent: var(--ice-color-primary);
 }

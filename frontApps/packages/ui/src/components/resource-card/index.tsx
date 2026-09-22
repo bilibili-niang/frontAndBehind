@@ -46,6 +46,14 @@ function formatResourceTime(value?: string): string {
   return `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, "0")}`;
 }
 
+/** 0922 T2.2：字节数人性化（卡片常显资源大小；包内私有，避免反向依赖 app） */
+function formatBytes(value: number | null | undefined): string | null {
+  if (!value || value < 0) return null;
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+  return `${(value / 1024 ** index).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+}
+
 // 资源卡：PosterCard 壳 + 资源信息层（链接状态/平台/标题/收录与浏览）；
 // 壳负责卡片视觉、3D 倾斜、背景图与空态，这里只拼装业务内容
 export default defineComponent({
@@ -65,7 +73,12 @@ export default defineComponent({
         posterPath?: string | null;
         tmdbMeta?: {
           posterPath?: string | null;
+          /** 0922 T2.2：评分常显（完整列表行/作品版本行的 tmdbMeta/voteAverage） */
+          voteAverage?: number | null;
         } | null;
+        /** 0922 T2.2：资源大小常显（完整列表行带 fileTree；作品版本行由接口投影 totalSize 展平到此） */
+        fileTree?: { totalSize?: number | null } | null;
+        totalSize?: number | null;
       }>,
       required: true,
     },
@@ -105,6 +118,15 @@ export default defineComponent({
       const posterPath = props.item.tmdbMeta?.posterPath ?? props.item.posterPath;
       return tmdbImageUrl(posterPath);
     });
+    // 0922 T2.2：评分/大小常显段（无值不渲染，避免空段占位）
+    const ratingLabel = computed(() => {
+      const vote = props.item.tmdbMeta?.voteAverage;
+      return vote != null && Number(vote) > 0 ? `${Number(vote).toFixed(1)} 分` : null;
+    });
+    const sizeLabel = computed(
+      () => formatBytes(props.item.fileTree?.totalSize ?? props.item.totalSize),
+    );
+    const hasMetaLine = computed(() => Boolean(ratingLabel.value || sizeLabel.value));
 
     return () => (
       <PosterCard
@@ -140,6 +162,12 @@ export default defineComponent({
                 </span>
               </div>
               <h3 class="card-info-title">{props.item.title}</h3>
+              {hasMetaLine.value && (
+                <div class="card-info-meta-line">
+                  {ratingLabel.value && <span>{ratingLabel.value}</span>}
+                  {sizeLabel.value && <span>{sizeLabel.value}</span>}
+                </div>
+              )}
               <div class="card-info-secondary">
                 <div class="card-info-meta">
                   <span>{resourceTime.value}</span>

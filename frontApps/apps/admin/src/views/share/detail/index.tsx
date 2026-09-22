@@ -1,7 +1,7 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
-import { usePermissionStore, FileTree, useModal } from "@pkg/core";
+import { usePermissionStore, useModal } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import { adminGetShareDetail } from "@/api/share";
@@ -12,13 +12,11 @@ import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
 import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
-import { formatSeasonCoverage, stripSeasonSuffix } from "../seasons";
+import ContentList from "./components/ContentList";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
-  formatBytes,
   formatDateTime,
   getLinkFreshness,
-  getTreeStats,
   mediaTypeMatchesKind,
   resolveResourceKind,
 } from "./utils";
@@ -125,86 +123,6 @@ export default defineComponent({
       window.open(url, "_blank", "noopener,noreferrer");
     };
 
-    // 「包含作品」区（works 驱动，2026-09-15）：worksFilms 是资源内容清单——
-    // 一个网盘资源可含同一作品的多季或多部不同作品，按「tmdbId × 季」逐条展示
-    // （每季简介/年份/评分各不相同，折叠成 S01–S02 角标会丢季级信息，2026-09-19 优化）。
-    // P5-8.6：数据源从 aiReviewResult.works JSON 迁移到 share_film_map JOIN share_film。
-    // AI 资源类型清洗分级（.docs/09-20 §3.3）：tmdbId>0 影视走作品卡；
-    // 非影视（book/comic/course…，tmdbId≤0 伪 ID 行）降级为纯文本内容说明（不丢信息不再剔除）。
-    // 书籍卡化（.docs/09-21 §5.3）：有封面的 book/comic 行升级为海报卡（authors 取 extraMeta），
-    // 纯展示不可点（volumeId 跳转留 M6）；无封面维持纯文本行。
-    // 作品卡仅多于「单作品单季」（详情卡已展示）时渲染；书籍卡与纯文本清单 ≥1 即展示。
-    const MEDIA_TYPE_LABELS: Record<string, string> = {
-      book: "书籍",
-      comic: "漫画",
-      software: "软件",
-      course: "课程",
-      music: "音乐",
-      other: "其他",
-    };
-    const worksOfShare = computed(() => {
-      const works: any[] = (detail.value as any)?.worksFilms ?? [];
-      const seen = new Set<string>();
-      const textSeen = new Set<string>();
-      const cards: Array<{
-        tmdbId: number; title: string; posterPath: string | null; overview: string | null;
-        year: number | null; rating: number | null; seasonBadge: string; entryCount: number;
-      }> = [];
-      const bookCards: Array<{
-        tmdbId: number; title: string; label: string; posterPath: string | null;
-        overview: string | null; year: number | null; authors: string[] | null;
-      }> = [];
-      const textItems: Array<{ title: string; label: string; sizeHint: string | null }> = [];
-      for (const w of works) {
-        const tmdbId = Number(w?.tmdbId);
-        const mediaType = String(w?.mediaType || "");
-        const title = String(w?.title || "").trim();
-        // 非影视内容：有封面的 book/comic 升级海报卡（§5.3 书籍卡化，纯展示不可点），无封面降级纯文本
-        if (!Number.isFinite(tmdbId) || tmdbId <= 0 || !["movie", "tv", "game"].includes(mediaType)) {
-          if (!title || !MEDIA_TYPE_LABELS[mediaType]) continue;
-          const extra =
-            w?.extraMeta && typeof w.extraMeta === "object" ? (w.extraMeta as any) : null;
-          const posterPath = typeof w?.posterPath === "string" && w.posterPath ? w.posterPath : null;
-          const dedupKey = `${mediaType}:${title.toLowerCase()}`;
-          if (posterPath && (mediaType === "book" || mediaType === "comic")) {
-            if (seen.has(dedupKey)) continue;
-            seen.add(dedupKey);
-            bookCards.push({
-              tmdbId,
-              title,
-              label: MEDIA_TYPE_LABELS[mediaType],
-              posterPath,
-              overview: w.overview ?? null,
-              year: Number.isFinite(Number(w.year)) && Number(w.year) > 1900 ? Number(w.year) : null,
-              authors: Array.isArray(extra?.authors) ? extra.authors.slice(0, 3) : null,
-            });
-            continue;
-          }
-          if (textSeen.has(dedupKey)) continue;
-          textSeen.add(dedupKey);
-          const sizeHint = extra && typeof extra.sizeHint === "string" ? extra.sizeHint : null;
-          textItems.push({ title, label: MEDIA_TYPE_LABELS[mediaType], sizeHint });
-          continue;
-        }
-        const sn = Number(w.seasonNumber);
-        const seasonBadge = Number.isFinite(sn) && sn >= 1 ? `S${sn}` : "整部";
-        const key = `${tmdbId}:${seasonBadge}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        cards.push({
-          tmdbId,
-          title: stripSeasonSuffix(title) || title,
-          posterPath: w.posterPath ?? null,
-          overview: w.overview ?? null,
-          year: Number.isFinite(Number(w.year)) && Number(w.year) > 1900 ? Number(w.year) : null,
-          rating: Number.isFinite(Number(w.voteAverage)) && Number(w.voteAverage) > 0 ? Number(w.voteAverage) : null,
-          seasonBadge,
-          entryCount: 1,
-        });
-      }
-      return { cards: cards.length >= 2 ? cards : [], bookCards, textItems };
-    });
-
     // 侵权投诉弹窗（useModal 命令式，§17.10 惯例）
     let reportModal: { close?: () => void } | null = null;
     const openReportModal = () => {
@@ -263,13 +181,11 @@ export default defineComponent({
       const share = detail.value;
       const freshness = getLinkFreshness(share.linkCheckedAt);
       const tree = share.fileTree?.tree || null;
-      const treeStats = getTreeStats(tree);
       const platformLabel = PLATFORM_LABELS[share.platform] || share.platform;
       const statusLabel = LINK_STATUS_LABEL[share.linkStatus] || "状态未知";
       const statusLevel = LINK_STATUS_LABEL[share.linkStatus]
         ? share.linkStatus
         : LINK_STATUS.UNCHECKED;
-      const hasTree = Boolean(tree);
       // 资源类型：徽章 + 整页点缀色（data-kind）；命中的标签不再重复出现在 chips 里
       const kindInfo = resolveResourceKind(share);
 
@@ -380,121 +296,13 @@ export default defineComponent({
                 </section>
               </div>
 
-              {/* 「包含作品」：多季合集 / 多作品打包资源的内容清单（works 驱动） */}
-              {(worksOfShare.value.cards.length > 0 || worksOfShare.value.bookCards.length > 0 || worksOfShare.value.textItems.length > 0) && (
-                <section class="share-detail__works-card">
-                  <div class="share-detail__section-heading">
-                    <span>包含作品</span>
-                  </div>
-                  {worksOfShare.value.cards.length > 0 && (
-                    <div class="share-detail__works-row">
-                      {/* 内容清单：纯展示，不支持点击跳转（跳作品页走作品广场的卡片） */}
-                      {worksOfShare.value.cards.map((w) => (
-                        <div key={`${w.tmdbId}:${w.seasonBadge}`} class="share-detail__work">
-                          {w.posterPath ? (
-                            <img
-                              class="share-detail__work-poster"
-                              src={tmdbImageUrl(w.posterPath) ?? ""}
-                              alt={`${w.title} 海报`}
-                              loading="lazy"
-                            />
-                          ) : (
-                            <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
-                              暂无海报
-                            </span>
-                          )}
-                          <span class="share-detail__work-body">
-                            <span class="share-detail__work-title">{w.title}</span>
-                            <span class="share-detail__work-seasons">{w.seasonBadge}</span>
-                            {(w.year != null || w.rating != null) && (
-                              <span class="share-detail__work-meta">
-                                {w.year != null ? <span>{w.year}</span> : null}
-                                {w.rating != null ? <span>{w.rating.toFixed(1)} 分</span> : null}
-                              </span>
-                            )}
-                            {w.overview && (
-                              <span class="share-detail__work-overview">{w.overview}</span>
-                            )}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {worksOfShare.value.bookCards.length > 0 && (
-                    <div class="share-detail__works-row">
-                      {/* 书籍卡化（§5.3）：带封面的书籍/漫画行，纯展示不可点（volumeId 跳转留 M6） */}
-                      {worksOfShare.value.bookCards.map((w) => (
-                        <div key={`${w.tmdbId}:book`} class="share-detail__work">
-                          {w.posterPath ? (
-                            <img
-                              class="share-detail__work-poster"
-                              src={tmdbImageUrl(w.posterPath) ?? ""}
-                              alt={`${w.title} 封面`}
-                              loading="lazy"
-                            />
-                          ) : (
-                            <span class="share-detail__work-poster share-detail__work-poster--empty" aria-hidden="true">
-                              暂无封面
-                            </span>
-                          )}
-                          <span class="share-detail__work-body">
-                            <span class="share-detail__work-title">{w.title}</span>
-                            <span class="share-detail__work-seasons">{w.label}</span>
-                            {(w.year != null || w.authors != null) && (
-                              <span class="share-detail__work-meta">
-                                {w.year != null ? <span>{w.year}</span> : null}
-                                {w.authors != null && w.authors.length > 0 ? <span>{w.authors.join(" / ")}</span> : null}
-                              </span>
-                            )}
-                            {w.overview && (
-                              <span class="share-detail__work-overview">{w.overview}</span>
-                            )}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {worksOfShare.value.textItems.length > 0 && (
-                    <ul class="share-detail__work-texts" aria-label="其他内容说明">
-                      {/* 非影视内容（书籍/漫画/课程等）：纯文本降级展示，弱视觉权重（.docs/09-20 §3.3） */}
-                      {worksOfShare.value.textItems.map((t) => (
-                        <li key={`${t.label}:${t.title}`} class="share-detail__work-text">
-                          <span class="share-detail__work-text-badge">{t.label}</span>
-                          <span class="share-detail__work-text-title">{t.title}</span>
-                          {t.sizeHint && <span class="share-detail__work-text-size">{t.sizeHint}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )}
-
-              <section class="share-detail__tree-card">
-                <div class="share-detail__section-heading">
-                  <span>资源文件树</span>
-                </div>
-                {hasTree ? (
-                  <>
-                    <div class="share-detail__tree-summary">
-                      <span>{treeStats.directoryCount} 个目录</span>
-                      <span>{treeStats.fileCount} 个文件</span>
-                      <span>{formatBytes(share.fileTree?.totalSize)}</span>
-                    </div>
-                    {share.fileTree?.truncated && (
-                      <p class="share-detail__tree-notice">
-                        目录过深或条目过多，当前仅展示部分内容。
-                      </p>
-                    )}
-                    <div class="share-detail__tree-scroll">
-                      <FileTree node={tree!} />
-                    </div>
-                  </>
-                ) : (
-                  <div class="share-detail__tree-empty">
-                    暂未获取目录结构，资源链接仍可正常访问。
-                  </div>
-                )}
-              </section>
+              {/* 内容清单（0922 T1.3）：文件树条目平铺 + 部号/集号徽章 + evidence 命中影视信息；
+                  替代原「包含作品」works 聚合卡（聚合只认 TMDB 命中的部，未命中的条目对用户不存在） */}
+              <ContentList
+                tree={tree}
+                works={share.worksFilms ?? []}
+                truncated={Boolean(share.fileTree?.truncated)}
+              />
             </section>
           </main>
         </div>

@@ -120,7 +120,9 @@ export default class ShareRepository extends BaseRepository<Share> {
       order: order === 'createdAt' ? [['createdAt', 'DESC'], ['id', 'ASC']] : [['viewCount', 'DESC'], ['id', 'ASC']],
       attributes: {
         include: [
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath']
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+          // 0922 T2.1：作品卡常显资源大小——各版本 fileTree.totalSize 之和（JSON 路径投影，不读整列）
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
         ]
       },
       ...(limit != null ? { limit } : {}),
@@ -218,7 +220,8 @@ export default class ShareRepository extends BaseRepository<Share> {
     return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
   }
 
-  /** P5-8.6：admin 详情页 + C 端「包含作品」区数据 — map × film 两段 schema 查询（季行携带各自简介/年份/评分；M2 补 extraMeta 供非影视纯文本行取 sizeHint） */
+  /** P5-8.6：admin 详情页 + C 端「包含作品」区数据 — map × film 两段 schema 查询（季行携带各自简介/年份/评分；M2 补 extraMeta 供非影视纯文本行取 sizeHint）
+   * 0922：补 itemPaths（evidence.paths 原样）——C 端内容清单按文件树条目展示时，用它把条目与影片对应（主绑定边 evidence 为 null，返回 []） */
   async findShareWorks(shareId: string): Promise<Array<{
     tmdbId: number
     mediaType: string
@@ -230,23 +233,29 @@ export default class ShareRepository extends BaseRepository<Share> {
     voteAverage: number | null
     isPrimary: boolean
     extraMeta: Record<string, unknown> | null
+    itemPaths: string[]
   }>> {
     const maps = await ShareFilmMap.findAll({
       where: { shareId },
-      attributes: ['filmId', 'isPrimary']
+      attributes: ['filmId', 'isPrimary', 'evidence']
     })
     if (!maps.length) return []
     const films = await ShareFilm.findAll({
       where: { id: { [Op.in]: maps.map((m) => m.get({ plain: true }).filmId as string) } },
       attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath', 'overview', 'year', 'voteAverage', 'extraMeta']
     })
-    const primaryByFilm = new Map(maps.map((m) => {
+    const mapByFilm = new Map(maps.map((m) => {
       const p = m.get({ plain: true }) as any
-      return [p.filmId as string, Boolean(p.isPrimary)]
+      const evidence = (p.evidence ?? null) as { paths?: unknown } | null
+      const paths = Array.isArray(evidence?.paths)
+        ? (evidence!.paths as unknown[]).filter((x): x is string => typeof x === 'string')
+        : []
+      return [p.filmId as string, { isPrimary: Boolean(p.isPrimary), paths }]
     }))
     return films
       .map((f) => {
         const p = f.get({ plain: true }) as any
+        const edge = mapByFilm.get(p.id as string)
         return {
           tmdbId: Number(p.tmdbId),
           mediaType: p.mediaType as string,
@@ -257,7 +266,8 @@ export default class ShareRepository extends BaseRepository<Share> {
           year: (p.year ?? null) as number | null,
           voteAverage: (p.voteAverage ?? null) as number | null,
           extraMeta: (p.extraMeta ?? null) as Record<string, unknown> | null,
-          isPrimary: primaryByFilm.get(p.id as string) ?? false
+          isPrimary: edge?.isPrimary ?? false,
+          itemPaths: edge?.paths ?? []
         }
       })
       .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || a.tmdbId - b.tmdbId || a.seasonNumber - b.seasonNumber)
@@ -313,7 +323,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   private workVersionProjectionViaMap() {
     return {
       include: [
-        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath']
+        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+        // 0922 T2.1：版本卡（ResourceCard）常显大小
+        [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
       ],
       exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch', 'tmdbMeta', 'aiReviewResult']
     }
