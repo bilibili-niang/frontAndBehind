@@ -147,7 +147,7 @@ cd backend/apps/fileManagerServer && node --test <测试文件路径>
 - **后端部署（2026-09-18 起）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`
 - **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
 - **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
-- `.env*` 文件禁止提交（`.gitignore` 已排除，`!.env.example` 除外）
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*`、`fileManagerServer/.env` 等），`.temp/<脚本名>/` 也随任务提交——改动时仍按 §3 只提交自己声明过的文件
 
 ### 5.1 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
 
@@ -349,6 +349,10 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `component-development-guide` | 组件开发最佳实践                                                                                                                                      |
 | `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发）                                                                                                              |
 | `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用）                                                                                                     |
+| `share-resource-actions` | 资源页接入管理员操作按钮组 / 扩展 share 域 WS 异步任务 |
+| `session-board` | 多会话群聊协作（§3 强制机制的操作细节） |
+| `xiaohei` | Ian 小黑风格中文正文配图 |
+| `ace-taffy` | 永雏塔菲人格文案（非开发类） |
 | BMAD 系列（`.claude/skills/bmad-*`，29 个） | BMAD-METHOD v6.12.0 多 agent 协作框架（brainstorming/PRD/arch/sprint/build 等），入口 `bmad-help`。**与本项目开发 skill 并存，互不替代**——开发规范走本项目 `skills/`，方法论走 BMAD |
 
 ---
@@ -386,6 +390,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
 - 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
+- **前端改动默认自己开浏览器自测**（用户明确要求）：dev 起页面点到修复为止，不接受"改完即交付"；TSX/SCSS 静态检查只兜底。实操坑：Vue 上程序化点击用 `el.click()`（dispatchEvent 不触发 onClick）；hash 路由 goto 同源 URL 不重渲染须 reload；vite HMR 中途重置状态先 reload 再操作
 
 ---
 
@@ -402,7 +407,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15）
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20）
 
 > 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
 
@@ -574,3 +579,34 @@ modal = useModal({
 - cssinjs 规则形如 `:where(<hash>)`——`:where` 只把 hash 段特异性归零，**后面的类链照样计特异性**；覆盖方用同元素双类开头即可压过：`.ice-pagination.ice-pagination .ice-pagination-xxx { ... }`
 - 覆盖写在封装组件的 `style.scss`（CSS 变量驱动，明暗主题自动生效），并在 `lib.ts` **显式导出**遮蔽 `export *` 兜底
 - 参考实现：`frontApps/packages/ui/src/components/pagination/`（commit `7bfe288a`，浏览器实测暗色+自定义主题色通过）
+
+### 17.16 @pkg/ui 封装组件的主题与用法坑集合（2026-09 下旬实锤）
+
+- `Input` **无 `TextArea` 静态子组件**，多行输入写 `type="textarea"`（先例 `a08a3c1e`）；textarea 曾被单行固定高度压扁，已修 `textarea.ice-input { height: auto }`
+- `Select` 曾缺 `modelValue` 映射致 v-model 静默失效——封装组件暴露 v-model 必须显式映射，改完浏览器实测
+- `Tag` 有 `color="primary"` 主题变体（`62d98159`）；`Modal.confirm` 静态弹窗脱离主题上下文会露 antd 默认蓝，已补 `.ice-confirm` 容器链覆盖（`930dcb12`）——**静态/命令式弹窗同样要过主题**
+- 暗色主题下 `--ice-color-primary-50/100/200` 是**固定浅色阶**，不随明暗切换，暗色背景上用必浅底浅字；改用 `color-mix(var(--ice-color-primary) N%, transparent)`（`f463e831` ExpandList 激活态案例）
+
+### 17.17 开发服务器与多实例坑
+
+- vite 会混合缓存 workspace 包源码，改包后页面不生效先 `touch` 入口文件再让 HMR 重扫
+- `import.meta.hot` 在 vite 缓存重置时会丢回调挂点，跨重载单例（WS 客户端等）用 `globalThis` 挂载规避
+- pnpm peer 分裂会装出多份 vue/vue-router 实例（症状：页面空白、路由不动），`frontApps/apps/admin/vite.config.ts` 已配 `resolve.dedupe: ['vue','vue-router','pinia']`，新引入前端包时保持
+
+### 17.18 后台布局与 SearchTable 高度机制
+
+- 固定高度的 flex 滚动容器里，子项必须 `flex-shrink: 0`，否则列表/卡片被压扁
+- `SearchTable` 的 `scroll.y` 靠宿主容器测量，高度链上任一环"auto↔固定"摇摆会触发测量循环收敛失败；表格区高度写死或由 flex 链稳定供给
+- 移动端断点 **768**：抽屉布局、Modal footer 换行、safe-area + iOS 曲线动效已落地（`MainLayout/style.scss`、`styles/design-tokens.scss`），改布局先看这两处
+
+### 17.19 Share 多领域元数据与仓储层纪律（2026-09 下旬格局）
+
+- 仓储层**禁 `sequelize.query` 原生 SQL**，一律 Sequelize schema 查询（model + Op + attributes）；works 聚合链已改子查询分页 + 轻量 COUNT + SQL 投影，120s → 1.5s
+- 外部领域 API（TMDB / Google Books / bgm.tv / Steam / RAWG）公司网络不可直连，走 **Cloudflare Workers 反代**（HMAC 验签，密钥单一数据源存 `cron_config` 表）；provider 请求须带 `Referer`；连通性现状：Steam 可用、RAWG 被墙、bgm.tv 被墙（海报域名 `lain.fight4beauty.com`）
+- AI 内容类型清洗后资源按 `kind` 路由降级纯文本展示；书籍行 googlebooks 富化 + C 端海报卡渲染
+- 参考文档：`.docs/09-21/AI资源类型清洗实施总结与剩余任务.md`、`.docs/09-21/反代HMAC验签Worker脚本.md`
+
+### 17.20 工具箱注册表模式（frontApps/apps/admin/src/views/tools/）
+
+- 工具箱门户由 `src/constants/tools` 的 `TOOL_REGISTRY` + `TOOL_CATEGORIES` 驱动，每工具一个目录 + `ToolPageShell` 外壳（`isToolAvailable` 控制上线态）；新工具"建目录 → 注册表登记"两步，不碰门户页
+- 工具全部**本地计算、数据不出浏览器**（SEO description 明示）；入口 routeMeta 在 `views/tools/index.tsx`
