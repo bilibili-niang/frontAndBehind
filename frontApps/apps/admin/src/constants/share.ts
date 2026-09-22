@@ -18,6 +18,7 @@ export const TMDB_SOURCE_LABEL: Record<string, string> = {
   anilist: 'AniList',
   bangumi: 'Bangumi',
   game: 'RAWG',
+  googlebooks: 'Google Books',
   custom: '自定义',
 }
 
@@ -117,6 +118,25 @@ export const LINK_STATUS_TAG_OPTIONS = toOptions(LINK_STATUS_TAG_LABEL, true)
 export const SOURCE_TYPE_TAG_OPTIONS = [
   { value: 'all', label: '全部' },
   ...toOptions(SOURCE_TYPE_TAG_LABEL)
+]
+
+/** 0922 T6.3：AI 审查状态（CodeReview 状态机四态 + AiReviewService 流程态 + 未审查） */
+export const AI_REVIEW_STATUS_TAG_LABEL: Record<string, { label: string; color: string }> = {
+  passed: { label: '通过', color: 'green' },
+  unbound: { label: '误匹配', color: 'orange' },
+  suspicious: { label: '待人工', color: 'gold' },
+  offline_illegal: { label: '违规下架', color: 'red' },
+  failed: { label: '审查失败', color: 'volcano' },
+  content_blocked: { label: '内容屏蔽', color: 'magenta' },
+  deleted_invalid: { label: '已删无效', color: 'default' },
+  no_tree: { label: '无文件树', color: 'blue' }
+}
+
+/** AI 审查状态筛选选项（含"全部"与"未审查"——未审查对应后端 __none__ 即 NULL） */
+export const AI_REVIEW_STATUS_TAG_OPTIONS = [
+  { value: '', label: '全部' },
+  { value: '__none__', label: '未审查' },
+  ...toOptions(AI_REVIEW_STATUS_TAG_LABEL)
 ]
 
 /** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
