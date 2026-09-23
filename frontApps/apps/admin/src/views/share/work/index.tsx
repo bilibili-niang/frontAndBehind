@@ -323,17 +323,18 @@ export default defineComponent({
                   <div class="share-work__section-heading">
                     <span>资源文件树</span>
                   </div>
-                  {treeLoading.value ? (
-                    <div class="share-work__tree-loading">
-                      <Spin />
-                    </div>
-                  ) : selectedTree.value ? (
-                    <div class="share-work__tree-scroll">
+                  {/* 固定高度容器：加载/空态/树三种状态渲染在同一容器内，切换选中不抖动 */}
+                  <div class="share-work__tree-scroll">
+                    {treeLoading.value ? (
+                      <div class="share-work__tree-loading">
+                        <Spin />
+                      </div>
+                    ) : selectedTree.value ? (
                       <FileTree node={selectedTree.value} />
-                    </div>
-                  ) : (
-                    <div class="share-work__tree-empty">暂未获取到该资源的目录结构。</div>
-                  )}
+                    ) : (
+                      <div class="share-work__tree-empty">暂未获取到该资源的目录结构。</div>
+                    )}
+                  </div>
                 </div>
               </section>
             )}

@@ -346,6 +346,8 @@
   gap: var(--ice-spacing-md) var(--ice-spacing-lg);
   min-width: 0;
   flex: 1;
+  // 最小高度兜底两行：提取码等字段有无会让行数变化，锁住下方面板不跳
+  min-height: 96px;
 }
 
 .share-work__detail-item {
@@ -375,9 +377,10 @@
   gap: var(--ice-spacing-md);
 }
 
-// 文件树滚动容器：限高防长树把页面拉爆（与详情页 tree-scroll 同思路）
+// 文件树滚动容器：固定高度（非 max-height）——加载/空态/树三态共用一个容器，
+// 切换选中时面板高度恒定，页面不抖（max-height 会随内容伸缩引发布局跳动，实测踩中）
 .share-work__tree-scroll {
-  max-height: 420px;
+  height: 420px;
   padding: var(--ice-spacing-md);
   overflow: auto;
   background: color-mix(in srgb, var(--ice-color-primary) 4%, transparent);
@@ -388,7 +391,7 @@
 .share-work__tree-loading {
   display: grid;
   place-items: center;
-  min-height: 160px;
+  height: 100%;
 }
 
 .share-work__tree-empty {
