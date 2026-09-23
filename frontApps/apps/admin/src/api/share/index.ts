@@ -678,8 +678,10 @@ export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
 
 // ==================== item 化读路径（.docs/09-22 资源item化模型重构 步骤5）====================
 
-/** item 化卡片（share_item 按 外部ID+季 分组；无 item 资源自成一组兜底） */
+/** item 化卡片（share_item 按 外部ID+季 分组；无 item 资源自成一组兜底）。
+ * 规范化后一张卡 = 一个逻辑条目实体：platform/versionCount/totalSize/viewCount 为成员资源聚合值，字段名不变 */
 export interface ShareItemCard {
+  /** 条目 id（32 位十六进制）：首页卡跳转 /share/work/:id 的主键，非资源 id */
   id: string;
   /** 组键：e:<source>:<externalId>:<season> / t:<title>:<kind>:<season> / id-<shareId>（兜底） */
   groupKey: string;
