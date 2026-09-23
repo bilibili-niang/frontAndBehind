@@ -10,7 +10,7 @@ import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
-import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
+import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
 export interface ShareHealthRawStats {
@@ -56,19 +56,27 @@ export default class ShareRepository extends BaseRepository<Share> {
   // HAS_TREE 的 SQL/JSON 双判无 ORM 表达，以局部 literal 收敛在本仓储层，
   // Service 层只做业务编排不摸查询细节（backend-service-dev：Service 禁写 SQL）。
 
-  /** 组装公开口径 where（rank/listWorks 等共用） */
+  /**
+   * 组装公开口径 where（rank/listWorks 等共用）。
+   * 来源 = crawl + import（excel 批量收录的内容资源与爬取同权，manual 测试行仍排除）；
+   * HAS_TREE 门槛对 MAGNET 豁免——磁力/电驴资源没有文件树，靠发布名识别出 item（0923 excel 收录需求）。
+   */
   buildPublicScopeWhere(extra: Record<string | symbol, any> = {}) {
     // extra 自带 Op.and 时（如 listWorks 的业务筛选）保留合并，展开覆盖会丢业务条件
     const { [Op.and]: extraAnd, ...rest } = extra
     const where: Record<string | symbol, any> = {
-      sourceType: SHARE_SOURCE_TYPE.CRAWL,
+      sourceType: { [Op.in]: [...PUBLIC_SOURCE_TYPES] },
       status: SHARE_STATUS.ONLINE,
-      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）
-      fileTree: { tree: { [Op.ne]: null } },
+      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）；
+      // 磁力资源无树可用，平台豁免（Op.or 顶层放，rest 展开不会覆盖它——调用方只传 platform/ids 等平键）
+      [Op.or]: [
+        { fileTree: { tree: { [Op.ne]: null } } },
+        { platform: 'MAGNET' }
+      ],
       ...rest
     }
     if (extraAnd != null) {
-      where[Op.and] = Array.isArray(extraAnd) ? extraAnd : [extraAnd]
+      where[Op.and] = Array.isArray(extraAnd) ? [extraAnd].flat() : [extraAnd]
     }
     return where
   }
@@ -461,12 +469,12 @@ export default class ShareRepository extends BaseRepository<Share> {
     return (rows as any[]).map((r) => ({ platform: String(r.platform), count: Number(r.count) }))
   }
 
-  /** SEO sitemap 资源清单：爬取 + 上架 + 非失效（死链不进 sitemap），热度优先 */
+  /** SEO sitemap 资源清单：内容资源（crawl+import）+ 上架 + 非失效（死链不进 sitemap），热度优先 */
   async listSitemapShares(limit = 5000): Promise<Array<{ id: string; updatedAt: Date | null }>> {
     return this.model.findAll({
       attributes: ['id', 'updatedAt'],
       where: {
-        sourceType: SHARE_SOURCE_TYPE.CRAWL,
+        sourceType: { [Op.in]: [...PUBLIC_SOURCE_TYPES] },
         status: SHARE_STATUS.ONLINE,
         linkStatus: { [Op.ne]: LINK_STATUS.INVALID }
       },

@@ -1,5 +1,5 @@
 import { Op } from 'sequelize'
-import { SHARE_SOURCE_TYPE, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
+import { PUBLIC_SOURCE_TYPES, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import type { ShareSourceType } from '@/config/shareEnums'
 
 /** AI 审查状态白名单（CodeReview 状态机四态 + AiReviewService 流程态） */
@@ -28,7 +28,8 @@ export function buildShareListWhere(query: ShareListQuery) {
     // status 仅在显式传入时过滤：C 端由 Controller 固定传 ONLINE，
     // 管理端不传则查全量（含已下架/已删除）——禁止在此加默认值，
     // 否则管理端列表丢失非上架记录（历史 bug：下架后从列表消失）
-    sourceType: query.sourceType ?? SHARE_SOURCE_TYPE.CRAWL
+    // sourceType 不传时默认内容资源口径（crawl+import，excel 收录行管理端可见），显式传入则精确过滤
+    sourceType: query.sourceType ?? { [Op.in]: [...PUBLIC_SOURCE_TYPES] }
   }
 
   if (query.status !== undefined) where.status = query.status

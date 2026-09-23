@@ -12,7 +12,7 @@ import { info as logInfo } from '@/config/log4j'
 
 export interface HealthMetrics {
   total: number
-  bySourceType: { crawl: number; manual: number }
+  bySourceType: { crawl: number; manual: number; import: number }
   byPlatform: Array<{ platform: string; total: number; valid: number; hasTree: number; hasMeta: number }>
   linkStatus: { unchecked: number; valid: number; invalid: number; error: number }
   rates: { invalidRate: number; extractRate: number; treeRate: number; tmdbRate: number }
@@ -43,7 +43,9 @@ export default class ShareHealthService {
       total,
       bySourceType: {
         crawl: sourceRows.find(r => r.sourceType === 'crawl')?.c || 0,
-        manual: sourceRows.find(r => r.sourceType === 'manual')?.c || 0
+        manual: sourceRows.find(r => r.sourceType === 'manual')?.c || 0,
+        // 0923 excel 收录：import 来源计入健康统计
+        import: sourceRows.find(r => r.sourceType === 'import')?.c || 0
       },
       byPlatform: byPlatformRows.map(r => ({
         platform: r.platform,
