@@ -14,7 +14,7 @@
  */
 import { Op } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
-import ShareFilm from '@/schema/share/ShareFilm'
+import ShareFilm, { type FilmMediaType } from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import ShareSeries from '@/schema/share/ShareSeries'
 import Share from '@/schema/share/Share'
@@ -49,16 +49,17 @@ interface WorkItem {
   extraMeta?: Record<string, unknown> | null
 }
 
-/** film mediaType 白名单（与 FilmMediaType 枚举对齐；白名单外落 other，不再强制 movie） */
-const FILM_MEDIA_TYPES = new Set(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
+/** film mediaType 白名单（与 FilmMediaType 枚举对齐；白名单外落 other，不再强制 movie）。
+ *  唯一事实源：enrich.ts 等消费方从这里 import（0923 步骤4 冗杂清理——双份定义合并） */
+export const FILM_MEDIA_TYPES = new Set<FilmMediaType>(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
 
 /** M5-3 伪 ID 收窄：这些域必须有正外部 ID，未命中（tid≤0）不建边（垃圾占位边的主要来源） */
 const POSITIVE_ID_KINDS = new Set(['movie', 'tv', 'game'])
 
 /** kind 安全透传（AI 资源类型清洗 M2：非影视按真实枚举建行，不再伪造 movie） */
-function normalizeMediaType(kind: unknown): 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other' {
+export function normalizeMediaType(kind: unknown): FilmMediaType {
   const k = String(kind ?? '')
-  return (FILM_MEDIA_TYPES as Set<string>).has(k) ? (k as any) : 'other'
+  return FILM_MEDIA_TYPES.has(k as FilmMediaType) ? (k as FilmMediaType) : 'other'
 }
 
 /** 站内伪影片 id 发号器（负数递减；进程内单调，重启后由 DB 最小值兜底） */

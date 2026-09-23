@@ -25,6 +25,7 @@ import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
 import { filmService } from '@/service/Share/FilmService'
+import { shareItemService } from '@/service/Share/ItemService'
 
 const HOST = 'api.themoviedb.org'
 /** cron_config 表的 TMDB 配置键 */
@@ -359,11 +360,9 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
       }
       this.failCache.delete(cleanTitle(title))
       detailOnlyLogger.info(`[TmdbMetaService] 富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
-      // 重识别 = 推翻旧绑定：先摘旧主绑定边再挂新边（attach 只增不减，不摘则旧影片残留「包含作品」；
-      // detach 按 isPrimary 全量删，必须先于 attach。与 manualBind 同理）
-      await filmService.detachSharePrimaryEdge(share.id)
-      // P5-8.2：tmdbMeta 写入后同步挂接 film/map（fire-and-forget，attachShareFilms 自吞异常）
-      await filmService.attachShareFilms(share.id, meta, [])
+      // item 化（0923 步骤6 收尾）：tmdbMeta 写入后 upsert share_item 主绑定镜像行（uk 幂等），
+      // 旧 film/map 边停写——detach/attach 旧链路退役，与 manualBind 切换先例对称
+      await shareItemService.syncShareItems(share.id, meta, [])
       return true
     } catch (e) {
       this.failCache.set(cleanTitle(title), Date.now())
@@ -399,10 +398,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     const meta = await this.enrichByTitle(title)
     await this.shareRepo.update(share.id, { tmdbMeta: meta })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
-    // 重刮 = 推翻旧绑定：先摘旧主绑定边再挂新边（顺序不可反，同 enrichShareLazy 注释）
-    await filmService.detachSharePrimaryEdge(share.id)
-    // P5-8.2：立即富化直挂 film/map（fire-and-forget）
-    await filmService.attachShareFilms(share.id, meta, [])
+    // item 化（0923 步骤6 收尾）：立即富化后 upsert share_item 主绑定镜像行（同 enrichShareLazy）
+    await shareItemService.syncShareItems(share.id, meta, [])
     return meta
   }
 
@@ -541,8 +538,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           finalTitle = matched.finalTitle
           outcome = finalTitle === row.title ? 'kept' : 'matched'
           job.enriched++
-          // P5-8.2：matched 路径直挂 film/map（标题改写，主绑定同步）
-          await filmService.attachShareFilms(row.id, matched.meta, [])
+          // item 化（0923 步骤6 收尾）：matched 路径 upsert share_item（标题改写，主绑定同步）
+          await shareItemService.syncShareItems(row.id, matched.meta, [])
         } else {
           // 无置信匹配：保留现标题，仅刷新 TMDB 富化（按现标题）
           const meta = await this.enrichByTitle(row.title || '')
@@ -550,8 +547,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           outcome = meta.notFound ? 'notFound' : 'kept'
           if (meta.notFound) job.notFound++
           else job.enriched++
-          // P5-8.2：fallback 路径直挂 film/map（标题不变，主绑定 meta 同步）
-          await filmService.attachShareFilms(row.id, meta, [])
+          // item 化（0923 步骤6 收尾）：fallback 路径 upsert share_item（标题不变，主绑定 meta 同步）
+          await shareItemService.syncShareItems(row.id, meta, [])
         }
       } catch (e: any) {
         detailOnlyLogger.warn(`[TmdbMetaService] 按IDs富化单条失败 id=${row.id.slice(0, 8)}: ${e?.message?.slice(0, 80)}`)
