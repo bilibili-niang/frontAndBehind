@@ -291,10 +291,8 @@
 
 .share-work__cell--selected {
   outline-color: var(--ice-color-primary);
-
-  .card-wrap {
-    background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
-  }
+  // 注意：这里不能给 .card-wrap 加主题色底——卡片 hover 有 3D 倾斜，倾斜时本体会转离
+  // wrap 平面露出色底，形成随鼠标角度变化的斜向色块（0924 用户实测反馈，已移除）
 }
 
 // 「点击选中查看」提示文案（弱化，随标题行走）
