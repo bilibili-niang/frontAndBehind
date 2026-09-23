@@ -1,9 +1,9 @@
 /**
- * Share Work - 条目详情页（一个逻辑条目的全部网盘资源版本聚合）
+ * Share Work - 影片详情页（一部影片的全部网盘资源聚合，0924 用户需求：首页一影片一卡，
+ * 点进直接列包含该影片的资源，资源卡不再下钻第三层，改为外跳网盘链接）
  *
- * 首页卡按条目 id 进入；:key 兼容条目 id / 组键 / 旧 tmdbId 深链三轨（见 setup 内解析）：
- * 上排海报 + 条目信息，下排「全部版本」卡片网格（复用 ResourceCard，
- * WorkVersion 与其 item 接口同构），点击版本卡进入对应资源详情页
+ * :key 兼容影片键（e:/t: 3 段，首页卡主形态）/ 条目 id / 完整组键 / 旧 tmdbId 深链（见 setup 内解析）：
+ * 上排海报 + 影片信息，下排「全部版本」卡片网格（复用 ResourceCard，按内容体积降序——后端排序）
  */
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -29,9 +29,9 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const router = useRouter();
-    // item 化规范化后 :key 三轨——32 位十六进制 = 条目 id（首页卡主形态）；
-    // e:/t: 开头 = 组键（兼容旧深链）；纯数字 = 旧 tmdbId 深链（旧 works 接口）。
-    // 条目 id 与组键共用 getItemVersions（后端按 :key 形态识别），URL 编码由其内部 encodeURIComponent 承担，勿二次编码
+    // item 化规范化后 :key 四轨——影片键（e:/t: 3 段，首页卡主形态）/ 条目 id（32hex）/
+    // 完整组键（4 段）/ 纯数字旧 tmdbId 深链。前三轨共用 getItemVersions（后端归一到影片键），
+    // URL 编码由 getItemVersions 内部 encodeURIComponent 承担，勿二次编码
     const routeKey = computed(() => String(route.params.key ?? ''));
     type RouteKeyTarget =
       | { kind: "itemId"; key: string }
@@ -176,12 +176,15 @@ export default defineComponent({
               <div class="share-work__grid">
                 {work.value.versions.map((v) => (
                   <div key={v.id} class="share-work__cell">
+                    {/* 0924 用户需求：版本卡不再内部下钻，直接外跳网盘链接；按内容体积降序由后端排序 */}
                     <ResourceCard
                       item={v}
-                      to={`/share/detail/${v.id}`}
+                      href={v.url}
+                      actionLabel="打开链接"
+                      showExtractCode
                       seen={isSeen(v.id)}
                     />
-                    {/* 多季合集资源覆盖标识（旧 works 深链兼容；item 化聚合本身即季粒度） */}
+                    {/* 多季合集资源覆盖标识 */}
                     {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons) && (
                       <span class="share-work__seasons">
                         {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons)}

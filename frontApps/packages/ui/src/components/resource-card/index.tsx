@@ -84,7 +84,22 @@ export default defineComponent({
     },
     to: {
       type: String,
-      required: true,
+      default: "",
+    },
+    /** 外部链接（影片详情页版本卡直跳网盘）：有值时优先于 to，点击新标签打开不内部下钻 */
+    href: {
+      type: String,
+      default: "",
+    },
+    /** 底部动作文案（默认「查看详情」；外链卡传「打开链接」） */
+    actionLabel: {
+      type: String,
+      default: "查看详情",
+    },
+    /** 展示提取码标签（影片详情页版本卡：不再下钻，提取码直接上卡） */
+    showExtractCode: {
+      type: Boolean,
+      default: false,
     },
     // FR-3b 已读标记：true 时根节点追加 resource-card--seen（透明度降权），可选 prop 不破坏既有调用
     seen: {
@@ -132,7 +147,8 @@ export default defineComponent({
       <PosterCard
         image={posterUrl.value}
         imageAlt={`${props.item.title} 海报`}
-        to={props.to}
+        to={props.href ? "" : props.to}
+        href={props.href}
         ariaLabel={`查看资源：${props.item.title}`}
         seen={props.seen}
         rootClass={[
@@ -160,6 +176,11 @@ export default defineComponent({
                 <span class="resource-card__platform resource-card__tag card-info-platform">
                   {platformLabel.value}
                 </span>
+                {props.showExtractCode && props.item.extractCode && (
+                  <span class="resource-card__tag card-info-code">
+                    提取码 {props.item.extractCode}
+                  </span>
+                )}
               </div>
               <h3 class="card-info-title">{props.item.title}</h3>
               {hasMetaLine.value && (
@@ -174,7 +195,7 @@ export default defineComponent({
                   <span>{props.item.viewCount} 次浏览</span>
                 </div>
                 <div class="card-info-footer">
-                  <span class="card-info-action">查看详情</span>
+                  <span class="card-info-action">{props.actionLabel}</span>
                 </div>
               </div>
             </>

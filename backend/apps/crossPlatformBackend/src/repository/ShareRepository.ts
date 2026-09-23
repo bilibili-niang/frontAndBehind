@@ -129,6 +129,26 @@ export default class ShareRepository extends BaseRepository<Share> {
     return rows.map((r) => r.get({ plain: true }) as Record<string, any>)
   }
 
+  /**
+   * 影片详情页成员资源行（0924 用户需求：条目详情不再下钻，版本卡直接外跳网盘链接 +
+   * 按「内容文件大小之和」排序）：在 findWorkShareRows 投影上追加 url/extractCode/fileTree 整列——
+   * fileTree 供 Service 走 evidence 路径汇总该影片在资源内的内容体积（资源总大小≠该影片体积，
+   * 多作品合集资源会虚高），只在本查询用，首页拼卡仍走 findWorkShareRows 轻投影。
+   */
+  async findWorkMemberRows(ids: string[]) {
+    if (!ids.length) return [] as Array<Record<string, any>>
+    const rows = await this.model.findAll({
+      where: this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
+      attributes: {
+        include: [
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
+        ]
+      }
+    } as any)
+    return rows.map((r) => r.get({ plain: true }) as Record<string, any>)
+  }
+
   /** map × film 关联批查：一批资源的影片行（一资源多影片平行行；无映射的资源缺席） */
   async findWorkFilmsByShares(shareIds: string[]) {
     if (shareIds.length === 0) return [] as Array<{

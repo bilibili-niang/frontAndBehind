@@ -21,6 +21,8 @@ export default defineComponent({
     imageAlt: { type: String, default: "" },
     /** 跳转目标；空渲染 div */
     to: { type: String, default: "" },
+    /** 外部链接（网盘资源直跳等）：有值优先于 to，渲染 <a target="_blank">，不再内部路由下钻 */
+    href: { type: String, default: "" },
     ariaLabel: { type: String, default: "" },
     /** 已读降权（列表场景，透明度弱化） */
     seen: { type: Boolean, default: false },
@@ -74,6 +76,13 @@ export default defineComponent({
           {slots.info && <div class="card-info">{slots.info()}</div>}
         </div>
       );
+      if (props.href) {
+        return (
+          <a {...rootProps} href={props.href} target="_blank" rel="noopener noreferrer">
+            {card}
+          </a>
+        );
+      }
       return props.to ? (
         <RouterLink {...rootProps} to={props.to}>
           {card}
