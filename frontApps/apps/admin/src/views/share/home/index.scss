@@ -205,11 +205,18 @@
   padding: var(--ice-spacing-xl) 0;
 }
 
-// ========== 总数行（0922 T3.1；加载更多按钮用共用组件 ../components/LoadMore） ==========
+// ========== 总数行（0922 T3.1） ==========
 .share-home__count {
   padding: var(--ice-spacing-xs) 0;
   color: var(--color-text-secondary);
   font-size: var(--text-sm, 14px);
+}
+
+// 分页器（0924 用户需求：加载更多 → 标准分页器，@pkg/ui 二次封装主题色联动）
+.share-home__pagination {
+  display: flex;
+  justify-content: center;
+  padding: var(--ice-spacing-xl) 0 var(--ice-spacing-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
