@@ -80,7 +80,12 @@ async function main() {
   let exported = 0
   for (let b = 0; b < BATCH_COUNT && todo.length > 0; b++) {
     const slice = todo.splice(0, BATCH_SIZE)
-    const batchId = `batch-${String(b + 1 + (fs.readdirSync(outDir).filter(f => f.startsWith('batch-')).length)).padStart(3, '0')}`
+    // 编号取目录既有最大编号 +1（早先用文件数累加会覆盖同名旧批次，曾致 batch-004 导出被覆盖）
+    const existingNums = fs.readdirSync(outDir)
+      .filter(f => /^batch-\d+\.json$/.test(f))
+      .map(f => Number(f.match(/^batch-(\d+)\.json$/)![1]))
+    const next = (existingNums.length ? Math.max(...existingNums) : 0) + 1
+    const batchId = `batch-${String(next).padStart(3, '0')}`
     const resources = slice.map((r: any) => {
       const ft = r.get({ plain: true }).fileTree || {}
       const out: string[] = []

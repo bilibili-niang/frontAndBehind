@@ -1,0 +1,667 @@
+{
+ "batchId": "batch-008",
+ "identifiedBy": "zcode-agent",
+ "identifiedAt": "2026-09-23T18:10:00+08:00",
+ "items": [
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S01"
+   ]
+  },
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S02"
+   ]
+  },
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S03"
+   ]
+  },
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S04"
+   ]
+  },
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S05"
+   ]
+  },
+  {
+   "shareId": "eab379da809b4cb2b158295e7515cedb",
+   "title": "黑镜",
+   "kind": "tv",
+   "seasonNumber": 6,
+   "confidence": 0.95,
+   "paths": [
+    "H 黑镜（全6季）+特别篇 1080P 内封字幕/S06"
+   ]
+  },
+  {
+   "shareId": "36c1b33a6e8e47b9a597932012de4a5e",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "神探夏洛克1-4季/神探夏洛克/s01"
+   ]
+  },
+  {
+   "shareId": "36c1b33a6e8e47b9a597932012de4a5e",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "神探夏洛克1-4季/神探夏洛克/s02"
+   ]
+  },
+  {
+   "shareId": "36c1b33a6e8e47b9a597932012de4a5e",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "神探夏洛克1-4季/神探夏洛克/s03"
+   ]
+  },
+  {
+   "shareId": "36c1b33a6e8e47b9a597932012de4a5e",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "神探夏洛克1-4季/神探夏洛克/s04"
+   ]
+  },
+  {
+   "shareId": "46d075c6d9e64d0ab55ba4fce5c51c8d",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克/神探夏洛克.第一季"
+   ]
+  },
+  {
+   "shareId": "46d075c6d9e64d0ab55ba4fce5c51c8d",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克/神探夏洛克第二季"
+   ]
+  },
+  {
+   "shareId": "46d075c6d9e64d0ab55ba4fce5c51c8d",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克/神探夏洛克第三季"
+   ]
+  },
+  {
+   "shareId": "46d075c6d9e64d0ab55ba4fce5c51c8d",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克/神探夏洛克第四季"
+   ]
+  },
+  {
+   "shareId": "7d07fa8ba0bb4eb795845b0078a495af",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "S-神探夏洛克1~4季【1080P】/S01"
+   ]
+  },
+  {
+   "shareId": "7d07fa8ba0bb4eb795845b0078a495af",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "S-神探夏洛克1~4季【1080P】/S02"
+   ]
+  },
+  {
+   "shareId": "7d07fa8ba0bb4eb795845b0078a495af",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "S-神探夏洛克1~4季【1080P】/S03"
+   ]
+  },
+  {
+   "shareId": "7d07fa8ba0bb4eb795845b0078a495af",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "S-神探夏洛克1~4季【1080P】/S04"
+   ]
+  },
+  {
+   "shareId": "eb4495eed0c04d12b2940a0ff0f0d5a7",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克 1-4季/神探夏洛克 第1季"
+   ]
+  },
+  {
+   "shareId": "eb4495eed0c04d12b2940a0ff0f0d5a7",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克 1-4季/神探夏洛克 第2季"
+   ]
+  },
+  {
+   "shareId": "eb4495eed0c04d12b2940a0ff0f0d5a7",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克 1-4季/神探夏洛克 第3季"
+   ]
+  },
+  {
+   "shareId": "eb4495eed0c04d12b2940a0ff0f0d5a7",
+   "title": "神探夏洛克",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "神探夏洛克 1-4季/神探夏洛克 第4季"
+   ]
+  },
+  {
+   "shareId": "00c98385e8394ad4acc8880d050843bb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "冰血暴/第一季"
+   ]
+  },
+  {
+   "shareId": "00c98385e8394ad4acc8880d050843bb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "冰血暴/第2季"
+   ]
+  },
+  {
+   "shareId": "00c98385e8394ad4acc8880d050843bb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "冰血暴/第3季"
+   ]
+  },
+  {
+   "shareId": "00c98385e8394ad4acc8880d050843bb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "冰血暴/第4季"
+   ]
+  },
+  {
+   "shareId": "00c98385e8394ad4acc8880d050843bb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.95,
+   "paths": [
+    "冰血暴/第5季"
+   ]
+  },
+  {
+   "shareId": "05397d86e09049cf98614e9a8d1a6f7b",
+   "title": "冰血暴",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "Top129.冰血暴.Fargo.1996.BDRip.2Audio.MiniSD-TLF(0：-)-00(-).mkv"
+   ]
+  },
+  {
+   "shareId": "a2d1c98d2be94046aab819eeaad4dfd1",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.6,
+   "paths": [
+    "冰X暴/S01（共10集）.rar"
+   ]
+  },
+  {
+   "shareId": "a2d1c98d2be94046aab819eeaad4dfd1",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.6,
+   "paths": [
+    "冰X暴/S02（共10集）.rar"
+   ]
+  },
+  {
+   "shareId": "a2d1c98d2be94046aab819eeaad4dfd1",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.85,
+   "paths": [
+    "冰X暴/S05"
+   ]
+  },
+  {
+   "shareId": "b1a9f5ebdf8d4335a23f22e11e97e4cb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴.1-5季合集.1080p.英语中字/S01"
+   ]
+  },
+  {
+   "shareId": "b1a9f5ebdf8d4335a23f22e11e97e4cb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴.1-5季合集.1080p.英语中字/S02"
+   ]
+  },
+  {
+   "shareId": "b1a9f5ebdf8d4335a23f22e11e97e4cb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴.1-5季合集.1080p.英语中字/S03"
+   ]
+  },
+  {
+   "shareId": "b1a9f5ebdf8d4335a23f22e11e97e4cb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴.1-5季合集.1080p.英语中字/S04"
+   ]
+  },
+  {
+   "shareId": "b1a9f5ebdf8d4335a23f22e11e97e4cb",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴.1-5季合集.1080p.英语中字/S05"
+   ]
+  },
+  {
+   "shareId": "c43f3aa012b14264b20c0f53a446edf5",
+   "title": "冰血暴",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.9,
+   "paths": [
+    "冰血暴1996/冰血暴.1996.BD1080p.国英双语.中英双字.mp4"
+   ]
+  },
+  {
+   "shareId": "d159df406d944db192dee2633cdef6a5",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "[冰血暴][全1-5季][英语中字][4K HDR][183G]/Fargo. 冰血暴.S01.2014.1080P"
+   ]
+  },
+  {
+   "shareId": "d159df406d944db192dee2633cdef6a5",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "[冰血暴][全1-5季][英语中字][4K HDR][183G]/Fargo. 冰血暴.S02.2015.1080P"
+   ]
+  },
+  {
+   "shareId": "d159df406d944db192dee2633cdef6a5",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "[冰血暴][全1-5季][英语中字][4K HDR][183G]/Fargo. 冰血暴.S03.2017.1080P"
+   ]
+  },
+  {
+   "shareId": "d159df406d944db192dee2633cdef6a5",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "[冰血暴][全1-5季][英语中字][4K HDR][183G]/Fargo. 冰血暴.S04.2014.1080P"
+   ]
+  },
+  {
+   "shareId": "d159df406d944db192dee2633cdef6a5",
+   "title": "冰血暴",
+   "kind": "tv",
+   "seasonNumber": 5,
+   "confidence": 0.95,
+   "paths": [
+    "[冰血暴][全1-5季][英语中字][4K HDR][183G]/Fargo. 冰血暴.S05.2023.4K HDR"
+   ]
+  },
+  {
+   "shareId": "ba84eb8cb0dc410881204b1778704e2f",
+   "title": "曼达洛人",
+   "kind": "movie",
+   "seasonNumber": 0,
+   "confidence": 0.85,
+   "paths": [
+    "曼-嗒-G-G"
+   ]
+  },
+  {
+   "shareId": "0c25390f91144f42b4e817e51d6f1fbf",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "J 继承之战（2018）1-4季 内嵌字幕 1080P/01 第一季（2018）全10集 内嵌简英双语字幕 1080P"
+   ]
+  },
+  {
+   "shareId": "0c25390f91144f42b4e817e51d6f1fbf",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "J 继承之战（2018）1-4季 内嵌字幕 1080P/02 第二季（2019）全10集 内嵌简英双语字幕 1080P"
+   ]
+  },
+  {
+   "shareId": "0c25390f91144f42b4e817e51d6f1fbf",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "J 继承之战（2018）1-4季 内嵌字幕 1080P/03 第三季（2021）全9集 内嵌简英双语字幕 1080P"
+   ]
+  },
+  {
+   "shareId": "0c25390f91144f42b4e817e51d6f1fbf",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "J 继承之战（2018）1-4季 内嵌字幕 1080P/04 第四季（2023）全10集 内嵌简英双语字幕 1080P"
+   ]
+  },
+  {
+   "shareId": "2e694645f7a340c3bc4765b755ea982f",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.9,
+   "paths": [
+    "[继承之战 S01~S03][完结][美剧]/[继CZ战 S01][ 微信公众号：kkkanba ]"
+   ]
+  },
+  {
+   "shareId": "2e694645f7a340c3bc4765b755ea982f",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.9,
+   "paths": [
+    "[继承之战 S01~S03][完结][美剧]/[继CZ战 S02][ 微信公众号：kkkanba ]"
+   ]
+  },
+  {
+   "shareId": "2e694645f7a340c3bc4765b755ea982f",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.9,
+   "paths": [
+    "[继承之战 S01~S03][完结][美剧]/[继CZ战S03][2021][微信公众号：kkkanba]"
+   ]
+  },
+  {
+   "shareId": "bfb5dab33c9c4262bf2f42190d7878eb",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "继承之战Succession/继承之战.S01"
+   ]
+  },
+  {
+   "shareId": "bfb5dab33c9c4262bf2f42190d7878eb",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "继承之战Succession/继承之战S02"
+   ]
+  },
+  {
+   "shareId": "bfb5dab33c9c4262bf2f42190d7878eb",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "继承之战Succession/继承之战S03"
+   ]
+  },
+  {
+   "shareId": "bfb5dab33c9c4262bf2f42190d7878eb",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "继承之战Succession/继承之战.S04"
+   ]
+  },
+  {
+   "shareId": "c8bed93cd87e4456b9a53574e83ef873",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.85,
+   "paths": [
+    "继承之战1-4季/继C之战（1-4季）/s01"
+   ]
+  },
+  {
+   "shareId": "c8bed93cd87e4456b9a53574e83ef873",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.85,
+   "paths": [
+    "继承之战1-4季/继C之战（1-4季）/s02"
+   ]
+  },
+  {
+   "shareId": "c8bed93cd87e4456b9a53574e83ef873",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.85,
+   "paths": [
+    "继承之战1-4季/继C之战（1-4季）/s03"
+   ]
+  },
+  {
+   "shareId": "c8bed93cd87e4456b9a53574e83ef873",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.85,
+   "paths": [
+    "继承之战1-4季/继C之战（1-4季）/s04"
+   ]
+  },
+  {
+   "shareId": "e180d24dd4e34b8a80b720785db591f0",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.7,
+   "paths": [
+    "继承之战第一季/继承之战第一季.mp4"
+   ]
+  },
+  {
+   "shareId": "eb446c7bc2cf44ebbc4fa0ba4b3037f7",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 1,
+   "confidence": 0.95,
+   "paths": [
+    "J_继承之战 全四季 顶级片源！收藏级画质！/[S01] 4KDV&HDR10+ 内封精修简英特效字幕"
+   ]
+  },
+  {
+   "shareId": "eb446c7bc2cf44ebbc4fa0ba4b3037f7",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 2,
+   "confidence": 0.95,
+   "paths": [
+    "J_继承之战 全四季 顶级片源！收藏级画质！/[S02] 4KDV&HDR10+ 内封精修简英特效字幕"
+   ]
+  },
+  {
+   "shareId": "eb446c7bc2cf44ebbc4fa0ba4b3037f7",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 3,
+   "confidence": 0.95,
+   "paths": [
+    "J_继承之战 全四季 顶级片源！收藏级画质！/[S03] 4KDV&HDR10+ 内封精修简英特效字幕"
+   ]
+  },
+  {
+   "shareId": "eb446c7bc2cf44ebbc4fa0ba4b3037f7",
+   "title": "继承之战",
+   "kind": "tv",
+   "seasonNumber": 4,
+   "confidence": 0.95,
+   "paths": [
+    "J_继承之战 全四季 顶级片源！收藏级画质！/[S04] 4KDV&HDR10+ 内封精修简英特效字幕"
+   ]
+  },
+  {
+   "shareId": "0e974b8b692e454090e428eb0c0738e0",
+   "title": "最后生还者 第一部",
+   "kind": "game",
+   "seasonNumber": 0,
+   "confidence": 0.85,
+   "paths": [
+    "Z 最后生还者1：重制版"
+   ]
+  },
+  {
+   "shareId": "0e974b8b692e454090e428eb0c0738e0",
+   "title": "最后生还者 第二部",
+   "kind": "game",
+   "seasonNumber": 0,
+   "confidence": 0.85,
+   "paths": [
+    "Z 最后生还者2：重制版"
+   ]
+  },
+  {
+   "shareId": "380310a79366446f9aee8cb896da5151",
+   "title": "最后生还者 第一部",
+   "kind": "game",
+   "seasonNumber": 0,
+   "confidence": 0.7,
+   "paths": [
+    "最后生还者：第一部"
+   ]
+  }
+ ]
+}
