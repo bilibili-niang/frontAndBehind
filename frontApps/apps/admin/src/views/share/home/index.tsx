@@ -406,13 +406,16 @@ export default defineComponent({
               <WorkCardItem key={work.groupKey || work.id} work={work} />
                 ))}
               </div>
-              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转 */}
+              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转。
+                  showSizeChanger 显式关闭：antd 总数>50 默认展示条/页下拉，改动后与受控
+                  pageSize(固定 20) 打架导致页码失效（0924 用户实测踩中） */}
               {worksTotal.value > PAGE_SIZE && (
                 <div class="share-home__pagination">
                   <Pagination
                     current={worksPage.value}
                     total={worksTotal.value}
                     pageSize={PAGE_SIZE}
+                    showSizeChanger={false}
                     showQuickJumper
                     showLessItems
                     onChange={handlePageChange}
