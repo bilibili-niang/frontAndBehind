@@ -262,3 +262,39 @@ CREATE TABLE share_item (
 - 读路径：`ShareService/index.ts`（listWorks 聚合 :263-547）、`ShareRepository.ts`（works 五函数）
 - 前端：`views/share/home/index.tsx` + `WorkCardItem`、`views/share/detail` + `ContentList`、`views/share/work`、`views/share/series`
 - 存量画像：`.docs/09-16/资源影片作品三级模型ER图.md:193-198`、`.docs/09-21/AI资源类型清洗实施总结与剩余任务.md:30-32`、`.temp/file-tree-audit/readme.md`、`.temp/ai-review-run/readme.md:28`
+
+## 14. 0923 深夜追加：share_item 规范化改造（用户拍板）+ 影巢备份收录
+
+### 14.1 share_item 规范化（条目实体 + 关联边）
+
+**动机（用户提问驱动）**：「是不是有重复的 share_item？是不是应该单个 share_item 关联多个 share？」——实查 483 行识别产物按 groupKey 去重仅 165 个逻辑条目（重复率 2.93 行/条目，黑镜 S4 高达 10 行），重复行的元数据多份漂移正是纸钞屋韩/西混写的结构性温床。
+
+**改造**（commit 049a863e，四子 agent 并行交付 + 主会话逐 diff 审查）：
+- `share_item` 变全站唯一条目实体：删 shareId/evidence/contentConfidence，加 `groupKey` STRING(191) 唯一列（itemGroupKey 从读时计算变写时落列）
+- 新表 `share_item_map`：itemId+shareId 唯一边，挂 evidence（该资源树内出现路径）/contentConfidence（该资源识别置信度）
+- ItemService 写入统一为「resolveItem（findOrCreate by groupKey + 元数据合并：null 补齐/matchStatus 只升不降/e:→t: 别名单向收编——防止先 notFound 后命中时条目分叉）+ upsertEdge（paths 并集）」；verified 落 verifiedAt；t: 键标题段截 160 防列宽溢出
+- 读路径：listItems 直分页条目表（**total 从组级近似变精确**；platform/tagIds 经边表降维、genre 内存路径、hot 两段式公开成员 viewCount 求和排序）；itemVersions 按 findItemByKey 三轨（32hex 条目 id 主形态/e:/t: 组键兼容/id- 兜底保留）；detail shareItems 直通赋值（修 .get TypeError）
+- 前端：首页卡按条目 id 跳转（32hex URL 安全），work 页路由参数三分支
+
+**审查修正（agent 产出的问题）**：schema 列级 @Index 与表级同名索引重复声明（会重复建索引启动报错）——改纯表级定义；此坑值得记住：sequelize-typescript 里 @Table.indexes 与 @Index 装饰器混用同名必炸。
+
+**验证**：dev drop 两表重启 sync 重建 → 重放 6 批识别产物 → 483 行收敛 **165 条目 + 479 边**（重复率 1.00，与旧分组数完全吻合，零丢失）；单测 110/110；浏览器全链路（首页→条目详情→成员资源→资源详情内容清单挂接）；生产 drop 重建重放后 165 与 dev 一致。
+
+### 14.2 影巢备份 excel 收录（用户 0923 深夜需求）
+
+**输入**：`.docs/影巢资源分享备份.xlsx`（HDHive 官组导出，「分享明细」24771 行）。要求：网盘链接收录、磁力链接一并收录且由 agent 识别、与重构线并行、每步自测。
+
+**基建**（commit f5cb05f8）：
+- 平台扩容：TIANYI（cloud.189.cn+content.21cn.com）/CMCC（139.com）/MAGNET（magnet:?+ed2k://）；PAN_123 并入变号域；前端 @pkg/config 与管理端标签同步
+- 来源扩容：`SHARE_SOURCE_TYPE.IMPORT` + `PUBLIC_SOURCE_TYPES=[crawl,import]` 口径常量；公开口径/管理列表默认/SEO sitemap 扩展；健康统计加 import；import 纳入「网盘资源」默认标签保护
+- **公开口径 HAS_TREE 门槛对 MAGNET 豁免**：磁力无文件树，靠发布名识别 item 进首页
+- 坑：tmdbMissing/notFoundStale 健康缺口保持 crawl 旧语义（tmdbMeta 是旧模型概念，不扩）；管理列表 sourceType 默认值断言随口径更新
+
+**导入管线**（.temp/xlsx-share-import/，三步全幂等）：
+1. `export-xlsx.py`（python+openpyxl）：剔源站删除 674、非链接行 1854（115 口令文本/纯文件名），拆多链接格 971 → **27107 行**
+2. `import.mts`：detectPlatform + getUrlHash（与 uk_share_urlHash 同源，幂等根基）→ 对库去重 → 分片 bulkCreate → **25253 行落库**（TIANYI 6945/PAN_115 5567/QUARK 5097/ALIYUN 4304/MAGNET 1587/BAIDU 1196/OTHER 416/CMCC 134/PAN_123 7）
+3. `identify-magnets.mts`：磁力识别（标题=excel 媒体标题，季/集从发布文件名判，刮削走 meta cache）→ **matched 1583/1587（99.7%）**，4 条 notFound 为无发布名冷门片；收敛 **383 个新逻辑条目**（同剧各集归并），dev 首页 165→548
+
+**验证**：dev 浏览器实测磁力来源条目（夜王：导演版）可搜可点可进条目详情；生产 push 部署后同管线执行。
+
+**遗留**（下一窗口）：①导入的 2.3 万网盘链接待链接探测+补树（走既有 cron 巡检，逐步解锁 C 端展示——HAS_TREE 门槛对无树网盘行仍生效，属预期节奏）；②磁力 4 条 notFound 冷门片可人工匹配；③OTHER 平台 416 条小众盘链接暂无探测器。
