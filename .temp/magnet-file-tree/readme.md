@@ -67,4 +67,25 @@ dotenv -e .env.production -- ../../node_modules/.bin/tsx ../../../.temp/magnet-f
 
 ## 服务器运行（2026-09-24）
 
-见下方「运行结果」小节（跑完后回填）。
+部署后容器内执行（容器只挂 app 目录，仓库 `.temp` 不可见，走 /tmp/mft 复制流程）：
+
+```bash
+# 宿主：从拉好的仓库复制进容器（db 导入已改 cwd 相对解析，无需 sed）
+sudo cp -r /opt/projects/frontAndBehind/.temp/magnet-file-tree /tmp/mft
+sudo docker cp /tmp/mft admin-prod:/tmp/mft
+# 容器内执行（dotenv 后必须 --）
+sudo docker exec -w /app/apps/crossPlatformBackend admin-prod sh -c \
+  '../../node_modules/.bin/cross-env NODE_ENV=production ../../node_modules/.bin/dotenv -e .env.production -- ../../node_modules/.bin/tsx /tmp/mft/magnet-file-tree.mts --tag prod'
+```
+
+## 运行结果（2026-09-24 收工）
+
+| 环境 | 处理 | ok | no_hash | err | 成功率 |
+|------|------|----|---------|-----|--------|
+| dev（127.0.0.1:3306） | 1567+20 冒烟 | 1524 | 63 | 0 | 96.0% |
+| 生产（admin-prod 容器） | 1587 | 1524 | 63 | 0 | 96.0% |
+
+- 生产耗时约 12s（ed2k 离线建树 3~7ms/条 + 逐条 UPDATE）；明细在容器 `/tmp/mft/results-prod.jsonl`
+- 63 条 no_hash 与 dev 完全同集：源 excel 就截断的 ed2k 链接（`ed2k://|file|文件名…` 无 size/hash 段），保持无树
+- 端到端验证：生产 `GET /api/share/list?platform=MAGNET` 取样 → `GET /api/share/detail/:id` 返回 `"fileTree":{"tree":{"name":"CROSSROAD.S01E09.2026.1080p.…mkv",…}}`
+- 注意：容器重启不清 /tmp（restart 保留），但容器**重建**会丢 /tmp/mft；重跑直接重复上面三步即可（幂等）
