@@ -15,7 +15,13 @@
  *      c. 无 match → 按 kind 刮削：movie/tv 走 TmdbMetaService.enrichByTitle（带缓存），
  *         game 走 RAWG，book/comic 走 Google Books；命中 matchStatus='matched'（dice≥0.3 或包含关系），
  *         未命中 'notFound'；software/course/music/other 不刮削，保持 'pending'
- *   3. uk(shareId,title,kind,seasonNumber) 幂等 upsert
+ *   3. 规范化模型写入（条目实体 + 关联边表，shareId/evidence/contentConfidence 不再进 share_item）：
+ *      a. 条目 share_item 按 groupKey（shared/itemGroupKey 计算，与后端读路径同源）resolve-or-create；
+ *         已存在则元数据合并——可空字段 null 才补、matchStatus 只升不降（verified>matched>pending/notFound）、
+ *         matchConfidence 冲突取高者
+ *      b. 边表 share_item_map（uk itemId+shareId）resolve-or-create；已存在则 evidence.paths 并集、
+ *         contentConfidence 取新
+ *      --dry 全程只读（findOne 模拟 resolve，合并判定照算、只统计将发生的写动作）
  *
  * 用法（backend/apps/crossPlatformBackend 目录下）：
  *   ../../node_modules/.bin/tsx ../../../.temp/share-item-backfill/apply-items.mts --batch batch-001        # 正式
@@ -35,12 +41,19 @@ const { default: db } = await import('../../backend/apps/crossPlatformBackend/sr
 const { Op } = requireFromApp('sequelize')
 const { tmdbMetaService } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/TmdbMetaService/index.js')
 const { getMetaProvider } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/MetaProvider/index.js')
+// groupKey 计算与后端 Repository/Service 同源（纯函数），保证条目唯一键口径一致
+const { itemGroupKey } = await import('../../backend/apps/crossPlatformBackend/src/service/Share/shared/itemGroupKey.js')
 
 const args = process.argv.slice(2)
 const DRY = args.includes('--dry')
 const argOf = (flag: string) => { const i = args.indexOf(flag); return i >= 0 && args[i + 1] ? args[i + 1] : undefined }
 const BATCH = argOf('--batch')
 if (!BATCH) { console.error('--batch batch-XXX 必填'); process.exit(1) }
+
+/** matchStatus 只升不降的秩（verified > matched > pending/notFound） */
+const STATUS_RANK: Record<string, number> = { verified: 3, matched: 2, pending: 1, notFound: 1 }
+/** 可为空、按「null 才补」合并的条目元数据字段（title/kind/seasonNumber 参与键，externalSource/externalId 同键等价，均不参与合并） */
+const FILL_IF_EMPTY_FIELDS = ['originalTitle', 'year', 'releaseDate', 'posterPath', 'overview', 'voteAverage', 'genres', 'extraMeta']
 
 /** bigram dice 相似度（与 enrich/titleMatcher 口径一致的轻量版） */
 function dice(a: string, b: string): number {
@@ -111,6 +124,7 @@ async function filmMetaOf(shareId: string, title: string): Promise<Record<string
 
 async function main() {
   const ShareItem = (db as any).models.ShareItem
+  const ShareItemMap = (db as any).models.ShareItemMap
   const src = path.resolve(__dirname, 'identified', `${BATCH}.items.json`)
   const payload = JSON.parse(fs.readFileSync(src, 'utf-8'))
   const items: any[] = payload.items || []
@@ -144,7 +158,8 @@ async function main() {
     return pathCache.get(shareId)!
   }
 
-  const stats = { written: 0, verified: 0, matched: 0, notFound: 0, pending: 0, droppedPaths: 0, skipped: 0 }
+  const stats = { itemsCreated: 0, itemsMerged: 0, edgesCreated: 0, edgesMerged: 0,
+    verified: 0, matched: 0, notFound: 0, pending: 0, droppedPaths: 0, skipped: 0 }
 
   for (const it of items) {
     if (!it.shareId || !it.title || !it.kind) { stats.skipped++; continue }
@@ -155,11 +170,10 @@ async function main() {
     stats.droppedPaths += (it.paths || []).length - validPaths.length
     const sizeHint = String(resById.get(it.shareId)?.totalSize ?? '') || undefined
 
-    const base: Record<string, any> = {
-      shareId: it.shareId, title: String(it.title).slice(0, 200), kind: it.kind,
-      seasonNumber: Number(it.seasonNumber) || 0,
-      evidence: { paths: validPaths, ...(sizeHint ? { sizeHint } : {}) },
-      contentConfidence: Number(it.confidence) || 0.8
+    // 条目字段（规范化模型：shareId/evidence/contentConfidence 移到边表，条目只留内容本体）
+    const itemBase: Record<string, any> = {
+      title: String(it.title).slice(0, 200), kind: it.kind,
+      seasonNumber: Number(it.seasonNumber) || 0
     }
 
     // 元数据优先级：agent 校验复用存量 film > agent 已核对的外部 ID > 按 kind 刮削 > 不刮削类型保持 pending
@@ -169,24 +183,82 @@ async function main() {
       meta = { externalSource: it.match.source, externalId: String(it.match.externalId), matchStatus: 'matched', matchConfidence: 0.85 }
     }
     if (!meta) meta = await scrape(it.kind, it.title)
-    if (meta) Object.assign(base, meta)
+    if (meta) Object.assign(itemBase, meta)
     else {
       const scrapable = ['movie', 'tv', 'game', 'book', 'comic'].includes(it.kind)
-      base.externalSource = base.externalSource || 'none'
-      base.externalId = base.externalId || ''
-      base.matchStatus = scrapable ? 'notFound' : 'pending'
+      itemBase.externalSource = 'none'
+      itemBase.externalId = ''
+      itemBase.matchStatus = scrapable ? 'notFound' : 'pending'
     }
-    stats[base.matchStatus === 'verified' ? 'verified' : base.matchStatus === 'matched' ? 'matched' : base.matchStatus === 'notFound' ? 'notFound' : 'pending']++
+    // groupKey 与后端同源计算（外部 ID 在手走 e: 键，否则 t: 规范标题键），作为条目唯一键
+    itemBase.groupKey = itemGroupKey(itemBase)
+    stats[itemBase.matchStatus === 'verified' ? 'verified' : itemBase.matchStatus === 'matched' ? 'matched' : itemBase.matchStatus === 'notFound' ? 'notFound' : 'pending']++
 
-    const [existing, created] = await ShareItem.findOrCreate({
-      where: { shareId: base.shareId, title: base.title, kind: base.kind, seasonNumber: base.seasonNumber },
-      defaults: base
-    })
-    if (!created && !DRY) await existing.update(base)
-    stats.written++
+    // —— 条目 resolve-or-create（dry 用 findOne 模拟，全程零写入）——
+    let itemRow: any = null
+    let itemCreated = false
+    if (DRY) {
+      itemRow = await ShareItem.findOne({ where: { groupKey: itemBase.groupKey } })
+      itemCreated = !itemRow
+    } else {
+      const found = await ShareItem.findOrCreate({ where: { groupKey: itemBase.groupKey }, defaults: itemBase })
+      itemRow = found[0]; itemCreated = found[1]
+    }
+
+    if (itemCreated) {
+      stats.itemsCreated++
+      if (DRY) { stats.edgesCreated++; continue } // dry 下新条目必伴随新边，无库可查，直接计入将建
+    } else {
+      // 已存在条目 → 元数据合并：可空字段 null 才补；matchStatus 只升不降；matchConfidence 取高者
+      const plain = itemRow.get({ plain: true })
+      const patch: Record<string, any> = {}
+      for (const f of FILL_IF_EMPTY_FIELDS) {
+        if (itemBase[f] != null && itemBase[f] !== '' && (plain[f] == null || plain[f] === '')) patch[f] = itemBase[f]
+      }
+      if ((STATUS_RANK[itemBase.matchStatus] || 0) > (STATUS_RANK[plain.matchStatus] || 0)) patch.matchStatus = itemBase.matchStatus
+      if (itemBase.matchConfidence != null && itemBase.matchConfidence > (plain.matchConfidence ?? -1)) patch.matchConfidence = itemBase.matchConfidence
+      if (Object.keys(patch).length) {
+        stats.itemsMerged++
+        if (!DRY) await itemRow.update(patch)
+      }
+    }
+
+    // —— 挂边 share_item_map resolve-or-create（uk: itemId+shareId）——
+    const itemId = itemRow.get({ plain: true }).id as string
+    const edgeBase = {
+      evidence: { paths: validPaths, ...(sizeHint ? { sizeHint } : {}) },
+      contentConfidence: Number(it.confidence) || 0.8
+    }
+    let edgeRow: any = null
+    let edgeCreated = false
+    if (DRY) {
+      edgeRow = await ShareItemMap.findOne({ where: { itemId, shareId: it.shareId } })
+      edgeCreated = !edgeRow
+    } else {
+      const found = await ShareItemMap.findOrCreate({ where: { itemId, shareId: it.shareId }, defaults: edgeBase })
+      edgeRow = found[0]; edgeCreated = found[1]
+    }
+    if (edgeCreated) {
+      stats.edgesCreated++
+    } else {
+      // 已存在边 → evidence.paths 并集（去重保序），contentConfidence 取新
+      const edgePlain = edgeRow.get({ plain: true })
+      const oldPaths: string[] = edgePlain.evidence?.paths || []
+      const mergedPaths = [...oldPaths]
+      for (const p of edgeBase.evidence.paths) if (!mergedPaths.includes(p)) mergedPaths.push(p)
+      const edgePatch: Record<string, any> = {}
+      if (mergedPaths.length > oldPaths.length) edgePatch.evidence = { ...(edgePlain.evidence || {}), paths: mergedPaths }
+      if (edgePlain.contentConfidence !== edgeBase.contentConfidence) edgePatch.contentConfidence = edgeBase.contentConfidence
+      if (Object.keys(edgePatch).length) {
+        stats.edgesMerged++
+        if (!DRY) await edgeRow.update(edgePatch)
+      }
+    }
   }
 
-  console.log(`结果：写/验 ${stats.written}（verified=${stats.verified} matched=${stats.matched} notFound=${stats.notFound} pending=${stats.pending}）剔除无效路径 ${stats.droppedPaths} 跳过 ${stats.skipped}`)
+  console.log(`结果：条目 新建 ${stats.itemsCreated} / 合并 ${stats.itemsMerged}，挂边 新建 ${stats.edgesCreated} / 合并 ${stats.edgesMerged}` +
+    `（verified=${stats.verified} matched=${stats.matched} notFound=${stats.notFound} pending=${stats.pending}）` +
+    `剔除无效路径 ${stats.droppedPaths} 跳过 ${stats.skipped}${DRY ? '（dry 全程未写库）' : ''}`)
   await (db as any).close()
 }
 

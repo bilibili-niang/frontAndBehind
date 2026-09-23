@@ -1,17 +1,18 @@
 /**
- * ShareItem model - 资源内容条目表（item 化模型核心表）
+ * ShareItem model - 逻辑内容条目实体表（item 化模型核心表，规范化后）
  *
- * 需求：.docs/09-22/资源item化模型重构需求实现文档.md §5.1
- * 一行 = 某网盘资源内识别出的一个内容条目（蜘蛛侠1 / 绝命毒师第2季 / 某本书 / 某个游戏）。
- * 关联粒度：item 多对一 → share（item.shareId 直连，不再经 map 边表绕三级）；
- * 同一部片在 N 个资源 = N 行 item（跨资源不去重，资源内按唯一键去重）。
+ * 需求：.docs/09-22/资源item化模型重构需求实现文档.md §5.1（0923-item-normalize 规范化改造）
+ * 模型语义：一行 = 全站唯一的一个逻辑条目（「黑镜 S4」全站只有一行，不再按资源复制）。
+ * 同一逻辑条目在多个资源出现的归并键 = groupKey（e:外部ID / t:标题 两类口径，见 shared/itemGroupKey.ts）；
+ * 「哪些资源包含它」不再由本表表达，由 share_item_map 关联边表（itemId+shareId+evidence）承载。
  *
  * 与旧体系的关系（决策点见文档 §9）：
  * - externalId VARCHAR + externalSource 取代「伪 ID 塞 share_film.tmdbId」的 hack
  * - share_film / share_film_map 停写下线（数据保留）；share_series 数据完整保留
- * - evidence.paths[] 持久化文件树证据路径，支撑详情页内容清单逐行挂接
+ * - 原 share_item 行上的 evidence / contentConfidence（资源内识别证据）随 shareId 一起迁到边表，
+ *   本表只保留跨资源共享的条目级元数据（标题/刮削信息/海报等，全站一份）
  */
-import { Table, Column, DataType, Model, PrimaryKey, Index } from 'sequelize-typescript'
+import { Table, Column, DataType, Model, PrimaryKey } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 /** 内容条目类型（对齐 ShareFilm.FilmMediaType 九枚举） */
@@ -23,7 +24,7 @@ export type ItemExternalSource = 'tmdb' | 'rawg' | 'googlebooks' | 'anilist' | '
 /** 刮削/校验状态（matchStatus 取值） */
 export type ItemMatchStatus = 'pending' | 'matched' | 'verified' | 'notFound'
 
-/** 文件树证据（识别依据；paths 为资源内相对路径集合） */
+/** 文件树证据（识别依据；paths 为资源内相对路径集合）——条目级归一形态，挂在 share_item_map 边上 */
 export interface ItemEvidence {
   paths: string[]
   sizeHint?: string
@@ -31,8 +32,8 @@ export interface ItemEvidence {
 
 export interface ShareItemAttributes {
   id: string
-  /** 归属资源 share.id（多对一） */
-  shareId: string
+  /** 全站归并键（itemGroupKey 产出；e:<source>:<externalId>:<season> 或 t:<规整标题>:<kind>:<season>），全表唯一 */
+  groupKey: string
   /** 条目名（清洗后，如「蜘蛛侠1」「绝命毒师 第2季」） */
   title: string
   kind: ItemKind
@@ -55,9 +56,6 @@ export interface ShareItemAttributes {
   genres: string[] | null
   /** 领域差异元数据（作者/出版社/卷数/sizeHint 等） */
   extraMeta: Record<string, unknown> | null
-  evidence: ItemEvidence | null
-  /** 识别环节置信度（LLM/agent 产出 0~1） */
-  contentConfidence: number | null
   /** 0=正常 1=隐藏（垃圾条目） */
   status: number
   createdAt: Date
@@ -70,8 +68,8 @@ export interface ShareItemAttributes {
   updatedAt: true,
   paranoid: false,
   indexes: [
-    // 资源内去重键（D2：同名同类同季合并为一条 item）——唯一索引必须表级定义（§17.13 教训）
-    { fields: ['shareId', 'title', 'kind', 'seasonNumber'], name: 'uk_share_item_in_share', unique: true },
+    // 全站归并键（一行=一个逻辑条目）——唯一索引必须表级定义（§17.13 教训），禁止列上 unique
+    { fields: ['groupKey'], name: 'uk_share_item_group_key', unique: true },
     { fields: ['externalSource', 'externalId'], name: 'idx_share_item_external' },
     { fields: ['kind'], name: 'idx_share_item_kind' },
     { fields: ['status'], name: 'idx_share_item_status' }
@@ -87,27 +85,22 @@ export default class ShareItem extends Model<ShareItemAttributes> implements Sha
   })
   declare id: string
 
-  @Index({ name: 'uk_share_item_in_share' })
-  @Column({ type: DataType.CHAR(32), allowNull: false, comment: '归属资源 share.id（多对一）' })
-  declare shareId: string
+  @Column({ type: DataType.STRING(191), allowNull: false, comment: '全站归并键（itemGroupKey 产出，全表唯一）' })
+  declare groupKey: string
 
-  @Index({ name: 'uk_share_item_in_share' })
   @Column({ type: DataType.STRING(200), allowNull: false, comment: '条目名（清洗后）' })
   declare title: string
 
-  @Index({ name: 'uk_share_item_in_share' })
+  // 索引统一表级定义（见 @Table.indexes），列级 @Index 与表级同名会重复建索引
   @Column({ type: DataType.STRING(10), allowNull: false, defaultValue: 'other' })
   declare kind: ItemKind
 
-  @Index({ name: 'uk_share_item_in_share' })
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0, comment: 'tv 季号；0=无季概念' })
   declare seasonNumber: number
 
-  @Index({ name: 'idx_share_item_external' })
   @Column({ type: DataType.STRING(20), allowNull: false, defaultValue: 'none' })
   declare externalSource: ItemExternalSource
 
-  @Index({ name: 'idx_share_item_external' })
   @Column({ type: DataType.STRING(64), allowNull: false, defaultValue: '', comment: 'tmdbId/RAWG id/volumeId 等' })
   declare externalId: string
 
@@ -144,13 +137,7 @@ export default class ShareItem extends Model<ShareItemAttributes> implements Sha
   @Column({ type: DataType.JSON, allowNull: true, comment: '作者/出版社/卷数/sizeHint 等领域差异' })
   declare extraMeta: Record<string, unknown> | null
 
-  @Column({ type: DataType.JSON, allowNull: true, comment: '{paths[], sizeHint?} 文件树证据' })
-  declare evidence: ItemEvidence | null
-
-  @Column({ type: DataType.DOUBLE, allowNull: true, comment: '识别置信度 0~1' })
-  declare contentConfidence: number | null
-
-  @Index({ name: 'idx_share_item_status' })
+  // 索引统一表级定义（见 @Table.indexes）
   @Column({ type: DataType.TINYINT, allowNull: false, defaultValue: 0, comment: '0=正常 1=隐藏' })
   declare status: number
 

@@ -11,7 +11,17 @@
    标 `match:{verified:true}`（需求2：已有刮削信息经 AI 校验复用）
 3. **落库**（脚本跑）：`apply-items.mts --batch batch-XXX` → 证据路径程序化回验（无效路径剔除）→
    元数据优先级「agent 校验复用 > agent 核对 ID > 按 kind 刮削（tmdb/RAWG/Google Books）」→
-   uk(shareId,title,kind,seasonNumber) 幂等 upsert 进 `share_item`
+   规范化写入：`share_item` 条目按 groupKey resolve-or-create + `share_item_map` 挂边（语义见下节）
+
+## 规范化模型后的写入语义（2026-09-23 起）
+
+不再「一条资源一行 item」，改为条目实体 + 关联边表。条目 `share_item` 以 `groupKey`
+（脚本导入后端 `service/Share/shared/itemGroupKey` 同源计算，外部 ID 在手走 `e:` 键、否则走 `t:` 规范标题键）
+resolve-or-create；已存在时做**元数据合并**：可空字段 null 才补、`matchStatus` 只升不降
+（verified>matched>pending/notFound）、`matchConfidence` 冲突取高者，不覆盖既有非空值。
+随后向 `share_item_map`（uk itemId+shareId）resolve-or-create 挂边；边已存在时 `evidence.paths`
+做并集（去重保序）、`contentConfidence` 取新。`--dry` 全程只读：findOne 模拟 resolve，
+合并判定照算、只统计「将发生」的创建/合并数，不落任何写。
 
 ## 用法（backend/apps/crossPlatformBackend 目录下）
 
@@ -34,6 +44,7 @@
 | 2026-09-23 | batch-005/006/008 识别+落库 | 115+80+66 item（风骚律师/火线/王冠/黑镜/纸钞屋/真探/浴血黑帮/神探夏洛克/冰血暴/曼达洛人/继承之战/最后生还者游戏），路径校验揪出 13 处推测目录名错误 |
 | 2026-09-23 | 首页兜底组下线 | 用户截图反馈首页仍是合集卡：根因是无 item 资源走 id- 兜底组渲染旧 tmdbMeta。后端删兜底组+快路径+countItemGroups，dev total 2432→165，浏览器全回归 |
 | 2026-09-23 | **生产库回填** | SSH→admin-prod 容器内 apply 6 批 479 item（batch-004 源文件先由 rebuild-batch-src.mts 重建），dry 与 dev 逐批一致；batch-002 首轮 15s 刮削超时中断后幂等重跑补齐；生产 total 2521→2550 |
+| 2026-09-23 | 脚本改造 | apply-items 迁移规范化模型（groupKey 条目实体 + share_item_map 边表，写入语义见上节；旧 uk(shareId,title,kind,seasonNumber) upsert 废弃），--dry 改为真只读 |
 
 累计：483 item / 覆盖 136 资源（batch-001/002/004/005/006/008 已落库；batch-003/007 无产物——003 编号历史空洞，007 与 006 内容重复导出）。
 
@@ -46,7 +57,7 @@
 
 ## 注意
 
-- 前置：`share_item` 表已建（步骤 2，2026-09-23 dev 库验证通过）
+- 前置：`share_item` + `share_item_map` 表已建（规范化模型，步骤 2；缺 `share_item_map` 时落库必报错）
 - 树导出对 `fileTree.fileCount` 不信任（存储值不可信），真实文件数递归现算
 - 识别产物路径必须来自批次文件 treeText 的原样行（apply 会程序化回验，无效路径剔除计数）
 - 大树截断 800 行/条，截断标记行 `...` 开头不参与路径校验

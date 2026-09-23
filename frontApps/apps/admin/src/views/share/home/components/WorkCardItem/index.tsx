@@ -7,7 +7,7 @@ import type { ShareItemCard } from "@/api/share";
 import "./index.scss";
 
 // 作品聚合卡：PosterCard 壳 + 作品信息层（版本数/年份/评分/浏览），
-// 点击进入作品详情页（同 TMDB 作品的全部版本聚合）；未匹配作品本身即唯一版本，直接进资源详情
+// 点击进入条目详情页（该条目所属的全部网盘资源版本）；id 缺省的旧数据回退组键或资源详情
 export default defineComponent({
   name: "WorkCardItem",
   props: {
@@ -21,8 +21,10 @@ export default defineComponent({
     );
 
     const open = () => {
-      // item 化（.docs/09-22 步骤5）：一律走条目版本页（兜底组=单资源自成一版）
-      if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
+      // item 化规范化后卡 id 即条目 id（32 位十六进制，URL 安全免编码），直接进条目版本页；
+      // 组键含冒号需编码；双缺的脏数据兜底资源详情页
+      if (props.work.id) void router.push(`/share/work/${props.work.id}`);
+      else if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
       else void router.push(`/share/detail/${props.work.id}`);
     };
 
@@ -66,7 +68,7 @@ export default defineComponent({
                 </div>
                 <div class="card-info-footer">
                   <span class="card-info-action">
-                    {(props.work.tmdbId || props.work.externalId || props.work.versionCount > 1) ? "查看全部版本" : "查看详情"}
+                    {(props.work.externalId || props.work.versionCount > 1) ? "查看全部版本" : "查看详情"}
                   </span>
                 </div>
               </div>

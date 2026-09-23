@@ -1,7 +1,8 @@
 /**
- * Share Work - 作品详情页（同 TMDB 作品的全部资源版本聚合）
+ * Share Work - 条目详情页（一个逻辑条目的全部网盘资源版本聚合）
  *
- * 从首页作品卡进入：上排海报 + 作品信息，下排「全部版本」卡片网格（复用 ResourceCard，
+ * 首页卡按条目 id 进入；:key 兼容条目 id / 组键 / 旧 tmdbId 深链三轨（见 setup 内解析）：
+ * 上排海报 + 条目信息，下排「全部版本」卡片网格（复用 ResourceCard，
  * WorkVersion 与其 item 接口同构），点击版本卡进入对应资源详情页
  */
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
@@ -28,10 +29,22 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const router = useRouter();
-    // item 化（.docs/09-22 步骤5）：路由参数双轨——纯数字 = 旧 tmdbId 深链（兼容旧 works 接口），
-    // 其余 = item 组键（encodeURIComponent 后可能含 %2F 等，route param 已解码）
+    // item 化规范化后 :key 三轨——32 位十六进制 = 条目 id（首页卡主形态）；
+    // e:/t: 开头 = 组键（兼容旧深链）；纯数字 = 旧 tmdbId 深链（旧 works 接口）。
+    // 条目 id 与组键共用 getItemVersions（后端按 :key 形态识别），URL 编码由其内部 encodeURIComponent 承担，勿二次编码
     const routeKey = computed(() => String(route.params.key ?? ''));
-    const legacyTmdbId = computed(() => (/^\d+$/.test(routeKey.value) ? Number(routeKey.value) : 0));
+    type RouteKeyTarget =
+      | { kind: "itemId"; key: string }
+      | { kind: "groupKey"; key: string }
+      | { kind: "legacyTmdbId"; tmdbId: number }
+      | { kind: "unknown" };
+    const routeKeyTarget = computed<RouteKeyTarget>(() => {
+      const key = routeKey.value;
+      if (!key) return { kind: "unknown" };
+      if (/^\d+$/.test(key)) return { kind: "legacyTmdbId", tmdbId: Number(key) };
+      if (/^[0-9a-f]{32}$/i.test(key)) return { kind: "itemId", key };
+      return { kind: "groupKey", key };
+    });
     const loading = ref(true);
     const notFound = ref(false);
     const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | null>(null);
@@ -41,9 +54,13 @@ export default defineComponent({
       loading.value = true;
       notFound.value = false;
       try {
-        const res = legacyTmdbId.value
-          ? await getWorkVersions(legacyTmdbId.value)
-          : await getItemVersions(routeKey.value);
+        const target = routeKeyTarget.value;
+        const res =
+          target.kind === "legacyTmdbId"
+            ? await getWorkVersions(target.tmdbId)
+            : target.kind === "unknown"
+              ? null
+              : await getItemVersions(target.key);
         if (res?.isSuccess()) {
           work.value = res.getData();
           notFound.value = !work.value?.versions?.length;

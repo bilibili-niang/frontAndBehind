@@ -8,7 +8,8 @@
 
 import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
-import { itemGroupKey, parseItemGroupKey } from '@/service/Share/shared/itemGroupKey'
+import ShareItem from '@/schema/share/ShareItem'
+import ShareItemMap from '@/schema/share/ShareItemMap'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
@@ -34,6 +35,29 @@ function sumTotalSize(members: Array<Record<string, any>>): number | null {
     }
   }
   return hit ? sum : null
+}
+
+/**
+ * 首页条目卡字段投影（0923-item-normalize 规范化后直分页条目表；仓储纪律显式 attributes 不 SELECT *）。
+ * genres 仅 genre 内存筛选路径需要，由调用方另行追加
+ */
+const ITEM_CARD_ATTRIBUTES: string[] = [
+  'id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
+  'year', 'posterPath', 'voteAverage', 'createdAt'
+]
+
+/** genres JSON 字段防御性归一（mysql2 对 JSON 列一般回数组，兼容历史字符串形态） */
+function toGenreArray(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map(String)
+  if (typeof v === 'string') {
+    try {
+      const parsed = JSON.parse(v)
+      return Array.isArray(parsed) ? parsed.map(String) : []
+    } catch {
+      return []
+    }
+  }
+  return []
 }
 
 /**
@@ -548,11 +572,11 @@ export default class ShareService {
     }
   }
 
-  // ========== item 化读路径（.docs/09-22 资源item化模型重构 步骤5） ==========
+  // ========== item 化读路径（.docs/09-22 资源item化模型重构 步骤5；0923-item-normalize 规范化） ==========
   //
-  // 数据源 = share_item（item 多对一 → share），分组键见 shared/itemGroupKey。
-  // 与 listWorksViaMap 的本质差异：聚合粒度从 tmdbId 降到 item 行（剧集按季出卡，D1），
-  // 元数据直读 item 行（不再「季 0 优先」挑卡）。无 item 的公开资源退回资源自身一组。
+  // 数据源 = share_item（0923 规范化后为全站唯一条目实体，groupKey 唯一）+ share_item_map 关联边表，
+  // 「资源包含哪些条目」由边表承载。首页 = 条目表直分页（total 精确）+ 当页批查成员资源拼卡，
+  // 条目版本页 = 按 id/groupKey 查条目行 + 边表成员。无 item 的公开资源退回资源自身一组（id- 兜底键）。
 
   /** 组内代表资源比较器（与 workRepComparator 同口径）：活链 > 高浏览 > 稳定 id */
   private itemRepComparator(a: any, b: any) {
@@ -563,96 +587,98 @@ export default class ShareService {
     return String(a.id) < String(b.id) ? -1 : 1
   }
 
-  /** 组代表 item：有海报/评分的行优先（卡面质量），其次任意一条 */
-  private pickGroupMeta(items: any[]): any {
-    const scored = items.map((it) => {
-      const plain = it.get ? it.get({ plain: true }) : it
-      let score = 0
-      if (plain.posterPath) score += 4
-      if (plain.externalId) score += 2
-      if (plain.matchStatus === 'matched' || plain.matchStatus === 'verified') score += 1
-      if (plain.overview) score += 1
-      return { plain, score }
-    })
-    scored.sort((a, b) => b.score - a.score)
-    return scored[0]?.plain ?? null
+  /**
+   * 热度排序两段式（条目表无 viewCount 列，SQL 无法直接按热度排序）：
+   * 候选条目 ids → 边表批查（含隐藏边，status=1 自行过滤）→ 公开口径 share 行批查（id+viewCount 投影）
+   * → JS 按 itemId 汇总 sum(viewCount) 降序（并列按 id 稳定序）。候选量级=条目总数
+   * （当前数百、未来数千可控），两段批查 + 内存排序在此量级毫秒级。
+   * 非公开成员边不计热度——与卡片 viewCount=公开成员之和保持同口径。
+   */
+  private async rankItemIdsByHot(itemIds: string[]): Promise<string[]> {
+    if (!itemIds.length) return []
+    const edges = (await shareItemService.listEdgesByItemIds(itemIds)).filter((e: any) => Number(e.status) === 0)
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const shareRows = shareIds.length
+      ? await (seq.models.Share as any).findAll({
+          where: this.shareRepo.buildPublicScopeWhere({ id: { [Op.in]: shareIds } }),
+          attributes: ['id', 'viewCount'],
+          raw: true
+        })
+      : []
+    const viewByShare = new Map<string, number>((shareRows as any[]).map((r: any) => [String(r.id), Number(r.viewCount) || 0]))
+    const hotByItem = new Map<string, number>()
+    for (const e of edges) {
+      const view = viewByShare.get(String(e.shareId))
+      if (view === undefined) continue
+      hotByItem.set(String(e.itemId), (hotByItem.get(String(e.itemId)) ?? 0) + view)
+    }
+    return itemIds
+      .map((id) => String(id))
+      .sort((a, b) => (hotByItem.get(b) ?? 0) - (hotByItem.get(a) ?? 0) || (a < b ? -1 : 1))
   }
 
   /**
-   * 资源行 × item 行 → 按组键聚合 → 卡片列表。
-   * 无 item 的资源不成组（需求 §3：首页只展示识别出的 item，不以旧 tmdbMeta 冒充合集卡）。
-   * filters 供全量路径做组级筛选（genre=组内任一 item 的 genres 命中；year=组元数据年份；kw=标题/原名/资源标题）
+   * 当页条目 → 卡片（当页约 20 条，批查边与资源行不 N+1）：
+   * 边过滤 status=0 后 ∩ 公开口径资源行（findWorkShareRows，活链投影含 fileCountPath/totalSizePath），
+   * 成员资源按 itemRepComparator 排序取代表 rep；viewCount/totalSize 取成员之和，versionCount=成员数。
+   * 条目可能只剩非公开成员边（资源后下架/软删）：无成员不成卡（total 对此类条目短暂虚高，可接受）
    */
-  private buildItemGroups(
-    shareRows: Array<Record<string, any>>,
-    items: any[],
-    filters: { genre?: string; yearFrom?: number; yearTo?: number; kw?: string } = {}
-  ) {
-    const shareById = new Map(shareRows.map((r) => [String(r.id), r]))
-    const groups = new Map<string, { items: any[]; shares: Array<Record<string, any>> }>()
-    for (const it of items) {
-      const plain = (it.get ? it.get({ plain: true }) : it) as any
-      const shareId = String(plain.shareId)
-      const share = shareById.get(shareId)
+  private async buildItemCards(items: any[]): Promise<Array<Record<string, any>>> {
+    if (!items.length) return []
+    const edges = (await shareItemService.listEdgesByItemIds(items.map((it) => String(it.id)))).filter(
+      (e: any) => Number(e.status) === 0
+    )
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const shareRows = shareIds.length ? await this.shareRepo.findWorkShareRows({ ids: shareIds }) : []
+    const shareById = new Map<string, Record<string, any>>(shareRows.map((r) => [String(r.id), r]))
+    const membersByItem = new Map<string, Array<Record<string, any>>>()
+    for (const e of edges) {
+      const share = shareById.get(String(e.shareId))
       if (!share) continue
-      const key = itemGroupKey(plain)
-      const g = groups.get(key) ?? { items: [], shares: [] }
-      g.items.push(plain)
-      g.shares.push(share)
-      groups.set(key, g)
+      const arr = membersByItem.get(String(e.itemId)) ?? []
+      arr.push(share)
+      membersByItem.set(String(e.itemId), arr)
     }
-    const list: Array<{ key: string; rep: any; meta: any; card: Record<string, any> }> = []
-    for (const [key, g] of groups) {
-      const meta = this.pickGroupMeta(g.items)
-      const rep = [...g.shares].sort((a, b) => this.itemRepComparator(a, b))[0]
-      const genreHit = !filters.genre || g.items.some((it) => Array.isArray(it.genres) && it.genres.includes(filters.genre!))
-      const year = Number(meta?.year)
-      const yearHit =
-        (!Number.isFinite(filters.yearFrom) || filters.yearFrom! <= 1900 || (Number.isFinite(year) && year >= filters.yearFrom!)) &&
-        (!Number.isFinite(filters.yearTo) || filters.yearTo! <= 1900 || (Number.isFinite(year) && year <= filters.yearTo!))
-      const kwHit =
-        !filters.kw ||
-        g.items.some((it) =>
-          String(it.title || '').toLowerCase().includes(filters.kw!) ||
-          String(it.originalTitle || '').toLowerCase().includes(filters.kw!)
-        ) ||
-        g.shares.some((m) => String(m.title || '').toLowerCase().includes(filters.kw!))
-      if (!genreHit || !yearHit || !kwHit) continue
-      const totalSize = g.shares.reduce((sum, m) => sum + (Number(m.totalSizePath) || 0), 0)
-      list.push({
-        key,
-        rep,
-        meta,
-        card: {
-          id: String(rep.id),
-          groupKey: key,
-          title: meta?.title || rep.title,
-          kind: meta?.kind ?? 'other',
-          seasonNumber: Number(meta?.seasonNumber) > 0 ? Number(meta.seasonNumber) : 0,
-          externalSource: meta?.externalSource && meta.externalSource !== 'none' ? meta.externalSource : null,
-          externalId: meta?.externalId || null,
-          platform: rep.platform,
-          hasExtractCode: !!rep.extractCode,
-          linkStatus: Number(rep.linkStatus),
-          viewCount: Number(rep.viewCount || 0),
-          createdAt: rep.createdAt,
-          year: meta?.year ?? null,
-          posterPath: meta?.posterPath ?? null,
-          rating: numOrNull(meta?.voteAverage),
-          fileCount: rep.fileCountPath ?? null,
-          totalSize: totalSize > 0 ? totalSize : null,
-          versionCount: g.shares.length
-        }
+    const cards: Array<Record<string, any>> = []
+    for (const item of items) {
+      const members = membersByItem.get(String(item.id))
+      if (!members?.length) continue
+      const rep = [...members].sort((a, b) => this.itemRepComparator(a, b))[0]
+      const viewCount = members.reduce((sum, m) => sum + (Number(m.viewCount) || 0), 0)
+      cards.push({
+        id: item.id,
+        groupKey: item.groupKey,
+        title: item.title,
+        kind: item.kind,
+        seasonNumber: Number(item.seasonNumber) > 0 ? Number(item.seasonNumber) : 0,
+        externalSource: item.externalSource && item.externalSource !== 'none' ? item.externalSource : null,
+        externalId: item.externalId || null,
+        platform: rep.platform,
+        hasExtractCode: !!rep.extractCode,
+        linkStatus: Number(rep.linkStatus),
+        viewCount,
+        // 卡时间=条目收录时间（卡=条目后与旧「代表资源时间」语义不同）
+        createdAt: item.createdAt,
+        year: item.year ?? null,
+        posterPath: item.posterPath ?? null,
+        rating: numOrNull(item.voteAverage),
+        fileCount: (rep.fileCountPath as number | null) ?? null,
+        // 0922 T2.1 口径延续：全组版本体积之和（无树成员计 0；全组无树为 null）
+        totalSize: sumTotalSize(members),
+        versionCount: members.length
       })
     }
-    return { list }
+    return cards
   }
 
   /**
-   * R3-item 首页聚合列表（公开，读 share_item）。
-   * 只展示已识别 item（需求 §3「不再展示影片的合集」）：无 item 的资源不再兜底成组，
-   * 覆盖面随识别回填进度增长。分组键含标题规整（normalizeItemTitle）无法下推 SQL，
-   * 聚合在内存做——与 listWorksViaMap 全量路径同构：组级 genre/year/kw 筛选 + 组内排序后分页。
+   * R3-item 首页条目列表（公开）。0923-item-normalize 规范化后直分页条目表，total 精确：
+   * share_item 已是全站唯一条目实体（groupKey 唯一），首页 = 条目表分页 + 当页批查成员拼卡，
+   * 不再「查全量资源行 + 内存分组」。kw 只搜条目 title/originalTitle（卡=条目后语义自洽，
+   * 不再搜资源标题）。特殊路径：
+   * - platform/tagIds 是 share 维度条件，条目表无对应列——先降维：公开 share ids → 边表收敛成 itemIds 约束
+   * - genre 是 JSON 数组字段无法 SQL 过滤——退化内存路径（全量查 → JS 过滤 → 排序切片，total=过滤后长度）
+   * - hot 排序：条目表无 viewCount，两段式（候选 ids → 公开成员 viewCount 求和 → JS 排序取当页）
    */
   async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
@@ -662,34 +688,114 @@ export default class ShareService {
     const kw = query.keyword?.trim().toLowerCase() || undefined
     const yearFrom = Math.floor(Number(query.yearFrom))
     const yearTo = Math.floor(Number(query.yearTo))
+    const hasYearFrom = Number.isFinite(yearFrom) && yearFrom > 1900
+    const hasYearTo = Number.isFinite(yearTo) && yearTo > 1900
 
-    const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order === 'rating' ? 'hot' : order)
-    const items = await shareItemService.listItemsByShareIds(shareRows.map((r) => String(r.id)))
-    const { list } = this.buildItemGroups(shareRows, items, { genre, yearFrom, yearTo, kw })
-    list.sort((a, b) => {
-      if (order === 'rating') {
-        const av = a.meta?.voteAverage ?? -1
-        const bv = b.meta?.voteAverage ?? -1
-        return bv - av || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-      }
-      if (order === 'createdAt') {
-        return new Date(b.rep.createdAt).getTime() - new Date(a.rep.createdAt).getTime() || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-      }
-      return Number(b.rep.viewCount) - Number(a.rep.viewCount) || (String(a.rep.id) < String(b.rep.id) ? -1 : 1)
-    })
-    const total = list.length
-    return {
-      records: list.slice((current - 1) * size, (current - 1) * size + size).map(({ card }) => card),
-      total,
-      current,
-      size,
-      pages: Math.ceil(total / size)
+    // share 维度过滤降维：公开口径 share ids（仅 id 投影）→ 正常边（status=0）→ 去重 itemIds；任一环为空即空页
+    let itemIdsConstraint: string[] | undefined
+    if (query.platform || taggedIds?.length) {
+      const shareRows = (await (seq.models.Share as any).findAll({
+        where: this.shareRepo.buildPublicScopeWhere({
+          ...(query.platform ? { platform: query.platform } : {}),
+          ...(taggedIds?.length ? { id: { [Op.in]: taggedIds } } : {})
+        }),
+        attributes: ['id'],
+        raw: true
+      })) as any[]
+      if (!shareRows.length) return { records: [], total: 0, current, size, pages: 0 }
+      const edgeRows = (await ShareItemMap.findAll({
+        where: { shareId: { [Op.in]: shareRows.map((r: any) => String(r.id)) }, status: 0 },
+        attributes: ['itemId'],
+        raw: true
+      })) as any[]
+      const itemIds = [...new Set(edgeRows.map((r: any) => String(r.itemId)))]
+      if (!itemIds.length) return { records: [], total: 0, current, size, pages: 0 }
+      itemIdsConstraint = itemIds
     }
+
+    // 主查询条件（条目表自身维度：状态 / kw / 年份；itemIds 约束来自上面的降维）
+    const where: Record<string | symbol, any> = { status: 0 }
+    if (itemIdsConstraint) where.id = { [Op.in]: itemIdsConstraint }
+    if (kw) {
+      where[Op.or] = [{ title: { [Op.like]: `%${kw}%` } }, { originalTitle: { [Op.like]: `%${kw}%` } }]
+    }
+    if (hasYearFrom || hasYearTo) {
+      where.year = {
+        ...(hasYearFrom ? { [Op.gte]: yearFrom } : {}),
+        ...(hasYearTo ? { [Op.lte]: yearTo } : {})
+      }
+    }
+
+    // genre 内存路径：genres 是 JSON 数组列，SQL 过滤无 ORM 表达——按上述 where 全量查 → JS 过滤 → 排序 → 切片
+    if (genre) {
+      const rows = (await ShareItem.findAll({
+        where,
+        attributes: [...ITEM_CARD_ATTRIBUTES, 'genres'],
+        raw: true
+      })) as any[]
+      const hit = rows.filter((r: any) => toGenreArray(r.genres).includes(genre!))
+      let ordered: any[]
+      if (order === 'hot') {
+        const byId = new Map<string, any>(hit.map((r: any) => [String(r.id), r]))
+        ordered = (await this.rankItemIdsByHot(hit.map((r: any) => String(r.id))))
+          .map((id) => byId.get(id))
+          .filter(Boolean)
+      } else {
+        ordered = [...hit].sort((a: any, b: any) => {
+          if (order === 'rating') {
+            const av = a.voteAverage == null ? -1 : Number(a.voteAverage)
+            const bv = b.voteAverage == null ? -1 : Number(b.voteAverage)
+            return bv - av || (String(a.id) < String(b.id) ? -1 : 1)
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || (String(a.id) < String(b.id) ? -1 : 1)
+        })
+      }
+      const total = hit.length
+      const records = await this.buildItemCards(ordered.slice((current - 1) * size, (current - 1) * size + size))
+      return { records, total, current, size, pages: Math.ceil(total / size) }
+    }
+
+    // hot：两段式排序取当页 ids（仅 id 投影轻量查候选），再回查完整条目并保持顺序
+    if (order === 'hot') {
+      const candidates = (await ShareItem.findAll({ where, attributes: ['id'], raw: true })) as any[]
+      const orderedIds = await this.rankItemIdsByHot(candidates.map((r: any) => String(r.id)))
+      const total = orderedIds.length
+      const pageIds = orderedIds.slice((current - 1) * size, (current - 1) * size + size)
+      const itemRows = pageIds.length
+        ? ((await ShareItem.findAll({
+            where: { id: { [Op.in]: pageIds }, status: 0 },
+            attributes: [...ITEM_CARD_ATTRIBUTES],
+            raw: true
+          })) as any[])
+        : []
+      const byId = new Map<string, any>(itemRows.map((r: any) => [String(r.id), r]))
+      const records = await this.buildItemCards(pageIds.map((id) => byId.get(id)).filter(Boolean))
+      return { records, total, current, size, pages: Math.ceil(total / size) }
+    }
+
+    // rating / createdAt：SQL 直分页（rating 用 literal 实现 nulls last，无评分垫底）
+    const page = await ShareItem.findAndCountAll({
+      where,
+      attributes: [...ITEM_CARD_ATTRIBUTES],
+      order:
+        order === 'rating'
+          ? [
+              [Sequelize.literal('`ShareItem`.`voteAverage` IS NULL'), 'ASC'],
+              ['voteAverage', 'DESC'],
+              ['id', 'ASC']
+            ]
+          : [['createdAt', 'DESC'], ['id', 'ASC']],
+      limit: size,
+      offset: (current - 1) * size
+    } as any)
+    const total = Number(page.count) || 0
+    const records = await this.buildItemCards(page.rows.map((r: any) => r.get({ plain: true })))
+    return { records, total, current, size, pages: Math.ceil(total / size) }
   }
 
   /**
-   * R3-item 组版本列表（公开）：同组 item 的成员资源（一级直连 item.shareId，不再经 map 边）。
-   * 头元数据取组内最优 item 行；版本卡字段与旧 workVersions 对齐（ResourceCard 直接复用）。
+   * R3-item 条目版本列表（公开，0923 规范化条目实体版）：findItemByKey（32hex→按 id，否则按 groupKey）
+   * 直查条目行，头元数据全从条目行取；边表 → 公开口径成员资源行。版本卡字段与旧实现对齐（ResourceCard 复用）。
    */
   async itemVersions(groupKey: string) {
     // 兜底组（无 item 资源）：单资源自成一版
@@ -725,36 +831,36 @@ export default class ShareService {
         }))
       }
     }
-    const parsed = parseItemGroupKey(groupKey)
-    if (!(parsed.source && parsed.externalId) && !(parsed.title && parsed.kind)) {
-      throw new BusinessError('groupKey 非法', 400)
-    }
-    const publicRows = await this.shareRepo.findPublicScopeRows({}, [['viewCount', 'DESC'], ['id', 'ASC']], 5000)
-    const candidates = await shareItemService.listItemsByShareIds(publicRows.map((r: any) => String(r.id)))
-    const members = candidates.filter((it: any) => itemGroupKey(it.get ? it.get({ plain: true }) : it) === groupKey)
-    if (!members.length) throw new BusinessError('作品不存在或暂无资源', 404)
-
-    const meta = this.pickGroupMeta(members)
-    const shareIds = [...new Set(members.map((it: any) => String((it.get ? it.get({ plain: true }) : it).shareId)))]
-    const rows = await this.shareRepo.findWorkShareRows({ ids: shareIds }, 'hot')
+    // 条目实体版：findItemByKey 直查条目行（groupKey 非法/条目隐藏都查不到，收敛为 404，
+    // 无需旧 parseItemGroupKey 前置校验分支）
+    const item = await shareItemService.findItemByKey(groupKey)
+    if (!item) throw new BusinessError('作品不存在或暂无资源', 404)
+    // 正常边（status=0）→ 公开口径成员资源行（findWorkShareRows 交集自然滤掉非公开边）；
+    // 全组无公开成员 → 404（与旧口径一致，「暂无资源」字面语义）
+    const edges = (await shareItemService.listEdgesByItemIds([item.id])).filter((e: any) => Number(e.status) === 0)
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const rows = shareIds.length ? await this.shareRepo.findWorkShareRows({ ids: shareIds }, 'hot') : []
+    if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
     rows.sort((a, b) => this.itemRepComparator(a, b))
 
     return {
-      groupKey,
-      title: meta?.title ?? parsed.title ?? null,
-      kind: meta?.kind ?? parsed.kind ?? 'other',
-      seasonNumber: Number(meta?.seasonNumber) > 0 ? Number(meta.seasonNumber) : 0,
-      externalSource: meta?.externalSource && meta.externalSource !== 'none' ? meta.externalSource : null,
-      externalId: meta?.externalId || null,
-      year: meta?.year ?? null,
-      posterPath: meta?.posterPath ?? null,
-      rating: numOrNull(meta?.voteAverage),
-      overview: meta?.overview || null,
+      // 头字段全从条目行取（规范化后不再组内挑卡）
+      groupKey: item.groupKey,
+      title: item.title,
+      kind: item.kind,
+      seasonNumber: Number(item.seasonNumber) > 0 ? Number(item.seasonNumber) : 0,
+      externalSource: item.externalSource && item.externalSource !== 'none' ? item.externalSource : null,
+      externalId: item.externalId || null,
+      year: item.year ?? null,
+      posterPath: item.posterPath ?? null,
+      rating: numOrNull(item.voteAverage),
+      overview: item.overview || null,
       versions: rows.map((plain) => ({
         id: String(plain.id),
         title: plain.title,
         platform: plain.platform,
-        posterPath: meta?.posterPath ?? null,
+        // 版本卡复用 ResourceCard：同条目同图（条目海报）
+        posterPath: item.posterPath ?? null,
         hasExtractCode: !!plain.extractCode,
         linkStatus: Number(plain.linkStatus),
         linkCheckedAt: plain.linkCheckedAt,
@@ -819,8 +925,9 @@ export default class ShareService {
     // 此前 C 端接口不带该字段导致区块永不渲染
     plain.worksFilms = await this.shareRepo.findShareWorks(id)
     // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
-    // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线
-    plain.shareItems = (await shareItemService.listShareItems(id)).map((it: any) => it.get({ plain: true }))
+    // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线。
+    // 0923 规范化后 listShareItems 返回 plain 数组（元素无 .get，旧 map 会在运行时 TypeError）
+    plain.shareItems = await shareItemService.listShareItems(id)
     return plain
   }
 

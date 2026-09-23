@@ -5,6 +5,8 @@
  * - 有正外部 ID（externalSource 非 none 且 externalId 非空）→ `e:<source>:<externalId>:<season>`
  * - 无外部 ID（rule/none 来源）→ `t:<规范标题小写>:<kind>:<season>`（同名同类型同季归并，D2）
  *
+ * 键长上限：t: 键标题段截断到 160 字符，保证整键不超 share_item.groupKey 的 191 列宽
+ * （e: 键 source≤20+id≤64 天然在列宽内，不截断）。
  * 纯函数放 shared 供 Repository（计数）与 Service（分组）共用，避免跨层反向 import。
  */
 
@@ -29,7 +31,8 @@ export function itemGroupKey(it: ItemGroupKeyInput): string {
   const source = String(it.externalSource ?? '')
   const externalId = String(it.externalId ?? '').trim()
   if (source && source !== 'none' && externalId) return `e:${source}:${externalId}:${season}`
-  return `t:${normalizeItemTitle(it.title).toLowerCase()}:${String(it.kind ?? 'other')}:${season}`
+  // 标题段截 160：t: 键 = 前缀2 + 标题160 + kind(≤8) + season(≤11) + 3 冒号 ≤ 184 < 191 列宽，防超长标题插入报错
+  return `t:${normalizeItemTitle(it.title).toLowerCase().slice(0, 160)}:${String(it.kind ?? 'other')}:${season}`
 }
 
 /** 解析 t: 键（title 可能含冒号，取末两段为 kind/season）；e: 键定长四段直接 split */
