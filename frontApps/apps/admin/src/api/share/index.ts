@@ -678,12 +678,12 @@ export const getWorkVersions = (tmdbId: number): ResponseBody<WorkVersions> =>
 
 // ==================== item 化读路径（.docs/09-22 资源item化模型重构 步骤5）====================
 
-/** item 化卡片（share_item 按 外部ID+季 分组；无 item 资源自成一组兜底）。
- * 规范化后一张卡 = 一个逻辑条目实体：platform/versionCount/totalSize/viewCount 为成员资源聚合值，字段名不变 */
+/** 首页卡（0924 聚合粒度=影片）：一张卡 = 一部影片（同影片多季条目合一），
+ * platform/versionCount/totalSize/viewCount 为成员资源聚合值，groupKey=影片键（去季） */
 export interface ShareItemCard {
-  /** 条目 id（32 位十六进制）：首页卡跳转 /share/work/:id 的主键，非资源 id */
+  /** 代表条目 id（32 位十六进制） */
   id: string;
-  /** 组键：e:<source>:<externalId>:<season> / t:<title>:<kind>:<season> / id-<shareId>（兜底） */
+  /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季），跳 /share/work/:key 用 */
   groupKey: string;
   title: string;
   kind: string;
@@ -716,9 +716,11 @@ export const listItems = (params: WorkListParams): ResponseBody<PaginationData<S
     showSuccess: false,
   });
 
-/** item 组版本行（与 WorkVersion 同构；coveredSeasons 为兼容 ResourceCard 的空数组） */
+/** item 组版本行（与 WorkVersion 同构；0924 影片详情版：url/extractCode 供版本卡直跳网盘不下钻） */
 export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
   coveredSeasons?: number[];
+  url?: string;
+  extractCode?: string | null;
 }
 
 export interface ItemVersions {

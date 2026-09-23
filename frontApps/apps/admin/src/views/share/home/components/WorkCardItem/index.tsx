@@ -6,8 +6,8 @@ import { formatBytes } from "../../../detail/utils";
 import type { ShareItemCard } from "@/api/share";
 import "./index.scss";
 
-// 作品聚合卡：PosterCard 壳 + 作品信息层（版本数/年份/评分/浏览），
-// 点击进入条目详情页（该条目所属的全部网盘资源版本）；id 缺省的旧数据回退组键或资源详情
+// 影片聚合卡（0924 首页聚合粒度=影片）：PosterCard 壳 + 影片信息层，
+// 点击进影片详情页（包含该影片的全部网盘资源）；旧数据防御链：组键 → 条目 id → 资源详情
 export default defineComponent({
   name: "WorkCardItem",
   props: {
@@ -21,10 +21,9 @@ export default defineComponent({
     );
 
     const open = () => {
-      // item 化规范化后卡 id 即条目 id（32 位十六进制，URL 安全免编码），直接进条目版本页；
-      // 组键含冒号需编码；双缺的脏数据兜底资源详情页
-      if (props.work.id) void router.push(`/share/work/${props.work.id}`);
-      else if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
+      // groupKey 即影片键（去季，e:/t: 3 段）；组键含冒号需编码；缺组键回退条目 id；双缺兜底资源详情
+      if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
+      else if (props.work.id) void router.push(`/share/work/${props.work.id}`);
       else void router.push(`/share/detail/${props.work.id}`);
     };
 

@@ -10,6 +10,7 @@ import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
+import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
@@ -588,14 +589,12 @@ export default class ShareService {
   }
 
   /**
-   * 热度排序两段式（条目表无 viewCount 列，SQL 无法直接按热度排序）：
-   * 候选条目 ids → 边表批查（含隐藏边，status=1 自行过滤）→ 公开口径 share 行批查（id+viewCount 投影）
-   * → JS 按 itemId 汇总 sum(viewCount) 降序（并列按 id 稳定序）。候选量级=条目总数
-   * （当前数百、未来数千可控），两段批查 + 内存排序在此量级毫秒级。
+   * 热度求和（条目表无 viewCount 列）：候选条目 ids → 边表批查（含隐藏边，status=1 自行过滤）
+   * → 公开口径 share 行批查（id+viewCount 投影）→ itemId → sum(viewCount)。
    * 非公开成员边不计热度——与卡片 viewCount=公开成员之和保持同口径。
    */
-  private async rankItemIdsByHot(itemIds: string[]): Promise<string[]> {
-    if (!itemIds.length) return []
+  private async getHotByItem(itemIds: string[]): Promise<Map<string, number>> {
+    if (!itemIds.length) return new Map()
     const edges = (await shareItemService.listEdgesByItemIds(itemIds)).filter((e: any) => Number(e.status) === 0)
     const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
     const shareRows = shareIds.length
@@ -612,9 +611,184 @@ export default class ShareService {
       if (view === undefined) continue
       hotByItem.set(String(e.itemId), (hotByItem.get(String(e.itemId)) ?? 0) + view)
     }
-    return itemIds
-      .map((id) => String(id))
-      .sort((a, b) => (hotByItem.get(b) ?? 0) - (hotByItem.get(a) ?? 0) || (a < b ? -1 : 1))
+    return hotByItem
+  }
+
+  /**
+   * 影片卡代表条目（卡面质量优先）：有海报/评分的季条目优先，其次任意一条。
+   * 0924 首页聚合粒度=影片（同部影片多季条目合一卡），条目实体本身仍按季粒度保留。
+   */
+  private pickWorkMeta(items: any[]): any {
+    const scored = items.map((it) => {
+      let score = 0
+      if (it.posterPath) score += 4
+      if (it.externalId) score += 2
+      if (it.matchStatus === 'matched' || it.matchStatus === 'verified') score += 1
+      if (it.overview) score += 1
+      return { it, score }
+    })
+    scored.sort((a, b) => b.score - a.score)
+    return scored[0]?.it ?? null
+  }
+
+  /**
+   * 影片详情页成员资源排序键：「内容文件大小之和」（0924 用户需求）。
+   * 三级兜底：①磁力/电驴链接自带文件大小（ed2k 第 4 段 / magnet xl= 参数）；
+   * ②网盘资源按该影片 evidence 路径在文件树内汇总的体积（资源总大小≠影片体积，合集资源会虚高）；
+   * ③兜底资源总大小 totalSizePath；全无则 0（排序垫底）。
+   */
+  private computeContentSize(plain: Record<string, any>, evidencePaths: string[]): number {
+    const url = String(plain.url || '')
+    if (url.startsWith('ed2k://')) {
+      const parts = url.split('|')
+      const size = Number(parts[3])
+      if (Number.isFinite(size) && size > 0) return size
+    } else if (url.startsWith('magnet:')) {
+      const m = url.match(/[?&]xl=(\d+)/)
+      if (m) return Number(m[1])
+    }
+    // 网盘资源：evidence 路径在文件树内的体积和（路径不区分大小写匹配；命中目录取子树聚合）
+    const fileTree = plain.fileTree && typeof plain.fileTree === 'object' ? (plain.fileTree as any) : null
+    if (fileTree?.tree && evidencePaths.length) {
+      const wanted = new Set(evidencePaths.map((p) => String(p).toLowerCase()))
+      const aggregate = (node: any): number => {
+        let sum = 0
+        for (const child of node.children ?? []) {
+          sum += child.type === 'dir' ? aggregate(child) : Number(child.size) || 0
+        }
+        return sum
+      }
+      let hit = 0
+      const walk = (node: any, prefix: string): void => {
+        for (const child of node.children ?? []) {
+          const path = prefix ? `${prefix}/${child.name}` : String(child.name)
+          if (wanted.has(path.toLowerCase())) {
+            hit += child.type === 'dir' ? aggregate(child) : Number(child.size) || 0
+            continue
+          }
+          if (child.type === 'dir') walk(child, path)
+        }
+      }
+      walk(fileTree.tree, '')
+      if (hit > 0) return hit
+    }
+    return Number(plain.totalSizePath) || 0
+  }
+
+  /**
+   * 影片详情页成员资源行 → 版本卡（0924 用户需求：不再下钻，卡即终点）：
+   * 按「内容文件大小之和」降序；coveredSeasons=该资源覆盖的季集合（tv）；payload 带
+   * url/extractCode 供前端直接外跳网盘链接。全组无公开成员 → 404。
+   */
+  private async buildWorkVersions(memberItems: any[], repItem: any) {
+    const edges = (await shareItemService.listEdgesByItemIds(memberItems.map((it) => String(it.id)))).filter(
+      (e: any) => Number(e.status) === 0
+    )
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const rows = shareIds.length ? await this.shareRepo.findWorkMemberRows(shareIds) : []
+    if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
+    const rowById = new Map<string, Record<string, any>>(rows.map((r) => [String(r.id), r]))
+    // 每个成员资源：覆盖季集合 + 影片证据路径（evidence 路径跨该资源的全部成员条目边合并）
+    const seasonsByShare = new Map<string, Set<number>>()
+    const evidenceByShare = new Map<string, string[]>()
+    for (const e of edges) {
+      const shareId = String(e.shareId)
+      if (!rowById.has(shareId)) continue
+      const item = memberItems.find((it) => String(it.id) === String(e.itemId))
+      if (item && item.kind === 'tv' && Number(item.seasonNumber) > 0) {
+        const set = seasonsByShare.get(shareId) ?? new Set<number>()
+        set.add(Number(item.seasonNumber))
+        seasonsByShare.set(shareId, set)
+      }
+      const paths: string[] = e.evidence?.paths ?? []
+      if (paths.length) {
+        const merged = evidenceByShare.get(shareId) ?? []
+        evidenceByShare.set(shareId, [...merged, ...paths])
+      }
+    }
+    const versions = rows
+      .map((plain) => {
+        const shareId = String(plain.id)
+        const contentSize = this.computeContentSize(plain, evidenceByShare.get(shareId) ?? [])
+        return {
+          id: shareId,
+          title: plain.title,
+          platform: plain.platform,
+          // 版本卡复用 ResourceCard：同影片同图（代表条目海报）
+          posterPath: repItem?.posterPath ?? null,
+          hasExtractCode: !!plain.extractCode,
+          linkStatus: Number(plain.linkStatus),
+          linkCheckedAt: plain.linkCheckedAt,
+          viewCount: Number(plain.viewCount || 0),
+          fileCount: plain.fileCountPath ?? null,
+          // totalSize 语义 = 该影片在此资源内的内容体积（排序与展示同口径）
+          totalSize: contentSize > 0 ? contentSize : null,
+          createdAt: plain.createdAt,
+          coveredSeasons: [...(seasonsByShare.get(shareId) ?? [])].sort((a, b) => a - b),
+          url: String(plain.url || ''),
+          extractCode: plain.extractCode || null
+        }
+      })
+      .sort((a, b) => (b.totalSize ?? 0) - (a.totalSize ?? 0) || this.itemRepComparator(a, b))
+    return versions
+  }
+
+  /**
+   * 影片卡拼装（0924 首页聚合粒度=影片）：同部影片全部季条目合一卡——
+   * 卡面取代表条目（pickWorkMeta），versionCount/viewCount/totalSize 取全部季成员资源并集之和，
+   * 季条目证据细节保留在条目详情（卡片 groupKey=影片键，点进即影片详情页）。
+   */
+  private async buildWorkCards(works: Array<{ workKey: string; items: any[]; rep: any }>): Promise<Array<Record<string, any>>> {
+    if (!works.length) return []
+    const allItemIds = works.flatMap((w) => w.items.map((it) => String(it.id)))
+    const edges = (await shareItemService.listEdgesByItemIds(allItemIds)).filter((e: any) => Number(e.status) === 0)
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const shareRows = shareIds.length ? await this.shareRepo.findWorkShareRows({ ids: shareIds }) : []
+    const shareById = new Map<string, Record<string, any>>(shareRows.map((r) => [String(r.id), r]))
+    const membersByWork = new Map<string, Map<string, Record<string, any>>>()
+    const workKeyByItemId = new Map<string, string>()
+    for (const w of works) for (const it of w.items) workKeyByItemId.set(String(it.id), w.workKey)
+    for (const e of edges) {
+      const workKey = workKeyByItemId.get(String(e.itemId))
+      const share = shareById.get(String(e.shareId))
+      if (!workKey || !share) continue
+      const m = membersByWork.get(workKey) ?? new Map<string, Record<string, any>>()
+      m.set(String(share.id), share)
+      membersByWork.set(workKey, m)
+    }
+    const cards: Array<Record<string, any>> = []
+    for (const w of works) {
+      const memberMap = membersByWork.get(w.workKey)
+      if (!memberMap?.size) continue
+      const members = [...memberMap.values()]
+      const rep = [...members].sort((a, b) => this.itemRepComparator(a, b))[0]
+      const latestCreatedAt = w.items.reduce(
+        (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc).getTime() ? it.createdAt : acc),
+        w.items[0]?.createdAt ?? w.rep.createdAt
+      )
+      cards.push({
+        id: w.rep.id,
+        groupKey: w.workKey,
+        title: w.rep.title,
+        kind: w.rep.kind,
+        // 影片卡不带季角标（多季合一），前端按 0 走年份展示
+        seasonNumber: 0,
+        externalSource: w.rep.externalSource && w.rep.externalSource !== 'none' ? w.rep.externalSource : null,
+        externalId: w.rep.externalId || null,
+        platform: rep.platform,
+        hasExtractCode: !!rep.extractCode,
+        linkStatus: Number(rep.linkStatus),
+        viewCount: members.reduce((sum, m) => sum + (Number(m.viewCount) || 0), 0),
+        createdAt: latestCreatedAt,
+        year: w.rep.year ?? null,
+        posterPath: w.rep.posterPath ?? null,
+        rating: numOrNull(w.rep.voteAverage),
+        fileCount: (rep.fileCountPath as number | null) ?? null,
+        totalSize: sumTotalSize(members),
+        versionCount: members.length
+      })
+    }
+    return cards
   }
 
   /**
@@ -672,13 +846,12 @@ export default class ShareService {
   }
 
   /**
-   * R3-item 首页条目列表（公开）。0923-item-normalize 规范化后直分页条目表，total 精确：
-   * share_item 已是全站唯一条目实体（groupKey 唯一），首页 = 条目表分页 + 当页批查成员拼卡，
-   * 不再「查全量资源行 + 内存分组」。kw 只搜条目 title/originalTitle（卡=条目后语义自洽，
-   * 不再搜资源标题）。特殊路径：
-   * - platform/tagIds 是 share 维度条件，条目表无对应列——先降维：公开 share ids → 边表收敛成 itemIds 约束
-   * - genre 是 JSON 数组字段无法 SQL 过滤——退化内存路径（全量查 → JS 过滤 → 排序切片，total=过滤后长度）
-   * - hot 排序：条目表无 viewCount，两段式（候选 ids → 公开成员 viewCount 求和 → JS 排序取当页）
+   * R3-item 首页列表（公开）。0924 用户需求：首页聚合粒度=影片（同部影片多季条目合一卡，
+   * 点进看全部包含资源），不再按季出卡。实现：条目表按 where 全量查（kw 条目级 LIKE 预筛）→
+   * workKeyOfGroupKey 去季分组成影片 → 影片级过滤（genre 任一成员命中 / 年份按卡面 rep）→
+   * 排序（hot=成员条目热度求和 / rating=卡面评分 / createdAt=成员最新收录）→ 切片 → buildWorkCards。
+   * total=影片数（精确）。条目量级=数千内全量内存分组毫秒级（workKey 无法下推 SQL，接受内存路径）。
+   * kw 只搜条目 title/originalTitle；platform/tagIds 仍走 share 维度降维。
    */
   async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
@@ -713,83 +886,60 @@ export default class ShareService {
       itemIdsConstraint = itemIds
     }
 
-    // 主查询条件（条目表自身维度：状态 / kw / 年份；itemIds 约束来自上面的降维）
+    // 条目级查询：状态 / kw（LIKE）/ 平台标签降维约束；年份与 genre 留到影片级（卡面/成员语义）
     const where: Record<string | symbol, any> = { status: 0 }
     if (itemIdsConstraint) where.id = { [Op.in]: itemIdsConstraint }
     if (kw) {
       where[Op.or] = [{ title: { [Op.like]: `%${kw}%` } }, { originalTitle: { [Op.like]: `%${kw}%` } }]
     }
-    if (hasYearFrom || hasYearTo) {
-      where.year = {
-        ...(hasYearFrom ? { [Op.gte]: yearFrom } : {}),
-        ...(hasYearTo ? { [Op.lte]: yearTo } : {})
-      }
-    }
-
-    // genre 内存路径：genres 是 JSON 数组列，SQL 过滤无 ORM 表达——按上述 where 全量查 → JS 过滤 → 排序 → 切片
-    if (genre) {
-      const rows = (await ShareItem.findAll({
-        where,
-        attributes: [...ITEM_CARD_ATTRIBUTES, 'genres'],
-        raw: true
-      })) as any[]
-      const hit = rows.filter((r: any) => toGenreArray(r.genres).includes(genre!))
-      let ordered: any[]
-      if (order === 'hot') {
-        const byId = new Map<string, any>(hit.map((r: any) => [String(r.id), r]))
-        ordered = (await this.rankItemIdsByHot(hit.map((r: any) => String(r.id))))
-          .map((id) => byId.get(id))
-          .filter(Boolean)
-      } else {
-        ordered = [...hit].sort((a: any, b: any) => {
-          if (order === 'rating') {
-            const av = a.voteAverage == null ? -1 : Number(a.voteAverage)
-            const bv = b.voteAverage == null ? -1 : Number(b.voteAverage)
-            return bv - av || (String(a.id) < String(b.id) ? -1 : 1)
-          }
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || (String(a.id) < String(b.id) ? -1 : 1)
-        })
-      }
-      const total = hit.length
-      const records = await this.buildItemCards(ordered.slice((current - 1) * size, (current - 1) * size + size))
-      return { records, total, current, size, pages: Math.ceil(total / size) }
-    }
-
-    // hot：两段式排序取当页 ids（仅 id 投影轻量查候选），再回查完整条目并保持顺序
-    if (order === 'hot') {
-      const candidates = (await ShareItem.findAll({ where, attributes: ['id'], raw: true })) as any[]
-      const orderedIds = await this.rankItemIdsByHot(candidates.map((r: any) => String(r.id)))
-      const total = orderedIds.length
-      const pageIds = orderedIds.slice((current - 1) * size, (current - 1) * size + size)
-      const itemRows = pageIds.length
-        ? ((await ShareItem.findAll({
-            where: { id: { [Op.in]: pageIds }, status: 0 },
-            attributes: [...ITEM_CARD_ATTRIBUTES],
-            raw: true
-          })) as any[])
-        : []
-      const byId = new Map<string, any>(itemRows.map((r: any) => [String(r.id), r]))
-      const records = await this.buildItemCards(pageIds.map((id) => byId.get(id)).filter(Boolean))
-      return { records, total, current, size, pages: Math.ceil(total / size) }
-    }
-
-    // rating / createdAt：SQL 直分页（rating 用 literal 实现 nulls last，无评分垫底）
-    const page = await ShareItem.findAndCountAll({
+    const items = (await ShareItem.findAll({
       where,
-      attributes: [...ITEM_CARD_ATTRIBUTES],
-      order:
-        order === 'rating'
-          ? [
-              [Sequelize.literal('`ShareItem`.`voteAverage` IS NULL'), 'ASC'],
-              ['voteAverage', 'DESC'],
-              ['id', 'ASC']
-            ]
-          : [['createdAt', 'DESC'], ['id', 'ASC']],
-      limit: size,
-      offset: (current - 1) * size
-    } as any)
-    const total = Number(page.count) || 0
-    const records = await this.buildItemCards(page.rows.map((r: any) => r.get({ plain: true })))
+      attributes: [...ITEM_CARD_ATTRIBUTES, 'genres'],
+      raw: true
+    })) as any[]
+
+    // 去季分组：workKey = groupKey 剥末段季号
+    const workMap = new Map<string, any[]>()
+    for (const it of items) {
+      const wk = workKeyOfGroupKey(String(it.groupKey || ''))
+      if (!wk) continue
+      const arr = workMap.get(wk) ?? []
+      arr.push(it)
+      workMap.set(wk, arr)
+    }
+
+    // 影片组装：rep=卡面条目（质量优先）；影片级过滤（genre 任一成员命中；年份按卡面 rep 年）
+    const hotByItem = order === 'hot' ? await this.getHotByItem(items.map((it) => String(it.id))) : new Map<string, number>()
+    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }> = []
+    for (const [workKey, memberItems] of workMap) {
+      const rep = this.pickWorkMeta(memberItems)
+      if (!rep) continue
+      if (genre && !memberItems.some((it) => toGenreArray(it.genres).includes(genre!))) continue
+      const repYear = Number(rep.year)
+      if ((hasYearFrom && (!Number.isFinite(repYear) || repYear < yearFrom)) || (hasYearTo && (!Number.isFinite(repYear) || repYear > yearTo))) continue
+      const hot = memberItems.reduce((sum, it) => sum + (hotByItem.get(String(it.id)) ?? 0), 0)
+      const latestCreatedAt = memberItems.reduce(
+        (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc ?? 0).getTime() ? it.createdAt : acc),
+        memberItems[0]?.createdAt ?? null
+      )
+      works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt })
+    }
+
+    // 排序：rating=卡面评分（无分垫底）/ createdAt=成员最新收录 / hot=成员热度求和；并列按 workKey 稳定序
+    works.sort((a, b) => {
+      if (order === 'rating') {
+        const av = a.rep.voteAverage == null ? -1 : Number(a.rep.voteAverage)
+        const bv = b.rep.voteAverage == null ? -1 : Number(b.rep.voteAverage)
+        return bv - av || (a.workKey < b.workKey ? -1 : 1)
+      }
+      if (order === 'createdAt') {
+        return new Date(b.latestCreatedAt ?? 0).getTime() - new Date(a.latestCreatedAt ?? 0).getTime() || (a.workKey < b.workKey ? -1 : 1)
+      }
+      return b.hot - a.hot || (a.workKey < b.workKey ? -1 : 1)
+    })
+
+    const total = works.length
+    const records = await this.buildWorkCards(works.slice((current - 1) * size, (current - 1) * size + size))
     return { records, total, current, size, pages: Math.ceil(total / size) }
   }
 
@@ -831,44 +981,54 @@ export default class ShareService {
         }))
       }
     }
-    // 条目实体版：findItemByKey 直查条目行（groupKey 非法/条目隐藏都查不到，收敛为 404，
-    // 无需旧 parseItemGroupKey 前置校验分支）
-    const item = await shareItemService.findItemByKey(groupKey)
-    if (!item) throw new BusinessError('作品不存在或暂无资源', 404)
-    // 正常边（status=0）→ 公开口径成员资源行（findWorkShareRows 交集自然滤掉非公开边）；
-    // 全组无公开成员 → 404（与旧口径一致，「暂无资源」字面语义）
-    const edges = (await shareItemService.listEdgesByItemIds([item.id])).filter((e: any) => Number(e.status) === 0)
-    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
-    const rows = shareIds.length ? await this.shareRepo.findWorkShareRows({ ids: shareIds }, 'hot') : []
-    if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
-    rows.sort((a, b) => this.itemRepComparator(a, b))
+    // 影片级解析（0924：详情页直接列「包含该影片的全部网盘资源」）：:key 四轨——
+    // 32hex 条目 id / 完整 groupKey（4 段）/ 影片键 workKey（3 段，首页卡主形态）/ 均归一到 workKey
+    let workKey: string | null = null
+    if (/^[0-9a-f]{32}$/i.test(groupKey)) {
+      const item = await shareItemService.findItemById(groupKey)
+      workKey = item ? workKeyOfGroupKey(String(item.groupKey || '')) : null
+    } else {
+      // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态
+      const item = await shareItemService.findItemByKey(groupKey)
+      if (item) {
+        workKey = workKeyOfGroupKey(String(item.groupKey || ''))
+      } else {
+        const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
+        const probe = await ShareItem.findOne({
+          where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
+          attributes: ['id'],
+          raw: true
+        })
+        // 有 `key:%` 前缀条目 → key 本身就是影片键；否则尝试剥掉季段再看
+        workKey = probe ? groupKey : workKeyOfGroupKey(groupKey)
+      }
+    }
+    if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
+
+    // 影片的全部季条目 → 边并集 → 公开口径成员资源行（含 url/extractCode/fileTree）
+    const escapedWork = workKey.replace(/[\\%_]/g, '\\$&')
+    const memberItems = (await ShareItem.findAll({
+      where: { groupKey: { [Op.like]: `${escapedWork}:%` }, status: 0 },
+      attributes: ['id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId', 'year', 'posterPath', 'voteAverage', 'overview', 'matchStatus'],
+      raw: true
+    })) as any[]
+    if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
+    const rep = this.pickWorkMeta(memberItems)
+    const versions = await this.buildWorkVersions(memberItems, rep)
 
     return {
-      // 头字段全从条目行取（规范化后不再组内挑卡）
-      groupKey: item.groupKey,
-      title: item.title,
-      kind: item.kind,
-      seasonNumber: Number(item.seasonNumber) > 0 ? Number(item.seasonNumber) : 0,
-      externalSource: item.externalSource && item.externalSource !== 'none' ? item.externalSource : null,
-      externalId: item.externalId || null,
-      year: item.year ?? null,
-      posterPath: item.posterPath ?? null,
-      rating: numOrNull(item.voteAverage),
-      overview: item.overview || null,
-      versions: rows.map((plain) => ({
-        id: String(plain.id),
-        title: plain.title,
-        platform: plain.platform,
-        // 版本卡复用 ResourceCard：同条目同图（条目海报）
-        posterPath: item.posterPath ?? null,
-        hasExtractCode: !!plain.extractCode,
-        linkStatus: Number(plain.linkStatus),
-        linkCheckedAt: plain.linkCheckedAt,
-        viewCount: Number(plain.viewCount || 0),
-        fileCount: plain.fileCountPath ?? null,
-        totalSize: numOrNull(plain.totalSizePath),
-        createdAt: plain.createdAt
-      }))
+      // 头字段取影片代表条目；seasonNumber=0（影片级，多季在版本卡 coveredSeasons 呈现）
+      groupKey: workKey,
+      title: rep?.title ?? null,
+      kind: rep?.kind ?? 'other',
+      seasonNumber: 0,
+      externalSource: rep?.externalSource && rep.externalSource !== 'none' ? rep.externalSource : null,
+      externalId: rep?.externalId || null,
+      year: rep?.year ?? null,
+      posterPath: rep?.posterPath ?? null,
+      rating: numOrNull(rep?.voteAverage),
+      overview: rep?.overview || null,
+      versions
     }
   }
 

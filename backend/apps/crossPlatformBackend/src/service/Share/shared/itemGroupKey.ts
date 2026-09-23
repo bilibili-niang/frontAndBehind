@@ -35,6 +35,19 @@ export function itemGroupKey(it: ItemGroupKeyInput): string {
   return `t:${normalizeItemTitle(it.title).toLowerCase().slice(0, 160)}:${String(it.kind ?? 'other')}:${season}`
 }
 
+/**
+ * 条目组键 → 影片聚合键（去季）：groupKey 末段恒为季号，剥掉即「同部影片全部季」的归并键
+ * （e:tmdb:1396:1 → e:tmdb:1396；t:绝命毒师:tv:2 → t:绝命毒师:tv）。
+ * 首页一影片一卡用（0924 用户需求：同影片多季条目合并单卡，点进看全部包含资源）。
+ * 返回 null 表示键形态不合法（非 e:/t: 键或无季段）。
+ */
+export function workKeyOfGroupKey(key: string): string | null {
+  const k = String(key ?? '')
+  if (!k.startsWith('e:') && !k.startsWith('t:')) return null
+  const idx = k.lastIndexOf(':')
+  return idx > 2 ? k.slice(0, idx) : null
+}
+
 /** 解析 t: 键（title 可能含冒号，取末两段为 kind/season）；e: 键定长四段直接 split */
 export function parseItemGroupKey(key: string): { source?: string; externalId?: string; title?: string; kind?: string; season: number } {
   const parts = String(key ?? '').split(':')
