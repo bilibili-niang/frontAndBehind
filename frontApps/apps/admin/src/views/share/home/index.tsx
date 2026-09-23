@@ -22,7 +22,7 @@ import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, typ
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
-// 每页条数：列表请求与分页器共用一份数据源（0924 用户需求：加载更多 → 标准分页器）
+// 每页条数默认值：列表请求与分页器共用（0924 用户需求：分页器支持改条数）
 const PAGE_SIZE = 20;
 
 // 从作品页返回时恢复列表上下文（页码/全部筛选/滚动位置）。
@@ -188,7 +188,7 @@ export default defineComponent({
           // 否则字符串没有 .join，选中标签后所有筛选请求同步抛错、列表静默不动
           tagIds: selectedTagId.value ? [selectedTagId.value] : undefined,
           current: page,
-          size: PAGE_SIZE,
+          size: pageSize.value,
         });
         if (res?.isSuccess()) {
           const data = res.getData();
@@ -302,9 +302,18 @@ export default defineComponent({
       await loadWorks(1);
     };
 
-    // 0924 用户需求：加载更多 → 标准分页器（@pkg/ui 二次封装，主题色联动）
-    const handlePageChange = async (page: number) => {
-      if (worksLoading.value || page === worksPage.value) return;
+    // 每页条数（分页器条/页下拉可选 10/20/50/100）
+    const pageSize = ref(PAGE_SIZE);
+
+    // 0924 用户需求：标准分页器 + 支持修改每页条数。
+    // antd-vue 改条数时会重算 current 并 emit change(current, size)——单入口同时拿新页码/新条数，
+    // 不另挂 onShowSizeChange（避免双重请求）；sizeChanged 时同页也要重载
+    const handlePageChange = async (page: number, size: number) => {
+      const newSize = Number(size) || pageSize.value;
+      const sizeChanged = newSize !== pageSize.value;
+      pageSize.value = newSize;
+      if (worksLoading.value) return;
+      if (!sizeChanged && page === worksPage.value) return;
       await loadWorks(page);
     };
 
@@ -406,16 +415,15 @@ export default defineComponent({
               <WorkCardItem key={work.groupKey || work.id} work={work} />
                 ))}
               </div>
-              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转。
-                  showSizeChanger 显式关闭：antd 总数>50 默认展示条/页下拉，改动后与受控
-                  pageSize(固定 20) 打架导致页码失效（0924 用户实测踩中） */}
-              {worksTotal.value > PAGE_SIZE && (
+              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}
+              {worksTotal.value > pageSize.value && (
                 <div class="share-home__pagination">
                   <Pagination
                     current={worksPage.value}
                     total={worksTotal.value}
-                    pageSize={PAGE_SIZE}
-                    showSizeChanger={false}
+                    pageSize={pageSize.value}
+                    pageSizeOptions={["10", "20", "50", "100"]}
+                    showSizeChanger
                     showQuickJumper
                     showLessItems
                     onChange={handlePageChange}
