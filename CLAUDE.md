@@ -39,6 +39,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|------|------|
 | 本地开发 | `admin` | `123456` | 全权限 |
 | 本地开发 | `guest` | `123456` | 只读 |
+| 远程生产库 | `icestone` | `icestone233` | 真实管理员（isAdmin/roleId=1），浏览器登录与线上权限验证 |
 
 **产品定位（AGENTS.md §1）**：面向 C 端求职者，视觉吸引力 > 工程严谨；移动端优先、暗色模式一等公民、动效 0.2~0.3s；skill 规范与 C 端体验冲突时以体验为准。
 
@@ -48,7 +49,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 层 | 关键事实 |
 |----|---------|
-| 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理） |
+| 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理）。定时任务体系 `src/cron/`（scheduler setTimeout 驱动 + DB 状态落库，重启自动恢复；新增任务三步：`cron/jobs/` 建 `xxx.job.ts` 继承 `BaseJob` → `jobRegistry` 注册 → `BUILTIN_JOB_SEEDS` 补 seed）。**Share 资源已 item 化**（2026-09-22，commit `e1568ead`）：`share_item` 表 + `service/Share/ItemService/` 双轨识别，首页/详情读路径已切换 |
 | 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；code-scope 用 Vue 3 + Vite 6 + Electron 31 + ts-morph 28（本地 JS/TS 静态审查客户端，详见 §8）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删） |
 | 小程序 | Taro 3 + Vue 3，独立 `@pkg/*` 体系，**不共享** frontApps node_modules |
 | 工具箱 | **攒点工具**（109 工具全目录，需求：`.docs/09-15/时间计算器与工具箱模块需求.md`）：注册表唯一数据源 `apps/admin/src/constants/tools.ts`（`RELEASED_WAVE` 控制上线波次，未上线渲染「规划中」占位）；工具页 `views/tools/<key>/index.tsx`（routeMeta 含 SEO 三件套 + `requiresAuth:false + hideInMenu + purePage`）；公共壳 `ToolPageShell`/`TransformPane`，转换内核 `views/tools/utils/`（纯函数 + `.test/frontApps/unit/` 单测）；**新增工具 = 建目录 + 注册表一行**，门户/header ToolMegaMenu/搜索三处自动出现 |
@@ -94,7 +95,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 
 | 项 | AGENTS.md / README.md 描述 | 实际状态 |
 |----|--------------------------|---------|
-| CI 后端 workflow | `backend-test.yml`（Node 20 测试） | **`backend-deploy.yml`**（push main → scp `backend/` 到 `122.51.117.18:/opt/projects/frontAndBehind/` → 服务器 pnpm install → 重启容器；已无后端测试 CI） |
+| CI 后端 workflow | `backend-test.yml` / `backend-deploy.yml` | **GitHub Actions 已全部停用**（2026-09-05 起免费额度耗尽，workflow 文件仅遗留参考，勿 re-enable）；现行后端部署 = **webhook 链路**（2026-09-18 起，见 §7） |
 | Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
 | fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
 | skills 总数 | 20~29 | **36**（`skills/` 子目录实测，2026-09-15，另加 29 个 `.claude/skills/bmad-*`） |
@@ -133,9 +134,10 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
   - 留空 → 走 Vercel `[...path].js` 兜底转发（fallback，30s 超时 + 冷启动）
 - **WS 实时推送**：`realtimeClient.ts:26-28` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
 - **CF 边缘屏蔽 ICMP**：ping 不通 ≠ tunnel 不通，必须 HTTP/WS 端到端验证
-- **CI**：`backend-deploy.yml` push main → scp → 服务器 `pnpm install --frozen-lockfile=false` → 重启容器（Node 进程不重启则部署不生效）；`frontend-build.yml` Node 18.20.5 + `TAILWIND_DISABLE_OXIDE=1`
-- **Vercel**：root dir = `frontApps/`，`outputDirectory: "dist"`，仅 `main` 分支自动部署
-- **`.env*` 禁提交**（`.gitignore` 已排除，`.env.example` 除外）
+- **后端部署（2026-09-18 起，webhook 链路）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志 `/opt/webhook-hooks/deploy-backend.log`；文档 `.docs/09-18/Webhook部署链路上线.md`
+- **GitHub Actions 已停用**（`backend-deploy.yml` / `frontend-build.yml` 均 disable，私有仓按分钟计费，勿随意 re-enable；文件保留仅供参考）
+- **Vercel**（前端，免费不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps），仅 `main` 分支自动部署
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时仍按 AGENTS.md §3 只提交自己声明的文件
 
 ---
 
@@ -167,7 +169,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 | 团队模式 / 后端+前端并行 | `superutils-orchestrator` |
 | 历史决策 / 实施记录 | `.docs/<历史日期>/` |
 | CodeScope 规格 / 工作记忆 | `codeScope/docs/` + `codeScope/项目记忆.md` |
-| 部署脚本（CI workflow） | `.github/workflows/`（`backend-deploy.yml` + `frontend-build.yml`） |
+| 部署链路（webhook 已取代 CI） | `.docs/09-18/Webhook部署链路上线.md`（`.github/workflows/` 已停用仅遗留） |
 | 示例项目（不可修改） | `example/` |
 | 工具箱需求（109 工具波次计划） | `.docs/09-15/时间计算器与工具箱模块需求.md` |
 | 多会话群聊（开工报到/git 写操作公告） | `.ai-sessions/chat/`（三天一届，格式见 `skills/session-board`） |
