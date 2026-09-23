@@ -14,14 +14,16 @@ import {
   ref,
 } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
-import { Button, Empty, Spin, Select, Input } from "@pkg/ui";
+import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
 import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
 import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
-import ShareLoadMore from "../components/LoadMore";
 import "./index.scss";
+
+// 每页条数：列表请求与分页器共用一份数据源（0924 用户需求：加载更多 → 标准分页器）
+const PAGE_SIZE = 20;
 
 // 从作品页返回时恢复列表上下文（页码/全部筛选/滚动位置）。
 // 仅在去往作品页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
@@ -173,7 +175,7 @@ export default defineComponent({
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
-    const loadWorks = async (page = 1, restoreScrollTop?: number, append = false) => {
+    const loadWorks = async (page = 1, restoreScrollTop?: number) => {
       worksLoading.value = true;
       try {
         const res = await listItems({
@@ -186,11 +188,11 @@ export default defineComponent({
           // 否则字符串没有 .join，选中标签后所有筛选请求同步抛错、列表静默不动
           tagIds: selectedTagId.value ? [selectedTagId.value] : undefined,
           current: page,
-          size: 20,
+          size: PAGE_SIZE,
         });
         if (res?.isSuccess()) {
           const data = res.getData();
-          works.value = append ? [...works.value, ...data.records] : data.records;
+          works.value = data.records;
           worksTotal.value = data.total;
           worksPage.value = data.current;
         }
@@ -198,8 +200,6 @@ export default defineComponent({
         worksLoading.value = false;
         worksLoaded.value = true;
       }
-      // 加载更多：保持滚动位置，直接返回
-      if (append) return;
       if (restoreScrollTop === undefined) {
         scrollToTop();
         return;
@@ -264,19 +264,12 @@ export default defineComponent({
         await loadWorks(1);
         return;
       }
-      // 作品页返回：恢复快照筛选；追加模式下按快照页码顺序补拉后续页再恢复滚动
-      // （上限 5 页防 mount 风暴；数据收缩/超出总页数时提前停，退化为第一页）
+      // 作品页返回：恢复快照筛选；分页模式下按快照页码直达该页再恢复滚动
       const snapshot = readListSnapshot();
       if (snapshot) {
         applySnapshotFilters(snapshot);
         clearListSnapshot();
-        await loadWorks(1);
-        for (let p = 2; p <= Math.min(snapshot.page, 5); p += 1) {
-          if (works.value.length >= worksTotal.value) break;
-          await loadWorks(p, undefined, true);
-        }
-        await nextTick();
-        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
+        await loadWorks(snapshot.page, snapshot.scrollTop);
         return;
       }
       await loadWorks(1);
@@ -309,12 +302,10 @@ export default defineComponent({
       await loadWorks(1);
     };
 
-    // 0922 T3.1：「加载更多」替代 simple 分页器（‹ 1／100 › 无总数无页码，埋首屏外 2400px+）；
-    // append 模式：追加 records、不滚顶、不进快照恢复分支
-    const hasMoreWorks = computed(() => works.value.length < worksTotal.value);
-    const handleLoadMore = async () => {
-      if (worksLoading.value || !hasMoreWorks.value) return;
-      await loadWorks(worksPage.value + 1, undefined, true);
+    // 0924 用户需求：加载更多 → 标准分页器（@pkg/ui 二次封装，主题色联动）
+    const handlePageChange = async (page: number) => {
+      if (worksLoading.value || page === worksPage.value) return;
+      await loadWorks(page);
     };
 
     // 首查加载骨架：与卡片网格同 3:4 比例的呼吸占位块
@@ -412,14 +403,22 @@ export default defineComponent({
               )}
               <div class="share-home__grid">
                 {works.value.map((work) => (
-                  <WorkCardItem key={work.groupKey || work.id} work={work} />
+              <WorkCardItem key={work.groupKey || work.id} work={work} />
                 ))}
               </div>
-              <ShareLoadMore
-                loading={worksLoading.value}
-                hasMore={hasMoreWorks.value}
-                onMore={handleLoadMore}
-              />
+              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转 */}
+              {worksTotal.value > PAGE_SIZE && (
+                <div class="share-home__pagination">
+                  <Pagination
+                    current={worksPage.value}
+                    total={worksTotal.value}
+                    pageSize={PAGE_SIZE}
+                    showQuickJumper
+                    showLessItems
+                    onChange={handlePageChange}
+                  />
+                </div>
+              )}
             </>
           )}
         </Spin>
