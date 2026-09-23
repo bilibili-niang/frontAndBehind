@@ -104,9 +104,10 @@
 
 .share-work__head-row {
   display: grid;
-  grid-template-columns: clamp(180px, 20vw, 240px) minmax(0, 1fr);
+  // 紧凑头部（0924）：小海报 + 顶对齐——大海报底对齐会让文字块悬在半空（实测丑）
+  grid-template-columns: clamp(110px, 12vw, 150px) minmax(0, 1fr);
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
-  align-items: end;
+  align-items: start;
   margin-top: var(--ice-spacing-lg);
 }
 
@@ -176,14 +177,15 @@
   content: none;
 }
 
-// 影片简介（0924）：头部 TMDB overview，限行数防长文把头部撑爆
+// 影片简介（0924）：头部 TMDB overview，限宽保可读性（中文长行 100+ 字没法读）+ 限行数防撑爆
 .share-work__overview {
   display: -webkit-box;
+  max-width: 46em;
   margin-top: var(--ice-spacing-md);
   overflow: hidden;
   color: var(--color-text-secondary);
   font-size: var(--text-sm, 0.875rem);
-  line-height: 1.7;
+  line-height: 1.8;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
