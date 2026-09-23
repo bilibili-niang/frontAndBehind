@@ -140,6 +140,31 @@ export default defineComponent({
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     };
 
+    // 复制提取码（0924 用户需求）：clipboard API + execCommand 兜底，按钮文案 2s 反馈
+    const copied = ref(false);
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+    const copyExtractCode = async () => {
+      const code = selectedVersion.value?.extractCode;
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      copied.value = true;
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => {
+        copied.value = false;
+      }, 2000);
+    };
+
     // 文件数：存储值 fileCount 不可信（历史坑），有树时递归现算，无树回退存储值
     const realFileCount = (node: any): number => {
       let n = 0;
@@ -312,12 +337,20 @@ export default defineComponent({
                       </div>
                     ) : null}
                   </dl>
-                  {selectedVersion.value.url && (
-                    <Button type="primary" class="share-work__open" onClick={openLink}>
-                      <Icon name="link" />
-                      打开网盘链接
-                    </Button>
-                  )}
+                  <div class="share-work__detail-actions">
+                    {selectedVersion.value.extractCode && (
+                      <Button class="share-work__copy" onClick={copyExtractCode}>
+                        <Icon name={copied.value ? "ok-bold" : "copy"} />
+                        {copied.value ? "已复制" : "复制提取码"}
+                      </Button>
+                    )}
+                    {selectedVersion.value.url && (
+                      <Button type="primary" class="share-work__open" onClick={openLink}>
+                        <Icon name="link" />
+                        打开网盘链接
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <div class="share-work__tree">
                   <div class="share-work__section-heading">
