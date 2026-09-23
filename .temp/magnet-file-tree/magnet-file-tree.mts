@@ -24,7 +24,7 @@
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import fs from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const requireFromApp = createRequire(path.resolve(process.cwd(), 'package.json'))
@@ -177,7 +177,8 @@ async function main() {
   // ---------- 主流程：连库补树 ----------
   const dotenv = requireFromApp('dotenv') as typeof import('dotenv')
   dotenv.config({ path: '.env.development' }) // 生产由 dotenv -e .env.production 预设 env，此处不覆盖
-  const db: any = (await import('../../backend/apps/crossPlatformBackend/src/config/db.js')).default
+  // db 模块按 cwd 解析：本地 cwd=backend/apps/crossPlatformBackend，容器内 cwd=/app/apps/crossPlatformBackend，两端同构
+  const db: any = (await import(pathToFileURL(path.resolve(process.cwd(), 'src/config/db.js')).href)).default
   const { Op } = requireFromApp('sequelize')
 
   const rows = (await db.models.Share.findAll({
