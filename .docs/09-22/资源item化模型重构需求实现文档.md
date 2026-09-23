@@ -185,7 +185,7 @@ CREATE TABLE share_item (
 - **实施**：llm/code 引擎收尾管道 `enrichWorks → attachShareFilms` 改为 `enrichWorks → upsertShareItem`（新增 ItemService，吸收 FilmService 的 findOrCreate/白名单逻辑）；code/llm 双分支重复后处理抽公共函数；爬取入库 hook 与 cron 入口不变。**手动匹配迁移（D4）与全类型补全（§9.1）**：manualBind/customBind 写库目标从 film/map 切到 share_item（tmdbMeta 照写）；TmdbManualMatchModal 的自定义 kind 选项从 movie/tv/game/book 四类扩为 9 类枚举对齐 share_item
 - **验证**：本地爬一条测试资源（或手动 enqueue）→ 查 share_item 行生成、evidence.paths 落库；管理页批量跑 5 条对账；后端单测补 item upsert 幂等用例；浏览器实测：详情页手动匹配弹窗切 Google Books 来源绑定一本书 → share_item 行生成且 externalSource=googlebooks；自定义条目选「软件」类可落库
 - **验证结果**：✅ 完成（2026-09-23）：①新增 ItemService（upsertPrimaryItem/upsertItemsFromWorks/syncShareItems，uk 幂等+元数据不回退+证据路径并集合并）；②5 个调用点接线（批量 code/llm 双引擎、CodeReviewRunner、爬取入库 hook、manualBind/customBind）；③手动匹配自定义 kind 扩 9 类（MetaMatchService CustomMetaInput + Controller DTO + 前端弹窗 Segmented）；④全类型入口现状核查：ShareResourceActions「选择刮削来源」已含 5 来源（§9.1 结论）。批量审查的端到端 item 产出待下一次批量任务跑时顺带观测（管道代码路径与步骤 0 修复一并覆盖）；外部 ID 挂边语义由「伪 ID 占位」改为「无正 ID 不写 externalId、matchStatus=pending/notFound」
-- **冗杂清理**：`normalizeMediaType/FILM_MEDIA_TYPES` 双份定义合并（`enrich.ts:26-32` / `FilmService/index.ts:53-62`）；`notFoundWork` 与 `ruleWorkItem` 合并；works 瞬时字段与 delete 逻辑随管道改造消失
+- **冗杂清理**：✅ 完成（2026-09-23 审查后补做）：①`FILM_MEDIA_TYPES/normalizeMediaType` 收敛到 FilmService 导出唯一事实源，enrich.ts 删本地定义改 import；②`notFoundWork`/`ruleWorkItem` 评估后**不强合并**——两者语义差异实质（影视 TMDB 未命中保 movie 口径 vs 非影视透传真实 kind + googlebooks 富化字段），改抽 `baseWorkItem` 共用基础字段拼装（aiTitle/evidence/sizeHint/seasons/episodes/retrievedAt）消除重复；③works 瞬时字段与 delete 逻辑随管道改造消失（主体实施时已做）
 
 ### 步骤 5：读路径切换（首页/作品页/详情）
 - **实施**：①新增 `GET /share/items`（share_item 分组聚合分页）替换首页数据源；②`/share/works/:tmdbId` 版本列表改 item 直连或新增 `/share/items/:id/versions`；③detail 返回带 shareItem[]，前端 ContentList 换数据源；④首页 WorkCardItem 消费新卡片类型（externalSource+externalId 跳转参数）
@@ -198,7 +198,8 @@ CREATE TABLE share_item (
 - **验证**：C 端四页（home/detail/work/series）+ 管理端三页（share 列表/系列/健康度）全回归；`pnpm adminFront:typecheck` + 后端既有单测全绿；线上部署后抽样验证
 - **验证结果**：✅ 本地完成（2026-09-23）：①map 边停写——4 处 attachShareFilms/detach 调用点移除（批量双引擎/Runner/爬取 hook/手动重绑），旧链 6 函数按回滚开关语义保留（/share/works 过渡接口实测正常 2344 组）；②死代码清理：tmdbMetaCardProjection、findVersionsByTmdbId（零调用）删除，creditsCache 加 2000 条上限；③后端单测 110/110 全绿（清理前后各跑一轮）；④系列入口：作品页入口已删，share_series 数据与路由保留（直链可达）
 ⑤**线上验证 ✅（2026-09-23 push 7b555e0c+e1568ead 触发部署后）**：生产 /api/share/items 200（total 2414）、/api/share/items/versions/:groupKey 200（兜底键实测）、/api/share/works 过渡接口 200（回滚通道完好）、detail 返回 shareItems 字段（生产库未回填识别数据时 0 条 + worksFilms 兜底——回退语义实测生效）；Vercel 新前端已发布（bundle 含 /api/share/items 特征串），线上首页 20 卡渲染正常、点卡跳 /share/work/:groupKey 版本页渲染正常
-- **冗杂清理**：THREE_MODEL_READ 注释痕迹（`ShareRepository.ts:300-303`、`ShareService/index.ts:211-213,493`）；弱关键词 guess 半死逻辑（keywordGuess=0.6 恒不建边，`works.ts:267`）随管道改造裁决去留；`creditsCache` 无界 Map 加上限
+⑥**0923 审查收尾**：map 边停写补漏——审查发现 TmdbMetaService 仍有 4 处 attachShareFilms 真实调用（enrichShareLazy/enrichShareNow/runEnrichJob matched+fallback），全部切 syncShareItems，两处 detachSharePrimaryEdge 一并移除（与 manualBind 切换先例对称）；MetaMatchService autoEnrichBySource 重复 syncShareItems 调用删一行；切换后 `filmService.attachShareFilms` 真实调用**全仓归零**（仅剩 FilmService 内部定义）。已知边界：unbindTmdb（解绑）仍调 detachSharePrimaryEdge 清旧主绑定 map 边（无害），share_item 无删除 API，解绑后主绑定镜像行残留——待 item 级管理后台立项时一并处理
+- **冗杂清理**：✅ THREE_MODEL_READ 注释痕迹已清（0923 审查全仓 grep 零匹配）；creditsCache 上限已加（`enrich.ts` size>2000 清空）；keywordGuess 裁决**保留**——它仍是置信度分级档位（弱猜测 0.6 低于门槛，M5-1 起低置信项在序列化层被拆走不进管道），非死代码；works 六函数（aggregateWorkRows 等）按回滚开关语义保留（/share/works 过渡接口消费，线上实测 200）
 
 ## 9. 决策点结论（2026-09-22 用户拍板，0923 复核确认）
 
@@ -250,7 +251,7 @@ CREATE TABLE share_item (
 - [ ] 无树资源零 item 零匹配，skip 名单完整可追溯（D3）
 - [ ] 详情页内容清单逐行挂接 item 信息，路径匹配准确
 - [x] share_series 数据完整保留（4~7 行；自动归组维持现状继续写——合集数据单独存储的诉求即「保数据」，未来激活时再用）
-- [ ] 步骤 0/4/5/6 的冗余清理项全部完成或明确豁免理由
+- [x] 步骤 0/4/5/6 的冗余清理项全部完成或明确豁免理由（2026-09-23 审查收尾：双份定义合并、notFoundWork 抽共用、TmdbMetaService 停写补漏完成；keywordGuess 与 works 六函数豁免理由见步骤 6）
 - [ ] 全量回归：C 端四页 + 管理端三页 + 后端单测全绿
 
 ## 13. 附录：本次梳理的证据基座

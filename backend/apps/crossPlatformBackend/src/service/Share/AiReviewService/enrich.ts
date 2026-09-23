@@ -9,7 +9,7 @@
  * 与 works 平级聚合 actors/tags 搜索关键词。
  */
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
-import type { FilmMediaType } from '@/schema/share/ShareFilm'
+import { normalizeMediaType } from '@/service/Share/FilmService'
 import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
 import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
@@ -22,13 +22,17 @@ const TMDB_ENRICH_GAP_MS = 300
 /** 可走 TMDB 搜索的 kind（其余 kind 直接落规则判定结构） */
 const META_MATCHABLE_KINDS = new Set(['movie', 'tv', 'game'])
 
-/** CodeReview kind → film mediaType 透传白名单（与 FilmMediaType 枚举对齐） */
-const FILM_MEDIA_TYPES = new Set<FilmMediaType>(['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'])
-
-/** kind 安全透传：白名单外（历史遗留未知值）落 other */
-function normalizeMediaType(kind: unknown): FilmMediaType {
-  const k = String(kind ?? '')
-  return FILM_MEDIA_TYPES.has(k as FilmMediaType) ? (k as FilmMediaType) : 'other'
+/** works 基础字段拼装（notFoundWork/ruleWorkItem 共用：识别证据与季集信息透传 + 时间戳；0923 冗杂清理） */
+function baseWorkItem(w: Record<string, any>): Record<string, any> {
+  return {
+    aiTitle: w.title,
+    evidence: w.evidence ?? null,
+    sizeHint: w.sizeHint ?? null,
+    seasonNumber: w.seasonNumber ?? null,
+    seasons: w.seasons ?? null,
+    episodes: w.episodes ?? null,
+    retrievedAt: new Date().toISOString()
+  }
 }
 
 /** TMDB 未命中项：完整字段结构 + notFound 标记（与 tmdbMeta 的 notFound 语义一致） */
@@ -48,13 +52,7 @@ function notFoundWork(w: Record<string, any>): Record<string, any> {
     voteAverage: null,
     genres: [],
     notFound: true,
-    retrievedAt: new Date().toISOString(),
-    aiTitle: w.title,
-    evidence: w.evidence ?? null,
-    sizeHint: w.sizeHint ?? null,
-    seasonNumber: w.seasonNumber ?? null,
-    seasons: w.seasons ?? null,
-    episodes: w.episodes ?? null
+    ...baseWorkItem(w)
   }
 }
 
@@ -85,13 +83,7 @@ function ruleWorkItem(w: Record<string, any>, bookMeta?: Record<string, any> | n
     voteAverage: null,
     genres: bookMeta?.categories?.length ? bookMeta.categories : [],
     notFound: !bookMeta,
-    retrievedAt: new Date().toISOString(),
-    aiTitle: w.title,
-    evidence: w.evidence ?? null,
-    sizeHint: w.sizeHint ?? null,
-    seasonNumber: w.seasonNumber ?? null,
-    seasons: w.seasons ?? null,
-    episodes: w.episodes ?? null,
+    ...baseWorkItem(w),
     contentTypeSource: bookMeta ? 'googlebooks' : 'rule',
     // M5-1：works 携带的 kind 判定置信度随边落库（低于门槛的项在 CodeReview 序列化层已被拆走，不会到这里）
     contentConfidence: typeof w.confidence === 'number' ? w.confidence : null
