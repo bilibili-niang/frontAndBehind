@@ -39,7 +39,8 @@ export { LINK_STATUS }
 
 export const SHARE_SOURCE_TYPE = {
   MANUAL: 'manual',
-  CRAWL: 'crawl'
+  CRAWL: 'crawl',
+  IMPORT: 'import'
 } as const
 
 /** 平台名称映射(单一来源在 @pkg/config,前端 B2/B6 收敛,此处 re-export 维持既有导入路径) */
@@ -79,6 +80,7 @@ export const LINK_STATUS_TAG_LABEL: StatusTagConfig = {
 export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
   manual: { label: '手动', color: 'blue' },
   crawl: { label: '爬取', color: 'purple' },
+  import: { label: '导入', color: 'geekblue' },
 }
 
 /**
@@ -94,6 +96,9 @@ export const PLATFORM_TAG_LABEL: StatusTagConfig = {
   BAIDU: { label: PLATFORM_LABELS.BAIDU, color: 'volcano' },
   LANZOU: { label: PLATFORM_LABELS.LANZOU, color: 'red' },
   PAN_123: { label: PLATFORM_LABELS.PAN_123, color: 'lime' },
+  TIANYI: { label: PLATFORM_LABELS.TIANYI, color: 'cyan' },
+  CMCC: { label: PLATFORM_LABELS.CMCC, color: 'blue' },
+  MAGNET: { label: PLATFORM_LABELS.MAGNET, color: 'magenta' },
   OTHER: { label: PLATFORM_LABELS.OTHER, color: 'default' },
 }
 

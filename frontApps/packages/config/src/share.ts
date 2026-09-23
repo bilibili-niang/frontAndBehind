@@ -13,6 +13,9 @@ export const PLATFORM_LABELS: Record<string, string> = {
   PAN_115: '115网盘',
   LANZOU: '蓝奏云',
   PAN_123: '123盘',
+  TIANYI: '天翼云盘',
+  CMCC: '移动云盘',
+  MAGNET: '磁力/电驴',
   ONEDRIVE: 'OneDrive',
   GOOGLE: 'GDrive',
   OTHER: '其他'
@@ -26,6 +29,9 @@ export const PLATFORM_LABELS_CARD: Record<string, string> = {
   PAN_115: '115',
   LANZOU: '蓝奏云',
   PAN_123: '123 盘',
+  TIANYI: '天翼',
+  CMCC: '移动云',
+  MAGNET: '磁力',
   ONEDRIVE: 'OneDrive',
   GOOGLE: 'GDrive',
   OTHER: '其他'

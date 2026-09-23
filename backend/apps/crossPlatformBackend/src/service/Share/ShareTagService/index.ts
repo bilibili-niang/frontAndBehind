@@ -111,9 +111,9 @@ export class ShareTagService {
   async setShareTags(shareId: string, tagIds: string[]) {
     const validTags = tagIds.length ? await ShareTag.findAll({ where: { id: { [Op.in]: tagIds } } }) : []
     const validIdSet = new Set(validTags.map(t => t.id))
-    // 「网盘资源」是爬取资源的默认类型，不允许被取消（防接口直改）
+    // 「网盘资源」是爬取/批量收录资源的默认类型，不允许被取消（防接口直改）
     const share = await Share.findByPk(shareId, { attributes: ['id', 'sourceType'] })
-    if (share && (share as any).sourceType === 'crawl') {
+    if (share && ((share as any).sourceType === 'crawl' || (share as any).sourceType === 'import')) {
       const panTag = await this.ensureTagByName(DEFAULT_CRAWL_TAG_NAME)
       validIdSet.add(panTag.id)
     }

@@ -14,6 +14,9 @@ export const SHARE_PLATFORMS = [
   'PAN_115',   // 115 网盘
   'LANZOU',    // 蓝奏云
   'PAN_123',   // 123 网盘
+  'TIANYI',    // 天翼云盘（电信 cloud.189.cn / 21cn）
+  'CMCC',      // 移动云盘（中国移动 caiyun/yun.139.com，原和彩云）
+  'MAGNET',    // 磁力/电驴（magnet:? / ed2k://，无文件树，靠发布名识别）
   'ONEDRIVE',  // OneDrive
   'GOOGLE',    // Google Drive
   'OTHER'      // 兜底
@@ -28,6 +31,9 @@ export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = {
   PAN_115: '115 网盘',
   LANZOU: '蓝奏云',
   PAN_123: '123 网盘',
+  TIANYI: '天翼云盘',
+  CMCC: '移动云盘',
+  MAGNET: '磁力/电驴',
   ONEDRIVE: 'OneDrive',
   GOOGLE: 'Google Drive',
   OTHER: '其他'
@@ -42,8 +48,12 @@ export const SHARE_STATUS = {
 
 export const SHARE_SOURCE_TYPE = {
   MANUAL: 'manual',
-  CRAWL: 'crawl'
+  CRAWL: 'crawl',
+  IMPORT: 'import' // 批量外部导入（如 excel 备份收录），语义等同 crawl 的「内容资源」，区别于 manual 测试行
 } as const
+
+/** C 端/管理端「内容资源」口径（公开列表、健康统计、管理列表默认值共用） */
+export const PUBLIC_SOURCE_TYPES: readonly ShareSourceType[] = [SHARE_SOURCE_TYPE.CRAWL, SHARE_SOURCE_TYPE.IMPORT]
 
 export type ShareSourceType = typeof SHARE_SOURCE_TYPE[keyof typeof SHARE_SOURCE_TYPE]
 
@@ -113,7 +123,12 @@ export const PLATFORM_PATTERNS: Record<SharePlatform, RegExp> = {
   BAIDU: /pan\.baidu\.com/i,
   PAN_115: /\b115\.com|115cdn\.com/i,
   LANZOU: /lanzou[a-z]*\.com/i,
-  PAN_123: /123pan\.com/i,
+  // 123pan 主域 + 常见变号域（123912/123865，excel 导入实测）
+  PAN_123: /123pan\.com|123912\.com|123865\.com/i,
+  TIANYI: /cloud\.189\.cn|content\.21cn\.com/i,
+  CMCC: /(caiyun|yun)\.139\.com/i,
+  // 磁力/电驴链接无域名，锚定协议头（detectPlatform 按序 test，需在 OTHER 兜底前命中）
+  MAGNET: /^magnet:\?|^ed2k:\/\//i,
   ONEDRIVE: /1drv\.ms|onedrive\.live\.com|sharepoint\.com/i,
   GOOGLE: /drive\.google\.com/i,
   OTHER: /.*/
