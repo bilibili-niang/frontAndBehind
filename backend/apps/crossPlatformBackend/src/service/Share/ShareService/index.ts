@@ -580,6 +580,7 @@ export default class ShareService {
 
   /**
    * 资源行 × item 行 → 按组键聚合 → 卡片列表。
+   * 无 item 的资源不成组（需求 §3：首页只展示识别出的 item，不以旧 tmdbMeta 冒充合集卡）。
    * filters 供全量路径做组级筛选（genre=组内任一 item 的 genres 命中；year=组元数据年份；kw=标题/原名/资源标题）
    */
   private buildItemGroups(
@@ -600,22 +601,8 @@ export default class ShareService {
       g.shares.push(share)
       groups.set(key, g)
     }
-    // 兜底组：无 item 的公开资源以自身为一组（与 countItemGroups 的回退口径一致，避免覆盖面坍缩）；
-    // 卡面取 share.tmdbMeta（主绑定，爬虫去重指纹兼展示富化）
-    const sharesWithItems = new Set(items.map((it) => String((it.get ? it.get({ plain: true }) : it).shareId)))
-    const fallbackGroups = new Map<string, { items: any[]; shares: Array<Record<string, any>> }>()
-    for (const r of shareRows) {
-      if (!sharesWithItems.has(String(r.id))) {
-        const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
-        fallbackGroups.set('id-' + String(r.id), {
-          items: meta ? [{ title: meta.title, kind: meta.mediaType || 'other', seasonNumber: 0, externalSource: Number(meta.tmdbId) > 0 ? 'tmdb' : 'none', externalId: Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : '', year: meta.year ?? null, posterPath: meta.posterPath ?? null, voteAverage: meta.voteAverage ?? null, overview: meta.overview ?? null, genres: Array.isArray(meta.genres) ? meta.genres : [], matchStatus: 'matched' }] : [],
-          shares: [r]
-        })
-      }
-    }
-    const mergedGroups = new Map([...groups, ...fallbackGroups])
     const list: Array<{ key: string; rep: any; meta: any; card: Record<string, any> }> = []
-    for (const [key, g] of mergedGroups) {
+    for (const [key, g] of groups) {
       const meta = this.pickGroupMeta(g.items)
       const rep = [...g.shares].sort((a, b) => this.itemRepComparator(a, b))[0]
       const genreHit = !filters.genre || g.items.some((it) => Array.isArray(it.genres) && it.genres.includes(filters.genre!))
@@ -662,8 +649,10 @@ export default class ShareService {
   }
 
   /**
-   * R3-item 首页聚合列表（公开，读 share_item）。快/全量双路径与 listWorksViaMap 同构：
-   * 快路径 share 分页主查询 + 当页 item 分组 + 轻量计数；genre/year/kw/rating 走全量（组级语义）。
+   * R3-item 首页聚合列表（公开，读 share_item）。
+   * 只展示已识别 item（需求 §3「不再展示影片的合集」）：无 item 的资源不再兜底成组，
+   * 覆盖面随识别回填进度增长。分组键含标题规整（normalizeItemTitle）无法下推 SQL，
+   * 聚合在内存做——与 listWorksViaMap 全量路径同构：组级 genre/year/kw 筛选 + 组内排序后分页。
    */
   async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
@@ -673,24 +662,6 @@ export default class ShareService {
     const kw = query.keyword?.trim().toLowerCase() || undefined
     const yearFrom = Math.floor(Number(query.yearFrom))
     const yearTo = Math.floor(Number(query.yearTo))
-    const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
-    const needsFull = Boolean(genre || hasYear || kw) || order === 'rating'
-
-    if (!needsFull) {
-      const [shareRows, total] = await Promise.all([
-        this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order, size, (current - 1) * size),
-        this.shareRepo.countItemGroups({ platform: query.platform, ids: taggedIds })
-      ])
-      const items = await shareItemService.listItemsByShareIds(shareRows.map((r) => String(r.id)))
-      const { list } = this.buildItemGroups(shareRows, items)
-      return {
-        records: list.map(({ card }) => card),
-        total,
-        current,
-        size,
-        pages: Math.ceil(total / size)
-      }
-    }
 
     const shareRows = await this.shareRepo.findWorkShareRows({ platform: query.platform, ids: taggedIds }, order === 'rating' ? 'hot' : order)
     const items = await shareItemService.listItemsByShareIds(shareRows.map((r) => String(r.id)))

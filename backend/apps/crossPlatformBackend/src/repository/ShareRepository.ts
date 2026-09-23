@@ -10,8 +10,6 @@ import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
-import ShareItem from '@/schema/share/ShareItem'
-import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
@@ -354,39 +352,6 @@ export default class ShareRepository extends BaseRepository<Share> {
       order: [['createdAt', 'ASC']],
       limit
     } as any)
-  }
-
-  /**
-   * item 分组总数（item 化读路径，.docs/09-22 步骤5）：公开口径资源的 share_item 按分组键去重计数。
-   * 两段式与 countWorkGroups 同构（资源 id 批查 → item 键集）；无 item 的资源退回资源 id 键
-   * （与旧 map 缺席语义一致——未识别资源以自身为一组出现在首页，避免覆盖面坍缩）
-   */
-  async countItemGroups(filters: { platform?: string; ids?: string[] }): Promise<number> {
-    const shares = await this.model.findAll({
-      where: this.buildPublicScopeWhere({
-        ...(filters.platform ? { platform: filters.platform } : {}),
-        ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
-      }),
-      attributes: ['id']
-    } as any)
-    if (!shares.length) return 0
-    const shareIds = shares.map((s) => s.get({ plain: true }).id as string)
-    const items = await ShareItem.findAll({
-      where: { shareId: { [Op.in]: shareIds }, status: 0 },
-      attributes: ['shareId', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId']
-    })
-    const keys = new Set<string>()
-    const itemShares = new Set<string>()
-    for (const it of items) {
-      const p = it.get({ plain: true }) as any
-      itemShares.add(p.shareId as string)
-      keys.add(itemGroupKey(p))
-    }
-    // 无 item 的资源各占一组（退回资源 id 键）
-    for (const id of shareIds) {
-      if (!itemShares.has(id)) keys.add('id-' + id)
-    }
-    return keys.size
   }
 
   /**
