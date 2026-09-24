@@ -23,11 +23,20 @@ async function pingNode(addr: string): Promise<string> {
   const socket = dgram.createSocket('udp4')
   const myId = Buffer.from('0123456789012345678901234567890123456789'.slice(0, 40), 'hex')
   const msg = encode({ t: Buffer.from('pp'), y: 'q', q: 'ping', a: { id: myId } })
+  // 所有结束路径必须 close socket，否则 dgram 柄挂住事件循环，进程打印完结果也不退出
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      socket.close()
-      resolve(`${addr}: 超时（3s 无响应）`)
-    }, 3000)
+    let settled = false
+    const finish = (text: string) => {
+      if (settled) return
+      settled = true
+      try {
+        socket.close()
+      } catch {
+        /* 已关 */
+      }
+      resolve(text)
+    }
+    const timer = setTimeout(() => finish(`${addr}: 超时（3s 无响应）`), 3000)
     socket.on('message', (m: Buffer) => {
       clearTimeout(timer)
       let info = ''
@@ -37,17 +46,16 @@ async function pingNode(addr: string): Promise<string> {
       } catch {
         info = `非 KRPC 包 ${m.length}B`
       }
-      socket.close()
-      resolve(`${addr}: ${info}（${m.length}B）`)
+      finish(`${addr}: ${info}（${m.length}B）`)
     })
     socket.on('error', (e) => {
       clearTimeout(timer)
-      resolve(`${addr}: socket 错误 ${e.message}`)
+      finish(`${addr}: socket 错误 ${e.message}`)
     })
     socket.send(msg, Number(portStr), host, (err) => {
       if (err) {
         clearTimeout(timer)
-        resolve(`${addr}: 发送失败 ${err.message}`)
+        finish(`${addr}: 发送失败 ${err.message}`)
       }
     })
   })
