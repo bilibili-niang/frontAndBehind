@@ -19,6 +19,7 @@ import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
+import type { KoaContextWithUser } from '@/types'
 import { sharePasscodeRecoveryService } from '@/service/Share/SharePasscodeRecoveryService'
 
 /** 触发提取码找回请求 Body */
@@ -46,7 +47,11 @@ class SharePasscodeRecoveryController {
   async trigger(ctx: Context) {
     try {
       const data = ctx.parsed?.body as { ids: string[] }
-      const start = await sharePasscodeRecoveryService.startJob({ ids: data.ids })
+      // 消息盒子（0925）：任务开始/结束回执投递给触发人
+      const start = await sharePasscodeRecoveryService.startJob({
+        ids: data.ids,
+        userId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      })
       const msg = start.reused
         ? '已有提码找回任务进行中，已复用该任务'
         : start.jobId

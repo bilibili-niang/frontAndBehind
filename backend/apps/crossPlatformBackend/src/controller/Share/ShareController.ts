@@ -19,6 +19,7 @@ import { isMetaSource } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorCode, getErrorMessage } from '@/types/controller'
+import type { KoaContextWithUser } from '@/types'
 import { normalizePositiveInt } from '@behind/common'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
@@ -513,7 +514,11 @@ class ShareController {
   async adminTmdbEnrichByIds(ctx: Context) {
     try {
       const { ids } = ctx.parsed?.body as any
-      const start = await tmdbMetaService.startEnrichJobByIds(ids)
+      // 消息盒子（0925）：任务开始/结束回执投递给触发人
+      const start = await tmdbMetaService.startEnrichJobByIds(
+        ids,
+        String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      )
       ctx.body = ctxBody({
         success: true,
         code: ResponseCode.OK,

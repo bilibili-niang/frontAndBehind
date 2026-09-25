@@ -139,6 +139,16 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     return { total: state.total, enriched: state.enriched, notFound: state.notFound, failed: state.failed }
   }
 
+  /** 消息盒子弹要（0925）：全部成功=success，有未匹配/失败=warning，异常中断=error */
+  protected finishedMessage(state: TmdbEnrichJobState) {
+    const summary = `共 ${state.total} 条：成功 ${state.enriched} / 未匹配 ${state.notFound} / 失败 ${state.failed}`
+    if (state.errorMessage) {
+      return { level: 'error' as const, title: 'TMDB 匹配任务异常中断', content: `${summary}；中断原因：${state.errorMessage}` }
+    }
+    const level = state.failed > 0 || state.notFound > 0 ? ('warning' as const) : ('success' as const)
+    return { level, title: `TMDB 匹配完成（${state.total} 条）`, content: summary }
+  }
+
   /** 本任务冲突语义与链检/文件树/提码不同：复用会改别人的数据，直接 409 */
   protected onConflictRunning(): JobStart {
     throw new BusinessError('已有批量任务进行中，请稍后再试', 409)
@@ -467,7 +477,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
 
   /** startJob 同步返回给前端的任务凭据（进度走 WS），结构与链接检测对齐 */
   async startEnrichJobByIds(
-    ids: string[]
+    ids: string[],
+    userId?: string
   ): Promise<{ jobId: string; total: number; reused: boolean }> {
     // 与链接检测任务共享互斥语义（探测网盘 + TMDB 查询都会打外部资源，避免并发挤占）
     if (this.isRunning()) return this.onConflictRunning()
@@ -484,7 +495,10 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     }>
     if (!rows.length) return { jobId: '', total: 0, reused: false }
 
-    const job = this.startLocked(rows.length)
+    const job = this.startLocked(
+      rows.length,
+      userId ? { userId, type: 'tmdb-enrich', label: 'TMDB 匹配' } : undefined
+    )
     // 审查报告 B1 分叉修复：异常兜底 publish finished（部分汇总），此前只 log 不 publish 会挂死前端进度
     this.guard(job, () => this.runEnrichJob(job, rows))
     return { jobId: job.jobId, total: job.total, reused: false }
@@ -526,6 +540,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
       let outcome: 'matched' | 'kept' | 'notFound' | 'failed' | 'skipped' = 'failed'
       let finalTitle: string | null = null
       try {
+        // 步骤级进度（0925 用户需求：刮削实时提示当前进行到哪一步）——①内容探测
+        await this.publishEnrichStep(job, rows.length, row, 'probe', '探测网盘真实标题')
         // ① 内容探测（复用链接检测同款 prober，取真实标题 + 树）
         const probed = await probeShare(row.url, { extractCode: row.extractCode, fetchTree: true })
         const probedTitle = probed && probed.linkStatus === LINK_STATUS.VALID ? probed.title : null
@@ -536,6 +552,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           fallbackTitle: row.title || ''
         })
         if (matched?.matched && matched.meta && matched.finalTitle) {
+          // 步骤级进度：②有置信匹配 → 写入
+          await this.publishEnrichStep(job, rows.length, row, 'save', '写入匹配结果')
           await this.shareRepo.update(row.id, { title: matched.finalTitle, tmdbMeta: matched.meta })
           finalTitle = matched.finalTitle
           outcome = finalTitle === row.title ? 'kept' : 'matched'
@@ -544,6 +562,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           await shareItemService.syncShareItems(row.id, matched.meta, [])
         } else {
           // 无置信匹配：保留现标题，仅刷新 TMDB 富化（按现标题）
+          // 步骤级进度：②无置信匹配 → 按标题搜索
+          await this.publishEnrichStep(job, rows.length, row, 'search', '按标题搜索 TMDB')
           const meta = await this.enrichByTitle(row.title || '')
           await this.shareRepo.update(row.id, { tmdbMeta: meta })
           outcome = meta.notFound ? 'notFound' : 'kept'
@@ -573,6 +593,30 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
 
     detailOnlyLogger.info(`[TmdbMetaService] 按IDs富化任务完成 jobId=${jobId} 成功=${job.enriched} 未匹配=${job.notFound} 失败=${job.failed}`)
     await this.publishFinished(job)
+  }
+
+  /**
+   * 步骤级进度（0925 用户需求）：单条处理内部的阶段事件，复用 progress 通道；
+   * current 取 done+1（正在处理第 N 条，与完成后 done++ 的值衔接不回跳），
+   * 不带 outcome（结束才定论），前端据 step/stepLabel 显示「正在做什么」
+   */
+  private async publishEnrichStep(
+    job: TmdbEnrichJobState,
+    total: number,
+    row: { id: string; title: string },
+    step: 'probe' | 'search' | 'save',
+    stepLabel: string
+  ) {
+    await this.publishProgress(job, {
+      jobId: job.jobId,
+      current: job.done + 1,
+      total,
+      id: row.id,
+      title: row.title,
+      step,
+      stepLabel,
+      summary: { enriched: job.enriched, notFound: job.notFound, failed: job.failed }
+    })
   }
 }
 

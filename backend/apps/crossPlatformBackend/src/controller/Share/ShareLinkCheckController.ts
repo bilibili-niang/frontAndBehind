@@ -16,6 +16,7 @@ import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
+import type { KoaContextWithUser } from '@/types'
 import { shareLinkCheckService } from '@/service/Share/ShareLinkCheckService'
 
 /** 触发链接检测请求 Body */
@@ -47,7 +48,9 @@ class ShareLinkCheckController {
       const start = await shareLinkCheckService.startJob({
         ids: data.ids,
         scope: data.scope,
-        limit: data.limit
+        limit: data.limit,
+        // 消息盒子（0925）：任务开始/结束回执投递给触发人
+        userId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined
       })
       const msg = start.reused
         ? '已有检测任务进行中，已复用该任务'

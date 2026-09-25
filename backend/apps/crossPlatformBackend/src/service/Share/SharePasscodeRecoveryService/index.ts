@@ -31,6 +31,8 @@ import { verifyBaiduPasscode } from '../LinkCheck/platformProbers/baiduProber'
 export interface StartPasscodeRecoveryInput {
   /** 目标资源 ID 列表（管理端多选传入），最多 20 条 */
   ids: string[]
+  /** 触发人（0925 消息盒子：开始/结束回执投递目标） */
+  userId?: string
 }
 
 /** 单条找回结论（outcome 见 PasscodeRecoveryItemResult） */
@@ -118,6 +120,17 @@ export default class SharePasscodeRecoveryService extends SequentialItemJob<Pass
     return this.buildSummary(state) as unknown as Record<string, unknown>
   }
 
+  /** 消息盒子弹要（0925）：有找回=success，全跳过/有失败=warning，异常中断=error */
+  protected finishedMessage(state: PasscodeRecoveryJobState) {
+    const summary = this.buildSummary(state)
+    const text = `共 ${summary.total} 条：找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}`
+    if (state.errorMessage) {
+      return { level: 'error' as const, title: '提取码找回任务异常中断', content: `${text}；中断原因：${state.errorMessage}` }
+    }
+    const level = summary.recovered > 0 ? ('success' as const) : ('warning' as const)
+    return { level, title: `提取码找回完成（${summary.total} 条）`, content: text }
+  }
+
   /**
    * 启动异步找回任务：立即返回 jobId，不阻塞 HTTP 请求。
    * 逐条进度经 WS 推送 share:passcode-recovery:{jobId}:progress，
@@ -139,7 +152,10 @@ export default class SharePasscodeRecoveryService extends SequentialItemJob<Pass
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
     }
-    const job = this.startLocked(rows.length)
+    const job = this.startLocked(
+      rows.length,
+      input.userId ? { userId: input.userId, type: 'passcode-recovery', label: '提取码找回' } : undefined
+    )
 
     logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条`)
     this.guard(job, () => this.runJob(job, rows, search))

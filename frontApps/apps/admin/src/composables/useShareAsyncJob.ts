@@ -27,7 +27,7 @@ export interface ShareAsyncJobOptions<P, S> {
   estimateMsPerItem: number
   /** 安全超时缓冲 ms */
   bufferMs: number
-  formatProgress: (summary: P, current: number, total: number) => string
+  formatProgress: (summary: P, current: number, total: number, step?: ProgressStepHint) => string
   formatDone: (summary: S, total: number) => string
   /** 任务正常完成后回调（宿主刷新数据）；超时转后台时不回调 */
   onFinished?: () => void
@@ -42,6 +42,13 @@ const extractJobStart = (res: unknown): { jobId?: string; total?: number } | nul
     return withGetData.getData() as { jobId?: string; total?: number } | null | undefined
   }
   return res as { jobId?: string; total?: number }
+}
+
+/** 步骤级进度提示（0925）：TMDB 匹配在单条处理中途推 step/stepLabel，普通逐条事件不带这两个字段 */
+export interface ProgressStepHint {
+  step?: string
+  stepLabel?: string
+  title?: string
 }
 
 export function useShareAsyncJob<P extends Record<string, unknown>, S extends Record<string, unknown>>(
@@ -84,11 +91,11 @@ export function useShareAsyncJob<P extends Record<string, unknown>, S extends Re
       unsubs = [
         realtimeClient.subscribe(
           `${options.topicPrefix}:${start.jobId}:progress`,
-          (event: RealtimeEvent<{ current: number; total: number; summary: P }>) => {
+          (event: RealtimeEvent<{ current: number; total: number; summary: P } & ProgressStepHint>) => {
             const p = event.data
             message.loading({
               key: options.msgKey,
-              content: options.formatProgress(p.summary, p.current, p.total),
+              content: options.formatProgress(p.summary, p.current, p.total, p),
               duration: 0
             })
           }

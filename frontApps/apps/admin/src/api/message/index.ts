@@ -1,0 +1,67 @@
+/**
+ * 消息盒子 API 客户端（0925）
+ *
+ * 后台异步任务（链接检测 / TMDB 匹配 / 提码找回 / 文件树刷新）的开始与结束回执，
+ * 全部接口按登录人隔离（后端 ctx.decode.id 圈数据）。
+ */
+
+import { reqResolve } from "@pkg/utils";
+import request from "@/api/request";
+import type { ResponseBody } from "@/api/request";
+
+/** 任务类型 → 展示名（对齐后端 SequentialItemJob JobOwner.type） */
+export const MESSAGE_TYPE_LABELS: Record<string, string> = {
+  "link-check": "链接检测",
+  "tmdb-enrich": "TMDB 匹配",
+  "passcode-recovery": "提取码找回",
+  "file-tree-refresh": "文件树刷新",
+};
+
+export interface UserMessageItem {
+  id: string;
+  userId: string;
+  type: string;
+  /** info / success / warning / error */
+  level: string;
+  title: string;
+  content: string | null;
+  jobId: string | null;
+  /** 0=未读 1=已读 */
+  status: number;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface UserMessageListData {
+  records: UserMessageItem[];
+  total: number;
+  current: number;
+  size: number;
+  pages: number;
+}
+
+/** 消息列表（status=unread 只看未读） */
+export const listMessages = (
+  params: { current?: number; size?: number; status?: "unread" | "all" }
+): ResponseBody<UserMessageListData> =>
+  reqResolve(
+    request.get("/api/message/list", {
+      params: { current: params.current, size: params.size, status: params.status === "unread" ? "unread" : undefined },
+    })
+  ).reqToast({ showSuccess: false });
+
+/** 未读数（铃铛角标） */
+export const getMessageUnreadCount = (): ResponseBody<{ count: number }> =>
+  reqResolve(request.get("/api/message/unread-count")).reqToast({ showSuccess: false });
+
+/** 标记已读（id 集合） */
+export const markMessagesRead = (ids: string[]): ResponseBody<{ updated: number }> =>
+  reqResolve(request.post("/api/message/read", { ids })).reqToast({ showSuccess: false });
+
+/** 全部已读 */
+export const markAllMessagesRead = (): ResponseBody<{ updated: number }> =>
+  reqResolve(request.post("/api/message/read-all")).reqToast({ showSuccess: false });
+
+/** 清空已读（硬删已读行） */
+export const clearReadMessages = (): ResponseBody<{ removed: number }> =>
+  reqResolve(request.post("/api/message/clear-read")).reqToast({ showSuccess: false });
