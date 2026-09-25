@@ -4,6 +4,8 @@
 .share-detail__content-list {
   position: relative;
   display: grid;
+  // min-width:0 打断移动端 min-content 逐级上传（长文件名把面板撑到 500px+ 横向溢出，0924 实测）
+  min-width: 0;
   align-content: start;
   gap: var(--ice-spacing-md);
   padding: var(--ice-spacing-xl);
@@ -59,6 +61,11 @@
   align-items: center;
   gap: var(--ice-spacing-sm);
   width: 100%;
+  // overflow 非 visible 使 flex/grid item 的自动最小尺寸归零：
+  // 否则 nowrap 文件名把行撑出父级（390px 视口实测 411px > 239px 父级）
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
   border: none;
   border-radius: var(--radius-sm);
@@ -167,6 +174,7 @@
 .share-detail__content-work-overview {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--color-text-tertiary);
   font-size: var(--text-xs, 12px);
   line-height: 1.5;
@@ -177,6 +185,20 @@
 @media (max-width: 768px) {
   .share-detail__content-list {
     padding: var(--ice-spacing-lg);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .share-detail__content-node {
+    min-width: 0;
+  }
+
+  .share-detail__content-work {
+    min-width: 0;
+  }
+
+  .share-detail__content-work-overview {
+    max-width: 100%;
   }
 
   .share-detail__content-row {

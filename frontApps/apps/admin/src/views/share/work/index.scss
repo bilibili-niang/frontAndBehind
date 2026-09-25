@@ -354,6 +354,12 @@
   flex: 1;
   // 最小高度兜底两行：提取码等字段有无会让行数变化，锁住下方面板不跳
   min-height: 96px;
+
+  // 移动端固定两列：150px minmax 在 390px 视口只放得下一列，字段纵向拉成一长条（0924 实测）
+  @media (max-width: 540px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ice-spacing-sm) var(--ice-spacing-md);
+  }
 }
 
 .share-work__detail-item {

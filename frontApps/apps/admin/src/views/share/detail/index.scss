@@ -312,9 +312,16 @@ html[theme="dark"] .share-detail {
 // 上排：左海报卡（跨两行）| 右列「影片信息卡 + 收录详情卡」上下两卡
 .share-detail__top-row {
   display: grid;
+  // min-width:0：grid item 的 auto 最小尺寸会把孙级 min-content（内容清单长文件名）
+  // 逐级上传撑破容器（390px 视口实测撑到 523px 横向溢出）
+  min-width: 0;
   grid-template-columns: clamp(200px, 22vw, 280px) minmax(0, 1fr);
   gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
   align-items: start;
+}
+
+.share-detail__top-row > .share-detail__info-card {
+  min-width: 0;
 }
 
 .share-detail__top-row > .media-poster-card {
