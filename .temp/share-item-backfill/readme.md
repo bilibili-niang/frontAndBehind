@@ -62,3 +62,4 @@ resolve-or-create；已存在时做**元数据合并**：可空字段 null 才�
 - 识别产物路径必须来自批次文件 treeText 的原样行（apply 会程序化回验，无效路径剔除计数）
 - 大树截断 800 行/条，截断标记行 `...` 开头不参与路径校验
 | 2026-09-24 | batch-010 识别+落库 | 22 资源（3 空壳跳过）→ 54 item（37 新建+12 合并/重放时 19+6），53 matched/1 notFound；TLOU 剧集 3 资源归并 3 版本、TLOU 游戏 6 资源归并、绝命毒师 S1-5 全季合并至 5 版本、纸钞屋西 S1-5+韩 S1-2、无间道三部曲（文件名 tmdbid 直采）；**坑：生成器 shareId 写了 8 位前缀致 apply 全判无效路径，dry 拦截后改回 32 位全 id**；make-batch-010-items.py=目录前缀程序化取真实路径，告别手打路径 |
+| 2026-09-25 | **旧 LLM 识别数据迁移** | migrate-legacy-films.mts：share_film×map（旧三级模型持久化的 LLM 识别结果，works JSON 落库前被剥离）→ share_item 重放。dev 3250 资源/条目 4403/首页 2548 部；**生产 3470 资源/条目 4583/首页 2696 部**。tmdbId<=0 的 1789(dev)/1861(prod) 条旧未命中边跳过不造噪音。幂等：groupKey findOrCreate，重放安全 |
