@@ -12,6 +12,7 @@ import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import { useShareStore } from '@/store/share'
 import {
   adminGetShareDetail,
+  adminListSharePlatforms,
   adminRemoveShare,
   adminRestoreShare,
   adminBatchShareStatus,
@@ -466,6 +467,33 @@ export default defineComponent({
     )
 
 
+    // 平台筛选动态化（0925 用户需求：平台列表从接口获取）——静态 PLATFORM_TAG_OPTIONS
+    // 在平台枚举扩容后会漏新平台（天翼/移动/磁力曾漏）。管理端走全量口径接口，
+    // 拉取失败回落静态常量（筛选兜底可用性优先）
+    // select 组件按 Array.isArray 消费 options（Ref 会被丢弃），沿用 resourceTagOptions
+    // 的 reactive 数组 + push 先例：初始静态兜底，拉取成功后 push 动态选项（带数量）
+    const platformFilterOptions = reactive<any[]>([...PLATFORM_TAG_OPTIONS]);
+    onMounted(async () => {
+      try {
+        const res = await adminListSharePlatforms();
+        if (res?.isSuccess()) {
+          const list = res.getData() ?? [];
+          if (list.length) {
+            platformFilterOptions.length = 0;
+            for (const p of list) {
+              platformFilterOptions.push({
+                value: p.platform,
+                // PLATFORM_TAG_LABEL 是 {label,color} 的 StatusTagConfig，取 .label
+              label: `${PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform}(${p.count})`,
+              });
+            }
+          }
+        }
+      } catch {
+        // 保持回落静态选项
+      }
+    });
+
     // toolbar 用渲染函数插槽（每次渲染求值 → 选中计数/按钮禁用态随 ref 响应更新）；
     // useSearchTable 只把第二参 slots 透传给 SearchTable，_Table 函数组件不吃 v-slots
     const { Table, refresh } = useSearchTable({
@@ -484,7 +512,8 @@ export default defineComponent({
             fixed: true,
             flex: 2,
             minWidth: 150,
-            config: { options: PLATFORM_TAG_OPTIONS }
+            // 动态平台选项（Ref，useSearchTable 的 filter 经 useComputedValue 支持响应式）
+            config: { options: platformFilterOptions }
           },
           {
             key: 'tagIds',

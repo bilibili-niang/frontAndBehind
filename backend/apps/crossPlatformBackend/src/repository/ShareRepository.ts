@@ -478,6 +478,20 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 只返回库中实际有资源的平台及数量（写死全平台会出现选中即空结果的死选项）。
    * 口径与作品/资源列表一致：crawl + 上架 + 有文件树（buildPublicScopeWhere）。
    */
+  /**
+   * 管理端平台分组（0925 用户需求：管理列表平台筛选动态化）：全量口径——
+   * 不限状态/来源/树（管理列表能筛到下架与无树行），软删行仍排除（paranoid 默认）
+   */
+  async countPlatformGroupsAdmin(): Promise<Array<{ platform: string; count: number }>> {
+    const rows = await this.model.findAll({
+      attributes: ['platform', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
+      group: ['platform'],
+      order: [[Sequelize.literal('COUNT(`platform`)'), 'DESC']],
+      raw: true
+    } as any)
+    return (rows as any[]).map((r) => ({ platform: String(r.platform), count: Number(r.count) }))
+  }
+
   async countPlatformGroups(): Promise<Array<{ platform: string; count: number }>> {
     const rows = await this.model.findAll({
       where: this.buildPublicScopeWhere(),
