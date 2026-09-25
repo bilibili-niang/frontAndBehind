@@ -272,6 +272,27 @@
   pointer-events: none;
 }
 
+// 管理端口径下架版本（0925）：卡降透明度弱化 + 左上角状态徽章。透明度只作用于卡壳，
+// 不碰 3D 倾斜 hover 的背景契约（--selected 不能加色底的坑同样适用）
+.share-work__cell--offline .card-wrap {
+  opacity: 0.45;
+}
+
+.share-work__cell-offline {
+  position: absolute;
+  top: var(--ice-spacing-sm);
+  left: var(--ice-spacing-sm);
+  z-index: 2;
+  padding: 2px var(--ice-spacing-sm);
+  background: color-mix(in srgb, var(--ice-color-warning) 88%, transparent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
 // 选中式版本卡（0924）：卡可点选，选中态用主题色描边 + 轻底色，未选中 hover 给轻反馈
 .share-work__cell {
   cursor: pointer;

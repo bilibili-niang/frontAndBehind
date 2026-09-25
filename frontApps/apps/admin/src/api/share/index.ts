@@ -759,6 +759,21 @@ export const getItemVersions = (groupKey: string): ResponseBody<ItemVersions> =>
     showSuccess: false,
   });
 
+/** 影片版本行·管理端口径（0925）：下架/无树成员可见，status=资源状态（0=上架 1=下架） */
+export interface ItemVersionAdmin extends ItemVersion {
+  status: number;
+}
+
+export interface ItemVersionsAdmin extends Omit<ItemVersions, "versions"> {
+  versions: ItemVersionAdmin[];
+}
+
+/** 影片版本列表·管理端口径（work 页管理员网格数据源）：同 C 端键解析，放宽资源行口径 */
+export const adminGetItemVersions = (key: string): ResponseBody<ItemVersionsAdmin> =>
+  reqResolve(request.get(`/api/admin/share/items/versions/${encodeURIComponent(key)}`)).reqToast({
+    showSuccess: false,
+  });
+
 // ==================== 三级模型系列管理接口（P3 admin）====================
 
 export const adminListSeries = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {

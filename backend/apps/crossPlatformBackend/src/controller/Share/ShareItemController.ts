@@ -97,6 +97,30 @@ class ShareItemController {
     }
   }
 
+  /**
+   * 影片版本列表（管理端口径，0925）：C 端 /share/items/versions/:key 的管理面镜像——
+   * 同键解析同条目/边筛选，只放宽资源行口径（下架/无树成员可见），版本行带 status。
+   * work 页管理员登录时以此拉版本网格，下架资源在组内可见可管理
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/items/versions/:key',
+    summary: '影片版本列表（管理端口径，含下架/无树资源；:key 兼容条目 id/影片键/完整组键）',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(commonResponse({ data: z.any() }))
+  async workVersions(ctx: Context) {
+    try {
+      const { key } = ctx.params as { key: string }
+      if (!key) throw new BusinessError('key 不能为空')
+      const data = await shareService.adminItemVersions(key)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取影片版本列表成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取影片版本列表失败', data: null })
+    }
+  }
+
   /** 条目详情：全字段 + edges（含隐藏边）逐条 join share 概要 */
   @routeConfig({
     method: 'get',

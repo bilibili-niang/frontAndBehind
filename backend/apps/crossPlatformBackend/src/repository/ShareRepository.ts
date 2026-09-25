@@ -135,10 +135,15 @@ export default class ShareRepository extends BaseRepository<Share> {
    * fileTree 供 Service 走 evidence 路径汇总该影片在资源内的内容体积（资源总大小≠该影片体积，
    * 多作品合集资源会虚高），只在本查询用，首页拼卡仍走 findWorkShareRows 轻投影。
    */
-  async findWorkMemberRows(ids: string[]) {
+  async findWorkMemberRows(ids: string[], opts?: { publicScope?: boolean }) {
     if (!ids.length) return [] as Array<Record<string, any>>
     const rows = await this.model.findAll({
-      where: this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
+      // publicScope=false（管理端口径）：只按 id 圈行，放宽在线/有树门槛（下架、无树资源可见），
+      // 软删行仍由 paranoid 默认排除；投影本就含全列（含 status），管理端排序/徽章直接读
+      where:
+        opts?.publicScope === false
+          ? { id: { [Op.in]: ids } }
+          : this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
       attributes: {
         include: [
           [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],

@@ -684,13 +684,17 @@ export default class ShareService {
    * 影片详情页成员资源行 → 版本卡（0924 用户需求：不再下钻，卡即终点）：
    * 按「内容文件大小之和」降序；coveredSeasons=该资源覆盖的季集合（tv）；payload 带
    * url/extractCode 供前端直接外跳网盘链接。全组无公开成员 → 404。
+   * forAdmin=true（0925 管理员口径版本网格）：放宽公开口径（下架/无树资源可见），
+   * 版本行带 status，排序在线优先（C 端全为在线行，行为不变）。
    */
-  private async buildWorkVersions(memberItems: any[], repItem: any) {
+  private async buildWorkVersions(memberItems: any[], repItem: any, forAdmin = false) {
     const edges = (await shareItemService.listEdgesByItemIds(memberItems.map((it) => String(it.id)))).filter(
       (e: any) => Number(e.status) === 0
     )
     const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
-    const rows = shareIds.length ? await this.shareRepo.findWorkMemberRows(shareIds) : []
+    const rows = shareIds.length
+      ? await this.shareRepo.findWorkMemberRows(shareIds, forAdmin ? { publicScope: false } : undefined)
+      : []
     if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
     const rowById = new Map<string, Record<string, any>>(rows.map((r) => [String(r.id), r]))
     // 每个成员资源：覆盖季集合 + 影片证据路径（evidence 路径跨该资源的全部成员条目边合并）
@@ -729,12 +733,19 @@ export default class ShareService {
           // totalSize 语义 = 该影片在此资源内的内容体积（排序与展示同口径）
           totalSize: contentSize > 0 ? contentSize : null,
           createdAt: plain.createdAt,
+          // 资源状态（C 端恒 0；管理端口径含下架行，前端据此刻「已下架」徽章）
+          status: Number(plain.status ?? 0),
           coveredSeasons: [...(seasonsByShare.get(shareId) ?? [])].sort((a, b) => a - b),
           url: String(plain.url || ''),
           extractCode: plain.extractCode || null
         }
       })
-      .sort((a, b) => (b.totalSize ?? 0) - (a.totalSize ?? 0) || this.itemRepComparator(a, b))
+      .sort(
+        (a, b) =>
+          Number(a.status) - Number(b.status) ||
+          (b.totalSize ?? 0) - (a.totalSize ?? 0) ||
+          this.itemRepComparator(a, b)
+      )
     return versions
   }
 
@@ -953,10 +964,61 @@ export default class ShareService {
    * 直查条目行，头元数据全从条目行取；边表 → 公开口径成员资源行。版本卡字段与旧实现对齐（ResourceCard 复用）。
    */
   async itemVersions(groupKey: string) {
+    return this.itemVersionsByScope(groupKey, false)
+  }
+
+  /**
+   * 影片版本列表·管理端口径（0925 管理员操作组配套）：与公开口径同键解析、同条目/边筛选
+   * （条目隐藏与边解绑是条目管理页的策展语义，不在本接口放宽），只放宽资源行口径——
+   * 下架/无树成员可见（软删仍排除），版本行带 status 供前端「已下架」徽章与操作组刷新。
+   */
+  async adminItemVersions(groupKey: string) {
+    return this.itemVersionsByScope(groupKey, true)
+  }
+
+  /** :key 四轨（32hex 条目 id / 完整 groupKey / 影片键 workKey / id- 兜底外）→ 影片键，双探测防脏匹配 */
+  private async resolveWorkKeyByKey(groupKey: string): Promise<string | null> {
+    if (/^[0-9a-f]{32}$/i.test(groupKey)) {
+      const item = await shareItemService.findItemById(groupKey)
+      return item ? workKeyOfGroupKey(String(item.groupKey || '')) : null
+    }
+    // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态。
+    // 两步探测都必须有真实条目背书：不存在的键（如 e:tmdb:999999999）剥季段后会退化成
+    // e:tmdb 这种超短前缀，误匹配全库条目返回 200 脏数据（0924 自测踩中）→ 探测失败即 null
+    const item = await shareItemService.findItemByKey(groupKey)
+    if (item) {
+      return workKeyOfGroupKey(String(item.groupKey || ''))
+    }
+    const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
+    const probeAsWorkKey = await ShareItem.findOne({
+      where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
+      attributes: ['id'],
+      raw: true
+    })
+    if (probeAsWorkKey) {
+      // key 本身就是影片键（有子季条目背书）
+      return groupKey
+    }
+    // 只有 ≥4 段的完整组键才允许剥季段：3 段键本身已是影片键形态，
+    // 再剥会退化成 e:tmdb 这类超短前缀误匹配全库（0924 自测踩中）
+    const stripped = groupKey.split(':').length >= 4 ? workKeyOfGroupKey(groupKey) : null
+    if (!stripped || stripped === groupKey) return null
+    const probeStripped = await ShareItem.findOne({
+      where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
+      attributes: ['id'],
+      raw: true
+    })
+    // 剥季段后有子季条目 → key 是完整组键，归一到影片键
+    return probeStripped ? stripped : null
+  }
+
+  private async itemVersionsByScope(groupKey: string, forAdmin: boolean) {
     // 兜底组（无 item 资源）：单资源自成一版
     if (groupKey.startsWith('id-')) {
       const shareId = groupKey.slice(3)
-      const rows = await this.shareRepo.findWorkShareRows({ ids: [shareId] }, 'hot')
+      const rows = forAdmin
+        ? await this.shareRepo.findWorkMemberRows([shareId], { publicScope: false })
+        : await this.shareRepo.findWorkShareRows({ ids: [shareId] }, 'hot')
       if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
       const r = rows[0]
       const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
@@ -982,52 +1044,16 @@ export default class ShareService {
           viewCount: Number(plain.viewCount || 0),
           fileCount: plain.fileCountPath ?? null,
           totalSize: numOrNull(plain.totalSizePath),
-          createdAt: plain.createdAt
+          createdAt: plain.createdAt,
+          status: Number(plain.status ?? 0)
         }))
       }
     }
-    // 影片级解析（0924：详情页直接列「包含该影片的全部网盘资源」）：:key 四轨——
-    // 32hex 条目 id / 完整 groupKey（4 段）/ 影片键 workKey（3 段，首页卡主形态）/ 均归一到 workKey
-    let workKey: string | null = null
-    if (/^[0-9a-f]{32}$/i.test(groupKey)) {
-      const item = await shareItemService.findItemById(groupKey)
-      workKey = item ? workKeyOfGroupKey(String(item.groupKey || '')) : null
-    } else {
-      // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态。
-      // 两步探测都必须有真实条目背书：不存在的键（如 e:tmdb:999999999）剥季段后会退化成
-      // e:tmdb 这种超短前缀，误匹配全库条目返回 200 脏数据（0924 自测踩中）→ 探测失败即 404
-      const item = await shareItemService.findItemByKey(groupKey)
-      if (item) {
-        workKey = workKeyOfGroupKey(String(item.groupKey || ''))
-      } else {
-        const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
-        const probeAsWorkKey = await ShareItem.findOne({
-          where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
-          attributes: ['id'],
-          raw: true
-        })
-        if (probeAsWorkKey) {
-          // key 本身就是影片键（有子季条目背书）
-          workKey = groupKey
-        } else {
-          // 只有 ≥4 段的完整组键才允许剥季段：3 段键本身已是影片键形态，
-          // 再剥会退化成 e:tmdb 这类超短前缀误匹配全库（0924 自测踩中）
-          const stripped = groupKey.split(':').length >= 4 ? workKeyOfGroupKey(groupKey) : null
-          if (stripped && stripped !== groupKey) {
-            const probeStripped = await ShareItem.findOne({
-              where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
-              attributes: ['id'],
-              raw: true
-            })
-            // 剥季段后有子季条目 → key 是完整组键，归一到影片键
-            workKey = probeStripped ? stripped : null
-          }
-        }
-      }
-    }
+    // 影片级解析（0924：详情页直接列「包含该影片的全部网盘资源」）：:key 四轨均归一到影片键
+    const workKey = await this.resolveWorkKeyByKey(groupKey)
     if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
 
-    // 影片的全部季条目 → 边并集 → 公开口径成员资源行（含 url/extractCode/fileTree）
+    // 影片的全部季条目 → 边并集 → 成员资源行（含 url/extractCode/fileTree；管理端口径含下架行）
     const escapedWork = workKey.replace(/[\\%_]/g, '\\$&')
     const memberItems = (await ShareItem.findAll({
       where: { groupKey: { [Op.like]: `${escapedWork}:%` }, status: 0 },
@@ -1036,7 +1062,7 @@ export default class ShareService {
     })) as any[]
     if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
     const rep = this.pickWorkMeta(memberItems)
-    const versions = await this.buildWorkVersions(memberItems, rep)
+    const versions = await this.buildWorkVersions(memberItems, rep, forAdmin)
 
     return {
       // 头字段取影片代表条目；seasonNumber=0（影片级，多季在版本卡 coveredSeasons 呈现）
