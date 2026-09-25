@@ -12,14 +12,22 @@
  * 别名单向归并（防重复条目分叉）：同一逻辑条目先以 t: 键入库（当时 notFound）、后拿到真实外部 ID
  * 再写入会算出 e: 键——e: 键新建时收编同名 t: 旧条目（过继边 + 补元数据 + 硬删旧行，见
  * adoptTitleAliasItems）；只做 e: 收编 t: 单向，t: 写入不反向触碰已有 e: 条目。
+ * 管理端条目管理（listAdminItems/updateAdminItem/mergeItem/deleteItem/removeEdge 等）：
+ * ShareItemController 专用，无公开口径限制（可见隐藏条目/隐藏边），重键等纯决策在 ./admin-helpers。
  * 失败语义与 attachShareFilms 一致：fire-and-forget 调用方约定，自吞异常仅告警。
  */
 import { Op } from 'sequelize'
 import ShareItem, { type ItemEvidence, type ItemExternalSource, type ItemKind, type ItemMatchStatus } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
+import Share from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
+import { BusinessError } from '@behind/utils'
+import {
+  mergeEdgeEvidence, resolveAdminRekey, REKEY_FIELDS,
+  type AdminRekeyPatch
+} from './admin-helpers'
 
 /** 与 FilmService.WorkItem 同构（enrichWorks 产出形态） */
 interface WorkItem {
@@ -64,9 +72,6 @@ interface ItemBase extends Record<string, unknown> {
 /** 读路径回传形状 = item 全字段 plain + 边上三字段（保持旧「行」形状兼容，消费方按 it.evidence?.paths 取值） */
 export type ShareItemWithEdge = Record<string, any>
 
-/** 证据路径单条上限（防异常输入撑爆 JSON） */
-const MAX_PATHS = 20
-
 /** matchStatus 升级序（只升不降；pending 与 notFound 同层，互不算升降） */
 const MATCH_STATUS_RANK: Record<ItemMatchStatus, number> = { verified: 3, matched: 2, pending: 1, notFound: 1 }
 
@@ -101,24 +106,6 @@ function isMeaningful(key: string, v: unknown): boolean {
   if (key === 'genres' && Array.isArray(v) && v.length === 0) return false
   if (key === 'externalSource' && v === 'none') return false
   return true
-}
-
-function mergePaths(existing: unknown, incoming: string[] | null): string[] | null {
-  const set: string[] = []
-  for (const p of [...((existing as any)?.paths ?? []), ...(incoming ?? [])]) {
-    const v = String(p ?? '').trim()
-    if (v && !set.includes(v)) set.push(v)
-    if (set.length >= MAX_PATHS) break
-  }
-  return set.length ? set : null
-}
-
-/** 合并边 evidence：paths 并集；sizeHint 保留原键、新旧都有取新 */
-function mergeEdgeEvidence(existing: ItemEvidence | null, incoming: ItemEvidence | null): ItemEvidence | null {
-  const paths = mergePaths(existing, incoming?.paths ?? null)
-  const sizeHint = incoming?.sizeHint ?? existing?.sizeHint
-  if (!paths && !sizeHint) return null
-  return { paths: paths ?? [], ...(sizeHint ? { sizeHint } : {}) }
 }
 
 export default class ShareItemService {
@@ -465,6 +452,274 @@ export default class ShareItemService {
       attributes: ['itemId', 'shareId', 'evidence', 'contentConfidence', 'status'],
       raw: true
     }) as Promise<Record<string, any>[]>
+  }
+
+  // ==================== 管理端条目管理（ShareItemController 专用，均无公开口径限制） ====================
+
+  /**
+   * 条目管理列表（管理端全表，含隐藏条目）：keyword LIKE title/originalTitle、kind/matchStatus/
+   * status/externalSource 过滤，updatedAt DESC, id ASC 稳定排序。versionCount = 按 itemId 的边计数
+   * （含隐藏边，管理视角）——两段式批查后 JS 拼装（页长 ≤100，代价可忽略；仓储纪律禁原生 SQL，
+   * 不用 literal 子查询）。
+   */
+  async listAdminItems(params: {
+    keyword?: string
+    kind?: ItemKind
+    matchStatus?: ItemMatchStatus
+    status?: number
+    externalSource?: ItemExternalSource
+    current: number
+    size: number
+  }): Promise<{ records: Record<string, any>[]; total: number; current: number; size: number }> {
+    const where: Record<string | symbol, unknown> = {}
+    const kw = String(params.keyword ?? '').trim()
+    if (kw) {
+      // R6 同款口径：中文标题 + 外文原名双字段 LIKE（ORM 参数化，无注入面）
+      where[Op.or] = [
+        { title: { [Op.like]: `%${kw}%` } },
+        { originalTitle: { [Op.like]: `%${kw}%` } }
+      ]
+    }
+    if (params.kind) where.kind = params.kind
+    if (params.matchStatus) where.matchStatus = params.matchStatus
+    if (params.status !== undefined) where.status = params.status
+    if (params.externalSource) where.externalSource = params.externalSource
+
+    const { rows, count } = await ShareItem.findAndCountAll({
+      where,
+      attributes: [...ITEM_ATTRIBUTES],
+      order: [['updatedAt', 'DESC'], ['id', 'ASC']],
+      offset: (params.current - 1) * params.size,
+      limit: params.size
+    })
+    const records = rows.map((r) => r.get({ plain: true }) as Record<string, any>)
+    // versionCount/edgeCount（同值复用）：含隐藏边的全量边计数
+    const ids = records.map((r) => String(r.id))
+    const edges = await this.listEdgesByItemIds(ids)
+    const countByItem = new Map<string, number>()
+    for (const e of edges) {
+      const k = String(e.itemId)
+      countByItem.set(k, (countByItem.get(k) ?? 0) + 1)
+    }
+    for (const r of records) {
+      const c = countByItem.get(String(r.id)) ?? 0
+      r.versionCount = c
+      r.edgeCount = c
+    }
+    return { records, total: count, current: params.current, size: params.size }
+  }
+
+  /**
+   * 条目详情（管理端，含隐藏条目/隐藏边）：条目全字段 + edges 逐条 join share 概要
+   * （shareTitle/platform/linkStatus/shareStatus + 边上 evidence/edgeStatus）。
+   * 无公开 status=0 过滤——管理端要能看到垃圾条目并处理它。
+   */
+  async getAdminItemDetail(id: string): Promise<Record<string, any> | null> {
+    if (!id) return null
+    const row = await ShareItem.findOne({ where: { id }, attributes: [...ITEM_ATTRIBUTES] })
+    if (!row) return null
+    const plain = row.get({ plain: true }) as Record<string, any>
+    const edges = await ShareItemMap.findAll({
+      where: { itemId: id },
+      attributes: ['shareId', 'evidence', 'contentConfidence', 'status'],
+      raw: true
+    })
+    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
+    const shares = shareIds.length
+      ? await Share.findAll({
+          where: { id: { [Op.in]: shareIds } },
+          attributes: ['id', 'title', 'platform', 'linkStatus', 'status'],
+          raw: true
+        })
+      : []
+    const shareById = new Map(shares.map((s: any) => [String(s.id), s]))
+    plain.edges = edges.map((e: any) => {
+      const s = shareById.get(String(e.shareId))
+      return {
+        shareId: String(e.shareId),
+        shareTitle: s?.title ?? null,
+        platform: s?.platform ?? null,
+        linkStatus: s?.linkStatus ?? null,
+        shareStatus: s?.status ?? null,
+        evidence: e.evidence ?? null,
+        contentConfidence: e.contentConfidence ?? null,
+        edgeStatus: e.status
+      }
+    })
+    return plain
+  }
+
+  /**
+   * 编辑条目（管理端）：合并 patch 后若动到影响 groupKey 的字段（REKEY_FIELDS）则重算归并键；
+   * 新键已被其他行占用 → 409（引导改用合并接口），未冲突才落 groupKey。
+   * 查重口径：排除自身的全表 groupKey 单列批查后走纯函数 resolveAdminRekey 判定
+   * （编辑是低频管理操作，全键集合量级可忽略，换取冲突判定逻辑可单测）。
+   */
+  async updateAdminItem(id: string, patch: Record<string, unknown>): Promise<Record<string, any>> {
+    const row = await ShareItem.findOne({ where: { id } })
+    if (!row) throw new BusinessError('条目不存在', 404)
+
+    // 重键：仅 patch 携带键相关字段时才需要重算与查重（改 overview/海报等不必动键）
+    const rekeyPatch: AdminRekeyPatch = {}
+    for (const key of REKEY_FIELDS) {
+      if (key in patch) (rekeyPatch as Record<string, unknown>)[key] = patch[key]
+    }
+    let groupKey = row.groupKey
+    if (Object.keys(rekeyPatch).length) {
+      const otherKeys = await ShareItem.findAll({
+        where: { id: { [Op.ne]: id } },
+        attributes: ['groupKey'],
+        raw: true
+      })
+      const { groupKey: nextKey, conflict } = resolveAdminRekey(
+        {
+          title: row.title,
+          kind: row.kind,
+          seasonNumber: row.seasonNumber,
+          externalSource: row.externalSource,
+          externalId: row.externalId
+        },
+        rekeyPatch,
+        row.groupKey,
+        new Set(otherKeys.map((k: any) => String(k.groupKey)))
+      )
+      if (conflict) throw new BusinessError('同键条目已存在，请改用合并操作', 409)
+      groupKey = nextKey
+    }
+
+    // 标题归一落库（与写路径 normTitle 同口径，防特殊空格造出不可见差异）
+    const toUpdate: Record<string, unknown> = { ...patch, groupKey }
+    if (typeof toUpdate.title === 'string') toUpdate.title = normTitle(toUpdate.title)
+    await row.update(toUpdate)
+    logInfo(`${this.logTag} updateAdminItem id=${id} groupKey=${row.groupKey} fields=${Object.keys(patch).join(',')}`)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  /** 条目状态切换（0=正常 1=隐藏）：隐藏即从所有 C 端读路径消失（读路径本就过滤 status=0，无需改动） */
+  async setItemStatus(id: string, status: number): Promise<Record<string, any>> {
+    const row = await ShareItem.findOne({ where: { id } })
+    if (!row) throw new BusinessError('条目不存在', 404)
+    await row.update({ status })
+    logInfo(`${this.logTag} setItemStatus id=${id} status=${status}`)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  /**
+   * 合并条目（管理端）：source 全部边过继到 target——uk(itemId,shareId) 无冲突直接建（status/evidence
+   * 原样搬），冲突（target 已有同资源边）则 evidence 并集合并 + contentConfidence 空则补齐后更新旧边；
+   * 过继完删 source 全部边 + source 行（hard delete，paranoid:false 本就无软删）。
+   * 注意：source 的条目级元数据不回填 target（合并是「去重」不是「纠错」，与 e: 收编 t: 语义不同）。
+   */
+  async mergeItem(sourceId: string, targetId: string): Promise<{ movedEdges: number; target: Record<string, unknown> }> {
+    if (!sourceId || !targetId) throw new BusinessError('缺少条目 id', 400)
+    if (sourceId === targetId) throw new BusinessError('不能合并到自身', 400)
+    const [source, target] = await Promise.all([
+      ShareItem.findOne({ where: { id: sourceId } }),
+      ShareItem.findOne({ where: { id: targetId } })
+    ])
+    if (!source) throw new BusinessError('源条目不存在', 404)
+    if (!target) throw new BusinessError('目标条目不存在', 404)
+
+    const sourceEdges = await ShareItemMap.findAll({ where: { itemId: sourceId } })
+    let movedEdges = 0
+    for (const edge of sourceEdges) {
+      const [targetEdge, created] = await ShareItemMap.findOrCreate({
+        where: { itemId: targetId, shareId: edge.shareId },
+        defaults: {
+          itemId: targetId,
+          shareId: edge.shareId,
+          evidence: edge.evidence ?? null,
+          contentConfidence: edge.contentConfidence ?? null,
+          status: edge.status
+        }
+      })
+      if (!created) {
+        // uk 冲突：同资源两边并存 → evidence 并集合并（mergeEdgeEvidence：paths 并集 + sizeHint 新优先旧兜底）
+        const edgePatch: Record<string, unknown> = {}
+        const merged = mergeEdgeEvidence(targetEdge.evidence ?? null, edge.evidence ?? null)
+        if (JSON.stringify(merged) !== JSON.stringify(targetEdge.evidence ?? null)) edgePatch.evidence = merged
+        if (targetEdge.contentConfidence === null && edge.contentConfidence !== null) {
+          edgePatch.contentConfidence = edge.contentConfidence
+        }
+        if (Object.keys(edgePatch).length) await targetEdge.update(edgePatch)
+      }
+      movedEdges++
+    }
+    // 过继完删 source 边 + 行（先删边再删行，孤儿边零残留）
+    await ShareItemMap.destroy({ where: { itemId: sourceId } })
+    await source.destroy()
+    logInfo(`${this.logTag} mergeItem source=${sourceId} target=${targetId} movedEdges=${movedEdges}`)
+    return {
+      movedEdges,
+      target: { id: target.id, groupKey: target.groupKey, title: target.title }
+    }
+  }
+
+  /** 删除条目（垃圾条目硬删）：先删全部边再删行，顺序保证无孤儿边 */
+  async deleteItem(id: string): Promise<{ id: string }> {
+    const row = await ShareItem.findOne({ where: { id } })
+    if (!row) throw new BusinessError('条目不存在', 404)
+    await ShareItemMap.destroy({ where: { itemId: id } })
+    await row.destroy()
+    logInfo(`${this.logTag} deleteItem id=${id} title=${row.title}`)
+    return { id }
+  }
+
+  /**
+   * 解绑单条边（管理端）：删该边；条目剩余边数=0 时连条目一起删（防孤儿垃圾条目）。
+   * 边不存在不报错（幂等清理语义，返回 edgeRemoved=false）；条目不存在才 404。
+   */
+  async removeEdge(itemId: string, shareId: string): Promise<{ edgeRemoved: boolean; itemRemoved: boolean }> {
+    const item = await ShareItem.findOne({ where: { id: itemId } })
+    if (!item) throw new BusinessError('条目不存在', 404)
+    const edge = await ShareItemMap.findOne({ where: { itemId, shareId } })
+    let edgeRemoved = false
+    if (edge) {
+      await edge.destroy()
+      edgeRemoved = true
+    }
+    let itemRemoved = false
+    const remaining = await ShareItemMap.count({ where: { itemId } })
+    if (remaining === 0) {
+      await item.destroy()
+      itemRemoved = true
+    }
+    if (edgeRemoved || itemRemoved) {
+      logInfo(`${this.logTag} removeEdge itemId=${itemId} shareId=${shareId} edgeRemoved=${edgeRemoved} itemRemoved=${itemRemoved}`)
+    }
+    return { edgeRemoved, itemRemoved }
+  }
+
+  /**
+   * 解绑残留清理（TmdbMetaService.unbindTmdb 调用）：删该资源的主绑定镜像边
+   * （upsertPrimaryItem 产出、evidence=null 的边），再对「剩余边数=0」的条目硬删孤儿行。
+   * 实测结论（dev 库 admin_project）：JSON 列 where evidence:null 可正常命中（Sequelize 生成
+   * IS NULL，2118 条边中命中 2 条镜像边），无需 literal/内存过滤兜底。
+   * 失败自吞仅告警（与 detachSharePrimaryEdge 同约定，不阻断解绑主流程）。
+   */
+  async cleanupPrimaryMirrorEdges(shareId: string): Promise<void> {
+    try {
+      const mirrors = await ShareItemMap.findAll({
+        where: { shareId, evidence: null },
+        attributes: ['id', 'itemId'],
+        raw: true
+      })
+      if (!mirrors.length) return
+      const itemIds = [...new Set(mirrors.map((m: any) => String(m.itemId)))]
+      await ShareItemMap.destroy({ where: { id: { [Op.in]: mirrors.map((m: any) => String(m.id)) } } })
+      // 镜像边所属条目可能仍有 works 边（同名条目既有主绑定又有清单证据），逐个确认后才删
+      let orphanItems = 0
+      for (const itemId of itemIds) {
+        const rest = await ShareItemMap.count({ where: { itemId } })
+        if (rest === 0) {
+          await ShareItem.destroy({ where: { id: itemId } })
+          orphanItems++
+        }
+      }
+      logInfo(`${this.logTag} 解绑残留清理 shareId=${shareId.slice(0, 8)} 镜像边=${mirrors.length} 孤儿条目=${orphanItems}`)
+    } catch (e) {
+      logWarn(`${this.logTag} 解绑残留清理失败（不阻断主流程）shareId=${shareId}`, { error: (e as Error).message })
+    }
   }
 }
 

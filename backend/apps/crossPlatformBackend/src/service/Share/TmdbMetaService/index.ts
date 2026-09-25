@@ -458,6 +458,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
 
     // P5-8.1：清 tmdbMeta 后删旧主绑定 film/map 边（fire-and-forget，detachSharePrimaryEdge 自吞异常）
     await filmService.detachSharePrimaryEdge(shareId)
+    // item 化残留清理：删该资源的主绑定镜像边（evidence=null 边）+ 无边可挂的孤儿条目（自吞异常不阻断）
+    await shareItemService.cleanupPrimaryMirrorEdges(shareId)
     detailOnlyLogger.info(`[TmdbMetaService] 解除绑定 ${shareId.slice(0, 8)}`)
   }
 

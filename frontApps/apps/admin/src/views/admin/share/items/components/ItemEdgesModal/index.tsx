@@ -1,0 +1,164 @@
+/**
+ * ItemEdgesModal - 条目成员资源弹窗
+ *
+ * 调详情接口（adminGetShareItem）列出成员资源关联边：
+ * 资源标题/平台/链接状态/边状态/证据路径数；每行「解绑边」按钮
+ * （DELETE edge，确认文案含「若条目再无关联资源将一并删除」），
+ * 解绑成功后刷新详情并通知宿主刷新列表。
+ */
+
+import { defineComponent, onMounted, ref } from 'vue'
+import { Button, Modal, Table, Tag } from '@pkg/ui'
+import {
+  adminDeleteShareItemEdge,
+  adminGetShareItem,
+  type ShareItemAdminDetail,
+  type ShareItemAdminRow,
+  type ShareItemEdge
+} from '@/api/share'
+import {
+  KIND_TAG_LABEL,
+  LINK_STATUS_TAG_LABEL,
+  PLATFORM_TAG_LABEL,
+  SHARE_STATUS_TAG_LABEL
+} from '@/constants/share'
+
+/** 边状态展示（0 = 正常；1 = 停用；其余原始值兜底展示） */
+const EDGE_STATUS_VIEW: Record<number, { label: string; color: string }> = {
+  0: { label: '正常', color: 'green' },
+  1: { label: '已停用', color: 'orange' }
+}
+
+export default defineComponent({
+  name: 'AdminShareItemEdgesModal',
+  props: {
+    item: { type: Object as () => ShareItemAdminRow, required: true }
+  },
+  emits: ['changed', 'close'],
+  setup(props, { emit }) {
+    const loading = ref(false)
+    const detail = ref<ShareItemAdminDetail | null>(null)
+
+    const load = async () => {
+      loading.value = true
+      try {
+        const res = await adminGetShareItem(props.item.id)
+        if (res?.isSuccess()) {
+          detail.value = res.getData()
+        }
+      } finally {
+        loading.value = false
+      }
+    }
+    onMounted(load)
+
+    // 解绑边（二次确认；条目再无关联资源时后端会一并删除条目）
+    const handleUnbind = (edge: ShareItemEdge) => {
+      Modal.confirm({
+        title: '解绑资源',
+        content: `确定将资源「${edge.shareTitle}」从条目解绑吗？若条目再无关联资源将一并删除。`,
+        okText: '解绑',
+        okType: 'danger',
+        cancelText: '取消',
+        onOk: async () => {
+          const res = await adminDeleteShareItemEdge(props.item.id, edge.shareId).reqToast({
+            successMsg: '已解绑'
+          })
+          if (res) {
+            // 通知宿主刷新列表（条目可能已随最后一条边被删除），再刷新本弹窗详情
+            emit('changed')
+            await load()
+          }
+        }
+      })
+    }
+
+    const columns = [
+      {
+        dataIndex: 'shareTitle',
+        title: '资源标题',
+        ellipsis: true,
+        customRender: ({ text }: any) => text || '-'
+      },
+      {
+        dataIndex: 'platform',
+        title: '平台',
+        width: 100,
+        customRender: ({ text }: any) => {
+          const conf = PLATFORM_TAG_LABEL[text as string]
+          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text || '-'
+        }
+      },
+      {
+        dataIndex: 'linkStatus',
+        title: '链接状态',
+        width: 100,
+        customRender: ({ text }: any) => {
+          const conf = LINK_STATUS_TAG_LABEL[text as number]
+          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
+        }
+      },
+      {
+        dataIndex: 'edgeStatus',
+        title: '边状态',
+        width: 90,
+        customRender: ({ text }: any) => {
+          const conf = EDGE_STATUS_VIEW[text as number]
+          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : String(text ?? '-')
+        }
+      },
+      {
+        dataIndex: 'evidence',
+        title: '证据路径数',
+        width: 100,
+        customRender: ({ record }: any) => record.evidence?.paths?.length ?? 0
+      },
+      {
+        dataIndex: 'actions',
+        title: '操作',
+        width: 90,
+        customRender: ({ record }: any) => (
+          <Button type="link" size="small" danger onClick={() => handleUnbind(record)}>
+            解绑边
+          </Button>
+        )
+      }
+    ]
+
+    return () => {
+      const kindConf = KIND_TAG_LABEL[props.item.kind]
+      const shareStatusConf = SHARE_STATUS_TAG_LABEL[props.item.status]
+      return (
+        <div class="admin-share-items-edges">
+          <div class="admin-share-items-edges__head">
+            <span class="admin-share-items-edges__title" title={props.item.groupKey}>
+              {detail.value?.title ?? props.item.title}
+            </span>
+            {kindConf && (
+              <Tag color={kindConf.color} size="small">
+                {kindConf.label}
+              </Tag>
+            )}
+            {shareStatusConf && (
+              <Tag color={shareStatusConf.color} size="small">
+                {shareStatusConf.label}
+              </Tag>
+            )}
+            <span class="admin-share-items-edges__count">
+              共 {detail.value?.edges?.length ?? 0} 条资源关联
+            </span>
+          </div>
+          <Table
+            rowKey="shareId"
+            size="small"
+            loading={loading.value}
+            columns={columns as any}
+            dataSource={detail.value?.edges ?? []}
+            pagination={false}
+            scroll={{ y: 320 }}
+          />
+        </div>
+      )
+    }
+  }
+})
