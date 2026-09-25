@@ -76,6 +76,21 @@ class MessageRepository {
     return UserMessage.destroy({ where: { userId, status: 1 } })
   }
 
+  /**
+   * 进行中消息的内容原位更新（0925 消息盒子·进度行）：任务开始行随逐条进度改写
+   * content（第 N/M 条：标题），行 id 不变——前端按 id upsert，未读数不受影响。
+   * 只动本人行；返回更新后的 plain（供 WS 推送），行不存在返回 null
+   */
+  async updateContent(id: string, userId: string, content: string) {
+    const [affected] = await UserMessage.update(
+      { content: content.slice(0, 1000) },
+      { where: { id, userId } }
+    )
+    if (!affected) return null
+    const row = await UserMessage.findOne({ where: { id, userId } })
+    return row ? row.get({ plain: true }) : null
+  }
+
   /** dataClean 用：删除 N 天前的已读消息 */
   async deleteReadBefore(date: Date) {
     return UserMessage.destroy({ where: { status: 1, createdAt: { [Op.lt]: date } } })

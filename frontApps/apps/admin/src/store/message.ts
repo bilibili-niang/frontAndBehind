@@ -60,9 +60,19 @@ export const useMessageStore = defineStore('message', {
       void this.fetchUnreadCount()
     },
 
-    /** WS 新消息（任务开始/结束回执）：角标 +1，面板打开中则头部插入 */
+    /**
+     * WS 新消息（任务开始/结束回执 + 进度原位更新）：按 id upsert——
+     * 进度更新推的是同一行（id 相同，content 变），原位替换不加角标不加总数；
+     * 新行（任务开始/结束）才角标 +1、头部插入
+     */
     onIncoming(message: UserMessageItem) {
       if (!message?.id) return
+      const idx = this.records.findIndex((r) => r.id === message.id)
+      if (idx >= 0) {
+        // 原位更新（活进度行）：保留面板位置，仅刷新内容/级别
+        this.records.splice(idx, 1, message)
+        return
+      }
       if (message.status === 0) this.unread++
       if (this.loaded) {
         this.records.unshift(message)

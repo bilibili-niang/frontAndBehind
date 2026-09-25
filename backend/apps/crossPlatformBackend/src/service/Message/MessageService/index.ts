@@ -45,8 +45,11 @@ export interface UserMessagePlain {
 }
 
 class MessageService {
-  /** 任务事件：落库 + WS 实时推。落库失败只记日志（消息是旁路，不能反过来打断任务） */
-  async notifyTaskEvent(input: TaskEventInput): Promise<void> {
+  /**
+   * 任务事件：落库 + WS 实时推。落库失败只记日志（消息是旁路，不能反过来打断任务）。
+   * 返回消息行 id（落库失败返回 null）——SequentialItemJob 用它把开始行升级为「活进度行」
+   */
+  async notifyTaskEvent(input: TaskEventInput): Promise<string | null> {
     try {
       const row = await messageRepository.create(input)
       const plain = row.get({ plain: true }) as UserMessagePlain
@@ -54,8 +57,34 @@ class MessageService {
         key: createUserMessageEventKey(input.userId),
         data: plain
       }).catch(() => {})
+      return plain.id
     } catch (err: any) {
       logError(`[MessageService] 任务消息落库失败 type=${input.type} userId=${input.userId}: ${err?.message || err}`)
+      return null
+    }
+  }
+
+  /**
+   * 进行中消息的进度原位更新（0925 补「刮削进行到哪一步」）：任务开始行的 content
+   * 随逐条进度改写（第 N/M 条：标题），行 id 不变并经同 key WS 推最新内容——
+   * 前端按 id upsert 原位刷新，不产生新行不加未读。失败只记日志
+   */
+  async updateTaskProgress(input: {
+    messageId: string
+    userId: string
+    type: string
+    jobId?: string | null
+    content: string
+  }): Promise<void> {
+    try {
+      const plain = await messageRepository.updateContent(input.messageId, input.userId, input.content)
+      if (!plain) return
+      await realtimeEventBus.publish({
+        key: createUserMessageEventKey(input.userId),
+        data: plain
+      }).catch(() => {})
+    } catch (err: any) {
+      logError(`[MessageService] 进度消息更新失败 type=${input.type} messageId=${input.messageId}: ${err?.message || err}`)
     }
   }
 
