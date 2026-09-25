@@ -1,5 +1,5 @@
 /**
- * Share Router - 装载 Share Controller（核心 CRUD + 分类 + 链接健康检测 + 提码找回）
+ * Share Router - 装载 Share Controller（核心 CRUD + 分类 + 链接健康检测 + 提码找回 + 条目管理）
  *
  * Story: 1.5-controller-and-router
  */
@@ -15,6 +15,7 @@ import ShareHealthController from '@/controller/Share/ShareHealthController'
 import SeoSitemapController from '@/controller/Share/SeoSitemapController'
 import { ShareFileTreeController } from '@/controller/Share/ShareFileTreeController'
 import ShareReportController from '@/controller/Share/ShareReportController'
+import { ShareItemController } from '@/controller/Share/ShareItemController'
 
 
 const router = new SwaggerRouter({
@@ -32,5 +33,7 @@ router.applyRoute(ShareHealthController)
 router.applyRoute(SeoSitemapController)
 router.applyRoute(ShareFileTreeController)
 router.applyRoute(ShareReportController)
+// 内容条目管理后台（share_item 零管理接口补齐：编辑/隐藏/合并/删除/解绑）
+router.applyRoute(ShareItemController)
 
 export default router

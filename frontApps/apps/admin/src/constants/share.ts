@@ -9,7 +9,11 @@ export const SHARE_MODAL_WIDTH = {
   /** 手动匹配影视信息（TMDB 结果列表 + 自定义表单） */
   TMDB_MANUAL_MATCH: 860,
   /** 下架等单一确认类小弹窗 */
-  CONFIRM: 420
+  CONFIRM: 420,
+  /** 条目编辑（两列表单网格） */
+  ITEM_EDIT: 680,
+  /** 条目成员资源（边列表表格） */
+  ITEM_EDGES: 860
 } as const
 
 /** 元数据来源标签（与后端 TmdbMetaSource 值一一对应；审查报告前端 B1 单一来源） */
@@ -191,3 +195,61 @@ export const REPORT_STATUS_TAG_OPTIONS = [
   { value: 'all', label: '全部' },
   ...toOptions(REPORT_STATUS_LABEL, true)
 ]
+
+// ========== 条目管理（share_item 内容条目，后台管理） ==========
+
+/** 条目状态（share_item.status）：0 = 显示 / 1 = 隐藏（C 端不可见） */
+export const ITEM_STATUS = {
+  SHOW: 0,
+  HIDDEN: 1
+} as const
+
+/** 管理端：条目状态标签（带颜色） */
+export const ITEM_STATUS_TAG_LABEL: StatusTagConfig = {
+  [ITEM_STATUS.SHOW]: { label: '显示', color: 'green' },
+  [ITEM_STATUS.HIDDEN]: { label: '隐藏', color: 'orange' }
+}
+
+/** 条目状态筛选选项 */
+export const ITEM_STATUS_TAG_OPTIONS = toOptions(ITEM_STATUS_TAG_LABEL, true)
+
+/** 管理端：条目匹配状态标签（share_item.matchStatus） */
+export const ITEM_MATCH_STATUS_TAG_LABEL: StatusTagConfig = {
+  pending: { label: '待匹配', color: 'default' },
+  matched: { label: '已匹配', color: 'green' },
+  verified: { label: '已校验', color: 'geekblue' },
+  notFound: { label: '未找到', color: 'red' }
+}
+
+/** 匹配状态筛选选项 */
+export const ITEM_MATCH_STATUS_TAG_OPTIONS = toOptions(ITEM_MATCH_STATUS_TAG_LABEL)
+
+/** 管理端：条目内容类型标签（share_item.kind，与 AI 审查/AI 清洗的 kind 枚举一致） */
+export const KIND_TAG_LABEL: StatusTagConfig = {
+  movie: { label: '电影', color: 'geekblue' },
+  tv: { label: '剧集', color: 'blue' },
+  game: { label: '游戏', color: 'purple' },
+  book: { label: '书籍', color: 'cyan' },
+  comic: { label: '漫画', color: 'magenta' },
+  software: { label: '软件', color: 'gold' },
+  course: { label: '课程', color: 'orange' },
+  music: { label: '音乐', color: 'lime' },
+  other: { label: '其他', color: 'default' }
+}
+
+/** 内容类型筛选/表单选项 */
+export const KIND_TAG_OPTIONS = toOptions(KIND_TAG_LABEL)
+
+/** 管理端：条目外部来源标签（文案复用 TMDB_SOURCE_LABEL，追加 none = 无来源/标题键条目） */
+export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
+  tmdb: { label: TMDB_SOURCE_LABEL.tmdb, color: 'blue' },
+  anilist: { label: TMDB_SOURCE_LABEL.anilist, color: 'geekblue' },
+  bangumi: { label: TMDB_SOURCE_LABEL.bangumi, color: 'purple' },
+  game: { label: TMDB_SOURCE_LABEL.game, color: 'green' },
+  googlebooks: { label: TMDB_SOURCE_LABEL.googlebooks, color: 'cyan' },
+  custom: { label: TMDB_SOURCE_LABEL.custom, color: 'gold' },
+  none: { label: '无', color: 'default' }
+}
+
+/** 外部来源筛选/表单选项 */
+export const ITEM_EXTERNAL_SOURCE_TAG_OPTIONS = toOptions(ITEM_EXTERNAL_SOURCE_TAG_LABEL)

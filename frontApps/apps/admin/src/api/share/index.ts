@@ -7,6 +7,7 @@
  */
 
 import { reqResolve } from "@pkg/utils";
+import type { ReqResolveResult, ResponseChain } from "@pkg/utils";
 import request from "@/api/request";
 import type {
   RequestPagination,
@@ -925,3 +926,145 @@ export const getShareReportSummary = (): ResponseBody<{
   reqResolve(request.get("/api/share/report/summary")).reqToast({
     showSuccess: false,
   });
+
+// ============ 条目管理（share_item 内容条目，后台管理） ============
+// 注意：本节函数走 request 实例的「直接调用签名」request(url, config)——
+// declare module 已把该签名增强为返回 ResponseData<T>（可赋给 reqResolve 入参 ApiResponse<T>）；
+// 而 request.get(...) 的泛型默认返回 AxiosResponse，与 reqResolve 入参类型不符（全文件存量噪音）。
+// 新函数返回类型用 ReqResolveResult / ResponseChain 精确标注，调用方 res.isSuccess()/getData()/reqToast 均有类型。
+// 挂了 .reqToast 的函数在失败时 toast 后端 msg 并 resolve 为 null；未挂的（更新/合并）由调用方 catch 展示后端 msg。
+
+/** 条目管理列表行（后台） */
+export interface ShareItemAdminRow {
+  id: string;
+  /** 条目键：e:<source>:<externalId> / t:<title>:<kind>（含季段） */
+  groupKey: string;
+  title: string;
+  /** 内容类型：movie/tv/game/book/comic/software/course/music/other */
+  kind: string;
+  /** 季号（0 = 非剧集/整部） */
+  seasonNumber: number;
+  /** 外部来源（tmdb/anilist/...；null = 标题键条目） */
+  externalSource: string | null;
+  externalId: string | null;
+  /** 匹配状态：pending/matched/verified/notFound */
+  matchStatus: string;
+  matchConfidence: number | null;
+  year: number | null;
+  posterPath: string | null;
+  overview: string | null;
+  genres: string[];
+  /** 0 = 显示 / 1 = 隐藏（C 端不可见） */
+  status: number;
+  /** 成员资源数（关联边数） */
+  versionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 条目-资源关联边（成员资源） */
+export interface ShareItemEdge {
+  shareId: string;
+  shareTitle: string;
+  platform: string;
+  /** 链接状态（0=未检测/1=有效/2=失效/3=异常，同 LINK_STATUS） */
+  linkStatus: number;
+  /** 资源自身状态（0=上架/1=下架/2=软删，同 SHARE_STATUS） */
+  shareStatus: number;
+  /** 证据（分享内命中的文件路径等） */
+  evidence: { paths: string[]; sizeHint?: number } | null;
+  /** 边状态：0 = 正常 / 1 = 停用 */
+  edgeStatus: number;
+}
+
+/** 条目详情（列表行 + 成员资源边） */
+export interface ShareItemAdminDetail extends ShareItemAdminRow {
+  edges: ShareItemEdge[];
+}
+
+/** 条目管理列表查询入参 */
+export interface ShareItemAdminListParams extends Partial<RequestPagination> {
+  keyword?: string;
+  kind?: string;
+  matchStatus?: string;
+  status?: number;
+  externalSource?: string;
+}
+
+/** 条目管理列表返回（后端裸分页结构） */
+export interface ShareItemAdminListData {
+  records: ShareItemAdminRow[];
+  total: number;
+  current: number;
+  size: number;
+  pages: number;
+}
+
+/** 条目编辑入参（全字段选填，仅传需要修改的；genres 传数组） */
+export interface ShareItemAdminUpdateInput {
+  title?: string;
+  kind?: string;
+  seasonNumber?: number;
+  externalSource?: string | null;
+  externalId?: string | null;
+  year?: number | null;
+  posterPath?: string | null;
+  overview?: string | null;
+  genres?: string[];
+}
+
+/** 条目管理列表 */
+export const adminListShareItems = (
+  params: ShareItemAdminListParams,
+): Promise<ResponseChain<ShareItemAdminListData> | null> =>
+  reqResolve(request("/api/admin/share/items", { params })).reqToast({
+    showSuccess: false,
+  });
+
+/** 条目详情（含成员资源边） */
+export const adminGetShareItem = (
+  id: string,
+): Promise<ResponseChain<ShareItemAdminDetail> | null> =>
+  reqResolve(request(`/api/admin/share/items/${id}`)).reqToast({
+    showSuccess: false,
+  });
+
+/**
+ * 更新条目。不挂 reqToast：后端约定 409 = 同键冲突（同 groupKey 条目已存在），
+ * 后端以 HTTP 200 + success=false + msg 返回，reqResolve 会 reject 携带后端 msg，
+ * 调用方 catch 后展示 msg（「同键条目已存在，请改用合并」），并保持编辑弹窗打开
+ */
+export const adminUpdateShareItem = (
+  id: string,
+  data: ShareItemAdminUpdateInput,
+): ReqResolveResult<ShareItemAdminRow> =>
+  reqResolve(request(`/api/admin/share/items/${id}`, { method: "put", data }));
+
+/** 条目显示/隐藏（status: 0=显示 / 1=隐藏） */
+export const adminSetShareItemStatus = (
+  id: string,
+  status: number,
+): ReqResolveResult<ShareItemAdminRow> =>
+  reqResolve(request(`/api/admin/share/items/${id}/status`, { method: "post", data: { status } }));
+
+/** 合并条目：把当前条目的全部资源关联移交给目标条目并删除当前条目 */
+export const adminMergeShareItem = (
+  id: string,
+  targetId: string,
+): ReqResolveResult<{ movedEdges: number; target: ShareItemAdminRow }> =>
+  reqResolve(
+    request(`/api/admin/share/items/${id}/merge-into/${targetId}`, { method: "post" }),
+  );
+
+/** 删除条目（同时删除全部资源关联边） */
+export const adminDeleteShareItem = (id: string): ReqResolveResult<null> =>
+  reqResolve(request(`/api/admin/share/items/${id}`, { method: "delete" }));
+
+/** 解绑边：移除条目与单条资源的关联；条目再无关联资源时后端一并删除条目 */
+export const adminDeleteShareItemEdge = (
+  id: string,
+  shareId: string,
+): ReqResolveResult<{ edgeRemoved: boolean; itemRemoved: boolean }> =>
+  reqResolve(
+    request(`/api/admin/share/items/${id}/edges/${shareId}`, { method: "delete" }),
+  );
