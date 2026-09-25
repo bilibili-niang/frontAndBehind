@@ -33,9 +33,8 @@
       gap: var(--ice-spacing-sm);
     }
 
-    @media (max-width: 420px) {
-      grid-template-columns: 1fr;
-    }
+    // 420px 以下保持双列：一格一行的海报卡在手机上不可用（0924 移动端优化，
+    // 原单列规则使 390px 视口下海报占满整行）
   }
 }
 .share-category__not-found {
