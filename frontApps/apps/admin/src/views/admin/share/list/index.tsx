@@ -372,8 +372,8 @@ export default defineComponent({
       estimateMsPerItem: 20_000,
       bufferMs: 60_000,
       start: () => adminTmdbEnrichByIds(tmdbEnrichIds),
-      formatProgress: (summary, current, total) =>
-        `TMDB 匹配中 ${current}/${total}（成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}）…`,
+      formatProgress: (summary, current, total, step) =>
+        `TMDB 匹配中 ${current}/${total}${step?.stepLabel ? `：${step.stepLabel}` : ""}（成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}）…`,
       formatDone: (summary, total) =>
         `TMDB 匹配完成：成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}，共 ${total} 条`,
       onFinished: () => refresh()

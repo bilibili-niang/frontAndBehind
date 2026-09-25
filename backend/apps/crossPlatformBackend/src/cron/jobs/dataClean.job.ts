@@ -3,11 +3,13 @@
  *
  * - 清理 cron_log 过期日志（保留天数可配）。来源：.docs/08-26/定时任务系统需求实现文档.md §10.2
  * - 清理 app_log 应用日志（表大小超阈值时分批删除最旧数据至目标大小）
+ * - 清理过期已读用户消息（0925 消息盒子，保留天数可配；未读不清理）
  */
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import CronLogRepository from '@/repository/CronLogRepository'
 import AppLogRepository from '@/repository/AppLogRepository'
+import messageRepository from '@/repository/MessageRepository'
 import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
 
 export interface DataCleanConfig {
@@ -17,6 +19,8 @@ export interface DataCleanConfig {
   appLogMaxSizeMB: number
   /** app_log 清理目标大小（MB） */
   appLogTargetSizeMB: number
+  /** 已读用户消息保留天数（0925 消息盒子；未读不受影响） */
+  messageReadRetentionDays: number
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -24,7 +28,7 @@ const DAY = 24 * 60 * 60 * 1000
 export class DataCleanJob extends BaseJob {
   name = '数据清理'
   type = 'dataClean'
-  description = '清理定时任务执行日志、应用日志等过期数据'
+  description = '清理定时任务执行日志、应用日志、过期已读消息等过期数据'
 
   async execute(config: DataCleanConfig, context: JobContext): Promise<JobResult> {
     void context
@@ -48,11 +52,20 @@ export class DataCleanJob extends BaseJob {
       )
     }
 
+    // 已读用户消息按保留天数硬删（未读不清理，避免吞掉用户没看的任务回执）
+    const messageDays = Math.max(1, Number(config?.messageReadRetentionDays) || 30)
+    const messageCutoff = new Date(Date.now() - messageDays * DAY)
+    const messageDeleted = await messageRepository.deleteReadBefore(messageCutoff)
+    if (messageDeleted > 0) {
+      detailOnlyLogger.trace(`[DataCleanJob] 清理 ${messageDeleted} 条 ${messageDays} 天前的已读用户消息`)
+    }
+
     return {
       success: true,
       message: `清理完成，删除 ${deleted} 条过期执行日志（保留 ${retentionDays} 天）` +
-        (currentSizeMB > maxSizeMB ? `；app_log ${currentSizeMB.toFixed(1)}MB 超限，删除 ${appLogDeleted} 条最旧日志` : `；app_log ${currentSizeMB.toFixed(1)}MB 未超限`),
-      data: { deleted, retentionDays, appLogDeleted, appLogSizeMB: Number(currentSizeMB.toFixed(1)) }
+        (currentSizeMB > maxSizeMB ? `；app_log ${currentSizeMB.toFixed(1)}MB 超限，删除 ${appLogDeleted} 条最旧日志` : `；app_log ${currentSizeMB.toFixed(1)}MB 未超限`) +
+        `；已读消息删除 ${messageDeleted} 条（保留 ${messageDays} 天）`,
+      data: { deleted, retentionDays, appLogDeleted, appLogSizeMB: Number(currentSizeMB.toFixed(1)), messageDeleted, messageReadRetentionDays: messageDays }
     }
   }
 
@@ -61,7 +74,8 @@ export class DataCleanJob extends BaseJob {
       fields: [
         { key: 'logRetentionDays', label: '日志保留天数', type: 'number', default: 90, min: 1, max: 365, required: true },
         { key: 'appLogMaxSizeMB', label: '应用日志表大小上限(MB)', type: 'number', default: 100, min: 10, max: 10000, required: false },
-        { key: 'appLogTargetSizeMB', label: '应用日志清理目标大小(MB)', type: 'number', default: 50, min: 1, max: 5000, required: false }
+        { key: 'appLogTargetSizeMB', label: '应用日志清理目标大小(MB)', type: 'number', default: 50, min: 1, max: 5000, required: false },
+        { key: 'messageReadRetentionDays', label: '已读消息保留天数', type: 'number', default: 30, min: 1, max: 365, required: false }
       ]
     }
   }

@@ -79,13 +79,14 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
     }
   },
   authorizeSubscription: async (session, key) => {
-    // 资源分享域的实时通道（爬取任务进度 / 链接检测进度 / TMDB 匹配进度 / 提码找回进度 / 文件树刷新进度）要求 admin 角色
+    // 资源分享域的实时通道（爬取任务进度 / 链接检测进度 / TMDB 匹配进度 / 提码找回进度 / 文件树刷新进度）+ 用户消息盒子（user-message:{userId}）要求 admin 角色
     const allowed =
       key.startsWith('pan-crawl:task:') ||
       key.startsWith('share:link-check:') ||
       key.startsWith('share:tmdb-enrich:') ||
       key.startsWith('share:passcode-recovery:') ||
-      key.startsWith('share:file-tree-refresh:')
+      key.startsWith('share:file-tree-refresh:') ||
+      key.startsWith('user-message:')
     if (!allowed) return false
     const roles = await roleService.getUserRoleNames(session.userId)
     return roles.includes('admin')

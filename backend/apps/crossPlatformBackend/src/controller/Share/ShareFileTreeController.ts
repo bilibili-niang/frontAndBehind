@@ -17,6 +17,7 @@ import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
+import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
@@ -57,7 +58,9 @@ class ShareFileTreeController {
         ids: data.ids,
         scope: data.scope,
         platform: data.platform,
-        before: data.before
+        before: data.before,
+        // 消息盒子（0925）：任务开始/结束回执投递给触发人
+        userId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined
       })
       const msg = start.reused
         ? '已有文件树刷新任务进行中，已复用该任务'

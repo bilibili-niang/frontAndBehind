@@ -1,0 +1,85 @@
+/**
+ * 用户消息仓储（0925 消息盒子）
+ *
+ * 全部 Sequelize schema 查询（AGENTS §17.19 禁原生 SQL）；按接收人 userId 圈数据，
+ * 不存在跨用户查询路径。列表按 createdAt 倒序 + 轻量 COUNT。
+ */
+import { Op } from 'sequelize'
+import UserMessage from '@/schema/user/UserMessage'
+
+export type MessageLevel = 'info' | 'success' | 'warning' | 'error'
+
+export interface MessageCreateInput {
+  userId: string
+  type: string
+  level: MessageLevel
+  title: string
+  content?: string | null
+  jobId?: string | null
+}
+
+class MessageRepository {
+  async create(input: MessageCreateInput) {
+    return UserMessage.create({
+      userId: input.userId,
+      type: input.type,
+      level: input.level,
+      title: input.title.slice(0, 190),
+      content: input.content ? input.content.slice(0, 1000) : null,
+      jobId: input.jobId || null
+    } as any)
+  }
+
+  /** 分页列表（status 可选：'unread' 只看未读）；返回 plain 行 + total */
+  async listByUser(
+    userId: string,
+    opts: { status?: 'unread'; current: number; size: number }
+  ) {
+    const where: Record<string, unknown> = { userId }
+    if (opts.status === 'unread') where.status = 0
+    const { rows, count } = await UserMessage.findAndCountAll({
+      where,
+      order: [['createdAt', 'DESC'], ['id', 'ASC']],
+      limit: opts.size,
+      offset: (opts.current - 1) * opts.size
+    })
+    return {
+      records: rows.map((r) => r.get({ plain: true })),
+      total: count
+    }
+  }
+
+  async unreadCount(userId: string) {
+    return UserMessage.count({ where: { userId, status: 0 } })
+  }
+
+  /** 标记已读（只动本人消息）；返回实际更新行数 */
+  async markRead(userId: string, ids: string[]) {
+    if (!ids.length) return 0
+    const [affected] = await UserMessage.update(
+      { status: 1, readAt: new Date() },
+      { where: { userId, id: { [Op.in]: ids }, status: 0 } }
+    )
+    return affected
+  }
+
+  async markAllRead(userId: string) {
+    const [affected] = await UserMessage.update(
+      { status: 1, readAt: new Date() },
+      { where: { userId, status: 0 } }
+    )
+    return affected
+  }
+
+  /** 清空已读（硬删本人已读行，未读不受影响） */
+  async clearRead(userId: string) {
+    return UserMessage.destroy({ where: { userId, status: 1 } })
+  }
+
+  /** dataClean 用：删除 N 天前的已读消息 */
+  async deleteReadBefore(date: Date) {
+    return UserMessage.destroy({ where: { status: 1, createdAt: { [Op.lt]: date } } })
+  }
+}
+
+export default new MessageRepository()

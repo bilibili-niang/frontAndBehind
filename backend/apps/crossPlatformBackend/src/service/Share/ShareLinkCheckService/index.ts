@@ -30,6 +30,8 @@ export interface TriggerLinkCheckInput {
   scope?: 'pending' | 'all'
   /** 单次检测上限，默认 20，硬上限 50（同步接口防超时） */
   limit?: number
+  /** 触发人（0925 消息盒子：开始/结束回执投递目标） */
+  userId?: string
 }
 
 export interface LinkCheckItemResult {
@@ -104,6 +106,17 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
     return { total: state.items.length, valid: state.valid, invalid: state.invalid, error: state.error, items: state.items }
   }
 
+  /** 消息盒子弹要（0925）：全部有效=success，有失效/异常=warning，异常中断=error */
+  protected finishedMessage(state: LinkCheckJobState) {
+    const total = state.items.length
+    const summary = `共 ${total} 条：有效 ${state.valid} / 失效 ${state.invalid} / 异常 ${state.error}`
+    if (state.errorMessage) {
+      return { level: 'error' as const, title: '链接检测任务异常中断', content: `${summary}；中断原因：${state.errorMessage}` }
+    }
+    const level = state.error > 0 || state.invalid > 0 ? ('warning' as const) : ('success' as const)
+    return { level, title: `链接检测完成（${total} 条）`, content: summary }
+  }
+
   /**
    * 启动异步检测任务：立即返回 jobId，不阻塞 HTTP 请求。
    * 逐条进度经 WS 推送 share:link-check:{jobId}:progress，
@@ -118,7 +131,10 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
     }
-    const job = this.startLocked(rows.length)
+    const job = this.startLocked(
+      rows.length,
+      input.userId ? { userId: input.userId, type: 'link-check', label: '链接检测' } : undefined
+    )
 
     logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids ? 'ids' : input.scope || 'pending'}）`)
     this.guard(job, () => this.runJob(job, rows))

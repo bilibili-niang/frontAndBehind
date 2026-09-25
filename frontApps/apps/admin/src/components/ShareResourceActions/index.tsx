@@ -106,8 +106,8 @@ export default defineComponent({
       topicPrefix: 'share:tmdb-enrich',
       estimateMsPerItem: 20_000,
       bufferMs: 60_000,
-      formatProgress: (s, c, t) =>
-        `TMDB 匹配中 ${c}/${t}（成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}）…`,
+      formatProgress: (s, c, t, step) =>
+        `TMDB 匹配中 ${c}/${t}${step?.stepLabel ? `：${step.stepLabel}` : ""}（成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}）…`,
       formatDone: (s, t) => `TMDB 匹配完成：成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}，共 ${t} 条`,
       onFinished: emitChanged
     })

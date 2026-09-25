@@ -28,6 +28,8 @@ export interface FileTreeRefreshInput {
   platform?: string
   /** stale 模式的探测时间阈值（YYYY-MM-DD，缺省 7 天前） */
   before?: string
+  /** 触发人（0925 消息盒子：开始/结束回执投递目标） */
+  userId?: string
 }
 
 export interface FileTreeRefreshJobStart {
@@ -99,6 +101,17 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     return { total: state.items.length, updated: state.updated, unchanged: state.unchanged, failed: state.failed, items: state.items }
   }
 
+  /** 消息盒子弹要（0925）：全部更新=success，有失败=warning，异常中断=error */
+  protected finishedMessage(state: FileTreeRefreshJobState) {
+    const total = state.items.length
+    const summary = `共 ${total} 条：更新 ${state.updated} / 无树 ${state.unchanged} / 失败 ${state.failed}`
+    if (state.errorMessage) {
+      return { level: 'error' as const, title: '文件树刷新任务异常中断', content: `${summary}；中断原因：${state.errorMessage}` }
+    }
+    const level = state.failed > 0 ? ('warning' as const) : ('success' as const)
+    return { level, title: `文件树刷新完成（${total} 条）`, content: summary }
+  }
+
   /** stale 目标解析：活链 + fileTree 非空 + probedAt 早于 before（可选平台过滤），旧树优先 */
   private async resolveStaleRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
     const rawBefore = (input.before || '').trim()
@@ -142,7 +155,10 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       return { jobId: '', total: 0, reused: false }
     }
 
-    const job = this.startLocked(rows.length)
+    const job = this.startLocked(
+      rows.length,
+      input.userId ? { userId: input.userId, type: 'file-tree-refresh', label: '文件树刷新' } : undefined
+    )
 
     logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'}）`)
     this.guard(job, () => this.runJob(job, rows))

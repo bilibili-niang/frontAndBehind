@@ -5,6 +5,7 @@ import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import AppUserDropdown from '../../components/appUserDropdown'
+import MessageBell from '../../components/MessageBell'
 import SidebarMenu from '../../components/sidebarMenu'
 import { renderHeader as RenderHeader } from '@pkg/decoration'
 
@@ -155,6 +156,8 @@ export default defineComponent({
                     {pureInterface.value ? <RenderHeader/>
                       :
                       <div class="topbar-user-actions">
+                        {/* 消息盒子铃铛（0925）：后台异步任务回执，WS 实时未读角标 */}
+                        <MessageBell/>
                         <AppUserDropdown />
                       </div>
                     }

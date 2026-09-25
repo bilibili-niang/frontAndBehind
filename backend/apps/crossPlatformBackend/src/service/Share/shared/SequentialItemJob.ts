@@ -11,10 +11,16 @@
  * 锁语义：state 非空且 status==='running' 视为占用；isRunning + startLocked 配对使用。
  * 兜底语义：runner 抛错时置 finished 并发布 finishedPayload（已完成部分汇总），
  * 避免订阅方进度提示永久挂起（原 TmdbMetaService 异常只 log 不 publish 的分叉已借此修复）。
+ *
+ * 0925 消息盒子：startLocked 可携带发起人（userId/type/label），携带时任务开始/结束事件
+ * 落库 userMessage 并经 WS user-message:{userId} 实时推送（结束消息由子类 finishedMessage
+ * 生成摘要；异常兜底路径同样会发，level=error）。消息是旁路，任何失败不影响任务推进。
  */
 import { randomUUID } from 'node:crypto'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { realtimeEventBus } from '@/realtime/eventBus'
+import { messageService } from '@/service/Message/MessageService'
+import type { MessageLevel } from '@/repository/MessageRepository'
 
 /** startJob 同步返回给前端的任务凭据（进度走 WS）——四个任务同构 */
 export interface JobStart {
@@ -25,12 +31,27 @@ export interface JobStart {
   reused: boolean
 }
 
+/** 任务发起人（消息盒子投递目标）；不传则不发消息（如 TmdbMetaService 纯占锁用法） */
+export interface JobOwner {
+  userId: string
+  /** 消息 type，与 userMessage.type 对齐：link-check / tmdb-enrich / passcode-recovery / file-tree-refresh */
+  type: string
+  /** 展示名，如「链接检测」 */
+  label: string
+}
+
 /** 任务内部状态最小集（子类扩展计数/items 等字段） */
 export interface JobState {
   jobId: string
   total: number
   done: number
   status: 'running' | 'finished'
+  /** 0925 消息盒子：发起人与任务标识（startLocked 可选注入） */
+  userId?: string
+  jobType?: string
+  jobLabel?: string
+  /** guard 异常兜底时记录，finishedMessage 据此降级为 error 级 */
+  errorMessage?: string
 }
 
 export abstract class SequentialItemJob<TState extends JobState> {
@@ -60,10 +81,29 @@ export abstract class SequentialItemJob<TState extends JobState> {
   /** finished 事件负载（正常结束与异常兜底共用同一构造，异常时 items 即已完成部分） */
   protected abstract finishedPayload(state: TState): Record<string, unknown>
 
+  /** 任务结束的消息盒子弹要（0925）：正常结束与异常兜底都会走到 */
+  protected abstract finishedMessage(state: TState): { level: MessageLevel; title: string; content: string }
+
   /** 开新任务：生成 jobId + 占锁。空任务由调用方在调用前拦截（返回 jobId=''） */
-  protected startLocked(total: number): TState {
-    const state = { ...this.initState(total), jobId: randomUUID(), status: 'running' } as TState
+  protected startLocked(total: number, owner?: JobOwner): TState {
+    const state = {
+      ...this.initState(total),
+      jobId: randomUUID(),
+      status: 'running',
+      ...(owner ? { userId: owner.userId, jobType: owner.type, jobLabel: owner.label } : {})
+    } as TState
     this.state = state
+    if (owner) {
+      // 任务开始回执（fire-and-forget：消息是旁路，不阻塞响应也不影响任务）
+      void messageService.notifyTaskEvent({
+        userId: owner.userId,
+        type: owner.type,
+        jobId: state.jobId,
+        level: 'info',
+        title: `「${owner.label}」任务已开始`,
+        content: `共 ${total} 条待处理，进度实时推送中`
+      })
+    }
     return state
   }
 
@@ -74,11 +114,8 @@ export abstract class SequentialItemJob<TState extends JobState> {
   protected guard(state: TState, runner: () => Promise<void>): void {
     void runner().catch(async (err: any) => {
       logError(`${this.logTag} 任务执行异常 jobId=${state.jobId}: ${err?.message || err}`)
-      state.status = 'finished'
-      await realtimeEventBus.publish({
-        key: this.eventKey(state.jobId, 'finished'),
-        data: this.finishedPayload(state)
-      }).catch(() => {})
+      state.errorMessage = String(err?.message || err).slice(0, 300)
+      await this.publishFinished(state)
     })
   }
 
@@ -90,13 +127,24 @@ export abstract class SequentialItemJob<TState extends JobState> {
     }).catch(() => {})
   }
 
-  /** 发布任务完成事件 + 完成日志 */
+  /** 发布任务完成事件 + 完成日志 + 消息盒子回执（0925） */
   protected async publishFinished(state: TState, doneLog?: string): Promise<void> {
     state.status = 'finished'
     await realtimeEventBus.publish({
       key: this.eventKey(state.jobId, 'finished'),
       data: this.finishedPayload(state)
     })
+    if (state.userId && state.jobType) {
+      const message = this.finishedMessage(state)
+      await messageService.notifyTaskEvent({
+        userId: state.userId,
+        type: state.jobType,
+        jobId: state.jobId,
+        level: message.level,
+        title: message.title,
+        content: message.content
+      })
+    }
     if (doneLog) logInfo(`${this.logTag} ${doneLog}`)
   }
 
