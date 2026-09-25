@@ -177,6 +177,13 @@ export const listSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
     showSuccess: false,
   });
 
+/** 平台筛选选项（管理端，0925 用户需求：管理列表平台下拉动态化）：
+ * 全量口径（不限状态/来源/树），与 C 端 /share/platforms（上架+有树）口径不同 */
+export const adminListSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
+  reqResolve(request.get("/api/admin/share/platforms")).reqToast({
+    showSuccess: false,
+  });
+
 // ============ 分类 ============
 
 export const listCategories = (): ResponseBody<ShareCategory[]> =>

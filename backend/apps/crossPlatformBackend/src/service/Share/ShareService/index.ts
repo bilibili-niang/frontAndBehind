@@ -156,6 +156,11 @@ export default class ShareService {
     return this.shareRepo.countPlatformGroups()
   }
 
+  /** 管理端平台选项（0925）：全量口径，见 countPlatformGroupsAdmin */
+  async listPlatformsAdmin() {
+    return this.shareRepo.countPlatformGroupsAdmin()
+  }
+
   /** 后台详情（不增加浏览量，保留管理字段；含软删行） */
   async adminDetail(id: string) {
     const share = await this.shareRepo.findById(id, { paranoid: false })

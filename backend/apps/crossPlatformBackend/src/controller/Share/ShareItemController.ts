@@ -16,6 +16,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode, BusinessError } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareItemService } from '@/service/Share/ItemService'
+import { shareService } from '@/service/Share/ShareService'
 import {
   isItemKind, isItemMatchStatus, isItemExternalSource,
   ITEM_KINDS, ITEM_EXTERNAL_SOURCES
@@ -29,6 +30,28 @@ import { roleMust } from '@/middleware/permission'
 const idParam = z.string().regex(/^[0-9a-fA-F]{32}$/, 'id 格式非法')
 
 class ShareItemController {
+  /**
+   * 平台筛选选项（管理端，0925 用户需求：平台列表从接口获取）：全量口径
+   * （不限状态/来源/树，管理列表能筛到下架与无树行）；C 端 /share/platforms
+   * 是公开口径（上架+有树），管理端不可复用。前端拉取失败回落静态 PLATFORM_TAG_OPTIONS
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/platforms',
+    summary: '平台筛选选项（管理端）：全量口径平台及资源数量',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(commonResponse({ data: z.array(z.object({ platform: z.string(), count: z.number() })) }))
+  async platforms(ctx: Context) {
+    try {
+      const data = await shareService.listPlatformsAdmin()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取平台列表成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取平台列表失败', data: null })
+    }
+  }
+
   /** 条目管理列表：管理端全表（含隐藏），keyword/kind/matchStatus/status/externalSource 过滤 */
   @routeConfig({
     method: 'get',
