@@ -476,6 +476,27 @@ class ShareController {
     }
   }
 
+  /** 后台批量软删（0925 P1-4：批量清理空壳/引流资源；软删可经 restore 单条恢复） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/batch-delete',
+    summary: '后台批量删除（软删 paranoid，单次上限 100；已删/不存在跳过）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(100)
+  }))
+  async adminBatchRemove(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as { ids: string[] }
+      const data = await shareService.adminBatchRemove(ids)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `批量删除完成：删除 ${data.deleted} 条，跳过 ${data.skipped} 条`, data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量删除失败', data: null })
+    }
+  }
+
   // ========== 后台管理：TMDB 富化 ==========
 
   /** 后台按 IDs 批量富化（管理端多选操作；异步任务，进度走 WS share:tmdb-enrich:{jobId}:*） */
