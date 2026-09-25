@@ -142,6 +142,9 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
     )
+    // item 化（0924 自测补漏）：手动绑定同样必须写 share_item 主绑定行——
+    // 首页只展示 item，漏写则手动绑定的资源在首页不可见
+    await shareItemService.syncShareItems(shareId, meta, [])
     return meta
   }
 
@@ -186,6 +189,8 @@ export default class MetaMatchService {
     detailOnlyLogger.info(
       `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
+    // item 化（0924 自测补漏）：同 manualBind，自定义绑定必须写 share_item
+    await shareItemService.syncShareItems(shareId, meta, [])
     return meta
   }
 }
