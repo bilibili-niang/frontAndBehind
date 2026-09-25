@@ -160,8 +160,18 @@ export default class MetaMatchService {
       throw new BusinessError('海报地址必须为 http(s) 完整 URL', 400)
     }
 
+    // 伪 ID 稳定化（0924 自测补漏）：同资源重复绑定沿用旧 custom ID——
+    // 此前每次 Date.now() 产生新 groupKey → 新旧两条 custom 条目并存、一资源两卡；
+    // 沿用旧 ID 后 groupKey 稳定，重绑收敛到同一条目
+    const share = await this.shareRepo.findById(shareId, { attributes: ['tmdbMeta'] })
+    const oldMeta = ((share?.get?.({ plain: true }) ?? share) ?? {}) as any
+    const stableTmdbId =
+      oldMeta?.tmdbMeta?.source === 'custom' && Number(oldMeta.tmdbMeta.tmdbId) > 0
+        ? Number(oldMeta.tmdbMeta.tmdbId)
+        : Date.now()
+
     const meta: TmdbMetaColumn = {
-      tmdbId: Date.now(),
+      tmdbId: stableTmdbId,
       source: 'custom',
       mediaType: input.mediaType,
       title,
@@ -191,6 +201,8 @@ export default class MetaMatchService {
     )
     // item 化（0924 自测补漏）：同 manualBind，自定义绑定必须写 share_item
     await shareItemService.syncShareItems(shareId, meta, [])
+    // 重绑=替换语义：resolveItem 的合并只补 null 不改已有标题，这里以人工断言覆盖
+    await shareItemService.overwriteCustomPrimary(shareId, meta)
     return meta
   }
 }

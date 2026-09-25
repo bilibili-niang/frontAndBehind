@@ -15,7 +15,7 @@
  * 失败语义与 attachShareFilms 一致：fire-and-forget 调用方约定，自吞异常仅告警。
  */
 import { Op } from 'sequelize'
-import ShareItem, { type ItemEvidence, type ItemExternalSource, type ItemMatchStatus } from '@/schema/share/ShareItem'
+import ShareItem, { type ItemEvidence, type ItemExternalSource, type ItemKind, type ItemMatchStatus } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
@@ -406,6 +406,39 @@ export default class ShareItemService {
       raw: true
     })
     return [...new Set(edges.map((r: any) => String(r.shareId)))]
+  }
+
+  /**
+   * custom 重绑=替换语义：custom 伪 ID 稳定后同键条目必然已存在（syncShareItems 先行），
+   * 此处以管理员人工断言覆盖条目元数据——resolveItem 的合并只补 null 不改已有标题，
+   * 无法表达「重绑纠正」。仅对 source=custom 生效。
+   */
+  async overwriteCustomPrimary(shareId: string, meta: TmdbMetaColumn): Promise<void> {
+    if (!meta.title || meta.source !== 'custom') return
+    const groupKey = itemGroupKey({
+      title: normTitle(meta.title),
+      kind: String(meta.mediaType || 'other'),
+      seasonNumber: 0,
+      externalSource: 'custom',
+      externalId: String(meta.tmdbId)
+    })
+    const row = await ShareItem.findOne({ where: { groupKey } })
+    if (!row) return
+    await row.update({
+      title: normTitle(meta.title),
+      kind: String(meta.mediaType || 'other') as ItemKind,
+      originalTitle: meta.originalTitle ?? null,
+      year: meta.year ?? null,
+      releaseDate: meta.releaseDate ?? null,
+      posterPath: meta.posterPath ?? null,
+      overview: meta.overview || null,
+      voteAverage: meta.voteAverage ?? null,
+      genres: Array.isArray(meta.genres) ? meta.genres : null,
+      matchStatus: 'matched',
+      matchConfidence: 1,
+      verifiedAt: new Date()
+    })
+    logInfo(`${this.logTag} overwriteCustomPrimary shareId=${shareId.slice(0, 8)} groupKey=${groupKey}`)
   }
 
   /** 按主键查单个正常条目（plain），无则 null */
