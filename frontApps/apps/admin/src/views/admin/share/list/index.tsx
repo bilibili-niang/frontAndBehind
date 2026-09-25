@@ -16,6 +16,7 @@ import {
   adminRemoveShare,
   adminRestoreShare,
   adminBatchShareStatus,
+  adminBatchDeleteShare,
   adminLinkCheck,
   adminPasscodeRecover,
   adminTmdbEnrichByIds,
@@ -235,6 +236,53 @@ export default defineComponent({
         return
       }
       startLinkCheck({ ids, limit: ids.length })
+    }
+
+    // ========== 批量软删（0925 P1-4：批量清理空壳/引流资源；软删可恢复） ==========
+    const handleBatchDelete = (ids: string[]) => {
+      if (!ids.length) return
+      if (ids.length > 100) {
+        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '批量删除',
+        width: SHARE_MODAL_WIDTH.CONFIRM,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源执行<b>删除</b>（软删）。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              软删记录可在「已删除」筛选下单条恢复；已在删除中的记录自动跳过，实际生效条数以结果提示为准。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              danger
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                try {
+                  const res = await adminBatchDeleteShare(ids)
+                  if (res?.isSuccess()) {
+                    message.success(`批量删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+                  }
+                  refresh()
+                  clearSelection()
+                } catch {
+                  // 失败提示由 reqToast 统一处理
+                }
+              }}
+            >
+              确定删除
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
     }
 
     // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
@@ -457,6 +505,9 @@ export default defineComponent({
             </Button>
             <Button type="primary" ghost disabled={passcodeJob.active.value} onClick={handleRecoverSelected}>
               找回提取码
+            </Button>
+            <Button danger onClick={() => handleBatchDelete(selectedRowKeys.value)}>
+              批量删除
             </Button>
             <Button type="text" onClick={clearSelection}>
               取消选择

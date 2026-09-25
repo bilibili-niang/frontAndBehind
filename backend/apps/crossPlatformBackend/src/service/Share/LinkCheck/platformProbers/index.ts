@@ -20,6 +20,7 @@ import type { ProbeShareOptions, ProbeShareResult, PlatformProber } from './type
 import { quarkProbe, QuarkRateLimitError } from './quarkProber'
 import { aliyunProbe } from './aliyunProber'
 import { baiduProbe } from './baiduProber'
+import { magnetProbe } from './magnetProber'
 import { htmlFallbackProbe } from './htmlFallback'
 import { PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_BUDGET_MS, PROBE_PAGE_SIZE, PROBE_REQUEST_INTERVAL_MS } from './probeLimits'
 
@@ -30,6 +31,8 @@ const PLATFORM_PROBERS: Partial<Record<string, PlatformProber>> = {
   QUARK: { probe: quarkProbe },
   ALIYUN: { probe: aliyunProbe },
   BAIDU: { probe: baiduProbe },
+  // 磁力/电驴：纯格式校验零网络（无分享页可探，0925 用户需求 P1-5）
+  MAGNET: { probe: magnetProbe },
 }
 
 /**

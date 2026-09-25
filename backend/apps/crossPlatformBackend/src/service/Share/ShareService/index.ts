@@ -1131,6 +1131,22 @@ export default class ShareService {
     return { id }
   }
 
+  /**
+   * 后台批量软删（0925 用户需求梳理 P1-4：2.5 万导入数据的空壳资源原先只能单条删）。
+   * 逐条 paranoid 软删（与单条 adminRemove 同语义，可 restore）；已删/不存在的 id 跳过计数。
+   */
+  async adminBatchRemove(ids: string[]) {
+    let deleted = 0
+    let skipped = 0
+    for (const id of ids) {
+      const share = await this.shareRepo.findById(id, { paranoid: false })
+      if (!share || (share as any).deletedAt) { skipped++; continue }
+      await (share as any).destroy()
+      deleted++
+    }
+    return { deleted, skipped }
+  }
+
   /** 后台恢复软删行：restore() 清 deletedAt 并复位上架（前端「恢复」按钮对软删行也走这里） */
   async adminRestore(id: string) {
     const share = await this.shareRepo.findById(id, { paranoid: false })

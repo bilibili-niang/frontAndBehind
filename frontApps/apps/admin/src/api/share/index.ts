@@ -222,6 +222,14 @@ export const adminBatchShareStatus = (params: {
 }): ResponseBody<{ affected: number }> =>
   reqResolve(request.post(`/api/admin/share/batch-status`, params));
 
+/** 后台批量软删（0925 P1-4：批量清理空壳/引流资源；软删可 restore 恢复） */
+export const adminBatchDeleteShare = (ids: string[]): ResponseBody<{ deleted: number; skipped: number }> =>
+  reqResolve(
+    request.post("/api/admin/share/batch-delete", { ids })
+  ).reqToast({
+    showSuccess: false,
+  });
+
 export const adminCreateCategory = (
   data: Partial<ShareCategory>,
 ): ResponseBody<ShareCategory> =>
