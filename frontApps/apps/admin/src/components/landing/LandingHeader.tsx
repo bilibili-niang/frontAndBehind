@@ -2,6 +2,7 @@ import { computed, defineComponent, ref, Transition } from 'vue'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
+import MessageBell from '@/components/MessageBell'
 import ToolMegaMenu from './ToolMegaMenu'
 import { LANDING_BRAND_NAME, NAV_CONFIG, navRoutePrefix, type NavItem } from '@/constants'
 import { TOOL_REGISTRY, TOOL_CATEGORIES, isToolAvailable } from '@/constants/tools'
@@ -156,6 +157,8 @@ export default defineComponent({
 
           {/* User area */}
           <div class="landing-header__user">
+            {/* 消息盒子铃铛（0925 用户需求：所有页面 header 展示）——登录后可见，任务回执按人投递 */}
+            {auth.isLogin && <MessageBell />}
             <AppUserDropdown />
             {!auth.isLogin && !props.hideAuthActions && (
               <div class="landing-header__guest-actions">
