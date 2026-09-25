@@ -18,8 +18,10 @@ import { BusinessError } from '@behind/utils'
 import { Op, Sequelize } from 'sequelize'
 import seq from '@/config/db'
 
-/** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number） */
+/** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number）。
+ * null/undefined/空串返回 null 而非 0——Number(null)=0 曾让无评分条目显示「0.0 分」（0925 实测） */
 function numOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null
   const n = Number(v)
   return Number.isFinite(n) ? n : null
 }
@@ -721,7 +723,8 @@ export default class ShareService {
         const contentSize = this.computeContentSize(plain, evidenceByShare.get(shareId) ?? [])
         return {
           id: shareId,
-          title: plain.title,
+          // 版本卡标题与头部影片名一致（0925 用户反馈）：资源自有标题在下方「资源详情」面板展示
+          title: repItem?.title ?? plain.title,
           platform: plain.platform,
           // 版本卡复用 ResourceCard：同影片同图（代表条目海报）
           posterPath: repItem?.posterPath ?? null,
@@ -1035,7 +1038,7 @@ export default class ShareService {
         overview: meta?.overview || null,
         versions: rows.map((plain) => ({
           id: String(plain.id),
-          title: plain.title,
+          title: meta?.title || plain.title,
           platform: plain.platform,
           posterPath: meta?.posterPath ?? null,
           hasExtractCode: !!plain.extractCode,
