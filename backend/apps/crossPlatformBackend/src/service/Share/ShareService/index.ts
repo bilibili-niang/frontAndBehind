@@ -988,19 +988,36 @@ export default class ShareService {
       const item = await shareItemService.findItemById(groupKey)
       workKey = item ? workKeyOfGroupKey(String(item.groupKey || '')) : null
     } else {
-      // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态
+      // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态。
+      // 两步探测都必须有真实条目背书：不存在的键（如 e:tmdb:999999999）剥季段后会退化成
+      // e:tmdb 这种超短前缀，误匹配全库条目返回 200 脏数据（0924 自测踩中）→ 探测失败即 404
       const item = await shareItemService.findItemByKey(groupKey)
       if (item) {
         workKey = workKeyOfGroupKey(String(item.groupKey || ''))
       } else {
         const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
-        const probe = await ShareItem.findOne({
+        const probeAsWorkKey = await ShareItem.findOne({
           where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
           attributes: ['id'],
           raw: true
         })
-        // 有 `key:%` 前缀条目 → key 本身就是影片键；否则尝试剥掉季段再看
-        workKey = probe ? groupKey : workKeyOfGroupKey(groupKey)
+        if (probeAsWorkKey) {
+          // key 本身就是影片键（有子季条目背书）
+          workKey = groupKey
+        } else {
+          // 只有 ≥4 段的完整组键才允许剥季段：3 段键本身已是影片键形态，
+          // 再剥会退化成 e:tmdb 这类超短前缀误匹配全库（0924 自测踩中）
+          const stripped = groupKey.split(':').length >= 4 ? workKeyOfGroupKey(groupKey) : null
+          if (stripped && stripped !== groupKey) {
+            const probeStripped = await ShareItem.findOne({
+              where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
+              attributes: ['id'],
+              raw: true
+            })
+            // 剥季段后有子季条目 → key 是完整组键，归一到影片键
+            workKey = probeStripped ? stripped : null
+          }
+        }
       }
     }
     if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
