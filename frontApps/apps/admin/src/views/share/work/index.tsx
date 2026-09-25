@@ -17,11 +17,13 @@ import {
   getItemVersions,
   getShareDetail,
   adminGetShareDetail,
+  adminGetItemVersions,
   type ItemVersions,
+  type ItemVersionsAdmin,
   type WorkVersions,
   type ShareItem,
 } from "@/api/share";
-import { LINK_STATUS, PLATFORM_LABELS } from "@/constants/share";
+import { LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
@@ -61,13 +63,18 @@ export default defineComponent({
     });
     const loading = ref(true);
     const notFound = ref(false);
-    const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | null>(null);
+    const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | ItemVersionsAdmin | null>(null);
     const { has: isSeen } = useSeenResources();
     const permissionStore = usePermissionStore();
 
-    const loadWork = async () => {
-      loading.value = true;
-      notFound.value = false;
+    // 管理员走管理端口径版本列表（下架/无树成员可见、版本行带 status），离线卡在网格内可见可管理；
+    // legacyTmdbId 深链无管理端镜像，维持公开口径（选中资源的操作组走管理端详情兜底，不受影响）。
+    // silent（管理员操作后刷新）：失败保留现数据不翻 404，加载态不闪烁
+    const loadWork = async (opts?: { silent?: boolean }) => {
+      if (!opts?.silent) {
+        loading.value = true;
+        notFound.value = false;
+      }
       try {
         const target = routeKeyTarget.value;
         const res =
@@ -75,15 +82,17 @@ export default defineComponent({
             ? await getWorkVersions(target.tmdbId)
             : target.kind === "unknown"
               ? null
-              : await getItemVersions(target.key);
-        if (res?.isSuccess()) {
+              : permissionStore.isAdmin
+                ? await adminGetItemVersions(target.key)
+                : await getItemVersions(target.key);
+        if (res?.isSuccess() && res.getData()) {
           work.value = res.getData();
           notFound.value = !work.value?.versions?.length;
-        } else {
+        } else if (!opts?.silent) {
           notFound.value = true;
         }
       } catch {
-        notFound.value = true;
+        if (!opts?.silent) notFound.value = true;
       } finally {
         loading.value = false;
       }
@@ -171,9 +180,9 @@ export default defineComponent({
       return { ...version, ...selectedAdminDetail.value } as unknown as ShareItem;
     });
 
-    // 管理员操作后的刷新（skill 刷新语义）：管理端详情优先，离线态仍可见；
-    // 拉取失败（已删除等）回退重拉版本列表，选中自动落回首个在线版本。
-    // 成功路径不重拉列表：下架后 C 端列表会丢该版本导致选中跳走，列表快照留待下次进页自然刷新
+    // 管理员操作后的刷新（skill 刷新语义）：管理端详情优先更新选中明细，随后静默重拉
+    // 管理端口径版本列表（下架卡仍留在网格，仅徽章/降透明度变化，选中不跳走）；
+    // 详情拉取失败（已删除等）回退重拉列表，选中自动落回首个在线版本
     const refreshSelected = async () => {
       const id = selectedVersion.value?.id;
       if (!id) return;
@@ -183,6 +192,7 @@ export default defineComponent({
           if (res?.isSuccess() && res.getData()) {
             selectedAdminDetail.value = res.getData();
             selectedTree.value = res.getData()?.fileTree?.tree ?? null;
+            await loadWork({ silent: true });
             return;
           }
         } catch {
@@ -324,7 +334,11 @@ export default defineComponent({
                     key={v.id}
                     class={[
                       "share-work__cell",
-                      { "share-work__cell--selected": v.id === selectedVersion.value?.id },
+                      {
+                        "share-work__cell--selected": v.id === selectedVersion.value?.id,
+                        "share-work__cell--offline":
+                          Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE,
+                      },
                     ]}
                     role="button"
                     tabindex={0}
@@ -338,6 +352,10 @@ export default defineComponent({
                   >
                     {/* 0924 选中式：卡不再跳转/外跳，点击仅选中，明细与文件树在下方展示 */}
                     <ResourceCard item={v} seen={isSeen(v.id)} />
+                    {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
+                    {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
+                      <span class="share-work__cell-offline">已下架</span>
+                    )}
                     {/* 多季合集资源覆盖标识 */}
                     {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons) && (
                       <span class="share-work__seasons">
