@@ -22,6 +22,10 @@ export const routeMeta: RouteMeta = {
   purePage: true,
 };
 
+// legacy 标注（0925 梳理 P2-9）：share_series 三级模型已停写，数据按需求保留；
+// 新内容入口 = 首页影片卡（item 聚合），本页仅对历史直链可达
+export const SERIES_LEGACY_NOTICE = "系列功能已由影片聚合（条目）替代，本页为历史数据保留视图";
+
 export default defineComponent({
   name: "ShareSeries",
   setup() {
@@ -116,6 +120,7 @@ export default defineComponent({
         <div class="share-series">
           <LandingHeader />
           <main class="share-series__main">
+            <div class="share-series__legacy">{SERIES_LEGACY_NOTICE}</div>
             <header class="share-series__header">
               <Button class="share-series__back" onClick={goBack}>
                 返回
