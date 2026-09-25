@@ -157,9 +157,10 @@ export default defineComponent({
     };
 
     const scrollToTop = () => {
+      // 即时回顶（不用 smooth）：部分嵌入式/降级动效环境会丢弃平滑滚动动画，
+      // 导致翻页后停留在原位（0924 自测踩中）；列表翻页即时跳顶也是电商列表惯例
       document.querySelector(".main-layout__page-only")?.scrollTo({
         top: 0,
-        behavior: "smooth",
       });
     };
 
