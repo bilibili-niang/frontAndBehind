@@ -52,6 +52,8 @@ export interface JobState {
   jobLabel?: string
   /** guard 异常兜底时记录，finishedMessage 据此降级为 error 级 */
   errorMessage?: string
+  /** 0925 进度行：开始消息的行 id——publishProgress 逐条原位更新其 content（第 N/M 条：标题） */
+  progressMessageId?: string
 }
 
 export abstract class SequentialItemJob<TState extends JobState> {
@@ -94,15 +96,21 @@ export abstract class SequentialItemJob<TState extends JobState> {
     } as TState
     this.state = state
     if (owner) {
-      // 任务开始回执（fire-and-forget：消息是旁路，不阻塞响应也不影响任务）
-      void messageService.notifyTaskEvent({
-        userId: owner.userId,
-        type: owner.type,
-        jobId: state.jobId,
-        level: 'info',
-        title: `「${owner.label}」任务已开始`,
-        content: `共 ${total} 条待处理，进度实时推送中`
-      })
+      // 任务开始回执（fire-and-forget：消息是旁路，不阻塞响应也不影响任务）；
+      // 记下行 id——publishProgress 将把它升级为「活进度行」（第 N/M 条：标题）
+      void messageService
+        .notifyTaskEvent({
+          userId: owner.userId,
+          type: owner.type,
+          jobId: state.jobId,
+          level: 'info',
+          title: `「${owner.label}」任务已开始`,
+          content: `共 ${total} 条待处理，进度实时推送中`
+        })
+        .then((id) => {
+          if (id) state.progressMessageId = id
+        })
+        .catch(() => {})
     }
     return state
   }
@@ -119,12 +127,31 @@ export abstract class SequentialItemJob<TState extends JobState> {
     })
   }
 
-  /** 推送逐条进度（publish 失败不影响任务推进） */
+  /** 推送逐条进度（publish 失败不影响任务推进）；同时把消息盒子里的开始行升级为活进度行 */
   protected async publishProgress(state: TState, data: Record<string, unknown>): Promise<void> {
     await realtimeEventBus.publish({
       key: this.eventKey(state.jobId, 'progress'),
       data
     }).catch(() => {})
+    // 消息盒子「进行到哪一步」（0925 用户需求）：开始行 content 原位改写为
+    // 「第 N/M 条：标题」并经同 key 推送（前端按 id upsert），不产生新行不加未读。
+    // 四个任务负载同构（item.title 或顶层 title），默认提取即可，子类零改动
+    if (state.userId && state.jobType && state.progressMessageId) {
+      const item = data.item as { title?: string } | undefined
+      const title = String(item?.title ?? data.title ?? '').slice(0, 60)
+      const current = Number(data.current ?? state.done)
+      const total = Number(data.total ?? state.total)
+      const content = title ? `第 ${current}/${total} 条：${title}` : `第 ${current}/${total} 条处理完成`
+      void messageService
+        .updateTaskProgress({
+          messageId: state.progressMessageId,
+          userId: state.userId,
+          type: state.jobType,
+          jobId: state.jobId,
+          content
+        })
+        .catch(() => {})
+    }
   }
 
   /** 发布任务完成事件 + 完成日志 + 消息盒子回执（0925） */
