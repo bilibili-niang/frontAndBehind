@@ -389,6 +389,13 @@
   gap: var(--ice-spacing-md);
 }
 
+// 管理员操作组宿主（0925）：明细卡是 grid gap 布局，间距由 gap 供给，wrapper 不加外边距；
+// 与兄弟节点同为 ::before 虚线装饰层之上的内容层，保持 relative + z-index:1 一致
+.share-work__admin-bar {
+  position: relative;
+  z-index: 1;
+}
+
 // 文件树滚动容器：固定高度（非 max-height）——加载/空态/树三态共用一个容器，
 // 切换选中时面板高度恒定，页面不抖（max-height 会随内容伸缩引发布局跳动，实测踩中）
 .share-work__tree-scroll {

@@ -3,17 +3,28 @@
  *
  * 交互（0924 用户需求两轮迭代）：首页一影片一卡点进本页；「全部版本」卡片为**选中式**——
  * 点击选中（高亮）而非跳转，选中后在下方展示该资源明细（平台/覆盖季/体积/提取码/打开链接）
- * 与资源文件树（点选时经公开详情接口懒加载，避免版本列表一次性背全部树）。
+ * 与资源文件树（点选时懒加载，避免版本列表一次性背全部树）。
  * :key 兼容影片键（e:/t: 3 段，首页卡主形态）/ 条目 id / 完整组键 / 旧 tmdbId 深链
+ * 0925：管理员登录时明细卡内挂 ShareResourceActions 操作组——选中资源经管理端详情接口
+ * 拉全量记录（C 端版本行缺 status/tags，标签编辑会静默清空；管理端接口下架态仍可访问）
  */
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
-import { FileTree } from "@pkg/core";
-import { getWorkVersions, getItemVersions, getShareDetail, type ItemVersions, type WorkVersions } from "@/api/share";
+import { FileTree, usePermissionStore } from "@pkg/core";
+import {
+  getWorkVersions,
+  getItemVersions,
+  getShareDetail,
+  adminGetShareDetail,
+  type ItemVersions,
+  type WorkVersions,
+  type ShareItem,
+} from "@/api/share";
 import { LINK_STATUS, PLATFORM_LABELS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
+import ShareResourceActions from "@/components/ShareResourceActions";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { formatSeasonCoverage } from "../seasons";
 import { formatDateTime, formatBytes } from "../detail/utils";
@@ -52,6 +63,7 @@ export default defineComponent({
     const notFound = ref(false);
     const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | null>(null);
     const { has: isSeen } = useSeenResources();
+    const permissionStore = usePermissionStore();
 
     const loadWork = async () => {
       loading.value = true;
@@ -106,37 +118,82 @@ export default defineComponent({
     );
     const selectedTree = ref<any>(null);
     const treeLoading = ref(false);
+    // 选中资源的管理端完整记录（0925 管理员操作组）：C 端版本行没有 status/tags/manualMatch，
+    // 缺了会让操作组下架后不翻转、标签编辑器静默清空已有标签——管理员选中时经管理端详情补齐
+    const selectedAdminDetail = ref<ShareItem | null>(null);
 
     const selectVersion = (id: string) => {
       selectedId.value = id;
     };
 
-    // 文件树懒加载：点选切换时经公开详情接口拉该资源的树，版本列表本身不背全部树
-    const loadTree = async (shareId: string) => {
+    // 选中资源懒加载：非管理员走公开详情接口只取文件树；管理员走管理端详情接口
+    // （树 + 管理字段一次拿全，且下架/离线态仍可访问，公开接口会 404）
+    let selectReqSeq = 0;
+    const loadSelected = async (shareId: string) => {
+      const seq = ++selectReqSeq;
       treeLoading.value = true;
       selectedTree.value = null;
+      selectedAdminDetail.value = null;
       try {
-        const res = await getShareDetail(shareId);
-        if (res?.isSuccess()) {
-          selectedTree.value = res.getData()?.fileTree?.tree ?? null;
+        let detail: ShareItem | null = null;
+        if (permissionStore.isAdmin) {
+          const res = await adminGetShareDetail(shareId);
+          detail = res?.isSuccess() ? res.getData() : null;
+        } else {
+          const res = await getShareDetail(shareId);
+          detail = res?.isSuccess() ? res.getData() : null;
         }
+        if (seq !== selectReqSeq) return;
+        selectedAdminDetail.value = permissionStore.isAdmin ? detail : null;
+        selectedTree.value = detail?.fileTree?.tree ?? null;
       } catch {
+        if (seq !== selectReqSeq) return;
         selectedTree.value = null;
       } finally {
-        treeLoading.value = false;
+        if (seq === selectReqSeq) treeLoading.value = false;
       }
     };
 
     watch(
       () => selectedVersion.value?.id ?? "",
       (id) => {
-        if (id) void loadTree(id);
+        if (id) void loadSelected(id);
       },
       { immediate: true },
     );
 
+    // 明细卡展示记录：管理端详情字段（status/extractCode/url/linkStatus/tags）覆盖版本行同名字段；
+    // 版本行聚合字段（totalSize/fileCount/coveredSeasons）管理端不返回，原样保留
+    const selectedRecord = computed<ShareItem | null>(() => {
+      const version = selectedVersion.value;
+      if (!version) return null;
+      if (!selectedAdminDetail.value) return version as unknown as ShareItem;
+      return { ...version, ...selectedAdminDetail.value } as unknown as ShareItem;
+    });
+
+    // 管理员操作后的刷新（skill 刷新语义）：管理端详情优先，离线态仍可见；
+    // 拉取失败（已删除等）回退重拉版本列表，选中自动落回首个在线版本。
+    // 成功路径不重拉列表：下架后 C 端列表会丢该版本导致选中跳走，列表快照留待下次进页自然刷新
+    const refreshSelected = async () => {
+      const id = selectedVersion.value?.id;
+      if (!id) return;
+      if (permissionStore.isAdmin) {
+        try {
+          const res = await adminGetShareDetail(id);
+          if (res?.isSuccess() && res.getData()) {
+            selectedAdminDetail.value = res.getData();
+            selectedTree.value = res.getData()?.fileTree?.tree ?? null;
+            return;
+          }
+        } catch {
+          // 管理端拉取失败（已删除）走下方回退
+        }
+      }
+      await loadWork();
+    };
+
     const openLink = () => {
-      const url = selectedVersion.value?.url;
+      const url = selectedRecord.value?.url;
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     };
 
@@ -144,7 +201,7 @@ export default defineComponent({
     const copied = ref(false);
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
     const copyExtractCode = async () => {
-      const code = selectedVersion.value?.extractCode;
+      const code = selectedRecord.value?.extractCode;
       if (!code) return;
       try {
         await navigator.clipboard.writeText(code);
@@ -292,7 +349,7 @@ export default defineComponent({
               </div>
             </section>
 
-            {/* 选中资源明细（0924）：影片在该资源内的信息 + 资源文件树 */}
+            {/* 选中资源明细（0924）：影片在该资源内的信息 + 资源文件树；0925 管理员操作组挂在明细与文件树之间 */}
             {selectedVersion.value && (
               <section class="share-work__detail-card">
                 <div class="share-work__section-heading">
@@ -302,25 +359,25 @@ export default defineComponent({
                   <dl class="share-work__detail-meta">
                     <div class="share-work__detail-item">
                       <dt>资源标题</dt>
-                      <dd>{selectedVersion.value.title}</dd>
+                      <dd>{selectedRecord.value?.title}</dd>
                     </div>
                     <div class="share-work__detail-item">
                       <dt>平台</dt>
-                      <dd>{PLATFORM_LABELS[selectedVersion.value.platform] ?? selectedVersion.value.platform}</dd>
+                      <dd>{PLATFORM_LABELS[selectedRecord.value?.platform ?? ""] ?? selectedRecord.value?.platform}</dd>
                     </div>
                     <div class="share-work__detail-item">
                       <dt>链接状态</dt>
-                      <dd>{selectedVersion.value.linkStatus === LINK_STATUS.VALID ? "有效" : selectedVersion.value.linkStatus === LINK_STATUS.INVALID ? "已失效" : selectedVersion.value.linkStatus === LINK_STATUS.ERROR ? "检测异常" : "待检测"}</dd>
+                      <dd>{selectedRecord.value?.linkStatus === LINK_STATUS.VALID ? "有效" : selectedRecord.value?.linkStatus === LINK_STATUS.INVALID ? "已失效" : selectedRecord.value?.linkStatus === LINK_STATUS.ERROR ? "检测异常" : "待检测"}</dd>
                     </div>
-                    {(selectedVersion.value as { coveredSeasons?: number[] }).coveredSeasons?.length ? (
+                    {(selectedRecord.value as { coveredSeasons?: number[] } | null)?.coveredSeasons?.length ? (
                       <div class="share-work__detail-item">
                         <dt>覆盖季</dt>
-                        <dd>{formatSeasonCoverage((selectedVersion.value as { coveredSeasons?: number[] }).coveredSeasons)}</dd>
+                        <dd>{formatSeasonCoverage((selectedRecord.value as unknown as { coveredSeasons?: number[] }).coveredSeasons)}</dd>
                       </div>
                     ) : null}
                     <div class="share-work__detail-item">
                       <dt>内容体积</dt>
-                      <dd>{formatBytes(selectedVersion.value.totalSize) ?? "未知"}</dd>
+                      <dd>{formatBytes((selectedRecord.value as { totalSize?: number | null } | null)?.totalSize) ?? "未知"}</dd>
                     </div>
                     <div class="share-work__detail-item">
                       <dt>文件数</dt>
@@ -328,23 +385,23 @@ export default defineComponent({
                     </div>
                     <div class="share-work__detail-item">
                       <dt>收录时间</dt>
-                      <dd>{formatDateTime(selectedVersion.value.createdAt)}</dd>
+                      <dd>{formatDateTime(selectedRecord.value?.createdAt)}</dd>
                     </div>
-                    {selectedVersion.value.extractCode ? (
+                    {selectedRecord.value?.extractCode ? (
                       <div class="share-work__detail-item">
                         <dt>提取码</dt>
-                        <dd>{selectedVersion.value.extractCode}</dd>
+                        <dd>{selectedRecord.value.extractCode}</dd>
                       </div>
                     ) : null}
                   </dl>
                   <div class="share-work__detail-actions">
-                    {selectedVersion.value.extractCode && (
+                    {selectedRecord.value?.extractCode && (
                       <Button class="share-work__copy" onClick={copyExtractCode}>
                         <Icon name={copied.value ? "ok-bold" : "copy"} />
                         {copied.value ? "已复制" : "复制提取码"}
                       </Button>
                     )}
-                    {selectedVersion.value.url && (
+                    {selectedRecord.value?.url && (
                       <Button type="primary" class="share-work__open" onClick={openLink}>
                         <Icon name="link" />
                         打开网盘链接
@@ -352,6 +409,11 @@ export default defineComponent({
                     )}
                   </div>
                 </div>
+                {permissionStore.isAdmin && selectedRecord.value && (
+                  <div class="share-work__admin-bar">
+                    <ShareResourceActions record={selectedRecord.value} onChanged={refreshSelected} />
+                  </div>
+                )}
                 <div class="share-work__tree">
                   <div class="share-work__section-heading">
                     <span>资源文件树</span>
