@@ -11,6 +11,17 @@
     padding: 24px 20px 64px;
   }
 
+  // legacy 说明条（0925 P2-9）：三级模型停写后的历史保留视图提示
+  &__legacy {
+    margin-bottom: var(--ice-spacing-md);
+    padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+    background: color-mix(in srgb, var(--ice-color-warning, #d46b08) 10%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--ice-color-warning, #d46b08) 40%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs, 0.75rem);
+  }
+
   &__back {
     margin-bottom: 16px;
   }
