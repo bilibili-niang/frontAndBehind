@@ -58,7 +58,9 @@ async function main() {
   const outDir = path.resolve(__dirname, 'batches')
   fs.mkdirSync(outDir, { recursive: true })
 
-  const existing = await ShareItem.findAll({ attributes: ['shareId'], group: 'shareId', raw: true })
+  // 0923 规范化后 share_item 无 shareId 列，已完成资源从边表取
+  const ShareItemMap = (db as any).models.ShareItemMap
+  const existing = await ShareItemMap.findAll({ attributes: ['shareId'], group: 'shareId', raw: true })
   const doneShareIds = new Set(existing.map((r: any) => r.shareId))
   console.log(`已有 item 的资源 ${doneShareIds.size} 条（跳过）`)
 
@@ -74,7 +76,27 @@ async function main() {
     attributes: ['id', 'title', 'platform', 'fileTree'],
     order: [['createdAt', 'ASC']]
   })
-  const todo = rows.filter((r: any) => !doneShareIds.has(r.id))
+  // 空壳过滤（0925 落实台账建议②）：文件全部为非媒体扩展（apk/二维码图/txt 引流等）
+  // 的资源跳过导出——它们不出 item 却永久占用批次位。媒体 = 视频/音频/电子书扩展
+  const MEDIA_EXT = new Set(['mp4','mkv','avi','rmvb','rm','mov','wmv','flv','ts','m2ts','mpg','mpeg','iso','m2ts','mp3','flac','ape','wav','ogg','m4a','pdf','epub','mobi','azw3'])
+  const hasMediaFile = (node: any): boolean => {
+    for (const child of node?.children ?? []) {
+      if (child.type === 'dir') { if (hasMediaFile(child)) return true }
+      else {
+        const ext = String(child.name ?? '').split('.').pop()?.toLowerCase() ?? ''
+        if (MEDIA_EXT.has(ext)) return true
+      }
+    }
+    return false
+  }
+  const shellSkipped = { n: 0 }
+  const todo = rows.filter((r: any) => {
+    if (doneShareIds.has(r.id)) return false
+    const ft = r.get ? r.get({ plain: true }).fileTree : r.fileTree
+    if (!hasMediaFile(ft?.tree)) { shellSkipped.n++; return false }
+    return true
+  })
+  if (shellSkipped.n) console.log(`空壳过滤：${shellSkipped.n} 条非媒体资源跳过`)
   console.log(`有树上架活链 ${rows.length} 条，待识别 ${todo.length} 条`)
 
   let exported = 0
