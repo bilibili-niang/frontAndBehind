@@ -352,6 +352,12 @@ export default defineComponent({
                   >
                     {/* 0924 选中式：卡不再跳转/外跳，点击仅选中，明细与文件树在下方展示 */}
                     <ResourceCard item={v} seen={isSeen(v.id)} />
+                    {/* 0926 选中徽章：描边环之外的非颜色信号（WCAG 1.4.1 不裸靠颜色区分选中） */}
+                    {v.id === selectedVersion.value?.id && (
+                      <span class="share-work__cell-check" aria-hidden="true">
+                        <Icon name="ok-bold" />
+                      </span>
+                    )}
                     {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
                     {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
                       <span class="share-work__cell-offline">已下架</span>

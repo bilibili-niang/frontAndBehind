@@ -293,12 +293,12 @@
   pointer-events: none;
 }
 
-// 选中式版本卡（0924）：卡可点选，选中态用主题色描边 + 轻底色，未选中 hover 给轻反馈
+// 选中式版本卡（0924）：卡可点选；未选中 hover 只给轻反馈，选中态与之拉开档次
 .share-work__cell {
   cursor: pointer;
   border-radius: var(--radius-sm);
   outline: 2px solid transparent;
-  outline-offset: 2px;
+  outline-offset: 3px;
   transition: outline-color 0.2s ease;
 
   &:hover {
@@ -310,10 +310,60 @@
   }
 }
 
+// 选中态三层信号（0926 增强，参考 IBM Carbon 多选 Tile / Google Photos 惯例：
+// 描边环 + 角标勾选双信号，不裸靠颜色）：主题色描边环 + wrap 外圈柔光 + 左上角勾选徽章 + 轻微放大。
+// 只做 transform/阴影，不给 wrap 加主题色底——卡片 hover 有 3D 倾斜，倾斜时本体会转离
+// wrap 平面露出色底，形成随鼠标角度变化的斜向色块（0924 用户实测反馈，已移除）
 .share-work__cell--selected {
   outline-color: var(--ice-color-primary);
-  // 注意：这里不能给 .card-wrap 加主题色底——卡片 hover 有 3D 倾斜，倾斜时本体会转离
-  // wrap 平面露出色底，形成随鼠标角度变化的斜向色块（0924 用户实测反馈，已移除）
+}
+
+.share-work__cell .card-wrap {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.share-work__cell--selected .card-wrap {
+  transform: scale(1.02);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--ice-color-primary) 24%, transparent),
+    0 10px 28px color-mix(in srgb, var(--ice-color-primary) 32%, transparent);
+}
+
+// 左上角勾选徽章：非颜色信号（WCAG 1.4.1），0.2~0.3s 轻回弹弹入
+.share-work__cell-check {
+  position: absolute;
+  top: var(--ice-spacing-sm);
+  left: var(--ice-spacing-sm);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--ice-color-primary);
+  border-radius: 50%;
+  color: #fff;
+  font-size: var(--text-sm, 0.875rem);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--ice-color-primary) 45%, transparent);
+  pointer-events: none;
+  animation: share-work-check-pop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+// 勾选徽章与下架徽章同占左上角：选中时下架徽章让位到徽章下方
+.share-work__cell--selected .share-work__cell-offline {
+  top: calc(var(--ice-spacing-sm) + 24px + var(--ice-spacing-xs));
+}
+
+@keyframes share-work-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 // 「点击选中查看」提示文案（弱化，随标题行走）
@@ -502,6 +552,22 @@
 
   .share-work__back {
     transition: none;
+  }
+
+  .share-work__cell {
+    transition: none;
+  }
+
+  .share-work__cell .card-wrap {
+    transition: none;
+  }
+
+  .share-work__cell--selected .card-wrap {
+    transform: none;
+  }
+
+  .share-work__cell-check {
+    animation: none;
   }
 }
 
