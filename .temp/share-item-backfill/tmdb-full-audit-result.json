@@ -1,0 +1,504 @@
+{
+ "ok": 4299,
+ "mismatch": 55,
+ "ghost": 0,
+ "transient": 27,
+ "mismatches": [
+  {
+   "id": "00cdb454fa0d4a94bd64a51ced4eae48",
+   "title": "我要复仇",
+   "externalId": "278635",
+   "type": "movie",
+   "year": 2025,
+   "matchStatus": "matched",
+   "tmdbTitle": "La moglie giapponese"
+  },
+  {
+   "id": "030a4fcbded943358b046873a628e1a1",
+   "title": "怦然心动",
+   "externalId": "206122",
+   "type": "movie",
+   "year": 2021,
+   "matchStatus": "matched",
+   "tmdbTitle": "Streghe verso nord"
+  },
+  {
+   "id": "05e478e2279d4e82b84ae09c5543baaa",
+   "title": "OVERLORD",
+   "externalId": "64196",
+   "type": "tv",
+   "year": 2015,
+   "matchStatus": "matched",
+   "tmdbTitle": "不死者之王"
+  },
+  {
+   "id": "0b9664335ee241e4acb1a72f81a8821f",
+   "title": "纸钞屋",
+   "externalId": "71446",
+   "type": "tv",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "纸房子"
+  },
+  {
+   "id": "1043f6dc3b004691a61a46cfbbdc393e",
+   "title": "假如我是真的",
+   "externalId": "90002",
+   "type": "movie",
+   "year": 2012,
+   "matchStatus": "matched",
+   "tmdbTitle": "Ratas De La Ciudad"
+  },
+  {
+   "id": "1da630db925c462f84111880bb003ac1",
+   "title": "那个不为人知的故事",
+   "externalId": "292044",
+   "type": "movie",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "Sticks & Stones"
+  },
+  {
+   "id": "1ffd6c07d4c5445eace229f2e2fe2129",
+   "title": "Blue Sky",
+   "externalId": "57834",
+   "type": "movie",
+   "year": 1994,
+   "matchStatus": "matched",
+   "tmdbTitle": "蓝色天空"
+  },
+  {
+   "id": "2608677d6a1347538269914d4670e93a",
+   "title": "妹子杀手",
+   "externalId": "1279752",
+   "type": "movie",
+   "year": 2024,
+   "matchStatus": "matched",
+   "tmdbTitle": "辣妹刺客3"
+  },
+  {
+   "id": "35bfedda3b65416f885aaaf1ff300464",
+   "title": "纸钞屋",
+   "externalId": "71446",
+   "type": "tv",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "纸房子"
+  },
+  {
+   "id": "3776702f71b54f0ca33805dbd98c8b56",
+   "title": "OVERLORD 第 1 季",
+   "externalId": "64196",
+   "type": "tv",
+   "year": 2015,
+   "matchStatus": "matched",
+   "tmdbTitle": "不死者之王"
+  },
+  {
+   "id": "3baacddb54954cb7865fd8ddc5e18207",
+   "title": "纸钞屋",
+   "externalId": "71446",
+   "type": "tv",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "纸房子"
+  },
+  {
+   "id": "3be1a923702e4138b0cc3cda8c9cbffa",
+   "title": "纸钞屋",
+   "externalId": "71446",
+   "type": "tv",
+   "year": 2017,
+   "matchStatus": "matched",
+   "tmdbTitle": "纸房子"
+  },
+  {
+   "id": "43386d3869664c1ba1a270d760444998",
+   "title": "她的名字叫丽莎",
+   "externalId": "1274542",
+   "type": "movie",
+   "year": 2014,
+   "matchStatus": "matched",
+   "tmdbTitle": "Т"
+  },
+  {
+   "id": "44ff97aba7c44e389727377665aabf93",
+   "title": "峡谷",
+   "externalId": "11577",
+   "type": "movie",
+   "year": 1965,
+   "matchStatus": "matched",
+   "tmdbTitle": "比利小子"
+  },
+  {
+   "id": "48c5a412b191459b835cbd35ee2bffa9",
+   "title": "OVERLORD 第 2 季",
+   "externalId": "64196",
+   "type": "tv",
+   "year": 2018,
+   "matchStatus": "matched",
+   "tmdbTitle": "不死者之王"
+  },
+  {
+   "id": "51eb36c58ded4c1a95cce10f0745b2ec",
+   "title": "黄海",
+   "externalId": "259882",
+   "type": "movie",
+   "year": 2024,
+   "matchStatus": "matched",
+   "tmdbTitle": "When the Mountains Tremble"
+  },
+  {
+   "id": "55cdcfee856e47cda807ee88913a8f9d",
+   "title": "蝙蝠侠",
+   "externalId": "2287",
+   "type": "movie",
+   "year": 1966,
+   "matchStatus": "matched",
+   "tmdbTitle": "街头舞魂"
+  },
+  {
+   "id": "66c65be3df2441179e4b8b69635230e4",
+   "title": "少妇的诱惑",
+   "externalId": "1085337",
+   "type": "movie",
+   "year": 2006,
+   "matchStatus": "matched",
+   "tmdbTitle": "S"
+  },
+  {
+   "id": "67a079c1b1fc47af8eb9d75f0f1dfa5e",
+   "title": "种鬼",
+   "externalId": "61374",
+   "type": "movie",
+   "year": 2014,
+   "matchStatus": "matched",
+   "tmdbTitle": "八次为限"
+  },
+  {
+   "id": "688acafb28824f5c80598106306e55ec",
+   "title": "宝岛",
+   "externalId": "271309",
+   "type": "movie",
+   "year": 2025,
+   "matchStatus": "matched",
+   "tmdbTitle": "Cingöz Recai"
+  },
+  {
+   "id": "6cd5490fd46146aba177d80aa8228fe4",
+   "title": "拨云见日",
+   "externalId": "10650",
+   "type": "tv",
+   "year": 1983,
+   "matchStatus": "matched",
+   "tmdbTitle": "Nummer 28"
+  },
+  {
+   "id": "6d1f2ce6552747debf959767876acd87",
+   "title": "我爱窥春色",
+   "externalId": "109549",
+   "type": "movie",
+   "year": 1933,
+   "matchStatus": "matched",
+   "tmdbTitle": "我爱伊人"
+  },
+  {
+   "id": "6f64091d86bb4336b2b2754ed357ad4b",
+   "title": "悬崖上的野餐",
+   "externalId": "78881",
+   "type": "movie",
+   "year": 2018,
+   "matchStatus": "matched",
+   "tmdbTitle": "ஈட்டி"
+  },
+  {
+   "id": "71c7aa337df84dc4bf12d05f8c1b5ebb",
+   "title": "超人",
+   "externalId": "155256",
+   "type": "movie",
+   "year": 2010,
+   "matchStatus": "matched",
+   "tmdbTitle": "La dame de Monsoreau"
+  },
+  {
+   "id": "71f4f11c6aa246779672b6f16e4a5839",
+   "title": "The Project",
+   "externalId": "44857",
+   "type": "movie",
+   "year": 2012,
+   "matchStatus": "matched",
+   "tmdbTitle": "莫莉的世界"
+  },
+  {
+   "id": "82c28b67c68340c695314f66156c3eb7",
+   "title": "轻解罗裳",
+   "externalId": "186810",
+   "type": "movie",
+   "year": 2010,
+   "matchStatus": "matched",
+   "tmdbTitle": "轻音少女 横滨演唱会 ~Let's Go!~"
+  },
+  {
+   "id": "88532e53eb944181bf4255ac7bbdfdd5",
+   "title": "过来爱我",
+   "externalId": "335305",
+   "type": "movie",
+   "year": 2009,
+   "matchStatus": "matched",
+   "tmdbTitle": "成都我爱你"
+  },
+  {
+   "id": "8d7cecbc59c44ec68e5fbab9023cb3d2",
+   "title": "OVERLORD 第 4 季",
+   "externalId": "64196",
+   "type": "tv",
+   "year": 2022,
+   "matchStatus": "matched",
+   "tmdbTitle": "不死者之王"
+  },
+  {
+   "id": "8f0509155bf74a7281c9566648640ef9",
+   "title": "Shadow",
+   "externalId": "85720",
+   "type": "movie",
+   "year": 2021,
+   "matchStatus": "matched",
+   "tmdbTitle": "Tupac Assassination II: Reckoning"
+  },
+  {
+   "id": "942fa930eec543668bec064285ee339f",
+   "title": "纸钞屋：柏林",
+   "externalId": "146176",
+   "type": "tv",
+   "year": 2023,
+   "matchStatus": "matched",
+   "tmdbTitle": "柏林：巴黎皇家珠宝"
+  },
+  {
+   "id": "9810091a312b4e0798eae6ad78fa9175",
+   "title": "咸湿的爱",
+   "externalId": "263762",
+   "type": "movie",
+   "year": 2013,
+   "matchStatus": "matched",
+   "tmdbTitle": "X"
+  },
+  {
+   "id": "9c5de24a6bfb4ccea98319da48e560d8",
+   "title": "美错",
+   "externalId": "18520",
+   "type": "movie",
+   "year": 2009,
+   "matchStatus": "matched",
+   "tmdbTitle": "Al Franken: God Spoke"
+  },
+  {
+   "id": "a073f2ce0e2145e3b10c7fa7ea1230f3",
+   "title": "地狱",
+   "externalId": "117465",
+   "type": "movie",
+   "year": 2023,
+   "matchStatus": "matched",
+   "tmdbTitle": "美丽的魂魄"
+  },
+  {
+   "id": "abd11bdebc7a469baf241e96952d592a",
+   "title": "天堂的欲望",
+   "externalId": "654971",
+   "type": "movie",
+   "year": 2019,
+   "matchStatus": "matched",
+   "tmdbTitle": "T"
+  },
+  {
+   "id": "abfcca8a5f6e4a2f9bb80d4992cd4a17",
+   "title": "超人2",
+   "externalId": "80795",
+   "type": "movie",
+   "year": 2019,
+   "matchStatus": "matched",
+   "tmdbTitle": "窥情公寓"
+  },
+  {
+   "id": "afaf77a609f84c29948d7cfd89a045fc",
+   "title": "安妮·斯普林的深处",
+   "externalId": "1575880",
+   "type": "movie",
+   "year": 2002,
+   "matchStatus": "matched",
+   "tmdbTitle": "百花深处"
+  },
+  {
+   "id": "b6edc359b75c4cfb9fbd1735befed89a",
+   "title": "樱",
+   "externalId": "57775",
+   "type": "movie",
+   "year": 1990,
+   "matchStatus": "matched",
+   "tmdbTitle": "Хоттабыч"
+  },
+  {
+   "id": "bbd7d12ca9ef414cb07b027868c5657c",
+   "title": "Journey",
+   "externalId": "254853",
+   "type": "movie",
+   "year": 2025,
+   "matchStatus": "matched",
+   "tmdbTitle": "The Toughest Job: William Winter's Mississippi"
+  },
+  {
+   "id": "bcd624fa5be941e49cddf75defd9ffc0",
+   "title": "纸钞屋",
+   "externalId": "71446",
+   "type": "tv",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "纸房子"
+  },
+  {
+   "id": "c23c705f3978411b8022fd3c46e1405c",
+   "title": "孩子们的秘密",
+   "externalId": "826594",
+   "type": "movie",
+   "year": 1981,
+   "matchStatus": "matched",
+   "tmdbTitle": "H 93"
+  },
+  {
+   "id": "c334f73dcb9c4ead9d669176bee17736",
+   "title": "毒液：屠杀开始",
+   "externalId": "580489",
+   "type": "movie",
+   "year": 2021,
+   "matchStatus": "matched",
+   "tmdbTitle": "毒液2"
+  },
+  {
+   "id": "cbb39401a0c645629301121e4f8184fe",
+   "title": "水晶人",
+   "externalId": "80127",
+   "type": "movie",
+   "year": 2016,
+   "matchStatus": "matched",
+   "tmdbTitle": "Phish Summer 2011 Compilation"
+  },
+  {
+   "id": "cc1ed0b306444b5f83b54c7b72a8131e",
+   "title": "幻想",
+   "externalId": "113808",
+   "type": "movie",
+   "year": 2021,
+   "matchStatus": "matched",
+   "tmdbTitle": "White Fishnet Nylons"
+  },
+  {
+   "id": "cfb565f12ec54766854df4896b0509a3",
+   "title": "霸王花",
+   "externalId": "233842",
+   "type": "movie",
+   "year": 1994,
+   "matchStatus": "matched",
+   "tmdbTitle": "笔仙2"
+  },
+  {
+   "id": "d2974ac819d44e18a69a2cd9d6d5cf03",
+   "title": "家业",
+   "externalId": "310307",
+   "type": "tv",
+   "year": 2016,
+   "matchStatus": "matched",
+   "tmdbTitle": "Corre Atrás: O Desafio De Viver Do Surfe"
+  },
+  {
+   "id": "de38b2469c5e43178989e3478d1f6953",
+   "title": "纸钞屋：柏林",
+   "externalId": "146176",
+   "type": "tv",
+   "year": 2023,
+   "matchStatus": "matched",
+   "tmdbTitle": "柏林：巴黎皇家珠宝"
+  },
+  {
+   "id": "ea62bc9008134549a6a1fe816b8afe97",
+   "title": "疯狂动物城+",
+   "externalId": "269149",
+   "type": "tv",
+   "year": 2016,
+   "matchStatus": "matched",
+   "tmdbTitle": "Drinking with Joe and Maya"
+  },
+  {
+   "id": "ef51a828dd0f4ec888944a30e5eb826c",
+   "title": "迈克尔·杰克逊：裁决",
+   "externalId": "323111",
+   "type": "movie",
+   "year": 2026,
+   "matchStatus": "matched",
+   "tmdbTitle": "Semper Fi"
+  },
+  {
+   "id": "f6bb214472684487bafaed4b1fe1ee55",
+   "title": "中华一番！",
+   "externalId": "25080",
+   "type": "tv",
+   "year": 1997,
+   "matchStatus": "matched",
+   "tmdbTitle": "中华小当家"
+  },
+  {
+   "id": "f71abe96eeb741a986c8e600e961c82d",
+   "title": "大佬",
+   "externalId": "38922",
+   "type": "movie",
+   "year": 2011,
+   "matchStatus": "matched",
+   "tmdbTitle": "胖子的故事"
+  },
+  {
+   "id": "f918d65842de467eb7be1928261d756a",
+   "title": "OVERLORD 第 3 季",
+   "externalId": "64196",
+   "type": "tv",
+   "year": 2018,
+   "matchStatus": "matched",
+   "tmdbTitle": "不死者之王"
+  },
+  {
+   "id": "fb8ecb4415464f459e4984eb7656aec1",
+   "title": "小镇",
+   "externalId": "40075",
+   "type": "movie",
+   "year": 2012,
+   "matchStatus": "matched",
+   "tmdbTitle": "无敌战神"
+  },
+  {
+   "id": "fb90fe70ee7245bfbcdbc1a603bd4ce4",
+   "title": "纵情女孩",
+   "externalId": "1501827",
+   "type": "movie",
+   "year": null,
+   "matchStatus": "matched",
+   "tmdbTitle": "i"
+  },
+  {
+   "id": "fdd001e79337457f93fe2accd9073587",
+   "title": "夏令营的女孩们",
+   "externalId": "1423648",
+   "type": "movie",
+   "year": 1988,
+   "matchStatus": "matched",
+   "tmdbTitle": "X"
+  },
+  {
+   "id": "fee6c3afbeaa4115abc581f2a47d26f6",
+   "title": "激起的琥珀",
+   "externalId": "536317",
+   "type": "movie",
+   "year": 2018,
+   "matchStatus": "matched",
+   "tmdbTitle": "J"
+  }
+ ],
+ "ghosts": []
+}
