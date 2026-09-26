@@ -65,3 +65,4 @@ resolve-or-create；已存在时做**元数据合并**：可空字段 null 才�
 | 2026-09-25 | **旧 LLM 识别数据迁移** | migrate-legacy-films.mts：share_film×map（旧三级模型持久化的 LLM 识别结果，works JSON 落库前被剥离）→ share_item 重放。dev 3250 资源/条目 4403/首页 2548 部；**生产 3470 资源/条目 4583/首页 2696 部**。tmdbId<=0 的 1789(dev)/1861(prod) 条旧未命中边跳过不造噪音。幂等：groupKey findOrCreate，重放安全 |
 | 2026-09-25 | **batch-011 收官：D6 覆盖率 100%** | 有树资源 2404 条全部有条目（仅剩 2 条 apk 空壳，export-trees 空壳过滤落实后待识别 0）。batch-011：3 资源 12 item（7 部短剧合集/异国日记漫画/猩球崛起新世界+老三部曲），5 matched/7 notFound（短剧无 TMDB 属预期）。export-trees 补两处：①已完成资源从边表取（规范化后 share_item 无 shareId 列）②空壳过滤（非媒体扩展跳过，落实台账建议②）|
 | 2026-09-25 | **磁力链接全量检测** | magnet-check-loop.sh：生产 1587 条 MAGNET 链接定向批量 link-check（ids 定向 + limit=50/轮，32 轮约 35 分钟）。终态：**1524 格式有效 / 63 格式非法 / 0 待检测**。坑：①link-check 默认 limit=20 必须显式传 50 ②LEFT 查询偶发空响应应重试而非退出。dev 库未跑（同款脚本改 API 地址即可）|
+| 2026-09-25 | 生产建树推进启动 | cron treeRefresh 首轮 + 手动触发，导入资源已建树 2030 条（TIANYI 500/批推进中）。工作树推进速率：约 500-700 条/小时。待全量 ~2.3 万条完成后，条目管理页可复核错配 |
