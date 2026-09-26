@@ -293,7 +293,8 @@
   pointer-events: none;
 }
 
-// 选中式版本卡（0924）：卡可点选；未选中 hover 只给轻反馈，选中态与之拉开档次
+// 选中式版本卡（0924）：卡可点选。hover 不给静态描边——卡片倾斜+白色光晕已是 hover 反馈，
+// 静态框在倾斜时不跟转会与选中环叠出双框（0926 用户反馈），focus-visible 仅键盘导航可见
 .share-work__cell {
   cursor: pointer;
   border-radius: var(--radius-sm);
@@ -301,23 +302,16 @@
   outline-offset: 3px;
   transition: outline-color 0.2s ease;
 
-  &:hover {
-    outline-color: color-mix(in srgb, var(--ice-color-primary) 35%, transparent);
-  }
-
   &:focus-visible {
     outline-color: var(--ice-color-primary);
   }
 }
 
 // 选中态（0926）：主题色外框+柔光画在 .card 盒阴影上——组件 hover 会让卡片 3D 倾斜，
-// 外框必须跟随旋转（用户反馈：静态描边环不跟转），box-shadow 属于元素渲染随 transform 一起转。
-// 选中后抑制 cell 的静态/hover 描边，避免旋转环外再叠一圈不动的矩形框。
+// 外框必须跟随旋转（用户反馈：静态描边环不跟转），box-shadow 属于元素渲染随 transform 一起转；
+// cell 层 hover 静态描边已整体移除（见 .share-work__cell 注释），选中环是唯一的框。
 // 依旧只做 transform/阴影，不给 wrap 加主题色底——倾斜时本体会转离 wrap 平面露出色底
 // （0924 用户实测反馈，已移除）
-.share-work__cell--selected {
-  outline-color: transparent;
-}
 
 .share-work__cell .card-wrap {
   transition: transform 0.2s ease;
