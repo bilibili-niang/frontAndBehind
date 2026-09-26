@@ -20,6 +20,8 @@ export interface ReviewInput {
   treeText: string
   /** 分类枚举 [{slug, name}] */
   categories: Array<{ slug: string; name: string }>
+  /** 文件树内容形态预判（0926 误配治理：game/video 时约束 works 的 kind 取值） */
+  treeKind?: 'game' | 'video' | 'unknown'
 }
 
 const OUTPUT_SCHEMA = `{
@@ -86,6 +88,7 @@ ${enumText}
 - confidence：0~1（命名明确的 0.9+，猜测的 0.6 左右）
 - evidence.paths：该单元的文件树相对路径（数组）
 拿不准的单元不要列（宁缺勿假）；works 为空数组表示未识别到明确媒体单元。
+内容形态硬约束：数据段标注「内容形态预判」为「游戏」时，works 各项 kind 只能是 game（跨媒介 IP 与同名影视无关，识别不出具体游戏名也输出 kind=game），禁止 movie/tv；标注为「影视」时禁止 game。预判由文件树安装器/修改器/升级档等特征得出，优先级高于单元命名的字面联想。
 
 ## 输出格式
 只输出一个 JSON 对象，不要 markdown 代码围栏，不要任何解释文字：
@@ -96,6 +99,7 @@ export function buildUserPrompt(input: ReviewInput): string {
   const metaLine = input.tmdbMeta
     ? `tmdbMeta：《${input.tmdbMeta.title}》（原文名 ${input.tmdbMeta.originalTitle || '无'}，${input.tmdbMeta.mediaType}${input.tmdbMeta.year ? '，' + input.tmdbMeta.year : ''}）`
     : 'tmdbMeta：无（match 请输出 not_applicable）'
+  const kindLabel = input.treeKind === 'game' ? '游戏（安装器/修改器/升级档等特征，works 一律 kind=game）' : input.treeKind === 'video' ? '影视（大体积视频/季集命名，禁止 kind=game）' : '未知'
   return `【站点分类枚举（category 只能从中选）】
 ${input.categories.map((c) => `- ${c.slug}：${c.name}`).join('\n')}
 
@@ -103,6 +107,7 @@ ${input.categories.map((c) => `- ${c.slug}：${c.name}`).join('\n')}
 分享标题：${input.title || '(空)'}
 网盘平台：${input.platform || '(未知)'}
 ${metaLine}
+内容形态预判（系统按文件树特征判定，约束 works 的 kind）：${kindLabel}
 文件树采样（目录全量 + 文件限量，可能被截断）：
 ${input.treeText}
 【数据结束】

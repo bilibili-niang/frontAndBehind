@@ -26,6 +26,7 @@ import db from '@/config/db'
 import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
 import { enrichWorks } from './enrich'
+import { detectTreeContentKind } from './treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
 import { codeReviewService } from '../CodeReview'
@@ -341,6 +342,8 @@ class AiReviewService {
             } else {
               // 小树复检（<10M 先重探测）：code 引擎只复用重探测产物、不做 AI 判定删除（保守交人工）
               const tiny = engine === 'code' ? { tree, deleted: false } : await this.recheckTinyTree(share, apply)
+              // 内容形态预判（0926 误配治理）：游戏树/影视树约束 works 的 kind 路由与识别 prompt
+              const treeKind = detectTreeContentKind(tiny.tree)
               if (tiny.deleted) {
                 itemStatus = 'deleted_invalid'
               } else if (engine === 'code') {
@@ -368,7 +371,8 @@ class AiReviewService {
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
-                await enrichWorks(result)
+                result.treeKind = treeKind
+                await enrichWorks(result, treeKind)
                 // item 化双写（.docs/09-22 步骤4）：识别产物落 share_item（读路径切换后旧 map 边停写）
                 void shareItemService
                   .syncShareItems(share.id, (share.tmdbMeta ?? null) as any, ((result as any).works ?? []) as any)
@@ -408,7 +412,8 @@ class AiReviewService {
                       }
                     : null,
                   treeText: sampleTree(tiny.tree),
-                  categories
+                  categories,
+                  treeKind
                 })
 
                 let { text: raw } = await chat({ system: systemPrompt, user: userPrompt })
@@ -427,7 +432,8 @@ class AiReviewService {
                 // enrichWorks → syncShareItems 写 share_item（item 化后不再挂 map 边）。
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
-                await enrichWorks(result)
+                result.treeKind = treeKind
+                await enrichWorks(result, treeKind)
                 const worksCount = Array.isArray(result.works) ? result.works.length : 0
                 // item 化双写（.docs/09-22 步骤4）
                 await shareItemService.syncShareItems(
