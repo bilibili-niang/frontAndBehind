@@ -114,12 +114,15 @@ export default class MetaMatchService {
     return meta
   }
 
-  /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true；custom 来源走 customBind） */
+  /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true；custom 来源走 customBind）。
+   *  options.purgeForeignWorks（0926）：绑定后清空该资源指向其它条目的全部归属边——
+   *  管理员判定历史识别为误配时使用；合集资源要保留多作品挂接则不传 */
   async manualBind(
     shareId: string,
     externalId: number,
     mediaType: 'movie' | 'tv' | 'game' | 'book',
-    source: SearchableMetaSource = 'tmdb'
+    source: SearchableMetaSource = 'tmdb',
+    options?: { purgeForeignWorks?: boolean }
   ): Promise<TmdbMetaColumn> {
     // 1. 查询来源平台详情（输出已带 source 标记）
     const meta = await getMetaProvider(source).fetchDetail(externalId, mediaType)
@@ -144,7 +147,10 @@ export default class MetaMatchService {
     )
     // item 化（0924 自测补漏）：手动绑定同样必须写 share_item 主绑定行——
     // 首页只展示 item，漏写则手动绑定的资源在首页不可见
-    await shareItemService.syncShareItems(shareId, meta, [])
+    const primaryItemId = await shareItemService.syncShareItems(shareId, meta, [])
+    if (options?.purgeForeignWorks && primaryItemId) {
+      await shareItemService.purgeForeignWorkEdges(shareId, primaryItemId)
+    }
     return meta
   }
 
@@ -153,7 +159,7 @@ export default class MetaMatchService {
    * tmdbId 用绑定时的时间戳伪 ID——正数保证 workVersions 的 id>0 校验合法，
    * 唯一性保证各资源在作品聚合中独立成组（不会因固定值被错误归并为同一部作品）。
    */
-  async customBind(shareId: string, input: CustomMetaInput): Promise<TmdbMetaColumn> {
+  async customBind(shareId: string, input: CustomMetaInput, options?: { purgeForeignWorks?: boolean }): Promise<TmdbMetaColumn> {
     const title = input.title.trim()
     if (!title) throw new BusinessError('请提供资源标题', 400)
     if (input.posterPath && !/^https?:\/\//i.test(input.posterPath.trim())) {
@@ -200,9 +206,12 @@ export default class MetaMatchService {
       `[MetaMatchService] 自定义匹配 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) type=${meta.mediaType}`
     )
     // item 化（0924 自测补漏）：同 manualBind，自定义绑定必须写 share_item
-    await shareItemService.syncShareItems(shareId, meta, [])
+    const primaryItemId = await shareItemService.syncShareItems(shareId, meta, [])
     // 重绑=替换语义：resolveItem 的合并只补 null 不改已有标题，这里以人工断言覆盖
     await shareItemService.overwriteCustomPrimary(shareId, meta)
+    if (options?.purgeForeignWorks && primaryItemId) {
+      await shareItemService.purgeForeignWorkEdges(shareId, primaryItemId)
+    }
     return meta
   }
 }

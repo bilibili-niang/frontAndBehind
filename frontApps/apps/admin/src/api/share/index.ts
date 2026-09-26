@@ -508,6 +508,8 @@ export const adminTmdbManualBind = (data: {
   source: TmdbMetaSource;
   externalId: number;
   mediaType: "movie" | "tv" | "game";
+  /** 绑定后移除该资源与其它作品的识别关联（判定为误配时勾选，合集资源不传） */
+  purgeForeignWorks?: boolean;
 }): ResponseBody<TmdbMeta> =>
   reqResolve(
     request.post("/api/admin/share/meta-manual-bind", data)
@@ -529,7 +531,7 @@ export interface TmdbCustomBindInput {
 
 /** 自定义匹配影视信息（手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过） */
 export const adminTmdbCustomBind = (
-  data: TmdbCustomBindInput & { shareId: string }
+  data: TmdbCustomBindInput & { shareId: string; purgeForeignWorks?: boolean }
 ): ResponseBody<TmdbMeta> =>
   reqResolve(
     request.post("/api/admin/share/meta-custom-bind", data)

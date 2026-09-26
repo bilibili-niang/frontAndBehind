@@ -13,7 +13,7 @@
 
 import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, ref, computed } from 'vue'
-import { Badge, Button, Input, InputNumber, message, Segmented, Tag } from '@pkg/ui'
+import { Badge, Button, Input, InputNumber, message, Segmented, Switch, Tag } from '@pkg/ui'
 import {
   adminTmdbSearchAll,
   adminTmdbCustomBind,
@@ -56,6 +56,8 @@ export default defineComponent({
     const activeSource = ref<SearchableMetaSource>('tmdb')
     const selectedResult = ref<TmdbSearchItem | null>(null)
     const binding = ref(false)
+    // 0926 误配治理：绑定后连带移除其它作品的识别关联（跨媒介误配场景；合集资源关闭）
+    const purgeForeignWorks = ref(true)
 
     const hasResultOf = (source: SearchableMetaSource) =>
       !!allResult.value?.sources[source]?.results.length
@@ -107,7 +109,8 @@ export default defineComponent({
           shareId: props.share.id,
           source: selectedResult.value.source,
           externalId: selectedResult.value.externalId,
-          mediaType: selectedResult.value.mediaType
+          mediaType: selectedResult.value.mediaType,
+          purgeForeignWorks: purgeForeignWorks.value
         })
         if (res?.isSuccess()) {
           message.success('绑定成功')
@@ -173,7 +176,8 @@ export default defineComponent({
           genres: customForm.value.genres
             .split(/[,，、]/)
             .map(s => s.trim())
-            .filter(Boolean)
+            .filter(Boolean),
+          purgeForeignWorks: purgeForeignWorks.value
         })
         if (res?.isSuccess()) {
           message.success('自定义匹配成功')
@@ -383,6 +387,18 @@ export default defineComponent({
             </div>
           </div>
         )}
+
+        {/* 绑定后清理误配关联（0926）：默认开启，合集资源关闭以保留多作品挂接 */}
+        <div class="tmdb-manual-match-modal__purge">
+          <div class="tmdb-manual-match-modal__purge-text">
+            <span class="tmdb-manual-match-modal__purge-label">移除其它作品的识别关联</span>
+            <span class="tmdb-manual-match-modal__purge-hint">判定为误配时开启；合集资源请关闭以保留多作品挂接</span>
+          </div>
+          <Switch
+            checked={purgeForeignWorks.value}
+            onChange={(v: any) => (purgeForeignWorks.value = v === true)}
+          />
+        </div>
 
         {/* 底部按钮 */}
         <div class="tmdb-manual-match-modal__footer">

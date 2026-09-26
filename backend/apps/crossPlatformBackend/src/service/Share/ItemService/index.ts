@@ -240,8 +240,8 @@ export default class ShareItemService {
    * custom 来源的伪 ID（时间戳）原样入 externalId——item 表外键本就是字符串，无 hack 语义。
    * 主绑定边 evidence=null（主条目来自资源级 tmdbMeta，无文件树证据）
    */
-  async upsertPrimaryItem(shareId: string, meta: TmdbMetaColumn | null): Promise<void> {
-    if (!meta || !meta.title) return
+  async upsertPrimaryItem(shareId: string, meta: TmdbMetaColumn | null): Promise<string | null> {
+    if (!meta || !meta.title) return null
     const externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''
     const source = toExternalSource(meta.source)
     const itemId = await this.resolveItem({
@@ -284,6 +284,7 @@ export default class ShareItemService {
       )
     }
     await this.upsertEdge(shareId, itemId, null, null)
+    return itemId
   }
 
   /** 富化后的 works → 条目 + 出现边（批量；每条 work 一条边，evidence=该 work 的树路径） */
@@ -328,16 +329,49 @@ export default class ShareItemService {
 
   /**
    * 管道统一入口：主绑定 + works 一次同步（爬取 hook / 批量审查双引擎 / runner / 手动重绑共用）。
+   * 返回主绑定条目 id（meta 为空/无标题时 null），供手动绑定 purge 场景定位保留边；
    * fire-and-forget：失败仅告警不抛出（与 attachShareFilms 调用约定一致）
    */
-  async syncShareItems(shareId: string, meta: TmdbMetaColumn | null, works: WorkItem[]): Promise<void> {
+  async syncShareItems(shareId: string, meta: TmdbMetaColumn | null, works: WorkItem[]): Promise<string | null> {
     try {
-      await this.upsertPrimaryItem(shareId, meta)
+      const primaryItemId = await this.upsertPrimaryItem(shareId, meta)
       await this.upsertItemsFromWorks(shareId, works)
       logInfo(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0}`)
+      return primaryItemId
     } catch (e) {
       logWarn(`${this.logTag} syncShareItems 失败 shareId=${shareId}`, { error: (e as Error).message })
+      return null
     }
+  }
+
+  /**
+   * 清空资源指向「保留条目以外」的全部归属边（0926 手动匹配 purge 选项）：
+   * 管理员断言资源身份为新作品时，连带摘掉历史误识别的证据边，孤儿条目连带清理
+   * （与 cleanupPrimaryMirrorEdges/removeEdge 同语义）。合集资源要保留多作品挂接时不要调用。
+   */
+  async purgeForeignWorkEdges(shareId: string, keepItemId: string): Promise<{ removedEdges: number; removedItems: number }> {
+    const foreign = await ShareItemMap.findAll({
+      where: { shareId, itemId: { [Op.ne]: keepItemId } },
+      attributes: ['id', 'itemId'],
+      raw: true
+    })
+    if (!foreign.length) return { removedEdges: 0, removedItems: 0 }
+    await ShareItemMap.destroy({
+      where: { id: { [Op.in]: foreign.map((f: any) => String(f.id)) } }
+    })
+    const foreignItemIds = [...new Set(foreign.map((f: any) => String(f.itemId)))]
+    let removedItems = 0
+    for (const itemId of foreignItemIds) {
+      const rest = await ShareItemMap.count({ where: { itemId } })
+      if (rest === 0) {
+        await ShareItem.destroy({ where: { id: itemId } })
+        removedItems++
+      }
+    }
+    logInfo(
+      `${this.logTag} 手动绑定 purge 外来作品边 shareId=${shareId.slice(0, 8)} 摘边=${foreign.length} 孤儿条目=${removedItems}`
+    )
+    return { removedEdges: foreign.length, removedItems }
   }
 
   /**

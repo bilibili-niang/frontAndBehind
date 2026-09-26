@@ -650,12 +650,13 @@ class ShareController {
     shareId: z.string().nonempty(),
     source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks']).optional(),
     externalId: z.number().int().positive(),
-    mediaType: z.enum(['movie', 'tv', 'game', 'book'])
+    mediaType: z.enum(['movie', 'tv', 'game', 'book']),
+    purgeForeignWorks: z.boolean().optional()
   }))
   async adminTmdbManualBind(ctx: Context) {
     try {
-      const { shareId, source, externalId, mediaType } = ctx.parsed?.body as any
-      const meta = await metaMatchService.manualBind(shareId, externalId, mediaType, source)
+      const { shareId, source, externalId, mediaType, purgeForeignWorks } = ctx.parsed?.body as any
+      const meta = await metaMatchService.manualBind(shareId, externalId, mediaType, source, { purgeForeignWorks })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '手动绑定失败', data: null })
@@ -679,12 +680,13 @@ class ShareController {
     posterPath: z.string().optional().nullable(),
     overview: z.string().optional().nullable(),
     voteAverage: z.number().min(0).max(10).optional().nullable(),
-    genres: z.array(z.string()).max(10).optional()
+    genres: z.array(z.string()).max(10).optional(),
+    purgeForeignWorks: z.boolean().optional()
   }))
   async adminTmdbCustomBind(ctx: Context) {
     try {
-      const { shareId, ...input } = ctx.parsed?.body as any
-      const meta = await metaMatchService.customBind(shareId, input)
+      const { shareId, purgeForeignWorks, ...input } = ctx.parsed?.body as any
+      const meta = await metaMatchService.customBind(shareId, input, { purgeForeignWorks })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '自定义匹配成功', data: meta })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '自定义匹配失败', data: null })
