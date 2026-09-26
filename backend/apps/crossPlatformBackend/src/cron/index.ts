@@ -60,6 +60,15 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
+    type: 'treeRefresh',
+    name: '文件树补全（每2小时）',
+    description: '为从未建树的活链分批建树（noTree，每批≤500），item 化卡片解锁前置',
+    scheduleType: 'interval',
+    intervalValue: 120,
+    intervalUnit: 'minute',
+    enabled: false
+  },
+  {
     name: '执行日志清理（内置）',
     type: 'dataClean',
     description: '清理过期的定时任务执行日志',
