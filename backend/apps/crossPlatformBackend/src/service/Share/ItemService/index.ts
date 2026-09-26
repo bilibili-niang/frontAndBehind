@@ -92,6 +92,10 @@ const ITEM_ATTRIBUTES = [
 function toExternalSource(source: string | null | undefined): ItemExternalSource {
   const s = String(source ?? '')
   if (['tmdb', 'rawg', 'googlebooks', 'anilist', 'bangumi', 'custom'].includes(s)) return s as ItemExternalSource
+  // game → rawg（0926）：meta.provider 的 RAWG 游戏来源标记为 'game'，而 item externalSource
+  // 枚举与 works 识别链路都用 'rawg'——不归一会导致手动绑定的主绑定边落到 t: 标题键分叉条目，
+  // 与识别产物 e:rawg:* 条目分裂（同一资源两条目、重绑看似不生效）
+  if (s === 'game') return 'rawg'
   return 'none'
 }
 
@@ -257,6 +261,28 @@ export default class ShareItemService {
       genres: Array.isArray(meta.genres) ? meta.genres : null,
       extraMeta: (meta as any).collectionName ? { collectionName: (meta as any).collectionName } : null
     })
+    // 重绑替换语义（0926）：主绑定边是 tmdbMeta 的镜像。重绑指向不同条目时必须摘掉指向
+    // 旧条目的镜像边，否则资源同时挂在两个作品组——旧组卡片不消失，手动重绑「看起来没生效」
+    // （0926 用户实测）。带 works 证据（evidence 非空）的边是内容事实，不受重绑影响；
+    // 旧条目因此变孤儿（再无任何边）时连带硬删（与 cleanupPrimaryMirrorEdges 同语义）
+    const staleMirrors = await ShareItemMap.findAll({
+      where: { shareId, evidence: null, itemId: { [Op.ne]: itemId } },
+      attributes: ['id', 'itemId'],
+      raw: true
+    })
+    if (staleMirrors.length) {
+      await ShareItemMap.destroy({
+        where: { id: { [Op.in]: staleMirrors.map((m: any) => String(m.id)) } }
+      })
+      const staleItemIds = [...new Set(staleMirrors.map((m: any) => String(m.itemId)))]
+      for (const oldItemId of staleItemIds) {
+        const rest = await ShareItemMap.count({ where: { itemId: oldItemId } })
+        if (rest === 0) await ShareItem.destroy({ where: { id: oldItemId } })
+      }
+      logInfo(
+        `${this.logTag} 重绑摘除旧主绑定边 shareId=${shareId.slice(0, 8)} 摘边=${staleMirrors.length} 旧条目=${staleItemIds.join(',')}`
+      )
+    }
     await this.upsertEdge(shareId, itemId, null, null)
   }
 
