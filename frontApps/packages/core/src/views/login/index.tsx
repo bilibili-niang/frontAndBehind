@@ -25,7 +25,6 @@ export default defineComponent({
 
     const userStore = useUserStore()
 
-    const isDevEnv = import.meta.env.DEV
     const scope = computed(() => {
       const fromStore = appStore.scope
       if (fromStore) return fromStore
@@ -38,8 +37,9 @@ export default defineComponent({
     const onLoginSuccess = () => {
       if (loginSuccessHandled) return
       loginSuccessHandled = true
-      if (isDevEnv) {
-      }
+      // 通知宿主应用同步本地认证态（core 不反向依赖宿主 store，走全局事件解耦；
+      // 否则整页登录后宿主 authStore/permissionStore 为空：菜单 role 项全消失、role 路由被误判未登录）
+      window.dispatchEvent(new CustomEvent('pkg:auth:login-success'))
       router.replace('/')
     }
     const state = reactive({
@@ -89,9 +89,6 @@ export default defineComponent({
       // 没有输入账号和手机号,则判断是不是测试环境,因为目前测试环境没有接口的
       if (!state.account && !state.mobile) {
         const ok = isDev(() => {
-          if (isDevEnv) {
-          }
-
           // 直接写入用户信息，触发登录后的流程（仅测试/开发环境）
           userStore.userInfo = {
             account: 'tester',
@@ -248,8 +245,6 @@ export default defineComponent({
     }
 
     const onAuthResolve = async (res: any) => {
-      if (isDevEnv) {
-      }
       const token = res?.access_token
         ? res.access_token
         : res?.token
@@ -278,8 +273,6 @@ export default defineComponent({
           realName: userInfo.realName || null,
           status: userInfo.status
         }
-        if (isDevEnv) {
-        }
         ;(userStore as any).userInfo = formattedUserInfo
 
         // 同时保存到 localStorage 供 authStore 使用（admin 应用的 MainLayout 依赖 authStore）
@@ -289,12 +282,8 @@ export default defineComponent({
           avatar: userInfo.avatar || null
         }
         localStorage.setItem('USER_INFO', JSON.stringify(authUserInfo))
-        if (isDevEnv) {
-        }
       } else {
         // 等待获取用户信息完成后再跳转，确保页面能正确显示用户信息
-        if (isDevEnv) {
-        }
         await userStore.getUserInfo()
       }
       onLoginSuccess()

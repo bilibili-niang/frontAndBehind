@@ -1,5 +1,5 @@
 import MainLayout from '@/layouts/MainLayout'
-import {generatedChildrenRoutes} from './auto'
+import {generatedChildrenRoutes, getRawRouteMeta} from './auto'
 import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
@@ -165,9 +165,26 @@ registerRoutes([
 
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
 router.beforeEach(async (to, _from, next) => {
-  // 0. 全局设置页面标题（SEO）
+  // 0. 全局设置页面标题与 SEO 兜底 meta（routeMeta 声明了 description/keywords/noindex 才写；
+  //    页面组件仍可用 useSeoMeta 覆盖更具体的值，卸载恢复由 useSeoMeta 自管）
   const pageTitle = to.meta?.title
   document.title = pageTitle ? `攒点工具-${pageTitle}` : '攒点工具 | 资源分享社区'
+  const seoMeta = getRawRouteMeta(to.path)
+  if (seoMeta?.description || seoMeta?.keywords?.length || seoMeta?.noindex) {
+    const head = document.head
+    const ensureMeta = (name: string, content: string) => {
+      let el = head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+      if (!el) {
+        el = document.createElement('meta')
+        el.setAttribute('name', name)
+        head.appendChild(el)
+      }
+      el.setAttribute('content', content)
+    }
+    if (seoMeta.description) ensureMeta('description', seoMeta.description)
+    if (seoMeta.keywords?.length) ensureMeta('keywords', seoMeta.keywords.join(','))
+    if (seoMeta.noindex) ensureMeta('robots', 'noindex, follow')
+  }
 
   // 1. /test 路由跳过登录和权限检查，直接放行
   if (to.path.startsWith('/test')) {
@@ -190,6 +207,9 @@ router.beforeEach(async (to, _from, next) => {
 
   // 4. 先判断登录态：未登录 → 打开登录弹窗（区分 401/403 的关键）
   const auth = useAuthStore()
+  // 整页登录页只写 localStorage 不同步 store（pkg:auth:login-success 事件兜底前的幂等恢复），
+  // 防止 token 有效但 authStore 为空时把已登录用户误判回登录弹窗
+  auth.initFromLocal()
   if (!auth.isLogin) {
     openLoginModal()
     next({ path: defaultRoutePath, replace: true })
