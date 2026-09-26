@@ -389,7 +389,11 @@ class ShareController {
         sourceType: q.sourceType && q.sourceType !== 'all' ? q.sourceType : undefined,
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
         // 0922 T6.3：AI 识别状态筛选（白名单在 service 层）
-        aiReviewStatus: q.aiReviewStatus || undefined
+        aiReviewStatus: q.aiReviewStatus || undefined,
+        // 表头方向排序 / 提取码派生态过滤（白名单在 service 层，未知键静默回退默认排序）
+        ascs: q.ascs || undefined,
+        descs: q.descs || undefined,
+        codeStatus: q.codeStatus || undefined
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e) {

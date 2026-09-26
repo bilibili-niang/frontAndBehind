@@ -524,6 +524,8 @@ export default defineComponent({
     // select 组件按 Array.isArray 消费 options（Ref 会被丢弃），沿用 resourceTagOptions
     // 的 reactive 数组 + push 先例：初始静态兜底，拉取成功后 push 动态选项（带数量）
     const platformFilterOptions = reactive<any[]>([...PLATFORM_TAG_OPTIONS]);
+    // 列头过滤选项（不带数量后缀；同一份接口数据驱动）
+    const platformColumnFilterOptions = reactive<any[]>([...PLATFORM_TAG_OPTIONS]);
     onMounted(async () => {
       try {
         const res = await adminListSharePlatforms();
@@ -531,11 +533,16 @@ export default defineComponent({
           const list = res.getData() ?? [];
           if (list.length) {
             platformFilterOptions.length = 0;
+            platformColumnFilterOptions.length = 0;
             for (const p of list) {
               platformFilterOptions.push({
                 value: p.platform,
                 // PLATFORM_TAG_LABEL 是 {label,color} 的 StatusTagConfig，取 .label
               label: `${PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform}(${p.count})`,
+              });
+              platformColumnFilterOptions.push({
+                value: p.platform,
+                label: PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform
               });
             }
           }
@@ -545,6 +552,17 @@ export default defineComponent({
       }
     });
 
+    // 提取码列头过滤选项（派生态，与后端 codeStatus 白名单/前端 deriveCodeStatus 三方同构）
+    const CODE_STATUS_FILTER_OPTIONS = [
+      { value: 'has_code', label: '有提取码' },
+      { value: 'free', label: '免码' },
+      { value: 'recoverable', label: '缺码可找回' },
+      { value: 'invalid', label: '失效' },
+      { value: 'unchecked', label: '待检测' }
+    ]
+    const toColumnFilters = (options: { value: string | number; label: string }[]) =>
+      options.map((o) => ({ text: o.label, value: o.value }))
+
     // toolbar 用渲染函数插槽（每次渲染求值 → 选中计数/按钮禁用态随 ref 响应更新）；
     // useSearchTable 只把第二参 slots 透传给 SearchTable，_Table 函数组件不吃 v-slots
     const { Table, refresh } = useSearchTable({
@@ -552,6 +570,8 @@ export default defineComponent({
       title: '分享管理',
       className: 'admin-share-list',
       requestURL: '/api/admin/share/list',
+      // 默认按发布时间降序（与后端默认排序一致，同时点亮发布时间列表头排序箭头）
+      defaultDescs: 'createdAt',
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
@@ -621,6 +641,9 @@ export default defineComponent({
       onInterceptRequest: (params) => ({
         current: params.current,
         size: params.size,
+        // 表头排序（SearchTable sorterRef 产出，snake_case 由后端白名单归一）
+        ascs: params.ascs,
+        descs: params.descs,
         keyword: params.keyword,
         platform: params.platform || undefined,
         // 字符串直传（axios 默认把数组序列化成 tagIds[]=x，后端 q.tagIds 取不到）
@@ -637,7 +660,9 @@ export default defineComponent({
           : undefined,
         sourceType: params.sourceType || undefined,
         // 0922 T6.3：AI 识别状态（'' 表示不限；'__none__' 由后端译为 NULL）
-        aiReviewStatus: params.aiReviewStatus || undefined
+        aiReviewStatus: params.aiReviewStatus || undefined,
+        // 列头「提取码」派生态过滤（列头筛选写透进筛选条 state，经此处映射）
+        codeStatus: params.codeStatus || undefined
       }),
       table: () => ({
         rowSelection: makeRowSelection(),
@@ -648,6 +673,8 @@ export default defineComponent({
             dataIndex: 'platform',
             title: '平台',
             width: 100,
+            filters: toColumnFilters(platformColumnFilterOptions),
+            filterMultiple: false,
             customRender: ({ text }: any) => {
               const conf = PLATFORM_TAG_LABEL[text as string]
               return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text || '-'
@@ -655,8 +682,12 @@ export default defineComponent({
           },
           {
             dataIndex: 'extractCode',
+            // 列头过滤走派生态 codeStatus（columnKey 决定过滤参数名）
+            key: 'codeStatus',
             title: '提取码',
             width: 130,
+            filters: toColumnFilters(CODE_STATUS_FILTER_OPTIONS),
+            filterMultiple: false,
             customRender: ({ record }: any) => {
               const status = deriveCodeStatus(record)
               if (record.extractCode) {
@@ -676,6 +707,8 @@ export default defineComponent({
             dataIndex: 'tags',
             title: '类型',
             width: 120,
+            filters: toColumnFilters(resourceTagOptions),
+            filterMultiple: false,
             customRender: ({ record }: any) => {
               // 只展示"资源分类"类型下的标签（tmdb 的科幻/动作等 genre 不在此列）
               const typeTags = (record.tags ?? []).filter((t: any) => resourceTagIds.value.has(t.id))
@@ -693,16 +726,20 @@ export default defineComponent({
             dataIndex: 'sourceType',
             title: '来源',
             width: 80,
+            filters: toColumnFilters(SOURCE_TYPE_TAG_OPTIONS.filter((o) => o.value !== 'all')),
+            filterMultiple: false,
             customRender: ({ text }: any) => {
               const conf = SOURCE_TYPE_TAG_LABEL[text] || { label: text || '-', color: 'default' }
               return <Tag color={conf.color} size="small">{conf.label}</Tag>
             }
           },
-          { dataIndex: 'viewCount', title: '浏览', width: 80 },
+          { dataIndex: 'viewCount', title: '浏览', width: 80, sorter: true },
           {
             dataIndex: 'status',
             title: '状态',
             width: 100,
+            filters: toColumnFilters(SHARE_STATUS_TAG_OPTIONS),
+            filterMultiple: false,
             customRender: ({ text }: any) => {
               const conf = SHARE_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
@@ -712,6 +749,8 @@ export default defineComponent({
             dataIndex: 'linkStatus',
             title: '链接状态',
             width: 100,
+            filters: toColumnFilters(LINK_STATUS_TAG_OPTIONS),
+            filterMultiple: false,
             customRender: ({ text }: any) => {
               const conf = LINK_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
@@ -721,6 +760,8 @@ export default defineComponent({
             dataIndex: 'aiReviewStatus',
             title: 'AI 识别',
             width: 110,
+            filters: toColumnFilters(AI_REVIEW_STATUS_TAG_OPTIONS.filter((o) => o.value !== '')),
+            filterMultiple: false,
             customRender: ({ record }: any) => {
               const status = record.aiReviewStatus as string | null | undefined
               if (!status) return <Tag size="small">未审查</Tag>
@@ -744,6 +785,7 @@ export default defineComponent({
             dataIndex: 'createdAt',
             title: '发布时间',
             width: 160,
+            sorter: true,
             customRender: ({ text }: any) => new Date(text).toLocaleString()
           },
           {

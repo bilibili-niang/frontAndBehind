@@ -219,9 +219,19 @@ export default defineComponent({
       }
     }
 
+    // 增量合并（不清空已有 key、不触发搜索）：列头筛选写透用。
+    // 值为 undefined 也会覆盖（Object.assign 语义），用于「清除该列筛选」
+    const patchFilterState = (partial: Record<string, any>) => {
+      Object.assign(state, partial)
+    }
+
+    // state 一并暴露：SearchTable 把列 filteredValue 从这里受控投影，
+    // 顶部筛选条修改/重置时列头过滤图标能同步跟随清空
     expose({
+      state,
       getFilterState,
-      setFilterState
+      setFilterState,
+      patchFilterState
     })
 
     const onReset = () => {

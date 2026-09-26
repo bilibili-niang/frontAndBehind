@@ -430,6 +430,22 @@ const SearchTable = defineComponent({
     // 改为由 Filter 触发，有需要再调整
     // onMounted(fetchData)
     
+    // 列头过滤态 → 顶部筛选条 state 的写透格式：
+    // null（antd 表示已清除）→ undefined（覆盖清除）；单值数组 → 标量（筛选条 Select 可回显）
+    const columnFiltersPatch = (filters?: Record<string, any[] | null>) => {
+      const patch: Record<string, any> = {}
+      Object.entries(filters ?? {}).forEach(([key, value]) => {
+        if (value === null) {
+          patch[key] = undefined
+        } else if (Array.isArray(value)) {
+          patch[key] = value.length === 1 ? value[0] : value
+        } else {
+          patch[key] = value
+        }
+      })
+      return patch
+    }
+
     const handleSort = (sorter: ITableSort) => {
       sorterRef.value = {
         descs: undefined,
@@ -438,7 +454,12 @@ const SearchTable = defineComponent({
       if (sorter.order) {
         sorterRef.value[sorter.order === 'desc' ? 'descs' : 'ascs'] = snakeCase(sorter.key)
       }
-      fetchData()
+      // 列头筛选写透进顶部筛选条（单一数据源；未在筛选条声明的 key 也会被
+      // getFilterState 原样带出），顶部修改/重置后列头图标经受控 filteredValue 同步
+      filterComp.value?.patchFilterState?.(columnFiltersPatch(sorter.filters))
+      // 排序/过滤后结果集变化，回第一页避免停在原页码看到空列表
+      pagination.current = 1
+      fetchData(filterComp.value?.getFilterState())
     }
     
     const handleExport = () => {
@@ -501,9 +522,12 @@ const SearchTable = defineComponent({
       : undefined
     // 计算表单列
     const computedColumns = computed(() => {
+      // 列头过滤受控源：Filter 内部 state（expose 出来的 reactive 对象）。
+      // 顶部筛选条修改/重置时这里重算，列头过滤图标同步清空
+      const filterState: Record<string, any> | undefined = filterComp.value?.state
       // @ts-ignore
       let tempColumn = (props.table?.columns || props.table?.value?.columns || []).map((column) => {
-        return {
+        const merged: Record<string, any> = {
           ...column,
           customRender: column.customRender
             ? (...args: any[]) => {
@@ -516,6 +540,19 @@ const SearchTable = defineComponent({
             }
             : undefined
         }
+        // 声明了 filters 的列走受控 filteredValue（值从筛选条 state 投影），
+        // undefined/null/'' 统一映射 antd 的 null（无过滤态）
+        if ((column as any).filters?.length) {
+          const filterKey = (column as any).key ?? column.dataIndex
+          const value = filterState?.[filterKey]
+          merged.filteredValue =
+            value === undefined || value === null || value === ''
+              ? null
+              : Array.isArray(value)
+                ? value
+                : [value]
+        }
+        return merged
       })
       
       // 表单多选功能

@@ -97,6 +97,11 @@ export default class ShareService {
     /** 0922 T6.3：AI 审查状态筛选（管理端） */
     aiReviewStatus?: string
     sort?: string
+    /** 表头方向排序（管理端；snake/camel 均收，白名单校验，优先于 sort） */
+    ascs?: string
+    descs?: string
+    /** 提取码派生态筛选（管理端表头过滤，白名单在 query.ts） */
+    codeStatus?: string
     publicScope?: boolean
     /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
     tagIds?: string[]
@@ -120,19 +125,32 @@ export default class ShareService {
     }
     const SORT_WHITELIST: Record<string, any> = {
       createdAt: 'createdAt',
+      created_at: 'createdAt',
       viewCount: 'viewCount',
+      view_count: 'viewCount',
       updatedAt: 'updatedAt',
+      updated_at: 'updatedAt',
       // R5 评分排序：tmdbMeta JSON 列（未富化行 rating 为 NULL 排在后）；
       // JSON 函数取值走 ORM fn 表达式（fn 组合是官方抽象层，非裸 SQL 字符串）
       rating: Sequelize.fn('JSON_EXTRACT', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.rating'"))
     }
     const sortField = query.sort ? SORT_WHITELIST[query.sort] : undefined
+    // 管理端表头方向排序：descs/ascs 命中白名单才生效（未命中键静默回退默认排序，
+    // 防任意列名注入），显式传了表头排序时优先于 C 端 sort 单参
+    const headerSortField = query.descs
+      ? SORT_WHITELIST[query.descs]
+      : query.ascs
+        ? SORT_WHITELIST[query.ascs]
+        : undefined
+    const headerSortDir = query.descs ? 'DESC' : 'ASC'
     // 0922 落地页随机推荐：sort=random 走 ORDER BY RAND()（当前量级 3k 行全表排序无压力；
     // fn 是官方抽象层非裸 SQL。随机排序无方向语义，单元素数组不加 DESC/ASC）
     const order: any[] =
       query.sort === 'random'
         ? [[Sequelize.fn('RAND')]]
-        : [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
+        : headerSortField
+          ? [[headerSortField, headerSortDir], ['id', 'ASC']]
+          : [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
     const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
