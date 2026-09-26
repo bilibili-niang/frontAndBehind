@@ -17,7 +17,8 @@ async function main() {
   const ShareItemMap = (db as any).models.ShareItemMap
 
   const staleItems = (await ShareItem.findAll({
-    where: { externalSource: 'tmdb', externalId: STALE_EXTERNAL_ID, kind: 'movie', groupKey: { [Op.in]: [`e:tmdb:${STALE_EXTERNAL_ID}:0`, `e:tmdb:${STALE_EXTERNAL_ID}:1`] } },
+    // 不按 kind 过滤（生产实测 10650:1 的 kind 可能非 movie 导致漏找，0925 踩坑）
+    where: { externalSource: 'tmdb', externalId: STALE_EXTERNAL_ID, groupKey: { [Op.in]: [`e:tmdb:${STALE_EXTERNAL_ID}:0`, `e:tmdb:${STALE_EXTERNAL_ID}:1`] } },
     raw: true
   })) as any[]
   console.log(`待收敛条目 ${staleItems.length} 条`)
