@@ -310,23 +310,35 @@
   }
 }
 
-// 选中态三层信号（0926 增强，参考 IBM Carbon 多选 Tile / Google Photos 惯例：
-// 描边环 + 角标勾选双信号，不裸靠颜色）：主题色描边环 + wrap 外圈柔光 + 左上角勾选徽章 + 轻微放大。
-// 只做 transform/阴影，不给 wrap 加主题色底——卡片 hover 有 3D 倾斜，倾斜时本体会转离
-// wrap 平面露出色底，形成随鼠标角度变化的斜向色块（0924 用户实测反馈，已移除）
+// 选中态（0926）：主题色外框+柔光画在 .card 盒阴影上——组件 hover 会让卡片 3D 倾斜，
+// 外框必须跟随旋转（用户反馈：静态描边环不跟转），box-shadow 属于元素渲染随 transform 一起转。
+// 选中后抑制 cell 的静态/hover 描边，避免旋转环外再叠一圈不动的矩形框。
+// 依旧只做 transform/阴影，不给 wrap 加主题色底——倾斜时本体会转离 wrap 平面露出色底
+// （0924 用户实测反馈，已移除）
 .share-work__cell--selected {
-  outline-color: var(--ice-color-primary);
+  outline-color: transparent;
 }
 
 .share-work__cell .card-wrap {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease;
+}
+
+.share-work__cell .card {
+  transition: box-shadow 0.25s ease;
 }
 
 .share-work__cell--selected .card-wrap {
   transform: scale(1.02);
+}
+
+// 前两层=选中环+柔光（随卡旋转），后三层=组件原生景深与纸张内框（与 .card 基础阴影一致）
+.share-work__cell--selected .card {
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--ice-color-primary) 24%, transparent),
-    0 10px 28px color-mix(in srgb, var(--ice-color-primary) 32%, transparent);
+    0 0 0 2px var(--ice-color-primary),
+    0 4px 24px color-mix(in srgb, var(--ice-color-primary) 28%, transparent),
+    color-mix(in srgb, #000 66%, transparent) 0 30px 60px 0,
+    inset var(--ice-color-bg-200) 0 0 0 5px,
+    inset var(--color-white) 0 0 0 6px;
 }
 
 // 选中卡封面主题色蒙版（0926）：自底部向上渐变到透明的淡主色，与 card-info 深色蒙版同构；
@@ -351,53 +363,16 @@
   opacity: 1;
 }
 
-// 选中卡 hover（0926）：ResourceCard 默认 hover 光晕是白色系（白 40px 晕 + 白 1px 环），
-// 与选中主题色描边环撞色——选中卡 hover 时换成主题色系光晕，景深阴影与纸张内框保留
-// （特异性 0,4,0 压过组件的 .card-wrap:hover .card 0,3,0；box-shadow 过渡沿用组件的 0.3s）
+// 选中卡 hover：ResourceCard 默认 hover 光晕是白色系（白 40px 晕 + 白 1px 环），会盖掉/撞乱
+// 选中主题色环——选中卡 hover 的整份盒阴影换成「选中环 + 主题色光晕 + 原景深/纸张内框」，
+// 环继续随倾斜旋转（特异性 0,4,0 压过组件的 .card-wrap:hover .card 0,3,0；过渡沿用组件 0.3s）
 .share-work__cell--selected .card-wrap:hover .card {
   box-shadow:
+    0 0 0 2px var(--ice-color-primary),
     color-mix(in srgb, var(--ice-color-primary) 26%, transparent) 0 0 40px 5px,
-    color-mix(in srgb, var(--ice-color-primary) 60%, transparent) 0 0 0 1px,
     color-mix(in srgb, #000 66%, transparent) 0 30px 60px 0,
     inset var(--ice-color-bg-200) 0 0 0 5px,
     inset var(--color-white) 0 0 0 6px;
-}
-
-// 左上角勾选徽章：非颜色信号（WCAG 1.4.1），0.2~0.3s 轻回弹弹入
-.share-work__cell-check {
-  position: absolute;
-  top: var(--ice-spacing-sm);
-  left: var(--ice-spacing-sm);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: var(--ice-color-primary);
-  border-radius: 50%;
-  color: #fff;
-  font-size: var(--text-sm, 0.875rem);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--ice-color-primary) 45%, transparent);
-  pointer-events: none;
-  animation: share-work-check-pop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-// 勾选徽章与下架徽章同占左上角：选中时下架徽章让位到徽章下方
-.share-work__cell--selected .share-work__cell-offline {
-  top: calc(var(--ice-spacing-sm) + 24px + var(--ice-spacing-xs));
-}
-
-@keyframes share-work-check-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 // 「点击选中查看」提示文案（弱化，随标题行走）
@@ -596,16 +571,16 @@
     transition: none;
   }
 
+  .share-work__cell .card {
+    transition: none;
+  }
+
   .share-work__cell .card::after {
     transition: none;
   }
 
   .share-work__cell--selected .card-wrap {
     transform: none;
-  }
-
-  .share-work__cell-check {
-    animation: none;
   }
 }
 
