@@ -351,6 +351,18 @@
   opacity: 1;
 }
 
+// 选中卡 hover（0926）：ResourceCard 默认 hover 光晕是白色系（白 40px 晕 + 白 1px 环），
+// 与选中主题色描边环撞色——选中卡 hover 时换成主题色系光晕，景深阴影与纸张内框保留
+// （特异性 0,4,0 压过组件的 .card-wrap:hover .card 0,3,0；box-shadow 过渡沿用组件的 0.3s）
+.share-work__cell--selected .card-wrap:hover .card {
+  box-shadow:
+    color-mix(in srgb, var(--ice-color-primary) 26%, transparent) 0 0 40px 5px,
+    color-mix(in srgb, var(--ice-color-primary) 60%, transparent) 0 0 0 1px,
+    color-mix(in srgb, #000 66%, transparent) 0 30px 60px 0,
+    inset var(--ice-color-bg-200) 0 0 0 5px,
+    inset var(--color-white) 0 0 0 6px;
+}
+
 // 左上角勾选徽章：非颜色信号（WCAG 1.4.1），0.2~0.3s 轻回弹弹入
 .share-work__cell-check {
   position: absolute;
