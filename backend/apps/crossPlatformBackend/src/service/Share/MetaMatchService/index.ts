@@ -134,8 +134,8 @@ export default class MetaMatchService {
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
-    // 3. 手动重绑 = 推翻旧识别：item 化后写库目标为 share_item（uk 幂等 upsert 自动收敛，
-    //    无需摘边）；旧 map 边已停写，历史残留数据不再被读路径消费
+    // 3. 手动重绑 = 推翻旧识别：写库目标为 share_item；跨条目重绑的旧主绑定边由
+    //    upsertPrimaryItem 的替换语义摘除（0926：否则资源同时挂在两个作品组，重绑看似没生效）
     // 0922 T5.3：重绑 = 人工推翻旧识别，失效该外部 ID 与旧标题的缓存键，迫使下次自动刮削回源
     void metaCacheService.invalidate(source, metaCacheKeys.id(externalId))
     void metaCacheService.invalidate(source, metaCacheKeys.query(meta.title))
