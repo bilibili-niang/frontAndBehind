@@ -1,5 +1,5 @@
-import { Op } from 'sequelize'
-import { PUBLIC_SOURCE_TYPES, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
+import { literal, Op } from 'sequelize'
+import { LINK_STATUS, PUBLIC_SOURCE_TYPES, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import type { ShareSourceType } from '@/config/shareEnums'
 
 /** AI 审查状态白名单（CodeReview 状态机四态 + AiReviewService 流程态） */
@@ -17,11 +17,17 @@ export type ShareListQuery = {
   sourceType?: ShareSourceType
   /** 0922 T6.3：AI 审查状态筛选（管理端；'__none__' 表示未审查 NULL，其余走白名单） */
   aiReviewStatus?: string
+  /** 提取码派生状态筛选（管理端表头过滤；与前端 deriveCodeStatus 决策树同构） */
+  codeStatus?: CodeStatus
   /** R5 TMDB 类型筛选（白名单校验通过才生效） */
   genre?: string
   yearFrom?: number
   yearTo?: number
 }
+
+/** 提取码派生态（判定顺序 = 前端 deriveCodeStatus：有码 → 免码 → 链接状态细分） */
+export type CodeStatus = 'has_code' | 'free' | 'recoverable' | 'invalid' | 'unchecked'
+const CODE_STATUS_VALUES: readonly string[] = ['has_code', 'free', 'recoverable', 'invalid', 'unchecked']
 
 export function buildShareListWhere(query: ShareListQuery) {
   const where: Record<string | symbol, unknown> = {
@@ -64,6 +70,36 @@ export function buildShareListWhere(query: ShareListQuery) {
     if (Number.isFinite(yearFrom) && yearFrom > 1900) yearRange[Op.gte] = yearFrom
     if (Number.isFinite(yearTo) && yearTo > 1900) yearRange[Op.lte] = yearTo
     where['tmdbMeta.year'] = yearRange
+  }
+
+  // 提取码派生态：SQL 镜像前端 deriveCodeStatus 判定顺序（有码短路 → 有树=免码 → 按链接状态细分）。
+  // 无码 = NULL 或空串。fileTree.tree 的 JSON 路径判定必须用局部 literal——嵌套 where 里的
+  // 点号字符串键会被 sequelize 二次转义成 '$."tree"' 非法路径、Op.is null 生成 IS 'null'
+  //（同 ShareRepository.findTvFollowCandidates 注释结论）；[] 空数组按有树算，与前端 truthy 一致。
+  // 免码 = 有树无码（树可直接访问不需要提取码）；无树细分由链接状态决定（可找回/失效/待检测）
+  if (query.codeStatus && CODE_STATUS_VALUES.includes(query.codeStatus)) {
+    const noCode = { [Op.or]: [{ extractCode: { [Op.is]: null } }, { extractCode: '' }] }
+    const hasTree = literal(`JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL`)
+    const noTree = literal(`(JSON_EXTRACT(fileTree, '$.tree') IS NULL OR JSON_EXTRACT(fileTree, '$.tree') = '')`)
+    const andBundle: Record<string | symbol, unknown>[] = []
+    switch (query.codeStatus) {
+      case 'has_code':
+        andBundle.push({ extractCode: { [Op.ne]: null } }, { extractCode: { [Op.ne]: '' } })
+        break
+      case 'free':
+        andBundle.push(noCode, hasTree)
+        break
+      case 'recoverable':
+        andBundle.push(noCode, noTree, { linkStatus: LINK_STATUS.VALID })
+        break
+      case 'invalid':
+        andBundle.push(noCode, noTree, { linkStatus: LINK_STATUS.INVALID })
+        break
+      case 'unchecked':
+        andBundle.push(noCode, noTree, { linkStatus: { [Op.in]: [LINK_STATUS.UNCHECKED, LINK_STATUS.ERROR] } })
+        break
+    }
+    where[Op.and] = andBundle
   }
 
   return where

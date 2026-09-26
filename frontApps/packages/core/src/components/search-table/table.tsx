@@ -6,7 +6,12 @@ import './styles/table.scss'
 import './styles/pagination.scss'
 import type { OmittedTableProps } from '.'
 
-export type ITableSort = { key: string; order?: 'desc' | 'asc' }
+export type ITableSort = {
+  key: string
+  order?: 'desc' | 'asc'
+  /** 列头过滤态（antd onChange 原样透出，key=column.key||dataIndex，值为数组或 null=已清除） */
+  filters?: Record<string, any[] | null>
+}
 
 /** 元素纵向 padding + border 占用（clientHeight 含 padding 不含 border，需补齐） */
 const verticalBoxExtra = (el: HTMLElement | null | undefined) => {
@@ -120,7 +125,8 @@ export default defineComponent({
     const handleChange = (pagination: any, filters: any, sorter: any, context: any) => {
       emit('sort', {
         key: sorter.field,
-        order: sorter.order === 'descend' ? 'desc' : sorter.order === 'ascend' ? 'asc' : undefined
+        order: sorter.order === 'descend' ? 'desc' : sorter.order === 'ascend' ? 'asc' : undefined,
+        filters
       })
     }
 
