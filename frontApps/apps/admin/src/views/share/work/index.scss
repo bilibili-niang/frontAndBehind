@@ -329,6 +329,22 @@
     0 10px 28px color-mix(in srgb, var(--ice-color-primary) 32%, transparent);
 }
 
+// 选中卡封面主题色蒙版（0926）：淡主色罩在海报上、底部信息层之下（card-info z-index:1 更高，
+// 文字不受影响）。挂在 .card 内部伪元素上，随卡一起 3D 倾斜，不露 wrap 色底
+.share-work__cell .card::after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.share-work__cell--selected .card::after {
+  opacity: 1;
+}
+
 // 左上角勾选徽章：非颜色信号（WCAG 1.4.1），0.2~0.3s 轻回弹弹入
 .share-work__cell-check {
   position: absolute;
@@ -559,6 +575,10 @@
   }
 
   .share-work__cell .card-wrap {
+    transition: none;
+  }
+
+  .share-work__cell .card::after {
     transition: none;
   }
 
