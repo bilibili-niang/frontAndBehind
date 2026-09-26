@@ -162,6 +162,19 @@
   font-size: var(--text-sm, 0.875rem);
 }
 
+// 作品类型徽章（0926）：游戏/影视/书籍一目了然；画报风虚线描边 + 主题色文字
+.share-work__kind-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--ice-spacing-sm);
+  border: 1px dashed color-mix(in srgb, var(--share-work-accent) 65%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--share-work-accent);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+
 .share-work__meta-row span {
   display: inline-flex;
   align-items: center;
