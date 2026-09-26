@@ -19,6 +19,10 @@ import { info as logInfo } from '@/config/log4j'
 export interface TreeRefreshConfig {
   /** 每次执行触发批数（noTree 模式单批硬上限 500 条，由 ShareFileTreeService 约束） */
   batchCount: number
+  /** 0925 新增：启用旧树重探（stale 模式），重探 probedAt 早于 staleDays 天前的树 */
+  enableStaleRefresh: boolean
+  /** stale 模式：重探多少天以上的旧树 */
+  staleDays: number
 }
 
 export class TreeRefreshJob extends BaseJob {
@@ -32,7 +36,8 @@ export class TreeRefreshJob extends BaseJob {
     return {
       fields: [
         { key: 'batchCount', label: '每轮触发批数', type: 'number', default: 1, min: 1, max: 10, required: true },
-        { key: 'intervalMinutes', label: '批间隔(分钟)', type: 'number', default: 60, min: 5, max: 1440, required: false }
+        { key: 'enableStaleRefresh', label: '同时重探旧树', type: 'boolean', default: false },
+        { key: 'staleDays', label: '旧树判定天数（probedAt 早于 N 天）', type: 'number', default: 7, min: 1, max: 90, required: false }
       ]
     }
   }
@@ -40,6 +45,8 @@ export class TreeRefreshJob extends BaseJob {
   async execute(config: TreeRefreshConfig, context: JobContext): Promise<JobResult> {
     void context
     const batchCount = Math.min(10, Math.max(1, Number(config?.batchCount) || 1))
+    const enableStale = config?.enableStaleRefresh === true
+    const staleDays = Math.min(90, Math.max(1, Number(config?.staleDays) || 7))
     let triggered = 0
     let total = 0
     // noTree 单批硬上限 500（服务端 STALE_HARD_LIMIT），batchCount 控制串行触发几批；
@@ -50,6 +57,16 @@ export class TreeRefreshJob extends BaseJob {
       triggered++
       total = start.total
       logInfo(`[TreeRefreshJob] 批 ${i + 1}/${batchCount} 触发 jobId=${start.jobId} 共 ${start.total} 条${start.reused ? '（复用进行中）' : ''}`)
+    }
+    // stale 模式（0925）：触发旧树重探，走 file-tree/refresh 的 stale scope（全局锁复用进行中任务）
+    if (enableStale) {
+      const before = new Date(Date.now() - staleDays * 24 * 3600 * 1000).toISOString().slice(0, 10)
+      const start = await this.treeService.startJob({ scope: 'stale', before })
+      if (start.jobId) {
+        triggered++
+        total += start.total
+        logInfo(`[TreeRefreshJob] stale 重探 jobId=${start.jobId} 共 ${start.total} 条`)
+      }
     }
     if (!triggered) {
       return { success: true, message: '没有待建树的活链（全量有树）', data: { total: 0 } }

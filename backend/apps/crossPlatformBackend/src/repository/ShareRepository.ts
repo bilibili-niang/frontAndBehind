@@ -360,7 +360,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   findStaleTreeRows(before: string, platform?: string, limit = 500) {
     return this.model.findAll({
       where: {
-        linkStatus: LINK_STATUS.VALID,
+        // 0925 加 UNCHECKED：excel 导入行 linkStatus 恒 0 但有树（建树与链检独立管道），
+        // 旧口径只捞 VALID 漏掉这批有树但未检测的资源
+        linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
         ...(platform ? { platform: platform.toUpperCase() } : {}),
         // Sequelize JSON 路径查询：probedAt < before（before 为 ISO 字符串，字典序=时间序）。
         // 比较已隐含 fileTree 非 NULL（SQL NULL 行 JSON 路径比较不命中），无需再判 fileTree IS NOT NULL
