@@ -236,3 +236,6 @@ const buildMenuTree = (): MenuItem[] => {
 }
 
 export const menuTree: MenuItem[] = buildMenuTree()
+
+/** 供路由守卫读取原始 routeMeta（含 description/keywords/noindex 等 SEO 字段，meta 透传链未包含它们） */
+export const getRawRouteMeta = (path: string): RouteMeta | undefined => rawMetaMap.get(path)

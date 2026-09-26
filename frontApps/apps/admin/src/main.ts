@@ -32,6 +32,13 @@ if (auth.isLogin) {
   auth.initPermission().catch(() => {})
 }
 
+// 整页登录页（@pkg/core login）成功后只写 localStorage 与 userStore，不经过 authFlow，
+// 这里监听事件同步 auth/permission store，否则菜单 role 项缺失、role 路由被误判未登录
+window.addEventListener('pkg:auth:login-success', () => {
+  auth.initFromLocal()
+  auth.initPermission().catch(() => {})
+})
+
 // 注册装修相关动作，避免循环依赖导致未初始化
 registerDecorationActions()
 
