@@ -378,7 +378,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   findNoTreeRows(platform?: string, limit = 500) {
     return this.model.findAll({
       where: {
-        linkStatus: LINK_STATUS.VALID,
+        // 0925 运营债修复：加入 UNCHECKED——excel 导入行 linkStatus 恒 0，
+        // 旧口径只捞 VALID 使 2.5 万导入资源永不建树、首页卡片永久锁外
+        linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
         ...(platform ? { platform: platform.toUpperCase() } : {}),
         [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
       },
