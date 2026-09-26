@@ -11,6 +11,7 @@ import db from '@/config/db'
 import { codeReviewService } from './index'
 import { mapStatus, TH_CATEGORY } from './status'
 import { enrichWorks } from '../AiReviewService/enrich'
+import { detectTreeContentKind } from '../AiReviewService/treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
 
 class CodeReviewRunner {
@@ -66,7 +67,10 @@ class CodeReviewRunner {
 
     // M5 回填：系列名传给富化（单元标题为相对部名时用「系列名+标题」重搜 TMDB）
     result.franchiseTitle = meta?.title ?? null
-    await enrichWorks(result)
+    // 0926 误配治理：树形态硬约束（游戏树的 movie/tv 单元改走 RAWG 路由，防同名影视误配）
+    const treeKind = detectTreeContentKind(tree)
+    result.treeKind = treeKind
+    await enrichWorks(result, treeKind)
     const status = mapStatus(result, Boolean(share.manualMatch))
 
     // 三级模型挂接（P1，.docs/09-16/资源影片作品三级模型需求.md §8）：

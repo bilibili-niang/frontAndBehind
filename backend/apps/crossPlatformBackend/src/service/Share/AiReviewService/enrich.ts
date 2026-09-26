@@ -15,6 +15,7 @@ import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
 import { parseCnNumber } from '@/service/Share/CodeReview/works'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
+import { resolveWorkKindByTree, type TreeContentKind } from './treeKind'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -127,7 +128,7 @@ async function fetchSeasonDetail(tvId: number, seasonNumber: number): Promise<an
   }
 }
 
-export async function enrichWorks(result: Record<string, any>): Promise<void> {
+export async function enrichWorks(result: Record<string, any>, treeKind: TreeContentKind = 'unknown'): Promise<void> {
   if (!Array.isArray(result.works) || result.works.length === 0) return
   const enriched: Record<string, any>[] = []
   // 与 works 平级的聚合搜索关键词：全作品主演 + TMDB 关键词 + 作品名，去重
@@ -135,6 +136,10 @@ export async function enrichWorks(result: Record<string, any>): Promise<void> {
   const tagSet = new Set<string>()
   for (const w of result.works) {
     try {
+      // 内容形态硬约束（0926 误配治理）：树形态与单元 kind 冲突时以树为准改路由——
+      // 游戏树的 movie/tv 单元（跨媒介 IP 同名误判，实测文明六→《四大文明》）一律改走
+      // RAWG 游戏路由（相似度守卫+未命中落 notFound）；影视树的 game 单元改走 TMDB 路由
+      w.kind = resolveWorkKindByTree(normalizeMediaType(w.kind), treeKind)
       // M3 kind 路由（AI 资源类型清洗，.docs/09-20 §3）：非影视项不走 TMDB；
       // book/comic 先试 Google Books 富化（被墙熔断时快速跳过，反代配置后自动恢复），
       // 其余 kind（software/course/music/other）直接落规则判定结构
