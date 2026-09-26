@@ -23,7 +23,7 @@ import {
   type WorkVersions,
   type ShareItem,
 } from "@/api/share";
-import { LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
+import { KIND_TAG_LABEL, LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
@@ -109,6 +109,13 @@ export default defineComponent({
     // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
     // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
     const posterUrl = computed(() => tmdbImageUrl(work.value?.posterPath) ?? "");
+
+    // 作品类型文案（0926）：作品页此前无类型标识，游戏/影视/书籍无法分辨；
+    // 复用管理端 KIND_TAG_LABEL 文案（movie/tv/game/book/...），legacy works 接口无 kind 时不渲染
+    const kindLabel = computed(() => {
+      const kind = (work.value as { kind?: string } | null)?.kind;
+      return kind ? (KIND_TAG_LABEL[kind]?.label ?? null) : null;
+    });
 
     const versionCount = computed(() => work.value?.versions?.length ?? 0);
     const validCount = computed(
@@ -310,6 +317,9 @@ export default defineComponent({
                 <div class="share-work__head-info">
                   <h1 class="share-work__title">{work.value.title ?? work.value.tmdbTitle ?? "未知作品"}</h1>
                   <p class="share-work__meta-row">
+                    {kindLabel.value && (
+                      <span class="share-work__kind-chip">{kindLabel.value}</span>
+                    )}
                     {work.value.year ? <span>{work.value.year} 年</span> : null}
                     {work.value.rating != null && (
                       <span class="share-work__rating">{work.value.rating.toFixed(1)} 分</span>
