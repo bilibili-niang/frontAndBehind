@@ -20,7 +20,7 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
-import { matchTitle } from '@/service/PanCrawl/search/titleMatcher'
+import { cleanName, dice, matchTitle } from '@/service/PanCrawl/search/titleMatcher'
 import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
@@ -64,10 +64,12 @@ function cleanTitle(raw: string): string {
   return stripReleaseNoise(raw).replace(/\s{2,}/g, ' ').trim()
 }
 
-interface TmdbSearchItem {
+export interface TmdbSearchItem {
   id: number
   title?: string
   name?: string
+  original_title?: string
+  original_name?: string
   popularity?: number
   vote_average?: number
   release_date?: string
@@ -124,6 +126,32 @@ interface TmdbEnrichJobState extends JobState {
   enriched: number
   notFound: number
   failed: number
+}
+
+/**
+ * 首选命中相似度守卫（导出便于单测；2026-09-29 实测「黄海」错配教训）：
+ * TMDB 搜索按 popularity 混排，短中文标题会被字沾边的热门条目顶掉——「黄海」(2010 电影)
+ * 的搜索首位被《黄金神威：北海道刺青囚人争奪編》(tv 2024) 压过，popularity 对决永远输 → 错绑。
+ * 对齐 enrich.ts game 路由 0920 同款口径（dice>=0.3 或包含关系），双比对 zh 标题与原始标题
+ * （跨语言查询靠原名命中，如 Breaking Bad↔绝命毒师）；不过线返回 null，调用方按未找到处理。
+ */
+export function guardFirstHitByTitle(
+  query: string,
+  item: TmdbSearchItem | null
+): TmdbSearchItem | null {
+  if (!item) return null
+  const q = cleanName(query)
+  if (!q) return item // 清洗后空串（纯符号噪声标题）无从比对，维持旧行为
+  const zh = cleanName(String(item.title || item.name || ''))
+  const orig = cleanName(String(item.original_title || item.original_name || ''))
+  const includes = (a: string, b: string) => Boolean(a && b && (a.includes(b) || b.includes(a)))
+  if (includes(q, zh) || includes(q, orig)) return item
+  const bestDice = Math.max(zh ? dice(q, zh) : 0, orig ? dice(q, orig) : 0)
+  if (bestDice >= 0.3) return item
+  detailOnlyLogger.info(
+    `[TmdbMetaService] 相似度守卫拒绝首条候选 "${query}" → zh="${zh}" orig="${orig}" dice=${bestDice.toFixed(2)}`
+  )
+  return null
 }
 
 export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobState> {
@@ -295,8 +323,9 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           this.tmdbGet('/3/search/tv', { query: title, language: 'zh-CN', page: '1' })
         ])
 
-        const movieTop: TmdbSearchItem | null = movie.results?.[0] ?? null
-        const tvTop: TmdbSearchItem | null = tv.results?.[0] ?? null
+        // 首选命中相似度守卫：拒绝 popularity 顶上来的不相似候选（详见 guardFirstHitByTitle 注释）
+        const movieTop: TmdbSearchItem | null = guardFirstHitByTitle(title, movie.results?.[0] ?? null)
+        const tvTop: TmdbSearchItem | null = guardFirstHitByTitle(title, tv.results?.[0] ?? null)
         const best =
           movieTop && tvTop
             ? (tvTop.popularity ?? 0) > (movieTop.popularity ?? 0)
