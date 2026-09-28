@@ -31,7 +31,7 @@ export const CreateTaskReq = z.object({
   // 2026-09-09 传参简化：keywordLimit/enableAutoKeyword/providerId/cooldownDays/autoImport 已从接口摘除——
   // keywordLimit 写死 PAN_CRAWL_KEYWORD_LIMIT=20；cooldownDays 写死 PAN_CRAWL_COOLDOWN_DAYS=10；
   // providerId 恒走默认 provider（cron_config.pan_crawl_default_provider，管理端可切）；爬取数据始终入库；enableAutoKeyword 本为零消费死参数
-  categoryId: z.string().optional().describe('指定导入分类 ID')
+  // 2026-09-29 分类体系退役：categoryId 入参同步摘除
 })
 
 /**
@@ -83,7 +83,6 @@ const TaskItem = z.object({
   doubanTags: z.array(z.string()).nullable().describe('豆瓣标签轮换池'),
   cooldownDays: z.number().int().nullable().describe('冷却天数'),
   autoImport: z.boolean().describe('是否自动导入（当前纯爬取管线始终直接入库）'),
-  categoryId: z.string().nullable().describe('指定导入分类 ID'),
   remark: z.string().nullable().describe('任务备注'),
   errorMessage: z.string().nullable().describe('错误信息（失败时有值）'),
   createdBy: z.string().describe('创建者用户 ID'),

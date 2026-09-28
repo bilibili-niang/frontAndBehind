@@ -57,7 +57,6 @@ export interface ShareItem {
   title: string;
   url: string;
   platform: string;
-  categoryId: string;
   extractCode: string | null;
   status: number;
   viewCount: number;
@@ -100,18 +99,8 @@ export interface ShareItem {
   }>;
 }
 
-export interface ShareCategory {
-  id: string;
-  name: string;
-  slug: string;
-  icon: string;
-  order: number;
-  description: string | null;
-}
-
 export interface ListParams extends Partial<RequestPagination> {
   keyword?: string;
-  categoryId?: string;
   platform?: string;
   status?: number;
   linkStatus?: number;
@@ -177,13 +166,6 @@ export const listSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
     showSuccess: false,
   });
 
-/** 平台筛选选项（管理端，0925 用户需求：管理列表平台下拉动态化）：
- * 全量口径（不限状态/来源/树），与 C 端 /share/platforms（上架+有树）口径不同 */
-export const adminListSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
-  reqResolve(request.get("/api/admin/share/platforms")).reqToast({
-    showSuccess: false,
-  });
-
 /** 落地页聚合数据（公开，2026-09-29 首页提速）：统计+平台条一次拿齐，服务端 5 分钟缓存。
  * 「覆盖网盘平台」数字由 platforms.length 推导（与平台条同源，stats.platformCount 的
  * distinct 全口径含 OTHER，与平台条条数自相矛盾，不再下放） */
@@ -203,10 +185,10 @@ export const getShareLandingSummary = (): ResponseBody<ShareLandingSummary> =>
     showSuccess: false,
   });
 
-// ============ 分类 ============
-
-export const listCategories = (): ResponseBody<ShareCategory[]> =>
-  reqResolve(request.get("/api/share/category/list")).reqToast({
+/** 平台筛选选项（管理端，0925 用户需求：管理列表平台下拉动态化）：
+ * 全量口径（不限状态/来源/树），与 C 端 /share/platforms（上架+有树）口径不同 */
+export const adminListSharePlatforms = (): ResponseBody<SharePlatformOption[]> =>
+  reqResolve(request.get("/api/admin/share/platforms")).reqToast({
     showSuccess: false,
   });
 
@@ -248,26 +230,6 @@ export const adminBatchDeleteShare = (ids: string[]): ResponseBody<{ deleted: nu
   ).reqToast({
     showSuccess: false,
   });
-
-export const adminCreateCategory = (
-  data: Partial<ShareCategory>,
-): ResponseBody<ShareCategory> =>
-  reqResolve(request.post("/api/admin/share/category/create", data)).reqToast({
-    successMsg: "创建成功",
-  });
-
-export const adminUpdateCategory = (
-  id: string,
-  data: Partial<ShareCategory>,
-): ResponseBody<any> =>
-  reqResolve(
-    request.put(`/api/admin/share/category/update/${id}`, data),
-  ).reqToast({ successMsg: "更新成功" });
-
-export const adminDeleteCategory = (id: string): ResponseBody<any> =>
-  reqResolve(request.delete(`/api/admin/share/category/delete/${id}`)).reqToast(
-    { successMsg: "已删除" },
-  );
 
 // ============ 链接健康检测 API ============
 
@@ -1133,7 +1095,6 @@ export interface ExcelImportPreviewData {
     fileDup: number;
     dbExists: number;
   };
-  categoryUnmatched: string[];
   byPlatform: Record<string, number>;
   bySheet: Record<string, number>;
   byStatus: Record<string, number>;
@@ -1145,8 +1106,6 @@ export interface ExcelImportPreviewData {
     platform: string;
     status: number;
     linkStatus: number;
-    categoryName: string;
-    categoryMatched: boolean;
   }>;
 }
 
@@ -1189,4 +1148,29 @@ export interface ExcelImportFinished {
   duplicated: number;
   errors: number;
   byPlatform: Record<string, number>;
+}
+
+// ============ 条目批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ============
+
+/** 条目批量 TMDB 刮削（异步任务，进度经 WS share:item-enrich:{jobId}:* 推送） */
+export const adminEnrichShareItems = (ids: string[]): ResponseBody<ExcelImportJobStart> =>
+  reqResolve(request.post("/api/admin/share/items/enrich", { ids }));
+
+export interface ItemEnrichProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  item?: { title?: string };
+  enriched: number;
+  notFound: number;
+  skipped: number;
+  failed: number;
+}
+
+export interface ItemEnrichFinished {
+  total: number;
+  enriched: number;
+  notFound: number;
+  skipped: number;
+  failed: number;
 }

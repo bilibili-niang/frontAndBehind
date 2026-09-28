@@ -127,11 +127,6 @@ export default defineComponent({
               <span>文件内重复 {preview.value.skipped.fileDup}</span>
               <span>库内已存在 {preview.value.skipped.dbExists}</span>
             </div>
-            {preview.value.categoryUnmatched.length > 0 && (
-              <div class="admin-excel-import__warn">
-                未匹配分类（已落默认分类）：{preview.value.categoryUnmatched.join('、')}
-              </div>
-            )}
             {preview.value.samples.length > 0 && (
               <table class="admin-excel-import__table">
                 <thead>
@@ -139,7 +134,6 @@ export default defineComponent({
                     <th>标题</th>
                     <th>平台</th>
                     <th>状态</th>
-                    <th>分类</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -152,7 +146,6 @@ export default defineComponent({
                           {statusLabel(s.status)}
                         </span>
                       </td>
-                      <td>{s.categoryMatched ? s.categoryName : `${s.categoryName || '默认'}（默认）`}</td>
                     </tr>
                   ))}
                 </tbody>

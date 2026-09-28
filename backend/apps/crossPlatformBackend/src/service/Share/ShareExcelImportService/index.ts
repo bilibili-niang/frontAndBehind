@@ -37,9 +37,6 @@ export interface ExcelImportRecord {
   /** 链接状态：有效→未检测(0) 交给验活任务；失效→2 站长已判失效 */
   linkStatus: number
   extractCode: string | null
-  /** excel 分类名（映射后落 categoryId，原名留存供报告） */
-  categoryName: string
-  categoryMatched: boolean
   searchQuery: string | null
 }
 
@@ -61,12 +58,10 @@ export interface ExcelImportPreview {
   totalRows: number
   parsed: number
   skipped: ExcelImportSkipped
-  /** 未能映射到 share_category 的分类名（已落默认分类） */
-  categoryUnmatched: string[]
   byPlatform: Record<string, number>
   bySheet: Record<string, number>
   byStatus: Record<string, number>
-  samples: Array<Pick<ExcelImportRecord, 'sheet' | 'row' | 'title' | 'url' | 'platform' | 'status' | 'linkStatus' | 'categoryName' | 'categoryMatched'>>
+  samples: Array<Pick<ExcelImportRecord, 'sheet' | 'row' | 'title' | 'url' | 'platform' | 'status' | 'linkStatus'>>
 }
 
 interface ExcelImportJobState extends JobState {
@@ -80,7 +75,6 @@ interface ExcelImportJobState extends JobState {
 interface ColumnMap {
   titleIdx: number
   urlIdxs: number[]
-  categoryIdx: number
   statusIdx: number
   filmTypeIdx: number
   updateStatusIdx: number
@@ -99,9 +93,6 @@ const PLACEHOLDER_RE = /暂无|更新中|无链接|待更新|待补/
 /** 站长手滑形态：首字母 h 丢失的 https（ttps://…），仅此一种确定性自动修复 */
 const BROKEN_HTTPS_RE = /^\s*ttps:\/\//i
 const EXTRACT_CODE_RE = /(?:提取码|访问码|取件码|密码)[::\s]*([0-9a-zA-Z]{4})/i
-
-/** excel 分类名 → 库内分类名归一（欧美剧→欧美；日韩剧→日韩） */
-const normalizeCategoryName = (name: string) => name.replace(/剧$/, '').trim()
 
 /** exceljs 单元格值 → 纯文本（hyperlink/richText/formula 展开为显示文本） */
 function cellText(value: unknown): string {
@@ -140,7 +131,6 @@ function mapColumns(headerCells: string[]): ColumnMap {
   headerCells.forEach((h, i) => {
     if ((h.includes('网盘') || h.includes('链接')) && !urlIdxs.includes(i)) urlIdxs.push(i)
   })
-  const categoryIdx = findIdx(h => h.includes('分类'))
   // 「状态」必须排除「更新状态」列（电视剧表两列并存）
   const statusIdx = findIdx(h => h.includes('状态') && !h.includes('更新'))
   const updateStatusIdx = findIdx(h => h.includes('更新'))
@@ -148,7 +138,8 @@ function mapColumns(headerCells: string[]): ColumnMap {
   if (titleIdx < 0 || urlIdxs.length === 0) {
     throw new BusinessError(`未识别到名称列或网盘链接列，请检查表头：${headerCells.filter(Boolean).join(' / ')}`, 400)
   }
-  return { titleIdx, urlIdxs, categoryIdx, statusIdx, filmTypeIdx, updateStatusIdx }
+  // （excel「分类」列不再映射列位——2026-09-29 分类体系退役，分类名在行处理时按表头动态读取留痕）
+  return { titleIdx, urlIdxs, statusIdx, filmTypeIdx, updateStatusIdx }
 }
 
 export default class ShareExcelImportService extends SequentialItemJob<ExcelImportJobState> {
@@ -174,7 +165,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
       throw new BusinessError('文件解析失败，请确认是有效的 .xlsx 文件', 400)
     }
 
-    const categoryMap = await this.loadCategoryMap()
     const records: ExcelImportRecord[] = []
     const skipped: ExcelImportSkipped = { placeholder: 0, empty: 0, invalidUrl: 0, fileDup: 0, dbExists: 0 }
     const bySheet: Record<string, number> = {}
@@ -194,6 +184,8 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
         if (headerCells.some(Boolean)) throw e
         continue
       }
+      // excel「分类」列：不再落 categoryId（分类体系退役），仅留痕进 searchQuery 元数据尾
+      const categoryNameIdx = headerCells.findIndex(h => h.includes('分类'))
 
       const seenHashes = new Set<string>()
       const rowCount = Math.max(ws.actualRowCount, 1)
@@ -206,7 +198,7 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
         const title = (cells[colMap.titleIdx] ?? '').trim()
         const filmType = (cells[colMap.filmTypeIdx] ?? '').trim()
         const updateStatus = (cells[colMap.updateStatusIdx] ?? '').trim()
-        const categoryName = colMap.categoryIdx >= 0 ? (cells[colMap.categoryIdx] ?? '').trim() : ''
+        const categoryName = categoryNameIdx >= 0 ? (cells[categoryNameIdx] ?? '').trim() : ''
         const statusRaw = colMap.statusIdx >= 0 ? (cells[colMap.statusIdx] ?? '').trim() : ''
         const rowHasContent = cells.some(Boolean)
         if (!rowHasContent) continue
@@ -236,9 +228,8 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
           seenHashes.add(urlHash)
 
           const { status, linkStatus } = mapStatus(statusRaw)
-          const matchedName = this.matchCategory(categoryName, categoryMap)
-          // 元数据留存：影片类型/更新状态放行尾（#excel 标记 + sheet/行号可溯源），避免污染搜索首 token（影巢先例同位）
-          const metaParts = [filmType, updateStatus].filter(Boolean)
+          // 元数据留存：影片类型/更新状态/excel 分类名放行尾（#excel 标记 + sheet/行号可溯源），避免污染搜索首 token（影巢先例同位）
+          const metaParts = [filmType, updateStatus, categoryName].filter(Boolean)
           const searchQuery = `#excel#${ws.name}#r${r}${metaParts.length ? ' | ' + metaParts.join(' | ') : ''}`
 
           records.push({
@@ -251,8 +242,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
             status,
             linkStatus,
             extractCode: extractCodeFromText(raw),
-            categoryName,
-            categoryMatched: Boolean(matchedName),
             searchQuery
           })
           bySheet[ws.name] = (bySheet[ws.name] ?? 0) + 1
@@ -265,32 +254,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
     }
 
     return { records, skipped, totalRows, sheetCount: workbook.worksheets.length, bySheet }
-  }
-
-  /** 分类表快照：name(含去「剧」归一) → id；default = order ASC 第一个 */
-  private async loadCategoryMap(): Promise<{ byName: Map<string, string>; normalized: Map<string, string>; defaultId: string }> {
-    const ShareCategory = seq.models.ShareCategory as any
-    const rows: Array<{ id: string; name: string }> = await ShareCategory.findAll({
-      attributes: ['id', 'name', 'order'],
-      order: [['order', 'ASC']]
-    })
-    const byName = new Map<string, string>()
-    const normalized = new Map<string, string>()
-    for (const row of rows) {
-      if (!byName.has(row.name)) byName.set(row.name, row.id)
-      const norm = normalizeCategoryName(row.name)
-      if (norm && !normalized.has(norm)) normalized.set(norm, row.id)
-    }
-    return { byName, normalized, defaultId: rows[0]?.id ?? '' }
-  }
-
-  private matchCategory(categoryName: string, map: Awaited<ReturnType<ShareExcelImportService['loadCategoryMap']>>): string | null {
-    const name = categoryName.trim()
-    if (!name) return map.defaultId || null
-    if (map.byName.has(name)) return map.byName.get(name)!
-    const norm = normalizeCategoryName(name)
-    if (map.normalized.has(norm)) return map.normalized.get(norm)!
-    return map.defaultId || null
   }
 
   /** 对库查重（paranoid:false 含软删行——软删行仍占 uk_share_urlHash，影巢先例坑 4） */
@@ -317,7 +280,7 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
     if (!records.length) {
       return {
         sheetCount, totalRows, parsed: 0, skipped,
-        categoryUnmatched: [], byPlatform: {}, bySheet, byStatus: {}, samples: []
+        byPlatform: {}, bySheet, byStatus: {}, samples: []
       }
     }
     const existing = await this.findExistingHashes(records.map(r => r.urlHash))
@@ -326,12 +289,10 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
 
     const byPlatform: Record<string, number> = {}
     const byStatus: Record<string, number> = {}
-    const categoryUnmatchedSet = new Set<string>()
     for (const r of fresh) {
       byPlatform[r.platform] = (byPlatform[r.platform] ?? 0) + 1
       const key = r.status === SHARE_STATUS.ONLINE ? '有效' : '失效'
       byStatus[key] = (byStatus[key] ?? 0) + 1
-      if (r.categoryName && !r.categoryMatched) categoryUnmatchedSet.add(r.categoryName)
     }
 
     return {
@@ -339,12 +300,11 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
       totalRows,
       parsed: fresh.length,
       skipped,
-      categoryUnmatched: [...categoryUnmatchedSet],
       byPlatform,
       bySheet,
       byStatus,
-      samples: fresh.slice(0, SAMPLE_LIMIT).map(({ sheet, row, title, url, platform, status, linkStatus, categoryName, categoryMatched }) => ({
-        sheet, row, title, url, platform, status, linkStatus, categoryName, categoryMatched
+      samples: fresh.slice(0, SAMPLE_LIMIT).map(({ sheet, row, title, url, platform, status, linkStatus }) => ({
+        sheet, row, title, url, platform, status, linkStatus
       }))
     }
   }
@@ -387,7 +347,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
       const anyUser = await (seq.models.User as any).findOne({ attributes: ['id'], raw: true })
       fallbackUserId = anyUser?.id ?? ''
     }
-    const categoryMap = await this.loadCategoryMap()
 
     for (let i = 0; i < records.length; i += CHUNK_SIZE) {
       const chunk = records.slice(i, i + CHUNK_SIZE)
@@ -398,7 +357,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
         url: r.url,
         urlHash: r.urlHash,
         platform: r.platform,
-        categoryId: this.matchCategory(r.categoryName, categoryMap) ?? '',
         extractCode: r.extractCode,
         status: r.status,
         linkStatus: r.linkStatus,

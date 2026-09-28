@@ -10,7 +10,6 @@ export const AI_REVIEW_STATUS_VALUES = [
 
 export type ShareListQuery = {
   keyword?: string
-  categoryId?: string
   platform?: string
   status?: number
   linkStatus?: number
@@ -44,7 +43,6 @@ export function buildShareListWhere(query: ShareListQuery) {
   else if (query.aiReviewStatus && (AI_REVIEW_STATUS_VALUES as readonly string[]).includes(query.aiReviewStatus)) {
     where.aiReviewStatus = query.aiReviewStatus
   }
-  if (query.categoryId) where.categoryId = query.categoryId
   if (query.platform) where.platform = query.platform
   if (query.linkStatus !== undefined) where.linkStatus = query.linkStatus
   // R6：keyword 同时匹配中文标题与 TMDB 外文原名（JSON 路径 LIKE 走 ORM 参数化，无需手写转义）

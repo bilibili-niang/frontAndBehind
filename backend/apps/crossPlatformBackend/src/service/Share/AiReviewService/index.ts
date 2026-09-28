@@ -4,16 +4,16 @@
  * 来源：.temp/share-ai-review/（2026-09-14 本地脚本服务端化，需求「逻辑耦合进项目 + 定时任务启动」）
  * 需求：.docs/09-14/AI资源审查需求.md、.docs/09-15/AI审查代码化与多作品展示需求.md
  *
- * 职责：批量读取上架中未审资源 → 内容黑名单预检 → 引擎审查（分类/匹配/违法 + 作品清单识别）
+ * 职责：批量读取上架中未审资源 → 内容黑名单预检 → 引擎审查（形态/匹配/违法 + 作品清单识别）
  *       → works 逐作品 TMDB 富化（enrich.ts）→ 写回 share 表 aiReview* 三列
  *
  * 引擎（2026-09-15 用户需求「AI 审查要钱，提取为代码审查」）：
  *   - code：CodeReviewService 纯规则（无 LLM/无网络依赖，除 works 富化外零成本），默认推荐
- *   - llm：LLM 网关四项审查 + 净化重审 + 小树 AI 判定（外网通道计费）
+ *   - llm：LLM 网关审查 + 净化重审 + 小树 AI 判定（外网通道计费）
  *
- * 字段写入边界（用户拍板 2026-09-14）：
+ * 字段写入边界（用户拍板 2026-09-14；2026-09-29 分类退役后不再写 categoryId）：
  *   - 只写 aiReviewStatus / aiReviewResult / aiReviewedAt 三列
- *   - apply 时额外只允许动 status（高置信违法下架）与 categoryId（高置信分类修正）
+ *   - apply 时额外只允许动 status（高置信违法下架）
  *   - tmdbMeta 永不写——服务器爬取管线正在持续写该字段，审查只读它做匹配比对（写入字段完全不相交）
  *   - unbound（绑错）仅标记，修正走人工 MetaMatchService 重绑
  *
@@ -30,7 +30,7 @@ import { detectTreeContentKind } from './treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
 import { codeReviewService } from '../CodeReview'
-import { mapStatus, TH_CATEGORY } from '../CodeReview/status'
+import { mapStatus } from '../CodeReview/status'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import {
@@ -78,7 +78,7 @@ export interface ReviewSummary {
   total: number
   /** 状态分布：passed/offline_illegal/unbound/suspicious/no_tree/failed */
   stats: Record<string, number>
-  /** 处置动作计数：offline/re_category */
+  /** 处置动作计数：offline */
   applied: Record<string, number>
   /** LLM 熔断中止（额度/权限类不可恢复错误） */
   aborted: boolean
@@ -270,14 +270,7 @@ class AiReviewService {
     try {
       const roundStart = Date.now()
       const Share = db.models.Share
-      const ShareCategory = db.models.ShareCategory
-      if (!Share || !ShareCategory) throw new Error('db.models 中未找到 Share / ShareCategory（模型注册异常）')
-
-      const categories: Array<{ slug: string; name: string }> = (
-        await ShareCategory.findAll({ attributes: ['id', 'slug', 'name'] })
-      ).map((c: any) => c.toJSON())
-      if (categories.length === 0) throw new Error('shareCategory 表为空，无法注入分类枚举')
-      const catIdBySlug = new Map(categories.map((c: any) => [c.slug, c.id]))
+      if (!Share) throw new Error('db.models 中未找到 Share（模型注册异常）')
 
       // 候选集：上架中 + 未审（aiReviewStatus IS NULL 即断点续跑语义）
       // ids 指定时不过滤 aiReviewStatus/status——定向重审要能救回 failed / content_blocked 等历史行
@@ -293,7 +286,7 @@ class AiReviewService {
         return summary
       }
 
-      const systemPrompt = buildSystemPrompt(categories)
+      const systemPrompt = buildSystemPrompt()
 
       // ---- worker 池（concurrency=1 等价串行；>1 时 N 路并发抢共享游标，熔断全池共享）----
       const workerCount = Math.max(1, Math.min(concurrency, rows.length))
@@ -388,14 +381,10 @@ class AiReviewService {
                 }
                 if (apply) {
                   if (itemStatus === 'offline_illegal') update.status = 1
-                  if (result.category !== 'other' && (result.categoryConfidence as number) >= TH_CATEGORY && catIdBySlug.has(result.category as string)) {
-                    update.categoryId = catIdBySlug.get(result.category as string)
-                    summary.applied.re_category = (summary.applied.re_category || 0) + 1
-                  }
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence})`
+                  `[AiReview:code] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} kind=${result.kind} match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence})`
                 )
               }
             } else {
@@ -412,7 +401,6 @@ class AiReviewService {
                       }
                     : null,
                   treeText: sampleTree(tiny.tree),
-                  categories,
                   treeKind
                 })
 
@@ -451,14 +439,10 @@ class AiReviewService {
                 }
                 if (apply) {
                   if (itemStatus === 'offline_illegal') update.status = 1
-                  if (result.category !== 'other' && result.categoryConfidence >= TH_CATEGORY && catIdBySlug.has(result.category)) {
-                    update.categoryId = catIdBySlug.get(result.category)
-                    summary.applied.re_category = (summary.applied.re_category || 0) + 1
-                  }
                 }
                 await Share.update(update, { where: { id: share.id } })
                 logInfo(
-                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} cat=${result.category}(${result.categoryConfidence}) match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${worksCount}`
+                  `[AiReview] [${index + 1}/${rows.length}] ${itemStatus} ${shortTitle} kind=${result.kind} match=${result.match}(${result.matchConfidence}) legal=${result.legal}(${result.legalConfidence}) works=${worksCount}`
                 )
               }
             }

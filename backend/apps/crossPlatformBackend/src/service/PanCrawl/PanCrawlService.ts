@@ -3,7 +3,6 @@ import { UniqueConstraintError } from 'sequelize'
 import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
 import CronJobRepository from '@/repository/CronJobRepository'
 import ShareRepository from '@/repository/ShareRepository'
-import ShareCategoryRepository from '@/repository/ShareCategoryRepository'
 import KeywordRepository from '@/repository/KeywordRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
@@ -39,8 +38,6 @@ export interface CreatePanCrawlTaskInput {
   doubanTags?: DoubanTag[]
   // 2026-09-09 传参简化：keywordLimit/enableAutoKeyword/providerId/cooldownDays/autoImport 已摘除，
   // 分别写死 constants 的 PAN_CRAWL_KEYWORD_LIMIT=20 / PAN_CRAWL_COOLDOWN_DAYS=10、恒走默认 provider、始终入库
-  /** 指定导入分类，留空使用默认分类 */
-  categoryId?: string
 }
 
 export interface ListPanCrawlTaskQuery {
@@ -66,11 +63,9 @@ const TERMINAL_STATUSES = ['success', 'failed', 'canceled']
 export default class PanCrawlService {
   private taskRepo = new PanCrawlTaskRepository()
   private shareRepo = new ShareRepository()
-  private shareCategoryRepo = new ShareCategoryRepository()
   private cronJobRepo = new CronJobRepository()
   private keywordRepo = new KeywordRepository()
   private keywordProvider: KeywordProvider
-  private defaultCategoryId: string | null = null
   private initialized = false
 
   constructor(options: { keywordProvider?: KeywordProvider } = {}) {
@@ -151,7 +146,6 @@ export default class PanCrawlService {
         : null,
       cooldownDays: PAN_CRAWL_COOLDOWN_DAYS,
       // autoImport 列保留默认 true（爬取数据始终入库），接口层已摘除
-      categoryId: data.categoryId ?? null,
       createdBy: userId,
       finishedAt: null
     } as any)
@@ -277,7 +271,7 @@ export default class PanCrawlService {
           })
           const importedBefore = totalImported
           for (const link of links) {
-            const { created } = await this.persistResource(taskId, keyword, query, link, (task as any).categoryId)
+            const { created } = await this.persistResource(taskId, keyword, query, link)
             if (created) totalImported += 1
             else totalDuplicate += 1
           }
@@ -430,36 +424,6 @@ export default class PanCrawlService {
     return clean
   }
 
-  /** 获取或创建默认分类 ID（查询/创建走 repository） */
-  private async getDefaultCategoryId(): Promise<string> {
-    if (this.defaultCategoryId) return this.defaultCategoryId
-
-    const existing = (await this.shareCategoryRepo.findAll({
-      where: { deletedAt: null },
-      order: [['order', 'ASC']],
-      limit: 1
-    }))[0]
-    if (existing) {
-      this.defaultCategoryId = (existing as any).id
-      return this.defaultCategoryId
-    }
-
-    // 自动创建默认分类
-    const { v4: uuidv4 } = await import('uuid')
-    const id = uuidv4().replace(/-/g, '')
-    await this.shareCategoryRepo.create({
-      id,
-      name: '网盘资源',
-      slug: 'pan-resource',
-      icon: 'Link',
-      order: 0,
-      description: '自动爬取的网盘资源'
-    })
-    this.defaultCategoryId = id
-    detailOnlyLogger.trace(`[persistResource] 已创建默认分类: 网盘资源(${id})`)
-    return id
-  }
-
   /**
    * 写入一条网盘分享资源，含三层去重防御：
    *  1. 应用层预检查（同 hash 未删则跳过）—— 减少 insert 异常开销
@@ -469,7 +433,7 @@ export default class PanCrawlService {
    * 返回 { share, created }，created=false 表示本资源已存在（重复跳过）
    */
   // public：R1 失效换源（ShareResupplyService）复用完整入库管线（验活/建树/TMDB/去重/打标）
-  async persistResource(taskId: string, keyword: string, query: string, link: { url: string; extractCode?: string | null; source: string; searchTitle: string }, categoryId?: string | null) {
+  async persistResource(taskId: string, keyword: string, query: string, link: { url: string; extractCode?: string | null; source: string; searchTitle: string }) {
     // ① 先取走 pwd/query 中的提取码，避免 normalizePanUrl 一并剥掉丢失
     const extractCode = extractExtractCodeFromUrl(link.url)
     const normalized = normalizePanUrl(link.url)
@@ -487,11 +451,6 @@ export default class PanCrawlService {
       return { share: existing, created: false }
     }
 
-    const resolvedCategoryId = categoryId || await this.getDefaultCategoryId()
-    if (categoryId) {
-      const category = await this.shareCategoryRepo.findOneWhere({ id: categoryId, deletedAt: null })
-      if (!category) throw new BusinessError(`导入分类 ${categoryId} 不存在或已删除`, 400)
-    }
     const platform = detectPlatform(normalized)
     let finalExtractCode = link.extractCode ?? extractCode
 
@@ -578,7 +537,6 @@ export default class PanCrawlService {
       urlHash,
       extractCode: finalExtractCode,
       platform,
-      categoryId: resolvedCategoryId,
       sourceType: 'crawl',
       taskId,
       searchQuery: query,
