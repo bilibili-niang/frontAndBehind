@@ -54,7 +54,6 @@ class ShareExcelImportController {
       totalRows: z.number().describe('非空数据行数'),
       parsed: z.number().describe('洗净后可导入条数'),
       skipped: z.record(z.number()).describe('跳过统计（placeholder/empty/invalidUrl/fileDup/dbExists）'),
-      categoryUnmatched: z.array(z.string()).describe('未能映射的分类名'),
       byPlatform: z.record(z.number()).describe('平台分布'),
       bySheet: z.record(z.number()).describe('sheet 分布'),
       byStatus: z.record(z.number()).describe('有效/失效分布'),

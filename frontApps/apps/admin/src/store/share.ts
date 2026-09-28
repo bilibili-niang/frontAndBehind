@@ -2,13 +2,14 @@
  * Share Pinia Store - 分享全局状态
  *
  * Story: 2.1-2.5 + 3.1-3.4
- * 资源管理收敛为纯爬取管线（2026-08-27）：发布线 action 已移除，仅保留浏览/分类
+ * 资源管理收敛为纯爬取管线（2026-08-27）：发布线 action 已移除，仅保留浏览。
+ * （2026-09-29 分类体系退役：categories 状态与 fetchCategories 已移除，分类维度走标签。）
  */
 
 import { defineStore } from 'pinia'
 import {
-  listShares, getShareDetail, listCategories,
-  type ShareItem, type ShareCategory, type ListParams
+  listShares, getShareDetail,
+  type ShareItem, type ListParams
 } from '@/api/share'
 
 interface ShareState {
@@ -17,7 +18,6 @@ interface ShareState {
   current: number
   size: number
   detail: ShareItem | null
-  categories: ShareCategory[]
   loading: boolean
 }
 
@@ -28,7 +28,6 @@ export const useShareStore = defineStore('share', {
     current: 1,
     size: 20,
     detail: null,
-    categories: [],
     loading: false
   }),
 
@@ -76,15 +75,6 @@ export const useShareStore = defineStore('share', {
         return data
       }
       return null
-    },
-
-    async fetchCategories() {
-      if (this.categories.length > 0) return
-      const res = await listCategories()
-      if (res?.isSuccess()) {
-        const data = res.getData()
-        this.categories = data || []
-      }
     }
   }
 })

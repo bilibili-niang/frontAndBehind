@@ -30,7 +30,6 @@ export interface PanCrawlTaskAttributes {
   /** 自动模式冷却天数（默认 7，0=关闭） */
   cooldownDays: number | null
   autoImport: boolean
-  categoryId: string | null
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -126,9 +125,6 @@ export default class PanCrawlTask extends Model<PanCrawlTaskAttributes> implemen
 
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
   declare autoImport: boolean
-
-  @Column({ type: DataType.CHAR(32), allowNull: true })
-  declare categoryId: string | null
 
   @Column({ type: DataType.CHAR(32), allowNull: false })
   declare createdBy: string

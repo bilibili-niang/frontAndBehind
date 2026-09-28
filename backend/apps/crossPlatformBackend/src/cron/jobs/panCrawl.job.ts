@@ -20,8 +20,6 @@ import type { KeywordSource, DoubanTag } from '@/service/PanCrawl/search/movieKe
 export interface PanCrawlConfig {
   /** 每个关键词的搜索页数 */
   pageLimit: number
-  /** 导入目标分类 ID（缺省取排序第一个分类） */
-  categoryId?: string
   /** 搜索后缀（追加到每个关键词之后） */
   searchSuffix?: string
   /** 2026-08-28 step1：自动模式关键词来源（默认 ["douban","maoyan"]） */
@@ -31,6 +29,7 @@ export interface PanCrawlConfig {
   // 2026-09-09 传参简化：keywordLimit/autoImport/cooldownDays 已从配置摘除——
   // keywordLimit 写死 PAN_CRAWL_KEYWORD_LIMIT=20、cooldownDays 写死 PAN_CRAWL_COOLDOWN_DAYS=10、爬取数据始终入库；
   // 历史 cron_config JSON 里的这三个键会被解构自然忽略，无需清洗
+  // 2026-09-29 分类体系退役：categoryId 配置同步摘除（历史 config JSON 残键解构自然忽略）
 }
 
 const POLL_INTERVAL_MS = 5 * 1000
@@ -48,7 +47,6 @@ export class PanCrawlJob extends BaseJob {
   async execute(config: PanCrawlConfig, context: JobContext): Promise<JobResult> {
     const {
       pageLimit = 1,
-      categoryId,
       searchSuffix,
       keywordSources,
       doubanTags
@@ -104,7 +102,6 @@ export class PanCrawlJob extends BaseJob {
       searchSuffix,
       keywordSources,
       doubanTags,
-      categoryId,
       remark: `定时任务触发（${context.triggerType}）`
     })
     const taskId = (task as any).id
@@ -227,9 +224,9 @@ export class PanCrawlJob extends BaseJob {
           ],
           placeholder: '每轮只取一个标签请求豆瓣，多标签顺序轮换'
         },
-        { key: 'categoryId', label: '导入分类 ID（留空取第一个分类）', type: 'string' },
         { key: 'searchSuffix', label: '搜索后缀', type: 'string', placeholder: '如：4K 夸克网盘 百度网盘 阿里云盘' }
         // 2026-09-09 传参简化：keywordLimit（写死 20）/ autoImport（始终入库）/ cooldownDays（写死 10 天）已从配置表单摘除
+        // 2026-09-29 分类体系退役：categoryId 配置项同步摘除
       ]
     }
   }

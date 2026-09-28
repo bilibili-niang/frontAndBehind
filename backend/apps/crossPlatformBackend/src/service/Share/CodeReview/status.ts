@@ -6,7 +6,6 @@
  */
 export const TH_LEGAL_OFFLINE = 0.85 // 高置信违法 → offline_illegal（apply 时下架）
 export const TH_UNBIND = 0.85 // 高置信误匹配 → unbound（仅标记；审查永不写 tmdbMeta）
-export const TH_CATEGORY = 0.8 // 高置信分类 → （apply 时改 categoryId）
 
 export function mapStatus(r: Record<string, any>, manualMatch: boolean): string {
   if (r.legal === 'illegal' && r.legalConfidence >= TH_LEGAL_OFFLINE) return 'offline_illegal'

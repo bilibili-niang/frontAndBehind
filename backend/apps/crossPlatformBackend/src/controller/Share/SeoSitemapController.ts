@@ -15,8 +15,8 @@ const SITE_BASE = 'https://fight4beauty.com'
 const CACHE_TTL_MS = 3600_000
 const shareRepo = new ShareRepository()
 
-/** 静态入口页（与前端 routeMeta 目录对齐） */
-const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/share/category', '/weather']
+/** 静态入口页（与前端 routeMeta 目录对齐；2026-09-29 分类页随分类体系退役移除） */
+const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/weather']
 
 let cache: { at: number; xml: string } | null = null
 

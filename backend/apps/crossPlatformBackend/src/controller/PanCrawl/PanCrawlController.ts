@@ -32,8 +32,7 @@ const serializeTask = (task: any) => {
     keywords: parseJsonArray(value.keywords),
     keywordSources: parseJsonArray(value.keywordSources),
     doubanTags: parseJsonArray(value.doubanTags),
-    autoImport: value.autoImport ?? true,
-    categoryId: value.categoryId ?? null
+    autoImport: value.autoImport ?? true
   }
 }
 

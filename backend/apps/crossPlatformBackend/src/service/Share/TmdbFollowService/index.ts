@@ -177,7 +177,7 @@ export default class TmdbFollowService {
         return { ...base, hasNew: true, ok: false, detail: `发现新集（本地 S${progress.maxSeason}E${progress.maxEp} / 应有 ${expected}）但搜索无网盘链接` }
       }
       for (const link of links) {
-        const { share, created } = await panCrawlService.persistResource('tvfollow', candidate.tmdbTitle, query, link, null)
+        const { share, created } = await panCrawlService.persistResource('tvfollow', candidate.tmdbTitle, query, link)
         if (created && share && Number((share as any).linkStatus) !== LINK_STATUS.INVALID) {
           await this.markChecked(candidate.id)
           logInfo(`[TmdbFollowService] 追更收录: ${candidate.id}(${candidate.tmdbTitle}) -> 新行 ${(share as any).id}`)

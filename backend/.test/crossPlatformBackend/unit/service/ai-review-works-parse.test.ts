@@ -2,13 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseReviewOutput } from '@/service/Share/AiReviewService/prompts'
 
-/** 构造一份最小合法审查 JSON（0922 T6.2：LLM 引擎恢复 works 产出后的解析契约） */
+/** 构造一份最小合法审查 JSON（0922 T6.2：LLM 引擎恢复 works 产出后的解析契约；0929 分类退役不再含 category） */
 const baseReview = (works: unknown) =>
   JSON.stringify({
-    category: 'pan-resource',
     kind: 'movie',
-    categoryConfidence: 0.9,
-    categoryEvidence: ['x.mp4'],
     match: 'match',
     matchConfidence: 0.8,
     matchEvidence: [],
@@ -19,6 +16,12 @@ const baseReview = (works: unknown) =>
     legalEvidence: [],
     works
   })
+
+test('parseReviewOutput：无 category 字段照常解析（分类体系退役，2026-09-29）', () => {
+  const json = parseReviewOutput(baseReview([]))
+  assert.equal(json.kind, 'movie')
+  assert.equal(json.category, undefined)
+})
 
 test('parseReviewOutput：works 合法项透传（title/kind/seasonNumber/confidence/evidence）', () => {
   const json = parseReviewOutput(

@@ -106,7 +106,7 @@ export default class ShareResupplyService {
       for (const link of links) {
         // persistResource 自带：规范化/urlHash 去重/验活拦截（INVALID 丢弃）/建树/TMDB 富化
         const { share, created } = await (panCrawlService as any).persistResource(
-          'resupply', title, query, link, null
+          'resupply', title, query, link
         )
         if (created && share && Number((share as any).linkStatus) !== LINK_STATUS.INVALID) {
           await this.markTried(candidate.id)

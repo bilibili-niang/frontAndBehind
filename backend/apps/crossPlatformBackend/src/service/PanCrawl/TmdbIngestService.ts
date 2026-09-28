@@ -199,7 +199,7 @@ class TmdbIngestService {
           const { links } = await panCrawlService.searchPanLinks(title, '网盘', MAX_LINKS_PER_TITLE)
           let created = 0
           for (const link of links) {
-            const r = await panCrawlService.persistResource(taskId, title, query, link, undefined)
+            const r = await panCrawlService.persistResource(taskId, title, query, link)
             if (r.created) created++
             else duplicated++
           }

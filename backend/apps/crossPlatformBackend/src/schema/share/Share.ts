@@ -15,7 +15,6 @@ export interface ShareAttributes {
   url: string
   urlHash: string
   platform: string
-  categoryId: string
   extractCode: string | null
   status: number
   /** 链接健康状态：0=未检测 / 1=有效 / 2=失效 / 3=检测异常（网络/风控）。与运营状态 status 正交 */
@@ -146,7 +145,6 @@ export interface TmdbMetaColumn {
   timestamps: true,
   indexes: [
     { fields: ['userId'], name: 'idx_share_userId' },
-    { fields: ['categoryId'], name: 'idx_share_categoryId' },
     { fields: ['platform'], name: 'idx_share_platform' },
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
     { fields: ['title'], name: 'idx_share_title' },
@@ -187,9 +185,6 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 平台枚举：ALIYUN / QUARK / BAIDU / PAN_115 / LANZOU / PAN_123 / ONEDRIVE / GOOGLE / OTHER */
   @Column({ type: DataType.STRING(30), allowNull: false })
   declare platform: string
-
-  @Column({ type: DataType.CHAR(32), allowNull: false })
-  declare categoryId: string
 
   @Column({ type: DataType.STRING(50), allowNull: true })
   declare extractCode: string | null

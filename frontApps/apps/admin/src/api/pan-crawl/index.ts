@@ -32,7 +32,6 @@ export interface PanCrawlTaskItem {
   doubanTags: string[] | null;
   cooldownDays: number | null;
   autoImport: boolean;
-  categoryId: string | null;
   remark: string | null;
   errorMessage: string | null;
   keywords?: string[] | null;
@@ -81,7 +80,7 @@ export interface CreatePanCrawlTaskParams {
   doubanTags?: Array<"热门" | "高分" | "电视剧" | "综艺">;
   // 2026-09-09 传参简化：keywordLimit/enableAutoKeyword/providerId/cooldownDays/autoImport 已从接口摘除
   // （keywordLimit 写死 20、cooldownDays 写死 10 天、providerId 恒走默认、爬取数据始终入库）
-  categoryId?: string;
+  // 2026-09-29 分类体系退役：categoryId 入参同步摘除
 }
 
 export interface TaskListParams extends Partial<RequestPagination> {

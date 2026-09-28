@@ -6,27 +6,16 @@
  *     分卷合并（cd1/cd2、上/下）、软件/电子书/音乐、空树
  *   - match 四分支：not_applicable / match（全等与 dice）/ uncertain（小树·灰区）/ mismatch
  *   - legal：强词 illegal / 弱擦边 suspicious / 干净 legal / 拉丁词边界
- *   - category：扩展名主形态 → 动态枚举 slug / pan-resource 兜底
+ *   - kind：扩展名主形态判定（2026-09-29 分类体系退役，category 断言移除）
  *   - 随机不变量：works 数量合法、title 无范围词、evidence 非空、seasonNumber 域、schema 完整
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { extractWorks, matchSeasonMarker, parseCnNumber, stripNoise, analyzeTree } from '@/service/Share/CodeReview/works'
 import { judgeLegal } from '@/service/Share/CodeReview/legal'
-import { judgeCategory } from '@/service/Share/CodeReview/category'
+import { judgeKind } from '@/service/Share/CodeReview/kind'
 import { codeReviewService } from '@/service/Share/CodeReview'
 import type { FileTreeNode } from '@/schema/share/Share'
-
-const CATEGORIES = [
-  { slug: 'pan-resource', name: '网盘资源' },
-  { slug: 'movie', name: '电影' },
-  { slug: 'tv', name: '剧集' },
-  { slug: 'game', name: '游戏' },
-  { slug: 'book', name: '电子书' },
-  { slug: 'software', name: '软件' },
-  { slug: 'course', name: '课程' },
-  { slug: 'music', name: '音乐' }
-]
 
 function dir(name: string, children: any[] = []): FileTreeNode {
   return { name, type: 'dir', children } as FileTreeNode
@@ -203,28 +192,23 @@ test('legal：拉丁词边界（av 不误伤含 av 子串的正常词）', () =>
   assert.equal(miss.legal, 'legal')
 })
 
-// ---- category ----
+// ---- kind ----
 
-test('category：扩展名主形态映射动态枚举 + 兜底', () => {
+test('kind：扩展名主形态判定（视频分季→tv / 安装包+游戏名→game）', () => {
   const stats = analyzeTree(dir('剧', [file('a.mkv'), file('a.S01E01.mkv')]))
-  const cat = judgeCategory({ stats, title: '剧', rootName: '剧', categories: CATEGORIES })
-  assert.equal(cat.kind, 'tv')
-  assert.equal(cat.category, 'tv')
+  const kind = judgeKind({ stats, title: '剧', rootName: '剧' })
+  assert.equal(kind.kind, 'tv')
+  assert.ok(kind.rules.some((r) => r.startsWith('kind:')))
 
   const gameStats = analyzeTree(dir('游戏', [file('setup.exe')]))
-  assert.equal(judgeCategory({ stats: gameStats, title: '游戏', rootName: '游戏', categories: CATEGORIES }).category, 'game')
-
-  // 枚举缺失时落 pan-resource
-  const cat2 = judgeCategory({ stats, title: '剧', rootName: '剧', categories: [{ slug: 'pan-resource', name: '网盘资源' }] })
-  assert.equal(cat2.category, 'pan-resource')
-  assert.equal(cat2.categoryConfidence, 0.5)
+  assert.equal(judgeKind({ stats: gameStats, title: '游戏', rootName: '游戏' }).kind, 'game')
 })
 
 // ---- review 整体 ----
 
 test('review：match 四分支与 schema 完整性', () => {
   const review = (tree: FileTreeNode | null, meta: any, title = '资源') =>
-    codeReviewService.review({ title, platform: 'QUARK', tmdbMeta: meta, tree, categories: CATEGORIES })
+    codeReviewService.review({ title, platform: 'QUARK', tmdbMeta: meta, tree })
 
   assert.equal(review(dir('x', [file('a.mkv')]), null)?.match, 'not_applicable')
 
@@ -378,8 +362,7 @@ test('随机化：review() 全链路 schema 不变量', () => {
       title: pick(r, SHOWS),
       platform: 'QUARK',
       tmdbMeta: pick(r, metas),
-      tree,
-      categories: CATEGORIES
+      tree
     })
     assert.ok(result, '有树必有结果')
     assert.equal(result!.engine, 'code')
@@ -388,7 +371,9 @@ test('随机化：review() 全链路 schema 不变量', () => {
     // P5-8.8：works / worksCount 字段下线，断言改 schema 不变量
     assert.equal(result!.keywords?.actors?.length ?? 0, 0)
     assert.equal(result!.keywords?.tags?.length ?? 0, 0)
-    assert.ok(typeof result!.categoryConfidence === 'number' && result!.categoryConfidence > 0)
+    assert.equal(typeof result!.kind, 'string')
+    assert.ok((result!.kind as string).length > 0)
+    assert.equal(result!.category, undefined, '分类体系退役：review 结果不再含 category 字段')
   }
 })
 

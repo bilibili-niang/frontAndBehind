@@ -16,11 +16,11 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, Sequelize } from 'sequelize'
+import seq from '@/config/db'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** 落地页聚合缓存 TTL：统计数字允许分钟级延迟（landingSummary stale-while-revalidate） */
 const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
-import seq from '@/config/db'
 
 /** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number）。
  * null/undefined/空串返回 null 而非 0——Number(null)=0 曾让无评分条目显示「0.0 分」（0925 实测） */
@@ -76,6 +76,12 @@ function toGenreArray(v: unknown): string[] {
 
 export default class ShareService {
   private shareRepo: ShareRepository
+  /** landingSummary 进程内缓存（stale-while-revalidate，见方法注释） */
+  private landingCache: {
+    data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
+    at: number
+    refreshing: Promise<void> | null
+  } | null = null
 
   constructor() {
     this.shareRepo = new ShareRepository()
@@ -93,7 +99,6 @@ export default class ShareService {
     current?: number
     size?: number
     keyword?: string
-    categoryId?: string
     platform?: string
     status?: number
     linkStatus?: number
@@ -170,13 +175,6 @@ export default class ShareService {
     }
   }
 
-  /** landingSummary 进程内缓存（stale-while-revalidate，见方法注释） */
-  private landingCache: {
-    data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
-    at: number
-    refreshing: Promise<void> | null
-  } | null = null
-
   /**
    * C 端落地页聚合数据（公开，2026-09-29 用户需求「首页数据独立接口+非常快」）：
    * 背书统计与平台条一次拿齐（省一个 RTT），进程内缓存 5 分钟——
@@ -217,7 +215,7 @@ export default class ShareService {
     }
   }
 
-    /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
+  /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
   async stats() {
     return this.shareRepo.stats()
   }
@@ -243,7 +241,6 @@ export default class ShareService {
       url: data.url,
       urlHash: data.urlHash,
       platform: data.platform,
-      categoryId: data.categoryId,
       extractCode: data.extractCode,
       status: data.status,
       linkStatus: data.linkStatus,

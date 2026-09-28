@@ -2,12 +2,14 @@
  * 代码审查服务 - 纯规则审查引擎（无 LLM / 无网络 / 结果可复现）
  *
  * 来源：.docs/09-15/AI审查代码化与多作品展示需求.md
- * 对标 AiReviewService 的 LLM 三项审查（分类/匹配/违法），输出同契约 JSON：
- *   { category, kind, match, legal, 各项 confidence/evidence, engine:'code', rules[] }
- * 状态机与阈值复用 AiReviewService.mapStatus（违法 0.85 / unbound 0.85 / 分类 0.8）。
+ * 对标 AiReviewService 的 LLM 审查（形态/匹配/违法），输出同契约 JSON：
+ *   { kind, match, legal, 各项 confidence/evidence, engine:'code', rules[] }
+ * 状态机与阈值复用 AiReviewService.mapStatus（违法 0.85 / unbound 0.85）。
+ * （2026-09-29 分类体系退役：category/categoryConfidence/categoryEvidence 字段与
+ *  shareCategory 枚举注入移除，分类维度由标签体系承担。）
  *
  * P5-8.8：works / worksCount 字段下线，作品清单改读 share_film_map（CodeReviewRunner
- * 末尾 attachShareFilms 挂 film/map 边）。本地 works 局部变量仍保留供 match/category 内部计算。
+ * 末尾 attachShareFilms 挂 film/map 边）。本地 works 局部变量仍保留供 match/kind 内部计算。
  *
  * 旧 works 语义（已下线）：works 是资源内容清单——一个网盘资源下可含
  * 多部作品（多部电影/多个软件）或多季多集（S01~S05 各一项），是展示聚合的一等数据源；
@@ -17,7 +19,7 @@ import type { FileTreeNode } from '@/schema/share/Share'
 import { cleanName, dice, segments } from '@/service/PanCrawl/search/titleMatcher'
 import { analyzeTree, extractWorks, humanSize, judgeDroppable, WORK_CONFIDENCE, type RawWork } from './works'
 import { judgeLegal, collectTreeNames } from './legal'
-import { judgeCategory } from './category'
+import { judgeKind } from './kind'
 
 /** works 准入门槛（M5-1）：低于该置信度不建 film/map 边，只落 rejectedWorks 供人工复核 */
 export const WORK_ADMISSION_THRESHOLD = 0.7
@@ -40,16 +42,11 @@ export interface CodeReviewInput {
   tmdbMeta: { title: string; originalTitle: string | null; mediaType: string; year: number | null } | null
   /** 文件树根节点（无树传 null） */
   tree: FileTreeNode | null
-  /** 分类枚举（shareCategory 实查动态注入） */
-  categories: Array<{ slug: string; name: string }>
 }
 
 export interface CodeReviewResult extends Record<string, unknown> {
   engine: 'code'
-  category: string
   kind: string
-  categoryConfidence: number
-  categoryEvidence: string[]
   match: 'match' | 'mismatch' | 'uncertain' | 'not_applicable'
   matchConfidence: number
   matchEvidence: string[]
@@ -209,27 +206,23 @@ class CodeReviewService {
 
     // works 主形态：tv 优先（带季即 tv），其余取首个非 other
     const dominantWorkKind = allWorks.some((w) => w.kind === 'tv') ? 'tv' : allWorks.find((w) => w.kind !== 'other')?.kind ?? null
-    const category = judgeCategory({
+    const kindVerdict = judgeKind({
       stats,
       title: input.title,
       rootName: String(tree.name ?? ''),
-      dominantWorkKind,
-      categories: input.categories
+      dominantWorkKind
     })
 
     const rules = [
       `tree:${stats.fileCount}f/${stats.dirCount}d`,
-      ...category.rules,
+      ...kindVerdict.rules,
       ...match.rules,
       ...legal.rules
     ]
 
     return {
       engine: 'code',
-      category: category.category,
-      kind: category.kind,
-      categoryConfidence: category.categoryConfidence,
-      categoryEvidence: category.categoryEvidence,
+      kind: kindVerdict.kind,
       match: match.match,
       matchConfidence: match.matchConfidence,
       matchEvidence: match.matchEvidence,
@@ -257,4 +250,4 @@ export type { RawWork } from './works'
 export { analyzeTree, extractWorks, humanSize, judgeDroppable, WORK_CONFIDENCE } from './works'
 export { parseCnNumber, matchSeasonMarker, stripNoise } from './works'
 export { judgeLegal } from './legal'
-export { judgeCategory } from './category'
+export { judgeKind } from './kind'

@@ -13,7 +13,6 @@ import Role from '@/schema/role'
 import UserRole from '@/schema/userRole'
 import SeoPushLog from '@/schema/SeoPushLog'
 import SeoUrlList from '@/schema/SeoUrlList'
-import ShareCategory from '@/schema/share/ShareCategory'
 import ShareTagType from '@/schema/share/ShareTagType'
 import ShareTag from '@/schema/share/ShareTag'
 import ShareTagMap from '@/schema/share/ShareTagMap'
@@ -82,7 +81,6 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     UserRole,
     SeoPushLog,
     SeoUrlList,
-    ShareCategory,
     ShareReport,
     ShareTagType,
     ShareTag,

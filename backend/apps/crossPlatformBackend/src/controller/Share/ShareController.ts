@@ -1,5 +1,5 @@
 /**
- * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮 + 后台管理（分类）
+ * Share Controller - 分享核心 CRUD + 列表 + 详情 + 我的发布 + 搜刮 + 后台管理
  *
  * Story: 1.5-controller-and-router + 2.1-2.5 + 5.x
  * Tags: ['资源分享']
@@ -12,7 +12,6 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { filmService } from '@/service/Share/FilmService'
-import { shareCategoryService } from '@/service/Share/ShareCategoryService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { metaMatchService } from '@/service/Share/MetaMatchService'
 import { isMetaSource } from '@/service/Share/MetaProvider'
@@ -41,7 +40,6 @@ class ShareController {
         current: normalizePositiveInt(q.current || q.page, 1),
         size: normalizePositiveInt(q.size, 20, 100),
         keyword: q.keyword,
-        categoryId: q.categoryId,
         platform: q.platform,
         status: SHARE_STATUS.ONLINE,
         // FR-1 首页文件树门槛：公开列表仅出有树资源（管理端 adminList 不传，看全量）
@@ -83,7 +81,7 @@ class ShareController {
     }
   }
 
-    /** 统计（公开）：C 端落地页信任背书数字 */
+  /** 统计（公开）：C 端落地页信任背书数字 */
   @routeConfig({
     method: 'get',
     path: '/share/stats',
@@ -404,7 +402,6 @@ class ShareController {
         current: normalizePositiveInt(q.current, 1),
         size: normalizePositiveInt(q.size, 20, 100),
         keyword: q.keyword,
-        categoryId: q.categoryId,
         platform: q.platform,
         status: q.status !== undefined ? Number(q.status) : undefined,
         linkStatus: q.linkStatus !== undefined ? Number(q.linkStatus) : undefined,
@@ -862,87 +859,6 @@ class ShareController {
     } catch (e) {
       ctx.status = ResponseCode.INTERNAL_ERROR
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `海报代理失败: ${e?.message || e}` })
-    }
-  }
-
-  // ========== 后台管理：分类 ==========
-
-  @routeConfig({
-    method: 'get',
-    path: '/admin/share/category/list',
-    summary: '后台分类列表（分页）',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, roleMust('admin')])
-  async adminCategoryList(ctx: Context) {
-    try {
-      const q = ctx.query as any
-      const result = await shareCategoryService.listPaged({
-        current: normalizePositiveInt(q.current, 1),
-        size: normalizePositiveInt(q.size, 20, 100)
-      })
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取分类列表成功', data: result })
-    } catch (e) {
-      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取分类列表失败', data: getErrorMessage(e) })
-    }
-  }
-
-  @routeConfig({
-    method: 'post',
-    path: '/admin/share/category/create',
-    summary: '后台创建分类',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, roleMust('admin')])
-  @body(z.object({
-    name: z.string().nonempty(),
-    slug: z.string().nonempty(),
-    icon: z.string().nonempty(),
-    order: z.coerce.number().default(0),
-    description: z.string().optional()
-  }))
-  async adminCategoryCreate(ctx: Context) {
-    try {
-      const data = ctx.parsed?.body as any
-      const res = await shareCategoryService.create(data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建分类成功', data: res })
-    } catch (e) {
-      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '创建分类失败', data: null })
-    }
-  }
-
-  @routeConfig({
-    method: 'put',
-    path: '/admin/share/category/update/:id',
-    summary: '后台更新分类',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, roleMust('admin')])
-  async adminCategoryUpdate(ctx: Context) {
-    try {
-      const id = ctx.params.id
-      const data = ctx.request.body as any
-      const res = await shareCategoryService.update(id, data)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '更新分类成功', data: res })
-    } catch (e) {
-      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '更新分类失败', data: null })
-    }
-  }
-
-  @routeConfig({
-    method: 'delete',
-    path: '/admin/share/category/delete/:id',
-    summary: '后台删除分类',
-    tags: ['资源分享-后台']
-  })
-  @middlewares([jwtMust, roleMust('admin')])
-  async adminCategoryDelete(ctx: Context) {
-    try {
-      const id = ctx.params.id
-      const res = await shareCategoryService.delete(id)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '删除分类成功', data: res })
-    } catch (e) {
-      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '删除分类失败', data: null })
     }
   }
 
