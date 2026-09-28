@@ -59,7 +59,9 @@ export default class ShareRepository extends BaseRepository<Share> {
   /**
    * 组装公开口径 where（rank/listWorks 等共用）。
    * 来源 = crawl + import（excel 批量收录的内容资源与爬取同权，manual 测试行仍排除）；
-   * HAS_TREE 门槛对 MAGNET 豁免——磁力/电驴资源没有文件树，靠发布名识别出 item（0923 excel 收录需求）。
+   * HAS_TREE 门槛对 MAGNET 豁免——磁力/电驴资源没有文件树，靠发布名识别出 item（0923 excel 收录需求）；
+   * 0928 洗刷上架口径演进：有条目边的无树网盘资源同样可见（item 化时代 HAS_TREE 的内容可见性
+   * 职责已由条目边承担，有边=内容已被识别；EXISTS 走 idx_share_item_map_shareId 单列索引）。
    */
   buildPublicScopeWhere(extra: Record<string | symbol, any> = {}) {
     // extra 自带 Op.and 时（如 listWorks 的业务筛选）保留合并，展开覆盖会丢业务条件
@@ -68,10 +70,12 @@ export default class ShareRepository extends BaseRepository<Share> {
       sourceType: { [Op.in]: [...PUBLIC_SOURCE_TYPES] },
       status: SHARE_STATUS.ONLINE,
       // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）；
-      // 磁力资源无树可用，平台豁免（Op.or 顶层放，rest 展开不会覆盖它——调用方只传 platform/ids 等平键）
+      // 磁力/有条目边资源无树可用，平台豁免（Op.or 顶层放，rest 展开不会覆盖它——调用方只传 platform/ids 等平键）
       [Op.or]: [
         { fileTree: { tree: { [Op.ne]: null } } },
-        { platform: 'MAGNET' }
+        { platform: 'MAGNET' },
+        // 表名硬编码 'share'/'share_item_map' 与 schema tableName 同步维护
+        literal("EXISTS (SELECT 1 FROM share_item_map sm WHERE sm.shareId = `share`.`id` AND sm.status = 0)")
       ],
       ...rest
     }
