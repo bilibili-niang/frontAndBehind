@@ -25,6 +25,7 @@ import { normalizePositiveInt } from '@behind/common'
 import { getErrorMessage, getErrorCode } from '@/types/controller'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
+import { itemEnrichJob, ITEM_ENRICH_MAX } from '@/service/Share/ItemService/ItemEnrichJob'
 
 /** 32 位十六进制条目/资源 id（CHAR(32) 主键，uuid 去连字符） */
 const idParam = z.string().regex(/^[0-9a-fA-F]{32}$/, 'id 格式非法')
@@ -246,6 +247,44 @@ class ShareItemController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '解绑成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '解绑失败', data: null })
+    }
+  }
+
+  /**
+   * 批量 TMDB 刮削（多选触发，异步任务）：逐条 enrichByTitle 回填海报/评分/年份，
+   * 状态只升不降（verified 跳过）；进度经 WS share:item-enrich:{jobId}:* 推送。
+   * 需求：.docs/09-29/条目批量TMDB刮削需求.md
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/items/enrich',
+    summary: '条目批量 TMDB 刮削（异步任务，进度经 WS 推送）',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(idParam).min(1).max(ITEM_ENRICH_MAX).describe('条目 ID 列表（多选，上限 500）')
+  }))
+  @responses(commonResponse({
+    data: z.object({
+      jobId: z.string().describe('刮削任务 ID（空字符串 = 条目不存在）'),
+      total: z.number().int().describe('本次刮削条数'),
+      reused: z.boolean().describe('是否复用了正在运行的任务')
+    })
+  }))
+  async enrich(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as { ids: string[] }
+      const uniqueIds = [...new Set(ids)]
+      const start = await itemEnrichJob.startEnrich(uniqueIds)
+      const msg = start.reused
+        ? '已有刮削任务进行中，已复用该任务'
+        : start.jobId
+          ? `已开始刮削 ${start.total} 个条目`
+          : '条目不存在'
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg, data: start })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '条目刮削失败', data: null })
     }
   }
 }
