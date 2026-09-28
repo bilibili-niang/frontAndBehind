@@ -20,6 +20,7 @@ import {
   adminLinkCheck,
   adminPasscodeRecover,
   adminTmdbEnrichByIds,
+  adminImportExcel,
   getShareTagTypes,
   type LinkCheckParams,
   type LinkCheckProgress,
@@ -28,6 +29,8 @@ import {
   type PasscodeRecoverySummary,
   type TmdbEnrichProgress,
   type TmdbEnrichSummary,
+  type ExcelImportProgress,
+  type ExcelImportFinished,
   type ShareItem
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -49,6 +52,7 @@ import {
 import { SHARE_MODAL_WIDTH } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
 import TmdbManualMatchModal from './components/TmdbManualMatchModal'
+import ExcelImportModal from './components/ExcelImportModal'
 import './index.scss'
 
 /**
@@ -440,6 +444,48 @@ export default defineComponent({
       onFinished: () => refresh()
     })
 
+    // Excel 资源清单导入（.docs/09-28/Excel导入资源功能需求.md）：
+    // 弹窗只做文件选择+预览，确认后由本页持有的 job 执行（弹窗卸载不影响 WS 进度）
+    let excelImportFile: File | null = null
+    const excelImportJob = useShareAsyncJob<ExcelImportProgress, ExcelImportFinished>({
+      msgKey: 'admin-share-excel-import',
+      emptyMessage: '没有可导入的新记录（全部重复或为空）',
+      runningLabel: 'Excel 导入中',
+      topicPrefix: 'share:excel-import',
+      // 远程库 bulkCreate 每 200 条约 1s，单条 50ms 已留足余量
+      estimateMsPerItem: 50,
+      bufferMs: 30_000,
+      start: () => adminImportExcel(excelImportFile as File),
+      formatProgress: (summary, current, total) =>
+        `Excel 导入中 ${current}/${total}（新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}）…`,
+      formatDone: (summary, total) =>
+        `Excel 导入完成：新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}，共 ${total} 条`,
+      onFinished: () => refresh()
+    })
+
+    const handleExcelImport = () => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: 'Excel 导入资源',
+        width: 560,
+        rootClassName: 'admin-share-excel-import-modal',
+        content: () => (
+          <ExcelImportModal
+            onConfirm={(file: File) => {
+              modal?.close?.()
+              excelImportFile = file
+              excelImportJob.run()
+            }}
+          />
+        ),
+        actions: () => (
+          <>
+            <Button onClick={() => modal?.close?.()}>关闭</Button>
+          </>
+        )
+      })
+    }
+
     const handleBatchPasscodeRecover = (ids: string[]) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
@@ -487,6 +533,7 @@ export default defineComponent({
     // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
     const renderToolbar = () => (
       <div class="admin-share-batch-bar">
+        <Button onClick={handleExcelImport}>Excel 导入</Button>
         <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>
         {selectedRowKeys.value.length > 0 && (
           <span class="admin-share-batch-bar__selection">

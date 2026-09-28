@@ -1100,3 +1100,74 @@ export const adminDeleteShareItemEdge = (
   reqResolve(
     request(`/api/admin/share/items/${id}/edges/${shareId}`, { method: "delete" }),
   );
+
+// ============ Excel 导入（.docs/09-28/Excel导入资源功能需求.md） ============
+
+export interface ExcelImportPreviewData {
+  sheetCount: number;
+  totalRows: number;
+  parsed: number;
+  skipped: {
+    placeholder: number;
+    empty: number;
+    invalidUrl: number;
+    fileDup: number;
+    dbExists: number;
+  };
+  categoryUnmatched: string[];
+  byPlatform: Record<string, number>;
+  bySheet: Record<string, number>;
+  byStatus: Record<string, number>;
+  samples: Array<{
+    sheet: string;
+    row: number;
+    title: string;
+    url: string;
+    platform: string;
+    status: number;
+    linkStatus: number;
+    categoryName: string;
+    categoryMatched: boolean;
+  }>;
+}
+
+export interface ExcelImportJobStart {
+  jobId: string;
+  total: number;
+  reused: boolean;
+}
+
+/** Excel 导入预览（解析+洗净+查重统计，不写库） */
+export const adminImportExcelPreview = (file: File): ResponseBody<ExcelImportPreviewData> => {
+  const fd = new FormData();
+  fd.append("file", file);
+  return reqResolve(
+    request.post("/api/admin/share/import/excel/preview", fd, { timeout: 120000 }),
+  ).reqToast({ showSuccess: false });
+};
+
+/** Excel 导入执行（异步任务，进度经 WS share:excel-import:{jobId}:* 推送） */
+export const adminImportExcel = (file: File): ResponseBody<ExcelImportJobStart> => {
+  const fd = new FormData();
+  fd.append("file", file);
+  return reqResolve(request.post("/api/admin/share/import/excel", fd, { timeout: 120000 }));
+};
+
+/** Excel 导入 WS 进度/完成负载 */
+export interface ExcelImportProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  title?: string;
+  inserted: number;
+  duplicated: number;
+  errors: number;
+}
+
+export interface ExcelImportFinished {
+  total: number;
+  inserted: number;
+  duplicated: number;
+  errors: number;
+  byPlatform: Record<string, number>;
+}

@@ -43,6 +43,7 @@
     "@behind/common": "workspace:*",
     "@behind/utils": "workspace:*",
     "cheerio": "^1.2.0",
+    "exceljs": "^4.4.0",
     "ws": "^8.18.1"
   }
 }
