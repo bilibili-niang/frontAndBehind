@@ -16,6 +16,10 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { Op, Sequelize } from 'sequelize'
+import { info as logInfo, warn as logWarn } from '@/config/log4j'
+
+/** 落地页聚合缓存 TTL：统计数字允许分钟级延迟（landingSummary stale-while-revalidate） */
+const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
 import seq from '@/config/db'
 
 /** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number）。
@@ -166,7 +170,54 @@ export default class ShareService {
     }
   }
 
-  /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
+  /** landingSummary 进程内缓存（stale-while-revalidate，见方法注释） */
+  private landingCache: {
+    data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
+    at: number
+    refreshing: Promise<void> | null
+  } | null = null
+
+  /**
+   * C 端落地页聚合数据（公开，2026-09-29 用户需求「首页数据独立接口+非常快」）：
+   * 背书统计与平台条一次拿齐（省一个 RTT），进程内缓存 5 分钟——
+   * countPlatformGroups 的公开口径含 fileTree JSON 判断吃不到索引，实时查询每次几百 ms，
+   * 而统计数字允许分钟级延迟，不值得每个访客都真查。
+   * 缓存策略 stale-while-revalidate：过期先返回旧值并后台重算，用户请求永不等待真查询；
+   * 冷启动（重启后首击）同步算一次，此后命中缓存毫秒级返回。
+   */
+  async landingSummary() {
+    const cached = this.landingCache
+    if (cached) {
+      if (Date.now() - cached.at >= LANDING_CACHE_TTL_MS && !cached.refreshing) {
+        cached.refreshing = this.computeLandingSummary()
+          .then((data) => {
+            this.landingCache = { data, at: Date.now(), refreshing: null }
+            logInfo('[ShareService] landingSummary 缓存已刷新')
+          })
+          .catch((e) => {
+            // 刷新失败保留旧值，下个请求重试；旧值继续服役直到成功
+            cached.refreshing = null
+            logWarn(`[ShareService] landingSummary 后台刷新失败（沿用旧值）: ${(e as Error).message}`)
+          })
+      }
+      return cached.data
+    }
+    const data = await this.computeLandingSummary()
+    this.landingCache = { data, at: Date.now(), refreshing: null }
+    return data
+  }
+
+  private async computeLandingSummary() {
+    const [stats, platforms] = await Promise.all([this.shareRepo.stats(), this.shareRepo.countPlatformGroups()])
+    // platformCount 不下放：前端「覆盖网盘平台」数字与平台条同源（platforms.length，
+    // 0919 口径修复）；stats 的 distinct 全口径含 OTHER，与平台条条数自相矛盾
+    return {
+      stats: { totalShares: stats.totalShares, movieCount: stats.movieCount },
+      platforms
+    }
+  }
+
+    /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
   async stats() {
     return this.shareRepo.stats()
   }

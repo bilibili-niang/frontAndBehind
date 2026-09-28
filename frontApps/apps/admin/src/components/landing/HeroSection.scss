@@ -158,6 +158,60 @@
   }
 }
 
+/* ==================== 首屏数据加载骨架（板报风呼吸占位,对齐 HotResourcesSection 先例） ==================== */
+
+/* 数字位骨架：占住 stat-value 的视觉高度,数据到达后无缝替换 */
+.hero-section__stat-skeleton {
+  display: inline-block;
+  width: 3.2em;
+  height: calc(var(--text-2xl) * 1.1);
+  border-radius: var(--radius-md);
+  border: 2px dashed var(--board-line-soft);
+  background: color-mix(in srgb, var(--board-text) 4%, transparent);
+  animation: hero-section-breath 1.6s ease-in-out infinite;
+}
+
+/* 平台条骨架 chip：三档宽度错落,模拟真实 chips 的长度差异 */
+.hero-section__platform-skeleton {
+  display: inline-block;
+  height: calc(var(--text-xs) * 1.9);
+  border: 1px dashed var(--board-line-soft);
+  border-radius: var(--radius-full, 999px);
+  background: color-mix(in srgb, var(--board-text) 4%, transparent);
+  animation: hero-section-breath 1.6s ease-in-out infinite;
+}
+
+.hero-section__platform-skeleton--lg {
+  width: calc(var(--spacing) * 14);
+}
+
+.hero-section__platform-skeleton--md {
+  width: calc(var(--spacing) * 11);
+}
+
+.hero-section__platform-skeleton--sm {
+  width: calc(var(--spacing) * 8);
+}
+
+@keyframes hero-section-breath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* 动效降级：系统减弱动效时骨架静止（对齐 HotResourcesSection） */
+@media (prefers-reduced-motion: reduce) {
+  .hero-section__stat-skeleton,
+  .hero-section__platform-skeleton {
+    animation: none;
+  }
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .hero-section {

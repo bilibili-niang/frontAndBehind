@@ -1,46 +1,69 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getShareStats, listSharePlatforms, type SharePlatformOption, type ShareStats } from '@/api/share'
+import { getShareLandingSummary, type ShareLandingSummary } from '@/api/share'
 import { PLATFORM_LABELS } from '@/constants/share'
 import './HeroSection.scss'
 
-/** 平台覆盖条静态兜底（接口未就绪/失败时展示，去掉「其他」） */
+/** 平台覆盖条静态兜底（接口失败时展示，去掉「其他」） */
 const PLATFORM_CHIPS = Object.entries(PLATFORM_LABELS)
   .filter(([value]) => value !== 'OTHER')
   .map(([, label]) => label)
+
+/** 统计区三项标签（顺序固定，值未就绪时数字位渲染骨架占位，布局不跳动） */
+const STAT_LABELS = ['已收录资源', '覆盖网盘平台', '影视条目匹配'] as const
+
+/** 骨架平台条占位 chip 的宽度档（错落模拟真实 chips 的长度差异） */
+const PLATFORM_SKELETON_WIDTHS = ['lg', 'md', 'sm', 'md', 'lg', 'sm', 'md'] as const
 
 export default defineComponent({
   name: 'HeroSection',
   setup() {
     const router = useRouter()
     const keyword = ref('')
-    const stats = ref<ShareStats | null>(null)
-    // 库内实际有资源的平台（/share/platforms）；null = 未就绪或失败，回退静态全量
-    const platforms = ref<SharePlatformOption[] | null>(null)
+    /** loading=骨架占位；ready=真实数据；failed=数字占位「--」/平台条静态兜底 */
+    const summaryState = ref<'loading' | 'ready' | 'failed'>('loading')
+    const summary = ref<ShareLandingSummary | null>(null)
 
     onMounted(async () => {
-      const [statsRes, platformsRes] = await Promise.allSettled([getShareStats(), listSharePlatforms()])
-      if (statsRes.status === 'fulfilled' && statsRes.value?.isSuccess()) stats.value = statsRes.value.getData()
-      if (platformsRes.status === 'fulfilled' && platformsRes.value?.isSuccess()) {
-        platforms.value = (platformsRes.value.getData() ?? []).filter((p) => p.platform !== 'OTHER')
+      try {
+        const res = await getShareLandingSummary()
+        if (res?.isSuccess()) {
+          summary.value = res.getData()
+          summaryState.value = 'ready'
+          return
+        }
+      } catch {
+        // 落 failed 兜底
       }
+      summaryState.value = 'failed'
     })
 
     const statItems = computed(() => {
-      if (!stats.value) return []
-      return [
-        { value: String(stats.value.totalShares), label: '已收录资源' },
-        // 与平台条同源（/share/platforms 实际平台数）——stats 的 platformCount 是
-        // 全部上架资源 distinct 口径（含 OTHER），与平台条条数会自相矛盾
-        { value: String(platforms.value?.length ?? stats.value.platformCount), label: '覆盖网盘平台' },
-        { value: String(stats.value.movieCount), label: '影视条目匹配' }
-      ]
+      const platformCount = summary.value
+        ? summary.value.platforms.filter((p) => p.platform !== 'OTHER').length
+        : null
+      return STAT_LABELS.map((label) => {
+        let value = '--'
+        if (summaryState.value === 'ready' && summary.value) {
+          value =
+            label === '已收录资源'
+              ? String(summary.value.stats.totalShares)
+              : label === '覆盖网盘平台'
+                ? String(platformCount ?? '--')
+                : String(summary.value.stats.movieCount)
+        }
+        return { label, value }
+      })
     })
 
-    /** 平台覆盖条：优先展示库内实际平台（接口按资源量降序），未就绪回退静态全量 */
+    /** 平台覆盖条：ready 展示库内实际平台（按资源量降序）；failed 回退静态全量 */
     const platformChips = computed(() => {
-      if (!platforms.value) return PLATFORM_CHIPS.map((label) => ({ key: label, label }))
-      return platforms.value.map((p) => ({ key: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform }))
+      if (summaryState.value !== 'ready' || !summary.value) {
+        return PLATFORM_CHIPS.map((label) => ({ key: label, label }))
+      }
+      return summary.value.platforms
+        .filter((p) => p.platform !== 'OTHER')
+        .map((p) => ({ key: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform }))
     })
 
     /** 回车或点击按钮：带词跳转资源首页（share/home 读取 ?keyword= 预填首查） */
@@ -77,23 +100,36 @@ export default defineComponent({
           </div>
 
           <ul class="hero-section__platforms" data-animate="fade-up" data-animate-delay="400">
-            {platformChips.value.map((chip) => (
-              <li key={chip.key} class="hero-section__platform-chip">{chip.label}</li>
-            ))}
+            {summaryState.value === 'loading'
+              ? PLATFORM_SKELETON_WIDTHS.map((width, i) => (
+                  <li
+                    key={`skeleton-${i}`}
+                    class={`hero-section__platform-chip hero-section__platform-skeleton hero-section__platform-skeleton--${width}`}
+                    aria-label="平台加载中"
+                  />
+                ))
+              : platformChips.value.map((chip) => (
+                  <li key={chip.key} class="hero-section__platform-chip">{chip.label}</li>
+                ))}
           </ul>
 
-          {/* stats 由接口返回后动态渲染,不能接 data-animate:
-              landing 的 IntersectionObserver 只在挂载时收集一次,后插元素永不触发会一直透明 */}
-          {statItems.value.length > 0 && (
-            <dl class="hero-section__stats">
-              {statItems.value.map((item) => (
-                <div key={item.label} class="hero-section__stat">
-                  <dt class="hero-section__stat-label">{item.label}</dt>
-                  <dd class="hero-section__stat-value">{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {/* 首帧即渲染骨架占位（不再等接口回来才插 DOM）。刻意不接 data-animate：
+              landing 的 IntersectionObserver 在 dev/慢主线下触发可延迟数秒,占位 loading
+              必须立即可见,不能陪跑入场动画（原数字后插 DOM 时代因此禁止接,同理保留） */}
+          <dl class="hero-section__stats">
+            {statItems.value.map((item) => (
+              <div key={item.label} class="hero-section__stat">
+                <dt class="hero-section__stat-label">{item.label}</dt>
+                <dd class="hero-section__stat-value">
+                  {summaryState.value === 'loading' ? (
+                    <span class="hero-section__stat-skeleton" role="status" aria-label="统计加载中" />
+                  ) : (
+                    item.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     )
