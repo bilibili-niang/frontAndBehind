@@ -15,14 +15,18 @@
  * - DELETE /api/admin/share/items/:id/edges/:shareId        解绑边（条目无关联时一并删除条目）
  */
 
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, computed } from 'vue'
 import { Button, Input, Modal, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { tmdbImageUrl } from '@pkg/utils'
+import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import {
   adminDeleteShareItem,
   adminMergeShareItem,
   adminSetShareItemStatus,
+  adminEnrichShareItems,
+  type ItemEnrichProgress,
+  type ItemEnrichFinished,
   type ShareItemAdminRow
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -176,8 +180,61 @@ export default defineComponent({
       })
     }
 
+    // ========== 多选批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ==========
+    // selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内每次渲染重建取最新值（§17.3）
+    const selectedRowKeys = ref<string[]>([])
+    const clearSelection = () => {
+      selectedRowKeys.value = []
+    }
+
+    const itemEnrichJob = useShareAsyncJob<ItemEnrichProgress, ItemEnrichFinished>({
+      msgKey: 'admin-share-items-enrich',
+      emptyMessage: '没有可刮削的条目',
+      runningLabel: '条目刮削中',
+      topicPrefix: 'share:item-enrich',
+      // 单条 enrichByTitle 1-2s（TMDB 外网），缓存命中更快；估 2s/条 + 60s 缓冲
+      estimateMsPerItem: 2_000,
+      bufferMs: 60_000,
+      start: () => adminEnrichShareItems(selectedRowKeys.value),
+      formatProgress: (s, c, t) =>
+        `条目刮削中 ${c}/${t}（成功 ${s.enriched} / 未命中 ${s.notFound} / 跳过 ${s.skipped} / 失败 ${s.failed}）…`,
+      formatDone: (s, t) =>
+        `条目刮削完成：成功 ${s.enriched} / 未命中 ${s.notFound} / 跳过 ${s.skipped} / 失败 ${s.failed}，共 ${t} 条`,
+      onFinished: () => refresh()
+    })
+
+    const handleEnrichSelected = () => {
+      if (!selectedRowKeys.value.length) {
+        message.warning('请先勾选要刮削的条目')
+        return
+      }
+      if (selectedRowKeys.value.length > 500) {
+        message.warning(`单次最多刮削 500 条，当前已选 ${selectedRowKeys.value.length} 条`)
+        return
+      }
+      itemEnrichJob.run()
+      clearSelection()
+    }
+
+    // toolbar 渲染函数插槽（选中计数/按钮禁用态随 ref 响应更新）
+    const renderToolbar = () => (
+      <div class="admin-share-items-batch-bar">
+        {selectedRowKeys.value.length > 0 && (
+          <span class="admin-share-items-batch-bar__selection">
+            <span class="admin-share-items-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
+            <Button type="primary" disabled={itemEnrichJob.active.value} onClick={handleEnrichSelected}>
+              TMDB 刮削
+            </Button>
+            <Button type="text" onClick={clearSelection}>
+              取消选择
+            </Button>
+          </span>
+        )}
+      </div>
+    )
+
     // ========== 列表（useSearchTable） ==========
-    // toolbar 用渲染函数插槽；useSearchTable 只把第二参 slots 透传给 SearchTable（本页无批量操作，暂不传）
+    // toolbar 用渲染函数插槽；useSearchTable 只把第二参 slots 透传给 SearchTable（_Table 函数组件不吃 v-slots）
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-items',
       title: '条目管理',
@@ -231,6 +288,12 @@ export default defineComponent({
             : undefined
       }),
       table: () => ({
+        rowSelection: {
+          selectedRowKeys: selectedRowKeys.value,
+          onChange: (keys: string[]) => {
+            selectedRowKeys.value = keys
+          }
+        },
         columns: [
           {
             dataIndex: 'posterPath',
@@ -340,8 +403,9 @@ export default defineComponent({
           }
         ]
       })
-    } as any)
+    } as any, { toolbar: renderToolbar })
 
+    // toolbar 用渲染函数插槽（useSearchTable 只把第二参 slots 透传给 SearchTable）
     return () => <Table />
   }
 })
