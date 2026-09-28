@@ -1,0 +1,32 @@
+{
+  "package": "storyboard-table",
+  "version": "1.0.1",
+  "file_count": 5,
+  "files": [
+    {
+      "path": "SKILL.md",
+      "size": 16015,
+      "sha256": "37745386538e7106a78b42901965dd8d7fa94831758749a08c69895a7de09717"
+    },
+    {
+      "path": "manifest.yaml",
+      "size": 1042,
+      "sha256": "b824a9b99ad1dd4ec377852609670f76ac3df1aa38c506ac19b4484872ad028d"
+    },
+    {
+      "path": "references/director-styles.md",
+      "size": 9879,
+      "sha256": "ba49e92cb98f3764705665123565c2d675f38f6e19db4f7d26ef28a54b110c8e"
+    },
+    {
+      "path": "references/storyboard-schema.md",
+      "size": 10103,
+      "sha256": "1a558ef03c8ca89e784123e6fa90bd20eb8dd89eeb09a136d9ba8a6b4e36a056"
+    },
+    {
+      "path": "scripts/make_storyboard.py",
+      "size": 18906,
+      "sha256": "df80e5ab9f923b2a4dc555e98d50cac2b1b29f7ed8aafcb1b4eae5573f18e7c7"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+name: storyboard-table
+slug: storyboard-table
+version: 1.0.2
+displayName: 顾得猫-影视剧本分镜表制作
+author: user_23e58d64
+category: 创意设计
+tags:
+  - 分镜表
+  - 影视制作
+  - 剧本拆解
+  - storyboard
+  - Excel
+  - 导演
+  - 剧本
+triggers:
+  - 分镜
+  - 分镜表
+  - 镜头表
+  - storyboard
+  - 场记表
+  - 把这段剧情拆成镜头
+  - 做个分镜
+  - 剧本拆解
+  - 镜头拆分
+description_zh: "影视级剧本拆解分镜表制作：把剧本/剧情描述按影视工业标准拆成镜头（景别、运镜、画面、台词、音效、秒数、页数），交付专业分镜表 Excel；支持剧集/影片双格式、导演风格匹配、铅笔线稿风分镜草图嵌表。"
+description_en: "Film-grade script breakdown into professional storyboard tables: split scripts or scene descriptions into shots (shot size, camera moves, action, dialogue, sound, duration, page count) delivered as production-ready Excel; supports series/film formats, director-style matching, and pencil line-art sketch embedding."
