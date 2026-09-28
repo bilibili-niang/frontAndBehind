@@ -1,0 +1,29 @@
+{
+  "sharecategory_cols": [
+    "id",
+    "name",
+    "slug",
+    "icon",
+    "order",
+    "description",
+    "createdAt",
+    "updatedAt",
+    "deletedAt"
+  ],
+  "sharecategory_rows": [
+    {
+      "id": "8d515d971cf445d4ab691460fe4fbf6d",
+      "name": "网盘资源",
+      "slug": "pan-resource",
+      "icon": "Link",
+      "order": "0",
+      "description": "自动爬取的网盘资源",
+      "createdAt": "2026-08-26 15:46:03",
+      "updatedAt": "2026-08-26 15:46:03",
+      "deletedAt": "None"
+    }
+  ],
+  "share_total": 32250,
+  "share_distinct_categoryId": 2,
+  "pan_crawl_task_has_categoryId": true
+}

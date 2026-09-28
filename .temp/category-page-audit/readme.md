@@ -37,3 +37,13 @@
 
 - 表名是 Sequelize 默认驼峰 `sharecategory`（非 share_category），share 列名 `categoryId` camelCase；表名按蛇形猜会报 1146
 - Git Bash 里 python -c 内联反引号列名（\`order\`）会被 shell 吃掉，落脚本文件跑
+
+---
+
+## 实施记录（2026-09-29 凌晨，用户拍板「移除并替换干净」后）
+
+- 分类体系整体退役，commit `c5f7c735`（并行 item-enrich 会话按本会话群声明代提交推送并完成生产部署验证）、`95d9adcc`（shareMaintain 正名）。改动全清单见 `.docs/09-29/分类体系退役改动记录.md`。
+- 脚本：`check.py`（排查期只读查库）、`ddl.py`（DDL 清理：备份→删索引/列/表→复核）、`ddl-backup.json`（sharecategory 行备份）。
+- DDL 结果：删 `idx_share_categoryId`、`share.categoryId`、`pan_crawl_task.categoryId`、`sharecategory` 表；share 32250 行不变；生产 list/health 200。
+- 坑记录补充：备份时 share.categoryId distinct=2（非删行全指向「网盘资源」，另一值在软删/历史行）——字段已退役未逐一核验；prod panCrawl 任务启用中 + `main.ts` 启动爬取块无 env 门 ⇒ dev 后端不可在本机随意启动（会触发真实爬取），浏览器自测改走「前端 dev + 代理生产 API」方案。
+- LoadMore 组件曾被误删后 git 恢复——删除共享组件前必须先全仓 grep 消费方（它被 `views/share/search` 使用）。
