@@ -61,7 +61,29 @@ class ShareController {
     }
   }
 
-  /** 统计（公开）：C 端落地页信任背书数字 */
+  /** 落地页聚合数据（公开）：背书统计+平台条一次拿齐，服务端 5 分钟缓存，毫秒级响应 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/landing-summary',
+    summary: '落地页聚合数据（公开）：统计数字 + 平台条，进程内缓存 5 分钟',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({
+    data: z.object({
+      stats: z.object({ totalShares: z.number(), movieCount: z.number() }),
+      platforms: z.array(z.object({ platform: z.string(), count: z.number() }))
+    })
+  }))
+  async landingSummary(ctx: Context) {
+    try {
+      const result = await shareService.landingSummary()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取落地页数据成功', data: result })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取落地页数据失败', data: getErrorMessage(e) })
+    }
+  }
+
+    /** 统计（公开）：C 端落地页信任背书数字 */
   @routeConfig({
     method: 'get',
     path: '/share/stats',

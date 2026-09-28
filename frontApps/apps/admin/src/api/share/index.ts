@@ -184,6 +184,25 @@ export const adminListSharePlatforms = (): ResponseBody<SharePlatformOption[]> =
     showSuccess: false,
   });
 
+/** 落地页聚合数据（公开，2026-09-29 首页提速）：统计+平台条一次拿齐，服务端 5 分钟缓存。
+ * 「覆盖网盘平台」数字由 platforms.length 推导（与平台条同源，stats.platformCount 的
+ * distinct 全口径含 OTHER，与平台条条数自相矛盾，不再下放） */
+export interface ShareLandingSummary {
+  stats: {
+    /** 上架资源总数 */
+    totalShares: number;
+    /** 已匹配影视条目数 */
+    movieCount: number;
+  };
+  /** 库内实际有资源的平台（公开口径，按资源量降序） */
+  platforms: SharePlatformOption[];
+}
+
+export const getShareLandingSummary = (): ResponseBody<ShareLandingSummary> =>
+  reqResolve(request.get("/api/share/landing-summary")).reqToast({
+    showSuccess: false,
+  });
+
 // ============ 分类 ============
 
 export const listCategories = (): ResponseBody<ShareCategory[]> =>
