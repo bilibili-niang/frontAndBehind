@@ -3,7 +3,7 @@
  *
  * 迁移自旧 service/Cron/schedulerService.ts 的内置任务（审查修正 #1）：
  *   1. 长期无访问 share 自动下架（原 24h 周期，幂等可安全缩短）
- *   2. 分类统计巡检（原每小时）
+ *   2. 资源总数巡检（原每小时；曾名「分类统计巡检」，2026-09-29 分类体系退役后正名）
  *
  * 合并为单 job 串行执行，默认 30 分钟间隔；各项均幂等，可通过 config 关闭单项。
  */
@@ -20,18 +20,18 @@ const OFFLINE_CUTOFF_DAYS = 30
 export interface ShareMaintainConfig {
   /** 启用长期无访问下架 */
   enableOfflineExpire: boolean
-  /** 启用分类统计巡检 */
-  enableCategoryStats: boolean
+  /** 启用资源总数巡检（历史键名 enableCategoryStats 已废弃，解构自然忽略） */
+  enableTotalStats: boolean
 }
 
 export class ShareMaintainJob extends BaseJob {
   name = 'Share 维护任务'
   type = 'shareMaintain'
-  description = '长期无访问下架 / 分类统计巡检（原内置调度任务合并）'
+  description = '长期无访问下架 / 资源总数巡检（原内置调度任务合并）'
 
   async execute(config: ShareMaintainConfig, context: JobContext): Promise<JobResult> {
     void context
-    const { enableOfflineExpire = true, enableCategoryStats = true } = config || {}
+    const { enableOfflineExpire = true, enableTotalStats = true } = config || {}
     const messages: string[] = []
 
     if (enableOfflineExpire) {
@@ -53,7 +53,7 @@ export class ShareMaintainJob extends BaseJob {
       }
     }
 
-    if (enableCategoryStats) {
+    if (enableTotalStats) {
       const ShareModel = seq.models.Share as any
       const total = await ShareModel.count()
       messages.push(`当前 share 总数 ${total}`)
@@ -71,7 +71,7 @@ export class ShareMaintainJob extends BaseJob {
     return {
       fields: [
         { key: 'enableOfflineExpire', label: '长期无访问自动下架', type: 'boolean', default: true },
-        { key: 'enableCategoryStats', label: '分类统计巡检', type: 'boolean', default: true }
+        { key: 'enableTotalStats', label: '资源总数巡检', type: 'boolean', default: true }
       ]
     }
   }
