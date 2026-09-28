@@ -1,0 +1,76 @@
+{
+  "task": "影巢备份洗刷上架（方案 .docs/09-28/未上架资源洗刷与批量上架方案.md）",
+  "p0": {
+    "shareMaintainOfflineExpire": "已关停（生产 API 改 config）",
+    "scopeEvolution": "已 push 191e787f 发版"
+  },
+  "p1": {
+    "exported": 1587,
+    "legalPreDist": {
+      "legal": 1581,
+      "suspicious": 1,
+      "illegal": 5
+    },
+    "exportedAt": "2026-09-28T12:33:18.849Z",
+    "agentReview": "done（4批串行，legal 1514 / illegal 47 / suspicious 26）",
+    "writeBack": "done（aiReview 三列写回，offline_illegal 38 / suspicious 35）",
+    "onShelf": "done（上架 1507 条，剔除失效 7）",
+    "distribution": {
+      "offline_illegal": 38,
+      "suspicious": 35,
+      "passed": 1514
+    },
+    "shelved": 1507,
+    "skippedInvalid": 7,
+    "finishedAt": "2026-09-28T13:41:30.647Z",
+    "verified": "首页 platform=MAGNET 卡 1 → 289 张（2026-09-28 21:50 实测）"
+  },
+  "p3": {
+    "exported": 13015,
+    "exportedAt": "2026-09-28T13:57:38.026Z",
+    "byPlatform": {
+      "CMCC": 134,
+      "OTHER": 412,
+      "PAN_115": 5517,
+      "PAN_123": 7,
+      "TIANYI": 6945
+    },
+    "agentIdentify": "pending",
+    "writeBack": "done",
+    "onShelf": 13003,
+    "distribution": {
+      "offline_illegal": 4,
+      "suspicious": 8,
+      "passed": 13003
+    },
+    "edged": 13003,
+    "finishedAt": "2026-09-28T16:58:34.569Z",
+    "enrich": "done（13015: illegal 4 / suspicious 8 / TMDB matched 12926 / notFound 77；99.3% 匹配率）",
+    "agentFallback": "done（77 条兜底：legal 72 / illegal 5）"
+  },
+  "p2": {
+    "onshelf": 4263,
+    "reviewed": true,
+    "at": "2026-09-28T16:01:26.675Z",
+    "probe": "done（QUARK 5071: 活1200/失效3869/树1200；ALIYUN 4304: 活3276/失效1013/树3014；BAIDU 1189: 活858/失效330/树11 处罚态）",
+    "note": "夸克失效率 76%，阿里仅 24%；ERROR 11 条待 retry-error 轮",
+    "review": "done（code 引擎 5852 条 57 分钟：passed 5721 / suspicious 5 / offline_illegal 6 / no_tree 120）"
+  },
+  "final": {
+    "observedAt": "2026-09-29 00:4x",
+    "onShelfTotal": 25027,
+    "offShelfRemain": 7081,
+    "workCards": 12768,
+    "magnetCards": 564,
+    "shareItems": 15616,
+    "edges": 33341,
+    "aiReview": {
+      "passed": 21303,
+      "suspicious": 288,
+      "unbound": 709,
+      "offline_illegal": 64,
+      "deleted_invalid": 128
+    },
+    "manualReviewLedger": "p1-manual-review.md（illegal 38 / suspicious 35 磁力部分，可翻案）"
+  }
+}
