@@ -16,6 +16,7 @@ import SeoSitemapController from '@/controller/Share/SeoSitemapController'
 import { ShareFileTreeController } from '@/controller/Share/ShareFileTreeController'
 import ShareReportController from '@/controller/Share/ShareReportController'
 import { ShareItemController } from '@/controller/Share/ShareItemController'
+import { ShareExcelImportController } from '@/controller/Share/ShareExcelImportController'
 
 
 const router = new SwaggerRouter({
@@ -35,5 +36,7 @@ router.applyRoute(ShareFileTreeController)
 router.applyRoute(ShareReportController)
 // 内容条目管理后台（share_item 零管理接口补齐：编辑/隐藏/合并/删除/解绑）
 router.applyRoute(ShareItemController)
+// Excel 资源清单导入（预览 + 异步导入，需求 .docs/09-28/Excel导入资源功能需求.md）
+router.applyRoute(ShareExcelImportController)
 
 export default router

@@ -3,6 +3,7 @@ const SHARE_LINK_CHECK_KEY = /^share:link-check:([a-zA-Z0-9_-]+):(progress|finis
 const SHARE_TMDB_ENRICH_KEY = /^share:tmdb-enrich:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_PASSCODE_RECOVERY_KEY = /^share:passcode-recovery:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_FILE_TREE_REFRESH_KEY = /^share:file-tree-refresh:([a-zA-Z0-9_-]+):(progress|finished)$/
+const SHARE_EXCEL_IMPORT_KEY = /^share:excel-import:([a-zA-Z0-9_-]+):(progress|finished)$/
 const USER_MESSAGE_KEY = /^user-message:([a-zA-Z0-9_-]+)$/
 
 export const createPanCrawlEventKey = (taskId: string, event: 'status' | 'progress' | 'resource' | 'finished') =>
@@ -20,10 +21,13 @@ export const createSharePasscodeRecoveryEventKey = (jobId: string, event: 'progr
 export const createShareFileTreeRefreshEventKey = (jobId: string, event: 'progress' | 'finished') =>
   `share:file-tree-refresh:${jobId}:${event}`
 
+export const createShareExcelImportEventKey = (jobId: string, event: 'progress' | 'finished') =>
+  `share:excel-import:${jobId}:${event}`
+
 export const createUserMessageEventKey = (userId: string) => `user-message:${userId}`
 
 export const isAllowedEventKey = (key: string) =>
-  PAN_CRAWL_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_PASSCODE_RECOVERY_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || USER_MESSAGE_KEY.test(key)
+  PAN_CRAWL_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_PASSCODE_RECOVERY_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || SHARE_EXCEL_IMPORT_KEY.test(key) || USER_MESSAGE_KEY.test(key)
 
 export const parseEventKey = (key: string) => {
   const panCrawlMatch = PAN_CRAWL_KEY.exec(key)
@@ -49,6 +53,10 @@ export const parseEventKey = (key: string) => {
   const fileTreeRefreshMatch = SHARE_FILE_TREE_REFRESH_KEY.exec(key)
   if (fileTreeRefreshMatch) {
     return { namespace: 'share-file-tree-refresh', jobId: fileTreeRefreshMatch[1], event: fileTreeRefreshMatch[2] as 'progress' | 'finished' }
+  }
+  const excelImportMatch = SHARE_EXCEL_IMPORT_KEY.exec(key)
+  if (excelImportMatch) {
+    return { namespace: 'share-excel-import', jobId: excelImportMatch[1], event: excelImportMatch[2] as 'progress' | 'finished' }
   }
   return null
 }
