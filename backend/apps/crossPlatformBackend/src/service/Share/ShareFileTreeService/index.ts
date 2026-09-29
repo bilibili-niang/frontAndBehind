@@ -15,6 +15,7 @@ import ShareRepository from '@/repository/ShareRepository'
 import CronJobRepository from '@/repository/CronJobRepository'
 import { logCron } from '@/service/Cron/CronLogger'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
+import { LINK_STATUS } from '@/config/shareEnums'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { createShareFileTreeRefreshEventKey } from '@/realtime/eventKey'
@@ -207,6 +208,11 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
             logError(`[ShareFileTree] 写回失败 id=${row.id}: ${err?.message}`)
             job.failed++
           }
+        } else if (result.linkStatus === LINK_STATUS.ERROR) {
+          // 2026-09-29 补丁：探测异常（网络超时/HTTP 错误）≠ 确认无树。verifyPanLink 从不
+          // throw（probeShare 内部把网络异常归 ERROR），若走 unchanged+哨兵，一次网络抖动
+          // 就会把活链藏进 30 天哨兵出队。此处计 failed、不写哨兵——行留队列下批自然重试。
+          job.failed++
         } else {
           job.unchanged++
           // 2026-09-29 死队列修复：确认无树也写哨兵（fileTree.noTreeProbedAt），让
@@ -240,7 +246,8 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
 
       logInfo(
         `[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} ` +
-        `updated=${item.updated} fileCount=${item.fileCount ?? '-'} truncated=${item.truncated}`
+        `updated=${item.updated} fileCount=${item.fileCount ?? '-'} truncated=${item.truncated} ` +
+        `reason=${(item.reason || '').slice(0, 80)}`
       )
       await this.publishProgress(job, {
         jobId: job.jobId,
