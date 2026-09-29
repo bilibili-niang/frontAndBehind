@@ -17,9 +17,9 @@
  * app_log——worker 以 startJob 返回的 jobId 轮询该日志判定本批完成。
  *
  * 安全阀：
- *   - --max-batches N 限制总批数（缺省无限，跑到队列清空自动收工）
- *   - 队列空（startJob 返回空 jobId）自动退出
- *   - 等待完成超时（40 分钟）→ 置 idle + 警告退出，防僵死锁
+ *   - 常驻模式（0929）：队列空/批次捞空不再退出，休眠 --poll-minutes（缺省 10 分钟）后
+ *     重查——新爬取资源持续入队，本地常驻补生产 2 小时档位之间的空档
+ *   - --max-batches N 限制总批数（缺省无限）；90 分钟批次超时仍退出防僵死锁
  *   - SIGINT/SIGTERM → finally 置回 idle，不留僵死 running 挡生产
  *
  * 跑法（cwd 必须在 app 目录）：
@@ -48,6 +48,8 @@ const argOf = (flag: string) => { const i = args.indexOf(flag); return i >= 0 &&
 const MAX_BATCHES = argOf('--max-batches') ?? 0
 /** 并发道数（0929 服务端 runJob 支持工作池后新增；4 起步观察风控，异常率升高降回 1） */
 const CONCURRENCY = Math.min(8, Math.max(1, argOf('--concurrency') ?? 4))
+/** 常驻轮询间隔（0929 用户指令「本地也继续跑」：队列空不再退出，休眠等新爬取入队） */
+const IDLE_POLL_MS = Math.max(1, argOf('--poll-minutes') ?? 10) * 60_000
 const TREE_JOB_ID = 'aa3a82c307b04c56bb71d6ec2d4612e5' // 生产 treeRefresh 启用行
 
 const rawConn = await mysql.createConnection({
@@ -134,15 +136,17 @@ outer: while (true) {
   // 3. 触发一批
   const remaining = await pureNullCount()
   if (remaining === 0) {
-    console.log(`[${ts()}] 队列已清空（纯 NULL = 0），收工 🎉`)
+    console.log(`[${ts()}] 队列空（纯 NULL = 0），${IDLE_POLL_MS / 60_000} 分钟后重查（常驻模式）`)
     await setProdStatus('idle')
-    break
+    await sleep(IDLE_POLL_MS)
+    continue
   }
   const start = await shareFileTreeService.startJob({ scope: 'noTree', concurrency: CONCURRENCY })
   if (!start.jobId) {
-    console.log(`[${ts()}] 无待处理条目（remaining=${remaining} 但批次捞空，可能均为哨兵未过期），收工`)
+    console.log(`[${ts()}] 无待处理条目（remaining=${remaining} 但批次捞空，可能均为哨兵未过期/白名单外），${IDLE_POLL_MS / 60_000} 分钟后重查`)
     await setProdStatus('idle')
-    break
+    await sleep(IDLE_POLL_MS)
+    continue
   }
   batches++
   console.log(`[${ts()}] 本地批次 #${batches} 启动 jobId=${start.jobId} 共 ${start.total} 条（纯 NULL 余量 ${remaining}）`)
