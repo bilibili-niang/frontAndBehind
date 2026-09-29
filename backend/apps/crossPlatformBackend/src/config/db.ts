@@ -64,10 +64,12 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   host: process.env.DATABASE_HOST || '127.0.0.1',
   port: Number(process.env.DATABASE_PORT),
   logging: false,
-  // 读写时区对称（2026-09-12 方案A）：写入按 UTC 字面值（Sequelize 默认），
-  // 读取也按 UTC 解释 DATETIME 字面值——修复本机 (+8) 读 UTC 字面值显示差 8 小时的问题；
-  // 生产容器 (UTC) 行为不变。库内 DATETIME 字面值语义 = UTC，直查工具按 UTC 读
-  timezone: '+00:00',
+  // 读写时区统一北京时间（2026-09-29 用户拍板，不必考虑旧数据）：写入 Date 按 +08:00
+  // 字面值落库、读取也按 +08:00 解释——ORM 时间戳与 SQL NOW()（服务器北京时间）同口径，
+  // 消除「ORM 写 UTC / NOW() 写北京」混存导致的跨表 8 小时观感差。
+  // ⚠️ 旧数据（2026-09-29 前写入的 UTC 字面值）不迁移：切换后读出的 Date 对象会差 8 小时，
+  // 随 7 天/90 天滚动清理自然淘汰；直查工具请按北京时间读。
+  timezone: '+08:00',
   models: [
     User,
     UserMessage,
