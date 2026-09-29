@@ -128,6 +128,9 @@ cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -
 
 # 文件管理后端
 cd backend/apps/fileManagerServer && node --test <测试文件路径>
+
+# 前端（admin）工具内核单测——vitest（测试文件 import 'vitest'，tsx --test 跑不了）
+cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 ```
 
 ### 访问地址
@@ -245,7 +248,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个：ShareController / ShareCategoryController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController；另 PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
+- 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 10 个（2026-09-29 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SharePasscodeRecoveryController / SeoSitemapController；ShareCategoryController 已随分类退役删除（见下）；另 PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
+- **Share 资源已 item 化（2026-09-22，commit `e1568ead`）**：作品↔资源改为「item 多对一关联网盘资源」模型——模型 `schema/share/ShareItem.ts`（uk `(shareId,title,kind,seasonNumber)`，已注册 `config/db`），服务 `service/Share/ItemService/`（`syncShareItems` uk 幂等双写）。C 端首页（landing-summary 独立聚合接口）/作品页/详情读路径已切 `/share/items` 系接口（`/share/works` 仅作旧深链过渡，**新接口勿再基于旧 film/map 边聚合**，TMDB 富化已改写 share_item，`attachShareFilms` 全仓归零）。存量识别回填脚本 `.temp/share-item-backfill/`（readme.md 是状态台账）。item 管理后台已建（2026-09-29 前后）：前端 `views/admin/share/items/`「条目管理」+ `ShareItemController`（含 `DELETE /:id` 删条目、`DELETE /:id/edges/:shareId` 删边——unbindTmdb 镜像行残留问题已具备清理入口）
+- **分类体系已退役（2026-09-29，commit `c5f7c735`，breaking）**：ShareCategory schema/repository/service/controller 与前后端分类页全删，**标签体系为唯一分类维度**；Share 表已摘 `categoryId` 列（**生产 DDL 清理待部署验证后单独做**）；CodeReview 判定 category→kind，PanCrawl/AiReview/TmdbIngest/TmdbFollow/ShareResupply/SeoSitemap/ShareExcelImport 全链路已适配
 - **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 10 类 job：panCrawl / seoPush / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
@@ -372,6 +377,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `rust/`：空壳遗留（`src/` 空、无 Cargo.toml，仅 Cargo.lock + target/，2026-09-15 实测），与 Node 工作区完全独立，勿混用 pnpm 命令
 - `_bmad/`：BMAD-METHOD 框架源目录（配合 §12 的 `.claude/skills/bmad-*` 29 个技能使用）；`_bmad-output/`：BMAD 方法论的文档输出目录
 - `opencode.jsonc`：OpenCode AI 工具配置（chrome-devtools MCP），与 CLAUDE.md 同属 AI 工具入口文件
+- `.zcode/`：ZCode 工具目录——`plans/` 存会话计划文件，`skills/` 存项目级技能（当前仅 `ian-xiaohei-illustrations`）
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `games/`：独立小游戏目录（`ai-adventure`、`survival-explorer`），不属于任何 pnpm workspace
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
@@ -407,7 +413,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20）
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化）
 
 > 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
 
@@ -601,6 +607,7 @@ modal = useModal({
 
 ### 17.19 Share 多领域元数据与仓储层纪律（2026-09 下旬格局）
 
+- **读路径已 item 化**（2026-09-22，详见 §8.1）：C 端读写以 `share_item` 为准，旧 film/map 边只读不再写；`/share/works` 为过渡接口（新代码勿再依赖）
 - 仓储层**禁 `sequelize.query` 原生 SQL**，一律 Sequelize schema 查询（model + Op + attributes）；works 聚合链已改子查询分页 + 轻量 COUNT + SQL 投影，120s → 1.5s
 - 外部领域 API（TMDB / Google Books / bgm.tv / Steam / RAWG）公司网络不可直连，走 **Cloudflare Workers 反代**（HMAC 验签，密钥单一数据源存 `cron_config` 表）；provider 请求须带 `Referer`；连通性现状：Steam 可用、RAWG 被墙、bgm.tv 被墙（海报域名 `lain.fight4beauty.com`）
 - AI 内容类型清洗后资源按 `kind` 路由降级纯文本展示；书籍行 googlebooks 富化 + C 端海报卡渲染
