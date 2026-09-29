@@ -787,7 +787,9 @@ export default defineComponent({
             width: 100,
             filters: toColumnFilters(SHARE_STATUS_TAG_OPTIONS),
             filterMultiple: false,
-            customRender: ({ text }: any) => {
+            customRender: ({ record, text }: any) => {
+              // 0929：软删行（deletedAt 非空）优先显示「已删除」徽章；还原走操作列
+              if (record.deletedAt) return <Tag size="small">已删除</Tag>
               const conf = SHARE_STATUS_TAG_LABEL[text as number]
               return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
             }
@@ -842,21 +844,26 @@ export default defineComponent({
               useTableAction({
                 list: [
                   { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
-                  { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
-                  {
-                    title: record.manualMatch ? '已手动匹配' : '手动匹配',
-                    type: record.manualMatch ? 'default' : 'primary',
-                    onClick: () => handleManualMatch(record)
-                  },
-                  // 列表默认滤掉软删行（paranoid），此处只处理未删行的状态机
-                  ...(record.status === SHARE_STATUS.ONLINE
-                    ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
-                    : record.status === SHARE_STATUS.OFFLINE
-                      ? [
-                          { title: '恢复', type: 'default', onClick: () => handleRestore(record) },
-                          { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
-                        ]
-                      : [])
+                  // 0929：软删行（deletedAt 非空）只保留详情+还原（adminRestore 清 deletedAt 并复位上架），
+                  // 其余状态机操作对已删行无意义；非软删行维持原状态机
+                  ...(record.deletedAt
+                    ? [{ title: '还原', type: 'primary', onClick: () => handleRestore(record) }]
+                    : [
+                        { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
+                        {
+                          title: record.manualMatch ? '已手动匹配' : '手动匹配',
+                          type: record.manualMatch ? 'default' : 'primary',
+                          onClick: () => handleManualMatch(record)
+                        },
+                        ...(record.status === SHARE_STATUS.ONLINE
+                          ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
+                          : record.status === SHARE_STATUS.OFFLINE
+                            ? [
+                                { title: '恢复', type: 'default', onClick: () => handleRestore(record) },
+                                { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
+                              ]
+                            : [])
+                      ])
                 ]
               })
           }
