@@ -62,13 +62,15 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
   {
     type: 'treeRefresh',
     name: '文件树补全（每2小时）',
-    description: '为从未建树的活链分批建树（noTree，每批≤500），item 化卡片解锁前置',
+    description: '定时爬取资源树：优先补从未建树的，其次重探 10 天未更新的旧树（每批≤1000）',
     scheduleType: 'interval',
     intervalValue: 120,
     intervalUnit: 'minute',
-    // 生产已由管理员手动建行启用（cron_job 两行：system seed 停用 + 管理员启用行），
-    // seed 幂等按 type+name 判重不会覆盖；默认值保持停用语义，新环境部署后由管理员确认开启
-    enabled: false
+    // 生产已由管理员手动建行启用（seed 幂等按 type+name 判重不会覆盖既有行）；
+    // 默认值保持停用语义，新环境部署后由管理员确认开启。批次完成统计自动回写 cron_log，
+    // 管理后台「任务详情」可看每批的更新/无树/失败计数
+    enabled: false,
+    config: { enableStaleRefresh: true, staleDays: 10 }
   },
   {
     name: '执行日志清理（内置）',

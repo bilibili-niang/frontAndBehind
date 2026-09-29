@@ -145,9 +145,9 @@ outer: while (true) {
   console.log(`[${ts()}] 本地批次 #${batches} 启动 jobId=${start.jobId} 共 ${start.total} 条（纯 NULL 余量 ${remaining}）`)
 
   // 4. 等本批完成（app_log 完成日志）
-  const doneMsg = await waitBatchFinished(start.jobId, 40)
+  const doneMsg = await waitBatchFinished(start.jobId, 90)
   if (!doneMsg) {
-    console.log(`[${ts()}] ⚠ 批次 40 分钟未观测到完成日志（jobId=${start.jobId}），置 idle 退出防僵死锁`)
+    console.log(`[${ts()}] ⚠ 批次 90 分钟未观测到完成日志（jobId=${start.jobId}），置 idle 退出防僵死锁`)
     await setProdStatus('idle')
     break
   }
