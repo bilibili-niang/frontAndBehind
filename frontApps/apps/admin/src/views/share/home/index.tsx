@@ -25,9 +25,11 @@ import "./index.scss";
 // 每页条数默认值：列表请求与分页器共用（0924 用户需求：分页器支持改条数）
 const PAGE_SIZE = 20;
 
-// 从作品页返回时恢复列表上下文（页码/全部筛选/滚动位置）。
-// 仅在去往作品页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
-const LIST_SNAPSHOT_KEY = "share-home:list-snapshot";
+// 从作品/详情页返回时恢复列表现场（页码/全部筛选/滚动位置/列表数据/下拉选项）。
+// 仅在去往作品页与详情页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
+// 0930：快照携带列表数据本体，返回时 setup 内同步水合（零请求零骨架，不触发刷新）。
+// key 带 v2：数据契约版本变更即换 key，旧格式快照自然失效，不做格式兼容
+const LIST_SNAPSHOT_KEY = "share-home:list-snapshot:v2";
 const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
 
 interface ListSnapshot {
@@ -40,31 +42,19 @@ interface ListSnapshot {
   tagId: string;
   scrollTop: number;
   savedAt: number;
+  works: ShareItemCard[];
+  worksTotal: number;
+  pageSize: number;
+  tags: ShareTagItem[];
+  platforms: { value: string; label: string }[];
 }
 
-const asString = (value: unknown) => (typeof value === "string" ? value : "");
-
 function readListSnapshot(): ListSnapshot | null {
-  try {
-    const raw = sessionStorage.getItem(LIST_SNAPSHOT_KEY);
-    if (!raw) return null;
-    const snapshot = JSON.parse(raw) as ListSnapshot;
-    if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
-    if (!Number.isInteger(snapshot.page) || snapshot.page < 1) return null;
-    return {
-      page: snapshot.page,
-      keyword: asString(snapshot.keyword),
-      platform: asString(snapshot.platform),
-      sort: asString(snapshot.sort),
-      genre: asString(snapshot.genre),
-      yearRange: asString(snapshot.yearRange),
-      tagId: asString(snapshot.tagId),
-      scrollTop: Number.isFinite(snapshot.scrollTop) ? snapshot.scrollTop : 0,
-      savedAt: snapshot.savedAt,
-    };
-  } catch {
-    return null;
-  }
+  const raw = sessionStorage.getItem(LIST_SNAPSHOT_KEY);
+  if (!raw) return null;
+  const snapshot = JSON.parse(raw) as ListSnapshot;
+  if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
+  return snapshot;
 }
 
 export const routeMeta: RouteMeta = {
@@ -172,11 +162,13 @@ export default defineComponent({
     const worksTotal = ref(0);
     const worksPage = ref(1);
     const worksLoading = ref(false);
+    // 每页条数（0924：分页器条/页下拉可选 10/20/50/100；默认值随快照保存/恢复）
+    const pageSize = ref(PAGE_SIZE);
     // 首查完成标记：进入页面时列表为空 + loading=false 会闪「暂无」空态，
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
-    const loadWorks = async (page = 1, restoreScrollTop?: number) => {
+    const loadWorks = async (page = 1) => {
       worksLoading.value = true;
       try {
         const res = await listItems({
@@ -201,27 +193,7 @@ export default defineComponent({
         worksLoading.value = false;
         worksLoaded.value = true;
       }
-      if (restoreScrollTop === undefined) {
-        scrollToTop();
-        return;
-      }
-      // 恢复型加载：数据收缩导致该页已不存在时，兜底回第一页
-      if (page > 1 && works.value.length === 0) {
-        await loadWorks(1);
-        return;
-      }
-      await nextTick();
-      getScrollContainer()?.scrollTo({ top: restoreScrollTop });
-    };
-
-    // 快照筛选 → refs（页码/滚动由恢复链路处理）
-    const applySnapshotFilters = (snapshot: ListSnapshot) => {
-      keyword.value = snapshot.keyword;
-      selectedPlatform.value = snapshot.platform;
-      selectedSort.value = snapshot.sort || "createdAt";
-      selectedGenre.value = snapshot.genre;
-      selectedYearRange.value = snapshot.yearRange;
-      selectedTagId.value = snapshot.tagId;
+      scrollToTop();
     };
 
     const saveListSnapshot = () => {
@@ -235,6 +207,11 @@ export default defineComponent({
         tagId: selectedTagId.value,
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
+        works: works.value,
+        worksTotal: worksTotal.value,
+        pageSize: pageSize.value,
+        tags: tagList.value,
+        platforms: platformOptions.value,
       };
       sessionStorage.setItem(LIST_SNAPSHOT_KEY, JSON.stringify(snapshot));
     };
@@ -243,34 +220,52 @@ export default defineComponent({
       sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
 
     onBeforeRouteLeave((to) => {
-      // 作品卡进 /share/work/:tmdbId 保留现场；其他离开目标清除
-      if (to.path.startsWith("/share/work/")) {
+      // 作品卡进 /share/work/:tmdbId、卡片兜底进 /share/detail/:id 保留现场；其他离开目标清除
+      if (to.path.startsWith("/share/work/") || to.path.startsWith("/share/detail/")) {
         saveListSnapshot();
       } else {
         clearListSnapshot();
       }
     });
 
+    // 0930 详情/作品页返回：快照在 setup 内同步水合——首帧即完整列表（零请求零骨架
+    // 不触发刷新），滚动位置等挂载后还原。落地页带词进入是显式搜索意图，不水合
+    const queryKeyword =
+      typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
+    const snapshot = queryKeyword ? null : readListSnapshot();
+    if (snapshot) {
+      keyword.value = snapshot.keyword;
+      selectedPlatform.value = snapshot.platform;
+      selectedSort.value = snapshot.sort;
+      selectedGenre.value = snapshot.genre;
+      selectedYearRange.value = snapshot.yearRange;
+      selectedTagId.value = snapshot.tagId;
+      works.value = snapshot.works;
+      worksTotal.value = snapshot.worksTotal;
+      worksPage.value = snapshot.page;
+      pageSize.value = snapshot.pageSize;
+      worksLoaded.value = true;
+      tagList.value = snapshot.tags;
+      platformOptions.value = snapshot.platforms;
+      clearListSnapshot();
+    }
+
     onMounted(async () => {
+      // 快照返回：列表已在 setup 同步水合，仅还原滚动位置，不发任何请求
+      if (snapshot) {
+        await nextTick();
+        getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
+        return;
+      }
       // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
       await loadTags().catch(() => {});
       // 平台筛选项动态化：失败静默回落全平台常量
       await loadPlatformOptions().catch(() => {});
-      // 落地页搜索带词进入：显式用户意图，直接按词检索作品，且不让旧快照覆盖关键词
-      const queryKeyword =
-        typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
+      // 落地页搜索带词进入：显式用户意图，直接按词检索作品
       if (queryKeyword) {
         keyword.value = queryKeyword;
         clearListSnapshot();
         await loadWorks(1);
-        return;
-      }
-      // 作品页返回：恢复快照筛选；分页模式下按快照页码直达该页再恢复滚动
-      const snapshot = readListSnapshot();
-      if (snapshot) {
-        applySnapshotFilters(snapshot);
-        clearListSnapshot();
-        await loadWorks(snapshot.page, snapshot.scrollTop);
         return;
       }
       await loadWorks(1);
@@ -302,9 +297,6 @@ export default defineComponent({
       selectedYearRange.value = range;
       await loadWorks(1);
     };
-
-    // 每页条数（分页器条/页下拉可选 10/20/50/100）
-    const pageSize = ref(PAGE_SIZE);
 
     // 0924 用户需求：标准分页器 + 支持修改每页条数。
     // antd-vue 改条数时会重算 current 并 emit change(current, size)——单入口同时拿新页码/新条数，
