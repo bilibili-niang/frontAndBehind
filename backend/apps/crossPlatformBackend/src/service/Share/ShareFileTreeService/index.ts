@@ -32,6 +32,9 @@ export interface FileTreeRefreshInput {
   before?: string
   /** 触发人（0925 消息盒子：开始/结束回执投递目标） */
   userId?: string
+  /** 并发道数（1~8，默认 1 串行防风控）。>1 时进度按完成序推进、条目间隔变为每道各自的节流；
+   * 供本地辅助 worker 提速用，生产 cron 不传维持串行（2026-09-29） */
+  concurrency?: number
 }
 
 export interface FileTreeRefreshJobStart {
@@ -162,15 +165,24 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       input.userId ? { userId: input.userId, type: 'file-tree-refresh', label: '文件树刷新' } : undefined
     )
 
-    logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'}）`)
-    this.guard(job, () => this.runJob(job, rows))
+    const concurrency = Math.min(8, Math.max(1, Math.floor(Number(input.concurrency) || 1)))
+    logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${rows.length} 条（scope=${input.ids?.length ? 'ids' : input.scope || 'ids'} concurrency=${concurrency}）`)
+    this.guard(job, () => this.runJob(job, rows, concurrency))
 
     return { jobId: job.jobId, total: job.total, reused: false }
   }
 
-  /** 逐条串行探测 + 只写 fileTree 列 + 推送进度（条目间隔与链检一致防风控） */
-  private async runJob(job: FileTreeRefreshJobState, rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>) {
-    for (const [index, row] of rows.entries()) {
+  /**
+   * 探测 + 只写 fileTree 列 + 推送进度。concurrency=1 时与原串行完全一致（输入序推进、
+   * 条目间隔与链检一致防风控）；>1 时 N 道 runner 共享游标并发探测（条目间隔为每道各自
+   * 的节流，聚合速率约 N 倍），进度与计数按完成序推进。计数/游标均为单线程同步递增无竞态。
+   */
+  private async runJob(
+    job: FileTreeRefreshJobState,
+    rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>,
+    concurrency = 1
+  ) {
+    const processOne = async (row: { id: string; title: string; platform: string; url: string; extractCode: string | null }) => {
       let item: FileTreeRefreshItemResult
       try {
         // 与链接检测同一探测入口：fetchTree=true 递归抓树；不携带健康字段语义
@@ -224,7 +236,7 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       }
 
       job.items.push(item)
-      job.done = index + 1
+      job.done++
 
       logInfo(
         `[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} ` +
@@ -237,8 +249,23 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
         item,
         summary: { updated: job.updated, unchanged: job.unchanged, failed: job.failed }
       })
+    }
 
-      if (index < rows.length - 1) await this.sleep()
+    if (concurrency <= 1) {
+      for (const [index, row] of rows.entries()) {
+        await processOne(row)
+        if (index < rows.length - 1) await this.sleep()
+      }
+    } else {
+      let cursor = 0
+      const worker = async () => {
+        while (cursor < rows.length) {
+          const row = rows[cursor++]
+          await processOne(row)
+          if (cursor < rows.length) await this.sleep()
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(concurrency, rows.length) }, () => worker()))
     }
 
     logInfo(
