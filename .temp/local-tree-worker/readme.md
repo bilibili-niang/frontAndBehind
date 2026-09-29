@@ -15,11 +15,15 @@
 
 ```bash
 cd backend/apps/crossPlatformBackend
-npx tsx ../../../.temp/local-tree-worker/local-worker.mts [--max-batches N]   # 本地补树
+npx tsx ../../../.temp/local-tree-worker/local-worker.mts [--max-batches N] [--concurrency N]   # 本地补树
 npx tsx ../../../.temp/local-tree-worker/rebuild-pan115.mts --run             # 115 分类重建（已全删，脚本留档）
 npx tsx ../../../.temp/local-tree-worker/reset-status.mts                     # 释放 treeRefresh 状态位（worker 强杀后兜底）
 npx tsx ../../../.temp/local-tree-worker/count115.mts / verify115.mts         # 进度/终态核查
 ```
+
+`--concurrency`（0929 新增，缺省 4，1~8 夹紧）：依赖服务端 `runJob` 并发工作池
+（`2bd50b35`，concurrency=1 与原串行完全一致，生产 cron 不传零影响）。实测并发 4
+速率 13→41+ 条/分，1212 条两批 26 分钟跑完，0 探测异常。
 
 ## 关键结论与教训（2026-09-29）
 
@@ -39,7 +43,15 @@ npx tsx ../../../.temp/local-tree-worker/count115.mts / verify115.mts         # 
 - **mysql2 query 结果解构**：SELECT 返回 `[rows, fields]`，UPDATE/DELETE 直接返回
   result 对象——统一用 `await conn.query(...)` 后按语句类型取值，别套同一个解构。
 
-## 终态（2026-09-29）
+## 终态（2026-09-29 23:13 全队列清零）
 
-share 表 19159 行；无树队列仅剩 BAIDU 2582 / QUARK 1541 / ALIYUN 179（全部可建树，
-常规 treeRefresh + 本地 worker 双端消化中）/ PAN_123 7（htmlFallback 平台，量小忽略）。
+share 表 19159 行；可建树平台（ALIYUN/BAIDU/QUARK）无树队列 **23:13 清零**——
+并发 4 双批共 1212 条（更新 955 / 无树 257 / 失败 0，建树率 ~78%）26 分钟消化完，
+比串行预估提前约 1.5 小时。残余纯 NULL 仅 PAN_123 7 条（htmlFallback 平台，
+noTree 队列白名单外，用户已拍板忽略）。
+
+同日补丁（服务端，随 2bd50b35 后续提交上线）：
+
+- 逐条日志补 `reason` 字段（截 80 字）——此前 updated=false 行看不出是无树还是超时
+- `linkStatus=ERROR`（网络超时/HTTP 错误）不再写 30 天无树哨兵，计 failed 留队列重试
+  （verifyPanLink 从不 throw，原逻辑会把网络抖动误判成「确认无树」藏行 30 天）
