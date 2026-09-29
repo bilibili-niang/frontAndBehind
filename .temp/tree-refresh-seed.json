@@ -1,1 +1,0 @@
-{"name": "文件树补全（每2小时）", "type": "treeRefresh", "description": "为从未建树的活链分批建树（noTree，每批≤500），item 化卡片解锁前置", "scheduleType": "interval", "intervalValue": 120, "intervalUnit": "minute", "config": {"batchCount": 1}, "enabled": true}

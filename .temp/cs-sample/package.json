@@ -1,1 +1,0 @@
-{ "name": "cs-sample", "main": "src/main.ts", "dependencies": { "lodash": "^4.0.0" } }
