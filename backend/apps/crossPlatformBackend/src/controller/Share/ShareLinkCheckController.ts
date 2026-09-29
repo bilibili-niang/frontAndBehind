@@ -23,7 +23,7 @@ import { shareLinkCheckService } from '@/service/Share/ShareLinkCheckService'
 export const TriggerLinkCheckReq = z.object({
   ids: z.array(z.string()).optional().describe('精确指定资源 ID 列表（优先于 scope，用于单条复检）'),
   scope: z.enum(['pending', 'all']).optional().describe('检测范围：pending=未检测+检测异常重试（默认），all=全量复检'),
-  limit: z.coerce.number().int().min(1).max(50).optional().describe('单次检测上限，默认 20，最大 50')
+  limit: z.coerce.number().int().min(1).max(100).optional().describe('单次检测上限，默认 20，最大 100（配合列表页 100/页全选）')
 })
 
 class ShareLinkCheckController {
