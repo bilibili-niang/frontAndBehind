@@ -17,6 +17,8 @@ import {
   adminRestoreShare,
   adminBatchShareStatus,
   adminBatchDeleteShare,
+  adminHardDeleteShare,
+  adminBatchHardDeleteShare,
   adminLinkCheck,
   adminPasscodeRecover,
   adminTmdbEnrichByIds,
@@ -148,6 +150,46 @@ export default defineComponent({
     const handleRestore = async (record: any) => {
       await adminRestoreShare(record.id)
       refresh()
+    }
+
+    // 硬删除（回收站彻底清除）：仅软删行展示入口；物理删除不可恢复，连带清掉作品/标签关联。
+    // 后端同口径兜底：仅已软删行生效，活行 400 拒绝（防绕过前端误删）
+    const handleHardDelete = (record: any) => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '硬删除确认',
+        width: SHARE_MODAL_WIDTH.CONFIRM,
+        rootClassName: 'admin-share-remove-confirm',
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将<b>硬删除（物理删除）</b>资源 <b>{record.title}</b>（{record.platform}），此操作不可恢复。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              记录与其作品/标签关联将一并从数据库清除，无法再还原，请谨慎操作。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              danger
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                try {
+                  await adminHardDeleteShare(record.id)
+                  refresh()
+                } catch {
+                  // 失败提示由 reqToast 统一处理
+                }
+              }}
+            >
+              确认硬删除
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
     }
 
     const handleViewDetail = async (record: ShareItem) => {
@@ -283,6 +325,54 @@ export default defineComponent({
               }}
             >
               确定删除
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    // ========== 批量硬删除（2026-09-30：回收站彻底清除，物理删除不可恢复） ==========
+    // 仅已软删行生效（后端同口径兜底跳过活行）；与批量软删分开两个按钮，避免误触不可逆操作
+    const handleBatchHardDelete = (ids: string[]) => {
+      if (!ids.length) return
+      if (ids.length > 100) {
+        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '批量硬删除',
+        width: SHARE_MODAL_WIDTH.CONFIRM,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源执行<b>硬删除（物理删除）</b>，此操作不可恢复。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              仅「已删除」记录会被彻底清除，未删除记录自动跳过；彻底删除后无法再还原，请谨慎操作。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              danger
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                try {
+                  const res = await adminBatchHardDeleteShare(ids)
+                  if (res?.isSuccess()) {
+                    message.success(`彻底删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+                  }
+                  refresh()
+                  clearSelection()
+                } catch {
+                  // 失败提示由 reqToast 统一处理
+                }
+              }}
+            >
+              确认硬删除
             </Button>
             <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
@@ -556,6 +646,9 @@ export default defineComponent({
             </Button>
             <Button danger onClick={() => handleBatchDelete(selectedRowKeys.value)}>
               批量删除
+            </Button>
+            <Button danger type="primary" onClick={() => handleBatchHardDelete(selectedRowKeys.value)}>
+              硬删除
             </Button>
             <Button type="text" onClick={clearSelection}>
               取消选择
@@ -847,10 +940,13 @@ export default defineComponent({
               useTableAction({
                 list: [
                   { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
-                  // 0929：软删行（deletedAt 非空）只保留详情+还原（adminRestore 清 deletedAt 并复位上架），
-                  // 其余状态机操作对已删行无意义；非软删行维持原状态机
+                  // 0929：软删行（deletedAt 非空）只保留详情+还原+硬删除（adminRestore 清 deletedAt 并复位上架，
+                  // 硬删除物理清除不可恢复）；其余状态机操作对已删行无意义；非软删行维持原状态机
                   ...(record.deletedAt
-                    ? [{ title: '还原', type: 'primary', onClick: () => handleRestore(record) }]
+                    ? [
+                        { title: '还原', type: 'primary', onClick: () => handleRestore(record) },
+                        { title: '硬删除', type: 'danger', onClick: () => handleHardDelete(record) }
+                      ]
                     : [
                         { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
                         {
