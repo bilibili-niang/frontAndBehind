@@ -37,7 +37,8 @@
   padding: 0 4px;
   color: #fff;
   font-size: 10px;
-  font-weight: var(--font-weight-bold);
+  // --font-weight-* 全仓无定义（AGENTS §17.14），必须带字面量 fallback，否则整条声明静默失效
+  font-weight: var(--font-weight-bold, 700);
   line-height: 16px;
   text-align: center;
   background: var(--ice-color-danger);
@@ -75,13 +76,13 @@
   gap: var(--ice-spacing-sm);
   color: var(--color-text-base);
   font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-medium, 500);
 }
 
 .message-bell__panel-count {
   color: var(--ice-color-primary);
   font-size: var(--text-xs, 0.75rem);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-regular, 400);
 }
 
 .message-bell__panel-actions {
@@ -179,7 +180,7 @@
   align-items: center;
   color: var(--color-text-base);
   font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-medium, 500);
 }
 
 .message-bell__item-dot {
@@ -229,4 +230,65 @@
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
   opacity: 0.5;
+}
+
+// —— 移动端适配（≤768，断点对齐 MainLayout / LandingHeader，2026-09-29）——
+@media (max-width: 768px) {
+  // 触控目标放大：34 → 40px（MainLayout 顶栏高 56 内安全；移动端无 hover，补 :active 按压态）
+  .message-bell__trigger {
+    width: 40px;
+    height: 40px;
+
+    &:active {
+      color: var(--ice-color-primary);
+      background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+    }
+  }
+
+  .message-bell__icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  // 面板小屏收边距：改为视口级定位（两处宿主顶栏都带 backdrop-filter，fixed 会退化
+  // 相对顶栏定位——top 64 = 顶栏 56 + 8 间距，恰好承接桌面版 calc(100% + 8px) 语义；
+  // 原绝对定位右锚在移动端铃铛靠左时会向左溢出屏幕 237px，2026-09-29 实测）
+  .message-bell__panel {
+    position: fixed;
+    top: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  // 窄屏 header 允许换行：标题一行、操作按钮落到第二行，避免挤压
+  .message-bell__panel-header {
+    flex-wrap: wrap;
+    row-gap: var(--ice-spacing-xs);
+  }
+
+  // 操作按钮加大触控区（原 padding 2px 6px 手机上难点中）
+  .message-bell__action {
+    padding: 6px 10px;
+    font-size: var(--text-sm, 0.875rem);
+
+    &:active:not(:disabled) {
+      background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+    }
+  }
+
+  // 列表限高跟手动态视口（dvh 兜底 vh；防横屏/小窗下面板超出屏幕）
+  .message-bell__panel-list {
+    max-height: min(420px, calc(100vh - 260px));
+    max-height: min(420px, calc(100dvh - 260px));
+  }
+
+  // 消息项竖向触控舒适度 + 按压反馈
+  .message-bell__item {
+    padding: var(--ice-spacing-md) var(--ice-spacing-md);
+
+    &:active {
+      background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+    }
+  }
 }

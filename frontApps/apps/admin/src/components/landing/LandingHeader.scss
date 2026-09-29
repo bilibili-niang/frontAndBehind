@@ -379,20 +379,32 @@
 
 .landing-header__mobile-menu {
   position: fixed;
-  inset: 0;
+  /* 坑：.landing-header 的 backdrop-filter 会让子元素 fixed 退化为其 containing block
+   * （inset:0 实测被压成 header 高 55px，内容 1700px+ 居中后大半溢出屏幕外）。
+   * header 本身 fixed 贴顶，故顺势相对 header 定位：从 header 下缘铺满整个视口。 */
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 98;
-  background: color-mix(in srgb, var(--ice-color-bg-100) 92%, transparent);
+  background: color-mix(in srgb, var(--ice-color-bg-100) 96%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  // 内容顶部对齐 + 面板内滚动（center 会在内容超高时上下双向溢出且滚不到顶）
+  align-items: flex-start;
   justify-content: center;
-  padding: calc(var(--spacing) * 6);
+  padding: calc(var(--spacing) * 4) calc(var(--spacing) * 3) calc(var(--spacing) * 6);
+  overflow-y: auto;
 }
 
 .landing-header__mobile-menu-inner {
-  width: min(360px, calc(100% - var(--spacing) * 10));
-  background: var(--ice-color-bg-100);
+  width: min(360px, 100%);
+  flex-shrink: 0;
+  // --ui-popup-bg = 弹层专用不透明 token（深 #444/浅 #fff）；bg-100 暗色下是半透明玻璃值，
+  // 会让菜单文字与页面背景穿透叠加（2026-09-29 移动端实测）
+  background: var(--ui-popup-bg, var(--ice-color-bg-100));
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-lg);
   box-shadow: var(--ui-shadow-soft);
