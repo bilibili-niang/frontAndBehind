@@ -44,6 +44,7 @@ import {
   PLATFORM_TAG_LABEL,
   PLATFORM_TAG_OPTIONS,
   SHARE_STATUS_TAG_OPTIONS,
+  SHARE_DELETED_TAG_OPTIONS,
   LINK_STATUS_TAG_OPTIONS,
   SOURCE_TYPE_TAG_OPTIONS,
   AI_REVIEW_STATUS_TAG_OPTIONS,
@@ -655,6 +656,17 @@ export default defineComponent({
             config: { options: SHARE_STATUS_TAG_OPTIONS }
           },
           {
+            // 0929 进阶：删除状态走 deletedAt 维度独立筛选（status=2 是死枚举已从「状态」选项摘除）
+            key: 'deleted',
+            label: '删除状态',
+            type: 'select',
+            autoSearchOnChange: true,
+            fixed: true,
+            flex: 2,
+            minWidth: 150,
+            config: { options: SHARE_DELETED_TAG_OPTIONS, placeholder: '全部' }
+          },
+          {
             key: 'linkStatus',
             label: '链接状态',
             type: 'select',
@@ -706,6 +718,8 @@ export default defineComponent({
         linkStatus: params.linkStatus !== undefined && params.linkStatus !== null && params.linkStatus !== ''
           ? Number(params.linkStatus)
           : undefined,
+        // 0929 进阶：删除状态（'true'/'false' 字符串直传，后端翻 boolean；清除/未选 = 不过滤）
+        deleted: params.deleted === 'true' || params.deleted === 'false' ? params.deleted : undefined,
         sourceType: params.sourceType || undefined,
         // 0922 T6.3：AI 识别状态（'' 表示不限；'__none__' 由后端译为 NULL）
         aiReviewStatus: params.aiReviewStatus || undefined,
