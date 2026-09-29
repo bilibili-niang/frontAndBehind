@@ -1,6 +1,8 @@
 /* ---------- .main-layout 根 ---------- */
 .main-layout {
 	--sidebar-width: 240px;
+	/* 专注模式：侧边栏脱流为浮层时的固定宽度（--sidebar-width 会被置 0 让出内容区） */
+	--sidebar-width-fixed: 240px;
 
 	display: flex;
 	width: 100vw;
@@ -44,9 +46,11 @@
 			backdrop-filter: blur(var(--blur-md));
 			-webkit-backdrop-filter: blur(var(--blur-md));
 			/* 显式列出过渡属性，避免 transition: all 误覆盖 top/left/right 等位置属性；
-			 * 不用 var(--ease-out)/var(--default-transition-duration)——运行时未定义会整条失效 */
+			 * 不用 var(--ease-out)/var(--default-transition-duration)——运行时未定义会整条失效；
+			 * transform 供专注模式收起/唤出使用（曲线同移动抽屉 iOS Sheet） */
 			transition: background 0.2s ease-out,
-			box-shadow 0.2s ease-out;
+			box-shadow 0.2s ease-out,
+			transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 
 			.main-topbar__inner {
 				display: flex;
@@ -174,6 +178,127 @@
 }
 
 /* =============================================================
+ * 专注模式（0929，桌面端 >768px）
+ * 顶栏按钮收起侧边栏与顶栏 → 内容区全宽；鼠标靠近屏幕顶缘/左缘时
+ * 对应面板临时滑出，移开自动收回。移动端不生效（那里有抽屉交互）。
+ * 热区（.focus-hotzone）负责感应 hover，面板滑出后热区让位（pointer-events: none）。
+ * ============================================================= */
+.focus-hotzone {
+	position: fixed;
+	z-index: 85;
+}
+
+.focus-hotzone-top {
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 20px;
+}
+
+.focus-hotzone-side {
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 16px;
+}
+
+/* 可发现性提示：收起态常驻的细把手条（伪元素画在热区内，零额外 DOM），
+ * hover 时加宽提亮引导点击；面板唤出后由把手 fade out + 面板覆盖双重隐藏 */
+.focus-hotzone-side::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 4px;
+	height: 72px;
+	background: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+	transform: translateY(-50%);
+	transition: width 0.2s ease-out, background 0.2s ease-out;
+}
+
+.focus-hotzone-side:hover::after {
+	width: 6px;
+	background: color-mix(in srgb, var(--ice-color-primary) 60%, transparent);
+}
+
+.focus-hotzone-top::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 50%;
+	height: 3px;
+	width: 96px;
+	background: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+	border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+	transform: translateX(-50%);
+	transition: height 0.2s ease-out, background 0.2s ease-out;
+}
+
+.focus-hotzone-top:hover::after {
+	height: 5px;
+	background: color-mix(in srgb, var(--ice-color-primary) 60%, transparent);
+}
+
+/* 面板唤出后提示条退场（侧条本会被面板覆盖，显式 fade 保证过渡期不穿帮） */
+.main-layout.focus-reveal-top .focus-hotzone-top::after,
+.main-layout.focus-reveal-side .focus-hotzone-side::after {
+	opacity: 0;
+	transition: opacity 0.2s ease-out;
+}
+
+/* 面板已展开时热区让位，避免拦截面板自身交互 */
+.main-layout.focus-reveal-top .focus-hotzone-top,
+.main-layout.focus-reveal-side .focus-hotzone-side {
+	pointer-events: none;
+}
+
+.main-layout.focus-mode {
+	--sidebar-width: 0px;
+
+	/* 内容区宽度随 --sidebar-width 归零过渡，与面板滑出同节奏 */
+	.main-content {
+		transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+
+		/* 顶栏收起：上移出屏（top 16px + 高 56px，多收 20px 兜底阴影/模糊边）。
+		 * 唤出时 backdrop-blur 顶栏浮在内容上方（z-index 79），专注模式下内容上移利用原顶栏空间 */
+		.main-topbar {
+			transform: translateY(calc(-100% - 20px));
+		}
+
+		.bottom-content {
+			height: calc(100vh - var(--spacing) * 8);
+			margin-top: calc(var(--spacing) * 4);
+			transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1), margin-top 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+		}
+	}
+
+	/* 侧边栏脱流为左侧浮层，收起时推出屏幕外（同移动抽屉的离场姿态） */
+	.main-sidebar {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 90;
+		width: var(--sidebar-width-fixed);
+		background: var(--ice-color-bg-800);
+		box-shadow: var(--ui-shadow-soft);
+		transform: translateX(-105%);
+		transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease;
+	}
+
+	/* 唤出：iOS Sheet 同款缓动，起步快收尾缓 */
+	&.focus-reveal-side .main-sidebar {
+		transform: translateX(0);
+		transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease-out;
+	}
+
+	&.focus-reveal-top .main-topbar {
+		transform: translateY(0);
+	}
+}
+
+/* =============================================================
  * 移动端适配（≤768px）
  * 侧边栏转固定抽屉 + 遮罩；顶栏收紧；内容区留出底部安全距离。
  * 汉堡按钮仅在移动端渲染（JS 侧 isMobile 控制），CSS 再兜底隐藏防抖动。
@@ -259,10 +384,14 @@
 	}
 }
 
-/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡 */
+/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡；专注模式同降级 */
 @media (prefers-reduced-motion: reduce) {
 	.main-layout .main-sidebar,
-	.main-sidebar-mask {
+	.main-sidebar-mask,
+	.main-layout.focus-mode .main-sidebar,
+	.main-layout.focus-mode .main-content,
+	.main-layout.focus-mode .main-content .main-topbar,
+	.main-layout.focus-mode .main-content .bottom-content {
 		transition: none;
 	}
 }
