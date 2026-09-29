@@ -59,7 +59,7 @@ import './index.scss'
  * 提取码状态派生（判断一条资源是否需要找回提取码）。
  * 决策树（按序判定，字段全部来自列表现有数据）：
  * 1. extractCode 有值 → 已有码，无需处理
- * 2. fileTree.tree 非空 → 能拿到资源树 = 分享当前可直接访问（免码分享探测天然建树）→ 免码
+ * 2. hasTree（fileTree.tree 非空，0929 列表瘦列后由后端投影布尔）→ 能拿到资源树 = 分享当前可直接访问（免码分享探测天然建树）→ 免码
  * 3. linkStatus=2 失效 → 链接已死，找码无意义
  * 4. linkStatus=1 且无树无码 → 缺码可找回（活链但被锁：需码未解锁才拿不到树）
  * 5. 其余（0 未检测 / 3 检测异常）→ 待检测，先跑链接检测再判
@@ -74,7 +74,8 @@ interface CodeStatusView {
 
 const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
   if (record.extractCode) return { label: record.extractCode, color: 'success', recoverable: false }
-  if (record.fileTree?.tree) return { label: '免码', color: 'default', recoverable: false }
+  // 0929 瘦列：列表不返回 fileTree 全文，tree 存在性由后端 hasTree 布尔投影（详情仍带完整 fileTree）
+  if (record.hasTree || record.fileTree?.tree) return { label: '免码', color: 'default', recoverable: false }
   if (record.linkStatus === LINK_STATUS.INVALID) return { label: '失效', color: 'default', recoverable: false }
   if (record.linkStatus === LINK_STATUS.VALID) return { label: '缺码可找回', color: 'warning', recoverable: true }
   return { label: '待检测', color: 'default', recoverable: false }

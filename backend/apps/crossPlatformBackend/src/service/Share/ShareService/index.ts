@@ -165,9 +165,19 @@ export default class ShareService {
 
     const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
-      { where, order, ...(query.withDeleted ? { paranoid: false } : {}) }
-      // 0929 用户拍板：管理列表（withDeleted）放开软删行可见（deletedAt 非空，前端「已删除」徽章 + 还原）；
-      // C 端 publicScope 不传维持 paranoid 默认过滤。软删行恢复走 adminRestore（restore 清 deletedAt + 复位上架）
+      {
+        where,
+        order,
+        // 0929 优化（实测 fileTree 长尾 468KB 致 SELECT * 分页 582ms → 瘦列 63ms）：列表剔除 fileTree 全文，
+        // 以 hasTree 布尔投影替代（前端提取码派生态只需 tree 存在性）；软删行可见开关同前
+        attributes: {
+          exclude: ['fileTree'],
+          include: [[Sequelize.literal("`share`.`fileTree` IS NOT NULL AND JSON_EXTRACT(`share`.`fileTree`,'$.tree') IS NOT NULL"), 'hasTree']]
+        },
+        ...(query.withDeleted ? { paranoid: false } : {})
+        // 0929 用户拍板：管理列表（withDeleted）放开软删行可见（deletedAt 非空，前端「已删除」徽章 + 还原）；
+        // C 端 publicScope 不传维持 paranoid 默认过滤。软删行恢复走 adminRestore（restore 清 deletedAt + 复位上架）
+      }
     )
     // 嵌入标签（一次查询避免 N+1）
     const tagMap = await shareTagService.getTagsForShares((page.records as any[]).map(r => r.id))
