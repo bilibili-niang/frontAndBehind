@@ -68,9 +68,13 @@ const startTimer = () => {
 export const configure = (config: any, layouts: any) => {
   const layout = layouts.messagePassThroughLayout
   return (logEvent: LoggingEvent) => {
+    const levelStr = logEvent.level.levelStr.toLowerCase()
+    // trace 级（detailOnlyLogger 细节流）不入库：占 app_log 写入量约 31%（2026-09-29 实测
+    // 14 天 4 万条），排查价值低导致表膨胀过快；文件日志（cron.log/log4js 文件）不受影响
+    if (levelStr === 'trace') return
     const message = layout(logEvent)
     buffer.push({
-      level: logEvent.level.levelStr.toLowerCase(),
+      level: levelStr,
       category: extractCategory(String(message), logEvent.categoryName),
       message: String(message),
       context: null
