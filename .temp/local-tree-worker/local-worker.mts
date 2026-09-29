@@ -19,6 +19,8 @@
  * 安全阀：
  *   - 常驻模式（0929）：队列空/批次捞空不再退出，休眠 --poll-minutes（缺省 10 分钟）后
  *     重查——新爬取资源持续入队，本地常驻补生产 2 小时档位之间的空档
+ *   - 批次优先级与生产同构（0929「数据量很多，本地多线程去跑」）：noTree 优先，
+ *     捞空后进入 stale 旧树重探（--stale-days 缺省 10，与生产 cron 默认一致）
  *   - --max-batches N 限制总批数（缺省无限）；90 分钟批次超时仍退出防僵死锁
  *   - SIGINT/SIGTERM → finally 置回 idle，不留僵死 running 挡生产
  *
@@ -50,6 +52,8 @@ const MAX_BATCHES = argOf('--max-batches') ?? 0
 const CONCURRENCY = Math.min(8, Math.max(1, argOf('--concurrency') ?? 4))
 /** 常驻轮询间隔（0929 用户指令「本地也继续跑」：队列空不再退出，休眠等新爬取入队） */
 const IDLE_POLL_MS = Math.max(1, argOf('--poll-minutes') ?? 10) * 60_000
+/** 旧树重探阈值（0929 用户指令「数据量很多，本地多线程去跑」：noTree 清零后与生产同构进入 stale） */
+const STALE_DAYS = Math.min(90, Math.max(1, argOf('--stale-days') ?? 10))
 const TREE_JOB_ID = 'aa3a82c307b04c56bb71d6ec2d4612e5' // 生产 treeRefresh 启用行
 
 const rawConn = await mysql.createConnection({
@@ -133,23 +137,27 @@ outer: while (true) {
   // 2. 占位（防生产到点撞车；executeJob 的重入防护会让生产自动跳过）
   await setProdStatus('running')
 
-  // 3. 触发一批
+  // 3. 触发一批（严格优先级与生产 treeRefresh 同构：noTree 优先，捞空后 stale 旧树重探）
   const remaining = await pureNullCount()
-  if (remaining === 0) {
-    console.log(`[${ts()}] 队列空（纯 NULL = 0），${IDLE_POLL_MS / 60_000} 分钟后重查（常驻模式）`)
-    await setProdStatus('idle')
-    await sleep(IDLE_POLL_MS)
-    continue
+  let start = { jobId: '', total: 0, reused: false }
+  let scope = ''
+  if (remaining > 0) {
+    scope = 'noTree'
+    start = await shareFileTreeService.startJob({ scope: 'noTree', concurrency: CONCURRENCY })
   }
-  const start = await shareFileTreeService.startJob({ scope: 'noTree', concurrency: CONCURRENCY })
   if (!start.jobId) {
-    console.log(`[${ts()}] 无待处理条目（remaining=${remaining} 但批次捞空，可能均为哨兵未过期/白名单外），${IDLE_POLL_MS / 60_000} 分钟后重查`)
+    scope = 'stale'
+    const before = new Date(Date.now() - STALE_DAYS * 24 * 3600_000).toISOString().slice(0, 10)
+    start = await shareFileTreeService.startJob({ scope: 'stale', before, concurrency: CONCURRENCY })
+  }
+  if (!start.jobId) {
+    console.log(`[${ts()}] noTree 捞空且 stale（>${STALE_DAYS}天）无可重探条目，${IDLE_POLL_MS / 60_000} 分钟后重查`)
     await setProdStatus('idle')
     await sleep(IDLE_POLL_MS)
     continue
   }
   batches++
-  console.log(`[${ts()}] 本地批次 #${batches} 启动 jobId=${start.jobId} 共 ${start.total} 条（纯 NULL 余量 ${remaining}）`)
+  console.log(`[${ts()}] 本地批次 #${batches} 启动 scope=${scope} jobId=${start.jobId} 共 ${start.total} 条（noTree 余量 ${remaining}）`)
 
   // 4. 等本批完成（app_log 完成日志）
   const doneMsg = await waitBatchFinished(start.jobId, 90)

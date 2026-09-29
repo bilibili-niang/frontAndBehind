@@ -30,6 +30,11 @@ npx tsx ../../../.temp/local-tree-worker/count115.mts / verify115.mts         # 
 90 分钟批次超时保护仍会退出防僵死锁。worker 进程挂在其所属 AI 会话下，会话关闭
 即停，强杀后跑 `reset-status.mts` 释放状态位。
 
+**批次优先级与生产同构**（0929 23:32 起，用户指令「数据量很多，本地多线程去跑」）：
+noTree 优先，捞空后进入 stale 旧树重探（`--stale-days` 缺省 10 与生产默认一致）。
+首轮 stale 积压 2536 条（QUARK 1391/BAIDU 854/ALIYUN 291），并发 6 实测 ~91 条/分
+（重探快于首建），约 30 分钟消化完。
+
 ## 关键结论与教训（2026-09-29）
 
 - **115 snap 接口（webapi.115.com/share/snap）匿名可访问**，结构化判活：
