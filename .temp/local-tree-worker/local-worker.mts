@@ -24,7 +24,8 @@
  *
  * 跑法（cwd 必须在 app 目录）：
  *   cd backend/apps/crossPlatformBackend
- *   npx tsx ../../../.temp/local-tree-worker/local-worker.mts [--max-batches N]
+ *   npx tsx ../../../.temp/local-tree-worker/local-worker.mts [--max-batches N] [--concurrency N]
+ *   --concurrency 缺省 4（1~8 夹紧）：依赖服务端 runJob 并发工作池（0929），生产 cron 不传保持串行
  */
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -45,6 +46,8 @@ const mysql = req('mysql2/promise')
 const args = process.argv.slice(2)
 const argOf = (flag: string) => { const i = args.indexOf(flag); return i >= 0 && args[i + 1] ? Number(args[i + 1]) : undefined }
 const MAX_BATCHES = argOf('--max-batches') ?? 0
+/** 并发道数（0929 服务端 runJob 支持工作池后新增；4 起步观察风控，异常率升高降回 1） */
+const CONCURRENCY = Math.min(8, Math.max(1, argOf('--concurrency') ?? 4))
 const TREE_JOB_ID = 'aa3a82c307b04c56bb71d6ec2d4612e5' // 生产 treeRefresh 启用行
 
 const rawConn = await mysql.createConnection({
@@ -106,7 +109,7 @@ const release = async () => {
 process.on('SIGINT', async () => { console.log('\n收到中断，收尾中…'); await release(); process.exit(0) })
 process.on('SIGTERM', async () => { await release(); process.exit(0) })
 
-console.log(`[${ts()}] 本地辅助补树 worker 启动（max-batches=${MAX_BATCHES || '无限'}）`)
+console.log(`[${ts()}] 本地辅助补树 worker 启动（max-batches=${MAX_BATCHES || '无限'} concurrency=${CONCURRENCY}）`)
 
 let batches = 0
 outer: while (true) {
@@ -135,7 +138,7 @@ outer: while (true) {
     await setProdStatus('idle')
     break
   }
-  const start = await shareFileTreeService.startJob({ scope: 'noTree' })
+  const start = await shareFileTreeService.startJob({ scope: 'noTree', concurrency: CONCURRENCY })
   if (!start.jobId) {
     console.log(`[${ts()}] 无待处理条目（remaining=${remaining} 但批次捞空，可能均为哨兵未过期），收工`)
     await setProdStatus('idle')
