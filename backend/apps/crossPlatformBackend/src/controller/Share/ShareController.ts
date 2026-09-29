@@ -525,6 +525,45 @@ class ShareController {
     }
   }
 
+  /** 后台硬删除（2026-09-30：回收站彻底清除；仅限已软删行，连带清理条目/标签/影片边） */
+  @routeConfig({
+    method: 'delete',
+    path: '/admin/share/hard-delete/:id',
+    summary: '后台硬删除（物理删除不可恢复；仅限已软删行，连带清理关联边）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminHardDelete(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      const res = await shareService.adminHardDelete(id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已彻底删除', data: res })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '彻底删除失败', data: null })
+    }
+  }
+
+  /** 后台批量硬删除（多选；仅已软删行生效，未删/不存在自动跳过） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/batch-hard-delete',
+    summary: '后台批量硬删除（物理删除不可恢复；单次上限 100，仅已软删行生效）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(100)
+  }))
+  async adminBatchHardDelete(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as { ids: string[] }
+      const data = await shareService.adminBatchHardDelete(ids)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `彻底删除完成：删除 ${data.deleted} 条，跳过 ${data.skipped} 条`, data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量彻底删除失败', data: null })
+    }
+  }
+
   // ========== 后台管理：TMDB 富化 ==========
 
   /** 后台按 IDs 批量富化（管理端多选操作；异步任务，进度走 WS share:tmdb-enrich:{jobId}:*） */

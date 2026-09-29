@@ -10,6 +10,8 @@ import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
+import ShareTagMap from '@/schema/share/ShareTagMap'
+import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
@@ -1252,6 +1254,57 @@ export default class ShareService {
       const share = await this.shareRepo.findById(id, { paranoid: false })
       if (!share || (share as any).deletedAt) { skipped++; continue }
       await (share as any).destroy()
+      deleted++
+    }
+    return { deleted, skipped }
+  }
+
+  /**
+   * 硬删除前清理该资源的全部关联边：条目边删完后对「剩余边数=0」的条目连带硬删孤儿行
+   * （与 ItemService.removeEdge 同语义，防 C 端首页出现无主垃圾条目）；标签/影片（legacy）边直接删。
+   * share_report 保留（审计痕迹；查询不联表 share，悬挂引用无害）。
+   */
+  private async purgeShareRelations(id: string): Promise<{ orphanItems: number }> {
+    const edges = await ShareItemMap.findAll({ where: { shareId: id }, attributes: ['itemId'], raw: true })
+    const itemIds = [...new Set(edges.map((e: any) => String(e.itemId)))]
+    await ShareItemMap.destroy({ where: { shareId: id } })
+    let orphanItems = 0
+    for (const itemId of itemIds) {
+      const rest = await ShareItemMap.count({ where: { itemId } })
+      if (rest === 0) {
+        await ShareItem.destroy({ where: { id: itemId } })
+        orphanItems++
+      }
+    }
+    await ShareTagMap.destroy({ where: { shareId: id } })
+    await ShareFilmMap.destroy({ where: { shareId: id } })
+    return { orphanItems }
+  }
+
+  /**
+   * 后台硬删除（2026-09-30 用户需求：回收站「已删除」行支持彻底清除，单条 + 批量共用清理链）。
+   * 仅对已软删行生效——活行直接 400（硬删不可恢复，强制先走软删两步防误删）。
+   */
+  async adminHardDelete(id: string) {
+    const share = await this.shareRepo.findById(id, { paranoid: false })
+    if (!share) throw new BusinessError('分享不存在', 404)
+    if (!(share as any).deletedAt) throw new BusinessError('仅「已删除」记录可彻底清除，请先执行删除（软删）', 400)
+    const { orphanItems } = await this.purgeShareRelations(id)
+    await (share as any).destroy({ force: true })
+    logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
+    return { id, orphanItems }
+  }
+
+  /** 后台批量硬删除（多选；仅已软删行生效，未删/不存在自动跳过计入 skipped） */
+  async adminBatchHardDelete(ids: string[]) {
+    let deleted = 0
+    let skipped = 0
+    for (const id of ids) {
+      const share = await this.shareRepo.findById(id, { paranoid: false })
+      if (!share || !(share as any).deletedAt) { skipped++; continue }
+      const { orphanItems } = await this.purgeShareRelations(id)
+      await (share as any).destroy({ force: true })
+      logInfo(`[ShareService] 批量硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
       deleted++
     }
     return { deleted, skipped }

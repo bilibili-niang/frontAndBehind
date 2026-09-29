@@ -238,6 +238,26 @@ export const adminBatchDeleteShare = (ids: string[]): ResponseBody<{ deleted: nu
     showSuccess: false,
   });
 
+/** 后台硬删除（物理删除不可恢复；仅限已软删行，连带清理条目/标签/影片关联） */
+export const adminHardDeleteShare = (
+  id: string
+): ResponseBody<{ id: string; orphanItems: number }> =>
+  reqResolve(
+    request.delete(`/api/admin/share/hard-delete/${id}`)
+  ).reqToast({
+    successMsg: "已彻底删除",
+  });
+
+/** 后台批量硬删除（仅已软删行生效，未删/不存在自动跳过） */
+export const adminBatchHardDeleteShare = (
+  ids: string[]
+): ResponseBody<{ deleted: number; skipped: number }> =>
+  reqResolve(
+    request.post("/api/admin/share/batch-hard-delete", { ids })
+  ).reqToast({
+    showSuccess: false,
+  });
+
 // ============ 链接健康检测 API ============
 
 export interface LinkCheckResult {
