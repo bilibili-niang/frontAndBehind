@@ -33,11 +33,15 @@ export default defineComponent({
       const onMobileQueryChange = (e: MediaQueryListEvent) => {
         isMobile.value = e.matches
         if (!e.matches) sidebarOpen.value = false
+        // 双保险：matchMedia change 与 resize 任一路径跨断点都退出专注模式
+        if (e.matches) focusMode.value = false
       }
       // resize 兜底：老 Safari/部分 webview 的 matchMedia change 事件不可靠
       const syncMobileState = () => {
         isMobile.value = mobileQuery.matches
         if (!mobileQuery.matches) sidebarOpen.value = false
+        // 切到移动端时退出专注模式：移动端有自己的抽屉交互（两套 UI 互不干扰）
+        if (mobileQuery.matches) focusMode.value = false
       }
       onMounted(() => {
         mobileQuery.addEventListener('change', onMobileQueryChange)
@@ -47,6 +51,17 @@ export default defineComponent({
         mobileQuery.removeEventListener('change', onMobileQueryChange)
         window.removeEventListener('resize', syncMobileState)
       })
+
+      // 专注模式（0929，桌面端）：收起侧边栏与顶栏，hover 靠近屏幕左缘/顶缘临时滑出。
+      // revealTop/revealSide 是「临时展开」位：热区 mouseenter 置位，面板 mouseleave 复位
+      const focusMode = ref(false)
+      const revealTop = ref(false)
+      const revealSide = ref(false)
+      const toggleFocusMode = () => {
+        focusMode.value = !focusMode.value
+        revealTop.value = false
+        revealSide.value = false
+      }
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -101,7 +116,10 @@ export default defineComponent({
             <div class={{
               'main-layout': true,
               'no-sidebar': pureInterface.value,
-              'mobile-sidebar-open': sidebarOpen.value
+              'mobile-sidebar-open': sidebarOpen.value,
+              'focus-mode': focusMode.value && !isMobile.value,
+              'focus-reveal-top': focusMode.value && revealTop.value,
+              'focus-reveal-side': focusMode.value && revealSide.value
             }}>
               {!pureInterface.value && (
                 <div
@@ -114,7 +132,20 @@ export default defineComponent({
                   }}
                 />
               )}
-              {!pureInterface.value ? <SidebarMenu/> : null}
+              {/* 专注模式热区：收起后鼠标靠近屏幕顶缘/左缘临时唤出对应面板 */}
+              {focusMode.value && !isMobile.value && !pureInterface.value && (
+                <>
+                  <div
+                    class="focus-hotzone focus-hotzone-top"
+                    onMouseenter={() => { revealTop.value = true }}
+                  />
+                  <div
+                    class="focus-hotzone focus-hotzone-side"
+                    onMouseenter={() => { revealSide.value = true }}
+                  />
+                </>
+              )}
+              {!pureInterface.value ? <SidebarMenu onMouseleave={() => { revealSide.value = false }}/> : null}
               <section class={{
                 'main-content': true,
                 'main-content-full-width': pureInterface.value,
@@ -124,7 +155,9 @@ export default defineComponent({
                   'main-topbar': true,
                   'ice-surface-card': true,
                   'main-topbar-pure-background': pureInterface.value
-                }}>
+                }}
+                onMouseleave={() => { revealTop.value = false }}
+                >
                   <div class="main-topbar__inner">
                     {!pureInterface.value && isMobile.value && (
                       <Button
@@ -135,6 +168,16 @@ export default defineComponent({
                         onClick={() => {
                           sidebarOpen.value = !sidebarOpen.value
                         }}
+                      />
+                    )}
+                    {/* 专注模式开关（桌面端）：收起侧边栏与顶栏，hover 屏幕边缘临时唤出 */}
+                    {!pureInterface.value && !isMobile.value && (
+                      <Button
+                        type="text"
+                        class="topbar-focus-toggle"
+                        aria-label={focusMode.value ? '退出专注模式' : '进入专注模式'}
+                        icon={<Icon name={focusMode.value ? 'menu-unfold-one' : 'menu-fold-one'}/>}
+                        onClick={toggleFocusMode}
                       />
                     )}
                     {pureInterface.value && (
