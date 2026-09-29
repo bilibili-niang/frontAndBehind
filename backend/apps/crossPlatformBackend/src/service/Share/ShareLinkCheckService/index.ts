@@ -80,7 +80,8 @@ interface LinkCheckJobState extends JobState {
   items: LinkCheckItemResult[]
 }
 
-const HARD_LIMIT = 50
+/** 单任务条目上限（2026-09-30 用户需求：配合列表页 100/页，批量勾选检测放开到 100） */
+const HARD_LIMIT = 100
 const REQUEST_INTERVAL_MS = 800
 
 /** linkStatus 数值 → 日志可读标签 */
