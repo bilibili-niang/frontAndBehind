@@ -135,7 +135,10 @@ export default defineComponent({
     const fileTree = detail.fileTree as ShareDetailRecord | null | undefined
     const treeRoot = (fileTree?.tree || null) as FileTreeNode | null
     const sourceLabel = SOURCE_TYPE_TAG_LABEL[detail.sourceType]?.label || detail.sourceType
-    const statusBadge = SHARE_STATUS_BADGE[detail.status]
+    // 软删行 status 保持删除前的值（库里恒无 status=2），按 deletedAt 口径显示「已删除」，与列表页徽章一致
+    const statusBadge = detail.deletedAt
+      ? SHARE_STATUS_BADGE[SHARE_STATUS.DELETED]
+      : SHARE_STATUS_BADGE[detail.status]
     const linkBadge = LINK_STATUS_BADGE[detail.linkStatus]
     const linkTone = linkBadge?.tone || 'default'
     const checked = Boolean(detail.linkCheckedAt)
