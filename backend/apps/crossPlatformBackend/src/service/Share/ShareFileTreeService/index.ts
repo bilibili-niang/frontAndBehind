@@ -195,6 +195,18 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
           }
         } else {
           job.unchanged++
+          // 2026-09-29 死队列修复：确认无树也写哨兵（fileTree.noTreeProbedAt），让
+          // findNoTreeRows 的批刷队列把本行出队（30 天后哨兵过期才允许重试）——
+          // 此前 unchanged 不写任何标记，探测不到树的行永远占住 createdAt 升序的队头
+          // 被反复重探（生产实测每批 500 条更新率 0~14%，队列半年不前进）。
+          // 哨兵行 $.tree 为 SQL NULL，HAS_TREE 双判仍判无树，不影响 C 端可见性口径。
+          try {
+            await this.shareRepo.update(row.id, {
+              fileTree: { noTreeProbedAt: new Date().toISOString() }
+            } as any)
+          } catch (err: any) {
+            logError(`[ShareFileTree] 无树哨兵写回失败 id=${row.id}: ${err?.message}`)
+          }
         }
       } catch (err: any) {
         item = {

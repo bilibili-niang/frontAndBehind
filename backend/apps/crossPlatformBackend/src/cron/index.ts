@@ -66,6 +66,8 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     scheduleType: 'interval',
     intervalValue: 120,
     intervalUnit: 'minute',
+    // 生产已由管理员手动建行启用（cron_job 两行：system seed 停用 + 管理员启用行），
+    // seed 幂等按 type+name 判重不会覆盖；默认值保持停用语义，新环境部署后由管理员确认开启
     enabled: false
   },
   {
@@ -149,27 +151,31 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
 
 let initialized = false
 
-/** seed 内置任务（幂等） */
+/** seed 内置任务（幂等；单项失败不中断其余，2026-09-29 加固） */
 export async function seedBuiltinJobs(): Promise<void> {
   const repo = new CronJobRepository()
   for (const seed of BUILTIN_JOB_SEEDS) {
-    const existing = await repo.findByTypeAndName(seed.type, seed.name)
-    if (existing) continue
-    await repo.create({
-      name: seed.name,
-      type: seed.type,
-      description: seed.description,
-      scheduleType: seed.scheduleType,
-      schedule: seed.schedule ?? null,
-      intervalValue: seed.intervalValue ?? null,
-      intervalUnit: seed.intervalUnit ?? null,
-      randomDelayMin: seed.randomDelayMin ?? 0,
-      randomDelayMax: seed.randomDelayMax ?? 0,
-      config: seed.config ?? {},
-      enabled: seed.enabled,
-      createdBy: 'system'
-    } as any)
-    detailOnlyLogger.trace(`[Cron] 内置任务已 seed: ${seed.name} (enabled=${seed.enabled})`)
+    try {
+      const existing = await repo.findByTypeAndName(seed.type, seed.name)
+      if (existing) continue
+      await repo.create({
+        name: seed.name,
+        type: seed.type,
+        description: seed.description,
+        scheduleType: seed.scheduleType,
+        schedule: seed.schedule ?? null,
+        intervalValue: seed.intervalValue ?? null,
+        intervalUnit: seed.intervalUnit ?? null,
+        randomDelayMin: seed.randomDelayMin ?? 0,
+        randomDelayMax: seed.randomDelayMax ?? 0,
+        config: seed.config ?? {},
+        enabled: seed.enabled,
+        createdBy: 'system'
+      } as any)
+      detailOnlyLogger.trace(`[Cron] 内置任务已 seed: ${seed.name} (enabled=${seed.enabled})`)
+    } catch (err) {
+      detailOnlyLogger.trace(`[Cron] 内置任务 seed 失败: ${seed.name}`, err)
+    }
   }
 }
 

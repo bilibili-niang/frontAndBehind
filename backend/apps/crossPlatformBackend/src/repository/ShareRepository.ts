@@ -378,8 +378,14 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
-   * noTree 文件树批刷目标：活链 + 从未建树（item 化补树用，口径同健康度 liveNoTree 缺口）。
-   * JSON NULL 双条件缺一不可：SQL NULL 行对 JSON 路径 'null' 比较不命中（.temp/sequelize-json-path-demo 坑①）
+   * noTree 文件树批刷目标：活链 + 从未建树（item 化补树用）。
+   * 2026-09-29 死队列修复：原口径「fileTree 整列 NULL 或 tree=JSON null」+ createdAt 升序，
+   * 探测过但拿不到树的行（unchanged 分支不写任何标记）永远占住队头被反复重探——
+   * 生产实测每批 500 条更新率仅 0~14%，队列半年不前进（无树 1.77 万条全部纯 NULL 堆积）。
+   * 新口径：从未探测（fileTree 纯 NULL）+ 探测过无树但哨兵过期（noTreeProbedAt 早于 30 天，
+   * 周期性重试一次以覆盖资源复活场景）。哨兵由 ShareFileTreeService 的 unchanged 分支写入。
+   * 「noTreeProbedAt IS NOT NULL AND < 阈值」的 JSON 谓词无 ORM 表达，literal 收敛在本仓储层
+   * （列名 fileTree 非下划线，literal 不走字段映射须写库内真实列名）。
    */
   findNoTreeRows(platform?: string, limit = 500) {
     return this.model.findAll({
@@ -388,7 +394,10 @@ export default class ShareRepository extends BaseRepository<Share> {
         // 旧口径只捞 VALID 使 2.5 万导入资源永不建树、首页卡片永久锁外
         linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
         ...(platform ? { platform: platform.toUpperCase() } : {}),
-        [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
+        [Op.or]: [
+          { fileTree: { [Op.is]: null } },
+          literal("(JSON_EXTRACT(fileTree, '$.noTreeProbedAt') IS NOT NULL AND JSON_EXTRACT(fileTree, '$.noTreeProbedAt') < DATE_SUB(NOW(), INTERVAL 30 DAY))")
+        ]
       },
       order: [['createdAt', 'ASC']],
       limit
