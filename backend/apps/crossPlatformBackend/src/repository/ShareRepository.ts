@@ -10,7 +10,7 @@ import { BaseRepository } from './BaseRepository'
 import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
-import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
+import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
 export interface ShareHealthRawStats {
@@ -393,7 +393,10 @@ export default class ShareRepository extends BaseRepository<Share> {
         // 0925 运营债修复：加入 UNCHECKED——excel 导入行 linkStatus 恒 0，
         // 旧口径只捞 VALID 使 2.5 万导入资源永不建树、首页卡片永久锁外
         linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
-        ...(platform ? { platform: platform.toUpperCase() } : {}),
+        // 2026-09-29 平台白名单：115/天翼/123盘等分享列表 API 需登录态，只走 htmlFallback
+        // 文案判活（tree 恒 null），结构上建不了树——不排除则 1.27 万条永无树资源在队列里
+        // 反复白探（占队头 71%）。调用方显式指定 platform 时以其为准（单平台重扫场景）。
+        platform: { [Op.in]: platform ? [platform.toUpperCase()] : [...TREE_CAPABLE_PLATFORMS] },
         [Op.or]: [
           { fileTree: { [Op.is]: null } },
           // 哨兵过期（noTreeProbedAt 早于 30 天）：两侧都收敛成字符串比较——

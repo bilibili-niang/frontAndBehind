@@ -22,6 +22,15 @@ export const SHARE_PLATFORMS = [
   'OTHER'      // 兜底
 ] as const
 
+/**
+ * 有文件树获取能力的平台白名单——与 platformProbers 的 API 级探测器
+ * （quarkProber/aliyunProber/baiduProber）对齐。其余平台（115/天翼/123盘/蓝奏云等）
+ * 分享列表 API 需登录态，仅能走 htmlFallback 文案判活（tree 恒 null），结构上建不了树，
+ * noTree 批刷等按树工作的队列须排除（2026-09-29：否则 1.27 万条永无树资源在队列里
+ * 反复白探）。新平台实现 API 级探测器后在此追加。
+ */
+export const TREE_CAPABLE_PLATFORMS = ['ALIYUN', 'BAIDU', 'QUARK'] as const
+
 export type SharePlatform = typeof SHARE_PLATFORMS[number]
 
 export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = {
