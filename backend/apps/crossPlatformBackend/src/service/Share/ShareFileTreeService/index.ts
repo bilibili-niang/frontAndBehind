@@ -12,6 +12,8 @@
  */
 
 import ShareRepository from '@/repository/ShareRepository'
+import CronJobRepository from '@/repository/CronJobRepository'
+import { logCron } from '@/service/Cron/CronLogger'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { info as logInfo, error as logError } from '@/config/log4j'
@@ -80,9 +82,9 @@ interface FileTreeRefreshJobState extends JobState {
   items: FileTreeRefreshItemResult[]
 }
 
-/** 单次条目上限：ids 模式与链接检测一致；stale 批刷放宽（异步串行 + 限频，后台跑） */
+/** 单次条目上限：ids 模式与链接检测一致；stale/noTree 批刷放宽（异步串行 + 限频，后台跑） */
 const HARD_LIMIT = 50
-const STALE_HARD_LIMIT = 500
+const BATCH_HARD_LIMIT = 1000
 /** 条目间隔防风控（与 ShareLinkCheckService.REQUEST_INTERVAL_MS 对齐） */
 const REQUEST_INTERVAL_MS = 800
 
@@ -122,7 +124,7 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     const rows = (await this.shareRepo.findStaleTreeRows(
       before,
       input.platform ? String(input.platform).toUpperCase() : undefined,
-      STALE_HARD_LIMIT
+      BATCH_HARD_LIMIT
     )) as any[]
     return rows.map(r => r.get({ plain: true }) as any)
   }
@@ -131,7 +133,7 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
   private async resolveNoTreeRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
     const rows = (await this.shareRepo.findNoTreeRows(
       input.platform ? String(input.platform).toUpperCase() : undefined,
-      STALE_HARD_LIMIT
+      BATCH_HARD_LIMIT
     )) as any[]
     return rows.map(r => r.get({ plain: true }) as any)
   }
@@ -243,6 +245,24 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       `${this.logTag} 任务完成 jobId=${job.jobId} 共 ${job.items.length} 条（更新 ${job.updated} / 无树 ${job.unchanged} / 失败 ${job.failed}）`
     )
     await this.publishFinished(job)
+
+    // 2026-09-29 用户需求：批次完成统计回写 cron_log——管理后台「定时任务详情」可直接
+    // 看到每批的消化结果（触发日志由 TreeRefreshJob 写，这里补完成统计一条）
+    try {
+      const cronRow = await new CronJobRepository().findEnabledByType('treeRefresh')
+      if (cronRow) {
+        await logCron({
+          jobId: cronRow.id,
+          jobName: cronRow.name,
+          jobType: 'treeRefresh',
+          triggerType: 'scheduled',
+          level: 'success',
+          message: `批次完成 jobId=${job.jobId} 共 ${job.items.length} 条：更新 ${job.updated} / 无树 ${job.unchanged} / 失败 ${job.failed}${job.errorMessage ? `（异常中断：${job.errorMessage.slice(0, 80)}）` : ''}`
+        })
+      }
+    } catch (err: any) {
+      logError(`${this.logTag} 批次统计回写 cron_log 失败: ${err?.message}`)
+    }
   }
 }
 

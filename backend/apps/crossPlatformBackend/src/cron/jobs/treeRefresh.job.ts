@@ -1,25 +1,26 @@
 /**
  * 文件树补全定时任务（treeRefresh）
  *
- * 0925 运营债闭环：2.5 万导入资源（excel 收录/磁力）无建树自动推进——
- * file-tree/refresh 仅管理端手动触发（全局单任务锁），无树资源的详情卡片
- * 被 D3「有树门槛」锁在首页外。本任务按 scope=noTree 分批推进建树：
- * 每次执行触发一个批次（batchSize 条，默认 100），批内逐条探测由
- * ShareFileTreeService 的 SequentialItemJob 承担（全局锁防并发，跑不完
- * 剩余量下次继续），直到全量有树为止（此时 startJob 返回 total=0，任务空转）。
+ * 0925 运营债闭环：excel 收录/磁力等资源无建树自动推进——无树资源的详情卡片
+ * 被 D3「有树门槛」锁在首页外。2026-09-29 用户需求增强：
+ *   1. 严格优先级：noTree（从未建树）余量 >0 时只推进 noTree；清零后才进入
+ *      stale 旧树重探（probedAt 早于 staleDays 天，默认 10 天）
+ *   2. 单批上限 1000 条（服务端 BATCH_HARD_LIMIT，串行 + 800ms 间隔防风控）
+ *   3. 多平台适配：探测复用 verifyPanLink 的平台探测器分发（quarkProber/aliyunProber/
+ *      baiduProber API 级；队列口径已在 findNoTreeRows 白名单限定为可建树平台）
+ *   4. 批次完成统计由 ShareFileTreeService 回写 cron_log——管理后台「任务详情」
+ *      可见触发记录 + 每批完成统计两类日志
  *
- * 注意：与手动触发的 file-tree/refresh 共用全局单任务锁——管理页手动刷新
- * 期间本任务触发会拿到 reused jobId 且不新增批次（幂等无害）。
+ * 全局单任务锁（SequentialItemJob）：批次进行中重复触发复用 jobId 幂等无害。
  */
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
+import ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo } from '@/config/log4j'
 
 export interface TreeRefreshConfig {
-  /** 每次执行触发批数（noTree 模式单批硬上限 500 条，由 ShareFileTreeService 约束） */
-  batchCount: number
-  /** 0925 新增：启用旧树重探（stale 模式），重探 probedAt 早于 staleDays 天前的树 */
+  /** 队列（noTree）清空后，是否继续重探旧树（probedAt 早于 staleDays 天前） */
   enableStaleRefresh: boolean
   /** stale 模式：重探多少天以上的旧树 */
   staleDays: number
@@ -28,53 +29,56 @@ export interface TreeRefreshConfig {
 export class TreeRefreshJob extends BaseJob {
   name = '文件树补全'
   type = 'treeRefresh'
-  description = '为从未建树的活链分批建树（noTree 分批推进，解锁 C 端首页卡片展示）'
+  description = '定时爬取资源树：优先补从未建树的，其次重探 10 天未更新的旧树（每批≤1000，多平台探测器自动分发）'
 
   private treeService = shareFileTreeService
+  private shareRepo = new ShareRepository()
 
   getConfigSchema(): ConfigSchema {
     return {
       fields: [
-        { key: 'batchCount', label: '每轮触发批数', type: 'number', default: 1, min: 1, max: 10, required: true },
-        { key: 'enableStaleRefresh', label: '同时重探旧树', type: 'boolean', default: false },
-        { key: 'staleDays', label: '旧树判定天数（probedAt 早于 N 天）', type: 'number', default: 7, min: 1, max: 90, required: false }
+        { key: 'enableStaleRefresh', label: '无树队列清空后重探旧树', type: 'boolean', default: true },
+        { key: 'staleDays', label: '旧树判定天数（probedAt 早于 N 天）', type: 'number', default: 10, min: 1, max: 90, required: false }
       ]
     }
   }
 
   async execute(config: TreeRefreshConfig, context: JobContext): Promise<JobResult> {
     void context
-    const batchCount = Math.min(10, Math.max(1, Number(config?.batchCount) || 1))
-    const enableStale = config?.enableStaleRefresh === true
-    const staleDays = Math.min(90, Math.max(1, Number(config?.staleDays) || 7))
-    let triggered = 0
-    let total = 0
-    // noTree 单批硬上限 500（服务端 STALE_HARD_LIMIT），batchCount 控制串行触发几批；
-    // 全局单任务锁下第二批会复用进行中的 jobId（幂等无害）
-    for (let i = 0; i < batchCount; i++) {
+    // enableStaleRefresh 缺省视为 true（老配置行无此键时保持重探能力），显式 false 才关
+    const enableStale = config?.enableStaleRefresh !== false
+    const staleDays = Math.min(90, Math.max(1, Number(config?.staleDays) || 10))
+
+    // 严格优先级 1：noTree（从未建树）余量 >0 时只推进 noTree
+    const noTreeRemaining = await this.shareRepo.countNoTreeRows()
+    if (noTreeRemaining > 0) {
       const start = await this.treeService.startJob({ scope: 'noTree' })
-      if (!start.jobId) break
-      triggered++
-      total = start.total
-      logInfo(`[TreeRefreshJob] 批 ${i + 1}/${batchCount} 触发 jobId=${start.jobId} 共 ${start.total} 条${start.reused ? '（复用进行中）' : ''}`)
+      if (!start.jobId) {
+        return { success: true, message: `noTree 余量 ${noTreeRemaining} 条但本批无可处理条目（可能均为进行中）`, data: { noTreeRemaining, total: 0 } }
+      }
+      logInfo(`[TreeRefreshJob] noTree 批触发 jobId=${start.jobId} 共 ${start.total} 条（余量 ${noTreeRemaining}）${start.reused ? '（复用进行中）' : ''}`)
+      return {
+        success: true,
+        message: `无树资源 ${noTreeRemaining} 条待补，已触发批次（每批 ≤1000 条，优先级高于旧树重探）${start.reused ? '；已有批次进行中，已复用' : ''}`,
+        data: { scope: 'noTree', noTreeRemaining, total: start.total, reused: start.reused }
+      }
     }
-    // stale 模式（0925）：触发旧树重探，走 file-tree/refresh 的 stale scope（全局锁复用进行中任务）
+
+    // 严格优先级 2：noTree 清零后才进入 stale 旧树重探
     if (enableStale) {
       const before = new Date(Date.now() - staleDays * 24 * 3600 * 1000).toISOString().slice(0, 10)
       const start = await this.treeService.startJob({ scope: 'stale', before })
       if (start.jobId) {
-        triggered++
-        total += start.total
-        logInfo(`[TreeRefreshJob] stale 重探 jobId=${start.jobId} 共 ${start.total} 条`)
+        logInfo(`[TreeRefreshJob] stale 重探触发 jobId=${start.jobId} 共 ${start.total} 条（阈值 ${before}）`)
+        return {
+          success: true,
+          message: `无树队列已清空，转旧树重探：probedAt 早于 ${before} 的共 ${start.total} 条${start.reused ? '（复用进行中批次）' : ''}`,
+          data: { scope: 'stale', before, total: start.total, reused: start.reused }
+        }
       }
+      return { success: true, message: `无树队列已清空，${staleDays} 天内无过期旧树——全部资源树为最新`, data: { scope: 'none', total: 0 } }
     }
-    if (!triggered) {
-      return { success: true, message: '没有待建树的活链（全量有树）', data: { total: 0 } }
-    }
-    return {
-      success: true,
-      message: `已触发建树批次 ${triggered}/${batchCount}（每批 ≤500 条）`,
-      data: { triggered, total, batchCount }
-    }
+
+    return { success: true, message: '无树队列已清空，旧树重探未启用（enableStaleRefresh=false）', data: { scope: 'none', total: 0 } }
   }
 }

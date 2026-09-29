@@ -59,6 +59,11 @@ export default class CronJobRepository extends BaseRepository<CronJob> {
     return this.model.findOne({ where: { type } as any, order: [['updatedAt', 'DESC']] })
   }
 
+  /** 按任务类型查找启用中的最新一条（批次执行体回写 cron_log 用，避开 system 停用行） */
+  async findEnabledByType(type: string) {
+    return this.model.findOne({ where: { type, enabled: true } as any, order: [['updatedAt', 'DESC']] })
+  }
+
   /** 重置全部僵死 running 状态为 idle（进程启动兜底：重启后 running 必为僵死），返回影响行数 */
   async resetRunning(): Promise<number> {
     const [affected] = await this.model.update({ status: 'idle' } as any, { where: { status: 'running' } as any })
