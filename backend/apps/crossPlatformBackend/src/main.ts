@@ -160,12 +160,22 @@ async function bootstrap() {
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
 
+    // 内置任务 seed 与调度解耦（2026-09-29）：无论调度开关与否都落库，
+    // 管理端 cron 页才能看到/管理内置任务（此前 CRON_ENABLED 关闭时 treeRefresh
+    // 等 seed 从未进生产库，自动补树无从开启）
+    try {
+      const { seedBuiltinJobs } = await import('@/cron')
+      await seedBuiltinJobs()
+    } catch (seedErr) {
+      error('[cron] 内置任务 seed 失败（不影响应用启动）:', seedErr)
+    }
+
     // 进程内调度（CRON_ENABLED=false 时跳过，Vercel/开发默认关闭）
     if (process.env.CRON_ENABLED === 'true') {
       const { startCrons } = await import('@/service/Cron')
       startCrons()
     } else {
-      info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（Vercel Cron 仍负责 SEO 推送）')
+      info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（内置任务已 seed 落库）')
     }
 
     // 初始化搜索提供者配置（从数据库加载配置到注册表）
