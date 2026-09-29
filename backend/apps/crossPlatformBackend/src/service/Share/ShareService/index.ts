@@ -118,6 +118,8 @@ export default class ShareService {
     genre?: string
     yearFrom?: number
     yearTo?: number
+    /** 0929 用户拍板：管理列表可见软删行（deletedAt 非空，状态列「已删除」徽章 + 还原操作）；C 端不传维持过滤 */
+    withDeleted?: boolean
   }) {
     const where: any = buildShareListWhere(query)
     if (query.tagIds?.length) {
@@ -163,9 +165,9 @@ export default class ShareService {
 
     const page = await this.shareRepo.paginate(
       { current: query.current || 1, size: query.size || 20 },
-      { where, order }
-      // 不传 paranoid:false：Share 模型 paranoid:true，默认滤掉软删行（deletedAt 非空），
-      // 已删除记录管理列表/批量操作均不可见；恢复走 adminDetail（paranoid:false）单条入口
+      { where, order, ...(query.withDeleted ? { paranoid: false } : {}) }
+      // 0929 用户拍板：管理列表（withDeleted）放开软删行可见（deletedAt 非空，前端「已删除」徽章 + 还原）；
+      // C 端 publicScope 不传维持 paranoid 默认过滤。软删行恢复走 adminRestore（restore 清 deletedAt + 复位上架）
     )
     // 嵌入标签（一次查询避免 N+1）
     const tagMap = await shareTagService.getTagsForShares((page.records as any[]).map(r => r.id))

@@ -390,7 +390,7 @@ class ShareController {
   @routeConfig({
     method: 'get',
     path: '/admin/share/list',
-    summary: '后台分享管理列表（全量含已下架，仅爬取来源）',
+    summary: '后台分享管理列表（含已下架与软删行，软删行带 deletedAt 可还原）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
@@ -412,7 +412,9 @@ class ShareController {
         // 表头方向排序 / 提取码派生态过滤（白名单在 service 层，未知键静默回退默认排序）
         ascs: q.ascs || undefined,
         descs: q.descs || undefined,
-        codeStatus: q.codeStatus || undefined
+        codeStatus: q.codeStatus || undefined,
+        // 0929 用户拍板：管理列表可见软删行（状态列「已删除」徽章 + 还原操作）
+        withDeleted: true
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取后台分享列表成功', data: result })
     } catch (e) {
