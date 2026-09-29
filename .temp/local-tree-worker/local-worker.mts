@@ -174,7 +174,14 @@ outer: while (true) {
     console.log(`[${ts()}] 已达 --max-batches=${MAX_BATCHES}，收工`)
     break
   }
-  await sleep(15_000)
+  if (start.total <= 10) {
+    // 尾批退避：ERROR 不写哨兵的顽固行（429 窗口/预算耗尽）会反复出现在队头，
+    // 微批次 + 15s 间隔会紧循环刷日志；按轮询间隔退避，顺带给频控窗口冷却时间
+    console.log(`[${ts()}] 尾批重试（${start.total} 条），退避 ${IDLE_POLL_MS / 60_000} 分钟防紧循环`)
+    await sleep(IDLE_POLL_MS)
+  } else {
+    await sleep(15_000)
+  }
 }
 await release()
 await rawConn.end()
