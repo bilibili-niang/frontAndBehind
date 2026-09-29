@@ -29,3 +29,22 @@ test('分享列表空筛选不默认状态（管理端可见下架）+ 关键词
     { 'tmdbMeta.originalTitle': { [Op.like]: '%纸钞屋%' } }
   ])
 })
+
+test('删除状态筛选走 deletedAt 维度（status=2 死枚举的进阶替代）', () => {
+  // deleted=true → 仅软删行（deletedAt 非空）
+  const deletedOnly = buildShareListWhere({ deleted: true })
+  assert.deepEqual(deletedOnly.deletedAt, { [Op.not]: null })
+
+  // deleted=false → 仅未删行（deletedAt 为空）
+  const aliveOnly = buildShareListWhere({ deleted: false })
+  assert.deepEqual(aliveOnly.deletedAt, { [Op.is]: null })
+
+  // 不传 → 不过滤（与现状一致）
+  const noFilter = buildShareListWhere({})
+  assert.equal(noFilter.deletedAt, undefined)
+
+  // 与 status 正交可叠加：软删行 status 保持删除前的值，筛「已下架 + 已删除」同时生效
+  const combined = buildShareListWhere({ status: SHARE_STATUS.OFFLINE, deleted: true })
+  assert.equal(combined.status, SHARE_STATUS.OFFLINE)
+  assert.deepEqual(combined.deletedAt, { [Op.not]: null })
+})

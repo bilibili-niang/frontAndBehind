@@ -14,6 +14,9 @@ export type ShareListQuery = {
   status?: number
   linkStatus?: number
   sourceType?: ShareSourceType
+  /** 0929 进阶：删除状态筛选（deletedAt 维度）。true=仅软删行 / false=仅未删行 / 不传=不过滤。
+   *  status=2 是软删落地前的死枚举（库里恒无 status=2 行），删除态一律走本字段 */
+  deleted?: boolean
   /** 0922 T6.3：AI 审查状态筛选（管理端；'__none__' 表示未审查 NULL，其余走白名单） */
   aiReviewStatus?: string
   /** 提取码派生状态筛选（管理端表头过滤；与前端 deriveCodeStatus 决策树同构） */
@@ -38,6 +41,9 @@ export function buildShareListWhere(query: ShareListQuery) {
   }
 
   if (query.status !== undefined) where.status = query.status
+  // 0929 进阶：删除状态走 deletedAt 维度（与 status 筛选正交——软删行 status 保持删除前的值）
+  if (query.deleted === true) where.deletedAt = { [Op.not]: null }
+  else if (query.deleted === false) where.deletedAt = { [Op.is]: null }
   // 0922 T6.3：AI 识别状态（白名单 = CodeReview 状态机 + AiReviewService 流程态的并集）
   if (query.aiReviewStatus === '__none__') where.aiReviewStatus = { [Op.is]: null }
   else if (query.aiReviewStatus && (AI_REVIEW_STATUS_VALUES as readonly string[]).includes(query.aiReviewStatus)) {

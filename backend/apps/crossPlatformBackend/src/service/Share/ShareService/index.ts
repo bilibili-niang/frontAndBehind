@@ -120,6 +120,8 @@ export default class ShareService {
     yearTo?: number
     /** 0929 用户拍板：管理列表可见软删行（deletedAt 非空，状态列「已删除」徽章 + 还原操作）；C 端不传维持过滤 */
     withDeleted?: boolean
+    /** 0929 进阶：删除状态筛选（deletedAt 维度，白名单语义在 buildShareListWhere） */
+    deleted?: boolean
   }) {
     const where: any = buildShareListWhere(query)
     if (query.tagIds?.length) {
@@ -174,8 +176,9 @@ export default class ShareService {
           exclude: ['fileTree'],
           include: [[Sequelize.literal("`share`.`fileTree` IS NOT NULL AND JSON_EXTRACT(`share`.`fileTree`,'$.tree') IS NOT NULL"), 'hasTree']]
         },
-        ...(query.withDeleted ? { paranoid: false } : {})
+        ...((query.withDeleted || query.deleted === true) ? { paranoid: false } : {})
         // 0929 用户拍板：管理列表（withDeleted）放开软删行可见（deletedAt 非空，前端「已删除」徽章 + 还原）；
+        // 0929 进阶：deleted=true（筛软删行）隐含放开——否则 paranoid 默认过滤先吃掉 deletedAt 非空行恒查空；
         // C 端 publicScope 不传维持 paranoid 默认过滤。软删行恢复走 adminRestore（restore 清 deletedAt + 复位上架）
       }
     )

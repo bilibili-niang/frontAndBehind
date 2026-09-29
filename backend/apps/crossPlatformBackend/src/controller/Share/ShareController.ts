@@ -413,6 +413,8 @@ class ShareController {
         ascs: q.ascs || undefined,
         descs: q.descs || undefined,
         codeStatus: q.codeStatus || undefined,
+        // 0929 进阶：删除状态筛选（query 里是 'true'/'false' 字符串，翻成 boolean；语义在 buildShareListWhere）
+        deleted: q.deleted === 'true' ? true : q.deleted === 'false' ? false : undefined,
         // 0929 用户拍板：管理列表可见软删行（状态列「已删除」徽章 + 还原操作）
         withDeleted: true
       })

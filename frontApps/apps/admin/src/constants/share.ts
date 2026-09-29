@@ -65,11 +65,14 @@ export const LINK_STATUS_LABEL: Record<number, string> = {
   [LINK_STATUS.ERROR]: '异常',
 }
 
-/** 管理端：资源状态标签（带颜色） */
+/**
+ * 管理端：资源状态标签（带颜色）。
+ * ⚠️ 不含 DELETED(2)——删除态走 deletedAt 维度（软删行 status 保持删除前的值，库里恒无 status=2 行），
+ * status=2 是软删落地前的死枚举（0929 实测筛选恒空），软删行由列表按 record.deletedAt 渲染「已删除」徽章
+ */
 export const SHARE_STATUS_TAG_LABEL: StatusTagConfig = {
   [SHARE_STATUS.ONLINE]: { label: '上架', color: 'green' },
   [SHARE_STATUS.OFFLINE]: { label: '已下架', color: 'orange' },
-  [SHARE_STATUS.DELETED]: { label: '已删除', color: 'red' },
 }
 
 /** 管理端：链接状态标签（带颜色） */
@@ -119,6 +122,12 @@ export const PLATFORM_TAG_OPTIONS = toOptions(PLATFORM_TAG_LABEL)
 
 /** 资源状态筛选选项 */
 export const SHARE_STATUS_TAG_OPTIONS = toOptions(SHARE_STATUS_TAG_LABEL, true)
+
+/** 删除状态筛选选项（deletedAt 维度，value 与后端 deleted 参数的 'true'/'false' 字符串对齐；清除=不过滤） */
+export const SHARE_DELETED_TAG_OPTIONS = [
+  { value: 'false', label: '未删除' },
+  { value: 'true', label: '已删除' },
+]
 
 /** 链接状态筛选选项 */
 export const LINK_STATUS_TAG_OPTIONS = toOptions(LINK_STATUS_TAG_LABEL, true)
