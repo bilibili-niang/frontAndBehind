@@ -396,7 +396,12 @@ export default class ShareRepository extends BaseRepository<Share> {
         ...(platform ? { platform: platform.toUpperCase() } : {}),
         [Op.or]: [
           { fileTree: { [Op.is]: null } },
-          literal("(JSON_EXTRACT(fileTree, '$.noTreeProbedAt') IS NOT NULL AND JSON_EXTRACT(fileTree, '$.noTreeProbedAt') < DATE_SUB(NOW(), INTERVAL 30 DAY))")
+          // 哨兵过期（noTreeProbedAt 早于 30 天）：两侧都收敛成字符串比较——
+          // 坑：JSON_EXTRACT 返回的 JSON 字符串与 DATETIME 直接比较会走数值转换
+          // （"2026-..." → 2026，DATETIME → 20260830120000），2026 < 20260830 恒成立，
+          // 30 天门槛形同虚设、哨兵行被立即重捞（2026-09-29 本地 worker 实测踩中）。
+          // DATE_FORMAT 出同格式 ISO 字符串后字典序即时间序。
+          literal("(JSON_EXTRACT(fileTree, '$.noTreeProbedAt') IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(fileTree, '$.noTreeProbedAt')) < DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 30 DAY), '%Y-%m-%dT%H:%i:%sZ'))")
         ]
       },
       order: [['createdAt', 'ASC']],
