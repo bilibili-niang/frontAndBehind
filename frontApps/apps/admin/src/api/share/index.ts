@@ -73,6 +73,13 @@ export interface ShareItem {
   searchQuery: string | null;
   source: string | null;
   fileTree: FileTreeData | null;
+  /**
+   * 0929 列表瘦列优化：管理/C 端列表不再返回 fileTree 全文（长尾 468KB 拖慢分页），
+   * 以 hasTree 布尔投影替代（fileTree.tree 非空）；详情接口仍返回完整 fileTree
+   */
+  hasTree?: boolean;
+  /** 软删时间（0929 管理列表可见软删行；null=未删） */
+  deletedAt?: string | null;
   tmdbMeta: TmdbMeta | null;
   /** 资源标签（列表/详情接口返回；详情带 typeName 供类型识别） */
   tags?: Array<{ id: string; name: string; typeId?: string; typeName?: string }>;
