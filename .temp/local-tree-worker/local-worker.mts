@@ -56,12 +56,27 @@ const IDLE_POLL_MS = Math.max(1, argOf('--poll-minutes') ?? 10) * 60_000
 const STALE_DAYS = Math.min(90, Math.max(1, argOf('--stale-days') ?? 10))
 const TREE_JOB_ID = 'aa3a82c307b04c56bb71d6ec2d4612e5' // 生产 treeRefresh 启用行
 
-const rawConn = await mysql.createConnection({
+const DB_OPTS = {
   host: process.env.DATABASE_HOST, port: Number(process.env.DATABASE_PORT || 3306),
   user: process.env.USER_NAME, password: process.env.DATABASE_PASSWORD,
   database: process.env.DATABASE_NAME, connectTimeout: 10_000,
-})
-const q = async (sql: string, params?: any[]) => (await rawConn.query(sql, params))[0] as any[]
+}
+let rawConn = await mysql.createConnection(DB_OPTS)
+const reconnect = async () => {
+  try { await rawConn.end() } catch {}
+  rawConn = await mysql.createConnection(DB_OPTS)
+}
+/** 查询自愈（0930）：退避睡眠期间连接被对端重置（NAT/服务器空闲超时，实测 ECONNRESET），
+ * mysql2 不自动重连——此处重建连接重试一次，仍失败由主循环兜底退避 */
+const q = async (sql: string, params?: any[]) => {
+  try {
+    return (await rawConn.query(sql, params))[0] as any[]
+  } catch (err: any) {
+    console.log(`[${ts()}] DB 连接异常（${err?.code || err?.message || err}），重建连接重试`)
+    await reconnect()
+    return (await rawConn.query(sql, params))[0] as any[]
+  }
+}
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 const ts = () => new Date().toLocaleTimeString('zh-CN', { hour12: false })
 
@@ -119,6 +134,7 @@ console.log(`[${ts()}] 本地辅助补树 worker 启动（max-batches=${MAX_BATC
 
 let batches = 0
 outer: while (true) {
+ try {
   // 1. 生产在跑则等待（status=running 且最近有活动）
   const prod = await getProdStatus()
   if (prod.status === 'running') {
@@ -182,6 +198,14 @@ outer: while (true) {
   } else {
     await sleep(15_000)
   }
+ } catch (err: any) {
+  // 守护进程兜底（0930）：任何未预期异常（DB 抖动等）不崩进程——退避重查。
+  // 此时最多丢一批的收尾观测，服务端任务本身在 app 侧继续跑完写库
+  console.log(`[${ts()}] ⚠ 本轮异常（${err?.code || err?.message || err}），${IDLE_POLL_MS / 60_000} 分钟后重查`)
+  await setProdStatus('idle').catch(() => {})
+  await sleep(IDLE_POLL_MS)
+  continue
+ }
 }
 await release()
 await rawConn.end()
