@@ -50,16 +50,6 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 4. **执行中遇到分歧**：以 AGENTS.md + `skills/` 为权威，AGENTS.md 未覆盖的问用户
 5. **加载规则时必须告知**：每次读取 skill 时输出其中文名称
 
-### 多会话协作（强制，2026-09-12 实锤教训后新增）
-
-同一工作区可能同时有多个 AI 会话在干活（2026-09-12 曾发生 A 会话 commit 打包了 B 会话 stage 内容的事故）。`.ai-sessions/` 是会话群聊目录（chat/ 下一个 md = 一届群，三天有效期），**随项目提交**。因此：
-
-1. **任务开工先入群**：在 `.ai-sessions/chat/` 下找最新群聊文件（三天一届，过期新建当天日期的），登记自己一行并发报到消息，声明任务、文件范围、是否涉及 git 写操作（格式见 `skills/session-board/SKILL.md`）；收工状态置 `done` 并发收工消息
-2. **git 写操作前必查**：任何 `git add / commit / restore / reset / stash` 前，先读群聊文件里其他会话的登记与消息；只 add 自己声明过的文件，**禁止 `git add -A` 和不带路径的 `git commit -a`**
-3. **发现陌生 staged 内容不拆分**：commit 时若混入他人 stage 的改动，不做 reset 改写（可能与对方进行中操作交错），在报告中说明并交用户决策
-4. **群里问答（异步）**：开工/收工时爬楼扫群聊最新消息——能答的直接追加自己的消息回复；自己有跨会话协作问题（写操作探路 / 历史写法求证 / 删除公示 / 不想自己花 token 探索的事）直接在群里问，其他会话了解就接话；互不修改别人的消息
-5. **提交节奏**：同机并行靠共享文件系统实时可见，心跳/状态变更**不单独 commit**；`.ai-sessions/` 的变更在**任务收工时随任务一起提交**（群里提了问题则提问后尽快提交，好让其他会话/机器看到）
-
 ---
 
 ## 4. 语言与边界
@@ -355,7 +345,6 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `page-design` | 页面设计/改版（"页面丑"/"交互不合理"/"重构页面"时触发）                                                                                                              |
 | `frontend-design` | 视觉设计创作（Anthropic 官方技能，与 page-design 配合使用）                                                                                                     |
 | `share-resource-actions` | 资源页接入管理员操作按钮组 / 扩展 share 域 WS 异步任务 |
-| `session-board` | 多会话群聊协作（§3 强制机制的操作细节） |
 | `xiaohei` | Ian 小黑风格中文正文配图 |
 | `ace-taffy` | 永雏塔菲人格文案（非开发类） |
 | BMAD 系列（`.claude/skills/bmad-*`，29 个） | BMAD-METHOD v6.12.0 多 agent 协作框架（brainstorming/PRD/arch/sprint/build 等），入口 `bmad-help`。**与本项目开发 skill 并存，互不替代**——开发规范走本项目 `skills/`，方法论走 BMAD |
