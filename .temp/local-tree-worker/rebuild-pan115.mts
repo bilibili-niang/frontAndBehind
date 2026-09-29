@@ -44,15 +44,22 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const shareCodeOf = (u: string) => u.match(/\/s\/([a-z0-9]+)/i)?.[1] ?? ''
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 const ts = () => new Date().toLocaleTimeString('zh-CN', { hour12: false })
+// Windows 管道下 Node stdout 全缓冲（面板看不到输出），每行同步落盘 progress.log 供 tail -f 实时跟随
+const LOG_FILE = path.resolve(dir, 'progress.log')
+const logger = (msg: string) => {
+  const line = `[${ts()}] ${msg}`
+  try { fs.appendFileSync(LOG_FILE, line + '\n') } catch {}
+  console.error(line)
+}
 const snap = async (code: string, receiveCode?: string) =>
-  (await fetch(`https://webapi.115.com/share/snap?share_code=${code}${receiveCode ? `&receive_code=${receiveCode}` : ''}&offset=0&limit=1150`, { headers: { 'User-Agent': UA, Referer: 'https://115.com/' } })).json()
+  (await fetch(`https://webapi.115.com/share/snap?share_code=${code}${receiveCode ? `&receive_code=${receiveCode}` : ''}&offset=0&limit=1150`, { headers: { 'User-Agent': UA, Referer: 'https://115.com/' }, signal: AbortSignal.timeout(15_000) })).json()
 
 // ---------- backup ----------
 if (MODE_BACKUP) {
   const rows = await q(`SELECT * FROM share WHERE platform = 'PAN_115'`)
   const file = path.resolve(dir, `backup-pan115-${new Date().toISOString().slice(0, 10)}.json`)
   fs.writeFileSync(file, JSON.stringify(rows, null, 1))
-  console.log(`[${ts()}] 备份完成：${rows.length} 行 → ${file}`)
+  logger(`[${ts()}] 备份完成：${rows.length} 行 → ${file}`)
 }
 
 // ---------- reset ----------
@@ -61,7 +68,7 @@ if (MODE_RESET) {
     `UPDATE share SET linkStatus = 0, linkCheckedAt = NULL, linkCheckReason = NULL
      WHERE platform = 'PAN_115' AND deletedAt IS NULL`
   )
-  console.log(`[${ts()}] 置空完成：linkStatus→0(UNCHECKED)，影响 ${(res as any).affectedRows} 行`)
+  logger(`[${ts()}] 置空完成：linkStatus→0(UNCHECKED)，影响 ${(res as any).affectedRows} 行`)
 }
 
 // ---------- run ----------
@@ -72,7 +79,7 @@ if (MODE_RUN) {
      WHERE platform = 'PAN_115' AND deletedAt IS NULL AND id > ?
      ORDER BY id ASC LIMIT ${Math.min(LIMIT || 500, 500)}`, [lastId]
   )
-  console.log(`[${ts()}] run 开始：本轮 ${rows.length} 条（游标 lastId=${lastId || '起点'}${DRY ? '，DRY-RUN' : ''}）`)
+  logger(`[${ts()}] run 开始：本轮 ${rows.length} 条（游标 lastId=${lastId || '起点'}${DRY ? '，DRY-RUN' : ''}）`)
 
   let deleted = 0, treeBuilt = 0, needCode = 0, otherErr = 0, skipped = 0
   const deleteIds: string[] = []
@@ -81,7 +88,7 @@ if (MODE_RUN) {
     const code = shareCodeOf(r.url)
     if (!code) { skipped++; continue }
     let snapRes: any = null
-    try { snapRes = await snap(code) } catch (e: any) { skipped++; console.log(`[${ts()}] #${r.id.slice(0, 8)} 请求异常: ${e?.message?.slice(0, 60)}`); await sleep(2000); continue }
+    try { snapRes = await snap(code) } catch (e: any) { skipped++; logger(`[${ts()}] #${r.id.slice(0, 8)} 请求异常: ${e?.message?.slice(0, 60)}`); await sleep(2000); continue }
 
     if (snapRes.errno === 4100010) {
       // 确定已取消分享 → 硬删除（用户 2026-09-29 授权）
@@ -110,7 +117,7 @@ if (MODE_RUN) {
         )
       }
       treeBuilt++
-      if (treeBuilt <= 3) console.log(`[${ts()}] 建树样例 ${r.id.slice(0, 8)}: count=${snapRes.count} 首条=${list[0] ? JSON.stringify(list[0]).slice(0, 220) : '(空列表)'}`)
+      if (treeBuilt <= 3) logger(`[${ts()}] 建树样例 ${r.id.slice(0, 8)}: count=${snapRes.count} 首条=${list[0] ? JSON.stringify(list[0]).slice(0, 220) : '(空列表)'}`)
     } else if (snapRes.errno === 4100012) {
       // 活分享但需访问码：保留（verify 提码流程二阶段接入），置 0 + reason
       if (!DRY) {
@@ -119,12 +126,12 @@ if (MODE_RUN) {
       needCode++
     } else {
       otherErr++
-      if (otherErr <= 5) console.log(`[${ts()}] 其他响应 id=${r.id.slice(0, 8)} errno=${snapRes.errno} error=${String(snapRes.error ?? '').slice(0, 40)}`)
+      if (otherErr <= 5) logger(`[${ts()}] 其他响应 id=${r.id.slice(0, 8)} errno=${snapRes.errno} error=${String(snapRes.error ?? '').slice(0, 40)}`)
     }
 
     if ((i + 1) % 50 === 0) {
       const remain = await q(`SELECT COUNT(*) AS n FROM share WHERE platform='PAN_115' AND deletedAt IS NULL`)
-      console.log(`[${ts()}] 进度 ${i + 1}/${rows.length}：已删 ${deleted} 建树 ${treeBuilt} 需码 ${needCode} 其他 ${otherErr} | 表内余 ${remain[0].n}`)
+      logger(`[${ts()}] 进度 ${i + 1}/${rows.length}：已删 ${deleted} 建树 ${treeBuilt} 需码 ${needCode} 其他 ${otherErr} | 表内余 ${remain[0].n}`)
       fs.writeFileSync(CURSOR_FILE, r.id)
     }
     await sleep(1200)
@@ -135,9 +142,9 @@ if (MODE_RUN) {
     deleteIds.length = 0
   }
   const remain = await q(`SELECT COUNT(*) AS n FROM share WHERE platform='PAN_115' AND deletedAt IS NULL`)
-  console.log(`\n[${ts()}] run 完成：删除 ${deleted} | 建树 ${treeBuilt} | 需码保留 ${needCode} | 其他 ${otherErr} | 跳过 ${skipped} | 表内余 ${remain[0].n}`)
+  logger(`\n[${ts()}] run 完成：删除 ${deleted} | 建树 ${treeBuilt} | 需码保留 ${needCode} | 其他 ${otherErr} | 跳过 ${skipped} | 表内余 ${remain[0].n}`)
   const last = rows[rows.length - 1]
-  if (last && rows.length >= 500) { fs.writeFileSync(CURSOR_FILE, last.id); console.log(`游标已推进到 ${last.id}（还有剩余请重跑 --run 续批）`) }
+  if (last && rows.length >= 500) { fs.writeFileSync(CURSOR_FILE, last.id); logger(`游标已推进到 ${last.id}（还有剩余请重跑 --run 续批）`) }
   else if (last) { fs.writeFileSync(CURSOR_FILE, last.id) }
 }
 await conn.end()
