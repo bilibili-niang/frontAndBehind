@@ -1282,13 +1282,13 @@ export default class ShareService {
   }
 
   /**
-   * 后台硬删除（2026-09-30 用户需求：回收站「已删除」行支持彻底清除，单条 + 批量共用清理链）。
-   * 仅对已软删行生效——活行直接 400（硬删不可恢复，强制先走软删两步防误删）。
+   * 后台硬删除（2026-09-30 用户需求：详情页管理员可直接彻底清除，单条 + 批量共用清理链）。
+   * 单条 = 管理员显式指定 id + 前端确认弹窗，任意状态行（含下架未删）均可直接物理清除；
+   * 批量 = 回收站清理语义，仅已软删行生效（adminBatchHardDelete 内跳过活行）。
    */
   async adminHardDelete(id: string) {
     const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
-    if (!(share as any).deletedAt) throw new BusinessError('仅「已删除」记录可彻底清除，请先执行删除（软删）', 400)
     const { orphanItems } = await this.purgeShareRelations(id)
     await (share as any).destroy({ force: true })
     logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)

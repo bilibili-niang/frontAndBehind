@@ -20,8 +20,10 @@ import {
   mediaTypeMatchesKind,
   resolveResourceKind,
 } from "./utils";
-import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS } from "@/constants/share";
+import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
+import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
+import { useAuthStore } from "@/store/auth";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -43,12 +45,25 @@ export default defineComponent({
     const notFound = ref(false);
     const detail = computed(() => store.detail);
 
+    // 读路径按角色分流（无回退）：admin 走管理端详情接口（paranoid 关闭，任意状态可见，
+    // 下架/软删不 404）；普通用户走 C 端接口，拿不到即「不存在或已下架」。
+    // C 端路由（requiresAuth=false）不走鉴权守卫的角色初始化，分流前先确保角色已加载
+    const permissionStore = usePermissionStore();
+    const authStore = useAuthStore();
     const loadDetail = async () => {
       loading.value = true;
       notFound.value = false;
       store.detail = null;
       try {
-        await store.fetchDetail(shareId.value);
+        if (authStore.isLogin && !permissionStore.isLoaded) {
+          await authStore.initPermission();
+        }
+        if (permissionStore.isAdmin) {
+          const res = await adminGetShareDetail(shareId.value);
+          store.detail = (res?.isSuccess() ? res.getData() : null) as any;
+        } else {
+          await store.fetchDetail(shareId.value);
+        }
         notFound.value = !store.detail;
       } catch {
         notFound.value = true;
@@ -57,22 +72,10 @@ export default defineComponent({
       }
     };
 
-    // 管理员操作后的刷新：走管理端详情接口，下架/离线态仍能拿到数据；
-    // 非 admin（或管理端拉取失败）回退 C 端接口，404 即下架/删除
-    const permissionStore = usePermissionStore();
-    const refreshDetail = async () => {
-      if (permissionStore.isAdmin) {
-        try {
-          const res = await adminGetShareDetail(shareId.value);
-          if (res?.isSuccess() && res.getData()) {
-            store.detail = res.getData() as any;
-            return;
-          }
-        } catch {
-          // 管理端拉取失败时回退 C 端接口
-        }
-      }
-      await loadDetail();
+    // 硬删除成功：先失效首页列表快照（快照里还有已删卡片，恢复会出死链），再回资源广场
+    const handlePurged = () => {
+      sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
+      router.push("/share/home");
     };
 
     onMounted(() => {
@@ -196,6 +199,13 @@ export default defineComponent({
         >
           <LandingHeader />
           <main class="share-detail__main">
+            {(share.deletedAt || share.status !== SHARE_STATUS.ONLINE) && (
+              <div class="share-detail__admin-notice">
+                {share.deletedAt
+                  ? "该资源已删除（软删），当前仅管理员可见"
+                  : "该资源已下架，当前仅管理员可见"}
+              </div>
+            )}
             <header class="share-detail__header">
               <Button class="share-detail__back" onClick={() => router.back()}>
                 <Icon name="back" />
@@ -246,7 +256,12 @@ export default defineComponent({
 
             {permissionStore.isAdmin && (
               <div class="share-detail__admin-bar">
-                <ShareResourceActions record={share} onChanged={refreshDetail} />
+                <ShareResourceActions
+                  record={share}
+                  onChanged={loadDetail}
+                  enableHardDelete
+                  onPurged={handlePurged}
+                />
               </div>
             )}
 

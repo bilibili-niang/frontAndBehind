@@ -26,6 +26,7 @@ import {
   adminPasscodeRecover,
   adminRemoveShare,
   adminRestoreShare,
+  adminHardDeleteShare,
   adminTmdbEnrichByIds,
   adminMetaEnrichOne,
   type ShareItem
@@ -39,7 +40,10 @@ export default defineComponent({
   name: 'ShareResourceActions',
   props: {
     record: { type: Object as PropType<ShareItem>, required: true },
-    onChanged: { type: Function as PropType<() => void>, default: undefined }
+    onChanged: { type: Function as PropType<() => void>, default: undefined },
+    /** 硬删除入口（物理删除不可恢复）：仅单资源详情页开启；删除成功后回调 onPurged 由宿主导航 */
+    enableHardDelete: { type: Boolean, default: false },
+    onPurged: { type: Function as PropType<() => void>, default: undefined }
   },
   setup(props) {
     const permissionStore = usePermissionStore()
@@ -168,6 +172,26 @@ export default defineComponent({
         { id: props.record.id, name: props.record.title || props.record.id },
         (id: string) => adminRemoveShare(id),
         emitChanged
+      )
+    }
+
+    // ---- 硬删除：物理清除不可恢复（详情页管理员显式操作）。onPurged 由宿主接管后续导航
+    // （资源已不存在，宿主刷新反而会打出 404）；未传时按列表语义刷新
+    const handleHardDelete = () => {
+      confirmAction(
+        '确认硬删除',
+        <div class="share-resource-actions__confirm">
+          将对「{props.record.title || props.record.id}」执行<b>物理删除</b>，资源行、文件树、
+          条目与标签关联一并清除，<span class="share-resource-actions__confirm-warn">不可恢复</span>。
+          <br />
+          被其他资源共用的条目与全局影片元数据缓存会保留，投诉记录留存审计。
+        </div>,
+        '彻底删除',
+        async () => {
+          await adminHardDeleteShare(props.record.id)
+          if (props.onPurged) props.onPurged()
+          else emitChanged()
+        }
       )
     }
 
@@ -386,6 +410,11 @@ export default defineComponent({
             {isOffline.value && (
               <Button size="small" danger onClick={handleRemove}>
                 删除
+              </Button>
+            )}
+            {props.enableHardDelete && (
+              <Button size="small" danger type="primary" onClick={handleHardDelete}>
+                硬删除
               </Button>
             )}
           </div>
