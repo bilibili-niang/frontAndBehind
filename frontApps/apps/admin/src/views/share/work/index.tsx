@@ -27,6 +27,7 @@ import { KIND_TAG_LABEL, LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/co
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
+import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { formatSeasonCoverage } from "../seasons";
 import { formatDateTime, formatBytes } from "../detail/utils";
@@ -186,6 +187,13 @@ export default defineComponent({
       if (!selectedAdminDetail.value) return version as unknown as ShareItem;
       return { ...version, ...selectedAdminDetail.value } as unknown as ShareItem;
     });
+
+    // 硬删除成功：失效首页列表快照（防快照恢复出死链卡片）并静默重拉版本列表——
+    // 选中版本已被物理删除，refreshSelected 会打 404；重拉后选中自动落回首个版本
+    const handlePurged = () => {
+      sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
+      void loadWork({ silent: true });
+    };
 
     // 管理员操作后的刷新（skill 刷新语义）：管理端详情优先更新选中明细，随后静默重拉
     // 管理端口径版本列表（下架卡仍留在网格，仅徽章/降透明度变化，选中不跳走）；
@@ -439,7 +447,12 @@ export default defineComponent({
                 </div>
                 {permissionStore.isAdmin && selectedRecord.value && (
                   <div class="share-work__admin-bar">
-                    <ShareResourceActions record={selectedRecord.value} onChanged={refreshSelected} />
+                    <ShareResourceActions
+                      record={selectedRecord.value}
+                      onChanged={refreshSelected}
+                      enableHardDelete
+                      onPurged={handlePurged}
+                    />
                   </div>
                 )}
                 <div class="share-work__tree">
