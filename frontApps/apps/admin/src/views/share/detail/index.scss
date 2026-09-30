@@ -551,3 +551,16 @@ html[theme="dark"] .share-detail {
     transition: none;
   }
 }
+
+/* 管理员可见性提示条：下架/软删资源仅 admin 可见时的顶部提醒（非公开状态说明） */
+.share-detail__admin-notice {
+  margin-bottom: var(--spacing-4, 16px);
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--ice-color-warning) 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ice-color-warning) 12%, transparent);
+  color: color-mix(in srgb, var(--ice-color-warning) 85%, var(--color-text-base, #333));
+  font-size: 13px;
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.6;
+}

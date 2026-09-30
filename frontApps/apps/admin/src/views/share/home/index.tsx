@@ -28,8 +28,10 @@ const PAGE_SIZE = 20;
 // 从作品/详情页返回时恢复列表现场（页码/全部筛选/滚动位置/列表数据/下拉选项）。
 // 仅在去往作品页与详情页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
 // 0930：快照携带列表数据本体，返回时 setup 内同步水合（零请求零骨架，不触发刷新）。
-// key 带 v2：数据契约版本变更即换 key，旧格式快照自然失效，不做格式兼容
-const LIST_SNAPSHOT_KEY = "share-home:list-snapshot:v2";
+// key 带 v2：数据契约版本变更即换 key，旧格式快照自然失效，不做格式兼容。
+// 导出供详情页硬删除后失效快照（快照里的卡片已物理不存在，恢复会造成死链）
+export const SHARE_HOME_LIST_SNAPSHOT_KEY = "share-home:list-snapshot:v2";
+const LIST_SNAPSHOT_KEY = SHARE_HOME_LIST_SNAPSHOT_KEY;
 const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
 
 interface ListSnapshot {

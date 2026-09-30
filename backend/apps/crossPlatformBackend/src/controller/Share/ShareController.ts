@@ -529,7 +529,7 @@ class ShareController {
   @routeConfig({
     method: 'delete',
     path: '/admin/share/hard-delete/:id',
-    summary: '后台硬删除（物理删除不可恢复；仅限已软删行，连带清理关联边）',
+    summary: '后台硬删除（物理删除不可恢复；单条显式操作任意状态可删，连带清理关联边）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
