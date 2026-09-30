@@ -33,12 +33,23 @@
 | 小批量 5 行试跑 | 新增 4 / 重复 0 / 失败 0，字段全对（status=0 上架、linkStatus=0 未检测、source=excel） |
 | 全量导入 | 新增 922，chunk 日志 200×4+122 无失败；会话合计入库 926 = 4+922，urlHash 零重复 |
 
-## 后续（未做，需另行安排）
+## 后续（2026-09-30 深夜已全部完成）
 
-- **AI 条目识别挂边**：新资源要进 C 端作品聚合需跑条目识别（0928 流程：ZCode 子 agent
-  批量识别 → share_item resolve-or-create 挂边），922 条待识别
-- 链接验活：导入行 linkStatus=0 未检测，交给生产验活任务自然覆盖
-- 迅雷 115 条：若要导需先扩 `PLATFORM_PATTERNS`/`SharePlatform` 枚举 + 探测器评估
+- **条目识别挂边 ✅**：880 distinct 标题 7 批子 agent 识别（{i, ct, k, conf}，个别乱码标题
+  还原了原作），`apply-wps-items.mts` 挂边——新建条目 794 + 复用 132（含与 0928 批次同键
+  复用 8），926 条边零跳过；共条目引用计数与 0928 语义一致
+- **TMDB 富化 ✅**：`enrich-standalone.mts` 独立进程（dev 后端内存任务反复被重启杀掉后的
+  替代方案，直连 tmdbMetaService，逻辑与 ItemEnrichJob.enrichOne 同源）两轮收割：
+  matched 178 / notFound 343 / pending 281（other 类不刮削，设计内终态），失败 0
+- 链接验活：linkStatus=0 交给生产验活任务自然覆盖
+
+## 富化踩坑（本轮新增）
+
+- **dev 后端内存任务不可靠**：SequentialItemJob 状态在内存，后端进程被并行会话的 tsx
+  watch 重启就静默丢任务（当晚两次：19:48 / 22:45 各卡死一次）——长批量跑批一律用
+  独立进程直连服务层（`enrich-standalone.mts` 模式），不走 HTTP 触发的后端任务
+- 识别产物可能有乱码/截断标题（wps 游程噪声传导），子 agent 能检索还原大部分
+- TMDB 反代偶发 15s 超时，失败行保持 pending，重跑脚本幂等收割
 
 ## 坑
 
