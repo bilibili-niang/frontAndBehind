@@ -12,6 +12,7 @@
 import { Op } from 'sequelize'
 import { error as logError } from '@/config/log4j'
 import { BusinessError } from '@/utils'
+import seq from '@/config/db'
 import messageRepository, { type MessageLevel } from '@/repository/MessageRepository'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createUserMessageEventKey } from '@/realtime/eventKey'
@@ -150,7 +151,20 @@ class MessageService {
       limit: 300,
       attributes: ['id', 'level', 'message', 'createdAt']
     })
-    return { lines: rows.map((r: any) => ({ id: r.id, level: r.level, message: r.message, createdAt: r.createdAt })) }
+    const lines = rows.map((r: any) => ({ id: r.id, level: r.level, message: r.message, createdAt: r.createdAt }))
+    // 明细可读性（0930 用户反馈）：逐条行里的裸资源 id 回填标题/平台（含软删行；
+    // 硬删资源查不到则前端落短 id 展示——确定性契约，非兜底分支）
+    const shareIds = [...new Set(lines.flatMap((l) => [...String(l.message).matchAll(/id=([0-9a-f]{16,32})/g)].map((m) => m[1])))]
+    let titles: Record<string, { title: string; platform: string }> = {}
+    if (shareIds.length > 0) {
+      const shares = await (seq.models.Share as any).findAll({
+        where: { id: { [Op.in]: shareIds } },
+        attributes: ['id', 'title', 'platform'],
+        paranoid: false
+      })
+      titles = Object.fromEntries(shares.map((sh: any) => [sh.id, { title: sh.title, platform: sh.platform }]))
+    }
+    return { lines, titles }
   }
 }
 

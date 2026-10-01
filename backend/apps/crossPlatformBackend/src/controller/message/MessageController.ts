@@ -119,14 +119,13 @@ class MessageController {
   @middlewares([jwtMust])
   @responses(commonResponse({
     data: z.object({
-      start: z.string().nullable(),
-      finish: z.string().nullable(),
       lines: z.array(z.object({
         id: z.string(),
         level: z.string(),
         message: z.string(),
         createdAt: z.date().or(z.string())
-      }))
+      })),
+      titles: z.record(z.object({ title: z.string(), platform: z.string() })).describe('逐条行裸 id → 资源标题/平台（查不到的 id 不在表内）')
     })
   }))
   async taskLog(ctx: Context) {

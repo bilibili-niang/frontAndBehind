@@ -362,3 +362,53 @@
     }
   }
 }
+
+// —— 明细行结构化元素（0930 用户反馈优化：裸 id/jobId → 标题 + 步骤徽章 + 结果 chips）——
+.message-bell__log-step {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  color: var(--ice-color-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium, 500);
+  background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+  border-radius: 8px;
+}
+
+.message-bell__log-step--finish {
+  color: var(--ice-color-success);
+  background: color-mix(in srgb, var(--ice-color-success) 10%, transparent);
+}
+
+.message-bell__log-no {
+  flex-shrink: 0;
+  margin-right: 6px;
+  color: var(--color-text-tertiary);
+  font-family: Consolas, Monaco, monospace;
+}
+
+.message-bell__log-title {
+  margin-right: 6px;
+  color: var(--color-text-base);
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.message-bell__log-chip {
+  flex-shrink: 0;
+  padding: 0 6px;
+  margin-right: 6px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
+  border-radius: 6px;
+  line-height: 18px;
+}
+
+.message-bell__log-chip--ok {
+  color: var(--ice-color-success);
+  background: color-mix(in srgb, var(--ice-color-success) 10%, transparent);
+}
+
+.message-bell__log-reason {
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
