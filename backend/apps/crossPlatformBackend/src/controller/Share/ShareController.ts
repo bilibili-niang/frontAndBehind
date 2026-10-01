@@ -400,7 +400,8 @@ class ShareController {
       detailOnlyLogger.trace(`[ShareController.adminList] 请求参数: ${JSON.stringify(q)}`)
       const result = await shareService.list({
         current: normalizePositiveInt(q.current, 1),
-        size: normalizePositiveInt(q.size, 20, 100),
+        // 管理端放开到 1000（配合列表页 pageSizeOptions；C 端 /share/list 维持 100 防拖库）
+        size: normalizePositiveInt(q.size, 20, 1000),
         keyword: q.keyword,
         platform: q.platform,
         status: q.status !== undefined ? Number(q.status) : undefined,

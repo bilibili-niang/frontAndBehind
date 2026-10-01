@@ -713,6 +713,8 @@ export default defineComponent({
       requestURL: '/api/admin/share/list',
       // 默认按发布时间降序（与后端默认排序一致，同时点亮发布时间列表头排序箭头）
       defaultDescs: 'createdAt',
+      // 1000/页大分页（后端 /admin/share/list size 上限已同步放开到 1000）
+      pageSizeOptions: [1000],
       filter: {
         list: [
           { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
