@@ -9,10 +9,21 @@
  * 进度明细不落库（WS 一次性消费，总线无重放），落库的是任务生命周期回执：
  * 开始（info）/ 结束（success|warning|error，由子任务按汇总判定）。
  */
+import { Op } from 'sequelize'
 import { error as logError } from '@/config/log4j'
+import { BusinessError } from '@/utils'
 import messageRepository, { type MessageLevel } from '@/repository/MessageRepository'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createUserMessageEventKey } from '@/realtime/eventKey'
+
+// 消息 job type → app_log 日志 [Tag]（SequentialItemJob 各子任务的 logTag，0930）
+const JOB_TYPE_LOG_TAG: Record<string, string> = {
+  'file-tree-refresh': 'ShareFileTree',
+  'link-check': 'ShareLinkCheck',
+  'tmdb-enrich': 'ItemEnrich',
+  'passcode-recovery': 'PasscodeRecovery',
+  'excel-import': 'ShareExcelImport',
+}
 
 // 分页规范化（AGENTS §17.4 惯例：query 全是字符串，设 max 上限防恶意大分页拖库）
 const normalizePage = (value: unknown, fallback: number, max = Number.MAX_SAFE_INTEGER) => {
@@ -113,6 +124,33 @@ class MessageService {
 
   async clearRead(userId: string) {
     return messageRepository.clearRead(userId)
+  }
+
+  /**
+   * 任务执行日志回查（0930 消息点击展开）：逐条明细不在消息里，落在 app_log。
+   * 窗口 = 本 jobId 全部消息行的 createdAt 极值 ±10s，category 由消息 type 映射日志
+   * [Tag]（SequentialItemJob 系任务的逐条/分片日志均以该 tag 打头）。不加 jobId 过滤：
+   * 文件树/链检的逐条行、excel 导入的分片行都不带 jobId，只有启动/完成行带。
+   * 多写入方（生产容器/本地 worker）+ 批量异步 flush 下自增 id 与时间序不一致，
+   * 窗口必须按 createdAt 圈（0930 实测 id 圈窗混入数天前旧行）。消息归属由仓库查询圈死。
+   */
+  async taskLog(userId: string, jobId: string) {
+    const msgs = (await messageRepository.findAllByJobId(userId, jobId)) as any[]
+    if (msgs.length === 0) throw new BusinessError('消息不存在', 404)
+    const tag = JOB_TYPE_LOG_TAG[msgs[0].type]
+    if (!tag) return { lines: [], start: null, finish: null }
+    const times = msgs.map((m) => new Date(m.createdAt).getTime())
+    const from = new Date(Math.min(...times) - 10_000)
+    const to = new Date(Math.max(...times) + 10_000)
+    const { default: AppLogRepository } = await import('@/repository/AppLogRepository')
+    const appLogRepo = new AppLogRepository()
+    const rows = await (appLogRepo.model as any).findAll({
+      where: { category: tag, createdAt: { [Op.gte]: from, [Op.lte]: to } },
+      order: [['createdAt', 'ASC']],
+      limit: 300,
+      attributes: ['id', 'level', 'message', 'createdAt']
+    })
+    return { lines: rows.map((r: any) => ({ id: r.id, level: r.level, message: r.message, createdAt: r.createdAt })) }
   }
 }
 
