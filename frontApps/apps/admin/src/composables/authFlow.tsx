@@ -113,33 +113,26 @@ function ensureModal() {
         }}
       >
         <div class="login-modal__form">
+          {/* name/autocomplete 是浏览器密码管理器的识别信号：缺失时 Chrome 既不自动填充也不弹保存 */}
           <Input
             label="用户名"
             hideDetails
+            name="username"
+            autocomplete="username"
             modelValue={state.userName}
             onUpdate:modelValue={(v: string) => (state.userName = v)}
-            onKeyup={(e: KeyboardEvent) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                e.stopPropagation()
-                submit()
-              }
-            }}
           />
           <Input
             label="密码"
             type="password"
             hideDetails
+            name="password"
+            autocomplete="current-password"
             modelValue={state.password}
             onUpdate:modelValue={(v: string) => (state.password = v)}
-            onKeyup={(e: KeyboardEvent) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                e.stopPropagation()
-                submit()
-              }
-            }}
           />
+          {/* 隐形原生提交钮：Enter 触发表单原生提交，Chrome 据此识别登录动作并弹保存 */}
+          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabIndex={-1} />
           <div class="login-modal__footer">
             <Button type="link" size="small" onClick={switchToRegister}>
               还没有账号？立即注册
@@ -247,6 +240,8 @@ export function ensureRegisterModal() {
             variant="outlined"
             density="comfortable"
             hideDetails
+            name="email"
+            autocomplete="email"
             modelValue={registerState.email}
             onUpdate:modelValue={(v: string) => (registerState.email = v)}
           />
@@ -255,6 +250,8 @@ export function ensureRegisterModal() {
             variant="outlined"
             density="comfortable"
             hideDetails
+            name="username"
+            autocomplete="username"
             modelValue={registerState.userName}
             onUpdate:modelValue={(v: string) => (registerState.userName = v)}
           />
@@ -264,6 +261,8 @@ export function ensureRegisterModal() {
             variant="outlined"
             density="comfortable"
             hideDetails
+            name="new-password"
+            autocomplete="new-password"
             modelValue={registerState.password}
             onUpdate:modelValue={(v: string) => (registerState.password = v)}
           />
@@ -273,16 +272,12 @@ export function ensureRegisterModal() {
             variant="outlined"
             density="comfortable"
             hideDetails
+            name="new-password-confirm"
+            autocomplete="new-password"
             modelValue={registerState.confirmPassword}
             onUpdate:modelValue={(v: string) => (registerState.confirmPassword = v)}
-            onKeyup={(e: KeyboardEvent) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                e.stopPropagation()
-                doRegister()
-              }
-            }}
           />
+          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabIndex={-1} />
           <div class="login-modal__footer">
             <Button type="link" size="small" onClick={switchToLogin}>
               已有账号？立即登录
