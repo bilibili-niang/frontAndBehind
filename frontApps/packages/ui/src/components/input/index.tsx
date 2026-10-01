@@ -26,6 +26,9 @@ export default defineComponent({
         placeholder: props.placeholder ?? props.label,
         disabled: props.disabled,
         allowClear: props.allowClear,
+        // type 是声明 prop（不进 attrs）：密码框等场景必须显式传给 AntInput，
+        // 否则 <Input type="password"> 的 type 被静默丢弃、原生 input 退化为明文 text
+        type: props.type && props.type !== 'textarea' ? props.type : undefined,
       }
       if (props.type === 'textarea') {
         // type/rows 等 textarea 专属属性随 attrs 透传，不能整体展开到 AntInput

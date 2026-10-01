@@ -21,3 +21,15 @@
   justify-content: flex-end;
   gap: var(--spacing);
 }
+
+/* 隐形原生提交钮：Enter 触发表单原生提交（浏览器密码管理器据此识别登录动作），
+   用视觉隐藏而非 display:none——部分浏览器不把 display:none 按钮算作表单默认提交钮 */
+.login-modal__submit-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: none;
+  padding: 0;
+  pointer-events: none;
+}
