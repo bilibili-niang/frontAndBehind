@@ -64,7 +64,7 @@ export { default as useCommonSelector, CommonSelectorPropsDefine } from './src/h
 export { useActionSelector } from './src/hooks/useAction'
 
 // 路由管理
-export { default as router, defineRoute, type IRoute, registerRoutes } from './src/router'
+export { default as router, defineRoute, type IRoute, registerRoutes, setLoginRequiredHandler } from './src/router'
 
 // 部分请求
 export { requestUploadFile } from './src/api/uploadImage'
@@ -77,5 +77,4 @@ export * from './src/constants'
 // 状态管理
 export { default as useAppStore, openSettings, closeSettings, initApp } from './src/stores/app'
 
-export {default as LoginPage} from './src/views/login'
 export { default as Card } from './src/components/card'

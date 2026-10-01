@@ -9,8 +9,10 @@ import usePermissionStore from '../stores/permission'
 import blank from '../views/exception/blank'
 import { last } from 'lodash-es'
 import { AppProgress } from '../components/baseApp'
+import { setLoginRequiredHandler, triggerLoginRequired } from './loginRequired'
 
 export { BasicLayout, PageView, Exception404 }
+export { setLoginRequiredHandler }
 
 export type IRoute = RouteRecordRaw & {
   meta?: {
@@ -32,15 +34,9 @@ export type IRoute = RouteRecordRaw & {
   }
 }
 const router = createRouter({
-  // 使用 hash 路由：URL 形如 /#/login，刷新时浏览器只请求 /，避免 Vercel 把 /login 当作静态资源返回 404
+  // 使用 hash 路由：URL 形如 /#/share，刷新时浏览器只请求 /，避免 Vercel 把路径当作静态资源返回 404
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
-    {
-      path: '/login',
-      name: 'login',
-      meta: { title: 'login', hiddenInTab: true, hiddenInMenu: true },
-      component: () => import('../views/login')
-    },
     {
       path: '/404',
       name: '404',
@@ -84,7 +80,7 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  */
 function checkRoutePermission(to: any, _permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由。角色校验统一由各 app 层守卫处理（admin 层 403），此处只做公开路径放行
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
+  const publicPaths = ['/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
   if (isPublicPath(to.path, publicPaths)) {
     return true
   }
@@ -100,7 +96,7 @@ router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
   // 0. 白名单路由直接放行
-  const publicPaths = ['/login', '/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
+  const publicPaths = ['/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/holiday', '/tools']
   if (isPublicPath(to.path, publicPaths)) {
     next()
     return
@@ -116,11 +112,6 @@ router.beforeEach(async (to, from, next) => {
         await userStore.getUserInfo()
         if (userStore.isLogin) {
           // 获取成功，继续后续逻辑
-          // 如果访问的是登录页，重定向到首页
-          if (to.path === '/login') {
-             next('/')
-             return
-          }
           // 检查权限（仅在权限已加载后才校验）
           if (permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
              next('/404')
@@ -134,20 +125,13 @@ router.beforeEach(async (to, from, next) => {
       }
     }
 
-    // 无 Token 或 获取用户信息失败
-    if (to.path !== '/login') {
-      next('/login')
-      return
-    }
-  }
-
-  // 2. 已登录用户访问登录页，重定向到首页
-  if (userStore.isLogin && to.path === '/login') {
-    next('/')
+    // 无 Token 或自动登录失败：打开应用注册的登录入口（admin 为登录弹窗），回落公开首页
+    triggerLoginRequired()
+    next({ path: '/', replace: true })
     return
   }
 
-  // 3. 检查权限（仅在权限已加载后才校验，避免刷新页面时权限未加载导致误跳 404）
+  // 2. 检查权限（仅在权限已加载后才校验，避免刷新页面时权限未加载导致误跳 404）
   if (userStore.isLogin && permissionStore.isLoaded && !checkRoutePermission(to, permissionStore)) {
     // 无权限，跳转到 403 或 404
     next('/404')
