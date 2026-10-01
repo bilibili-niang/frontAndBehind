@@ -661,11 +661,10 @@ export default defineComponent({
 
     // 平台筛选动态化（0925 用户需求：平台列表从接口获取）——静态 PLATFORM_TAG_OPTIONS
     // 在平台枚举扩容后会漏新平台（天翼/移动/磁力曾漏）。管理端走全量口径接口，
-    // 拉取失败回落静态常量（筛选兜底可用性优先）
+    // 拉取失败回落静态常量（筛选兜底可用性优先）。选项供表头列筛选消费（不带数量后缀；
+    // 2026-10-02 顶部筛选条与表头重复的维度已按「表头筛选优先」移除）
     // select 组件按 Array.isArray 消费 options（Ref 会被丢弃），沿用 resourceTagOptions
-    // 的 reactive 数组 + push 先例：初始静态兜底，拉取成功后 push 动态选项（带数量）
-    const platformFilterOptions = reactive<any[]>([...PLATFORM_TAG_OPTIONS]);
-    // 列头过滤选项（不带数量后缀；同一份接口数据驱动）
+    // 的 reactive 数组 + push 先例：初始静态兜底，拉取成功后 push 动态选项
     const platformColumnFilterOptions = reactive<any[]>([...PLATFORM_TAG_OPTIONS]);
     onMounted(async () => {
       try {
@@ -673,14 +672,8 @@ export default defineComponent({
         if (res?.isSuccess()) {
           const list = res.getData() ?? [];
           if (list.length) {
-            platformFilterOptions.length = 0;
             platformColumnFilterOptions.length = 0;
             for (const p of list) {
-              platformFilterOptions.push({
-                value: p.platform,
-                // PLATFORM_TAG_LABEL 是 {label,color} 的 StatusTagConfig，取 .label
-              label: `${PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform}(${p.count})`,
-              });
               platformColumnFilterOptions.push({
                 value: p.platform,
                 label: PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform
@@ -717,68 +710,10 @@ export default defineComponent({
       pageSizeOptions: [1000],
       filter: {
         list: [
-          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
-          {
-            key: 'platform',
-            label: '平台',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            // 动态平台选项（Ref，useSearchTable 的 filter 经 useComputedValue 支持响应式）
-            config: { options: platformFilterOptions }
-          },
-          {
-            key: 'tagIds',
-            label: '类型',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            config: { options: resourceTagOptions, placeholder: '全部类型' }
-          },
-          {
-            key: 'status',
-            label: '状态',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            config: { options: SHARE_STATUS_TAG_OPTIONS }
-          },
-          {
-            key: 'linkStatus',
-            label: '链接状态',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            config: { options: LINK_STATUS_TAG_OPTIONS }
-          },
-          {
-            key: 'sourceType',
-            label: '来源类型',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            config: { options: SOURCE_TYPE_TAG_OPTIONS }
-          },
-          {
-            key: 'aiReviewStatus',
-            label: 'AI 识别',
-            type: 'select',
-            autoSearchOnChange: true,
-            fixed: true,
-            flex: 2,
-            minWidth: 150,
-            config: { options: AI_REVIEW_STATUS_TAG_OPTIONS }
-          }
+          // 仅保留标题输入：平台/类型/状态/链接状态/来源类型/AI 识别与表头列筛选重复，
+          // 2026-10-02 用户拍板「表头筛选优先」，这些维度统一走表头漏斗（列头筛选写透
+          // filter state 单一数据源，重置/图标受控投影不受筛选条配置影响）
+          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 }
         ]
       },
       onInterceptRequest: (params) => ({
