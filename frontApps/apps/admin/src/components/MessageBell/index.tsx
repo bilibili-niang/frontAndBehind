@@ -11,7 +11,8 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
-import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type UserMessageItem } from "@/api/message";
+import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type TaskLogLine, type UserMessageItem } from "@/api/message";
+import { PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
 
 /** 同天 HH:mm；同年 MM-DD HH:mm；跨年 YYYY-MM-DD */
@@ -88,6 +89,96 @@ export default defineComponent({
       void loadTaskLog(record.jobId);
     };
 
+    // —— 明细行结构化（0930 用户反馈：裸 id/jobId 可读性差）——
+    interface ParsedLine {
+      kind: "start" | "finish" | "item" | "raw";
+      no?: string;
+      id?: string;
+      platform?: string;
+      updated?: boolean;
+      fileCount?: string;
+      reason?: string;
+      text: string;
+    }
+    const parseLogLine = (message: string): ParsedLine => {
+      if (/任务启动|已开始/.test(message)) {
+        return { kind: "start", text: message.replace(/^.*?(任务启动|已开始)\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
+      }
+      if (/任务完成|导入完成|刮削完成|检测完成|刷新完成|找回完成/.test(message)) {
+        return { kind: "finish", text: message.replace(/^.*?完成\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
+      }
+      const m = /\[(\d+)\/(\d+)\]\s*(?:id=(\S+)\s*)?(.*)$/.exec(message);
+      if (m) {
+        const rest = m[4] || "";
+        const kv = (key: string) => new RegExp(`${key}=(\\S+)`).exec(rest)?.[1];
+        const reason = /reason=(.*)$/.exec(rest)?.[1] ?? "";
+        const leftover = rest
+          .replace(/platform=\S+/g, "")
+          .replace(/updated=\S+/g, "")
+          .replace(/fileCount=\S+/g, "")
+          .replace(/truncated=\S+/g, "")
+          .replace(/reason=.*$/g, "")
+          .trim();
+        return {
+          kind: "item",
+          no: `${m[1]}/${m[2]}`,
+          id: m[3],
+          platform: kv("platform"),
+          updated: kv("updated") === "true",
+          fileCount: kv("fileCount"),
+          reason,
+          text: leftover,
+        };
+      }
+      return { kind: "raw", text: message };
+    };
+
+    const renderLogLine = (line: TaskLogLine, titles: Record<string, { title: string; platform: string }>) => {
+      const parsed = parseLogLine(line.message);
+      const time = <span class="message-bell__log-time">{formatMessageTime(line.createdAt)}</span>;
+      if (parsed.kind === "start" || parsed.kind === "finish") {
+        return (
+          <div key={line.id} class="message-bell__log-line">
+            {time}
+            <span class={`message-bell__log-step ${parsed.kind === "finish" ? "message-bell__log-step--finish" : ""}`}>
+              {parsed.kind === "start" ? "启动" : "完成"}
+            </span>
+            <span class="message-bell__log-text">{parsed.text}</span>
+          </div>
+        );
+      }
+      if (parsed.kind === "item") {
+        const meta = parsed.id ? titles[parsed.id] : undefined;
+        const mainText = meta?.title || (parsed.id ? `资源 ${parsed.id.slice(0, 8)}` : "");
+        return (
+          <div key={line.id} class="message-bell__log-line message-bell__log-line--item">
+            {time}
+            <span class="message-bell__log-text">
+              <span class="message-bell__log-no">第 {parsed.no} 条</span>
+              {mainText && <span class="message-bell__log-title">{mainText}</span>}
+              {parsed.platform && <span class="message-bell__log-chip">{PLATFORM_LABELS[parsed.platform] ?? parsed.platform}</span>}
+              {parsed.updated !== undefined && (
+                <span class={parsed.updated ? "message-bell__log-chip message-bell__log-chip--ok" : "message-bell__log-chip"}>
+                  {parsed.updated ? "✓ 已建树" : "无树/未变"}
+                </span>
+              )}
+              {parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null" && (
+                <span class="message-bell__log-chip">{parsed.fileCount} 个文件</span>
+              )}
+              {parsed.reason && parsed.reason !== "-" && <span class="message-bell__log-reason">{parsed.reason}</span>}
+              {parsed.text && <span class="message-bell__log-reason">{parsed.text}</span>}
+            </span>
+          </div>
+        );
+      }
+      return (
+        <div key={line.id} class="message-bell__log-line">
+          {time}
+          <span class="message-bell__log-text">{parsed.text}</span>
+        </div>
+      );
+    };
+
     const renderTaskLog = (record: UserMessageItem) => {
       if (expandedId.value !== record.id || !record.jobId) return null;
       const data = logCache[record.jobId];
@@ -110,12 +201,7 @@ export default defineComponent({
       return (
         <div class="message-bell__log">
           <div class="message-bell__log-lines">
-            {data.lines.map((line) => (
-              <div key={line.id} class={`message-bell__log-line message-bell__log-line--${line.level}`}>
-                <span class="message-bell__log-time">{formatMessageTime(line.createdAt)}</span>
-                <span class="message-bell__log-text">{line.message}</span>
-              </div>
-            ))}
+            {data.lines.map((line) => renderLogLine(line, data.titles ?? {}))}
           </div>
         </div>
       );

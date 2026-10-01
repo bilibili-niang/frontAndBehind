@@ -75,9 +75,9 @@ export interface TaskLogLine {
 }
 
 export interface TaskLogData {
-  start: string | null;
-  finish: string | null;
   lines: TaskLogLine[];
+  /** 逐条行裸资源 id → 标题/平台（后端回填，查不到的 id 不在表内） */
+  titles: Record<string, { title: string; platform: string }>;
 }
 
 /** 任务执行日志回查（jobId 来自消息记录，后端校验消息归属本人） */
