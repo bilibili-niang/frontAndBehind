@@ -109,6 +109,39 @@ class MessageController {
     }
   }
 
+  /** 任务执行日志回查（0930 消息点击展开明细）：按 jobId 扫 app_log 任务窗口 */
+  @routeConfig({
+    method: 'get',
+    path: '/message/task-log/:jobId',
+    summary: '任务执行日志回查（消息点击展开明细，校验消息归属本人）',
+    tags: ['消息盒子']
+  })
+  @middlewares([jwtMust])
+  @responses(commonResponse({
+    data: z.object({
+      start: z.string().nullable(),
+      finish: z.string().nullable(),
+      lines: z.array(z.object({
+        id: z.string(),
+        level: z.string(),
+        message: z.string(),
+        createdAt: z.date().or(z.string())
+      }))
+    })
+  }))
+  async taskLog(ctx: Context) {
+    try {
+      const userId = String((ctx as KoaContextWithUser).decode?.id || '')
+      if (!userId) throw new Error('未识别到登录用户')
+      const jobId = String(ctx.params.jobId || '').trim()
+      if (!jobId) throw new Error('缺少 jobId')
+      const data = await messageService.taskLog(userId, jobId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取任务日志成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '获取任务日志失败', data: null })
+    }
+  }
+
   /** 清空已读（硬删本人已读行；未读不受影响） */
   @routeConfig({
     method: 'post',

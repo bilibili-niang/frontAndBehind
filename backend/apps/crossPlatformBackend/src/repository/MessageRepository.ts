@@ -95,6 +95,15 @@ class MessageRepository {
   async deleteReadBefore(date: Date) {
     return UserMessage.destroy({ where: { status: 1, createdAt: { [Op.lt]: date } } })
   }
+
+  /** 任务日志回查（0930）：取 jobId 对应的本用户消息行（时间窗锚点），同时充当归属校验 */
+  async findAllByJobId(userId: string, jobId: string) {
+    return UserMessage.findAll({
+      where: { userId, jobId },
+      order: [['createdAt', 'ASC']],
+      attributes: ['id', 'type', 'createdAt']
+    })
+  }
 }
 
 export default new MessageRepository()

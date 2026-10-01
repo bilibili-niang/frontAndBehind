@@ -118,6 +118,15 @@
   overflow-y: auto;
 }
 
+// 0930 展开明细：行外多包一层 wrap 承载边框（展开块与行同属一条消息）
+.message-bell__item-wrap {
+  border-bottom: 1px solid var(--color-border-base);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
 .message-bell__item {
   display: flex;
   gap: var(--ice-spacing-sm);
@@ -127,13 +136,8 @@
   text-align: left;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--color-border-base);
   cursor: pointer;
   transition: background-color 0.2s ease;
-
-  &:last-child {
-    border-bottom: none;
-  }
 
   &:hover {
     background: color-mix(in srgb, var(--ice-color-primary) 5%, transparent);
@@ -206,6 +210,70 @@
   align-items: center;
   color: var(--color-text-secondary);
   font-size: 13px;
+}
+
+// 「展开明细」提示（有 jobId 的任务消息才显示）
+.message-bell__item-toggle {
+  margin-left: auto;
+  color: var(--ice-color-primary);
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+// —— 任务执行明细展开块：app_log 逐条行，等宽字体 + 限高滚动 ——
+.message-bell__log {
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md) var(--ice-spacing-md) calc(var(--ice-spacing-md) + 3px);
+  background: color-mix(in srgb, var(--color-text-base) 4%, transparent);
+}
+
+.message-bell__log-lines {
+  max-height: 240px;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+
+.message-bell__log-line {
+  display: flex;
+  gap: var(--ice-spacing-sm);
+  align-items: baseline;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.message-bell__log-time {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+.message-bell__log-text {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  word-break: break-all;
+}
+
+.message-bell__log-line--error .message-bell__log-text,
+.message-bell__log-line--fatal .message-bell__log-text {
+  color: var(--ice-color-danger);
+}
+
+.message-bell__log-line--warn .message-bell__log-text {
+  color: var(--ice-color-warning);
+}
+
+.message-bell__log-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+}
+
+.message-bell__log-empty {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  opacity: 0.8;
+  text-align: center;
+  padding: var(--ice-spacing-sm) 0;
 }
 
 .message-bell__panel-loading {

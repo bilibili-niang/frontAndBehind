@@ -8,10 +8,10 @@
  * 数据在 useMessageStore（全局常驻 + WS 实时增补），组件只做渲染与交互；
  * onMounted 调 store.init()（WS 常驻订阅 + 未读数，已订阅则幂等跳过）。
  */
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
-import { MESSAGE_TYPE_LABELS, type UserMessageItem } from "@/api/message";
+import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type UserMessageItem } from "@/api/message";
 import "./index.scss";
 
 /** 同天 HH:mm；同年 MM-DD HH:mm；跨年 YYYY-MM-DD */
@@ -60,34 +60,96 @@ export default defineComponent({
     const badgeLabel = computed(() => (store.unread > 99 ? "99+" : String(store.unread)));
     const anyRead = computed(() => store.records.some((r) => r.status === 1));
 
+    // —— 任务明细展开（0930）：点击带 jobId 的消息展开 app_log 执行明细（懒加载 + 按 jobId 缓存）。
+    // expanded 记录展开中的消息 id；同一任务「开始/完成」两条消息共用 jobId，明细一致
+    const expandedId = ref<string | null>(null);
+    const logCache = reactive<Record<string, TaskLogData | "loading" | "empty">>({});
+
+    const loadTaskLog = async (jobId: string) => {
+      if (logCache[jobId]) return;
+      logCache[jobId] = "loading";
+      try {
+        const res = await fetchTaskLog(jobId);
+        const data = res?.isSuccess() ? res.getData() : null;
+        logCache[jobId] = data && data.lines.length > 0 ? data : "empty";
+      } catch {
+        logCache[jobId] = "empty";
+      }
+    };
+
     const onItemClick = (record: UserMessageItem) => {
       if (record.status === 0) void store.markRead([record.id]);
+      if (!record.jobId) return;
+      if (expandedId.value === record.id) {
+        expandedId.value = null;
+        return;
+      }
+      expandedId.value = record.id;
+      void loadTaskLog(record.jobId);
+    };
+
+    const renderTaskLog = (record: UserMessageItem) => {
+      if (expandedId.value !== record.id || !record.jobId) return null;
+      const data = logCache[record.jobId];
+      if (!data || data === "loading") {
+        return (
+          <div class="message-bell__log">
+            <div class="message-bell__log-loading">
+              <Spin />
+            </div>
+          </div>
+        );
+      }
+      if (data === "empty") {
+        return (
+          <div class="message-bell__log">
+            <div class="message-bell__log-empty">没有可回查的执行明细（日志超出保留期或任务较旧）</div>
+          </div>
+        );
+      }
+      return (
+        <div class="message-bell__log">
+          <div class="message-bell__log-lines">
+            {data.lines.map((line) => (
+              <div key={line.id} class={`message-bell__log-line message-bell__log-line--${line.level}`}>
+                <span class="message-bell__log-time">{formatMessageTime(line.createdAt)}</span>
+                <span class="message-bell__log-text">{line.message}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
     };
 
     const renderItem = (record: UserMessageItem) => (
-      <button
-        key={record.id}
-        type="button"
-        class={[
-          "message-bell__item",
-          `message-bell__item--${record.level || "info"}`,
-          { "message-bell__item--unread": record.status === 0 },
-        ]}
-        onClick={() => onItemClick(record)}
-      >
-        <span class="message-bell__item-stripe" aria-hidden="true" />
-        <span class="message-bell__item-body">
-          <span class="message-bell__item-title">
-            {record.status === 0 && <span class="message-bell__item-dot" aria-hidden="true" />}
-            {record.title}
+      <div key={record.id} class="message-bell__item-wrap">
+        <button
+          type="button"
+          class={[
+            "message-bell__item",
+            `message-bell__item--${record.level || "info"}`,
+            { "message-bell__item--unread": record.status === 0 },
+          ]}
+          onClick={() => onItemClick(record)}
+        >
+          <span class="message-bell__item-stripe" aria-hidden="true" />
+          <span class="message-bell__item-body">
+            <span class="message-bell__item-title">
+              {record.status === 0 && <span class="message-bell__item-dot" aria-hidden="true" />}
+              {record.title}
+            </span>
+            {record.content && <span class="message-bell__item-content">{record.content}</span>}
+            <span class="message-bell__item-meta">
+              <span class="message-bell__item-type">{MESSAGE_TYPE_LABELS[record.type] ?? record.type}</span>
+              <span class="message-bell__item-time">{formatMessageTime(record.createdAt)}</span>
+              {record.jobId && (
+                <span class="message-bell__item-toggle">{expandedId.value === record.id ? "收起明细 ▴" : "展开明细 ▾"}</span>
+              )}
+            </span>
           </span>
-          {record.content && <span class="message-bell__item-content">{record.content}</span>}
-          <span class="message-bell__item-meta">
-            <span class="message-bell__item-type">{MESSAGE_TYPE_LABELS[record.type] ?? record.type}</span>
-            <span class="message-bell__item-time">{formatMessageTime(record.createdAt)}</span>
-          </span>
-        </span>
-      </button>
+        </button>
+        {renderTaskLog(record)}
+      </div>
     );
 
     const renderPanel = () => (

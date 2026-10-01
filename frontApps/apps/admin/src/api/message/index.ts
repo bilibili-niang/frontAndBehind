@@ -65,3 +65,21 @@ export const markAllMessagesRead = (): ResponseBody<{ updated: number }> =>
 /** 清空已读（硬删已读行） */
 export const clearReadMessages = (): ResponseBody<{ removed: number }> =>
   reqResolve(request.post("/api/message/clear-read")).reqToast({ showSuccess: false });
+
+/** 任务执行日志行（0930 消息展开明细，回查 app_log 任务窗口） */
+export interface TaskLogLine {
+  id: string;
+  level: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface TaskLogData {
+  start: string | null;
+  finish: string | null;
+  lines: TaskLogLine[];
+}
+
+/** 任务执行日志回查（jobId 来自消息记录，后端校验消息归属本人） */
+export const fetchTaskLog = (jobId: string): ResponseBody<TaskLogData> =>
+  reqResolve(request.get(`/api/message/task-log/${jobId}`)).reqToast({ showSuccess: false });
