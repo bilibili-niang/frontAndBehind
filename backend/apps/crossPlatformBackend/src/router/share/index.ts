@@ -1,5 +1,5 @@
 /**
- * Share Router - 装载 Share Controller（核心 CRUD + 标签 + 链接健康检测 + 提码找回 + 条目管理）
+ * Share Router - 装载 Share Controller（核心 CRUD + 标签 + 链接健康检测 + 条目管理）
  *
  * Story: 1.5-controller-and-router
  */
@@ -8,7 +8,6 @@ import { SwaggerRouter } from 'koa-swagger-decorator'
 import { swaggerSpec } from '@/config/swagger'
 import { ShareController } from '@/controller/Share/ShareController'
 import { ShareLinkCheckController } from '@/controller/Share/ShareLinkCheckController'
-import SharePasscodeRecoveryController from '@/controller/Share/SharePasscodeRecoveryController'
 import { ShareTagController } from '@/controller/Share/ShareTagController'
 import ShareHealthController from '@/controller/Share/ShareHealthController'
 import SeoSitemapController from '@/controller/Share/SeoSitemapController'
@@ -26,7 +25,6 @@ router.swagger()
 
 router.applyRoute(ShareController)
 router.applyRoute(ShareLinkCheckController)
-router.applyRoute(SharePasscodeRecoveryController)
 router.applyRoute(ShareTagController)
 router.applyRoute(ShareHealthController)
 router.applyRoute(SeoSitemapController)

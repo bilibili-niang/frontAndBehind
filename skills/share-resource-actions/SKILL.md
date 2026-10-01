@@ -1,6 +1,6 @@
 ---
 name: share-resource-actions
-description: 分享资源管理员操作按钮组（ShareResourceActions）的接入与扩展规范。Invoke when 用户说"资源操作"/"管理员操作"/"加管理按钮"/"检测链接"/"下架上架"/"提码找回"/"TMDB刮削"/"ShareResourceActions"，或需要在任何展示单个分享资源的页面接入管理操作、扩展新的资源异步任务时。
+description: 分享资源管理员操作按钮组（ShareResourceActions）的接入与扩展规范。Invoke when 用户说"资源操作"/"管理员操作"/"加管理按钮"/"检测链接"/"下架上架"/"TMDB刮削"/"ShareResourceActions"，或需要在任何展示单个分享资源的页面接入管理操作、扩展新的资源异步任务时。
 ---
 
 # share-resource-actions（分享资源管理员操作组）
@@ -58,18 +58,13 @@ const refreshDetail = async () => { /* 宿主刷新逻辑，见下文刷新语�
 
 1. **权限**：非 admin 渲染 `null`；接口侧 `roleMust('admin')` 兜底，前端隐藏只是体验层。
 2. **状态感知**：`status ?? SHARE_STATUS.ONLINE`（C 端接口只回线上资源，status 缺省即在线）。
-   - 在线 → `检测链接 / 下架(二次确认) / TMDB 刮削 / 手动匹配 / 找回提取码(条件见下)`
+   - 在线 → `检测链接 / 下架(二次确认) / TMDB 刮削 / 手动匹配`
    - 下架 → `上架 / 恢复 / 删除`（下架/上架走 `adminBatchShareStatus`，恢复/删除走 `adminRestoreShare/adminRemoveShare`，与后台列表操作列语义一致）
-3. **找回提取码的展示条件**（`canRecoverPasscode`，三条件与）：
-   `缺码 && platform ∈ PASSCODE_RECOVERY_PLATFORMS(constants/share.ts，对齐后端 RecoveryPlatform) && linkStatus ≠ 已失效`。
-   免码平台（阿里等）与死链显示按钮只会误导——后端会静默跳过或实证必败。
-   配套：C 端主操作卡无码时展示弱文案（支持平台="暂无提取码"，其余="免提取码，打开即可访问"，
-   见 ResourceAccessCard `__code-empty`）。
-4. **确认弹窗统一走 `@pkg/ui` 的 `Modal.confirm`**（与 `commonDelete`/`useCrud` 同款，应用层直接静态导入即可；
+   - 提码找回已于 2026-10-02 整体下线（前后端+WS+筛选派生全删；C 端无码文案统一"暂无提取码，打开链接后以网盘页面提示为准"）
+3. **确认弹窗统一走 `@pkg/ui` 的 `Modal.confirm`**（与 `commonDelete`/`useCrud` 同款，应用层直接静态导入即可；
    `@pkg/utils` 内因防循环依赖才用动态 import）。会覆盖数据或影响 C 端可见性的操作必须二次确认：
    - 下架：说明"资源将从资源广场隐藏，可随时上架重新发布"
    - TMDB 刮削：说明会覆盖现有影片元数据
-   - 提码找回：说明平台限制（仅百度/夸克）与已有码自动跳过
    - 上架/恢复/检测链接为低风险动作，直接执行不打断
 5. **异步任务内建**：WS 进度 toast（固定 key 复用）、防并发重入、安全超时转后台、组件卸载自动退订。
 6. **`onChanged`**：任一操作成功后调用，宿主负责刷新数据。
@@ -114,8 +109,7 @@ const myJob = useShareAsyncJob<ProgressSummary, FinishedSummary>({
 // 按钮 disabled={myJob.active.value}，onClick={() => myJob.run()}
 ```
 
-三套既有参数（照抄即可）：链接检测 `share:link-check` 15s+30s；TMDB `share:tmdb-enrich` 20s+60s；
-提码找回 `share:passcode-recovery` 120s+60s（单条需多次搜索）。
+两套既有参数（照抄即可）：链接检测 `share:link-check` 15s+30s；TMDB `share:tmdb-enrich` 20s+60s。
 
 ## 样式约定
 

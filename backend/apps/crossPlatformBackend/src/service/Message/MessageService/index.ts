@@ -22,7 +22,6 @@ const JOB_TYPE_LOG_TAG: Record<string, string> = {
   'file-tree-refresh': 'ShareFileTree',
   'link-check': 'ShareLinkCheck',
   'tmdb-enrich': 'ItemEnrich',
-  'passcode-recovery': 'PasscodeRecovery',
   'excel-import': 'ShareExcelImport',
 }
 
@@ -35,7 +34,7 @@ const normalizePage = (value: unknown, fallback: number, max = Number.MAX_SAFE_I
 
 export interface TaskEventInput {
   userId: string
-  /** 任务类型：link-check / tmdb-enrich / passcode-recovery / file-tree-refresh */
+  /** 任务类型：link-check / tmdb-enrich / file-tree-refresh */
   type: string
   jobId?: string | null
   level: MessageLevel

@@ -104,7 +104,7 @@ export default defineComponent({
       if (/任务启动|已开始/.test(message)) {
         return { kind: "start", text: message.replace(/^.*?(任务启动|已开始)\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
       }
-      if (/任务完成|导入完成|刮削完成|检测完成|刷新完成|找回完成/.test(message)) {
+      if (/任务完成|导入完成|刮削完成|检测完成|刷新完成/.test(message)) {
         return { kind: "finish", text: message.replace(/^.*?完成\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
       }
       const m = /\[(\d+)\/(\d+)\]\s*(?:id=(\S+)\s*)?(.*)$/.exec(message);

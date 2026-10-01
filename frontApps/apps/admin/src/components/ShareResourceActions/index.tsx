@@ -4,7 +4,7 @@
  * 面向单个分享资源的全部管理操作，封装为一个按钮组，任意展示单个资源的场景
  * （C 端详情页 / 后台列表操作列 / 详情弹窗）都可直接接入：
  *   - 仅管理员可见（非 admin 渲染 null，接口侧另有 roleMust 兜底）
- *   - 异步任务（链接检测 / TMDB 刮削 / 提码找回）内建 WS 进度与安全超时
+ *   - 异步任务（链接检测 / TMDB 刮削）内建 WS 进度与安全超时
  *   - 数据变更后通过 onChanged 通知宿主刷新
  *
  * props:
@@ -23,7 +23,6 @@ import {
   type ShareTagTypeItem,
   adminLinkCheck,
   adminRefreshFileTree,
-  adminPasscodeRecover,
   adminRemoveShare,
   adminRestoreShare,
   adminHardDeleteShare,
@@ -31,7 +30,7 @@ import {
   adminMetaEnrichOne,
   type ShareItem
 } from '@/api/share'
-import { SHARE_STATUS, LINK_STATUS, PASSCODE_RECOVERY_PLATFORMS, SHARE_MODAL_WIDTH } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
 import './index.scss'
@@ -53,15 +52,6 @@ export default defineComponent({
     const status = computed(() => props.record.status ?? SHARE_STATUS.ONLINE)
     const isOnline = computed(() => status.value === SHARE_STATUS.ONLINE)
     const isOffline = computed(() => status.value === SHARE_STATUS.OFFLINE)
-
-    // 找回提取码的作用域：缺码 + 平台在找回支持范围（百度/夸克）+ 链接未失效。
-    // 免码平台（阿里等）无需找码；失效链接实证必败——这些场景显示按钮只会误导
-    const canRecoverPasscode = computed(
-      () =>
-        !props.record.extractCode &&
-        PASSCODE_RECOVERY_PLATFORMS.includes(props.record.platform) &&
-        props.record.linkStatus !== LINK_STATUS.INVALID
-    )
 
     // ---- 链接检测：直接执行 ----
     const linkJob = useShareAsyncJob<{
@@ -113,23 +103,6 @@ export default defineComponent({
       formatProgress: (s, c, t, step) =>
         `TMDB 匹配中 ${c}/${t}${step?.stepLabel ? `：${step.stepLabel}` : ""}（成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}）…`,
       formatDone: (s, t) => `TMDB 匹配完成：成功 ${s.enriched} / 未匹配 ${s.notFound} / 失败 ${s.failed}，共 ${t} 条`,
-      onFinished: emitChanged
-    })
-
-    // ---- 提码找回：确认后执行（已有提取码自动跳过，故缺码时才展示） ----
-    const passcodeJob = useShareAsyncJob<{
-      recovered: number; skipped: number; failed: number
-    }, { total: number; recovered: number; skipped: number; failed: number }>({
-      msgKey: 'share-resource-actions:passcode-recovery',
-      emptyMessage: '该资源没有可处理的条目',
-      runningLabel: '提取码找回中',
-      start: () => adminPasscodeRecover([props.record.id]),
-      topicPrefix: 'share:passcode-recovery',
-      estimateMsPerItem: 120_000,
-      bufferMs: 60_000,
-      formatProgress: (s, c, t) =>
-        `提取码找回中 ${c}/${t}（找回 ${s.recovered} / 跳过 ${s.skipped} / 失败 ${s.failed}）…`,
-      formatDone: (s, t) => `提码找回完成：找回 ${s.recovered} / 跳过 ${s.skipped} / 失败 ${s.failed}，共 ${t} 条`,
       onFinished: emitChanged
     })
 
@@ -290,20 +263,6 @@ export default defineComponent({
       })
     }
 
-    const confirmRecover = () =>
-      confirmAction(
-        '找回提取码',
-        <div class="share-resource-actions__confirm">
-          将诊断该资源是否缺码，反搜第三方收录页配对提取码，并经网盘官方接口验证后回填。
-          <br />
-          <span class="share-resource-actions__confirm-warn">
-            仅支持百度/夸克；单条需多次搜索，耗时较长；已有提取码会自动跳过。
-          </span>
-        </div>,
-        '开始找回',
-        passcodeJob.run
-      )
-
     // ---- 手动匹配 TMDB（复用后台匹配弹窗） ----
     const openManualMatch = () => {
       let modal: { close?: () => void } | null = null
@@ -396,11 +355,6 @@ export default defineComponent({
             <Button size="small" onClick={openManualMatch}>
               {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
             </Button>
-            {canRecoverPasscode.value && (
-              <Button size="small" disabled={passcodeJob.active.value} onClick={confirmRecover}>
-                找回提取码
-              </Button>
-            )}
             <Button size="small" onClick={openTagModal}>编辑标签</Button>
             {isOffline.value && (
               <Button size="small" onClick={handleRestore}>

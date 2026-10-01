@@ -354,7 +354,7 @@ export default class ShareRepository extends BaseRepository<Share> {
         // 0922 T2.1：版本卡（ResourceCard）常显大小
         [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
       ],
-      exclude: ['fileTree', 'recoveryPages', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch', 'tmdbMeta', 'aiReviewResult']
+      exclude: ['fileTree', 'url', 'urlHash', 'linkCheckReason', 'searchQuery', 'source', 'taskId', 'manualMatch', 'tmdbMeta', 'aiReviewResult']
     }
   }
 

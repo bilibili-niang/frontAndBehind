@@ -28,7 +28,7 @@ export default class UserMessage extends Model<UserMessage> {
   @Column({ type: DataType.CHAR(32), allowNull: false, comment: '接收用户 id（任务触发人）' })
   declare userId: string
 
-  @Column({ type: DataType.STRING(32), comment: '任务类型：link-check / tmdb-enrich / passcode-recovery / file-tree-refresh' })
+  @Column({ type: DataType.STRING(32), comment: '任务类型：link-check / tmdb-enrich / file-tree-refresh' })
   declare type: string
 
   @Column({ type: DataType.STRING(16), defaultValue: 'info', comment: '级别：info / success / warning / error' })
