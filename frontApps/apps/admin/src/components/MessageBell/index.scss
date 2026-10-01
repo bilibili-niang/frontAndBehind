@@ -31,18 +31,18 @@
 // 未读角标：danger 底白字，99+ 封顶
 .message-bell__badge {
   position: absolute;
-  top: 1px;
-  right: 0;
-  min-width: 16px;
-  padding: 0 4px;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  padding: 0 5px;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   // --font-weight-* 全仓无定义（AGENTS §17.14），必须带字面量 fallback，否则整条声明静默失效
   font-weight: var(--font-weight-bold, 700);
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
   background: var(--ice-color-danger);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 
 .message-bell__panel {
@@ -51,7 +51,8 @@
   right: 0;
   z-index: 1100;
   display: grid;
-  width: min(380px, calc(100vw - 32px));
+  // 0930 用户反馈「太小」：380 → 460px，配 15/14px 字阶
+  width: min(460px, calc(100vw - 32px));
   overflow: hidden;
   // --ui-popup-bg = 弹层专用不透明 token（浅 #fff / 深 #444）；--ui-bg 深色下是
   // 半透明玻璃值（rgba(255,255,255,0.07)），曾致面板透底黑字（0925 用户实测）
@@ -66,7 +67,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ice-spacing-sm);
-  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  padding: var(--ice-spacing-md);
   border-bottom: 1px solid var(--color-border-base);
 }
 
@@ -75,13 +76,13 @@
   align-items: center;
   gap: var(--ice-spacing-sm);
   color: var(--color-text-base);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: 16px;
   font-weight: var(--font-weight-medium, 500);
 }
 
 .message-bell__panel-count {
   color: var(--ice-color-primary);
-  font-size: var(--text-xs, 0.75rem);
+  font-size: 13px;
   font-weight: var(--font-weight-regular, 400);
 }
 
@@ -92,9 +93,9 @@
 }
 
 .message-bell__action {
-  padding: 2px 6px;
+  padding: 4px 10px;
   color: var(--ice-color-primary);
-  font-size: var(--text-xs, 0.75rem);
+  font-size: 13px;
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
@@ -113,7 +114,7 @@
 
 .message-bell__panel-list {
   display: grid;
-  max-height: 420px;
+  max-height: min(560px, calc(100vh - 180px));
   overflow-y: auto;
 }
 
@@ -122,7 +123,7 @@
   gap: var(--ice-spacing-sm);
   align-items: stretch;
   width: 100%;
-  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  padding: var(--ice-spacing-md);
   text-align: left;
   background: transparent;
   border: none;
@@ -169,7 +170,7 @@
 
 .message-bell__item-body {
   display: grid;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
   padding: 2px 0;
 }
@@ -179,8 +180,9 @@
   gap: 6px;
   align-items: center;
   color: var(--color-text-base);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: 15px;
   font-weight: var(--font-weight-medium, 500);
+  line-height: 1.45;
 }
 
 .message-bell__item-dot {
@@ -193,9 +195,9 @@
 
 .message-bell__item-content {
   color: var(--color-text-secondary);
-  opacity: 0.85;
-  font-size: var(--text-sm, 0.875rem);
-  line-height: 1.55;
+  opacity: 0.9;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .message-bell__item-meta {
@@ -203,7 +205,7 @@
   gap: var(--ice-spacing-sm);
   align-items: center;
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 
 .message-bell__panel-loading {
@@ -228,7 +230,7 @@
 
 .message-bell__panel-end {
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: 13px;
   opacity: 0.5;
 }
 
@@ -270,7 +272,7 @@
   // 操作按钮加大触控区（原 padding 2px 6px 手机上难点中）
   .message-bell__action {
     padding: 6px 10px;
-    font-size: var(--text-sm, 0.875rem);
+    font-size: 14px;
 
     &:active:not(:disabled) {
       background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
