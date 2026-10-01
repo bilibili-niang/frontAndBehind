@@ -43,7 +43,8 @@
   border-radius: 10px !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
   overflow: hidden;
-  padding: calc(var(--spacing) * 1) 0;
+  // 末项与底部圆角（10px）之间留呼吸位：默认 4px 时最后一项视觉上贴边被切（暗色主题下尤其明显）
+  padding: calc(var(--spacing) * 2) 0;
 
   &::before { content: none; }
 
