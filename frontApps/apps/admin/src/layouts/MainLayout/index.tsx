@@ -1,5 +1,5 @@
 import './style.scss'
-import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, Transition, watch } from 'vue'
+import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
@@ -87,27 +87,26 @@ export default defineComponent({
               <RouterView
                 v-slots={{
                   default: ({ Component, route }: any) => (
-                    <Transition name="view-fade" mode="out-in" duration={{ enter: 200, leave: 250 }}>
-                      {/**
-                        异步路由组件在加载完成前会渲染 placeholder(非 element 根),
-                        外层包一个稳定的 div + :key=route.fullPath,
-                        既能消除 [Vue warn] non-element root node,又不影响过渡动画
-                      */}
-                      <div
-                        key={route?.fullPath}
-                        class={[
-                          'view-transition-wrapper',
-                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
-                          route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
-                        ]}
-                      >
-                        {route?.meta?.keepAlive ? (
-                          <KeepAlive>{h(Component)}</KeepAlive>
-                        ) : (
-                          h(Component)
-                        )}
-                      </div>
-                    </Transition>
+                    /**
+                     * 包装 div 必须无 key 跨导航稳定：key=fullPath 会让子树（含 KeepAlive）
+                     * 每次导航整体重挂、缓存恒空（keepAlive 曾全局失效的根因）。
+                     * 路由身份改由内层组件的 key=fullPath 承载；异步组件加载期的
+                     * placeholder 由该元素根 div 兜底。代价：同 vnode 复用下路由切换
+                     * 不再触发 view-fade 过渡（正确性优先）。
+                     */
+                    <div
+                      class={[
+                        'view-transition-wrapper',
+                        route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
+                        route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
+                      ]}
+                    >
+                      {route?.meta?.keepAlive ? (
+                        <KeepAlive>{h(Component, { key: route?.fullPath })}</KeepAlive>
+                      ) : (
+                        h(Component, { key: route?.fullPath })
+                      )}
+                    </div>
                   )
                 }}
               />
@@ -216,28 +215,21 @@ export default defineComponent({
                         if (isRouterView) {
                           return h(Component)
                         }
+                        // 同桌面分支：包装 div 无 key 保持稳定，路由身份由内层组件 key 承载
                         return (
-                          <Transition name="view-fade" mode="out-in" duration={{ enter: 200, leave: 250 }}>
-                            {/**
-                              异步路由组件在加载完成前会渲染 placeholder(非 element 根),
-                              外层包一个稳定的 div + :key=route.fullPath,
-                              既能消除 [Vue warn] non-element root node,又不影响过渡动画
-                            */}
-                            <div
-                              key={route?.fullPath}
-                              class={[
-                                'view-transition-wrapper',
-                                'ice-surface-card',
-                                route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
-                              ]}
-                            >
-                              {route?.meta?.keepAlive ? (
-                                <KeepAlive>{h(Component)}</KeepAlive>
-                              ) : (
-                                h(Component)
-                              )}
-                            </div>
-                          </Transition>
+                          <div
+                            class={[
+                              'view-transition-wrapper',
+                              'ice-surface-card',
+                              route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
+                            ]}
+                          >
+                            {route?.meta?.keepAlive ? (
+                              <KeepAlive>{h(Component, { key: route?.fullPath })}</KeepAlive>
+                            ) : (
+                              h(Component, { key: route?.fullPath })
+                            )}
+                          </div>
                         )
                       }
                     }}
