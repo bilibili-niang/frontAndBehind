@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import request from '../api/request'
 import { message, Modal } from '@pkg/ui'
 import { $logout } from '../api/login'
+import { triggerLoginRequired } from '../router/loginRequired'
 
 interface IUserInfo {
   account: string
@@ -57,7 +58,9 @@ const useUserStore = defineStore('USER', () => {
           // 动态导入 router 避免循环依赖
           const { default: router } = await import('../router')
           setTimeout(() => {
-            router.replace('/login')
+            // 回公开首页并打开登录入口（admin 为登录弹窗），与「登录页已删除」后的登录流程统一
+            router.replace('/')
+            triggerLoginRequired()
             message.info('您已安全退出登录')
           }, 500)
         }

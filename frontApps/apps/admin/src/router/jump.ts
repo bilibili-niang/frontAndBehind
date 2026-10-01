@@ -9,9 +9,6 @@ export const RoutePath = {
   WELCOME: '/welcome',
   HOME: '/home',
 
-  // 认证
-  LOGIN: '/login',
-
   // 简历
   RESUME_HOME: '/resume/home',
   RESUME_CREATE: '/resume/create',
@@ -43,11 +40,6 @@ export const redirectIndex = () => {
 /** 返回上一页 */
 export const jumpBack = () => {
   router.back()
-}
-
-/** 跳转登录页 */
-export const jumpLogin = () => {
-  router.push(RoutePath.LOGIN)
 }
 
 /** 跳转落地页 */

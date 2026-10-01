@@ -98,13 +98,10 @@ const request: AxiosInstance = axios.create({
 
 const err = async (error: AxiosError & { config?: any }) => {
   if (error.response?.status === 401) {
-    // silent401：静默处理 401，不弹登录框、不重定向（用于启动时验证 token 等场景）
+    // silent401：静默处理 401，不弹登录框（用于启动时验证 token 等场景）
     if (!error.config?.silent401) {
-      // 拦截登录
+      // 拦截登录：清登录态并打开应用注册的登录入口（admin 为登录弹窗），不再做路由跳转
       useLogin()
-      // 延迟加载路由，避免 core 入口初始化时形成循环依赖
-      const { default: router } = await import('../router')
-      router.replace('/login')
     }
   }
   return Promise.reject(error)

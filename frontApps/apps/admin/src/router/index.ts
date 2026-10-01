@@ -1,11 +1,15 @@
 import MainLayout from '@/layouts/MainLayout'
 import {generatedChildrenRoutes, getRawRouteMeta} from './auto'
 import {sharePublicRoutes} from './share-public'
-import {registerRoutes, router, usePermissionStore} from '@pkg/core'
+import {registerRoutes, router, usePermissionStore, setLoginRequiredHandler} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import { openLoginModal } from '@/composables/authFlow'
 
 const defaultRoutePath = '/landing'
+
+// 所有登录统一走登录弹窗（独立登录页已删除）：core 路由守卫未登录、core 请求层 401、登出流程
+// 都通过这个注册点弹出登录框
+setLoginRequiredHandler(() => openLoginModal())
 
 // 过滤出测试页面路由（提取子路由作为嵌套 children）
 const testRouteRaw = generatedChildrenRoutes.find(route => route.path === '/test')
@@ -42,19 +46,6 @@ router.addRoute({
     requiresAuth: false,
     hideInMenu: true,
     order: 0
-  }
-})
-
-// 覆盖 core 注册的 /login：原版是无布局独立页，未登录用户进入后无法返回首页；
-// 这里替换为带落地页 Header 的版本（同名路由覆盖），登录表单复用 core 的 LoginView
-router.addRoute({
-  path: '/login',
-  name: 'login',
-  component: () => import('@/components/loginPage'),
-  meta: {
-    title: '登录',
-    requiresAuth: false,
-    hideInMenu: true
   }
 })
 
@@ -193,8 +184,8 @@ router.beforeEach(async (to, _from, next) => {
 
   // 4. 先判断登录态：未登录 → 打开登录弹窗（区分 401/403 的关键）
   const auth = useAuthStore()
-  // 整页登录页只写 localStorage 不同步 store（pkg:auth:login-success 事件兜底前的幂等恢复），
-  // 防止 token 有效但 authStore 为空时把已登录用户误判回登录弹窗
+  // 从 localStorage 恢复登录态（上个会话遗留 token），防止 token 有效但 authStore 为空时
+  // 把已登录用户误判回登录弹窗
   auth.initFromLocal()
   if (!auth.isLogin) {
     openLoginModal()
