@@ -1,7 +1,7 @@
 /**
  * SequentialItemJob —— Share 域异步条目任务基类
  *
- * 2026-09-12 从 ShareLinkCheckService / ShareFileTreeService / SharePasscodeRecoveryService /
+ * 2026-09-12 从 ShareLinkCheckService / ShareFileTreeService /
  * TmdbMetaService 四个逐字重复的任务样板中抽出（审查报告 B1）：
  *   jobId 生成 + 全局单任务锁（running 复用） + 后台执行异常兜底 publish finished + WS publish 小工具。
  * 计数 / progress·finished 负载结构 / 单条处理流程由子类钩子决定——四个任务的
@@ -34,7 +34,7 @@ export interface JobStart {
 /** 任务发起人（消息盒子投递目标）；不传则不发消息（如 TmdbMetaService 纯占锁用法） */
 export interface JobOwner {
   userId: string
-  /** 消息 type，与 userMessage.type 对齐：link-check / tmdb-enrich / passcode-recovery / file-tree-refresh */
+  /** 消息 type，与 userMessage.type 对齐：link-check / tmdb-enrich / file-tree-refresh */
   type: string
   /** 展示名，如「链接检测」 */
   label: string

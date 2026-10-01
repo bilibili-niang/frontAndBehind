@@ -117,7 +117,7 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
 /** 平台识别正则（PRD v0.1 §12.2） */
 /**
  * 平台名搜索后缀（标题线反搜/补源的搜索词用）。
- * 单一来源：ShareResupplyService / TmdbFollowService / LinkCheck(passcodeRecovery) 共用；
+ * 单一来源：ShareResupplyService / TmdbFollowService 共用；
  * 未知平台无后缀（Partial 语义），调用方自行判空
  */
 export const PLATFORM_SEARCH_SUFFIX: Partial<Record<SharePlatform, string>> = {

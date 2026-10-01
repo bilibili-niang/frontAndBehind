@@ -1,7 +1,7 @@
 /**
  * 消息盒子 API 客户端（0925）
  *
- * 后台异步任务（链接检测 / TMDB 匹配 / 提码找回 / 文件树刷新）的开始与结束回执，
+ * 后台异步任务（链接检测 / TMDB 匹配 / 文件树刷新）的开始与结束回执，
  * 全部接口按登录人隔离（后端 ctx.decode.id 圈数据）。
  */
 
@@ -13,6 +13,7 @@ import type { ResponseBody } from "@/api/request";
 export const MESSAGE_TYPE_LABELS: Record<string, string> = {
   "link-check": "链接检测",
   "tmdb-enrich": "TMDB 匹配",
+  // passcode-recovery（提取码找回）已下线，标签保留供历史回执展示
   "passcode-recovery": "提取码找回",
   "file-tree-refresh": "文件树刷新",
 };

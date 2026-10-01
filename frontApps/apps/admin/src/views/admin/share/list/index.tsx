@@ -20,15 +20,12 @@ import {
   adminHardDeleteShare,
   adminBatchHardDeleteShare,
   adminLinkCheck,
-  adminPasscodeRecover,
   adminTmdbEnrichByIds,
   adminImportExcel,
   getShareTagTypes,
   type LinkCheckParams,
   type LinkCheckProgress,
   type LinkCheckSummary,
-  type PasscodeRecoveryProgress,
-  type PasscodeRecoverySummary,
   type TmdbEnrichProgress,
   type TmdbEnrichSummary,
   type ExcelImportProgress,
@@ -58,29 +55,26 @@ import ExcelImportModal from './components/ExcelImportModal'
 import './index.scss'
 
 /**
- * 提取码状态派生（判断一条资源是否需要找回提取码）。
+ * 提取码状态派生（提取码列展示与表头过滤同构）。
  * 决策树（按序判定，字段全部来自列表现有数据）：
  * 1. extractCode 有值 → 已有码，无需处理
  * 2. hasTree（fileTree.tree 非空，0929 列表瘦列后由后端投影布尔）→ 能拿到资源树 = 分享当前可直接访问（免码分享探测天然建树）→ 免码
- * 3. linkStatus=2 失效 → 链接已死，找码无意义
- * 4. linkStatus=1 且无树无码 → 缺码可找回（活链但被锁：需码未解锁才拿不到树）
+ * 3. linkStatus=2 失效 → 链接已死
+ * 4. linkStatus=1 且无树无码 → 缺码（活链但被锁：需码未解锁才拿不到树；提码找回功能已下线，仅作数据质量标记）
  * 5. 其余（0 未检测 / 3 检测异常）→ 待检测，先跑链接检测再判
- * 注意 4 只是高置信候选，最终以找回任务里的空码探测诊断为准（免码/空内容分享会被自动跳过）
  */
 interface CodeStatusView {
   label: string
   color: string
-  /** true = 建议选中执行「找回提取码」 */
-  recoverable: boolean
 }
 
 const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
-  if (record.extractCode) return { label: record.extractCode, color: 'success', recoverable: false }
+  if (record.extractCode) return { label: record.extractCode, color: 'success' }
   // 0929 瘦列：列表不返回 fileTree 全文，tree 存在性由后端 hasTree 布尔投影（详情仍带完整 fileTree）
-  if (record.hasTree || record.fileTree?.tree) return { label: '免码', color: 'default', recoverable: false }
-  if (record.linkStatus === LINK_STATUS.INVALID) return { label: '失效', color: 'default', recoverable: false }
-  if (record.linkStatus === LINK_STATUS.VALID) return { label: '缺码可找回', color: 'warning', recoverable: true }
-  return { label: '待检测', color: 'default', recoverable: false }
+  if (record.hasTree || record.fileTree?.tree) return { label: '免码', color: 'default' }
+  if (record.linkStatus === LINK_STATUS.INVALID) return { label: '失效', color: 'default' }
+  if (record.linkStatus === LINK_STATUS.VALID) return { label: '缺码', color: 'warning' }
+  return { label: '待检测', color: 'default' }
 }
 
 export const routeMeta: RouteMeta = {
@@ -516,25 +510,6 @@ export default defineComponent({
       handleBatchTmdbEnrich(ids)
     }
 
-    // ========== 批量找回提取码（异步任务 + WS 进度；2026-09-09） ==========
-    // 对选中的缺码资源：诊断需码 → 反搜第三方收录页配对候选码 → 平台实证 → 回填 extractCode。
-    // 单条需多次搜索（UAPI 聚合 6~20s/次），耗时明显长于链接检测，单次上限 20 条
-    let passcodeRecoveryIds: string[] = []
-    const passcodeJob = useShareAsyncJob<PasscodeRecoveryProgress['summary'], Omit<PasscodeRecoverySummary, 'total'>>({
-      msgKey: 'admin-share-passcode-recovery',
-      emptyMessage: '选中资源中没有可处理的条目',
-      runningLabel: '提取码找回中',
-      topicPrefix: 'share:passcode-recovery',
-      estimateMsPerItem: 120_000,
-      bufferMs: 60_000,
-      start: () => adminPasscodeRecover(passcodeRecoveryIds),
-      formatProgress: (summary, current, total) =>
-        `提取码找回中 ${current}/${total}（找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}）…`,
-      formatDone: (summary, total) =>
-        `提码找回完成：找回 ${summary.recovered} / 跳过 ${summary.skipped} / 失败 ${summary.failed}，共 ${total} 条`,
-      onFinished: () => refresh()
-    })
-
     // Excel 资源清单导入（.docs/09-28/Excel导入资源功能需求.md）：
     // 弹窗只做文件选择+预览，确认后由本页持有的 job 执行（弹窗卸载不影响 WS 进度）
     let excelImportFile: File | null = null
@@ -577,49 +552,6 @@ export default defineComponent({
       })
     }
 
-    const handleBatchPasscodeRecover = (ids: string[]) => {
-      let modal: { close?: () => void } | null = null
-      modal = useModal({
-        title: '找回提取码',
-        width: SHARE_MODAL_WIDTH.CONFIRM,
-        content: () => (
-          <div class="admin-share-enrich-confirm">
-            将对选中的 <b>{ids.length}</b> 条资源逐条执行：诊断是否缺码 → 反搜第三方收录页配对提取码 →
-            网盘官方接口验证 → 验证通过才写回。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              仅支持百度/夸克；单条需多次搜索，耗时较长；已有提取码的资源会自动跳过，不会被覆盖。
-            </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              type="primary"
-              onClick={() => {
-                modal?.close?.()
-                passcodeRecoveryIds = ids
-                passcodeJob.run()
-              }}
-            >
-              开始找回
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
-          </>
-        )
-      })
-    }
-
-    const handleRecoverSelected = () => {
-      const ids = selectedRowKeys.value
-      if (!ids.length) return
-      if (ids.length > 20) {
-        message.warning(`单次最多找回 20 条，当前已选 ${ids.length} 条，请减少选中数量`)
-        return
-      }
-      handleBatchPasscodeRecover(ids)
-    }
-
     // toolbar 用函数式插槽（渲染时才求值，选中计数随 ref 响应更新）；
     // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
     const renderToolbar = () => (
@@ -640,9 +572,6 @@ export default defineComponent({
             </Button>
             <Button type="primary" ghost disabled={tmdbEnrichJob.active.value} onClick={handleEnrichSelected}>
               匹配 TMDB
-            </Button>
-            <Button type="primary" ghost disabled={passcodeJob.active.value} onClick={handleRecoverSelected}>
-              找回提取码
             </Button>
             <Button danger onClick={() => handleBatchDelete(selectedRowKeys.value)}>
               批量删除
@@ -690,7 +619,7 @@ export default defineComponent({
     const CODE_STATUS_FILTER_OPTIONS = [
       { value: 'has_code', label: '有提取码' },
       { value: 'free', label: '免码' },
-      { value: 'recoverable', label: '缺码可找回' },
+      { value: 'missing', label: '缺码' },
       { value: 'invalid', label: '失效' },
       { value: 'unchecked', label: '待检测' }
     ]

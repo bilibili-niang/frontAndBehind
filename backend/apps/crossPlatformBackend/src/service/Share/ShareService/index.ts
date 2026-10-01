@@ -270,7 +270,6 @@ export default class ShareService {
       source: data.source,
       fileTree: data.fileTree,
       tmdbMeta: data.tmdbMeta,
-      recoveryPages: data.recoveryPages,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,

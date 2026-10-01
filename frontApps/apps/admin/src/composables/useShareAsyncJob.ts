@@ -3,7 +3,7 @@ import { message } from '@pkg/ui'
 import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
 
 /**
- * share 域异步任务 composable（链接检测 / TMDB 匹配 / 提码找回共用）
+ * share 域异步任务 composable（链接检测 / TMDB 匹配共用）
  *
  * 统一封装「HTTP 触发秒回 jobId → WS 逐条推进度 → 安全超时转后台」模式：
  * - 模块级 active 标志防并发重入

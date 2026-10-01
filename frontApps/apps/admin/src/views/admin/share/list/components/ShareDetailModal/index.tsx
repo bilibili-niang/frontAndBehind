@@ -2,7 +2,7 @@
  * 分享详情弹窗内容（页面私有组件）
  *
  * 信息架构（page-design 分桶）：
- * 头部主视觉（海报/标题/评分/标签/双状态徽章/meta + 链接检测结论与地址）→ 找回记录
+ * 头部主视觉（海报/标题/评分/标签/双状态徽章/meta + 链接检测结论与地址）
  * → 资源树（默认折叠）→ 影视信息 → 更多来源数据（调试溯源字段，默认折叠）
  * 遵循：style-writing（完整类名 / 全 CSS 变量 / 无行内样式）、语义色只表状态、反馈就近不弹 toast
  * 根类名带 admin- 前缀：避免与 C 端分享详情页的 .share-detail 全局样式撞车
@@ -253,44 +253,6 @@ export default defineComponent({
               </div>
             </div>
           </div>
-
-          {(detail.recoveryPages?.length ?? 0) > 0 && (
-            <section class="share-detail-section">
-              <h4 class="share-detail-section-title">找回记录</h4>
-              <div class="share-detail-recovery">
-                {detail.recoveryPages.map((p: any, i: number) => (
-                  <div key={i} class="share-detail-recovery-item">
-                    <div class="share-detail-recovery-item-head">
-                      <span class={`share-detail-recovery-outcome share-detail-recovery-outcome--${p.outcome === 'recovered' ? 'ok' : 'miss'}`}>
-                        {p.outcome === 'recovered'
-                          ? '已找回'
-                          : p.outcome === 'verify-failed'
-                            ? '候选码验证失败'
-                            : p.outcome === 'no-index-page'
-                              ? '未命中收录页'
-                              : '收录页未配到码'}
-                      </span>
-                      <span class="share-detail-recovery-time">{formatTime(p.checkedAt)}</span>
-                    </div>
-                    {p.pageUrl && (
-                      <a class="share-detail-recovery-link" href={p.pageUrl} target="_blank" rel="noopener">
-                        {p.pageUrl}
-                      </a>
-                    )}
-                    {(p.candidates?.length ?? 0) > 0 && (
-                      <div class="share-detail-recovery-codes">
-                        {p.candidates.map((c: any, j: number) => (
-                          <span key={j} class={{ 'share-detail-recovery-code': true, 'share-detail-recovery-code--ok': c.ok }}>
-                            {c.code}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {treeRoot && (
             <section class="share-detail-section">
