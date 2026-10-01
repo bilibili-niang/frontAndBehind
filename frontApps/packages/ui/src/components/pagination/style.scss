@@ -3,6 +3,12 @@
 // 特异性注意：cssinjs 规则形如 :where(hash).ice-pagination.ice-pagination-simple .ice-pagination-simple-pager input:focus，
 // :where 只归零 hash 段，类链照样计特异性——本文件统一以 .ice-pagination.ice-pagination（同元素类重复）开头压过一级。
 .#{$prefix}-pagination.#{$prefix}-pagination {
+  // 尺寸选择器宽度放开：@pkg/ui Select 封装默认 width:100px，装不下「1000 / page」，
+  // 首字符会被裁掉；交还给 antd 按内容自适应
+  .#{$prefix}-pagination-options .#{$prefix}-pagination-options-size-changer {
+    width: auto;
+  }
+
   // 翻页箭头（simple 与标准模式同构，按钮均为 -item-link）
   .#{$prefix}-pagination-prev:not(:disabled) .#{$prefix}-pagination-item-link,
   .#{$prefix}-pagination-next:not(:disabled) .#{$prefix}-pagination-item-link {
