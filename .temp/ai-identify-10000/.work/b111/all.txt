@@ -1,0 +1,225 @@
+ID: 7d55183b5bb54a0690579c9e0e9ded26
+TITLE: 1-3季全集+剧场版 日漫
+KIND: unknown FILES:131 TRUNC:False TMDB:null
+[DIR] (root)  (131 files)
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 I [MAI] [Ma10p_2160p]/SPs/[MAI] Mob Psycho 100 [Menu01][Ma10p_2160p][x265_flac].mkv
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 I [MAI] [Ma10p_2160p]/SPs/[MAI] Mob Psycho 100 [Menu02][Ma10p_2160p][x265_flac].mkv
+  | ...127 more...
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 III [MAI] [Ma10p_2160p]/[MAI] Mob Psycho 100 III [12][Ma10p_2160p][x265_flac_aac_ass].mkv
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /[MAI] Mob Psycho 100 [Fonts].exe
+ID: 7edc4dbf4fb041fda136cfb7f965c56c
+TITLE: 美剧 (2022)
+KIND: video FILES:22 TRUNC:False TMDB:null
+[DIR] (root)  (22 files)
+  | L 林肯律师  美剧 (2022)/Season 1/林肯律师 - S01E01 - 第1集-thumb.jpg
+  | L 林肯律师  美剧 (2022)/Season 1/林肯律师 - S01E01 - 第1集.mp4
+  | ...18 more...
+  | L 林肯律师  美剧 (2022)/fanart.jpg
+  | L 林肯律师  美剧 (2022)/poster.jpg
+ID: 807a715fd5ff4627944a3d1a67d56f56
+TITLE: 韩剧 1080P中文字幕 (2019) 豆瓣9.3链
+KIND: video FILES:16 TRUNC:False TMDB:null
+[DIR] (root)  (16 files)
+  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E01.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
+  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E02.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
+  | ...12 more...
+  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E15.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
+  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E16.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
+ID: 810efdd0a3124cefaadce1379c402ce2
+TITLE: 国漫 1-12季合集 1080P高清
+KIND: video FILES:220 TRUNC:False TMDB:null
+[DIR] (root)  (220 files)
+  | H 狐妖小红娘 国漫 1-12季合集 1080P高清 中文字幕/01.沙狐篇/沙狐篇01.mp4
+  | H 狐妖小红娘 国漫 1-12季合集 1080P高清 中文字幕/01.沙狐篇/沙狐篇02.mp4
+  | ...216 more...
+  | H 狐妖小红娘 国漫 1-12季合集 1080P高清 中文字幕/狐妖小红娘1-100+/049.mp4
+  | H 狐妖小红娘 国漫 1-12季合集 1080P高清 中文字幕/狐妖小红娘1-100+/050.mp4
+ID: 817c0158e6b24645ae1fb8bdccc6c37b
+TITLE: 20部豆瓣评分最高的喜剧电影合集 1080P
+KIND: video FILES:20 TRUNC:False TMDB:null
+[DIR] (root)  (20 files)
+  | 20部豆瓣评分最高的喜剧电影合集 1080P蓝光 双语音轨 中文字幕/7号房的礼物.Miracle.in.Cell.No.7.2013.Bluray.1080p.x265.AAC(5.1).2Audios.GREENOTEA.mkv
+  | 20部豆瓣评分最高的喜剧电影合集 1080P蓝光 双语音轨 中文字幕/[让子弹飞].Let.the.Bullets.Fly.2010.BluRay.720p.x264.AC3.2Audios-CMCT.mkv
+  | ...16 more...
+  | 20部豆瓣评分最高的喜剧电影合集 1080P蓝光 双语音轨 中文字幕/唐伯虎点秋香.Flirting.Scholar.1993.Bluray.1080p.x265.AAC(5.1).2Audios.GREENOTEA.mkv
+  | 20部豆瓣评分最高的喜剧电影合集 1080P蓝光 双语音轨 中文字幕/阳光姐妹淘(导演剪辑版).Sunny.Directors.Cut.2011.Bluray.1080p.x265.AAC(5.1).GREENOTEA.mkv
+ID: 821a145d0b2942ae8162ba1e3acbf4d4
+TITLE: 日剧 (2022) 1080P高码 原版
+KIND: video FILES:10 TRUNC:False TMDB:null
+[DIR] (root)  (10 files)
+  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E01 - 第1集.mp4
+  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E02 - 第2集.mp4
+  | ...6 more...
+  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E09 - 第9集.mp4
+  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E10 - 第10集.mp4
+ID: 82815da98ac0425e93aed29b35432cd3
+TITLE: 丰椀最栀琀猀氀攀攀瀀攀爀 英剧 BBC惊悚悬疑
+KIND: video FILES:6 TRUNC:False TMDB:null
+[DIR] (root)  (6 files)
+  | Y 夜游者Nightsleeper 英剧 BBC惊悚悬疑 2024 1080P  英语中字/01.mp4
+  | Y 夜游者Nightsleeper 英剧 BBC惊悚悬疑 2024 1080P  英语中字/02.mp4
+  | ...2 more...
+  | Y 夜游者Nightsleeper 英剧 BBC惊悚悬疑 2024 1080P  英语中字/05.mp4
+  | Y 夜游者Nightsleeper 英剧 BBC惊悚悬疑 2024 1080P  英语中字/06.mp4
+ID: 829254b1c6e143d59d7cb0ed1511f04d
+TITLE: 弥留之国的爱丽丝1-2季全集 日剧 【山崎贤人/土屋太凤】 日语中字
+KIND: video FILES:17 TRUNC:False TMDB:null
+[DIR] (root)  (17 files)
+  | M 弥留之国的爱丽丝  S01-S02季全集   日剧  1080P 日语中字/S01/S01E01.mp4
+  | M 弥留之国的爱丽丝  S01-S02季全集   日剧  1080P 日语中字/S01/S01E02.mp4
+  | ...13 more...
+  | M 弥留之国的爱丽丝  S01-S02季全集   日剧  1080P 日语中字/S02/Alice.in.Borderland.S02E08.1080p.VINEnc.mp4
+  | M 弥留之国的爱丽丝  S01-S02季全集   日剧  1080P 日语中字/高清电视剧、电影、动漫分享1.26wps.wps
+ID: 82cb9598ccb847fd8534f25582aa6333
+TITLE: 【朴海秀/郑敬淏】 韩剧
+KIND: video FILES:17 TRUNC:False TMDB:null
+[DIR] (root)  (17 files)
+  | J 机智的监狱生活  韩剧  (2017)/Season 1/机智的监狱生活 - S01E01 - 第1集.mkv
+  | J 机智的监狱生活  韩剧  (2017)/Season 1/机智的监狱生活 - S01E02 - 第2集.mkv
+  | ...13 more...
+  | J 机智的监狱生活  韩剧  (2017)/Season 1/机智的监狱生活 - S01E16 - 第16集.mkv
+  | J 机智的监狱生活  韩剧  (2017)/高清电视剧、电影、动漫分享1.26wps.wps
+ID: 82df9596ff6b4f1cbcbb53fac511472b
+TITLE: S01-S10 美剧（1994-2003）1080
+KIND: video FILES:488 TRUNC:False TMDB:null
+[DIR] (root)  (488 files)
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/L 老友记.1-10季+重聚特辑1080P 内嵌硬字幕版/SE01/老友记.H265.1080P.SE01.01.mkv
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/L 老友记.1-10季+重聚特辑1080P 内嵌硬字幕版/SE01/老友记.H265.1080P.SE01.02.mkv
+  | ...484 more...
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/老友记S10.Friends.2003.1080p.Blu-ray.x265/Friends.S10E16.2003.1080p.Blu-ray.x265.AC3￡cXcY@FRDS.mkv
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/老友记S10.Friends.2003.1080p.Blu-ray.x265/Friends.S10E17E18.2003.1080p.Blu-ray.x265.AC3￡cXcY@FRDS.mkv
+ID: 8601189f5a7b4de9913ba4792067037a
+TITLE: 美剧 (2001)
+KIND: video FILES:30 TRUNC:False TMDB:null
+[DIR] (root)  (30 files)
+  | X 兄弟连 美剧  (2001)/兄弟连.Band.of.Brothers/兄弟连.Band.Of.Brothers.01.中英字幕.BD.1080P.mp4
+  | X 兄弟连 美剧  (2001)/兄弟连.Band.of.Brothers/兄弟连.Band.Of.Brothers.02.中英字幕.BD.1080P.mp4
+  | ...26 more...
+  | X 兄弟连 美剧  (2001)/[兄弟连第09集(国英双语)].Band.Of.Brothers.09.BlaRay.720p.x264.AC3-CMCT.mkv
+  | X 兄弟连 美剧  (2001)/[兄弟连第10集(国英双语)].Band.Of.Brothers.10.BlaRay.720p.x264.AC3-CMCT.mkv
+ID: 8729b8899db7480dbbb7d5fcd71c5726
+TITLE: 日漫 (2022)
+KIND: video FILES:5 TRUNC:False TMDB:null
+[DIR] (root)  (5 files)
+  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E02.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
+  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E03.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
+  | ...1 more...
+  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E05.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
+  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01SP01.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
+ID: 87458648ad7741dc894ef35eb053a23f
+TITLE: 韩剧 (2022) 1080P高码 原版
+KIND: video FILES:10 TRUNC:False TMDB:null
+[DIR] (root)  (10 files)
+  | M 模范家族 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/模范家族 - S01E01 - 第1集.mp4
+  | M 模范家族 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/模范家族 - S01E02 - 第2集.mp4
+  | ...6 more...
+  | M 模范家族 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/模范家族 - S01E09 - 第9集.mp4
+  | M 模范家族 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/模范家族 - S01E10 - 第10集.mp4
+ID: 87c0414b96bf422a85ac5bf55cf71557
+TITLE: 不起的麦瑟尔夫人1-5季合集 美剧
+KIND: video FILES:43 TRUNC:False TMDB:null
+[DIR] (root)  (43 files)
+  | L 了不起的麦瑟尔夫人 1-5季合集 美剧/第一季/The.Marvelous.Mrs.Maisel.S01E01.1080P.官中（繁转简）.mp4
+  | L 了不起的麦瑟尔夫人 1-5季合集 美剧/第一季/The.Marvelous.Mrs.Maisel.S01E02.1080P.官中（繁转简）.mp4
+  | ...39 more...
+  | L 了不起的麦瑟尔夫人 1-5季合集 美剧/第五季/the.marvelous.mrs.maisel.s05e08.1080p.官中..mp4
+  | L 了不起的麦瑟尔夫人 1-5季合集 美剧/第五季/the.marvelous.mrs.maisel.s05e09.1080p.官中..mp4
+ID: 87e9d648f638422a90295f648fdd87c4
+TITLE: 1-9季 国漫 学生学习历史
+KIND: video FILES:121 TRUNC:False TMDB:null
+[DIR] (root)  (121 files)
+  | R 如果历史是一群喵 1-9季 国漫 非常适合中小学学生学习历史/如果历史是一群喵 第1-3季/1_华夏诞生.mp4
+  | R 如果历史是一群喵 1-9季 国漫 非常适合中小学学生学习历史/如果历史是一群喵 第1-3季/2_统一战争.mp4
+  | ...117 more...
+  | R 如果历史是一群喵 1-9季 国漫 非常适合中小学学生学习历史/如果历史是一群喵 宋辽金夏篇/11.mp4
+  | R 如果历史是一群喵 1-9季 国漫 非常适合中小学学生学习历史/如果历史是一群喵 宋辽金夏篇/12.mp4
+ID: 88d9ca483a01489f87a23a274860c1be
+TITLE: 1-3季全 日漫
+KIND: video FILES:36 TRUNC:False TMDB:null
+[DIR] (root)  (36 files)
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S1(2019) 1080P/BEASTARS.S01E01.The.Moon.and.the.Beast.1080p.NF.WEB-DL.DDP2.0.H.264-AGLET.mkv
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S1(2019) 1080P/BEASTARS.S01E02.The.Academys.Top.Dogs.1080p.NF.WEB-DL.DDP2.0.H.264-AGLET.mkv
+  | ...32 more...
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S3最终季(2024) /BEASTARS.S03E11.2024.1080p.NF.WEB-DL.x264.DDP5.1.mkv
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S3最终季(2024) /BEASTARS.S03E12.2024.1080p.NF.WEB-DL.x264.DDP5.1.mkv
+ID: 89e2ad0121ce4dd486dba6d70b5adba5
+TITLE: 小鸡敦敦国学谜案主播：宝宝巴士 351集完
+KIND: unknown FILES:50 TRUNC:False TMDB:null
+[DIR] (root)  (50 files)
+  | 《小鸡敦敦国学谜案》主播：宝宝巴士 351集完/001.01 火车站的大混乱1-1.mp3
+  | 《小鸡敦敦国学谜案》主播：宝宝巴士 351集完/002.01 火车站的大混乱1-2.mp3
+  | ...46 more...
+  | 《小鸡敦敦国学谜案》主播：宝宝巴士 351集完/049.20 都是外卖惹的祸1-3 .mp3
+  | 《小鸡敦敦国学谜案》主播：宝宝巴士 351集完/050.21 都是外卖惹的祸2-1.mp3
+ID: 8aec0c513be645deb38fceeb21adb509
+TITLE: 1-3季合集 美剧
+KIND: video FILES:85 TRUNC:False TMDB:null
+[DIR] (root)  (85 files)
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第一季/[ragbear][Hannibal.S01E04]/[ragbear][Hannibal.S01E04].P1.mp4
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第一季/[ragbear][Hannibal.S01E04]/[ragbear][Hannibal.S01E04].P2.mp4
+  | ...81 more...
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第三季/[ragbear][Hannibal.S03E13].mp4
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第三季/[ragbear][Hannibal.S03E13].rmvb
+ID: 8b100e79066242b5b6122a3c567064ba
+TITLE: 豆瓣TOP250高分电影合集 1080P蓝光 国英多音轨 内封多条特效字幕【完美收藏版】
+KIND: video FILES:153 TRUNC:False TMDB:null
+[DIR] (root)  (153 files)
+  | 豆瓣TOP250高分电影合集 1080P蓝光 国英多音轨 内封多条特效字幕【完美收藏版】/一一.A.One.and.a.Two.2000.CC.BluRay.1080p.x265.10bit.3Audio-FRDS/A.One.and.a.Two.2000.CC.BluRay.1080p.x265.10bit.3Audio-FRDS.mkv
+  | 豆瓣TOP250高分电影合集 1080P蓝光 国英多音轨 内封多条特效字幕【完美收藏版】/一一.A.One.and.a.Two.2000.CC.BluRay.1080p.x265.10bit.3Audio-FRDS/A.One.and.a.Two.2000.CC.BluRay.1080p.x265.10bit.3Audio-FRDS.nfo
+  | ...149 more...
+  | 豆瓣TOP250高分电影合集 1080P蓝光 国英多音轨 内封多条特效字幕【完美收藏版】/东邪西毒终极版.Ashes.of.Time.Redux.2008.BluRay.1080p.x265.10bit.2Audio.MNHD-FRDS/Ashes.of.Time.Redux.2008.BluRay.1080p.x265.10bit.2Audio.MNHD-FRDS.nfo
+  | 豆瓣TOP250高分电影合集 1080P蓝光 国英多音轨 内封多条特效字幕【完美收藏版】/东邪西毒终极版.Ashes.of.Time.Redux.2008.BluRay.1080p.x265.10bit.2Audio.MNHD-FRDS/cover.jpg
+ID: 8b1a6c2b7a2843168571e2c0074f9e2a
+TITLE: 全八季合集 美剧 4K HDR 杜比
+KIND: video FILES:74 TRUNC:False TMDB:null
+[DIR] (root)  (74 files)
+  | Q 权力的游戏 全八季合集 美剧  4K蓝光 HDR 杜比视界双层 英语粤语双语音轨 内封简英双语SUP特效字幕/Game.of.Thrones.S01.2011.UHD.Blu-ray.2160p.10bit.DoVi.2Audio.TrueHD(Atmos).7.1.x265-beAst/Game.of.Thrones.S01E01.Winter.Is.Coming.2011.UHD.Blu-ray.2160p.10bit.DoVi.2Audio.TrueHD(Atmos).7.1.x265-beAst.mkv
+  | Q 权力的游戏 全八季合集 美剧  4K蓝光 HDR 杜比视界双层 英语粤语双语音轨 内封简英双语SUP特效字幕/Game.of.Thrones.S01.2011.UHD.Blu-ray.2160p.10bit.DoVi.2Audio.TrueHD(Atmos).7.1.x265-beAst/Game.of.Thrones.S01E02.The.Kingsroad.2011.UHD.Blu-ray.2160p.10bit.DoVi.2Audio.TrueHD(Atmos).7.1.x265-beAst.mkv
+  | ...70 more...
+  | Q 权力的游戏 全八季合集 美剧  4K蓝光 HDR 杜比视界双层 英语粤语双语音轨 内封简英双语SUP特效字幕/Game.of.Thrones.S08.2019.UHD.Blu-ray.2160p.10bit.DoVi.2Audio.TrueHD(Atmos).7.1.x265-beAst/Game.of.Thrones.S08E06.The.Iron.Throne.by.Wall-E@beAst.mkv
+  | Q 权力的游戏 全八季合集 美剧  4K蓝光 HDR 杜比视界双层 英语粤语双语音轨 内封简英双语SUP特效字幕/高清电视剧、电影、动漫分享1.31wps.wps
+ID: 8c373176f1f747b88e6d2aa31a902958
+TITLE: 01-S09季全集 英剧
+KIND: video FILES:62 TRUNC:False TMDB:null
+[DIR] (root)  (62 files)
+  | J 9号秘事  S01-S09季全集  英剧  4K 1080P 内嵌中英字幕/第1季/S01E01.mp4
+  | J 9号秘事  S01-S09季全集  英剧  4K 1080P 内嵌中英字幕/第1季/S01E02.mp4
+  | ...58 more...
+  | J 9号秘事  S01-S09季全集  英剧  4K 1080P 内嵌中英字幕/高清电视剧、电影、动漫分享1.26wps.wps
+  | J 9号秘事  S01-S09季全集  英剧  4K 1080P 内嵌中英字幕/万圣节特别篇.mp4
+ID: 8dc51b29e1f4415289a6e277d99824ac
+TITLE: 韩剧 (2022) 1080P高码 原版
+KIND: video FILES:6 TRUNC:False TMDB:null
+[DIR] (root)  (6 files)
+  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E01 - 第1集.mp4
+  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E02 - 第2集.mp4
+  | ...2 more...
+  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E05 - 第5集.mp4
+  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E06 - 第6集.mp4
+ID: 8f33a67c8e90489aab5ce0bbe0199e76
+TITLE: 1-2季全集【宋慧乔】 韩语中字，
+KIND: video FILES:17 TRUNC:False TMDB:null
+[DIR] (root)  (17 files)
+  | H 黑暗荣耀 1-2季全集 4K HDR 1080P 韩语中字/黑暗荣耀S01+S02 4K HDR 内封中字 单集5G/S01 2160p HDR/黑暗荣耀_S01E01_第 1 集.mkv
+  | H 黑暗荣耀 1-2季全集 4K HDR 1080P 韩语中字/黑暗荣耀S01+S02 4K HDR 内封中字 单集5G/S01 2160p HDR/黑暗荣耀_S01E02_第 2 集.mkv
+  | ...13 more...
+  | H 黑暗荣耀 1-2季全集 4K HDR 1080P 韩语中字/黑暗荣耀S01+S02 1080P 内嵌硬字幕 在线看/黑暗荣耀.E08.HD1080P.韩语中字.霸王龙压制组T-Rex.mp4
+  | H 黑暗荣耀 1-2季全集 4K HDR 1080P 韩语中字/高清电视剧、电影、动漫分享1.26wps.wps
+ID: 8f44301f3e534fdaab0be9471f5a9e34
+TITLE: 无耻之徒（1-11季）简英字幕
+KIND: video FILES:130 TRUNC:False TMDB:null
+[DIR] (root)  (130 files)
+  | W 无耻之徒（1-11季）1080P蓝光 内封简英字幕 收藏版 ￡cXcY@FRDS/无耻之徒S01.Shameless.US.2011.1080p.Blu-ray.x265.AC3￡cXcY@FRDS/Shameless.US.S01E01.2011.1080p.Blu-ray.x265.10bit.AC3￡cXcY@FRDS.mkv
+  | W 无耻之徒（1-11季）1080P蓝光 内封简英字幕 收藏版 ￡cXcY@FRDS/无耻之徒S01.Shameless.US.2011.1080p.Blu-ray.x265.AC3￡cXcY@FRDS/Shameless.US.S01E02.2011.1080p.Blu-ray.x265.10bit.AC3￡cXcY@FRDS.mkv
+  | ...126 more...
+  | W 无耻之徒（1-11季）1080P蓝光 内封简英字幕 收藏版 ￡cXcY@FRDS/无耻之徒之无耻堂.Shameless.Hall.of.Shame.E01-E06.2021.1080p.WEB-DL.x265.AC3￡cXcY@FRDS/Shameless.Hall.of.Shame.E06.2021.1080p.WEB-DL.x265.10bit.AC3￡cXcY@FRDS.mkv
+  | W 无耻之徒（1-11季）1080P蓝光 内封简英字幕 收藏版 ￡cXcY@FRDS/高清电视剧、电影、动漫分享1.17wps.wps
+ID: 8f67eaef18844b49bbdf79cb00a03f8b
+TITLE: 泰剧 豆瓣9.1
+KIND: video FILES:21 TRUNC:False TMDB:null
+[DIR] (root)  (21 files)
+  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /幕后花絮/Pluto 预告幕后花絮1.MP4
+  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /幕后花絮/Pluto 预告幕后花絮2 浴缸.MP4
+  | ...17 more...
+  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /【GMM推介会】Pluto.mp4
+  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /【中字】Namtanfilm推介会采访.mp4

@@ -1,0 +1,9 @@
+ID: 82df9596ff6b4f1cbcbb53fac511472b
+TITLE: S01-S10 美剧（1994-2003）1080
+KIND: video FILES:488 TRUNC:False TMDB:null
+[DIR] (root)  (488 files)
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/L 老友记.1-10季+重聚特辑1080P 内嵌硬字幕版/SE01/老友记.H265.1080P.SE01.01.mkv
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/L 老友记.1-10季+重聚特辑1080P 内嵌硬字幕版/SE01/老友记.H265.1080P.SE01.02.mkv
+  | ...484 more...
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/老友记S10.Friends.2003.1080p.Blu-ray.x265/Friends.S10E16.2003.1080p.Blu-ray.x265.AC3￡cXcY@FRDS.mkv
+  | L 老友记 S01-S10 美剧（1994-2003）1080P蓝光 内封简英特效字幕/老友记S10.Friends.2003.1080p.Blu-ray.x265/Friends.S10E17E18.2003.1080p.Blu-ray.x265.AC3￡cXcY@FRDS.mkv

@@ -1,0 +1,825 @@
+##### batch-135 | 25 条 #####
+
+=== #1 6be02e7470124ad985bd39ccde6f1b22 ===
+title: 2025版曲一线系列初中科PDF电子版[2025中考备考]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=9 totalSize=1.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件9
+ROOT: 课件：2025版《53初中知识清单》全科电子版
+ext: .pdf×9
+  f: 2025版53初中知识清单化学.pdf
+  f: 2025版53初中知识清单数学.pdf
+  f: 2025版53初中知识清单物理.pdf
+  f: 2025版53初中知识清单语文.pdf
+  f: 2025版53初中知识清单英语.pdf
+  f: 2025版《53初中知识清单》- 道法.pdf
+  f: 2025版《53初中知识清单》- 地理.pdf
+  f: 2025版《53初中知识清单》- 历史.pdf
+  f: 2025版《53初中知识清单》- 生物.pdf
+
+=== #2 6cdce23f03434e4491340b7c5a811a7d ===
+title: 快乐再出发/快要出发啦 第三季 真人秀【陈楚生/苏醒 /王栎鑫】
+platform=QUARK linkStatus=0 treeKind=video realFileCount=7 totalSize=8.7GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件7
+ROOT: 综艺：快乐再出发 快要出发啦  3季
+ext: .mp4×7
+  f: 2024.12.14-探班.mp4
+  f: #.#.#-第#期.mp# ×3
+  f: 2024.12.27-快要出发啦第3期.mp4
+  f: 2025.01.03-先导片.mp4
+  f: 2025.01.10-第1期加更.mp4
+
+=== #3 6dfc32cd2e8a40f7a1304f5a32bde5bd ===
+title: （有声小说附带电子书）主播：8082 2059集完结【MP3】 [8.65G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=781 totalSize=4.5GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录19 文件781
+ROOT: 有声小说：诡秘之主（有声小说）主播：8082  2059集完结
+ext: .wma×781
+(有 2 行不在根目录下!)
+  子: z/
+  [D] z/ (文件0,子目录1)
+    子: G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/
+    [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/ (文件0,子目录16)
+      子: 1-100/
+      [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/1-100/ (文件50,子目录0) .wma×50
+        f: 诡秘之主 001 绯红 （官方听友群961082420）.wma
+        f: 诡秘之主 002 情况旁白依然是武文老师！代表作纪录片《蓝色星球》，2电视剧《烈火如歌》等.wma
+        f: 诡秘之主 003 回忆周明瑞克莱恩唐子晰，代表作《倩女幽魂》陶望三，《倚天屠龙记》说不得，有声书《一世恩爱》等.wma
+        f: 诡秘之主 004 关爱智障哥哥奥黛丽佟心竹，代表作《你的名字》宫水三叶，《从前有座剑灵山》玲，《一人之下》柳妍妍等.wma
+        f: 诡秘之主 005 要占卜么梅丽莎魏茹晨，代表作《锦绣未央》蓉儿，《锦衣之下》小陆绎，《如懿传》少年锦瑟等.wma
+        f: 诡秘之主 006 驯兽师邓恩半坛醋，喜马人气主播，创作多部优秀有声作品.wma
+        f: 诡秘之主 007 转运仪式阿尔杰追马，喜马人气主播，有声书代表作品《独步逍遥》《大明开荒团》等.wma
+        f: 诡秘之主 008 愚者伦纳德李嘉祥，代表作《月上重火》白木林《美人为馅》刘放，《赘婿》参与配音等.wma
+        f: 诡秘之主 009 代号尼尔先生喜道公子，喜马铁三角组合成员之一，有声书代表作品《斗罗大陆》系列，《龙王殿》等.wma
+        f: 诡秘之主 010 新的时代开始了首更十集，火爆连载欢迎大家三连三连三连.wma
+        f: 诡秘之主 011 父亲的骄傲噢风暴在上，普利兹号出发.wma
+        f: 诡秘之主 012 笔记北大陆的生活是……早上黑面包，中午黑面包，晚上才能吃肉！这太可以减肥了.wma
+        f: 诡秘之主 013 问询他说所有人都会死，包括我…….wma
+        f: 诡秘之主 014 坏消息什么死在洗脸盆里了.wma
+        …另有 36 项未列出
+      子: 101-200/
+      [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/101-200/ (文件50,子目录0) .wma×50
+        f: 诡秘之主 101 自救（上）糟了！被木偶控制了！.wma
+        f: 诡秘之主 102 自救（下）返回现实世界很安全.wma
+        f: 诡秘之主 103 善后神秘侧的物品.wma
+        f: 诡秘之主 104 最好的选择这就是失控的一种.wma
+        f: 诡秘之主 105 战后总结我希望能成为一位正式的值夜者.wma
+        f: 诡秘之主 106 心理阴影相信我，它比你想象的更加危险.wma
+        f: 诡秘之主 107 让人疲惫是那个燕尾服小丑…….wma
+        f: 诡秘之主 108 又是霍纳奇斯也就是说，他们有不少占卜家.wma
+        f: 诡秘之主 109 晚宴的邀请我觉得我能吃下整整一头牛！.wma
+        f: 诡秘之主 110 不愧是古老的隐秘组织必须独立完成一个任务才是正式成员.wma
+        f: 诡秘之主 111 久闻终见难道就是我梦中看见的那个.wma
+        f: 诡秘之主 112 绝望的求助者逆位的命运之轮，事情会向坏的方向发展.wma
+        f: 诡秘之主 113 草药店我看见了你的希望.wma
+        f: 诡秘之主 114 疑虑妹，你怎么活出了妈妈的感觉…….wma
+        …另有 36 项未列出
+      子: 201-300/
+      [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/201-300/ (文件50,子目录0) .wma×50
+        f: 诡秘之主 201 脑补出来的事实这是非常真实的回答…….wma
+        f: 诡秘之主 202 愚者牌同声翻译器应当通过值夜者组织获得小丑魔药.wma
+        f: 诡秘之主 203 三方交易我喜欢你刚才的提议.wma
+        f: 诡秘之主 204 水很深啊此事待验证……先记下来…….wma
+        f: 诡秘之主 205 合作的请求我的眷者只有我自己…….wma
+        f: 诡秘之主 206 重要线索秘祈人途径的，5.wma
+        f: 诡秘之主 207 恶魔家族不属于这个时代的愚者.wma
+        f: 诡秘之主 208 深夜来访者（一）（8082官方听友群961082420）.wma
+        f: 诡秘之主 209 深夜来访者（二）戴莉女士，你刚才是在故意吓我啊.wma
+        f: 诡秘之主 210 深夜来访者（三）吸烟有害健康.wma
+        f: 诡秘之主 211 重要线索阿兹克先生，我找到你过去的线索了.wma
+        f: 诡秘之主 212 获得漫长生命的代价他究竟想做什么他真实的目的是什么.wma
+        f: 诡秘之主 213 克莱恩的请求没找到正常，能找到是惊喜.wma
+        f: 诡秘之主 214 努力的班森狒狒智商不低，拥有一定的学习能力.wma
+        …另有 36 项未列出
+      子: 301-400/
+      [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/301-400/ (文件50,子目录0) .wma×50
+        f: 诡秘之主 301 故事（一）但他为了自身的目的，没有揭穿对方.wma
+        f: 诡秘之主 302 故事（二）廷根市的故事到此结束.wma
+        f: 诡秘之主 303 没译码的电报我打算申请加入红手套.wma
+        f: 诡秘之主 304 克莱恩的葬礼这可能比我目睹队长身亡还要难过…….wma
+        f: 诡秘之主 305 复仇者队长……我们也很舍不得你啊！.wma
+        f: 诡秘之主 306 再看一眼所以，还是去贝克兰德吧…….wma
+        f: 诡秘之主 307 被驱逐梅丽莎瘦了……班森怎么这样憔悴…….wma
+        f: 诡秘之主 308 希望之地但这风险太大，必须足够谨慎…….wma
+        f: 诡秘之主 309 小男孩高原人或者混血.wma
+        f: 诡秘之主 310 萨默尔太太这都不是我想了解的事情…….wma
+        f: 诡秘之主 311 未变的聚会花钱就和流水一样…….wma
+        f: 诡秘之主 312 聚会终于有前面某页笔记的后续了…….wma
+        f: 诡秘之主 313 信息量真大 如果这件事情属实，真的会颠覆当前史学界对第四纪的大部分研究。.wma
+        f: 诡秘之主 314 至理名言 好好学习，天天向上，果然是至理名言…….wma
+        …另有 36 项未列出
+      子: 401-500/
+      [D] z/G 丨诡-秘-之-主丨8082 丨多人有声剧丨西方奇幻克苏鲁【52】/401-500/ (文件50,子目录0) .wma×50
+        f: 诡秘之主 401 庞德家族 即使没有环境加成，飓风之斧也是相当不错的。.wma
+        f: 诡秘之主 402 不愧是专业的 不愧是专业的…….wma
+        f: 诡秘之主 403 拉夫特-庞德（一）这家伙有精神方面的疾病啊…….wma
+        f: 诡秘之主 404 拉夫特-庞德（二）会是什么非凡能力呢.wma
+        f: 诡秘之主 405 敲定方案 还好我今天的目的不同…….wma
+        f: 诡秘之主 406 免费准备炸药炸碉堡（不是）.wma
+        f: 诡秘之主 407 乐极生悲活尸怎么可能害怕被蛇咬.wma
+        f: 诡秘之主 408 第一步 连死都不怕了，还害怕什么.wma
+        f: 诡秘之主 409 这是什么理由队长，这是为你为我复仇的第一步。.wma
+        f: 诡秘之主 410 线索 难道我的解读错误了.wma
+        f: 诡秘之主 411 这就是东区 被炸毁的房间内竟然有人！.wma
+        f: 诡秘之主 412 流浪汉 两者并没有明显的间隔，前者很容易就变成后者.wma
+        f: 诡秘之主 413 码头工会 是他！就是那个疑似凶手的人！.wma
+        f: 诡秘之主 414 兰尔乌斯占卜失败.wma
+…(摘要截断)
+
+=== #4 6f91c73518d649ababd613a32ac68917 ===
+title: 【薛景求/卞约汉】 韩国高分电影
+platform=QUARK linkStatus=0 treeKind=video realFileCount=2 totalSize=12.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: Z 兹山鱼谱  자산어보 (2021)  韩国电影  豆瓣 8.8
+ext: .wps×1 .mkv×1
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+  f: The.Book.of.Fish.2021.1080p.BluRay.DDP.5.1.x264-MOMOHD.mkv
+
+=== #5 6f9710915ca742c29f43ad546d77a3b9 ===
+title: 【谢盈萱/杨谨华】 台剧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=25 totalSize=81.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件25
+ROOT: Y 影后（2024）台湾电视剧
+ext: .mkv×24 .wps×1
+  子: Season 1/
+  [D] Season 1/ (文件12,子目录0) .mkv×12
+    f: Born.for.the.Spotlight.S#E#.#.#p.NF.WEB-DL.x#.DDP#.#.mkv ×12
+  子: Season 1（4K SDR 高码率）/
+  [D] Season 1（4K SDR 高码率）/ (文件12,子目录0) .mkv×12
+    f: Born.for.the.Spotlight.S#E#.#.#p.NF.WEB-DL.DDP#.#.H.#-HHWEB.mkv ×12
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+
+=== #6 6fa2f885523f44a894184546a6a04149 ===
+title: 印度高分电影 (2024)
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=16.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: Y 因果报应  印度电影  (2024)-印度票房冠军
+ext: .ass×1 .mkv×1 .wps×1
+  f: 2024.2160p.NF.WEB-DL.H265.DDP5.1.ass
+  f: 2024.2160p.NF.WEB-DL.H265.DDP5.1.mkv
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+
+=== #7 700d148d7edf4912840575dda0b5603f ===
+title: 蛤蟆先生去看心理医生：罗伯特·戴博德 播：喜马加油站 38集完
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=39 totalSize=0.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件39
+ROOT: 有声小说：《蛤蟆先生去看心理医生》著：罗伯特·戴博德 播：喜马加油站 38集完
+ext: .mp3×38 .epub×1
+  f: #.mp# ×38
+  f: 蛤蟆先生去看心理医生.epub
+
+=== #8 70a15cafd8fe49e8bf8280dab413536c ===
+title: 雪梨老师自然拼读音标课语法课新概念全套
+platform=QUARK linkStatus=0 treeKind=video realFileCount=752 totalSize=58.4GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录48 文件752
+ROOT: 课件：雪梨老师自然拼读音标课语法课新概念全套[80GB)
+ext: .mp4×546 .pdf×10 .xls×1 .docx×4 .doc×1 .ppt×190
+(有 3 行不在根目录下!)
+  子: 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/
+  [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/ (文件0,子目录10)
+    子: 1.【主课】自然拼读 — 26个字母发音/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/1.【主课】自然拼读 — 26个字母发音/ (文件16,子目录0) .mp4×16
+      f: 1.Lesson 1 Aa Bb Cc.mp4
+      f: 2.Lesson 2 Aa Bb Cc .mp4
+      f: 3.Lesson 3 Dd Ee Ff.mp4
+      f: 4.Lesson 4 Dd Ee Ff 单词拓展.mp4
+      f: 5.Lesson 5 Gg Hh Ii.mp4
+      f: 6.Lesson 6 Gg Hh Ii 单词拓展.mp4
+      f: 7.Lesson 7 Jj Kk Ll.mp4
+      f: 8.Lesson 8 Jj Kk Ll 单词拓展.mp4
+      f: 9.Lesson 9 Mm Nn Oo.mp4
+      f: 10.Lesson 10 Mm Nn Oo 单词拓展.mp4
+      f: 11.Lesson 11 Pp Qq Rr.mp4
+      f: 12.Lesson 12 Pp Qq Rr 单词拓展.mp4
+      f: 13.Lesson 13 Ss Tt Uu Vv.mp4
+      f: 14.Lesson 14 Ss Tt Uu Vv单词拓展.mp4
+      …另有 2 项未列出
+    子: 2.【主课】自然拼读 — 短音组合/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/2.【主课】自然拼读 — 短音组合/ (文件9,子目录0) .mp4×9
+      f: 17.Lesson 17 ad ag am.mp4
+      f: 18.Lesson 18 an ap at.mp4
+      f: 19.Lesson 19 ig in ip.mp4
+      f: 20.Lesson 20 it ix id.mp4
+      f: 21.Lesson 21 ug un ut.mp4
+      f: 22.Lesson 22 ub ud um up.mp4
+      f: 23.Lesson 23 ed en et.mp4
+      f: 24.Lesson 24 og ot ox.mp4
+      f: 25.Lesson 25 短元音复习.mp4
+    子: 3.【主课】自然拼读 — 长音组合/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/3.【主课】自然拼读 — 长音组合/ (文件12,子目录0) .mp4×12
+      f: 26.Lesson 26 a_e.mp4
+      f: 27.Lesson 27 i_e.mp4
+      f: 28.Lesson 28 o_e.mp4
+      f: 29.Lesson 29 u_e.mp4
+      f: 30.Lesson 30 e_e.mp4
+      f: 31.Lesson 31 ai ay.mp4
+      f: 32.Lesson 32 ee ea.mp4
+      f: 33.Lesson 33 y ey.mp4
+      f: 34.Lesson 34 ie igh y.mp4
+      f: 35.Lesson 35 oa ow.mp4
+      f: 36.Lesson 36 ew ue.mp4
+      f: 37.Lesson 37 ui oo.mp4
+    子: 4.【主课】自然拼读 — 辅音字母组合/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/4.【主课】自然拼读 — 辅音字母组合/ (文件10,子目录0) .mp4×10
+      f: 38.Lesson 38 bl cl pl.mp4
+      f: 39.Lesson 39 fl gl sl.mp4
+      f: 40.Lesson 40 pr br cr gr.mp4
+      f: 41.Lesson 41 fr tr dr.mp4
+      f: 42.Lesson 42 sm sn sw str.mp4
+      f: 43.Lesson 43 sp st sk sc.mp4
+      f: 44.Lesson 44 sh ph th.mp4
+      f: 45.Lesson 45 wh gh ch tch.mp4
+      f: 46.Lesson 46 ck qu.mp4
+      f: 47.Lesson 47 soft c, g.mp4
+    子: 5.【主课】自然拼读 — 元音字母组合/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/5.【主课】自然拼读 — 元音字母组合/ (文件8,子目录0) .mp4×8
+      f: 48.Lesson 48 ar.mp4
+      f: 49.Lesson 49 ir ur.mp4
+      f: 50.Lesson 50 or er.mp4
+      f: 51.Lesson 51 oi oy.mp4
+      f: 52.Lesson 52 ou ow.mp4
+      f: 53.Lesson 53 air ear are.mp4
+      f: 54.Lesson 54 eer ere ear.mp4
+      f: 55.Lesson 55 au aw al all.mp4
+    子: 6.【主课】自然拼读 — 特殊辅音字群及音节/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/6.【主课】自然拼读 — 特殊辅音字群及音节/ (文件11,子目录0) .mp4×11
+      f: 56.Lesson 56 mb kn wr.mp4
+      f: 57.Lesson 57 sure ture.mp4
+      f: 58.Lesson 58 tion cian sion.mp4
+      f: 59.Lesson 59 ous ful.mp4
+      f: 60.Lesson 60 sestsds.mp4
+      f: 61.Lesson 61 ng nk.mp4
+      f: 62.Lesson 62 音节划分 上.mp4
+      f: 63.Lesson 63 音节划分 下.mp4
+      f: 64.Lesson 64 开闭音节.mp4
+      f: 65.Lesson 65 重读音节.mp4
+      f: 66.Lesson 66 元音弱读.mp4
+    子: 7.【主课】国际音标 — 元音/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/7.【主课】国际音标 — 元音/ (文件13,子目录0) .mp4×13
+      f: 1.Lesson 1 前元音 [ɪ][i].mp4
+      f: 2.Lesson 2 前元音 [æ][e].mp4
+      f: 3.Lesson 3 前元音综合练习.mp4
+      f: 4.Lesson 4 中元音 [ʌ] [ə] [ɜ].mp4
+      f: 5.Lesson 5 中元音综合练习.mp4
+      f: 6.Lesson 6 后元音 [u] [ʊ].mp4
+      f: 7.Lesson 7 后元音 [a] [ɔ] [ɒ].mp4
+      f: 8.Lesson 8 后元音综合练习.mp4
+      f: 9.Lesson 9 双元音 [aɪ] [eɪ].mp4
+      f: 10.Lesson 10 双元音 [aʊ] [əʊ].mp4
+      f: 11.Lesson 11 双元音 [eə] [ʊə].mp4
+      f: 12.Lesson 12 双元音 [ɔɪ] [ɪə].mp4
+      f: 13.Lesson 13 双元音综合练习.mp4
+    子: 8.【主课】国际音标 — 辅音/
+    [D] 01.【雪梨老师】自然拼读+音标+发音规则（精品课三合一）/8.【主课】国际音标 — 辅音/ (文件13,子目录0) .mp4×13
+      f: 14.Lesson 14 爆破音[p][b][t][d][k][g].mp4
+      f: 15.Lesson 15 爆破音综合练习.mp4
+      f: 16.Lesson 16 摩擦音[f] [v].mp4
+      f: 17.Lesson 17 摩擦音[s][z].mp4
+      f: 18.Lesson 18 摩擦音[θ] [ð].mp4
+      f: 19.Lesson 19 摩擦音[∫] [ʒ].mp4
+      f: 20.Lesson 20 摩擦音 [h].mp4
+…(摘要截断)
+
+=== #9 70dc260e5fc34d5bb47a08e4f3004d57 ===
+title: （有声小说）演播：泡芙先生 684集完【M4A】 [3.28G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=100 totalSize=0.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件100
+ROOT: 有声小说：《别跑，哥渡鬼呢！》演播：泡芙先生 684集完
+ext: .m4a×100
+  子: 001-500/
+  [D] 001-500/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  子: 501-684/
+  [D] 501-684/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+
+=== #10 711a6959b7b14a55bbee0186aa8a213e ===
+title: 亲子手机摄影教程
+platform=QUARK linkStatus=0 treeKind=video realFileCount=40 totalSize=19.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件40
+ROOT: 课件：亲子手机摄影教程
+ext: .mp4×40
+  f: 亲子手机摄影 第#课.mp# ×40
+
+=== #11 72626f4ef7874a4d931ee83939d48606 ===
+title: 红楼梦金瓶梅合璧赏读 [小说文学] [pdf+全格式]53.2MB
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=1 totalSize=0.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: 小说：红楼梦金瓶梅合璧赏读
+ext: .zip×1
+  f: 红楼梦金瓶梅合璧赏读.zip
+
+=== #12 7387737cf07c41329b3d4fadf4f04ebb ===
+title: 2025年国考公务员考试袁东申论全家桶方法基础精讲班
+platform=QUARK linkStatus=0 treeKind=video realFileCount=108 totalSize=12.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录7 文件108
+ROOT: 课件：2025袁东申论全家桶方法精讲班
+ext: .pdf×71 .mp4×37
+  子: 讲义/
+  [D] 讲义/ (文件1,子目录4) .pdf×1
+    子: 范文/
+    [D] 讲义/范文/ (文件50,子目录0) .pdf×50
+      f: 翱翔“苍穹之巅”镌刻“强国烙印”.pdf
+      f: 奥运精神砥砺奋进力量.pdf
+      f: 不负时代使命 做有志有识有为青年.pdf
+      f: 笔画之间悟成长.pdf
+      f: 拨亮榜样“指明灯” 走好时代“赶考路”.pdf
+      f: 把青春“画”在山河.pdf
+      f: 把忠诚老实作为人生信条.pdf
+      f: 播种乡村振兴的新希望.pdf
+      f: 把“就业成才”梦想写在“家国情怀”答卷上.pdf
+      f: 把“窄路”走成“宽途”.pdf
+      f: 从暖心寄语中汲取前进力量.pdf
+      f: 慈善，让我们“益”起来.pdf
+      f: 唱响乡村振兴的“青春之歌”.pdf
+      f: 从“摩托骑士”中感悟“后浪”担当.pdf
+      …另有 36 项未列出
+    子: 课后作业/
+    [D] 讲义/课后作业/ (文件1,子目录0) .pdf×1
+      f: 全家桶第一阶段课后习题.pdf
+    子: 课堂讲义/
+    [D] 讲义/课堂讲义/ (文件1,子目录0) .pdf×1
+      f: 全家桶第一阶段合集.pdf
+    子: 名言警句/
+    [D] 讲义/名言警句/ (文件18,子目录0) .pdf×18
+      f: 创新为高质量发展赋能.pdf
+      f: 产业振兴.pdf
+      f: 就业优先.pdf
+      f: 人才振兴.pdf
+      f: 社会心态.pdf
+      f: 社区治理.pdf
+      f: 生态振兴.pdf
+      f: 数字乡村.pdf
+      f: 数字政府.pdf
+      f: 文化振兴.pdf
+      f: 网络治理.pdf
+      f: 乡村治理.pdf
+      f: 依法治国.pdf
+      f: 优化营商环境.pdf
+      …另有 4 项未列出
+    f: 规范词材料.pdf
+  子: 课后作业讲解/
+  [D] 课后作业讲解/ (文件15,子目录0) .mp4×15
+    f: 1【申论之根】底层思维.mp4
+    f: 2【概括题】概括对策.mp4
+    f: 3【概括题】概括问题.mp4
+    f: 4【概括题】概括影响.mp4
+    f: 5【概括题】概括原因.mp4
+    f: 6【概括题】概括综合.mp4
+    f: 7【分析题】评论分析.mp4
+    f: 8【提出对策题】单一对策.mp4
+    f: 9【提出对策题】复合对策.mp4
+    f: 10【公文写作】宣传稿.mp4
+    f: 11【公文写作】发言提纲.mp4
+    f: 12【公文写作】募捐倡议书.mp4
+    f: 13【公文写作】参评材料.mp4
+    f: 14【公文写作】短评.mp4
+    …另有 1 项未列出
+  f: 1.申论之根-底层思维.mp4
+  f: 2申论之根-底层思维.mp4
+  f: 3概括题-概括对策.mp4
+  f: 4概括题-概括问题.mp4
+  f: 5.概括题-概括影响.mp4
+  f: 6.概括题-概括综合.mp4
+  f: 7.分析题-启示分析.mp4
+  f: 8.分析题-语句理解.mp4
+  f: 9.分析题-词句理解2.mp4
+  f: 10.分析题-分析变化.mp4
+  f: 11.提出对策-单一对策.mp4
+  f: 12.提出对策-复合对策.mp4
+  …另有 10 项未列出
+
+=== #13 73c3796dc9cb453897a9f620e0764e24 ===
+title: 哥斯拉大战金刚2（2024）国 电影
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=60.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: G 哥斯拉大战金刚2（2024）美国  电影
+ext: .ass×1 .mkv×1 .wps×1
+  f: GodziIIa.x.Kung.2024.2160p.REMUX.DV.HDR.TrueHD.7.1.Atmos.ass
+  f: GodziIIa.x.Kung.2024.2160p.REMUX.DV.HDR.TrueHD.7.1.Atmos.mkv
+  f: 高清电视剧、电影、动漫分享2.15wps.wps
+
+=== #14 745f29efe7c74b61863207561442afd4 ===
+title: WPS 2019 v11.8.2& 2023 v12.8.2专业增强版内置序列号永久授权版/集团定制版【1.13G】
+platform=QUARK linkStatus=0 treeKind=game realFileCount=6 totalSize=1.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件6
+ROOT: 软件工具：WPS Office 2019 v11.8.2.12287 & 2023 v12.8.2.18913 专业增强版内置序列号永久授权版 集团定制版
+ext: .exe×4 .txt×2
+  f: WPS 2016最终专业增强版-适合老电脑10.8.2.7164_mefcl.exe
+  f: WPS2019专业增强版 11.8.2.12300永久激活优化版.exe
+  f: WPS2023电信定制版 12.8.2.18205.exe
+  f: WPS2023专业增强版 12.8.2.18913永久激活优化版_mefcl.exe
+  f: WPSOffice#专业版终身授权序列号.txt ×2
+
+=== #15 749bf92f28504801b4c756623c556352 ===
+title: 提名剪辑师讲述高效剪辑的节奏与技巧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=10 totalSize=4.7GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件10
+ROOT: 课件：艾美奖提名剪辑师讲述高效剪辑的节奏与技巧
+ext: .mp4×10
+  f: 1. 综艺节目制作流程：节目为例.mp4
+  f: 2. 适合剪辑的工作环境、工作流程及常用软件.mp4
+  f: 3 剪辑基础：以镜头组接为例.mp4
+  f: 4 提高剪辑速度的快捷键.mp4
+  f: 5 利用声效提升电影深度及视觉效果.mp4
+  f: 6 后期包装：3D特效字体.mp4
+  f: 7 后期包装：高级动态追踪及AE抠像特效.mp4
+  f: 8 色彩校正与后期调色.mp4
+  f: 10 喜剧剪辑实例分析.mp4
+  f: 11. 剪辑师必备的团队沟通原则.mp4
+
+=== #16 74d9404079454fd3a3471ef368384e67 ===
+title: 花儿与少年 第六季 1-6季合集 (2024) 【陈好/宋茜/刘烨/金晨/周雨彤】
+platform=QUARK linkStatus=0 treeKind=video realFileCount=255 totalSize=308.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录11 文件255
+ROOT: 综艺：花儿与少年第六季 1-6季合集 (2024) 陈好 宋茜 刘烨 金晨 周雨彤
+ext: .mp4×244 .mkv×11
+  子: H 花丨儿与S年·好友记 (2024)/
+  [D] H 花丨儿与S年·好友记 (2024)/ (文件50,子目录0) .mp4×50
+    f: 20240421期-超前聚会（上）.mp4
+    f: 20240422期-超前聚会（下）.mp4
+    f: 20240422期-超前营业.mp4
+    f: #-第#期上.mp# ×2
+    f: #-第#期下.mp# ×2
+    f: #-花聚时刻第#期.mp# ×2
+    f: 20240427加更.mp4
+    f: #.超前营业.mp# ×6
+    f: #-加更版第#期.mp# ×2
+    f: #-超前营业第#期.mp# ×2
+    f: 20240507-第3期.mp4
+    f: 20240514.第4期：秦岚找护照一波三折.mp4
+    f: 20240515.加更版第4期：秦岚在线教杨祐宁东北话.mp4
+    f: 20240519.花聚时刻：花少路书指南印尼站.mp4
+    …另有 19 项未列出
+  子: H 花丨少K看世界2024[综艺]/
+  [D] H 花丨少K看世界2024[综艺]/ (文件4,子目录0) .mp4×4
+    f: 20240721第1期花少团整活花式出发.mp4
+    f: 20240725.第2期.mp4
+    f: 20240802第3期中法文化交流彩排记录.mp4
+    f: 20240809第4期花少团友谊运动会.mp4
+  子: H-花儿S1-S5/
+  [D] H-花儿S1-S5/ (文件0,子目录3)
+    子: H-花儿4/
+    [D] H-花儿S1-S5/H-花儿4/ (文件36,子目录0) .mp4×36
+      f: #.#.mp# ×12
+      f: #.#彩蛋.mp# ×9
+      f: #.#(#).mp# ×3
+      f: 06.30 彩蛋第3期.mp4
+      f: 07.02露营.mp4
+      f: 07.07彩蛋4.mp4
+      f: #.#plus.mp# ×4
+      f: 07.29纳凉企划.mp4
+      f: #.#Plus.mp# ×4
+    子: H-花儿S01-03季/
+    [D] H-花儿S1-S5/H-花儿S01-03季/ (文件0,子目录3)
+      子: 第一季/
+      [D] H-花儿S1-S5/H-花儿S01-03季/第一季/ (文件8,子目录0) .mp4×8
+        f: #.mp# ×8
+      子: 第二季/
+      [D] H-花儿S1-S5/H-花儿S01-03季/第二季/ (文件10,子目录0) .mkv×10
+        f: #.mkv ×3
+        f: #期.mkv ×7
+      子: 第三季/
+      [D] H-花儿S1-S5/H-花儿S01-03季/第三季/ (文件12,子目录0) .mkv×1 .mp4×11
+        f: [花儿Yu少年] 20170423期  .mkv
+        f: [花儿Yu少年] #期  .mp# ×10
+        f: [花儿Yu少年] 20170521期 -.mp4
+    子: 花儿S5丝路/
+    [D] H-花儿S1-S5/花儿S5丝路/ (文件50,子目录0) .mp4×50
+      f: 10.24先导片.mp4
+      f: #.#超前营业.mp# ×2
+      f: 10.28第2期超前营业.mp4
+      f: #.#加更.mp# ×5
+      f: 11.23-第5期下.mp4
+      f: #.#好友记.mp# ×2
+      f: 12.10-超前营业.mp4
+      f: 12.20.mp4
+      f: #加更版.mp# ×6
+      f: #超前营业.mp# ×8
+      f: #第#期.mp# ×2
+      f: 0118第13期下.mp4
+      f: 0131特别企划上.mp4
+      f: 0207特别企划下.mp4
+      …另有 13 项未列出
+  子: 花儿·好友记 (2024)/
+  [D] 花儿·好友记 (2024)/ (文件39,子目录0) .mp4×39
+    f: 0427加更.mp4
+    f: 0712特别企划.mp4
+    f: 0713花聚时刻.mp4
+    f: #.#.#-第#期上.mp# ×2
+    f: #.#.#-第#期下.mp# ×2
+    f: #.#.#-花聚时刻第#期.mp# ×2
+    f: #.#.#-加更版第#期.mp# ×2
+    f: #.#.#-超前营业第#期.mp# ×2
+    f: 2024.05.07-第3期.mp4
+    f: 20240421期-超前聚会（上）.mp4
+    f: 20240422期-超前聚会（下）.mp4
+    f: #期-超前营业.mp# ×2
+    f: #.超前营业.mp# ×4
+    f: 20240514.第4期：秦岚找护照一波三折.mp4
+    …另有 14 项未列出
+  f: 20240907_花儿与少年第六季_加更版花少团英语大考验.mp4
+  f: 20240910_花儿与少年第六季_超前营业花少团被大风吹走.mp4
+  f: 20240911_花儿与少年第六季_第2期上花少团分开旅行.mp4
+  f: 20240912第2期下.mp4
+  f: 20240913_花儿与少年第六季_9游记陪看篇花少团日出奇遇.mp4
+  f: 20240917_花儿与少年第六季_超前营业花少团地铁站迷路.mp4
+  f: 20240918_花儿与少年第六季_第3期上花少团机场奇遇记.mp4
+  f: 20240919_花儿与少年第六季第3期下全员齐聚圣佩德罗花少团走心夜聊敞开心扉_第3期下花少团走心夜聊.mp4
+  f: 20240920_花儿与少年第六季_加更版花少团心理测试.mp4
+  f: 20240924_花儿与少年第六季_超前营业花少榨菜团限时出道.mp4
+  …另有 36 项未列出
+
+=== #17 75a46938ec074f28ad4493c81cb4fa99 ===
+title: 漫威系列电影合集50部 4K
+platform=QUARK linkStatus=0 treeKind=video realFileCount=48 totalSize=2514.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录65 文件48
+ROOT: M 漫威系列电影合集50部 4K REMUX原盘 国英双语音轨 内封中英特效字幕 收藏版！
+ext: .mkv×48
+  子: 惩罚者两部合集 4K REMUX原盘 杜比视界 国英音轨 内封字幕/
+  [D] 惩罚者两部合集 4K REMUX原盘 杜比视界 国英音轨 内封字幕/ (文件0,子目录2)
+    子: 漫威 惩罚者1 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/
+    [D] 惩罚者两部合集 4K REMUX原盘 杜比视界 国英音轨 内封字幕/漫威 惩罚者1 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: The.Punisher.2004.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 漫威 惩罚者2 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/
+    [D] 惩罚者两部合集 4K REMUX原盘 杜比视界 国英音轨 内封字幕/漫威 惩罚者2 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: Punisher.War.Zone.2008.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+  子: 毒液两部合集 4K REMUX原盘 杜比视界 国英音轨 特效字幕/
+  [D] 毒液两部合集 4K REMUX原盘 杜比视界 国英音轨 特效字幕/ (文件0,子目录2)
+    子: 漫威 毒液1 致命守护者 4K REMUX原盘 杜比视界 国英双音 特效字幕/
+    [D] 毒液两部合集 4K REMUX原盘 杜比视界 国英音轨 特效字幕/漫威 毒液1 致命守护者 4K REMUX原盘 杜比视界 国英双音 特效字幕/ (文件1,子目录0) .mkv×1
+      f: Vneom.2018.PROPER.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 漫威 毒液2 4K REMUX原盘 杜比视界 特效字幕/
+  子: 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/
+  [D] 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/ (文件0,子目录4)
+    子: 复仇者联盟1 4K REMUX原盘 国英双音轨 内封字幕/
+    [D] 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/复仇者联盟1 4K REMUX原盘 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: The.Avengers.2012.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 复仇者联盟2 4K REMUX原盘 国英双音轨 内封字幕/
+    [D] 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/复仇者联盟2 4K REMUX原盘 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: Avengers.Age.of.Ultron.2015.PROPER.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 复仇者联盟3 4K REMUX原盘 国英双音轨 内封字幕/
+    [D] 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/复仇者联盟3 4K REMUX原盘 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: Avengers.Infinity.War.2018.PROPER.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 复仇者联盟4 4K REMUX原盘 国英双音轨 内封字幕/
+    [D] 复仇者联盟四部合集 4K REMUX原盘 国英双音轨 内封字幕/复仇者联盟4 4K REMUX原盘 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+      f: Avengers.Endgame.2019.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+  子: 钢铁侠 三部 4K原盘REMUX 国英双音 特效字幕/
+  [D] 钢铁侠 三部 4K原盘REMUX 国英双音 特效字幕/ (文件0,子目录3)
+    子: 钢铁侠1 4K原盘REMUX 国英双音 特效字幕/
+    [D] 钢铁侠 三部 4K原盘REMUX 国英双音 特效字幕/钢铁侠1 4K原盘REMUX 国英双音 特效字幕/ (文件1,子目录0) .mkv×1
+      f: Iron.Man.2008.PROPER.2160p.US.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 钢铁侠2 4K原盘REMUX 国英双音 特效字幕/
+    [D] 钢铁侠 三部 4K原盘REMUX 国英双音 特效字幕/钢铁侠2 4K原盘REMUX 国英双音 特效字幕/ (文件1,子目录0) .mkv×1
+      f: Iron.Man.2.2010.PROPER.2160p.US.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 钢铁侠3 4K原盘REMUX 国英双音 特效字幕/
+    [D] 钢铁侠 三部 4K原盘REMUX 国英双音 特效字幕/钢铁侠3 4K原盘REMUX 国英双音 特效字幕/ (文件1,子目录0) .mkv×1
+      f: Iron.Man.3.2013.PROPER.2160p.US.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+  子: 黑豹两部合集 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/
+  [D] 黑豹两部合集 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/ (文件0,子目录2)
+    子: 漫威 黑豹1 4K REMUX原盘 杜比视界 国英双音 内封字幕/
+    [D] 黑豹两部合集 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/漫威 黑豹1 4K REMUX原盘 杜比视界 国英双音 内封字幕/ (文件1,子目录0) .mkv×1
+      f: BIack.Penther.2018.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+    子: 漫威 黑豹2 4K REMUX原盘 国英双音 内封字幕/
+    [D] 黑豹两部合集 4K REMUX原盘 杜比视界 国英双音轨 内封字幕/漫威 黑豹2 4K REMUX原盘 国英双音 内封字幕/ (文件1,子目录0) .mkv×1
+      f: BIack.Penther.Wakadan.Forever.2022.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos.mkv
+  子: 黑寡妇 4K REMUX原盘 国英双音轨 内封字幕/
+  [D] 黑寡妇 4K REMUX原盘 国英双音轨 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Black.Widow.2021.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.7.1.TrueHD.7.1.Atmos.DTS-HD.MA.7.1.zh.mkv
+  子: 金刚狼 三部 4K原盘REMUX 国英双音 内封字幕/
+  [D] 金刚狼 三部 4K原盘REMUX 国英双音 内封字幕/ (文件0,子目录3)
+    子: 金刚狼1 蓝光原盘REMUX 国英双音 内封字幕/
+    [D] 金刚狼 三部 4K原盘REMUX 国英双音 内封字幕/金刚狼1 蓝光原盘REMUX 国英双音 内封字幕/ (文件1,子目录0) .mkv×1
+      f: X-Men.Origins.Wolverine.2009.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv
+    子: 金刚狼2 蓝光原盘REMUX 国英双音 内封字幕/
+    [D] 金刚狼 三部 4K原盘REMUX 国英双音 内封字幕/金刚狼2 蓝光原盘REMUX 国英双音 内封字幕/ (文件1,子目录0) .mkv×1
+      f: The.Wolverine.2013.EXTENDED.1080p.BluRay.REMUX.AVC.DTS-HD.MA.7.1.mkv
+    子: 金刚狼3 殊死一战 4K原盘REMUX 国英双音 内封字幕/
+    [D] 金刚狼 三部 4K原盘REMUX 国英双音 内封字幕/金刚狼3 殊死一战 4K原盘REMUX 国英双音 内封字幕/ (文件1,子目录0) .mkv×1
+…(摘要截断)
+
+=== #18 76120bffed8c4f2e885c5474dba9d093 ===
+title: 【手机+电脑】定制专版 WPS Office永久激活版分享，去广告去更新纯净版12.82.18205【1.8GB】
+platform=QUARK linkStatus=0 treeKind=game realFileCount=11 totalSize=1.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录6 文件11
+ROOT: 软件工具：wps
+ext: .rar×2 .apk×7 .exe×2
+  子: 【电脑软件】WPS 2019专业版/
+  [D] 【电脑软件】WPS 2019专业版/ (文件2,子目录0) .rar×2
+    f: WPS2019专业增强版_v11.8.2.12011.rar
+    f: WPS正版激活码.rar
+  子: 【软件】收集+电脑WPS定制版/
+  [D] 【软件】收集+电脑WPS定制版/ (文件4,子目录0) .apk×3 .exe×1
+    f: WPS Office-小米深度定制版-4.0.4(404).apk
+    f: WPS Office_v18.14.1_1524 邮箱注册登录 解锁高级vip版.apk
+    f: WPS_11.4.1.6_广东政务定制版.apk
+    f: WPS电信定制版_12.8.2.18205_Setup.exe
+  子: 【手机软件】wps 高级版/
+  [D] 【手机软件】wps 高级版/ (文件0,子目录2)
+    子: 电脑版/
+    [D] 【手机软件】wps 高级版/电脑版/ (文件1,子目录0) .exe×1
+      f: WPS邮政专用版.exe
+    子: 手机版/
+    [D] 【手机软件】wps 高级版/手机版/ (文件4,子目录0) .apk×4
+      f: WPS_Office-Premium 18.13.2_1517谷歌高级版_Alien.apk
+      f: WPS_Office-Premium 18.13.2_1517谷歌高级版_Balatan.apk
+      f: WPS_Office-Premium+18.7_1492谷歌高级版.apk
+      f: WPSOffice-18.13-.apk
+
+=== #19 780e03bafae84a41983f7a9b488b7d57 ===
+title: 大明：我只想苟住，你却逼我出手（有声小说）播：壶酒 629集完【MP3】 [3G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=100 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件100
+ROOT: 有声小说：《大明：我只想苟住，你却逼我出手》播：壶酒 629集完
+ext: .m4a×100
+  子: 001-500/
+  [D] 001-500/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  子: 501-629/
+  [D] 501-629/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+
+=== #20 7839626ed85247b7a482b328a3473be2 ===
+title: 野大镖客2：救赎 v1491免安装版11.12更新 附XG器 通关存档 免R补丁 解压即玩【115G】
+platform=QUARK linkStatus=0 treeKind=game realFileCount=7 totalSize=115.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件7
+ROOT: 荒野大镖客2 v1491.50 终极中文版 附XG器+通关存档
+ext: .rar×2 .jpg×1 .z01×1 .z02×1 .z03×1 .zip×1
+  子: 解压好后点launcher等动画播然后按esc再点rdr2打开游戏/
+  子: 免R补丁（如果原游戏打不开再使用）/
+  [D] 免R补丁（如果原游戏打不开再使用）/ (文件1,子目录0) .rar×1
+    f: Crack [Razor1911].rar
+  子: 全部下载后单选zip文件解压（推荐用winrar软件库有）/
+  f: 补丁Crack [Razor1911].rar
+  f: 更多好资源.jpg
+  f: Red Dead Redemption #.z# ×3
+  f: Red Dead Redemption 2.zip
+
+=== #21 7885c4a469cf4f969b6361df9eceff8e ===
+title: 异形 6部合集+异形夺命舰国电影 4K
+platform=QUARK linkStatus=0 treeKind=video realFileCount=7 totalSize=153.7GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件7
+ROOT: Y 异形 7部合集 美国电影 4K HDR 国英双语音轨 中英特效字幕
+ext: .mkv×7
+  f: [普罗米修斯]Prometheus.2012.BluRay.2160p.HDR.H265.DTS-HD.MA.7.1.2Audio.BOBO.mkv
+  f: [异形2]Aliens.1986.Special.Edition.BluRay.1080p.H265.DTS-HD.MA.2Audio.BOBO.mkv
+  f: [异形3]Alien.3.1992.Special.Edition.BluRay.1080p.H265.DTS-HD.MA.2Audio.BOBO.mkv
+  f: [异形4]Alien.Resurrection.1997.BluRay.1080p.H265.DTS-HD.MA.2Audio.BOBO.mkv
+  f: [异形]Alien.1979.Director&#39;s.Cut.BluRay.2160p.HDR.H265.DTS-HD.MA.2Audio.BOBO.mkv
+  f: [异形：契约]Alien.Covenant.2017.BluRay.2160p.HDR.H265.Atmos.TrueHD.7.1.2Audio.BOBO.mkv
+  f: Y 异形：夺命舰（2024）美国电影 4K REMUX原盘 杜比视界 简英双语字幕.mkv
+
+=== #22 78b05d2204054686a107c8fbb5bd44bb ===
+title: 港电影
+platform=QUARK linkStatus=0 treeKind=video realFileCount=2 totalSize=25.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: J 九龙城寨之围城  香港电影
+ext: .mkv×1 .wps×1
+  f: 2024.60FPS.2160p.WEB-DL.H265.10bit.DTS.5.1.2Audio.mkv
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+
+=== #23 79020ca9fc554ec1adcbb3241f94c29c ===
+title: Microsoft Office 办公软件破解版安装包大全
+platform=QUARK linkStatus=0 treeKind=game realFileCount=3 totalSize=0.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: 软件工具：Microsoft Office
+ext: .exe×1 .zip×2
+  f: Office_Mocreak 便捷版_2.3.0.exe
+  f: Office_Mocreak 通用版_2.3.0.zip
+  f: Office_Mocreak_控制台版_1.3.0.223.zip
+
+=== #24 79ac4d1f8d9a49a3a7dfdebd0e396da3 ===
+title: 雅思真题1-19
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=426 totalSize=3.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录41 文件426
+ROOT: 课件：剑桥雅思真题1-19【真题＋新方法解析＋音频】
+ext: .pdf×35 .mp3×389 .jpg×2
+  子: 剑桥雅思真题1-19/
+  [D] 剑桥雅思真题1-19/ (文件19,子目录0) .pdf×19
+    f: 剑19（A类）.pdf
+    f: 【#】剑桥雅思真题#.pdf ×17
+    f: 【9】剑桥雅思真题9(1).pdf
+  子: 剑桥雅思真题音频1-19/
+  [D] 剑桥雅思真题音频1-19/ (文件0,子目录19)
+    子: 剑1/
+    [D] 剑桥雅思真题音频1-19/剑1/ (文件29,子目录0) .mp3×29
+      f: Unit# Section#(#.mp# ×25
+      f: Unit# Section#.mp# ×4
+    子: 剑2/
+    [D] 剑桥雅思真题音频1-19/剑2/ (文件38,子目录0) .mp3×38
+      f: #真题听力 第#期Test#(#-#).mp# ×5
+      f: #真题听力 第#期Test#(#-#.mp# ×33
+    子: 剑3/
+    [D] 剑桥雅思真题音频1-19/剑3/ (文件50,子目录0) .mp3×50
+      f: #真题听力 第#期Test#(#-#.mp# ×50
+    子: 剑4/
+    [D] 剑桥雅思真题音频1-19/剑4/ (文件16,子目录0) .mp3×16
+      f: C#T#S#.mp# ×16
+    子: 剑5/
+    [D] 剑桥雅思真题音频1-19/剑5/ (文件16,子目录0) .mp3×16
+      f: C#T#S#.mp# ×16
+    子: 剑6/
+    [D] 剑桥雅思真题音频1-19/剑6/ (文件16,子目录0) .mp3×16
+      f: Test#-s#.mp# ×16
+    子: 剑7/
+    [D] 剑桥雅思真题音频1-19/剑7/ (文件16,子目录0) .mp3×16
+      f: Test#.Section#.mp# ×16
+    子: 剑8/
+    [D] 剑桥雅思真题音频1-19/剑8/ (文件16,子目录1) .mp3×16
+      子: 剑9/
+      [D] 剑桥雅思真题音频1-19/剑8/剑9/ (文件0,子目录4)
+        子: Test1/
+        [D] 剑桥雅思真题音频1-19/剑8/剑9/Test1/ (文件4,子目录0) .mp3×4
+          f: Test#.Section#.mp# ×4
+        子: Test2/
+        [D] 剑桥雅思真题音频1-19/剑8/剑9/Test2/ (文件4,子目录0) .mp3×4
+          f: Test#.Section#.mp# ×4
+        子: Test3/
+        [D] 剑桥雅思真题音频1-19/剑8/剑9/Test3/ (文件4,子目录0) .mp3×4
+          f: Test#.Section#.mp# ×4
+        子: Test4/
+        [D] 剑桥雅思真题音频1-19/剑8/剑9/Test4/ (文件4,子目录0) .mp3×4
+          f: Test#.Section#.mp# ×3
+          f: Test4.Secton3.mp3
+      f: Test # Section #.mp# ×8
+      f: Test # Section#.mp# ×6
+      f: Test # Section# .mp# ×2
+    子: 剑9/
+    [D] 剑桥雅思真题音频1-19/剑9/ (文件0,子目录4)
+      子: Test1/
+      [D] 剑桥雅思真题音频1-19/剑9/Test1/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test2/
+      [D] 剑桥雅思真题音频1-19/剑9/Test2/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test3/
+      [D] 剑桥雅思真题音频1-19/剑9/Test3/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test4/
+      [D] 剑桥雅思真题音频1-19/剑9/Test4/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×3
+        f: Test4.Secton3.mp3
+    子: 剑10/
+    [D] 剑桥雅思真题音频1-19/剑10/ (文件0,子目录4)
+      子: Test1/
+      [D] 剑桥雅思真题音频1-19/剑10/Test1/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test2/
+      [D] 剑桥雅思真题音频1-19/剑10/Test2/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test3/
+      [D] 剑桥雅思真题音频1-19/剑10/Test3/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+      子: Test4/
+      [D] 剑桥雅思真题音频1-19/剑10/Test4/ (文件4,子目录0) .mp3×4
+        f: Test#.Section#.mp# ×4
+    子: 剑11/
+    [D] 剑桥雅思真题音频1-19/剑11/ (文件16,子目录0) .mp3×16
+      f: IELTS#_Test#_Section#.mp# ×16
+    子: 剑12/
+    [D] 剑桥雅思真题音频1-19/剑12/ (文件16,子目录0) .mp3×16
+      f: IELTS # Test #_S#.mp# ×16
+    子: 剑13/
+    [D] 剑桥雅思真题音频1-19/剑13/ (文件16,子目录0) .mp3×16
+      f: Test#.Section#.mp# ×16
+    子: 剑14/
+    [D] 剑桥雅思真题音频1-19/剑14/ (文件16,子目录0) .mp3×16
+      f: T#S#.mp# ×16
+    …另有 5 项未列出
+  子: 新东方A类解析4-18/
+  [D] 新东方A类解析4-18/ (文件15,子目录0) .pdf×15
+    f: 剑桥雅思考试全真试题集#精讲.pdf ×12
+    f: 剑桥雅思考试全真试题集#精讲..pdf ×2
+    f: 剑桥雅思真题精讲18（学术类） 周成刚主编，新东方国际教育培训事业部编著2023.pdf
+
+=== #25 79e021310b5442e9922da6bddaf7d9a8 ===
+title: 者：洛小阳 主播：w贺大叔 418集完结
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=0.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 有声小说：《三尸语》作者：洛小阳 主播：贺大叔 418集完结
+ext: .mp3×50
+  f: #.mp# ×50

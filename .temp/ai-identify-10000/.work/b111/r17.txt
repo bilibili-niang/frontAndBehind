@@ -1,0 +1,9 @@
+ID: 8aec0c513be645deb38fceeb21adb509
+TITLE: 1-3季合集 美剧
+KIND: video FILES:85 TRUNC:False TMDB:null
+[DIR] (root)  (85 files)
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第一季/[ragbear][Hannibal.S01E04]/[ragbear][Hannibal.S01E04].P1.mp4
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第一季/[ragbear][Hannibal.S01E04]/[ragbear][Hannibal.S01E04].P2.mp4
+  | ...81 more...
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第三季/[ragbear][Hannibal.S03E13].mp4
+  | H 汉尼拔 1-3季合集 美剧 /Hannibal/第三季/[ragbear][Hannibal.S03E13].rmvb

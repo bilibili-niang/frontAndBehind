@@ -1,0 +1,9 @@
+ID: 88d9ca483a01489f87a23a274860c1be
+TITLE: 1-3季全 日漫
+KIND: video FILES:36 TRUNC:False TMDB:null
+[DIR] (root)  (36 files)
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S1(2019) 1080P/BEASTARS.S01E01.The.Moon.and.the.Beast.1080p.NF.WEB-DL.DDP2.0.H.264-AGLET.mkv
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S1(2019) 1080P/BEASTARS.S01E02.The.Academys.Top.Dogs.1080p.NF.WEB-DL.DDP2.0.H.264-AGLET.mkv
+  | ...32 more...
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S3最终季(2024) /BEASTARS.S03E11.2024.1080p.NF.WEB-DL.x264.DDP5.1.mkv
+  | D 动物狂想曲  1-3季全  日漫  1080P/动物狂想曲 S3最终季(2024) /BEASTARS.S03E12.2024.1080p.NF.WEB-DL.x264.DDP5.1.mkv

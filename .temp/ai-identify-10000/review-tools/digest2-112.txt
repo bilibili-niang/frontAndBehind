@@ -1,0 +1,602 @@
+==== 9113b556c7084baa96f1c35e715e41a5
+title: （2023）日漫
+kind? video | files:42 | trunc:false | GB:17.0
+[D] Z 葬送的芙莉莲（2023）日漫/
+  [D] 漫画/
+    x20: [Kox][葬送的芙莉蓮]話001-004.mobi .. [Kox][葬送的芙莉蓮]話105-110.mobi  <[Kox][葬送的芙莉蓮]話#-#.mobi>
+  x22: 01.mp4 .. 26.mp4  <#.mp#>
+==== 9133043cccf946dfb77c329b8a072bf0
+title: 未删减版 【妮可·基德曼】
+kind? video | files:1 | trunc:false | GB:30.3
+[D] S 时时刻刻  未删减版 蓝光原盘REMUX/
+  The.Hours.2002.BluRay.REMUX.1080p.AVC.DTS-HD.MA5.1.mkv
+==== 933b291b1bf043a6921f85870f048928
+title: 老头子 Old Man1-2合集 美剧
+kind? video | files:16 | trunc:false | GB:27.9
+[D] L 老头子 Old Man  美剧 (2022)/
+  [D] S01/
+    The.Old.Man.S01E01.I.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E02.II.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E03.III.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E04.IV.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E05.V.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E06.VI.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+    The.Old.Man.S01E07.VII.1080p.DSNP.WEB-DL.DDP.5.1.H.264-HHWEB.mkv
+  [D] S02/
+    The.Old.Man.S02E01.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E02.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E03.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E04.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E05.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E06.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E07.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-ADWeb.mkv
+    The.Old.Man.S02E08.2024.1080p.DSNP.WEB-DL.H264.DDP5.1-yiiha.mkv
+  高清电视剧、电影、动漫分享1.26wps.wps
+==== 948a7b00b2454d42b8340ccfed910931
+title: 【朱智勋 / 朴宝英 】韩剧
+kind? video | files:17 | trunc:false | GB:47.4
+[D] Z   照明商店 共8集  韩剧 （2024）/
+  [D] 内封字幕 4K HDR/
+    Light Shop.S01E01.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E02.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E03.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E04.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E05.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E06.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E07.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+    Light Shop.S01E08.2024.2160p.WEB-DL.H265.HDR10.DDP5.1.Atmos.mkv
+  [D] 内嵌字幕 - tv综合吧/
+    【tvzongheba】E01.mkv
+    【tvzongheba】E02.mkv
+    【tvzongheba】E03.mkv
+    【tvzongheba】E04.mkv
+    【tvzongheba】E05.mkv
+    【tvzongheba】E06.mkv
+    【tvzongheba】E07.mkv
+    【tvzongheba】E08 END.mkv
+  高清电视剧、电影、动漫分享2.6wps.wps
+==== 94ba555f3bf449239f8cd893c9723964
+title: 第二季 国漫（2025）
+kind? video | files:16 | trunc:false | GB:41.5
+[D] H 火凤辽源 第二季 国漫（2025）/
+  [D] Season 2/
+    x16: S02E01.2025.2160p.WEB-DL.H264.AAC.mp4 .. S02E16.2025.2160p.WEB-DL.H264.AAC.mp4  <S#E#.#.#p.WEB-DL.H#.AAC.mp#>
+==== 95a2d7c6208146158e81b210d1d4f4a7
+title: 漫（1-9季国语+英配+电影+番外）
+kind? video | files:750 | trunc:true | GB:172.7
+[D] X 小马宝莉系列合集 美国动漫（1-9季国语+1-9季英配+大电影+番外篇）1080p 2010-2019 /
+  [D] 小马宝莉 国语/
+    [D] 小马宝莉 第1季/
+      x26: 101 第1集 友谊的魔力（上）.mp4 .. 126 第26集 欢乐庆典.mp4  <# 第#集 友谊的魔力（上）.mp#>
+    [D] 小马宝莉 第2季/
+      x26: 201 第27集 无序之灾（上）.mp4 .. 226 第52集 皇家婚礼（下）.mp4  <# 第#集 无序之灾（上）.mp#>
+    [D] 小马宝莉 第3季/
+      x13: 301 第53集 水晶帝国（上）.mp4 .. 313 第65集 紫悦公主.mp4  <# 第#集 水晶帝国（上）.mp#>
+    [D] 小马宝莉 第4季/
+      x26: 401 第66集 公主紫悦（上）.mp4 .. 426 第91集 紫悦之国（下）.mp4  <# 第#集 公主紫悦（上）.mp#>
+    [D] 小马宝莉 第5季/
+      x26: 501 第92集 可爱标志地图（上）.mp4 .. 526 第117集 时光回溯（下）.mp4  <# 第#集 可爱标志地图（上）.mp#>
+    [D] 小马宝莉 第6季/
+      x26: 601 第118集 水晶洗礼（上）.mp4 .. 626 第143集 阴影再临（下）.mp4  <# 第#集 水晶洗礼（上）.mp#>
+    [D] 小马宝莉 第7季/
+      x26: 701 第144集 良师忠告.mp4 .. 726 第169集 光影对决（下）.mp4  <# 第#集 良师忠告.mp#>
+    [D] 小马宝莉 第8季/
+      x26: 801 第170集 立校多磨（上）.mp4 .. 826 第195集 废校天劫（下）.mp4  <# 第#集 立校多磨（上）.mp#>
+    [D] 小马宝莉 第9季/
+      x26: 901 第196集 末日的开始（上）..mp4 .. 926 第221集 最后一桩任务.mp4  <# 第#集 末日的开始（上）..mp#>
+    [D] 小马宝莉 大电影/
+      彩虹小马大电影.My Little Pony The Movie.2018.BD1080p.国语中字.mkv
+    [D] 小马宝莉 番外/
+      [D] 永恒的礼物【腾讯水印】/
+        永恒的礼物.mp4
+        永恒的礼物2.mp4
+        永恒的礼物3.mp4
+        永恒的礼物4.mp4
+        永恒的礼物5.mp4
+        永恒的礼物6.mp4
+        永恒的礼物7.mp4
+      彩虹节之旅.mp4
+  [D] 小马宝莉 英配/
+    [D] 小马宝莉 第1季【EquestriaCN】/
+      x26: 101 友谊是魔法（上）.mp4 .. 126 最佳良宵.mp4  <# 友谊是魔法（上）.mp#>
+    [D] 小马宝莉 第2季【EquestriaCN】/
+      x25: 201 谐律再临（上）.mp4 .. 226 皇城婚礼（下）.mp4  <# 谐律再临（上）.mp#>
+    [D] 小马宝莉 第3季【EquestriaCN】/
+      x13: 301 水晶帝国（上）.mp4 .. 313 命运魔咒.mp4  <# 水晶帝国（上）.mp#>
+    [D] 小马宝莉 第4季【EquestriaCN】/
+      x26: 401 闪闪公主（上）.mp4 .. 426 闪闪王国（下）.mp4  <# 闪闪公主（上）.mp#>
+    [D] 小马宝莉 第5季【潮汐字幕组】/
+      x26: 501 地图之谜（上）.mp4 .. 526 时空浩劫（下）.mp4  <# 地图之谜（上）.mp#>
+    [D] 小马宝莉 第6季【潮汐字幕组】/
+      x26: 601 水晶洗礼（上）.mp4 .. 626 阴影再临（下）.mp4  <# 水晶洗礼（上）.mp#>
+    [D] 小马宝莉 第7季【潮汐字幕组】/
+      x26: 701 良师忠告.mp4 .. 726 光影对决（下）.mp4  <# 良师忠告.mp#>
+    [D] 小马宝莉 第8季【潮汐字幕组】/
+      x26: 801 立校多磨（上）.mp4 .. 826 废校天劫（下）.mp4  <# 立校多磨（上）.mp#>
+    [D] 小马宝莉 第9季【潮汐字幕组】/
+      x26: 901 终末之始（上）.mp4 .. 926 最后难关.mp4  <# 终末之始（上）.mp#>
+    [D] 小马宝莉 大电影/
+      [D] 字幕/
+        My Little Pony - The Movie (2017) 1080p Subtitle.srt
+        My.Little.Pony.The.Movie.2017.1080p.WEBRip.DD5.1.x264.mkv
+      彩虹小马大电影.720p.国英双语.BD中英双字.mkv
+      小马大电影【Pinkiesparkle】.mp4
+    [D] 小马宝莉 短篇/
+      [D] 彩虹摇滚短篇/
+        x11: 01 音乐人生【WolfDarkmoon】.mp4 .. 11 生活是场T台秀【TommyCrash】.mp4  <# 音乐人生【WolfDarkmoon】.mp#>
+      [D] 动画短片第1季【潮汐字幕组】/
+        x27: 01 石分精彩.mp4 .. 27 灵感彼岸 MV.mp4  <# 石分精彩.mp#>
+      [D] 动画短片第2季【潮汐字幕组】/
+        x24: 01 萌犬开箱.mp4 .. NG镜头.mp4  <# 萌犬开箱.mp#>
+      [D] 可选结局第1季【潮汐字幕组】/
+        x40: 01 百变潮流 主线.mp4 .. 10-3 巧取投影 云宝黛西线.mp4  <# 百变潮流 主线.mp#>
+      [D] 可选结局第2季【潮汐字幕组】/
+        x36: 1 提神醒脑 主线.mp4 .. 9-3 摇身一变 苹果杰克线.mp4  <# 提神醒脑 主线.mp#>
+      [D] 迷你系列/
+        x11: 1-1 睡衣派对 萍琪派篇【潮汐字幕组】.mp4 .. 6 Fun at the Theme Park!.mp4  <#-# 睡衣派对 萍琪派篇【潮汐字幕组】.mp#>
+      [D] 夏日短篇集【潮汐字幕组】/
+        x11: 01 面目全非 02 拍照趣事 03 舞破苍穹 04 加油鼓劲 05 科学怪暮.mp4 .. 小人4NG镜头.mp4  <# 面目全非 # 拍照趣事 # 舞破苍穹 # 加油鼓劲 # 科学怪暮.mp#>
+      [D] 友谊大赛短篇【MLPFiM】/
+        1 魔法中的科学.mp4
+        2 间谍萍琪.mp4
+        3 情场如战场.mp4
+        4 终局定格.mp4
+        5 横幅日.mp4
+        6 严校长.mp4
+        番外花絮.mp4
+    [D] 小马宝莉 OVA/
+      [D] 字幕/
+        EQG1.srt
+        EQG1【EquestriaCN】.ass
+        EQG2.srt
+        EQG2【旋轉木馬精品店】.srt
+        EQG4【潮汐字幕组】.ass
+      1 小马国女孩【EquestriaCN】.mkv
+      2 彩虹摇滚【旋轉木馬精品店】【繁体中文】.mp4
+      2 彩虹摇滚【旋轉木馬精品店】【简体中文】.mp4
+      3 友谊大赛【习成PBU】.mp4
+      4 森灵传奇【Pinkiesparkle】.mp4
+      4 森灵传奇【习成PBU】.mp4
+      4 无尽之森传奇【潮汐字幕组】.mp4
+    [D] 小马宝莉 日常/
+      [D] 第1季/
+        x46: 01 海选准则.mp4 .. 26-2 谢幕歌声.mp4  <# 海选准则.mp#>
+      [D] 第2季/
+        x14: 01-1 谐星来袭 01-2 悬天晶流.mp4 .. 14-1 最后愿望 14-2 不羁的心.mp4  <#-# 谐星来袭 #-# 悬天晶流.mp#>
+    [D] 小马宝莉 特辑与番外/
+      [D] 定格动画系列【潮汐字幕组】/
+        x22: 01 药水派对.mp4 .. 22 好戏将至.mp4  <# 药水派对.mp#>
+      [D] 大公主的魔法教室【潮汐字幕组】/
+        1 魔法基础.mp4
+        2 神奇生物.mp4
+        3 咒语概述.mp4
+        4 魔法物品.mp4
+        5 魔法利弊.mp4
+      [D] 回忆系列【潮汐字幕组】/
+        1 盛装回忆.mp4
+        2 甜蜜回忆.mp4
+        3 温柔回忆.mp4
+        4 酷炫回忆.mp4
+        5 丰收回忆.mp4
+        6 无尽回忆.mp4
+      [D] 瑞瑞的时装幕后【潮汐字幕组】/
+        1 时尚守则.mp4
+        2 美观与功能.mp4
+        3 批评意见.mp4
+      [D] 新短片系列【潮汐字幕组】/
+        1 扇意吹捧.mp4
+        2 天角流感.mp4
+        3 蝉联秘诀.mp4
+        4 催眠之星.mp4
+        5 过度营销.mp4
+      [D] 雪儿宝宝的亲亲粘画册【潮汐字幕组】/
+        x10: 01 皇家婚礼.mp4 .. 10 友谊的魔法.mp4  <# 皇家婚礼.mp#>
+      [D] 小马35周年纪念短片合集【红茶BlackT】/
+        1 1986年版主题曲.mp4
+        2 暮暮的魔方挑战.mp4
+        3 萍式健美操.mp4
+        4 从提雷克手中拯救小马国.mp4
+        5 四海皆存挚友MV.mp4
+        6 小马的月球漫步.mp4
+      [D] 最棒的礼物系列【潮汐字幕组】/
+        [D] 短片/
+...(超出渲染上限，截断)
+...(超出渲染上限，截断)
+==== 96859201bc4046bda7909c27b72ebac5
+title: 2160p.DV.HDR 美剧
+kind? video | files:42 | trunc:false | GB:85.1
+[D] K 空战群英   2160p.DV.HDR (2024)  美剧/
+  [D] Masters.of.the.Air.S01.2160p.ATVP.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX/
+    [D] 上传慢，08集还需等20分钟左右/
+    x36: Masters.of.the.Air.S01E01.Part.One.2160p.ATVP.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX-thumb.jpg .. Masters.of.the.Air.S01E09.Part.Nine.2160p.ATVP.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX.nfo  <Masters.of.the.Air.S#E#.Part.One.#p.ATVP.WEB-DL.DDP#.#.Atmos.DV.HDR.H.#-FLUX-thumb.jpg>
+  fanart.jpg
+  高清电视剧、电影、动漫分享1.26wps.wps
+  logo.png
+  poster.jpg
+  season01-poster.jpg
+  tvshow.nfo
+==== 96a49cc92ecf4ab19df0221cfb8ac032
+title: 1-4季合集 美剧
+kind? video | files:87 | trunc:false | GB:19.6
+[D] S 蛇蝎女佣 1-4季合集 美剧/
+  [D] 第一季/
+    x26: [ragbear][Devious.Maids.S01E01].mp4 .. [ragbear][Devious.Maids.S01E13].rmvb  <[ragbear][Devious.Maids.S#E#].mp#>
+  [D] 第二季/
+    x26: [ragbear][Devious.Maids.S02E01].mp4 .. [ragbear][Devious.Maids.S02E13].rmvb  <[ragbear][Devious.Maids.S#E#].mp#>
+  [D] 第三季/
+    x25: [ragbear][Devious.Maids.S03E01].mp4 .. [ragbear][Devious.Maids.S03E13].rmvb  <[ragbear][Devious.Maids.S#E#].mp#>
+  [D] 第四季/
+    x10: [ragbear][Devious.Maids.S04E01].mp4 .. [ragbear][Devious.Maids.S04E10].mp4  <[ragbear][Devious.Maids.S#E#].mp#>
+==== 97d94fe3f30544eb9c3a9424869e6008
+title: 新海诚8部动漫合集 动漫
+kind? video | files:23 | trunc:false | GB:68.1
+[D] 新海诚 合集  动漫/
+  [D] [天气之子].Weathering.with.You.2019.2160p.WEB-DL.HEVC.10bit.DV.DDP5.1.4Audios-QHstudIo/
+    [天气之子].Weathering.with.You.2019.2160p.WEB-DL.HEVC.10bit.DV.DDP5.1.4Audios-QHstudIo.mp4
+    poster.jpg
+  [D] 铃芽之旅.Suzume.no.Tojimari.2022.UHD.BluRay.2160p.x265.10bit.HDR.2Audio.mUHD-FRDS/
+    poster.jpg
+    Suzume.no.Tojimari.2022.UHD.BluRay.2160p.x265.10bit.HDR.2Audio.mUHD-FRDS.mkv
+  [D] 秒速5厘米.5.Centimeters.per.Second.2007.1080p/
+    5.Centimeters.per.Second.2007.1080p.BluRay.x265.10bit.DTS.4Audio-ADE.mkv
+    poster.jpg
+  [D] 你的名字.Your.Name.2016.BluRay.2160p.x265.10bit.HDR.4Audio.mUHD-FRDS/
+    cover.jpg
+    Your.Name.2016.BluRay.2160p.x265.10bit.HDR.4Audio.mUHD-FRDS.mkv
+    Your.Name.2016.BluRay.2160p.x265.10bit.HDR.4Audio.mUHD-FRDS.nfo
+  [D] 她和她的猫She.and.Her.Cat.Everything.Flows.2016.1080p.BluRay.x264-WiKi/
+    [D] Sample/
+      She.and.Her.Cat.Everything.Flows.2016.1080p.BluRay.x264-WiKi.sample.mkv
+    poster.jpg
+    She.and.Her.Cat.Everything.Flows.2016.1080p.BluRay.x264-WiKi.md5
+    She.and.Her.Cat.Everything.Flows.2016.1080p.BluRay.x264-WiKi.mkv
+    She.and.Her.Cat.Everything.Flows.2016.1080p.BluRay.x264-WiKi.nfo
+  [D] 云的彼端The.Place.Promised.in.Our.Early.Days.2004.1080p.BluRay.x265/
+    The.Place.Promised.in.Our.Early.Days.2004.1080p.BluRay.x265.10bit.FLAC.5.1.2Audio-ADE.mkv
+  [D] 言叶之庭 .意版高码视频.日简体特效字幕/
+    The.Garden.of.Words.2013.BluRay.REMUX.1080p.AVC.DTS-HD.MA5.1-NYHD-poster.jpg
+    The.Garden.of.Words.2013.BluRay.REMUX.1080p.AVC.DTS-HD.MA5.1-NYHD.mkv
+  [D] 追逐繁星的孩子Children.who.Chase.Lost.Voices.from.Deep.Below.2011.RERiP.1080p./
+    [D] Sample/
+      Children.who.Chase.Lost.Voices.from.Deep.Below.2011.RERiP.1080p.BluRay.x264.DTS-WiKi.Sample.mkv
+    Children.who.Chase.Lost.Voices.from.Deep.Below.2011.RERiP.1080p.BluRay.x264.DTS-WiKi.md5
+    Children.who.Chase.Lost.Voices.from.Deep.Below.2011.RERiP.1080p.BluRay.x264.DTS-WiKi.mkv
+    Children.who.Chase.Lost.Voices.from.Deep.Below.2011.RERiP.1080p.BluRay.x264.DTS-WiKi.nfo
+    poster.jpg
+  高清电视剧、电影、动漫分享1.26wps.wps
+==== 98abf86efead40f193762a27601de608
+title: 国漫（2022） 4K
+kind? video | files:100 | trunc:false | GB:88.8
+[D] S 神印王座 147集 国漫（2022） 4K 臻彩视听 杜比音效/
+  [D] Season 1/
+    [D] 神.印.王.座（2022）/
+      [D] Season 1/
+        S01E148.2160p.WEB-DL.H265.DDP2.0.mkv
+    x49: S01E077.2160p.WEB-DL.H265.DDP2.0-BestWEB.mkv .. S01E126.2160p.WEB-DL.H265.DDP2.0-BestWEB.mkv  <S#E#.#p.WEB-DL.H#.DDP#.#-BestWEB.mkv>
+  [D] Season 1（1-76集）/
+    x50: S01E001.2160p.WEB-DL.H265.AAC-BestWEB.mp4 .. S01E051.2160p.WEB-DL.H265.AAC-BestWEB.mp4  <S#E#.#p.WEB-DL.H#.AAC-BestWEB.mp#>
+==== 994938e8890a4669a686518aa7dd845b
+title: 英剧
+kind? video | files:71 | trunc:false | GB:105.5
+[D] C 豺狼的日子   英剧  2024（4K+1080P）中字/
+  [D] 豺狼的日子（剧版）2024（4K+1080P）中字🍬/
+    [D] 4K（全10集）无水印/
+      x10: 01.mp4 .. 10.mp4  <#.mp#>
+    [D] 1080P（全10集）无水印/
+      x10: 01.mp4 .. 10.mp4  <#.mp#>
+    [D] 彩蛋：海报/
+      x13: 豺狼的日子（剧版）.jpg .. 海报1.png  <豺狼的日子（剧版）.jpg>
+  [D] 豺狼的日子（影版）1973（中字）豆瓣8.7分/
+    [D] 4K（全10集）无水印(1)/
+      x10: 01.mp4 .. 10.mp4  <#.mp#>
+    [D] 1080P（全10集）无水印(1)/
+      x10: 01.mp4 .. 10.mp4  <#.mp#>
+    [D] [豺狼的日子].The.Day.of.the.Jackal.1973.1080i.HDTV.H264.DD2.0-PTerTV/
+      [豺狼的日子].The.Day.of.the.Jackal.1973.1080i.HDTV.H264.DD2.0-PTerTV.ts
+    [D] 彩蛋：海报/
+      x13: 豺狼的日子（剧版）.jpg .. 海报1.png  <豺狼的日子（剧版）.jpg>
+    [D] 狙击职业杀手.1973（国英双语中字）/
+      j击z业s手.1997.BD1080p.国英双语中字.mp4
+    The.Day.of.the.Jackal.1973.BD1080p（中英）.mp4
+    The.Day.of.the.Jackal.1973.Bluray.1080p.DTS-HD-2.0.x264.mkv
+    The.Day.of.the.Jackal.1973.Bluray.1080p.DTS-HD-2.0.x264.srt
+==== 9a8107634a9d435c89e9c98d29a481e1
+title: 指环王-力量之戒1-2合集 美剧
+kind? unknown | files:17 | trunc:false | GB:129.8
+[D] Z 指环王-力量之戒 合集  美剧/
+  [D] 指环王：力量之戒 第一季[全8集][简繁英字幕].4K/
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E01.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E02.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E03.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E04.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E05.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E06.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E07.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S01E08.2022.Amazon.WEB-DL.4k.HEVC.HDR.DDP-Xiaomi.mkv
+  [D] 指环王：力量之戒 第二季[全8集][简繁英字幕].4K/
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E01.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E02.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E03.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E04.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E05.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E06.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E07.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+    The.Lord.of.the.Rings.The.Rings.of.Power.S02E08.Repack.2024.2160p.AMZN.WEB-DL.H265.HDR.DDP5.1-ZeroTV.mkv
+  高清电视剧、电影、动漫分享1.26wps.wps
+==== 9aebdb1fbf434864b03450cc170858d4
+title: 【车珠英/李贤旭】韩剧 (2025)
+kind? video | files:32 | trunc:false | GB:47.7
+[D] Y 元敬  원경The Queen Who Crowns 韩剧 (2025)  /
+  [D] 前传/
+    E01.mkv
+    E02.mkv
+  x30: E02.mkv .. 元敬.The.Queen.Who.Crowns.S01E10.2025.1080p.TVING.WEB-DL.H264.AAC.mkv  <E#.mkv>
+==== 9b48375e6c124869a783e29b7d5b9c4a
+title: 老爸老妈的浪漫史1-S9全集 美剧
+kind? video | files:328 | trunc:false | GB:146.6
+[D] L 老爸老妈的浪漫史 S1-S9全集 美剧 1080P 中英硬字幕（2005）/
+  [D] S01/
+    x22: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S01E01.1080p.H265-NEW字幕组.mp4 .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S01E22.1080p.H265-NEW字幕组.mp4  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.#p.H#-NEW字幕组.mp#>
+  [D] S02/
+    x22: 老爸老妈浪漫史.How.I.Met.Your.Mother.S02E01.中文字幕.WEBrip.720P-人人影视.mp4 .. 老爸老妈浪漫史.How.I.Met.Your.Mother.S02E22.中文字幕.WEBrip.720P-人人影视.mp4  <老爸老妈浪漫史.How.I.Met.Your.Mother.S#E#.中文字幕.WEBrip.#P-人人影视.mp#>
+  [D] S03/
+    x20: 老爸老妈浪漫史.How.I.Met.Your.Mother.S03E01.中文字幕.WEBrip.720P-人人影视.mp4 .. 老爸老妈浪漫史.How.I.Met.Your.Mother.S03E20.中文字幕.WEBrip.720P-人人影视.mp4  <老爸老妈浪漫史.How.I.Met.Your.Mother.S#E#.中文字幕.WEBrip.#P-人人影视.mp#>
+  [D] S04/
+    x24: 老爸老妈浪漫史.How.I.Met.Your.Mother.S04E01.Chi_Eng.HDTVrip.624X352-YYeTs人人影视.rmvb .. 老爸老妈浪漫史.How.I.Met.Your.Mother.S04E24.Chi_Eng.HDTVrip.624X352-YYeTs人人影视.rmvb  <老爸老妈浪漫史.How.I.Met.Your.Mother.S#E#.Chi_Eng.HDTVrip.#X#-YYeTs人人影视.rmvb>
+  [D] S05/
+    x24: 老爸老妈的浪漫史.H265.1080P.SE05.01.mkv .. 老爸老妈的浪漫史.H265.1080P.SE05.24.mkv  <老爸老妈的浪漫史.H#.#P.SE#.#.mkv>
+  [D] S05-S09 人人字幕组/
+    [D] S05/
+      x24: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S05E01.Chi_Eng.WEBRip.AC3.1024X576.x264-YYeTs人人影视.mkv .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S05E24.Chi_Eng.WEBRip.AC3.1024X576.x264-YYeTs人人影视.mkv  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.Chi_Eng.WEBRip.AC#.#X#.x#-YYeTs人人影视.mkv>
+    [D] S06/
+      x24: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S06E01.Chi_Eng.HR-HDTV.AC3.1024X576.x264-YYeTs人人影视.mkv .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S06E24.Chi_Eng.HR-HDTV.AC3.1024X576.x264-YYeTs人人影视.mkv  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.Chi_Eng.HR-HDTV.AC#.#X#.x#-YYeTs人人影视.mkv>
+    [D] S07/
+      x24: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S07E01.Chi_Eng.WEBrip.AC3.1024X576.x264-YYeTs人人影视.mkv .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S07E24.Chi_Eng.WEB-HR.AC3.1024X576.x264-YYeTs人人影视.mkv  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.Chi_Eng.WEBrip.AC#.#X#.x#-YYeTs人人影视.mkv>
+    [D] S08/
+      x24: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S08E01.Chi_Eng.WEBrip.AC3.1024X576.x264-YYeTs人人影视.mkv .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S08E24.Chi_Eng.WEB-HR.AC3.1024X576.x264-YYeTs人人影视.mkv  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.Chi_Eng.WEBrip.AC#.#X#.x#-YYeTs人人影视.mkv>
+    [D] S09/
+      x24: 老爸老妈的浪漫史.How.I.Met.Your.Mother.S09E01.中英字幕.WEB-HR.AC3.1024X576.x264-YYeTs人人影视.mkv .. 老爸老妈的浪漫史.How.I.Met.Your.Mother.S09E24.中英字幕.WEB-HR.AC3.1024X576.x264.mkv  <老爸老妈的浪漫史.How.I.Met.Your.Mother.S#E#.中英字幕.WEB-HR.AC#.#X#.x#-YYeTs人人影视.mkv>
+  [D] S06/
+    x24: 老爸老妈的浪漫史.H265.1080P.SE06.01.mkv .. 老爸老妈的浪漫史.H265.1080P.SE06.24.mkv  <老爸老妈的浪漫史.H#.#P.SE#.#.mkv>
+  [D] S07/
+    x24: 老爸老妈的浪漫史.H265.1080P.SE07.01.mkv .. 老爸老妈的浪漫史.H265.1080P.SE07.24.mkv  <老爸老妈的浪漫史.H#.#P.SE#.#.mkv>
+  [D] S08/
+    x24: 老爸老妈的浪漫史.H265.1080P.SE08.01.mkv .. 老爸老妈的浪漫史.H265.1080P.SE08.24.mkv  <老爸老妈的浪漫史.H#.#P.SE#.#.mkv>
+  [D] S09/
+    x24: 老爸老妈的浪漫史.H265.1080P.SE09.01.mkv .. 老爸老妈的浪漫史.H265.1080P.SE09.24.mkv  <老爸老妈的浪漫史.H#.#P.SE#.#.mkv>
+==== 9c09fee5e86043998f04904e1a6f4daf
+title: 韩剧 1080P高码
+kind? video | files:8 | trunc:false | GB:10.3
+[D] C 财阀家的小儿子 韩剧  1080P高码 原版 内封中文字幕/
+  Reborn.Rich.S01E01.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E02.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E03.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E04.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E05.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E06.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E07.2022.HD1080P.X264.AAC-YYDS.mp4
+  Reborn.Rich.S01E08.2022.HD1080P.X264.AAC-YYDS.mp4
+==== 9d53364062ce4f09a4d8c2e1ed4d2512
+title: The Serpent 英剧 豆瓣8.4(2021)
+kind? video | files:8 | trunc:false | GB:62.0
+[D] D 毒蛇 The Serpent  英剧 豆瓣8.4(2021) 全8集 英语中字 4K HDR/
+  The.Serpent.S01E01.Episode.1.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E02.Episode.2.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E03.Episode.3.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E04.Episode.4.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E05.Episode.5.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E06.Episode.6.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E07.Episode.7.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+  The.Serpent.S01E08.Episode.8.2160p.NF.WEB-DL.DDP.5.1.HDR10.H.265-BlackTV.mkv
+==== 9eff8447c5e04fcdbdb057ccd08dc71a
+title: 英雄联盟 双城之战1-2季合集 美国动漫 资源
+kind? video | files:48 | trunc:false | GB:90.8
+[D] Y 英雄联盟：双城之战 1-2季合集 美国动漫/
+  [D] 第一季/
+    [D] [NF][1080P][国英双音轨][简繁内封字幕]/
+      x9: Arcane.S01E01.Welcome.to.the.Playground.1080p.Mandarin.NF.WEB-DL.X264.AAC.mkv .. Arcane.S01E09.The.Monster.You.Created.1080p.Mandarin.NF.WEB-DL.X264.AAC.mkv  <Arcane.S#E#.Welcome.to.the.Playground.#p.Mandarin.NF.WEB-DL.X#.AAC.mkv>
+    [D] [UHD.BluRay][2160p][x265][国英双音轨][简繁内封字幕]/
+      x9: Arcane.S01E01.Welcome.to.the.Playground.2021.UHD.BluRay.2160p.10bit.DV.2Audio.TrueHD.5.1.x265-beAst.mkv .. Arcane.S01E09.The.Monster.You.Created.2021.UHD.BluRay.2160p.10bit.DV.2Audio.TrueHD.5.1.x265-beAst.mkv  <Arcane.S#E#.Welcome.to.the.Playground.#.UHD.BluRay.#p.#bit.DV.#Audio.TrueHD.#.#.x#-beAst.mkv>
+  [D] 第二季/
+    [D] [4K][超分][2160p][简繁内封字幕]/
+      [D] 简英双语字幕/
+        [MAI] Arcane S2 [01][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+        [MAI] Arcane S2 [02][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+        [MAI] Arcane S2 [03][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+        [MAI] Arcane S2 [04][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+        [MAI] Arcane S2 [05][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+        [MAI] Arcane S2 [06][Webrip_2160p][x265_2E-AC-3_2SRT].ass
+      [D] 英语国语双音轨 客户端播放下方可切换/
+      [MAI] Arcane S2 [01][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+      [MAI] Arcane S2 [02][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+      [MAI] Arcane S2 [03][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+      [MAI] Arcane S2 [04][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+      [MAI] Arcane S2 [05][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+      [MAI] Arcane S2 [06][Webrip_2160p][x265_2E-AC-3_2SRT].mkv
+    [D] [NF][1080P][简繁内封字幕]/
+      [D] 简英双语字幕 /
+        [D] 单英语字幕/
+          Arcane.S02E01.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+          Arcane.S02E02.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+          Arcane.S02E03.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+          Arcane.S02E04.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+          Arcane.S02E05.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+          Arcane.S02E06.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.srt
+        [D] 原视频内封有简体字幕 客户端播放可以选，双语字幕更新较慢/
+        Arcane.S02E01.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+        Arcane.S02E02.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+        Arcane.S02E03.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+        Arcane.S02E04.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+        Arcane.S02E05.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+        Arcane.S02E06.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.ass
+      [D] 英语国语双音轨 客户端播放下方可切换/
+      Arcane.S02E01.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+      Arcane.S02E02.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+      Arcane.S02E03.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+      Arcane.S02E04.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+      Arcane.S02E05.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+      Arcane.S02E06.2024.1080p.NF.WEB-DL.x264.DDP5.1.Atmos.mkv
+==== 9fb1aa462c7b4e92a78d8c5e19c94c2d
+title: 1-4季合集 英剧
+kind? video | files:32 | trunc:false | GB:10.9
+[D] S 杀死伊芙 1-4季合集 英剧/
+  [D] 第一季/
+    [破烂熊][杀死伊芙.Killing.Eve.S01E01].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E02].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E03].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E04].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E05].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E06].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E07].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S01E08].mp4
+  [D] 第二季/
+    [破烂熊][杀死伊芙.Killing.Eve.S02E01].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E02].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E03].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E04].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E05].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E06].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E07].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S02E08].mp4
+  [D] 第三季/
+    [破烂熊][杀死伊芙.Killing.Eve.S03E01].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E02].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E03].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E04].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E05].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E06].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E07].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S03E08].mp4
+  [D] 第四季/
+    [破烂熊][杀死伊芙.Killing.Eve.S04E01].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E02].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E03].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E04].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E05].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E06].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E07].mp4
+    [破烂熊][杀死伊芙.Killing.Eve.S04E08].mp4
+==== 9fe1819d597c422fbc3c9f8ee9d6843e
+title: 【边佑锡/金惠奫】 韩剧
+kind? video | files:99 | trunc:false | GB:135.5
+[D] B 背着善宰跑.2024（全16集）豆瓣9.0（韩剧）/
+  [D] 背着善宰跑.2024（全16集）霸王龙/
+    x16: 背着善在跑吧.E01.2024.HD1080P.韩语中字.霸王龙压制组T-Rex.mp4 .. 背着善在跑吧.E16.2024.HD1080P.韩语中字.霸王龙压制组T-Rex.mp4  <背着善在跑吧.E#.#.HD#P.韩语中字.霸王龙压制组T-Rex.mp#>
+  [D] 背着善宰跑.2024（全16集）水印/
+    x16: 【tvzongheba】E01.mkv .. 【tvzongheba】E16 END.mkv  <【tvzongheba】E#.mkv>
+  [D] 背着善宰跑.2024（全16集）中字/
+    x16: 01.mp4 .. 16.mp4  <#.mp#>
+  [D] 背着善宰跑.2024（全16集）🍬中字/
+    x16: 01.mp4 .. 16.mp4  <#.mp#>
+  [D] 彩蛋：海报（喜欢吗）/
+    x18: 背着善宰跑.jpg .. 背着善宰跑2p.jpg  <背着善宰跑.jpg>
+  [D] S01.2024.1080p.WEB-DL.H264.AAC（全16集）简繁/
+    x16: Lovely.Runner.S01E01.2024.1080p.TVING.WEB-DL.H264.AAC.mkv .. Lovely.Runner.S01E16.2024.1080p.TVING.WEB-DL.H264.AAC.mkv  <Lovely.Runner.S#E#.#.#p.TVING.WEB-DL.H#.AAC.mkv>
+  高清电视剧、电影、动漫分享1.26wps.wps
+==== a02b6c32622a4bbb96cc66bbe7ddba7d
+title: 日漫 1080P TV+OVA+外传
+kind? video | files:31 | trunc:false | GB:12.5
+[D] H 皇家国教骑士团 Hellsing 日漫 1080P 【TV+OVA+外传】/
+  [D] 皇家国教骑士团 Hellsing 1-13集 (2001)/
+    x13: [Lolihouse] Hellsing (2001) - 01 [WebRip 1080p HEVC-10bit AAC].mkv .. [Lolihouse] Hellsing (2001) - 13 [WebRip 1080p HEVC-10bit AAC].mkv  <[Lolihouse] Hellsing (#) - # [WebRip #p HEVC-#bit AAC].mkv>
+  [D] 皇家国教骑士团 OVA Hellsing Ultimate 1-10  (2006)/
+    x9: [SAIO-Raws] Hellsing Ultimate 01 [BD 1920x1080 HEVC-10bit OPUS ASSx2].mkv .. [SAIO-Raws] Hellsing Ultimate 10 END [BD 1920x1080 HEVC-10bit OPUS ASSx2].mkv  <[SAIO-Raws] Hellsing Ultimate # [BD #x# HEVC-#bit OPUS ASSx#].mkv>
+  [D] 皇家国教骑士团外传：THE DAWN 1-3集 (2011) /
+    [D] 字幕 (已封装)/
+      [Final8]Hellsing Ultimate - The Dawn I (BD 10-bit 1920x1080 x264 FLAC 5.1)[03AD43E9].chs.ass
+      [Final8]Hellsing Ultimate - The Dawn I (BD 10-bit 1920x1080 x264 FLAC 5.1)[03AD43E9].cht.ass
+      [Final8]Hellsing Ultimate - The Dawn III (BD 10-bit 1920x1080 x264 FLAC 5.1)[D95403A3].chs.ass
+      [Final8]Hellsing Ultimate - The Dawn III (BD 10-bit 1920x1080 x264 FLAC 5.1)[D95403A3].cht.ass
+      [Final8]Hellsing Ultimate - The Dawn IIv2 (BD 10-bit 1920x1080 x264 FLAC 5.1)[0EA439E4].chs.ass
+      [Final8]Hellsing Ultimate - The Dawn IIv2 (BD 10-bit 1920x1080 x264 FLAC 5.1)[0EA439E4].cht.ass
+    [Final8]Hellsing Ultimate - The Dawn 01 (BD 10-bit 1920x1080 x264 FLAC 5.1)[03AD43E9].mkv
+    [Final8]Hellsing Ultimate - The Dawn 02 v2 (BD 10-bit 1920x1080 x264 FLAC 5.1)[0EA439E4].mkv
+    [Final8]Hellsing Ultimate - The Dawn 03 (BD 10-bit 1920x1080 x264 FLAC 5.1)[D95403A3].mkv
+==== a05693eb3ffb47f39baf71d68306c74e
+title: 【朴恩斌/ 姜泰伍】 韩剧
+kind? video | files:17 | trunc:false | GB:14.8
+[D] F 非常律师禹英禑  Extraordinary.Attorney.Woo  S01  韩剧 [全16集][简繁英字幕]/
+  x17: 非常律师禹英禑.Extraordinary.Attorney.Woo.2022.S01E01.1080p.NF.WEB-DL.H264.DDP2.0-SeeWEB.mkv .. 高清电视剧、电影、动漫分享2.6wps.wps  <非常律师禹英禑.Extraordinary.Attorney.Woo.#.S#E#.#p.NF.WEB-DL.H#.DDP#.#-SeeWEB.mkv>
+==== a154bce5ad4d49bb8e6546762b650a3d
+title: 1-2季+剧场版三部 日漫
+kind? unknown | files:66 | trunc:false | GB:67.2
+[D] L 来自深渊  1-2季+剧场版三部  日漫【67.2G】/
+  [D] 来自深渊 剧场版三部 [SweetSub&MAI] [Ma10p_2160p]/
+    [D] 字幕备份/
+      [MAI] Made in Abyss Movie 1 Tabidachi no Yoake [Ma10p_2160p][x265_DTS-HD_ass].ass
+      [MAI] Made in Abyss Movie 2 Hourou Suru Tasogare [Ma10p_2160p][x265_DTS-HD_ass].ass
+      [MAI] Made in Abyss Movie 3 Fukaki Tamashii no Reimei [Ma10p_2160p][x265_DTS-HD_ass].ass
+    [MAI] Made in Abyss Movie 1 Tabidachi no Yoake [Ma10p_2160p][x265_DTS-HD_ass].mkv
+    [MAI] Made in Abyss Movie 2 Hourou Suru Tasogare [Ma10p_2160p][x265_DTS-HD_ass].mkv
+    [MAI] Made in Abyss Movie 3 Fukaki Tamashii no Reimei [Ma10p_2160p][x265_DTS-HD_ass].mkv
+  [D] 来自深渊 S1 [SweetSub&MAI] [Ma10p_2160p]/
+    [D] 字幕备份/
+      x13: [MAI] Made in Abyss [01][Ma10p_2160p][x265_flac_ass].ass .. [MAI] Made in Abyss [13][Ma10p_2160p][x265_flac_ass].ass  <[MAI] Made in Abyss [#][Ma#p_#p][x#_flac_ass].ass>
+    x20: [MAI] Made in Abyss [01][Ma10p_2160p][x265_flac_ass].mkv .. [MAI] Made in Abyss [NCOP04][Ma10p_2160p][x265_flac].mkv  <[MAI] Made in Abyss [#][Ma#p_#p][x#_flac_ass].mkv>
+  [D] 来自深渊 S2 烈日的黄金乡 [SweetSub&MAI] [Ma10p_2160p]/
+    [D] 字幕备份/
+      x12: [MAI] Made in Abyss Retsujitsu no Ougonkyou [01][Ma10p_2160p][x265_flac_aac_ass].ass .. [MAI] Made in Abyss Retsujitsu no Ougonkyou [12][Ma10p_2160p][x265_flac_aac_ass].ass  <[MAI] Made in Abyss Retsujitsu no Ougonkyou [#][Ma#p_#p][x#_flac_aac_ass].ass>
+    x14: [MAI] Made in Abyss Retsujitsu no Ougonkyou [01][Ma10p_2160p][x265_flac_aac_ass].mkv .. [MAI] Made in Abyss Retsujitsu no Ougonkyou [NCOP][Ma10p_2160p][x265_flac].mkv  <[MAI] Made in Abyss Retsujitsu no Ougonkyou [#][Ma#p_#p][x#_flac_aac_ass].mkv>
+  [SweetSub] Made in Abyss [Fonts].exe
+==== a26ba56bde0842448e6cfacf90531fcc
+title: 国电影 豆瓣8.5
+kind? video | files:1 | trunc:false | GB:2.2
+[D] X 小妇人 美国电影 豆瓣8.5/
+  小妇人1994.国语配音版1080p.mkv
+==== a2d13030bd0e42568433f99a695a9716
+title: 1-1122集+剧场版+漫画 日漫
+kind? video | files:777 | trunc:true | GB:581.9
+[D] H 海贼王 1-1122集+剧场版+漫画  日漫/
+  [D] 按季数排序[日语 繁简双字幕]/
+    [D] Season 01 (0001-0061)/
+      x50: 海贼王 - S01E0001 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S01E0050 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 02 (0062-0077)/
+      x16: 海贼王 - S02E0062 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S02E0077 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 03 (0078-0091)/
+      x14: 海贼王 - S03E0078 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S03E0091 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 04 (0092-0130)/
+      x39: 海贼王 - S04E0092 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S04E0130 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 05 (0131-0144)/
+      x13: 海贼王 - S05E0131 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S05E0143 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 06 (0144-0195)/
+      x50: 海贼王 - S06E0144 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S06E0193 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 07 (0196-0228)/
+      x33: 海贼王 - S07E0196 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S07E0228 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 08 (0229-0263)/
+      x35: 海贼王 - S08E0229 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S08E0263 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 09 (0264-0336)/
+      x50: 海贼王 - S09E0264 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S09E0313 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 10 (0265-0381)/
+      x45: 海贼王 - S10E0337 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S10E0381 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 11 (0382-0407)/
+      x26: 海贼王 - S11E0382 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S11E0407 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 12 (0408-0421)/
+      x14: 海贼王 - S12E0408 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S12E0421 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 13 (0422-0522)/
+      x50: 海贼王 - S13E0422 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S13E0471 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 14 (0523-0580)/
+      x50: 海贼王 - S14E0523 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S14E0572 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 15 (0581-0642)/
+      x50: 海贼王 - S15E0581 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S15E0630 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 16 (0643-0692)/
+      x50: 海贼王 - S16E0643 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S16E0692 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 17 (0693-0748)/
+      x50: 海贼王 - S17E0693 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S17E0742 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 18 (0749-0803)/
+      x50: 海贼王 - S18E0749 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S18E0798 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 19 (0804-0877)/
+      x50: 海贼王 - S19E0804 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S19E0853 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 20 (0878-0891)/
+      x14: 海贼王 - S20E0878 - 1080P.x264_AAC.JAP.CHS.CHT.mkv .. 海贼王 - S20E0891 - 1080P.x264_AAC.JAP.CHS.CHT.mkv  <海贼王 - S#E# - #P.x#_AAC.JAP.CHS.CHT.mkv>
+    [D] Season 21 (0892-1085)/
+      x28: 海贼王 - S21E0892 - OPFansMaplesnow.1080P.mkv .. 海贼王 - S21E0919 - OPFansMaplesnow.1080P.mkv  <海贼王 - S#E# - OPFansMaplesnow.#P.mkv>
+...(超出渲染上限，截断)
+...(超出渲染上限，截断)
+...(超出渲染上限，截断)
+==== a374ef186d3644fd90ee8df917c31df3
+title: 国漫 (2023) 4K
+kind? video | files:99 | trunc:false | GB:41.5
+[D] L 炼气十万年  国漫 (2023) 4K/
+  [D] 01-99/
+    x50: 01 4K.mp4 .. 25.mp4  <# #K.mp#>
+  x49: 100 4K.mp4 .. 124 4K.mp4  <# #K.mp#>

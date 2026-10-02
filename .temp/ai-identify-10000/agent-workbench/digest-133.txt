@@ -1,0 +1,644 @@
+##### batch-133 | 25 条 #####
+
+=== #1 5200df864f9c4e04a20c9dad94722109 ===
+title: 者：尾鱼 主播：章鱼 162集完结
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 有声小说：《怨气撞铃》作者：尾鱼 主播：章鱼 162集完结
+ext: .mp3×50
+  f: #.mp# ×50
+
+=== #2 527b5432e22f46fd84ea5cc933458bde ===
+title: 益增 陈竹升 台湾电影喜剧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=1 totalSize=10.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: D 大佛普拉斯 庄益增 陈竹升 台湾电影 喜剧（2017）1080P蓝光 DTS 内封简繁字幕
+ext: .mp4×1
+  f: The.Great.Buddha.+.2017.1080p.BluRay.x264.DTS.mp4
+
+=== #3 52c4a745bf924574b6df04f10ab3408f ===
+title: 大陆剧（2025）4K HQ 高码率 国语中字 台剧： .on.Fire 台剧 豆瓣9.0
+platform=QUARK linkStatus=0 treeKind=video realFileCount=10 totalSize=64.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件10
+ROOT: H 火神的眼泪 Tears.on.Fire 台剧 [全10集][中文字幕] 2021 豆瓣9.0
+ext: .mkv×10
+  f: Tears.on.Fire.E#.#.Hami.WEB-DL.#k.x#.AAC-Xiaomi.mkv ×10
+
+=== #4 52f7d07eecfe46468d15e51c6ebc8118 ===
+title: 乘风破浪的姐姐6【叶童】（2025）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=34 totalSize=46.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件34
+ROOT: 综艺：乘│风2025
+ext: .mp4×34
+  f: 25.03.19超前企划.mp4
+  f: 25.03.21第1期上.mp4
+  f: 25.03.21第1期下.mp4
+  f: 25.03.21第1期中.mp4
+  f: 25.03.26训练室全纪录第1期.mp4
+  f: 25.03.27蒸蒸日上的姐姐第1期.mp4
+  f: 25.03.28正片 第2期（上）.mp4
+  f: 25.03.28正片 第2期（下）.mp4
+  f: 25.04.06加更版第3期.mp4
+  f: 25.04.11期-第4期上.mp4
+  f: 25.04.11期-第4期下.mp4
+  f: 2025.03.26-训练室全纪录第1期.mp4
+  f: 2025.03.29-舞台纯享版第2期.mp4
+  f: 2025.03.30加更.mp4
+  …另有 12 项未列出
+
+=== #5 5357bc82cc404083bb601f78cf0355f7 ===
+title: 港剧 任达华 彭文坚版1987
+platform=QUARK linkStatus=0 treeKind=video realFileCount=28 totalSize=23.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件28
+ROOT: S 书剑恩仇录 港剧 GOTV-TS国语 全28集 任达华 彭文坚版1987
+ext: .ts×28
+  f: 书剑恩仇录(#版).#.ts ×28
+
+=== #6 535ac339c9a64b1eb285a974d80a7dcf ===
+title: [NSZ] [辞旧迎新]2024年Switch最佳游戏推荐，全部441款合集 2TB
+platform=QUARK linkStatus=0 treeKind=game realFileCount=297 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录105 文件297
+ROOT: 2024NSP
+ext: .nsp×249 .nsz×19 .rar×1 .jpg×25 .xcz×2 .xci×1
+  子: 7号站出口【中文】【AVG】/
+  [D] 7号站出口【中文】【AVG】/ (文件1,子目录0) .nsp×1
+    f: sxs-exit_station_7.nsp
+  子: 8号出口【中文】【AVG】/
+  [D] 8号出口【中文】【AVG】/ (文件3,子目录0) .nsp×1 .nsz×2
+    f: The Exit 8 [01003BF01E940000][v0][US].nsp
+    f: The Exit 8 v1.0.0[01003BF01E940000][0][APP].nsz
+    f: The Exit 8 v1.0.7 [01003BF01E940800][v458752].nsz
+  子: 九日【中文】【ACT】/
+  [D] 九日【中文】【ACT】/ (文件2,子目录0) .nsz×2
+    f: Nine Sols v#.# [#D#D#][v#].nsz ×2
+  子: 1000xRESIST【中文】【AVG】/
+  [D] 1000xRESIST【中文】【AVG】/ (文件2,子目录0) .nsp×2
+    f: #xRESIST [#B#][v#][US].nsp ×2
+  子: [鬼谷八荒【中文】【RPG】/
+  [D] [鬼谷八荒【中文】【RPG】/ (文件2,子目录0) .nsp×2
+    f: Tale of Immortal v1.0.3 [0100FB701C48C800][v196608][UPD].nsp
+    f: v1.0.1 [0100FB701C48C000][v65536].nsp
+  子: [古墓丽影1-3 复刻版].【中文】【AVG】/
+  [D] [古墓丽影1-3 复刻版].【中文】【AVG】/ (文件2,子目录0) .nsz×2
+    f: Tomb Raider I-III Remastered Starring Lara Croft v1.0.3[010024601BB16800][196608][UPD].nsz
+    f: Tomb Raider I-III Remastered v1.0.0 [010024601BB16000][v0][APP].nsz
+  子: [马里奥赛车8 豪华版]3.0.3【中文】【RAC】/
+  [D] [马里奥赛车8 豪华版]3.0.3【中文】【RAC】/ (文件2,子目录1) .nsz×2
+    子: DLC/
+    [D] [马里奥赛车8 豪华版]3.0.3【中文】【RAC】/DLC/ (文件1,子目录0) .nsz×1
+      f: Wave 1-0100152000023001--65536-.nsz
+    f: Mario Kart 8 Deluxe -0100152000022000--v0-.nsz
+    f: Mario Kart 8 Deluxe v3.0.3[0100152000022800][1245184][UPD].nsz
+  子: [忍者神龟 施耐德的复仇]ver.1.0.9【中文】【ACT】/
+  [D] [忍者神龟 施耐德的复仇]ver.1.0.9【中文】【ACT】/ (文件3,子目录1) .rar×1 .nsz×2
+    子: DLC/
+    [D] [忍者神龟 施耐德的复仇]ver.1.0.9【中文】【ACT】/DLC/ (文件2,子目录0) .nsz×2
+      f: Teenage Mutant Ninja Turtles - Shredders Revenge [Radical Reptiles] [0100FE701475B002][v0].nsz
+      f: Teenage Mutant Ninja Turtles Shredder&#39;s Revenge [0100FE701475B001][v0][DLC 1].nsz
+    f: 解锁中文mod.rar
+    f: Teenage Mutant Ninja Turtles Shredder&#39;s Revenge [0100FE701475A000][v0].nsz
+    f: Teenage Mutant Ninja Turtles Shredder&#39;s Revenge v1.0.9[0100FE701475A800][589824][UPD].nsz
+  子: [王国 双冠].Kingdom Two Crowns【中文】【RPG】/
+  [D] [王国 双冠].Kingdom Two Crowns【中文】【RPG】/ (文件2,子目录1) .nsz×1 .nsp×1
+    子: DLC/
+    [D] [王国 双冠].Kingdom Two Crowns【中文】【RPG】/DLC/ (文件2,子目录0) .nsp×2
+      f: Kingdom Two Crowns[#EF#FF#][US][v#].nsp ×2
+    f: Kingdom Two Crowns v2.1.0 [01005EF003FF2800][v1769472].nsz
+    f: Kingdom Two Crowns[01005EF003FF2000][US][v0].nsp
+  子: [雾隐战记C.A.R.D.S. RPG【中文】【S.RPG】/
+  [D] [雾隐战记C.A.R.D.S. RPG【中文】【S.RPG】/ (文件2,子目录1) .nsp×2
+    子: DLC/
+    [D] [雾隐战记C.A.R.D.S. RPG【中文】【S.RPG】/DLC/ (文件5,子目录0) .nsp×5
+      f: v-cards_rpg_the_misty_battlefield_addunit_bartgreisse_plus_starter_equipment_pack_dlc.nsp
+      f: v-cards_rpg_the_misty_battlefield_addunit_goblin_plus_starter_equipment_pack_dlc.nsp
+      f: v-cards_rpg_the_misty_battlefield_addunit_greg_ironheart_plus_starter_equipment_pack_dlc.nsp
+      f: v-cards_rpg_the_misty_battlefield_addunit_selena_artemisia_plus_starter_equipment_pack_dlc.nsp
+      f: v-cards_rpg_the_misty_battlefield_addunit_vasbiard_plus_starter_equipment_pack_dlc.nsp
+    f: v-cards_rpg_the_misty_battlefield.nsp
+    f: v-cards_rpg_the_misty_battlefield_v131072.nsp
+  子: [小丑牌].Balatro【中文】【TAB】/
+  [D] [小丑牌].Balatro【中文】【TAB】/ (文件4,子目录0) .nsp×2 .nsz×2
+    f: Balatro [0100CD801CE5E800]1.0.4.nsp
+    f: Balatro v1.0 [0100CD801CE5E000][v0][APP].nsz
+    f: Balatro v1.0.2 [0100CD801CE5E800][v131072][UPD].nsz
+    f: Balatro v1.0.3 [0100CD801CE5E800][v196608][UPD].nsp
+  子: ACA NEOGEO合集【英文】【ACT】/
+  [D] ACA NEOGEO合集【英文】【ACT】/ (文件0,子目录50)
+    子: ACA NEOGEO 3 COUNT BOUT/
+    [D] ACA NEOGEO合集【英文】【ACT】/ACA NEOGEO 3 COUNT BOUT/ (文件4,子目录0) .nsp×4
+      f: ACA NEOGEO 3 COUNT BOUT [0100FC000AFC6000][v0][Base](1).nsp
+      f: ACA NEOGEO 3 COUNT BOUT [0100FC000AFC6000][v0][Base].nsp
+      f: ACA NEOGEO 3 COUNT BOUT [0100FC000AFC6800][v65536][Update](1).nsp
+      f: ACA NEOGEO 3 COUNT BOUT [0100FC000AFC6800][v65536][Update].nsp
+    子: ACA NEOGEO 2020 SUPER BASEBALL/
+    [D] ACA NEOGEO合集【英文】【ACT】/ACA NEOGEO 2020 SUPER BASEBALL/ (文件2,子目录0) .nsp×2
+…(摘要截断)
+
+=== #7 55025927813245e79b0e3a32e53ee289 ===
+title: 【PC/太空冒险】无人深空 全DLC 免安装绿色中文版
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=6 totalSize=18.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件6
+ROOT: 太空冒险No.Mans.Sky
+ext: .jpg×1 .rar×5
+  f: 更多好资源.jpg
+  f: No.Mans.Sky.Worlds.Part.#.part#.rar ×5
+
+=== #8 55bd91d9befe4ba0b217ddef522ada95 ===
+title: 大陆 电影
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=29.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: f 飞驰人生2  大陆 电影 
+ext: .mkv×1 .wps×1 .mp4×1
+  f: 2024.2160p.WEB-DL.H265.HQ.60fps.DDP5.1.Atmos2.mkv
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+  f: Pegasus.2019.2160p.H265.HDR.mp4
+
+=== #9 565b5d85280843f18fd19d39878c2d1d ===
+title: 2025最新国考公务员考试 粉笔行测5000题最新版（PDF）
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=10 totalSize=0.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件10
+ROOT: 课件：2025年公务员考试 粉笔行测5000题！最新版！
+ext: .pdf×10
+  子: 上册/
+  [D] 上册/ (文件5,子目录0) .pdf×5
+    f: 公务员考试辅导用书·决战行测5000题（常识）（上册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（判断推理）（上册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（数量关系）（上册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（言语理解与表达）（上册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（资料分析）（上册）2025版.pdf
+  子: 下册/
+  [D] 下册/ (文件5,子目录0) .pdf×5
+    f: 公务员考试辅导用书·决战行测5000题 资料分析（下册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（常识）（下册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（判断推理）（下册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（数量关系）（下册）2025版.pdf
+    f: 公务员考试辅导用书·决战行测5000题（言语理解与表达）（下册）2025版.pdf
+
+=== #10 566c60034246490b91ecbccf5b3df2c1 ===
+title: 2025春高中最新课本打包【高中新课改最新电子教材打包】
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=528 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录96 文件528
+ROOT: 课件：2025春高中最新课本打包【新课改最新电子教材打包】
+ext: .pdf×528
+  子: 高中地理/
+  [D] 高中地理/ (文件0,子目录6)
+    子: 地理图册/
+    [D] 高中地理/地理图册/ (文件25,子目录0) .pdf×25
+      f: 鲁教版 地理图册 必修 第一册.pdf
+      f: 鲁教版 地理图册 必修 第二册.pdf
+      f: 鲁教版 地理图册 选择性必修1 自然地理基础.pdf
+      f: 鲁教版 地理图册 选择性必修2 区域发展.pdf
+      f: 鲁教版 地理图册 选择性必修3 资源、环境与国家安全.pdf
+      f: 配人教版《地理图册》必修第一册《地理 必修第一册》.pdf
+      f: 配人教版《地理图册》必修第二册《地理 必修第二册》.pdf
+      f: 配人教版《地理图册》选择性必修#《地理 选择性必修#》.pdf ×3
+      f: 中华地图学社  高中  普通高中教科书 · 地理图册（必修第一册）.pdf
+      f: 中华地图学社  高中  普通高中教科书 · 地理图册（必修第二册）.pdf
+      f: 中华地图学社  高中  普通高中教科书 ·地理图册 （选择性必修#）.pdf ×3
+      f: 中图版 地理图册 必修第一册.pdf
+      f: 中图版 地理图册 必修第二册.pdf
+      f: 中图版 地理图册 选择性必修1 自然地理基础.pdf
+      …另有 5 项未列出
+    子: 鲁教版/
+    [D] 高中地理/鲁教版/ (文件5,子目录0) .pdf×5
+      f: 高中地理 必修第一册.pdf
+      f: 高中地理 必修第二册.pdf
+      f: 高中地理 选择性必修1 自然地理基础.pdf
+      f: 高中地理 选择性必修2 区域发展.pdf
+      f: 高中地理 选择性必修3 资源、环境与国家安全.pdf
+    子: 人教版/
+    [D] 高中地理/人教版/ (文件5,子目录1) .pdf×5
+      子: 高中地理（人教旧版）/
+      [D] 高中地理/人教版/高中地理（人教旧版）/ (文件0,子目录2)
+        子: 高中地理 必修1-3（3本）/
+        [D] 高中地理/人教版/高中地理（人教旧版）/高中地理 必修1-3（3本）/ (文件3,子目录0) .pdf×3
+          f: 地理必修#.pdf ×3
+        子: 高中地理 选修1-7（7本）/
+        [D] 高中地理/人教版/高中地理（人教旧版）/高中地理 选修1-7（7本）/ (文件7,子目录0) .pdf×7
+          f: 地理选修1《宇宙与地球》.pdf
+          f: 地理选修2《海洋地理》.pdf
+          f: 地理选修3《旅游地理》.pdf
+          f: 地理选修4《城乡规划》.pdf
+          f: 地理选修5《自然灾害与防治》.pdf
+          f: 地理选修6《环境保护》.pdf
+          f: 地理选修7《地理信息技术应用》.pdf
+      f: 高中地理 必修第#册.pdf ×2
+      f: 高中地理 选择性必修#.pdf ×3
+    子: 湘教版/
+    [D] 高中地理/湘教版/ (文件5,子目录0) .pdf×5
+      f: 普通高中教科书 地理 必修 第一册.pdf
+      f: 普通高中教科书 地理 必修 第二册.pdf
+      f: 普通高中教科书 地理 选择性必修#.pdf ×3
+    子: 中华地图/
+    [D] 高中地理/中华地图/ (文件5,子目录0) .pdf×5
+      f: 中华地图学社  高中  普通高中教科书 · 地理（必修第一册）.pdf
+      f: 中华地图学社  高中  普通高中教科书 · 地理（必修第二册）.pdf
+      f: 中华地图学社  高中  普通高中教科书 · 地理（选择性必修#）.pdf ×3
+    子: 中图版/
+    [D] 高中地理/中图版/ (文件5,子目录0) .pdf×5
+      f: 中图版 地理 必修第一册.pdf
+      f: 中图版 地理 必修第二册.pdf
+      f: 中图版 地理 选择性必修1 自然地理基础.pdf
+      f: 中图版 地理 选择性必修2 区域发展.pdf
+      f: 中图版 地理 选择性必修3 资源、环境与国家安全.pdf
+  子: 高中俄语/
+  [D] 高中俄语/ (文件7,子目录0) .pdf×7
+    f: 必修#.pdf ×3
+    f: 选必#.pdf ×4
+  子: 高中化学/
+  [D] 高中化学/ (文件0,子目录4)
+    子: 沪科版/
+    [D] 高中化学/沪科版/ (文件5,子目录0) .pdf×5
+      f: 普通高中教科书 化学 必修 第一册.pdf
+      f: 普通高中教科书 化学 必修 第二册.pdf
+      f: 普通高中教科书 化学 选择性必修 化学反应原理.pdf
+      f: 普通高中教科书 化学 选择性必修 物质结构与性质.pdf
+      f: 普通高中教科书 化学 选择性必修 有机化学基础.pdf
+    子: 鲁科版/
+    [D] 高中化学/鲁科版/ (文件5,子目录0) .pdf×5
+      f: 普通高中教科书 化学 必修第一册.pdf
+      f: 普通高中教科书 化学 必修第二册.pdf
+      f: 普通高中教科书 化学 选择性必修1 化学反应原理.pdf
+      f: 普通高中教科书 化学 选择性必修2 物质结构与性质.pdf
+      f: 普通高中教科书 化学 选择性必修3 有机化学基础.pdf
+    子: 人教版/
+    [D] 高中化学/人教版/ (文件5,子目录1) .pdf×5
+      子: 高中化学（人教旧版）/
+      [D] 高中化学/人教版/高中化学（人教旧版）/ (文件8,子目录0) .pdf×8
+        f: 必修#.pdf ×2
+        f: 选修1《化学与生活》.pdf
+        f: 选修2《化学与技术》.pdf
+        f: 选修3《物质结构与性质》.pdf
+        f: 选修4《化学反应原理》.pdf
+        f: 选修5《有机化学基础》.pdf
+        f: 选修6《实验化学》.pdf
+      f: 化学必修第#册.pdf ×2
+      f: 化学选择性必修#.pdf ×3
+    子: 苏教版/
+    [D] 高中化学/苏教版/ (文件5,子目录0) .pdf×5
+      f: 化学必修第一册（百度网盘）.pdf
+      f: 化学必修第二册（百度网盘）.pdf
+      f: 选择性必修1——化学反应原理（百度网盘）.pdf
+      f: 选择性必修2——物质结构与性质（百度网盘）.pdf
+      f: 选择性必修3——有机化学基础（百度网盘）.pdf
+  子: 高中历史/
+  [D] 高中历史/ (文件5,子目录1) .pdf×5
+    子: 高中历史（人教旧版）/
+    [D] 高中历史/高中历史（人教旧版）/ (文件0,子目录2)
+      子: 高中历史 必修1-3（3本）/
+      [D] 高中历史/高中历史（人教旧版）/高中历史 必修1-3（3本）/ (文件3,子目录0) .pdf×3
+        f: 高中历史必修#.pdf ×3
+      子: 高中历史 选修1-6（6本）/
+      [D] 高中历史/高中历史（人教旧版）/高中历史 选修1-6（6本）/ (文件6,子目录0) .pdf×6
+        f: 高中历史选修1《历史上重大改革回眸》.pdf
+        f: 高中历史选修2《近代社会的民主思想与实践》.pdf
+        f: 高中历史选修3《20世纪的战争与和平》.pdf
+        f: 高中历史选修4《中外历史人物评说》.pdf
+        f: 高中历史选修5《探索历史的奥秘》.pdf
+        f: 高中历史选修6《世界文化遗产荟萃》.pdf
+    f: 高中历史 必修上册.pdf
+    f: 高中历史 必修下册.pdf
+    f: 高中历史 选择性必修#.pdf ×3
+  子: 高中美术/
+  [D] 高中美术/ (文件0,子目录2)
+    子: 沪教版/
+    [D] 高中美术/沪教版/ (文件7,子目录0) .pdf×7
+      f: 1.《普通高中教科书·美术·必修·美术鉴赏》教材.pdf
+      f: 2.《普通高中教科书·美术·选择性必修1·绘画》教材.pdf
+      f: 3.《普通高中教科书·美术·选择性必修2·中国书画》教材.pdf
+      f: 4.《普通高中教科书·美术·选择性必修3·雕塑》教材.pdf
+      f: 5.《普通高中教科书·美术·选择性必修4·设计》教材.pdf
+…(摘要截断)
+
+=== #11 56ec4dd43b114739b79eb6f60f7c9ebc ===
+title: 大模型AI面试资料 掌握面试制胜之道含面试题、简历模板等相关资料
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=706 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录94 文件706
+ROOT: 课件：大模型面试资料 掌握面试制胜之道
+ext: .pdf×185 .md×50 .ipynb×7 .py×34 .db×2 .sql×1 .csv×2 .txt×7 .keep×1 .png×75 .gif×1 .zip×1 .xlsx×2 (无扩展名)×2 .docx×183 .doc×129 .jpg×21 .ppt×2 .wps×1
+(有 2 行不在根目录下!)
+  子: 1.AiGC面试宝典-大模型面试题/
+  [D] 1.AiGC面试宝典-大模型面试题/ (文件50,子目录0) .pdf×50
+    f: 1-大模型（LLMs）基础面.pdf
+    f: 2-Layer normalization 篇.pdf
+    f: 3-LLMs 激活函数篇.pdf
+    f: 4-Attention 升级面.pdf
+    f: 5-transformers 操作篇.pdf
+    f: 6-LLMs 损失函数篇.pdf
+    f: 7-相似度函数篇.pdf
+    f: 8-大模型（LLMs）进阶面.pdf
+    f: 9-大模型（LLMs）微调面.pdf
+    f: 10-LLMs 训练经验帖.pdf
+    f: 11-大模型（LLMs）langchain 面.pdf
+    f: 12-多轮对话中让AI保持长期记忆的8种优化方式篇.pdf
+    f: 13-基于langchain RAG问答应用实战.pdf
+    f: 14-基于LLM+向量库的文档对话 经验面.pdf
+    …另有 36 项未列出
+  子: 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/
+  [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/ (文件4,子目录9) (?)×2 .md×1 .txt×1
+    子: 1-大模型应用基础/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/1-大模型应用基础/ (文件14,子目录0) .md×14
+      f: CNN卷积神经网络基础.md
+      f: 大模型的泛化能力.md
+      f: GPT&Bert.md
+      f: 聚类.分类_算法.md
+      f: Mamba.md
+      f: Milvus.md
+      f: paddle&tensorflow.md
+      f: PyTorch从0开始编写Transformer.md
+      f: PyTorch搭建神经网络.md
+      f: Pytorch基本用法.md
+      f: RNN循环神经网络基础.md
+      f: Transformer模型结构.md
+      f: 训练与推理.md
+      f: Yolo基础知识了解.md
+    子: 2-大模型优化技术/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/2-大模型优化技术/ (文件2,子目录1) .md×2
+      子: fine_tune/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/2-大模型优化技术/fine_tune/ (文件2,子目录0) .ipynb×1 .md×1
+        f: LLM_Fine_Tuning.ipynb
+        f: LLM_Fine_Tuning.md
+      f: 常见大模型调用代码.md
+      f: 微调优化.md
+    子: 3-interview_qa/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/3-interview_qa/ (文件9,子目录0) .md×9
+      f: ant.md
+      f: atom.md
+      f: liantong.md
+      f: pdd.md
+      f: relx.md
+      f: saikai.md
+      f: torch.md
+      f: txyz.md
+      f: ucloud.md
+    子: 4-分布式训练篇/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/4-分布式训练篇/ (文件4,子目录0) .md×4
+      f: Accelerate-使用进阶.md
+      f: DataParallel原理与应用.md
+      f: Distributed-DataParallel分布式数据并行原理与应用.md
+      f: 分布式训练与环境配置.md
+    子: 5-高效微调篇/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/5-高效微调篇/ (文件7,子目录0) .md×7
+      f: fine-tune参数解释.md
+      f: Lora 原理与实战.md
+      f: LoRA..ETC.md
+      f: P-Tuning 原理与实战.md
+      f: PEFT 进阶操作.md
+      f: Prefix-Tuning 原理与实战.md
+      f: Prompt-Tuning原理与实战.md
+    子: langchain/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/langchain/ (文件7,子目录1) .md×7
+      子: LangChain/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/langchain/LangChain/ (文件11,子目录1) .py×4 .db×2 .sql×1 .ipynb×3 .csv×1
+        子: test/
+        [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/langchain/LangChain/test/ (文件2,子目录0) .py×2
+          f: __init__.py
+          f: test_key.py
+        f: __init__.py
+        f: Chinook.db
+        f: Chinook_Sqlite.sql
+        f: demo#.ipynb ×3
+        f: demo#.py ×3
+        f: titanic.csv
+        f: titanic.db
+      f: LangChain&Agents.md
+      f: LangChain&CSV.md
+      f: LangChain&LCEL.md
+      f: LangChain&Server&Cli.md
+      f: LangChain&SQL.md
+      f: LangChain.md
+      f: LC&Extract.md
+    子: pytorch/
+    [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/ (文件3,子目录9) .py×1 .md×2
+      子: 1-linear_regression/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/1-linear_regression/ (文件3,子目录0) .py×2 .csv×1
+        f: __init__.py
+        f: data.csv
+        f: gd.py
+      子: 2-mnist/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/2-mnist/ (文件1,子目录0) .py×1
+        f: __init__.py
+      子: 3-pipeline/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/3-pipeline/ (文件1,子目录0) .py×1
+        f: __init__.py
+      子: 4-tokenizer/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/4-tokenizer/ (文件1,子目录0) .py×1
+        f: __init__.py
+      子: 5-cnn/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/5-cnn/ (文件3,子目录0) .py×3
+        f: __init__.py
+        f: test_cnn#.py ×2
+      子: 6-text_cls/
+      [D] 2.大模型算法岗面试题(含答案)FAQ_Of_LLM_Interview-main/pytorch/6-text_cls/ (文件3,子目录0) .py×1 .txt×1 .md×1
+        f: __init__.py
+        f: data.txt
+        f: readme.md
+…(摘要截断)
+
+=== #12 57684956dd7843ccb17cf092fc48d129 ===
+title: （有声小说）作者：半堕落的恶魔 主播：思予晴 306集完结【MP3】 [1.41G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=51 totalSize=0.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件51
+ROOT: 有声小说：《大唐御医》作者：半堕落的恶魔 主播：思予晴 306集完结
+ext: .mp3×50 .txt×1
+  子: 306集完结/
+  [D] 306集完结/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  f: 《大唐御医》（校对版全本）作者：半堕落的恶魔.txt
+
+=== #13 582fde5aea584f8fb6acffd655d5e604 ===
+title: 日漫（已完结）作者：寺沢大介
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=16 totalSize=2.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件16
+ROOT: 漫画：为食神探 日漫（漫画已完结）作者：寺沢大介 玉皇朝出版
+ext: .mobi×16
+  f: #.mobi ×16
+
+=== #14 58c72464e2d0490dbf7d7ebcd1e652cf ===
+title: 日漫（漫画连载中）作者：樱井海
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=15 totalSize=1.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件15
+ROOT: 漫画：大叔与猫 日漫（漫画连载中）作者：樱井海
+ext: .mobi×15
+  f: 話#-#.mobi ×3
+  f: 卷#.mobi ×12
+
+=== #15 59949028045047efae9566f281d4a647 ===
+title: 【谢兴阳/苏梦迪】大陆剧 1080P
+platform=QUARK linkStatus=0 treeKind=video realFileCount=24 totalSize=39.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件24
+ROOT: W 我有一个朋友 内陆剧 1080P 高码率 内封简繁字幕 全24集（2023）
+ext: .mp4×24
+  f: Be.With.You.S#E#.#.#p.LINETV.WEB-DL.H#.AAC-SeeWEB.mp# ×24
+
+=== #16 59e01a96327148b6ba64bc311dde14a0 ===
+title: 魂斗罗:加鲁加行动 v2024.3 豪华中文版 全DLC 【PC重制免安装版】[8.4G]
+platform=QUARK linkStatus=0 treeKind=game realFileCount=2 totalSize=8.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: 魂斗罗：加鲁加行动 v2024.3.12 豪华中文版 全DLC
+ext: .zip×1 .jpg×1
+  f: Contra Operation Galuga v2024.3.12.zip
+  f: 更多好资源.jpg
+
+=== #17 59f383e21eb84303af0e66de36b0c1d4 ===
+title: 少年歌行：海外仙山篇者：周木楠 主播：张震 261集完结
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=0.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 有声小说：《少年歌行：海外仙山篇》作者：周木楠 主播：张震 261集完结
+ext: .mp3×50
+  f: #.mp# ×50
+
+=== #18 5a15e878a78f4060b1d41df3e5afcf66 ===
+title: 港剧： 【杨茜尧/王浩信】(2024) 港剧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=20 totalSize=26.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件20
+ROOT: H 黑色月光   (2024)  港剧
+ext: .mkv×19 .wps×1
+  f: Darkside.of.The.Moon.S#E#.#.#p.WEB-DL.H#.#fps.AAC-yiiha.mkv ×19
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+
+=== #19 5a69729117e349b98843e9216c424024 ===
+title: 韩国电影 1080p收藏版 豆瓣8.8
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=1 totalSize=3.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: J 寄生虫 韩国电影 1080p CC收藏版 内嵌中字 豆瓣8.8
+ext: .mp4×1
+  f: 寄生虫.CC收藏版.Parasite.2019.1080p.BluRay.CHS-HAN.mp4
+
+=== #20 5a893a30fba7411ca06e90f6c49d3aaf ===
+title: 日漫 （2025）[1080P]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=2 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: Y 一桿青空  日漫  （2025）[1080P]
+ext: .mp4×2
+  f: [ANi] 一桿青空 - # [#P][Baha][WEB-DL][AAC AVC][CHT].mp# ×2
+
+=== #21 5ac1e2dc50cc4b95b6581a729a6cb12b ===
+title: 1-3部合集 周润发.狄龙.张国荣
+platform=QUARK linkStatus=0 treeKind=video realFileCount=8 totalSize=28.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件8
+ROOT: Y 英雄本色 1-3部合集 香港电影 周润发.狄龙.张国荣 1080P国粤语中字
+ext: .mkv×4 .nfo×4
+  子: 英雄本色 1986 国语中字 4K修复版+1080P 8.9G-MKV[豆瓣8.6分]/
+  [D] 英雄本色 1986 国语中字 4K修复版+1080P 8.9G-MKV[豆瓣8.6分]/ (文件2,子目录0) .mkv×1 .nfo×1
+    f: 英雄本色 (1986) - 1080p.mkv
+    f: 英雄本色 (1986) - 1080p.nfo
+  子: 英雄本色2 1987 国语中字 1080P超清 7.3G-MKV[豆瓣8.4分]/
+  [D] 英雄本色2 1987 国语中字 1080P超清 7.3G-MKV[豆瓣8.4分]/ (文件2,子目录0) .mkv×1 .nfo×1
+    f: 英雄本色2 (1987) - 1080p.mkv
+    f: 英雄本色2 (1987) - 1080p.nfo
+  子: 英雄本色3：夕阳之歌 (1989)/
+  [D] 英雄本色3：夕阳之歌 (1989)/ (文件2,子目录0) .mkv×1 .nfo×1
+    f: 英雄本色3：夕阳之歌 (1989) - 1080p.mkv
+    f: 英雄本色3：夕阳之歌 (1989) - 1080p.nfo
+  子: 英雄本色3：夕阳之歌 1989 国语中字 1080P超清 7.2G-MKV[豆瓣7.3分] /
+  [D] 英雄本色3：夕阳之歌 1989 国语中字 1080P超清 7.2G-MKV[豆瓣7.3分] / (文件2,子目录0) .mkv×1 .nfo×1
+    f: 英雄本色3：夕阳之歌 (1989) - 1080p.mkv
+    f: 英雄本色3：夕阳之歌 (1989) - 1080p.nfo
+
+=== #22 5b8d13b08b674415b6410da1f29b854d ===
+title: 张国荣.梅艳芳 香港电影 (1987)
+platform=QUARK linkStatus=0 treeKind=video realFileCount=1 totalSize=11.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: Y 胭脂扣 张国荣.梅艳芳 香港电影 (1987) 1080P 国粤双语中字
+ext: .mkv×1
+  子: 播放页面字幕选项可选择中字/
+  f: Rouge.1987.Criterion.Collection.1080p.BluRay.x265.10bit.DTS-HD.MA.5.1-MiniHD.mkv
+
+=== #23 5c2aeaed7c49476f87cc514258986d66 ===
+title: 次时代版v4 全DLC 【59.1G】 官方中文+国语配音 解压即玩
+platform=QUARK linkStatus=0 treeKind=game realFileCount=5 totalSize=59.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件5
+ROOT: 巫师3【全dlc】
+ext: .z01×1 .z02×1 .z03×1 .z04×1 .zip×1
+  子: 巫师3  v4.04/
+  [D] 巫师3  v4.04/ (文件5,子目录0) .z01×1 .z02×1 .z03×1 .z04×1 .zip×1
+    f: The Witcher # v#.#.z# ×4
+    f: The Witcher 3 v4.04.zip
+
+=== #24 5ee46671d04c4199a4890cd1cbe4ed40 ===
+title: 剪映专业版 v6.0 解除全部限制（附带5.9版本）PC端包含windows，mac，手机端包含安卓和ios
+platform=QUARK linkStatus=0 treeKind=game realFileCount=26 totalSize=7.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录11 文件26
+ROOT: 软件工具：剪映破解版
+ext: .mp4×5 .docx×2 .rar×2 .png×7 .zip×4 .exe×1 .dll×1 .dmg×1 .apk×2 .ipa×1
+  子: 电脑、PC端、苹果Mac/
+  [D] 电脑、PC端、苹果Mac/ (文件1,子目录5) .png×1
+    子: 电脑版剪映6.01免安装版win/
+    [D] 电脑、PC端、苹果Mac/电脑版剪映6.01免安装版win/ (文件4,子目录0) .mp4×1 .docx×1 .rar×1 .png×1
+      f: 电脑免安装下载安装教程.mp4
+      f: 剪映电脑版6.1使用教程.docx
+      f: 剪映专业版 v6.0.1(优先使用此版本不用安装，直接使用).rar
+      f: 破解软件安装须知.png
+    子: 剪映5.5、5.9、6.0（教程+破解包）/
+    [D] 电脑、PC端、苹果Mac/剪映5.5、5.9、6.0（教程+破解包）/ (文件5,子目录0) .zip×4 .mp4×1
+      f: 电脑剪映专业版 v6.0 解锁激活版.zip
+      f: 剪影#.#本体安装包+插件.zip ×2
+      f: 剪映5.9永久会员教程.mp4
+      f: PC 剪映6.0Win版.zip
+    子: 剪映模版套用资料/
+    [D] 电脑、PC端、苹果Mac/剪映模版套用资料/ (文件1,子目录0) .rar×1
+      f: 剪映预设专场+蒙版+调色合集.rar
+    子: 另一种方法，更快捷，简单/
+    [D] 电脑、PC端、苹果Mac/另一种方法，更快捷，简单/ (文件3,子目录0) .exe×1 .docx×1 .dll×1
+      f: 安装剪映5.5.0.exe安装剪映5.5.0.exe
+      f: 必看安装方法.docx必看安装方法.docx
+      f: VECreator.dllVECreator.dll
+    子: 苹果Mac国际版/
+    [D] 电脑、PC端、苹果Mac/苹果Mac国际版/ (文件1,子目录1) .png×1
+      子: Mac/
+      [D] 电脑、PC端、苹果Mac/苹果Mac国际版/Mac/ (文件2,子目录0) .dmg×1 .png×1
+        f: 剪映国际版CapCut.dmg
+        f: 破解软件安装须知.png
+      f: 破解软件安装须知.png
+    f: 破解软件安装须知.png
+  子: 手机端，安卓+苹果/
+  [D] 手机端，安卓+苹果/ (文件5,子目录1) .apk×2 .ipa×1 .png×1 .mp4×1
+    子: 转存后下载再解压/
+    [D] 手机端，安卓+苹果/转存后下载再解压/ (文件1,子目录0) .png×1
+      f: 破解软件安装须知.png
+    f: 安卓剪映CapCut10.6无广告国际版.apk
+    f: 剪映安卓（只能识别字幕和加文字）.apk
+    f: 苹果手机CapCut_12.0.ipa
+    f: 破解软件安装须知.png
+    f: 手机下载安装教程.mp4
+  子: 先看视频教程再下载/
+  [D] 先看视频教程再下载/ (文件1,子目录0) .mp4×1
+    f: 电脑端教程视频.mp4
+  f: 剪映下载使用教程.mp4
+  f: 破解软件安装须知.png
+
+=== #25 5f00133267d24268a7f1acc526e89d14 ===
+title: 内陆 动漫电影 (2023)
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=12.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: S  深海  内陆 动漫电影 (2023) 4k 60帧
+ext: .wps×1 .mp4×2
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+  f: sh.mp4
+  f: 深hai.2023.4K 60帧.mp4

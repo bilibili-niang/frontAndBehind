@@ -125,7 +125,9 @@ export const SOURCE_TYPE_TAG_OPTIONS = [
   ...toOptions(SOURCE_TYPE_TAG_LABEL)
 ]
 
-/** 0922 T6.3：AI 审查状态（CodeReview 状态机四态 + AiReviewService 流程态 + 未审查） */
+/** 0922 T6.3：AI 审查状态（CodeReview 状态机四态 + AiReviewService 流程态 + 未审查）
+ *  2026-10-02 移除 no_tree：服务对无树资源写的是 passed + aiReviewResult.skipped='no_tree'，
+ *  'no_tree' 状态值生产库 0 行，作为筛选项永远命中不了（死枚举清理） */
 export const AI_REVIEW_STATUS_TAG_LABEL: Record<string, { label: string; color: string }> = {
   passed: { label: '通过', color: 'green' },
   unbound: { label: '误匹配', color: 'orange' },
@@ -133,8 +135,7 @@ export const AI_REVIEW_STATUS_TAG_LABEL: Record<string, { label: string; color: 
   offline_illegal: { label: '违规下架', color: 'red' },
   failed: { label: '审查失败', color: 'volcano' },
   content_blocked: { label: '内容屏蔽', color: 'magenta' },
-  deleted_invalid: { label: '已删无效', color: 'default' },
-  no_tree: { label: '无文件树', color: 'blue' }
+  deleted_invalid: { label: '已删无效', color: 'default' }
 }
 
 /** AI 审查状态筛选选项（含"全部"与"未审查"——未审查对应后端 __none__ 即 NULL） */

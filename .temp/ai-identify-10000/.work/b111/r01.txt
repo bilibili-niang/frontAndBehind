@@ -1,0 +1,9 @@
+ID: 7edc4dbf4fb041fda136cfb7f965c56c
+TITLE: 美剧 (2022)
+KIND: video FILES:22 TRUNC:False TMDB:null
+[DIR] (root)  (22 files)
+  | L 林肯律师  美剧 (2022)/Season 1/林肯律师 - S01E01 - 第1集-thumb.jpg
+  | L 林肯律师  美剧 (2022)/Season 1/林肯律师 - S01E01 - 第1集.mp4
+  | ...18 more...
+  | L 林肯律师  美剧 (2022)/fanart.jpg
+  | L 林肯律师  美剧 (2022)/poster.jpg

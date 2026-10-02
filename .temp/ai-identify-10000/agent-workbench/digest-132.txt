@@ -1,0 +1,688 @@
+##### batch-132 | 25 条 #####
+
+=== #1 430a28538e2b44259f2162f5785d572f ===
+title: 犯罪现场S1-S4 季合集 (2024) 韩国综艺
+platform=QUARK linkStatus=0 treeKind=video realFileCount=45 totalSize=65.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件45
+ROOT: 综艺：犯罪现场S1-S4 季合集 (2024) 1080P 韩语中字 豆瓣8.8
+ext: .mp4×33 .mkv×12
+  子: 第一季/
+  [D] 第一季/ (文件10,子目录0) .mp4×8 .mkv×2
+    f: Crime Scene.E#.#.普效中字[KO_CN].mp# ×7
+    f: Crime Scene.E#.#.普效中字[KO_CN].mkv ×2
+    f: Crime Scene.E05.140607.普效中字[KO_CN]V2.mp4
+  子: 第二季/
+  [D] 第二季/ (文件13,子目录0) .mp4×13
+    f: Crime SceneS#.E#.#.普效中字.mp# ×12
+    f: Crime SceneS2.E13.end.150624.普效中字.mp4
+  子: 第三季/
+  [D] 第三季/ (文件12,子目录0) .mp4×12
+    f: 170421 犯罪现场3 E00特辑 全场中字.mp4
+    f: # 犯罪现场S# E# 全场中字.mp# ×4
+    f: 170602 CS3 E06 全场中字 校对版.mp4
+    f: 170609 犯罪现场S3 E07 全场中字 校对版.mp4
+    f: # 犯罪现场# E# 全场中字 校对版.mp# ×5
+  子: 第四季/
+  [D] 第四季/ (文件10,子目录0) .mkv×10
+    f: 【tvzongheba】E#.mkv ×9
+    f: 【tvzongheba】E10 END.mkv
+
+=== #2 43b50e08c8c84ae48dc4c297cbaf21d0 ===
+title: 从神迹走出的强者（有声小说）著：杜灿 播：老邱讲故事 2597集完【MP3】 [17.7G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=302 totalSize=2.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录7 文件302
+ROOT: 有声小说：《从神迹走出的强者》著：杜灿 播：老邱讲故事 2597集完
+ext: .mp3×300 .txt×2
+  子: 001-500/
+  [D] 001-500/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 501-1000/
+  [D] 501-1000/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 1001-1500/
+  [D] 1001-1500/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 1501-2000/
+  [D] 1501-2000/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 2001-2500/
+  [D] 2001-2500/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 2501-2597/
+  [D] 2501-2597/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  f: 《从神迹走出的强者》（校对版全本）作者：杜灿.txt
+  f: 《逆天仙尊2》（校对版全本）作者：杜灿.TXT
+
+=== #3 43bc3b27c9ef4a4da1fecc39a4baca67 ===
+title: 港剧TVB 吕颂贤版1996
+platform=QUARK linkStatus=0 treeKind=video realFileCount=43 totalSize=34.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件43
+ROOT: X 笑傲江湖 港剧 国粤语全集 TVB 吕颂贤版(1996)
+ext: .mkv×43
+  f: 笑傲江湖(#版).#.mkv ×43
+
+=== #4 47a12f30f34f4e20b5fcb3b664e88b06 ===
+title: 1-4部合集 国粤双语 1080P蓝光高清
+platform=QUARK linkStatus=0 treeKind=video realFileCount=4 totalSize=12.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件4
+ROOT: Y 叶问 1-4部合集 国粤双语 1080P蓝光高清 （2008-2019）
+ext: .mkv×2 .mp4×2
+  子: 叶问1 2008 国粤双语 1080P蓝光高清 2.4G-MKV/
+  [D] 叶问1 2008 国粤双语 1080P蓝光高清 2.4G-MKV/ (文件1,子目录0) .mkv×1
+    f: 国粤双语.Ip.Man.2008.1080p.BluRay.CHS-HAN@CHAOSPACE.mkv
+  子: 叶问2：宗师传奇 2010 国粤双语 1080P蓝光高清 2.5G-MKV/
+  [D] 叶问2：宗师传奇 2010 国粤双语 1080P蓝光高清 2.5G-MKV/ (文件1,子目录0) .mkv×1
+    f: 国粤双语.Ip.Man.2.2010.1080p.BluRay.CHS-HAN@CHAOSPACE.mkv
+  子: 叶问3 2015 国粤双语 1080P蓝光高清 5G-MKV/
+  [D] 叶问3 2015 国粤双语 1080P蓝光高清 5G-MKV/ (文件1,子目录0) .mp4×1
+    f: 国粤双语.YW3 2015.mp4
+  子: 叶问4 2019 国粤双语 1080P蓝光高清 3.1G-MKV/
+  [D] 叶问4 2019 国粤双语 1080P蓝光高清 3.1G-MKV/ (文件1,子目录0) .mp4×1
+    f: 粤语.Ip.Man.4.The.Finale.2019.1080p.BluRay.CHS-HAN@CHAOSPACE.mp4
+
+=== #5 4950779f7b044bff8729183171a4efe0 ===
+title: 国产电影（2024）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=25.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: W 我们一起摇太阳 国产电影（2024）4K 
+ext: .mkv×2 .wps×1
+  f: 2024.2160p.60fps.WEB-DL.H265.DTS5.1.mkv
+  f: 2024.2160p.HQ.WEB-DL.H265.10bit.DTS5.1.mkv
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+
+=== #6 4999c5d2c75e4bcbb1cb1e603af1d5fd ===
+title: 2000-2020历年华语神曲 209首无损音乐合辑
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 音乐：2000-2020历年华语神曲 209首无损音乐合辑
+ext: .mp3×50
+  f: 十年-陈奕迅&韩红.mp3
+  f: 2002年的第一场雪-华语群星.mp3
+  f: 爱的供养-杨幂.mp3
+  f: 爱的主打歌-萧亚轩.mp3
+  f: 爱很美-SARA&刘佳.mp3
+  f: 爱情转移-陈奕迅.mp3
+  f: 爱转角-罗志祥.mp3
+  f: 不得不爱-潘玮柏&弦子.mp3
+  f: 笔记(Remix)-DJ Candy&周笔畅.mp3
+  f: 不将就-李荣浩.mp3
+  f: 斑马斑马-房东的猫.mp3
+  f: 奔跑-羽·泉.mp3
+  f: 不怕不怕-郭美美.mp3
+  f: 别说我的眼泪你无所谓-东来东往.mp3
+  …另有 36 项未列出
+
+=== #7 4a28da9348a8443b801e9dc672c6bbef ===
+title: 派妈流量变现私教课，小红书赛道IP 商业 店铺
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=53 totalSize=2.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件53
+ROOT: 课件：派妈流量变现私教课，小红书赛道IP  商业  店铺
+ext: .pdf×4 .mp4×49
+  子: 派妈配套/
+  [D] 派妈配套/ (文件4,子目录0) .pdf×4
+    f: 批量生产笔记具体如何操作.pdf
+    f: 如何快速批量生产小红书笔记.pdf
+    f: 身心灵赛道闭门分享会.pdf
+    f: 小红书创业细分赛道案例分享.pdf
+  f: 1_第十四章 第7节 《直播间数据如何复盘》_ev.mp4
+  f: 2_第十四章 第6节 《直播间爆单的10点心法》_ev.mp4
+  f: 3_第十四章 第5节 《直播间话术脚本模版》_ev.mp4
+  f: 4_第十四章 第4节 《直播间人货场3要素搭建》_ev.mp4
+  f: 5_第十四章 第3节 《直播前准备(下)》_ev.mp4
+  f: 6_第十四章 第2节 《直播前准备(上)》_ev.mp4
+  f: 7_第十四章 第1节 《小红书直播真的值得做吗》_ev.mp4
+  f: 8_第十三章 第2节《如何提升表达力（下）》_ev.mp4
+  f: 9_第十三章 第1节《如何提升表达力（上）》_ev.mp4
+  f: 10_第十二章 第5节《如何做量产和交付》_ev.mp4
+  f: 11_第十二章 第4节《如何做售卖测试》_ev.mp4
+  f: 12_第十二章 第3节《如何做市场调研》_ev.mp4
+  f: 13_第十二章 第2节《如何做用户调研》_ev.mp4
+  …另有 36 项未列出
+
+=== #8 4aa9d261899948b28290c01600788625 ===
+title: 青春环游记1-5季合集 (2024) 国综 蔡卓妍 杨迪 刘宪华 徐明浩
+platform=QUARK linkStatus=0 treeKind=video realFileCount=86 totalSize=95.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件86
+ROOT: 综艺：青春环游记第五季  1-5季合集 (2024)  国综 蔡卓妍  杨迪 刘宪华 徐明浩 1080
+ext: .mp4×86
+  子: S1/
+  [D] S1/ (文件12,子目录0) .mp4×12
+    f: #.mp# ×12
+  子: S2/
+  [D] S2/ (文件12,子目录0) .mp4×12
+    f: #期..mp# ×2
+    f: #期.mp# ×9
+    f: 20200815期...mp4
+  子: S3/
+  [D] S3/ (文件12,子目录0) .mp4×12
+    f: #-#-#.mp# ×11
+    f: 2022-01-28 收官.mp4
+  子: S4/
+  [D] S4/ (文件22,子目录0) .mp4×22
+    f: 20230408.先导片.mp4
+    f: #.mp# ×12
+    f: #.会员版.mp# ×2
+    f: #.加更.mp# ×6
+    f: 20230613.会员加更.mp4
+  f: #.#.#-第#期.mp# ×6
+  f: #.#.#会员版.mp# ×4
+  f: 2024.07.27春游精编版.mp4
+  f: #期-第#期.mp# ×3
+  f: 20240520.第1期会员版 刘宪华徐明浩轻松下腰？.mp4
+  f: 20240527.第2期 会员版：黄子弘凡弹脑门给刘宪华开了.mp4
+  f: #.第#期 春游精编版.mp# ×2
+  f: 20240603.第3期 会员版(1).mp4
+  f: #.第#期加更.mp# ×3
+  f: 20240629 第7期.mp4
+  …另有 4 项未列出
+
+=== #9 4b682cd271d0485c905beb36f4d5a61a ===
+title: 零基础Python爬虫48小时速成课
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=4.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 课件：【Python教程】零基础Python爬虫48小时速成课
+ext: .mp4×50
+  f: 01 1.01爬虫说明.mp4
+  f: 02 1.02爬虫技术库及反爬说明.mp4
+  f: 03 1.03百度搜索及文件下载.mp4
+  f: 04 1.04百度翻译之urllib的POST请求.mp4
+  f: 05 1.05复杂的GET请求多页数据.mp4
+  f: 06 1.06urllib的build_opener及handlers.mp4
+  f: 07 1.07上下文扩展和Dao设计.mp4
+  f: # #.#回顾知识点.mp# ×6
+  f: 09 2.02requests各方法及参数讲解.mp4
+  f: 10 2.03requests的请求实战及Response对象.mp4
+  f: 11 2.04xpath解析的应用.mp4
+  f: 12 2.05古诗文网的爬虫.mp4
+  f: 13 2.06request的session及图片验证码处理.mp4
+  f: 15 3.02封装ElasticSearch操作的SDK.mp4
+  …另有 31 项未列出
+
+=== #10 4c67ce7771144f1da31fb90bd88db0ac ===
+title: 集齐这份资源，等于拿下才艺界的 “武林秘籍”【唱歌/播映主持】
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=752 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录48 文件752
+ROOT: 课件：全网疯传！集齐这份资源，等于拿下才艺界的 “武林秘籍”
+ext: .flv×76 .mp4×331 .wmv×9 .mpg×17 .m4a×20 .mp3×46 .ppt×22 .mkv×22 .wav×203 .ove×6
+(有 2 行不在根目录下!)
+  子: B站 尤静波：流行唱法6讲（完结）/
+  [D] B站 尤静波：流行唱法6讲（完结）/ (文件6,子目录0) .flv×6
+    f: 第1讲 学会用气息，唱歌不费力.flv
+    f: 第2讲 好声音不靠嘴，“打通”身体学共鸣.flv
+    f: 第3讲 灵活控制声带，你的大白嗓有救了！.flv
+    f: 第4讲 真声假声自由转换，唱出高级感.flv
+    f: 第5讲 练习声音灵活度，唱出层次感.flv
+    f: 第6讲 演唱中的咬字技巧.flv
+  子: 唱歌教程合集完整版/
+  [D] 唱歌教程合集完整版/ (文件0,子目录3)
+    子: 01、基础唱歌课程系列（13.7G）/
+    [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/ (文件0,子目录13)
+      子: 39课科学唱歌训练课程 39课/
+      [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/39课科学唱歌训练课程 39课/ (文件39,子目录0) .flv×39
+        f: 唱歌技巧教学系列1：只要五分钟，开嗓真的好轻松.flv
+        f: 唱歌技巧教学系列2：沒想到2堂唱歌课会差这么多！沒试过就不要说唱歌只是天份！.flv
+        f: 唱歌技巧教学系列3：认真教超搞笑黑人的不滴不滴.flv
+        f: 歌曲教学：1ed sheeran-shape of you.flv
+        f: 和声和音教学系列1：如何即兴和音呢.flv
+        f: 和声和音教学系列2：MATZKA Feat.家家【原来】.flv
+        f: 和声和音教学系列3：林俊杰Feat 徐佳莹【不为谁而作的歌】.flv
+        f: 和声和音教学系列4：周杰伦&阿妹【不该】.flv
+        f: 和声和音教学系列5：Jason Mraz & Colbie Caillat - Lucky.flv
+        f: 和声和音教学系列6：林俊杰&邓紫棋-手心的蔷薇.flv
+        f: 和声和音教学系列7：田馥甄-井柏然-meinv与yeshou.flv
+        f: 老师开聊系列1：怎么样才能当唱歌老师呢.flv
+        f: 老师开聊系列2：去湖南卫视教明星唱歌实在太有趣拉！.flv
+        f: 老师开聊系列3：哪些食物会锁喉呢?我们实验給你看！ .flv
+        …另有 25 项未列出
+      子: 唱歌教程-翻唱篇 43课/
+      [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-翻唱篇 43课/ (文件0,子目录2)
+        子: 翻唱歌曲演示/
+        [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-翻唱篇 43课/翻唱歌曲演示/ (文件31,子目录0) .mp4×31
+          f: 01.东风破    →公益知识库zscc.club.mp4
+          f: 02.无所谓    →公益知识库zscc.club.mp4
+          f: 03.但愿人长久    →公益知识库zscc.club.mp4
+          f: 04.朋友    →公益知识库zscc.club.mp4
+          f: 05.用心良苦(1)    →公益知识库zscc.club.mp4
+          f: 06.至少还有你    →公益知识库zscc.club.mp4
+          f: 07.如果云知道    →公益知识库zscc.club.mp4
+          f: 08.一场游戏一场梦    →公益知识库zscc.club.mp4
+          f: 09.月亮代表我的心    →公益知识库zscc.club.mp4
+          f: 10.别怕我伤心    →公益知识库zscc.club.mp4
+          f: 11.值得    →公益知识库zscc.club.mp4
+          f: 12.不让我的眼泪陪我过夜    →公益知识库zscc.club.mp4
+          f: 13.狠不下心    →公益知识库zscc.club.mp4
+          f: 14.约定    →公益知识库zscc.club.mp4
+          …另有 17 项未列出
+        子: 翻唱技巧讲解/
+        [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-翻唱篇 43课/翻唱技巧讲解/ (文件12,子目录0) .mp4×12
+          f: 01.前言    →公益知识库zscc.club.mp4
+          f: 02.关于卡拉OK    →公益知识库zscc.club.mp4
+          f: 03.歌曲起伏较大的演唱方法运用    →公益知识库zscc.club.mp4
+          f: 04.卡拉OK的伴奏类型    →公益知识库zscc.club.mp4
+          f: 05.话筒的使用和姿势    →公益知识库zscc.club.mp4
+          f: 06.话筒的使用技巧    →公益知识库zscc.club.mp4
+          f: 07.如何处理掉拍    →公益知识库zscc.club.mp4
+          f: 08.如何掌握节奏规律    →公益知识库zscc.club.mp4
+          f: 09.怎样进唱    →公益知识库zscc.club.mp4
+          f: 10.演唱技巧（一）    →公益知识库zscc.club.mp4
+          f: 11.演唱技巧（二）    →公益知识库zscc.club.mp4
+          f: 12.音域偏高的抒情歌曲演唱方法运用    →公益知识库zscc.club.mp4
+      子: 唱歌教程-高音篇 38课/
+      [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-高音篇 38课/ (文件0,子目录2)
+        子: 男高音/
+        [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-高音篇 38课/男高音/ (文件20,子目录0) .mp4×20
+          f: B1.1-前言    →公益知识库zscc.club.mp4
+          f: B2.1-男高音综述    →公益知识库zscc.club.mp4
+          f: B3.1-男高音演唱常遇到的几点现象    →公益知识库zscc.club.mp4
+          f: B3.2-咽腔哼鸣法    →公益知识库zscc.club.mp4
+          f: B3.3-建立良好的中低声区    →公益知识库zscc.club.mp4
+          f: B3.4-建立正确换声区系统    →公益知识库zscc.club.mp4
+          f: B3.5-用a、e母音进行训练    →公益知识库zscc.club.mp4
+          f: B3.6-加强咽腔肌肉群的训练    →公益知识库zscc.club.mp4
+          f: B3.7-用假声、半声进行训练    →公益知识库zscc.club.mp4
+          f: B3.8-高腔的训练    →公益知识库zscc.club.mp4
+          f: B3.9-男高音小结    →公益知识库zscc.club.mp4
+          f: B4.1-教学歌曲示范：再见，大别山    →公益知识库zscc.club.mp4
+          f: B4.2-教学歌曲示范：等你到天明    →公益知识库zscc.club.mp4
+          f: B4.3-教学歌曲示范：故土情    →公益知识库zscc.club.mp4
+          …另有 6 项未列出
+        子: 女高音/
+        [D] 唱歌教程合集完整版/01、基础唱歌课程系列（13.7G）/唱歌教程-高音篇 38课/女高音/ (文件18,子目录0) .mp4×18
+          f: C1.1-前言    →公益知识库zscc.club.mp4
+          f: C2.1-女高音综述    →公益知识库zscc.club.mp4
+          f: C3.1-女高音演唱常遇到的几点现象    →公益知识库zscc.club.mp4
+          f: C3.2-建立统一的腔体通道    →公益知识库zscc.club.mp4
+          f: C3.3-建立开放的中声区    →公益知识库zscc.club.mp4
+…(摘要截断)
+
+=== #11 4ceaa32bd99c4fdb9b542400ceb1d121 ===
+title: （2025）【胡冰卿/翟子路】4K完结
+platform=QUARK linkStatus=0 treeKind=video realFileCount=36 totalSize=49.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件36
+ROOT: J 锦囊妙录 内陆剧（2025）4K 60帧率版 国语中字 全36集完结
+ext: .mp4×36
+  f: Under.the.Moonlight.S#E#.#.#p.WEB-DL.H#.#fps.AAC.mp# ×36
+
+=== #12 4e11a281020f4d7e92733862328a150a ===
+title: BEYOND87-91年32首精选2CD 24K金蝶限量编号[低速原抓WAV+CUE].rar
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=1 totalSize=1.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件0
+ROOT: 音乐：BEYOND《87-91年32首精选》2CD 24K金蝶限量编号[低速原抓WAV+CUE].rar
+ext: (无文件)
+
+=== #13 4e5d3d74ead342fb831bddc32fe53fad ===
+title: 【林依晨/许玮甯】台剧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=9 totalSize=30.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件9
+ROOT: B 不够善良的我们 (2024) 高分台剧  4K高清 杜比国语 内封简繁字幕
+ext: .wps×1 .mkv×8
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+  f: Imperfect Us.S#E#.#p.WEB-DL.H#.DDP#.#-BestWEB.mkv ×3
+  f: Imperfect Us.S01E06.2160p.MyVideo.WEB-DL.H265.HFR.DDP5.1-BestWEB.mkv
+  f: S#E#.#p.MyVideo.WEB-DL.H#.HFR.DDP#.#.mkv ×4
+
+=== #14 4f2759b9585748699c148cb03fc865f8 ===
+title: ：马伯庸 播：张科学 50集完
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=52 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件52
+ROOT: 有声小说：《太白金星有点烦》著：马伯庸 播：张科学 50集完
+ext: .mp3×50 .pdf×1 .epub×1
+  子: 音频/
+  [D] 音频/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  f: 太白金星有点烦.pdf
+  f: 太白金星有点烦：马伯庸实体原图版.epub
+
+=== #15 4f640cb5885e4585bf451fa45410faad ===
+title: 得到专题 付费课【精品课+完结课+训练营+研修班】
+platform=QUARK linkStatus=0 treeKind=video realFileCount=765 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录35 文件765
+ROOT: 课件：【得到专题】💰付费群流出！164GB
+ext: .mp3×353 .pdf×318 .mp4×73 .docx×2 .m4a×5 .jpg×14
+(有 3 行不在根目录下!)
+  子: 得到精品课【最新】/
+  [D] 得到精品课【最新】/ (文件0,子目录8)
+    子: 黄碧云零售增长(完结）/
+    [D] 得到精品课【最新】/黄碧云零售增长(完结）/ (文件38,子目录0) .mp3×19 .pdf×19
+      f: hby01 导论：拿走18招，保持店铺持续增长(防止断更，;;);;.mp3
+      f: hby01 导论：拿走18招，保持店铺持续增长;;.pdf
+      f: hby02 基本盘诊断：怎样自我盘点，定位增长空间？;;.mp3
+      f: hby02 基本盘诊断：怎样自我盘点，定位增长空间？;;.pdf
+      f: hby03 相减&性&管理：怎样选品能促进即时下单？;;.mp3
+      f: hby03 相减性管理：怎样选品能促进即时下单？;;.pdf
+      f: hby04 相加&性&管理：怎样选品能刺激连带购买？;;.mp3
+      f: hby04 相加性管理：怎样选品能刺激连带购买？;;.pdf
+      f: hby05 生鲜品类经营：怎样通过品类组合促进复购和传播？;;.mp3
+      f: hby05 生鲜品类经营：怎样通过品类组合促进复购和传播？;;.pdf
+      f: hby06 生鲜品类管理：怎样把高损耗转为高利润(防止断更，;;)？;;.mp3
+      f: hby06 生鲜品类管理：怎样把高损耗转为高利润？;;.pdf
+      f: hby07 小数据分析：怎样选品能响应顾客需求变化;;.mp3
+      f: hby07 小数据分析：怎样选品能响应顾客需求变化？;;.pdf
+      …另有 24 项未列出
+    子: 黄海·消费产品案例课2023/
+    [D] 得到精品课【最新】/黄海·消费产品案例课2023/ (文件12,子目录0) .mp3×10 .pdf×2
+      f: 01丨导论：带你重估中国消费市场，看见机会_clip.mp3
+      f: 02丨山姆会员店：怎样在生鲜血海中杀出重围？_clip.mp3
+      f: 03丨得物APP：怎样靠深挖男性用户做出千亿生意？_clip.mp3
+      f: 04丨瑞幸咖啡：怎样靠硬功夫逆风翻盘？_clip.mp3
+      f: 05丨东方甄选：怎样用直播内容沉淀用户信任？.MP3
+      f: 06丨超级碗：怎样让价值和成本脱钩？_clip.mp3
+      f: 07丨特斯拉：怎样靠产业效率实现性价比和利润双赢？_clip.mp3
+      f: 08丨三顿半：怎样穿越“网红”周期？_clip.mp3
+      f: 09丨喜茶：怎样从明星品牌到成熟企业？.MP3
+      f: 10丨给产品人的自检清单：不下牌桌就是胜利_clip.mp3
+      f: 黄海 · 消费产品案例课2023.pdf
+      f: hh欢迎词：怎样批量化生产超级创意？[;;].pdf
+    子: 华楠·怎样打造创意生产流水线/
+    [D] 得到精品课【最新】/华楠·怎样打造创意生产流水线/ (文件13,子目录0) .mp4×6 .pdf×7
+      f: 00 发刊词｜创意能不能标准化批量生产？［;;］.mp4
+      f: 00 发刊词｜创意能不能标准化批量生产？［;;］.pdf
+      f: 01｜导论：创意要标准，打磨要极致［;;］.mp4
+      f: 01｜导论：创意要标准，打磨要极致［;;］.pdf
+      f: 02｜打基础：怎样用“16字咒”打造理论基础［;;］.mp4
+      f: 02｜打基础：怎样用“16字咒”打造理论基础［;;］.pdf
+      f: 03｜拆流程：怎样用“动作显形”搭建创意流水线？［;;］.pdf
+      f: 03｜拆流程：怎样用“动作显形”搭建创意流水线［;;］.mp4
+      f: 04｜定标准：按流水线工作，怎样才算做到位［;;］.mp4
+      f: 04｜定标准：按流水线工作，怎样才算做到位［;;］.pdf
+      f: 05｜成套路：怎样用“固定模板”保证创意质量能达标？［;;］.pdf
+      f: 05｜成套路：怎样用“固定模板”保证创意质量能达标［;;］.mp4
+      f: 06｜转培训：怎样用“产品研发手册”让员工快速上手？［;;］.pdf
+    子: 李翔·经典产品案例课/
+    [D] 得到精品课【最新】/李翔·经典产品案例课/ (文件9,子目录0) .mp3×4 .pdf×5
+      f: 00 发刊词 伟大产品的迷思[;;].mp3
+      f: 00 发刊词 伟大产品的迷思[;;].pdf
+      f: 01 聚焦：T型车是怎么做出来的[;;].mp3
+      f: 01 聚焦：T型车是怎么做出来的？[;;].pdf
+      f: 02 控制：创始人如何用“扁平和独断”成就产品？[;;].mp3
+      f: 02 控制：创始人如何用“扁平和独断”成就产品？[;;].pdf
+      f: 03 掉队：为什么福特败给了通用？[;;].mp3
+      f: 03 掉队：为什么福特败给了通用？[;;].pdf
+      f: lx欢迎词：向被时间验证的先进者学习[;;].pdf
+    子: 马一峰·能源前沿报告/
+    [D] 得到精品课【最新】/马一峰·能源前沿报告/ (文件48,子目录0) .mp3×22 .pdf×22 .mp4×4
+      f: 01讲 导论：怎样在能源转型期找对方向？【;;】.mp3
+      f: 01讲 导论：怎样在能源转型期找对方向？【;;】.pdf
+      f: 02讲 光伏：为什么央国企入场是电站市场的转机？【;;】.mp3
+      f: 02讲 光伏：为什么央国企入场是电站市场的转机？【;;】.pdf
+      f: 03讲 风电：为什么海上风电运维是新机遇？【;;】.mp3
+      f: 03讲 风电：为什么海上风电运维是新机遇？【;;】.pdf
+      f: 04讲 氢能：为什么要从商用车做起？【;;】.mp3
+      f: 04讲 氢能：为什么要从商用车做起？【;;】.pdf
+      f: 05讲 核电：怎样实现城市清洁供暖？【;;】.mp3
+      f: 05讲 核电：怎样实现城市清洁供暖？【;;】.pdf
+      f: 06讲 页岩油：怎样从“无效资源”变为宝藏？【;;】.mp3
+      f: 06讲 页岩油：怎样从“无效资源”变为宝藏？【;;】.pdf
+      f: 07讲 天然气：为什么“大用户直供”是价格市场化的突破口？【;;】.mp3
+      f: 07讲 天然气：为什么“大用户直供”是价格市场化的突破口？【;;】.pdf
+      …另有 34 项未列出
+    子: 邱岳·互联网产品方法论/
+    [D] 得到精品课【最新】/邱岳·互联网产品方法论/ (文件6,子目录0) .mp3×5 .pdf×1
+      f: 06 商业化路径：你的产品怎样赚钱？.mp3
+      f: 07 寻求增长：产品从1到100靠什么？.mp3
+      f: 08 评估数据：怎样找到产品的核心指标？.mp3
+      f: 09 延续周期：怎样决策产品是否要坚持下去？.MP3
+      f: 10 勤修内功：做互联网产品的三大心法.mp3
+      f: qy欢迎词：用最长的杠杆放大你的产品[;;].pdf
+    子: 吴士宏·《教练式领导力》（完结）/
+    [D] 得到精品课【最新】/吴士宏·《教练式领导力》（完结）/ (文件50,子目录0) .mp3×24 .pdf×25 .docx×1
+      f: wsh-0421丨00丨发刊词：每个管理者，都应该首先是教练;;.mp3
+      f: wsh-0421丨00丨发刊词：每个管理者，都应该首先是教练;;.pdf
+      f: wsh-0421丨00丨管理者功课工具手册;;.pdf
+      f: wsh-0421丨01丨导论：“教练式”领导的姿态、状态和心态;;.mp3
+      f: wsh-0421丨01丨导论：“教练式”领导的姿态、状态和心态;;.pdf
+      f: wsh-0421丨02丨怎样听出下属的真实意图？;;.mp3
+      f: wsh-0421丨02丨怎样听出下属的真实意图？;;.pdf
+      f: wsh-0421丨03丨怎样提问能启发下属顿悟？;;.mp3
+      f: wsh-0421丨03丨怎样提问能启发下属顿悟？;;.pdf
+      f: wsh-0421丨04丨怎样厘清现实和目标间的差距？;;.docx
+      f: wsh-0421丨04丨怎样厘清现实和目标间的差距？;;.mp3
+      f: wsh-0421丨04丨怎样厘清现实和目标间的差距？;;.pdf
+      f: wsh-0422丨05丨怎样帮下属确定下一步行动方案？;;.mp3
+…(摘要截断)
+
+=== #16 4fb3a660ad7b4b2ca5eae429b007ba26 ===
+title: 抖音同城号实体店引流影响实战课程，一站式解决实体店引流
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=19 totalSize=0.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件19
+ROOT: 课件：抖音同城号实体店引流影响实战课程，一站式解决实体店引流
+ext: .mp4×19
+  f: 01.一、为什么要做抖音同城引流及账号分类 .mp4
+  f: 02.二、抖音账号运营技巧 .mp4
+  f: 03.三、抖音的底层逻辑与核心算法解析 .mp4
+  f: 04.四、抖音短视频内容制作核心关键因素 .mp4
+  f: 05.五、抖音同城号直播的形式和场景 .mp4
+  f: 06.六、抖音直播间的流量入口和转化效率 .mp4
+  f: 07.七、直播间流量快速提升的底层逻辑（上） .mp4
+  f: 08.八、直播间流量快速提升的底层逻辑（下） .mp4
+  f: 09.九、抖音直播起号的核心推流机制 .mp4
+  f: 10.十、抖音直播起号的实操步骤 .mp4
+  f: 11.十一、设计科学的抖音直播流程 .mp4
+  f: 12.十二、抖音直播间如何设计直播话术 .mp4
+  f: 13.十三、短视频流量推荐的底层逻辑 .mp4
+  f: 14.十四、抖音同城爆款短视频怎么做 .mp4
+  …另有 5 项未列出
+
+=== #17 4fcf2cd9e88947d99a635d50c98ffbec ===
+title: 播：Hi_佛爷 440集完
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=50 totalSize=0.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件50
+ROOT: 有声小说：《鸨哥鸨姐》 播：Hi_佛爷 440集完
+ext: .m4a×50
+  f: #.m#a ×50
+
+=== #18 5010f3b7f77a467490e108b1b68ac3bf ===
+title: 一年一度喜剧大赛 第二季
+platform=QUARK linkStatus=0 treeKind=video realFileCount=34 totalSize=46.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件34
+ROOT: 综艺：一年一度喜剧大赛  第二季
+ext: .mp4×34
+  f: Super.Sketch.Show.S#E#.PartA.#.#p.WEB-DL.H#.AAC-TJUPT.mp# ×11
+  f: Super.Sketch.Show.S#E#.PartB.#.#p.WEB-DL.H#.AAC-TJUPT.mp# ×11
+  f: Super.Sketch.Show.S#E#.Pure.#.#p.WEB-DL.H#.AAC-TJUPT.mp# ×11
+  f: Super.Sketch.Show.S02E11.2022.1080p.WEB-DL.H264.AAC-TJUPT.mp4
+
+=== #19 50572c01f5c844ada30622b3268950a4 ===
+title: 意大利电影 豆瓣8.2
+platform=QUARK linkStatus=0 treeKind=video realFileCount=1 totalSize=34.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: N 年轻气盛Youth 意大利电影 豆瓣8.2【国英双语】【1080P蓝光原盘REMUX】 (2015)
+ext: .mkv×1
+  f: Youth 2015 USA BluRay Remux AVC 1080p DTS-HDMA7.1-DreamHD.mkv
+
+=== #20 510f20ec2c694ce78587ccb8dcc2b690 ===
+title: 台湾电影 第54届金马奖最佳剧情片
+platform=QUARK linkStatus=0 treeKind=video realFileCount=4 totalSize=1.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件4
+ROOT: T 血观音 台湾电影 (2017)第54届台北金马影展 金马奖 最佳剧情片
+ext: .mp4×1 .jpg×2 .wps×1
+  f: 1080P.mp4
+  f: fanart.jpg
+  f: 高清电视剧、电影、动漫分享2.7wps.wps
+  f: poster.jpg
+
+=== #21 511f8e6828da424ab209388da108db79 ===
+title: （有声小说）主播：河川 453集完结【MP3】 [123MB]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=51 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件51
+ROOT: 有声小说：《地球第一剑》作者：言归正传 主播：河川 453集完
+ext: .mp3×50 .txt×1
+  子: 453集完结/
+  [D] 453集完结/ (文件50,子目录0) .mp3×50
+    f:  #.mp# ×23
+    f: #.mp# ×27
+  f: 《地球第一剑》（校对版全本）作者：言归正传.txt
+
+=== #22 5157808ad596426aa7075fa6ce12df4b ===
+title: 幼儿英语启蒙动画 Dee 亚克迪1-7季155集 中英视频+音频+台词本+单词卡
+platform=QUARK linkStatus=0 treeKind=video realFileCount=611 totalSize=34.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录40 文件611
+ROOT: 课件：Yakka Dee开口说单词
+ext: .pdf×10 .txt×50 .xlsx×1 .jpg×23 .mp3×213 .mp4×314
+  子: Yakka Dee 1-3季单词图卡PDF/
+  [D] Yakka Dee 1-3季单词图卡PDF/ (文件6,子目录0) .pdf×6
+    f: Yakka.Dee.S# 封面.pdf ×3
+    f: Yakka.Dee.S# 绘本.pdf ×3
+  子: Yakka Dee 1-3季台词本PDF/
+  [D] Yakka Dee 1-3季台词本PDF/ (文件3,子目录0) .pdf×3
+    f: yakkadee 第一季.pdf
+    f: yakkadee第二季.pdf
+    f: yakkadee第三季.pdf
+  子: Yakka Dee 1-3季台词文本TXT/
+  [D] Yakka Dee 1-3季台词文本TXT/ (文件50,子目录0) .txt×50
+    f: Yakka.Dee.S01E01.Banana.txt
+    f: Yakka.Dee.S01E02.Dog.txt
+    f: Yakka.Dee.S01E03.Book.txt
+    f: Yakka.Dee.S01E04.Boots.txt
+    f: Yakka.Dee.S01E05.Bike.txt
+    f: Yakka.Dee.S01E06.Duck.txt
+    f: Yakka.Dee.S01E07.Cup.txt
+    f: Yakka.Dee.S01E08.Bus.txt
+    f: Yakka.Dee.S01E09.Peas.txt
+    f: Yakka.Dee.S01E10.Hat.txt
+    f: Yakka.Dee.S01E11.Worm.txt
+    f: Yakka.Dee.S01E12.Boat.txt
+    f: Yakka.Dee.S01E13.House.txt
+    f: Yakka.Dee.S01E14.Lion.txt
+    …另有 36 项未列出
+  子: Yakka Dee 高频词画册/
+  [D] Yakka Dee 高频词画册/ (文件2,子目录0) .xlsx×1 .pdf×1
+    f: yakkadee 高频词.xlsx
+    f: yakkadee 高频词画册 .pdf
+  子: Yakka Dee单词卡片/
+  [D] Yakka Dee单词卡片/ (文件0,子目录2)
+    子: yakka dee卡片（1）/
+    [D] Yakka Dee单词卡片/yakka dee卡片（1）/ (文件13,子目录0) .jpg×13
+      f: #.jpg ×13
+    子: yakka dee卡片（2）/
+    [D] Yakka Dee单词卡片/yakka dee卡片（2）/ (文件10,子目录0) .jpg×10
+      f: #.jpg ×10
+  子: 【视频】 特别版9集【视频+音频】/
+  [D] 【视频】 特别版9集【视频+音频】/ (文件9,子目录1) .mp4×9
+    子: 【音频】 特别版/
+    [D] 【视频】 特别版9集【视频+音频】/【音频】 特别版/ (文件9,子目录0) .mp3×9
+      f: 1.Let&#39;s Talk about Things in the Kitche.mp3
+      f: 2.Let&#39;s Talk About Clothes!--让我们聊聊“衣服”.mp3
+      f: 3.Let&#39;s Talk About the Body!--让我们聊聊“身体”.mp3
+      f: 4.Let&#39;s Talk About the House!--让我们聊聊“房子”.mp3
+      f: 5.Let&#39;s Talk About Food!--让我们聊聊“食物”.mp3
+      f: 6.Let&#39;s Talk About Animals!--让我们聊聊“动物”.mp3
+      f: 7.Let&#39;s Talk about Travel! --让我们聊聊“交通工具”.mp3
+      f: 8.Let&#39;s Talk About Playing!--让我们聊聊“玩耍”.mp3
+      f: 9.Let&#39;s Talk About Water! --让我们聊聊“水”.mp3
+    f: 1.Let&#39;s Talk about Things in the Kitche.mp4
+    f: 2.Let&#39;s Talk About Clothes!--让我们聊聊“衣服”.mp4
+    f: 3.Let&#39;s Talk About the Body!--让我们聊聊“身体”.mp4
+    f: 4.Let&#39;s Talk About the House!--让我们聊聊“房子”.mp4
+    f: 5.Let&#39;s Talk About Food!--让我们聊聊“食物”.mp4
+    f: 6.Let&#39;s Talk About Animals!--让我们聊聊“动物”.mp4
+    f: 7.Let&#39;s Talk about Travel! --让我们聊聊“交通工具”.mp4
+    f: 8.Let&#39;s Talk About Playing!--让我们聊聊“玩耍”.mp4
+    f: 9.Let&#39;s Talk About Water! --让我们聊聊“水”.mp4
+  子: 【视频】英文版 1-5季 【中英双语字幕 99集】/
+  [D] 【视频】英文版 1-5季 【中英双语字幕 99集】/ (文件0,子目录5)
+    子: Yakka.Dee.Season.1【20集全】/
+    [D] 【视频】英文版 1-5季 【中英双语字幕 99集】/Yakka.Dee.Season.1【20集全】/ (文件20,子目录0) .mp4×20
+      f: 01.Banana香蕉 .mp4
+      f: 02.Dog狗 .mp4
+      f: 03.Book.书本 .mp4
+      f: 04.Boots.靴子 .mp4
+      f: 05.Bike.自行车 .mp4
+      f: 06.Duck鸭子 .mp4
+      f: 07.Cup.杯子 .mp4
+      f: 08.Bus公共汽车 .mp4
+      f: 09.Peas豌豆. .mp4
+      f: 10.Hat.帽子 .mp4
+      f: 11.Worm.虫子 .mp4
+      f: 12.Boat.小船 .mp4
+      f: 13.House.房子.mp4
+      f: 14.Lion.狮子 .mp4
+      …另有 6 项未列出
+    子: Yakka.Dee.Season.2【20集全】/
+    [D] 【视频】英文版 1-5季 【中英双语字幕 99集】/Yakka.Dee.Season.2【20集全】/ (文件20,子目录0) .mp4×20
+      f: 01.Hair.头发 .mp4
+      f: 02.Bowl.碗 .mp4
+      f: 03.Whale.鲸鱼 .mp4
+      f: 04.Bee.蜜蜂 .mp4
+      f: 05.Moon.月亮 .mp4
+      f: 06.Nose.鼻子.mp4
+      f: 07.Bird.小鸟 .mp4
+      f: 08.Bath.浴缸 .mp4
+      f: 09.Monkey.猴子.mp4
+      f: 10.Bubble.泡泡 .mp4
+      f: 11.Cat.小猫 .mp4
+      f: 12.Tummy.肚子 .mp4
+      f: 13.Bag.包 .mp4
+      f: 14.Tree.树木 .mp4
+      …另有 6 项未列出
+    子: Yakka.Dee.Season.3【20集全】/
+    [D] 【视频】英文版 1-5季 【中英双语字幕 99集】/Yakka.Dee.Season.3【20集全】/ (文件20,子目录0) .mp4×20
+      f: 01.Cake蛋糕 .mp4
+      f: 02.Fish鱼 .mp4
+      f: 03.Top上衣.mp4
+      f: 04.Teddy泰迪 .mp4
+      f: 05.Rocket火箭 .mp4
+      f: 06.Coat外套 .mp4
+      f: 07.Yo-yo溜溜球 .mp4
+      f: 08.Mango芒果.mp4
+      f: 09.Digger挖掘机 .mp4
+      f: 10.Donkey驴 .mp4
+      f: 11.Train火车 .mp4
+      f: 12.Socks袜子 .mp4
+      f: 13.Cow奶牛.mp4
+      f: 14.Swing秋千 .mp4
+      …另有 6 项未列出
+    子: Yakka.Dee.Season.4【20集全】/
+…(摘要截断)
+
+=== #23 51a7c97b37e74f798133be5c939bef09 ===
+title: 【陈豪/谭俊彦】 港剧 (2024)
+platform=QUARK linkStatus=0 treeKind=video realFileCount=26 totalSize=21.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件26
+ROOT: Q 企业强人  港剧   (2024)  全25集
+ext: .mkv×25 .wps×1
+  f: Big.Biz.Duel.S#E#.#.#p.WEB-DL.H#.DDP#.#-KMYP.mkv ×25
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+
+=== #24 51db63467fce4a40a5f9cc781a0a278b ===
+title: 泰国电影（2024）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=2 totalSize=12.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: L 姥姥的外孙  泰国电影（2024）
+ext: .wps×1 .mkv×1
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+  f: How to Make Millions Before Grandma Dies.2024.2160p.NF.WEB-DL.H265.DDP5.1.mkv
+
+=== #25 51e618aae5d6495b9d1f4b39f5a7769f ===
+title: AI换脸 AI FaceSwap v2.5.4【3.16G】自动换脸/超强融合
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=1 totalSize=3.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: 软件工具：AI换脸 AI FaceSwap v2.5.4
+ext: .rar×1
+  f: AI FaceSwap v2.5.4.rar

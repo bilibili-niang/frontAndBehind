@@ -1,0 +1,9 @@
+ID: 7d55183b5bb54a0690579c9e0e9ded26
+TITLE: 1-3季全集+剧场版 日漫
+KIND: unknown FILES:131 TRUNC:False TMDB:null
+[DIR] (root)  (131 files)
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 I [MAI] [Ma10p_2160p]/SPs/[MAI] Mob Psycho 100 [Menu01][Ma10p_2160p][x265_flac].mkv
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 I [MAI] [Ma10p_2160p]/SPs/[MAI] Mob Psycho 100 [Menu02][Ma10p_2160p][x265_flac].mkv
+  | ...127 more...
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /灵能百分百 III [MAI] [Ma10p_2160p]/[MAI] Mob Psycho 100 III [12][Ma10p_2160p][x265_flac_aac_ass].mkv
+  | L 灵能百分百  1-3季全集+剧场版 日漫  内封简体中文字幕 /[MAI] Mob Psycho 100 [Fonts].exe

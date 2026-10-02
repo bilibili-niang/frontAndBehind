@@ -1,0 +1,715 @@
+##### batch-134 | 25 条 #####
+
+=== #1 5f5ce0869daa413ab6a080b9ac3f888d ===
+title: 【剪映模板】1500套合集，含预览图
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=318 totalSize=0.0GB truncated=true suspectProbe=false
+tmdbMeta: null
+tree: 目录92 文件318
+ROOT: 课件：剪映1500套模板合集
+ext: .jpg×140 .docx×1 .url×1 .m4a×6 .beat×9 .mp4×30 .json×56 .extra×12 .bak×24 (无扩展名)×12 .mp3×6 .jpeg×12 .png×4 .mov×5
+  子: 课件：【剪映模板】1500套合集 含预览图22/
+  [D] 课件：【剪映模板】1500套合集 含预览图22/ (文件0,子目录1)
+    子: 【剪映模板】1500套合集，含预览图22/
+    [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/ (文件0,子目录1)
+      子: 900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/
+      [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/ (文件0,子目录1)
+        子: 2.第二版新更新电脑模版(主图，更新的在这个)/
+        [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/ (文件0,子目录1)
+          子: 2024.3月更新企业团建/
+          [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/ (文件0,子目录1)
+            子: 30款学校企业宣传团建/
+            [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/ (文件0,子目录1)
+              子: 30工程文件/
+              [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/ (文件0,子目录14)
+                子: bikan/
+                [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/bikan/ (文件6,子目录0) .jpg×4 .docx×1 .url×1
+                  f: 安装必点.jpg
+                  f: 超级大礼等着你.jpg
+                  f: 更过精彩内容.jpg
+                  f: 关注微信公众号【Memm设计知识分享】.jpg
+                  f: Memm设计知识分享免责声明.docx
+                  f: 免费分享影视后期三维CG特效设计资源软件.url
+                子: 六01-32秒学校照片墙轮播/
+                [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/六01-32秒学校照片墙轮播/ (文件11,子目录5) .json×5 .extra×1 .bak×2 .jpg×2 (?)×1
+                  子: common_attachment/
+                  子: materials/
+                  [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/六01-32秒学校照片墙轮播/materials/ (文件0,子目录3)
+                    子: audio/
+                    [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/六01-32秒学校照片墙轮播/materials/audio/ (文件1,子目录0) .m4a×1
+                      f: 885e4f0be6c44d9f66b137a25c4c072a.m4a
+                    子: beat/
+                    [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/六01-32秒学校照片墙轮播/materials/beat/ (文件1,子目录0) .beat×1
+                      f: 87372d8f173adeaf951324154e18bec7.beat
+                    子: video/
+                    [D] 课件：【剪映模板】1500套合集 含预览图22/【剪映模板】1500套合集，含预览图22/900套剪映模版草稿-旅行卡点宣传片滤镜音效调色热门BGM背景音乐 一键智能替换使用【524G】/2.第二版新更新电脑模版(主图，更新的在这个)/2024.3月更新企业团建/30款学校企业宣传团建/30工程文件/六01-32秒学校照片墙轮播/materials/video/ (文件18,子目录0) .jpg×13 .mp4×5
+                      f: 02A01506-57DB-42f6-BEA3-892AD5E0CC39.jpg
+                      f: 2F764164-AF0A-472b-AA5B-0AC7DA6A9D91.jpg
+                      f: 8CA0701D-D18F-4564-8ED0-6E951982A42A.jpg
+                      f: 8E019294-6BE0-474c-9F6F-A6682DE45692.jpg
+                      f: 8ECF65C1-73C5-4b0d-A255-374F13EEBA3E.jpg
+                      f: 11BD42D8-C982-4821-8CCD-2F2C32B55760.jpg
+                      f: 99ZY1LIF-BCU6-H6WY-HT4C-FZIJZJVMFRGR.mp4
+                      f: 288E611F-476E-4e1a-9357-47C195CFDA71.jpg
+                      f: 9070BE63-FA3C-4711-A8BB-B888BCF8C2C5.jpg
+                      f: B151161B-20ED-44c6-B54B-02643E226C12.jpg
+                      f: BCDC4384-C29E-49d6-BD8E-BF596BAAB49C.jpg
+                      f: BEEB8FAC-90CE-4a71-98BF-DD960D090C6A.jpg
+…(摘要截断)
+
+=== #2 5f9da2e0e5f441288d2f534154ff26c6 ===
+title: 【郭麒麟/吴镇宇】
+platform=QUARK linkStatus=0 treeKind=video realFileCount=22 totalSize=190.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件22
+ROOT: B 边水往事（2024）
+ext: .mkv×21 .wps×1
+  子: Season 1/
+  [D] Season 1/ (文件21,子目录0) .mkv×21
+    f: Escape from the Trilateral Slopes.S#E#.#.#p.#fps.HQ.WEB-DL.H#.#bit.AAC-BestWEB.mkv ×21
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+
+=== #3 601103838dfd4af5b77e621247e3471b ===
+title: 开始推理吧 第二季 (2024) 第1-第10期下
+platform=QUARK linkStatus=0 treeKind=video realFileCount=20 totalSize=21.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件20
+ROOT: 综艺：开始推理吧 第二季 (2024) 第1-第10期下【1080P 无广告无台标无字幕】
+ext: .mp4×20
+  f: 第#期上.mp# ×10
+  f: 第#期下.mp# ×10
+
+=== #4 60136c3d616b45aca35d92c3af1f1c82 ===
+title: 1-4部合集 国产电视剧 豆瓣8.4
+platform=QUARK linkStatus=0 treeKind=video realFileCount=156 totalSize=213.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件156
+ROOT: W 我是特种兵 1-4部合集 国产电视剧 4K+1080P 国语中字 豆瓣8.4
+ext: .mp4×156
+  子: 特种兵之火凤凰 (2013) 全48集/
+  [D] 特种兵之火凤凰 (2013) 全48集/ (文件48,子目录0) .mp4×48
+    f: EP#.mp# ×48
+  子: 特种兵之霹雳火 (2016) 全45集/
+  [D] 特种兵之霹雳火 (2016) 全45集/ (文件45,子目录0) .mp4×45
+    f: #.mp# ×45
+  子: 我是特种兵 (2011) 全25集/
+  [D] 我是特种兵 (2011) 全25集/ (文件25,子目录0) .mp4×25
+    f: 我是特种兵 (#).S#E#.mp# ×25
+  子: 我是特种兵之利刃出鞘 (2012) 全38集 4K/
+  [D] 我是特种兵之利刃出鞘 (2012) 全38集 4K/ (文件38,子目录0) .mp4×38
+    f: #.mp# ×34
+    f: #.MP# ×4
+
+=== #5 607089d196bd480c86a4305bbb961c36 ===
+title: 英国 （2023）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=4 totalSize=20.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件4
+ROOT: X  星条红与皇室蓝  英国  电影 （2023）
+ext: .mp4×3 .txt×1
+  f: 红 白与皇家蓝.VINEnc 内嵌中英字幕.mp4
+  f: 星条红花絮.mp4
+  f: 星条红与皇室蓝 4K中字.mp4
+  f: 星条红与皇室蓝.txt
+
+=== #6 6216d623ce2442d78543f4ab5a41b29c ===
+title: 主播：书岛 931集完
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=129 totalSize=1.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录4 文件129
+ROOT: 有声小说：《林语堂精华合集》主播：书岛 931集完
+ext: .mp3×100 .epub×16 .azw3×5 .mobi×7 .txt×1
+  子: 1~458/
+  [D] 1~458/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 459~931完/
+  [D] 459~931完/ (文件50,子目录0) .mp3×50
+    f: #.mp# ×50
+  子: 电子书/
+  [D] 电子书/ (文件28,子目录0) .epub×16 .azw3×5 .mobi×7
+    f: 林语堂 - 京华烟云 - 9787539932446.epub
+    f: 林语堂 - 京华烟云(套装上下册) (林语堂文集).azw3
+    f: 林语堂 - 清风明月品女人.mobi
+    f: 林语堂 - 人生不过如此.mobi
+    f: 林语堂 - 人生的盛宴.mobi
+    f: 林语堂 - 吾国与吾民.mobi
+    f: 林语堂 - 无所不谈.mobi
+    f: 林语堂 - 信仰之旅.mobi
+    f: 林语堂 - 左手孔子，右手老子.azw3
+    f: 林语堂--左手孔子,右手老子.mobi
+    f: 林语堂-从异教徒到基督徒.epub
+    f: 林语堂-风声鹤唳.epub
+    f: 林语堂-红牡丹.epub
+    f: 林语堂-京华烟云.epub
+    …另有 14 项未列出
+  f: 专辑目录.txt
+
+=== #7 624abff727c94d98ab096387d16665aa ===
+title: 乘风破浪的姐姐 1-5季合集
+platform=QUARK linkStatus=0 treeKind=video realFileCount=253 totalSize=219.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录9 文件253
+ROOT: 综艺：乘风破浪的姐姐  1-5季合集 超清1080P 国语中字
+ext: .mp4×253
+  子: 乘风破浪1-2/
+  [D] 乘风破浪1-2/ (文件0,子目录2)
+    子: S1/
+    [D] 乘风破浪1-2/S1/ (文件46,子目录0) .mp4×46
+      f: 20200612.上.mp4
+      f: #.舞台.mp# ×9
+      f: 20200612.下.mp4
+      f: #.加长.mp# ×9
+      f: #.mp# ×10
+      f: #.加更.mp# ×9
+      f: 20200731..mp4
+      f: #.加长版.mp# ×3
+      f: 20200817.加更版.mp4
+      f: #.#P.mp# ×2
+    子: S2/
+    [D] 乘风破浪1-2/S2/ (文件43,子目录3) .mp4×43
+      子: 纯享版/
+      [D] 乘风破浪1-2/S2/纯享版/ (文件3,子目录0) .mp4×3
+        f: 20210122.纯享版L.mp4
+        f: #.纯享版.mp# ×2
+      子: 解压版/
+      [D] 乘风破浪1-2/S2/解压版/ (文件11,子目录0) .mp4×11
+        f: #.解压.mp# ×11
+      子: 宿舍/
+      [D] 乘风破浪1-2/S2/宿舍/ (文件3,子目录0) .mp4×3
+        f: 20210129.宿舍.mp4
+        f: #.mp# ×2
+      f: 20210122.上.mp4
+      f: 20210122.下L.mp4
+      f: #.Plus.mp# ×11
+      f: #.mp# ×12
+      f: 20210201.花式大赏.mp4
+      f: #.加更版.mp# ×2
+      f: 20210207.上班路..mp4
+      f: #.加更.mp# ×9
+      f: 20210312.宿舍.mp4
+      f: 20210321.上班路.mp4
+      f: 20210326.解压.mp4
+      …另有 2 项未列出
+  子: 乘风破浪S3.2022/
+  [D] 乘风破浪S3.2022/ (文件50,子目录0) .mp4×50
+    f: #.纯享版.mp# ×4
+    f: #.上.mp# ×6
+    f: #.下.mp# ×5
+    f: #.加更.mp# ×9
+    f: #.训练室.mp# ×10
+    f: #.mp# ×5
+    f: #.加时营业.mp# ×9
+    f: 20220706.训练师.mp4
+    f: 20220715.纯享.mp4
+  子: 乘丨风2023/
+  [D] 乘丨风2023/ (文件50,子目录0) .mp4×50
+    f: 2023-04-28走秀直拍：全员集结直拍放送.mp4
+    f: 2023-05-05 舞台纯享版：初舞台完整版.mp4
+    f: 2023-05-05第1期（上）：全阵容集结首发.mp4
+    f: 2023-05-05第1期（下）：初舞台各显实力.mp4
+    f: 2023-05-05第六号宿舍：瓷炫彩桦求组队.mp4
+    f: 2023-05-05舞台纯享版：初舞台完整版.mp4
+    f: 2023-05-06直播训练室：训练室首公开.mp4
+    f: 2023-05-07加更版第1期：宿舍生活初公开.mp4
+    f: 2023-05-11超前营业：美依礼芽清唱.mp4
+    f: 2023-05-13第2期（上）：一公高燃来袭.mp4
+    f: 2023-05-13第六号宿舍：湘妹子齐聚.mp4
+    f: 2023-05-14第2期（下）：一公比拼放大招.mp4
+    f: 2023-05-14舞台纯享版：一公舞台纯享.mp4
+    f: 2023-05-15加更版第2期：谢娜队长受肯定.mp4
+    …另有 36 项未列出
+  f: 0412超前企划.mp4
+  f: 0424训练室记录.mp4
+  f: #.#.#-天真时间第#期.mp# ×5
+  f: #.#.#-第#期上.mp# ×4
+  f: 2024.04.19-第1期中.mp4
+  f: #.#.#-第#期下.mp# ×2
+  f: #.#.#-加更版第#期.mp# ×2
+  f: 2024.04.30-姐姐请上车第2期.mp4
+  f: 2024.05.02-乘风运动会第1期.mp4
+  f: #.#.#-特别企划第#期.mp# ×2
+  f: #.天真时间.mp# ×2
+  …另有 24 项未列出
+
+=== #8 62b08ce321054c4dab8eba2a80db2879 ===
+title: 1-2季合集 大陆剧 豆瓣9.3
+platform=QUARK linkStatus=0 treeKind=video realFileCount=91 totalSize=57.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件91
+ROOT: D 大宋提刑官1-2季合集 内陆剧 1080P 中文字幕（2005）豆瓣9.3
+ext: .mp4×91
+  子: 大宋提刑官2005/
+  [D] 大宋提刑官2005/ (文件50,子目录0) .mp4×50
+    f: 大宋提刑官.Judge of Song Dynasty.#.H#.#P.S#.#.mp# ×50
+  子: 大宋提刑官（2006）全41集/
+  [D] 大宋提刑官（2006）全41集/ (文件41,子目录0) .mp4×41
+    f: 大宋提刑官.第二部.#.mp# ×41
+
+=== #9 63a7942275f24b7c9da103486c6a92d4 ===
+title: 手机短视频拍摄与剪辑专业教程
+platform=QUARK linkStatus=0 treeKind=video realFileCount=43 totalSize=5.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录6 文件43
+ROOT: 课件：冰点影像《手机短视频拍摄与剪辑专业教程》
+ext: .mp4×43
+  子: 1.手机短视频拍摄基本知识/
+  [D] 1.手机短视频拍摄基本知识/ (文件7,子目录0) .mp4×7
+    f: [1.1]--一定要学会短视频..mp4
+    f: [1.2]--短视频靠什么火.mp4
+    f: [1.3]--什么手机拍照效果好.mp4
+    f: [1.4]--手机拍摄视频要领.mp4
+    f: [1.5]--手机拍摄专业模式解析.mp4
+    f: [1.6]--短视频如何最高清.mp4
+    f: [1.7]--手机短视频灯光选择.mp4
+  子: 2.手机短视频拍摄技法（上）/
+  [D] 2.手机短视频拍摄技法（上）/ (文件9,子目录0) .mp4×9
+    f: [2.1]--如何手持手机拍摄.mp4
+    f: [2.2]--如何使用手机稳定器.mp4
+    f: [2.3]--运镜基本方法.mp4
+    f: [2.4]--摄影景别.mp4
+    f: [2.5]--摄影构图.mp4
+    f: [2.6]--如何取景（上）.mp4
+    f: [2.7]--如何取景（下）.mp4
+    f: [2.8]--机位，调整曝光与虚实.mp4
+    f: [2.9]--如何拍出画面的张力.mp4
+  子: 3.手机短视频拍摄技法（下）/
+  [D] 3.手机短视频拍摄技法（下）/ (文件8,子目录0) .mp4×8
+    f: [3.1]--慢镜头与快镜头.mp4
+    f: [3.2]--5种镜头的逻辑安排.mp4
+    f: [3.3]--5种神奇偷窥术.mp4
+    f: [3.4]--内景人像与产品布光方法.mp4
+    f: [3.5]--室外光线讲解.mp4
+    f: [3.6]--画面的构成.mp4
+    f: [3.7]--空镜头的拍摄.mp4
+    f: [3.8]--短视频速成秘籍.mp4
+  子: 4.手机短视频拍摄综合技术/
+  [D] 4.手机短视频拍摄综合技术/ (文件6,子目录0) .mp4×6
+    f: [4.1]--拍摄短视频策划.mp4
+    f: [4.2]--人物视频拍摄注意事项.mp4
+    f: [#.#]--如何解析优秀作品#.mp# ×2
+    f: [#.#]--实拍案例赏析#.mp# ×2
+  子: 5.手机短视频剪辑零基础到高手/
+  [D] 5.手机短视频剪辑零基础到高手/ (文件13,子目录0) .mp4×13
+    f: [5.1]--如何剪辑视频.mp4
+    f: [5.2]--如何给视频调色.mp4
+    f: [5.3]--如何给视频加转场.mp4
+    f: [5.4]--如何给视频配音乐.mp4
+    f: [5.5]--如何给音乐踩点.mp4
+    f: [5.6]--如何配字幕.mp4
+    f: [5.7]--如何抠绿幕抠黑底抠人像.mp4
+    f: [5.8]--坡速渐变，慢速与倒放.mp4
+    f: [5.9]--如何使用蒙板合成.mp4
+    f: [5.10]--如何使用关键帧.mp4
+    f: [5.11]--特效与动画.mp4
+    f: [5.12]--画中画.mp4
+    f: [5.13]--缩合剪辑案例.mp4
+
+=== #10 63fef28261404e03a854f08cbf843dc2 ===
+title: 2022新经典top品盘点（套装共10册）pdf 东野圭吾 上野千鹤子 诺贝尔物理学奖得主 奥斯卡奖作品等
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=2 totalSize=0.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: 小说：2022新经典top品盘点（套装共10册）pdf
+ext: .pdf×1 .wps×1
+  f: 2022新经典top品盘点（套装共10册）.pdf
+  f: 高清电视剧、电影、动漫分享2.7wps.wps
+
+=== #11 63ff50df83b24df2a3c10ae0da48e035 ===
+title: 怖惊悚电影 (2024)全美新片票房冠军
+platform=QUARK linkStatus=0 treeKind=video realFileCount=3 totalSize=19.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件3
+ROOT: Y 异教徒 恐怖惊悚电影  (2024)-全美新片票房冠军
+ext: .wps×1 .ass×1 .mkv×1
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+  f: Heretic.2024.HDR.2160P.Web.H265.ass
+  f: Heretic.2024.HDR.2160P.Web.H265.mkv
+
+=== #12 6511a38ee2ad4bfea7aaeb635d4e77b5 ===
+title: （有声小说）主播：梅花六 875集完【M4A】 [5.4G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=100 totalSize=0.7GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录3 文件100
+ROOT: 有声小说：《我在古代有工厂》主播：梅花六 875集完
+ext: .m4a×100
+  子: 001-500/
+  [D] 001-500/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  子: 501-875/
+  [D] 501-875/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+
+=== #13 652ffb336e964eb4b6ffd35e709af4a0 ===
+title: 法证先锋6之幸存者的救赎 (2024) 港剧
+platform=QUARK linkStatus=0 treeKind=video realFileCount=25 totalSize=26.4GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件25
+ROOT: F 法证先锋6之幸存者的救赎 (2024)  港剧
+ext: .wps×1 .mkv×24
+  f: 高清电视剧、电影、动漫分享1.26wps.wps
+  f: S#E#.#.#p.WEB-DL.H#.AAC.#Audio-yiiha.mkv ×23
+  f: S01E07.2024.2160p.WEB-DL.H265.AAC.2Audio-yi iha.mkv
+
+=== #14 6561b13cabc5432fb15d5b8a584dbc67 ===
+title: 两性小说合集1700+次看个够[txt][2G]
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=200 totalSize=0.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录5 文件200
+ROOT: 小说：两性小说合集1700+
+ext: .txt×200
+  子: A/
+  [D] A/ (文件50,子目录0) .txt×50
+    f: (盐选)有没有那种末日不躺平不圣母超理智的丧尸文？.txt
+    f: [BL1v1]《如何在千钧一发之时力挽狂澜》作家：酒否.txt
+    f: [电竞]再让我睡一会.txt
+    f: [耽美]秘婚.txt
+    f: [废文]旧故新长.txt
+    f: [更90] 近望海潮 作者：镜子.txt
+    f: [古耽]含桃.txt
+    f: [高干]丑闻 .txt
+    f: [歌剧魅影]情人.txt
+    f: [鬼灭]日和坊叫你晒太阳啦.txt
+    f: [哈利波特]霍格沃茨的风与鹰翼 完结+番外.txt
+    f: [HP]某魔法的霍格沃茨.txt
+    f: [HP]我与蛇院有个约会.txt
+    f: [HP]我与蛇院有个约会下.txt
+    …另有 36 项未列出
+  子: B/
+  [D] B/ (文件50,子目录0) .txt×50
+    f: 7.《教父大人？滚蛋！》作者：君太平.txt
+    f: 66 掠妻 作者：白鹭下时.txt
+    f: 77 这偏执大佬一定要当吗 作者：不定方澄.txt
+    f: 八零年代女首富.txt
+    f: 八十年代阮家小馆.txt
+    f: 96《空降热搜》作者：颜凉雨.txt
+    f: 805 修仙女配改拿龙傲天剧本 作者：盛唐无夜.txt
+    f: 安居山林当猎户（穿越架空 纯种田文）.txt
+    f: 暗恋巴比伦 作者：六经注我.txt
+    f: 阿蛮.txt
+    f: 爱谁谁 by 风流书呆.txt
+    f: 爱意来迟.txt
+    f: 北朝纪事 完结+番外.txt
+    f: 变成小O崽崽了怎么破by清尊.txt
+    …另有 36 项未列出
+  子: C/
+  [D] C/ (文件50,子目录0) .txt×50
+    f: 十年.txt
+    f: 六零年代女技术员[穿书] 作者：半疏.txt
+    f: 结巴大佬的白月光[重生](1).txt
+    f: 结巴大佬的白月光[重生].txt
+    f: 娇宠.txt
+    f: 酒厂BOSS在追漫画.txt
+    f: 金钗笑.txt
+    f: 京城雪.txt
+    f: 金殿锁娇 番外完结.txt
+    f: 金风玉露.txt
+    f: 交换人生.txt
+    f: 娇娇宠爱.txt
+    f: 将军的美味娘子.txt
+    f: 将进酒 完结+番外.txt
+    …另有 36 项未列出
+  子: D/
+  [D] D/ (文件50,子目录0) .txt×50
+    f: 凶案拼图密码[主攻]by书墨温酒.txt
+    f: 笑春风_一枚铜钱.txt
+    f: 校草太霸道了怎么破.txt
+    f: 心毒_初禾.txt
+    f: 小豆蔻 番外完结.txt
+    f: 心毒之陨罪书_初禾.txt
+    f: 幸福炒饭店[古穿今].txt
+    f: 小狗饲养手册.txt
+    f: 小货郎.txt
+    f: 新婚日记 番外完结.txt
+    f: 星际第一辅能师.txt
+    f: 星际第一火葬场.txt
+    f: 心机狐媚穿进修罗场（快穿） .txt
+    f: 卸甲后我待字闺中 番外完结.txt
+    …另有 36 项未列出
+
+=== #15 65f29d618eaa49b38153784e63ea7877 ===
+title: （多人有声剧）著：彭湃 主播：风流小茶馆+头陀渊
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=301 totalSize=1.0GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录9 文件301
+ROOT: 有声小说：《异兽迷城合集》（多人有声剧）著：彭湃 主播：风流小茶馆+头陀渊
+ext: .m4a×300 .jpg×1
+  子: 【演播：风流小茶馆】1434集完结(1)/
+  [D] 【演播：风流小茶馆】1434集完结(1)/ (文件0,子目录3)
+    子: 001-500/
+    [D] 【演播：风流小茶馆】1434集完结(1)/001-500/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+    子: 501-1000/
+    [D] 【演播：风流小茶馆】1434集完结(1)/501-1000/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+    子: 1001-1434/
+    [D] 【演播：风流小茶馆】1434集完结(1)/1001-1434/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+  子: 【演播：头陀渊】连载中(1)/
+  [D] 【演播：头陀渊】连载中(1)/ (文件1,子目录3) .jpg×1
+    子: 001-500/
+    [D] 【演播：头陀渊】连载中(1)/001-500/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+    子: 501-1000/
+    [D] 【演播：头陀渊】连载中(1)/501-1000/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+    子: 1001-1500/
+    [D] 【演播：头陀渊】连载中(1)/1001-1500/ (文件50,子目录0) .m4a×50
+      f: #.m#a ×50
+    f: 简介.jpg
+
+=== #16 66126fb9074e481f9893b951660bbcb8 ===
+title: 喜剧之王-单口季 [郭麒麟/吴镇宇/徐峥]
+platform=QUARK linkStatus=0 treeKind=video realFileCount=12 totalSize=13.3GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件12
+ROOT: 综艺：喜剧之王·单口季
+ext: .mp4×12
+  f: 20240815.先导片.mp4
+  f: #.第#期上.mp# ×2
+  f: 20240817第1期下.mp4
+  f: #期-第#期衍生.mp# ×4
+  f: #.第#期下.mp# ×2
+  f: 20240906期-第4期上.mp4
+  f: 20240913第5期上付航刘旸再对决连连炸场朱丹开麦玩梗疯狂自黑.mp4
+
+=== #17 671d1fd238644c569c83cd99e10af23b ===
+title: 警戒 2 及尤里的复仇/Command & Conquer Red Alert 2 and Yuri’s Revenge
+platform=QUARK linkStatus=0 treeKind=game realFileCount=2 totalSize=1.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录2 文件2
+ROOT: 命令与征服：红色警戒 2
+ext: .exe×1 .jpg×1
+  子: XD7559/
+  [D] XD7559/ (文件1,子目录0) .exe×1
+    f: Command.and.Conquer.Red.Alert.Build.13635401.exe
+  f: 更多好资源.jpg
+
+=== #18 677bb9005c554514ba18393a27af67ee ===
+title: 主播：老彩故事会 1467集完
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=151 totalSize=0.5GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录4 文件151
+ROOT: 有声小说：《阴间有个小卖部》主播：老彩故事会 1467集完
+ext: .m4a×150 .jpg×1
+  子: 001-500/
+  [D] 001-500/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  子: 501-1000/
+  [D] 501-1000/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  子: 1001-1467/
+  [D] 1001-1467/ (文件50,子目录0) .m4a×50
+    f: #.m#a ×50
+  f: 简介.jpg
+
+=== #19 67ae210e65ae4de582a7cb6c2056cfee ===
+title: 韩国电影（2024韩国双十二政变）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=2 totalSize=35.6GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件2
+ROOT: S 首尔之春 韩国电影（2024）
+ext: .mkv×1 .wps×1
+  f: 12.12- The Day.2023.1080p.HKG.BluRay.REMUX.AVC.TrueHD5.1-BHYS@OurBits.mkv
+  f: 高清电视剧、电影、动漫分享1.31wps.wps
+
+=== #20 683f84c264974d63af6a90fc74dc312c ===
+title: 49天说一口标准美语
+platform=QUARK linkStatus=0 treeKind=unknown realFileCount=170 totalSize=0.8GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录60 文件170
+ROOT: 课件：49天说一口标准美语
+ext: .mp4×64 .pdf×42 .gif×50 .png×5 .jpg×9
+  子: Day01 ʌ ə ：英语中最懒的音- [ʌ] [ə]/
+  [D] Day01 ʌ ə ：英语中最懒的音- [ʌ] [ə]/ (文件3,子目录0) .mp4×2 .pdf×1
+    f: 4拓展（什么是KK音标）.mp4
+    f: Day01 ʌ ə ：英语中最懒的音- [ʌ] [ə].mp4
+    f: Day01 ʌ ə ：英语中最懒的音- [ʌ] [ə]_wrapper.pdf
+  子: Day02：英语没有“啊”的音，你这么多年father都没读对！ - [ɑ] [ɔ]/
+  [D] Day02：英语没有“啊”的音，你这么多年father都没读对！ - [ɑ] [ɔ]/ (文件7,子目录0) .mp4×1 .pdf×1 .gif×5
+    f: 01Day02：英语没有“啊”的音，你这么多年father都没读对！ - [ɑ] [ɔ].mp4
+    f: 01Day02：英语没有“啊”的音，你这么多年father都没读对！ - [ɑ] [ɔ].pdf
+    f: #.gif ×5
+  子: Day03：你照着词典读，“man”都读不对！- [æ] [ɛ]/
+  [D] Day03：你照着词典读，“man”都读不对！- [æ] [ɛ]/ (文件7,子目录0) .mp4×2 .gif×4 .pdf×1
+    f: #-#.mp# ×2
+    f: 03.gif
+    f: Copy# #.gif ×3
+    f: Day03：你照着词典读，“man”都读不对！- [æ] [ɛ].pdf
+  子: Day04：英语中竟然没“长、短音” [ʊ][u]/
+  [D] Day04：英语中竟然没“长、短音” [ʊ][u]/ (文件7,子目录0) .gif×5 .mp4×1 .pdf×1
+    f: Copy# #.gif ×5
+    f: Copy77 01.mp4
+    f: Day04：英语中竟然没“长、短音” [ʊ][u].pdf
+  子: Day05：英语中竟没有/
+  [D] Day05：英语中竟没有/ (文件0,子目录1)
+    子: &#39;长音、短音/
+    [D] Day05：英语中竟没有/&#39;长音、短音/ (文件0,子目录1)
+      子: &#39; [ɪ] [i]/
+      [D] Day05：英语中竟没有/&#39;长音、短音/&#39; [ɪ] [i]/ (文件4,子目录1) .mp4×1 .gif×3
+        子: Day05：英语中竟没有/
+        [D] Day05：英语中竟没有/&#39;长音、短音/&#39; [ɪ] [i]/Day05：英语中竟没有/ (文件0,子目录1)
+          子: &#39;长音、短音/
+          [D] Day05：英语中竟没有/&#39;长音、短音/&#39; [ɪ] [i]/Day05：英语中竟没有/&#39;长音、短音/ (文件1,子目录0) .pdf×1
+            f: &#39; [ɪ] [i].pdf
+        f: 03看美国老师.mp4
+        f: Copy# #.gif ×3
+  子: Day06： [e]竟然是双元音？你这么多年都没搞清楚 - [aɪ][e]/
+  [D] Day06： [e]竟然是双元音？你这么多年都没搞清楚 - [aɪ][e]/ (文件4,子目录0) .gif×2 .mp4×1 .png×1
+    f: Copy# #.gif ×2
+    f: Copy28 08.mp4
+    f: Day06： [e]竟然是双元音？你这么多年都没搞清楚 - [aɪ][e].png
+  子: Day07：“o”不是“哦”！ - [aʊ] [o]/
+  [D] Day07：“o”不是“哦”！ - [aʊ] [o]/ (文件4,子目录0) .mp4×1 .gif×2 .png×1
+    f: Copy48 06.mp4
+    f: Copy# #.gif ×2
+    f: Day07：“o”不是“哦”！ - [aʊ] [o].png
+  子: Day08：你要是照词典读，boy都读不对 - [ɔɪ]/
+  [D] Day08：你要是照词典读，boy都读不对 - [ɔɪ]/ (文件4,子目录0) .gif×2 .mp4×1 .pdf×1
+    f: Copy# #.gif ×2
+    f: Copy80 01.mp4
+    f: Day08：你要是照词典读，boy都读不对 - [ɔɪ].pdf
+  子: Day09：英语里竟没有卷舌音？！第一弹 - [r]/
+  [D] Day09：英语里竟没有卷舌音？！第一弹 - [r]/ (文件5,子目录0) .gif×2 .mp4×2 .png×1
+    f: Copy# #.gif ×2
+    f: Copy# #.mp# ×2
+    f: Day09：英语里竟没有卷舌音？！第一弹 - [r].png
+  子: Day10：英语里没有卷舌音？！ 第二弹 - [ɚ] [ɝ]/
+  [D] Day10：英语里没有卷舌音？！ 第二弹 - [ɚ] [ɝ]/ (文件1,子目录0) .pdf×1
+    f: Day 10：英语里没有卷舌音？！ 第二弹 - [ɚ] [ɝ].pdf
+  子: Day11：英语中竟没有卷舌音!第三弹 - 温柔版[r]/
+  [D] Day11：英语中竟没有卷舌音!第三弹 - 温柔版[r]/ (文件3,子目录0) .gif×1 .mp4×1 .pdf×1
+    f: 02.gif
+    f: Copy52 01.mp4
+    f: Day 11：英语中竟没有卷舌音!第三弹 - 温柔版[r].pdf
+  子: Day12：富兰克林练习法 第一弹/
+  [D] Day12：富兰克林练习法 第一弹/ (文件2,子目录0) .mp4×1 .pdf×1
+    f: Copy29 01.mp4
+    f: Day 12：富兰克林练习法 第一弹.pdf
+  子: Day13：每个音都读对，别人还听不懂？ - 单词重音/
+  [D] Day13：每个音都读对，别人还听不懂？ - 单词重音/ (文件2,子目录0) .mp4×1 .pdf×1
+    f: Copy66 03.mp4
+    f: Day 13：每个音都读对，别人还听不懂？ - 单词重音.pdf
+  子: Day14：[s]竟然不读“斯”？ - [s][z]/
+  [D] Day14：[s]竟然不读“斯”？ - [s][z]/ (文件2,子目录0) .mp4×1 .pdf×1
+    f: Copy9 01.mp4
+    f: Day 14：[s]竟然不读“斯”？ - [s][z].pdf
+  …另有 33 项未列出
+
+=== #21 685f5d0e3c7849c09ca0c82670af17a9 ===
+title: 十三邀 第八季（2024）（附1-7季资源）脱口秀【许知远 / 许倬云 / 孙曼丽 / 谭元元】
+platform=QUARK linkStatus=0 treeKind=video realFileCount=103 totalSize=68.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录10 文件103
+ROOT: 综艺：十丨三邀  1-8季合集
+ext: .mp4×102 .ala×1
+  子: 1-7季/
+  [D] 1-7季/ (文件0,子目录3)
+    子: 1-5季/
+    [D] 1-7季/1-5季/ (文件0,子目录5)
+      子: S1/
+      [D] 1-7季/1-5季/S1/ (文件13,子目录0) .mp4×13
+        f: #.mp# ×13
+      子: S2/
+      [D] 1-7季/1-5季/S2/ (文件14,子目录0) .mp4×14
+        f: #.mp# ×14
+      子: S3/
+      [D] 1-7季/1-5季/S3/ (文件13,子目录0) .mp4×13
+        f: #.mp# ×13
+      子: S4/
+      [D] 1-7季/1-5季/S4/ (文件13,子目录0) .mp4×13
+        f: #.mp# ×13
+      子: S5/
+      [D] 1-7季/1-5季/S5/ (文件11,子目录0) .mp4×11
+        f: #.mp# ×11
+    子: 第6季/
+    [D] 1-7季/第6季/ (文件11,子目录0) .mp4×11
+      f: 第1期：许知远对话黄灯 我和我的二本学生.mp4
+      f: 第2期：许知远对话鲁白 意识可以获得科学解释吗？.mp4
+      f: 第3期：许知远对话何多苓 天生是个审美的人.mp4
+      f: 第4期：许知远对话高圆圆 可能我没有放肆的特质.mp4
+      f: 第5期：许知远对话杨扬 我对自己的认可并不停留在金牌的价值.mp4
+      f: 第6期：许知远对话宁浩 “切真”需要保持怀疑.mp4
+      f: 第7期：许知远对话葛兆光 站在历史的远处.mp4
+      f: 第8期：许知远对话吕燕 一切都像在看戏，而你身在戏中.mp4
+      f: 第9期：许知远对话锺叔河 难道能够不“走向”它而走出它吗？.mp4
+      f: 第10期：许知远对话papi酱 保持对生活的一些刺.mp4
+      f: 番外篇：许知远对话刘擎 躺平和内卷间有另一条路吗.mp4
+    子: 第7季/
+    [D] 1-7季/第7季/ (文件18,子目录0) .mp4×17 .ala×1
+      f: 第1集：许知远对话蔡皋___在复杂的世界寻找指望.mp4
+      f: 第2集：许知远对话张双南___离宇宙更近一点.mp4
+      f: 第3集：许知远对话彭凯平___你愿意活出什么样的世界？.mp4
+      f: 第4集：许知远对话陈晓卿___一道菜的世界.mp4
+      f: 第5集：许知远对话冯远征___人生的定义性时刻.mp4
+      f: 第6集：许知远对话徐京坤___世界上航行最远的独臂船长.mp4
+      f: 第7集：许知远对话王笛｜普通人也可以碌碌有为.mp4
+      f: 第8集：许知远对话田浩江｜当我们唱起歌_苦难就消失了.mp4
+      f: 第9集：许知远对话韩红_｜_我并不自由，但我接受这一切.mp4
+      f: 第10集：许知远对话李景亮___“完全是另一种人生”.mp4
+      f: 第11集：许知远对话何怀宏___温和而坚定，是我仰慕的一种性格.mp4
+      f: 第12集：许知远对话李东生___要创造一个自己的时间.mp4
+      f: 第13集：许知远对话费翔｜回忆难道不重要吗？.mp4
+      f: 第14集：许知远对话安藤忠雄___建筑界的“野武士”.mp4
+      …另有 4 项未列出
+  f: 十三邀 第八季 第1集：许知远重访许倬云_于惊涛骇浪中扎实自己 1080P.mp4
+  f: 十三邀 第八季 第2集：许知远对话谭元元_一个舞者的两次“死亡” 1080P.mp4
+  f: 十三邀 第八季 第3集：许知远对话陈年喜_矿工诗人的浪漫与哀伤 1080P.mp4
+  f: 十三邀 第八季 第4集：许知远对话梁建章_意义感是我一直思考的 1080P.mp4
+  f: 十三邀 第八季 第5集：许知远对话曾孝濂_世人多不屑一顾，但这是我的道理 1080P.mp4
+  f: 十三邀 第八季 第6集：许知远对话林小英_灌木也能成乔木 1080P.mp4
+  f: 十三邀 第八季 第7集：许知远对话哈佛大学桑德尔_摘下虚拟现实的眼镜 1080P(高清SDR)(4354847).mp4
+  f: 十三邀 第八季 第8集：许知远对话陈东升_“所以这就是我的决心” 1080P(高清SDR)(0373488).mp4
+  f: 十三邀 第八季 第9集：许知远对话田连元_说书，在有限空间创造无限想象 1080P(高清SDR).mp4
+  f: 十三邀 第八季 第10集：许知远对话村上隆_流行的表象之外 1080P(高清SDR)(6562415).mp4
+
+=== #22 68be1d4c04f2435fbee08ba8d86720b8 ===
+title: bigjpg v2.01 电脑版 无损放大图片 老照片修复/二创素材/壁纸放大 小巧精悍【65.4MB】
+platform=QUARK linkStatus=0 treeKind=game realFileCount=1 totalSize=0.1GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件1
+ROOT: 软件工具：图片无损发大
+ext: .exe×1
+  f: bigjpg-win64.exe
+
+=== #23 69185a3a97534760b5309458da6f048a ===
+title: 2025更新中： 港剧 （2025）
+platform=QUARK linkStatus=0 treeKind=video realFileCount=10 totalSize=3.9GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件10
+ROOT: B 奔跑吧！勇敢的女人們  港剧  （2025）
+ext: .mp4×10
+  f: #国语.mp# ×5
+  f: #粤语.mp# ×5
+
+=== #24 691ece29a8bb4f3c838f27369476e600 ===
+title: 系列5部 美国电影 4K
+platform=QUARK linkStatus=0 treeKind=video realFileCount=5 totalSize=238.7GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录6 文件5
+ROOT: G 鬼玩人 系列 美国电影 4K原盘REMUX 杜比视界 内封字幕
+ext: .mkv×5
+  子: 鬼玩人1 4K原盘REMUX 杜比视界 内封字幕/
+  [D] 鬼玩人1 4K原盘REMUX 杜比视界 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Evil.Dead.1981.PROPER.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.TrueHD.5.1-老K.mkv
+  子: 鬼玩人2 4K原盘REMUX 杜比视界 内封字幕/
+  [D] 鬼玩人2 4K原盘REMUX 杜比视界 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Evil.Dead.2.1987.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-老K.mkv
+  子: 鬼玩人3 4K原盘REMUX 杜比视界 内封字幕/
+  [D] 鬼玩人3 4K原盘REMUX 杜比视界 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Army.of.Darkness.1992.THEATRICAL.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-老K.mkv
+  子: 鬼玩人4 4K原盘REMUX 杜比视界 内封字幕/
+  [D] 鬼玩人4 4K原盘REMUX 杜比视界 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Evil.Dead.2013.EXTENDED.2160p.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-老K.mkv
+  子: 鬼玩人掘启 4K原盘REMUX 杜比视界 内封字幕/
+  [D] 鬼玩人掘启 4K原盘REMUX 杜比视界 内封字幕/ (文件1,子目录0) .mkv×1
+    f: Evil.Dead.Reas.2023.UHD.BluRay.2160p.REMUX.DV.HDR.HEVC.TrueHD.7.1.Atmos-老K.mkv
+
+=== #25 6bd2fb5830d54067884cf35a2cde841d ===
+title: 港剧 4K 古天乐 李若彤1995版
+platform=QUARK linkStatus=0 treeKind=video realFileCount=32 totalSize=75.2GB truncated=false suspectProbe=false
+tmdbMeta: null
+tree: 目录1 文件32
+ROOT: S 神雕侠侣 港剧 4K 国粤双语 古天乐 李若彤1995版
+ext: .mkv×32
+  子: 国粤双语，下载切换音轨/
+  f: 01.mkv
+  f: Return.of.The.Condor.Heroes.#.EP#.#P(#K).WEB-DL.H#.AAC.#Audios-Vampire.mkv ×31
