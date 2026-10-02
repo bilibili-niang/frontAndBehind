@@ -220,37 +220,57 @@
   opacity: 0.9;
 }
 
-// —— 任务执行明细展开块：app_log 逐条行，等宽字体 + 限高滚动 ——
+// —— 任务执行明细展开块：app_log 逐条行，结构化分层 + 限高滚动 ——
 .message-bell__log {
-  padding: var(--ice-spacing-sm) var(--ice-spacing-md) var(--ice-spacing-md) calc(var(--ice-spacing-md) + 3px);
+  margin: var(--ice-spacing-xs) var(--ice-spacing-sm) var(--ice-spacing-sm) calc(var(--ice-spacing-md) + 3px);
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
   background: color-mix(in srgb, var(--color-text-base) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-base) 8%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .message-bell__log-lines {
   max-height: 240px;
   overflow-y: auto;
   display: grid;
-  gap: 4px;
+  gap: 10px;
 }
 
+// 行 = 时间列 + 内容列（内容列内部分层：头行 / 元信息行 / 附加行）
 .message-bell__log-line {
-  display: flex;
-  gap: var(--ice-spacing-sm);
-  align-items: baseline;
-  font-family: Consolas, Monaco, monospace;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--ice-spacing-sm);
+  align-items: start;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .message-bell__log-time {
-  flex-shrink: 0;
+  padding-top: 1px;
   color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.message-bell__log-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.message-bell__log-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
 }
 
 .message-bell__log-text {
   min-width: 0;
   color: var(--color-text-secondary);
-  word-break: break-all;
+  word-break: break-word;
 }
 
 .message-bell__log-line--error .message-bell__log-text,
@@ -372,6 +392,7 @@
   font-weight: var(--font-weight-medium, 500);
   background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
   border-radius: 8px;
+  white-space: nowrap;
 }
 
 .message-bell__log-step--finish {
@@ -381,26 +402,36 @@
 
 .message-bell__log-no {
   flex-shrink: 0;
-  margin-right: 6px;
   color: var(--color-text-tertiary);
-  font-family: Consolas, Monaco, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .message-bell__log-title {
-  margin-right: 6px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--color-text-base);
+  font-size: 13px;
   font-weight: var(--font-weight-medium, 500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 元信息行：chips 横排可换行，但单个 chip 内部禁止断行（修复「已建树」被拆行的错乱）
+.message-bell__log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .message-bell__log-chip {
-  flex-shrink: 0;
   padding: 0 6px;
-  margin-right: 6px;
   color: var(--color-text-secondary);
   font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
   background: color-mix(in srgb, var(--color-text-base) 6%, transparent);
   border-radius: 6px;
-  line-height: 18px;
 }
 
 .message-bell__log-chip--ok {
@@ -408,7 +439,8 @@
   background: color-mix(in srgb, var(--ice-color-success) 10%, transparent);
 }
 
-.message-bell__log-reason {
+.message-bell__log-extra {
   color: var(--color-text-tertiary);
   font-size: 12px;
+  word-break: break-word;
 }

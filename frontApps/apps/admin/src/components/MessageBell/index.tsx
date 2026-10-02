@@ -140,34 +140,48 @@ export default defineComponent({
         return (
           <div key={line.id} class="message-bell__log-line">
             {time}
-            <span class={`message-bell__log-step ${parsed.kind === "finish" ? "message-bell__log-step--finish" : ""}`}>
-              {parsed.kind === "start" ? "启动" : "完成"}
-            </span>
-            <span class="message-bell__log-text">{parsed.text}</span>
+            <div class="message-bell__log-main">
+              <div class="message-bell__log-head">
+                <span class={`message-bell__log-step ${parsed.kind === "finish" ? "message-bell__log-step--finish" : ""}`}>
+                  {parsed.kind === "start" ? "启动" : "完成"}
+                </span>
+                <span class="message-bell__log-text">{parsed.text}</span>
+              </div>
+            </div>
           </div>
         );
       }
       if (parsed.kind === "item") {
         const meta = parsed.id ? titles[parsed.id] : undefined;
         const mainText = meta?.title || (parsed.id ? `资源 ${parsed.id.slice(0, 8)}` : "");
+        const platformLabel = parsed.platform ? PLATFORM_LABELS[parsed.platform] ?? parsed.platform : "";
         return (
           <div key={line.id} class="message-bell__log-line message-bell__log-line--item">
             {time}
-            <span class="message-bell__log-text">
-              <span class="message-bell__log-no">第 {parsed.no} 条</span>
-              {mainText && <span class="message-bell__log-title">{mainText}</span>}
-              {parsed.platform && <span class="message-bell__log-chip">{PLATFORM_LABELS[parsed.platform] ?? parsed.platform}</span>}
-              {parsed.updated !== undefined && (
-                <span class={parsed.updated ? "message-bell__log-chip message-bell__log-chip--ok" : "message-bell__log-chip"}>
-                  {parsed.updated ? "✓ 已建树" : "无树/未变"}
-                </span>
+            <div class="message-bell__log-main">
+              <div class="message-bell__log-head">
+                <span class="message-bell__log-no">第 {parsed.no} 条</span>
+                {mainText && <span class="message-bell__log-title" title={mainText}>{mainText}</span>}
+              </div>
+              {(platformLabel || parsed.updated !== undefined || (parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null")) && (
+                <div class="message-bell__log-meta">
+                  {platformLabel && <span class="message-bell__log-chip">{platformLabel}</span>}
+                  {parsed.updated !== undefined && (
+                    <span class={parsed.updated ? "message-bell__log-chip message-bell__log-chip--ok" : "message-bell__log-chip"}>
+                      {parsed.updated ? "✓ 已建树" : "无树/未变"}
+                    </span>
+                  )}
+                  {parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null" && (
+                    <span class="message-bell__log-chip">{parsed.fileCount} 个文件</span>
+                  )}
+                </div>
               )}
-              {parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null" && (
-                <span class="message-bell__log-chip">{parsed.fileCount} 个文件</span>
+              {(parsed.reason && parsed.reason !== "-" || parsed.text) && (
+                <div class="message-bell__log-extra">
+                  {[parsed.reason && parsed.reason !== "-" ? parsed.reason : "", parsed.text].filter(Boolean).join(" · ")}
+                </div>
               )}
-              {parsed.reason && parsed.reason !== "-" && <span class="message-bell__log-reason">{parsed.reason}</span>}
-              {parsed.text && <span class="message-bell__log-reason">{parsed.text}</span>}
-            </span>
+            </div>
           </div>
         );
       }
