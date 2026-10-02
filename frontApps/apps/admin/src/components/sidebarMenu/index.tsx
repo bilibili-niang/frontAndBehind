@@ -67,8 +67,7 @@ export default defineComponent({
       })
     )
 
-    const onClick = (info: any) => {
-      const key = info?.key
+    const onSelect = (key: string) => {
       if (typeof key === 'string' && key) {
         r.push(key)
       }
@@ -77,12 +76,11 @@ export default defineComponent({
     return () => (
       <div class="main-sidebar">
         <Menu
-          mode="inline"
           items={items.value as any}
           selectedKeys={selectedKeys.value as any}
           openKeys={openKeys.value as any}
           onOpenChange={(keys: string[]) => (openKeys.value = keys)}
-          onClick={onClick}
+          onSelect={onSelect}
         />
       </div>
     )

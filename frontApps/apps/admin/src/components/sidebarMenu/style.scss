@@ -1,86 +1,37 @@
 .main-sidebar {
 	user-select: none;
 	display: block;
-	padding-left: 0;
-	padding-right: 0;
-	// 覆盖 Ant Design Vue Menu 默认左右内边距与右侧边框，消除两侧留白
+
+	// 容器化：菜单占满侧栏，去掉 antd 内联形态的默认内边距与右侧分隔线
 	.ice-menu {
-		padding: 0; // 容器不留内边距
-		margin: 0;
-		border-inline-end: 0; // 去掉右侧分隔线
 		height: 100%;
+		padding: 0;
+		margin: 0;
+		border-inline-end: 0;
 	}
 
 	.ice-menu-root.ice-menu-inline {
-		padding-block: 0; // 去掉上下 8px 的默认 padding
+		padding-block: 0;
 	}
 
-	// 子级菜单在缩小左右内边距的同时保留适度的层级缩进
-	.ice-menu-submenu .ice-menu-item {
-		padding-left: 32px !important;
+	// 二级项保留层级缩进
+	.ice-menu-sub .ice-menu-item {
+		padding-left: 32px;
 	}
+}
 
-	.menu-group {
-		margin-bottom: 8px;
-	}
-
-	.menu-item {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		cursor: pointer;
-		padding: 6px 8px;
-	}
-
-	.menu-item.parent {
-		font-weight: 500;
-	}
-
-	.menu-item.child {
-		padding-left: 20px;
-	}
-
-	.menu-item.active {
-		.title {
-			color: var(--ice-color-primary) !important;
-
-			.icon {
-				color: var(--ice-color-primary) !important;
-			}
+// 移动端抽屉（≤768 由 MainLayout 切换）：放大触控目标与字号
+@media (max-width: 768px) {
+	.main-sidebar {
+		.ice-menu-item,
+		.ice-menu-submenu-title {
+			height: 44px;
+			line-height: 44px;
+			font-size: 15px;
 		}
-	}
 
-	.caret {
-		display: inline-flex;
-		transition: transform 0.2s;
-	}
-
-	.caret.expanded {
-		transform: rotate(90deg);
-	}
-
-	.title {
-		flex: 1;
-		font-size: 15px;
-		color: var(--color-text-base);
-
-		.icon {
-			font-size: 20px;
-			margin-right: 10px;
-			color: var(--color-text-secondary);
+		.ice-menu-sub .ice-menu-item {
+			padding-left: 36px;
 		}
-	}
-
-	.menu-children {
-		padding-left: 10px;
-	}
-
-	.slide-fade-enter-active, .slide-fade-leave-active {
-		transition: all .2s ease;
-	}
-
-	.slide-fade-enter-from, .slide-fade-leave-to {
-		opacity: 0;
-		transform: translateY(-4px);
 	}
 }
