@@ -132,7 +132,9 @@ export function parseReviewOutput(raw: string): Record<string, any> {
       kind: typeof w.kind === 'string' ? w.kind : 'other',
       seasonNumber: Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1 ? Math.floor(Number(w.seasonNumber)) : 0,
       confidence: conf(w.confidence),
-      evidence: w.evidence && typeof w.evidence === 'object' ? w.evidence : {}
+      // ItemService.upsertItemsFromWorks 契约：evidence 是单条路径字符串（String(w.evidence) 直接入库），
+      // 对象形态会落成 "[object Object]"——此处取首条路径
+      evidence: Array.isArray(w.evidence?.paths) && w.evidence.paths[0] ? String(w.evidence.paths[0]) : null
     }))
   return json
 }
