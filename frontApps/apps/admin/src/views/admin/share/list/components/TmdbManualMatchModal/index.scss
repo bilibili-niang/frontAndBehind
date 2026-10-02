@@ -3,106 +3,248 @@
  *
  * 手动匹配 TMDB 弹窗组件（2026-09-12 改版：模式切换 + 全平台来源 Tag + 自定义表单；
  * 搜索结果列表样式已迁至 components/MetaResultList/index.scss）
+ * 2026-10-03 改版：新增「当前匹配」区块（作品边分型列表），移除资源标题行
  */
 
 .tmdb-manual-match-modal {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
 
-  &__info,
-  &__current {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px;
-    background: var(--ice-color-bg-200);
-    border-radius: 8px;
+/* 当前匹配区块：资源挂载的全部作品边 */
+.tmdb-manual-match-modal__current {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-md);
+}
 
-    .label {
-      font-weight: 500;
-      color: var(--color-text-secondary);
-      white-space: nowrap;
-    }
+.tmdb-manual-match-modal__current-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-    .value {
-      flex: 1;
-      color: var(--color-text-base);
-    }
-  }
+.tmdb-manual-match-modal__current-title {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
 
-  &__mode {
-    display: flex;
-    justify-content: flex-start;
-  }
+.tmdb-manual-match-modal__current-count {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
 
-  &__search {
-    display: flex;
-    gap: 8px;
-    align-items: center;
+.tmdb-manual-match-modal__current-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
 
-    .ice-input {
-      flex: 1;
-    }
-  }
+.tmdb-manual-match-modal__edge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
 
-  &__source-tags {
-    display: flex;
+/* 行：海报 + 信息 + 操作；主绑定行以左侧主色竖条 + 淡主底强调，不再整圈描边 */
+.tmdb-manual-match-modal__edge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  background: var(--ice-color-bg-100);
+  border: 1px solid var(--color-border-base);
+  border-left: 3px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.tmdb-manual-match-modal__edge:hover {
+  background: var(--ice-color-bg-200);
+}
+
+.tmdb-manual-match-modal__edge--primary {
+  border-left-color: var(--ice-color-primary);
+  background: var(--ice-color-primary-01);
+}
+
+.tmdb-manual-match-modal__edge--primary:hover {
+  background: var(--ice-color-primary-02);
+}
+
+.tmdb-manual-match-modal__edge-poster {
+  width: 40px;
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ice-color-bg-300);
+}
+
+.tmdb-manual-match-modal__edge-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tmdb-manual-match-modal__edge-poster-empty {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+}
+
+.tmdb-manual-match-modal__edge-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 第一行：标题 + 状态徽章（每行最多一个，徽章只表状态不做装饰） */
+.tmdb-manual-match-modal__edge-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tmdb-manual-match-modal__edge-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tmdb-manual-match-modal__badge {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-base);
+}
+
+.tmdb-manual-match-modal__badge--primary {
+  color: #fff;
+  background: var(--ice-color-primary);
+  border-color: transparent;
+}
+
+.tmdb-manual-match-modal__badge--invalid {
+  color: var(--ice-color-error, #f5222d);
+  border-color: color-mix(in srgb, var(--ice-color-error, #f5222d) 45%, transparent);
+}
+
+/* 第二行：类型 · 来源 · 匹配方式 · 证据，纯文本弱化为辅助层 */
+.tmdb-manual-match-modal__edge-meta {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 操作：text 按钮降噪，垂直居中随行 */
+.tmdb-manual-match-modal__edge-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 窄屏（弹窗自适应全宽时）：操作换行到信息下方 */
+@media (max-width: 768px) {
+  .tmdb-manual-match-modal__edge {
     flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-
-    .ant-tag {
-      margin-inline-end: 0;
-      user-select: none;
-    }
-  }
-
-  &__custom-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-
-    .form-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-
-      &--inline {
-        flex-direction: row;
-        gap: 12px;
-
-        .form-field {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-      }
-
-      &__label {
-        font-size: 13px;
-        color: var(--color-text-secondary);
-      }
-    }
-  }
-
-  &__footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border-split);
   }
 }
 
-// 绑定后清理误配关联开关（0926 误配治理）：默认开启，合集资源关闭
+.tmdb-manual-match-modal__mode {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.tmdb-manual-match-modal__search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  .ice-input {
+    flex: 1;
+  }
+}
+
+.tmdb-manual-match-modal__source-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+
+  .ant-tag {
+    margin-inline-end: 0;
+    user-select: none;
+  }
+}
+
+.tmdb-manual-match-modal__custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .form-row__label {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  .form-row--inline {
+    flex-direction: row;
+    gap: 12px;
+
+    .form-field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+}
+
+.tmdb-manual-match-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-split);
+}
+
+/* 绑定后清理误配关联开关（0926 误配治理）：默认开启，合集资源关闭 */
 .tmdb-manual-match-modal__purge {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--ice-spacing-md);
-  margin-top: var(--ice-spacing-md);
   padding: var(--ice-spacing-sm) var(--ice-spacing-md);
   background: var(--ice-color-bg-200);
   border: 1px dashed var(--color-border-base);
@@ -117,11 +259,11 @@
 
 .tmdb-manual-match-modal__purge-label {
   color: var(--color-text-base);
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--font-weight-medium);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .tmdb-manual-match-modal__purge-hint {
   color: var(--color-text-secondary);
-  font-size: var(--text-xs, 0.75rem);
+  font-size: 12px;
 }

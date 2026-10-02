@@ -28,6 +28,7 @@ import {
   adminHardDeleteShare,
   adminTmdbEnrichByIds,
   adminMetaEnrichOne,
+  adminTmdbUnbind,
   type ShareItem
 } from '@/api/share'
 import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH } from '@/constants/share'
@@ -274,13 +275,35 @@ export default defineComponent({
           <TmdbManualMatchModal
             share={props.record}
             onSuccess={() => {
-              modal?.close?.()
+              // 2026-10-03 起弹窗内操作后原地刷新自身列表，不再自动关闭——宿主只刷新数据
               emitChanged()
             }}
             onClose={() => modal?.close?.()}
           />
         )
       })
+    }
+
+    // ---- 自动匹配（2026-10-03）：手动匹配错了之后一键恢复自动链路 ----
+    // 后端富化管线对 manualMatch 行一律拒绝（enrichShareNow/批量任务同守卫），
+    // 恢复自动 = 先解除手动绑定（清主绑定与标记）再触发 TMDB 富化异步任务；
+    // 手动添加的附加作品边（evidence.manual）不受解除影响
+    const openAutoMatch = () => {
+      confirmAction(
+        '恢复自动匹配',
+        <div class="share-resource-actions__confirm">
+          将清除该资源的手动匹配主绑定，随后按网盘真实标题重新自动匹配 TMDB（后台任务，进度见消息提示）。
+          <br />
+          <span class="share-resource-actions__confirm-warn">
+            手动添加的其它作品关联会保留；自动匹配基于网盘标题，标题党资源可能不准，可再次手动匹配纠正。
+          </span>
+        </div>,
+        '开始匹配',
+        async () => {
+          const res = await adminTmdbUnbind({ shareId: props.record.id })
+          if (res?.isSuccess()) tmdbJob.run()
+        }
+      )
     }
 
     // ---- 编辑标签：弹窗内按类型分组勾选，覆盖式保存 ----
@@ -355,6 +378,15 @@ export default defineComponent({
             <Button size="small" onClick={openManualMatch}>
               {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
             </Button>
+            {props.record.manualMatch && (
+              <Button
+                size="small"
+                disabled={tmdbJob.active.value}
+                onClick={openAutoMatch}
+              >
+                自动匹配
+              </Button>
+            )}
             <Button size="small" onClick={openTagModal}>编辑标签</Button>
             {isOffline.value && (
               <Button size="small" onClick={handleRestore}>

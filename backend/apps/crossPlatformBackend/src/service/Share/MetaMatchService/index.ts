@@ -45,6 +45,25 @@ export interface CustomMetaInput {
   genres?: string[]
 }
 
+/** 手动绑定入参单元（搜索结果选中项；items[0]=主匹配=资源身份断言，其余=附加作品边） */
+export interface ManualBindItem {
+  source?: SearchableMetaSource
+  externalId: number
+  mediaType: 'movie' | 'tv' | 'game' | 'book'
+}
+
+/** 条目外部来源（externalSource）→ 手动绑定 meta source 映射（rawg 即游戏 provider 的 game） */
+const EXTERNAL_SOURCE_TO_META_SOURCE: Record<string, SearchableMetaSource> = {
+  tmdb: 'tmdb',
+  rawg: 'game',
+  anilist: 'anilist',
+  bangumi: 'bangumi',
+  googlebooks: 'googlebooks'
+}
+
+/** 可作为外部来源主绑定的条目 kind（fetchDetail 的平台端点约束；custom 分支不受限） */
+const PRIMARY_BINDABLE_KINDS = ['movie', 'tv', 'game', 'book']
+
 export default class MetaMatchService {
   private shareRepo = new ShareRepository()
 
@@ -114,21 +133,29 @@ export default class MetaMatchService {
     return meta
   }
 
-  /** 手动绑定指定来源条目到 share（绑定后自动匹配跳过，manualMatch=true；custom 来源走 customBind）。
-   *  options.purgeForeignWorks（0926）：绑定后清空该资源指向其它条目的全部归属边——
-   *  管理员判定历史识别为误配时使用；合集资源要保留多作品挂接则不传 */
+  /** 手动绑定入参单元（搜索结果选中项；2026-10-03 多选：items[0]=主匹配=资源身份断言，其余=附加作品边） */
   async manualBind(
     shareId: string,
-    externalId: number,
-    mediaType: 'movie' | 'tv' | 'game' | 'book',
-    source: SearchableMetaSource = 'tmdb',
+    items: ManualBindItem[],
     options?: { purgeForeignWorks?: boolean }
   ): Promise<TmdbMetaColumn> {
-    // 1. 查询来源平台详情（输出已带 source 标记）
-    const meta = await getMetaProvider(source).fetchDetail(externalId, mediaType)
+    if (!items.length) throw new BusinessError('请至少选择一个匹配结果', 400)
+    // 外部平台详情先取齐（任一失败整体失败，不产生半截写库），写库阶段纯本地。
+    // 每批 3 个并发：TMDB 反代对高并发限流排队，8+ 并行会让队尾单请求越过 15s 超时
+    const metas: TmdbMetaColumn[] = []
+    for (let i = 0; i < items.length; i += 3) {
+      const batch = items.slice(i, i + 3)
+      const batchMetas = await Promise.all(
+        batch.map(item =>
+          getMetaProvider(item.source ?? 'tmdb').fetchDetail(item.externalId, item.mediaType)
+        )
+      )
+      metas.push(...batchMetas)
+    }
+    const [meta, ...restMetas] = metas
 
-    // 2. 更新 share 记录（设置 manualMatch=true；手动标记统一走列，不再写 tmdbMeta.manualMatched）
-    // 同步纠正资源标题：手动绑定是管理员对资源身份的人工断言（爬虫入库标题可能抓错），
+    // 主匹配：更新 share 记录（设置 manualMatch=true；手动标记统一走列，不再写 tmdbMeta.manualMatch）
+    // 同步纠正资源标题：手动绑定是管理员对资源主身份的人工断言（爬虫入库标题可能抓错），
     // 且系统没有独立的标题编辑接口——绑定后标题跟随元数据，列表/详情/SEO 一并纠正
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: meta,
@@ -137,21 +164,77 @@ export default class MetaMatchService {
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
-    // 3. 手动重绑 = 推翻旧识别：写库目标为 share_item；跨条目重绑的旧主绑定边由
+    // 手动重绑 = 推翻旧识别：写库目标为 share_item；跨条目重绑的旧主绑定边由
     //    upsertPrimaryItem 的替换语义摘除（0926：否则资源同时挂在两个作品组，重绑看似没生效）
     // 0922 T5.3：重绑 = 人工推翻旧识别，失效该外部 ID 与旧标题的缓存键，迫使下次自动刮削回源
-    void metaCacheService.invalidate(source, metaCacheKeys.id(externalId))
-    void metaCacheService.invalidate(source, metaCacheKeys.query(meta.title))
+    void metaCacheService.invalidate(items[0].source ?? 'tmdb', metaCacheKeys.id(items[0].externalId))
+    void metaCacheService.invalidate(items[0].source ?? 'tmdb', metaCacheKeys.query(meta.title))
     detailOnlyLogger.info(
-      `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${source} id=${externalId}`
+      `[MetaMatchService] 手动绑定 ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${items[0].source ?? 'tmdb'} id=${items[0].externalId} 附加=${restMetas.length}`
     )
     // item 化（0924 自测补漏）：手动绑定同样必须写 share_item 主绑定行——
     // 首页只展示 item，漏写则手动绑定的资源在首页不可见
     const primaryItemId = await shareItemService.syncShareItems(shareId, meta, [])
+    // 附加选中项（多选合集场景）：逐条挂手动断言边（evidence.manual=true）
+    const manualItemIds = await shareItemService.upsertManualWorkItems(shareId, restMetas)
+    // purge（0926）：保留本次选中集合（主匹配+附加），移除其它全部归属边——
+    // 管理员判定历史识别为误配时使用；合集资源要保留额外挂接则不传
     if (options?.purgeForeignWorks && primaryItemId) {
-      await shareItemService.purgeForeignWorkEdges(shareId, primaryItemId)
+      await shareItemService.purgeForeignWorkEdges(shareId, [primaryItemId, ...manualItemIds])
     }
     return meta
+  }
+
+  /**
+   * 把资源已挂载的条目设为主绑定（2026-10-03 手动匹配弹窗「设为主绑定」）：
+   * 人工断言资源主身份为该条目——写 tmdbMeta/manualMatch/标题跟随，**不动任何边**
+   * （目标条目已挂边，isPrimary 由 adminDetail 按条目键判定，无需镜像行）。
+   * 外部来源条目复用 manualBind 管线（重新拉取最新详情，主绑定元数据最全）；
+   * custom 条目条目行即完整元数据，直接断言不发起外部请求；无外部来源（t: 标题键）不支持
+   */
+  async setPrimaryByItem(shareId: string, itemId: string): Promise<TmdbMetaColumn> {
+    const item = await shareItemService.getItemWithEdge(shareId, itemId)
+    if (!item) throw new BusinessError('条目不存在或未挂载在该资源下', 404)
+
+    if (item.externalSource === 'custom' && item.externalId) {
+      const meta: TmdbMetaColumn = {
+        tmdbId: Number(item.externalId) > 0 ? Number(item.externalId) : Date.now(),
+        source: 'custom',
+        mediaType: item.kind,
+        title: item.title,
+        originalTitle: item.originalTitle ?? null,
+        releaseDate: item.releaseDate ?? null,
+        year: item.year ?? null,
+        posterPath: item.posterPath ?? null,
+        backdropPath: null,
+        overview: item.overview || '',
+        voteAverage: item.voteAverage ?? null,
+        genres: Array.isArray(item.genres) ? item.genres : [],
+        retrievedAt: new Date().toISOString()
+      }
+      const affected = await this.shareRepo.update(shareId, {
+        tmdbMeta: meta,
+        manualMatch: true,
+        title: meta.title
+      })
+      if (!affected) throw new BusinessError('分享不存在', 404)
+      detailOnlyLogger.info(
+        `[MetaMatchService] 设主绑定(custom) ${shareId.slice(0, 8)} → ${meta.title}(${meta.year})`
+      )
+      return meta
+    }
+
+    const source = EXTERNAL_SOURCE_TO_META_SOURCE[item.externalSource]
+    const externalId = Number(item.externalId)
+    if (!source || !externalId || !PRIMARY_BINDABLE_KINDS.includes(String(item.kind))) {
+      throw new BusinessError('该条目无外部来源（未匹配到平台条目），暂不支持设为主绑定', 400)
+    }
+    // 复用手动绑定管线：purge=false，设主绑定不清理其它作品关联
+    return this.manualBind(
+      shareId,
+      [{ source, externalId, mediaType: item.kind as 'movie' | 'tv' | 'game' | 'book' }],
+      { purgeForeignWorks: false }
+    )
   }
 
   /**
@@ -210,7 +293,7 @@ export default class MetaMatchService {
     // 重绑=替换语义：resolveItem 的合并只补 null 不改已有标题，这里以人工断言覆盖
     await shareItemService.overwriteCustomPrimary(shareId, meta)
     if (options?.purgeForeignWorks && primaryItemId) {
-      await shareItemService.purgeForeignWorkEdges(shareId, primaryItemId)
+      await shareItemService.purgeForeignWorkEdges(shareId, [primaryItemId])
     }
     return meta
   }

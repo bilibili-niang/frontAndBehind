@@ -7,7 +7,7 @@
  */
 
 import ShareRepository from '@/repository/ShareRepository'
-import { shareItemService } from '@/service/Share/ItemService'
+import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareTagMap from '@/schema/share/ShareTagMap'
@@ -270,12 +270,21 @@ export default class ShareService {
       source: data.source,
       fileTree: data.fileTree,
       tmdbMeta: data.tmdbMeta,
+      // 手动匹配标记（2026-10-03 手动匹配弹窗「当前匹配」区块依赖；此前投影漏带，
+      // 弹窗经管理端详情刷新后解除绑定按钮恒不显示）
+      manualMatch: data.manualMatch,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
       tags: await shareTagService.getShareTags(id),
       // P5-8.6：详情页"包含作品"区数据从 film/map 投影（替代原 aiReviewResult.works JSON 字段）
-      worksFilms: await this.shareRepo.findShareWorks(id)
+      worksFilms: await this.shareRepo.findShareWorks(id),
+      // 资源当前挂载的作品条目边（2026-10-03 手动匹配弹窗「当前匹配」区块数据源；
+      // 与 C 端 detail 的 shareItems 同源 listShareItems），isPrimary=主绑定条目标注
+      shareItems: (await shareItemService.listShareItems(id)).map(it => ({
+        ...it,
+        isPrimary: isPrimaryItemRow(it, data.tmdbMeta)
+      }))
     }
   }
 

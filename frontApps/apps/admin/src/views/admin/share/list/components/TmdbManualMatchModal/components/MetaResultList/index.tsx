@@ -3,10 +3,13 @@
  *
  * 渲染归一化搜索结果（海报/标题/年份/评分/类型/简介）+ 选中态，
  * 从 TmdbManualMatchModal 抽出复用（2026-09-12 全平台并行搜索改版）。
+ * 2026-10-03 多选改版：selected 改数组，点击切换勾选，按选择顺序编号——
+ * 序号 1 即主匹配（写资源主身份），其余按序挂附加作品边。
  */
 import { defineComponent, type PropType } from 'vue'
 import { Button, Tag } from '@pkg/ui'
 import { tmdbImageUrl } from '@pkg/utils'
+import { KIND_TAG_LABEL } from '@/constants/share'
 import type { TmdbSearchItem } from '@/api/share'
 import './index.scss'
 
@@ -17,15 +20,15 @@ export default defineComponent({
   name: 'MetaResultList',
   props: {
     results: { type: Array as PropType<TmdbSearchItem[]>, required: true },
-    selected: { type: Object as PropType<TmdbSearchItem | null>, default: null },
+    selected: { type: Array as PropType<TmdbSearchItem[]>, required: true },
     loading: { type: Boolean, default: false },
     /** 来源搜索失败时的错误提示（优先于空态展示） */
     error: { type: String as PropType<string | null>, default: null }
   },
-  emits: ['select'],
+  emits: ['toggle'],
   setup(props, { emit }) {
-    const isSelected = (item: TmdbSearchItem) =>
-      !!props.selected && metaResultKeyOf(props.selected) === metaResultKeyOf(item)
+    const orderOf = (item: TmdbSearchItem) =>
+      props.selected.findIndex(s => metaResultKeyOf(s) === metaResultKeyOf(item)) + 1
 
     return () => (
       <div class="meta-result-list">
@@ -36,56 +39,73 @@ export default defineComponent({
         {!props.loading && !props.error && props.results.length === 0 && (
           <div class="meta-result-list__hint">该来源未找到匹配结果</div>
         )}
-        {props.results.map(item => (
-          <div
-            key={metaResultKeyOf(item)}
-            class={{
-              'result-item': true,
-              'result-item--selected': isSelected(item)
-            }}
-            onClick={() => emit('select', item)}
-          >
-            <div class="result-item__poster">
-              {item.posterPath ? (
-                <img src={tmdbImageUrl(item.posterPath, 'w200') || undefined} alt={item.title} />
-              ) : (
-                <div class="result-item__poster-empty">暂无海报</div>
-              )}
-            </div>
-            <div class="result-item__info">
-              <div class="result-item__title">
-                {item.title}
-                {item.year && <span class="result-item__year">({item.year})</span>}
-                {item.voteAverage && (
-                  <span class="result-item__rating">⭐ {item.voteAverage.toFixed(1)}</span>
+        {props.results.map(item => {
+          const order = orderOf(item)
+          return (
+            <div
+              key={metaResultKeyOf(item)}
+              class={{
+                'result-item': true,
+                'result-item--selected': order > 0
+              }}
+              onClick={() => emit('toggle', item)}
+            >
+              <div class="result-item__poster">
+                {item.posterPath ? (
+                  <img src={tmdbImageUrl(item.posterPath, 'w200') || undefined} alt={item.title} />
+                ) : (
+                  <div class="result-item__poster-empty">暂无海报</div>
+                )}
+                {order > 0 && (
+                  <span
+                    class={{
+                      'result-item__order': true,
+                      'result-item__order--primary': order === 1
+                    }}
+                    title={order === 1 ? '主匹配：写入资源主身份' : `附加作品边（第 ${order} 项）`}
+                  >
+                    {order === 1 ? '主' : order}
+                  </span>
                 )}
               </div>
-              {item.originalTitle && (
-                <div class="result-item__original">{item.originalTitle}</div>
-              )}
-              {item.genres.length > 0 && (
-                <div class="result-item__genres">
-                  {item.genres.map(g => (
-                    <Tag key={g}>{g}</Tag>
-                  ))}
+              <div class="result-item__info">
+                <div class="result-item__title">
+                  <span class="result-item__mediatype">
+                    {KIND_TAG_LABEL[item.mediaType]?.label ?? item.mediaType}
+                  </span>
+                  {item.title}
+                  {item.year && <span class="result-item__year">({item.year})</span>}
+                  {item.voteAverage && (
+                    <span class="result-item__rating">⭐ {item.voteAverage.toFixed(1)}</span>
+                  )}
                 </div>
-              )}
-              {item.overview && (
-                <div class="result-item__overview">{item.overview.slice(0, 100)}...</div>
-              )}
-              <Button
-                size="small"
-                type={isSelected(item) ? 'primary' : 'default'}
-                onClick={(e: MouseEvent) => {
-                  e.stopPropagation()
-                  emit('select', item)
-                }}
-              >
-                {isSelected(item) ? '已选择' : '选择此项'}
-              </Button>
+                {item.originalTitle && (
+                  <div class="result-item__original">{item.originalTitle}</div>
+                )}
+                {item.genres.length > 0 && (
+                  <div class="result-item__genres">
+                    {item.genres.map(g => (
+                      <Tag key={g}>{g}</Tag>
+                    ))}
+                  </div>
+                )}
+                {item.overview && (
+                  <div class="result-item__overview">{item.overview.slice(0, 100)}...</div>
+                )}
+                <Button
+                  size="small"
+                  type={order > 0 ? 'primary' : 'default'}
+                  onClick={(e: MouseEvent) => {
+                    e.stopPropagation()
+                    emit('toggle', item)
+                  }}
+                >
+                  {order > 0 ? `已选第 ${order} 项` : '选择此项'}
+                </Button>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     )
   }

@@ -442,9 +442,8 @@ export default defineComponent({
           <TmdbManualMatchModal
             share={record}
             onSuccess={() => {
-              // 绑定成功：列表刷新 + 弹窗自动关闭（此前只刷新，弹窗留在原地易重复操作）
+              // 2026-10-03 起弹窗内操作后原地刷新自身列表，不再自动关闭——宿主只刷新列表数据
               refresh()
-              modal?.close?.()
             }}
             onClose={() => modal?.close?.()}
           />

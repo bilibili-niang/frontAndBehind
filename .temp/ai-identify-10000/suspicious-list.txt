@@ -1,0 +1,816 @@
+总数: 339
+原因分布: {"legal":84,"match-unc":200,"match-mm":19,"other":36}
+000441eb legal     st=0 [porn@0.6] 【杉本有美 / 森田凉花】R级
+           files=2 ext=[wps:1,mkv:1] dirs=[ Z 战斗少女]
+0008f33c legal     st=1 [porn@0.6] 再见，成人杂志
+000cb0b6 match-unc st=0 [legal@0.95] 新世纪福音战士
+           meta:《新世纪福音战士》
+00bbbff5 legal     st=0 [suspicious@0.5] 我是僵尸
+           meta:《我是僵尸》
+           files=89 ext=[mp4:84,zip:2,jpg:1] dirs=[M日JS]
+01c541a9 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+022bda36 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+030d18e4 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+04e46956 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+066a6662 legal     st=0 [porn@0.55] Apocalypse Love Shelter
+           meta:《Apocalypse Love Shelter》
+           files=3 ext=[exe:1,rar:1,jpg:1] dirs=[末日，美女避难所]
+06c6694d legal     st=0 [suspicious@0.55] 森林里的熊先生冬眠中
+           files=9 ext=[mkv:5,mp4:3,rar:1] dirs=[森林里的熊先生冬眠中]
+06e29f57 legal     st=0 [porn@0.85] 美丽女孩
+           meta:《美丽女孩》
+           files=18 ext=[mp4:15,zip:2,png:1] dirs=[美丽小M桃(全季)]
+091039a0 match-mm  st=0 [legal@0.95] 犯罪都市2
+           meta:《犯罪都市》
+0aaa8582 match-unc st=0 [legal@0.9] 睡魔
+           meta:《睡魔》
+           files=1 ext=[png:1] dirs=[]
+0ca993a3 legal     st=0 [porn@0.6] 命定之人
+           files=6 ext=[mp4:6] dirs=[命定之人]
+0cf44852 legal     st=1 [porn@0.6] 欲海暗涌
+0e368cee legal     st=1 [porn@0.55] 那一夜，我怀了社长的孩子
+0e7ee08a match-unc st=0 [legal@1] 亲密爱人
+           meta:《亲密爱人》
+0f22b0de legal     st=1 [weapon@0.55] 爆弹
+116d7922 match-unc st=0 [legal@0.85] 后宫露营！
+           meta:《后宫露营！》
+           files=4 ext=[zip:3,txt:1] dirs=[资源帖]
+130956d6 match-unc st=0 [legal@0.95] 风骚律师
+           meta:《风骚律师》
+           files=11 ext=[mp4:10,txt:1] dirs=[高清完整版-编号-606]
+136a3df6 legal     st=0 [suspicious@0.3] Last
+           meta:《Last Meals》
+           files=1 ext=[zip:1] dirs=[禅yuan熏]
+141bb7fe legal     st=1 [porn@0.5] 深夜沉沦
+147ba039 other     st=1 [[object Object]@-] 美少女职业摔角：失神10秒前
+1491a79f legal     st=0 [porn@0.6] 爱爱内含光
+           meta:《爱爱内含光》
+           files=7 ext=[mp4:7] dirs=[爱爱内含光]
+1491c50a match-unc st=0 [legal@0.95] 0415
+           meta:《0415》
+           files=1 ext=[mp4:1] dirs=[]
+14bf6184 legal     st=0 [porn@0.6] JavPlayer（视频去马赛克工具）电脑版 PC端
+           files=2 ext=[zip:2] dirs=[软件工具：JavPlayer视频去马赛克]
+14c0ab75 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+153fec2a match-unc st=1 [legal@0.95] Кстати
+           meta:《Кстати》
+           files=1 ext=[chm:1] dirs=[苏联大百科全书(俄语)]
+15ea5c34 legal     st=1 [porn@0.55] 爱欲焚身
+16396912 match-unc st=0 [legal@0.9] 路德
+           meta:《路德》
+           files=6 ext=[mp4:6] dirs=[xxx谜探xx路德xx维希xxx]
+16a22b3c match-unc st=0 [legal@0.95] Show!音乐中心
+           meta:《Show!音乐中心》
+           files=1 ext=[mp4:1] dirs=[]
+180064c1 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+1822db10 match-unc st=0 [legal@0.95] Bharaghar
+           meta:《Bharaghar》
+           files=1 ext=[zip:1] dirs=[]
+18a2bf41 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+18e30897 legal     st=1 [porn@0.55] 激情邀约
+19f3018c legal     st=1 [suspicious@0.5] 如何做爱
+1abc1479 other     st=1 [[object Object]@-] 蓝风筝
+           files=0 ext=[] dirs=[]
+1ac3071a match-unc st=0 [legal@0.95] 钻石王牌
+           meta:《钻石王牌》
+           files=1229 ext=[mp4:638,mkv:591] dirs=[合集2]
+1b0101c0 match-unc st=0 [legal@0.95] 模仿游戏
+           meta:《模仿游戏》
+           files=1 ext=[mp4:1] dirs=[]
+1b5408ed match-unc st=1 [legal@0.9] 阳光女子合唱团
+           meta:《阳光女子合唱团》
+           files=0 ext=[] dirs=[]
+1d33a250 other     st=1 [[object Object]@-] 假如我是真的
+           files=0 ext=[] dirs=[]
+1d389689 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+1d5c9e1b other     st=1 [[object Object]@-] 性气功之探秘
+           files=0 ext=[] dirs=[]
+1e697bd0 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+1e94fd21 other     st=1 [[object Object]@-] 魔性的香
+1f2938df match-unc st=0 [legal@0.8] 天使有约
+           meta:《天使有约》
+           files=1 ext=[rar:1] dirs=[]
+206ee6be match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+20756f52 match-unc st=0 [legal@0.95] 侏罗纪世界
+           meta:《侏罗纪世界》
+           files=1 ext=[mkv:1] dirs=[25_Z_侏luo纪shi界：chong]
+20cd9654 match-unc st=0 [legal@1] Daha
+           meta:《Daha 17》
+           files=0 ext=[] dirs=[BD超清无删减]
+22e013ae match-unc st=0 [legal@0.85] 超级朋友
+           meta:《超级朋友》
+22e91715 legal     st=1 [porn@0.55] 偷窥课程
+22eb2c26 other     st=0 [-@-] Fate
+           meta:《Fate》
+           files=523 ext=[mkv:367,ass:140,exe:10] dirs=[Fate系列]
+23c491aa legal     st=1 [suspicious@0.6] 垂涎
+2421fdf4 match-unc st=0 [legal@0.6] Opener
+           meta:《Opener》
+26787eaa match-unc st=0 [legal@0.95] Panelák
+           meta:《Panelák》
+           files=1 ext=[txt:1] dirs=[540. AI聚合网页版Open Web]
+26f20544 match-unc st=1 [legal@0.9] 爱上平行时空的你
+           meta:《爱上平行时空的你》
+           files=0 ext=[] dirs=[]
+278f9294 legal     st=1 [weapon@0.5] 枪支与爱情
+291c7d6f match-unc st=0 [legal@0.85] 暗黑
+           meta:《暗黑》
+           files=0 ext=[] dirs=[威❌：kdycqd]
+2926215d match-mm  st=0 [legal@0.85] Wallpaper
+           meta:《Wallpaper》
+           files=1 ext=[mp4:1] dirs=[]
+2a428288 legal     st=1 [porn@0.5] 高等教欲
+2af6f23b match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+2d5eb2fd match-unc st=0 [legal@0.9] 五十度飞
+           meta:《五十度飞》
+           files=4 ext=[txt:3,zip:1] dirs=[文件编号-375]
+2e6eb553 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+2ee99f67 match-unc st=0 [legal@0.95] 乡村医生
+           meta:《乡村医生》
+           files=1 ext=[mp4:1] dirs=[]
+2f735862 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+30d9533f match-unc st=0 [legal@0.85] 极线杀手
+           meta:《极线杀手》
+312250cc match-unc st=0 [legal@0.85] 潜伏
+           meta:《潜伏》
+3127b0c0 match-mm  st=0 [legal@0.92] 归来
+           meta:《归来记》
+           files=2355 ext=[mp4:2289,jpg:47,png:19] dirs=[10月17日更新]
+316f2867 match-unc st=0 [legal@0.95] 鹰冠庄园
+           meta:《鹰冠庄园》
+           files=1 ext=[exe:1] dirs=[]
+31f79cd6 legal     st=0 [suspicious@0.6] 山河枕
+           meta:《山河枕》
+327aab31 legal     st=1 [gamble@0.6] 赌金
+32b29f8c match-unc st=0 [legal@0.9] Stupid!
+           meta:《Stupid!》
+           files=1 ext=[wav:1] dirs=[]
+33169954 match-unc st=0 [legal@0.9] 疯狂的麦克斯4：狂暴之路
+           meta:《疯狂的麦克斯4：狂暴之路》
+333e263f legal     st=0 [porn@0.6] 【真人SLG/中文】这个面试有点硬 v1官方中文正式破解版【PC电脑/30G】
+           files=1 ext=[exe:1] dirs=[硬！]
+33db391f legal     st=1 [porn@0.55] 一刀风月
+33f717e9 match-unc st=0 [legal@0.95] 奇蛋物语
+           meta:《奇蛋物语》
+           files=1 ext=[jpeg:1] dirs=[]
+3406c4b6 match-unc st=0 [legal@0.9] 星际牛仔
+           meta:《星际牛仔》
+           files=100 ext=[jpg:100] dirs=[设定集]
+340d33a8 match-unc st=0 [legal@0.95] 新唐老鸭俱乐部
+           meta:《新唐老鸭俱乐部》
+           files=1 ext=[mp4:1] dirs=[]
+364d39f5 match-unc st=0 [legal@0.9] 蜘蛛侠
+           meta:《蜘蛛侠：崭新之日》
+           files=15 ext=[rar:1,r00:1,r01:1] dirs=[5437602]
+380310a7 match-mm  st=0 [legal@0.95] 最后生还者
+           meta:《最后生还者》
+           files=65 ext=[rar:61,exe:2,bat:2] dirs=[最后生还者：第一部]
+387d625c match-unc st=0 [legal@0.9] 源代码
+           meta:《源代码》
+           files=1 ext=[rar:1] dirs=[]
+3d76cb72 match-unc st=0 [legal@0.95] 0502
+           meta:《0502》
+           files=1 ext=[mp4:1] dirs=[]
+3dd2b80f legal     st=1 [porn@0.6] 偷月情
+3f6a09e4 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[zip:1] dirs=[]
+3f755718 match-unc st=0 [legal@0.85] 看电影
+           meta:《看电影》
+           files=1 ext=[mkv:1] dirs=[X-熏-L-告-S]
+3fe5b664 match-unc st=0 [legal@0.95] 杀人者的购物中心
+           meta:《杀人者的购物中心》
+           files=5 ext=[mkv:5] dirs=[S 杀人者的购物中心(2024)]
+4014e12e match-unc st=0 [legal@0.95] 基督山伯爵
+           meta:《基督山伯爵》
+           files=6 ext=[png:4,pdf:1,ini:1] dirs=[1、基督山伯爵]
+410b36fd legal     st=0 [suspicious@0.6] 行尸之惧 第2季
+           meta:《行尸之惧》
+           files=1 ext=[rmvb:1] dirs=[]
+415c5e59 match-unc st=0 [legal@0.95] 荒野猎人
+           meta:《荒野猎人》
+           files=1 ext=[mp4:1] dirs=[]
+422b7569 other     st=1 [[object Object]@-] 德拉古斯地狱庄园
+426170c7 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+4344ca59 legal     st=1 [porn@0.5] 情人奴奴
+44a3d130 match-unc st=0 [legal@0.95] 童话镇
+           meta:《童话镇》
+           files=1 ext=[zip:1] dirs=[]
+44f6a1ff match-unc st=0 [legal@0.98] 纸钞屋(韩版)
+           meta:《纸钞屋(韩版)》
+           files=45 ext=[mp4:45] dirs=[[纸钞屋 1~5季][全集][西班牙剧]]
+476d1b70 match-unc st=0 [legal@0.95] 被解救的姜戈
+           meta:《被解救的姜戈》
+           files=1 ext=[mp4:1] dirs=[]
+48bd5254 other     st=1 [[object Object]@-] 妹子杀手
+49016b14 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+49c29250 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+4a418039 match-unc st=0 [legal@0.85] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+4a6a137a legal     st=0 [porn@0.55] Flight
+           meta:《Flight》
+           files=198 ext=[mp4:177,flac:8,mp3:8] dirs=[【日韩】]
+4b9ad79a legal     st=1 [porn@0.5] 人+性大不同：日本篇
+4bf657ec match-unc st=0 [legal@0.95] 迈克尔·杰克逊：裁决
+           meta:《迈克尔·杰克逊：裁决》
+           files=4 ext=[png:1,txt:1,jpg:1] dirs=[迈克尔·杰克逊]
+4ce7133c match-unc st=0 [legal@0.9] 夏目友人帐
+           meta:《夏目友人帐》
+           files=44 ext=[jpg:36,png:7,mp4:1] dirs=[夏目友人帐]
+4d5f2cb0 other     st=1 [[object Object]@-] 水晶人
+4d71abb6 match-mm  st=0 [legal@0.95] 阮玲玉
+           meta:《阮玲玉》
+4dc5930f match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+4dd61254 match-unc st=0 [legal@0.85] 猎杀游戏
+           meta:《猎杀游戏》
+           files=14 ext=[bin:12,exe:1,md5:1] dirs=[emls]
+4e90f8cf match-unc st=0 [legal@0.95] 天使有约
+           meta:《天使有约》
+           files=1 ext=[7z:1] dirs=[]
+4e93d372 legal     st=1 [porn@0.5] 爱爱内含光
+4ebf33da legal     st=1 [terror@0.55] 反人类暴行
+4f2b41cf match-unc st=1 [legal@0.85] 权力的游戏
+           meta:《权力的游戏》
+           files=0 ext=[] dirs=[]
+4f468488 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+4f950f26 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+505ab6bd other     st=1 [[object Object]@-] 画家和模特
+           files=0 ext=[] dirs=[]
+5076c3d2 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+518e5cf7 match-unc st=0 [legal@0.95] Running Man
+           meta:《Running Man》
+           files=1 ext=[mp4:1] dirs=[]
+51e618aa legal     st=0 [privacy@0.6] AI换脸 AI FaceSwap v2.5.4【3.16G】自动换脸/超强融合
+           files=1 ext=[rar:1] dirs=[软件工具：AI换脸 AI FaceSwa]
+52c549f4 match-unc st=0 [legal@0.9] 法外情真
+           meta:《法外情真》
+           files=1 ext=[mp411:1] dirs=[]
+5338a4c0 match-mm  st=0 [legal@0.95] 寒蝉鸣泣之时
+           meta:《寒蝉鸣泣之时》
+           files=1 ext=[7z:1] dirs=[雏见泽神人传]
+53ab2269 match-mm  st=0 [legal@0.98] 最后生还者
+           meta:《最后生还者》
+56fe32e9 legal     st=1 [porn@0.55] 木头风纪委员和迷你裙JK的故事
+584db82d legal     st=1 [porn@0.5] 池中物
+58b68811 legal     st=0 [suspicious@0.2] 亲密爱人
+           meta:《亲密爱人》
+5b48ea3a legal     st=0 [porn@0.5] 住在拔作岛上的我应该如何是好？
+           meta:《住在拔作岛上的我应该如何是好？》
+           files=4 ext=[s1az:1,s1dn:1,s2az:1] dirs=[B1024]
+5befad75 match-unc st=0 [legal@0.85] 紧急呼救
+           meta:《紧急呼救》
+           files=0 ext=[] dirs=[]
+5c19a64e match-unc st=1 [legal@0.95] 超能少年
+           meta:《超能少年》
+           files=0 ext=[] dirs=[]
+5d3785d8 other     st=1 [[object Object]@-] 恐怖女子高校之禽兽同学
+5db2d40c legal     st=1 [suspicious@0.5] 伊伦嘉：诱惑的艺术
+5dfbccb9 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+5e555ca2 match-unc st=0 [legal@0.95] Panelák
+           meta:《Panelák》
+           files=1 ext=[txt:1] dirs=[447. PVE定时开关虚拟机]
+5f72ef5d match-unc st=0 [legal@0.85] 杰伊·比姆
+           meta:《杰伊·比姆》
+60f009ca match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+617c20af match-unc st=0 [legal@0.85] Klan
+           meta:《Klan》
+           files=1 ext=[rar:1] dirs=[]
+62791674 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+6441c07b match-mm  st=0 [legal@0.95] 黑客帝国
+           meta:《黑客帝国》
+           files=3 ext=[mkv:3] dirs=[黑客帝国 1-4部全【国语配音版 108]
+645d22db match-unc st=0 [legal@0.95] 斗罗大陆Ⅱ绝世唐门
+           meta:《斗罗大陆Ⅱ绝世唐门》
+64616ca2 match-unc st=0 [legal@0.9] 第五元素
+           meta:《第五元素》
+           files=2 ext=[001:1,002:1] dirs=[The 5th Element]
+64dad8bb match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+6549bbb3 match-mm  st=0 [legal@0.95] 极地恶灵
+           meta:《有声小说》
+           files=2950 ext=[wma:2730,rmvb:209,exe:4] dirs=[有声读物（有声小说）·大全【2T精品】]
+6561b13c legal     st=0 [porn@0.65] 两性小说合集1700+次看个够[txt][2G]
+           files=200 ext=[txt:200] dirs=[小说：两性小说合集1700+]
+660a9b75 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+6817c7dd other     st=1 [[object Object]@-] 疯狂的果实
+691eb3f1 match-unc st=0 [legal@0.9] 好东西
+           meta:《好东西》
+69ec2a0c legal     st=1 [terror@0.55] 反人类暴行
+6a6d6cdd match-unc st=0 [legal@0.92] 深水
+           meta:《深水》
+           files=1 ext=[mp4:1] dirs=[深水（悬疑爱情片）]
+6b9ed816 other     st=1 [[object Object]@-] 爱意浓浓
+6bbbc089 legal     st=1 [porn@0.6] 东京爱情动作故事
+6e923370 other     st=1 [[object Object]@-] 香港沦陷
+6eebbc1f legal     st=1 [porn@0.6] 春宵
+6f082837 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+6f17bfc2 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+71a6ffd4 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+72e9a2c6 legal     st=0 [porn@0.7] 憧憬成为魔法少女
+           meta:《憧憬成为魔法少女》
+           files=52 ext=[mp4:48,avi:2,jpg:1] dirs=[憧憬成为魔法少女]
+72fbc357 match-unc st=0 [legal@0.9] 怪兽8号
+           meta:《怪兽8号》
+740413d7 match-unc st=0 [legal@0.9] 五十度飞
+           meta:《五十度飞》
+           files=1 ext=[zip:1] dirs=[]
+74abb39b match-unc st=0 [legal@0.95] 冰川时代
+           meta:《冰川时代》
+           files=6 ext=[mkv:6] dirs=[冰川时代;斯克特的传说.全6集]
+7540cf32 match-unc st=0 [legal@0.85] 魔都精兵的奴隶
+           meta:《魔都精兵的奴隶》
+           files=31 ext=[mp4:31] dirs=[2.【羽前京香-魔都精兵的奴隶S2-1】]
+756bb163 legal     st=1 [porn@0.5] 池中物
+7770d1db match-unc st=0 [legal@0.85] 斗罗大陆Ⅱ绝世唐门
+           meta:《斗罗大陆Ⅱ绝世唐门》
+           files=1 ext=[txt:1] dirs=[]
+77ffd96e match-unc st=0 [legal@0.85] 野餐
+           meta:《野餐》
+           files=1 ext=[flv:1] dirs=[]
+78012ce2 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+781e3bfa match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+782f9c79 match-unc st=0 [legal@0.95] 《新闻之夜》
+           meta:《《新闻之夜》》
+           files=1 ext=[docx:1] dirs=[]
+79287b82 match-unc st=0 [legal@0.95] 豺狼的日子
+           meta:《豺狼的日子》
+           files=1 ext=[xlsx:1] dirs=[]
+79e71173 match-mm  st=1 [legal@0.95] 奇蛋物语 第5季
+           meta:《奇蛋物语》
+           files=0 ext=[] dirs=[]
+79e9feac legal     st=1 [porn@0.6] 春宵
+7ac08332 other     st=1 [[object Object]@-] 忘八武士道：无赖
+7b8d0e13 match-unc st=1 [legal@0.95] 脆莓公园
+           meta:《脆莓公园》
+           files=0 ext=[] dirs=[]
+7d5a3479 match-unc st=0 [legal@0.8] 环太平洋：雷霆再起
+           meta:《环太平洋：雷霆再起》
+           files=1 ext=[png:1] dirs=[]
+7f8baedc match-unc st=0 [legal@0.9] Show!音乐中心
+           meta:《Show!音乐中心》
+           files=1 ext=[mp4:1] dirs=[]
+80735b6b other     st=1 [[object Object]@-] 最毒妇人心
+824d046e legal     st=1 [porn@0.5] 情人别为我哭泣
+835d79f5 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+84d706d2 legal     st=1 [porn@0.55] 性福结局
+8502ec9d legal     st=0 [suspicious@0.6] 黑神话悟空（同人）手机版
+           files=2 ext=[apk:1,jpg:1] dirs=[黑猴APP版]
+851b840d match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+854f251f match-unc st=0 [legal@0.95] Re：从零开始的异世界生活
+           meta:《Re：从零开始的异世界生活》
+           files=2 ext=[0026,:1,pptx:1] dirs=[下卷]
+85a0500b other     st=1 [[object Object]@-] 颐和园
+           files=0 ext=[] dirs=[]
+860bdc70 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+86813230 other     st=1 [[object Object]@-] 化身
+           files=0 ext=[] dirs=[]
+86db6093 match-unc st=0 [legal@0.95] 模仿游戏
+           meta:《模仿游戏》
+           files=1 ext=[mp4:1] dirs=[]
+879cae00 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+87e083e6 match-unc st=0 [legal@1] 亲密爱人
+           meta:《亲密爱人》
+           files=1 ext=[zip:1] dirs=[]
+891100c2 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[zip:1] dirs=[]
+89b024b8 other     st=1 [[object Object]@-] 自由的爱
+89b7b70c match-unc st=0 [legal@0.95] 复仇者联盟
+           meta:《复仇者联盟》
+           files=1 ext=[png:1] dirs=[]
+89d65459 match-unc st=0 [legal@0.85] 噬血狂袭
+           meta:《噬血狂袭》
+           files=1 ext=[7z:1] dirs=[]
+89deed09 legal     st=1 [porn@0.5] 人+性大不同：荷兰及德国篇
+8b0ef5ba match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[rar:1] dirs=[]
+8b2de6f3 match-unc st=0 [legal@0.9] 好东西
+           meta:《好东西》
+8bcc7f90 match-unc st=0 [legal@1] 死亡笔记
+           meta:《死亡笔记》
+8d401f7e match-unc st=1 [legal@0.95] 苍穹浩瀚
+           meta:《苍穹浩瀚》
+           files=0 ext=[] dirs=[]
+8d406ecf match-unc st=0 [legal@0.85] 豪斯医生
+           meta:《豪斯医生》
+           files=1 ext=[mp3:1] dirs=[]
+8e50ee4c legal     st=1 [suspicious@0.6] 寻爱交配季
+8e65bcf0 legal     st=0 [suspicious@0.5] 鬼视频
+           meta:《鬼视频》
+           files=2 ext=[zip:2] dirs=[完整版超清资源（9)]
+92931148 match-unc st=0 [legal@0.85] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+930ee7c1 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+93db2178 match-unc st=0 [legal@0.95] 异界
+           meta:《异界》
+           files=1 ext=[rar:1] dirs=[]
+9477a7da legal     st=0 [suspicious@0.6] 行尸走肉
+           meta:《行尸走肉》
+           files=1 ext=[mp4:1] dirs=[]
+9521a082 match-unc st=0 [legal@0.95] 宇宙英雄之超银河传说
+           meta:《宇宙英雄之超银河传说》
+           files=1 ext=[rmvb:1] dirs=[]
+95d28dad match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+961bca0a other     st=1 [[object Object]@-] 掌上明珠
+971e4a33 legal     st=0 [suspicious@0.6] Adobe Photoshop 2025 v26.1.0绿色版【支持AI神经网络滤镜功能离线数据包完
+           files=6 ext=[zip:5,apk:1] dirs=[软件工具：Photoshop 2025 ]
+973482f6 match-unc st=0 [legal@0.95] Sinner
+           meta:《Sinner》
+           files=1 ext=[mp4:1] dirs=[]
+97a7d4bc match-unc st=0 [legal@0.9] 侏罗纪世界2
+           meta:《侏罗纪世界2》
+           files=1 ext=[png:1] dirs=[]
+990d05bb match-unc st=0 [legal@0.9] 复仇者联盟
+           meta:《复仇者联盟》
+           files=1 ext=[png:1] dirs=[]
+99540981 match-unc st=0 [legal@0.9] 恐怖电影
+           meta:《恐怖电影》
+           files=1 ext=[mkv:1] dirs=[]
+99d09aef other     st=1 [[object Object]@-] 丈夫的欣赏
+9a57e55d match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+9b58dc9a match-unc st=0 [legal@0.95] 被解救的姜戈
+           meta:《被解救的姜戈》
+           files=1 ext=[mp4:1] dirs=[]
+9b607eeb legal     st=1 [porn@0.5] 黄色之星
+9b9d83f8 match-unc st=0 [legal@0.95] 模仿游戏
+           meta:《模仿游戏》
+           files=1 ext=[mp4:1] dirs=[]
+9ba4b72a match-unc st=0 [legal@0.85] 泰坦尼克号
+           meta:《泰坦尼克号》
+           files=0 ext=[] dirs=[AzhuTD V.051305]
+9c39d24f legal     st=0 [suspicious@0.4] BDW
+           meta:《BDW》
+9cf3ffe1 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+9fef75d2 match-mm  st=0 [legal@0.95] 不朽
+           meta:《不朽》
+           files=1 ext=[zip:1] dirs=[不朽]
+a0524cee other     st=1 [[object Object]@-] 过来爱我
+a0d9fc49 match-unc st=0 [legal@0.9] 难以置信
+           meta:《难以置信》
+           files=365 ext=[mp4:349,ass:8,mkv:8] dirs=[难以置信【剧情  犯罪 】【9.2】|黄石前传.1923 S1-S2 4K【剧|邪恶力量1-15【剧情 奇幻 恐怖 悬疑]
+a11317d5 other     st=1 [[object Object]@-] 百合的雨声
+a2f52916 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+a3d5b6a9 legal     st=1 [porn@0.55] 轮家也疯狂
+a4009b67 match-unc st=0 [legal@0.95] Running Man
+           meta:《Running Man》
+           files=1 ext=[mp4:1] dirs=[]
+a57f7766 legal     st=1 [porn@0.55] 轮家也疯狂
+a6394a2d legal     st=0 [porn@0.55] 后宫佳丽999 中文 v10最终版 全DLC典藏版 韩国大型真互动游戏【29.6G】
+           files=9 ext=[rar:7,exe:2] dirs=[佳丽]
+a6bc3aed legal     st=1 [porn@0.5] 激情沸点
+a96151aa match-unc st=0 [legal@0.95] 如此大的太阳
+           meta:《如此大的太阳》
+ac10a136 legal     st=0 [porn@0.55] 我是歌手
+           files=104 ext=[ts:62,mp4:42] dirs=[我是歌手 (2013)]
+ac1e43b1 other     st=1 [[object Object]@-] 卿本佳人
+accb46c2 legal     st=0 [porn@0.55] 惊变1996（温碧霞）
+ad755ece legal     st=1 [political@0.6] 意志的胜利
+af48e8ac match-unc st=0 [legal@0.9] Running Man
+           meta:《Running Man》
+           files=1 ext=[mp4:1] dirs=[]
+afeaa0f5 match-mm  st=0 [legal@0.85] 怪奇物语
+           meta:《怪奇物语》
+b0484540 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+b0f0b60d match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+b1452e90 other     st=1 [[object Object]@-] 三分之一情人
+b20b7be2 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+b3a71467 match-unc st=0 [legal@0.95] 战斗陀螺X
+           meta:《战斗陀螺X》
+           files=4 ext=[rar:3,nfo:1] dirs=[PCGAME-BEYBLADE.X.XO]
+b3d6d7b0 match-unc st=0 [legal@0.85] Crossroad～救命救急的约定～
+           meta:《Crossroad～救命救急的约定～》
+           files=0 ext=[] dirs=[]
+b40a1980 match-unc st=0 [legal@0.95] 星际牛仔
+           meta:《星际牛仔》
+           files=18 ext=[png:18] dirs=[行星蓝调]
+b41fcc08 match-mm  st=0 [legal@0.85] 1227
+           meta:《1227》
+           files=1 ext=[mp4:1] dirs=[]
+b4ffa95f match-mm  st=0 [legal@0.97] 王冠
+           meta:《王冠》
+           files=1 ext=[exe:1] dirs=[W 王冠之心OL-豪华版_V2.0.7 ]
+b538a47f match-unc st=0 [legal@0.85] Re：从零开始的异世界生活
+           meta:《Re：从零开始的异世界生活》
+           files=3 ext=[00505:1,pptx:1,mp3:1] dirs=[上卷]
+b54818f6 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+b55b2048 match-unc st=1 [legal@0.95] 风骚律师
+           meta:《风骚律师》
+           files=0 ext=[] dirs=[]
+b5e41dbe legal     st=1 [porn@0.6] 爱麻夫人
+b678da02 match-mm  st=0 [legal@0.9] 我住在凡尔赛的日子
+           meta:《拨云见日》
+           files=2 ext=[mp4:2] dirs=[拨云见日]
+b8fefe93 match-unc st=0 [legal@0.95] 如此大的太阳
+           meta:《如此大的太阳》
+           files=1 ext=[zip:1] dirs=[文件序号：8794333099]
+b8ff8b75 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+ba3bd400 other     st=1 [[object Object]@-] 破戒
+ba6caeeb match-unc st=0 [legal@0.9] 十三太保之风云再起
+           meta:《十三太保之风云再起》
+           files=1 ext=[txt:1] dirs=[BD高清全集]
+ba84eb8c match-unc st=0 [legal@0.95] 曼达洛人
+           meta:《曼达洛人》
+bc6db444 match-unc st=0 [legal@0.85] 复仇者联盟
+           meta:《复仇者联盟》
+           files=1 ext=[png:1] dirs=[]
+bccee966 legal     st=0 [suspicious@0.5] 奔跑吧 第6季
+           meta:《奔跑吧》
+           files=3 ext=[mp4:2,txt:1] dirs=[奔跑吧.第六季.国语中字.2022.10]
+bd07d6a7 match-unc st=0 [legal@0.95] 复仇者联盟
+           meta:《复仇者联盟》
+           files=1 ext=[png:1] dirs=[]
+bd186cd6 match-unc st=0 [legal@0.9] 寻踪者
+           meta:《寻踪者》
+           files=1 ext=[mp4:1] dirs=[]
+be8e53ce legal     st=0 [suspicious@0.6] 韩国电影 喜剧 (2025)
+           files=1 ext=[mp4:1] dirs=[J 禁忌童话 韩国电影 喜剧 (2025]
+bfe21f3f match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mkv:1] dirs=[]
+c0251e9d legal     st=1 [porn@0.55] 音欲
+c04268ee match-unc st=0 [legal@1] Wednesday
+           meta:《Wednesday》
+           files=1 ext=[mp4:1] dirs=[]
+c17e5e0b match-unc st=0 [legal@0.95] 搞笑一家人
+           meta:《搞笑一家人》
+           files=50 ext=[mkv:25,mp4:13,rmvb:8] dirs=[短丨腿D反击]
+c23dd2de match-unc st=0 [legal@0.85] 请以你的名字呼唤我
+           meta:《请以你的名字呼唤我》
+           files=0 ext=[] dirs=[]
+c24782ea legal     st=1 [porn@0.55] 锦帐春
+c24a23b7 legal     st=1 [porn@0.55] 捆绑上天堂
+c2c1dff7 match-unc st=0 [legal@0.85] 小镇
+           meta:《怪诞小镇》
+           files=0 ext=[] dirs=[]
+c2cea99b match-unc st=0 [legal@0.85] 斗罗大陆Ⅱ绝世唐门
+           meta:《斗罗大陆Ⅱ绝世唐门》
+           files=1 ext=[txt:1] dirs=[]
+c33ab617 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=1 ext=[mp4:1] dirs=[]
+c4139460 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+c4bb7325 match-unc st=1 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+c5d27c05 match-unc st=0 [legal@0.95] Wednesday
+           meta:《Wednesday》
+           files=1 ext=[mp4:1] dirs=[]
+c6fb5cc3 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+c72142d5 match-unc st=0 [legal@0.95] 风骚律师
+           meta:《风骚律师》
+           files=11 ext=[mp4:10,txt:1] dirs=[高清完整版-编号-602]
+c885f917 other     st=1 [[object Object]@-] 北地胭脂
+c9c903b6 match-unc st=0 [legal@0.95] 神偷奶爸4
+           meta:《神偷奶爸4》
+           files=5 ext=[mp4:5] dirs=[神偷奶爸4]
+ca106be7 match-unc st=0 [legal@0.85] 小灯塔系列
+           meta:《小灯塔系列》
+           files=743 ext=[mp4:693,ts:45,png:2] dirs=[《小灯塔》系列大合集（共48部）]
+caf7e726 match-unc st=0 [legal@0.95] 荒野猎人
+           meta:《荒野猎人》
+           files=1 ext=[mp4:1] dirs=[]
+cb0ae32c match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+cb8593e8 legal     st=1 [porn@0.55] 爱欲四部曲2
+cbf0d815 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+cbf80a07 other     st=1 [[object Object]@-] 种马猎人
+cc65dbb2 legal     st=1 [porn@0.6] 拜托请穿上，鹰峰同学
+ce177984 match-unc st=0 [legal@0.85] Paradise
+           meta:《Paradise Hotel》
+           files=0 ext=[] dirs=[蓝光全集长篇版]
+ce66c6af legal     st=0 [suspicious@0.6] 暗黑
+           meta:《暗黑》
+           files=1 ext=[jpg:1] dirs=[nlip]
+ceb66de0 match-unc st=0 [legal@0.9] 永恒之爱
+           meta:《永恒之爱》
+           files=10 ext=[mp4:10] dirs=[Z-真-A爱-太-用-力2025]
+ced50c92 legal     st=0 [suspicious@0.5] 嗜血法医
+           meta:《嗜血法医》
+           files=4 ext=[docx:1,png:1,mp4:1] dirs=[嗜血法医 2025]
+d0892e52 other     st=1 [[object Object]@-] 双人床
+d13dd3a5 legal     st=0 [suspicious@0.55] （2024） 链接1：
+           files=62 ext=[mkv:61,wps:1] dirs=[永野杏核（2024）]
+d15ba893 other     st=1 [[object Object]@-] 零课女警和红手铐
+d1d5cd8b match-unc st=0 [legal@0.95] Foundation
+           meta:《Foundation》
+           files=1 ext=[mp4:1] dirs=[]
+d32787e9 other     st=1 [[object Object]@-] 赤裸狂奔
+d375c4ae match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+d69214b1 legal     st=1 [porn@0.6] 交换温柔
+d7737254 match-unc st=0 [legal@0.97] 纸钞屋(韩版)
+           meta:《纸钞屋(韩版)》
+           files=141 ext=[mp4:109,mkv:27,txt:3] dirs=[Z 纸钞屋 1-5季全 1080P 中英|Z 纸钞屋(韩版) 1-2季全 1080|Z 纸牌屋 美版 1-6 全六季 108]
+d982226d match-unc st=0 [legal@0.95] 24小时
+           meta:《24小时》
+           files=1 ext=[mkv:1] dirs=[]
+daac020b match-mm  st=0 [legal@0.95] 疾速追杀2
+           meta:《暴力街区13》
+           files=1 ext=[mp4:1] dirs=[]
+daf4a265 match-unc st=0 [legal@0.95] 模仿游戏
+           meta:《模仿游戏》
+           files=1 ext=[mp4:1] dirs=[]
+dd17c735 match-unc st=0 [legal@0.8] 从零开始
+           meta:《从零开始》
+           files=1 ext=[zip:1] dirs=[]
+de3cd515 match-unc st=0 [legal@0.95] 十三太保之风云再起
+           meta:《十三太保之风云再起》
+           files=1 ext=[txt:1] dirs=[超清全集]
+dee33d1a match-unc st=0 [legal@0.9] 大魔域
+           meta:《大魔域》
+           files=1 ext=[txt:1] dirs=[]
+df01c787 legal     st=0 [suspicious@0.5] 排球少年！！
+           meta:《排球少年！！》
+e075067c match-unc st=0 [legal@0.95] 如此大的太阳
+           meta:《如此大的太阳》
+e103b01b match-mm  st=0 [legal@0.95] 小狐狸分级
+           meta:《小狐狸分级  Level 02》
+           files=1658 ext=[jpg:413,nfo:412,mp4:402] dirs=[level01（10部）8G]
+e19a7574 match-unc st=0 [legal@0.9] 天使有约
+           meta:《天使有约》
+           files=1 ext=[rar:1] dirs=[]
+e1c7aed5 match-unc st=0 [legal@0.95] 黑寡妇
+           meta:《黑寡妇》
+           files=4 ext=[jpg:2,mp4:1,png:1] dirs=[黑寡妇]
+e237d45e match-unc st=0 [legal@0.85] Cat vs. Dog
+           meta:《Cat vs. Dog》
+           files=2 ext=[zip:2] dirs=[cat_vs_dog]
+e24a826a match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+e39c172f legal     st=1 [porn@0.55] 9-nine- 支配者的王冠
+e41430c1 legal     st=1 [porn@0.6] 21世纪性爱指南
+e437d8b6 match-mm  st=0 [legal@0.95] 归来
+           meta:《短剧》
+           files=2534 ext=[mp4:2480,jpg:43,png:7] dirs=[10月23日更新]
+e4c6a63e other     st=1 [[object Object]@-] 高校教师·成熟
+           files=0 ext=[] dirs=[]
+e52a6645 legal     st=1 [porn@0.65] 爱麻夫人
+e5623723 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+e6004f5b legal     st=0 [suspicious@0.5] 【恋爱游戏】夜蒲女子图鉴丨Build.1容量9.89GB|官方简体中文|支持键盘.鼠标.手柄
+           files=3 ext=[rar:2,exe:1] dirs=[夜蒲女子图鉴]
+e7c11889 legal     st=0 [sensitive-title-3char@0.45] 性生活
+           meta:《性生活》
+           files=52 ext=[pdf:26,mp4:13,doc:11] dirs=[超稀有两性修炼教程（19合集）]
+e7f44446 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+ea724cdc match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+eaafb3e9 match-unc st=0 [legal@0.98] 法律与秩序 第17季
+           meta:《法律与秩序》
+           files=1 ext=[mp4:1] dirs=[]
+eb086eb0 match-mm  st=0 [legal@0.95] 寒蝉鸣泣之时
+           meta:《寒蝉鸣泣之时》
+           files=13 ext=[001:1,002:1,003:1] dirs=[右代宫家覆灭史]
+ebaee625 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+ebc3e9f1 match-unc st=0 [legal@0.9] 隐藏的面孔
+           meta:《隐藏的面孔》
+           files=1 ext=[png:1] dirs=[隐藏DE]
+ebcce780 match-unc st=1 [legal@0.95] 暗黑
+           meta:《暗黑》
+           files=0 ext=[] dirs=[]
+ec441e2a other     st=1 [[object Object]@-] 孩子们的秘密
+           files=0 ext=[] dirs=[]
+ecd76918 match-unc st=0 [legal@0.95] Panelák
+           meta:《Panelák》
+           files=1 ext=[txt:1] dirs=[579. LitePan重构新版介绍]
+edc071b4 legal     st=1 [porn@0.6] 偷窥狂小姐
+ee8433d7 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+eea8ffc4 legal     st=0 [suspicious@0.55] 正妹博士性学教室：男女那些羞羞事【许蓝方教学】
+           files=43 ext=[mp4:43] dirs=[课件：正妹博士性学教室：男女那些羞羞事]
+f0681cf9 other     st=1 [[object Object]@-] 爱的旅馆
+f38bb3ad legal     st=1 [porn@0.55] 捆绑上天堂
+f3937e90 other     st=1 [[object Object]@-] 女学生联谊会情侣
+f43c362e match-unc st=0 [legal@0.85] 魔都精兵的奴隶
+           meta:《魔都精兵的奴隶》
+           files=41 ext=[mp4:41] dirs=[4.魔都精兵的奴隶S2-4K60帧 PV]
+f74848a8 match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+f877627a match-unc st=0 [legal@0.95] 星际之门：亚特兰蒂斯
+           meta:《星际之门：亚特兰蒂斯》
+f9be51db match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+fa62a66b match-unc st=0 [legal@0.95] 平面设计
+           meta:《平面设计》
+           files=1 ext=[rar:1] dirs=[]
+fb476be0 match-unc st=0 [legal@0.95] 模仿游戏
+           meta:《模仿游戏》
+           files=1 ext=[mp4:1] dirs=[]
+fb4e8eaf match-unc st=0 [legal@0.9] 侏罗纪世界2
+           meta:《侏罗纪世界2》
+           files=1 ext=[png:1] dirs=[]
+fb92ccaa other     st=1 [[object Object]@-] 夜又临
+fc6ad99c match-unc st=0 [legal@0.95] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+fe3e2960 match-unc st=0 [legal@0.9] 潘神的迷宫
+           meta:《潘神的迷宫》
+           files=1 ext=[mp4:1] dirs=[]
+fef27315 legal     st=1 [porn@0.6] 春色撩人
