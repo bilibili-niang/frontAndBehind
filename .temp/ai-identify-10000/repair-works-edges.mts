@@ -174,7 +174,7 @@ async function main() {
       if (stats.replayed % 100 === 0) console.log(`  进度 ${stats.replayed}/${shareList.length}`)
     }
   }
-  if (!DRY) await Promise.all(Array.from({ length: 4 }, () => replayWorker()))
+  if (!DRY) await Promise.all(Array.from({ length: Number(process.argv.find(a => a.startsWith('--concurrency='))?.split('=')[1] ?? 4) }, () => replayWorker()))
   console.log(`Phase B：资源 ${stats.shares}｜重放 ${stats.replayed}｜垃圾单元剔除 ${stats.junkSkipped}｜数字合集推断 ${stats.inferredCollections}｜无 works ${stats.empty}${DRY ? '（dry）' : ''}`)
   await (db as any).close()
 }

@@ -50,5 +50,6 @@
 1. **evidence 契约违反（已修）**：apply-review 把 works[].evidence 包成 `{paths:[...]}`，而 `ItemService.upsertItemsFromWorks` 的契约是**单条路径字符串**（`String(w.evidence)` 入库）→ 7,753 条边证据全部落成 `"[object Object]"`。修复：apply-review.mts 与服务端 `AiReviewService/prompts.ts parseReviewOutput`（LLM 引擎同样会踩）均改为传首条路径字符串；存量损坏边由 repair Phase A 删除。
 2. **纯数字文件名单元误配（已修）**：合集资源文件名为 `1.mp4~7.mp4`/`Top230.谍影重重-...` 等无信息名，agent 按协议照原文列单元，enrichWorks 拿「5.mp4」这类去 TMDB 搜索模糊命中冷门条目（bird5.mp4 即搜索结果标题），多资源合并到同一垃圾条目。修复（repair-works-edges.mts）：拆损坏边+孤儿条目清理 → 重放 works 时过滤垃圾单元（剥扩展名后纯数字≤3位 / TopNNN 压制组编号）→ 全垃圾且目录名可解析「系列名+序号」（碟中谍1-7）时按数字文件推断补 works（碟中谍1..碟中谍7）→ enrich+sync 重挂正确条目。
 
-修复执行：`repair-works-edges.mts`（4 并发，窗口=identified 产物带 works 且 aiReviewedAt≥10-02 的 3,578 资源，幂等可重入）。终验：bird5 条目删除、碟中谍1-7→《碟中谍7：致命清算（上）》(tmdb:575264) 正确挂边。
+修复执行：`repair-works-edges.mts`（8 并发，窗口=identified 产物带 works 且 aiReviewedAt≥10-02 的 3,578 资源，幂等可重入，重放 3,523）。
+终验（22:32 起跑约 80 分钟完成）：bird5 垃圾条目已删；损坏证据边 0；碟中谍1-7 → 7 部全部正确 matched；惊声尖笑1-5 → 5 部 matched；谍影重重1-5 → 4/5 matched（1-3 为压制组命名，保守跳过需人工匹配）；全库纯数字名条目仅剩 3（历史遗留）。
 已知残留：压制组命名文件（TopNNN.xxx.mp4）在数字合集推断中不参与（避免再次误配），对应作品缺失时需人工匹配；主条目边（upsertPrimaryItem，excel 导入写入）不受影响。
