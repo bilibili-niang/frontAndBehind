@@ -16,6 +16,8 @@ export { default as Button } from './components/button/index'
 export { default as RainbowButton } from './components/rainbowButton/index'
 export { default as ButtonEffect } from './components/buttonEffect/index'
 
+export { default as CollapseCard } from './components/collapseCard/index'
+
 export { default as Menu } from './components/menu/index'
 export { default as Input } from './components/input/index'
 export { default as List } from './components/list/index'

@@ -9,7 +9,7 @@
  * onMounted 调 store.init()（WS 常驻订阅 + 未读数，已订阅则幂等跳过）。
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
-import { Spin } from "@pkg/ui";
+import { CollapseCard, Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
 import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type TaskLogLine, type UserMessageItem } from "@/api/message";
 import { PLATFORM_LABELS } from "@/constants/share";
@@ -194,9 +194,12 @@ export default defineComponent({
     };
 
     const renderTaskLog = (record: UserMessageItem) => {
-      if (expandedId.value !== record.id || !record.jobId) return null;
+      // 渲染只看懒加载缓存（不随 expandedId 即时清空）：收起时 CollapseCard 的
+      // 0fr 折叠动画需要内容在场才能呈现「收拢」，可见性由面板高度裁剪负责
+      if (!record.jobId) return null;
       const data = logCache[record.jobId];
-      if (!data || data === "loading") {
+      if (!data) return null;
+      if (data === "loading") {
         return (
           <div class="message-bell__log">
             <div class="message-bell__log-loading">
@@ -222,34 +225,42 @@ export default defineComponent({
     };
 
     const renderItem = (record: UserMessageItem) => (
-      <div key={record.id} class="message-bell__item-wrap">
-        <button
-          type="button"
-          class={[
-            "message-bell__item",
-            `message-bell__item--${record.level || "info"}`,
-            { "message-bell__item--unread": record.status === 0 },
-          ]}
-          onClick={() => onItemClick(record)}
-        >
-          <span class="message-bell__item-stripe" aria-hidden="true" />
-          <span class="message-bell__item-body">
-            <span class="message-bell__item-title">
-              {record.status === 0 && <span class="message-bell__item-dot" aria-hidden="true" />}
-              {record.title}
-            </span>
-            {record.content && <span class="message-bell__item-content">{record.content}</span>}
-            <span class="message-bell__item-meta">
-              <span class="message-bell__item-type">{MESSAGE_TYPE_LABELS[record.type] ?? record.type}</span>
-              <span class="message-bell__item-time">{formatMessageTime(record.createdAt)}</span>
-              {record.jobId && (
-                <span class="message-bell__item-toggle">{expandedId.value === record.id ? "收起明细 ▴" : "展开明细 ▾"}</span>
-              )}
-            </span>
-          </span>
-        </button>
-        {renderTaskLog(record)}
-      </div>
+      <CollapseCard
+        key={record.id}
+        class="message-bell__item-wrap"
+        expanded={expandedId.value === record.id}
+        onToggle={() => onItemClick(record)}
+      >
+        {{
+          default: () => (
+            <button
+              type="button"
+              class={[
+                "message-bell__item",
+                `message-bell__item--${record.level || "info"}`,
+                { "message-bell__item--unread": record.status === 0 },
+              ]}
+            >
+              <span class="message-bell__item-stripe" aria-hidden="true" />
+              <span class="message-bell__item-body">
+                <span class="message-bell__item-title">
+                  {record.status === 0 && <span class="message-bell__item-dot" aria-hidden="true" />}
+                  {record.title}
+                </span>
+                {record.content && <span class="message-bell__item-content">{record.content}</span>}
+                <span class="message-bell__item-meta">
+                  <span class="message-bell__item-type">{MESSAGE_TYPE_LABELS[record.type] ?? record.type}</span>
+                  <span class="message-bell__item-time">{formatMessageTime(record.createdAt)}</span>
+                  {record.jobId && (
+                    <span class="message-bell__item-toggle">{expandedId.value === record.id ? "收起明细 ▴" : "展开明细 ▾"}</span>
+                  )}
+                </span>
+              </span>
+            </button>
+          ),
+          expand: () => renderTaskLog(record),
+        }}
+      </CollapseCard>
     );
 
     const renderPanel = () => (
