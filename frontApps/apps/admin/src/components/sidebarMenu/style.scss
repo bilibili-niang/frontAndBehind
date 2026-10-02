@@ -2,8 +2,9 @@
 	user-select: none;
 	display: block;
 
-	// 容器化：菜单占满侧栏，去掉 antd 内联形态的默认内边距与右侧分隔线
-	.ice-menu {
+	// 容器化：仅根菜单占满侧栏（> 限定，嵌套的 .ice-menu-sub 不能被 height:100% 压缩，
+	// 否则收起动画挂 overflow:hidden 的瞬间内容会从溢出态突跳为裁剪态），去 antd 内联默认内边距与右侧分隔线
+	> .ice-menu {
 		height: 100%;
 		padding: 0;
 		margin: 0;
