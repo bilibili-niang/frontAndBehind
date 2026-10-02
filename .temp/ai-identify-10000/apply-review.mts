@@ -199,7 +199,8 @@ async function main() {
           title: String(w.title).trim(), kind: typeof w.kind === 'string' ? w.kind : 'other',
           seasonNumber: Number(w.seasonNumber) >= 1 ? Math.floor(Number(w.seasonNumber)) : 0,
           confidence: clamp01(w.confidence),
-          evidence: { paths: w.paths }, sizeHint: w.sizeHint ?? null
+          // ItemService.upsertItemsFromWorks 契约：evidence 是单条路径字符串（String(w.evidence) 直接入库）
+          evidence: w.paths[0] ? String(w.paths[0]) : null, sizeHint: w.sizeHint ?? null
         }))
         ;(aiReviewResult as any).franchiseTitle = tmdbMeta?.title ?? null
         ;(aiReviewResult as any).treeKind = treeKind
