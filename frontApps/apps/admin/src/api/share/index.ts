@@ -104,6 +104,35 @@ export interface ShareItem {
     /** share_film_map.evidence.paths 原样（相对分享根的路径）；主绑定边为 [] */
     itemPaths: string[];
   }>;
+  /** 详情接口附带：资源当前挂载的作品条目边（listShareItems 形态；手动匹配弹窗「当前匹配」数据源） */
+  shareItems?: ShareItemEdge[];
+}
+
+/** 资源↔作品条目边（share_item + share_item_map 投影；evidence=null=主绑定镜像边） */
+export interface ShareItemEdge {
+  id: string;
+  groupKey: string;
+  title: string;
+  originalTitle: string | null;
+  kind: string;
+  seasonNumber: number;
+  externalSource: string;
+  externalId: string | null;
+  matchStatus: "pending" | "matched" | "verified" | "notFound";
+  matchConfidence: number | null;
+  year: number | null;
+  releaseDate: string | null;
+  posterPath: string | null;
+  overview: string | null;
+  voteAverage: number | null;
+  genres: string[] | null;
+  status: number;
+  shareId: string;
+  /** null=主绑定镜像边；manual=true=手动匹配附加边；paths 非空=AI 识别证据边 */
+  evidence: { paths: string[]; sizeHint?: string; manual?: boolean } | null;
+  contentConfidence: number | null;
+  /** 主绑定条目（资源 tmdbMeta 指向；后端 adminDetail 标注，重绑到已有证据边时无镜像行、按条目键判定） */
+  isPrimary?: boolean;
 }
 
 export interface ListParams extends Partial<RequestPagination> {
@@ -461,19 +490,35 @@ export const adminTmdbSearchAll = (params: {
     showSuccess: false,
   });
 
-/** 手动绑定影视条目（指定来源平台） */
+/** 手动绑定选中项（搜索结果；items[0]=主匹配=资源身份断言，其余=附加作品边） */
+export interface ManualBindItem {
+  source?: SearchableMetaSource;
+  externalId: number;
+  mediaType: "movie" | "tv" | "game" | "book";
+}
+
+/** 手动绑定影视条目（2026-10-03 多选：一次绑定多个选中项，首位写资源主身份） */
 export const adminTmdbManualBind = (data: {
   shareId: string;
-  source: TmdbMetaSource;
-  externalId: number;
-  mediaType: "movie" | "tv" | "game";
-  /** 绑定后移除该资源与其它作品的识别关联（判定为误配时勾选，合集资源不传） */
+  items: ManualBindItem[];
+  /** 绑定后移除选中集合之外的关联边（判定为误配时勾选，合集资源不传） */
   purgeForeignWorks?: boolean;
 }): ResponseBody<TmdbMeta> =>
   reqResolve(
     request.post("/api/admin/share/meta-manual-bind", data)
   ).reqToast({
     successMsg: "手动绑定成功",
+  });
+
+/** 设主绑定：把资源已挂载条目断言为资源主身份（tmdbMeta/manualMatch 写入，标题跟随该作品，不动归属边） */
+export const adminSetPrimaryItem = (data: {
+  shareId: string;
+  itemId: string;
+}): ResponseBody<TmdbMeta> =>
+  reqResolve(
+    request.post("/api/admin/share/meta-set-primary", data)
+  ).reqToast({
+    successMsg: "已设为主绑定",
   });
 
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */

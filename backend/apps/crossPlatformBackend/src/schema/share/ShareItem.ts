@@ -28,6 +28,10 @@ export type ItemMatchStatus = 'pending' | 'matched' | 'verified' | 'notFound'
 export interface ItemEvidence {
   paths: string[]
   sizeHint?: string
+  /** 手动匹配附加边标记（管理员多选人工断言，无文件树证据路径）；
+   *  必须随 mergeEdgeEvidence 保留——否则空 paths 重合并会归零成 null 边，
+   *  被主绑定重绑的镜像边清理（upsertPrimaryItem 只摘 evidence=null 边）误伤 */
+  manual?: boolean
 }
 
 export interface ShareItemAttributes {

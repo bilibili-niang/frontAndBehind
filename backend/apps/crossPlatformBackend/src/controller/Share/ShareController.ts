@@ -705,28 +705,52 @@ class ShareController {
     }
   }
 
-  /** 手动绑定影视条目（管理端指定 source + externalId + mediaType） */
+  /** 手动绑定影视条目（管理端指定 source + externalId + mediaType；2026-10-03 多选：items[0]=主匹配，其余=附加作品边） */
   @routeConfig({
     method: 'post',
     path: '/admin/share/meta-manual-bind',
-    summary: '手动绑定影视条目（管理端指定 source + externalId + mediaType，绑定后自动匹配跳过）',
+    summary: '手动绑定影视条目（管理端多选绑定：items[0]=主匹配写资源身份，其余挂附加作品边；绑定后自动匹配跳过）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
     shareId: z.string().nonempty(),
-    source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks']).optional(),
-    externalId: z.number().int().positive(),
-    mediaType: z.enum(['movie', 'tv', 'game', 'book']),
+    items: z.array(z.object({
+      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks']).optional(),
+      externalId: z.number().int().positive(),
+      mediaType: z.enum(['movie', 'tv', 'game', 'book'])
+    })).min(1).max(10),
     purgeForeignWorks: z.boolean().optional()
   }))
   async adminTmdbManualBind(ctx: Context) {
     try {
-      const { shareId, source, externalId, mediaType, purgeForeignWorks } = ctx.parsed?.body as any
-      const meta = await metaMatchService.manualBind(shareId, externalId, mediaType, source, { purgeForeignWorks })
+      const { shareId, items, purgeForeignWorks } = ctx.parsed?.body as any
+      const meta = await metaMatchService.manualBind(shareId, items, { purgeForeignWorks })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '手动绑定成功', data: meta })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '手动绑定失败', data: null })
+    }
+  }
+
+  /** 设主绑定（管理端把已挂载条目断言为资源主身份；标题跟随该作品，不动归属边） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/meta-set-primary',
+    summary: '设主绑定：把资源已挂载的条目断言为资源主身份（写 tmdbMeta/manualMatch，标题跟随，不动归属边）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    shareId: z.string().nonempty(),
+    itemId: z.string().nonempty()
+  }))
+  async adminSetPrimaryItem(ctx: Context) {
+    try {
+      const { shareId, itemId } = ctx.parsed?.body as any
+      const meta = await metaMatchService.setPrimaryByItem(shareId, itemId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已设为主绑定', data: meta })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '设置主绑定失败', data: null })
     }
   }
 

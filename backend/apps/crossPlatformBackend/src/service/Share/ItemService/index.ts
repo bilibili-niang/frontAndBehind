@@ -75,6 +75,27 @@ export type ShareItemWithEdge = Record<string, any>
 /** matchStatus 升级序（只升不降；pending 与 notFound 同层，互不算升降） */
 const MATCH_STATUS_RANK: Record<ItemMatchStatus, number> = { verified: 3, matched: 2, pending: 1, notFound: 1 }
 
+/**
+ * 边行是否主绑定（资源 tmdbMeta 指向的条目；2026-10-03 手动匹配弹窗「当前匹配」判定用）。
+ * 镜像边（evidence=null）恒为主绑定；重绑到已有识别证据边的条目时不产生镜像行
+ * （upsertEdge findOrCreate 合并保留原证据），此时按条目键（来源+外部ID+类型+季号）判定
+ */
+export function isPrimaryItemRow(
+  row: { externalSource: string; externalId: string | null; kind: string; seasonNumber: number; evidence: ItemEvidence | null },
+  meta: TmdbMetaColumn | null
+): boolean {
+  if (row.evidence === null) return true
+  if (!meta) return false
+  const externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''
+  if (!externalId) return false
+  return (
+    row.externalSource === toExternalSource(meta.source) &&
+    row.externalId === externalId &&
+    row.kind === (meta.mediaType || 'movie') &&
+    Number(row.seasonNumber) === 0
+  )
+}
+
 /** 条目级元数据合并字段（null 补齐、有值不覆盖） */
 const META_FILL_KEYS = [
   'originalTitle', 'year', 'releaseDate', 'posterPath', 'overview', 'voteAverage', 'genres', 'extraMeta'
@@ -328,6 +349,43 @@ export default class ShareItemService {
   }
 
   /**
+   * 手动匹配附加作品 → 条目 + 手动边（2026-10-03 手动匹配多选：管理员对合集资源的
+   * 多作品人工断言）。手动边 evidence={paths:[],manual:true}——无文件树证据路径，
+   * 但必须与 evidence=null 的主绑定镜像边区分开：镜像边会被下次主绑定重绑摘除，
+   * 手动断言边不能被误伤（mergeEdgeEvidence 保留 manual 标记）
+   */
+  async upsertManualWorkItems(shareId: string, metas: TmdbMetaColumn[]): Promise<string[]> {
+    const itemIds: string[] = []
+    for (const meta of metas ?? []) {
+      if (!meta?.title) continue
+      const externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''
+      const itemId = await this.resolveItem({
+        title: normTitle(meta.title),
+        kind: (meta.mediaType || 'movie') as string,
+        seasonNumber: 0,
+        externalSource: toExternalSource(meta.source),
+        externalId,
+        matchStatus: externalId ? 'matched' : 'pending',
+        matchConfidence: externalId ? 0.9 : null,
+        originalTitle: meta.originalTitle ?? null,
+        year: meta.year ?? null,
+        releaseDate: meta.releaseDate ?? null,
+        posterPath: meta.posterPath ?? null,
+        overview: meta.overview || null,
+        voteAverage: meta.voteAverage ?? null,
+        genres: Array.isArray(meta.genres) ? meta.genres : null,
+        extraMeta: null
+      })
+      await this.upsertEdge(shareId, itemId, { paths: [], manual: true }, null)
+      itemIds.push(itemId)
+    }
+    if (itemIds.length) {
+      logInfo(`${this.logTag} upsertManualWorkItems shareId=${shareId.slice(0, 8)} items=${itemIds.length}`)
+    }
+    return itemIds
+  }
+
+  /**
    * 管道统一入口：主绑定 + works 一次同步（爬取 hook / 批量审查双引擎 / runner / 手动重绑共用）。
    * 返回主绑定条目 id（meta 为空/无标题时 null），供手动绑定 purge 场景定位保留边；
    * fire-and-forget：失败仅告警不抛出（与 attachShareFilms 调用约定一致）
@@ -345,13 +403,35 @@ export default class ShareItemService {
   }
 
   /**
-   * 清空资源指向「保留条目以外」的全部归属边（0926 手动匹配 purge 选项）：
-   * 管理员断言资源身份为新作品时，连带摘掉历史误识别的证据边，孤儿条目连带清理
-   * （与 cleanupPrimaryMirrorEdges/removeEdge 同语义）。合集资源要保留多作品挂接时不要调用。
+   * 查资源下挂载的条目行（2026-10-03 设主绑定用）：条目不存在或未挂载在该资源下返回 null。
+   * 设主绑定语义只对「已挂边」的条目成立——断言主身份从既有归属中挑选
    */
-  async purgeForeignWorkEdges(shareId: string, keepItemId: string): Promise<{ removedEdges: number; removedItems: number }> {
+  async getItemWithEdge(shareId: string, itemId: string): Promise<ShareItemWithEdge | null> {
+    const edge = await ShareItemMap.findOne({
+      where: { itemId, shareId },
+      attributes: ['itemId'],
+      raw: true
+    })
+    if (!edge) return null
+    const item = await ShareItem.findOne({
+      where: { id: itemId },
+      attributes: [...ITEM_ATTRIBUTES],
+      raw: true
+    })
+    return item ? (item as unknown as ShareItemWithEdge) : null
+  }
+
+  /**
+   * 清空资源指向「保留条目以外」的全部归属边（0926 手动匹配 purge 选项）：
+   * 管理员断言资源身份为选定作品集合时，连带摘掉集合外的全部边（含历史识别证据边），
+   * 孤儿条目连带清理（与 cleanupPrimaryMirrorEdges/removeEdge 同语义）。
+   * 2026-10-03 多选：keepItemIds = 主匹配 + 全部附加选中项
+   */
+  async purgeForeignWorkEdges(shareId: string, keepItemIds: string[]): Promise<{ removedEdges: number; removedItems: number }> {
+    const keepIds = [...new Set(keepItemIds.filter(Boolean))]
+    if (!keepIds.length) return { removedEdges: 0, removedItems: 0 }
     const foreign = await ShareItemMap.findAll({
-      where: { shareId, itemId: { [Op.ne]: keepItemId } },
+      where: { shareId, itemId: { [Op.notIn]: keepIds } },
       attributes: ['id', 'itemId'],
       raw: true
     })
@@ -369,7 +449,7 @@ export default class ShareItemService {
       }
     }
     logInfo(
-      `${this.logTag} 手动绑定 purge 外来作品边 shareId=${shareId.slice(0, 8)} 摘边=${foreign.length} 孤儿条目=${removedItems}`
+      `${this.logTag} 手动绑定 purge 外来作品边 shareId=${shareId.slice(0, 8)} 摘边=${foreign.length} 保留=${keepIds.length} 孤儿条目=${removedItems}`
     )
     return { removedEdges: foreign.length, removedItems }
   }
@@ -405,8 +485,7 @@ export default class ShareItemService {
   }
 
   /** 按 id 批量取条目（供读侧聚合）；仅正常状态；返回 = item plain + shareId + 边 evidence/contentConfidence */
-  async listItemsByShareIds(shareIds: string[]): Promise<ShareItemWithEdge[]> {
-    if (!shareIds.length) return []
+  async listItemsByShareIds(shareIds: string[]): Promise<ShareItemWithEdge[]> {    if (!shareIds.length) return []
     const edges = await ShareItemMap.findAll({
       where: { shareId: { [Op.in]: shareIds }, status: 0 },
       attributes: ['itemId', 'shareId', 'evidence', 'contentConfidence'],

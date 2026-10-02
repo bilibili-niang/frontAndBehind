@@ -46,6 +46,7 @@
       border-radius: 4px;
       overflow: hidden;
       background: var(--ice-color-bg-200);
+      position: relative;
 
       img {
         width: 100%;
@@ -64,6 +65,29 @@
       }
     }
 
+    // 选择顺序徽章（2026-10-03 多选）：叠加海报左上角；序号 1 = 主匹配用主色实底强调
+    .result-item__order {
+      position: absolute;
+      top: 0;
+      left: 0;
+      min-width: 22px;
+      padding: 0 5px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-base);
+      background: color-mix(in srgb, var(--ice-color-bg-100) 88%, transparent);
+      border-bottom-right-radius: 8px;
+    }
+
+    .result-item__order--primary {
+      color: #fff;
+      background: var(--ice-color-primary);
+    }
+
     &__info {
       flex: 1;
       display: flex;
@@ -78,6 +102,18 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    // 内容类型徽章（电影/剧集/游戏/书籍），排在标题前，一眼分辨来源收录的类型
+    .result-item__mediatype {
+      flex-shrink: 0;
+      padding: 0 6px;
+      font-size: 11px;
+      line-height: 18px;
+      font-weight: 400;
+      border-radius: 999px;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border-base);
     }
 
     &__year {

@@ -86,12 +86,17 @@ export function mergeEvidencePaths(existing: unknown, incoming: string[] | null 
 
 /**
  * 合并边 evidence（纯函数；ItemService upsertEdge / adoptTitleAliasItems / 管理端合并共用）：
- * paths 并集（保序去重封顶 20）；sizeHint 取新优先、新无则保留旧（旧 sizeHint 有值且新无 → 保留旧）。
- * 两边全空返回 null。
+ * paths 并集（保序去重封顶 20）；sizeHint 取新优先、新无则保留旧（旧 sizeHint 有值且新无 → 保留旧）；
+ * manual 手动边标记有一方即为 true。paths/sizeHint 全空且无 manual 标记才返回 null。
  */
 export function mergeEdgeEvidence(existing: ItemEvidence | null, incoming: ItemEvidence | null): ItemEvidence | null {
   const paths = mergeEvidencePaths(existing, incoming?.paths ?? null)
   const sizeHint = incoming?.sizeHint ?? existing?.sizeHint
-  if (!paths && !sizeHint) return null
-  return { paths: paths ?? [], ...(sizeHint ? { sizeHint } : {}) }
+  const manual = incoming?.manual === true || existing?.manual === true
+  if (!paths && !sizeHint && !manual) return null
+  return {
+    paths: paths ?? [],
+    ...(sizeHint ? { sizeHint } : {}),
+    ...(manual ? { manual: true } : {})
+  }
 }
