@@ -6,8 +6,8 @@ import type { StatusTagConfig } from './types'
 export const SHARE_MODAL_WIDTH = {
   /** 资源详情（海报 + 信息 + 资源树） */
   DETAIL: 920,
-  /** 手动匹配影视信息（左列当前匹配+搜索，右列资源文件树） */
-  TMDB_MANUAL_MATCH: 1120,
+  /** 手动匹配影视信息（左树右操作两栏；vw 自适应大屏——树列宽随视口伸缩，名称不被截断） */
+  TMDB_MANUAL_MATCH: 'min(1440px, 92vw)',
   /** 下架等单一确认类小弹窗 */
   CONFIRM: 420,
   /** 条目编辑（两列表单网格） */

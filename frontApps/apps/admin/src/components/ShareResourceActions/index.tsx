@@ -271,6 +271,7 @@ export default defineComponent({
         title: '手动匹配媒体信息',
         width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
         rootClassName: 'tmdb-manual-match-modal-wrapper',
+        centered: true,
         content: () => (
           <TmdbManualMatchModal
             share={props.record}

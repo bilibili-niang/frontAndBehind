@@ -125,9 +125,10 @@ export interface TmdbMetaColumn {
     { fields: ['userId'], name: 'idx_share_userId' },
     { fields: ['platform'], name: 'idx_share_platform' },
     { fields: ['status', 'createdAt'], name: 'idx_share_status_createdAt' },
-    { fields: ['title'], name: 'idx_share_title' },
     { fields: ['urlHash'], name: 'uk_share_urlHash', unique: true },
     { fields: ['sourceType', 'taskId'], name: 'idx_share_sourceType_taskId' },
+    // 2026-10-04 冗余清理：删除 idx_share_title（title 仅双侧 %LIKE% 与 LOWER(REPLACE()) IN
+    // 查询，索引无消费）与 idx_share_status_viewCount（DB 悬空，模型从未定义）——DDL 已执行
     // 列表排序口径是 [[sortField,'DESC'],['id','ASC']]（ShareService.list / ShareRepository 公开口径）。
     // 混合方向 + id 次键无法用普通升序索引逆向扫描（会退化成 filesort 把整行含 fileTree 大 JSON
     // 塞进 sort buffer → Out of sort memory），必须显式建成降序复合索引。
@@ -161,7 +162,8 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.STRING(200), allowNull: false })
   declare title: string
 
-  @Column({ type: DataType.STRING(1000), allowNull: false })
+  /** 2026-10-04 扩列：水位实测 991/1000 告急，爬虫长链会溢出（DDL 已随 .temp/db-cleanup/ 执行） */
+  @Column({ type: DataType.STRING(2000), allowNull: false })
   declare url: string
 
   /** SHA-256(url) 十六进制，用于应用层查重去重。详见 ENG-002。 */
