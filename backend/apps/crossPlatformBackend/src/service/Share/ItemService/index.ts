@@ -112,7 +112,7 @@ const ITEM_ATTRIBUTES = [
 /** enrich 的 source → item externalSource 枚举（rule 等站内来源落 none） */
 function toExternalSource(source: string | null | undefined): ItemExternalSource {
   const s = String(source ?? '')
-  if (['tmdb', 'rawg', 'googlebooks', 'anilist', 'bangumi', 'custom'].includes(s)) return s as ItemExternalSource
+  if (['tmdb', 'rawg', 'googlebooks', 'anilist', 'bangumi', 'youku', 'custom'].includes(s)) return s as ItemExternalSource
   // game → rawg（0926）：meta.provider 的 RAWG 游戏来源标记为 'game'，而 item externalSource
   // 枚举与 works 识别链路都用 'rawg'——不归一会导致手动绑定的主绑定边落到 t: 标题键分叉条目，
   // 与识别产物 e:rawg:* 条目分裂（同一资源两条目、重绑看似不生效）

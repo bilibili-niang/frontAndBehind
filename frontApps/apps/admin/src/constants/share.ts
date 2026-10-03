@@ -6,8 +6,8 @@ import type { StatusTagConfig } from './types'
 export const SHARE_MODAL_WIDTH = {
   /** 资源详情（海报 + 信息 + 资源树） */
   DETAIL: 920,
-  /** 手动匹配影视信息（TMDB 结果列表 + 自定义表单） */
-  TMDB_MANUAL_MATCH: 860,
+  /** 手动匹配影视信息（左列当前匹配+搜索，右列资源文件树） */
+  TMDB_MANUAL_MATCH: 1120,
   /** 下架等单一确认类小弹窗 */
   CONFIRM: 420,
   /** 条目编辑（两列表单网格） */
@@ -23,6 +23,7 @@ export const TMDB_SOURCE_LABEL: Record<string, string> = {
   bangumi: 'Bangumi',
   game: 'RAWG',
   googlebooks: 'Google Books',
+  youku: '优酷',
   custom: '自定义',
 }
 
@@ -244,6 +245,7 @@ export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
   bangumi: { label: TMDB_SOURCE_LABEL.bangumi, color: 'purple' },
   game: { label: TMDB_SOURCE_LABEL.game, color: 'green' },
   googlebooks: { label: TMDB_SOURCE_LABEL.googlebooks, color: 'cyan' },
+  youku: { label: TMDB_SOURCE_LABEL.youku, color: 'orange' },
   custom: { label: TMDB_SOURCE_LABEL.custom, color: 'gold' },
   none: { label: '无', color: 'default' }
 }
