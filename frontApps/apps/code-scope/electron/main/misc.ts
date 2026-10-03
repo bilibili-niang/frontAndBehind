@@ -15,17 +15,26 @@ const PerfSetSchema = z.object({
   l1Dirs: z.array(z.string()).optional(),
   override: z.union([z.literal('auto'), z.literal(0), z.literal(1), z.literal(2)]).optional(),
 })
-const UpdateConfigSchema = z.object({
-  autoCheck: z.boolean().optional(),
-  skipVersion: z.string().optional(),
-})
+const UpdateConfigSchema = z.object({ skipVersion: z.string().optional() })
 const WipeSchema = z.object({ confirm: z.literal('DELETE') })
+
+/** F1 更新检查结果（preload/renderer 消费同构） */
+export interface UpdateCheckResult {
+  status: 'dev' | 'throttled' | 'available' | 'latest' | 'failed'
+  currentVersion: string
+  latestVersion: string | null
+  notes: string | null
+  releaseUrl: string | null
+}
 
 /** F1 更新清单源（electron-builder latest.yml 对齐；M2 仅检查+跳转下载） */
 const UPDATE_MANIFEST_URL = 'https://fight4beauty.com/codescope/latest.json'
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger }): void {
+export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger }): {
+  /** F1 启动静默检查入口（main/index.ts 在 app ready 后 fire-and-forget） */
+  checkForUpdate: (opts: { force: boolean }) => Promise<UpdateCheckResult>
+} {
   const { configStore, logger } = deps
 
   // ---------- F2：示例项目 + 引导状态 ----------
@@ -104,15 +113,18 @@ export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger
   })
 
   // ---------- F1：更新检查（M2 仅检查+跳转下载；唯一出网点） ----------
-  ipcMain.handle('update:check', async () => {
+  ipcMain.handle('update:check', () => checkForUpdate({ force: true }))
+
+  /** F1 §4：force = 手动检查（跳过节流）；启动自动检查走每周节流 */
+  async function checkForUpdate(opts: { force: boolean }): Promise<UpdateCheckResult> {
     const settings = configStore.readSettings().values
-    const update = settings.update ?? { autoCheck: true }
+    const update = settings.update
     if (app.isPackaged === false) {
       return { status: 'dev', currentVersion: app.getVersion(), latestVersion: null, notes: '开发模式：不检查更新', releaseUrl: null }
     }
     // 每周节流（F1 §4）
     const now = Date.now()
-    if (update.lastCheckAt && now - update.lastCheckAt < WEEK_MS) {
+    if (!opts.force && update.lastCheckAt && now - update.lastCheckAt < WEEK_MS) {
       return { status: 'throttled', currentVersion: app.getVersion(), latestVersion: null, notes: null, releaseUrl: null }
     }
     try {
@@ -136,14 +148,14 @@ export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger
       logger.warn('update', '检查更新失败（已静默）')
       return { status: 'failed', currentVersion: app.getVersion(), latestVersion: null, notes: null, releaseUrl: null }
     }
-  })
+  }
 
   ipcMain.handle('update:config', (_e, raw: unknown) => {
     const req = UpdateConfigSchema.parse(raw)
     const settings = configStore.readSettings().values
     configStore.writeSettings({
       ...settings,
-      update: { ...settings.update, ...req },
+      update: { ...settings.update, skippedVersion: req.skipVersion },
     })
     return { ok: true }
   })
@@ -193,6 +205,8 @@ export function registerMiscIpc(deps: { configStore: ConfigStore; logger: Logger
     configStore.writeProjectState('', { ...state, viewState: { ...viewState, perfMode: { ...current, ...req } } })
     return { ok: true }
   })
+
+  return { checkForUpdate }
 }
 
 // ---------- 辅助 ----------

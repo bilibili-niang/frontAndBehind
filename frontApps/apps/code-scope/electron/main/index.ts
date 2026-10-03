@@ -130,10 +130,19 @@ if (!app.requestSingleInstanceLock()) {
     })
     registerExportIpc({ getAnalyzer: () => analyzer })
     registerGovernanceIpc({ configStore })
-    registerMiscIpc({ configStore, logger })
+    const misc = registerMiscIpc({ configStore, logger })
     registerDialogHelper(() => mainWindow)
 
     createWindow()
+
+    // F1 §4 启动静默检查：仅打包版 + 开关开启时（dev 零出网）；有新版推渲染层状态栏提示
+    if (app.isPackaged && configStore.readSettings().values.autoCheckUpdate) {
+      void misc.checkForUpdate({ force: false }).then((result) => {
+        if (result.status === 'available' && result.latestVersion) {
+          mainWindow?.webContents.send('update:available', result.latestVersion)
+        }
+      })
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

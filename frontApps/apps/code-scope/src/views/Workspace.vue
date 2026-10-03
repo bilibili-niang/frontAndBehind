@@ -5,6 +5,7 @@
  * 四态矩阵按 E1 §5；视图状态为渲染层内存态（F5 viewState 持久化归阶段 4）。
  */
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useProjectStore } from '../stores/project'
 import { useViewStateStore } from '../stores/viewState'
 import IssuesOverview from '../components/IssuesOverview.vue'
@@ -18,7 +19,7 @@ import LegendPanel from '../components/LegendPanel.vue'
 
 const store = useProjectStore()
 const viewState = useViewStateStore()
-const activeView = viewState.activeView
+const { activeView } = storeToRefs(viewState)
 const listMode = ref<'overview' | 'table'>('overview')
 const activeType = ref<string | null>(null)
 const selectedIssue = ref<IssueItemPayload | null>(null)
@@ -149,20 +150,68 @@ function onRescanNeeded(): void {
   rescanPending.value = true
 }
 
-// ---------- F10 性能分级模式（状态栏提示） ----------
-const perfMode = ref<string>('auto')
+// ---------- F10 性能分级模式（工具栏 Dropdown + 状态栏实际档） ----------
+const PERF_OPTIONS = [
+  { key: 'auto', name: '自动（按文件数分级）' },
+  { key: '0', name: 'L0 全量（所有能力）' },
+  { key: '1', name: 'L1 降级（克隆阈值提高）' },
+  { key: '2', name: 'L2 最小（禁图/环/克隆）' },
+] as const
+const perfMode = ref<'auto' | 0 | 1 | 2>('auto')
+const perfLocked = ref(false)
+const showPerfMenu = ref(false)
+const perfConfirmL2 = ref(false)
+const perfAlertDismissed = ref(false)
 
-onMounted(async () => {
-  void loadPerfMode()
-})
+/** 引擎能力名 → 用户可读（F10 §7 能力矩阵口径） */
+const SKIPPED_LABELS: Record<string, string> = { cycle: '循环检测', graph: '依赖图', clone: '克隆检测' }
+
+const activeMode = computed<0 | 1 | 2 | null>(() => store.stats?.mode ?? null)
+const skippedLabels = computed(() => (store.stats?.skippedByMode ?? []).map((k) => SKIPPED_LABELS[k] ?? k))
 
 async function loadPerfMode(): Promise<void> {
   const res = await window.codeScope?.perf.get()
-  if (res) perfMode.value = res.mode
+  if (res) {
+    perfMode.value = res.mode
+    perfLocked.value = res.locked
+  }
 }
+
+async function choosePerf(key: string): Promise<void> {
+  if (key === '2' && !perfConfirmL2.value) {
+    perfConfirmL2.value = true // F10 §4.2：L2 二次确认
+    return
+  }
+  perfConfirmL2.value = false
+  showPerfMenu.value = false
+  await window.codeScope?.perf.set({
+    override: key === 'auto' ? 'auto' : (Number(key) as 0 | 1 | 2),
+    locked: key !== 'auto',
+  })
+  perfMode.value = key === 'auto' ? 'auto' : (Number(key) as 0 | 1 | 2)
+  perfLocked.value = key !== 'auto'
+  perfAlertDismissed.value = false
+  // F10 §5：模式变更即重扫（A3 哈希缓存按文件粒度复用）
+  if (store.hasProject) await rescanAndRefresh()
+}
+
+function closePerfMenu(): void {
+  showPerfMenu.value = false
+  perfConfirmL2.value = false
+}
+
+// ---------- F1 启动静默检查：有新版时状态栏提示 ----------
+const updateAvailable = ref<string | null>(null)
+
+onMounted(() => {
+  void window.codeScope?.update.onAvailable((v) => {
+    updateAvailable.value = v
+  })
+})
 
 // ---------- F2 首次引导 ----------
 onMounted(async () => {
+  void loadPerfMode()
   const state = await window.codeScope?.guide.state()
   if (state && !state.guided) showGuide.value = true
 })
@@ -230,7 +279,8 @@ const GUIDE_STEPS = [
         <button
           class="ws-seg__item"
           :class="{ 'ws-seg__item--active': activeView === 'graph' }"
-          :disabled="store.phase === 'scanning'"
+          :disabled="store.phase === 'scanning' || activeMode === 2"
+          :title="activeMode === 2 ? 'L2 最小模式下图视图不可用，请调整性能模式' : undefined"
           @click="activeView = 'graph'"
         >
           依赖图
@@ -244,6 +294,25 @@ const GUIDE_STEPS = [
           清单
         </button>
       </div>
+      <div class="ws-perf">
+        <button class="ws-btn" @click="showPerfMenu ? closePerfMenu() : (showPerfMenu = true)">
+          性能模式：{{ perfMode === 'auto' ? '自动' : `L${perfMode}` }}
+        </button>
+        <div v-if="showPerfMenu" class="ws-perf__menu">
+          <button
+            v-for="opt in PERF_OPTIONS"
+            :key="opt.key"
+            class="ws-perf__item"
+            :class="{
+              'ws-perf__item--active': perfMode === opt.key,
+              'ws-perf__item--confirm': opt.key === '2' && perfConfirmL2,
+            }"
+            @click="choosePerf(opt.key)"
+          >
+            <span>{{ opt.key === '2' && perfConfirmL2 ? '确认 L2？图视图将不可用' : (perfMode === opt.key ? '✓ ' : '') + opt.name }}</span>
+          </button>
+        </div>
+      </div>
       <span class="workspace__spacer" />
       <button
         class="ws-btn"
@@ -254,6 +323,17 @@ const GUIDE_STEPS = [
       </button>
       <button class="ws-btn" @click="showSettings = true">设置</button>
     </header>
+
+    <!-- F10 §4.1 模式提示条：非 L0 且未关闭时明示当前档与影响（降级禁静默铁律） -->
+    <div v-if="activeMode !== null && activeMode !== 0 && !perfAlertDismissed" class="ws-perf-alert">
+      <span>
+        本次分析已进入 L{{ activeMode }}{{ perfLocked ? '（手动锁定）' : '' }}模式{{
+          skippedLabels.length > 0 ? `：${skippedLabels.join('、')}已跳过` : ''
+        }}。
+      </span>
+      <button class="ws-perf-alert__action" @click="showPerfMenu = true">调整</button>
+      <button class="ws-perf-alert__close" title="本次会话不再提示" @click="perfAlertDismissed = true">×</button>
+    </div>
 
     <div class="workspace__body">
       <aside class="workspace__left">
@@ -330,8 +410,18 @@ const GUIDE_STEPS = [
         {{ store.stats.files }} 文件 · {{ store.stats.symbols }} 符号 · {{ store.stats.edges }} 边
         · 未引用文件 {{ store.stats.issues.unreferencedFile }} · 未引用导出 {{ store.stats.issues.unreferencedExport }}
       </span>
-      <span v-if="perfMode !== 'auto'" class="ws-perf-tag">性能模式 L{{ perfMode }}</span>
-      <span v-else>就绪</span>
+      <span
+        v-if="activeMode !== null && activeMode !== 0"
+        class="ws-perf-tag"
+        :title="skippedLabels.length > 0 ? `已跳过：${skippedLabels.join('、')}` : undefined"
+      >
+        性能模式 L{{ activeMode }}
+      </span>
+      <span v-if="perfLocked" class="ws-perf-tag">已手动锁定</span>
+      <button v-if="updateAvailable" class="ws-update-hint" @click="showSettings = true">
+        新版本 v{{ updateAvailable }} 可用
+      </button>
+      <span v-if="activeMode === null && !perfLocked && !updateAvailable">就绪</span>
     </footer>
 
     <div v-if="showExport" class="workspace__modal-mask" @click.self="showExport = false">
@@ -566,6 +656,85 @@ const GUIDE_STEPS = [
   height: 8px;
   border-radius: 50%;
   background: var(--ice-color-warning, #d48806);
+}
+
+.ws-perf {
+  position: relative;
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    min-width: 240px;
+    padding: calc(var(--spacing) * 1);
+    border: 1px solid var(--color-border-base);
+    border-radius: var(--radius-sm);
+    background: var(--ice-color-bg-100, #fff);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  }
+
+  &__item {
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ice-color-bg-200, rgb(0 0 0 / 6%));
+    }
+
+    &--active {
+      color: var(--ice-color-primary, #4b5bd6);
+      font-weight: 600;
+    }
+
+    &--confirm {
+      color: var(--ice-color-warning, #d48806);
+      font-weight: 600;
+    }
+  }
+}
+
+.ws-perf-alert {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--ice-color-warning, #d48806);
+  background: color-mix(in srgb, var(--ice-color-warning, #d48806) 8%, transparent);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm, 0.8125rem);
+
+  &__action {
+    border: 0;
+    background: transparent;
+    color: var(--ice-color-primary, #4b5bd6);
+    cursor: pointer;
+  }
+
+  &__close {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+  }
+}
+
+.ws-update-hint {
+  padding: 0 calc(var(--spacing) * 1);
+  border: 1px solid var(--ice-color-primary, #4b5bd6);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ice-color-primary, #4b5bd6);
+  font-size: 0.75rem;
+  cursor: pointer;
 }
 
 .ws-perf-tag {

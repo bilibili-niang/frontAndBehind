@@ -26,6 +26,7 @@ const resettingGuide = ref(false)
 const resettingSample = ref(false)
 const recentLogs = ref<string[]>([])
 const logLevel = ref('info')
+const netCheck = ref<{ outbound: string; note: string } | null>(null)
 
 /** 需重扫的设置键（变更后行尾橙 Tag，扫描后清除提示） */
 const RESCAN_KEYS = new Set(['respectGitignore', 'customExcludeGlobs', 'customIncludeGlobs', 'concurrency'])
@@ -42,7 +43,12 @@ onMounted(async () => {
       .map((l) => `${String(l.ts ?? '').slice(11, 19)} [${String(l.level ?? 'info').toUpperCase()}] ${String(l.source ?? '')}: ${String(l.msg ?? '')}`)
   }
   logLevel.value = (settings.value.logLevel as string) ?? 'info'
+  void runNetCheck()
 })
+
+async function runNetCheck(): Promise<void> {
+  netCheck.value = (await window.codeScope?.privacy.netCheck()) ?? null
+}
 
 async function save(key: string, value: unknown): Promise<void> {
   settings.value = { ...settings.value, [key]: value }
@@ -60,6 +66,14 @@ async function checkUpdate(): Promise<void> {
   } finally {
     checking.value = false
   }
+}
+
+/** F1 §4：跳过此版本——同版本不再提示，更新到更新版本后恢复 */
+async function skipThisVersion(): Promise<void> {
+  const latest = updateInfo.value?.latestVersion
+  if (!latest) return
+  await window.codeScope?.update.config({ skipVersion: latest })
+  updateInfo.value = null
 }
 
 async function openDataDir(): Promise<void> {
@@ -269,6 +283,21 @@ async function saveGlobs(value: string): Promise<void> {
             >
               前往下载
             </button>
+            <button
+              v-if="updateInfo?.status === 'available'"
+              class="settings__btn"
+              @click="skipThisVersion"
+            >
+              跳过此版本
+            </button>
+          </div>
+          <div class="settings__privacy">
+            <p class="settings__section-title">网络自检</p>
+            <p class="settings__muted" :class="{ 'settings__muted--ok': netCheck?.outbound === 'none' }">
+              {{ netCheck ? (netCheck.outbound === 'none' ? '无外联记录 ✓' : `存在外联：${netCheck.outbound}`) : '自检中…' }}
+            </p>
+            <p v-if="netCheck" class="settings__muted">{{ netCheck.note }}</p>
+            <button class="settings__btn" @click="runNetCheck">重新自检</button>
           </div>
           <div class="settings__privacy">
             <p class="settings__section-title">清除全部本地数据</p>
@@ -391,6 +420,10 @@ async function saveGlobs(value: string): Promise<void> {
     color: var(--color-text-tertiary);
     font-size: var(--text-sm, 0.8125rem);
     word-break: break-all;
+
+    &--ok {
+      color: var(--ice-color-success, #389e0d);
+    }
   }
 
   &__privacy {
