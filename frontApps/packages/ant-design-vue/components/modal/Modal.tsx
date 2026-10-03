@@ -227,7 +227,9 @@ export default defineComponent({
         <Dialog
           {...restProps}
           {...attrs}
-          rootClassName={hashId.value}
+          // rootClassName 支持调用方传入（2026-10-04）：此前硬编码为 hashId 导致
+          // rootClassName prop 恒被丢弃（useModal rootClassName 钩子从未生效）
+          rootClassName={classNames(hashId.value, attrs.rootClassName, restProps.rootClassName)}
           class={classNames(hashId.value, attrs.class)}
           getContainer={getContainer || getPopupContainer?.value}
           prefixCls={prefixCls.value}
