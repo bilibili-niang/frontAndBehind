@@ -167,16 +167,27 @@ export default class ShareService {
           ? [[headerSortField, headerSortDir], ['id', 'ASC']]
           : [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
-    const page = await this.shareRepo.paginate(
+    const page = await this.shareRepo.listParallel(
       { current: query.current || 1, size: query.size || 20 },
       {
         where,
         order,
         // 0929 优化（实测 fileTree 长尾 468KB 致 SELECT * 分页 582ms → 瘦列 63ms）：列表剔除 fileTree 全文，
         // 以 hasTree 布尔投影替代（前端提取码派生态只需 tree 存在性）；软删行可见开关同前
+        // 2026-10-04 极致优化：COUNT 与 SELECT 并行（findAndCountAll 内部串行，墙钟=和 → 并行=最大值）；
+        // tmdbMeta 经 JSON_REMOVE 剔除 overview/backdropPath——列表/卡片不消费这两个大字段；
+        // aiReviewResult 只投影列表消费的 kind + rejectedWorksCount（原审计 JSON 占列表载荷 51%，
+        // size=1000 时 ~390KB；完整审计走条目详情，列表 hover 只需类型与未采纳数）
         attributes: {
-          exclude: ['fileTree'],
-          include: [[Sequelize.literal("`share`.`fileTree` IS NOT NULL AND JSON_EXTRACT(`share`.`fileTree`,'$.tree') IS NOT NULL"), 'hasTree']]
+          exclude: ['fileTree', 'tmdbMeta', 'aiReviewResult'],
+          include: [
+            [Sequelize.literal("`share`.`fileTree` IS NOT NULL AND JSON_EXTRACT(`share`.`fileTree`,'$.tree') IS NOT NULL"), 'hasTree'],
+            [Sequelize.fn('JSON_REMOVE', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.overview'"), Sequelize.literal("'$.backdropPath'")), 'tmdbMeta'],
+            [Sequelize.fn('JSON_OBJECT',
+              Sequelize.literal("'kind'"), Sequelize.fn('JSON_UNQUOTE', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.kind'"))),
+              Sequelize.literal("'rejectedWorksCount'"), Sequelize.fn('JSON_LENGTH', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.rejectedWorks'")))
+            ), 'aiReviewResult']
+          ]
         },
         ...((query.withDeleted || query.deleted === true) ? { paranoid: false } : {})
         // 0929 用户拍板：管理列表（withDeleted）放开软删行可见（deletedAt 非空，前端「已删除」徽章 + 还原）；

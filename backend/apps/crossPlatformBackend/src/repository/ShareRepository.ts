@@ -7,6 +7,7 @@
 
 import { Op, literal, Sequelize } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
+import type { PaginationOptions, PaginationResult } from '@/types/common'
 import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
@@ -37,6 +38,53 @@ export default class ShareRepository extends BaseRepository<Share> {
   async updateWhere(data: Record<string, any>, where: Record<string, any>): Promise<number> {
     const [affected] = await this.model.update(data, { where } as any)
     return affected || 0
+  }
+
+  /**
+   * 列表分页快路径（2026-10-04 列表接口极致优化，works 聚合同款「子查询分页+轻量 COUNT」模式）：
+   *
+   * 管理端默认口径 sourceType IN ('crawl','import') 是双值 range——任何含 IN 的 WHERE 都无法
+   * 用组合索引做全局有序输出，此前每击都对 1.4 万胖行（tmdbMeta JSON ~1-2KB/行）做
+   * 扫描+filesort，冷 buffer pool 时 = 读盘 ~30MB，实测服务端最好 207ms、尾延迟 1.6-2.2s。
+   *
+   * 三段式把胖行处理压缩到最终 20 行：
+   * ① COUNT 与 ②「只查 id」并行——id 查询可被 (sourceType,筛选列,createdAt,id) 组合索引
+   *    完全覆盖（Using index），filesort 仅作用于微缩索引键，冷池也无大 IO；
+   * ③ 按 20 个 id 取胖行（PK 点查，含 JSON_REMOVE 瘦身后的 tmdbMeta），按 ① 的 id 序还原。
+   *
+   * 与 paginate 结果形状一致（records/total/current/size/pages）；两阶段间无事务——
+   * 并发写入最多造成本页少一行（浏览态可接受），不做补偿重试
+   */
+  async listParallel(
+    options: PaginationOptions,
+    findOptions?: FindOptions
+  ): Promise<PaginationResult<Share>> {
+    const { current, size } = options
+    const offset = (current - 1) * size
+    const { where, order, paranoid, ...rest } = (findOptions ?? {}) as any
+    const phaseOptions = { where, order, ...(paranoid !== undefined ? { paranoid } : {}) }
+    const [count, idRows] = await Promise.all([
+      this.model.count({ ...phaseOptions } as any),
+      this.model.findAll({ ...phaseOptions, attributes: ['id'], limit: size, offset } as any)
+    ])
+    const ids = idRows.map((r: any) => String(r.id))
+    if (!ids.length) {
+      return { records: [], total: count, current, size, pages: Math.ceil(count / size) }
+    }
+    const fatRows = (await this.model.findAll({
+      where: { id: { [Op.in]: ids } },
+      ...(paranoid !== undefined ? { paranoid } : {}),
+      ...rest
+    } as any)) as Share[]
+    const byId = new Map(fatRows.map(r => [String(r.get('id')), r]))
+    const records = ids.map(id => byId.get(id)).filter(Boolean) as Share[]
+    return {
+      records,
+      total: count,
+      current,
+      size,
+      pages: Math.ceil(count / size)
+    }
   }
 
   /** 查待 TMDB 富化的行（tmdbMeta 为空且非手动匹配，最新优先；批量富化扫表用） */

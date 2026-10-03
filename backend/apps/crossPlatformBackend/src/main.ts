@@ -159,6 +159,21 @@ async function bootstrap() {
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
 
+    // 列表接口冷启动预热（2026-10-04）：垫热 Sequelize 连接池与 share 表 buffer pool——
+    // 实测冷首击 1.9s（连接池建立 340ms + 索引/数据页读盘），预热后热态 ~200ms；
+    // fire-and-forget 不阻塞启动，失败仅告警
+    void (async () => {
+      try {
+        const { default: ShareService } = await import('@/service/Share/ShareService')
+        const svc = new ShareService()
+        await svc.list({ current: 1, size: 1, withDeleted: true })
+        await svc.list({ current: 1, size: 1, publicScope: true })
+        info('[启动预热] share 列表连接池/buffer pool 已垫热')
+      } catch (warmErr) {
+        error('[启动预热] 失败（不影响应用启动）:', warmErr)
+      }
+    })()
+
     // 内置任务 seed 与调度解耦（2026-09-29）：无论调度开关与否都落库，
     // 管理端 cron 页才能看到/管理内置任务（此前 CRON_ENABLED 关闭时 treeRefresh
     // 等 seed 从未进生产库，自动补树无从开启）
