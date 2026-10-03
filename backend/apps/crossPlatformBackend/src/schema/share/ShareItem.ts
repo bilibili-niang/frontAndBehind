@@ -19,7 +19,7 @@ import { v4 as uuidv4 } from 'uuid'
 export type ItemKind = 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
 
 /** 外部元数据来源（externalSource 取值） */
-export type ItemExternalSource = 'tmdb' | 'rawg' | 'googlebooks' | 'anilist' | 'bangumi' | 'custom' | 'none'
+export type ItemExternalSource = 'tmdb' | 'rawg' | 'googlebooks' | 'anilist' | 'bangumi' | 'youku' | 'custom' | 'none'
 
 /** 刮削/校验状态（matchStatus 取值） */
 export type ItemMatchStatus = 'pending' | 'matched' | 'verified' | 'notFound'

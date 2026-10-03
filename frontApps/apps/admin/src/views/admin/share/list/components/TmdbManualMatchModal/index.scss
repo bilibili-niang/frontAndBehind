@@ -12,6 +12,110 @@
   gap: 16px;
 }
 
+/* 两栏主体：左=资源文件树（匹配依据），右=当前匹配+搜索操作区。
+   视觉左右用 row-reverse 翻转，DOM 保持操作区在前——窄视口堆叠时操作区仍居首 */
+.tmdb-manual-match-modal__body {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.tmdb-manual-match-modal__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 右栏：资源文件树 */
+.tmdb-manual-match-modal__tree {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--ice-color-bg-200);
+  border-radius: var(--radius-md);
+}
+
+.tmdb-manual-match-modal__tree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tmdb-manual-match-modal__tree-title {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.tmdb-manual-match-modal__tree-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.tmdb-manual-match-modal__tree-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: 520px;
+  overflow: auto;
+
+  /* 侧栏窄容器内压缩树的行内边距，避免深层级横向溢出 */
+  .file-tree__row {
+    gap: 4px;
+    padding: 2px 4px;
+  }
+}
+
+.tmdb-manual-match-modal__tree-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
+.tmdb-manual-match-modal__tree-truncated {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+/* 识别证据路径 chip：可核对识别依据，title 悬停看全部路径 */
+.tmdb-manual-match-modal__edge-paths {
+  max-width: 100%;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  border: 1px solid var(--color-border-split);
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 窄视口（弹窗宽度吃紧时）上下堆叠 */
+@media (max-width: 1200px) {
+  .tmdb-manual-match-modal__body {
+    flex-direction: column;
+  }
+
+  .tmdb-manual-match-modal__tree {
+    width: auto;
+  }
+
+  .tmdb-manual-match-modal__tree-scroll {
+    max-height: 300px;
+  }
+}
+
 /* 当前匹配区块：资源挂载的全部作品边 */
 .tmdb-manual-match-modal__current {
   display: flex;
@@ -52,7 +156,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 260px;
+  max-height: 220px;
   overflow-y: auto;
 }
 

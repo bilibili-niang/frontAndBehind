@@ -76,8 +76,8 @@ export interface FileTreeNode {
   children?: FileTreeNode[]
 }
 
-/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；game=RAWG 游戏；custom=管理员自定义填写；历史数据缺省视为 tmdb） */
-export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi' | 'game' | 'googlebooks' | 'custom'
+/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；game=RAWG 游戏；youku=优酷影视库（2026-10-03 国内源补充）；custom=管理员自定义填写；历史数据缺省视为 tmdb） */
+export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi' | 'game' | 'googlebooks' | 'youku' | 'custom'
 
 /**
  * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化；2026-09-09 多来源改造）

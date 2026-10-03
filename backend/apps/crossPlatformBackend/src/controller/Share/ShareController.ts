@@ -716,7 +716,7 @@ class ShareController {
   @body(z.object({
     shareId: z.string().nonempty(),
     items: z.array(z.object({
-      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks']).optional(),
+      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'youku']).optional(),
       externalId: z.number().int().positive(),
       mediaType: z.enum(['movie', 'tv', 'game', 'book'])
     })).min(1).max(10),

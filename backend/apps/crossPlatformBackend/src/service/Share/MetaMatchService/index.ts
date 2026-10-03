@@ -58,7 +58,8 @@ const EXTERNAL_SOURCE_TO_META_SOURCE: Record<string, SearchableMetaSource> = {
   rawg: 'game',
   anilist: 'anilist',
   bangumi: 'bangumi',
-  googlebooks: 'googlebooks'
+  googlebooks: 'googlebooks',
+  youku: 'youku'
 }
 
 /** 可作为外部来源主绑定的条目 kind（fetchDetail 的平台端点约束；custom 分支不受限） */

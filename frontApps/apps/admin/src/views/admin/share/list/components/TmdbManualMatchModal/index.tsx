@@ -15,8 +15,9 @@
  * 改动只在弹窗内部，宿主无感知。
  */
 
-import { defineComponent, ref, computed, onMounted } from 'vue'
+import { defineComponent, ref, computed, onMounted, watch, nextTick } from 'vue'
 import { Badge, Button, Input, InputNumber, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
+import { FileTree } from '@pkg/core'
 import {
   adminTmdbSearchAll,
   adminTmdbCustomBind,
@@ -47,6 +48,7 @@ const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = (
     { value: 'tmdb', label: 'TMDB · 影视' },
     { value: 'anilist', label: 'AniList · 动漫' },
     { value: 'bangumi', label: 'Bangumi · 动漫游戏' },
+    { value: 'youku', label: '优酷 · 国产影视综艺' },
     { value: 'game', label: 'RAWG · 游戏' },
     { value: 'googlebooks', label: 'Google Books · 书籍' }
   ] as { value: SearchableMetaSource; label: string }[]
@@ -111,6 +113,16 @@ export default defineComponent({
       if (edge.evidence?.manual === true) return 'manual' as const
       return 'evidence' as const
     }
+
+    // ---- 资源文件树（右栏匹配依据）：复用 adminDetail 返回的 fileTree，零新增请求 ----
+    const treeRef = ref<any>(null)
+    const treeData = computed(() => detail.value?.fileTree?.tree ?? null)
+    const treeTruncated = computed(() => detail.value?.fileTree?.truncated === true)
+    // FileTree 默认全展开，侧栏场景挂载后收起，管理员按需展开
+    watch(treeData, async () => {
+      await nextTick()
+      treeRef.value?.collapseAll?.()
+    })
 
     // ---- 解除主绑定（清除 tmdbMeta + manualMatch + 主绑定镜像边） ----
     const unbinding = ref(false)
@@ -325,6 +337,8 @@ export default defineComponent({
 
     return () => (
       <div class="tmdb-manual-match-modal">
+        <div class="tmdb-manual-match-modal__body">
+          <div class="tmdb-manual-match-modal__main">
         {/* 当前匹配：资源挂载的全部作品边（主绑定镜像边在前），可解除/移除 */}
         <div class="tmdb-manual-match-modal__current">
           <div class="tmdb-manual-match-modal__current-head">
@@ -395,6 +409,15 @@ export default defineComponent({
                       <div class="tmdb-manual-match-modal__edge-meta">
                         {metaParts.filter(Boolean).join(' · ')}
                       </div>
+                      {evidencePaths.length > 0 && (
+                        <div
+                          class="tmdb-manual-match-modal__edge-paths"
+                          title={evidencePaths.join('\n')}
+                        >
+                          {evidencePaths[0]}
+                          {evidencePaths.length > 1 ? ` 等 ${evidencePaths.length} 处` : ''}
+                        </div>
+                      )}
                     </div>
                     <div class="tmdb-manual-match-modal__edge-actions">
                       {edgeType === 'primary' && isManualMatch.value && (
@@ -593,6 +616,39 @@ export default defineComponent({
             </div>
           </div>
         )}
+          </div>
+
+          {/* 右栏：资源文件树（匹配依据；数据复用 adminDetail 的 fileTree） */}
+          <aside class="tmdb-manual-match-modal__tree">
+            <div class="tmdb-manual-match-modal__tree-head">
+              <span class="tmdb-manual-match-modal__tree-title">资源文件树</span>
+              {treeData.value && (
+                <div class="tmdb-manual-match-modal__tree-actions">
+                  <Button size="small" type="text" onClick={() => treeRef.value?.expandAll?.()}>
+                    展开
+                  </Button>
+                  <Button size="small" type="text" onClick={() => treeRef.value?.collapseAll?.()}>
+                    收起
+                  </Button>
+                </div>
+              )}
+            </div>
+            {detailLoading.value ? (
+              <div class="tmdb-manual-match-modal__tree-empty">
+                <Spin />
+              </div>
+            ) : treeData.value ? (
+              <div class="tmdb-manual-match-modal__tree-scroll">
+                <FileTree ref={treeRef} node={treeData.value} />
+              </div>
+            ) : (
+              <div class="tmdb-manual-match-modal__tree-empty">暂无文件树，可先执行「更新文件树」再匹配</div>
+            )}
+            {treeTruncated.value && (
+              <div class="tmdb-manual-match-modal__tree-truncated">树已截断，仅含部分内容</div>
+            )}
+          </aside>
+        </div>
 
         {/* 绑定后清理误配关联（0926）：默认开启；多选时语义=保留选中集合、移除其它 */}
         <div class="tmdb-manual-match-modal__purge">
