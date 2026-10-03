@@ -24,7 +24,7 @@ interface AnalyzeFinishedPayload {
         unusedDep: number
         missingDep: number
       }
-      mode?: string
+      mode?: 0 | 1 | 2
       skippedByMode?: string[]
       indexVersion?: string
       rebuildReason?: string
@@ -169,6 +169,7 @@ interface CodeScopeBridge {
       customExclude?: string[]
       customInclude?: string[]
       entries?: string[]
+      perfMode?: 'auto' | 0 | 1 | 2
     }): Promise<{ jobId: string }>
     cancel(): Promise<{ ok: boolean; cancelled: boolean }>
     onProgress(jobId: string, handler: (progress: AnalyzeProgressPayload) => void): void
@@ -228,7 +229,9 @@ interface CodeScopeBridge {
   }
   update: {
     check(): Promise<UpdateCheckPayload>
-    config(req: unknown): Promise<{ ok: boolean }>
+    config(req: { skipVersion?: string }): Promise<{ ok: boolean }>
+    /** F1 启动静默检查发现有新版时推送 */
+    onAvailable(handler: (version: string) => void): void
   }
   privacy: {
     info(): Promise<PrivacyInfoPayload>
@@ -236,8 +239,8 @@ interface CodeScopeBridge {
     wipe(req: { confirm: 'DELETE' }): Promise<{ ok: boolean }>
   }
   perf: {
-    get(): Promise<{ mode: string; locked: boolean; l1Dirs: string[] }>
-    set(req: unknown): Promise<{ ok: boolean }>
+    get(): Promise<{ mode: 'auto' | 0 | 1 | 2; locked: boolean; l1Dirs: string[] }>
+    set(req: { locked?: boolean; l1Dirs?: string[]; override?: 'auto' | 0 | 1 | 2 }): Promise<{ ok: boolean }>
   }
   file: {
     read(req: { projectRoot: string; filePath: string }): Promise<{ content: string; lines: number }>

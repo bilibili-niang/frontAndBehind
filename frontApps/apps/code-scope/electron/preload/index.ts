@@ -17,6 +17,7 @@ const bridge = {
       customExclude?: string[]
       customInclude?: string[]
       entries?: string[]
+      perfMode?: 'auto' | 0 | 1 | 2
     }): Promise<{ jobId: string }> => ipcRenderer.invoke('analyze:start', options),
     cancel: (): Promise<{ ok: boolean; cancelled: boolean }> => ipcRenderer.invoke('analyze:cancel'),
     onProgress: (jobId: string, handler: (progress: unknown) => void): void => {
@@ -103,6 +104,10 @@ const bridge = {
   update: {
     check: (): Promise<unknown> => ipcRenderer.invoke('update:check'),
     config: (req: unknown): Promise<unknown> => ipcRenderer.invoke('update:config', req),
+    /** F1 启动静默检查发现有新版时推送（主进程 → 渲染层单向事件） */
+    onAvailable: (handler: (version: string) => void): void => {
+      ipcRenderer.on('update:available', (_e, version: string) => handler(version))
+    },
   },
   privacy: {
     info: (): Promise<unknown> => ipcRenderer.invoke('privacy:info'),

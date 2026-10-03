@@ -12,7 +12,17 @@ export interface ScanStats {
   symbols: number
   edges: number
   skippedParse: number
-  issues: { unreferencedFile: number; unreferencedExport: number; cycle: number }
+  issues: {
+    unreferencedFile: number
+    unreferencedExport: number
+    cycle: number
+    clonePair: number
+    unusedDep: number
+    missingDep: number
+  }
+  /** F10：本次分析实际生效的性能档（0 全量 / 1 降级 / 2 最小）与被降级关闭的能力 */
+  mode?: 0 | 1 | 2
+  skippedByMode?: string[]
 }
 
 export const useProjectStore = defineStore('project', () => {
@@ -42,7 +52,12 @@ export const useProjectStore = defineStore('project', () => {
     progress.value = { stage: 'parse', current: 0, total: 0 }
     lastError.value = ''
     try {
-      const { jobId } = await bridge.analyze.start({ projectRoot: projectPath.value })
+      // F10 §6：手动覆写的性能档随分析请求透传（auto = 引擎按文件数自动分级）
+      const perf = await bridge.perf.get()
+      const { jobId } = await bridge.analyze.start({
+        projectRoot: projectPath.value,
+        perfMode: (perf?.mode ?? 'auto') as 'auto' | 0 | 1 | 2,
+      })
       bridge.analyze.onProgress(jobId, (p) => {
         progress.value = p
       })
