@@ -5,11 +5,21 @@
 ## [Unreleased]
 
 ### Added
+- E2 明暗模式全链落地（此前设置里的主题下拉只存不生效）：`html[theme]` 属性驱动宿主变量体系（settings.theme 单一数据源，不落 localStorage）；system 模式跟随 `prefers-color-scheme` 即时切换；G6 画布双套色集（graphColors 注册表，图例与图色同源）监听 `theme-change` 重建；shiki 代码块固定 github-dark 主题（明暗两主题下深底代码块均可读，避免双主题翻倍 chunk）
+
+### Changed
+- **渲染层全部改写为 TSX**（10 个 .vue → defineComponent + JSX，样式迁独立 .scss）：v-model 改受控 value/onChange、emits 改 onXxx 回调 props、公共类 ws-btn/ws-seg 收口 `src/styles/shared.scss`；tsconfig 补 `jsxImportSource: vue`
+- 顺带清除违规：DependencyGraph 图例行内 style 改 CSS 变量下发（`--swatch-color`）、ExportDialog 硬编码色改 `--ice-color-danger/success` 变量、ExportDialog/SymbolGraph 重复的按钮样式收口
+
+### Fixed
+- SymbolGraph 首屏不渲染（原 .vue 版缺挂载期 rerender 调用，补 onMounted）
+
+### Added（v0.2.0 后首批）
 - F10 性能分级 UI 全链接线：startScan 透传 perfMode 覆写（此前主进程存储的 override 从不生效）、工具栏模式下拉（自动/L0/L1/L2，L2 二次确认）、非 L0 模式提示条（降级禁静默铁律）、状态栏展示实际生效档与被跳过能力、L2 下禁用图视图入口
 - F1 启动静默自动检查（仅打包版 + 设置开关开启，dev 零出网；有新版经 `update:available` 推送状态栏提示）与「跳过此版本」按钮
 - E5 隐私页签网络自检结果行 + 重新自检按钮
 
-### Fixed
+### Fixed（v0.2.0 后首批）
 - F1 设置开关字段分歧：UI 写 `settings.autoCheckUpdate` 而主进程读 `settings.update.autoCheck`，开关此前永不生效
 - F1 手动「检查更新」误走每周节流（手动检查现在免节流）
 - 存量 typecheck 错误：`viewState.activeView` 直接解包丢失响应式（改 `storeToRefs`）、`ScanStats.issues` 缺 clonePair/unusedDep/missingDep 三键、`env.d.ts` 的 `mode` 类型对齐引擎 `0|1|2`
