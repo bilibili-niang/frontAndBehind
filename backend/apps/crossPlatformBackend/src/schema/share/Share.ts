@@ -134,7 +134,15 @@ export interface TmdbMetaColumn {
     // 注意：Sequelize v6 索引字段只认 { name, order } 对象写法，['col','DESC'] 元组形式不受支持。
     { fields: [{ name: 'sourceType' }, { name: 'viewCount', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_viewCount_id' },
     { fields: [{ name: 'sourceType' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_createdAt_id' },
-    { fields: [{ name: 'sourceType' }, { name: 'updatedAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_updatedAt_id' }
+    { fields: [{ name: 'sourceType' }, { name: 'updatedAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_updatedAt_id' },
+    // 2026-10-04 列表接口极致优化：管理端常用筛选列 + createdAt 排序的组合索引——
+    // 筛选+排序查询此前退化为「全扫描 + filesort」（实测 aiReviewStatus 筛选服务端 961ms、
+    // 最好 207ms 最差 2233ms），等值列进组合索引后按索引序直出免排序。
+    // fileTree JSON 类筛选（codeStatus/hasTree/genre/year）无法走普通索引，量级 1.5 万行可接受
+    { fields: [{ name: 'sourceType' }, { name: 'aiReviewStatus' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_aiReview_createdAt_id' },
+    { fields: [{ name: 'sourceType' }, { name: 'linkStatus' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_linkStatus_createdAt_id' },
+    { fields: [{ name: 'sourceType' }, { name: 'status' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_status_createdAt_id' },
+    { fields: [{ name: 'sourceType' }, { name: 'platform' }, { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' }], name: 'idx_share_sourceType_platform_createdAt_id' }
   ]
 })
 export default class Share extends Model<ShareAttributes> implements ShareAttributes {

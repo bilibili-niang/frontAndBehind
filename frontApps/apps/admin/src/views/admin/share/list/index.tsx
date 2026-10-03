@@ -778,10 +778,11 @@ export default defineComponent({
               const conf = AI_REVIEW_STATUS_TAG_LABEL[status]
               if (!conf) return <Tag size="small">{status}</Tag>
               const result = record.aiReviewResult as Record<string, any> | null | undefined
-              // hover 摘要：内容类型/误匹配作品数（rejectedWorks 为审查审计条目；分类字段随分类体系退役不再展示）
+              // hover 摘要：内容类型/误匹配作品数（2026-10-04 列表瘦载荷：后端只投影 kind +
+              // rejectedWorksCount，完整审计 JSON 不再随列表下发）
               const parts: string[] = []
               if (result?.kind) parts.push(`类型 ${result.kind}`)
-              if (Array.isArray(result?.rejectedWorks) && result.rejectedWorks.length) parts.push(`未采纳作品 ${result.rejectedWorks.length}`)
+              if (result?.rejectedWorksCount) parts.push(`未采纳作品 ${result.rejectedWorksCount}`)
               return (
                 <Tag color={conf.color} size="small" title={parts.join(' · ')}>
                   {conf.label}

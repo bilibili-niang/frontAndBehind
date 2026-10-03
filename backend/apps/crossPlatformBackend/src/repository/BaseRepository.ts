@@ -15,6 +15,19 @@ export abstract class BaseRepository<T extends Model> {
   }
 
   /**
+   * 计数（与 findAll 组合可并行分页：findAndCountAll 内部是 COUNT→SELECT 串行，
+   * 筛选重/网络 RTT 大的场景并行化把墙钟时间从「和」压成「最大值」）
+   */
+  async count(findOptions?: FindOptions): Promise<number> {
+    return await this.model.count({ ...findOptions } as any)
+  }
+
+  /** 原始列表查询（配合 count 并行分页用；调用方自带 limit/offset） */
+  async findAll(findOptions?: FindOptions): Promise<T[]> {
+    return await this.model.findAll({ ...findOptions } as any)
+  }
+
+  /**
    * 分页查询
    * @param options 分页选项
    * @param findOptions 额外的查询选项
