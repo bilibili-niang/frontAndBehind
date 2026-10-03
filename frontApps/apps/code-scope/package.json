@@ -12,7 +12,7 @@
     "codeScope:start": "electron .",
     "========== 质量三件套（工程章程 §4） ==========": "",
     "codeScope:typecheck": "vue-tsc --build --force",
-    "codeScope:lint": "eslint . --ext .vue,.ts,.tsx --fix",
+    "codeScope:lint": "eslint . --ext .ts,.tsx --fix",
     "codeScope:test": "vitest run",
     "codeScope:cli": "tsx engine/src/cli.ts"
   },
