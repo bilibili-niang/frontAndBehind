@@ -158,9 +158,8 @@ export default class ShareService {
       where.id = { [Op.in]: taggedIds }
     }
     if (query.publicScope) {
-      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树）。
-      // buildShareListWhere 的 R5 元数据条件（genre/年份）已是 JSON 路径顶层键，直接并列 AND
-      where['fileTree.tree'] = { [Op.ne]: null }
+      // HAS_TREE 门槛（2026-10-04 生成列化）：hasTree 真列替代 fileTree JSON 双判
+      where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), Sequelize.literal('`share`.`hasTree` = 1')]
     }
     const SORT_WHITELIST: Record<string, any> = {
       createdAt: 'createdAt',
@@ -205,7 +204,8 @@ export default class ShareService {
         attributes: {
           exclude: ['fileTree', 'tmdbMeta', 'aiReviewResult'],
           include: [
-            [Sequelize.literal("`share`.`fileTree` IS NOT NULL AND JSON_EXTRACT(`share`.`fileTree`,'$.tree') IS NOT NULL"), 'hasTree'],
+            // 2026-10-04 生成列化：hasTree 真列（原 JSON 双判 literal）
+            [Sequelize.literal('`share`.`hasTree` = 1'), 'hasTree'],
             [Sequelize.fn('JSON_REMOVE', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.overview'"), Sequelize.literal("'$.backdropPath'")), 'tmdbMeta'],
             [Sequelize.fn('JSON_OBJECT',
               Sequelize.literal("'kind'"), Sequelize.fn('JSON_UNQUOTE', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.kind'"))),

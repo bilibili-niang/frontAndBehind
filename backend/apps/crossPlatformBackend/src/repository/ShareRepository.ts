@@ -117,10 +117,11 @@ export default class ShareRepository extends BaseRepository<Share> {
     const where: Record<string | symbol, any> = {
       sourceType: { [Op.in]: [...PUBLIC_SOURCE_TYPES] },
       status: SHARE_STATUS.ONLINE,
-      // HAS_TREE 门槛：JSON 路径双判（SQL NULL 与 JSON null 都算无树，生成 json_unquote(...) != 'null'）；
+      // HAS_TREE 门槛（2026-10-04 生成列化）：hasTree 为 STORED 生成列（写入时维护，
+      // SQL NULL 与 JSON null 都算无树）——替代 fileTree JSON 全列解析（~90MB/次全表地板）。
       // 磁力/有条目边资源无树可用，平台豁免（Op.or 顶层放，rest 展开不会覆盖它——调用方只传 platform/ids 等平键）
       [Op.or]: [
-        { fileTree: { tree: { [Op.ne]: null } } },
+        literal('`share`.`hasTree` = 1'),
         { platform: 'MAGNET' },
         // 表名硬编码 'share'/'share_item_map' 与 schema tableName 同步维护
         literal("EXISTS (SELECT 1 FROM share_item_map sm WHERE sm.shareId = `share`.`id` AND sm.status = 0)")
@@ -170,9 +171,9 @@ export default class ShareRepository extends BaseRepository<Share> {
       order: order === 'createdAt' ? [['createdAt', 'DESC'], ['id', 'ASC']] : [['viewCount', 'DESC'], ['id', 'ASC']],
       attributes: {
         include: [
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
-          // 0922 T2.1：作品卡常显资源大小——各版本 fileTree.totalSize 之和（JSON 路径投影，不读整列）
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
+          // 2026-10-04 生成列化：读真列替代 fileTree JSON 全列解析
+          [Sequelize.literal('`treeFileCount`'), 'fileCountPath'],
+          [Sequelize.literal('`treeTotalSize`'), 'totalSizePath']
         ]
       },
       ...(limit != null ? { limit } : {}),
@@ -194,8 +195,9 @@ export default class ShareRepository extends BaseRepository<Share> {
       attributes: {
         exclude: ['fileTree', 'tmdbMeta'],
         include: [
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
-          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
+          // 2026-10-04 生成列化：读真列替代 fileTree JSON 全列解析
+          [Sequelize.literal('`treeFileCount`'), 'fileCountPath'],
+          [Sequelize.literal('`treeTotalSize`'), 'totalSizePath']
         ]
       },
       raw: true
