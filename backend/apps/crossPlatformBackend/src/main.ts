@@ -161,6 +161,7 @@ async function bootstrap() {
 
     // 列表接口冷启动预热（2026-10-04）：垫热 Sequelize 连接池与 share 表 buffer pool——
     // 实测冷首击 1.9s（连接池建立 340ms + 索引/数据页读盘），预热后热态 ~200ms；
+    // 同时预热首页影片聚合（listItems works 缓存，冷构建跨网拉 15k 条目实测 ~17s）；
     // fire-and-forget 不阻塞启动，失败仅告警
     void (async () => {
       try {
@@ -168,7 +169,8 @@ async function bootstrap() {
         const svc = new ShareService()
         await svc.list({ current: 1, size: 1, withDeleted: true })
         await svc.list({ current: 1, size: 1, publicScope: true })
-        info('[启动预热] share 列表连接池/buffer pool 已垫热')
+        await svc.listItems({ current: 1, size: 1 })
+        info('[启动预热] share 列表/影片聚合连接池与 buffer pool 已垫热')
       } catch (warmErr) {
         error('[启动预热] 失败（不影响应用启动）:', warmErr)
       }
