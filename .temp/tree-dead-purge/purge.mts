@@ -24,15 +24,40 @@ const CHUNK = 50
 const POLL_INTERVAL_MS = 20000
 const CHUNK_TIMEOUT_MS = 15 * 60 * 1000
 
+const sleep = (ms: number) => new Promise(s => setTimeout(s, ms))
+
+/** 带网络重试的 API 调用（dev 后端 nodemon 重启窗口会 ECONNREFUSED，不容错会整脚本崩） */
 async function api(method: string, path: string, body?: unknown) {
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'Blade-Auth': TOKEN },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(30000)
-  })
-  const j = await res.json().catch(() => ({ success: false, msg: `HTTP ${res.status}` }))
-  return j as any
+  let lastErr: Error | null = null
+  for (let i = 0; i < 8; i++) {
+    try {
+      const res = await fetch(`${BASE}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'Blade-Auth': TOKEN },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(30000)
+      })
+      return (await res.json().catch(() => ({ success: false, msg: `HTTP ${res.status}` }))) as any
+    } catch (e) {
+      lastErr = e as Error
+      await sleep(15000)
+    }
+  }
+  throw lastErr ?? new Error('api 重试耗尽')
+}
+
+/** 带网络重试的 DB 查询（跨网 WAN 抖动容错） */
+async function qRetry(conn: any, sql: string, params?: unknown[]) {
+  let lastErr: Error | null = null
+  for (let i = 0; i < 8; i++) {
+    try {
+      return await conn.query(sql, params)
+    } catch (e) {
+      lastErr = e as Error
+      await sleep(15000)
+    }
+  }
+  throw lastErr ?? new Error('query 重试耗尽')
 }
 
 async function main() {
@@ -41,7 +66,7 @@ async function main() {
     host: process.env.DATABASE_HOST, port: Number(process.env.DATABASE_PORT),
     user: process.env.USER_NAME, password: process.env.DATABASE_PASSWORD, database: process.env.DATABASE_NAME
   })
-  const [rows] = await conn.query(`SELECT id FROM share WHERE deletedAt IS NULL AND linkStatus = 2
+  const [rows] = await qRetry(conn, `SELECT id FROM share WHERE deletedAt IS NULL AND linkStatus = 2
     AND NOT (fileTree IS NOT NULL AND JSON_EXTRACT(fileTree,'$.tree') IS NOT NULL) ORDER BY id`)
   const ids = (rows as any[]).map(r => String(r.id))
   console.log(`待复检死链 ${ids.length} 条`)
@@ -60,7 +85,7 @@ async function main() {
       const r = await api('POST', '/api/share/link-check', { ids: chunk, limit: CHUNK })
       if (r?.success && r?.data?.jobId) { started = true; break }
       console.log(`  link-check 冲突/失败（${r?.msg ?? '?'}），60s 后重试 ${retry + 1}/10`)
-      await new Promise(s => setTimeout(s, 60000))
+      await sleep(60000)
     }
     if (!started) { console.log(`  chunk@${cursor} 复检无法启动，跳过该 chunk（保守不删）`); cursor += CHUNK; continue }
 
@@ -69,7 +94,7 @@ async function main() {
     let checked = 0
     while (Date.now() < deadline) {
       await new Promise(s => setTimeout(s, POLL_INTERVAL_MS))
-      const [p] = await conn.query(
+      const [p] = await qRetry(conn,
         `SELECT COUNT(*) n FROM share WHERE id IN (${chunk.map(() => '?').join(',')}) AND linkCheckedAt > ?`,
         [...chunk, chunkStart])
       checked = Number((p as any[])[0].n)
@@ -78,7 +103,7 @@ async function main() {
     console.log(`  chunk@${cursor} 复检完成 ${checked}/${chunk.length}`)
 
     // ③ 收集复检后仍死的（新鲜检查时间戳判定；翻活/异常/未检的豁免）
-    const [deadRows] = await conn.query(
+    const [deadRows] = await qRetry(conn,
       `SELECT id FROM share WHERE id IN (${chunk.map(() => '?').join(',')})
        AND linkStatus = 2 AND linkCheckedAt > ? AND deletedAt IS NULL`,
       [...chunk, chunkStart])
@@ -100,7 +125,7 @@ async function main() {
     cursor += CHUNK
   }
 
-  const [after] = await conn.query(`SELECT
+  const [after] = await qRetry(conn, `SELECT
     (SELECT COUNT(*) FROM share) total,
     (SELECT COUNT(*) FROM share_item_map m LEFT JOIN share_item s ON s.id=m.itemId WHERE s.id IS NULL) danglingEdges`)
   console.log(`\n完成：chunks=${chunks} 硬删=${purged} 翻活豁免≈${sparedAlive} 超时豁免=${sparedTimeout}`)
