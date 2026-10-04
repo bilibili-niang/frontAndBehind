@@ -260,6 +260,18 @@ export default defineComponent({
       return selectedVersion.value?.fileCount != null ? String(selectedVersion.value.fileCount) : "未知";
     });
 
+    // 无树原因标注（2026-10-04）：磁力天然无树 / 失效链取不到 / 未探测可补——
+    // 替代干巴巴的「暂未获取到目录结构」，管理员一眼知道该不该补
+    const treeEmptyReason = computed(() => {
+      const rec = selectedRecord.value;
+      if (!rec) return "暂未获取到该资源的目录结构。";
+      if (rec.platform === "MAGNET") return "磁力/电驴资源：链接有效但无网盘目录结构（DHT 元数据不可得）。";
+      if (Number(rec.linkStatus) === LINK_STATUS.INVALID) return "链接已失效，无法获取目录结构。";
+      if (Number(rec.linkStatus) === LINK_STATUS.UNCHECKED || Number(rec.linkStatus) === LINK_STATUS.ERROR)
+        return "链接尚未探测成功，可执行「检测链接」「更新文件树」补齐。";
+      return "暂未获取到该资源的目录结构。";
+    });
+
     const goBack = () => {
       if (window.history.length > 1) router.back();
       else void router.push("/share/home");
@@ -468,7 +480,7 @@ export default defineComponent({
                     ) : selectedTree.value ? (
                       <FileTree node={selectedTree.value} />
                     ) : (
-                      <div class="share-work__tree-empty">暂未获取到该资源的目录结构。</div>
+                      <div class="share-work__tree-empty">{treeEmptyReason.value}</div>
                     )}
                   </div>
                 </div>
