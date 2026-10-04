@@ -142,9 +142,12 @@ export class ItemAutoMatchService {
    * 批量执行：pending（从未搜索）+ 可匹配类型 → 搜索 → 命中收录 / 未命中标 notFound。
    * 标 notFound 的语义 = 「搜过一次没中」，cron 不会反复重搜；人工可在条目管理重置。
    * 前置金丝雀：搜索源全部不可达（WAN 抖动/代理故障）时本轮直接失败——条目保持 pending，
-   * 决不能在搜索没真正发生的情况下把条目标成 notFound（2026-10-04 实测踩中：200 条误标已恢复）
+   * 决不能在搜索没真正发生的情况下把条目标成 notFound（2026-10-04 实测踩中：200 条误标已恢复）。
+   * 并发道数（2026-10-04）：瓶颈是搜索网络 I/O 而非 CPU，多道 worker 并行——同 fileTree
+   * 刷新任务的并发先例（1~8 道）；单条彼此独立（各自 pending→matched/notFound），写路径
+   * findOrCreate/唯一键天然防重，不同 t: 条目不会互相踩
    */
-  async runBatch(batchSize: number): Promise<AutoMatchSummary> {
+  async runBatch(batchSize: number, concurrency = 4): Promise<AutoMatchSummary> {
     const canary = await this.searchAll('复仇者联盟')
     const canaryOk = Object.values(canary).some((o: any) => o?.ok)
     if (!canaryOk) {
@@ -162,39 +165,48 @@ export class ItemAutoMatchService {
       raw: true
     })) as any[]
 
-    let adopted = 0
-    let missed = 0
-    for (const it of items) {
-      try {
-        const r = await this.matchOne(it)
-        if (r.hit) {
-          const m = (r as any).cand as SearchCandidate
-          await shareItemService.adoptExternalMatch(String(it.id), {
-            externalSource: m.source,
-            externalId: m.externalId,
-            title: m.title,
-            originalTitle: m.originalTitle,
-            year: m.year,
-            posterPath: m.posterPath,
-            overview: m.overview,
-            voteAverage: m.voteAverage,
-            genres: m.genres
-          })
-          adopted++
-          detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${m.source}:${m.externalId} ${m.title} (${m.year})`)
-        } else {
-          await ShareItem.update(
-            { matchStatus: 'notFound' },
-            { where: { id: String(it.id), matchStatus: 'pending' } }
-          )
-          missed++
+    const summary: AutoMatchSummary = { scanned: 0, adopted: 0, missed: 0 }
+    if (!items.length) return summary
+
+    let cursor = 0
+    const lanes = Math.min(Math.max(1, concurrency), items.length)
+    const worker = async () => {
+      while (cursor < items.length) {
+        const it = items[cursor++]
+        try {
+          const r = await this.matchOne(it)
+          summary.scanned++
+          if (r.hit) {
+            const m = (r as any).cand as SearchCandidate
+            await shareItemService.adoptExternalMatch(String(it.id), {
+              externalSource: m.source,
+              externalId: m.externalId,
+              title: m.title,
+              originalTitle: m.originalTitle,
+              year: m.year,
+              posterPath: m.posterPath,
+              overview: m.overview,
+              voteAverage: m.voteAverage,
+              genres: m.genres
+            })
+            adopted++
+            detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${m.source}:${m.externalId} ${m.title} (${m.year})`)
+          } else {
+            await ShareItem.update(
+              { matchStatus: 'notFound' },
+              { where: { id: String(it.id), matchStatus: 'pending' } }
+            )
+            missed++
+          }
+        } catch (e) {
+          // 单条失败（网络抖动等）不影响整批，留在 pending 下轮重试
+          summary.scanned++
+          detailOnlyLogger.warn(`[ItemAutoMatch] 单条失败 "${String(it.title).slice(0, 24)}": ${(e as Error).message}`)
         }
-      } catch (e) {
-        // 单条失败（网络抖动等）不影响整批，留在 pending 下轮重试
-        detailOnlyLogger.warn(`[ItemAutoMatch] 单条失败 "${String(it.title).slice(0, 24)}": ${(e as Error).message}`)
       }
     }
-    return { scanned: items.length, adopted, missed }
+    await Promise.all(Array.from({ length: lanes }, () => worker()))
+    return summary
   }
 }
 

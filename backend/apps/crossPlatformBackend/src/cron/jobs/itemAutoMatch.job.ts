@@ -15,6 +15,8 @@ import { itemAutoMatchService } from '@/service/Share/ItemAutoMatchService'
 export interface ItemAutoMatchConfig {
   /** 单次处理条数 */
   batchSize: number
+  /** 并发道数（1~8；搜索是网络 I/O，多道并行提速） */
+  concurrency: number
 }
 
 export class ItemAutoMatchJob extends BaseJob {
@@ -26,7 +28,8 @@ export class ItemAutoMatchJob extends BaseJob {
   async execute(config: ItemAutoMatchConfig, context: JobContext): Promise<JobResult> {
     void context
     const batchSize = Math.min(1000, Math.max(10, Number(config?.batchSize) || 200))
-    const summary = await itemAutoMatchService.runBatch(batchSize)
+    const concurrency = Math.min(8, Math.max(1, Number(config?.concurrency) || 4))
+    const summary = await itemAutoMatchService.runBatch(batchSize, concurrency)
     return {
       success: true,
       message: `自动匹配 ${summary.scanned} 条：收录 ${summary.adopted}，未命中 ${summary.missed}（标 notFound）`,
@@ -37,7 +40,8 @@ export class ItemAutoMatchJob extends BaseJob {
   getConfigSchema(): ConfigSchema {
     return {
       fields: [
-        { key: 'batchSize', label: '单次处理条数', type: 'number', default: 200, min: 10, max: 1000, required: true }
+        { key: 'batchSize', label: '单次处理条数', type: 'number', default: 200, min: 10, max: 1000, required: true },
+        { key: 'concurrency', label: '并发道数(1-8)', type: 'number', default: 4, min: 1, max: 8, required: false }
       ]
     }
   }
