@@ -42,3 +42,22 @@
 - C 端剩余 ~395ms 的大头是 `hasTree` 的 fileTree JSON 逐行判定（普通索引无解）：解法=生成列+索引或维护真布尔列，涉及生产 DDL 策略，单独立项
 - keyword 双路 LIKE（title 列 + tmdbMeta.originalTitle JSON）仍是扫描形态，~200ms 可接受；要极致走 ngram 全文索引，单独立项
 - 生产用户体感还含 CF 隧道网络往返（代码外），服务端 ~180ms + 网络
+
+## 追加：/share/items 首页影片聚合优化（2026-10-04 第二轮）
+
+用户反馈 `/api/share/items?sort=rating` 仍慢——实测服务端 5366ms。该接口是**作品聚合链路**（share_item 全量拉回+去季分组+热度/成员拼卡），与 share 表列表是两条路。
+
+| 阶段 | 服务端耗时 |
+|------|-----------|
+| 优化前 | 5366ms（15k 条目跨网拉回 + 15k-id IN 边批查 + 8k-id IN 资源批查，三趟跨网往返） |
+| SWR 缓存后热态 | 236-284ms（当页拼卡仍查 DB：findWorkShareRows 带 fileTree 全列） |
+| 成员行并轨进缓存 + 瘦列变体后 | **8-9ms（纯内存零 DB）** |
+
+关键实现：
+1. `buildWorksAggregate` 抽出重聚合走 landing 同款 SWR 缓存（TTL 5min，过期后台重算先返旧值，数据变更最迟 5 分钟可见）
+2. **冷启动构建去重**（worksBuilding 共享 Promise）——无旧缓存时 N 个并发请求共享一次构建（否则 N×15k 行传输打死 DB）
+3. 成员资源行并轨：边批查一次 + `findWorkShareRowsThin`（瘦列变体：显式列+raw，剔除 fileTree/tmdbMeta 大 JSON 跨网传输——全量版 8k 行传百 MB 级，实测冷构建 247s → 53s）
+4. 启动预热追加聚合构建（冷构建跨网 ~15-53s 一次性垫在启动期）
+5. total 顺带修正：无成员影片构建期剔除（原先计入 total 虚高）
+
+残留：冷构建在 WAN 抖动时仍可能分钟级（一次性、SWR/预热双保险挡住用户）；fileTree JSON 判定地板需生成列级方案。
