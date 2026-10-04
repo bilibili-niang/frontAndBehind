@@ -28,6 +28,7 @@ import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts
 import { enrichWorks } from './enrich'
 import { detectTreeContentKind } from './treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
+import { messageService } from '@/service/Message/MessageService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
 import { codeReviewService } from '../CodeReview'
 import { mapStatus } from '../CodeReview/status'
@@ -70,6 +71,10 @@ export interface RunBatchOptions {
    */
   ids?: string[]
   runIdOverride?: string
+  /** 触发人（2026-10-05 AI 识别按钮）：消息盒子开始/完成/中断回执投递目标；缺省不发消息 */
+  userId?: string
+  /** 消息标题任务标签（缺省「AI 识别」） */
+  taskLabel?: string
   /**
    * 并发路数（2026-09-15 用户需求），默认 1 = 串行。
    * llm 引擎瓶颈在 LLM 网关 RTT；code 引擎瓶颈在 works TMDB 富化。
@@ -265,7 +270,10 @@ class AiReviewService {
    * ids 定向语义与 runBatch 一致：可救回 failed / content_blocked 等历史行。
    * 互斥：已有任务进行中抛错（前端提示稍后再试）
    */
-  async startForIds(ids: string[], options?: { engine?: 'code' | 'llm' }): Promise<{ runId: string; total: number }> {
+  async startForIds(
+    ids: string[],
+    options?: { engine?: 'code' | 'llm'; userId?: string }
+  ): Promise<{ runId: string; total: number }> {
     if (this.running) throw new Error('已有 AI 审查任务在运行中，请稍后再试')
     const engine = options?.engine ?? 'llm'
     if (engine === 'llm') {
@@ -276,8 +284,19 @@ class AiReviewService {
     const rows = (await (db.models.Share as any).findAll({ where: { id: ids }, attributes: ['id'], raw: true })) as any[]
     if (!rows.length) return { runId: '', total: 0 }
     const runId = randomUUID()
-    void this.runBatch({ ids, engine, limit: 0, runIdOverride: runId }).catch((e) => {
+    void this.runBatch({ ids, engine, limit: 0, runIdOverride: runId, userId: options?.userId, taskLabel: 'AI 识别' }).catch(async (e) => {
       logWarn(`[AiReview] 定向审查异常: ${e?.message || e}`)
+      // 失败也要投消息盒子（触发人在等结果，静默会变成「点了没反应」）
+      if (options?.userId) {
+        void messageService.notifyTaskEvent({
+          userId: options.userId,
+          type: 'ai-review',
+          jobId: runId,
+          level: 'error',
+          title: 'AI 识别失败',
+          content: String(e?.message || e).slice(0, 300)
+        })
+      }
     })
     return { runId, total: rows.length }
   }
@@ -307,6 +326,19 @@ class AiReviewService {
       if (limit > 0 && !(ids && ids.length > 0)) findOpts.limit = limit
       const rows: any[] = await Share.findAll(findOpts as any)
       summary.total = rows.length
+    // 消息盒子开始回执（2026-10-05 AI 识别按钮）：userId 存在才投递；完成/中断在收尾处再投
+    const taskLabel = options.taskLabel ?? 'AI 识别'
+    let progressMessageId: string | null = null
+    if (options.userId) {
+      progressMessageId = await messageService.notifyTaskEvent({
+        userId: options.userId,
+        type: 'ai-review',
+        jobId: runId,
+        level: 'info',
+        title: `${taskLabel}进行中`,
+        content: `开始识别 ${summary.total} 条资源（LLM 后台分析中）…`
+      })
+    }
 
       if (rows.length === 0) {
         logInfo('[AiReview] 无待审条目')
@@ -568,6 +600,17 @@ class AiReviewService {
         `[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted} 耗时=${((Date.now() - roundStart) / 1000).toFixed(0)}s 平均=${itemMs.length ? (itemMs.reduce((a, b) => a + b, 0) / itemMs.length / 1000).toFixed(1) : '-'}s/条 并发=${workerCount}`
       )
       await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })
+      if (options.userId) {
+        const statText = Object.entries(summary.stats).map(([k, v]) => `${k} ${v}`).join('，') || '无结果'
+        void messageService.notifyTaskEvent({
+          userId: options.userId,
+          type: 'ai-review',
+          jobId: runId,
+          level: summary.aborted ? 'warn' : 'info',
+          title: `${taskLabel}${summary.aborted ? '中断' : '完成'}`,
+          content: `共 ${summary.total} 条：${statText}`
+        })
+      }
       return summary
     } finally {
       this.running = false

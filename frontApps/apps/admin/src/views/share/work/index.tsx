@@ -466,6 +466,7 @@ export default defineComponent({
                       onChanged={refreshSelected}
                       enableHardDelete
                       onPurged={handlePurged}
+                      navigateToWorkAfterAiReview
                     />
                   </div>
                 )}

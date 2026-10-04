@@ -10,8 +10,11 @@
  * props:
  *   - record:    ShareItem（至少含 id/status/extractCode/tmdbMeta）
  *   - onChanged: 任一操作成功后的刷新回调
+ *   - navigateToWorkAfterAiReview: AI 识别完成后跳转到资源当前归属的作品页
+ *     （作品页宿主传 true——识别可能改变作品分组，跳转到正确作品页；列表/详情宿主不传）
  */
 import { computed, defineComponent, onBeforeUnmount, ref, type PropType, type VNode } from 'vue'
+import { useRouter } from 'vue-router'
 import { Button, message, Modal } from '@pkg/ui'
 import { useModal, usePermissionStore } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
@@ -30,6 +33,7 @@ import {
   adminTmdbEnrichByIds,
   adminMetaEnrichOne,
   adminAiReviewShare,
+  adminGetShareDetail,
   adminTmdbUnbind,
   type ShareItem
 } from '@/api/share'
@@ -43,12 +47,14 @@ export default defineComponent({
   props: {
     record: { type: Object as PropType<ShareItem>, required: true },
     onChanged: { type: Function as PropType<() => void>, default: undefined },
+    navigateToWorkAfterAiReview: { type: Boolean, default: false },
     /** 硬删除入口（物理删除不可恢复）：仅单资源详情页开启；删除成功后回调 onPurged 由宿主导航 */
     enableHardDelete: { type: Boolean, default: false },
     onPurged: { type: Function as PropType<() => void>, default: undefined }
   },
   setup(props) {
     const permissionStore = usePermissionStore()
+    const router = useRouter()
     const emitChanged = () => props.onChanged?.()
 
     // C 端接口只回线上资源，status 缺省视为 ONLINE
@@ -319,6 +325,16 @@ export default defineComponent({
             })
             teardownAiReviewWs()
             emitChanged()
+            // 识别可能改变作品分组（误配纠正/works 收录）——作品页宿主跳转到资源当前归属的作品页
+            if (props.navigateToWorkAfterAiReview) {
+              void (async () => {
+                try {
+                  const detail = await adminGetShareDetail(props.record.id)
+                  const gk = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.groupKey
+                  if (gk) void router.push(`/share/work/${encodeURIComponent(gk)}`)
+                } catch { /* 跳转失败静默（宿主已有刷新兜底） */ }
+              })()
+            }
           })
           aiReviewUnsubFinished = unsub
         })
