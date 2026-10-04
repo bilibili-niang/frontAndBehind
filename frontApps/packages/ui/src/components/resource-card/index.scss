@@ -118,6 +118,39 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   opacity: 1;
 }
 
+// 海报加载中 shimmer（2026-10-04 PosterCard 懒加载配套）：斜纹淡出、流光扫过
+.card-bg--loading {
+  background: linear-gradient(
+    110deg,
+    var(--ice-color-bg-200) 35%,
+    var(--ice-color-bg-300) 50%,
+    var(--ice-color-bg-200) 65%
+  );
+  background-size: 200% 100%;
+  animation: card-bg-shimmer 1.4s ease-in-out infinite;
+
+  &::after {
+    opacity: 0;
+  }
+}
+
+@keyframes card-bg-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-bg--loading {
+    animation: none;
+  }
+}
+
+// 加载失败：与空态同款插画位（fallback 文案由组件切为「海报加载失败」）
+.card-bg--failed::after {
+  opacity: 1;
+}
+
 // 无海报空态：项目统一小黑插画居中（斜纹保留作淡装饰底）
 .card-bg__fallback {
   position: absolute;

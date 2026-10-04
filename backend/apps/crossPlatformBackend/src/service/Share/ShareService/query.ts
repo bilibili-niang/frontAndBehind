@@ -77,14 +77,14 @@ export function buildShareListWhere(query: ShareListQuery) {
   }
 
   // 提取码派生态：SQL 镜像前端 deriveCodeStatus 判定顺序（有码短路 → 有树=免码 → 按链接状态细分）。
-  // 无码 = NULL 或空串。fileTree.tree 的 JSON 路径判定必须用局部 literal——嵌套 where 里的
-  // 点号字符串键会被 sequelize 二次转义成 '$."tree"' 非法路径、Op.is null 生成 IS 'null'
-  //（同 ShareRepository.findTvFollowCandidates 注释结论）；[] 空数组按有树算，与前端 truthy 一致。
+  // 无码 = NULL 或空串。2026-10-04 生成列化：hasTree 为 STORED 生成列（写入时维护，
+  // SQL NULL 与 JSON null 都算无树）——替代 fileTree JSON 全列解析 literal（~90MB/次全表地板）。
+  // [] 空数组按有树算（生成列口径与前端 truthy 一致）。
   // 免码 = 有树无码（树可直接访问不需要提取码）；无树细分由链接状态决定（缺码/失效/待检测）
   if (query.codeStatus && CODE_STATUS_VALUES.includes(query.codeStatus)) {
     const noCode = { [Op.or]: [{ extractCode: { [Op.is]: null } }, { extractCode: '' }] }
-    const hasTree = literal(`JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL`)
-    const noTree = literal(`(JSON_EXTRACT(fileTree, '$.tree') IS NULL OR JSON_EXTRACT(fileTree, '$.tree') = '')`)
+    const hasTree = literal('`share`.`hasTree` = 1')
+    const noTree = literal('`share`.`hasTree` = 0')
     const andBundle: Record<string | symbol, unknown>[] = []
     switch (query.codeStatus) {
       case 'has_code':

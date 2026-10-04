@@ -1,4 +1,4 @@
-import { computed, defineComponent, type PropType } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 import { RouterLink } from "vue-router";
 import { useCardTilt } from "../../composables/use-card-tilt";
 import EmptyImage from "../empty/Image";
@@ -12,6 +12,10 @@ import "../resource-card/index.scss";
  * resource-card 的全局样式提供（card-wrap/card/card-bg/card-info/空态 fallback）。
  * to 有值渲染 RouterLink，否则渲染非交互 div（onClick 等经 attrs 透传）；
  * 倾斜参数、空态插画文案、根节点附加 class 均可配。
+ *
+ * 海报加载体验（2026-10-04）：默认懒加载（IntersectionObserver，200px 预载余量）+
+ * 双状态探测（Image onload/onerror）——加载中 shimmer 动效，加载失败回退空态插画，
+ * 不再出现「长按黑块」。海报是 CSS background 渲染，懒加载必须由本组件自行实现。
  */
 export default defineComponent({
   name: "PosterCard",
@@ -38,6 +42,8 @@ export default defineComponent({
       default: () => ({}),
     },
     emptyText: { type: String, default: "暂无海报" },
+    /** 懒加载（进入视口 200px 余量才发起加载）；首屏外长列表体验优化，默认开 */
+    lazy: { type: Boolean, default: true },
   },
   setup(props, { slots, attrs }) {
     const { cardRef, onHoverEnter, onHoverMove, onHoverLeave } =
@@ -47,15 +53,84 @@ export default defineComponent({
       props.image ? { backgroundImage: `url(${props.image})` } : {},
     );
 
+    // 海报加载状态机：empty（无图）/ pending（未进入视口或探测中）/ ready / failed
+    const inView = ref(!props.lazy);
+    const imageReady = ref(false);
+    const imageFailed = ref(false);
+    let observer: IntersectionObserver | null = null;
+
+    watch(
+      () => props.image,
+      () => {
+        imageReady.value = false;
+        imageFailed.value = false;
+      },
+    );
+
+    onMounted(() => {
+      if (!props.lazy || !props.image) {
+        inView.value = true;
+        return;
+      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            inView.value = true;
+            observer?.disconnect();
+          }
+        },
+        { rootMargin: "200px" },
+      );
+      observer.observe(cardRef.value);
+    });
+
+    onBeforeUnmount(() => observer?.disconnect());
+
+    // 进入视口后用 Image 探测加载完成/失败（background-image 无原生事件）
+    watch(
+      () => [props.image, inView.value] as const,
+      ([img, visible]) => {
+        if (!img || !visible || imageReady.value || imageFailed.value) return;
+        const probe = new Image();
+        probe.onload = () => {
+          imageReady.value = true;
+        };
+        probe.onerror = () => {
+          imageFailed.value = true;
+        };
+        probe.src = img;
+      },
+      { immediate: true },
+    );
+
+    const bgState = computed<"empty" | "pending" | "ready" | "failed">(() => {
+      if (!props.image) return "empty";
+      if (imageFailed.value) return "failed";
+      if (!inView.value || !imageReady.value) return "pending";
+      return "ready";
+    });
+
     const renderBg = () => (
-      <div class={["card-bg", { "card-bg--no-image": !props.image }]} style={bgStyle.value}>
-        {!props.image &&
+      <div
+        class={[
+          "card-bg",
+          {
+            "card-bg--no-image": bgState.value === "empty",
+            "card-bg--loading": bgState.value === "pending",
+            "card-bg--failed": bgState.value === "failed",
+          },
+        ]}
+        style={bgState.value === "ready" ? bgStyle.value : {}}
+      >
+        {(bgState.value === "empty" || bgState.value === "failed") &&
           (slots.empty ? (
             slots.empty()
           ) : (
             <div class="card-bg__fallback">
               <EmptyImage small />
-              <span class="card-bg__fallback-text">{props.emptyText}</span>
+              <span class="card-bg__fallback-text">
+                {bgState.value === "failed" ? "海报加载失败" : props.emptyText}
+              </span>
             </div>
           ))}
       </div>
