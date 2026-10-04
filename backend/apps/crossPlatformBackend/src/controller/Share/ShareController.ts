@@ -590,7 +590,8 @@ class ShareController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '资源 ID 格式非法', data: null })
         return
       }
-      const run = await aiReviewService.startForIds([shareId])
+      const userId = String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      const run = await aiReviewService.startForIds([shareId], { engine: 'llm', userId })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'AI 识别已开始', data: run })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.CONFLICT || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || 'AI 识别触发失败', data: null })
