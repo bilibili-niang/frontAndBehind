@@ -1,0 +1,193 @@
+/**
+ * ItemAutoMatchService - 条目自动匹配收录（2026-10-04）
+ *
+ * 需求：未匹配平台元数据的条目（matchStatus='pending'，从未搜索过）主动按标题关键词
+ * 触发一次全平台搜索，命中即收录（升级/收编到 e: 平台条目），未命中标 notFound 不再重搜。
+ * 管线即 2026-10-04 notFound 重匹配脚本（.temp/title-clean-rematch，66% 命中率）的产品化：
+ * 清洗（cleanTitle.ts）→ metaMatchService.searchAll 全平台搜索 → 验收 → adoptExternalMatch 写库。
+ *
+ * 验收规则（重匹配迭代收紧后的口径）：归一化相等 或 互含（短侧 CJK≥3/拉丁≥4）且年份 ±1；
+ * 残渣泛词黑名单；查询词门槛 ≥2 CJK 或 ≥4 拉丁；源优先级 tmdb > youku > bangumi（book/googlebooks、game/rawg 按类直取）。
+ */
+import { Op } from 'sequelize'
+import { ShareItem } from '@/schema/share/ShareItem'
+import { metaMatchService } from '@/service/Share/MetaMatchService'
+import { shareItemService } from '@/service/Share/ItemService'
+import { cleanTitle } from './cleanTitle'
+import { detailOnlyLogger } from '@/config/log4j'
+
+export interface AutoMatchSummary {
+  scanned: number
+  adopted: number
+  missed: number
+}
+
+interface SearchCandidate {
+  externalId: number
+  source: string
+  mediaType: string
+  title: string
+  originalTitle: string | null
+  year: number | null
+  posterPath: string | null
+  overview: string
+  voteAverage: number | null
+  genres: string[]
+}
+
+/** 残渣/泛词黑名单（清洗后可能残留的题材词、标记词——作为查询词只会错配） */
+const JUNK_QUERIES = new Set(['漫画', '搞笑', '韩剧', '美剧', '港剧', '日剧', '最新', '集完', '合集',
+  '国语', '中字', '电影', '电视剧', '剧场版', '动漫', '动画', '全集', '完结', '连载', '高清', '影视', '资源'])
+
+const norm = (s: string) =>
+  String(s ?? '').toLowerCase().replace(/[\s:：,，.。!！?？'’"“”\-_～~｜|·]/g, '')
+
+/** 查询词门槛：≥2 个 CJK 或 ≥4 个拉丁字母（纯数字/单字词/黑名单泛词不搜） */
+function queryValid(q: string): boolean {
+  const cjk = (q.match(/[\u4e00-\u9fff]/g) ?? []).length
+  const latin = (q.match(/[A-Za-z]/g) ?? []).length
+  if (JUNK_QUERIES.has(norm(q))) return false
+  return cjk >= 2 || latin >= 4
+}
+
+/** 首 CJK 段（允许段内数字，剥首尾数字前缀——"904不死者之王"→"不死者之王"） */
+function firstCjkSeg(main: string): string {
+  for (const seg of main.split(/\s+/)) {
+    const pure = seg.replace(/^[0-9]+|(?<=[^\d])[0-9]+$/g, '').replace(/[：:，,·]/g, '')
+    if (/^[\u4e00-\u9fff]{2,12}$/.test(pure)) return pure
+  }
+  return ''
+}
+
+/** 无 CJK 时的首英文词兜底（Arabesque 1966 UHD → Arabesque） */
+function firstLatinWord(main: string): string {
+  if (/[\u4e00-\u9fff]/.test(main)) return ''
+  for (const seg of main.split(/\s+/)) {
+    if (/^[A-Za-z][A-Za-z'’&.:!-]{2,}$/.test(seg)) return seg
+  }
+  return ''
+}
+
+function acceptable(q: string, itemYear: number | null, cand: SearchCandidate): boolean {
+  const nq = norm(q)
+  const ct = norm(cand.title)
+  const co = norm(cand.originalTitle ?? '')
+  // game（RAWG）为英文库：中文查询无法比对标题，英文互含（≥4 拉丁）即可
+  if (cand.source === 'game') {
+    return !!co && nq.length >= 4 && (co.includes(nq) || nq.includes(co))
+  }
+  const exact = nq === ct || nq === co
+  // 互含短侧门槛 CJK≥3 / 拉丁≥4（精确等值仍允许 ≥2，"风声"类两字片名）
+  const hasCjk = /[\u4e00-\u9fff]/.test(nq)
+  const minLen = hasCjk ? 3 : 4
+  const shorter = Math.min(nq.length, ct.length)
+  const contains =
+    shorter >= minLen &&
+    ((ct.length >= minLen && ct.includes(nq)) ||
+      (!!co && co.length >= minLen && co.includes(nq)) ||
+      (nq.length >= minLen && nq.includes(ct)))
+  const yearOk = !(itemYear && cand.year && Math.abs(itemYear - cand.year) > 1)
+  return (exact || contains) && yearOk
+}
+
+/** 源优先级（kind → 依次验收的候选源） */
+const SOURCE_ORDER: Record<string, string[]> = {
+  movie: ['tmdb', 'youku', 'bangumi'],
+  tv: ['tmdb', 'youku', 'bangumi'],
+  book: ['googlebooks'],
+  game: ['game']
+}
+
+export class ItemAutoMatchService {
+  /** 查询词序列：清洗主词 → 首 CJK 段 → 英文段 → 首英文词（去重、过门槛） */
+  private buildQueries(item: { title: string }): string[] {
+    const c = cleanTitle(item.title)
+    return [...new Set([c.main, firstCjkSeg(c.main), c.english, firstLatinWord(c.main)])].filter(queryValid)
+  }
+
+  private async searchAll(q: string): Promise<Record<string, SearchCandidate[]>> {
+    const result = await metaMatchService.searchAll(q)
+    const out: Record<string, SearchCandidate[]> = {}
+    for (const [src, outcome] of Object.entries(result.sources)) {
+      out[src] = (outcome?.results ?? []) as unknown as SearchCandidate[]
+    }
+    return out
+  }
+
+  /** 单条：按查询词序列搜索，命中即返回收录负载 */
+  private async matchOne(item: { id: string; title: string; kind: string; seasonNumber: number }) {
+    const c = cleanTitle(item.title)
+    const queries = this.buildQueries(item.title)
+    for (const q of queries) {
+      let results: Record<string, SearchCandidate[]>
+      try {
+        results = await this.searchAll(q)
+      } catch {
+        continue // 单查询失败（超时等）试下一个词
+      }
+      for (const src of SOURCE_ORDER[item.kind] ?? []) {
+        for (const cand of results[src] ?? []) {
+          if (item.kind === 'movie' && cand.mediaType !== 'movie') continue
+          if (item.kind === 'tv' && cand.mediaType !== 'tv') continue
+          if (acceptable(q, c.year, cand)) {
+            return { hit: true as const, query: q, cand }
+          }
+        }
+      }
+    }
+    return { hit: false as const }
+  }
+
+  /**
+   * 批量执行：pending（从未搜索）+ 可匹配类型 → 搜索 → 命中收录 / 未命中标 notFound。
+   * 标 notFound 的语义 = 「搜过一次没中」，cron 不会反复重搜；人工可在条目管理重置
+   */
+  async runBatch(batchSize: number): Promise<AutoMatchSummary> {
+    const items = (await ShareItem.findAll({
+      where: {
+        matchStatus: 'pending',
+        kind: { [Op.in]: ['movie', 'tv', 'book', 'game'] }
+      },
+      attributes: ['id', 'title', 'kind', 'seasonNumber'],
+      order: [['createdAt', 'ASC']],
+      limit: Math.max(1, batchSize),
+      raw: true
+    })) as any[]
+
+    let adopted = 0
+    let missed = 0
+    for (const it of items) {
+      try {
+        const r = await this.matchOne(it)
+        if (r.hit) {
+          const m = (r as any).cand as SearchCandidate
+          await shareItemService.adoptExternalMatch(String(it.id), {
+            externalSource: m.source,
+            externalId: m.externalId,
+            title: m.title,
+            originalTitle: m.originalTitle,
+            year: m.year,
+            posterPath: m.posterPath,
+            overview: m.overview,
+            voteAverage: m.voteAverage,
+            genres: m.genres
+          })
+          adopted++
+          detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${m.source}:${m.externalId} ${m.title} (${m.year})`)
+        } else {
+          await ShareItem.update(
+            { matchStatus: 'notFound' },
+            { where: { id: String(it.id), matchStatus: 'pending' } }
+          )
+          missed++
+        }
+      } catch (e) {
+        // 单条失败（网络抖动等）不影响整批，留在 pending 下轮重试
+        detailOnlyLogger.warn(`[ItemAutoMatch] 单条失败 "${String(it.title).slice(0, 24)}": ${(e as Error).message}`)
+      }
+    }
+    return { scanned: items.length, adopted, missed }
+  }
+}
+
+export const itemAutoMatchService = new ItemAutoMatchService()

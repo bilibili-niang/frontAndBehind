@@ -403,7 +403,64 @@ export default class ShareItemService {
   }
 
   /**
-   * 查资源下挂载的条目行（2026-10-03 设主绑定用）：条目不存在或未挂载在该资源下返回 null。
+   * 自动匹配收录（2026-10-04 itemAutoMatch cron 用）：把标题键（t:）条目升级/收编到
+   * 外部平台条目（e: 键）——resolveItem 复用或新建目标行（canonical 标题 + 全量元数据，
+   * 已存在时 META_FILL 空位补齐 + matchStatus 只升不降；e: 新建自动收编同名 t: 旧条目），
+   * 再把 t: 行残余边过继（upsertEdge 唯一键冲突自动合并 evidence）后硬删 t: 行。
+   * 目标与入参同键（幂等重放）→ noop。matchConfidence 写 0.8，后续正常刮削可升级
+   */
+  async adoptExternalMatch(
+    tItemId: string,
+    match: {
+      externalSource: string
+      externalId: string | number
+      title: string
+      originalTitle?: string | null
+      year?: number | null
+      posterPath?: string | null
+      overview?: string | null
+      voteAverage?: number | null
+      genres?: string[] | null
+    }
+  ): Promise<'upgraded' | 'noop'> {
+    const row = await ShareItem.findByPk(tItemId)
+    if (!row) return 'noop'
+    const seasonNumber = Number(row.seasonNumber) > 0 ? Number(row.seasonNumber) : 0
+    const targetId = await this.resolveItem({
+      title: normTitle(match.title),
+      kind: String(row.kind),
+      seasonNumber,
+      externalSource: toExternalSource(match.externalSource),
+      externalId: String(match.externalId),
+      matchStatus: 'matched',
+      matchConfidence: 0.8,
+      originalTitle: match.originalTitle ?? null,
+      year: match.year ?? null,
+      releaseDate: null,
+      posterPath: match.posterPath ?? null,
+      overview: match.overview || null,
+      voteAverage: match.voteAverage ?? null,
+      genres: Array.isArray(match.genres) ? match.genres : null,
+      extraMeta: null
+    })
+    if (String(targetId) === String(tItemId)) return 'noop'
+
+    // t: 行残余边过继（若 resolveItem 的同名收编已处理则此处为空集，幂等）
+    const myEdges = (await ShareItemMap.findAll({ where: { itemId: tItemId } })) as any[]
+    for (const e of myEdges) {
+      await this.upsertEdge(String(e.shareId), String(targetId), e.evidence ?? null, e.contentConfidence ?? null)
+      await e.destroy()
+    }
+    const still = await ShareItem.findByPk(tItemId)
+    if (still) await still.destroy()
+    logInfo(
+      `${this.logTag} 自动匹配收录 t:条目=${String(tItemId).slice(0, 8)} → e:条目=${String(targetId).slice(0, 8)} (${match.externalSource}:${match.externalId})「${match.title}」`
+    )
+    return 'upgraded'
+  }
+
+  /**
+   * 查资源下挂载的条目行（2026-10-04 设主绑定用）：条目不存在或未挂载在该资源下返回 null。
    * 设主绑定语义只对「已挂边」的条目成立——断言主身份从既有归属中挑选
    */
   async getItemWithEdge(shareId: string, itemId: string): Promise<ShareItemWithEdge | null> {

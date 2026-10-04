@@ -35,6 +35,17 @@ interface BuiltinJobSeed {
 /** 内置任务 seed（幂等写入） */
 export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
   {
+    name: '条目自动匹配（内置）',
+    type: 'itemAutoMatch',
+    description: '未匹配平台条目按标题自动搜索 TMDB/优酷/Bangumi 等并收录元数据；未命中标 notFound',
+    scheduleType: 'cron',
+    schedule: '0 */6 * * *',
+    enabled: true,
+    config: {
+      batchSize: 200
+    }
+  },
+  {
     name: 'Share 维护（内置）',
     type: 'shareMaintain',
     description: '长期无访问下架 / 举报阈值下架 / 分类统计巡检，迁移自旧内置调度',

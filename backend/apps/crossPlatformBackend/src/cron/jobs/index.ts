@@ -18,6 +18,7 @@ import { TvFollowJob } from './tvFollow.job'
 import { AiReviewJob } from './aiReview.job'
 import { TmdbIngestJob } from './tmdbIngest.job'
 import { TreeRefreshJob } from './treeRefresh.job'
+import { ItemAutoMatchJob } from './itemAutoMatch.job'
 
 /** 具体任务构造器（BaseJob 是抽象类，不能直接用 typeof BaseJob 实例化） */
 export type JobConstructor = new () => BaseJob
@@ -33,7 +34,8 @@ export const jobRegistry: Record<string, JobConstructor> = {
   tvFollow: TvFollowJob,
   aiReview: AiReviewJob,
   tmdbIngest: TmdbIngestJob,
-  treeRefresh: TreeRefreshJob
+  treeRefresh: TreeRefreshJob,
+  itemAutoMatch: ItemAutoMatchJob
 }
 
 /** 任务类型列表（GET /api/cron/job-types 返回，含 configSchema 供前端动态表单） */
