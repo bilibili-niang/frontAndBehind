@@ -182,6 +182,28 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
+   * findWorkShareRows 的聚合构建变体（2026-10-04）：全量 id 集（数千行）用——
+   * 显式瘦列 + raw，剔除 fileTree/tmdbMeta 大 JSON 的跨网传输（带列全量版在 8k 行上
+   * 传输可达百 MB 级，实测冷构建 247s）；fileCount/totalSize 仍由 DB 端 JSON_EXTRACT 出标量。
+   * 只含 buildWorkCards 需要的字段（platform/extractCode/linkStatus/viewCount/createdAt 等）
+   */
+  async findWorkShareRowsThin(ids: string[]) {
+    if (!ids.length) return [] as Array<Record<string, any>>
+    const rows = await this.model.findAll({
+      where: this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
+      attributes: {
+        exclude: ['fileTree', 'tmdbMeta'],
+        include: [
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
+          [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.totalSize'")), 'totalSizePath']
+        ]
+      },
+      raw: true
+    } as any)
+    return rows as Array<Record<string, any>>
+  }
+
+  /**
    * 影片详情页成员资源行（0924 用户需求：条目详情不再下钻，版本卡直接外跳网盘链接 +
    * 按「内容文件大小之和」排序）：在 findWorkShareRows 投影上追加 url/extractCode/fileTree 整列——
    * fileTree 供 Service 走 evidence 路径汇总该影片在资源内的内容体积（资源总大小≠该影片体积，

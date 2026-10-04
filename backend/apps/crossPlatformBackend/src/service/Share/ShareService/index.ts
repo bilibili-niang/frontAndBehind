@@ -87,15 +87,27 @@ export default class ShareService {
     refreshing: Promise<void> | null
   } | null = null
   /** 首页影片聚合缓存（2026-10-04 列表接口极致优化）：works[] 全量组装（条目全扫+去季分组+
-   *  代表挑选+热度汇总）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 + 8k-id IN
-   *  资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
-   *  landing 同款 SWR：TTL 内毫秒级返回，过期后台重算先返旧值；数据变更最迟 5 分钟可见
+   *  代表挑选+热度汇总+成员资源行并轨）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 +
+   *  8k-id IN 资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
+   *  landing 同款 SWR：TTL 内纯内存零 DB（毫秒级），过期后台重算先返旧值；数据变更最迟 5 分钟可见
    *  （首页聚合允许分钟级延迟，与 landingSummary 同一先例） */
   private worksCache: {
-    works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>
+    works: Array<{
+      workKey: string
+      items: any[]
+      rep: any
+      hot: number
+      latestCreatedAt: string | Date | null
+      /** 成员资源行（findWorkShareRows 轻投影，去重后；构建期一次批查并入） */
+      members: Array<Record<string, any>>
+    }>
     at: number
     refreshing: Promise<void> | null
   } | null = null
+  /** 冷启动构建去重：无旧缓存时并发请求共享同一次构建（否则 N 个请求各自拉 15k 条目打死 DB） */
+  private worksBuilding: Promise<
+    Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>
+  > | null = null
 
   constructor() {
     this.shareRepo = new ShareRepository()
@@ -714,27 +726,6 @@ export default class ShareService {
    * → 公开口径 share 行批查（id+viewCount 投影）→ itemId → sum(viewCount)。
    * 非公开成员边不计热度——与卡片 viewCount=公开成员之和保持同口径。
    */
-  private async getHotByItem(itemIds: string[]): Promise<Map<string, number>> {
-    if (!itemIds.length) return new Map()
-    const edges = (await shareItemService.listEdgesByItemIds(itemIds)).filter((e: any) => Number(e.status) === 0)
-    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
-    const shareRows = shareIds.length
-      ? await (seq.models.Share as any).findAll({
-          where: this.shareRepo.buildPublicScopeWhere({ id: { [Op.in]: shareIds } }),
-          attributes: ['id', 'viewCount'],
-          raw: true
-        })
-      : []
-    const viewByShare = new Map<string, number>((shareRows as any[]).map((r: any) => [String(r.id), Number(r.viewCount) || 0]))
-    const hotByItem = new Map<string, number>()
-    for (const e of edges) {
-      const view = viewByShare.get(String(e.shareId))
-      if (view === undefined) continue
-      hotByItem.set(String(e.itemId), (hotByItem.get(String(e.itemId)) ?? 0) + view)
-    }
-    return hotByItem
-  }
-
   /**
    * 影片卡代表条目（卡面质量优先）：有海报/评分的季条目优先，其次任意一条。
    * 0924 首页聚合粒度=影片（同部影片多季条目合一卡），条目实体本身仍按季粒度保留。
@@ -871,29 +862,12 @@ export default class ShareService {
    * 卡面取代表条目（pickWorkMeta），versionCount/viewCount/totalSize 取全部季成员资源并集之和，
    * 季条目证据细节保留在条目详情（卡片 groupKey=影片键，点进即影片详情页）。
    */
-  private async buildWorkCards(works: Array<{ workKey: string; items: any[]; rep: any }>): Promise<Array<Record<string, any>>> {
+  private async buildWorkCards(works: Array<{ workKey: string; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
     if (!works.length) return []
-    const allItemIds = works.flatMap((w) => w.items.map((it) => String(it.id)))
-    const edges = (await shareItemService.listEdgesByItemIds(allItemIds)).filter((e: any) => Number(e.status) === 0)
-    const shareIds = [...new Set(edges.map((e: any) => String(e.shareId)))]
-    const shareRows = shareIds.length ? await this.shareRepo.findWorkShareRows({ ids: shareIds }) : []
-    const shareById = new Map<string, Record<string, any>>(shareRows.map((r) => [String(r.id), r]))
-    const membersByWork = new Map<string, Map<string, Record<string, any>>>()
-    const workKeyByItemId = new Map<string, string>()
-    for (const w of works) for (const it of w.items) workKeyByItemId.set(String(it.id), w.workKey)
-    for (const e of edges) {
-      const workKey = workKeyByItemId.get(String(e.itemId))
-      const share = shareById.get(String(e.shareId))
-      if (!workKey || !share) continue
-      const m = membersByWork.get(workKey) ?? new Map<string, Record<string, any>>()
-      m.set(String(share.id), share)
-      membersByWork.set(workKey, m)
-    }
     const cards: Array<Record<string, any>> = []
     for (const w of works) {
-      const memberMap = membersByWork.get(w.workKey)
-      if (!memberMap?.size) continue
-      const members = [...memberMap.values()]
+      const members = w.members
+      if (!members.length) continue
       const rep = [...members].sort((a, b) => this.itemRepComparator(a, b))[0]
       const latestCreatedAt = w.items.reduce(
         (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc).getTime() ? it.createdAt : acc),
@@ -1049,8 +1023,8 @@ export default class ShareService {
     return { records, total, current, size, pages: Math.ceil(total / size) }
   }
 
-  /** 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；冷启动同步构建） */
-  private async getWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>> {
+  /** 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；冷启动共享同一构建 Promise） */
+  private async getWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>> {
     const cached = this.worksCache
     if (cached) {
       if (Date.now() - cached.at >= WORKS_CACHE_TTL_MS && !cached.refreshing) {
@@ -1066,19 +1040,31 @@ export default class ShareService {
       }
       return cached.works
     }
-    const t0 = Date.now()
-    const works = await this.buildWorksAggregate()
-    this.worksCache = { works, at: Date.now(), refreshing: null }
-    logInfo(`[ShareService] listItems 影片聚合冷构建完成 ${Date.now() - t0}ms（${works.length} 部影片）`)
-    return works
+    // 冷启动：并发请求共享同一次构建（worksBuilding 去重）
+    if (!this.worksBuilding) {
+      const t0 = Date.now()
+      this.worksBuilding = this.buildWorksAggregate()
+        .then((works) => {
+          this.worksCache = { works, at: Date.now(), refreshing: null }
+          logInfo(`[ShareService] listItems 影片聚合冷构建完成 ${Date.now() - t0}ms（${works.length} 部影片）`)
+          this.worksBuilding = null
+          return works
+        })
+        .catch((e) => {
+          this.worksBuilding = null
+          throw e
+        })
+    }
+    return this.worksBuilding
   }
 
   /**
    * 重聚合（SWR 缓存的构建路径，低频执行）：条目全扫（瘦列）→ workKey 去季分组 →
-   * 代表条目挑选（质量优先）→ 热度汇总（边批查 + 资源 viewCount 批查，各一趟）。
-   * 投影含 originalTitle（kw 内存搜索需要）与 genres（genre 筛选需要）
+   * 代表条目挑选（质量优先）→ 热度汇总（边批查 + 资源 viewCount 批查）→
+   * 成员资源行并轨（边批查 + findWorkShareRows 批查，含 fileCount/totalSize 的 fileTree
+   * JSON_EXTRACT——每 TTL 只付一次，热路径零 DB）
    */
-  private async buildWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>> {
+  private async buildWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>> {
     const items = (await ShareItem.findAll({
       where: { status: 0 },
       attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres'],
@@ -1095,8 +1081,40 @@ export default class ShareService {
       workMap.set(wk, arr)
     }
 
-    const hotByItem = await this.getHotByItem(items.map((it) => String(it.id)))
-    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }> = []
+    const allItemIds = items.map((it) => String(it.id))
+    // 边只批查一次：既做成员归属，也做热度聚合（viewCount 直接取自成员资源行，省一趟资源批查）
+    const allEdges = ((await shareItemService.listEdgesByItemIds(allItemIds)) as any[]).filter(
+      (e) => Number(e.status) === 0
+    )
+    const shareIds = [...new Set(allEdges.map((e) => String(e.shareId)))]
+    // 聚合构建专用瘦列变体：8k 行剔除 fileTree/tmdbMeta 大 JSON 传输（全量版实测冷构建 247s）
+    const memberShareRows = shareIds.length
+      ? ((await this.shareRepo.findWorkShareRowsThin(shareIds)) as Array<Record<string, any>>)
+      : []
+    const shareById = new Map(memberShareRows.map((r) => [String(r.id), r]))
+
+    // 热度：条目 = 其全部公开边资源 viewCount 之和（与原 getHotByItem 口径一致）
+    const hotByItem = new Map<string, number>()
+    for (const e of allEdges) {
+      const view = Number(shareById.get(String(e.shareId))?.viewCount)
+      if (!Number.isFinite(view)) continue
+      hotByItem.set(String(e.itemId), (hotByItem.get(String(e.itemId)) ?? 0) + view)
+    }
+
+    // 成员归属：边 → 条目 → workKey；按 shareId 去重
+    const workKeyByItem = new Map<string, string>()
+    for (const [wk, members] of workMap) for (const it of members) workKeyByItem.set(String(it.id), wk)
+    const membersByWork = new Map<string, Array<Record<string, any>>>()
+    for (const e of allEdges) {
+      const wk = workKeyByItem.get(String(e.itemId))
+      const share = shareById.get(String(e.shareId))
+      if (!wk || !share) continue
+      const arr = membersByWork.get(wk) ?? []
+      if (!arr.some((m) => String(m.id) === String(share.id))) arr.push(share)
+      membersByWork.set(wk, arr)
+    }
+
+    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }> = []
     for (const [workKey, memberItems] of workMap) {
       const rep = this.pickWorkMeta(memberItems)
       if (!rep) continue
@@ -1105,9 +1123,10 @@ export default class ShareService {
         (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc ?? 0).getTime() ? it.createdAt : acc),
         memberItems[0]?.createdAt ?? null
       )
-      works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt })
+      works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt, members: membersByWork.get(workKey) ?? [] })
     }
-    return works
+    // 无成员不成卡（资源全部下架/软删的影片），构建期剔除使 total 精确
+    return works.filter((w) => w.members.length > 0)
   }
 
   /**
