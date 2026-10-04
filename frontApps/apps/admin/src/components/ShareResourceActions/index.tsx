@@ -11,10 +11,11 @@
  *   - record:    ShareItem（至少含 id/status/extractCode/tmdbMeta）
  *   - onChanged: 任一操作成功后的刷新回调
  */
-import { computed, defineComponent, ref, type PropType, type VNode } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, ref, type PropType, type VNode } from 'vue'
 import { Button, message, Modal } from '@pkg/ui'
 import { useModal, usePermissionStore } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
+import { realtimeClient } from '@/services/realtimeClient'
 import {
   adminBatchShareStatus,
   getShareTagTypes,
@@ -28,6 +29,7 @@ import {
   adminHardDeleteShare,
   adminTmdbEnrichByIds,
   adminMetaEnrichOne,
+  adminAiReviewShare,
   adminTmdbUnbind,
   type ShareItem
 } from '@/api/share'
@@ -264,7 +266,73 @@ export default defineComponent({
       })
     }
 
-    // ---- 手动匹配 TMDB（复用后台匹配弹窗） ----
+    // ---- AI 识别（2026-10-05）：定向触发 LLM 审查（GLM/StepFun 等通道，后端 env 决定）----
+    // 异步任务：WS share:ai-review:<runId>:finished 汇总（识别内容类型/works 收录/证据落 aiReviewResult）
+    const aiReviewing = ref(false)
+    let aiReviewUnsubFinished: (() => void) | null = null
+    let aiReviewUnsubProgress: (() => void) | null = null
+    let aiReviewTimer: ReturnType<typeof setTimeout> | undefined
+
+    const teardownAiReviewWs = () => {
+      aiReviewUnsubFinished?.()
+      aiReviewUnsubProgress?.()
+      aiReviewUnsubFinished = null
+      aiReviewUnsubProgress = null
+      clearTimeout(aiReviewTimer)
+    }
+
+    const openAiReview = () => {
+      if (aiReviewing.value) return
+      aiReviewing.value = true
+      const key = `share-resource-actions:ai-review:${props.record.id}`
+      message.loading({ content: 'AI 识别中（LLM 后台分析内容并收录作品信息）…', key, duration: 0 })
+      // 安全超时：单资源 LLM 审查正常 1-3 分钟，5 分钟兜底解除占用
+      aiReviewTimer = setTimeout(() => {
+        message.error({ content: 'AI 识别超时未完成，请稍后查看审查状态或重试', key })
+        teardownAiReviewWs()
+        aiReviewing.value = false
+      }, 5 * 60 * 1000)
+
+      adminAiReviewShare(props.record.id)
+        .then((res) => {
+          if (!res?.isSuccess()) {
+            message.error({ content: res?.msg || 'AI 识别触发失败', key })
+            teardownAiReviewWs()
+            aiReviewing.value = false
+            return
+          }
+          const runId = res.getData()?.runId
+          if (!runId) {
+            message.info({ content: '没有需要识别的内容', key })
+            teardownAiReviewWs()
+            aiReviewing.value = false
+            return
+          }
+          const unsub = realtimeClient.subscribe(`share:ai-review:${runId}:finished`, (event: any) => {
+            const s = event?.data ?? event
+            const parts: string[] = []
+            for (const [k, v] of Object.entries(s?.stats ?? {})) parts.push(`${k} ${v}`)
+            message.success({
+              content: `AI 识别完成（共 ${s?.total ?? 1} 条${parts.length ? '：' + parts.join('，') : ''}）`,
+              key,
+              duration: 4
+            })
+            teardownAiReviewWs()
+            emitChanged()
+          })
+          aiReviewUnsubFinished = unsub
+        })
+        .catch((e) => {
+          message.error({ content: `AI 识别触发失败：${e?.message || e}`, key })
+          teardownAiReviewWs()
+          aiReviewing.value = false
+        })
+    }
+
+    onBeforeUnmount(() => {
+      teardownAiReviewWs()
+    })
+
     const openManualMatch = () => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
@@ -378,6 +446,13 @@ export default defineComponent({
             </Button>
             <Button size="small" onClick={openManualMatch}>
               {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
+            </Button>
+            <Button
+              size="small"
+              disabled={aiReviewing.value}
+              onClick={openAiReview}
+            >
+              {aiReviewing.value ? 'AI 识别中' : 'AI 识别'}
             </Button>
             {props.record.manualMatch && (
               <Button

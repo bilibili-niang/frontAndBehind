@@ -247,6 +247,16 @@ export const adminRemoveShare = (id: string): ResponseBody<any> =>
     successMsg: "已强制删除",
   });
 
+/**
+ * 单资源 AI 识别：定向触发 LLM 审查（异步）——返回 runId 供 WS 进度订阅
+ * （share:ai-review:<runId>:progress / :finished）。LLM 通道由后端 env
+ * AI_REVIEW_PROVIDER/AI_REVIEW_GLM_KEY 等决定（GLM Token Plan 走 glm 适配器）
+ */
+export const adminAiReviewShare = (
+  id: string,
+): ResponseBody<{ runId: string; total: number }> =>
+  reqResolve(request.post(`/api/admin/share/ai-review/${id}`));
+
 export const adminRestoreShare = (id: string): ResponseBody<any> =>
   reqResolve(request.post(`/api/admin/share/restore/${id}`)).reqToast({
     successMsg: "已恢复",

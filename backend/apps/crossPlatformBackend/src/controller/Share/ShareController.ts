@@ -22,6 +22,7 @@ import type { KoaContextWithUser } from '@/types'
 import { normalizePositiveInt } from '@behind/common'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
+import { aiReviewService } from '@/service/Share/AiReviewService'
 
 class ShareController {
   /** 列表（公开） */
@@ -566,6 +567,35 @@ class ShareController {
   }
 
   // ========== 后台管理：TMDB 富化 ==========
+
+  /** 后台按 IDs 批量富化（管理端多选操作；异步任务，进度走 WS share:tmdb-enrich:{jobId}:*） */
+
+  /**
+   * 单资源 AI 识别（2026-10-05）：定向触发 LLM 审查（engine=llm），异步执行——
+   * 立即返回 runId，进度/汇总经 WS share:ai-review:<runId>:progress|finished 推送。
+   * 运行互斥：已有 AI 审查任务进行中抛错（success=false + msg，前端提示稍后再试）。
+   * ids 定向语义与 AiReviewService.runBatch 一致：可救回 failed / content_blocked 等历史行
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/ai-review/:id',
+    summary: '单资源 AI 识别：定向触发 LLM 审查（异步，runId 供 WS 进度订阅）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminAiReview(ctx: Context) {
+    try {
+      const shareId = String(ctx.params.id || '')
+      if (!/^[0-9a-f]{32}$/i.test(shareId)) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '资源 ID 格式非法', data: null })
+        return
+      }
+      const run = await aiReviewService.startForIds([shareId])
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'AI 识别已开始', data: run })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.CONFLICT || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || 'AI 识别触发失败', data: null })
+    }
+  }
 
   /** 后台按 IDs 批量富化（管理端多选操作；异步任务，进度走 WS share:tmdb-enrich:{jobId}:*） */
   @routeConfig({

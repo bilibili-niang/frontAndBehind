@@ -32,6 +32,11 @@ const PROXY_PORT = Number(process.env.AI_REVIEW_PROXY_PORT || 8050)
 /** 内网网关虚拟 key（出内网即不可用；可用 env 覆盖） */
 const LITELLM_KEY = process.env.AI_REVIEW_API_KEY || 'sk-ehwNSiDKeGLQtHoGfz9McA'
 
+// ---- 智谱 GLM 通道配置（2026-10-05：用户 Token Plan，OpenAI 兼容 /chat/completions）----
+const GLM_API_HOST = process.env.AI_REVIEW_GLM_HOST || 'open.bigmodel.cn'
+const GLM_CHAT_PATH = process.env.AI_REVIEW_GLM_PATH || '/api/paas/v4/chat/completions'
+const GLM_KEY = process.env.AI_REVIEW_GLM_KEY || ''
+
 /** 不可重试错误（401/403 鉴权/额度/权限类），触发后整轮熔断 */
 export class LlmFatalError extends Error {}
 
@@ -202,6 +207,73 @@ function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
   })
 }
 
+/** 智谱 GLM：OpenAI 兼容 /chat/completions，HTTPS 直连（外网环境；key 走 env AI_REVIEW_GLM_KEY） */
+function glmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string): Promise<ChatResult> {
+  if (!GLM_KEY.trim()) {
+    return Promise.reject(new LlmFatalError('未配置 AI_REVIEW_GLM_KEY，无法调用智谱 GLM（.env 增加后下一轮生效）'))
+  }
+  const body = JSON.stringify({
+    model,
+    max_tokens: maxTokens,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+    stream: false
+  })
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: GLM_API_HOST,
+        port: 443,
+        method: 'POST',
+        path: GLM_CHAT_PATH,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GLM_KEY}`,
+          'Content-Length': Buffer.byteLength(body)
+        },
+        timeout: TIMEOUT_MS
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (c: Buffer) => chunks.push(c))
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf-8')
+          const status = res.statusCode || 0
+          if (status === 401 || status === 403) {
+            return reject(new LlmFatalError(`GLM 拒绝(${status})，key/额度/模型权限问题：${text.slice(0, 300)}`))
+          }
+          if (status === 429) {
+            return reject(new Error(`GLM 限流(429)：${text.slice(0, 200)}`))
+          }
+          if (status >= 500) {
+            if (CONTENT_REJECTED_PATTERN.test(text)) {
+              return reject(new LlmContentRejectedError(`GLM 内容拒审(${status})：${text.slice(0, 160)}`))
+            }
+            return reject(new Error(`GLM 5xx：HTTP ${status} ${text.slice(0, 200)}`))
+          }
+          if (status !== 200) {
+            return reject(new Error(`HTTP ${status}：${text.slice(0, 200)}`))
+          }
+          try {
+            const json = JSON.parse(text)
+            const out = json?.choices?.[0]?.message?.content ?? ''
+            if (!out) return reject(new Error(`响应无文本内容：${text.slice(0, 300)}`))
+            resolve({ text: out, usage: json?.usage ?? null })
+          } catch {
+            reject(new Error(`响应非 JSON：${text.slice(0, 300)}`))
+          }
+        })
+      }
+    )
+    req.on('timeout', () => req.destroy(new Error('请求超时(60s)')))
+    req.on('error', reject)
+    req.write(body)
+    req.end()
+  })
+}
+
 // ---- 适配器注册表（新增通道 = 实现一个 chatOnce + 在此注册，不改任何分发逻辑）----
 const ADAPTERS: Record<string, LlmAdapter> = {
   stepfun: {
@@ -209,6 +281,12 @@ const ADAPTERS: Record<string, LlmAdapter> = {
     label: 'StepFun（外网订阅）',
     defaultModel: 'step-3.7-flash',
     chatOnce: stepfunOnce
+  },
+  glm: {
+    id: 'glm',
+    label: '智谱 GLM（Token Plan，key 走 AI_REVIEW_GLM_KEY）',
+    defaultModel: 'glm-4.6',
+    chatOnce: glmOnce
   },
   litellm: {
     id: 'litellm',
