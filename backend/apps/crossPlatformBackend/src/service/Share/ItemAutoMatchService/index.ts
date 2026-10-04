@@ -99,6 +99,9 @@ const SOURCE_ORDER: Record<string, string[]> = {
 }
 
 export class ItemAutoMatchService {
+  /** 搜索源整体不可达（本轮中断信号：WAN 抖动/代理故障是分钟级窗口，ride through 后下轮再来） */
+  private static readonly SOURCES_DOWN = 'SOURCES_DOWN'
+
   /** 查询词序列：清洗主词 → 首 CJK 段 → 英文段 → 首英文词（去重、过门槛） */
   private buildQueries(item: { title: string }): string[] {
     const c = cleanTitle(item.title)
@@ -114,7 +117,7 @@ export class ItemAutoMatchService {
     return out
   }
 
-  /** 单条：按查询词序列搜索，命中即返回收录负载 */
+  /** 单条：按查询词序列搜索，命中即返回收录负载；源整体不可达抛 SOURCES_DOWN（上层中断整轮） */
   private async matchOne(item: { id: string; title: string; kind: string; seasonNumber: number }) {
     const c = cleanTitle(item.title)
     const queries = this.buildQueries(item.title)
@@ -125,6 +128,8 @@ export class ItemAutoMatchService {
       } catch {
         continue // 单查询失败（超时等）试下一个词
       }
+      const anyOk = Object.values(results).some((o: any) => o?.ok)
+      if (!anyOk) throw new Error(ItemAutoMatchService.SOURCES_DOWN)
       for (const src of SOURCE_ORDER[item.kind] ?? []) {
         for (const cand of results[src] ?? []) {
           if (item.kind === 'movie' && cand.mediaType !== 'movie') continue
@@ -148,10 +153,18 @@ export class ItemAutoMatchService {
    * findOrCreate/唯一键天然防重，不同 t: 条目不会互相踩
    */
   async runBatch(batchSize: number, concurrency = 4): Promise<AutoMatchSummary> {
-    const canary = await this.searchAll('复仇者联盟')
-    const canaryOk = Object.values(canary).some((o: any) => o?.ok)
+    // 金丝雀 + 60s 重试 ×5：ride through 分钟级 WAN 抖动窗口（实测抖动周期约 1 分钟）
+    let canaryOk = false
+    for (let attempt = 1; attempt <= 5 && !canaryOk; attempt++) {
+      const canary = await this.searchAll('复仇者联盟')
+      canaryOk = Object.values(canary).some((o: any) => o?.ok)
+      if (!canaryOk && attempt < 5) {
+        detailOnlyLogger.warn(`[ItemAutoMatch] 金丝雀第 ${attempt}/5 次失败（搜索源不可达），60s 后重试`)
+        await new Promise((s) => setTimeout(s, 60000))
+      }
+    }
     if (!canaryOk) {
-      throw new Error('搜索源全部不可达，本轮自动匹配跳过（条目保持 pending 待下轮重试）')
+      throw new Error('搜索源全部不可达（金丝雀 5 次重试后仍失败），本轮自动匹配跳过（条目保持 pending）')
     }
 
     const items = (await ShareItem.findAll({
@@ -168,10 +181,12 @@ export class ItemAutoMatchService {
     const summary: AutoMatchSummary = { scanned: 0, adopted: 0, missed: 0 }
     if (!items.length) return summary
 
+    // 运行中源全挂 → 置中断标记，所有 worker 收尾（已处理的保留，未处理的留 pending）
+    let abort = false
     let cursor = 0
     const lanes = Math.min(Math.max(1, concurrency), items.length)
     const worker = async () => {
-      while (cursor < items.length) {
+      while (cursor < items.length && !abort) {
         const it = items[cursor++]
         try {
           const r = await this.matchOne(it)
@@ -199,6 +214,11 @@ export class ItemAutoMatchService {
             missed++
           }
         } catch (e) {
+          if ((e as Error).message === ItemAutoMatchService.SOURCES_DOWN) {
+            abort = true
+            detailOnlyLogger.warn('[ItemAutoMatch] 运行中搜索源不可达，中断本轮（未处理条目保持 pending）')
+            return
+          }
           // 单条失败（网络抖动等）不影响整批，留在 pending 下轮重试
           summary.scanned++
           detailOnlyLogger.warn(`[ItemAutoMatch] 单条失败 "${String(it.title).slice(0, 24)}": ${(e as Error).message}`)
@@ -206,6 +226,9 @@ export class ItemAutoMatchService {
       }
     }
     await Promise.all(Array.from({ length: lanes }, () => worker()))
+    if (abort) {
+      throw new Error(`搜索源运行中不可达，本轮中断：已处理 ${summary.scanned} 条（收录 ${summary.adopted}），其余保持 pending 待下轮`)
+    }
     return summary
   }
 }
