@@ -273,8 +273,14 @@ export default class ShareService {
   }
 
   /** 平台筛选选项（公开口径）：库内实际有资源的平台 + 数量，供作品广场筛选下拉动态生成 */
+  /**
+   * C 端平台条（2026-10-04 列表接口极致优化第二轮）：countPlatformGroups 带 HAS_TREE
+   * JSON 判定（fileTree 全列解析，20k 行全扫）实测 225-235ms/次——平台条容忍分钟级延迟，
+   * 并入 landing SWR 缓存同一次重算（landingSummary 本就调它），TTL 内毫秒级
+   */
   async listPlatforms() {
-    return this.shareRepo.countPlatformGroups()
+    const summary = await this.landingSummary()
+    return summary.platforms
   }
 
   /** 管理端平台选项（0925）：全量口径，见 countPlatformGroupsAdmin */
