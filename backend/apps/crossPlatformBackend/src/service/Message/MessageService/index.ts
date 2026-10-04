@@ -23,6 +23,8 @@ const JOB_TYPE_LOG_TAG: Record<string, string> = {
   'link-check': 'ShareLinkCheck',
   'tmdb-enrich': 'ItemEnrich',
   'excel-import': 'ShareExcelImport',
+  // 2026-10-05 AI 识别按钮：审查引擎日志带 [AiReview] 前缀（logInfo 单条结果/完成汇总）
+  'ai-review': 'AiReview',
 }
 
 // 分页规范化（AGENTS §17.4 惯例：query 全是字符串，设 max 上限防恶意大分页拖库）
