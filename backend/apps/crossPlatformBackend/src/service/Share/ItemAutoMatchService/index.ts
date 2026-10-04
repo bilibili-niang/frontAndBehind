@@ -10,7 +10,7 @@
  * 残渣泛词黑名单；查询词门槛 ≥2 CJK 或 ≥4 拉丁；源优先级 tmdb > youku > bangumi（book/googlebooks、game/rawg 按类直取）。
  */
 import { Op } from 'sequelize'
-import { ShareItem } from '@/schema/share/ShareItem'
+import ShareItem from '@/schema/share/ShareItem'
 import { metaMatchService } from '@/service/Share/MetaMatchService'
 import { shareItemService } from '@/service/Share/ItemService'
 import { cleanTitle } from './cleanTitle'
@@ -140,9 +140,17 @@ export class ItemAutoMatchService {
 
   /**
    * 批量执行：pending（从未搜索）+ 可匹配类型 → 搜索 → 命中收录 / 未命中标 notFound。
-   * 标 notFound 的语义 = 「搜过一次没中」，cron 不会反复重搜；人工可在条目管理重置
+   * 标 notFound 的语义 = 「搜过一次没中」，cron 不会反复重搜；人工可在条目管理重置。
+   * 前置金丝雀：搜索源全部不可达（WAN 抖动/代理故障）时本轮直接失败——条目保持 pending，
+   * 决不能在搜索没真正发生的情况下把条目标成 notFound（2026-10-04 实测踩中：200 条误标已恢复）
    */
   async runBatch(batchSize: number): Promise<AutoMatchSummary> {
+    const canary = await this.searchAll('复仇者联盟')
+    const canaryOk = Object.values(canary).some((o: any) => o?.ok)
+    if (!canaryOk) {
+      throw new Error('搜索源全部不可达，本轮自动匹配跳过（条目保持 pending 待下轮重试）')
+    }
+
     const items = (await ShareItem.findAll({
       where: {
         matchStatus: 'pending',
