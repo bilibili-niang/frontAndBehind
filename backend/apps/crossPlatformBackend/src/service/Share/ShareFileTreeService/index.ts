@@ -17,6 +17,7 @@ import { logCron } from '@/service/Cron/CronLogger'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
+import { synthesizeEd2kFileTree } from './ed2kTree'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { createShareFileTreeRefreshEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
@@ -186,6 +187,35 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     const processOne = async (row: { id: string; title: string; platform: string; url: string; extractCode: string | null }) => {
       let item: FileTreeRefreshItemResult
       try {
+        // ed2k 电驴链接：文件名/大小内嵌于链接本身，直接合成树（零网络）——
+        // ed2k 走 eDonkey/Kad 网络（非 BT DHT），元数据需在线共享节点，2026 年基本不可得
+        if (/^ed2k:\/\//i.test(row.url)) {
+          const synthesized = synthesizeEd2kFileTree(row.url, row.title)
+          if (synthesized) {
+            await this.shareRepo.update(row.id, { fileTree: synthesized } as any)
+            job.updated++
+            item = {
+              id: row.id,
+              title: row.title,
+              platform: row.platform,
+              updated: true,
+              truncated: false,
+              fileCount: synthesized.fileCount,
+              reason: 'ed2k 链接内嵌元数据直接合成'
+            }
+            job.items.push(item)
+            job.done++
+            logInfo(`[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} updated=true（ed2k 合成）fileCount=${synthesized.fileCount}`)
+            await this.publishProgress(job, {
+              jobId: job.jobId,
+              current: job.done,
+              total: job.total,
+              item
+            })
+            return
+          }
+          // 畸形 ed2k 链接 → 落到下方常规探测（会失败写哨兵，无妨）
+        }
         // 与链接检测同一探测入口：fetchTree=true 递归抓树；不携带健康字段语义
         const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
         const fileTree = buildFileTreeColumn(result)
