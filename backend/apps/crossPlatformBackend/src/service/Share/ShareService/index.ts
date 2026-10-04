@@ -23,6 +23,8 @@ import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** 落地页聚合缓存 TTL：统计数字允许分钟级延迟（landingSummary stale-while-revalidate） */
 const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
+/** 首页影片聚合缓存 TTL（listItems SWR，2026-10-04；与 landing 同为分钟级延迟先例） */
+const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
 
 /** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number）。
  * null/undefined/空串返回 null 而非 0——Number(null)=0 曾让无评分条目显示「0.0 分」（0925 实测） */
@@ -81,6 +83,16 @@ export default class ShareService {
   /** landingSummary 进程内缓存（stale-while-revalidate，见方法注释） */
   private landingCache: {
     data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
+    at: number
+    refreshing: Promise<void> | null
+  } | null = null
+  /** 首页影片聚合缓存（2026-10-04 列表接口极致优化）：works[] 全量组装（条目全扫+去季分组+
+   *  代表挑选+热度汇总）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 + 8k-id IN
+   *  资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
+   *  landing 同款 SWR：TTL 内毫秒级返回，过期后台重算先返旧值；数据变更最迟 5 分钟可见
+   *  （首页聚合允许分钟级延迟，与 landingSummary 同一先例） */
+  private worksCache: {
+    works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>
     at: number
     refreshing: Promise<void> | null
   } | null = null
@@ -967,12 +979,12 @@ export default class ShareService {
   }
 
   /**
-   * R3-item 首页列表（公开）。0924 用户需求：首页聚合粒度=影片（同部影片多季条目合一卡，
-   * 点进看全部包含资源），不再按季出卡。实现：条目表按 where 全量查（kw 条目级 LIKE 预筛）→
-   * workKeyOfGroupKey 去季分组成影片 → 影片级过滤（genre 任一成员命中 / 年份按卡面 rep）→
-   * 排序（hot=成员条目热度求和 / rating=卡面评分 / createdAt=成员最新收录）→ 切片 → buildWorkCards。
-   * total=影片数（精确）。条目量级=数千内全量内存分组毫秒级（workKey 无法下推 SQL，接受内存路径）。
-   * kw 只搜条目 title/originalTitle；platform/tagIds 仍走 share 维度降维。
+   * R3-item 首页列表（公开）。0924 用户需求：首页聚合粒度=影片（同部影片多季条目合一卡）。
+   * 2026-10-04 极致优化：重聚合（条目全扫+分组+热度）抽到 buildWorksAggregate 走 SWR 缓存
+   * （实测单次 5.4s，三趟跨网大往返；landing 同款 stale-while-revalidate），本方法只剩
+   * 内存筛选（kw/genre/年份/平台标签交集）+ 排序 + 切片 + 当页拼卡——热态毫秒级。
+   * total=筛选后影片数（精确）。kw 搜条目 title/originalTitle（内存 contains）；
+   * platform/tagIds 仍走 share 维度降维后按成员条目交集过滤。
    */
   async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
@@ -985,8 +997,8 @@ export default class ShareService {
     const hasYearFrom = Number.isFinite(yearFrom) && yearFrom > 1900
     const hasYearTo = Number.isFinite(yearTo) && yearTo > 1900
 
-    // share 维度过滤降维：公开口径 share ids（仅 id 投影）→ 正常边（status=0）→ 去重 itemIds；任一环为空即空页
-    let itemIdsConstraint: string[] | undefined
+    // share 维度过滤降维：公开口径 share ids → 正常边 → 去重 itemIds 集合（任一环为空即空页）
+    let itemIdsConstraint: Set<string> | undefined
     if (query.platform || taggedIds?.length) {
       const shareRows = (await (seq.models.Share as any).findAll({
         where: this.shareRepo.buildPublicScopeWhere({
@@ -1002,49 +1014,22 @@ export default class ShareService {
         attributes: ['itemId'],
         raw: true
       })) as any[]
-      const itemIds = [...new Set(edgeRows.map((r: any) => String(r.itemId)))]
-      if (!itemIds.length) return { records: [], total: 0, current, size, pages: 0 }
+      const itemIds = new Set(edgeRows.map((r: any) => String(r.itemId)))
+      if (!itemIds.size) return { records: [], total: 0, current, size, pages: 0 }
       itemIdsConstraint = itemIds
     }
 
-    // 条目级查询：状态 / kw（LIKE）/ 平台标签降维约束；年份与 genre 留到影片级（卡面/成员语义）
-    const where: Record<string | symbol, any> = { status: 0 }
-    if (itemIdsConstraint) where.id = { [Op.in]: itemIdsConstraint }
-    if (kw) {
-      where[Op.or] = [{ title: { [Op.like]: `%${kw}%` } }, { originalTitle: { [Op.like]: `%${kw}%` } }]
-    }
-    const items = (await ShareItem.findAll({
-      where,
-      attributes: [...ITEM_CARD_ATTRIBUTES, 'genres'],
-      raw: true
-    })) as any[]
+    const allWorks = await this.getWorksAggregate()
 
-    // 去季分组：workKey = groupKey 剥末段季号
-    const workMap = new Map<string, any[]>()
-    for (const it of items) {
-      const wk = workKeyOfGroupKey(String(it.groupKey || ''))
-      if (!wk) continue
-      const arr = workMap.get(wk) ?? []
-      arr.push(it)
-      workMap.set(wk, arr)
-    }
-
-    // 影片组装：rep=卡面条目（质量优先）；影片级过滤（genre 任一成员命中；年份按卡面 rep 年）
-    const hotByItem = order === 'hot' ? await this.getHotByItem(items.map((it) => String(it.id))) : new Map<string, number>()
-    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }> = []
-    for (const [workKey, memberItems] of workMap) {
-      const rep = this.pickWorkMeta(memberItems)
-      if (!rep) continue
-      if (genre && !memberItems.some((it) => toGenreArray(it.genres).includes(genre!))) continue
-      const repYear = Number(rep.year)
-      if ((hasYearFrom && (!Number.isFinite(repYear) || repYear < yearFrom)) || (hasYearTo && (!Number.isFinite(repYear) || repYear > yearTo))) continue
-      const hot = memberItems.reduce((sum, it) => sum + (hotByItem.get(String(it.id)) ?? 0), 0)
-      const latestCreatedAt = memberItems.reduce(
-        (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc ?? 0).getTime() ? it.createdAt : acc),
-        memberItems[0]?.createdAt ?? null
-      )
-      works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt })
-    }
+    // 内存筛选：平台/标签（成员条目交集）、genre（任一成员命中）、kw（条目 title/originalTitle contains）、年份（卡面 rep 年）
+    const works = allWorks.filter((w) => {
+      if (itemIdsConstraint && !w.items.some((it) => itemIdsConstraint!.has(String(it.id)))) return false
+      if (genre && !w.items.some((it) => toGenreArray(it.genres).includes(genre!))) return false
+      if (kw && !w.items.some((it) => String(it.title).toLowerCase().includes(kw) || String(it.originalTitle ?? '').toLowerCase().includes(kw))) return false
+      const repYear = Number(w.rep.year)
+      if ((hasYearFrom && (!Number.isFinite(repYear) || repYear < yearFrom)) || (hasYearTo && (!Number.isFinite(repYear) || repYear > yearTo))) return false
+      return true
+    })
 
     // 排序：rating=卡面评分（无分垫底）/ createdAt=成员最新收录 / hot=成员热度求和；并列按 workKey 稳定序
     works.sort((a, b) => {
@@ -1062,6 +1047,67 @@ export default class ShareService {
     const total = works.length
     const records = await this.buildWorkCards(works.slice((current - 1) * size, (current - 1) * size + size))
     return { records, total, current, size, pages: Math.ceil(total / size) }
+  }
+
+  /** 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；冷启动同步构建） */
+  private async getWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>> {
+    const cached = this.worksCache
+    if (cached) {
+      if (Date.now() - cached.at >= WORKS_CACHE_TTL_MS && !cached.refreshing) {
+        cached.refreshing = this.buildWorksAggregate()
+          .then((works) => {
+            this.worksCache = { works, at: Date.now(), refreshing: null }
+            logInfo('[ShareService] listItems 影片聚合缓存已刷新')
+          })
+          .catch((e) => {
+            this.worksCache!.refreshing = null
+            logWarn(`[ShareService] listItems 影片聚合后台重算失败（沿用旧值）: ${(e as Error).message}`)
+          })
+      }
+      return cached.works
+    }
+    const t0 = Date.now()
+    const works = await this.buildWorksAggregate()
+    this.worksCache = { works, at: Date.now(), refreshing: null }
+    logInfo(`[ShareService] listItems 影片聚合冷构建完成 ${Date.now() - t0}ms（${works.length} 部影片）`)
+    return works
+  }
+
+  /**
+   * 重聚合（SWR 缓存的构建路径，低频执行）：条目全扫（瘦列）→ workKey 去季分组 →
+   * 代表条目挑选（质量优先）→ 热度汇总（边批查 + 资源 viewCount 批查，各一趟）。
+   * 投影含 originalTitle（kw 内存搜索需要）与 genres（genre 筛选需要）
+   */
+  private async buildWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }>> {
+    const items = (await ShareItem.findAll({
+      where: { status: 0 },
+      attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres'],
+      raw: true
+    })) as any[]
+
+    // 去季分组：workKey = groupKey 剥末段季号
+    const workMap = new Map<string, any[]>()
+    for (const it of items) {
+      const wk = workKeyOfGroupKey(String(it.groupKey || ''))
+      if (!wk) continue
+      const arr = workMap.get(wk) ?? []
+      arr.push(it)
+      workMap.set(wk, arr)
+    }
+
+    const hotByItem = await this.getHotByItem(items.map((it) => String(it.id)))
+    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null }> = []
+    for (const [workKey, memberItems] of workMap) {
+      const rep = this.pickWorkMeta(memberItems)
+      if (!rep) continue
+      const hot = memberItems.reduce((sum, it) => sum + (hotByItem.get(String(it.id)) ?? 0), 0)
+      const latestCreatedAt = memberItems.reduce(
+        (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc ?? 0).getTime() ? it.createdAt : acc),
+        memberItems[0]?.createdAt ?? null
+      )
+      works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt })
+    }
+    return works
   }
 
   /**
