@@ -20,7 +20,7 @@
  * 断点续跑：候选集固定为 status=0 且 aiReviewStatus IS NULL，审过的行天然排除
  */
 import { randomUUID } from 'node:crypto'
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, error as logError, warn as logWarn } from '@/config/log4j'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import db from '@/config/db'
 import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
@@ -63,8 +63,13 @@ export interface RunBatchOptions {
   apply?: boolean
   /** 条间隔毫秒（对 LLM 网关限速），默认 300；code 引擎忽略（无 LLM 调用） */
   intervalMs?: number
-  /** 指定 share id 定向审查（含已审行强制重审）；缺省按「上架中 + 未审」候选集 */
+  /**
+   * 指定 share id 定向审查（含已审行强制重审）；缺省按「上架中 + 未审」候选集。
+   * runIdOverride（2026-10-05）：单资源 AI 识别按钮场景——startForIds 预生成 runId
+   * 立即返回给前端订阅 WS，整轮 fire-and-forget 在后台跑
+   */
   ids?: string[]
+  runIdOverride?: string
   /**
    * 并发路数（2026-09-15 用户需求），默认 1 = 串行。
    * llm 引擎瓶颈在 LLM 网关 RTT；code 引擎瓶颈在 works TMDB 富化。
@@ -255,6 +260,29 @@ class AiReviewService {
   }
 
   /**
+   * 单资源/定向 AI 识别（2026-10-05 操作按钮「AI 识别」用）：预生成 runId 立即返回，
+   * 整轮 LLM 审查 fire-and-forget 在后台跑（runBatch 自带 running 互斥与 WS 推送）。
+   * ids 定向语义与 runBatch 一致：可救回 failed / content_blocked 等历史行。
+   * 互斥：已有任务进行中抛错（前端提示稍后再试）
+   */
+  async startForIds(ids: string[], options?: { engine?: 'code' | 'llm' }): Promise<{ runId: string; total: number }> {
+    if (this.running) throw new Error('已有 AI 审查任务在运行中，请稍后再试')
+    const engine = options?.engine ?? 'llm'
+    if (engine === 'llm') {
+      // 探活前置（preCheck=pingGateway 封装）：LLM 通道未配置/不可达在触发瞬间暴露
+      const pre = await this.preCheck()
+      if (!pre.ok) throw new Error(`LLM 通道不可达：${pre.reason ?? '未知原因'}`)
+    }
+    const rows = (await (db.models.Share as any).findAll({ where: { id: ids }, attributes: ['id'], raw: true })) as any[]
+    if (!rows.length) return { runId: '', total: 0 }
+    const runId = randomUUID()
+    void this.runBatch({ ids, engine, limit: 0, runIdOverride: runId }).catch((e) => {
+      logWarn(`[AiReview] 定向审查异常: ${e?.message || e}`)
+    })
+    return { runId, total: rows.length }
+  }
+
+  /**
    * 执行一轮批量审查（await 到整轮结束，返回汇总；进度经 WS 实时推送）
    * 事件 key：share:ai-review:<runId>:progress / :finished
    */
@@ -263,7 +291,7 @@ class AiReviewService {
     const { engine = 'code' as ReviewEngine, limit = 50, apply = true, intervalMs = 300, ids, concurrency = 1 } = options
     this.running = true
 
-    const runId = randomUUID()
+    const runId = options.runIdOverride ?? randomUUID()
     const progressKey = `share:ai-review:${runId}:progress`
     const summary: ReviewSummary = { runId, total: 0, stats: {}, applied: {}, aborted: false }
 
