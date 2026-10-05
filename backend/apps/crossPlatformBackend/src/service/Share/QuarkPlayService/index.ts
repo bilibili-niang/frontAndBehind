@@ -20,9 +20,31 @@ import type { FileTreeNode, Share } from '@/schema/share/Share'
 
 const CONFIG_KEY = 'quark_play_cookie'
 
-interface QuarkPlayCookieConfig {
+export interface QuarkPlayCookieConfig {
   /** 夸克网页版登录 cookie 整串（__puus/__pus 等），从浏览器 F12 复制 */
   cookie: string
+}
+
+/** 读取播放 cookie 配置（未配置时 cookie 为空串） */
+export async function getQuarkPlayCookieConfig(): Promise<QuarkPlayCookieConfig & { updatedAt: Date | null }> {
+  const repo = new CronConfigRepository()
+  const config = await repo.getJson<QuarkPlayCookieConfig>(CONFIG_KEY, { cookie: '' })
+  const row = await repo.findByKey(CONFIG_KEY)
+  return { cookie: config.cookie || '', updatedAt: (row as any)?.updatedAt ?? null }
+}
+
+/** 保存播放 cookie 配置（设置页入口；全量替换） */
+export async function saveQuarkPlayCookie(cookie: string): Promise<void> {
+  const trimmed = cookie.trim()
+  if (!trimmed) throw new BusinessError('cookie 不能为空')
+  await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: trimmed } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
+}
+
+/** cookie 脱敏预览（前 6 后 4；敏感凭据不回传全量） */
+export function maskCookie(cookie: string): string {
+  if (!cookie) return ''
+  if (cookie.length <= 12) return '****'
+  return `${cookie.slice(0, 6)}...${cookie.slice(-4)}（${cookie.length} 字符）`
 }
 
 interface QuarkShareEntry {
@@ -129,8 +151,8 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
   if (!share) throw new BusinessError('资源不存在')
   if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-  const config = await new CronConfigRepository().getJson<QuarkPlayCookieConfig>(CONFIG_KEY, { cookie: '' })
-  if (!config.cookie) throw new BusinessError(`夸克播放未配置登录 cookie：请在系统配置写入 ${CONFIG_KEY}.cookie（浏览器 F12 复制夸克整串 cookie）`)
+  const config = await getQuarkPlayCookieConfig()
+  if (!config.cookie) throw new BusinessError('夸克播放未配置登录 cookie：请在「系统设置 → 夸克播放配置」粘贴夸克网页版 cookie')
 
   const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
   if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
