@@ -34,7 +34,10 @@ const LITELLM_KEY = process.env.AI_REVIEW_API_KEY || 'sk-ehwNSiDKeGLQtHoGfz9McA'
 
 // ---- 智谱 GLM 通道配置（2026-10-05：用户 Token Plan，OpenAI 兼容 /chat/completions）----
 const GLM_API_HOST = process.env.AI_REVIEW_GLM_HOST || 'open.bigmodel.cn'
-const GLM_CHAT_PATH = process.env.AI_REVIEW_GLM_PATH || '/api/paas/v4/chat/completions'
+/** 默认走智谱 GLM Coding Plan 专属端点（/api/coding 前缀，消耗订阅套餐额度）——
+ *  普通端点 /api/paas/v4 走钱包余额，订阅用户的 key 调它必 429「余额不足」（2026-10-06 实测踩坑）；
+ *  普通 API 计费用户 env 设 AI_REVIEW_GLM_PATH=/api/paas/v4/chat/completions 覆盖即可 */
+const GLM_CHAT_PATH = process.env.AI_REVIEW_GLM_PATH || '/api/coding/paas/v4/chat/completions'
 const GLM_KEY = process.env.AI_REVIEW_GLM_KEY || ''
 
 /** 不可重试错误（401/403 鉴权/额度/权限类），触发后整轮熔断 */
@@ -355,7 +358,8 @@ export function currentModel(adapter: LlmAdapter = currentAdapter()): string {
   return adapter.defaultModel
 }
 
-const TIMEOUT_MS = 60_000
+/** 思考模型非流式：大合集树推理+输出可达数分钟（2026-10-06 GLM coding 端点 46 部合集 60s 实测超时） */
+const TIMEOUT_MS = 240_000
 /** 审查调用预算：推理模型（推理与答案共享预算），大合集 works 逐条推理极长——
  *  2026-10-06 实测 46 部合集树 step-3.7-flash 思考吃满 8000 预算 content 恒空（finish_reason=length），
  *  同树 20000 预算跑通（思考 25048 字+答案 15625 字）；glm-4.6 输出上限 128k，32768 双保险 */
