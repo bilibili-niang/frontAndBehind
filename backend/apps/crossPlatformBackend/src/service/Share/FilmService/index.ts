@@ -5,9 +5,10 @@
  * 职责：
  *   1. attachShareFilms —— 运行时挂接：把一条 share 的 tmdbMeta（主绑定）+ works（内容清单）
  *      拆解为 share_film 行与 share_film_map 边（与影子迁移同语义；爬取入库/审查后调用）
- *   2. syncSeriesFromCollections —— 系列归组：对未归组的 movie 影片拉 TMDB 详情
- *      belongs_to_collection → 自动建/更 share_series（D6：合集 1:1 自动建）→ 挂 film.seriesId
- *   3. refreshFilmMeta —— 影片元数据单一事实来源刷新（只 UPDATE share_film）
+ *   2. refreshFilmMeta —— 影片元数据单一事实来源刷新（只 UPDATE share_film）
+ *
+ * 2026-10-05 系列退役：share_series 表 DROP、系列管理 CRUD 全部移除（条目模型已全面
+ * 接管，系列仅存于管理页自产自销无 C 端出口，详见 .temp/series-removal/readme.md）
  *
  * 写入边界（§7.3）：本服务由爬取管线/定时任务/管理员操作调用；
  * 审查引擎不调用（works 只写 aiReviewResult 原列）。
@@ -16,7 +17,6 @@ import { Op } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 import ShareFilm, { type FilmMediaType } from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
-import ShareSeries from '@/schema/share/ShareSeries'
 import Share from '@/schema/share/Share'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
@@ -127,189 +127,6 @@ export default class FilmService {
 
   // ==================== P2 读路径（系列页/归属查询；灰度期与 JSON 口径并存）====================
 
-  /**
-   * 系列列表（作品卡：影片数/版本数汇总）。
-   * 默认只回上架系列（公开口径）；管理端传 includeOfflined 放开——
-   * 否则已下架系列在管理端也不可见、无法从界面恢复（2026-09-17 修复）。
-   */
-  async listSeries(params: { current: number; size: number; keyword?: string; includeOfflined?: boolean }): Promise<{
-    records: Array<Record<string, unknown>>
-    total: number
-    current: number
-    size: number
-    pages: number
-  }> {
-    const where: Record<string, unknown> = {}
-    if (!params.includeOfflined) {
-      where.status = 0
-    }
-    if (params.keyword) {
-      where.name = { [Op.like]: `%${params.keyword}%` }
-    }
-    const { rows, count } = await ShareSeries.findAndCountAll({
-      where,
-      order: [['createdAt', 'DESC']],
-      limit: params.size,
-      offset: (params.current - 1) * params.size,
-      paranoid: true
-    })
-    // 汇总影片数/版本数：取本页系列的影片行，内存聚合（film 行轻量投影）
-    const ids = rows.map((r) => r.id)
-    const filmRows = ids.length
-      ? await ShareFilm.findAll({ where: { seriesId: ids }, attributes: ['seriesId', 'onlineVersionCount'], paranoid: true })
-      : []
-    const statMap = new Map<string, { filmCount: number; versionCount: number }>()
-    for (const f of filmRows) {
-      const s = statMap.get(f.seriesId as string) ?? { filmCount: 0, versionCount: 0 }
-      s.filmCount += 1
-      s.versionCount += f.onlineVersionCount ?? 0
-      statMap.set(f.seriesId as string, s)
-    }
-    return {
-      records: rows.map((r) => {
-        const s = statMap.get(r.id)
-        return {
-          id: r.id,
-          name: r.name,
-          poster: r.poster,
-          backdrop: r.backdrop,
-          collectionId: r.collectionId,
-          collectionName: r.collectionName,
-          source: r.source,
-          status: r.status,
-          filmCount: s?.filmCount ?? 0,
-          versionCount: s?.versionCount ?? 0
-        }
-      }),
-      total: count,
-      current: params.current,
-      size: params.size,
-      pages: Math.ceil(count / params.size)
-    }
-  }
-
-  /** 系列详情：影片清单（season 维度折叠展示：同 tmdbId 的季行归并为一个影片卡）；公开口径下架系列不可见 */
-  async getSeriesDetail(seriesId: string): Promise<Record<string, unknown> | null> {
-    const series = await ShareSeries.findByPk(seriesId)
-    if (!series || series.status !== 0) return null
-    const filmRows = await ShareFilm.findAll({
-      where: { seriesId },
-      attributes: ['id', 'tmdbId', 'mediaType', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage', 'onlineVersionCount'],
-      order: [['year', 'ASC'], ['seasonNumber', 'ASC']],
-      paranoid: true
-    })
-    const films = filmRows.map((f) => f.get({ plain: true }))
-    // 同 tmdbId 折叠（tv 季行合并：seasons 聚合，版本数取 max 季行口径近似）
-    const grouped = new Map<number, Record<string, any>>()
-    for (const f of films) {
-      const g = grouped.get(f.tmdbId)
-      if (g) {
-        g.seasons.push(f.seasonNumber)
-        g.onlineVersionCount = Math.max(g.onlineVersionCount, f.onlineVersionCount)
-      } else {
-        grouped.set(f.tmdbId, { ...f, seasons: [f.seasonNumber] })
-      }
-    }
-    return {
-      id: series.id,
-      name: series.name,
-      overview: series.overview,
-      poster: series.poster,
-      backdrop: series.backdrop,
-      collectionId: series.collectionId,
-      collectionName: series.collectionName,
-      source: series.source,
-      films: [...grouped.values()]
-    }
-  }
-
-  /** 影片归属系列（影片页「属于作品」入口；按 tmdbId 查任一 film 行的 seriesId） */
-  async getSeriesByFilm(tmdbId: number): Promise<{ seriesId: string; name: string } | null> {
-    const film = await ShareFilm.findOne({ where: { tmdbId, seriesId: { [Op.ne]: null } } })
-    if (!film?.seriesId) return null
-    const series = await ShareSeries.findByPk(film.seriesId)
-    return series ? { seriesId: series.id, name: series.name } : null
-  }
-
-  // ==================== P3 管理端归组（admin roleMust）====================
-
-  /**
-   * 新建系列（管理员手工建 / 自动归组任务也走此入口；幂等按 name 查重复用）。
-   * collectionId 可空：人工创建时仅给 name，标记 source='manual' 由管理员后续挂合集或挂影片。
-   */
-  async createSeries(input: {
-    name: string
-    overview?: string | null
-    poster?: string | null
-    backdrop?: string | null
-    collectionId?: number | null
-  }): Promise<{ created: boolean; series: { id: string; name: string } }> {
-    const name = String(input.name || '').trim()
-    if (!name) throw new BusinessError('系列名不能为空', 400)
-    const existing = await ShareSeries.findOne({ where: { name } })
-    if (existing) return { created: false, series: { id: existing.id, name: existing.name } }
-    const series = await ShareSeries.create({
-      name,
-      overview: input.overview ?? null,
-      poster: input.poster ?? null,
-      backdrop: input.backdrop ?? null,
-      collectionId: input.collectionId ?? null,
-      source: 'manual',
-      status: 0
-    } as any)
-    return { created: true, series: { id: series.id, name: series.name } }
-  }
-
-  /** 挂载/解除电影的 seriesId；null 解除；幂等 */
-  async assignFilmToSeries(filmId: string, seriesId: string | null): Promise<void> {
-    const film = await ShareFilm.findByPk(filmId, { paranoid: false })
-    if (!film) throw new BusinessError('影片不存在', 404)
-    if (seriesId) {
-      const series = await ShareSeries.findByPk(seriesId)
-      if (!series) throw new BusinessError('系列不存在', 404)
-    }
-    await film.update({ seriesId })
-  }
-
-  /**
-   * 后台设置系列运营状态（2026-09-17）：0=上架 / 1=已下架。
-   * 此前 status 无任何写路径——下架系列在公开/管理端列表同时消失且无法恢复；
-   * 管理端列表经 includeOfflined 放开后，由本方法承担下架/恢复的唯一入口。
-   */
-  async setSeriesStatus(id: string, status: number): Promise<void> {
-    if (status !== 0 && status !== 1) throw new BusinessError('status 仅允许 0（上架）/ 1（下架）', 400)
-    const series = await ShareSeries.findByPk(id, { paranoid: false })
-    if (!series) throw new BusinessError('系列不存在', 404)
-    await (series as any).update({ status })
-  }
-
-  /** 合并系列：将 src 一并入 dst，src 软删（PARANOID）
-   *  - 所有 src 下影片 seriesId 改为 dst
-   *  - dst.collectionId 缺失时继承 src 的（单值 1:1 语义，不做数组合并）
-   *  - dst.name 取目标（不重命名）
-   */
-  async mergeSeries(srcId: string, dstId: string): Promise<void> {
-    if (srcId === dstId) throw new BusinessError('不能合并到自身', 400)
-    const src = await ShareSeries.findByPk(srcId)
-    const dst = await ShareSeries.findByPk(dstId)
-    if (!src || !dst) throw new BusinessError('系列不存在', 404)
-    // 影片迁移
-    await ShareFilm.update({ seriesId: dstId }, { where: { seriesId: srcId } })
-    // 合集 id：dst 缺失才继承 src（单值语义）；合并后视为人工
-    await dst.update({
-      collectionId: dst.collectionId ?? src.collectionId,
-      collectionName: dst.collectionName ?? src.collectionName,
-      source: 'manual'
-    })
-    // 软删源
-    await src.destroy()
-  }
-
-  /**
-   * 运行时挂接：一条 share 的主绑定 + works → film 行 + map 边。
-   * 幂等：同 (shareId, filmId) 边已存在则跳过；主绑定边变化时收敛（旧的降级，新的升级）。
-   * 现有数据不清除（资源内容只增不减的爬取语义；审查纠正走管理员重绑流程）。
-   */
   async attachShareFilms(shareId: string, meta: TmdbMetaColumn | null, works: WorkItem[]): Promise<void> {
     try {
       const edges = new Map<string, { filmId: string; isPrimary: boolean; evidence: Record<string, unknown> | null }>()
@@ -428,65 +245,6 @@ export default class FilmService {
     } catch (e) {
       logWarn(`${this.logTag} detachSharePrimaryEdge 失败 shareId=${shareId}`, { error: (e as Error).message })
     }
-  }
-
-  /**
-   * 系列归组（D6 修订：TMDB collection 1:1 建系列）。
-   * 对未归组的 TMDB 影片（movie 主行 + tv 整剧行）逐个拉详情：belongs_to_collection 有值 →
-   * 按 collectionId 单值 find-or-create series（1:1，一个合集一个系列）→ 挂 film.seriesId，
-   * 并把 collectionId/collectionName 回填到该 (tmdbId, mediaType) 的所有行（季行继承整剧行）。
-   * 人工系列（source=manual）不被覆盖：film.seriesId 已有值即跳过。
-   * @param limit 单次处理上限（默认 50，TMDB 限流友好）
-   */
-  async syncSeriesFromCollections(limit = 50): Promise<{ scanned: number; grouped: number; seriesCreated: number; noCollection: number; failed: number }> {
-    const result = { scanned: 0, grouped: 0, seriesCreated: 0, noCollection: 0, failed: 0 }
-    const films = await ShareFilm.findAll({
-      where: { seriesId: null, tmdbId: { [Op.gt]: 0 }, seasonNumber: 0 },
-      limit,
-      order: [['onlineVersionCount', 'DESC']] // 高价值影片优先归组
-    })
-
-    for (const film of films) {
-      result.scanned += 1
-      try {
-        const isTv = film.mediaType === 'tv'
-        const detail = await tmdbMetaService.tmdbGet(`/3/${isTv ? 'tv' : 'movie'}/${film.tmdbId}`, { language: 'zh-CN' }) as {
-          belongs_to_collection?: { id: number; name: string; poster_path?: string | null; backdrop_path?: string | null; overview?: string } | null
-        }
-        const collection = detail.belongs_to_collection
-        if (!collection?.id) {
-          result.noCollection += 1
-          continue
-        }
-        // 1:1：同 collectionId 直接复用既有系列（唯一索引查询，量级小）
-        let series = await ShareSeries.findOne({ where: { collectionId: collection.id }, paranoid: true })
-        if (!series) {
-          series = await ShareSeries.create({
-            name: collection.name.replace(/\s*合集\s*$/, '') || collection.name,
-            overview: (detail as { overview?: string }).overview ?? null,
-            poster: collection.poster_path ?? null,
-            backdrop: collection.backdrop_path ?? null,
-            collectionId: collection.id,
-            collectionName: collection.name ?? null,
-            source: 'tmdb',
-            status: 0
-          } as any)
-          result.seriesCreated += 1
-        }
-        await film.update({ seriesId: series.id })
-        // 同 (tmdbId, mediaType) 扩展：所有行（含季行）继承 collectionId/collectionName
-        await ShareFilm.update(
-          { collectionId: collection.id, collectionName: collection.name ?? null },
-          { where: { tmdbId: film.tmdbId, mediaType: film.mediaType, collectionId: null } }
-        )
-        result.grouped += 1
-      } catch (e) {
-        result.failed += 1
-        logWarn(`${this.logTag} 系列归组失败 film=${film.id} tid=${film.tmdbId}`, { error: (e as Error).message })
-      }
-    }
-    logInfo(`${this.logTag} 系列归组完成`, result)
-    return result
   }
 
   /**

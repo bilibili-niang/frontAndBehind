@@ -6,7 +6,6 @@
  * ⚠️ seasonNumber 用 0 表示「无季概念」（movie/game）而非 NULL——
  * MySQL 唯一索引对 NULL 不去重，NULL 会让同 tmdbId 的 movie 可重复插入。
  * TMDB 元数据单一事实来源（从 works/tmdbMeta 迁移；刷新任务只动本表）。
- * 逻辑引用 seriesId → share_series.id（不建物理外键，跨表逻辑引用惯例）。
  */
 import { Table, Column, DataType, Model, PrimaryKey, Index } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
@@ -23,8 +22,6 @@ export type FilmContentTypeSource = 'tmdb' | 'anilist' | 'bangumi' | 'rawg' | 'g
 
 export interface ShareFilmAttributes {
   id: string
-  /** 归属作品；空 = 未归组（tid=0 内容、非 TMDB 来源常态留空） */
-  seriesId: string | null
   /** 非 TMDB 内容为 0；与 seasonNumber/mediaType 构成唯一键。⚠️ BIGINT：custom 来源伪 ID 为 13 位时间戳，负数为站内伪影片 */
   tmdbId: number
   mediaType: FilmMediaType
@@ -65,7 +62,6 @@ export interface ShareFilmAttributes {
   timestamps: true,
   indexes: [
     { fields: ['tmdbId', 'mediaType', 'seasonNumber'], name: 'uk_share_film_tmdb_season', unique: true },
-    { fields: ['seriesId'], name: 'idx_share_film_seriesId' },
     { fields: ['title'], name: 'idx_share_film_title' }
   ]
 })
@@ -79,8 +75,6 @@ export default class ShareFilm extends Model<ShareFilmAttributes> implements Sha
   })
   declare id: string
 
-  @Column({ type: DataType.CHAR(32), allowNull: true, comment: '归属作品 share_series.id；空=未归组' })
-  declare seriesId: string | null
 
   @Column({ type: DataType.BIGINT, allowNull: false, defaultValue: 0 })
   declare tmdbId: number

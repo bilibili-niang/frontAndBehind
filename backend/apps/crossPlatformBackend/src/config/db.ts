@@ -19,7 +19,6 @@ import ShareTagMap from '@/schema/share/ShareTagMap'
 import Share from '@/schema/share/Share'
 import ShareReport from '@/schema/share/ShareReport'
 import ShareHealthSnapshot from '@/schema/share/ShareHealthSnapshot'
-import ShareSeries from '@/schema/share/ShareSeries'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import ShareItem from '@/schema/share/ShareItem'
@@ -89,7 +88,6 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareTagMap,
     Share,
     ShareHealthSnapshot,
-    ShareSeries,
     ShareFilm,
     ShareFilmMap,
     ShareItem,

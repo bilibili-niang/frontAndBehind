@@ -85,19 +85,6 @@ router.addRoute('root', {
   }
 })
 
-// 注册 Share 系列（作品集合）路由（三级模型 P2，动态段同样需手动注册）
-router.addRoute('root', {
-  path: 'share/series/:seriesId',
-  name: 'ShareSeries',
-  component: () => import('@/views/share/series/index.tsx'),
-  meta: {
-    title: '系列详情',
-    requiresAuth: false,
-    hideInMenu: true,
-    purePage: true
-  }
-})
-
 // 注册 Share 公开路由（不鉴权；ENG-203）
 sharePublicRoutes.forEach((route) => {
   router.addRoute(route as any)
