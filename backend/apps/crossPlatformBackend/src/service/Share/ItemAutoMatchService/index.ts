@@ -108,11 +108,15 @@ export class ItemAutoMatchService {
     return [...new Set([c.main, firstCjkSeg(c.main), c.english, firstLatinWord(c.main)])].filter(queryValid)
   }
 
-  private async searchAll(q: string): Promise<Record<string, SearchCandidate[]>> {
+  private async searchAll(q: string): Promise<Record<string, { results: SearchCandidate[]; ok: boolean }>> {
     const result = await metaMatchService.searchAll(q)
-    const out: Record<string, SearchCandidate[]> = {}
+    const out: Record<string, { results: SearchCandidate[]; ok: boolean }> = {}
     for (const [src, outcome] of Object.entries(result.sources)) {
-      out[src] = (outcome?.results ?? []) as unknown as SearchCandidate[]
+      // 保留源级 outcome（含 ok/error 标志）——matchOne 的源可达判定与金丝雀都依赖它
+      out[src] = {
+        results: (outcome?.results ?? []) as unknown as SearchCandidate[],
+        ok: outcome?.ok ?? false
+      }
     }
     return out
   }
@@ -128,10 +132,10 @@ export class ItemAutoMatchService {
       } catch {
         continue // 单查询失败（超时等）试下一个词
       }
-      const anyOk = Object.values(results).some((o: any) => o?.ok)
+      const anyOk = Object.values(results).some((o: any) => o?.ok === true)
       if (!anyOk) throw new Error(ItemAutoMatchService.SOURCES_DOWN)
       for (const src of SOURCE_ORDER[item.kind] ?? []) {
-        for (const cand of results[src] ?? []) {
+        for (const cand of results[src]?.results ?? []) {
           if (item.kind === 'movie' && cand.mediaType !== 'movie') continue
           if (item.kind === 'tv' && cand.mediaType !== 'tv') continue
           if (acceptable(q, c.year, cand)) {
@@ -157,7 +161,7 @@ export class ItemAutoMatchService {
     let canaryOk = false
     for (let attempt = 1; attempt <= 5 && !canaryOk; attempt++) {
       const canary = await this.searchAll('复仇者联盟')
-      canaryOk = Object.values(canary).some((o: any) => o?.ok)
+      canaryOk = Object.values(canary).some((o: any) => o?.ok === true)
       if (!canaryOk && attempt < 5) {
         detailOnlyLogger.warn(`[ItemAutoMatch] 金丝雀第 ${attempt}/5 次失败（搜索源不可达），60s 后重试`)
         await new Promise((s) => setTimeout(s, 60000))
@@ -204,14 +208,14 @@ export class ItemAutoMatchService {
               voteAverage: m.voteAverage,
               genres: m.genres
             })
-            adopted++
+            summary.adopted++
             detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${m.source}:${m.externalId} ${m.title} (${m.year})`)
           } else {
             await ShareItem.update(
               { matchStatus: 'notFound' },
               { where: { id: String(it.id), matchStatus: 'pending' } }
             )
-            missed++
+            summary.missed++
           }
         } catch (e) {
           if ((e as Error).message === ItemAutoMatchService.SOURCES_DOWN) {
