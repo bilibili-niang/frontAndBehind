@@ -19,7 +19,8 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
-import { getQuarkPlayUrl } from '@/service/Share/QuarkPlayService'
+import { getQuarkPlayUrl, openPlayStream, takeStreamTicket } from '@/service/Share/QuarkPlayService'
+import { Readable } from 'node:stream'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
@@ -115,6 +116,43 @@ class ShareFileTreeController {
         msg: getErrorMessage(e) || '获取播放地址失败',
         data: null
       })
+    }
+  }
+
+  /**
+   * 播放流代理：夸克下载直链需带登录凭据（裸拉 412），video 标签跨域又带不了凭据——
+   * 由后端带凭据转发 Range 流。鉴权走 play-url 下发的短期票据（video 请求无法携带 JWT）。
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/share/file-tree/play-stream/:shareId',
+    summary: '夸克播放流代理（短期票据鉴权，Range 透传；video 标签直连用）',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.any() }))
+  async playStream(ctx: Context) {
+    try {
+      const { shareId } = ctx.params as { shareId: string }
+      const fid = String((ctx.query as Record<string, unknown>).fid || '')
+      const ticket = String((ctx.query as Record<string, unknown>).st || '')
+      const t = takeStreamTicket(ticket)
+      if (!t || t.shareId !== shareId || !fid) {
+        ctx.status = 403
+        ctx.body = { success: false, msg: '播放票据无效或已过期，请重新点击播放' }
+        return
+      }
+      const upstream = await openPlayStream(shareId, fid, ctx.headers.range)
+      ctx.status = upstream.status
+      ctx.set('Content-Type', upstream.headers.get('content-type') || 'video/mp4')
+      ctx.set('Accept-Ranges', 'bytes')
+      const contentRange = upstream.headers.get('content-range')
+      if (contentRange) ctx.set('Content-Range', contentRange)
+      const contentLength = upstream.headers.get('content-length')
+      if (contentLength) ctx.set('Content-Length', contentLength)
+      ctx.body = upstream.body ? Readable.fromWeb(upstream.body as any) : null
+    } catch (e: unknown) {
+      ctx.status = 502
+      ctx.body = { success: false, msg: getErrorMessage(e) || '播放流获取失败' }
     }
   }
 }
