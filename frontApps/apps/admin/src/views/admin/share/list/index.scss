@@ -85,3 +85,32 @@
     letter-spacing: 1px;
   }
 }
+
+// 操作列：详情链接 + 内嵌操作组（2026-10-06 与详情页操作同步）
+.share-list-row-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 3);
+
+  &__detail {
+    flex: 0 0 auto;
+    margin-top: calc(var(--spacing) * 0.5);
+    color: var(--ice-color-primary);
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--ice-color-primary-hover);
+    }
+  }
+
+  &__purged {
+    display: inline-flex;
+    gap: var(--ice-spacing-sm);
+  }
+
+  // 操作组按钮允许折行（常态 7 钮两排整齐），对齐顶部避免首排随折行下沉
+  .share-resource-actions__group {
+    align-content: flex-start;
+  }
+}
