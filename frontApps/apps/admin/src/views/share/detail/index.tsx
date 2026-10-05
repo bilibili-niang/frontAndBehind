@@ -357,6 +357,7 @@ export default defineComponent({
                     : (share.worksFilms ?? [])
                 }
                 truncated={Boolean(share.fileTree?.truncated)}
+                platform={share.platform}
                 onPlayFile={handlePlayFile}
               />
             </section>
