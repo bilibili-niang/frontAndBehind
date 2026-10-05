@@ -43,3 +43,12 @@ cron_config 键 quark_play_cookie（{ cookie } 整串浏览器 cookie）
 - cron_config 列名是驼峰 `configKey/configValue/createdAt`（原生 SQL 手写时别用下划线）
 - dev 后端连**远程库**（.env.development → 122.51.117.18:23303），本地 .env 的 127.0.0.1 库是另一份
 - 旧树缓存没有 fid：播放钮判定 `fid && 视频扩展名`，旧树行不显示钮；刷新树后才有
+
+## 存量 fid 补齐（2026-10-06）
+
+- treeRefresh 定时任务新增 noFid 最高优先队列（noFid → noTree → stale）：活链 + 有树无 fid 的夸克资源，
+  定量 `fidBackfillBatch`（默认 200/批）重爬补 fid；config 缺省 enableFidBackfill=true 向后兼容老配置行
+- 手动触发：POST /api/share/file-tree/refresh {"scope":"noFid","limit":N}（limit 1~1000）
+- `fid-backfill-loop.mjs` — 一次性加速脚本：每 60s 触发 execute（服务单任务锁自动节流/复用），
+  余量清零退出；口径 linkStatus IN (VALID=1, UNCHECKED=0) 与服务端一致（写错枚举值会提前退出）
+- 存量规模：5270 条夸克有树资源中 5268 条旧树无 fid，预计 3 小时左右清完；清理完由定时任务兜底增量
