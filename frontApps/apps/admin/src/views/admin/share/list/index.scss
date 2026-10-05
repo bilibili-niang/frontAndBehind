@@ -109,8 +109,10 @@
     gap: var(--ice-spacing-sm);
   }
 
-  // 操作组按钮允许折行（常态 7 钮两排整齐），对齐顶部避免首排随折行下沉
   .share-resource-actions__group {
     align-content: flex-start;
+    // 宽屏下 antd 会把表格富余宽度按比例分给各列，操作列被拉宽后按钮摊成单排、
+    // 列内大片留白——限宽强制按钮折行（每排 4+3 两排），列宽再大组也不散
+    max-width: 300px;
   }
 }
