@@ -8,7 +8,23 @@ export interface FileTreeNode {
   type: "dir" | "file";
   size?: number;
   children?: FileTreeNode[];
+  /** 平台文件 ID（夸克等；树刷新时写入，在线播放定位用） */
+  fid?: string;
 }
+
+/** 可在线播放的视频扩展名（树播放按钮判定；后端预览接口兜转码能力为准） */
+const PLAYABLE_VIDEO_EXTS = new Set([
+  "mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v",
+  "ts", "mpg", "mpeg", "rmvb", "rm", "3gp", "m2ts", "vob",
+]);
+
+/** 文件节点是否可发起在线播放（有平台 fid 且是视频扩展名） */
+export const isPlayableVideoNode = (node: FileTreeNode): boolean => {
+  if (node.type !== "file" || !node.fid) return false;
+  const dot = node.name.lastIndexOf(".");
+  if (dot < 0) return false;
+  return PLAYABLE_VIDEO_EXTS.has(node.name.slice(dot + 1).toLowerCase());
+};
 
 /** 字节数 → 人类可读大小 */
 const formatBytes = (value: number | null | undefined) => {
@@ -29,6 +45,11 @@ const FileTree = defineComponent({
     node: {
       type: Object as PropType<FileTreeNode>,
       required: true,
+    },
+    /** 传入后视频文件行尾显示播放钮（详情页在线播放） */
+    onPlayFile: {
+      type: Function as PropType<(node: FileTreeNode) => void>,
+      default: null,
     },
   },
   setup(props, { expose }) {
@@ -141,6 +162,20 @@ const FileTree = defineComponent({
             <span class="file-tree__count">
               {isDirectory ? `${children.length} 项` : formatBytes(node.size)}
             </span>
+            {props.onPlayFile && isPlayableVideoNode(node) && (
+              <button
+                type="button"
+                class="file-tree__play"
+                aria-label={`在线播放 ${node.name}`}
+                title="在线播放"
+                onClick={(e: MouseEvent) => {
+                  e.stopPropagation();
+                  props.onPlayFile!(node);
+                }}
+              >
+                <span class="file-tree__play-triangle" aria-hidden="true" />
+              </button>
+            )}
           </div>
           {canExpand && (
             <div class={{ 'file-tree__children-wrap': true, 'file-tree__children-wrap--open': expanded }}>

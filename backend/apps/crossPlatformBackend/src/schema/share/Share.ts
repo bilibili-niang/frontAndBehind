@@ -74,6 +74,8 @@ export interface FileTreeNode {
   /** 文件字节大小；目录无此字段 */
   size?: number
   children?: FileTreeNode[]
+  /** 平台侧文件 ID（2026-10-05 夸克探测写入）：前端深链网盘定位/播放该文件用 */
+  fid?: string
 }
 
 /** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；game=RAWG 游戏；youku=优酷影视库（2026-10-03 国内源补充）；custom=管理员自定义填写；历史数据缺省视为 tmdb） */

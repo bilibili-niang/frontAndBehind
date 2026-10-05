@@ -1,6 +1,6 @@
 import { computed, defineComponent, PropType, ref } from "vue";
 import { tmdbImageUrl } from "@pkg/utils";
-import { FileTree } from "@pkg/core";
+import { FileTree, isPlayableVideoNode } from "@pkg/core";
 import { comparePartItems, formatBytes, parsePartLabel } from "../../utils";
 import "./index.scss";
 
@@ -28,6 +28,8 @@ interface ContentItem {
   partLabel: string | null;
   /** 同部号多项时的版本后缀（"版本2" / ""） */
   versionSuffix: string;
+  /** 平台文件 ID（视频行在线播放定位用；旧树缓存可能缺） */
+  fid: string | null;
   work: ContentWork | null;
   children: ContentItem[];
 }
@@ -77,6 +79,7 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
         fileCount: agg.fileCount,
         partLabel: parsePartLabel(String(child.name ?? "")),
         versionSuffix: "",
+        fid: typeof child.fid === "string" && child.fid ? child.fid : null,
         work: workByPath.get(path) ?? null,
         children,
       } satisfies ContentItem;
@@ -122,6 +125,8 @@ const ContentRow = defineComponent({
   props: {
     item: { type: Object as PropType<ContentItem>, required: true },
     collapsed: { type: Object as PropType<Set<string>>, required: true },
+    /** 传入后视频文件行显示在线播放钮 */
+    onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
   },
   emits: ["toggle"],
   setup(props, { emit }) {
@@ -129,6 +134,11 @@ const ContentRow = defineComponent({
       const item = props.item;
       const isCollapsed = props.collapsed.has(item.key);
       const work = item.work;
+      const playable =
+        !!props.onPlayFile &&
+        !item.isDir &&
+        !!item.fid &&
+        isPlayableVideoNode({ name: item.name, type: "file", fid: item.fid });
       return (
         <li class="share-detail__content-node">
           {item.isDir ? (
@@ -153,6 +163,17 @@ const ContentRow = defineComponent({
               {item.partLabel && <span class="share-detail__content-badge">{item.partLabel}</span>}
               {item.versionSuffix && <span class="share-detail__content-version">{item.versionSuffix}</span>}
               <span class="share-detail__content-meta">{formatBytes(item.size)}</span>
+              {playable && (
+                <button
+                  type="button"
+                  class="share-detail__content-play"
+                  aria-label={`在线播放 ${item.name}`}
+                  title="在线播放"
+                  onClick={() => props.onPlayFile!(item)}
+                >
+                  <span class="share-detail__content-play-triangle" aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
           {work && (
@@ -184,7 +205,13 @@ const ContentRow = defineComponent({
           {item.isDir && !isCollapsed && item.children.length > 0 && (
             <ul class="share-detail__content-children">
               {item.children.map((child) => (
-                <ContentRow key={child.key} item={child} collapsed={props.collapsed} onToggle={(key: string) => emit("toggle", key)} />
+                <ContentRow
+                  key={child.key}
+                  item={child}
+                  collapsed={props.collapsed}
+                  onPlayFile={props.onPlayFile}
+                  onToggle={(key: string) => emit("toggle", key)}
+                />
               ))}
             </ul>
           )}
@@ -206,6 +233,8 @@ export default defineComponent({
     tree: { type: Object as PropType<any>, default: null },
     works: { type: Array as PropType<ContentWork[]>, default: () => [] },
     truncated: { type: Boolean, default: false },
+    /** 传入后视频文件行显示在线播放钮（详情页接线：调播放地址接口 → 弹窗播放） */
+    onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
   },
   setup(props) {
     const collapsed = ref<Set<string>>(new Set());
@@ -243,7 +272,7 @@ export default defineComponent({
             {items.value.length > 0 ? (
               <ul class="share-detail__content-nodes">
                 {items.value.map((item) => (
-                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onToggle={toggleFolder} />
+                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} onToggle={toggleFolder} />
                 ))}
               </ul>
             ) : (
@@ -251,7 +280,29 @@ export default defineComponent({
             )}
             {showRawTree.value && (
               <div class="share-detail__tree-scroll">
-                <FileTree node={props.tree} />
+                <FileTree
+                  node={props.tree}
+                  onPlayFile={
+                    props.onPlayFile
+                      ? (node: any) => {
+                          const path = String(node.name ?? "");
+                          props.onPlayFile!({
+                            key: path,
+                            name: path,
+                            isDir: false,
+                            depth: 0,
+                            size: Number(node.size) || 0,
+                            fileCount: 1,
+                            partLabel: null,
+                            versionSuffix: "",
+                            fid: typeof node.fid === "string" && node.fid ? node.fid : null,
+                            work: null,
+                            children: [],
+                          });
+                        }
+                      : null
+                  }
+                />
               </div>
             )}
           </>

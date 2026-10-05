@@ -43,7 +43,7 @@ export {
 } from './src/components/search-table'
 
 export { default as Spin } from './src/components/spin'
-export { default as FileTree, type FileTreeNode } from './src/components/file-tree'
+export { default as FileTree, isPlayableVideoNode, type FileTreeNode } from './src/components/file-tree'
 export { type ImageDefine } from './src/components/image-selector/Resource'
 export * from './src/utils'
 export { default as useAddressSelector, type AddressData } from './src/hooks/useAddressSelector'
