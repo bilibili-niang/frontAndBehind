@@ -2,7 +2,9 @@
  * Share 文件树刷新 Service（2026-09-12）
  *
  * 管理端「更新文件树」操作：对指定资源重新探测网盘分享的文件树，
- * 只写回 share.fileTree 列（不触碰 linkStatus / linkCheckedAt / linkCheckReason
+ * 只写回 share.fileTree 列；2026-10-05 起探测有定论时顺带写 linkStatus/linkCheckedAt
+ * （探测成功=分享页可访问=有效；网盘接口确认失效=无效；ERROR/不确定不触碰——
+ * 原语义导致导入资源「有树/有失效结论但永久待检测」滞留，09-30 excel 波次 925 条实证）
  * 等健康字段，不污染链接检测统计）。
  *
  * 探测复用 verifyPanLink(fetchTree: true)（与链接检测同一入口，平台探测器分发），
@@ -231,7 +233,12 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
         // 探测到文件树 → 只刷新 fileTree 列（探测不到保留原值，不覆盖为 null）
         if (fileTree) {
           try {
-            await this.shareRepo.update(row.id, { fileTree } as any)
+            // 2026-10-05 治本：探测成功即「分享页实际可访问」的权威证据，顺带写链接健康——
+            // 原设计不触碰健康字段导致导入资源「有树但永久待检测」滞留（09-30 excel 波次 925 条实证）
+            const healthPatch = result.linkStatus === LINK_STATUS.VALID
+              ? { linkStatus: LINK_STATUS.VALID, linkCheckedAt: new Date() }
+              : {}
+            await this.shareRepo.update(row.id, { fileTree, ...healthPatch } as any)
             item.updated = true
             job.updated++
           } catch (err: any) {
@@ -250,9 +257,14 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
           // 此前 unchanged 不写任何标记，探测不到树的行永远占住 createdAt 升序的队头
           // 被反复重探（生产实测每批 500 条更新率 0~14%，队列半年不前进）。
           // 哨兵行 $.tree 为 SQL NULL，HAS_TREE 双判仍判无树，不影响 C 端可见性口径。
+          // 2026-10-05 治本：探测出确定性失效（如夸克接口「分享地址已失效」）时顺带写
+          // 链接健康——失效结论是网盘接口的权威回答，不该只写哨兵而让链接状态永久待检测
           try {
             await this.shareRepo.update(row.id, {
-              fileTree: { noTreeProbedAt: new Date().toISOString() }
+              fileTree: { noTreeProbedAt: new Date().toISOString() },
+              ...(result.linkStatus === LINK_STATUS.INVALID
+                ? { linkStatus: LINK_STATUS.INVALID, linkCheckedAt: new Date() }
+                : {})
             } as any)
           } catch (err: any) {
             logError(`[ShareFileTree] 无树哨兵写回失败 id=${row.id}: ${err?.message}`)
