@@ -18,8 +18,12 @@ const PLAYABLE_VIDEO_EXTS = new Set([
   "ts", "mpg", "mpeg", "rmvb", "rm", "3gp", "m2ts", "vob",
 ]);
 
-/** 文件节点是否可发起在线播放（有平台 fid 且是视频扩展名） */
-export const isPlayableVideoNode = (node: FileTreeNode): boolean => {
+/** 支持在线播放的网盘平台（播放链路按平台实现；当前仅夸克有 cookie 换 m3u8 链路） */
+const PLAYABLE_PLATFORMS = new Set(["QUARK"]);
+
+/** 文件节点是否可发起在线播放（平台在支持列表 + 有平台 fid + 视频扩展名） */
+export const isPlayableVideoNode = (node: FileTreeNode, platform?: string | null): boolean => {
+  if (!platform || !PLAYABLE_PLATFORMS.has(platform)) return false;
   if (node.type !== "file" || !node.fid) return false;
   const dot = node.name.lastIndexOf(".");
   if (dot < 0) return false;
@@ -49,6 +53,11 @@ const FileTree = defineComponent({
     /** 传入后视频文件行尾显示播放钮（详情页在线播放） */
     onPlayFile: {
       type: Function as PropType<(node: FileTreeNode) => void>,
+      default: null,
+    },
+    /** 资源所属网盘平台（播放钮平台白名单判定用） */
+    platform: {
+      type: String as PropType<string | null>,
       default: null,
     },
   },
@@ -162,7 +171,7 @@ const FileTree = defineComponent({
             <span class="file-tree__count">
               {isDirectory ? `${children.length} 项` : formatBytes(node.size)}
             </span>
-            {props.onPlayFile && isPlayableVideoNode(node) && (
+            {props.onPlayFile && isPlayableVideoNode(node, props.platform) && (
               <button
                 type="button"
                 class="file-tree__play"

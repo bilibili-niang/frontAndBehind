@@ -127,6 +127,8 @@ const ContentRow = defineComponent({
     collapsed: { type: Object as PropType<Set<string>>, required: true },
     /** 传入后视频文件行显示在线播放钮 */
     onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
+    /** 资源所属网盘平台（播放钮平台白名单判定用） */
+    platform: { type: String as PropType<string | null>, default: null },
   },
   emits: ["toggle"],
   setup(props, { emit }) {
@@ -138,7 +140,7 @@ const ContentRow = defineComponent({
         !!props.onPlayFile &&
         !item.isDir &&
         !!item.fid &&
-        isPlayableVideoNode({ name: item.name, type: "file", fid: item.fid });
+        isPlayableVideoNode({ name: item.name, type: "file", fid: item.fid }, props.platform);
       return (
         <li class="share-detail__content-node">
           {item.isDir ? (
@@ -210,6 +212,7 @@ const ContentRow = defineComponent({
                   item={child}
                   collapsed={props.collapsed}
                   onPlayFile={props.onPlayFile}
+                  platform={props.platform}
                   onToggle={(key: string) => emit("toggle", key)}
                 />
               ))}
@@ -235,6 +238,8 @@ export default defineComponent({
     truncated: { type: Boolean, default: false },
     /** 传入后视频文件行显示在线播放钮（详情页接线：调播放地址接口 → 弹窗播放） */
     onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
+    /** 资源所属网盘平台（播放钮平台白名单判定用） */
+    platform: { type: String as PropType<string | null>, default: null },
   },
   setup(props) {
     const collapsed = ref<Set<string>>(new Set());
@@ -272,7 +277,7 @@ export default defineComponent({
             {items.value.length > 0 ? (
               <ul class="share-detail__content-nodes">
                 {items.value.map((item) => (
-                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} onToggle={toggleFolder} />
+                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} platform={props.platform} onToggle={toggleFolder} />
                 ))}
               </ul>
             ) : (
@@ -282,6 +287,7 @@ export default defineComponent({
               <div class="share-detail__tree-scroll">
                 <FileTree
                   node={props.tree}
+                  platform={props.platform}
                   onPlayFile={
                     props.onPlayFile
                       ? (node: any) => {
