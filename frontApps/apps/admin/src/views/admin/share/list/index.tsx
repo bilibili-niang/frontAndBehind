@@ -9,11 +9,11 @@ import { defineComponent, computed, onMounted, reactive, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
+import ShareResourceActions from '@/components/ShareResourceActions'
 import { useShareStore } from '@/store/share'
 import {
   adminGetShareDetail,
   adminListSharePlatforms,
-  adminRemoveShare,
   adminRestoreShare,
   adminBatchShareStatus,
   adminBatchDeleteShare,
@@ -50,7 +50,6 @@ import {
 } from '@/constants/share'
 import { SHARE_MODAL_WIDTH } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
-import TmdbManualMatchModal from './components/TmdbManualMatchModal'
 import ExcelImportModal from './components/ExcelImportModal'
 import './index.scss'
 
@@ -106,40 +105,6 @@ export default defineComponent({
       resourceTagIds.value = new Set(categoryType.tags.map((t) => t.id))
     }
     onMounted(loadResourceTags)
-
-    const handleRemove = (record: any) => {
-      let modal: { close?: () => void } | null = null
-      modal = useModal({
-        title: '删除确认',
-        width: SHARE_MODAL_WIDTH.CONFIRM,
-        rootClassName: 'admin-share-remove-confirm',
-        content: () => (
-          <div class="admin-share-enrich-confirm">
-            将删除资源 <b>{record.title}</b>（{record.platform}）。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              删除为软删（可恢复），C 端将立即不可见。
-            </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              danger
-              type="primary"
-              onClick={async () => {
-                modal?.close?.()
-                await adminRemoveShare(record.id)
-                refresh()
-              }}
-            >
-              确认删除
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
-          </>
-        )
-      })
-    }
 
     const handleRestore = async (record: any) => {
       await adminRestoreShare(record.id)
@@ -422,35 +387,6 @@ export default defineComponent({
       })
     }
 
-    // 单条下架：真下架（OFFLINE，可恢复），不再误用删除接口
-    const handleOffline = async (record: any) => {
-      const res = await adminBatchShareStatus({ ids: [record.id], status: SHARE_STATUS.OFFLINE })
-      if (res?.isSuccess()) {
-        message.success('已下架')
-        refresh()
-      }
-    }
-
-    // ========== 手动匹配 TMDB（2026-09-07） ==========
-    const handleManualMatch = (record: ShareItem) => {
-      let modal: { close?: () => void } | null = null
-      modal = useModal({
-        title: '手动匹配媒体信息',
-        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
-        rootClassName: 'tmdb-manual-match-modal-wrapper',
-        centered: true,
-        content: () => (
-          <TmdbManualMatchModal
-            share={record}
-            onSuccess={() => {
-              // 2026-10-03 起弹窗内操作后原地刷新自身列表，不再自动关闭——宿主只刷新列表数据
-              refresh()
-            }}
-            onClose={() => modal?.close?.()}
-          />
-        )
-      })
-    }
     // ========== TMDB 批量匹配（异步任务 + WS 进度；确认后执行会覆盖现有元数据） ==========
     let tmdbEnrichIds: string[] = []
     const tmdbEnrichJob = useShareAsyncJob<TmdbEnrichProgress['summary'], Omit<TmdbEnrichSummary, 'total'>>({
@@ -801,37 +737,30 @@ export default defineComponent({
           {
             dataIndex: 'actions',
             title: '操作',
-            width: 320,
+            width: 480,
             fixed: 'right',
-            customRender: ({ record }: any) =>
-              useTableAction({
-                list: [
-                  { title: '详情', type: 'default', onClick: () => handleViewDetail(record) },
-                  // 0929：软删行（deletedAt 非空）只保留详情+还原+硬删除（adminRestore 清 deletedAt 并复位上架，
-                  // 硬删除物理清除不可恢复）；其余状态机操作对已删行无意义；非软删行维持原状态机
-                  ...(record.deletedAt
-                    ? [
-                        { title: '还原', type: 'primary', onClick: () => handleRestore(record) },
-                        { title: '硬删除', type: 'danger', onClick: () => handleHardDelete(record) }
-                      ]
-                    : [
-                        { title: '检测', type: 'primary', onClick: () => handleLinkCheck(record) },
-                        {
-                          title: record.manualMatch ? '已手动匹配' : '手动匹配',
-                          type: record.manualMatch ? 'default' : 'primary',
-                          onClick: () => handleManualMatch(record)
-                        },
-                        ...(record.status === SHARE_STATUS.ONLINE
-                          ? [{ title: '下架', type: 'danger', onClick: () => handleOffline(record) }]
-                          : record.status === SHARE_STATUS.OFFLINE
-                            ? [
-                                { title: '恢复', type: 'default', onClick: () => handleRestore(record) },
-                                { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
-                              ]
-                            : [])
-                      ])
-                ]
-              })
+            customRender: ({ record }: any) => (
+              <div class="share-list-row-actions">
+                <a class="share-list-row-actions__detail" onClick={() => handleViewDetail(record)}>
+                  详情
+                </a>
+                {/* 2026-10-06 操作组与详情页同步：正常行内嵌 ShareResourceActions（检测/刷树/上下架/刮削/
+                    手动匹配/AI 识别/编辑标签/恢复/删除 全量，WS 进度内建）；软删行（deletedAt 非空）组件
+                    不覆盖软删态——维持原「还原+硬删除」（adminRestore 清 deletedAt 复位上架） */}
+                {record.deletedAt ? (
+                  <span class="share-list-row-actions__purged">
+                    <Button size="small" type="primary" onClick={() => handleRestore(record)}>
+                      还原
+                    </Button>
+                    <Button size="small" danger onClick={() => handleHardDelete(record)}>
+                      硬删除
+                    </Button>
+                  </span>
+                ) : (
+                  <ShareResourceActions record={record} onChanged={refresh} compact />
+                )}
+              </div>
+            )
           }
         ]
       })

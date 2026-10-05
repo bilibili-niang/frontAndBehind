@@ -50,7 +50,9 @@ export default defineComponent({
     navigateToWorkAfterAiReview: { type: Boolean, default: false },
     /** 硬删除入口（物理删除不可恢复）：仅单资源详情页开启；删除成功后回调 onPurged 由宿主导航 */
     enableHardDelete: { type: Boolean, default: false },
-    onPurged: { type: Function as PropType<() => void>, default: undefined }
+    onPurged: { type: Function as PropType<() => void>, default: undefined },
+    /** 紧凑形态（表格操作列内嵌）：隐藏「管理员操作」标签条 */
+    compact: { type: Boolean, default: false }
   },
   setup(props) {
     const permissionStore = usePermissionStore()
@@ -434,8 +436,8 @@ export default defineComponent({
     return () => {
       if (!permissionStore.isAdmin) return null
       return (
-        <div class="share-resource-actions">
-          <span class="share-resource-actions__label">管理员操作</span>
+        <div class={['share-resource-actions', { 'share-resource-actions--compact': props.compact }]}>
+          {!props.compact && <span class="share-resource-actions__label">管理员操作</span>}
           <div class="share-resource-actions__group">
             <Button size="small" disabled={linkJob.active.value} onClick={() => linkJob.run()}>
               检测链接
