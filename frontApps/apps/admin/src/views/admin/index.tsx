@@ -11,7 +11,8 @@ import type { RouteMeta } from '@/router/routeMeta'
 export const routeMeta: RouteMeta = {
   title: '资源分享',
   icon: 'analysis',
-  order: 5,
+  // 2026-10-05 用户需求：资源分享菜单组排侧边栏第一位（负值 = 排在全部默认组之前）
+  order: -1,
   requiresAuth: true,
   hideInMenu: true
 }
