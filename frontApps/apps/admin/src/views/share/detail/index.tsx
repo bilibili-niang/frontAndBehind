@@ -358,7 +358,7 @@ export default defineComponent({
                 }
                 truncated={Boolean(share.fileTree?.truncated)}
                 platform={share.platform}
-                onPlayFile={handlePlayFile}
+                onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
               />
             </section>
           </main>
