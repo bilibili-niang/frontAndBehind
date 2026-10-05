@@ -50,6 +50,20 @@ export class LlmContentRejectedError extends Error {}
 /** 各网关「输入内容被拒」的特征串（MiniMax new_sensitive / 通用 content_filter 等） */
 const CONTENT_REJECTED_PATTERN = /new_sensitive|sensitive_word|content_filter|input_sensitive/i
 
+/** content 空的准确诊断：思考模型（step-3.7-flash/glm-4.6 等）推理与答案共享 max_tokens 预算，
+ *  预算被推理吃光时 content 恒空（finish_reason=length）——报错必须指向预算/通道，而非笼统「无内容」 */
+function emptyContentError(json: any, label: string): Error {
+  const choice = json?.choices?.[0] ?? {}
+  const finish = String(choice.finish_reason || 'unknown')
+  const reasoningLen = String(choice.message?.reasoning || choice.message?.reasoning_content || '').length
+  if (finish === 'length') {
+    return new Error(
+      `${label} 输出预算耗尽于思考阶段（finish_reason=length，已思考 ${reasoningLen} 字未产出最终答案）——需加大 max_tokens 或换通道：${JSON.stringify(json).slice(0, 160)}`
+    )
+  }
+  return new Error(`${label} 响应无文本内容（finish_reason=${finish}）：${JSON.stringify(json).slice(0, 300)}`)
+}
+
 export interface ChatOptions {
   system: string
   user: string
@@ -124,7 +138,7 @@ function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
           try {
             const json = JSON.parse(text)
             const out = json?.choices?.[0]?.message?.content ?? ''
-            if (!out) return reject(new Error(`响应无文本内容：${text.slice(0, 300)}`))
+            if (!out) return reject(emptyContentError(json, 'StepFun'))
             resolve({ text: out, usage: json?.usage ?? null })
           } catch {
             reject(new Error(`响应非 JSON：${text.slice(0, 300)}`))
@@ -192,7 +206,10 @@ function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
               .filter((b: any) => b?.type === 'text')
               .map((b: any) => b?.text || '')
               .join('')
-            if (!out) return reject(new Error(`响应无文本内容：${text.slice(0, 300)}`))
+            if (!out) {
+              const stop = json?.stop_reason || 'unknown'
+              return reject(new Error(`网关响应无文本内容（stop_reason=${stop}）：${text.slice(0, 300)}`))
+            }
             resolve({ text: out, usage: json?.usage ?? null })
           } catch {
             reject(new Error(`响应非 JSON：${text.slice(0, 300)}`))
@@ -259,7 +276,7 @@ function glmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: s
           try {
             const json = JSON.parse(text)
             const out = json?.choices?.[0]?.message?.content ?? ''
-            if (!out) return reject(new Error(`响应无文本内容：${text.slice(0, 300)}`))
+            if (!out) return reject(emptyContentError(json, 'StepFun'))
             resolve({ text: out, usage: json?.usage ?? null })
           } catch {
             reject(new Error(`响应非 JSON：${text.slice(0, 300)}`))
@@ -327,14 +344,22 @@ export function currentAdapter(): LlmAdapter {
   return process.env.AI_REVIEW_STEPFUN_KEY?.trim() ? ADAPTERS.stepfun : ADAPTERS.litellm
 }
 
-/** 当前生效模型：lockedModel 锁定 > env AI_REVIEW_MODEL 覆盖 > 适配器默认 */
+/** 当前生效模型：lockedModel 锁定 > 适配器默认；AI_REVIEW_MODEL 仅为内网 litellm 通道专用键
+ *  （网关背后多模型随网关配置）——直连通道（glm/stepfun）模型名与平台绑定，2026-10-06 起不再被
+ *  该 env 覆盖（stepfun 时代残留值曾把 GLM 请求模型名污染成 step-3.7-flash，智谱侧必 404） */
 export function currentModel(adapter: LlmAdapter = currentAdapter()): string {
-  return adapter.lockedModel || process.env.AI_REVIEW_MODEL?.trim() || adapter.defaultModel
+  if (adapter.lockedModel) return adapter.lockedModel
+  if (adapter.id === 'litellm' && process.env.AI_REVIEW_MODEL?.trim()) {
+    return process.env.AI_REVIEW_MODEL.trim()
+  }
+  return adapter.defaultModel
 }
 
 const TIMEOUT_MS = 60_000
-/** 审查调用预算：推理模型（推理与答案共享预算），大合集 works JSON 输出大，预算不足会截断 */
-const MAX_TOKENS = 8000
+/** 审查调用预算：推理模型（推理与答案共享预算），大合集 works 逐条推理极长——
+ *  2026-10-06 实测 46 部合集树 step-3.7-flash 思考吃满 8000 预算 content 恒空（finish_reason=length），
+ *  同树 20000 预算跑通（思考 25048 字+答案 15625 字）；glm-4.6 输出上限 128k，32768 双保险 */
+const MAX_TOKENS = 32768
 /** 探活专用预算（预算过小会被推理耗尽导致 content 为空） */
 const PROBE_MAX_TOKENS = 512
 
