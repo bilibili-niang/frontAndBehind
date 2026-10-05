@@ -22,6 +22,8 @@ export interface FileTreeNode {
   type: "dir" | "file";
   size?: number;
   children?: FileTreeNode[];
+  /** 平台文件 ID（夸克等；树刷新时写入，在线播放定位用） */
+  fid?: string;
 }
 
 export interface FileTreeData {
@@ -790,111 +792,6 @@ export const adminGetItemVersions = (key: string): ResponseBody<ItemVersionsAdmi
     showSuccess: false,
   });
 
-// ==================== 三级模型系列管理接口（P3 admin）====================
-
-export const adminListSeries = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {
-  const query = Object.entries(params)
-    .filter(([, v]) => v !== undefined && v !== "")
-    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
-    .join("&");
-  return reqResolve(request.get(`/api/admin/share/series/list${query ? `?${query}` : ""}`)).reqToast({ showSuccess: false });
-};
-
-export const adminCreateSeries = (params: {
-  name: string;
-  overview?: string;
-  poster?: string;
-  backdrop?: string;
-  collectionId?: number | null;
-}): ResponseBody<{ created: boolean; series: { id: string; name: string } }> =>
-  reqResolve(request.post(`/api/admin/share/series/create`, params));
-
-export const adminAssignFilmToSeries = (
-  filmId: string,
-  params: { seriesId: string | null }
-): ResponseBody<{ filmId: string; seriesId: string | null }> =>
-  reqResolve(request.post(`/api/admin/share/film/${filmId}/assign-series`, params));
-
-export const adminMergeSeries = (srcId: string, dstId: string): ResponseBody<null> =>
-  reqResolve(request.post(`/api/admin/share/series/${srcId}/merge-into/${dstId}`, {}));
-
-/** 系列上架/下架（status: 0=上架 / 1=下架） */
-export const adminSetSeriesStatus = (seriesId: string, status: number): ResponseBody<{ id: string; status: number }> =>
-  reqResolve(request.post(`/api/admin/share/series/${seriesId}/status`, { status }));
-
-// ==================== 三级模型系列接口（P2，.docs/09-16/资源影片作品三级模型需求.md §6）====================
-
-/** 系列列表行（作品卡） */
-export interface SeriesCard {
-  id: string;
-  name: string;
-  poster: string | null;
-  backdrop: string | null;
-  collectionId: number | null;
-  collectionName: string | null;
-  source: string;
-  /** 0=上架 / 1=已下架（管理端含下架行，公开口径仅上架） */
-  status: number;
-  filmCount: number;
-  versionCount: number;
-}
-
-/** 系列详情：影片清单（同 tmdbId 季折叠） */
-export interface SeriesDetail {
-  id: string;
-  name: string;
-  overview: string | null;
-  poster: string | null;
-  backdrop: string | null;
-  collectionId: number | null;
-  collectionName: string | null;
-  source: string;
-  films: Array<{
-    id: string;
-    tmdbId: number;
-    mediaType: string;
-    seasonNumber: number;
-    title: string;
-    posterPath: string | null;
-    year: number | null;
-    voteAverage: number | null;
-    onlineVersionCount: number;
-    /** 同 tmdbId 折叠后的季集合 */
-    seasons: number[];
-  }>;
-}
-
-export interface SeriesListData {
-  records: SeriesCard[];
-  total: number;
-  current: number;
-  size: number;
-  pages: number;
-}
-
-/** 系列列表（公开，分页，keyword 过滤名称） */
-export const getSeriesList = (params: { current?: number; size?: number; keyword?: string }): ResponseBody<SeriesListData> => {
-  const query = Object.entries(params)
-    .filter(([, v]) => v !== undefined && v !== "")
-    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
-    .join("&");
-  return reqResolve(request.get(`/api/share/series/list${query ? `?${query}` : ""}`)).reqToast({
-    showSuccess: false,
-  });
-};
-
-/** 系列详情（影片清单按年份排序） */
-export const getSeries = (seriesId: string): ResponseBody<SeriesDetail> =>
-  reqResolve(request.get(`/api/share/series/${seriesId}`)).reqToast({
-    showSuccess: false,
-  });
-
-/** 影片归属系列（影片页「属于作品」入口；未归组 data 为 null） */
-export const getSeriesByFilm = (tmdbId: number): ResponseBody<{ seriesId: string; name: string } | null> =>
-  reqResolve(request.get(`/api/share/series/by-film/${tmdbId}`)).reqToast({
-    showSuccess: false,
-  });
-
 /** R7 榜单行 */
 export interface ShareRankItem {
   rank: number;
@@ -1207,3 +1104,20 @@ export interface ItemEnrichFinished {
   skipped: number;
   failed: number;
 }
+
+/** 夸克分享文件在线播放地址（后端 quark_play_cookie 链路换回的 m3u8 直链） */
+export interface ShareFilePlayUrl {
+  url: string;
+  name: string;
+  duration: number | null;
+  resolution: string | null;
+}
+
+/** 取夸克分享内指定文件的在线播放地址（m3u8；未配置 quark_play_cookie 时后端明确报错） */
+export const adminGetFilePlayUrl = (
+  shareId: string,
+  fid: string,
+): ResponseBody<ShareFilePlayUrl> =>
+  reqResolve(
+    request.get(`/api/share/file-tree/play-url/${shareId}`, { params: { fid } }),
+  ).reqToast({ showSuccess: false });
