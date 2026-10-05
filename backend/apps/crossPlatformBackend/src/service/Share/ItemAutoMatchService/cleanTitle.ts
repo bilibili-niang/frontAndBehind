@@ -67,6 +67,9 @@ export function cleanTitle(raw: string): CleanResult {
 
   // 6. 干扰符：波浪/竖线（插入型干扰直接删）
   t = t.replace(/[~～丨｜]/g, '')
+  // 6.5 集数/季数区间：N-M季、第N-M集、N-M部 → 剥数字区间保留单位（疑犯追踪1-5季→疑犯追踪季）
+  t = t.replace(/\d+[-–~～]\d+(?=季|集|部|话|話)/g, '')
+  t = t.replace(/第\d+[-–~～]\d+(?=集|季|部|话|話)/g, '')
 
   // 7. CJK 间嵌孤立拉丁字母：前缀截断（实习医生G蕾→实习医生；替换型干扰无法还原原字）
   const inter = t.match(/^([\u4e00-\u9fff：:，,·\s]{2,})[a-zA-Z](?=[\u4e00-\u9fff])/)
