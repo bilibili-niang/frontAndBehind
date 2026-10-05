@@ -142,6 +142,12 @@ request.interceptors.request.use(async (config: any) => {
  * @returns {AxiosResponse} payload
  */
 request.interceptors.response.use(async (response: any) => {
+  // 滑动续期（2026-10-05）：后端对过半衰期的有效令牌下发 X-Renewed-Token——
+  // 静默持久化，活跃用户不再因 48h 硬过期被迫重登（下次请求自动携带新令牌）
+  const renewed = response?.headers?.['x-renewed-token']
+  if (renewed) {
+    localStorage.setItem('Blade-Auth', String(renewed).replace(/^Bearer\s+/i, ''))
+  }
   return Promise.resolve(response.data)
 }, err)
 
