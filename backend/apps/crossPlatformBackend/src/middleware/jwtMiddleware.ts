@@ -1,5 +1,5 @@
 import { Context, Next } from 'koa'
-import { ctxBody, jwtDecrypt as jwtDecryption, getTokenFromHeader, ResponseCode } from '@/utils'
+import { ctxBody, jwtDecrypt as jwtDecryption, jwtEncryption, getTokenFromHeader, ResponseCode } from '@/utils'
 import User from '@/schema/user'
 import { JWTPayload, KoaContextWithUser } from '@/types'
 import { isDevelopmentEnv } from '@behind/common'
@@ -15,6 +15,27 @@ const isLocal = (ctx: Context): boolean => {
   return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
 }
 
+/**
+ * 滑动续期（2026-10-05）：令牌有效且剩余寿命不足一半时，下发新令牌（X-Renewed-Token 响应头，
+ * 前端拦截器静默持久化）——活跃用户不再因 48h 硬过期被迫重登。
+ * 只对「验证通过的有效令牌」续期；过期/无效令牌不续（强制重登），杜绝永续攻击面。
+ */
+const maybeRenewToken = (ctx: Context, payload: JWTPayload): void => {
+  const nowSec = Math.floor(Date.now() / 1000)
+  const exp = Number((payload as any).exp)
+  const iat = Number((payload as any).iat)
+  if (!Number.isFinite(exp) || !Number.isFinite(iat)) return
+  const remaining = exp - nowSec
+  const halfLife = Math.max((exp - iat) / 2, 60)
+  if (remaining > halfLife || remaining <= 0) return
+  const { exp: _e, iat: _i, ...data } = payload as Record<string, unknown>
+  try {
+    ctx.set('X-Renewed-Token', jwtEncryption(data))
+  } catch (e: any) {
+    detailOnlyLogger.warn(`[jwtMiddleware] 令牌续期失败: ${e?.message}`)
+  }
+}
+
 // 全局中间件：如果请求头中携带了 token，则解密并把用户信息挂到 ctx 上
 // 不强制要求存在 token（由路由级 jwtMust 进行强校验）
 export const jwtMiddleware = async (ctx: Context, next: Next) => {
@@ -24,6 +45,7 @@ export const jwtMiddleware = async (ctx: Context, next: Next) => {
       try {
         const payload = jwtDecryption(token) as JWTPayload
         ;(ctx as KoaContextWithUser).decode = payload
+        maybeRenewToken(ctx, payload)
         const userId = payload?.id
         if (userId) {
           const user = await User.findOne({ where: { id: String(userId) }, raw: true })

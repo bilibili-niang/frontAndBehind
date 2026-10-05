@@ -96,7 +96,7 @@ app
     const reqHeaders = ctx.get('Access-Control-Request-Headers')
     const allowHeaders = reqHeaders || 'Content-Type, Authorization, Blade-Auth'
     ctx.set('Access-Control-Allow-Headers', allowHeaders)
-    ctx.set('Access-Control-Expose-Headers', 'Content-Type, Authorization, Blade-Auth')
+    ctx.set('Access-Control-Expose-Headers', 'Content-Type, Authorization, Blade-Auth, X-Renewed-Token')
     ctx.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
     // 预检请求直接返回 204，避免浏览器阻塞
     if (ctx.method === 'OPTIONS') {
