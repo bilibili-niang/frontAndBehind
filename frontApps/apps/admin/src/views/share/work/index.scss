@@ -558,6 +558,21 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ice-spacing-sm);
   }
+
+  // 详情区移动端堆叠：横排时操作按钮会把元数据网格挤压到逐字竖排（412px 视口实测）
+  .share-work__detail-info {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .share-work__detail-actions {
+    width: 100%;
+
+    .ant-btn,
+    .ice-btn {
+      flex: 1;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
