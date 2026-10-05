@@ -12,6 +12,7 @@ import { ShareTagController } from '@/controller/Share/ShareTagController'
 import ShareHealthController from '@/controller/Share/ShareHealthController'
 import SeoSitemapController from '@/controller/Share/SeoSitemapController'
 import { ShareFileTreeController } from '@/controller/Share/ShareFileTreeController'
+import { QuarkPlayController } from '@/controller/Share/QuarkPlayController'
 import ShareReportController from '@/controller/Share/ShareReportController'
 import { ShareItemController } from '@/controller/Share/ShareItemController'
 import { ShareExcelImportController } from '@/controller/Share/ShareExcelImportController'
@@ -29,6 +30,8 @@ router.applyRoute(ShareTagController)
 router.applyRoute(ShareHealthController)
 router.applyRoute(SeoSitemapController)
 router.applyRoute(ShareFileTreeController)
+// 夸克播放 cookie 配置（设置页读写入口）
+router.applyRoute(QuarkPlayController)
 router.applyRoute(ShareReportController)
 // 内容条目管理后台（share_item 零管理接口补齐：编辑/隐藏/合并/删除/解绑）
 router.applyRoute(ShareItemController)

@@ -1121,3 +1121,22 @@ export const adminGetFilePlayUrl = (
   reqResolve(
     request.get(`/api/share/file-tree/play-url/${shareId}`, { params: { fid } }),
   ).reqToast({ showSuccess: false });
+
+/** 夸克播放 cookie 配置状态（GET 脱敏回显） */
+export interface QuarkPlayConfigStatus {
+  configured: boolean;
+  cookiePreview: string;
+  updatedAt: string | null;
+}
+
+/** 读夸克播放 cookie 配置（cookie 脱敏，不回全量） */
+export const adminGetQuarkPlayConfig = (): ResponseBody<QuarkPlayConfigStatus> =>
+  reqResolve(request.get("/api/admin/share/quark-play-config")).reqToast({
+    showSuccess: false,
+  });
+
+/** 保存夸克播放登录 cookie（全量替换；浏览器 F12 复制整串） */
+export const adminSaveQuarkPlayConfig = (cookie: string): ResponseBody<QuarkPlayConfigStatus> =>
+  reqResolve(request.put("/api/admin/share/quark-play-config", { cookie })).reqToast({
+    successMsg: "夸克播放 cookie 已保存",
+  });
