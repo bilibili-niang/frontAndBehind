@@ -11,7 +11,7 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
-import { FileTree, usePermissionStore } from "@pkg/core";
+import { FileTree, isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import { useQuarkPlay } from "../useQuarkPlay";
 import {
   getWorkVersions,
@@ -186,6 +186,27 @@ export default defineComponent({
       const record = selectedRecord.value;
       if (!record) return;
       void openPlayModal(record.id, { fid: node.fid ?? null, name: node.name });
+    };
+
+    // 明细卡「在线播放」：树中第一个可播视频（QUARK + 有 fid + 视频扩展名，与行内播放钮同判定）
+    const firstPlayable = computed<FileTreeNode | null>(() => {
+      const platform = selectedRecord.value?.platform ?? null;
+      if (!platform || !selectedTree.value) return null;
+      const walk = (node: FileTreeNode): FileTreeNode | null => {
+        if (isPlayableVideoNode(node, platform)) return node;
+        for (const child of node.children ?? []) {
+          const hit = walk(child);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      return walk(selectedTree.value);
+    });
+    const handlePlayFirst = () => {
+      const node = firstPlayable.value;
+      const record = selectedRecord.value;
+      if (!node?.fid || !record) return;
+      void openPlayModal(record.id, { fid: node.fid, name: node.name });
     };
 
     // 明细卡展示记录：管理端详情字段（status/extractCode/url/linkStatus/tags）覆盖版本行同名字段；
@@ -454,6 +475,11 @@ export default defineComponent({
                     ) : null}
                   </dl>
                   <div class="share-work__detail-actions">
+                    {permissionStore.isAdmin && firstPlayable.value && (
+                      <Button type="primary" class="share-work__play" onClick={handlePlayFirst}>
+                        在线播放
+                      </Button>
+                    )}
                     {selectedRecord.value?.extractCode && (
                       <Button class="share-work__copy" onClick={copyExtractCode}>
                         <Icon name={copied.value ? "ok-bold" : "copy"} />
