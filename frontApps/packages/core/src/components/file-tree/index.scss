@@ -4,7 +4,7 @@
 
 .file-tree__row {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
   width: 100%;
   min-height: calc(var(--spacing) * 9);
@@ -93,6 +93,46 @@
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   white-space: nowrap;
+}
+
+// 在线播放钮：圆形描边 + CSS 三角（sprite 无播放 icon；accent 主色只在 hover 强化）
+.file-tree__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
+  border: 1px solid var(--color-border-base);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+.file-tree__play:hover {
+  border-color: var(--ice-color-primary);
+  background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+}
+
+.file-tree__play:focus-visible {
+  outline: 2px solid var(--ice-color-primary);
+  outline-offset: 1px;
+}
+
+.file-tree__play-triangle {
+  display: block;
+  // 三角形视觉重心偏左，+1px 光学居中
+  margin-left: 1px;
+  border-style: solid;
+  border-width: calc(var(--spacing) * 1.5) 0 calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.25);
+  border-color: transparent transparent transparent var(--color-text-tertiary);
+  transition: border-left-color 200ms ease-out;
+}
+
+.file-tree__play:hover .file-tree__play-triangle {
+  border-left-color: var(--ice-color-primary);
 }
 
 // 展开/收起高度过渡：grid 0fr→1fr 技巧（内容包一层 min-height:0 的内格，height 可平滑动画）

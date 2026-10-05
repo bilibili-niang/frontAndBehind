@@ -19,6 +19,7 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
+import { getQuarkPlayUrl } from '@/service/Share/QuarkPlayService'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
@@ -78,6 +79,38 @@ class ShareFileTreeController {
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: getErrorMessage(e) || '文件树刷新失败',
+        data: null
+      })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
+    path: '/share/file-tree/play-url/:shareId',
+    summary: '取夸克分享内指定文件的在线播放地址（m3u8；需系统配置 quark_play_cookie.cookie）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(commonResponse({
+    data: z.object({
+      url: z.string().describe('播放地址（m3u8，夸克 CDN 签名直链，浏览器可直拉）'),
+      name: z.string().describe('文件名'),
+      duration: z.number().nullable().describe('视频时长（秒，接口未给为 null）'),
+      resolution: z.string().nullable().describe('分辨率档位（high/super/...）')
+    })
+  }))
+  async playUrl(ctx: Context) {
+    try {
+      const { shareId } = ctx.params as { shareId: string }
+      const fid = String((ctx.query as Record<string, unknown>).fid || '')
+      if (!fid) throw new BusinessError('fid 必传（文件树节点 fid）')
+      const data = await getQuarkPlayUrl(shareId, fid)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取播放地址成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({
+        success: false,
+        code: ResponseCode.INTERNAL_ERROR,
+        msg: getErrorMessage(e) || '获取播放地址失败',
         data: null
       })
     }

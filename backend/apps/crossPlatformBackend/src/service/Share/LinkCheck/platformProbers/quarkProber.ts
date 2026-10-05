@@ -118,6 +118,7 @@ async function quarkBuildNode(list: any[], depth: number, ctx: QuarkProbeContext
     const isDir = item.dir === true
     const node: FileTreeNode = { name: String(item.file_name || ''), type: isDir ? 'dir' : 'file' }
     if (!isDir && typeof item.size === 'number') node.size = item.size
+    if (item.fid) node.fid = String(item.fid)
     if (isDir && depth < ctx.maxDepth) {
       await sleep(ctx.intervalMs)
       const sub = await quarkListDir(String(item.fid), depth + 1, ctx)
