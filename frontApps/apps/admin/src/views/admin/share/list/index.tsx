@@ -741,9 +741,9 @@ export default defineComponent({
             fixed: 'right',
             customRender: ({ record }: any) => (
               <div class="share-list-row-actions">
-                <a class="share-list-row-actions__detail" onClick={() => handleViewDetail(record)}>
+                <Button size="small" onClick={() => handleViewDetail(record)}>
                   详情
-                </a>
+                </Button>
                 {/* 2026-10-06 操作组与详情页同步：正常行内嵌 ShareResourceActions（检测/刷树/上下架/刮削/
                     手动匹配/AI 识别/编辑标签/恢复/删除 全量，WS 进度内建）；软删行（deletedAt 非空）组件
                     不覆盖软删态——维持原「还原+硬删除」（adminRestore 清 deletedAt 复位上架） */}

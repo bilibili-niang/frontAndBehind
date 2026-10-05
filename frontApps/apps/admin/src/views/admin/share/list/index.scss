@@ -90,19 +90,7 @@
 .share-list-row-actions {
   display: flex;
   align-items: flex-start;
-  gap: calc(var(--spacing) * 3);
-
-  &__detail {
-    flex: 0 0 auto;
-    margin-top: calc(var(--spacing) * 0.5);
-    color: var(--ice-color-primary);
-    cursor: pointer;
-    white-space: nowrap;
-
-    &:hover {
-      color: var(--ice-color-primary-hover);
-    }
-  }
+  gap: var(--ice-spacing-sm);
 
   &__purged {
     display: inline-flex;
