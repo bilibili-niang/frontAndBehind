@@ -1,50 +1,39 @@
 /**
- * 夸克分享视频在线播放服务（2026-10-05）
+ * 夸克分享视频在线播放服务（2026-10-06，转存直链方案）
  *
- * 实测结论（本日链路探测，样例 pwd_id=aba0915d6e5e）：
- * - 匿名调 sharepage/preview 一律 41020「转存文件token校验异常」（drive-h/drive-pc 同灭）→ 必须带登录 cookie
- * - 列表条目的 share_fid_token 每次会话轮换 → 播放时必须现拉 detail 取新 token，树缓存里的 fid 只用于定位节点
- * - detail 条目 preview_url 是封面缩略图（image/webp）不是视频流
- * - 夸克 CDN（dl-*.drive.quark.cn）CORS 回显任意 Origin + 支持 Range → m3u8 浏览器直拉，后端零代理流量
+ * 实测结论（.temp/quark-play 全链路探测）：
+ * - sharepage/preview（m3u8）对分享文件一律 41020「转存文件token校验异常」——该接口语义是
+ *   「已转存到自己网盘的文件」预览，分享文件直接调必 403（带有效超级会员 cookie 同样 41020）
+ * - OpenList（AList 系）夸克驱动同款结论：分享文件无直连播放接口，需转存后走自己网盘的
+ *   /file/download（POST {fids} → 原画 mp4 直链，Range 206 支持拖动）
+ * - 直链 content-type=video/mp4，浏览器 <video> 原生可播，无需 hls.js、后端零代理流量
  *
- * 链路：cron_config 键 quark_play_cookie（{ cookie }）→ token → 沿树祖先链逐层 detail 定位 fid
- *      → preview(fid_list, fid_token_list) → video_list 取最高分辨率 m3u8
+ * 链路：cron_config quark_play_cookie → token → 树祖先链定位 fid（新鲜 share_fid_token）
+ *      → 转存到「AI播放预览缓存」目录（同名复用不重复转存）→ /file/download → 原画直链
+ * 附带：cookie 轮换保活——每次响应下发的新 __puus/__pus 写回 cron_config（OpenList 同款做法，
+ *      夸克会定期轮换 cookie，不回写则快照快速失效）
  */
 
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
-import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
-import { info as logInfo, error as logError } from '@/config/log4j'
-import type { FileTreeNode, Share } from '@/schema/share/Share'
+import { requestWithTimeout } from '@/utils/httpFetch'
+import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
+import { error as logError } from '@/config/log4j'
+import type { FileTreeNode } from '@/schema/share/Share'
 
 const CONFIG_KEY = 'quark_play_cookie'
+const CACHE_DIR_KEY = 'quark_play_cache_dir'
+const CACHE_DIR_NAME = 'AI播放预览缓存'
+/** 夸克客户端 UA（OpenList 同款）：download 直链接口校验平台——网页 UA 对大文件报
+ *  download file size limit（引导用客户端），客户端 UA 无限制（2026-10-06 实测对照） */
+const QUARK_CLIENT_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) quark-cloud-drive/2.5.20 Chrome/100.0.4896.160 Electron/18.3.5.4-b478491100 Safari/537.36 Channel/pckk_other_ch'
 
 export interface QuarkPlayCookieConfig {
   /** 夸克网页版登录 cookie 整串（__puus/__pus 等），从浏览器 F12 复制 */
   cookie: string
-}
-
-/** 读取播放 cookie 配置（未配置时 cookie 为空串） */
-export async function getQuarkPlayCookieConfig(): Promise<QuarkPlayCookieConfig & { updatedAt: Date | null }> {
-  const repo = new CronConfigRepository()
-  const config = await repo.getJson<QuarkPlayCookieConfig>(CONFIG_KEY, { cookie: '' })
-  const row = await repo.findByKey(CONFIG_KEY)
-  return { cookie: config.cookie || '', updatedAt: (row as any)?.updatedAt ?? null }
-}
-
-/** 保存播放 cookie 配置（设置页入口；全量替换） */
-export async function saveQuarkPlayCookie(cookie: string): Promise<void> {
-  const trimmed = cookie.trim()
-  if (!trimmed) throw new BusinessError('cookie 不能为空')
-  await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: trimmed } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
-}
-
-/** cookie 脱敏预览（前 6 后 4；敏感凭据不回传全量） */
-export function maskCookie(cookie: string): string {
-  if (!cookie) return ''
-  if (cookie.length <= 12) return '****'
-  return `${cookie.slice(0, 6)}...${cookie.slice(-4)}（${cookie.length} 字符）`
 }
 
 interface QuarkShareEntry {
@@ -57,31 +46,77 @@ interface QuarkShareEntry {
 }
 
 export interface QuarkPlayUrl {
-  /** 播放地址（m3u8） */
+  /** 播放地址（原画直链，video/mp4，浏览器 <video> 原生可播） */
   url: string
   /** 文件名 */
   name: string
   /** 视频时长（秒，列表接口直出） */
   duration: number | null
-  /** 分辨率档位（high/super/...，接口原值） */
+  /** 画质（直链即原画） */
   resolution: string | null
 }
 
-/** 夸克接口统一请求（带登录 cookie；HTTP 404 等非 JSON 错误归一为 code 形态） */
-async function quarkApi(url: string, init: RequestInit, cookie: string): Promise<any> {
+/** 播放流票据：video 标签请求带不了 JWT，play-url 下发短期票据换流（5 分钟窗口，Range 多次复用） */
+const streamTickets = new Map<string, { shareId: string; fid: string; exp: number }>()
+const STREAM_TICKET_MS = 5 * 60 * 1000
+
+export function issueStreamTicket(shareId: string, fid: string): string {
+  const token = randomUUID()
+  streamTickets.set(token, { shareId, fid, exp: Date.now() + STREAM_TICKET_MS })
+  for (const [k, v] of streamTickets) if (v.exp < Date.now()) streamTickets.delete(k)
+  return token
+}
+
+export function takeStreamTicket(token: string): { shareId: string; fid: string } | null {
+  const t = streamTickets.get(token)
+  if (!t || t.exp < Date.now()) return null
+  return { shareId: t.shareId, fid: t.fid }
+}
+
+/** 直链缓存：签名直链有效期以分钟计，缓存 10 分钟避免拖动进度条时反复全链路取直链 */
+const directUrlCache = new Map<string, { url: string; exp: number }>()
+const DIRECT_URL_MS = 10 * 60 * 1000
+
+/** cookie 轮换态（进程内；一次播放流程中捕获响应下发的新 __puus/__pus，结束统一回写） */
+let liveCookie = ''
+let cookieDirty = false
+
+async function loadCookie(): Promise<string> {
+  if (liveCookie) return liveCookie
+  const config = await new CronConfigRepository().getJson<QuarkPlayCookieConfig>(CONFIG_KEY, { cookie: '' })
+  if (!config.cookie) {
+    throw new BusinessError('夸克播放未配置登录 cookie：请在「系统设置 → 夸克播放配置」粘贴夸克网页版 cookie')
+  }
+  liveCookie = config.cookie
+  return liveCookie
+}
+
+/** 夸克接口统一请求（带登录 cookie；捕获响应下发的 __puus/__pus 轮换） */
+async function quarkApi(url: string, init: RequestInit): Promise<any> {
+  const cookie = await loadCookie()
   const res = await requestWithTimeout(
     url,
     {
       ...init,
       headers: {
-        'user-agent': DESKTOP_UA,
+        'user-agent': QUARK_CLIENT_UA,
         referer: 'https://pan.quark.cn/',
+        accept: 'application/json, text/plain, */*',
         cookie,
         ...(init.headers as Record<string, string> | undefined),
       },
     },
-    12000
+    30_000
   )
+  const setCookies = (res.headers as any).getSetCookie?.() ?? []
+  for (const sc of setCookies) {
+    const m = /^(?:\.)?(__puus|__pus)=([^;]*)/.exec(sc)
+    if (m) {
+      const re = new RegExp(`(^|;\\s*)${m[1]}=[^;]*`)
+      liveCookie = re.test(liveCookie) ? liveCookie.replace(re, `$1${m[1]}=${m[2]}`) : `${liveCookie}; ${m[1]}=${m[2]}`
+      cookieDirty = true
+    }
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     if (body && typeof body === 'object' && body.code !== undefined) return body
@@ -90,12 +125,22 @@ async function quarkApi(url: string, init: RequestInit, cookie: string): Promise
   return res.json()
 }
 
+/** cookie 轮换回写（fire-and-forget；播放流程结束或异常路径调用） */
+async function flushCookie(): Promise<void> {
+  if (!cookieDirty || !liveCookie) return
+  cookieDirty = false
+  try {
+    await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: liveCookie } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
+  } catch (e) {
+    logError(`[QuarkPlay] cookie 轮换回写失败: ${(e as Error).message}`)
+  }
+}
+
 /** token → stoken（passcode 传提取码，无码传空串） */
-async function fetchStoken(pwdId: string, passcode: string, cookie: string): Promise<string> {
+async function fetchStoken(pwdId: string, passcode: string): Promise<string> {
   const json = await quarkApi(
     'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc',
-    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pwd_id: pwdId, passcode }) },
-    cookie
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pwd_id: pwdId, passcode }) }
   )
   if (json?.code !== 0) {
     throw new BusinessError(Number(json?.code) === 41008 ? '该分享需要提取码且资源未记录提取码' : `夸克 token 接口失败: ${json?.message || `code ${json?.code}`}`)
@@ -105,8 +150,8 @@ async function fetchStoken(pwdId: string, passcode: string, cookie: string): Pro
   return stoken
 }
 
-/** 列指定目录一层（分页拉全；找到目标即提前止页） */
-async function listDirAll(pwdId: string, stoken: string, pdirFid: string, cookie: string, hit?: (entry: QuarkShareEntry) => boolean): Promise<QuarkShareEntry[]> {
+/** 列分享指定目录一层（分页拉全；找到目标即提前止页） */
+async function listDirAll(pwdId: string, stoken: string, pdirFid: string, hit?: (entry: QuarkShareEntry) => boolean): Promise<QuarkShareEntry[]> {
   const all: QuarkShareEntry[] = []
   for (let page = 1; page <= 50; page += 1) {
     const params = new URLSearchParams({
@@ -114,7 +159,7 @@ async function listDirAll(pwdId: string, stoken: string, pdirFid: string, cookie
       _page: String(page), _size: '100', _fetch_banner: '0', _fetch_share: '1', _fetch_total: '1',
       _sort: 'file_type:asc,file_name:asc',
     })
-    const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/share/sharepage/detail?${params}`, { method: 'GET' }, cookie)
+    const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/share/sharepage/detail?${params}`, { method: 'GET' })
     if (json?.code !== 0) throw new BusinessError(`夸克目录接口失败: ${json?.message || `code ${json?.code}`}`)
     const list: QuarkShareEntry[] = json?.data?.list || []
     all.push(...list)
@@ -141,62 +186,205 @@ function findAncestorFidChain(root: FileTreeNode, fid: string): string[] {
   return walk(root, [])
 }
 
+/** 缓存目录 fid（cron_config 持久化；网盘里被手动删除则自动重建） */
+async function ensureCacheDir(): Promise<string> {
+  const repo = new CronConfigRepository()
+  const saved = await repo.getJson<{ fid?: string }>(CACHE_DIR_KEY, {})
+  if (saved.fid) {
+    const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: saved.fid, _page: '1', _size: '1', _fetch_total: '1' })
+    const check = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
+    if (check?.code === 0) return saved.fid
+  }
+  const created = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/file?pr=ucpro&fr=pc', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pdir_fid: '0', file_name: CACHE_DIR_NAME, dir_path: '', dir_init_lock: false }),
+  })
+  let fid = created?.data?.fid ? String(created.data.fid) : ''
+  if (!fid) {
+    // 同名冲突（目录已存在但 cron_config 丢失映射）→ 按名列根目录回查
+    if (!/同名冲突|doloading/i.test(String(created?.message))) {
+      throw new BusinessError(`创建缓存目录失败: ${created?.message || `code ${created?.code}`}`)
+    }
+    const roots = await listOwnDir('0')
+    const existing = roots.find((f) => f.file_name === CACHE_DIR_NAME)
+    if (!existing?.fid) throw new BusinessError(`缓存目录同名冲突且回查失败: ${created?.message}`)
+    fid = String(existing.fid)
+  }
+  await repo.setJson(CACHE_DIR_KEY, { fid }, '夸克在线播放临时转存目录（QuarkPlayService）')
+  return fid
+}
+
+/** 列自己网盘目录（找同名缓存文件用） */
+async function listOwnDir(dirFid: string): Promise<QuarkShareEntry[]> {
+  const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: dirFid, _page: '1', _size: '100', _fetch_total: '1', _sort: 'updated_at:desc' })
+  const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
+  if (json?.code !== 0) throw new BusinessError(`列网盘目录失败: ${json?.message || `code ${json?.code}`}`)
+  return (json?.data?.list || []) as QuarkShareEntry[]
+}
+
+/** 转存分享文件到自己网盘目录，返回新 fid（重复转存被去重时按文件名回查） */
+async function saveToDrive(pwdId: string, stoken: string, entry: QuarkShareEntry, toDirFid: string): Promise<string> {
+  const save = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/share/sharepage/save?pr=ucpro&fr=pc', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      fid_list: [entry.fid], fid_token_list: [entry.share_fid_token], to_pdir_fid: toDirFid,
+      pwd_id: pwdId, stoken, pdir_fid: '0', scene: 'link',
+    }),
+  })
+  if (save?.code !== 0) throw new BusinessError(`夸克转存失败: ${save?.message || `code ${save?.code}`}`)
+  const taskId = String(save?.data?.task_id || '')
+  // 同步完成时结果直出 task_resp；异步任务轮询至 status=2（夸克两种形态都实测出现过）
+  const taskData = save?.data?.task_resp?.data ?? {}
+  let savedFid = ((taskData.save_result?.save_as_top_fids) || [])[0]
+  if (!savedFid && taskId) {
+    for (let retry = 0; retry < 10 && !savedFid; retry += 1) {
+      await new Promise((r) => setTimeout(r, 1500))
+      const tq = new URLSearchParams({ pr: 'ucpro', fr: 'pc', task_id: taskId, retry_index: String(retry) })
+      const tr = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/task?${tq}`, { method: 'GET' })
+      const td = tr?.data ?? {}
+      if (td.status === 2) savedFid = ((td.save_result?.save_as_top_fids) || [])[0]
+    }
+  }
+  if (savedFid) return String(savedFid)
+  // 兜底回查：按文件名找目标目录（轮询响应有时不带 save_result）
+  const found = (await listOwnDir(toDirFid)).find((f) => f.file_name === entry.file_name)
+  if (!found?.fid) throw new BusinessError('转存已完成但未能定位新文件 fid')
+  return String(found.fid)
+}
+
+/** 取自己网盘文件的原画下载直链（video/mp4，Range 206 支持拖动）。
+ *  刚转存的文件元数据有就绪窗口（实测秒传后立即调用报 download file size limit，
+ *  数秒后同 fid 成功）——对该错误短暂重试。 */
+async function fetchDownloadUrl(fid: string): Promise<string> {
+  let lastMsg = ''
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 3000))
+    const json = await quarkApi('https://drive.quark.cn/1/clouddrive/file/download?pr=ucpro&fr=pc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ fids: [fid] }),
+    })
+    if (json?.code === 0) {
+      const url = String((json?.data?.[0]?.download_url) || '')
+      if (url) return url
+    }
+    lastMsg = json?.message || `code ${json?.code}`
+  }
+  throw new BusinessError(`夸克取下载直链失败: ${lastMsg}`)
+}
+
 /**
- * 取夸克分享内指定文件的在线播放地址
+ * 取夸克分享内指定文件的在线播放地址（转存直链方案）
  * @param shareId 资源 id
  * @param fid 文件树节点 fid（树缓存定位用）
  */
 export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<QuarkPlayUrl> {
-  const share = await new ShareRepository().findOneWhere({ id: shareId })
-  if (!share) throw new BusinessError('资源不存在')
-  if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
+  try {
+    const share = await new ShareRepository().findOneWhere({ id: shareId })
+    if (!share) throw new BusinessError('资源不存在')
+    if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-  const config = await getQuarkPlayCookieConfig()
-  if (!config.cookie) throw new BusinessError('夸克播放未配置登录 cookie：请在「系统设置 → 夸克播放配置」粘贴夸克网页版 cookie')
+    const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
+    if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
 
-  const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
-  if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
+    const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
 
-  const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim(), config.cookie)
+    if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
+    const chain = findAncestorFidChain(share.fileTree.tree, fid)
+    if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
 
-  if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
-  const chain = findAncestorFidChain(share.fileTree.tree, fid)
-  if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+    // 沿祖先链逐层列出：每层找下一层目录；最后一层列表里同时可能直接命中目标
+    let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
+    for (const dirFid of chain) {
+      const entry = entries.find((e) => e.fid === dirFid)
+      if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
+      if (entry.fid === fid) break
+      entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
+    }
+    const target = entries.find((e) => e.fid === fid)
+    if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
+    if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法转存')
 
-  // 沿祖先链逐层列出：每层找下一层目录；最后一层列表里同时可能直接命中目标
-  let entries = await listDirAll(pwdId, stoken, '0', config.cookie, (e) => e.fid === fid || chain.includes(e.fid))
-  for (const dirFid of chain) {
-    const entry = entries.find((e) => e.fid === dirFid)
-    if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
-    if (entry.fid === fid) break
-    entries = await listDirAll(pwdId, stoken, dirFid, config.cookie, (e) => e.fid === fid)
+    // 转存缓存目录（同名复用）→ 下发后端流端点（下载直链需带夸克凭据，浏览器拉不了 412；
+    // 后端带凭据转发 Range 流，票据鉴权补 video 标签无法携带 JWT 的缺口）
+    const cacheDirFid = await ensureCacheDir()
+    const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === target.file_name)
+    const ownFid = cached?.fid ?? (await saveToDrive(pwdId, stoken, target, cacheDirFid))
+    const st = issueStreamTicket(shareId, fid)
+
+    return {
+      url: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
+      name: target.file_name,
+      duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
+      resolution: '原画',
+    }
+  } finally {
+    void flushCookie()
   }
-  const target = entries.find((e) => e.fid === fid)
-  if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
-  if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法调预览接口')
+}
 
-  const params = new URLSearchParams({
-    pr: 'ucpro', fr: 'pc', pwd_id: pwdId, stoken,
-    fid_list: JSON.stringify([target.fid]),
-    fid_token_list: JSON.stringify([target.share_fid_token]),
-  })
-  const preview = await quarkApi(`https://drive-h.quark.cn/1/clouddrive/share/sharepage/preview?${params}`, { method: 'GET' }, config.cookie)
-  if (preview?.code !== 0) {
-    logError(`[QuarkPlay] preview 失败 shareId=${shareId} fid=${fid} 响应=${JSON.stringify(preview).slice(0, 500)}`)
-    throw new BusinessError(`夸克预览接口失败（code ${preview?.code}）: ${preview?.message || '未知错误'}`)
+/** 打开播放流：定位/转存/取直链后带凭据转发上游响应（Range 透传，供 Controller 流式 pipe）。
+ *  直链缓存 10 分钟——video 拖动会发多次 Range 请求，缓存内直接复用签名直链。 */
+export async function openPlayStream(shareId: string, fid: string, rangeHeader: string | undefined): Promise<Response> {
+  const cacheKey = `${shareId}:${fid}`
+  let direct = directUrlCache.get(cacheKey)
+  if (!direct || direct.exp < Date.now()) {
+    const share = await new ShareRepository().findOneWhere({ id: shareId })
+    if (!share) throw new BusinessError('资源不存在')
+    const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
+    if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
+    const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
+    if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
+    const chain = findAncestorFidChain(share.fileTree.tree, fid)
+    if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+    let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
+    for (const dirFid of chain) {
+      const entry = entries.find((e) => e.fid === dirFid)
+      if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
+      if (entry.fid === fid) break
+      entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
+    }
+    const target = entries.find((e) => e.fid === fid)
+    if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
+    const cacheDirFid = await ensureCacheDir()
+    const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === target.file_name)
+    const ownFid = cached?.fid ?? (await saveToDrive(pwdId, stoken, target, cacheDirFid))
+    direct = { url: await fetchDownloadUrl(ownFid), exp: Date.now() + DIRECT_URL_MS }
+    directUrlCache.set(cacheKey, direct)
   }
-  // video_list 为分辨率档位数组（high/super/...），取最后一档（最高清）；形状未知时落 app_log 便于校准
-  const videoList: Array<{ url?: string; resolution?: string }> = preview?.data?.video_list || []
-  const playable = videoList.filter((v) => v.url)
-  if (playable.length === 0) {
-    logInfo(`[QuarkPlay] preview 响应无 video_list.url shareId=${shareId} fid=${fid} data=${JSON.stringify(preview?.data || {}).slice(0, 800)}`)
-    throw new BusinessError('预览接口未返回视频流（该文件可能不支持在线转码播放）')
+  const headers: Record<string, string> = {
+    'user-agent': QUARK_CLIENT_UA,
+    cookie: await loadCookie(),
+    referer: 'https://pan.quark.cn/',
   }
-  const best = playable[playable.length - 1]
-  return {
-    url: String(best.url),
-    name: target.file_name,
-    duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
-    resolution: best.resolution ?? null,
-  }
+  if (rangeHeader) headers.range = rangeHeader
+  const upstream = await fetch(direct.url, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
+  void flushCookie()
+  return upstream
+}
+
+/** 读取播放 cookie 配置（设置页用；未配置时 cookie 为空串） */
+export async function getQuarkPlayCookieConfig(): Promise<QuarkPlayCookieConfig & { updatedAt: Date | null }> {
+  const repo = new CronConfigRepository()
+  const config = await repo.getJson<QuarkPlayCookieConfig>(CONFIG_KEY, { cookie: '' })
+  const row = await repo.findByKey(CONFIG_KEY)
+  return { cookie: config.cookie || '', updatedAt: (row as any)?.updatedAt ?? null }
+}
+
+/** 保存播放 cookie 配置（设置页入口；全量替换。换新 cookie 时清空进程内轮换态） */
+export async function saveQuarkPlayCookie(cookie: string): Promise<void> {
+  const trimmed = cookie.trim()
+  if (!trimmed) throw new BusinessError('cookie 不能为空')
+  await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: trimmed } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
+  liveCookie = ''
+  cookieDirty = false
+}
+
+/** cookie 脱敏预览（前 6 后 4；敏感凭据不回传全量） */
+export function maskCookie(cookie: string): string {
+  if (!cookie) return ''
+  if (cookie.length <= 12) return '****'
+  return `${cookie.slice(0, 6)}...${cookie.slice(-4)}（${cookie.length} 字符）`
 }
