@@ -449,6 +449,36 @@ export default class ShareRepository extends BaseRepository<Share> {
     } as any)
   }
 
+  /**
+   * noFid 文件树批刷目标（2026-10-06 夸克在线播放配套）：活链 + 有树但树内无 fid 的夸克资源。
+   * fid 是在线播放定位文件的门牌号（quarkProber 2026-10-05 起写入）；此前爬的存量树都没有，
+   * 重爬一遍即补齐。口径仅 QUARK——其他平台探测器不写 fid，树内恒无 fid 不排除会无限重探。
+   * NOT LIKE 对 JSON 列走文本比较，量级 1.5 万行可接受（同 has_tree 类筛选先例）。
+   */
+  findNoFidRows(platform = 'QUARK', limit = 1000) {
+    return this.model.findAll({
+      where: this.buildNoFidWhere(platform),
+      order: [['updatedAt', 'ASC']],
+      limit
+    } as any)
+  }
+
+  /** noFid 队列 where（findNoFidRows 与 countNoFidRows 共用，口径演进只改这里） */
+  private buildNoFidWhere(platform: string): Record<string, any> {
+    return {
+      linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
+      platform: platform.toUpperCase(),
+      // JSON 列 LIKE 系比较作用在序列化文本上：无 fid 的树不含 "fid" 键（探测写入即整树都有）
+      // （非 NULL 条件已隐含在 NOT LIKE 中——SQL NULL 行不命中 LIKE 系比较）
+      fileTree: { [Op.notLike]: '%"fid"%' },
+    }
+  }
+
+  /** noFid 队列余量计数（TreeRefreshJob 优先级判定用） */
+  async countNoFidRows(platform = 'QUARK'): Promise<number> {
+    return this.model.count({ where: this.buildNoFidWhere(platform) } as any)
+  }
+
   /** noTree 队列 where（findNoTreeRows 与 countNoTreeRows 共用，口径演进只改这里） */
   private buildNoTreeWhere(platform?: string): Record<string, any> {
     return {

@@ -24,14 +24,15 @@ import { getQuarkPlayUrl } from '@/service/Share/QuarkPlayService'
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
   ids: z.array(z.string()).min(1).max(50).optional().describe('资源 ID 列表（单条复刷传 1 个，上限 50；优先于 scope）'),
-  scope: z.enum(['stale', 'noTree']).optional().describe('stale=重刷旧树；noTree=为从未建树的活链首次建树（item 化补树，上限 500）'),
+  scope: z.enum(['stale', 'noTree', 'noFid']).optional().describe("stale=重刷旧树；noTree=为从未建树的活链首次建树（item 化补树，上限 500）；noFid=重爬有树缺 fid 的夸克资源（在线播放配套，定量 limit）"),
   platform: z.string().optional().describe('stale 模式平台过滤（如 BAIDU）'),
-  before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）')
+  before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）'),
+  limit: z.number().int().min(1).max(1000).optional().describe('noFid 模式定量条数（缺省整批 1000）')
 })
 /** refine 产生的 ZodEffects 无法传给 @body（要求 ZodObject），互斥校验在 handler 内手工执行 */
-export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' | 'noTree' }): void {
-  if (!input.ids?.length && input.scope !== 'stale' && input.scope !== 'noTree') {
-    throw new BusinessError('ids 与 scope（stale|noTree）必须传其一')
+export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' | 'noTree' | 'noFid' }): void {
+  if (!input.ids?.length && input.scope !== 'stale' && input.scope !== 'noTree' && input.scope !== 'noFid') {
+    throw new BusinessError('ids 与 scope（stale|noTree|noFid）必须传其一')
   }
 }
 
@@ -60,6 +61,7 @@ class ShareFileTreeController {
         scope: data.scope,
         platform: data.platform,
         before: data.before,
+        limit: data.limit,
         // 消息盒子（0925）：任务开始/结束回执投递给触发人
         userId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined
       })

@@ -28,12 +28,15 @@ export interface FileTreeRefreshInput {
   /** 精确指定资源 ID 列表（优先于 scope） */
   ids?: string[]
   /** scope=stale：重刷探测时间早于 before 的旧树（仅活链），用于树逻辑升级后的存量修复；
-   * scope=noTree：为从未建树的活链首次建树（item 化补树，.docs/09-22 资源item化模型重构 步骤1） */
-  scope?: 'stale' | 'noTree'
+   * scope=noTree：为从未建树的活链首次建树（item 化补树，.docs/09-22 资源item化模型重构 步骤1）；
+   * scope=noFid：重爬有树但缺 fid 的夸克资源（在线播放配套，2026-10-06），定量 limit 条 */
+  scope?: 'stale' | 'noTree' | 'noFid'
   /** stale 模式的平台过滤（如 BAIDU），缺省全平台 */
   platform?: string
   /** stale 模式的探测时间阈值（YYYY-MM-DD，缺省 7 天前） */
   before?: string
+  /** noFid 模式的定量条数（缺省整批，上限 BATCH_HARD_LIMIT=1000；定时任务按配置传） */
+  limit?: number
   /** 触发人（0925 消息盒子：开始/结束回执投递目标） */
   userId?: string
   /** 并发道数（1~8，默认 1 串行防风控）。>1 时进度按完成序推进、条目间隔变为每道各自的节流；
@@ -145,6 +148,16 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
     return rows.map(r => r.get({ plain: true }) as any)
   }
 
+  /** noFid 目标解析：活链 + 有树无 fid 的夸克资源（在线播放配套），定量 limit 取最旧优先 */
+  private async resolveNoFidRows(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
+    const limit = Math.min(BATCH_HARD_LIMIT, Math.max(1, Math.floor(Number(input.limit) || BATCH_HARD_LIMIT)))
+    const rows = (await this.shareRepo.findNoFidRows(
+      input.platform ? String(input.platform).toUpperCase() : 'QUARK',
+      limit
+    )) as any[]
+    return rows.map(r => r.get({ plain: true }) as any)
+  }
+
   /** 启动异步刷新任务：立即返回 jobId，逐条进度经 WS 推送（全局单任务，重复触发复用） */
   async startJob(input: FileTreeRefreshInput): Promise<FileTreeRefreshJobStart> {
     if (this.isRunning()) return this.onConflictRunning() as FileTreeRefreshJobStart
@@ -154,6 +167,8 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       rows = await this.resolveStaleRows(input)
     } else if (!input.ids?.length && input.scope === 'noTree') {
       rows = await this.resolveNoTreeRows(input)
+    } else if (!input.ids?.length && input.scope === 'noFid') {
+      rows = await this.resolveNoFidRows(input)
     } else {
       const ids = (input.ids || []).filter(Boolean).slice(0, HARD_LIMIT)
       if (ids.length === 0) return { jobId: '', total: 0, reused: false }
