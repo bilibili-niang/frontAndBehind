@@ -51,12 +51,15 @@ export function cleanTitle(raw: string): CleanResult {
   t = t.replace(/[._·｜|#&]+/g, ' ').replace(/[\s]+/g, ' ').trim()
   t = t.replace(/^[A-Z][-–]\s*/, '')
 
-  // 5. 技术参数词/站点水印/季词（循环到不动点）
+  // 5. 技术参数词/站点水印/季词/集数区间（循环到不动点）
   let prev = ''
   while (prev !== t) {
     prev = t
     t = t.replace(TECH_RE, ' ').replace(SITE_RE, ' ')
     t = t.replace(/^第[一二三四五六七八九十\d]+\s*季$|^S\d{1,2}$/i, ' ')
+    // 季/集区间：S1-S5 / 第1-5季 / 1-5季 / 1-5部（合集打包形态，惊声尖笑1-5部→惊声尖笑）；
+    // 前置负向断言「非字母数字」——紧跟 CJK 的区间也命中，纯数字年份串（2012-2015）不受影响
+    t = t.replace(/(?<![0-9A-Za-z])(?:S\d{1,2}|第?[一二三四五六七八九十\d]+)\s*[-–~～]\s*(?:S?\d{1,2}|第?[一二三四五六七八九十\d]+)?\s*(?:季|部|集)?(?:\s|$)/g, ' ')
     t = t.replace(/(?:^|\s)(?:S\d{1,2}|第[一二三四五六七八九十\d]+季|全\d+季)(?=\s|$)/g, ' ')
     t = t.replace(/(?:^|\s)(?: END|END| end)$/i, ' ')
     t = t.replace(/\s+/g, ' ').trim()
