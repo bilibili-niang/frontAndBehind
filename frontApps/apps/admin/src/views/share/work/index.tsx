@@ -12,6 +12,7 @@ import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
 import { FileTree, usePermissionStore } from "@pkg/core";
+import { useQuarkPlay } from "../useQuarkPlay";
 import {
   getWorkVersions,
   getItemVersions,
@@ -178,6 +179,14 @@ export default defineComponent({
       },
       { immediate: true },
     );
+
+    // 文件树在线播放（夸克 cookie 链路）：与详情页共用 composable
+    const { openPlayModal } = useQuarkPlay();
+    const handlePlayFile = (node: { fid?: string; name: string }) => {
+      const record = selectedRecord.value;
+      if (!record) return;
+      void openPlayModal(record.id, { fid: node.fid ?? null, name: node.name });
+    };
 
     // 明细卡展示记录：管理端详情字段（status/extractCode/url/linkStatus/tags）覆盖版本行同名字段；
     // 版本行聚合字段（totalSize/fileCount/coveredSeasons）管理端不返回，原样保留
@@ -481,7 +490,11 @@ export default defineComponent({
                         <Spin />
                       </div>
                     ) : selectedTree.value ? (
-                      <FileTree node={selectedTree.value} />
+                      <FileTree
+                        node={selectedTree.value}
+                        platform={selectedRecord.value?.platform ?? null}
+                        onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
+                      />
                     ) : (
                       <div class="share-work__tree-empty">{treeEmptyReason.value}</div>
                     )}

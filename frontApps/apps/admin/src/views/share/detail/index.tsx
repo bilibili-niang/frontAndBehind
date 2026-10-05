@@ -4,7 +4,7 @@ import { tmdbImageUrl } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
-import { adminGetShareDetail, adminGetFilePlayUrl } from "@/api/share";
+import { adminGetShareDetail } from "@/api/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
 import MediaMetaCard from "./components/MediaMetaCard";
@@ -13,7 +13,7 @@ import ResourceAccessCard from "./components/ResourceAccessCard";
 import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
 import ContentList from "./components/ContentList";
-import VideoPlayModal from "./components/VideoPlayModal";
+import { useQuarkPlay } from "../useQuarkPlay";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
   formatDateTime,
@@ -144,33 +144,10 @@ export default defineComponent({
       });
     };
 
-    // 文件树在线播放（夸克 cookie 链路）：取 m3u8 直链 → 命令式弹窗播放
-    let playModal: { close?: () => void } | null = null;
-    const handlePlayFile = async (item: { fid: string | null; name: string }) => {
-      if (!item.fid) {
-        message.error("该文件缺少平台文件 ID（树缓存过旧），请先刷新文件树");
-        return;
-      }
-      message.loading({ key: "share-play-url", content: "正在获取播放地址…", duration: 0 });
-      const res = await adminGetFilePlayUrl(shareId.value, item.fid);
-      message.destroy("share-play-url");
-      if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
-      const data = res.getData();
-      playModal = useModal({
-        title: "在线播放",
-        width: 960,
-        rootClassName: "admin-video-play-modal",
-        content: () => (
-          <VideoPlayModal
-            url={data.url}
-            name={data.name}
-            resolution={data.resolution}
-            onClose={() => playModal?.close?.()}
-          />
-        ),
-        actions: () => null,
-      });
-    };
+    // 文件树在线播放（夸克 cookie 链路）：与作品页共用 composable
+    const { openPlayModal } = useQuarkPlay();
+    const handlePlayFile = (item: { fid: string | null; name: string }) =>
+      openPlayModal(shareId.value, item);
 
     return () => {
       if (loading.value) {

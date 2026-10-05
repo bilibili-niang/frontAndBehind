@@ -19,7 +19,7 @@ cron_config 键 quark_play_cookie（{ cookie } 整串浏览器 cookie）
   → share.fileTree 树按 fid 找祖先链（⚠️ 树根是合成节点无 fid，不得进链）
   → 沿链逐层 sharepage/detail 定位目标文件 → 取新鲜 share_fid_token
   → sharepage/preview(fid_list, fid_token_list) → data.video_list 取最后一档（最高清）m3u8
-前端：详情页内容清单/原始树视频行播放钮 → GET /api/share/file-tree/play-url/:shareId?fid= → hls.js 弹窗直拉 CDN
+前端：详情页（内容清单/原始树）+ 作品页（资源文件树）视频行播放钮 → GET /api/share/file-tree/play-url/:shareId?fid= → hls.js 弹窗直拉 CDN；可见性=QUARK 白名单 + 节点有 fid + admin 角色（useQuarkPlay composable 两页共用）
 ```
 
 ## 激活步骤（用户操作）
