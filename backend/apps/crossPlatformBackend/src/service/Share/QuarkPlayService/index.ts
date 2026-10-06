@@ -57,7 +57,6 @@ export interface QuarkPlayUrl {
 
 /** cookie 轮换态（进程内；一次播放流程中捕获响应下发的新 __puus/__pus，结束统一回写） */
 let liveCookie = ''
-let cookieDirty = false
 
 async function loadCookie(): Promise<string> {
   if (liveCookie) return liveCookie
@@ -87,31 +86,16 @@ async function quarkApi(url: string, init: RequestInit): Promise<any> {
     30_000
   )
   const setCookies = (res.headers as any).getSetCookie?.() ?? []
-  for (const sc of setCookies) {
-    const m = /^(?:\.)?(__puus|__pus)=([^;]*)/.exec(sc)
-    if (m) {
-      const re = new RegExp(`(^|;\\s*)${m[1]}=[^;]*`)
-      liveCookie = re.test(liveCookie) ? liveCookie.replace(re, `$1${m[1]}=${m[2]}`) : `${liveCookie}; ${m[1]}=${m[2]}`
-      cookieDirty = true
-    }
-  }
+  // ⚠️ 不做「轮换回写」：夸克会话轮换下，把响应下发的 __puus/__pus 写回配置，
+  // 会把用户粘贴的「浏览器同会话 cookie」逐渐覆盖成后端独立会话——浏览器直链拉流
+  // 因此跨会话被拒（2026-10-06 实测：回写后的配置 cookie 调 download 返回 file not found）。
+  // 配置 cookie 始终保持 = 用户浏览器会话，过期由用户在设置页重新粘贴。
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     if (body && typeof body === 'object' && body.code !== undefined) return body
     throw new BusinessError(`夸克接口 HTTP ${res.status}`)
   }
   return res.json()
-}
-
-/** cookie 轮换回写（fire-and-forget；播放流程结束或异常路径调用） */
-async function flushCookie(): Promise<void> {
-  if (!cookieDirty || !liveCookie) return
-  cookieDirty = false
-  try {
-    await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: liveCookie } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
-  } catch (e) {
-    logError(`[QuarkPlay] cookie 轮换回写失败: ${(e as Error).message}`)
-  }
 }
 
 /** token → stoken（passcode 传提取码，无码传空串） */
@@ -330,7 +314,8 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
       resolution: '原画',
     }
   } finally {
-    void flushCookie()
+    // 请求结束：进程内轮换态丢弃（配置 cookie 保持用户粘贴的原样，不回写）
+    liveCookie = ''
   }
 }
 
@@ -348,7 +333,6 @@ export async function saveQuarkPlayCookie(cookie: string): Promise<void> {
   if (!trimmed) throw new BusinessError('cookie 不能为空')
   await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: trimmed } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
   liveCookie = ''
-  cookieDirty = false
 }
 
 /** cookie 脱敏预览（前 6 后 4；敏感凭据不回传全量） */
