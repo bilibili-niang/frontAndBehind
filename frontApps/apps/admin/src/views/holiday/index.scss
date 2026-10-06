@@ -508,6 +508,41 @@
   letter-spacing: 0.2em;
 }
 
+// 年份切换（2026-10-05）：当前年假日全部过完后自动切下一年，也可手动切换
+.holiday-page__year-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin: 0 0 $spacing-md;
+}
+
+.holiday-page__year-pill {
+  font: inherit;
+  font-size: $font-size-sm;
+  font-weight: 700;
+  color: var(--board-text-soft, var(--color-text-secondary));
+  background: transparent;
+  border: 2px solid var(--board-line);
+  border-radius: 999px;
+  padding: 4px $spacing-md;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+
+  &:hover {
+    color: var(--board-accent);
+    border-color: var(--board-accent);
+  }
+
+  &.is-active {
+    color: var(--board-paper);
+    background: var(--board-accent);
+    border-color: var(--board-accent);
+  }
+}
+
 .holiday-page__list-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -696,6 +731,20 @@
     height: 5px;
     border-radius: 50%;
     background-color: var(--holiday-rest);
+  }
+}
+
+// 安排待公布（2027 等未收录放假安排的年份）：中性描边
+.holiday-page__card-chip--pending {
+  color: var(--color-text-secondary);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--color-text-tertiary);
   }
 }
 

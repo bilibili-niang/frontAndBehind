@@ -160,3 +160,9 @@
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
 }
+
+
+// dropdown 形态（表格操作列）：只渲染「更多操作」触发钮，菜单体挂在 Popover
+.share-resource-actions--dropdown {
+  display: inline-flex;
+}
