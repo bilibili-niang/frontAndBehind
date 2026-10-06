@@ -345,8 +345,9 @@ async function resolveOwnFile(share: Share, fid: string): Promise<{ ownFid: stri
 }
 
 /**
- * 取夸克分享内指定文件的在线播放地址（转存直链方案；url 为后端 302 端点，
- * 浏览器跟随直连夸克 CDN——视频流量不过服务器）
+ * 取夸克分享内指定文件的在线播放地址（转存直链方案；url 为后端流代理端点，
+ * 后端带配置 cookie 从夸克 CDN 拉流转发——浏览器跨站直连会因 SameSite cookie
+ * 不携带被 checkplay 拒（auth not found），代理是唯一稳定通路）
  * @param shareId 资源 id
  * @param fid 文件树节点 fid（树缓存定位用）
  */
@@ -356,7 +357,7 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    // 定位+确保转存（缓存同名复用）；直链签发后由 play-stream 端点 302 给浏览器直连 CDN
+    // 定位+确保转存（缓存同名复用）；直链由 play-stream 端点带配置 cookie 拉流转发
     const { target } = await resolveOwnFile(share, fid)
     const st = issueStreamTicket(shareId, fid)
 
@@ -373,11 +374,11 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
 }
 
 /** 直链缓存：夸克直链签名有效期 3 小时（auth_key=...-10800-...），缓存 2.5 小时——
- *  video 拖动的多次 302 在缓存内秒回，不重复走定位/转存/签发全链路 */
+ *  video 拖动的多次请求在缓存内秒回，不重复走定位/转存/签发全链路 */
 const directUrlCache = new Map<string, { url: string; exp: number }>()
 const DIRECT_URL_MS = 150 * 60 * 1000
 
-/** 确保某分享文件已转存并取得新鲜直链（缓存内直接复用；302 模式的核心供给） */
+/** 取某分享文件的夸克 CDN 原画直链（缓存内直接复用；流代理端点的核心供给） */
 export async function ensureFreshDirectUrl(shareId: string, fid: string): Promise<string> {
   const cacheKey = `${shareId}:${fid}`
   const cached = directUrlCache.get(cacheKey)
@@ -389,6 +390,22 @@ export async function ensureFreshDirectUrl(shareId: string, fid: string): Promis
   const url = await fetchDownloadUrl(ownFid)
   directUrlCache.set(cacheKey, { url, exp: Date.now() + DIRECT_URL_MS })
   return url
+}
+
+/** 播放流转发：后端带配置 cookie 从夸克 CDN 拉流（Range 透传），供 Controller pipe 给浏览器。
+ *  浏览器直连 CDN 会因 SameSite cookie 不跨站携带被 checkplay 拒（auth not found 403）——
+ *  代理是夸克会话安全模型下第三方站点的唯一稳定通路。 */
+export async function openPlayStream(shareId: string, fid: string, rangeHeader: string | undefined): Promise<Response> {
+  const directUrl = await ensureFreshDirectUrl(shareId, fid)
+  const headers: Record<string, string> = {
+    'user-agent': QUARK_CLIENT_UA,
+    cookie: await loadCookie(),
+    referer: 'https://pan.quark.cn/',
+  }
+  if (rangeHeader) headers.range = rangeHeader
+  const upstream = await fetch(directUrl, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
+  void flushCookie()
+  return upstream
 }
 
 /** 读取播放 cookie 配置（设置页用；未配置时 cookie 为空串） */
