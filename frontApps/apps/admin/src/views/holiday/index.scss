@@ -917,15 +917,20 @@
     flex-wrap: wrap;
   }
 
+  // 紧凑横排：日期徽与文案同行，避免竖排堆叠把 hero 拉到一屏高
   .holiday-page__hero-main {
-    flex-direction: column;
-    align-items: stretch;
-    gap: $spacing-lg;
-    padding: $spacing-xl;
+    align-items: center;
+    gap: $spacing-md;
+    padding: $spacing-lg;
   }
 
   .holiday-page__hero-date {
-    align-self: flex-start;
+    width: 72px;
+    height: 72px;
+  }
+
+  .holiday-page__hero-info {
+    min-width: 0;
   }
 
   .holiday-page__list-grid {

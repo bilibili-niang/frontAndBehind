@@ -302,12 +302,7 @@ export default defineComponent({
     })
 
     const daysLeft = computed(() => nextHoliday.value?.daysLeft ?? 0)
-    const daysLeftText = computed(() => {
-      const left = daysLeft.value
-      if (left === 0) return '今天就是！'
-      if (left === 1) return '还有 1 天'
-      return `还有 ${left} 天`
-    })
+    const daysLeftUnit = computed(() => (daysLeft.value === 0 ? '就是今天' : '天'))
 
     const todayInHoliday = computed(() => {
       const todayStr = formatDate(new Date())
@@ -406,7 +401,7 @@ export default defineComponent({
                   <h1 class="holiday-page__hero-name">{nextHoliday.value.holiday.name}</h1>
                   <div class="holiday-page__hero-countdown">
                     <span class="holiday-page__hero-countdown-value">{daysLeft.value}</span>
-                    <span class="holiday-page__hero-countdown-unit">{daysLeftText.value.replace(/^还有\s*/, '').replace('今天就是！', '就是今天')}</span>
+                    <span class="holiday-page__hero-countdown-unit">{daysLeftUnit.value}</span>
                   </div>
                   <div class="holiday-page__hero-meta">
                     {nextHoliday.value.holiday.days != null && (
