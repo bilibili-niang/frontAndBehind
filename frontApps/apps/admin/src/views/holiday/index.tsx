@@ -409,7 +409,12 @@ export default defineComponent({
                     <span class="holiday-page__hero-countdown-unit">{daysLeftText.value.replace(/^还有\s*/, '').replace('今天就是！', '就是今天')}</span>
                   </div>
                   <div class="holiday-page__hero-meta">
-                    <span class="holiday-page__hero-chip">假期共 {nextHoliday.value.holiday.days} 天</span>
+                    {nextHoliday.value.holiday.days != null && (
+                      <span class="holiday-page__hero-chip">假期共 {nextHoliday.value.holiday.days} 天</span>
+                    )}
+                    {nextHoliday.value.holiday.restDays == null && (
+                      <span class="holiday-page__hero-chip">安排待公布</span>
+                    )}
                     {nextHoliday.value.holiday.workDays && nextHoliday.value.holiday.workDays.length > 0 && (
                       <span class="holiday-page__hero-chip">补班 {nextHoliday.value.holiday.workDays.length} 天</span>
                     )}
