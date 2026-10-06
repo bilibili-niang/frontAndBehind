@@ -215,12 +215,18 @@ async function ensureCacheDir(): Promise<string> {
   return fid
 }
 
-/** 列自己网盘目录（找同名缓存文件用） */
+/** 列自己网盘目录（分页拉全；找同名缓存文件用） */
 async function listOwnDir(dirFid: string): Promise<QuarkShareEntry[]> {
-  const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: dirFid, _page: '1', _size: '100', _fetch_total: '1', _sort: 'updated_at:desc' })
-  const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
-  if (json?.code !== 0) throw new BusinessError(`列网盘目录失败: ${json?.message || `code ${json?.code}`}`)
-  return (json?.data?.list || []) as QuarkShareEntry[]
+  const all: QuarkShareEntry[] = []
+  for (let page = 1; page <= 20; page += 1) {
+    const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: dirFid, _page: String(page), _size: '100', _fetch_total: '1', _sort: 'updated_at:desc' })
+    const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
+    if (json?.code !== 0) throw new BusinessError(`列网盘目录失败: ${json?.message || `code ${json?.code}`}`)
+    const list = (json?.data?.list || []) as QuarkShareEntry[]
+    all.push(...list)
+    if (list.length === 0 || all.length >= Number(json?.data?.metadata?._total ?? 0)) break
+  }
+  return all
 }
 
 /** 转存分享文件到自己网盘目录，返回新 fid（重复转存被去重时按文件名回查） */
@@ -275,6 +281,55 @@ async function fetchDownloadUrl(fid: string): Promise<string> {
   throw new BusinessError(`夸克取下载直链失败: ${lastMsg}`)
 }
 
+/** 在树中按 fid 找节点（本地 JSON 解析，零请求） */
+function findNodeByFid(root: FileTreeNode, fid: string): FileTreeNode | null {
+  const walk = (node: FileTreeNode): FileTreeNode | null => {
+    if (node.fid === fid) return node
+    for (const child of node.children ?? []) {
+      const hit = walk(child)
+      if (hit) return hit
+    }
+    return null
+  }
+  return walk(root)
+}
+
+/**
+ * 定位分享文件并确保已转存到缓存目录，返回 { ownFid, target }。
+ * 缓存命中短路：文件名从树 JSON 本地解析，同名已转存时只花「列目录」一次请求，
+ * 跳过 token/逐层定位/转存三大耗时步骤（二次点播 1~2s 返回 vs 全链路 10~20s）。
+ */
+async function resolveOwnFile(share: Share, fid: string): Promise<{ ownFid: string; target: QuarkShareEntry }> {
+  if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
+  const node = findNodeByFid(share.fileTree.tree, fid)
+  if (!node) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+
+  const cacheDirFid = await ensureCacheDir()
+  const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === node.name)
+  if (cached?.fid) {
+    return { ownFid: String(cached.fid), target: { fid, file_name: node.name, duration: null } }
+  }
+
+  // 未命中：完整链路（token → 沿祖先链逐层定位 → 转存）
+  const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
+  if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
+  const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
+  const chain = findAncestorFidChain(share.fileTree.tree, fid)
+  if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+  let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
+  for (const dirFid of chain) {
+    const entry = entries.find((e) => e.fid === dirFid)
+    if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
+    if (entry.fid === fid) break
+    entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
+  }
+  const target = entries.find((e) => e.fid === fid)
+  if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
+  if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法转存')
+  const ownFid = await saveToDrive(pwdId, stoken, target, cacheDirFid)
+  return { ownFid, target }
+}
+
 /**
  * 取夸克分享内指定文件的在线播放地址（转存直链方案）
  * @param shareId 资源 id
@@ -286,32 +341,9 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
-    if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
-
-    const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
-
-    if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
-    const chain = findAncestorFidChain(share.fileTree.tree, fid)
-    if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
-
-    // 沿祖先链逐层列出：每层找下一层目录；最后一层列表里同时可能直接命中目标
-    let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
-    for (const dirFid of chain) {
-      const entry = entries.find((e) => e.fid === dirFid)
-      if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
-      if (entry.fid === fid) break
-      entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
-    }
-    const target = entries.find((e) => e.fid === fid)
-    if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
-    if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法转存')
-
     // 转存缓存目录（同名复用）→ 下发后端流端点（下载直链需带夸克凭据，浏览器拉不了 412；
     // 后端带凭据转发 Range 流，票据鉴权补 video 标签无法携带 JWT 的缺口）
-    const cacheDirFid = await ensureCacheDir()
-    const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === target.file_name)
-    const ownFid = cached?.fid ?? (await saveToDrive(pwdId, stoken, target, cacheDirFid))
+    const { target } = await resolveOwnFile(share, fid)
     const st = issueStreamTicket(shareId, fid)
 
     return {
@@ -333,24 +365,7 @@ export async function openPlayStream(shareId: string, fid: string, rangeHeader: 
   if (!direct || direct.exp < Date.now()) {
     const share = await new ShareRepository().findOneWhere({ id: shareId })
     if (!share) throw new BusinessError('资源不存在')
-    const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
-    if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
-    const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
-    if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
-    const chain = findAncestorFidChain(share.fileTree.tree, fid)
-    if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
-    let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
-    for (const dirFid of chain) {
-      const entry = entries.find((e) => e.fid === dirFid)
-      if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
-      if (entry.fid === fid) break
-      entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
-    }
-    const target = entries.find((e) => e.fid === fid)
-    if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
-    const cacheDirFid = await ensureCacheDir()
-    const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === target.file_name)
-    const ownFid = cached?.fid ?? (await saveToDrive(pwdId, stoken, target, cacheDirFid))
+    const { ownFid } = await resolveOwnFile(share, fid)
     direct = { url: await fetchDownloadUrl(ownFid), exp: Date.now() + DIRECT_URL_MS }
     directUrlCache.set(cacheKey, direct)
   }
