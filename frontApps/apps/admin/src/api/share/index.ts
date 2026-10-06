@@ -398,9 +398,10 @@ export const adminRefreshFileTree = (
 /** 按队列补 fid：scope=noFid 定量重爬有树缺 fid 的夸克资源（在线播放配套，进度走 WS） */
 export const adminBackfillFid = (
   limit = 200,
+  concurrency = 4,
 ): ResponseBody<LinkCheckJobStart> =>
   reqResolve(
-    request.post("/api/share/file-tree/refresh", { scope: "noFid", limit }),
+    request.post("/api/share/file-tree/refresh", { scope: "noFid", limit, concurrency }),
   );
 
 // ============ TMDB 批量匹配（异步任务 + WS 进度） ============

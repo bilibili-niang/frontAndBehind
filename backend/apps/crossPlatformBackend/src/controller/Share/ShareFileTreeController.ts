@@ -28,7 +28,8 @@ export const TriggerFileTreeRefreshReq = z.object({
   scope: z.enum(['stale', 'noTree', 'noFid']).optional().describe("stale=重刷旧树；noTree=为从未建树的活链首次建树（item 化补树，上限 500）；noFid=重爬有树缺 fid 的夸克资源（在线播放配套，定量 limit）"),
   platform: z.string().optional().describe('stale 模式平台过滤（如 BAIDU）'),
   before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('stale 模式探测时间阈值 YYYY-MM-DD（缺省 7 天前）'),
-  limit: z.number().int().min(1).max(1000).optional().describe('noFid 模式定量条数（缺省整批 1000）')
+  limit: z.number().int().min(1).max(1000).optional().describe('noFid 模式定量条数（缺省整批 1000）'),
+  concurrency: z.number().int().min(1).max(8).optional().describe('并发道数（1~8，缺省 1 串行；每道各自限速防风控）')
 })
 /** refine 产生的 ZodEffects 无法传给 @body（要求 ZodObject），互斥校验在 handler 内手工执行 */
 export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' | 'noTree' | 'noFid' }): void {
@@ -63,6 +64,7 @@ class ShareFileTreeController {
         platform: data.platform,
         before: data.before,
         limit: data.limit,
+        concurrency: data.concurrency,
         // 消息盒子（0925）：任务开始/结束回执投递给触发人
         userId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined
       })

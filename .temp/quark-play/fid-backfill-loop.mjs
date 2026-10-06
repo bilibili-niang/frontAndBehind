@@ -67,13 +67,15 @@ for (let round = 1; ; round++) {
     break
   }
   await withRetry(async () => {
-    const res = await fetch(`${BASE}/api/cron/jobs/${JOB_ID}/execute`, {
+    // 直调 refresh API（scope=noFid + 4 道并发）——比 execute（串行 job）快约 4 倍
+    const res = await fetch(`${BASE}/api/share/file-tree/refresh`, {
       method: 'POST',
-      headers: { 'Blade-Auth': token },
+      headers: { 'Blade-Auth': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'noFid', limit: 200, concurrency: 4 }),
     })
     const body = await res.json()
-    if (body?.code !== 200) throw new Error('execute 非 200: ' + JSON.stringify(body).slice(0, 120))
-  }, 'execute')
+    if (body?.code !== 200) throw new Error('refresh 非 200: ' + JSON.stringify(body).slice(0, 120))
+  }, 'refresh')
   await sleep(60000)
 }
 await seq.close()
