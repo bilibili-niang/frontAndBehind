@@ -48,6 +48,9 @@ interface QuarkShareEntry {
 export interface QuarkPlayUrl {
   /** 播放地址（原画直链，video/mp4，浏览器 <video> 原生可播） */
   url: string
+  /** 夸克 CDN 原画直链（带签名时效）：浏览器登录过夸克时 <video referrerpolicy=no-referrer>
+   *  直连 CDN 播放（流量不过服务器）；直链过期/未登录夸克时前端 onError 降级到 url 流代理 */
+  directUrl: string
   /** 文件名 */
   name: string
   /** 视频时长（秒，列表接口直出） */
@@ -341,13 +344,16 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    // 转存缓存目录（同名复用）→ 下发后端流端点（下载直链需带夸克凭据，浏览器拉不了 412；
-    // 后端带凭据转发 Range 流，票据鉴权补 video 标签无法携带 JWT 的缺口）
-    const { target } = await resolveOwnFile(share, fid)
+    // 转存缓存目录（同名复用）→ 双路下发：
+    //   directUrl = 夸克 CDN 原画直链（登录过夸克的浏览器 video 带 .quark.cn cookie +
+    //               referrerpolicy=no-referrer 直连播放，实测 200；带本地 referer 403）
+    //   url       = 后端流端点（直链过期/未登录夸克 412 时前端 onError 降级用）
+    const { target, ownFid } = await resolveOwnFile(share, fid)
     const st = issueStreamTicket(shareId, fid)
 
     return {
       url: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
+      directUrl: await fetchDownloadUrl(ownFid),
       name: target.file_name,
       duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
       resolution: '原画',
