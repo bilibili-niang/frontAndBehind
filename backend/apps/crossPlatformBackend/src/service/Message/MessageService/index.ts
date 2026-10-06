@@ -101,6 +101,41 @@ class MessageService {
     }
   }
 
+  /**
+   * 服务启动清理：进程重启会杀死进行中的批次任务，其「任务已开始」活进度行
+   * 永远停在最后一条进度且无完成行（僵尸行，用户观感=任务卡死）。
+   * 按 userId+jobId 分组，组内无「完成/失败/中断」终态行 → 最新开始行原位追加中断说明。
+   * 幂等：已带中断标注的组跳过。放启动时执行一次即可（运行中的任务由自身收尾）
+   */
+  async finalizeStaleProgressMessages(): Promise<number> {
+    try {
+      const rows = (await messageRepository.findAllStartedTasks()) as UserMessagePlain[]
+      const groups = new Map<string, UserMessagePlain[]>()
+      for (const r of rows) {
+        const key = `${r.userId}:${r.jobId ?? ''}`
+        const list = groups.get(key)
+        if (list) list.push(r)
+        else groups.set(key, [r])
+      }
+      let fixed = 0
+      for (const group of groups.values()) {
+        const ended = group.some(
+          (r) => /完成|失败|中断|已结束/.test(r.title) || /（服务重启/.test(r.content ?? '')
+        )
+        if (ended) continue
+        const last = group[group.length - 1]
+        await messageRepository.updateContent(last.id, last.userId, `${last.content ?? '任务进行中'}
+（服务重启，任务已中断）`)
+        fixed += 1
+      }
+      if (fixed) logInfo(`[MessageService] 启动清理僵尸任务进度行 ${fixed} 组（服务重启未收尾）`)
+      return fixed
+    } catch (err: any) {
+      logError(`[MessageService] 僵尸进度行清理失败: ${err?.message || err}`)
+      return 0
+    }
+  }
+
   async list(userId: string, opts: { current?: unknown; size?: unknown; status?: unknown }) {
     const current = normalizePage(opts.current, 1)
     const size = normalizePage(opts.size, 20, 100)

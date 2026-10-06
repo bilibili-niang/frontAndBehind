@@ -81,6 +81,21 @@ class MessageRepository {
    * content（第 N/M 条：标题），行 id 不变——前端按 id upsert，未读数不受影响。
    * 只动本人行；返回更新后的 plain（供 WS 推送），行不存在返回 null
    */
+  /** 启动清理用：任务行（开始行 + 终态行）——按 userId+jobId 分组后才能判「开始行无终态」 */
+  async findAllStartedTasks() {
+    return UserMessage.findAll({
+      where: {
+        [Op.or]: [
+          { title: { [Op.like]: '%任务已开始%' } },
+          { title: { [Op.like]: '%完成%' } },
+          { title: { [Op.like]: '%失败%' } },
+          { title: { [Op.like]: '%中断%' } }
+        ]
+      },
+      order: [['createdAt', 'ASC']]
+    })
+  }
+
   async updateContent(id: string, userId: string, content: string) {
     const [affected] = await UserMessage.update(
       { content: content.slice(0, 1000) },
