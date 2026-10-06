@@ -159,6 +159,18 @@ async function bootstrap() {
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
 
+    // 僵尸任务进度行清理（2026-10-06）：进程重启会杀死进行中的批次任务，其消息盒子的
+    // 「任务已开始」活进度行永远停在最后进度——启动时补「服务重启，任务已中断」终态。
+    // fire-and-forget 不阻塞启动
+    void (async () => {
+      try {
+        const { messageService } = await import('@/service/Message/MessageService')
+        await messageService.finalizeStaleProgressMessages()
+      } catch (e: any) {
+        error(`僵尸进度行清理失败: ${e?.message || e}`)
+      }
+    })()
+
     // 列表接口冷启动预热（2026-10-04）：垫热 Sequelize 连接池与 share 表 buffer pool——
     // 实测冷首击 1.9s（连接池建立 340ms + 索引/数据页读盘），预热后热态 ~200ms；
     // 同时预热首页影片聚合（listItems works 缓存，冷构建跨网拉 15k 条目实测 ~17s）；
