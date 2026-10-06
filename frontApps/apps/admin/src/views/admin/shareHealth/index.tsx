@@ -78,7 +78,7 @@ export default defineComponent({
     const triggerFidBackfill = () => {
       Modal.confirm({
         title: '补一批夸克 fid',
-        content: '将定量重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
+        content: '将以 4 道并发重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
         okText: '开始补齐',
         cancelText: '取消',
         onOk: async () => {
@@ -393,7 +393,7 @@ export default defineComponent({
                   loading={fidBackfilling.value}
                   onClick={triggerFidBackfill}
                 >
-                  补一批 fid（200 条）
+                  补一批 fid（200 条 ×4 并发）
                 </Button>
               )}
             </div>
