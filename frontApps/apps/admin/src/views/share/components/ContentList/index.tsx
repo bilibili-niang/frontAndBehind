@@ -1,7 +1,7 @@
 import { computed, defineComponent, PropType, ref } from "vue";
 import { tmdbImageUrl } from "@pkg/utils";
 import { FileTree, isPlayableVideoNode } from "@pkg/core";
-import { comparePartItems, formatBytes, parsePartLabel } from "../../utils";
+import { comparePartItems, formatBytes, parsePartLabel } from "../../detail/utils";
 import "./index.scss";
 
 /** evidence 命中的影片信息（详情接口 worksFilms 元素的相关字段） */
@@ -53,14 +53,32 @@ function aggregate(node: { children?: any[] }): { size: number; fileCount: numbe
 
 /**
  * 文件树 → 内容清单项（T1.3）：
- * 文件夹与文件各一项；path 为相对分享根的路径（不含根名），与 evidence.paths 同规则，
- * 用于把条目与 works 边对应（电锯惊魂实测："电锯惊魂 1-10部/第6部：万罚朝中...mp4"）。
+ * 文件夹与文件各一项；path 为相对分享根的路径（不含根名）。
+ * 条目匹配（works 叠加）双策略——识别产物的 evidence.paths 形态因批次而异：
+ *  1. 精确/尾部对齐：paths 为逐文件路径时（可能多带根名段），按段尾部对齐树路径命中文件行；
+ *  2. 目录归属：paths 为目录/区间折叠（如 "飞出个未来-S09/[1]-...S09E01.mp4 ~ S09E13.mp4"）时，
+ *     按「树首层目录名出现在证据路径段中」把条目归属到该目录行（季卡片场景）。
  */
+function normalizeEvidencePath(p: string): string[] {
+  // 剥 [n] 计数标记；区间折叠取首文件段
+  const cleaned = p.replace(/\[\d+\]/g, "");
+  const first = cleaned.split(/\s*~\s*/)[0];
+  return first.split("/").filter(Boolean);
+}
+
 function buildItems(root: any, works: ContentWork[]): ContentItem[] {
+  // ① 精确/尾部对齐映射：evidence 段序列的尾部 == 树路径段序列 → 命中该节点
   const workByPath = new Map<string, ContentWork>();
+  // ② 目录归属映射：目录名 → 条目（任意深度——证据路径段中出现同名段即归属；
+  //    同名先到先得。合成根/包裹目录/季目录都由此命中）
+  const workByDirName = new Map<string, ContentWork>();
   for (const w of works) {
     for (const p of w.itemPaths ?? []) {
-      if (typeof p === "string" && p && !workByPath.has(p)) workByPath.set(p, w);
+      if (typeof p !== "string" || !p) continue;
+      if (!workByPath.has(p)) workByPath.set(p, w);
+      for (const seg of normalizeEvidencePath(p)) {
+        if (!workByDirName.has(seg)) workByDirName.set(seg, w);
+      }
     }
   }
   const build = (node: any, ancestors: string[], depth: number): ContentItem[] => {
@@ -70,6 +88,19 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
       const children = isDir ? build(child, [...ancestors, child.name], depth + 1) : [];
       // 文件夹取子树聚合；文件取自身 size（文件无 children，聚合会得 0）
       const agg = isDir ? aggregate(child) : { size: Number(child.size) || 0, fileCount: 1 };
+      const segs = [...ancestors, child.name];
+      // 精确/尾部对齐：树路径段与某条证据路径段的尾部一致
+      let work: ContentWork | null = null;
+      for (const [ep, w] of workByPath) {
+        const eSegs = normalizeEvidencePath(ep);
+        const n = Math.min(eSegs.length, segs.length);
+        if (n > 0 && eSegs.slice(-n).join("/") === segs.slice(-n).join("/")) {
+          work = w;
+          break;
+        }
+      }
+      // 目录归属兜底：目录名被证据路径引用（任意深度；包裹目录挂首个命中条目）
+      if (!work && isDir) work = workByDirName.get(String(child.name ?? "")) ?? null;
       return {
         key: path,
         name: String(child.name ?? ""),
@@ -80,7 +111,7 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
         partLabel: parsePartLabel(String(child.name ?? "")),
         versionSuffix: "",
         fid: typeof child.fid === "string" && child.fid ? child.fid : null,
-        work: workByPath.get(path) ?? null,
+        work,
         children,
       } satisfies ContentItem;
     });

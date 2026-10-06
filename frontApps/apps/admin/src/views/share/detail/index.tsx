@@ -12,7 +12,7 @@ import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";
 import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
-import ContentList from "./components/ContentList";
+import ContentList from "../components/ContentList";
 import { useQuarkPlay } from "../useQuarkPlay";
 import type { RouteMeta } from "@/router/routeMeta";
 import {

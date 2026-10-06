@@ -11,7 +11,8 @@
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
-import { FileTree, isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import ContentList, { type ContentWork } from "../components/ContentList";
 import { useQuarkPlay } from "../useQuarkPlay";
 import {
   getWorkVersions,
@@ -135,6 +136,8 @@ export default defineComponent({
         null,
     );
     const selectedTree = ref<any>(null);
+    const selectedTruncated = ref(false);
+    const selectedWorks = ref<ContentWork[]>([]);
     const treeLoading = ref(false);
     // 选中资源的管理端完整记录（0925 管理员操作组）：C 端版本行没有 status/tags/manualMatch，
     // 缺了会让操作组下架后不翻转、标签编辑器静默清空已有标签——管理员选中时经管理端详情补齐
@@ -164,9 +167,23 @@ export default defineComponent({
         if (seq !== selectReqSeq) return;
         selectedAdminDetail.value = permissionStore.isAdmin ? detail : null;
         selectedTree.value = detail?.fileTree?.tree ?? null;
+        selectedTruncated.value = Boolean(detail?.fileTree?.truncated);
+        // 匹配条目（works 叠加树的数据源）：shareItems 优先（item 化边含证据路径），worksFilms 兜底同详情页口径
+        const items = ((detail?.shareItems ?? []) as any[]).length
+          ? (detail!.shareItems as any[])
+          : ((detail?.worksFilms ?? []) as any[]);
+        selectedWorks.value = items.map((it) => ({
+          title: it.title,
+          posterPath: it.posterPath,
+          overview: it.overview,
+          year: it.year,
+          voteAverage: it.voteAverage,
+          itemPaths: it.evidence?.paths ?? [],
+        }));
       } catch {
         if (seq !== selectReqSeq) return;
         selectedTree.value = null;
+        selectedWorks.value = [];
       } finally {
         if (seq === selectReqSeq) treeLoading.value = false;
       }
@@ -182,10 +199,10 @@ export default defineComponent({
 
     // 文件树在线播放（夸克 cookie 链路）：与详情页共用 composable
     const { openPlayModal } = useQuarkPlay();
-    const handlePlayFile = (node: { fid?: string; name: string }) => {
+    const handlePlayFile = (node: { fid: string | null; name: string }) => {
       const record = selectedRecord.value;
       if (!record) return;
-      void openPlayModal(record.id, { fid: node.fid ?? null, name: node.name });
+      void openPlayModal(record.id, { fid: node.fid, name: node.name });
     };
 
     // 明细卡「在线播放」：树中第一个可播视频（QUARK + 有 fid + 视频扩展名，与行内播放钮同判定）
@@ -237,6 +254,18 @@ export default defineComponent({
           if (res?.isSuccess() && res.getData()) {
             selectedAdminDetail.value = res.getData();
             selectedTree.value = res.getData()?.fileTree?.tree ?? null;
+            const fresh = res.getData();
+            selectedWorks.value = (((fresh.shareItems ?? []) as any[]).length
+              ? (fresh.shareItems as any[])
+              : ((fresh.worksFilms ?? []) as any[])
+            ).map((it) => ({
+              title: it.title,
+              posterPath: it.posterPath,
+              overview: it.overview,
+              year: it.year,
+              voteAverage: it.voteAverage,
+              itemPaths: it.evidence?.paths ?? [],
+            }));
             await loadWork({ silent: true });
             return;
           }
@@ -516,8 +545,10 @@ export default defineComponent({
                         <Spin />
                       </div>
                     ) : selectedTree.value ? (
-                      <FileTree
-                        node={selectedTree.value}
+                      <ContentList
+                        tree={selectedTree.value}
+                        works={selectedWorks.value}
+                        truncated={selectedTruncated.value}
                         platform={selectedRecord.value?.platform ?? null}
                         onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
                       />
