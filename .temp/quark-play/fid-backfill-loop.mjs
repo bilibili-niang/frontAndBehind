@@ -35,7 +35,8 @@ async function login() {
   const res = await fetch(`${BASE}/api/user/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userName: 'admin', password: '123456' }),
+    // 用 icestone 触发：任务进度回执投递给触发人——admin 触发的话用户（icestone）看不到进度
+    body: JSON.stringify({ userName: 'icestone', password: 'icestone233' }),
   })
   const body = await res.json()
   const token = body?.data?.token || body?.data?.bladeAuth
