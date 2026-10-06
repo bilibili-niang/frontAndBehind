@@ -8,9 +8,8 @@ import "./index.scss";
 export default defineComponent({
   name: "VideoPlayModal",
   props: {
+    /** 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，流量不过服务器） */
     url: { type: String, required: true },
-    /** 夸克 CDN 原画直链（优先直连，流量不过服务器；失败自动降级到 url 流代理） */
-    directUrl: { type: String, default: "" },
     name: { type: String, required: true },
     resolution: { type: String as PropType<string | null>, default: null },
     onClose: { type: Function as PropType<() => void>, required: true },
@@ -23,38 +22,13 @@ export default defineComponent({
     onMounted(async () => {
       const video = videoRef.value;
       if (!video) return;
-
-      // 直链失败（夸克直链绑定后端会话，浏览器跨会话拉被 403/412）→ 降级到后端流代理重试一次
-      let triedProxy = false;
+      // 夸克 CDN 原画直链：浏览器登录夸克时自动携带 .quark.cn 凭据直连（流量不过服务器）；
+      // referrerpolicy=no-referrer 必须——CDN 校验 Referer，本地 referer 会 403
+      video.referrerPolicy = "no-referrer";
+      video.src = props.url;
       video.onerror = () => {
-        if (triedProxy) {
-          error.value = "视频加载失败，请稍后重试";
-          return;
-        }
-        triedProxy = true;
-        video.src = props.url;
-        void video.play().catch(() => undefined);
+        error.value = "视频加载失败（需浏览器登录夸克网页版，或稍后重试）";
       };
-
-      if (props.directUrl) {
-        // 直链优先：夸克 CDN 原画直连（流量不过服务器）；失败由 onerror 降级流代理
-        video.referrerPolicy = "no-referrer";
-        video.src = props.directUrl;
-      } else if (props.url.split("?")[0].endsWith(".m3u8")) {
-        const { default: Hls } = await import("hls.js");
-        if (!Hls.isSupported()) {
-          error.value = "当前浏览器不支持 HLS 播放";
-          return;
-        }
-        hls = new Hls();
-        hls.loadSource(props.url);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.ERROR, (_evt, data) => {
-          if (data.fatal) error.value = `视频流加载失败（${data.details}）`;
-        });
-      } else {
-        video.src = props.url;
-      }
       void video.play().catch(() => undefined);
     });
 

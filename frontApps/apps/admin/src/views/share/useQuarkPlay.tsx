@@ -28,7 +28,6 @@ export function useQuarkPlay() {
       content: () => (
         <VideoPlayModal
           url={data.url}
-          directUrl={data.directUrl}
           name={data.name}
           resolution={data.resolution}
           onClose={() => playModal?.close?.()}
