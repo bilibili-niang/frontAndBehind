@@ -46,7 +46,8 @@ import {
   LINK_STATUS_TAG_OPTIONS,
   SOURCE_TYPE_TAG_OPTIONS,
   AI_REVIEW_STATUS_TAG_OPTIONS,
-  AI_REVIEW_STATUS_TAG_LABEL
+  AI_REVIEW_STATUS_TAG_LABEL,
+  WS_TOPIC_PREFIX
 } from '@/constants/share'
 import { SHARE_MODAL_WIDTH } from '@/constants/share'
 import ShareDetailModal from './components/ShareDetailModal'
@@ -200,7 +201,7 @@ export default defineComponent({
       msgKey: 'admin-share-link-check',
       emptyMessage: '没有待检测的链接',
       runningLabel: '链接检测中',
-      topicPrefix: 'share:link-check',
+      topicPrefix: WS_TOPIC_PREFIX.linkCheck,
       estimateMsPerItem: 15_000,
       bufferMs: 30_000,
       start: () => adminLinkCheck(linkCheckParams!),
@@ -393,7 +394,7 @@ export default defineComponent({
       msgKey: 'admin-share-tmdb-enrich',
       emptyMessage: '没有可匹配的记录',
       runningLabel: 'TMDB 匹配中',
-      topicPrefix: 'share:tmdb-enrich',
+      topicPrefix: WS_TOPIC_PREFIX.tmdbEnrich,
       estimateMsPerItem: 20_000,
       bufferMs: 60_000,
       start: () => adminTmdbEnrichByIds(tmdbEnrichIds),

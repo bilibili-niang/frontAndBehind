@@ -252,3 +252,24 @@ export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
 
 /** 外部来源筛选/表单选项 */
 export const ITEM_EXTERNAL_SOURCE_TAG_OPTIONS = toOptions(ITEM_EXTERNAL_SOURCE_TAG_LABEL)
+
+
+// ==================== WS 实时任务事件 topic ====================
+// ⚠️ 与后端 realtime/eventKey.ts 的构造函数及 isAllowedEventKey 白名单严格一致，
+// 两端任一侧改动必须同步（不一致 = 订阅静默失效，无任何报错）
+
+export const WS_TOPIC_PREFIX = {
+  linkCheck: 'share:link-check',
+  fileTreeRefresh: 'share:file-tree-refresh',
+  tmdbEnrich: 'share:tmdb-enrich',
+  aiReview: 'share:ai-review',
+} as const
+
+export type WsTaskEventPhase = 'progress' | 'finished'
+
+export const taskEventKey = {
+  linkCheck: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.linkCheck}:${jobId}:${event}`,
+  fileTreeRefresh: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.fileTreeRefresh}:${jobId}:${event}`,
+  tmdbEnrich: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.tmdbEnrich}:${jobId}:${event}`,
+  aiReview: (runId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.aiReview}:${runId}:${event}`,
+}

@@ -25,6 +25,7 @@ import { realtimeEventBus } from '@/realtime/eventBus'
 import db from '@/config/db'
 import { chat, pingGateway, LlmFatalError, LlmContentRejectedError } from './llmClient'
 import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts'
+import { createShareAiReviewEventKey } from '@/realtime/eventKey'
 import { enrichWorks } from './enrich'
 import { detectTreeContentKind } from './treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
@@ -311,7 +312,7 @@ class AiReviewService {
     this.running = true
 
     const runId = options.runIdOverride ?? randomUUID()
-    const progressKey = `share:ai-review:${runId}:progress`
+    const progressKey = createShareAiReviewEventKey(runId, 'progress')
     const summary: ReviewSummary = { runId, total: 0, stats: {}, applied: {}, aborted: false }
 
     try {
@@ -342,7 +343,7 @@ class AiReviewService {
 
       if (rows.length === 0) {
         logInfo('[AiReview] 无待审条目')
-        await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })
+        await realtimeEventBus.publish({ key: createShareAiReviewEventKey(runId, 'finished'), data: summary })
         return summary
       }
 
@@ -599,7 +600,7 @@ class AiReviewService {
       logInfo(
         `[AiReview] 本轮完成：total=${summary.total} stats=${JSON.stringify(summary.stats)} applied=${JSON.stringify(summary.applied)} aborted=${summary.aborted} 耗时=${((Date.now() - roundStart) / 1000).toFixed(0)}s 平均=${itemMs.length ? (itemMs.reduce((a, b) => a + b, 0) / itemMs.length / 1000).toFixed(1) : '-'}s/条 并发=${workerCount}`
       )
-      await realtimeEventBus.publish({ key: `share:ai-review:${runId}:finished`, data: summary })
+      await realtimeEventBus.publish({ key: createShareAiReviewEventKey(runId, 'finished'), data: summary })
       if (options.userId) {
         const statText = Object.entries(summary.stats).map(([k, v]) => `${k} ${v}`).join('，') || '无结果'
         void messageService.notifyTaskEvent({
