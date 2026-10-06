@@ -2,7 +2,7 @@ import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
 import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
-import { HOLIDAYS, type Holiday } from '@/constants/holidays'
+import { HOLIDAYS, HOLIDAY_YEARS, type Holiday } from '@/constants/holidays'
 import type { RouteMeta } from '@/router/routeMeta'
 import '@/styles/scroll-animations.scss'
 import './index.scss'
@@ -261,7 +261,31 @@ export default defineComponent({
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const nextHoliday = ref<ReturnType<typeof getNextHoliday>>(null)
-    const yearHolidays = computed(() => getYearHolidays(currentYear))
+
+    // 年份切换（2026-10-05）：默认当前年；当年假日全部过完且下一年有数据时自动前进——
+    // 国庆尾声用户就能看到 2027 年的节日（放假/调休安排以国务院公布为准，2027 条目暂无
+    // days/restDays/workDays，卡片诚实显示「安排待公布」）
+    const availableYears = HOLIDAY_YEARS
+    const lastRestDayOf = (year: number): Date | null => {
+      let last: Date | null = null
+      for (const h of getYearHolidays(year)) {
+        for (const rest of h.restDays ?? []) {
+          const d = new Date(`${rest}T00:00:00`)
+          if (!last || d > last) last = d
+        }
+        const d2 = new Date(`${h.date}T00:00:00`)
+        if (!last || d2 > last) last = d2
+      }
+      return last
+    }
+    const defaultDisplayYear = (): number => {
+      const lastRest = lastRestDayOf(currentYear)
+      const yearDone = lastRest != null && today > lastRest
+      if (yearDone && availableYears.includes(currentYear + 1)) return currentYear + 1
+      return currentYear
+    }
+    const displayYear = ref(defaultDisplayYear())
+    const yearHolidays = computed(() => getYearHolidays(displayYear.value))
     const remainingWorkDays = ref(0)
     const workSchedule = ref<WorkSchedule>(readWorkSchedule())
     const draftSchedule = ref<WorkSchedule>({ ...workSchedule.value })
@@ -476,9 +500,26 @@ export default defineComponent({
           {/* 节假日列表 */}
           <section class="holiday-page__list" data-animate="fade-up" data-animate-delay="100">
             <h2 class="holiday-page__section-title">
-              <span class="holiday-page__section-title-text">{currentYear} 年节假日一览</span>
+              <span class="holiday-page__section-title-text">{displayYear.value} 年节假日一览</span>
               <span class="holiday-page__section-title-count">共 {yearHolidays.value.length} 个</span>
             </h2>
+            <div class="holiday-page__year-switcher" role="tablist" aria-label="切换年份">
+              {availableYears.map((year) => (
+                <button
+                  key={year}
+                  type="button"
+                  role="tab"
+                  aria-selected={displayYear.value === year}
+                  class={{
+                    'holiday-page__year-pill': true,
+                    'is-active': displayYear.value === year
+                  }}
+                  onClick={() => (displayYear.value = year)}
+                >
+                  {year} 年
+                </button>
+              ))}
+            </div>
             <div class="holiday-page__list-grid">
               {yearHolidays.value.map((holiday, index) => {
                 const holidayDate = new Date(holiday.date)
@@ -528,9 +569,15 @@ export default defineComponent({
                       </div>
                       <div class="holiday-page__card-details">
                         <div class="holiday-page__card-chips">
-                          <span class="holiday-page__card-chip holiday-page__card-chip--rest">
-                            放假 {holiday.days} 天
-                          </span>
+                          {holiday.days != null ? (
+                            <span class="holiday-page__card-chip holiday-page__card-chip--rest">
+                              放假 {holiday.days} 天
+                            </span>
+                          ) : (
+                            <span class="holiday-page__card-chip holiday-page__card-chip--pending">
+                              安排待公布
+                            </span>
+                          )}
                           {holiday.workDays && holiday.workDays.length > 0 && (
                             <span class="holiday-page__card-chip holiday-page__card-chip--work">
                               补班 {holiday.workDays.length} 天

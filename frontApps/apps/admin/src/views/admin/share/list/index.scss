@@ -104,3 +104,12 @@
     flex: 1 1 auto;
   }
 }
+
+// ==== 1000/page 大分页性能优化：浏览器跳过屏外行的布局与绘制 ====
+// content-visibility: auto 让视口外 ~980 行不参与渲染（滚动时按需渲染），
+// contain-intrinsic-size 提供行高占位（与实际行高一致，避免滚动条抖动）。
+// 注意：依赖浏览器原生支持（Chrome/Edge 85+），不影响 fixed 操作列（同 tr 内 sticky）
+.st-table-area tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 53px;
+}
