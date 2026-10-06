@@ -370,7 +370,7 @@ export default defineComponent({
             title: '操作',
             width: 80,
             customRender: ({ record }: any) => (
-              <a href={`/share/detail/${record.id}`} target="_blank" rel="noopener">
+              <a href={`#/share/detail/${record.id}`} target="_blank" rel="noopener">
                 详情
               </a>
             )
