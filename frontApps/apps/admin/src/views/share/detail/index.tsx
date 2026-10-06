@@ -329,6 +329,7 @@ export default defineComponent({
                         overview: it.overview,
                         year: it.year,
                         voteAverage: it.voteAverage,
+                        seasonNumber: it.seasonNumber,
                         itemPaths: it.evidence?.paths ?? [],
                       }))
                     : (share.worksFilms ?? [])

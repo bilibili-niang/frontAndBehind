@@ -11,6 +11,8 @@ export interface ContentWork {
   overview?: string | null;
   year?: number | null;
   voteAverage?: number | null;
+  /** 条目季号（tv 季条目；0/undefined=无季概念）——季号语义匹配用 */
+  seasonNumber?: number | null;
   /** share_film_map.evidence.paths 原样（相对分享根的路径，"/" 连接）；主绑定边为 [] */
   itemPaths?: string[];
 }
@@ -66,18 +68,79 @@ function normalizeEvidencePath(p: string): string[] {
   return first.split("/").filter(Boolean);
 }
 
+/** 从名称提季号（S01 / Season 01 / 第1季——识别证据与树目录命名脱节时的语义键） */
+function extractSeasonNo(name: string): number | null {
+  const m = /(?:^|[^a-z0-9])(?:S|Season\s*|第)(\d{1,3})(?:季|部)?(?=$|[^a-z0-9])/i.exec(name);
+  return m ? Number(m[1]) : null;
+}
+
 function buildItems(root: any, works: ContentWork[]): ContentItem[] {
-  // ① 精确/尾部对齐映射：evidence 段序列的尾部 == 树路径段序列 → 命中该节点
-  const workByPath = new Map<string, ContentWork>();
-  // ② 目录归属映射：目录名 → 条目（任意深度——证据路径段中出现同名段即归属；
-  //    同名先到先得。合成根/包裹目录/季目录都由此命中）
-  const workByDirName = new Map<string, ContentWork>();
+  // 条目认领：每条证据路径只认领**一个最深命中节点**（对象引用为键，每节点至多一张卡）——
+  // 修复：此前「目录名包含即挂卡」会在嵌套同名目录的每一层重复挂同一张卡。
+  const nodeWork = new Map<any, ContentWork>();
+  const claim = (node: any, w: ContentWork): boolean => {
+    if (!node || node === root || nodeWork.has(node)) return false;
+    nodeWork.set(node, w);
+    return true;
+  };
+  // 多起点下行：从证据段序列的每个位置尝试沿树下行，取命中段数最多（最具体）的节点
+  const deepestHit = (segs: string[]): any => {
+    let best: any = null;
+    let bestDepth = 0;
+    for (let start = 0; start < segs.length; start += 1) {
+      let cur = root;
+      let depth = 0;
+      for (let i = start; i < segs.length; i += 1) {
+        const child = (cur.children ?? []).find((c: any) => String(c.name ?? "") === segs[i]);
+        if (!child) break;
+        cur = child;
+        depth += 1;
+      }
+      if (depth > bestDepth) {
+        best = cur;
+        bestDepth = depth;
+      }
+    }
+    return best;
+  };
+  // 季号归属（字面名脱节时的语义匹配）：LLM 证据常写 Season 01，网盘树目录却是 XX-S01——
+  // 证据段提季号 / 条目自带 seasonNumber → 同季号的目录挂该条目
+  const workBySeasonNo = new Map<number, ContentWork>();
+  for (const w of works) {
+    if (w.seasonNumber != null && w.seasonNumber > 0 && !workBySeasonNo.has(w.seasonNumber)) {
+      workBySeasonNo.set(w.seasonNumber, w);
+    }
+    for (const p of w.itemPaths ?? []) {
+      if (typeof p !== "string" || !p) continue;
+      for (const seg of normalizeEvidencePath(p)) {
+        const sn = extractSeasonNo(seg);
+        if (sn != null && !workBySeasonNo.has(sn)) workBySeasonNo.set(sn, w);
+      }
+    }
+  }
   for (const w of works) {
     for (const p of w.itemPaths ?? []) {
       if (typeof p !== "string" || !p) continue;
-      if (!workByPath.has(p)) workByPath.set(p, w);
-      for (const seg of normalizeEvidencePath(p)) {
-        if (!workByDirName.has(seg)) workByDirName.set(seg, w);
+      const segs = normalizeEvidencePath(p);
+      if (!segs.length) continue;
+      const hit = deepestHit(segs);
+      if (hit) {
+        claim(hit, w);
+        continue;
+      }
+      // 字面下行全 miss → 季号兜底：树中同季号目录挂该条目
+      for (const sn of new Set(segs.map((seg) => extractSeasonNo(seg)).filter((n): n is number => n != null))) {
+        const seasonWork = w.seasonNumber != null && w.seasonNumber > 0 ? w : workBySeasonNo.get(sn) ?? w;
+        const walk = (node: any): boolean => {
+          for (const child of node.children ?? []) {
+            if (child.type === "dir" && extractSeasonNo(String(child.name ?? "")) === sn && claim(child, seasonWork)) {
+              return true;
+            }
+            if (walk(child)) return true;
+          }
+          return false;
+        };
+        if (walk(root)) break;
       }
     }
   }
@@ -88,19 +151,6 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
       const children = isDir ? build(child, [...ancestors, child.name], depth + 1) : [];
       // 文件夹取子树聚合；文件取自身 size（文件无 children，聚合会得 0）
       const agg = isDir ? aggregate(child) : { size: Number(child.size) || 0, fileCount: 1 };
-      const segs = [...ancestors, child.name];
-      // 精确/尾部对齐：树路径段与某条证据路径段的尾部一致
-      let work: ContentWork | null = null;
-      for (const [ep, w] of workByPath) {
-        const eSegs = normalizeEvidencePath(ep);
-        const n = Math.min(eSegs.length, segs.length);
-        if (n > 0 && eSegs.slice(-n).join("/") === segs.slice(-n).join("/")) {
-          work = w;
-          break;
-        }
-      }
-      // 目录归属兜底：目录名被证据路径引用（任意深度；包裹目录挂首个命中条目）
-      if (!work && isDir) work = workByDirName.get(String(child.name ?? "")) ?? null;
       return {
         key: path,
         name: String(child.name ?? ""),
@@ -111,7 +161,7 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
         partLabel: parsePartLabel(String(child.name ?? "")),
         versionSuffix: "",
         fid: typeof child.fid === "string" && child.fid ? child.fid : null,
-        work,
+        work: nodeWork.get(child) ?? null,
         children,
       } satisfies ContentItem;
     });
