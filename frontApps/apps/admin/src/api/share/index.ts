@@ -395,6 +395,14 @@ export const adminRefreshFileTree = (
 ): ResponseBody<LinkCheckJobStart> =>
   reqResolve(request.post("/api/share/file-tree/refresh", { ids }));
 
+/** 按队列补 fid：scope=noFid 定量重爬有树缺 fid 的夸克资源（在线播放配套，进度走 WS） */
+export const adminBackfillFid = (
+  limit = 200,
+): ResponseBody<LinkCheckJobStart> =>
+  reqResolve(
+    request.post("/api/share/file-tree/refresh", { scope: "noFid", limit }),
+  );
+
 // ============ TMDB 批量匹配（异步任务 + WS 进度） ============
 
 /** 单条匹配进度（WS share:tmdb-enrich:{jobId}:progress 事件负载） */
