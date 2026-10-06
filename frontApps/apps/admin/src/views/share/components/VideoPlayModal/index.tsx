@@ -26,10 +26,29 @@ export default defineComponent({
       // referrerpolicy=no-referrer 必须——CDN 校验 Referer，本地 referer 会 403
       video.referrerPolicy = "no-referrer";
       video.src = props.url;
-      video.onerror = () => {
-        error.value = "视频加载失败（需浏览器登录夸克网页版，或稍后重试）";
+
+      // ---- 播放诊断输出（定位直链拉流失败层）----
+      const ERROR_CODE_MAP: Record<number, string> = {
+        1: "MEDIA_ERR_ABORTED（加载被中止）",
+        2: "MEDIA_ERR_NETWORK（网络错误）",
+        3: "MEDIA_ERR_DECODE（解码失败，容器/编码不支持）",
+        4: "MEDIA_ERR_SRC_NOT_SUPPORTED（源不可达或格式不支持——多为 HTTP 4xx/5xx）",
       };
-      void video.play().catch(() => undefined);
+      console.group("%c[夸克播放诊断]", "color:#e8b339;font-weight:bold;font-size:13px");
+      console.log("直链 URL（复制到新标签打开 = 决定性测试：能直接播放 → 问题在 video 请求形态；显示夸克错误 JSON → 直链/会话失效）:");
+      console.log(props.url);
+      console.log("referrerPolicy:", video.referrerPolicy, "| 页面 meta referrer:", document.querySelector('meta[name="referrer"]')?.getAttribute("content") ?? "(无)");
+      console.log("提示: 打开 DevTools → Network 面板 → 找到该直链的请求 → 看状态码与是否携带 Cookie 请求头");
+      console.groupEnd();
+      video.onerror = () => {
+        const code = video.error?.code ?? 0;
+        console.error(`[夸克播放诊断] video error: code=${code} (${ERROR_CODE_MAP[code] ?? "未知"}), detail:`, video.error?.message);
+        error.value = `视频加载失败（错误码 ${code}：${ERROR_CODE_MAP[code] ?? "未知"}）`;
+      };
+      video.onloadeddata = () => {
+        console.log(`[夸克播放诊断] 视频加载成功 ${video.videoWidth}x${video.videoHeight}`);
+      };
+      void video.play().catch((e) => console.warn("[夸克播放诊断] play() 被拒绝:", String(e).slice(0, 100)));
     });
 
     onBeforeUnmount(() => {
