@@ -758,7 +758,7 @@ export default defineComponent({
                     </Button>
                   </span>
                 ) : (
-                  <ShareResourceActions record={record} onChanged={refresh} compact enableHardDelete />
+                  <ShareResourceActions record={record} onChanged={refresh} compact enableHardDelete mode="dropdown" />
                 )}
               </div>
             )
