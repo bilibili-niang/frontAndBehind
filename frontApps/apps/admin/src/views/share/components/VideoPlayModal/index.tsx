@@ -8,8 +8,10 @@ import "./index.scss";
 export default defineComponent({
   name: "VideoPlayModal",
   props: {
-    /** 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，流量不过服务器） */
-    url: { type: String, required: true },
+    /** 夸克 CDN 原画直链（优先直连，流量不过服务器） */
+    directUrl: { type: String, required: true },
+    /** 后端流代理端点（直连失败时 onError 降级用） */
+    proxyUrl: { type: String, required: true },
     name: { type: String, required: true },
     resolution: { type: String as PropType<string | null>, default: null },
     onClose: { type: Function as PropType<() => void>, required: true },
@@ -25,7 +27,8 @@ export default defineComponent({
       // 夸克 CDN 原画直链：浏览器登录夸克时自动携带 .quark.cn 凭据直连（流量不过服务器）；
       // referrerpolicy=no-referrer 必须——CDN 校验 Referer，本地 referer 会 403
       video.referrerPolicy = "no-referrer";
-      video.src = props.url;
+      let usingProxy = false;
+      video.src = props.directUrl;
 
       // ---- 播放诊断输出（定位直链拉流失败层）----
       const ERROR_CODE_MAP: Record<number, string> = {
@@ -43,6 +46,14 @@ export default defineComponent({
       video.onerror = () => {
         const code = video.error?.code ?? 0;
         console.error(`[夸克播放诊断] video error: code=${code} (${ERROR_CODE_MAP[code] ?? "未知"}), detail:`, video.error?.message);
+        // 直连失败（未登录夸克 412 / 直链过期）→ 降级后端流代理重试一次
+        if (!usingProxy) {
+          usingProxy = true;
+          console.warn("[夸克播放诊断] 直连失败，降级到后端流代理");
+          video.src = props.proxyUrl;
+          void video.play().catch(() => undefined);
+          return;
+        }
         error.value = `视频加载失败（错误码 ${code}：${ERROR_CODE_MAP[code] ?? "未知"}）`;
       };
       video.onloadeddata = () => {

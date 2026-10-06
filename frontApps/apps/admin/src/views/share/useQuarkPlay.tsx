@@ -27,7 +27,8 @@ export function useQuarkPlay() {
       rootClassName: "admin-video-play-modal",
       content: () => (
         <VideoPlayModal
-          url={data.url}
+          directUrl={data.directUrl}
+          proxyUrl={data.proxyUrl}
           name={data.name}
           resolution={data.resolution}
           onClose={() => playModal?.close?.()}
