@@ -35,6 +35,8 @@ export interface HealthMetrics {
     notFoundStale: number
     /** 活链无文件树 */
     liveNoTree: number
+    /** 夸克有树但未取 fid（在线播放定位用，2026-10-06） */
+    quarkNoFid: number
   }
 }
 
@@ -74,6 +76,7 @@ export type AbnormalType =
   | 'liveNoTree'
   | 'tmdbMissing'
   | 'notFoundStale'
+  | 'noFid'
 
 /** 异常资源行 */
 export interface AbnormalResourceItem {

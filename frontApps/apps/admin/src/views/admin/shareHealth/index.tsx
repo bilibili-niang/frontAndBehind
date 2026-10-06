@@ -40,7 +40,8 @@ const RATE_CARDS: Array<{ key: keyof HealthMetrics['rates']; label: string }> = 
 const GAP_CARDS: Array<{ key: keyof HealthMetrics['gaps']; label: string }> = [
   { key: 'tmdbMissing', label: 'TMDB 缺失' },
   { key: 'liveNoTree', label: '活链无树' },
-  { key: 'notFoundStale', label: 'notFound 超期' }
+  { key: 'notFoundStale', label: 'notFound 超期' },
+  { key: 'quarkNoFid', label: '夸克未取 fid' }
 ]
 
 /** 卡片 → 异常资源下钻映射（可点击下钻的卡片） */
@@ -48,7 +49,8 @@ const CARD_DRILLDOWN: Partial<Record<keyof HealthMetrics['rates'] | keyof Health
   invalidRate: 'invalid',
   tmdbMissing: 'tmdbMissing',
   liveNoTree: 'liveNoTree',
-  notFoundStale: 'notFoundStale'
+  notFoundStale: 'notFoundStale',
+  quarkNoFid: 'noFid'
 }
 
 const PLATFORM_TABLE_HEADER = ['平台', '总量', '活链', '有树', '有元数据']
@@ -58,6 +60,7 @@ const ABNORMAL_TYPE_OPTIONS: Array<{ label: string; value: AbnormalType }> = [
   { label: '活链无树', value: 'liveNoTree' },
   { label: 'TMDB 缺失', value: 'tmdbMissing' },
   { label: 'notFound 超期', value: 'notFoundStale' },
+  { label: '夸克未取 fid', value: 'noFid' },
   { label: '检测异常', value: 'error' },
   { label: '未检测', value: 'unchecked' }
 ]
@@ -206,6 +209,14 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) =>
               text > 0 ? <Tag color="orange">{text}</Tag> : <Tag color="green">0</Tag>
+          },
+          {
+            dataIndex: ['metrics', 'gaps', 'quarkNoFid'],
+            title: '夸克未取 fid',
+            width: 110,
+            // 该指标 2026-10-06 起采集，历史快照无此字段——显示 '-' 而非误导性的 0
+            customRender: ({ text }: any) =>
+              text == null ? '-' : text > 0 ? <Tag color="orange">{text}</Tag> : <Tag color="green">0</Tag>
           },
           {
             dataIndex: ['metrics', 'gaps', 'tmdbMissing'],

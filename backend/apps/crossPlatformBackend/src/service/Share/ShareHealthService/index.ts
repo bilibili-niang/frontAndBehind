@@ -16,7 +16,7 @@ export interface HealthMetrics {
   byPlatform: Array<{ platform: string; total: number; valid: number; hasTree: number; hasMeta: number }>
   linkStatus: { unchecked: number; valid: number; invalid: number; error: number }
   rates: { invalidRate: number; extractRate: number; treeRate: number; tmdbRate: number }
-  gaps: { tmdbMissing: number; notFoundStale: number; liveNoTree: number }
+  gaps: { tmdbMissing: number; notFoundStale: number; liveNoTree: number; quarkNoFid: number }
 }
 
 const pct = (num: number, den: number): number => (den === 0 ? 0 : Math.round((num / den) * 1000) / 10)
@@ -29,6 +29,7 @@ export default class ShareHealthService {
   async collectMetrics(): Promise<HealthMetrics> {
     const stats = await this.shareRepo.collectHealthStats()
     const { byPlatformRows, statusRows, sourceRows, extractCount, tmdbMissing, notFoundStale, liveNoTree } = stats
+    const quarkNoFid = await this.shareRepo.countNoFidRows('QUARK')
 
     const total = byPlatformRows.reduce((s, r) => s + r.total, 0)
     const valid = byPlatformRows.reduce((s, r) => s + r.valid, 0)
@@ -69,7 +70,8 @@ export default class ShareHealthService {
       gaps: {
         tmdbMissing,
         notFoundStale,
-        liveNoTree
+        liveNoTree,
+        quarkNoFid
       }
     }
   }
@@ -101,7 +103,7 @@ export default class ShareHealthService {
 
   /**
    * 异常资源分页（缺口下钻清单，实时口径与快照指标一致）
-   * abnormalType: invalid / error / unchecked / liveNoTree / tmdbMissing / notFoundStale
+   * abnormalType: invalid / error / unchecked / liveNoTree / tmdbMissing / notFoundStale / noFid
    */
   async listAbnormal(
     abnormalType: string,
@@ -139,7 +141,13 @@ export default class ShareHealthService {
   async latest(): Promise<{ statDate: string; metrics: HealthMetrics; persisted: boolean }> {
     const row = await this.snapshotRepo.findLatest()
     if (row) {
-      return { statDate: (row as any).statDate, metrics: (row as any).metrics, persisted: true }
+      const metrics = (row as any).metrics as HealthMetrics
+      // 新增指标的历史快照兼容：quarkNoFid（2026-10-06 加）在旧快照 JSON 里缺键，展示时补实时统计
+      //（只改响应对象不落库，趋势口径保持历史原样）
+      if (metrics?.gaps && metrics.gaps.quarkNoFid == null) {
+        metrics.gaps.quarkNoFid = await this.shareRepo.countNoFidRows('QUARK')
+      }
+      return { statDate: (row as any).statDate, metrics, persisted: true }
     }
     const metrics = await this.collectMetrics()
     const statDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())

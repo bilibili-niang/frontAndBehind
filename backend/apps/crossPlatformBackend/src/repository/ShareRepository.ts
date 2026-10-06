@@ -528,7 +528,8 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）；
    * notFoundStale 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源，锚点用应用侧时钟
    */
-  private buildGapWhere(type: 'tmdbMissing' | 'notFoundStale' | 'liveNoTree'): Record<string, any> {
+  private buildGapWhere(type: 'tmdbMissing' | 'notFoundStale' | 'liveNoTree' | 'noFid'): Record<string, any> {
+    if (type === 'noFid') return this.buildNoFidWhere('QUARK')
     switch (type) {
       case 'tmdbMissing':
         return {
@@ -747,6 +748,9 @@ export default class ShareRepository extends BaseRepository<Share> {
         break
       case 'notFoundStale':
         andConditions.push(this.buildGapWhere('notFoundStale'))
+        break
+      case 'noFid':
+        andConditions.push(this.buildGapWhere('noFid'))
         break
       default:
         throw new Error(`未知异常类型: ${abnormalType}`)
