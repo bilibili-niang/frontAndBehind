@@ -418,12 +418,12 @@ class ShareController {
   @routeConfig({
     method: 'post',
     path: '/admin/share/batch-status',
-    summary: '后台批量上架/下架（单次上限 100；仅支持 上架(0)/下架(1)）',
+    summary: '后台批量上架/下架（单次上限 500；仅支持 上架(0)/下架(1)）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
-    ids: z.array(z.string()).min(1).max(100),
+    ids: z.array(z.string()).min(1).max(500),
     status: z
       .number()
       .int()
@@ -448,7 +448,7 @@ class ShareController {
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
-    ids: z.array(z.string()).min(1).max(100)
+    ids: z.array(z.string()).min(1).max(500)
   }))
   async adminBatchRemove(ctx: Context) {
     try {
@@ -482,12 +482,12 @@ class ShareController {
   @routeConfig({
     method: 'post',
     path: '/admin/share/batch-hard-delete',
-    summary: '后台批量硬删除（物理删除不可恢复；单次上限 100，仅已软删行生效）',
+    summary: '后台批量硬删除（物理删除不可恢复；单次上限 500，仅已软删行生效）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
-    ids: z.array(z.string()).min(1).max(100)
+    ids: z.array(z.string()).min(1).max(500)
   }))
   async adminBatchHardDelete(ctx: Context) {
     try {
@@ -535,12 +535,12 @@ class ShareController {
   @routeConfig({
     method: 'post',
     path: '/admin/share/tmdb-enrich/batch-ids',
-    summary: '按选中 IDs 批量 TMDB 匹配（异步任务，jobId + WS 进度；单次上限 100）',
+    summary: '按选中 IDs 批量 TMDB 匹配（异步任务，jobId + WS 进度；单次上限 500）',
     tags: ['资源分享-后台']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @body(z.object({
-    ids: z.array(z.string()).min(1).max(100)
+    ids: z.array(z.string()).min(1).max(500)
   }))
   async adminTmdbEnrichByIds(ctx: Context) {
     try {
