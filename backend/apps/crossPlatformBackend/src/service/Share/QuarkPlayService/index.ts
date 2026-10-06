@@ -73,8 +73,9 @@ export function takeStreamTicket(token: string): { shareId: string; fid: string 
   return { shareId: t.shareId, fid: t.fid }
 }
 
-/** cookie 轮换态（进程内；一次播放流程中捕获响应下发的新 __puus/__pus，结束统一回写） */
+/** cookie 轮换态（进程内；夸克接口响应会下发新 __puus/__pus——滑动续期，捕获后回写配置保活） */
 let liveCookie = ''
+let cookieDirty = false
 
 async function loadCookie(): Promise<string> {
   if (liveCookie) return liveCookie
@@ -104,16 +105,49 @@ async function quarkApi(url: string, init: RequestInit): Promise<any> {
     30_000
   )
   const setCookies = (res.headers as any).getSetCookie?.() ?? []
-  // ⚠️ 不做「轮换回写」：夸克会话轮换下，把响应下发的 __puus/__pus 写回配置，
-  // 会把用户粘贴的「浏览器同会话 cookie」逐渐覆盖成后端独立会话——浏览器直链拉流
-  // 因此跨会话被拒（2026-10-06 实测：回写后的配置 cookie 调 download 返回 file not found）。
-  // 配置 cookie 始终保持 = 用户浏览器会话，过期由用户在设置页重新粘贴。
+  // 滑动续期：夸克响应会下发新 __puus/__pus（旧值随服务端轮换失效）——捕获回写配置保活。
+  // 这是 cookie「长久有效」的机制本身：持续使用+回写 = 持续续期（AList/QuarkPanTool 同款做法）。
+  // 与浏览器会话的关系：各自独立续期、互不影响（夸克允许多端会话并行）
+  for (const sc of setCookies) {
+    const m = /^(?:\.)?(__puus|__pus)=([^;]*)/.exec(sc)
+    if (m) {
+      const re = new RegExp(`(^|;\\s*)${m[1]}=[^;]*`)
+      liveCookie = re.test(liveCookie) ? liveCookie.replace(re, `$1${m[1]}=${m[2]}`) : `${liveCookie}; ${m[1]}=${m[2]}`
+      cookieDirty = true
+    }
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     if (body && typeof body === 'object' && body.code !== undefined) return body
     throw new BusinessError(`夸克接口 HTTP ${res.status}`)
   }
   return res.json()
+}
+
+/** cookie 轮换回写（播放/保活流程结束调用）——保持配置 cookie 为最新续期态，长久有效 */
+async function flushCookie(): Promise<void> {
+  if (!cookieDirty || !liveCookie) return
+  cookieDirty = false
+  try {
+    await new CronConfigRepository().setJson(CONFIG_KEY, { cookie: liveCookie } satisfies QuarkPlayCookieConfig, '夸克在线播放登录 cookie（QuarkPlayService）')
+  } catch (e) {
+    logError(`[QuarkPlay] cookie 轮换回写失败: ${(e as Error).message}`)
+  }
+}
+
+/** cookie 保活：轻量调一次 member 接口触发滑动续期（保活定时任务调用） */
+export async function keepAliveCookie(): Promise<{ ok: boolean; memberType: string | null }> {
+  try {
+    await loadCookie()
+    const json = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/member?pr=ucpro&fr=pc&fetch_subscribe=true', { method: 'GET' })
+    void flushCookie()
+    const ok = json?.code === 0
+    return { ok, memberType: ok ? String(json?.data?.member_type ?? '') : null }
+  } catch (e) {
+    logError(`[QuarkPlay] cookie 保活失败: ${(e as Error).message}`)
+    void flushCookie()
+    return { ok: false, memberType: null }
+  }
 }
 
 /** token → stoken（passcode 传提取码，无码传空串） */
