@@ -19,7 +19,8 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
-import { getQuarkPlayUrl, ensureFreshDirectUrl, issueStreamTicket, takeStreamTicket } from '@/service/Share/QuarkPlayService'
+import { getQuarkPlayUrl, issueStreamTicket, takeStreamTicket, openPlayStream } from '@/service/Share/QuarkPlayService'
+import { Readable } from 'node:stream'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
@@ -121,15 +122,14 @@ class ShareFileTreeController {
   }
 
   /**
-   * 播放流 302 端点：校验 play-url 下发的短期票据 → 302 到夸克 CDN 原画直链。
-   * 浏览器 video 直连 CDN（视频流量不过服务器）；直链缓存 2.5h，拖动的多次 302 秒回。
-   * 前提：浏览器登录夸克网页版（.quark.cn cookie 随请求自动携带；页面已配 no-referrer——
-   * CDN 校验 Referer，本地 referer 会 403）。
+   * 播放流代理端点：校验 play-url 下发的短期票据 → 后端带配置 cookie 从夸克 CDN
+   * 拉流并 pipe 给浏览器（Range 透传，支持拖动）。浏览器跨站直连 CDN 会因
+   * SameSite cookie 不携带被 checkplay 拒（auth not found 403），代理是唯一稳定通路。
    */
   @routeConfig({
     method: 'get',
     path: '/share/file-tree/play-stream/:shareId',
-    summary: '夸克播放流 302 直连（短期票据鉴权；浏览器登录夸克后 video 直连 CDN）',
+    summary: '夸克播放流代理（短期票据鉴权；Range 透传支持拖动）',
     tags: ['资源分享']
   })
   // ⚠️ 不挂 jwtMust：video 标签请求带不了 JWT（token 在 localStorage）——鉴权走票据（st）
@@ -144,9 +144,15 @@ class ShareFileTreeController {
         ctx.body = { success: false, msg: '播放票据无效或已过期，请重新点击播放' }
         return
       }
-      const directUrl = await ensureFreshDirectUrl(shareId, fid)
-      ctx.status = 302
-      ctx.set('Location', directUrl)
+      const upstream = await openPlayStream(shareId, fid, ctx.headers.range)
+      ctx.status = upstream.status
+      ctx.set('Content-Type', upstream.headers.get('content-type') || 'video/mp4')
+      ctx.set('Accept-Ranges', 'bytes')
+      const contentRange = upstream.headers.get('content-range')
+      if (contentRange) ctx.set('Content-Range', contentRange)
+      const contentLength = upstream.headers.get('content-length')
+      if (contentLength) ctx.set('Content-Length', contentLength)
+      ctx.body = upstream.body ? Readable.fromWeb(upstream.body as any) : null
     } catch (e: unknown) {
       ctx.status = 502
       ctx.body = { success: false, msg: getErrorMessage(e) || '播放流获取失败' }
