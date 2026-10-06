@@ -611,9 +611,12 @@ export default defineComponent({
         codeStatus: params.codeStatus || undefined
       }),
       table: () => ({
+        // fixed 布局：列严格按 width 渲染，长标题 ellipsis 截断——tableLayout auto 下
+        // 浏览器按内容重排，切换筛选后最长标题会把标题列撑到半屏宽
+        tableLayout: 'fixed',
         rowSelection: makeRowSelection(),
         columns: [
-          // 固定宽 + ellipsis：长标题截断悬停显示，防止动态列宽按最长内容把表格撑宽
+          // 固定宽 + ellipsis：长标题截断悬停显示（tableLayout fixed 下等比缩放，不按内容拉伸）
           { dataIndex: 'title', title: '标题', width: 260, ellipsis: true },
           {
             dataIndex: 'platform',
