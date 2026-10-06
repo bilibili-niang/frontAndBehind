@@ -435,16 +435,26 @@ export default defineComponent({
 
     return () => {
       if (!permissionStore.isAdmin) return null
+
+      // ---- 状态化操作：链接死亡（失效/异常）时，刷树/刮削/匹配/AI 识别均为无意义操作 → 隐藏；
+      //     失效行主推「硬删除」（死链清理一键化，Modal.confirm 二次确认防误点）
+      const linkStatus = props.record.linkStatus ?? LINK_STATUS.UNCHECKED
+      const isLinkInvalid = linkStatus === LINK_STATUS.INVALID
+      const isLinkError = linkStatus === LINK_STATUS.ERROR
+      const linkDead = isLinkInvalid || isLinkError
+
       return (
         <div class={['share-resource-actions', { 'share-resource-actions--compact': props.compact }]}>
           {!props.compact && <span class="share-resource-actions__label">管理员操作</span>}
           <div class="share-resource-actions__group">
             <Button size="small" disabled={linkJob.active.value} onClick={() => linkJob.run()}>
-              检测链接
+              {isLinkInvalid ? '复活验证' : '检测链接'}
             </Button>
-            <Button size="small" disabled={fileTreeJob.active.value} onClick={() => fileTreeJob.run()}>
-              更新文件树
-            </Button>
+            {!linkDead && (
+              <Button size="small" disabled={fileTreeJob.active.value} onClick={() => fileTreeJob.run()}>
+                更新文件树
+              </Button>
+            )}
             {isOnline.value && (
               <Button size="small" danger onClick={() => setStatus(SHARE_STATUS.OFFLINE)}>
                 下架
@@ -455,23 +465,29 @@ export default defineComponent({
                 上架
               </Button>
             )}
-            <Button
-              size="small"
-              disabled={tmdbJob.active.value || metaEnrichLoading.value}
-              onClick={openEnrichSource}
-            >
-              刮削
-            </Button>
-            <Button size="small" onClick={openManualMatch}>
-              {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
-            </Button>
-            <Button
-              size="small"
-              disabled={aiReviewing.value}
-              onClick={openAiReview}
-            >
-              {aiReviewing.value ? 'AI 识别中' : 'AI 识别'}
-            </Button>
+            {!linkDead && (
+              <Button
+                size="small"
+                disabled={tmdbJob.active.value || metaEnrichLoading.value}
+                onClick={openEnrichSource}
+              >
+                刮削
+              </Button>
+            )}
+            {!linkDead && (
+              <Button size="small" onClick={openManualMatch}>
+                {props.record.manualMatch ? '重新手动匹配' : '手动匹配'}
+              </Button>
+            )}
+            {!linkDead && (
+              <Button
+                size="small"
+                disabled={aiReviewing.value}
+                onClick={openAiReview}
+              >
+                {aiReviewing.value ? 'AI 识别中' : 'AI 识别'}
+              </Button>
+            )}
             {props.record.manualMatch && (
               <Button
                 size="small"
@@ -492,7 +508,7 @@ export default defineComponent({
                 删除
               </Button>
             )}
-            {props.enableHardDelete && (
+            {isLinkInvalid && props.enableHardDelete && (
               <Button size="small" danger type="primary" onClick={handleHardDelete}>
                 硬删除
               </Button>
