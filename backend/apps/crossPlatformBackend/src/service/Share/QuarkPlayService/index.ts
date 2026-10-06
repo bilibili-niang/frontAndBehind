@@ -15,6 +15,7 @@
  */
 
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import { randomUUID } from 'node:crypto'
 import ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
 import { requestWithTimeout } from '@/utils/httpFetch'
@@ -53,6 +54,23 @@ export interface QuarkPlayUrl {
   duration: number | null
   /** 画质（直链即原画） */
   resolution: string | null
+}
+
+/** 播放流票据：play-url 下发短期票据，play-stream 校验后 302 到直链（5 分钟窗口） */
+const streamTickets = new Map<string, { shareId: string; fid: string; exp: number }>()
+const STREAM_TICKET_MS = 5 * 60 * 1000
+
+export function issueStreamTicket(shareId: string, fid: string): string {
+  const token = randomUUID()
+  streamTickets.set(token, { shareId, fid, exp: Date.now() + STREAM_TICKET_MS })
+  for (const [k, v] of streamTickets) if (v.exp < Date.now()) streamTickets.delete(k)
+  return token
+}
+
+export function takeStreamTicket(token: string): { shareId: string; fid: string } | null {
+  const t = streamTickets.get(token)
+  if (!t || t.exp < Date.now()) return null
+  return { shareId: t.shareId, fid: t.fid }
 }
 
 /** cookie 轮换态（进程内；一次播放流程中捕获响应下发的新 __puus/__pus，结束统一回写） */
@@ -293,7 +311,8 @@ async function resolveOwnFile(share: Share, fid: string): Promise<{ ownFid: stri
 }
 
 /**
- * 取夸克分享内指定文件的在线播放地址（转存直链方案）
+ * 取夸克分享内指定文件的在线播放地址（转存直链方案；url 为后端 302 端点，
+ * 浏览器跟随直连夸克 CDN——视频流量不过服务器）
  * @param shareId 资源 id
  * @param fid 文件树节点 fid（树缓存定位用）
  */
@@ -303,12 +322,12 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    // 转存缓存目录（同名复用）→ 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，
-    // video 需 referrerpolicy=no-referrer——CDN 校验 Referer，本地 referer 会 403）
-    const { target, ownFid } = await resolveOwnFile(share, fid)
+    // 定位+确保转存（缓存同名复用）；直链签发后由 play-stream 端点 302 给浏览器直连 CDN
+    const { target } = await resolveOwnFile(share, fid)
+    const st = issueStreamTicket(shareId, fid)
 
     return {
-      url: await fetchDownloadUrl(ownFid),
+      url: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
       name: target.file_name,
       duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
       resolution: '原画',
@@ -317,6 +336,25 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     // 请求结束：进程内轮换态丢弃（配置 cookie 保持用户粘贴的原样，不回写）
     liveCookie = ''
   }
+}
+
+/** 直链缓存：夸克直链签名有效期 3 小时（auth_key=...-10800-...），缓存 2.5 小时——
+ *  video 拖动的多次 302 在缓存内秒回，不重复走定位/转存/签发全链路 */
+const directUrlCache = new Map<string, { url: string; exp: number }>()
+const DIRECT_URL_MS = 150 * 60 * 1000
+
+/** 确保某分享文件已转存并取得新鲜直链（缓存内直接复用；302 模式的核心供给） */
+export async function ensureFreshDirectUrl(shareId: string, fid: string): Promise<string> {
+  const cacheKey = `${shareId}:${fid}`
+  const cached = directUrlCache.get(cacheKey)
+  if (cached && cached.exp > Date.now()) return cached.url
+
+  const share = await new ShareRepository().findOneWhere({ id: shareId })
+  if (!share) throw new BusinessError('资源不存在')
+  const { ownFid } = await resolveOwnFile(share, fid)
+  const url = await fetchDownloadUrl(ownFid)
+  directUrlCache.set(cacheKey, { url, exp: Date.now() + DIRECT_URL_MS })
+  return url
 }
 
 /** 读取播放 cookie 配置（设置页用；未配置时 cookie 为空串） */
