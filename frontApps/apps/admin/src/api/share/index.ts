@@ -1114,10 +1114,12 @@ export interface ItemEnrichFinished {
   failed: number;
 }
 
-/** 夸克分享文件在线播放地址（转存直链方案：夸克 CDN 原画直链） */
+/** 夸克分享文件在线播放地址（转存直链方案：直连 CDN 优先，流代理降级） */
 export interface ShareFilePlayUrl {
+  /** 后端流代理端点（浏览器直连 CDN 失败时 onError 降级用） */
+  proxyUrl: string;
   /** 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，流量不过服务器） */
-  url: string;
+  directUrl: string;
   name: string;
   duration: number | null;
   resolution: string | null;

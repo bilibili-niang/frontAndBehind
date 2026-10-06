@@ -48,6 +48,8 @@ export interface QuarkPlayUrl {
   /** 播放地址（夸克 CDN 原画直链，video/mp4；浏览器登录夸克时自动携带凭据直连，
    *  video 需 referrerpolicy=no-referrer——CDN 校验 Referer） */
   url: string
+  /** 后端流代理端点（浏览器直连 CDN 失败时 onError 降级用） */
+  proxyUrl: string
   /** 文件名 */
   name: string
   /** 视频时长（秒，列表接口直出） */
@@ -357,12 +359,14 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    // 定位+确保转存（缓存同名复用）；直链由 play-stream 端点带配置 cookie 拉流转发
-    const { target } = await resolveOwnFile(share, fid)
+    // 双路下发：url = 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，
+    // video 需 referrerpolicy=no-referrer——CDN 校验 Referer）；proxyUrl = 流代理降级
+    const { target, ownFid } = await resolveOwnFile(share, fid)
     const st = issueStreamTicket(shareId, fid)
 
     return {
-      url: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
+      url: await fetchDownloadUrl(ownFid),
+      proxyUrl: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
       name: target.file_name,
       duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
       resolution: '原画',
@@ -378,32 +382,51 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
 const directUrlCache = new Map<string, { url: string; exp: number }>()
 const DIRECT_URL_MS = 150 * 60 * 1000
 
-/** 取某分享文件的夸克 CDN 原画直链（缓存内直接复用；流代理端点的核心供给） */
+/** 取某分享文件的夸克 CDN 原画直链（缓存内直接复用；流代理端点的核心供给）。
+ *  自愈：网盘侧转存文件被清理（用户删/夸克回收）会导致 download 404——失效缓存、
+ *  重新转存并重签一次（resolveOwnFile 的目录同名查不到即重新转存）。 */
 export async function ensureFreshDirectUrl(shareId: string, fid: string): Promise<string> {
   const cacheKey = `${shareId}:${fid}`
   const cached = directUrlCache.get(cacheKey)
   if (cached && cached.exp > Date.now()) return cached.url
 
-  const share = await new ShareRepository().findOneWhere({ id: shareId })
-  if (!share) throw new BusinessError('资源不存在')
-  const { ownFid } = await resolveOwnFile(share, fid)
-  const url = await fetchDownloadUrl(ownFid)
-  directUrlCache.set(cacheKey, { url, exp: Date.now() + DIRECT_URL_MS })
-  return url
+  let lastErr: Error | null = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) directUrlCache.delete(cacheKey)
+    try {
+      const share = await new ShareRepository().findOneWhere({ id: shareId })
+      if (!share) throw new BusinessError('资源不存在')
+      const { ownFid } = await resolveOwnFile(share, fid)
+      const url = await fetchDownloadUrl(ownFid)
+      directUrlCache.set(cacheKey, { url, exp: Date.now() + DIRECT_URL_MS })
+      return url
+    } catch (e) {
+      lastErr = e as Error
+    }
+  }
+  throw lastErr ?? new BusinessError('取直链失败')
 }
 
 /** 播放流转发：后端带配置 cookie 从夸克 CDN 拉流（Range 透传），供 Controller pipe 给浏览器。
  *  浏览器直连 CDN 会因 SameSite cookie 不跨站携带被 checkplay 拒（auth not found 403）——
- *  代理是夸克会话安全模型下第三方站点的唯一稳定通路。 */
+ *  代理是夸克会话安全模型下第三方站点的唯一稳定通路。
+ *  拉流 403/404（直链过期或网盘侧转存文件被清理）→ 失效缓存重签一次。 */
 export async function openPlayStream(shareId: string, fid: string, rangeHeader: string | undefined): Promise<Response> {
-  const directUrl = await ensureFreshDirectUrl(shareId, fid)
-  const headers: Record<string, string> = {
-    'user-agent': QUARK_CLIENT_UA,
-    cookie: await loadCookie(),
-    referer: 'https://pan.quark.cn/',
+  const fetchUpstream = async (): Promise<Response> => {
+    const directUrl = await ensureFreshDirectUrl(shareId, fid)
+    const headers: Record<string, string> = {
+      'user-agent': QUARK_CLIENT_UA,
+      cookie: await loadCookie(),
+      referer: 'https://pan.quark.cn/',
+    }
+    if (rangeHeader) headers.range = rangeHeader
+    return fetch(directUrl, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
   }
-  if (rangeHeader) headers.range = rangeHeader
-  const upstream = await fetch(directUrl, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
+  let upstream = await fetchUpstream()
+  if (upstream.status === 403 || upstream.status === 404) {
+    directUrlCache.delete(`${shareId}:${fid}`)
+    upstream = await fetchUpstream()
+  }
   void flushCookie()
   return upstream
 }
