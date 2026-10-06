@@ -24,6 +24,9 @@ export const createShareExcelImportEventKey = (jobId: string, event: 'progress' 
 export const createShareItemEnrichEventKey = (jobId: string, event: 'progress' | 'finished') =>
   `share:item-enrich:${jobId}:${event}`
 
+export const createShareAiReviewEventKey = (runId: string, event: 'progress' | 'finished') =>
+  `share:ai-review:${runId}:${event}`
+
 export const createUserMessageEventKey = (userId: string) => `user-message:${userId}`
 
 export const isAllowedEventKey = (key: string) =>

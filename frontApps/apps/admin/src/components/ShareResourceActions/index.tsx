@@ -37,7 +37,7 @@ import {
   adminTmdbUnbind,
   type ShareItem
 } from '@/api/share'
-import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX, taskEventKey } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
 import './index.scss'
@@ -72,7 +72,7 @@ export default defineComponent({
       emptyMessage: '没有待检测的链接',
       runningLabel: '链接检测中',
       start: () => adminLinkCheck({ ids: [props.record.id], limit: 1 }),
-      topicPrefix: 'share:link-check',
+      topicPrefix: WS_TOPIC_PREFIX.linkCheck,
       estimateMsPerItem: 15_000,
       bufferMs: 30_000,
       formatProgress: (s, c, t) =>
@@ -90,7 +90,7 @@ export default defineComponent({
       emptyMessage: '没有可刷新的资源',
       runningLabel: '文件树刷新中',
       start: () => adminRefreshFileTree([props.record.id]),
-      topicPrefix: 'share:file-tree-refresh',
+      topicPrefix: WS_TOPIC_PREFIX.fileTreeRefresh,
       estimateMsPerItem: 20_000,
       bufferMs: 30_000,
       formatProgress: (s, c, t) =>
@@ -108,7 +108,7 @@ export default defineComponent({
       emptyMessage: '没有可匹配的记录',
       runningLabel: 'TMDB 匹配中',
       start: () => adminTmdbEnrichByIds([props.record.id]),
-      topicPrefix: 'share:tmdb-enrich',
+      topicPrefix: WS_TOPIC_PREFIX.tmdbEnrich,
       estimateMsPerItem: 20_000,
       bufferMs: 60_000,
       formatProgress: (s, c, t, step) =>
@@ -316,7 +316,7 @@ export default defineComponent({
             aiReviewing.value = false
             return
           }
-          const unsub = realtimeClient.subscribe(`share:ai-review:${runId}:finished`, (event: any) => {
+          const unsub = realtimeClient.subscribe(taskEventKey.aiReview(runId, 'finished'), (event: any) => {
             const s = event?.data ?? event
             const parts: string[] = []
             for (const [k, v] of Object.entries(s?.stats ?? {})) parts.push(`${k} ${v}`)

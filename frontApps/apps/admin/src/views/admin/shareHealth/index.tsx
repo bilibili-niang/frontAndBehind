@@ -7,7 +7,7 @@
  * 异常资源口径与快照指标冻结一致（ShareHealthService.collectMetrics / ShareRepository.findAbnormalPage）。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
-import { defineComponent, onMounted, ref } from 'vue'
+import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Modal, Segmented, Tag, message } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
 import {
@@ -18,7 +18,9 @@ import {
   type ShareHealthSnapshot
 } from '@/api/shareHealth'
 import { LINK_STATUS_TAG_LABEL, PLATFORM_LABELS, PLATFORM_OPTIONS } from '@/constants/share'
-import { adminBackfillFid } from '@/api/share'
+import { adminBackfillFid, } from '@/api/share'
+import { taskEventKey } from '@/constants/share'
+import { realtimeClient } from '@/services/realtimeClient'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -73,6 +75,7 @@ export default defineComponent({
     const activeTab = ref<'trend' | 'abnormal'>('trend')
     const abnormalType = ref<AbnormalType>('invalid')
     const fidBackfilling = ref(false)
+    let fidUnsubFinished: (() => void) | null = null
 
     /** 夸克缺口一键补 fid：触发定量重爬批次（noFid 队列，后台任务经 WS/消息盒子推进度） */
     const triggerFidBackfill = () => {
@@ -90,6 +93,20 @@ export default defineComponent({
               abnormalTable.refresh()
               const latestRes = await getLatestShareHealth()
               latest.value = latestRes.data || null
+              // 批次完成回执（WS）到达时自动刷新缺口卡与清单——数字实时下降不用手动搜索
+              const jobId = res.getData()?.jobId
+              if (jobId) {
+                const unsub = realtimeClient.subscribe(taskEventKey.fileTreeRefresh(jobId, 'finished'), () => {
+                  unsub()
+                  void (async () => {
+                    const fresh = await getLatestShareHealth()
+                    latest.value = fresh.data || null
+                    abnormalTable.refresh()
+                    message.success('补 fid 批次完成，缺口已更新')
+                  })()
+                })
+                fidUnsubFinished = unsub
+              }
             }
           } finally {
             fidBackfilling.value = false
@@ -97,6 +114,11 @@ export default defineComponent({
         }
       })
     }
+
+    onBeforeUnmount(() => {
+      fidUnsubFinished?.()
+      fidUnsubFinished = null
+    })
 
     onMounted(async () => {
       const res = await getLatestShareHealth()
