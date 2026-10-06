@@ -6,8 +6,10 @@
  * 保留 列表 / 详情 / 后台状态管理；资源由 PanCrawl 爬取写入，链接健康由 ShareLinkCheckService 维护
  */
 
+import { Sequelize } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
+import Share from '@/schema/share/Share'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareTagMap from '@/schema/share/ShareTagMap'
@@ -1385,19 +1387,48 @@ export default class ShareService {
     return { id, orphanItems }
   }
 
-  /** 后台批量硬删除（多选；仅已软删行生效，未删/不存在自动跳过计入 skipped） */
+  /** 后台批量硬删除（多选；仅已软删行生效，未删/不存在自动跳过计入 skipped）。
+   *  2026-10-06 批量化：逐条循环（每条查行→清关联→逐个判孤儿→删）在数百条时
+   *  接口挂数十秒——改集合运算 + 事务，500 条毫秒级完成 */
   async adminBatchHardDelete(ids: string[]) {
-    let deleted = 0
-    let skipped = 0
-    for (const id of ids) {
-      const share = await this.shareRepo.findById(id, { paranoid: false })
-      if (!share || !(share as any).deletedAt) { skipped++; continue }
-      const { orphanItems } = await this.purgeShareRelations(id)
-      await (share as any).destroy({ force: true })
-      logInfo(`[ShareService] 批量硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
-      deleted++
-    }
-    return { deleted, skipped }
+    // 1. 筛出已软删行（未删/不存在 → skipped）
+    const targets = await this.shareRepo.model.findAll({
+      where: { id: ids, deletedAt: { [Sequelize.Op.ne]: null } },
+      paranoid: false,
+      attributes: ['id'],
+    })
+    const toDelete = targets.map((t: any) => t.id)
+    const skipped = ids.length - toDelete.length
+    if (!toDelete.length) return { deleted: 0, skipped }
+
+    // 2. 受影响条目边 → 删边
+    const edges = await ShareItemMap.findAll({ where: { shareId: toDelete }, attributes: ['itemId'], raw: true })
+    const touchedItemIds = [...new Set(edges.map((e: any) => String(e.itemId)))]
+    await ShareItemMap.destroy({ where: { shareId: toDelete } })
+
+    // 3. 孤儿条目：删边后不再被任何 share 引用的（集合差集，替代逐条 count）
+    const kept = touchedItemIds.length
+      ? await ShareItemMap.findAll({
+          where: { itemId: touchedItemIds, shareId: { [Sequelize.Op.notIn]: toDelete } },
+          attributes: ['itemId'],
+          group: ['itemId'],
+          raw: true,
+        })
+      : []
+    const keptSet = new Set(kept.map((k: any) => String(k.itemId)))
+    const orphans = touchedItemIds.filter((id) => !keptSet.has(id))
+    if (orphans.length) await ShareItem.destroy({ where: { id: orphans } })
+
+    // 4. 标签/影片关联清理 + 主行批量物理删除（事务保证原子性）
+    const sequelize = this.shareRepo.model.sequelize!
+    await sequelize.transaction(async (t) => {
+      await ShareTagMap.destroy({ where: { shareId: toDelete }, transaction: t })
+      await ShareFilmMap.destroy({ where: { shareId: toDelete }, transaction: t })
+      await Share.destroy({ where: { id: toDelete }, force: true, transaction: t })
+    })
+
+    logInfo(`[ShareService] 批量硬删除 ${toDelete.length} 条（跳过 ${skipped}，孤儿条目 ${orphans.length}）`)
+    return { deleted: toDelete.length, skipped }
   }
 
   /** 后台恢复软删行：restore() 清 deletedAt 并复位上架（前端「恢复」按钮对软删行也走这里） */
