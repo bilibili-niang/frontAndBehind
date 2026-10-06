@@ -456,27 +456,27 @@ export default class ShareRepository extends BaseRepository<Share> {
    * NOT LIKE 对 JSON 列走文本比较，量级 1.5 万行可接受（同 has_tree 类筛选先例）。
    */
   findNoFidRows(platform = 'QUARK', limit = 1000) {
+    // 整个 where 用单个 literal：此前 [Op.and]: [literal(...)] 的文件树条件在组合 where 里
+    // 被整体吞掉（2026-10-06 实测抓现行——SQL 里无 fileTree 条件，队列在重爬已补过的资源）
     return this.model.findAll({
-      where: this.buildNoFidWhere(platform),
-      order: [['updatedAt', 'ASC']],
+      where: literal(this.buildNoFidWhereSql(platform)),
+      order: [['updatedAt', 'DESC']],
       limit
     } as any)
   }
 
-  /** noFid 队列 where（findNoFidRows 与 countNoFidRows 共用，口径演进只改这里） */
-  private buildNoFidWhere(platform: string): Record<string, any> {
-    return {
-      linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
-      platform: platform.toUpperCase(),
-      // JSON 列 LIKE 系比较作用在序列化文本上：无 fid 的树不含 "fid" 键（探测写入即整树都有）
-      // （非 NULL 条件已隐含在 NOT LIKE 中——SQL NULL 行不命中 LIKE 系比较）
-      fileTree: { [Op.notLike]: '%"fid"%' },
-    }
+  /** noFid 口径 SQL 片段（活链 + 有树但无 fid；platform 为内部常量非用户输入，无注入面） */
+  private buildNoFidWhereSql(platform: string): string {
+    return `platform = '${platform.toUpperCase()}' AND linkStatus IN (1, 0) AND deletedAt IS NULL AND fileTree IS NOT NULL AND fileTree NOT LIKE '%"fid"%'`
   }
 
   /** noFid 队列余量计数（TreeRefreshJob 优先级判定用） */
   async countNoFidRows(platform = 'QUARK'): Promise<number> {
-    return this.model.count({ where: this.buildNoFidWhere(platform) } as any)
+    const [row] = await this.model.sequelize!.query(
+      `SELECT COUNT(*) AS n FROM share WHERE ${this.buildNoFidWhereSql(platform)}`,
+      { type: Sequelize.QueryTypes.SELECT }
+    )
+    return Number((row as any).n)
   }
 
   /** noTree 队列 where（findNoTreeRows 与 countNoTreeRows 共用，口径演进只改这里） */
