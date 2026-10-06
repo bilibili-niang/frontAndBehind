@@ -238,8 +238,8 @@ export default defineComponent({
     const handleCheckSelected = () => {
       const ids = selectedRowKeys.value
       if (!ids.length) return
-      if (ids.length > 100) {
-        message.warning(`单次最多检测 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+      if (ids.length > 500) {
+        message.warning(`单次最多检测 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
         return
       }
       startLinkCheck({ ids, limit: ids.length })
@@ -248,8 +248,8 @@ export default defineComponent({
     // ========== 批量软删（0925 P1-4：批量清理空壳/引流资源；软删可恢复） ==========
     const handleBatchDelete = (ids: string[]) => {
       if (!ids.length) return
-      if (ids.length > 100) {
-        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+      if (ids.length > 500) {
+        message.warning(`单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
         return
       }
       let modal: { close?: () => void } | null = null
@@ -296,8 +296,8 @@ export default defineComponent({
     // 仅已软删行生效（后端同口径兜底跳过活行）；与批量软删分开两个按钮，避免误触不可逆操作
     const handleBatchHardDelete = (ids: string[]) => {
       if (!ids.length) return
-      if (ids.length > 100) {
-        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+      if (ids.length > 500) {
+        message.warning(`单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
         return
       }
       let modal: { close?: () => void } | null = null
@@ -343,8 +343,8 @@ export default defineComponent({
     // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
     const handleBatchSetStatus = (ids: string[], status: number) => {
       if (!ids.length) return
-      if (ids.length > 100) {
-        message.warning(`单次最多操作 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+      if (ids.length > 500) {
+        message.warning(`单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
         return
       }
       const isOffline = status === SHARE_STATUS.OFFLINE
@@ -440,8 +440,8 @@ export default defineComponent({
     const handleEnrichSelected = () => {
       const ids = selectedRowKeys.value
       if (!ids.length) return
-      if (ids.length > 100) {
-        message.warning(`单次最多匹配 100 条，当前已选 ${ids.length} 条，请减少选中数量`)
+      if (ids.length > 500) {
+        message.warning(`单次最多匹配 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
         return
       }
       handleBatchTmdbEnrich(ids)
