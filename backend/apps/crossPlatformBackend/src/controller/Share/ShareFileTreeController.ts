@@ -132,7 +132,7 @@ class ShareFileTreeController {
     summary: '夸克播放流 302 直连（短期票据鉴权；浏览器登录夸克后 video 直连 CDN）',
     tags: ['资源分享']
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  // ⚠️ 不挂 jwtMust：video 标签请求带不了 JWT（token 在 localStorage）——鉴权走票据（st）
   async playStream(ctx: Context) {
     try {
       const { shareId } = ctx.params as { shareId: string }
