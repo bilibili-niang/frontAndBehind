@@ -19,7 +19,7 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
-import { getQuarkPlayUrl } from '@/service/Share/QuarkPlayService'
+import { getQuarkPlayUrl, ensureFreshDirectUrl, issueStreamTicket, takeStreamTicket } from '@/service/Share/QuarkPlayService'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */
 export const TriggerFileTreeRefreshReq = z.object({
@@ -120,6 +120,38 @@ class ShareFileTreeController {
     }
   }
 
+  /**
+   * 播放流 302 端点：校验 play-url 下发的短期票据 → 302 到夸克 CDN 原画直链。
+   * 浏览器 video 直连 CDN（视频流量不过服务器）；直链缓存 2.5h，拖动的多次 302 秒回。
+   * 前提：浏览器登录夸克网页版（.quark.cn cookie 随请求自动携带；页面已配 no-referrer——
+   * CDN 校验 Referer，本地 referer 会 403）。
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/share/file-tree/play-stream/:shareId',
+    summary: '夸克播放流 302 直连（短期票据鉴权；浏览器登录夸克后 video 直连 CDN）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async playStream(ctx: Context) {
+    try {
+      const { shareId } = ctx.params as { shareId: string }
+      const fid = String((ctx.query as Record<string, unknown>).fid || '')
+      const st = String((ctx.query as Record<string, unknown>).st || '')
+      const ticket = takeStreamTicket(st)
+      if (!ticket || ticket.shareId !== shareId || !fid) {
+        ctx.status = 403
+        ctx.body = { success: false, msg: '播放票据无效或已过期，请重新点击播放' }
+        return
+      }
+      const directUrl = await ensureFreshDirectUrl(shareId, fid)
+      ctx.status = 302
+      ctx.set('Location', directUrl)
+    } catch (e: unknown) {
+      ctx.status = 502
+      ctx.body = { success: false, msg: getErrorMessage(e) || '播放流获取失败' }
+    }
+  }
 }
 
 export { ShareFileTreeController }
