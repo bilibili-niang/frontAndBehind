@@ -1114,9 +1114,12 @@ export interface ItemEnrichFinished {
   failed: number;
 }
 
-/** 夸克分享文件在线播放地址（后端 quark_play_cookie 链路换回的 m3u8 直链） */
+/** 夸克分享文件在线播放地址（转存直链方案：directUrl 直连 CDN / url 后端流代理降级） */
 export interface ShareFilePlayUrl {
+  /** 后端流代理端点（短期票据鉴权；直链播放失败时 onError 降级用） */
   url: string;
+  /** 夸克 CDN 原画直链（带签名时效；浏览器登录过夸克时直连播放，流量不过服务器） */
+  directUrl: string;
   name: string;
   duration: number | null;
   resolution: string | null;
