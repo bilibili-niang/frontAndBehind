@@ -18,8 +18,6 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
 import { requestWithTimeout } from '@/utils/httpFetch'
-import { randomUUID } from 'node:crypto'
-import { Readable } from 'node:stream'
 import { error as logError } from '@/config/log4j'
 import type { FileTreeNode } from '@/schema/share/Share'
 
@@ -46,11 +44,9 @@ interface QuarkShareEntry {
 }
 
 export interface QuarkPlayUrl {
-  /** 播放地址（原画直链，video/mp4，浏览器 <video> 原生可播） */
+  /** 播放地址（夸克 CDN 原画直链，video/mp4；浏览器登录夸克时自动携带凭据直连，
+   *  video 需 referrerpolicy=no-referrer——CDN 校验 Referer） */
   url: string
-  /** 夸克 CDN 原画直链（带签名时效）：浏览器登录过夸克时 <video referrerpolicy=no-referrer>
-   *  直连 CDN 播放（流量不过服务器）；直链过期/未登录夸克时前端 onError 降级到 url 流代理 */
-  directUrl: string
   /** 文件名 */
   name: string
   /** 视频时长（秒，列表接口直出） */
@@ -58,27 +54,6 @@ export interface QuarkPlayUrl {
   /** 画质（直链即原画） */
   resolution: string | null
 }
-
-/** 播放流票据：video 标签请求带不了 JWT，play-url 下发短期票据换流（5 分钟窗口，Range 多次复用） */
-const streamTickets = new Map<string, { shareId: string; fid: string; exp: number }>()
-const STREAM_TICKET_MS = 5 * 60 * 1000
-
-export function issueStreamTicket(shareId: string, fid: string): string {
-  const token = randomUUID()
-  streamTickets.set(token, { shareId, fid, exp: Date.now() + STREAM_TICKET_MS })
-  for (const [k, v] of streamTickets) if (v.exp < Date.now()) streamTickets.delete(k)
-  return token
-}
-
-export function takeStreamTicket(token: string): { shareId: string; fid: string } | null {
-  const t = streamTickets.get(token)
-  if (!t || t.exp < Date.now()) return null
-  return { shareId: t.shareId, fid: t.fid }
-}
-
-/** 直链缓存：签名直链有效期以分钟计，缓存 10 分钟避免拖动进度条时反复全链路取直链 */
-const directUrlCache = new Map<string, { url: string; exp: number }>()
-const DIRECT_URL_MS = 10 * 60 * 1000
 
 /** cookie 轮换态（进程内；一次播放流程中捕获响应下发的新 __puus/__pus，结束统一回写） */
 let liveCookie = ''
@@ -344,16 +319,12 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
 
-    // 转存缓存目录（同名复用）→ 双路下发：
-    //   directUrl = 夸克 CDN 原画直链（登录过夸克的浏览器 video 带 .quark.cn cookie +
-    //               referrerpolicy=no-referrer 直连播放，实测 200；带本地 referer 403）
-    //   url       = 后端流端点（直链过期/未登录夸克 412 时前端 onError 降级用）
+    // 转存缓存目录（同名复用）→ 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，
+    // video 需 referrerpolicy=no-referrer——CDN 校验 Referer，本地 referer 会 403）
     const { target, ownFid } = await resolveOwnFile(share, fid)
-    const st = issueStreamTicket(shareId, fid)
 
     return {
-      url: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
-      directUrl: await fetchDownloadUrl(ownFid),
+      url: await fetchDownloadUrl(ownFid),
       name: target.file_name,
       duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
       resolution: '原画',
@@ -361,29 +332,6 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
   } finally {
     void flushCookie()
   }
-}
-
-/** 打开播放流：定位/转存/取直链后带凭据转发上游响应（Range 透传，供 Controller 流式 pipe）。
- *  直链缓存 10 分钟——video 拖动会发多次 Range 请求，缓存内直接复用签名直链。 */
-export async function openPlayStream(shareId: string, fid: string, rangeHeader: string | undefined): Promise<Response> {
-  const cacheKey = `${shareId}:${fid}`
-  let direct = directUrlCache.get(cacheKey)
-  if (!direct || direct.exp < Date.now()) {
-    const share = await new ShareRepository().findOneWhere({ id: shareId })
-    if (!share) throw new BusinessError('资源不存在')
-    const { ownFid } = await resolveOwnFile(share, fid)
-    direct = { url: await fetchDownloadUrl(ownFid), exp: Date.now() + DIRECT_URL_MS }
-    directUrlCache.set(cacheKey, direct)
-  }
-  const headers: Record<string, string> = {
-    'user-agent': QUARK_CLIENT_UA,
-    cookie: await loadCookie(),
-    referer: 'https://pan.quark.cn/',
-  }
-  if (rangeHeader) headers.range = rangeHeader
-  const upstream = await fetch(direct.url, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
-  void flushCookie()
-  return upstream
 }
 
 /** 读取播放 cookie 配置（设置页用；未配置时 cookie 为空串） */
