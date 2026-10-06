@@ -529,7 +529,7 @@ export default class ShareRepository extends BaseRepository<Share> {
    * notFoundStale 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源，锚点用应用侧时钟
    */
   private buildGapWhere(type: 'tmdbMissing' | 'notFoundStale' | 'liveNoTree' | 'noFid'): Record<string, any> {
-    if (type === 'noFid') return this.buildNoFidWhere('QUARK')
+    if (type === 'noFid') return literal(this.buildNoFidWhereSql('QUARK'))
     switch (type) {
       case 'tmdbMissing':
         return {
