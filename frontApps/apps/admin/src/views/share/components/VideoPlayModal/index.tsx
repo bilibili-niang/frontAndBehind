@@ -24,22 +24,20 @@ export default defineComponent({
       const video = videoRef.value;
       if (!video) return;
 
-      // 直链播放失败（未登录夸克 412 / 直链过期）→ 降级到后端流代理重试一次
-      const fallbackToProxy = () => {
-        video.onerror = null;
-        if (!props.directUrl || props.url.startsWith("/api/")) {
-          error.value = "视频加载失败（需浏览器登录夸克网页版，或稍后重试）";
+      // 直链失败（夸克直链绑定后端会话，浏览器跨会话拉被 403/412）→ 降级到后端流代理重试一次
+      let triedProxy = false;
+      video.onerror = () => {
+        if (triedProxy) {
+          error.value = "视频加载失败，请稍后重试";
           return;
         }
-        video.referrerPolicy = "no-referrer";
+        triedProxy = true;
         video.src = props.url;
         void video.play().catch(() => undefined);
       };
-      video.onerror = fallbackToProxy;
 
       if (props.directUrl) {
-        // 直链优先：浏览器登录过夸克时 video 自动携带 .quark.cn cookie 直连 CDN（流量不过服务器）；
-        // referrerpolicy=no-referrer 必须——CDN 校验 Referer，本地 referer 会 403
+        // 直链优先：夸克 CDN 原画直连（流量不过服务器）；失败由 onerror 降级流代理
         video.referrerPolicy = "no-referrer";
         video.src = props.directUrl;
       } else if (props.url.split("?")[0].endsWith(".m3u8")) {
