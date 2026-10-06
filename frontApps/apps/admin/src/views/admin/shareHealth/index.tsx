@@ -8,7 +8,7 @@
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
 import { defineComponent, onMounted, ref } from 'vue'
-import { Segmented, Tag } from '@pkg/ui'
+import { Button, Modal, Segmented, Tag, message } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
 import {
   getLatestShareHealth,
@@ -18,6 +18,7 @@ import {
   type ShareHealthSnapshot
 } from '@/api/shareHealth'
 import { LINK_STATUS_TAG_LABEL, PLATFORM_LABELS, PLATFORM_OPTIONS } from '@/constants/share'
+import { adminBackfillFid } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -71,6 +72,31 @@ export default defineComponent({
     const latest = ref<LatestSnapshot | null>(null)
     const activeTab = ref<'trend' | 'abnormal'>('trend')
     const abnormalType = ref<AbnormalType>('invalid')
+    const fidBackfilling = ref(false)
+
+    /** 夸克缺口一键补 fid：触发定量重爬批次（noFid 队列，后台任务经 WS/消息盒子推进度） */
+    const triggerFidBackfill = () => {
+      Modal.confirm({
+        title: '补一批夸克 fid',
+        content: '将定量重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
+        okText: '开始补齐',
+        cancelText: '取消',
+        onOk: async () => {
+          fidBackfilling.value = true
+          try {
+            const res = await adminBackfillFid(200)
+            if (res?.isSuccess()) {
+              message.success(res.msg || '补 fid 批次已开始')
+              abnormalTable.refresh()
+              const latestRes = await getLatestShareHealth()
+              latest.value = latestRes.data || null
+            }
+          } finally {
+            fidBackfilling.value = false
+          }
+        }
+      })
+    }
 
     onMounted(async () => {
       const res = await getLatestShareHealth()
@@ -360,6 +386,16 @@ export default defineComponent({
                 }}
                 options={ABNORMAL_TYPE_OPTIONS}
               />
+              {abnormalType.value === 'noFid' && (
+                <Button
+                  type="primary"
+                  size="small"
+                  loading={fidBackfilling.value}
+                  onClick={triggerFidBackfill}
+                >
+                  补一批 fid（200 条）
+                </Button>
+              )}
             </div>
             <AbnormalTable />
           </div>
