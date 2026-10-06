@@ -18,6 +18,7 @@ import { TvFollowJob } from './tvFollow.job'
 import { AiReviewJob } from './aiReview.job'
 import { TmdbIngestJob } from './tmdbIngest.job'
 import { TreeRefreshJob } from './treeRefresh.job'
+import { QuarkKeepAliveJob } from './quarkKeepAlive.job'
 import { ItemAutoMatchJob } from './itemAutoMatch.job'
 
 /** 具体任务构造器（BaseJob 是抽象类，不能直接用 typeof BaseJob 实例化） */
@@ -35,6 +36,7 @@ export const jobRegistry: Record<string, JobConstructor> = {
   aiReview: AiReviewJob,
   tmdbIngest: TmdbIngestJob,
   treeRefresh: TreeRefreshJob,
+  quarkKeepAlive: QuarkKeepAliveJob,
   itemAutoMatch: ItemAutoMatchJob
 }
 
