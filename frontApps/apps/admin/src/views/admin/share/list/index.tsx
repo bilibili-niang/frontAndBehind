@@ -738,7 +738,7 @@ export default defineComponent({
           {
             dataIndex: 'actions',
             title: '操作',
-            width: 480,
+            width: 150,
             fixed: 'right',
             customRender: ({ record }: any) => (
               <div class="share-list-row-actions">
