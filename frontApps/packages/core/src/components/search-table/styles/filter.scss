@@ -9,7 +9,7 @@
 	margin-bottom: 0;
 	flex-wrap: wrap;
 	align-items: flex-end;
-	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 5) calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3) calc(var(--spacing) * 1);
 	background: var(--ice-color-bg-300);
 
 	&.--full .st-filter-fold-icon { transform: rotate(180deg); }
@@ -20,7 +20,7 @@
 	flex-shrink: 0;
 	width: 25%;
 	max-width: 420px;
-	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5) calc(var(--spacing) * 1) 0;
+	padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 0.5) 0;
 	position: relative;
 }
 
@@ -30,7 +30,7 @@
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	padding: calc(var(--spacing) * 1) 0 0 calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 0.5) 0 0 calc(var(--spacing) * 1);
 }
 
 /* ---- 展开/收起链接 ---- */
