@@ -71,20 +71,19 @@
 .st-toolbar {
   display: flex;
   align-items: center;
-  gap: calc(var(--spacing) * 4);
+  gap: calc(var(--spacing) * 2.5);
   margin-bottom: 0;
 
   h2 {
     flex: 1;
     color: var(--color-text-base);
-    height: 36px;
+    height: 32px;
     display: flex;
     align-items: center;
     margin: 0;
     font-size: var(--text-sm);
     font-weight: var(--font-weight-bold);
-    padding-left: var(--spacing);
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 }
 
