@@ -114,9 +114,6 @@ type FlowBlock = {
   blockKey: string
 }
 
-/** 分页块 + 页内均衡后的渲染元数据 */
-type PageBlockMeta = FlowBlock & { marginBottomPx?: string }
-
 export default defineComponent({
   setup() {
     const store = useResumeStore()
@@ -125,7 +122,7 @@ export default defineComponent({
     // ---- 分页状态：测量树离屏量高，块按容量装箱进多页 A4 ----
     const measureRef = ref<HTMLElement | null>(null)
     const pagesHostRef = ref<HTMLElement | null>(null)
-    const pages = ref<{ blocks: PageBlockMeta[]; stretched: boolean }[]>([])
+    const pages = ref<{ blocks: FlowBlock[]; stretched: boolean }[]>([])
 
     const contentWidth = computed(() => PAGE_W - 2 * (store.themeConfig.pagePadding ?? 24))
 
@@ -158,90 +155,35 @@ export default defineComponent({
       const flow = buildFlow()
       const blockGap = store.themeConfig.blockGap ?? 12
       const capacity = PAGE_H - 2 * (store.themeConfig.pagePadding ?? 24)
-
-      // 流按模块分组（保序），装箱以模块为决策单元
-      const modules: { key: string; blocks: { b: FlowBlock; h: number }[] }[] = []
+      const result: { blocks: FlowBlock[]; stretched: boolean }[] = []
+      let cur: FlowBlock[] = []
+      let remaining = capacity
       els.forEach((el, i) => {
         const b = flow[i]
         if (!b) return
-        const last = modules[modules.length - 1]
-        if (last && last.key === b.moduleKey) last.blocks.push({ b, h: el.offsetHeight })
-        else modules.push({ key: b.moduleKey, blocks: [{ b, h: el.offsetHeight }] })
+        const h = el.offsetHeight
+        if (h > capacity) {
+          // 单块超页：独占一页并撑高（内容不裁切）
+          if (cur.length) {
+            result.push({ blocks: cur, stretched: false })
+            cur = []
+            remaining = capacity
+          }
+          result.push({ blocks: [b], stretched: true })
+          return
+        }
+        if (h <= remaining) {
+          cur.push(b)
+          remaining -= h + blockGap
+        } else {
+          result.push({ blocks: cur, stretched: false })
+          cur = [b]
+          remaining = capacity - h - blockGap
+        }
       })
-
-      const pagesCalc: { blocks: PageBlockMeta[]; stretched: boolean; remaining: number }[] = []
-      let cur: PageBlockMeta[] = []
-      let remaining = capacity
-      const flush = () => {
-        if (cur.length) pagesCalc.push({ blocks: cur, stretched: false, remaining })
-        cur = []
-        remaining = capacity
-      }
-
-      for (const mod of modules) {
-        const modH = mod.blocks.reduce((s, x) => s + x.h, 0)
-        if (modH <= remaining) {
-          // ① 模块整体放入当前页（不跨页）
-          mod.blocks.forEach(x => { cur.push(x.b); remaining -= x.h + blockGap })
-          continue
-        }
-
-        if (modH <= capacity) {
-          // ② 整页放得下但当前页放不下：页面填满优先——拆（至少放得下首块才拆），否则整体推下页
-          const firstH = mod.blocks[0].h
-          if (firstH <= remaining) {
-            let i = 0
-            while (i < mod.blocks.length && mod.blocks[i].h <= remaining) {
-              cur.push(mod.blocks[i].b)
-              remaining -= mod.blocks[i].h + blockGap
-              i++
-            }
-            flush()
-            mod.blocks.slice(i).forEach(x => { cur.push(x.b); remaining -= x.h + blockGap })
-            continue
-          }
-          flush()
-          mod.blocks.forEach(x => { cur.push(x.b); remaining -= x.h + blockGap })
-          continue
-        }
-
-        // ③ 大模块（> 整页容量）：逐条贪心跨页填满
-        let i = 0
-        while (i < mod.blocks.length) {
-          const x = mod.blocks[i]
-          if (x.h > capacity) {
-            // 单块超页：独占一页并撑高
-            flush()
-            pagesCalc.push({ blocks: [x.b], stretched: true, remaining: 0 })
-            i++
-            continue
-          }
-          if (x.h <= remaining) {
-            cur.push(x.b)
-            remaining -= x.h + blockGap
-            i++
-          } else {
-            flush()
-          }
-        }
-      }
-      flush()
-      if (!pagesCalc.length) pagesCalc.push({ blocks: [], stretched: false, remaining: capacity })
-
-      // 页内垂直均衡：非末页把剩余空白均摊进块间距（每间隙上限 24px），页底对齐
-      const fill = store.themeConfig.pageFill !== false
-      pages.value = pagesCalc.map((pg, idx) => {
-        const isLast = idx === pagesCalc.length - 1
-        let extra = 0
-        if (fill && !isLast && !pg.stretched && pg.blocks.length >= 2) {
-          extra = Math.min(pg.remaining / (pg.blocks.length - 1), 24)
-        }
-        const blocks = pg.blocks.map((b, i) => ({
-          ...b,
-          marginBottomPx: `${blockGap + (extra > 0.5 && i < pg.blocks.length - 1 ? extra : 0)}px`
-        }))
-        return { blocks, stretched: pg.stretched }
-      })
+      if (cur.length) result.push({ blocks: cur, stretched: false })
+      if (!result.length) result.push({ blocks: [], stretched: false })
+      pages.value = result
     }
 
     // 内容或主题（页边距/块间距等影响块高与容量的字段）变化 → 重新量高分页
@@ -502,8 +444,7 @@ export default defineComponent({
     )
 
     /** 分页流单块渲染（基本信息或列表条目）；showTitle 仅模块首条 */
-    const renderFlowBlock = (b: PageBlockMeta) => {
-      const blockMargin = b.marginBottomPx ?? `${store.themeConfig.blockGap ?? 12}px`
+    const renderFlowBlock = (b: FlowBlock) => {
       if (b.moduleKey === 'profile') {
         const p: any = store.content.profile
         const node = registry['basic-info']?.(p)
@@ -520,7 +461,7 @@ export default defineComponent({
             onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, 'profile')}
             style={{
               padding: `${store.themeConfig.blockPadding ?? 16}px`,
-              marginBottom: blockMargin
+              marginBottom: `${store.themeConfig.blockGap ?? 12}px`
             }}
             onClick={(e) => { e.stopPropagation(); onSelect('profile', 'profile') }}
           >
@@ -555,7 +496,7 @@ export default defineComponent({
           onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, b.moduleKey)}
           style={{
             padding: `${store.themeConfig.blockPadding ?? 16}px`,
-            marginBottom: blockMargin
+            marginBottom: `${store.themeConfig.blockGap ?? 12}px`
           }}
           onClick={(e) => { e.stopPropagation(); onSelect(item.id, itemType) }}
         >
