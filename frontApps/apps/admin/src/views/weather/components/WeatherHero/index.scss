@@ -218,7 +218,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.62fr);
   align-items: stretch;
   gap: 0;
   padding: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px);
@@ -244,6 +244,9 @@
 }
 
 .weather-hero__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   flex: 1;
   min-width: 0;
 }
@@ -354,13 +357,14 @@
   pointer-events: none;
 }
 
-// Lottie 动画容器：占主体高度, 自适应 svg 尺寸
+// Lottie 动画容器：高度封顶，避免 svg 撑出巨型 hero
 .weather-hero__visual-lottie {
   position: relative;
   z-index: 1;
   flex: 1;
   width: 100%;
-  min-height: 200px;
+  min-height: 120px;
+  max-height: 190px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -375,11 +379,12 @@
   align-items: center;
   justify-content: center;
 
-  // lottie-web 注入的 svg 自适应
+  // lottie-web 注入的 svg 等比适配容器（auto/auto + max 双约束，防止拉伸变形）
   & > svg {
-    width: 80% !important;
+    width: auto !important;
     height: auto !important;
-    max-height: 100%;
+    max-width: 72% !important;
+    max-height: 100% !important;
   }
 }
 
@@ -403,7 +408,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $spacing-lg;
+  gap: $spacing-md;
   text-align: center;
   width: 100%;
 }
@@ -416,7 +421,7 @@
 
 .weather-hero__visual-temp {
   font-family: var(--board-title);
-  font-size: clamp(36px, 4.5vw, 48px);
+  font-size: clamp(32px, 3.6vw, 42px);
   line-height: 1;
   font-weight: 700;
   letter-spacing: -1.5px;

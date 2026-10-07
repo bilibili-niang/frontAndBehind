@@ -112,7 +112,7 @@ export default defineComponent({
             />
             <div class="weather-hero__visual-text">
               <div class="weather-hero__visual-icon">
-                <WeatherIcon type={props.today?.icon || 'partly-cloudy'} size={64} />
+                <WeatherIcon type={props.today?.icon || 'partly-cloudy'} size={48} />
               </div>
               <div class="weather-hero__visual-temp">
                 {props.today ? `${Math.round((props.today.temperatureMax + props.today.temperatureMin) / 2)}°` : '--'}
