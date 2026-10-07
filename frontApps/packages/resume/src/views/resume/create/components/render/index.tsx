@@ -278,12 +278,12 @@ export default defineComponent({
           </div>
         )
       },
-      work: (p) => {
+      work: (p, _layout, showTitle = true) => {
         const isMarkdown = p.renderMode === 'markdown';
         const config = mergeMarkdownConfig(store.themeConfig.markdownConfig, p.markdownStyle);
         return (
           <div class="widget widget-work">
-            <div class="section-title">工作经历</div>
+            {showTitle && <div class="section-title">工作经历</div>}
             <div class="meta">{[p.company, p.position].filter(Boolean).join(' | ')}</div>
             <div class="meta">{[p.startDate, p.endDate].filter(Boolean).join(' - ')}</div>
             {isMarkdown ? (
@@ -297,12 +297,12 @@ export default defineComponent({
           </div>
         )
       },
-      project: (p) => {
+      project: (p, _layout, showTitle = true) => {
         const isMarkdown = p.renderMode === 'markdown';
         const config = mergeMarkdownConfig(store.themeConfig.markdownConfig, p.markdownStyle);
         return (
           <div class="widget widget-project">
-            <div class="section-title">项目经历</div>
+            {showTitle && <div class="section-title">项目经历</div>}
             <div class="meta">{[p.name, p.role].filter(Boolean).join(' | ')}</div>
             <div class="meta">{[p.startDate, p.endDate].filter(Boolean).join(' - ')}</div>
             {isMarkdown ? (
@@ -316,12 +316,12 @@ export default defineComponent({
           </div>
         )
       },
-      skills: (p) => {
+      skills: (p, _layout, showTitle = true) => {
         const isMarkdown = p.renderMode === 'markdown';
         const config = mergeMarkdownConfig(store.themeConfig.markdownConfig, p.markdownStyle);
         return (
           <div class="widget widget-skills">
-            <div class="section-title">专业技能</div>
+            {showTitle && <div class="section-title">专业技能</div>}
             {isMarkdown ? (
               <MarkdownRender
                 content={p.name || ''}
@@ -333,11 +333,11 @@ export default defineComponent({
           </div>
         )
       },
-      award: (p) => {
+      award: (p, _layout, showTitle = true) => {
         const isMarkdown = p.renderMode === 'markdown';
         return (
           <div class="widget widget-award">
-            <div class="section-title">获奖</div>
+            {showTitle && <div class="section-title">获奖</div>}
             <div class="meta">{[p.name, p.level].filter(Boolean).join(' | ')}</div>
             <div class="meta">{[p.org, p.date].filter(Boolean).join(' / ')}</div>
             {isMarkdown ? (
@@ -351,11 +351,11 @@ export default defineComponent({
           </div>
         )
       },
-      awards: (p) => {
+      awards: (p, _layout, showTitle = true) => {
         const isMarkdown = p.renderMode === 'markdown';
         return (
           <div class="widget widget-award">
-            <div class="section-title">获奖</div>
+            {showTitle && <div class="section-title">获奖</div>}
             <div class="meta">{[p.name, p.level].filter(Boolean).join(' | ')}</div>
             <div class="meta">{[p.org, p.date].filter(Boolean).join(' / ')}</div>
             {isMarkdown ? (
@@ -453,7 +453,7 @@ export default defineComponent({
                 }}
                 onClick={(e) => { e.stopPropagation(); onSelect(item.id, itemType) }}
               >
-                {registry[itemType]?.(item, itemType === 'education' ? store.themeConfig.educationLayout : undefined, itemType === 'education' ? index === 0 : true) || null}
+                {registry[itemType]?.(item, itemType === 'education' ? store.themeConfig.educationLayout : undefined, index === 0) || null}
                 {store.themeConfig.blockDividerEnabled !== false && index === data.length - 1 && (
                   <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
                 )}
@@ -499,7 +499,7 @@ export default defineComponent({
               style={groupStyle(order.length)}
               onPointerdown={(e: PointerEvent) => onGroupPointerDown(e, order.length)}
             >
-              {awardsData.map((item: any) => (
+              {awardsData.map((item: any, index: number) => (
                   <div
                     key={item.id}
                     class={['a4-block', store.activeModuleId === item.id && 'is-active']}
@@ -509,7 +509,7 @@ export default defineComponent({
                     }}
                     onClick={(e) => { e.stopPropagation(); onSelect(item.id, 'award') }}
                   >
-                    {registry['award']?.(item) || null}
+                    {registry['award']?.(item, undefined, index === 0) || null}
                     {store.themeConfig.blockDividerEnabled !== false && (
                       <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
                     )}
