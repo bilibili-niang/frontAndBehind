@@ -1,7 +1,6 @@
 import {computed, defineComponent, ref} from 'vue'
 import {useSearchTable} from '@pkg/core'
 import {Image} from '@pkg/ui'
-import type {RouteMeta} from '@/router/routeMeta'
 
 export default defineComponent({
   setup() {
@@ -50,8 +49,3 @@ export default defineComponent({
     return () => <Table/>
   }
 })
-
-export const routeMeta: RouteMeta = {
-  // 是否隐藏侧边菜单
-  hideInMenu: true
-}
