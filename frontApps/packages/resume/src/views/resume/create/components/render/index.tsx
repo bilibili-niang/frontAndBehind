@@ -1,4 +1,4 @@
-import { defineComponent, ref, onBeforeUnmount } from 'vue'
+import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount, Teleport } from 'vue'
 import { useResumeStore } from '@pkg/resume'
 import { Icon } from '@pkg/ui'
 import { MarkdownRender } from '@pkg/markdown'
@@ -83,84 +83,181 @@ const Summary = (p: any, markdownConfig: any) => {
     </div>
   )
 }
-const PlainSection = (label: string, p: any, markdownConfig: any) => {
-  const isMarkdown = p.renderMode === 'markdown';
-  return (
-    <div class="widget widget-section">
-      <div class="section-title">{label}</div>
-      {isMarkdown && markdownConfig ? (
-        <MarkdownRender content={p.text || ''} config={markdownConfig} />
-      ) : (
-        renderText(p.text)
-      )}
-    </div>
-  )
-}
 
 const labelMap: Record<string, string> = {
   'basic-info': '基本信息',
+  profile: '基本信息',
   summary: '个人总结',
+  educations: '教育经历',
   education: '教育经历',
+  experiences: '工作经历',
   work: '工作经历',
+  projects: '项目经历',
   project: '项目经历',
   skills: '专业技能',
   award: '获奖',
   awards: '获奖'
 }
 
+// A4 页面常量：794×1123 px（96dpi 下的 210×297mm）
+const PAGE_W = 794
+const PAGE_H = 1123
 // 模块组长按拖拽排序：长按 260ms 激活（与左栏 ExpandList 子项排序同款交互）
 const LONG_PRESS_MS = 260
+
+/** 分页流中的单个块（列表条目或基本信息） */
+type FlowBlock = {
+  moduleKey: string
+  item?: any
+  index: number
+  data: any[]
+  blockKey: string
+}
 
 export default defineComponent({
   setup() {
     const store = useResumeStore()
     const onSelect = (id: string, type: string) => store.setActiveModule(id, type)
 
-    // ---- 模块组长按拖拽排序（写回 layout.order） ----
-    const pageRef = ref<HTMLElement | null>(null)
-    const dragIndex = ref(-1)
-    const overIndex = ref(-1)
-    const dragDy = ref(0)
+    // ---- 分页状态：测量树离屏量高，块按容量装箱进多页 A4 ----
+    const measureRef = ref<HTMLElement | null>(null)
+    const pagesHostRef = ref<HTMLElement | null>(null)
+    const pages = ref<{ blocks: FlowBlock[]; stretched: boolean }[]>([])
+
+    const contentWidth = computed(() => PAGE_W - 2 * (store.themeConfig.pagePadding ?? 24))
+
+    /** 当前内容对应的扁平块流（拖拽中的模块临时移出流，其余内容实时回流） */
+    const buildFlow = (): FlowBlock[] => {
+      const flow: FlowBlock[] = []
+      for (const key of store.content.layout.order) {
+        if (key === 'profile') {
+          flow.push({ moduleKey: 'profile', index: 0, data: [], blockKey: 'profile' })
+          continue
+        }
+        let data: any = store.content[key as keyof typeof store.content] as any
+        if (key === 'award' && !Array.isArray(data)) {
+          data = (store.content as any).awards
+        }
+        if (Array.isArray(data)) {
+          data.forEach((item: any, i: number) =>
+            flow.push({ moduleKey: key, item, index: i, data, blockKey: `${key}:${item.id}` })
+          )
+        }
+      }
+      return flow
+    }
+
+    const repaginate = async () => {
+      await nextTick()
+      const container = measureRef.value
+      if (!container) return
+      const els = Array.from(container.children) as HTMLElement[]
+      const flow = buildFlow()
+      const capacity = PAGE_H - 2 * (store.themeConfig.pagePadding ?? 24)
+      const result: { blocks: FlowBlock[]; stretched: boolean }[] = []
+      let cur: FlowBlock[] = []
+      let remaining = capacity
+      els.forEach((el, i) => {
+        const b = flow[i]
+        if (!b) return
+        const h = el.offsetHeight
+        if (h > capacity) {
+          // 超长块独占一页并撑高（内容不裁切，提示用户该块超出 A4 版心）
+          if (cur.length) result.push({ blocks: cur, stretched: false })
+          result.push({ blocks: [b], stretched: true })
+          cur = []
+          remaining = capacity
+          return
+        }
+        if (h <= remaining) {
+          cur.push(b)
+          remaining -= h
+        } else {
+          result.push({ blocks: cur, stretched: false })
+          cur = [b]
+          remaining = capacity - h
+        }
+      })
+      if (cur.length) result.push({ blocks: cur, stretched: false })
+      if (!result.length) result.push({ blocks: [], stretched: false })
+      pages.value = result
+    }
+
+    // 内容或主题（页边距/块间距等影响块高与容量的字段）变化 → 重新量高分页
+    watch(
+      () => JSON.stringify(store.content) + '|' + JSON.stringify(store.themeConfig),
+      () => { repaginate() }
+    )
+    onMounted(() => { repaginate() })
+
+    // 分页流中的模块顺序（去重保序），供拖拽落点高亮与写回换算
+    const flowModules = computed(() => {
+      const keys: string[] = []
+      pages.value.forEach(pg => pg.blocks.forEach(b => {
+        if (!keys.includes(b.moduleKey)) keys.push(b.moduleKey)
+      }))
+      return keys
+    })
+
+    // ---- 模块长按拖拽（跨页）：被拖模块移出流，幽灵跟手，插入位高亮 ----
+    const dragModule = ref('')
+    const dropSlot = ref(-1)
+
+    /** 拖拽插入位所在的模块键（该模块首块顶部显示插入线） */
+    const dropTargetKey = computed(() => (dropSlot.value >= 0 ? flowModules.value[dropSlot.value] : ''))
+
+    const ghostX = ref(0)
+    const ghostY = ref(0)
     let pressTimer: ReturnType<typeof setTimeout> | null = null
     let dragActive = false
     let suppressClick = false
     let startClientY = 0
-    let baseTops: number[] = []
-    let groupHeights: number[] = []
+    let flowModuleRects: { key: string; top: number; bottom: number }[] = []
 
-    const groupEls = (): HTMLElement[] =>
-      pageRef.value ? (Array.from(pageRef.value.querySelectorAll('.module-group')) as HTMLElement[]) : []
+    const refreshFlowRects = () => {
+      const blocks = Array.from(pagesHostRef.value?.querySelectorAll('[data-module-key]') || []) as HTMLElement[]
+      const map: Record<string, { top: number; bottom: number }> = {}
+      blocks.forEach(el => {
+        const k = el.dataset.moduleKey as string
+        const r = el.getBoundingClientRect()
+        if (!map[k]) map[k] = { top: r.top, bottom: r.bottom }
+        else map[k].bottom = r.bottom
+      })
+      flowModuleRects = Object.entries(map).map(([key, v]) => ({ key, ...v }))
+    }
+
+    const slotFor = (clientY: number): number => {
+      let slot = flowModuleRects.length
+      for (let i = 0; i < flowModuleRects.length; i++) {
+        const mid = flowModuleRects[i].top + (flowModuleRects[i].bottom - flowModuleRects[i].top) / 2
+        if (clientY < mid) { slot = i; break }
+      }
+      return slot
+    }
 
     const endDrag = (fire: boolean) => {
-      const from = dragIndex.value
-      const to = overIndex.value
-      const groups = groupEls()
+      const key = dragModule.value
+      const slot = dropSlot.value
       dragActive = false
-      dragIndex.value = -1
-      overIndex.value = -1
-      dragDy.value = 0
+      dragModule.value = ''
+      dropSlot.value = -1
       document.body.style.userSelect = ''
       if (pressTimer) {
         clearTimeout(pressTimer)
         pressTimer = null
       }
       if (fire) {
-        // 吞掉松手后的首次 click，防止误选中/误取消选中
         suppressClick = true
         setTimeout(() => { suppressClick = false }, 0)
       }
-      if (!fire || from < 0 || to < 0 || from === to || from >= groups.length) return
-
-      const moved = groups[from]?.dataset.key
-      if (!moved) return
-      // 期望 DOM 顺序：取出被拖键再插回目标槽位；按新顺序重建 order
-      // （order 中存在但 DOM 高度为空的键也会渲染占位组，不会丢失）
-      const seq = groups.map(el => el.dataset.key as string)
-      seq.splice(from, 1)
-      seq.splice(to, 0, moved)
-      const order = store.content.layout.order
-      const next = seq.filter(k => order.includes(k) || k === moved)
-      store.updateLayoutOrder(next)
+      if (!fire || !key || slot < 0) {
+        repaginate()
+        return
+      }
+      const order = store.content.layout.order.filter(k => k !== key)
+      order.splice(Math.min(slot, order.length), 0, key)
+      store.updateLayoutOrder(order)
+      repaginate()
     }
 
     const onPageClickCapture = (e: MouseEvent) => {
@@ -170,55 +267,33 @@ export default defineComponent({
       suppressClick = false
     }
 
-    const onGroupPointerDown = (e: PointerEvent, index: number) => {
+    const onBlockPointerDown = (e: PointerEvent, moduleKey: string) => {
       if (e.button !== 0) return
-      // 块操作按钮（删除/上下移）不触发模块拖拽
       if ((e.target as HTMLElement).closest('.ctrl-btn')) return
-      const groups = groupEls()
-      if (groups.length < 2) return
-      const el = groups[index]
-      if (!el) return
+      if (flowModules.value.length < 2) return
 
       startClientY = e.clientY
-      pressTimer = setTimeout(() => {
+      pressTimer = setTimeout(async () => {
         dragActive = true
-        dragIndex.value = index
-        overIndex.value = index
+        dragModule.value = moduleKey
+        dropSlot.value = flowModules.value.indexOf(moduleKey)
         document.body.style.userSelect = 'none'
-        const pageRect = pageRef.value!.getBoundingClientRect()
-        baseTops = groups.map(g => g.getBoundingClientRect().top - pageRect.top)
-        groupHeights = groups.map(g => g.offsetHeight)
+        ghostX.value = e.clientX + 14
+        ghostY.value = e.clientY + 10
+        await repaginate()
+        refreshFlowRects()
         try {
-          el.setPointerCapture(e.pointerId)
+          (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId)
         } catch { /* 部分环境无 capture，降级 window 监听已覆盖 */ }
       }, LONG_PRESS_MS)
 
       const onMove = (ev: PointerEvent) => {
         if (!dragActive) return
         ev.preventDefault()
-        dragDy.value = ev.clientY - startClientY
-        // 目标槽位：被拖组的视觉中心越过哪组的中点
-        const center = baseTops[dragIndex.value] + groupHeights[dragIndex.value] / 2 + dragDy.value
-        let target = dragIndex.value
-        if (dragDy.value > 0) {
-          for (let i = dragIndex.value + 1; i < baseTops.length; i++) {
-            if (center > baseTops[i] + groupHeights[i] / 2) target = i
-            else break
-          }
-        } else if (dragDy.value < 0) {
-          for (let i = dragIndex.value - 1; i >= 0; i--) {
-            if (center < baseTops[i] + groupHeights[i] / 2) target = i
-            else break
-          }
-        }
-        overIndex.value = target
-        // 视口边缘自动滚动（baseTops 为内容坐标，滚动不失效）
-        const stage = pageRef.value?.closest('.resume-center')
-        if (stage) {
-          const rect = stage.getBoundingClientRect()
-          if (ev.clientY < rect.top + 80) stage.scrollTop -= 10
-          else if (ev.clientY > rect.bottom - 80) stage.scrollTop += 10
-        }
+        ghostX.value = ev.clientX + 14
+        ghostY.value = ev.clientY + 10
+        const slot = slotFor(ev.clientY)
+        if (slot !== dropSlot.value) dropSlot.value = slot
       }
       const onUp = () => {
         const wasDragging = dragActive
@@ -235,21 +310,6 @@ export default defineComponent({
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
     }
-
-    /** 非拖动组的让位偏移：被拖组跨过的区间整体平移一个组位 */
-    const offsetFor = (index: number): number => {
-      if (!dragActive || dragIndex.value < 0 || index === dragIndex.value) return 0
-      const from = dragIndex.value
-      const to = overIndex.value
-      const height = groupHeights[dragIndex.value] || 0
-      if (from < to && index > from && index <= to) return -height
-      if (to < from && index >= to && index < from) return height
-      return 0
-    }
-
-    const groupStyle = (index: number) => ({
-      transform: `translateY(${dragIndex.value === index ? dragDy.value : offsetFor(index)}px)`
-    })
 
     onBeforeUnmount(() => endDrag(false))
 
@@ -350,24 +410,6 @@ export default defineComponent({
             )}
           </div>
         )
-      },
-      awards: (p, _layout, showTitle = true) => {
-        const isMarkdown = p.renderMode === 'markdown';
-        return (
-          <div class="widget widget-award">
-            {showTitle && <div class="section-title">获奖</div>}
-            <div class="meta">{[p.name, p.level].filter(Boolean).join(' | ')}</div>
-            <div class="meta">{[p.org, p.date].filter(Boolean).join(' / ')}</div>
-            {isMarkdown ? (
-              <MarkdownRender
-                content={p.detail || ''}
-                config={store.themeConfig.markdownConfig}
-              />
-            ) : (
-              renderText(p.detail)
-            )}
-          </div>
-        )
       }
     }
 
@@ -398,21 +440,22 @@ export default defineComponent({
       </div>
     )
 
-    // 单个键的模块内容（可能为 null：空组仅渲染占位壳，保证 DOM 组与 layout.order 一一对应）
-    const renderModuleByKey = (key: string) => {
-      // 获取模块数据（兼容旧键名 'award' 映射到 'awards'）
-      let data: any = store.content[key as keyof typeof store.content] as any
-      if (key === 'award' && !Array.isArray(data)) {
-        data = (store.content as any).awards
-      }
-
-      // 对象类型（Profile），渲染单个
-      if (key === 'profile') {
-        const node = registry['basic-info']?.(data)
+    /** 分页流单块渲染（基本信息或列表条目）；showTitle 仅模块首条 */
+    const renderFlowBlock = (b: FlowBlock) => {
+      if (b.moduleKey === 'profile') {
+        const p: any = store.content.profile
+        const node = registry['basic-info']?.(p)
         if (!node) return null
         return (
           <div
-            class={['a4-block', store.activeModuleId === 'profile' && 'is-active']}
+            key={b.blockKey}
+            class={[
+              'a4-block',
+              store.activeModuleId === 'profile' && 'is-active',
+              dropTargetKey.value === 'profile' && 'drop-before'
+            ]}
+            data-module-key="profile"
+            onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, 'profile')}
             style={{
               padding: `${store.themeConfig.blockPadding ?? 16}px`,
               marginBottom: `${store.themeConfig.blockGap ?? 12}px`
@@ -427,44 +470,40 @@ export default defineComponent({
         )
       }
 
-      // 数组类型（教育、经历、技能等），渲染整个列表
-      if (Array.isArray(data)) {
-        const typeMap: Record<string, string> = {
-          educations: 'education',
-          experiences: 'work',
-          projects: 'project',
-          awards: 'award',
-          award: 'award',
-          skills: 'skills',
-          customModules: 'custom'
-        }
-        const itemType = typeMap[key] || key
-        if (data.length === 0) return null
-
-        return (
-          <div>
-            {data.map((item: any, index: number) => (
-              <div
-                key={item.id}
-                class={['a4-block', store.activeModuleId === item.id && 'is-active']}
-                style={{
-                  padding: `${store.themeConfig.blockPadding ?? 16}px`,
-                  marginBottom: `${store.themeConfig.blockGap ?? 12}px`
-                }}
-                onClick={(e) => { e.stopPropagation(); onSelect(item.id, itemType) }}
-              >
-                {registry[itemType]?.(item, itemType === 'education' ? store.themeConfig.educationLayout : undefined, index === 0) || null}
-                {store.themeConfig.blockDividerEnabled !== false && index === data.length - 1 && (
-                  <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
-                )}
-                {store.activeModuleId === item.id && renderBlockControls(key, item, data)}
-              </div>
-            ))}
-          </div>
-        )
+      const typeMap: Record<string, string> = {
+        educations: 'education',
+        experiences: 'work',
+        projects: 'project',
+        awards: 'award',
+        award: 'award',
+        skills: 'skills',
+        customModules: 'custom'
       }
-
-      return null
+      const itemType = typeMap[b.moduleKey] || b.moduleKey
+      const item = b.item
+      return (
+        <div
+          key={b.blockKey}
+          class={[
+            'a4-block',
+            store.activeModuleId === item.id && 'is-active',
+            dropTargetKey.value === b.moduleKey && b.index === 0 && 'drop-before'
+          ]}
+          data-module-key={b.moduleKey}
+          onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, b.moduleKey)}
+          style={{
+            padding: `${store.themeConfig.blockPadding ?? 16}px`,
+            marginBottom: `${store.themeConfig.blockGap ?? 12}px`
+          }}
+          onClick={(e) => { e.stopPropagation(); onSelect(item.id, itemType) }}
+        >
+          {registry[itemType]?.(item, itemType === 'education' ? store.themeConfig.educationLayout : undefined, b.index === 0) || null}
+          {store.themeConfig.blockDividerEnabled !== false && b.index === b.data.length - 1 && (
+            <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
+          )}
+          {store.activeModuleId === item.id && renderBlockControls(b.moduleKey, item, b.data)}
+        </div>
+      )
     }
 
     return () => {
@@ -472,51 +511,41 @@ export default defineComponent({
       const awardsData = (store.content as any).awards
       // awards 不在布局顺序但有数据时兜底渲染在末尾，可被拖拽收编进 order
       const showAwardsFallback = !order.includes('awards') && Array.isArray(awardsData) && awardsData.length > 0
+      const flow = buildFlow().concat(
+        showAwardsFallback
+          ? awardsData.map((item: any, index: number) => ({ moduleKey: 'awards', item, index, data: awardsData, blockKey: `awards:${item.id}` }) as FlowBlock)
+          : []
+      )
+      const dropKey = dropSlot.value >= 0 ? flowModules.value[dropSlot.value] : ''
+      const dragCount = flow.filter(b => b.moduleKey === dragModule.value).length
 
       return (
-        <div
-          class="a4-page"
-          ref={(el) => (pageRef.value = el as HTMLElement)}
-          style={{ color: '#333', padding: `${store.themeConfig.pagePadding ?? 24}px` }}
-          onClick={() => store.setActiveModule(null, null)}
-          onClickCapture={onPageClickCapture}
-        >
-          {order.map((key: string, index: number) => (
-            <div
-              class={['module-group', dragIndex.value === index && 'is-dragging']}
-              data-key={key}
-              key={key}
-              style={groupStyle(index)}
-              onPointerdown={(e: PointerEvent) => onGroupPointerDown(e, index)}
-            >
-              {renderModuleByKey(key)}
-            </div>
-          ))}
-          {showAwardsFallback && (
-            <div
-              class={['module-group', dragIndex.value === order.length && 'is-dragging']}
-              data-key="awards"
-              style={groupStyle(order.length)}
-              onPointerdown={(e: PointerEvent) => onGroupPointerDown(e, order.length)}
-            >
-              {awardsData.map((item: any, index: number) => (
-                  <div
-                    key={item.id}
-                    class={['a4-block', store.activeModuleId === item.id && 'is-active']}
-                    style={{
-                      padding: `${store.themeConfig.blockPadding ?? 16}px`,
-                      marginBottom: `${store.themeConfig.blockGap ?? 12}px`
-                    }}
-                    onClick={(e) => { e.stopPropagation(); onSelect(item.id, 'award') }}
-                  >
-                    {registry['award']?.(item, undefined, index === 0) || null}
-                    {store.themeConfig.blockDividerEnabled !== false && (
-                      <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
-                    )}
-                    {store.activeModuleId === item.id && renderBlockControls('awards', item, awardsData)}
-                  </div>
-                ))}
-            </div>
+        <div>
+          {/* 隐藏测量树：与分页树同宽渲染全部块，供量高分页 */}
+          <div
+            class="a4-measure"
+            ref={(el) => (measureRef.value = el as HTMLElement)}
+            style={{ width: `${contentWidth.value}px` }}
+          >
+            {flow.map(b => renderFlowBlock(b))}
+          </div>
+          <div class="a4-pages" ref={(el) => (pagesHostRef.value = el as HTMLElement)}>
+            {pages.value.map((pg, pi) => (
+              <div
+                class={['a4-page', pg.stretched && 'is-stretched']}
+                key={pi}
+                style={{ padding: `${store.themeConfig.pagePadding ?? 24}px` }}
+              >
+                {pg.blocks.map(b => renderFlowBlock(b))}
+              </div>
+            ))}
+          </div>
+          {dragModule.value && (
+            <Teleport to="body">
+              <div class="canvas-drag-ghost" style={{ left: `${ghostX.value}px`, top: `${ghostY.value}px` }}>
+                {labelMap[dragModule.value] || dragModule.value}{dragCount > 1 ? `（${dragCount} 项）` : ''}
+              </div>
+            </Teleport>
           )}
         </div>
       )

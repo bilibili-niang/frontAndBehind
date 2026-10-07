@@ -85,17 +85,19 @@ export default defineComponent({
       try {
         await nextTick()
         document.body.classList.add('exporting-pdf')
-        const node = document.querySelector('.a4-page') as HTMLElement
-        const dataUrl = await toPng(node, { cacheBust: true, pixelRatio, style: { boxShadow: 'none', margin: '0' } })
-        const pngBytes = await fetch(dataUrl).then(r => r.arrayBuffer())
+        // 多页 A4：逐页截图组装标准 PDF（每页 794×1123px ≈ 210×297mm）
+        const nodes = Array.from(document.querySelectorAll('.a4-pages .a4-page')) as HTMLElement[]
+        if (!nodes.length) throw new Error('未找到画布页面')
         const pdf = await PDFDocument.create()
-        const img = await pdf.embedPng(pngBytes)
-        const wPx = node.offsetWidth
-        const hPx = node.offsetHeight
-        const wPt = wPx * 0.75
-        const hPt = hPx * 0.75
-        const page = pdf.addPage([wPt, hPt])
-        page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt })
+        for (const node of nodes) {
+          const dataUrl = await toPng(node, { cacheBust: true, pixelRatio, style: { boxShadow: 'none', margin: '0' } })
+          const pngBytes = await fetch(dataUrl).then(r => r.arrayBuffer())
+          const img = await pdf.embedPng(pngBytes)
+          const wPt = node.offsetWidth * 0.75
+          const hPt = node.offsetHeight * 0.75
+          const page = pdf.addPage([wPt, hPt])
+          page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt })
+        }
         const bytes = await pdf.save()
         const blob = new Blob([bytes], { type: 'application/pdf' })
         const url = URL.createObjectURL(blob)

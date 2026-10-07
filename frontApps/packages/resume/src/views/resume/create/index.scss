@@ -109,25 +109,41 @@
 		to { transform: rotate(360deg); }
 	}
 
+	/* 多页 A4：每页独立 794×1123，页间留 24 视觉间距 */
+	.a4-pages { display: flex; flex-direction: column; gap: 24px; }
+
 	.a4-page {
 		width: 794px;
-		min-height: 1123px;
+		height: 1123px;
+		flex-shrink: 0;
+		position: relative;
 		background: #fff;
-		margin: 16px auto;
 		box-shadow: 0 0 12px rgba(0, 0, 0, 0.25);
-		padding: 24px;
 		box-sizing: border-box;
 	}
 
-	/* 模块组：长按拖拽排序的跟手/让位单元 */
-	.module-group { position: relative; transition: transform 0.2s ease; }
+	/* 超长块独占一页时撑高页（内容不裁切） */
+	.a4-page.is-stretched { height: auto; min-height: 1123px; }
 
-	.module-group.is-dragging {
-		transition: none;
-		z-index: 10;
-		opacity: 0.92;
-		box-shadow: var(--ui-shadow-soft-hover);
-		border-radius: var(--border-radious);
+	/* 隐藏测量树：离屏量块高，供分页装箱 */
+	.a4-measure {
+		position: absolute;
+		left: -10000px;
+		top: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	/* 拖拽插入线：落在目标模块首块顶部 */
+	.a4-block.drop-before::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: calc(var(--spacing) * -1.5);
+		height: 2px;
+		background: var(--ice-color-primary);
+		z-index: 5;
 	}
 
 	.a4-block { border-bottom: none; padding: 14px 16px; transition: background .15s ease, outline-color .15s ease; outline: 2px dashed transparent; border-radius: var(--border-radious); position: relative; }
@@ -179,14 +195,16 @@
 	/* 仅打印画布区域 */
 	body * { visibility: hidden !important; }
 	.a4-page, .a4-page * { visibility: visible !important; }
-	.a4-page { position: absolute; left: 0; top: 0; }
 
 	.resume-left, .resume-right, .resume-create-page__toolbar, .pdf-modal { display: none !important; }
 	.resume-center { padding: 0 !important; border: none !important; }
 	/* 画布缩放是行内样式，打印一律按 100% 版式 */
 	.a4-canvas-wrapper { zoom: 1 !important; }
+	.a4-measure { display: none !important; }
+	.a4-pages { gap: 0 !important; }
+	.a4-page { break-after: page; box-shadow: none; }
+	.a4-page:last-child { break-after: auto; }
 	.a4-block, .a4-block.is-active { outline: none !important; box-shadow: none !important; background: none !important; }
-	.a4-page { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm; transform-origin: top left; transform: scale(var(--print-scale, 1)); }
 }
 
 /* 窄屏：三栏纵向堆叠（工具栏置顶），画布横向可滚 */
@@ -228,4 +246,18 @@
 	.resume-center {
 		animation: none;
 	}
+}
+
+/* 拖拽幽灵胶囊（Teleport 到 body，全局作用域） */
+.canvas-drag-ghost {
+	position: fixed;
+	z-index: 3000;
+	pointer-events: none;
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 4);
+	background: var(--ice-color-primary);
+	color: #fff;
+	border-radius: 999px;
+	font-size: 12px;
+	box-shadow: var(--ui-shadow-soft-hover);
+	white-space: nowrap;
 }
