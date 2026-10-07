@@ -353,7 +353,7 @@
   bottom: 12px;
   left: 12px;
   right: 12px;
-  border: 2px dotted color-mix(in srgb, var(--ice-color-bg-100) 45%, transparent);
+  border: 2px dotted color-mix(in srgb, #fff 45%, transparent);
   pointer-events: none;
 }
 
@@ -399,7 +399,7 @@
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--ice-color-bg-100) 60%, transparent);
+  color: color-mix(in srgb, #fff 60%, transparent);
 }
 
 .weather-hero__visual-text {
@@ -434,7 +434,7 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--ice-color-bg-100) 88%, transparent);
+  color: color-mix(in srgb, #fff 88%, transparent);
 }
 
 @keyframes weather-rain-fall {
