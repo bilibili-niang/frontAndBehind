@@ -230,6 +230,7 @@ export default defineComponent({
                 <div class="field-block"><div class="field-label">职位/头衔</div><Input value={currentData.value.title} onUpdate:modelValue={(v: any) => update('title', v)} /></div>
                 <div class="field-block"><div class="field-label">电话</div><Input value={currentData.value.phone} onUpdate:modelValue={(v: any) => update('phone', v)} /></div>
                 <div class="field-block"><div class="field-label">邮箱</div><Input value={currentData.value.email} onUpdate:modelValue={(v: any) => update('email', v)} /></div>
+                <div class="field-block"><div class="field-label">现居城市</div><Input value={currentData.value.location} onUpdate:modelValue={(v: any) => update('location', v)} /></div>
               </div>
             )}
 
