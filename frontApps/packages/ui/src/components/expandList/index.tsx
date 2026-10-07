@@ -25,6 +25,8 @@ export default defineComponent({
   },
   setup(props) {
     const toggle = (e?: any) => {
+      // 无子项的分组不可展开：点击头部不响应
+      if (!props.items.length) return
       props.onToggle?.()
     }
     const add = (e: any) => {
@@ -182,7 +184,7 @@ export default defineComponent({
           onLeave={onLeave}
           css={false}
         >
-          {props.expanded ? (
+          {props.expanded && props.items.length ? (
             <div class="ui-expand-list__body" ref={bodyRef}>
               {props.items.map((it, index) => (
                 <div
