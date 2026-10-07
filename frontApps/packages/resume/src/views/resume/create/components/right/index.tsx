@@ -279,6 +279,12 @@ export default defineComponent({
                   <InputNumber min={0} max={64} value={store.themeConfig.blockGap ?? 12} onUpdate:value={(v: any) => update('blockGap', Number(v) || 0)} />
                 </div>
                 <div class="field-block">
+                  <div class="field-label">页面填满均衡</div>
+                  <div style={{ width: '48px' }}>
+                    <Switch checked={store.themeConfig.pageFill !== false} onClick={() => update('pageFill', store.themeConfig.pageFill === false)} />
+                  </div>
+                </div>
+                <div class="field-block">
                   <div class="field-label">显示分隔线</div>
                   <div style={{ width: '48px' }}>
                     <Switch checked={store.themeConfig.blockDividerEnabled !== false} onClick={() => update('blockDividerEnabled', !(store.themeConfig.blockDividerEnabled !== false))} />

@@ -56,6 +56,7 @@ const defaultTheme: ThemeConfig = {
   blockDividerWidth: 1,
   blockDividerColor: 'rgba(0,0,0,0.06)',
   canvasZoom: 1.0,
+  pageFill: true,
   educationLayout: 'vertical', // 默认竖向排列
   markdownConfig: defaultMarkdownConfig
 }

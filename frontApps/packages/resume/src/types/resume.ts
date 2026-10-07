@@ -93,6 +93,7 @@ export interface ThemeConfig {
   blockDividerWidth?: number; // 分隔线粗细（px）
   blockDividerColor?: string; // 分隔线颜色
   canvasZoom: number; // 画布缩放（0.3~2），编辑器视图状态，不随文档持久化
+  pageFill?: boolean; // 智能分页的页内垂直均衡：非末页剩余空白均摊进块间距，页底对齐
   // 教育经历模块样式
   educationLayout?: 'horizontal' | 'vertical'; // 横向或竖向排列
   // Markdown 样式配置
