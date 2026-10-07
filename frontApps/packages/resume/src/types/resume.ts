@@ -92,8 +92,7 @@ export interface ThemeConfig {
   blockDividerEnabled?: boolean; // 是否显示块底部分隔线
   blockDividerWidth?: number; // 分隔线粗细（px）
   blockDividerColor?: string; // 分隔线颜色
-  canvasOffsetX?: number; // 画布水平偏移
-  canvasOffsetY?: number; // 画布垂直偏移
+  canvasZoom: number; // 画布缩放（0.3~2），编辑器视图状态，不随文档持久化
   // 教育经历模块样式
   educationLayout?: 'horizontal' | 'vertical'; // 横向或竖向排列
   // Markdown 样式配置

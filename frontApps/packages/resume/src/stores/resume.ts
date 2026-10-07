@@ -55,11 +55,7 @@ const defaultTheme: ThemeConfig = {
   blockDividerEnabled: true,
   blockDividerWidth: 1,
   blockDividerColor: 'rgba(0,0,0,0.06)',
-  canvasOffsetX: 0,
-  canvasOffsetY: 80,
   canvasZoom: 1.0,
-  sliderPositionX: null as number | null,    // 缩放控制条X位置（null=默认右下角）
-  sliderPositionY: null as number | null,    // 缩放控制条Y位置（null=默认右下角）
   educationLayout: 'vertical', // 默认竖向排列
   markdownConfig: defaultMarkdownConfig
 }
@@ -226,6 +222,8 @@ export const useResumeStore = defineStore('resume', {
         
         if (obj.themeConfig) {
           this.themeConfig = { ...defaultTheme, ...obj.themeConfig }
+          // canvasZoom 是编辑器视图状态，不随文档持久化：历史数据里的残留值不生效，恒以默认 100% 打开
+          this.themeConfig.canvasZoom = defaultTheme.canvasZoom
         }
       } catch (e) {
         // 解析失败时保持默认状态

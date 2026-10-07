@@ -1,91 +1,155 @@
 .resume-center {
+  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--ice-color-bg-200);
-  flex: 1;
   height: 100%;
   min-height: 0;
-  padding-top: 120px;
-  overflow: hidden;
+  /* 底部仅留少量空间：sticky 缩放条不可进入容器 padding 区，间隙 = padding-bottom + bottom */
+  padding: calc(var(--spacing) * 6) 0 calc(var(--spacing) * 3);
+  /* 仅中间栏滚动：横向窄屏/放大时画布超出部分裁切，纵向走本栏滚动条 */
+  overflow-y: auto;
+  overflow-x: hidden;
   border-left: 1px solid var(--color-border-base);
   border-right: 1px solid var(--color-border-base);
 }
 
-.a4-drag-wrapper {
+.a4-canvas-wrapper {
   position: relative;
   width: 794px;
-  margin: 0;
-  will-change: transform;
-  cursor: move;
+  flex-shrink: 0;
+  margin: 0 auto;
 }
-.a4-drag-handle {
-  position: absolute;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border-base);
-  background: var(--ice-color-bg-100);
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.12);
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  cursor: grab;
-  display: flex;
+
+/* 画布缩放条：sticky 悬浮在舞台右下角，随内容滚动常驻可见 */
+.canvas-zoom-slider {
+  position: sticky;
+  bottom: calc(var(--spacing) * 1.5);
+  align-self: flex-end;
+  margin-right: calc(var(--spacing) * 5);
+  z-index: 20;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  z-index: 100;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  gap: calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+  background: var(--ui-popup-bg);
+  border: 1px solid var(--color-border-base);
+  border-radius: 999px;
+  box-shadow: var(--ui-shadow-soft-hover);
   user-select: none;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  
-  .drag-icon {
-    font-size: 14px;
-    line-height: 1;
-    user-select: none;
-  }
-  
-  span {
-    user-select: none;
-  }
-  
-  // 顶部按钮 - 显示在 wrapper 上方
-  &--top {
-    top: -36px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  
-  // 底部按钮 - 显示在 wrapper 下方
-  &--bottom {
-    bottom: -36px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  
-  // 左侧按钮 - 显示在 wrapper 左侧（距离更远）
-  &--left {
-    left: -80px;
-    top: 50%;
-    transform: translateY(-50%);
-    padding: 8px 10px;
-  }
-  
-  // 右侧按钮 - 显示在 wrapper 右侧（距离更远）
-  &--right {
-    right: -80px;
-    top: 50%;
-    transform: translateY(-50%);
-    padding: 8px 10px;
-  }
-  
+  font-size: 12px;
+  color: var(--color-text-secondary);
+
   &:hover {
-    background: var(--ice-color-primary-100);
     border-color: var(--ice-color-primary-400);
-    color: var(--ice-color-primary-600);
+  }
+
+  .canvas-zoom-slider__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border-base);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+
+    &:hover {
+      background: var(--ice-color-bg-300);
+      border-color: var(--ice-color-primary-400);
+      color: var(--ice-color-primary-600);
+    }
+
+    &:active {
+      transform: scale(0.92);
+    }
+  }
+
+  .canvas-zoom-slider__label {
+    min-width: 36px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-base);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .canvas-zoom-slider__input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100px;
+    height: 4px;
+    background: var(--ice-color-bg-400);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--ice-color-bg-500);
+    }
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--ice-color-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      cursor: grab;
+      transition: all 0.15s ease;
+
+      &:hover {
+        transform: scale(1.15);
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+      }
+
+      &:active {
+        cursor: grabbing;
+        transform: scale(1.05);
+      }
+    }
+
+    &::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--ice-color-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      cursor: grab;
+      transition: all 0.15s ease;
+
+      &:hover {
+        transform: scale(1.15);
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+      }
+
+      &:active {
+        cursor: grabbing;
+        transform: scale(1.05);
+      }
+    }
+
+    &::-moz-range-track {
+      height: 4px;
+      background: var(--ice-color-bg-400, #e5e7eb);
+      border-radius: 999px;
+      border: none;
+    }
   }
 }
-.a4-drag-handle:active { cursor: grabbing; }
 
 .a4-page { user-select: none; }
 
@@ -97,12 +161,12 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     align-items: center;
-    
+
     .meta {
       display: inline-flex;
       align-items: center;
     }
-    
+
     .text {
       width: 100%;
       margin-top: 8px;
