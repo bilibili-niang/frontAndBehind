@@ -57,7 +57,7 @@
   }
 
   &:hover {
-    color: var(--board-accent);
+    // 只做边框/阴影反馈，文字色保持稳定——否则切换激活时文字会经历「灰→蓝→白」两段变色
     border-color: var(--board-accent);
     box-shadow: 3px 3px 0 var(--board-line);
 
