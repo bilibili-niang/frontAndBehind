@@ -119,6 +119,17 @@
 		box-sizing: border-box;
 	}
 
+	/* 模块组：长按拖拽排序的跟手/让位单元 */
+	.module-group { position: relative; transition: transform 0.2s ease; }
+
+	.module-group.is-dragging {
+		transition: none;
+		z-index: 10;
+		opacity: 0.92;
+		box-shadow: var(--ui-shadow-soft-hover);
+		border-radius: var(--border-radious);
+	}
+
 	.a4-block { border-bottom: none; padding: 14px 16px; transition: background .15s ease, outline-color .15s ease; outline: 2px dashed transparent; border-radius: var(--border-radious); position: relative; }
 
 	.a4-block:hover { outline-color: var(--ice-color-primary-400); background: rgba(0, 0, 0, 0.05); }
