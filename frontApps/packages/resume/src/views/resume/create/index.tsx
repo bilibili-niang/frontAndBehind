@@ -1,6 +1,5 @@
 import './index.scss'
-import { defineComponent, onMounted, ref, computed, watch } from 'vue'
-import { ROUTE_META_PURE } from '@pkg/core'
+import { defineComponent, onMounted, ref, computed, watch, nextTick } from 'vue'
 import Center from './components/center'
 import Left from './components/left'
 import Right from './components/right'
@@ -10,14 +9,6 @@ import { $resumeDetail, $resumeCreate, $resumeUpdate, useUserStore } from '@pkg/
 import { Button, Input, message } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
-
-// 缩放控制条拖拽相关
-const sliderDragging = ref(false)
-let sliderStartMouseX = 0
-let sliderStartMouseY = 0
-let sliderStartX = 0
-let sliderStartY = 0
-const sliderRef = ref<HTMLElement | null>(null)
 
 export default defineComponent({
   name: 'resume-create-page',
@@ -31,62 +22,7 @@ export default defineComponent({
     const qualityModal = ref(false)
     const exporting = ref(false)
     const quality = ref<'low'|'normal'|'high'>('normal')
-    
-    // 缩放相关状态
-    const zoom = ref(store.themeConfig.canvasZoom ?? 1.0)
-    const sliderX = ref<number | null>(null)
-    const sliderY = ref<number | null>(null)
-    
-    const onZoomChange = (e: Event) => {
-      const target = e.target as HTMLInputElement
-      const newZoom = parseFloat(target.value)
-      if (!isNaN(newZoom) && newZoom >= 0.3 && newZoom <= 2.0) {
-        zoom.value = newZoom
-        store.updateTheme({ canvasZoom: newZoom })
-      }
-    }
-    
-    const onSliderDown = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest('input, button')) return
-      sliderDragging.value = true
-      sliderStartMouseX = e.clientX
-      sliderStartMouseY = e.clientY
-      sliderStartX = sliderX.value ?? 0
-      sliderStartY = sliderY.value ?? 0
-      window.addEventListener('mousemove', onSliderMove)
-      window.addEventListener('mouseup', onSliderUp)
-      e.preventDefault()
-    }
-    
-    const onSliderMove = (e: MouseEvent) => {
-      if (!sliderDragging.value) return
-      const dx = e.clientX - sliderStartMouseX
-      const dy = e.clientY - sliderStartMouseY
-      // 相对于视口定位
-      sliderX.value = sliderStartX + dx
-      sliderY.value = sliderStartY + dy
-    }
-    
-    const onSliderUp = () => {
-      sliderDragging.value = false
-      window.removeEventListener('mousemove', onSliderMove)
-      window.removeEventListener('mouseup', onSliderUp)
-      // 保存位置（相对于视口的绝对位置）
-      store.updateTheme({ sliderPositionX: sliderX.value, sliderPositionY: sliderY.value })
-    }
-    
-    // 回显缩放和控制条位置
-    onMounted(async () => {
-      if (store.themeConfig.canvasZoom !== undefined && store.themeConfig.canvasZoom !== null) {
-        zoom.value = store.themeConfig.canvasZoom || 1.0
-      }
-      if (store.themeConfig.sliderPositionX !== undefined && store.themeConfig.sliderPositionX !== null) {
-        sliderX.value = store.themeConfig.sliderPositionX || null
-      }
-      if (store.themeConfig.sliderPositionY !== undefined && store.themeConfig.sliderPositionY !== null) {
-        sliderY.value = store.themeConfig.sliderPositionY || null
-      }
-    })
+
     const loadOrReset = async (rid: string) => {
       if (rid) {
         const res: any = await $resumeDetail(rid)
@@ -142,11 +78,14 @@ export default defineComponent({
       qualityModal.value = false
       store.setActiveModule(null, null)
       exporting.value = true
-      const node = document.querySelector('.a4-page') as HTMLElement
-      if (!node) { exporting.value = false; return }
-      document.body.classList.add('exporting-pdf')
+      // 导出按 100% 版式截取：临时复位画布缩放，结束后恢复
+      const prevZoom = store.themeConfig.canvasZoom
+      store.updateTheme({ canvasZoom: 1 })
       const pixelRatio = quality.value === 'high' ? 3 : quality.value === 'low' ? 1.5 : 2
       try {
+        await nextTick()
+        document.body.classList.add('exporting-pdf')
+        const node = document.querySelector('.a4-page') as HTMLElement
         const dataUrl = await toPng(node, { cacheBust: true, pixelRatio, style: { boxShadow: 'none', margin: '0' } })
         const pngBytes = await fetch(dataUrl).then(r => r.arrayBuffer())
         const pdf = await PDFDocument.create()
@@ -168,6 +107,7 @@ export default defineComponent({
         a.remove()
         URL.revokeObjectURL(url)
       } finally {
+        store.updateTheme({ canvasZoom: prevZoom })
         document.body.classList.remove('exporting-pdf')
         exporting.value = false
       }
@@ -176,14 +116,19 @@ export default defineComponent({
     watch(() => route.query.id, async (val) => { await loadOrReset(String(val || '')) })
     return () => (
       <div class="resume-create-page">
-        <div class="resume-create-page__header">
+        <Left />
+        <div class="resume-create-page__toolbar">
           <div class="title-input">
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
           </div>
-          {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
-          <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
-          {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
+          <div class="toolbar-actions">
+            {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
+            <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
+            {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
+          </div>
         </div>
+        <Center />
+        <Right />
         {qualityModal.value && (
           <div class="pdf-modal">
             <div class="modal-card">
@@ -208,35 +153,7 @@ export default defineComponent({
             </div>
           </div>
         )}
-        <Left />
-        <Center />
-        <Right />
-        
-        {/* 缩放控制条 - 固定在页面右下角 */}
-        <div
-          class="canvas-zoom-slider"
-          ref={(el) => (sliderRef.value = el as HTMLElement)}
-          onMousedown={onSliderDown}
-          style={{
-            position: 'fixed',
-            ...(sliderX.value !== null ? { left: `${sliderX.value}px`, right: 'auto' } : { right: '16px', left: 'auto' }),
-            ...(sliderY.value !== null ? { top: `${sliderY.value}px`, bottom: 'auto' } : { bottom: '16px', top: 'auto' }),
-            cursor: sliderDragging.value ? 'grabbing' : 'grab'
-          }}
-        >
-          <button class="canvas-zoom-slider__btn" onClick={() => { const v = Math.max(0.3, zoom.value - 0.1); zoom.value = v; store.updateTheme({ canvasZoom: v }) }} title="缩小">−</button>
-          <input type="range" min="0.3" max="2.0" step="0.05" value={zoom.value} onInput={onZoomChange} class="canvas-zoom-slider__input" title="调整画布缩放" />
-          <span class="canvas-zoom-slider__label">{Math.round(zoom.value * 100)}%</span>
-          <button class="canvas-zoom-slider__btn" onClick={() => { const v = Math.min(2.0, zoom.value + 0.1); zoom.value = v; store.updateTheme({ canvasZoom: v }) }} title="放大">+</button>
-        </div>
       </div>
     )
   }
 })
-
-export const routeMeta = {
-  title: '新建简历',
-  hideInMenu: true,
-  [ROUTE_META_PURE]: true,
-  order: 2
-}

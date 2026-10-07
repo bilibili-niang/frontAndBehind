@@ -1,14 +1,4 @@
-/* 页面进入动画 */
-@keyframes pageFadeIn {
-	from {
-		opacity: 0;
-		transform: translateY(20px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
+/* 三栏简历编辑器：顶部工具栏 + 左（组件库）/ 中（A4 画布舞台）/ 右（属性面板） */
 
 @keyframes slideInLeft {
 	from {
@@ -35,7 +25,7 @@
 @keyframes scaleIn {
 	from {
 		opacity: 0;
-		transform: scale(0.95);
+		transform: scale(0.98);
 	}
 	to {
 		opacity: 1;
@@ -43,83 +33,75 @@
 	}
 }
 
-@keyframes headerFadeIn {
-	from {
-		opacity: 0;
-		transform: translateX(-50%) translateY(-10px);
-	}
-	to {
-		opacity: 1;
-		transform: translateX(-50%) translateY(0);
-	}
-}
-
 .resume-create-page {
-	display: flex;
-	flex-direction: row;
-	justify-content: space-between;
-	flex: 1;
-	position: relative;
+	display: grid;
+	/* 三列两行：左右面板通高跨两行，工具栏只占中间列宽度（画布列的顶栏） */
+	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) minmax(260px, 20%);
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-areas:
+		"left toolbar right"
+		"left stage  right";
 	height: 100%;
 	min-height: 0;
 	overflow: hidden;
 	box-sizing: border-box;
 
-	/* 左侧面板动画 */
-	.resume-left {
-		background: var(--ice-color-bg-600);
-		animation: slideInLeft 0.5s ease-out 0.1s both;
-		border-radius: var(--radius-md);
-	}
+	.resume-left { grid-area: left; }
 
-	/* 右侧面板动画 */
-	.resume-right {
-		background: var(--ice-color-bg-600);
-		animation: slideInRight 0.5s ease-out 0.1s both;
-		border-radius: var(--radius-md);
-	}
+	.resume-right { grid-area: right; }
 
-	/* 中间内容区域动画 */
-	.resume-center {
-		animation: scaleIn 0.5s ease-out 0.05s both;
-	}
+	.resume-center { grid-area: stage; }
 
-	/* 顶部工具栏动画 - 避免闪烁 */
-	.resume-create-page__header {
-		position: fixed;
-		top: 12px;
-		left: 50%;
-		transform: translateX(-50%);
+	/* 画布列顶栏：标题输入 + 主操作区，宽度即中间列宽度 */
+	.resume-create-page__toolbar {
+		grid-area: toolbar;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		z-index: 1000;
-		padding: 8px 12px;
-		border: 1px solid var(--color-border-base);
-		border-radius: var(--radius-md);
-		animation: headerFadeIn 0.3s ease-out 0.2s both;
-		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+		flex-wrap: wrap;
+		gap: calc(var(--spacing) * 3);
+		min-height: calc(var(--spacing) * 14);
+		padding: calc(var(--spacing) * 2) calc(var(--spacing) * 5);
+		background: var(--ice-color-bg-100);
+		border-bottom: 1px solid var(--color-border-base);
 
-		.title-input { width: 280px; }
+		.title-input {
+			flex: 1;
+			min-width: 200px;
+			max-width: 480px;
+		}
+
+		.toolbar-actions {
+			display: flex;
+			align-items: center;
+			gap: calc(var(--spacing) * 2);
+			margin-left: auto;
+		}
 	}
 
-	.pdf-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; z-index: 100; }
+	/* 面板入场动画 */
+	.resume-left { animation: slideInLeft 0.5s ease-out 0.1s both; }
 
-	.pdf-modal .modal-card { width: 360px; background: var(--ice-color-bg-100); border: 1px solid var(--color-border-base); border-radius: 12px; box-shadow: 0 10px 24px rgba(0, 0, 0, .25); padding: 16px; }
+	.resume-right { animation: slideInRight 0.5s ease-out 0.1s both; }
 
-	.pdf-modal .modal-title { font-weight: 600; margin-bottom: 12px; }
+	.resume-center { animation: scaleIn 0.4s ease-out 0.05s both; }
 
-	.pdf-modal .modal-body { display: flex; gap: 12px; align-items: center; }
+	.pdf-modal { position: fixed; inset: 0; background: color-mix(in srgb, #000 35%, transparent); display: flex; align-items: center; justify-content: center; z-index: 100; }
 
-	.pdf-modal .modal-body .radio { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-base); cursor: pointer; user-select: none; }
+	.pdf-modal .modal-card { width: 360px; background: var(--ice-color-bg-100); border: 1px solid var(--color-border-base); border-radius: var(--radius-lg); box-shadow: 0 10px 24px color-mix(in srgb, #000 25%, transparent); padding: calc(var(--spacing) * 4); }
+
+	.pdf-modal .modal-title { font-weight: 600; margin-bottom: calc(var(--spacing) * 3); }
+
+	.pdf-modal .modal-body { display: flex; gap: calc(var(--spacing) * 3); align-items: center; }
+
+	.pdf-modal .modal-body .radio { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 1.5); color: var(--color-text-base); cursor: pointer; user-select: none; }
 
 	.pdf-modal .modal-body .radio input[type="radio"] { accent-color: var(--ice-color-primary-500); cursor: pointer; }
 
-	.pdf-modal .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+	.pdf-modal .modal-actions { display: flex; justify-content: flex-end; gap: calc(var(--spacing) * 2); margin-top: calc(var(--spacing) * 3); }
 
-	.global-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+	.global-overlay { position: fixed; inset: 0; background: color-mix(in srgb, #000 28%, transparent); display: flex; align-items: center; justify-content: center; z-index: 2000; }
 
-	.global-overlay .card { min-width: 200px; padding: 16px 20px; border-radius: 12px; background: var(--ice-color-bg-100); border: 1px solid var(--color-border-base); box-shadow: 0 10px 24px rgba(0, 0, 0, .25); display: flex; align-items: center; gap: 12px; }
+	.global-overlay .card { min-width: 200px; padding: calc(var(--spacing) * 4) calc(var(--spacing) * 5); border-radius: var(--radius-lg); background: var(--ice-color-bg-100); border: 1px solid var(--color-border-base); box-shadow: 0 10px 24px color-mix(in srgb, #000 25%, transparent); display: flex; align-items: center; gap: calc(var(--spacing) * 3); }
 
 	.global-overlay .spinner { width: 24px; height: 24px; border: 3px solid var(--color-border-base); border-top-color: var(--ice-color-primary-500); border-radius: 50%; animation: spin 1s linear infinite; }
 
@@ -137,33 +119,21 @@
 		box-sizing: border-box;
 	}
 
-	.a4-block { border-bottom: none; padding: 14px 16px; transition: background .15s ease, outline-color .15s ease; outline: 2px dashed transparent; }
+	.a4-block { border-bottom: none; padding: 14px 16px; transition: background .15s ease, outline-color .15s ease; outline: 2px dashed transparent; border-radius: var(--border-radious); position: relative; }
 
 	.a4-block:hover { outline-color: var(--ice-color-primary-400); background: rgba(0, 0, 0, 0.05); }
 
 	.a4-block.is-active { outline: 2px solid var(--ice-color-primary-300); background: var(--ice-color-bg-150); border-radius: var(--border-radious); box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
 
-	.a4-block { border-radius: var(--border-radious); position: relative; }
-
-	.a4-block { cursor: grab; }
-
-	.a4-block:active { cursor: grabbing; }
-
-	.a4-block.dragging { opacity: 0.85; outline: 2px solid var(--ice-color-primary-400); background: rgba(99, 102, 241, 0.04); }
-
-	.a4-placeholder { margin: 12px 0; padding: 10px 12px; border: 2px solid var(--ice-color-primary-300); border-radius: 12px; background: rgba(99, 102, 241, 0.06); min-height: 44px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
-
 	.a4-block-controls { position: absolute; right: -64px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
 
 	.a4-block-controls .ctrl-btn { width: 26px; height: 26px; border-radius: var(--border-radious); border: 1px solid var(--ice-color-primary-300); background: var(--ice-color-bg-100); display: flex; align-items: center; justify-content: center; color: var(--ice-color-primary-600); cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .1); }
 
+	.a4-placeholder { height: 8px; border-radius: 4px; background: var(--ice-color-primary-300); margin: 6px 0; }
+
 	.a4-placeholder .placeholder-block { display: flex; align-items: center; }
 
 	.a4-placeholder .placeholder-title { font-size: 14px; font-weight: 600; color: var(--ice-color-primary-700); }
-
-	.a4-block.dragging { opacity: 0.6; }
-
-	.a4-placeholder { height: 8px; border-radius: 4px; background: var(--ice-color-primary-300); margin: 6px 0; }
 
 	.widget { color: #222; }
 
@@ -184,10 +154,9 @@
 	background: none !important;
 }
 .exporting-pdf .a4-block-controls { display: none !important; }
-.exporting-pdf .a4-drag-handle { display: none !important; }
 .exporting-pdf .resume-left,
 .exporting-pdf .resume-right,
-.exporting-pdf .resume-create-page__header,
+.exporting-pdf .resume-create-page__toolbar,
 .exporting-pdf .pdf-modal { display: none !important; }
 
 @media print {
@@ -201,140 +170,51 @@
 	.a4-page, .a4-page * { visibility: visible !important; }
 	.a4-page { position: absolute; left: 0; top: 0; }
 
-	.resume-left, .resume-right, .resume-create-page__header, .pdf-modal { display: none !important; }
-	.resume-center { padding-top: 0 !important; border: none !important; }
-	.a4-drag-handle { display: none !important; }
-	.a4-drag-wrapper { transform: translate(0, 0) !important; margin: 0 auto !important; }
+	.resume-left, .resume-right, .resume-create-page__toolbar, .pdf-modal { display: none !important; }
+	.resume-center { padding: 0 !important; border: none !important; }
+	/* 画布缩放是行内样式，打印一律按 100% 版式 */
+	.a4-canvas-wrapper { zoom: 1 !important; }
 	.a4-block, .a4-block.is-active { outline: none !important; box-shadow: none !important; background: none !important; }
 	.a4-page { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm; transform-origin: top left; transform: scale(var(--print-scale, 1)); }
 }
 
-/* 缩放控制条样式 */
-.canvas-zoom-slider {
-	position: fixed;
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 12px;
-	background: rgba(255, 255, 255, 1);
-	border: 1px solid var(--color-border-base);
-	border-radius: 999px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
-	z-index: 1000;
-	user-select: none;
-	-webkit-user-select: none;
-	font-size: 12px;
-	color: var(--color-text-secondary);
-	cursor: grab;
+/* 窄屏：三栏纵向堆叠（工具栏置顶），画布横向可滚 */
+@media (max-width: 768px) {
+	.resume-create-page {
+		display: flex;
+		flex-direction: column;
 
-	&:hover {
-		background: rgba(255, 255, 255, 0.98);
-		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-		border-color: var(--color-border-base);
+		.resume-create-page__toolbar {
+			order: -1;
+			padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+		}
+
+		.resume-left,
+		.resume-right {
+			width: 100%;
+			height: auto;
+			max-height: none;
+			overflow: visible;
+			border-right: none;
+			border-left: none;
+		}
+
+		.resume-left { border-bottom: 1px solid var(--color-border-base); }
+
+		.resume-right { border-top: 1px solid var(--color-border-base); }
 	}
 
-	&__btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 22px;
-		height: 22px;
-		border-radius: 50%;
-		border: 1px solid var(--color-border-base);
-		background: transparent;
-		color: var(--color-text-secondary);
-		font-size: 14px;
-		font-weight: 600;
-		line-height: 1;
-		cursor: pointer;
-		transition: all 0.15s ease;
-		flex-shrink: 0;
-
-		&:hover {
-			background: var(--ice-color-bg-300);
-			border-color: var(--ice-color-primary);
-			color: var(--ice-color-primary);
-		}
-
-		&:active {
-			transform: scale(0.92);
-		}
+	.resume-center {
+		flex: 1;
+		min-height: 70vh;
+		overflow: auto;
 	}
+}
 
-	&__label {
-		min-width: 36px;
-		text-align: center;
-		font-size: 11px;
-		font-weight: 600;
-		color: var(--color-text-base);
-		font-variant-numeric: tabular-nums;
-		flex-shrink: 0;
-	}
-
-	&__input {
-		-webkit-appearance: none;
-		appearance: none;
-		width: 100px;
-		height: 4px;
-		background: var(--ice-color-bg-400);
-		border-radius: 999px;
-		outline: none;
-		cursor: pointer;
-		transition: background 0.15s ease;
-
-		&:hover {
-			background: var(--ice-color-bg-500);
-		}
-
-		&::-webkit-slider-thumb {
-			-webkit-appearance: none;
-			appearance: none;
-			width: 14px;
-			height: 14px;
-			border-radius: 50%;
-			background: #fff;
-			border: 2px solid var(--ice-color-primary);
-			box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-			cursor: grab;
-			transition: all 0.15s ease;
-
-			&:hover {
-				transform: scale(1.15);
-				box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
-			}
-
-			&:active {
-				cursor: grabbing;
-				transform: scale(1.05);
-			}
-		}
-
-		&::-moz-range-thumb {
-			width: 14px;
-			height: 14px;
-			border-radius: 50%;
-			background: #fff;
-			border: 2px solid var(--ice-color-primary);
-			box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-			cursor: grab;
-			transition: all 0.15s ease;
-
-			&:hover {
-				transform: scale(1.15);
-				box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
-			}
-
-			&:active {
-				cursor: grabbing;
-				transform: scale(1.05);
-			}
-		}
-
-		&::-moz-range-track {
-			height: 4px;
-			background: var(--ice-color-bg-400, #e5e7eb);
-			border-radius: 999px;
-			border: none;
-		}
+@media (prefers-reduced-motion: reduce) {
+	.resume-left,
+	.resume-right,
+	.resume-center {
+		animation: none;
 	}
 }

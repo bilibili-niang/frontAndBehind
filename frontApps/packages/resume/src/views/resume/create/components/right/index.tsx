@@ -203,7 +203,12 @@ export default defineComponent({
 
     return () => (
       <div class="resume-right">
-        {!currentData.value && <div class="panel-empty">请选择组件进行编辑</div>}
+        {!currentData.value && (
+          <div class="panel-empty">
+            <div class="panel-empty-title">未选中组件</div>
+            <div class="panel-empty-hint">在左侧选择组件，<br />或直接点击画布中的模块进行编辑</div>
+          </div>
+        )}
 
         {currentData.value && (
           <div class="panel">
