@@ -60,8 +60,7 @@ const BasicInfo = (p: any, markdownConfig: any) => {
       <div class="avatar">{p.avatar && <img src={p.avatar} style={{width:'90px',height:'90px',objectFit:'cover'}}/>}</div>
       <div>
         {p.name && <div class="title">{p.name}</div>}
-        <div class="meta">{[p.phone, p.email].filter(Boolean).join(' / ')}</div>
-        {p.location && <div class="meta">{p.location}</div>}
+        <div class="meta">{[p.phone, p.email, p.location].filter(Boolean).join(' / ')}</div>
         {isMarkdown && markdownConfig ? (
           <MarkdownRender content={p.summary || ''} config={markdownConfig} />
         ) : (
