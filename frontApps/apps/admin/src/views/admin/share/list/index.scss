@@ -89,7 +89,7 @@
 // 操作列：详情链接 + 内嵌操作组（2026-10-06 与详情页操作同步）
 .share-list-row-actions {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--ice-spacing-sm);
 
   &__purged {
