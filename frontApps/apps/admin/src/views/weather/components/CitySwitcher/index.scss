@@ -73,22 +73,24 @@
   }
 
   &--active {
-    color: var(--board-paper);
+    // 主色底不随明暗切换，文字必须用固定白（board-paper 在暗色下是深色）
+    color: #fff;
     background-color: var(--board-accent);
     border-color: var(--board-accent);
     box-shadow: 3px 3px 0 var(--board-line);
 
     &::before {
       opacity: 0.4;
+      mix-blend-mode: screen;
       background: linear-gradient(
         to right,
         transparent 30%,
-        color-mix(in srgb, var(--ice-color-bg-100) 40%, transparent)
+        color-mix(in srgb, #fff 22%, transparent)
       );
     }
 
     &:hover {
-      color: var(--board-paper);
+      color: #fff;
       border-color: var(--board-accent);
     }
   }

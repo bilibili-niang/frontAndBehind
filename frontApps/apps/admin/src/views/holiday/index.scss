@@ -537,7 +537,8 @@
   }
 
   &.is-active {
-    color: var(--board-paper);
+    // 主色底不随明暗切换，文字固定白（board-paper 在暗色下是深色）
+    color: #fff;
     background: var(--board-accent);
     border-color: var(--board-accent);
   }
