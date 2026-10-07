@@ -41,6 +41,8 @@ export const resumeRoutes: IRoute[] = [
           title: '新建简历',
           hideInMenu: true,
           [ROUTE_META_PURE]: true,
+          // 三栏编辑器各自内部滚动：外层卡片锁到内容区视口高
+          fillHeight: true,
           order: 2
         },
         component: () => import('./src/views/resume/create')

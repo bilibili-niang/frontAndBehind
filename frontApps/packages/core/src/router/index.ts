@@ -27,6 +27,9 @@ export type IRoute = RouteRecordRaw & {
     /** 开启状态缓存 */
     keepAlive?: boolean
 
+    /** 页面填满内容区高度：外层卡片锁到视口高，页面根 height:100% 才有确定基准，长内容改为页面内部滚动 */
+    fillHeight?: boolean
+
     /** 展示面包屑，仅 BasicLayout 有效 */
     showBreadcrumb?: boolean
     /** 展示标签页，仅 BasicLayout 有效 */

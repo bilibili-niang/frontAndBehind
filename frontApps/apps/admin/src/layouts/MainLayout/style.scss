@@ -90,11 +90,12 @@
 			overflow: auto;
 			scrollbar-gutter: auto !important;
 
-			/* 整页布局（welcome / landing）：清掉外层左右/底部 padding，
+			/* 整页布局（welcome / landing / 简历编辑器）：清掉外层左右/底部 padding，
 			 * 让页面真正撑满；view-transition-wrapper 自身的卡片视觉
 			 * 同时由下方 :has() 切换为 ghost 等效（透明） */
 			&:has(.welcome-page),
-			&:has(.landing-page) {
+			&:has(.landing-page),
+			&:has(.resume-create-page) {
 				padding: 0;
 			}
 
@@ -136,7 +137,8 @@
 				 * JSX 关心路由元信息 */
 				&:has(> .welcome-page),
 				&:has(> .landing-page),
-				&:has(> .share-home) {
+				&:has(> .share-home),
+				&:has(> .resume-create-page) {
 					padding: 0;
 					background: transparent;
 					border: none;
