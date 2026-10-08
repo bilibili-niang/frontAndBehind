@@ -34,7 +34,8 @@ test('parseReviewOutput：works 合法项透传（title/kind/seasonNumber/confid
   assert.equal(json.works[0].title, '第6部：万罚朝中.2009.mp4')
   assert.equal(json.works[0].kind, 'movie')
   assert.equal(json.works[0].confidence, 0.95)
-  assert.deepEqual(json.works[0].evidence.paths, ['电锯惊魂 1-10部/第6部.mp4'])
+  // 0929+ 实现：evidence 收敛为单条路径字符串（对象形态入库会变 [object Object]），取 paths 首条
+  assert.equal(json.works[0].evidence, '电锯惊魂 1-10部/第6部.mp4')
   assert.equal(json.works[1].seasonNumber, 3)
 })
 

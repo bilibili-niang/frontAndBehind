@@ -1,8 +1,8 @@
 /**
- * buildPublicScopeWhere 公开口径单测（0928 洗刷上架口径演进配套）
+ * buildPublicScopeWhere 公开口径单测（0928 洗刷上架口径演进配套；10-04 hasTree 生成列化对齐）
  *
  * 覆盖：
- *   - 默认三分支 Op.or：HAS_TREE / MAGNET 豁免 / 有条目边 EXISTS（0928 新增）
+ *   - 默认三分支 Op.or：hasTree 生成列 / MAGNET 豁免 / 有条目边 EXISTS（0928 新增）
  *   - sourceType 白名单 + status=ONLINE 固定条件
  *   - extra 平键（ids/platform）展开进顶层、extra 自带 Op.and 保留合并
  *   - EXISTS literal 与 schema tableName 同步（share / share_item_map）
@@ -20,14 +20,15 @@ const build = (extra?: Record<string | symbol, any>) =>
 
 const literalText = (v: unknown): string => String((v as { val?: string })?.val ?? v)
 
-test('默认口径：固定条件 + 三分支 Op.or（tree/MAGNET/有条目边）', () => {
+test('默认口径：固定条件 + 三分支 Op.or（hasTree 生成列/MAGNET/有条目边）', () => {
   const where = build() as any
   assert.deepEqual(where.sourceType, { [Op.in]: ['crawl', 'import'] })
   assert.equal(where.status, SHARE_STATUS.ONLINE)
 
   const or = where[Op.or]
   assert.equal(or.length, 3)
-  assert.deepEqual(or[0], { fileTree: { tree: { [Op.ne]: null } } })
+  // 2026-10-04 HAS_TREE 生成列化：JSON 双判改为 hasTree STORED 列直判
+  assert.match(literalText(or[0]), /`share`\.`hasTree` = 1/)
   assert.deepEqual(or[1], { platform: 'MAGNET' })
   assert.match(literalText(or[2]), /EXISTS \(SELECT 1 FROM share_item_map sm WHERE sm\.shareId = `share`\.`id` AND sm\.status = 0\)/)
 })

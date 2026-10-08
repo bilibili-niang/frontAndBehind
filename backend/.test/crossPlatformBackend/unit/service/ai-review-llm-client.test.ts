@@ -62,7 +62,7 @@ test('未知标识符：fail fast 抛 LlmFatalError 并列出可用标识符', (
     assert.ok(e instanceof LlmFatalError)
     const msg = String((e as Error).message)
     assert.ok(msg.includes('gpt-999'), '报错应回显错误标识符')
-    for (const id of ['stepfun', 'litellm', 'm3']) {
+    for (const id of ['stepfun', 'glm', 'litellm', 'm3']) {
       assert.ok(msg.includes(id), `报错应列出可用标识符 ${id}`)
     }
     return true
@@ -85,7 +85,7 @@ test('listProviders：返回全部注册标识符及元信息', () => {
   const providers = listProviders()
   assert.deepEqual(
     providers.map((p) => p.id),
-    ['stepfun', 'litellm', 'm3']
+    ['stepfun', 'glm', 'litellm', 'm3']
   )
   const m3 = providers.find((p) => p.id === 'm3')
   assert.ok(m3, '应包含 m3')
