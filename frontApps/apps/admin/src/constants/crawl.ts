@@ -6,5 +6,5 @@ export const CRAWL_STATUS_TAG_LABEL: StatusTagConfig = {
   running: { label: '执行中', color: 'blue' },
   success: { label: '已完成', color: 'green' },
   failed: { label: '失败', color: 'red' },
-  canceled: { label: '已取消', color: 'default' }
+  canceled: { label: '已中断', color: 'default' }
 }
