@@ -542,6 +542,19 @@
   .share-work__tree-loading {
     height: 160px;
   }
+
+  // 内容清单纸卡并入明细卡同一张纸（用户反馈 2026-10-08：移动端两侧 padding/margin 合适归零）——
+  // 此前树内容两侧被 main/明细卡/内容清单三层各 12px 嵌套吃掉 1/5 屏宽；去边框/阴影/底色后
+  // 树行直接铺满明细卡宽，仅行自身 8px 内距作呼吸感；明细卡 md 内距保留作标题/元数据对齐基准
+  .share-work__tree-scroll .share-detail__content-list {
+    padding: 0;
+    overflow: hidden;
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 @media (max-width: 540px) {
