@@ -71,19 +71,18 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
-    {
-      type: 'quarkKeepAlive',
-      name: '夸克 Cookie 保活（每日）',
-      description: '每日触发夸克 cookie 滑动续期，保持在线播放链路 cookie 长久有效',
-      scheduleType: 'interval',
-      intervalValue: 1440,
-      intervalUnit: 'minute',
-      enabled: true,
-      config: {}
-    },
-    {
-      type: 'treeRefresh',
-      name: '文件树补全（每2小时）',
+    type: 'quarkKeepAlive',
+    name: '夸克 Cookie 保活（每日）',
+    description: '每日触发夸克 cookie 滑动续期，保持在线播放链路 cookie 长久有效',
+    scheduleType: 'interval',
+    intervalValue: 1440,
+    intervalUnit: 'minute',
+    enabled: true,
+    config: {}
+  },
+  {
+    type: 'treeRefresh',
+    name: '文件树补全（每2小时）',
     description: '定时爬取资源树：优先补从未建树的，其次重探 10 天未更新的旧树（每批≤1000）',
     scheduleType: 'interval',
     intervalValue: 120,
