@@ -389,56 +389,9 @@ html[theme="dark"] .share-detail {
   font-weight: var(--font-weight-bold);
 }
 
-// ========== 文件树 / 内容清单共用：摘要行、滚动区与空态（卡片壳在 ContentList 组件） ==========
-
-.share-detail__tree-summary {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ice-spacing-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
-.share-detail__tree-summary span::after {
-  margin-left: var(--ice-spacing-sm);
-  color: var(--color-text-tertiary);
-  content: "·";
-}
-
-.share-detail__tree-summary span:last-child::after {
-  content: none;
-}
-
-.share-detail__tree-scroll {
-  position: relative;
-  z-index: 1;
-  max-height: min(60vh, calc(var(--spacing) * 120));
-  overflow: auto;
-  scrollbar-width: none;
-  border: 1px solid var(--color-border-base);
-  border-radius: var(--radius-sm);
-  background: var(--share-detail-paper-alt);
-}
-
-.share-detail__tree-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-// 截断提示属于状态语义，保留 warning
-.share-detail__tree-notice,
-.share-detail__tree-empty {
-  position: relative;
-  z-index: 1;
-  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
-  border-left: 3px dotted var(--share-detail-warning);
-  background: color-mix(in srgb, var(--share-detail-warning) 12%, transparent);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  line-height: var(--text-sm--line-height);
-}
+// 文件树 / 内容清单的摘要行、滚动区、截断与空态样式已随组件迁入
+// views/share/components/ContentList/index.scss（作品页未加载本文件曾导致裸奔，2026-10-08）；
+// section-heading 为本页自有标题行与组件共用类名，保留在此
 
 // ========== 收录详情（上排右列的第二张卡） ==========
 
@@ -534,10 +487,6 @@ html[theme="dark"] .share-detail {
 
   .share-detail__archive-list {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .share-detail__tree-scroll {
-    max-height: 48vh;
   }
 }
 

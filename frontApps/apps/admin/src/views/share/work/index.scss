@@ -523,6 +523,25 @@
   .share-work__poster {
     max-width: 240px;
   }
+
+  // 移动端取消固定高内滚窗：大树（实测 95 项 6137px）塞 420px 小窗要滑十几屏，
+  // 且内层滚动与页面滚动手势互相打架；改为融入页面自然滚动。
+  // 同时去虚线框/底色/内边距——ContentList 纸卡本身就是容器，双层盒在 390px
+  // 视口白吃约 28px 宽度；固定高的防抖语义（切换选中面板高度恒定）只保留在桌面
+  .share-work__tree-scroll {
+    height: auto;
+    min-height: 160px;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  // height:100% 在 auto 高容器里塌陷，加载态给固定高度撑住
+  .share-work__tree-loading {
+    height: 160px;
+  }
 }
 
 @media (max-width: 540px) {
@@ -563,6 +582,11 @@
   .share-work__detail-info {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  // 与 versions-card 同参：xl 内边距在手机上白吃内容宽度，文件树行宽直接受益
+  .share-work__detail-card {
+    padding: var(--ice-spacing-md);
   }
 
   .share-work__detail-actions {
