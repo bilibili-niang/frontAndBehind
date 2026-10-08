@@ -4,6 +4,7 @@ const SHARE_TMDB_ENRICH_KEY = /^share:tmdb-enrich:([a-zA-Z0-9_-]+):(progress|fin
 const SHARE_FILE_TREE_REFRESH_KEY = /^share:file-tree-refresh:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_EXCEL_IMPORT_KEY = /^share:excel-import:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_ITEM_ENRICH_KEY = /^share:item-enrich:([a-zA-Z0-9_-]+):(progress|finished)$/
+const SHARE_AI_REVIEW_KEY = /^share:ai-review:([a-zA-Z0-9_-]+):(progress|finished)$/
 const USER_MESSAGE_KEY = /^user-message:([a-zA-Z0-9_-]+)$/
 
 export const createPanCrawlEventKey = (taskId: string, event: 'status' | 'progress' | 'resource' | 'finished') =>
@@ -30,7 +31,7 @@ export const createShareAiReviewEventKey = (runId: string, event: 'progress' | '
 export const createUserMessageEventKey = (userId: string) => `user-message:${userId}`
 
 export const isAllowedEventKey = (key: string) =>
-  PAN_CRAWL_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || SHARE_EXCEL_IMPORT_KEY.test(key) || SHARE_ITEM_ENRICH_KEY.test(key) || USER_MESSAGE_KEY.test(key)
+  PAN_CRAWL_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || SHARE_EXCEL_IMPORT_KEY.test(key) || SHARE_ITEM_ENRICH_KEY.test(key) || SHARE_AI_REVIEW_KEY.test(key) || USER_MESSAGE_KEY.test(key)
 
 export const parseEventKey = (key: string) => {
   const panCrawlMatch = PAN_CRAWL_KEY.exec(key)
@@ -60,6 +61,10 @@ export const parseEventKey = (key: string) => {
   const itemEnrichMatch = SHARE_ITEM_ENRICH_KEY.exec(key)
   if (itemEnrichMatch) {
     return { namespace: 'share-item-enrich', jobId: itemEnrichMatch[1], event: itemEnrichMatch[2] as 'progress' | 'finished' }
+  }
+  const aiReviewMatch = SHARE_AI_REVIEW_KEY.exec(key)
+  if (aiReviewMatch) {
+    return { namespace: 'share-ai-review', runId: aiReviewMatch[1], event: aiReviewMatch[2] as 'progress' | 'finished' }
   }
   return null
 }
