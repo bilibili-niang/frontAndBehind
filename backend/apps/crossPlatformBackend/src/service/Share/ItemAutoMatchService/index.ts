@@ -16,6 +16,8 @@ import { shareItemService } from '@/service/Share/ItemService'
 import { cleanTitle } from './cleanTitle'
 import { detailOnlyLogger } from '@/config/log4j'
 
+import type { ItemKind } from '@/schema/share/ShareItem'
+const AUTO_MATCH_KINDS = ['movie', 'tv', 'book', 'game'] as const satisfies readonly ItemKind[]
 export interface AutoMatchSummary {
   scanned: number
   adopted: number
@@ -174,7 +176,7 @@ export class ItemAutoMatchService {
     const items = (await ShareItem.findAll({
       where: {
         matchStatus: 'pending',
-        kind: { [Op.in]: ['movie', 'tv', 'book', 'game'] }
+        kind: { [Op.in]: [...AUTO_MATCH_KINDS] }
       },
       attributes: ['id', 'title', 'kind', 'seasonNumber'],
       order: [['createdAt', 'ASC']],

@@ -17,6 +17,8 @@ import { v4 as uuidv4 } from 'uuid'
 
 /** 内容条目类型（对齐 ShareFilm.FilmMediaType 九枚举） */
 export type ItemKind = 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other'
+/** ItemKind 运行时值组（审查 2026-10-08 F7：枚举判断/Op.in 引用此常量，禁止散落字面量数组） */
+export const ITEM_KINDS = ['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'] as const satisfies readonly ItemKind[]
 
 /** 外部元数据来源（externalSource 取值） */
 export type ItemExternalSource = 'tmdb' | 'rawg' | 'googlebooks' | 'anilist' | 'bangumi' | 'youku' | 'custom' | 'none'

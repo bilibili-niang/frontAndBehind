@@ -62,6 +62,18 @@ export interface QuarkPlayUrl {
 const streamTickets = new Map<string, { shareId: string; fid: string; exp: number }>()
 const STREAM_TICKET_MS = 5 * 60 * 1000
 
+// ---- 夸克开放接口端点常量（审查 2026-10-08 F6：原 8+ 处裸 URL 收敛）----
+// 三台主机分工：drive-pc 常规读写 / drive-h 分享 token / drive 直链下载；公共参数与 referer 全端点一致
+const QUARK_API_PC = 'https://drive-pc.quark.cn/1/clouddrive'
+const QUARK_API_SHARE_TOKEN = 'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc'
+const QUARK_API_DOWNLOAD = 'https://drive.quark.cn/1/clouddrive/file/download?pr=ucpro&fr=pc'
+const QUARK_COMMON_QS = 'pr=ucpro&fr=pc'
+const QUARK_REFERER = 'https://pan.quark.cn/'
+// 转存任务轮询与重试节奏（审查 2026-10-08 F8）
+const SAVE_TASK_FIRST_DELAY_MS = 1500
+const SAVE_TASK_RETRY_MS = 3000
+const DIRECT_URL_FETCH_TIMEOUT_MS = 300_000
+
 export function issueStreamTicket(shareId: string, fid: string): string {
   const token = randomUUID()
   streamTickets.set(token, { shareId, fid, exp: Date.now() + STREAM_TICKET_MS })
@@ -98,7 +110,7 @@ async function quarkApi(url: string, init: RequestInit): Promise<any> {
       ...init,
       headers: {
         'user-agent': QUARK_CLIENT_UA,
-        referer: 'https://pan.quark.cn/',
+        referer: QUARK_REFERER,
         accept: 'application/json, text/plain, */*',
         cookie,
         ...(init.headers as Record<string, string> | undefined),
@@ -141,7 +153,7 @@ async function flushCookie(): Promise<void> {
 export async function keepAliveCookie(): Promise<{ ok: boolean; memberType: string | null }> {
   try {
     await loadCookie()
-    const json = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/member?pr=ucpro&fr=pc&fetch_subscribe=true', { method: 'GET' })
+    const json = await quarkApi(`${QUARK_API_PC}/member?${QUARK_COMMON_QS}&fetch_subscribe=true`, { method: 'GET' })
     void flushCookie()
     const ok = json?.code === 0
     return { ok, memberType: ok ? String(json?.data?.member_type ?? '') : null }
@@ -155,7 +167,7 @@ export async function keepAliveCookie(): Promise<{ ok: boolean; memberType: stri
 /** token → stoken（passcode 传提取码，无码传空串） */
 async function fetchStoken(pwdId: string, passcode: string): Promise<string> {
   const json = await quarkApi(
-    'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc',
+    QUARK_API_SHARE_TOKEN,
     { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pwd_id: pwdId, passcode }) }
   )
   if (json?.code !== 0) {
@@ -175,7 +187,7 @@ async function listDirAll(pwdId: string, stoken: string, pdirFid: string, hit?: 
       _page: String(page), _size: '100', _fetch_banner: '0', _fetch_share: '1', _fetch_total: '1',
       _sort: 'file_type:asc,file_name:asc',
     })
-    const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/share/sharepage/detail?${params}`, { method: 'GET' })
+    const json = await quarkApi(`${QUARK_API_PC}/share/sharepage/detail?${params}`, { method: 'GET' })
     if (json?.code !== 0) throw new BusinessError(`夸克目录接口失败: ${json?.message || `code ${json?.code}`}`)
     const list: QuarkShareEntry[] = json?.data?.list || []
     all.push(...list)
@@ -208,10 +220,10 @@ async function ensureCacheDir(): Promise<string> {
   const saved = await repo.getJson<{ fid?: string }>(CACHE_DIR_KEY, {})
   if (saved.fid) {
     const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: saved.fid, _page: '1', _size: '1', _fetch_total: '1' })
-    const check = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
+    const check = await quarkApi(`${QUARK_API_PC}/file/sort?${q}`, { method: 'GET' })
     if (check?.code === 0) return saved.fid
   }
-  const created = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/file?pr=ucpro&fr=pc', {
+  const created = await quarkApi(`${QUARK_API_PC}/file?${QUARK_COMMON_QS}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ pdir_fid: '0', file_name: CACHE_DIR_NAME, dir_path: '', dir_init_lock: false }),
@@ -236,7 +248,7 @@ async function listOwnDir(dirFid: string): Promise<QuarkShareEntry[]> {
   const all: QuarkShareEntry[] = []
   for (let page = 1; page <= 20; page += 1) {
     const q = new URLSearchParams({ pr: 'ucpro', fr: 'pc', pdir_fid: dirFid, _page: String(page), _size: '100', _fetch_total: '1', _sort: 'updated_at:desc' })
-    const json = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/file/sort?${q}`, { method: 'GET' })
+    const json = await quarkApi(`${QUARK_API_PC}/file/sort?${q}`, { method: 'GET' })
     if (json?.code !== 0) throw new BusinessError(`列网盘目录失败: ${json?.message || `code ${json?.code}`}`)
     const list = (json?.data?.list || []) as QuarkShareEntry[]
     all.push(...list)
@@ -247,7 +259,7 @@ async function listOwnDir(dirFid: string): Promise<QuarkShareEntry[]> {
 
 /** 转存分享文件到自己网盘目录，返回新 fid（重复转存被去重时按文件名回查） */
 async function saveToDrive(pwdId: string, stoken: string, entry: QuarkShareEntry, toDirFid: string): Promise<string> {
-  const save = await quarkApi('https://drive-pc.quark.cn/1/clouddrive/share/sharepage/save?pr=ucpro&fr=pc', {
+  const save = await quarkApi(`${QUARK_API_PC}/share/sharepage/save?${QUARK_COMMON_QS}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -262,9 +274,9 @@ async function saveToDrive(pwdId: string, stoken: string, entry: QuarkShareEntry
   let savedFid = ((taskData.save_result?.save_as_top_fids) || [])[0]
   if (!savedFid && taskId) {
     for (let retry = 0; retry < 10 && !savedFid; retry += 1) {
-      await new Promise((r) => setTimeout(r, 1500))
+      await new Promise((r) => setTimeout(r, SAVE_TASK_FIRST_DELAY_MS))
       const tq = new URLSearchParams({ pr: 'ucpro', fr: 'pc', task_id: taskId, retry_index: String(retry) })
-      const tr = await quarkApi(`https://drive-pc.quark.cn/1/clouddrive/task?${tq}`, { method: 'GET' })
+      const tr = await quarkApi(`${QUARK_API_PC}/task?${tq}`, { method: 'GET' })
       const td = tr?.data ?? {}
       if (td.status === 2) savedFid = ((td.save_result?.save_as_top_fids) || [])[0]
     }
@@ -282,8 +294,8 @@ async function saveToDrive(pwdId: string, stoken: string, entry: QuarkShareEntry
 async function fetchDownloadUrl(fid: string): Promise<string> {
   let lastMsg = ''
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 3000))
-    const json = await quarkApi('https://drive.quark.cn/1/clouddrive/file/download?pr=ucpro&fr=pc', {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, SAVE_TASK_RETRY_MS))
+    const json = await quarkApi(QUARK_API_DOWNLOAD, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ fids: [fid] }),
@@ -417,10 +429,10 @@ export async function openPlayStream(shareId: string, fid: string, rangeHeader: 
     const headers: Record<string, string> = {
       'user-agent': QUARK_CLIENT_UA,
       cookie: await loadCookie(),
-      referer: 'https://pan.quark.cn/',
+      referer: QUARK_REFERER,
     }
     if (rangeHeader) headers.range = rangeHeader
-    return fetch(directUrl, { headers, redirect: 'follow', signal: AbortSignal.timeout(300_000) })
+    return fetch(directUrl, { headers, redirect: 'follow', signal: AbortSignal.timeout(DIRECT_URL_FETCH_TIMEOUT_MS) })
   }
   let upstream = await fetchUpstream()
   if (upstream.status === 403 || upstream.status === 404) {
