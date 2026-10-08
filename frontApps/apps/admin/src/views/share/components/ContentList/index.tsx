@@ -323,11 +323,26 @@ export default defineComponent({
     platform: { type: String as PropType<string | null>, default: null },
   },
   setup(props) {
-    const collapsed = ref<Set<string>>(new Set());
     const showRawTree = ref(false);
 
     const items = computed(() => (props.tree ? buildItems(props.tree, props.works ?? []) : []));
     const stats = computed(() => countAll(items.value));
+
+    // 移动端首屏默认折叠根层以下目录：大剧集树全展开动辄数千 px（实测 95 项 6137px），
+    // 手机上无论小窗内滚还是拉长页都难浏览；折叠后按季下钻两击到达。桌面宽屏保持全展开。
+    // 仅初始化判定一次，不做断点监听——用户手动展开的状态在切换选中资源后保持
+    const initialCollapsed = new Set<string>();
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      const collect = (list: ContentItem[]) => {
+        for (const item of list) {
+          if (!item.isDir) continue;
+          if (item.depth >= 1) initialCollapsed.add(item.key);
+          collect(item.children);
+        }
+      };
+      collect(items.value);
+    }
+    const collapsed = ref<Set<string>>(initialCollapsed);
 
     const toggleFolder = (key: string) => {
       const next = new Set(collapsed.value);
