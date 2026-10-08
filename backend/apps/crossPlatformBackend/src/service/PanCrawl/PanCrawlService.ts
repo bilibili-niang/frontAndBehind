@@ -679,7 +679,9 @@ export default class PanCrawlService {
   }
 
   /**
-   * 启动时清理僵尸任务：超过 30 分钟无进度更新的 pending/running 一律标记失败。
+   * 启动时清理僵尸任务：超过 30 分钟无进度更新的 pending/running 一律标记 canceled（已中断）。
+   * 2026-10-08 语义收口：进程重启中断 ≠ 运行故障——canceled 不进告警连败判定、
+   * 前端渲染灰色「已中断」，failed 只保留给真故障（执行报错/10 分钟停滞兜底）。
    *
    * 注意：不做"续跑"—— 爬取任务不幂等（重跑会重复搜索浪费配额），
    * 且任务只存在于单进程内存中，进程重启后 running 状态必然是僵尸；
@@ -693,11 +695,11 @@ export default class PanCrawlService {
     for (const task of staleTasks) {
       // 乐观条件更新：where 含预期 status，防并发覆盖他人状态（下沉 repository）
       await this.taskRepo.failStaleAtomically(task.id, (task as any).status, {
-        status: 'failed',
-        errorMessage: `僵尸任务清理：超过 30 分钟无进度更新（最后更新 ${new Date((task as any).updatedAt).toISOString()}），进程重启后自动标记失败`,
+        status: 'canceled',
+        errorMessage: `僵尸任务清理：超过 30 分钟无进度更新（最后更新 ${new Date((task as any).updatedAt).toISOString()}），进程重启中断，自动标记取消`,
         finishedAt: new Date()
       })
-      cronLog(`[PanCrawl] 启动清理僵尸任务 ${task.id}（status=${(task as any).status}, 最后更新 ${(task as any).updatedAt}）`)
+      cronLog(`[PanCrawl] 启动清理僵尸任务 ${task.id} → canceled（status=${(task as any).status}, 最后更新 ${(task as any).updatedAt}）`)
     }
   }
 
