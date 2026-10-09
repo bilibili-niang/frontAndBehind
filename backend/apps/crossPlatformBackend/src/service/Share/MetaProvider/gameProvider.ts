@@ -4,7 +4,7 @@
  * RAWG（rawg.io）是覆盖最全的游戏开放数据库（85 万+条目）：
  * - 免费档：key 免费，每月 20,000 次请求，无 key 注册即用
  * - key 申请：https://rawg.io/apidocs → 登录 → Get API Key
- * - key 配置：backend .env 的 RAWG_API_KEY（未配置时抛明确错误提示）
+ * - key 配置：cron_config 表 rawg_config.apiKey（凭据单一数据源；env 兜底已于 2026-10-09 移除）
  *
  * ⚠️ 网络现状（2026-09-13 实测）：api.rawg.io 国内直连超时。与 Bangumi 同款解法：
  * 在 Cloudflare Workers 上建 api.rawg.io 反代，cron_config `rawg_config` 写 { host }
@@ -57,17 +57,12 @@ interface RawgGame {
   genres?: Array<{ name: string }>
 }
 
-/** 解析 key：cron_config rawg_config.apiKey 优先（凭据单一数据源规范），env RAWG_API_KEY 兜底 */
+/** 解析 key：单一数据源 cron_config rawg_config.apiKey（2026-10-09 移除 env RAWG_API_KEY 兜底，09-21 审查建议落地） */
 async function resolveApiKey(): Promise<string> {
-  try {
-    const cfg = await configRepo.getJson<{ apiKey?: string }>(CONFIG_KEY, {})
-    if (cfg.apiKey) return cfg.apiKey
-  } catch {
-    // 配置读失败走 env 兜底
-  }
-  const key = process.env.RAWG_API_KEY
+  const cfg = await configRepo.getJson<{ apiKey?: string }>(CONFIG_KEY, {})
+  const key = cfg.apiKey
   if (!key) {
-    throw new BusinessError('RAWG API key 未配置：请到 rawg.io/apidocs 免费申请，写入 cron_config rawg_config.apiKey（或 env RAWG_API_KEY）', 400)
+    throw new BusinessError('RAWG API key 未配置：请到 rawg.io/apidocs 免费申请，写入 cron_config rawg_config.apiKey', 400)
   }
   return key
 }
@@ -88,7 +83,7 @@ async function rawgGet<T>(path: string, params: Record<string, string>): Promise
       `RAWG 上游不可达（${(e as Error).message}）。api.rawg.io 国内直连超时，请在 cron_config 的 rawg_config 配置反代 host`
     )
   }
-  if (res.status === 401) throw new BusinessError('RAWG API key 无效，请检查 RAWG_API_KEY 配置', 502)
+  if (res.status === 401) throw new BusinessError('RAWG API key 无效，请检查 cron_config rawg_config.apiKey 配置', 502)
   if (!res.ok) throw new BusinessError(`RAWG 接口异常（HTTP ${res.status}）`, 502)
   return res.json() as Promise<T>
 }
