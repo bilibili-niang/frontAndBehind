@@ -56,7 +56,7 @@ export interface ShareAttributes {
 export interface FileTreeColumn {
   /** 结构版本号，字段演进时递增 */
   version: number
-  /** 目录树根节点（单文件夹包裹的分享，根即该文件夹） */
+  /** 目录树根节点（单文件夹包裹的分享，根即该文件夹；单文件分享根即该文件——2026-10-09 起） */
   tree: FileTreeNode | null
   /** 文件+目录总数（平台 API 直出，树被截断时以它为准） */
   fileCount: number | null
@@ -118,6 +118,20 @@ export interface TmdbMetaColumn {
   collectionName?: string | null
   /** 拉取时间 ISO 字符串 */
   retrievedAt: string
+}
+
+/**
+ * 刮削匹配状态（2026-10-10，aliyunpanshare Excel 导入需求）：
+ * 标识影片信息是否走过外部 API 匹配刮削——区分「Excel 原始信息」与「TMDB/ Bangumi 等富化信息」。
+ * unmatched=从未刮削（Excel/爬虫入库原貌） / matched=API 匹配成功（tmdbMeta 有内容） / not_found=查过但无结果
+ * 与 tmdbMeta JSON 的派生关系由 metaMatchStatusOf 统一维护，写入点必须同步写本列。
+ */
+export type MetaMatchStatus = 'unmatched' | 'matched' | 'not_found'
+
+/** 由 tmdbMeta 派生刮削状态（唯一口径——所有写 tmdbMeta 的路径经此同步 metaMatchStatus） */
+export function metaMatchStatusOf(meta: TmdbMetaColumn | null | undefined): MetaMatchStatus {
+  if (!meta) return 'unmatched'
+  return meta.notFound ? 'not_found' : 'matched'
 }
 
 @Table({
@@ -233,6 +247,14 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   declare manualMatch: boolean
+
+  /**
+   * 刮削匹配状态（2026-10-10）：unmatched=未刮削 / matched=API 匹配成功 / not_found=查过无结果。
+   * 派生自 tmdbMeta（见 metaMatchStatusOf），所有写 tmdbMeta 的路径必须同步写本列；
+   * 与 tmdbMeta 双写是为列表筛选免 JSON 解析（35k 行扫 JSON 列代价高）。
+   */
+  @Column({ type: DataType.STRING(16), allowNull: false, defaultValue: 'unmatched' })
+  declare metaMatchStatus: MetaMatchStatus
 
   /**
    * 资源审查状态（2026-09-14 落列；2026-09-15 起双引擎：code 纯规则 / llm LLM 网关）：

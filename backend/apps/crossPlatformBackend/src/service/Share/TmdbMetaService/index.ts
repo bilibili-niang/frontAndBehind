@@ -18,7 +18,7 @@ import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheServic
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
-import type { TmdbMetaColumn } from '@/schema/share/Share'
+import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
 import { cleanName, dice, matchTitle } from '@/service/PanCrawl/search/titleMatcher'
 import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
@@ -390,7 +390,7 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
       // where 带标题快照：在途期间记录被改标题（含 enrichShareNow 重富化）则放弃写入，
       // 防旧标题 meta 晚到覆盖新结果
       const affected = await this.shareRepo.updateWhere(
-        { tmdbMeta: meta },
+        { tmdbMeta: meta, metaMatchStatus: metaMatchStatusOf(meta) },
         { id: share.id, title: share.title }
       )
       if (!affected) {
@@ -435,7 +435,7 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     this.cache.delete(cleanTitle(title))
     this.inflight.delete(cleanTitle(title))
     const meta = await this.enrichByTitle(title)
-    await this.shareRepo.update(share.id, { tmdbMeta: meta })
+    await this.shareRepo.update(share.id, { tmdbMeta: meta, metaMatchStatus: metaMatchStatusOf(meta) })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
     // item 化（0923 步骤6 收尾）：立即富化后 upsert share_item 主绑定镜像行（同 enrichShareLazy）
     await shareItemService.syncShareItems(share.id, meta, [])
@@ -491,7 +491,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
   async unbindTmdb(shareId: string): Promise<void> {
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: null,
-      manualMatch: false
+      manualMatch: false,
+      metaMatchStatus: 'unmatched'
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
@@ -583,7 +584,7 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         if (matched?.matched && matched.meta && matched.finalTitle) {
           // 步骤级进度：②有置信匹配 → 写入
           await this.publishEnrichStep(job, rows.length, row, 'save', '写入匹配结果')
-          await this.shareRepo.update(row.id, { title: matched.finalTitle, tmdbMeta: matched.meta })
+          await this.shareRepo.update(row.id, { title: matched.finalTitle, tmdbMeta: matched.meta, metaMatchStatus: metaMatchStatusOf(matched.meta) })
           finalTitle = matched.finalTitle
           outcome = finalTitle === row.title ? 'kept' : 'matched'
           job.enriched++
@@ -594,7 +595,7 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           // 步骤级进度：②无置信匹配 → 按标题搜索
           await this.publishEnrichStep(job, rows.length, row, 'search', '按标题搜索 TMDB')
           const meta = await this.enrichByTitle(row.title || '')
-          await this.shareRepo.update(row.id, { tmdbMeta: meta })
+          await this.shareRepo.update(row.id, { tmdbMeta: meta, metaMatchStatus: metaMatchStatusOf(meta) })
           outcome = meta.notFound ? 'notFound' : 'kept'
           if (meta.notFound) job.notFound++
           else job.enriched++

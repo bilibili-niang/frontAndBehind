@@ -29,7 +29,7 @@ import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 import { stripReleaseNoise } from '@/service/Share/TmdbMetaService'
-import { sleep, sumFileSize } from './shared'
+import { sleep, sumFileSize, composeTreeRoot } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 /** 每分享独立 cookie 会话：Node fetch 不自动管 cookie，全程收发 set-cookie */
@@ -370,15 +370,17 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   }
 
   // 树根名优先 /share/list title 末段（真实资源名，防爬混淆前会带路径层级）
+  // 根层唯一文件直接作树根，不包合成目录壳（与夸克/阿里 2026-10-09 对齐）
   const realTitle = listTitle?.split('/').filter(Boolean).pop() || title
-  const tree: FileTreeNode = { name: realTitle || '分享根目录', type: 'dir', children: children || [] }
+  const rootChildren = children || []
+  const tree: FileTreeNode = composeTreeRoot(rootChildren, realTitle || '')
   return {
     linkStatus: LINK_STATUS.VALID,
     reason: '百度分享递归建树成功',
     title: realTitle,
     fileCount: ctx.entryCount,
     tree,
-    totalSize: ctx.truncated ? null : sumFileSize([tree]),
+    totalSize: ctx.truncated ? null : sumFileSize(rootChildren),
     truncated: ctx.truncated,
     elapsedMs: Date.now() - startedAt,
   }

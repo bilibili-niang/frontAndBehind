@@ -363,7 +363,10 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
         viewCount: 0,
         sourceType: 'import',
         source: SOURCE_TAG,
-        searchQuery: r.searchQuery
+        searchQuery: r.searchQuery,
+        // Excel 入库即影片信息原貌（用户要求：影片信息先用 Excel 的，不强走 TMDB）——
+        // 刮削标识落 unmatched，后续富化/匹配链路经 metaMatchStatusOf 同步翻状态
+        metaMatchStatus: 'unmatched'
       }))
       try {
         // ignoreDuplicates：INSERT IGNORE 兜底并发/预览间隙的撞键（主查重已在前）

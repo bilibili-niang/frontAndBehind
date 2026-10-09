@@ -43,3 +43,14 @@ export const sumFileSize = (nodes: FileTreeNode[]): number =>
 /** 树内文件+目录计数 */
 export const countEntries = (nodes: FileTreeNode[]): number =>
   nodes.reduce((acc, n) => acc + 1 + countEntries(n.children || []), 0)
+
+/**
+ * 组装树根（2026-10-09）：根层恰好一个文件时直接以该文件作根——
+ * 单文件分享不再包「分享根目录」合成目录壳（用户要求根为文件也要如实入树并展示）；
+ * 其余形态维持合成 dir 根（存量树全是此形态，消费方两种都兼容）。
+ */
+export const composeTreeRoot = (children: FileTreeNode[], fallbackName: string): FileTreeNode => {
+  const only = children.length === 1 ? children[0] : null
+  if (only && only.type === 'file') return only
+  return { name: fallbackName || '分享根目录', type: 'dir', children }
+}

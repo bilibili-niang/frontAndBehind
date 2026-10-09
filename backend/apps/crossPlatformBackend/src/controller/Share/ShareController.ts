@@ -344,6 +344,8 @@ class ShareController {
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
         // 0922 T6.3：AI 识别状态筛选（白名单在 service 层）
         aiReviewStatus: q.aiReviewStatus || undefined,
+        // 2026-10-10：刮削匹配状态筛选（unmatched/matched/not_found，白名单在 service 层）
+        metaMatchStatus: q.metaMatchStatus || undefined,
         // 表头方向排序 / 提取码派生态过滤（白名单在 service 层，未知键静默回退默认排序）
         ascs: q.ascs || undefined,
         descs: q.descs || undefined,

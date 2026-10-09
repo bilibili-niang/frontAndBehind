@@ -1,0 +1,69 @@
+- banner:
+  - generic: 攒点工具
+  - navigation:
+    - button "简历"
+    - button "网盘分享"
+    - button "工具▾"
+  - button "消息通知":
+    - generic: "4"
+  - button "用户菜单":
+    - generic: I
+- main:
+  - button "返回资源广场":
+    - generic: 返回资源广场
+  - heading "007：金手指" [level=1]
+  - text: 影片资源
+  - generic: 阿里云盘
+  - generic: 有效
+  - generic: 最近检测
+  - generic: 最后检测 2026/10/9 23:11:15
+  - button "打开网盘链接":
+    - generic: 打开网盘链接
+  - button "复制链接":
+    - generic: 复制链接
+  - button "投诉侵权":
+    - generic: 投诉侵权
+  - generic: 暂无提取码，打开链接后以网盘页面提示为准
+  - generic: 管理员操作
+  - button "检测链接":
+    - generic: 检测链接
+  - button "更新文件树":
+    - generic: 更新文件树
+  - button "下 架":
+    - generic: 下 架
+  - button "刮 削":
+    - generic: 刮 削
+  - button "手动匹配":
+    - generic: 手动匹配
+  - button "AI 识别":
+    - generic: AI 识别
+  - button "编辑标签":
+    - generic: 编辑标签
+  - heading "007：金手指" [level=2]
+  - paragraph: Goldfinger
+  - generic "影片元数据":
+    - generic: "1964"
+    - generic: 评分 7.4
+    - generic: 冒险
+    - generic: 动作
+    - generic: 惊悚
+  - paragraph: 詹姆斯·邦德调查一位黄金大亨的走私活动，意外揭穿一项企图污染诺克斯堡黄金储备的惊天阴谋。
+  - paragraph: 影视资料来自 TMDB
+  - generic: 收录详情
+  - term: 收录时间
+  - definition: 2026/10/9 23:02:55
+  - term: 收录方式
+  - definition: 人工收录
+  - term: 浏览次数
+  - definition: "0"
+  - term: 结构探测
+  - definition: 2026/10/9 23:11:15
+  - generic: 内容清单
+  - button "原始树视图"
+  - generic: 1 项 · 1 个文件·
+  - generic: 1.74 GB
+  - list:
+    - generic "007 03 Goldfinger.金手指 1964.720p.BluRay.x264.AAC-iSCG.mkv"
+    - generic: 第7集
+    - generic: 1.74 GB
+- generic: 🐛
