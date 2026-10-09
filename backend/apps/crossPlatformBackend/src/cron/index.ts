@@ -169,6 +169,19 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'hour',
     config: { engine: 'code', limit: 20 },
     enabled: false
+  },
+  {
+    // 资源刮削（2026-10-10，aliyunpanshare 导入配套）：文件树识别内容类型 → 路由多源
+    // （书籍 Google Books/豆瓣；影视 TMDB 树匹配/标题搜索/优酷；日文 Bangumi）。
+    // 队列与 treeRefresh 流水线衔接（建完树即入队），默认启用兜住 excel 导入存量
+    name: '资源刮削（内置）',
+    type: 'metaEnrich',
+    description: '按文件树自动识别内容类型并路由多源刮削（书籍→Google Books/豆瓣；影视→TMDB/优酷；日文→Bangumi），只处理已建树且从未刮削的资源',
+    scheduleType: 'interval',
+    intervalValue: 2,
+    intervalUnit: 'hour',
+    config: { batchLimit: 500 },
+    enabled: true
   }
 ]
 

@@ -87,6 +87,7 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
       key.startsWith('share:file-tree-refresh:') ||
       key.startsWith('share:excel-import:') ||
       key.startsWith('share:item-enrich:') ||
+      key.startsWith('share:meta-enrich:') ||
       key.startsWith('user-message:')
     if (!allowed) return false
     const roles = await roleService.getUserRoleNames(session.userId)
