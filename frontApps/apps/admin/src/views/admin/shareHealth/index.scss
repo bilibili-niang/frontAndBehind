@@ -105,6 +105,10 @@
   justify-content: space-between;
   gap: var(--ice-spacing-md);
   margin-bottom: 12px;
+  // Segmented 单行不换行不滚动，7 个类型选项 ~605px 在窄屏必溢出（st-body overflow:hidden 裁剪）——
+  // 工具条放开横向滚动让全部类型可达（2026-10-09 移动端审查 P0 实测）
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .abnormal-reason {

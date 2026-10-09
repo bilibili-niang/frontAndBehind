@@ -44,7 +44,7 @@
   :deep(.ice-tree .ice-tree-treenode) {
     padding: calc(var(--spacing) * 0.5) 0;
     border-radius: var(--radius-sm);
-    transition: background-color var(--default-transition-duration) var(--ease-out);
+    transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
     &:hover {
       background: var(--ui-bg-hover);

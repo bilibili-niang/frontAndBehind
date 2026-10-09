@@ -170,7 +170,7 @@
   cursor: pointer;
   padding: var(--spacing) calc(var(--spacing) * 2);
   border-radius: var(--radius-md);
-  transition: background var(--default-transition-duration) var(--ease-out);
+  transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -330,7 +330,7 @@
   background: transparent;
   cursor: pointer;
   border-radius: var(--radius-md);
-  transition: background var(--default-transition-duration) var(--ease-out);
+  transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   box-sizing: border-box;
 
   &:hover {

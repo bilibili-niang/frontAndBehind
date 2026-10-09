@@ -29,6 +29,12 @@
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-xl);
   text-align: center;
+
+  // 窄屏三列挤爆（375px 每格 ~107px），折叠为单列（2026-10-09 移动端审查）
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-lg);
+  }
 }
 
 .bottom-reveal-section__item {
@@ -129,7 +135,7 @@
 .bottom-reveal-section__cta-primary {
   // 加深阴影让主 CTA 在浅渐变背景上更突出
   box-shadow: 0 8px 24px color-mix(in srgb, var(--board-accent) 35%, transparent);
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     transform: translateY(-2px);
@@ -142,8 +148,8 @@
   border: 2px solid var(--board-line);
   color: var(--board-text);
   font-weight: 600;
-  transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out),
-              background 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+  transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+              background 0.2s cubic-bezier(0.32, 0.72, 0, 1), transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     border-color: var(--board-accent);

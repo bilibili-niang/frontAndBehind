@@ -39,7 +39,7 @@ export default defineComponent({
       };
       console.group("%c[夸克播放诊断]", "color:#e8b339;font-weight:bold;font-size:13px");
       console.log("直链 URL（复制到新标签打开 = 决定性测试：能直接播放 → 问题在 video 请求形态；显示夸克错误 JSON → 直链/会话失效）:");
-      console.log(props.url);
+      console.log(props.directUrl);
       console.log("referrerPolicy:", video.referrerPolicy, "| 页面 meta referrer:", document.querySelector('meta[name="referrer"]')?.getAttribute("content") ?? "(无)");
       console.log("提示: 打开 DevTools → Network 面板 → 找到该直链的请求 → 看状态码与是否携带 Cookie 请求头");
       console.groupEnd();

@@ -7,8 +7,8 @@
 	border: 1px dashed color-mix(in srgb, var(--ice-color-primary) 35%, transparent);
 	border-radius: var(--radius-md);
 	background: color-mix(in srgb, var(--ice-color-primary) 6%, transparent);
-	transition: border-color var(--default-transition-duration) var(--ease-out),
-		background-color var(--default-transition-duration) var(--ease-out);
+	transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+		background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
 	&:hover {
 		border-color: color-mix(in srgb, var(--ice-color-primary) 60%, transparent);
@@ -80,9 +80,9 @@
   cursor: pointer;
   font-size: var(--text-xs);
   transition:
-    border-color var(--default-transition-duration) var(--ease-out),
-    background-color var(--default-transition-duration) var(--ease-out),
-    color var(--default-transition-duration) var(--ease-out);
+    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     border-color: var(--ice-color-primary);

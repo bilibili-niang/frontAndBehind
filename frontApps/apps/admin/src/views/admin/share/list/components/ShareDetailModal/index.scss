@@ -13,6 +13,11 @@
 .share-detail-header {
   display: flex;
   gap: var(--ice-spacing-lg);
+
+  // 窄屏海报 140px 固定不缩，信息列仅剩 ~170px——海报上移信息下行（2026-10-09 移动端审查）
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
 }
 
 .share-detail-header-poster {
@@ -326,7 +331,7 @@
   font-size: var(--text-xs);
   line-height: 20px;
   cursor: pointer;
-  transition: color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+  transition: color 0.2s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .share-detail-copy:hover {
@@ -358,7 +363,7 @@
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
-  transition: transform 0.2s var(--ease-out);
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .share-detail-toggle-chevron-open {

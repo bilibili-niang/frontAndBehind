@@ -4,6 +4,12 @@
   gap: var(--ice-spacing-lg);
   align-items: flex-start;
   min-height: 60vh;
+
+  // 窄屏左右分栏挤压右侧标签表（220px 固定列 + 表格最小宽 > 视口），上下堆叠（2026-10-09 移动端审查 P0）
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 // 左侧类型列表
@@ -13,6 +19,11 @@
   border: 1px solid var(--color-border-split);
   border-radius: var(--radius-md);
   background: var(--ice-color-bg-200);
+
+  @media (max-width: 768px) {
+    flex: 0 0 auto;
+    width: 100%;
+  }
 }
 
 .share-tag-admin__types-head {
@@ -32,7 +43,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--color-text-base);
-  transition: background-color var(--default-transition-duration) var(--ease-out);
+  transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     background: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);

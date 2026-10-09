@@ -86,7 +86,7 @@
 /* 可点击表格行 */
 .clickable-row {
   cursor: pointer;
-  transition: background-color 0.15s var(--ease-out);
+  transition: background-color 0.15s cubic-bezier(0.32, 0.72, 0, 1);
 
   &:hover {
     background: var(--ui-bg-hover);

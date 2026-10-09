@@ -145,3 +145,20 @@ $prefix: 'ice';
   overflow: hidden;
   background: #1a1a2e;
 }
+
+/* =============================================================
+ * iOS 触屏输入防自动放大（2026-10-09 移动端审查 P1）
+ * iOS Safari 聚焦 font-size < 16px 的输入框会自动放大视口且需手动缩回。
+ * 触屏设备（hover:none + pointer:coarse）下把输入类控件字号提到 16px；
+ * 双类写法压过 antd cssinjs 注入的同特异性规则（AGENTS §17.15）。
+ * 桌面端（可 hover）不受影响，保持 14px 紧凑排版。
+ * ============================================================= */
+@media (hover: none) and (pointer: coarse) {
+  input.ice-input,
+  textarea.ice-input,
+  .ice-input-affix-wrapper input.ice-input,
+  .ice-select-selection-search-input,
+  .ice-picker-input input {
+    font-size: 16px;
+  }
+}

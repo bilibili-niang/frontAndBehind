@@ -8,7 +8,7 @@
     -webkit-backdrop-filter: blur(var(--blur-md)) !important;
     border: 1px solid var(--color-border-base);
     box-shadow: var(--ui-glass-shadow);
-    animation: popover-glass-in var(--default-transition-duration) var(--ease-out);
+    animation: popover-glass-in 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .ice-popover-arrow {
@@ -36,7 +36,7 @@
     cursor: pointer;
     padding: var(--spacing) calc(var(--spacing) * 2);
     border-radius: var(--radius-md);
-    transition: background var(--default-transition-duration) var(--ease-out);
+    transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
     &:hover {
       background: var(--ui-bg-hover);
@@ -118,7 +118,7 @@
     font-size: var(--text-sm);
     color: var(--color-text-base);
     text-align: left;
-    transition: background var(--default-transition-duration) var(--ease-out);
+    transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 
     &:hover {
       background: var(--ui-bg-hover);

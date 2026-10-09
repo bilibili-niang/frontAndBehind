@@ -101,6 +101,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--ice-spacing-md) var(--ice-spacing-lg);
+
+  // 移动端弹窗 body ~320px，两列每列 ~150px 挤爆——单列（2026-10-09 移动端审查）
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .admin-share-items-field {

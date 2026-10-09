@@ -92,9 +92,9 @@
   box-shadow: var(--ui-shadow-soft);
   color: var(--share-work-ink);
   transition:
-    color var(--default-transition-duration) var(--ease-out),
-    border-color var(--default-transition-duration) var(--ease-out),
-    background-color var(--default-transition-duration) var(--ease-out);
+    color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .share-work__back:hover {
