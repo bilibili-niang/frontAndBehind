@@ -59,7 +59,7 @@ class SeoController {
       // type=all 时 4 个引擎都推；否则只推指定引擎
       const engines: SeoEngine[] =
         args.query.type === 'all'
-          ? ['bing', 'indexnow', 'yandex', 'google_sitemap']
+          ? ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
           : [args.query.type as SeoEngine]
 
       const result = await seoCronService.runCronPush('cron', engines)

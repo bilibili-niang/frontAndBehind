@@ -19,6 +19,7 @@ import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/conf
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
+import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
 import { Op, Sequelize } from 'sequelize'
 import seq from '@/config/db'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
@@ -1348,6 +1349,7 @@ export default class ShareService {
       await (share as any).destroy()
       deleted++
     }
+    if (deleted > 0) invalidateSitemapCache()
     return { deleted, skipped }
   }
 
@@ -1436,6 +1438,7 @@ export default class ShareService {
     const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
     await (share as any).restore()
+    invalidateSitemapCache()
     return this.shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
   }
 
@@ -1451,6 +1454,7 @@ export default class ShareService {
       throw new BusinessError('批量操作仅支持上架/下架', 400)
     }
     const affected = await this.shareRepo.updateWhere({ status }, { id: ids, deletedAt: null })
+    if (affected > 0) invalidateSitemapCache()
     return { affected }
   }
 }
