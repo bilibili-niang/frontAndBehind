@@ -24,6 +24,7 @@ import {
 import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
+import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useAuthStore } from "@/store/auth";
 import "./index.scss";
 
@@ -84,6 +85,25 @@ export default defineComponent({
       if (shareId.value) markSeen(shareId.value)
       loadDetail();
     });
+
+    // SEO 深化（2026-10-09）：详情页动态 meta——title/description/og 随详情数据响应式更新；
+    // 数据源 tmdbMeta（title/overview/posterPath），无富化时回落 share.title
+    useSeoMeta(() => {
+      const val = detail.value
+      if (!val) return { title: '分享详情', description: '攒点工具网盘资源分享详情' }
+      const meta = (val as any)?.tmdbMeta
+      const title = meta?.title || val.title || '分享详情'
+      const desc = String(meta?.overview || val.description || val.title || '').slice(0, 160)
+      return {
+        title: `${title} - 攒点工具网盘资源`,
+        description: desc,
+        image: meta?.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
+        url: `/share/detail/${shareId.value}`,
+        type: 'website',
+        siteName: '攒点工具',
+        locale: 'zh_CN'
+      }
+    })
 
     // R10 SEO：详情注入 JSON-LD 结构化数据（爬虫执行 JS 后读取；name/description 取 tmdbMeta）
     const JSONLD_EL_ID = "seo-jsonld-share-detail";

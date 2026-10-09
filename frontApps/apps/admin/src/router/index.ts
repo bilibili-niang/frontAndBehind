@@ -134,17 +134,20 @@ router.beforeEach(async (to, _from, next) => {
   const pageTitle = to.meta?.title
   document.title = pageTitle ? `攒点工具-${pageTitle}` : '攒点工具 | 资源分享社区'
   const seoMeta = getRawRouteMeta(to.path)
-  if (seoMeta?.description || seoMeta?.keywords?.length || seoMeta?.noindex) {
-    const head = document.head
-    const ensureMeta = (name: string, content: string) => {
-      let el = head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
-      if (!el) {
-        el = document.createElement('meta')
-        el.setAttribute('name', name)
-        head.appendChild(el)
-      }
-      el.setAttribute('content', content)
+  const head = document.head
+  const ensureMeta = (name: string, content: string) => {
+    let el = head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+    if (!el) {
+      el = document.createElement('meta')
+      el.setAttribute('name', name)
+      head.appendChild(el)
     }
+    el.setAttribute('content', content)
+  }
+  // robots 每次导航统一写（2026-10-09 SEO 深化）：登录墙后台页 noindex 防收录，
+  // 公开页显式 index,follow 重置，防上一页残留（与 useSeoMeta 的 robots 覆盖互斥时以本守卫兜底）
+  ensureMeta('robots', to.meta?.requiresAuth === true ? 'noindex, follow' : 'index, follow')
+  if (seoMeta?.description || seoMeta?.keywords?.length || seoMeta?.noindex) {
     if (seoMeta.description) ensureMeta('description', seoMeta.description)
     if (seoMeta.keywords?.length) ensureMeta('keywords', seoMeta.keywords.join(','))
     if (seoMeta.noindex) ensureMeta('robots', 'noindex, follow')

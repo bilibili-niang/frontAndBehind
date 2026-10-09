@@ -66,6 +66,8 @@ export const routeMeta: RouteMeta = {
   requiresAuth: false,
   hideInMenu: true,
   purePage: true,
+  description: "攒点工具资源分享社区：影视、剧集、动漫、游戏、书籍等网盘资源聚合，多平台多版本按影片聚合浏览。",
+  keywords: ["网盘资源", "资源分享", "影视资源", "剧集", "动漫", "游戏", "夸克", "百度网盘", "阿里云盘"],
 };
 
 export default defineComponent({

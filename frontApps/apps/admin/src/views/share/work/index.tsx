@@ -8,11 +8,12 @@
  * 0925：管理员登录时明细卡内挂 ShareResourceActions 操作组——选中资源经管理端详情接口
  * 拉全量记录（C 端版本行缺 status/tags，标签编辑会静默清空；管理端接口下架态仍可访问）
  */
-import { computed, defineComponent, onMounted, ref, watch } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
 import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import ContentList, { type ContentWork } from "../components/ContentList";
+import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
 import {
   getWorkVersions,
@@ -100,6 +101,45 @@ export default defineComponent({
         loading.value = false;
       }
     };
+
+    // SEO 深化（2026-10-09）：作品页动态 meta + JSON-LD——title/overview/poster 随作品数据响应式更新
+    useSeoMeta(() => {
+      const val = work.value as (WorkVersions & { overview?: string | null }) | null
+      if (!val) return { title: '作品详情', description: '攒点工具网盘资源作品详情' }
+      const title = (val as any).tmdbTitle || (val as any).title || '作品详情'
+      const desc = String((val as any).overview || '').slice(0, 160)
+      return {
+        title: `${title} - 攒点工具网盘资源`,
+        description: desc || `${title}的网盘资源聚合，共 ${val.versions?.length ?? 0} 个可用版本`,
+        image: val.posterPath ? tmdbImageUrl(val.posterPath) : undefined,
+        url: `/share/work/${route.params.key as string}`,
+        type: 'website',
+        siteName: '攒点工具',
+        locale: 'zh_CN'
+      }
+    })
+
+    const JSONLD_EL_ID = 'seo-jsonld-share-work';
+    watch(work, (val) => {
+      document.getElementById(JSONLD_EL_ID)?.remove();
+      if (!val) return;
+      const meta = val as (WorkVersions & { kind?: string });
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': meta.kind === 'game' ? 'VideoGame' : meta.kind === 'tv' ? 'TVSeries' : 'Movie',
+        name: (meta as any).tmdbTitle || (meta as any).title,
+        description: (meta as any).overview || undefined,
+        image: meta.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
+        ...(meta.rating ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: meta.rating, bestRating: 10 } } : {})
+      };
+      if (!ld.name) return;
+      const el = document.createElement('script');
+      el.type = 'application/ld+json';
+      el.id = JSONLD_EL_ID;
+      el.textContent = JSON.stringify(ld);
+      document.head.appendChild(el);
+    });
+    onBeforeUnmount(() => document.getElementById(JSONLD_EL_ID)?.remove());
 
     onMounted(() => {
       void loadWork();
