@@ -104,6 +104,14 @@
           overflow: visible;
           line-height: 1.5;
         }
+
+        /* 触屏无 hover（2026-10-09 移动端审查）：截断描述永久看不全——触屏下直接放开 */
+        @media (hover: none) {
+          .card-link-description {
+            -webkit-line-clamp: unset;
+            overflow: visible;
+          }
+        }
       }
     }
   }

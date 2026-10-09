@@ -320,7 +320,9 @@
   margin-top: 12px;
 }
 
-@media (max-width: 900px) {
+// 断点统一到全站 768/540 体系（2026-10-09 移动端审查：此前 900/600 与其余页面不一致，
+// 601~768 区间出现「双栏已被压扁但仍是双栏」的中间态）
+@media (max-width: 768px) {
   .pan-crawl-workspace {
     grid-template-columns: 1fr;
   }
@@ -332,7 +334,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 540px) {
   .pan-crawl-page__header,
   .pan-crawl-panel__heading {
     flex-direction: column;
@@ -431,13 +433,21 @@
 .search-provider-form {
   width: 100%;
   max-width: 600px;
-  max-height: 90vh;
+  // dvh：iOS 地址栏收展时 90vh 会把底部压出可视区（2026-10-09 移动端审查）
+  max-height: 90dvh;
   background: var(--ice-color-bg-100);
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+
+  // 窄屏贴边铺满 + 底部安全区（iPhone 手势条）
+  @media (max-width: 540px) {
+    max-width: none;
+    border-radius: 12px 12px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 
   &__header {
     display: flex;

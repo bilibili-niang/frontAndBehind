@@ -234,7 +234,7 @@ const ContentRow = defineComponent({
               <span class="share-detail__content-chevron" aria-hidden="true">
                 {isCollapsed ? "▸" : "▾"}
               </span>
-              <span class="share-detail__content-name">{item.name}</span>
+              <span class="share-detail__content-name" title={item.name}>{item.name}</span>
               {item.partLabel && <span class="share-detail__content-badge">{item.partLabel}</span>}
               <span class="share-detail__content-meta">
                 {item.fileCount} 个文件 · {formatBytes(item.size)}
@@ -242,7 +242,7 @@ const ContentRow = defineComponent({
             </button>
           ) : (
             <div class="share-detail__content-row share-detail__content-row--file">
-              <span class="share-detail__content-name">{item.name}</span>
+              <span class="share-detail__content-name" title={item.name}>{item.name}</span>
               {item.partLabel && <span class="share-detail__content-badge">{item.partLabel}</span>}
               {item.versionSuffix && <span class="share-detail__content-version">{item.versionSuffix}</span>}
               <span class="share-detail__content-meta">{formatBytes(item.size)}</span>
