@@ -16,7 +16,7 @@ const CACHE_TTL_MS = 3600_000
 const shareRepo = new ShareRepository()
 
 /** 静态入口页（与前端 routeMeta 目录对齐；2026-09-29 分类页随分类体系退役移除） */
-const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/weather']
+const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/weather', '/tools']
 
 let cache: { at: number; xml: string } | null = null
 
@@ -27,11 +27,23 @@ export function invalidateSitemapCache() {
 async function buildSitemap(): Promise<string> {
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.xml
 
-  const rows = await shareRepo.listSitemapShares()
+  const [rows, works] = await Promise.all([shareRepo.listSitemapShares(), shareRepo.listSitemapWorks()])
 
-  const urls = [
-    ...STATIC_PATHS.map(p => ({ loc: `${SITE_BASE}${p}`, updatedAt: null as string | null })),
-    ...rows.map(r => ({ loc: `${SITE_BASE}/share/detail/${r.id}`, updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null }))
+  // priority：静态入口 1.0 / 资源详情 0.8 / 作品页 0.7；changefreq 按内容形态
+  const urls: Array<{ loc: string; updatedAt: string | null; priority: string; changefreq: string }> = [
+    ...STATIC_PATHS.map(p => ({ loc: `${SITE_BASE}${p}`, updatedAt: null as string | null, priority: '1.0', changefreq: 'daily' })),
+    ...rows.map(r => ({
+      loc: `${SITE_BASE}/share/detail/${r.id}`,
+      updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null,
+      priority: '0.8',
+      changefreq: 'weekly'
+    })),
+    ...works.map(w => ({
+      loc: `${SITE_BASE}/share/work/${w.key}`,
+      updatedAt: w.updatedAt ? new Date(w.updatedAt).toISOString() : null,
+      priority: '0.7',
+      changefreq: 'weekly'
+    }))
   ]
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -40,13 +52,13 @@ async function buildSitemap(): Promise<string> {
       .map(u =>
         `  <url>\n    <loc>${u.loc}</loc>\n` +
         (u.updatedAt ? `    <lastmod>${u.updatedAt}</lastmod>\n` : '') +
-        `  </url>`
+        `    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
       )
       .join('\n') +
     `\n</urlset>`
 
   cache = { at: Date.now(), xml }
-  logInfo(`[SeoSitemap] sitemap 已生成：静态 ${STATIC_PATHS.length} + 资源 ${rows.length} 条`)
+  logInfo(`[SeoSitemap] sitemap 已生成：静态 ${STATIC_PATHS.length} + 资源 ${rows.length} + 作品 ${works.length} 条`)
   return xml
 }
 

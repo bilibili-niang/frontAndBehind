@@ -10,4 +10,7 @@ export type { IndexNowPushResult } from './indexnow'
 export { pushToYandex } from './yandex'
 export type { YandexPushResult } from './yandex'
 
+export { pushToBaidu } from './baidu'
+export type { BaiduPushResult } from './baidu'
+
 export { pingGoogleSitemap } from './googleSitemap'

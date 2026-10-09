@@ -4,6 +4,7 @@ import {
   pushToBing,
   pushToIndexNow,
   pushToYandex,
+  pushToBaidu,
   pingGoogleSitemap,
   acquireSlot,
   withRetry
@@ -12,7 +13,7 @@ import {
 /**
  * 支持的搜索引擎推送引擎类型
  */
-export type SeoEngine = 'bing' | 'indexnow' | 'yandex' | 'google_sitemap'
+export type SeoEngine = 'bing' | 'indexnow' | 'yandex' | 'google_sitemap' | 'baidu'
 
 /**
  * 单个引擎推送结果
@@ -152,6 +153,15 @@ export class SeoCronService {
           result = { ok: r.success ? 1 : 0, fail: r.success ? 0 : 1 }
           break
         }
+        case 'baidu':
+          result = await withRetry(() =>
+            pushToBaidu(
+              new URL(process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com').host,
+              process.env.BAIDU_PUSH_TOKEN || '',
+              urls
+            )
+          )
+          break
         default: {
           // 兜底：未知引擎类型，视为全失败
           const exhaustiveCheck: never = engine
@@ -193,7 +203,7 @@ export class SeoCronService {
    */
   async runCronPush(
     triggerType: 'cron' | 'manual' | 'content_change' = 'cron',
-    engines: SeoEngine[] = ['bing', 'indexnow', 'yandex', 'google_sitemap']
+    engines: SeoEngine[] = ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
   ): Promise<CronPushSummary> {
     const start = Date.now()
     const urls = await this.collectUrls()

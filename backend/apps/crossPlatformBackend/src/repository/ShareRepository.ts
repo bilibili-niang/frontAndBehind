@@ -12,6 +12,7 @@ import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
+import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
 export interface ShareHealthRawStats {
@@ -642,6 +643,26 @@ export default class ShareRepository extends BaseRepository<Share> {
       raw: true
     } as any)
     return (rows as any[]).map((r) => ({ platform: String(r.platform), count: Number(r.count) }))
+  }
+
+  /** SEO sitemap 作品页清单：share_item groupKey 归一为影片 workKey（去季去重）；数千量级内存分组可接受 */
+  async listSitemapWorks(): Promise<Array<{ key: string; updatedAt: Date | null }>> {
+    const ShareItemModel = (this.model.sequelize as any).models.ShareItem
+    const rows = (await ShareItemModel.findAll({
+      attributes: ['groupKey', [Sequelize.fn('MAX', Sequelize.col('updatedAt')), 'updatedAt']],
+      where: { status: 0 },
+      group: ['groupKey'],
+      raw: true
+    })) as Array<{ groupKey: string; updatedAt: Date | null }>
+    const byWork = new Map<string, Date | null>()
+    for (const r of rows) {
+      const wk = workKeyOfGroupKey(String(r.groupKey))
+      if (!wk) continue
+      const prev = byWork.get(wk)
+      const cur = r.updatedAt ? new Date(r.updatedAt) : null
+      if (!prev || (cur && cur > prev)) byWork.set(wk, cur)
+    }
+    return [...byWork.entries()].map(([key, updatedAt]) => ({ key, updatedAt }))
   }
 
   /** SEO sitemap 资源清单：内容资源（crawl+import）+ 上架 + 非失效（死链不进 sitemap），热度优先 */
