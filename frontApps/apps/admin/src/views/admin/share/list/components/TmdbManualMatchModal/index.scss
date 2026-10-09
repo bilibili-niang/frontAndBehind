@@ -10,6 +10,7 @@
    header/footer 固定、两栏 body 弹性填充并内部滚动——footer 不再被视口裁掉 */
 .tmdb-manual-match-modal-wrapper {
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
 }
@@ -23,7 +24,9 @@
   /* 定高大弹窗（用户诉求）：两栏与树获得最大可视空间，内部各自滚动。
      三段选择器压过 fork 的 .ice-modal 单类 display:block（特异性战术） */
   height: min(88vh, 860px);
+  height: min(88dvh, 860px);
   max-height: 88vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
 }
@@ -61,6 +64,7 @@
   align-items: stretch;
   gap: 12px;
   height: min(72vh, 800px);
+  height: min(72dvh, 800px);
   min-height: 340px;
 }
 
