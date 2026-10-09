@@ -6,6 +6,7 @@
  * 这类纯决策抽出来，单测不连库即可覆盖。
  */
 import { itemGroupKey, normalizeItemTitle } from '@/service/Share/shared/itemGroupKey'
+import { ITEM_EXTERNAL_SOURCE_VALUES } from '@/schema/share/ShareItem'
 import type { ItemEvidence, ItemExternalSource, ItemKind, ItemMatchStatus } from '@/schema/share/ShareItem'
 
 /** 条目类型九枚举（白名单口径，对齐 ShareFilm.FilmMediaType；来源 schema/ShareItem.ts 注释） */
@@ -14,8 +15,8 @@ export const ITEM_KINDS = ['movie', 'tv', 'game', 'book', 'comic', 'software', '
 /** 刮削/校验状态枚举 */
 export const ITEM_MATCH_STATUSES = ['pending', 'matched', 'verified', 'notFound'] as const
 
-/** 外部元数据来源枚举（含 none=无正外部 ID） */
-export const ITEM_EXTERNAL_SOURCES = ['tmdb', 'rawg', 'googlebooks', 'anilist', 'bangumi', 'custom', 'none'] as const
+/** 外部元数据来源枚举（含 custom/none；2026-10-09 起派生自 ShareItem 真源——手工清单曾漏 youku） */
+export const ITEM_EXTERNAL_SOURCES = [...ITEM_EXTERNAL_SOURCE_VALUES, 'custom', 'none'] as const
 
 /** 枚举白名单校验（query/body 人工入参的第一道闸；注意 '' / 非字符串一律 false） */
 export function isItemKind(v: unknown): v is ItemKind {

@@ -56,6 +56,8 @@ async function resolveApiKey(): Promise<string | null> {
 
 /** 富化结果（与 enrich.ts ruleWorkItem 字段对齐；未命中返回 null） */
 export interface GoogleBookMeta {
+  /** 来源标记（2026-10-09 补：enrich 书籍 meta 统一携带 source，豆瓣/Google Books 双源归共用结构） */
+  source: 'googlebooks'
   /** 书名（Google Books 规范名，可能比 works 清洗名更标准） */
   title: string
   /** 副题/原题（有则并入 originalTitle） */
@@ -105,6 +107,7 @@ export async function searchBookCandidates(queryTitle: string, max = 5): Promise
         const v = hit.volumeInfo ?? {}
         const year = v.publishedDate ? Number(String(v.publishedDate).slice(0, 4)) || null : null
         return {
+          source: 'googlebooks' as const,
           title: v.title ?? queryTitle,
           subtitle: v.subtitle ?? null,
           authors: v.authors ?? [],

@@ -11,6 +11,7 @@
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { normalizeMediaType } from '@/service/Share/FilmService'
 import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
+import { searchDoubanBookMeta } from '@/service/Share/MetaProvider/doubanMetaProvider'
 import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
 import { parseCnNumber } from '@/service/Share/CodeReview/works'
@@ -69,10 +70,13 @@ function ruleWorkItem(w: Record<string, any>, bookMeta?: Record<string, any> | n
     if (bookMeta.authors?.length) extraMeta.authors = bookMeta.authors
     if (bookMeta.publisher) extraMeta.publisher = bookMeta.publisher
     if (bookMeta.volumeId) extraMeta.volumeId = bookMeta.volumeId
+    if (bookMeta.doubanSubjectId) extraMeta.doubanSubjectId = bookMeta.doubanSubjectId
   }
+  // 书籍富化 meta 自带 source（googlebooks/douban，2026-10-09 豆瓣接入后不再硬编码）
+  const bookSource: string = bookMeta?.source ?? 'rule'
   const item: Record<string, any> = {
     tmdbId: 0,
-    source: bookMeta ? 'googlebooks' : 'rule',
+    source: bookSource,
     mediaType: normalizeMediaType(w.kind),
     title: bookMeta?.title || w.title,
     originalTitle: bookMeta?.subtitle ?? null,
@@ -85,7 +89,7 @@ function ruleWorkItem(w: Record<string, any>, bookMeta?: Record<string, any> | n
     genres: bookMeta?.categories?.length ? bookMeta.categories : [],
     notFound: !bookMeta,
     ...baseWorkItem(w),
-    contentTypeSource: bookMeta ? 'googlebooks' : 'rule',
+    contentTypeSource: bookSource,
     // M5-1：works 携带的 kind 判定置信度随边落库（低于门槛的项在 CodeReview 序列化层已被拆走，不会到这里）
     contentConfidence: typeof w.confidence === 'number' ? w.confidence : null
   }
@@ -147,7 +151,9 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
         const kind = normalizeMediaType(w.kind)
         let bookMeta: Record<string, any> | null = null
         if (kind === 'book' || kind === 'comic') {
-          bookMeta = (await searchBookMeta(w.title)) as Record<string, any> | null
+          // 豆瓣优先（2026-10-09：中文书覆盖天花板，suggest 无简介），未命中回落 Google Books
+          //（有简介/出版社；被墙熔断时快速跳过）。两源 meta 都带 source 字段供 ruleWorkItem 归源
+          bookMeta = ((await searchDoubanBookMeta(w.title)) ?? (await searchBookMeta(w.title))) as Record<string, any> | null
           await new Promise((r) => setTimeout(r, TMDB_ENRICH_GAP_MS))
         }
         enriched.push(ruleWorkItem(w, bookMeta))

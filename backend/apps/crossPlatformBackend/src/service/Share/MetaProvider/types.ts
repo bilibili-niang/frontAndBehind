@@ -36,11 +36,14 @@ export interface MetaSearchResult {
 /** 搜索类型：movie/tv 精确过滤；multi=不过滤（全平台并行搜索用，各 Provider 自行降级） */
 export type MetaSearchType = 'movie' | 'tv' | 'multi'
 
+/** 绑定详情取用的媒体类型（与手动绑定入参 ManualBindItem.mediaType 同域；影视/游戏/书籍各 Provider 各取所需） */
+export type MetaDetailType = 'movie' | 'tv' | 'game' | 'book'
+
 /** 元数据 Provider：搜索给弹窗选，详情给绑定落库 */
 export interface MetaProvider {
   readonly source: TmdbMetaSource
   /** 关键词搜索；type 仅区分 movie/tv 的来源消费（Bangumi 忽略；multi=混合搜索，结果自带 mediaType） */
   search(query: string, type: MetaSearchType, page: number): Promise<MetaSearchResult>
-  /** 按 ID 取详情，输出落库形态（含 source 标记） */
-  fetchDetail(externalId: number, type: 'movie' | 'tv'): Promise<TmdbMetaColumn>
+  /** 按 ID 取详情，输出落库形态（含 source 标记；type 语义随 source——tmdb 只收 movie/tv，缓存反查型 Provider 忽略） */
+  fetchDetail(externalId: number, type: MetaDetailType): Promise<TmdbMetaColumn>
 }

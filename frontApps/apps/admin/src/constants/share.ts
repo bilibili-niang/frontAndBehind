@@ -23,9 +23,29 @@ export const TMDB_SOURCE_LABEL: Record<string, string> = {
   bangumi: 'Bangumi',
   game: 'RAWG',
   googlebooks: 'Google Books',
+  douban: '豆瓣',
   youku: '优酷',
   custom: '自定义',
 }
+
+/** 来源收录内容说明（手动匹配弹窗来源 Tab 副文案；键域 = META_SOURCES，2026-10-09 抽离——
+ *  此前硬编码在 TmdbManualMatchModal 的 SOURCE_OPTIONS 里，与来源清单双处维护） */
+import { META_SOURCES, type SearchableMetaSource } from '@pkg/config'
+export const META_SOURCE_DESC: Record<SearchableMetaSource, string> = {
+  tmdb: '影视',
+  anilist: '动漫',
+  bangumi: '动漫游戏',
+  game: '游戏',
+  googlebooks: '书籍',
+  douban: '中文书籍',
+  youku: '国产影视综艺',
+}
+
+/** 可搜索来源选项（手动匹配弹窗 Tab；顺序/取值域跟随 @pkg/config META_SOURCES 真源派生） */
+export const META_SOURCE_OPTIONS: { value: SearchableMetaSource; label: string }[] = META_SOURCES.map(value => ({
+  value,
+  label: `${TMDB_SOURCE_LABEL[value]} · ${META_SOURCE_DESC[value]}`,
+}))
 
 export const SHARE_STATUS = {
   ONLINE: 0,
@@ -238,13 +258,15 @@ export const KIND_TAG_LABEL: StatusTagConfig = {
 /** 内容类型筛选/表单选项 */
 export const KIND_TAG_OPTIONS = toOptions(KIND_TAG_LABEL)
 
-/** 管理端：条目外部来源标签（文案复用 TMDB_SOURCE_LABEL，追加 none = 无来源/标题键条目） */
+/** 管理端：条目外部来源标签（文案复用 TMDB_SOURCE_LABEL，追加 none = 无来源/标题键条目；
+ *  键域 = item 侧 externalSource 值域——rawg 即 meta 侧 game 的 item 拼写，不存在 game 键） */
 export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
   tmdb: { label: TMDB_SOURCE_LABEL.tmdb, color: 'blue' },
   anilist: { label: TMDB_SOURCE_LABEL.anilist, color: 'geekblue' },
   bangumi: { label: TMDB_SOURCE_LABEL.bangumi, color: 'purple' },
-  game: { label: TMDB_SOURCE_LABEL.game, color: 'green' },
+  rawg: { label: TMDB_SOURCE_LABEL.game, color: 'green' },
   googlebooks: { label: TMDB_SOURCE_LABEL.googlebooks, color: 'cyan' },
+  douban: { label: TMDB_SOURCE_LABEL.douban, color: 'lime' },
   youku: { label: TMDB_SOURCE_LABEL.youku, color: 'orange' },
   custom: { label: TMDB_SOURCE_LABEL.custom, color: 'gold' },
   none: { label: '无', color: 'default' }

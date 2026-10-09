@@ -119,9 +119,10 @@ test('枚举：matchStatus 四值白名单（isItemMatchStatus）', () => {
   assert.equal(isItemMatchStatus(0 as unknown as string), false)
 })
 
-test('枚举：externalSource 七值白名单（isItemExternalSource，含 none）', () => {
-  assert.equal(ITEM_EXTERNAL_SOURCES.length, 7)
+test('枚举：externalSource 白名单（isItemExternalSource；2026-10-09 起派生自 ShareItem 真源=7 来源+custom+none）', () => {
+  assert.equal(ITEM_EXTERNAL_SOURCES.length, 9)
   for (const s of ITEM_EXTERNAL_SOURCES) assert.equal(isItemExternalSource(s), true)
-  assert.equal(isItemExternalSource('douban'), false)
+  assert.equal(isItemExternalSource('douban'), true) // 2026-10-09 豆瓣书籍源接入
+  assert.equal(isItemExternalSource('unknown'), false)
   assert.equal(isItemExternalSource({}), false)
 })

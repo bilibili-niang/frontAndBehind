@@ -44,3 +44,17 @@ export const LINK_STATUS = {
   INVALID: 2,
   ERROR: 3
 } as const
+
+/**
+ * 影视/条目元数据来源清单（2026-10-09 前端真源，镜像后端 config/shareEnums.ts META_SOURCES）
+ *
+ * 一致性由 backend/.test/crossPlatformBackend/unit/constants-enum-parity.test.ts 机器校验；
+ * 来源 Tab 顺序即本数组顺序（tmdb 影视 → 动漫两源 → 游戏 → 书籍两源 → 国产影视）
+ */
+export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
+
+/** 可搜索来源（手动匹配弹窗来源 Tab / 单来源刮削按钮的取值域） */
+export type SearchableMetaSource = (typeof META_SOURCES)[number]
+
+/** 元数据来源全集（+custom=管理员自定义填写，不参与搜索） */
+export type TmdbMetaSource = SearchableMetaSource | 'custom'

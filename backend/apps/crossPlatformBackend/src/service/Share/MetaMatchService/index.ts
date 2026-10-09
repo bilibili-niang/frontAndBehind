@@ -15,8 +15,10 @@ import type { TmdbMetaColumn } from '@/schema/share/Share'
 import ShareRepository from '@/repository/ShareRepository'
 import {
   getMetaProvider,
+  isMetaSource,
   providers,
   type MetaSearchResult,
+  type MetaSearchType,
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
 import { shareItemService } from '@/service/Share/ItemService'
@@ -52,14 +54,11 @@ export interface ManualBindItem {
   mediaType: 'movie' | 'tv' | 'game' | 'book'
 }
 
-/** 条目外部来源（externalSource）→ 手动绑定 meta source 映射（rawg 即游戏 provider 的 game） */
-const EXTERNAL_SOURCE_TO_META_SOURCE: Record<string, SearchableMetaSource> = {
-  tmdb: 'tmdb',
-  rawg: 'game',
-  anilist: 'anilist',
-  bangumi: 'bangumi',
-  googlebooks: 'googlebooks',
-  youku: 'youku'
+/** 条目外部来源（externalSource）→ 手动绑定 meta source（2026-10-09 去手工映射表：
+ *  rawg 即游戏 provider 'game' 在 item 侧的拼写，其余来源与注册表键恒等——新来源注册即生效） */
+function externalSourceToMetaSource(externalSource: string): SearchableMetaSource | undefined {
+  if (externalSource === 'rawg') return 'game'
+  return isMetaSource(externalSource) ? (externalSource as SearchableMetaSource) : undefined
 }
 
 /** 可作为外部来源主绑定的条目 kind（fetchDetail 的平台端点约束；custom 分支不受限） */
@@ -68,10 +67,10 @@ const PRIMARY_BINDABLE_KINDS = ['movie', 'tv', 'game', 'book']
 export default class MetaMatchService {
   private shareRepo = new ShareRepository()
 
-  /** 搜索影视条目（管理端手动匹配弹窗用，来源可选） */
+  /** 搜索影视条目（管理端手动匹配弹窗用，来源可选；type 放行 multi=0922 T4.2，Provider 侧各自消费） */
   async search(
     query: string,
-    type: 'movie' | 'tv',
+    type: MetaSearchType,
     page = 1,
     source: SearchableMetaSource = 'tmdb'
   ): Promise<MetaSearchResult> {
@@ -107,7 +106,7 @@ export default class MetaMatchService {
   /**
    * 指定来源自动刮削（2026-09-13）：资源标题在该来源搜索，取首个结果绑定。
    * 与 manualBind 的差异：不标记 manualMatch——仍属自动链路，后续批量任务可覆盖；
-   * TMDB 来源不走此方法（enrichShareNow 有更精细的标题匹配），此处服务 anilist/bangumi。
+   * TMDB 来源不走此方法（enrichShareNow 有更精细的标题匹配），此处服务 anilist/bangumi/豆瓣等。
    */
   async autoEnrichBySource(shareId: string, source: SearchableMetaSource): Promise<TmdbMetaColumn> {
     const share = await this.shareRepo.findById(shareId)
@@ -119,7 +118,10 @@ export default class MetaMatchService {
     if (!title) throw new BusinessError('资源无标题，无法自动刮削', 400)
 
     const result = await getMetaProvider(source).search(title, 'multi', 1)
-    const first = result.results[0]
+    // 来源定位的媒体类型：douban/googlebooks 只出书籍，其余来源出影视——
+    // bangumi 2026-10-09 放开书籍类型后搜索混入书籍条目，影视向刮削必须跳过（否则书会绑上影视资源）
+    const bookOnlySource = source === 'douban' || source === 'googlebooks'
+    const first = result.results.find(r => (bookOnlySource ? r.mediaType === 'book' : r.mediaType !== 'book'))
     if (!first) {
       throw new BusinessError(`来源 ${source} 未找到「${title}」的匹配结果，可改用手动匹配挑选`, 404)
     }
@@ -225,7 +227,7 @@ export default class MetaMatchService {
       return meta
     }
 
-    const source = EXTERNAL_SOURCE_TO_META_SOURCE[item.externalSource]
+    const source = externalSourceToMetaSource(item.externalSource)
     const externalId = Number(item.externalId)
     if (!source || !externalId || !PRIMARY_BINDABLE_KINDS.includes(String(item.kind))) {
       throw new BusinessError('该条目无外部来源（未匹配到平台条目），暂不支持设为主绑定', 400)
@@ -263,7 +265,9 @@ export default class MetaMatchService {
     const meta: TmdbMetaColumn = {
       tmdbId: stableTmdbId,
       source: 'custom',
-      mediaType: input.mediaType,
+      // custom 条目支持九枚举 kind（.docs/09-22 §9.1 全类型手工条目）；JSON 列按实存储，
+      // 类型上窄于 TmdbMetaColumn.mediaType 四枚举故显式收窄标注
+      mediaType: input.mediaType as TmdbMetaColumn['mediaType'],
       title,
       originalTitle: input.originalTitle?.trim() || null,
       releaseDate: null, // 自定义只采集年份，具体日期留空（C 端展示 year 优先）

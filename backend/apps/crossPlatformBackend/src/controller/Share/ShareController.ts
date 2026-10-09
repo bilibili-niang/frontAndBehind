@@ -14,7 +14,7 @@ import { shareService } from '@/service/Share/ShareService'
 import { filmService } from '@/service/Share/FilmService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { metaMatchService } from '@/service/Share/MetaMatchService'
-import { isMetaSource } from '@/service/Share/MetaProvider'
+import { isMetaSource, providers } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorCode, getErrorMessage } from '@/types/controller'
@@ -635,7 +635,7 @@ class ShareController {
         return
       }
       if (!isMetaSource(source)) {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '来源必须为 tmdb / anilist / bangumi / game', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: `来源必须为 ${Object.keys(providers).join(' / ')}`, data: null })
         return
       }
 
@@ -894,6 +894,62 @@ class ShareController {
     }
   }
 
+  // ========== 豆瓣封面代理（doubanio 图床强制 *.douban.com Referer，浏览器直挂 418/403，2026-10-09） ==========
+
+  /** 豆瓣书籍封面代理：/api/share/douban-image/view/subject/l/public/xxx.jpg → doubanio 同路径（带豆瓣 Referer） */
+  @routeConfig({
+    method: 'get',
+    path: '/share/douban-image/:doubanPath(.*)',
+    summary: '豆瓣封面代理（doubanio 图床强制豆瓣 Referer，由后端带 Referer 转发；path 为 view/subject/<size>/public/<file> 完整图片路径）',
+    tags: ['资源分享']
+  })
+  async doubanImage(ctx: Context) {
+    try {
+      const imgPath = String((ctx.params as any).doubanPath || '')
+      // 安全校验：只允许 view/subject/<size>/public/<file>.<ext> 形态，防 SSRF
+      if (!/^view\/subject\/[a-z]+\/public\/[\w-]+\.(jpg|png|webp)$/i.test(imgPath)) {
+        ctx.status = ResponseCode.BAD_REQUEST
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
+        return
+      }
+      // 尺寸候选链：l（大图，provider 出口统一提质）404 时回退 s（suggest 原始尺寸——部分老条目无 l 变体）
+      const paths = /\/subject\/l\//i.test(imgPath)
+        ? [imgPath, imgPath.replace(/\/subject\/l\//i, '/subject/s/')]
+        : [imgPath]
+      let lastStatus = 502
+      for (const p of paths) {
+        for (const host of DOUBAN_IMAGE_HOSTS) {
+          let res: Response
+          try {
+            res = await fetch(`https://${host}/${p}`, {
+              headers: { Referer: 'https://book.douban.com/', 'User-Agent': DOUBAN_IMAGE_UA, accept: 'image/*' },
+              signal: AbortSignal.timeout(12000)
+            })
+          } catch {
+            continue // 该 host 网络失败，试下一个
+          }
+          if (res.status === 200) {
+            ctx.set('content-type', res.headers.get('content-type') || 'image/jpeg')
+            ctx.set('cache-control', 'public, max-age=604800')
+            ctx.body = Buffer.from(await res.arrayBuffer())
+            return
+          }
+          lastStatus = res.status
+          if (res.status !== 404) break // 404 换尺寸重试；418/403 反爬换 host 也没用，直接出
+        }
+      }
+      ctx.status = lastStatus
+      ctx.body = ctxBody({ success: false, code: lastStatus, msg: '豆瓣封面拉取失败' })
+    } catch (e) {
+      ctx.status = ResponseCode.INTERNAL_ERROR
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `豆瓣封面代理失败: ${e?.message || e}` })
+    }
+  }
+
 }
+
+/** 豆瓣图片上游 host 链（doubanio 多 CDN 分片同构，任一可服务任意条目图） */
+const DOUBAN_IMAGE_HOSTS = ['img3.doubanio.com', 'img1.doubanio.com']
+const DOUBAN_IMAGE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
 export { ShareController }
