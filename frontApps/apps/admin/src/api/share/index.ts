@@ -8,6 +8,7 @@
 
 import { reqResolve } from "@pkg/utils";
 import type { ReqResolveResult, ResponseChain } from "@pkg/utils";
+import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
 import type {
   RequestPagination,
@@ -444,18 +445,15 @@ export const adminMetaEnrichOne = (
 
 // ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi；2026-09-12 全平台并行搜索 + 自定义匹配） ============
 
-/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫，国内可直连；bangumi=Bangumi，需反代后可用；custom=管理员自定义填写，仅落库不参与搜索） */
-export type TmdbMetaSource = "tmdb" | "anilist" | "bangumi" | "game" | "googlebooks" | "youku" | "custom";
-
-/** 可搜索来源（custom 不参与搜索，仅自定义绑定接口使用） */
-export type SearchableMetaSource = Exclude<TmdbMetaSource, "custom">;
+/** 影视元数据来源（2026-10-09 收口：类型派生自 @pkg/config META_SOURCES 前端真源，此处再导出保持既有 import 路径） */
+export type { TmdbMetaSource, SearchableMetaSource } from "@pkg/config";
 
 /** 影视搜索结果项（来源平台已归一化） */
 export interface TmdbSearchItem {
   /** 外部平台 ID（TMDB id / Bangumi 条目 id） */
   externalId: number;
   source: TmdbMetaSource;
-  mediaType: "movie" | "tv" | "game";
+  mediaType: "movie" | "tv" | "game" | "book";
   title: string;
   originalTitle: string | null;
   releaseDate: string | null;

@@ -11,7 +11,7 @@
  *   titleDTO.displayName（标题）/ feature（"2025 · 电视剧 · 中国 · 76集全(完结)"）/
  *   posterDTO.vThumbUrl（海报）/ showId（16 hex）/ 别名括号。
  *
- * ID 映射（与 googlebooksMetaProvider 同款）：showId（字符串）→ FNV-1a 稳定正数哈希落
+ * ID 映射（与 googlebooks/douban 同款，共用实现见 ./fnv1a）：showId（字符串）→ FNV-1a 稳定正数哈希落
  * tmdbId（32 位，碰撞概率极低）；搜索时把完整 meta 写 tmdb_meta_cache 的 id:<hash> 键，
  * fetchDetail 读缓存重建（弹窗「搜索→选中→绑定」连续操作必命中；未命中提示重搜）。
  *
@@ -21,21 +21,12 @@
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
+import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 
 const SEARCH_URL = 'https://search.youku.com/api/search'
 const REQUEST_TIMEOUT_MS = 12000
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-
-/** showId → 稳定正数哈希（FNV-1a 32 位；与 googlebooksMetaProvider.hashVolumeId 同算法） */
-export function hashYoukuShowId(showId: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < showId.length; i += 1) {
-    h ^= showId.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return h >>> 0
-}
 
 /** 优酷搜索条目（commonData 有用字段的窄投影） */
 interface YoukuSearchItem {
@@ -76,7 +67,7 @@ function toMediaType(featureParts: string[]): 'movie' | 'tv' {
 function toSearchItem(it: YoukuSearchItem): MetaSearchResultItem {
   const year = Number(it.featureParts[0]?.slice(0, 4)) >= 1900 ? Number(it.featureParts[0].slice(0, 4)) : null
   return {
-    externalId: hashYoukuShowId(it.showId),
+    externalId: fnv1a32(it.showId),
     source: 'youku',
     mediaType: toMediaType(it.featureParts),
     title: it.title,
@@ -139,7 +130,7 @@ export const youkuMetaProvider: MetaProvider = {
     // 完整 meta 写 id:<hash> 缓存键供 fetchDetail 反查（必须 await，见文件头 googlebooks 同款注释）
     await Promise.all(
       items.map(it =>
-        metaCacheService.put('youku', metaCacheKeys.id(hashYoukuShowId(it.showId)), toMediaType(it.featureParts), {
+        metaCacheService.put('youku', metaCacheKeys.id(fnv1a32(it.showId)), toMediaType(it.featureParts), {
           ...toMetaColumn(it),
           showId: it.showId
         } as any)

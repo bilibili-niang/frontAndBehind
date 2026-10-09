@@ -13,7 +13,10 @@ const API_BASE =
 
 export function tmdbImageUrl(posterPath: string | null | undefined, size = 'w500'): string | null {
   if (!posterPath) return null
-  // 完整 URL（如 Bangumi lain.bgm.tv 海报，国内可直连）原样返回；仅 TMDB 相对路径走代理拼接
+  // 完整 URL（如 Bangumi lain 反代海报，国内可直连）原样返回
   if (/^https?:\/\//.test(posterPath)) return posterPath
+  // 后端图片代理根相对路径（如豆瓣封面 /api/share/douban-image/...，2026-10-09）拼 baseURL 透传
+  if (posterPath.startsWith('/api/')) return `${API_BASE}${posterPath}`
+  // TMDB 原生相对路径走 TMDB 代理拼接
   return `${API_BASE}/api/share/tmdb-image/t/p/${size}${posterPath}`
 }

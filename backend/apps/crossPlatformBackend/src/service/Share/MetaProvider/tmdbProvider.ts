@@ -43,7 +43,8 @@ export const tmdbProvider: MetaProvider = {
     }
   },
 
-  async fetchDetail(externalId, type) {
+  /** TMDB 端点只认 movie/tv——game/book 走各自 Provider，不会路由到本实现（impl 参数窄于接口契约，bivariant 合法） */
+  async fetchDetail(externalId, type: 'movie' | 'tv') {
     const detail = await tmdbMetaService.tmdbGet(`/3/${type}/${externalId}`, { language: 'zh-CN' })
     return tmdbDetailToMeta(detail, type)
   }

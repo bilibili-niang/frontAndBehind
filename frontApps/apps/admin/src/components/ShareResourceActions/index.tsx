@@ -35,6 +35,7 @@ import {
   adminAiReviewShare,
   adminGetShareDetail,
   adminTmdbUnbind,
+  type SearchableMetaSource,
   type ShareItem
 } from '@/api/share'
 import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX, taskEventKey } from '@/constants/share'
@@ -210,9 +211,9 @@ export default defineComponent({
         tmdbJob.run
       )
 
-    // ---- 多来源刮削：AniList / Bangumi 同步刮削（标题取首条结果） ----
+    // ---- 多来源刮削：AniList / Bangumi / 豆瓣等同步刮削（标题取首条结果） ----
     const metaEnrichLoading = ref(false)
-    const runMetaEnrich = async (source: 'anilist' | 'bangumi' | 'game', label: string) => {
+    const runMetaEnrich = async (source: Exclude<SearchableMetaSource, 'tmdb'>, label: string) => {
       metaEnrichLoading.value = true
       try {
         const res = await adminMetaEnrichOne(props.record.id, source)
@@ -225,18 +226,20 @@ export default defineComponent({
       }
     }
 
-    const META_ENRICH_SOURCES = [
-      { source: 'tmdb' as const, label: 'TMDB', desc: '影视/动漫覆盖最全，按标题精细匹配（推荐）' },
-      { source: 'anilist' as const, label: 'AniList', desc: '动漫条目优先，按标题取首个结果' },
-      { source: 'bangumi' as const, label: 'Bangumi', desc: 'Bangumi 词条，需已配置反向代理' },
-      { source: 'game' as const, label: 'RAWG', desc: '游戏资源元数据库（The Last of Us 等）' },
-      { source: 'googlebooks' as const, label: 'Google Books', desc: '书籍/漫画条目，按标题取首个结果' }
+    /** 刮削来源清单（取值域=SearchableMetaSource；tmdb 走异步任务，其余同步取首条） */
+    const META_ENRICH_SOURCES: { source: SearchableMetaSource; label: string; desc: string }[] = [
+      { source: 'tmdb', label: 'TMDB', desc: '影视/动漫覆盖最全，按标题精细匹配（推荐）' },
+      { source: 'anilist', label: 'AniList', desc: '动漫条目优先，按标题取首个结果' },
+      { source: 'bangumi', label: 'Bangumi', desc: 'Bangumi 词条（含漫画/轻小说），需已配置反向代理' },
+      { source: 'game', label: 'RAWG', desc: '游戏资源元数据库（The Last of Us 等）' },
+      { source: 'douban', label: '豆瓣', desc: '中文书籍/漫画覆盖天花板，按标题取首个结果' },
+      { source: 'googlebooks', label: 'Google Books', desc: '国际书籍库，按标题取首个结果' }
     ]
 
     /** 「刮削」入口：先选来源；TMDB 走原异步任务，其余同步刮削 */
     const openEnrichSource = () => {
       let modal: { close?: () => void } | null = null
-      const pick = (source: 'tmdb' | 'anilist' | 'bangumi' | 'game', label: string) => {
+      const pick = (source: SearchableMetaSource, label: string) => {
         modal?.close?.()
         if (source === 'tmdb') {
           confirmEnrich()

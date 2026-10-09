@@ -5,10 +5,12 @@
  * ——人工约定不可靠，本测试把约定变成机器校验。读源码文本正则抽键集比对
  * （前端 TS 文件含 vite 语法不可直接 import）。
  *
- * 覆盖三组枚举：
- *   SHARE_STATUS  后端 shareEnums.ts       ↔ 前端 admin constants/share.ts
- *   LINK_STATUS   后端 shareEnums.ts       ↔ 前端 @pkg/config/src/share.ts
- *   PLATFORM      后端 SHARE_PLATFORMS 值集 ↔ 前端 @pkg/config PLATFORM_LABELS 键集
+ * 覆盖枚举组：
+ *   SHARE_STATUS   后端 shareEnums.ts       ↔ 前端 admin constants/share.ts
+ *   LINK_STATUS    后端 shareEnums.ts       ↔ 前端 @pkg/config/src/share.ts
+ *   PLATFORM       后端 SHARE_PLATFORMS 值集 ↔ 前端 @pkg/config PLATFORM_LABELS 键集
+ *   META_SOURCES   后端 shareEnums.ts       ↔ 前端 @pkg/config/src/share.ts（2026-10-09 元数据来源收口）
+ *   来源漂移哨兵   ShareItem ITEM_EXTERNAL_SOURCE_VALUES / admin TMDB_SOURCE_LABEL / ITEM_EXTERNAL_SOURCE_TAG_LABEL
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -73,4 +75,48 @@ test('平台标签漂移哨兵：前端 admin PLATFORM_TAG_LABEL 不含白名单
   const frontKeys = [...m[1].matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((x) => x[1])
   const unknown = frontKeys.filter((k) => !backendPlatforms.includes(k))
   assert.deepEqual(unknown, [], `前端平台键超出后端枚举: ${unknown.join(',')}`)
+})
+
+// ==================== 元数据来源（2026-10-09 收口） ====================
+
+const SHARE_ITEM_SCHEMA = read('backend/apps/crossPlatformBackend/src/schema/share/ShareItem.ts')
+
+/** 抽取 `export const META_SOURCES = [...]` as const 数组的小写字符串值集 */
+function metaSourceValues(src: string): string[] {
+  const m = src.match(/export const META_SOURCES = \[([^\]]+)\]/s)
+  assert.ok(m, '源码中应能定位 META_SOURCES 数组')
+  const values = [...m[1].matchAll(/'([a-z][a-z0-9_]*)'/g)].map((x) => x[1])
+  assert.ok(values.length >= 6, `META_SOURCES 应至少 6 个来源，实抽 ${values.length}`)
+  return values.sort()
+}
+
+test('META_SOURCES：后端 shareEnums ↔ @pkg/config 值集一致', () => {
+  assert.deepEqual(metaSourceValues(FRONT_CONFIG), metaSourceValues(BACKEND_ENUMS))
+})
+
+test('来源漂移哨兵：ShareItem ITEM_EXTERNAL_SOURCE_VALUES 覆盖全部 META_SOURCES（game↔rawg 拼写互换）', () => {
+  const m = SHARE_ITEM_SCHEMA.match(/export const ITEM_EXTERNAL_SOURCE_VALUES = \[([^\]]+)\]/s)
+  assert.ok(m, 'ShareItem 应能定位 ITEM_EXTERNAL_SOURCE_VALUES')
+  const itemValues = [...m[1].matchAll(/'([a-z][a-z0-9_]*)'/g)].map((x) => x[1]).sort()
+  const expected = metaSourceValues(BACKEND_ENUMS).map((s) => (s === 'game' ? 'rawg' : s)).sort()
+  assert.deepEqual(itemValues, expected, 'item 侧外部来源与 meta 侧来源清单漂移（game↔rawg 互换后应全等）')
+})
+
+test('来源标签哨兵：admin TMDB_SOURCE_LABEL 覆盖全部来源 + custom', () => {
+  const m = FRONT_STATUS.match(/export const TMDB_SOURCE_LABEL[^=]*= \{([^}]+)\}/s)
+  assert.ok(m, 'admin constants 应有 TMDB_SOURCE_LABEL')
+  const keys = [...m[1].matchAll(/^\s*([a-z][a-z0-9_]*)\s*:/gm)].map((x) => x[1])
+  const expected = [...metaSourceValues(BACKEND_ENUMS), 'custom']
+  const missing = expected.filter((k) => !keys.includes(k))
+  assert.deepEqual(missing, [], `TMDB_SOURCE_LABEL 缺失来源键: ${missing.join(',')}`)
+})
+
+test('来源标签哨兵：admin ITEM_EXTERNAL_SOURCE_TAG_LABEL 覆盖 item 侧全部外部来源（含 rawg/none）', () => {
+  // 值含嵌套 {}（{ label, color } 结构），捕获到行首 "} 收尾而非第一个内层右括号
+  const m = FRONT_STATUS.match(/export const ITEM_EXTERNAL_SOURCE_TAG_LABEL[^=]*= \{([\s\S]*?)\n\}/)
+  assert.ok(m, 'admin constants 应有 ITEM_EXTERNAL_SOURCE_TAG_LABEL')
+  const keys = [...m[1].matchAll(/^\s*([a-z][a-z0-9_]*)\s*:/gm)].map((x) => x[1])
+  const expected = [...metaSourceValues(BACKEND_ENUMS).map((s) => (s === 'game' ? 'rawg' : s)), 'custom', 'none']
+  const missing = expected.filter((k) => !keys.includes(k))
+  assert.deepEqual(missing, [], `ITEM_EXTERNAL_SOURCE_TAG_LABEL 缺失来源键: ${missing.join(',')}`)
 })

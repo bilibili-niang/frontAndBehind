@@ -78,8 +78,9 @@ export interface FileTreeNode {
   fid?: string
 }
 
-/** 影视元数据来源（tmdb=TMDB；anilist=AniList 动漫；bangumi=Bangumi 条目，需反代；game=RAWG 游戏；youku=优酷影视库（2026-10-03 国内源补充）；custom=管理员自定义填写；历史数据缺省视为 tmdb） */
-export type TmdbMetaSource = 'tmdb' | 'anilist' | 'bangumi' | 'game' | 'googlebooks' | 'youku' | 'custom'
+/** 影视元数据来源（2026-10-09 收口：类型派生自 config/shareEnums META_SOURCES 真源；import 引入本地作用域 + 再导出保持既有 import 路径不变） */
+import type { SearchableMetaSource, TmdbMetaSource } from '@/config/shareEnums'
+export type { TmdbMetaSource, SearchableMetaSource }
 
 /**
  * share.tmdbMeta 列存储结构（2026-09-03 TMDB 标题富化；2026-09-09 多来源改造）

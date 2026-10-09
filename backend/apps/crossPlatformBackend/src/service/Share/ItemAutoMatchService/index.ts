@@ -7,7 +7,7 @@
  * 清洗（cleanTitle.ts）→ metaMatchService.searchAll 全平台搜索 → 验收 → adoptExternalMatch 写库。
  *
  * 验收规则（重匹配迭代收紧后的口径）：归一化相等 或 互含（短侧 CJK≥3/拉丁≥4）且年份 ±1；
- * 残渣泛词黑名单；查询词门槛 ≥2 CJK 或 ≥4 拉丁；源优先级 tmdb > youku > bangumi（book/googlebooks、game/rawg 按类直取）。
+ * 残渣泛词黑名单；查询词门槛 ≥2 CJK 或 ≥4 拉丁；源优先级 tmdb > youku > bangumi（book: douban > googlebooks > bangumi，game/rawg 按类直取）。
  */
 import { Op } from 'sequelize'
 import ShareItem from '@/schema/share/ShareItem'
@@ -92,11 +92,11 @@ function acceptable(q: string, itemYear: number | null, cand: SearchCandidate): 
   return (exact || contains) && yearOk
 }
 
-/** 源优先级（kind → 依次验收的候选源） */
+/** 源优先级（kind → 依次验收的候选源；2026-10-09 书籍接豆瓣——中文书覆盖天花板，bangumi 补漫画/轻小说） */
 const SOURCE_ORDER: Record<string, string[]> = {
   movie: ['tmdb', 'youku', 'bangumi'],
   tv: ['tmdb', 'youku', 'bangumi'],
-  book: ['googlebooks'],
+  book: ['douban', 'googlebooks', 'bangumi'],
   game: ['game']
 }
 
@@ -126,9 +126,9 @@ export class ItemAutoMatchService {
   /** 单条：按查询词序列搜索，命中即返回收录负载；源整体不可达抛 SOURCES_DOWN（上层中断整轮） */
   private async matchOne(item: { id: string; title: string; kind: string; seasonNumber: number }) {
     const c = cleanTitle(item.title)
-    const queries = this.buildQueries(item.title)
+    const queries = this.buildQueries(item)
     for (const q of queries) {
-      let results: Record<string, SearchCandidate[]>
+      let results: Record<string, { results: SearchCandidate[]; ok: boolean }>
       try {
         results = await this.searchAll(q)
       } catch {

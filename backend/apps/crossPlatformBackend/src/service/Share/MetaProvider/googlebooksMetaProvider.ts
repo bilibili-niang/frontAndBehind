@@ -19,21 +19,12 @@ import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './typ
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { searchBookCandidates, type GoogleBookMeta } from './googlebooksProvider'
+import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
-
-/** volumeId → 稳定正数哈希（FNV-1a 32 位） */
-function hashVolumeId(volumeId: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < volumeId.length; i += 1) {
-    h ^= volumeId.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return h >>> 0
-}
 
 function toSearchItem(b: GoogleBookMeta): MetaSearchResultItem {
   return {
-    externalId: hashVolumeId(b.volumeId),
+    externalId: fnv1a32(b.volumeId),
     source: 'googlebooks',
     mediaType: 'book',
     title: b.title,
@@ -51,7 +42,7 @@ function toSearchItem(b: GoogleBookMeta): MetaSearchResultItem {
 function toMetaColumn(b: GoogleBookMeta): TmdbMetaColumn {
   const pub = [b.publisher, b.authors.join(' / ')].filter(Boolean).join(' · ')
   return {
-    tmdbId: hashVolumeId(b.volumeId),
+    tmdbId: fnv1a32(b.volumeId),
     source: 'googlebooks',
     mediaType: 'book',
     title: b.title,
@@ -78,7 +69,7 @@ export const googleBooksMetaProvider: MetaProvider = {
     // fire-and-forget 会有竞态（详情查时缓存还没落完，实测 400「缓存已过期」）
     await Promise.all(
       cands.map((b) =>
-        metaCacheService.put('googlebooks', metaCacheKeys.id(hashVolumeId(b.volumeId)), 'book', {
+        metaCacheService.put('googlebooks', metaCacheKeys.id(fnv1a32(b.volumeId)), 'book', {
           ...toMetaColumn(b),
           volumeId: b.volumeId
         } as any)

@@ -42,3 +42,18 @@
 - **豆瓣/B 站若要接**：走 cookie 方案（用户登录后 cookie 存 `cron_config` 键 `douban_cookie`/`bili_cookie`），Provider 挂上即可，接入点现成
 - 5371 条 notFound 的大头是**标题脏**（`幽~灵公~主` 反爬符、`[BD 1080p]` 参数尾巴、`.mp4`）——清洗后用现有源重匹配是治本 P0（未做）
 - 优酷搜索无评分/简介字段（feature 与演员串可用），绑定详情较 TMDB 略薄，属源侧限制
+
+## 2026-10-09 补记：豆瓣书籍 suggest 是活口（已接入）
+
+本台账 10-03/04 否决的是豆瓣 **影视** 端点（Frodo/m 站/web search）。书籍侧补测发现
+`book.douban.com/j/subject_suggest?q=` **匿名可用**（免登录免签名，返回 标题/作者/年份/封面/subject id），
+中文书覆盖实测天花板（三体多版本/诡秘之主分卷/活着/海贼王漫画全命中，恰为 Google Books 盲区）。
+
+- **已接入生产链路**：`MetaProvider/doubanMetaProvider.ts`（subject id → fnv1a32 哈希落 tmdbId，
+  详情走 tmdb_meta_cache 反查，youku/googlebooks 同款模式）；前端手动匹配弹窗「豆瓣 · 中文书籍」Tab。
+- **封面防盗链**：doubanio 图床强制 `*.douban.com` Referer（无 referer 418 / 外站 403，2026-10-09 实测），
+  浏览器直挂必裂图——provider 出口改写为后端代理路径 `/api/share/douban-image/...`
+  （ShareController 带豆瓣 Referer 转发，s→l 尺寸提质，l 404 自动回退 s）。
+- **bgm.tv 书籍类型**（type=1 漫画/轻小说）已随本次在 `bangumiProvider` 放开（SEARCH_SUBJECT_TYPES 1/2/6，
+  type=1 判 mediaType=book）。
+- 条目自动匹配 cron 书籍源顺序更新为 douban > googlebooks > bangumi；AI 审查 works 富化书籍同样豆瓣优先。

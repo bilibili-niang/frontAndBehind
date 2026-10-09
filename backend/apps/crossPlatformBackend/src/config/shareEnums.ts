@@ -162,3 +162,22 @@ export const TMDB_GENRE_WHITELIST = [
 ] as const
 
 export type TmdbGenre = (typeof TMDB_GENRE_WHITELIST)[number]
+
+/**
+ * 影视/条目元数据来源清单（2026-10-09 常量真源收口）
+ *
+ * 此前同一来源清单散落多处手工维护（Share.ts TmdbMetaSource、ShareItem.ts ItemExternalSource、
+ * MetaProvider/index.ts isMetaSource、ItemService toExternalSource、admin-helpers 白名单），
+ * youku 上线时 admin-helpers 白名单即漏同步。收口为单一数组 + 类型派生：
+ * 新增来源 = 本数组加一项 → providers 注册表由 TS Record 完整性检查强制补齐。
+ *
+ * ⚠️ 前端镜像：frontApps/packages/config/src/share.ts 的 META_SOURCES——前后端一致性由
+ * backend/.test/crossPlatformBackend/unit/constants-enum-parity.test.ts 机器校验
+ */
+export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
+
+/** 可搜索来源（每个值必须对应 MetaProvider/index.ts providers 注册表里的一个 Provider） */
+export type SearchableMetaSource = (typeof META_SOURCES)[number]
+
+/** 元数据来源全集（+custom=管理员自定义填写，不参与搜索；历史数据缺省视为 tmdb） */
+export type TmdbMetaSource = SearchableMetaSource | 'custom'

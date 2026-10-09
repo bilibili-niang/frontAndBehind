@@ -35,24 +35,16 @@ import {
 import {
   KIND_TAG_LABEL,
   ITEM_EXTERNAL_SOURCE_TAG_LABEL,
-  ITEM_MATCH_STATUS_TAG_LABEL
+  ITEM_MATCH_STATUS_TAG_LABEL,
+  META_SOURCE_OPTIONS
 } from '@/constants/share'
 import { tmdbImageUrl } from '@pkg/utils'
 import MetaResultList from './components/MetaResultList'
 import './index.scss'
 
-/** 可搜索来源（与 meta-search-all 返回键一致；custom 仅自定义绑定，不参与搜索）。
- *  label 直接带内容类型说明，管理员不用记每个平台收录什么 */
-const SOURCE_OPTIONS: { label: string; value: SearchableMetaSource }[] = (
-  [
-    { value: 'tmdb', label: 'TMDB · 影视' },
-    { value: 'anilist', label: 'AniList · 动漫' },
-    { value: 'bangumi', label: 'Bangumi · 动漫游戏' },
-    { value: 'youku', label: '优酷 · 国产影视综艺' },
-    { value: 'game', label: 'RAWG · 游戏' },
-    { value: 'googlebooks', label: 'Google Books · 书籍' }
-  ] as { value: SearchableMetaSource; label: string }[]
-)
+/** 可搜索来源 Tab（2026-10-09 抽离到 constants/share META_SOURCE_OPTIONS——
+ *  取值域/顺序跟随 @pkg/config META_SOURCES 真源，label 带内容类型说明） */
+const SOURCE_OPTIONS = META_SOURCE_OPTIONS
 
 type MatchMode = 'search' | 'custom'
 

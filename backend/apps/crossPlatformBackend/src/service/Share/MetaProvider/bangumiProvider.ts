@@ -26,8 +26,8 @@ const CONFIG_CACHE_MS = 5 * 60 * 1000
 /** Bangumi 要求自定义 UA（默认 UA/空 UA 会被拒绝） */
 const USER_AGENT = 'superutils-share-admin/1.0'
 const REQUEST_TIMEOUT_MS = 15000
-/** 搜索过滤：2=动画 6=三次元（真人剧/电影） */
-const SEARCH_SUBJECT_TYPES = [2, 6]
+/** 搜索过滤：1=书籍（漫画/轻小说，2026-10-09 书籍匹配解锁）2=动画 6=三次元（真人剧/电影） */
+const SEARCH_SUBJECT_TYPES = [1, 2, 6]
 const SEARCH_PAGE_SIZE = 20
 
 const configRepo = new CronConfigRepository()
@@ -96,8 +96,10 @@ async function bangumiRequest(method: 'get' | 'post', path: string, body?: unkno
   }
 }
 
-/** mediaType 归一：剧场版/映画/电影 等关键词判 movie，其余（TV/OVA/Web/三次元）归 tv */
-function detectMediaType(subject: BangumiSubject): 'movie' | 'tv' {
+/** mediaType 归一：bgm type=1（书籍：漫画/轻小说/公式书等）→ book（先行判定——书名含「剧场版」
+ *  等关键词也不得误判影视）；其余按 剧场版/映画/电影 关键词判 movie，剩余（TV/OVA/Web/三次元）归 tv */
+function detectMediaType(subject: BangumiSubject): 'movie' | 'tv' | 'book' {
+  if (subject.type === 1) return 'book'
   return /剧场版|映画|电影|movie/i.test(`${subject.platform || ''} ${subject.name_cn || ''} ${subject.name}`)
     ? 'movie'
     : 'tv'

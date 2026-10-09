@@ -20,8 +20,11 @@ export type ItemKind = 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' |
 /** ItemKind 运行时值组（审查 2026-10-08 F7：枚举判断/Op.in 引用此常量，禁止散落字面量数组） */
 export const ITEM_KINDS = ['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'] as const satisfies readonly ItemKind[]
 
-/** 外部元数据来源（externalSource 取值） */
-export type ItemExternalSource = 'tmdb' | 'rawg' | 'googlebooks' | 'anilist' | 'bangumi' | 'youku' | 'custom' | 'none'
+/** 外部元数据来源可搜索值（externalSource 用；与 META_SOURCES 的唯一差异：game 在 item 侧拼写为 rawg，见 toExternalSource） */
+export const ITEM_EXTERNAL_SOURCE_VALUES = ['tmdb', 'rawg', 'googlebooks', 'anilist', 'bangumi', 'youku', 'douban'] as const
+
+/** 外部元数据来源（externalSource 取值；+custom=自定义条目 / none=无外部来源的标题键条目） */
+export type ItemExternalSource = (typeof ITEM_EXTERNAL_SOURCE_VALUES)[number] | 'custom' | 'none'
 
 /** 刮削/校验状态（matchStatus 取值） */
 export type ItemMatchStatus = 'pending' | 'matched' | 'verified' | 'notFound'
