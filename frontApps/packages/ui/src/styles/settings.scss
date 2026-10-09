@@ -162,3 +162,11 @@ $prefix: 'ice';
     font-size: 16px;
   }
 }
+
+/* 触屏下 small 按钮放大到 28px+（antd small 24px 低于触控下限，后台操作列/工具条大量使用） */
+@media (hover: none) and (pointer: coarse) {
+  .ice-btn-sm {
+    height: 30px;
+    padding-inline: 12px;
+  }
+}

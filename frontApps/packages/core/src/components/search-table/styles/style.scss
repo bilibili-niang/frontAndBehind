@@ -385,24 +385,33 @@
 /* ================================================================
  *  操作列 —— 链接按钮风格
  * ================================================================ */
-.st-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  /* justify-content 由 .st-row-actions--align-* 修饰符控制，避免基础类与修饰符同优先级耦合 */
-  gap: calc(var(--spacing) * 1.5) calc(var(--spacing) * 4);
+  .st-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    /* justify-content 由 .st-row-actions--align-* 修饰符控制，避免基础类与修饰符同优先级耦合 */
+    gap: calc(var(--spacing) * 1.5) calc(var(--spacing) * 4);
 
-  a {
-    white-space: nowrap;
-    font-size: var(--text-xs);
-    cursor: pointer;
-    color: var(--ice-color-primary);
-    transition: color 0.15s ease;
-    text-decoration: none;
+    a {
+      white-space: nowrap;
+      font-size: var(--text-xs);
+      cursor: pointer;
+      color: var(--ice-color-primary);
+      transition: color 0.15s ease;
+      text-decoration: none;
 
-    &:hover {
-      color: var(--ice-color-primary-700);
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      &:hover {
+        color: var(--ice-color-primary-700);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* 移动端触控目标升级（2026-10-09 展示优化）：裸链接可点区 ~16px 远低于 28px 下限，
+         padding 撑出拇指热区、负 margin 抵消布局位移 */
+      @media (hover: none) and (pointer: coarse) {
+        padding: 6px 8px;
+        margin: -6px -8px;
+        font-size: 13px;
+      }
     }
 
     &.--danger {
@@ -422,7 +431,6 @@
       }
     }
   }
-}
 
 /* ---- 错误状态 ---- */
 .st-error {
@@ -566,6 +574,22 @@
 
     &:hover {
       background: color-mix(in srgb, var(--color-text-base) 42%, transparent);
+    }
+  }
+}
+
+/* ================================================================
+ *  移动端表格密度（2026-10-09 展示优化）
+ *  antd 默认单元格 padding 16px，375px 视口一屏只装得下 2~3 列——
+ *  收紧到 10px/8px 多看 1~2 列；双类特异性压过 antd cssinjs（AGENTS §17.15）
+ * ================================================================ */
+@media (max-width: 768px) {
+  .ice-table.ice-table {
+    > .ice-table-container {
+      .ice-table-thead > tr > th,
+      .ice-table-tbody > tr > td {
+        padding: 10px 8px;
+      }
     }
   }
 }
