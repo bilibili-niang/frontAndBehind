@@ -221,6 +221,31 @@
 			}
 		}
 	}
+
+	/* Modal.confirm 静态弹窗容器是 ice-confirm（非 ice-modal），不吃上面的移动端适配——
+		删除/下架等二次确认在移动端同样需要等宽换行 + 底部安全区（2026-10-09 移动端审查） */
+	.#{$prefix}-confirm {
+		max-width: calc(100vw - 16px);
+		padding-bottom: env(safe-area-inset-bottom);
+
+		.#{$prefix}-confirm-btns {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: calc(var(--spacing) * 2);
+
+			.ant-btn,
+			.#{$prefix}-btn {
+				flex: 1;
+				min-width: calc(var(--spacing) * 24);
+			}
+
+			.ant-btn + .ant-btn,
+			.#{$prefix}-btn + .#{$prefix}-btn {
+				margin-inline-start: 0;
+			}
+		}
+	}
 }
 
 // Modal.confirm/info/warn/error 静态方法脱离应用 ConfigProvider 主题上下文，

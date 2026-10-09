@@ -271,6 +271,18 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   transform: translateY(0);
 }
 
+/* 触屏设备无 hover（2026-10-09 移动端审查 P0）：浏览次数/「查看全部版本」入口
+   若仅靠 hover 展开，手机上永久不可见——触屏下常显（点按时 :hover 与本规则同态，无冲突） */
+@media (hover: none) {
+  .card-info-secondary {
+    max-height: 140px;
+    margin-top: var(--ice-spacing-sm);
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 .card-wrap:hover .card-info-title {
   font-size: var(--text-sm);
 }

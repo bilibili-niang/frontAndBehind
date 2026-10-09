@@ -50,6 +50,8 @@
 .cron-job-form__row {
   display: flex;
   gap: 12px;
+  // 「调度类型+间隔值+单位」三控件同行 ~620px，移动端弹窗 body ~320px 必截断——放开换行
+  flex-wrap: wrap;
 }
 
 .cron-job-form__row--interval {

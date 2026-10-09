@@ -200,6 +200,12 @@
   padding-top: calc(var(--spacing) * 3);
   margin-top: var(--spacing);
 
+  // 摘要+分页同行 ~500px，窄屏被宿主 st-body overflow:hidden 裁剪——放开换行（2026-10-09 移动端审查）
+  @media (max-width: 768px) {
+    flex-wrap: wrap;
+    row-gap: calc(var(--spacing) * 2);
+  }
+
   .st-summary {
     color: var(--color-text-tertiary);
     margin: 0;

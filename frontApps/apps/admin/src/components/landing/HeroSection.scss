@@ -82,7 +82,8 @@
     border: none;
     outline: none;
     background: transparent;
-    font-size: var(--text-base);
+    // 16px 起步：iOS 聚焦 <16px 输入框会自动放大视口（--text-base 是幽灵变量，曾致回退 14px）
+    font-size: 16px;
     color: var(--board-text);
 
     &::placeholder {

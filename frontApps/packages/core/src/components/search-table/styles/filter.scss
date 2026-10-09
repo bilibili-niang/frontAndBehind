@@ -22,6 +22,16 @@
 	max-width: 420px;
 	padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 0.5) 0;
 	position: relative;
+
+	// 窄屏 25% 每项仅 ~80px，下拉/日期控件挤成小条——两列，更窄单列（2026-10-09 移动端审查）
+	@media (max-width: 768px) {
+		width: 50%;
+	}
+
+	@media (max-width: 540px) {
+		width: 100%;
+		max-width: none;
+	}
 }
 
 /* ---- 搜索按钮行 ---- */

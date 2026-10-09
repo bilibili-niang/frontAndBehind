@@ -11,7 +11,8 @@
 .rank-body {
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  // 顶部让位固定站头（LandingHeader 56px），缺此偏移时标题被盖在头下（2026-10-09 移动端审查 P0）
+  padding: calc(24px + var(--page-header-offset, 0px)) 16px 48px;
 }
 
 .rank-title {

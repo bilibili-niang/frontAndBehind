@@ -23,7 +23,7 @@ export default defineComponent({
   setup(props, { emit, slots }) {
     return () => (
       <Popover
-        trigger="hover"
+        trigger={['hover', 'click']}
         placement="bottomRight"
         overlayClassName="user-dropdown-popover"
         v-slots={{
