@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, type RouteRecordRaw, type NavigationGuardNext } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw, type NavigationGuardNext } from 'vue-router'
 
 import BasicLayout, { BasicLayoutException } from '../components/layouts/basic-layout'
 import PageView from '../components/layouts/page-view'
@@ -37,8 +37,10 @@ export type IRoute = RouteRecordRaw & {
   }
 }
 const router = createRouter({
-  // 使用 hash 路由：URL 形如 /#/share，刷新时浏览器只请求 /，避免 Vercel 把路径当作静态资源返回 404
-  history: createWebHashHistory(import.meta.env.BASE_URL),
+  // 2026-10-09 路由切 history 模式（SEO 根治，.docs/10-08 SEO 侦察）：hash 深链对爬虫是死链、
+  // sitemap 产出的非 hash URL 无法直达。配套：vercel.json 加 SPA fallback rewrite（深链回 index.html）、
+  // admin main.ts 做 /#/ 旧链接兼容转移。dev base=/admin/ 由 vite 自带 fallback；生产后端 /admin 回退已支持
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/404',

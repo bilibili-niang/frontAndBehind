@@ -36,6 +36,14 @@ if (auth.isLogin) {
 registerDecorationActions()
 
 app.use(router)
+
+// hash → history 深链兼容（2026-10-09 路由切 history）：历史分享的 /#/share/detail/xxx、/#/s/xxx 链接，
+// 浏览器请求 / 后 vue-router（history 模式）不读 fragment，需手动转移到真实路径（含 query）
+if (typeof window !== 'undefined' && window.location.hash.startsWith('#/')) {
+  const legacyPath = window.location.hash.slice(1)
+  if (legacyPath !== '/') void router.replace(legacyPath).catch(() => {})
+}
+
 // 已移除 notify 安装，改用 message.*
 const vm = app.mount('#app')
 
