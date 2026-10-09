@@ -21,6 +21,8 @@ export const routeMeta: RouteMeta = {
   requiresAuth: false,
   hideInMenu: true,
   purePage: true,
+  description: "攒点工具资源热度榜单：按浏览热度与更新时间排序的优质网盘资源排行，每日更新。",
+  keywords: ["资源榜单", "网盘排行", "热门资源", "资源分享", "热度榜"],
 };
 
 type RankType = "hot" | "weekly";
