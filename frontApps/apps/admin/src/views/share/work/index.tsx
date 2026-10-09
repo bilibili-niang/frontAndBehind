@@ -349,7 +349,9 @@ export default defineComponent({
     };
 
     // 文件数：存储值 fileCount 不可信（历史坑），有树时递归现算，无树回退存储值
+    // 根节点本身是文件（2026-10-09 单文件分享不包合成目录壳）时直接计 1
     const realFileCount = (node: any): number => {
+      if (node?.type === "file") return 1;
       let n = 0;
       for (const child of node?.children ?? []) {
         n += child.type === "dir" ? realFileCount(child) : 1;

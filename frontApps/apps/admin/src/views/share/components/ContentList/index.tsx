@@ -178,6 +178,24 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
     }
     return items;
   };
+  // 根层唯一文件直接作树根（2026-10-09 后端不包合成目录壳）：以该文件为唯一清单项
+  if (root?.type === "file") {
+    return [
+      {
+        key: String(root.name ?? ""),
+        name: String(root.name ?? ""),
+        isDir: false,
+        depth: 0,
+        size: Number(root.size) || 0,
+        fileCount: 1,
+        partLabel: parsePartLabel(String(root.name ?? "")),
+        versionSuffix: "",
+        fid: typeof root.fid === "string" && root.fid ? root.fid : null,
+        work: nodeWork.get(root) ?? null,
+        children: [],
+      } satisfies ContentItem,
+    ];
+  }
   return build(root, [], 0);
 }
 

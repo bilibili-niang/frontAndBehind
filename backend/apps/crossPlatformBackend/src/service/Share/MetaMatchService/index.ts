@@ -11,7 +11,7 @@
 import { BusinessError } from '@behind/utils'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
-import type { TmdbMetaColumn } from '@/schema/share/Share'
+import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import ShareRepository from '@/repository/ShareRepository'
 import {
   getMetaProvider,
@@ -127,7 +127,7 @@ export default class MetaMatchService {
     }
 
     const meta = await getMetaProvider(source).fetchDetail(first.externalId, first.mediaType)
-    await this.shareRepo.update(shareId, { tmdbMeta: meta })
+    await this.shareRepo.update(shareId, { tmdbMeta: meta, metaMatchStatus: metaMatchStatusOf(meta) })
     detailOnlyLogger.info(
       `[MetaMatchService] 自动刮削 ${shareId.slice(0, 8)} "${title}" → ${meta.title}(${meta.year}) source=${source} id=${first.externalId}`
     )
@@ -163,7 +163,8 @@ export default class MetaMatchService {
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: meta,
       manualMatch: true,
-      title: meta.title
+      title: meta.title,
+      metaMatchStatus: metaMatchStatusOf(meta)
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 
@@ -218,7 +219,8 @@ export default class MetaMatchService {
       const affected = await this.shareRepo.update(shareId, {
         tmdbMeta: meta,
         manualMatch: true,
-        title: meta.title
+        title: meta.title,
+        metaMatchStatus: metaMatchStatusOf(meta)
       })
       if (!affected) throw new BusinessError('分享不存在', 404)
       detailOnlyLogger.info(
@@ -283,7 +285,8 @@ export default class MetaMatchService {
     const affected = await this.shareRepo.update(shareId, {
       tmdbMeta: meta,
       manualMatch: true,
-      title: meta.title // 与 manualBind 同理：人工断言身份，标题一并纠正
+      title: meta.title, // 与 manualBind 同理：人工断言身份，标题一并纠正
+      metaMatchStatus: metaMatchStatusOf(meta)
     })
     if (!affected) throw new BusinessError('分享不存在', 404)
 

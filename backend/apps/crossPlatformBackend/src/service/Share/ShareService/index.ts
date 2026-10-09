@@ -134,6 +134,8 @@ export default class ShareService {
     sourceType?: ShareSourceType
     /** 0922 T6.3：AI 审查状态筛选（管理端） */
     aiReviewStatus?: string
+    /** 2026-10-10：刮削匹配状态筛选（管理端表头过滤，白名单在 query.ts） */
+    metaMatchStatus?: string
     sort?: string
     /** 表头方向排序（管理端；snake/camel 均收，白名单校验，优先于 sort） */
     ascs?: string

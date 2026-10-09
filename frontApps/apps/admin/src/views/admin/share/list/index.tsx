@@ -47,6 +47,8 @@ import {
   SOURCE_TYPE_TAG_OPTIONS,
   AI_REVIEW_STATUS_TAG_OPTIONS,
   AI_REVIEW_STATUS_TAG_LABEL,
+  META_MATCH_STATUS_TAG_OPTIONS,
+  META_MATCH_STATUS_TAG_LABEL,
   WS_TOPIC_PREFIX
 } from '@/constants/share'
 import { SHARE_MODAL_WIDTH } from '@/constants/share'
@@ -611,6 +613,8 @@ export default defineComponent({
         sourceType: params.sourceType || undefined,
         // 0922 T6.3：AI 识别状态（'' 表示不限；'__none__' 由后端译为 NULL）
         aiReviewStatus: params.aiReviewStatus || undefined,
+        // 2026-10-10：刮削匹配状态（'' 表示不限）
+        metaMatchStatus: params.metaMatchStatus || undefined,
         // 列头「提取码」派生态过滤（列头筛选写透进筛选条 state，经此处映射）
         codeStatus: params.codeStatus || undefined
       }),
@@ -741,6 +745,17 @@ export default defineComponent({
                   {conf.label}
                 </Tag>
               )
+            }
+          },
+          {
+            dataIndex: 'metaMatchStatus',
+            title: '刮削状态',
+            width: 100,
+            filters: toColumnFilters(META_MATCH_STATUS_TAG_OPTIONS),
+            filterMultiple: false,
+            customRender: ({ text }: any) => {
+              const conf = META_MATCH_STATUS_TAG_LABEL[text as string]
+              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
             }
           },
           {

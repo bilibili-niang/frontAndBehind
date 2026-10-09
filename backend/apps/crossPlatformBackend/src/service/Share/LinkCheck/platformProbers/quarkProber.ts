@@ -20,7 +20,7 @@
 import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
-import { makeProbeResult, sleep, sumFileSize, countEntries, type BaseProbeContext } from './shared'
+import { makeProbeResult, sleep, sumFileSize, countEntries, composeTreeRoot, type BaseProbeContext } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 /** 夸克专属 429（分发层映射为 ERROR 而非 INVALID） */
@@ -233,15 +233,15 @@ export async function quarkProbe(url: string, opts: ProberProbeOptions): Promise
 
   if (!opts.fetchTree) return result()
 
-  // ④ 递归建树
+  // ④ 递归建树（根层唯一文件直接作树根，不包合成目录壳）
   ctx.entryCount = rootList.length // 根层先计数
   const children = await quarkBuildNode(rootList, 0, ctx)
-  const tree: FileTreeNode = { name: shareTitle || rootNameFallback || '分享根目录', type: 'dir', children }
-  const treeCount = countEntries([tree]) - 1
+  const tree: FileTreeNode = composeTreeRoot(children, shareTitle || rootNameFallback || '')
+  const treeCount = countEntries(children)
   return {
     ...result(),
     tree,
     fileCount: fileCount ?? treeCount,
-    totalSize: ctx.truncated ? null : sumFileSize([tree]),
+    totalSize: ctx.truncated ? null : sumFileSize(children),
   }
 }

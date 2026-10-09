@@ -9,7 +9,7 @@
 import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
-import { sleep, sumFileSize, type BaseProbeContext } from './shared'
+import { sleep, sumFileSize, composeTreeRoot, type BaseProbeContext } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
 
 const ALIYUN_BASE = 'https://api.alipan.com'
@@ -174,9 +174,9 @@ export async function aliyunProbe(url: string, opts: ProberProbeOptions): Promis
 
   if (!opts.fetchTree) return baseResult(null, null)
 
-  // ③ 递归建树
+  // ③ 递归建树（根层唯一文件直接作树根，不包合成目录壳）
   const children = await aliyunListDir(shareToken, shareId, 'root', 0, ctx)
-  const tree: FileTreeNode = { name: String(shareTitle || '分享根目录'), type: 'dir', children }
+  const tree: FileTreeNode = composeTreeRoot(children, String(shareTitle || ''))
 
   // 平台侧空目录（2026-09-12 实测：「亮剑」类分享 file_count>0 但 root 列表稳定返回空 items）：
   // 如实写空壳树会让前端渲染成"只有一层空文件夹"，故置 null 交由写库方保留语义
@@ -188,7 +188,7 @@ export async function aliyunProbe(url: string, opts: ProberProbeOptions): Promis
   }
 
   return {
-    ...baseResult(tree, ctx.truncated ? null : sumFileSize([tree])),
+    ...baseResult(tree, ctx.truncated ? null : sumFileSize(children)),
     fileCount: fileCount ?? ctx.entryCount,
   }
 }

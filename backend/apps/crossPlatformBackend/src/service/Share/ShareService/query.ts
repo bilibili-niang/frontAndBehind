@@ -8,6 +8,9 @@ export const AI_REVIEW_STATUS_VALUES = [
   'failed', 'content_blocked', 'deleted_invalid', 'no_tree'
 ] as const
 
+/** 刮削匹配状态白名单（与 schema MetaMatchStatus 三态一致） */
+export const META_MATCH_STATUS_VALUES = ['unmatched', 'matched', 'not_found'] as const
+
 export type ShareListQuery = {
   keyword?: string
   platform?: string
@@ -19,6 +22,8 @@ export type ShareListQuery = {
   deleted?: boolean
   /** 0922 T6.3：AI 审查状态筛选（管理端；'__none__' 表示未审查 NULL，其余走白名单） */
   aiReviewStatus?: string
+  /** 2026-10-10：刮削匹配状态筛选（管理端表头过滤；白名单 = MetaMatchStatus 三态） */
+  metaMatchStatus?: string
   /** 提取码派生状态筛选（管理端表头过滤；与前端 deriveCodeStatus 决策树同构） */
   codeStatus?: CodeStatus
   /** R5 TMDB 类型筛选（白名单校验通过才生效） */
@@ -48,6 +53,10 @@ export function buildShareListWhere(query: ShareListQuery) {
   if (query.aiReviewStatus === '__none__') where.aiReviewStatus = { [Op.is]: null }
   else if (query.aiReviewStatus && (AI_REVIEW_STATUS_VALUES as readonly string[]).includes(query.aiReviewStatus)) {
     where.aiReviewStatus = query.aiReviewStatus
+  }
+  // 2026-10-10：刮削匹配状态（白名单 = metaMatchStatusOf 的三态派生口径）
+  if (query.metaMatchStatus && (META_MATCH_STATUS_VALUES as readonly string[]).includes(query.metaMatchStatus)) {
+    where.metaMatchStatus = query.metaMatchStatus
   }
   if (query.platform) where.platform = query.platform
   if (query.linkStatus !== undefined) where.linkStatus = query.linkStatus

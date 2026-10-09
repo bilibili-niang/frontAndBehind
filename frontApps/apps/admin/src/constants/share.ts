@@ -166,6 +166,19 @@ export const AI_REVIEW_STATUS_TAG_OPTIONS = [
   ...toOptions(AI_REVIEW_STATUS_TAG_LABEL)
 ]
 
+/** 2026-10-10：刮削匹配状态（标识影片信息是否走过外部 API 匹配刮削） */
+export const META_MATCH_STATUS_TAG_LABEL: Record<string, { label: string; color: string }> = {
+  unmatched: { label: '未刮削', color: 'default' },
+  matched: { label: '已匹配', color: 'green' },
+  not_found: { label: '查无', color: 'orange' }
+}
+
+/** 刮削匹配状态筛选选项（含"全部"） */
+export const META_MATCH_STATUS_TAG_OPTIONS = [
+  { value: '', label: '全部' },
+  ...toOptions(META_MATCH_STATUS_TAG_LABEL)
+]
+
 /** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
 export const TMDB_GENRE_OPTIONS = [
   { value: '', label: '全部类型' },
