@@ -57,6 +57,11 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'AdminShareItems',
   setup() {
+    // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
+    const mobileMq = window.matchMedia('(max-width: 768px)')
+    const isMobileViewport = ref(mobileMq.matches)
+    mobileMq.addEventListener('change', (e) => { isMobileViewport.value = e.matches })
+
     // ========== 显示/隐藏切换（调 status 接口后刷新；非破坏性操作无需二次确认） ==========
     const handleToggleStatus = async (record: ShareItemAdminRow) => {
       const next = record.status === ITEM_STATUS.SHOW ? ITEM_STATUS.HIDDEN : ITEM_STATUS.SHOW
@@ -308,11 +313,13 @@ export default defineComponent({
               return <img class="admin-share-items-poster" src={url} alt={record.title} loading="lazy" />
             }
           },
-          // 固定宽 + ellipsis：长标题截断悬停显示，title 挂 groupKey 便于排查合并目标
+          // 固定宽 + ellipsis：长标题截断悬停显示，title 挂 groupKey 便于排查合并目标；
+          // 移动端横滚时标题固定左侧保持行上下文（2026-10-09 移动端展示优化）
           {
             dataIndex: 'title',
             title: '标题',
-            width: 260,
+            width: isMobileViewport.value ? 150 : 260,
+            fixed: isMobileViewport.value ? 'left' : undefined,
             ellipsis: true,
             customRender: ({ record }: any) => (
               <span class="admin-share-items-title" title={record.groupKey}>

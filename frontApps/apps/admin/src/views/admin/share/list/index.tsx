@@ -226,6 +226,10 @@ export default defineComponent({
     // table 配置须为函数式（useComputedValue 支持 () => T），每次渲染生成纯对象，
     // rowSelection.selectedRowKeys 读取 ref.value，选中态/工具条计数随之响应更新
     const selectedRowKeys = ref<string[]>([])
+    // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
+    const mobileMq = window.matchMedia('(max-width: 768px)')
+    const isMobileViewport = ref(mobileMq.matches)
+    mobileMq.addEventListener('change', (e) => { isMobileViewport.value = e.matches })
     const makeRowSelection = () => ({
       selectedRowKeys: selectedRowKeys.value,
       onChange: (keys: (string | number)[]) => {
@@ -616,7 +620,8 @@ export default defineComponent({
         tableLayout: 'fixed',
         rowSelection: makeRowSelection(),
         columns: [
-          // 固定宽 + ellipsis：长标题截断悬停显示（tableLayout fixed 下等比缩放，不按内容拉伸）
+          // 固定宽 + ellipsis：长标题截断悬停显示（tableLayout fixed 下等比缩放，不按内容拉伸）；
+          // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
           { dataIndex: 'title', title: '标题', width: 260, ellipsis: true },
           {
             dataIndex: 'platform',
