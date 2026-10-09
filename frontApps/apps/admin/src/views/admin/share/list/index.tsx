@@ -622,7 +622,14 @@ export default defineComponent({
         columns: [
           // 固定宽 + ellipsis：长标题截断悬停显示（tableLayout fixed 下等比缩放，不按内容拉伸）；
           // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
-          { dataIndex: 'title', title: '标题', width: 260, ellipsis: true },
+          // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
+          {
+            dataIndex: 'title',
+            title: '标题',
+            width: isMobileViewport.value ? 150 : 260,
+            fixed: isMobileViewport.value ? 'left' : undefined,
+            ellipsis: true,
+          },
           {
             dataIndex: 'platform',
             title: '平台',
