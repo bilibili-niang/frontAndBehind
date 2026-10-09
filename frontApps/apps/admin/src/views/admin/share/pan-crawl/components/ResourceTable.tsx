@@ -2,6 +2,17 @@ import { defineComponent } from 'vue'
 import { Empty, Pagination, Spin, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import { PLATFORM_TAG_LABEL } from '@/constants/share'
+import type { PanCrawlTaskProgress } from '@/api/pan-crawl'
+
+/** 空态文案透出去重语义：提取了但全与库内重复时，不再笼统说「未命中」（2026-10-09） */
+const emptyResultText = (progress?: PanCrawlTaskProgress): string => {
+  const extracted = progress?.extractedCount ?? 0
+  const duplicate = progress?.duplicateCount ?? 0
+  if (extracted > 0 && duplicate > 0) {
+    return `本次提取 ${extracted} 条，其中 ${duplicate} 条与库内已有资源重复；未新增资源`
+  }
+  return '本次任务未命中资源'
+}
 
 export default defineComponent({
   name: 'ResourceTable',
@@ -22,7 +33,7 @@ export default defineComponent({
         </div>
         <Spin spinning={store.resourceListLoading}>
           {!store.currentTaskId ? <Empty description="在左侧选择任务查看结果" /> : store.resources.length === 0 ? (
-            <Empty description={store.currentProgress?.status === 'pending' ? '任务等待执行，暂未产生结果' : '本次任务未命中资源'} />
+            <Empty description={store.currentProgress?.status === 'pending' ? '任务等待执行，暂未产生结果' : emptyResultText(store.currentProgress)} />
           ) : (
             <div class="pan-crawl-resource-list">
               {store.resources.map(item => (
