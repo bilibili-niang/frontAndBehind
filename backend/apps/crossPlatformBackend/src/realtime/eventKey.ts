@@ -5,6 +5,7 @@ const SHARE_FILE_TREE_REFRESH_KEY = /^share:file-tree-refresh:([a-zA-Z0-9_-]+):(
 const SHARE_EXCEL_IMPORT_KEY = /^share:excel-import:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_ITEM_ENRICH_KEY = /^share:item-enrich:([a-zA-Z0-9_-]+):(progress|finished)$/
 const SHARE_AI_REVIEW_KEY = /^share:ai-review:([a-zA-Z0-9_-]+):(progress|finished)$/
+const SHARE_META_ENRICH_KEY = /^share:meta-enrich:([a-zA-Z0-9_-]+):(progress|finished)$/
 const USER_MESSAGE_KEY = /^user-message:([a-zA-Z0-9_-]+)$/
 
 export const createPanCrawlEventKey = (taskId: string, event: 'status' | 'progress' | 'resource' | 'finished') =>
@@ -27,6 +28,9 @@ export const createShareItemEnrichEventKey = (jobId: string, event: 'progress' |
 
 export const createShareAiReviewEventKey = (runId: string, event: 'progress' | 'finished') =>
   `share:ai-review:${runId}:${event}`
+
+export const createShareMetaEnrichEventKey = (jobId: string, event: 'progress' | 'finished') =>
+  `share:meta-enrich:${jobId}:${event}`
 
 export const createUserMessageEventKey = (userId: string) => `user-message:${userId}`
 

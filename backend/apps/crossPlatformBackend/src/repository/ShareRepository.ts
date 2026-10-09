@@ -524,6 +524,41 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
+   * 刮削队列（2026-10-10 metaEnrich）：活链 + 已建树（hasTree 生成列）+ 从未刮削（unmatched）。
+   * 失效链不烧外部接口预算；hasTree 用 2026-10-04 生成列真列（免 fileTree JSON 全列解析），
+   * 该列模型未声明（STORED 不参与 ORM 写入），where 必须 literal 引用（见迁移档案注释）；
+   * createdAt 升序 = 先到先刮，与建树队列（建完即入本队列）天然流水线衔接。
+   */
+  findUnmatchedWithTree(limit = 200) {
+    return this.model.findAll({
+      where: {
+        metaMatchStatus: 'unmatched',
+        ...this.buildHasTreeLiveWhere()
+      },
+      order: [['createdAt', 'ASC']],
+      limit
+    } as any)
+  }
+
+  /** 刮削队列余量计数（MetaEnrichJob 空批次判定用） */
+  async countUnmatchedWithTree(): Promise<number> {
+    return this.model.count({
+      where: {
+        metaMatchStatus: 'unmatched',
+        ...this.buildHasTreeLiveWhere()
+      }
+    } as any)
+  }
+
+  /** 刮削队列公共 where：hasTree 生成列 literal + 非失效链（不烧外部接口预算） */
+  private buildHasTreeLiveWhere(): Record<string, any> {
+    return {
+      [Op.and]: [literal('`share`.`hasTree` = 1')],
+      linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] }
+    }
+  }
+
+  /**
    * 健康度缺口 where（collectHealthStats 计数与 findAbnormalPage 下钻共用，口径冻结一致）。
    * 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null——JSON 路径 is null 会生成 `IS 'null'`
    * 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）；
