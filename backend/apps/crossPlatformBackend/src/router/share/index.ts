@@ -6,16 +6,18 @@
 
 import { SwaggerRouter } from 'koa-swagger-decorator'
 import { swaggerSpec } from '@/config/swagger'
-import { ShareController } from '@/controller/Share/ShareController'
-import { ShareLinkCheckController } from '@/controller/Share/ShareLinkCheckController'
-import { ShareTagController } from '@/controller/Share/ShareTagController'
-import ShareHealthController from '@/controller/Share/ShareHealthController'
-import SeoSitemapController from '@/controller/Share/SeoSitemapController'
-import { ShareFileTreeController } from '@/controller/Share/ShareFileTreeController'
-import { QuarkPlayController } from '@/controller/Share/QuarkPlayController'
-import ShareReportController from '@/controller/Share/ShareReportController'
-import { ShareItemController } from '@/controller/Share/ShareItemController'
-import { ShareExcelImportController } from '@/controller/Share/ShareExcelImportController'
+import {
+  ShareController,
+  ShareItemController,
+  ShareExcelImportController,
+  ShareLinkCheckController,
+  ShareFileTreeController,
+  ShareTagController,
+  ShareHealthController,
+  SeoSitemapController,
+  QuarkPlayController,
+  ShareReportController
+} from '@/controller/Share'
 
 
 const router = new SwaggerRouter({
