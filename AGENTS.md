@@ -487,7 +487,7 @@ async list(ctx: Context) {
 
 - 全局 `jwtMiddleware`：只解析 token 挂 `ctx.decode`，**不强制**（公开接口直接用）
 - 路由级 `jwtMust`：强制登录；**dev 环境仅回环地址（127.0.0.1/::1）自动放行**，私网段等同外网
-- `permissionMust('share:manage')`：权限校验；另有 `@RequirePermission()` / `@RequireRole()` 装饰器（元数据方式）
+- 管理接口实际统一 `jwtMust + roleMust('admin')` 中间件（2026-10-10 全仓核实）；`permissionMust('share:manage')` 与 `@RequirePermission()` / `@RequireRole()` 装饰器**均不存在**（SeoController 有「后续接入」规划注释，勿参考为现状）；`share:manage` 权限标识仅用于 WS 订阅鉴权（`main.ts` `authorizeSubscription`）
 - 双头：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 
 ### 17.7 前端请求层特性（api/request.ts）
