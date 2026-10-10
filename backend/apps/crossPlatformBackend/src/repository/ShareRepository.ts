@@ -42,6 +42,20 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /**
+   * 批量恢复软删行（paranoid restore 只命中 deletedAt 非空的行，活行自然跳过），返回恢复行数。
+   * Model.restore 不回传 affected 行数，先按软删态 count 取数（paranoid:false 穿透删除过滤）
+   */
+  async restoreByIds(ids: string[]): Promise<number> {
+    const restored = await this.model.count({
+      where: { id: ids, deletedAt: { [Op.ne]: null } },
+      paranoid: false
+    } as any)
+    if (!restored) return 0
+    await this.model.restore({ where: { id: ids } } as any)
+    return restored
+  }
+
+  /**
    * 列表分页快路径（2026-10-04 列表接口极致优化，works 聚合同款「子查询分页+轻量 COUNT」模式）：
    *
    * 管理端默认口径 sourceType IN ('crawl','import') 是双值 range——任何含 IN 的 WHERE 都无法

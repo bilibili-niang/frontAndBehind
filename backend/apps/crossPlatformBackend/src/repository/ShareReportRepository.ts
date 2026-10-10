@@ -58,6 +58,19 @@ export default class ShareReportRepository extends BaseRepository<ShareReport> {
     return affected || 0
   }
 
+  /** 管理端批量处理（同态/不存在自然跳过：status<>目标 才更新），返回实际处理行数 */
+  async updateStatusBatch(
+    ids: string[],
+    status: number,
+    handleNote: string | null
+  ): Promise<number> {
+    const [affected] = await this.model.update(
+      { status, handleNote } as any,
+      { where: { id: { [Op.in]: ids }, status: { [Op.ne]: status } } as any }
+    )
+    return affected || 0
+  }
+
   /** 后台计数总览（按处理状态分组） */
   async countByStatus(): Promise<Array<{ status: number; c: number }>> {
     return this.model.findAll({

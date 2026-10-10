@@ -19,6 +19,8 @@ import {
   adminBatchDeleteShare,
   adminHardDeleteShare,
   adminBatchHardDeleteShare,
+  adminBatchRestoreShare,
+  adminRefreshFileTree,
   adminLinkCheck,
   adminTmdbEnrichByIds,
   adminImportExcel,
@@ -223,6 +225,39 @@ export default defineComponent({
 
     const handleBatchLinkCheck = () => startLinkCheck({ scope: 'pending', limit: 20 })
 
+    // ========== 批量更新文件树（2026-10-10：选中资源立即建树，不等后台队列；
+    // 复用 /share/file-tree/refresh 的 ids 入口，单条「更新文件树」同源） ==========
+    let treeRefreshIds: string[] = []
+    const fileTreeJob = useShareAsyncJob<
+      { updated: number; unchanged: number; failed: number },
+      { total: number; updated: number; unchanged: number; failed: number }
+    >({
+      msgKey: 'admin-share-file-tree-refresh',
+      emptyMessage: '没有可刷新的资源',
+      runningLabel: '文件树刷新中',
+      topicPrefix: WS_TOPIC_PREFIX.fileTreeRefresh,
+      // 单条探测走网盘 API（风控限速 800ms+），估 20s/条 + 60s 缓冲（与单条动作同参）
+      estimateMsPerItem: 20_000,
+      bufferMs: 60_000,
+      start: () => adminRefreshFileTree(treeRefreshIds),
+      formatProgress: (s, c, t) =>
+        `文件树刷新中 ${c}/${t}（更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}）…`,
+      formatDone: (s, t) =>
+        `文件树刷新完成：更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}，共 ${t} 条`,
+      onFinished: () => refresh()
+    })
+
+    const handleTreeSelected = () => {
+      const ids = selectedRowKeys.value
+      if (!ids.length) return
+      if (ids.length > 500) {
+        message.warning(`单次最多刷新 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      treeRefreshIds = ids
+      fileTreeJob.run()
+    }
+
     // ========== 多选批量操作 ==========
     // SearchTable 把 config.table 展开成 nativeProps 直传 AntTable；
     // table 配置须为函数式（useComputedValue 支持 () => T），每次渲染生成纯对象，
@@ -339,6 +374,53 @@ export default defineComponent({
               }}
             >
               确认硬删除
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    // ========== 批量恢复软删行（回收站找回，与批量删除成对；此前只能逐条点「还原」） ==========
+    // 仅已软删行生效（后端同口径跳过活行）；恢复后与单条还原同语义复位上架
+    const handleBatchRestore = (ids: string[]) => {
+      if (!ids.length) return
+      if (ids.length > 500) {
+        message.warning(`单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '批量恢复',
+        width: SHARE_MODAL_WIDTH.CONFIRM,
+        content: () => (
+          <div class="admin-share-enrich-confirm">
+            将对选中的 <b>{ids.length}</b> 条资源执行<b>恢复</b>（清除删除标记并复位上架）。
+            <br />
+            <span class="admin-share-enrich-confirm__warn">
+              仅「已删除」记录会被恢复，未删除记录自动跳过；实际生效条数以结果提示为准。
+            </span>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button
+              type="primary"
+              onClick={async () => {
+                modal?.close?.()
+                try {
+                  const res = await adminBatchRestoreShare(ids)
+                  if (res?.isSuccess()) {
+                    message.success(`批量恢复完成：恢复 ${res.getData()?.restored ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+                  }
+                  refresh()
+                  clearSelection()
+                } catch {
+                  // 失败提示由 reqToast 统一处理
+                }
+              }}
+            >
+              确定恢复
             </Button>
             <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
@@ -515,6 +597,12 @@ export default defineComponent({
             </Button>
             <Button type="primary" ghost disabled={tmdbEnrichJob.active.value} onClick={handleEnrichSelected}>
               匹配 TMDB
+            </Button>
+            <Button disabled={fileTreeJob.active.value} onClick={handleTreeSelected}>
+              更新文件树
+            </Button>
+            <Button onClick={() => handleBatchRestore(selectedRowKeys.value)}>
+              恢复
             </Button>
             <Button danger onClick={() => handleBatchDelete(selectedRowKeys.value)}>
               批量删除

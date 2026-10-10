@@ -462,6 +462,27 @@ class ShareController {
     }
   }
 
+  /** 后台批量恢复软删行（回收站找回；与批量软删/批量硬删除成对，活行自动跳过） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/batch-restore',
+    summary: '后台批量恢复软删行（复位上架；单次上限 500，仅已软删行生效）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(500)
+  }))
+  async adminBatchRestore(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as { ids: string[] }
+      const data = await shareService.adminBatchRestore(ids)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `批量恢复完成：恢复 ${data.restored} 条，跳过 ${data.skipped} 条`, data })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量恢复失败', data: null })
+    }
+  }
+
   /** 后台硬删除（2026-09-30：回收站彻底清除；仅限已软删行，连带清理条目/标签/影片边） */
   @routeConfig({
     method: 'delete',

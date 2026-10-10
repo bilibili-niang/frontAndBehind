@@ -153,6 +153,48 @@ class ShareReportController {
   }
 
   @routeConfig({
+    method: 'post',
+    path: '/share/report/batch-handle',
+    summary: '批量处理投诉（标记已处理/已忽略，管理端；同态/不存在自动跳过）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string()).min(1).max(500).describe('投诉记录 ID 列表'),
+    status: z.coerce.number().int().describe('目标状态：1=已处理 / 2=已忽略'),
+    handleNote: z.string().max(255).optional().describe('处理备注（批量统一附注，可空）')
+  }))
+  @responses(commonResponse({
+    data: z.object({
+      handled: z.number().int(),
+      skipped: z.number().int()
+    })
+  }))
+  async batchHandle(ctx: Context) {
+    try {
+      const data = ctx.parsed?.body as any
+      const result = await shareReportService.handleBatch({
+        ids: data.ids,
+        status: data.status,
+        handleNote: data.handleNote
+      })
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: `批量处理完成：处理 ${result.handled} 条，跳过 ${result.skipped} 条`,
+        data: result
+      })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({
+        success: false,
+        code: (e as any)?.code || ResponseCode.INTERNAL_ERROR,
+        msg: getErrorMessage(e) || '批量处理投诉失败',
+        data: null
+      })
+    }
+  }
+
+  @routeConfig({
     method: 'get',
     path: '/share/report/summary',
     summary: '投诉计数总览（管理端，待处理角标）',

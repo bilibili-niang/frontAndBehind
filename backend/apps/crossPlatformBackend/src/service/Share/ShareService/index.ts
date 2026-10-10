@@ -1356,6 +1356,24 @@ export default class ShareService {
   }
 
   /**
+   * 后台批量恢复软删行（回收站找回，与批量软删/批量硬删除成对；此前只能逐条点「还原」）。
+   * paranoid restore 只命中 deletedAt 非空的行（活行/不存在自然跳过），恢复后与单条
+   * adminRestore 同语义复位上架；skipped = ids 中不在软删态的条数。
+   */
+  async adminBatchRestore(ids: string[]) {
+    if (!ids.length) throw new BusinessError('未选择任何记录', 400)
+    const restored = await this.shareRepo.restoreByIds(ids)
+    if (restored > 0) {
+      await this.shareRepo.updateWhere(
+        { status: SHARE_STATUS.ONLINE },
+        { id: ids, deletedAt: null }
+      )
+      invalidateSitemapCache()
+    }
+    return { restored, skipped: ids.length - restored }
+  }
+
+  /**
    * 硬删除前清理该资源的全部关联边：条目边删完后对「剩余边数=0」的条目连带硬删孤儿行
    * （与 ItemService.removeEdge 同语义，防 C 端首页出现无主垃圾条目）；标签/影片（legacy）边直接删。
    * share_report 保留（审计痕迹；查询不联表 share，悬挂引用无害）。

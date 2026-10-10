@@ -113,6 +113,31 @@ export class ShareReportService {
     return affected
   }
 
+  /**
+   * 管理端批量处理：标记已处理/已忽略（可附备注）。
+   * 校验与单条 handle 同口径；批量场景同态/不存在的 id 不算错误（自然跳过），
+   * 返回 { handled, skipped } 供前端提示实际生效条数。
+   */
+  async handleBatch(params: {
+    ids: string[]
+    status: number
+    handleNote?: string
+  }): Promise<{ handled: number; skipped: number }> {
+    if (!params.ids.length) throw new BusinessError('未选择任何记录', 400)
+    if (!Object.values(REPORT_STATUS).includes(params.status as never)) {
+      throw new BusinessError('处理状态非法', 400)
+    }
+    if (params.status === REPORT_STATUS.PENDING) {
+      throw new BusinessError('不能改回待处理状态', 400)
+    }
+    const handled = await this.shareReportRepository.updateStatusBatch(
+      params.ids,
+      params.status,
+      params.handleNote?.trim() || null
+    )
+    return { handled, skipped: params.ids.length - handled }
+  }
+
   /** 管理端计数总览（待处理角标用） */
   async summary(): Promise<{ pending: number; handled: number; ignored: number; total: number }> {
     const rows = await this.shareReportRepository.countByStatus()
