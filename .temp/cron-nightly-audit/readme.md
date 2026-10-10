@@ -14,6 +14,7 @@
 | `query_enrich_tree.py` | 第二轮用户追问「导入资源的建树/刮削任务进度」：treeRefresh / metaEnrich 的 result 走势 + 导入平台分布 + noTree 队列构成 |
 | `ssh_deploy_check.py` | SSH 查 webhook 部署日志与容器状态（修复 30762f8 部署验证） |
 | `ssh_trigger_jobs.py` | SSH 宿主机 curl 生产 API（icestone 登录 → POST /api/cron/jobs/:id/execute）手动补跑四个停摆任务 |
+| `ssh_smoke_batch_apis.py` | 批量操作 P1 三项上线后的生产冒烟（不存在 id / 非法参数，零业务副作用） |
 
 ## 关键结论（第三轮：调度器 bug 修复 + 补跑验证）
 
