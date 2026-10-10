@@ -53,7 +53,7 @@ class PanCrawlController {
   @responses(CreateTaskRes)
   async createTask(ctx: Context) {
     try {
-      const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id || 'anonymous'
+      const userId = ctx.state.user.id
       const data = ctx.parsed?.body as any
       const result = await panCrawlService.createTask(userId, data)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '爬取任务已创建', data: serializeTask(result) })

@@ -15,7 +15,8 @@ export class BochaApiProvider implements PanCrawlSearchProvider {
 
   constructor(options: BochaApiProviderOptions = {}) {
     this.options = {
-      apiKey: options.apiKey || process.env.BOCHA_API_KEY || '',
+      // 凭据单一数据源：仅 cron_config（providerConfigService）；BOCHA_API_KEY env 兜底已按零兜底铁律移除
+      apiKey: options.apiKey ?? '',
       searchType: options.searchType || 'web',
       // 默认 oneWeek：只搜新发布资源页，提高命中率 + 省配额。2026-08-28 step2
       freshness: options.freshness || 'oneWeek',

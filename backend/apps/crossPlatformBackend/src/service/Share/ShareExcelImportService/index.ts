@@ -327,32 +327,30 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
     if (!fresh.length) return { jobId: '', total: 0, reused: false }
 
     const ownerUser = await this.resolveOwnerId()
-    const job = this.startLocked(fresh.length, owner ?? (ownerUser ? { userId: ownerUser, type: 'excel-import', label: 'Excel 导入' } : undefined))
+    const job = this.startLocked(fresh.length, owner ?? { userId: ownerUser, type: 'excel-import', label: 'Excel 导入' })
     logInfo(`${this.logTag} 任务启动 jobId=${job.jobId} 共 ${fresh.length} 条（另有库内已存在 ${skipped.dbExists}）`)
     this.guard(job, () => this.runJob(job, fresh, ownerUser))
     return { jobId: job.jobId, total: job.total, reused: false }
   }
 
-  /** 归属用户 icestone（查不到返回 null → userId 非空列兜底第一个用户，见 runJob） */
-  private async resolveOwnerId(): Promise<string | null> {
+  /** 归属用户 icestone（不存在即导入失败——Share.userId 非空列，禁止兜底其他用户伪造归属） */
+  private async resolveOwnerId(): Promise<string> {
     const User = seq.models.User as any
     const user = await User.findOne({ where: { userName: OWNER_USER_NAME }, attributes: ['id'], raw: true })
-    return user?.id ?? null
+    if (!user?.id) {
+      throw new BusinessError(`归属用户 ${OWNER_USER_NAME} 不存在，无法确定导入资源归属（请先创建该账号）`, 400)
+    }
+    return user.id
   }
 
-  private async runJob(job: ExcelImportJobState, records: ExcelImportRecord[], ownerId: string | null): Promise<void> {
+  private async runJob(job: ExcelImportJobState, records: ExcelImportRecord[], ownerId: string): Promise<void> {
     const Share = seq.models.Share as any
-    let fallbackUserId = ownerId ?? ''
-    if (!fallbackUserId) {
-      const anyUser = await (seq.models.User as any).findOne({ attributes: ['id'], raw: true })
-      fallbackUserId = anyUser?.id ?? ''
-    }
 
     for (let i = 0; i < records.length; i += CHUNK_SIZE) {
       const chunk = records.slice(i, i + CHUNK_SIZE)
       const rows = chunk.map(r => ({
         id: randomUUID().replace(/-/g, ''),
-        userId: fallbackUserId,
+        userId: ownerId,
         title: r.title,
         url: r.url,
         urlHash: r.urlHash,

@@ -1,4 +1,4 @@
-import { Column, CreatedAt, DataType, ForeignKey, Index, Model, Table, UpdatedAt } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, ForeignKey, Model, Table, UpdatedAt } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 import ShareTag from './ShareTag'
 
@@ -8,6 +8,10 @@ import ShareTag from './ShareTag'
   timestamps: true,
   updatedAt: false,
   paranoid: false,
+  indexes: [
+    // 唯一索引必须表级定义（AGENTS.md §17.13：列级 unique 会随 sync alter 生成重复索引）
+    { fields: ['tagId', 'shareId'], name: 'uk_share_tag_map_pair', unique: true }
+  ]
 })
 export default class ShareTagMap extends Model<ShareTagMap> {
   @Column({
@@ -18,13 +22,10 @@ export default class ShareTagMap extends Model<ShareTagMap> {
   })
   declare id: string
 
-  @Index({ unique: true, name: 'uk_share_tag_map_pair' })
   @ForeignKey(() => ShareTag)
   @Column({ type: DataType.CHAR(32), comment: '标签ID' })
   declare tagId: string
 
-  @Index({ unique: true, name: 'uk_share_tag_map_pair' })
-  @Index
   @Column({ type: DataType.CHAR(32), comment: '资源ID' })
   declare shareId: string
 
