@@ -4,7 +4,7 @@
 
 import { SwaggerRouter } from 'koa-swagger-decorator'
 import { swaggerSpec } from '@/config/swagger'
-import { MessageController } from '@/controller/message/MessageController'
+import { MessageController } from '@/controller/message'
 
 const router = new SwaggerRouter({
   spec: swaggerSpec
