@@ -71,9 +71,18 @@ export class SeoCronService {
    *
    * @returns 去重后的 URL 列表
    */
+  /** 站点对外域名（单一 env 源 PUBLIC_BASE_URL；缺失即整体失败——禁止占位域名兜底污染搜索引擎，SITE_BASE_URL 旧键已废弃删除） */
+  private resolveBaseUrl(): string {
+    const baseUrl = process.env.PUBLIC_BASE_URL
+    if (!baseUrl) {
+      throw new Error('PUBLIC_BASE_URL 未配置，SEO 推送无法确定站点域名（已中止，不推送占位域名）')
+    }
+    return baseUrl
+  }
+
   private async collectUrls(): Promise<string[]> {
     const urls: string[] = []
-    const baseUrl = process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com'
+    const baseUrl = this.resolveBaseUrl()
 
     // 1. 静态 URL（着陆页 / 引导页）
     urls.push(
@@ -118,7 +127,7 @@ export class SeoCronService {
           result = await withRetry(() =>
             pushToBing(
               process.env.BING_WEBMASTER_API_KEY || '',
-              process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || '',
+              this.resolveBaseUrl(),
               urls
             )
           )
@@ -128,7 +137,7 @@ export class SeoCronService {
             pushToIndexNow(
               process.env.INDEXNOW_KEY || '',
               process.env.INDEXNOW_KEY_LOCATION || '',
-              new URL(process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com').host,
+              new URL(this.resolveBaseUrl()).host,
               urls
             )
           )
@@ -146,7 +155,7 @@ export class SeoCronService {
         case 'google_sitemap': {
           const r = await withRetry(() =>
             pingGoogleSitemap(
-              `${process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || ''}/sitemap.xml`
+              `${this.resolveBaseUrl()}/sitemap.xml`
             )
           )
           // Google sitemap ping 一次只 ping 整个 sitemap，归一化为 ok/fail 二元结果
@@ -156,7 +165,7 @@ export class SeoCronService {
         case 'baidu':
           result = await withRetry(() =>
             pushToBaidu(
-              new URL(process.env.PUBLIC_BASE_URL || process.env.SITE_BASE_URL || 'https://your-domain.com').host,
+              new URL(this.resolveBaseUrl()).host,
               process.env.BAIDU_PUSH_TOKEN || '',
               urls
             )

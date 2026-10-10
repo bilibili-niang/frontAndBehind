@@ -103,7 +103,7 @@ class CronController {
   @responses(CreateJobRes)
   async createJob(ctx: Context) {
     try {
-      const userId = (ctx as any).state?.user?.id || (ctx as any).user?.id || 'anonymous'
+      const userId = ctx.state.user.id
       const data = ctx.parsed?.body as any
       const result = await cronService.create(userId, data)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '创建任务成功', data: result })

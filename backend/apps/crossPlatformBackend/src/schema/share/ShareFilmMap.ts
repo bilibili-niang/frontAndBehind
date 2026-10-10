@@ -7,7 +7,7 @@
  * 写入边界：爬取管线 + 管理员手工可写；审查引擎永不写（§7.3）。
  * 逻辑引用 shareId → share.id、filmId → share_film.id（不建物理外键，项目惯例）。
  */
-import { Table, Column, CreatedAt, DataType, Model, PrimaryKey, Index } from 'sequelize-typescript'
+import { Table, Column, CreatedAt, DataType, Model, PrimaryKey } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 export interface FilmMapEvidence {
@@ -48,11 +48,9 @@ export default class ShareFilmMap extends Model<ShareFilmMapAttributes> implemen
   })
   declare id: string
 
-  @Index({ name: 'uk_share_film_map_pair', unique: true })
   @Column({ type: DataType.CHAR(32), allowNull: false, comment: '资源 share.id' })
   declare shareId: string
 
-  @Index({ name: 'uk_share_film_map_pair', unique: true })
   @Column({ type: DataType.CHAR(32), allowNull: false, comment: '影片 share_film.id' })
   declare filmId: string
 
