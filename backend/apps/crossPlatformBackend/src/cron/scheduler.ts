@@ -12,6 +12,7 @@
 import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
 import { logCron } from '@/service/Cron/CronLogger'
 import { getNextRun } from './cronParser'
+import { resolveResumeAction } from './resumePlan'
 import { jobRegistry } from './jobs'
 import type { BaseJob } from './jobs'
 import type { JobContext, SchedulerJob, TriggerType } from './types'
@@ -39,14 +40,59 @@ export class Scheduler {
     return this.jobImpls.get(type) || null
   }
 
-  /** 初始化：从 DB 加载所有启用任务并调度 */
+  /** 初始化：从 DB 加载所有启用任务并调度（重启恢复入口） */
   async init(): Promise<void> {
     detailOnlyLogger.trace('[Scheduler] 初始化调度器')
+    // 僵死 running 先清零：进程重启后 status='running' 必为僵死，不清理会让
+    // 补跑在 executeJob 的 running 重入防护处被 skip（main.ts「启动爬取」段也调过
+    // resetRunning，但 startCrons 不 await 与之并发，此处在补跑前同步清一遍保序）
+    const resetCount = await this.jobRepo.resetRunning()
+    if (resetCount > 0) {
+      logInfo(`[Scheduler] 重启恢复：重置 ${resetCount} 个僵死 running 任务为 idle`)
+    }
     const jobs = await this.jobRepo.findAllEnabled()
     for (const job of jobs) {
-      this.startJob(toSchedulerJob(job as any))
+      await this.resumeJob(toSchedulerJob(job as any), (job as any).nextRunAt)
     }
     detailOnlyLogger.trace(`[Scheduler] 初始化完成，已加载 ${jobs.length} 个任务`)
+  }
+
+  /**
+   * 重启恢复（init 专用）：优先沿用 DB 已存的 nextRunAt 重建 timer。
+   *
+   * 背景（2026-10-10 夜间审计）：startJob 对 interval 型一律 now+interval 重算——
+   * 部署重启间隔小于任务 interval 时（如 24h 任务的连续发版），到点时刻被无限顺延，
+   * 任务永不执行（seoPush / dataClean / shareHealth / quarkKeepAlive 因此停摆 13 天）。
+   *
+   * 决策表见 resolveResumeAction：
+   *   - nextRunAt 在未来 → 按原时刻重建 timer（interval 不再被重启顺延，cron 日历点不变）
+   *   - nextRunAt 已过期 → 到点撞上停机/重启窗口，立即补跑一次再由 scheduleNext 重排
+   *     （startJob 注释「重启/长期停机立即补跑」的设计意图——cron 型因恒算未来日历点
+   *     使该分支不可达，此处统一落地）
+   *   - nextRunAt 为空 → 回落 startJob 重算（首次 seed / once 执行完清空 / once 重启语义）
+   *
+   * 不复用 startJob 供 create/update/start 的原因：那些场景配置可能刚被修改，
+   * 必须按新 schedule 重算，沿用 DB nextRunAt 反而错误。
+   */
+  async resumeJob(job: SchedulerJob, dbNextRunAt: Date | string | null): Promise<void> {
+    this.stopJob(job.id)
+
+    if (!this.jobImpls.has(job.type)) {
+      logError(`[Scheduler] 未知的任务类型: ${job.type}，任务 ${job.name}(${job.id}) 未调度`)
+      return
+    }
+
+    const action = resolveResumeAction(dbNextRunAt, Date.now())
+    if (action === 'timer') {
+      this.setTimer(job, new Date(dbNextRunAt as string | Date))
+      return
+    }
+    if (action === 'catch-up') {
+      logInfo(`[Scheduler] 任务 ${job.name}(${job.id}) 的到点时刻已过期（停机/重启窗口错过），立即补跑`)
+      void this.executeJob(job, 'scheduled').finally(() => this.scheduleNext(job))
+      return
+    }
+    await this.startJob(job)
   }
 
   /** 停止全部调度 */
@@ -382,6 +428,8 @@ export function toSchedulerJob(row: any): SchedulerJob {
     enabled: !!row.enabled
   }
 }
+
+export type { ResumeAction } from './resumePlan'
 
 export const scheduler = new Scheduler()
 
