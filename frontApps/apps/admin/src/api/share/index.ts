@@ -300,6 +300,16 @@ export const adminBatchHardDeleteShare = (
     showSuccess: false,
   });
 
+/** 后台批量恢复软删行（复位上架；仅已软删行生效，活行/不存在自动跳过） */
+export const adminBatchRestoreShare = (
+  ids: string[]
+): Promise<ResponseChain<{ restored: number; skipped: number }> | null> =>
+  reqResolve(
+    request("/api/admin/share/batch-restore", { method: "post", data: { ids } })
+  ).reqToast({
+    showSuccess: false,
+  });
+
 // ============ 链接健康检测 API ============
 
 export interface LinkCheckResult {
@@ -864,6 +874,18 @@ export const adminHandleShareReport = (data: {
 }): ResponseBody<{ affected: number }> =>
   reqResolve(request.post("/api/share/report/handle", data)).reqToast({
     successMsg: "处理成功",
+  });
+
+/** 管理端批量处理投诉（status: 1=已处理 2=已忽略；同态/不存在自动跳过） */
+export const adminBatchHandleShareReport = (data: {
+  ids: string[];
+  status: number;
+  handleNote?: string;
+}): Promise<ResponseChain<{ handled: number; skipped: number }> | null> =>
+  reqResolve(
+    request("/api/share/report/batch-handle", { method: "post", data })
+  ).reqToast({
+    showSuccess: false,
   });
 
 /** 管理端投诉统计（待处理角标） */

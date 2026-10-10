@@ -3,6 +3,7 @@
  *
  * C 端提交的网盘资源侵权投诉在此查看与处理（标记已处理/已忽略）。
  * 遵循 useSearchTable 惯例（requestURL 直连，onInterceptRequest 转换参数）。
+ * 2026-10-10 增加多选批量处理（已处理/已忽略）——举报堆积时免逐条点。
  */
 
 import { defineComponent, ref } from 'vue'
@@ -10,6 +11,7 @@ import { Button, Tag, message } from '@pkg/ui'
 import { useSearchTable, useTableAction, useModal } from '@pkg/core'
 import {
   adminHandleShareReport,
+  adminBatchHandleShareReport,
   type ShareReportItem
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -23,10 +25,82 @@ export const routeMeta: RouteMeta = {
   role: 'admin'
 }
 
+/** 批量单次上限（与资源列表批量操作同口径） */
+const BATCH_LIMIT = 500
+
 export default defineComponent({
   name: 'AdminShareReportList',
   setup() {
     const statusOptions = REPORT_STATUS_TAG_OPTIONS
+
+    // 多选批量处理：selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内
+    // 每次渲染重建取最新值（§17.3，与资源列表/条目管理同模式）
+    const selectedRowKeys = ref<string[]>([])
+    const clearSelection = () => {
+      selectedRowKeys.value = []
+    }
+    const makeRowSelection = () => ({
+      selectedRowKeys: selectedRowKeys.value,
+      onChange: (keys: (string | number)[]) => {
+        selectedRowKeys.value = keys.map(String)
+      }
+    })
+
+    // 批量处理：status 1=已处理 / 2=已忽略（批量统一附注选填；同态/不存在后端自动跳过）
+    const openBatchHandleModal = (targetStatus: 1 | 2) => {
+      const ids = selectedRowKeys.value
+      if (!ids.length) {
+        message.warning('请先勾选要处理的投诉')
+        return
+      }
+      if (ids.length > BATCH_LIMIT) {
+        message.warning(`单次最多操作 ${BATCH_LIMIT} 条，当前已选 ${ids.length} 条，请减少选中数量`)
+        return
+      }
+      const label = targetStatus === 1 ? '已处理' : '忽略'
+      const note = ref('')
+      let modal: { close?: () => void } | null = null
+      const submitBatch = async () => {
+        try {
+          const res = await adminBatchHandleShareReport({ ids, status: targetStatus, handleNote: note.value })
+          if (res?.isSuccess()) {
+            message.success(`批量${label}完成：处理 ${res.getData()?.handled ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+          }
+          modal?.close?.()
+          refresh()
+          clearSelection()
+        } catch {
+          // 失败提示由 reqToast 统一处理
+        }
+      }
+      modal = useModal({
+        title: `批量${label}`,
+        width: 480,
+        rootClassName: 'share-report-handle-modal',
+        content: () => (
+          <div class="share-report-handle">
+            <p class="share-report-handle__reason">
+              将对选中的 <b>{ids.length}</b> 条投诉执行<b>{label}</b>操作；已是该状态的记录自动跳过。
+            </p>
+            <textarea
+              class="share-report-handle__note"
+              v-model:value={note.value}
+              rows={3}
+              maxlength={255}
+              placeholder={`处理备注（选填，批量统一附注），如：${targetStatus === 1 ? '已核实并下架对应资源' : '证据不足，不予处理'}`}
+            />
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button type="primary" onClick={submitBatch}>
+              确认{label}
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
 
     // 处理弹窗：填备注 → 提交（已处理=1 / 已忽略=2）
     const openHandleModal = (record: ShareReportItem, targetStatus: 1 | 2) => {
@@ -68,6 +142,26 @@ export default defineComponent({
       })
     }
 
+    // 批量工具条（函数式插槽：选中计数随 ref 响应更新）
+    const renderToolbar = () => (
+      <div class="share-report-batch-bar">
+        {selectedRowKeys.value.length > 0 && (
+          <span class="share-report-batch-bar__selection">
+            <span class="share-report-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
+            <Button type="primary" onClick={() => openBatchHandleModal(1)}>
+              批量已处理
+            </Button>
+            <Button onClick={() => openBatchHandleModal(2)}>
+              批量忽略
+            </Button>
+            <Button type="text" onClick={clearSelection}>
+              取消选择
+            </Button>
+          </span>
+        )}
+      </div>
+    )
+
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-report-list',
       title: '侵权投诉',
@@ -98,6 +192,7 @@ export default defineComponent({
             : undefined
       }),
       table: () => ({
+        rowSelection: makeRowSelection(),
         columns: [
           { dataIndex: 'createdAt', title: '投诉时间', width: 170 },
           {
@@ -147,7 +242,7 @@ export default defineComponent({
           }
         ]
       })
-    })
+    }, { toolbar: renderToolbar })
 
     return () => <Table />
   },
