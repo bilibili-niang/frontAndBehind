@@ -178,11 +178,10 @@ async function bootstrap() {
     // fire-and-forget 不阻塞启动，失败仅告警
     void (async () => {
       try {
-        const { default: ShareService } = await import('@/service/Share/ShareService')
-        const svc = new ShareService()
-        await svc.list({ current: 1, size: 1, withDeleted: true })
-        await svc.list({ current: 1, size: 1, publicScope: true })
-        await svc.listItems({ current: 1, size: 1 })
+        const { shareService } = await import('@/service/Share/ShareService')
+        await shareService.list({ current: 1, size: 1, withDeleted: true })
+        await shareService.list({ current: 1, size: 1, publicScope: true })
+        await shareService.listItems({ current: 1, size: 1 })
         info('[启动预热] share 列表/影片聚合连接池与 buffer pool 已垫热')
       } catch (warmErr) {
         error('[启动预热] 失败（不影响应用启动）:', warmErr)
