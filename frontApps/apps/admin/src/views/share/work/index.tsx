@@ -8,7 +8,7 @@
  * 0925：管理员登录时明细卡内挂 ShareResourceActions 操作组——选中资源经管理端详情接口
  * 拉全量记录（C 端版本行缺 status/tags，标签编辑会静默清空；管理端接口下架态仍可访问）
  */
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
 import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
@@ -30,7 +30,8 @@ import {
 import { KIND_TAG_LABEL, LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
 import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
-import ShareResourceActions from "@/components/ShareResourceActions";
+// 管理员操作组异步加载：仅 admin 渲染，C 端访客不背这份组件图（含 AI 识别/手动匹配/标签编辑等重依赖）
+const ShareResourceActions = defineAsyncComponent(() => import("@/components/ShareResourceActions"));
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { formatSeasonCoverage } from "../seasons";
