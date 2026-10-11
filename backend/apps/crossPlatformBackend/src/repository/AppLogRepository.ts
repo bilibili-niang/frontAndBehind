@@ -7,22 +7,27 @@ const MB = 1024 * 1024
  * 应用日志 Repository
  *
  * - bulkCreate：供 log4js DB appender 批量 flush 使用
- * - getSizeMB / cleanToSize：供 dataClean 定时任务按表大小清理使用
+ * - getSizeMB / cleanToSize / compactTable：供 dataClean 定时任务按表大小清理使用
  */
 export default class AppLogRepository extends BaseRepository<AppLog> {
   constructor() {
     super(AppLog)
   }
 
-  /** 查询 app_log 表当前占用大小（data_length + index_length，单位 MB） */
+  /** 查询 app_log 表当前占用大小（data_length + index_length，单位 MB）。
+   * information_schema 统计默认缓存 24h（实测 DELETE/OPTIMIZE 后仍读到旧值，循环删空全表也不变），
+   * 须同连接先 SET expiry=0 再查——用事务钉住同一池化连接，保证读到实时大小 */
   async getSizeMB(): Promise<number> {
-    const [rows] = await (this.model.sequelize as any).query(
-      `SELECT (data_length + index_length) AS sizeBytes
-       FROM information_schema.tables
-       WHERE table_schema = DATABASE() AND table_name = 'app_log'`
-    )
-    const sizeBytes = Number((rows as any[])?.[0]?.sizeBytes || 0)
-    return sizeBytes / MB
+    return (this.model.sequelize as any).transaction(async (t: any) => {
+      await (this.model.sequelize as any).query('SET SESSION information_schema_stats_expiry = 0', { transaction: t })
+      const [rows] = await (this.model.sequelize as any).query(
+        `SELECT (data_length + index_length) AS sizeBytes
+         FROM information_schema.tables
+         WHERE table_schema = DATABASE() AND table_name = 'app_log'`,
+        { transaction: t }
+      )
+      return Number((rows as any[])?.[0]?.sizeBytes || 0) / MB
+    })
   }
 
   /**
@@ -50,6 +55,12 @@ export default class AppLogRepository extends BaseRepository<AppLog> {
       if (affected === 0) break
     }
     return totalDeleted
+  }
+
+  /** 物理回收表空间：DELETE 只标记行不缩页，InnoDB 空闲页不还 OS（实测删 4.7w 行表仍 136MB）。
+   * OPTIMIZE 重建紧凑表，夜里低峰对 ≤几十 MB 表为秒级在线 DDL；统计实时性由 getSizeMB 自保证 */
+  async compactTable(): Promise<void> {
+    await (this.model.sequelize as any).query('OPTIMIZE TABLE `app_log`')
   }
 
   /** 批量写入（DB appender flush 专用） */

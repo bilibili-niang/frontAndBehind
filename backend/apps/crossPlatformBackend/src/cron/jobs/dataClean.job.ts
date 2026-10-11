@@ -39,16 +39,21 @@ export class DataCleanJob extends BaseJob {
     const deleted = await repo.deleteBefore(cutoff)
     detailOnlyLogger.trace(`[DataCleanJob] 清理 ${deleted} 条 ${retentionDays} 天前的执行日志`)
 
-    // app_log 按表大小清理：超上限则分批删最旧至目标大小
+    // app_log 按表大小清理：超上限则分批删最旧至目标大小，删后物理压缩
     const maxSizeMB = Math.max(10, Number(config?.appLogMaxSizeMB) || 100)
     const targetSizeMB = Math.max(1, Number(config?.appLogTargetSizeMB) || 50)
     const appLogRepo = new AppLogRepository()
     const currentSizeMB = await appLogRepo.getSizeMB()
     let appLogDeleted = 0
+    let appLogFinalSizeMB = currentSizeMB
     if (currentSizeMB > maxSizeMB) {
       appLogDeleted = await appLogRepo.cleanToSize(targetSizeMB)
+      // DELETE 只标记行不缩表（实测删 4.7w 行 information_schema 仍报 136MB），
+      // 每次清理后 OPTIMIZE 重建，物理大小与统计才真正回落
+      await appLogRepo.compactTable()
+      appLogFinalSizeMB = await appLogRepo.getSizeMB()
       detailOnlyLogger.trace(
-        `[DataCleanJob] app_log 当前 ${currentSizeMB.toFixed(1)}MB 超过 ${maxSizeMB}MB，已删除 ${appLogDeleted} 条最旧日志（目标 ${targetSizeMB}MB）`
+        `[DataCleanJob] app_log 当前 ${currentSizeMB.toFixed(1)}MB 超过 ${maxSizeMB}MB，已删除 ${appLogDeleted} 条最旧日志（目标 ${targetSizeMB}MB），压缩后 ${appLogFinalSizeMB.toFixed(1)}MB`
       )
     }
 
@@ -63,9 +68,19 @@ export class DataCleanJob extends BaseJob {
     return {
       success: true,
       message: `清理完成，删除 ${deleted} 条过期执行日志（保留 ${retentionDays} 天）` +
-        (currentSizeMB > maxSizeMB ? `；app_log ${currentSizeMB.toFixed(1)}MB 超限，删除 ${appLogDeleted} 条最旧日志` : `；app_log ${currentSizeMB.toFixed(1)}MB 未超限`) +
+        (currentSizeMB > maxSizeMB
+          ? `；app_log ${currentSizeMB.toFixed(1)}MB 超限，删除 ${appLogDeleted} 条最旧日志，压缩后 ${appLogFinalSizeMB.toFixed(1)}MB`
+          : `；app_log ${currentSizeMB.toFixed(1)}MB 未超限`) +
         `；已读消息删除 ${messageDeleted} 条（保留 ${messageDays} 天）`,
-      data: { deleted, retentionDays, appLogDeleted, appLogSizeMB: Number(currentSizeMB.toFixed(1)), messageDeleted, messageReadRetentionDays: messageDays }
+      data: {
+        deleted,
+        retentionDays,
+        appLogDeleted,
+        appLogSizeMB: Number(currentSizeMB.toFixed(1)),
+        appLogFinalSizeMB: Number(appLogFinalSizeMB.toFixed(1)),
+        messageDeleted,
+        messageReadRetentionDays: messageDays
+      }
     }
   }
 
