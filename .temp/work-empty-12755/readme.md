@@ -76,6 +76,16 @@
 - dev 侧(跨 WAN 连 23303):random 命中 0.21s、默认热态 2.5~2.9s、items 四排序热态 0.28~0.32s
 - dev 后端本次以标准 `pnpm adminBackend:dev`(nodemon,watch src/*.ts)拉起,后续 src 改动热重载,无需再手动重启
 
+### 2026-10-11 晚 覆盖索引补 deletedAt——id 阶段零回表(默认排序残余 2.27s 收口)
+
+hint 上线后端到端仍 2.27s。EXPLAIN ANALYZE 定位:覆盖索引五列不含 deletedAt,软删过滤迫使每候选行回表读胖行(451 行离线子集即 123ms,~102ms 全在回表;27k 在线口径 0.5~2s+)。
+
+- **DDL(带外执行,生产已生效)**:`ALTER TABLE share DROP INDEX idx_share_sourceType_status_hasTree_createdAt_id, ADD INDEX 同名 (sourceType,status,hasTree,createdAt,id,deletedAt)`——不入 schema(hasTree 生成列不在模型,新鲜环境 sync 会炸,带外 DDL 惯例)
+- 改后 EXPLAIN ANALYZE:72.7ms 纯 **Covering index range scan**(全谓词索引内求值,零回表)
+- 服务端端到端(宿主机 curl localhost:30033):2.27s → **46~63ms**(app_log 清理 + 本索引叠加,清理见 `.temp/applog-cleanup-20261011/`)
+- 数据一致性:同一库下 dev(新代码)vs prod(旧代码)records 逐条一致,total 26933 同
+- 口径备注:候选 26933 =「status=0 上架+hasTree=1+crawl/import」;landing random 的 2.7w 候选是 buildPublicScopeWhere(含条目边 EXISTS)口径,`SHARE_STATUS.ONLINE=0`(schema 注释 0=上架,别再用 status=1 测)
+
 ## 脚本
 
 check.mts~check4.mts 案一;check5.mts~check11.mts 案二(数据链核查)+ check10.mts 可复看聚合刷新日志。

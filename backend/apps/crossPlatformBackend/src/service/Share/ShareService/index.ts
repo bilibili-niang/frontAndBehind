@@ -183,7 +183,8 @@ export default class ShareService {
         order,
         // C 端公开口径（status+hasTree 等值 + sourceType IN）强制覆盖索引：优化器自选
         // idx_share_status_createdAt 会 9.4k 行逐行回表（撞大 JSON 行页）实测内网 4.8s，
-        // 覆盖索引 (sourceType,status,hasTree,createdAt,id) 实测内网 ~0.5s（2026-10-11）
+        // 覆盖索引 (sourceType,status,hasTree,createdAt,id,deletedAt) 实测内网 ~0.5s（2026-10-11）；
+        // deletedAt 入索引后 id 阶段全覆盖零回表，EXPLAIN ANALYZE 0.58ms（当晚实测）
         forceIndex: query.publicScope ? 'idx_share_sourceType_status_hasTree_createdAt_id' : undefined,
         // 0929 优化（实测 fileTree 长尾 468KB 致 SELECT * 分页 582ms → 瘦列 63ms）：列表剔除 fileTree 全文，
         // 以 hasTree 布尔投影替代（前端提取码派生态只需 tree 存在性）；软删行可见开关同前
