@@ -91,7 +91,8 @@ hint 上线后端到端仍 2.27s。EXPLAIN ANALYZE 定位:覆盖索引五列不�
 - **works 聚合快照落 cron_config**(`share:worksAggregateSnapshot`,gzip+base64,configValue 已扩 MEDIUMTEXT——sync alter 不改既有列类型,带外 DDL):重启后首请求 436ms(原冷构建阻塞 80~104s),载入即按 builtAt 视为过期走 SWR 后台重算。坑两个:①全量载荷 JSON 65.4MB/base64 21.3MB 超 MEDIUMTEXT 且 65MB parse 在 1.9G 主机有 OOM 风险——根因 findWorkShareRowsThin 只剔 fileTree/tmdbMeta,url(2000)/审计 JSON 全在;②改消费字段白名单投影(7 字段)后 23.6MB/5.13MB 落库成功。改拼卡消费面须同步改 WORKS_SNAPSHOT_MEMBER_FIELDS 并 bump 版本号
 - **慢请求 >1s warn 落 app_log**(loggerMiddleware):重启后 works 11.4s/landing 5.3s 冷缓存全被抓出,genre 筛选 3.6s 落库验证通过
 - **公开聚合接口 s-maxage=300 声明**(landing-summary/items/works;/share/list 不加——random 语义):浏览器不缓存(无 max-age),实际生效需 CF 后台建 Cache Rule(待用户配置)
-- **⑦ enrich 洪峰源头(只查未动)**:MetaCacheService 每次缓存 hit/miss 都 logInfo——纯 cache telemetry 日积 9w+ 行;dbAppender 只滤 trace,降 debug 无效,治法=删逐 hit 日志或 appender 连 debug 一起滤(等拍板)
+- **⑦ enrich 洪峰治理(已实施,commit ddccfd4a)**:dbAppender 只写 info 及以上(trace/debug 走 detail.log/控制台),四处纯遥测降 debug——MetaCacheService hit/miss(expired)、MetaEnrichService 逐条进度(批次汇总仍 info)、bangumi/anilistProvider 逐次搜索。保留入库:MetaMatchService warn、ShareItemService 写审计、慢请求 warn。**实测:部署后写入 ~245 行/分 → 10 行/分**(3 分钟窗口仅 ShareFileTree 30 行),日写入估算 1.4w 行 ≈ 5~7MB,远在 40MB 策略线内
+- **CF 边缘缓存规则(待用户后台配置)**:Dashboard → fight4beauty.com → Caching → Cache Rules → 新建:Hostname eq api.fight4beauty.com AND URI Path(starts with /api/share/items or /api/share/works or /api/share/landing-summary)→ Eligible for cache + Edge TTL: Use cache-control header(源站已发 s-maxage=300)。配完浏览器访问首页聚合应 <200ms
 
 ## 脚本
 
