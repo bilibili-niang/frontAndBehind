@@ -182,6 +182,16 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'hour',
     config: { batchLimit: 500 },
     enabled: true
+  },
+  {
+    name: 'TG 网盘频道抓取（内置）',
+    type: 'telegramChannel',
+    description: '抓取公开频道网页版(t.me/s/)的网盘发布消息,增量解析名称/链接/提取码并入库(走 persistResource 去重+验活+建树管线)。生产需配 TG_MIRROR_BASE 指向 CF Worker 反代(t.me 国内被墙),否则持续失败但不污染数据',
+    scheduleType: 'interval',
+    intervalValue: 10,
+    intervalUnit: 'minute',
+    config: { channels: 'Netdisk_Movies,Aliyun_4K_Movies' },
+    enabled: false
   }
 ]
 
