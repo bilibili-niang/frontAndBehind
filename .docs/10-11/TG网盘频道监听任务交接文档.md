@@ -2,12 +2,12 @@
 
 > 日期:2026-10-12
 > 作者:ZCode(Claude)
-> 状态:进行中(Phase 1 已完成上线,Phase 2 待接手)
+> 状态:**已完成(Phase 2 生产验证闭环,2026-10-12 凌晨)**——任务已启用,生产每 10 分钟自驱,全链路实测通过;剩余均为可选增强
 > 读者:**接手的 AI / 开发者**。本文档自足,不需要读历史会话;所有上下文、坑、验证方法、下一步都在这里。
 
 ## 0. 一句话现状
 
-TG 网盘频道自动抓取的**后端定时任务已开发完成、已上生产代码、已真实入库 88 条资源**;**尚未启用**(任务行 enabled=false),启用前必须先完成「Phase 2:CF Worker 反代确认 + 生产验证」。本地另有一个 GramJS 常驻 worker 备选方案,处于可用但未激活状态。
+TG 网盘频道自动抓取任务**已在生产启用并自驱**(cron_job enabled=1,每 10 分钟;2026-10-12 00:45 定时轮 `trigger=scheduled` 准时触发实测通过)。累计真实入库 88 条资源且全部上架可见:85 条入库即建树、85 条元数据 matched、88 条已建 item 边(对应 96 个 item),C 端资源列表第一页已全量是 TG 来源资源。本地 GramJS 常驻 worker 备选方案可用但未激活,当前以生产 cron 为主线。
 
 ## 1. 需求背景
 
@@ -45,7 +45,9 @@ cron job (telegramChannel, 每10分钟)
   → 正则解析:data-post="<channel>/<id>" 分块 + .tgme_widget_message_text 剥标签
   → 增量过滤(游标 = cron_config `telegramChannelCursor:<channel>`)
   → 逐链接 panCrawlService.persistResource(urlHash 去重 + verifyPanLink 验活 + 入库)
-    → 后续建树(treeRefresh cron)/item 识别自动衔接
+    → 后续衔接(2026-10-12 实测):建树在入库管线内完成(85/88,含带码百度);元数据匹配由生产
+      metaEnrich 批消化(85/88 matched);item 边自动建立(88 share ↔ 96 item);
+      少量无树残留进全仓 noTree 队列由本地树加速器消化(treeRefresh cron 禁用,见 §6)
 ```
 
 **为什么不用 MTProto(重要,别走回头路)**:
@@ -94,6 +96,10 @@ cron job (telegramChannel, 每10分钟)
 | 3 | 后端 job 经反代真实入库 73 条(ALIYUN 31/BAIDU 15/QUARK 27,全部 linkStatus=1) | DB `share WHERE source='telegram'` |
 | 4 | 增量游标正确:第二轮 Netdisk 增量 0(游标 5481) | cron_log / tg-console.log |
 | 5 | 单频道失败不阻断(部分成功语义):Netdisk 入库 49 时 Aliyun fetch failed,任务 FAILED 但 49 条已入库 | cron_log result stats |
+| 6 | 生产自驱:部署重启后调度器从 DB 恢复自动接管(enabled=1);00:45:27 定时轮 `trigger=scheduled` 准时触发,抓取→游标推进→SUCCESS 全程约 3s | docker logs admin-prod + cron_log(2026-10-12) |
+| 7 | 入库衔接实况:88 条全部上架(status=0),85 条入库即建树,85 条 metaMatchStatus=matched,item 边 88 share↔96 item(share_item_map.status=0) | DB 实测 2026-10-12 00:50 |
+| 8 | C 端可见:`/api/share/list?current=1&size=20` 第 1 页 20 条全部为 TG 来源资源 | 实测 2026-10-12 00:46 |
+| 9 | 双游标已同步(Netdisk 5481 / Aliyun 64061),稳态轮「增量 0、入库 0」为正常 | cron_log |
 
 ## 5. 踩坑记录(每一条都真实发生,接手必读)
 
@@ -106,34 +112,34 @@ cron job (telegramChannel, 每10分钟)
 7. **BaseJob.getConfigSchema 是同步契约**:写成 async 返回 Promise → execute 接口 500「schema.fields is not iterable」
 8. **单频道 fetch failed 是偶发**(CF/网络瞬断),重跑即好;任务设计为失败不推进游标,自动重试
 9. **job 依赖后端进程能访问 tg.fight4beauty.com**:CF 域国内直连可达(实测 401/200 响应 <1.5s);生产容器同理 ✓
+10. **生产自驱后,本地 dev 后端勿常开**:dev 与生产连同一 DB,dev 后端(含 TG job 代码)启动时其调度器也会从 DB 恢复调度 → 双进程双跑同一任务(urlHash 去重可兜底不重复入库,但产生重复 cron_log 与游标竞写)。调试时临时起、用完关
 
 ## 6. 当前状态与下一步
 
 ### 已完成 ✅
 
 - Phase 1:监听可行性验证(网页读消息/解析 20/20)
-- 后端 cron job 开发+注册+真实入库 73 条
+- 后端 cron job 开发+注册+真实入库(累计 88 条)
 - CF Worker tg 上游 + Route + DNS + 签名链路
 - 本地 GramJS worker(备选,未激活)
 - 代码已提交推送(commit 625b0d0a),生产已部署
+- **Phase 2 生产验证闭环(2026-10-12 凌晨,接手会话完成)**:
+  - **任务启用**:任务行 enabled=1,生产容器(a2fcec5 部署重启)调度器从 DB 恢复自动接管——生产每 10 分钟自驱
+  - **生产首轮验证**:00:45:27 定时轮 `trigger=scheduled` 准时触发,双频道抓取→游标同步→SUCCESS,nextRunAt 正常推进(00:55:30)
+  - **C 端可见性**:`/api/share/list` 第 1 页 20 条全量 TG 来源资源;item 边 88↔96 已建立,首页聚合链路已覆盖
+  - **建树衔接(修正本文档原假设)**:建树在 persistResource 入库管线内完成(85/88,含带码百度),**并不依赖 treeRefresh cron**——treeRefresh 实际 enabled=0 且从未执行过;剩余 3 条无树百度已进全仓 noTree 队列(存量 8453 条:夸克 4747/阿里 2017/百度 1687),该队列由本地树加速器消化。**treeRefresh 保持禁用勿开**(开了会与本地加速器双跑同一队列)
+  - **Aliyun 失败轮**:已由 23:45 轮覆盖(+39 条入库),游标已同步,无需动作
 
-### 待办 ⬜(按优先级)
-
-1. **【决策+一键】启用生产任务**:管理后台 → 定时任务 → 「TG 网盘频道抓取(内置)」→ 启用。⚠️ 启用后生产每 10 分钟真实抓取+入库(资源直接进公开列表,验活有效才入库,风险可控);也可以先手动「立即执行」观察一轮
-2. **【验证】生产首轮执行检查**:启用后查 cron_log(管理页任务详情)确认 success;查 DB `SELECT COUNT(*) FROM share WHERE source='telegram'` 增长;C 端首页/搜索能看到 TG 来源资源
-3. **【观察】建树衔接**:TG 新资源无树,靠 treeRefresh cron(每 2 小时)自动 noTree 补树;夸克/阿里建树成功率高,百度需提取码(消息带码的会入库 code)
-4. **【待拍板】Aliyun_4K_Movies 频道一轮失败重试**(fetch failed 偶发,重跑即好——已由后续轮次覆盖,当前游标已同步,无需动作)
-
-### Phase 2 剩余(可选增强,非阻塞)
+### 待办 ⬜(全部为可选增强,无阻塞项)
 
 - 入库资源的「telegram 来源」前端标识(列表/卡片加来源徽章)——share.source 字段已存 'telegram',前端未消费
-- 失败链接的死链处置流程(verifyPanLink INVALID 的直接丢弃,无死链残留,无需处理)
 - 游标/配置的管理页可视化编辑
+- 运行观察项(非动作):稳态轮「增量 0、入库 0」正常;偶发单频道 fetch failed 属 CF/网络瞬断,失败轮不推游标自动重试,无需处理
 
 ## 7. 调试工具箱(全部实测可用)
 
 ```bash
-# 手动触发一轮(经 dev 后端,连生产库)
+# 手动触发一轮(经 dev 后端,连生产库;生产已自驱,一般无需手动触发,确需调试再临时起 dev 后端,用完关——见坑 10)
 TOKEN=$(curl -s -X POST http://localhost:3279/api/user/login -H "Content-Type: application/json" \
   -d '{"userName":"icestone","password":"icestone233"}' | python -c "import json,sys; print(json.load(sys.stdin)['data']['token'])")
 curl -s -X POST "http://localhost:3279/api/cron/jobs/a0b998687dc14f9aa9e374b4860035ac/execute" \
