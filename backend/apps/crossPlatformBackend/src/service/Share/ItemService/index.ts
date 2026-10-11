@@ -21,6 +21,7 @@ import ShareItem, { ITEM_EXTERNAL_SOURCE_VALUES, type ItemEvidence, type ItemExt
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import Share from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
@@ -227,6 +228,8 @@ export default class ShareItemService {
         // ③ 硬删旧行
         await oldRow.destroy()
         logInfo(`${this.logTag} t: 别名收编完成 aliasKey=${aliasKey} oldId=${oldRow.id} newId=${row.id}`)
+        // t: 组自此消失（成员并入 e: 组）——首页旧 t: 卡需失效
+        invalidateWorksCache()
       }
     } catch (e) {
       logWarn(`${this.logTag} t: 别名收编失败（不阻断主写入）groupKey=${groupKey}`, { error: (e as Error).message })
@@ -303,6 +306,9 @@ export default class ShareItemService {
       logInfo(
         `${this.logTag} 重绑摘除旧主绑定边 shareId=${shareId.slice(0, 8)} 摘边=${staleMirrors.length} 旧条目=${staleItemIds.join(',')}`
       )
+      // 摘边可能让旧条目所在组失去最后成员（首页死卡）——仅在真发生摘除时失效，
+      // 富化首绑（staleMirrors 空，管线高频）不触发
+      invalidateWorksCache()
     }
     await this.upsertEdge(shareId, itemId, null, null)
     return itemId
@@ -456,6 +462,8 @@ export default class ShareItemService {
     logInfo(
       `${this.logTag} 自动匹配收录 t:条目=${String(tItemId).slice(0, 8)} → e:条目=${String(targetId).slice(0, 8)} (${match.externalSource}:${match.externalId})「${match.title}」`
     )
+    // t: 组自此消失（成员过继到 e: 组）——首页旧 t: 卡需失效
+    invalidateWorksCache()
     return 'upgraded'
   }
 
@@ -508,6 +516,7 @@ export default class ShareItemService {
     logInfo(
       `${this.logTag} 手动绑定 purge 外来作品边 shareId=${shareId.slice(0, 8)} 摘边=${foreign.length} 保留=${keepIds.length} 孤儿条目=${removedItems}`
     )
+    invalidateWorksCache()
     return { removedEdges: foreign.length, removedItems }
   }
 
@@ -788,6 +797,7 @@ export default class ShareItemService {
     if (typeof toUpdate.title === 'string') toUpdate.title = normTitle(toUpdate.title)
     await row.update(toUpdate)
     logInfo(`${this.logTag} updateAdminItem id=${id} groupKey=${row.groupKey} fields=${Object.keys(patch).join(',')}`)
+    invalidateWorksCache()
     return row.get({ plain: true }) as Record<string, any>
   }
 
@@ -797,6 +807,7 @@ export default class ShareItemService {
     if (!row) throw new BusinessError('条目不存在', 404)
     await row.update({ status })
     logInfo(`${this.logTag} setItemStatus id=${id} status=${status}`)
+    invalidateWorksCache()
     return row.get({ plain: true }) as Record<string, any>
   }
 
@@ -845,6 +856,7 @@ export default class ShareItemService {
     await ShareItemMap.destroy({ where: { itemId: sourceId } })
     await source.destroy()
     logInfo(`${this.logTag} mergeItem source=${sourceId} target=${targetId} movedEdges=${movedEdges}`)
+    invalidateWorksCache()
     return {
       movedEdges,
       target: { id: target.id, groupKey: target.groupKey, title: target.title }
@@ -858,6 +870,7 @@ export default class ShareItemService {
     await ShareItemMap.destroy({ where: { itemId: id } })
     await row.destroy()
     logInfo(`${this.logTag} deleteItem id=${id} title=${row.title}`)
+    invalidateWorksCache()
     return { id }
   }
 
@@ -882,6 +895,7 @@ export default class ShareItemService {
     }
     if (edgeRemoved || itemRemoved) {
       logInfo(`${this.logTag} removeEdge itemId=${itemId} shareId=${shareId} edgeRemoved=${edgeRemoved} itemRemoved=${itemRemoved}`)
+      invalidateWorksCache()
     }
     return { edgeRemoved, itemRemoved }
   }
@@ -913,6 +927,7 @@ export default class ShareItemService {
         }
       }
       logInfo(`${this.logTag} 解绑残留清理 shareId=${shareId.slice(0, 8)} 镜像边=${mirrors.length} 孤儿条目=${orphanItems}`)
+      invalidateWorksCache()
     } catch (e) {
       logWarn(`${this.logTag} 解绑残留清理失败（不阻断主流程）shareId=${shareId}`, { error: (e as Error).message })
     }

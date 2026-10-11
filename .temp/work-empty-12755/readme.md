@@ -1,0 +1,75 @@
+# work-empty-12755 排查台账(两案)
+
+2026-10-11 排查「首页点作品进 `/share/work/<key>` 无网盘资源」问题。两案:
+
+## 案一:e:tmdb:12755(死键,无bug)
+
+`e:tmdb:12755` 全库五处无痕迹(share_item / share_item_map / share.tmdbMeta / share_film / app_log),作品页 404 空态是正确行为。库中真实存在的是前缀相似的《三叉戟》`e:tmdb:1275536:0`(健康,1 条有效 ALIYUN 资源)与 `e:tmdb:104416`。首页点卡实测跳 1275536/104416 均正常。入口最可能是浏览器历史旧链接或手输。
+
+逐项排除:列表无 versionCount=0 死卡(前 400 条);首页快照 TTL 仅 10 分钟;`%3A` 编码冒号无路由 bug(Git Bash curl 的 MSYS 参数转换产生「这里是无人之境」假象,node fetch 复核正常进业务 404)。
+
+## 案二:e:tmdb:1209359(Border 卡,SWR 陈旧窗口,真问题)
+
+**现象**:首页列表 Border 卡(vc=1、12.92GB、10.0 分)点进作品页 404「作品不存在或暂无资源」。
+
+**数据**:share_item 无 groupKey 含 1209359 的条目、无 externalId=1209359——条目已被删,但列表仍出卡。
+
+**根因**:首页列表读 `worksCache`(SWR,TTL 5 分钟,**惰性触发**——请求来了才检查过期、先返旧值、后台重算);作品页 versions 是实时查询。窗口期内两边不一致:
+
+- 本地 dev 后端(ts-node 直启,非 nodemon)13:11 启动构建后无人访问,缓存撑到晚上首访;首访者(用户)必然拿到旧聚合(含 Border),后台重算本地跨网约 1~4 分钟,期间点卡必 404
+- 实测闭环:触发重算完成后本地列表 keyword=Border 从 5 条变 4 条,生产同步 5→4,自愈确认
+- 生产窗口较短(容器重启冷构建 10s + TTL 5min),dev 窗口分钟级
+
+**修复方向(未实施,等拍板)**:写路径主动失效——条目删除/合并/改键、边删除、资源下架/软删等操作后置 `worksCache` 失效(暴露 `invalidateWorksCache()` 给 ItemService/Share 写路径调),SWR 保留为次要防线。治标替代:缩短 TTL / 定时预热重算。
+
+## 修复实施(2026-10-11,未提交/未重启验证)
+
+写时失效已实施——读路径零改动,挂点全在删除/隐藏/移动类写路径:
+
+- **新增 `service/Share/shared/worksCache.ts`**:worksCacheState(缓存状态下沉自 ShareService 私有字段)+ invalidateWorksCache(置 at=0 + rebuild 钩子)+ registerWorksRebuild(ShareService 构造器注册,避免 service↔service 循环依赖)
+- **ShareService 8 挂点**:adminSetStatus / adminRemove / adminBatchRemove / adminRestore / adminBatchRestore / adminHardDelete / adminBatchHardDelete / adminBatchSetStatus
+- **ItemService 7 挂点**:deleteItem / removeEdge / mergeItem / setItemStatus / updateAdminItem / purgeForeignWorkEdges / cleanupPrimaryMirrorEdges
+- 不挂新增/富化类(upsert/adoptExternalMatch/syncShareItems)——它们不产生死卡
+- 已知边界:失效撞上重算进行中时被完成回调覆盖,该删除最迟 TTL 5 分钟收敛(SWR 兜底)
+- 行为验证:.temp/work-empty-12755/invalidate-behavior.test.mts(4 用例全过,纯逻辑不连库)
+- **生效条件**:重启 dev 后端(ts-node 非 nodemon 不热载);生产走 push main webhook 部署
+
+### 2026-10-11 下午 逻辑复审+端到端自测(用户重启 dev 后端后,全部通过)
+
+静态 4 项:cache 无置空路径(仅 building 在冷启动 catch 清理,非空断言安全);main.ts 启动预热必经 `await import(ShareService)` → 构造器注册重建钩子,失效调用时机必有钩子(且钩子未注册时可选调用优雅降级为仅置过期);启动预热 listItems 与新结构兼容;无旧测试引用私有字段。
+
+端到端(真实进程 38032 + 生产库):POST `/admin/share/items/a31f44b1.../status {status:0}`(三叉戟条目,0→0 幂等无数据变化)→ 接口 200 零阻塞;**80 秒后 app_log 落新「影片聚合缓存已刷新」(14:52:11Z)**= 失效→SWR 旧值→后台重算→新缓存覆盖全链路真实发生;写后列表/条目数据完好。
+
+### 2026-10-11 晚 改绑孔子案复审(用户实测反馈)
+
+用户改绑《孔子》资源后首页旧卡仍显 84.19GB。时间线:15:04:00~04 用户重绑(重绑摘旧主绑定边→upsertManualWorkItems→purgeForeignWorkEdges),失效**正常触发**,15:05:14 重算完成——用户截图为 74 秒重算窗口期画面,已自愈。当前列表两张孔子卡各挂各的资源(e:youku:4031928040=84.19GB 新绑定 / e:tmdb:34182=1.57GB 决战春秋),被摘旧组条目已删,无死卡。
+
+复审捕获**3 个漏挂**(本次已补):
+- `upsertPrimaryItem` 摘边分支(重绑摘旧镜像边,「设为主绑定」单独调用时 purge 不兜底)——条件挂:仅 staleMirrors 非空
+- `adoptTitleAliasItems`(t: 别名收编硬删旧行,t: 组消失)
+- `adoptExternalMatch`(自动匹配收录删 t: 行)
+
+最终 18 挂点:ItemService 10 + ShareService 8,全仓 destroy 操作全覆盖(逐处对照)。行为验证脚本复跑全过。**补挂的 3 处需再重启 dev 后端生效**。
+
+### 2026-10-11 深夜 /share/list 慢查询案(用户反馈「资源列表总查 7 秒」)
+
+实测分层:C 端 /share/list 慢(本地 3.7~5.5s,生产内网也 4.8s)=查询本身慢;管理列表 0.68s / 首页聚合 0.23s 正常。两个根因:
+
+1. **主凶 sort=random**:landing HotResourcesSection 每次打开调 `listShares({sort:'random'})` → ORDER BY RAND() 对公开口径 2.7w 候选 filesort+逐行回表(注释量级停留在 3k 时代)→ 内网 3.8~4.5s。**修复:60s 批次缓存**(randomCache,list 拆薄入口+computeList,landingSummary 同款先例)。
+2. **次因 publicScope 默认排序**:优化器对 IN(sourceType)+ORDER BY createdAt 权衡总选 idx_share_status_createdAt(9.4k 行逐行回表撞大 JSON 行页)。库里有完美覆盖索引 idx_share_sourceType_status_hasTree_createdAt_id 却不选,ANALYZE 无效。**修复:listParallel 加 forceIndex 选项,attributes literal 注入 MySQL /*+ INDEX() */ hint**,A/B 交替采样(同窗抗噪)hint 稳定快 22~40%。
+
+坑记录:
+- **hint 表名必须用 Sequelize 生成别名**(`FROM \`share\` AS \`Share\``→ hint 写 INDEX(`Share` ...)),写小写表名 MySQL 静默忽略(EXPLAIN key 不变才发现)
+- Sequelize TableHints 不含 index hint,只能 attributes literal 注入
+- 聚合 findOne 不能带 order(ONLY_FULL_GROUP_BY 报 1140),countOptions 已剥
+- MySQL 8:sourceType IN(range)破坏索引序必 filesort;单值等值则无 filesort(extra 无 filesort,rows 3012)
+- 远程共享库测耗时噪声大(metaEnrich cron 批同窗),必须 A/B 交替取中位
+- 分层:hint 参数 service 传(publicScope 判断)/repo 执行,literal 归 repository
+
+生效:重启 dev 后端;生产 push 部署后内网真实收益待测(远程忙库噪声下无法测准)。
+
+## 脚本
+
+check.mts~check4.mts 案一;check5.mts~check11.mts 案二(数据链核查)+ check10.mts 可复看聚合刷新日志。
+
+运行:`cd backend/apps/crossPlatformBackend && npx tsx ../../../.temp/work-empty-12755/check<N>.mts`(连 .env.development → 122.51.117.18:23303)。

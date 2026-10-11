@@ -72,15 +72,40 @@ export default class ShareRepository extends BaseRepository<Share> {
    */
   async listParallel(
     options: PaginationOptions,
-    findOptions?: FindOptions
+    findOptions?: FindOptions & {
+      /** 优化器 hint：强制 COUNT/分页 id 查询走指定覆盖索引（见 ShareService.list publicScope 分支） */
+      forceIndex?: string
+    }
   ): Promise<PaginationResult<Share>> {
     const { current, size } = options
     const offset = (current - 1) * size
-    const { where, order, paranoid, ...rest } = (findOptions ?? {}) as any
+    const { where, order, paranoid, forceIndex, ...rest } = (findOptions ?? {}) as any
     const phaseOptions = { where, order, ...(paranoid !== undefined ? { paranoid } : {}) }
+    // 聚合 count 不带 order：ONLY_FULL_GROUP_BY 下聚合查询 ORDER BY 非聚合列报 1140
+    const countOptions = { where, ...(paranoid !== undefined ? { paranoid } : {}) }
+    // 2026-10-11：优化器对 IN(sourceType)+ORDER BY createdAt 的权衡总选 idx_share_status_createdAt
+    // （9.4k 行逐行回表判 hasTree/sourceType/deletedAt，撞 fileTree/tmdbMeta 大 JSON 行页 → 内网 4.8s）。
+    // Sequelize TableHints 不含 index hint，经 attributes literal 注入 MySQL /*+ INDEX() */：
+    // 覆盖索引 (sourceType,status,hasTree,createdAt,id) 令 WHERE+排序+id 全在索引内，回表只剩 deletedAt 判断。
+    // hint 表名必须用 Sequelize 生成的别名（FROM `share` AS `Share`），小写表名会静默忽略
+    const alias = this.model.name
+    const hint = forceIndex ? `/*+ INDEX(\`${alias}\` \`${forceIndex}\`) */ ` : ''
     const [count, idRows] = await Promise.all([
-      this.model.count({ ...phaseOptions } as any),
-      this.model.findAll({ ...phaseOptions, attributes: ['id'], limit: size, offset } as any)
+      forceIndex
+        ? this.model
+            .findOne({
+              ...countOptions,
+              attributes: [[literal(`${hint}COUNT(*)`), 'n']],
+              raw: true,
+            })
+            .then((row: any) => Number(row?.n ?? 0))
+        : this.model.count(countOptions as any),
+      this.model.findAll({
+        ...phaseOptions,
+        attributes: forceIndex ? [[literal(`${hint}\`${alias}\`.\`id\``), 'id']] : ['id'],
+        limit: size,
+        offset,
+      } as any),
     ])
     const ids = idRows.map((r: any) => String(r.id))
     if (!ids.length) {

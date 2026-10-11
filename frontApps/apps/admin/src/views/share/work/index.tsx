@@ -21,6 +21,7 @@ import {
   getShareDetail,
   adminGetShareDetail,
   adminGetItemVersions,
+  reportShareView,
   type ItemVersions,
   type ItemVersionsAdmin,
   type WorkVersions,
@@ -230,10 +231,22 @@ export default defineComponent({
       }
     };
 
+    // 浏览计数（2026-10-11 方案2）：C 端作品页显式上报，每资源每次进页只计一次——
+    // 自动选中首版本与手动点选都算浏览，切回已计资源不重复计；管理员浏览不计数
+    // （与 adminDetail「后台不增加浏览量」口径一致）。计数失败静默，不打扰浏览
+    const countedShareIds = new Set<string>();
+    const reportViewOnce = (shareId: string) => {
+      if (permissionStore.isAdmin || countedShareIds.has(shareId)) return;
+      countedShareIds.add(shareId);
+      void reportShareView(shareId).catch(() => {});
+    };
+
     watch(
       () => selectedVersion.value?.id ?? "",
       (id) => {
-        if (id) void loadSelected(id);
+        if (!id) return;
+        void loadSelected(id);
+        reportViewOnce(id);
       },
       { immediate: true },
     );
