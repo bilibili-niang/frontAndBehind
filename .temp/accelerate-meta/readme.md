@@ -20,8 +20,14 @@ metaEnrich 刮削队列 13,515 条（树加速器建的树全量入队）。本�
 | `stepA-proxy-verify.mts` | 3 条小批验证代理链路 | ✓ TMDB 真实命中（id:tv:286506 等），failed=0 |
 | `stepB-meta-enrich.mts` | 刮削全量循环（1000/批） | ✓ 后台挂机，与生产 30min 批并行 |
 | `stepC-item-match.mts` | 条目匹配循环 | **已停——真实队列为空（见下）** |
+| `monitor.mts` | 三线加速只读监控：每 3 分钟一行快照（无树队列/刮削队列/matched 累计/本地与生产最新批次） | ✓ |
 
 用法：CWD=backend/apps/crossPlatformBackend，env 前缀见 stepA 头注释。
+
+## 批次看门狗（stepB，2026-10-11 增）
+
+providers 的 fetch 无超时，偶发外网挂起会卡死整批——stepB 批内循环加看门狗：
+45 分钟（名义批时长 20-33 分钟）仍 isRunning 则 `process.exit(3)`，交由外层 wrapper 重启续批。
 
 ## 关键发现：itemAutoMatch 没有加速需求
 

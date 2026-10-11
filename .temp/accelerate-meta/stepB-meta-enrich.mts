@@ -37,7 +37,17 @@ while (round < maxRounds) {
   const start = await svc.startJob({ limit: 1000 })
   if (!start.jobId) { log('无可处理条目（可能均进行中），60s 后重试'); await new Promise(r => setTimeout(r, 60_000)); continue }
   log(`第 ${round} 批启动：${start.total} 条（队列 ${queue}）`)
-  while (isRunning()) await new Promise(r => setTimeout(r, 5000))
+  // 批次看门狗：providers 的 fetch 无超时，偶发外网挂起会卡死整批——
+  // 45 分钟（名义批时长 20-33 分钟）仍 isRunning 则退出进程，交给外层 wrapper 重启
+  const batchStart = Date.now()
+  const WATCHDOG_MS = 45 * 60 * 1000
+  while (isRunning()) {
+    if (Date.now() - batchStart > WATCHDOG_MS) {
+      log(`⚠ 第 ${round} 批超过 ${WATCHDOG_MS / 60000} 分钟未完成（疑似请求挂起），退出交由外层重启`)
+      process.exit(3)
+    }
+    await new Promise(r => setTimeout(r, 5000))
+  }
   const s = svc.state ?? {}
   log(`第 ${round} 批完成：enriched=${s.enrichedCount ?? s.enriched} notFound=${s.notFoundCount ?? s.notFound} failed=${s.failedCount ?? s.failed}`)
 }
