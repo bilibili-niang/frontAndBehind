@@ -184,7 +184,8 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
       else job.failed += 1
 
       job.done += 1
-      detailOnlyLogger.info(
+      // 逐条进度走 debug：appender 不入库（批期一天 3w+ 行），detail.log 文件保留
+      detailOnlyLogger.debug(
         `${this.logTag} [${job.done}/${job.total}] id=${row.id.slice(0, 8)} kind=${item.kind} outcome=${item.outcome} source=${item.source ?? '-'} → ${item.metaTitle ?? item.reason?.slice(0, 60) ?? ''}`
       )
       await this.publishProgress(job, {

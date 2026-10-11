@@ -173,7 +173,7 @@ export const bangumiProvider: MetaProvider = {
     })
     const subjects: BangumiSubject[] = data.data || []
     const total: number = data.total || 0
-    detailOnlyLogger.info(`[bangumiProvider] 搜索 "${query}" page=${page} → ${subjects.length}/${total}`)
+    detailOnlyLogger.debug(`[bangumiProvider] 搜索 "${query}" page=${page} → ${subjects.length}/${total}`)
     return {
       results: subjects.map(toSearchItem),
       totalResults: total,

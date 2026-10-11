@@ -15,7 +15,7 @@
  */
 import { Op } from 'sequelize'
 import TmdbMetaCache from '@/schema/share/TmdbMetaCache'
-import { info as logInfo, warn as logWarn } from '@/config/log4j'
+import { debug as logDebug, info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** TTL（天）：影视/游戏元数据 30 天 */
 const TTL_DAYS = 30
@@ -47,11 +47,11 @@ export default class MetaCacheService {
       }
       const p = row.get({ plain: true }) as any
       if (Date.now() - new Date(p.retrievedAt).getTime() > TTL_DAYS * 86400000) {
-        logInfo(`[MetaCache] miss(expired) source=${source} key=${cacheKey}`)
+        logDebug(`[MetaCache] miss(expired) source=${source} key=${cacheKey}`)
         return null
       }
       void TmdbMetaCache.increment('hitCount', { where: { id: p.id } }).catch(() => {})
-      logInfo(`[MetaCache] hit source=${source} key=${cacheKey} hits=${Number(p.hitCount) + 1}`)
+      logDebug(`[MetaCache] hit source=${source} key=${cacheKey} hits=${Number(p.hitCount) + 1}`)
       this.stats.hit += 1
       return (p.meta ?? null) as Record<string, unknown> | null
     } catch (e: any) {
