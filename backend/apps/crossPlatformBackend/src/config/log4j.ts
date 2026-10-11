@@ -41,7 +41,7 @@ log4js.configure({
       maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
       backups: 5 // 保留 5 个历史文件
     },
-    // 数据库 appender：全级别日志批量写入 app_log 表（文件保留双写作兜底）
+    // 数据库 appender：info 及以上批量写入 app_log 表（trace/debug 仅文件/控制台——高频遥测不灌库）
     dbLog: {
       type: path.join(__dirname, './dbAppender')
     }

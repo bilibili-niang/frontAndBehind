@@ -156,7 +156,7 @@ export const anilistProvider: MetaProvider = {
     const page_ = data?.Page
     const mediaList: AnilistMedia[] = page_?.media || []
     const total: number = page_?.pageInfo?.total || 0
-    detailOnlyLogger.info(`[anilistProvider] 搜索 "${query}" page=${page} → ${mediaList.length}/${total}`)
+    detailOnlyLogger.debug(`[anilistProvider] 搜索 "${query}" page=${page} → ${mediaList.length}/${total}`)
     return {
       results: mediaList.map(toSearchItem),
       totalResults: total,

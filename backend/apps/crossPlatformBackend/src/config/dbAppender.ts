@@ -69,9 +69,10 @@ export const configure = (config: any, layouts: any) => {
   const layout = layouts.messagePassThroughLayout
   return (logEvent: LoggingEvent) => {
     const levelStr = logEvent.level.levelStr.toLowerCase()
-    // trace 级（detailOnlyLogger 细节流）不入库：占 app_log 写入量约 31%（2026-09-29 实测
-    // 14 天 4 万条），排查价值低导致表膨胀过快；文件日志（cron.log/log4js 文件）不受影响
-    if (levelStr === 'trace') return
+    // trace/debug 级不入库：高频遥测（逐 hit 缓存、逐条刮削进度、逐次 provider 搜索）
+    // 在 enrich 批期一天 9w+ 行灌爆 app_log（2026-10-11 实测 78% 写入量），排查价值低；
+    // 文件/控制台 appender 不受影响。要停灌某类高频日志：调用点降到 debug 即可
+    if (levelStr === 'trace' || levelStr === 'debug') return
     const message = layout(logEvent)
     buffer.push({
       level: levelStr,
