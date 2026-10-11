@@ -86,7 +86,9 @@ export default class ShareRepository extends BaseRepository<Share> {
     // 2026-10-11：优化器对 IN(sourceType)+ORDER BY createdAt 的权衡总选 idx_share_status_createdAt
     // （9.4k 行逐行回表判 hasTree/sourceType/deletedAt，撞 fileTree/tmdbMeta 大 JSON 行页 → 内网 4.8s）。
     // Sequelize TableHints 不含 index hint，经 attributes literal 注入 MySQL /*+ INDEX() */：
-    // 覆盖索引 (sourceType,status,hasTree,createdAt,id) 令 WHERE+排序+id 全在索引内，回表只剩 deletedAt 判断。
+    // 覆盖索引令 WHERE+排序+id 全在索引内零回表（deletedAt 2026-10-11 晚已入索引第 6 列——
+    // 此前软删过滤每候选行回表读胖行，451 候选实测 123ms，索引内求值后 0.58ms）。
+    // 索引为带外 DDL（hasTree 生成列同款惯例，见 .temp/work-empty-12755/），不在 schema 注册。
     // hint 表名必须用 Sequelize 生成的别名（FROM `share` AS `Share`），小写表名会静默忽略
     const alias = this.model.name
     const hint = forceIndex ? `/*+ INDEX(\`${alias}\` \`${forceIndex}\`) */ ` : ''
