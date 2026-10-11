@@ -68,6 +68,14 @@
 
 生效:重启 dev 后端;生产 push 部署后内网真实收益待测(远程忙库噪声下无法测准)。
 
+### 2026-10-11 16:15 生产内网实测补录(部署 f8a99da 后,宿主机 curl localhost:30033)
+
+- `share/list?sort=random`:首算 3.82s → 60s 批次缓存命中 **3.5ms**(治理生效)
+- `share/list` 默认(publicScope+createdAt):冷 4.47s → 热态 **2.27s**(hint 后基线;IN(range) 破坏索引序必 filesort,结构性剩余)
+- `share/items?sort=rating`:**47ms**(works 聚合热缓存,健康)
+- dev 侧(跨 WAN 连 23303):random 命中 0.21s、默认热态 2.5~2.9s、items 四排序热态 0.28~0.32s
+- dev 后端本次以标准 `pnpm adminBackend:dev`(nodemon,watch src/*.ts)拉起,后续 src 改动热重载,无需再手动重启
+
 ## 脚本
 
 check.mts~check4.mts 案一;check5.mts~check11.mts 案二(数据链核查)+ check10.mts 可复看聚合刷新日志。
