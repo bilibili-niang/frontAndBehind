@@ -24,6 +24,10 @@ import { SHARE_STATUS } from '@/config/shareEnums'
 import { detailOnlyLogger } from '@/config/log4j'
 import { aiReviewService } from '@/service/Share/AiReviewService'
 
+/** 公开聚合接口边缘缓存声明：仅共享缓存（CF）可存 5 分钟，无 max-age 浏览器不缓存。
+ * 语义与 works SWR 5 分钟一致；实际生效需 CF 后台建 Cache Rule，未配置时零行为变化 */
+const setEdgeCacheHeader = (ctx: Context) => ctx.set('Cache-Control', 'public, s-maxage=300')
+
 class ShareController {
   /** 列表（公开） */
   @routeConfig({
@@ -76,6 +80,7 @@ class ShareController {
   async landingSummary(ctx: Context) {
     try {
       const result = await shareService.landingSummary()
+      setEdgeCacheHeader(ctx)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取落地页数据成功', data: result })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取落地页数据失败', data: getErrorMessage(e) })
@@ -155,6 +160,7 @@ class ShareController {
         yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
+      setEdgeCacheHeader(ctx)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取作品列表成功', data })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取作品列表失败', data: getErrorMessage(e) })
@@ -202,6 +208,7 @@ class ShareController {
         yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
       })
+      setEdgeCacheHeader(ctx)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取条目列表成功', data })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取条目列表失败', data: getErrorMessage(e) })
