@@ -26,6 +26,8 @@ export type ShareListQuery = {
   metaMatchStatus?: string
   /** 提取码派生状态筛选（管理端表头过滤；与前端 deriveCodeStatus 决策树同构） */
   codeStatus?: CodeStatus
+  /** 是否有文件树筛选（管理端表头过滤；hasTree 为 STORED 生成列 0/1，见下方 codeStatus 段注释） */
+  hasTree?: boolean
   /** R5 TMDB 类型筛选（白名单校验通过才生效） */
   genre?: string
   yearFrom?: number
@@ -76,6 +78,9 @@ export function buildShareListWhere(query: ShareListQuery) {
   }
   if (query.platform) where.platform = query.platform
   if (query.linkStatus !== undefined) where.linkStatus = query.linkStatus
+  // 是否有文件树（生成列 0/1；与 codeStatus 的 literal 段共用同一生成列口径，互不冲突）
+  if (query.hasTree === true) where.hasTree = 1
+  else if (query.hasTree === false) where.hasTree = 0
   // R6：keyword 同时匹配中文标题与 TMDB 外文原名（JSON 路径 LIKE 走 ORM 参数化，无需手写转义）
   if (query.keyword?.trim()) {
     const kw = query.keyword.trim()

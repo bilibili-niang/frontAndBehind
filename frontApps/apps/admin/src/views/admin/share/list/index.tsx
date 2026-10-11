@@ -811,6 +811,8 @@ export default defineComponent({
           metaMatchStatus: params.metaMatchStatus || undefined,
           // 列头「提取码」派生态过滤（列头筛选写透进筛选条 state，经此处映射）
           codeStatus: params.codeStatus || undefined,
+          // 列头「文件树」筛选（'true'/'false' 字符串直传，后端翻 boolean 走生成列 where）
+          hasTree: params.hasTree || undefined,
         }),
         table: () => ({
           // fixed 布局：列严格按 width 渲染，长标题 ellipsis 截断——tableLayout auto 下
@@ -957,6 +959,25 @@ export default defineComponent({
                   "-"
                 );
               },
+            },
+            {
+              // 是否有文件树（hasTree 生成列布尔投影；与提取码「免码」判定同源口径）
+              dataIndex: "hasTree",
+              title: "文件树",
+              width: 90,
+              filters: toColumnFilters([
+                { label: "有文件树", value: "true" },
+                { label: "无文件树", value: "false" },
+              ]),
+              filterMultiple: false,
+              customRender: ({ record }: any) =>
+                record.hasTree ? (
+                  <Tag color="green" size="small">
+                    有树
+                  </Tag>
+                ) : (
+                  <Tag size="small">无树</Tag>
+                ),
             },
             {
               dataIndex: "aiReviewStatus",
