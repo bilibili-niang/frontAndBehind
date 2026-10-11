@@ -15,6 +15,8 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareTagMap from '@/schema/share/ShareTagMap'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { worksCacheState, registerWorksRebuild, invalidateWorksCache, type WorksAggregateRow } from '@/service/Share/shared/worksCache'
+import { type ShareListParams } from '@/service/Share/ShareService/query'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
@@ -28,6 +30,8 @@ import { info as logInfo, warn as logWarn } from '@/config/log4j'
 const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
 /** 首页影片聚合缓存 TTL（listItems SWR，2026-10-04；与 landing 同为分钟级延迟先例） */
 const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
+/** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
+const RANDOM_CACHE_TTL_MS = 60 * 1000
 
 /** JSON_OBJECT 投影数值安全转换（tmdbMetaCard 子字段为字符串，前端契约要 number）。
  * null/undefined/空串返回 null 而非 0——Number(null)=0 曾让无评分条目显示「0.0 分」（0925 实测） */
@@ -93,27 +97,19 @@ export default class ShareService {
    *  代表挑选+热度汇总+成员资源行并轨）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 +
    *  8k-id IN 资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
    *  landing 同款 SWR：TTL 内纯内存零 DB（毫秒级），过期后台重算先返旧值；数据变更最迟 5 分钟可见
-   *  （首页聚合允许分钟级延迟，与 landingSummary 同一先例） */
-  private worksCache: {
-    works: Array<{
-      workKey: string
-      items: any[]
-      rep: any
-      hot: number
-      latestCreatedAt: string | Date | null
-      /** 成员资源行（findWorkShareRows 轻投影，去重后；构建期一次批查并入） */
-      members: Array<Record<string, any>>
-    }>
-    at: number
-    refreshing: Promise<void> | null
-  } | null = null
-  /** 冷启动构建去重：无旧缓存时并发请求共享同一次构建（否则 N 个请求各自拉 15k 条目打死 DB） */
-  private worksBuilding: Promise<
-    Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>
-  > | null = null
+   *  （首页聚合允许分钟级延迟，与 landingSummary 同一先例）。
+   *  2026-10-11 状态下沉 shared/worksCache：写路径失效（invalidateWorksCache）要被
+   *  ShareItemService 触达，直接互引会 service↔service 循环依赖 */
+  /** 随机推荐批次缓存（sort=random，TTL 内同批返回；见 list 方法注释） */
+  private randomCache: { data: Awaited<ReturnType<ShareService['computeList']>>; at: number } | null = null
 
   constructor() {
     this.shareRepo = new ShareRepository()
+    // 写路径失效入口（shared/worksCache.invalidateWorksCache）触发到这里：置过期标记后走同一
+    // getWorksAggregate——过期分支开后台重算先返旧值，冷启动分支共享 building，读路径零改动
+    registerWorksRebuild(() => {
+      void this.getWorksAggregate()
+    })
   }
 
   /**
@@ -124,36 +120,21 @@ export default class ShareService {
    * publicScope（FR-1）：仅 C 端公开列表传 true——附加「有文件树」硬过滤，
    * 管理端不传看全量（无树资源留给管理员补探测/找回码）
    */
-  async list(query: {
-    current?: number
-    size?: number
-    keyword?: string
-    platform?: string
-    status?: number
-    linkStatus?: number
-    sourceType?: ShareSourceType
-    /** 0922 T6.3：AI 审查状态筛选（管理端） */
-    aiReviewStatus?: string
-    /** 2026-10-10：刮削匹配状态筛选（管理端表头过滤，白名单在 query.ts） */
-    metaMatchStatus?: string
-    sort?: string
-    /** 表头方向排序（管理端；snake/camel 均收，白名单校验，优先于 sort） */
-    ascs?: string
-    descs?: string
-    /** 提取码派生态筛选（管理端表头过滤，白名单在 query.ts） */
-    codeStatus?: string
-    publicScope?: boolean
-    /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
-    tagIds?: string[]
-    /** R5 TMDB 元数据筛选 */
-    genre?: string
-    yearFrom?: number
-    yearTo?: number
-    /** 0929 用户拍板：管理列表可见软删行（deletedAt 非空，状态列「已删除」徽章 + 还原操作）；C 端不传维持过滤 */
-    withDeleted?: boolean
-    /** 0929 进阶：删除状态筛选（deletedAt 维度，白名单语义在 buildShareListWhere） */
-    deleted?: boolean
-  }) {
+  async list(query: ShareListParams) {
+    // sort=random（landing 热门资源区唯一调用方）：ORDER BY RAND() 全候选 filesort
+    // （公开口径 2.7w 候选内网实测 4s+，量级注释停留在 3k 时代）——随机区降为批次级随机
+    // （60s 换一批，landingSummary 同款缓存先例），TTL 内命中毫秒级
+    if (query.sort === 'random') {
+      const cached = this.randomCache
+      if (cached && Date.now() - cached.at < RANDOM_CACHE_TTL_MS) return cached.data
+      const data = await this.computeList(query)
+      this.randomCache = { data, at: Date.now() }
+      return data
+    }
+    return this.computeList(query)
+  }
+
+  private async computeList(query: ShareListParams) {
     const where: any = buildShareListWhere(query)
     if (query.tagIds?.length) {
       const taggedIds = await shareTagService.findShareIdsByAllTags(query.tagIds)
@@ -200,6 +181,10 @@ export default class ShareService {
       {
         where,
         order,
+        // C 端公开口径（status+hasTree 等值 + sourceType IN）强制覆盖索引：优化器自选
+        // idx_share_status_createdAt 会 9.4k 行逐行回表（撞大 JSON 行页）实测内网 4.8s，
+        // 覆盖索引 (sourceType,status,hasTree,createdAt,id) 实测内网 ~0.5s（2026-10-11）
+        forceIndex: query.publicScope ? 'idx_share_sourceType_status_hasTree_createdAt_id' : undefined,
         // 0929 优化（实测 fileTree 长尾 468KB 致 SELECT * 分页 582ms → 瘦列 63ms）：列表剔除 fileTree 全文，
         // 以 hasTree 布尔投影替代（前端提取码派生态只需 tree 存在性）；软删行可见开关同前
         // 2026-10-04 极致优化：COUNT 与 SELECT 并行（findAndCountAll 内部串行，墙钟=和 → 并行=最大值）；
@@ -1035,38 +1020,38 @@ export default class ShareService {
   }
 
   /** 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；冷启动共享同一构建 Promise） */
-  private async getWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>> {
-    const cached = this.worksCache
+  private async getWorksAggregate(): Promise<WorksAggregateRow[]> {
+    const cached = worksCacheState.cache
     if (cached) {
       if (Date.now() - cached.at >= WORKS_CACHE_TTL_MS && !cached.refreshing) {
         cached.refreshing = this.buildWorksAggregate()
           .then((works) => {
-            this.worksCache = { works, at: Date.now(), refreshing: null }
+            worksCacheState.cache = { works, at: Date.now(), refreshing: null }
             logInfo('[ShareService] listItems 影片聚合缓存已刷新')
           })
           .catch((e) => {
-            this.worksCache!.refreshing = null
+            worksCacheState.cache!.refreshing = null
             logWarn(`[ShareService] listItems 影片聚合后台重算失败（沿用旧值）: ${(e as Error).message}`)
           })
       }
       return cached.works
     }
-    // 冷启动：并发请求共享同一次构建（worksBuilding 去重）
-    if (!this.worksBuilding) {
+    // 冷启动：并发请求共享同一次构建（building 去重）
+    if (!worksCacheState.building) {
       const t0 = Date.now()
-      this.worksBuilding = this.buildWorksAggregate()
+      worksCacheState.building = this.buildWorksAggregate()
         .then((works) => {
-          this.worksCache = { works, at: Date.now(), refreshing: null }
+          worksCacheState.cache = { works, at: Date.now(), refreshing: null }
           logInfo(`[ShareService] listItems 影片聚合冷构建完成 ${Date.now() - t0}ms（${works.length} 部影片）`)
-          this.worksBuilding = null
+          worksCacheState.building = null
           return works
         })
         .catch((e) => {
-          this.worksBuilding = null
+          worksCacheState.building = null
           throw e
         })
     }
-    return this.worksBuilding
+    return worksCacheState.building
   }
 
   /**
@@ -1075,7 +1060,7 @@ export default class ShareService {
    * 成员资源行并轨（边批查 + findWorkShareRows 批查，含 fileCount/totalSize 的 fileTree
    * JSON_EXTRACT——每 TTL 只付一次，热路径零 DB）
    */
-  private async buildWorksAggregate(): Promise<Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }>> {
+  private async buildWorksAggregate(): Promise<WorksAggregateRow[]> {
     const items = (await ShareItem.findAll({
       where: { status: 0 },
       attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres'],
@@ -1125,7 +1110,7 @@ export default class ShareService {
       membersByWork.set(wk, arr)
     }
 
-    const works: Array<{ workKey: string; items: any[]; rep: any; hot: number; latestCreatedAt: string | Date | null; members: Array<Record<string, any>> }> = []
+    const works: WorksAggregateRow[] = []
     for (const [workKey, memberItems] of workMap) {
       const rep = this.pickWorkMeta(memberItems)
       if (!rep) continue
@@ -1285,8 +1270,33 @@ export default class ShareService {
     })
   }
 
-  /** 详情（viewCount +1 原子操作；C 端口径：下架/删除资源一律不可见） */
+  /** 详情（纯读，浏览计数走 reportView 显式上报；C 端口径：下架/删除资源一律不可见） */
   async detail(id: string) {
+    const share = await this.shareRepo.findById(id)
+    if (!share) throw new BusinessError('分享不存在', 404)
+    const status = (share as any).status
+    if (status === SHARE_STATUS.DELETED) {
+      throw new BusinessError('分享已被删除', 404)
+    }
+    if (status === SHARE_STATUS.OFFLINE) {
+      throw new BusinessError('资源已下架', 404)
+    }
+
+    const plain = share.get({ plain: true }) as any
+    plain.tags = await shareTagService.getShareTags(id)
+    // C 端「包含作品」区块：资源 ↔ 作品边（多季资源逐季一条）。
+    // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
+    // 此前 C 端接口不带该字段导致区块永不渲染
+    plain.worksFilms = await this.shareRepo.findShareWorks(id)
+    // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
+    // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线。
+    // 0923 规范化后 listShareItems 返回 plain 数组（元素无 .get，旧 map 会在运行时 TypeError）
+    plain.shareItems = await shareItemService.listShareItems(id)
+    return plain
+  }
+
+  /** 浏览上报（显式计数）：C 端页面（详情页/作品页）实测浏览时调用，原子 +1；口径与 detail 一致，下架/删除不可计 */
+  async reportView(id: string) {
     const share = await this.shareRepo.findById(id)
     if (!share) throw new BusinessError('分享不存在', 404)
     const status = (share as any).status
@@ -1305,26 +1315,15 @@ export default class ShareService {
         transaction
       })
     })
-
-    await share.reload()
-    const plain = share.get({ plain: true }) as any
-    plain.tags = await shareTagService.getShareTags(id)
-    // C 端「包含作品」区块：资源 ↔ 作品边（多季资源逐季一条）。
-    // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
-    // 此前 C 端接口不带该字段导致区块永不渲染
-    plain.worksFilms = await this.shareRepo.findShareWorks(id)
-    // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
-    // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线。
-    // 0923 规范化后 listShareItems 返回 plain 数组（元素无 .get，旧 map 会在运行时 TypeError）
-    plain.shareItems = await shareItemService.listShareItems(id)
-    return plain
   }
 
   /** 后台设置运营状态（上架/下架互转；查找带 paranoid:false 兼容软删行恢复前操作） */
   async adminSetStatus(id: string, status: number) {
     const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
-    return this.shareRepo.update(id, { status } as any)
+    const updated = await this.shareRepo.update(id, { status } as any)
+    invalidateWorksCache()
+    return updated
   }
 
   /**
@@ -1335,6 +1334,7 @@ export default class ShareService {
     const share = await this.shareRepo.findById(id, { paranoid: false })
     if (!share) throw new BusinessError('分享不存在', 404)
     await (share as any).destroy()
+    invalidateWorksCache()
     return { id }
   }
 
@@ -1351,7 +1351,10 @@ export default class ShareService {
       await (share as any).destroy()
       deleted++
     }
-    if (deleted > 0) invalidateSitemapCache()
+    if (deleted > 0) {
+      invalidateSitemapCache()
+      invalidateWorksCache()
+    }
     return { deleted, skipped }
   }
 
@@ -1369,6 +1372,7 @@ export default class ShareService {
         { id: ids, deletedAt: null }
       )
       invalidateSitemapCache()
+      invalidateWorksCache()
     }
     return { restored, skipped: ids.length - restored }
   }
@@ -1406,6 +1410,7 @@ export default class ShareService {
     const { orphanItems } = await this.purgeShareRelations(id)
     await (share as any).destroy({ force: true })
     logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
+    invalidateWorksCache()
     return { id, orphanItems }
   }
 
@@ -1450,6 +1455,7 @@ export default class ShareService {
     })
 
     logInfo(`[ShareService] 批量硬删除 ${toDelete.length} 条（跳过 ${skipped}，孤儿条目 ${orphans.length}）`)
+    invalidateWorksCache()
     return { deleted: toDelete.length, skipped }
   }
 
@@ -1459,6 +1465,7 @@ export default class ShareService {
     if (!share) throw new BusinessError('分享不存在', 404)
     await (share as any).restore()
     invalidateSitemapCache()
+    invalidateWorksCache()
     return this.shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
   }
 
@@ -1474,7 +1481,10 @@ export default class ShareService {
       throw new BusinessError('批量操作仅支持上架/下架', 400)
     }
     const affected = await this.shareRepo.updateWhere({ status }, { id: ids, deletedAt: null })
-    if (affected > 0) invalidateSitemapCache()
+    if (affected > 0) {
+      invalidateSitemapCache()
+      invalidateWorksCache()
+    }
     return { affected }
   }
 }

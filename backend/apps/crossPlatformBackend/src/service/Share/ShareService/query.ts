@@ -32,6 +32,22 @@ export type ShareListQuery = {
   yearTo?: number
 }
 
+/** shareService.list 完整入参（筛选子集 ShareListQuery + 分页/排序/口径开关） */
+export type ShareListParams = ShareListQuery & {
+  current?: number
+  size?: number
+  sort?: string
+  /** 管理端表头方向排序（优先于 sort） */
+  ascs?: string
+  descs?: string
+  /** 标签 AND 筛选：资源需同时拥有全部给定标签 */
+  tagIds?: string[]
+  /** C 端公开口径：HAS_TREE 门槛 + 覆盖索引 hint */
+  publicScope?: boolean
+  /** 0929 管理列表可见软删行 */
+  withDeleted?: boolean
+}
+
 /** 提取码派生态（判定顺序 = 前端 deriveCodeStatus：有码 → 免码 → 链接状态细分） */
 export type CodeStatus = 'has_code' | 'free' | 'missing' | 'invalid' | 'unchecked'
 const CODE_STATUS_VALUES: readonly string[] = ['has_code', 'free', 'missing', 'invalid', 'unchecked']

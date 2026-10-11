@@ -177,6 +177,10 @@ export const getShareDetail = (id: string): ResponseBody<ShareItem> =>
     showSuccess: false,
   });
 
+/** 浏览上报（公开）：详情页/作品页实测浏览时显式 +1；调用方静默消费（计数失败不打扰用户） */
+export const reportShareView = (id: string): ResponseBody<null> =>
+  reqResolve(request.post(`/api/share/view/${id}`));
+
 /** 资源统计（公开；落地页信任背书数字） */
 export interface ShareStats {
   /** 上架资源总数 */

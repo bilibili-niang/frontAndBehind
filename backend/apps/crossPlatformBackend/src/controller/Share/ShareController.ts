@@ -264,6 +264,23 @@ class ShareController {
     }
   }
 
+  /** 浏览上报（公开）：详情页/作品页实测浏览时显式计数，读接口不再隐式 +1 */
+  @routeConfig({
+    method: 'post',
+    path: '/share/view/:id',
+    summary: '浏览上报（公开）：viewCount +1（详情页/作品页显式调用）',
+    tags: ['资源分享']
+  })
+  @responses(commonResponse({ data: z.null() }))
+  async reportView(ctx: Context) {
+    try {
+      await shareService.reportView(ctx.params.id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '浏览计数成功', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '浏览计数失败', data: null })
+    }
+  }
+
   /** 公开访问 — 按 urlHash 查询（无鉴权） */
   @routeConfig({
     method: 'get',

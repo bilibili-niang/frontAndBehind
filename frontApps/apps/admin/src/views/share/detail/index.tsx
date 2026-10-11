@@ -4,7 +4,7 @@ import { tmdbImageUrl } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
-import { adminGetShareDetail } from "@/api/share";
+import { adminGetShareDetail, reportShareView } from "@/api/share";
 import LandingHeader from "@/components/landing/LandingHeader";
 import ShareResourceActions from "@/components/ShareResourceActions";
 import MediaMetaCard from "./components/MediaMetaCard";
@@ -64,6 +64,8 @@ export default defineComponent({
           const res = await adminGetShareDetail(shareId.value);
           store.detail = (res?.isSuccess() ? res.getData() : null) as any;
         } else {
+          // 浏览计数显式上报（2026-10-11）：detail 读接口已不隐式 +1，C 端每次进详情页计一次；失败静默
+          void reportShareView(shareId.value).catch(() => {});
           await store.fetchDetail(shareId.value);
         }
         notFound.value = !store.detail;
