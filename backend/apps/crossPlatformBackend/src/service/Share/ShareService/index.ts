@@ -24,12 +24,24 @@ import { BusinessError } from '@behind/utils'
 import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
 import { Op, Sequelize } from 'sequelize'
 import seq from '@/config/db'
+import { gzipSync, gunzipSync } from 'node:zlib'
+import CronConfigRepository from '@/repository/CronConfigRepository'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** 落地页聚合缓存 TTL：统计数字允许分钟级延迟（landingSummary stale-while-revalidate） */
 const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
 /** 首页影片聚合缓存 TTL（listItems SWR，2026-10-04；与 landing 同为分钟级延迟先例） */
 const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
+/** works 聚合快照：落 cron_config KV（gzip+base64），跨重启免冷构建。
+ * 契约版本变更换版本号，旧快照自然失效（铁律：不写格式兼容代码） */
+const WORKS_SNAPSHOT_KEY = 'share:worksAggregateSnapshot'
+const WORKS_SNAPSHOT_VERSION = 1
+/** 快照落库节流：只为桥接重启窗口，不值得每次 5 分钟重算都全量写库 */
+const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
+/** 快照成员行投影白名单：拼卡/代表比较器只消费这些字段。全列版（findWorkShareRowsThin
+ * 含 url(2000)/aiReviewResult JSON）实测 65.4MB JSON / 21.3MB base64——超 MEDIUMTEXT，
+ * 且 1.9G 主机启动时 parse 65MB JSON 有 OOM 风险。改消费面须同步改此清单并 bump 版本号 */
+const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStatus', 'viewCount', 'fileCountPath', 'totalSizePath'] as const
 /** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
 const RANDOM_CACHE_TTL_MS = 60 * 1000
 
@@ -102,6 +114,9 @@ export default class ShareService {
    *  ShareItemService 触达，直接互引会 service↔service 循环依赖 */
   /** 随机推荐批次缓存（sort=random，TTL 内同批返回；见 list 方法注释） */
   private randomCache: { data: Awaited<ReturnType<ShareService['computeList']>>; at: number } | null = null
+  private worksSnapshotRepo = new CronConfigRepository()
+  /** 快照节流水位（进程内；0=本进程尚未落过，首次必落） */
+  private worksSnapshotSavedAt = 0
 
   constructor() {
     this.shareRepo = new ShareRepository()
@@ -1020,8 +1035,19 @@ export default class ShareService {
     return { records, total, current, size, pages: Math.ceil(total / size) }
   }
 
-  /** 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；冷启动共享同一构建 Promise） */
+  /**
+   * 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；
+   * 冷启动先试跨重启快照（载入即按 builtAt 视为过期，走同一过期分支「先返旧值+后台重算」），
+   * 无快照则共享同一构建 Promise）
+   */
   private async getWorksAggregate(): Promise<WorksAggregateRow[]> {
+    if (!worksCacheState.cache && !worksCacheState.building) {
+      const snapshot = await this.loadWorksSnapshot()
+      if (snapshot) {
+        worksCacheState.cache = { works: snapshot.works, at: snapshot.builtAt, refreshing: null }
+        logInfo(`[ShareService] listItems 载入聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}），后台重算排队`)
+      }
+    }
     const cached = worksCacheState.cache
     if (cached) {
       if (Date.now() - cached.at >= WORKS_CACHE_TTL_MS && !cached.refreshing) {
@@ -1123,7 +1149,41 @@ export default class ShareService {
       works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt, members: membersByWork.get(workKey) ?? [] })
     }
     // 无成员不成卡（资源全部下架/软删的影片），构建期剔除使 total 精确
-    return works.filter((w) => w.members.length > 0)
+    const result = works.filter((w) => w.members.length > 0)
+    void this.saveWorksSnapshot(result).catch((e) => {
+      logWarn(`[ShareService] listItems 聚合快照落库失败（不影响缓存）: ${(e as Error).message}`)
+    })
+    return result
+  }
+
+  /** 读聚合快照（形状 = WorksAggregateRow，members 为 7 字段投影；JSON 往返后日期为 ISO 字符串——
+   * 消费点全部 new Date() 包裹或直通响应序列化，行为等价）。
+   * null/版本不符/结构无效一律返回 null 走正常冷构建（契约整体无效走主路径，不补默认值） */
+  private async loadWorksSnapshot(): Promise<{ works: WorksAggregateRow[]; builtAt: number } | null> {
+    try {
+      const raw = await this.worksSnapshotRepo.getJson<{ version: number; builtAt: number; payload: string } | null>(WORKS_SNAPSHOT_KEY, null)
+      if (!raw || raw.version !== WORKS_SNAPSHOT_VERSION || !Number.isFinite(raw.builtAt)) return null
+      const works = JSON.parse(gunzipSync(Buffer.from(raw.payload, 'base64')).toString('utf8')) as WorksAggregateRow[]
+      if (!Array.isArray(works)) return null
+      return { works, builtAt: raw.builtAt }
+    } catch {
+      return null
+    }
+  }
+
+  /** 聚合快照落 cron_config（成员行按白名单投影 → gzip+base64；超限由 DB 报错走 warn，不做预判分支） */
+  private async saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
+    if (Date.now() - this.worksSnapshotSavedAt < WORKS_SNAPSHOT_MIN_INTERVAL_MS) return
+    this.worksSnapshotSavedAt = Date.now()
+    const lean = works.map((w) => ({
+      ...w,
+      members: w.members.map((m) => Object.fromEntries(WORKS_SNAPSHOT_MEMBER_FIELDS.map((f) => [f, (m as any)[f]])))
+    }))
+    const json = JSON.stringify(lean)
+    const payload = gzipSync(Buffer.from(json, 'utf8')).toString('base64')
+    logInfo(`[ShareService] listItems 聚合快照序列化完成（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB）`)
+    await this.worksSnapshotRepo.setJson(WORKS_SNAPSHOT_KEY, { version: WORKS_SNAPSHOT_VERSION, builtAt: Date.now(), payload })
+    logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片）`)
   }
 
   /**

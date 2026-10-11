@@ -38,7 +38,8 @@ export default class CronConfig extends Model<CronConfigAttributes> implements C
   @Column({ type: DataType.STRING(100), allowNull: false })
   declare configKey: string
 
-  @Column({ type: DataType.TEXT, allowNull: true })
+  // MEDIUMTEXT：容纳 works 聚合快照（gzip+base64 数 MB 级，TEXT 64KB 不够）；普通 KV 仍 JSON 字符串
+  @Column({ type: DataType.MEDIUMTEXT, allowNull: true })
   declare configValue: string | null
 
   @Column({ type: DataType.TEXT, allowNull: true })
