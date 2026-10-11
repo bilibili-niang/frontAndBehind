@@ -94,6 +94,51 @@ hint 上线后端到端仍 2.27s。EXPLAIN ANALYZE 定位:覆盖索引五列不�
 - **⑦ enrich 洪峰治理(已实施,commit ddccfd4a)**:dbAppender 只写 info 及以上(trace/debug 走 detail.log/控制台),四处纯遥测降 debug——MetaCacheService hit/miss(expired)、MetaEnrichService 逐条进度(批次汇总仍 info)、bangumi/anilistProvider 逐次搜索。保留入库:MetaMatchService warn、ShareItemService 写审计、慢请求 warn。**实测:部署后写入 ~245 行/分 → 10 行/分**(3 分钟窗口仅 ShareFileTree 30 行),日写入估算 1.4w 行 ≈ 5~7MB,远在 40MB 策略线内
 - **CF 边缘缓存规则(待用户后台配置)**:Dashboard → fight4beauty.com → Caching → Cache Rules → 新建:Hostname eq api.fight4beauty.com AND URI Path(starts with /api/share/items or /api/share/works or /api/share/landing-summary)→ Eligible for cache + Edge TTL: Use cache-control header(源站已发 s-maxage=300)。配完浏览器访问首页聚合应 <200ms
 
+### 2026-10-11 深夜 百度有码建树案(e:tmdb:3584 海峡)
+
+用户问「百度带提取码链接如何获取文件树」。结论:**能力已存在且实测可用**——baiduProber 完整实现 init→POST /share/verify(pwd=extractCode)→BDCLND cookie→分享页 shareid/uk→/share/list 递归(2026-09-08 移植,backfill 186 条实测),树刷新任务 verifyPanLink 自动透传 share.extractCode(`{extractCode: row.extractCode, fetchTree: true}`)。
+
+**实测**:对《海峡》(bc3900f1,BAIDU linkStatus=1 code=i1nj hasTree=0)POST /share/file-tree/refresh {ids:[id]} → 20s 内建树成功(海峡 1982 完整目录)。
+
+盘子:全库 BAIDU 有码活链无树 **428 条**(无码活链无树 313 条,有码救不了)。批量路径:树刷新任务 scope=noTree + platform=BAIDU(串行防风控,428 条估 2~3h;百度 -20/-62 频控、-21 列表处罚态约 15% 会保留 VALID 不建树),管理端「更新文件树」或直接 startJob 即可,**等用户确认再批量跑**。
+
+调试坑:curl body 里写 `"scope":undefined` 不是合法 JSON(接口 400);百度树探测失败时 fileTree 列只写 `{"noTreeProbedAt"}` 时间戳无 reason,排障不直观(待改进候选)。
+
+### 2026-10-11 深夜 百度有码批量建树任务(用户确认后执行)
+
+执行中发现:427 条**全部带 30 天内新鲜哨兵**(最近几天任务一直在跑且失败,留哨兵防白探)→ 生产 noTree 接口返回 0 是哨兵排除效应,非无队列。失败原因分布(当日日志):「页面缺 shareid/uk」(verify 被百度间歇频控,停留提取码页)大量 +「链接不存在」真死链 + 「递归建树成功」也不少——《海峡》失败后 8 小时重跑即成功,证明频控失败是瞬时的,哨兵 30 天语义对频控失败过保守。
+
+执行:
+1. 427 条 id 存档 `baidu-coded-no-tree-ids.json` → UPDATE fileTree=NULL 重置哨兵(精确 where:BAIDU+status=0+linkStatus=1+有码+hasTree=0)
+2. 生产触发 `POST /share/file-tree/refresh {scope:'noTree',platform:'BAIDU'}` → jobId fa890f07-7409-4daa-8595-4cb807a5b4f0,total=427
+3. 8 分钟采样:已建树 25(~3 条/分钟,串行节流),预计 ~2h 跑完;失败者会再留 30 天哨兵,可择期再重置重跑
+
+盯进度:`npx tsx .temp/work-empty-12755/poll-batch.mts`(已建树/待处理计数+最近 5 条探测日志);管理端「更新文件树」页同数据。
+
+任务实际执行窗 UTC 08:24~09:11(47 分钟,~9 条/分),**终态:273 成功 / 154 失败(成功率 64%)**。失败清单 `baidu-failed-154-ids.json` 已存档。抽样重跑 3 条失败:2 条立即建树成功、1 条仍败 → **失败主因=百度间歇频控,重试可再收割**;建议 3~7 天后重置 154 条哨兵再跑一轮(README 前文同款两步)。
+
+坑:任务日志(启动/游标/完成)未落 app_log(fa890f07 全无,同窗 37 条 cron 波日志正常)——原因未深究,进度监控只能靠 DB 哨兵/hasTree 计数,别依赖日志;monitor 脚本终判不能以 hasTree=0 归零为准(失败条 hasTree 恒 0),要按"哨兵时间不再更新"或任务接口 reused 探针判断结束。
+
+### 2026-10-11 深夜 百度有码批量建树任务(用户确认后执行)
+
+三轮连跑终态(**391/427 = 91.6% 建树成功**):
+- 第一轮 fa890f07(427 条,47 分钟):273 成功 / 154 失败
+- 第二轮 9ed1d06d(139 条,23 分钟):+84(重置 152,抽样已成功 2)
+- 第三轮 b9575575(57 条,~9 分钟):+34
+- 剩余 **36 条**三轮反复失败(`baidu-failed-final-36-ids.json`)=硬骨头(码错/死链/-21 处罚态),留 30 天哨兵;过几天可再跑一轮,或人工逐条验码
+- 全库 BAIDU 活链建树率:1946/2282 = 85.3%(剩余大头是无码 313 条——抽样 3/3 失败,其中 1 条 URL 带脏字符「。」,不建议盲跑)
+
+失败主因=百度间歇频控(抽样重跑 2/3 即刻成功);轮次间无需长冷却(第二三轮紧挨着跑仍有 60%+ 收益)。
+坑(维持前文):任务日志不落 app_log(fa890f07/9ed1d06d/b9575575 全无),进度只能查 DB hasTree/哨兵计数或 reused 探针;monitor 终判别用 hasTree=0 归零(失败条恒 0)。
+
+### 2026-10-11 深夜 36 条硬骨头分类诊断(收尾)
+
+`classify-36.mts` 只读探测(分享页文案→verify 库内码):**36/36 全部「分享已失效」**(verify errno 105/2/4,权威判定)——没有码错/频控/处罚,全是真死链(分享被取消但页面 SEO 壳还在,链接检测的文案判活抓不到,只有 verify 才暴露)。处置选项(待拍板):置 linkStatus=INVALID / 走无树死链复检硬删管线 / 保留。
+
+无码 313 条 URL 卫生侦察:干净 284 / 尾随脏字符 2 / 尾部带中文编码尾巴 27(爬虫把推广文案整段拼进 URL,样例见 check-nocode-url.mts 输出)。干净样本抽测 0/2 成功——无码线性价比低,搁置。
+
+**百度建树行动最终收官:427 有码 → 391 建树(91.6%)+ 36 确认死链;全库 BAIDU 活链建树率 85.3%(1946/2282)。**
+
 ## 脚本
 
 check.mts~check4.mts 案一;check5.mts~check11.mts 案二(数据链核查)+ check10.mts 可复看聚合刷新日志。
