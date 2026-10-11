@@ -1,4 +1,4 @@
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
@@ -6,7 +6,8 @@ import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
 import { adminGetShareDetail, reportShareView } from "@/api/share";
 import LandingHeader from "@/components/landing/LandingHeader";
-import ShareResourceActions from "@/components/ShareResourceActions";
+// 管理员操作组异步加载：仅 admin 渲染，C 端访客不背这份组件图（与作品页同口径）
+const ShareResourceActions = defineAsyncComponent(() => import("@/components/ShareResourceActions"));
 import MediaMetaCard from "./components/MediaMetaCard";
 import MediaPosterCard from "./components/MediaPosterCard";
 import ResourceAccessCard from "./components/ResourceAccessCard";

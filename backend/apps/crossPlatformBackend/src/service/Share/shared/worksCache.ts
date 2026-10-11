@@ -44,5 +44,46 @@ export function registerWorksRebuild(fn: () => void): void {
  */
 export function invalidateWorksCache(): void {
   if (worksCacheState.cache) worksCacheState.cache.at = 0
+  versionsCacheState.map.clear()
   rebuild?.()
+}
+
+/**
+ * 条目版本列表读缓存（itemVersionsByScope，2026-10-11）：作品页此前每次实时聚合
+ * （键解析 + 边/资源批查共 4~5 次库往返），热访问 200~600ms 全花在远程库往返上，
+ * 与首页 SWR 缓存形成体感差。TTL 内直返；失效与首页聚合同源——invalidateWorksCache
+ * 一并清空，18 个删除/摘边/上下架写路径自动继承。
+ * 口径边界（与首页缓存一致，TTL 兜底）：链接复检的 linkStatus、文件树刷新后的
+ * fileCount/totalSize、浏览计数在 TTL 内可能显示旧值。
+ */
+export interface VersionsCacheEntry {
+  data: unknown
+  at: number
+}
+
+const VERSIONS_TTL_MS = 60_000
+const VERSIONS_CACHE_MAX = 300
+
+export const versionsCacheState: { map: Map<string, VersionsCacheEntry> } = {
+  map: new Map(),
+}
+
+/** 命中返回缓存条目，未命中/过期返回 null（过期即清除） */
+export function getVersionsCache(key: string): VersionsCacheEntry | null {
+  const entry = versionsCacheState.map.get(key)
+  if (!entry) return null
+  if (Date.now() - entry.at > VERSIONS_TTL_MS) {
+    versionsCacheState.map.delete(key)
+    return null
+  }
+  return entry
+}
+
+/** 写入版本缓存；容量上限 FIFO 淘汰（按浏览足迹增长，300 部作品封顶） */
+export function setVersionsCache(key: string, data: unknown): void {
+  if (!versionsCacheState.map.has(key) && versionsCacheState.map.size >= VERSIONS_CACHE_MAX) {
+    const oldest = versionsCacheState.map.keys().next().value
+    if (oldest !== undefined) versionsCacheState.map.delete(oldest)
+  }
+  versionsCacheState.map.set(key, { data, at: Date.now() })
 }

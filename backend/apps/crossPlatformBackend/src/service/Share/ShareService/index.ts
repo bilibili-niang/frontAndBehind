@@ -15,7 +15,7 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareTagMap from '@/schema/share/ShareTagMap'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
-import { worksCacheState, registerWorksRebuild, invalidateWorksCache, type WorksAggregateRow } from '@/service/Share/shared/worksCache'
+import { worksCacheState, registerWorksRebuild, invalidateWorksCache, getVersionsCache, setVersionsCache, type WorksAggregateRow } from '@/service/Share/shared/worksCache'
 import { type ShareListParams } from '@/service/Share/ShareService/query'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST, type ShareSourceType } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
@@ -1240,6 +1240,11 @@ export default class ShareService {
   }
 
   private async itemVersionsByScope(groupKey: string, forAdmin: boolean) {
+    // 读缓存（shared/worksCache，TTL 60s + 写路径同源失效）：键用原始入参，
+    // 命中时连键解析一并省掉；C 端/管理端口径不同，scope 入键
+    const cacheKey = `${forAdmin ? 'admin' : 'pub'}|${groupKey}`
+    const cached = getVersionsCache(cacheKey)
+    if (cached) return cached.data
     // 兜底组（无 item 资源）：单资源自成一版
     if (groupKey.startsWith('id-')) {
       const shareId = groupKey.slice(3)
@@ -1249,7 +1254,7 @@ export default class ShareService {
       if (!rows.length) throw new BusinessError('作品不存在或暂无资源', 404)
       const r = rows[0]
       const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
-      return {
+      const payload = {
         groupKey,
         title: meta?.title || r.title,
         kind: meta?.mediaType || 'other',
@@ -1275,6 +1280,8 @@ export default class ShareService {
           status: Number(plain.status ?? 0)
         }))
       }
+      setVersionsCache(cacheKey, payload)
+      return payload
     }
     // 影片级解析（0924：详情页直接列「包含该影片的全部网盘资源」）：:key 四轨均归一到影片键
     const workKey = await this.resolveWorkKeyByKey(groupKey)
@@ -1291,7 +1298,7 @@ export default class ShareService {
     const rep = this.pickWorkMeta(memberItems)
     const versions = await this.buildWorkVersions(memberItems, rep, forAdmin)
 
-    return {
+    const payload = {
       // 头字段取影片代表条目；seasonNumber=0（影片级，多季在版本卡 coveredSeasons 呈现）
       groupKey: workKey,
       title: rep?.title ?? null,
@@ -1305,6 +1312,8 @@ export default class ShareService {
       overview: rep?.overview || null,
       versions
     }
+    setVersionsCache(cacheKey, payload)
+    return payload
   }
 
   /** R7 榜单（公开）：hot=全量热度；weekly=近 7 天上新按热度。ORM 实时查询（量级数百行） */
