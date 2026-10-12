@@ -46,6 +46,18 @@ export const BUILT_IN_PROVIDERS: BuiltInProviderSpec[] = [
     }
   },
   {
+    type: 'tgChannel',
+    name: 'TG 网盘频道搜索（内置）',
+    isEnabled: true,
+    priority: 5,
+    // mirrorBase 不配：运行时读 cron_config telegramChannelMirror（与 telegramChannel.job 单一数据源）
+    defaultConfig: {
+      channels: ['Netdisk_Movies', 'Aliyun_4K_Movies'],
+      timeoutMs: 20000,
+      maxMessages: 20
+    }
+  },
+  {
     type: 'baiduAiSearch',
     name: '百度千帆 AI 搜索（内置）',
     isEnabled: false,
