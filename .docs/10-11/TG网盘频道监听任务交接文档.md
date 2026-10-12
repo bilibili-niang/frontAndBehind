@@ -47,7 +47,8 @@ cron job (telegramChannel, 每10分钟)
   → 逐链接 panCrawlService.persistResource(urlHash 去重 + verifyPanLink 验活 + 入库)
     → 后续衔接(2026-10-12 实测):建树在入库管线内完成(85/88,含带码百度);元数据匹配由生产
       metaEnrich 批消化(85/88 matched);item 边自动建立(88 share ↔ 96 item);
-      少量无树残留进全仓 noTree 队列由本地树加速器消化(treeRefresh cron 禁用,见 §6)
+      少量无树残留进全仓 noTree 队列由生产 treeRefresh cron 分批消化(2026-10-12 用户拍板:
+      treeRefresh 需保持启用,职责是对未建树/树长期未更新的资源分批刷新树,见 §6)
 ```
 
 **为什么不用 MTProto(重要,别走回头路)**:
@@ -127,7 +128,7 @@ cron job (telegramChannel, 每10分钟)
   - **任务启用**:任务行 enabled=1,生产容器(a2fcec5 部署重启)调度器从 DB 恢复自动接管——生产每 10 分钟自驱
   - **生产首轮验证**:00:45:27 定时轮 `trigger=scheduled` 准时触发,双频道抓取→游标同步→SUCCESS,nextRunAt 正常推进(00:55:30)
   - **C 端可见性**:`/api/share/list` 第 1 页 20 条全量 TG 来源资源;item 边 88↔96 已建立,首页聚合链路已覆盖
-  - **建树衔接(修正本文档原假设)**:建树在 persistResource 入库管线内完成(85/88,含带码百度),**并不依赖 treeRefresh cron**——treeRefresh 实际 enabled=0 且从未执行过;剩余 3 条无树百度已进全仓 noTree 队列(存量 8453 条:夸克 4747/阿里 2017/百度 1687),该队列由本地树加速器消化。**treeRefresh 保持禁用勿开**(开了会与本地加速器双跑同一队列)
+  - **建树衔接(修正本文档原假设)**:建树在 persistResource 入库管线内完成(85/88,含带码百度),**并不依赖 treeRefresh cron**;剩余 3 条无树百度已进全仓 noTree 队列。**treeRefresh 保持启用(2026-10-12 用户拍板,纠正本文档早前"禁用勿开"结论)**:其职责是对未建树/树长期未更新的资源分批刷新树,每 2 小时一轮、单轮限量(scope=noTree)。同日实况:每轮扫描约 37 条且连续多轮 noTreeRemaining 不降,若持续不动需查这批是否反复失败/不可建树
   - **Aliyun 失败轮**:已由 23:45 轮覆盖(+39 条入库),游标已同步,无需动作
 
 ### 待办 ⬜(全部为可选增强,无阻塞项)

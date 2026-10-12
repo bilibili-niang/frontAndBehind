@@ -22,8 +22,11 @@ const ALIYUN_HEADERS = {
 }
 
 function aliyunIsInvalidCode(code: string): boolean {
-  // NotFound.ShareLink（分享不存在）/ ShareLink.Cancelled（已取消）实测均属失效
-  return /cancel|not\s*found|not.*exist|invalid.*share|expired|forbid|deleted/i.test(code)
+  // NotFound.ShareLink（分享不存在）/ ShareLink.Cancelled（已取消）实测均属失效；
+  // ShareLink.ContentInvalid（分享内容无效，资源被清理/屏蔽）同为确定性失效——
+  // 若归 ERROR，treeRefresh 队列不写哨兵、该行永久占队头并堵死 stale 重探
+  // （2026-10-12 生产实测 37 条阿里死链每 2 小时重探一轮、noTreeRemaining 恒 37）
+  return /cancel|not\s*found|not.*exist|invalid.*share|share.*invalid|content\s*invalid|expired|forbid|deleted/i.test(code)
 }
 function aliyunIsPwdCode(code: string): boolean {
   return /password/i.test(code)
