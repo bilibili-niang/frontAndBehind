@@ -8,7 +8,7 @@ import { reqResolve } from '@pkg/utils'
 import request from '@/api/request'
 import type { ResponseBody } from '@/api/request'
 
-export type SearchProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch'
+export type SearchProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch' | 'tgChannel'
 
 export interface SearchProviderConfig {
   id: string
@@ -43,7 +43,7 @@ export interface UpdateSearchProviderParams {
 }
 
 /** 内置 provider 的 type 列表（前端不允许新增） */
-export const BUILT_IN_PROVIDER_TYPES = ['duckduckgo'] as const
+export const BUILT_IN_PROVIDER_TYPES = ['duckduckgo', 'tgChannel'] as const
 
 /** 非内置 type 列表（"新增 provider"下拉用） */
 export const ADDABLE_PROVIDER_TYPES = ['serpapi', 'bocha'] as const

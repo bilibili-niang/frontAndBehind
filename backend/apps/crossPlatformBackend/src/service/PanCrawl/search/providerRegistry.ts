@@ -5,8 +5,9 @@ import { DuckDuckGoProvider } from './duckDuckGoProvider'
 import { BingProvider } from './bingProvider'
 import { UapiProvider, type UapiProviderOptions } from './uapiProvider'
 import { BaiduAiSearchProvider } from './baiduAiSearchProvider'
+import { TgChannelProvider, type TgChannelProviderOptions } from './tgChannelProvider'
 
-export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch'
+export type ProviderType = 'serpapi' | 'bocha' | 'duckduckgo' | 'bing' | 'uapi' | 'baiduAiSearch' | 'tgChannel'
 
 export interface ProviderConfig {
   id: string
@@ -90,6 +91,8 @@ export class ProviderRegistry {
         return new UapiProvider(config as UapiProviderOptions)
       case 'baiduAiSearch':
         return new BaiduAiSearchProvider(config)
+      case 'tgChannel':
+        return new TgChannelProvider(config as TgChannelProviderOptions)
       default:
         throw new Error(`Unknown provider type: ${type}`)
     }

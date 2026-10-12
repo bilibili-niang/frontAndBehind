@@ -31,7 +31,7 @@ export default defineComponent({
   },
   setup(props) {
     const name = ref('')
-    const type = ref<'serpapi' | 'bocha' | 'duckduckgo'>('serpapi')
+    const type = ref<'serpapi' | 'bocha' | 'duckduckgo' | 'tgChannel'>('serpapi')
     const isEnabled = ref(true)
     const isDefault = ref(false)
     const priority = ref(0)
@@ -57,6 +57,11 @@ export default defineComponent({
     const ddgRegion = ref<'cn' | 'us' | 'wt'>('cn')
     const ddgMaxResults = ref(10)
     const ddgTimeoutMs = ref(15000)
+
+    // TG 网盘频道配置（内置 provider；mirrorBase 留空走 cron_config telegramChannelMirror 单一数据源）
+    const tgChannels = ref('Netdisk_Movies, Aliyun_4K_Movies')
+    const tgTimeoutMs = ref(20000)
+    const tgMaxMessages = ref(20)
 
     const engineOptions = [
       { label: 'Google', value: 'google' },
@@ -92,7 +97,8 @@ export default defineComponent({
     // 编辑模式：含内置 type，但内置 type 的 select 禁用
     const editableTypeOptions = [
       ...addableTypeOptions,
-      { label: 'DuckDuckGo（内置）', value: 'duckduckgo', disabled: true }
+      { label: 'DuckDuckGo（内置）', value: 'duckduckgo', disabled: true },
+      { label: 'TG 网盘频道搜索（内置）', value: 'tgChannel', disabled: true }
     ]
 
     // 初始化表单数据
@@ -121,6 +127,10 @@ export default defineComponent({
           ddgRegion.value = provider.config.region || 'cn'
           ddgMaxResults.value = provider.config.maxResults || 10
           ddgTimeoutMs.value = provider.config.timeoutMs || 15000
+        } else if (provider.type === 'tgChannel') {
+          tgChannels.value = (provider.config.channels || []).join(', ')
+          tgTimeoutMs.value = provider.config.timeoutMs || 20000
+          tgMaxMessages.value = provider.config.maxMessages || 20
         }
       }
     }, { immediate: true })
@@ -163,6 +173,17 @@ export default defineComponent({
           maxResults: ddgMaxResults.value,
           timeoutMs: ddgTimeoutMs.value
         }
+      } else if (type.value === 'tgChannel') {
+        const channels = tgChannels.value.split(/[,，\s]+/).map((c) => c.trim().replace(/^@/, '')).filter(Boolean)
+        if (channels.length === 0) {
+          message.warning('请输入至少一个频道名')
+          return
+        }
+        config = {
+          channels,
+          timeoutMs: tgTimeoutMs.value,
+          maxMessages: tgMaxMessages.value
+        }
       }
 
       loading.value = true
@@ -198,7 +219,7 @@ export default defineComponent({
               <label>接口类型</label>
               <Select
                 value={type.value}
-                onChange={(val: string) => { type.value = val as 'serpapi' | 'bocha' | 'duckduckgo' }}
+                onChange={(val: string) => { type.value = val as typeof type.value }}
                 options={props.provider ? editableTypeOptions : addableTypeOptions}
                 disabled={!!props.provider}
               />
@@ -291,6 +312,27 @@ export default defineComponent({
                 <div class="form-group">
                   <label>超时（毫秒）</label>
                   <Input type="number" v-model={ddgTimeoutMs.value} min={1000} max={60000} />
+                </div>
+              </div>
+            )}
+
+            {type.value === 'tgChannel' && (
+              <div class="form-section">
+                <h4>TG 网盘频道搜索配置（内置）</h4>
+                <div class="form-hint form-hint--muted">
+                  搜索订阅的 TG 网盘频道历史消息（t.me/s 站内检索，经 CF 反代）。反代地址读 cron_config telegramChannelMirror，此处无需配置
+                </div>
+                <div class="form-group">
+                  <label>频道名（逗号分隔，不带 @）</label>
+                  <Input type="textarea" v-model={tgChannels.value} placeholder="Netdisk_Movies, Aliyun_4K_Movies" />
+                </div>
+                <div class="form-group">
+                  <label>单频道消息上限</label>
+                  <Input type="number" v-model={tgMaxMessages.value} min={1} max={50} />
+                </div>
+                <div class="form-group">
+                  <label>超时（毫秒）</label>
+                  <Input type="number" v-model={tgTimeoutMs.value} min={5000} max={60000} />
                 </div>
               </div>
             )}
