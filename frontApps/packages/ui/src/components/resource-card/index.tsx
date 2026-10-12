@@ -71,6 +71,8 @@ export default defineComponent({
         linkStatus?: number;
         /** 扁平海报路径（作品版本行等无 tmdbMeta 的轻量行） */
         posterPath?: string | null;
+        /** 收录来源（telegram=TG 网盘频道，卡头显示来源徽章） */
+        source?: string | null;
         tmdbMeta?: {
           posterPath?: string | null;
           /** 0922 T2.2：评分常显（完整列表行/作品版本行的 tmdbMeta/voteAverage） */
@@ -176,6 +178,9 @@ export default defineComponent({
                 <span class="resource-card__platform resource-card__tag card-info-platform">
                   {platformLabel.value}
                 </span>
+                {props.item.source === "telegram" && (
+                  <span class="resource-card__source resource-card__tag card-info-source">TG 频道</span>
+                )}
                 {props.showExtractCode && props.item.extractCode && (
                   <span class="resource-card__tag card-info-code">
                     提取码 {props.item.extractCode}

@@ -223,6 +223,15 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   margin-left: auto;
 }
 
+// TG 网盘频道来源徽章（share.source=telegram）：主题色浅底浅字，
+// color-mix 跟随明暗主题（§17.16：暗色下 primary-50/100 是固定浅色阶不可用）
+.card-info-source {
+  flex-shrink: 0;
+  color: var(--ice-color-primary);
+  background-color: color-mix(in srgb, var(--ice-color-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ice-color-primary) 35%, transparent);
+}
+
 .card-info-title {
   margin: 0;
   overflow: hidden;
