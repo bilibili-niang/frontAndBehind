@@ -413,8 +413,7 @@ class AiReviewService {
                       year: share.tmdbMeta.year ?? null
                     }
                   : null,
-                tree: tiny.tree,
-                categories
+                tree: tiny.tree
               })
               if (!result) {                itemStatus = 'no_tree'
                 await Share.update(
