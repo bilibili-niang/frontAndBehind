@@ -20,7 +20,7 @@ import { verifyPanLink } from '../LinkCheck/panLinkChecker'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { buildFileTreeColumn } from '../LinkCheck/fileTreeColumn'
 import { synthesizeEd2kFileTree } from './ed2kTree'
-import { info as logInfo, error as logError } from '@/config/log4j'
+import { info as logInfo, debug as logDebug, error as logError } from '@/config/log4j'
 import { createShareFileTreeRefreshEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
 
@@ -222,7 +222,8 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
             }
             job.items.push(item)
             job.done++
-            logInfo(`[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} updated=true（ed2k 合成）fileCount=${synthesized.fileCount}`)
+            // 逐条进度日志降 debug：批次完成已有汇总行，逐条 info 曾日产 2.5 万行灌库（2026-10-12）
+            logDebug(`[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} updated=true（ed2k 合成）fileCount=${synthesized.fileCount}`)
             await this.publishProgress(job, {
               jobId: job.jobId,
               current: job.done,
@@ -301,7 +302,8 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
       job.items.push(item)
       job.done++
 
-      logInfo(
+      // 逐条探测明细降 debug（批完成有汇总；明细仍落 detail.log 供排查）
+      logDebug(
         `[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} ` +
         `updated=${item.updated} fileCount=${item.fileCount ?? '-'} truncated=${item.truncated} ` +
         `reason=${(item.reason || '').slice(0, 80)}`

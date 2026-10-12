@@ -22,17 +22,25 @@ log4js.configure({
     detailLog: {
       type: 'file',
       filename: path.join(logDirectory, 'detail.log'),
-      layout: { type: 'customJson' }
+      layout: { type: 'customJson' },
+      // 全部文件 appender 统一轮转上限：原仅 cronLog 配置，normal/detail 无限增长
+      // （生产实测 10 天 detail 23MB + normal 13MB），容器长期不重启会持续膨胀
+      maxLogSize: 20 * 1024 * 1024,
+      backups: 3
     },
     normalLog: {
       type: 'file',
       filename: path.join(logDirectory, 'normal.log'),
-      layout: { type: 'customJson' }
+      layout: { type: 'customJson' },
+      maxLogSize: 20 * 1024 * 1024,
+      backups: 3
     },
     warnErrorLog: {
       type: 'file',
       filename: path.join(logDirectory, 'warn_error.log'),
-      layout: { type: 'customJson' }
+      layout: { type: 'customJson' },
+      maxLogSize: 20 * 1024 * 1024,
+      backups: 3
     },
     cronLog: {
       type: 'file',
@@ -47,14 +55,16 @@ log4js.configure({
     }
   },
   categories: {
-    trace: { appenders: ['detailLog', 'dbLog', 'console'], level: 'trace' },
-    debug: { appenders: ['detailLog', 'dbLog', 'console'], level: 'debug' },
+    // trace/debug 只落 detail.log 文件+控制台，不进 dbLog（2026-10-12 修配置漂移：
+    // 原配置 trace/debug 也挂了 dbLog，与「高频遥测不灌库」注释相悖——降级日志照样灌库）
+    trace: { appenders: ['detailLog', 'console'], level: 'trace' },
+    debug: { appenders: ['detailLog', 'console'], level: 'debug' },
     info: { appenders: ['normalLog', 'dbLog', 'console'], level: 'info' },
     warn: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'warn' },
     error: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'error' },
     fatal: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'fatal' },
     cron: { appenders: ['cronLog', 'dbLog', 'console'], level: 'info' },
-    detailOnly: { appenders: ['detailLog', 'dbLog'], level: 'trace' },
+    detailOnly: { appenders: ['detailLog'], level: 'trace' },
     default: { appenders: ['console'], level: 'info' }
   }
 })

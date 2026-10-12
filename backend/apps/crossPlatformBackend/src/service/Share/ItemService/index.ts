@@ -23,7 +23,7 @@ import Share from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
-import { info as logInfo, warn as logWarn } from '@/config/log4j'
+import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
   mergeEdgeEvidence, resolveAdminRekey, REKEY_FIELDS,
@@ -400,7 +400,8 @@ export default class ShareItemService {
     try {
       const primaryItemId = await this.upsertPrimaryItem(shareId, meta)
       await this.upsertItemsFromWorks(shareId, works)
-      logInfo(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0}`)
+      // 逐 share 行降 debug：persistResource 管线每条资源都触发，info 曾日产 2 千行（2026-10-12）
+      logDebug(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0}`)
       return primaryItemId
     } catch (e) {
       logWarn(`${this.logTag} syncShareItems 失败 shareId=${shareId}`, { error: (e as Error).message })
