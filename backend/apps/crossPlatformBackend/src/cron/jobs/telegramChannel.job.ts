@@ -61,6 +61,11 @@ function parseChannelPage(html: string, channel: string): TgMessage[] {
   return messages
 }
 
+/** 非法资源名：纯日期（频道每日目录帖）或泛分类词——此类消息的链接属于目录列出的作品，
+ * 挂在日期/泛词标题下入库即脏数据（2026-10-12 存量实证：日期标题 9 条全部 TMDB not_found） */
+const INVALID_NAME_RE = /^\d{4}年\d{1,2}月\d{1,2}日?$/
+const INVALID_NAME_WORDS = new Set(['电视剧', '电影', '动漫', '综艺', '短剧', '影视', '剧集', '资源', '合集'])
+
 /** 消息 → 结构化资源(名称 / 多平台链接 / 提取码) */
 function parseResource(text: string): ParsedResource | null {
   const name = text.match(/名称[：:]\s*(.+?)(?:\n|$)/)?.[1]?.trim() ?? null
@@ -70,6 +75,7 @@ function parseResource(text: string): ParsedResource | null {
   }))
   const code = text.match(/(?:提取码|密码|访问码)[：:]\s*([a-zA-Z0-9]{4})/)?.[1] ?? null
   if (!links.length) return null
+  if (name && (INVALID_NAME_RE.test(name) || INVALID_NAME_WORDS.has(name))) return null
   return { name, links, code }
 }
 

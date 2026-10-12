@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { useApiDocWorkspace } from './useApiDocWorkspace'
+import { useApiDocWorkspace } from '../../../../frontApps/apps/file-manager/src/views/ApiDocs/composables/useApiDocWorkspace'
 
 describe('useApiDocWorkspace', () => {
   it('opens a new method tab and activates it', () => {

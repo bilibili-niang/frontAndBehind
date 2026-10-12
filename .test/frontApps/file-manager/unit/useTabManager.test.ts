@@ -17,7 +17,7 @@ import {
   isValidTabPath,
   isDevPath,
   getValidEchoPath
-} from '@/constants/tabs'
+} from '../../../../frontApps/apps/file-manager/src/constants/tabs'
 
 describe('路由回显逻辑测试', () => {
   describe('ECHO_TAB_PATHS - 需要回显的路由', () => {

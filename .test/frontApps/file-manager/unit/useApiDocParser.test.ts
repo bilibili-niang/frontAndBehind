@@ -6,7 +6,7 @@ import {
   joinApiUrl,
   mergeParameters,
   normalizeBaseUrl
-} from './useApiDocParser'
+} from '../../../../frontApps/apps/file-manager/src/views/ApiDocs/composables/useApiDocParser'
 
 describe('useApiDocParser', () => {
   it('normalizes and joins base URL', () => {
