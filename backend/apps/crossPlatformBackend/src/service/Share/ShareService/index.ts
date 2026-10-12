@@ -35,13 +35,13 @@ const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
 /** works 聚合快照：落 cron_config KV（gzip+base64），跨重启免冷构建。
  * 契约版本变更换版本号，旧快照自然失效（铁律：不写格式兼容代码） */
 const WORKS_SNAPSHOT_KEY = 'share:worksAggregateSnapshot'
-const WORKS_SNAPSHOT_VERSION = 1
+const WORKS_SNAPSHOT_VERSION = 2
 /** 快照落库节流：只为桥接重启窗口，不值得每次 5 分钟重算都全量写库 */
 const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
 /** 快照成员行投影白名单：拼卡/代表比较器只消费这些字段。全列版（findWorkShareRowsThin
  * 含 url(2000)/aiReviewResult JSON）实测 65.4MB JSON / 21.3MB base64——超 MEDIUMTEXT，
  * 且 1.9G 主机启动时 parse 65MB JSON 有 OOM 风险。改消费面须同步改此清单并 bump 版本号 */
-const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStatus', 'viewCount', 'fileCountPath', 'totalSizePath'] as const
+const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStatus', 'viewCount', 'fileCountPath', 'totalSizePath', 'source'] as const
 /** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
 const RANDOM_CACHE_TTL_MS = 60 * 1000
 
@@ -712,6 +712,8 @@ export default class ShareService {
         /** 0922 T2.1：版本卡常显资源大小（fileTree.totalSize 投影） */
         totalSize: numOrNull(plain.totalSizePath),
         createdAt: plain.createdAt,
+        /** TG 来源徽章（ResourceCard 消费） */
+        source: plain.source ?? null,
         /** 该资源覆盖此作品的季（多季合集：[1,2,3]；空=整部/电影/未识别季） */
         coveredSeasons: (seasonsByShare.get(String(plain.id)) ?? []).sort((a, b) => a - b)
       }))
@@ -853,6 +855,8 @@ export default class ShareService {
           // totalSize 语义 = 该影片在此资源内的内容体积（排序与展示同口径）
           totalSize: contentSize > 0 ? contentSize : null,
           createdAt: plain.createdAt,
+          /** TG 来源徽章（ResourceCard 消费） */
+          source: plain.source ?? null,
           // 资源状态（C 端恒 0；管理端口径含下架行，前端据此刻「已下架」徽章）
           status: Number(plain.status ?? 0),
           coveredSeasons: [...(seasonsByShare.get(shareId) ?? [])].sort((a, b) => a - b),
@@ -1284,6 +1288,8 @@ export default class ShareService {
           fileCount: plain.fileCountPath ?? null,
           totalSize: numOrNull(plain.totalSizePath),
           createdAt: plain.createdAt,
+          /** TG 来源徽章（ResourceCard 消费） */
+          source: plain.source ?? null,
           status: Number(plain.status ?? 0)
         }))
       }
