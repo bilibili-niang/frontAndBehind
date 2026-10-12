@@ -1182,6 +1182,13 @@ export default class ShareService {
     const json = JSON.stringify(lean)
     const payload = gzipSync(Buffer.from(json, 'utf8')).toString('base64')
     logInfo(`[ShareService] listItems 聚合快照序列化完成（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB）`)
+    // 内容不变不重写：单值 5.5MB，每 30 分钟无条件重写曾致 cron_config 17 行膨胀到 11MB、
+    // 日均 250MB+ binlog churn（2026-10-12 实测）。快照只服务重启桥接，数据没变时旧值照常可用
+    const current = await this.loadWorksSnapshot()
+    if (current) {
+      const raw = await this.worksSnapshotRepo.getJson<{ payload?: string } | null>(WORKS_SNAPSHOT_KEY, null)
+      if (raw?.payload === payload) return
+    }
     await this.worksSnapshotRepo.setJson(WORKS_SNAPSHOT_KEY, { version: WORKS_SNAPSHOT_VERSION, builtAt: Date.now(), payload })
     logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片）`)
   }

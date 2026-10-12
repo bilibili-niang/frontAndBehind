@@ -167,7 +167,10 @@ export default class CronService {
       intervalUnit: merged.intervalUnit ?? null,
       randomDelayMin: merged.randomDelayMin,
       randomDelayMax: merged.randomDelayMax,
-      config: merged.config
+      config: merged.config,
+      // enabled 必须落库：服务重启调度器从 DB 恢复，漏写则「启用」只在当前进程内存生效，
+      // 重启后任务静默失活（2026-10-12 启用 resupply 时抓现行）
+      enabled: merged.enabled
     })
 
     // enabled 或调度规则变化 → 重排；停用 → 停止
