@@ -16,7 +16,7 @@ import { requestWithTimeout } from '@/utils/httpFetch'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { buildSignedHeaders } from '@/service/Share/MetaProvider/proxySigner'
-import { info as logInfo, warn as logWarn } from '@/config/log4j'
+import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 
 const cronConfigRepo = new CronConfigRepository()
 /** 抓取基址:可变配置走 cron_config(铁律 §8.1,运行时可改免重启)。
@@ -112,7 +112,8 @@ export class TelegramChannelJob extends BaseJob {
         // 反代需 HMAC 签名(proxySigner:fight4beauty.com 域自动签名,密钥 cron_config proxy_secret)
         // 注意:host 参数须传完整 URL(isReverseProxyHost 内部会 new URL 解析 hostname)
         const signedHeaders = await buildSignedHeaders('GET', mirrorBase, `/s/${channel}`, {})
-        logInfo(`[TelegramChannelJob] ${channel} 签名诊断 ts=${signedHeaders['X-Proxy-Timestamp']} sig8=${String(signedHeaders['X-Proxy-Signature']).slice(0, 12)} path=/s/${channel}`)
+        // 签名诊断为反代排查用的临时日志，降 debug（每轮×每频道一条 info 曾持续灌库）
+        logDebug(`[TelegramChannelJob] ${channel} 签名诊断 ts=${signedHeaders['X-Proxy-Timestamp']} sig8=${String(signedHeaders['X-Proxy-Signature']).slice(0, 12)} path=/s/${channel}`)
         const res = await requestWithTimeout(
           `${mirrorBase}/s/${channel}`,
           { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0', 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders } },

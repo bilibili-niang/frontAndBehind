@@ -1,0 +1,1 @@
+{"circle": "🐛 调试现场", "title": "盯了一下午的『实时』统计，其实是 24 小时前的快照", "content": "清理管线后台要实时看剩余死链数，数字纹丝不动，我以为调度挂了，翻任务日志翻到怀疑人生——任务好好跑着，是 COUNT 的来源 information_schema.TABLES.ROWS 默认缓存 86400 秒。\n\nSET SESSION information_schema_stats_expiry=0 再查，数字瞬间活了。\n\nMySQL 8 文档里一行小字，坑我一下午。先看日志再说话之前，先确认你读的表是不是活的。"}
