@@ -11,13 +11,17 @@ const viewModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',
   '!../views/resume/**',
-  '!../views/share-public/**'
+  '!../views/share-public/**',
+  '!../views/test/**',
+  '!../views/demo/**'
 ]) as Record<string, () => Promise<any>>
 const metaModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',
   '!../views/resume/**',
-  '!../views/share-public/**'
+  '!../views/share-public/**',
+  '!../views/test/**',
+  '!../views/demo/**'
 ], {
   eager: true,
   import: 'routeMeta'

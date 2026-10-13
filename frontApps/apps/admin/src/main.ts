@@ -4,7 +4,6 @@ import './styles/common.scss'
 import App from './App'
 import router from './router'
 import { useAuthStore } from '@/store/auth'
-import { registerDecorationActions } from '@pkg/decoration'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -31,9 +30,6 @@ auth.initFromLocal()
 if (auth.isLogin) {
   auth.initPermission().catch(() => {})
 }
-
-// 注册装修相关动作，避免循环依赖导致未初始化
-registerDecorationActions()
 
 app.use(router)
 

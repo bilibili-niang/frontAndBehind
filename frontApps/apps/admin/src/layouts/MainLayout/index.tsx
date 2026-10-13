@@ -1,5 +1,5 @@
 import './style.scss'
-import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, watch , defineAsyncComponent } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
@@ -7,7 +7,9 @@ import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import AppUserDropdown from '../../components/appUserDropdown'
 import MessageBell from '../../components/MessageBell'
 import SidebarMenu from '../../components/sidebarMenu'
-import { renderHeader as RenderHeader } from '@pkg/decoration'
+// 装修头部异步化（2026-10-13 性能优化③）：装修库 222 文件+vant 全量移出首屏主链路，
+// 仅 pureInterface 页面（原 test 页已下线）真正渲染时才按需加载
+const RenderHeader = defineAsyncComponent(() => import('@pkg/decoration').then(m => ({ default: m.renderHeader })))
 
 export default defineComponent({
     name: 'MainLayout',
