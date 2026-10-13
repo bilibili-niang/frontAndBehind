@@ -18,6 +18,7 @@ import { TvFollowJob } from './tvFollow.job'
 import { AiReviewJob } from './aiReview.job'
 import { TmdbIngestJob } from './tmdbIngest.job'
 import { TreeRefreshJob } from './treeRefresh.job'
+import { MailReportJob } from './mailReport.job'
 import { QuarkKeepAliveJob } from './quarkKeepAlive.job'
 import { ItemAutoMatchJob } from './itemAutoMatch.job'
 import { MetaEnrichJob } from './metaEnrich.job'
@@ -38,6 +39,7 @@ export const jobRegistry: Record<string, JobConstructor> = {
   aiReview: AiReviewJob,
   tmdbIngest: TmdbIngestJob,
   treeRefresh: TreeRefreshJob,
+  mailReport: MailReportJob,
   quarkKeepAlive: QuarkKeepAliveJob,
   itemAutoMatch: ItemAutoMatchJob,
   metaEnrich: MetaEnrichJob,
