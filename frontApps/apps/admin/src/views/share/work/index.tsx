@@ -192,20 +192,27 @@ export default defineComponent({
     // 选中资源懒加载：非管理员走公开详情接口只取文件树；管理员走管理端详情接口
     // （树 + 管理字段一次拿全，且下架/离线态仍可访问，公开接口会 404）
     let selectReqSeq = 0;
+    // 详情预取（2026-10-13 链路优化）：CF Tunnel 公网单程 1~2s，把请求提前到 hover/按下动作；
+    // 缓存 Promise 本身，loadSelected 真正调用时复用同一请求（selectReqSeq 仍防切换竞态）
+    const detailPrefetch = new Map<string, Promise<any>>();
+    const prefetchDetail = (shareId: string) => {
+      if (detailPrefetch.has(shareId)) return detailPrefetch.get(shareId)!;
+      const p = (permissionStore.isAdmin ? adminGetShareDetail(shareId) : getShareDetail(shareId))
+        .then((res: any) => (res?.isSuccess() ? res.getData() : null))
+        .catch(() => null);
+      detailPrefetch.set(shareId, p);
+      // 失败不缓存负结果，允许下次点击重试
+      p.catch(() => detailPrefetch.delete(shareId));
+      return p;
+    };
     const loadSelected = async (shareId: string) => {
       const seq = ++selectReqSeq;
       treeLoading.value = true;
       selectedTree.value = null;
       selectedAdminDetail.value = null;
       try {
-        let detail: ShareItem | null = null;
-        if (permissionStore.isAdmin) {
-          const res = await adminGetShareDetail(shareId);
-          detail = res?.isSuccess() ? res.getData() : null;
-        } else {
-          const res = await getShareDetail(shareId);
-          detail = res?.isSuccess() ? res.getData() : null;
-        }
+        // 复用预取（无预取时此处发起请求，行为同旧）
+        const detail = await prefetchDetail(shareId) as ShareItem | null;
         if (seq !== selectReqSeq) return;
         selectedAdminDetail.value = permissionStore.isAdmin ? detail : null;
         selectedTree.value = detail?.fileTree?.tree ?? null;
@@ -491,6 +498,7 @@ export default defineComponent({
                     ]}
                     role="button"
                     tabindex={0}
+                    onPointerdown={() => prefetchDetail(v.id)}
                     onClick={() => selectVersion(v.id)}
                     onKeydown={(e: KeyboardEvent) => {
                       if (e.key === "Enter" || e.key === " ") {
