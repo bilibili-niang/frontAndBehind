@@ -64,3 +64,14 @@ test('messageToSearchResult：无名称行时回退首行标题', () => {
   assert.ok(r)
   assert.equal(r.title, '某影片 4K')
 })
+
+test('messageToSearchResult：日期目录帖（纯日期标题+带链接）被标题门槛过滤', () => {
+  const r = messageToSearchResult(
+    { id: 9, text: '2026年10月13日\n夸克：https://pan.quark.cn/s/datexmpl01\n百度：https://pan.baidu.com/s/datebaidu1 提取码: ab12' },
+    'ch'
+  )
+  assert.equal(r, null)
+  // 泛类词标题（短剧/合集等）同样过滤
+  const r2 = messageToSearchResult({ id: 10, text: '短剧\n夸克：https://pan.quark.cn/s/shortdrama1' }, 'ch')
+  assert.equal(r2, null)
+})
