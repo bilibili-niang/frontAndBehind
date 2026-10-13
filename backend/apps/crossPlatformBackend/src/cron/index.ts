@@ -71,6 +71,15 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
+    type: 'contentDedup',
+    name: '同内容冗余去重（每日）',
+    description: '每日扫描冗余链接：同平台+同文件大小+同文件名（同一文件重发），组内保留最新活链其余下架并注明原因',
+    scheduleType: 'cron',
+    schedule: '0 7 * * *',
+    enabled: true,
+    config: { dryRun: false }
+  },
+  {
     type: 'mailReport',
     name: '邮件数据日报（每日 9/21 点）',
     description: '每日 9:00/21:00 邮箱推送数据日报：健康度/收录增量/流水线产出/队列积压/任务健康；SMTP 凭据存 cron_config mail_report_config',
