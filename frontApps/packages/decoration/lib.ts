@@ -30,3 +30,7 @@ export type DeckComponent<T = any> = {
 }
 // 导出动作注册方法（避免循环依赖问题）
 export { registerDecorationActions } from './src/actions/register'
+
+// 行动作随本库装载自注册（2026-10-13 自 admin main.ts 下沉）：
+// 库被加载 = 装修功能在场，注册先于任何编辑器组件渲染；@pkg/core 注册表按 key 去重，多入口加载无副作用
+registerDecorationActions()

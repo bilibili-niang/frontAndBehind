@@ -757,8 +757,8 @@ export default defineComponent({
         requestURL: "/api/admin/share/list",
         // 默认按发布时间降序（与后端默认排序一致，同时点亮发布时间列表头排序箭头）
         defaultDescs: "createdAt",
-        // 1000/页大分页（后端 /admin/share/list size 上限已同步放开到 1000）
-        pageSizeOptions: [1000],
+        // 分页回归常规档位（2026-10-13 性能优化：1000/页渲染上万 DOM 卡顿，管理端查全量数据改用导出/筛选）
+        pageSizeOptions: [20, 50, 100],
         filter: {
           list: [
             // 仅保留标题输入：平台/类型/状态/链接状态/来源类型/AI 识别与表头列筛选重复，

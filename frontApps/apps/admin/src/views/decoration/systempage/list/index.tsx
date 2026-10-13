@@ -1,8 +1,10 @@
-import { systemList } from '@pkg/decoration'
+import { defineAsyncComponent } from 'vue'
+// 装修库按需加载（2026-10-13 性能优化③）：eager routeMeta 会把本视图模块拖进入口，
+// 异步包装后入口只留薄壳，装修库整包仅进入本页时才加载
+const systemList = defineAsyncComponent(() => import('@pkg/decoration').then(m => ({ default: m.systemList })))
 import type { RouteMeta } from '@/router/routeMeta'
 import { ROUTE_META_PURE } from '@pkg/core'
 
-export default systemList
 
 export const routeMeta: RouteMeta = {
   title: '系统页面管理',

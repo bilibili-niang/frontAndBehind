@@ -261,6 +261,12 @@ export default defineConfig(({ mode }) => {
               id.includes('/node_modules/vue-router/') ||
               id.includes('/node_modules/pinia/')
             ) return 'vue'
+            // 2026-10-13 分包重试（性能优化需求④）：decoration 移出主链路后循环依赖主嫌已消除。
+            // 若生产冒烟再现 TDZ（Cannot access 'Ch' before initialization），回退本段即可
+            if (id.includes('/packages/ant-design-vue/') || id.includes('node_modules/ant-design-vue')) return 'antd'
+            if (id.includes('/packages/core/src/')) return 'pkg-core'
+            if (id.includes('/packages/ui/src/')) return 'pkg-ui'
+            if (id.includes('/packages/decoration/')) return 'decoration'
           }
         }
       }

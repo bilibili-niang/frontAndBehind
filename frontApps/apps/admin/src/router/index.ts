@@ -11,10 +11,8 @@ const defaultRoutePath = '/landing'
 // 都通过这个注册点弹出登录框
 setLoginRequiredHandler(() => openLoginModal())
 
-// 过滤出测试页面路由（提取子路由作为嵌套 children）
-const testRouteRaw = generatedChildrenRoutes.find(route => route.path === '/test')
-const testChildRoutes = generatedChildrenRoutes.filter(route => route.path.startsWith('/test/') && route.path !== '/test')
-const otherRoutes = generatedChildrenRoutes.filter(route => route.path !== '/test' && !route.path.startsWith('/test/'))
+// 测试路由已下线（2026-10-13 性能优化需求②）：auto.ts glob 排除 views/test/**，
+// 原显式 /test 嵌套路由整块移除——测试页不再进生产路由与产物
 
 // 将 admin 的根路由注册到 @pkg/core 的 router 实例上
 router.addRoute({
@@ -22,18 +20,7 @@ router.addRoute({
   name: 'root',
   component: MainLayout,
   redirect: defaultRoutePath,
-  children: otherRoutes
-})
-
-// 测试页面：嵌套路由，父组件包含 RouterView
-router.addRoute({
-  path: '/test',
-  name: 'test',
-  component: () => import('@/views/test/index.tsx'),
-  children: testChildRoutes.map(route => ({
-    ...route,
-    path: route.path.replace('/test/', '')  // 子路由去掉 /test/ 前缀
-  }))
+  children: generatedChildrenRoutes
 })
 
 // 注册 403 错误页面（不通过 auto.ts 自动生成，避免被权限守卫拦截）
@@ -123,7 +110,7 @@ registerRoutes([
     path: '/',
     name: 'index',
     component: MainLayout as any,
-    children: otherRoutes
+    children: generatedChildrenRoutes
   } as any
 ])
 
@@ -153,13 +140,7 @@ router.beforeEach(async (to, _from, next) => {
     if (seoMeta.noindex) ensureMeta('robots', 'noindex, follow')
   }
 
-  // 1. /test 路由跳过登录和权限检查，直接放行
-  if (to.path.startsWith('/test')) {
-    next()
-    return
-  }
-
-  // 2. requiresAuth: false 的路由直接放行
+  // 1. requiresAuth: false 的路由直接放行
   if ((to.meta as any)?.requiresAuth === false) {
     next()
     return
