@@ -1,22 +1,8 @@
-import { addAliases } from 'module-alias'
+import './bootstrap-alias'
 import dotenv from 'dotenv'
 import path from 'path'
 import fs from 'fs'
 import { setupGlobalErrorHandler } from '@behind/utils'
-
-// 配置路径别名，需要在项目的入口
-addAliases({
-  '@': __dirname
-})
-// 编译产物运行（node dist/src/main.js）时 @behind/* 需指向各包的 dist JS
-// （包 package.json exports 指向 TS 源码，供 ts-node/tsc 消费，node 加载不了）；
-// dist/src 距 backend/ 固定 4 层，本地产与容器挂载（backend→/app）布局一致
-if (__dirname.split(path.sep).includes('dist')) {
-  addAliases({
-    '@behind/utils': path.resolve(__dirname, '../../../../packages/utils/dist/index.js'),
-    '@behind/common': path.resolve(__dirname, '../../../../packages/shared/dist/index.js')
-  })
-}
 import app from './app'
 import '@/config/db'
 import { info, error } from '@/config/log4j'
