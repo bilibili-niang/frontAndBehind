@@ -1,5 +1,6 @@
 import { defineComponent, computed, h } from 'vue';
 import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import type { MarkdownRenderProps } from '../../types';
 import './style.scss';
 
@@ -20,12 +21,12 @@ export default defineComponent({
     }
   },
   setup(props) {
-    // 使用 marked 解析 Markdown
+    // marked 解析后经 DOMPurify 白名单净化再 innerHTML（XSS 单点防线；代码块已被 marked 转义为实体，不受净化影响）
     const parsedHtml = computed(() => {
-      return marked.parse(props.content, {
+      return DOMPurify.sanitize(marked.parse(props.content, {
         breaks: true,
         gfm: true
-      });
+      }) as string);
     });
 
     // 计算 CSS 变量

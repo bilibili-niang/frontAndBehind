@@ -1,5 +1,6 @@
 import Router from 'koa-router'
 import authWeappRouter from './authWeapp'
+import blogRouter from './blog'
 import decorateRouter from './decorate'
 import fakeApiRouter from './fakeApi'
 import iconsRouter from './icons'
@@ -27,6 +28,7 @@ const apiRouter = new Router({ prefix: '/api' })
 
 const routers = [
   authWeappRouter,
+  blogRouter,
   decorateRouter,
   fakeApiRouter,
   iconsRouter,

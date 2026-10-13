@@ -31,6 +31,7 @@ import CronJob from '@/schema/cron/CronJob'
 import CronLog from '@/schema/cron/CronLog'
 import CronConfig from '@/schema/cron/CronConfig'
 import AppLog from '@/schema/log/AppLog'
+import BlogArticle from '@/schema/blog/BlogArticle'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -99,7 +100,8 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     CronJob,
     CronLog,
     CronConfig,
-    AppLog
+    AppLog,
+    BlogArticle
   ],
   pool: {
     max: 5,

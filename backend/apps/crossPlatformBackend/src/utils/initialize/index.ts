@@ -50,6 +50,22 @@ export const setDefaultRoles = async () => {
     } else {
       info('user 默认角色已存在')
     }
+
+    // 3. 创建 editor 角色（博客编辑，2026-10-13 博客功能）
+    let editorRole = await Role.findOne({ where: { name: 'editor' } })
+    if (!editorRole) {
+      editorRole = await Role.create({
+        name: 'editor',
+        displayName: '博客编辑',
+        description: '博客作者，可撰写和管理自己的文章',
+        status: 1,
+        isDefault: false,
+        dataScope: 3,
+      })
+      info(`editor 角色创建成功，ID: ${editorRole.id}`)
+    } else {
+      info('editor 角色已存在')
+    }
   } catch (err) {
     error('初始化默认角色失败:', err)
   }

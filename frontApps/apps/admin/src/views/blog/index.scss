@@ -1,0 +1,173 @@
+// Blog List — 板报/画报风格（对齐 share/home 纸面基调：虚线卡片 + 点线装饰 + --ice 变量）
+// 幽灵变量禁用（AGENTS §17.14）：字号写 px、曲线写字面量 cubic-bezier
+.blog-page {
+  --board-accent: var(--ice-color-primary);
+  min-height: 100vh;
+  background-color: var(--ice-color-bg-200);
+  color: var(--color-text-base);
+}
+
+.blog-page__main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--ice-spacing-lg) var(--ice-spacing-md) calc(var(--ice-spacing-xl) * 2);
+}
+
+// ========== 头部横幅 ==========
+.blog-hero {
+  margin-bottom: var(--ice-spacing-lg);
+  padding: clamp(28px, 4vw, 44px) var(--ice-spacing-lg) clamp(22px, 3vw, 32px);
+  border: 2px dashed var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-color-bg-300);
+  box-shadow: var(--ui-shadow-soft);
+  text-align: center;
+}
+
+.blog-hero__title {
+  margin: 0 0 var(--ice-spacing-xs);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.blog-hero__subtitle {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--color-text-secondary);
+}
+
+// ========== 状态占位 ==========
+.blog-page__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ice-spacing-md);
+  padding: calc(var(--ice-spacing-xl) * 2) 0;
+  text-align: center;
+}
+
+// ========== 卡片纵向流 ==========
+.blog-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-md);
+}
+
+.blog-card {
+  display: flex;
+  gap: var(--ice-spacing-md);
+  padding: var(--ice-spacing-md);
+  border: 2px dashed var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-color-bg-300);
+  box-shadow: var(--ui-shadow-soft);
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  &:hover {
+    transform: translate(1px, -1px);
+    border-color: color-mix(in srgb, var(--board-accent) 55%, transparent);
+    box-shadow: var(--ui-shadow-soft-hover);
+  }
+}
+
+.blog-card__cover {
+  flex-shrink: 0;
+  width: 120px;
+  height: 90px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--board-accent) 8%, var(--ice-color-bg-200));
+}
+
+.blog-card__cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.blog-card__cover-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 32px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--board-accent) 55%, transparent);
+}
+
+.blog-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ice-spacing-xs);
+  min-width: 0;
+}
+
+.blog-card__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blog-card__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.blog-card__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-xs);
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.blog-card__meta-author {
+  color: color-mix(in srgb, var(--board-accent) 70%, var(--color-text-secondary));
+}
+
+.blog-card__meta-dot {
+  color: var(--color-text-tertiary);
+}
+
+// ========== 分页 ==========
+.blog-page__pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--ice-spacing-lg);
+}
+
+// ========== 移动端（断点 768） ==========
+@media (max-width: 768px) {
+  .blog-card {
+    flex-direction: column;
+  }
+
+  .blog-card__cover {
+    width: 100%;
+    height: 150px;
+  }
+
+  .blog-hero__title {
+    font-size: 22px;
+  }
+}

@@ -39,6 +39,13 @@ export const NAV_CONFIG: NavItem[] = [
     path: '/share/home',
     headerSkin: 'share',
   },
+  {
+    key: 'blog',
+    label: '文章',
+    group: 'main',
+    path: '/blog',
+    headerSkin: 'share',
+  },
   // —— 工具下拉 ——
   { key: 'weather', label: '天气预报', group: 'tool', path: '/weather' },
   { key: 'holiday', label: '节假日计算', group: 'tool', path: '/holiday' },
