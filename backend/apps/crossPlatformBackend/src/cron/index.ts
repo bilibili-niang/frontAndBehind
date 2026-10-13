@@ -71,6 +71,15 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
+    type: 'mailReport',
+    name: '邮件数据日报（每日 9/21 点）',
+    description: '每日 9:00/21:00 邮箱推送数据日报：健康度/收录增量/流水线产出/队列积压/任务健康；SMTP 凭据存 cron_config mail_report_config',
+    scheduleType: 'cron',
+    schedule: '0 9,21 * * *',
+    enabled: true,
+    config: { dryRun: false }
+  },
+  {
     type: 'quarkKeepAlive',
     name: '夸克 Cookie 保活（每日）',
     description: '每日触发夸克 cookie 滑动续期，保持在线播放链路 cookie 长久有效',
