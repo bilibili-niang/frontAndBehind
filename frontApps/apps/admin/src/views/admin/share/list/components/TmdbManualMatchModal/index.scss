@@ -6,45 +6,9 @@
  * 2026-10-03 改版：新增「当前匹配」区块（作品边分型列表），移除资源标题行
  */
 
-/* rootClassName 落在 antd 根层（fork Modal.tsx 已修复透传）：整弹窗限高 92vh，
-   header/footer 固定、两栏 body 弹性填充并内部滚动——footer 不再被视口裁掉 */
-.tmdb-manual-match-modal-wrapper {
-  max-height: 92vh;
-  max-height: 92dvh;
-  display: flex;
-  flex-direction: column;
-}
-
-.tmdb-manual-match-modal-wrapper .ice-modal-wrap {
-  flex: 1;
-  min-height: 0;
-}
-
-.tmdb-manual-match-modal-wrapper .ice-modal-wrap .ice-modal {
-  /* 定高大弹窗（用户诉求）：两栏与树获得最大可视空间，内部各自滚动。
-     三段选择器压过 fork 的 .ice-modal 单类 display:block（特异性战术） */
-  height: min(88vh, 860px);
-  height: min(88dvh, 860px);
-  max-height: 88vh;
-  max-height: 88dvh;
-  display: flex;
-  flex-direction: column;
-}
-
-.tmdb-manual-match-modal-wrapper .ice-modal-content {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.tmdb-manual-match-modal-wrapper .ice-modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-}
+/* ⚠️ 定高/弹性骨架链（wrapper → ice-modal → content → body）已迁至 index.tsx
+   模块级直注的 LAYOUT_CRITICAL_CSS（2026-10-13，随 TSX 分发对抗样式表 HMR 半更新），
+   改尺寸请去那里；本文件只保留纯视觉样式。 */
 
 .tmdb-manual-match-modal {
   display: flex;
@@ -56,15 +20,14 @@
 
 /* 两栏主体：左=资源文件树（匹配依据），右=当前匹配+搜索操作区。
    视觉左右用 row-reverse 翻转，DOM 保持操作区在前——窄视口堆叠时操作区仍居首。
-   高度直接定 vh（72vh，上限 800px）：两栏与树随视口伸缩；wrapper 92vh 预算兜底，
-   极矮视口下 body 内部滚动，footer 不会被裁 */
+   高度 flex:1 吃满弹窗剩余空间（弹窗已定高 92vh，purge/footer/header 之外全给两栏），
+   极矮视口下 min-height 340px 保底，body 内部滚动 */
 .tmdb-manual-match-modal__body {
   display: flex;
   flex-direction: row-reverse;
   align-items: stretch;
   gap: 12px;
-  height: min(72vh, 800px);
-  height: min(72dvh, 800px);
+  flex: 1;
   min-height: 340px;
 }
 
@@ -145,8 +108,9 @@
   color: var(--color-text-tertiary);
 }
 
-/* 识别证据路径 chip：可核对识别依据，title 悬停看全部路径 */
+/* 识别证据路径 chip：可核对识别依据，title 悬停看全部路径；贴合内容长度，不拉满整行 */
 .tmdb-manual-match-modal__edge-paths {
+  width: fit-content;
   max-width: 100%;
   padding: 2px 6px;
   font-size: 11px;
@@ -162,7 +126,7 @@
 @media (max-width: 1200px) {
   .tmdb-manual-match-modal__body {
     flex-direction: column;
-    height: auto;
+    flex: none;
   }
 
   .tmdb-manual-match-modal__tree {
@@ -205,6 +169,14 @@
   color: var(--color-text-tertiary);
 }
 
+/* head 右侧多选操作组：全选 + 批量移除（多选→移除） */
+.tmdb-manual-match-modal__current-batch {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .tmdb-manual-match-modal__current-state {
   display: flex;
   align-items: center;
@@ -219,11 +191,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 220px;
+  /* 弹窗定高后可用空间更大：随视口给到 40vh（上限 420px），合集资源几十条边也可滚动管理 */
+  max-height: min(40vh, 420px);
   overflow-y: auto;
 }
 
-/* 行：海报 + 信息 + 操作；主绑定行以左侧主色竖条 + 淡主底强调，不再整圈描边 */
+/* 行：勾选框 + 海报 + 信息 + 操作；主绑定行以左侧主色竖条 + 淡主底强调，不再整圈描边 */
 .tmdb-manual-match-modal__edge {
   display: flex;
   align-items: center;
@@ -234,6 +207,10 @@
   border-left: 3px solid var(--color-border-base);
   border-radius: var(--radius-sm);
   transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.tmdb-manual-match-modal__edge-check {
+  flex-shrink: 0;
 }
 
 .tmdb-manual-match-modal__edge:hover {
