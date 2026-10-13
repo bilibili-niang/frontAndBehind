@@ -11,12 +11,15 @@
  *   2. 搜索匹配改多选——按选择顺序编号，序号 1 = 主匹配（写资源主身份），
  *      其余选中项挂手动断言边（evidence.manual=true），合集资源一次绑全；
  *   3. 移除「资源标题」展示与搜索预填——资源标题常与内容无关（标题党），不作为匹配暗示。
+ * 2026-10-13 改版：弹窗放大（96vw/92vh 定高，两栏 flex 吃满剩余空间）；
+ *   当前匹配支持多选批量移除——非主绑定边带勾选框，头部全选（半选态）+「移除所选」，
+ *   主绑定不进批量（语义仍是单独的解除绑定）。
  * 复用说明：本弹窗被 ShareResourceActions（C 端详情页等）与后台列表操作列共同复用，
  * 改动只在弹窗内部，宿主无感知。
  */
 
 import { defineComponent, ref, computed, onMounted, watch, nextTick } from 'vue'
-import { Badge, Button, Input, InputNumber, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
+import { Badge, Button, Checkbox, Input, InputNumber, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
 import { FileTree } from '@pkg/core'
 import {
   adminTmdbSearchAll,
@@ -45,6 +48,34 @@ import './index.scss'
 /** 可搜索来源 Tab（2026-10-09 抽离到 constants/share META_SOURCE_OPTIONS——
  *  取值域/顺序跟随 @pkg/config META_SOURCES 真源，label 带内容类型说明） */
 const SOURCE_OPTIONS = META_SOURCE_OPTIONS
+
+/**
+ * 关键布局骨架（2026-10-13）：随组件模块直注 <style>，与 TSX 同源分发。
+ * 背景：用户环境出现 vite 样式模块 HMR 半更新（组件代码新、scss 旧），
+ * scss 定高链不生效导致弹窗退化内容高、溢出视口（打开时高度闪烁）。
+ * 骨架样式内嵌在组件模块里保证与功能代码同新鲜度；纯视觉样式仍在 index.scss。
+ * ⚠️ 改定高/弹性链数值请只改这里（scss 里已不再有这条链）。
+ */
+const LAYOUT_CRITICAL_CSS = `
+.tmdb-manual-match-modal-wrapper { max-height: 96vh; max-height: 96dvh; display: flex; flex-direction: column; }
+.tmdb-manual-match-modal-wrapper .ice-modal-wrap { flex: 1; min-height: 0; }
+.tmdb-manual-match-modal-wrapper .ice-modal {
+  height: min(88vh, 960px);
+  height: min(88dvh, 960px);
+  max-height: 88vh;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+}
+.tmdb-manual-match-modal-wrapper .ice-modal-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tmdb-manual-match-modal-wrapper .ice-modal-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; scrollbar-gutter: stable; }
+`
+if (!document.getElementById('tmdb-manual-match-critical-css')) {
+  const styleTag = document.createElement('style')
+  styleTag.id = 'tmdb-manual-match-critical-css'
+  styleTag.textContent = LAYOUT_CRITICAL_CSS
+  document.head.appendChild(styleTag)
+}
 
 type MatchMode = 'search' | 'custom'
 
@@ -141,12 +172,53 @@ export default defineComponent({
         const res = await adminDeleteShareItemEdge(edge.id, props.share.id)
         if (res?.isSuccess()) {
           message.success('已移除该作品关联')
+          selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
           await refreshAfterChange()
         }
       } catch {
         message.error('移除关联失败')
       } finally {
         removingEdgeId.value = ''
+      }
+    }
+
+    // ---- 当前匹配多选批量移除：勾选非主绑定边 → 一并移除（主绑定仍走单独的解除绑定） ----
+    const selectedEdgeIds = ref<string[]>([])
+    /** 可勾选集合 = 非主绑定边（主绑定语义是"解除绑定"清主身份，不进批量删边） */
+    const selectableEdges = computed(() =>
+      currentEdges.value.filter(edge => edgeTypeOf(edge) !== 'primary')
+    )
+    const allSelected = computed(
+      () =>
+        selectableEdges.value.length > 0 &&
+        selectableEdges.value.every(edge => selectedEdgeIds.value.includes(edge.id))
+    )
+    const someSelected = computed(() =>
+      selectableEdges.value.some(edge => selectedEdgeIds.value.includes(edge.id))
+    )
+    const toggleEdgeSelect = (edge: ShareItemEdge, checked: boolean) => {
+      if (checked) selectedEdgeIds.value.push(edge.id)
+      else selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
+    }
+    const toggleSelectAll = (checked: boolean) => {
+      selectedEdgeIds.value = checked ? selectableEdges.value.map(edge => edge.id) : []
+    }
+    const batchRemoving = ref(false)
+    const handleBatchRemove = async () => {
+      batchRemoving.value = true
+      try {
+        let removed = 0
+        for (const id of selectedEdgeIds.value) {
+          const res = await adminDeleteShareItemEdge(id, props.share.id)
+          if (res?.isSuccess()) removed++
+        }
+        message.success(`已移除 ${removed} 项作品关联`)
+        selectedEdgeIds.value = []
+        await refreshAfterChange()
+      } catch {
+        message.error('批量移除失败')
+      } finally {
+        batchRemoving.value = false
       }
     }
 
@@ -340,6 +412,22 @@ export default defineComponent({
                 {currentEdges.value.length} 项
               </span>
             )}
+            {selectableEdges.value.length > 0 && (
+              <div class="tmdb-manual-match-modal__current-batch">
+                <Checkbox
+                  checked={allSelected.value}
+                  indeterminate={!allSelected.value && someSelected.value}
+                  onChange={(e: { target: { checked: boolean } }) => toggleSelectAll(e.target.checked)}
+                >
+                  全选
+                </Checkbox>
+                {selectedEdgeIds.value.length > 0 && (
+                  <Button size="small" danger loading={batchRemoving.value} onClick={handleBatchRemove}>
+                    移除所选 ({selectedEdgeIds.value.length})
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
           {detailLoading.value ? (
             <div class="tmdb-manual-match-modal__current-state">
@@ -373,6 +461,15 @@ export default defineComponent({
                       'tmdb-manual-match-modal__edge--primary': edgeType === 'primary'
                     }}
                   >
+                    {edgeType !== 'primary' && (
+                      <Checkbox
+                        class="tmdb-manual-match-modal__edge-check"
+                        checked={selectedEdgeIds.value.includes(edge.id)}
+                        onChange={(e: { target: { checked: boolean } }) =>
+                          toggleEdgeSelect(edge, e.target.checked === true)
+                        }
+                      />
+                    )}
                     <div class="tmdb-manual-match-modal__edge-poster">
                       {edge.posterPath ? (
                         <img src={tmdbImageUrl(edge.posterPath, 'w200') || undefined} alt={edge.title} />
