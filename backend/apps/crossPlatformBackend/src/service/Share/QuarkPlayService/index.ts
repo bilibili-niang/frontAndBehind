@@ -21,6 +21,7 @@ import { BusinessError } from '@behind/utils'
 import { requestWithTimeout } from '@/utils/httpFetch'
 import { error as logError } from '@/config/log4j'
 import type { FileTreeNode } from '@/schema/share/Share'
+import type Share from '@/schema/share/Share'
 
 const CONFIG_KEY = 'quark_play_cookie'
 const CACHE_DIR_KEY = 'quark_play_cache_dir'

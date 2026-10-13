@@ -6,7 +6,7 @@
  * 保留 列表 / 详情 / 后台状态管理；资源由 PanCrawl 爬取写入，链接健康由 ShareLinkCheckService 维护
  */
 
-import { Sequelize } from 'sequelize'
+import { Sequelize, Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
 import Share from '@/schema/share/Share'
@@ -22,7 +22,6 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
-import { Op, Sequelize } from 'sequelize'
 import seq from '@/config/db'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -330,7 +329,7 @@ export default class ShareService {
       // 与 C 端 detail 的 shareItems 同源 listShareItems），isPrimary=主绑定条目标注
       shareItems: (await shareItemService.listShareItems(id)).map(it => ({
         ...it,
-        isPrimary: isPrimaryItemRow(it, data.tmdbMeta)
+        isPrimary: isPrimaryItemRow(it as unknown as Parameters<typeof isPrimaryItemRow>[0], data.tmdbMeta)
       }))
     }
   }
@@ -1502,8 +1501,8 @@ export default class ShareService {
    *  接口挂数十秒——改集合运算 + 事务，500 条毫秒级完成 */
   async adminBatchHardDelete(ids: string[]) {
     // 1. 筛出已软删行（未删/不存在 → skipped）
-    const targets = await this.shareRepo.model.findAll({
-      where: { id: ids, deletedAt: { [Sequelize.Op.ne]: null } },
+    const targets = await (this.shareRepo as unknown as { model: { findAll: (o: unknown) => Promise<any[]> } }).model.findAll({
+      where: { id: ids, deletedAt: { [Op.ne]: null } },
       paranoid: false,
       attributes: ['id'],
     })
@@ -1519,7 +1518,7 @@ export default class ShareService {
     // 3. 孤儿条目：删边后不再被任何 share 引用的（集合差集，替代逐条 count）
     const kept = touchedItemIds.length
       ? await ShareItemMap.findAll({
-          where: { itemId: touchedItemIds, shareId: { [Sequelize.Op.notIn]: toDelete } },
+          where: { itemId: touchedItemIds, shareId: { [Op.notIn]: toDelete } },
           attributes: ['itemId'],
           group: ['itemId'],
           raw: true,
@@ -1530,7 +1529,7 @@ export default class ShareService {
     if (orphans.length) await ShareItem.destroy({ where: { id: orphans } })
 
     // 4. 标签/影片关联清理 + 主行批量物理删除（事务保证原子性）
-    const sequelize = this.shareRepo.model.sequelize!
+    const sequelize = (this.shareRepo as unknown as { model: { sequelize: Sequelize } }).model.sequelize!
     await sequelize.transaction(async (t) => {
       await ShareTagMap.destroy({ where: { shareId: toDelete }, transaction: t })
       await ShareFilmMap.destroy({ where: { shareId: toDelete }, transaction: t })

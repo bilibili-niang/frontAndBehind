@@ -535,7 +535,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
       const unitSeason = matchSeasonMarker(String(unit.name ?? ''))
       // video 按季标分 tv/movie；其余形态直用；other（纯压缩包/无扩展）按名称关键词修正（漫画/课程/游戏等）
       let kind: string
-      let confidence = WORK_CONFIDENCE.structural
+      let confidence: number = WORK_CONFIDENCE.structural
       if (dominant === 'video') kind = unitSeason != null ? 'tv' : 'movie'
       else if (dominant === 'other') {
         const kw = kindByKeywords(String(unit.name ?? ''))
@@ -567,7 +567,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
 
   // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/漫画/关键词修正
   let kind = 'other'
-  let confidence = WORK_CONFIDENCE.structural
+  let confidence: number = WORK_CONFIDENCE.structural
   if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
   else if (stats.audio > 0) kind = 'music'
   else if (stats.ebook > 0) kind = 'book'

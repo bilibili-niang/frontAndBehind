@@ -19,7 +19,7 @@ export abstract class BaseRepository<T extends Model> {
    * 筛选重/网络 RTT 大的场景并行化把墙钟时间从「和」压成「最大值」）
    */
   async count(findOptions?: FindOptions): Promise<number> {
-    return await this.model.count({ ...findOptions } as any)
+    return (await this.model.count({ ...findOptions } as any)) as unknown as number
   }
 
   /** 原始列表查询（配合 count 并行分页用；调用方自带 limit/offset） */

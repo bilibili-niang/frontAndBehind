@@ -28,7 +28,7 @@ const maybeRenewToken = (ctx: Context, payload: JWTPayload): void => {
   const remaining = exp - nowSec
   const halfLife = Math.max((exp - iat) / 2, 60)
   if (remaining > halfLife || remaining <= 0) return
-  const { exp: _e, iat: _i, ...data } = payload as Record<string, unknown>
+  const { exp: _e, iat: _i, ...data } = payload as unknown as Record<string, unknown>
   try {
     ctx.set('X-Renewed-Token', jwtEncryption(data))
   } catch (e: any) {

@@ -115,7 +115,7 @@ export function buildShareListWhere(query: ShareListQuery) {
     const noCode = { [Op.or]: [{ extractCode: { [Op.is]: null } }, { extractCode: '' }] }
     const hasTree = literal('`share`.`hasTree` = 1')
     const noTree = literal('`share`.`hasTree` = 0')
-    const andBundle: Record<string | symbol, unknown>[] = []
+    const andBundle: unknown[] = []
     switch (query.codeStatus) {
       case 'has_code':
         andBundle.push({ extractCode: { [Op.ne]: null } }, { extractCode: { [Op.ne]: '' } })

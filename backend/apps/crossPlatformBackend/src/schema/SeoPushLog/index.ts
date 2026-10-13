@@ -17,7 +17,7 @@ export type SeoTriggerType = 'cron' | 'manual' | 'content_change'
 /**
  * 搜索引擎枚举
  */
-export type SeoEngine = 'bing' | 'indexnow' | 'yandex' | 'google_sitemap'
+export type SeoEngine = 'bing' | 'indexnow' | 'yandex' | 'google_sitemap' | 'baidu'
 
 /**
  * SEO 推送日志表

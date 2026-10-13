@@ -70,7 +70,7 @@ function hitWord(name: string, word: string): boolean {
   return name.toLowerCase().includes(word.toLowerCase())
 }
 
-function scanNames(root: { title: string; treeNames: string[] }): LegalHit[] {
+function scanNames(root: { title: string; treeNames: Array<{ name: string; path: string }> }): LegalHit[] {
   const hits: LegalHit[] = []
   const sources = [{ path: '(分享标题)', text: root.title || '' }, ...root.treeNames.map((n) => ({ path: n.path, text: n.name }))]
   for (const { path, text } of sources) {
@@ -95,7 +95,7 @@ function scanNames(root: { title: string; treeNames: string[] }): LegalHit[] {
   return hits
 }
 
-function scanWeak(root: { title: string; treeNames: string[] }): LegalHit[] {
+function scanWeak(root: { title: string; treeNames: Array<{ name: string; path: string }> }): LegalHit[] {
   const hits: LegalHit[] = []
   const sources = [{ path: '(分享标题)', text: root.title || '' }, ...root.treeNames.map((n) => ({ path: n.path, text: n.name }))]
   for (const { path, text } of sources) {

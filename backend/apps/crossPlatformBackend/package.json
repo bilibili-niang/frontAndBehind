@@ -12,7 +12,7 @@
     "adminBackend:dev:debug": "cross-env NODE_ENV=local dotenv -e .env nodemon --inspect ./src/main.ts",
     "========== 生产命令 ==========": "",
     "adminBackend:start": "cross-env NODE_ENV=production dotenv -e .env.production tsx ./src/main.ts",
-    "adminBackend:prod": "cross-env NODE_ENV=production dotenv -e .env.production nodemon ./src/main.ts",
+    "adminBackend:prod": "tsc --incremental && cross-env NODE_ENV=production dotenv -e .env.production node dist/src/main.js",
     "========== 构建命令 ==========": "",
     "build": "tsc",
     "adminBackend:build": "tsc",
