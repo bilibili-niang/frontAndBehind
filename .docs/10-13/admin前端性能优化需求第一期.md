@@ -60,3 +60,12 @@
 ## 5. 执行顺序
 
 ① → ② → ③ → ④（试验性，可独立回退）→ 顺手项（预取）。每步一提交，自测通过再进下一步。
+
+## 附录：执行记录（2026-10-13）
+
+- ① pageSizeOptions [1000] → [20,50,100]（与 SearchTable 默认档合并后实际下拉 10/20/50/100/page，默认 20/页）；浏览器实测列表正常渲染
+- ② auto.ts 两个 glob 排除 test/demo；router/index.ts 移除显式 /test 嵌套路由块与守卫放行段；浏览器实测 /test → 404
+- ③ main.ts 移除 registerDecorationActions（下沉 decoration 包 lib.ts 装载自注册）；MainLayout RenderHeader defineAsyncComponent 化；五个装修转发视图异步包装（eager routeMeta 拖库根因）
+- ④ manualChunks 重试成功：antd / pkg-ui / pkg-core / decoration 独立 chunk，无 TDZ（首页/作品页生产构建浏览器冒烟通过）
+- 体积：入口 index 2.32MB（业务代码），antd 1.88MB / pkg-ui 0.67MB / pkg-core 0.38MB 独立并行加载；decoration 0.29MB+css 移出首屏按需加载
+- 残留：一个 share-public 相关懒 chunk 静态引用 decoration chunk（懒页加载时连带多拉 0.3MB），不影响首屏，留观察
