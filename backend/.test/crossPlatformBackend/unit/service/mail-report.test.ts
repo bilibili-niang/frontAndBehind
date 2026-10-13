@@ -53,6 +53,6 @@ test('renderReportHtml：指标卡/条形/失败徽章齐全', async () => {
   assert.ok(html.includes('资源总数'))
   assert.ok(html.includes('建树率'))
   assert.ok(html.includes('width:'), '分布条应有宽度样式')
-  assert.ok(html.includes('seoPush') && html.includes('✕ failed'), '失败任务应有红色徽章')
-  assert.ok(html.includes('unbound（广告壳）'))
+  assert.ok(html.includes('seoPush failed'), '失败任务应有红标')
+  assert.ok(html.includes('广告壳（unbound）'))
 })
