@@ -44,13 +44,18 @@ export function parseChannelMessages(html: string, channel: string): TgMessage[]
   return messages
 }
 
-/** 消息正文 → SearchResult：只保留带网盘分享链接的消息（目录帖/纯文案自然过滤） */
+/** 消息正文 → SearchResult：只保留带网盘分享链接的消息（目录帖/纯文案自然过滤）。
+ * 标题门槛与 telegramChannel.job parseResource 同构（2026-10-13：日期目录帖经搜索源入库漏出「2026年10月13日」标题） */
+const INVALID_TITLE_RE = /^\d{4}年\d{1,2}月\d{1,2}日?$/
+const INVALID_TITLE_WORDS = new Set(['电视剧', '电影', '动漫', '综艺', '短剧', '影视', '剧集', '资源', '合集'])
+
 export function messageToSearchResult(msg: TgMessage, channel: string): SearchResult | null {
   // 判定用网盘 URL 白名单（锚文本形态无「平台前缀:」可依）；正式提链仍由 extractPanLinks 统一做
   const hasPanLink = [...msg.text.matchAll(/https?:\/\/\S+/g)].some((m) => isValidPanShareUrl(m[0]))
   if (!hasPanLink) return null
   const nameLine = msg.text.match(/名称[：:]\s*(.+?)(?:\n|$)/)?.[1]?.trim()
   const title = (nameLine || msg.text.split('\n')[0] || `${channel}#${msg.id}`).slice(0, 120)
+  if (INVALID_TITLE_RE.test(title) || INVALID_TITLE_WORDS.has(title)) return null
   return {
     // 链接全部在 pageHtml 里由 extractPanLinks 提取（含 search_text 提码配对）；顶层 url 留空
     title,
