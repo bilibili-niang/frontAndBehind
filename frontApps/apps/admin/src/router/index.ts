@@ -72,6 +72,19 @@ router.addRoute('root', {
   }
 })
 
+// 注册博客详情路由（需要 :id 动态参数，2026-10-13 博客功能）
+router.addRoute('root', {
+  path: 'blog/detail/:id',
+  name: 'BlogDetail',
+  component: () => import('@/views/blog/detail/index.tsx'),
+  meta: {
+    title: '文章详情',
+    requiresAuth: false,
+    hideInMenu: true,
+    purePage: true
+  }
+})
+
 // 注册 Share 公开路由（不鉴权；ENG-203）
 sharePublicRoutes.forEach((route) => {
   router.addRoute(route as any)

@@ -1,0 +1,303 @@
+/**
+ * 文章编辑页（后台，2026-10-13 博客功能）
+ * Tiptap v3 所见即所得（Notion 风格）+ tiptap-markdown 存取 + 粘贴/拖拽图片直传
+ * 创建：/blog/edit；编辑：/blog/edit?id=xxx；离开未保存有确认拦截
+ */
+import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { EditorContent, useEditor } from '@tiptap/vue-3'
+import { BubbleMenu } from '@tiptap/vue-3/menus'
+import StarterKit from '@tiptap/starter-kit'
+import Image from '@tiptap/extension-image'
+import { Placeholder } from '@tiptap/extensions/placeholder'
+import { Markdown } from 'tiptap-markdown'
+import { DeleteOutlined, PictureOutlined } from '@ant-design/icons-vue'
+import { Button, Input, message, Modal, Tag } from '@pkg/ui'
+import { requestUploadFile, useModal } from '@pkg/core'
+import { createBlogArticle, getBlogManageDetail, updateBlogArticle } from '@/api/blog'
+import type { RouteMeta } from '@/router/routeMeta'
+import './index.scss'
+
+export const routeMeta: RouteMeta = {
+  title: '写文章',
+  requiresAuth: true,
+  role: ['editor', 'admin'],
+  hideInMenu: true,
+  purePage: true
+}
+
+export default defineComponent({
+  name: 'BlogEdit',
+  setup() {
+    const route = useRoute()
+    const router = useRouter()
+
+    const articleId = ref(route.query.id ? String(route.query.id) : '')
+    const title = ref('')
+    const status = ref<0 | 1>(0)
+    const dirty = ref(false)
+    const saving = ref(false)
+    const fileInput = ref<HTMLInputElement>()
+
+    // ========== 图片上传（粘贴/拖拽/按钮三路共用；成功后在当前光标处插入） ==========
+    const uploadImageFiles = (files: File[]) => {
+      files.forEach((file) => {
+        const loadingKey = `blog-img-${Date.now()}-${Math.random()}`
+        message.loading({ key: loadingKey, content: '图片上传中…', duration: 0 })
+        requestUploadFile(file)
+          .then((res: any) => {
+            const url = res.data.url
+            editor.value
+              ?.chain()
+              .focus()
+              .setImage({ src: url })
+              .run()
+            dirty.value = true
+            message.success({ key: loadingKey, content: '图片已插入' })
+          })
+          .catch(() => {
+            message.error({ key: loadingKey, content: '图片上传失败，请重试' })
+          })
+      })
+    }
+
+    const pickImageFiles = (fileList: FileList | null | undefined) => {
+      const images = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/'))
+      if (images.length > 0) {
+        uploadImageFiles(images)
+      }
+      return images.length > 0
+    }
+
+    // ========== Tiptap（markdown 输入规则 + placeholder + 粘贴/拖拽上传） ==========
+    const editor = useEditor({
+      content: '',
+      extensions: [
+        StarterKit.configure({
+          link: { openOnClick: false }
+        }),
+        Image,
+        Placeholder.configure({
+          placeholder: '写点什么吧…输入 "# " 空格快速出标题，"- " 出列表，"> " 出引用'
+        }),
+        Markdown.configure({
+          html: false,
+          linkify: true,
+          breaks: true
+        })
+      ],
+      editorProps: {
+        attributes: {
+          class: 'blog-editor__prose'
+        },
+        handlePaste: (_view: unknown, event: ClipboardEvent) => pickImageFiles(event.clipboardData?.files),
+        handleDrop: (_view: unknown, event: DragEvent) => pickImageFiles(event.dataTransfer?.files)
+      },
+      onUpdate: () => {
+        dirty.value = true
+      }
+    })
+
+    onBeforeUnmount(() => {
+      editor.value?.destroy()
+    })
+
+    // ========== 链接弹窗（useModal 命令式，Input 受控 ref 才会重渲染） ==========
+    const openLinkModal = () => {
+      if (!editor.value) return
+      const linkUrl = ref('')
+      let modal: { close?: () => void } | null = null
+      const apply = () => {
+        const href = linkUrl.value.trim()
+        if (!href) {
+          message.warning('请输入链接地址')
+          return
+        }
+        editor.value?.chain().focus().extendMarkRange('link').setLink({ href }).run()
+        dirty.value = true
+        modal?.close?.()
+      }
+      modal = useModal({
+        title: '插入链接',
+        width: 460,
+        content: () => (
+          <div class="blog-editor__link-modal">
+            <Input
+              value={linkUrl.value}
+              onUpdate:value={(v: string) => (linkUrl.value = v)}
+              placeholder="https://…"
+              onPressEnter={() => apply()}
+            />
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button type="primary" onClick={() => apply()}>
+              确定
+            </Button>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+          </>
+        )
+      })
+    }
+
+    // ========== 存取 ==========
+    const persist = async (nextStatus: 0 | 1) => {
+      if (!editor.value || saving.value) return
+      const content = editor.value.storage.markdown.getMarkdown()
+      saving.value = true
+      const payload = {
+        title: title.value.trim(),
+        content,
+        status: nextStatus
+      }
+      const res = articleId.value
+        ? await updateBlogArticle(articleId.value, payload)
+        : await createBlogArticle(payload)
+      saving.value = false
+      const toast = nextStatus === 1 ? '已发布' : '草稿已保存'
+      if (!res?.isSuccess()) {
+        message.error(`保存失败：${res?.getData() ?? '请检查登录与角色'}`)
+        return
+      }
+      const data = res.getData()
+      dirty.value = false
+      status.value = nextStatus
+      message.success(toast)
+      if (!articleId.value) {
+        articleId.value = data.id
+        router.replace({ path: '/blog/edit', query: { id: data.id } })
+      }
+    }
+
+    const saveDraft = () => persist(0)
+    const publish = () => persist(1)
+
+    const backToManage = () => {
+      router.push('/blog/manage')
+    }
+
+    const openFilePicker = () => {
+      fileInput.value?.click()
+    }
+
+    const handleFileChange = (event: Event) => {
+      const input = event.target as HTMLInputElement
+      pickImageFiles(input.files)
+      input.value = ''
+    }
+
+    // ========== 编辑回显 ==========
+    onMounted(async () => {
+      if (!articleId.value) return
+      const res = await getBlogManageDetail(articleId.value)
+      if (!res?.isSuccess()) {
+        message.error('文章不存在或无权访问')
+        backToManage()
+        return
+      }
+      const detail = res.getData()
+      title.value = detail.title
+      status.value = detail.status === 1 ? 1 : 0
+      editor.value?.commands.setContent(detail.content)
+      dirty.value = false
+    })
+
+    // ========== 离开未保存拦截 ==========
+    onBeforeRouteLeave((_to, _from, next) => {
+      if (!dirty.value) {
+        next()
+        return
+      }
+      Modal.confirm({
+        title: '离开编辑器',
+        content: '当前有未保存的改动，离开后将丢失。确定离开吗？',
+        okText: '离开',
+        okType: 'danger',
+        cancelText: '继续编辑',
+        onOk: () => next(),
+        onCancel: () => next(false)
+      })
+    })
+
+    // ========== 选区浮动工具条 ==========
+    const bubbleButtons = [
+      { key: 'bold', label: 'B', title: '加粗', class: 'blog-editor__bubble-btn--bold', run: () => editor.value?.chain().focus().toggleBold().run(), active: () => editor.value?.isActive('bold') },
+      { key: 'italic', label: 'I', title: '斜体', class: 'blog-editor__bubble-btn--italic', run: () => editor.value?.chain().focus().toggleItalic().run(), active: () => editor.value?.isActive('italic') },
+      { key: 'strike', label: 'S', title: '删除线', class: 'blog-editor__bubble-btn--strike', run: () => editor.value?.chain().focus().toggleStrike().run(), active: () => editor.value?.isActive('strike') },
+      { key: 'code', label: '<>', title: '行内代码', class: 'blog-editor__bubble-btn--code', run: () => editor.value?.chain().focus().toggleCode().run(), active: () => editor.value?.isActive('code') },
+      { key: 'link', label: '链接', title: '插入链接', class: '', run: () => openLinkModal(), active: () => editor.value?.isActive('link') }
+    ]
+
+    return () => {
+      const currentEditor = editor.value
+      return (
+        <div class="blog-editor">
+          <header class="blog-editor__bar">
+            <div class="blog-editor__bar-side">
+              <Button onClick={backToManage}>返回</Button>
+              <Tag color={status.value === 1 ? 'primary' : 'default'}>{status.value === 1 ? '已发布' : '草稿'}</Tag>
+              {dirty.value ? <span class="blog-editor__dirty">未保存</span> : null}
+            </div>
+            <Input
+              class="blog-editor__title-input"
+              value={title.value}
+              onUpdate:value={(v: string) => {
+                title.value = v
+                dirty.value = true
+              }}
+              placeholder="输入文章标题…"
+              maxLength={200}
+            />
+            <div class="blog-editor__bar-side blog-editor__bar-actions">
+              <Button onClick={openFilePicker}>
+                <PictureOutlined />
+              </Button>
+              <Button disabled={saving.value || !title.value.trim()} onClick={saveDraft}>
+                存草稿
+              </Button>
+              <Button type="primary" disabled={saving.value || !title.value.trim()} onClick={publish}>
+                发布
+              </Button>
+            </div>
+          </header>
+
+          <input
+            ref={fileInput}
+            class="blog-editor__file-input"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleFileChange}
+          />
+
+          <main class="blog-editor__canvas">
+            {currentEditor ? (
+              <>
+                <BubbleMenu editor={currentEditor}>
+                  <div class="blog-editor__bubble">
+                    {bubbleButtons.map((btn) => (
+                      <button
+                        key={btn.key}
+                        title={btn.title}
+                        class={["blog-editor__bubble-btn", btn.class, btn.active() ? "blog-editor__bubble-btn--active" : ""]}
+                        type="button"
+                        onMouseDown={(event: MouseEvent) => {
+                          event.preventDefault()
+                          btn.run()
+                        }}
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+                </BubbleMenu>
+                <EditorContent editor={currentEditor} class="blog-editor__surface" />
+              </>
+            ) : null}
+          </main>
+        </div>
+      )
+    }
+  }
+})
