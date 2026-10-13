@@ -46,3 +46,13 @@ test('renderReportText：全部正常时不点名', () => {
   assert.ok(text.includes('全部正常'))
   assert.ok(!text.includes('✕'))
 })
+
+test('renderReportHtml：指标卡/条形/失败徽章齐全', async () => {
+  const { renderReportHtml } = await import('@/service/Report/renderReportHtml')
+  const html = renderReportHtml(sample)
+  assert.ok(html.includes('资源总数'))
+  assert.ok(html.includes('建树率'))
+  assert.ok(html.includes('width:'), '分布条应有宽度样式')
+  assert.ok(html.includes('seoPush') && html.includes('✕ failed'), '失败任务应有红色徽章')
+  assert.ok(html.includes('unbound（广告壳）'))
+})

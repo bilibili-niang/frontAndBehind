@@ -18,6 +18,7 @@ import db from '@/config/db'
 import { shareHealthService } from '@/service/Share/ShareHealthService'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { renderReportText } from './renderReportText'
+import { renderReportHtml } from './renderReportHtml'
 
 export interface MailReportConfig {
   smtpHost: string
@@ -186,7 +187,8 @@ export class MailReportService {
       from: cfg.from || cfg.smtpUser,
       to: cfg.to.join(','),
       subject,
-      text: renderReportText(data)
+      text: renderReportText(data),
+      html: renderReportHtml(data)
     })
     await this.configRepo.setJson(LAST_SENT_KEY, data.generatedAt, '邮件日报上次成功发送时间')
     logInfo(`[MailReport] 日报已发送至 ${cfg.to.join(',')}`)
