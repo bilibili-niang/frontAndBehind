@@ -101,7 +101,11 @@ export class MailReportService {
         group: ['aiReviewStatus'],
         raw: true
       }) as unknown as Array<{ aiReviewStatus: string; n: number }>,
-      this.configRepo.getJson<Record<string, unknown> | null>('meta_enrich_last_result', null),
+      // 刮削量从 cron_log 实解析（本批 N 条 累加）——metaEnrich 不落 cron_config，读键恒空是 2026-10-13 日报 bug 根因
+      db.query(
+        `SELECT message FROM cron_log WHERE jobType = 'metaEnrich' AND status = 'success' AND startedAt >= ?`,
+        { replacements: [windowStart], type: 'SELECT' as never }
+      ) as unknown as Promise<Array<{ message: string }>>,
       shareRepo.countNoTreeRows(),
       db.query(
         `SELECT jobType, status, DATE_FORMAT(startedAt, '%Y-%m-%d %H:%i') AS startedAt
@@ -115,7 +119,10 @@ export class MailReportService {
     const reviewMap = new Map(reviewRows.map(r => [r.aiReviewStatus, Number(r.n)]))
     const jobHealth = (await jobRows).map(r => ({ jobType: r.jobType, status: r.status, startedAt: String(r.startedAt) }))
     const newTotal = ingestRows.reduce((s, r) => s + Number(r.n), 0)
-    const metaEnriched = enrichRows && typeof enrichRows === 'object' ? Number((enrichRows as Record<string, unknown>).scraped ?? 0) : 0
+    const metaEnriched = (await enrichRows).reduce(
+      (sum, r) => sum + (Number(r.message?.match(/本批 (\d+) 条/)?.[1]) || 0),
+      0
+    )
 
     return {
       generatedAt: new Date().toISOString(),
