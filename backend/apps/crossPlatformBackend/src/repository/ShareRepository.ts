@@ -5,7 +5,7 @@
  * 业务方法（搜刮 / 计数维护 / 自动下架）留 ShareService
  */
 
-import { Op, literal, Sequelize } from 'sequelize'
+import { Op, literal, QueryTypes, FindOptions, Sequelize } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import type { PaginationOptions, PaginationResult } from '@/types/common'
 import Share from '@/schema/share/Share'
@@ -52,7 +52,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     } as any)
     if (!restored) return 0
     await this.model.restore({ where: { id: ids } } as any)
-    return restored
+    return restored as unknown as number
   }
 
   /**
@@ -92,7 +92,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     // hint 表名必须用 Sequelize 生成的别名（FROM `share` AS `Share`），小写表名会静默忽略
     const alias = this.model.name
     const hint = forceIndex ? `/*+ INDEX(\`${alias}\` \`${forceIndex}\`) */ ` : ''
-    const [count, idRows] = await Promise.all([
+    const [countRaw, idRows] = await Promise.all([
       forceIndex
         ? this.model
             .findOne({
@@ -109,6 +109,7 @@ export default class ShareRepository extends BaseRepository<Share> {
         offset,
       } as any),
     ])
+    const count = Number(countRaw)
     const ids = idRows.map((r: any) => String(r.id))
     if (!ids.length) {
       return { records: [], total: count, current, size, pages: Math.ceil(count / size) }
@@ -516,7 +517,7 @@ export default class ShareRepository extends BaseRepository<Share> {
   async countNoFidRows(platform = 'QUARK'): Promise<number> {
     const [row] = await this.model.sequelize!.query(
       `SELECT COUNT(*) AS n FROM share WHERE ${this.buildNoFidWhereSql(platform)}`,
-      { type: Sequelize.QueryTypes.SELECT }
+      { type: QueryTypes.SELECT }
     )
     return Number((row as any).n)
   }
@@ -561,7 +562,7 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** noTree 队列余量计数（TreeRefreshJob 严格优先级判定用：noTree>0 时跳过 stale） */
   async countNoTreeRows(platform?: string): Promise<number> {
-    return this.model.count({ where: this.buildNoTreeWhere(platform) } as any)
+    return (await this.model.count({ where: this.buildNoTreeWhere(platform) } as any)) as unknown as number
   }
 
   /**
@@ -583,12 +584,12 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** 刮削队列余量计数（MetaEnrichJob 空批次判定用） */
   async countUnmatchedWithTree(): Promise<number> {
-    return this.model.count({
+    return (await this.model.count({
       where: {
         metaMatchStatus: 'unmatched',
         ...this.buildHasTreeLiveWhere()
       }
-    } as any)
+    } as any)) as unknown as number
   }
 
   /** 刮削队列公共 where：hasTree 生成列 literal + 非失效链（不烧外部接口预算） */

@@ -36,7 +36,7 @@ export default class ShareReportRepository extends BaseRepository<ShareReport> {
 
   /** 指定时间窗内某来源的投诉总数（限流计数用；reporterKey 预留：当前免登录按全局计数） */
   async countSince(since: Date): Promise<number> {
-    return this.model.count({ where: { createdAt: { [Op.gte]: since } } } as any)
+    return (await this.model.count({ where: { createdAt: { [Op.gte]: since } } } as any)) as unknown as number
   }
 
   /** 后台列表按处理状态筛选（PENDING 优先排序由调用方给定；all = 全量） */

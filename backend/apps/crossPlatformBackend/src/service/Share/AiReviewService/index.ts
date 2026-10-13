@@ -606,7 +606,7 @@ class AiReviewService {
           userId: options.userId,
           type: 'ai-review',
           jobId: runId,
-          level: summary.aborted ? 'warn' : 'info',
+          level: summary.aborted ? 'warning' : 'info',
           title: `${taskLabel}${summary.aborted ? '中断' : '完成'}`,
           content: `共 ${summary.total} 条：${statText}`
         })

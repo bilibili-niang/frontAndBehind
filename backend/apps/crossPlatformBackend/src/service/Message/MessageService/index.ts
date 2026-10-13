@@ -10,7 +10,7 @@
  * 开始（info）/ 结束（success|warning|error，由子任务按汇总判定）。
  */
 import { Op } from 'sequelize'
-import { error as logError } from '@/config/log4j'
+import { error as logError, info as logInfo } from '@/config/log4j'
 import { BusinessError } from '@/utils'
 import seq from '@/config/db'
 import messageRepository, { type MessageLevel } from '@/repository/MessageRepository'
@@ -181,7 +181,7 @@ class MessageService {
     const to = new Date(Math.max(...times) + 10_000)
     const { default: AppLogRepository } = await import('@/repository/AppLogRepository')
     const appLogRepo = new AppLogRepository()
-    const rows = await (appLogRepo.model as any).findAll({
+    const rows = await (appLogRepo as unknown as { model: { findAll: (o: unknown) => Promise<any[]> } }).model.findAll({
       where: { category: tag, createdAt: { [Op.gte]: from, [Op.lte]: to } },
       order: [['createdAt', 'ASC']],
       limit: 300,

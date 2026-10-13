@@ -41,7 +41,7 @@ class CodeReviewRunner {
     const tree = share.fileTree?.tree ?? null
     if (!tree) return
     const fresh = await Share.findByPk(share.id, { attributes: ['id', 'aiReviewStatus'] })
-    if (!fresh || fresh.aiReviewStatus) return
+    if (!fresh || (fresh.getDataValue('aiReviewStatus' as never) ?? null)) return
 
     const meta = share.tmdbMeta
     const result = codeReviewService.review({
