@@ -5,9 +5,11 @@ import type { ReportData } from './MailReportService'
 
 export type { ReportData }
 
+const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+
 export function renderReportText(data: ReportData): string {
     const L: string[] = []
-    L.push(`攒点工具 · 数据日报（${data.windowStart} ~ ${data.generatedAt.slice(11, 16)} UTC）`)
+    L.push(`攒点工具 · 数据日报（统计窗口：${data.windowStart} ~ ${fmt(data.generatedAt)} 北京时间）`)
     L.push('')
     L.push('【数据健康度】')
     L.push(`资源总数 ${data.health.total} ｜ 活链 ${data.health.valid} ｜ 失效率 ${data.health.rates.invalidRate}%`)

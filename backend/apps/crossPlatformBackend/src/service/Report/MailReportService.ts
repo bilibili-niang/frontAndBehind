@@ -180,7 +180,8 @@ export class MailReportService {
       secure: (cfg.smtpPort || 465) === 465,
       auth: { user: cfg.smtpUser, pass: cfg.smtpPass }
     })
-    const subject = `攒点工具数据日报 ${data.generatedAt.slice(0, 10)} ${data.generatedAt.slice(11, 16).replace(':', '')}`
+    const bj = new Date(data.generatedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+    const subject = `攒点工具数据日报 ${bj.slice(0, 10)} ${bj.slice(11, 16)}`
     await transporter.sendMail({
       from: cfg.from || cfg.smtpUser,
       to: cfg.to.join(','),
