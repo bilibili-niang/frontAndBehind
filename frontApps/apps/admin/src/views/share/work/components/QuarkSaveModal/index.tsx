@@ -117,7 +117,10 @@ export default defineComponent({
               onChange={(e: any) => onCheck(node, e.target.checked)}
             />
           ) : null}
-          <span class={['quark-save-modal__tree-name', node.type === 'dir' && 'quark-save-modal__tree-name--dir']}>
+          <span
+            class={['quark-save-modal__tree-name', node.type === 'dir' && 'quark-save-modal__tree-name--dir']}
+            title={node.name}
+          >
             {node.name}
           </span>
           {node.type === 'dir' && <Tag size="small" class="quark-save-modal__tree-tag">文件夹</Tag>}
