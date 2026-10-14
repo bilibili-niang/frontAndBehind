@@ -22,7 +22,7 @@ export interface DataSchemaSpec {
 }
 
 // 基础随机工具
-const randInt = (min = 0, max = 1000) => Math.floor(Math.random() * (max - min + 1)) + min
+const _randInt = (min = 0, max = 1000) => Math.floor(Math.random() * (max - min + 1)) + min
 const randPick = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)]
 
 // 轻量级生成器集合（可扩展）

@@ -32,7 +32,7 @@ export function isValidPanShareUrl(url: string): boolean {
   if (!url) return false
 
   // 检查是否匹配任一网盘平台的分享链接格式
-  for (const [platform, pattern] of Object.entries(PAN_SHARE_PATTERNS)) {
+  for (const [_platform, pattern] of Object.entries(PAN_SHARE_PATTERNS)) {
     if (pattern.test(url)) return true
   }
 
@@ -47,8 +47,8 @@ export function isValidPanShareUrl(url: string): boolean {
 export function getMatchedPlatform(url: string): string | null {
   if (!url) return null
 
-  for (const [platform, pattern] of Object.entries(PAN_SHARE_PATTERNS)) {
-    if (pattern.test(url)) return platform
+  for (const [_platform, pattern] of Object.entries(PAN_SHARE_PATTERNS)) {
+    if (pattern.test(url)) return _platform
   }
 
   return null

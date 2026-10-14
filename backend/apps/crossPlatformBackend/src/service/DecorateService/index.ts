@@ -2,7 +2,6 @@ import {
   customPageRepository,
   systemPageRepository,
   CustomPageData,
-  SystemPageData,
   FindCustomPageCriteria
 } from '@/repository/DecorateRepository'
 import { formatDateTime } from '@behind/common'

@@ -12,7 +12,7 @@
  */
 import { scheduler } from './scheduler'
 import CronJobRepository from '@/repository/CronJobRepository'
-import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
+import { detailOnlyLogger } from '@/config/log4j'
 
 export { scheduler } from './scheduler'
 export { getJobTypes, jobRegistry } from './jobs'

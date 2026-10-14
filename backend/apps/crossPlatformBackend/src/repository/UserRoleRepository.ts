@@ -1,4 +1,4 @@
-import { Op } from 'sequelize'
+import { } from 'sequelize'
 import UserRole from '@/schema/userRole'
 import { BaseRepository } from './BaseRepository'
 

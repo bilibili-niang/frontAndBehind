@@ -1,7 +1,7 @@
 import type { IncomingMessage, Server } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 import { isAllowedEventKey } from './eventKey'
-import type { RealtimeClientMessage, RealtimeError, RealtimeServerMessage } from './protocol'
+import type { RealtimeClientMessage, RealtimeServerMessage } from './protocol'
 import type { RealtimeEventBus } from './eventBus'
 import { SubscriptionRegistry } from './subscriptionRegistry'
 

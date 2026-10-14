@@ -55,7 +55,9 @@ export default class BlogArticle extends Model<BlogArticleAttributes> implements
   @Column({ type: DataType.STRING(500), allowNull: true, comment: '封面图站内地址 /upload/*' })
   declare coverUrl: string | null
 
-  @Column({ type: DataType.MEDIUMTEXT, allowNull: false, comment: '正文 markdown 原文' })
+  // sequelize 类型定义未收录 MEDIUMTEXT（MySQL 实测存在），此处断言取运行时值
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  @Column({ type: (DataType as any).MEDIUMTEXT, allowNull: false, comment: '正文 markdown 原文' })
   declare content: string
 
   @Column({

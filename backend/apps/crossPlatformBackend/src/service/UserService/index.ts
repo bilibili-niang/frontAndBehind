@@ -1,6 +1,4 @@
 import { userRepository, FindUserCriteria } from '@/repository/UserRepository'
-import { roleRepository } from '@/repository/RoleRepository'
-import { userRoleRepository } from '@/repository/UserRoleRepository'
 import { roleService } from '@/service/PermissionService'
 import { jwtEncryption } from '@behind/utils'
 import { UserInfo } from '@/types'

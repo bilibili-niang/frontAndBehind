@@ -5,7 +5,6 @@ import {
   PrimaryKey,
   Table,
   AutoIncrement,
-  Index,
   CreatedAt,
   UpdatedAt
 } from 'sequelize-typescript'

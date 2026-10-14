@@ -10,7 +10,6 @@ import CustomPage from '@/schema/customPage'
 import { defaultPages } from '@/config'
 import Role from '@/schema/role'
 import UserRole from '@/schema/userRole'
-import sequelize from '@/config/db'
 
 /**
  * 初始化默认角色（幂等）

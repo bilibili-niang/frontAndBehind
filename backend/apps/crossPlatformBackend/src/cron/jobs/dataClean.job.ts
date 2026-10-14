@@ -11,7 +11,7 @@ import CronLogRepository from '@/repository/CronLogRepository'
 import AppLogRepository from '@/repository/AppLogRepository'
 import messageRepository from '@/repository/MessageRepository'
 import db from '@/config/db'
-import { Op } from 'sequelize'
+import { } from 'sequelize'
 import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
 
 export interface DataCleanConfig {

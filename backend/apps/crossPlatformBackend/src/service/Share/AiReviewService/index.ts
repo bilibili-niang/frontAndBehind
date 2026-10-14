@@ -329,9 +329,9 @@ class AiReviewService {
       summary.total = rows.length
     // 消息盒子开始回执（2026-10-05 AI 识别按钮）：userId 存在才投递；完成/中断在收尾处再投
     const taskLabel = options.taskLabel ?? 'AI 识别'
-    let progressMessageId: string | null = null
+    let _progressMessageId: string | null = null
     if (options.userId) {
-      progressMessageId = await messageService.notifyTaskEvent({
+      _progressMessageId = await messageService.notifyTaskEvent({
         userId: options.userId,
         type: 'ai-review',
         jobId: runId,

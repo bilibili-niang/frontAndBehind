@@ -99,12 +99,36 @@ export function parseCron(expr: string): ParsedCron | null {
   }
 }
 
+/** 调度时区：cron 字段一律按北京时间解释（2026-10-14 修正——容器 OS 是 UTC，
+ *  此前用 getHours() 本地匹配导致「0 9,21 * * *」实际在北京 17:00/05:00 触发，
+ *  邮件日报「早9点」迟到 8 小时）。Intl 取上海墙钟字段，逐分钟搜索语义不变 */
+const SCHED_TZ = 'Asia/Shanghai'
+const tzFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: SCHED_TZ, hour12: false,
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit'
+})
+
+/** 取时刻在调度时区下的 {year,month,day,hour,minute,weekday} */
+function partsInSchedTz(d: Date): { year: number; month: number; day: number; hour: number; minute: number; weekday: number } {
+  const p = Object.fromEntries(tzFormatter.formatToParts(d).map(x => [x.type, x.value])) as Record<string, string>
+  return {
+    year: Number(p.year),
+    month: Number(p.month),
+    day: Number(p.day),
+    hour: Number(p.hour) % 24, // en-US 会把 0 点格式化成 24
+    minute: Number(p.minute),
+    weekday: new Date(`${p.year}-${p.month}-${p.day}T12:00:00Z`).getUTCDay()
+  }
+}
+
 /** 匹配某一时刻（不含“日/周同为 *”的 cron 语义修正，见 matchesDayOfWeek） */
 function matches(parsed: ParsedCron, d: Date): boolean {
-  if (!parsed.months.has(d.getMonth() + 1)) return false
-  if (!parsed.hours.has(d.getHours())) return false
-  if (!parsed.minutes.has(d.getMinutes())) return false
-  return matchesDayOfMonthAndWeek(parsed, d)
+  const p = partsInSchedTz(d)
+  if (!parsed.months.has(p.month)) return false
+  if (!parsed.hours.has(p.hour)) return false
+  if (!parsed.minutes.has(p.minute)) return false
+  return matchesDayOfMonthAndWeek(parsed, p)
 }
 
 /**
@@ -114,12 +138,12 @@ function matches(parsed: ParsedCron, d: Date): boolean {
  * - 周为 *（日受限）→ 仅按日匹配
  * - 两者都受限 → 任一匹配即可
  */
-function matchesDayOfMonthAndWeek(parsed: ParsedCron, d: Date): boolean {
+function matchesDayOfMonthAndWeek(parsed: ParsedCron, d: ReturnType<typeof partsInSchedTz>): boolean {
   const dayRestricted = parsed.days.size !== 31
   // 周字段的 7 会在 parseField 归一为 0，全集为 {0..6} 共 7 个
   const weekRestricted = parsed.weekdays.size !== 7
-  const dayMatch = parsed.days.has(d.getDate())
-  const weekMatch = parsed.weekdays.has(d.getDay())
+  const dayMatch = parsed.days.has(d.day)
+  const weekMatch = parsed.weekdays.has(d.weekday)
 
   if (!dayRestricted && !weekRestricted) return true
   if (dayRestricted && !weekRestricted) return dayMatch

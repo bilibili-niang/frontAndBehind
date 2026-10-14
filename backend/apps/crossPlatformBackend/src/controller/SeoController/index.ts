@@ -15,8 +15,6 @@ import {
   IPushLogListQuery,
   CreateUrlReq,
   ICreateUrlReq,
-  UpdateUrlReq,
-  IUpdateUrlReq,
   CronTriggerRes,
   PushLogListRes
 } from './type'

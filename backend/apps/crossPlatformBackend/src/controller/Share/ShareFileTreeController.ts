@@ -19,7 +19,7 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
 import { shareFileTreeService } from '@/service/Share/ShareFileTreeService'
-import { getQuarkPlayUrl, issueStreamTicket, takeStreamTicket, openPlayStream } from '@/service/Share/QuarkPlayService'
+import { getQuarkPlayUrl, takeStreamTicket, openPlayStream } from '@/service/Share/QuarkPlayService'
 import { Readable } from 'node:stream'
 
 /** 触发文件树刷新请求 Body（ids 精确指定，或 scope=stale 批刷旧树） */

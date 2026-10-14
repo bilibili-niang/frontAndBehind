@@ -6,7 +6,7 @@
  * （Record 键完整性会强制补齐，漏注册编译期报错）。
  */
 import { BusinessError } from '@behind/utils'
-import type { TmdbMetaSource } from '@/schema/share/Share'
+import type { } from '@/schema/share/Share'
 import { anilistProvider } from './anilistProvider'
 import { bangumiProvider } from './bangumiProvider'
 import { doubanMetaProvider } from './doubanMetaProvider'

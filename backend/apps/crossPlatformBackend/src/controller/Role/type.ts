@@ -1,5 +1,5 @@
 import { z } from 'koa-swagger-decorator'
-import { commonResponse } from '@/controller/common'
+import { } from '@/controller/common'
 import { normalizePositiveInt } from '@behind/common'
 
 /**

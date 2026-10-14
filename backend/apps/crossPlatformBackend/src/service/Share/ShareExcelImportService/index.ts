@@ -82,7 +82,7 @@ interface ColumnMap {
 
 const CHUNK_SIZE = 200
 const DB_HASH_CHUNK = 1000
-const MAX_FILE_BYTES = 10 * 1024 * 1024
+const _MAX_FILE_BYTES = 10 * 1024 * 1024
 const SAMPLE_LIMIT = 20
 /** icestone 归属（与影巢导入先例一致） */
 const OWNER_USER_NAME = 'icestone'

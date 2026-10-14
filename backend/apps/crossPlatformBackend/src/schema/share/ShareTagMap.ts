@@ -1,4 +1,4 @@
-import { Column, CreatedAt, DataType, ForeignKey, Model, Table, UpdatedAt } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, ForeignKey, Model, Table } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 import ShareTag from './ShareTag'
 

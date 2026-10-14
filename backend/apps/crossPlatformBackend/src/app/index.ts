@@ -90,7 +90,7 @@ app
   // 2. 日志记录中间件：记录请求日志
   .use(loggerMiddleware)
   // 3. CORS 跨域配置：允许本地开发和自定义请求头
-  .use(async (ctx, next) => {
+  .use(async (ctx, _next) => {
     ctx.set('Access-Control-Allow-Origin', '*')
     // 允许前端发送的头，包含 Authorization 与 Blade-Auth 等
     const reqHeaders = ctx.get('Access-Control-Request-Headers')
@@ -103,7 +103,7 @@ app
       ctx.status = 204
       return
     }
-    await next()
+    await _next()
   })
   // 4. JWT 认证中间件：解析 Token 并挂载到 ctx
   .use(jwtMiddleware)
@@ -187,7 +187,7 @@ app
    * 全局错误监听
    * 捕获应用运行时的错误，记录日志并返回统一错误响应
    */
-  .on('error', async (err, ctx, next) => {
+  .on('error', async (err, ctx, _next) => {
     ctx.status = ResponseCode.INTERNAL_ERROR
     error(JSON.stringify(err), {
       ip: ctx.ip,
