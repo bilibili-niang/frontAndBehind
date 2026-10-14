@@ -20,6 +20,8 @@ export interface BlogArticleSummary {
 
 export interface BlogArticleDetailData extends BlogArticleSummary {
   content: string
+  /** 后端公开详情返回完整模型行；作者本人据此在详情页显示编辑入口（归属校验后端强制） */
+  authorId: string
 }
 
 export interface BlogSavePayload {

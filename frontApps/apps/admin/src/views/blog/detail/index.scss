@@ -38,6 +38,12 @@
   color: var(--color-text-tertiary);
 }
 
+// 作者本人的编辑入口：跟在元信息行尾，弱化为文字链接
+.blog-detail__edit {
+  margin-left: auto;
+  padding: 0;
+}
+
 .blog-detail__cover {
   display: block;
   width: 100%;

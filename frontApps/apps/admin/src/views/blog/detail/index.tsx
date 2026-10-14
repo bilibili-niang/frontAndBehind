@@ -10,6 +10,7 @@ import { Button, Empty, Spin } from '@pkg/ui'
 import { MarkdownRender } from '@pkg/markdown'
 import type { MarkdownConfig } from '@pkg/markdown'
 import LandingHeader from '@/components/landing/LandingHeader'
+import { useAuthStore } from '@/store/auth'
 import { getBlogArticleDetail } from '@/api/blog'
 import type { BlogArticleDetailData } from '@/api/blog'
 import './index.scss'
@@ -69,6 +70,13 @@ export default defineComponent({
     const notFound = ref(false)
     const article = ref<BlogArticleDetailData>()
 
+    // 编辑入口：仅作者本人可见（归属校验后端强制，这里只做显隐）
+    const authStore = useAuthStore()
+    const isAuthor = computed(
+      () => !!article.value?.authorId && article.value.authorId === authStore.userInfo?.id
+    )
+    const goEdit = () => router.push(`/blog/edit?id=${article.value!.id}`)
+
     const fetchDetail = async () => {
       loading.value = true
       notFound.value = false
@@ -112,6 +120,11 @@ export default defineComponent({
                 <span>{dayjs(article.value.publishedAt).format('YYYY-MM-DD HH:mm')}</span>
                 <span class="blog-detail__meta-dot">·</span>
                 <span>{article.value.readCount} 次阅读</span>
+                {isAuthor.value && (
+                  <Button type="link" size="small" class="blog-detail__edit" onClick={goEdit}>
+                    编辑
+                  </Button>
+                )}
               </div>
               {article.value.coverUrl ? (
                 <img class="blog-detail__cover" src={article.value.coverUrl} alt={article.value.title} />
