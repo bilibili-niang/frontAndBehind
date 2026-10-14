@@ -11,7 +11,7 @@
 import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
-import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import { isPlayableVideoNode, useModal, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import ContentList, { type ContentWork } from "../components/ContentList";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
@@ -32,6 +32,7 @@ import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 // 管理员操作组异步加载：仅 admin 渲染，C 端访客不背这份组件图（含 AI 识别/手动匹配/标签编辑等重依赖）
 const ShareResourceActions = defineAsyncComponent(() => import("@/components/ShareResourceActions"));
+const QuarkSaveModal = defineAsyncComponent(() => import("./components/QuarkSaveModal"));
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { formatSeasonCoverage } from "../seasons";
@@ -308,6 +309,24 @@ export default defineComponent({
       sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
       invalidateDetailCache(selectedVersion.value?.id);
       void loadWork({ silent: true });
+    };
+
+    // 保存到网盘（2026-10-14 夸克资源管理员转存）：弹窗内勾选文件树节点 + 选目标文件夹，
+    // 最近使用的目标文件夹存浏览器（最多 5 个，弹窗组件内自管理）
+    const openQuarkSave = () => {
+      const record = selectedRecord.value;
+      if (!record) return;
+      let modal: { close?: () => void } | null = null;
+      modal = useModal({
+        title: "保存资源到夸克网盘",
+        width: 860,
+        content: () => (
+          <QuarkSaveModal
+            record={record}
+            onClose={() => modal?.close?.()}
+          />
+        )
+      });
     };
 
     // 硬刷新竞态：initPermission 异步返回前 loadWork 可能已按 C 端口径拉取——
@@ -617,6 +636,7 @@ export default defineComponent({
                       enableHardDelete
                       onPurged={handlePurged}
                       navigateToWorkAfterAiReview
+                      onQuarkSave={openQuarkSave}
                     />
                   </div>
                 )}

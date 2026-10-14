@@ -324,6 +324,26 @@ function findNodeByFid(root: FileTreeNode, fid: string): FileTreeNode | null {
 }
 
 /**
+ * 沿文件树祖先链逐层列分享目录，定位 fid 对应的分享 entry（含转存必需的 share_fid_token）。
+ * 根层文件（祖先链为空）在 pdir_fid='0' 那一层命中。
+ */
+async function locateShareEntry(share: Share, pwdId: string, stoken: string, fid: string): Promise<QuarkShareEntry> {
+  const chain = findAncestorFidChain(share.fileTree!.tree!, fid)
+  if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+  let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
+  for (const dirFid of chain) {
+    const entry = entries.find((e) => e.fid === dirFid)
+    if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
+    if (entry.fid === fid) break
+    entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
+  }
+  const target = entries.find((e) => e.fid === fid)
+  if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
+  if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法转存')
+  return target
+}
+
+/**
  * 定位分享文件并确保已转存到缓存目录，返回 { ownFid, target }。
  * 缓存命中短路：文件名从树 JSON 本地解析，同名已转存时只花「列目录」一次请求，
  * 跳过 token/逐层定位/转存三大耗时步骤（二次点播 1~2s 返回 vs 全链路 10~20s）。
@@ -343,18 +363,7 @@ async function resolveOwnFile(share: Share, fid: string): Promise<{ ownFid: stri
   const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
   if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
   const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
-  const chain = findAncestorFidChain(share.fileTree.tree, fid)
-  if (!chain) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
-  let entries = await listDirAll(pwdId, stoken, '0', (e) => e.fid === fid || chain.includes(e.fid))
-  for (const dirFid of chain) {
-    const entry = entries.find((e) => e.fid === dirFid)
-    if (!entry) throw new BusinessError('目录定位失败：分享内容与文件树不一致，请先刷新文件树')
-    if (entry.fid === fid) break
-    entries = await listDirAll(pwdId, stoken, dirFid, (e) => e.fid === fid)
-  }
-  const target = entries.find((e) => e.fid === fid)
-  if (!target) throw new BusinessError('文件定位失败：分享内容与文件树不一致，请先刷新文件树')
-  if (!target.share_fid_token) throw new BusinessError('列表未返回该文件的 share_fid_token，无法转存')
+  const target = await locateShareEntry(share, pwdId, stoken, fid)
   const ownFid = await saveToDrive(pwdId, stoken, target, cacheDirFid)
   return { ownFid, target }
 }
@@ -465,4 +474,68 @@ export function maskCookie(cookie: string): string {
   if (!cookie) return ''
   if (cookie.length <= 12) return '****'
   return `${cookie.slice(0, 6)}...${cookie.slice(-4)}（${cookie.length} 字符）`
+}
+
+// ==================== 管理端转存（2026-10-14 保存资源到指定夸克文件夹） ====================
+
+export interface QuarkFolderItem {
+  fid: string
+  name: string
+}
+
+/** 列自己网盘指定目录下的文件夹（目标文件夹浏览器用；dirFid 缺省为根目录） */
+export async function listMyQuarkFolders(dirFid = '0'): Promise<QuarkFolderItem[]> {
+  try {
+    const list = await listOwnDir(dirFid)
+    return list.filter((f) => f.dir).map((f) => ({ fid: String(f.fid), name: f.file_name }))
+  } finally {
+    liveCookie = ''
+  }
+}
+
+export interface QuarkSaveItemResult {
+  /** 分享文件树节点 fid */
+  fid: string
+  name: string
+  ok: boolean
+  /** 转存成功后的新 fid（自己网盘内） */
+  savedFid?: string
+  message?: string
+}
+
+/**
+ * 把夸克分享的资源（文件树节点，文件或整个文件夹）转存到自己网盘的指定目录。
+ * 多选逐条转存、单条失败不中断（结果逐条回传）；token 只取一次。
+ * 树缓存定位 fid → 新鲜 share_fid_token → saveToDrive，与播放链路同源。
+ */
+export async function saveQuarkShareFiles(shareId: string, fids: string[], toDirFid: string): Promise<QuarkSaveItemResult[]> {
+  try {
+    const share = await new ShareRepository().findOneWhere({ id: shareId })
+    if (!share) throw new BusinessError('资源不存在')
+    if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持转存')
+    if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
+    const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
+    if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
+    const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
+
+    const results: QuarkSaveItemResult[] = []
+    for (const fid of fids) {
+      const node = findNodeByFid(share.fileTree.tree, fid)
+      if (!node) {
+        results.push({ fid, name: fid, ok: false, message: '文件树中找不到该节点（fid 不匹配）' })
+        continue
+      }
+      try {
+        const entry = await locateShareEntry(share, pwdId, stoken, fid)
+        const savedFid = await saveToDrive(pwdId, stoken, entry, toDirFid)
+        results.push({ fid, name: node.name, ok: true, savedFid })
+      } catch (e) {
+        results.push({ fid, name: node.name, ok: false, message: (e as Error).message })
+      }
+    }
+    void flushCookie()
+    return results
+  } finally {
+    liveCookie = ''
+  }
 }

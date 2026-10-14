@@ -1217,3 +1217,35 @@ export const adminReviewList = (params: {
   ).reqToast({
     showSuccess: false,
   });
+
+// ============ 夸克管理端转存 API（2026-10-14 保存资源到指定夸克文件夹） ============
+
+export interface QuarkFolderItem {
+  fid: string;
+  name: string;
+}
+
+export interface QuarkSaveItemResult {
+  /** 分享文件树节点 fid */
+  fid: string;
+  name: string;
+  ok: boolean;
+  savedFid?: string;
+  message?: string;
+}
+
+/** 列自己夸克网盘指定目录下的文件夹（fid 缺省为根目录） */
+export const adminQuarkFolders = (fid = "0"): ResponseBody<{ folders: QuarkFolderItem[] }> =>
+  reqResolve(request.get("/api/admin/share/quark-folders", { params: { fid } })).reqToast({
+    showSuccess: false,
+  });
+
+/** 转存夸克分享资源到自己网盘指定目录（多选逐条转存，结果逐条回传） */
+export const adminQuarkSave = (
+  shareId: string,
+  fids: string[],
+  toDirFid: string
+): ResponseBody<{ results: QuarkSaveItemResult[] }> =>
+  reqResolve(
+    request.post("/api/admin/share/quark-save", { shareId, fids, toDirFid })
+  );

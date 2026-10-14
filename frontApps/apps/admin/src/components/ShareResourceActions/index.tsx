@@ -52,6 +52,8 @@ export default defineComponent({
     /** 硬删除入口（物理删除不可恢复）：仅单资源详情页开启；删除成功后回调 onPurged 由宿主导航 */
     enableHardDelete: { type: Boolean, default: false },
     onPurged: { type: Function as PropType<() => void>, default: undefined },
+    /** 保存到网盘入口（仅夸克资源显示；宿主打开保存弹窗） */
+    onQuarkSave: { type: Function as PropType<() => void>, default: undefined },
     /** 紧凑形态（表格操作列内嵌）：隐藏「管理员操作」标签条 */
     compact: { type: Boolean, default: false },
     /** dropdown 形态（表格操作列）：操作收进「更多」下拉，展开才渲染菜单——
@@ -448,6 +450,8 @@ export default defineComponent({
       const isLinkInvalid = linkStatus === LINK_STATUS.INVALID
       const isLinkError = linkStatus === LINK_STATUS.ERROR
       const linkDead = isLinkInvalid || isLinkError
+      // 保存到网盘：仅夸克资源（树节点 fid 是夸克体系主键，其他平台未接入转存）
+      const canQuarkSave = props.record.platform === 'QUARK' && !!props.onQuarkSave && !linkDead
 
       // ---- dropdown 形态：操作收进「更多」菜单（items 复用状态变量/handler，展开才渲染）----
       if (props.mode === 'dropdown') {
@@ -462,6 +466,7 @@ export default defineComponent({
                 { key: 'match', label: props.record.manualMatch ? '重新手动匹配' : '手动匹配' },
                 { key: 'ai', label: aiReviewing.value ? 'AI 识别中' : 'AI 识别', disabled: aiReviewing.value },
                 ...(props.record.manualMatch ? [{ key: 'automatch', label: '自动匹配', disabled: tmdbJob.active.value }] : []),
+                ...(canQuarkSave ? [{ key: 'quarksave', label: '保存到网盘' }] : []),
               ]),
           { type: 'divider' },
           { key: 'tags', label: '编辑标签' },
@@ -476,6 +481,7 @@ export default defineComponent({
             case 'match': openManualMatch(); break
             case 'ai': openAiReview(); break
             case 'automatch': openAutoMatch(); break
+            case 'quarksave': props.onQuarkSave?.(); break
             case 'tags': openTagModal(); break
             case 'restore': handleRestore(); break
             case 'remove': handleRemove(); break
@@ -509,6 +515,11 @@ export default defineComponent({
             {isOnline.value && (
               <Button size="small" danger onClick={() => setStatus(SHARE_STATUS.OFFLINE)}>
                 下架
+              </Button>
+            )}
+            {canQuarkSave && (
+              <Button size="small" onClick={props.onQuarkSave}>
+                保存到网盘
               </Button>
             )}
             {isOffline.value && (
