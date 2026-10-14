@@ -11,11 +11,20 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { commonResponse } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
-import { getErrorMessage } from '@/types/controller'
-import { getQuarkPlayCookieConfig, maskCookie, saveQuarkPlayCookie } from '@/service/Share/QuarkPlayService'
+import { getErrorMessage, getErrorCode } from '@/types/controller'
+import {
+  getQuarkPlayCookieConfig, maskCookie, saveQuarkPlayCookie,
+  listMyQuarkFolders, saveQuarkShareFiles
+} from '@/service/Share/QuarkPlayService'
 
 const SaveQuarkPlayCookieReq = z.object({
   cookie: z.string().min(1).max(8000).describe('夸克网页版登录 cookie 整串（浏览器 F12 → Network → drive 请求 → Cookie 请求头）')
+})
+
+const QuarkSaveReq = z.object({
+  shareId: z.string().regex(/^[0-9a-fA-F]{32}$/, 'shareId 格式非法'),
+  fids: z.array(z.string().min(1)).min(1).max(50).describe('分享文件树节点 fid 列表（文件或文件夹）'),
+  toDirFid: z.string().min(1).describe('目标文件夹 fid（自己网盘内；根目录传 0）')
 })
 
 class QuarkPlayController {
@@ -78,6 +87,65 @@ class QuarkPlayController {
       })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '保存配置失败', data: null })
+    }
+  }
+
+  /** 目标文件夹浏览（2026-10-14 保存资源弹窗）：列自己网盘指定目录下的文件夹 */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/quark-folders',
+    summary: '列自己夸克网盘指定目录下的文件夹（目标文件夹浏览器；fid 缺省为根目录）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(commonResponse({
+    data: z.object({
+      folders: z.array(z.object({ fid: z.string(), name: z.string() }))
+    })
+  }))
+  async folders(ctx: Context) {
+    try {
+      const fid = String(ctx.query.fid || '0')
+      const folders = await listMyQuarkFolders(fid)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取文件夹成功', data: { folders } })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取文件夹失败', data: null })
+    }
+  }
+
+  /** 保存资源：把夸克分享的文件树节点（文件或文件夹）转存到自己网盘的指定目录 */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/quark-save',
+    summary: '转存夸克分享资源到自己网盘指定目录（多选逐条转存，单条失败不中断，结果逐条回传）',
+    tags: ['资源分享']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(QuarkSaveReq)
+  @responses(commonResponse({
+    data: z.object({
+      results: z.array(z.object({
+        fid: z.string(),
+        name: z.string(),
+        ok: z.boolean(),
+        savedFid: z.string().optional(),
+        message: z.string().optional()
+      }))
+    })
+  }))
+  async saveFiles(ctx: Context) {
+    try {
+      const { shareId, fids, toDirFid } = ctx.parsed?.body as { shareId: string; fids: string[]; toDirFid: string }
+      const results = await saveQuarkShareFiles(shareId, fids, toDirFid)
+      const okCount = results.filter(r => r.ok).length
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: `转存完成：成功 ${okCount} 条，失败 ${results.length - okCount} 条`,
+        data: { results }
+      })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '转存失败', data: null })
     }
   }
 }
