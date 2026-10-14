@@ -130,8 +130,9 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 
 ### 环境变量
 
-- `.env*` 文件**禁止提交**（`.gitignore` 已排除），配置项详见 `AGENTS.md` §13
+- **`.env*` / `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时仍按 `AGENTS.md` §3 只 stage 与本次任务相关的文件
 - Admin 后端必须：`PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`
+- 配置项明细见 `AGENTS.md` §13
 
 ---
 
