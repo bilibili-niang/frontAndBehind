@@ -1176,3 +1176,44 @@ export const adminSaveQuarkPlayConfig = (cookie: string): ResponseBody<QuarkPlay
   reqResolve(request.put("/api/admin/share/quark-play-config", { cookie })).reqToast({
     successMsg: "夸克播放 cookie 已保存",
   });
+
+// ============ 资源审查队列 API（2026-10-13：无效/无树候选，复检与删除复用既有接口） ============
+
+export type ShareReviewDimension = "invalid" | "invalidNoTree" | "noTree" | "recycled";
+
+export interface ShareReviewSummary {
+  invalid: number;
+  invalidNoTree: number;
+  noTree: number;
+  recycled: number;
+}
+
+export interface ShareReviewRow {
+  id: string;
+  title: string;
+  platform: string;
+  status: number;
+  linkStatus: number;
+  linkCheckedAt: string | null;
+  linkCheckReason: string | null;
+  sourceType: string;
+  extractCode: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+}
+
+export const adminReviewSummary = (): ResponseBody<ShareReviewSummary> =>
+  reqResolve(request.get("/api/admin/share/review/summary")).reqToast({
+    showSuccess: false,
+  });
+
+export const adminReviewList = (params: {
+  dimension: ShareReviewDimension;
+  current: number;
+  size: number;
+}): ResponseBody<PaginationData<ShareReviewRow>> =>
+  reqResolve(
+    request.get("/api/admin/share/review/list", { params })
+  ).reqToast({
+    showSuccess: false,
+  });
