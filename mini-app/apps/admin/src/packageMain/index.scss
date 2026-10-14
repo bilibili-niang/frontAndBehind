@@ -19,3 +19,26 @@
   right: 0;
   bottom: 0;
 }
+
+
+// 资源广场悬浮入口（首页 tab 可见，工程化：deck 装修首页的非侵入入口）
+.index-page__share-entry {
+  position: fixed;
+  right: 32rpx;
+  bottom: 180rpx;
+  z-index: 99;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: #4f7cff;
+  color: #fff;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(79, 124, 255, 0.4);
+
+  &:active {
+    opacity: 0.85;
+  }
+}
