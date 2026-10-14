@@ -10,6 +10,7 @@ import {
   ShareController,
   ShareItemController,
   ShareExcelImportController,
+  ShareReviewController,
   ShareLinkCheckController,
   ShareFileTreeController,
   ShareTagController,
@@ -39,5 +40,7 @@ router.applyRoute(ShareReportController)
 router.applyRoute(ShareItemController)
 // Excel 资源清单导入（预览 + 异步导入，需求 .docs/09-28/Excel导入资源功能需求.md）
 router.applyRoute(ShareExcelImportController)
+// 资源审查队列（无效/无树候选：summary/list，复检与删除复用既有接口）
+router.applyRoute(ShareReviewController)
 
 export default router
