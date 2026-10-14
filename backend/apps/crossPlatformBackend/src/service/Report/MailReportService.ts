@@ -15,6 +15,7 @@ import { Op } from 'sequelize'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import db from '@/config/db'
+import { literal } from 'sequelize'
 import { shareHealthService } from '@/service/Share/ShareHealthService'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { renderReportText } from './renderReportText'
@@ -77,7 +78,11 @@ export class MailReportService {
 
     const lastSentRow = await this.configRepo.getJson<string | null>(LAST_SENT_KEY, null)
     const windowStart = lastSentRow ? new Date(lastSentRow) : new Date(Date.now() - 24 * 3600_000)
-    const since = windowStart.toISOString().slice(0, 19).replace('T', ' ')
+    // 展示用北京时间（原 toISOString 是 UTC，却在前端文案里标注「北京时间」，偏差 8 小时）
+    const since = new Date(windowStart).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+    // 建树口径用 fileTree.probedAt（ISO 字符串，与 toISOString 字典序可比）；updatedAt 会被
+    // 链接复检等任何字段刷新污染，把「窗口内只是被复检过的老资源」误计成建树产出
+    const probedSinceLiteral = literal(`JSON_UNQUOTE(JSON_EXTRACT(\`share\`.\`fileTree\`,'$.probedAt')) >= '${windowStart.toISOString()}'`)
 
     const health = await shareHealthService.collectMetrics()
 
@@ -94,7 +99,7 @@ export class MailReportService {
         group: ['source'],
         raw: true
       }) as unknown as Array<{ source: string; n: number }>,
-      Share.count({ where: { deletedAt: null, hasTree: 1, updatedAt: { [Op.gte]: windowStart }, fileTree: { [Op.ne]: null } } } as never),
+      Share.count({ where: { deletedAt: null, hasTree: 1, [Op.and]: [probedSinceLiteral] } } as never),
       Share.findAll({
         where: { deletedAt: null, aiReviewedAt: { [Op.gte]: windowStart } },
         attributes: ['aiReviewStatus', [db.fn('COUNT', db.col('id')), 'n']],
