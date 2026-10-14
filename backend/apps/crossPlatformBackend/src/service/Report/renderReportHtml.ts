@@ -73,6 +73,7 @@ export function renderReportHtml(data: ReportData): string {
     攒点工具数据日报
     <span style="font-weight:400;font-size:12px;color:#8a94a6;">${fmt(data.generatedAt)}</span>
   </div>
+  <div style="font-size:12px;color:#8a94a6;padding:0 4px 8px;">统计窗口：${data.windowStart} ~ ${fmt(data.generatedAt)}（北京时间）</div>
 
   <div style="${CARD}border-top:3px solid #4f7cff;">
     <table width="100%" cellpadding="0" cellspacing="0">
