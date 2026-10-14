@@ -49,7 +49,7 @@ function tokenize(input: string): Token[] {
       let j = i
       while (j < input.length && (isDigit(input[j]) || input[j] === '.')) j += 1
       // 科学计数法 1e3 / 1.2e-4
-      if ((input[j] === 'e' || input[j] === 'E') && /[0-9+\-]/.test(input[j + 1] ?? '')) {
+      if ((input[j] === 'e' || input[j] === 'E') && /[0-9+-]/.test(input[j + 1] ?? '')) {
         j += 1
         if (input[j] === '+' || input[j] === '-') j += 1
         while (j < input.length && isDigit(input[j])) j += 1

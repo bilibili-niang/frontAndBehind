@@ -18,6 +18,7 @@
 import { defineComponent, ref, computed } from 'vue'
 import { Button, Input, Modal, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction } from '@pkg/core'
+import { useModalHost } from '@/composables/useModalHost'
 import { tmdbImageUrl } from '@pkg/utils'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import {
@@ -57,6 +58,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'AdminShareItems',
   setup() {
+    const modalHost = useModalHost();
     // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
     const mobileMq = window.matchMedia('(max-width: 768px)')
     const isMobileViewport = ref(mobileMq.matches)
@@ -90,9 +92,8 @@ export default defineComponent({
     const handleMerge = (record: ShareItemAdminRow) => {
       const targetId = ref('')
       const merging = ref(false)
-      let modal: { close?: () => void } | null = null
 
-      const submit = async () => {
+      const submit = async (close: () => void) => {
         const tid = targetId.value.trim()
         if (!tid) {
           message.warning('请输入目标条目 ID')
@@ -106,7 +107,7 @@ export default defineComponent({
         try {
           const res = await adminMergeShareItem(record.id, tid)
           message.success(`合并完成，已移交 ${res.getData()?.movedEdges ?? 0} 条资源关联`)
-          modal?.close?.()
+          close()
           refresh()
         } catch (e: any) {
           // 失败（目标不存在/自合并等）展示后端 msg；HTTP 200 + success=false 时 reject 携带 msg
@@ -116,11 +117,11 @@ export default defineComponent({
         }
       }
 
-      modal = useModal({
+      modalHost.open({
         title: '合并条目',
         width: SHARE_MODAL_WIDTH.CONFIRM,
         // content 必须是渲染函数：受控 Input 更新 ref 后弹窗内容才会重渲染（见标签管理页 promptInput 注释）
-        content: () => (
+        content: (close) => (
           <div class="admin-share-items-confirm">
             <p class="admin-share-items-confirm__line">
               将把当前条目的<b>全部资源关联</b>移交给目标条目，并<b>删除当前条目</b>。
@@ -139,8 +140,8 @@ export default defineComponent({
             />
             <p class="admin-share-items-confirm__warn">合并后当前条目将被删除且不可恢复，请确认目标条目 ID 无误。</p>
             <div class="admin-share-items-confirm__actions">
-              <Button onClick={() => modal?.close?.()}>取消</Button>
-              <Button type="primary" danger loading={merging.value} onClick={() => submit()}>
+              <Button onClick={close}>取消</Button>
+              <Button type="primary" danger loading={merging.value} onClick={() => submit(close)}>
                 确认合并
               </Button>
             </div>

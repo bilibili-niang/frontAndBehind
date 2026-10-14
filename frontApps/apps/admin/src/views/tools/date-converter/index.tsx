@@ -1,4 +1,4 @@
-import { defineComponent, computed, ref } from 'vue'
+import { defineComponent, computed, ref, watchEffect } from 'vue'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -25,15 +25,20 @@ export default defineComponent({
     const input = ref('')
     const error = ref('')
 
-    const result = computed(() => {
-      if (!input.value.trim()) return null
-      try {
-        const r = convertDateTime(input.value)
+    // 解析副作用（写 error）放 watchEffect：computed 内写 ref 属规则禁止的反模式
+    const result = ref<ReturnType<typeof convertDateTime> | null>(null)
+    watchEffect(() => {
+      if (!input.value.trim()) {
+        result.value = null
         error.value = ''
-        return r
+        return
+      }
+      try {
+        result.value = convertDateTime(input.value)
+        error.value = ''
       } catch (e) {
+        result.value = null
         error.value = (e as Error).message
-        return null
       }
     })
 

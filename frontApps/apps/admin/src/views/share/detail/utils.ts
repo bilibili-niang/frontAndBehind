@@ -172,9 +172,9 @@ export function parsePartLabel(name: string): string | null {
     const n = cnToNum(mEp[1]);
     if (n != null) return `第${n}集`;
   }
-  const mEpLead = name.match(/^(?:ep|e)0*(\d{1,3})(?:[\.\s_\-]|$)/i);
+  const mEpLead = name.match(/^(?:ep|e)0*(\d{1,3})(?:[.\s_-]|$)/i);
   if (mEpLead) return `第${Number(mEpLead[1])}集`;
-  const mLead = name.match(/^0+(\d{1,2})(?:[\.\s_\-]|$)/);
+  const mLead = name.match(/^0+(\d{1,2})(?:[.\s_-]|$)/);
   if (mLead) return `第${Number(mLead[1])}集`;
   return null;
 }

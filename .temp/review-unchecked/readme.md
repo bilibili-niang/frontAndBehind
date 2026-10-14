@@ -39,6 +39,7 @@ npx tsx ../../../.temp/review-unchecked/2-confirm-delete.mts
 - [x] 阶段 1 完成：1516 条全探完，首轮失效 17 条（见 `check-result.json`）
 - [x] 阶段 2 完成：17 条两轮确认失效，全部硬删（见 `delete-result.json`）
 
-> ⚠️ 运行器注意（2026-10-12 实测坑）：tsx 缺 emitDecoratorMetadata 碰 ORM 模型必炸，
-> 必须 cp 到 app 根目录成 `.ts` 后用 ts-node + module-alias + addModels 配方（脚本头注释有完整命令）。
+> ⚠️ 运行器注意：tsx 缺 emitDecoratorMetadata 碰 ORM 模型必炸——**用统一运行器**
+> `node scripts/run-temp.mjs review-unchecked/1-check.mts`（2026-10-14 落地，自动复制/换 runner/清理；
+> 脚本禁止顶层 await，须包 main()）。手工配方（cp 到 app 根 + ts-node + module-alias + addModels）见脚本头注释。
 

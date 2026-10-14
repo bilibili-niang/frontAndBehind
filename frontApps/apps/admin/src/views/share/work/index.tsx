@@ -11,7 +11,8 @@
 import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
-import { isPlayableVideoNode, useModal, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import { useModalHost } from "@/composables/useModalHost";
 import ContentList, { type ContentWork } from "../components/ContentList";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
@@ -73,6 +74,7 @@ export default defineComponent({
     const work = ref<(WorkVersions & { overview?: string | null }) | ItemVersions | ItemVersionsAdmin | null>(null);
     const { has: isSeen } = useSeenResources();
     const permissionStore = usePermissionStore();
+    const modalHost = useModalHost();
 
     // 管理员走管理端口径版本列表（下架/无树成员可见、版本行带 status），离线卡在网格内可见可管理；
     // legacyTmdbId 深链无管理端镜像，维持公开口径（选中资源的操作组走管理端详情兜底，不受影响）。
@@ -316,16 +318,10 @@ export default defineComponent({
     const openQuarkSave = () => {
       const record = selectedRecord.value;
       if (!record) return;
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      modalHost.open({
         title: "保存资源到夸克网盘",
         width: 860,
-        content: () => (
-          <QuarkSaveModal
-            record={record}
-            onClose={() => modal?.close?.()}
-          />
-        )
+        content: (close) => <QuarkSaveModal record={record} onClose={close} />
       });
     };
 

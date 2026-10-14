@@ -298,6 +298,8 @@ export function analyzeText(input: string): TextStatistics {
 /** 清洗选项（text-statistics 参考站同款） */
 export function cleanText(input: string, options: { stripControl: boolean; stripSpaces: boolean; dedupeLines: boolean }): string {
   let text = input
+  // 清洗对象即控制字符本身（功能语义），规则误报 → 行级豁免
+  // eslint-disable-next-line no-control-regex
   if (options.stripControl) text = text.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '')
   if (options.stripSpaces) text = text.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim()
   if (options.dedupeLines) text = [...new Set(text.split(/\r?\n/))].join('\n')
@@ -336,7 +338,7 @@ export interface EmailNormalizeOptions {
 export function normalizeEmails(input: string, options: EmailNormalizeOptions): { emails: string[]; invalid: string[] } {
   let lines = input
     .split(/[\n,，;；]+/)
-    .map((l) => l.trim().replace(/^[\"'<[]|[\">'\]]+$/g, ''))
+    .map((l) => l.trim().replace(/^["'<[]|[">'\]]+$/g, ''))
     .filter(Boolean)
   if (options.toLowerCase) lines = lines.map((l) => l.toLowerCase())
   const valid: string[] = []

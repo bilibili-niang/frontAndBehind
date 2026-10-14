@@ -103,7 +103,7 @@ export function jsonToCsv(input: string): string {
 
 /** CSV 文本 → 对象数组（RFC 4180 引号规则，支持 \r\n） */
 export function parseCsv(input: string): Record<string, string>[] {
-  const text = input.replace(/^﻿/, '')
+  const text = input.replace(/^\uFEFF/, '')
   const records: string[][] = []
   let field = ''
   let record: string[] = []

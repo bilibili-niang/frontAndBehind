@@ -92,7 +92,10 @@ export default defineComponent({
       const el = overviewRef.value
       overviewClamped.value = Boolean(el && el.scrollHeight > el.clientHeight + 1)
     }
-    watch(overviewExpanded, () => nextTick(measureOverview))
+    watch(overviewExpanded, async () => {
+      await nextTick()
+      measureOverview()
+    })
     onMounted(() => {
       measureOverview()
       window.addEventListener('resize', measureOverview)

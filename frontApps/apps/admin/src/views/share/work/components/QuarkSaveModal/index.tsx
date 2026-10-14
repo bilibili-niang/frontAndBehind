@@ -10,31 +10,8 @@ import { computed, defineComponent, onMounted, ref, type PropType } from 'vue'
 import { Button, Checkbox, Empty, message, Spin, Tag } from '@pkg/ui'
 import { adminQuarkFolders, adminQuarkSave, type QuarkFolderItem, type ShareItem } from '@/api/share'
 import type { FileTreeNode } from '@pkg/core'
+import { loadRecentDirs, rememberRecentDir } from './recentDirs'
 import './index.scss'
-
-/** 最近使用目标文件夹（浏览器本地，最多 5 个，最新在前） */
-const RECENT_DIRS_KEY = 'share-work:quark-save-dirs:v1'
-const RECENT_DIRS_MAX = 5
-
-interface RecentDir {
-  fid: string
-  name: string
-}
-
-const loadRecentDirs = (): RecentDir[] => {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_DIRS_KEY) || '[]')
-    return Array.isArray(list) ? list.filter((d: any) => d && typeof d.fid === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-const rememberRecentDir = (dir: RecentDir): RecentDir[] => {
-  const list = [dir, ...loadRecentDirs().filter(d => d.fid !== dir.fid)].slice(0, RECENT_DIRS_MAX)
-  localStorage.setItem(RECENT_DIRS_KEY, JSON.stringify(list))
-  return list
-}
 
 export default defineComponent({
   name: 'QuarkSaveModal',

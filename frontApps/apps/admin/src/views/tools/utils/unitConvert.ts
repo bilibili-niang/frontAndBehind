@@ -87,7 +87,7 @@ export const UNIT_GROUPS: Record<UnitGroup['key'], UnitGroup> = {
       { key: 'wh', name: '瓦时 (Wh)', factor: 3600 },
       { key: 'kwh', name: '千瓦时 (kWh)', factor: 3.6e6 },
       { key: 'btu', name: '英热单位 (BTU)', factor: 1055.05585262 },
-      { key: 'ftlb', name: '英尺磅 (ft·lb)', factor: 1.3558179483314004 }
+      { key: 'ftlb', name: '英尺磅 (ft·lb)', factor: 1.3558179483314 }
     ]
   }
 }
