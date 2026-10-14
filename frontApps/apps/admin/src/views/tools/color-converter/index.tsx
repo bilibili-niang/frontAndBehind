@@ -1,4 +1,4 @@
-import { defineComponent, computed, ref } from 'vue'
+import { defineComponent, computed, ref, watchEffect } from 'vue'
 import { ColorPicker, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -25,15 +25,20 @@ export default defineComponent({
     const text = ref('#4f6ef7')
     const error = ref('')
 
-    const parsed = computed(() => {
-      if (!text.value.trim()) return null
-      try {
-        const result = parseColorToAll(text.value)
+    // 解析副作用（写 error）放 watchEffect：computed 内写 ref 属规则禁止的反模式
+    const parsed = ref<ReturnType<typeof parseColorToAll> | null>(null)
+    watchEffect(() => {
+      if (!text.value.trim()) {
+        parsed.value = null
         error.value = ''
-        return result
+        return
+      }
+      try {
+        parsed.value = parseColorToAll(text.value)
+        error.value = ''
       } catch (e) {
+        parsed.value = null
         error.value = (e as Error).message
-        return null
       }
     })
 

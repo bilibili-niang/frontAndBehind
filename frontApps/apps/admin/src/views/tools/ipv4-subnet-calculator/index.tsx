@@ -1,4 +1,4 @@
-import { defineComponent, computed, ref } from 'vue'
+import { defineComponent, computed, ref, watchEffect } from 'vue'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -25,24 +25,31 @@ export default defineComponent({
     const input = ref('192.168.1.1/24')
     const error = ref('')
 
-    const parsedInput = computed(() => {
+    // 解析副作用（写 error）放 watchEffect：computed 内写 ref 属规则禁止的反模式；
+    // parsedInput/info 有先后依赖，合并进同一个 effect 保证错误归属一致
+    const parsedInput = ref<ReturnType<typeof parseCidrNotation> | null>(null)
+    const info = ref<ReturnType<typeof calculateSubnet> | null>(null)
+    watchEffect(() => {
       try {
         const r = parseCidrNotation(input.value)
+        parsedInput.value = r
         error.value = ''
-        return r
       } catch (e) {
+        parsedInput.value = null
+        info.value = null
         error.value = (e as Error).message
-        return null
+        return
       }
-    })
-
-    const info = computed(() => {
-      if (!parsedInput.value) return null
+      const p = parsedInput.value
+      if (!p) {
+        info.value = null
+        return
+      }
       try {
-        return calculateSubnet(parsedInput.value.ip, parsedInput.value.cidr)
+        info.value = calculateSubnet(p.ip, p.cidr)
       } catch (e) {
+        info.value = null
         error.value = (e as Error).message
-        return null
       }
     })
 

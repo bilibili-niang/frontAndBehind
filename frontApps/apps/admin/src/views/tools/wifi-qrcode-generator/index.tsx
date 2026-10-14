@@ -1,4 +1,4 @@
-import { defineComponent, computed, ref, watch } from 'vue'
+import { defineComponent, ref, watch, watchEffect } from 'vue'
 import { Button, Checkbox, Input, Radio } from '@pkg/ui'
 import QRCode from 'qrcode'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -27,19 +27,20 @@ export default defineComponent({
     const dataUrl = ref('')
     const error = ref('')
 
-    const payload = computed(() => {
+    // 构造副作用（写 error）放 watchEffect：computed 内写 ref 属规则禁止的反模式
+    const payload = ref('')
+    watchEffect(() => {
       try {
-        const value = buildWifiPayload({
+        payload.value = buildWifiPayload({
           ssid: ssid.value,
           password: password.value,
           encryption: encryption.value,
           hidden: hidden.value
         })
         error.value = ''
-        return value
       } catch (e) {
+        payload.value = ''
         error.value = (e as Error).message
-        return ''
       }
     })
 
