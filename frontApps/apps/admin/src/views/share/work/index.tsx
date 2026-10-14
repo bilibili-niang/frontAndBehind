@@ -195,6 +195,11 @@ export default defineComponent({
     // 详情预取（2026-10-13 链路优化）：CF Tunnel 公网单程 1~2s，把请求提前到 hover/按下动作；
     // 缓存 Promise 本身，loadSelected 真正调用时复用同一请求（selectReqSeq 仍防切换竞态）
     const detailPrefetch = new Map<string, Promise<any>>();
+    // 管理员操作（下架/刮削/标签等）会让缓存的详情失效，操作后必须清掉再重拉
+    const invalidateDetailCache = (shareId?: string) => {
+      if (shareId) detailPrefetch.delete(shareId);
+      else detailPrefetch.clear();
+    };
     const prefetchDetail = (shareId: string) => {
       if (detailPrefetch.has(shareId)) return detailPrefetch.get(shareId)!;
       const p = (permissionStore.isAdmin ? adminGetShareDetail(shareId) : getShareDetail(shareId))
@@ -301,8 +306,22 @@ export default defineComponent({
     // 选中版本已被物理删除，refreshSelected 会打 404；重拉后选中自动落回首个版本
     const handlePurged = () => {
       sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
+      invalidateDetailCache(selectedVersion.value?.id);
       void loadWork({ silent: true });
     };
+
+    // 硬刷新竞态：initPermission 异步返回前 loadWork 可能已按 C 端口径拉取——
+    // 下架卡被过滤、详情缺管理字段。admin 身份就绪后按管理端口径重拉一次
+    watch(
+      () => permissionStore.isLoaded && permissionStore.isAdmin,
+      (adminReady) => {
+        if (!adminReady || !work.value) return;
+        invalidateDetailCache();
+        void loadWork({ silent: true });
+        const id = selectedVersion.value?.id;
+        if (id) void loadSelected(id);
+      }
+    );
 
     // 管理员操作后的刷新（skill 刷新语义）：管理端详情优先更新选中明细，随后静默重拉
     // 管理端口径版本列表（下架卡仍留在网格，仅徽章/降透明度变化，选中不跳走）；
@@ -310,6 +329,7 @@ export default defineComponent({
     const refreshSelected = async () => {
       const id = selectedVersion.value?.id;
       if (!id) return;
+      invalidateDetailCache(id);
       if (permissionStore.isAdmin) {
         try {
           const res = await adminGetShareDetail(id);
