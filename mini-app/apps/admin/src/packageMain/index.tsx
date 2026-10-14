@@ -9,7 +9,8 @@ import Cart from './tab-pages/cart'
 import Profile from './tab-pages/profile'
 import { useGlobalStore } from '../stores'
 import IndexCustom from './tab-pages/deck/index-custom'
-import { useRouter } from '@tarojs/taro'
+import { useRouter, Taro } from '@tarojs/taro'
+import { View } from '@tarojs/components'
 import useGoodsStore from '../stores/goods'
 import useAction from '../hooks/useAction'
 import test from './tab-pages/test'
@@ -104,6 +105,14 @@ export default defineComponent({
                 )
               })}
             </div>
+            {tabs.value[0]?.key === currentTab.value && (
+              <View
+                class="index-page__share-entry"
+                onClick={() => Taro.navigateTo({ url: '/packageShare/pages/square/index' })}
+              >
+                资源
+              </View>
+            )}
             <div class="index-page__tab">
               <TabBar
                 tabs={tabs.value}

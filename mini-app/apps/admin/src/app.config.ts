@@ -32,6 +32,10 @@ export default defineAppConfig({
       ]
     },
     {
+      root: 'packageShare',
+      pages: ['pages/square/index', 'pages/work/index', 'pages/detail/index']
+    },
+    {
       root: 'packageOther',
       pages: ['settings/index', 'settings/nickname']
     },
