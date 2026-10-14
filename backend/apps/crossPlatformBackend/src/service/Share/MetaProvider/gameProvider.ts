@@ -92,7 +92,7 @@ async function rawgGet<T>(path: string, params: Record<string, string>): Promise
 const toTenScale = (rating?: number | null) =>
   rating != null ? Math.round(rating * 2 * 10) / 10 : null
 
-const toMetaItem = (g: RawgGame): MetaSearchResultItem => ({
+const _toMetaItem = (g: RawgGame): MetaSearchResultItem => ({
   externalId: g.id,
   source: 'game',
   mediaType: 'game',

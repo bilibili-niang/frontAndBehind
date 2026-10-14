@@ -26,7 +26,7 @@ class WeatherForGaode {
     }
   })
   @middlewares([jwtMust])
-  async getWeatherFromGaode(ctx: Context, args) {
+  async getWeatherFromGaode(ctx: Context, _args) {
     try {
       const { code } = ctx.parsed.query as any
       const res = await weatherForGaodeService.getWeather(code)

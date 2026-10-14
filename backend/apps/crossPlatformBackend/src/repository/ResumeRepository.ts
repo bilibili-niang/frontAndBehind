@@ -1,6 +1,6 @@
 import Resume from '@/schema/resume'
 import { BaseRepository } from './BaseRepository'
-import { FindOptions } from 'sequelize'
+import { } from 'sequelize'
 
 /**
  * 简历数据

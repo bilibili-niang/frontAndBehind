@@ -1,4 +1,4 @@
-import { resumeRepository, ResumeData } from '@/repository/ResumeRepository'
+import { resumeRepository, } from '@/repository/ResumeRepository'
 import { Model } from 'sequelize'
 
 /**

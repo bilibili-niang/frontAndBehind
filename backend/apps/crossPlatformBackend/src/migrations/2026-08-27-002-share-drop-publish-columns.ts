@@ -33,7 +33,7 @@ export default {
       return
     }
 
-    for (const [column, def] of Object.entries(PUBLISH_COLUMNS)) {
+    for (const [column, _def] of Object.entries(PUBLISH_COLUMNS)) {
       if (tableDesc[column]) {
         await queryInterface.removeColumn('share', column)
         console.info(`[migration 2026-08-27-002] share.${column} 已删除`)
@@ -56,9 +56,9 @@ export default {
     const tableDesc = await queryInterface.describeTable('share').catch(() => null)
     if (!tableDesc) return
 
-    for (const [column, def] of Object.entries(PUBLISH_COLUMNS)) {
+    for (const [column, _def] of Object.entries(PUBLISH_COLUMNS)) {
       if (!tableDesc[column]) {
-        await queryInterface.addColumn('share', column, { type: def.type, allowNull: true })
+        await queryInterface.addColumn('share', column, { type: _def.type, allowNull: true })
       }
     }
     for (const column of COUNT_COLUMNS) {

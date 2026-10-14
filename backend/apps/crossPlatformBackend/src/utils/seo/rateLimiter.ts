@@ -119,7 +119,7 @@ export function acquireSlot(engine: string): Promise<void> {
   const prev = waitQueues.get(engine) ?? Promise.resolve()
   const next = prev.then(async () => {
     // 自旋等待直到拿到令牌
-    while (true) {
+    for (;;) {
       if (tryAcquire(engine)) return
       const waitMs = getWaitMs(engine)
       // 加一点抖动，避免多个调用同时唤醒造成惊群

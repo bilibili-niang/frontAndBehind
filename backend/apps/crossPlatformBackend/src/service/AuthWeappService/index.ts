@@ -1,4 +1,4 @@
-import { authWeappRepository, AuthWeappData } from '@/repository/AuthWeappRepository'
+import { authWeappRepository, } from '@/repository/AuthWeappRepository'
 import { userRepository } from '@/repository/UserRepository'
 import { jscode2session, getUserPhoneNumber } from '@/service/wechat'
 import { jwtEncryption } from '@behind/utils'

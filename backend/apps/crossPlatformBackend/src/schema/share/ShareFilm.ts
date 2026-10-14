@@ -7,7 +7,7 @@
  * MySQL 唯一索引对 NULL 不去重，NULL 会让同 tmdbId 的 movie 可重复插入。
  * TMDB 元数据单一事实来源（从 works/tmdbMeta 迁移；刷新任务只动本表）。
  */
-import { Table, Column, DataType, Model, PrimaryKey, Index } from 'sequelize-typescript'
+import { Table, Column, DataType, Model, PrimaryKey } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 /**

@@ -8,7 +8,7 @@
 import { Op } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import ShareReport from '@/schema/share/ShareReport'
-import { REPORT_STATUS } from '@/config/shareEnums'
+import { } from '@/config/shareEnums'
 
 export default class ShareReportRepository extends BaseRepository<ShareReport> {
   constructor() {

@@ -1,4 +1,4 @@
-import { Op, WhereOptions } from 'sequelize'
+import { WhereOptions } from 'sequelize'
 import User from '@/schema/user'
 import { BaseRepository } from './BaseRepository'
 

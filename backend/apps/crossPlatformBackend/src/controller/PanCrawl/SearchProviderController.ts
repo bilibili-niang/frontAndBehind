@@ -1,4 +1,4 @@
-import { body, middlewares, responses, routeConfig } from 'koa-swagger-decorator'
+import { middlewares, routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'

@@ -14,49 +14,21 @@
  * hasTree 为 STORED 生成列（模型未声明），查询一律 literal（见 ShareRepository 同款惯例）。
  */
 
-import { Op, literal } from 'sequelize'
 import Share from '@/schema/share/Share'
-import { LINK_STATUS } from '@/config/shareEnums'
 import { normalizePositiveInt } from '@behind/common'
+import { dimensionWhere, isRecycledDimension, isReviewDimension, REVIEW_DIMENSIONS, type ReviewDimension } from './dimensions'
 
-/** 审查维度标识（前端统计卡/列表切换共用） */
-export type ReviewDimension = 'invalid' | 'invalidNoTree' | 'noTree' | 'recycled'
-
-const REVIEW_DIMENSIONS: ReviewDimension[] = ['invalid', 'invalidNoTree', 'noTree', 'recycled']
-
-export const isReviewDimension = (value: string): value is ReviewDimension =>
-  (REVIEW_DIMENSIONS as string[]).includes(value)
-
-const HAS_TREE_ZERO = literal('`share`.`hasTree` = 0')
-
-/** 大 JSON 列（fileTree/tmdbMeta/aiReviewResult）不进审查列表投影 */
 const LIST_ATTRIBUTES = [
   'id', 'title', 'platform', 'status', 'linkStatus', 'linkCheckedAt',
   'linkCheckReason', 'sourceType', 'extractCode', 'createdAt', 'updatedAt', 'deletedAt'
 ]
-
-const isRecycled = (dimension: ReviewDimension) => dimension === 'recycled'
-
-/** 各维度 where（活行靠 paranoid 默认过滤，回收站需 paranoid:false 显式捞软删行） */
-const dimensionWhere = (dimension: ReviewDimension) => {
-  switch (dimension) {
-    case 'invalid':
-      return { linkStatus: LINK_STATUS.INVALID }
-    case 'invalidNoTree':
-      return { linkStatus: LINK_STATUS.INVALID, [Op.and]: [HAS_TREE_ZERO] }
-    case 'noTree':
-      return { [Op.and]: [HAS_TREE_ZERO] }
-    case 'recycled':
-      return { linkStatus: LINK_STATUS.INVALID, deletedAt: { [Op.ne]: null } }
-  }
-}
 
 class ShareReviewService {
   /** 各维度候选计数（审查页顶部统计卡） */
   async summary() {
     const counts = await Promise.all(
       REVIEW_DIMENSIONS.map(dimension => {
-        const recycled = isRecycled(dimension)
+        const recycled = isRecycledDimension(dimension)
         return Share.count({
           where: dimensionWhere(dimension),
           ...(recycled ? { paranoid: false } : {})
@@ -76,7 +48,7 @@ class ShareReviewService {
     }
     const current = normalizePositiveInt(params.current, 1)
     const size = Math.min(normalizePositiveInt(params.size, 20), 100)
-    const recycled = isRecycled(params.dimension)
+    const recycled = isRecycledDimension(params.dimension)
     const { rows, count } = await Share.findAndCountAll({
       where: dimensionWhere(params.dimension),
       attributes: LIST_ATTRIBUTES,

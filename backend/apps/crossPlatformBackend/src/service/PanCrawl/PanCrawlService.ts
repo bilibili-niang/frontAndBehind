@@ -23,7 +23,7 @@ import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
 import { codeReviewRunner } from '@/service/Share/CodeReview/runner'
 import { shareItemService } from '@/service/Share/ItemService'
 import { LINK_STATUS } from '@/config/shareEnums'
-import { info as logInfo, error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
+import { error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
 import { PAN_CRAWL_MAX_PAGE_LIMIT, PAN_CRAWL_DEFAULT_PAGE_LIMIT, PAN_CRAWL_KEYWORD_LIMIT, PAN_CRAWL_COOLDOWN_DAYS } from './constants'
 
 export interface CreatePanCrawlTaskInput {

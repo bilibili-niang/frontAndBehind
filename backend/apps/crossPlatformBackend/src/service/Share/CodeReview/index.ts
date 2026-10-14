@@ -17,7 +17,7 @@
  */
 import type { FileTreeNode } from '@/schema/share/Share'
 import { cleanName, dice, segments } from '@/service/PanCrawl/search/titleMatcher'
-import { analyzeTree, extractWorks, humanSize, judgeDroppable, WORK_CONFIDENCE, type RawWork } from './works'
+import { analyzeTree, extractWorks, judgeDroppable, type RawWork } from './works'
 import { judgeLegal, collectTreeNames } from './legal'
 import { judgeKind } from './kind'
 

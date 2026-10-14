@@ -1,5 +1,5 @@
 import type { KeywordProvider } from '../PanCrawlService'
-import { info as logInfo, error as logError, detailOnlyLogger } from '@/config/log4j'
+import { error as logError, detailOnlyLogger } from '@/config/log4j'
 import { sampleFromLibrary, shuffleArray } from './keywordLibrary'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 import KeywordRepository from '@/repository/KeywordRepository'

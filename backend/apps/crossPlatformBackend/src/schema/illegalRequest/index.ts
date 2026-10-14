@@ -1,4 +1,4 @@
-import { Column, DataType, Table, Default } from 'sequelize-typescript'
+import { Column, DataType, Table, } from 'sequelize-typescript'
 import BaseModel from '@/schema/baseModel'
 
 @Table({

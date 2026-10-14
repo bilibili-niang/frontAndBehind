@@ -39,17 +39,17 @@ export interface TitleDecision {
 /** searchQuery → 首个有效 token（按空白/中文标点切分）；空返回 null */
 function extractKeyword(searchQuery: string | null | undefined): string | null {
   if (!searchQuery) return null
-  const cleaned = searchQuery.replace(/[\s　]+/g, ' ').trim()
+  const cleaned = searchQuery.replace(/[\s\u3000]+/g, ' ').trim()
   if (!cleaned) return null
-  const first = cleaned.split(/[\s　,，.。;；]/)[0]?.trim()
+  const first = cleaned.split(/[\s\u3000,，.。;；]/)[0]?.trim()
   return first || null
 }
 
 /** 去标点 + 小写后的 substring 匹配（"纸钞屋（全集）" 含 "纸钞屋"） */
 function looseContains(haystack: string, needle: string): boolean {
   if (!haystack || !needle) return false
-  const h = haystack.replace(/[\s　\p{P}]+/gu, '').toLowerCase()
-  const n = needle.replace(/[\s　\p{P}]+/gu, '').toLowerCase()
+  const h = haystack.replace(/[\s\u3000\p{P}]+/gu, '').toLowerCase()
+  const n = needle.replace(/[\s\u3000\p{P}]+/gu, '').toLowerCase()
   return !!n && h.includes(n)
 }
 
@@ -112,7 +112,7 @@ export function decideShareTitle(input: TitleDecisionInput): TitleDecision {
 /** 匹配用标题清洗：共享噪声剥离（TmdbMetaService.stripReleaseNoise）+ 去标点 + 小写 */
 function cleanTitleForMatch(raw: string): string {
   return stripReleaseNoise(raw)
-    .replace(/[\s　\p{P}]+/gu, '')
+    .replace(/[\s\u3000\p{P}]+/gu, '')
     .toLowerCase()
     .trim()
 }

@@ -1,7 +1,7 @@
 import type { WebSocket } from 'ws'
-import type { RealtimeEvent } from './protocol'
+import type { } from './protocol'
 
-export class SubscriptionRegistry<TSession = unknown> {
+export class SubscriptionRegistry<_TSession = unknown> {
   private readonly bySocket = new Map<WebSocket, Map<string, () => void>>()
   private readonly maxKeys: number
 
