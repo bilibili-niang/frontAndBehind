@@ -272,7 +272,11 @@ export default defineComponent({
     const handlePlayFile = (node: { fid: string | null; name: string }) => {
       const record = selectedRecord.value;
       if (!record) return;
-      void openPlayModal(record.id, { fid: node.fid, name: node.name });
+      void openPlayModal(record.id, { fid: node.fid, name: node.name }, {
+        videoTitle: work.value?.title || record.title,
+        posterPath: record.posterPath ?? work.value?.posterPath ?? null,
+        platform: record.platform,
+      });
     };
 
     // 明细卡「在线播放」：树中第一个可播视频（QUARK + 有 fid + 视频扩展名，与行内播放钮同判定）
@@ -293,7 +297,11 @@ export default defineComponent({
       const node = firstPlayable.value;
       const record = selectedRecord.value;
       if (!node?.fid || !record) return;
-      void openPlayModal(record.id, { fid: node.fid, name: node.name });
+      void openPlayModal(record.id, { fid: node.fid, name: node.name }, {
+        videoTitle: work.value?.title || record.title,
+        posterPath: record.posterPath ?? work.value?.posterPath ?? null,
+        platform: record.platform,
+      });
     };
 
     // 明细卡展示记录：管理端详情字段（status/extractCode/url/linkStatus/tags）覆盖版本行同名字段；

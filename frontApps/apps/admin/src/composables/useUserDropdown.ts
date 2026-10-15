@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import { useLoginGuard } from '@pkg/core'
 import emitter from '@pkg/core/src/utils/emitter'
-import { jumpLanding, jumpMyResume, jumpSettingAccount, jumpWelcome } from '@/router/jump'
+import { jumpLanding, jumpMyResume, jumpPlayHistory, jumpSettingAccount, jumpWelcome } from '@/router/jump'
 
 /**
  * 用户下拉菜单公共逻辑
@@ -42,6 +42,7 @@ export function useUserDropdown() {
     auth.isLogin
       ? [
           { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
+          { label: '播放历史', onClick: () => requireLogin(() => jumpPlayHistory()) },
           { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
           { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
           { label: '退出登录', onClick: onLogout, danger: true },

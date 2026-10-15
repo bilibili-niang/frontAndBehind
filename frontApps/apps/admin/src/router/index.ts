@@ -46,6 +46,17 @@ router.addRoute({
   component: () => import('@/views/error/404')
 })
 
+// 播放历史（登录即可访问；未登录由守卫弹登录框）
+router.addRoute('root', {
+  path: 'history',
+  name: 'PlayHistory',
+  component: () => import('@/views/history/index.tsx'),
+  meta: {
+    title: '播放历史',
+    hideInMenu: true
+  }
+})
+
 // 注册 Share 详情路由（需要 :id 动态参数，添加到 root 路由下）
 router.addRoute('root', {
   path: 'share/detail/:id',

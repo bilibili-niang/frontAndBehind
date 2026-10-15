@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from "vue";
+import { reportPlayProgress } from "@/api/playHistory";
 import "./index.scss";
 
 /**
@@ -15,11 +16,40 @@ export default defineComponent({
     name: { type: String, required: true },
     resolution: { type: String as PropType<string | null>, default: null },
     onClose: { type: Function as PropType<() => void>, required: true },
+    /** 播放记录（登录用户才有）：传入即启用心跳上报与进度恢复 */
+    history: { type: Object as PropType<{ shareId: string; fid: string; videoTitle?: string; posterPath?: string | null; platform?: string } | null>, default: null },
+    /** 上次观看秒数（>0 时打开即 seek 恢复） */
+    initialPosition: { type: Number, default: 0 },
   },
   setup(props) {
     const videoRef = ref<HTMLVideoElement | null>(null);
     const error = ref("");
     let hls: import("hls.js").default | null = null;
+
+    // ---- 播放记录（B 站式）：心跳节流上报 + 关闭/卸载终报 + 上次进度 seek 恢复 ----
+    const hist = props.history;
+    const lastReported = ref(0);
+    let lastSentAt = 0;
+    const reportNow = (video: HTMLVideoElement) => {
+      if (!hist || !Number.isFinite(video.currentTime) || video.currentTime < 1) return;
+      lastSentAt = Date.now();
+      void reportPlayProgress({
+        shareId: hist.shareId,
+        fid: hist.fid,
+        videoTitle: hist.videoTitle,
+        fileName: props.name,
+        posterPath: hist.posterPath ?? null,
+        platform: hist.platform,
+        duration: Number.isFinite(video.duration) ? Math.floor(video.duration) : null,
+        position: Math.floor(video.currentTime),
+      });
+    };
+    const onTimeUpdate = (video: HTMLVideoElement) => {
+      // 15s 心跳节流；快进/结尾附近也收口
+      if (Date.now() - lastSentAt < 15_000) return;
+      lastSentAt = Date.now();
+      reportNow(video);
+    };
 
     onMounted(async () => {
       const video = videoRef.value;
@@ -58,11 +88,23 @@ export default defineComponent({
       };
       video.onloadeddata = () => {
         console.log(`[夸克播放诊断] 视频加载成功 ${video.videoWidth}x${video.videoHeight}`);
+        // 上次进度 seek 恢复（片头/片尾附近不恢复）
+        if (props.initialPosition && props.initialPosition > 30) {
+          video.currentTime = props.initialPosition;
+          import("@pkg/ui").then(({ message }) =>
+            message.info("已恢复到上次观看进度"),
+          );
+        }
       };
+      video.addEventListener("timeupdate", () => onTimeUpdate(video));
+      video.addEventListener("pause", () => reportNow(video));
       void video.play().catch((e) => console.warn("[夸克播放诊断] play() 被拒绝:", String(e).slice(0, 100)));
     });
 
     onBeforeUnmount(() => {
+      // 关闭弹窗/卸载终报（播放记录收口）
+      const video = videoRef.value;
+      if (video && hist) reportNow(video);
       hls?.destroy();
       hls = null;
     });
