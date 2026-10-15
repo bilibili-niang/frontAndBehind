@@ -69,6 +69,9 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
   // 消除「ORM 写 UTC / NOW() 写北京」混存导致的跨表 8 小时观感差。
   // ⚠️ 旧数据（2026-09-29 前写入的 UTC 字面值）不迁移：切换后读出的 Date 对象会差 8 小时，
   // 随 7 天/90 天滚动清理自然淘汰；直查工具请按北京时间读。
+  // 时区口径（2026-10-15 固化，全文见 .docs/10-15/数据库时区口径说明.md）：
+  // 库内 DATETIME 一律为北京墙钟——写入时 Date 按 +08:00 序列化、读取按 +08:00 解析，
+  // 应用内自洽；手写 SQL/报表禁止对业务时间列做 CONVERT_TZ/isToISO 换算（会偏 8 小时）
   timezone: '+08:00',
   models: [
     User,
