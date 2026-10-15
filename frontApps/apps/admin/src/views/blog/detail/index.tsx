@@ -6,7 +6,7 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { Button, Empty, Spin } from '@pkg/ui'
+import { Button, Empty, Icon, Spin } from '@pkg/ui'
 import { MarkdownRender } from '@pkg/markdown'
 import type { MarkdownConfig } from '@pkg/markdown'
 import LandingHeader from '@/components/landing/LandingHeader'
@@ -113,6 +113,10 @@ export default defineComponent({
             </div>
           ) : (
             <article class="blog-detail">
+              <Button class="blog-detail__back" onClick={() => router.back()}>
+                <Icon name="back" />
+                返回文章列表
+              </Button>
               <h1 class="blog-detail__title">{article.value.title}</h1>
               <div class="blog-detail__meta">
                 <span class="blog-detail__meta-author">{article.value.authorName}</span>

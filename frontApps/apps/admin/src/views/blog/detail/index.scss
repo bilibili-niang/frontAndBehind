@@ -11,6 +11,27 @@
   box-shadow: var(--ui-shadow-soft);
 }
 
+// 返回文章列表：纸面虚线风，hover 染主题色（同构 share/detail 返回按钮）
+.blog-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+  margin-bottom: var(--ice-spacing-md);
+  border: 2px dashed var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-color-bg-300);
+  box-shadow: var(--ui-shadow-soft);
+  color: var(--color-text-secondary);
+  transition:
+    color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--board-blog-accent) 48%, var(--color-border-base));
+    color: var(--board-blog-accent);
+  }
+}
+
 .blog-detail__title {
   margin: 0 0 var(--ice-spacing-sm);
   font-size: 26px;
