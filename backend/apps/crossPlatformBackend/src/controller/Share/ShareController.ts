@@ -55,6 +55,7 @@ class ShareController {
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
         // R5 TMDB 元数据筛选：genre 白名单校验在 service 层，年份 Number 强转
         genre: q.genre,
+        country: q.country,
         yearFrom: q.yearFrom !== undefined ? Number(q.yearFrom) : undefined,
         yearTo: q.yearTo !== undefined ? Number(q.yearTo) : undefined
       })
@@ -156,6 +157,7 @@ class ShareController {
         sort: q.sort,
         platform: q.platform,
         genre: q.genre,
+        country: q.country,
         yearFrom: q.yearFrom !== undefined && q.yearFrom !== '' ? Number(q.yearFrom) : undefined,
         yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
@@ -204,6 +206,7 @@ class ShareController {
         sort: q.sort,
         platform: q.platform,
         genre: q.genre,
+        country: q.country,
         yearFrom: q.yearFrom !== undefined && q.yearFrom !== '' ? Number(q.yearFrom) : undefined,
         yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
         tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
@@ -370,6 +373,7 @@ class ShareController {
         aiReviewStatus: q.aiReviewStatus || undefined,
         // 2026-10-10：刮削匹配状态筛选（unmatched/matched/not_found，白名单在 service 层）
         metaMatchStatus: q.metaMatchStatus || undefined,
+        country: q.country,
         // 表头方向排序 / 提取码派生态过滤（白名单在 service 层，未知键静默回退默认排序）
         ascs: q.ascs || undefined,
         descs: q.descs || undefined,

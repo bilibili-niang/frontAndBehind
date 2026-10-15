@@ -179,6 +179,21 @@ export const META_MATCH_STATUS_TAG_OPTIONS = [
   ...toOptions(META_MATCH_STATUS_TAG_LABEL)
 ]
 
+/** 出品国家/地区筛选选项（ISO 3166-1 码 → 中文；2026-10-15 国家筛选需求，覆盖主要来源） */
+export const ORIGIN_COUNTRY_OPTIONS = [
+  { value: "CN", label: "中国大陆" },
+  { value: "HK", label: "中国香港" },
+  { value: "TW", label: "中国台湾" },
+  { value: "US", label: "美国" },
+  { value: "KR", label: "韩国" },
+  { value: "JP", label: "日本" },
+  { value: "GB", label: "英国" },
+  { value: "FR", label: "法国" },
+  { value: "DE", label: "德国" },
+  { value: "TH", label: "泰国" },
+  { value: "IN", label: "印度" },
+  { value: "CA", label: "加拿大" },
+] as const;
 /** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
 export const TMDB_GENRE_OPTIONS = [
   { value: '', label: '全部类型' },

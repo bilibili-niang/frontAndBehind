@@ -91,6 +91,8 @@ interface TmdbDetail {
   genres?: Array<{ id: number; name: string }>
   /** movie 详情自带：所属 TMDB 合集（三级模型 P1 起采集） */
   belongs_to_collection?: { id: number; name: string; poster_path?: string | null; backdrop_path?: string | null } | null
+  /** 出品国家/地区 ISO 3166-1 码（CN/US/HK/KR/JP…，2026-10-15 国家筛选需求采集） */
+  origin_country?: string[]
 }
 
 /**
@@ -114,6 +116,7 @@ export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallb
     overview: detail.overview || '',
     voteAverage: detail.vote_average ?? null,
     genres: (detail.genres || []).map(g => g.name),
+    originCountry: Array.isArray(detail.origin_country) ? detail.origin_country : null,
     // movie 详情白拿的合集归属（tv 无此字段）；供系列同步任务消费
     collectionId: detail.belongs_to_collection?.id ?? null,
     collectionName: detail.belongs_to_collection?.name ?? null,

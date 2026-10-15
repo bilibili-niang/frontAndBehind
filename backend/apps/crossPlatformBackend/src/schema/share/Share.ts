@@ -110,6 +110,8 @@ export interface TmdbMetaColumn {
   voteAverage: number | null
   /** 类型名数组，如 ['科幻','冒险'] */
   genres: string[]
+  /** 出品国家/地区 ISO 3166-1 码数组（如 ['CN','US']；2026-10-15 国家筛选需求采集） */
+  originCountry?: string[] | null
   /** 查询无结果标记（此时仅 retrievedAt 有意义） */
   notFound?: boolean
   /** TMDB 合集 id（movie 详情 belongs_to_collection 白拿；三级模型 P1 采集产物，tv 无此字段） */

@@ -37,6 +37,8 @@ export interface ShareFilmAttributes {
   overview: string | null
   voteAverage: number | null
   genres: string[] | null
+  /** 出品国家/地区 ISO 3166-1 码数组（如 ['CN','US']；2026-10-15 国家筛选需求，TMDB 详情 origin_country 单一事实来源） */
+  originCountries: string[] | null
   /** （冗余加速）该影片当前在线资源版本数，写 map 时维护 */
   onlineVersionCount: number
   /** 季/部所属 TMDB collection id（P4：movie+tv 详情 belongs_to_collection 都会填；季行继承整剧行） */
@@ -112,6 +114,9 @@ export default class ShareFilm extends Model<ShareFilmAttributes> implements Sha
 
   @Column({ type: DataType.JSON, allowNull: true })
   declare genres: string[] | null
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare originCountries: string[] | null
 
   @Column({ type: DataType.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 })
   declare onlineVersionCount: number

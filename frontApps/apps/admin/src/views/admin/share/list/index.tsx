@@ -52,7 +52,7 @@ import {
   META_MATCH_STATUS_TAG_OPTIONS,
   META_MATCH_STATUS_TAG_LABEL,
   WS_TOPIC_PREFIX,
-} from "@/constants/share";
+  ORIGIN_COUNTRY_OPTIONS } from "@/constants/share";
 import { SHARE_MODAL_WIDTH } from "@/constants/share";
 import ShareDetailModal from "./components/ShareDetailModal";
 import ExcelImportModal from "./components/ExcelImportModal";
@@ -772,6 +772,16 @@ export default defineComponent({
               flex: 4,
               minWidth: 220,
             },
+            {
+              key: "country",
+              label: "国家/地区",
+              type: "select",
+              autoSearchOnChange: true,
+              fixed: true,
+              flex: 2,
+              minWidth: 150,
+              config: { options: ORIGIN_COUNTRY_OPTIONS, placeholder: "全部国家/地区" },
+            },
           ],
         },
         onInterceptRequest: (params) => ({
@@ -809,6 +819,8 @@ export default defineComponent({
           aiReviewStatus: params.aiReviewStatus || undefined,
           // 2026-10-10：刮削匹配状态（'' 表示不限）
           metaMatchStatus: params.metaMatchStatus || undefined,
+          // 2026-10-15：出品国家/地区筛选（ISO 码，后端正则白名单）
+          country: params.country || undefined,
           // 列头「提取码」派生态过滤（列头筛选写透进筛选条 state，经此处映射）
           codeStatus: params.codeStatus || undefined,
           // 列头「文件树」筛选（'true'/'false' 字符串直传，后端翻 boolean 走生成列 where）

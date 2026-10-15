@@ -87,6 +87,7 @@ async function findOrCreateFilm(item: {
   overview?: string | null
   voteAverage?: number | null
   genres?: string[] | null
+  originCountries?: string[] | null
   collectionId?: number | null
   collectionName?: string | null
   source?: string
@@ -107,6 +108,7 @@ async function findOrCreateFilm(item: {
     if (existing.voteAverage === null && item.voteAverage != null) fills.voteAverage = item.voteAverage
     if (existing.overview === null && item.overview) fills.overview = item.overview
     if ((existing.genres === null || (existing.genres ?? []).length === 0) && item.genres?.length) fills.genres = item.genres
+    if ((existing.originCountries === null || (existing.originCountries ?? []).length === 0) && item.originCountries?.length) fills.originCountries = item.originCountries
     if (existing.collectionId === null && item.collectionId != null) {
       fills.collectionId = item.collectionId
       fills.collectionName = item.collectionName ?? null
@@ -117,7 +119,8 @@ async function findOrCreateFilm(item: {
   }
   const film = await ShareFilm.create({
     ...item,
-    genres: item.genres ?? null
+    genres: item.genres ?? null,
+    originCountries: item.originCountries ?? null
   } as any)
   return film.id
 }
@@ -146,6 +149,7 @@ export default class FilmService {
           overview: meta.overview ?? null,
           voteAverage: meta.voteAverage ?? null,
           genres: meta.genres ?? null,
+          originCountries: meta.originCountry ?? null,
           collectionId: meta.collectionId ?? null,
           collectionName: meta.collectionName ?? null,
           source: meta.source || 'tmdb'
@@ -275,6 +279,7 @@ export default class FilmService {
             overview: detail.overview || film.overview,
             voteAverage: detail.vote_average ?? film.voteAverage,
             genres: Array.isArray(detail.genres) ? detail.genres.map((g: { name: string }) => g.name) : film.genres,
+            originCountries: Array.isArray(detail.origin_country) ? detail.origin_country : film.originCountries,
             collectionId: collectionId ?? film.collectionId,
             collectionName: collectionName ?? film.collectionName
           })

@@ -148,6 +148,8 @@ export interface ListParams extends Partial<RequestPagination> {
   tagIds?: string[];
   /** R5 TMDB 类型筛选（后端白名单校验） */
   genre?: string;
+  /** 出品国家/地区筛选（ISO 3166-1 码，后端正则白名单） */
+  country?: string;
   /** R5 年份区间 */
   yearFrom?: number;
   yearTo?: number;
@@ -679,6 +681,8 @@ export interface WorkListParams extends Partial<RequestPagination> {
   platform?: string;
   /** TMDB 类型（后端白名单校验） */
   genre?: string;
+  /** 出品国家/地区（ISO 3166-1 码） */
+  country?: string;
   yearFrom?: number;
   yearTo?: number;
   /** 标签 AND 筛选（资源需同时拥有全部标签，axios 数组自动逗号化） */

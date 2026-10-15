@@ -17,7 +17,7 @@ import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
-import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS } from "@/constants/share";
+import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, ORIGIN_COUNTRY_OPTIONS } from "@/constants/share";
 import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
@@ -40,6 +40,7 @@ interface ListSnapshot {
   platform: string;
   sort: string;
   genre: string;
+  country: string;
   yearRange: string;
   tagId: string;
   scrollTop: number;
@@ -140,6 +141,7 @@ export default defineComponent({
 
     // R5 TMDB 元数据筛选（genre 白名单/年代区间映射 yearFrom-yearTo）
     const selectedGenre = ref("");
+    const selectedCountry = ref("");
     const selectedYearRange = ref("");
 
     const yearRangeToParams = (value: string) => {
@@ -180,6 +182,7 @@ export default defineComponent({
           sort: selectedSort.value || undefined,
           platform: selectedPlatform.value || undefined,
           genre: selectedGenre.value || undefined,
+          country: selectedCountry.value || undefined,
           ...yearRangeToParams(selectedYearRange.value),
           // listWorks 契约是数组（内部 join 逗号串）；单选 id 必须包成数组，
           // 否则字符串没有 .join，选中标签后所有筛选请求同步抛错、列表静默不动
@@ -207,6 +210,7 @@ export default defineComponent({
         platform: selectedPlatform.value,
         sort: selectedSort.value,
         genre: selectedGenre.value,
+        country: selectedCountry.value,
         yearRange: selectedYearRange.value,
         tagId: selectedTagId.value,
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
@@ -242,6 +246,7 @@ export default defineComponent({
       selectedPlatform.value = snapshot.platform;
       selectedSort.value = snapshot.sort;
       selectedGenre.value = snapshot.genre;
+      selectedCountry.value = snapshot.country ?? "";
       selectedYearRange.value = snapshot.yearRange;
       selectedTagId.value = snapshot.tagId;
       works.value = snapshot.works;
@@ -294,6 +299,11 @@ export default defineComponent({
 
     const handleGenreChange = async (genre: string) => {
       selectedGenre.value = genre;
+      await loadWorks(1);
+    };
+
+    const handleCountryChange = async (country: string) => {
+      selectedCountry.value = country;
       await loadWorks(1);
     };
 
@@ -369,6 +379,14 @@ export default defineComponent({
                 size={isNarrowViewport.value ? "middle" : "large"}
                 placeholder="全部类型"
                 onChange={handleGenreChange}
+              />
+              <Select
+                class="share-home__country-select"
+                v-model={selectedCountry.value}
+                options={ORIGIN_COUNTRY_OPTIONS}
+                size={isNarrowViewport.value ? "middle" : "large"}
+                placeholder="全部国家/地区"
+                onChange={handleCountryChange}
               />
               <Select
                 class="share-home__year-select"
