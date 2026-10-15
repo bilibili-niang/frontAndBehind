@@ -14,6 +14,11 @@ export interface BlogArticleAttributes {
   authorId: string
   authorName: string
   readCount: number
+  category: string
+  likeCount: number
+  commentCount: number
+  favoritedCount: number
+  wordCount: number
   publishedAt: Date | null
   createdAt: Date
   updatedAt: Date
@@ -33,7 +38,8 @@ export interface BlogArticleAttributes {
   paranoid: true,
   indexes: [
     { fields: ['status', 'publishedAt'], name: 'idx_blog_article_status_pub' },
-    { fields: ['authorId'], name: 'idx_blog_article_author' }
+    { fields: ['authorId'], name: 'idx_blog_article_author' },
+    { fields: ['category', 'status', 'publishedAt'], name: 'idx_blog_article_category' }
   ]
 })
 export default class BlogArticle extends Model<BlogArticleAttributes> implements BlogArticleAttributes {
@@ -76,6 +82,16 @@ export default class BlogArticle extends Model<BlogArticleAttributes> implements
 
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0, comment: '阅读数（公开详情原子自增）' })
   declare readCount: number
+  @Column({ type: DataType.STRING(50), allowNull: false, defaultValue: '', comment: '分类 key（字典 blogEnums）' })
+  declare category: string
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 })
+  declare likeCount: number
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 })
+  declare commentCount: number
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 })
+  declare favoritedCount: number
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0, comment: '字数（保存时计算）' })
+  declare wordCount: number
 
   @Column({ type: DataType.DATE, allowNull: true, comment: '首次发布时间' })
   declare publishedAt: Date | null

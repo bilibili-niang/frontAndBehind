@@ -12,9 +12,16 @@ import Image from '@tiptap/extension-image'
 import { Placeholder } from '@tiptap/extensions/placeholder'
 import { Markdown } from 'tiptap-markdown'
 import { DeleteOutlined, PictureOutlined } from '@ant-design/icons-vue'
-import { Button, Input, message, Modal, Tag } from '@pkg/ui'
+import { Button, Input, message, Modal, Select, Tag } from '@pkg/ui'
 import { requestUploadFile, useModal } from '@pkg/core'
-import { createBlogArticle, getBlogManageDetail, updateBlogArticle } from '@/api/blog'
+import {
+    createBlogArticle,
+    createBlogTag,
+    getBlogManageDetail,
+    getBlogManageTags,
+    updateBlogArticle,
+  } from '@/api/blog'
+  import { BLOG_CATEGORIES } from '@/constants/blog'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -38,6 +45,13 @@ export default defineComponent({
     const dirty = ref(false)
     const saving = ref(false)
     const fileInput = ref<HTMLInputElement>()
+    // 对齐掘金发布流程（2026-10-15）：分类/标签/摘要/封面
+    const category = ref('')
+    const tagIds = ref<string[]>([])
+    const summary = ref('')
+    const coverUrl = ref('')
+    const tagOptions = ref<Array<{ id: string; name: string }>>([])
+    const coverInput = ref<HTMLInputElement>()
 
     // ========== 图片上传（粘贴/拖拽/按钮三路共用；成功后在当前光标处插入） ==========
     const uploadImageFiles = (files: File[]) => {
@@ -59,6 +73,32 @@ export default defineComponent({
             message.error({ key: loadingKey, content: '图片上传失败，请重试' })
           })
       })
+    }
+
+    const uploadCover = (file: File) => {
+      const loadingKey = `blog-cover-${Date.now()}`
+      message.loading({ key: loadingKey, content: '封面上传中…', duration: 0 })
+      requestUploadFile(file)
+        .then((res: any) => {
+          coverUrl.value = res.data.url
+          message.success({ key: loadingKey, content: '封面已设置' })
+        })
+        .catch(() => {
+          message.error({ key: loadingKey, content: '封面上传失败，请重试' })
+        })
+    }
+
+    const onCoverChange = (event: Event) => {
+      const file = (event.target as HTMLInputElement).files?.[0]
+      if (file?.type.startsWith('image/')) uploadCover(file)
+      ;(event.target as HTMLInputElement).value = ''
+    }
+
+    const pickCover = () => coverInput.value?.click()
+
+    const loadTagOptions = async () => {
+      const res = await getBlogManageTags()
+      if (res?.isSuccess()) tagOptions.value = res.getData()
     }
 
     const pickImageFiles = (fileList: FileList | null | undefined) => {
@@ -149,7 +189,18 @@ export default defineComponent({
       const payload = {
         title: title.value.trim(),
         content,
-        status: nextStatus
+        status: nextStatus,
+        category: category.value || undefined,
+        tagIds: tagIds.value,
+        summary: summary.value.trim() || undefined,
+        coverUrl: coverUrl.value || undefined,
+        // 字数：去代码块/markdown 符号后的字符数（与后端口径一致，保存时算好入库）
+        wordCount: content
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[*_~`#>]/g, '')
+          .replace(/\s+/g, '').length,
       }
       const res = articleId.value
         ? await updateBlogArticle(articleId.value, payload)
@@ -171,7 +222,121 @@ export default defineComponent({
     }
 
     const saveDraft = () => persist(0)
-    const publish = () => persist(1)
+
+    /** 发布弹窗（对齐掘金创作页）：分类必选 + 标签多选(≤3 可新建) + 摘要 + 封面 */
+    const publish = () => {
+      if (!title.value.trim()) return
+      void loadTagOptions()
+      const modalCategory = ref(category.value)
+      const modalTags = ref<string[]>([...tagIds.value])
+      const modalSummary = ref(summary.value)
+      let modal: { close?: () => void } | null = null
+
+      const confirmPublish = async () => {
+        if (!modalCategory.value) {
+          message.warning('请选择分类')
+          return
+        }
+        if (modalTags.value.length > 3) {
+          message.warning('标签最多 3 个')
+          return
+        }
+        // 输入的新标签先幂等创建，换取真实 tagId
+        const finalIds: string[] = []
+        for (const t of modalTags.value) {
+          const known = tagOptions.value.find((o) => o.id === t || o.name === t)
+          if (known) {
+            finalIds.push(known.id)
+          } else {
+            const res = await createBlogTag(t)
+            if (!res?.isSuccess()) {
+              message.error('标签「' + t + '」创建失败')
+              return
+            }
+            finalIds.push(res.getData().id)
+          }
+        }
+        modalTags.value = finalIds
+        tagIds.value = finalIds
+        category.value = modalCategory.value
+        summary.value = modalSummary.value
+        modal?.close?.()
+        await persist(1)
+      }
+
+      modal = useModal({
+        title: '发布文章',
+        width: 560,
+        content: () => (
+          <div class="blog-editor__publish">
+            <div class="blog-editor__publish-row">
+              <span class="blog-editor__publish-label">分类</span>
+              <Select
+                value={modalCategory.value}
+                onUpdate:value={(v: string) => (modalCategory.value = v)}
+                options={BLOG_CATEGORIES.map((c) => ({ value: c.key, label: c.name }))}
+                placeholder="选择分类（必选）"
+                style="width: 100%"
+              />
+            </div>
+            <div class="blog-editor__publish-row">
+              <span class="blog-editor__publish-label">标签</span>
+              <Select
+                v-model={modalTags.value}
+                mode="tags"
+                maxCount={3}
+                options={tagOptions.value.map((o) => ({ value: o.id, label: o.name }))}
+                placeholder="选择或输入新标签（最多 3 个）"
+                style="width: 100%"
+              />
+            </div>
+            <div class="blog-editor__publish-row">
+              <span class="blog-editor__publish-label">摘要</span>
+              <Input
+                type="textarea"
+                value={modalSummary.value}
+                onUpdate:value={(v: string) => (modalSummary.value = v)}
+                placeholder="留空则自动截取正文前 120 字"
+                maxlength={500}
+                autoSize={{ minRows: 2, maxRows: 5 }}
+              />
+            </div>
+            <div class="blog-editor__publish-row">
+              <span class="blog-editor__publish-label">封面</span>
+              <div class="blog-editor__publish-cover">
+                {coverUrl.value ? (
+                  <>
+                    <img class="blog-editor__publish-cover-img" src={coverUrl.value} alt="封面" />
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() => {
+                        coverUrl.value = ''
+                        dirty.value = true
+                      }}
+                    >
+                      移除
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="small" onClick={pickCover}>
+                    <PictureOutlined /> 上传封面
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        ),
+        actions: () => (
+          <>
+            <Button onClick={() => modal?.close?.()}>取消</Button>
+            <Button type="primary" loading={saving.value} onClick={confirmPublish}>
+              确认发布
+            </Button>
+          </>
+        ),
+      })
+    }
 
     const backToManage = () => {
       router.push('/blog/manage')
@@ -199,6 +364,11 @@ export default defineComponent({
       const detail = res.getData()
       title.value = detail.title
       status.value = detail.status === 1 ? 1 : 0
+      category.value = detail.category ?? ''
+      summary.value = detail.summary ?? ''
+      coverUrl.value = detail.coverUrl ?? ''
+      tagIds.value = (detail.tags ?? []).map((t: { id: string }) => t.id)
+      void loadTagOptions()
       editor.value?.commands.setContent(detail.content)
       dirty.value = false
     })
@@ -253,6 +423,9 @@ export default defineComponent({
               <Button onClick={openFilePicker}>
                 <PictureOutlined />
               </Button>
+              <Button onClick={pickCover} title="设置封面">
+                封面
+              </Button>
               <Button disabled={saving.value || !title.value.trim()} onClick={saveDraft}>
                 存草稿
               </Button>
@@ -269,6 +442,13 @@ export default defineComponent({
             accept="image/*"
             multiple
             onChange={handleFileChange}
+          />
+          <input
+            ref={coverInput}
+            class="blog-editor__file-input"
+            type="file"
+            accept="image/*"
+            onChange={onCoverChange}
           />
 
           <main class="blog-editor__canvas">
