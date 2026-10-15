@@ -10,7 +10,8 @@
 .blog-page__main {
   max-width: 760px;
   margin: 0 auto;
-  padding: var(--ice-spacing-lg) var(--ice-spacing-md) calc(var(--ice-spacing-xl) * 2);
+  // LandingHeader 为 fixed 56px，顶部用全局 header 偏移 token 让位（同 share/home 等页）
+  padding: var(--page-header-offset) var(--ice-spacing-md) calc(var(--ice-spacing-xl) * 2);
 }
 
 // ========== 头部横幅 ==========
