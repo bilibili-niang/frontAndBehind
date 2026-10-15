@@ -247,3 +247,37 @@
     padding: var(--ice-spacing-md);
   }
 }
+
+// ========== 发布弹窗（对齐掘金创作页） ==========
+.blog-editor__publish {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.blog-editor__publish-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.blog-editor__publish-label {
+  width: 48px;
+  flex-shrink: 0;
+  padding-top: 5px;
+  font-size: 13px;
+  color: var(--ice-color-text-secondary, #5a6478);
+}
+
+.blog-editor__publish-cover {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.blog-editor__publish-cover-img {
+  width: 160px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+}

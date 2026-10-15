@@ -1,3 +1,4 @@
+import type { KoaContextWithUser } from '@/types'
 /**
  * BlogArticle Controller - 博客文章（公开阅读 + 作者管理）
  *
@@ -16,6 +17,8 @@ import { getErrorMessage, getErrorCode } from '@/types/controller'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { blogArticleService } from '@/service/Blog/BlogArticleService'
+import { blogExtendService } from '@/service/Blog/BlogExtendService'
+import { isBlogCategory } from '@/config/blogEnums'
 
 /** 32 位十六进制文章 id（CHAR(32) 主键，uuid 去连字符） */
 const idRegex = /^[0-9a-fA-F]{32}$/
@@ -34,7 +37,13 @@ const parseArticlePayload = (raw: unknown) => {
   if (status !== 0 && status !== 1) throw new BusinessError('status 仅支持 0/1')
   const summary = typeof body.summary === 'string' ? body.summary.trim().slice(0, 500) : undefined
   const coverUrl = typeof body.coverUrl === 'string' ? body.coverUrl.trim().slice(0, 500) : undefined
-  return { title, content, status: status as 0 | 1, summary, coverUrl }
+  // 2026-10-15 对齐掘金：分类（白名单）/标签/字数
+  const category = typeof body.category === 'string' && isBlogCategory(body.category) ? body.category : undefined
+  const tagIds = Array.isArray(body.tagIds)
+    ? (body.tagIds as unknown[]).filter((v): v is string => typeof v === 'string' && idRegex.test(v)).slice(0, 10)
+    : undefined
+  const wordCount = Number.isFinite(Number(body.wordCount)) ? Math.max(0, Math.floor(Number(body.wordCount))) : undefined
+  return { title, content, status: status as 0 | 1, summary, coverUrl, category, tagIds, wordCount }
 }
 
 class BlogArticleController {
@@ -52,6 +61,9 @@ class BlogArticleController {
       const q = ctx.query as any
       const data = await blogArticleService.listPublic({
         keyword: q.keyword ? String(q.keyword) : undefined,
+        category: q.category ? String(q.category) : undefined,
+        tagId: q.tagId ? String(q.tagId) : undefined,
+        sort: q.sort === 'hot' ? 'hot' : undefined,
         current: normalizePositiveInt(q.current, 1),
         size: normalizePositiveInt(q.size, 10, 50)
       })
@@ -72,7 +84,9 @@ class BlogArticleController {
     try {
       const { id } = ctx.params as { id: string }
       if (!idRegex.test(id)) throw new BusinessError('文章不存在', 404)
-      const data = await blogArticleService.getPublicDetail(id)
+      const q = ctx.query as any
+      const viewerId = String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      const data = await blogExtendService.detailEnhanced(id, viewerId, q.anon ? String(q.anon).slice(0, 64) : undefined)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取文章详情成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取文章详情失败', data: null })
@@ -124,7 +138,9 @@ class BlogArticleController {
       const { id } = ctx.params as { id: string }
       if (!idRegex.test(id)) throw new BusinessError('文章不存在', 404)
       const article = await blogArticleService.getOwnArticle(id, String(ctx.state.user.id))
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取文章成功', data: article.get({ plain: true }) })
+      const plain = article.get({ plain: true }) as any
+      const tagMap = await blogExtendService.attachTags([id])
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取文章成功', data: { ...plain, tags: tagMap.get(id) ?? [] } })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取文章失败', data: null })
     }

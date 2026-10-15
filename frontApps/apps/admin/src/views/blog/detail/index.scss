@@ -1,94 +1,345 @@
-// Blog Detail — 纸面文章版式（元信息 + 封面 + markdown 正文）
-.blog-detail-page {
-  --board-blog-accent: var(--ice-color-primary);
+/** 博客详情页（对齐掘金详情页）——两栏 + sticky 边栏 + 互动 + 悬浮点赞球 */
+
+.blog-page.blog-detail-page {
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.blog-detail-layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  padding-top: 16px;
 }
 
 .blog-detail {
-  padding: var(--ice-spacing-lg);
-  border: 2px dashed var(--color-border-base);
-  border-radius: var(--radius-sm);
-  background-color: var(--ice-color-bg-300);
-  box-shadow: var(--ui-shadow-soft);
-}
+  flex: 1;
+  min-width: 0;
+  background: var(--ice-color-bg-container, #fff);
+  border-radius: 12px;
+  padding: 28px 32px;
 
-// 返回文章列表：纸面虚线风，hover 染主题色（同构 share/detail 返回按钮）
-.blog-detail__back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ice-spacing-sm);
-  margin-bottom: var(--ice-spacing-md);
-  border: 2px dashed var(--color-border-base);
-  border-radius: var(--radius-sm);
-  background-color: var(--ice-color-bg-300);
-  box-shadow: var(--ui-shadow-soft);
-  color: var(--color-text-secondary);
-  transition:
-    color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  &__back {
+    margin-bottom: 16px;
+  }
 
-  &:hover {
-    border-color: color-mix(in srgb, var(--board-blog-accent) 48%, var(--color-border-base));
-    color: var(--board-blog-accent);
+  &__title {
+    margin: 0 0 12px;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--ice-color-text, #222b3a);
+    line-height: 1.4;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ice-color-text-tertiary, #8a94a6);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ice-color-border, #eef0f4);
+  }
+
+  &__meta-author {
+    color: var(--ice-color-text-secondary, #5a6478);
+  }
+
+  &__meta-dot {
+    opacity: 0.6;
+  }
+
+  &__edit {
+    margin-left: 4px;
+  }
+
+  &__category {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 3px 12px;
+    border-radius: 14px;
+    background: var(--ice-color-primary-50, #f3f7ff);
+    color: var(--board-blog-accent, #4f7cff);
+    font-size: 13px;
+  }
+
+  &__cover {
+    width: 100%;
+    border-radius: 8px;
+    margin-top: 16px;
+  }
+
+  &__content {
+    margin-top: 20px;
+  }
+
+  // ---- 文末互动栏 ----
+  &__actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--ice-color-border, #eef0f4);
+  }
+
+  // ---- 卡片（作者卡/TOC/相关） ----
+  &__card {
+    background: var(--ice-color-bg-container, #fff);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  &__card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ice-color-text, #222b3a);
+    margin-bottom: 10px;
+  }
+
+  &__author {
+    text-align: center;
+
+    .blog-detail__author-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      margin: 0 auto 10px;
+      background: var(--board-blog-accent, #4f7cff);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .blog-detail__author-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ice-color-text, #222b3a);
+    }
+
+    .blog-detail__author-desc {
+      font-size: 12px;
+      color: var(--ice-color-text-tertiary, #8a94a6);
+      margin: 4px 0 12px;
+    }
+  }
+
+  // ---- TOC ----
+  &__toc {
+    position: sticky;
+  }
+
+  // ---- 相关文章 ----
+  &__related-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ice-color-neutral-2, #f5f6f8);
+
+      .blog-related__title {
+        color: var(--board-blog-accent, #4f7cff);
+      }
+    }
+  }
+
+  &__related .blog-related__title,
+  .blog-related__title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--ice-color-text, #222b3a);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  .blog-related__read {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--ice-color-text-tertiary, #b8c0cc);
+  }
+
+  // ---- 右侧 sticky 边栏 ----
+  &__aside {
+    width: 300px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
   }
 }
 
-.blog-detail__title {
-  margin: 0 0 var(--ice-spacing-sm);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--color-text-base);
+// TOC 条目
+.blog-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 46vh;
+  overflow-y: auto;
+
+  &__item {
+    border: none;
+    background: none;
+    text-align: left;
+    font-size: 13px;
+    color: var(--ice-color-text-secondary, #5a6478);
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+
+    &:hover {
+      color: var(--board-blog-accent, #4f7cff);
+    }
+
+    &--l3 {
+      padding-left: 24px;
+    }
+
+    &--active {
+      color: var(--board-blog-accent, #4f7cff);
+      border-left-color: var(--board-blog-accent, #4f7cff);
+      background: var(--ice-color-primary-50, #f3f7ff);
+      font-weight: 600;
+    }
+  }
 }
 
-.blog-detail__meta {
+// 相关文章行内结构（卡片内）
+.blog-related__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+// 代码块 wrapper + 复制按钮（enhanceCodeBlocks 动态生成）
+.blog-code-wrap {
+  position: relative;
+
+  &__copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #d0d6e0;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+  }
+
+  &:hover &__copy {
+    opacity: 1;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  }
+}
+
+// 悬浮点赞球
+.blog-like-ball {
+  position: fixed;
+  left: 36px;
+  bottom: 88px;
+  z-index: 90;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ice-color-bg-container, #fff);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   display: flex;
   align-items: center;
-  gap: var(--ice-spacing-xs);
-  padding-bottom: var(--ice-spacing-md);
-  margin-bottom: var(--ice-spacing-md);
-  font-size: 13px;
-  color: var(--color-text-tertiary);
-  border-bottom: 1px dashed var(--color-border-split);
-}
+  justify-content: center;
+  font-size: 24px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s;
 
-.blog-detail__meta-author {
-  color: color-mix(in srgb, var(--board-blog-accent) 70%, var(--color-text-secondary));
-}
+  &:hover {
+    transform: scale(1.08);
+  }
 
-.blog-detail__meta-dot {
-  color: var(--color-text-tertiary);
-}
+  &:active {
+    transform: scale(0.95);
+  }
 
-// 作者本人的编辑入口：跟在元信息行尾，弱化为文字链接
-.blog-detail__edit {
-  margin-left: auto;
-  padding: 0;
-}
+  &--liked {
+    background: var(--board-blog-accent, #4f7cff);
+  }
 
-.blog-detail__cover {
-  display: block;
-  width: 100%;
-  margin-bottom: var(--ice-spacing-md);
-  border-radius: var(--radius-sm);
-}
-
-.blog-detail__content {
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--color-text-base);
-
-  img {
-    max-width: 100%;
-    border-radius: var(--radius-sm);
+  &__burst {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    color: #e8a23a;
+    font-weight: 700;
+    font-size: 14px;
+    animation: blog-ball-burst 0.7s ease-out forwards;
   }
 }
 
+@keyframes blog-ball-burst {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+// 移动端 768：边栏折叠正文下方，互动可达
 @media (max-width: 768px) {
-  .blog-detail {
-    padding: var(--ice-spacing-md);
+  .blog-detail-layout {
+    flex-direction: column;
   }
 
-  .blog-detail__title {
-    font-size: 22px;
+  .blog-detail {
+    padding: 20px 16px;
+    order: 1;
+
+    &__title {
+      font-size: 24px;
+    }
+  }
+
+  .blog-detail__aside {
+    position: static;
+    width: 100%;
+    max-height: none;
+    order: 2;
+  }
+
+  // TOC 移动端默认收起（max-height 0 需要 toggle，简化为限制高度）
+  .blog-toc {
+    max-height: 160px;
+  }
+
+  .blog-like-ball {
+    left: auto;
+    right: 24px;
+    bottom: 60px;
   }
 }

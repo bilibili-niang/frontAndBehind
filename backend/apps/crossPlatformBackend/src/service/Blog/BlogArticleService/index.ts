@@ -8,9 +8,14 @@
  * - markdown 存原文不消毒；渲染侧由 @pkg/markdown 内置 DOMPurify 白名单净化
  */
 
-import { Op } from 'sequelize'
+import { Op, Sequelize } from 'sequelize'
 import BlogArticle, { BLOG_STATUS, BlogArticleAttributes } from '@/schema/blog/BlogArticle'
+import BlogTag from '@/schema/blog/BlogTag'
+import BlogArticleTag from '@/schema/blog/BlogArticleTag'
+import { BLOG_CATEGORIES, isBlogCategory } from '@/config/blogEnums'
 import { BusinessError } from '@/utils'
+import db from '@/config/db'
+import { blogExtendService } from '@/service/Blog/BlogExtendService'
 
 export type ArticleStatus = 0 | 1
 
@@ -20,6 +25,12 @@ export interface ArticlePayload {
   status: ArticleStatus
   summary?: string
   coverUrl?: string
+  /** 分类 key（白名单校验在 controller/service） */
+  category?: string
+  /** 标签 id 列表（保存时全量重建关联） */
+  tagIds?: string[]
+  /** 字数（前端保存时计算） */
+  wordCount?: number
 }
 
 const PAGE_MAX = 100
@@ -27,8 +38,23 @@ const PAGE_MAX = 100
 /** 列表查询不拖 MEDIUMTEXT 正文 */
 const LIST_ATTRIBUTES: (keyof BlogArticleAttributes)[] = [
   'id', 'title', 'summary', 'coverUrl', 'status',
-  'authorId', 'authorName', 'readCount', 'publishedAt', 'createdAt', 'updatedAt'
+  'authorId', 'authorName', 'readCount', 'publishedAt', 'createdAt', 'updatedAt',
+  'category', 'likeCount', 'commentCount', 'favoritedCount', 'wordCount'
 ]
+/** 字数统计：去代码块/markdown 符号后的字符数（保存时算好入库，详情不再运行时解析） */
+export const countWords = (content: string): number => {
+  const text = content
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~`#>]/g, '')
+    .replace(/\s+/g, '')
+  return text.length
+}
+
+/** 热门榜内存缓存（单实例 5min，防高频打库） */
+let hotCache: { at: number; data: Array<{ id: string; title: string; readCount: number; likeCount: number }> } | null = null
+const HOT_CACHE_MS = 5 * 60 * 1000
 
 export const normalizePageSize = (value: unknown, fallback: number, max: number = PAGE_MAX): number => {
   const parsed = Number(value)
@@ -52,19 +78,36 @@ export const excerptFromMarkdown = (content: string, limit = 120): string => {
 }
 
 export const blogArticleService = {
-  /** C 端公开分页列表（仅已发布，按发布时间倒序） */
-  async listPublic(params: { current: number; size: number; keyword?: string }) {
+  /** C 端公开分页列表（仅已发布；category/tagId/sort 筛选；卡片带 tags） */
+  async listPublic(params: { current: number; size: number; keyword?: string; category?: string; tagId?: string; sort?: string }) {
     const where: Record<string, unknown> = { status: BLOG_STATUS.PUBLISHED }
     if (params.keyword) where.title = { [Op.like]: `%${params.keyword}%` }
+    if (params.category && isBlogCategory(params.category)) where.category = params.category
+    if (params.tagId) {
+      const links = await BlogArticleTag.findAll({ where: { tagId: params.tagId }, attributes: ['articleId'] })
+      const ids = links.map((l) => l.get({ plain: true }).articleId as string)
+      if (!ids.length) {
+        return { records: [], total: 0, current: params.current, size: params.size }
+      }
+      where.id = { [Op.in]: ids }
+    }
+    // sort=hot：阅读+点赞×3 加权（列表全量口径，热门榜另有 30 天窗口接口）
+    const hotOrder = params.sort === 'hot'
     const { rows, count } = await BlogArticle.findAndCountAll({
       where,
       attributes: [...LIST_ATTRIBUTES],
-      order: [['publishedAt', 'DESC'], ['id', 'ASC']],
+      order: hotOrder
+        ? [[Sequelize.literal('(`readCount` + `likeCount` * 3)'), 'DESC'], ['publishedAt', 'DESC']]
+        : [['publishedAt', 'DESC'], ['id', 'ASC']],
       offset: (params.current - 1) * params.size,
       limit: params.size
     })
+    const tagMap = await blogExtendService.attachTags(rows.map((r) => (r.get({ plain: true }) as any).id))
     return {
-      records: rows.map((r) => r.get({ plain: true })),
+      records: rows.map((r) => {
+        const plain = r.get({ plain: true }) as any
+        return { ...plain, tags: tagMap.get(plain.id) ?? [] }
+      }),
       total: count,
       current: params.current,
       size: params.size
@@ -112,17 +155,21 @@ export const blogArticleService = {
   async create(params: { authorId: string; authorName: string; payload: ArticlePayload }) {
     const { payload } = params
     const summary = payload.summary?.trim() || excerptFromMarkdown(payload.content)
-    return BlogArticle.create({
+    const article = await BlogArticle.create({
       title: payload.title,
       content: payload.content,
       summary: summary.slice(0, 500),
       coverUrl: payload.coverUrl?.trim() || null,
       status: payload.status,
+      category: isBlogCategory(payload.category) ? payload.category : '',
+      wordCount: Math.max(0, Math.floor(payload.wordCount ?? 0)),
       authorId: params.authorId,
       authorName: params.authorName,
       readCount: 0,
       publishedAt: payload.status === BLOG_STATUS.PUBLISHED ? new Date() : null
     })
+    if (payload.tagIds?.length) await blogExtendService.replaceArticleTags(article.id, payload.tagIds)
+    return article
   },
 
   /** 更新文章（归属校验）；草稿→发布时补首次发布时间 */
@@ -138,8 +185,11 @@ export const blogArticleService = {
       summary: summary.slice(0, 500),
       coverUrl: payload.coverUrl?.trim() || null,
       status: payload.status,
+      category: isBlogCategory(payload.category) ? payload.category : article.category,
+      wordCount: Math.max(0, Math.floor(payload.wordCount ?? article.wordCount)),
       ...(publishNow ? { publishedAt: new Date() } : {})
     })
+    if (payload.tagIds) await blogExtendService.replaceArticleTags(id, payload.tagIds)
     return article.reload()
   },
 

@@ -1,147 +1,420 @@
 /**
- * 博客详情页（C 端公开，2026-10-13 博客功能）
- * 动态路由 /blog/detail/:id（apps/admin/src/router/index.ts 手动注册，仿 share/detail）
- * 正文经 @pkg/markdown（marked + DOMPurify）渲染；document.title 动态设为文章标题（SEO）
+ * 博客详情页（C 端公开）——2026-10-15 对齐掘金详情页
+ * 两栏布局：正文 ~700px + 右侧 sticky 边栏（作者卡 / 目录 TOC / 相关文章）
+ * 文末互动栏（点赞/收藏/评论）+ 悬浮点赞球 + 代码块 hover 复制 + 移动端 768 边栏折叠
  */
-import { computed, defineComponent, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import dayjs from 'dayjs'
-import { Button, Empty, Icon, Spin } from '@pkg/ui'
-import { MarkdownRender } from '@pkg/markdown'
-import type { MarkdownConfig } from '@pkg/markdown'
-import LandingHeader from '@/components/landing/LandingHeader'
-import { useAuthStore } from '@/store/auth'
-import { getBlogArticleDetail } from '@/api/blog'
-import type { BlogArticleDetailData } from '@/api/blog'
-import './index.scss'
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import dayjs from "dayjs";
+import { Button, Empty, Icon, message, Spin } from "@pkg/ui";
+import { MarkdownRender } from "@pkg/markdown";
+import type { MarkdownConfig } from "@pkg/markdown";
+import LandingHeader from "@/components/landing/LandingHeader";
+import { useAuthStore } from "@/store/auth";
+import { openLoginModal } from "@/composables/authFlow";
+import {
+  getBlogArticleDetail,
+  getBlogRelated,
+  toggleBlogFavorite,
+  toggleBlogLike,
+  type BlogTagItem,
+} from "@/api/blog";
+import type { BlogArticleDetailData } from "@/api/blog";
+import { blogCategoryName } from "@/constants/blog";
+import CommentSection from "./components/CommentSection";
+import "./index.scss";
 
 export const routeMeta = {
-  title: '文章详情',
+  title: "文章详情",
   requiresAuth: false,
   hideInMenu: true,
-  purePage: true
-}
+  purePage: true,
+};
 
 /** 排版配置：颜色一律引用 --ice 变量（明暗主题自动跟随），数值为 px */
 const detailMarkdownConfig: MarkdownConfig = {
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
   paragraphGap: 14,
   heading: {
-    h1: { fontSize: 26, fontWeight: 700, color: 'var(--color-text-base)', marginTop: 28, marginBottom: 14 },
-    h2: { fontSize: 22, fontWeight: 650, color: 'var(--color-text-base)', marginTop: 26, marginBottom: 12 },
-    h3: { fontSize: 18, fontWeight: 600, color: 'var(--color-text-base)', marginTop: 22, marginBottom: 10 },
-    h4: { fontSize: 16, fontWeight: 600, color: 'var(--color-text-base)', marginTop: 18, marginBottom: 8 }
+    h1: { fontSize: 26, fontWeight: 700, color: "var(--color-text-base)", marginTop: 28, marginBottom: 14 },
+    h2: { fontSize: 22, fontWeight: 650, color: "var(--color-text-base)", marginTop: 26, marginBottom: 12 },
+    h3: { fontSize: 18, fontWeight: 600, color: "var(--color-text-base)", marginTop: 22, marginBottom: 10 },
+    h4: { fontSize: 16, fontWeight: 600, color: "var(--color-text-base)", marginTop: 18, marginBottom: 8 },
   },
   list: {
     indent: 22,
     itemGap: 6,
-    bulletColor: 'var(--board-blog-accent)'
+    bulletColor: "var(--board-blog-accent)",
   },
   code: {
-    background: 'var(--ice-color-bg-200)',
+    background: "var(--ice-color-bg-200)",
     borderRadius: 6,
     padding: 12,
-    fontSize: 13
+    fontSize: 13,
   },
   blockquote: {
-    borderColor: 'var(--board-blog-accent)',
+    borderColor: "var(--board-blog-accent)",
     borderWidth: 3,
-    background: 'var(--ice-color-bg-200)',
-    padding: 12
+    background: "var(--ice-color-bg-200)",
+    padding: 12,
   },
   link: {
-    color: 'var(--board-blog-accent)',
-    underline: true
+    color: "var(--board-blog-accent)",
+    underline: true,
   },
   hr: {
-    color: 'var(--color-border-split)',
+    color: "var(--color-border-split)",
     height: 1,
-    marginY: 24
-  }
+    marginY: 24,
+  },
+};
+
+interface TocItem {
+  level: 2 | 3;
+  text: string;
+  id: string;
 }
 
 export default defineComponent({
-  name: 'BlogDetail',
+  name: "BlogDetail",
   setup() {
-    const route = useRoute()
-    const router = useRouter()
-    const articleId = computed(() => route.params.id as string)
-    const loading = ref(true)
-    const notFound = ref(false)
-    const article = ref<BlogArticleDetailData>()
+    const route = useRoute();
+    const router = useRouter();
+    const articleId = computed(() => route.params.id as string);
+    const authStore = useAuthStore();
+    const isLogin = () => !!authStore.userInfo?.id;
+
+    const loading = ref(true);
+    const notFound = ref(false);
+    const article = ref<BlogArticleDetailData>();
+
+    // ---- 互动 ----
+    const liked = ref(false);
+    const likeCount = ref(0);
+    const favorited = ref(false);
+    const favoritedCount = ref(0);
+    const likeBusy = ref(false);
+    const favBusy = ref(false);
+
+    // ---- TOC / 代码复制 / 悬浮球 ----
+    const contentRef = ref<HTMLElement | null>(null);
+    const pageRef = ref<HTMLElement | null>(null);
+    const toc = ref<TocItem[]>([]);
+    const activeTocId = ref("");
+    const showLikeBall = ref(false);
+    const ballBurst = ref(false);
+    // TOC spy 已改为 onPageScroll 内计算（IO 对自定义滚动容器不稳，弃用）
+    let copyHandlerBound = false;
+
+    const related = ref<Array<{ id: string; title: string; readCount: number; publishedAt: string | null }>>([]);
+    const commentCount = ref(0);
 
     // 编辑入口：仅作者本人可见（归属校验后端强制，这里只做显隐）
-    const authStore = useAuthStore()
     const isAuthor = computed(
-      () => !!article.value?.authorId && article.value.authorId === authStore.userInfo?.id
-    )
-    const goEdit = () => router.push(`/blog/edit?id=${article.value!.id}`)
+      () => !!article.value?.authorId && article.value.authorId === authStore.userInfo?.id,
+    );
+    const goEdit = () => router.push(`/blog/edit?id=${article.value!.id}`);
+
+    const readMinutes = computed(() =>
+      article.value?.wordCount ? Math.max(1, Math.ceil(article.value.wordCount / 400)) : null,
+    );
+
+    const requireLoginThen = (fn: () => void) => {
+      if (!isLogin()) {
+        openLoginModal();
+        return;
+      }
+      fn();
+    };
+
+    /** 代码块：渲染后 DOM 扫描，包 wrapper + 悬浮复制按钮（marked 输出 pre>code） */
+    const enhanceCodeBlocks = () => {
+      const root = contentRef.value;
+      if (!root || copyHandlerBound) return;
+      copyHandlerBound = true;
+      for (const pre of Array.from(root.querySelectorAll("pre"))) {
+        if (pre.parentElement?.classList.contains("blog-code-wrap")) continue;
+        const wrap = document.createElement("div");
+        wrap.className = "blog-code-wrap";
+        pre.before(wrap);
+        wrap.appendChild(pre);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "blog-code-wrap__copy";
+        btn.textContent = "复制";
+        btn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(pre.textContent ?? "");
+          btn.textContent = "已复制";
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+        wrap.appendChild(btn);
+      }
+    };
+
+    /** TOC：从渲染后 DOM 提取 h2/h3（打 id）+ IntersectionObserver spy 高亮 */
+    const buildToc = () => {
+      const root = contentRef.value;
+      if (!root) return;
+      const heads = Array.from(root.querySelectorAll("h2, h3")) as HTMLElement[];
+      toc.value = heads.map((h, i) => {
+        const id = `blog-toc-${i}`;
+        h.id = id;
+        return { level: (h.tagName === "H2" ? 2 : 3) as 2 | 3, text: h.textContent ?? "", id };
+      });
+      if (!heads.length) return;
+      // spy 在 onPageScroll 内计算（IntersectionObserver 对自定义滚动容器 root 表现不稳，实测弃用）
+    };
+
+    const scrollToToc = (id: string) => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    /** 悬浮点赞球：滚过标题后出现（与正文滚动联动） */
+    const onPageScroll = () => {
+      const page = pageRef.value;
+      const head = document.querySelector(".blog-detail__title");
+      if (!page || !head) return;
+      showLikeBall.value = page.scrollTop > (head.getBoundingClientRect().top + page.scrollTop);
+      // TOC spy：当前滚动位置下第一个未滚过的标题即高亮章节
+      let current = "";
+      for (const t of toc.value) {
+        const el = document.getElementById(t.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top - page.getBoundingClientRect().top <= 90) current = t.id;
+        else break;
+      }
+      activeTocId.value = current;
+    };
+
+    const toggleLike = () => {
+      requireLoginThen(async () => {
+        if (likeBusy.value || !article.value) return;
+        likeBusy.value = true;
+        try {
+          const res = await toggleBlogLike(article.value.id);
+          if (res?.isSuccess()) {
+            const data = res.getData();
+            liked.value = data.liked;
+            likeCount.value = data.likeCount;
+            if (data.liked) {
+              ballBurst.value = true;
+              setTimeout(() => (ballBurst.value = false), 700);
+            }
+          }
+        } finally {
+          likeBusy.value = false;
+        }
+      });
+    };
+
+    const toggleFavorite = () => {
+      requireLoginThen(async () => {
+        if (favBusy.value || !article.value) return;
+        favBusy.value = true;
+        try {
+          const res = await toggleBlogFavorite(article.value.id);
+          if (res?.isSuccess()) {
+            const data = res.getData();
+            favorited.value = data.favorited;
+            favoritedCount.value = data.favoritedCount;
+          }
+        } finally {
+          favBusy.value = false;
+        }
+      });
+    };
+
+    const copyLink = async () => {
+      await navigator.clipboard.writeText(window.location.href);
+      message.success("链接已复制");
+    };
 
     const fetchDetail = async () => {
-      loading.value = true
-      notFound.value = false
-      const res = await getBlogArticleDetail(articleId.value)
-      loading.value = false
+      loading.value = true;
+      notFound.value = false;
+      const anon = localStorage.getItem("blog-anon-uid") ?? undefined;
+      const res = await getBlogArticleDetail(articleId.value, anon || undefined);
+      loading.value = false;
       if (!res?.isSuccess()) {
-        notFound.value = true
-        return
+        notFound.value = true;
+        return;
       }
-      article.value = res.getData()
-      document.title = `${article.value.title} - 攒点工具`
-    }
+      article.value = res.getData();
+      liked.value = !!article.value.isLiked;
+      likeCount.value = article.value.likeCount ?? 0;
+      favorited.value = !!article.value.isFavorited;
+      favoritedCount.value = article.value.favoritedCount ?? 0;
+      commentCount.value = article.value.commentCount ?? 0;
+      document.title = `${article.value.title} - 攒点工具`;
+      // 匿名 uid（阅读数防刷；首次生成）
+      if (!localStorage.getItem("blog-anon-uid")) {
+        localStorage.setItem("blog-anon-uid", crypto.randomUUID?.() ?? String(Date.now()));
+      }
+      await nextTick();
+      enhanceCodeBlocks();
+      buildToc();
+      const rel = await getBlogRelated(articleId.value);
+      if (rel?.isSuccess()) related.value = rel.getData();
+    };
 
-    onMounted(fetchDetail)
+    onMounted(() => {
+      void fetchDetail();
+      pageRef.value?.addEventListener("scroll", onPageScroll, { passive: true });
+    });
+    onBeforeUnmount(() => {
+      pageRef.value?.removeEventListener("scroll", onPageScroll);
+      tocObserver?.disconnect();
+    });
 
-    const goList = () => {
-      router.push('/blog')
-    }
+    const goList = () => router.push("/blog");
+    const goAuthorArticles = () => {
+      void router.push({ path: "/blog", query: article.value?.authorName ? { keyword: article.value.authorName } : {} });
+    };
 
-    return () => (
-      <div class="blog-page blog-detail-page">
-        <LandingHeader />
-        <main class="blog-page__main">
-          {loading.value ? (
-            <div class="blog-page__state">
-              <Spin />
+    /** 右侧相关文章块（与正文尾部共用渲染） */
+    const renderRelated = () =>
+      related.value.length === 0 ? null : (
+        <div class="blog-detail__card">
+          <div class="blog-detail__card-title">相关文章</div>
+          {related.value.map((r) => (
+            <div key={r.id} class="blog-related__item" onClick={() => router.push(`/blog/detail/${r.id}`)}>
+              <span class="blog-related__title">{r.title}</span>
+              <span class="blog-related__read">{r.readCount} 阅读</span>
             </div>
-          ) : !article.value || notFound.value ? (
-            <div class="blog-page__state">
-              <Empty description="文章不存在或未发布" />
-              <Button type="primary" onClick={goList}>
-                返回文章列表
-              </Button>
-            </div>
-          ) : (
-            <article class="blog-detail">
-              <Button class="blog-detail__back" onClick={() => router.back()}>
-                <Icon name="back" />
-                返回文章列表
-              </Button>
-              <h1 class="blog-detail__title">{article.value.title}</h1>
-              <div class="blog-detail__meta">
-                <span class="blog-detail__meta-author">{article.value.authorName}</span>
-                <span class="blog-detail__meta-dot">·</span>
-                <span>{dayjs(article.value.publishedAt).format('YYYY-MM-DD HH:mm')}</span>
-                <span class="blog-detail__meta-dot">·</span>
-                <span>{article.value.readCount} 次阅读</span>
-                {isAuthor.value && (
-                  <Button type="link" size="small" class="blog-detail__edit" onClick={goEdit}>
-                    编辑
-                  </Button>
-                )}
+          ))}
+        </div>
+      );
+
+    return () => {
+      const d = article.value;
+      return (
+        <div ref={pageRef} class="blog-page blog-detail-page">
+          <LandingHeader />
+          <main class="blog-page__main">
+            {loading.value ? (
+              <div class="blog-page__state">
+                <Spin />
               </div>
-              {article.value.coverUrl ? (
-                <img class="blog-detail__cover" src={article.value.coverUrl} alt={article.value.title} />
-              ) : null}
-              <MarkdownRender
-                class="blog-detail__content"
-                content={article.value.content}
-                config={detailMarkdownConfig}
-              />
-            </article>
-          )}
-        </main>
-      </div>
-    )
-  }
-})
+            ) : !d || notFound.value ? (
+              <div class="blog-page__state">
+                <Empty description="文章不存在或未发布" />
+                <Button type="primary" onClick={goList}>
+                  返回文章列表
+                </Button>
+              </div>
+            ) : (
+              <div class="blog-detail-layout">
+                {/* 左：正文 */}
+                <article class="blog-detail">
+                  <Button class="blog-detail__back" onClick={() => router.back()}>
+                    <Icon name="back" />
+                    返回文章列表
+                  </Button>
+                  <h1 class="blog-detail__title">{d.title}</h1>
+                  <div class="blog-detail__meta">
+                    <span class="blog-detail__meta-author">{d.authorName}</span>
+                    <span class="blog-detail__meta-dot">·</span>
+                    <span>{dayjs(d.publishedAt).format("YYYY-MM-DD HH:mm")}</span>
+                    <span class="blog-detail__meta-dot">·</span>
+                    <span>{d.readCount} 次阅读</span>
+                    {readMinutes.value ? (
+                      <>
+                        <span class="blog-detail__meta-dot">·</span>
+                        <span>约 {readMinutes.value} 分钟</span>
+                      </>
+                    ) : null}
+                    {isAuthor.value && (
+                      <Button type="link" size="small" class="blog-detail__edit" onClick={goEdit}>
+                        编辑
+                      </Button>
+                    )}
+                  </div>
+                  {d.category ? <div class="blog-detail__category">{blogCategoryName(d.category)}</div> : null}
+                  {d.coverUrl ? <img class="blog-detail__cover" src={d.coverUrl} alt={d.title} /> : null}
+                  <div ref={contentRef}>
+                    <MarkdownRender class="blog-detail__content" content={d.content} config={detailMarkdownConfig} />
+                  </div>
+
+                  {/* 文末互动栏 */}
+                  <div class="blog-detail__actions">
+                    <button
+                      type="button"
+                      class={["blog-action", liked.value && "blog-action--liked"]}
+                      onClick={toggleLike}
+                    >
+                      👍 点赞 {likeCount.value > 0 ? likeCount.value : ""}
+                    </button>
+                    <button
+                      type="button"
+                      class={["blog-action", favorited.value && "blog-action--favorited"]}
+                      onClick={toggleFavorite}
+                    >
+                      ★ 收藏 {favoritedCount.value > 0 ? favoritedCount.value : ""}
+                    </button>
+                    <button type="button" class="blog-action" onClick={copyLink}>
+                      🔗 复制链接
+                    </button>
+                  </div>
+
+                  {/* 正文尾部相关文章 */}
+                  {renderRelated()}
+
+                  {/* 评论区 */}
+                  <CommentSection
+                    articleId={articleId.value}
+                    commentCount={commentCount.value}
+                    onCountChange={(n: number) => (commentCount.value = n)}
+                  />
+                </article>
+
+                {/* 右：sticky 边栏 */}
+                <aside class="blog-detail__aside">
+                  <div class="blog-detail__card blog-detail__author">
+                    <div class="blog-detail__author-avatar">{d.authorName.slice(0, 1)}</div>
+                    <div class="blog-detail__author-name">{d.authorName}</div>
+                    <div class="blog-detail__author-desc">攒点工具 · 官方编辑</div>
+                    <Button size="small" block onClick={goAuthorArticles}>
+                      他的文章 →
+                    </Button>
+                  </div>
+
+                  {toc.value.length > 0 && (
+                    <div class="blog-detail__card blog-detail__toc">
+                      <div class="blog-detail__card-title">目录</div>
+                      <div class="blog-toc">
+                        {toc.value.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            class={[
+                              "blog-toc__item",
+                              `blog-toc__item--l${t.level}`,
+                              activeTocId.value === t.id && "blog-toc__item--active",
+                            ]}
+                            onClick={() => scrollToToc(t.id)}
+                          >
+                            {t.text}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {renderRelated()}
+                </aside>
+              </div>
+            )}
+
+            {/* 悬浮点赞球（滚过标题后出现；登录守卫同互动栏） */}
+            {d && showLikeBall.value && (
+              <div class={["blog-like-ball", liked.value && "blog-like-ball--liked"]} onClick={toggleLike}>
+                {ballBurst.value && <span class="blog-like-ball__burst">+1</span>}
+                👍
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    };
+  },
+});
