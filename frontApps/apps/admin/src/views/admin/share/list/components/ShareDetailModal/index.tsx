@@ -151,13 +151,19 @@ export default defineComponent({
       <span key={key} class={`share-detail-badge share-detail-badge-${item.tone}`}>{item.label}</span>
     )
 
-    const renderField = (label: string, value: any, options?: { copyText?: string; empty?: boolean }) => {
+    const renderField = (label: string, value: any, options?: { copyText?: string; empty?: boolean; href?: string }) => {
       const copyKey = options?.copyText ? label : ''
       return (
         <div class="share-detail-field">
           <span class="share-detail-field-label">{label}</span>
           <span class={{ 'share-detail-field-value': true, 'share-detail-field-value-empty': options?.empty }}>
-            {value}
+            {options?.href ? (
+              <a class="share-detail-field-link" href={options.href} target="_blank" rel="noopener">
+                {value}
+              </a>
+            ) : (
+              value
+            )}
             {options?.copyText && (
               <button
                 class={{
@@ -248,7 +254,7 @@ export default defineComponent({
                     <span class="share-detail-verdict-text">该链接尚未检测，可在列表点击「检测」获取可用性结论</span>
                   )}
                 </div>
-                {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url })}
+                {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url, href: detail.url || undefined })}
                 {renderField('提取码', detail.extractCode || '—', {
                   copyText: detail.extractCode || undefined,
                   empty: !detail.extractCode

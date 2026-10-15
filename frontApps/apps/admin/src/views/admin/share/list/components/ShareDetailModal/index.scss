@@ -321,6 +321,18 @@
   color: var(--color-text-disabled);
 }
 
+// 网盘地址可点击跳转：主题色链接，hover 下划线
+.share-detail-field-link {
+  color: var(--ice-color-primary);
+  overflow-wrap: anywhere;
+  transition: color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+
+  &:hover {
+    color: var(--ice-color-primary);
+    text-decoration: underline;
+  }
+}
+
 .share-detail-copy {
   margin-left: var(--ice-spacing-sm);
   padding: 0 var(--ice-spacing-sm);
