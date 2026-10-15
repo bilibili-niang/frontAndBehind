@@ -57,6 +57,11 @@ export const jumpMyResume = () => {
   router.push(RoutePath.RESUME_HOME)
 }
 
+/** 跳转播放历史（2026-10-15 播放记录需求） */
+export const jumpPlayHistory = () => {
+  router.push('/history')
+}
+
 /** 跳转新建简历 */
 export const jumpCreateResume = () => {
   router.push(RoutePath.RESUME_CREATE)

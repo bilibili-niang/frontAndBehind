@@ -13,6 +13,7 @@ import roleRouter from './role'
 import seoRouter from './seo'
 import shareRouter from './share'
 import messageRouter from './message'
+import playHistoryRouter from './play-history'
 import cronRouter from './cron'
 import healthRouter from './health'
 import panCrawlRouter from './pan-crawl'
@@ -41,6 +42,7 @@ const routers = [
   seoRouter,
   shareRouter,
   messageRouter,
+  playHistoryRouter,
   cronRouter,
   healthRouter,
   panCrawlRouter,

@@ -169,8 +169,14 @@ export default defineComponent({
 
     // 文件树在线播放（夸克 cookie 链路）：与作品页共用 composable
     const { openPlayModal } = useQuarkPlay();
-    const handlePlayFile = (item: { fid: string | null; name: string }) =>
-      openPlayModal(shareId.value, item);
+    const handlePlayFile = (item: { fid: string | null; name: string }) => {
+      const share = detail.value;
+      openPlayModal(shareId.value, item, {
+        videoTitle: share?.tmdbMeta?.title || share?.title,
+        posterPath: share?.tmdbMeta?.posterPath ?? null,
+        platform: share?.platform,
+      });
+    };
 
     return () => {
       if (loading.value) {
