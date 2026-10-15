@@ -6,15 +6,16 @@
 import { defineComponent, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button, Empty, Spin } from "@pkg/ui";
+import type { RouteMeta } from "@/router/routeMeta";
 import LandingHeader from "@/components/landing/LandingHeader";
 import { useQuarkPlay } from "@/views/share/useQuarkPlay";
 import {
   clearPlayHistory,
   listPlayHistory,
   removePlayHistory,
-  shareImageUrl,
   type PlayHistoryRow,
 } from "@/api/playHistory";
+import { tmdbImageUrl } from "@pkg/utils";
 import { PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
 
@@ -40,6 +41,13 @@ const fmtRelative = (iso: string) => {
   if (diffDays === 1) return `昨天 ${hm}`;
   if (diffDays < 30) return `${diffDays} 天前 ${hm}`;
   return `${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+export const routeMeta: RouteMeta = {
+  title: "播放历史",
+  hideInMenu: true,
+  requiresAuth: true,
+  purePage: true,
 };
 
 export default defineComponent({
@@ -131,7 +139,7 @@ export default defineComponent({
                 return (
                   <div key={row.id} class="play-history__card">
                     <div class="play-history__poster-wrap" onClick={() => resume(row)}>
-                      <img class="play-history__poster" src={shareImageUrl(row.posterPath, "w300") || ""} lazyLoad />
+                      <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} lazyLoad />
                       <div class="play-history__resume-badge">▶ 继续观看</div>
                     </div>
                     <div class="play-history__body">
