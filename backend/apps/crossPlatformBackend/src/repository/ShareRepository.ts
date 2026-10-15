@@ -282,6 +282,7 @@ export default class ShareRepository extends BaseRepository<Share> {
       title: string
       originalTitle: string | null
       genres: string[] | null
+      originCountries: string[] | null
       posterPath: string | null
       year: number | null
       voteAverage: number | null
@@ -293,7 +294,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     if (!maps.length) return []
     const films = await ShareFilm.findAll({
       where: { id: { [Op.in]: [...new Set(maps.map((m) => m.filmId))] } },
-      attributes: ['id', 'tmdbId', 'seasonNumber', 'title', 'originalTitle', 'genres', 'posterPath', 'year', 'voteAverage']
+      attributes: ['id', 'tmdbId', 'seasonNumber', 'title', 'originalTitle', 'genres', 'originCountries', 'posterPath', 'year', 'voteAverage']
     })
     const filmById = new Map(films.map((f) => [f.get({ plain: true }).id as string, f.get({ plain: true })]))
     return maps
@@ -308,6 +309,7 @@ export default class ShareRepository extends BaseRepository<Share> {
           title: f.title as string,
           originalTitle: (f.originalTitle ?? null) as string | null,
           genres: (f.genres ?? null) as string[] | null,
+          originCountries: (f.originCountries ?? null) as string[] | null,
           posterPath: (f.posterPath ?? null) as string | null,
           year: (f.year ?? null) as number | null,
           voteAverage: (f.voteAverage ?? null) as number | null

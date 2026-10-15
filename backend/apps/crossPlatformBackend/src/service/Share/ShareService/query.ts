@@ -30,6 +30,7 @@ export type ShareListQuery = {
   hasTree?: boolean
   /** R5 TMDB 类型筛选（白名单校验通过才生效） */
   genre?: string
+  country?: string
   yearFrom?: number
   yearTo?: number
 }
@@ -95,6 +96,11 @@ export function buildShareListWhere(query: ShareListQuery) {
   const genre = query.genre?.trim()
   if (genre && (TMDB_GENRE_WHITELIST as readonly string[]).includes(genre)) {
     where['tmdbMeta.genres'] = { [Op.like]: `%"${genre}"%` }
+  }
+  // 国家筛选：ISO 码两位大写白名单（正则校验防注入），LIKE 匹配 originCountry 数组整体文本
+  const country = query.country?.trim().toUpperCase()
+  if (country && /^[A-Z]{2}$/.test(country)) {
+    where['tmdbMeta.originCountry'] = { [Op.like]: `%"${country}"%` }
   }
   // 年份为 Number 强转后的安全值；JSON 路径数值比较生成 CAST(json_unquote(...) AS DECIMAL)
   const yearFrom = Math.floor(Number(query.yearFrom))

@@ -63,6 +63,7 @@ export interface ShareItemAttributes {
   overview: string | null
   voteAverage: number | null
   genres: string[] | null
+  originCountries: string[] | null
   /** 领域差异元数据（作者/出版社/卷数/sizeHint 等） */
   extraMeta: Record<string, unknown> | null
   /** 0=正常 1=隐藏（垃圾条目） */
@@ -142,6 +143,7 @@ export default class ShareItem extends Model<ShareItemAttributes> implements Sha
 
   @Column({ type: DataType.JSON, allowNull: true })
   declare genres: string[] | null
+  declare originCountries: string[] | null
 
   @Column({ type: DataType.JSON, allowNull: true, comment: '作者/出版社/卷数/sizeHint 等领域差异' })
   declare extraMeta: Record<string, unknown> | null

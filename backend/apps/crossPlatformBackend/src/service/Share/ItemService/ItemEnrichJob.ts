@@ -121,7 +121,8 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
         posterPath: meta.posterPath ?? null,
         overview: meta.overview || null,
         voteAverage: meta.voteAverage ?? null,
-        genres: meta.genres ?? []
+        genres: meta.genres ?? [],
+        originCountries: meta.originCountry ?? []
       }
       // 状态只升不降：verified 已在上面跳过；matched 保持 matched，pending/notFound 升 matched
       patch.matchStatus = (MATCH_RANK[item.matchStatus] ?? 1) >= MATCH_RANK.matched ? item.matchStatus : 'matched'

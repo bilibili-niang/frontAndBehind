@@ -383,12 +383,12 @@ export default class ShareService {
    * 读口径（5.6 迁移 + P5-8.8 收尾）：三级模型（share_film_map + share_film），legacy JSON 灰度逃生口已下线。
    * 部署顺序⚠️：远程库三表为空，须先同步 DDL + 影子迁移再部署本口径，否则作品页为空。
    */
-  async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+  async listWorks(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     return this.listWorksViaMap(query)
   }
 
   /** 解析标签/genre 公共入参（两种口径共用），返回规范化筛选；empty 非 null 表示标签筛出空集直接返回 */
-  private async resolveWorksFilters(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }): Promise<{
+  private async resolveWorksFilters(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }): Promise<{
     empty: { records: never[]; total: number; current: number; size: number; pages: number } | null
     taggedIds: string[] | undefined
     current: number
@@ -431,9 +431,10 @@ export default class ShareService {
    * 卡片元数据取该作品影片行（季 0 优先），不再读 tmdbMeta / aiReviewResult.works。
    * 多作品合集资源同时出现在它映射到的每部作品分组下（与 legacy 语义一致）。
    */
-  private async listWorksViaMap(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+  private async listWorksViaMap(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
     if (empty) return empty
+    const country = query.country?.trim().toUpperCase() || undefined
     // rating（评分最高）是组级排序：按作品影片行 voteAverage 在内存排（评分在 share_film，share 表无此列），
     // 因此 rating 走全量路径；hot/createdAt 仍走分页快路径
     const order: 'hot' | 'createdAt' | 'rating' =
@@ -445,7 +446,7 @@ export default class ShareService {
     const yearFrom = Math.floor(Number(query.yearFrom))
     const yearTo = Math.floor(Number(query.yearTo))
     const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
-    const fast = !genre && !hasYear && !kw && order !== 'rating'
+    const fast = !genre && !country && !hasYear && !kw && order !== 'rating'
 
     if (fast) {
       const [shareRows, total] = await Promise.all([
@@ -478,7 +479,7 @@ export default class ShareService {
 
     // 作品维度筛选在分组后判定（组级语义）：作品的任一影片命中类型/年代/关键词才算命中。
     // 不下推 SQL 的原因：多作品合集资源会被任一影片的 EXISTS 拉进不相干分组（动作 296 虚高到 625 实测）。
-    const groupList = grouped.list.filter(({ group }) => this.workGroupHit(group, genre, yearFrom, yearTo, kw))
+    const groupList = grouped.list.filter(({ group }) => this.workGroupHit(group, genre, country, yearFrom, yearTo, kw))
     // 组间排序：rating=组作品评分（无评分垫底）/ 热度 / 收录时间
     groupList.sort((a, b) => {
       if (order === 'rating') {
@@ -513,7 +514,7 @@ export default class ShareService {
   /** 资源行 + 影片关联行 → 聚合输入行（share 行携带 films 平行数组，兼容旧聚合逻辑的输入形态） */
   private buildWorkInputRows(
     shareRows: Array<Record<string, any>>,
-    films: Array<{ shareId: string; tmdbId: number; seasonNumber: number; title: string; originalTitle: string | null; genres: string[] | null; posterPath: string | null; year: number | null; voteAverage: number | null }>
+    films: Array<{ shareId: string; tmdbId: number; seasonNumber: number; title: string; originalTitle: string | null; genres: string[] | null; originCountries: string[] | null; posterPath: string | null; year: number | null; voteAverage: number | null }>
   ): Array<Record<string, any>> {
     const filmsByShare = new Map<string, typeof films>()
     for (const f of films) {
@@ -526,7 +527,7 @@ export default class ShareService {
       const list = filmsByShare.get(String(s.id))
       if (!list || list.length === 0) {
         // 无映射影片的资源单行（films 空聚合兜底）
-        rows.push({ ...s, filmTmdbId: null, filmSeason: null, filmTitle: null, filmOriginalTitle: null, filmGenres: null, filmPoster: null, filmYear: null, filmVote: null })
+        rows.push({ ...s, filmTmdbId: null, filmSeason: null, filmTitle: null, filmOriginalTitle: null, filmGenres: null, filmCountries: null, filmPoster: null, filmYear: null, filmVote: null })
         continue
       }
       for (const f of list) {
@@ -537,6 +538,7 @@ export default class ShareService {
           filmTitle: f.title,
           filmOriginalTitle: f.originalTitle,
           filmGenres: f.genres,
+          filmCountries: f.originCountries ?? null,
           filmPoster: f.posterPath,
           filmYear: f.year,
           filmVote: f.voteAverage
@@ -554,7 +556,7 @@ export default class ShareService {
   private aggregateWorkRows(rows: Array<Record<string, any>>): {
     list: Array<{ key: string; rep: any; group: { members: any[]; seasons: Set<number>; films: any[]; meta: any }; versionCount: number }>
   } {
-    interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; poster: string | null; year: number | null; vote: number | null }
+    interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; countries: string[]; poster: string | null; year: number | null; vote: number | null }
     interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; totalSizePath: number | null; films: WorkFilm[] }
     const byShare = new Map<string, ShareRow>()
     for (const r of rows) {
@@ -568,9 +570,12 @@ export default class ShareService {
         let genres: string[] = []
         if (Array.isArray(r.filmGenres)) genres = r.filmGenres.map(String)
         else if (typeof r.filmGenres === 'string') { try { genres = JSON.parse(r.filmGenres) ?? [] } catch { genres = [] } }
+        let countries: string[] = []
+        if (Array.isArray(r.filmCountries)) countries = r.filmCountries.map(String)
+        else if (typeof r.filmCountries === 'string') { try { countries = JSON.parse(r.filmCountries) ?? [] } catch { countries = [] } }
         s.films.push({
           tmdbId: tid, season: Math.floor(Number(r.filmSeason)) || 0,
-          title: r.filmTitle, originalTitle: r.filmOriginalTitle ?? null, genres,
+          title: r.filmTitle, originalTitle: r.filmOriginalTitle ?? null, genres, countries,
           poster: r.filmPoster, year: r.filmYear, vote: r.filmVote
         })
       }
@@ -618,19 +623,21 @@ export default class ShareService {
   private workGroupHit(
     g: { members: any[]; films: any[] },
     genre: string | undefined,
+    country: string | undefined,
     yearFrom: number,
     yearTo: number,
     kw: string | undefined
   ): boolean {
     const hasYear = (Number.isFinite(yearFrom) && yearFrom > 1900) || (Number.isFinite(yearTo) && yearTo > 1900)
-    if (!genre && !hasYear && !kw) return true
+    if (!genre && !country && !hasYear && !kw) return true
     const genreHit = !genre || g.films.some((f) => f.genres.includes(genre!))
+    const countryHit = !country || g.films.some((f) => Array.isArray(f.countries) && f.countries.includes(country!))
     const yearHit = !hasYear || g.films.some((f) => Number.isFinite(f.year) && Number(f.year) > 1900
       && (!Number.isFinite(yearFrom) || !yearFrom || yearFrom <= 1900 || Number(f.year) >= yearFrom)
       && (!Number.isFinite(yearTo) || !yearTo || yearTo <= 1900 || Number(f.year) <= yearTo))
     const kwHit = !kw || g.films.some((f) => (f.title || '').toLowerCase().includes(kw!) || (f.originalTitle || '').toLowerCase().includes(kw!))
       || g.members.some((m) => (m.title || '').toLowerCase().includes(kw!))
-    return genreHit && yearHit && kwHit
+    return genreHit && countryHit && yearHit && kwHit
   }
 
   /** R3 作品卡片字段裁剪（workMeta=组命中的作品元数据；coveredSeasons=全组对该作品的季覆盖） */
@@ -975,9 +982,10 @@ export default class ShareService {
    * total=筛选后影片数（精确）。kw 搜条目 title/originalTitle（内存 contains）；
    * platform/tagIds 仍走 share 维度降维后按成员条目交集过滤。
    */
-  async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+  async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
     if (empty) return empty
+    const country = query.country?.trim().toUpperCase() || undefined
     const order: 'hot' | 'createdAt' | 'rating' =
       query.sort === 'createdAt' ? 'createdAt' : query.sort === 'rating' ? 'rating' : 'hot'
     const kw = query.keyword?.trim().toLowerCase() || undefined
@@ -1014,6 +1022,8 @@ export default class ShareService {
     const works = allWorks.filter((w) => {
       if (itemIdsConstraint && !w.items.some((it) => itemIdsConstraint!.has(String(it.id)))) return false
       if (genre && !w.items.some((it) => toGenreArray(it.genres).includes(genre!))) return false
+      // 国家筛选：成员条目 originCountries（ISO 3166-1 码）任一命中
+      if (country && !w.items.some((it) => toGenreArray(it.originCountries).includes(country!))) return false
       if (kw && !w.items.some((it) => String(it.title).toLowerCase().includes(kw) || String(it.originalTitle ?? '').toLowerCase().includes(kw))) return false
       const repYear = Number(w.rep.year)
       if ((hasYearFrom && (!Number.isFinite(repYear) || repYear < yearFrom)) || (hasYearTo && (!Number.isFinite(repYear) || repYear > yearTo))) return false
@@ -1093,7 +1103,7 @@ export default class ShareService {
   private async buildWorksAggregate(): Promise<WorksAggregateRow[]> {
     const items = (await ShareItem.findAll({
       where: { status: 0 },
-      attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres'],
+      attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres', 'originCountries'],
       raw: true
     })) as any[]
 
