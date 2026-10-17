@@ -144,6 +144,13 @@ export default defineComponent({
     const selectedCountry = ref("");
     const selectedYearRange = ref("");
 
+    // 国家/地区筛选：首项空值选项承载「全部国家/地区」文案——Select 初始值为 ""，
+    // 没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式（TAG_OPTIONS 同款）
+    const COUNTRY_OPTIONS = [
+      { label: "全部国家/地区", value: "" },
+      ...ORIGIN_COUNTRY_OPTIONS,
+    ];
+
     const yearRangeToParams = (value: string) => {
       if (!value) return {};
       if (value.endsWith("-")) return { yearFrom: Number(value.slice(0, -1)) };
@@ -383,7 +390,7 @@ export default defineComponent({
               <Select
                 class="share-home__country-select"
                 v-model={selectedCountry.value}
-                options={ORIGIN_COUNTRY_OPTIONS}
+                options={COUNTRY_OPTIONS}
                 size={isNarrowViewport.value ? "middle" : "large"}
                 placeholder="全部国家/地区"
                 onChange={handleCountryChange}
