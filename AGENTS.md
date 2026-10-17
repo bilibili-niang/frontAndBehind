@@ -64,8 +64,10 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信端） |
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
+- `frontApps/apps/admin` 是 **B+C 混合单应用**：`views/admin/` 是后台管理；C 端消费者页面（`views/landing` 首页 / `views/share` 资源广场·作品·详情 / `views/blog` 博客 / `views/history` 播放历史 / `views/tools` 工具箱）同住此 app，共用一套 @pkg/ui 与主题
 - 文件管理前端：`frontApps/apps/file-manager/`（端口 5174，Electron 可选）
 - 文件管理后端：`backend/apps/fileManagerServer/`（端口 **30999**，可被 `.env` 中 `PORT` 覆盖）
+- 小程序资源功能在 `packageShare` 分包（square/work/detail 三页，只调 C 端公开接口，后端零改动）
 
 **环境要求**：Node.js >= 18，pnpm@10.13.1（`packageManager` 字段锁定），MySQL >= 8.0（Admin 后端需要）。
 
@@ -238,9 +240,11 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
 - 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个（2026-10-02 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SeoSitemapController；ShareCategoryController 已随分类退役删除、SharePasscodeRecoveryController 已随提码找回功能下线删除（见下）；另 PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
+- 业务域：20 个域目录 + common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个（2026-10-02 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SeoSitemapController；ShareCategoryController 已随分类退役删除、SharePasscodeRecoveryController 已随提码找回功能下线删除（见下）；另 Blog（文章+互动，见下）/ PlayHistory（视频播放记录，B 站式继续观看，前端 `views/history`）/ message（消息盒子 userMessage）/ PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
 - **Share 资源已 item 化（2026-09-22，commit `e1568ead`）**：作品↔资源改为「item 多对一关联网盘资源」模型——模型 `schema/share/ShareItem.ts`（uk `(shareId,title,kind,seasonNumber)`，已注册 `config/db`），服务 `service/Share/ItemService/`（`syncShareItems` uk 幂等双写）。C 端首页（landing-summary 独立聚合接口）/作品页/详情读路径已切 `/share/items` 系接口（`/share/works` 仅作旧深链过渡，**新接口勿再基于旧 film/map 边聚合**，TMDB 富化已改写 share_item，`attachShareFilms` 全仓归零）。存量识别回填脚本 `.temp/share-item-backfill/`（readme.md 是状态台账）。item 管理后台已建（2026-09-29 前后）：前端 `views/admin/share/items/`「条目管理」+ `ShareItemController`（含 `DELETE /:id` 删条目、`DELETE /:id/edges/:shareId` 删边——unbindTmdb 镜像行残留问题已具备清理入口）
 - **分类体系已退役（2026-09-29，commit `c5f7c735`，breaking）**：ShareCategory schema/repository/service/controller 与前后端分类页全删，**标签体系为唯一分类维度**；Share 表已摘 `categoryId` 列（**生产 DDL 清理待部署验证后单独做**）；CodeReview 判定 category→kind，PanCrawl/AiReview/TmdbIngest/TmdbFollow/ShareResupply/SeoSitemap/ShareExcelImport 全链路已适配
+- **数据库时区口径（2026-10-15 固化，commit `eae1b25d`）**：库内 DATETIME 一律存**北京墙钟时间**，业务时间列**禁止做 UTC 换算**（存取两端都不转，存什么读什么）；详见 `.docs/10-15/数据库时区口径说明.md`
+- **博客域（2026-10-13/15 交付）**：`controller/Blog/`（BlogArticleController / BlogInteractionController）+ `schema/blog/`（BlogArticle / BlogArticleTag / BlogComment / BlogTag / BlogUserAction）。作者写接口鉴权是 `jwtMust + roleMust('editor','admin')`（**editor 是 admin 之外第二个业务角色**，归属校验收敛在 Service）；前端 `views/blog/`（detail/edit/manage），编辑器 Tiptap v3（`@tiptap/*` 3.32 + tiptap-markdown），渲染消毒统一走 `@pkg/markdown`（内含 DOMPurify）；评论/点赞互动体系已对齐掘金改造（`.docs/10-15/博客功能对齐掘金改造需求.md`）
 - **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 10 类 job：panCrawl / seoPush / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
@@ -403,7 +407,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化）
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化，2026-10-17 增补博客/播放/时区口径至 §8.1）
 
 > 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
 
@@ -487,7 +491,7 @@ async list(ctx: Context) {
 
 - 全局 `jwtMiddleware`：只解析 token 挂 `ctx.decode`，**不强制**（公开接口直接用）
 - 路由级 `jwtMust`：强制登录；**dev 环境仅回环地址（127.0.0.1/::1）自动放行**，私网段等同外网
-- 管理接口实际统一 `jwtMust + roleMust('admin')` 中间件（2026-10-10 全仓核实）；`permissionMust('share:manage')` 与 `@RequirePermission()` / `@RequireRole()` 装饰器**均不存在**（SeoController 有「后续接入」规划注释，勿参考为现状）；`share:manage` 权限标识仅用于 WS 订阅鉴权（`main.ts` `authorizeSubscription`）
+- 管理接口实际统一 `jwtMust + roleMust('admin')` 中间件（2026-10-10 全仓核实）；**唯一例外是博客作者接口 `roleMust('editor','admin')`**（见 §8.1 博客域）；`permissionMust('share:manage')` 与 `@RequirePermission()` / `@RequireRole()` 装饰器**均不存在**（SeoController 有「后续接入」规划注释，勿参考为现状）；`share:manage` 权限标识仅用于 WS 订阅鉴权（`main.ts` `authorizeSubscription`）
 - 双头：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
 
 ### 17.7 前端请求层特性（api/request.ts）
