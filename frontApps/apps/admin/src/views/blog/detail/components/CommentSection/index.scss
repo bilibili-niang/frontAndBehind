@@ -9,7 +9,7 @@
   &__title {
     font-size: 16px;
     font-weight: 600;
-    color: var(--ice-color-text, #222b3a);
+    color: var(--color-text-base);
   }
 
   &__sort {
@@ -18,7 +18,7 @@
   }
 
   &__sort-item--active {
-    color: var(--board-blog-accent, #4f7cff);
+    color: var(--board-blog-accent);
     font-weight: 600;
   }
 
@@ -27,16 +27,16 @@
     background: none;
     cursor: pointer;
     font-size: 13px;
-    color: var(--ice-color-text-secondary, #5a6478);
+    color: var(--color-text-secondary);
     padding: 2px 8px;
 
     &:hover {
-      color: var(--board-blog-accent, #4f7cff);
+      color: var(--board-blog-accent);
     }
   }
 
   &__liked {
-    color: var(--board-blog-accent, #4f7cff) !important;
+    color: var(--board-blog-accent) !important;
   }
 
   &__composer {
@@ -46,7 +46,7 @@
     margin-bottom: 24px;
   }
 
-  &__composer .ant-input,
+  &__composer .ice-input,
   &__composer textarea {
     flex: 1;
   }
@@ -61,7 +61,7 @@
 
   &__count-hint {
     font-size: 12px;
-    color: var(--ice-color-text-tertiary, #8a94a6);
+    color: var(--color-text-tertiary);
   }
 
   &__avatar {
@@ -70,7 +70,7 @@
     flex-shrink: 0;
     border-radius: 50%;
     object-fit: cover;
-    background: #eef0f4;
+    background: var(--ice-color-bg-400);
 
     &--placeholder {
       display: flex;
@@ -79,7 +79,7 @@
       color: #fff;
       font-size: 14px;
       font-weight: 600;
-      background: var(--board-blog-accent, #4f7cff);
+      background: var(--board-blog-accent);
       user-select: none;
     }
 
@@ -92,7 +92,7 @@
 
   &__item {
     padding: 14px 0;
-    border-bottom: 1px solid var(--ice-color-border, #eef0f4);
+    border-bottom: 1px solid var(--color-border-split);
   }
 
   &__row {
@@ -114,22 +114,22 @@
   &__author {
     font-size: 13px;
     font-weight: 600;
-    color: var(--ice-color-text, #222b3a);
+    color: var(--color-text-base);
   }
 
   &__reply-at {
     font-size: 12px;
-    color: var(--board-blog-accent, #4f7cff);
+    color: var(--board-blog-accent);
   }
 
   &__time {
     font-size: 12px;
-    color: var(--ice-color-text-tertiary, #8a94a6);
+    color: var(--color-text-tertiary);
   }
 
   &__content {
     font-size: 14px;
-    color: var(--ice-color-text, #222b3a);
+    color: var(--color-text-base);
     line-height: 1.6;
     margin-top: 4px;
     white-space: pre-wrap;
@@ -155,7 +155,7 @@
   &__replies {
     margin-top: 10px;
     padding: 10px 12px;
-    background: var(--ice-color-bg-200, #f7f8fa);
+    background: var(--ice-color-bg-200);
     border-radius: 8px;
     display: flex;
     flex-direction: column;

@@ -1,7 +1,7 @@
 .markdown-render {
   font-size: 14px;
   line-height: 1.6;
-  color: #333;
+  color: var(--color-text-base);
   padding: var(--md-padding-top) var(--md-padding-right) var(--md-padding-bottom) var(--md-padding-left);
 
   // 段落
@@ -148,13 +148,13 @@
     margin: var(--md-paragraph-gap) 0;
 
     th, td {
-      border: 1px solid #e0e0e0;
+      border: 1px solid var(--color-border-split);
       padding: 8px 12px;
       text-align: left;
     }
 
     th {
-      background: #f5f5f5;
+      background: var(--ice-color-bg-200);
       font-weight: 600;
     }
   }
