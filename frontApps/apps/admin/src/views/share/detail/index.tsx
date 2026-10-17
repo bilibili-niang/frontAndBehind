@@ -168,7 +168,7 @@ export default defineComponent({
     };
 
     // 文件树在线播放（夸克 cookie 链路）：与作品页共用 composable
-    const { openPlayModal } = useQuarkPlay();
+    const { openPlayModal, prefetchPlayUrl } = useQuarkPlay();
     const handlePlayFile = (item: { fid: string | null; name: string }) => {
       const share = detail.value;
       openPlayModal(shareId.value, item, {
@@ -176,6 +176,10 @@ export default defineComponent({
         posterPath: share?.tmdbMeta?.posterPath ?? null,
         platform: share?.platform,
       });
+    };
+    // 播放地址预取（2026-10-17 方案B）：hover/按下播放钮提前发起 play-url（10~20s 全链路前置）
+    const handlePlayPrefetch = (item: { fid: string | null; name: string }) => {
+      if (item.fid) prefetchPlayUrl(shareId.value, item.fid);
     };
 
     return () => {
@@ -366,6 +370,7 @@ export default defineComponent({
                 truncated={Boolean(share.fileTree?.truncated)}
                 platform={share.platform}
                 onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
+                onPlayPrefetch={permissionStore.isAdmin ? handlePlayPrefetch : undefined}
               />
             </section>
           </main>

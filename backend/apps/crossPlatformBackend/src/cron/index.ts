@@ -99,6 +99,16 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     config: {}
   },
   {
+    type: 'quarkDirectUrlWarm',
+    name: '夸克直链预热（每2小时）',
+    description: '按最近播放记录预热热门视频的夸克 CDN 直链缓存（2.5h 有效），首播/拖动免走 10~20s 全链路',
+    scheduleType: 'interval',
+    intervalValue: 120,
+    intervalUnit: 'minute',
+    enabled: true,
+    config: { limit: 20 }
+  },
+  {
     type: 'treeRefresh',
     name: '文件树补全（每2小时）',
     description: '定时爬取资源树：优先补从未建树的，其次重探 10 天未更新的旧树（每批≤1000）',

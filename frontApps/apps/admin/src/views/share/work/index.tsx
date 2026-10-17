@@ -268,7 +268,7 @@ export default defineComponent({
     );
 
     // 文件树在线播放（夸克 cookie 链路）：与详情页共用 composable
-    const { openPlayModal } = useQuarkPlay();
+    const { openPlayModal, prefetchPlayUrl } = useQuarkPlay();
     const handlePlayFile = (node: { fid: string | null; name: string }) => {
       const record = selectedRecord.value;
       if (!record) return;
@@ -277,6 +277,12 @@ export default defineComponent({
         posterPath: record.posterPath ?? work.value?.posterPath ?? null,
         platform: record.platform,
       });
+    };
+    // 播放地址预取（2026-10-17 方案B）：hover/按下播放钮提前发起 play-url（10~20s 全链路前置）
+    const handlePlayPrefetch = (node: { fid: string | null; name: string }) => {
+      const record = selectedRecord.value;
+      if (!record || !node.fid) return;
+      prefetchPlayUrl(record.id, node.fid);
     };
 
     // 明细卡「在线播放」：树中第一个可播视频（QUARK + 有 fid + 视频扩展名，与行内播放钮同判定）
@@ -614,7 +620,13 @@ export default defineComponent({
                   </dl>
                   <div class="share-work__detail-actions">
                     {permissionStore.isAdmin && firstPlayable.value && (
-                      <Button type="primary" class="share-work__play" onClick={handlePlayFirst}>
+                      <Button
+                        type="primary"
+                        class="share-work__play"
+                        onMouseenter={() => handlePlayPrefetch(firstPlayable.value!)}
+                        onPointerdown={() => handlePlayPrefetch(firstPlayable.value!)}
+                        onClick={handlePlayFirst}
+                      >
                         在线播放
                       </Button>
                     )}
@@ -661,6 +673,7 @@ export default defineComponent({
                         truncated={selectedTruncated.value}
                         platform={selectedRecord.value?.platform ?? null}
                         onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
+                        onPlayPrefetch={permissionStore.isAdmin ? handlePlayPrefetch : undefined}
                       />
                     ) : (
                       <div class="share-work__tree-empty">{treeEmptyReason.value}</div>

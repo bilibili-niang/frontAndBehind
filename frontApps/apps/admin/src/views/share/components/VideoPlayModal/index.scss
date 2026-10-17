@@ -3,13 +3,17 @@
   gap: calc(var(--spacing) * 3);
 }
 
-.video-play-modal__video {
-  display: block;
+.video-play-modal__player {
+  overflow: hidden;
   width: 100%;
   max-height: 68vh;
   border-radius: var(--radius-md);
   background: #000;
   aspect-ratio: 16 / 9;
+
+  .art-video-player {
+    border-radius: var(--radius-md);
+  }
 }
 
 .video-play-modal__error {
