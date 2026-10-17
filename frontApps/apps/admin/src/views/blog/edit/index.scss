@@ -266,7 +266,11 @@
   flex-shrink: 0;
   padding-top: 5px;
   font-size: 13px;
-  color: var(--ice-color-text-secondary, #5a6478);
+  color: var(--color-text-secondary);
+}
+
+.blog-editor__publish-control {
+  width: 100%;
 }
 
 .blog-editor__publish-cover {

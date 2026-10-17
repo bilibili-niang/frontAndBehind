@@ -276,7 +276,7 @@ export default defineComponent({
                 onUpdate:value={(v: string) => (modalCategory.value = v)}
                 options={BLOG_CATEGORIES.map((c) => ({ value: c.key, label: c.name }))}
                 placeholder="选择分类（必选）"
-                style="width: 100%"
+                class="blog-editor__publish-control"
               />
             </div>
             <div class="blog-editor__publish-row">
@@ -287,7 +287,7 @@ export default defineComponent({
                 maxCount={3}
                 options={tagOptions.value.map((o) => ({ value: o.id, label: o.name }))}
                 placeholder="选择或输入新标签（最多 3 个）"
-                style="width: 100%"
+                class="blog-editor__publish-control"
               />
             </div>
             <div class="blog-editor__publish-row">

@@ -1,14 +1,20 @@
-/** 博客列表页（对齐掘金首页文章流）——变量体系 --ice-* / 主题色 --board-blog-accent */
+/** 博客列表页（对齐掘金首页文章流）——变量体系 --ice-* / --color-*；
+ *  --board-blog-accent 是本页局部 accent 别名（share-home 的 --board-accent 同款先例），
+ *  指向主题色 --ice-color-primary，列表/详情两页所有 accent 引用随主题色切换联动 */
 
 .blog-page {
+  --board-blog-accent: var(--ice-color-primary);
+
   height: 100vh;
   overflow-y: auto;
-  background: var(--ice-color-bg-layout, #f4f6f9);
+  background: var(--ice-color-bg-200);
 
   &__main {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 16px 60px;
+    // LandingHeader 为 fixed 56px，顶部用全局 header 偏移 token 让位（677f24bf 曾补，
+    // 掘金改造重写本文件时被冲掉；缺失会让 sticky tab 初始即吸顶塌陷，首卡被 tab 盖住）
+    padding: var(--page-header-offset) 16px 60px;
   }
 }
 
@@ -17,8 +23,8 @@
   position: sticky;
   top: 56px;
   z-index: 20;
-  background: var(--ice-color-bg-container, #fff);
-  border-bottom: 1px solid var(--ice-color-border, #eef0f4);
+  background: var(--ice-color-bg-300);
+  border-bottom: 1px solid var(--color-border-split);
   margin: 0 -16px;
   padding: 0 16px;
 
@@ -41,24 +47,24 @@
     background: none;
     padding: 12px 16px;
     font-size: 15px;
-    color: var(--ice-color-text-secondary, #5a6478);
+    color: var(--color-text-secondary);
     cursor: pointer;
     white-space: nowrap;
     border-bottom: 2px solid transparent;
     transition: color 0.2s, border-color 0.2s;
 
     &:hover {
-      color: var(--board-blog-accent, #4f7cff);
+      color: var(--board-blog-accent);
     }
 
     &--active {
-      color: var(--board-blog-accent, #4f7cff);
+      color: var(--board-blog-accent);
       font-weight: 600;
-      border-bottom-color: var(--board-blog-accent, #4f7cff);
+      border-bottom-color: var(--board-blog-accent);
     }
 
     &--tag {
-      background: var(--ice-color-primary-50, #f3f7ff);
+      background: var(--ice-color-primary-01);
       border-radius: 14px;
       border-bottom: none;
       font-size: 13px;
@@ -101,17 +107,17 @@
 .blog-card {
   display: flex;
   gap: 16px;
-  background: var(--ice-color-bg-container, #fff);
+  background: var(--ice-color-bg-300);
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
   transition: box-shadow 0.2s;
 
   &:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--ui-shadow-soft-hover);
 
     .blog-card__title {
-      color: var(--board-blog-accent, #4f7cff);
+      color: var(--board-blog-accent);
     }
   }
 
@@ -127,14 +133,14 @@
     margin: 0;
     font-size: 17px;
     font-weight: 600;
-    color: var(--ice-color-text, #222b3a);
+    color: var(--color-text-base);
     transition: color 0.2s;
   }
 
   &__summary {
     margin: 0;
     font-size: 13px;
-    color: var(--ice-color-text-secondary, #8a94a6);
+    color: var(--color-text-secondary);
     line-height: 1.6;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -148,11 +154,11 @@
     flex-wrap: wrap;
     gap: 8px;
     font-size: 12px;
-    color: var(--ice-color-text-tertiary, #8a94a6);
+    color: var(--color-text-tertiary);
   }
 
   &__meta-author {
-    color: var(--ice-color-text-secondary, #5a6478);
+    color: var(--color-text-secondary);
   }
 
   &__meta-dot {
@@ -160,11 +166,11 @@
   }
 
   &__meta-cat {
-    color: var(--board-blog-accent, #4f7cff);
+    color: var(--board-blog-accent);
   }
 
   &__meta-tag {
-    background: var(--ice-color-neutral-2, #f0f3f8);
+    background: var(--ice-color-bg-400);
     padding: 1px 8px;
     border-radius: 4px;
   }
@@ -175,7 +181,7 @@
     flex-shrink: 0;
     border-radius: 8px;
     overflow: hidden;
-    background: #eef0f4;
+    background: var(--ice-color-bg-400);
     align-self: center;
   }
 
@@ -189,7 +195,7 @@
 
 // ========== 右侧边栏 ==========
 .blog-aside__card {
-  background: var(--ice-color-bg-container, #fff);
+  background: var(--ice-color-bg-300);
   border-radius: 12px;
   padding: 16px;
 }
@@ -197,13 +203,13 @@
 .blog-aside__card-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--ice-color-text, #222b3a);
+  color: var(--color-text-base);
   margin-bottom: 12px;
 }
 
 .blog-aside__empty {
   font-size: 12px;
-  color: var(--ice-color-text-tertiary, #8a94a6);
+  color: var(--color-text-tertiary);
   text-align: center;
   padding: 12px 0;
 }
@@ -225,10 +231,10 @@
     border-radius: 6px;
 
     &:hover {
-      background: var(--ice-color-neutral-2, #f5f6f8);
+      background: var(--ice-color-bg-400);
 
       .blog-hot__title {
-        color: var(--board-blog-accent, #4f7cff);
+        color: var(--board-blog-accent);
       }
     }
   }
@@ -239,11 +245,11 @@
     text-align: center;
     font-size: 14px;
     font-weight: 600;
-    color: var(--ice-color-text-tertiary, #b8c0cc);
+    color: var(--color-text-tertiary);
     font-style: italic;
 
     &--top {
-      color: #e8a23a;
+      color: var(--ice-color-warning);
     }
   }
 
@@ -251,7 +257,7 @@
     flex: 1;
     min-width: 0;
     font-size: 13px;
-    color: var(--ice-color-text, #222b3a);
+    color: var(--color-text-base);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -261,7 +267,7 @@
   &__count {
     flex-shrink: 0;
     font-size: 12px;
-    color: var(--ice-color-text-tertiary, #b8c0cc);
+    color: var(--color-text-tertiary);
   }
 }
 
@@ -274,11 +280,11 @@
 
 .blog-tags__item {
   border: none;
-  background: var(--ice-color-neutral-2, #f0f3f8);
+  background: var(--ice-color-bg-400);
   padding: 4px 12px;
   border-radius: 14px;
   font-size: 12px;
-  color: var(--ice-color-text-secondary, #5a6478);
+  color: var(--color-text-secondary);
   cursor: pointer;
   display: inline-flex;
   gap: 6px;
@@ -286,11 +292,11 @@
   transition: all 0.2s;
 
   &:hover {
-    color: var(--board-blog-accent, #4f7cff);
+    color: var(--board-blog-accent);
   }
 
   &--active {
-    background: var(--board-blog-accent, #4f7cff);
+    background: var(--board-blog-accent);
     color: #fff;
 
     .blog-tags__count {
@@ -304,16 +310,17 @@
   opacity: 0.7;
 }
 
-// 加载/结尾态
+// 加载/结尾态（与文章列表间隔 12px，同列表内卡片 gap，不再与末卡粘连）
 .blog-feed__state {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  margin-top: 12px;
   padding: 40px 0;
-  color: var(--ice-color-text-tertiary, #8a94a6);
+  color: var(--color-text-tertiary);
   font-size: 13px;
-  background: var(--ice-color-bg-container, #fff);
+  background: var(--ice-color-bg-300);
   border-radius: 12px;
   flex-direction: column;
 }
@@ -323,8 +330,10 @@
   padding: 16px 0;
 }
 
+// 对齐掘金：「到底了」是轻量小字提示，无底块（底块会与末卡糊成一片）
 .blog-feed__state--end {
-  padding: 20px 0;
+  padding: 8px 0;
+  background: none;
 }
 
 // ========== 移动端 768 断点：边栏折叠到文章流下方 ==========
