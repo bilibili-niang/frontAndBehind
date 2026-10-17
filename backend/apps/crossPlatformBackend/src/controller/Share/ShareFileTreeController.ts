@@ -92,16 +92,17 @@ class ShareFileTreeController {
   @routeConfig({
     method: 'get',
     path: '/share/file-tree/play-url/:shareId',
-    summary: '取夸克分享内指定文件的在线播放地址（m3u8；需系统配置 quark_play_cookie.cookie）',
+    summary: '取夸克分享内指定文件的在线播放地址（转存直链方案：directUrl 直连优先 + proxyUrl 代理降级）',
     tags: ['资源分享']
   })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(commonResponse({
     data: z.object({
-      url: z.string().describe('播放地址（m3u8，夸克 CDN 签名直链，浏览器可直拉）'),
+      directUrl: z.string().describe('夸克 CDN 原画直链（video/mp4，浏览器可直拉；video 需 no-referrer）'),
+      proxyUrl: z.string().describe('后端流代理端点（直连失败降级用，票据 5 分钟有效）'),
       name: z.string().describe('文件名'),
       duration: z.number().nullable().describe('视频时长（秒，接口未给为 null）'),
-      resolution: z.string().nullable().describe('分辨率档位（high/super/...）')
+      resolution: z.string().nullable().describe('分辨率档位（原画）')
     })
   }))
   async playUrl(ctx: Context) {

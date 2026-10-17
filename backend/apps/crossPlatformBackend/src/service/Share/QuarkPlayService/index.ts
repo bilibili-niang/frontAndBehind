@@ -48,7 +48,7 @@ interface QuarkShareEntry {
 export interface QuarkPlayUrl {
   /** 播放地址（夸克 CDN 原画直链，video/mp4；浏览器登录夸克时自动携带凭据直连，
    *  video 需 referrerpolicy=no-referrer——CDN 校验 Referer） */
-  url: string
+  directUrl: string
   /** 后端流代理端点（浏览器直连 CDN 失败时 onError 降级用） */
   proxyUrl: string
   /** 文件名 */
@@ -387,7 +387,7 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     const st = issueStreamTicket(shareId, fid)
 
     return {
-      url: await fetchDownloadUrl(ownFid),
+      directUrl: await fetchDownloadUrl(ownFid),
       proxyUrl: `/api/share/file-tree/play-stream/${shareId}?fid=${encodeURIComponent(fid)}&st=${st}`,
       name: target.file_name,
       duration: typeof target.duration === 'number' && target.duration > 0 ? target.duration : null,
@@ -427,6 +427,33 @@ export async function ensureFreshDirectUrl(shareId: string, fid: string): Promis
     }
   }
   throw lastErr ?? new BusinessError('取直链失败')
+}
+
+export interface QuarkWarmPairResult {
+  shareId: string
+  fid: string
+  ok: boolean
+  message?: string
+}
+
+/** 直链批量预热（quarkDirectUrlWarm 定时任务保温用）：逐条刷新 directUrlCache（2.5h 有效），
+ *  单条失败不中断（逐条结果回传，同 saveQuarkShareFiles 批量语义）；结束回写 cookie 轮换态。 */
+export async function warmDirectUrls(pairs: { shareId: string; fid: string }[]): Promise<QuarkWarmPairResult[]> {
+  const results: QuarkWarmPairResult[] = []
+  try {
+    for (const pair of pairs) {
+      try {
+        await ensureFreshDirectUrl(pair.shareId, pair.fid)
+        results.push({ shareId: pair.shareId, fid: pair.fid, ok: true })
+      } catch (e) {
+        results.push({ shareId: pair.shareId, fid: pair.fid, ok: false, message: (e as Error).message })
+      }
+    }
+  } finally {
+    void flushCookie()
+    liveCookie = ''
+  }
+  return results
 }
 
 /** 播放流转发：后端带配置 cookie 从夸克 CDN 拉流（Range 透传），供 Controller pipe 给浏览器。

@@ -226,6 +226,8 @@ const ContentRow = defineComponent({
     collapsed: { type: Object as PropType<Set<string>>, required: true },
     /** 传入后视频文件行显示在线播放钮 */
     onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
+    /** 播放地址预取（2026-10-17 方案B）：hover/按下播放钮时提前发起 play-url 请求 */
+    onPlayPrefetch: { type: Function as PropType<(item: ContentItem) => void>, default: null },
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
   },
@@ -270,6 +272,8 @@ const ContentRow = defineComponent({
                   class="share-detail__content-play"
                   aria-label={`在线播放 ${item.name}`}
                   title="在线播放"
+                  onMouseenter={() => props.onPlayPrefetch?.(item)}
+                  onPointerdown={() => props.onPlayPrefetch?.(item)}
                   onClick={() => props.onPlayFile!(item)}
                 >
                   <span class="share-detail__content-play-triangle" aria-hidden="true" />
@@ -311,6 +315,7 @@ const ContentRow = defineComponent({
                   item={child}
                   collapsed={props.collapsed}
                   onPlayFile={props.onPlayFile}
+                  onPlayPrefetch={props.onPlayPrefetch}
                   platform={props.platform}
                   onToggle={(key: string) => emit("toggle", key)}
                 />
@@ -337,6 +342,8 @@ export default defineComponent({
     truncated: { type: Boolean, default: false },
     /** 传入后视频文件行显示在线播放钮（详情页接线：调播放地址接口 → 弹窗播放） */
     onPlayFile: { type: Function as PropType<(item: ContentItem) => void>, default: null },
+    /** 播放地址预取（2026-10-17 方案B）：hover/按下播放钮时提前发起 play-url 请求 */
+    onPlayPrefetch: { type: Function as PropType<(item: ContentItem) => void>, default: null },
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
   },
@@ -391,7 +398,7 @@ export default defineComponent({
             {items.value.length > 0 ? (
               <ul class="share-detail__content-nodes">
                 {items.value.map((item) => (
-                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} platform={props.platform} onToggle={toggleFolder} />
+                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} onPlayPrefetch={props.onPlayPrefetch} platform={props.platform} onToggle={toggleFolder} />
                 ))}
               </ul>
             ) : (

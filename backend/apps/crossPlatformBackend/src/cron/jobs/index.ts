@@ -21,6 +21,7 @@ import { TreeRefreshJob } from './treeRefresh.job'
 import { MailReportJob } from './mailReport.job'
 import { ContentDedupJob } from './contentDedup.job'
 import { QuarkKeepAliveJob } from './quarkKeepAlive.job'
+import { QuarkDirectUrlWarmJob } from './quarkDirectUrlWarm.job'
 import { ItemAutoMatchJob } from './itemAutoMatch.job'
 import { MetaEnrichJob } from './metaEnrich.job'
 import { TelegramChannelJob } from './telegramChannel.job'
@@ -43,6 +44,7 @@ export const jobRegistry: Record<string, JobConstructor> = {
   mailReport: MailReportJob,
   contentDedup: ContentDedupJob,
   quarkKeepAlive: QuarkKeepAliveJob,
+  quarkDirectUrlWarm: QuarkDirectUrlWarmJob,
   itemAutoMatch: ItemAutoMatchJob,
   metaEnrich: MetaEnrichJob,
   telegramChannel: TelegramChannelJob
