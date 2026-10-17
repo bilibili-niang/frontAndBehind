@@ -84,42 +84,17 @@
   min-width: 0;
 }
 
-// 筛选下拉独立一行：flex-wrap，过窄时自动换行
+// 筛选下拉独立一行：grid 每行 4 个等宽，超出自动换行（2026-10-17 用户定档）
 .share-home__filters {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ice-spacing-sm);
   align-items: stretch;
 }
 
-// 组件库默认 .ice-select 宽度不足以容纳选项文案 + 下拉箭头，各筛选显式定宽
-.share-home__search .share-home__platform-select {
-  width: 148px;
-  flex-shrink: 0;
-}
-
-// 排序下拉：四个选项文案比平台短，定宽略窄
-.share-home__search .share-home__sort-select {
-  width: 124px;
-  flex-shrink: 0;
-}
-
-// R5 类型/年代筛选（原默认宽度过窄，选项文案被截断）
-.share-home__search .share-home__genre-select {
-  width: 116px;
-  flex-shrink: 0;
-}
-
-.share-home__search .share-home__year-select {
-  width: 136px;
-  flex-shrink: 0;
-}
-
-// 标签筛选（单选）：与其他筛选下拉同宽
-.share-home__search .share-home__tag-select {
-  width: 136px;
-  flex-shrink: 0;
+// grid 轨道负责分宽，Select 根元素撑满所在单元格
+.share-home__filters > .ice-select {
+  width: 100%;
 }
 
 // 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
@@ -142,15 +117,9 @@
     min-width: 0;
   }
 
-  // 窄屏各筛选下拉宽度自适应（组内 flex-wrap 换行）
-  .share-home__search .share-home__platform-select,
-  .share-home__search .share-home__sort-select,
-  .share-home__search .share-home__genre-select,
-  .share-home__search .share-home__year-select,
-  .share-home__search .share-home__tag-select {
-    width: auto;
-    flex: 1 1 40%;
-    min-width: 0;
+  // 窄屏筛选降为每行 2 个等宽（grid 列数减半，Select 已 width:100% 撑满单元格）
+  .share-home__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
