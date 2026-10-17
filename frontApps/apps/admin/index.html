@@ -129,5 +129,9 @@
 <body>
 <div id="app"></div>
 <script type="module" src="/src/main.ts"></script>
+<!-- Cloudflare Web Analytics（RUM 手动安装模式——主站灰云直连 Vercel，自动注入不生效；
+     CF beacon 自动忽略 localhost，dev 无需环境门） -->
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e66b0f3a386047c7b68207a7fb4d260a"}'></script>
+<!-- End Cloudflare Web Analytics -->
 </body>
 </html>
