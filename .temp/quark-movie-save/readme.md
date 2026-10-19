@@ -27,5 +27,6 @@ python save.py
 - 2026-10-19 第四轮（Google 人工浏览搜索）：无声蛙鸣（海绵小站 4K 版 75e55a0ba99f，转存 E07/E06 各约 3GB）、黑死病（网盘资源避难所 04e7c2d7d081，1-2季 1080p，转存 S02E01/E02）、我知道你是谁（BT之家 6ff92bd56ba8，实为西班牙剧 Sé quién eres 720p 15 集，转存 E16/E14）——均验证真资源后转存+收录 share 表（taskId=google-manual-20261019）。至此 10 部全部落库+转存
 - 2026-10-19 第五轮：奇巧计程车（Odd Taxi）——Google 摘要 4 条候选全验证（其中裸链 9bda019a5c74 实为韩国电影《出租车司机》，弃），选 ypggb 1080p BluRay REMUX 原盘版 4512eebb07dc（42 文件 63.3GB），转存 E07/E09 各 4.1GB + 收录
 - 2026-10-19 第六轮：用户指明「我知道你是谁」要 Netflix 出品版——即《你》(You/安眠书店)。Google 搜到 suenen 全系列 1-5 季无删减 4K+1080P（71616f12982e，51 文件 261.6GB，2160p NF WEB-DL 杜比视界 HDR），转存最大单片 S03E10(7.7GB)/S04E04(7.4GB) + 收录（标题「你(安眠书店) You」）。注：此前转存的西班牙剧 Sé quién eres 也在 movie 目录，如非所需可删
-- 经验：Google 搜索摘要里常直接暴露 pan.quark.cn/s/ 链接，不必进论坛；链接必须先 stoken+列目录验证真实内容再转存（SoQuark 结果曾验出为漫画源垃圾文件，裸链曾验出为同名电影）
+- 2026-10-19 第七轮（动画三连）：命运石之门（库内系列 65.8GB，转存剧场版 Fuka Ryouiki no Deja vu 6.4GB + EP23）、寒蝉鸣泣之时（库内 81.8GB 全系列，转存 Gou 15 / Sotsu 12 BDRip 各 4.2/2.5GB）直接转存+收录；重启咲良田多轮狩猎——Google/YiOVE 链接验出假货（富二代电影）已清理，RAR 压缩包版不合格已清理，最终 Bing 找到下歌吧（liumingye.cn）聚合站，点「获取下载链接」拿到 VCB-Studio Ma10p_1080p 全 24 集（b96991c67855，12.8GB，30 分钟时效链接），转存 EP13/EP11 + 收录
+- 经验：Google 搜索摘要里常直接暴露 pan.quark.cn/s/ 链接，不必进论坛；链接必须先 stoken+列目录验证真实内容再转存（SoQuark 漫画源、裸链同名电影、YiOVE 富二代电影、RAR 引流包等假货均被验证环节拦下）；Google 无果时换 Bing（分词不同，聚合站资源更多）；下歌吧类聚合站「获取下载链接」按钮可拿 30 分钟时效真链接，需立即转存
 - 坑：Git Bash curl -d 传中文会 U+FFFD（AGENTS §17.14），任务关键词要 `--data-binary @file` 传
