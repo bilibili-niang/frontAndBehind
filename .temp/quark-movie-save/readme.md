@@ -1,0 +1,27 @@
+# 夸克网盘批量转存脚本（quark-movie-save）
+
+## 用途
+
+把指定剧集的夸克分享资源里**单片体积最大的 N 个文件**（体积≈画质）转存到自己夸克网盘的 `/movie` 目录。2026-10-19 为用户个人追剧需求执行，不改业务代码。
+
+## 原理
+
+1. 从 `admin_project.share` 表按 shareId 取分享链接/提取码
+2. `share/sharepage/token` 取 stoken → `share/sharepage/detail` 递归列实时目录（转存必须用实时接口的 `share_fid_token`，share 表 fileTree 里没有）
+3. 文件按 size 降序取 top N → 确保 `/movie` 目录存在（不存在则建）→ `share/sharepage/save` + task 轮询
+4. cookie 从 `cron_config.quark_play_cookie` 读取（只读，不回写 `__puus` 轮换——一次性脚本可接受，服务端保活 cron 会继续维护 cookie）
+
+## 用法
+
+```bash
+python save.py
+```
+
+改 `TARGETS`（标题, shareId）/ `TOP_N` 后可复用。依赖 pymysql，无其他依赖。
+
+## 执行记录
+
+- 2026-10-19：苦尽柑来遇见你/混沌少年时/驯鹿宝贝/One Day/后翼弃兵 5 部各转存最大 2 集（4K 杜比视界/2160p/1080p 共约 51GB）到 /movie，全部成功
+- 2026-10-19 第二轮：pan-crawl 手动任务（task 485872e2）收录后转存 难以置信（1080p 2 集）、无罪之最（1080p 2 集）成功；「黑死病」「我知道你是谁」爬到的链接实际是同名书籍（TG 频道无对应剧集），误转的 4 个书文件已从 movie 目录删除
+- 2026-10-19 第三轮：精确关键词（"黑死病 电视剧 西班牙" 等）与英文名（The Frog 2024 / La Peste）均 0 命中——无声蛙鸣/黑死病/我知道你是谁 3 部在当前 tgChannel 搜索源无夸克资源
+- 坑：Git Bash curl -d 传中文会 U+FFFD（AGENTS §17.14），任务关键词要 `--data-binary @file` 传
