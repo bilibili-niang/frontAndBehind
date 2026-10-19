@@ -14,10 +14,11 @@
 ## 用法
 
 ```bash
-python save.py
+python save.py          # 批量模式：改 TARGETS（标题, shareId）/ TOP_N
+python save_cli.py <标题> <pwd_id> [提取码] [topN]   # 单链接一步式：验证→转存→收录（workflow 闸门用）
 ```
 
-改 `TARGETS`（标题, shareId）/ `TOP_N` 后可复用。依赖 pymysql，无其他依赖。
+`save_cli.py` 是 `.zcode/workflows/quark-transfer.dwf.ts` 工作流的确定性闸门：只认视频扩展名文件（过滤 rar/doc 引流包）、全链路成功才 exit 0；猎手子代理找到候选链接后逐个过闸门，全灭则标记失败。依赖 pymysql。
 
 ## 执行记录
 
