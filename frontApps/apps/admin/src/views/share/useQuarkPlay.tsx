@@ -74,6 +74,9 @@ export function useQuarkPlay() {
     playModal = useModal({
       title: "在线播放",
       width: 960,
+      // 移动端全屏播放（ui-modal-fullscreen）：窄屏或手机横屏（高度 ≤500 的横屏即手机），
+      // 桌面保持 960 常规弹窗
+      fullscreen: window.matchMedia("(max-width: 768px), (orientation: landscape) and (max-height: 500px)").matches,
       rootClassName: "admin-video-play-modal",
       content: () => (
         <VideoPlayModal
