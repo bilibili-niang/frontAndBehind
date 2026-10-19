@@ -26,5 +26,6 @@ python save.py
 - 2026-10-19 第三轮：精确关键词（"黑死病 电视剧 西班牙" 等）与英文名（The Frog 2024 / La Peste）均 0 命中——无声蛙鸣/黑死病/我知道你是谁 3 部在当前 tgChannel 搜索源无夸克资源
 - 2026-10-19 第四轮（Google 人工浏览搜索）：无声蛙鸣（海绵小站 4K 版 75e55a0ba99f，转存 E07/E06 各约 3GB）、黑死病（网盘资源避难所 04e7c2d7d081，1-2季 1080p，转存 S02E01/E02）、我知道你是谁（BT之家 6ff92bd56ba8，实为西班牙剧 Sé quién eres 720p 15 集，转存 E16/E14）——均验证真资源后转存+收录 share 表（taskId=google-manual-20261019）。至此 10 部全部落库+转存
 - 2026-10-19 第五轮：奇巧计程车（Odd Taxi）——Google 摘要 4 条候选全验证（其中裸链 9bda019a5c74 实为韩国电影《出租车司机》，弃），选 ypggb 1080p BluRay REMUX 原盘版 4512eebb07dc（42 文件 63.3GB），转存 E07/E09 各 4.1GB + 收录
+- 2026-10-19 第六轮：用户指明「我知道你是谁」要 Netflix 出品版——即《你》(You/安眠书店)。Google 搜到 suenen 全系列 1-5 季无删减 4K+1080P（71616f12982e，51 文件 261.6GB，2160p NF WEB-DL 杜比视界 HDR），转存最大单片 S03E10(7.7GB)/S04E04(7.4GB) + 收录（标题「你(安眠书店) You」）。注：此前转存的西班牙剧 Sé quién eres 也在 movie 目录，如非所需可删
 - 经验：Google 搜索摘要里常直接暴露 pan.quark.cn/s/ 链接，不必进论坛；链接必须先 stoken+列目录验证真实内容再转存（SoQuark 结果曾验出为漫画源垃圾文件，裸链曾验出为同名电影）
 - 坑：Git Bash curl -d 传中文会 U+FFFD（AGENTS §17.14），任务关键词要 `--data-binary @file` 传
