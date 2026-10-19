@@ -513,3 +513,64 @@ html[theme="dark"] .share-detail {
   font-weight: var(--font-weight-medium, 500);
   line-height: 1.6;
 }
+
+/* 播放历史续看横幅（2026-10-19）：header 与资源访问卡之间的独立区域，非文件树内 */
+.share-detail__resume-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-md);
+  margin-bottom: var(--ice-spacing-md);
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+  border: 1px solid color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ice-color-primary) 6%, transparent);
+
+  .share-detail__resume-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ice-color-primary);
+    color: var(--ice-color-bg-100);
+    font-size: 10px;
+  }
+
+  .share-detail__resume-text {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ice-spacing-sm);
+    min-width: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .share-detail__resume-file {
+    overflow: hidden;
+    color: var(--color-text-base);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .share-detail__resume-clock {
+    flex: 0 0 auto;
+    color: var(--ice-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// 移动端：横幅换行排布（文件名独占一行）
+@media (max-width: 540px) {
+  .share-detail__resume-banner {
+    flex-wrap: wrap;
+
+    .share-detail__resume-text {
+      flex-basis: 100%;
+      order: 3;
+      flex-wrap: wrap;
+    }
+  }
+}

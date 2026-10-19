@@ -352,3 +352,28 @@
     max-height: 48vh;
   }
 }
+
+/* 播放历史当前集高亮（2026-10-19）：主色左描边 + 浅主色底，行内追加「正在看」徽章由 ::after 承担 */
+.share-detail__content-row--current {
+  position: relative;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--ice-color-primary);
+
+  &::after {
+    content: "正在看";
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 var(--ice-spacing-xs);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--ice-color-primary) 14%, transparent);
+    color: var(--ice-color-primary);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
+  // 有播放钮时徽章排在播放钮左侧（播放钮是行内最后一个元素，用 order 调位）
+  .share-detail__content-play {
+    order: 1;
+  }
+}

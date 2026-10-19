@@ -167,6 +167,26 @@ export default defineComponent({
       });
     };
 
+    // 播放历史续看横幅（2026-10-19）：历史页点入带 fid/t/fn query——
+    // 顶部独立横幅展示上次进度，「继续播放」以该 fid 拉起播放器（进度恢复走弹窗内 getPlayProgress）
+    const resumeFid = computed(() => (route.query.fid as string) || "");
+    const resumePosition = computed(() => Number(route.query.t) || 0);
+    const resumeName = computed(() => {
+      const raw = route.query.fn as string | undefined;
+      return raw ? decodeURIComponent(raw) : "";
+    });
+    const fmtClock = (sec: number) => {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const ss = Math.floor(sec % 60);
+      const mmss = `${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+      return h > 0 ? `${h}:${mmss}` : mmss;
+    };
+    const handleResume = () => {
+      if (!resumeFid.value) return;
+      handlePlayFile({ fid: resumeFid.value, name: resumeName.value || "继续播放" });
+    };
+
     // 文件树在线播放（夸克 cookie 链路）：与作品页共用 composable
     const { openPlayModal, prefetchPlayUrl } = useQuarkPlay();
     const handlePlayFile = (item: { fid: string | null; name: string }) => {
@@ -286,6 +306,28 @@ export default defineComponent({
               </div>
             </header>
 
+            {resumeFid.value && permissionStore.isAdmin && (
+              <div class="share-detail__resume-banner">
+                <span class="share-detail__resume-icon" aria-hidden="true">
+                  ▶
+                </span>
+                <span class="share-detail__resume-text">
+                  上次看到
+                  {resumeName.value && (
+                    <span class="share-detail__resume-file" title={resumeName.value}>
+                      {resumeName.value}
+                    </span>
+                  )}
+                  {resumePosition.value > 0 && (
+                    <span class="share-detail__resume-clock">{fmtClock(resumePosition.value)}</span>
+                  )}
+                </span>
+                <Button type="primary" size="small" onClick={handleResume}>
+                  继续播放
+                </Button>
+              </div>
+            )}
+
             <ResourceAccessCard
               share={share}
               onCopy={copyText}
@@ -369,6 +411,7 @@ export default defineComponent({
                 }
                 truncated={Boolean(share.fileTree?.truncated)}
                 platform={share.platform}
+                highlightFid={resumeFid.value || null}
                 onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
                 onPlayPrefetch={permissionStore.isAdmin ? handlePlayPrefetch : undefined}
               />

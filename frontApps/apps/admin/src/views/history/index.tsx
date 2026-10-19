@@ -8,7 +8,6 @@ import { useRouter } from "vue-router";
 import { Button, Empty, Spin } from "@pkg/ui";
 import type { RouteMeta } from "@/router/routeMeta";
 import LandingHeader from "@/components/landing/LandingHeader";
-import { useQuarkPlay } from "@/views/share/useQuarkPlay";
 import {
   clearPlayHistory,
   listPlayHistory,
@@ -54,7 +53,6 @@ export default defineComponent({
   name: "PlayHistoryPage",
   setup() {
     const router = useRouter();
-    const { openPlayModal } = useQuarkPlay();
     const list = ref<PlayHistoryRow[]>([]);
     const total = ref(0);
     const page = ref(1);
@@ -79,18 +77,16 @@ export default defineComponent({
     };
     onMounted(() => load(true));
 
-    /** 继续播放：原地拉起播放器（打开时自动查进度 seek 恢复） */
-    const resume = (row: PlayHistoryRow) => {
-      void openPlayModal(row.shareId, { fid: row.fid, name: row.fileName || row.videoTitle }, {
-        videoTitle: row.videoTitle,
-        posterPath: row.posterPath,
-        platform: row.platform,
+    /** 跳详情页：文件树高亮当前集（fid）+ 顶部独立「继续播放」横幅（进度随 query 带过去） */
+    const goDetail = (row: PlayHistoryRow) => {
+      void router.push({
+        path: `/share/detail/${row.shareId}`,
+        query: {
+          fid: row.fid,
+          t: String(row.position || 0),
+          ...(row.fileName ? { fn: encodeURIComponent(row.fileName) } : {}),
+        },
       });
-    };
-
-    const goWork = (row: PlayHistoryRow) => {
-      // 作品页需要 groupKey，历史行没有——退而求其次：按标题搜索
-      void router.push({ path: "/share/home", query: { keyword: row.videoTitle } });
     };
 
     const handleRemove = async (row: PlayHistoryRow) => {
@@ -138,12 +134,12 @@ export default defineComponent({
                 const finished = row.duration ? row.position / row.duration >= 0.9 : false;
                 return (
                   <div key={row.id} class="play-history__card">
-                    <div class="play-history__poster-wrap" onClick={() => resume(row)}>
+                    <div class="play-history__poster-wrap" onClick={() => goDetail(row)}>
                       <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} lazyLoad />
                       <div class="play-history__resume-badge">▶ 继续观看</div>
                     </div>
                     <div class="play-history__body">
-                      <div class="play-history__video-title" title={row.videoTitle} onClick={() => goWork(row)}>
+                      <div class="play-history__video-title" title={row.videoTitle} onClick={() => goDetail(row)}>
                         {row.videoTitle || row.fileName}
                       </div>
                       <div class="play-history__file">
