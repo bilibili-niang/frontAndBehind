@@ -52,3 +52,31 @@
   font-size: var(--text-xs);
   text-transform: uppercase;
 }
+
+/* =============================================================
+ * 移动端：弹窗全屏化走 useModal 的 fullscreen 选项（ui-modal-fullscreen，
+ * useQuarkPlay 按「窄屏 / 手机横屏」断点传入），这里只处理播放器本体——
+ * 去圆角边到边、meta 栏自己补安全区边距。
+ * ============================================================= */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .ui-modal-fullscreen .video-play-modal__player {
+    max-height: none;
+    border-radius: 0;
+
+    .art-video-player {
+      border-radius: 0;
+    }
+  }
+
+  .ui-modal-fullscreen .video-play-modal__meta {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  /* 移动横屏：16:9 会超出视口高度，放弃比例改吃满剩余高度（header + meta 预算约 140px） */
+  @media (orientation: landscape) {
+    .ui-modal-fullscreen .video-play-modal__player {
+      aspect-ratio: auto;
+      height: calc(100dvh - 140px);
+    }
+  }
+}
