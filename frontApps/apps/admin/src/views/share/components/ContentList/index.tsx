@@ -1,4 +1,4 @@
-import { computed, defineComponent, PropType, ref } from "vue";
+import { computed, defineComponent, nextTick, PropType, ref, watch } from "vue";
 import { tmdbImageUrl } from "@pkg/utils";
 import { FileTree, isPlayableVideoNode } from "@pkg/core";
 import { comparePartItems, formatBytes, parsePartLabel } from "../../detail/utils";
@@ -230,6 +230,8 @@ const ContentRow = defineComponent({
     onPlayPrefetch: { type: Function as PropType<(item: ContentItem) => void>, default: null },
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
+    /** 播放历史高亮：当前观看集的 fid（行加高亮标识） */
+    highlightFid: { type: String, default: null },
   },
   emits: ["toggle"],
   setup(props, { emit }) {
@@ -261,7 +263,14 @@ const ContentRow = defineComponent({
               </span>
             </button>
           ) : (
-            <div class="share-detail__content-row share-detail__content-row--file">
+            <div
+              class={{
+                "share-detail__content-row": true,
+                "share-detail__content-row--file": true,
+                "share-detail__content-row--current": !!item.fid && item.fid === props.highlightFid,
+              }}
+              data-fid={item.fid ?? undefined}
+            >
               <span class="share-detail__content-name" title={item.name}>{item.name}</span>
               {item.partLabel && <span class="share-detail__content-badge">{item.partLabel}</span>}
               {item.versionSuffix && <span class="share-detail__content-version">{item.versionSuffix}</span>}
@@ -317,6 +326,7 @@ const ContentRow = defineComponent({
                   onPlayFile={props.onPlayFile}
                   onPlayPrefetch={props.onPlayPrefetch}
                   platform={props.platform}
+                  highlightFid={props.highlightFid}
                   onToggle={(key: string) => emit("toggle", key)}
                 />
               ))}
@@ -346,6 +356,8 @@ export default defineComponent({
     onPlayPrefetch: { type: Function as PropType<(item: ContentItem) => void>, default: null },
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
+    /** 播放历史高亮：当前观看集的 fid（高亮行 + 自动展开祖先 + 滚动定位） */
+    highlightFid: { type: String, default: null },
   },
   setup(props) {
     const showRawTree = ref(false);
@@ -368,6 +380,36 @@ export default defineComponent({
       collect(items.value);
     }
     const collapsed = ref<Set<string>>(initialCollapsed);
+
+    // 播放历史高亮（2026-10-19）：按 fid 找到当前集行，展开其全部祖先目录并滚动到可见。
+    // items 异步构建完成后再执行一次即可（fid 变化仅来自重新进入页面）
+    const locateHighlight = (list: ContentItem[], fid: string): ContentItem[] | null => {
+      for (const item of list) {
+        if (item.fid === fid) return [item];
+        if (item.isDir) {
+          const sub = locateHighlight(item.children, fid);
+          if (sub) return [item, ...sub];
+        }
+      }
+      return null;
+    };
+    watch(
+      [items, () => props.highlightFid],
+      ([, fid]) => {
+        if (!fid) return;
+        const chain = locateHighlight(items.value, fid);
+        if (!chain || chain.length < 2) return; // 根层文件无需展开
+        const next = new Set(collapsed.value);
+        for (const node of chain.slice(0, -1)) next.delete(node.key);
+        collapsed.value = next;
+        void nextTick(() => {
+          document
+            .querySelector(`[data-fid="${CSS.escape(fid)}"]`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      },
+      { immediate: true },
+    );
 
     const toggleFolder = (key: string) => {
       const next = new Set(collapsed.value);
@@ -398,7 +440,7 @@ export default defineComponent({
             {items.value.length > 0 ? (
               <ul class="share-detail__content-nodes">
                 {items.value.map((item) => (
-                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} onPlayPrefetch={props.onPlayPrefetch} platform={props.platform} onToggle={toggleFolder} />
+                  <ContentRow key={item.key} item={item} collapsed={collapsed.value} onPlayFile={props.onPlayFile} onPlayPrefetch={props.onPlayPrefetch} platform={props.platform} highlightFid={props.highlightFid} onToggle={toggleFolder} />
                 ))}
               </ul>
             ) : (
