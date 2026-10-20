@@ -16,6 +16,8 @@ import {
 import { RUN_STATUS_META } from "@/constants/workflow";
 import type { RouteMeta } from "@/router/routeMeta";
 import RunPanel from "../components/RunPanel";
+import WorkflowRunModal from "../components/WorkflowRunModal";
+import WorkflowRunsModal from "../components/WorkflowRunsModal";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -36,8 +38,11 @@ export default defineComponent({
       void router.push(row.id ? { path: "/workflow/edit", query: { id: String(row.id) } } : { path: "/workflow/edit" });
     };
 
+    // 弹窗化（用户诉求：详情/运行效果不跳页）
+    const runsModalDef = ref<{ id: number; name: string } | null>(null);
+    const runModalRunId = ref<number | null>(null);
     const goRuns = (row: WorkflowDefinitionRow) => {
-      void router.push({ path: "/workflow/runs", query: { definitionId: String(row.id) } });
+      runsModalDef.value = { id: row.id, name: row.name };
     };
 
     const handleDelete = (row: WorkflowDefinitionRow) => {
@@ -132,7 +137,7 @@ export default defineComponent({
               return (
                 <span
                   class="workflow-list__last-run"
-                  onClick={() => void router.push({ path: "/workflow/run-detail", query: { runId: String(last.runId) } })}
+                  onClick={() => { runModalRunId.value = last.runId; }}
                   title={last.error || `运行 #${last.runId}`}
                 >
                   <Tag color={meta.color}>{meta.label}</Tag>
@@ -170,6 +175,20 @@ export default defineComponent({
     });
     tableRefresh = refresh;
 
-    return () => <Table />;
+    return () => (
+      <div class="workflow-list-page">
+        <Table />
+        {runsModalDef.value && (
+          <WorkflowRunsModal
+            definitionId={runsModalDef.value.id}
+            definitionName={runsModalDef.value.name}
+            onClose={() => { runsModalDef.value = null; tableRefresh?.(); }}
+          />
+        )}
+        {runModalRunId.value !== null && (
+          <WorkflowRunModal runId={runModalRunId.value} onClose={() => { runModalRunId.value = null; tableRefresh?.(); }} />
+        )}
+      </div>
+    );
   }
 });
