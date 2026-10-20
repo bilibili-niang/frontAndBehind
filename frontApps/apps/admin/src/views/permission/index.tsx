@@ -8,7 +8,9 @@ export const routeMeta = {
   requiresAuth: true,
   order: 800,
   icon: 'data-user',
-  role: 'admin'
+  role: 'admin',
+  // 父级直达自动跳首个子页（与 decoration 同机制；缺它父路径内容区空白）
+  redirect: ''
 }
 
 export default defineComponent({

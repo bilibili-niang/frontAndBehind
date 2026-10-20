@@ -271,11 +271,9 @@ export default defineConfig(({ mode }) => {
         }
       }
     },
-    optimizeDeps: {
-      include: [
-        'simplebar-vue'
-      ]
-    },
+    // 2026-10-21 移除孤儿配置 include:['simplebar-vue']：包未安装且全仓无引用，
+    // 启动即「Failed to resolve dependency」且会卡住后续动态 import 的预构建（decoration 列表白屏根因）
+    optimizeDeps: {},
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))
