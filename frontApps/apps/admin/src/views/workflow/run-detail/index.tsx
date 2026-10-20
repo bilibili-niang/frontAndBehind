@@ -35,7 +35,7 @@ export default defineComponent({
 
     const goBack = () => {
       const definitionId = run.value?.definitionId;
-      void router.push(definitionId ? { path: "/admin/workflow/runs", query: { definitionId: String(definitionId) } } : { path: "/admin/workflow/runs" });
+      void router.push(definitionId ? { path: "/workflow/runs", query: { definitionId: String(definitionId) } } : { path: "/workflow/runs" });
     };
 
     return () => (

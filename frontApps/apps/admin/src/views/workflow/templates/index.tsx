@@ -17,10 +17,9 @@ import "./index.scss";
 
 export const routeMeta: RouteMeta = {
   title: "邮件模板库",
-  order: 9,
+  order: 3,
   requiresAuth: true,
-  role: "admin",
-  hideInMenu: true
+  role: "admin"
 };
 
 export default defineComponent({

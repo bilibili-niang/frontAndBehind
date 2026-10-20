@@ -270,7 +270,7 @@ export default defineComponent({
     return () => (
       <div class="workflow-editor" onDragover={(e: DragEvent) => e.preventDefault()} onDrop={onDrop}>
         <header class="workflow-editor__topbar">
-          <Button type="text" onClick={() => void router.push("/admin/workflow/list")}>← 返回</Button>
+          <Button type="text" onClick={() => void router.push("/workflow/list")}>← 返回</Button>
           <Input v-model:value={name.value} placeholder="工作流名称" class="workflow-editor__name" />
           <Input v-model:value={description.value} placeholder="描述（可选）" class="workflow-editor__desc" />
           <Button onClick={() => { showRunPanel.value = !showRunPanel.value; }}>运行…</Button>

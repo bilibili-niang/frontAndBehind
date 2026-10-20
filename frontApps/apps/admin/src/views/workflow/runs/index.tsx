@@ -12,10 +12,9 @@ import "./index.scss";
 
 export const routeMeta: RouteMeta = {
   title: "工作流运行历史",
-  order: 7,
+  order: 2,
   requiresAuth: true,
-  role: "admin",
-  hideInMenu: true
+  role: "admin"
 };
 
 const fmtMs = (ms: number | null) => (ms === null ? "-" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
@@ -94,7 +93,7 @@ export default defineComponent({
             customRender: ({ record }: any) => (
               <a
                 class="workflow-runs__link"
-                onClick={() => void router.push({ path: "/admin/workflow/run-detail", query: { runId: String(record.id) } })}
+                onClick={() => void router.push({ path: "/workflow/run-detail", query: { runId: String(record.id) } })}
               >
                 查看详情
               </a>

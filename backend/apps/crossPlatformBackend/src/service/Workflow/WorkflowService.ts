@@ -71,7 +71,31 @@ export class WorkflowService {
       limit: params.size,
       offset: (params.current - 1) * params.size
     })
-    return { records: rows.map(r => r.get({ plain: true })), total: count, current: params.current, size: params.size }
+    const records = rows.map(r => r.get({ plain: true }) as Record<string, any>)
+    // 最近一次运行效果（v2 用户诉求：列表直接看到每个工作流跑起来的样子）
+    if (records.length) {
+      const ids = records.map(r => r.id as number)
+      const recent = await WorkflowRun.findAll({
+        where: { definitionId: { [Op.in]: ids } },
+        order: [['id', 'DESC']],
+        limit: ids.length * 10
+      })
+      const lastByDefinition = new Map<number, any>()
+      for (const run of recent) {
+        const plain = run.get({ plain: true }) as Record<string, any>
+        if (!lastByDefinition.has(plain.definitionId)) {
+          lastByDefinition.set(plain.definitionId, {
+            runId: plain.id,
+            status: plain.status,
+            totalDurationMs: plain.totalDurationMs,
+            error: plain.error,
+            createdAt: plain.createdAt
+          })
+        }
+      }
+      for (const r of records) r.lastRun = lastByDefinition.get(r.id as number) ?? null
+    }
+    return { records, total: count, current: params.current, size: params.size }
   }
 
   async run(
