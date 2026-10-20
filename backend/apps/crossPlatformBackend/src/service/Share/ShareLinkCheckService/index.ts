@@ -127,7 +127,7 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
     if (this.isRunning()) return this.onConflictRunning() as LinkCheckJobStart
 
     const limit = Math.min(Math.max(1, Number(input.limit) || 20), HARD_LIMIT)
-    const rows = await this.resolveTargets(input, limit)
+    const rows = await this.listTargets(input, limit)
     // 空任务不启动：瞬时结束的 finished 事件会在前端订阅前发布（事件总线无重放），前端会收不到
     if (rows.length === 0) {
       return { jobId: '', total: 0, reused: false }
@@ -146,46 +146,17 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
   /** 逐条串行检测 + 写回 + 推送进度（防风控：条目间隔 REQUEST_INTERVAL_MS） */
   private async runJob(job: LinkCheckJobState, rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>) {
     for (const [index, row] of rows.entries()) {
-      // 夸克等平台传提取码探测真实内容（2026-09-03：修"需提取码"分享被误杀 INVALID）；
-      // fetchTree=true 顺带刷新 fileTree 列（LinkCheck 为手动触发的低频管理操作，量 20-50 可承受）
-      const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
-      const payload: Record<string, any> = {
-        linkStatus: result.linkStatus,
-        linkCheckedAt: new Date(),
-        linkCheckReason: result.reason.slice(0, 255)
-      }
-      // 探测到文件树 → 原子刷新 fileTree（公共构造，与「更新文件树」操作同一落库格式；探测不到保留原值）
-      const fileTree = buildFileTreeColumn(result)
-      if (fileTree) {
-        payload.fileTree = fileTree
-      }
-      try {
-        await this.shareRepo.update(row.id, payload as any)
-      } catch (err: any) {
-        logError(`[ShareLinkCheck] 写回失败 id=${row.id}: ${err?.message}`)
-      }
-      const item: LinkCheckItemResult = {
-        id: row.id,
-        title: row.title,
-        platform: row.platform,
-        url: row.url,
-        linkStatus: result.linkStatus,
-        reason: result.reason,
-        shareTitle: result.title,
-        elapsedMs: result.elapsedMs
-      }
+      const item = await this.probeAndWriteback(row)
       job.items.push(item)
       job.done = index + 1
-      if (result.linkStatus === LINK_STATUS.VALID) job.valid++
-      else if (result.linkStatus === LINK_STATUS.INVALID) job.invalid++
-      else if (result.linkStatus === LINK_STATUS.ERROR) job.error++
+      if (item.linkStatus === LINK_STATUS.VALID) job.valid++
+      else if (item.linkStatus === LINK_STATUS.INVALID) job.invalid++
+      else if (item.linkStatus === LINK_STATUS.ERROR) job.error++
 
       logInfo(
         `[ShareLinkCheck] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} ${row.url} => ` +
-        `${LINK_STATUS_LABEL[result.linkStatus] ?? result.linkStatus}` +
-        `(httpStatus=${result.httpStatus ?? '-'} finalUrl=${result.finalUrl ?? '-'} ` +
-        `分享标题=${result.title ?? '-'} htmlLength=${result.htmlLength} 耗时=${result.elapsedMs}ms) ` +
-        `判定依据：${result.reason}`
+        `${LINK_STATUS_LABEL[item.linkStatus] ?? item.linkStatus}（分享标题=${item.shareTitle ?? '-'} ` +
+        `耗时=${item.elapsedMs}ms）判定依据：${item.reason}`
       )
       await this.publishProgress(job, {
         jobId: job.jobId,
@@ -204,8 +175,46 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
     )
   }
 
-  /** 解析检测目标：ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享 */
-  private async resolveTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
+  /**
+   * 单条探测并回写（2026-10-20 工作流原子化抽出的公共方法，runJob 逐条复用）：
+   * 夸克等平台传提取码探测真实内容（2026-09-03：修"需提取码"分享被误杀 INVALID）；
+   * fetchTree=true 顺带刷新 fileTree 列（低频管理操作，量 20-50 可承受）。
+   * 写回失败不阻断（返回 item 但 logError——巡检的写回是旁路增强，探测结论本身已在返回值中）。
+   */
+  async probeAndWriteback(row: { id: string; title: string; platform: string; url: string; extractCode: string | null }): Promise<LinkCheckItemResult> {
+    const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
+    const payload: Record<string, any> = {
+      linkStatus: result.linkStatus,
+      linkCheckedAt: new Date(),
+      linkCheckReason: result.reason.slice(0, 255)
+    }
+    // 探测到文件树 → 原子刷新 fileTree 列（公共构造，与「更新文件树」操作同一落库格式；探测不到保留原值）
+    const fileTree = buildFileTreeColumn(result)
+    if (fileTree) {
+      payload.fileTree = fileTree
+    }
+    try {
+      await this.shareRepo.update(row.id, payload as any)
+    } catch (err: any) {
+      logError(`[ShareLinkCheck] 写回失败 id=${row.id}: ${err?.message}`)
+    }
+    return {
+      id: row.id,
+      title: row.title,
+      platform: row.platform,
+      url: row.url,
+      linkStatus: result.linkStatus,
+      reason: result.reason,
+      shareTitle: result.title,
+      elapsedMs: result.elapsedMs
+    }
+  }
+
+  /**
+   * 检测目标清单（2026-10-20 工作流原子化公开化，startJob 复用）：
+   * ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享
+   */
+  async listTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
     const ShareModel = seq.models.Share as any
     const where: any = { deletedAt: null }
 

@@ -203,7 +203,8 @@ export class WorkflowRunEngine {
                   nodeName: step.name ?? step.id,
                   runId,
                   config: step.config || {},
-                  vars,
+                  // 循环体插值面：全局 vars + item/index（浅拷贝，不污染全局 vars）
+                  vars: { ...vars, item: loop.item, index: loop.index },
                   loop,
                   signal
                 }
