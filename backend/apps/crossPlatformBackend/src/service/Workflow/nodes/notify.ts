@@ -35,6 +35,8 @@ export const notifyNode: NodeExecutor = {
     const messageId = await messageService.notifyTaskEvent({
       userId: toUserId,
       type: 'workflow',
+      // 关联 run：消息盒子「展开明细」按此拉取运行步骤结果（MessageBell wf-run: 分支）
+      jobId: ctx.runId ? `wf-run:${ctx.runId}` : null,
       level: level as 'info' | 'success' | 'warning' | 'error',
       title: interpolateText(String(ctx.config.title), ctx.vars),
       content: ctx.config.content ? interpolateText(String(ctx.config.content), ctx.vars) : null

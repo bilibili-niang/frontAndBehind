@@ -155,6 +155,7 @@ export class WorkflowRunEngine {
     const ctx: NodeRunContext = {
       nodeId: node.id,
       nodeName: node.name ?? node.id,
+      runId,
       config: node.config || {},
       vars,
       signal,
@@ -168,6 +169,7 @@ export class WorkflowRunEngine {
                 const loopCtx: NodeRunContext = {
                   nodeId: step.id,
                   nodeName: step.name ?? step.id,
+                  runId,
                   config: step.config || {},
                   vars,
                   loop,
