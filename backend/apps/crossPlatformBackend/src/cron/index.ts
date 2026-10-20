@@ -220,6 +220,18 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'minute',
     config: { channels: 'Netdisk_Movies,Aliyun_4K_Movies' },
     enabled: false
+  },
+  {
+    // 工作流定时触发（2026-10-20 v2 自动化）：零业务逻辑，只按 schedule 调 workflowService.run；
+    // 默认停用（无指向定义的 seed 无意义），管理员在工作流编排页建好定义后手动建此任务指向它
+    name: '工作流定时触发（内置）',
+    type: 'workflowTrigger',
+    description: '到点触发指定工作流（definitionId 在任务配置里填）；自动触发带互斥，上一轮未结束自动跳过',
+    scheduleType: 'interval',
+    intervalValue: 30,
+    intervalUnit: 'minute',
+    config: { definitionId: 0 },
+    enabled: false
   }
 ]
 

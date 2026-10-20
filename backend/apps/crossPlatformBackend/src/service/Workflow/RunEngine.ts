@@ -15,6 +15,7 @@ import WorkflowRunStep, { serializeStepIo } from '@/schema/workflow/WorkflowRunS
 import type { WorkflowNodeConfig, WorkflowEdgeConfig } from '@/schema/workflow/WorkflowDefinition'
 import { validateGraph, topoSort } from './graph'
 import { requireExecutor } from './nodeRegistry'
+import { messageService } from '@/service/Message/MessageService'
 import type { NodeRunContext, InlineStep } from './types'
 
 const runEventKey = (runId: number) => `workflow:run:${runId}`
@@ -38,6 +39,7 @@ export class WorkflowRunEngine {
   async startRun(definition: WorkflowDefinition, input: Record<string, any>, userId: number): Promise<number> {
     const nodes = definition.get('nodes') as WorkflowNodeConfig[]
     const edges = definition.get('edges') as WorkflowEdgeConfig[]
+    const settings = (definition.get('settings') || null) as Record<string, any> | null
     validateGraph(nodes, edges)
     const run = await WorkflowRun.create({
       definitionId: definition.get('id') as number,
@@ -45,7 +47,7 @@ export class WorkflowRunEngine {
       definitionSnapshot: { nodes, edges },
       input: input || null,
       status: RUN_STATUS.RUNNING,
-      triggeredBy: userId
+      triggeredBy: userId || 'system'
     } as never)
     const runId = run.get('id') as number
     // 异步执行：不 await，异常全量落 run 行（不丢事实源）
@@ -53,7 +55,37 @@ export class WorkflowRunEngine {
       logError(`[WorkflowRun#${runId}] 引擎异常：${e?.message}`)
       await this.finishRun(runId, RUN_STATUS.FAILED, String(e?.message || e)).catch(() => {})
     })
+    // 失败通知钩子（v2 自动化）：settings.onFailureNotifyUserId 配置后，失败投站内信；
+    // 通知在 execute 的 catch 内做（含节点失败路径），此处只挂监听
+    void this.watchFailure(runId, definition.get('name') as string, settings?.onFailureNotifyUserId)
     return runId
+  }
+
+  /** 失败通知：轮询 run 终态（run 由 execute 落库），failed 且配置了通知人则投 error 站内信 */
+  private async watchFailure(runId: number, definitionName: string, notifyUserId?: string): Promise<void> {
+    if (!notifyUserId) return
+    for (let i = 0; i < 240; i++) {
+      await new Promise(r => setTimeout(r, 5000))
+      const run = await WorkflowRun.findByPk(runId)
+      if (!run) return
+      const status = run.get('status') as string
+      if (status === 'running') continue
+      if (status === RUN_STATUS.FAILED) {
+        try {
+          await messageService.notifyTaskEvent({
+            userId: String(notifyUserId),
+            type: 'workflow',
+            jobId: `wf-run:${runId}`,
+            level: 'error',
+            title: `工作流「${definitionName}」运行失败（#${runId}）`,
+            content: (run.get('error') as string) || '未记录错误信息'
+          })
+        } catch (e: any) {
+          logError(`[WorkflowRun#${runId}] 失败通知投递异常：${e?.message}`)
+        }
+      }
+      return
+    }
   }
 
   /** 取消：置 cancelled 并中断当前节点（执行器经 signal 感知） */
