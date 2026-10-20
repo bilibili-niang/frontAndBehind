@@ -1,8 +1,9 @@
 /**
- * AI 审查 LLM 客户端 —— 适配器注册表
+ * 公共 LLM 客户端 —— 适配器注册表（服务方：AiReviewService / Workflow 编排 LLM 节点）
  *
  * 来源：.temp/share-ai-review/llmClient.mts（2026-09-14 服务端化移植，实测通过的参数与阈值）
  * 2026-09-15 适配器化：协议实现与 provider 注册解耦，AI_REVIEW_PROVIDER 标识符一键切换。
+ * 2026-10-19 自 service/Share/AiReviewService/ 上移为公共服务（工作流平台复用，行为零变化）。
  *
  * 可用适配器（标识符 → 通道）：
  *   - stepfun（外网用）：Step Plan 订阅端点 https://api.stepfun.com/step_plan/v1/chat/completions
@@ -71,6 +72,8 @@ export interface ChatOptions {
   system: string
   user: string
   maxTokens?: number
+  /** 节点级通道覆盖（工作流 LLM 节点）；缺省走 AI_REVIEW_PROVIDER 全局解析 */
+  provider?: string
 }
 
 export interface ChatResult {
@@ -367,17 +370,29 @@ const MAX_TOKENS = 32768
 /** 探活专用预算（预算过小会被推理耗尽导致 content 为空） */
 const PROBE_MAX_TOKENS = 512
 
+/** 按标识符解析适配器（节点级 provider 覆盖用）；未注册 fail fast */
+export function resolveAdapter(provider?: string): LlmAdapter {
+  if (!provider?.trim()) return currentAdapter()
+  const adapter = ADAPTERS[provider.trim()]
+  if (!adapter) {
+    throw new LlmFatalError(`未知 LLM provider="${provider}"，可用标识符：${Object.keys(ADAPTERS).join(' / ')}`)
+  }
+  return adapter
+}
+
 /** 单次对话（含网络/5xx 一次重试；适配器分发与解析的完整封装） */
 export async function chat(options: ChatOptions): Promise<ChatResult> {
+  const run = () => {
+    const adapter = resolveAdapter(options.provider)
+    return adapter.chatOnce(options, currentModel(adapter))
+  }
   try {
-    const adapter = currentAdapter()
-    return await adapter.chatOnce(options, currentModel(adapter))
+    return await run()
   } catch (e: any) {
     if (e instanceof LlmFatalError || e instanceof LlmContentRejectedError) throw e
     // 网络/5xx/超时抖动：短暂等待后重试一次（内容拒审不重试——再送也是拒）
     await sleep(2500)
-    const adapter = currentAdapter()
-    return await adapter.chatOnce(options, currentModel(adapter))
+    return await run()
   }
 }
 
@@ -391,4 +406,115 @@ export async function pingGateway(): Promise<void> {
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
+}
+
+// ---- 流式对话（2026-10-19 工作流平台：llm_delta 逐字推送）----
+// 能力边界：stepfun/glm 为 OpenAI 兼容 SSE，真流式；litellm/m3 是 Anthropic 协议网关，
+// chatStream 直接复用非流式实现、整段一次性回调（协议差异明示，非静默降级）。流式不重试。
+
+/** OpenAI 兼容 SSE 解析：处理 delta 跨 chunk 边界（buffer 按行切分）/ [DONE] / 注释空行 */
+export async function openAiCompatibleStream(
+  label: string,
+  url: string,
+  headers: Record<string, string>,
+  payload: Record<string, any>,
+  onDelta: (delta: string) => void
+): Promise<ChatResult> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({ ...payload, stream: true }),
+      signal: controller.signal
+    })
+    // 非 2xx 先把 body 读成文本做错误分类；2xx 不得预读（body 要交给 reader 流式解析）
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      if (res.status === 401 || res.status === 403) {
+        throw new LlmFatalError(`${label} 流式拒绝(${res.status})，key/额度/模型权限问题：${errText.slice(0, 300)}`)
+      }
+      if (CONTENT_REJECTED_PATTERN.test(errText)) throw new LlmContentRejectedError(`${label} 流式内容拒审：${errText.slice(0, 160)}`)
+      throw new Error(`${label} 流式请求失败 HTTP ${res.status}：${errText.slice(0, 200)}`)
+    }
+    if (!res.body) throw new Error(`${label} 流式响应无 body`)
+    // SSE 真流式：ReadableStream reader 逐 chunk 喂行缓冲（delta 跨 chunk 边界由行缓冲兜住）
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder('utf-8')
+    let buffer = ''
+    let full = ''
+    let usage: any = null
+    const consumeLine = (rawLine: string): 'done' | void => {
+      const line = rawLine.trim()
+      if (!line || !line.startsWith('data:')) return
+      const data = line.slice(5).trim()
+      if (data === '[DONE]') return 'done'
+      try {
+        const json = JSON.parse(data)
+        const delta: string = json?.choices?.[0]?.delta?.content || json?.choices?.[0]?.message?.content || ''
+        if (delta) {
+          full += delta
+          onDelta(delta)
+        }
+        if (json?.usage) usage = json.usage
+      } catch {
+        // 单行非 JSON（keep-alive 注释等）跳过——SSE 协议允许注释行
+      }
+    }
+    let doneSeen = false
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
+      for (const line of lines) {
+        if (consumeLine(line) === 'done') {
+          doneSeen = true
+          break
+        }
+      }
+      if (doneSeen) break
+    }
+    if (!doneSeen && buffer) consumeLine(buffer)
+    // 空流校验统一在退出后（含 [DONE] 但无内容的场景）
+    if (!full) throw emptyContentError({ choices: [{ finish_reason: 'stream-empty' }] }, label)
+    return { text: full, usage }
+  } catch (e: any) {
+    if (controller.signal.aborted) throw new Error(`${label} 流式请求超时(TIMEOUT_MS)`)
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * 流式单次对话（无重试——流中断属网络异常，重放会产生已推送的重复 delta）。
+ * llm 节点统一入口：OpenAI 兼容通道走真流式，Anthropic 网关通道整段回调。
+ */
+export async function chatStream(options: ChatOptions, onDelta: (delta: string) => void): Promise<ChatResult> {
+  const adapter = resolveAdapter(options.provider)
+  const model = currentModel(adapter)
+  if (adapter.id === 'stepfun') {
+    return openAiCompatibleStream(
+      'StepFun',
+      `https://${STEPFUN_API_HOST}${STEPFUN_CHAT_PATH}`,
+      { Authorization: `Bearer ${STEPFUN_KEY}` },
+      { model, max_tokens: options.maxTokens ?? MAX_TOKENS, messages: [{ role: 'system', content: options.system }, { role: 'user', content: options.user }] },
+      onDelta
+    )
+  }
+  if (adapter.id === 'glm') {
+    return openAiCompatibleStream(
+      'GLM',
+      `https://${GLM_API_HOST}${GLM_CHAT_PATH}`,
+      { Authorization: `Bearer ${GLM_KEY}` },
+      { model, max_tokens: options.maxTokens ?? MAX_TOKENS, messages: [{ role: 'system', content: options.system }, { role: 'user', content: options.user }] },
+      onDelta
+    )
+  }
+  const result = await adapter.chatOnce(options, model)
+  onDelta(result.text)
+  return result
 }
