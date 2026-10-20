@@ -17,6 +17,9 @@ import { forEachNode } from './nodes/forEach'
 import { shareQueryNode } from './nodes/shareQuery'
 import { shareUpdateNode } from './nodes/shareUpdate'
 import { mailSendNode } from './nodes/mailSend'
+import { linkCheckListNode } from './nodes/linkCheckList'
+import { linkCheckProbeNode } from './nodes/linkCheckProbe'
+import { linkCheckSummaryNode } from './nodes/linkCheckSummary'
 import { aiReviewNode } from './nodes/aiReview'
 import { linkCheckNode } from './nodes/linkCheck'
 import { resupplyNode } from './nodes/resupply'
@@ -35,6 +38,9 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   shareQueryNode,
   shareUpdateNode,
   mailSendNode,
+  linkCheckListNode,
+  linkCheckProbeNode,
+  linkCheckSummaryNode,
   aiReviewNode,
   linkCheckNode,
   resupplyNode,
