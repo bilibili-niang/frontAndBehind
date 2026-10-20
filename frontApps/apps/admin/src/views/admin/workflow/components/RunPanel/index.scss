@@ -1,0 +1,45 @@
+.workflow-run-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-md);
+
+  &__hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--ice-font-size-sm, 13px);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-xs);
+  }
+
+  &__label {
+    color: var(--color-text-base);
+    font-size: var(--ice-font-size-sm, 13px);
+    font-weight: 500;
+    font-family: var(--ice-font-family-mono, monospace);
+  }
+
+  &__input {
+    padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+    border: 1px solid var(--color-border-split);
+    border-radius: var(--ice-border-radius-base, 6px);
+    background: var(--ice-color-bg-300);
+    color: var(--color-text-base);
+    font-size: var(--ice-font-size-sm, 13px);
+    resize: vertical;
+
+    &:focus {
+      outline: none;
+      border-color: var(--ice-color-primary);
+    }
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ice-spacing-sm);
+  }
+}

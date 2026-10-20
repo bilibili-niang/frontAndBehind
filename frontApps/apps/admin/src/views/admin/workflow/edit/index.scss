@@ -1,0 +1,222 @@
+.workflow-editor {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 60px);
+  min-height: 0;
+  background: var(--ice-color-bg-400, var(--ice-color-bg-300));
+
+  &__topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--ice-spacing-sm);
+    padding: var(--ice-spacing-xs) var(--ice-spacing-md);
+    border-bottom: 1px solid var(--color-border-split);
+    background: var(--ice-color-bg-300);
+    flex-shrink: 0;
+
+    :deep(.workflow-editor__name) {
+      width: 200px;
+
+      input {
+        font-weight: 500;
+      }
+    }
+
+    :deep(.workflow-editor__desc) {
+      width: 260px;
+    }
+  }
+
+  &__main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__palette {
+    width: 150px;
+    flex-shrink: 0;
+    overflow: auto;
+    border-right: 1px solid var(--color-border-split);
+    background: var(--ice-color-bg-300);
+    padding: var(--ice-spacing-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-md);
+  }
+
+  &__palette-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-xs);
+  }
+
+  &__palette-group-title {
+    font-size: var(--ice-font-size-xs, 12px);
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  &__palette-item {
+    padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+    border: 1px solid var(--color-border-split);
+    border-radius: var(--ice-border-radius-base, 6px);
+    background: var(--ice-color-bg-400, var(--ice-color-bg-300));
+    color: var(--color-text-base);
+    font-size: var(--ice-font-size-sm, 13px);
+    cursor: grab;
+    text-align: left;
+    transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      border-color: var(--ice-color-primary);
+      transform: translateX(2px);
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__canvas {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+
+    :deep(.vue-flow__node-workflow) {
+      cursor: pointer;
+    }
+
+    // 条件节点双出口水平错位（class 定位，不写行内样式）
+    :deep(.workflow-flow-node__handle-true) {
+      left: 28% !important;
+    }
+
+    :deep(.workflow-flow-node__handle-false) {
+      left: 72% !important;
+    }
+  }
+
+  &__run-panel {
+    position: absolute;
+    top: var(--ice-spacing-md);
+    left: var(--ice-spacing-md);
+    width: 340px;
+    max-height: 70%;
+    overflow: auto;
+    padding: var(--ice-spacing-md);
+    border: 1px solid var(--color-border-split);
+    border-radius: var(--ice-border-radius-lg, 8px);
+    background: var(--ice-color-bg-300);
+    box-shadow: 0 8px 24px color-mix(in srgb, #000 18%, transparent);
+    z-index: 10;
+  }
+
+  &__console {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-sm);
+    padding: var(--ice-spacing-md);
+    border-left: 1px solid color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
+    background: var(--ice-color-bg-300);
+    overflow: auto;
+    z-index: 10;
+  }
+
+  &__console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--ice-font-size-sm, 13px);
+    color: var(--color-text-base);
+    font-weight: 500;
+  }
+}
+
+// 节点本体（VueFlow slot 内渲染）
+.workflow-flow-node {
+  min-width: 140px;
+  padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+  border: 2px solid var(--color-border-split);
+  border-radius: var(--ice-border-radius-base, 6px);
+  background: var(--ice-color-bg-300);
+  color: var(--color-text-base);
+  font-size: var(--ice-font-size-sm, 13px);
+  transition: border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &--selected,
+  &:hover {
+    border-color: var(--ice-color-primary);
+  }
+
+  &--flow {
+    border-left-width: 4px;
+    border-left-color: color-mix(in srgb, var(--ice-color-primary) 55%, transparent);
+  }
+
+  &--business {
+    border-left-width: 4px;
+    border-left-color: color-mix(in srgb, var(--ice-color-warning, #f5a623) 65%, transparent);
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    gap: var(--ice-spacing-xs);
+  }
+
+  &__icon {
+    display: inline-flex;
+    color: var(--ice-color-primary);
+  }
+
+  &__name {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__port-label {
+    position: absolute;
+    bottom: -18px;
+    font-size: 10px;
+    color: var(--color-text-secondary);
+
+    &--true {
+      left: 22%;
+    }
+
+    &--false {
+      right: 22%;
+    }
+  }
+
+  // 运行状态灯（编辑器内 WS 事件驱动 node.class）
+  &.wf-node--running,
+  &--running {
+    border-color: var(--ice-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ice-color-primary) 35%, transparent);
+  }
+
+  &.wf-node--success,
+  &--success {
+    border-color: var(--ice-color-success, #30a46c);
+  }
+
+  &.wf-node--error,
+  &--error {
+    border-color: var(--ice-color-error, #e5484d);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ice-color-error, #e5484d) 35%, transparent);
+  }
+
+  &.wf-node--skipped,
+  &--skipped {
+    opacity: 0.55;
+  }
+}

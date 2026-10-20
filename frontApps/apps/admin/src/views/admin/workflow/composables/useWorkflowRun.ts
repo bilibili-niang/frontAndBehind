@@ -1,0 +1,154 @@
+/**
+ * useWorkflowRun - 运行实时状态（2026-10-19 S7）
+ * 数据源：初次拉 run detail（含落库 steps）→ running 则订阅 WS workflow:run:<runId> 续播。
+ * 事件模型（§17.9 无重放）：node_start/node_end 维护 liveSteps；llm_delta 追加流式区；
+ * 安全超时 + 轮询兜底对齐终态（§17.2 惯例）。WS 推送失败不影响事实源（落库）。
+ */
+import { ref, watch, onScopeDispose, type Ref } from "vue";
+import { message } from "@pkg/ui";
+import { realtimeClient } from "@/services/realtimeClient";
+import {
+  getWorkflowRunDetail,
+  cancelWorkflowRun,
+  type WorkflowRunDetail,
+  type WorkflowRunStepRow
+} from "@/api/workflow";
+import type { WorkflowWsEvent } from "@/constants/workflow";
+
+export const useWorkflowRun = (runId: Ref<number>) => {
+  const run = ref<WorkflowRunDetail | null>(null);
+  const loading = ref(false);
+  const liveDelta = ref<{ nodeId: string; text: string } | null>(null);
+
+  let unsubscribe: (() => void) | null = null;
+  let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let disposed = false;
+
+  const clearTimers = () => {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+    if (pollTimer) clearInterval(pollTimer);
+    timeoutTimer = null;
+    pollTimer = null;
+  };
+
+  const teardown = () => {
+    unsubscribe?.();
+    unsubscribe = null;
+    clearTimers();
+  };
+
+  const dispose = () => {
+    disposed = true;
+    teardown();
+  };
+
+  /** 事件 → liveSteps 更新（就地改 run.steps，复用 RunStepTimeline 渲染） */
+  const applyEvent = (event: WorkflowWsEvent) => {
+    const current = run.value;
+    if (!current) return;
+    const steps = current.steps as WorkflowRunStepRow[];
+    if (event.type === "node_start") {
+      steps.push({
+        id: 0,
+        runId: current.id,
+        nodeId: event.nodeId!,
+        nodeType: event.nodeType || "",
+        nodeName: event.nodeName || event.nodeId!,
+        status: "running",
+        input: null,
+        output: null,
+        error: null,
+        usage: null,
+        durationMs: null,
+        startedAt: new Date().toISOString(),
+        endedAt: null
+      });
+      if (event.nodeType === "llm") liveDelta.value = { nodeId: event.nodeId!, text: "" };
+    } else if (event.type === "llm_delta") {
+      // 惰性初始化：订阅可能晚于 node_start（快启动竞态），首个 delta 直接建流式区
+      if (!liveDelta.value || liveDelta.value.nodeId !== event.nodeId) {
+        liveDelta.value = { nodeId: event.nodeId!, text: "" };
+      }
+      liveDelta.value = { nodeId: event.nodeId!, text: liveDelta.value.text + (event.delta || "") };
+    } else if (event.type === "node_end") {
+      const step = [...steps].reverse().find(s => s.nodeId === event.nodeId && s.status === "running");
+      if (step) {
+        step.status = (event.status as WorkflowRunStepRow["status"]) || "success";
+        step.output = event.output ?? null;
+        step.error = event.error ?? null;
+        step.usage = event.usage ?? null;
+        step.durationMs = event.durationMs ?? null;
+        step.endedAt = new Date().toISOString();
+      }
+      if (liveDelta.value?.nodeId === event.nodeId && event.status !== "running") {
+        // 结束后把全文并入 step 输出展示，流式区收起
+        liveDelta.value = null;
+      }
+    } else if (event.type === "run_end") {
+      current.status = (event.status as WorkflowRunDetail["status"]) || current.status;
+      current.totalDurationMs = event.totalDurationMs ?? current.totalDurationMs;
+      current.error = event.error ?? current.error;
+      liveDelta.value = null;
+      teardown();
+      // 终态后拉一次权威数据对齐（事件可能丢）
+      void load(false);
+    }
+  };
+
+  const subscribeLive = () => {
+    teardown();
+    const key = `workflow:run:${runId.value}`;
+    unsubscribe = realtimeClient.subscribe(key, (event: unknown) => {
+      applyEvent(event as WorkflowWsEvent);
+    });
+    // WS 无重放（§17.9）：快工作流可能在订阅建立前已发完事件——订阅期间 2.5s 轻量轮询
+    // 以落库为事实源对齐（§13 读写分离），WS 到达时实时加速；终态在 load 内自动 teardown
+    pollTimer = setInterval(() => {
+      if (run.value?.status !== "running") {
+        clearTimers();
+        return;
+      }
+      void load(false);
+    }, 2500);
+    // 安全超时：节点数 × 30s + 60s 缓冲，超时停止轮询并提示（§17.2）
+    const stepCount = run.value?.definitionSnapshot?.nodes?.length || 5;
+    const estimate = stepCount * 30_000 + 60_000;
+    timeoutTimer = setTimeout(() => {
+      if (run.value?.status !== "running") return;
+      message.info("运行超时未收到实时事件，请稍后刷新查看结果");
+      clearTimers();
+    }, estimate);
+  };
+
+  const load = async (subscribe: boolean) => {
+    if (disposed) return;
+    loading.value = true;
+    try {
+      const res = await getWorkflowRunDetail(runId.value);
+      if (res?.isSuccess()) {
+        run.value = res.getData();
+        if (subscribe && run.value.status === "running") subscribeLive();
+        else if (run.value.status !== "running") teardown();
+      }
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const cancelRunning = async () => {
+    const res = await cancelWorkflowRun(runId.value);
+    if (res?.isSuccess()) {
+      message.success(res.getData().cancelled ? "已取消" : "运行不在进行中");
+      await load(false);
+    }
+  };
+
+  watch(runId, id => {
+    if (id) void load(true);
+  }, { immediate: true });
+
+  onScopeDispose(dispose);
+
+  return { run, loading, liveDelta, cancelRunning, dispose };
+};
