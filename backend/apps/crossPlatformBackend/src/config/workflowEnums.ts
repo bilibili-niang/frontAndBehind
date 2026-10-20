@@ -53,7 +53,11 @@ export const NODE_TYPES = [
   'shareHealth',
   'seoPush',
   'alertCheck',
-  'tvFollow'
+  'tvFollow',
+  'treeRefreshList',
+  'treeRefreshOne',
+  'metaEnrichList',
+  'metaEnrichOne'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 

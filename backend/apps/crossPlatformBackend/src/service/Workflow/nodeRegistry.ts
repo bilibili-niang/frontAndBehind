@@ -31,6 +31,10 @@ import { shareHealthNode } from './nodes/shareHealth'
 import { seoPushNode } from './nodes/seoPush'
 import { alertCheckNode } from './nodes/alertCheck'
 import { tvFollowNode } from './nodes/tvFollow'
+import { treeRefreshListNode } from './nodes/treeRefreshList'
+import { treeRefreshOneNode } from './nodes/treeRefreshOne'
+import { metaEnrichListNode } from './nodes/metaEnrichList'
+import { metaEnrichOneNode } from './nodes/metaEnrichOne'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -58,7 +62,11 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   shareHealthNode,
   seoPushNode,
   alertCheckNode,
-  tvFollowNode
+  tvFollowNode,
+  treeRefreshListNode,
+  treeRefreshOneNode,
+  metaEnrichListNode,
+  metaEnrichOneNode
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))

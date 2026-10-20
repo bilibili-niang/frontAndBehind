@@ -172,7 +172,7 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
       const kind = classifyTree(tree)
       let item: MetaEnrichItemResult
       try {
-        const outcome = await this.enrichOne(row.id, row.title, tree, kind, job)
+        const outcome = await this.enrichOne(row.id, row.title, tree, kind)
         item = { id: row.id, title: row.title, kind, ...outcome }
       } catch (err: any) {
         item = { id: row.id, title: row.title, kind, outcome: 'failed', source: null, metaTitle: null, reason: `刮削异常: ${err?.message || err}`.slice(0, 160) }
@@ -182,6 +182,7 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
       if (item.outcome === 'matched') job.matched += 1
       else if (item.outcome === 'not_found') job.notFound += 1
       else job.failed += 1
+      if (item.source) job.bySource[item.source] = (job.bySource[item.source] ?? 0) + 1
 
       job.done += 1
       // 逐条进度走 debug：appender 不入库（批期一天 3w+ 行），detail.log 文件保留
@@ -207,12 +208,43 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
    * 单条刮削：按树类型路由多源，命中即写（matched），全源查无写 not_found，异常上抛计 failed。
    * 返回 outcome + 命中来源 + 命中标题（供进度展示与统计）。
    */
-  private async enrichOne(
+  /**
+   * 富化队列（2026-10-21 工作流原子化公开包装，startJob 复用同口径）：
+   * 有树且未匹配的平台条目，limit 上限 1000。
+   */
+  async listEnrichQueue(limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string; fileTree: { tree?: FileTreeNode | null } | null }>> {
+    return (await this.shareRepo.findUnmatchedWithTree(Math.min(1000, Math.max(1, Math.floor(Number(limit) || 200))))) as Array<{
+      id: string
+      title: string
+      platform: string
+      url: string
+      fileTree: { tree?: FileTreeNode | null } | null
+    }>
+  }
+
+  /**
+   * 单条刮削入口（2026-10-21 工作流原子化公开包装）：row（富化队列项）→ classifyTree → enrichOne。
+   */
+  async enrichTarget(row: { id: string; title: string; fileTree: { tree?: FileTreeNode | null } | null }): Promise<{
+    outcome: 'matched' | 'not_found' | 'failed'
+    source: SearchableMetaSource | null
+    metaTitle: string | null
+    reason: string
+  }> {
+    const tree = row.fileTree?.tree ?? null
+    const kind = classifyTree(tree)
+    return this.enrichOne(row.id, row.title, tree, kind)
+  }
+
+  /**
+   * 单条刮削（2026-10-21 工作流原子化：去 job 参数解耦，bySource 计数移交调用方）。
+   * 流程：树×TMDB 别名池 → TMDB 标题搜索 → 类型路由源链（googlebooks/douban/bangumi/youku）。
+   */
+  async enrichOne(
     id: string,
     title: string,
     tree: FileTreeNode | null,
-    kind: TreeKind,
-    job: MetaEnrichJobState
+    kind: TreeKind
   ): Promise<{ outcome: 'matched' | 'not_found'; source: SearchableMetaSource | null; metaTitle: string | null; reason: string }> {
     const cleanTitle = (title || '').trim()
     // ① 影视树：树×TMDB 别名池置信匹配（最强信号，优先于一切标题搜索）
@@ -220,7 +252,6 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
       const matched = await matchTitle({ tree, realTitle: null, fallbackTitle: cleanTitle }).catch(() => null)
       if (matched?.matched && matched.meta) {
         await this.writeBack(id, matched.meta)
-        job.bySource.tmdb = (job.bySource.tmdb ?? 0) + 1
         return { outcome: 'matched', source: 'tmdb', metaTitle: matched.meta.title, reason: '树×别名池置信匹配' }
       }
     }
@@ -232,7 +263,6 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
       const tmdbMeta = await tmdbMetaService.enrichByTitle(cleanTitle)
       if (!tmdbMeta.notFound) {
         await this.writeBack(id, tmdbMeta)
-        job.bySource.tmdb = (job.bySource.tmdb ?? 0) + 1
         return { outcome: 'matched', source: 'tmdb', metaTitle: tmdbMeta.title, reason: 'TMDB 标题搜索命中' }
       }
     }
@@ -247,7 +277,6 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
         const meta = await this.searchAndFetch(source, cleanTitle)
         if (meta) {
           await this.writeBack(id, meta)
-          job.bySource[source] = (job.bySource[source] ?? 0) + 1
           return { outcome: 'matched', source, metaTitle: meta.title, reason: `${source} 命中` }
         }
       } catch (err: any) {
