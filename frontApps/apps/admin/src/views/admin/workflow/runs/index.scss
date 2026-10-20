@@ -1,0 +1,18 @@
+.workflow-runs {
+  height: 100%;
+
+  &__link {
+    color: var(--ice-color-primary);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  :deep(.workflow-runs__row-failed) {
+    td {
+      background: color-mix(in srgb, var(--ice-color-error, #e5484d) 6%, transparent);
+    }
+  }
+}

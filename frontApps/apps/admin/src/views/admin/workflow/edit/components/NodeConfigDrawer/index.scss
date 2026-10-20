@@ -1,0 +1,110 @@
+.node-config-drawer {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--color-border-split);
+  background: var(--ice-color-bg-300);
+  min-height: 0;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+    border-bottom: 1px solid var(--color-border-split);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--ice-font-size-md, 14px);
+    color: var(--color-text-base);
+  }
+
+  &__body {
+    flex: 1;
+    overflow: auto;
+    padding: var(--ice-spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-md);
+    min-height: 0;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-xs);
+  }
+
+  &__label {
+    color: var(--color-text-base);
+    font-size: var(--ice-font-size-sm, 13px);
+    font-weight: 500;
+  }
+
+  &__required {
+    color: var(--ice-color-error, #e5484d);
+    margin-left: 2px;
+  }
+
+  &__input {
+    padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
+    border: 1px solid var(--color-border-split);
+    border-radius: var(--ice-border-radius-base, 6px);
+    background: var(--ice-color-bg-400, var(--ice-color-bg-300));
+    color: var(--color-text-base);
+    font-size: var(--ice-font-size-sm, 13px);
+    font-family: inherit;
+    resize: vertical;
+    width: 100%;
+    box-sizing: border-box;
+
+    &:focus {
+      outline: none;
+      border-color: var(--ice-color-primary);
+    }
+  }
+
+  &__help {
+    color: var(--color-text-secondary);
+    font-size: var(--ice-font-size-xs, 12px);
+    line-height: 1.5;
+  }
+
+  &__vars {
+    border: 1px dashed var(--color-border-split);
+    border-radius: var(--ice-border-radius-base, 6px);
+    padding: var(--ice-spacing-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ice-spacing-xs);
+  }
+
+  &__vars-title {
+    font-size: var(--ice-font-size-xs, 12px);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  &__var {
+    font-size: var(--ice-font-size-xs, 12px);
+    color: var(--color-text-base);
+    line-height: 1.6;
+
+    code {
+      color: var(--ice-color-primary);
+      background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+      border-radius: 3px;
+      padding: 0 3px;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ice-spacing-sm);
+    padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+    border-top: 1px solid var(--color-border-split);
+  }
+}
