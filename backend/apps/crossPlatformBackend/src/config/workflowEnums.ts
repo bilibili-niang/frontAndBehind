@@ -43,7 +43,17 @@ export const NODE_TYPES = [
   'aiReview',
   'linkCheck',
   'resupply',
-  'notify'
+  'notify',
+  'linkCheckList',
+  'linkCheckProbe',
+  'linkCheckSummary',
+  'resupplyFind',
+  'resupplyOne',
+  'dataClean',
+  'shareHealth',
+  'seoPush',
+  'alertCheck',
+  'tvFollow'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 

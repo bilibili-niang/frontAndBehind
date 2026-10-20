@@ -24,6 +24,13 @@ import { aiReviewNode } from './nodes/aiReview'
 import { linkCheckNode } from './nodes/linkCheck'
 import { resupplyNode } from './nodes/resupply'
 import { notifyNode } from './nodes/notify'
+import { resupplyFindNode } from './nodes/resupplyFind'
+import { resupplyOneNode } from './nodes/resupplyOne'
+import { dataCleanNode } from './nodes/dataClean'
+import { shareHealthNode } from './nodes/shareHealth'
+import { seoPushNode } from './nodes/seoPush'
+import { alertCheckNode } from './nodes/alertCheck'
+import { tvFollowNode } from './nodes/tvFollow'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -44,7 +51,14 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   aiReviewNode,
   linkCheckNode,
   resupplyNode,
-  notifyNode
+  notifyNode,
+  resupplyFindNode,
+  resupplyOneNode,
+  dataCleanNode,
+  shareHealthNode,
+  seoPushNode,
+  alertCheckNode,
+  tvFollowNode
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))
