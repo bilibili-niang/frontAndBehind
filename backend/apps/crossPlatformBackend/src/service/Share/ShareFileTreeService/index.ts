@@ -196,108 +196,125 @@ export default class ShareFileTreeService extends SequentialItemJob<FileTreeRefr
    * 条目间隔与链检一致防风控）；>1 时 N 道 runner 共享游标并发探测（条目间隔为每道各自
    * 的节流，聚合速率约 N 倍），进度与计数按完成序推进。计数/游标均为单线程同步递增无竞态。
    */
+  /**
+   * 刷新目标清单（2026-10-21 工作流原子化公开包装，startJob 复用同口径）：
+   * ids 优先；scope=stale/noTree/noFid 三种批刷队列。
+   */
+  async listRefreshTargets(input: FileTreeRefreshInput): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
+    if (input.ids?.length) return this.shareRepo.findWhereIn(input.ids.filter(Boolean).slice(0, HARD_LIMIT))
+    if (input.scope === 'stale') return this.resolveStaleRows(input)
+    if (input.scope === 'noFid') return this.resolveNoFidRows(input)
+    return this.resolveNoTreeRows(input)
+  }
+
+  /**
+   * 单条刷新（2026-10-21 工作流原子化抽出的公共方法，runJob.processOne 复用）：
+   * ed2k 合成 / verifyPanLink 探测 / 写树+健康 / 无树哨兵，全流程不依赖 job 状态。
+   * outcome 供调用方计数：updated=建树成功 / unchanged=无树哨兵 / failed=写回失败或探测异常。
+   */
+  async refreshOne(row: { id: string; title: string; platform: string; url: string; extractCode: string | null }): Promise<{
+    item: FileTreeRefreshItemResult
+    outcome: 'updated' | 'unchanged' | 'failed'
+  }> {
+    let item: FileTreeRefreshItemResult
+    let outcome: 'updated' | 'unchanged' | 'failed' = 'unchanged'
+    try {
+      // ed2k 电驴链接：文件名/大小内嵌于链接本身，直接合成树（零网络）——
+      // ed2k 走 eDonkey/Kad 网络（非 BT DHT），元数据需在线共享节点，2026 年基本不可得
+      if (/^ed2k:\/\//i.test(row.url)) {
+        const synthesized = synthesizeEd2kFileTree(row.url, row.title)
+        if (synthesized) {
+          await this.shareRepo.update(row.id, { fileTree: synthesized } as any)
+          item = {
+            id: row.id,
+            title: row.title,
+            platform: row.platform,
+            updated: true,
+            truncated: false,
+            fileCount: synthesized.fileCount,
+            reason: 'ed2k 链接内嵌元数据直接合成'
+          }
+          return { item, outcome: 'updated' }
+        }
+        // 畸形 ed2k 链接 → 落到下方常规探测（会失败写哨兵，无妨）
+      }
+      // 与链接检测同一探测入口：fetchTree=true 递归抓树；不携带健康字段语义
+      const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
+      const fileTree = buildFileTreeColumn(result)
+      item = {
+        id: row.id,
+        title: row.title,
+        platform: row.platform,
+        updated: false,
+        truncated: fileTree?.truncated ?? false,
+        fileCount: fileTree?.fileCount ?? result.fileCount ?? null,
+        reason: result.reason
+      }
+      // 探测到文件树 → 只刷新 fileTree 列（探测不到保留原值，不覆盖为 null）
+      if (fileTree) {
+        try {
+          // 2026-10-05 治本：探测成功即「分享页实际可访问」的权威证据，顺带写链接健康——
+          // 原设计不触碰健康字段导致导入资源「有树但永久待检测」滞留（09-30 excel 波次 925 条实证）
+          const healthPatch = result.linkStatus === LINK_STATUS.VALID
+            ? { linkStatus: LINK_STATUS.VALID, linkCheckedAt: new Date() }
+            : {}
+          await this.shareRepo.update(row.id, { fileTree, ...healthPatch } as any)
+          item.updated = true
+          outcome = 'updated'
+        } catch (err: any) {
+          logError(`[ShareFileTree] 写回失败 id=${row.id}: ${err?.message}`)
+          outcome = 'failed'
+        }
+      } else if (result.linkStatus === LINK_STATUS.ERROR) {
+        // 2026-09-29 补丁：探测异常（网络超时/HTTP 错误）≠ 确认无树。verifyPanLink 从不
+        // throw（probeShare 内部把网络异常归 ERROR），若走 unchanged+哨兵，一次网络抖动
+        // 就会把活链藏进 30 天哨兵出队。此处计 failed、不写哨兵——行留队列下批自然重试。
+        outcome = 'failed'
+      } else {
+        outcome = 'unchanged'
+        // 2026-09-29 死队列修复：确认无树也写哨兵（fileTree.noTreeProbedAt），让
+        // findNoTreeRows 的批刷队列把本行出队（30 天后哨兵过期才允许重试）——
+        // 此前 unchanged 不写任何标记，探测不到树的行永远占住 createdAt 升序的队头
+        // 被反复重探（生产实测每批 500 条更新率 0~14%，队列半年不前进）。
+        // 哨兵行 $.tree 为 SQL NULL，HAS_TREE 双判仍判无树，不影响 C 端可见性口径。
+        // 2026-10-05 治本：探测出确定性失效（如夸克接口「分享地址已失效」）时顺带写
+        // 链接健康——失效结论是网盘接口的权威回答，不该只写哨兵而让链接状态永久待检测
+        try {
+          await this.shareRepo.update(row.id, {
+            fileTree: { noTreeProbedAt: new Date().toISOString() },
+            ...(result.linkStatus === LINK_STATUS.INVALID
+              ? { linkStatus: LINK_STATUS.INVALID, linkCheckedAt: new Date() }
+              : {})
+          } as any)
+        } catch (err: any) {
+          logError(`[ShareFileTree] 无树哨兵写回失败 id=${row.id}: ${err?.message}`)
+        }
+      }
+    } catch (err: any) {
+      item = {
+        id: row.id,
+        title: row.title,
+        platform: row.platform,
+        updated: false,
+        truncated: false,
+        fileCount: null,
+        reason: `探测异常: ${err?.message || err}`.slice(0, 160)
+      }
+      outcome = 'failed'
+    }
+    return { item, outcome }
+  }
+
   private async runJob(
     job: FileTreeRefreshJobState,
     rows: Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>,
     concurrency = 1
   ) {
     const processOne = async (row: { id: string; title: string; platform: string; url: string; extractCode: string | null }) => {
-      let item: FileTreeRefreshItemResult
-      try {
-        // ed2k 电驴链接：文件名/大小内嵌于链接本身，直接合成树（零网络）——
-        // ed2k 走 eDonkey/Kad 网络（非 BT DHT），元数据需在线共享节点，2026 年基本不可得
-        if (/^ed2k:\/\//i.test(row.url)) {
-          const synthesized = synthesizeEd2kFileTree(row.url, row.title)
-          if (synthesized) {
-            await this.shareRepo.update(row.id, { fileTree: synthesized } as any)
-            job.updated++
-            item = {
-              id: row.id,
-              title: row.title,
-              platform: row.platform,
-              updated: true,
-              truncated: false,
-              fileCount: synthesized.fileCount,
-              reason: 'ed2k 链接内嵌元数据直接合成'
-            }
-            job.items.push(item)
-            job.done++
-            // 逐条进度日志降 debug：批次完成已有汇总行，逐条 info 曾日产 2.5 万行灌库（2026-10-12）
-            logDebug(`[ShareFileTree] [${job.done}/${job.total}] id=${row.id} platform=${row.platform} updated=true（ed2k 合成）fileCount=${synthesized.fileCount}`)
-            await this.publishProgress(job, {
-              jobId: job.jobId,
-              current: job.done,
-              total: job.total,
-              item
-            })
-            return
-          }
-          // 畸形 ed2k 链接 → 落到下方常规探测（会失败写哨兵，无妨）
-        }
-        // 与链接检测同一探测入口：fetchTree=true 递归抓树；不携带健康字段语义
-        const result = await verifyPanLink(row.url, { extractCode: row.extractCode, fetchTree: true })
-        const fileTree = buildFileTreeColumn(result)
-        item = {
-          id: row.id,
-          title: row.title,
-          platform: row.platform,
-          updated: false,
-          truncated: fileTree?.truncated ?? false,
-          fileCount: fileTree?.fileCount ?? result.fileCount ?? null,
-          reason: result.reason
-        }
-        // 探测到文件树 → 只刷新 fileTree 列（探测不到保留原值，不覆盖为 null）
-        if (fileTree) {
-          try {
-            // 2026-10-05 治本：探测成功即「分享页实际可访问」的权威证据，顺带写链接健康——
-            // 原设计不触碰健康字段导致导入资源「有树但永久待检测」滞留（09-30 excel 波次 925 条实证）
-            const healthPatch = result.linkStatus === LINK_STATUS.VALID
-              ? { linkStatus: LINK_STATUS.VALID, linkCheckedAt: new Date() }
-              : {}
-            await this.shareRepo.update(row.id, { fileTree, ...healthPatch } as any)
-            item.updated = true
-            job.updated++
-          } catch (err: any) {
-            logError(`[ShareFileTree] 写回失败 id=${row.id}: ${err?.message}`)
-            job.failed++
-          }
-        } else if (result.linkStatus === LINK_STATUS.ERROR) {
-          // 2026-09-29 补丁：探测异常（网络超时/HTTP 错误）≠ 确认无树。verifyPanLink 从不
-          // throw（probeShare 内部把网络异常归 ERROR），若走 unchanged+哨兵，一次网络抖动
-          // 就会把活链藏进 30 天哨兵出队。此处计 failed、不写哨兵——行留队列下批自然重试。
-          job.failed++
-        } else {
-          job.unchanged++
-          // 2026-09-29 死队列修复：确认无树也写哨兵（fileTree.noTreeProbedAt），让
-          // findNoTreeRows 的批刷队列把本行出队（30 天后哨兵过期才允许重试）——
-          // 此前 unchanged 不写任何标记，探测不到树的行永远占住 createdAt 升序的队头
-          // 被反复重探（生产实测每批 500 条更新率 0~14%，队列半年不前进）。
-          // 哨兵行 $.tree 为 SQL NULL，HAS_TREE 双判仍判无树，不影响 C 端可见性口径。
-          // 2026-10-05 治本：探测出确定性失效（如夸克接口「分享地址已失效」）时顺带写
-          // 链接健康——失效结论是网盘接口的权威回答，不该只写哨兵而让链接状态永久待检测
-          try {
-            await this.shareRepo.update(row.id, {
-              fileTree: { noTreeProbedAt: new Date().toISOString() },
-              ...(result.linkStatus === LINK_STATUS.INVALID
-                ? { linkStatus: LINK_STATUS.INVALID, linkCheckedAt: new Date() }
-                : {})
-            } as any)
-          } catch (err: any) {
-            logError(`[ShareFileTree] 无树哨兵写回失败 id=${row.id}: ${err?.message}`)
-          }
-        }
-      } catch (err: any) {
-        item = {
-          id: row.id,
-          title: row.title,
-          platform: row.platform,
-          updated: false,
-          truncated: false,
-          fileCount: null,
-          reason: `探测异常: ${err?.message || err}`.slice(0, 160)
-        }
-        job.failed++
-      }
+      const { item, outcome } = await this.refreshOne(row)
+      if (outcome === 'updated') job.updated++
+      else if (outcome === 'failed') job.failed++
+      else job.unchanged++
 
       job.items.push(item)
       job.done++
