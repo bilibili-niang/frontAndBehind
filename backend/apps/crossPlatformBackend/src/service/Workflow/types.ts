@@ -32,6 +32,8 @@ export interface InlineStep {
 export interface NodeRunContext {
   nodeId: string
   nodeName: string
+  /** 所属 run（业务节点关联消息明细用，如 notify 的 jobId=wf-run:<runId>） */
+  runId?: number
   config: Record<string, any>
   /** 上游节点输出（key = 画布节点 id）；插值/取值的统一数据面 */
   vars: Record<string, any>

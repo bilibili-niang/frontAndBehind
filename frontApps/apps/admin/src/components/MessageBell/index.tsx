@@ -12,8 +12,13 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } 
 import { CollapseCard, Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
 import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type TaskLogLine, type UserMessageItem } from "@/api/message";
+import { getWorkflowRunDetail, type WorkflowRunDetail } from "@/api/workflow";
 import { PLATFORM_LABELS } from "@/constants/share";
+import { STEP_STATUS_META } from "@/constants/workflow";
 import "./index.scss";
+
+/** 工作流通知的 jobId 前缀（notify 节点写入，明细 = 运行步骤结果而非 app_log） */
+const WF_RUN_PREFIX = "wf-run:";
 
 /** 同天 HH:mm；同年 MM-DD HH:mm；跨年 YYYY-MM-DD */
 const formatMessageTime = (value: string | null): string => {
@@ -64,11 +69,22 @@ export default defineComponent({
     // —— 任务明细展开（0930）：点击带 jobId 的消息展开 app_log 执行明细（懒加载 + 按 jobId 缓存）。
     // expanded 记录展开中的消息 id；同一任务「开始/完成」两条消息共用 jobId，明细一致
     const expandedId = ref<string | null>(null);
-    const logCache = reactive<Record<string, TaskLogData | "loading" | "empty">>({});
+    const logCache = reactive<Record<string, TaskLogData | "loading" | "empty" | "ok">>({});
 
     const loadTaskLog = async (jobId: string) => {
       if (logCache[jobId]) return;
       logCache[jobId] = "loading";
+      // 工作流通知（wf-run: 前缀）：明细 = 运行步骤结果，非 app_log
+      if (jobId.startsWith(WF_RUN_PREFIX)) {
+        try {
+          const res = await getWorkflowRunDetail(Number(jobId.slice(WF_RUN_PREFIX.length)));
+          wfRunCache[jobId] = res?.isSuccess() ? res.getData() : null;
+          logCache[jobId] = wfRunCache[jobId]?.steps?.length ? "ok" : "empty";
+        } catch {
+          logCache[jobId] = "empty";
+        }
+        return;
+      }
       try {
         const res = await fetchTaskLog(jobId);
         const data = res?.isSuccess() ? res.getData() : null;
@@ -77,6 +93,9 @@ export default defineComponent({
         logCache[jobId] = "empty";
       }
     };
+
+    // 工作流运行详情缓存（jobId = wf-run:<runId>）
+    const wfRunCache = reactive<Record<string, WorkflowRunDetail | null>>({});
 
     const onItemClick = (record: UserMessageItem) => {
       if (record.status === 0) void store.markRead([record.id]);
@@ -197,6 +216,48 @@ export default defineComponent({
       // 渲染只看懒加载缓存（不随 expandedId 即时清空）：收起时 CollapseCard 的
       // 0fr 折叠动画需要内容在场才能呈现「收拢」，可见性由面板高度裁剪负责
       if (!record.jobId) return null;
+      // 工作流通知：明细 = 各步骤「名称 / 状态 / 耗时」
+      if (record.jobId.startsWith(WF_RUN_PREFIX)) {
+        const runDetail = wfRunCache[record.jobId];
+        if (!runDetail || logCache[record.jobId] === "loading") {
+          return (
+            <div class="message-bell__log">
+              <div class="message-bell__log-loading"><Spin /></div>
+            </div>
+          );
+        }
+        const steps = runDetail.steps || [];
+        if (!steps.length) {
+          return (
+            <div class="message-bell__log">
+              <div class="message-bell__log-empty">该运行没有步骤记录</div>
+            </div>
+          );
+        }
+        return (
+          <div class="message-bell__log">
+            <div class="message-bell__log-lines">
+              {steps.map(s => {
+                const meta = STEP_STATUS_META[s.status] || { label: s.status, color: "default" };
+                return (
+                  <div key={s.id} class="message-bell__log-line">
+                    <span class="message-bell__log-time">{s.durationMs != null ? (s.durationMs < 1000 ? `${s.durationMs}ms` : `${(s.durationMs / 1000).toFixed(1)}s`) : "-"}</span>
+                    <div class="message-bell__log-main">
+                      <div class="message-bell__log-head">
+                        <span class="message-bell__log-text">{s.nodeName || s.nodeId}</span>
+                        <span class="message-bell__log-text" style={{ color: s.status === "error" ? "var(--ice-color-error, #e5484d)" : s.status === "skipped" ? "var(--color-text-secondary)" : undefined }}>
+                          {meta.label}
+                        </span>
+                      </div>
+                      {s.error && <div class="message-bell__log-text">{s.error}</div>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
       const data = logCache[record.jobId];
       if (!data) return null;
       if (data === "loading") {

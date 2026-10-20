@@ -16,6 +16,7 @@ export const MESSAGE_TYPE_LABELS: Record<string, string> = {
   // passcode-recovery（提取码找回）已下线，标签保留供历史回执展示
   "passcode-recovery": "提取码找回",
   "file-tree-refresh": "文件树刷新",
+  workflow: "工作流",
 };
 
 export interface UserMessageItem {
