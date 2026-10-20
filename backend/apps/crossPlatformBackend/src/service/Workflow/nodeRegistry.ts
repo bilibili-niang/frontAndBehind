@@ -35,6 +35,9 @@ import { treeRefreshListNode } from './nodes/treeRefreshList'
 import { treeRefreshOneNode } from './nodes/treeRefreshOne'
 import { metaEnrichListNode } from './nodes/metaEnrichList'
 import { metaEnrichOneNode } from './nodes/metaEnrichOne'
+import { panCrawlSearchNode } from './nodes/panCrawlSearch'
+import { panCrawlPersistNode } from './nodes/panCrawlPersist'
+import { quarkDirectUrlWarmNode } from './nodes/quarkDirectUrlWarm'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -66,7 +69,10 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   treeRefreshListNode,
   treeRefreshOneNode,
   metaEnrichListNode,
-  metaEnrichOneNode
+  metaEnrichOneNode,
+  panCrawlSearchNode,
+  panCrawlPersistNode,
+  quarkDirectUrlWarmNode
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))

@@ -57,7 +57,10 @@ export const NODE_TYPES = [
   'treeRefreshList',
   'treeRefreshOne',
   'metaEnrichList',
-  'metaEnrichOne'
+  'metaEnrichOne',
+  'panCrawlSearch',
+  'panCrawlPersist',
+  'quarkDirectUrlWarm'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 
