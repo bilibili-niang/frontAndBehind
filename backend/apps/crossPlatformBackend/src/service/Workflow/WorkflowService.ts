@@ -1,0 +1,123 @@
+/**
+ * Workflow 定义与运行管理服务（2026-10-19 S4）
+ * CRUD + 运行列表/详情；执行本体在 RunEngine（职责单一）。
+ */
+import { Op } from 'sequelize'
+import { BusinessError } from '@behind/utils'
+import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
+import WorkflowRun from '@/schema/workflow/WorkflowRun'
+import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
+import { workflowRunEngine } from './RunEngine'
+import { validateGraph } from './graph'
+import type { WorkflowEdgeConfig, WorkflowNodeConfig } from '@/schema/workflow/WorkflowDefinition'
+
+export interface DefinitionPayload {
+  name: string
+  description?: string
+  nodes: WorkflowNodeConfig[]
+  edges: WorkflowEdgeConfig[]
+}
+
+export class WorkflowService {
+  async create(payload: DefinitionPayload, userId: number): Promise<Record<string, any>> {
+    validateGraph(payload.nodes, payload.edges)
+    const row = await WorkflowDefinition.create({
+      name: payload.name,
+      description: payload.description || '',
+      nodes: payload.nodes,
+      edges: payload.edges,
+      enabled: true
+    } as never)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  async update(id: number, payload: DefinitionPayload): Promise<Record<string, any>> {
+    const row = await WorkflowDefinition.findByPk(id)
+    if (!row) throw new BusinessError(`工作流不存在：${id}`)
+    validateGraph(payload.nodes, payload.edges)
+    await row.update({
+      name: payload.name,
+      description: payload.description || '',
+      nodes: payload.nodes,
+      edges: payload.edges
+    } as never)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  async remove(id: number): Promise<void> {
+    const row = await WorkflowDefinition.findByPk(id)
+    if (!row) throw new BusinessError(`工作流不存在：${id}`)
+    // run 保留（靠 definitionSnapshot 冗余可读），仅删定义
+    await row.destroy()
+  }
+
+  async detail(id: number): Promise<Record<string, any>> {
+    const row = await WorkflowDefinition.findByPk(id)
+    if (!row) throw new BusinessError(`工作流不存在：${id}`)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  async list(params: { current: number; size: number; keyword?: string }): Promise<{
+    records: Array<Record<string, any>>
+    total: number
+    current: number
+    size: number
+  }> {
+    const where = params.keyword ? { name: { [Op.like]: `%${params.keyword}%` } } : {}
+    const { rows, count } = await WorkflowDefinition.findAndCountAll({
+      where,
+      order: [['updatedAt', 'DESC']],
+      limit: params.size,
+      offset: (params.current - 1) * params.size
+    })
+    return { records: rows.map(r => r.get({ plain: true })), total: count, current: params.current, size: params.size }
+  }
+
+  async run(definitionId: number, input: Record<string, any>, userId: number): Promise<{ runId: number }> {
+    const definition = await WorkflowDefinition.findByPk(definitionId)
+    if (!definition) throw new BusinessError(`工作流不存在：${definitionId}`)
+    if (!definition.get('enabled')) throw new BusinessError(`工作流已停用：${definitionId}`)
+    const runId = await workflowRunEngine.startRun(definition, input, userId)
+    return { runId }
+  }
+
+  async cancel(runId: number): Promise<{ cancelled: boolean }> {
+    return { cancelled: await workflowRunEngine.cancel(runId) }
+  }
+
+  async runList(params: { current: number; size: number; definitionId?: number; status?: string }): Promise<{
+    records: Array<Record<string, any>>
+    total: number
+    current: number
+    size: number
+  }> {
+    const where: Record<string, unknown> = {}
+    if (params.definitionId) where.definitionId = params.definitionId
+    if (params.status) where.status = params.status
+    const { rows, count } = await WorkflowRun.findAndCountAll({
+      where,
+      order: [['id', 'DESC']],
+      limit: params.size,
+      offset: (params.current - 1) * params.size
+    })
+    const records = rows.map(r => {
+      const plain = r.get({ plain: true }) as Record<string, any>
+      // 列表行剥掉大 JSON 快照，只留元信息
+      const { definitionSnapshot: _drop, ...meta } = plain
+      return meta
+    })
+    return { records, total: count, current: params.current, size: params.size }
+  }
+
+  async runDetail(runId: number): Promise<Record<string, any>> {
+    const run = await WorkflowRun.findByPk(runId)
+    if (!run) throw new BusinessError(`运行不存在：${runId}`)
+    const steps = await WorkflowRunStep.findAll({ where: { runId }, order: [['id', 'ASC']] })
+    return {
+      ...(run.get({ plain: true }) as Record<string, any>),
+      steps: steps.map(s => s.get({ plain: true }))
+    }
+  }
+}
+
+export const workflowService = new WorkflowService()

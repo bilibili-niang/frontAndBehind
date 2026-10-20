@@ -37,6 +37,10 @@ import CronLog from '@/schema/cron/CronLog'
 import CronConfig from '@/schema/cron/CronConfig'
 import AppLog from '@/schema/log/AppLog'
 import BlogArticle from '@/schema/blog/BlogArticle'
+import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
+import WorkflowRun from '@/schema/workflow/WorkflowRun'
+import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
+import WorkflowEmailTemplate from '@/schema/workflow/WorkflowEmailTemplate'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -114,7 +118,11 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     CronLog,
     CronConfig,
     AppLog,
-    BlogArticle
+    BlogArticle,
+    WorkflowDefinition,
+    WorkflowRun,
+    WorkflowRunStep,
+    WorkflowEmailTemplate
   ],
   pool: {
     max: 5,

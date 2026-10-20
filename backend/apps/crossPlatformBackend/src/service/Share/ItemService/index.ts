@@ -602,6 +602,55 @@ export default class ShareItemService {
   }
 
   /**
+   * 工作流 shareQuery 节点：条目白名单查询（2026-10-19 LLM 编排平台）
+   * 条件固定三种（overview 为空 / 近 N 天高分 / 按 id），不接受任意 where——
+   * 防止工作流节点放大成任意查询面（需求 §11 S2 业务节点纪律）
+   */
+  async listForWorkflow(criteria: {
+    mode: 'overviewEmpty' | 'recentTopRated' | 'itemIds'
+    limit: number
+    ids?: string[]
+    days?: number
+  }): Promise<Array<Record<string, any>>> {
+    const limit = Math.min(Math.max(1, Number(criteria.limit) || 20), 100)
+    let where: Record<string, unknown>
+    let order: Array<[string, string]>
+    if (criteria.mode === 'itemIds') {
+      if (!criteria.ids?.length) return []
+      where = { id: { [Op.in]: criteria.ids }, status: 0 }
+      order = [['title', 'ASC']]
+    } else if (criteria.mode === 'overviewEmpty') {
+      where = { status: 0, overview: null }
+      order = [['updatedAt', 'DESC']]
+    } else {
+      const days = Math.min(Math.max(1, Number(criteria.days) || 7), 365)
+      const since = new Date(Date.now() - days * 86400_000)
+      where = { status: 0, overview: { [Op.ne]: null }, voteAverage: { [Op.ne]: null }, updatedAt: { [Op.gte]: since } }
+      order = [['voteAverage', 'DESC']]
+    }
+    const rows = await ShareItem.findAll({
+      where,
+      attributes: [...ITEM_ATTRIBUTES],
+      limit,
+      order
+    })
+    return rows.map(r => r.get({ plain: true }) as Record<string, any>)
+  }
+
+  /**
+   * 工作流 shareUpdate 节点：白名单字段更新（仅 overview），按 itemId 定位（2026-10-19）
+   * 具名方法而非通用 update——防止工作流改到 status/fid 等危险字段
+   */
+  async updateOverview(itemId: string, overview: string): Promise<{ itemId: string }> {
+    if (!itemId) throw new BusinessError('itemId 不能为空')
+    if (!overview?.trim()) throw new BusinessError('overview 不能为空')
+    const row = await ShareItem.findByPk(itemId)
+    if (!row) throw new BusinessError(`条目不存在：${itemId}`)
+    await row.update({ overview: overview.trim() })
+    return { itemId }
+  }
+
+  /**
    * custom 重绑=替换语义：custom 伪 ID 稳定后同键条目必然已存在（syncShareItems 先行），
    * 此处以管理员人工断言覆盖条目元数据——resolveItem 的合并只补 null 不改已有标题，
    * 无法表达「重绑纠正」。仅对 source=custom 生效。

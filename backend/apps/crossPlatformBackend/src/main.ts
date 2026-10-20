@@ -83,6 +83,7 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
       key.startsWith('share:excel-import:') ||
       key.startsWith('share:item-enrich:') ||
       key.startsWith('share:meta-enrich:') ||
+      key.startsWith('workflow:run:') ||
       key.startsWith('user-message:')
     if (!allowed) return false
     const roles = await roleService.getUserRoleNames(session.userId)
@@ -216,6 +217,15 @@ async function bootstrap() {
       await panCrawlService.recoverStaleTasks()
     } catch (err) {
       error('恢复爬取任务失败:', err)
+    }
+
+    // 回收超时的工作流运行（running 超过 30 分钟——进程重启中断的 run 标 failed）
+    try {
+      const { workflowRunEngine } = await import('@/service/Workflow/RunEngine')
+      const recovered = await workflowRunEngine.recoverStaleRuns()
+      if (recovered) info(`[Workflow] 已回收 ${recovered} 个超时 running 运行`)
+    } catch (err) {
+      error('回收工作流超时运行失败:', err)
     }
 
     // 启动时自动执行一次网盘爬取任务

@@ -10,7 +10,6 @@
  *   - 增量：自上次成功发送（cron_config `mail_report_last_sent_at`）以来的新增收录/建树/审查分布
  *   - 任务健康：过去 12h 各 jobType 最近一轮 cron_log 状态
  */
-import { BusinessError } from '@behind/utils'
 import { Op } from 'sequelize'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
@@ -20,19 +19,11 @@ import { shareHealthService } from '@/service/Share/ShareHealthService'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { renderReportText } from './renderReportText'
 import { renderReportHtml } from './renderReportHtml'
+import { sendMail, loadMailConfig, type MailReportConfig } from './mailer'
 
-export interface MailReportConfig {
-  smtpHost: string
-  smtpPort: number
-  smtpUser: string
-  smtpPass: string
-  /** 发件人显示，缺省用 smtpUser */
-  from?: string
-  /** 收件人列表 */
-  to: string[]
-}
-
-export const MAIL_REPORT_CONFIG_KEY = 'mail_report_config'
+export type { MailReportConfig }
+/** 兼容旧引用：配置 key 与加载/发送逻辑收敛在 mailer.ts（2026-10-19 抽离，工作流 mailSend 节点复用同一通道） */
+export { MAIL_REPORT_CONFIG_KEY } from './mailer'
 const LAST_SENT_KEY = 'mail_report_last_sent_at'
 
 export interface ReportSection {
@@ -177,34 +168,20 @@ export class MailReportService {
   }
 
   async loadConfig(): Promise<MailReportConfig> {
-    const cfg = await this.configRepo.getJson<MailReportConfig | null>(MAIL_REPORT_CONFIG_KEY, null)
-    if (!cfg || !cfg.smtpHost || !cfg.smtpUser || !cfg.smtpPass || !Array.isArray(cfg.to) || cfg.to.length === 0) {
-      throw new BusinessError('mail_report_config 未配置完整（smtpHost/smtpUser/smtpPass/to），请在 cron_config 表配置')
-    }
-    return cfg
+    return loadMailConfig()
   }
 
   async send(data: ReportData): Promise<{ to: string[] }> {
-    const cfg = await this.loadConfig()
-    const nodemailer = await import('nodemailer')
-    const transporter = nodemailer.createTransport({
-      host: cfg.smtpHost,
-      port: cfg.smtpPort || 465,
-      secure: (cfg.smtpPort || 465) === 465,
-      auth: { user: cfg.smtpUser, pass: cfg.smtpPass }
-    })
     const bj = new Date(data.generatedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
     const subject = `攒点工具数据日报 ${bj.slice(0, 10)} ${bj.slice(11, 16)}`
-    await transporter.sendMail({
-      from: cfg.from || cfg.smtpUser,
-      to: cfg.to.join(','),
+    const { to } = await sendMail({
       subject,
       text: renderReportText(data),
       html: renderReportHtml(data)
     })
     await this.configRepo.setJson(LAST_SENT_KEY, data.generatedAt, '邮件日报上次成功发送时间')
-    logInfo(`[MailReport] 日报已发送至 ${cfg.to.join(',')}`)
-    return { to: cfg.to }
+    logInfo(`[MailReport] 日报已发送至 ${to.join(',')}`)
+    return { to }
   }
 
   /** 任务入口：采集 → 补齐 → 发送 */
