@@ -19,8 +19,8 @@ import RunPanel from "../components/RunPanel";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
-  title: "工作流编排",
-  order: 6,
+  title: "我的工作流",
+  order: 1,
   icon: "Workflow",
   requiresAuth: true,
   role: "admin"
@@ -33,11 +33,11 @@ export default defineComponent({
     let tableRefresh: (() => void) | null = null;
 
     const goEdit = (row: { id?: number }) => {
-      void router.push(row.id ? { path: "/admin/workflow/edit", query: { id: String(row.id) } } : { path: "/admin/workflow/edit" });
+      void router.push(row.id ? { path: "/workflow/edit", query: { id: String(row.id) } } : { path: "/workflow/edit" });
     };
 
     const goRuns = (row: WorkflowDefinitionRow) => {
-      void router.push({ path: "/admin/workflow/runs", query: { definitionId: String(row.id) } });
+      void router.push({ path: "/workflow/runs", query: { definitionId: String(row.id) } });
     };
 
     const handleDelete = (row: WorkflowDefinitionRow) => {
@@ -79,7 +79,7 @@ export default defineComponent({
             onStarted={async (runId: number) => {
               runModal?.close?.();
               message.success(`已开始运行 #${runId}`);
-              void router.push({ path: "/admin/workflow/run-detail", query: { runId: String(runId) } });
+              void router.push({ path: "/workflow/run-detail", query: { runId: String(runId) } });
             }}
             definitionId={row.id}
           />
@@ -114,6 +114,32 @@ export default defineComponent({
             title: "节点数",
             width: 90,
             customRender: ({ record }: any) => record.nodes?.length ?? 0
+          },
+          {
+            dataIndex: "lastRun",
+            title: "最近运行效果",
+            minWidth: 200,
+            customRender: ({ record }: any) => {
+              const last = record.lastRun as
+                | { runId: number; status: string; totalDurationMs: number | null; error: string | null; createdAt: string }
+                | null
+                | undefined;
+              if (!last) return <span class="workflow-list__never-run">从未运行</span>;
+              const meta = RUN_STATUS_META[last.status] || { label: last.status, color: "default" };
+              const dur = last.totalDurationMs === null || last.totalDurationMs === undefined
+                ? ""
+                : ` ${last.totalDurationMs < 1000 ? `${last.totalDurationMs}ms` : `${(last.totalDurationMs / 1000).toFixed(1)}s`}`;
+              return (
+                <span
+                  class="workflow-list__last-run"
+                  onClick={() => void router.push({ path: "/workflow/run-detail", query: { runId: String(last.runId) } })}
+                  title={last.error || `运行 #${last.runId}`}
+                >
+                  <Tag color={meta.color}>{meta.label}</Tag>
+                  <span>#{last.runId}{dur}</span>
+                </span>
+              );
+            }
           },
           {
             dataIndex: "enabled",
