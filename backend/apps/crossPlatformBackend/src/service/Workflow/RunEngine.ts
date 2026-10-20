@@ -196,6 +196,9 @@ export class WorkflowRunEngine {
         executor.type === 'forEach'
           ? async (steps: InlineStep[], loop) => {
               const outputs: Array<Record<string, any>> = []
+              // 循环体插值面：全局 vars + item/index（浅拷贝，不污染全局 vars）；
+              // 子步骤输出以 step.id 挂快照——循环体内后续步骤可直接 {{stepId.…}} 引用
+              const loopVars: Record<string, any> = { ...vars, item: loop.item, index: loop.index }
               for (const step of steps) {
                 const stepExecutor = requireExecutor(step.type)
                 const loopCtx: NodeRunContext = {
@@ -203,12 +206,12 @@ export class WorkflowRunEngine {
                   nodeName: step.name ?? step.id,
                   runId,
                   config: step.config || {},
-                  // 循环体插值面：全局 vars + item/index（浅拷贝，不污染全局 vars）
-                  vars: { ...vars, item: loop.item, index: loop.index },
+                  vars: loopVars,
                   loop,
                   signal
                 }
                 const out = await stepExecutor.run(loopCtx)
+                loopVars[step.id] = out
                 vars[`__loop.${step.id}`] = out
                 outputs.push(out)
               }
