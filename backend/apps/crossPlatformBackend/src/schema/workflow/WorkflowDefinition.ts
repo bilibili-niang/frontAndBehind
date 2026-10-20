@@ -43,6 +43,10 @@ export default class WorkflowDefinition extends Model<WorkflowDefinition> {
   @Column({ type: DataType.JSON, allowNull: false })
   declare edges: WorkflowEdgeConfig[]
 
+  /** 定义级设置：{ onFailureNotifyUserId?: string }——run 失败自动投站内信（v2 自动化） */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare settings: Record<string, any> | null
+
   @Column({ type: DataType.TINYINT, allowNull: false, defaultValue: 1 })
   declare enabled: boolean
 

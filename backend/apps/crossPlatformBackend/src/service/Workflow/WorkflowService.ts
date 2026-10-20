@@ -7,6 +7,7 @@ import { BusinessError } from '@behind/utils'
 import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
 import WorkflowRun from '@/schema/workflow/WorkflowRun'
 import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
+import { RUN_STATUS } from '@/config/workflowEnums'
 import { workflowRunEngine } from './RunEngine'
 import { validateGraph } from './graph'
 import type { WorkflowEdgeConfig, WorkflowNodeConfig } from '@/schema/workflow/WorkflowDefinition'
@@ -73,10 +74,20 @@ export class WorkflowService {
     return { records: rows.map(r => r.get({ plain: true })), total: count, current: params.current, size: params.size }
   }
 
-  async run(definitionId: number, input: Record<string, any>, userId: number): Promise<{ runId: number }> {
+  async run(
+    definitionId: number,
+    input: Record<string, any>,
+    userId: number,
+    opts?: { source?: 'manual' | 'cron' }
+  ): Promise<{ runId: number; skipped?: boolean }> {
     const definition = await WorkflowDefinition.findByPk(definitionId)
     if (!definition) throw new BusinessError(`工作流不存在：${definitionId}`)
     if (!definition.get('enabled')) throw new BusinessError(`工作流已停用：${definitionId}`)
+    // 自动触发互斥（v2）：同定义有 running 未结束则跳过本次（手动不受限——并发各自独立 runId）
+    if (opts?.source === 'cron') {
+      const running = await WorkflowRun.findOne({ where: { definitionId, status: RUN_STATUS.RUNNING } })
+      if (running) return { runId: 0, skipped: true }
+    }
     const runId = await workflowRunEngine.startRun(definition, input, userId)
     return { runId }
   }
