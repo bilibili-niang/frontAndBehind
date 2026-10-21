@@ -60,7 +60,9 @@ export const NODE_TYPES = [
   'metaEnrichOne',
   'panCrawlSearch',
   'panCrawlPersist',
-  'quarkDirectUrlWarm'
+  'quarkDirectUrlWarm',
+  'itemAutoMatchList',
+  'itemAutoMatchOne'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 

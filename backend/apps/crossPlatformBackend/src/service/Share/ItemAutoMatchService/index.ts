@@ -158,6 +158,57 @@ export class ItemAutoMatchService {
    * 刷新任务的并发先例（1~8 道）；单条彼此独立（各自 pending→matched/notFound），写路径
    * findOrCreate/唯一键天然防重，不同 t: 条目不会互相踩
    */
+  /**
+   * 待匹配清单（2026-10-21 工作流原子化公开包装，runBatch 复用同口径）：
+   * pending + 可匹配类型（AUTO_MATCH_KINDS）。
+   */
+  async listPendingItems(limit: number): Promise<Array<{ id: string; title: string; kind: string; seasonNumber: number }>> {
+    return (await ShareItem.findAll({
+      where: {
+        matchStatus: 'pending',
+        kind: { [Op.in]: [...AUTO_MATCH_KINDS] }
+      },
+      attributes: ['id', 'title', 'kind', 'seasonNumber'],
+      order: [['createdAt', 'ASC']],
+      limit: Math.max(1, limit),
+      raw: true
+    })) as any[]
+  }
+
+  /**
+   * 单条匹配并落库（2026-10-21 工作流原子化抽出的公共方法，runBatch worker 复用）：
+   * matchOne 搜索判定 → 命中 adoptExternalMatch 收录 / 未命中标 notFound（搜过一次不重搜）。
+   * 搜索源全挂（SOURCES_DOWN）原样上抛——调用方决定中断语义，这里不吞。
+   */
+  async matchAndAdopt(item: { id: string; title: string; kind: string; seasonNumber: number }): Promise<{
+    hit: boolean
+    source?: string
+    externalId?: number
+    metaTitle?: string
+  }> {
+    const r = await this.matchOne(item)
+    if (r.hit) {
+      const m = (r as any).cand as SearchCandidate
+      await shareItemService.adoptExternalMatch(String(item.id), {
+        externalSource: m.source,
+        externalId: m.externalId,
+        title: m.title,
+        originalTitle: m.originalTitle,
+        year: m.year,
+        posterPath: m.posterPath,
+        overview: m.overview,
+        voteAverage: m.voteAverage,
+        genres: m.genres
+      })
+      return { hit: true, source: m.source, externalId: m.externalId, metaTitle: m.title }
+    }
+    await ShareItem.update(
+      { matchStatus: 'notFound' },
+      { where: { id: String(item.id), matchStatus: 'pending' } }
+    )
+    return { hit: false }
+  }
+
   async runBatch(batchSize: number, concurrency = 4): Promise<AutoMatchSummary> {
     // 金丝雀 + 60s 重试 ×5：ride through 分钟级 WAN 抖动窗口（实测抖动周期约 1 分钟）
     let canaryOk = false
@@ -195,28 +246,12 @@ export class ItemAutoMatchService {
       while (cursor < items.length && !abort) {
         const it = items[cursor++]
         try {
-          const r = await this.matchOne(it)
+          const r = await this.matchAndAdopt(it)
           summary.scanned++
           if (r.hit) {
-            const m = (r as any).cand as SearchCandidate
-            await shareItemService.adoptExternalMatch(String(it.id), {
-              externalSource: m.source,
-              externalId: m.externalId,
-              title: m.title,
-              originalTitle: m.originalTitle,
-              year: m.year,
-              posterPath: m.posterPath,
-              overview: m.overview,
-              voteAverage: m.voteAverage,
-              genres: m.genres
-            })
             summary.adopted++
-            detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${m.source}:${m.externalId} ${m.title} (${m.year})`)
+            detailOnlyLogger.info(`[ItemAutoMatch] ✓ ${it.kind} "${it.title.slice(0, 24)}" → ${r.source}:${r.externalId} ${r.metaTitle}`)
           } else {
-            await ShareItem.update(
-              { matchStatus: 'notFound' },
-              { where: { id: String(it.id), matchStatus: 'pending' } }
-            )
             summary.missed++
           }
         } catch (e) {
