@@ -4,7 +4,7 @@
  * 底部展示「可引用上游变量」清单（outputHint 提示，{{引用}} 手输）。
  */
 import { defineComponent, ref, watch, computed, type PropType } from "vue";
-import { Button, message } from "@pkg/ui";
+import { Button, Input, Select, Switch, message } from "@pkg/ui";
 import type { ConfigField, NodeTypeDescriptor, WorkflowNodeConfig, WorkflowEdgeConfig } from "@/api/workflow";
 import "./index.scss";
 
@@ -70,11 +70,9 @@ export default defineComponent({
           <div class="node-config-drawer__body">
             <label class="node-config-drawer__field">
               <span class="node-config-drawer__label">节点名称</span>
-              <input
-                class="node-config-drawer__input"
-                value={nodeName.value}
+              <Input
+                v-model={nodeName.value}
                 placeholder={descriptor.value.name}
-                onInput={(e: Event) => { nodeName.value = (e.target as HTMLInputElement).value; }}
               />
             </label>
             {visibleFields.value.map(field => (
@@ -112,6 +110,7 @@ const NodeField = defineComponent({
   },
   emits: ["change"],
   setup(props, { emit }) {
+    // 控件全部走 @pkg/ui 封装（裸 input/select 不吃主题，暗色下露原生样式）
     return () => (
       <label class="node-config-drawer__field">
         <span class="node-config-drawer__label">
@@ -119,44 +118,37 @@ const NodeField = defineComponent({
           {props.field.required && <span class="node-config-drawer__required">*</span>}
         </span>
         {props.field.type === "select" ? (
-          <select
-            class="node-config-drawer__input"
-            value={props.value ?? props.field.defaultValue ?? ""}
-            onChange={(e: Event) => emit("change", (e.target as HTMLSelectElement).value)}
-          >
-            <option value="">请选择</option>
-            {(props.field.options || []).map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+          <Select
+            class="node-config-drawer__select"
+            modelValue={String(props.value ?? props.field.defaultValue ?? "")}
+            onUpdate:modelValue={(v: any) => emit("change", v)}
+            options={[{ label: "请选择", value: "" }, ...(props.field.options || [])]}
+          />
         ) : props.field.type === "number" ? (
-          <input
+          <Input
             type="number"
-            class="node-config-drawer__input"
-            value={props.value ?? props.field.defaultValue ?? ""}
+            modelValue={String(props.value ?? props.field.defaultValue ?? "")}
+            onUpdate:modelValue={(v: string) => emit("change", v)}
             placeholder={props.field.placeholder}
-            onInput={(e: Event) => emit("change", (e.target as HTMLInputElement).value)}
           />
         ) : props.field.type === "boolean" ? (
-          <input
-            type="checkbox"
+          <Switch
             checked={!!props.value}
-            onChange={(e: Event) => emit("change", (e.target as HTMLInputElement).checked)}
+            onChange={(v: any) => emit("change", v)}
           />
         ) : props.field.type === "textarea" || props.field.type === "code" ? (
-          <textarea
-            class="node-config-drawer__input"
+          <Input
+            type="textarea"
             rows={props.field.type === "code" ? 6 : 3}
-            value={props.value ?? ""}
+            modelValue={String(props.value ?? "")}
+            onUpdate:modelValue={(v: string) => emit("change", v)}
             placeholder={props.field.placeholder}
-            onInput={(e: Event) => emit("change", (e.target as HTMLTextAreaElement).value)}
           />
         ) : (
-          <input
-            class="node-config-drawer__input"
-            value={props.value ?? ""}
+          <Input
+            modelValue={String(props.value ?? "")}
+            onUpdate:modelValue={(v: string) => emit("change", v)}
             placeholder={props.field.placeholder}
-            onInput={(e: Event) => emit("change", (e.target as HTMLInputElement).value)}
           />
         )}
         {props.field.help && <span class="node-config-drawer__help">{props.field.help}</span>}

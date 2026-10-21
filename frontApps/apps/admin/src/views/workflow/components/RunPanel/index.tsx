@@ -3,7 +3,7 @@
  * 按 start 节点 inputDefs 动态生成输入项；提交调 runWorkflow 秒回 runId。
  */
 import { defineComponent, ref, computed } from "vue";
-import { Button, message } from "@pkg/ui";
+import { Button, Input, message } from "@pkg/ui";
 import { runWorkflow } from "@/api/workflow";
 import "./index.scss";
 
@@ -43,13 +43,11 @@ export default defineComponent({
           props.inputDefs.map(name => (
             <label key={name} class="workflow-run-panel__field">
               <span class="workflow-run-panel__label">{name}</span>
-              <textarea
-                class="workflow-run-panel__input"
+              <Input
+                type="textarea"
                 rows={2}
-                value={values.value[name] || ""}
-                onInput={(e: Event) => {
-                  values.value[name] = (e.target as HTMLTextAreaElement).value;
-                }}
+                modelValue={values.value[name] || ""}
+                onUpdate:modelValue={(v: string) => { values.value[name] = v; }}
               />
             </label>
           ))

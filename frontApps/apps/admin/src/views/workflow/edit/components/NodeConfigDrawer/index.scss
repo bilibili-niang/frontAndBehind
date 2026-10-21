@@ -1,11 +1,18 @@
 .node-config-drawer {
+  // 画布右侧 HUD 悬浮面板（原为挤窄画布的 docked 列，与悬浮工具条组合会溢出重叠）
+  position: absolute;
+  top: 84px; // 让出顶部悬浮工具条
+  right: var(--ice-spacing-md);
+  bottom: var(--ice-spacing-md);
+  z-index: 15;
   display: flex;
   flex-direction: column;
   width: 360px;
-  flex-shrink: 0;
-  border-left: 1px solid var(--color-border-split);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--ice-border-radius-lg, 8px);
   background: var(--ice-color-bg-300);
-  min-height: 0;
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 18%, transparent);
+  overflow: hidden;
 
   &__header {
     display: flex;
@@ -48,22 +55,13 @@
     margin-left: 2px;
   }
 
-  &__input {
-    padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
-    border: 1px solid var(--color-border-split);
-    border-radius: var(--ice-border-radius-base, 6px);
-    background: var(--ice-color-bg-400, var(--ice-color-bg-300));
-    color: var(--color-text-base);
-    font-size: var(--ice-font-size-sm, 13px);
-    font-family: inherit;
-    resize: vertical;
+  &__select {
     width: 100%;
-    box-sizing: border-box;
+  }
 
-    &:focus {
-      outline: none;
-      border-color: var(--ice-color-primary);
-    }
+  // 纵向 flex 子项默认 stretch，会把开关拉成通栏长条
+  .ice-switch {
+    align-self: flex-start;
   }
 
   &__help {
