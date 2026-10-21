@@ -38,6 +38,8 @@ import { metaEnrichOneNode } from './nodes/metaEnrichOne'
 import { panCrawlSearchNode } from './nodes/panCrawlSearch'
 import { panCrawlPersistNode } from './nodes/panCrawlPersist'
 import { quarkDirectUrlWarmNode } from './nodes/quarkDirectUrlWarm'
+import { itemAutoMatchListNode } from './nodes/itemAutoMatchList'
+import { itemAutoMatchOneNode } from './nodes/itemAutoMatchOne'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -72,7 +74,9 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   metaEnrichOneNode,
   panCrawlSearchNode,
   panCrawlPersistNode,
-  quarkDirectUrlWarmNode
+  quarkDirectUrlWarmNode,
+  itemAutoMatchListNode,
+  itemAutoMatchOneNode
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))
