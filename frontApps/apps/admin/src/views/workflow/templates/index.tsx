@@ -1,11 +1,11 @@
 /**
  * 邮件模板库（/workflow/templates，2026-10-19 S8）
- * 列表 + 新建/编辑（抽屉）+ 沙箱预览（iframe sandbox：AI 生成 HTML 不插 DOM，防存储型 XSS）
+ * 列表 + 新建/编辑（useModal 命令式弹窗）+ 沙箱预览（iframe sandbox：AI 生成 HTML 不插 DOM，防存储型 XSS）
  * +「填充示例数据」按 variables 清单渲染。
  */
-import { defineComponent, ref, computed } from "vue";
-import { useSearchTable, useTableAction } from "@pkg/core";
-import { Button, message, Modal } from "@pkg/ui";
+import { defineComponent, ref, type PropType } from "vue";
+import { useSearchTable, useTableAction, useModal } from "@pkg/core";
+import { Button, Input, message, Modal } from "@pkg/ui";
 import {
   createEmailTemplate,
   updateEmailTemplate,
@@ -22,32 +22,96 @@ export const routeMeta: RouteMeta = {
   role: "admin"
 };
 
+/** 编辑表单主体：草稿态自持，校验通过后回抛完整行 */
+const TemplateEditor = defineComponent({
+  name: "TemplateEditor",
+  props: {
+    row: { type: Object as PropType<Partial<EmailTemplateRow>>, required: true }
+  },
+  emits: ["close", "save"],
+  setup(props, { emit }) {
+    const draft = ref<Partial<EmailTemplateRow>>({ ...props.row });
+    const variablesText = ref((props.row.variables || []).map(v => `${v.name}|${v.description || ""}`).join("\n"));
+
+    const submit = () => {
+      if (!draft.value.name?.trim() || !draft.value.subjectTpl?.trim() || !draft.value.bodyTpl?.trim()) {
+        message.warning("名称/主题/正文为必填");
+        return;
+      }
+      draft.value.variables = variablesText.value
+        .split("\n")
+        .filter(Boolean)
+        .map(line => {
+          const [name, description] = line.split("|");
+          return { name: name.trim(), description: (description || "").trim() };
+        });
+      emit("save", { ...draft.value });
+    };
+
+    return () => (
+      <div class="workflow-templates__editor-body">
+        <label class="workflow-templates__field">
+          <span>名称</span>
+          <Input v-model={draft.value.name} placeholder="模板名称" />
+        </label>
+        <label class="workflow-templates__field">
+          <span>主题模板（支持 {`{{变量}}`}）</span>
+          <Input v-model={draft.value.subjectTpl} />
+        </label>
+        <label class="workflow-templates__field">
+          <span>正文 HTML</span>
+          <Input type="textarea" rows={14} v-model={draft.value.bodyTpl} />
+        </label>
+        <label class="workflow-templates__field">
+          <span>变量清单（每行一个：名称|说明）</span>
+          <Input type="textarea" rows={4} v-model={variablesText.value} />
+        </label>
+        <footer class="workflow-templates__editor-foot">
+          <Button onClick={() => emit("close")}>取消</Button>
+          <Button type="primary" onClick={submit}>保存</Button>
+        </footer>
+      </div>
+    );
+  }
+});
+
 export default defineComponent({
   name: "WorkflowTemplates",
   setup() {
     let tableRefresh: (() => void) | null = null;
-    const editing = ref<Partial<EmailTemplateRow> | null>(null);
-    const previewRow = ref<EmailTemplateRow | null>(null);
+    let editorModal: { close?: () => void; setLoading?: (v: boolean) => void } | null = null;
 
-    const save = async () => {
-      const row = editing.value;
-      if (!row?.name || !row.subjectTpl || !row.bodyTpl) {
-        message.warning("名称/主题/正文为必填");
-        return;
-      }
-      const payload = {
-        name: row.name,
-        subjectTpl: row.subjectTpl,
-        bodyTpl: row.bodyTpl,
-        variables: row.variables || [],
-        source: row.source || ("manual" as const)
-      };
-      const res = row.id ? await updateEmailTemplate({ id: row.id, ...payload }) : await createEmailTemplate(payload);
-      if (res?.isSuccess()) {
-        message.success("已保存");
-        editing.value = null;
-        tableRefresh?.();
-      }
+    const openEditor = (row: Partial<EmailTemplateRow>) => {
+      editorModal = useModal({
+        title: row.id ? `编辑模板 · ${row.name}` : "新建模板",
+        width: 640,
+        rootClassName: "workflow-templates-modal",
+        content: () => (
+          <TemplateEditor
+            row={row}
+            onClose={() => editorModal?.close?.()}
+            onSave={async (patch: Partial<EmailTemplateRow>) => {
+              editorModal?.setLoading?.(true);
+              const payload = {
+                name: patch.name,
+                subjectTpl: patch.subjectTpl,
+                bodyTpl: patch.bodyTpl,
+                variables: patch.variables || [],
+                source: patch.source || ("manual" as const)
+              };
+              const res = row.id
+                ? await updateEmailTemplate({ id: row.id, ...payload })
+                : await createEmailTemplate(payload);
+              editorModal?.setLoading?.(false);
+              if (res?.isSuccess()) {
+                message.success("已保存");
+                editorModal?.close?.();
+                tableRefresh?.();
+              }
+            }}
+          />
+        )
+      });
     };
 
     const handleDelete = (row: EmailTemplateRow) => {
@@ -64,13 +128,24 @@ export default defineComponent({
     };
 
     /** 示例数据渲染（iframe srcdoc + sandbox） */
-    const previewHtml = computed(() => {
-      const row = previewRow.value;
-      if (!row) return "";
+    const previewHtmlFor = (row: EmailTemplateRow) => {
       const scope: Record<string, string> = {};
       for (const v of row.variables || []) scope[v.name] = `<示例:${v.name}>`;
       return row.bodyTpl.replace(/\{\{(\w+)\}\}/g, (_, name) => scope[name] ?? `{{${name}}}`);
-    });
+    };
+
+    const openPreview = (row: EmailTemplateRow) => {
+      useModal({
+        title: `预览 · ${row.name}`,
+        width: 760,
+        rootClassName: "workflow-templates-preview-modal",
+        footer: null,
+        content: () => (
+          // sandbox 无 allow-same-origin：AI 生成 HTML 隔离渲染，不进本页 DOM（防存储型 XSS）
+          <iframe class="workflow-templates__frame" sandbox="" srcDoc={previewHtmlFor(row)} />
+        )
+      });
+    };
 
     const { Table, refresh } = useSearchTable({
       key: "workflow-email-template-list",
@@ -78,7 +153,7 @@ export default defineComponent({
       className: "workflow-templates",
       requestURL: "/api/workflow/template/list",
       toolbar: (
-        <Button type="primary" onClick={() => { editing.value = { name: "", subjectTpl: "", bodyTpl: "", variables: [], source: "manual" }; }}>
+        <Button type="primary" onClick={() => openEditor({ name: "", subjectTpl: "", bodyTpl: "", variables: [], source: "manual" })}>
           新建模板
         </Button>
       ),
@@ -106,8 +181,8 @@ export default defineComponent({
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
-                  { title: "预览", type: "default", onClick: () => { previewRow.value = record; } },
-                  { title: "编辑", type: "default", onClick: () => { editing.value = { ...record }; } },
+                  { title: "预览", type: "default", onClick: () => openPreview(record) },
+                  { title: "编辑", type: "default", onClick: () => openEditor({ ...record }) },
                   { title: "删除", type: "danger", onClick: () => handleDelete(record) }
                 ]
               })
@@ -120,61 +195,6 @@ export default defineComponent({
     return () => (
       <div class="workflow-templates">
         <Table />
-        {editing.value && (
-          <div class="workflow-templates__mask" onClick={() => { editing.value = null; }}>
-            <div class="workflow-templates__editor" onClick={(e: Event) => e.stopPropagation()}>
-              <header class="workflow-templates__editor-head">
-                <h3>{editing.value.id ? "编辑模板" : "新建模板"}</h3>
-                <Button type="text" onClick={() => { editing.value = null; }}>✕</Button>
-              </header>
-              <div class="workflow-templates__editor-body">
-                <label class="workflow-templates__field">
-                  <span>名称</span>
-                  <input class="workflow-templates__input" value={editing.value.name} onInput={(e: Event) => { editing.value!.name = (e.target as HTMLInputElement).value; }} />
-                </label>
-                <label class="workflow-templates__field">
-                  <span>主题模板（支持 {`{{变量}}`}）</span>
-                  <input class="workflow-templates__input" value={editing.value.subjectTpl} onInput={(e: Event) => { editing.value!.subjectTpl = (e.target as HTMLInputElement).value; }} />
-                </label>
-                <label class="workflow-templates__field">
-                  <span>正文 HTML</span>
-                  <textarea class="workflow-templates__input workflow-templates__textarea" rows={14} value={editing.value.bodyTpl} onInput={(e: Event) => { editing.value!.bodyTpl = (e.target as HTMLTextAreaElement).value; }} />
-                </label>
-                <label class="workflow-templates__field">
-                  <span>变量清单（每行一个：名称|说明）</span>
-                  <textarea
-                    class="workflow-templates__input"
-                    rows={4}
-                    value={(editing.value.variables || []).map(v => `${v.name}|${v.description || ""}`).join("\n")}
-                    onInput={(e: Event) => {
-                      const lines = (e.target as HTMLTextAreaElement).value.split("\n").filter(Boolean);
-                      editing.value!.variables = lines.map(l => {
-                        const [name, description] = l.split("|");
-                        return { name: name.trim(), description: (description || "").trim() };
-                      });
-                    }}
-                  />
-                </label>
-              </div>
-              <footer class="workflow-templates__editor-foot">
-                <Button onClick={() => { editing.value = null; }}>取消</Button>
-                <Button type="primary" onClick={save}>保存</Button>
-              </footer>
-            </div>
-          </div>
-        )}
-        {previewRow.value && (
-          <div class="workflow-templates__mask" onClick={() => { previewRow.value = null; }}>
-            <div class="workflow-templates__preview" onClick={(e: Event) => e.stopPropagation()}>
-              <header class="workflow-templates__editor-head">
-                <h3>预览 · {previewRow.value.name}</h3>
-                <Button type="text" onClick={() => { previewRow.value = null; }}>✕</Button>
-              </header>
-              {/* sandbox 无 allow-same-origin：AI 生成 HTML 隔离渲染，不进本页 DOM（防存储型 XSS） */}
-              <iframe class="workflow-templates__frame" sandbox="" srcDoc={previewHtml.value} />
-            </div>
-          </div>
-        )}
       </div>
     );
   }

@@ -7,7 +7,7 @@ import type { RouteMeta } from "@/router/routeMeta";
 
 export const routeMeta: RouteMeta = {
   title: "工作流编排",
-  icon: "Workflow",
+  icon: "round-circle",
   order: 6,
   requiresAuth: true,
   role: "admin",

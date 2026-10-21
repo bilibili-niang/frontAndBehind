@@ -11,7 +11,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 
 export const routeMeta: RouteMeta = {
   title: '资源分享',
-  icon: 'Share',
+  icon: 'box',
   order: 8,
   requiresAuth: false,
   hideInMenu: true,

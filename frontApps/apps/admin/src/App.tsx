@@ -5,7 +5,7 @@ import { Analytics } from '@vercel/analytics/vue'
 import '@pkg/styles'
 import './app.scss'
 import { initTheme } from '@/composables/theme'
-import { createDebugLogger, DebugPanel } from '@pkg/debug'
+import { createDebugLogger } from '@pkg/debug'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
 import { openLoginModal, waitForLogin } from '@/composables/authFlow'
 import type { LoginRequiredEvent } from '@pkg/core'
@@ -41,8 +41,6 @@ export default defineComponent({
       <>
         <BaseApp>
           <RouterView/>
-          {/* 调试工具面板：仅开发模式可见，避免生产环境暴露调试入口 */}
-          {import.meta.env.DEV ? <DebugPanel /> : null}
           {/* Vercel 统计：dev 下 SDK 会刷 debug 日志并注册 unload，仅生产挂载 */}
           {import.meta.env.PROD ? (
             <>

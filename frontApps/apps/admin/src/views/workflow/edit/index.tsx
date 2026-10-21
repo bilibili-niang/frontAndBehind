@@ -8,7 +8,7 @@ import { useRoute, useRouter } from "vue-router";
 import { VueFlow, useVueFlow, type Node, type Edge, type Connection } from "@vue-flow/core";
 import "@vue-flow/core/dist/style.css";
 import "@vue-flow/core/dist/theme-default.css";
-import { Button, Input, message } from "@pkg/ui";
+import { Button, Input, message, CollapseCard, Icon } from "@pkg/ui";
 import {
   getWorkflowNodeTypes,
   getWorkflowDetail,
@@ -50,7 +50,7 @@ export default defineComponent({
     const loading = ref(false);
     const saving = ref(false);
 
-    const { screenToFlowCoordinate, onConnect, onNodeDoubleClick, onNodeDragStop } = useVueFlow();
+    const { screenToFlowCoordinate, onConnect, onNodeDragStop, fitView } = useVueFlow();
 
     // ---- 加载 ----
     onMounted(async () => {
@@ -124,9 +124,16 @@ export default defineComponent({
     });
 
     const selectedNodeId = ref<string | null>(null);
-    onNodeDoubleClick(({ node }: any) => {
+
+    // 单击节点即打开配置抽屉（原为双击才开，单击无反馈易困惑）；
+    // nodeClick 在拖拽落点不触发，不会误开。点画布空白处收起抽屉。
+    const handleNodeClick = ({ node }: any) => {
       selectedNodeId.value = node.id;
-    });
+    };
+
+    const handlePaneClick = () => {
+      selectedNodeId.value = null;
+    };
 
     /** 双击画布空白处新增节点（低代码快捷路径，物料栏点选等效） */
     const addNodeAt = (type: string, position: { x: number; y: number }) => {
@@ -189,6 +196,15 @@ export default defineComponent({
     });
 
     const kindOf = (id: string) => (flowNodes.value.find(n => n.id === id)?.data as any)?.kind || "";
+
+    // 节点异步灌入时 fitViewOnCreate 早已跑完：首次量到节点尺寸即收拢视口
+    // （只 fit 一次，否则后续拖入新节点视口会被反复拉回）
+    let hasFittedView = false;
+    const fitViewOnce = () => {
+      if (hasFittedView) return;
+      hasFittedView = true;
+      void fitView({ padding: 0.15, maxZoom: 1 });
+    };
 
     const saveConfig = (patched: WorkflowNodeConfig) => {
       const node = flowNodes.value.find(n => n.id === patched.id);
@@ -269,45 +285,63 @@ export default defineComponent({
 
     return () => (
       <div class="workflow-editor" onDragover={(e: DragEvent) => e.preventDefault()} onDrop={onDrop}>
-        <header class="workflow-editor__topbar">
-          <Button type="text" onClick={() => void router.push("/workflow/list")}>← 返回</Button>
-          <Input v-model:value={name.value} placeholder="工作流名称" class="workflow-editor__name" />
-          <Input v-model:value={description.value} placeholder="描述（可选）" class="workflow-editor__desc" />
-          <Button onClick={() => { showRunPanel.value = !showRunPanel.value; }}>运行…</Button>
-          <Button type="primary" loading={saving.value} onClick={handleSave}>保存</Button>
-          <Button danger type="text" onClick={deleteSelected} disabled={!selectedNodeId.value}>删除节点</Button>
-        </header>
         <div class="workflow-editor__main">
           <aside class="workflow-editor__palette">
             {(["flow", "data", "business"] as const).map(group => (
-              <div key={group} class="workflow-editor__palette-group">
-                <div class="workflow-editor__palette-group-title">
-                  {{ flow: "流程控制", data: "数据处理", business: "业务节点" }[group]}
-                </div>
-                {descriptors.value.filter(d => d.group === group).map(d => (
-                  <button
-                    key={d.type}
-                    type="button"
-                    class="workflow-editor__palette-item"
-                    draggable
-                    onDragstart={(e: DragEvent) => {
-                      e.dataTransfer?.setData("application/workflow-node-type", d.type);
-                    }}
-                    onClick={() => addFromPalette(d.type)}
-                    title={d.outputHint}
-                  >
-                    {d.name}
-                  </button>
-                ))}
-              </div>
+              <CollapseCard
+                key={group}
+                defaultExpanded
+                class="workflow-editor__palette-group"
+              >
+                {{
+                  default: () => (
+                    <div class="workflow-editor__palette-group-title">
+                      <span>{{ flow: "流程控制", data: "数据处理", business: "业务节点" }[group]}</span>
+                      <Icon name="down" class="workflow-editor__palette-group-arrow" />
+                    </div>
+                  ),
+                  expand: () => (
+                    <div class="workflow-editor__palette-group-items">
+                      {descriptors.value.filter(d => d.group === group).map(d => (
+                        <button
+                          key={d.type}
+                          type="button"
+                          class="workflow-editor__palette-item"
+                          draggable
+                          onDragstart={(e: DragEvent) => {
+                            e.dataTransfer?.setData("application/workflow-node-type", d.type);
+                          }}
+                          onClick={() => addFromPalette(d.type)}
+                          title={d.outputHint}
+                        >
+                          {d.name}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                }}
+              </CollapseCard>
             ))}
           </aside>
           <div class="workflow-editor__canvas" >
+            <header class="workflow-editor__topbar">
+              <Button type="text" onClick={() => void router.push("/workflow/list")}>← 返回</Button>
+              <Input v-model:value={name.value} placeholder="工作流名称" size="large" class="workflow-editor__name" />
+              <Input v-model:value={description.value} placeholder="描述（可选）" size="large" class="workflow-editor__desc" />
+              <div class="workflow-editor__actions">
+                <Button size="large" class="workflow-editor__action" onClick={() => { showRunPanel.value = !showRunPanel.value; }}>运行…</Button>
+                <Button type="primary" size="large" loading={saving.value} class="workflow-editor__action" onClick={handleSave}>保存</Button>
+                <Button danger type="text" onClick={deleteSelected} disabled={!selectedNodeId.value}>删除节点</Button>
+              </div>
+            </header>
             <VueFlow
               v-model:nodes={flowNodes.value}
               v-model:edges={flowEdges.value}
               fitViewOnCreate
               deleteKeyCode={null}
+              onNodesInitialized={fitViewOnce}
+              onNodeClick={handleNodeClick}
+              onPaneClick={handlePaneClick}
             >
               {{
                 "node-workflow": (slotProps: any) => {
@@ -349,16 +383,16 @@ export default defineComponent({
                 <RunStepTimeline steps={liveRun.value.steps} liveDelta={liveDelta.value} />
               </div>
             )}
+            <NodeConfigDrawer
+              open={selectedNodeId.value !== null}
+              node={selectedNode.value ? { id: selectedNode.value.id, type: (selectedNode.value.data as any).kind, name: (selectedNode.value.data as any).name || "", position: selectedNode.value.position, config: (selectedNode.value.data as any).config || {} } : null}
+              descriptors={descriptors.value}
+              upstream={upstreamOfSelected.value}
+              inLoop={inLoopOfSelected.value}
+              onClose={() => { selectedNodeId.value = null; }}
+              onSave={saveConfig}
+            />
           </div>
-          <NodeConfigDrawer
-            open={selectedNodeId.value !== null}
-            node={selectedNode.value ? { id: selectedNode.value.id, type: (selectedNode.value.data as any).kind, name: (selectedNode.value.data as any).name || "", position: selectedNode.value.position, config: (selectedNode.value.data as any).config || {} } : null}
-            descriptors={descriptors.value}
-            upstream={upstreamOfSelected.value}
-            inLoop={inLoopOfSelected.value}
-            onClose={() => { selectedNodeId.value = null; }}
-            onSave={saveConfig}
-          />
         </div>
       </div>
     );

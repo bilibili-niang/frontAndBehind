@@ -22,6 +22,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '文章',
+  icon: 'notebook-and-pen',
   requiresAuth: false,
   hideInMenu: true,
   purePage: true,

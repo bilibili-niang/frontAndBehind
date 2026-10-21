@@ -11,7 +11,7 @@ export const shareHealthNode: NodeExecutor = {
   group: 'business',
   outputHint: '快照结果（statDate + 采集指标）',
   configSchema: [
-    { key: 'snapshot', label: '落库快照（关=只采集返回）', type: 'boolean', defaultValue: true }
+    { key: 'snapshot', label: '保存每日快照', type: 'boolean', defaultValue: true, help: '关闭后只采集本次指标返回，不写入每日快照表（临时看数用）' }
   ],
   async run(ctx) {
     const job = new ShareHealthJob()
