@@ -36,6 +36,7 @@ import { treeRefreshOneNode } from './nodes/treeRefreshOne'
 import { metaEnrichListNode } from './nodes/metaEnrichList'
 import { metaEnrichOneNode } from './nodes/metaEnrichOne'
 import { panCrawlSearchNode } from './nodes/panCrawlSearch'
+import { subflowNode } from './nodes/subflow'
 import { panCrawlPersistNode } from './nodes/panCrawlPersist'
 import { quarkDirectUrlWarmNode } from './nodes/quarkDirectUrlWarm'
 import { itemAutoMatchListNode } from './nodes/itemAutoMatchList'
@@ -45,6 +46,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
   conditionNode,
   outputNode,
+  subflowNode,
   llmNode,
   templateNode,
   jsonExtractNode,

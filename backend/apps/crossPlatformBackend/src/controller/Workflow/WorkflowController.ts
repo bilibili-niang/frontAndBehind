@@ -22,6 +22,34 @@ const normalizePage = (value: unknown, fallback: number, max = 100) => {
 }
 
 export class WorkflowController {
+  @routeConfig({ method: 'get', path: '/workflow/webhook-token', summary: '查看/生成工作流 webhook token', tags: ['工作流编排'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(DefinitionRes)
+  async webhookToken(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const id = Number(q.id)
+      const token = await workflowService.getWebhookToken(id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: { token } })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取失败', data: null })
+    }
+  }
+
+  @routeConfig({ method: 'post', path: '/workflow/webhook-token/reset', summary: '重置工作流 webhook token', tags: ['工作流编排'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(IdBodyReq)
+  @responses(DefinitionRes)
+  async webhookTokenReset(ctx: Context) {
+    try {
+      const { id } = ctx.parsed?.body as any
+      const token = await workflowService.resetWebhookToken(id)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已重置', data: { token } })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '重置失败', data: null })
+    }
+  }
+
   @routeConfig({ method: 'get', path: '/workflow/node-types', summary: '节点类型注册表（含 configSchema 动态表单定义）', tags: ['工作流编排'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(NodeTypesRes)
@@ -146,6 +174,29 @@ export class WorkflowController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取运行详情成功', data })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '获取运行详情失败', data: null })
+    }
+  }
+
+  /**
+   * Webhook 触发入口（免登录，token 即凭证）：外部系统调用即触发工作流。
+   * input 取 body(JSON) 与 query 合并；与 cron 同互斥语义（上一轮未结束返回 skipped）。
+   */
+  @routeConfig({ method: 'post', path: '/workflow/hook/:token', summary: 'Webhook 触发工作流（外部调用，token 即凭证）', tags: ['工作流编排'] })
+  @responses(RunCreatedRes)
+  async webhook(ctx: Context) {
+    try {
+      const token = (ctx.params as any).token
+      const body = (ctx.request.body || {}) as Record<string, any>
+      const input = { ...(body as any), ...(ctx.query as any) }
+      const result = await workflowService.runByWebhook(token, input)
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: result.skipped ? '上一轮仍在运行，跳过本次触发' : '已触发',
+        data: result
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '触发失败', data: null })
     }
   }
 

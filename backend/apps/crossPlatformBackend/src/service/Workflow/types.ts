@@ -34,6 +34,8 @@ export interface NodeRunContext {
   nodeName: string
   /** 所属 run（业务节点关联消息明细用，如 notify 的 jobId=wf-run:<runId>） */
   runId?: number
+  /** 子工作流嵌套深度（subflow 节点 +1，>3 拒绝执行防环） */
+  depth?: number
   config: Record<string, any>
   /** 上游节点输出（key = 画布节点 id）；插值/取值的统一数据面 */
   vars: Record<string, any>

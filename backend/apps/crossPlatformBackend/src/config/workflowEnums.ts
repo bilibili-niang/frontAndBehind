@@ -58,6 +58,7 @@ export const NODE_TYPES = [
   'treeRefreshOne',
   'metaEnrichList',
   'metaEnrichOne',
+  'subflow',
   'panCrawlSearch',
   'panCrawlPersist',
   'quarkDirectUrlWarm',

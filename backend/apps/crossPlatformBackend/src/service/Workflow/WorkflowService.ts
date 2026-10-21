@@ -10,6 +10,7 @@ import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
 import { RUN_STATUS } from '@/config/workflowEnums'
 import { workflowRunEngine } from './RunEngine'
 import { validateGraph } from './graph'
+import { randomUUID } from 'node:crypto'
 import type { WorkflowEdgeConfig, WorkflowNodeConfig } from '@/schema/workflow/WorkflowDefinition'
 
 export interface DefinitionPayload {
@@ -114,6 +115,39 @@ export class WorkflowService {
     }
     const runId = await workflowRunEngine.startRun(definition, input, userId)
     return { runId }
+  }
+
+  /**
+   * Webhook 触发（v2 扩展）：settings.webhookToken 即凭证（definition 详情不下发明文，仅重置）。
+   * 与 cron 同互斥语义；input 取 HTTP body/query 合并。
+   */
+  async runByWebhook(token: string, input: Record<string, any>): Promise<{ runId: number; skipped?: boolean }> {
+    const definition = await WorkflowDefinition.findOne({
+      where: { settings: { webhookToken: token }, enabled: 1 }
+    })
+    if (!definition || (definition.get('settings') as any)?.webhookToken !== token) {
+      throw new BusinessError('webhook token 无效')
+    }
+    return this.run(definition.get('id') as number, input, 0, { source: 'cron' })
+  }
+
+  /** 重置 webhook token（列表操作触发）；无 token 则生成 */
+  async resetWebhookToken(id: number): Promise<string> {
+    const definition = await WorkflowDefinition.findByPk(id)
+    if (!definition) throw new BusinessError(`工作流不存在：${id}`)
+    const token = randomUUID().replace(/-/g, '')
+    const settings = (definition.get('settings') || {}) as Record<string, any>
+    await definition.update({ settings: { ...settings, webhookToken: token } } as never)
+    return token
+  }
+
+  /** 查看 webhook token（未生成过则现场生成，保证幂等可用） */
+  async getWebhookToken(id: number): Promise<string> {
+    const definition = await WorkflowDefinition.findByPk(id)
+    if (!definition) throw new BusinessError(`工作流不存在：${id}`)
+    const settings = (definition.get('settings') || {}) as Record<string, any>
+    if (settings.webhookToken) return settings.webhookToken
+    return this.resetWebhookToken(id)
   }
 
   async cancel(runId: number): Promise<{ cancelled: boolean }> {
