@@ -11,9 +11,17 @@ import { routeConfig } from 'koa-swagger-decorator'
 import ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo } from '@/config/log4j'
 
-const SITE_BASE = 'https://fight4beauty.com'
 const CACHE_TTL_MS = 3600_000
 const shareRepo = new ShareRepository()
+
+/** 站点对外域名（单一 env 源 PUBLIC_BASE_URL；缺失即整体失败——禁止占位域名进 sitemap，与 SeoCronService 同一口径） */
+function resolveSiteBase(): string {
+  const base = process.env.PUBLIC_BASE_URL
+  if (!base) {
+    throw new Error('PUBLIC_BASE_URL 未配置，sitemap 无法生成（已中止，不输出占位域名）')
+  }
+  return base
+}
 
 /** 静态入口页（与前端 routeMeta 目录对齐；2026-09-29 分类页随分类体系退役移除） */
 const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/weather', '/tools']
@@ -27,19 +35,20 @@ export function invalidateSitemapCache() {
 async function buildSitemap(): Promise<string> {
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.xml
 
+  const siteBase = resolveSiteBase()
   const [rows, works] = await Promise.all([shareRepo.listSitemapShares(), shareRepo.listSitemapWorks()])
 
   // priority：静态入口 1.0 / 资源详情 0.8 / 作品页 0.7；changefreq 按内容形态
   const urls: Array<{ loc: string; updatedAt: string | null; priority: string; changefreq: string }> = [
-    ...STATIC_PATHS.map(p => ({ loc: `${SITE_BASE}${p}`, updatedAt: null as string | null, priority: '1.0', changefreq: 'daily' })),
+    ...STATIC_PATHS.map(p => ({ loc: `${siteBase}${p}`, updatedAt: null as string | null, priority: '1.0', changefreq: 'daily' })),
     ...rows.map(r => ({
-      loc: `${SITE_BASE}/share/detail/${r.id}`,
+      loc: `${siteBase}/share/detail/${r.id}`,
       updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null,
       priority: '0.8',
       changefreq: 'weekly'
     })),
     ...works.map(w => ({
-      loc: `${SITE_BASE}/share/work/${w.key}`,
+      loc: `${siteBase}/share/work/${w.key}`,
       updatedAt: w.updatedAt ? new Date(w.updatedAt).toISOString() : null,
       priority: '0.7',
       changefreq: 'weekly'
