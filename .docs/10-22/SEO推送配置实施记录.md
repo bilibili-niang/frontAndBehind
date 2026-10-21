@@ -100,7 +100,8 @@
 - [ ] **Google Search Console**：用户登录 GSC → 验证 `www.fight4beauty.com`（HTML 文件方式，同百度流程，文件落 public/ 即可）→ 提交 `https://www.fight4beauty.com/sitemap.xml`
 - [ ] **Bing Webmaster API key**（可选）：IndexNow 已覆盖 Bing 收录；要配额管理/统计再登录 `bing.com/webmasters` → 设置 → API 访问 取 key 填 `BING_WEBMASTER_API_KEY`
 - [ ] **百度快速收录权限**：按平台指引积累（内容质量/活跃度）获得权限后，取 token 填服务器 `.env.production` 的 `BAIDU_PUSH_TOKEN=` 并 `docker restart admin-prod`
-- [ ] 观察本轮推送结果：`GET /api/seo/log`（IndexNow 应 ok≈37317；yandex/baidu 为空 key 的预期 fail）
-- [ ] （可选）清理 `vercel.json` 里指向 Vercel Cron 的 `/api/cron/seo-push` 死配置（无 X-Secret 鉴权头，每日空跑），后端 scheduler 才是真调度
-- [ ] （可选）`index.html` 的 canonical/og:url 仍是 apex 域名，与 www 口径不一致，统一时机待定
+- [x] **推送扩全量 ✅（2026-10-22）**：发现并修复「collectUrls 只收集 3 条静态页、3.7 万资源详情从未进推送」——collectUrls 补资源详情页（口径对齐 sitemap，limit 50000）+ IndexNow 引擎超 10000 条自动分批聚合。生产实测 **totalUrls=34162，IndexNow ok=34162 fail=0（14.9s）**；Bing fail 为预期（无 API key，IndexNow 已覆盖 Bing 收录）
+- [x] 清理 `vercel.json` 指向 `/api/cron/seo-push` 的死 Cron（无鉴权头每日空跑）✅
+- [x] `index.html` canonical/og:url 统一 `https://www.fight4beauty.com` ✅
+- [x] 观察推送结果 ✅：`GET /api/seo/log` 可查（indexnow ok≈34162；google_sitemap 预期 fail）
 - [ ] **安全收尾**：服务器 ubuntu 密码已在会话中暴露，建议近期在腾讯云控制台改密；或改用 SSH 密钥登录后禁用密码认证
