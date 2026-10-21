@@ -15,6 +15,7 @@ import WorkflowRunStep, { serializeStepIo } from '@/schema/workflow/WorkflowRunS
 import type { WorkflowNodeConfig, WorkflowEdgeConfig } from '@/schema/workflow/WorkflowDefinition'
 import { validateGraph, topoSort } from './graph'
 import { requireExecutor } from './nodeRegistry'
+import { SKIPPED_MARKER } from './utils/template'
 import { messageService } from '@/service/Message/MessageService'
 import type { NodeRunContext, InlineStep } from './types'
 
@@ -155,7 +156,7 @@ export class WorkflowRunEngine {
         }
         const stepInput = nodeId === check.startId ? input : undefined
         if (node.type === 'start') vars.__input__ = input
-        await this.runNode(runId, node, vars, controller.signal, edges, edgeActive)
+        await this.runNode(runId, node, vars, controller.signal, edges, edgeActive, 0)
       }
       await this.finishRun(runId, RUN_STATUS.SUCCESS)
       await publishSafe(runId, { type: 'run_end', status: RUN_STATUS.SUCCESS, totalDurationMs: Date.now() - startedAt })
@@ -178,16 +179,34 @@ export class WorkflowRunEngine {
     vars: Record<string, any>,
     signal: AbortSignal,
     edges: WorkflowEdgeConfig[],
-    edgeActive: Map<string, boolean>
+    edgeActive: Map<string, boolean>,
+    depth = 0
   ): Promise<void> {
     const executor = requireExecutor(node.type)
     const stepStart = Date.now()
+    // 通用前置条件（v2 扩展）：config.skipWhen 引用解析为真值 → 节点跳过（泛化自 panCrawlPersist 的
+    // AI 判重跳过——所有节点可用，如「上游 LLM 判定失败则跳过本节点」「循环体内命中关键词才执行」）
+    const skipWhenRaw = (node.config || {}).skipWhen
+    if (skipWhenRaw !== undefined && skipWhenRaw !== null && skipWhenRaw !== '') {
+      const { interpolateValue } = await import('./utils/template')
+      const flag = interpolateValue(String(skipWhenRaw), { scope: vars })
+      if (flag === true || flag === 'true') {
+        for (const e of edges.filter(x => x.source === node.id)) {
+          edgeActive.set(`${e.source}->${e.target}`, true)
+        }
+        vars[node.id] = SKIPPED_MARKER
+        await this.writeStep(runId, node, STEP_STATUS.SKIPPED, 'skipWhen 条件命中，跳过执行', serializeStepIo(node.config), null, null)
+        await publishSafe(runId, { type: 'node_end', nodeId: node.id, status: STEP_STATUS.SKIPPED, durationMs: 0 })
+        return
+      }
+    }
     await this.writeStep(runId, node, STEP_STATUS.RUNNING, null, serializeStepIo(node.config), null, null)
     await publishSafe(runId, { type: 'node_start', nodeId: node.id, nodeType: node.type, nodeName: node.name ?? node.id, ts: stepStart })
     const ctx: NodeRunContext = {
       nodeId: node.id,
       nodeName: node.name ?? node.id,
       runId,
+      depth,
       config: node.config || {},
       vars,
       signal,
