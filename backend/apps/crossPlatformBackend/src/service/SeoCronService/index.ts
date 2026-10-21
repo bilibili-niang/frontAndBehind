@@ -1,3 +1,4 @@
+import ShareRepository from '@/repository/ShareRepository'
 import { SeoRepository } from '@/repository/SeoRepository'
 import { warn } from '@/config/log4j'
 import {
@@ -98,6 +99,15 @@ export class SeoCronService {
     } catch (err) {
       // DB 失败不影响静态 URL 推送（仅警告）
       warn('[seo] Failed to fetch active URLs:', err)
+    }
+
+    // 3. 资源详情页全量（2026-10-22 扩全量推送：此前只推 3 条静态页，
+    //    3.7 万资源详情从未进推送；口径对齐 sitemap 的 listSitemapShares，limit 放大到 50000）
+    try {
+      const shares = await new ShareRepository().listSitemapShares(50000)
+      urls.push(...shares.map((r) => `${baseUrl}/share/detail/${r.id}`))
+    } catch (err) {
+      warn('[seo] Failed to fetch share detail URLs:', err)
     }
 
     return Array.from(new Set(urls))
