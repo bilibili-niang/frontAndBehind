@@ -18,7 +18,8 @@ const ALL_ENGINES: Array<{ value: string; label: string }> = [
   { value: 'bing', label: 'Bing' },
   { value: 'indexnow', label: 'IndexNow' },
   { value: 'yandex', label: 'Yandex' },
-  { value: 'google_sitemap', label: 'Google Sitemap' }
+  { value: 'google_sitemap', label: 'Google Sitemap' },
+  { value: 'baidu', label: '百度' }
 ]
 
 export class SeoPushJob extends BaseJob {
@@ -27,7 +28,7 @@ export class SeoPushJob extends BaseJob {
   description = '收集站点活跃 URL 并推送到搜索引擎'
 
   async execute(config: SeoPushConfig, context: JobContext): Promise<JobResult> {
-    const engines: SeoEngine[] = config?.engines?.length ? config.engines : ['bing', 'indexnow', 'yandex', 'google_sitemap']
+    const engines: SeoEngine[] = config?.engines?.length ? config.engines : ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
 
     const summary = await seoCronService.runCronPush(
       context.triggerType === 'manual' ? 'manual' : 'cron',
