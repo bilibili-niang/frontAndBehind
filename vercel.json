@@ -28,12 +28,6 @@
       "destination": "/index.html"
     }
   ],
-  "crons": [
-    {
-      "path": "/api/cron/seo-push?type=all",
-      "schedule": "0 2 * * *"
-    }
-  ],
   "headers": [
     {
       "source": "/assets/(.*)",

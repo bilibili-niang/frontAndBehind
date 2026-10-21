@@ -77,13 +77,31 @@ export async function pushToIndexNow(
   if (urls.length === 0) {
     return { success: 0, ok: 0, fail: 0, status: 200 }
   }
+  // 2026-10-22 扩全量推送：协议单请求上限 10000 条，超限自动分批多请求，结果聚合
   if (urls.length > MAX_URLS_PER_REQUEST) {
+    const batches: string[][] = []
+    for (let i = 0; i < urls.length; i += MAX_URLS_PER_REQUEST) {
+      batches.push(urls.slice(i, i + MAX_URLS_PER_REQUEST))
+    }
+    let ok = 0
+    let fail = 0
+    let lastStatus = 0
+    const messages: string[] = []
+    for (const [i, batch] of batches.entries()) {
+      const r = await pushToIndexNow(key, keyLocation, host, batch, timeoutMs)
+      ok += r.ok
+      fail += r.fail
+      if (r.status) lastStatus = r.status
+      if (r.message) messages.push(`batch#${i + 1}: ${r.message}`)
+      // 相邻批之间小间隔防限流
+      if (i < batches.length - 1) await new Promise((s) => setTimeout(s, 2000))
+    }
     return {
-      success: 0,
-      ok: 0,
-      fail: urls.length,
-      status: 0,
-      message: `too many urls in one request (max ${MAX_URLS_PER_REQUEST})`,
+      success: fail === 0 ? urls.length : 0,
+      ok,
+      fail,
+      status: lastStatus,
+      message: messages.join(' | ').slice(0, 300) || `${batches.length} batches`,
     }
   }
 
