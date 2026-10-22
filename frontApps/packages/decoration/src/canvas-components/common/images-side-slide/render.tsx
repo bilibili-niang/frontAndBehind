@@ -1,6 +1,6 @@
 import { computed, defineComponent, PropType } from 'vue'
 import manifest from './manifest'
-import Title from '@pkg/decoration/src/canvas-components/common/title/render'
+import Title from '../title/render'
 import './style.scss'
 import Image1 from './temp/1.png'
 import Image2 from './temp/2.png'

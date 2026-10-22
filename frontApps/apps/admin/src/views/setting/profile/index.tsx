@@ -1,10 +1,10 @@
 import { defineComponent, onMounted, reactive, ref } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
 import { Button, Input, message, Tabs, TabPane, Spin } from '@pkg/ui'
-import useUserStore from '@pkg/core/src/stores/user'
-import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core/src/api/account'
+import { useUserStore } from '@pkg/core'
+import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core'
 import { reqResolve } from '@pkg/utils'
-import LegoImageUploader from '@pkg/core/src/components/image-uploader'
+import { LegoImageUploader } from '@pkg/core'
 import './style.scss'
 
 /**

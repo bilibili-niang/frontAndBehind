@@ -1,7 +1,7 @@
 import { ConfigProvider, Empty, EmptyImage } from '@pkg/ui'
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { PREFIX_CLS } from '@pkg/config'
-import { theme as antdTheme } from 'ant-design-vue'
+import { theme as antdTheme } from '@pkg/ui'
 
 // antd 组件内置空态（Table/Select/List 等）经 ConfigProvider renderEmpty 输出，
 // 这里统一接管为项目小黑插画；Table/Select 一类用紧凑尺寸（对齐 antd SIMPLE 惯例）

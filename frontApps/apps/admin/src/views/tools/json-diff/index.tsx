@@ -64,7 +64,7 @@ export default defineComponent({
           {!result.value ? null : !result.value.ok ? (
             <div class="transform-pane__error" role="alert">{result.value.message}</div>
           ) : result.value.rows.length === 0 ? (
-            <p class="tool-plain__label">两份 JSON 完全一致 ✅</p>
+            <p class="tool-plain__label">两份 JSON 完全一致</p>
           ) : (
             <div class="json-diff-pane__list">
               {result.value.rows.map((row) => (

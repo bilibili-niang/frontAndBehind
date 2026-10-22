@@ -2,7 +2,7 @@
 import './index.scss'
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, Transition, watch } from 'vue'
 import { Button, Icon, JsonView, message } from '@pkg/ui'
-import Collapse from '@pkg/jsf/src/components/collapse'
+import { Collapse } from '@pkg/jsf'
 import SchemaErrors from '../../hooks/useSchemaFormModal/errors'
 import Spin from '../spin'
 import useContextMenu from '../../hooks/useContextMenu'

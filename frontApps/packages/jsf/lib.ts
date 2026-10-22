@@ -9,6 +9,9 @@ export { default as SchemaFormItem } from './src/schema-form-item'
 export type { Schema, ErrorSchema, ArraySchema, ObjectSchema } from './src/types/schema'
 
 export { validateForm } from './src/utils/validate'
+export { defineSchema } from './src/utils/schema'
+export { default as Collapse } from './src/components/collapse'
+export type { FunctionalWidgetProps } from './src/types/schema'
 
 export { CommonWidgetPropsDefine } from './src/types/widget'
 

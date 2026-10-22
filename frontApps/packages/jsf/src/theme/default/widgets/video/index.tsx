@@ -4,7 +4,7 @@ import { useImageSelector, type ImageDefine } from '@pkg/core'
 import './style.scss'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { getWidgetConfig } from '../../../../utils/widget'
-import useVideoPreview from '@pkg/core/src/hooks/useVideoPreview'
+import { useVideoPreview } from '@pkg/core'
 
 export const ImageWidget = defineComponent({
   name: 'ImageWidget',

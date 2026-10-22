@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import { useLoginGuard } from '@pkg/core'
-import emitter from '@pkg/core/src/utils/emitter'
+import { emitter } from '@pkg/core'
 import { jumpLanding, jumpMyResume, jumpPlayHistory, jumpSettingAccount, jumpWelcome } from '@/router/jump'
 
 /**

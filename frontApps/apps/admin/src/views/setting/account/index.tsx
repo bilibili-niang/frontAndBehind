@@ -1,5 +1,5 @@
 import type { RouteMeta } from '@/router/routeMeta'
-import AccountTable from '@pkg/core/src/views/account/index'
+import { AccountTable } from '@pkg/core'
 
 export const routeMeta: RouteMeta = {
   title: '账号配置',

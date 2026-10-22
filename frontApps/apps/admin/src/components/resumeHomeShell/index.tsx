@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue'
 import LandingHeader from '@/components/landing/LandingHeader'
 // 页面组件在 @pkg/resume 包内，包不能反向引 app 侧组件，由宿主壳包装站点固定 header
-import ResumeHome from '@pkg/resume/src/views/resume/home'
+import { ResumeHome } from '@pkg/resume'
 import './index.scss'
 
 export default defineComponent({

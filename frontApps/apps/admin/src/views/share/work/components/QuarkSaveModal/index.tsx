@@ -182,7 +182,7 @@ export default defineComponent({
                   class="quark-save-modal__folder"
                   onClick={() => enterFolder(folder)}
                 >
-                  📁 {folder.name}
+                  {folder.name}
                 </button>
               ))
             )}

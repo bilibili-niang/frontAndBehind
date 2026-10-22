@@ -1,5 +1,5 @@
 import { CommonWidgetPropsDefine } from '@pkg/jsf'
-import { defineSchema } from '@pkg/jsf/src/utils/schema'
+import { defineSchema } from '@pkg/jsf'
 import { computed, defineComponent } from 'vue'
 import useCanvasStore from '../../../stores/canvas'
 import { storeToRefs } from 'pinia'

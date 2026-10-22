@@ -1,6 +1,8 @@
 import { RouterView } from 'vue-router'
 import { ROUTE_META_PURE, type IRoute } from '@pkg/core'
 
+export { default as ResumeHome } from './src/views/resume/home'
+
 export const resumeRoutes: IRoute[] = [
   {
     path: '/resume',
