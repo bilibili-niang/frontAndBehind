@@ -31,3 +31,11 @@ definitionId 18~34，命名「<任务名>（工作流 1:1 复刻）」。配套 
 ## 脚本
 
 - `build-all.ts`：全量构建+验证，**幂等可重复跑**（定义与定时任务按名复用）
+
+## 切换进度（2026-10-22）
+
+- 批次 1 已切换（脚本 switch-batch1.ts，幂等）：quarkKeepAlive / dataClean / shareMaintain / shareHealth
+  ——工作流触发已启用（调度 1:1 修正为原 interval 口径），原任务已停用
+- 其余 13 个副作用类定义触发仍停用，待逐个画布实跑观察后同法切换（SWITCHES 数组加条目重跑）
+- 注意：dev 与生产共用同一 MySQL，调度/切换对两端同时生效；workflowService.run 自带运行互斥
+
