@@ -617,6 +617,8 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable(
       {
         key: "admin-share-list",
+        // 动态展示列：表头「共 N 条」前出「展示列」下拉，勾选持久化 localStorage（键取 config.key）
+        columnSettings: true,
         title: "分享管理",
         className: "admin-share-list",
         requestURL: "/api/admin/share/list",

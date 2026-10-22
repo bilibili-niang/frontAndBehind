@@ -22,6 +22,7 @@ import {
 import type {TableProps} from '@pkg/ui'
 import {
   Checkbox,
+  Dropdown,
   Icon,
   message,
   Modal,
@@ -55,7 +56,7 @@ import {
 import useModal from '../../hooks/useModal'
 import {useRoute} from 'vue-router'
 import {renderAnyNode} from '@pkg/utils'
-import {getColumnWidth} from './utils'
+import {getColumnWidth, loadHiddenColumns, saveHiddenColumns, columnKeyOf} from './utils'
 import usePermissionStore
   from '../../stores/permission'
 
@@ -140,6 +141,12 @@ export interface SearchTableConfig {
   multiple?: () => any
   /* 多选时 */
   multipleValue?: any
+  /**
+   * 动态展示列：开启后表头「共 N 条」前出现「展示列」下拉多选，勾选持久化 localStorage。
+   * 存储键取 config.key（需全局唯一，形如 st-columns:<key>）；未开启或未传 key 时不渲染入口。
+   * fixed 列（如操作列）不可隐藏。
+   */
+  columnSettings?: boolean
 }
 
 type RequestParams = {
@@ -159,6 +166,7 @@ const SearchTable = defineComponent({
   name: 'SearchTable',
   props: {
     tableKey: {type: String},
+    columnSettings: {type: Boolean},
     dataRef: {},
     toolbar: {},
     toolbarHidden: {
@@ -520,6 +528,37 @@ const SearchTable = defineComponent({
     const a = isRouteComponent() && flatenSideMenus
       ? flatenSideMenus.find((item) => item.path === useRoute()?.path)
       : undefined
+
+    // ===== 动态展示列（columnSettings + tableKey 开启）：勾选持久化 localStorage =====
+    const columnSettingsEnabled = computed(() => !!(props as any).columnSettings && !!props.tableKey)
+    // 存隐藏键而非可见键：新增列默认可见、删除列保存时自清理
+    const hiddenColumnKeys = ref<string[]>(
+      columnSettingsEnabled.value ? loadHiddenColumns(props.tableKey as string) : []
+    )
+    /** 可配置的列清单（来自原始 columns；fixed 列如操作列不可隐藏） */
+    const columnSettingsList = computed(() => {
+      if (!columnSettingsEnabled.value) return []
+      // @ts-ignore
+      const cols = (props.table?.columns || props.table?.value?.columns || []) as any[]
+      return cols
+        .filter(col => col.dataIndex !== undefined || col.key !== undefined)
+        .map(col => ({
+          key: columnKeyOf(col),
+          title: typeof col.title === 'string' && col.title ? col.title : columnKeyOf(col),
+          fixed: !!col.fixed
+        }))
+    })
+    const toggleColumnVisible = (key: string, visible: boolean) => {
+      const next = new Set(hiddenColumnKeys.value)
+      visible ? next.delete(key) : next.add(key)
+      hiddenColumnKeys.value = [...next]
+      saveHiddenColumns(props.tableKey as string, hiddenColumnKeys.value)
+    }
+    const resetColumnSettings = () => {
+      hiddenColumnKeys.value = []
+      saveHiddenColumns(props.tableKey as string, [])
+    }
+
     // 计算表单列
     const computedColumns = computed(() => {
       // 列头过滤受控源：Filter 内部 state（expose 出来的 reactive 对象）。
@@ -554,7 +593,13 @@ const SearchTable = defineComponent({
         }
         return merged
       })
-      
+
+      // 动态展示列：过滤被隐藏的列（多选列在下方追加，不受影响）
+      if (columnSettingsEnabled.value && hiddenColumnKeys.value.length) {
+        const hidden = new Set(hiddenColumnKeys.value)
+        tempColumn = tempColumn.filter(col => !hidden.has(columnKeyOf(col)))
+      }
+
       // 表单多选功能
       if (props?.multiple) {
         tempColumn = [
@@ -763,31 +808,72 @@ const SearchTable = defineComponent({
               )}
               {renderAnyNode(props.filterBehind) ?? slots.filterBehind?.()}
               <div class="st-footer">
-                {isLoading.value ? (
-                  <strong
-                    class="st-summary">加载中...</strong>
-                ) : successRef.value ? (
-                  <strong class="st-summary">
-                    <span>共 {pagination.total || dataSourceRef.value.length} 条</span>
-                    {dataSource.value.length > 1 ? (
-                      <span>
-                        ，当前第 {(pagination.current - 1) * pagination.size + 1} ~{' '}
-                        {(pagination.current - 1) * pagination.size + dataSource.value.length} 条
-                      </span>
-                    ) : (
-                      pagination.total > 0 && `，当前第 ${(pagination.current - 1) * pagination.size + 1} 条`
-                    )}
-                  </strong>
-                ) : errorRef.value ? (
-                  <div class="st-error">
-                    <Icon
-                      name="error-bold"></Icon>
-                    <strong>加载失败，请稍后重试</strong>
-                  </div>
-                ) : (
-                  ''
-                )}
-                
+                <div class="st-footer-left">
+                  {columnSettingsEnabled.value && (
+                    <Dropdown trigger={['click']}>
+                      {{
+                        default: () => (
+                          <div class="st-column-settings-trigger" title="配置表格展示列">
+                            <Icon name="settings" />
+                            <span>展示列</span>
+                          </div>
+                        ),
+                        overlay: () => (
+                          <div class="st-column-settings-panel">
+                            <div class="st-column-settings-panel__head">
+                              <span>展示列</span>
+                              <a onClick={resetColumnSettings}>重置</a>
+                            </div>
+                            <div class="st-column-settings-panel__list">
+                              {columnSettingsList.value.map(col => {
+                                const checked = !hiddenColumnKeys.value.includes(col.key)
+                                const visibleCount = columnSettingsList.value.filter(c => !hiddenColumnKeys.value.includes(c.key)).length
+                                return (
+                                  <label
+                                    key={col.key}
+                                    class="st-column-settings-panel__item"
+                                  >
+                                    <Checkbox
+                                      checked={checked}
+                                      disabled={col.fixed || (!checked && visibleCount <= 1)}
+                                      onChange={(e: any) => toggleColumnVisible(col.key, e.target.checked)}
+                                    />
+                                    <span>{col.title}</span>
+                                  </label>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )
+                      }}
+                    </Dropdown>
+                  )}
+                  {isLoading.value ? (
+                    <strong
+                      class="st-summary">加载中...</strong>
+                  ) : successRef.value ? (
+                    <strong class="st-summary">
+                      <span>共 {pagination.total || dataSourceRef.value.length} 条</span>
+                      {dataSource.value.length > 1 ? (
+                        <span>
+                          ，当前第 {(pagination.current - 1) * pagination.size + 1} ~{' '}
+                          {(pagination.current - 1) * pagination.size + dataSource.value.length} 条
+                        </span>
+                      ) : (
+                        pagination.total > 0 && `，当前第 ${(pagination.current - 1) * pagination.size + 1} 条`
+                      )}
+                    </strong>
+                  ) : errorRef.value ? (
+                    <div class="st-error">
+                      <Icon
+                        name="error-bold"></Icon>
+                      <strong>加载失败，请稍后重试</strong>
+                    </div>
+                  ) : (
+                    ''
+                  )}
+                </div>
+
                 <Pagination
                   showLessItems
                   pageSize={pagination.size}
