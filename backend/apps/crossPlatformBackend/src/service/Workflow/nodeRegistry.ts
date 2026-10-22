@@ -61,6 +61,7 @@ import { treeQueueCountNode } from './nodes/treeQueueCount'
 import { treeStartJobNode } from './nodes/treeStartJob'
 import { panCrawlZombieGuardNode } from './nodes/panCrawlZombieGuard'
 import { panCrawlCreateTaskNode } from './nodes/panCrawlCreateTask'
+import { aiReviewBatchNode } from './nodes/aiReviewBatch'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -119,6 +120,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   treeStartJobNode,
   panCrawlZombieGuardNode,
   panCrawlCreateTaskNode,
+  aiReviewBatchNode,
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))

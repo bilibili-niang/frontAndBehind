@@ -30,8 +30,8 @@ export const tmdbIngestRoundNode: NodeExecutor = {
         batchBudget: Number(ctx.config.batchBudget) || 4,
         batchSize: Number(ctx.config.batchSize) || 50
       },
-      () => {}
+      async () => {}
     )
-    return { ...result } as unknown as Record<string, any>
+    return { skipped: false, ...(result as unknown as Record<string, any>) }
   }
 }
