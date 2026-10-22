@@ -41,6 +41,7 @@ import { panCrawlPersistNode } from './nodes/panCrawlPersist'
 import { quarkDirectUrlWarmNode } from './nodes/quarkDirectUrlWarm'
 import { itemAutoMatchListNode } from './nodes/itemAutoMatchList'
 import { itemAutoMatchOneNode } from './nodes/itemAutoMatchOne'
+import { quarkKeepAliveNode } from './nodes/quarkKeepAlive'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -78,7 +79,8 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   panCrawlPersistNode,
   quarkDirectUrlWarmNode,
   itemAutoMatchListNode,
-  itemAutoMatchOneNode
+  itemAutoMatchOneNode,
+  quarkKeepAliveNode
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))
