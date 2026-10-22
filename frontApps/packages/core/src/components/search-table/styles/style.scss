@@ -223,9 +223,9 @@
   min-width: 0;
 }
 
-/* ---- 动态展示列：多选 Select（@pkg/ui 封装，maxTagCount=0 保持紧凑） ---- */
+/* ---- 动态展示列：多选 Select（@pkg/ui 封装，maxTagCount=0 + 自解释文案保持紧凑） ---- */
 .st-column-settings-select {
-  min-width: 110px;
+  min-width: 130px;
   max-width: 150px;
 }
 

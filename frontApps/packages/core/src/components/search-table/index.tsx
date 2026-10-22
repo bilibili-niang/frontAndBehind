@@ -825,8 +825,9 @@ const SearchTable = defineComponent({
                       mode="multiple"
                       allowClear
                       maxTagCount={0}
-                      size="small"
+                      maxTagPlaceholder={(omitted: any[]) => `已选 ${omitted.length} 列`}
                       placeholder="展示列"
+                      size="small"
                       options={columnSettingsOptions.value}
                       modelValue={visibleColumnKeys.value}
                       onUpdate:modelValue={setVisibleKeys}
