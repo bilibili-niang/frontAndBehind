@@ -6,7 +6,7 @@
  */
 import { defineComponent, onMounted, ref, type PropType } from 'vue'
 import { Button, Spin, Tag } from '@pkg/ui'
-import { useModal, useSearchTable } from '@pkg/core'
+import { useModal, useSearchTable, formatDate } from '@pkg/core'
 import { getCronJob, getCronJobStats, type CronJob, type JobStats } from '@/api/cron'
 import { CRON_STATUS_TAG_LABEL, CRON_LOG_STATUS_TAG_LABEL } from '@/constants/cron'
 
@@ -15,7 +15,7 @@ const TRIGGER_LABEL: Record<string, string> = {
   manual: '手动'
 }
 
-const formatTime = (value: string | null) => (value ? new Date(value).toLocaleString() : '-')
+const formatTime = (value: string | null) => formatDate(value) || '-'
 
 export default defineComponent({
   name: 'CronJobDetail',

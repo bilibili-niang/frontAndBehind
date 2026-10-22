@@ -11,7 +11,8 @@ import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, nextTick, onMounted, onUnmounted, ref, watch, type PropType } from 'vue'
 import { Button } from '@pkg/ui'
 import { FileTree, type FileTreeNode } from '@pkg/core'
-import { tmdbImageUrl } from '@pkg/utils'
+import { formatFileSize, tmdbImageUrl, writeClipboard } from '@pkg/utils'
+import { formatDate } from '@pkg/core'
 import {
   LINK_STATUS,
   SHARE_STATUS,
@@ -36,7 +37,7 @@ const LINK_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
   [LINK_STATUS.ERROR]: { label: '链接异常', tone: 'warning' }
 }
 
-const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString() : '')
+const formatTime = (value?: string | null) => formatDate(value)
 
 /** 评分保留 1 位小数（库内存原始精度，如 8.082） */
 const formatRating = (value: unknown) => {
@@ -44,20 +45,11 @@ const formatRating = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed.toFixed(1) : ''
 }
 
-/** 字节数 → 人类可读大小 */
+/** 字节数 → 人类可读大小（统一走 @pkg/utils，未知/非法输入显示占位文案） */
 const formatSize = (bytes: unknown) => {
   const size = Number(bytes)
-  if (!Number.isFinite(size) || size < 0) return '大小未知'
-  if (size < 1024) return `${size} B`
-  const units = ['KB', 'MB', 'GB', 'TB']
-  let value = size
-  let unit = 'B'
-  for (const next of units) {
-    if (value < 1024) break
-    value /= 1024
-    unit = next
-  }
-  return `${value.toFixed(value >= 100 ? 0 : 1)} ${unit}`
+  if (!Number.isFinite(size) || size <= 0) return '大小未知'
+  return formatFileSize(size)
 }
 
 /**
@@ -103,21 +95,6 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('resize', measureOverview))
 
     // 剪贴板写入：优先生命周期安全的本地实现（不弹全局 toast），execCommand 兜底非安全上下文
-    const writeClipboard = async (text: string) => {
-      try {
-        await navigator.clipboard.writeText(text)
-        return true
-      } catch {
-        const input = document.createElement('input')
-        input.value = text
-        document.body.appendChild(input)
-        input.select()
-        const ok = document.execCommand('Copy')
-        document.body.removeChild(input)
-        return ok
-      }
-    }
-
     const copyField = async (key: string, text: string) => {
       const ok = await writeClipboard(text)
       copiedOk.value = ok

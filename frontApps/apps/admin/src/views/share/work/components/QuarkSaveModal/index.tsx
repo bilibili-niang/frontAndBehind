@@ -127,8 +127,7 @@ export default defineComponent({
           for (const fail of failItems.slice(0, 3)) {
             message.error(`「${fail.name}」保存失败：${fail.message || '未知错误'}`)
           }
-          if (failItems.length > 3) message.error(`另有 ${failItems.length - 3} 项失败，详见控制台`)
-          if (failItems.length) console.warn('[QuarkSave] 失败明细', failItems)
+          if (failItems.length > 3) message.error(`另有 ${failItems.length - 3} 项失败`)
           props.onClose()
         }
       } finally {

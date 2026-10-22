@@ -1,4 +1,4 @@
-import { BaseApp, useLoginGuard } from '@pkg/core'
+import { BaseApp } from '@pkg/core'
 import { defineComponent, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import { Analytics } from '@vercel/analytics/vue'
@@ -16,10 +16,8 @@ export default defineComponent({
     // 初始化主题（优先本地存储；否则跟随系统偏好）
     initTheme()
 
-    // 监听登录请求事件
-    useLoginGuard()
-    const { requireLogin: _ } = useLoginGuard()
-    // 监听 login-required 事件，由 useLoginGuard 发出
+    // 监听登录请求事件（@pkg/core 的 useLoginGuard requireLogin 未登录时发 'login-required'，
+    // 此处桥接到本应用 authFlow 登录框；hook 本身不注册监听，无需调用）
     import('@pkg/core/src/utils/emitter').then(({ default: emitter }) => {
       emitter.on('login-required', async (event: LoginRequiredEvent) => {
         openLoginModal()

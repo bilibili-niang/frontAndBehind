@@ -493,7 +493,7 @@ export default defineComponent({
             <Popover trigger="click" placement="bottomRight">
               {{
                 default: () => <Button size="small">更多操作</Button>,
-                content: () => <Menu items={menuItems as any} onClick={onMenuClick} style={{ border: 'none' }} />,
+                content: () => <Menu items={menuItems as any} onClick={onMenuClick} class="share-resource-actions__menu" />,
               }}
             </Popover>
           </div>

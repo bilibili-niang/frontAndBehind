@@ -6,7 +6,8 @@
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import dayjs from "dayjs";
-import { Button, Empty, Icon, message, Spin } from "@pkg/ui";
+import { Button, Empty, Icon, Spin } from "@pkg/ui";
+import { copyText, writeClipboard } from "@pkg/utils";
 import { MarkdownRender } from "@pkg/markdown";
 import type { MarkdownConfig } from "@pkg/markdown";
 import LandingHeader from "@/components/landing/LandingHeader";
@@ -143,8 +144,8 @@ export default defineComponent({
         btn.className = "blog-code-wrap__copy";
         btn.textContent = "复制";
         btn.addEventListener("click", async () => {
-          await navigator.clipboard.writeText(pre.textContent ?? "");
-          btn.textContent = "已复制";
+          const ok = await writeClipboard(pre.textContent ?? "");
+          btn.textContent = ok ? "已复制" : "复制失败";
           setTimeout(() => (btn.textContent = "复制"), 1500);
         });
         wrap.appendChild(btn);
@@ -225,8 +226,7 @@ export default defineComponent({
     };
 
     const copyLink = async () => {
-      await navigator.clipboard.writeText(window.location.href);
-      message.success("链接已复制");
+      await copyText(window.location.href, "链接已复制");
     };
 
     const fetchDetail = async () => {

@@ -1,7 +1,8 @@
 import { defineComponent, computed, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
-import { DatePicker, InputNumber, Radio, Select, Button, message } from '@pkg/ui'
+import { DatePicker, InputNumber, Radio, Select, Button } from '@pkg/ui'
+import { copyText } from '@pkg/utils'
 import {
   computeOffset,
   formatDateTime,
@@ -67,33 +68,11 @@ export default defineComponent({
       result.value ? formatDateTime(result.value.result) : ''
     )
 
-    const fallbackCopy = (text: string) => {
-      const textarea = document.createElement('textarea')
-      textarea.value = text
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const ok = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      return ok
-    }
-
     const copyResult = async () => {
       if (!resultText.value || copying.value) return
       copying.value = true
       try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(resultText.value)
-          message.success('已复制结果时间')
-        } else {
-          fallbackCopy(resultText.value)
-          message.success('已复制结果时间')
-        }
-      } catch {
-        const ok = fallbackCopy(resultText.value)
-        if (ok) message.success('已复制结果时间')
-        else message.warning('复制失败，请手动选择结果文本复制')
+        await copyText(resultText.value, '已复制结果时间')
       } finally {
         copying.value = false
       }

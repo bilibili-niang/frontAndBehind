@@ -29,7 +29,7 @@ import {
   type ShareItem,
 } from "@/api/share";
 import { KIND_TAG_LABEL, LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
-import { tmdbImageUrl } from "@pkg/utils";
+import { tmdbImageUrl, writeClipboard } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 // 管理员操作组异步加载：仅 admin 渲染，C 端访客不背这份组件图（含 AI 识别/手动匹配/标签编辑等重依赖）
 const ShareResourceActions = defineAsyncComponent(() => import("@/components/ShareResourceActions"));
@@ -399,19 +399,7 @@ export default defineComponent({
     const copyExtractCode = async () => {
       const code = selectedRecord.value?.extractCode;
       if (!code) return;
-      try {
-        await navigator.clipboard.writeText(code);
-      } catch {
-        const ta = document.createElement("textarea");
-        ta.value = code;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-      }
-      copied.value = true;
+      copied.value = await writeClipboard(code);
       clearTimeout(copiedTimer);
       copiedTimer = setTimeout(() => {
         copied.value = false;

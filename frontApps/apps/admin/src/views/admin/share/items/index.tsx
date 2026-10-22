@@ -17,10 +17,13 @@
 
 import { defineComponent, ref, computed } from 'vue'
 import { Button, Input, Modal, Tag, message } from '@pkg/ui'
-import { useModal, useSearchTable, useTableAction } from '@pkg/core'
+import { useModal, useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { useModalHost } from '@/composables/useModalHost'
 import { tmdbImageUrl } from '@pkg/utils'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { assertBatchLimit } from '@/composables/useConfirmAction'
+import BatchSelection from '../components/BatchSelection'
 import {
   adminDeleteShareItem,
   adminMergeShareItem,
@@ -188,10 +191,7 @@ export default defineComponent({
 
     // ========== 多选批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ==========
     // selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内每次渲染重建取最新值（§17.3）
-    const selectedRowKeys = ref<string[]>([])
-    const clearSelection = () => {
-      selectedRowKeys.value = []
-    }
+    const { selectedRowKeys, clearSelection } = useRowSelection()
 
     const itemEnrichJob = useShareAsyncJob<ItemEnrichProgress, ItemEnrichFinished>({
       msgKey: 'admin-share-items-enrich',
@@ -210,14 +210,8 @@ export default defineComponent({
     })
 
     const handleEnrichSelected = () => {
-      if (!selectedRowKeys.value.length) {
-        message.warning('请先勾选要刮削的条目')
-        return
-      }
-      if (selectedRowKeys.value.length > 500) {
-        message.warning(`单次最多刮削 500 条，当前已选 ${selectedRowKeys.value.length} 条`)
-        return
-      }
+      const ids = selectedRowKeys.value
+      if (!ids.length || !assertBatchLimit(ids, 500, '刮削')) return
       itemEnrichJob.run()
       clearSelection()
     }
@@ -226,15 +220,11 @@ export default defineComponent({
     const renderToolbar = () => (
       <div class="admin-share-items-batch-bar">
         {selectedRowKeys.value.length > 0 && (
-          <span class="admin-share-items-batch-bar__selection">
-            <span class="admin-share-items-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
+          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button type="primary" disabled={itemEnrichJob.active.value} onClick={handleEnrichSelected}>
               TMDB 刮削
             </Button>
-            <Button type="text" onClick={clearSelection}>
-              取消选择
-            </Button>
-          </span>
+          </BatchSelection>
         )}
       </div>
     )
@@ -386,7 +376,7 @@ export default defineComponent({
             dataIndex: 'updatedAt',
             title: '更新时间',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'actions',

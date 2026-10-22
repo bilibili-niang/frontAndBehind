@@ -1,6 +1,6 @@
 import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
-import { tmdbImageUrl } from "@pkg/utils";
+import { tmdbImageUrl, writeClipboard } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
 import { useRoute, useRouter } from "vue-router";
 import { useShareStore } from "@/store/share";
@@ -137,13 +137,9 @@ export default defineComponent({
 
     // 成功只给按钮内联反馈（ResourceAccessCard 内部），失败才全局提示
     const copyText = async (value: string): Promise<boolean> => {
-      try {
-        await navigator.clipboard.writeText(value);
-        return true;
-      } catch {
-        message.error("复制失败，请手动复制");
-        return false;
-      }
+      const ok = await writeClipboard(value);
+      if (!ok) message.error("复制失败，请手动复制");
+      return ok;
     };
 
     const handleOpenUrl = (url: string) => {

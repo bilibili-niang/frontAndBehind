@@ -1,5 +1,6 @@
 import { defineComponent, computed, ref } from 'vue'
 import { Button, Input, InputNumber } from '@pkg/ui'
+import { downloadDataUrl } from '../utils/download'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
@@ -29,13 +30,7 @@ export default defineComponent({
     const dataUrl = computed(() => svgToDataUrl(svg.value))
 
     const download = () => {
-      const blob = new Blob([svg.value], { type: 'image/svg+xml' })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `placeholder-${width.value}x${height.value}.svg`
-      anchor.click()
-      URL.revokeObjectURL(url)
+      downloadText(svg.value, `placeholder-${width.value}x${height.value}.svg`, 'image/svg+xml')
     }
 
     return () => (

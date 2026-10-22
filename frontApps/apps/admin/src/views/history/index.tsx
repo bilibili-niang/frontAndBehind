@@ -15,6 +15,7 @@ import {
   type PlayHistoryRow,
 } from "@/api/playHistory";
 import { tmdbImageUrl } from "@pkg/utils";
+import { formatDate } from "@pkg/core";
 import { PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
 
@@ -35,7 +36,7 @@ const fmtRelative = (iso: string) => {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const diffDays = Math.floor((startOfToday - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400_000);
-  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const hm = formatDate(d, "HH:mm");
   if (diffDays <= 0) return `今天 ${hm}`;
   if (diffDays === 1) return `昨天 ${hm}`;
   if (diffDays < 30) return `${diffDays} 天前 ${hm}`;

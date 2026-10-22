@@ -166,3 +166,8 @@
 .share-resource-actions--dropdown {
   display: inline-flex;
 }
+
+// 「更多操作」下拉菜单去默认描边（2026-10-22 行内样式收敛）
+.share-resource-actions__menu {
+  border: none;
+}

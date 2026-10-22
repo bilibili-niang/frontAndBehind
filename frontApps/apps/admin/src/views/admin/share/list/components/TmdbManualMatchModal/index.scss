@@ -411,3 +411,13 @@
   color: var(--color-text-secondary);
   font-size: 12px;
 }
+
+// 可点击来源标签（2026-10-22 行内样式收敛）
+.tmdb-manual-match-modal__source-tag--clickable {
+  cursor: pointer;
+}
+
+// 自定义匹配表单：年份/评分输入占满整行
+.tmdb-manual-match-modal__full-width {
+  width: 100%;
+}

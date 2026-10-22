@@ -64,7 +64,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import request from '@/api/request'
 import { LINK_STATUS, PLATFORM_LABELS } from '@pkg/config'
-import { message } from '@pkg/ui'
+import { copyText } from '@pkg/utils'
 
 interface SharePublicData {
   id: string
@@ -127,12 +127,7 @@ function formatTime(t: string): string {
 
 async function copy(text: string, label: string) {
   // 复制必须有反馈（2026-10-09 移动端审查：触屏用户此前成功失败都无感知）
-  try {
-    await navigator.clipboard.writeText(text)
-    message.success(`${label}已复制`)
-  } catch {
-    message.error(`${label}复制失败，请手动复制`)
-  }
+  await copyText(text, `${label}已复制`)
 }
 
 function goHome() {

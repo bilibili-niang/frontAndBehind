@@ -1,5 +1,6 @@
 import { defineComponent, ref, watch, watchEffect } from 'vue'
 import { Button, Checkbox, Input, Radio } from '@pkg/ui'
+import { downloadDataUrl } from '../utils/download'
 import QRCode from 'qrcode'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -54,10 +55,7 @@ export default defineComponent({
 
     const download = () => {
       if (!dataUrl.value) return
-      const anchor = document.createElement('a')
-      anchor.href = dataUrl.value
-      anchor.download = `wifi-${ssid.value || 'qrcode'}.png`
-      anchor.click()
+      downloadDataUrl(dataUrl.value, `wifi-${ssid.value || 'qrcode'}.png`)
     }
 
     return () => (

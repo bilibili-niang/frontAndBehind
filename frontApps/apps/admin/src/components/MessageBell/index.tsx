@@ -9,6 +9,7 @@
  * onMounted 调 store.init()（WS 常驻订阅 + 未读数，已订阅则幂等跳过）。
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { formatDate } from "@pkg/core";
 import { CollapseCard, Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
 import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type TaskLogLine, type UserMessageItem } from "@/api/message";
@@ -20,19 +21,17 @@ import "./index.scss";
 /** 工作流通知的 jobId 前缀（notify 节点写入，明细 = 运行步骤结果而非 app_log） */
 const WF_RUN_PREFIX = "wf-run:";
 
-/** 同天 HH:mm；同年 MM-DD HH:mm；跨年 YYYY-MM-DD */
+/** 同天 HH:mm；同年 MM-DD HH:mm；跨年 YYYY-MM-DD（拼接统一走 @pkg/core formatDate） */
 const formatMessageTime = (value: string | null): string => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
   const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  if (sameDay) return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  if (date.toDateString() === now.toDateString()) return formatDate(date, "HH:mm");
   const sameYear = date.getFullYear() === now.getFullYear();
-  const md = `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const hm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  return sameYear ? `${md} ${hm}` : `${date.getFullYear()}-${md} ${hm}`;
+  return sameYear
+    ? formatDate(date, "MM-DD HH:mm")
+    : formatDate(date, "YYYY-MM-DD HH:mm");
 };
 
 export default defineComponent({
@@ -245,7 +244,7 @@ export default defineComponent({
                     <div class="message-bell__log-main">
                       <div class="message-bell__log-head">
                         <span class="message-bell__log-text">{s.nodeName || s.nodeId}</span>
-                        <span class="message-bell__log-text" style={{ color: s.status === "error" ? "var(--ice-color-error, #e5484d)" : s.status === "skipped" ? "var(--color-text-secondary)" : undefined }}>
+                        <span class={["message-bell__log-text", s.status === "error" ? "message-bell__log-text--error" : s.status === "skipped" ? "message-bell__log-text--skipped" : ""]}>
                           {meta.label}
                         </span>
                       </div>

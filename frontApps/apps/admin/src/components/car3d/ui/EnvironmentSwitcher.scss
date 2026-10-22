@@ -7,9 +7,9 @@
   left: 50%;
   bottom: 72px;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--car3d-ink-65);
   backdrop-filter: blur(40px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--car3d-white-6);
   border-radius: 12px;
   padding: 8px 10px;
   z-index: 100;
@@ -33,18 +33,18 @@
     background: transparent;
     border: none;
     border-radius: 8px;
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--car3d-white-35);
     cursor: pointer;
     transition: all 0.2s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: rgba(255, 255, 255, 0.7);
+      background: var(--car3d-white-6);
+      color: var(--car3d-white-70);
     }
 
     &--active {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      background: var(--car3d-white-10);
+      color: var(--car3d-white);
     }
   }
 

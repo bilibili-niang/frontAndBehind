@@ -9,7 +9,7 @@
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Modal, Segmented, Tag, message } from '@pkg/ui'
-import { useSearchTable } from '@pkg/core'
+import { useSearchTable, formatDate } from '@pkg/core'
 import {
   getLatestShareHealth,
   type AbnormalType,
@@ -276,7 +276,7 @@ export default defineComponent({
             dataIndex: 'createdAt',
             title: '采集时间',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           }
         ],
         expandable: {
@@ -363,7 +363,7 @@ export default defineComponent({
             dataIndex: 'updatedAt',
             title: '更新时间',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'actions',
