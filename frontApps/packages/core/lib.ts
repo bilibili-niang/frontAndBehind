@@ -56,6 +56,14 @@ export { withRole } from './src/stores/permission'
 export { registerActions, defineAction, registerPreCondition, useAction, type ActionItem } from './src/hooks/useAction'
 export {default  as Action} from './src/widgets/action'
 export { default as emitter } from './src/utils/emitter'
+// ===== 页面级导出（2026-10-23 规范整改：消除业务侧 @pkg/core/src/ 深路径引用）=====
+export { default as AccountPage } from './src/views/permission/account'
+export { default as RolePage } from './src/views/permission/role'
+export { default as UserRolePage } from './src/views/permission/user-role'
+export { default as AccountTable } from './src/views/account/index'
+export { $accountUpdate, $accountDetail, $changePassword } from './src/api/account'
+export { default as LegoImageUploader } from './src/components/image-uploader'
+export { default as useVideoPreview } from './src/hooks/useVideoPreview'
 
 // 封装的通用选择器组件
 export { default as useCommonSelector, CommonSelectorPropsDefine } from './src/hooks/useCommonSelector'

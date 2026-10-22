@@ -3,7 +3,7 @@ import { defineAsyncComponent, defineComponent, ref, render, type PropType, watc
 import './style.scss'
 import { PREFIX_CLS } from '@pkg/config'
 import { CommonWidgetPropsDefine } from '@pkg/jsf'
-import { type FunctionalWidgetProps } from '@pkg/jsf/src/types/schema'
+import { type FunctionalWidgetProps } from '@pkg/jsf'
 import { renderAnyNode } from '@pkg/utils'
 import useAppStore from '../../stores/app'
 

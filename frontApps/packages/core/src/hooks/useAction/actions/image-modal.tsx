@@ -1,6 +1,6 @@
-import ImageModalManifest from '@pkg/decoration/src/render-components/common-components/image-modal/manifest'
+import { ImageModalManifest } from '@pkg/decoration'
 import { defineAction } from '../utils'
-import ImageModal from '@pkg/decoration/src/render-components/common-components/image-modal/render'
+import { ImageModalRender as ImageModal } from '@pkg/decoration'
 import './image-modal.scss'
 import { cloneDeep } from 'lodash-es'
 

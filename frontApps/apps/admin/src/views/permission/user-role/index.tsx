@@ -1,5 +1,5 @@
 import { defineComponent } from 'vue'
-import UserRolePage from '@pkg/core/src/views/permission/user-role'
+import { UserRolePage } from '@pkg/core'
 
 export const routeMeta = {
   title: '用户分配',

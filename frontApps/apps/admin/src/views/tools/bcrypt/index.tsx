@@ -115,7 +115,7 @@ export default defineComponent({
                 <>
                   <div class="tool-plain__divider" />
                   <p class={`pwd-pane__label ${verifyResult.value ? '' : 'pwd-pane__fail'}`}>
-                    {verifyResult.value ? '✅ 匹配' : '❌ 不匹配'}
+                    {verifyResult.value ? '匹配' : '不匹配'}
                   </p>
                 </>
               ) : null}

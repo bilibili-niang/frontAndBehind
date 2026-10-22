@@ -40,7 +40,7 @@ export default defineComponent({
             <>
               <div class="tool-plain__controls">
                 <Tag color={result.value.valid ? 'green' : 'red'}>
-                  {result.value.valid ? '✅ 校验通过' : '❌ 校验未通过'}
+                  {result.value.valid ? '校验通过' : '校验未通过'}
                 </Tag>
                 {result.value.countryCode ? <Tag>{result.value.countryName}（{result.value.countryCode}）</Tag> : null}
                 <Tag color={result.value.mod97Ok ? 'green' : undefined}>mod-97 {result.value.mod97Ok ? '通过' : '未过'}</Tag>

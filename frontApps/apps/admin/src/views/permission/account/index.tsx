@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
-import AccountPage from '@pkg/core/src/views/permission/account'
+import { AccountPage } from '@pkg/core'
 
 export const routeMeta: RouteMeta = {
   title: '账号管理',

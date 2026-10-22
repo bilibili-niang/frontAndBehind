@@ -18,7 +18,7 @@ export default defineComponent({
 
     // 监听登录请求事件（@pkg/core 的 useLoginGuard requireLogin 未登录时发 'login-required'，
     // 此处桥接到本应用 authFlow 登录框；hook 本身不注册监听，无需调用）
-    import('@pkg/core/src/utils/emitter').then(({ default: emitter }) => {
+    import('@pkg/core').then(({ emitter }) => {
       emitter.on('login-required', async (event: LoginRequiredEvent) => {
         openLoginModal()
         await waitForLogin()

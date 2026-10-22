@@ -1,4 +1,4 @@
-import { defineSchema } from '@pkg/jsf/src/utils/schema'
+import { defineSchema } from '@pkg/jsf'
 
 export default {
   schema: defineSchema({
