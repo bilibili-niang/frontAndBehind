@@ -17,9 +17,9 @@ import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
 import { Op } from 'sequelize'
 
 const DAY = 24 * 60 * 60 * 1000
-const OFFLINE_CUTOFF_DAYS = 30
+export const OFFLINE_CUTOFF_DAYS = 30
 /** 失效软删单轮上限（shareMaintain 30 分钟一拍，大存量分多轮消化，避免单轮长事务） */
-const INVALID_PURGE_BATCH = 2000
+export const INVALID_PURGE_BATCH = 2000
 
 export interface ShareMaintainConfig {
   /** 启用长期无访问下架 */

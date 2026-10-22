@@ -22,11 +22,11 @@ const cronConfigRepo = new CronConfigRepository()
 /** 抓取基址:可变配置走 cron_config(铁律 §8.1,运行时可改免重启)。
  *  键 telegramChannelMirror:生产配 CF Worker 反代基址(如 https://tg.fight4beauty.com);
  *  默认 https://t.me 供 dev/代理环境。国内直连 t.me 被墙,生产不配反代本任务会持续失败(不污染数据) */
-const MIRROR_BASE_KEY = 'telegramChannelMirror'
-const MIRROR_BASE_DEFAULT = 'https://t.me'
-const FETCH_TIMEOUT_MS = 20_000
+export const MIRROR_BASE_KEY = 'telegramChannelMirror'
+export const MIRROR_BASE_DEFAULT = 'https://t.me'
+export const FETCH_TIMEOUT_MS = 20_000
 /** 游标键前缀:cron_config `telegramChannelCursor:<channel>` */
-const CURSOR_PREFIX = 'telegramChannelCursor:'
+export const CURSOR_PREFIX = 'telegramChannelCursor:'
 
 interface TgMessage {
   id: number
@@ -40,7 +40,7 @@ interface ParsedResource {
 }
 
 /** 解析 t.me/s/ 页面:按 data-post 分块 → 提取消息文本 → 剥标签 */
-function parseChannelPage(html: string, channel: string): TgMessage[] {
+export function parseChannelPage(html: string, channel: string): TgMessage[] {
   const blocks = html.split(new RegExp(`data-post="${channel}/(\\d+)"`))
   const messages: TgMessage[] = []
   for (let i = 1; i < blocks.length; i += 2) {
@@ -67,7 +67,7 @@ const INVALID_NAME_RE = /^\d{4}年\d{1,2}月\d{1,2}日?$/
 const INVALID_NAME_WORDS = new Set(['电视剧', '电影', '动漫', '综艺', '短剧', '影视', '剧集', '资源', '合集'])
 
 /** 消息 → 结构化资源(名称 / 多平台链接 / 提取码) */
-function parseResource(text: string): ParsedResource | null {
+export function parseResource(text: string): ParsedResource | null {
   const name = text.match(/名称[：:]\s*(.+?)(?:\n|$)/)?.[1]?.trim() ?? null
   const links = [...text.matchAll(/(阿里|夸克|百度|迅雷|天翼|UC)[：:]?\s*(https?:\/\/\S+)/g)].map((mm) => ({
     platform: mm[1],

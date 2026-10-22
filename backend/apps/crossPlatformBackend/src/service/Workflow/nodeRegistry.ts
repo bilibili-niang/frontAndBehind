@@ -42,6 +42,25 @@ import { quarkDirectUrlWarmNode } from './nodes/quarkDirectUrlWarm'
 import { itemAutoMatchListNode } from './nodes/itemAutoMatchList'
 import { itemAutoMatchOneNode } from './nodes/itemAutoMatchOne'
 import { quarkKeepAliveNode } from './nodes/quarkKeepAlive'
+import { seoCollectUrlsNode } from './nodes/seoCollectUrls'
+import { seoPushEnginesNode } from './nodes/seoPushEngines'
+import { dataCleanCronLogsNode } from './nodes/dataCleanCronLogs'
+import { dataCleanAppLogNode } from './nodes/dataCleanAppLog'
+import { dataCleanReadMessagesNode } from './nodes/dataCleanReadMessages'
+import { dataCleanPurgeDeadNoTreeNode } from './nodes/dataCleanPurgeDeadNoTree'
+import { shareOfflineExpireNode } from './nodes/shareOfflineExpire'
+import { shareInvalidPurgeNode } from './nodes/shareInvalidPurge'
+import { shareTotalStatsNode } from './nodes/shareTotalStats'
+import { contentDedupScanNode } from './nodes/contentDedupScan'
+import { contentDedupRunNode } from './nodes/contentDedupRun'
+import { mailReportCollectNode } from './nodes/mailReportCollect'
+import { mailReportSendNode } from './nodes/mailReportSend'
+import { tmdbIngestRoundNode } from './nodes/tmdbIngestRound'
+import { telegramChannelPullNode } from './nodes/telegramChannelPull'
+import { treeQueueCountNode } from './nodes/treeQueueCount'
+import { treeStartJobNode } from './nodes/treeStartJob'
+import { panCrawlZombieGuardNode } from './nodes/panCrawlZombieGuard'
+import { panCrawlCreateTaskNode } from './nodes/panCrawlCreateTask'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -80,7 +99,26 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   quarkDirectUrlWarmNode,
   itemAutoMatchListNode,
   itemAutoMatchOneNode,
-  quarkKeepAliveNode
+  quarkKeepAliveNode,
+  seoCollectUrlsNode,
+  seoPushEnginesNode,
+  dataCleanCronLogsNode,
+  dataCleanAppLogNode,
+  dataCleanReadMessagesNode,
+  dataCleanPurgeDeadNoTreeNode,
+  shareOfflineExpireNode,
+  shareInvalidPurgeNode,
+  shareTotalStatsNode,
+  contentDedupScanNode,
+  contentDedupRunNode,
+  mailReportCollectNode,
+  mailReportSendNode,
+  tmdbIngestRoundNode,
+  telegramChannelPullNode,
+  treeQueueCountNode,
+  treeStartJobNode,
+  panCrawlZombieGuardNode,
+  panCrawlCreateTaskNode,
 ]
 
 const executorByType = new Map(NODE_EXECUTORS.map(n => [n.type, n]))

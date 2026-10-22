@@ -81,7 +81,7 @@ export class SeoCronService {
     return baseUrl
   }
 
-  private async collectUrls(): Promise<string[]> {
+  async collectUrls(): Promise<string[]> {
     const urls: string[] = []
     const baseUrl = this.resolveBaseUrl()
 
@@ -224,8 +224,20 @@ export class SeoCronService {
     triggerType: 'cron' | 'manual' | 'content_change' = 'cron',
     engines: SeoEngine[] = ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
   ): Promise<CronPushSummary> {
-    const start = Date.now()
     const urls = await this.collectUrls()
+    return this.pushUrls(triggerType, engines, urls)
+  }
+
+  /**
+   * 对给定 URL 列表逐引擎推送（工作流 seoPushEngines 节点复用入口，2026-10-22 拆分）。
+   * 与 runCronPush 唯一差别：URL 由调用方传入（可来自上游 seoCollectUrls 节点）。
+   */
+  async pushUrls(
+    triggerType: 'cron' | 'manual' | 'content_change',
+    engines: SeoEngine[],
+    urls: string[]
+  ): Promise<CronPushSummary> {
+    const start = Date.now()
     const results: EnginePushResult[] = []
 
     // 串行执行（避免瞬时高并发）
