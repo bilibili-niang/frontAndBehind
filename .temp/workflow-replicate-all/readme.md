@@ -38,7 +38,10 @@ definitionId 18~34，命名「<任务名>（工作流 1:1 复刻）」。配套 
   ——工作流触发已启用（调度 1:1 修正为原 interval 口径），原任务已停用
 - 批次 2 已切换（switch-batch2.ts）：contentDedup/telegramChannel/alertCheck/resupply/tvFollow/aiReview/itemAutoMatch/metaEnrich/tmdbIngest 9 个
   ——定义参数同步对齐 seed（itemAutoMatch limit 200、metaEnrich limit 500），触发调度修正为原口径
-剩余 4 个未切换（完整实跑未覆盖）：panCrawl（只测过守卫探针）/ mailReport（只测过 dryRun）/ seoPush（只测过收集）/ workflowTrigger（触发器本身）
+批次 3 已切换（switch-batch3.ts + finalize-seopush.ts）：panCrawl/mailReport/seoPush/treeRefresh
+  ——以「实际生效行」口径为准（panCrawl 0 */3 每次页2+豆瓣热门高分、seoPush 每日仅 google_sitemap、mailReport 0 9,21），
+  三定义先实跑（panCrawl 真实建任务/seoPush 生产实推 27811 条（google_sitemap fail:1 与原 job 同口径）/mailReport 真实发信）后切换
+至此 17/17 全部由工作流接管，原任务行零启用；cron_job 表 workflowTrigger 17 行启用 + 内置停用行
 另：cron_job 表存在历史重复行（contentDedup×7/tmdbIngest×2/panCrawl×2），已切换类型的全部遗留启用行已清零（stop-legacy-rows.ts），待逐个画布实跑观察后同法切换（SWITCHES 数组加条目重跑）
 - 注意：dev 与生产共用同一 MySQL，调度/切换对两端同时生效；workflowService.run 自带运行互斥
 
