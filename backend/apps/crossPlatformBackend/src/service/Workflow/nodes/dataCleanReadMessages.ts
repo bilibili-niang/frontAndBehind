@@ -3,7 +3,7 @@
  * 单一逻辑 = 已读用户消息按保留天数硬删（未读不清理）。输出 { deleted }。
  */
 import type { NodeExecutor } from '../types'
-import messageRepository from '@/repository/MessageRepository'
+import { cleanReadMessages } from '@/service/DataCleanService'
 
 export const dataCleanReadMessagesNode: NodeExecutor = {
   type: 'dataCleanReadMessages',
@@ -14,8 +14,7 @@ export const dataCleanReadMessagesNode: NodeExecutor = {
   configSchema: [{ key: 'retentionDays', label: '保留天数', type: 'number', defaultValue: 30 }],
   async run(ctx) {
     const retentionDays = Math.max(1, Number(ctx.config.retentionDays) || 30)
-    const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000)
-    const deleted = await messageRepository.deleteReadBefore(cutoff)
+    const deleted = await cleanReadMessages(retentionDays)
     return { deleted }
   }
 }

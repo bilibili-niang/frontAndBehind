@@ -54,36 +54,21 @@ export class PanCrawlJob extends BaseJob {
 
     detailOnlyLogger.trace(`[PanCrawlJob] 开始执行 job=${context.jobId} trigger=${context.triggerType} 配置: pageLimit=${pageLimit} keywordSources=${JSON.stringify(keywordSources)} doubanTags=${JSON.stringify(doubanTags)}`)
 
-    // 1. 检查是否有正在运行的爬取任务（超 3 分钟无进度更新视为僵尸：标失败后继续执行新任务）
-    const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
-    if (runningTasks.records.length > 0) {
-      const running = runningTasks.records[0] as any
-      const staleMs = Date.now() - new Date(running.updatedAt).getTime()
-      if (staleMs > ZOMBIE_STALE_MS) {
-        const message = `运行中任务 ${running.id} 已 ${Math.floor(staleMs / 60000)} 分钟无进度更新，标记失败后重新爬取`
-        detailOnlyLogger.trace(`[PanCrawlJob] ${message}`)
-        await logCron({
-          jobId: context.jobId,
-          jobName: '网盘资源爬取',
-          jobType: 'panCrawl',
-          triggerType: context.triggerType,
-          level: 'failed',
-          message
-        })
-        await panCrawlService.failZombieTask(running.id, `僵尸任务兜底：超过 ${ZOMBIE_STALE_MS / 60000} 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`)
-      } else {
-        const message = '已有爬取任务在运行，跳过本次执行'
-        detailOnlyLogger.trace(`[PanCrawlJob] ${message}`)
-        await logCron({
-          jobId: context.jobId,
-          jobName: '网盘资源爬取',
-          jobType: 'panCrawl',
-          triggerType: context.triggerType,
-          level: 'skip',
-          message
-        })
-        return { success: true, message }
-      }
+    // 1. 僵尸守卫（实现下沉 PanCrawlService.guardZombie，工作流节点共用）：
+    //    有 running 任务——超时僵尸标失败放行；活任务在跑则跳过本次
+    const guard = await panCrawlService.guardZombie(ZOMBIE_STALE_MS)
+    if (!guard.canRun) {
+      const message = '已有爬取任务在运行，跳过本次执行'
+      detailOnlyLogger.trace(`[PanCrawlJob] ${message}`)
+      await logCron({
+        jobId: context.jobId,
+        jobName: '网盘资源爬取',
+        jobType: 'panCrawl',
+        triggerType: context.triggerType,
+        level: 'skip',
+        message
+      })
+      return { success: true, message }
     }
 
     // 2. 创建自动爬取任务（内部自动异步启动）

@@ -7,19 +7,12 @@
  *   3. 失效链接自动软删（2026-10-10：linkStatus=2 持续 N 天 → 回收站，防死链存量再生）
  *
  * 合并为单 job 串行执行，默认 30 分钟间隔；各项均幂等，可通过 config 关闭单项。
+ * 2026-10-22 解耦：三项实现下沉 ShareMaintainService（工作流节点共用），本文件只剩 job 壳。
  */
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
-import seq from '@/config/db'
-import { SHARE_STATUS, LINK_STATUS } from '@/config/shareEnums'
-import { info as logInfo, detailOnlyLogger } from '@/config/log4j'
-import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
-import { Op } from 'sequelize'
-
-const DAY = 24 * 60 * 60 * 1000
-export const OFFLINE_CUTOFF_DAYS = 30
-/** 失效软删单轮上限（shareMaintain 30 分钟一拍，大存量分多轮消化，避免单轮长事务） */
-export const INVALID_PURGE_BATCH = 2000
+import { detailOnlyLogger, info as logInfo } from '@/config/log4j'
+import { offlineExpire, invalidPurge, totalStats } from '@/service/Share/ShareMaintainService'
 
 export interface ShareMaintainConfig {
   /** 启用长期无访问下架 */
@@ -44,18 +37,7 @@ export class ShareMaintainJob extends BaseJob {
     const messages: string[] = []
 
     if (enableOfflineExpire) {
-      const cutoff = new Date(Date.now() - OFFLINE_CUTOFF_DAYS * DAY)
-      const ShareModel = seq.models.Share as any
-      const [count] = await ShareModel.update(
-        { status: SHARE_STATUS.OFFLINE },
-        {
-          where: {
-            status: SHARE_STATUS.ONLINE,
-            viewCount: 0,
-            createdAt: { [Op.lt]: cutoff } as any
-          }
-        }
-      )
+      const count = await offlineExpire()
       if (count > 0) {
         messages.push(`无访问下架 ${count} 条`)
         detailOnlyLogger.trace(`[ShareMaintainJob] 无访问下架 ${count} 条`)
@@ -64,29 +46,15 @@ export class ShareMaintainJob extends BaseJob {
 
     if (enableInvalidPurge) {
       // 失效自动软删（回收站可恢复；linkCheckedAt 早于阈值才删——单次误标有 N 天复活窗口）
-      const cutoff = new Date(Date.now() - invalidPurgeDays * DAY)
-      const ShareModel = seq.models.Share as any
-      const [count] = await ShareModel.update(
-        { deletedAt: new Date() },
-        {
-          where: {
-            deletedAt: null,
-            linkStatus: LINK_STATUS.INVALID,
-            linkCheckedAt: { [Op.lt]: cutoff } as any
-          },
-          limit: INVALID_PURGE_BATCH
-        } as any
-      )
+      const count = await invalidPurge(invalidPurgeDays)
       if (count > 0) {
         messages.push(`失效链接自动软删 ${count} 条（失效超 ${invalidPurgeDays} 天）`)
-        invalidateSitemapCache()
         logInfo(`[ShareMaintainJob] 失效自动软删 ${count} 条（阈值 ${invalidPurgeDays} 天）`)
       }
     }
 
     if (enableTotalStats) {
-      const ShareModel = seq.models.Share as any
-      const total = await ShareModel.count()
+      const total = await totalStats()
       messages.push(`当前 share 总数 ${total}`)
       detailOnlyLogger.trace(`[ShareMaintainJob] 当前 share 总数 ${total}`)
     }

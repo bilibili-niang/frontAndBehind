@@ -4,7 +4,7 @@
  * 未超上限时不动作（deleted=0）。输出 { deleted, beforeMB, afterMB }。
  */
 import type { NodeExecutor } from '../types'
-import AppLogRepository from '@/repository/AppLogRepository'
+import { cleanAppLog } from '@/service/DataCleanService'
 
 export const dataCleanAppLogNode: NodeExecutor = {
   type: 'dataCleanAppLog',
@@ -19,15 +19,6 @@ export const dataCleanAppLogNode: NodeExecutor = {
   async run(ctx) {
     const maxSizeMB = Math.max(10, Number(ctx.config.maxSizeMB) || 100)
     const targetSizeMB = Math.max(1, Number(ctx.config.targetSizeMB) || 50)
-    const repo = new AppLogRepository()
-    const beforeMB = await repo.getSizeMB()
-    let deleted = 0
-    if (beforeMB > maxSizeMB) {
-      deleted = await repo.cleanToSize(targetSizeMB)
-      // DELETE 只标记行不缩表，清理后 OPTIMIZE 重建才真正回落
-      await repo.compactTable()
-    }
-    const afterMB = await repo.getSizeMB()
-    return { deleted, beforeMB, afterMB }
+    return cleanAppLog(maxSizeMB, targetSizeMB)
   }
 }

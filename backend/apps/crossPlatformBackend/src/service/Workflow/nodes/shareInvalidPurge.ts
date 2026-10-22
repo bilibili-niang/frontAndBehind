@@ -4,11 +4,7 @@
  * 单批上限与阈值常量口径与 ShareMaintainJob 一致。输出 { count, days }。
  */
 import type { NodeExecutor } from '../types'
-import { Op } from 'sequelize'
-import seq from '@/config/db'
-import { LINK_STATUS } from '@/config/shareEnums'
-import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
-import { INVALID_PURGE_BATCH } from '@/cron/jobs/shareMaintain.job'
+import { invalidPurge } from '@/service/Share/ShareMaintainService'
 
 export const shareInvalidPurgeNode: NodeExecutor = {
   type: 'shareInvalidPurge',
@@ -19,16 +15,7 @@ export const shareInvalidPurgeNode: NodeExecutor = {
   configSchema: [{ key: 'days', label: '失效持续天数阈值', type: 'number', defaultValue: 14 }],
   async run(ctx) {
     const days = Math.min(180, Math.max(3, Math.floor(Number(ctx.config.days) || 14)))
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-    const ShareModel = seq.models.Share as any
-    const [count] = await ShareModel.update(
-      { deletedAt: new Date() },
-      {
-        where: { deletedAt: null, linkStatus: LINK_STATUS.INVALID, linkCheckedAt: { [Op.lt]: cutoff } as any },
-        limit: INVALID_PURGE_BATCH
-      } as any
-    )
-    if (count > 0) invalidateSitemapCache()
+    const count = await invalidPurge(days)
     return { count, days }
   }
 }

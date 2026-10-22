@@ -3,7 +3,7 @@
  * 单一逻辑 = cron_log 按保留天数硬删。输出 { deleted }。
  */
 import type { NodeExecutor } from '../types'
-import CronLogRepository from '@/repository/CronLogRepository'
+import { cleanCronLogs } from '@/service/DataCleanService'
 
 export const dataCleanCronLogsNode: NodeExecutor = {
   type: 'dataCleanCronLogs',
@@ -14,8 +14,7 @@ export const dataCleanCronLogsNode: NodeExecutor = {
   configSchema: [{ key: 'retentionDays', label: '保留天数', type: 'number', defaultValue: 90 }],
   async run(ctx) {
     const retentionDays = Math.max(1, Number(ctx.config.retentionDays) || 90)
-    const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000)
-    const deleted = await new CronLogRepository().deleteBefore(cutoff)
+    const deleted = await cleanCronLogs(retentionDays)
     return { deleted }
   }
 }
