@@ -1,0 +1,33 @@
+# 全量定时任务 1:1 工作流复刻（2026-10-22）
+
+用户需求：所有定时任务通过工作流编排复刻，节点细化为「单一逻辑」的可复用方法（参数静态/动态引用、输出传下游）。
+
+## 交付物
+
+### 新增节点（19 个，全注册于 nodeRegistry，累计 56 节点）
+
+| 拆分自 | 节点 | 单一逻辑 |
+|---|---|---|
+| seoPush | seoCollectUrls / seoPushEngines | 收集全量 URL / 对给定列表逐引擎推送（SeoCronService 新增公开 pushUrls） |
+| dataClean | dataCleanCronLogs / dataCleanAppLog / dataCleanReadMessages / dataCleanPurgeDeadNoTree | cron_log 清理 / app_log 超限清理+压缩 / 已读消息清理 / 硬删死链无树 |
+| shareMaintain | shareOfflineExpire / shareInvalidPurge / shareTotalStats | 无访问下架 / 失效软删 / 总数巡检（常量 export 自 job 保证口径 1:1） |
+| contentDedup | contentDedupScan / contentDedupRun | 只读扫描 / 执行下架 |
+| mailReport | mailReportCollect / mailReportSend | 采集补洞 / 发送（dryRun 支持） |
+| tmdbIngest | tmdbIngestRound | 互斥 + runRound（参数全可配） |
+| telegramChannel | telegramChannelPull | 逐频道拉取→游标增量→入库（解析函数 export 自 job 复用） |
+| treeRefresh | treeQueueCount / treeStartJob | 队列计数 / 触发批次（三级优先级用 condition 条件边原生表达） |
+| panCrawl | panCrawlZombieGuard / panCrawlCreateTask | 僵尸守卫（canRun 输出）/ 创建 auto 任务 |
+| （前批） | quarkKeepAlive | cookie 保活 |
+
+### 工作流定义（17 个，覆盖全部 18 类内置任务；workflowTrigger 是触发器本身无需复刻）
+
+definitionId 18~34，命名「<任务名>（工作流 1:1 复刻）」。配套 workflowTrigger 定时任务，调度参数 1:1 对齐 BUILTIN_JOB_SEEDS；**除 quarkKeepAlive 外默认停用**（防止与原 job 双跑副作用），工作流编排页逐个启用并停用对应原任务即可切换。
+
+### 实跑验证
+
+- 安全子集实跑 success：dataClean(run#55)、shareMaintain(run#56)、shareHealth(run#57)、quarkKeepAlive(run#54，前批)
+- 其余 13 个为副作用类（真实邮件/外网爬取/LLM 额度/写库），定义已过 create 保存期图校验（validateGraph），未实跑
+
+## 脚本
+
+- `build-all.ts`：全量构建+验证，**幂等可重复跑**（定义与定时任务按名复用）

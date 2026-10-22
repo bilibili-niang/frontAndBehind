@@ -64,7 +64,26 @@ export const NODE_TYPES = [
   'quarkDirectUrlWarm',
   'itemAutoMatchList',
   'itemAutoMatchOne',
-  'quarkKeepAlive'
+  'quarkKeepAlive',
+  'seoCollectUrls',
+  'seoPushEngines',
+  'dataCleanCronLogs',
+  'dataCleanAppLog',
+  'dataCleanReadMessages',
+  'dataCleanPurgeDeadNoTree',
+  'shareOfflineExpire',
+  'shareInvalidPurge',
+  'shareTotalStats',
+  'contentDedupScan',
+  'contentDedupRun',
+  'mailReportCollect',
+  'mailReportSend',
+  'tmdbIngestRound',
+  'telegramChannelPull',
+  'treeQueueCount',
+  'treeStartJob',
+  'panCrawlZombieGuard',
+  'panCrawlCreateTask'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 
