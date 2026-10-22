@@ -22,11 +22,11 @@ import {
 import type {TableProps} from '@pkg/ui'
 import {
   Checkbox,
-  Dropdown,
   Icon,
   message,
   Modal,
   Pagination,
+  Popover,
   TableSummary,
   Tooltip
 } from '@pkg/ui'
@@ -810,7 +810,7 @@ const SearchTable = defineComponent({
               <div class="st-footer">
                 <div class="st-footer-left">
                   {columnSettingsEnabled.value && (
-                    <Dropdown trigger={['click']}>
+                    <Popover trigger={['click']} placement="bottomLeft" overlayClassName="st-column-settings-popover">
                       {{
                         default: () => (
                           <div class="st-column-settings-trigger" title="配置表格展示列">
@@ -818,7 +818,7 @@ const SearchTable = defineComponent({
                             <span>展示列</span>
                           </div>
                         ),
-                        overlay: () => (
+                        content: () => (
                           <div class="st-column-settings-panel">
                             <div class="st-column-settings-panel__head">
                               <span>展示列</span>
@@ -846,7 +846,7 @@ const SearchTable = defineComponent({
                           </div>
                         )
                       }}
-                    </Dropdown>
+                    </Popover>
                   )}
                   {isLoading.value ? (
                     <strong

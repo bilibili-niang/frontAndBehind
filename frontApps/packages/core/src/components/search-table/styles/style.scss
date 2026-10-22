@@ -238,7 +238,21 @@
   }
 }
 
-// Dropdown 浮层挂在 body 下，主题变量在 :root 生效，明暗自动适配
+// Dropdown 浮层挂在 body 下，主题变量在 :root 生效，明暗自动适配。
+// antd Popover 内层自带白底/内边距/箭头（裸透传不吃暗色）——overlayClassName 定向剥壳，
+// 只作用本功能不影响全局其它 Popover
+.st-column-settings-popover {
+  .ant-popover-inner {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .ant-popover-arrow {
+    display: none;
+  }
+}
+
 .st-column-settings-panel {
   min-width: 200px;
   max-height: 360px;
