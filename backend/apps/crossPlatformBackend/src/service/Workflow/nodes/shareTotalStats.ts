@@ -3,7 +3,7 @@
  * 单一逻辑 = share 表 count。输出 { total }。
  */
 import type { NodeExecutor } from '../types'
-import seq from '@/config/db'
+import { totalStats } from '@/service/Share/ShareMaintainService'
 
 export const shareTotalStatsNode: NodeExecutor = {
   type: 'shareTotalStats',
@@ -14,8 +14,7 @@ export const shareTotalStatsNode: NodeExecutor = {
   configSchema: [],
   async run(ctx) {
     void ctx
-    const ShareModel = seq.models.Share as any
-    const total = await ShareModel.count()
+    const total = await totalStats()
     return { total }
   }
 }

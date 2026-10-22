@@ -4,7 +4,7 @@
  * 输出 { purged }。
  */
 import type { NodeExecutor } from '../types'
-import db from '@/config/db'
+import { purgeDeadNoTree } from '@/service/DataCleanService'
 
 export const dataCleanPurgeDeadNoTreeNode: NodeExecutor = {
   type: 'dataCleanPurgeDeadNoTree',
@@ -15,11 +15,7 @@ export const dataCleanPurgeDeadNoTreeNode: NodeExecutor = {
   configSchema: [],
   async run(ctx) {
     void ctx
-    const Share = db.models.Share
-    const purged = await Share.destroy({
-      where: { deletedAt: null, linkStatus: 2, hasTree: 0 } as never,
-      force: true
-    })
+    const purged = await purgeDeadNoTree()
     return { purged }
   }
 }

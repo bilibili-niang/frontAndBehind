@@ -668,6 +668,25 @@ export default class PanCrawlService {
     return this.toProgress(await this.getTask(taskId))
   }
 
+  /**
+   * 爬取僵尸守卫（2026-10-22 自 PanCrawlJob 下沉，cron job 与工作流节点共用）：
+   * 有 running 任务时——超时僵尸标失败并放行（canRun=true）；活任务在跑则拦截（canRun=false）。
+   */
+  async guardZombie(staleMsThreshold = 10 * 60 * 1000): Promise<{ canRun: boolean; runningId?: string }> {
+    const runningTasks = await this.listTasks({ status: 'running', current: 1, size: 1 })
+    if (runningTasks.records.length === 0) return { canRun: true }
+    const running = runningTasks.records[0] as any
+    const staleMs = Date.now() - new Date(running.updatedAt).getTime()
+    if (staleMs > staleMsThreshold) {
+      await this.failZombieTask(
+        running.id,
+        `僵尸任务兜底：超过 ${staleMsThreshold / 60000} 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`
+      )
+      return { canRun: true, runningId: running.id }
+    }
+    return { canRun: false, runningId: running.id }
+  }
+
   /** 将超时无进度的僵尸任务标记为失败（由 PanCrawlJob 调度兜底触发） */
   async failZombieTask(taskId: string, reason: string) {
     await this.updateTask(taskId, {
