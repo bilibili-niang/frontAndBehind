@@ -36,6 +36,9 @@ definitionId 18~34，命名「<任务名>（工作流 1:1 复刻）」。配套 
 
 - 批次 1 已切换（脚本 switch-batch1.ts，幂等）：quarkKeepAlive / dataClean / shareMaintain / shareHealth
   ——工作流触发已启用（调度 1:1 修正为原 interval 口径），原任务已停用
-- 其余 13 个副作用类定义触发仍停用，待逐个画布实跑观察后同法切换（SWITCHES 数组加条目重跑）
+- 批次 2 已切换（switch-batch2.ts）：contentDedup/telegramChannel/alertCheck/resupply/tvFollow/aiReview/itemAutoMatch/metaEnrich/tmdbIngest 9 个
+  ——定义参数同步对齐 seed（itemAutoMatch limit 200、metaEnrich limit 500），触发调度修正为原口径
+剩余 4 个未切换（完整实跑未覆盖）：panCrawl（只测过守卫探针）/ mailReport（只测过 dryRun）/ seoPush（只测过收集）/ workflowTrigger（触发器本身）
+另：cron_job 表存在历史重复行（contentDedup×7/tmdbIngest×2/panCrawl×2），已切换类型的全部遗留启用行已清零（stop-legacy-rows.ts），待逐个画布实跑观察后同法切换（SWITCHES 数组加条目重跑）
 - 注意：dev 与生产共用同一 MySQL，调度/切换对两端同时生效；workflowService.run 自带运行互斥
 
