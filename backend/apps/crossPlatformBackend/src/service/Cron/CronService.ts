@@ -12,6 +12,9 @@ import { validateCronExpression } from '@/cron/cronParser'
 import { BusinessError } from '@behind/utils'
 import { Op } from 'sequelize'
 
+/** Sequelize 模型实例 → 纯对象（实例字段 getter 在原型上，直接展开会得到 undefined——曾致调度器收到 type/name 全 undefined 的任务快照） */
+const toPlain = (row: any): any => (row && typeof row.get === 'function' ? row.get({ plain: true }) : row)
+
 export interface ListCronJobQuery {
   current?: number
   size?: number
@@ -131,7 +134,7 @@ export default class CronService {
     } as any)
 
     if ((job as any).enabled) {
-      await scheduler.startJob(toSchedulerJob(job as any))
+      await scheduler.startJob(toSchedulerJob(toPlain(job)))
     }
     return job
   }
@@ -175,7 +178,7 @@ export default class CronService {
 
     // enabled 或调度规则变化 → 重排；停用 → 停止
     if (merged.enabled) {
-      await scheduler.startJob(toSchedulerJob({ ...existing, ...merged } as any))
+      await scheduler.startJob(toSchedulerJob({ ...toPlain(existing), ...merged }))
     } else {
       scheduler.stopJob(id)
     }
@@ -191,7 +194,7 @@ export default class CronService {
   async start(id: string) {
     const job: any = await this.getById(id)
     await this.jobRepo.update(id, { enabled: true, status: 'idle' })
-    await scheduler.startJob(toSchedulerJob({ ...job, enabled: true, status: 'idle' }))
+    await scheduler.startJob(toSchedulerJob({ ...toPlain(job), enabled: true, status: 'idle' }))
     return this.getById(id)
   }
 
