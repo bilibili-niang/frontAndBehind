@@ -15,8 +15,10 @@
 
 import { defineComponent, ref, onMounted } from 'vue'
 import { Button, Modal, Tag, message } from '@pkg/ui'
-import { useSearchTable } from '@pkg/core'
+import { useSearchTable, formatDate } from '@pkg/core'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
+import { useRowSelection } from '@/composables/useRowSelection'
+import BatchSelection from '../components/BatchSelection'
 import {
   adminReviewSummary,
   adminReviewList,
@@ -73,10 +75,7 @@ export default defineComponent({
     onMounted(refreshSummary)
 
     // ========== 多选（§17.3：table 函数式，rowSelection 引用外部 ref） ==========
-    const selectedRowKeys = ref<string[]>([])
-    const clearSelection = () => {
-      selectedRowKeys.value = []
-    }
+    const { selectedRowKeys, clearSelection } = useRowSelection()
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-review',
@@ -137,13 +136,13 @@ export default defineComponent({
             dataIndex: 'linkCheckedAt',
             title: '检测时间',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'deletedAt',
             title: '软删时间',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           }
         ]
       })
@@ -154,8 +153,7 @@ export default defineComponent({
         return (
           <div class="admin-share-review-batch-bar">
             {count > 0 && (
-              <span class="admin-share-review-batch-bar__selection">
-                <span class="admin-share-review-batch-bar__count">已选 {count} 条</span>
+              <BatchSelection count={count} onClear={clearSelection}>
                 {conf.canRecheck && (
                   <Button loading={recheckJob.active.value} onClick={handleRecheckSelected}>
                     复检选中
@@ -166,10 +164,7 @@ export default defineComponent({
                     批量硬删
                   </Button>
                 )}
-                <Button type="text" onClick={clearSelection}>
-                  取消选择
-                </Button>
-              </span>
+              </BatchSelection>
             )}
           </div>
         )

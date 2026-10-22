@@ -238,8 +238,7 @@ export function formatDateChinese(dateStr: string): string {
  * 格式化小时时间
  */
 export function formatHourlyTime(timeStr: string): string {
-  const date = new Date(timeStr)
-  return `${String(date.getHours()).padStart(2, '0')}:00`
+  return coreFormatDate(timeStr, 'HH:00')
 }
 
 /**

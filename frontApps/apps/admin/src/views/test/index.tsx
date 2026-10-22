@@ -9,19 +9,16 @@ const testMenuItems: MenuItem[] = [
   {
     key: '/test/componentsTest',
     label: '组件测试',
-    icon: '🎨',
     description: 'ICE UI 组件展示'
   },
   {
     key: '/test/otherTest',
     label: '其他测试',
-    icon: '🧪',
     description: '其他功能测试'
   },
   {
     key: '/test/lottie',
     label: 'Lottie 动画',
-    icon: '✨',
     description: '动画组件演示'
   }
 ]
@@ -50,7 +47,6 @@ export default defineComponent({
         <header class="test-hub-page__header">
           <div class="test-hub-page__header-left">
             <h1 class="test-hub-page__title">
-              <span class="test-hub-page__logo">🧪</span>
               测试中心
             </h1>
           </div>
@@ -67,7 +63,7 @@ export default defineComponent({
                     <span class="test-hub-page__menu-trigger">
                       {activeItem ? (
                         <>
-                          <span class="test-hub-page__menu-icon">{activeItem.icon}</span>
+                          {activeItem.icon && <span class="test-hub-page__menu-icon">{activeItem.icon}</span>}
                           <span>{activeItem.label}</span>
                         </>
                       ) : (
@@ -99,7 +95,7 @@ export default defineComponent({
                     class="test-hub-page__card"
                     onClick={() => handleSelect(item.key)}
                   >
-                    <span class="test-hub-page__card-icon">{item.icon}</span>
+                    {item.icon && <span class="test-hub-page__card-icon">{item.icon}</span>}
                     <h3 class="test-hub-page__card-title">{item.label}</h3>
                     <p class="test-hub-page__card-desc">{item.description}</p>
                     <span class="test-hub-page__card-arrow">→</span>

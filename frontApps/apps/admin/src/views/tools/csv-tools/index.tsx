@@ -4,6 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
+import { downloadText } from '../utils/download'
 import { parseCsv, recordsToMarkdownTable } from '../utils/jsonTools'
 
 export const routeMeta: RouteMeta = {
@@ -21,17 +22,6 @@ const ENCODINGS = [
   { label: 'GB18030', value: 'gb18030' },
   { label: 'Big5', value: 'big5' }
 ]
-
-/** 触发浏览器下载 */
-function downloadText(filename: string, text: string): void {
-  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
 
 /**
  * CSV 工具箱（W2）：预览/转换 + 编码转换（浏览器原生 TextDecoder，GBK 系仅作源编码）+ 按行分割。
@@ -185,7 +175,7 @@ export default defineComponent({
                   <span class="tool-plain__label">转换结果（UTF-8）</span>
                   <Input type="textarea" value={converted.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
                   <div class="tool-plain__divider" />
-                  <Button type="primary" onClick={() => downloadText(convertFilename.value, converted.value)}>
+                  <Button type="primary" onClick={() => downloadText(converted.value, convertFilename.value)}>
                     下载 UTF-8 文件
                   </Button>
                 </>
@@ -219,7 +209,7 @@ export default defineComponent({
                           <Button size="small" onClick={() => copyTextWithToast(chunk, `已复制第 ${i + 1} 块`)}>
                             复制
                           </Button>
-                          <Button size="small" onClick={() => downloadText(`chunk-${i + 1}.csv`, chunk)}>
+                          <Button size="small" onClick={() => downloadText(chunk, `chunk-${i + 1}.csv`)}>
                             下载
                           </Button>
                         </div>

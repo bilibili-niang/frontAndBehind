@@ -4,6 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
+import { formatFileSize } from '@pkg/utils'
 import { base64Decode, base64Encode } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -19,12 +20,6 @@ interface LoadedFile {
   name: string
   size: number
   base64: string
-}
-
-const formatSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
 /** 文件 ↔ Base64（W3）：读取用 FileReader，还原走 Blob 下载；数据不出浏览器 */

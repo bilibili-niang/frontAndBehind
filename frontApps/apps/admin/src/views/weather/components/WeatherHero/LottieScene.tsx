@@ -136,9 +136,6 @@ export default defineComponent({
         loadError.value = false
       } catch (err) {
         // 静默失败：降级到现有 CSS 粒子
-        if (typeof console !== 'undefined') {
-          console.warn(`[LottieScene] 加载失败: ${key}`, err)
-        }
         failed.add(key)
         loadError.value = true
       } finally {

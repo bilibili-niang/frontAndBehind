@@ -157,20 +157,4 @@
   }
 }
 
-// 多选批量操作条（TMDB 刮削）
-.admin-share-items-batch-bar {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-
-  &__selection {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--ice-spacing, 8px) * 1.5);
-  }
-
-  &__count {
-    font-size: 13px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
-  }
-}
+// 选中徽章样式已收敛到 components/BatchSelection（admin-share-batch-selection）

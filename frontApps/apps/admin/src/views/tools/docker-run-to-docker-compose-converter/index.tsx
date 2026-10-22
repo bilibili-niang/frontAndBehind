@@ -4,6 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
+import { downloadText } from '../utils/download'
 import { dockerRunToCompose } from '../utils/formatTools'
 
 export const routeMeta: RouteMeta = {
@@ -32,13 +33,7 @@ export default defineComponent({
 
     const download = () => {
       if (!result.value?.ok) return
-      const blob = new Blob([result.value.yaml], { type: 'text/yaml' })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'docker-compose.yml'
-      anchor.click()
-      URL.revokeObjectURL(url)
+      downloadText(result.value.yaml, 'docker-compose.yml', 'text/yaml')
     }
 
     return () => (

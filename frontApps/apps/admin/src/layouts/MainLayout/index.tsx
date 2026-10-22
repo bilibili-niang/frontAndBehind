@@ -1,5 +1,5 @@
 import './style.scss'
-import { computed, defineComponent, h, KeepAlive, onBeforeUnmount, onMounted, ref, watch , defineAsyncComponent } from 'vue'
+import { computed, defineComponent, KeepAlive, onBeforeUnmount, onMounted, ref, watch , defineAsyncComponent } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
@@ -104,9 +104,9 @@ export default defineComponent({
                       ]}
                     >
                       {route?.meta?.keepAlive ? (
-                        <KeepAlive>{h(Component, { key: route?.fullPath })}</KeepAlive>
+                        <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
                       ) : (
-                        h(Component, { key: route?.fullPath })
+                        <Component key={route?.fullPath} />
                       )}
                     </div>
                   )
@@ -215,7 +215,7 @@ export default defineComponent({
                         if (!Component) return null
                         const isRouterView = Component.type.name === 'RouterView' || Component.type === RouterView
                         if (isRouterView) {
-                          return h(Component)
+                          return <Component />
                         }
                         // 同桌面分支：包装 div 无 key 保持稳定，路由身份由内层组件 key 承载
                         return (
@@ -227,9 +227,9 @@ export default defineComponent({
                             ]}
                           >
                             {route?.meta?.keepAlive ? (
-                              <KeepAlive>{h(Component, { key: route?.fullPath })}</KeepAlive>
+                              <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
                             ) : (
-                              h(Component, { key: route?.fullPath })
+                              <Component key={route?.fullPath} />
                             )}
                           </div>
                         )

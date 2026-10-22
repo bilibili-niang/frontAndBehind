@@ -95,7 +95,6 @@ export const useAuthStore = defineStore('auth', {
           this.userInfo = userInfo
         } else {
           // Token 已过期，清除本地存储的认证信息
-          console.warn('Token 已过期，清除本地认证信息')
           this.clear()
           localStorage.removeItem('Blade-Auth')
         }

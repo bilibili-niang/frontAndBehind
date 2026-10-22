@@ -592,7 +592,7 @@ export default defineComponent({
                     >
                       <Tag
                         color={activeSource.value === opt.value ? 'primary' : undefined}
-                        style={{ cursor: 'pointer' }}
+                        class="tmdb-manual-match-modal__source-tag--clickable"
                         title={failed ? outcome!.error || '该来源搜索失败' : undefined}
                         onClick={() => handleSourceTagClick(opt.value)}
                       >
@@ -661,7 +661,7 @@ export default defineComponent({
                   max={2999}
                   precision={0}
                   placeholder="如 2024"
-                  style={{ width: '100%' }}
+                  class="tmdb-manual-match-modal__full-width"
                 />
               </div>
               <div class="form-field">
@@ -673,7 +673,7 @@ export default defineComponent({
                   max={10}
                   step={0.1}
                   placeholder="如 8.5"
-                  style={{ width: '100%' }}
+                  class="tmdb-manual-match-modal__full-width"
                 />
               </div>
             </div>

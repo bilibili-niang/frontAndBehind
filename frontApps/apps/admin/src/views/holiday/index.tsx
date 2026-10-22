@@ -1,4 +1,5 @@
 import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
+import { formatDate as coreFormatDate } from '@pkg/core'
 import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
@@ -97,12 +98,7 @@ function daysBetween(date1: Date, date2: Date): number {
   return Math.floor((utc2 - utc1) / msPerDay)
 }
 
-function formatDate(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
+const formatDate = (date: Date): string => coreFormatDate(date, 'YYYY-MM-DD')
 
 function isWeekend(date: Date): boolean {
   const day = date.getDay()

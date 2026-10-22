@@ -1,5 +1,6 @@
 import { defineComponent, ref, onMounted } from "vue";
 import { Button, message } from "@pkg/ui";
+import { formatDate } from '@pkg/core';
 import { adminGetQuarkPlayConfig, adminSaveQuarkPlayConfig } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
@@ -74,7 +75,7 @@ export default defineComponent({
                 <span class="quark-play-setting__badge quark-play-setting__badge--on">已配置</span>
                 <span class="quark-play-setting__preview">{cookiePreview.value}</span>
                 {updatedAt.value && (
-                  <span class="quark-play-setting__time">更新于 {new Date(updatedAt.value).toLocaleString()}</span>
+                  <span class="quark-play-setting__time">更新于 {formatDate(updatedAt.value)}</span>
                 )}
               </>
             ) : (

@@ -81,9 +81,6 @@ export default defineComponent({
 
       const video = art.video;
 
-      console.info(
-        `[夸克播放诊断] 直链（复制到新标签打开 = 决定性测试）: ${props.directUrl} | referrerPolicy=${video.referrerPolicy}`,
-      );
 
       // 上次进度 seek 恢复（片头附近不恢复；直连→代理降级会二次触发 loadeddata，只恢复一次）
       art.on("video:loadeddata", () => {
@@ -101,10 +98,8 @@ export default defineComponent({
       // 代理也失败 → 销毁播放器展示错误层
       art.on("video:error", () => {
         const code = video.error?.code ?? 0;
-        console.warn(`[夸克播放诊断] video error: code=${code}`);
         if (!usingProxy) {
           usingProxy = true;
-          console.warn("[夸克播放诊断] 直连失败，降级到后端流代理");
           void art?.switchUrl(props.proxyUrl).catch(() => undefined);
           return;
         }

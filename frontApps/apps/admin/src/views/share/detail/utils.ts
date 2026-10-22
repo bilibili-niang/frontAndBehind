@@ -1,3 +1,4 @@
+import { formatFileSize } from "@pkg/utils";
 import type { FileTreeNode } from "@pkg/core";
 
 export interface LinkFreshness {
@@ -45,13 +46,7 @@ export function getTreeStats(node: FileTreeNode | null | undefined) {
 export function formatBytes(value: number | null | undefined) {
   if (!value || value < 0) return "大小未知";
 
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const index = Math.min(
-    Math.floor(Math.log(value) / Math.log(1024)),
-    units.length - 1,
-  );
-  const size = value / 1024 ** index;
-  return `${size.toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+  return formatFileSize(value);
 }
 
 export function formatDateTime(value: string | null | undefined) {

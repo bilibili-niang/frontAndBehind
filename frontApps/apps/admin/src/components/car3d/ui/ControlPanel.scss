@@ -17,9 +17,9 @@
     gap: 2px;
     padding: 0 24px;
     height: 52px;
-    background: rgba(0, 0, 0, 0.7);
+    background: var(--car3d-ink-70);
     backdrop-filter: blur(40px);
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid var(--car3d-white-6);
   }
 
   &__tab {
@@ -30,20 +30,20 @@
     background: none;
     border: none;
     border-radius: 6px;
-    color: rgba(255, 255, 255, 0.45);
+    color: var(--car3d-white-45);
     font-size: 13px;
     cursor: pointer;
     transition: all 0.25s ease;
     position: relative;
 
     &:hover {
-      color: rgba(255, 255, 255, 0.8);
-      background: rgba(255, 255, 255, 0.06);
+      color: var(--car3d-white-80);
+      background: var(--car3d-white-6);
     }
 
     &--active {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
+      color: var(--car3d-white);
+      background: var(--car3d-white-10);
 
       &::after {
         content: '';
@@ -53,7 +53,7 @@
         transform: translateX(-50%);
         width: 16px;
         height: 2px;
-        background: #ffffff;
+        background: var(--car3d-white);
         border-radius: 1px;
       }
     }
@@ -85,9 +85,9 @@
     transform: translateX(-50%);
     min-width: 360px;
     max-width: 480px;
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--car3d-ink-80);
     backdrop-filter: blur(40px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--car3d-white-8);
     border-radius: 12px;
     padding: 20px;
     opacity: 1;
@@ -98,7 +98,7 @@
   &__section-title {
     font-size: 11px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--car3d-white-40);
     text-transform: uppercase;
     letter-spacing: 1px;
     margin-bottom: 14px;
@@ -118,28 +118,28 @@
     align-items: center;
     gap: 3px;
     padding: 10px 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--car3d-white-4);
+    border: 1px solid var(--car3d-white-6);
     border-radius: 8px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--car3d-white-70);
     cursor: pointer;
     transition: all 0.25s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.12);
+      background: var(--car3d-white-8);
+      border-color: var(--car3d-white-12);
     }
 
     &--open {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+      background: var(--car3d-white-10);
+      border-color: var(--car3d-white-20);
+      color: var(--car3d-white);
     }
 
     &--animating {
-      background: rgba(255, 200, 100, 0.08);
-      border-color: rgba(255, 200, 100, 0.2);
-      color: rgba(255, 200, 100, 0.9);
+      background: var(--car3d-amber-8);
+      border-color: var(--car3d-amber-20);
+      color: var(--car3d-amber-90);
     }
   }
 
@@ -150,7 +150,7 @@
 
   &__door-state {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--car3d-white-35);
   }
 
   &__door-actions {
@@ -161,17 +161,17 @@
   &__action-btn {
     flex: 1;
     padding: 8px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--car3d-white-6);
+    border: 1px solid var(--car3d-white-10);
     border-radius: 6px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--car3d-white-70);
     font-size: 12px;
     cursor: pointer;
     transition: all 0.25s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
+      background: var(--car3d-white-12);
+      color: var(--car3d-white);
     }
   }
 
@@ -187,21 +187,21 @@
     align-items: center;
     justify-content: space-between;
     padding: 10px 12px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--car3d-white-3);
     border-radius: 8px;
   }
 
   &__light-label {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--car3d-white-70);
   }
 
   &__light-toggle {
     padding: 4px 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--car3d-white-6);
+    border: 1px solid var(--car3d-white-8);
     border-radius: 4px;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--car3d-white-50);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 1px;
@@ -209,9 +209,9 @@
     transition: all 0.25s ease;
 
     &--on {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+      background: var(--car3d-white-12);
+      border-color: var(--car3d-white-20);
+      color: var(--car3d-white);
     }
   }
 
@@ -225,23 +225,23 @@
   &__engine-status,
   &__engine-rpm {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--car3d-white-60);
   }
 
   &__engine-btn {
     padding: 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--car3d-white-6);
+    border: 1px solid var(--car3d-white-10);
     border-radius: 8px;
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--car3d-white-80);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.25s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
+      background: var(--car3d-white-12);
+      color: var(--car3d-white);
     }
   }
 
@@ -257,7 +257,7 @@
     align-items: center;
     justify-content: space-between;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--car3d-white-70);
   }
 
   &__airflow-speed {
@@ -265,12 +265,12 @@
     flex-direction: column;
     gap: 8px;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--car3d-white-60);
 
     input[type="range"] {
       width: 100%;
       height: 3px;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--car3d-white-10);
       border-radius: 2px;
       outline: none;
       -webkit-appearance: none;
@@ -279,10 +279,10 @@
         -webkit-appearance: none;
         width: 14px;
         height: 14px;
-        background: #ffffff;
+        background: var(--car3d-white);
         border-radius: 50%;
         cursor: pointer;
-        box-shadow: 0 0 6px rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 6px var(--car3d-white-30);
       }
     }
   }
@@ -301,18 +301,18 @@
   &__density-btn {
     flex: 1;
     padding: 6px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--car3d-white-4);
+    border: 1px solid var(--car3d-white-6);
     border-radius: 4px;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--car3d-white-50);
     font-size: 12px;
     cursor: pointer;
     transition: all 0.25s ease;
 
     &--active {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.15);
-      color: #ffffff;
+      background: var(--car3d-white-10);
+      border-color: var(--car3d-white-15);
+      color: var(--car3d-white);
     }
   }
 
@@ -325,7 +325,7 @@
 
   &__color-label {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--car3d-white-60);
   }
 
   &__color-grid {
@@ -336,10 +336,10 @@
 
   &__color-placeholder {
     padding: 16px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--car3d-white-3);
     border-radius: 8px;
     text-align: center;
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--car3d-white-30);
     font-size: 12px;
     width: 100%;
   }

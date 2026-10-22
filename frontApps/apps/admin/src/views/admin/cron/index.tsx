@@ -7,7 +7,7 @@
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Tag, message, Modal } from '@pkg/ui'
-import { useSearchTable, useTableAction } from '@pkg/core'
+import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import {
   listCronJobs,
   startCronJob,
@@ -195,13 +195,13 @@ export default defineComponent({
             dataIndex: 'nextRunAt',
             title: '下次执行',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'lastRunAt',
             title: '上次执行',
             width: 160,
-            customRender: ({ text }: any) => (text ? new Date(text).toLocaleString() : '-')
+            customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'successRate',

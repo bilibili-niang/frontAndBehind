@@ -444,3 +444,12 @@
   font-size: 12px;
   word-break: break-word;
 }
+
+// 工作流运行步骤状态色（2026-10-22 行内样式收敛）
+.message-bell__log-text--error {
+  color: var(--ice-color-error, #e5484d);
+}
+
+.message-bell__log-text--skipped {
+  color: var(--ice-color-text-tertiary, var(--ice-color-neutral-6, #909090));
+}

@@ -2,6 +2,8 @@ import { defineComponent, ref } from 'vue'
 import { Button, InputNumber, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
+import { formatFileSize } from '@pkg/utils'
+import { downloadDataUrl } from '../utils/download'
 import '../tool-plain.scss'
 
 export const routeMeta: RouteMeta = {
@@ -20,12 +22,6 @@ interface CompressResult {
   width: number
   height: number
   format: string
-}
-
-const formatSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
 /** 图片压缩（W4）：canvas 重绘 toDataURL(webp/jpeg)；FR-D8 全程本地 */
@@ -93,10 +89,10 @@ export default defineComponent({
 
     const download = () => {
       if (!result.value || !source.value) return
-      const anchor = document.createElement('a')
-      anchor.href = result.value.dataUrl
-      anchor.download = source.value.name.replace(/\.[^.]*$/, '') + '-compressed.webp'
-      anchor.click()
+      downloadDataUrl(
+        result.value.dataUrl,
+        source.value.name.replace(/\.[^.]*$/, '') + '-compressed.webp',
+      )
     }
 
     return () => (

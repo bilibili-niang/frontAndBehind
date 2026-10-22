@@ -2,6 +2,7 @@ import { defineComponent, ref } from 'vue'
 import { Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
+import { formatFileSize } from '@pkg/utils'
 import '../tool-plain.scss'
 
 export const routeMeta: RouteMeta = {
@@ -89,7 +90,7 @@ export default defineComponent({
                   { label: '/SigFlags（签名标志）', value: result.value.hasSignatureFlag ? '存在' : '不存在' },
                   { label: '/ByteRange（签名覆盖范围）', value: result.value.hasByteRange ? '存在' : '不存在' },
                   { label: '证书/外观对象', value: result.value.hasCertificate ? '存在' : '不存在' },
-                  { label: '文件大小', value: `${(result.value.size / 1024).toFixed(1)} KB` }
+                  { label: '文件大小', value: formatFileSize(result.value.size) }
                 ].map((row) => (
                   <div key={row.label} class="unit-pane__row-static unit-pane__row--wide">
                     <span class="unit-pane__row-name">{row.label}</span>

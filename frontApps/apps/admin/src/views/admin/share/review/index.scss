@@ -92,21 +92,10 @@
   }
 }
 
-// ========== 批量操作栏 ==========
+// ========== 批量操作栏（选中徽章样式已收敛到 components/BatchSelection） ==========
 .admin-share-review-batch-bar {
   display: flex;
   min-height: 32px;
-
-  &__selection {
-    display: flex;
-    align-items: center;
-    gap: var(--ice-spacing-xs, 8px);
-  }
-
-  &__count {
-    font-size: 13px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.55));
-  }
 }
 
 // 移动端统计卡两列

@@ -15,6 +15,8 @@ import {
   type ShareReportItem
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
+import { useRowSelection } from '@/composables/useRowSelection'
+import BatchSelection from '../components/BatchSelection'
 import { REPORT_STATUS_LABEL, REPORT_STATUS_TAG_CONFIG, REPORT_STATUS_TAG_OPTIONS } from '@/constants/share'
 import './index.scss'
 
@@ -35,16 +37,7 @@ export default defineComponent({
 
     // 多选批量处理：selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内
     // 每次渲染重建取最新值（§17.3，与资源列表/条目管理同模式）
-    const selectedRowKeys = ref<string[]>([])
-    const clearSelection = () => {
-      selectedRowKeys.value = []
-    }
-    const makeRowSelection = () => ({
-      selectedRowKeys: selectedRowKeys.value,
-      onChange: (keys: (string | number)[]) => {
-        selectedRowKeys.value = keys.map(String)
-      }
-    })
+    const { selectedRowKeys, makeRowSelection, clearSelection } = useRowSelection()
 
     // 批量处理：status 1=已处理 / 2=已忽略（批量统一附注选填；同态/不存在后端自动跳过）
     const openBatchHandleModal = (targetStatus: 1 | 2) => {
@@ -146,18 +139,14 @@ export default defineComponent({
     const renderToolbar = () => (
       <div class="share-report-batch-bar">
         {selectedRowKeys.value.length > 0 && (
-          <span class="share-report-batch-bar__selection">
-            <span class="share-report-batch-bar__count">已选 {selectedRowKeys.value.length} 条</span>
+          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button type="primary" onClick={() => openBatchHandleModal(1)}>
               批量已处理
             </Button>
             <Button onClick={() => openBatchHandleModal(2)}>
               批量忽略
             </Button>
-            <Button type="text" onClick={clearSelection}>
-              取消选择
-            </Button>
-          </span>
+          </BatchSelection>
         )}
       </div>
     )

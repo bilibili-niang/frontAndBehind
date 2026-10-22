@@ -9,6 +9,12 @@ import { defineComponent, onMounted, reactive, ref } from "vue";
 import { Button, Tag, message } from "@pkg/ui";
 import { useModal, useSearchTable } from "@pkg/core";
 import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
+import {
+  useConfirmAction,
+  assertBatchLimit,
+} from "@/composables/useConfirmAction";
+import { useRowSelection } from "@/composables/useRowSelection";
+import BatchSelection from "../components/BatchSelection";
 import ShareResourceActions from "@/components/ShareResourceActions";
 import { useShareStore } from "@/store/share";
 import {
@@ -35,7 +41,8 @@ import {
   type ShareItem,
 } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
-import { useCopy } from "@/composables/useCopy";
+import { copyText } from "@pkg/utils";
+import { formatDate } from "@pkg/core";
 import {
   SHARE_STATUS,
   SHARE_STATUS_TAG_LABEL,
@@ -96,7 +103,6 @@ export default defineComponent({
   name: "AdminShareList",
   setup() {
     const store = useShareStore();
-    const { copy } = useCopy();
 
     // 「类型」= 标签管理"资源分类"类型下的标签（字典式，运营可维护）。
     // resourceTagOptions 用 reactive 数组传给 Select，异步拉取后 push 仍会触发下拉更新
@@ -125,41 +131,26 @@ export default defineComponent({
     // 硬删除（回收站彻底清除）：仅软删行展示入口；物理删除不可恢复，连带清掉作品/标签关联。
     // 后端同口径兜底：仅已软删行生效，活行 400 拒绝（防绕过前端误删）
     const handleHardDelete = (record: any) => {
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      useConfirmAction({
         title: "硬删除确认",
-        width: SHARE_MODAL_WIDTH.CONFIRM,
         rootClassName: "admin-share-remove-confirm",
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: "确认硬删除",
+        danger: true,
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将<b>硬删除（物理删除）</b>资源 <b>{record.title}</b>（
             {record.platform}），此操作不可恢复。
             <br />
             <span class="admin-share-enrich-confirm__warn">
               记录与其作品/标签关联将一并从数据库清除，无法再还原，请谨慎操作。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              danger
-              type="primary"
-              onClick={async () => {
-                modal?.close?.();
-                try {
-                  await adminHardDeleteShare(record.id);
-                  refresh();
-                } catch {
-                  // 失败提示由 reqToast 统一处理
-                }
-              }}
-            >
-              确认硬删除
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: async () => {
+          await adminHardDeleteShare(record.id);
+          refresh();
+        },
       });
     };
 
@@ -192,7 +183,7 @@ export default defineComponent({
                 </Button>
               )}
               {detail.url && (
-                <Button onClick={() => copy(detail.url)}>复制链接</Button>
+                <Button onClick={() => copyText(detail.url, "复制链接成功")}>复制链接</Button>
               )}
               <Button
                 onClick={() => {
@@ -266,13 +257,7 @@ export default defineComponent({
 
     const handleTreeSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多刷新 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
+      if (!ids.length || !assertBatchLimit(ids, 500, "刷新")) return;
       treeRefreshIds = ids;
       fileTreeJob.run();
     };
@@ -281,239 +266,142 @@ export default defineComponent({
     // SearchTable 把 config.table 展开成 nativeProps 直传 AntTable；
     // table 配置须为函数式（useComputedValue 支持 () => T），每次渲染生成纯对象，
     // rowSelection.selectedRowKeys 读取 ref.value，选中态/工具条计数随之响应更新
-    const selectedRowKeys = ref<string[]>([]);
+    // 多选状态统一走 useRowSelection（与 items/report/review 同源）
+    const { selectedRowKeys, makeRowSelection, clearSelection } =
+      useRowSelection();
     // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
     const mobileMq = window.matchMedia("(max-width: 768px)");
     const isMobileViewport = ref(mobileMq.matches);
     mobileMq.addEventListener("change", (e) => {
       isMobileViewport.value = e.matches;
     });
-    const makeRowSelection = () => ({
-      selectedRowKeys: selectedRowKeys.value,
-      onChange: (keys: (string | number)[]) => {
-        selectedRowKeys.value = keys.map(String);
-      },
-    });
-    const clearSelection = () => {
-      selectedRowKeys.value = [];
-    };
     const handleCheckSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多检测 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
+      if (!ids.length || !assertBatchLimit(ids, 500, "检测")) return;
       startLinkCheck({ ids, limit: ids.length });
     };
 
     // ========== 批量软删（0925 P1-4：批量清理空壳/引流资源；软删可恢复） ==========
     const handleBatchDelete = (ids: string[]) => {
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+      useConfirmAction({
         title: "批量删除",
-        width: SHARE_MODAL_WIDTH.CONFIRM,
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: "确定删除",
+        danger: true,
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将对选中的 <b>{ids.length}</b> 条资源执行<b>删除</b>（软删）。
             <br />
             <span class="admin-share-enrich-confirm__warn">
               软删记录可在「已删除」筛选下单条恢复；已在删除中的记录自动跳过，实际生效条数以结果提示为准。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              danger
-              type="primary"
-              onClick={async () => {
-                modal?.close?.();
-                try {
-                  const res = await adminBatchDeleteShare(ids);
-                  if (res?.isSuccess()) {
-                    message.success(
-                      `批量删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-                    );
-                  }
-                  refresh();
-                  clearSelection();
-                } catch {
-                  // 失败提示由 reqToast 统一处理
-                }
-              }}
-            >
-              确定删除
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: async () => {
+          const res = await adminBatchDeleteShare(ids);
+          if (res?.isSuccess()) {
+            message.success(
+              `批量删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            );
+          }
+          refresh();
+          clearSelection();
+        },
       });
     };
 
     // ========== 批量硬删除（2026-09-30：回收站彻底清除，物理删除不可恢复） ==========
     // 仅已软删行生效（后端同口径兜底跳过活行）；与批量软删分开两个按钮，避免误触不可逆操作
     const handleBatchHardDelete = (ids: string[]) => {
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+      useConfirmAction({
         title: "批量硬删除",
-        width: SHARE_MODAL_WIDTH.CONFIRM,
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: "确认硬删除",
+        danger: true,
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将对选中的 <b>{ids.length}</b> 条资源执行<b>硬删除（物理删除）</b>
             ，此操作不可恢复。
             <br />
             <span class="admin-share-enrich-confirm__warn">
               仅「已删除」记录会被彻底清除，未删除记录自动跳过；彻底删除后无法再还原，请谨慎操作。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              danger
-              type="primary"
-              onClick={async () => {
-                modal?.close?.();
-                try {
-                  const res = await adminBatchHardDeleteShare(ids);
-                  if (res?.isSuccess()) {
-                    message.success(
-                      `彻底删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-                    );
-                  }
-                  refresh();
-                  clearSelection();
-                } catch {
-                  // 失败提示由 reqToast 统一处理
-                }
-              }}
-            >
-              确认硬删除
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: async () => {
+          const res = await adminBatchHardDeleteShare(ids);
+          if (res?.isSuccess()) {
+            message.success(
+              `彻底删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            );
+          }
+          refresh();
+          clearSelection();
+        },
       });
     };
 
     // ========== 批量恢复软删行（回收站找回，与批量删除成对；此前只能逐条点「还原」） ==========
     // 仅已软删行生效（后端同口径跳过活行）；恢复后与单条还原同语义复位上架
     const handleBatchRestore = (ids: string[]) => {
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+      useConfirmAction({
         title: "批量恢复",
-        width: SHARE_MODAL_WIDTH.CONFIRM,
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: "确定恢复",
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将对选中的 <b>{ids.length}</b> 条资源执行<b>恢复</b>
             （清除删除标记并复位上架）。
             <br />
             <span class="admin-share-enrich-confirm__warn">
               仅「已删除」记录会被恢复，未删除记录自动跳过；实际生效条数以结果提示为准。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              type="primary"
-              onClick={async () => {
-                modal?.close?.();
-                try {
-                  const res = await adminBatchRestoreShare(ids);
-                  if (res?.isSuccess()) {
-                    message.success(
-                      `批量恢复完成：恢复 ${res.getData()?.restored ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-                    );
-                  }
-                  refresh();
-                  clearSelection();
-                } catch {
-                  // 失败提示由 reqToast 统一处理
-                }
-              }}
-            >
-              确定恢复
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: async () => {
+          const res = await adminBatchRestoreShare(ids);
+          if (res?.isSuccess()) {
+            message.success(
+              `批量恢复完成：恢复 ${res.getData()?.restored ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            );
+          }
+          refresh();
+          clearSelection();
+        },
       });
     };
 
     // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
     const handleBatchSetStatus = (ids: string[], status: number) => {
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多操作 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
+      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
       const isOffline = status === SHARE_STATUS.OFFLINE;
       const actionLabel = isOffline ? "下架" : "上架";
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      useConfirmAction({
         title: `批量${actionLabel}`,
-        width: SHARE_MODAL_WIDTH.CONFIRM,
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: `确定${actionLabel}`,
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
             <br />
             <span class="admin-share-enrich-confirm__warn">
               已删除（软删）记录不会被操作；实际生效条数以结果提示为准。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              type="primary"
-              onClick={async () => {
-                modal?.close?.();
-                try {
-                  const res = await adminBatchShareStatus({ ids, status });
-                  if (res?.isSuccess()) {
-                    message.success(
-                      `已${actionLabel} ${res.getData()?.affected ?? 0} 条`,
-                    );
-                  }
-                  refresh();
-                  clearSelection();
-                } catch {
-                  // 失败提示由 reqToast 统一处理
-                }
-              }}
-            >
-              确定{actionLabel}
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: async () => {
+          const res = await adminBatchShareStatus({ ids, status });
+          if (res?.isSuccess()) {
+            message.success(
+              `已${actionLabel} ${res.getData()?.affected ?? 0} 条`,
+            );
+          }
+          refresh();
+          clearSelection();
+        },
       });
     };
 
@@ -538,12 +426,12 @@ export default defineComponent({
     });
 
     const handleBatchTmdbEnrich = (ids: string[]) => {
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
+      useConfirmAction({
         title: "批量匹配 TMDB",
-        width: SHARE_MODAL_WIDTH.CONFIRM,
+        contentClassName: "admin-share-enrich-confirm",
+        confirmText: "开始匹配",
         content: () => (
-          <div class="admin-share-enrich-confirm">
+          <>
             将对选中的 <b>{ids.length}</b> 条资源重新执行：
             <br />
             1. 探测网盘分享的真实标题/文件树
@@ -553,35 +441,18 @@ export default defineComponent({
             <span class="admin-share-enrich-confirm__warn">
               注意：已正确匹配的记录也会被重新匹配覆盖。
             </span>
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button
-              type="primary"
-              onClick={() => {
-                modal?.close?.();
-                tmdbEnrichIds = ids;
-                tmdbEnrichJob.run();
-              }}
-            >
-              开始匹配
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
         ),
+        onConfirm: () => {
+          tmdbEnrichIds = ids;
+          tmdbEnrichJob.run();
+        },
       });
     };
 
     const handleEnrichSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length) return;
-      if (ids.length > 500) {
-        message.warning(
-          `单次最多匹配 500 条，当前已选 ${ids.length} 条，请减少选中数量`,
-        );
-        return;
-      }
+      if (!ids.length || !assertBatchLimit(ids, 500, "匹配")) return;
       handleBatchTmdbEnrich(ids);
     };
 
@@ -637,10 +508,7 @@ export default defineComponent({
         <Button onClick={handleExcelImport}>Excel 导入</Button>
         <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>
         {selectedRowKeys.value.length > 0 && (
-          <span class="admin-share-batch-bar__selection">
-            <span class="admin-share-batch-bar__count">
-              已选 {selectedRowKeys.value.length} 条
-            </span>
+          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button
               type="primary"
               disabled={linkCheckJob.active.value}
@@ -698,10 +566,7 @@ export default defineComponent({
             >
               硬删除
             </Button>
-            <Button type="text" onClick={clearSelection}>
-              取消选择
-            </Button>
-          </span>
+          </BatchSelection>
         )}
       </div>
     );
@@ -878,7 +743,7 @@ export default defineComponent({
                       <Button
                         type="link"
                         size="small"
-                        onClick={() => copy(record.extractCode!)}
+                        onClick={() => copyText(record.extractCode!, "提取码已复制")}
                       >
                         复制
                       </Button>
@@ -1046,7 +911,7 @@ export default defineComponent({
               title: "发布时间",
               width: 160,
               sorter: true,
-              customRender: ({ text }: any) => new Date(text).toLocaleString(),
+              customRender: ({ text }: any) => formatDate(text) || "-",
             },
             {
               dataIndex: "actions",

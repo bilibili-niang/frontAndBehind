@@ -159,7 +159,7 @@ export default defineComponent({
                 </div>
               )}
             </div>
-            <Space direction="vertical" style={{ width: '100%' }}>
+            <Space direction="vertical" class="lottie-demo-page__stack">
               <Input
                 v-model={customUrl.value}
                 placeholder="粘贴 Lottie JSON URL..."
@@ -169,7 +169,7 @@ export default defineComponent({
                 加载动画
               </Button>
             </Space>
-            <Typography.Paragraph type="secondary" style={{ marginTop: '12px' }}>
+            <Typography.Paragraph type="secondary" class="lottie-demo-page__tip">
               从 <a href="https://lottiefiles.com/" target="_blank">LottieFiles</a> 复制动画 URL
             </Typography.Paragraph>
           </Card>
