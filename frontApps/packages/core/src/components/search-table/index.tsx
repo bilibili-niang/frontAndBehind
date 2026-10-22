@@ -26,7 +26,7 @@ import {
   message,
   Modal,
   Pagination,
-  Popover,
+  Select,
   TableSummary,
   Tooltip
 } from '@pkg/ui'
@@ -548,15 +548,25 @@ const SearchTable = defineComponent({
           fixed: !!col.fixed
         }))
     })
-    const toggleColumnVisible = (key: string, visible: boolean) => {
-      const next = new Set(hiddenColumnKeys.value)
-      visible ? next.delete(key) : next.add(key)
-      hiddenColumnKeys.value = [...next]
+    /** Select 选项：fixed 列禁选；仅剩最后一列可见时该列禁选（防清空） */
+    const columnSettingsOptions = computed(() => {
+      const visibleCount = columnSettingsList.value.length - hiddenColumnKeys.value.length
+      return columnSettingsList.value.map(col => {
+        const visible = !hiddenColumnKeys.value.includes(col.key)
+        return {
+          label: col.title,
+          value: col.key,
+          disabled: col.fixed || (visible && visibleCount <= 1)
+        }
+      })
+    })
+    const visibleColumnKeys = computed(() =>
+      columnSettingsList.value.filter(c => !hiddenColumnKeys.value.includes(c.key)).map(c => c.key)
+    )
+    const setVisibleKeys = (keys: any) => {
+      const next = new Set<string>(Array.isArray(keys) ? keys.map(String) : [])
+      hiddenColumnKeys.value = columnSettingsList.value.filter(c => !next.has(c.key)).map(c => c.key)
       saveHiddenColumns(props.tableKey as string, hiddenColumnKeys.value)
-    }
-    const resetColumnSettings = () => {
-      hiddenColumnKeys.value = []
-      saveHiddenColumns(props.tableKey as string, [])
     }
 
     // 计算表单列
@@ -810,43 +820,17 @@ const SearchTable = defineComponent({
               <div class="st-footer">
                 <div class="st-footer-left">
                   {columnSettingsEnabled.value && (
-                    <Popover trigger={['click']} placement="bottomLeft" overlayClassName="st-column-settings-popover">
-                      {{
-                        default: () => (
-                          <div class="st-column-settings-trigger" title="配置表格展示列">
-                            <Icon name="settings" />
-                            <span>展示列</span>
-                          </div>
-                        ),
-                        content: () => (
-                          <div class="st-column-settings-panel">
-                            <div class="st-column-settings-panel__head">
-                              <span>展示列</span>
-                              <a onClick={resetColumnSettings}>重置</a>
-                            </div>
-                            <div class="st-column-settings-panel__list">
-                              {columnSettingsList.value.map(col => {
-                                const checked = !hiddenColumnKeys.value.includes(col.key)
-                                const visibleCount = columnSettingsList.value.filter(c => !hiddenColumnKeys.value.includes(c.key)).length
-                                return (
-                                  <label
-                                    key={col.key}
-                                    class="st-column-settings-panel__item"
-                                  >
-                                    <Checkbox
-                                      checked={checked}
-                                      disabled={col.fixed || (!checked && visibleCount <= 1)}
-                                      onChange={(e: any) => toggleColumnVisible(col.key, e.target.checked)}
-                                    />
-                                    <span>{col.title}</span>
-                                  </label>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        )
-                      }}
-                    </Popover>
+                    <Select
+                      class="st-column-settings-select"
+                      mode="multiple"
+                      allowClear
+                      maxTagCount={0}
+                      size="small"
+                      placeholder="展示列"
+                      options={columnSettingsOptions.value}
+                      modelValue={visibleColumnKeys.value}
+                      onUpdate:modelValue={setVisibleKeys}
+                    />
                   )}
                   {isLoading.value ? (
                     <strong
