@@ -97,10 +97,26 @@
 
 ## 8. 后续行动
 
-- [ ] **Google Search Console**：用户登录 GSC → 验证 `www.fight4beauty.com`（HTML 文件方式，同百度流程，文件落 public/ 即可）→ 提交 `https://www.fight4beauty.com/sitemap.xml`
-- [ ] **Bing Webmaster API key**（可选）：IndexNow 已覆盖 Bing 收录；要配额管理/统计再登录 `bing.com/webmasters` → 设置 → API 访问 取 key 填 `BING_WEBMASTER_API_KEY`
-- [ ] **百度快速收录权限**：按平台指引积累（内容质量/活跃度）获得权限后，取 token 填服务器 `.env.production` 的 `BAIDU_PUSH_TOKEN=` 并 `docker restart admin-prod`
-- [x] **推送扩全量 ✅（2026-10-22）**：发现并修复「collectUrls 只收集 3 条静态页、3.7 万资源详情从未进推送」——collectUrls 补资源详情页（口径对齐 sitemap，limit 50000）+ IndexNow 引擎超 10000 条自动分批聚合。生产实测 **totalUrls=34162，IndexNow ok=34162 fail=0（14.9s）**；Bing fail 为预期（无 API key，IndexNow 已覆盖 Bing 收录）
+### 8.1 已完成（2026-10-22）
+
+- [x] **推送扩全量 ✅**：发现并修复「collectUrls 只收集 3 条静态页、3.7 万资源详情从未进推送」——collectUrls 补资源详情页（口径对齐 sitemap，limit 50000）+ IndexNow 引擎超 10000 条自动分批聚合。生产实测 **totalUrls=34162，IndexNow ok=34162 fail=0（14.9s）**；Bing fail 为预期（无 API key，IndexNow 已覆盖 Bing 收录）
+- [x] 清理 `vercel.json` 指向 `/api/cron/seo-push` 的死 Cron（无鉴权头每日空跑）✅
+- [x] `index.html` canonical/og:url 统一 `https://www.fight4beauty.com` ✅
+- [x] 观察推送结果 ✅：`GET /api/seo/log` 可查（indexnow ok≈34162；google_sitemap 预期 fail）
+
+### 8.2 剩余步骤（均需用户本人登录第三方平台操作，AI 无法代办）
+
+| # | 事项 | 操作步骤 | 完成后接线 |
+|---|------|---------|-----------|
+| 1 | **Google Search Console**（优先，Google 收录目前唯一通道） | ① 登录 [search.google.com/search-console](https://search.google.com/search-console) → 添加资源「网址前缀」`https://www.fight4beauty.com/` ② 选「HTML 文件」验证方式，下载验证文件发给 AI 落到 `frontApps/apps/admin/public/`（等 Vercel 部署后点验证）③ 验证通过后在「站点地图」提交 `https://www.fight4beauty.com/sitemap.xml` | 无需代码改动；Google 侧按 sitemap 自主抓取（google_sitemap ping 引擎已废弃，无需管它的 fail 日志） |
+| 2 | **Bing Webmaster API key**（可选增强） | 登录 [bing.com/webmasters](https://www.bing.com/webmasters) → 可用「从 GSC 导入站点」一键迁移 → 设置 → API 访问 → 生成 API key | 把 key 发给 AI 或自行填服务器 `.env.production` 的 `BING_WEBMASTER_API_KEY=` 后 `docker restart admin-prod`；不填也不影响收录（IndexNow 已覆盖） |
+| 3 | **百度快速收录 token**（等平台权限） | 按百度站长平台指引积累站点质量（持续更新+流量），获得「快速收录」权限后在「普通收录→API 推送」页取 token | token 发给 AI 或自行填服务器 `.env.production` 的 `BAIDU_PUSH_TOKEN=` 后 `docker restart admin-prod`（引擎已就绪，填上即生效） |
+| 4 | **服务器 SSH 改密**（安全收尾，建议尽快） | 腾讯云控制台 → 重置 `ubuntu` 用户密码；或配置 SSH 密钥登录后关闭密码认证 | 无需接线 |
+
+### 8.3 观察口径
+
+- 推送日志：管理后台 SEO 页 / `GET /api/seo/log`（每引擎一条，urlCount/ok/fail）
+- 收录效果：各引擎 `site:fight4beauty.com` 查询，预期 1~4 周逐步起量（新域名+首次全量推送）：发现并修复「collectUrls 只收集 3 条静态页、3.7 万资源详情从未进推送」——collectUrls 补资源详情页（口径对齐 sitemap，limit 50000）+ IndexNow 引擎超 10000 条自动分批聚合。生产实测 **totalUrls=34162，IndexNow ok=34162 fail=0（14.9s）**；Bing fail 为预期（无 API key，IndexNow 已覆盖 Bing 收录）
 - [x] 清理 `vercel.json` 指向 `/api/cron/seo-push` 的死 Cron（无鉴权头每日空跑）✅
 - [x] `index.html` canonical/og:url 统一 `https://www.fight4beauty.com` ✅
 - [x] 观察推送结果 ✅：`GET /api/seo/log` 可查（indexnow ok≈34162；google_sitemap 预期 fail）
