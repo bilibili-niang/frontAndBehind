@@ -63,7 +63,8 @@ export const NODE_TYPES = [
   'panCrawlPersist',
   'quarkDirectUrlWarm',
   'itemAutoMatchList',
-  'itemAutoMatchOne'
+  'itemAutoMatchOne',
+  'quarkKeepAlive'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 
