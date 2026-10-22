@@ -215,6 +215,79 @@
   }
 }
 
+// 左侧分组（展示列触发器 + 摘要），保持「摘要靠左 / 分页靠右」的既有两端布局
+.st-footer-left {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 4);
+  min-width: 0;
+}
+
+/* ---- 动态展示列（columnSettings）---- */
+.st-column-settings-trigger {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    color: var(--ice-color-primary);
+  }
+}
+
+// Dropdown 浮层挂在 body 下，主题变量在 :root 生效，明暗自动适配
+.st-column-settings-panel {
+  min-width: 200px;
+  max-height: 360px;
+  display: flex;
+  flex-direction: column;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--ice-border-radius-base, 6px);
+  box-shadow: 0 6px 16px color-mix(in srgb, #000 12%, transparent);
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    border-bottom: 1px solid var(--color-border-split);
+    font-size: var(--ice-font-size-sm, 13px);
+    font-weight: 500;
+    color: var(--color-text-base);
+
+    a {
+      color: var(--ice-color-primary);
+      cursor: pointer;
+      font-weight: 400;
+    }
+  }
+
+  &__list {
+    overflow: auto;
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border-radius: var(--ice-border-radius-base, 6px);
+    font-size: var(--ice-font-size-sm, 13px);
+    color: var(--color-text-base);
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--ice-color-primary) 6%, transparent);
+    }
+  }
+}
+
 /* ---- 自定义 loading 指示器：环形旋转动画 ---- */
 .st-loading-spinner {
   position: absolute;

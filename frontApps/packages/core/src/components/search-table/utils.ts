@@ -225,3 +225,37 @@ export const getColumnWidth = (column: TableColumn[], dataSource: Record<string,
 
   return fillWidthColumn
 }
+
+// ========== 动态展示列持久化（columnSettings） ==========
+const COLUMN_SETTINGS_PREFIX = 'st-columns:'
+
+/**
+ * 读取该表格隐藏列清单（localStorage）。
+ * 存隐藏键而非可见键：新增列默认可见、删除列保存时自清理，对列结构变更天然鲁棒。
+ * 读取/解析失败（隐私模式、JSON 损坏）按「无隐藏列」处理。
+ */
+export function loadHiddenColumns(storageKey: string): string[] {
+  try {
+    const raw = localStorage.getItem(COLUMN_SETTINGS_PREFIX + storageKey)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** 持久化隐藏列清单；写入失败（隐私模式等）静默，仅当前会话生效 */
+export function saveHiddenColumns(storageKey: string, hiddenKeys: string[]) {
+  try {
+    localStorage.setItem(COLUMN_SETTINGS_PREFIX + storageKey, JSON.stringify(hiddenKeys))
+  } catch {
+    // localStorage 不可用时放弃持久化
+  }
+}
+
+/** 列的唯一标识：优先显式 key，其次 dataIndex（支持数组路径） */
+export function columnKeyOf(column: { key?: string; dataIndex?: string | string[] }): string {
+  if (column.key !== undefined) return String(column.key)
+  return Array.isArray(column.dataIndex) ? column.dataIndex.join('.') : String(column.dataIndex)
+}
