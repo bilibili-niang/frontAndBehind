@@ -138,16 +138,4 @@
   .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
     background-color: var(--ui-bg-hover) !important;
   }
-
-  // 深色模式避免浅色选中背景配白字，使用深色主色块保持对比度
-  [theme="dark"] & .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled),
-  [theme="dark"] & .#{$prefix}-select-item-option-active:not(.#{$prefix}-select-item-option-disabled) {
-    background-color: var(--ice-color-primary-700) !important;
-    color: var(--color-text-base) !important;
-  }
-}
-
-.#{$prefix}-input-number {
-  background: red;
-  flex: 1;
 }
