@@ -26,9 +26,7 @@ import { resupplyNode } from './nodes/resupply'
 import { notifyNode } from './nodes/notify'
 import { resupplyFindNode } from './nodes/resupplyFind'
 import { resupplyOneNode } from './nodes/resupplyOne'
-import { dataCleanNode } from './nodes/dataClean'
 import { shareHealthNode } from './nodes/shareHealth'
-import { seoPushNode } from './nodes/seoPush'
 import { alertCheckNode } from './nodes/alertCheck'
 import { tvFollowNode } from './nodes/tvFollow'
 import { treeRefreshListNode } from './nodes/treeRefreshList'
@@ -86,9 +84,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   notifyNode,
   resupplyFindNode,
   resupplyOneNode,
-  dataCleanNode,
   shareHealthNode,
-  seoPushNode,
   alertCheckNode,
   tvFollowNode,
   treeRefreshListNode,
