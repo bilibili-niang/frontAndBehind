@@ -5,8 +5,8 @@
  */
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import dayjs from "dayjs";
 import { Button, Empty, Icon, Spin } from "@pkg/ui";
+import { formatDate } from "@pkg/core";
 import { copyText, writeClipboard } from "@pkg/utils";
 import { MarkdownRender } from "@pkg/markdown";
 import type { MarkdownConfig } from "@pkg/markdown";
@@ -314,7 +314,7 @@ export default defineComponent({
                   <div class="blog-detail__meta">
                     <span class="blog-detail__meta-author">{d.authorName}</span>
                     <span class="blog-detail__meta-dot">·</span>
-                    <span>{dayjs(d.publishedAt).format("YYYY-MM-DD HH:mm")}</span>
+                    <span>{formatDate(d.publishedAt, "YYYY-MM-DD HH:mm")}</span>
                     <span class="blog-detail__meta-dot">·</span>
                     <span>{d.readCount} 次阅读</span>
                     {readMinutes.value ? (

@@ -4,7 +4,7 @@
  * +「填充示例数据」按 variables 清单渲染。
  */
 import { defineComponent, ref, type PropType } from "vue";
-import { useSearchTable, useTableAction, useModal } from "@pkg/core";
+import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
 import { Button, Input, message, Modal } from "@pkg/ui";
 import {
   createEmailTemplate,
@@ -173,7 +173,12 @@ export default defineComponent({
             width: 90,
             customRender: ({ record }: any) => record.variables?.length ?? 0
           },
-          { dataIndex: "updatedAt", title: "更新时间", width: 170 },
+          {
+            dataIndex: "updatedAt",
+            title: "更新时间",
+            width: 170,
+            customRender: ({ text }: any) => formatDate(text) || "-"
+          },
           {
             dataIndex: "actions",
             title: "操作",

@@ -5,7 +5,7 @@
 import { defineComponent, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button, Tag, message, Modal } from "@pkg/ui";
-import { useSearchTable, useTableAction, useModal } from "@pkg/core";
+import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
 import {
   listWorkflowDefinitions,
   deleteWorkflow,
@@ -154,7 +154,12 @@ export default defineComponent({
               <Tag color={text ? "success" : "default"}>{text ? "启用" : "停用"}</Tag>
             )
           },
-          { dataIndex: "updatedAt", title: "更新时间", width: 170 },
+          {
+            dataIndex: "updatedAt",
+            title: "更新时间",
+            width: 170,
+            customRender: ({ text }: any) => formatDate(text) || "-"
+          },
           {
             dataIndex: "actions",
             title: "操作",

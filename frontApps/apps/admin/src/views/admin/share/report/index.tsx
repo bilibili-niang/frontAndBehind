@@ -8,7 +8,7 @@
 
 import { defineComponent, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
-import { useSearchTable, useTableAction, useModal } from '@pkg/core'
+import { useSearchTable, useTableAction, useModal, formatDate } from '@pkg/core'
 import {
   adminHandleShareReport,
   adminBatchHandleShareReport,
@@ -183,7 +183,12 @@ export default defineComponent({
       table: () => ({
         rowSelection: makeRowSelection(),
         columns: [
-          { dataIndex: 'createdAt', title: '投诉时间', width: 170 },
+          {
+            dataIndex: 'createdAt',
+            title: '投诉时间',
+            width: 170,
+            customRender: ({ text }: any) => formatDate(text) || '-'
+          },
           {
             dataIndex: 'reason',
             title: '投诉说明',

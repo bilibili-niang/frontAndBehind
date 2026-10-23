@@ -4,8 +4,8 @@
  * 未登录点互动 → openLoginModal()，登录后不自动补发动作（掘金同款）
  */
 import { defineComponent, ref } from "vue";
-import dayjs from "dayjs";
 import { Avatar, Button, Empty, Input } from "@pkg/ui";
+import { formatDate } from "@pkg/core";
 import { useAuthStore } from "@/store/auth";
 import { openLoginModal } from "@/composables/authFlow";
 import {
@@ -156,7 +156,7 @@ export default defineComponent({
       });
     };
 
-    const fmtTime = (iso: string) => dayjs(iso).format("YYYY-MM-DD HH:mm");
+    const fmtTime = (iso: string) => formatDate(iso, "YYYY-MM-DD HH:mm");
 
     return () => (
       <div class="blog-comments">
