@@ -103,6 +103,7 @@ async function jarGet(ctx: BaiduTreeContext, url: string, timeoutMs: number): Pr
         'user-agent': DESKTOP_UA,
         'accept-language': 'zh-CN,zh;q=0.9',
         accept: 'application/json',
+        'accept-encoding': 'identity',  // undici 默认接 br/gzip 解压在百度响应上偶发 Z_DATA_ERROR；强制明文（2026-10-14 实测）
         // ⚠️ referer 必须写进 headers：RequestInit 顶层 referer 会被 undici 丢弃，
         // 百度接口缺 Referer 一律回 errno=2（伪"分享失效"，2026-09-08 实测归因）
         referer: ctx.referer,
@@ -201,7 +202,7 @@ async function initAndVerifyBaidu(
   try {
     const initRes = await requestWithTimeout(
       `https://pan.baidu.com/share/init?surl=${surl}`,
-      { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html' } },
+      { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html', 'accept-encoding': 'identity' } },  // undici 默认解压在百度响应上偶发 Z_DATA_ERROR（2026-10-14 实测）
       timeoutMs,
       fetchImpl,
     )
@@ -215,6 +216,7 @@ async function initAndVerifyBaidu(
       headers: {
         'user-agent': DESKTOP_UA,
         'content-type': 'application/x-www-form-urlencoded',
+        'accept-encoding': 'identity',  // undici 默认解压在百度响应上偶发 Z_DATA_ERROR（2026-10-14 实测）
         referer: `https://pan.baidu.com/s/1${surl}`,
         ...(verifyJar.header() ? { cookie: verifyJar.header() } : {}),
       },
@@ -249,7 +251,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   // ① 先摸一次分享页（无码直出内容页；有码 302 到 init 页）
   const firstRes = await requestWithTimeout(
     url,
-    { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html,application/xhtml+xml' }, redirect: 'follow' },
+    { headers: { 'user-agent': DESKTOP_UA, accept: 'text/html,application/xhtml+xml', 'accept-encoding': 'identity' }, redirect: 'follow' },  // undici 默认解压在百度响应上偶发 Z_DATA_ERROR（2026-10-14 实测）
     opts.budgetMs,
     opts.fetchImpl || fetch,
   )
@@ -277,7 +279,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
     jar.adopt(verifyJar)
     const pageRes = await requestWithTimeout(
       url,
-      { headers: { 'user-agent': DESKTOP_UA, ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },
+      { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
       opts.budgetMs,
       opts.fetchImpl || fetch,
     )
@@ -306,7 +308,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
     try {
       const retryRes = await requestWithTimeout(
         url,
-        { headers: { 'user-agent': DESKTOP_UA, ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },
+        { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
         opts.budgetMs,
         opts.fetchImpl || fetch,
       )
