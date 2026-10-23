@@ -34,7 +34,7 @@ export * from './src/utils/weapp'
 export * from './src/utils/router'
 // ===== 页面级导出（2026-10-23 规范整改：消除 @pkg/core/src/ 深路径引用）=====
 export { sendMessageCode, authMessageCode, $getWxacodeUnlimit } from './src/api'
-export { ModalActions } from './src/hooks/useModal/useModalActions'
+export type { ModalActions } from './src/hooks/useModal/useModalActions'
 export { default as Iconfont } from './src/components/iconfont'
 export { default as tabBarDemo } from './src/components/tab-bar/demo.json'
 export * from './src/utils/image-process'
