@@ -1,3 +1,8 @@
+/**
+ * DebugPanel 样式（2026-10-23 规范整改：全量变量化，明暗主题跟随）
+ * 语义映射：品牌渐变 → --ice-color-primary 系；错误/成功/警告 → 语义色；
+ * 面板底/文字/描边 → --ui-* 与 --color-text-*；日志查看器保留终端固定深底（#1e1e1e 豁免同 #000 原则）。
+ */
 .debug-panel {
   position: fixed;
   right: 20px;
@@ -12,32 +17,32 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--ice-color-primary) 0%, color-mix(in srgb, var(--ice-color-primary) 65%, #000) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--ice-color-primary) 40%, transparent);
   transition: all 0.3s ease;
   position: relative;
 
   &:hover {
     transform: scale(1.1);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--ice-color-primary) 50%, transparent);
   }
 
   &.has-error {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    background: linear-gradient(135deg, var(--ice-color-danger) 0%, color-mix(in srgb, var(--ice-color-danger) 65%, #000) 100%);
     animation: pulse 2s infinite;
   }
 }
 
 @keyframes pulse {
   0%, 100% {
-    box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+    box-shadow: 0 4px 15px color-mix(in srgb, var(--ice-color-danger) 40%, transparent);
   }
   50% {
-    box-shadow: 0 4px 25px rgba(245, 87, 108, 0.7);
+    box-shadow: 0 4px 25px color-mix(in srgb, var(--ice-color-danger) 70%, transparent);
   }
 }
 
@@ -52,8 +57,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ff4757;
-  color: white;
+  background: var(--ice-color-danger);
+  color: #fff;
   font-size: 11px;
   font-weight: bold;
   display: flex;
@@ -66,9 +71,9 @@
   bottom: 58px;
   right: 10px;
   width: 200px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  background: var(--ui-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px color-mix(in srgb, #000 15%, transparent);
   overflow: hidden;
   animation: slideUp 0.2s ease;
 
@@ -97,8 +102,8 @@
 
 .debug-menu-header {
   padding: 12px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--ice-color-primary) 0%, color-mix(in srgb, var(--ice-color-primary) 65%, #000) 100%);
+  color: #fff;
   font-weight: 600;
   font-size: 14px;
   display: flex;
@@ -112,9 +117,9 @@
 }
 
 .stat-error {
-  background: rgba(255, 71, 87, 0.9);
+  background: color-mix(in srgb, var(--ice-color-danger) 90%, transparent);
   padding: 2px 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .debug-menu-item {
@@ -125,17 +130,17 @@
   cursor: pointer;
   transition: background 0.2s ease;
   font-size: 14px;
-  color: #333;
+  color: var(--color-text-base);
 
   &:hover {
-    background: #f8f9fa;
+    background: var(--ui-bg-hover);
   }
 
   &.debug-menu-item-danger {
-    color: #ff4757;
+    color: var(--ice-color-danger);
 
     &:hover {
-      background: #fff5f5;
+      background: color-mix(in srgb, var(--ice-color-danger) 8%, var(--ui-bg));
     }
   }
 }
@@ -148,22 +153,22 @@
 
 .menu-count {
   margin-left: auto;
-  background: #e9ecef;
+  background: var(--ui-bg-lighten-4);
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: 11px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 .menu-success {
   margin-left: auto;
-  color: #2ed573;
+  color: var(--ice-color-success);
   font-weight: bold;
 }
 
 .debug-menu-divider {
   height: 1px;
-  background: #e9ecef;
+  background: var(--ui-border-color);
   margin: 4px 0;
 }
 
@@ -174,7 +179,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: color-mix(in srgb, #000 50%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -187,18 +192,18 @@
   max-width: 900px;
   height: 80%;
   max-height: 700px;
-  background: white;
-  border-radius: 16px;
+  background: var(--ui-bg);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 25px 50px color-mix(in srgb, #000 25%, transparent);
 }
 
 .log-viewer-header {
   padding: 16px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--ice-color-primary) 0%, color-mix(in srgb, var(--ice-color-primary) 65%, #000) 100%);
+  color: #fff;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -223,16 +228,16 @@
 
 .viewer-btn {
   padding: 6px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, #fff 30%, transparent);
+  background: color-mix(in srgb, #fff 15%, transparent);
+  color: #fff;
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 13px;
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: color-mix(in srgb, #fff 25%, transparent);
   }
 
   &.viewer-btn-close {
@@ -248,8 +253,8 @@
 
 .log-viewer-filters {
   padding: 12px 20px;
-  background: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
+  background: var(--ui-bg-lighten-2);
+  border-bottom: 1px solid var(--ui-border-color);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -258,42 +263,43 @@
 
 .filter-label {
   font-size: 13px;
-  color: #666;
+  color: var(--color-text-secondary);
   font-weight: 500;
 }
 
 .filter-tag {
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   font-size: 11px;
   font-weight: 600;
 
   &.filter-log {
-    background: #e3f2fd;
-    color: #1976d2;
+    background: color-mix(in srgb, var(--ice-color-primary) 12%, var(--ui-bg));
+    color: var(--ice-color-primary);
   }
 
   &.filter-info {
-    background: #e8f5e9;
-    color: #388e3c;
+    background: color-mix(in srgb, var(--ice-color-success) 12%, var(--ui-bg));
+    color: var(--ice-color-success);
   }
 
   &.filter-warn {
-    background: #fff3e0;
-    color: #f57c00;
+    background: color-mix(in srgb, var(--ice-color-warning) 15%, var(--ui-bg));
+    color: color-mix(in srgb, var(--ice-color-warning) 70%, #000);
   }
 
   &.filter-error {
-    background: #ffebee;
-    color: #d32f2f;
+    background: color-mix(in srgb, var(--ice-color-danger) 12%, var(--ui-bg));
+    color: var(--ice-color-danger);
   }
 
   &.filter-debug {
-    background: #f3e5f5;
-    color: #7b1fa2;
+    background: var(--ui-bg-lighten-4);
+    color: var(--color-text-secondary);
   }
 }
 
+// 日志内容区：终端语义固定深底（豁免同 #000 原则，不随主题翻转）
 .log-viewer-content {
   flex: 1;
   overflow-y: auto;
@@ -303,7 +309,7 @@
 }
 
 .log-empty {
-  color: #666;
+  color: var(--color-text-tertiary);
   text-align: center;
   padding: 40px;
   font-size: 14px;
@@ -311,7 +317,7 @@
 
 .log-item {
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   margin-bottom: 4px;
   display: flex;
   align-items: flex-start;
@@ -321,12 +327,12 @@
   word-break: break-all;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, #fff 5%, transparent);
   }
 }
 
 .log-time {
-  color: #888;
+  color: var(--color-text-tertiary);
   font-size: 11px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -334,35 +340,34 @@
 
 .log-type {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   font-size: 10px;
   font-weight: bold;
   white-space: nowrap;
-  flex-shrink: 0;
 
   &.log-type-log {
-    background: #1976d2;
-    color: white;
+    background: var(--ice-color-primary);
+    color: #fff;
   }
 
   &.log-type-info {
-    background: #388e3c;
-    color: white;
+    background: var(--ice-color-success);
+    color: #fff;
   }
 
   &.log-type-warn {
-    background: #f57c00;
-    color: white;
+    background: var(--ice-color-warning);
+    color: #fff;
   }
 
   &.log-type-error {
-    background: #d32f2f;
-    color: white;
+    background: var(--ice-color-danger);
+    color: #fff;
   }
 
   &.log-type-debug {
-    background: #7b1fa2;
-    color: white;
+    background: var(--color-text-tertiary);
+    color: #fff;
   }
 }
 
@@ -377,14 +382,14 @@
 }
 
 .log-viewer-content::-webkit-scrollbar-track {
-  background: #2d2d2d;
+  background: color-mix(in srgb, #fff 15%, #000);
 }
 
 .log-viewer-content::-webkit-scrollbar-thumb {
-  background: #555;
-  border-radius: 4px;
+  background: color-mix(in srgb, #fff 33%, #000);
+  border-radius: var(--radius-md);
 
   &:hover {
-    background: #666;
+    background: color-mix(in srgb, #fff 40%, #000);
   }
 }

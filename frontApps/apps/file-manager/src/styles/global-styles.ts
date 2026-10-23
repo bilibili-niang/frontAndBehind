@@ -1,12 +1,5 @@
-import '@pkg/styles/src/normalized.css'
-import '@pkg/styles/src/base.scss'
-import '@pkg/styles/src/theme.scss'
-import '@pkg/styles/src/cursor/index.scss'
-import '@pkg/styles/src/icon-park.js'
-import '@pkg/styles/src/variables/scroller.scss'
-import '@pkg/styles/src/atomic/text.scss'
-import '@pkg/styles/src/atomic/layout.scss'
-import '@pkg/styles/src/atomic/border-radius.scss'
+// 全局样式统一走 @pkg/styles 聚合入口（normalized/theme/base/cursor/icon-park/scroller/atomic 全量）
+import '@pkg/styles'
 
 import { initTheme } from '@pkg/utils'
 
