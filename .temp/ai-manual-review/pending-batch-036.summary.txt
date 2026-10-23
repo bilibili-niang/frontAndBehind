@@ -1,0 +1,19 @@
+批次 offset=36, size=12, 实际拉取 12 条, 总剩余 48 条
+生成时间: 2026-10-14T08-37-32-945Z
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+id                                 title                                    plat     hasTree mm          created
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+dcaced3982ab43abac93eb0387cac72e   刺客伍六七                                    BAIDU    0       unmatched   Tue Oct 13 2026 14:21:04 GMT+0800 (中国标准时间)
+6d05eedb7bdd4a9d97568fb45183c5ca   剑花烟雨江南                                   BAIDU    1       matched     Tue Oct 13 2026 14:20:00 GMT+0800 (中国标准时间)
+d5c148426c9c48eca9518bf7bf0937ce   猫猫的奇幻漂流                                  BAIDU    1       matched     Tue Oct 13 2026 14:18:15 GMT+0800 (中国标准时间)
+b499aaebc35241a4942a59d9369929bb   海扁王                                      BAIDU    1       matched     Tue Oct 13 2026 14:16:52 GMT+0800 (中国标准时间)
+abadddad70754ac98b7500c742e28f33   宇宙的奇迹                                    BAIDU    0       unmatched   Tue Oct 13 2026 14:16:11 GMT+0800 (中国标准时间)
+efd8707431604f948bfe492e018dcbe2   吸血鬼骑士                                    BAIDU    1       matched     Tue Oct 13 2026 14:15:56 GMT+0800 (中国标准时间)
+cd67b8d5f51142ee865b54cc0a00b213   冷战                                       BAIDU    0       unmatched   Tue Oct 13 2026 14:15:40 GMT+0800 (中国标准时间)
+2f5e13bd8b014044916059b331743b11   太阳系的奇迹                                   BAIDU    1       matched     Tue Oct 13 2026 14:15:13 GMT+0800 (中国标准时间)
+0d70ccbc32f24804a7cec38f9db32e23   蝙蝠侠黑暗骑士崛起                                ALIYUN   1       matched     Tue Oct 13 2026 13:52:45 GMT+0800 (中国标准时间)
+2c62064362254f5f88faeadd74d6a85b   秋天的童话                                    BAIDU    1       matched     Tue Oct 13 2026 13:46:33 GMT+0800 (中国标准时间)
+66baf69453f44a07a476cb462812a464   黑雾杀机                                     BAIDU    0       unmatched   Tue Oct 13 2026 13:26:51 GMT+0800 (中国标准时间)
+438cb0ddf9ef4f01b69b572d292a0082   模范出租车                                    BAIDU    0       unmatched   Tue Oct 13 2026 13:26:38 GMT+0800 (中国标准时间)
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────

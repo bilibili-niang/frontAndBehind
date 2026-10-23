@@ -1,0 +1,1682 @@
+{
+  "ts": "2026-10-14T08-37-32-945Z",
+  "offset": 36,
+  "size": 12,
+  "totalPending": 48,
+  "rows": [
+    {
+      "id": "dcaced3982ab43abac93eb0387cac72e",
+      "userId": "system",
+      "title": "刺客伍六七",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/18aRCWPnZSense879DevqXw",
+      "extractCode": "e7y3",
+      "fileTree": {
+        "noTreeProbedAt": "2026-10-13T07:04:07.791Z"
+      },
+      "tmdbMeta": {
+        "year": 2018,
+        "title": "刺客伍六七",
+        "genres": [
+          "动画",
+          "喜剧",
+          "动作冒险",
+          "Sci-Fi & Fantasy"
+        ],
+        "source": "tmdb",
+        "tmdbId": 79141,
+        "overview": "这个世界有两大超级强国：崇尚武力的玄武国和高科技的斯坦国（第二季开始因审查原因改名为斯特国）。玄武国的人认为将武功练到最高境界后便不怕任何现代武器，而斯特国的人却认为科技才是最厉害的武器，多年来玄武国与斯特国之间战争不断，其他诸国饱受株连。\n\n而在普通人居住的名叫小鸡岛(小号岛)的小岛上，有一个可以伪装成任何玩意的廉价刺客：伍六七。伍六七平时看上去是个理发师，其实背地里却做着刺客生意。他热爱理发事业，喜欢给人剪头发，善用剪刀——剪刀也是他的刺杀武器。由于在刺客榜的排名不高，接到的都是些奇葩的刺杀任务。在完成刺杀任务的过程中，他常与刺杀对象发生一系列有趣的意外事件，每次任务都被搞得乱七八糟。\n\n伍六七其实是他的经纪人鸡大保从海边捡回来的，当时他重伤昏迷，失去了记忆，没有人知道他的过去。鸡大保根据理发店门牌号给他取了个这个名字，同时作为他的经纪人，以理发店为据点，替伍六七承接各种奇葩的刺杀任务。善良的伍六七从来没有成功完成过刺杀任务，但却每次都能意外的化解雇主的仇恨。然而，由于从来没有成功刺杀过一个人，他也只能混迹于刺客行业的底层，靠理发（和卖牛杂）收入勉强度日。\n\n在刺客伍六七执行奇葩任务的过程中，他看到了很多人，经历了很多事。他开始渐渐的认清自我，身世之谜也渐渐浮出水面。慢慢地，也许有一天，他终将寻回自己失去的记忆。",
+        "mediaType": "tv",
+        "posterPath": "/jz9ii5sft8l6zP3lzu51xNWmgiO.jpg",
+        "releaseDate": "2018-04-25",
+        "retrievedAt": "2026-10-13T06:21:04.274Z",
+        "voteAverage": 8.6,
+        "backdropPath": "/80AhZSbY4eYe7HZnmkqX18ZcAFj.jpg",
+        "collectionId": null,
+        "originalTitle": "刺客伍六七",
+        "collectionName": null
+      },
+      "metaMatchStatus": "unmatched",
+      "manualMatch": 0,
+      "hasTree": 0,
+      "treeFileCount": null,
+      "treeTotalSize": null,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T06:21:04.000Z",
+      "createdAt": "2026-10-13T06:21:04.000Z",
+      "updatedAt": "2026-10-13T07:04:07.000Z",
+      "fileTreeParsed": {
+        "noTreeProbedAt": "2026-10-13T07:04:07.791Z"
+      },
+      "tmdbMetaParsed": {
+        "year": 2018,
+        "title": "刺客伍六七",
+        "genres": [
+          "动画",
+          "喜剧",
+          "动作冒险",
+          "Sci-Fi & Fantasy"
+        ],
+        "source": "tmdb",
+        "tmdbId": 79141,
+        "overview": "这个世界有两大超级强国：崇尚武力的玄武国和高科技的斯坦国（第二季开始因审查原因改名为斯特国）。玄武国的人认为将武功练到最高境界后便不怕任何现代武器，而斯特国的人却认为科技才是最厉害的武器，多年来玄武国与斯特国之间战争不断，其他诸国饱受株连。\n\n而在普通人居住的名叫小鸡岛(小号岛)的小岛上，有一个可以伪装成任何玩意的廉价刺客：伍六七。伍六七平时看上去是个理发师，其实背地里却做着刺客生意。他热爱理发事业，喜欢给人剪头发，善用剪刀——剪刀也是他的刺杀武器。由于在刺客榜的排名不高，接到的都是些奇葩的刺杀任务。在完成刺杀任务的过程中，他常与刺杀对象发生一系列有趣的意外事件，每次任务都被搞得乱七八糟。\n\n伍六七其实是他的经纪人鸡大保从海边捡回来的，当时他重伤昏迷，失去了记忆，没有人知道他的过去。鸡大保根据理发店门牌号给他取了个这个名字，同时作为他的经纪人，以理发店为据点，替伍六七承接各种奇葩的刺杀任务。善良的伍六七从来没有成功完成过刺杀任务，但却每次都能意外的化解雇主的仇恨。然而，由于从来没有成功刺杀过一个人，他也只能混迹于刺客行业的底层，靠理发（和卖牛杂）收入勉强度日。\n\n在刺客伍六七执行奇葩任务的过程中，他看到了很多人，经历了很多事。他开始渐渐的认清自我，身世之谜也渐渐浮出水面。慢慢地，也许有一天，他终将寻回自己失去的记忆。",
+        "mediaType": "tv",
+        "posterPath": "/jz9ii5sft8l6zP3lzu51xNWmgiO.jpg",
+        "releaseDate": "2018-04-25",
+        "retrievedAt": "2026-10-13T06:21:04.274Z",
+        "voteAverage": 8.6,
+        "backdropPath": "/80AhZSbY4eYe7HZnmkqX18ZcAFj.jpg",
+        "collectionId": null,
+        "originalTitle": "刺客伍六七",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "6d05eedb7bdd4a9d97568fb45183c5ca",
+      "userId": "system",
+      "title": "剑花烟雨江南",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1UG0XrL9tERKw0JTASGK6Ig",
+      "extractCode": "xsvk",
+      "fileTree": {
+        "tree": {
+          "name": "剑花烟雨江南 (1977)",
+          "type": "dir",
+          "children": [
+            {
+              "name": "剑花烟雨江南 (1977)",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977)-fanart.jpg",
+                  "size": 95904,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977)-poster.jpg",
+                  "size": 165223,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).ass",
+                  "size": 56618,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).mkv",
+                  "size": 20897967586,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).nfo",
+                  "size": 6196,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:58.263Z",
+        "fileCount": 6,
+        "totalSize": 20898291527,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 1977,
+        "title": "剑花烟雨江南",
+        "genres": [
+          "动作",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 18758,
+        "overview": "　　十五年前，奇峯山庄庄主曾利用做寿之际协同各路武林高手围剿人面桃花蜂。如今庄主年逾六旬，销声匿迹多年的人面桃花蜂又开始重出江湖。老庄主知道人面桃花蜂很有可能在自己的六十大寿上出现，于是将来宾和下人全部赶走，决定独自面对。少庄主小雷和丫环纤纤感情要好，为了不连累她并为雷家留下骨肉，小雷一改往日常态，将纤纤气走。同时小雷托付好朋友金川代为照顾纤纤，他自己要和奇峯山庄共存亡。",
+        "mediaType": "movie",
+        "posterPath": "/6RjPepE3eSgfZJmgQI2mkKdVyEK.jpg",
+        "releaseDate": "1977-07-22",
+        "retrievedAt": "2026-10-13T07:26:46.649Z",
+        "voteAverage": 5.611,
+        "backdropPath": "/67IcVZfR0CGlFwU7TtGhzUyjSWA.jpg",
+        "collectionId": null,
+        "originalTitle": "劍花煙雨江南",
+        "collectionName": null
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 6,
+      "treeTotalSize": 20898291527,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:58.000Z",
+      "createdAt": "2026-10-13T06:20:00.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "剑花烟雨江南 (1977)",
+          "type": "dir",
+          "children": [
+            {
+              "name": "剑花烟雨江南 (1977)",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977)-fanart.jpg",
+                  "size": 95904,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977)-poster.jpg",
+                  "size": 165223,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).ass",
+                  "size": 56618,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).mkv",
+                  "size": 20897967586,
+                  "type": "file"
+                },
+                {
+                  "name": "Jian hua yan yu Jiang Nan (1977).nfo",
+                  "size": 6196,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:58.263Z",
+        "fileCount": 6,
+        "totalSize": 20898291527,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 1977,
+        "title": "剑花烟雨江南",
+        "genres": [
+          "动作",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 18758,
+        "overview": "　　十五年前，奇峯山庄庄主曾利用做寿之际协同各路武林高手围剿人面桃花蜂。如今庄主年逾六旬，销声匿迹多年的人面桃花蜂又开始重出江湖。老庄主知道人面桃花蜂很有可能在自己的六十大寿上出现，于是将来宾和下人全部赶走，决定独自面对。少庄主小雷和丫环纤纤感情要好，为了不连累她并为雷家留下骨肉，小雷一改往日常态，将纤纤气走。同时小雷托付好朋友金川代为照顾纤纤，他自己要和奇峯山庄共存亡。",
+        "mediaType": "movie",
+        "posterPath": "/6RjPepE3eSgfZJmgQI2mkKdVyEK.jpg",
+        "releaseDate": "1977-07-22",
+        "retrievedAt": "2026-10-13T07:26:46.649Z",
+        "voteAverage": 5.611,
+        "backdropPath": "/67IcVZfR0CGlFwU7TtGhzUyjSWA.jpg",
+        "collectionId": null,
+        "originalTitle": "劍花煙雨江南",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "d5c148426c9c48eca9518bf7bf0937ce",
+      "userId": "system",
+      "title": "猫猫的奇幻漂流",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1HSM52EYS0uIFQmTeKfpSqQ",
+      "extractCode": "y198",
+      "fileTree": {
+        "tree": {
+          "name": "猫猫的奇幻漂流 蓝光原盘REMUX [SDH简繁中字]",
+          "type": "dir",
+          "children": [
+            {
+              "name": "猫猫的奇幻漂流 蓝光原盘REMUX [SDH简繁中字]",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "362845_front.jpg",
+                  "size": 843914,
+                  "type": "file"
+                },
+                {
+                  "name": "Flow.2024.FRA.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv",
+                  "size": 25219848715,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:53.314Z",
+        "fileCount": 3,
+        "totalSize": 25220692629,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 2024,
+        "title": "猫猫的奇幻漂流",
+        "genres": [
+          "冒险",
+          "动画",
+          "家庭",
+          "奇幻"
+        ],
+        "source": "tmdb",
+        "tmdbId": 823219,
+        "overview": "这是一段关于友谊与生存的动人篇章，将独立动画的创作雄心与想象力推至令人惊叹的高度。这部荣获奥斯卡奖、风靡全球的作品，讲述了一只勇敢的猫在家园被大洪水摧毁后的故事。它与一只水豚、一只狐猴、一只小鸟和一只小狗结伴，共同驾驶小船寻找陆地。在这颗已然化为水世界的星球上，它们必须凭借信任、勇气与智慧渡过重重险境。凭借开源软件与小团队协作，富有远见的独立动画师金茨·齐尔巴洛迪斯营造了一场绝妙的感官之旅，深刻沉思了环境的脆弱与社群精神的真谛。",
+        "mediaType": "movie",
+        "posterPath": "/tn89woD33WgLgT7ZMUr1r47hnql.jpg",
+        "releaseDate": "2024-08-29",
+        "retrievedAt": "2026-10-13T07:26:46.622Z",
+        "voteAverage": 8.062,
+        "backdropPath": "/pZfpUMEJzw9BZHtXuZzzOrRxtMa.jpg",
+        "collectionId": null,
+        "originalTitle": "Straume",
+        "collectionName": null
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 3,
+      "treeTotalSize": 25220692629,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:53.000Z",
+      "createdAt": "2026-10-13T06:18:15.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "猫猫的奇幻漂流 蓝光原盘REMUX [SDH简繁中字]",
+          "type": "dir",
+          "children": [
+            {
+              "name": "猫猫的奇幻漂流 蓝光原盘REMUX [SDH简繁中字]",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "362845_front.jpg",
+                  "size": 843914,
+                  "type": "file"
+                },
+                {
+                  "name": "Flow.2024.FRA.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv",
+                  "size": 25219848715,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:53.314Z",
+        "fileCount": 3,
+        "totalSize": 25220692629,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 2024,
+        "title": "猫猫的奇幻漂流",
+        "genres": [
+          "冒险",
+          "动画",
+          "家庭",
+          "奇幻"
+        ],
+        "source": "tmdb",
+        "tmdbId": 823219,
+        "overview": "这是一段关于友谊与生存的动人篇章，将独立动画的创作雄心与想象力推至令人惊叹的高度。这部荣获奥斯卡奖、风靡全球的作品，讲述了一只勇敢的猫在家园被大洪水摧毁后的故事。它与一只水豚、一只狐猴、一只小鸟和一只小狗结伴，共同驾驶小船寻找陆地。在这颗已然化为水世界的星球上，它们必须凭借信任、勇气与智慧渡过重重险境。凭借开源软件与小团队协作，富有远见的独立动画师金茨·齐尔巴洛迪斯营造了一场绝妙的感官之旅，深刻沉思了环境的脆弱与社群精神的真谛。",
+        "mediaType": "movie",
+        "posterPath": "/tn89woD33WgLgT7ZMUr1r47hnql.jpg",
+        "releaseDate": "2024-08-29",
+        "retrievedAt": "2026-10-13T07:26:46.622Z",
+        "voteAverage": 8.062,
+        "backdropPath": "/pZfpUMEJzw9BZHtXuZzzOrRxtMa.jpg",
+        "collectionId": null,
+        "originalTitle": "Straume",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "b499aaebc35241a4942a59d9369929bb",
+      "userId": "system",
+      "title": "海扁王",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1IdEbOFSIOhD_MkmP8d8N9g",
+      "extractCode": "9m9n",
+      "fileTree": {
+        "tree": {
+          "name": "海扁王 (2010) 4K HDR",
+          "type": "dir",
+          "children": [
+            {
+              "name": "海扁王 (2010) 4K HDR",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Kick.Ass.2010.BluRay.2160p.x265.10bit.HDR10.2Audios-MiniHD.mkv",
+                  "size": 26446533814,
+                  "type": "file"
+                },
+                {
+                  "name": "Kick.Ass.2010.BluRay.2160p.x265.10bit.HDR10.2Audios-MiniHD.srt",
+                  "size": 145510,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:48.287Z",
+        "fileCount": 3,
+        "totalSize": 26446679324,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 2010,
+        "title": "海扁王",
+        "genres": [
+          "动作",
+          "犯罪"
+        ],
+        "source": "tmdb",
+        "tmdbId": 23483,
+        "overview": "　　戴夫·莱泽斯基和所有普通的男孩一样，梦想有一天可以成为超级英雄，只不过他把自己的这一梦想带入了现实。在网上购买到一套廉价的绿色连体衣之后，戴夫便开始了只身打击犯罪的行动。虽然第一次行动便让戴夫身负重伤，不过戴夫可不是一个轻言放弃的人，伤愈之后的戴夫在一次阻止斗殴时，被热心的群众发现并拍摄，之后关于超级英雄“海扁王”的事迹便传遍整个城市。成为传说中超级英雄的戴夫在一次行动中结识超级英雄父女“大老爸”和“超杀女”，之后戴夫遭毒枭集团老大弗兰克之子伪装成的英雄“红雾”的利用，让“大老爸”和自己身陷囹圄。危难之时，“超杀女”及时出现救出戴夫，但“大老爸”却不幸身亡。“超杀女”决定完成其父遗志，彻底消灭毒枭集团……",
+        "mediaType": "movie",
+        "posterPath": "/byoEGXaQYHQw7xJbMG6jhhmTLPr.jpg",
+        "releaseDate": "2010-03-26",
+        "retrievedAt": "2026-10-13T07:26:46.593Z",
+        "voteAverage": 7.125,
+        "backdropPath": "/P4bGyJQF0shAcRku3I2perNUQR.jpg",
+        "collectionId": 179892,
+        "originalTitle": "Kick-Ass",
+        "collectionName": "海扁王（系列）"
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 3,
+      "treeTotalSize": 26446679324,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:48.000Z",
+      "createdAt": "2026-10-13T06:16:52.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "海扁王 (2010) 4K HDR",
+          "type": "dir",
+          "children": [
+            {
+              "name": "海扁王 (2010) 4K HDR",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Kick.Ass.2010.BluRay.2160p.x265.10bit.HDR10.2Audios-MiniHD.mkv",
+                  "size": 26446533814,
+                  "type": "file"
+                },
+                {
+                  "name": "Kick.Ass.2010.BluRay.2160p.x265.10bit.HDR10.2Audios-MiniHD.srt",
+                  "size": 145510,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:48.287Z",
+        "fileCount": 3,
+        "totalSize": 26446679324,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 2010,
+        "title": "海扁王",
+        "genres": [
+          "动作",
+          "犯罪"
+        ],
+        "source": "tmdb",
+        "tmdbId": 23483,
+        "overview": "　　戴夫·莱泽斯基和所有普通的男孩一样，梦想有一天可以成为超级英雄，只不过他把自己的这一梦想带入了现实。在网上购买到一套廉价的绿色连体衣之后，戴夫便开始了只身打击犯罪的行动。虽然第一次行动便让戴夫身负重伤，不过戴夫可不是一个轻言放弃的人，伤愈之后的戴夫在一次阻止斗殴时，被热心的群众发现并拍摄，之后关于超级英雄“海扁王”的事迹便传遍整个城市。成为传说中超级英雄的戴夫在一次行动中结识超级英雄父女“大老爸”和“超杀女”，之后戴夫遭毒枭集团老大弗兰克之子伪装成的英雄“红雾”的利用，让“大老爸”和自己身陷囹圄。危难之时，“超杀女”及时出现救出戴夫，但“大老爸”却不幸身亡。“超杀女”决定完成其父遗志，彻底消灭毒枭集团……",
+        "mediaType": "movie",
+        "posterPath": "/byoEGXaQYHQw7xJbMG6jhhmTLPr.jpg",
+        "releaseDate": "2010-03-26",
+        "retrievedAt": "2026-10-13T07:26:46.593Z",
+        "voteAverage": 7.125,
+        "backdropPath": "/P4bGyJQF0shAcRku3I2perNUQR.jpg",
+        "collectionId": 179892,
+        "originalTitle": "Kick-Ass",
+        "collectionName": "海扁王（系列）"
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "abadddad70754ac98b7500c742e28f33",
+      "userId": "system",
+      "title": "宇宙的奇迹",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1NGVOD7HJrs346-XsD0qIlw",
+      "extractCode": "iz04",
+      "fileTree": {
+        "noTreeProbedAt": "2026-10-13T07:03:43.542Z"
+      },
+      "tmdbMeta": {
+        "year": 2011,
+        "title": "宇宙的奇迹",
+        "genres": [
+          "纪录"
+        ],
+        "source": "tmdb",
+        "tmdbId": 37783,
+        "overview": " 茫茫宇宙，人类从何而来？宇宙又将走向何处？带着万千的疑问，我们跟随Brian Cox教授一起感受地球上罕见的景观，在这些壮丽的景观背后，隐藏着宇宙的秘密……让我们在欣赏美景的同时，深入了解物理学，逐渐揭开宇宙各种奇迹的神秘面纱，明了了人类与宇宙的深邃联系。 阳光帅哥Brian Cox是一位粒子物理学家，曼彻斯特大学高能物理学教授，英国皇家学会会员，也是瑞士欧洲核物理研究组织(CERN)之大型强子对撞器(LHC)的六大实验参与者之一。但他的成名却是由于近年来常常出现在是BBC科普节目中。BBC曾播出他主持的科教节目的Wonders of the Solar System（《太阳系的奇迹》）。 ",
+        "mediaType": "tv",
+        "posterPath": "/yTgMEZrPWYmXKnnuHLPhIqojQ84.jpg",
+        "releaseDate": "2011-03-06",
+        "retrievedAt": "2026-10-13T06:16:11.401Z",
+        "voteAverage": 8.1,
+        "backdropPath": "/kf7Si4iL6h6rbxVi7DtTijYBSjA.jpg",
+        "collectionId": null,
+        "originalTitle": "Wonders of the Universe",
+        "collectionName": null
+      },
+      "metaMatchStatus": "unmatched",
+      "manualMatch": 0,
+      "hasTree": 0,
+      "treeFileCount": null,
+      "treeTotalSize": null,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T06:16:11.000Z",
+      "createdAt": "2026-10-13T06:16:11.000Z",
+      "updatedAt": "2026-10-13T07:03:43.000Z",
+      "fileTreeParsed": {
+        "noTreeProbedAt": "2026-10-13T07:03:43.542Z"
+      },
+      "tmdbMetaParsed": {
+        "year": 2011,
+        "title": "宇宙的奇迹",
+        "genres": [
+          "纪录"
+        ],
+        "source": "tmdb",
+        "tmdbId": 37783,
+        "overview": " 茫茫宇宙，人类从何而来？宇宙又将走向何处？带着万千的疑问，我们跟随Brian Cox教授一起感受地球上罕见的景观，在这些壮丽的景观背后，隐藏着宇宙的秘密……让我们在欣赏美景的同时，深入了解物理学，逐渐揭开宇宙各种奇迹的神秘面纱，明了了人类与宇宙的深邃联系。 阳光帅哥Brian Cox是一位粒子物理学家，曼彻斯特大学高能物理学教授，英国皇家学会会员，也是瑞士欧洲核物理研究组织(CERN)之大型强子对撞器(LHC)的六大实验参与者之一。但他的成名却是由于近年来常常出现在是BBC科普节目中。BBC曾播出他主持的科教节目的Wonders of the Solar System（《太阳系的奇迹》）。 ",
+        "mediaType": "tv",
+        "posterPath": "/yTgMEZrPWYmXKnnuHLPhIqojQ84.jpg",
+        "releaseDate": "2011-03-06",
+        "retrievedAt": "2026-10-13T06:16:11.401Z",
+        "voteAverage": 8.1,
+        "backdropPath": "/kf7Si4iL6h6rbxVi7DtTijYBSjA.jpg",
+        "collectionId": null,
+        "originalTitle": "Wonders of the Universe",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "efd8707431604f948bfe492e018dcbe2",
+      "userId": "system",
+      "title": "吸血鬼骑士",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1jZPaZocTOSrz5hjVkLoacQ",
+      "extractCode": "1945",
+      "fileTree": {
+        "tree": {
+          "name": "吸血鬼骑士 第二季 (2008) 1080P REMUX",
+          "type": "dir",
+          "children": [
+            {
+              "name": "吸血鬼骑士 第二季 (2008) 1080P REMUX",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Vampire Knight.2008.S02E01.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 37559,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E01.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4381363316,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E02.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 36790,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E02.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3175440688,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E03.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 41281,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E03.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3297956805,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E04.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43496,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E04.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4099802467,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E05.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43856,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E05.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4410018420,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E06.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 38443,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E06.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3791060486,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E07.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 32099,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E07.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4759432451,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E08.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34769,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E08.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4244663314,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E09.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 37948,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E09.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4492989992,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E10.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43581,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E10.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4390417522,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E11.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 33319,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E11.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4946239528,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E12.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34497,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E12.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4490872993,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E13.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34037,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E13.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4673502937,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:38.214Z",
+        "fileCount": 27,
+        "totalSize": 55154252594,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 2008,
+        "title": "吸血鬼骑士",
+        "genres": [
+          "动画",
+          "剧情",
+          "动作冒险",
+          "Sci-Fi & Fantasy",
+          "悬疑"
+        ],
+        "source": "tmdb",
+        "tmdbId": 17149,
+        "overview": "一个寒冷雪夜，幼小的黑主优姬意外遇上一名吸血鬼。在这个吸血鬼向优姬露出獠牙的生死时刻，一个名叫玖兰枢的纯血种吸血鬼救了她，并将她带到黑主学园请求理事长（黑主灰阎）收留。黑主学园除了一般学生就读的日间部外，还有为了吸血鬼与人类能够和谐相处的，由理事长与玖兰枢合作创办的夜间部。在夜间部就读的学生都是十分俊美优秀的人物，不过这里却隐藏着不为日间部学生所知的秘密－－夜间部的学生全都是吸血鬼。\n\n十年后，为了维持学院安宁，优姬和同样被院长收留的锥生零一起担任学园的“风纪委员”，守护着这个秘密。而最受人尊敬的，也是优姬非常倾慕的玖兰枢，更是被称为“吸血鬼中的吸血鬼”的纯血种吸血鬼一族中玖兰家族的始祖，是站在吸血鬼金字塔端的最高种族之一。如果被纯血种咬过，就会变为LEVELD（曾经是人的吸血鬼，在经过一段时间就会因为无法承受吸血鬼的力量堕落为LEVELE）。而锥生零作为吸血鬼猎人，却在一次家难中不幸被纯血种的绯樱闲咬伤。绯樱闲杀死了零的家人，带走了他的弟弟锥生一缕，零非常憎恨吸血鬼（特别是纯血种）。优姬为抑制零的继续堕落，多次让他吸自己的血。",
+        "mediaType": "tv",
+        "posterPath": "/cD7fAY2SKCQYbFPQ2tU02MctDO5.jpg",
+        "releaseDate": "2008-04-08",
+        "retrievedAt": "2026-10-13T07:26:46.559Z",
+        "voteAverage": 8.199,
+        "backdropPath": "/ty7HU48KEZzvoLuUVraUQSTsnbF.jpg",
+        "collectionId": null,
+        "originalTitle": "ヴァンパイア騎士",
+        "collectionName": null
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 27,
+      "treeTotalSize": 55154252594,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:38.000Z",
+      "createdAt": "2026-10-13T06:15:56.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "吸血鬼骑士 第二季 (2008) 1080P REMUX",
+          "type": "dir",
+          "children": [
+            {
+              "name": "吸血鬼骑士 第二季 (2008) 1080P REMUX",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Vampire Knight.2008.S02E01.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 37559,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E01.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4381363316,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E02.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 36790,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E02.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3175440688,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E03.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 41281,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E03.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3297956805,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E04.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43496,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E04.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4099802467,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E05.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43856,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E05.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4410018420,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E06.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 38443,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E06.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 3791060486,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E07.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 32099,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E07.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4759432451,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E08.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34769,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E08.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4244663314,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E09.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 37948,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E09.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4492989992,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E10.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 43581,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E10.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4390417522,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E11.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 33319,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E11.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4946239528,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E12.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34497,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E12.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4490872993,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E13.1080i.BluRay.Remux.DTS-HD MA-TTGA.chs.ass",
+                  "size": 34037,
+                  "type": "file"
+                },
+                {
+                  "name": "Vampire Knight.2008.S02E13.1080i.BluRay.Remux.DTS-HD MA-TTGA.mkv",
+                  "size": 4673502937,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:38.214Z",
+        "fileCount": 27,
+        "totalSize": 55154252594,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 2008,
+        "title": "吸血鬼骑士",
+        "genres": [
+          "动画",
+          "剧情",
+          "动作冒险",
+          "Sci-Fi & Fantasy",
+          "悬疑"
+        ],
+        "source": "tmdb",
+        "tmdbId": 17149,
+        "overview": "一个寒冷雪夜，幼小的黑主优姬意外遇上一名吸血鬼。在这个吸血鬼向优姬露出獠牙的生死时刻，一个名叫玖兰枢的纯血种吸血鬼救了她，并将她带到黑主学园请求理事长（黑主灰阎）收留。黑主学园除了一般学生就读的日间部外，还有为了吸血鬼与人类能够和谐相处的，由理事长与玖兰枢合作创办的夜间部。在夜间部就读的学生都是十分俊美优秀的人物，不过这里却隐藏着不为日间部学生所知的秘密－－夜间部的学生全都是吸血鬼。\n\n十年后，为了维持学院安宁，优姬和同样被院长收留的锥生零一起担任学园的“风纪委员”，守护着这个秘密。而最受人尊敬的，也是优姬非常倾慕的玖兰枢，更是被称为“吸血鬼中的吸血鬼”的纯血种吸血鬼一族中玖兰家族的始祖，是站在吸血鬼金字塔端的最高种族之一。如果被纯血种咬过，就会变为LEVELD（曾经是人的吸血鬼，在经过一段时间就会因为无法承受吸血鬼的力量堕落为LEVELE）。而锥生零作为吸血鬼猎人，却在一次家难中不幸被纯血种的绯樱闲咬伤。绯樱闲杀死了零的家人，带走了他的弟弟锥生一缕，零非常憎恨吸血鬼（特别是纯血种）。优姬为抑制零的继续堕落，多次让他吸自己的血。",
+        "mediaType": "tv",
+        "posterPath": "/cD7fAY2SKCQYbFPQ2tU02MctDO5.jpg",
+        "releaseDate": "2008-04-08",
+        "retrievedAt": "2026-10-13T07:26:46.559Z",
+        "voteAverage": 8.199,
+        "backdropPath": "/ty7HU48KEZzvoLuUVraUQSTsnbF.jpg",
+        "collectionId": null,
+        "originalTitle": "ヴァンパイア騎士",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "cd67b8d5f51142ee865b54cc0a00b213",
+      "userId": "system",
+      "title": "冷战",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1TyCu04nbT-CpAQxj2i1lBQ",
+      "extractCode": "1EM6",
+      "fileTree": {
+        "noTreeProbedAt": "2026-10-13T07:03:33.117Z"
+      },
+      "tmdbMeta": {
+        "year": 2018,
+        "title": "冷战",
+        "genres": [
+          "爱情",
+          "音乐",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 440298,
+        "overview": "这部由保罗·帕夫利克夫斯基执导的宏大而迷狂的爱情故事，始于波兰乡间。音乐家维克托（托马斯·科特 饰）受国家委派搜集民歌，在那里发现了魅力非凡的年轻歌手祖拉（乔安娜·库里格 献上堪称永恒的表演）。在此后十五年里，他们动荡的关系在偷来的时光中展开——一边是他逃往的颓废波西米亚巴黎爵士俱乐部，另一边是她身处的腐败而压抑的共产主义阵营。音乐与对彼此的爱跨越了这两个截然不同的世界。影片以华美的黑白影像拍摄，那首为这对恋人宿命情缘提供主旋律的简单民谣，其哀愁贯穿始终。灵感源自帕夫利科夫斯基自己父母的故事，这部跨越时间的作品，以令人心颤的宏大视野，描绘了一段被历史洪流裹挟的错位爱情。[标准收藏]",
+        "mediaType": "movie",
+        "posterPath": "/zyNvZP18rmuAfu677QphfITww4h.jpg",
+        "releaseDate": "2018-06-08",
+        "retrievedAt": "2026-10-13T06:15:40.098Z",
+        "voteAverage": 7.425,
+        "backdropPath": "/5z8LDc5XIxP57cUCHIsIkYFmVZf.jpg",
+        "collectionId": null,
+        "originalTitle": "Zimna wojna",
+        "collectionName": null
+      },
+      "metaMatchStatus": "unmatched",
+      "manualMatch": 0,
+      "hasTree": 0,
+      "treeFileCount": null,
+      "treeTotalSize": null,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T06:15:40.000Z",
+      "createdAt": "2026-10-13T06:15:40.000Z",
+      "updatedAt": "2026-10-13T07:03:33.000Z",
+      "fileTreeParsed": {
+        "noTreeProbedAt": "2026-10-13T07:03:33.117Z"
+      },
+      "tmdbMetaParsed": {
+        "year": 2018,
+        "title": "冷战",
+        "genres": [
+          "爱情",
+          "音乐",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 440298,
+        "overview": "这部由保罗·帕夫利克夫斯基执导的宏大而迷狂的爱情故事，始于波兰乡间。音乐家维克托（托马斯·科特 饰）受国家委派搜集民歌，在那里发现了魅力非凡的年轻歌手祖拉（乔安娜·库里格 献上堪称永恒的表演）。在此后十五年里，他们动荡的关系在偷来的时光中展开——一边是他逃往的颓废波西米亚巴黎爵士俱乐部，另一边是她身处的腐败而压抑的共产主义阵营。音乐与对彼此的爱跨越了这两个截然不同的世界。影片以华美的黑白影像拍摄，那首为这对恋人宿命情缘提供主旋律的简单民谣，其哀愁贯穿始终。灵感源自帕夫利科夫斯基自己父母的故事，这部跨越时间的作品，以令人心颤的宏大视野，描绘了一段被历史洪流裹挟的错位爱情。[标准收藏]",
+        "mediaType": "movie",
+        "posterPath": "/zyNvZP18rmuAfu677QphfITww4h.jpg",
+        "releaseDate": "2018-06-08",
+        "retrievedAt": "2026-10-13T06:15:40.098Z",
+        "voteAverage": 7.425,
+        "backdropPath": "/5z8LDc5XIxP57cUCHIsIkYFmVZf.jpg",
+        "collectionId": null,
+        "originalTitle": "Zimna wojna",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "2f5e13bd8b014044916059b331743b11",
+      "userId": "system",
+      "title": "太阳系的奇迹",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1rF974mXtt3Q-uzAmjd_e4w",
+      "extractCode": "h473",
+      "fileTree": {
+        "tree": {
+          "name": "太阳系的奇迹 (2010) 1080P REMUX",
+          "type": "dir",
+          "children": [
+            {
+              "name": "太阳系的奇迹 (2010) 1080P REMUX",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Season 1",
+                  "type": "dir",
+                  "children": [
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集-thumb.jpg",
+                      "size": 77325,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集.mkv",
+                      "size": 5732427546,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集.nfo",
+                      "size": 958,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集-thumb.jpg",
+                      "size": 55945,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集.mkv",
+                      "size": 4558859859,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集.nfo",
+                      "size": 1066,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集-thumb.jpg",
+                      "size": 37779,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集.mkv",
+                      "size": 4548805997,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集.nfo",
+                      "size": 969,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集-thumb.jpg",
+                      "size": 51385,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集.mkv",
+                      "size": 5013528487,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集.nfo",
+                      "size": 1039,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集-thumb.jpg",
+                      "size": 43340,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集.mkv",
+                      "size": 5211251166,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集.nfo",
+                      "size": 1084,
+                      "type": "file"
+                    }
+                  ]
+                },
+                {
+                  "name": "backdrop.jpg",
+                  "size": 79768,
+                  "type": "file"
+                },
+                {
+                  "name": "background.jpg",
+                  "size": 456774,
+                  "type": "file"
+                },
+                {
+                  "name": "banner.jpg",
+                  "size": 105304,
+                  "type": "file"
+                },
+                {
+                  "name": "clearart.png",
+                  "size": 109207,
+                  "type": "file"
+                },
+                {
+                  "name": "clearlogo.png",
+                  "size": 38344,
+                  "type": "file"
+                },
+                {
+                  "name": "logo.png",
+                  "size": 93801,
+                  "type": "file"
+                },
+                {
+                  "name": "poster.jpg",
+                  "size": 70509,
+                  "type": "file"
+                },
+                {
+                  "name": "season.nfo",
+                  "size": 272,
+                  "type": "file"
+                },
+                {
+                  "name": "season01-poster.jpg",
+                  "size": 153470,
+                  "type": "file"
+                },
+                {
+                  "name": "thumb.jpg",
+                  "size": 65859,
+                  "type": "file"
+                },
+                {
+                  "name": "tvshow.nfo",
+                  "size": 2416,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:27.177Z",
+        "fileCount": 28,
+        "totalSize": 25066319669,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 2010,
+        "title": "太阳系的奇迹",
+        "genres": [
+          "纪录"
+        ],
+        "source": "tmdb",
+        "tmdbId": 32374,
+        "overview": "所有星球的中心是一座能量站，一个我们每天都会看到的伟大奇观。一颗牢牢控制着其麾下所有星球的恒星，它就是太阳。本片将探索这个不朽的奇迹，从其驱动着地球气候系统甚至创造了地球万物色彩的光和热，到向太空中散射能量创造了自然界最壮观景象之一的太阳风暴，再到将整个太阳系紧紧维系的终极无形力量——引力。到时我们才会体会到我们的太阳系，是名副其实的太阳帝国。",
+        "mediaType": "tv",
+        "posterPath": "/cPLJuBk7hlSpnte7AnhAZxo5Iu4.jpg",
+        "releaseDate": "2010-03-07",
+        "retrievedAt": "2026-10-13T07:26:46.526Z",
+        "voteAverage": 8.1,
+        "backdropPath": "/surKr5Im4TKL1CWy1mPmC2nr12T.jpg",
+        "collectionId": null,
+        "originalTitle": "Wonders of the Solar System",
+        "collectionName": null
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 28,
+      "treeTotalSize": 25066319669,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:27.000Z",
+      "createdAt": "2026-10-13T06:15:13.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "太阳系的奇迹 (2010) 1080P REMUX",
+          "type": "dir",
+          "children": [
+            {
+              "name": "太阳系的奇迹 (2010) 1080P REMUX",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Season 1",
+                  "type": "dir",
+                  "children": [
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集-thumb.jpg",
+                      "size": 77325,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集.mkv",
+                      "size": 5732427546,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E01 - 第 1 集.nfo",
+                      "size": 958,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集-thumb.jpg",
+                      "size": 55945,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集.mkv",
+                      "size": 4558859859,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E02 - 第 2 集.nfo",
+                      "size": 1066,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集-thumb.jpg",
+                      "size": 37779,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集.mkv",
+                      "size": 4548805997,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E03 - 第 3 集.nfo",
+                      "size": 969,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集-thumb.jpg",
+                      "size": 51385,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集.mkv",
+                      "size": 5013528487,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E04 - 第 4 集.nfo",
+                      "size": 1039,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集-thumb.jpg",
+                      "size": 43340,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集.mkv",
+                      "size": 5211251166,
+                      "type": "file"
+                    },
+                    {
+                      "name": "太阳系的奇迹 - S01E05 - 第 5 集.nfo",
+                      "size": 1084,
+                      "type": "file"
+                    }
+                  ]
+                },
+                {
+                  "name": "backdrop.jpg",
+                  "size": 79768,
+                  "type": "file"
+                },
+                {
+                  "name": "background.jpg",
+                  "size": 456774,
+                  "type": "file"
+                },
+                {
+                  "name": "banner.jpg",
+                  "size": 105304,
+                  "type": "file"
+                },
+                {
+                  "name": "clearart.png",
+                  "size": 109207,
+                  "type": "file"
+                },
+                {
+                  "name": "clearlogo.png",
+                  "size": 38344,
+                  "type": "file"
+                },
+                {
+                  "name": "logo.png",
+                  "size": 93801,
+                  "type": "file"
+                },
+                {
+                  "name": "poster.jpg",
+                  "size": 70509,
+                  "type": "file"
+                },
+                {
+                  "name": "season.nfo",
+                  "size": 272,
+                  "type": "file"
+                },
+                {
+                  "name": "season01-poster.jpg",
+                  "size": 153470,
+                  "type": "file"
+                },
+                {
+                  "name": "thumb.jpg",
+                  "size": 65859,
+                  "type": "file"
+                },
+                {
+                  "name": "tvshow.nfo",
+                  "size": 2416,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:27.177Z",
+        "fileCount": 28,
+        "totalSize": 25066319669,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 2010,
+        "title": "太阳系的奇迹",
+        "genres": [
+          "纪录"
+        ],
+        "source": "tmdb",
+        "tmdbId": 32374,
+        "overview": "所有星球的中心是一座能量站，一个我们每天都会看到的伟大奇观。一颗牢牢控制着其麾下所有星球的恒星，它就是太阳。本片将探索这个不朽的奇迹，从其驱动着地球气候系统甚至创造了地球万物色彩的光和热，到向太空中散射能量创造了自然界最壮观景象之一的太阳风暴，再到将整个太阳系紧紧维系的终极无形力量——引力。到时我们才会体会到我们的太阳系，是名副其实的太阳帝国。",
+        "mediaType": "tv",
+        "posterPath": "/cPLJuBk7hlSpnte7AnhAZxo5Iu4.jpg",
+        "releaseDate": "2010-03-07",
+        "retrievedAt": "2026-10-13T07:26:46.526Z",
+        "voteAverage": 8.1,
+        "backdropPath": "/surKr5Im4TKL1CWy1mPmC2nr12T.jpg",
+        "collectionId": null,
+        "originalTitle": "Wonders of the Solar System",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "0d70ccbc32f24804a7cec38f9db32e23",
+      "userId": "system",
+      "title": "蝙蝠侠黑暗骑士崛起",
+      "platform": "ALIYUN",
+      "sourceType": "crawl",
+      "url": "https://www.alipan.com/s/zrAe2nZnKKM",
+      "extractCode": null,
+      "fileTree": {
+        "tree": {
+          "name": "蝙蝠侠前传：黑暗骑士崛起 (2012) 4K HDR",
+          "type": "dir",
+          "children": [
+            {
+              "name": "蝙蝠侠前传：黑暗骑士崛起 (2012) 4K HDR",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "The.Dark.Knight.Rises.2012.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1.mkv",
+                  "size": 23872471158,
+                  "type": "file"
+                },
+                {
+                  "name": "The.Dark.Knight.Rises.2012.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1.srt",
+                  "size": 133471,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T05:52:45.949Z",
+        "fileCount": 1,
+        "totalSize": 23872604629,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 2012,
+        "title": "蝙蝠侠：黑暗骑士崛起",
+        "genres": [
+          "动作",
+          "犯罪",
+          "惊悚"
+        ],
+        "source": "tmdb",
+        "tmdbId": 49026,
+        "overview": "蝙蝠侠消失八年后，因承担哈维·登特之死的责任而隐退。神秘女贼猫女的出现，以及恐怖分子贝恩对哥谭市的威胁，迫使布鲁斯·韦恩重披战衣，再度化身蝙蝠侠。",
+        "mediaType": "movie",
+        "posterPath": "/9NtWj8TFNQixyayY5ZznpQRpseE.jpg",
+        "releaseDate": "2012-07-17",
+        "retrievedAt": "2026-10-13T06:26:24.097Z",
+        "voteAverage": 7.799,
+        "backdropPath": "/c3OHQncTAnKFhdOTX7D3LTW6son.jpg",
+        "collectionId": 263,
+        "originalTitle": "The Dark Knight Rises",
+        "collectionName": "蝙蝠侠：黑暗骑士（系列）"
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 1,
+      "treeTotalSize": 23872604629,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T05:52:45.000Z",
+      "createdAt": "2026-10-13T05:52:45.000Z",
+      "updatedAt": "2026-10-13T06:26:24.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "蝙蝠侠前传：黑暗骑士崛起 (2012) 4K HDR",
+          "type": "dir",
+          "children": [
+            {
+              "name": "蝙蝠侠前传：黑暗骑士崛起 (2012) 4K HDR",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "The.Dark.Knight.Rises.2012.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1.mkv",
+                  "size": 23872471158,
+                  "type": "file"
+                },
+                {
+                  "name": "The.Dark.Knight.Rises.2012.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1.srt",
+                  "size": 133471,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T05:52:45.949Z",
+        "fileCount": 1,
+        "totalSize": 23872604629,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 2012,
+        "title": "蝙蝠侠：黑暗骑士崛起",
+        "genres": [
+          "动作",
+          "犯罪",
+          "惊悚"
+        ],
+        "source": "tmdb",
+        "tmdbId": 49026,
+        "overview": "蝙蝠侠消失八年后，因承担哈维·登特之死的责任而隐退。神秘女贼猫女的出现，以及恐怖分子贝恩对哥谭市的威胁，迫使布鲁斯·韦恩重披战衣，再度化身蝙蝠侠。",
+        "mediaType": "movie",
+        "posterPath": "/9NtWj8TFNQixyayY5ZznpQRpseE.jpg",
+        "releaseDate": "2012-07-17",
+        "retrievedAt": "2026-10-13T06:26:24.097Z",
+        "voteAverage": 7.799,
+        "backdropPath": "/c3OHQncTAnKFhdOTX7D3LTW6son.jpg",
+        "collectionId": 263,
+        "originalTitle": "The Dark Knight Rises",
+        "collectionName": "蝙蝠侠：黑暗骑士（系列）"
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "2c62064362254f5f88faeadd74d6a85b",
+      "userId": "system",
+      "title": "秋天的童话",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1_bNS_69uYlIZPLmQZLf2TA",
+      "extractCode": "94qs",
+      "fileTree": {
+        "tree": {
+          "name": "秋天的童话 (1987) 4K REMUX HDR 杜比视界",
+          "type": "dir",
+          "children": [
+            {
+              "name": "秋天的童话 (1987) 4K REMUX HDR 杜比视界",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "秋天的童话 (1987) 2160p DTSHD-MA.mkv",
+                  "size": 74294043036,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:21.705Z",
+        "fileCount": 2,
+        "totalSize": 74294043036,
+        "truncated": false
+      },
+      "tmdbMeta": {
+        "year": 1987,
+        "title": "秋天的童话",
+        "genres": [
+          "剧情",
+          "爱情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 64015,
+        "overview": "　　美丽而骄纵的年轻姑娘“十三妹”李琪（钟楚红 饰）只身从香港赴纽约留学，并探望先她赴美的男友 Vincent（陈百强 饰）。前来接机的，是她在唐人街打工的远房亲戚“船头尺”（周润发 饰）。满口脏话、粗俗不堪的船头尺被人看作“烂鬼”，初时对十三妹感到厌烦，称她为“茶煲”（trouble）。\r 　　十三妹发现男友移情别恋，心灰意冷，把自己关在房里。一次因家中煤气泄漏中毒，幸得楼下的船头尺及时送医抢救，才得以康复。在船头尺的悉心照顾下，十三妹逐渐建立信心，专心读书和工作。船头尺对十三妹日久生情，开始戒烟戒赌，努力改变自己。\r 　　船头尺34岁生日时举办大食会，邀十三妹和朋友参加，怎料前男友 Vincent 突然出现，船头尺感到不是味儿，只好悄悄离开。船头尺在赌场听闻好友“无柄遮”被人欺负，并决定联同“中国同学会”的众兄弟友为“无柄遮”出头打架，十三妹阻止不果，更险出现意外。\r 　　十三妹决定接受 Mrs. Sherwood（黄淑仪 饰）在她长岛家中的新工作，离别时，船头尺将自己的二手车卖掉，买了一条表带送给她配衬其手表机芯，却发现她将手表机芯送了给自己。\r 　　若干年后，当十三妹旧地重游，发现海边开了一间名为“舢舨”（Sampan）的餐厅，而店主正是已脱胎换骨的船头尺。两人在餐厅外重逢，相视而笑，船头尺轻声问出那句：“Table for two？”",
+        "mediaType": "movie",
+        "posterPath": "/bCh0lIUVvDJxcLoCUF8UwQeDd3l.jpg",
+        "releaseDate": "1987-07-16",
+        "retrievedAt": "2026-10-13T07:26:46.449Z",
+        "voteAverage": 7.4,
+        "backdropPath": "/bNTFhyQq4LbDaeX82kxhyWKMDwz.jpg",
+        "collectionId": null,
+        "originalTitle": "秋天的童話",
+        "collectionName": null
+      },
+      "metaMatchStatus": "matched",
+      "manualMatch": 0,
+      "hasTree": 1,
+      "treeFileCount": 2,
+      "treeTotalSize": 74294043036,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T07:03:21.000Z",
+      "createdAt": "2026-10-13T05:46:33.000Z",
+      "updatedAt": "2026-10-13T07:26:46.000Z",
+      "fileTreeParsed": {
+        "tree": {
+          "name": "秋天的童话 (1987) 4K REMUX HDR 杜比视界",
+          "type": "dir",
+          "children": [
+            {
+              "name": "秋天的童话 (1987) 4K REMUX HDR 杜比视界",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "秋天的童话 (1987) 2160p DTSHD-MA.mkv",
+                  "size": 74294043036,
+                  "type": "file"
+                }
+              ]
+            }
+          ]
+        },
+        "version": 1,
+        "probedAt": "2026-10-13T07:03:21.705Z",
+        "fileCount": 2,
+        "totalSize": 74294043036,
+        "truncated": false
+      },
+      "tmdbMetaParsed": {
+        "year": 1987,
+        "title": "秋天的童话",
+        "genres": [
+          "剧情",
+          "爱情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 64015,
+        "overview": "　　美丽而骄纵的年轻姑娘“十三妹”李琪（钟楚红 饰）只身从香港赴纽约留学，并探望先她赴美的男友 Vincent（陈百强 饰）。前来接机的，是她在唐人街打工的远房亲戚“船头尺”（周润发 饰）。满口脏话、粗俗不堪的船头尺被人看作“烂鬼”，初时对十三妹感到厌烦，称她为“茶煲”（trouble）。\r 　　十三妹发现男友移情别恋，心灰意冷，把自己关在房里。一次因家中煤气泄漏中毒，幸得楼下的船头尺及时送医抢救，才得以康复。在船头尺的悉心照顾下，十三妹逐渐建立信心，专心读书和工作。船头尺对十三妹日久生情，开始戒烟戒赌，努力改变自己。\r 　　船头尺34岁生日时举办大食会，邀十三妹和朋友参加，怎料前男友 Vincent 突然出现，船头尺感到不是味儿，只好悄悄离开。船头尺在赌场听闻好友“无柄遮”被人欺负，并决定联同“中国同学会”的众兄弟友为“无柄遮”出头打架，十三妹阻止不果，更险出现意外。\r 　　十三妹决定接受 Mrs. Sherwood（黄淑仪 饰）在她长岛家中的新工作，离别时，船头尺将自己的二手车卖掉，买了一条表带送给她配衬其手表机芯，却发现她将手表机芯送了给自己。\r 　　若干年后，当十三妹旧地重游，发现海边开了一间名为“舢舨”（Sampan）的餐厅，而店主正是已脱胎换骨的船头尺。两人在餐厅外重逢，相视而笑，船头尺轻声问出那句：“Table for two？”",
+        "mediaType": "movie",
+        "posterPath": "/bCh0lIUVvDJxcLoCUF8UwQeDd3l.jpg",
+        "releaseDate": "1987-07-16",
+        "retrievedAt": "2026-10-13T07:26:46.449Z",
+        "voteAverage": 7.4,
+        "backdropPath": "/bNTFhyQq4LbDaeX82kxhyWKMDwz.jpg",
+        "collectionId": null,
+        "originalTitle": "秋天的童話",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "66baf69453f44a07a476cb462812a464",
+      "userId": "system",
+      "title": "黑雾杀机",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/1neVXh-RbZyk9XCfIxZgCTw",
+      "extractCode": "3dg4",
+      "fileTree": {
+        "noTreeProbedAt": "2026-10-13T07:03:17.448Z"
+      },
+      "tmdbMeta": {
+        "year": 2026,
+        "title": "黑雾杀机",
+        "genres": [
+          "剧情",
+          "犯罪",
+          "悬疑"
+        ],
+        "source": "tmdb",
+        "tmdbId": 298939,
+        "overview": "苏格兰的乡野，从未显得如此阴森可怖。\n\n　　这部共六集的剧集由 Laura Donnelly 与 Mark Rowley 主演，讲述了一场紧张压迫、如猫鼠游戏般展开的追凶行动：警方一路追捕一名扭曲而危险的连环杀手。",
+        "mediaType": "tv",
+        "posterPath": "/mcrx2gcVd5mVVOQrdEWXayFbvVB.jpg",
+        "releaseDate": "2026-07-12",
+        "retrievedAt": "2026-10-13T05:26:51.536Z",
+        "voteAverage": 6.6,
+        "backdropPath": "/ym3eW2NwcOqa1tBdSmckk8Oy3kG.jpg",
+        "collectionId": null,
+        "originalTitle": "The Dark",
+        "collectionName": null
+      },
+      "metaMatchStatus": "unmatched",
+      "manualMatch": 0,
+      "hasTree": 0,
+      "treeFileCount": null,
+      "treeTotalSize": null,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T05:26:51.000Z",
+      "createdAt": "2026-10-13T05:26:51.000Z",
+      "updatedAt": "2026-10-13T07:03:17.000Z",
+      "fileTreeParsed": {
+        "noTreeProbedAt": "2026-10-13T07:03:17.448Z"
+      },
+      "tmdbMetaParsed": {
+        "year": 2026,
+        "title": "黑雾杀机",
+        "genres": [
+          "剧情",
+          "犯罪",
+          "悬疑"
+        ],
+        "source": "tmdb",
+        "tmdbId": 298939,
+        "overview": "苏格兰的乡野，从未显得如此阴森可怖。\n\n　　这部共六集的剧集由 Laura Donnelly 与 Mark Rowley 主演，讲述了一场紧张压迫、如猫鼠游戏般展开的追凶行动：警方一路追捕一名扭曲而危险的连环杀手。",
+        "mediaType": "tv",
+        "posterPath": "/mcrx2gcVd5mVVOQrdEWXayFbvVB.jpg",
+        "releaseDate": "2026-07-12",
+        "retrievedAt": "2026-10-13T05:26:51.536Z",
+        "voteAverage": 6.6,
+        "backdropPath": "/ym3eW2NwcOqa1tBdSmckk8Oy3kG.jpg",
+        "collectionId": null,
+        "originalTitle": "The Dark",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    },
+    {
+      "id": "438cb0ddf9ef4f01b69b572d292a0082",
+      "userId": "system",
+      "title": "模范出租车",
+      "platform": "BAIDU",
+      "sourceType": "crawl",
+      "url": "https://pan.baidu.com/s/15-jQRCBvv8k3Es57Jd1CXQ",
+      "extractCode": "z28w",
+      "fileTree": {
+        "noTreeProbedAt": "2026-10-13T07:03:11.162Z"
+      },
+      "tmdbMeta": {
+        "year": 2021,
+        "title": "模范出租车",
+        "genres": [
+          "动作冒险",
+          "犯罪",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 119769,
+        "overview": "一名前特种部队士兵在以出租车公司为幌子的秘密组织工作，为遭受不公的受害者复仇。",
+        "mediaType": "tv",
+        "posterPath": "/vdBiqgYwedWLDj3Ge5HqLb8T6aY.jpg",
+        "releaseDate": "2021-04-09",
+        "retrievedAt": "2026-10-13T05:26:38.345Z",
+        "voteAverage": 8.2,
+        "backdropPath": "/i1SyUHsi45psSH1xy9sM0in8FKJ.jpg",
+        "collectionId": null,
+        "originalTitle": "모범택시",
+        "collectionName": null
+      },
+      "metaMatchStatus": "unmatched",
+      "manualMatch": 0,
+      "hasTree": 0,
+      "treeFileCount": null,
+      "treeTotalSize": null,
+      "linkStatus": 1,
+      "linkCheckedAt": "2026-10-13T05:26:38.000Z",
+      "createdAt": "2026-10-13T05:26:38.000Z",
+      "updatedAt": "2026-10-13T07:03:11.000Z",
+      "fileTreeParsed": {
+        "noTreeProbedAt": "2026-10-13T07:03:11.162Z"
+      },
+      "tmdbMetaParsed": {
+        "year": 2021,
+        "title": "模范出租车",
+        "genres": [
+          "动作冒险",
+          "犯罪",
+          "剧情"
+        ],
+        "source": "tmdb",
+        "tmdbId": 119769,
+        "overview": "一名前特种部队士兵在以出租车公司为幌子的秘密组织工作，为遭受不公的受害者复仇。",
+        "mediaType": "tv",
+        "posterPath": "/vdBiqgYwedWLDj3Ge5HqLb8T6aY.jpg",
+        "releaseDate": "2021-04-09",
+        "retrievedAt": "2026-10-13T05:26:38.345Z",
+        "voteAverage": 8.2,
+        "backdropPath": "/i1SyUHsi45psSH1xy9sM0in8FKJ.jpg",
+        "collectionId": null,
+        "originalTitle": "모범택시",
+        "collectionName": null
+      },
+      "fileTreeText": null
+    }
+  ]
+}

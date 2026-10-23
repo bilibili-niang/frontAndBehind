@@ -1,0 +1,51 @@
+{
+  "ts": "2026-10-14T08:36:13.837Z",
+  "mode": "execute",
+  "count": 6,
+  "okCount": 6,
+  "skipCount": 0,
+  "results": [
+    {
+      "id": "f9ac997c1d1449f4ad07191f364aab59",
+      "aiReviewStatus": "suspicious",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    },
+    {
+      "id": "436b3b4936a946a39e7ac1b1dce9423a",
+      "aiReviewStatus": "passed",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    },
+    {
+      "id": "b35f689eb80046c2a5f21233442c64b0",
+      "aiReviewStatus": "suspicious",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    },
+    {
+      "id": "0557441e135c4a769c458e8f8ba3257f",
+      "aiReviewStatus": "passed",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    },
+    {
+      "id": "0b04053aae754abe859f4dd82b7e88ae",
+      "aiReviewStatus": "passed",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    },
+    {
+      "id": "a33613c216da409c9c70a0007396caf7",
+      "aiReviewStatus": "passed",
+      "setDown": false,
+      "affected1": 1,
+      "affected2": 0
+    }
+  ]
+}

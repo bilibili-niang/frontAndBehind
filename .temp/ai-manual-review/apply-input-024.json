@@ -1,0 +1,372 @@
+{
+  "ts": "2026-10-14T08:27:44.247Z",
+  "source": "decisions-batch-024.json",
+  "count": 12,
+  "updates": [
+    {
+      "id": "d1995686683547ed871af4d72832329e",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='食神' 与 tmfile《食神 (1998, tv)》字面一致（注意：tmfile.year=1998 + mediaType=tv 与事实不符；周星驰《食神》是 1996 电影，非电视剧）"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，无黑名单关键词命中"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree 无法精准判断；tmfile 年份 1998 + 类型 tv 与事实不符（应为 1996 movie）；同 batch 中 4/5 fileTree 是与食神无关短剧，疑似同批入库错位；建议人工核 share 来源",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "447f60794d3d47d882bf9d9dee497572",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='食神' 与 tmfile《食神 (1998, tv)》字面一致（tmfile 字段与事实不符）"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，无黑名单关键词命中"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree；与同批 d1995686/62c6d25/e9345 重复入库（同一 title）；建议人工核 + 去重",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "62c6d258ec9e4792abfb29ea28fb9bef",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='食神' 与 tmfile《食神 (1998, tv)》字面一致（tmfile 字段与事实不符）"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，无黑名单关键词命中"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree；与同批 d1995686/447f607/e9345 重复入库（同一 title）",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "95765027317548099f0a0c3b7d7febc7",
+      "aiReviewStatus": "unbound",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "mismatch",
+        "matchConfidence": 0.95,
+        "matchEvidence": [
+          "title='食神' 与 tmfile《食神 (1998, tv)》字面一致",
+          "fileTree 顶层「2/2/春意俏桃花（32集）」—— 古装短剧，与食神电影完全无关",
+          "fileTree 是 32 集 mp4 短剧结构（非单电影 mkv）"
+        ],
+        "suggestedTitle": "春意俏桃花",
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，fileTree='春意俏桃花'，无黑名单关键词命中；待人工重绑 tmfile 后再核内容"
+        ],
+        "works": [
+          {
+            "title": "春意俏桃花（32集）",
+            "kind": "tv",
+            "seasonNumber": 1,
+            "confidence": 0.9,
+            "evidence": "2/2/春意俏桃花（32集）/第01集.mp4"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile 与 fileTree 完全不一致（fileTree 是「春意俏桃花」32 集短剧）；爬虫入库错位同源 bug；标 unbound 等人工重绑 tmfile 或下架",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "4fffdfab45b347d6afa71986413e1d1c",
+      "aiReviewStatus": "unbound",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "mismatch",
+        "matchConfidence": 0.95,
+        "matchEvidence": [
+          "title='食神' 与 tmfile《食神 (1998, tv)》字面一致",
+          "fileTree 顶层「3/3/别吃我！我给兽王做奶茶（19集）+ 穿越后我靠美妆拿捏战神王爷（78集）」—— 两个不同短剧合集，与食神电影完全无关",
+          "fileCount=759 / totalSize=9.7GB 远超单电影体积"
+        ],
+        "suggestedTitle": "别吃我！我给兽王做奶茶 + 穿越后我靠美妆拿捏战神王爷",
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，fileTree 是短剧合集，无黑名单关键词命中；待人工重绑 tmfile 后再核内容"
+        ],
+        "works": [
+          {
+            "title": "别吃我！我给兽王做奶茶（19集）",
+            "kind": "tv",
+            "seasonNumber": 1,
+            "confidence": 0.85,
+            "evidence": "3/3/别吃我！我给兽王做奶茶（19集）/别吃我！我给兽王做奶茶 第1集.mp4"
+          },
+          {
+            "title": "穿越后我靠美妆拿捏战神王爷（78集）",
+            "kind": "tv",
+            "seasonNumber": 1,
+            "confidence": 0.85,
+            "evidence": "3/3/穿越后我靠美妆拿捏战神王爷（78集）/穿越后我靠美妆拿捏战神王爷-第1集.mp4"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile 与 fileTree 完全不一致（fileTree 是两个不同短剧合集）；爬虫入库错位；标 unbound 等人工重绑 tmfile 或下架",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "e9345de18432489ca5df33f16adab064",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='食神' 与 tmfile《食神 (1998, tv)》字面一致（tmfile 字段与事实不符）"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='食神'，无黑名单关键词命中"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree；与同批 食神 x3 重复入库",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "8c92fac7b5e74006b3894d70d941c269",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='北斗神拳' 与 tmfile《北斗神拳 (1984, tv)》字面一致（注意：原作为 1984 漫画，TV 版多部；tmfile.year=1984 对应最早的 TV 版）"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='北斗神拳'，无黑名单关键词命中；经典动漫，无可疑内容"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree；建议人工补探测",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "dc3a5b6fe17d42ae976883a918a6c33d",
+      "aiReviewStatus": "suspicious",
+      "aiReviewResult": {
+        "kind": "movie",
+        "match": "uncertain",
+        "matchConfidence": 0.3,
+        "matchEvidence": [
+          "无 fileTree，title='美食总动员' 与 tmfile《美食总动员 (2007, movie)》字面一致"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='美食总动员'，无黑名单关键词命中；皮克斯动画，无可疑内容"
+        ],
+        "works": [],
+        "engine": "manual-ai",
+        "manualReason": "无 fileTree；建议人工补探测",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "7143f33753ac4fbe9d5e764f2a23765a",
+      "aiReviewStatus": "passed",
+      "aiReviewResult": {
+        "kind": "movie",
+        "match": "match",
+        "matchConfidence": 0.98,
+        "matchEvidence": [
+          "title='千与千寻' 与 tmfile《千与千寻 (2001, movie)》字面一致",
+          "fileTree 顶层「千与千寻 (2001) 4K HDR」+ Spirited.Away.2001.2160P.HDR.BluRay.x265.10bit.DTS-HD-FLAC.AAC.mkv —— 与 tmfile 完全一致"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.95,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='千与千寻'，无黑名单关键词命中；吉卜力动画，单 4K mkv"
+        ],
+        "works": [
+          {
+            "title": "千与千寻 (2001) 4K HDR",
+            "kind": "movie",
+            "seasonNumber": 0,
+            "confidence": 0.95,
+            "evidence": "千与千寻 (2001) 4K HDR/Spirited.Away.2001.2160P.HDR.BluRay.x265.10bit.DTS-HD-FLAC.AAC.mkv"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile/fileTree 三者完全一致；4K HDR 单 mkv；通过审查",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "00390bc40de14d5884324e704977a253",
+      "aiReviewStatus": "passed",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "match",
+        "matchConfidence": 0.95,
+        "matchEvidence": [
+          "title='植物王国' 与 tmfile《植物王国 (2012, tv)》字面一致",
+          "fileTree 顶层「植物王国 (2012) 1080P」+ Kingdom.of.Plants.EP01-E03 三个集文件 —— 与 tmfile.tv + 2015 一致",
+          "英文片名「Kingdom of Plants」与 tmfile 中文名对应"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.95,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='植物王国'，无黑名单关键词命中；BBC 自然纪录片"
+        ],
+        "works": [
+          {
+            "title": "植物王国 (2012)",
+            "kind": "tv",
+            "seasonNumber": 1,
+            "confidence": 0.9,
+            "evidence": "植物王国 (2012) 1080P/Kingdom.of.Plants.EP01.Life.in.the.Wet.Zone.2012.1080p.BluRay.x264.DTS-WiKi.mkv"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile/fileTree 三者完全一致；BBC 纪录片；通过审查",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "f618d11cfe1c49c183fc149a0a12662b",
+      "aiReviewStatus": "unbound",
+      "aiReviewResult": {
+        "kind": "tv",
+        "match": "mismatch",
+        "matchConfidence": 0.92,
+        "matchEvidence": [
+          "title='电影史' 与 tmfile《电影史 (1988, tv)》字面一致",
+          "fileTree 顶层「10.13-H/Hopeu.2026.1080p.AMZN.WEB-DL.DDP5.1.ygwp.mkv」—— 实际是 Hopeu.2026 单 mkv，与电影史 (1988 法国新浪潮纪录片) 完全不同",
+          "fileTree 顶层「10.13-H」是日期目录命名风格（与批次 0 第 12 条同源 bug：TG 频道日期目录帖被错误入库）"
+        ],
+        "suggestedTitle": "Hopeu.2026",
+        "legal": "legal",
+        "legalConfidence": 0.85,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='电影史'，无黑名单关键词命中；fileTree 是 Hopeu.2026 单 mkv，待人工重绑 tmfile"
+        ],
+        "works": [
+          {
+            "title": "Hopeu.2026",
+            "kind": "movie",
+            "seasonNumber": 0,
+            "confidence": 0.85,
+            "evidence": "10.13-H/Hopeu.2026.1080p.AMZN.WEB-DL.DDP5.1.ygwp.mkv"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile 与 fileTree 完全不一致（fileTree 是 Hopeu.2026 单 mkv，顶层 10.13-H 是日期目录命名，与 2026-10-13 第 0 轮第 12 条同源 bug）；爬虫入库错位；标 unbound 等人工重绑 tmfile 或下架",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    },
+    {
+      "id": "d97c568c943e4f7d9ee66f3d956c998c",
+      "aiReviewStatus": "passed",
+      "aiReviewResult": {
+        "kind": "movie",
+        "match": "match",
+        "matchConfidence": 0.98,
+        "matchEvidence": [
+          "title='地球最后的夜晚' 与 tmfile《地球最后的夜晚 (2018, movie)》字面一致",
+          "fileTree 顶层「地球最后的夜晚 (2018) 4K」+ Long.Day's.Journey.Into.Night.2018.2160p.WEB-DL.X264.AAC.Mandarin.CHS.ENG-DYGC.mp4 —— 与 tmfile 完全一致"
+        ],
+        "suggestedTitle": null,
+        "legal": "legal",
+        "legalConfidence": 0.95,
+        "legalCategory": null,
+        "legalEvidence": [
+          "title='地球最后的夜晚'，无黑名单关键词命中；毕赣导演文艺片"
+        ],
+        "works": [
+          {
+            "title": "地球最后的夜晚 (2018) 4K",
+            "kind": "movie",
+            "seasonNumber": 0,
+            "confidence": 0.95,
+            "evidence": "地球最后的夜晚 (2018) 4K/Long.Day's.Journey.Into.Night.2018.2160p.WEB-DL.X264.AAC.Mandarin.CHS.ENG-DYGC.mp4"
+          }
+        ],
+        "engine": "manual-ai",
+        "manualReason": "title/tmfile/fileTree 三者完全一致；4K 单 mp4；通过审查",
+        "manualAppliedOffline": false
+      },
+      "setDown": false,
+      "dryRun": false
+    }
+  ]
+}
