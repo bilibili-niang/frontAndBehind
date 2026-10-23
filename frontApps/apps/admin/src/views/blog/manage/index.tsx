@@ -4,10 +4,9 @@
  */
 import { defineComponent } from 'vue'
 import { useRouter } from 'vue-router'
-import dayjs from 'dayjs'
 import { DeleteOutlined, EditOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons-vue'
 import { Button, message, Modal, Tag } from '@pkg/ui'
-import { useSearchTable, useTableAction } from '@pkg/core'
+import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { deleteBlogArticle, getBlogManageDetail, updateBlogArticle } from '@/api/blog'
 import type { BlogArticleSummary } from '@/api/blog'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -123,13 +122,13 @@ export default defineComponent({
               title: '发布时间',
               width: 160,
               customRender: ({ record }: any) =>
-                record.publishedAt ? dayjs(record.publishedAt).format('YYYY-MM-DD HH:mm') : '-'
+                record.publishedAt ? formatDate(record.publishedAt, 'YYYY-MM-DD HH:mm') : '-'
             },
             {
               dataIndex: 'updatedAt',
               title: '更新时间',
               width: 160,
-              customRender: ({ record }: any) => dayjs(record.updatedAt).format('YYYY-MM-DD HH:mm')
+              customRender: ({ record }: any) => formatDate(record.updatedAt, 'YYYY-MM-DD HH:mm')
             },
             {
               title: '操作',

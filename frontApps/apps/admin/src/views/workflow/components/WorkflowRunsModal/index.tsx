@@ -3,6 +3,7 @@
  */
 import { defineComponent, ref, watch, type PropType } from "vue";
 import { Spin, Tag, Empty } from "@pkg/ui";
+import { formatDate } from "@pkg/core";
 import { listWorkflowRuns, type WorkflowRunRow } from "@/api/workflow";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import "./index.scss";
@@ -62,7 +63,7 @@ export default defineComponent({
                           <span class="workflow-runs-modal__rid">#{r.id}</span>
                           <Tag color={meta.color}>{meta.label}</Tag>
                           <span class="workflow-runs-modal__dur">{fmtMs(r.totalDurationMs)}</span>
-                          <span class="workflow-runs-modal__time">{new Date(r.createdAt).toLocaleString()}</span>
+                          <span class="workflow-runs-modal__time">{formatDate(r.createdAt)}</span>
                           {r.error && <span class="workflow-runs-modal__err">{r.error}</span>}
                         </button>
                       </li>

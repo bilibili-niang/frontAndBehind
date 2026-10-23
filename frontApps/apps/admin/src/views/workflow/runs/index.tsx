@@ -5,7 +5,7 @@
 import { defineComponent } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { Tag } from "@pkg/ui";
-import { useSearchTable } from "@pkg/core";
+import { useSearchTable, formatDate } from "@pkg/core";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
@@ -85,7 +85,12 @@ export default defineComponent({
             ellipsis: true,
             customRender: ({ text }: any) => text || "-"
           },
-          { dataIndex: "createdAt", title: "触发时间", width: 170 },
+          {
+            dataIndex: "createdAt",
+            title: "触发时间",
+            width: 170,
+            customRender: ({ text }: any) => formatDate(text) || "-"
+          },
           {
             dataIndex: "actions",
             title: "操作",

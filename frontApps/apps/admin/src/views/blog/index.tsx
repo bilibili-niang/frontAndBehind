@@ -5,7 +5,7 @@
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import dayjs from 'dayjs'
+import { formatDate } from '@pkg/core'
 import { Button, Empty, Input, Spin } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
 import {
@@ -163,7 +163,7 @@ export default defineComponent({
       <div class="blog-card__meta">
         <span class="blog-card__meta-author">{item.authorName}</span>
         <span class="blog-card__meta-dot">·</span>
-        <span>{dayjs(item.publishedAt).format('MM-DD')}</span>
+        <span>{formatDate(item.publishedAt, 'MM-DD')}</span>
         {item.category ? (
           <>
             <span class="blog-card__meta-dot">·</span>

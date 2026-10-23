@@ -1,5 +1,5 @@
 import { formatFileSize } from "@pkg/utils";
-import type { FileTreeNode } from "@pkg/core";
+import { formatDate, type FileTreeNode } from "@pkg/core";
 
 export interface LinkFreshness {
   label: "最近检测" | "检测较早" | "建议复检" | "尚未检测";
@@ -52,10 +52,8 @@ export function formatBytes(value: number | null | undefined) {
 export function formatDateTime(value: string | null | undefined) {
   if (!value) return "暂无记录";
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "暂无记录";
-
-  return date.toLocaleString("zh-CN", { hour12: false });
+  // 统一走 @pkg/core formatDate：北京时间、YYYY-MM-DD HH:mm:ss（原 toLocaleString 为浏览器时区 + 斜杠格式）
+  return formatDate(value) || "暂无记录";
 }
 
 // ========== 资源类型识别（详情页类型视觉区分用） ==========

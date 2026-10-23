@@ -8,7 +8,7 @@
 import { defineComponent, reactive, ref, type PropType } from 'vue'
 import dayjs from 'dayjs'
 import { Button, DatePicker, Input, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
-import { useModal } from '@pkg/core'
+import { useModal, formatDate } from '@pkg/core'
 import {
   createCronJob,
   updateCronJob,
@@ -80,7 +80,7 @@ export default defineComponent({
         }
         cronError.value = ''
         const next = getNextRun(expr)
-        nextRunText.value = next ? `下次执行：${dayjs(next).format('YYYY-MM-DD HH:mm')}` : '该表达式在一年内没有执行时间'
+        nextRunText.value = next ? `下次执行：${formatDate(next, 'YYYY-MM-DD HH:mm')}` : '该表达式在一年内没有执行时间'
       }, 300)
     }
     if (state.scheduleType === 'cron' && state.schedule) updateCronFeedback()

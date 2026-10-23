@@ -65,6 +65,7 @@ import { useRoute, useRouter } from 'vue-router'
 import request from '@/api/request'
 import { LINK_STATUS, PLATFORM_LABELS } from '@pkg/config'
 import { copyText } from '@pkg/utils'
+import { formatDate } from '@pkg/core'
 
 interface SharePublicData {
   id: string
@@ -119,10 +120,8 @@ async function load() {
 }
 
 function formatTime(t: string): string {
-  if (!t) return ''
-  const d = new Date(t)
-  if (Number.isNaN(d.getTime())) return t
-  return d.toLocaleString('zh-CN')
+  // 统一走 @pkg/core formatDate：北京时间输出（原 toLocaleString 为浏览器时区 + 斜杠格式）
+  return formatDate(t) || t
 }
 
 async function copy(text: string, label: string) {
