@@ -4,7 +4,7 @@ import App from './App.vue'
 import router from './router'
 import { initGlobalStyles } from './styles/global-styles'
 import { Button, Modal, registerPlugins } from '@pkg/ui'
-import * as antd from 'ant-design-vue'
+import * as antd from '@pkg/ui'
 import { initDevConsoleCapture } from './api/client'
 
 const app = createApp(App)

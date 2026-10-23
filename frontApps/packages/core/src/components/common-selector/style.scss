@@ -1,4 +1,3 @@
-@import '@pkg/styles/src/cursor/index.scss';
 
 .selector-placeholder {
   &:hover {
@@ -102,7 +101,6 @@
     top: 0;
     left: 0;
     cursor: not-allowed;
-    @include cursor-disabled;
     border: 1px solid $color-text-secondary;
     border-radius: $ui-border-radius;
     background: repeating-linear-gradient(
