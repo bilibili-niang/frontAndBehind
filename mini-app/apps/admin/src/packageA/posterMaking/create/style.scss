@@ -27,7 +27,7 @@
       margin-left: 5px;
       display: flex;
       width: 75px;
-      background-color: #ff2b60;
+      background-color: $color-price;
       color: #fff;
       padding: 5px 10px;
       border-radius: 42px;
@@ -101,7 +101,7 @@
       .bottom-btn {
         display: flex;
         width: 30%;
-        background-color: #ff2b60;
+        background-color: $color-price;
         color: #fff;
         padding: 10px;
         border-radius: 42px;

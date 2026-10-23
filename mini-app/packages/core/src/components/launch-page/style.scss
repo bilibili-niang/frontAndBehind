@@ -71,7 +71,7 @@
   bottom: 24px;
   @include safe-area-inset-bottom(bottom, 24px);
   right: 12px;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: $color-text-secondary;
   color: #fff;
   border-radius: 28px;
   height: 32px;

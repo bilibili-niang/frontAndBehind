@@ -5,10 +5,10 @@ import { Input } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { emitter, useUserStore } from '@pkg/core'
 import { Icon } from '@pkg/ui'
-import { sendMessageCode } from '@pkg/core/src/api'
+import { sendMessageCode } from '@pkg/core'
 import { test } from '@pkg/utils'
 import { useToast } from '@pkg/core'
-import { authMessageCode } from '@pkg/core/src/api'
+import { authMessageCode } from '@pkg/core'
 
 function buildUrl(url, query) {
   const queryString = new URLSearchParams(query).toString()

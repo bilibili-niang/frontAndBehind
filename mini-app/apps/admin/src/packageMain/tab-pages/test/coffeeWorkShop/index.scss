@@ -41,7 +41,7 @@
   margin-right: 6px;
   border-radius: 18px;
   background-color: #fff;
-  color: #666;
+  color: $color-text-secondary;
 }
 
 .workshop__tab.is-active {
@@ -68,7 +68,7 @@
   .nut-searchbar__search-input input,
   .nut-searchbar__input-search input {
     font-size: 14px;
-    color: #333;
+    color: $color-text-base;
   }
 }
 
@@ -80,7 +80,7 @@
 
 .workshop__loading {
   text-align: center;
-  color: #999;
+  color: $color-text-tertiary;
   padding: 24px 0;
 }
 
@@ -141,5 +141,5 @@
 
 .workshop__story-summary {
   font-size: 13px;
-  color: #666;
+  color: $color-text-secondary;
 }

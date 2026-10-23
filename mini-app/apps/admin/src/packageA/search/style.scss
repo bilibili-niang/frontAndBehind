@@ -4,7 +4,7 @@
 .p_search__search {
   width: 100%;
   height: 32px;
-  background-color: #f5f6fa;
+  background-color: $color-bg-default;
   border-radius: 32px;
 }
 
@@ -38,7 +38,7 @@
   padding: 0 12px;
   height: 28px;
   min-width: 48px;
-  background-color: #f5f6fa;
+  background-color: $color-bg-default;
   border-radius: 32px;
   margin: 4px; // 务必是四边距一致，使用 computedStyle 计算时 parseFloat(4px) => 4
   display: flex;

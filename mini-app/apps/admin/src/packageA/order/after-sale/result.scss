@@ -12,7 +12,7 @@
   padding-bottom: 12px;
   @include safe-area-inset-bottom(padding-bottom, 12px);
   .page-header {
-    // background-color: #ff2b60;
+    // background-color: $color-price;
     color: #000;
     padding: 16px 24px 0 24px;
     .title {
@@ -20,7 +20,7 @@
       font-weight: 500;
     }
     .subtitle {
-      color: #999;
+      color: $color-text-tertiary;
       font-size: 12px;
     }
   }

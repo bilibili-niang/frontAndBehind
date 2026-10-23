@@ -29,7 +29,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(0, 0, 0, 0.06);
   font-size: 12px;
-  color: #333;
+  color: $color-text-base;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -90,13 +90,13 @@
 
 .coffee-order__tab {
   padding: 8px 12px;
-  color: #666;
+  color: $color-text-secondary;
   background: transparent;
   border-radius: 14px;
 }
 
 .coffee-order__tab.is-active {
-  color: #333;
+  color: $color-text-base;
   font-weight: 600;
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -121,7 +121,7 @@
   .nut-searchbar__search-input input,
   .nut-searchbar__input-search input {
     font-size: 14px;
-    color: #333;
+    color: $color-text-base;
   }
 }
 

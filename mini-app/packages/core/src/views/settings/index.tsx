@@ -2,7 +2,7 @@
 import { defineComponent } from 'vue'
 import './style.scss'
 import { Image, Button as NativeButton } from '@tarojs/components'
-import Icon from '@pkg/ui/src/components/icon'
+import { Icon } from '@pkg/ui'
 import { storeToRefs } from 'pinia'
 import Taro from '@tarojs/taro'
 import { onUpdateUserAvatar } from './avatar'

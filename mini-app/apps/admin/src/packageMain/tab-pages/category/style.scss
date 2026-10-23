@@ -17,7 +17,7 @@
   width: 100%;
   height: 100%;
   .ice-search {
-    background-color: #f5f6fa;
+    background-color: $color-bg-default;
     height: 100%;
     /* #ifdef weapp */
     margin-left: 8px;
@@ -251,7 +251,7 @@
 
 .category-page__content-split {
   height: 1px;
-  background-color: #f5f6fa;
+  background-color: $color-bg-default;
   margin: 12px 0;
 }
 .category-page__banner {
@@ -314,7 +314,7 @@
 .category-page__cate-anchor {
   font-size: 12px;
   margin: 12px -4px 4px -4px;
-  background-color: #f5f6fa;
+  background-color: $color-bg-default;
   padding: 6px 12px;
   border-radius: 4px;
   margin-bottom: 8px;
@@ -326,7 +326,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f5f6fa;
+  background-color: $color-bg-default;
   border-radius: 8px;
   color: $color-text-disabled;
   padding: 12px;

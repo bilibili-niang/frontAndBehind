@@ -41,7 +41,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #ff2b60;
+  color: $color-price;
   font-weight: 500;
   background-color: #fdede8;
   position: relative;
@@ -129,7 +129,6 @@
   bottom: 0;
   right: 0;
   transform: translate3d(0, 0, 0) rotate(-25deg);
-  background-image: url();
   background-repeat: no-repeat;
   padding: 40px 30px;
   color: #ccc;
@@ -153,7 +152,7 @@
     margin: 0 2px;
     transition: all 0.3s;
     &.active {
-      background-color: #ff2b60;
+      background-color: $color-price;
       width: 16px;
     }
   }
@@ -168,7 +167,7 @@
   white-space: nowrap;
   font-size: 12px;
   padding: 4px 12px;
-  color: #ff2b60;
+  color: $color-price;
   background-color: #fdede8;
   animation: tip 1s infinite;
   border-radius: 4px;

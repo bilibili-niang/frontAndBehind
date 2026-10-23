@@ -2,7 +2,7 @@ import { PropType, computed, defineComponent, withModifiers } from 'vue'
 import './style.scss'
 import useAction, { Action } from '../../../hooks/useAction'
 import TextSlider from '../../text-slider'
-import Iconfont from '@pkg/core/src/components/iconfont'
+import { Iconfont } from '@pkg/core'
 import { DeckComponentConfig } from '@pkg/deck'
 
 interface ISearchData {

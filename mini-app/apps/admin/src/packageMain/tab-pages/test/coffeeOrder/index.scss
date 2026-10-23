@@ -24,12 +24,12 @@
 .coffee-order-page__tab {
   padding: 6px 12px;
   border-radius: 14px;
-  color: #666;
+  color: $color-text-secondary;
   background: transparent;
   border: 1px solid transparent;
 }
 .coffee-order-page__tab.is-active {
-  color: #333;
+  color: $color-text-base;
   font-weight: 600;
   background: #ffffff;
   border-color: rgba(0, 0, 0, 0.06);
@@ -58,11 +58,11 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  color: #666;
+  color: $color-text-secondary;
 }
 .coffee-order-page__cat-item.is-active {
   background: #fff;
-  color: #333;
+  color: $color-text-base;
   font-weight: 500;
   position: relative;
 }
@@ -148,7 +148,7 @@
 .coffee-order-page__order-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: $color-text-base;
 }
 .coffee-order-page__order-sub {
   margin-top: 6px;
