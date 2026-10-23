@@ -7,8 +7,9 @@
  */
 import { defineComponent, reactive, ref, type PropType } from 'vue'
 import dayjs from 'dayjs'
-import { Button, DatePicker, Input, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
+import { Button, DatePicker, Input, InputNumber, Radio, Select, Switch, Tag, message } from '@pkg/ui'
 import { useModal, formatDate } from '@pkg/core'
+import { listWorkflowDefinitions, type WorkflowDefinitionRow } from '@/api/workflow'
 import {
   createCronJob,
   updateCronJob,
@@ -30,6 +31,10 @@ const INTERVAL_UNIT_OPTIONS = [
   { value: 'day', label: '天' }
 ]
 
+/** 手动模式可选类型（workflowTrigger 有专属「从工作流添加」入口，裸填 id 易错，不再混入类型下拉） */
+const manualJobTypes = (jobTypes: JobType[]) => jobTypes.filter(t => t.type !== 'workflowTrigger')
+const defaultManualType = (jobTypes: JobType[]) => manualJobTypes(jobTypes)[0]?.type ?? ''
+
 export default defineComponent({
   name: 'CronJobForm',
   props: {
@@ -42,7 +47,7 @@ export default defineComponent({
     const state = reactive({
       name: props.job?.name || '',
       description: props.job?.description || '',
-      type: props.job?.type || (props.jobTypes[0]?.type ?? ''),
+      type: props.job?.type || defaultManualType(props.jobTypes),
       scheduleType: props.job?.scheduleType || 'cron',
       schedule: props.job?.schedule || '',
       intervalValue: props.job?.intervalValue ?? 30,
@@ -99,11 +104,77 @@ export default defineComponent({
       state.config = defaults
     }
 
+    // ========== 任务来源（手动添加 / 从工作流添加，2026-10-23） ==========
+    // 后端已有 workflowTrigger 任务类型（cron/jobs/workflowTrigger.job.ts，config 只需 definitionId），
+    // 这里只是把「选类型 → 手填数字 id」升级成「切换来源 → 下拉选工作流」。
+    const sourceMode = ref<'manual' | 'workflow'>(props.job?.type === 'workflowTrigger' ? 'workflow' : 'manual')
+    const workflowOptions = ref<WorkflowDefinitionRow[]>([])
+    const workflowLoading = ref(false)
+    let workflowLoaded = false
+    /** 记录自动填充过的任务名：用户没改过名时，切换工作流跟随更新 */
+    let autoJobName = ''
+
+    const ensureWorkflowOptions = async () => {
+      if (workflowLoaded || workflowLoading.value) return
+      workflowLoading.value = true
+      try {
+        const res = await listWorkflowDefinitions({ current: 1, size: 200 })
+        if (res?.isSuccess()) {
+          workflowOptions.value = res.getData().records
+          workflowLoaded = true
+        }
+      } finally {
+        workflowLoading.value = false
+      }
+    }
+
+    /** 切换任务来源：workflow 模式锁定 workflowTrigger 类型并清空配置；切回手动恢复默认类型 */
+    const applySourceMode = (mode: 'manual' | 'workflow') => {
+      if (sourceMode.value === mode) return
+      sourceMode.value = mode
+      if (mode === 'workflow') {
+        state.type = 'workflowTrigger'
+        state.config = {}
+        void ensureWorkflowOptions()
+      } else {
+        autoJobName = ''
+        handleTypeChange(defaultManualType(props.jobTypes))
+      }
+    }
+
+    /** 选中工作流：写入 config.definitionId，名称为空（或仍是自动名）时自动带出 */
+    const handleWorkflowSelect = (definitionId: number) => {
+      state.config.definitionId = definitionId
+      const def = workflowOptions.value.find(d => d.id === definitionId)
+      if (!def) return
+      const autoName = `工作流：${def.name}`
+      if (!state.name.trim() || state.name === autoJobName) {
+        state.name = autoName
+        autoJobName = autoName
+      }
+    }
+
+    // 编辑 workflowTrigger 任务时预加载工作流列表（下拉回显名称要用）
+    if (sourceMode.value === 'workflow') void ensureWorkflowOptions()
+
     const currentJobType = () => props.jobTypes.find(t => t.type === state.type)
 
     const validate = (): string | null => {
       if (!state.name.trim()) return '请填写任务名称'
-      if (!state.type) return '请选择任务类型'
+      if (sourceMode.value === 'workflow') {
+        if (!state.config.definitionId) return '请选择要触发的工作流'
+      } else {
+        if (!state.type) return '请选择任务类型'
+        const schema = currentJobType()?.configSchema
+        if (schema) {
+          for (const field of schema.fields) {
+            const value = state.config[field.key]
+            if (field.required && (value === undefined || value === null || value === '')) {
+              return `请填写「${field.label}」`
+            }
+          }
+        }
+      }
       if (state.scheduleType === 'cron') {
         if (!state.schedule.trim()) return '请填写 Cron 表达式（5 个字段：分 时 日 月 周）'
         if (!validateCronExpression(state.schedule.trim())) {
@@ -114,15 +185,6 @@ export default defineComponent({
       if (state.scheduleType === 'once') {
         if (!onceTime.value) return '请选择执行时间'
         if (onceTime.value.isBefore(dayjs())) return '执行时间不能早于当前时间'
-      }
-      const schema = currentJobType()?.configSchema
-      if (schema) {
-        for (const field of schema.fields) {
-          const value = state.config[field.key]
-          if (field.required && (value === undefined || value === null || value === '')) {
-            return `请填写「${field.label}」`
-          }
-        }
       }
       return null
     }
@@ -169,8 +231,34 @@ export default defineComponent({
       }
     }
 
-    /** 按类型 configSchema 动态渲染任务配置字段 */
+    /** 按类型 configSchema 动态渲染任务配置字段（workflow 来源时渲染工作流选择器） */
     const renderConfigFields = () => {
+      if (sourceMode.value === 'workflow') {
+        return (
+          <div class="cron-job-form__field">
+            <label class="cron-job-form__label">
+              目标工作流<span class="cron-job-form__required">*</span>
+            </label>
+            <Select
+              class="cron-job-form__control"
+              value={state.config.definitionId}
+              loading={workflowLoading.value}
+              showSearch
+              optionFilterProp="label"
+              placeholder="选择到点要触发的工作流"
+              options={workflowOptions.value.map(d => ({
+                value: d.id,
+                label: `#${d.id} ${d.name}${d.enabled ? '' : '（已停用）'}`,
+                disabled: !d.enabled
+              }))}
+              onChange={(v: number) => handleWorkflowSelect(v)}
+            />
+            <div class="cron-job-form__feedback">
+              到点以 cron 来源触发；同一工作流上一轮未结束会自动跳过本次（防重复执行）
+            </div>
+          </div>
+        )
+      }
       const jobType = currentJobType()
       if (!jobType) return null
       return jobType.configSchema.fields.map((field: ConfigField) => (
@@ -262,13 +350,26 @@ export default defineComponent({
 
           {!editing && (
             <div class="cron-job-form__field">
+              <label class="cron-job-form__label">任务来源</label>
+              <Radio.Group
+                value={sourceMode.value}
+                onChange={(e: any) => applySourceMode(e.target.value as 'manual' | 'workflow')}
+              >
+                <Radio.Button value="manual">手动添加</Radio.Button>
+                <Radio.Button value="workflow">从工作流添加</Radio.Button>
+              </Radio.Group>
+            </div>
+          )}
+
+          {!editing && sourceMode.value === 'manual' && (
+            <div class="cron-job-form__field">
               <label class="cron-job-form__label">
                 任务类型<span class="cron-job-form__required">*</span>
               </label>
               <Select
                 class="cron-job-form__control"
                 v-model={state.type}
-                options={props.jobTypes.map(t => ({ value: t.type, label: `${t.name}（${t.type}）` }))}
+                options={manualJobTypes(props.jobTypes).map(t => ({ value: t.type, label: `${t.name}（${t.type}）` }))}
                 onChange={handleTypeChange}
               />
             </div>
@@ -385,7 +486,7 @@ export default defineComponent({
           </div>
 
           <div class="cron-job-form__divider">
-            <span>任务配置（{currentJobType()?.name || state.type}）</span>
+            <span>任务配置（{sourceMode.value === 'workflow' ? '工作流触发' : currentJobType()?.name || state.type}）</span>
           </div>
 
           {renderConfigFields()}
