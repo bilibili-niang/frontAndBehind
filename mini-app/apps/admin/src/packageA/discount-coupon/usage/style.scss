@@ -8,7 +8,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background-image: linear-gradient(to bottom, #ff2b60, #fff 90%, #f5f6f8);
+  background-image: linear-gradient(to bottom, $color-price, #fff 90%, #f5f6f8);
 }
 
 .discount-coupon-usage__goods {

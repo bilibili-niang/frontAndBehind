@@ -24,7 +24,7 @@
   height: 100%;
   position: absolute;
   z-index: 0;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: $color-text-secondary;
   transition: all 0.3s;
   transition-timing-function: ease-out;
   backdrop-filter: blur(1px);

@@ -23,7 +23,7 @@ import PosterBuilder from '../create/PosterBuilder/index.vue'
 import { storeToRefs } from 'pinia'
 import { downloadImage } from '../../../utils/downloadFile'
 import { utmStore } from '../../../stores'
-import { $getWxacodeUnlimit } from '@pkg/core/src/api'
+import { $getWxacodeUnlimit } from '@pkg/core'
 import { base64src } from '../create/PosterBuilder/utils/tools'
 import { DEFAULT_AVATAR } from '@pkg/config'
 

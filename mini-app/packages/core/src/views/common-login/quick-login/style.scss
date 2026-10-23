@@ -105,8 +105,8 @@ $transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     background-color: rgb(46, 204, 112, 0);
     transition: all 0.3s;
     &.active {
-      background-color: #2ecc71;
-      border-color: #2ecc71;
+      background-color: $color-success;
+      border-color: $color-success;
       .icon {
         color: #fff;
       }

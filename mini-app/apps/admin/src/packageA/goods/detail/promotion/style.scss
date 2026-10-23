@@ -35,7 +35,7 @@
     // mask-repeat: no-repeat;
     padding: 0 6px;
     font-size: 13px;
-    color: #ff2b60;
+    color: $color-price;
     background-color: #feeff2;
     // background: linear-gradient(90deg, #fde5f4, #fff2ed);
     border-radius: 2px;
@@ -53,8 +53,8 @@
     width: 50px;
     height: 23px;
     font-size: 13px;
-    background-color: rgba(#ff2b60, 0.1);
-    color: #ff2b60;
+    background-color: rgba($color-price, 0.1);
+    color: $color-price;
     border-radius: 20px 0 0 20px;
     line-height: 23px;
     padding-left: 6px;

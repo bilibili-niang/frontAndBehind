@@ -40,3 +40,5 @@ export const treeifyComponents = <T extends { id: string; parent?: string }>(com
 }
 
 export { default as DeckNavigator } from './render/navigator'
+export { default as DeckTitle } from './components/title'
+export { openImageModal } from './components/image-modal'

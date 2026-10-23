@@ -88,7 +88,7 @@
   padding: 48px 12px;
   .count-down {
     font-size: 14px;
-    color: #999;
+    color: $color-text-tertiary;
   }
   .amount {
     font-size: 42px;
@@ -131,7 +131,6 @@
       }
       &::before {
         content: '';
-        background-image: url();
         background-size: contain;
         background-position: left bottom;
         background-repeat: no-repeat;
@@ -147,7 +146,7 @@
     margin-top: 18px;
     display: flex;
     align-items: center;
-    color: #999;
+    color: $color-text-tertiary;
     .service {
       color: $color-info;
       padding: 0 4px;

@@ -13,11 +13,11 @@
 }
 .author-info .name {
   font-size: 14px;
-  color: #333;
+  color: $color-text-base;
 }
 .author-info .likes {
   font-size: 12px;
-  color: #999;
+  color: $color-text-tertiary;
 }
 .detail-title {
   margin-top: 8px;
@@ -26,7 +26,7 @@
 .detail-content {
   margin-top: 6px;
   font-size: 14px;
-  color: #333;
+  color: $color-text-base;
 }
 .detail-media {
   margin-top: 10px;
@@ -73,16 +73,16 @@
   font-size: 12px;
 }
 .comment-item .meta .name {
-  color: #333;
+  color: $color-text-base;
   font-weight: 500;
 }
 .comment-item .meta .time {
-  color: #999;
+  color: $color-text-tertiary;
 }
 .comment-item .content {
   margin-top: 4px;
   font-size: 13px;
-  color: #333;
+  color: $color-text-base;
 }
 .comment-item .actions {
   margin-top: 6px;
@@ -105,7 +105,7 @@
   height: 52px;
   border-radius: 26px;
   background: var(--ice-color-primary);
-  box-shadow: 0 6px 16px rgba(var(--ice-color-primary-rgb, 0,0,0), 0.35);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ice-color-primary, #3370ff) 35%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

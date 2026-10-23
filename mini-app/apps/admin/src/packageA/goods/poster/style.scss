@@ -33,7 +33,7 @@
     padding: 0 !important;
     &.selected {
       transition: all 0.3s;
-      border: 2px solid #ff2b60;
+      border: 2px solid $color-price;
       padding: 2px !important;
     }
     .poster-render__image-index {
@@ -41,7 +41,7 @@
       position: absolute;
       top: 4px;
       right: 4px;
-      background-color: #ff2b60;
+      background-color: $color-price;
       color: #fff;
       height: 20px;
       width: 20px;

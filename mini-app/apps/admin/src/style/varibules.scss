@@ -1,6 +1,6 @@
 page {
-  --themeColor: #ff2b60;
-  --dangerColor: #eb2f06;
+  --themeColor: $color-price;
+  --dangerColor: $color-error;
 }
 .theme-color {
   color: var(--themeColor);

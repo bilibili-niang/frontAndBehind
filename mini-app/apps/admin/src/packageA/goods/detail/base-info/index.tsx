@@ -13,7 +13,7 @@ import { useShareMenu } from '../../../../components/share'
 import '@nutui/nutui-taro/dist/packages/swipe/index.css'
 import Taro from '@tarojs/taro'
 import SwiperForPoster from '../../../../components/swiper-for-poster/index'
-import { $getWxacodeUnlimit } from '@pkg/core/src/api'
+import { $getWxacodeUnlimit } from '@pkg/core'
 import { base64src } from '../../../posterMaking/create/PosterBuilder/utils/tools'
 import PosterBuilder from '../../../posterMaking/create/PosterBuilder/index.vue'
 

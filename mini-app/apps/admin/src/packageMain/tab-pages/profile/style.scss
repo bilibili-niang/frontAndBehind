@@ -58,7 +58,7 @@
     margin-left: 4px;
     border-radius: 5px;
     border: 1px solid #b5b5b5;
-    color: rgba(0, 0, 0, 0.6);
+    color: $color-text-secondary;
   }
   .user-info-text {
   }
@@ -70,7 +70,7 @@
   }
   .user-mobile {
     font-size: 13px;
-    color: rgba(0, 0, 0, 0.6);
+    color: $color-text-secondary;
     letter-spacing: 0.5px;
   }
 

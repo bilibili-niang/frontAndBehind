@@ -7,7 +7,7 @@
 }
 .form-item .label {
   font-size: 13px;
-  color: #666;
+  color: $color-text-secondary;
 }
 .form-item .input,
 .form-item .textarea {
@@ -44,7 +44,7 @@
   background: #fafafa;
   border: 1px dashed #e5e5e5;
   border-radius: 8px;
-  color: #999;
+  color: $color-text-tertiary;
   font-size: 12px;
 }
 .publish-actions {
@@ -65,7 +65,7 @@
 .publish-actions .btn.ghost {
   background: #fff;
   border: 1px solid #e5e5e5;
-  color: #333;
+  color: $color-text-base;
 }
 .publish-actions .btn.primary {
   background: $coffee-theme-color;
