@@ -178,6 +178,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - ⛔ **禁止**直接 `import 'ant-design-vue'`（绕过封装层）
 - ⛔ **禁止** `ant-` 前缀
 - ⛔ **`packages/ant-design-vue/` 不可删除**（本地 fork 源码，二次封装依赖）
+- ⛔ **禁止 `@pkg/x/src/...` 深路径导入**：只从包根导入；缺导出先补该包 `lib.ts`（core/jsf/decoration/resume 包根导出已补齐，2026-10-23 整改清零 30 处深路径）
 - ⚠️ `lib.ts` 末尾有 `export * from 'ant-design-vue'` 兜底：未建专属封装的组件 = 裸 antd 透传
 - ⚠️ 主题色只走 CSS 变量链路（`colors.ts` ↔ `theme.scss`），`BaseApp` 的 ConfigProvider 不喂 antd token——裸透传组件**不随主题色联动**（露 antd 默认蓝）。凡主题强相关组件必须建封装 + scss 变量覆盖（先例：`components/pagination/`，commit `7bfe288a`；覆盖技巧见 §17.15）
 
@@ -194,6 +195,8 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - **禁止行内样式**（零容忍）：`style="..."` / `:style` / `style={{...}}` / `bodyStyle` / `listStyle` 等
 - 统一 `class + scss/less`，样式写在 `index.scss`
 - **CSS 变量**：严禁硬编码，禁止 `--tw-*` 或自造变量
+- **禁止 `rgba(var(--x), α)` 形态**（透明度无法参与主题推导）——统一写 `color-mix(in srgb, var(--x) N%, transparent)`（2026-10-23 整改先例）
+- **禁止跨包 SCSS 互引**：包内样式自包含，主题联动一律走 CSS 变量
 - **变量体系选择**：
   - 通用管理后台 → 优先 `--ice-color-*`
   - 手绘涂鸦风格 → 使用 `--doodle-*`（完整设计系统见 `.docs/style.md`）
@@ -243,10 +246,10 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 业务域：23 个域目录（2026-10-24 实测；2026-10-21 增 Workflow，PlayHistory 为单文件控制器 PlayHistoryController.ts）+ common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个（2026-10-02 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SeoSitemapController；ShareCategoryController 已随分类退役删除、SharePasscodeRecoveryController 已随提码找回功能下线删除（见下）；另 Workflow（工作流编排，见下）/ Blog（文章+互动，见下）/ PlayHistory（视频播放记录，B 站式继续观看，前端 `views/history`）/ message（消息盒子 userMessage）/ PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
 - **Share 资源已 item 化（2026-09-22，commit `e1568ead`）**：作品↔资源改为「item 多对一关联网盘资源」模型——模型 `schema/share/ShareItem.ts`（uk `(shareId,title,kind,seasonNumber)`，已注册 `config/db`），服务 `service/Share/ItemService/`（`syncShareItems` uk 幂等双写）。C 端首页（landing-summary 独立聚合接口）/作品页/详情读路径已切 `/share/items` 系接口（`/share/works` 仅作旧深链过渡，**新接口勿再基于旧 film/map 边聚合**，TMDB 富化已改写 share_item，`attachShareFilms` 全仓归零）。存量识别回填脚本 `.temp/share-item-backfill/`（readme.md 是状态台账）。item 管理后台已建（2026-09-29 前后）：前端 `views/admin/share/items/`「条目管理」+ `ShareItemController`（含 `DELETE /:id` 删条目、`DELETE /:id/edges/:shareId` 删边——unbindTmdb 镜像行残留问题已具备清理入口）
 - **分类体系已退役（2026-09-29，commit `c5f7c735`，breaking）**：ShareCategory schema/repository/service/controller 与前后端分类页全删，**标签体系为唯一分类维度**；Share 表已摘 `categoryId` 列（**生产 DDL 清理待部署验证后单独做**）；CodeReview 判定 category→kind，PanCrawl/AiReview/TmdbIngest/TmdbFollow/ShareResupply/SeoSitemap/ShareExcelImport 全链路已适配
-- **数据库时区口径（2026-10-15 固化，commit `eae1b25d`）**：库内 DATETIME 一律存**北京墙钟时间**，业务时间列**禁止做 UTC 换算**（存取两端都不转，存什么读什么）；详见 `.docs/10-15/数据库时区口径说明.md`。**前端展示侧已统一北京时间**（2026-10-23，commit `70cadcfe`）：一律用 `@pkg/core/src/utils/date.ts` 的 `formatDate`（UTC+8 偏移实现，与浏览器时区无关；无时区 naive 串按北京墙钟解释），管理后台 13 处页面已接入，新页面展示时间禁止直接用原生 `toLocaleString` 系
+- **数据库时区口径（2026-10-15 固化，commit `eae1b25d`）**：库内 DATETIME 一律存**北京墙钟时间**，业务时间列**禁止做 UTC 换算**（存取两端都不转，存什么读什么）；**前端展示侧已统一北京时间**（2026-10-23，commit `70cadcfe`）：一律用 `@pkg/core/src/utils/date.ts` 的 `formatDate`（UTC+8 偏移实现，与浏览器时区无关；无时区 naive 串按北京墙钟解释），管理后台 13 处页面已接入，新页面展示时间禁止直接用原生 `toLocaleString` 系；详见 `.docs/10-15/数据库时区口径说明.md`
 - **博客域（2026-10-13/15 交付）**：`controller/Blog/`（BlogArticleController / BlogInteractionController）+ `schema/blog/`（BlogArticle / BlogArticleTag / BlogComment / BlogTag / BlogUserAction）。作者写接口鉴权是 `jwtMust + roleMust('editor','admin')`（**editor 是 admin 之外第二个业务角色**，归属校验收敛在 Service）；前端 `views/blog/`（detail/edit/manage），编辑器 Tiptap v3（`@tiptap/*` 3.32 + tiptap-markdown），渲染消毒统一走 `@pkg/markdown`（内含 DOMPurify）；评论/点赞互动体系已对齐掘金改造（`.docs/10-15/博客功能对齐掘金改造需求.md`）
-- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`；2026-10-23 起任务表单支持手动/工作流双来源切换，commit `30516d7c`）。现有 19 类 job（`jobs/index.ts` 的 `jobRegistry` 全量；内置种子 18 类见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）
-- **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 注册 35 节点：business 26 / data 5 / flow 5，`nodes/` 一节点一文件）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
+- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 19 类 job（`jobs/index.ts` 的 `jobRegistry` 全量；内置种子 18 类见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）。**调度已全面切换工作流触发（2026-10-22，切换批次 1~3）**：19 类任务 1:1 复刻为 16 个工作流定义、由 `workflowTrigger` 拉动，原独立 cron 调度任务已停用；job 与工作流节点都只是薄封装，**业务实现一律写 service 层双方复用**（commit `9b0caace`）；前端任务表单 workflowTrigger 类型支持手动 id / 工作流定义下拉双来源（懒加载+停用禁选，commit `30516d7c`）
+- **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 的 `NODE_EXECUTORS` 注册 55+ 节点，`nodes/` 一节点一文件；唯一扩展点 = 加执行器文件 + `NODE_EXECUTORS` 一行，画布物料栏 / node-types 接口 / 引擎分发自动跟随）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。**2026-10-22 起全量定时任务已由工作流接管**（19 类 job 1:1 复刻，粗粒度节点被细节节点取代——dataClean/seoPush 各拆多节点，见上条定时任务体系）。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
 - 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/backend/` 下少量测试）；新测试按 §10.1 放 `.test/`
@@ -387,6 +390,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
+- 类型检查基线：admin 前端 vue-tsc 存量 **531 错误为既有基线**（2026-10-23 审查实测，存量治理另立专项，见 `.docs/10-23/开发规范符合性审查与整改记录.md`）——跑 vue-tsc 只看是否引入**新增**错误，不要求清零存量。
 - 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
 - **前端改动默认自己开浏览器自测**（用户明确要求）：dev 起页面点到修复为止，不接受"改完即交付"；TSX/SCSS 静态检查只兜底。实操坑：Vue 上程序化点击用 `el.click()`（dispatchEvent 不触发 onClick）；hash 路由 goto 同源 URL 不重渲染须 reload；vite HMR 中途重置状态先 reload 再操作
 - **禁止兜底逻辑（2026-09-30 用户铁律，连说三遍）**：任何业务逻辑**不做兜底/防御性分支**——数据契约要么完整有效要么整体无效（整体无效走正常主路径），禁止对缺失字段补默认值、禁止同一功能写「主路径+兜底路径」双实现、禁止 try/catch 吞错走备选。1 就是 1。契约版本变更用 key/版本号切换（旧数据自然失效），不写格式兼容代码
@@ -406,7 +410,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 ---
 
-## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化，2026-10-17 增补博客/播放/时区口径至 §8.1，2026-10-24 §17.3 增动态展示列）
+## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化，2026-10-17 增补博客/播放/时区口径至 §8.1，2026-10-23 增补展示列/样式禁令/深路径/vue-tsc 基线，2026-10-24 §17.3 增动态展示列）
 
 > 以下均来自项目实际代码（非理论规范），是 AGENTS.md 前述章节未覆盖的关键技巧。
 
@@ -451,6 +455,7 @@ export const routeMeta: RouteMeta = {
 - `onInterceptRequest` 转换参数：空字符串/`null` → `undefined`，数字枚举要 `Number()` 显式转换（避免后端收到 `'0'` 字符串误判）
 - 操作列 `customRender` 里调 `useTableAction({ list: [...] })`，按 `record` 状态条件展开按钮数组
 - 动态展示列（2026-10-22，commit `44ff0518`）：`config.columnSettings` 开启后表头「共 N 条」前出「展示列」下拉多选，勾选按 `config.key` 持久化 localStorage（键 `st-columns:<key>`，新增列默认可见/删列自清理，fixed 操作列禁隐藏且至少保留一列）
+- 动态展示列：`config.columnSettings` 开启后表头「共 N 条」前出「展示列」下拉多选，按 `config.key` 持久化 localStorage（`st-columns:<key>` 存隐藏键：新增列默认可见/删列自清理；fixed 操作列禁隐藏、至少留一列、可重置；2026-10-22 commit `44ff0518`，试点 admin-share-list）
 
 ### 17.4 后端请求参数规范化
 
