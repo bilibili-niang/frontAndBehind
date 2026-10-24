@@ -8,6 +8,7 @@ import TitleBar from './app/TitleBar/TitleBar.vue'
 import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
 import { useTabsStore } from './stores/tabs'
+import { saveSession, restoreSession } from './composables/useSessionRestore'
 
 const settings = useSettingsStore()
 const tabs = useTabsStore()
@@ -26,6 +27,7 @@ onMounted(() => {
   applyTheme()
   applyAppearance()
   media.addEventListener('change', applyTheme)
+  if (settings.restoreSession) void restoreSession()
   // 旅程 B：拖 N 个文件进窗口 = 多标签（onDragDropEvent 的 drop 载荷是绝对路径数组）
   getCurrentWebview()
     .onDragDropEvent((event) => {
@@ -47,6 +49,16 @@ onMounted(() => {
 })
 
 watch(() => settings.theme, applyTheme)
+
+// 会话快照：tabs 状态变化防抖 500ms 落库（PRD §3.1 会话恢复）
+let sessionSaveTimer: number | undefined
+watch(
+  () => [tabs.tabs.map((t) => t.path), tabs.activeId],
+  () => {
+    if (sessionSaveTimer !== undefined) window.clearTimeout(sessionSaveTimer)
+    sessionSaveTimer = window.setTimeout(() => void saveSession(), 500)
+  },
+)
 
 // 外观三应用（主题文档 §2.4 通路）：缩放/连字走 CSS 变量，动效走 data-motion 属性
 function applyAppearance(): void {

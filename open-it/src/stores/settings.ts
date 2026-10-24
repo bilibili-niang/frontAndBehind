@@ -33,6 +33,7 @@ export interface SettingsState {
   codeThemeDark: string
   /** ADR-012 双槽：浅色外壳下的代码区主题 */
   codeThemeLight: string
+  restoreSession: boolean
 }
 
 const DEFAULTS: SettingsState = {
@@ -46,6 +47,7 @@ const DEFAULTS: SettingsState = {
   ligatures: true,
   codeThemeDark: 'dark-plus',
   codeThemeLight: 'light-plus',
+  restoreSession: true,
 }
 
 const STORAGE_KEY = 'openit.settings.v2'
@@ -84,6 +86,7 @@ function sanitize(parsed: Partial<SettingsState>): SettingsState {
     ligatures: typeof parsed.ligatures === 'boolean' ? parsed.ligatures : DEFAULTS.ligatures,
     codeThemeDark: typeof parsed.codeThemeDark === 'string' ? parsed.codeThemeDark : DEFAULTS.codeThemeDark,
     codeThemeLight: typeof parsed.codeThemeLight === 'string' ? parsed.codeThemeLight : DEFAULTS.codeThemeLight,
+    restoreSession: typeof parsed.restoreSession === 'boolean' ? parsed.restoreSession : DEFAULTS.restoreSession,
   }
 }
 
@@ -116,6 +119,7 @@ export const useSettingsStore = defineStore('settings', {
         ligatures: this.ligatures,
         codeThemeDark: this.codeThemeDark,
         codeThemeLight: this.codeThemeLight,
+        restoreSession: this.restoreSession,
       }
       await persistence.set(STORAGE_KEY, JSON.stringify(s))
     },
@@ -164,6 +168,11 @@ export const useSettingsStore = defineStore('settings', {
     setCodeTheme(slot: 'dark' | 'light', id: string): void {
       if (slot === 'dark') this.codeThemeDark = id
       else this.codeThemeLight = id
+      void this.persist()
+    },
+
+    setRestoreSession(enabled: boolean): void {
+      this.restoreSession = enabled
       void this.persist()
     },
   },

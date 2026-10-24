@@ -66,6 +66,15 @@ function onClearHistory(): void {
     <div class="settings-panel">
       <h2 class="panel-title">设置</h2>
 
+      <label class="field row">
+        <input
+          type="checkbox"
+          :checked="settings.restoreSession"
+          @change="settings.setRestoreSession(($event.target as HTMLInputElement).checked)"
+        />
+        <span>启动时恢复上次打开的标签</span>
+      </label>
+
       <label class="field">
         <span class="field-label">主题</span>
         <select :value="settings.theme" @change="settings.setTheme(($event.target as HTMLSelectElement).value as 'system' | 'light' | 'dark')">
