@@ -1,0 +1,207 @@
+.home {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--oi-space-8) var(--oi-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-8);
+}
+
+.hero {
+  text-align: center;
+  padding: var(--oi-space-8) 0;
+
+  .hero-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .hero-sub {
+    margin-top: var(--oi-space-2);
+    color: var(--oi-text-secondary);
+    font-size: var(--oi-font-size-md);
+  }
+
+  .pick-btn {
+    margin-top: var(--oi-space-6);
+    padding: var(--oi-space-3) var(--oi-space-8);
+    background: var(--oi-accent);
+    color: #fff;
+    border-radius: var(--oi-radius-md);
+    font-size: var(--oi-font-size-lg);
+    transition: opacity var(--oi-duration-normal) var(--oi-ease), transform var(--oi-duration-fast) var(--oi-ease);
+
+    &:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+  }
+}
+
+.mru {
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mru-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--oi-space-3);
+  margin-bottom: var(--oi-space-4);
+
+  .mru-title {
+    font-size: var(--oi-font-size-lg);
+    font-weight: 600;
+  }
+
+  .mru-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--oi-space-3);
+    flex-wrap: wrap;
+  }
+}
+
+.family-tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--oi-bg-elevated);
+  border: 1px solid var(--oi-border);
+  border-radius: var(--oi-radius-md);
+  padding: 2px;
+
+  .family-tab {
+    padding: var(--oi-space-1) var(--oi-space-3);
+    border-radius: var(--oi-radius-sm);
+    font-size: var(--oi-font-size-sm);
+    color: var(--oi-text-secondary);
+    transition: background var(--oi-duration-fast) var(--oi-ease), color var(--oi-duration-fast) var(--oi-ease);
+
+    &:hover {
+      color: var(--oi-text);
+    }
+
+    &.active {
+      background: var(--oi-accent-weak);
+      color: var(--oi-accent);
+    }
+  }
+}
+
+.search {
+  width: 180px;
+  height: 30px;
+  padding: 0 var(--oi-space-3);
+  background: var(--oi-bg-elevated);
+  border: 1px solid var(--oi-border);
+  border-radius: var(--oi-radius-md);
+  outline: none;
+  transition: border-color var(--oi-duration-fast) var(--oi-ease);
+
+  &:focus {
+    border-color: var(--oi-accent);
+  }
+}
+
+.mru-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-2);
+}
+
+.mru-item {
+  display: flex;
+  align-items: center;
+  gap: var(--oi-space-4);
+  padding: var(--oi-space-3) var(--oi-space-4);
+  background: var(--oi-bg-elevated);
+  border: 1px solid var(--oi-border);
+  border-radius: var(--oi-radius-md);
+  cursor: pointer;
+  transition: border-color var(--oi-duration-fast) var(--oi-ease), transform var(--oi-duration-fast) var(--oi-ease);
+
+  &:hover {
+    border-color: var(--oi-accent);
+    transform: translateY(-1px);
+  }
+
+  &.missing {
+    opacity: 0.5;
+
+    .item-name {
+      text-decoration: line-through;
+    }
+  }
+
+  .item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .item-name {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-dir {
+      font-size: var(--oi-font-size-xs);
+      color: var(--oi-text-faint);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .item-meta {
+    display: flex;
+    gap: var(--oi-space-3);
+    font-size: var(--oi-font-size-xs);
+    color: var(--oi-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .item-actions {
+    display: flex;
+    gap: var(--oi-space-1);
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity var(--oi-duration-fast) var(--oi-ease);
+  }
+
+  &:hover .item-actions {
+    opacity: 1;
+  }
+}
+
+.ghost-btn {
+  padding: var(--oi-space-1) var(--oi-space-2);
+  border-radius: var(--oi-radius-sm);
+  font-size: var(--oi-font-size-xs);
+  color: var(--oi-text-secondary);
+  transition: background var(--oi-duration-fast) var(--oi-ease);
+
+  &:hover {
+    background: var(--oi-bg-hover);
+    color: var(--oi-text);
+  }
+
+  &.danger:hover {
+    color: var(--oi-danger);
+  }
+}
+
+.mru-empty {
+  text-align: center;
+  color: var(--oi-text-faint);
+  padding: var(--oi-space-6);
+}

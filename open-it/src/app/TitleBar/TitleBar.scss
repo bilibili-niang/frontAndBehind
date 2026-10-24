@@ -1,0 +1,59 @@
+.titlebar {
+  display: flex;
+  align-items: stretch;
+  height: var(--oi-titlebar-height);
+  flex-shrink: 0; // 固定高度 flex 链：禁止压缩
+  background: var(--oi-bg-elevated);
+  border-bottom: 1px solid var(--oi-border);
+
+  .brand {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--oi-space-4);
+    font-weight: 600;
+    font-size: var(--oi-font-size-md);
+    color: var(--oi-accent);
+    letter-spacing: 0.5px;
+  }
+
+  .tabbar {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .actions {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .action-btn {
+    padding: 0 var(--oi-space-3);
+    font-size: var(--oi-font-size-lg);
+    color: var(--oi-text-secondary);
+    transition: background var(--oi-duration-fast) var(--oi-ease);
+
+    &:hover {
+      background: var(--oi-bg-hover);
+    }
+  }
+
+  .win-controls {
+    display: flex;
+  }
+
+  .win-btn {
+    width: 46px;
+    font-size: var(--oi-font-size-sm);
+    color: var(--oi-text-secondary);
+    transition: background var(--oi-duration-fast) var(--oi-ease);
+
+    &:hover {
+      background: var(--oi-bg-hover);
+    }
+  }
+
+  .win-close:hover {
+    background: var(--oi-danger);
+    color: #fff;
+  }
+}

@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import type { Tab } from '@/stores/tabs'
+import TextView from './text/TextView.vue'
+import MarkdownView from './markdown/MarkdownView.vue'
+import HexView from './hex/HexView.vue'
+
+const props = defineProps<{ tab: Tab }>()
+
+// v1 范围：text / markdown / binary(hex) 已交付；image/media 基础查看随后补
+const pendingKinds = ['image', 'media'] as const
+</script>
+
+<template>
+  <div class="viewer-host">
+    <TextView v-if="props.tab.kind === 'text'" :tab="props.tab" />
+    <MarkdownView v-else-if="props.tab.kind === 'markdown'" :tab="props.tab" />
+    <HexView v-else-if="props.tab.kind === 'binary'" :tab="props.tab" />
+    <div v-else class="pending">
+      <p class="pending-title">{{ props.tab.name }}</p>
+      <p v-if="props.tab.error" class="pending-sub error">{{ props.tab.error }}</p>
+      <p v-else-if="pendingKinds.includes(props.tab.kind as (typeof pendingKinds)[number])" class="pending-sub">
+        {{ props.tab.kind }} 查看器即将上线
+      </p>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use './ViewerHost.scss';
+</style>

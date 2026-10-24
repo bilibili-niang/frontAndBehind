@@ -1,0 +1,78 @@
+.settings-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.settings-panel {
+  width: 360px;
+  background: var(--oi-bg-elevated);
+  border: 1px solid var(--oi-border);
+  border-radius: var(--oi-radius-md);
+  padding: var(--oi-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-4);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.panel-title {
+  font-size: var(--oi-font-size-lg);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-2);
+  font-size: var(--oi-font-size-sm);
+
+  &.row {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--oi-space-2);
+  }
+}
+
+.field-label {
+  color: var(--oi-text-secondary);
+
+  b {
+    color: var(--oi-text);
+  }
+}
+
+select,
+input[type='range'] {
+  accent-color: var(--oi-accent);
+}
+
+select {
+  height: 32px;
+  padding: 0 var(--oi-space-2);
+  background: var(--oi-bg);
+  border: 1px solid var(--oi-border);
+  border-radius: var(--oi-radius-sm);
+  outline: none;
+
+  &:focus {
+    border-color: var(--oi-accent);
+  }
+}
+
+.done-btn {
+  align-self: flex-end;
+  padding: var(--oi-space-2) var(--oi-space-4);
+  background: var(--oi-accent);
+  color: #fff;
+  border-radius: var(--oi-radius-sm);
+  transition: opacity var(--oi-duration-fast) var(--oi-ease);
+
+  &:hover {
+    opacity: 0.9;
+  }
+}

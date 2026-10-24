@@ -1,0 +1,65 @@
+/**
+ * viewer 路由注册表（设计文档 §3：每类型一个懒加载 renderer）
+ *
+ * 两级判定：
+ * 1. 静态：扩展名 → 预期 viewer（v1 只有 text / markdown 有真实现）
+ * 2. 运行时：Rust 会话探测 isBinary → text 转 binary（hex 兜底，铁律 3 永不弹「无法打开」）
+ */
+
+export type ViewerKind = 'text' | 'markdown' | 'image' | 'media' | 'binary'
+
+const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
+
+const IMAGE_EXTS = new Set([
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
+])
+
+const MEDIA_EXTS = new Set([
+  'mp4', 'webm', 'mkv', 'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac',
+])
+
+export function fileExtension(name: string): string {
+  const dot = name.lastIndexOf('.')
+  if (dot <= 0 || dot === name.length - 1) {
+    return ''
+  }
+  return name.slice(dot + 1).toLowerCase()
+}
+
+/** 静态路由：扩展名 → 预期 viewer（未知扩展一律先按 text 走，交给会话探测裁决） */
+export function viewerKindForFile(name: string): ViewerKind {
+  const ext = fileExtension(name)
+  if (MARKDOWN_EXTS.has(ext)) return 'markdown'
+  if (IMAGE_EXTS.has(ext)) return 'image'
+  if (MEDIA_EXTS.has(ext)) return 'media'
+  return 'text'
+}
+
+/** 运行时修正：文本预期 + 会话报二进制 → hex 视图 */
+export function resolveViewer(kind: ViewerKind, isBinary: boolean): ViewerKind {
+  if (kind === 'text' && isBinary) return 'binary'
+  return kind
+}
+
+/** 首页 MRU 的类型族（产品需求 §3.1 筛选维度） */
+export type TypeFamily = 'code' | 'doc' | 'sheet' | 'image' | 'media' | 'other'
+
+const FAMILY_CODE = new Set([
+  'ts', 'tsx', 'js', 'jsx', 'vue', 'rs', 'py', 'go', 'java', 'c', 'h', 'cpp',
+  'cs', 'rb', 'php', 'swift', 'kt', 'sh', 'bat', 'ps1', 'json', 'yaml', 'yml',
+  'toml', 'ini', 'conf', 'env', 'xml', 'html', 'css', 'scss', 'less', 'sql',
+  'log', 'txt', 'gitignore', 'lock',
+])
+
+const FAMILY_DOC = new Set(['doc', 'docx', 'pdf', 'ppt', 'pptx', 'rtf', 'odt', 'md', 'markdown', 'mdx'])
+const FAMILY_SHEET = new Set(['csv', 'tsv', 'xls', 'xlsx'])
+
+export function typeFamilyForFile(name: string): TypeFamily {
+  const ext = fileExtension(name)
+  if (FAMILY_CODE.has(ext)) return 'code'
+  if (FAMILY_DOC.has(ext)) return 'doc'
+  if (FAMILY_SHEET.has(ext)) return 'sheet'
+  if (IMAGE_EXTS.has(ext)) return 'image'
+  if (MEDIA_EXTS.has(ext)) return 'media'
+  return 'other'
+}
