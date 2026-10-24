@@ -6,9 +6,11 @@
  * 2. 运行时：Rust 会话探测 isBinary → text 转 binary（hex 兜底，铁律 3 永不弹「无法打开」）
  */
 
-export type ViewerKind = 'text' | 'markdown' | 'image' | 'media' | 'binary'
+export type ViewerKind = 'text' | 'markdown' | 'csv' | 'image' | 'media' | 'binary'
 
 const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
+
+const CSV_EXTS = new Set(['csv', 'tsv'])
 
 const IMAGE_EXTS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
@@ -30,6 +32,7 @@ export function fileExtension(name: string): string {
 export function viewerKindForFile(name: string): ViewerKind {
   const ext = fileExtension(name)
   if (MARKDOWN_EXTS.has(ext)) return 'markdown'
+  if (CSV_EXTS.has(ext)) return 'csv'
   if (IMAGE_EXTS.has(ext)) return 'image'
   if (MEDIA_EXTS.has(ext)) return 'media'
   return 'text'
