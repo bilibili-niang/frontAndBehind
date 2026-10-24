@@ -53,3 +53,29 @@
 
 - **决策**：任何功能不得修改原文件；不做编辑/文件管理/转换工厂/云协作。
 - **理由**：反需求即护城河——每次新需求用「是否让查看更快/更舒服」裁决。
+
+## ADR-010 深浅色三态自适应，首帧由 Rust 侧定主题
+
+- **背景**：PRD v1.0 只有一句「明暗主题：跟随系统 + 手动」，实时性、启动白闪、与代码区主题的关系均未定义。
+- **决策**：三态开关（跟随系统〔默认〕/ 浅色 / 深色）；跟随系统实时切换 < 50ms 无重启；首帧主题由 Rust 启动读 SQLite settings 后注入（窗口 backgroundColor + initialization script），深色用户零白闪。
+- **代价**：settings 必须落 SQLite 而非前端 localStorage（首帧前 WebView 读不到），Rust 侧多一个同步读路径。
+- **理由**：跟随系统是桌面工具的现代底线；白闪一帧就毁掉「秒开舒服」的第一印象。
+
+## ADR-011 外壳主题色走自有 accent 体系：预设色板 + OKLCH 推导，默认不映射代码区
+
+- **决策**：v1 提供 8 色预设色板；只存一个基色，hover/active/淡底全在 OKLCH 空间自动推导（淡底用 color-mix 透明度）；对比度 WCAG AA 护栏（不达标自动微调 lightness 并提示）。v1.5 开放自定义取色，同一推导管线。accent 默认**不**映射进代码区。
+- **理由**：单基色推导 = 色板扩展零设计成本；不映射代码区是 ADR-008 的延伸——第三方 VS Code 主题的配色完整性优先，融合实验留后期。
+- **代价**：OKLCH/color-mix 依赖 WebView2（Chromium）无虞，Linux WebKitGTK 需实测，降级方案为构建期预计算 sRGB 阶。
+
+## ADR-012 VS Code 主题双槽配对：深浅模式各记忆一套
+
+- **背景**：VS Code 主题是单模式的（type: dark/light），产品级明暗自适应要求切换时代码区不能留在错误模式。
+- **决策**：设置结构 `{ light: ThemeId, dark: ThemeId }`；主题按 type 字段分组（缺失按 light 处理，明确规则非静默兜底）；明暗切换时代码区自动加载对应槽主题，两槽各自记忆最近使用。v2 Open VSX 装来的主题自动进同一双槽体系。
+- **理由**：「浅色 One Light + 深色 One Dark Pro」是主流诉求，双槽零配置达成；复用生态方案的主题注册表，无新增基础设施。
+
+## ADR-013 MVP 范围收敛（⏸ 代拟待追认）
+
+- **背景**：PRD MVP 行积了十二项交付，派对上 John/Amelia 判定超载，张嘉凯未签字亦未否决（四次「继续」按代拟授权处理）。
+- **决策（代拟）**：Jump List 从 MVP 挪 v1.5（`windows` crate 自写 ICustomDestinationList 是独立平台层约 2 周）；MD 预览改「`MarkdownRenderer` 接口 + markdown-it 单实现 + unified+rehype 类型桩」（类型层验证保接口形状不跑偏，UI 选择器 v1.5 随第二实现上线）；updater 维持 MVP（ADR-007 不动）。
+- **代价**：v1 用户体验少一个任务栏入口、MD 解析器暂不可选——两者都不触及三条铁律。
+- **追认后**：去掉本条 ⏸ 标记；PRD §6 里程碑与 §3.4 同步改写。
