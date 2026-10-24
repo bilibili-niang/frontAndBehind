@@ -18,6 +18,8 @@ const media = window.matchMedia('(prefers-color-scheme: dark)')
 function applyTheme(): void {
   const dark = settings.theme === 'dark' || (settings.theme === 'system' && media.matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  // ADR-012 双槽消费方（TextView）按外壳明暗取槽
+  window.dispatchEvent(new CustomEvent('openit/theme-changed', { detail: { dark } }))
 }
 
 onMounted(() => {

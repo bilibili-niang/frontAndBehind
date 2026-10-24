@@ -20,6 +20,21 @@ const fonts = [
   { value: 'system', label: '系统等宽字体' },
 ] as const
 
+const codeThemes = {
+  dark: [
+    { id: 'dark-plus', name: 'Dark+（内置）' },
+    { id: 'one-dark-pro', name: 'One Dark Pro' },
+    { id: 'github-dark', name: 'GitHub Dark' },
+    { id: 'tokyo-night', name: 'Tokyo Night' },
+  ],
+  light: [
+    { id: 'light-plus', name: 'Light+（内置）' },
+    { id: 'one-light', name: 'One Light' },
+    { id: 'github-light', name: 'GitHub Light' },
+    { id: 'solarized-light', name: 'Solarized Light' },
+  ],
+} as const
+
 const motions = [
   { value: 'system', label: '跟随系统减弱偏好' },
   { value: 'full', label: '总是完整动效' },
@@ -87,6 +102,26 @@ function onClearHistory(): void {
           @change="settings.toggleLigatures()"
         />
         <span>代码连字</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">代码主题（深色模式）</span>
+        <select
+          :value="settings.codeThemeDark"
+          @change="settings.setCodeTheme('dark', ($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="t in codeThemes.dark" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">代码主题（浅色模式）</span>
+        <select
+          :value="settings.codeThemeLight"
+          @change="settings.setCodeTheme('light', ($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="t in codeThemes.light" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
       </label>
 
       <label class="field">

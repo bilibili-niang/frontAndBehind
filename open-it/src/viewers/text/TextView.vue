@@ -13,6 +13,7 @@ import {
 import { grammarLangForFile } from './grammarLang'
 import type { TokenLine } from './tokenize/useTokenizer'
 import { colorClassId, colorForScope } from './tokenize/theme'
+import type { CodeThemeId } from './tokenize/themeRegistry'
 import { SearchSessionRunner } from './searchAll'
 import { reopenWithEncoding } from '@/composables/useFileOpen'
 
@@ -55,9 +56,37 @@ const lineCount = ref(0)
 const lineCountKnown = ref(false)
 const sessionError = ref<string | null>(props.tab.error)
 
-// ---- M2 着色 ----
+// ---- M2 着色（ADR-012 双槽：按外壳明暗取对应主题） ----
 const tokenLines = ref(new Map<number, TokenLine>())
 const themeRules = ref<Awaited<ReturnType<typeof ensureThemeCss>> | null>(null)
+const shellDark = ref(document.documentElement.dataset.theme === 'dark')
+
+function currentCodeThemeId(): CodeThemeId {
+  return (shellDark.value ? settings.codeThemeDark : settings.codeThemeLight) as CodeThemeId
+}
+
+// 切槽：清 token 缓存（色值→class 映射变化）并重着色可见区
+let switchSeq = 0
+async function applyCodeTheme(): Promise<void> {
+  const seq = ++switchSeq
+  const { ensureThemeCss, getCodeTheme } = await loadTokenizer()
+  const theme = await ensureThemeCss(currentCodeThemeId())
+  if (seq !== switchSeq) return
+  themeRules.value = theme
+  tokenLines.value = new Map()
+  const start = Math.floor(scrollTop.value / lineHeight.value)
+  const end = start + linesInViewport(viewportH.value, lineHeight.value)
+  tokenizerReady.value = false
+  await tokenizeVisible(start, end)
+}
+
+function onShellThemeChanged(e: Event): void {
+  const dark = (e as CustomEvent<{ dark: boolean }>).detail.dark
+  if (dark === shellDark.value) return
+  shellDark.value = dark
+  if (tokenizerReady.value) void applyCodeTheme()
+}
+window.addEventListener('openit/theme-changed', onShellThemeChanged)
 
 function tokClass(scopes: string[]): string | null {
   const theme = themeRules.value
@@ -93,8 +122,8 @@ async function tokenizeVisible(start: number, end: number): Promise<void> {
   const engine = await getTokenizerEngine()
   if (!tokenizerReady.value) {
     if (!(await engine.setGrammar(lang))) return // 无语法包 → 纯文本
-    await ensureThemeCss()
-    themeRules.value = await getCodeTheme()
+    await ensureThemeCss(currentCodeThemeId())
+    themeRules.value = await getCodeTheme(currentCodeThemeId())
     tokenizerReady.value = true
   }
   // 连续段 tokenize（可见区天然连续；分段的段单独跑）
@@ -265,6 +294,7 @@ onMounted(() => void init())
 
 onBeforeUnmount(() => {
   window.removeEventListener('openit/focus-search', onFocusSearch)
+  window.removeEventListener('openit/theme-changed', onShellThemeChanged)
   if (indexTimer) window.clearInterval(indexTimer)
   searchRunner?.abort()
 })

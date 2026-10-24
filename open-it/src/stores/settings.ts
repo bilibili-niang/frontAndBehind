@@ -29,6 +29,10 @@ export interface SettingsState {
   motion: MotionPreference
   /** 代码连字开关 */
   ligatures: boolean
+  /** ADR-012 双槽：深色外壳下的代码区主题 */
+  codeThemeDark: string
+  /** ADR-012 双槽：浅色外壳下的代码区主题 */
+  codeThemeLight: string
 }
 
 const DEFAULTS: SettingsState = {
@@ -40,6 +44,8 @@ const DEFAULTS: SettingsState = {
   zoom: 100,
   motion: 'system',
   ligatures: true,
+  codeThemeDark: 'dark-plus',
+  codeThemeLight: 'light-plus',
 }
 
 const STORAGE_KEY = 'openit.settings.v2'
@@ -76,6 +82,8 @@ function sanitize(parsed: Partial<SettingsState>): SettingsState {
     zoom: clampZoom(parsed.zoom),
     motion: parsed.motion === 'full' || parsed.motion === 'reduced' ? parsed.motion : DEFAULTS.motion,
     ligatures: typeof parsed.ligatures === 'boolean' ? parsed.ligatures : DEFAULTS.ligatures,
+    codeThemeDark: typeof parsed.codeThemeDark === 'string' ? parsed.codeThemeDark : DEFAULTS.codeThemeDark,
+    codeThemeLight: typeof parsed.codeThemeLight === 'string' ? parsed.codeThemeLight : DEFAULTS.codeThemeLight,
   }
 }
 
@@ -106,6 +114,8 @@ export const useSettingsStore = defineStore('settings', {
         zoom: this.zoom,
         motion: this.motion,
         ligatures: this.ligatures,
+        codeThemeDark: this.codeThemeDark,
+        codeThemeLight: this.codeThemeLight,
       }
       await persistence.set(STORAGE_KEY, JSON.stringify(s))
     },
@@ -148,6 +158,12 @@ export const useSettingsStore = defineStore('settings', {
 
     toggleLigatures(): void {
       this.ligatures = !this.ligatures
+      void this.persist()
+    },
+
+    setCodeTheme(slot: 'dark' | 'light', id: string): void {
+      if (slot === 'dark') this.codeThemeDark = id
+      else this.codeThemeLight = id
       void this.persist()
     },
   },
