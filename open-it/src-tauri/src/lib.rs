@@ -80,7 +80,7 @@ pub fn run() {
 }})();"#
             );
 
-            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+            let webview = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
                 .title("Open It")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(720.0, 480.0)
@@ -90,6 +90,26 @@ pub fn run() {
                 .initialization_script(&init_script)
                 .build()
                 .expect("主窗口创建失败");
+
+            // WebView2 浏览器加速键关闭（快捷键清单 §2①）：Ctrl+F 等先落我们自己的
+            // 键位表，不弹 WebView 自带查找条。非 Windows 平台无此概念
+            #[cfg(windows)]
+            {
+                use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+                use windows_core::Interface;
+                webview
+                    .with_webview(|webview| unsafe {
+                        // Settings() 挂在 ICoreWebView2 上；加速键开关在 Settings3 接口
+                        if let Ok(core) = webview.controller().CoreWebView2() {
+                            if let Ok(settings) = core.Settings() {
+                                if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
+                                    let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+                                }
+                            }
+                        }
+                    })
+                    .expect("WebView2 设置失败");
+            }
             app.manage(commands::AppState(
                 Mutex::new(openit_core::session::SessionManager::new()),
                 history,

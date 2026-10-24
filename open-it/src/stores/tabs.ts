@@ -111,6 +111,24 @@ export const useTabsStore = defineStore('tabs', {
       }
     },
 
+    /** Ctrl+Tab(+Shift)：相邻标签循环切换 */
+    activateAdjacent(delta: 1 | -1): void {
+      if (this.tabs.length === 0) return
+      const i = this.tabs.findIndex((t) => t.id === this.activeId)
+      const base = i === -1 ? 0 : i
+      const next = (base + delta + this.tabs.length) % this.tabs.length
+      const target = this.tabs[next]
+      if (target) this.activeId = target.id
+    },
+
+    /** Ctrl+1~9：跳第 N 个标签（9 = 最后一个，快捷键清单 §1） */
+    activateByIndex(index: number): void {
+      if (this.tabs.length === 0) return
+      const i = index === 8 ? this.tabs.length - 1 : index
+      const target = this.tabs[i]
+      if (target) this.activeId = target.id
+    },
+
     /** 标签拖拽重排 */
     reorder(from: number, to: number): void {
       if (

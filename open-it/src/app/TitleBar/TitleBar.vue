@@ -2,12 +2,25 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import TabBar from '../TabBar/TabBar.vue'
 import SettingsDialog from '../SettingsDialog/SettingsDialog.vue'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 const emit = defineEmits<{ reopenLast: [] }>()
 
 const win = getCurrentWindow()
 const showSettings = ref(false)
+
+function onToggleSettings(): void {
+  showSettings.value = !showSettings.value
+}
+function onEsc(): void {
+  showSettings.value = false
+}
+window.addEventListener('openit/toggle-settings', onToggleSettings)
+window.addEventListener('openit/esc', onEsc)
+onBeforeUnmount(() => {
+  window.removeEventListener('openit/toggle-settings', onToggleSettings)
+  window.removeEventListener('openit/esc', onEsc)
+})
 
 function minimize(): void {
   void win.minimize()

@@ -6,6 +6,7 @@ import './design/base.scss'
 import { useSettingsStore, configureSettingsPersistence } from './stores/settings'
 import { useHistoryStore } from './stores/history'
 import { getSetting, setSetting } from './services/bridge'
+import { installShortcuts } from './composables/useShortcuts'
 
 configureSettingsPersistence({ get: getSetting, set: setSetting })
 
@@ -18,4 +19,5 @@ await settings.load()
 const history = useHistoryStore()
 void history.load()
 
+installShortcuts()
 app.mount('#app')

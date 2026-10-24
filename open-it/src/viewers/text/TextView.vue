@@ -41,6 +41,13 @@ const SEARCH_BUDGET = 16 * 1024 * 1024
 
 const lineHeight = computed(() => settings.fontSize + 7)
 const scroller = ref<HTMLElement | null>(null)
+const searchInput = ref<HTMLInputElement | null>(null)
+
+// Ctrl+F（useShortcuts 统一分发）：聚焦搜索框
+function onFocusSearch(): void {
+  searchInput.value?.focus()
+}
+window.addEventListener('openit/focus-search', onFocusSearch)
 const scrollTop = ref(0)
 const viewportH = ref(600)
 const lines = ref(new Map<number, LineData>())
@@ -257,6 +264,7 @@ async function init(): Promise<void> {
 onMounted(() => void init())
 
 onBeforeUnmount(() => {
+  window.removeEventListener('openit/focus-search', onFocusSearch)
   if (indexTimer) window.clearInterval(indexTimer)
   searchRunner?.abort()
 })
@@ -278,6 +286,7 @@ watch(
   <div class="text-view">
     <div class="search-bar">
       <input
+        ref="searchInput"
         v-model="searchQuery"
         class="search-input"
         type="text"

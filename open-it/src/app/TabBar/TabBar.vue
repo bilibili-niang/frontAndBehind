@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount } from 'vue'
 import { useTabsStore } from '@/stores/tabs'
 
 const emit = defineEmits<{ reopenLast: [] }>()
@@ -9,19 +10,12 @@ function close(event: MouseEvent, id: string): void {
   tabs.closeTab(id)
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  // Ctrl+Shift+T 重开刚关的文件（产品需求 §3.5）
-  if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 't') {
-    event.preventDefault()
-    emit('reopenLast')
-  }
-  if (event.ctrlKey && event.key.toLowerCase() === 'w' && tabs.activeId) {
-    event.preventDefault()
-    tabs.closeTab(tabs.activeId)
-  }
+// Ctrl+Shift+T 重开（产品需求 §3.5）由 useShortcuts 统一注册，这里只听事件
+function onReopenLast(): void {
+  emit('reopenLast')
 }
-
-window.addEventListener('keydown', onKeydown)
+window.addEventListener('openit/reopen-last', onReopenLast)
+onBeforeUnmount(() => window.removeEventListener('openit/reopen-last', onReopenLast))
 </script>
 
 <template>

@@ -2473,6 +2473,8 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "tauri-specta",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
