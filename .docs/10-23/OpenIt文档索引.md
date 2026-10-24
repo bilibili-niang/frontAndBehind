@@ -34,7 +34,7 @@
 - ✅ **1GB 基准实测（2026-10-24，release，`cargo test --release --test bench_large -- --ignored`）**：open 含首屏解码 **1.19ms**（线 200ms）· 行索引全量 **448ms**（949 万行，2.23 GB/s）· 冷跳转至 800 万行处 **75.6ms** · 全文搜索 **795ms**（29.7 万命中，1.26 GB/s，线 2s）——四项全过验收线
 - ⚠️ 测试跑法：cargo 测试全在 `crates/openit-core`（workspace 根跑只见 0 个）；1GB 基准夹具自动生成于 temp 目录（幂等）；vitest 80 用 `pnpm test`
 - 📚 历史存档（504941c4 旧实现实测坑，对参考旧代码者有效）：specta rc.26 三件套版本矩阵；gb18030 超集（0x80→€）配对宽容；oniguruma 导出名 loadWASM（大写）+ CJS default；Windows 活跃 mmap 文件拒绝重写（error 1224）；vite 1420 残留与残留 exe 锁 target；**transform 验证铁律（进程存活≠前端正常，逐模块 curl 验 200）**——通用经验仍适用
-- ⏳ 下一步：v1 工程骨架（Tauri 2 + Vue 3 初始化、tauri-specta 类型管线、首个 viewer）
+- ⏳ 下一站：GUI 人工验收（滚动帧率/深浅主题/搜索交互）+ 标签页完善 + updater 端点配置（发布时）；设计文档中的设置页 18 项清单与 shortcuts 键位表待与新主干 UI 对账
 
 ## 关键决策速览
 
