@@ -40,7 +40,8 @@
 - ✅ **设置页补项（2026-10-24）**：store 扩展 zoom（25~200 clamp）/motion（system|full|reduced）/ligatures；App.vue 应用三通路（--oi-zoom → #app zoom、--oi-ligatures → TextView 代码区、data-motion → 全局 reduced 降级）；SettingsDialog 补界面缩放滑块/等宽字体/动效三态/代码连字 + 清空历史（双击确认式非模态）；Ctrl+= / Ctrl+- / Ctrl+0 缩放三键与滑块同写。对账现况：18 项清单已落 9 项，其余按「不放假设置」原则等对应功能（双槽主题/mermaid/文件关联）就位再上 UI
 - ✅ **ADR-012 双槽代码区主题落地（2026-10-24）**：`themeRegistry.ts` 精选 8 主题（深浅各 4，@shikijs/themes 按需动态 import 独立 chunk）+ `themesByType` 分组；settings 双槽 `codeThemeDark/codeThemeLight`（默认 Dark+/Light+）；App.vue 在 applyTheme 广播 `openit/theme-changed`，TextView 切槽 = 换 CSS 规则 + 清 token 缓存重着色可见区（色值→class 映射随主题变化）；ensureThemeCss 改为 id 固定、textContent 替换式换肤。vitest 82 绿（含 registry 分组单测）+ transform 全 200
 - ✅ **完整回归 + 打包（2026-10-25）**：vitest 82 + cargo 63 全绿；1GB 基准四项（open 1.11ms / 索引 450ms·2.22GB/s / 冷跳转 72ms / 搜索 826ms·29.7 万命中）全过验收线；`pnpm tauri build` 出 **NSIS 安装包 3.29MiB**（验收线 <15MB，余量 4.5 倍），裸 exe 11.3MiB，release 版启动冒烟通过（产物在 target/ 已 ignore，不入库）
-- ⏳ 下一站：文件关联/Jump List（v1.5）；updater 端点 + 签名产物（发布时配 endpoints 后开 createUpdaterArtifacts）；GUI 人工验收清单（双槽主题切换 / 设置持久化重启保持 / 1GB 滚动帧率目测）
+- ✅ **发布就绪包（2026-10-25）**：bundle 元数据补全（publisher/copyright/category/shortDescription「任何文件的 3 秒查看器」）；文件关联扩到 **22 个扩展名 6 组**（文本日志/MD/配置族/表格/JS 族/源码——PRD §3.2 推荐格式档）；NSIS 安装包重出 3.29MiB。单实例转发链路已通（openit/open-paths 事件 → App.vue 开标签），安装后双击关联文件即达旅程 A
+- ⏳ 下一站：安装验证（跑安装包写注册表后双击 .log 实测——改系统状态由用户执行）；Jump List（v1.5，ICustomDestinationList 自写）；updater 端点 + createUpdaterArtifacts（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
 
