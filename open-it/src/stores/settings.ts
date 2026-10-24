@@ -34,6 +34,8 @@ export interface SettingsState {
   /** ADR-012 双槽：浅色外壳下的代码区主题 */
   codeThemeLight: string
   restoreSession: boolean
+  /** 自定义主题色（#RRGGBB）；null = 默认蓝紫（主题文档 §3.5 自定义取色） */
+  accent: string | null
 }
 
 const DEFAULTS: SettingsState = {
@@ -48,6 +50,7 @@ const DEFAULTS: SettingsState = {
   codeThemeDark: 'dark-plus',
   codeThemeLight: 'light-plus',
   restoreSession: true,
+  accent: null,
 }
 
 const STORAGE_KEY = 'openit.settings.v2'
@@ -87,6 +90,7 @@ function sanitize(parsed: Partial<SettingsState>): SettingsState {
     codeThemeDark: typeof parsed.codeThemeDark === 'string' ? parsed.codeThemeDark : DEFAULTS.codeThemeDark,
     codeThemeLight: typeof parsed.codeThemeLight === 'string' ? parsed.codeThemeLight : DEFAULTS.codeThemeLight,
     restoreSession: typeof parsed.restoreSession === 'boolean' ? parsed.restoreSession : DEFAULTS.restoreSession,
+    accent: typeof parsed.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.accent) ? parsed.accent : null,
   }
 }
 
@@ -120,6 +124,7 @@ export const useSettingsStore = defineStore('settings', {
         codeThemeDark: this.codeThemeDark,
         codeThemeLight: this.codeThemeLight,
         restoreSession: this.restoreSession,
+        accent: this.accent,
       }
       await persistence.set(STORAGE_KEY, JSON.stringify(s))
     },
@@ -173,6 +178,12 @@ export const useSettingsStore = defineStore('settings', {
 
     setRestoreSession(enabled: boolean): void {
       this.restoreSession = enabled
+      void this.persist()
+    },
+
+    /** 自定义取色（#RRGGBB）；null = 恢复默认 */
+    setAccent(hex: string | null): void {
+      this.accent = hex
       void this.persist()
     },
   },

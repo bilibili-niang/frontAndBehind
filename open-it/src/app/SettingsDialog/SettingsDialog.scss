@@ -103,3 +103,58 @@ select {
     color: #fff;
   }
 }
+
+// 主题色板（8 预设 + 自定义取色）
+.accent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--oi-space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.accent-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+
+  &:hover {
+    transform: scale(1.12);
+  }
+
+  &.active {
+    border-color: var(--oi-text, currentColor);
+  }
+}
+
+.accent-picker {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--oi-border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.accent-reset {
+  padding: 3px 10px;
+  border: 1px solid var(--oi-border);
+  border-radius: 6px;
+  color: var(--oi-text);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--oi-accent);
+    color: var(--oi-accent);
+  }
+}
+
+.accent-warning {
+  margin: var(--oi-space-1, 4px) 0 0;
+  color: #f5a623;
+  font-size: 12px;
+}

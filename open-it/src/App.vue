@@ -9,6 +9,7 @@ import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
 import { useTabsStore } from './stores/tabs'
 import { saveSession, restoreSession } from './composables/useSessionRestore'
+import { bestForegroundOn } from './utils/contrast'
 import Palette from './app/Palette/Palette.vue'
 
 const settings = useSettingsStore()
@@ -74,6 +75,20 @@ watch(
 
 // 外观三应用（主题文档 §2.4 通路）：缩放/连字走 CSS 变量，动效走 data-motion 属性
 function applyAppearance(): void {
+  // 自定义取色（主题文档 §3.5）：单色覆盖明暗两套预设，文字色按对比度自动取黑/白
+  if (settings.accent) {
+    document.documentElement.style.setProperty('--oi-accent', settings.accent)
+    const rgb = settings.accent
+    const r = parseInt(rgb.slice(1, 3), 16)
+    const g = parseInt(rgb.slice(3, 5), 16)
+    const b = parseInt(rgb.slice(5, 7), 16)
+    document.documentElement.style.setProperty('--oi-accent-weak', `rgba(${r}, ${g}, ${b}, 0.12)`)
+    document.documentElement.style.setProperty('--oi-accent-contrast', bestForegroundOn(settings.accent).color)
+  } else {
+    document.documentElement.style.removeProperty('--oi-accent')
+    document.documentElement.style.removeProperty('--oi-accent-weak')
+    document.documentElement.style.removeProperty('--oi-accent-contrast')
+  }
   document.documentElement.style.setProperty('--oi-zoom', String(settings.zoom / 100))
   document.documentElement.style.setProperty(
     '--oi-ligatures',
@@ -86,7 +101,7 @@ function applyAppearance(): void {
 }
 
 watch(
-  () => [settings.zoom, settings.ligatures, settings.motion],
+  () => [settings.zoom, settings.ligatures, settings.motion, settings.accent],
   applyAppearance,
 )
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useSettingsStore } from '@/stores/settings'
+import { bestForegroundOn } from '@/utils/contrast'
+import { computed } from 'vue'
 
 const emit = defineEmits<{ close: [] }>()
 const settings = useSettingsStore()
@@ -13,6 +15,18 @@ const themes = [
 const parsers = [
   { value: 'markdown-it', label: 'markdown-it（默认）' },
   { value: 'marked', label: 'marked（轻快）' },
+] as const
+
+// 主题色板（主题文档 §3.2：8 预设；单色明暗共用，文字色由对比度护栏自动选）
+const ACCENTS = [
+  { hex: '#4c62f5', name: '蓝紫' },
+  { hex: '#2f8fdd', name: '天蓝' },
+  { hex: '#1fa3a0', name: '青绿' },
+  { hex: '#3a9e4d', name: '翠绿' },
+  { hex: '#c28a1d', name: '琥珀' },
+  { hex: '#d1701f', name: '橙' },
+  { hex: '#cc4b7a', name: '玫红' },
+  { hex: '#6b7280', name: '石墨' },
 ] as const
 
 const fonts = [
@@ -46,6 +60,12 @@ import { ref } from 'vue'
 import { useHistoryStore } from '@/stores/history'
 
 const history = useHistoryStore()
+
+const accentWarning = computed(() =>
+  settings.accent && !bestForegroundOn(settings.accent).passesAA
+    ? '该颜色上的文字对比度不足 3:1，已自动切换文字色'
+    : null,
+)
 const clearArmed = ref(false)
 let clearTimer: number | undefined
 
@@ -81,6 +101,32 @@ function onClearHistory(): void {
           <option v-for="t in themes" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
       </label>
+
+      <div class="field">
+        <span class="field-label">主题色{{ accentWarning ? '（已自动切换文字色）' : '' }}</span>
+        <div class="accent-row">
+          <button
+            v-for="a in ACCENTS"
+            :key="a.hex"
+            class="accent-swatch"
+            :class="{ active: settings.accent === a.hex }"
+            :title="a.name"
+            :style="{ background: a.hex }"
+            @click="settings.setAccent(a.hex)"
+          />
+          <input
+            type="color"
+            class="accent-picker"
+            :value="settings.accent ?? '#4c62f5'"
+            title="自定义取色"
+            @input="settings.setAccent(($event.target as HTMLInputElement).value)"
+          />
+          <button v-if="settings.accent" class="accent-reset" @click="settings.setAccent(null)">
+            恢复默认
+          </button>
+        </div>
+        <p v-if="accentWarning" class="accent-warning">{{ accentWarning }}</p>
+      </div>
 
       <label class="field">
         <span class="field-label">界面缩放 <b>{{ settings.zoom }}%</b>（Ctrl+= / Ctrl+- / Ctrl+0）</span>

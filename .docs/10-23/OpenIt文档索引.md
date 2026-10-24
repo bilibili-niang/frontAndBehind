@@ -44,7 +44,8 @@
 - ✅ **会话恢复落地（2026-10-25，PRD §3.1 v1.5 项）**：`useSessionRestore.ts`——标签快照（路径序列+活动标签）防抖 500ms 存 SQLite `session.tabs`；启动按 `restoreSession` 开关（默认开，设置页通用组）逐个走 openFilePath，断链自然落错误态标签（E-03 语义承接）；快照损坏整体不恢复（契约原则）。vitest 83 绿 + transform 全 200
 - ✅ **命令面板 + 快速切换落地（2026-10-25，PRD §3.7 v1.5 项）**：`app/Palette/` 一个浮层双模式——commands（命令统一入口：打开/关标签/设置/全屏/缩放三连/主题三态/代码主题 8 个/清空历史/恢复会话开关）+ switch（当前标签 + MRU 历史模糊搜索，回车即达）；`fuzzy.ts` 字符序子序列匹配（连续/起始加分）；Ctrl+Shift+P / Ctrl+P 经 useShortcuts 分发 `openit/palette` 事件。vitest 86 绿（fuzzy 单测）
 - ✅ **CSV 表格化落地（2026-10-25，PRD §3.3 v1.5 项）**：`viewers/csv/`——`parseCsv.ts` RFC 4180 状态机（引号内逗号/双引号转义/**引号内换行跨行字段**由 CsvAssembler 行流组装）+ 列对齐规则（缺补空/多截断）；`CsvView.vue` 虚拟滚动表格（行高 24px 复用等高骨架）+ 列头三态排序（数值感知比较）+ 单框筛选 + 10 万行截断黄条（明确规则非静默）；registry 加 csv kind（csv/tsv，二进制仍走 hex 兜底）。vitest 94 绿（解析器 8 用例）
-- ⏳ 下一站：安装验证（跑安装包写注册表后双击 .log 实测——改系统状态由用户执行）；Jump List（v1.5，ICustomDestinationList 自写）；updater 端点 + createUpdaterArtifacts（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一；自定义取色
+- ✅ **自定义取色落地（2026-10-25，PRD §3.5 v1.5 尾项）**：`utils/contrast.ts` WCAG 护栏（相对亮度/对比度/黑白数字取优）——自定义 accent 时按钮文字色自动切换 + 不达标黄字提示；store `accent`（#RRGGBB 校验，null=默认）；设置页 8 预设色板 + 原生 color input 取色器 + 恢复默认。对账现况：**18 项清单已落 10 项**。vitest 97 绿（contrast 3 用例）
+- ⏳ 下一站：安装验证（跑安装包写注册表后双击 .log 实测——改系统状态由用户执行）；Jump List（v1.5，ICustomDestinationList 自写）；updater 端点 + createUpdaterArtifacts（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一；双槽主题 UI 在设置页补全主题名对账
 
 ## 关键决策速览
 
