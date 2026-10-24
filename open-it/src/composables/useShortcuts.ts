@@ -1,6 +1,7 @@
 /**
  * 全局快捷键（OpenIt快捷键清单.md §1/§2；单源注册，TabBar 不再自带监听）
  *
+ * Ctrl+Shift+P 命令面板 / Ctrl+P 快速切换（PRD §3.7）。
  * MVP 键位（本轮落地）：Ctrl+O / Ctrl+W / Ctrl+Shift+T / Ctrl+Tab(+Shift) /
  * Ctrl+1~9 / Ctrl+F / Ctrl+, / F11 / Ctrl+S（吞）/ Esc
  * 缩放三键 Ctrl+= / Ctrl+- / Ctrl+0 同写 settings.zoom（滑块联动）。
@@ -59,6 +60,10 @@ export function handleShortcut(e: KeyboardEvent): void {
       case 'f':
         e.preventDefault()
         window.dispatchEvent(new CustomEvent('openit/focus-search'))
+        return
+      case 'p':
+        e.preventDefault()
+        window.dispatchEvent(new CustomEvent('openit/palette', { detail: e.shiftKey ? 'commands' : 'switch' }))
         return
       case ',':
         e.preventDefault()

@@ -9,9 +9,21 @@ import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
 import { useTabsStore } from './stores/tabs'
 import { saveSession, restoreSession } from './composables/useSessionRestore'
+import Palette from './app/Palette/Palette.vue'
 
 const settings = useSettingsStore()
 const tabs = useTabsStore()
+
+// 命令面板/快速切换（PRD §3.7 v1.5）：useShortcuts 分发事件，实例挂壳层
+const paletteMode = ref<'commands' | 'switch' | null>(null)
+function onPalette(e: Event): void {
+  paletteMode.value = (e as CustomEvent<'commands' | 'switch'>).detail
+}
+function closePalette(): void {
+  paletteMode.value = null
+}
+window.addEventListener('openit/palette', onPalette)
+window.addEventListener('openit/esc', closePalette)
 
 // 主题：system 跟随系统，手动直接切 data-theme
 const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -92,6 +104,7 @@ function reopenLastClosed(): void {
       <ViewerHost v-else :tab="tabs.activeTab" />
     </main>
   </div>
+  <Palette v-if="paletteMode" :mode="paletteMode" @close="closePalette" />
 </template>
 
 <style scoped lang="scss">

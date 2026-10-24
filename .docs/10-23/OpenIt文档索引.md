@@ -42,7 +42,8 @@
 - ✅ **完整回归 + 打包（2026-10-25）**：vitest 82 + cargo 63 全绿；1GB 基准四项（open 1.11ms / 索引 450ms·2.22GB/s / 冷跳转 72ms / 搜索 826ms·29.7 万命中）全过验收线；`pnpm tauri build` 出 **NSIS 安装包 3.29MiB**（验收线 <15MB，余量 4.5 倍），裸 exe 11.3MiB，release 版启动冒烟通过（产物在 target/ 已 ignore，不入库）
 - ✅ **发布就绪包（2026-10-25）**：bundle 元数据补全（publisher/copyright/category/shortDescription「任何文件的 3 秒查看器」）；文件关联扩到 **22 个扩展名 6 组**（文本日志/MD/配置族/表格/JS 族/源码——PRD §3.2 推荐格式档）；NSIS 安装包重出 3.29MiB。单实例转发链路已通（openit/open-paths 事件 → App.vue 开标签），安装后双击关联文件即达旅程 A
 - ✅ **会话恢复落地（2026-10-25，PRD §3.1 v1.5 项）**：`useSessionRestore.ts`——标签快照（路径序列+活动标签）防抖 500ms 存 SQLite `session.tabs`；启动按 `restoreSession` 开关（默认开，设置页通用组）逐个走 openFilePath，断链自然落错误态标签（E-03 语义承接）；快照损坏整体不恢复（契约原则）。vitest 83 绿 + transform 全 200
-- ⏳ 下一站：安装验证（跑安装包写注册表后双击 .log 实测——改系统状态由用户执行）；Jump List（v1.5，ICustomDestinationList 自写）；updater 端点 + createUpdaterArtifacts（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一；命令面板 Ctrl+Shift+P / 快速切换 Ctrl+P
+- ✅ **命令面板 + 快速切换落地（2026-10-25，PRD §3.7 v1.5 项）**：`app/Palette/` 一个浮层双模式——commands（命令统一入口：打开/关标签/设置/全屏/缩放三连/主题三态/代码主题 8 个/清空历史/恢复会话开关）+ switch（当前标签 + MRU 历史模糊搜索，回车即达）；`fuzzy.ts` 字符序子序列匹配（连续/起始加分）；Ctrl+Shift+P / Ctrl+P 经 useShortcuts 分发 `openit/palette` 事件。vitest 86 绿（fuzzy 单测）
+- ⏳ 下一站：安装验证（跑安装包写注册表后双击 .log 实测——改系统状态由用户执行）；Jump List（v1.5，ICustomDestinationList 自写）；updater 端点 + createUpdaterArtifacts（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一；CSV 表格化、自定义取色
 
 ## 关键决策速览
 
