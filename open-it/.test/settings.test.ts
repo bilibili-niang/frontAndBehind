@@ -1,16 +1,30 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useSettingsStore } from '@/stores/settings'
+import {
+  useSettingsStore,
+  configureSettingsPersistence,
+  type SettingsPersistence,
+} from '@/stores/settings'
+
+/** 内存持久化端口（生产实现 = services/bridge 走 SQLite） */
+function memoryPersistence(): SettingsPersistence & { dump(): Map<string, string> } {
+  const store = new Map<string, string>()
+  return {
+    get: async (key) => store.get(key) ?? null,
+    set: async (key, value) => void store.set(key, value),
+    dump: () => store,
+  }
+}
 
 describe('settings store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    localStorage.clear()
+    configureSettingsPersistence(memoryPersistence())
   })
 
-  it('默认值与设置回写', () => {
+  it('默认值与设置回写', async () => {
     const s = useSettingsStore()
-    s.load()
+    await s.load()
     expect(s.theme).toBe('system')
     expect(s.fontSize).toBe(13)
     expect(s.markdownParser).toBe('markdown-it')
@@ -18,29 +32,30 @@ describe('settings store', () => {
     s.setFontSize(16)
     s.setMarkdownParser('marked')
     s.toggleLineWrap()
+    await s.persist()
     expect(s.theme).toBe('dark')
     expect(s.fontSize).toBe(16)
     expect(s.lineWrap).toBe(true)
   })
 
-  it('持久化恢复', () => {
+  it('持久化恢复', async () => {
     const s = useSettingsStore()
-    s.load()
+    await s.load()
     s.setTheme('light')
     s.setFontSize(20)
+    await s.persist()
     const s2 = useSettingsStore()
-    s2.load()
+    await s2.load()
     expect(s2.theme).toBe('light')
     expect(s2.fontSize).toBe(20)
   })
 
-  it('非法持久化数据回落默认（字号夹取 10~28）', () => {
-    localStorage.setItem(
-      'openit.settings.v1',
-      JSON.stringify({ theme: 'hacker', fontSize: 999, fontFamily: 'weird', lineWrap: 'yes' })
-    )
+  it('非法持久化数据整体回落默认（字号夹取 10~28）', async () => {
+    const port = memoryPersistence()
+    configureSettingsPersistence(port)
+    port.dump().set('openit.settings.v2', JSON.stringify({ theme: 'hacker', fontSize: 999, fontFamily: 'weird', lineWrap: 'yes' }))
     const s = useSettingsStore()
-    s.load()
+    await s.load()
     expect(s.theme).toBe('system')
     expect(s.fontSize).toBe(28)
     expect(s.fontFamily).toBe('jetbrains')

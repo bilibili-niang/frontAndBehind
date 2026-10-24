@@ -30,11 +30,13 @@
 - ⏳ 悬而未决（三签字条已按代拟落册，等追认）：① ADR-013 MVP 砍法（Jump List→v1.5、MD 接口+单实现）② 重定位唯一候选须确认 ③ 性能双口径 A/B——三处均带 ⏸ 标记，追认即摘牌，翻案即改文档
 - ✅ **v1 主干融合（2026-10-24，commit 933b0c83）**：远程 504941c4 与平行实现 16a75149 在 open-it/ 同路径平行开发，merge 取舍——**代码主干 = 测试实证版**（vitest 80/80 + cargo 59/59 全绿），旧实现整体移入 git 历史（504941c4 可随时找回）；保留远程有效资产（capabilities 权限、bench/ TS 脚本、bindings.ts 参考件、.vscode）与全部 12 份设计文档
 - ✅ **新主干结构（2026-10-24 实勘）**：Rust 拆独立 crate `src-tauri/crates/openit-core`（encoding/lines/session/search/history + protocol）；前端 `stores/`（tabs/settings/history 三 Pinia）+ `viewers/`（text/hex/markdown + registry.ts 注册表）+ `services/bridge.ts` IPC 层；markdown viewer 已落地（DOMPurify 消毒，PRD §3.4 v1 项兑现）
-- ✅ **IPC 契约（真实源 = src-tauri/src/commands.rs）**：`open_session / read_lines / advance_index / search_session / read_bytes / close_session` + `history_list / touch / remove / clear / toggle_pin / mark_missing` 六件套。⚠️ `packages/types/bindings.ts` 是旧实现参考件（命令名不同），前端以 bridge.ts 为准
+- ✅ **IPC 契约（真实源 = src-tauri/src/commands.rs）**：`open_session / read_lines / advance_index / search_session / read_bytes / close_session` + `history_list / touch / remove / clear / toggle_pin / mark_missing` + `settings_get / settings_set`（settings 落 SQLite，`com.openit.viewer/settings.db`）。⚠️ `packages/types/bindings.ts` 是旧实现参考件（命令名不同），前端以 bridge.ts 为准
 - ✅ **1GB 基准实测（2026-10-24，release，`cargo test --release --test bench_large -- --ignored`）**：open 含首屏解码 **1.19ms**（线 200ms）· 行索引全量 **448ms**（949 万行，2.23 GB/s）· 冷跳转至 800 万行处 **75.6ms** · 全文搜索 **795ms**（29.7 万命中，1.26 GB/s，线 2s）——四项全过验收线
 - ⚠️ 测试跑法：cargo 测试全在 `crates/openit-core`（workspace 根跑只见 0 个）；1GB 基准夹具自动生成于 temp 目录（幂等）；vitest 80 用 `pnpm test`
 - 📚 历史存档（504941c4 旧实现实测坑，对参考旧代码者有效）：specta rc.26 三件套版本矩阵；gb18030 超集（0x80→€）配对宽容；oniguruma 导出名 loadWASM（大写）+ CJS default；Windows 活跃 mmap 文件拒绝重写（error 1224）；vite 1420 残留与残留 exe 锁 target；**transform 验证铁律（进程存活≠前端正常，逐模块 curl 验 200）**——通用经验仍适用
-- ⏳ 下一站：GUI 人工验收（滚动帧率/深浅主题/搜索交互）+ 标签页完善 + updater 端点配置（发布时）；设计文档中的设置页 18 项清单与 shortcuts 键位表待与新主干 UI 对账
+- ✅ **ADR-010 落地（2026-10-24）**：settings 持久化 localStorage → SQLite（openit-core `settings.rs`，KV + theme_mode 契约默认 system + 未知值显式重置，4 单测）；窗口改 Rust 侧创建（initialization_script 在任何页面脚本前锁 data-mode/data-theme + 原生窗口 theme）——深色用户冷启动零白闪；前端 settings store 端口化（生产 bridge / 测试内存实现，旧 localStorage key 契约切换自然失效）；cargo 63 + vitest 80 全绿
+- ⚠️ specta 导出已移除（0.0.13 硬禁 BigInt，主干 u64 命令签名无法导出且从未成功过）——TS 契约真源 = 手写 bridge.ts + @open-it/types，specta 仅承担 invoke_handler 装配；⚠️ `drag_and_drop()`（非 drag_drop_enabled）
+- ⏳ 下一站：设置页 18 项清单与 shortcuts 16 键表对账（AreBrowserAcceleratorKeysEnabled 关闭 + WebView2 加速键清理）；updater 端点配置（发布时）；GUI 人工验收
 
 ## 关键决策速览
 

@@ -1,4 +1,8 @@
 //! Tauri 壳入口：插件装配 + tauri-specta 类型管线（ADR-001 壳交给 Tauri）
+//!
+//! 窗口由 Rust 侧创建（ADR-010 首帧防线）：setup 读 settings 库拿主题三态，
+//! 建窗时设原生 theme 并注入 initialization_script——任何页面脚本之前锁死
+//! data-mode/data-theme，深色用户冷启动零白闪。
 
 mod commands;
 
@@ -21,17 +25,12 @@ pub fn run() {
         commands::history_clear,
         commands::history_toggle_pin,
         commands::history_mark_missing,
+        commands::settings_get,
+        commands::settings_set,
     ]);
 
-    // debug 启动时自动导出 TS 绑定（packages/types/src/bindings.ts）——协议改动编译期可见
-    #[cfg(debug_assertions)]
-    builder
-        .export(
-            specta_typescript::Typescript::default(),
-            "../packages/types/src/bindings.ts",
-        )
-        .expect("导出 tauri-specta TS 绑定失败");
-
+    // specta-typescript 0.0.13 硬禁 BigInt（u64 命令签名无法导出）——TS 契约
+    // 真源是手写 bridge.ts + @open-it/types，specta 仅承担 invoke_handler 装配
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             // 旅程 A：二次启动转发文件路径到已有实例开新标签（ADR-004 单实例）
@@ -54,14 +53,47 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            // MRU 历史库：app 数据目录（不存在则建），初始化失败直接崩（契约失败不静默降级）
+            // MRU 历史库 + 设置库：app 数据目录（不存在则建），初始化失败直接崩（契约失败不静默降级）
             let data_dir = app.path().app_data_dir().expect("获取数据目录失败");
             std::fs::create_dir_all(&data_dir).expect("创建数据目录失败");
             let history = openit_core::history::HistoryStore::open_at(&data_dir.join("history.db"))
                 .expect("历史库初始化失败");
+            let settings =
+                openit_core::settings::SettingsStore::open_at(&data_dir.join("settings.db"))
+                    .expect("设置库初始化失败");
+
+            // 首帧主题（ADR-010）：三态走同一通路，media 查询只在 system 档做解析
+            let mode = settings.theme_mode().expect("读取主题设置失败");
+            let window_theme = match mode.as_str() {
+                "light" => Some(tauri::Theme::Light),
+                "dark" => Some(tauri::Theme::Dark),
+                _ => None,
+            };
+            let init_script = format!(
+                r#"(() => {{
+  const mode = "{mode}";
+  window.__OPEN_IT_THEME_MODE__ = mode;
+  document.documentElement.dataset.mode = mode;
+  document.documentElement.dataset.theme = mode === "system"
+    ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : mode;
+}})();"#
+            );
+
+            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+                .title("Open It")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(720.0, 480.0)
+                .decorations(false)
+                .drag_and_drop(true)
+                .theme(window_theme)
+                .initialization_script(&init_script)
+                .build()
+                .expect("主窗口创建失败");
             app.manage(commands::AppState(
                 Mutex::new(openit_core::session::SessionManager::new()),
                 history,
+                settings,
             ));
             Ok(())
         })

@@ -1,11 +1,14 @@
 /**
  * 设置（产品需求 §3.6：明暗主题/字体/字号/换行/MD 解析器）
- * 持久化 localStorage，单一实现。
+ *
+ * 持久化走 SQLite（经 bridge，ADR-010：Rust 启动同步可读是首帧主题注入的
+ * 硬前提，localStorage 首帧前拿不到）。持久化通道为端口注入：
+ * - 生产：services/bridge（configurePersistence 在 main.ts 装配）
+ * - 测试：内存实现
+ * 旧 localStorage key（openit.settings.v1）不迁移，契约切换自然失效。
  */
 
 import { defineStore } from 'pinia'
-
-const STORAGE_KEY = 'openit.settings.v1'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type MarkdownParserId = 'markdown-it' | 'marked'
@@ -28,28 +31,53 @@ const DEFAULTS: SettingsState = {
   markdownParser: 'markdown-it',
 }
 
+const STORAGE_KEY = 'openit.settings.v2'
+
+export interface SettingsPersistence {
+  get(key: string): Promise<string | null>
+  set(key: string, value: string): Promise<void>
+}
+
+let persistence: SettingsPersistence | null = null
+
+/** main.ts 装配期调用；未配置时 load/persist 为空操作（纯内存使用场景） */
+export function configureSettingsPersistence(p: SettingsPersistence): void {
+  persistence = p
+}
+
 function clampFontSize(n: unknown): number {
   const v = typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : DEFAULTS.fontSize
   return Math.min(28, Math.max(10, v))
+}
+
+function sanitize(parsed: Partial<SettingsState>): SettingsState {
+  return {
+    theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : DEFAULTS.theme,
+    fontSize: clampFontSize(parsed.fontSize),
+    fontFamily: parsed.fontFamily === 'system' ? 'system' : DEFAULTS.fontFamily,
+    lineWrap: typeof parsed.lineWrap === 'boolean' ? parsed.lineWrap : DEFAULTS.lineWrap,
+    markdownParser: parsed.markdownParser === 'marked' ? 'marked' : DEFAULTS.markdownParser,
+  }
 }
 
 export const useSettingsStore = defineStore('settings', {
   state: (): SettingsState => ({ ...DEFAULTS }),
 
   actions: {
-    load(): void {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw) as Partial<SettingsState>
-      this.theme = parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : DEFAULTS.theme
-      this.fontSize = clampFontSize(parsed.fontSize)
-      this.fontFamily = parsed.fontFamily === 'system' ? 'system' : DEFAULTS.fontFamily
-      this.lineWrap = typeof parsed.lineWrap === 'boolean' ? parsed.lineWrap : DEFAULTS.lineWrap
-      this.markdownParser =
-        parsed.markdownParser === 'marked' ? 'marked' : DEFAULTS.markdownParser
+    /** 从持久化通道恢复；非法 JSON 视为整体无效回落默认（不做字段级兜底链） */
+    async load(): Promise<void> {
+      if (!persistence) return
+      const raw = await persistence.get(STORAGE_KEY)
+      if (raw === null) return
+      try {
+        this.$patch(sanitize(JSON.parse(raw) as Partial<SettingsState>))
+      } catch {
+        this.$patch(DEFAULTS)
+      }
     },
 
-    persist(): void {
+    async persist(): Promise<void> {
+      if (!persistence) return
       const s: SettingsState = {
         theme: this.theme,
         fontSize: this.fontSize,
@@ -57,32 +85,32 @@ export const useSettingsStore = defineStore('settings', {
         lineWrap: this.lineWrap,
         markdownParser: this.markdownParser,
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+      await persistence.set(STORAGE_KEY, JSON.stringify(s))
     },
 
     setTheme(theme: ThemeMode): void {
       this.theme = theme
-      this.persist()
+      void this.persist()
     },
 
     setFontSize(size: number): void {
       this.fontSize = clampFontSize(size)
-      this.persist()
+      void this.persist()
     },
 
     setFontFamily(family: CodeFontId): void {
       this.fontFamily = family
-      this.persist()
+      void this.persist()
     },
 
     toggleLineWrap(): void {
       this.lineWrap = !this.lineWrap
-      this.persist()
+      void this.persist()
     },
 
     setMarkdownParser(id: MarkdownParserId): void {
       this.markdownParser = id
-      this.persist()
+      void this.persist()
     },
   },
 })

@@ -74,3 +74,13 @@ export function historyTogglePin(path: string): Promise<boolean> {
 export function historyMarkMissing(paths: string[], missing: boolean): Promise<void> {
   return invoke<void>('history_mark_missing', { paths, missing })
 }
+
+// ---- 设置（SQLite KV，Rust 首帧注入依赖，ADR-010） ----
+
+export function getSetting(key: string): Promise<string | null> {
+  return invoke<string | null>('settings_get', { key })
+}
+
+export function setSetting(key: string, value: string): Promise<void> {
+  return invoke<void>('settings_set', { key, value })
+}

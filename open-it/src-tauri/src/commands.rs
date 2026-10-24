@@ -11,8 +11,27 @@ use openit_core::history::{HistoryEntry, HistoryStore};
 use openit_core::protocol::{IndexProgress, LineData, SearchResult, SessionOpened};
 use openit_core::search::SearchCursor;
 use openit_core::session::{SessionManager, INDEX_CHUNK_BYTES};
+use openit_core::settings::SettingsStore;
 
-pub struct AppState(pub Mutex<SessionManager>, pub HistoryStore);
+pub struct AppState(
+    pub Mutex<SessionManager>,
+    pub HistoryStore,
+    pub SettingsStore,
+);
+
+/// 读取设置项。返回原始 JSON 字符串；不存在返回 null。
+#[tauri::command]
+#[specta::specta]
+pub fn settings_get(state: State<'_, AppState>, key: String) -> Result<Option<String>, String> {
+    state.2.get(&key).map_err(|e| e.to_string())
+}
+
+/// 写入设置项。value 为 JSON 字符串，由调用方按 key 契约序列化。
+#[tauri::command]
+#[specta::specta]
+pub fn settings_set(state: State<'_, AppState>, key: String, value: String) -> Result<(), String> {
+    state.2.set(&key, &value).map_err(|e| e.to_string())
+}
 
 #[tauri::command]
 #[specta::specta]
