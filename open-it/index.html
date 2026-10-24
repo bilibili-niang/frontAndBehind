@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Open It</title>
+    <script>
+      // FOUC 防线（主题文档 §2.3）第二层：Tauri 初始化脚本会在本脚本之前
+      // 注入配置主题（data-theme 已存在时不覆盖）；这里只兜纯浏览器 dev 场景。
+      if (!document.documentElement.dataset.theme) {
+        document.documentElement.dataset.theme = matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches
+          ? "dark"
+          : "light";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

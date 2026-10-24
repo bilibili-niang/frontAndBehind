@@ -1,0 +1,65 @@
+/* Open It design tokens —— 四层：color / type / space / motion（技术选型 §2）
+   明暗双套挂 :root[data-theme]；accent 独立挂 :root[data-accent]，与明暗正交（主题文档 §8）
+   约束：组件样式只消费 token，禁止裸色值（ADR-008） */
+
+:root {
+  /* space */
+  --oi-space-1: 4px;
+  --oi-space-2: 8px;
+  --oi-space-3: 12px;
+  --oi-space-4: 16px;
+  --oi-space-6: 24px;
+  --oi-space-8: 32px;
+
+  /* type（CJK 不打包，走系统栈；代码字体 M0 后内置 JetBrains Mono） */
+  --oi-font-ui: system-ui, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --oi-font-mono: "JetBrains Mono", Consolas, "Cascadia Mono", monospace;
+  --oi-font-size-ui: 13px;
+  --oi-font-size-code: 14px;
+
+  /* motion：曲线写字面量，时长 0.12~0.25s；跟随 prefers-reduced-motion 全局降级 */
+  --oi-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --oi-motion-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* accent 派生：只存基色，hover/active/淡底推导（主题文档 §3.3） */
+  --oi-accent: oklch(0.58 0.18 285);
+  --oi-accent-hover: color-mix(in srgb, var(--oi-accent) 86%, #fff);
+  --oi-accent-active: color-mix(in srgb, var(--oi-accent) 86%, #000);
+  --oi-accent-soft: color-mix(in srgb, var(--oi-accent) 12%, transparent);
+}
+
+/* 预设色板 8 色（蓝紫为出厂默认，其余 7 预设，主题文档 §3.2） */
+:root[data-accent="sky"]      { --oi-accent: oklch(0.62 0.15 235); }
+:root[data-accent="teal"]     { --oi-accent: oklch(0.62 0.13 190); }
+:root[data-accent="green"]    { --oi-accent: oklch(0.62 0.15 150); }
+:root[data-accent="amber"]    { --oi-accent: oklch(0.72 0.14 80); }
+:root[data-accent="orange"]   { --oi-accent: oklch(0.66 0.17 55); }
+:root[data-accent="rose"]     { --oi-accent: oklch(0.62 0.19 5); }
+:root[data-accent="graphite"] { --oi-accent: oklch(0.55 0.02 260); }
+
+:root[data-theme="light"] {
+  --oi-bg: #f6f6f8;
+  --oi-bg-raised: #ffffff;
+  --oi-fg: #1b1b1f;
+  --oi-fg-muted: #6b6b76;
+  --oi-border: #e2e2e8;
+  --oi-titlebar: #ececf1;
+}
+
+:root[data-theme="dark"] {
+  --oi-bg: #17171b;
+  --oi-bg-raised: #1f1f25;
+  --oi-fg: #e8e8ee;
+  --oi-fg-muted: #9a9aa6;
+  --oi-border: #2c2c34;
+  --oi-titlebar: #1b1b20;
+}
+
+/* 动效减弱（主题文档 §6）：默认由 JS 按 prefers-reduced-motion 置 data-motion="reduced" */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0.01s !important;
+  animation-iteration-count: 1 !important;
+}
