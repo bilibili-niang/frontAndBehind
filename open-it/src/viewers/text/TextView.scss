@@ -103,6 +103,7 @@
     padding: var(--oi-space-1) var(--oi-space-3);
     cursor: pointer;
     font-family: var(--oi-font-mono);
+    font-variant-ligatures: var(--oi-ligatures, normal);
     font-size: var(--oi-font-size-xs);
     transition: background var(--oi-duration-fast) var(--oi-ease);
 
@@ -169,11 +170,13 @@
     color: var(--oi-code-lineno);
     font-size: v-bind('`${settings.fontSize}px`');
     font-family: var(--oi-font-mono);
+    font-variant-ligatures: var(--oi-ligatures, normal);
     user-select: none;
   }
 
   .code-text {
     font-family: var(--oi-font-mono);
+    font-variant-ligatures: var(--oi-ligatures, normal);
     font-size: v-bind('`${settings.fontSize}px`');
     color: var(--oi-code-text);
     white-space: pre;

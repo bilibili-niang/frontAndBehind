@@ -76,3 +76,30 @@ select {
     opacity: 0.9;
   }
 }
+
+// 清空历史（双击确认式，非模态）
+.danger-row {
+  border-top: 1px solid var(--oi-border);
+  padding-top: var(--oi-space-3, 12px);
+}
+
+.clear-btn {
+  width: 100%;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--oi-border);
+  color: var(--oi-text);
+  font-size: 13px;
+  transition: all 0.12s cubic-bezier(0.2, 0, 0, 1);
+
+  &:hover {
+    border-color: #e5484d;
+    color: #e5484d;
+  }
+
+  &.armed {
+    background: #e5484d;
+    border-color: #e5484d;
+    color: #fff;
+  }
+}

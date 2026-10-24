@@ -14,6 +14,8 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 export type MarkdownParserId = 'markdown-it' | 'marked'
 export type CodeFontId = 'jetbrains' | 'system'
 
+export type MotionPreference = 'system' | 'full' | 'reduced'
+
 export interface SettingsState {
   theme: ThemeMode
   /** 代码区字号 px */
@@ -21,6 +23,12 @@ export interface SettingsState {
   fontFamily: CodeFontId
   lineWrap: boolean
   markdownParser: MarkdownParserId
+  /** 界面缩放 25%~200（设置页文档 §1 外观组；Ctrl+滚轮/±键同写此值） */
+  zoom: number
+  /** 动效偏好（主题文档 §6：默认跟随系统减弱偏好） */
+  motion: MotionPreference
+  /** 代码连字开关 */
+  ligatures: boolean
 }
 
 const DEFAULTS: SettingsState = {
@@ -29,6 +37,9 @@ const DEFAULTS: SettingsState = {
   fontFamily: 'jetbrains',
   lineWrap: false,
   markdownParser: 'markdown-it',
+  zoom: 100,
+  motion: 'system',
+  ligatures: true,
 }
 
 const STORAGE_KEY = 'openit.settings.v2'
@@ -50,6 +61,11 @@ function clampFontSize(n: unknown): number {
   return Math.min(28, Math.max(10, v))
 }
 
+function clampZoom(n: unknown): number {
+  const v = typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : DEFAULTS.zoom
+  return Math.min(200, Math.max(25, v))
+}
+
 function sanitize(parsed: Partial<SettingsState>): SettingsState {
   return {
     theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : DEFAULTS.theme,
@@ -57,6 +73,9 @@ function sanitize(parsed: Partial<SettingsState>): SettingsState {
     fontFamily: parsed.fontFamily === 'system' ? 'system' : DEFAULTS.fontFamily,
     lineWrap: typeof parsed.lineWrap === 'boolean' ? parsed.lineWrap : DEFAULTS.lineWrap,
     markdownParser: parsed.markdownParser === 'marked' ? 'marked' : DEFAULTS.markdownParser,
+    zoom: clampZoom(parsed.zoom),
+    motion: parsed.motion === 'full' || parsed.motion === 'reduced' ? parsed.motion : DEFAULTS.motion,
+    ligatures: typeof parsed.ligatures === 'boolean' ? parsed.ligatures : DEFAULTS.ligatures,
   }
 }
 
@@ -84,6 +103,9 @@ export const useSettingsStore = defineStore('settings', {
         fontFamily: this.fontFamily,
         lineWrap: this.lineWrap,
         markdownParser: this.markdownParser,
+        zoom: this.zoom,
+        motion: this.motion,
+        ligatures: this.ligatures,
       }
       await persistence.set(STORAGE_KEY, JSON.stringify(s))
     },
@@ -110,6 +132,22 @@ export const useSettingsStore = defineStore('settings', {
 
     setMarkdownParser(id: MarkdownParserId): void {
       this.markdownParser = id
+      void this.persist()
+    },
+
+    /** 缩放三键（Ctrl+= / Ctrl+- / Ctrl+0）与滑块同写此值 */
+    setZoom(zoom: number): void {
+      this.zoom = clampZoom(zoom)
+      void this.persist()
+    },
+
+    setMotion(motion: MotionPreference): void {
+      this.motion = motion
+      void this.persist()
+    },
+
+    toggleLigatures(): void {
+      this.ligatures = !this.ligatures
       void this.persist()
     },
   },

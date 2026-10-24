@@ -37,7 +37,8 @@
 - ✅ **ADR-010 落地（2026-10-24）**：settings 持久化 localStorage → SQLite（openit-core `settings.rs`，KV + theme_mode 契约默认 system + 未知值显式重置，4 单测）；窗口改 Rust 侧创建（initialization_script 在任何页面脚本前锁 data-mode/data-theme + 原生窗口 theme）——深色用户冷启动零白闪；前端 settings store 端口化（生产 bridge / 测试内存实现，旧 localStorage key 契约切换自然失效）；cargo 63 + vitest 80 全绿
 - ⚠️ specta 导出已移除（0.0.13 硬禁 BigInt，主干 u64 命令签名无法导出且从未成功过）——TS 契约真源 = 手写 bridge.ts + @open-it/types，specta 仅承担 invoke_handler 装配；⚠️ `drag_and_drop()`（非 drag_drop_enabled）
 - ✅ **快捷键体系落地（2026-10-24）**：`useShortcuts.ts` 统一注册（Ctrl+O/W/Shift+T/Tab(+Shift)/1~9/F/Ctrl+S 吞+一次性只读提示/,/F11/Esc；IME 组合屏蔽），TabBar 自带监听迁除避免双注册；tabs store 增 `activateAdjacent/activateByIndex`；事件解耦：`openit/focus-search`（TextView 聚焦）、`openit/toggle-settings`+`openit/esc`（TitleBar 设置浮层）；**WebView2 加速键已关**（with_webview → CoreWebView2().Settings().cast::<ICoreWebView2Settings3>().SetAreBrowserAcceleratorKeysEnabled(false)——wry 默认开启且 tauri 未暴露开关，Settings() 挂在 ICoreWebView2 而非 Controller）。快捷键清单余项：缩放三键与 Ctrl+N 随设置页 zoom 项落地
-- ⏳ 下一站：设置页补项对账（字体选择/缩放/动效偏好 + 清空历史，zoom/motion 需 store 扩展与 tokens 应用）；双槽代码区主题（ADR-012）；updater 端点配置（发布时）；GUI 人工验收
+- ✅ **设置页补项（2026-10-24）**：store 扩展 zoom（25~200 clamp）/motion（system|full|reduced）/ligatures；App.vue 应用三通路（--oi-zoom → #app zoom、--oi-ligatures → TextView 代码区、data-motion → 全局 reduced 降级）；SettingsDialog 补界面缩放滑块/等宽字体/动效三态/代码连字 + 清空历史（双击确认式非模态）；Ctrl+= / Ctrl+- / Ctrl+0 缩放三键与滑块同写。对账现况：18 项清单已落 9 项，其余按「不放假设置」原则等对应功能（双槽主题/mermaid/文件关联）就位再上 UI
+- ⏳ 下一站：双槽代码区主题（ADR-012，主题元数据表 + Shiki 双主题注册）；updater 端点配置（发布时）；GUI 人工验收
 
 ## 关键决策速览
 

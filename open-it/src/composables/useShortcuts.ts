@@ -3,12 +3,14 @@
  *
  * MVP 键位（本轮落地）：Ctrl+O / Ctrl+W / Ctrl+Shift+T / Ctrl+Tab(+Shift) /
  * Ctrl+1~9 / Ctrl+F / Ctrl+, / F11 / Ctrl+S（吞）/ Esc
- * 未落：缩放三键（随设置页 zoom 项）、Ctrl+N 新窗口。
+ * 缩放三键 Ctrl+= / Ctrl+- / Ctrl+0 同写 settings.zoom（滑块联动）。
+ * 未落：Ctrl+N 新窗口。
  */
 
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openViaDialog } from './useFileOpen'
 import { useTabsStore } from '@/stores/tabs'
+import { useSettingsStore } from '@/stores/settings'
 
 /** 就近浮层关闭链：设置 → 搜索 → （组件自定义监听 openit/esc） */
 function handleEsc(): void {
@@ -32,6 +34,7 @@ export function handleShortcut(e: KeyboardEvent): void {
   const mod = e.ctrlKey || e.metaKey
   const key = e.key.toLowerCase()
   const tabs = useTabsStore()
+  const settings = useSettingsStore()
 
   // IME 组合输入中不抢键（快捷键清单 §2②）
   if (e.isComposing) return
@@ -60,6 +63,19 @@ export function handleShortcut(e: KeyboardEvent): void {
       case ',':
         e.preventDefault()
         window.dispatchEvent(new CustomEvent('openit/toggle-settings'))
+        return
+      case '=':
+      case '+':
+        e.preventDefault()
+        settings.setZoom(settings.zoom + 10)
+        return
+      case '-':
+        e.preventDefault()
+        settings.setZoom(settings.zoom - 10)
+        return
+      case '0':
+        e.preventDefault()
+        settings.setZoom(100)
         return
       case 's':
         // 裁决③：吞掉 + 一次性轻提示（完全沉默=以为没生效，模态=违反黄条哲学）

@@ -53,3 +53,22 @@ select {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+// 设置驱动的外观变量（App.vue 运行时写入，默认值兜语义初值）
+:root {
+  --oi-zoom: 1;
+  --oi-ligatures: normal;
+}
+
+#app {
+  zoom: var(--oi-zoom);
+}
+
+// 动效减弱（主题文档 §6）：reduced 档全局过渡降级为瞬时
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0.01s !important;
+  animation-iteration-count: 1 !important;
+}

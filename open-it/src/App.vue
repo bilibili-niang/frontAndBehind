@@ -22,6 +22,7 @@ function applyTheme(): void {
 
 onMounted(() => {
   applyTheme()
+  applyAppearance()
   media.addEventListener('change', applyTheme)
   // 旅程 B：拖 N 个文件进窗口 = 多标签（onDragDropEvent 的 drop 载荷是绝对路径数组）
   getCurrentWebview()
@@ -44,6 +45,24 @@ onMounted(() => {
 })
 
 watch(() => settings.theme, applyTheme)
+
+// 外观三应用（主题文档 §2.4 通路）：缩放/连字走 CSS 变量，动效走 data-motion 属性
+function applyAppearance(): void {
+  document.documentElement.style.setProperty('--oi-zoom', String(settings.zoom / 100))
+  document.documentElement.style.setProperty(
+    '--oi-ligatures',
+    settings.ligatures ? 'normal' : 'none',
+  )
+  const reduced =
+    settings.motion === 'reduced' ||
+    (settings.motion === 'system' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
+}
+
+watch(
+  () => [settings.zoom, settings.ligatures, settings.motion],
+  applyAppearance,
+)
 
 function reopenLastClosed(): void {
   const closed = tabs.popClosed()
