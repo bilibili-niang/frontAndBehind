@@ -4,3 +4,21 @@
 .work-card-item {
   --resource-accent: var(--ice-color-primary);
 }
+
+// hover 层平台 icon 组（2026-10-24：替换原「查看全部版本」文字；
+// 彩色 favicon 与白色线性 SVG 混排，统一 18px 方位 + 半透明白底衬托，深浅海报遮罩都可读）
+.card-info-platform-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing);
+}
+
+.card-info-platform-icon {
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-white) 16%, transparent);
+  box-sizing: content-box;
+}

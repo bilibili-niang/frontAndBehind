@@ -405,6 +405,8 @@ export interface ShareItemCard {
   externalSource: string | null;
   externalId: string | null;
   platform: string;
+  /** 成员资源平台去重列表（作品卡 hover 平台 icon 组数据源） */
+  platforms: string[];
   hasExtractCode: boolean;
   linkStatus: number;
   viewCount: number;
