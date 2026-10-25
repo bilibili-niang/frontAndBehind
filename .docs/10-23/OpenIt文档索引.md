@@ -62,6 +62,7 @@
 - ✅ **tab 切换滑动动画（2026-10-25，用户需求）**：淡入淡出 → **方向感知滑动**（标签索引增→新视图从右滑入 slide-left，减→从左 slide-right；首页视为索引 -1，与浏览器/手机空间心智一致）；`Transition :name` 动态绑定，220ms transform+opacity 复合曲线；reduced-motion 全局降级自动覆盖。CDP 双向实证：右移采到 `slide-left-enter-active`、左移 `slide-right-*`
 - ✅ **全格式矩阵自测（2026-10-25）**：从用户电脑收罗 **33 种真实文件**（`.temp/format-matrix/`，collect+run 脚本可复跑）逐个单实例转发打开 + CDP 断言 viewer 类型与内容——**33/33 全绿**（text 13 种/md/csv/word/pdf/hex 9 种/image·media 占位 7 种）。**挖出真 bug：LRU 会话池 keep-alive=5，连开 10+ 文件时 docx/md/pdf 的会话被挤掉报「会话不存在」**——keep-alive 提至 32（标签数上限内不淘汰活跃标签；mmap 只占地址空间不占内存），cargo 63 绿。矩阵两轮自纠（断言误标 svg/ico 为 hex 实为 image 占位）
 - ✅ **图片查看器（2026-10-25，功能矩阵 image 族兑现）**：`viewers/image/ImageView.vue`——**asset 协议直读**（`convertFileSrc` 文件路径转 `asset://`，WebView 直接解码本地文件，零 IPC 字节拷贝；tauri.conf 启 assetProtocol scope `**`）+ 指针手势拖拽平移 + 滚轮缩放（±/适 工具钮，尺寸与百分比指示）。真图实证（用户桌面 jpg 500×500）+ **矩阵回归 33/33：png/jpg/jpeg/svg/bmp/ico 六格式从 pending 占位升级真实 image-view**。安装包 3.92MiB。剩余 pending 仅 media 族（mp4/mp3，v1.5 尾项）
+- ✅ **HTML 渲染预览 + 可复用操作栏（2026-10-25，用户需求）**：`app/ViewerToolbar/` 可复用操作栏容器（动作数组驱动，后续编码切换/换行等动作统一挂这）；TextView 对 .html/.htm 文件默认文本看，操作栏「渲染网页」一键切 **sandbox iframe 渲染**（DOMPurify 消毒 srcdoc + `sandbox=allow-same-origin`，脚本被 sandbox 天然拦截）；按钮态互切（渲染网页 ↔ 看源码）。**CDP 端到端**（真实本机 html 724 字符）：iframe 17 元素渲染、内容可读、消毒链生效。vitest 107 绿
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览

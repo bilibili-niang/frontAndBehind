@@ -15,6 +15,9 @@ import type { TokenLine } from './tokenize/useTokenizer'
 import { colorClassId, colorForScope } from './tokenize/theme'
 import type { CodeThemeId } from './tokenize/themeRegistry'
 import { SearchSessionRunner } from './searchAll'
+import { sanitizeHtml } from '../markdown/sanitize'
+import ViewerToolbar from '@/app/ViewerToolbar/ViewerToolbar.vue'
+import type { ViewerAction } from '@/app/ViewerToolbar/ViewerToolbar.vue'
 import { track } from '@/utils/telemetry'
 import { reopenWithEncoding } from '@/composables/useFileOpen'
 
@@ -228,6 +231,35 @@ function startIndexPolling(): void {
   }, 300)
 }
 
+// ---- HTML 渲染预览（默认文本；操作栏切渲染，DOMPurify 消毒 + sandbox srcdoc） ----
+const isHtmlFile = computed(() => /\.html?$/i.test(props.tab.name))
+const htmlRender = ref(false)
+const renderedHtml = ref('')
+
+const toolbarActions = computed<ViewerAction[]>(() =>
+  isHtmlFile.value
+    ? [{
+        id: 'render-html',
+        label: htmlRender.value ? '看源码' : '渲染网页',
+        title: 'HTML 渲染预览（DOMPurify 消毒）',
+        active: htmlRender.value,
+        onClick: () => void toggleHtmlRender(),
+      }]
+    : [],
+)
+
+async function toggleHtmlRender(): Promise<void> {
+  if (htmlRender.value) {
+    htmlRender.value = false
+    return
+  }
+  // 取全文（HTML 文件通常小；行协议取前 2000 行拼回）
+  if (!props.tab.sessionId) return
+  const batch = await readLines(props.tab.sessionId, 0, 2000)
+  renderedHtml.value = sanitizeHtml(batch.map((l) => l.text).join('\n'))
+  htmlRender.value = true
+}
+
 // ---- M3 搜索面板 ----
 const searchQuery = ref('')
 const searching = ref(false)
@@ -329,6 +361,7 @@ watch(
 <template>
   <div class="text-view">
     <div class="search-bar">
+      <ViewerToolbar v-if="toolbarActions.length" :actions="toolbarActions" />
       <input
         ref="searchInput"
         v-model="searchQuery"
@@ -369,7 +402,14 @@ watch(
 
     <div v-if="sessionError" class="error-tip">{{ sessionError }}</div>
 
-    <div ref="scroller" class="code-scroller code-theme" @scroll.passive="onScroll">
+    <iframe
+      v-if="htmlRender"
+      class="html-preview"
+      :srcdoc="renderedHtml"
+      sandbox="allow-same-origin"
+      title="HTML 渲染预览"
+    ></iframe>
+    <div v-else ref="scroller" class="code-scroller code-theme" @scroll.passive="onScroll">
       <div class="code-canvas" :style="{ height: `${totalHeight(lineCount, lineHeight)}px` }">
         <div
           v-for="line in renderedLines"
