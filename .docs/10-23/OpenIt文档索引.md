@@ -48,6 +48,8 @@
 - ✅ **PDF 乱码事故修复（2026-10-25，用户实测发现）**：PDF（ASCII 结构 + 高熵压缩流）NUL 密度不过阈 → 被当文本乱码渲染——registry 静态层补 `KNOWN_BINARY_EXTS`（pdf/office/压缩包/exe/字体/数据库 27 扩展名）直接路由 hex 兜底；顺带修 TextView「会话未建立」红条竞态（sessionId 异步回填后 watch 重跑 init）。**CDP 实测：单实例转发打开 PDF → hex-view 渲染零乱码**。vitest 99 绿（路由回归用例）
 - ✅ **v0.2.0 打包 + release 白屏修复（2026-10-25）**：版本号 0.1.0 → 0.2.0（双 manifest），NSIS 安装包 3.30MiB。**白屏根因（CDP 远程调试定位）：App.vue 的 paletteMode 补丁用了 `ref` 但 vue import 只有 `onMounted/watch`**——dev 下 Vite 模块图掩盖了这一点只在 release minified 后以 ReferenceError 暴露；修复 + CDP 复验 DOM 挂载/主题注入正常
 - ⚠️ release 排查手段沉淀：`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` 启动 → `http://127.0.0.1:9222/json` → Node 24 内置 WebSocket 走 CDP 读 Runtime.exceptionThrown（release 无 F12）；**静态扫描 vue API import 必须从正确 cwd 跑**（曾跑错目录得到假阴性）；transform 全 200 ≠ 运行时无错（变量未定义是语法合法的）
+- ✅ **Word/Xmind 查看器（2026-10-25，用户需求）**：`read_file_bytes` 命令（容器格式整文件，上限 50MB 显式报错）；`WordView`（docx-preview 渲染，.doc 老格式 OLE2 无轻量方案保持 hex 兜底）；`XmindView`（fflate 解 zip → content.json → 缩进节点树，XMind Zen/2020+ 格式，老版 content.xml 显式报不支持）；registry 加 word/xmind kind。**组件测试基建首例**：vitest 补 @vitejs/plugin-vue + @vue/test-utils + jsdom，XmindView 会话竞态 2 用例钉死。CDP 端到端：xmind 6 节点树 + docx 正文渲染双验证。vitest 106 绿
+- ⚠️ 实测坑：测试夹具两度漏 rootTopic 包裹层（真实 XMind content.json 是 `[{rootTopic}]`）；@vue/test-utils 需 jsdom + vitest config 补 vue 插件；.vue import 在 vitest 须显式后缀
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
