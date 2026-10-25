@@ -62,11 +62,18 @@ onMounted(() => {
 
 watch(() => settings.theme, applyTheme)
 
-// tab 切换埋点（诊断用）
+// tab 切换埋点（诊断用）+ 滑动方向（索引增→左滑，减→右滑；首页视为索引 -1）
+const slideName = ref('slide-left')
+function indexOfId(id: string | null): number {
+  if (!id) return -1
+  return tabs.tabs.findIndex((t) => t.id === id)
+}
 watch(
   () => tabs.activeId,
   (to, from) => {
     if (to !== from) track({ type: 'tab-switch', from: from ?? 'home', to: to ?? 'home' })
+    const di = indexOfId(to) - indexOfId(from)
+    if (di !== 0) slideName.value = di > 0 ? 'slide-left' : 'slide-right'
   },
 )
 
@@ -112,7 +119,7 @@ function reopenLastClosed(): void {
   <div class="app-shell">
     <TitleBar @reopen-last="reopenLastClosed" @go-home="tabs.goHome()" />
     <main class="app-main">
-      <Transition name="view-swap" mode="out-in">
+      <Transition :name="slideName" mode="out-in">
         <HomeView v-if="!tabs.activeTab" key="home" />
         <ViewerHost v-else :key="tabs.activeTab.id" :tab="tabs.activeTab" />
       </Transition>
@@ -124,13 +131,29 @@ function reopenLastClosed(): void {
 <style scoped lang="scss">
 @use './app/app.scss';
 
-.view-swap-enter-active,
-.view-swap-leave-active {
-  transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1);
+/* 方向感知滑动切换（标签索引增→新视图从右滑入，反之从左） */
+.slide-left-enter-active,
+.slide-left-leave-active,
+.slide-right-enter-active,
+.slide-right-leave-active {
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.view-swap-enter-from,
-.view-swap-leave-to {
-  opacity: 0;
+.slide-left-enter-from {
+  transform: translateX(6%);
+  opacity: 0.4;
+}
+.slide-left-leave-to {
+  transform: translateX(-6%);
+  opacity: 0.4;
+}
+
+.slide-right-enter-from {
+  transform: translateX(-6%);
+  opacity: 0.4;
+}
+.slide-right-leave-to {
+  transform: translateX(6%);
+  opacity: 0.4;
 }
 </style>
