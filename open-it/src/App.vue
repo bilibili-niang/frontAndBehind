@@ -8,7 +8,6 @@ import TitleBar from './app/TitleBar/TitleBar.vue'
 import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
 import { useTabsStore } from './stores/tabs'
-import { saveSession, restoreSession } from './composables/useSessionRestore'
 import { bestForegroundOn } from './utils/contrast'
 import Palette from './app/Palette/Palette.vue'
 
@@ -40,7 +39,6 @@ onMounted(() => {
   applyTheme()
   applyAppearance()
   media.addEventListener('change', applyTheme)
-  if (settings.restoreSession) void restoreSession()
   // 旅程 B：拖 N 个文件进窗口 = 多标签（onDragDropEvent 的 drop 载荷是绝对路径数组）
   getCurrentWebview()
     .onDragDropEvent((event) => {
@@ -62,16 +60,6 @@ onMounted(() => {
 })
 
 watch(() => settings.theme, applyTheme)
-
-// 会话快照：tabs 状态变化防抖 500ms 落库（PRD §3.1 会话恢复）
-let sessionSaveTimer: number | undefined
-watch(
-  () => [tabs.tabs.map((t) => t.path), tabs.activeId],
-  () => {
-    if (sessionSaveTimer !== undefined) window.clearTimeout(sessionSaveTimer)
-    sessionSaveTimer = window.setTimeout(() => void saveSession(), 500)
-  },
-)
 
 // 外观三应用（主题文档 §2.4 通路）：缩放/连字走 CSS 变量，动效走 data-motion 属性
 function applyAppearance(): void {
@@ -115,8 +103,10 @@ function reopenLastClosed(): void {
   <div class="app-shell">
     <TitleBar @reopen-last="reopenLastClosed" @go-home="tabs.goHome()" />
     <main class="app-main">
-      <HomeView v-if="!tabs.activeTab" />
-      <ViewerHost v-else :tab="tabs.activeTab" />
+      <Transition name="view-swap" mode="out-in">
+        <HomeView v-if="!tabs.activeTab" key="home" />
+        <ViewerHost v-else :key="tabs.activeTab.id" :tab="tabs.activeTab" />
+      </Transition>
     </main>
   </div>
   <Palette v-if="paletteMode" :mode="paletteMode" @close="closePalette" />
@@ -124,4 +114,14 @@ function reopenLastClosed(): void {
 
 <style scoped lang="scss">
 @use './app/app.scss';
+
+.view-swap-enter-active,
+.view-swap-leave-active {
+  transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.view-swap-enter-from,
+.view-swap-leave-to {
+  opacity: 0;
+}
 </style>

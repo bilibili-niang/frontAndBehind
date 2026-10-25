@@ -62,16 +62,3 @@ describe('settings store', () => {
     expect(s.lineWrap).toBe(false)
   })
 })
-
-describe('会话恢复开关（PRD §3.1）', () => {
-  it('默认开且可关闭持久化', async () => {
-    const s = useSettingsStore()
-    await s.load()
-    expect(s.restoreSession).toBe(true)
-    s.setRestoreSession(false)
-    await s.persist()
-    const s2 = useSettingsStore()
-    await s2.load()
-    expect(s2.restoreSession).toBe(false)
-  })
-})

@@ -19,7 +19,7 @@ onBeforeUnmount(() => window.removeEventListener('openit/reopen-last', onReopenL
 </script>
 
 <template>
-  <div class="tabbar-inner" data-tauri-drag-region>
+  <div class="tabbar tabbar-inner" data-tauri-drag-region>
     <div
       v-for="(tab, index) in tabs.tabs"
       :key="tab.id"
