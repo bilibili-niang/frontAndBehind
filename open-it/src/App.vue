@@ -113,7 +113,7 @@ function reopenLastClosed(): void {
 
 <template>
   <div class="app-shell">
-    <TitleBar @reopen-last="reopenLastClosed" />
+    <TitleBar @reopen-last="reopenLastClosed" @go-home="tabs.goHome()" />
     <main class="app-main">
       <HomeView v-if="!tabs.activeTab" />
       <ViewerHost v-else :tab="tabs.activeTab" />

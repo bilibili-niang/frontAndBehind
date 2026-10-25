@@ -53,6 +53,7 @@
 - ✅ **标题栏拖动修复（2026-10-25，用户实测发现）**：`data-tauri-drag-region` 属性在本机未生效（属性齐全但拖不动）——改用自定义 mousedown handler 调 `win.startDragging()`（原生拖动循环）：header 全区接管 + DOM 冒泡覆盖 TabBar 空隙，`closest('button, .tab')` 排除按钮与标签（原生拖动会吃掉后续 click，单击激活优先）
 - ✅ **主动冒烟矩阵三轮清洗（2026-10-25）**：CDP 交互矩阵（`.temp/cdp-smoke/check.mjs`：壳/CSV/命令面板/快速切换/搜索/设置/取色/快照 10 断言）连揪三个运行时 bug——① Palette.vue 清理残留空 `onMounted`（import 已删）→ setup 抛错整组件渲染成注释（**命令面板从来没能打开**，App 集成测试 mount 真 App.vue 钉死）；② **首启动 argv 文件参数被忽略**（single-instance 只管二次启动）→ 冷启动双击关联文件不开，setup 解析 env::args 补上；③ CsvView 缺会话回填 watch + `watch is not defined`（补丁 import 行静默未匹配）+ 旧 error 未清——「watch 重跑 + error 清零」成对模式三处（TextView/Xmind/Word/Csv）确认无一遗漏。终验矩阵 8/10 绿（余 2 为脚本误报：Ctrl+F 用例错配 CSV 场景、快照断言字符串化）。vitest 108 绿
 - ✅ **标题栏拖动权限修复（2026-10-25，二次实测发现）**：上轮 startDragging 修复后仍拖不动——**根因：`core:window:default` 权限集不含 `allow-start-dragging`**（只有查询类 allow-get/is-*），自定义 mousedown → startDragging 被 ACL 静默拦截。capabilities 显式补 `core:window:allow-start-dragging`，CDP 直调 IPC 实测「权限放行」
+- ✅ **品牌点击回首页（2026-10-25，用户需求）**：tabs store 增 `goHome()`（activeId 置 null → HomeView，标签全保留可点回——「首页态」即无活动标签）；TitleBar 品牌字样可点（`@mousedown.stop` 防拖动 handler 吃掉 click，click 优先）。CDP 双向验证：点品牌 → 首页 + 标签保留；点标签 → viewer 恢复
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览

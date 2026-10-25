@@ -111,6 +111,11 @@ export const useTabsStore = defineStore('tabs', {
       }
     },
 
+    /** 回首页（品牌点击）：activeId 置 null 触发 HomeView；标签全保留可再点回 */
+    goHome(): void {
+      this.activeId = null
+    },
+
     /** Ctrl+Tab(+Shift)：相邻标签循环切换 */
     activateAdjacent(delta: 1 | -1): void {
       if (this.tabs.length === 0) return
