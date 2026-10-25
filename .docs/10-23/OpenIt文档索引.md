@@ -45,7 +45,8 @@
 - ✅ **命令面板 + 快速切换落地（2026-10-25，PRD §3.7 v1.5 项）**：`app/Palette/` 一个浮层双模式——commands（命令统一入口：打开/关标签/设置/全屏/缩放三连/主题三态/代码主题 8 个/清空历史/恢复会话开关）+ switch（当前标签 + MRU 历史模糊搜索，回车即达）；`fuzzy.ts` 字符序子序列匹配（连续/起始加分）；Ctrl+Shift+P / Ctrl+P 经 useShortcuts 分发 `openit/palette` 事件。vitest 86 绿（fuzzy 单测）
 - ✅ **CSV 表格化落地（2026-10-25，PRD §3.3 v1.5 项）**：`viewers/csv/`——`parseCsv.ts` RFC 4180 状态机（引号内逗号/双引号转义/**引号内换行跨行字段**由 CsvAssembler 行流组装）+ 列对齐规则（缺补空/多截断）；`CsvView.vue` 虚拟滚动表格（行高 24px 复用等高骨架）+ 列头三态排序（数值感知比较）+ 单框筛选 + 10 万行截断黄条（明确规则非静默）；registry 加 csv kind（csv/tsv，二进制仍走 hex 兜底）。vitest 94 绿（解析器 8 用例）
 - ✅ **自定义取色落地（2026-10-25，PRD §3.5 v1.5 尾项）**：`utils/contrast.ts` WCAG 护栏（相对亮度/对比度/黑白数字取优）——自定义 accent 时按钮文字色自动切换 + 不达标黄字提示；store `accent`（#RRGGBB 校验，null=默认）；设置页 8 预设色板 + 原生 color input 取色器 + 恢复默认。对账现况：**18 项清单已落 10 项**。vitest 97 绿（contrast 3 用例）
-- ✅ **v0.2.0 打包（2026-10-25）**：版本号 0.1.0 → 0.2.0（双 manifest），NSIS 安装包 `Open It_0.2.0_x64-setup.exe` 3.30MiB，release 启动冒烟通过——**包含 v1.5 全部前端功能**（CSV 表格化/命令面板/快速切换/会话恢复/自定义取色/双槽主题），供用户安装验收
+- ✅ **v0.2.0 打包 + release 白屏修复（2026-10-25）**：版本号 0.1.0 → 0.2.0（双 manifest），NSIS 安装包 3.30MiB。**白屏根因（CDP 远程调试定位）：App.vue 的 paletteMode 补丁用了 `ref` 但 vue import 只有 `onMounted/watch`**——dev 下 Vite 模块图掩盖了这一点只在 release minified 后以 ReferenceError 暴露；修复 + CDP 复验 DOM 挂载/主题注入正常
+- ⚠️ release 排查手段沉淀：`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` 启动 → `http://127.0.0.1:9222/json` → Node 24 内置 WebSocket 走 CDP 读 Runtime.exceptionThrown（release 无 F12）；**静态扫描 vue API import 必须从正确 cwd 跑**（曾跑错目录得到假阴性）；transform 全 200 ≠ 运行时无错（变量未定义是语法合法的）
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
