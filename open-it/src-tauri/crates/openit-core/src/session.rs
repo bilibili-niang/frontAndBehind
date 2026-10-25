@@ -3,7 +3,7 @@
 //! 设计文档 §2：
 //! - open 立即带回首屏（前 256KB 解码），行索引不阻塞打开
 //! - 索引后台渐进建立（[`Session::advance_index`] 由调用方在后台线程反复调用）
-//! - LRU 保活最近 5 个会话，切标签 0ms；关闭 → munmap
+//! - LRU 保活最近 32 个会话（标签数上限内不淘汰活跃标签；mmap 只占地址空间不占内存）
 
 use std::collections::{HashMap, VecDeque};
 use std::fs::File;
@@ -22,8 +22,8 @@ use crate::{CoreError, CoreResult};
 pub const FIRST_PAGE_BYTES: u64 = 256 * 1024;
 /// 后台索引单次推进的扫描字节数
 pub const INDEX_CHUNK_BYTES: u64 = 8 * 1024 * 1024;
-/// LRU 会话保活数量（最近 5 个文件）
-pub const SESSION_KEEP_ALIVE: usize = 5;
+/// LRU 会话保活数量（32 个：标签数上限内不淘汰活跃标签）
+pub const SESSION_KEEP_ALIVE: usize = 32;
 /// 搜索命中预览的字符上限
 pub const PREVIEW_MAX_CHARS: usize = 200;
 
@@ -676,7 +676,7 @@ mod tests {
             let opened = mgr.open(&p, None).unwrap();
             ids.push(opened.session_id);
         }
-        // 6 个文件 → 只留最近 5 个，第 1 个被淘汰
+        // keep-alive+1 个文件 → 第 1 个被淘汰
         assert_eq!(mgr.len(), SESSION_KEEP_ALIVE);
         assert!(!mgr.contains(ids[0]));
         for id in &ids[1..] {
