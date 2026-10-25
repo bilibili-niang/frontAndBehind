@@ -1,6 +1,6 @@
 {
   "name": "@open-it/app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Open It · 任何文件的 3 秒查看器（Tauri 2 + Vue 3）",
   "type": "module",
