@@ -15,6 +15,7 @@ import type { TokenLine } from './tokenize/useTokenizer'
 import { colorClassId, colorForScope } from './tokenize/theme'
 import type { CodeThemeId } from './tokenize/themeRegistry'
 import { SearchSessionRunner } from './searchAll'
+import { track } from '@/utils/telemetry'
 import { reopenWithEncoding } from '@/composables/useFileOpen'
 
 /** 编码切换重开候选（WHATWG label，与 encoding_rs 对齐；v1.5 设计文档 §2 坑 2） */
@@ -243,6 +244,7 @@ function jumpTo(hit: SearchHit): void {
 
 async function runSearch(): Promise<void> {
   if (!props.tab.sessionId || !searchQuery.value.trim() || searching.value) return
+  const searchStart = performance.now()
   searchRunner?.abort()
   const runner = new SearchSessionRunner(props.tab.sessionId, searchQuery.value, SEARCH_BUDGET, 100)
   searchRunner = runner
@@ -260,6 +262,7 @@ async function runSearch(): Promise<void> {
   } finally {
     searchDone.value = true
     searching.value = false
+    track({ type: 'search', ms: Math.round(performance.now() - searchStart), hits: searchHits.value.length })
   }
 }
 

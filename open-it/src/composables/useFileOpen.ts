@@ -6,6 +6,7 @@
  */
 
 import { closeSession, openSession } from '@/services/bridge'
+import { track } from '@/utils/telemetry'
 import { useTabsStore } from '@/stores/tabs'
 import { useHistoryStore } from '@/stores/history'
 import { resolveViewer, viewerKindForFile } from '@/viewers/registry'
@@ -24,7 +25,9 @@ export async function openFilePath(path: string, encoding?: string): Promise<voi
   if (tab.sessionId !== null) return // 已开 → 幂等激活
 
   try {
+    const started = performance.now()
     const opened = await openSession(path, encoding)
+    track({ type: 'open', path, ms: Math.round(performance.now() - started), kind })
     tabs.fillSession(path, opened.sessionId, resolveViewer(kind, opened.isBinary))
     tabs.setEncoding(path, opened.encoding)
     void history.touch(path, name, opened.size)

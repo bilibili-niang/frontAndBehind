@@ -9,6 +9,7 @@ import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
 import { useTabsStore } from './stores/tabs'
 import { bestForegroundOn } from './utils/contrast'
+import { track } from './utils/telemetry'
 import Palette from './app/Palette/Palette.vue'
 
 const settings = useSettingsStore()
@@ -60,6 +61,14 @@ onMounted(() => {
 })
 
 watch(() => settings.theme, applyTheme)
+
+// tab 切换埋点（诊断用）
+watch(
+  () => tabs.activeId,
+  (to, from) => {
+    if (to !== from) track({ type: 'tab-switch', from: from ?? 'home', to: to ?? 'home' })
+  },
+)
 
 // 外观三应用（主题文档 §2.4 通路）：缩放/连字走 CSS 变量，动效走 data-motion 属性
 function applyAppearance(): void {

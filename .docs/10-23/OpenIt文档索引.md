@@ -55,6 +55,7 @@
 - ✅ **标题栏拖动权限修复（2026-10-25，二次实测发现）**：上轮 startDragging 修复后仍拖不动——**根因：`core:window:default` 权限集不含 `allow-start-dragging`**（只有查询类 allow-get/is-*），自定义 mousedown → startDragging 被 ACL 静默拦截。capabilities 显式补 `core:window:allow-start-dragging`，CDP 直调 IPC 实测「权限放行」
 - ✅ **品牌点击回首页（2026-10-25，用户需求）**：tabs store 增 `goHome()`（activeId 置 null → HomeView，标签全保留可点回——「首页态」即无活动标签）；TitleBar 品牌字样可点（`@mousedown.stop` 防拖动 handler 吃掉 click，click 优先）。CDP 双向验证：点品牌 → 首页 + 标签保留；点标签 → viewer 恢复
 - ✅ **tab 三连改（2026-10-25，用户需求）**：① **切换失灵根因**——标题栏拖动排除只写了 `.tab`，标签条空隙按下→滑到标签上释放时原生拖动判定吃掉 click；排除扩为整条 `.tabbar`（任何可能承载点击的区域不得进入拖动循环）。② **会话持久化下线**（用户拍板当前不需要）：App 快照 watch/恢复调用/设置开关/composable 全删（store 字段留兼容旧库值不迁移）。③ **切换动画**：viewer↔首页 Transition（160ms 淡入淡出 out-in，reduced-motion 全局降级自动覆盖）+ tab 激活态 150ms 过渡。CDP 实证：tab 点击切换激活态 ✓、`view-swap-enter-active` MutationObserver 捕获 ✓、启动无标签恢复（单文件启动即单标签）✓。vitest 107 绿
+- ✅ **本地诊断埋点（2026-10-25）**：`utils/telemetry.ts`——open（路径/耗时/viewer 类型）/ search（耗时/命中数）/ tab-switch（来源→目标）三类事件进内存环形缓冲（200 条，**零上报**，隐私铁律延伸：行为数据也不出机器）；设置页「导出诊断」一键拷 JSON 到剪贴板。vitest 107 绿 + CDP 实证按钮在位
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览

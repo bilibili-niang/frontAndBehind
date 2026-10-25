@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useSettingsStore } from '@/stores/settings'
 import { bestForegroundOn } from '@/utils/contrast'
+import { dumpTelemetry } from '@/utils/telemetry'
 import { computed } from 'vue'
 
 const emit = defineEmits<{ close: [] }>()
@@ -68,6 +69,10 @@ const accentWarning = computed(() =>
 )
 const clearArmed = ref(false)
 let clearTimer: number | undefined
+
+function copyDiagnostics(): void {
+  void navigator.clipboard.writeText(dumpTelemetry())
+}
 
 function onClearHistory(): void {
   if (!clearArmed.value) {
@@ -218,6 +223,10 @@ function onClearHistory(): void {
         >
           {{ clearArmed ? '再点一次确认清空全部历史' : '清空浏览历史' }}
         </button>
+      </div>
+
+      <div class="field row">
+        <button class="clear-btn" @click="copyDiagnostics">导出诊断数据（复制到剪贴板）</button>
       </div>
 
       <button class="done-btn" @click="emit('close')">完成</button>
