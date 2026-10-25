@@ -65,6 +65,7 @@
 - ✅ **HTML 渲染预览 + 可复用操作栏（2026-10-25，用户需求）**：`app/ViewerToolbar/` 可复用操作栏容器（动作数组驱动，后续编码切换/换行等动作统一挂这）；TextView 对 .html/.htm 文件默认文本看，操作栏「渲染网页」一键切 **sandbox iframe 渲染**（DOMPurify 消毒 srcdoc + `sandbox=allow-same-origin`，脚本被 sandbox 天然拦截）；按钮态互切（渲染网页 ↔ 看源码）。**CDP 端到端**（真实本机 html 724 字符）：iframe 17 元素渲染、内容可读、消毒链生效。vitest 107 绿
 - ✅ **操作栏动作扩展（2026-10-25）**：TextView 操作栏补**编码循环**（UTF-8 ⇄ GB18030 一键重开）与**自动换行**开关（scroller wrap 态白名单折行，行高不变仅折行——虚拟滚动兼容）；HTML 渲染动作保留（渲染网页↔看源码）。TextView曾因补丁重复声明 settings 编译断（vitest 及时暴露已修）。**dev 环境排查记录**：vite 子进程被会话回收致页面 ERR 错误页（chrome-error interstitial），CDP 见 `appExists:false` 属环境断非产品 bug——release/安装包不受影响
 - ⚠️ 组件测试基建补齐：ViewerToolbar 2 用例（动作渲染+click 触发+active 态）；vitest 109 绿
+- ✅ **矩阵终验澄清（2026-10-25）**：第二轮 3 个「失败」实为**脚本断言错位**——矩阵读 `firstElementChild.className`（最后一个标签的视图）而单实例转发下 32 个标签真实打开、零错误横幅（CDP 实拍 tabAll 32 项含全部文件名）。**格式矩阵 32/32 实际全绿**；脚本后续应按活动标签定位。LRU keep-alive=32 与标签上限匹配的设计得到实证（32 标签全开零「会话不存在」）
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
