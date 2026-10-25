@@ -905,6 +905,8 @@ export default class ShareService {
         externalSource: w.rep.externalSource && w.rep.externalSource !== 'none' ? w.rep.externalSource : null,
         externalId: w.rep.externalId || null,
         platform: rep.platform,
+        // 成员平台去重（2026-10-24 作品卡 hover 平台 icon 组数据源）
+        platforms: [...new Set(members.map((m) => String(m.platform)).filter(Boolean))],
         hasExtractCode: !!rep.extractCode,
         linkStatus: Number(rep.linkStatus),
         viewCount: members.reduce((sum, m) => sum + (Number(m.viewCount) || 0), 0),

@@ -1,9 +1,11 @@
 import { computed, defineComponent, type PropType } from "vue";
 import { useRouter } from "vue-router";
 import { PosterCard } from "@pkg/ui";
+import { PLATFORM_LABELS } from "@pkg/config";
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatBytes } from "../../../detail/utils";
 import type { ShareItemCard } from "@/api/share";
+import { FALLBACK_PLATFORM_ICON, PLATFORM_ICONS } from "./platformIcons";
 import "./index.scss";
 
 // 影片聚合卡（0924 首页聚合粒度=影片）：PosterCard 壳 + 影片信息层，
@@ -66,8 +68,20 @@ export default defineComponent({
                   <span>{props.work.viewCount} 次浏览</span>
                 </div>
                 <div class="card-info-footer">
-                  <span class="card-info-action">
-                    {(props.work.externalId || props.work.versionCount > 1) ? "查看全部版本" : "查看详情"}
+                  {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
+                  <span class="card-info-platform-icons">
+                    {props.work.platforms.map((p) => {
+                      const label = PLATFORM_LABELS[p] ?? p;
+                      return (
+                        <img
+                          key={p}
+                          class="card-info-platform-icon"
+                          src={PLATFORM_ICONS[p] ?? FALLBACK_PLATFORM_ICON}
+                          alt={label}
+                          title={label}
+                        />
+                      );
+                    })}
                   </span>
                 </div>
               </div>
