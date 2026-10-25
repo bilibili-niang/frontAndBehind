@@ -12,6 +12,17 @@ const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
 
 const CSV_EXTS = new Set(['csv', 'tsv'])
 
+// 已知二进制格式（v1/v2 未实现专属 viewer 的类型）→ 静态路由 hex 兜底。
+// NUL 密度启发式覆盖不了 PDF/Office 这类「ASCII 结构 + 高熵压缩流」文件
+// （实测 PDF 被当文本渲染乱码），按扩展名显式兜住——铁律 3 静态层。
+const KNOWN_BINARY_EXTS = new Set([
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+  'zip', 'rar', '7z', 'gz', 'tar', 'bz2', 'xz',
+  'exe', 'dll', 'msi', 'so', 'dylib',
+  'db', 'sqlite', 'sqlite3', 'bin', 'dat', 'iso', 'img',
+  'woff', 'woff2', 'ttf', 'otf', 'eot',
+])
+
 const IMAGE_EXTS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
 ])
@@ -33,6 +44,7 @@ export function viewerKindForFile(name: string): ViewerKind {
   const ext = fileExtension(name)
   if (MARKDOWN_EXTS.has(ext)) return 'markdown'
   if (CSV_EXTS.has(ext)) return 'csv'
+  if (KNOWN_BINARY_EXTS.has(ext)) return 'binary'
   if (IMAGE_EXTS.has(ext)) return 'image'
   if (MEDIA_EXTS.has(ext)) return 'media'
   return 'text'

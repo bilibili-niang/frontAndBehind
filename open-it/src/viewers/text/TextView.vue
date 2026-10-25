@@ -292,6 +292,17 @@ async function init(): Promise<void> {
 
 onMounted(() => void init())
 
+// 会话 id 异步回填（openSession 完成晚于组件挂载）：重跑 init 清掉「会话未建立」红条
+watch(
+  () => props.tab.sessionId,
+  (v, old) => {
+    if (v && !old) {
+      sessionError.value = null
+      void init()
+    }
+  },
+)
+
 onBeforeUnmount(() => {
   window.removeEventListener('openit/focus-search', onFocusSearch)
   window.removeEventListener('openit/theme-changed', onShellThemeChanged)

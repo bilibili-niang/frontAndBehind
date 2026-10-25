@@ -32,10 +32,11 @@ describe('viewerKindForFile 静态路由', () => {
     expect(viewerKindForFile('song.flac')).toBe('media')
   })
 
-  it('未知扩展一律先按 text（交给会话探测裁决）', () => {
-    expect(viewerKindForFile('data.dat')).toBe('text')
-    expect(viewerKindForFile('app.exe')).toBe('text')
+  it('未知扩展仍按 text（交给会话探测裁决）；已知二进制归 binary', () => {
     expect(viewerKindForFile('Makefile')).toBe('text')
+    expect(viewerKindForFile('data.weird')).toBe('text')
+    expect(viewerKindForFile('data.dat')).toBe('binary')
+    expect(viewerKindForFile('app.exe')).toBe('binary')
   })
 })
 
@@ -61,5 +62,19 @@ describe('typeFamilyForFile 首页筛选', () => {
     expect(typeFamilyForFile('cat.jpg')).toBe('image')
     expect(typeFamilyForFile('mix.mp3')).toBe('media')
     expect(typeFamilyForFile('blob.bin')).toBe('other')
+  })
+})
+
+describe('已知二进制格式静态兜底（PDF 乱码事故回归）', () => {
+  it('pdf/office/压缩包/字体 路由 binary（hex 兜底，不乱码渲染）', () => {
+    for (const name of ['a.pdf', 'b.docx', 'c.xlsx', 'd.pptx', 'e.zip', 'f.ttf', 'g.exe']) {
+      expect(viewerKindForFile(name)).toBe('binary')
+    }
+  })
+
+  it('文本族不受影响', () => {
+    expect(viewerKindForFile('a.txt')).toBe('text')
+    expect(viewerKindForFile('a.md')).toBe('markdown')
+    expect(viewerKindForFile('a.csv')).toBe('csv')
   })
 })
