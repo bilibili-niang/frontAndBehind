@@ -117,8 +117,6 @@ function onKeydown(e: KeyboardEvent): void {
   else if (e.key === 'Escape') { e.preventDefault(); emit('close') }
 }
 
-onMounted(() => {
-})
 </script>
 
 <template>

@@ -54,6 +54,21 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+
+            // 首启动 argv 的文件参数（冷启动双击关联文件）：与 single-instance
+            // 二次启动转发同一处理——不带参（正常启动首页）则无事件
+            let startup_files: Vec<String> = std::env::args()
+                .skip(1)
+                .filter(|a| std::path::Path::new(a).is_file())
+                .collect();
+            if !startup_files.is_empty() {
+                let app_handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    // 等窗口与前端监听就绪再投递（mount 完成前 emit 会丢）
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let _ = app_handle.emit("openit/open-paths", startup_files);
+                });
+            }
             // MRU 历史库 + 设置库：app 数据目录（不存在则建），初始化失败直接崩（契约失败不静默降级）
             let data_dir = app.path().app_data_dir().expect("获取数据目录失败");
             std::fs::create_dir_all(&data_dir).expect("创建数据目录失败");

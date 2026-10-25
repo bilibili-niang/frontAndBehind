@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // CSV 表格化（产品需求 §3.3 v1.5：虚拟滚动/排序/筛选）
 // 加载策略：行流读完或 MAX_ROWS 截断（超限黄条明示）；全量在内存后排序/筛选可用
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref , watch } from 'vue'
 import type { Tab } from '@/stores/tabs'
 import { advanceIndex, readLines } from '@/services/bridge'
 import { CsvAssembler, buildTable } from './parseCsv'
@@ -71,6 +71,7 @@ function cycleSort(col: number): void {
 }
 
 async function load(): Promise<void> {
+  loadError.value = null
   if (!props.tab.sessionId) {
     loadError.value = props.tab.error ?? '会话未建立'
     loading.value = false
@@ -120,6 +121,14 @@ function onScroll(): void {
 }
 
 onMounted(() => void load())
+
+// sessionId 异步回填后重跑（TextView 同款竞态修复）
+watch(
+  () => props.tab.sessionId,
+  (v, old) => {
+    if (v && !old) void load()
+  },
+)
 </script>
 
 <template>
