@@ -25,12 +25,11 @@ onBeforeUnmount(() => window.removeEventListener('openit/reopen-last', onReopenL
       :key="tab.id"
       class="tab"
       :class="{ active: tab.id === tabs.activeId, errored: tab.error }"
-      data-tauri-drag-region
       @click="tabs.activate(tab.id)"
       @dragover.prevent
       @drop.prevent="tabs.reorder(index, index)"
     >
-      <span class="tab-name" data-tauri-drag-region>{{ tab.name }}</span>
+      <span class="tab-name">{{ tab.name }}</span>
       <button class="tab-close" title="关闭 (Ctrl+W)" @click="close($event, tab.id)">×</button>
     </div>
     <span v-if="tabs.canReopen" class="reopen-hint">Ctrl+Shift+T 重开</span>

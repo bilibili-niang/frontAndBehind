@@ -57,6 +57,7 @@
 - ✅ **tab 三连改（2026-10-25，用户需求）**：① **切换失灵根因**——标题栏拖动排除只写了 `.tab`，标签条空隙按下→滑到标签上释放时原生拖动判定吃掉 click；排除扩为整条 `.tabbar`（任何可能承载点击的区域不得进入拖动循环）。② **会话持久化下线**（用户拍板当前不需要）：App 快照 watch/恢复调用/设置开关/composable 全删（store 字段留兼容旧库值不迁移）。③ **切换动画**：viewer↔首页 Transition（160ms 淡入淡出 out-in，reduced-motion 全局降级自动覆盖）+ tab 激活态 150ms 过渡。CDP 实证：tab 点击切换激活态 ✓、`view-swap-enter-active` MutationObserver 捕获 ✓、启动无标签恢复（单文件启动即单标签）✓。vitest 107 绿
 - ✅ **本地诊断埋点（2026-10-25）**：`utils/telemetry.ts`——open（路径/耗时/viewer 类型）/ search（耗时/命中数）/ tab-switch（来源→目标）三类事件进内存环形缓冲（200 条，**零上报**，隐私铁律延伸：行为数据也不出机器）；设置页「导出诊断」一键拷 JSON 到剪贴板。vitest 107 绿 + CDP 实证按钮在位
 - ✅ **Word 空白修复（2026-10-25，用户实测发现）**：自定义 renderAsync 参数组合（inWrapper:false + ignoreWidth + breakPages + experimental）实测致 **section 丢失**（容器有 wrapper 但 0 section 0 文字）——jsdom 本地复现对照定位：默认参数正常渲染正文。改为默认参数 + 容器只管滚动（docx-wrapper 自带灰底居中纸张布局）。CDP 终验：1 section + 正文完整
+- ✅ **tab 切换二次修复（2026-10-25，用户实测仍失灵）**：真凶是 `.tab`/`.tab-name` 上残留的 `data-tauri-drag-region` 属性——**WebView2 原生 drag-region 命中元素即接管手势，click 被吞**（与我们的 JS handler 无关，上轮只改了 JS 排除层）。清除标签内全部 drag-region（仅标签条根部空隙保留可拖）。CDP 抖动往返（按下→移 4px→释放 ×4 轮）`1,0,1,0` 全过。教训入档：**drag-region 属性与 click 是互斥的，凡可点击元素绝不能带此属性**
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
