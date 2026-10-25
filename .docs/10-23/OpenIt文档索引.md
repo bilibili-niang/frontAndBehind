@@ -58,6 +58,7 @@
 - ✅ **本地诊断埋点（2026-10-25）**：`utils/telemetry.ts`——open（路径/耗时/viewer 类型）/ search（耗时/命中数）/ tab-switch（来源→目标）三类事件进内存环形缓冲（200 条，**零上报**，隐私铁律延伸：行为数据也不出机器）；设置页「导出诊断」一键拷 JSON 到剪贴板。vitest 107 绿 + CDP 实证按钮在位
 - ✅ **Word 空白修复（2026-10-25，用户实测发现）**：自定义 renderAsync 参数组合（inWrapper:false + ignoreWidth + breakPages + experimental）实测致 **section 丢失**（容器有 wrapper 但 0 section 0 文字）——jsdom 本地复现对照定位：默认参数正常渲染正文。改为默认参数 + 容器只管滚动（docx-wrapper 自带灰底居中纸张布局）。CDP 终验：1 section + 正文完整
 - ✅ **tab 切换二次修复（2026-10-25，用户实测仍失灵）**：真凶是 `.tab`/`.tab-name` 上残留的 `data-tauri-drag-region` 属性——**WebView2 原生 drag-region 命中元素即接管手势，click 被吞**（与我们的 JS handler 无关，上轮只改了 JS 排除层）。清除标签内全部 drag-region（仅标签条根部空隙保留可拖）。CDP 抖动往返（按下→移 4px→释放 ×4 轮）`1,0,1,0` 全过。教训入档：**drag-region 属性与 click 是互斥的，凡可点击元素绝不能带此属性**
+- ✅ **PDF 正式预览（2026-10-25，用户需求替代 hex 兜底）**：`viewers/pdf/PdfView.vue`——pdfjs-dist 6.4（worker `?url` 资产跨线程解析）；**分页虚拟化**（可视页 ±1 渲染 canvas，等高 slot 占位，GB 级不卡）；工具栏页码指示。registry：pdf 从 KNOWN_BINARY_EXTS 摘除 → 专属 `pdf` kind；四 viewer 同款会话竞态 watch 对齐。**真文件实证**（用户本机简历 PDF 393KB）：canvas 渲染 + 像素采样 486 暗像素（非空白）。安装包 3.88MiB（pdfjs 增量）
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览

@@ -6,7 +6,7 @@
  * 2. 运行时：Rust 会话探测 isBinary → text 转 binary（hex 兜底，铁律 3 永不弹「无法打开」）
  */
 
-export type ViewerKind = 'text' | 'markdown' | 'csv' | 'word' | 'xmind' | 'image' | 'media' | 'binary'
+export type ViewerKind = 'text' | 'markdown' | 'csv' | 'word' | 'xmind' | 'pdf' | 'image' | 'media' | 'binary'
 
 const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
 
@@ -14,13 +14,14 @@ const CSV_EXTS = new Set(['csv', 'tsv'])
 
 // 容器格式：前端解析渲染（docx-preview / xmind content.json）
 const WORD_EXTS = new Set(['docx'])
+const PDF_EXTS = new Set(['pdf'])
 const XMIND_EXTS = new Set(['xmind'])
 
 // 已知二进制格式（v1/v2 未实现专属 viewer 的类型）→ 静态路由 hex 兜底。
 // NUL 密度启发式覆盖不了 PDF/Office 这类「ASCII 结构 + 高熵压缩流」文件
 // （实测 PDF 被当文本渲染乱码），按扩展名显式兜住——铁律 3 静态层。
 const KNOWN_BINARY_EXTS = new Set([
-  'pdf', 'doc', 'xls', 'xlsx', 'ppt', 'pptx',
+  'doc', 'xls', 'xlsx', 'ppt', 'pptx',
   'zip', 'rar', '7z', 'gz', 'tar', 'bz2', 'xz',
   'exe', 'dll', 'msi', 'so', 'dylib',
   'db', 'sqlite', 'sqlite3', 'bin', 'dat', 'iso', 'img',
@@ -49,6 +50,7 @@ export function viewerKindForFile(name: string): ViewerKind {
   if (MARKDOWN_EXTS.has(ext)) return 'markdown'
   if (CSV_EXTS.has(ext)) return 'csv'
   if (WORD_EXTS.has(ext)) return 'word'
+  if (PDF_EXTS.has(ext)) return 'pdf'
   if (XMIND_EXTS.has(ext)) return 'xmind'
   if (KNOWN_BINARY_EXTS.has(ext)) return 'binary'
   if (IMAGE_EXTS.has(ext)) return 'image'
