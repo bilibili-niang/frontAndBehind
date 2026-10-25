@@ -27,12 +27,8 @@ async function load(): Promise<void> {
     if (!props.tab.sessionId) throw new Error(props.tab.error ?? '会话未建立')
     const bytes = await readFileBytes(props.tab.sessionId)
     const { renderAsync } = await import('docx-preview')
-    await renderAsync(new Uint8Array(bytes), container.value ?? undefined, undefined, {
-      inWrapper: false,
-      ignoreWidth: false,
-      breakPages: true,
-      experimental: true,
-    })
+    // 默认参数渲染（inWrapper 等）——自定义参数组合曾致 section 丢失（实测 0 section 0 文字）
+    await renderAsync(new Uint8Array(bytes), container.value ?? undefined)
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -67,11 +63,8 @@ async function load(): Promise<void> {
   color: #e5484d;
 }
 
-// docx-preview 自带 docx 样式注入 styleContainer（这里复用渲染容器），只做底色隔离
+// docx-preview 默认注入 .docx-wrapper（灰底 + 居中纸张布局）——容器只管滚动
 .docx-container {
   min-height: 100%;
-  background: var(--oi-bg);
-  color: #000; // 文档纸张内容固定黑字白底（docx 自带排版，不随外壳主题）
-  padding: var(--oi-space-4, 16px);
 }
 </style>
