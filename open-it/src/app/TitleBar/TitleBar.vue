@@ -9,6 +9,14 @@ const emit = defineEmits<{ reopenLast: [] }>()
 const win = getCurrentWindow()
 const showSettings = ref(false)
 
+// 自定义窗口拖动（data-tauri-drag-region 在本机失效的兜底）：header 全区
+// mousedown → startDragging 原生拖动循环；按钮与标签排除（否则原生拖动吃掉 click）
+function onDragStart(e: MouseEvent): void {
+  if (e.button !== 0) return
+  if ((e.target as HTMLElement).closest('button, .tab')) return
+  void win.startDragging()
+}
+
 function onToggleSettings(): void {
   showSettings.value = !showSettings.value
 }
@@ -34,7 +42,7 @@ function close(): void {
 </script>
 
 <template>
-  <header class="titlebar" data-tauri-drag-region>
+  <header class="titlebar" data-tauri-drag-region @mousedown="onDragStart">
     <div class="brand" data-tauri-drag-region>Open It</div>
     <TabBar class="tabbar" @reopen-last="emit('reopenLast')" />
     <div class="actions">

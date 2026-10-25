@@ -50,6 +50,7 @@
 - ⚠️ release 排查手段沉淀：`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` 启动 → `http://127.0.0.1:9222/json` → Node 24 内置 WebSocket 走 CDP 读 Runtime.exceptionThrown（release 无 F12）；**静态扫描 vue API import 必须从正确 cwd 跑**（曾跑错目录得到假阴性）；transform 全 200 ≠ 运行时无错（变量未定义是语法合法的）
 - ✅ **Word/Xmind 查看器（2026-10-25，用户需求）**：`read_file_bytes` 命令（容器格式整文件，上限 50MB 显式报错）；`WordView`（docx-preview 渲染，.doc 老格式 OLE2 无轻量方案保持 hex 兜底）；`XmindView`（fflate 解 zip → content.json → 缩进节点树，XMind Zen/2020+ 格式，老版 content.xml 显式报不支持）；registry 加 word/xmind kind。**组件测试基建首例**：vitest 补 @vitejs/plugin-vue + @vue/test-utils + jsdom，XmindView 会话竞态 2 用例钉死。CDP 端到端：xmind 6 节点树 + docx 正文渲染双验证。vitest 106 绿
 - ⚠️ 实测坑：测试夹具两度漏 rootTopic 包裹层（真实 XMind content.json 是 `[{rootTopic}]`）；@vue/test-utils 需 jsdom + vitest config 补 vue 插件；.vue import 在 vitest 须显式后缀
+- ✅ **标题栏拖动修复（2026-10-25，用户实测发现）**：`data-tauri-drag-region` 属性在本机未生效（属性齐全但拖不动）——改用自定义 mousedown handler 调 `win.startDragging()`（原生拖动循环）：header 全区接管 + DOM 冒泡覆盖 TabBar 空隙，`closest('button, .tab')` 排除按钮与标签（原生拖动会吃掉后续 click，单击激活优先）
 - ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
