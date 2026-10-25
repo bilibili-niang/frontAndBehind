@@ -84,3 +84,8 @@ export function getSetting(key: string): Promise<string | null> {
 export function setSetting(key: string, value: string): Promise<void> {
   return invoke<void>('settings_set', { key, value })
 }
+
+/** 容器格式整文件字节（word/xmind 前端解析用；上限 50MB） */
+export function readFileBytes(sessionId: number): Promise<number[]> {
+  return invoke<number[]>('read_file_bytes', { sessionId })
+}

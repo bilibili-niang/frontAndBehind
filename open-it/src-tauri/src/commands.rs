@@ -87,7 +87,27 @@ pub fn search_session(
     Ok(sess.search(&query, &mut cursor, budget, max_hits as usize))
 }
 
-/// hex 视图数据源：读取会话原始字节区间
+/// 容器格式整文件字节（word/xmind 等前端解析用）；上限 50MB，超限显式报错。
+/// 同时是 hex 视图数据源（读取会话原始字节区间）
+#[tauri::command]
+#[specta::specta]
+pub fn read_file_bytes(
+    state: State<'_, AppState>,
+    session_id: u64,
+) -> Result<Vec<u8>, String> {
+    const MAX_CONTAINER_BYTES: u64 = 50 * 1024 * 1024;
+    let mut mgr = state.0.lock().expect("AppState 中毒");
+    let session = mgr.get(session_id).map_err(|e| e.to_string())?;
+    let sess = session.lock().expect("Session 中毒");
+    if sess.bytes().len() as u64 > MAX_CONTAINER_BYTES {
+        return Err(format!(
+            "文件 {} MB 超过容器解析上限 50 MB",
+            sess.bytes().len() / 1024 / 1024
+        ));
+    }
+    Ok(sess.bytes().to_vec())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn read_bytes(

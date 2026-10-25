@@ -3,6 +3,8 @@ import type { Tab } from '@/stores/tabs'
 import TextView from './text/TextView.vue'
 import MarkdownView from './markdown/MarkdownView.vue'
 import CsvView from './csv/CsvView.vue'
+import WordView from './word/WordView.vue'
+import XmindView from './xmind/XmindView.vue'
 import HexView from './hex/HexView.vue'
 
 const props = defineProps<{ tab: Tab }>()
@@ -16,6 +18,8 @@ const pendingKinds = ['image', 'media'] as const
     <TextView v-if="props.tab.kind === 'text'" :tab="props.tab" />
     <MarkdownView v-else-if="props.tab.kind === 'markdown'" :tab="props.tab" />
     <CsvView v-else-if="props.tab.kind === 'csv'" :tab="props.tab" />
+    <WordView v-else-if="props.tab.kind === 'word'" :tab="props.tab" />
+    <XmindView v-else-if="props.tab.kind === 'xmind'" :tab="props.tab" />
     <HexView v-else-if="props.tab.kind === 'binary'" :tab="props.tab" />
     <div v-else class="pending">
       <p class="pending-title">{{ props.tab.name }}</p>

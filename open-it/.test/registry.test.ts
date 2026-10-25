@@ -66,10 +66,15 @@ describe('typeFamilyForFile 首页筛选', () => {
 })
 
 describe('已知二进制格式静态兜底（PDF 乱码事故回归）', () => {
-  it('pdf/office/压缩包/字体 路由 binary（hex 兜底，不乱码渲染）', () => {
-    for (const name of ['a.pdf', 'b.docx', 'c.xlsx', 'd.pptx', 'e.zip', 'f.ttf', 'g.exe']) {
+  it('pdf/老doc/压缩包/字体 路由 binary（hex 兜底，不乱码渲染）', () => {
+    for (const name of ['a.pdf', 'b.doc', 'c.xlsx', 'd.pptx', 'e.zip', 'f.ttf', 'g.exe']) {
       expect(viewerKindForFile(name)).toBe('binary')
     }
+  })
+
+  it('容器格式专属 viewer（word/xmind）', () => {
+    expect(viewerKindForFile('a.docx')).toBe('word')
+    expect(viewerKindForFile('b.xmind')).toBe('xmind')
   })
 
   it('文本族不受影响', () => {

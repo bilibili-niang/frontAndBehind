@@ -18,6 +18,7 @@ pub fn run() {
         commands::advance_index,
         commands::search_session,
         commands::read_bytes,
+        commands::read_file_bytes,
         commands::close_session,
         commands::history_list,
         commands::history_touch,
