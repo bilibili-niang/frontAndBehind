@@ -197,3 +197,11 @@
   background: #fff;
   color: #000;
 }
+
+// 自动换行态（设置开关）：行容器允许折行
+.code-scroller.wrap {
+  :deep(.code-line) {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+}

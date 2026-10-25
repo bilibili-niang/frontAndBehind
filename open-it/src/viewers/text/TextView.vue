@@ -38,6 +38,12 @@ function onEncodingChange(event: Event): void {
   void reopenWithEncoding(props.tab.path, label)
 }
 
+/** 操作栏编码循环：UTF-8 → GB18030 → UTF-8 */
+function cycleEncoding(): void {
+  const next = (props.tab.encoding ?? 'UTF-8').toUpperCase().includes('GB') ? 'utf-8' : 'gb18030'
+  void reopenWithEncoding(props.tab.path, next)
+}
+
 const props = defineProps<{ tab: Tab }>()
 const settings = useSettingsStore()
 
@@ -236,17 +242,35 @@ const isHtmlFile = computed(() => /\.html?$/i.test(props.tab.name))
 const htmlRender = ref(false)
 const renderedHtml = ref('')
 
-const toolbarActions = computed<ViewerAction[]>(() =>
-  isHtmlFile.value
-    ? [{
-        id: 'render-html',
-        label: htmlRender.value ? '看源码' : '渲染网页',
-        title: 'HTML 渲染预览（DOMPurify 消毒）',
-        active: htmlRender.value,
-        onClick: () => void toggleHtmlRender(),
-      }]
-    : [],
-)
+const toolbarActions = computed<ViewerAction[]>(() => {
+  const actions: ViewerAction[] = []
+  // 编码循环切换（UTF-8 ⇄ GB18030 家族；换行开关）
+  actions.push({
+    id: 'encoding',
+    label: `${props.tab.encoding ?? 'UTF-8'} ⇄`,
+    title: '编码切换重开（UTF-8 ⇄ GB18030）',
+    onClick: () => void cycleEncoding(),
+  })
+  if (!htmlRender.value) {
+    actions.push({
+      id: 'wrap',
+      label: '换行',
+      title: '自动换行开关',
+      active: settings.lineWrap,
+      onClick: () => settings.toggleLineWrap(),
+    })
+  }
+  if (isHtmlFile.value) {
+    actions.push({
+      id: 'render-html',
+      label: htmlRender.value ? '看源码' : '渲染网页',
+      title: 'HTML 渲染预览（DOMPurify 消毒）',
+      active: htmlRender.value,
+      onClick: () => void toggleHtmlRender(),
+    })
+  }
+  return actions
+})
 
 async function toggleHtmlRender(): Promise<void> {
   if (htmlRender.value) {
@@ -409,7 +433,7 @@ watch(
       sandbox="allow-same-origin"
       title="HTML 渲染预览"
     ></iframe>
-    <div v-else ref="scroller" class="code-scroller code-theme" @scroll.passive="onScroll">
+    <div v-else ref="scroller" class="code-scroller code-theme" :class="{ wrap: settings.lineWrap }" @scroll.passive="onScroll">
       <div class="code-canvas" :style="{ height: `${totalHeight(lineCount, lineHeight)}px` }">
         <div
           v-for="line in renderedLines"
