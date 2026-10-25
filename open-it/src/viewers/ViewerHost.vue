@@ -6,12 +6,13 @@ import CsvView from './csv/CsvView.vue'
 import WordView from './word/WordView.vue'
 import XmindView from './xmind/XmindView.vue'
 import PdfView from './pdf/PdfView.vue'
+import ImageView from './image/ImageView.vue'
 import HexView from './hex/HexView.vue'
 
 const props = defineProps<{ tab: Tab }>()
 
 // v1 范围：text / markdown / binary(hex) 已交付；image/media 基础查看随后补
-const pendingKinds = ['image', 'media'] as const
+const pendingKinds = ['media'] as const
 </script>
 
 <template>
@@ -22,6 +23,7 @@ const pendingKinds = ['image', 'media'] as const
     <WordView v-else-if="props.tab.kind === 'word'" :tab="props.tab" />
     <XmindView v-else-if="props.tab.kind === 'xmind'" :tab="props.tab" />
     <PdfView v-else-if="props.tab.kind === 'pdf'" :tab="props.tab" />
+    <ImageView v-else-if="props.tab.kind === 'image'" :tab="props.tab" />
     <HexView v-else-if="props.tab.kind === 'binary'" :tab="props.tab" />
     <div v-else class="pending">
       <p class="pending-title">{{ props.tab.name }}</p>
