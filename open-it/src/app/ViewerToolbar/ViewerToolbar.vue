@@ -21,7 +21,9 @@ defineProps<{ actions: ViewerAction[] }>()
       :class="{ active: a.active }"
       :title="a.title ?? a.label"
       @click="a.onClick"
-    >{{ a.label }}</button>
+    >
+      {{ a.label }}
+    </button>
   </div>
 </template>
 
@@ -41,7 +43,9 @@ defineProps<{ actions: ViewerAction[] }>()
   color: var(--oi-fg-muted, #888);
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.15s cubic-bezier(0.2, 0, 0, 1), border-color 0.15s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    color 0.15s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.15s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     color: var(--oi-text);

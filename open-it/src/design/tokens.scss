@@ -12,6 +12,9 @@
   --oi-text-faint: rgba(31, 35, 40, 0.38);
   --oi-border: rgba(0, 0, 0, 0.1);
   --oi-accent: #4c62f5;
+  // accent 底上的文字色 token 默认值（默认蓝紫上白字达标 WCAG）；
+  // 自定义 accent 时 App.vue 用 utils/contrast.ts 算出的黑/白择优值覆盖此变量
+  --oi-accent-contrast: #ffffff;
   --oi-accent-weak: rgba(76, 98, 245, 0.1);
   --oi-danger: #d73a49;
   --oi-success: #1a7f37;

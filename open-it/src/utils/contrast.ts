@@ -9,17 +9,9 @@ export function parseHexColor(hex: string): [number, number, number] | null {
   if (!m) return null
   const h = m[1]
   if (h.length === 3) {
-    return [
-      parseInt(h[0] + h[0], 16),
-      parseInt(h[1] + h[1], 16),
-      parseInt(h[2] + h[2], 16),
-    ]
+    return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)]
   }
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ]
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]
 }
 
 function channelLuminance(c: number): number {
@@ -31,11 +23,7 @@ function channelLuminance(c: number): number {
 export function relativeLuminance(hex: string): number | null {
   const rgb = parseHexColor(hex)
   if (!rgb) return null
-  return (
-    0.2126 * channelLuminance(rgb[0]) +
-    0.7152 * channelLuminance(rgb[1]) +
-    0.0722 * channelLuminance(rgb[2])
-  )
+  return 0.2126 * channelLuminance(rgb[0]) + 0.7152 * channelLuminance(rgb[1]) + 0.0722 * channelLuminance(rgb[2])
 }
 
 /** WCAG 对比度（1~21） */

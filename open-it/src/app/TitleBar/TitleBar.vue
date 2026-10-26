@@ -4,7 +4,7 @@ import TabBar from '../TabBar/TabBar.vue'
 import SettingsDialog from '../SettingsDialog/SettingsDialog.vue'
 import { onBeforeUnmount, ref } from 'vue'
 
-const emit = defineEmits<{ reopenLast: [] ; goHome: [] }>()
+const emit = defineEmits<{ reopenLast: []; goHome: [] }>()
 
 const win = getCurrentWindow()
 const showSettings = ref(false)
@@ -45,13 +45,7 @@ function close(): void {
 
 <template>
   <header class="titlebar" data-tauri-drag-region @mousedown="onDragStart">
-    <div
-      class="brand"
-      data-tauri-drag-region
-      title="回到首页"
-      @mousedown.stop
-      @click="emit('goHome')"
-    >Open It</div>
+    <div class="brand" data-tauri-drag-region title="回到首页" @mousedown.stop @click="emit('goHome')">Open It</div>
     <TabBar class="tabbar" @reopen-last="emit('reopenLast')" />
     <div class="actions">
       <button class="action-btn" title="设置" @click="showSettings = true">⚙</button>

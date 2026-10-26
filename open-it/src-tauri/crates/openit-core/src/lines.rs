@@ -119,7 +119,13 @@ impl LineIndex {
     ///
     /// 行数语义：非空文件至少 1 行；`\n` 开启下一行，但**文件末尾的 `\n` 不产生幽灵空行**
     /// （"a\nb\n" = 2 行，"a\nb\nc" = 3 行）
-    pub fn absorb(&mut self, chunk: &[u8], mode: LineScanMode, chunk_start: u64, final_chunk: bool) {
+    pub fn absorb(
+        &mut self,
+        chunk: &[u8],
+        mode: LineScanMode,
+        chunk_start: u64,
+        final_chunk: bool,
+    ) {
         debug_assert_eq!(chunk_start, self.scanned_to, "absorb 必须从上次游标处继续");
         if self.line_count == 0 && !chunk.is_empty() {
             // 非空文件的第一行从这里开始计数（空文件行数恒 0）
@@ -143,7 +149,7 @@ impl LineIndex {
 
     fn push_next_line(&mut self, next_line_start: u64) {
         self.line_count += 1;
-        if (self.line_count - 1) % CHECKPOINT_LINES == 0 {
+        if (self.line_count - 1).is_multiple_of(CHECKPOINT_LINES) {
             self.checkpoints.push(next_line_start);
         }
     }
@@ -222,7 +228,13 @@ mod tests {
         idx.absorb(b"hello", LineScanMode::Byte, 0, true);
         assert_eq!(idx.line_count(), 1);
         assert!(idx.is_done());
-        assert_eq!(idx.locate_hint(0), Some(LocateHint { byte_offset: 0, lines_to_scan: 0 }));
+        assert_eq!(
+            idx.locate_hint(0),
+            Some(LocateHint {
+                byte_offset: 0,
+                lines_to_scan: 0
+            })
+        );
         assert_eq!(idx.locate_hint(1), None);
     }
 
@@ -259,8 +271,16 @@ mod tests {
             let hint = idx.locate_hint(n as u64).expect("行已索引");
             let k = (n as u64) / CHECKPOINT_LINES;
             // 起点 = 该检查点行的起始偏移，剩余 = 与目标行的距离
-            assert_eq!(hint.byte_offset, starts[(k * CHECKPOINT_LINES) as usize], "line {n}");
-            assert_eq!(hint.lines_to_scan, (n as u64) % CHECKPOINT_LINES, "line {n}");
+            assert_eq!(
+                hint.byte_offset,
+                starts[(k * CHECKPOINT_LINES) as usize],
+                "line {n}"
+            );
+            assert_eq!(
+                hint.lines_to_scan,
+                (n as u64) % CHECKPOINT_LINES,
+                "line {n}"
+            );
             if (n as u64) % CHECKPOINT_LINES == 0 {
                 assert_eq!(hint.byte_offset, s, "检查点行必须精确: line {n}");
             }
@@ -316,10 +336,7 @@ mod tests {
         // 构造一个高/低字节含 0A 的字符：U+0A0A？'ଊ'。U+610A → 0A 61（LE 低字节 0A!）
         // '愊' U+610A LE 字节序 = 0A 61 —— 若不按对齐扫，单字节 memchr(0x0A) 会误切
         let s = "愊愊\nb"; // U+610A 的 LE 编码首字节就是 0x0A
-        let bytes: Vec<u8> = s
-            .encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect();
+        let bytes: Vec<u8> = s.encode_utf16().flat_map(u16::to_le_bytes).collect();
         let mut idx = LineIndex::new();
         idx.absorb(&bytes, LineScanMode::Utf16Le, 0, true);
         // 只有真正的 '\n'（0A 00）算换行 → 2 行
@@ -346,7 +363,12 @@ mod tests {
         while pos < bytes.len() {
             let end = ((pos + chunk) / 2 * 2).min(bytes.len());
             let final_chunk = end == bytes.len();
-            inc.absorb(&bytes[pos..end], LineScanMode::Utf16Le, pos as u64, final_chunk);
+            inc.absorb(
+                &bytes[pos..end],
+                LineScanMode::Utf16Le,
+                pos as u64,
+                final_chunk,
+            );
             pos = end;
         }
         let mut all = LineIndex::new();

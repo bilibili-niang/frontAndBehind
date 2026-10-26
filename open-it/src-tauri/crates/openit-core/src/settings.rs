@@ -19,7 +19,9 @@ impl SettingsStore {
                 value TEXT NOT NULL
             )",
         )?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     pub fn open_in_memory() -> rusqlite::Result<Self> {
@@ -30,7 +32,9 @@ impl SettingsStore {
                 value TEXT NOT NULL
             )",
         )?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     pub fn get(&self, key: &str) -> rusqlite::Result<Option<String>> {

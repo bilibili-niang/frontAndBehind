@@ -2451,7 +2451,7 @@ dependencies = [
 
 [[package]]
 name = "openit-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aho-corasick",
  "chardetng",
@@ -2467,7 +2467,7 @@ dependencies = [
 
 [[package]]
 name = "openit-tauri"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "openit-core",
  "specta",

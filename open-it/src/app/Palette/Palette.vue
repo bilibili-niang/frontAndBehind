@@ -59,14 +59,25 @@ const allItems = computed<Item[]>(() => {
   }
   const items: Item[] = [
     { id: 'open', label: '打开文件…', hint: 'Ctrl+O', run: () => void openViaDialog() },
-    { id: 'close-tab', label: '关闭当前标签', hint: 'Ctrl+W', run: () => { if (tabs.activeId) tabs.closeTab(tabs.activeId) } },
+    {
+      id: 'close-tab',
+      label: '关闭当前标签',
+      hint: 'Ctrl+W',
+      run: () => {
+        if (tabs.activeId) tabs.closeTab(tabs.activeId)
+      },
+    },
     { id: 'settings', label: '打开设置', hint: 'Ctrl+,', run: () => dispatch('openit/toggle-settings') },
     { id: 'fullscreen', label: '切换全屏', hint: 'F11', run: toggleFullscreen },
     { id: 'zoom-in', label: '界面放大', hint: 'Ctrl+=', run: () => settings.setZoom(settings.zoom + 10) },
     { id: 'zoom-out', label: '界面缩小', hint: 'Ctrl+-', run: () => settings.setZoom(settings.zoom - 10) },
     { id: 'zoom-reset', label: '缩放重置 100%', hint: 'Ctrl+0', run: () => settings.setZoom(100) },
     { id: 'clear-history', label: '清空浏览历史', hint: '首页 · 固定项保留', run: () => void history.clear() },
-    { id: 'restore-toggle', label: settings.restoreSession ? '关闭「启动恢复会话」' : '开启「启动恢复会话」', run: () => settings.setRestoreSession(!settings.restoreSession) },
+    {
+      id: 'restore-toggle',
+      label: settings.restoreSession ? '关闭「启动恢复会话」' : '开启「启动恢复会话」',
+      run: () => settings.setRestoreSession(!settings.restoreSession),
+    },
   ]
   for (const t of [
     { id: 'system' as const, label: '主题：跟随系统' },
@@ -111,12 +122,20 @@ function runActive(): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'ArrowDown') { e.preventDefault(); move(1) }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1) }
-  else if (e.key === 'Enter') { e.preventDefault(); runActive() }
-  else if (e.key === 'Escape') { e.preventDefault(); emit('close') }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    move(1)
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    move(-1)
+  } else if (e.key === 'Enter') {
+    e.preventDefault()
+    runActive()
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    emit('close')
+  }
 }
-
 </script>
 
 <template>

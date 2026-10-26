@@ -28,10 +28,12 @@
     margin-top: var(--oi-space-6);
     padding: var(--oi-space-3) var(--oi-space-8);
     background: var(--oi-accent);
-    color: #fff;
+    color: var(--oi-accent-contrast);
     border-radius: var(--oi-radius-md);
     font-size: var(--oi-font-size-lg);
-    transition: opacity var(--oi-duration-normal) var(--oi-ease), transform var(--oi-duration-fast) var(--oi-ease);
+    transition:
+      opacity var(--oi-duration-normal) var(--oi-ease),
+      transform var(--oi-duration-fast) var(--oi-ease);
 
     &:hover {
       opacity: 0.92;
@@ -80,7 +82,9 @@
     border-radius: var(--oi-radius-sm);
     font-size: var(--oi-font-size-sm);
     color: var(--oi-text-secondary);
-    transition: background var(--oi-duration-fast) var(--oi-ease), color var(--oi-duration-fast) var(--oi-ease);
+    transition:
+      background var(--oi-duration-fast) var(--oi-ease),
+      color var(--oi-duration-fast) var(--oi-ease);
 
     &:hover {
       color: var(--oi-text);
@@ -124,7 +128,9 @@
   border: 1px solid var(--oi-border);
   border-radius: var(--oi-radius-md);
   cursor: pointer;
-  transition: border-color var(--oi-duration-fast) var(--oi-ease), transform var(--oi-duration-fast) var(--oi-ease);
+  transition:
+    border-color var(--oi-duration-fast) var(--oi-ease),
+    transform var(--oi-duration-fast) var(--oi-ease);
 
   &:hover {
     border-color: var(--oi-accent);

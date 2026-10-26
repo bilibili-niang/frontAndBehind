@@ -68,7 +68,7 @@ select {
   align-self: flex-end;
   padding: var(--oi-space-2) var(--oi-space-4);
   background: var(--oi-accent);
-  color: #fff;
+  color: var(--oi-accent-contrast);
   border-radius: var(--oi-radius-sm);
   transition: opacity var(--oi-duration-fast) var(--oi-ease);
 
@@ -118,7 +118,9 @@ select {
   border-radius: 6px;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    border-color 0.12s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.12s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     transform: scale(1.12);

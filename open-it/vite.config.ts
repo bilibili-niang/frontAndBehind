@@ -8,17 +8,17 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@open-it/types': fileURLToPath(new URL('./packages/types/src/index.ts', import.meta.url))
-    }
+      '@open-it/types': fileURLToPath(new URL('./packages/types/src/index.ts', import.meta.url)),
+    },
   },
   clearScreen: false,
   server: {
     port: 1420,
-    strictPort: true
+    strictPort: true,
   },
   build: {
     target: 'es2022',
     outDir: 'dist',
-    emptyOutDir: true
-  }
+    emptyOutDir: true,
+  },
 })

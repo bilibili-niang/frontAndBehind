@@ -9,8 +9,8 @@
 //! 验收线（非功能需求）：任意文件首屏 < 200ms / GB 级全文搜索 < 2s / 滚动 60fps
 //! （滚动=单次 read_lines 60 行，以 <5ms 为代理指标）
 
-use openit_core::session::{Session, SessionManager, INDEX_CHUNK_BYTES};
 use openit_core::search::SearchCursor;
+use openit_core::session::{Session, SessionManager, INDEX_CHUNK_BYTES};
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
 use std::time::Instant;
@@ -25,7 +25,12 @@ fn fixture_path() -> PathBuf {
 /// 幂等生成 1GB 日志夹具（每 ~64 行埋一个 ERROR 关键词）
 fn ensure_fixture() -> PathBuf {
     let path = fixture_path();
-    if path.exists() && path.metadata().map(|m| m.len() == TARGET_BYTES).unwrap_or(false) {
+    if path.exists()
+        && path
+            .metadata()
+            .map(|m| m.len() == TARGET_BYTES)
+            .unwrap_or(false)
+    {
         return path;
     }
     let f = std::fs::File::create(&path).expect("创建夹具失败");
@@ -92,9 +97,16 @@ fn bench_1gb_open_read_index_search() {
     let t1 = Instant::now();
     let lines = sess.read_lines(mid, 60);
     let read_elapsed = t1.elapsed();
-    println!("read_lines(8M 行处, 60 行): {:?}  实际 {} 行", read_elapsed, lines.len());
+    println!(
+        "read_lines(8M 行处, 60 行): {:?}  实际 {} 行",
+        read_elapsed,
+        lines.len()
+    );
     assert_eq!(lines.len(), 60);
-    assert!(read_elapsed.as_millis() < 5, "read_lines 超时: {read_elapsed:?}");
+    assert!(
+        read_elapsed.as_millis() < 5,
+        "read_lines 超时: {read_elapsed:?}"
+    );
 
     // 3b) 冷跳转语义实测（索引未就绪时 read_lines 同步推进索引）：清空索引后跳 8M 行
     //     该成本 = 剩余未索引部分的扫描时间，前端以「≥ N 行（统计中…）」渐进呈现覆盖
@@ -129,7 +141,10 @@ fn bench_1gb_open_read_index_search() {
         total,
         gb / search_elapsed.as_secs_f64()
     );
-    assert!(search_elapsed.as_secs_f64() < 2.0, "搜索超时: {search_elapsed:?}");
+    assert!(
+        search_elapsed.as_secs_f64() < 2.0,
+        "搜索超时: {search_elapsed:?}"
+    );
     // 1GB / ~64 行一错 → 约 2.8 万命中（数量级断言）
     assert!(total > 20_000, "命中数异常: {total}");
 

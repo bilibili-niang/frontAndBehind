@@ -150,9 +150,18 @@ mod tests {
 
     #[test]
     fn bom_detection_three_kinds() {
-        assert_eq!(detect_bom(&[0xEF, 0xBB, 0xBF, 0x61]), Some(encoding_rs::UTF_8));
-        assert_eq!(detect_bom(&[0xFF, 0xFE, 0x61, 0x00]), Some(encoding_rs::UTF_16LE));
-        assert_eq!(detect_bom(&[0xFE, 0xFF, 0x00, 0x61]), Some(encoding_rs::UTF_16BE));
+        assert_eq!(
+            detect_bom(&[0xEF, 0xBB, 0xBF, 0x61]),
+            Some(encoding_rs::UTF_8)
+        );
+        assert_eq!(
+            detect_bom(&[0xFF, 0xFE, 0x61, 0x00]),
+            Some(encoding_rs::UTF_16LE)
+        );
+        assert_eq!(
+            detect_bom(&[0xFE, 0xFF, 0x00, 0x61]),
+            Some(encoding_rs::UTF_16BE)
+        );
         assert_eq!(detect_bom(&[0x61, 0x62]), None);
         assert_eq!(detect_bom(&[]), None);
     }
@@ -218,7 +227,13 @@ mod tests {
     #[test]
     fn detect_utf16_with_bom_is_text() {
         let mut data = vec![0xFF, 0xFE];
-        data.extend_from_slice("hello\n".encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>().as_slice());
+        data.extend_from_slice(
+            "hello\n"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes)
+                .collect::<Vec<u8>>()
+                .as_slice(),
+        );
         let g = detect_encoding(&data);
         assert_eq!(g.encoding, encoding_rs::UTF_16LE);
         assert!(g.confident);
@@ -252,7 +267,10 @@ mod tests {
 
     #[test]
     fn incremental_decode_utf16le_chunked() {
-        let mut src = "a中\n".encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>();
+        let mut src = "a中\n"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>();
         // 拆成 2 字节一块（半 code unit 边界也要能跨）
         let mut dec = IncrementalDecoder::new(encoding_rs::UTF_16LE);
         let mut acc = String::new();

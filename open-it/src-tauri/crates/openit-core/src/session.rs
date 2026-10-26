@@ -13,7 +13,9 @@ use std::time::Instant;
 
 use memmap2::Mmap;
 
-use crate::encoding::{detect_encoding, utf8_safe_prefix, IncrementalDecoder, EncodingGuess, SNIFF_BYTES};
+use crate::encoding::{
+    detect_encoding, utf8_safe_prefix, EncodingGuess, IncrementalDecoder, SNIFF_BYTES,
+};
 use crate::lines::{find_newlines, newline_width, LineIndex, LineScanMode};
 use crate::protocol::{IndexProgress, LineData, SessionOpened, MAX_LINE_CHARS};
 use crate::{CoreError, CoreResult};
@@ -58,7 +60,11 @@ impl Session {
         Self::open_inner(id, path, Some(enc))
     }
 
-    fn open_inner(id: u64, path: &Path, forced: Option<&'static encoding_rs::Encoding>) -> CoreResult<Self> {
+    fn open_inner(
+        id: u64,
+        path: &Path,
+        forced: Option<&'static encoding_rs::Encoding>,
+    ) -> CoreResult<Self> {
         // 先用 metadata 判类型（Windows 上 File::open 目录行为平台相关，不依赖它）
         let meta = std::fs::metadata(path)?;
         if !meta.is_file() {
@@ -160,7 +166,11 @@ impl Session {
 
         if nls.is_empty() {
             // 首屏一个换行都没有：单行超大 → 截断展示（真实行长未知，truncated 交给 UI 提示 hex）
-            let cut = if is_whole_file { data.len() } else { self.safe_cut(cap) };
+            let cut = if is_whole_file {
+                data.len()
+            } else {
+                self.safe_cut(cap)
+            };
             let text = self.decode_range(0, cut);
             let (t, over) = truncate_chars(text, MAX_LINE_CHARS);
             return vec![LineData {
@@ -185,8 +195,10 @@ impl Session {
         segs.iter()
             .enumerate()
             .map(|(i, seg)| {
-                let (t, over) =
-                    truncate_chars(seg.strip_suffix('\r').unwrap_or(seg).to_string(), MAX_LINE_CHARS);
+                let (t, over) = truncate_chars(
+                    seg.strip_suffix('\r').unwrap_or(seg).to_string(),
+                    MAX_LINE_CHARS,
+                );
                 LineData {
                     n: i as u64,
                     text: t,
@@ -216,7 +228,12 @@ impl Session {
             Some(m) => &m[..],
             None => &[],
         };
-        session.index.absorb(&data[from..end], session.scan_mode, from as u64, final_chunk);
+        session.index.absorb(
+            &data[from..end],
+            session.scan_mode,
+            from as u64,
+            final_chunk,
+        );
         IndexProgress {
             session_id: session.id,
             indexed_lines: session.index.line_count(),
@@ -266,8 +283,10 @@ impl Session {
         }
         let mut out = Vec::with_capacity(segs.len());
         for (i, seg) in segs.iter().enumerate() {
-            let (t, over) =
-                truncate_chars(seg.strip_suffix('\r').unwrap_or(seg).to_string(), MAX_LINE_CHARS);
+            let (t, over) = truncate_chars(
+                seg.strip_suffix('\r').unwrap_or(seg).to_string(),
+                MAX_LINE_CHARS,
+            );
             out.push(LineData {
                 n: start_line + i as u64,
                 text: t,
@@ -458,7 +477,11 @@ mod tests {
             let lines = sess.read_lines(start, 7);
             for (i, line) in lines.iter().enumerate() {
                 assert_eq!(line.n, start + i as u64, "start={start}");
-                assert_eq!(line.text, reference[(start + i as u64) as usize], "start={start}");
+                assert_eq!(
+                    line.text,
+                    reference[(start + i as u64) as usize],
+                    "start={start}"
+                );
             }
         }
         // 尾部不足 count
@@ -531,7 +554,11 @@ mod tests {
     #[test]
     fn utf16le_file_detected_and_decoded() {
         let mut bytes: Vec<u8> = vec![0xFF, 0xFE];
-        bytes.extend("u16 line1\n行二\n".encode_utf16().flat_map(u16::to_le_bytes));
+        bytes.extend(
+            "u16 line1\n行二\n"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes),
+        );
         let path = write_temp("sess-u16.txt", &bytes);
         let (mut mgr, opened) = open_session(&path);
         assert_eq!(opened.encoding, "UTF-16LE");
@@ -653,13 +680,20 @@ mod tests {
     #[test]
     fn open_with_utf16le_explicit_sets_scan_mode() {
         // 无 BOM 的 UTF-16 文件：常规 open 会判 binary；显式编码后按文本处理
-        let bytes: Vec<u8> = "行一\n行二\n".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let bytes: Vec<u8> = "行一\n行二\n"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
         let path = write_temp("sess-force-u16.txt", &bytes);
         let mut mgr2 = SessionManager::new();
         let opened2 = mgr2.open(&path, Some("utf-16le")).unwrap();
         assert!(!opened2.is_binary);
         assert_eq!(opened2.encoding, "UTF-16LE");
-        let texts: Vec<&str> = opened2.first_lines.iter().map(|l| l.text.as_str()).collect();
+        let texts: Vec<&str> = opened2
+            .first_lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect();
         assert_eq!(texts, vec!["行一", "行二"]);
     }
 
@@ -686,8 +720,11 @@ mod tests {
 
     #[test]
     fn close_is_idempotent() {
-        let path = write_temp("sess-close.txt", b"x
-");
+        let path = write_temp(
+            "sess-close.txt",
+            b"x
+",
+        );
         let (mut mgr, opened) = open_session(&path);
         let id = opened.session_id;
         assert!(mgr.contains(id));

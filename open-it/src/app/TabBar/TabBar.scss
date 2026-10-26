@@ -21,7 +21,9 @@
   border-radius: var(--oi-radius-sm) var(--oi-radius-sm) 0 0;
   color: var(--oi-text-secondary);
   cursor: pointer;
-  transition: background var(--oi-duration-fast) var(--oi-ease), color var(--oi-duration-fast) var(--oi-ease);
+  transition:
+    background var(--oi-duration-fast) var(--oi-ease),
+    color var(--oi-duration-fast) var(--oi-ease);
 
   &:hover {
     background: var(--oi-bg-hover);

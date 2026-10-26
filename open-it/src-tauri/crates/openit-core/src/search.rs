@@ -117,21 +117,15 @@ impl Session {
         // 回扫行首（UTF-16 对齐；窗口 4KB，超长行预览只取命中附近）
         let back_limit = self.aligned(hit.saturating_sub(PREVIEW_BACK_BYTES));
         let line_start = match self.scan_mode {
-            LineScanMode::Byte => {
-                memchr::memrchr(b'\n', &data[back_limit..hit])
-                    .map(|i| back_limit + i + 1)
-                    .unwrap_or(back_limit)
-            }
-            LineScanMode::Utf16Le => {
-                utf16_memrchr(&data[back_limit..hit], true)
-                    .map(|i| back_limit + i + 2)
-                    .unwrap_or(back_limit)
-            }
-            LineScanMode::Utf16Be => {
-                utf16_memrchr(&data[back_limit..hit], false)
-                    .map(|i| back_limit + i + 2)
-                    .unwrap_or(back_limit)
-            }
+            LineScanMode::Byte => memchr::memrchr(b'\n', &data[back_limit..hit])
+                .map(|i| back_limit + i + 1)
+                .unwrap_or(back_limit),
+            LineScanMode::Utf16Le => utf16_memrchr(&data[back_limit..hit], true)
+                .map(|i| back_limit + i + 2)
+                .unwrap_or(back_limit),
+            LineScanMode::Utf16Be => utf16_memrchr(&data[back_limit..hit], false)
+                .map(|i| back_limit + i + 2)
+                .unwrap_or(back_limit),
         };
         // 行尾：命中后第一个换行（不含）或窗口上限
         let fwd_limit = self.aligned((hit + PREVIEW_BACK_BYTES).min(data.len()));

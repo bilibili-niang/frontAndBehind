@@ -8,12 +8,12 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@open-it/types': fileURLToPath(new URL('./packages/types/src/index.ts', import.meta.url))
-    }
+      '@open-it/types': fileURLToPath(new URL('./packages/types/src/index.ts', import.meta.url)),
+    },
   },
   test: {
     environment: 'jsdom',
     include: ['.test/**/*.test.ts'],
-    globals: false
-  }
+    globals: false,
+  },
 })

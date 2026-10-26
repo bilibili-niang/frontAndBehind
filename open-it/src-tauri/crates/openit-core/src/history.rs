@@ -30,7 +30,9 @@ impl HistoryStore {
     /// 生产打开（文件落盘 + 自动建表）
     pub fn open_at(db_path: &std::path::Path) -> rusqlite::Result<Self> {
         let conn = Connection::open(db_path)?;
-        let store = Self { conn: Mutex::new(conn) };
+        let store = Self {
+            conn: Mutex::new(conn),
+        };
         store.ensure_schema()?;
         Ok(store)
     }
@@ -38,7 +40,9 @@ impl HistoryStore {
     /// 内存库（测试与无盘场景）
     pub fn open_in_memory() -> rusqlite::Result<Self> {
         let conn = Connection::open_in_memory()?;
-        let store = Self { conn: Mutex::new(conn) };
+        let store = Self {
+            conn: Mutex::new(conn),
+        };
         store.ensure_schema()?;
         Ok(store)
     }

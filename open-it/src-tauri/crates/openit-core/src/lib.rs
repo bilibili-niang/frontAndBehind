@@ -12,8 +12,8 @@ pub mod history;
 pub mod lines;
 pub mod protocol;
 pub mod search;
-pub mod settings;
 pub mod session;
+pub mod settings;
 
 /// core 层统一错误
 #[derive(Debug, thiserror::Error)]

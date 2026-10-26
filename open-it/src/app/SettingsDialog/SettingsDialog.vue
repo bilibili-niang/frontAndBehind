@@ -93,7 +93,10 @@ function onClearHistory(): void {
 
       <label class="field">
         <span class="field-label">主题</span>
-        <select :value="settings.theme" @change="settings.setTheme(($event.target as HTMLSelectElement).value as 'system' | 'light' | 'dark')">
+        <select
+          :value="settings.theme"
+          @change="settings.setTheme(($event.target as HTMLSelectElement).value as 'system' | 'light' | 'dark')"
+        >
           <option v-for="t in themes" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
       </label>
@@ -117,15 +120,15 @@ function onClearHistory(): void {
             title="自定义取色"
             @input="settings.setAccent(($event.target as HTMLInputElement).value)"
           />
-          <button v-if="settings.accent" class="accent-reset" @click="settings.setAccent(null)">
-            恢复默认
-          </button>
+          <button v-if="settings.accent" class="accent-reset" @click="settings.setAccent(null)">恢复默认</button>
         </div>
         <p v-if="accentWarning" class="accent-warning">{{ accentWarning }}</p>
       </div>
 
       <label class="field">
-        <span class="field-label">界面缩放 <b>{{ settings.zoom }}%</b>（Ctrl+= / Ctrl+- / Ctrl+0）</span>
+        <span class="field-label"
+          >界面缩放 <b>{{ settings.zoom }}%</b>（Ctrl+= / Ctrl+- / Ctrl+0）</span
+        >
         <input
           type="range"
           min="25"
@@ -147,11 +150,7 @@ function onClearHistory(): void {
       </label>
 
       <label class="field row">
-        <input
-          type="checkbox"
-          :checked="settings.ligatures"
-          @change="settings.toggleLigatures()"
-        />
+        <input type="checkbox" :checked="settings.ligatures" @change="settings.toggleLigatures()" />
         <span>代码连字</span>
       </label>
 
@@ -186,7 +185,9 @@ function onClearHistory(): void {
       </label>
 
       <label class="field">
-        <span class="field-label">代码字号 <b>{{ settings.fontSize }}px</b></span>
+        <span class="field-label"
+          >代码字号 <b>{{ settings.fontSize }}px</b></span
+        >
         <input
           type="range"
           min="10"
@@ -197,11 +198,7 @@ function onClearHistory(): void {
       </label>
 
       <label class="field row">
-        <input
-          type="checkbox"
-          :checked="settings.lineWrap"
-          @change="settings.toggleLineWrap()"
-        />
+        <input type="checkbox" :checked="settings.lineWrap" @change="settings.toggleLineWrap()" />
         <span>自动换行</span>
       </label>
 
@@ -216,11 +213,7 @@ function onClearHistory(): void {
       </label>
 
       <div class="field row danger-row">
-        <button
-          class="clear-btn"
-          :class="{ armed: clearArmed }"
-          @click="onClearHistory"
-        >
+        <button class="clear-btn" :class="{ armed: clearArmed }" @click="onClearHistory">
           {{ clearArmed ? '再点一次确认清空全部历史' : '清空浏览历史' }}
         </button>
       </div>

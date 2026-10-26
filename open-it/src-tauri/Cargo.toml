@@ -1,6 +1,6 @@
 [package]
 name = "openit-tauri"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Open It · 任何文件的 3 秒查看器（Tauri 壳）"
 
