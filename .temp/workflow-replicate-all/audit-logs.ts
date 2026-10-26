@@ -12,7 +12,7 @@ async function main() {
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_NAME
   })
-  const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ')
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ')
 
   const [appCnt] = await conn.query(
     `SELECT level, COUNT(*) AS cnt FROM app_log WHERE createdAt >= ? AND level = 'error' GROUP BY level`, [since])
