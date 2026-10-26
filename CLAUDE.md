@@ -103,7 +103,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 | `useSearchTableMultiple` | hook 之一 | **已从仓库删除**（全仓无匹配） |
 | fileManagerServer 测试位置 | `backend/.test/fileManagerServer/unit/` | 目录已不存在；`.test/` 体系**已恢复**（根 `.test/frontApps/unit/` + `backend/.test/crossPlatformBackend/unit/`，2026-09-14 实测），新测试一律进 `.test/`（AGENTS.md §10.1） |
 | `.claude/PROJECT_RULES.md` | README 引用 | **已删除**勿找；README 旧 BMAD 引用已清理（BMAD 本体 v6.12.0 已于 09-07 重装，见 §0，两者不矛盾） |
-| 测试文件禁散落源码 | AGENTS.md §9.1 | file-manager 现有 3 个测试在源码内（历史遗留） |
+| 测试文件禁散落源码 | AGENTS.md §9.1 | 2026-10-26 实测：全仓源码目录 0 散落测试（含 file-manager，历史遗留 3 个已清） |
 | crossPlatformBackend `service/` vs `services/` | 单一目录 | 仅 `service/`（`services/` 遗留目录已删除，2026-09 核实），新增代码一律进 `service/` |
 
 ---

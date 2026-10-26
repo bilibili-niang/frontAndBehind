@@ -1,7 +1,7 @@
 import { Context } from 'koa'
 import { ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
 import { ctxBody, ResponseCode } from '@/utils'
-import { resumeRepository } from '@/repository/ResumeRepository'
+import { resumeService } from '@/service/ResumeService'
 import {
   IResumePublicListQuery,
   resumePublicDetailRes,
@@ -50,7 +50,7 @@ class ResumePublicController {
     }
 
     try {
-      const list = await resumeRepository.findPublicList(args.query.limit)
+      const list = await resumeService.findPublicList(args.query.limit)
       // SSG 单次拉全量，分页元信息按单页补全（records/total/current/size/pages 缺一不可）
       ctx.body = ctxBody({
         success: true,
@@ -112,7 +112,7 @@ class ResumePublicController {
         return
       }
 
-      const resume = await resumeRepository.findPublicById(id.toString())
+      const resume = await resumeService.findPublicById(id.toString())
       if (!resume) {
         // 不区分 "不存在" 与 "未公开"，统一 404，避免攻击者通过枚举 ID 判断哪些 ID 存在
         ctx.body = ctxBody({

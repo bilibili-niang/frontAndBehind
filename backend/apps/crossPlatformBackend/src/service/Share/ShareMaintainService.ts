@@ -6,7 +6,7 @@
 import { Op } from 'sequelize'
 import seq from '@/config/db'
 import { SHARE_STATUS, LINK_STATUS } from '@/config/shareEnums'
-import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
+import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 
 const DAY = 24 * 60 * 60 * 1000
 /** 无访问下架阈值：上线超 30 天且 0 浏览 */

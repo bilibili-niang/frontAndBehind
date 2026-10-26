@@ -32,7 +32,6 @@ import {
 } from './type'
 import { ICreateUserReq, ILoginReq } from '@/controller/User/type'
 import { userService } from '@/service/UserService'
-import { } from '@/repository/UserRepository'
 import { ctxBody, ResponseCode } from '@/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
