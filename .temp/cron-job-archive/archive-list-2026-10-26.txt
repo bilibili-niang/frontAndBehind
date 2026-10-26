@@ -1,0 +1,32 @@
+cron_job 待归档清单（2026-10-26 步骤 1 导出，共 26 行，与 43-17=26 预期一致）
+
+name	type	enabled	lastRunStatus	failCount	created
+AI 资源审查（内置）	aiReview	0	success	0	09-22
+管线告警巡检（内置）	alertCheck	0	success	0	09-10
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+同内容冗余去重（每日）	contentDedup	0	success	0	10-13
+执行日志清理（内置）	dataClean	0	success	0	08-27
+条目自动匹配（内置）	itemAutoMatch	0	success	20	10-04
+邮件数据日报（每日 9/21 点）	mailReport	0	success	0	10-13
+资源刮削（内置）	metaEnrich	0	success	0	10-10
+网盘爬取（每3-4小时随机）	panCrawl	0	success	53	08-26
+网盘爬取（每4-6小时随机）	panCrawl	0		0	09-08
+夸克 Cookie 保活（每日）	quarkKeepAlive	0	success	0	10-08
+失效自动换源（内置）	resupply	0	success	0	09-10
+SEO 推送（每日）	seoPush	0	success	11	08-27
+资源健康度日报（内置）	shareHealth	0	success	0	09-10
+Share 维护（内置）	shareMaintain	0	success	7	08-27
+TG 网盘频道抓取（内置）	telegramChannel	0	success	14	10-11
+TMDB 片单收录(tv 每日)	tmdbIngest	0	success	0	09-14
+TMDB 片单收录（内置）	tmdbIngest	0	NULL	0	09-17
+文件树补全（每2小时）	treeRefresh	0	success	0	09-26
+剧集追更（内置）	tvFollow	0	success	0	09-10
+工作流定时触发（内置）	workflowTrigger	0	NULL	0	10-20
+
+核对要点：全部 enabled=0；无现役 workflowTrigger 任务（唯一 workflowTrigger 行为「内置」禁用壳）；
+7 条重复 contentDedup 为工作流复刻迁移残留（现役 contentDedup 走 workflowTrigger 行）。
