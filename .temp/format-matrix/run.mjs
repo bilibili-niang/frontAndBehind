@@ -29,9 +29,11 @@ const EXPECT = {
   ttf: { sel: '.hex-view', min: 'any' },
   sqlite: { sel: '.hex-view', min: 'any' }, db: { sel: '.hex-view', min: 'any' },
   xlsx: { sel: '.hex-view', min: 'any' }, pptx: { sel: '.hex-view', min: 'any' },
-  mp4: { sel: '[class*=pending]', min: 'pending' }, mp3: { sel: '[class*=pending]', min: 'pending' },
-  svg: { sel: '.image-view', min: 'img' }, ico: { sel: '[class*=pending]', min: 'pending' },
+  mp4: { sel: '.media-view', min: 'media' }, mp3: { sel: '.media-view', min: 'media' },
+  svg: { sel: '.image-view', min: 'img' }, ico: { sel: '.image-view', min: 'img' },
   bmp: { sel: '.image-view', min: 'img' }, htm: { sel: '.text-view', min: 'any' },
+  glb: { sel: '.model-view', min: 'canvas' }, stl: { sel: '.model-view', min: 'canvas' },
+  obj: { sel: '.model-view', min: 'canvas' }, fbx: { sel: '.hex-view', min: 'any' },
 };
 
 function get(p) { return new Promise((res, rej) => { http.get({host:'127.0.0.1', port:9222, path:p}, r => { let d=''; r.on('data',c=>d+=c); r.on('end',()=>res(JSON.parse(d))); }).on('error',rej); }); }
@@ -65,6 +67,8 @@ for (const [ext, info] of Object.entries(manifest)) {
     else if (viewer.includes('pdf-view')) content = document.querySelectorAll('.pdf-page').length;
     else if (viewer.includes('hex-view')) content = document.querySelectorAll('.hex-view .row, .hex-view [class*=row]').length;
     else if (viewer.includes('image-view')) content = (document.querySelector('.img-canvas')?.complete && document.querySelector('.img-canvas')?.naturalWidth > 0) ? 1 : 0;
+    else if (viewer.includes('media-view')) content = document.querySelector('.media-view video, .media-view audio') ? 1 : 0;
+    else if (viewer.includes('model-view')) content = (document.querySelector('.model-canvas')?.width > 0 && document.querySelector('.model-stats')?.textContent.length > 0) ? 1 : 0;
     else content = document.querySelector('.pending-title') ? 1 : 0;
     return JSON.stringify({ viewer, content, err });
   })()`);
