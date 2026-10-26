@@ -377,6 +377,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `.agents/`：`skills/` 存 Anthropic 官方通用技能（skill-creator / frontend-design / docx / pptx / xlsx 等）；注意与根 `skills/`（项目自有开发规范）区分，**项目规范以根 `skills/` 为准**
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
+- `open-it/`：**独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」）——**第四块独立 workspace**：open-it/ 内有独立 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，开发前必须在该目录单独 `pnpm install`；不适用本仓 §6/§7 前端规则（无 @pkg/ui、无 antd，自有 `--oi-*` token 体系与 eslint flat config）。门禁：`pnpm check`（eslint + prettier + vitest）与 `pnpm check:rust`（cargo fmt + clippy -D warnings，需 MSVC 工具链）；10 种查看器全真实现（text/markdown/csv/word/xmind/pdf/image/media/model/hex），铁律：只读 / 秒开 / 永不弹「无法打开」。真机验证走 CDP 探针（`.temp/cdp-media-probe/`，启动 env `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`）。公司网络装 Rust/NSIS 的镜像与磁盘布置见 `.docs/10-26/OpenIt工程化整改需求.md` 环境记录；需求与设计文档在 `.docs/10-23/`，实施台账在其文档索引
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
 - `example/` 目录为示例/参考项目，**不可修改**，非当前交付重点，未经用户确认不要主动重构或删除（`games/`、`rust/` 已删除，2026-10-21 实测不复存在）
