@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // CSV 表格化（产品需求 §3.3 v1.5：虚拟滚动/排序/筛选）
 // 加载策略：行流读完或 MAX_ROWS 截断（超限黄条明示）；全量在内存后排序/筛选可用
-import { computed, onBeforeUnmount, onMounted, ref , watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { Tab } from '@/stores/tabs'
 import { advanceIndex, readLines } from '@/services/bridge'
 import { CsvAssembler, buildTable } from './parseCsv'
@@ -41,9 +41,7 @@ const viewRows = computed<string[][]>(() => {
       const nx = Number(x)
       const ny = Number(y)
       const cmp =
-        Number.isFinite(nx) && Number.isFinite(ny) && x !== '' && y !== ''
-          ? nx - ny
-          : x.localeCompare(y, 'zh-CN')
+        Number.isFinite(nx) && Number.isFinite(ny) && x !== '' && y !== '' ? nx - ny : x.localeCompare(y, 'zh-CN')
       return cmp * dir
     })
   }
@@ -134,12 +132,7 @@ watch(
 <template>
   <div class="csv-view">
     <div class="toolbar">
-      <input
-        v-model="filterText"
-        class="filter-input"
-        type="text"
-        placeholder="筛选单元格（包含匹配）…"
-      />
+      <input v-model="filterText" class="filter-input" type="text" placeholder="筛选单元格（包含匹配）…" />
       <span class="stats">
         {{ loading ? '加载中…' : `${rowCount.toLocaleString()} 行 · ${header.length} 列` }}
       </span>
@@ -155,8 +148,8 @@ watch(
             v-for="(h, i) in header"
             :key="i"
             class="cell head-cell"
-            @click="cycleSort(i)"
             :title="`${h}（点击排序）`"
+            @click="cycleSort(i)"
           >
             {{ h || `列${i + 1}` }}
             <i v-if="sortCol === i" class="sort-mark">{{ sortDir === 'asc' ? '↑' : '↓' }}</i>
@@ -168,12 +161,7 @@ watch(
           class="row"
           :style="{ top: `${(ri + 1) * ROW_HEIGHT}px`, height: `${ROW_HEIGHT}px` }"
         >
-          <span
-            v-for="(c, ci) in viewRows[ri]"
-            :key="ci"
-            class="cell"
-            :title="c"
-          >{{ c }}</span>
+          <span v-for="(c, ci) in viewRows[ri]" :key="ci" class="cell" :title="c">{{ c }}</span>
         </div>
       </div>
     </div>

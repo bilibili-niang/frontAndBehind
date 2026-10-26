@@ -44,13 +44,7 @@ export class SearchSessionRunner {
     if (this.aborted) {
       return { hits: [], scannedTo: this.pos, done: true }
     }
-    const r: SearchResult = await searchSession(
-      this.sessionId,
-      this.query,
-      this.pos,
-      this.budget,
-      this.maxPerRound
-    )
+    const r: SearchResult = await searchSession(this.sessionId, this.query, this.pos, this.budget, this.maxPerRound)
     this.pos = r.scannedTo
     this.total += r.hits.length
     return { hits: r.hits, scannedTo: r.scannedTo, done: r.done }

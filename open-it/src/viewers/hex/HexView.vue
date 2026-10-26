@@ -26,7 +26,7 @@ const displayRange = computed(() =>
     scrollTop: scrollTop.value,
     totalLines: totalRows.value,
     overscanLines: OVERSCAN_ROWS,
-  })
+  }),
 )
 
 const renderedRows = computed(() => {
@@ -87,7 +87,7 @@ watch(
   () => {
     rowBytes.value = new Map()
     void measure()
-  }
+  },
 )
 </script>
 

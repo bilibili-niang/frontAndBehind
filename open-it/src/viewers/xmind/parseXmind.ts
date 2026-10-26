@@ -28,7 +28,11 @@ export function parseXmindContent(jsonText: string): { title: string; root: Xmin
 }
 
 /** 树 → 缩进行数组（渲染层直接消费；depth 控制缩进） */
-export function flattenXmind(node: XmindNode, depth = 0, out: { title: string; depth: number }[] = []): { title: string; depth: number }[] {
+export function flattenXmind(
+  node: XmindNode,
+  depth = 0,
+  out: { title: string; depth: number }[] = [],
+): { title: string; depth: number }[] {
   out.push({ title: node.title, depth })
   for (const c of node.children) flattenXmind(c, depth + 1, out)
   return out
@@ -36,9 +40,7 @@ export function flattenXmind(node: XmindNode, depth = 0, out: { title: string; d
 
 /** 从 zip 字节中取 content.json 文本（fflate unzipSync 在调用方执行，这里只做提取） */
 export function extractContentJson(files: Record<string, Uint8Array>): string {
-  const entry =
-    files['content.json'] ??
-    Object.entries(files).find(([k]) => k.endsWith('content.json'))?.[1]
+  const entry = files['content.json'] ?? Object.entries(files).find(([k]) => k.endsWith('content.json'))?.[1]
   if (!entry) {
     throw new Error('包内没有 content.json（可能为老版 XMind 8 的 content.xml 格式，暂不支持）')
   }

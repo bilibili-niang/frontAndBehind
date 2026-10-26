@@ -60,7 +60,7 @@ export function visibleColumns(
   scrollLeft: number,
   viewportWidth: number,
   charWidth: number,
-  maxLineLength: number
+  maxLineLength: number,
 ): VisibleRange {
   const first = Math.floor(Math.max(0, scrollLeft) / charWidth)
   const cols = Math.ceil(viewportWidth / charWidth)

@@ -79,7 +79,10 @@ async function renderVisible(): Promise<void> {
   }
   pageCanvases.value = next
   // 当前页码（顶边所在页）
-  currentPage.value = Math.min(pageCount.value, Math.max(1, Math.floor((scrollTop.value + perPage * 0.4) / perPage) + 1))
+  currentPage.value = Math.min(
+    pageCount.value,
+    Math.max(1, Math.floor((scrollTop.value + perPage * 0.4) / perPage) + 1),
+  )
 }
 
 let firstPageH = 0
@@ -135,11 +138,7 @@ onBeforeUnmount(() => {
           class="pdf-slot"
           :style="{ top: `${(n - 1) * estPageHeight()}px`, height: `${estPageHeight() - 16}px` }"
         >
-          <span
-            v-if="pageCanvases.has(n)"
-            class="pdf-mount"
-            :ref="(el) => mountPage(n, el as HTMLElement | null)"
-          />
+          <span v-if="pageCanvases.has(n)" :ref="(el) => mountPage(n, el as HTMLElement | null)" class="pdf-mount" />
         </div>
       </div>
     </div>

@@ -85,8 +85,12 @@ function onWheel(e: WheelEvent): void {
   scale.value = next
 }
 
-function zoomIn(): void { scale.value = Math.min(24, scale.value * 1.25) }
-function zoomOut(): void { scale.value = Math.max(fitScale.value * 0.1, scale.value / 1.25) }
+function zoomIn(): void {
+  scale.value = Math.min(24, scale.value * 1.25)
+}
+function zoomOut(): void {
+  scale.value = Math.max(fitScale.value * 0.1, scale.value / 1.25)
+}
 
 function onResize(): void {
   if (loaded.value && scale.value === fitScale.value) resetView()
@@ -106,7 +110,10 @@ onBeforeUnmount(() => {
 })
 
 // 切换标签复用组件实例时重置
-watch(() => props.tab.path, () => void load())
+watch(
+  () => props.tab.path,
+  () => void load(),
+)
 </script>
 
 <template>

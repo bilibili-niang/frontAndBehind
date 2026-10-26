@@ -119,11 +119,7 @@ export class TokenizerEngine {
    * - 跳转：从最近检查点经 fetchText 取前置文本预热（上限 WARM_MAX_LINES）
    * - 无检查点且超上限：初始栈直跑（块注释内着色可能偏差，M2.5 序列化栈优化）
    */
-  async tokenizeRange(
-    start: number,
-    texts: string[],
-    fetchText: TextFetcher
-  ): Promise<TokenLine[]> {
+  async tokenizeRange(start: number, texts: string[], fetchText: TextFetcher): Promise<TokenLine[]> {
     if (!this.grammar) return []
     let stack: StateStack | null = null
     if (start > 0 && this.cache.lineEndOf(start - 1) === undefined) {

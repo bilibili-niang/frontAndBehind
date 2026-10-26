@@ -2,14 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Tab } from '@/stores/tabs'
 import type { LineData, SearchHit } from '@open-it/types'
-import { advanceIndex, readLines, searchSession } from '@/services/bridge'
+import { advanceIndex, readLines } from '@/services/bridge'
 import { useSettingsStore } from '@/stores/settings'
-import {
-  linesInViewport,
-  offsetForLine,
-  totalHeight,
-  visibleRange,
-} from './virtualScroll'
+import { linesInViewport, offsetForLine, totalHeight, visibleRange } from './virtualScroll'
 import { grammarLangForFile } from './grammarLang'
 import type { TokenLine } from './tokenize/useTokenizer'
 import { colorClassId, colorForScope } from './tokenize/theme'
@@ -79,7 +74,7 @@ function currentCodeThemeId(): CodeThemeId {
 let switchSeq = 0
 async function applyCodeTheme(): Promise<void> {
   const seq = ++switchSeq
-  const { ensureThemeCss, getCodeTheme } = await loadTokenizer()
+  const { ensureThemeCss } = await loadTokenizer()
   const theme = await ensureThemeCss(currentCodeThemeId())
   if (seq !== switchSeq) return
   themeRules.value = theme
@@ -165,7 +160,7 @@ const displayRange = computed(() =>
     scrollTop: scrollTop.value,
     totalLines: lineCount.value,
     overscanLines: LINE_OVERSCAN,
-  })
+  }),
 )
 
 const renderedLines = computed(() => {
@@ -378,7 +373,7 @@ watch(
     lineCountKnown.value = false
     tokenizerReady.value = false
     void init()
-  }
+  },
 )
 </script>
 
@@ -417,7 +412,9 @@ watch(
       </div>
       <ul class="hit-list">
         <li v-for="(hit, i) in searchHits.slice(0, 200)" :key="i" class="hit-item" @click="jumpTo(hit)">
-          <span class="hit-line">{{ hit.line === null ? `0x${hit.byteOffset.toString(16)}` : `行 ${hit.line + 1}` }}</span>
+          <span class="hit-line">{{
+            hit.line === null ? `0x${hit.byteOffset.toString(16)}` : `行 ${hit.line + 1}`
+          }}</span>
           <span class="hit-preview">{{ hit.preview }}</span>
         </li>
       </ul>
@@ -433,7 +430,13 @@ watch(
       sandbox="allow-same-origin"
       title="HTML 渲染预览"
     ></iframe>
-    <div v-else ref="scroller" class="code-scroller code-theme" :class="{ wrap: settings.lineWrap }" @scroll.passive="onScroll">
+    <div
+      v-else
+      ref="scroller"
+      class="code-scroller code-theme"
+      :class="{ wrap: settings.lineWrap }"
+      @scroll.passive="onScroll"
+    >
       <div class="code-canvas" :style="{ height: `${totalHeight(lineCount, lineHeight)}px` }">
         <div
           v-for="line in renderedLines"
@@ -447,9 +450,12 @@ watch(
               v-for="(tok, i) in tokenLines.get(line.n)!.tokens"
               :key="i"
               :class="tokClass(tok.scopes) ?? undefined"
-            >{{ line.text.slice(tok.start, tok.end) }}</span>
+              >{{ line.text.slice(tok.start, tok.end) }}</span
+            >
           </span>
-          <span v-else class="code-text">{{ line.text }}<i v-if="line.truncated" class="trunc-mark"> ⋯ 此行超长，可按 hex 查看</i></span>
+          <span v-else class="code-text"
+            >{{ line.text }}<i v-if="line.truncated" class="trunc-mark"> ⋯ 此行超长，可按 hex 查看</i></span
+          >
         </div>
       </div>
     </div>

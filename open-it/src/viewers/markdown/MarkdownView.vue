@@ -31,7 +31,10 @@ async function render(): Promise<void> {
 
 onMounted(() => void render())
 watch(renderer, () => void render()) // 设置页即选即效（ADR-006）
-watch(() => props.tab.sessionId, () => void render())
+watch(
+  () => props.tab.sessionId,
+  () => void render(),
+)
 </script>
 
 <template>

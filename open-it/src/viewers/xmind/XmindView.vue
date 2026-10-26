@@ -12,7 +12,9 @@ const flat = ref<{ title: string; depth: number }[]>([])
 const error = ref<string | null>(null)
 const loading = ref(true)
 
-onMounted(async () => { await load() })
+onMounted(async () => {
+  await load()
+})
 
 // sessionId 异步回填后重跑（TextView 同款竞态修复）
 watch(

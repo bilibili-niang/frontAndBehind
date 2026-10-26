@@ -21,20 +21,40 @@ const XMIND_EXTS = new Set(['xmind'])
 // NUL 密度启发式覆盖不了 PDF/Office 这类「ASCII 结构 + 高熵压缩流」文件
 // （实测 PDF 被当文本渲染乱码），按扩展名显式兜住——铁律 3 静态层。
 const KNOWN_BINARY_EXTS = new Set([
-  'doc', 'xls', 'xlsx', 'ppt', 'pptx',
-  'zip', 'rar', '7z', 'gz', 'tar', 'bz2', 'xz',
-  'exe', 'dll', 'msi', 'so', 'dylib',
-  'db', 'sqlite', 'sqlite3', 'bin', 'dat', 'iso', 'img',
-  'woff', 'woff2', 'ttf', 'otf', 'eot',
+  'doc',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'zip',
+  'rar',
+  '7z',
+  'gz',
+  'tar',
+  'bz2',
+  'xz',
+  'exe',
+  'dll',
+  'msi',
+  'so',
+  'dylib',
+  'db',
+  'sqlite',
+  'sqlite3',
+  'bin',
+  'dat',
+  'iso',
+  'img',
+  'woff',
+  'woff2',
+  'ttf',
+  'otf',
+  'eot',
 ])
 
-const IMAGE_EXTS = new Set([
-  'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
-])
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif'])
 
-const MEDIA_EXTS = new Set([
-  'mp4', 'webm', 'mkv', 'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac',
-])
+const MEDIA_EXTS = new Set(['mp4', 'webm', 'mkv', 'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'])
 
 export function fileExtension(name: string): string {
   const dot = name.lastIndexOf('.')
@@ -68,10 +88,43 @@ export function resolveViewer(kind: ViewerKind, isBinary: boolean): ViewerKind {
 export type TypeFamily = 'code' | 'doc' | 'sheet' | 'image' | 'media' | 'other'
 
 const FAMILY_CODE = new Set([
-  'ts', 'tsx', 'js', 'jsx', 'vue', 'rs', 'py', 'go', 'java', 'c', 'h', 'cpp',
-  'cs', 'rb', 'php', 'swift', 'kt', 'sh', 'bat', 'ps1', 'json', 'yaml', 'yml',
-  'toml', 'ini', 'conf', 'env', 'xml', 'html', 'css', 'scss', 'less', 'sql',
-  'log', 'txt', 'gitignore', 'lock',
+  'ts',
+  'tsx',
+  'js',
+  'jsx',
+  'vue',
+  'rs',
+  'py',
+  'go',
+  'java',
+  'c',
+  'h',
+  'cpp',
+  'cs',
+  'rb',
+  'php',
+  'swift',
+  'kt',
+  'sh',
+  'bat',
+  'ps1',
+  'json',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'conf',
+  'env',
+  'xml',
+  'html',
+  'css',
+  'scss',
+  'less',
+  'sql',
+  'log',
+  'txt',
+  'gitignore',
+  'lock',
 ])
 
 const FAMILY_DOC = new Set(['doc', 'docx', 'pdf', 'ppt', 'pptx', 'rtf', 'odt', 'md', 'markdown', 'mdx'])

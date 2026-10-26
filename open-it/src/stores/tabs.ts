@@ -136,10 +136,7 @@ export const useTabsStore = defineStore('tabs', {
 
     /** 标签拖拽重排 */
     reorder(from: number, to: number): void {
-      if (
-        from < 0 || from >= this.tabs.length ||
-        to < 0 || to >= this.tabs.length || from === to
-      ) {
+      if (from < 0 || from >= this.tabs.length || to < 0 || to >= this.tabs.length || from === to) {
         return
       }
       const [tab] = this.tabs.splice(from, 1)

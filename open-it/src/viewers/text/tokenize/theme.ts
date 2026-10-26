@@ -91,9 +91,7 @@ export function colorClassId(color: string): string {
 
 /** 主题 → CSS 规则文本（含代码区底色/默认前景 + 每个规则色的 class） */
 export function themeToCss(theme: TokenTheme): string {
-  const lines = [
-    `.code-theme { background: ${theme.background}; color: ${theme.foreground}; }`,
-  ]
+  const lines = [`.code-theme { background: ${theme.background}; color: ${theme.foreground}; }`]
   const seen = new Set<string>()
   for (const rule of theme.rules) {
     const cls = colorClassId(rule.color)
