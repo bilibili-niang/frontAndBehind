@@ -4,6 +4,7 @@
  * 邮件客户端兼容约束：内联样式、表格布局、不用 media query（126/163 会剥 style 块）。
  */
 import type { ReportData } from './MailReportService'
+import { shareSourceLabel } from '@/config/shareEnums'
 
 export type { ReportData }
 
@@ -46,7 +47,7 @@ export function renderReportHtml(data: ReportData): string {
   const { health, ingest, pipeline, backlog, jobHealth } = data
   const maxPlatform = Math.max(...ingest.byPlatform.map(p => p.n), 1)
   const platformBars = ingest.byPlatform.slice(0, 6).map(p => bar(p.platform, p.n, maxPlatform)).join('')
-  const sourceText = ingest.bySource.map(s => `${s.source}=${s.n}`).join('、') || '无'
+  const sourceText = ingest.bySource.map(s => `${shareSourceLabel(s.source)}=${s.n}`).join('、') || '无'
 
   // 行文：一句话概括，像同事写的值班记录
   const ingestSentence =

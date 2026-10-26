@@ -2,6 +2,7 @@
  * 日报正文渲染（纯函数，无 ORM 依赖——单测可直接 import）
  */
 import type { ReportData } from './MailReportService'
+import { shareSourceLabel } from '@/config/shareEnums'
 
 export type { ReportData }
 
@@ -19,7 +20,7 @@ export function renderReportText(data: ReportData): string {
     L.push(`【收录增量（自 ${data.windowStart}）】`)
     L.push(`新增资源 ${data.ingest.newTotal} 条`)
     for (const p of data.ingest.byPlatform.slice(0, 6)) L.push(`  · ${p.platform}: ${p.n}`)
-    L.push(`  来源分布: ${data.ingest.bySource.map(s => `${s.source}=${s.n}`).join(' / ') || '无'}`)
+    L.push(`  来源分布: ${data.ingest.bySource.map(s => `${shareSourceLabel(s.source)}=${s.n}`).join(' / ') || '无'}`)
     L.push('')
     L.push('【流水线产出】')
     L.push(`建树 ${data.pipeline.treesBuilt} ｜ TMDB 刮削 ${data.pipeline.metaEnriched}`)
