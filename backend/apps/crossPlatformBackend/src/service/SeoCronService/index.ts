@@ -1,5 +1,5 @@
 import ShareRepository from '@/repository/ShareRepository'
-import { SeoRepository } from '@/repository/SeoRepository'
+import { SeoRepository, type PushLogQuery } from '@/repository/SeoRepository'
 import { warn } from '@/config/log4j'
 import {
   pushToBing,
@@ -276,7 +276,7 @@ export class SeoCronService {
   async findPushLogList(
     current: number,
     size: number,
-    filters: { engine?: string; triggerType?: string }
+    filters: PushLogQuery
   ) {
     return SeoRepository.findPushLogList(current, size, filters)
   }
