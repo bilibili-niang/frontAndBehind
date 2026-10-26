@@ -110,6 +110,29 @@ export function handleShortcut(e: KeyboardEvent): void {
   }
   if (e.key === 'Escape') {
     handleEsc()
+    return
+  }
+
+  // 媒体查看器键位（空格播放暂停 / ←→ 快退快进 5s / ↑↓ 音量 / M 静音）：
+  // 仅活动标签是 media 时分发；焦点在输入控件/按钮上不抢键（搜索框打空格是打字不是播放）
+  if (tabs.activeTab?.kind === 'media') {
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || target?.isContentEditable) return
+    const mediaKeys: Record<string, string> = {
+      ' ': 'space',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+      m: 'm',
+      M: 'm',
+    }
+    const mapped = mediaKeys[e.key]
+    if (mapped) {
+      e.preventDefault()
+      window.dispatchEvent(new CustomEvent('openit/media-key', { detail: mapped }))
+    }
   }
 }
 

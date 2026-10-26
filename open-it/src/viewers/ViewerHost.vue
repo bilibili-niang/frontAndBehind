@@ -8,11 +8,9 @@ import XmindView from './xmind/XmindView.vue'
 import PdfView from './pdf/PdfView.vue'
 import ImageView from './image/ImageView.vue'
 import HexView from './hex/HexView.vue'
+import MediaView from './media/MediaView.vue'
 
 const props = defineProps<{ tab: Tab }>()
-
-// v1 范围：text / markdown / binary(hex) 已交付；image/media 基础查看随后补
-const pendingKinds = ['media'] as const
 </script>
 
 <template>
@@ -24,13 +22,11 @@ const pendingKinds = ['media'] as const
     <XmindView v-else-if="props.tab.kind === 'xmind'" :tab="props.tab" />
     <PdfView v-else-if="props.tab.kind === 'pdf'" :tab="props.tab" />
     <ImageView v-else-if="props.tab.kind === 'image'" :tab="props.tab" />
+    <MediaView v-else-if="props.tab.kind === 'media'" :tab="props.tab" />
     <HexView v-else-if="props.tab.kind === 'binary'" :tab="props.tab" />
     <div v-else class="pending">
       <p class="pending-title">{{ props.tab.name }}</p>
       <p v-if="props.tab.error" class="pending-sub error">{{ props.tab.error }}</p>
-      <p v-else-if="pendingKinds.includes(props.tab.kind as (typeof pendingKinds)[number])" class="pending-sub">
-        {{ props.tab.kind }} 查看器即将上线
-      </p>
     </div>
   </div>
 </template>
