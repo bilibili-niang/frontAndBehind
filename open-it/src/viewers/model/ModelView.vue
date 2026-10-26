@@ -200,7 +200,9 @@ async function loadModel(): Promise<void> {
       const mesh = obj as import('three').Mesh
       if (mesh.isMesh) verts.count += mesh.geometry.getAttribute('position')?.count ?? 0
     })
-    modelStats.value = `${verts.count.toLocaleString()} 顶点 · ${Math.round(buffer.byteLength / 1024)}KB`
+    // 体积自适应单位：小于 1KB 显式出 B，避免小样本显示成「0KB」
+    const sizeText = buffer.byteLength < 1024 ? `${buffer.byteLength}B` : `${Math.round(buffer.byteLength / 1024)}KB`
+    modelStats.value = `${verts.count.toLocaleString()} 顶点 · ${sizeText}`
 
     controls = new OrbitControls(camera, canvasEl.value!)
     controls.autoRotate = autoRotate.value

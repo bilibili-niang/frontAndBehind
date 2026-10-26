@@ -32,7 +32,7 @@ cd src-tauri && cargo tauri dev   # 或 pnpm tauri dev
 
 ## 结构速览
 
-- `src/` — Vue 3 壳：自绘标题栏 + 标签条 + MRU 首页 + 命令面板 + 设置页 + 查看器（text / markdown / csv / word / xmind / pdf / image / hex）
+- `src/` — Vue 3 壳：自绘标题栏 + 标签条 + MRU 首页 + 命令面板 + 设置页 + 查看器（text / markdown / csv / word / xmind / pdf / image / media / model / hex）
 - `src-tauri/crates/openit-core/` — 核心引擎（壳无关）：编码探测、mmap 会话、稀疏行索引、流式搜索
 - `packages/types/` — 行协议 TS 镜像（bindings.ts 为旧实现参考件，现行契约以 `src/services/bridge.ts` 为准）
 

@@ -174,6 +174,8 @@ describe('ModelView Loader 分流', () => {
     expect(gltfParse).toHaveBeenCalled()
     expect(w.find('.model-canvas').exists()).toBe(true)
     expect(w.find('.model-stats').text()).toContain('12')
+    // 2KB 样本出 KB 单位；小样本出 B 单位（避免「0KB」瑕疵）——两断言分流
+    expect(w.find('.model-stats').text()).toContain('KB')
     expect(w.find('.model-error').exists()).toBe(false)
     w.unmount()
   })
