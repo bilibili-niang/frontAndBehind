@@ -1,6 +1,7 @@
 import path from 'path'
 import { Context } from 'koa'
 import { ensureDirSync } from '@behind/common'
+import { warn as logWarn } from '@/config/log4j'
 
 /**
  * 上传文件类型
@@ -37,7 +38,10 @@ export class UploadService {
   ensureUploadDir(absUploadDir: string): void {
     try {
       ensureDirSync(absUploadDir)
-    } catch (_) {}
+    } catch (e) {
+      // 不中断流程（后续写文件会自然报错），但需入 app_log 可检索（2026-10-26 A2）
+      logWarn(`[UploadService] 上传目录创建失败 dir=${absUploadDir}: ${(e as Error)?.message}`)
+    }
   }
 
   /**

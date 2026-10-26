@@ -1,6 +1,6 @@
 import { Context, Next } from 'koa'
 import { roleService } from '@/service/PermissionService'
-import { error, detailOnlyLogger } from '@/config/log4j'
+import { error, warn as logWarn, detailOnlyLogger } from '@/config/log4j'
 import { getTokenFromHeader, jwtDecrypt as jwtDecryption, ResponseCode } from '@/utils'
 import { JWTPayload } from '@/types'
 import { isDevelopmentEnv } from '@behind/common'
@@ -39,6 +39,8 @@ export const roleMust = (...roles: string[]) => {
       const payload = jwtDecryption(token) as JWTPayload
       if (payload?.id) userId = String(payload.id)
     } catch (_) {
+      // 令牌解析失败（伪造/格式异常）——记 warn 入 app_log 供安全审计（2026-10-26 A2；此前完全静默）
+      logWarn(`[roleMust] JWT 解析失败: ${ctx.method} ${ctx.path} ip=${ctx.ip}`)
     }
 
     if (!userId) {

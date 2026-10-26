@@ -19,9 +19,10 @@ import { worksCacheState, registerWorksRebuild, invalidateWorksCache, getVersion
 import { type ShareListParams } from '@/service/Share/ShareService/query'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
+import { partitionSoftDeletable } from './batchRemove'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
-import { invalidateSitemapCache } from '@/controller/Share/SeoSitemapController'
+import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 import seq from '@/config/db'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -1434,22 +1435,28 @@ export default class ShareService {
 
   /**
    * 后台批量软删（0925 用户需求梳理 P1-4：2.5 万导入数据的空壳资源原先只能单条删）。
-   * 逐条 paranoid 软删（与单条 adminRemove 同语义，可 restore）；已删/不存在的 id 跳过计数。
+   * 2026-10-26 批量化（全栈优化整改 A1）：原逐条 findById+destroy 在 ≤500 条时产生
+   * ≈2N 次查询——对照 adminBatchHardDelete 集合运算模式改固定 2 条 SQL（筛活行 + paranoid 批量软删）。
+   * 划分口径抽纯函数 partitionSoftDeletable（./batchRemove，单测直连不连 DB）；
+   * 软删行可被 adminBatchRestore 恢复，语义与单条 adminRemove 一致。
    */
   async adminBatchRemove(ids: string[]) {
-    let deleted = 0
-    let skipped = 0
-    for (const id of ids) {
-      const share = await this.shareRepo.findById(id, { paranoid: false })
-      if (!share || (share as any).deletedAt) { skipped++; continue }
-      await (share as any).destroy()
-      deleted++
-    }
-    if (deleted > 0) {
+    if (!ids.length) return { deleted: 0, skipped: 0 }
+    const targets = await Share.findAll({
+      where: { id: ids, deletedAt: null },
+      paranoid: false,
+      attributes: ['id']
+    })
+    const { toDelete, skipped } = partitionSoftDeletable(
+      ids,
+      targets.map((t) => String((t as any).id))
+    )
+    if (toDelete.length) {
+      await Share.destroy({ where: { id: toDelete } })
       invalidateSitemapCache()
       invalidateWorksCache()
     }
-    return { deleted, skipped }
+    return { deleted: toDelete.length, skipped }
   }
 
   /**
