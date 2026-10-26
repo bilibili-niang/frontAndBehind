@@ -9,6 +9,7 @@ import PdfView from './pdf/PdfView.vue'
 import ImageView from './image/ImageView.vue'
 import HexView from './hex/HexView.vue'
 import MediaView from './media/MediaView.vue'
+import ModelView from './model/ModelView.vue'
 
 const props = defineProps<{ tab: Tab }>()
 </script>
@@ -23,6 +24,7 @@ const props = defineProps<{ tab: Tab }>()
     <PdfView v-else-if="props.tab.kind === 'pdf'" :tab="props.tab" />
     <ImageView v-else-if="props.tab.kind === 'image'" :tab="props.tab" />
     <MediaView v-else-if="props.tab.kind === 'media'" :tab="props.tab" />
+    <ModelView v-else-if="props.tab.kind === 'model'" :tab="props.tab" />
     <HexView v-else-if="props.tab.kind === 'binary'" :tab="props.tab" />
     <div v-else class="pending">
       <p class="pending-title">{{ props.tab.name }}</p>

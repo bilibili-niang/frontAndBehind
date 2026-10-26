@@ -6,7 +6,7 @@
  * 2. 运行时：Rust 会话探测 isBinary → text 转 binary（hex 兜底，铁律 3 永不弹「无法打开」）
  */
 
-export type ViewerKind = 'text' | 'markdown' | 'csv' | 'word' | 'xmind' | 'pdf' | 'image' | 'media' | 'binary'
+export type ViewerKind = 'text' | 'markdown' | 'csv' | 'word' | 'xmind' | 'pdf' | 'image' | 'media' | 'model' | 'binary'
 
 const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
 
@@ -16,6 +16,25 @@ const CSV_EXTS = new Set(['csv', 'tsv'])
 const WORD_EXTS = new Set(['docx'])
 const PDF_EXTS = new Set(['pdf'])
 const XMIND_EXTS = new Set(['xmind'])
+
+// 三维模型：Web 标准与轻量格式走 three.js 真实现（viewers/model/）
+const MODEL_EXTS = new Set(['glb', 'gltf', 'stl', 'obj'])
+
+// 3D 封闭/重格式（Loader 重或格式封闭，v1 不做）→ hex 兜底 + 系统程序打开承接
+const KNOWN_MODEL_BINARY_EXTS = new Set([
+  'fbx',
+  'blend',
+  'blend1',
+  '3ds',
+  'dae',
+  'step',
+  'stp',
+  'ply',
+  'usd',
+  'usda',
+  'usdc',
+  'usdz',
+])
 
 // 已知二进制格式（v1/v2 未实现专属 viewer 的类型）→ 静态路由 hex 兜底。
 // NUL 密度启发式覆盖不了 PDF/Office 这类「ASCII 结构 + 高熵压缩流」文件
@@ -50,6 +69,7 @@ const KNOWN_BINARY_EXTS = new Set([
   'ttf',
   'otf',
   'eot',
+  ...KNOWN_MODEL_BINARY_EXTS,
 ])
 
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif'])
@@ -72,6 +92,7 @@ export function viewerKindForFile(name: string): ViewerKind {
   if (WORD_EXTS.has(ext)) return 'word'
   if (PDF_EXTS.has(ext)) return 'pdf'
   if (XMIND_EXTS.has(ext)) return 'xmind'
+  if (MODEL_EXTS.has(ext)) return 'model'
   if (KNOWN_BINARY_EXTS.has(ext)) return 'binary'
   if (IMAGE_EXTS.has(ext)) return 'image'
   if (MEDIA_EXTS.has(ext)) return 'media'

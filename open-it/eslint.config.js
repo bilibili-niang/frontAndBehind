@@ -25,6 +25,8 @@ export default defineConfigWithVueTs(
     rules: {
       // 查看器目录即组件（CsvView / TextView 已合规），Home/App 单词名豁免噪音大
       'vue/multi-word-component-names': 'off',
+      // `_` 前缀参数豁免（与 tsconfig noUnusedParameters 的下划线约定一致）
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
 )

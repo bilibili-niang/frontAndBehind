@@ -27,6 +27,15 @@ describe('viewerKindForFile 静态路由', () => {
     expect(viewerKindForFile('song.flac')).toBe('media')
   })
 
+  it('三维模型：glb/gltf/stl/obj 走 model，封闭 3D 格式 hex 兜底', () => {
+    for (const name of ['part.glb', 'scene.gltf', 'print.stl', 'mesh.obj']) {
+      expect(viewerKindForFile(name)).toBe('model')
+    }
+    for (const name of ['rig.fbx', 'art.blend', 'cad.step', 'cloud.ply', 'usdz.pkg.usdz']) {
+      expect(viewerKindForFile(name)).toBe('binary')
+    }
+  })
+
   it('未知扩展仍按 text（交给会话探测裁决）；已知二进制归 binary', () => {
     expect(viewerKindForFile('Makefile')).toBe('text')
     expect(viewerKindForFile('data.weird')).toBe('text')
