@@ -268,6 +268,25 @@ export class SeoCronService {
       durationMs: Date.now() - start
     }
   }
+
+  /**
+   * 推送日志分页查询（2026-10-26 分层整改 B3：controller 直调 repository 违反 §8.1，
+   * 收敛为 service 转发；SEO 查询类职责与推送同域内聚于本 service）
+   */
+  async findPushLogList(
+    current: number,
+    size: number,
+    filters: { engine?: string; triggerType?: string }
+  ) {
+    return SeoRepository.findPushLogList(current, size, filters)
+  }
+
+  /**
+   * 添加/更新待推送 URL（同 B3：转发 repository，controller 不再直调）
+   */
+  async upsertUrl(url: string, source?: string) {
+    return SeoRepository.upsertUrl(url, source)
+  }
 }
 
 /**

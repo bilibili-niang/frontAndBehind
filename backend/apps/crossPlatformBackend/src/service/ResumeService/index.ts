@@ -149,6 +149,22 @@ export class ResumeService {
   async deleteResume(id: string, userId: string): Promise<number> {
     return await resumeRepository.deleteByIdAndUserId(id, userId)
   }
+
+  /**
+   * 公开简历列表（SSG build 阶段专用，2026-10-26 分层整改 B3：
+   * PublicController 原直调 repository 违反 §8.1，收敛为 service 转发）
+   * @param limit 拉取上限
+   */
+  async findPublicList(limit: number) {
+    return await resumeRepository.findPublicList(limit)
+  }
+
+  /**
+   * 公开简历详情（SSG 用；不区分不存在与未公开由 controller 统一 404）
+   */
+  async findPublicById(id: string) {
+    return await resumeRepository.findPublicById(id)
+  }
 }
 
 export const resumeService = new ResumeService()

@@ -30,7 +30,6 @@ import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import TmdbMetaCache from '@/schema/share/TmdbMetaCache'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
-import PanCrawlSearchProvider from '@/schema/panCrawl/PanCrawlSearchProvider'
 import Keyword from '@/schema/panCrawl/Keyword'
 import CronJob from '@/schema/cron/CronJob'
 import CronLog from '@/schema/cron/CronLog'
@@ -112,7 +111,6 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareItemMap,
     TmdbMetaCache,
     PanCrawlTask,
-    PanCrawlSearchProvider,
     Keyword,
     CronJob,
     CronLog,

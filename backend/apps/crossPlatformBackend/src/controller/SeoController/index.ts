@@ -2,7 +2,6 @@ import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
 import { ctxBody, ResponseCode } from '@/utils'
 import { seoCronService, SeoEngine } from '@/service/SeoCronService'
-import { SeoRepository } from '@/repository/SeoRepository'
 import { seoCronAuth } from '@/middleware/seoCronAuth'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -136,7 +135,7 @@ class SeoController {
   @responses(PushLogListRes)
   async getPushLogList(ctx: Context, args: ParsedArgs<IPushLogListQuery>) {
     try {
-      const result = await SeoRepository.findPushLogList(args.query.current, args.query.size, {
+      const result = await seoCronService.findPushLogList(args.query.current, args.query.size, {
         engine: args.query.engine,
         triggerType: args.query.triggerType
       })
@@ -176,7 +175,7 @@ class SeoController {
   @body(CreateUrlReq)
   async createUrl(ctx: Context, args: ParsedArgs<ICreateUrlReq>) {
     try {
-      const url = await SeoRepository.upsertUrl(args.body.url, args.body.source)
+      const url = await seoCronService.upsertUrl(args.body.url, args.body.source)
 
       ctx.body = ctxBody({
         success: true,
