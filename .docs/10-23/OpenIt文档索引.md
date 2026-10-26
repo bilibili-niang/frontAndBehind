@@ -66,7 +66,9 @@
 - ✅ **操作栏动作扩展（2026-10-25）**：TextView 操作栏补**编码循环**（UTF-8 ⇄ GB18030 一键重开）与**自动换行**开关（scroller wrap 态白名单折行，行高不变仅折行——虚拟滚动兼容）；HTML 渲染动作保留（渲染网页↔看源码）。TextView曾因补丁重复声明 settings 编译断（vitest 及时暴露已修）。**dev 环境排查记录**：vite 子进程被会话回收致页面 ERR 错误页（chrome-error interstitial），CDP 见 `appExists:false` 属环境断非产品 bug——release/安装包不受影响
 - ⚠️ 组件测试基建补齐：ViewerToolbar 2 用例（动作渲染+click 触发+active 态）；vitest 109 绿
 - ✅ **矩阵终验澄清（2026-10-25）**：第二轮 3 个「失败」实为**脚本断言错位**——矩阵读 `firstElementChild.className`（最后一个标签的视图）而单实例转发下 32 个标签真实打开、零错误横幅（CDP 实拍 tabAll 32 项含全部文件名）。**格式矩阵 32/32 实际全绿**；脚本后续应按活动标签定位。LRU keep-alive=32 与标签上限匹配的设计得到实证（32 标签全开零「会话不存在」）
-- ⏳ 下一站：**安装验证（用户执行）**：跑 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe` → 双击 .log/.csv 验证关联 → 任务栏验收各功能；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
+- ✅ **工程化整改 + 公司电脑环境重建（2026-10-26）**：eslint 10 flat config + prettier 3.9 接入（skip-formatting 桥接，参考件 bindings.ts 豁免）、rustfmt/clippy 落地、`pnpm check` / `pnpm check:rust` 一键门禁；存量 12 error 清零后 **vitest 109 绿**。公司电脑（新开发机）从零重建 Rust stable（rsproxy 镜像）+ VS Build Tools（D 盘安装 + 缓存策略重定向 + pagefile 移 D）；rust 1.99 新 lint `manual_is_multiple_of` 一处修复后 **cargo 63 绿 + clippy -D warnings 过**。详见 [.docs/10-26/OpenIt工程化整改需求.md](../10-26/OpenIt工程化整改需求.md)
+- ✅ **媒体查看器（2026-10-26，功能矩阵最后 pending 族兑现）**：`viewers/media/MediaView.vue`——video/audio 双形态 + asset.localhost 直读（零新增 IPC）+ 倍速/循环操作栏 + 错误态横幅 + plugin-opener 系统程序兜底 + 卸载停播；useShortcuts 新增 media 键位分发（空格/←→/↑↓/M，活动标签过滤 + 输入框不抢键）。vitest 122 绿（新增 13 用例）；CDP 真机断言 **12/12**（WAV 真实解码播放 + 坏 mp4 错误态 + 双标签切换）。**argv 竞态修复（同日）**：emit 改拉取模型（Rust 存 `StartupFiles` state，前端 mount 后 `startup_files_take` 一次性拉取）——dev 冷启动直开实证成功。**NSIS 3.92MiB**（媒体零增量，release 冒烟过验）；NSIS 离线布置坑入档（CLI 校验清单 12 文件、dll 必须放 `Plugins/x86-unicode/additional/`）。详见 [.docs/10-26/OpenIt媒体查看器功能需求.md](../10-26/OpenIt媒体查看器功能需求.md)、探针 `.temp/cdp-media-probe/`
+- ⏳ 下一站：**安装验证（用户执行）**：安装 `target/release/bundle/nsis/Open It_0.2.0_x64-setup.exe`（3.92MiB，2026-10-26 出包）→ 双击 .log/.csv/.mp4 验证关联 → 任务栏验收各功能；真实视频样本复跑媒体探针（补 H.264 出画面实证）；Jump List（价值密度评估后可延后：COM 编程成本高、仅任务栏小功能）；updater 端点（有更新服务器时）；v1.5 安装向导「全量/推荐格式」二选一
 
 ## 关键决策速览
 
