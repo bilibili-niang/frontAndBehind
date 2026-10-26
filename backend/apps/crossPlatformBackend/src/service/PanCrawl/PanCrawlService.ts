@@ -23,7 +23,7 @@ import { verifyPanLink } from '@/service/Share/LinkCheck/panLinkChecker'
 import { codeReviewRunner } from '@/service/Share/CodeReview/runner'
 import { shareItemService } from '@/service/Share/ItemService'
 import { LINK_STATUS } from '@/config/shareEnums'
-import { error as logError, cron as cronLog, detailOnlyLogger } from '@/config/log4j'
+import { error as logError, cron as cronLog, warn as logWarn, detailOnlyLogger } from '@/config/log4j'
 import { PAN_CRAWL_MAX_PAGE_LIMIT, PAN_CRAWL_DEFAULT_PAGE_LIMIT, PAN_CRAWL_KEYWORD_LIMIT, PAN_CRAWL_COOLDOWN_DAYS } from './constants'
 
 export interface CreatePanCrawlTaskInput {
@@ -217,8 +217,8 @@ export default class PanCrawlService {
           keywordRecord = kw
           await this.keywordRepo.updateLastUsed(keywordRecord.id, taskId)
         } catch (e) {
-          // 静默忽略：不影响主流程
-          detailOnlyLogger.trace(`[PanCrawlService.runTask] 更新关键词使用时间失败: ${(e as any)?.message}`)
+          // 不影响主流程，但需入 app_log 可检索（2026-10-26 A2：trace 只落文件不落库，违背 §8.1 排查 SOP）
+          logWarn(`[PanCrawlService.runTask] 更新关键词使用时间失败: ${(e as any)?.message}`)
         }
         // Zombie 兜底检测：若任务已被外部（cron.failZombieTask 等）标为 failed/canceled，
         // 提前终止避免 line 257 的 status='success' 反手覆盖回去。
