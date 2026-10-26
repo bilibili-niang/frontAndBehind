@@ -5,13 +5,7 @@
  */
 
 import { invoke } from '@tauri-apps/api/core'
-import type {
-  HistoryEntryRow,
-  IndexProgress,
-  LineData,
-  SearchResult,
-  SessionOpened,
-} from '@open-it/types'
+import type { HistoryEntryRow, IndexProgress, LineData, SearchResult, SessionOpened } from '@open-it/types'
 
 // ---- 文件会话 ----
 
@@ -39,7 +33,7 @@ export function searchSession(
   query: string,
   pos: number,
   budget: number,
-  maxHits: number
+  maxHits: number,
 ): Promise<SearchResult> {
   return invoke<SearchResult>('search_session', { sessionId, query, pos, budget, maxHits })
 }
@@ -88,4 +82,9 @@ export function setSetting(key: string, value: string): Promise<void> {
 /** 容器格式整文件字节（word/xmind 前端解析用；上限 50MB） */
 export function readFileBytes(sessionId: number): Promise<number[]> {
   return invoke<number[]>('read_file_bytes', { sessionId })
+}
+
+/** 一次性取走首启动 argv 文件列表（竞态修复：拉取模型替代 emit，2026-10-26） */
+export function takeStartupFiles(): Promise<string[]> {
+  return invoke<string[]>('startup_files_take')
 }

@@ -4,6 +4,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { listen } from '@tauri-apps/api/event'
 import { useSettingsStore } from '@/stores/settings'
 import { openFilePath } from '@/composables/useFileOpen'
+import { takeStartupFiles } from '@/services/bridge'
 import TitleBar from './app/TitleBar/TitleBar.vue'
 import HomeView from './home/HomeView.vue'
 import ViewerHost from './viewers/ViewerHost.vue'
@@ -58,6 +59,14 @@ onMounted(() => {
       void openFilePath(path)
     }
   })
+
+  // 首启动 argv 文件（冷启动双击关联文件）：拉取模型（竞态修复 2026-10-26）——
+  // Rust setup 存 state，此处监听注册完成后主动取走，emit 丢事件问题不复存在
+  void takeStartupFiles().then((files) => {
+    for (const path of files) {
+      void openFilePath(path)
+    }
+  })
 })
 
 watch(() => settings.theme, applyTheme)
@@ -94,20 +103,14 @@ function applyAppearance(): void {
     document.documentElement.style.removeProperty('--oi-accent-contrast')
   }
   document.documentElement.style.setProperty('--oi-zoom', String(settings.zoom / 100))
-  document.documentElement.style.setProperty(
-    '--oi-ligatures',
-    settings.ligatures ? 'normal' : 'none',
-  )
+  document.documentElement.style.setProperty('--oi-ligatures', settings.ligatures ? 'normal' : 'none')
   const reduced =
     settings.motion === 'reduced' ||
     (settings.motion === 'system' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
 }
 
-watch(
-  () => [settings.zoom, settings.ligatures, settings.motion, settings.accent],
-  applyAppearance,
-)
+watch(() => [settings.zoom, settings.ligatures, settings.motion, settings.accent], applyAppearance)
 
 function reopenLastClosed(): void {
   const closed = tabs.popClosed()
@@ -136,7 +139,9 @@ function reopenLastClosed(): void {
 .slide-left-leave-active,
 .slide-right-enter-active,
 .slide-right-leave-active {
-  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .slide-left-enter-from {

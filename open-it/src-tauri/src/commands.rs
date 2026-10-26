@@ -91,10 +91,7 @@ pub fn search_session(
 /// 同时是 hex 视图数据源（读取会话原始字节区间）
 #[tauri::command]
 #[specta::specta]
-pub fn read_file_bytes(
-    state: State<'_, AppState>,
-    session_id: u64,
-) -> Result<Vec<u8>, String> {
+pub fn read_file_bytes(state: State<'_, AppState>, session_id: u64) -> Result<Vec<u8>, String> {
     const MAX_CONTAINER_BYTES: u64 = 50 * 1024 * 1024;
     let mut mgr = state.0.lock().expect("AppState 中毒");
     let session = mgr.get(session_id).map_err(|e| e.to_string())?;
@@ -135,10 +132,7 @@ pub fn close_session(state: State<'_, AppState>, session_id: u64) -> Result<(), 
 #[tauri::command]
 #[specta::specta]
 pub fn history_list(state: State<'_, AppState>) -> Result<Vec<HistoryEntry>, String> {
-    state
-        .1
-        .list()
-        .map_err(|e| format!("历史库读取失败: {e}"))
+    state.1.list().map_err(|e| format!("历史库读取失败: {e}"))
 }
 
 #[tauri::command]
@@ -190,4 +184,20 @@ pub fn history_mark_missing(
         .1
         .mark_missing(&paths, missing)
         .map_err(|e| format!("断链标记失败: {e}"))
+}
+
+/// 首启动 argv 文件参数的寄存处（Rust setup 存入，前端 mount 后主动拉取）
+pub struct StartupFiles(pub Mutex<Option<Vec<String>>>);
+
+/// 一次性取走首启动文件列表（emit 在 dev 冷启动早于前端 mount 会丢，改拉取模型）；
+/// 二次启动的单实例转发仍走事件（彼时前端必已监听）。空启动返回空数组。
+#[tauri::command]
+#[specta::specta]
+pub fn startup_files_take(state: State<'_, StartupFiles>) -> Vec<String> {
+    state
+        .0
+        .lock()
+        .expect("StartupFiles 中毒")
+        .take()
+        .unwrap_or_default()
 }

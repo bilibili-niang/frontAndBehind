@@ -7,8 +7,10 @@ vi.mock('@tauri-apps/api/core', () => ({
     if (cmd === 'settings_get') return null
     if (cmd === 'history_list') return []
     if (cmd === 'theme_mode_get') return 'system'
+    if (cmd === 'startup_files_take') return [] // 数组契约（拉取模型，2026-10-26）
     return null
   }),
+  convertFileSrc: (p: string) => `http://asset.localhost/${encodeURIComponent(p)}`,
 }))
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({

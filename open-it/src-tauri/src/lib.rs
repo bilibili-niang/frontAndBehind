@@ -28,6 +28,7 @@ pub fn run() {
         commands::history_mark_missing,
         commands::settings_get,
         commands::settings_set,
+        commands::startup_files_take,
     ]);
 
     // specta-typescript 0.0.13 硬禁 BigInt（u64 命令签名无法导出）——TS 契约
@@ -55,20 +56,20 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
 
-            // 首启动 argv 的文件参数（冷启动双击关联文件）：与 single-instance
-            // 二次启动转发同一处理——不带参（正常启动首页）则无事件
+            // 首启动 argv 的文件参数（冷启动双击关联文件）：存入 state，由前端
+            // mount 后 invoke `startup_files_take` 主动拉取——emit 在 dev 冷启动
+            // 早于前端 mount 会丢（2026-10-26 实测竞态），拉取模型无此问题；
+            // 二次启动的单实例转发仍走事件（彼时前端必已监听）
             let startup_files: Vec<String> = std::env::args()
                 .skip(1)
                 .filter(|a| std::path::Path::new(a).is_file())
                 .collect();
-            if !startup_files.is_empty() {
-                let app_handle = app.handle().clone();
-                std::thread::spawn(move || {
-                    // 等窗口与前端监听就绪再投递（mount 完成前 emit 会丢）
-                    std::thread::sleep(std::time::Duration::from_millis(1500));
-                    let _ = app_handle.emit("openit/open-paths", startup_files);
-                });
-            }
+            let pending = if startup_files.is_empty() {
+                None
+            } else {
+                Some(startup_files)
+            };
+            app.manage(commands::StartupFiles(std::sync::Mutex::new(pending)));
             // MRU 历史库 + 设置库：app 数据目录（不存在则建），初始化失败直接崩（契约失败不静默降级）
             let data_dir = app.path().app_data_dir().expect("获取数据目录失败");
             std::fs::create_dir_all(&data_dir).expect("创建数据目录失败");
@@ -96,16 +97,17 @@ pub fn run() {
 }})();"#
             );
 
-            let webview = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
-                .title("Open It")
-                .inner_size(1280.0, 800.0)
-                .min_inner_size(720.0, 480.0)
-                .decorations(false)
-                .drag_and_drop(true)
-                .theme(window_theme)
-                .initialization_script(&init_script)
-                .build()
-                .expect("主窗口创建失败");
+            let webview =
+                tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+                    .title("Open It")
+                    .inner_size(1280.0, 800.0)
+                    .min_inner_size(720.0, 480.0)
+                    .decorations(false)
+                    .drag_and_drop(true)
+                    .theme(window_theme)
+                    .initialization_script(&init_script)
+                    .build()
+                    .expect("主窗口创建失败");
 
             // WebView2 浏览器加速键关闭（快捷键清单 §2①）：Ctrl+F 等先落我们自己的
             // 键位表，不弹 WebView 自带查找条。非 Windows 平台无此概念
