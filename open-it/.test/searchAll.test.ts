@@ -37,7 +37,7 @@ describe('SearchSessionRunner（M3 流式搜索迭代）', () => {
     const r1 = await runner.nextRound()
     expect(r1.done).toBe(false)
     expect(r1.hits).toHaveLength(2)
-    const r2 = await runner.nextRound()
+    await runner.nextRound()
     expect(searchSessionMock).toHaveBeenLastCalledWith(1, 'q', 1024, 1024, 100)
     const r3 = await runner.nextRound()
     expect(searchSessionMock).toHaveBeenLastCalledWith(1, 'q', 2048, 1024, 100)

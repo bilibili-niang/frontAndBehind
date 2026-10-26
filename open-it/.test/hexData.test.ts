@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BYTES_PER_ROW,
-  hexByte,
-  hexOffset,
-  hexRowCount,
-  hexRows,
-  printableChar,
-} from '@/viewers/hex/hexData'
+import { BYTES_PER_ROW, hexByte, hexOffset, hexRowCount, hexRows, printableChar } from '@/viewers/hex/hexData'
 
 describe('hexData（M3 hex 兜底视图数据）', () => {
   it('printableChar：可打印保留，控制位/高位替换 "."', () => {

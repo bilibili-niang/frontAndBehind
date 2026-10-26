@@ -5,10 +5,7 @@ const SAMPLE = JSON.stringify({
   rootTopic: {
     title: '中心主题',
     children: {
-      attached: [
-        { title: '分支A', children: { attached: [{ title: 'A1' }] } },
-        { title: '分支B' },
-      ],
+      attached: [{ title: '分支A', children: { attached: [{ title: 'A1' }] } }, { title: '分支B' }],
     },
   },
 })

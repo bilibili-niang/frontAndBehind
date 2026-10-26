@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  fileExtension,
-  resolveViewer,
-  typeFamilyForFile,
-  viewerKindForFile,
-} from '@/viewers/registry'
+import { fileExtension, resolveViewer, typeFamilyForFile, viewerKindForFile } from '@/viewers/registry'
 
 describe('fileExtension', () => {
   it('常规扩展名', () => {

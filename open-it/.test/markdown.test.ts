@@ -12,7 +12,7 @@ describe('sanitizeHtml 消毒层', () => {
 
   it('禁 iframe / form / style / 内联 style 属性', () => {
     const out = sanitizeHtml(
-      '<iframe src="https://evil"></iframe><form action="/x"></form><div style="position:fixed">x</div>'
+      '<iframe src="https://evil"></iframe><form action="/x"></form><div style="position:fixed">x</div>',
     )
     expect(out).not.toContain('iframe')
     expect(out).not.toContain('form')

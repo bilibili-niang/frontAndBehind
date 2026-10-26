@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import {
-  useSettingsStore,
-  configureSettingsPersistence,
-  type SettingsPersistence,
-} from '@/stores/settings'
+import { useSettingsStore, configureSettingsPersistence, type SettingsPersistence } from '@/stores/settings'
 
 /** 内存持久化端口（生产实现 = services/bridge 走 SQLite） */
 function memoryPersistence(): SettingsPersistence & { dump(): Map<string, string> } {
@@ -53,7 +49,12 @@ describe('settings store', () => {
   it('非法持久化数据整体回落默认（字号夹取 10~28）', async () => {
     const port = memoryPersistence()
     configureSettingsPersistence(port)
-    port.dump().set('openit.settings.v2', JSON.stringify({ theme: 'hacker', fontSize: 999, fontFamily: 'weird', lineWrap: 'yes' }))
+    port
+      .dump()
+      .set(
+        'openit.settings.v2',
+        JSON.stringify({ theme: 'hacker', fontSize: 999, fontFamily: 'weird', lineWrap: 'yes' }),
+      )
     const s = useSettingsStore()
     await s.load()
     expect(s.theme).toBe('system')

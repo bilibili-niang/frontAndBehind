@@ -66,8 +66,7 @@ describe('TokenizerEngine（M2：增量 + 检查点续跑）', () => {
     // 先顺序跑 0..499，建立检查点（行 499 结束）
     await engine.tokenizeRange(0, lines.slice(0, 500), async () => [])
     // 直接跳 700（注释内）：lineEnd(699) miss → 检查点 499 → 预热 500..699
-    const fetchText = async (start: number, count: number) =>
-      lines.slice(start, start + count)
+    const fetchText = async (start: number, count: number) => lines.slice(start, start + count)
     const out = await engine.tokenizeRange(700, [lines[700] ?? 'const tail = 2'], fetchText)
     const scopes = JSON.stringify(out[0].tokens.map((t) => t.scopes))
     // 行 700 已出注释（698 闭合）→ 无 comment.block；有代码 token
@@ -110,10 +109,14 @@ describe('主题解析与着色映射（M2：dark-plus 真实资产）', () => {
   it('精确 scope 命中：comment', () => {
     const color = colorForScope(theme, ['comment.line', 'comment', 'source.ts'])
     expect(color).toBeTruthy()
-    expect(color?.toLowerCase()).toBe(darkPlusJson.tokenColors!.find((r) => {
-      const scopes = Array.isArray(r.scope) ? r.scope : [r.scope ?? '']
-      return scopes.includes('comment')
-    })!.settings!.foreground!.toLowerCase())
+    expect(color?.toLowerCase()).toBe(
+      darkPlusJson
+        .tokenColors!.find((r) => {
+          const scopes = Array.isArray(r.scope) ? r.scope : [r.scope ?? '']
+          return scopes.includes('comment')
+        })!
+        .settings!.foreground!.toLowerCase(),
+    )
   })
 
   it('祖先截断：theme selector "string" 命中 token "string.quoted.double.ts"', () => {
