@@ -132,7 +132,7 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
   },
 }))
 
-import ModelView from '../src/viewers/model/ModelView.vue'
+import ModelView from '../src/viewers/model/ModelView'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Tab } from '../src/stores/tabs'
 
@@ -146,6 +146,7 @@ function makeTab(path: string): Tab {
     kind: 'model',
     encoding: null,
     error: null,
+    missing: false,
   }
 }
 

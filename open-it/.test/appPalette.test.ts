@@ -20,6 +20,7 @@ vi.mock('@tauri-apps/api/window', () => ({
     toggleMaximize: vi.fn(),
     close: vi.fn(),
     startDragging: vi.fn(),
+    onCloseRequested: vi.fn(() => Promise.resolve(() => {})),
   }),
 }))
 vi.mock('@tauri-apps/api/webview', () => ({
@@ -40,7 +41,7 @@ Object.defineProperty(window, 'matchMedia', {
   value: vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
 })
 
-import App from '@/App.vue'
+import App from '@/App'
 
 describe('App 集成：命令面板链路', () => {
   beforeEach(() => setActivePinia(createPinia()))

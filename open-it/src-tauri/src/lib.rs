@@ -29,6 +29,7 @@ pub fn run() {
         commands::settings_get,
         commands::settings_set,
         commands::startup_files_take,
+        commands::path_exists,
     ]);
 
     // specta-typescript 0.0.13 硬禁 BigInt（u64 命令签名无法导出）——TS 契约

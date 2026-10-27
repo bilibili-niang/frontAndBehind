@@ -11,7 +11,8 @@ import { useTabsStore } from '@/stores/tabs'
 import { useHistoryStore } from '@/stores/history'
 import { resolveViewer, viewerKindForFile } from '@/viewers/registry'
 
-function fileNameOf(path: string): string {
+/** 路径 → 文件名（会话恢复建错误标签复用） */
+export function fileNameOf(path: string): string {
   const idx = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
   return idx >= 0 ? path.slice(idx + 1) : path
 }

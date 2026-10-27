@@ -79,3 +79,11 @@
 - **决策（代拟）**：Jump List 从 MVP 挪 v1.5（`windows` crate 自写 ICustomDestinationList 是独立平台层约 2 周）；MD 预览改「`MarkdownRenderer` 接口 + markdown-it 单实现 + unified+rehype 类型桩」（类型层验证保接口形状不跑偏，UI 选择器 v1.5 随第二实现上线）；updater 维持 MVP（ADR-007 不动）。
 - **代价**：v1 用户体验少一个任务栏入口、MD 解析器暂不可选——两者都不触及三条铁律。
 - **追认后**：去掉本条 ⏸ 标记；PRD §6 里程碑与 §3.4 同步改写。
+
+## ADR-014 组件语法统一 TSX，样式一律外置 scss（根类收口）
+
+- **背景**：v1 组件用 .vue SFC（模板 DSL），且样式存放两模式并存（10 个组件内联 style 块 / 10 个外置 scss），语法选型从未立 ADR——隐式跟随脚手架默认。2026-10-27 用户裁定统一为 TSX（对齐 admin 仓库规范）。
+- **决策**：全部组件迁移 `.tsx`（`defineComponent` + setup 渲染函数），移除 .vue 文件；样式一律同目录独立 `.scss` 文件，组件内 side-effect import；因 TSX 无 scoped，全局类名用**组件前缀**（`xmind-`/`pdf-`/`img-`…）或**根类嵌套收口**（`.csv-view { .toolbar {} }`），DOM 类名尽量保持不变（CDP 探针与测试选择器兼容）；`v-show` 指令不用（jsx 插件支持不可靠），改显式 style display 绑定。
+- **理由**：仓库级语法单一（admin TSX / open-it TSX）；模板表达式能力（复杂列表渲染用 JS）；样式外置消灭双模式漂移。迁移窗口期成本最低（前端约 6600 行、20 组件）。
+- **代价**：失去 SFC 模板编译优化（patch flags）与 scoped 隔离——前者对本应用无感（性能关键路径在 Rust core + 纯函数），后者以前缀/嵌套约定替代；`@vitejs/plugin-vue-jsx` 新增依赖。
+- **验证**：147 单测 + hover/session CDP 探针真机回归全绿后切换。

@@ -201,3 +201,11 @@ pub fn startup_files_take(state: State<'_, StartupFiles>) -> Vec<String> {
         .take()
         .unwrap_or_default()
 }
+
+/// 路径存在性探测（会话恢复前置：文件已删/移动时不该再 mmap 开会话，
+/// 前端据此把恢复标签标成「文件丢失」错误态，而不是吞一条系统错误）
+#[tauri::command]
+#[specta::specta]
+pub fn path_exists(path: String) -> bool {
+    std::path::Path::new(&path).exists()
+}

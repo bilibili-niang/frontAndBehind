@@ -21,6 +21,7 @@ vi.mock('@tauri-apps/api/window', () => ({
     toggleMaximize: vi.fn(),
     close: vi.fn(),
     startDragging: vi.fn(),
+    onCloseRequested: vi.fn(() => Promise.resolve(() => {})),
   }),
 }))
 vi.mock('@tauri-apps/api/webview', () => ({
@@ -45,7 +46,7 @@ HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve()) as unknown as t
 HTMLMediaElement.prototype.pause = vi.fn()
 HTMLMediaElement.prototype.load = vi.fn()
 
-import App from '@/App.vue'
+import App from '@/App'
 import { useTabsStore } from '@/stores/tabs'
 
 describe('App 集成：首启动文件拉取', () => {

@@ -16,7 +16,7 @@ vi.mock('@/services/bridge', () => ({
   }),
 }))
 
-import XmindView from '@/viewers/xmind/XmindView.vue'
+import XmindView from '@/viewers/xmind/XmindView'
 
 function makeTab(sessionId: number | null, error: string | null = null) {
   return {
@@ -28,6 +28,7 @@ function makeTab(sessionId: number | null, error: string | null = null) {
     kind: 'xmind' as const,
     encoding: null,
     error,
+    missing: false,
   }
 }
 
@@ -37,12 +38,12 @@ describe('XmindView 会话竞态', () => {
   it('sessionId 回填后 load 重跑并渲染节点树', async () => {
     const wrapper = mount(XmindView, { props: { tab: makeTab(null) } })
     await flushPromises()
-    expect(wrapper.find('.error').exists()).toBe(true)
+    expect(wrapper.find('.xmind-error').exists()).toBe(true)
 
     await wrapper.setProps({ tab: makeTab(42) })
     await flushPromises()
-    expect(wrapper.find('.error').exists()).toBe(false)
-    const nodes = wrapper.findAll('.node').map((n) => n.text())
+    expect(wrapper.find('.xmind-error').exists()).toBe(false)
+    const nodes = wrapper.findAll('.xmind-node').map((n) => n.text())
     expect(nodes[0]).toBe('中心主题')
     expect(nodes).toContain('分支A')
   })
@@ -50,6 +51,6 @@ describe('XmindView 会话竞态', () => {
   it('sessionId 一直为 null 只报错不崩溃', async () => {
     const wrapper = mount(XmindView, { props: { tab: makeTab(null) } })
     await flushPromises()
-    expect(wrapper.find('.error').text()).toContain('会话未建立')
+    expect(wrapper.find('.xmind-error').text()).toContain('会话未建立')
   })
 })

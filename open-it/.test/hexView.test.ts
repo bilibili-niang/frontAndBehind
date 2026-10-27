@@ -12,11 +12,21 @@ vi.mock('@/services/bridge', () => ({
   readBytes: (...args: unknown[]) => readBytes(...(args as [number, number, number])),
 }))
 
-import HexView from '../src/viewers/hex/HexView.vue'
+import HexView from '../src/viewers/hex/HexView'
 import type { Tab } from '../src/stores/tabs'
 
 function makeTab(size: number | null, sessionId: number | null = 7): Tab {
-  return { id: 't1', path: 'C:/d.bin', name: 'd.bin', sessionId, size, kind: 'binary', encoding: null, error: null }
+  return {
+    id: 't1',
+    path: 'C:/d.bin',
+    name: 'd.bin',
+    sessionId,
+    size,
+    kind: 'binary',
+    encoding: null,
+    error: null,
+    missing: false,
+  }
 }
 
 beforeEach(() => {

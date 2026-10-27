@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import ViewerToolbar from '@/app/ViewerToolbar/ViewerToolbar.vue'
+import ViewerToolbar from '@/app/ViewerToolbar/ViewerToolbar'
 
 describe('ViewerToolbar 可复用容器', () => {
   it('渲染动作数组并触发 click', async () => {

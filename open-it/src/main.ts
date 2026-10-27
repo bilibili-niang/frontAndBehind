@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import App from './App.vue'
+import App from './App'
 import './design/base.scss'
 
 import { useSettingsStore, configureSettingsPersistence } from './stores/settings'

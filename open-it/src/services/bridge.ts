@@ -88,3 +88,8 @@ export function readFileBytes(sessionId: number): Promise<number[]> {
 export function takeStartupFiles(): Promise<string[]> {
   return invoke<string[]>('startup_files_take')
 }
+
+/** 路径存在性探测（会话恢复前置：丢文件标签直接进错误态而非吞系统错误） */
+export function pathExists(path: string): Promise<boolean> {
+  return invoke<boolean>('path_exists', { path })
+}

@@ -12,7 +12,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import Palette from '@/viewers/../app/Palette/Palette.vue'
+import Palette from '@/viewers/../app/Palette/Palette'
 
 describe('Palette 单测', () => {
   it('commands 模式渲染浮层与命令列表', async () => {

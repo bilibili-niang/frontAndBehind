@@ -33,6 +33,19 @@ describe('tabs store', () => {
     expect(t.sessionId).toBe(42)
   })
 
+  it('markMissing：丢失标记 + 错误文案（会话恢复丢文件回归）', () => {
+    const s = useTabsStore()
+    s.createTab('C:\\gone.txt', 'gone.txt', 'text')
+    s.markMissing('C:\\gone.txt', '文件不存在或已被移动')
+    expect(s.tabs[0].missing).toBe(true)
+    expect(s.tabs[0].error).toBe('文件不存在或已被移动')
+    // 普通失败不置 missing（failTab 与 markMissing 语义分离）
+    s.createTab('C:\\bad.log', 'bad.log', 'text')
+    s.failTab('C:\\bad.log', '权限不足')
+    expect(s.tabs[1].missing).toBe(false)
+    expect(s.tabs[1].error).toBe('权限不足')
+  })
+
   it('closeTab：压栈；关闭激活标签时激活相邻；popClosed 后进先出', () => {
     const s = useTabsStore()
     const t1 = s.createTab('C:\\1.txt', '1.txt', 'text')

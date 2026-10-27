@@ -15,7 +15,7 @@ vi.mock('@tauri-apps/plugin-opener', () => ({
   open: (...args: unknown[]) => openOpener(...args),
 }))
 
-import MediaView from '../src/viewers/media/MediaView.vue'
+import MediaView from '../src/viewers/media/MediaView'
 import type { Tab } from '../src/stores/tabs'
 
 function makeTab(path: string): Tab {
@@ -28,6 +28,7 @@ function makeTab(path: string): Tab {
     kind: 'media',
     encoding: null,
     error: null,
+    missing: false,
   }
 }
 

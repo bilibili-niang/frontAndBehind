@@ -20,6 +20,8 @@ export interface Tab {
   encoding: string | null
   /** 打开失败信息（契约失败直接展示，不静默吞） */
   error: string | null
+  /** 文件已丢失（会话恢复时探测不存在）：ViewerHost 优先渲染丢失态，不进任何 viewer */
+  missing: boolean
 }
 
 /** 重开栈元素：只记路径与名字，重开时重新走完整打开流程 */
@@ -58,7 +60,17 @@ export const useTabsStore = defineStore('tabs', {
         this.activate(existing.id)
         return existing
       }
-      const tab: Tab = { id: nextTabId(), path, name, sessionId: null, size: null, kind, encoding: null, error: null }
+      const tab: Tab = {
+        id: nextTabId(),
+        path,
+        name,
+        sessionId: null,
+        size: null,
+        kind,
+        encoding: null,
+        error: null,
+        missing: false,
+      }
       this.tabs.push(tab)
       this.activeId = tab.id
       return tab
@@ -90,6 +102,15 @@ export const useTabsStore = defineStore('tabs', {
     failTab(path: string, message: string): void {
       const tab = this.tabs.find((t) => t.path === path)
       if (tab) tab.error = message
+    },
+
+    /** 文件丢失标记（会话恢复探测不存在）：错误文案 + ViewerHost 走丢失态 */
+    markMissing(path: string, message: string): void {
+      const tab = this.tabs.find((t) => t.path === path)
+      if (tab) {
+        tab.missing = true
+        tab.error = message
+      }
     },
 
     closeTab(id: string): void {
