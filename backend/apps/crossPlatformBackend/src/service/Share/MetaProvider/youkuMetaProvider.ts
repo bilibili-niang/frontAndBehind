@@ -23,10 +23,11 @@ import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
+import { DESKTOP_UA } from '@/utils/httpFetch'
 
 const SEARCH_URL = 'https://search.youku.com/api/search'
 const REQUEST_TIMEOUT_MS = 12000
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+const UA = DESKTOP_UA
 
 /** 优酷搜索条目（commonData 有用字段的窄投影） */
 interface YoukuSearchItem {

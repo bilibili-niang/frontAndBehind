@@ -18,6 +18,8 @@ import { Op } from 'sequelize'
 import ExcelJS from 'exceljs'
 import seq from '@/config/db'
 import { BusinessError } from '@behind/utils'
+import Share from '@/schema/share/Share'
+import User from '@/schema/user'
 import { detectPlatform, SHARE_STATUS, LINK_STATUS } from '@/config/shareEnums'
 import { getUrlHash } from '@/service/PanCrawl/search/panLinkExtractor'
 import { info as logInfo, error as logError } from '@/config/log4j'
@@ -258,7 +260,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
 
   /** 对库查重（paranoid:false 含软删行——软删行仍占 uk_share_urlHash，影巢先例坑 4） */
   private async findExistingHashes(hashes: string[]): Promise<Set<string>> {
-    const Share = seq.models.Share as any
     const existing = new Set<string>()
     for (let i = 0; i < hashes.length; i += DB_HASH_CHUNK) {
       const chunk = hashes.slice(i, i + DB_HASH_CHUNK)
@@ -335,7 +336,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
 
   /** 归属用户 icestone（不存在即导入失败——Share.userId 非空列，禁止兜底其他用户伪造归属） */
   private async resolveOwnerId(): Promise<string> {
-    const User = seq.models.User as any
     const user = await User.findOne({ where: { userName: OWNER_USER_NAME }, attributes: ['id'], raw: true })
     if (!user?.id) {
       throw new BusinessError(`归属用户 ${OWNER_USER_NAME} 不存在，无法确定导入资源归属（请先创建该账号）`, 400)
@@ -344,8 +344,6 @@ export default class ShareExcelImportService extends SequentialItemJob<ExcelImpo
   }
 
   private async runJob(job: ExcelImportJobState, records: ExcelImportRecord[], ownerId: string): Promise<void> {
-    const Share = seq.models.Share as any
-
     for (let i = 0; i < records.length; i += CHUNK_SIZE) {
       const chunk = records.slice(i, i + CHUNK_SIZE)
       const rows = chunk.map(r => ({

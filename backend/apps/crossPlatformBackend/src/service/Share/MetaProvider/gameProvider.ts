@@ -19,32 +19,18 @@ import { BusinessError } from '@behind/utils'
 import { detailOnlyLogger } from '@/config/log4j'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import { makeCronConfigHost } from './cronConfigHost'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, MetaSearchType } from './types'
 import { buildSignedHeaders } from './proxySigner'
 
 const OFFICIAL_HOST = 'https://api.rawg.io/api'
 const CONFIG_KEY = 'rawg_config'
-const CONFIG_CACHE_MS = 5 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 15000
 
 const configRepo = new CronConfigRepository()
-let hostCache: { value: string; at: number } | null = null
 
-/** 解析上游域名：cron_config rawg_config.host（反代）优先，缺省官方域名，5min 缓存 */
-async function resolveHost(): Promise<string> {
-  if (hostCache && Date.now() - hostCache.at < CONFIG_CACHE_MS) return hostCache.value
-  try {
-    const cfg = await configRepo.getJson<{ host?: string }>(CONFIG_KEY, {})
-    if (cfg.host) {
-      hostCache = { value: cfg.host.replace(/\/+$/, ''), at: Date.now() }
-      return hostCache.value
-    }
-  } catch {
-    // 配置读失败按官方域名兜底，不让元数据查询被配置问题拖死
-  }
-  hostCache = { value: OFFICIAL_HOST, at: Date.now() }
-  return OFFICIAL_HOST
-}
+// 反代域名解析收敛到共享工厂（2026-10-27 批次 3）；apiKey 独立读取仍走上方 configRepo
+const { resolveHost } = makeCronConfigHost({ configKey: 'rawg_config', fallbackHost: OFFICIAL_HOST })
 
 interface RawgGame {
   id: number

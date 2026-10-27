@@ -114,16 +114,20 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   2: '已忽略'
 }
 
+/** share.source 落库值域（单一来源；搜索提取候选域见 PanCrawl/search/types.ts——telegram 来自频道监听线） */
+export const SHARE_SOURCES = ['telegram', 'page_html', 'search_text', 'search_url'] as const
+
+export type ShareSource = typeof SHARE_SOURCES[number]
+
 /**
  * share.source 链接来源标签（邮件日报等人类可读场景，避免直接透出 page_html 这类内部提链线代号）。
- * 值域 = PanCrawl 提链线 panLinkExtractor（search_url/search_text/page_html）
- * + TelegramChannelService 频道监听（telegram）；NULL 落库由 MailReportService 归一为 unknown。
+ * 值域 = SHARE_SOURCES；NULL 落库由 MailReportService 归一为 unknown。
  * 语义对照：telegram=频道时间线游标增量拉取（telegramChannel.job）；
  * page_html=panCrawl 关键词搜索后从消息/页面正文提链；search_text=同搜索线但链接出现在标题行。
  * ⚠️ page_html 本义是「搜索 provider 正文提链线」，当前生产 cron_config 仅启用 tgChannel provider
  * （2026-10-12 起），标签故锚定「TG频道搜索」；日后启用网页搜索引擎需同步调整本表。
  */
-export const SHARE_SOURCE_LABELS: Record<string, string> = {
+export const SHARE_SOURCE_LABELS: Record<ShareSource | 'unknown', string> = {
   telegram: 'TG频道监听',
   page_html: 'TG频道搜索',
   search_text: 'TG搜索标题行',
@@ -134,7 +138,7 @@ export const SHARE_SOURCE_LABELS: Record<string, string> = {
 /** 来源标签兜底取值：未登记的原始值原样透出（防枚举漂移时静默丢信息） */
 export function shareSourceLabel(source?: string | null): string {
   if (!source) return '其他'
-  return SHARE_SOURCE_LABELS[source] ?? source
+  return (SHARE_SOURCE_LABELS as Record<string, string>)[source] ?? source
 }
 
 /** 平台识别正则（PRD v0.1 §12.2） */

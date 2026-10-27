@@ -14,7 +14,7 @@
 
 import { Op } from 'sequelize'
 import ShareRepository from '@/repository/ShareRepository'
-import seq from '@/config/db'
+import Share from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { LINK_STATUS } from '@/config/shareEnums'
 import { verifyPanLink } from '../LinkCheck/panLinkChecker'
@@ -215,7 +215,6 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
    * ids 优先；pending = 未检测(0)+检测异常(3)；all = 全部未软删的网盘分享
    */
   async listTargets(input: TriggerLinkCheckInput, limit: number): Promise<Array<{ id: string; title: string; platform: string; url: string; extractCode: string | null }>> {
-    const ShareModel = seq.models.Share as any
     const where: any = { deletedAt: null }
 
     if (input.ids?.length) {
@@ -226,7 +225,7 @@ export default class ShareLinkCheckService extends SequentialItemJob<LinkCheckJo
       where.linkStatus = { [Op.in]: [LINK_STATUS.UNCHECKED, LINK_STATUS.ERROR] }
     }
 
-    const rows = await ShareModel.findAll({
+    const rows = await Share.findAll({
       attributes: ['id', 'title', 'platform', 'url', 'extractCode'],
       where,
       order: [['linkStatus', 'ASC'], ['createdAt', 'DESC']],

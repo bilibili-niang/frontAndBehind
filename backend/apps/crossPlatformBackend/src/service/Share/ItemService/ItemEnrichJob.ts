@@ -9,8 +9,8 @@
  * matched 重刮未命中保持 matched；pending 未命中降记 notFound；title/kind/seasonNumber/groupKey 不动。
  */
 
-import seq from '@/config/db'
 import { tmdbMetaService } from '../TmdbMetaService'
+import ShareItem from '@/schema/share/ShareItem'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { createShareItemEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState, type JobOwner } from '../shared/SequentialItemJob'
@@ -58,7 +58,6 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
   async startEnrich(ids: string[], owner?: JobOwner): Promise<JobStart> {
     if (this.isRunning()) return this.onConflictRunning() as JobStart
 
-    const ShareItem = seq.models.ShareItem as any
     const rows = await ShareItem.findAll({ where: { id: ids } })
     if (!rows.length) return { jobId: '', total: 0, reused: false }
 

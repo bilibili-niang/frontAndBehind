@@ -13,6 +13,9 @@ export interface UapiProviderOptions {
   fetchImpl?: typeof fetch
 }
 
+/** fetch_full 让服务端实时抓页提正文（实测 6s~20s+），聚合线客户端超时下限——防正文通道被 20s 缺省掐掉 */
+const AGGREGATE_TIMEOUT_FLOOR_MS = 45_000
+
 /** 聚合搜索返回的单条结果（uapis.cn 实际为顶层平铺结构） */
 interface UapiResult {
   title: string
@@ -120,7 +123,7 @@ export class UapiProvider implements PanCrawlSearchProvider {
   private async searchAggregate(query: string, page: number): Promise<SearchResult[]> {
     // fetch_full 让服务端实时抓页提正文，响应显著变慢（实测波动 6s~20s+），
     // 客户端超时下限放宽到 45s，避免正文通道被 20s 默认值掐掉
-    const effectiveTimeout = Math.max(this.timeoutMs, 45_000)
+    const effectiveTimeout = Math.max(this.timeoutMs, AGGREGATE_TIMEOUT_FLOOR_MS)
     const response = await requestWithTimeout(
       this.baseUrl,
       {

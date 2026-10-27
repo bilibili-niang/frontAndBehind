@@ -1,0 +1,135 @@
+/**
+ * Share Image Proxy Controller - 图片反代 2 端点（tmdbImage/doubanImage）
+ *
+ * 自 ShareController 拆出（纯移动：方法体/装饰器/注释逐字保留）
+ * Tags: ['资源分享']，node:https / fetch 转发工具原样
+ */
+
+import https from 'node:https'
+import { DESKTOP_UA } from '@/utils/httpFetch'
+import { routeConfig } from 'koa-swagger-decorator'
+import { Context } from 'koa'
+import { ctxBody, ResponseCode } from '@/utils'
+import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+
+class ShareImageProxyController {
+  // ========== TMDB 海报代理（image.tmdb.org 本机 DNS 污染/连接重置，经后端固定 IP 直连转发） ==========
+
+  /** 海报图片代理：/api/share/tmdb-image/t/p/w500/xxx.jpg → image.tmdb.org 同路径 */
+  @routeConfig({
+    method: 'get',
+    path: '/share/tmdb-image/:tmdbPath(.*)',
+    summary: 'TMDB 图片代理（image.tmdb.org 被污染时由后端 CloudFront 固定 IP 直连转发；path 为 t/p/<size>/<file> 完整图片路径）',
+    tags: ['资源分享']
+  })
+  async tmdbImage(ctx: Context) {
+    try {
+      const imgPath = String((ctx.params as any).tmdbPath || '')
+      // 安全校验：只允许 t/p/<size>/<hash>.<ext> 形态，防 SSRF
+      if (!/^t\/p\/[\w-]+\/[\w-]+\.(jpg|png|webp|svg)$/i.test(imgPath)) {
+        ctx.status = ResponseCode.BAD_REQUEST
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
+        return
+      }
+      const config = await tmdbMetaService.getConfig()
+      // 上游链：b-cdn 直连（image.tmdb.org 的 CNAME 真源，本机实测 10/10 稳定）→
+      // 配置的固定 IP → image.tmdb.org 域名（生产出口 DNS 正常时可用）
+      const upstreams: string[] = ['tmdb-image-prod.b-cdn.net']
+      if (config.fixedIp) upstreams.push(config.fixedIp)
+      upstreams.push('image.tmdb.org')
+      const fetchOnce = (h: string) =>
+        new Promise<{ status: number; body: Buffer; type: string | null }>((resolve, reject) => {
+          const req = https.get(
+            { host: h, path: `/${imgPath}`, servername: h, headers: { host: 'image.tmdb.org', accept: 'image/*' }, timeout: 12000 },
+            res => {
+              const chunks: Buffer[] = []
+              res.on('data', c => chunks.push(c as Buffer))
+              res.on('end', () => resolve({ status: res.statusCode || 502, body: Buffer.concat(chunks), type: (res.headers['content-type'] as string | null) || null }))
+            }
+          )
+          req.on('timeout', () => req.destroy(new Error('上游超时')))
+          req.on('error', reject)
+        })
+      let result: { status: number; body: Buffer; type: string | null } | null = null
+      let lastErr: unknown = null
+      for (const up of upstreams) {
+        try {
+          result = await fetchOnce(up)
+          if (result.status === 200) break
+        } catch (e) {
+          lastErr = e
+        }
+      }
+      if (!result || result.status !== 200) {
+        ctx.status = (result?.status as number) || 502
+        ctx.body = ctxBody({ success: false, code: ctx.status, msg: `TMDB 图片上游不可达${lastErr ? `: ${(lastErr as Error).message?.slice(0, 60)}` : ''}` })
+        return
+      }
+      ctx.set('content-type', result.type || 'image/jpeg')
+      ctx.set('cache-control', 'public, max-age=604800')
+      ctx.body = result.body
+    } catch (e) {
+      ctx.status = ResponseCode.INTERNAL_ERROR
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `海报代理失败: ${e?.message || e}` })
+    }
+  }
+
+  // ========== 豆瓣封面代理（doubanio 图床强制 *.douban.com Referer，浏览器直挂 418/403，2026-10-09） ==========
+
+  /** 豆瓣书籍封面代理：/api/share/douban-image/view/subject/l/public/xxx.jpg → doubanio 同路径（带豆瓣 Referer） */
+  @routeConfig({
+    method: 'get',
+    path: '/share/douban-image/:doubanPath(.*)',
+    summary: '豆瓣封面代理（doubanio 图床强制豆瓣 Referer，由后端带 Referer 转发；path 为 view/subject/<size>/public/<file> 完整图片路径）',
+    tags: ['资源分享']
+  })
+  async doubanImage(ctx: Context) {
+    try {
+      const imgPath = String((ctx.params as any).doubanPath || '')
+      // 安全校验：只允许 view/subject/<size>/public/<file>.<ext> 形态，防 SSRF
+      if (!/^view\/subject\/[a-z]+\/public\/[\w-]+\.(jpg|png|webp)$/i.test(imgPath)) {
+        ctx.status = ResponseCode.BAD_REQUEST
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
+        return
+      }
+      // 尺寸候选链：l（大图，provider 出口统一提质）404 时回退 s（suggest 原始尺寸——部分老条目无 l 变体）
+      const paths = /\/subject\/l\//i.test(imgPath)
+        ? [imgPath, imgPath.replace(/\/subject\/l\//i, '/subject/s/')]
+        : [imgPath]
+      let lastStatus = 502
+      for (const p of paths) {
+        for (const host of DOUBAN_IMAGE_HOSTS) {
+          let res: Response
+          try {
+            res = await fetch(`https://${host}/${p}`, {
+              headers: { Referer: 'https://book.douban.com/', 'User-Agent': DOUBAN_IMAGE_UA, accept: 'image/*' },
+              signal: AbortSignal.timeout(12000)
+            })
+          } catch {
+            continue // 该 host 网络失败，试下一个
+          }
+          if (res.status === 200) {
+            ctx.set('content-type', res.headers.get('content-type') || 'image/jpeg')
+            ctx.set('cache-control', 'public, max-age=604800')
+            ctx.body = Buffer.from(await res.arrayBuffer())
+            return
+          }
+          lastStatus = res.status
+          if (res.status !== 404) break // 404 换尺寸重试；418/403 反爬换 host 也没用，直接出
+        }
+      }
+      ctx.status = lastStatus
+      ctx.body = ctxBody({ success: false, code: lastStatus, msg: '豆瓣封面拉取失败' })
+    } catch (e) {
+      ctx.status = ResponseCode.INTERNAL_ERROR
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: `豆瓣封面代理失败: ${e?.message || e}` })
+    }
+  }
+
+}
+
+/** 豆瓣图片上游 host 链（doubanio 多 CDN 分片同构，任一可服务任意条目图） */
+const DOUBAN_IMAGE_HOSTS = ['img3.doubanio.com', 'img1.doubanio.com']
+const DOUBAN_IMAGE_UA = DESKTOP_UA
+
+export { ShareImageProxyController }

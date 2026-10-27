@@ -4,7 +4,7 @@
  * 口径演进只改本文件。
  */
 import { Op } from 'sequelize'
-import seq from '@/config/db'
+import Share from '@/schema/share/Share'
 import { SHARE_STATUS, LINK_STATUS } from '@/config/shareEnums'
 import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 
@@ -17,8 +17,7 @@ export const INVALID_PURGE_BATCH = 2000
 /** 无访问自动下架：上线超 30 天且 0 浏览 → 下架。返回下架条数 */
 export async function offlineExpire(): Promise<number> {
   const cutoff = new Date(Date.now() - OFFLINE_CUTOFF_DAYS * DAY)
-  const ShareModel = seq.models.Share as any
-  const [count] = await ShareModel.update(
+  const [count] = await Share.update(
     { status: SHARE_STATUS.OFFLINE },
     { where: { status: SHARE_STATUS.ONLINE, viewCount: 0, createdAt: { [Op.lt]: cutoff } as any } }
   )
@@ -30,8 +29,7 @@ export async function offlineExpire(): Promise<number> {
 export async function invalidPurge(days = 14): Promise<number> {
   const threshold = Math.min(180, Math.max(3, Math.floor(days) || 14))
   const cutoff = new Date(Date.now() - threshold * DAY)
-  const ShareModel = seq.models.Share as any
-  const [count] = await ShareModel.update(
+  const [count] = await Share.update(
     { deletedAt: new Date() },
     {
       where: { deletedAt: null, linkStatus: LINK_STATUS.INVALID, linkCheckedAt: { [Op.lt]: cutoff } as any },
@@ -44,6 +42,5 @@ export async function invalidPurge(days = 14): Promise<number> {
 
 /** 资源总数巡检：share 表 count */
 export async function totalStats(): Promise<number> {
-  const ShareModel = seq.models.Share as any
-  return ShareModel.count()
+  return Share.count()
 }
