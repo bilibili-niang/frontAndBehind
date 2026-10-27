@@ -20,6 +20,7 @@ import uploadRouter from './upload'
 import userRouter from './user'
 import userProfileRouter from './userProfile'
 import weatherRouter from './weather'
+import quizRouter from './quiz'
 
 const indexRouter = new Router()
 
@@ -43,7 +44,8 @@ const routers = [
   uploadRouter,
   userRouter,
   userProfileRouter,
-  weatherRouter
+  weatherRouter,
+  quizRouter
 ]
 
 routers.forEach(router => {

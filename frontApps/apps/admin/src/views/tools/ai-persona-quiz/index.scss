@@ -1,0 +1,71 @@
+// AI 个性分析工具页（ai-persona-quiz）专属样式
+// 仅承载工具特有类；通用面板/行/错误样式复用 ../tool-plain.scss
+// 颜色一律走 CSS 变量，暗色模式自动适配（style-writing 规范：禁缩写类名/禁行内样式）
+
+.ai-quiz-hint {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--color-border-base);
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+}
+
+.ai-quiz-question,
+.quiz-result__question {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+.quiz-result__title {
+  margin: 0;
+  font-size: 22px;
+  color: var(--ice-color-primary);
+}
+
+.quiz-result__theme {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.quiz-result__dim {
+  margin-bottom: 16px;
+}
+
+.quiz-result__dim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.quiz-result__comment {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.quiz-result__summary {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+// 移动端（断点 768，与站点后台适配口径一致）
+@media (max-width: 768px) {
+  .ai-quiz-question,
+  .quiz-result__question {
+    font-size: 15px;
+  }
+
+  .quiz-result__title {
+    font-size: 20px;
+  }
+}
