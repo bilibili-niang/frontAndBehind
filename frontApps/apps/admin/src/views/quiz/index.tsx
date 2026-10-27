@@ -266,11 +266,11 @@ export default defineComponent({
               onChange={(e: { target: { value: string } }) => (nickname.value = e.target.value)}
             />
             <div class="tool-plain__divider" />
-            <div class="unit-pane__grid">
+            <div class="quiz-pick__grid">
               {THEMES.map((t) => (
-                <button key={t.key} class="unit-pane__row" onClick={() => void startQuiz(t.key, t.name)}>
-                  <span class="unit-pane__row-name">{t.name}</span>
-                  <span class="unit-pane__row-value">{t.description}</span>
+                <button key={t.key} class="quiz-pick__card" onClick={() => void startQuiz(t.key, t.name)}>
+                  <span class="quiz-pick__card-name">{t.name}</span>
+                  <span class="quiz-pick__card-desc">{t.description}</span>
                 </button>
               ))}
             </div>
@@ -292,15 +292,15 @@ export default defineComponent({
             {currentQuestion.value ? (
               <div>
                 <p class="quiz-result__question">{currentQuestion.value.question}</p>
-                <div class="unit-pane__grid">
+                <div class="quiz-answer__options">
                   {currentQuestion.value.options.map((opt, i) => (
                     <button
                       key={i}
-                      class="unit-pane__row"
+                      class="quiz-answer__option"
                       onClick={() => void choose(i)}
                     >
-                      <span class="unit-pane__row-name">{String.fromCharCode(65 + i)}</span>
-                      <span class="unit-pane__row-value">{opt}</span>
+                      <span class="quiz-answer__option-key">{String.fromCharCode(65 + i)}</span>
+                      <span>{opt}</span>
                     </button>
                   ))}
                 </div>
@@ -335,8 +335,8 @@ export default defineComponent({
             {analysis.value.dimensions.map((d) => (
               <div key={d.name} class="quiz-result__dim">
                 <div class="quiz-result__dim-head">
-                  <span class="unit-pane__row-name">{d.name}</span>
-                  <span class="unit-pane__row-value">{d.score}</span>
+                  <span class="quiz-result__dim-name">{d.name}</span>
+                  <span class="quiz-result__dim-score">{d.score}</span>
                 </div>
                 <Progress percent={d.score} size="small" showInfo={false} />
                 <p class="quiz-result__comment">{d.comment}</p>

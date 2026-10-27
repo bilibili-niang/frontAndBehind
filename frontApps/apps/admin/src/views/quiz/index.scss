@@ -1,6 +1,86 @@
 // AI 个性分析工具页（ai-persona-quiz）专属样式
-// 仅承载工具特有类；通用面板/行/错误样式复用 ../tool-plain.scss
+// 通用面板/分隔线/错误样式复用 ../tool-plain.scss；主题卡/答题选项为本页专属布局
+// （勿复用 unit-pane__*：那是单位换算「名称+数值」行，纵向卡片语义不同，2026-10-27 挤压返工教训）
 // 颜色一律走 CSS 变量，暗色模式自动适配（style-writing 规范：禁缩写类名/禁行内样式）
+
+// —— 主题选择卡（pick 阶段：标题在上、描述在下，768 以下 auto-fit 自动降为单列）——
+.quiz-pick__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.quiz-pick__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background-color: var(--ui-bg);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease-out, background-color 0.2s ease-out;
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+    background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  }
+}
+
+.quiz-pick__card-name {
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text);
+}
+
+.quiz-pick__card-desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+// —— 答题选项（questioning 阶段：纵向单列，字母徽标 + 文本左对齐整行可点）——
+.quiz-answer__options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-answer__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-md);
+  background-color: var(--ui-bg);
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.6;
+  transition: border-color 0.2s ease-out, background-color 0.2s ease-out;
+
+  &:hover {
+    border-color: var(--ice-color-primary);
+    background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  }
+}
+
+.quiz-answer__option-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+  color: var(--ice-color-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold, 600);
+}
 
 .ai-quiz-hint {
   margin: 8px 0;
@@ -41,6 +121,16 @@
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 4px;
+}
+
+.quiz-result__dim-name {
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text);
+}
+
+.quiz-result__dim-score {
+  color: var(--ice-color-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .quiz-result__comment {
