@@ -2,12 +2,14 @@
  * TG 频道抓取服务（2026-10-22 自 job 下沉解耦）：
  * TelegramChannelJob（cron）与工作流 telegramChannelPull 节点共用同一实现，
  * 消除两侧逐字复制的「拉取→解析→游标增量→入库」循环（约 40 行 × 2）。
- * 口径演进只改本文件。
+ * 解析真源：`PanCrawl/search/tgChannelPage.ts`（2026-10-27 收敛——原双实现已漂移，
+ * 监听线缺 href 回拼丢锚文本链接，见 .docs/10-27/TG解析合并与平台注册表收敛方案.md §3.1）。
  */
-import { requestWithTimeout } from '@/utils/httpFetch'
+import { requestWithTimeout, DESKTOP_UA } from '@/utils/httpFetch'
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { buildSignedHeaders } from '@/service/Share/MetaProvider/proxySigner'
+import { parseChannelMessages, parseResource } from '@/service/PanCrawl/search/tgChannelPage'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 
 const cronConfigRepo = new CronConfigRepository()
@@ -20,57 +22,6 @@ export const MIRROR_BASE_DEFAULT = 'https://t.me'
 export const FETCH_TIMEOUT_MS = 20_000
 /** 游标键前缀:cron_config `telegramChannelCursor:<channel>` */
 export const CURSOR_PREFIX = 'telegramChannelCursor:'
-
-export interface TgMessage {
-  id: number
-  text: string
-}
-
-export interface ParsedResource {
-  name: string | null
-  links: Array<{ platform: string; url: string }>
-  code: string | null
-}
-
-/** 解析 t.me/s/ 页面:按 data-post 分块 → 提取消息文本 → 剥标签 */
-export function parseChannelPage(html: string, channel: string): TgMessage[] {
-  const blocks = html.split(new RegExp(`data-post="${channel}/(\\d+)"`))
-  const messages: TgMessage[] = []
-  for (let i = 1; i < blocks.length; i += 2) {
-    const id = Number(blocks[i])
-    const chunk = blocks[i + 1] ?? ''
-    const m = chunk.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)
-    if (!m || !Number.isFinite(id)) continue
-    const text = m[1]
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .trim()
-    if (text) messages.push({ id, text })
-  }
-  return messages
-}
-
-/** 非法资源名：纯日期（频道每日目录帖）或泛分类词——此类消息的链接属于目录列出的作品，
- * 挂在日期/泛词标题下入库即脏数据（2026-10-12 存量实证：日期标题 9 条全部 TMDB not_found） */
-const INVALID_NAME_RE = /^\d{4}年\d{1,2}月\d{1,2}日?$/
-const INVALID_NAME_WORDS = new Set(['电视剧', '电影', '动漫', '综艺', '短剧', '影视', '剧集', '资源', '合集'])
-
-/** 消息 → 结构化资源(名称 / 多平台链接 / 提取码) */
-export function parseResource(text: string): ParsedResource | null {
-  const name = text.match(/名称[：:]\s*(.+?)(?:\n|$)/)?.[1]?.trim() ?? null
-  const links = [...text.matchAll(/(阿里|夸克|百度|迅雷|天翼|UC)[：:]?\s*(https?:\/\/\S+)/g)].map((mm) => ({
-    platform: mm[1],
-    url: mm[2],
-  }))
-  const code = text.match(/(?:提取码|密码|访问码)[：:]\s*([a-zA-Z0-9]{4})/)?.[1] ?? null
-  if (!links.length) return null
-  if (name && (INVALID_NAME_RE.test(name) || INVALID_NAME_WORDS.has(name))) return null
-  return { name, links, code }
-}
 
 export interface ChannelPullStat {
   channel: string
@@ -114,12 +65,12 @@ export async function pullChannels(options: {
       logDebug(`[${logPrefix}] ${channel} 签名诊断 ts=${signedHeaders['X-Proxy-Timestamp']} sig8=${String(signedHeaders['X-Proxy-Signature']).slice(0, 12)} path=/s/${channel}`)
       const res = await requestWithTimeout(
         `${mirrorBase}/s/${channel}`,
-        { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0', 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders } },
+        { headers: { 'user-agent': DESKTOP_UA, 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders } },
         FETCH_TIMEOUT_MS,
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const html = await res.text()
-      const messages = parseChannelPage(html, channel)
+      const messages = parseChannelMessages(html, channel)
       const cursorKey = `${CURSOR_PREFIX}${channel}`
       const cursor = Number((await cronConfigRepo.getJson<number>(cursorKey, 0)) ?? 0)
       const fresh = messages.filter((m) => m.id > cursor).sort((a, b) => a.id - b.id)
