@@ -18,7 +18,7 @@ description: Vue 3 + TSX 组件开发规范。Invoke when 用户说"新建组件
 
 ## Source of truth
 
-- AGENTS.md §6.1-6.4（组件分类、TSX、文件结构）
+- AGENTS.md §7.1-7.4（组件分类、TSX、文件结构）
 - `skills/component-extract`（抽离决策）
 - `skills/package-development`（包级约束）
 
@@ -145,9 +145,9 @@ import Button from '@pkg/ui/src/components/button/index.tsx'
 
 参考真实组件：
 
-- [packages/ui/src/components/menu/index.tsx](file:///r:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx) — 基础 UI 组件
-- [packages/core/src/components/search-table/table.tsx](file:///r:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx) — 业务通用组件
-- [packages/core/src/components/search-table/filter.tsx](file:///r:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx) — 业务通用组件
+- [packages/ui/src/components/menu/index.tsx](file:///Z:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx) — 基础 UI 组件
+- [packages/core/src/components/search-table/table.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx) — 业务通用组件
+- [packages/core/src/components/search-table/filter.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx) — 业务通用组件
 
 ### ❌ 反例
 

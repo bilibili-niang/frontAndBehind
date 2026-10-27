@@ -24,7 +24,6 @@ import {
   Checkbox,
   Icon,
   message,
-  Modal,
   Pagination,
   Select,
   TableSummary,
@@ -38,10 +37,6 @@ import request, {
 import {PREFIX_CLS} from '@pkg/config'
 import emitter from '../../utils/emitter'
 import {snakeCase} from 'lodash-es'
-import {
-  getSimpleText,
-  withImageResize
-} from '../../utils'
 import uuid from '../../utils/uuid'
 import {
   useRequestErrorMessage
@@ -53,12 +48,9 @@ import {
   type ComputedValue,
   useComputedValue
 } from '../../hooks/useComputedValue'
-import useModal from '../../hooks/useModal'
 import {useRoute} from 'vue-router'
 import {renderAnyNode} from '@pkg/utils'
 import {getColumnWidth, loadHiddenColumns, saveHiddenColumns, columnKeyOf} from './utils'
-import usePermissionStore
-  from '../../stores/permission'
 
 // 自定义 loading 指示器：环形旋转动画
 const LoadingIndicator = () =>
@@ -95,52 +87,29 @@ export interface SearchTableConfig {
   titleBehind?: any
   /** 工具栏 */
   toolbar?: any
-  /** 隐藏工具栏：适用于选择器控件场景 */
-  toolbarHidden?: boolean
-  filterFront?: any
-  filterBehind?: any
   /** 过滤器定义 */
   filter?: ComputedValue<FilterDefine>
-  dataSourceFormat?: (dataSource: any[]) => any[]
   /** 表格配置参数，继承自 Antd Table 组件 */
   table?: OmittedTableProps | ComputedValue<OmittedTableProps>
-  customTable?: (dataSource: any[], options: {
-    loading: boolean
-  }) => any
   /** 请求地址 */
   requestURL?: string
-  /** 导出地址 */
-  exportURL?: string
   /**
-   * 右上角内置按钮（导出 / 全屏 / 设置）。
-   * 之前 SearchTable 会固定渲染这三个按钮；现在默认全部关闭，避免在所有 useSearchTable 场景里“强制出现”。
-   * 如需开启，请显式传入：
-   * builtInActions: { export: true, fullScreen: true, settings: true }
+   * 本地数据源：提供后跳过请求层（无需 requestURL），全量数组由组件做前端分页。
+   * 适用于数据只存在于前端 store 的场景（如剪贴板历史）。
+   * 回调会收到当前筛选条件（filter state），可在数据源内部自行过滤。
    */
-  builtInActions?: {
-    export?: boolean
-    fullScreen?: boolean
-    settings?: boolean
-  }
+  dataSource?: (filterState?: Record<string, any>) => any[]
   // 默认降序字段，默认 create_time
   defaultDescs?: string
   /** 拦截请求 */
   onInterceptRequest?: (params: RequestParams) => RequestParams
   /** 拦截响应 */
   onInterceptResponse?: <T>(response: ResponsePaginationData<T>) => ResponsePaginationData<T>
-  /** 重置时触发 */
-  onReset?: () => void
-  props?: Record<string, any>
-  footer?: () => any
-  
-  onActivated?: () => void
-  
-  initialSize?: number
   pageSizeOptions?: (string | number)[]
   /* 是否开启多选,如果传入了function,那么在选择时会触发该方法 */
-  multiple?: () => any
-  /* 多选时 */
-  multipleValue?: any
+  multiple?: (payload: any) => void
+  /* 多选时：选中项 id 集合（响应式对象，结构 { value: id[] }） */
+  multipleValue?: { value: (string | number)[] }
   /**
    * 动态展示列：开启后表头「共 N 条」前出现「展示列」下拉多选，勾选持久化 localStorage。
    * 存储键取 config.key（需全局唯一，形如 st-columns:<key>）；未开启或未传 key 时不渲染入口。
@@ -169,29 +138,16 @@ const SearchTable = defineComponent({
     columnSettings: {type: Boolean},
     dataRef: {},
     toolbar: {},
-    toolbarHidden: {
-      type: Boolean
-    },
     title: {},
     titleBehind: {},
     filter: {
       type: Object as PropType<ComputedValue<FilterDefine>>
     },
-    filterFront: {},
-    filterBehind: {},
     requestURL: {
       type: String
     },
-    exportURL: {
-      type: String
-    },
-    builtInActions: {
-      type: Object as PropType<Required<NonNullable<SearchTableConfig['builtInActions']>>>,
-      default: () => ({
-        export: false,
-        fullScreen: false,
-        settings: false
-      })
+    dataSource: {
+      type: Function as PropType<(filterState?: Record<string, any>) => any[]>
     },
     defaultDescs: {
       type: String
@@ -199,17 +155,6 @@ const SearchTable = defineComponent({
     table: {
       type: Object as PropType<ComputedValue<OmittedTableProps>>,
       default: () => computed({} as any)
-    },
-    customTable: {},
-    dataSourceFormat: {
-      type: Function
-    },
-    footer: {
-      type: Function
-    },
-    rowSelection: {
-      type: Object,
-      default: () => ({})
     },
     filterCompRef: {
       type: Object as PropType<Ref>
@@ -220,10 +165,6 @@ const SearchTable = defineComponent({
     onInterceptResponse: {
       type: Function as PropType<<T>(response: ResponsePaginationData<T>) => ResponsePaginationData<T>>
     },
-    initialSize: {
-      type: Number,
-      default: 20
-    },
     pageSizeOptions: {
       type: Array as PropType<Array<string | number>>,
       default: () => []
@@ -232,11 +173,11 @@ const SearchTable = defineComponent({
      * 如果开启,会在最后一列添加多选框
      * */
     multiple: {
-      type: Function
+      type: Function as PropType<(payload: any) => void>
     },
     // 多选选中的值,是个响应式的
     multipleValue: {
-      type: Object,
+      type: Object as PropType<{ value: (string | number)[] }>,
       default: () => ({value: []})
     }
   },
@@ -245,34 +186,28 @@ const SearchTable = defineComponent({
     title: any
     titleBehind: any
     toolbar: any
-    filterFront: any
-    filterBehind: any
   }>,
-  emits: {
-    reset: () => true
-  },
-  setup(props, {emit, attrs, slots}) {
+  setup(props, {slots}) {
     const isLoading = ref(false)
     const dataSourceRef = ref([])
-    
+
     // 如果开启了多选,则引入指定的样式文件
     if (props?.multiple) {
-      // 调试输出移除：避免开启多选时刷屏控制台
-      import('../../components/search-table/styles/expansionStyle.scss')
+      import('./styles/expansionStyle.scss')
     }
-    
-    const dataSource = computed(() => {
-      try {
-        return props.dataSourceFormat?.(dataSourceRef.value) ?? dataSourceRef.value
-      } catch {
-        return dataSourceRef.value
-      }
-    })
+
     const filterRef = useComputedValue(props.filter || {list: []})
     const filterComp = props.filterCompRef ?? ref()
-    
+
+    // columns 单一来源：table 配置既可能是普通对象，也可能是 ComputedValue
+    const tableColumns = computed<any[]>(() => {
+      const table = props.table as any
+      const columns = table?.columns ?? table?.value?.columns ?? []
+      return (columns || []) as any[]
+    })
+
     const pagination = reactive({
-      size: props.initialSize ?? 20,
+      size: 20,
       current: 1,
       total: 0
     })
@@ -296,21 +231,66 @@ const SearchTable = defineComponent({
       ascs: undefined
     })
     
-    let requestParamsTemp: any = {}
     let lastParams: any = {}
+    // 请求序号：并发请求时只有最后一次的响应才允许写入数据，
+    // 否则「先发的慢响应」会覆盖「后发的快响应」（翻页/连续筛选时数据错乱）
+    let requestSeq = 0
+    /** 静默刷新标记：静默时不展示 loading、不滚动回顶 */
+    const silent = ref(false)
     const fetchData = (params = lastParams) => {
       lastParams = params
+      // 本地数据源：跳过请求层，前端分页（数据只存在于前端 store 的场景）
+      if (props.dataSource) {
+        if (!silent.value) {
+          isLoading.value = true
+        }
+        const all = props.dataSource(filterComp.value?.getFilterState?.()) ?? []
+        pagination.total = all.length
+        // 越界校正：数据量变少后当前页可能已不存在（如 store 删除记录），
+        // 需回退到最后一页，否则表格空白但页码停留在越界值
+        const maxPage = Math.max(1, Math.ceil(all.length / pagination.size))
+        if (pagination.current > maxPage) {
+          pagination.current = maxPage
+        }
+        dataSourceRef.value = all.slice(
+          (pagination.current - 1) * pagination.size,
+          pagination.current * pagination.size
+        )
+        successRef.value = true
+        errorRef.value = false
+        isLoading.value = false
+        try {
+          const dataRef: any = props.dataRef
+          dataRef.value = dataSourceRef.value
+        } catch {
+          // ignore
+        }
+        // 与远程分支保持一致：数据更新后表格滚动回顶部
+        try {
+          if (tableRef.value?.$el && !silent.value) {
+            const tableBody = tableRef.value.$el.querySelector(`.${PREFIX_CLS}-table-body`)
+            if (tableBody) {
+              tableBody.scrollTop = 0
+            }
+          }
+        } catch {
+          // ignore
+        }
+        return Promise.resolve()
+      }
       if (!props.requestURL) {
         message.warning('请设置 requestURL')
-        return Promise.reject()
+        // 无数据源：正常结束（不 reject，避免调用方 unhandled rejection）
+        return Promise.resolve()
       }
       if (!silent.value) {
         isLoading.value = true
       }
       try {
+        const seq = ++requestSeq
         const onResolveHandler = (res: any) => {
-          props.onInterceptResponse?.(res.data)
-          
+          // 过期响应直接丢弃（不写数据、不改 loading 状态）
+          if (seq !== requestSeq) return
           try {
             if (props.onInterceptResponse) {
               res.data = props.onInterceptResponse(res.data)
@@ -318,7 +298,7 @@ const SearchTable = defineComponent({
           } catch {
             // ignore
           }
-          
+
           successRef.value = true
           errorRef.value = false
           if (res.message) {
@@ -359,6 +339,7 @@ const SearchTable = defineComponent({
           }
         }
         const onErrorHandler = (err: any) => {
+          if (seq !== requestSeq) return
           errorRef.value = true
           successRef.value = false
           dataSourceRef.value = []
@@ -382,9 +363,7 @@ const SearchTable = defineComponent({
             // ignore
           }
         }
-        
-        requestParamsTemp = requestParams
-        
+
         return request<{ message: string }, {
             message: string
           }>({
@@ -409,24 +388,16 @@ const SearchTable = defineComponent({
     emitter.on(`SearchTableRefresh:${props.tableKey}`, () => {
       fetchData()
     })
-    
-    const silent = ref(false)
+
     emitter.on(`SearchTableSilentRefresh:${props.tableKey}`, async () => {
       silent.value = true
       await fetchData()
       silent.value = false
     })
-    
-    emitter.off(`SearchTableReload:${props.tableKey}`)
-    emitter.on(`SearchTableReload:${props.tableKey}`, () => {
-      pagination.current = 1
-      fetchData()
-    })
-    
+
     onBeforeUnmount(() => {
       emitter.off(`SearchTableRefresh:${props.tableKey}`)
       emitter.off(`SearchTableSilentRefresh:${props.tableKey}`)
-      emitter.off(`SearchTableReload:${props.tableKey}`)
     })
     
     const onPaginationChange = (page: number, size: number) => {
@@ -455,13 +426,13 @@ const SearchTable = defineComponent({
     }
 
     const handleSort = (sorter: ITableSort) => {
-      sorterRef.value = {
-        descs: undefined,
-        ascs: undefined
-      }
-      if (sorter.order) {
-        sorterRef.value[sorter.order === 'desc' ? 'descs' : 'ascs'] = snakeCase(sorter.key)
-      }
+      // 直接构造新对象：ref 包对象改内部字段不触发响应，写法易误导
+      sorterRef.value = sorter.order
+        ? {
+          descs: sorter.order === 'desc' ? snakeCase(sorter.key) : undefined,
+          ascs: sorter.order === 'asc' ? snakeCase(sorter.key) : undefined
+        }
+        : { descs: undefined, ascs: undefined }
       // 列头筛选写透进顶部筛选条（单一数据源；未在筛选条声明的 key 也会被
       // getFilterState 原样带出），顶部修改/重置后列头图标经受控 filteredValue 同步
       filterComp.value?.patchFilterState?.(columnFiltersPatch(sorter.filters))
@@ -469,50 +440,7 @@ const SearchTable = defineComponent({
       pagination.current = 1
       fetchData(filterComp.value?.getFilterState())
     }
-    
-    const handleExport = () => {
-      const msgId = uuid()
-      message.loading({
-        key: msgId,
-        content: '请求创建导出任务中...'
-      })
-      
-      const {
-        current,
-        size,
-        ...exportParams
-      } = requestParamsTemp
-      
-      const exportURL = props.exportURL ? props.exportURL : props.requestURL?.replace(/(\?.*)?$/, '/export$1')
-      
-      request({
-        url: exportURL,
-        method: 'get',
-        params: {...exportParams, ...filterComp.value.getFilterState()}
-      })
-        .then((res: any) => {
-          if (res.code === 200) {
-            message.success({
-              key: msgId,
-              content: res.msg || '已创建导出任务'
-            })
-            emitter.emit('refreshTaskCount')
-          } else {
-            message.error({
-              key: msgId,
-              content: '该表格不支持导出'
-            })
-          }
-        })
-        .catch((err) => {
-          message.error({
-            key: msgId,
-            content: '该表格不支持导出'
-          })
-        })
-    }
-    const isFullScreen = ref(false)
-    
+
     const isRouteComponent = () => {
       const instance = getCurrentInstance()
       // 检查组件实例是否有 $route 和 $router 属性
@@ -522,11 +450,13 @@ const SearchTable = defineComponent({
         instance.appContext.config.globalProperties.$router !== undefined
       )
     }
-    
+
     // 仅作为页面组件时才使用菜单栏对应标题
+    // useRoute 依赖路由上下文：非路由场景（如独立布局/弹窗）会告警，故仅在确认是路由组件后调用
     const flatenSideMenus = useBasicLayoutStore().flatenSideMenus
-    const a = isRouteComponent() && flatenSideMenus
-      ? flatenSideMenus.find((item) => item.path === useRoute()?.path)
+    const routePath = isRouteComponent() ? useRoute()?.path : undefined
+    const a = routePath && flatenSideMenus
+      ? flatenSideMenus.find((item) => item.path === routePath)
       : undefined
 
     // ===== 动态展示列（columnSettings + tableKey 开启）：勾选持久化 localStorage =====
@@ -538,9 +468,7 @@ const SearchTable = defineComponent({
     /** 可配置的列清单（来自原始 columns；fixed 列如操作列不可隐藏） */
     const columnSettingsList = computed(() => {
       if (!columnSettingsEnabled.value) return []
-      // @ts-ignore
-      const cols = (props.table?.columns || props.table?.value?.columns || []) as any[]
-      return cols
+      return tableColumns.value
         .filter(col => col.dataIndex !== undefined || col.key !== undefined)
         .map(col => ({
           key: columnKeyOf(col),
@@ -574,8 +502,7 @@ const SearchTable = defineComponent({
       // 列头过滤受控源：Filter 内部 state（expose 出来的 reactive 对象）。
       // 顶部筛选条修改/重置时这里重算，列头过滤图标同步清空
       const filterState: Record<string, any> | undefined = filterComp.value?.state
-      // @ts-ignore
-      let tempColumn = (props.table?.columns || props.table?.value?.columns || []).map((column) => {
+      let tempColumn = tableColumns.value.map((column) => {
         const merged: Record<string, any> = {
           ...column,
           customRender: column.customRender
@@ -604,13 +531,13 @@ const SearchTable = defineComponent({
         return merged
       })
 
-      // 动态展示列：过滤被隐藏的列（多选列在下方追加，不受影响）
+      // 动态展示列：过滤被隐藏的列
       if (columnSettingsEnabled.value && hiddenColumnKeys.value.length) {
         const hidden = new Set(hiddenColumnKeys.value)
         tempColumn = tempColumn.filter(col => !hidden.has(columnKeyOf(col)))
       }
 
-      // 表单多选功能
+      // 表单多选功能：首列注入勾选框
       if (props?.multiple) {
         tempColumn = [
           {
@@ -638,24 +565,23 @@ const SearchTable = defineComponent({
           ...tempColumn
         ]
       }
-      
-      // 表单多选功能 end
-      
+
       // 表单列宽度自适应 如果不想使用 getColumnWidth ,那直接返回 tempColumn 即可
-      return getColumnWidth(tempColumn, dataSource.value)
+      return getColumnWidth(tempColumn, dataSourceRef.value)
     })
-    
-    // 当前页面是否开启多选且该页面所有的id是否在props.multipleValue.value中
+
+    // 当前页是否全部选中：本页所有记录 id 都在选中集合内
+    // （不能用「本页行数 == 选中总数」：跨页选择时会错位显示全选态）
     const isAllChecked = computed(() => {
-      if (!props.multiple) {
+      if (!props.multiple || !dataSourceRef.value.length) {
         return false
-      } else {
-        return dataSource.value.length == props.multipleValue.value.length
       }
+      const selected: any[] = props.multipleValue.value ?? []
+      return dataSourceRef.value.every((record: any) => selected.includes(record.id))
     })
-    
+
     /*
-     * 表单开启多选时footer应该是强制使用多选状态下的footer
+     * 表单开启多选时footer强制使用多选状态下的footer（全选/已选计数）
      * */
     const footerComputed = computed(() => {
       if (props.multiple) {
@@ -666,20 +592,19 @@ const SearchTable = defineComponent({
                 class="st-multiple-checkbox"
                 onChange={(e) => {
                   // 提交本页所有数据
-                  props!.multiple(dataSource.value)
+                  props!.multiple(dataSourceRef.value)
                 }}
                 checked={isAllChecked.value}
-                // indeterminate={indeterminate}
               />
-              &ensp; 已选 {props.multipleValue.value.length}／{dataSource.value?.length} 项
+              &ensp; 已选 {props.multipleValue.value.length}／{dataSourceRef.value?.length} 项
             </div>
           </div>
         )
       } else {
-        return props?.footer?.()
+        return null
       }
     })
-    
+
     const headerRef = ref<HTMLElement>()
     const tableStickyTop = ref(0)
     const onHeaderResize: ResizeObserverCallback = (e) => {
@@ -739,18 +664,14 @@ const SearchTable = defineComponent({
     })
     
     return () => {
-      const title =
-        (slots.title?.(a?.meta?.title) ?? typeof props.title === 'function')
+      // 标题来源优先级：slots.title > props.title（支持函数形式）> 无
+      const titleNode = slots.title
+        ? slots.title(a?.meta?.title)
+        : typeof props.title === 'function'
           ? (props.title as Function)(a?.meta?.title)
           : props.title
       return (
-        <div
-          class={['st-container', isFullScreen.value && 'fullscreen']}
-          onContextmenu={() => {
-            // console.log('表单计算出来的列')
-            // console.log(computedColumns.value)
-          }}
-        >
+        <div class="st-container">
           <div
             class="st-body"
             /* exception: 动态 CSS 变量与 props 驱动尺寸，无法用 class 表达 */
@@ -761,62 +682,23 @@ const SearchTable = defineComponent({
           >
             <div class="st-header"
                  ref={headerRef}>
-              {!props.toolbarHidden && (
-                <div class="st-toolbar">
-                  <h2 key="title">
-                    {title && (a?.meta?.title || title)}&emsp;
-                    {renderAnyNode(props.titleBehind) ?? slots.titleBehind?.()}
-                  </h2>
-                  
-                  <div
-                    class="st-toolbar-actions">{slots.toolbar?.() ?? props.toolbar}</div>
-                  {(props.builtInActions.export || props.builtInActions.fullScreen || props.builtInActions.settings) && (
-                    <div class="st-tools">
-                      {props.builtInActions.export && (
-                        <div
-                          class={['st-tool-btn clickable', props.exportURL && 'custom-export']}
-                          onClick={handleExport}
-                        >
-                          <Icon name="download"/>
-                          <span>导出</span>
-                        </div>
-                      )}
-                      {props.builtInActions.fullScreen && (
-                        <div
-                          class={['st-tool-btn clickable', isFullScreen.value && 'active']}
-                          onClick={() => (isFullScreen.value = !isFullScreen.value)}
-                        >
-                          <Icon
-                            name="full-screen"></Icon>
-                          <span>{isFullScreen.value ? '退出全屏' : '全屏'}</span>
-                        </div>
-                      )}
-                      {props.builtInActions.settings && (
-                        <div
-                          class="st-tool-btn disabled"
-                          onClick={() => message.info('设置表格，暂未支持')}>
-                          <Icon
-                            name="settings"></Icon>
-                          <span>设置</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-              {renderAnyNode(props.filterFront) ?? slots.filterFront?.()}
+              <div class="st-toolbar">
+                <h2 key="title">
+                  {titleNode && (a?.meta?.title || titleNode)}&emsp;
+                  {renderAnyNode(props.titleBehind) ?? slots.titleBehind?.()}
+                </h2>
+
+                <div
+                  class="st-toolbar-actions">{slots.toolbar?.() ?? props.toolbar}</div>
+              </div>
               {filterRef.value && (
                 <Filter
                   ref={filterComp}
                   filter={filterRef.value}
                   onSearch={onSearch}
-                  onReset={() => {
-                    emit('reset')
-                  }}
                   defaultState={filterRef.value?.default ?? {}}
                 />
               )}
-              {renderAnyNode(props.filterBehind) ?? slots.filterBehind?.()}
               <div class="st-footer">
                 <div class="st-footer-left">
                   {columnSettingsEnabled.value && (
@@ -839,10 +721,10 @@ const SearchTable = defineComponent({
                   ) : successRef.value ? (
                     <strong class="st-summary">
                       <span>共 {pagination.total || dataSourceRef.value.length} 条</span>
-                      {dataSource.value.length > 1 ? (
+                      {dataSourceRef.value.length > 1 ? (
                         <span>
                           ，当前第 {(pagination.current - 1) * pagination.size + 1} ~{' '}
-                          {(pagination.current - 1) * pagination.size + dataSource.value.length} 条
+                          {(pagination.current - 1) * pagination.size + dataSourceRef.value.length} 条
                         </span>
                       ) : (
                         pagination.total > 0 && `，当前第 ${(pagination.current - 1) * pagination.size + 1} 条`
@@ -871,43 +753,37 @@ const SearchTable = defineComponent({
                 />
               </div>
             </div>
-            {(props.customTable as any)?.(dataSource.value, {loading: isLoading.value}) ?? (
-              <div class="st-table-area">
-                <div class="st-table-inner">
-                  <Table
-                    ref={tableRef}
-                    // @ts-ignore
-                    rowKey={(record: any) => record.id}
-                    rowSelection={props.rowSelection}
-                    tableStickyTop={tableStickyTop.value}
-                    defaultDescs={props.defaultDescs}
-                    nativeProps={{
-                      // @ts-ignore
-                      ...props.table.value,
-                      ...props.table,
-                      columns: computedColumns.value,
-                      dataSource: dataSource.value,
-                      loading: {
-                        spinning: isLoading.value,
-                        indicator: h(LoadingIndicator)
-                      }
-                    }}
-                    onSort={handleSort}
-                  >
-                    {{
-                      ...slots,
-                      title: null,
-                      summary: () => {
-                        return <TableSummary
-                          fixed="bottom"></TableSummary>
-                      }
-                    }}
-                  </Table>
-                </div>
+            <div class="st-table-area">
+              <div class="st-table-inner">
+                <Table
+                  ref={tableRef}
+                  tableStickyTop={tableStickyTop.value}
+                  defaultDescs={props.defaultDescs}
+                  nativeProps={{
+                    // table 可能是原始对象或 ComputedValue，两种形态都要兼容；
+                    // 注意不可直接 spread ref（会带出 _value/dep 等内部字段）
+                    ...(props.table?.value ?? props.table),
+                    columns: computedColumns.value,
+                    dataSource: dataSourceRef.value,
+                    loading: {
+                      spinning: isLoading.value,
+                      indicator: h(LoadingIndicator)
+                    }
+                  }}
+                  onSort={handleSort}
+                >
+                  {{
+                    ...slots,
+                    title: null,
+                    summary: () => {
+                      return <TableSummary
+                        fixed="bottom"></TableSummary>
+                    }
+                  }}
+                </Table>
               </div>
-            )}
+            </div>
             {footerComputed.value}
-            {/*{props.footer?.()}*/}
           </div>
         </div>
       )
@@ -920,9 +796,6 @@ export default SearchTable
 export const useSearchTableRefresh = (key: string, silent?: boolean) => {
   silent ? emitter.emit(`SearchTableSilentRefresh:${key}`, {}) : emitter.emit(`SearchTableRefresh:${key}`, {})
 }
-export const useSearchTableReload = (key: string) => {
-  emitter.emit(`SearchTableReload:${key}`, {})
-}
 
 /** 表格页 */
 export const useSearchTable = (config: SearchTableConfig, slots?: Record<string, any>) => {
@@ -933,15 +806,7 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
   const silentRefresh = () => useSearchTableRefresh(tableKey, true)
   const dataRef = ref<any[]>([])
   const filterCompRef = ref()
-  
-  const getFilterState = () => {
-    return filterCompRef.value?.getFilterState()
-  }
-  
-  const setFilterState = (newState: Record<string, any>, autoRefresh = true) => {
-    filterCompRef.value?.setFilterState(newState, autoRefresh)
-  }
-  
+
   const computedTable = useComputedValue(config.table!)
   
   let scrollTop = 0
@@ -949,60 +814,93 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
   const onScroll = (e: Event) => {
     scrollTop = (e.target as HTMLElement).scrollTop
   }
-  
+
+  // 表体内滚容器（antd scroll.y 模式生成 .ice-table-body）。
+  // 该节点由 Table 内部在 sticky 判定后动态挂载，故用 MutationObserver 追踪，
+  // 否则首帧查不到会导致滚动位置恢复永远失效。
+  let scrollContainer: HTMLElement | null = null
+  let scrollObserver: MutationObserver | null = null
+
+  const bindScrollContainer = () => {
+    const el = tableRef.value?.querySelector(
+      `.${PREFIX_CLS}-table-body`
+    ) as HTMLDivElement | null
+    if (el === scrollContainer) return
+    scrollContainer?.removeEventListener('scroll', onScroll)
+    scrollContainer = el
+    el?.addEventListener('scroll', onScroll)
+  }
+
   watch(
     () => tableRef.value,
-    () => {
-      if (tableRef.value) {
-        const el = tableRef.value?.querySelector('.null-table-body') as HTMLDivElement
-        el?.addEventListener('scroll', onScroll)
-      }
+    (el) => {
+      scrollObserver?.disconnect()
+      scrollObserver = null
+      if (!el) return
+      bindScrollContainer()
+      // 追踪 Table 内部动态挂载/替换滚动容器
+      // 已绑定的容器仍连接在 DOM 中则无需重新查找（避免每次数据更新都做 querySelector）
+      scrollObserver = new MutationObserver(() => {
+        if (scrollContainer && scrollContainer.isConnected) return
+        bindScrollContainer()
+      })
+      scrollObserver.observe(el, { childList: true, subtree: true })
     }
   )
-  
+
+  onBeforeUnmount(() => {
+    scrollObserver?.disconnect()
+    scrollObserver = null
+    scrollContainer?.removeEventListener('scroll', onScroll)
+    scrollContainer = null
+  })
+
   onActivated(() => {
     try {
+      // keep-alive 激活时静默刷新（有数据才刷，避免首挂重复请求）
       if (dataRef.value?.length > 0) {
-        if (config.onActivated) {
-          // console.log('自定义 onActivated')
-          config.onActivated()
-        } else {
-          // console.log('onActivated 静默刷新')
-          silentRefresh()
-        }
+        silentRefresh()
       }
     } catch (err) {
       // 静默失败：避免页面激活/切换时刷屏控制台
     }
-    
-    // @ts-ignore
-    const el = tableRef.value?.querySelector('.null-table-body') as HTMLDivElement
-    if (el && scrollTop >= 0) {
-      el.scrollTo({
+
+    if (scrollContainer && scrollTop > 0) {
+      scrollContainer.scrollTo({
         top: scrollTop,
         behavior: 'instant'
       })
     }
   })
   
+  // className 只应作用于外层 st-wrapper：若随 config 扩散进 SearchTable，
+  // 会以 DOM property 形式落到根 div 上并覆盖其 st-container 类，
+  // 导致该层失去 display:flex/flex:1/min-height:100%，表格限高链断在这环
+  const { className: _className } = config
+
+  // config → 组件 props 显式映射（不用 spread）：
+  // 新增 config 字段时必须显式决定是否透传，避免「组件没这个 prop 却静默接收」的双份定义漂移
   const _Table = () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    // className 只应作用于外层 st-wrapper：若随 restConfig 扩散进 SearchTable，
-    // 会以 DOM property 形式落到根 div 上并覆盖其 st-container 类，
-    // 导致该层失去 display:flex/flex:1/min-height:100%，表格限高链断在这环
-    const { customRequest: _unused, className: _className, ...restConfig } = config
     return (
-      <div class={['st-wrapper', config.className]}
+      <div class={['st-wrapper', _className]}
            key={tableKey} ref={tableRef}>
         <SearchTable
           tableKey={tableKey}
           dataRef={dataRef}
-          {...config.props}
-          {...restConfig}
+          title={config.title}
+          titleBehind={config.titleBehind}
+          toolbar={config.toolbar}
+          filter={config.filter}
+          requestURL={config.requestURL}
+          dataSource={config.dataSource}
+          defaultDescs={config.defaultDescs}
+          onInterceptRequest={config.onInterceptRequest}
+          onInterceptResponse={config.onInterceptResponse}
+          pageSizeOptions={config.pageSizeOptions}
+          multiple={config.multiple}
+          multipleValue={config.multipleValue}
+          columnSettings={config.columnSettings}
         table={computedTable}
-        onReset={() => {
-          config.onReset?.()
-        }}
         filterCompRef={filterCompRef}
       >
         {{...slots}}
@@ -1012,13 +910,9 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
   }
 
   return {
-    tableKey,
     refresh,
-    silentRefresh,
     Table: _Table,
-    dataRef,
-    getFilterState,
-    setFilterState
+    dataRef
   }
 }
 
@@ -1095,14 +989,26 @@ const Comp = defineComponent({
               )
             }
             const show = index === current.value
+            const cfg = item.config
             return (
               cachedPage[index] && (
                 <SearchTable
-                  {...item.config.props}
-                  {...item.config}
-                  tableKey={item.config.key || item.config.title}
+                  tableKey={cfg.key || cfg.title}
                   key={index}
                   title={null}
+                  titleBehind={cfg.titleBehind}
+                  toolbar={cfg.toolbar}
+                  filter={cfg.filter}
+                  requestURL={cfg.requestURL}
+                  dataSource={cfg.dataSource}
+                  defaultDescs={cfg.defaultDescs}
+                  onInterceptRequest={cfg.onInterceptRequest}
+                  onInterceptResponse={cfg.onInterceptResponse}
+                  pageSizeOptions={cfg.pageSizeOptions}
+                  multiple={cfg.multiple}
+                  multipleValue={cfg.multipleValue}
+                  columnSettings={cfg.columnSettings}
+                  table={cfg.table}
                   /* exception: 动态 display 控制 keep-alive 显示，无法用 class 表达 */
                   style={{ display: show ? '' : 'none' }}
                 ></SearchTable>
@@ -1126,21 +1032,12 @@ export const useTabSearchTable = (
 type TableAction = {
   title: string
   description?: any
-  type?: 'default' | 'danger'
+  /** 样式类型：danger 为危险操作（红色） */
+  type?: 'danger'
   disabled?: boolean
   hidden?: boolean
-  /** 权限，等同于调用 hasPermission 的第一个参数，优先级低于 hidden */
-  permission?: string | string[]
   icon?: any
   onClick?: () => void
-  /** 使用 AuthButton 进行权限控制时的权限点，提供则优先使用 AuthButton 渲染 */
-  perm?: string
-  /** 权限点展示名称，默认使用 title */
-  label?: string
-  /** 页面路径，不传则尝试使用当前路由 */
-  pagePath?: string
-  /** 无权限时隐藏或禁用，默认 hide */
-  hiddenMode?: 'hide' | 'disable'
 }
 const withToolTip = (item: any, desc: any) => {
   if (desc) return <Tooltip
@@ -1151,30 +1048,16 @@ export const useTableAction = (cfg: {
   align?: 'center' | 'left' | 'right'
   list: (TableAction | false | null | undefined)[]
 }) => {
-  const permissionStore = usePermissionStore()
   const list = (cfg.list.filter((item) => !!item) as TableAction[]).map((item) => {
     if (item.hidden) {
       return null
     }
-    
-    // 统一用 <a> 渲染；vPermission/perm/permission 字段在角色制模型下语义为「仅管理员可见」
-    let allow = true
-    if (item.vPermission !== undefined || item.perm !== undefined || item.permission !== undefined) {
-      allow = permissionStore.isAdmin
-    }
-    
-    // 根据 hiddenMode 处理无权限情况
-    if (!allow && item.hiddenMode !== 'disable') {
-      return null
-    }
-    
-    const disabled = item.disabled || (!allow && item.hiddenMode === 'disable')
-    
+
     const node = (
       <a
-        class={[item.type === 'danger' && '--danger', disabled && '--disabled']}
+        class={[item.type === 'danger' && '--danger', item.disabled && '--disabled']}
         onClick={() => {
-          if (!disabled) {
+          if (!item.disabled) {
             if (item.onClick) {
               item.onClick()
             } else {
@@ -1189,7 +1072,7 @@ export const useTableAction = (cfg: {
         {item.title}
       </a>
     )
-    
+
     return withToolTip(node, item.description)
   })
   const align = cfg.align ?? 'center'
@@ -1198,79 +1081,6 @@ export const useTableAction = (cfg: {
          onClick={withModifiers(() => {
          }, ['stop'])}>
       {list}
-    </div>
-  )
-}
-
-/**
- * 获取简单的文本，如果超过100个字符(默认100)则截断
- * @param title 标题
- * @param text 文本
- * @param textLength 截断长度，默认100
- */
-export const useTableLongText = (title: string, text: string, textLength: number = 100) => {
-  return (
-    <div
-      class="st-ellipsis-text"
-      onClick={() => {
-        useModal({
-          title: title,
-          centered: true,
-          content: (
-            <div
-              class="st-modal-long-text ui-scrollbar">
-              <div
-                class="st-modal-long-text-content"
-                innerHTML={text}></div>
-            </div>
-          )
-        })
-      }}
-    >
-      <div class="st-ellipsis-text-content"
-           innerHTML={getSimpleText(text)?.slice(0, textLength)}></div>
-      <a class="st-ellipsis-text-btn"
-         href="javascript:void(0);">
-        展开
-      </a>
-    </div>
-  )
-}
-
-const previewImages = (images: string[]) => {
-  Modal.open({
-    title: '图片列表',
-    content: (
-      <div class="st-img-preview ui-scrollbar">
-        {images.map((item) => {
-          return <img src={item}/>
-        })}
-      </div>
-    )
-  })
-}
-
-export const useTableImages = (images: string[], showThumbnail = false) => {
-  if (!images?.length) return void 0
-  return (
-    <div
-      class="st-img-list clickable"
-      onClick={() => {
-        if (images.length > 0) {
-          previewImages(images)
-        }
-      }}
-    >
-      {images?.map((item) => {
-        return (
-          <div class="st-img-list__item">
-            <img src={withImageResize(item, {
-              w: 100,
-              h: 100
-            })}/>
-          </div>
-        )
-      })}
     </div>
   )
 }

@@ -20,7 +20,7 @@ description: 前端页面设计/改版流程。Invoke when 新建页面、重构
 
 ## 强制阅读
 
-- AGENTS.md §1（C 端定位：视觉吸引力 > 工程严谨、动效 0.2~0.3s、暗色一等公民、禁 B 端思维）
+- AGENTS.md §2（C 端定位：视觉吸引力 > 工程严谨、动效 0.2~0.3s、暗色一等公民、禁 B 端思维）
 - `skills/ui-style-guide`（板报风装饰规则，板报风页面必读）
 - `skills/style-writing` + `skills/css-variable-reference`（编码前必读）
 - 涉及卡片状态切换/翻面/展开时：`skills/stylized-card-interaction`

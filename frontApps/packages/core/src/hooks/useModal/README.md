@@ -24,7 +24,6 @@
 仓库里的实际调用很多，下面这些比较有代表性：
 
 - [admin/packages/core/src/hooks/useSchemaFormModal/index.tsx](/R:/frontAndBehind/admin/packages/core/src/hooks/useSchemaFormModal/index.tsx)
-- [admin/packages/core/src/hooks/useSearchTableMultiple.tsx](/R:/frontAndBehind/admin/packages/core/src/hooks/useSearchTableMultiple.tsx)
 - [admin/packages/core/src/views/log/index.tsx](/R:/frontAndBehind/admin/packages/core/src/views/log/index.tsx)
 - [admin/apps/admin/src/composables/authFlow.tsx](/R:/frontAndBehind/admin/apps/admin/src/composables/authFlow.tsx)
 
@@ -88,7 +87,7 @@ modal?.destroy?.()
 
 ### 2. 包一层选择器弹窗
 
-`useSearchTableMultiple` 会把一个表格组件塞进 `content`，再通过 `footer: () => null`、`onOk`、`destroy()` 组合出选择器行为。
+把一个表格组件塞进 `content`，再通过 `footer: () => null`、`onOk`、`destroy()` 组合出选择器行为。
 
 ### 3. 直接打开内容弹层
 

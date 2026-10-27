@@ -12,9 +12,9 @@ import { Button, Modal, Table, Tag } from '@pkg/ui'
 import {
   adminDeleteShareItemEdge,
   adminGetShareItem,
+  type ItemManageShareEdge,
   type ShareItemAdminDetail,
-  type ShareItemAdminRow,
-  type ShareItemEdge
+  type ShareItemAdminRow
 } from '@/api/share'
 import {
   KIND_TAG_LABEL,
@@ -53,7 +53,7 @@ export default defineComponent({
     onMounted(load)
 
     // 解绑边（二次确认；条目再无关联资源时后端会一并删除条目）
-    const handleUnbind = (edge: ShareItemEdge) => {
+    const handleUnbind = (edge: ItemManageShareEdge) => {
       Modal.confirm({
         title: '解绑资源',
         content: `确定将资源「${edge.shareTitle}」从条目解绑吗？若条目再无关联资源将一并删除。`,

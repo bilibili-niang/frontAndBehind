@@ -59,12 +59,12 @@ description: 项目所有文档类型（需求/设计/改动记录/bug 调查/�
 
 | 文档类型 | 触发场景 | 模板文件 | 对应 skill |
 |---------|---------|---------|-----------|
-| **需求文档** | 新功能/新页面/大改 | [templates/requirement.md](file:///r:/frontAndBehind/skills/docs-convention/templates/requirement.md) | `requirement-writing` |
-| **设计文档** | 涉及架构/技术选型/复杂逻辑 | [templates/design.md](file:///r:/frontAndBehind/skills/docs-convention/templates/design.md) | `docs-convention`（本 skill） |
-| **改动记录** | 改完代码后，留痕 | [templates/change-log.md](file:///r:/frontAndBehind/skills/docs-convention/templates/change-log.md) | `docs-convention`（本 skill） |
-| **bug 调查** | 复杂 bug 调查过程 | [templates/bug-investigation.md](file:///r:/frontAndBehind/skills/docs-convention/templates/bug-investigation.md) | `bug-investigation` |
-| **实施记录** | 阶段性实施（重构/迁移/上线） | [templates/implementation.md](file:///r:/frontAndBehind/skills/docs-convention/templates/implementation.md) | `docs-convention`（本 skill） |
-| **方案/调研** | 调研某项技术/库 | [templates/research.md](file:///r:/frontAndBehind/skills/docs-convention/templates/research.md) | `docs-convention`（本 skill） |
+| **需求文档** | 新功能/新页面/大改 | [templates/requirement.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/requirement.md) | `requirement-writing` |
+| **设计文档** | 涉及架构/技术选型/复杂逻辑 | [templates/design.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/design.md) | `docs-convention`（本 skill） |
+| **改动记录** | 改完代码后，留痕 | [templates/change-log.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/change-log.md) | `docs-convention`（本 skill） |
+| **bug 调查** | 复杂 bug 调查过程 | [templates/bug-investigation.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/bug-investigation.md) | `bug-investigation` |
+| **实施记录** | 阶段性实施（重构/迁移/上线） | [templates/implementation.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/implementation.md) | `docs-convention`（本 skill） |
+| **方案/调研** | 调研某项技术/库 | [templates/research.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/research.md) | `docs-convention`（本 skill） |
 
 ## 必填内容（所有文档通用）
 
@@ -109,7 +109,7 @@ description: 项目所有文档类型（需求/设计/改动记录/bug 调查/�
 
 ### 写改动记录（最常见）
 
-1. 用 [templates/change-log.md](file:///r:/frontAndBehind/skills/docs-convention/templates/change-log.md)
+1. 用 [templates/change-log.md](file:///Z:/frontAndBehind/skills/docs-convention/templates/change-log.md)
 2. 必填：背景、改动文件、关键代码位置、改动作用、风险、验证方式
 3. **不需要**走 review
 
@@ -171,6 +171,6 @@ description: 项目所有文档类型（需求/设计/改动记录/bug 调查/�
 
 项目根 `.docs/06-15/` 下已存在的文档：
 
-- [ai-rules-skills-重构方案.md](file:///r:/frontAndBehind/.docs/06-15/ai-rules-skills-重构方案.md)
+- [ai-rules-skills-重构方案.md](file:///Z:/frontAndBehind/.docs/06-15/ai-rules-skills-重构方案.md)
   - **符合**规范：日期子目录、中文名、背景/方案/风险齐全
   - **缺失**：状态字段（建议加"已批准"）

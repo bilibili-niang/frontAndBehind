@@ -18,7 +18,7 @@ description: SCSS/CSS 样式书写规范。Invoke when 编写 .scss/.css 文件.
 
 ## Source of truth
 
-- AGENTS.md §6.5（CSS 变量强约束）
+- AGENTS.md §7.3（样式约束，含 CSS 变量强约束）
 - `skills/css-variable-reference`（变量清单）
 - `packages/ui/src/styles/settings.scss`（变量定义）
 
@@ -677,8 +677,8 @@ import { DoodleDecorations } from '@pkg/ui'
 ## 真实范例
 
 ### ✅ 好例
-- [packages/ui/src/components/menu/index.scss](file:///r:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.scss) — CSS 变量选中态
-- [packages/ui/src/styles/settings.scss](file:///r:/frontAndBehind/frontApps/packages/ui/src/styles/settings.scss) — 变量定义
+- [packages/ui/src/components/menu/index.scss](file:///Z:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.scss) — CSS 变量选中态
+- [packages/ui/src/styles/settings.scss](file:///Z:/frontAndBehind/frontApps/packages/ui/src/styles/settings.scss) — 变量定义
 
 ### ❌ 反例
 

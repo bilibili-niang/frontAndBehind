@@ -24,13 +24,13 @@
 
 ### 3.1 <改动点 1>
 
-- 文件：[path/to/file.ts](file:///r:/frontAndBehind/path/to/file.ts#L行号-L行号)
+- 文件：[path/to/file.ts](file:///Z:/frontAndBehind/path/to/file.ts#L行号-L行号)
 - 改动前（简述）：
 - 改动后（简述）：
 
 ### 3.2 <改动点 2>
 
-- 文件：[path/to/file.ts](file:///r:/frontAndBehind/path/to/file.ts#L行号-L行号)
+- 文件：[path/to/file.ts](file:///Z:/frontAndBehind/path/to/file.ts#L行号-L行号)
 - 说明：
 
 ## 4. 改动作用

@@ -95,6 +95,8 @@ const textWidthCalculator = (() => {
 })()
 
 // 2. 添加文本宽度计算的缓存
+// 缓存无上限会随动态内容（用户数据、时间戳等）无限增长，故设上限 + 超出后整体清空
+const WIDTH_CACHE_MAX = 5000
 const widthCache = new Map<string, number>()
 
 function getWidthByText(text: string, font?: string): number {
@@ -110,6 +112,9 @@ function getWidthByText(text: string, font?: string): number {
 
   try {
     const width = textWidthCalculator.getWidthByText(text, font)
+    if (widthCache.size >= WIDTH_CACHE_MAX) {
+      widthCache.clear()
+    }
     widthCache.set(cacheKey, width)
     return width
   } catch (error) {

@@ -115,31 +115,16 @@ export function createClipboardTable(options: {
     }
   ] as any
 
-  return useSearchTable({
+  const { Table, refresh } = useSearchTable({
     title: '剪贴板历史',
-    columns,
     table: { columns } as any,
-    customRequest: async () => {
-      // 剪贴板数据从 store 取（不依赖后端），复用 useSearchTable 的请求协议
-      // 注：项目规范要求列表接口走 requestURL（字符串 URL），本表数据在前端 store 中，
-      //     暂用 customRequest 同步封装；后续可加 slice 接口改为 requestURL
-      return {
-        code: 200,
-        success: true,
-        msg: '',
-        data: {
-          records: options.data(),
-          total: options.data().length,
-          current: 1,
-          size: options.data().length
-        }
-      }
-    },
+    // 剪贴板数据从 store 取（不依赖后端），走本地数据源通道由组件前端分页
+    dataSource: () => options.data(),
     toolbar: () => (
       <div class="clipboard-toolbar">
         <Button
           onClick={() => {
-            // 刷新数据
+            void refresh()
           }}
         >
           刷新
@@ -147,4 +132,6 @@ export function createClipboardTable(options: {
       </div>
     )
   })
+
+  return { Table, refresh }
 }

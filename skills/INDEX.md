@@ -263,7 +263,7 @@ description: <中文，含 WHAT + WHEN + 触发词，≤ 200 字符>
 | **frontmatter 极简** | 仅 `name` + `description`，不冒险用其他字段 |
 | **description ≤ 200 字符** | Trae 限制更严 |
 | **目录名 kebab-case** | `vue-component-dev`，不是 `vueComponentDev` |
-| **SKILL.md 目标 ≤ 200 行** | 超长内容拆到 `references/` 子文件（2026-08 实测仍有 9 个超 200 行：style-writing 708、css-variable-reference 634 等，待拆分） |
+| **SKILL.md 目标 ≤ 200 行** | 超长内容拆到 `references/` 子文件（2026-10-27 抽查：style-writing 708、css-variable-reference 652 仍超，待拆分） |
 
 ---
 
@@ -286,7 +286,7 @@ description: <中文，含 WHAT + WHEN + 触发词，≤ 200 字符>
 
 ## 技能清理记录
 
-**最后更新：2026-08-26**
+**最后更新：2026-10-27**
 
 ### 已删除的重复技能
 

@@ -20,7 +20,7 @@ description: 复杂 bug 的系统化调查流程。Invoke when 用户说"这个 
 
 ## Source of truth
 
-- AGENTS.md §6-§9（前后端核心规则）
+- AGENTS.md §7-§9（前后端核心规则）
 - `skills/implementation-guide`
 
 ## 6 步调查法（借鉴 TRAE-debugger）

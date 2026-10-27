@@ -19,7 +19,7 @@ description: 项目包（@pkg/*、@behind/*）的开发规范。Invoke when 创�
 
 ## Source of truth
 
-- AGENTS.md §8（公共包拆分）
+- AGENTS.md §9（公共包）
 - `skills/vue-component-dev`
 - `skills/component-extract`
 
@@ -141,9 +141,9 @@ import { ElButton } from 'element-plus'
 ## 真实范例
 
 ### ✅ 好例
-- [packages/ui/src/index.ts](file:///r:/frontAndBehind/frontApps/packages/ui/src/index.ts) — 包导出
-- [packages/core/src/index.ts](file:///r:/frontAndBehind/frontApps/packages/core/src/index.ts) — 包导出
-- [packages/styles/src/variables/index.scss](file:///r:/frontAndBehind/frontApps/packages/styles/src/variables/index.scss) — SCSS 暴露
+- [packages/ui/src/index.ts](file:///Z:/frontAndBehind/frontApps/packages/ui/src/index.ts) — 包导出
+- [packages/core/src/index.ts](file:///Z:/frontAndBehind/frontApps/packages/core/src/index.ts) — 包导出
+- [packages/styles/src/variables/index.scss](file:///Z:/frontAndBehind/frontApps/packages/styles/src/variables/index.scss) — SCSS 暴露
 
 ### ❌ 反例
 

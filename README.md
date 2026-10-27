@@ -14,18 +14,19 @@
 
 **攒点工具**（线上站 [fight4beauty.com](https://fight4beauty.com)）是一个面向 C 端消费者的工具集合站，当前主业务线：
 
-1. **网盘资源分享（Share）**：自动爬取百度/夸克等网盘分享链接 → 探测真实标题与文件树 → TMDB 元数据匹配 → C 端首页/搜索/详情页展示
+1. **网盘资源分享（Share）**：自动爬取百度/夸克/阿里云盘等网盘分享链接 → 探测真实标题与文件树 → TMDB 元数据匹配 → C 端首页/搜索/详情页展示
 2. **链接质量保障**：定时链接有效性检测（linkStatus 角标）、失效资源补探、**提取码反搜找回**（反搜第三方收录页配对候选码 → 网盘官方接口实证 → 验证通过才回填）
-3. **管理后台**：分享资源管理（批量上下架/检测/匹配/找码）、网盘爬取任务调度（cron 4-6 小时随机）、权限/菜单/角色管理
-4. **其他工具域**：在线简历（Resume）、天气（高德）、装修装修（Decorate）、3D 车、假期、图标等
+3. **管理后台**：分享资源管理（批量上下架/检测/匹配/找码）、网盘爬取任务调度（2026-10-22 起由工作流编排统一触发）、权限/菜单/角色管理
+4. **其他工具域**：在线简历（Resume）、天气（高德）、装修（Decorate）、3D 车、假期、图标等
 
-三块独立工作区：
+四块独立工作区：
 
 | 工作区 | 说明 |
 |--------|------|
 | `backend/` | Koa + Sequelize 后端 Monorepo（双应用） |
-| `frontApps/` | Vue 3 + Vite 前端 Monorepo（C 端 + 管理端 + 文件管理） |
+| `frontApps/` | Vue 3 + Vite 前端 Monorepo（C 端 + 管理端 + 文件管理 + CodeScope） |
 | `mini-app/` | Taro 小程序（H5 / 微信端） |
+| `open-it/` | 独立桌面产品 workspace（Tauri 2 + Rust core + Vue 3，须在其目录内单独 pnpm install） |
 
 ---
 
@@ -33,8 +34,8 @@
 
 | 功能模块 | 状态 | 说明 |
 |---------|------|------|
-| 网盘资源自动爬取 | ✅ | PanCrawl 提链器 + 关键词搜索（默认 provider 由管理端在 cron_config 配置），cron 调度 4-6h 随机 |
-| 资源链接验活 | ✅ | 百度/夸克探测（含文件树递归）、linkStatus 角标、失效补探 |
+| 网盘资源自动爬取 | ✅ | PanCrawl 提链器 + 关键词搜索（默认 provider 由管理端在 cron_config 配置），调度由工作流编排（workflowTrigger）统一触发 |
+| 资源链接验活 | ✅ | 百度/夸克/阿里云盘探测（含文件树递归）、linkStatus 角标、失效补探 |
 | 提取码反搜找回 | ✅ | 反搜收录页配对候选码 → 官方接口实证 → 回填（百度/夸克） |
 | TMDB 元数据匹配 | ✅ | 自动 + 手动匹配，海报墙/影片信息富化 |
 | C 端资源首页/搜索/详情 | ✅ | 文件树门槛、排序（最新/最热/最近更新）、已读标记、返回不刷新 |
@@ -51,7 +52,7 @@
 - **Admin 后端**（`apps/crossPlatformBackend`，包名 `@pkg/koa-api`）：Koa 2.x + koa-swagger-decorator + Sequelize 6 + MySQL，分层 `controller → service → repository`
 - **文件管理后端**（`apps/fileManagerServer`，包名 `@pkg/file-manager-server`）：同构技术栈，端口 30999
 - **实时推送**：WebSocket（`/ws/realtime`），异步批量任务进度
-- **日志**：log4js + cron 日志双写（文件 + `cron_log` 表）
+- **日志**：log4js 双写（文件 + `app_log` 表，`dataClean.job` 定期清理）
 - **API 文档**：Swagger（`/swagger-html`）
 
 ### 前端（`frontApps/`）
@@ -74,13 +75,14 @@ front-and-behind/
 ├── CLAUDE.md                   # Claude Code 速查指针
 ├── backend/                    # 后端 Monorepo
 │   ├── apps/
-│   │   ├── crossPlatformBackend/   # Admin 后端（Share/PanCrawl/Cron/Resume 等 20+ 业务域）
+│   │   ├── crossPlatformBackend/   # Admin 后端（Share/PanCrawl/Cron/Resume 等 23 个业务域）
 │   │   └── fileManagerServer/      # 文件管理后端
 │   └── packages/
 │       ├── shared/  utils/          # 分页/路径/全局错误处理
 ├── frontApps/                  # 前端 Monorepo
 │   ├── apps/
-│   │   ├── admin/                   # 主应用（C 端 share/home|search|detail + admin 管理端）
+│   │   ├── admin/                   # 主应用（C 端 landing/share/blog/tools 等 + admin 管理端）
+│   │   ├── code-scope/              # CodeScope 静态审查客户端（Electron + ts-morph）
 │   │   └── file-manager/            # 文件管理前端（Electron 可选）
 │   └── packages/
 │       ├── core/                    # useSearchTable / useTableAction / useModal / 路由注册
@@ -92,8 +94,9 @@ front-and-behind/
 ├── .docs/                      # 开发文档（按 <月-日> 分组）
 ├── .temp/                      # 临时脚本（须带 readme，随代码提交）
 ├── .test/                      # 测试文件统一目录
-├── scripts/  games/  rust/  example/   # 非主交付目录（勿混用 workspace 命令）
-└── .github/workflows/          # backend-deploy（scp 部署）/ frontend-build
+├── open-it/                      # 独立桌面产品 workspace（Tauri 2，第四工作区）
+├── scripts/  codeScope/  example/      # 非主交付目录（勿混用 workspace 命令）
+└── .github/workflows/          # CI 已停用仅遗留（部署走 webhook，见 AGENTS.md §6）
 ```
 
 ---
@@ -130,7 +133,7 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 
 ### 环境变量
 
-- **`.env*` / `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时仍按 `AGENTS.md` §3 只 stage 与本次任务相关的文件
+- **`.env*` / `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时只 stage 与本次任务相关的文件
 - Admin 后端必须：`PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`
 - 配置项明细见 `AGENTS.md` §13
 
@@ -143,8 +146,8 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
        → https://api.fight4beauty.com    （Cloudflare Tunnel → 腾讯云 122.51.117.18:30033）
 ```
 
-- **前端**：Vercel 自动部署（push `main`；`vercel.json` 配置 buildCommand / assets 强缓存 / seo-push cron）
-- **后端**：GitHub Actions `backend-deploy.yml` scp 到服务器 → 容器重启
+- **前端**：Vercel 自动部署（push `main`；`vercel.json` 配置 buildCommand / assets 强缓存）
+- **后端**：webhook 链路（push `main` → 服务器 webhook → git pull → 重启容器，详见 AGENTS.md §6）；GitHub Actions 已停用仅遗留
 - **WS 推送**：`wss://api.fight4beauty.com/ws/realtime` 走 Tunnel（零函数、无 30s 超时限制）
 - **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 Tunnel 失效
 
@@ -173,4 +176,4 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 ---
 
 **维护者**：Icestone
-**最后更新**：2026-09-10
+**最后更新**：2026-10-27

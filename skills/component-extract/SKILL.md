@@ -19,7 +19,7 @@ description: 何时与如何抽离公共组件。Invoke when 同一 UI 逻辑/�
 
 ## Source of truth
 
-- AGENTS.md §6.1（组件分级）
+- AGENTS.md §7.1（组件分级）
 - `skills/vue-component-dev`（组件写法）
 - `skills/package-development`（包级约束）
 
@@ -121,8 +121,8 @@ import { MyButton } from '@pkg/ui' // 或 @pkg/core
 
 - **基础 UI**：`.opencode/skills/css-variable-reference` 涉及的 `ice-` 前缀组件
 - **业务通用**：`@pkg/core` 下的 `useSearchTable` 组件：
-  - [packages/core/src/components/search-table/table.tsx](file:///r:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx)
-  - [packages/core/src/components/search-table/filter.tsx](file:///r:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx)
+  - [packages/core/src/components/search-table/table.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx)
+  - [packages/core/src/components/search-table/filter.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx)
 
 ### ❌ 反例
 

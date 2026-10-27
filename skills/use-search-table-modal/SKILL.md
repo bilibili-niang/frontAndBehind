@@ -17,7 +17,7 @@ description: 列表查询 + 弹层展示的标准范式（useSearchTable + useMo
 
 ## Source of truth
 
-- 参考实现：`admin/packages/core/src/views/valueCard/grant-record/Modal/index.tsx`
+- 参考实现：`frontApps/apps/admin/src/views/admin/share/list/index.tsx`（活页面；原 valueCard/grant-record 参考已于 2026-10-27 随死模块删除，见 `.docs/10-27/useSearchTable冗余整治方案.md`）
 
 ## Rules (must follow)
 

@@ -13,7 +13,7 @@ description: Vue 3 列表页 CRUD 表单规范。涉及新增、编辑、删除�
 
 ## 强制阅读
 
-- `AGENTS.md` §6.1-§6.7
+- `AGENTS.md` §7.1-§7.7
 - `frontApps/packages/core/src/hooks/useCrud.tsx`
 - `frontApps/packages/core/src/types.ts`
 - `frontApps/packages/core/src/views/permission/account/index.tsx`
