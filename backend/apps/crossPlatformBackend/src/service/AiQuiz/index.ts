@@ -11,6 +11,7 @@ import AiQuiz from '@/schema/quiz/AiQuiz'
 import { chat, LlmContentRejectedError } from '@/service/Llm/llmClient'
 import { getErrorMessage } from '@/types/controller'
 import { info, error as logError } from '@/config/log4j'
+import CronConfigRepository from '@/repository/CronConfigRepository'
 
 // ==================== 主题注册表 ====================
 
@@ -46,6 +47,37 @@ export const QUIZ_THEMES: QuizTheme[] = [
 export const isQuizTheme = (key: string): QuizTheme | undefined => QUIZ_THEMES.find((t) => t.key === key)
 
 export const QUIZ_QUESTION_COUNT = 10
+
+// ==================== LLM 通道与每日出题限额 ====================
+
+/** quiz 专属通道钉 glm（2026-10-27 生产事故：env 未设 PROVIDER 自动判定选中 key 已失效的
+ *  stepfun（401 Incorrect API key），而容器里有效的 GLM key 闲置——用户侧功能不随全局通道漂移） */
+const QUIZ_LLM_PROVIDER = 'glm'
+
+/** 每日出题总限额（全站口径：next 成功生成一题计 1 次；KV 持久化，重启不丢） */
+const QUIZ_DAILY_QUOTA_LIMIT = 50
+const QUIZ_DAILY_QUOTA_KEY = 'ai_quiz_daily_quota'
+
+const cronConfigRepo = new CronConfigRepository()
+
+/** 北京墙钟日期（固定 UTC+8，数据库时区口径；toISOString 是 UTC，凌晨 0~8 点会错一天） */
+const todayStr = (): string => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+
+interface DailyQuota {
+  date: string
+  count: number
+}
+
+/** 今日已用出题次数（跨天自动归零读取） */
+async function getTodayQuotaCount(): Promise<number> {
+  const quota = await cronConfigRepo.getJson<DailyQuota>(QUIZ_DAILY_QUOTA_KEY, { date: '', count: 0 })
+  return quota.date === todayStr() ? quota.count : 0
+}
+
+async function incrTodayQuota(): Promise<void> {
+  const count = await getTodayQuotaCount()
+  await cronConfigRepo.setJson(QUIZ_DAILY_QUOTA_KEY, { date: todayStr(), count: count + 1 }, 'AiQuiz 每日出题额度计数')
+}
 
 // ==================== 匿名限频（进程内滑动窗口） ====================
 
@@ -95,6 +127,7 @@ const QUESTION_SCHEMA_HINT = '严格输出 JSON（不要输出任何其他文字
 
 const genQuestionOnce = async (theme: QuizTheme, prevSummary: string, nickname: string): Promise<GenQuestion> => {
   const { text } = await chat({
+    provider: QUIZ_LLM_PROVIDER,
     system: `${theme.personaPrompt} ${QUESTION_SCHEMA_HINT} 要求：题干 15~60 字，选项互斥且无"以上都是"类偷懒项；不要重复之前已出的题目。`,
     user: prevSummary
       ? `已出题目（勿重复）：\n${prevSummary}\n\n请出下一题${nickname ? `（答题者昵称：${nickname}，题目中不要出现昵称）` : ''}。`
@@ -112,6 +145,7 @@ const genQuestionWithRetry = async (theme: QuizTheme, prevSummary: string, nickn
   } catch (e) {
     // 复用 AiReview 经验：LLM 偶发不守格式，整条重试一次
     if (e instanceof LlmContentRejectedError) throw e
+    logError(`[AiQuiz] 出题失败（重试一次）: ${getErrorMessage(e)}`)
     return await genQuestionOnce(theme, prevSummary, nickname)
   }
 }
@@ -130,6 +164,7 @@ const analyzeOnce = async (theme: QuizTheme, nickname: string, qas: Array<{ ques
     .map((qa, i) => `${i + 1}. ${qa.question}\n   选择：${qa.text}`)
     .join('\n')
   const { text } = await chat({
+    provider: QUIZ_LLM_PROVIDER,
     system: `${theme.personaPrompt} 现在切换为分析官角色。${ANALYSIS_SCHEMA_HINT}`,
     user: `测试主题：${theme.name}\n${nickname ? `答题者昵称：${nickname}\n` : ''}答题记录：\n${qaText}\n\n请给出分析结果。`,
     maxTokens: 2000
@@ -148,6 +183,7 @@ const analyzeWithRetry = async (theme: QuizTheme, nickname: string, qas: Array<{
     return await analyzeOnce(theme, nickname, qas)
   } catch (e) {
     if (e instanceof LlmContentRejectedError) throw e
+    logError(`[AiQuiz] 分析失败（重试一次）: ${getErrorMessage(e)}`)
     return await analyzeOnce(theme, nickname, qas)
   }
 }
@@ -180,7 +216,7 @@ class AiQuizService {
     }
   }
 
-  /** 生成下一题（幂等：按已生成题数推进；出题失败不动库，可重试） */
+  /** 生成下一题（幂等：按已生成题数推进；出题失败不动库，可重试；受每日总限额约束） */
   async next(id: string, ownerToken: string, ip: string) {
     if (!checkRate('next', ip)) throw new BusinessRateError('操作过于频繁，请稍后再试')
     const row = await this.requireOwned(id, ownerToken)
@@ -189,15 +225,26 @@ class AiQuizService {
     if (questions.length >= row.questionCount) {
       return { done: true, total: row.questionCount }
     }
+    // 每日总限额（全站口径，超限明确告知次日再来；已出满的会话不受影响可继续答题）
+    if ((await getTodayQuotaCount()) >= QUIZ_DAILY_QUOTA_LIMIT) {
+      throw new BusinessRateError(`今日出题额度已用完（${QUIZ_DAILY_QUOTA_LIMIT}/${QUIZ_DAILY_QUOTA_LIMIT}），明天再来吧`)
+    }
     const theme = isQuizTheme(row.theme)
     if (!theme) throw new BusinessError('会话主题异常')
     const prevSummary = questions.map((q, i) => `${i + 1}. ${q.question}`).join('\n')
-    const q = await genQuestionWithRetry(theme, prevSummary, row.nickname ?? '')
+    let q: GenQuestion
+    try {
+      q = await genQuestionWithRetry(theme, prevSummary, row.nickname ?? '')
+    } catch (e) {
+      logError(`[AiQuiz] 出题最终失败 id=${row.id}: ${getErrorMessage(e)}`)
+      throw e
+    }
     const nextIndex = questions.length
     await AiQuiz.update(
       { questionsJson: [...questions, { index: nextIndex, question: q.question, options: q.options }] },
       { where: { id: row.id } }
     )
+    await incrTodayQuota()
     return { done: false, index: nextIndex, total: row.questionCount, question: q.question, options: q.options }
   }
 
