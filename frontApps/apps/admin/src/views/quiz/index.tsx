@@ -1,8 +1,8 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { Button, Input, Progress, message } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
-import '../tool-plain.scss'
+import ToolPageShell from '../tools/components/ToolPageShell/index'
+import '../tools/tool-plain.scss'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -72,11 +72,12 @@ const unwrap = async (res: Response): Promise<any> => {
 }
 
 /**
- * AI 个性分析（W6）：选主题 → AI 逐题出题（出一条展示一条）→ 答题 → 提交分析。
+ * AI 个性分析（/quiz，首页 header「AI 测试」入口；2026-10-27）
+ * 选主题 → AI 逐题出题（出一条展示一条）→ 答题 → 提交分析。
  * 会话与答案持久化 localStorage，刷新后凭 id+ownerToken 恢复。
  */
 export default defineComponent({
-  name: 'ToolsAiPersonaQuiz',
+  name: 'QuizPersona',
   setup() {
     // 阶段：pick 选主题 / questioning 答题中 / analyzing 分析中 / result 结果
     const phase = ref<'pick' | 'questioning' | 'analyzing' | 'result'>('pick')
