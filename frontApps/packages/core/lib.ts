@@ -30,14 +30,9 @@ export { default as SchemaErrors } from './src/hooks/useSchemaFormModal/errors'
 
 // 搜索表格相关导出
 export {
-  default as SearchTable,
   useSearchTable,
   useTabSearchTable,
-  useSearchTableRefresh,
-  useSearchTableReload,
   useTableAction,
-  useTableLongText,
-  useTableImages,
   useTableAddress,
   type SearchTableConfig
 } from './src/components/search-table'

@@ -19,7 +19,7 @@ description: Trae / Claude Code 工具能力对照与目录发现配置。Invoke
 
 ## Source of truth
 
-- AGENTS.md §13（工具兼容）
+- AGENTS.md §14（其他注意事项）
 - `skills/INDEX.md`（skill 总目录）
 
 ## 工具能力对照

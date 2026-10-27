@@ -18,7 +18,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 
 ## Source of truth
 
-- AGENTS.md §6-§11（前后端核心规则）
+- AGENTS.md §7-§11（前后端核心规则）
 - `skills/INDEX.md`
 
 ## 强制审查项（Must Check）
@@ -104,8 +104,8 @@ rg -n "successMsg:\s*''" admin/apps admin/packages
 ## 真实范例
 
 ### ✅ 好例
-- [packages/ui/src/components/menu/index.tsx](file:///r:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx)：用 CSS 变量选中态
-- [packages/core/src/components/search-table/table.tsx](file:///r:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx)：useSearchTable 包装
+- [packages/ui/src/components/menu/index.tsx](file:///Z:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx)：用 CSS 变量选中态
+- [packages/core/src/components/search-table/table.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx)：useSearchTable 包装
 
 ### ❌ 反例
 - `apps/admin/src/views/xxx/BadExample.tsx`（不存在，反面教材靠规则约束）

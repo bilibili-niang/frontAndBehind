@@ -77,6 +77,6 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
 
 - **分工**：本技能管「设计创作与反模板化自检」；`page-design` 管「设计流程与方案产出格式」；`ui-style-guide` 管「板报/画报装饰细则」。页面改版任务三者叠加：先走 `page-design` 流程，设计方向用本技能两遍法（token 方案 → 对照 brief 自检 → 编码），落地样式遵守 `ui-style-guide` + `style-writing`。
 - **brief 已锁定**：项目板报/画报风（`ui-style-guide`）。按本技能 "Where the brief pins down a visual direction, follow it exactly"：风格基调遵循板报风，本技能用于在既定风格内避免模板化默认款（middle-dot meta 串、eyebrow 滥用、全卡同圆角同阴影、`→` 尾缀等）。
-- **强制阅读**：AGENTS.md §1（C 端定位）、`ui-style-guide`、`style-writing`、`css-variable-reference`。
+- **强制阅读**：AGENTS.md §2（C 端定位）、`ui-style-guide`、`style-writing`、`css-variable-reference`。
 - **变量纪律**：本技能示例中的 hex/字体值仅作方法论示意，项目内落地必须换算为项目 CSS 变量（`--ice-color-*` / `--color-text-*` / `--radius-*` / `--text-*`），禁止硬编码。
 - **项目内范例**：`frontApps/apps/admin/src/views/share/detail/`（改版对象）、`frontApps/packages/ui/src/components/resource-card/`（含 "查看详情 →" 尾缀，属本技能点名的 tell）。

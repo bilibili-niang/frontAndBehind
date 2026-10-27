@@ -67,7 +67,7 @@
 
 **根因**：<一句话总结根本原因>
 
-- 根因文件：[path/to/file.ts](file:///r:/frontAndBehind/path/to/file.ts#L行号)
+- 根因文件：[path/to/file.ts](file:///Z:/frontAndBehind/path/to/file.ts#L行号)
 - 触发条件：...
 - 为什么之前没暴露：...
 
@@ -82,7 +82,7 @@
 
 ### 修复内容
 
-- 文件：[path/to/file.ts](file:///r:/frontAndBehind/path/to/file.ts#L行号-L行号)
+- 文件：[path/to/file.ts](file:///Z:/frontAndBehind/path/to/file.ts#L行号-L行号)
 - 改动说明：
 
 ### 修复验证

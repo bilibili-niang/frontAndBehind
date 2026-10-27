@@ -22,7 +22,7 @@ description: 板报/画报风格UI约束。Invoke when 新建组件/页面/样�
 
 - `example/demo1/` — 风格参照案例
 - `frontApps/packages/ui/src/styles/settings.scss` — 项目CSS变量定义
-- `AGENTS.md §6.3` — 样式约束规则
+- `AGENTS.md §7.3` — 样式约束规则
 
 ## 强制阅读
 

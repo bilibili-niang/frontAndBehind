@@ -18,7 +18,7 @@ description: 分享资源管理员操作按钮组（ShareResourceActions）的�
 
 ## 强制阅读
 
-- `AGENTS.md` §6.2（组件分级）、§6.3（样式约束）、§17.2（异步批量任务 + WS 进度模式）
+- `AGENTS.md` §7.2（组件分级）、§7.3（样式约束）、§17.2（异步批量任务 + WS 进度模式）
 - `vue-component-dev`：TSX 组件写法
 - `style-writing` / `css-variable-reference`：改组件样式前必读
 

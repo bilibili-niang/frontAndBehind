@@ -7,7 +7,7 @@
 
 ## 0. 快速总览
 
-- 仓库分三块独立工作区：`backend/`、`frontApps/`、`mini-app/`；优先在对应工作区目录执行命令。
+- 仓库分四块独立工作区：`backend/`、`frontApps/`、`mini-app/`、`open-it/`；优先在对应工作区目录执行命令。
 - 每次任务开始先读 `skills/INDEX.md`，再按任务加载对应的 `SKILL.md`。
 - 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm fileManagerBackend:dev`、`pnpm fileManagerFront:dev`、`pnpm codeScope:dev`。
 - 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
@@ -55,13 +55,14 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 ## 4. 语言与边界
 
 - 默认**中文**输出
-- 仓库包含三块**独立工作区**（各自有 `pnpm-workspace.yaml`，不是统一根 workspace）：
+- 仓库包含四块**独立工作区**（各自有 `pnpm-workspace.yaml`，不是统一根 workspace）：
 
 | 工作区 | 说明 | 入口 |
 |--------|------|------|
 | `backend/` | Koa 后端 Monorepo | `apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`） |
 | `frontApps/` | Vue 3 前端 Monorepo | `apps/admin/`（Vite，端口 3300） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信端） |
+| `open-it/` | 独立桌面产品（Tauri 2 + Rust core + Vue 3） | 独立 workspace，须在其目录内单独 `pnpm install`（详见 §14） |
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
 - `frontApps/apps/admin` 是 **B+C 混合单应用**：`views/admin/` 是后台管理；C 端消费者页面（`views/landing` 首页 / `views/share` 资源广场·作品·详情 / `views/blog` 博客 / `views/history` 播放历史 / `views/tools` 工具箱）同住此 app，共用一套 @pkg/ui 与主题
@@ -121,7 +122,7 @@ cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -
 # 文件管理后端
 cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
-# 前端（admin）工具内核单测——vitest（测试文件 import 'vitest'，tsx --test 跑不了）
+# 前端（admin）单测——vitest（测试文件 import 'vitest'，tsx --test 跑不了；现仅 QuarkSaveModal 存取 1 个测试，工具内核单测待补）
 cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 ```
 
@@ -142,9 +143,9 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - **后端部署（2026-09-18 起）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`
 - **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
 - **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*`、`fileManagerServer/.env` 等），`.temp/<脚本名>/` 也随任务提交——改动时仍按 §3 只提交自己声明过的文件
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*`、`fileManagerServer/.env` 等），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
 
-### 5.1 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
+### 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
 
 浏览器 → 后端默认走 **Cloudflare Tunnel** 直连，不经 Vercel 函数中转：
 
@@ -157,7 +158,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API`
   - `https://api.fight4beauty.com` → 直连 tunnel（当前默认，commit `cc97b92`）
   - 留空 → 走 Vercel `[...path].js` 兜底转发 `122.51.117.18:30033`（fallback）
-- **WS 实时推送**：`realtimeClient.ts:26-28` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
+- **WS 实时推送**：`realtimeClient.ts:27-29` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
 - **为什么**：Vercel 函数 30s 超时 + 冷启动 + 多一跳；Tunnel 零函数、全程 HTTPS，支持 WebSocket
 - **ping 不通≠ tunnel 不通**：CF 边缘默认屏蔽 ICMP，验链路必须用 HTTP/WS 端到端
 - **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 tunnel 失效
@@ -167,7 +168,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 
 ## 7. 前端核心规则（强约束）
 
-### 6.1 组件三层架构
+### 7.1 组件三层架构
 
 ```
 业务代码（apps/） → @pkg/ui（ICE UI，CSS 前缀 ice-） → packages/ant-design-vue/（本地 fork）
@@ -182,7 +183,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - ⚠️ `lib.ts` 末尾有 `export * from 'ant-design-vue'` 兜底：未建专属封装的组件 = 裸 antd 透传
 - ⚠️ 主题色只走 CSS 变量链路（`colors.ts` ↔ `theme.scss`），`BaseApp` 的 ConfigProvider 不喂 antd token——裸透传组件**不随主题色联动**（露 antd 默认蓝）。凡主题强相关组件必须建封装 + scss 变量覆盖（先例：`components/pagination/`，commit `7bfe288a`；覆盖技巧见 §17.15）
 
-### 6.2 组件抽离
+### 7.2 组件抽离
 
 | 级别 | 存放位置 | 抽离阈值 |
 |------|---------|---------|
@@ -190,7 +191,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 | 业务通用 | `frontApps/packages/core/src/components/` | 3+ 页面使用 |
 | 页面组件 | `apps/xxx/src/views/xxx/components/` | 不抽离 |
 
-### 6.3 样式约束
+### 7.3 样式约束
 
 - **禁止行内样式**（零容忍）：`style="..."` / `:style` / `style={{...}}` / `bodyStyle` / `listStyle` 等
 - 统一 `class + scss/less`，样式写在 `index.scss`
@@ -204,26 +205,26 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - **样式开发必须遵循技能**：
   - `style-writing` — 样式书写规范（含手绘涂鸦风指南）
   - `css-variable-reference` — CSS 变量速查（含 `--doodle-*` 变量）
-  - 编写任何 `.scss/.css` 文件前，必须加载对应技能
+  - 编写任何 `.scss/.css` 文件前，必须加载对应技能（§17.14 实测例外：`var(--ease-out)` 等变量全仓无定义，transition 内禁用）
 
-### 6.4 TSX/JSX
+### 7.4 TSX/JSX
 
 - **支持 TSX** 写法，**禁止** `h()` 函数渲染 DOM
 - `.vue` 文件 `<script setup>` 中**不支持 JSX**（vue-jsx 仅对 `.tsx` 生效）
 - JSX 配置必须抽到独立 `.tsx` 文件
 
-### 6.5 文件结构
+### 7.5 文件结构
 
 - 单文件 > 1000 行需抽离到 `当前页面/components/XXX/index.tsx`
 - 页面私有组件：`components/<PascalName>/index.tsx`
 
-### 6.6 SearchTable 列表接口
+### 7.6 SearchTable 列表接口
 
 - `useSearchTable` 统一使用 `requestURL`，**禁止** `customRequest` 包装 `api.getList()`
 - 响应格式：`{ success, data: { records: T[], total, current, size } }`
 - 操作列统一 `useTableAction`，按钮 `icon + 文字` 或仅 `icon`，**禁止 emoji**
 
-### 6.7 API 请求
+### 7.7 API 请求
 
 使用 `reqResolve` + `reqToast`（`@pkg/utils/src/requestResponseProcess.ts`）：
 ```typescript
@@ -241,18 +242,18 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - Koa 2.x + Sequelize 6 + MySQL，包名 `@pkg/koa-api`
 - 路由：`koa-swagger-decorator` 装饰器（**不是** koa-router）
 - 入口：`backend/apps/crossPlatformBackend/src/main.ts`（先 `initDatabase()`）
-- 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 14 个 `.use()`（`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
+- 分层：`controller/ → service/ → repository/`；`app/index.ts` 链 18 个 `.use()`（2026-10-27 实测；`src/middleware/` 下 7 个中间件单元 + 路由/SPA 回退/404 等）
 - **双 Token 机制**：`Authorization`（Basic + JWT）+ `Blade-Auth`（纯 JWT）
-- 业务域：23 个域目录（2026-10-24 实测；2026-10-21 增 Workflow，PlayHistory 为单文件控制器 PlayHistoryController.ts）+ common（2026-09-14 盘点共 31 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个（2026-10-02 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SeoSitemapController；ShareCategoryController 已随分类退役删除、SharePasscodeRecoveryController 已随提码找回功能下线删除（见下）；另 Workflow（工作流编排，见下）/ Blog（文章+互动，见下）/ PlayHistory（视频播放记录，B 站式继续观看，前端 `views/history`）/ message（消息盒子 userMessage）/ PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
+- 业务域：23 个域目录（2026-10-24 实测；2026-10-21 增 Workflow，PlayHistory 为单文件控制器 PlayHistoryController.ts）+ common（2026-10-27 实测共 39 个含 routeConfig 的路由文件；common/ 无路由，提供 ctxBody / commonResponse 公共件）。Share 域 9 个（2026-10-02 现状）：ShareController / ShareItemController（条目管理 10 路由，含删条目/删边）/ ShareExcelImportController / ShareLinkCheckController / ShareFileTreeController / ShareReportController / ShareTagController / ShareHealthController / SeoSitemapController；ShareCategoryController 已随分类退役删除、SharePasscodeRecoveryController 已随提码找回功能下线删除（见下）；另 Workflow（工作流编排，见下）/ Blog（文章+互动，见下）/ PlayHistory（视频播放记录，B 站式继续观看，前端 `views/history`）/ message（消息盒子 userMessage）/ PanCrawl（含 SearchProvider）/ Cron / AuthWeapp / Decorate / FakeApi / Health / Icons / Navigation / Permission / Resume（含 Public / ResumeAi）/ Role / SeoController / SeoProtocolController / SystemPage / Tool / Upload / User / UserProfile / WeatherForGaode
 - **Share 资源已 item 化（2026-09-22，commit `e1568ead`）**：作品↔资源改为「item 多对一关联网盘资源」模型——模型 `schema/share/ShareItem.ts`（uk `(shareId,title,kind,seasonNumber)`，已注册 `config/db`），服务 `service/Share/ItemService/`（`syncShareItems` uk 幂等双写）。C 端首页（landing-summary 独立聚合接口）/作品页/详情读路径已切 `/share/items` 系接口（`/share/works` 仅作旧深链过渡，**新接口勿再基于旧 film/map 边聚合**，TMDB 富化已改写 share_item，`attachShareFilms` 全仓归零）。存量识别回填脚本 `.temp/share-item-backfill/`（readme.md 是状态台账）。item 管理后台已建（2026-09-29 前后）：前端 `views/admin/share/items/`「条目管理」+ `ShareItemController`（含 `DELETE /:id` 删条目、`DELETE /:id/edges/:shareId` 删边——unbindTmdb 镜像行残留问题已具备清理入口）
 - **分类体系已退役（2026-09-29，commit `c5f7c735`，breaking）**：ShareCategory schema/repository/service/controller 与前后端分类页全删，**标签体系为唯一分类维度**；Share 表已摘 `categoryId` 列（**生产 DDL 清理待部署验证后单独做**）；CodeReview 判定 category→kind，PanCrawl/AiReview/TmdbIngest/TmdbFollow/ShareResupply/SeoSitemap/ShareExcelImport 全链路已适配
 - **数据库时区口径（2026-10-15 固化，commit `eae1b25d`）**：库内 DATETIME 一律存**北京墙钟时间**，业务时间列**禁止做 UTC 换算**（存取两端都不转，存什么读什么）；**前端展示侧已统一北京时间**（2026-10-23，commit `70cadcfe`）：一律用 `@pkg/core/src/utils/date.ts` 的 `formatDate`（UTC+8 偏移实现，与浏览器时区无关；无时区 naive 串按北京墙钟解释），管理后台 13 处页面已接入，新页面展示时间禁止直接用原生 `toLocaleString` 系；详见 `.docs/10-15/数据库时区口径说明.md`
 - **博客域（2026-10-13/15 交付）**：`controller/Blog/`（BlogArticleController / BlogInteractionController）+ `schema/blog/`（BlogArticle / BlogArticleTag / BlogComment / BlogTag / BlogUserAction）。作者写接口鉴权是 `jwtMust + roleMust('editor','admin')`（**editor 是 admin 之外第二个业务角色**，归属校验收敛在 Service）；前端 `views/blog/`（detail/edit/manage），编辑器 Tiptap v3（`@tiptap/*` 3.32 + tiptap-markdown），渲染消毒统一走 `@pkg/markdown`（内含 DOMPurify）；评论/点赞互动体系已对齐掘金改造（`.docs/10-15/博客功能对齐掘金改造需求.md`）
-- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 19 类 job（`jobs/index.ts` 的 `jobRegistry` 全量；内置种子 18 类见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService/`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）。**调度已全面切换工作流触发（2026-10-22，切换批次 1~3）**：19 类任务 1:1 复刻为 16 个工作流定义、由 `workflowTrigger` 拉动，原独立 cron 调度任务已停用；job 与工作流节点都只是薄封装，**业务实现一律写 service 层双方复用**（commit `9b0caace`）；前端任务表单 workflowTrigger 类型支持手动 id / 工作流定义下拉双来源（懒加载+停用禁选，commit `30516d7c`）
+- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 19 类 job（`jobs/index.ts` 的 `jobRegistry` 全量；内置种子 18 类见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService.ts`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）。**调度已全面切换工作流触发（2026-10-22，切换批次 1~3）**：19 类任务 1:1 复刻为 16 个工作流定义、由 `workflowTrigger` 拉动，原独立 cron 调度任务已停用；job 与工作流节点都只是薄封装，**业务实现一律写 service 层双方复用**（commit `9b0caace`）；前端任务表单 workflowTrigger 类型支持手动 id / 工作流定义下拉双来源（懒加载+停用禁选，commit `30516d7c`）
 - **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 的 `NODE_EXECUTORS` 注册 55+ 节点，`nodes/` 一节点一文件；唯一扩展点 = 加执行器文件 + `NODE_EXECUTORS` 一行，画布物料栏 / node-types 接口 / 引擎分发自动跟随）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。**2026-10-22 起全量定时任务已由工作流接管**（19 类 job 1:1 复刻，粗粒度节点被细节节点取代——dataClean/seoPush 各拆多节点，见上条定时任务体系）。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
-- 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/backend/` 下少量测试）；新测试按 §10.1 放 `.test/`
+- 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/crossPlatformBackend/unit/` 下少量测试）；新测试按 §10.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）
 
@@ -298,8 +299,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
-- 例：`.test/frontApps/unit/xxx.test.ts`、`.test/backend/e2e/xxx.spec.ts`
-- ⚠️ 现状（2026-09-14 实测）：`.test/` 体系已恢复使用——`backend/.test/crossPlatformBackend/unit/`、根 `.test/backend/` 与 `.test/frontApps/` 各有少量测试；`frontApps/apps/file-manager/src/` 内仍有 3 个历史散落测试（待迁移）；新测试一律按上述规范新建 `.test/`
+- 例：`.test/frontApps/unit/xxx.test.ts`、`backend/.test/crossPlatformBackend/unit/xxx.test.ts`
+- ⚠️ 现状（2026-10-27 实测）：`.test/` 体系已恢复使用——`backend/.test/crossPlatformBackend/unit/`、根 `.test/crossPlatformBackend/unit/` 与 `.test/frontApps/`（`file-manager/unit/` 3 个 composables 测试 + `unit/` 1 个 QuarkSaveModal 测试）各有测试；全仓源码目录散落测试已清零（file-manager 历史遗留 3 个已于 2026-10-26 迁入 `.test/frontApps/file-manager/unit/`）；新测试一律按上述规范新建 `.test/`
 
 ### 10.2 调试输出
 
@@ -377,11 +378,11 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `.agents/`：`skills/` 存 Anthropic 官方通用技能（skill-creator / frontend-design / docx / pptx / xlsx 等）；注意与根 `skills/`（项目自有开发规范）区分，**项目规范以根 `skills/` 为准**
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
-- `open-it/`：**独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」）——**第四块独立 workspace**：open-it/ 内有独立 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，开发前必须在该目录单独 `pnpm install`；不适用本仓 §6/§7 前端规则（无 @pkg/ui、无 antd，自有 `--oi-*` token 体系与 eslint flat config）。门禁：`pnpm check`（eslint + prettier + vitest）与 `pnpm check:rust`（cargo fmt + clippy -D warnings，需 MSVC 工具链）；10 种查看器全真实现（text/markdown/csv/word/xmind/pdf/image/media/model/hex），铁律：只读 / 秒开 / 永不弹「无法打开」。真机验证走 CDP 探针（`.temp/cdp-media-probe/`，启动 env `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`）。公司网络装 Rust/NSIS 的镜像与磁盘布置见 `.docs/10-26/OpenIt工程化整改需求.md` 环境记录；需求与设计文档在 `.docs/10-23/`，实施台账在其文档索引
+- `open-it/`：**独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」）——**第四块独立 workspace**：open-it/ 内有独立 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，开发前必须在该目录单独 `pnpm install`；不适用本仓 §7 前端规则（无 @pkg/ui、无 antd，自有 `--oi-*` token 体系与 eslint flat config）。门禁：`pnpm check`（eslint + prettier + vitest）与 `pnpm check:rust`（cargo fmt + clippy -D warnings，需 MSVC 工具链）；10 种查看器全真实现（text/markdown/csv/word/xmind/pdf/image/media/model/hex），铁律：只读 / 秒开 / 永不弹「无法打开」。真机验证走 CDP 探针（`.temp/cdp-media-probe/`，启动 env `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`）。公司网络装 Rust/NSIS 的镜像与磁盘布置见 `.docs/10-26/OpenIt工程化整改需求.md` 环境记录；需求与设计文档在 `.docs/10-23/`，实施台账在其文档索引
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
 - `example/` 目录为示例/参考项目，**不可修改**，非当前交付重点，未经用户确认不要主动重构或删除（`games/`、`rust/` 已删除，2026-10-21 实测不复存在）
-- 服务器部署脚本在 `.github/workflows/backend-deploy.yml`（原 `deployee/` 目录已删除）
+- 后端部署走 webhook 链路（见 §6）；`.github/workflows/` 下 `backend-deploy.yml` / `frontend-build.yml` 已停用仅遗留参考（原 `deployee/` 目录已删除）
 - 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本
 - `.gitignore` 排除了 `.env*`、`superutils.db`、上传目录、`node_modules/`、`dist/` 等
 

@@ -1,0 +1,224 @@
+/**
+ * Share 类型 · public：C 端公共（统计/落地页/作品卡/版本/排行/标签/审查/夸克转存）
+ * （2026-10-27 自单文件 types.ts 按域拆分，类型定义逐字搬移）
+ */
+
+import type { RequestPagination } from "@/api/request";
+
+export interface ShareStats {
+  /** 上架资源总数 */
+  totalShares: number;
+  /** 覆盖网盘平台数 */
+  platformCount: number;
+  /** 已匹配影视条目数 */
+  movieCount: number;
+}
+
+export interface SharePlatformOption {
+  /** 平台标识（QUARK/BAIDU/...），展示名用 @pkg/config 的 PLATFORM_LABELS 映射 */
+  platform: string;
+  /** 该平台的上架资源数 */
+  count: number;
+}
+
+export interface ShareLandingSummary {
+  stats: {
+    /** 上架资源总数 */
+    totalShares: number;
+    /** 已匹配影视条目数 */
+    movieCount: number;
+  };
+  /** 库内实际有资源的平台（公开口径，按资源量降序） */
+  platforms: SharePlatformOption[];
+}
+
+export interface ShareSuggestItem {
+  id: string;
+  title: string;
+  platform: string;
+  linkStatus: number;
+  year: number | null;
+  posterPath: string | null;
+}
+
+export interface WorkCard {
+  id: string;
+  title: string;
+  platform: string;
+  hasExtractCode: boolean;
+  linkStatus: number;
+  viewCount: number;
+  createdAt: string;
+  tmdbId: number | null;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  fileCount: number | null;
+  /** 0922 T2.2：全组版本体积之和（bytes；无树资源为 null）——卡片常显资源大小 */
+  totalSize: number | null;
+  versionCount: number;
+  /** 全组资源对该作品的季覆盖（多季合集：[1,2,3,4,5]；空=整部/非剧集） */
+  coveredSeasons: number[];
+}
+
+export interface WorkListParams extends Partial<RequestPagination> {
+  keyword?: string;
+  /** createdAt（默认最新）/ viewCount（最热） */
+  sort?: string;
+  platform?: string;
+  /** TMDB 类型（后端白名单校验） */
+  genre?: string;
+  /** 出品国家/地区（ISO 3166-1 码） */
+  country?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  /** 标签 AND 筛选（资源需同时拥有全部标签，axios 数组自动逗号化） */
+  tagIds?: string[];
+}
+
+export interface WorkVersion {
+  id: string;
+  title: string;
+  platform: string;
+  posterPath: string | null;
+  hasExtractCode: boolean;
+  linkStatus: number;
+  linkCheckedAt: string | null;
+  viewCount: number;
+  fileCount: number | null;
+  createdAt: string;
+  /** 该资源覆盖此作品的季（多季合集：[1,2,3,4,5]；空=整部/电影/未识别季） */
+  coveredSeasons: number[];
+}
+
+export interface WorkVersions {
+  tmdbId: number;
+  tmdbTitle: string | null;
+  year: number | null;
+  posterPath: string | null;
+  /** TMDB 评分（0-10，works 富化项兜底来源；无评分 null） */
+  rating: number | null;
+  versions: WorkVersion[];
+}
+
+export interface ShareItemCard {
+  /** 代表条目 id（32 位十六进制） */
+  id: string;
+  /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季），跳 /share/work/:key 用 */
+  groupKey: string;
+  title: string;
+  kind: string;
+  seasonNumber: number;
+  externalSource: string | null;
+  externalId: string | null;
+  platform: string;
+  /** 成员资源平台去重列表（作品卡 hover 平台 icon 组数据源） */
+  platforms: string[];
+  hasExtractCode: boolean;
+  linkStatus: number;
+  viewCount: number;
+  createdAt: string;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  fileCount: number | null;
+  totalSize: number | null;
+  versionCount: number;
+}
+
+export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
+  coveredSeasons?: number[];
+  url?: string;
+  extractCode?: string | null;
+}
+
+export interface ItemVersions {
+  groupKey: string;
+  title: string | null;
+  kind: string;
+  seasonNumber: number;
+  externalSource: string | null;
+  externalId: string | null;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+  overview: string | null;
+  versions: ItemVersion[];
+}
+
+export interface ItemVersionAdmin extends ItemVersion {
+  status: number;
+}
+
+export interface ItemVersionsAdmin extends Omit<ItemVersions, "versions"> {
+  versions: ItemVersionAdmin[];
+}
+
+export interface ShareRankItem {
+  rank: number;
+  id: string;
+  title: string;
+  platform: string;
+  viewCount: number;
+  createdAt: string;
+  year: number | null;
+  posterPath: string | null;
+  rating: number | null;
+}
+
+export interface ShareTagItem {
+  id: string;
+  typeId: string;
+  typeName?: string;
+  name: string;
+  sort: number;
+  /** 初始词表内置标签，不可删除 */
+  isBuiltin: boolean;
+  /** 引用该标签的未删除资源数 */
+  shareCount: number;
+}
+
+export interface ShareTagTypeItem {
+  id: string;
+  name: string;
+  sort: number;
+  isBuiltin: boolean;
+  tags: ShareTagItem[];
+}
+
+export type ShareReviewDimension = "invalid" | "invalidNoTree" | "noTree" | "recycled";
+
+export interface ShareReviewSummary {
+  invalid: number;
+  invalidNoTree: number;
+  noTree: number;
+  recycled: number;
+}
+
+export interface ShareReviewRow {
+  id: string;
+  title: string;
+  platform: string;
+  status: number;
+  linkStatus: number;
+  linkCheckedAt: string | null;
+  linkCheckReason: string | null;
+  sourceType: string;
+  extractCode: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+}
+
+export interface QuarkFolderItem {
+  fid: string;
+  name: string;
+}
+
+export interface QuarkSaveItemResult {
+  /** 分享文件树节点 fid */
+  fid: string;
+  name: string;
+  ok: boolean;
+  savedFid?: string;
+  message?: string;
+}
