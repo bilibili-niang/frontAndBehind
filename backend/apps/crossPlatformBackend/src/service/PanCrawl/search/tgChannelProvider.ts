@@ -1,5 +1,5 @@
 import type { PanCrawlSearchProvider, SearchPage, SearchResult } from './types'
-import { requestWithTimeout } from '@/utils/httpFetch'
+import { requestWithTimeout, DESKTOP_UA } from '@/utils/httpFetch'
 import { buildSignedHeaders } from '@/service/Share/MetaProvider/proxySigner'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { parseChannelMessages, messageToSearchResult } from './tgChannelPage'
@@ -18,7 +18,7 @@ export interface TgChannelProviderOptions {
 
 const MIRROR_CONFIG_KEY = 'telegramChannelMirror'
 const MIRROR_FALLBACK = 'https://t.me'
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0'
+const UA = DESKTOP_UA
 
 /**
  * TG 频道站内搜索 Provider
