@@ -17,7 +17,7 @@ const viewportH = ref(600)
 const rowBytes = ref(new Map<number, Uint8Array>())
 const sessionError = ref<string | null>(props.tab.error)
 
-const totalRows = computed(() => hexRowCount(props.tab.size))
+const totalRows = computed(() => hexRowCount(props.tab.size ?? 0))
 
 const displayRange = computed(() =>
   visibleRange({

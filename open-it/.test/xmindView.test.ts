@@ -19,7 +19,16 @@ vi.mock('@/services/bridge', () => ({
 import XmindView from '@/viewers/xmind/XmindView.vue'
 
 function makeTab(sessionId: number | null, error: string | null = null) {
-  return { id: 't1', path: 'C:/t.xmind', name: 't.xmind', sessionId, kind: 'xmind' as const, encoding: null, error }
+  return {
+    id: 't1',
+    path: 'C:/t.xmind',
+    name: 't.xmind',
+    sessionId,
+    size: 2048,
+    kind: 'xmind' as const,
+    encoding: null,
+    error,
+  }
 }
 
 describe('XmindView 会话竞态', () => {

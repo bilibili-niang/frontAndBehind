@@ -21,11 +21,13 @@ describe('tabs store', () => {
     expect(s.activeId).toBe(t1.id)
   })
 
-  it('fillSession / failTab', () => {
+  it('fillSession / failTab（size 回填：hex 视图空白 bug 回归）', () => {
     const s = useTabsStore()
     const t = s.createTab('C:\\a.log', 'a.log', 'text')
-    s.fillSession('C:\\a.log', 42, 'text')
+    expect(t.size).toBeNull() // 未开会话时无字节数
+    s.fillSession('C:\\a.log', 42, 'text', 12345)
     expect(s.tabs[0].sessionId).toBe(42)
+    expect(s.tabs[0].size).toBe(12345)
     s.failTab('C:\\a.log', '权限不足')
     expect(s.tabs[0].error).toBe('权限不足')
     expect(t.sessionId).toBe(42)

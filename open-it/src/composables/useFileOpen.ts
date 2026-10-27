@@ -28,7 +28,7 @@ export async function openFilePath(path: string, encoding?: string): Promise<voi
     const started = performance.now()
     const opened = await openSession(path, encoding)
     track({ type: 'open', path, ms: Math.round(performance.now() - started), kind })
-    tabs.fillSession(path, opened.sessionId, resolveViewer(kind, opened.isBinary))
+    tabs.fillSession(path, opened.sessionId, resolveViewer(kind, opened.isBinary), opened.size)
     tabs.setEncoding(path, opened.encoding)
     void history.touch(path, name, opened.size)
   } catch (e: unknown) {

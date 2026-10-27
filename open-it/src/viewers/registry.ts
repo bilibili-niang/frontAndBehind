@@ -6,11 +6,15 @@
  * 2. 运行时：Rust 会话探测 isBinary → text 转 binary（hex 兜底，铁律 3 永不弹「无法打开」）
  */
 
-export type ViewerKind = 'text' | 'markdown' | 'csv' | 'word' | 'xmind' | 'pdf' | 'image' | 'media' | 'model' | 'binary'
+export type ViewerKind =
+  'text' | 'markdown' | 'csv' | 'sheet' | 'word' | 'xmind' | 'pdf' | 'image' | 'media' | 'model' | 'binary'
 
 const MARKDOWN_EXTS = new Set(['md', 'markdown', 'mdx'])
 
 const CSV_EXTS = new Set(['csv', 'tsv'])
+
+// 电子表格容器：SheetJS 前端解析渲染（xlsx/xls → viewers/sheet/）
+const SHEET_EXTS = new Set(['xlsx', 'xls'])
 
 // 容器格式：前端解析渲染（docx-preview / xmind content.json）
 const WORD_EXTS = new Set(['docx'])
@@ -36,13 +40,12 @@ const KNOWN_MODEL_BINARY_EXTS = new Set([
   'usdz',
 ])
 
-// 已知二进制格式（v1/v2 未实现专属 viewer 的类型）→ 静态路由 hex 兜底。
+// 已知二进制格式（未实现专属 viewer 的类型）→ 静态路由 hex 兜底。
 // NUL 密度启发式覆盖不了 PDF/Office 这类「ASCII 结构 + 高熵压缩流」文件
 // （实测 PDF 被当文本渲染乱码），按扩展名显式兜住——铁律 3 静态层。
+// xlsx/xls 已升级专属 sheet viewer（SheetJS），不再进 hex 兜底。
 const KNOWN_BINARY_EXTS = new Set([
   'doc',
-  'xls',
-  'xlsx',
   'ppt',
   'pptx',
   'zip',
@@ -89,6 +92,7 @@ export function viewerKindForFile(name: string): ViewerKind {
   const ext = fileExtension(name)
   if (MARKDOWN_EXTS.has(ext)) return 'markdown'
   if (CSV_EXTS.has(ext)) return 'csv'
+  if (SHEET_EXTS.has(ext)) return 'sheet'
   if (WORD_EXTS.has(ext)) return 'word'
   if (PDF_EXTS.has(ext)) return 'pdf'
   if (XMIND_EXTS.has(ext)) return 'xmind'

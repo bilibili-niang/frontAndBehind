@@ -71,15 +71,23 @@ describe('typeFamilyForFile 首页筛选', () => {
 
 describe('已知二进制格式静态兜底（PDF 乱码事故回归）', () => {
   it('老doc/压缩包/字体 路由 binary（hex 兜底，不乱码渲染）', () => {
-    for (const name of ['b.doc', 'c.xlsx', 'd.pptx', 'e.zip', 'f.ttf', 'g.exe']) {
+    for (const name of ['b.doc', 'd.pptx', 'e.zip', 'f.ttf', 'g.exe']) {
       expect(viewerKindForFile(name)).toBe('binary')
     }
   })
 
-  it('容器格式专属 viewer（word/xmind/pdf）', () => {
+  it('容器格式专属 viewer（sheet/word/xmind/pdf）', () => {
+    expect(viewerKindForFile('a.xlsx')).toBe('sheet')
+    expect(viewerKindForFile('b.xls')).toBe('sheet')
+    expect(viewerKindForFile('c.XLSX')).toBe('sheet')
     expect(viewerKindForFile('a.docx')).toBe('word')
     expect(viewerKindForFile('b.xmind')).toBe('xmind')
     expect(viewerKindForFile('c.pdf')).toBe('pdf')
+  })
+
+  it('sheet 类型不被运行时修正改道（容器格式，前端解析）', () => {
+    expect(resolveViewer('sheet', true)).toBe('sheet')
+    expect(resolveViewer('sheet', false)).toBe('sheet')
   })
 
   it('文本族不受影响', () => {

@@ -68,20 +68,27 @@ function reveal(path: string): void {
           @click="open(entry.path)"
         >
           <div class="item-main">
-            <span class="item-name">{{ entry.name }}</span>
+            <span class="item-name">
+              <svg v-if="entry.pinned" class="pin-mark" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16,12V4H17V2H7V4H8V12L6,14V16H11V22H13V16H18V14L16,12Z" />
+              </svg>
+              {{ entry.name }}
+            </span>
             <span class="item-dir">{{ dirNameOf(entry.path) }}</span>
           </div>
-          <div class="item-meta">
-            <span>{{ formatFileSize(entry.size) }}</span>
-            <span>{{ formatLastOpened(entry.lastOpenedAt) }}</span>
-            <span>{{ entry.openCount }} 次</span>
-          </div>
-          <div class="item-actions">
-            <button class="ghost-btn" title="固定" @click.stop="history.togglePin(entry.path)">
-              {{ entry.pinned ? '已固定' : '固定' }}
-            </button>
-            <button class="ghost-btn" title="在文件夹中显示" @click.stop="reveal(entry.path)">所在目录</button>
-            <button class="ghost-btn danger" title="从历史移除" @click.stop="history.remove(entry.path)">移除</button>
+          <div class="item-side">
+            <div class="item-meta">
+              <span>{{ formatFileSize(entry.size) }}</span>
+              <span>{{ formatLastOpened(entry.lastOpenedAt) }}</span>
+              <span>{{ entry.openCount }} 次</span>
+            </div>
+            <div class="item-actions">
+              <button class="ghost-btn" title="固定" @click.stop="history.togglePin(entry.path)">
+                {{ entry.pinned ? '已固定' : '固定' }}
+              </button>
+              <button class="ghost-btn" title="在文件夹中显示" @click.stop="reveal(entry.path)">所在目录</button>
+              <button class="ghost-btn danger" title="从历史移除" @click.stop="history.remove(entry.path)">移除</button>
+            </div>
           </div>
         </li>
       </ul>

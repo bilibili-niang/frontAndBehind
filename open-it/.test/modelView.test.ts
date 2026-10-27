@@ -142,6 +142,7 @@ function makeTab(path: string): Tab {
     path,
     name: path.split(/[\\/]/).pop() ?? path,
     sessionId: 1,
+    size: 4096,
     kind: 'model',
     encoding: null,
     error: null,

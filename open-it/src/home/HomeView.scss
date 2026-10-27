@@ -128,13 +128,12 @@
   border: 1px solid var(--oi-border);
   border-radius: var(--oi-radius-md);
   cursor: pointer;
-  transition:
-    border-color var(--oi-duration-fast) var(--oi-ease),
-    transform var(--oi-duration-fast) var(--oi-ease);
+  // hover 只做面色抬升一档：不上浮、不变框——动作反馈交给右侧「换位」完成
+  transition: background var(--oi-duration-fast) var(--oi-ease);
 
-  &:hover {
-    border-color: var(--oi-accent);
-    transform: translateY(-1px);
+  &:hover,
+  &:focus-within {
+    background: var(--oi-bg-hover);
   }
 
   &.missing {
@@ -153,10 +152,22 @@
     gap: 2px;
 
     .item-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       font-weight: 500;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      // 常驻图钉：固定状态不藏进 hover，一眼可辨
+      .pin-mark {
+        flex-shrink: 0;
+        width: 11px;
+        height: 11px;
+        fill: var(--oi-accent);
+        opacity: 0.85;
+      }
     }
 
     .item-dir {
@@ -168,24 +179,48 @@
     }
   }
 
-  .item-meta {
-    display: flex;
-    gap: var(--oi-space-3);
-    font-size: var(--oi-font-size-xs);
-    color: var(--oi-text-secondary);
+  // 右侧「换位不叠加」：meta 与动作同格子堆叠，行宽恒定零抖动；
+  // 隐藏侧回收 pointer-events，杜绝透明误点
+  .item-side {
+    position: relative;
     flex-shrink: 0;
+    display: grid;
+
+    > * {
+      grid-area: 1 / 1;
+      justify-self: end;
+      align-self: center;
+      transition: opacity var(--oi-duration-fast) var(--oi-ease);
+    }
+
+    .item-meta {
+      display: flex;
+      gap: var(--oi-space-3);
+      font-size: var(--oi-font-size-xs);
+      color: var(--oi-text-secondary);
+      white-space: nowrap;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: var(--oi-space-1);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+    }
   }
 
-  .item-actions {
-    display: flex;
-    gap: var(--oi-space-1);
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity var(--oi-duration-fast) var(--oi-ease);
-  }
+  &:hover,
+  &:focus-within {
+    .item-meta {
+      opacity: 0;
+      pointer-events: none;
+    }
 
-  &:hover .item-actions {
-    opacity: 1;
+    .item-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 }
 
@@ -193,8 +228,11 @@
   padding: var(--oi-space-1) var(--oi-space-2);
   border-radius: var(--oi-radius-sm);
   font-size: var(--oi-font-size-xs);
-  color: var(--oi-text-secondary);
-  transition: background var(--oi-duration-fast) var(--oi-ease);
+  color: var(--oi-text-faint);
+  cursor: pointer;
+  transition:
+    background var(--oi-duration-fast) var(--oi-ease),
+    color var(--oi-duration-fast) var(--oi-ease);
 
   &:hover {
     background: var(--oi-bg-hover);

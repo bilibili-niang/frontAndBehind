@@ -3,6 +3,7 @@ import type { Tab } from '@/stores/tabs'
 import TextView from './text/TextView.vue'
 import MarkdownView from './markdown/MarkdownView.vue'
 import CsvView from './csv/CsvView.vue'
+import SheetView from './sheet/SheetView.vue'
 import WordView from './word/WordView.vue'
 import XmindView from './xmind/XmindView.vue'
 import PdfView from './pdf/PdfView.vue'
@@ -19,6 +20,7 @@ const props = defineProps<{ tab: Tab }>()
     <TextView v-if="props.tab.kind === 'text'" :tab="props.tab" />
     <MarkdownView v-else-if="props.tab.kind === 'markdown'" :tab="props.tab" />
     <CsvView v-else-if="props.tab.kind === 'csv'" :tab="props.tab" />
+    <SheetView v-else-if="props.tab.kind === 'sheet'" :tab="props.tab" />
     <WordView v-else-if="props.tab.kind === 'word'" :tab="props.tab" />
     <XmindView v-else-if="props.tab.kind === 'xmind'" :tab="props.tab" />
     <PdfView v-else-if="props.tab.kind === 'pdf'" :tab="props.tab" />

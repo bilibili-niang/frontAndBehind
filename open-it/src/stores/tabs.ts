@@ -13,6 +13,8 @@ export interface Tab {
   name: string
   /** Rust 会话 id；打开成功后填入 */
   sessionId: number | null
+  /** 文件字节数；打开成功后回填（hex 视图总行数依赖，缺失会渲染空白） */
+  size: number | null
   kind: ViewerKind
   /** 会话实际使用的编码（encoding_rs 名称，如 "UTF-8" / "GB18030"） */
   encoding: string | null
@@ -56,16 +58,17 @@ export const useTabsStore = defineStore('tabs', {
         this.activate(existing.id)
         return existing
       }
-      const tab: Tab = { id: nextTabId(), path, name, sessionId: null, kind, encoding: null, error: null }
+      const tab: Tab = { id: nextTabId(), path, name, sessionId: null, size: null, kind, encoding: null, error: null }
       this.tabs.push(tab)
       this.activeId = tab.id
       return tab
     },
 
-    fillSession(path: string, sessionId: number, kind: ViewerKind): void {
+    fillSession(path: string, sessionId: number, kind: ViewerKind, size: number): void {
       const tab = this.tabs.find((t) => t.path === path)
       if (!tab) return
       tab.sessionId = sessionId
+      tab.size = size
       tab.kind = kind
     },
 
