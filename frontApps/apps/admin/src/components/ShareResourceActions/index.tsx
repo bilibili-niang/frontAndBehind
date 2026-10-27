@@ -7,24 +7,20 @@
  *   - 异步任务（链接检测 / TMDB 刮削）内建 WS 进度与安全超时
  *   - 数据变更后通过 onChanged 通知宿主刷新
  *
+ * 内部拆分（入口契约不变）：AI 识别状态机 → ./aiReview（useAiReview）；编辑标签弹窗 → ./TagEditModal
+ *
  * props:
  *   - record:    ShareItem（至少含 id/status/extractCode/tmdbMeta）
  *   - onChanged: 任一操作成功后的刷新回调
  *   - navigateToWorkAfterAiReview: AI 识别完成后跳转到资源当前归属的作品页
  *     （作品页宿主传 true——识别可能改变作品分组，跳转到正确作品页；列表/详情宿主不传）
  */
-import { computed, defineComponent, onBeforeUnmount, ref, type PropType, type VNode } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, defineComponent, ref, type PropType, type VNode } from 'vue'
 import { Button, Menu, message, Modal, Popover } from '@pkg/ui'
 import { useModal, usePermissionStore } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
-import { realtimeClient } from '@/services/realtimeClient'
 import {
   adminBatchShareStatus,
-  getShareTagTypes,
-  setShareTags,
-  type ShareTagItem,
-  type ShareTagTypeItem,
   adminLinkCheck,
   adminRefreshFileTree,
   adminRemoveShare,
@@ -32,15 +28,15 @@ import {
   adminHardDeleteShare,
   adminTmdbEnrichByIds,
   adminMetaEnrichOne,
-  adminAiReviewShare,
-  adminGetShareDetail,
   adminTmdbUnbind,
   type SearchableMetaSource,
   type ShareItem
 } from '@/api/share'
-import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX, taskEventKey } from '@/constants/share'
+import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
+import { useAiReview } from './aiReview'
+import TagEditModal from './TagEditModal'
 import './index.scss'
 
 export default defineComponent({
@@ -62,7 +58,6 @@ export default defineComponent({
   },
   setup(props) {
     const permissionStore = usePermissionStore()
-    const router = useRouter()
     const emitChanged = () => props.onChanged?.()
 
     // C 端接口只回线上资源，status 缺省视为 ONLINE
@@ -282,81 +277,13 @@ export default defineComponent({
       })
     }
 
-    // ---- AI 识别（2026-10-05）：定向触发 LLM 审查（GLM/StepFun 等通道，后端 env 决定）----
-    // 异步任务：WS share:ai-review:<runId>:finished 汇总（识别内容类型/works 收录/证据落 aiReviewResult）
-    const aiReviewing = ref(false)
-    let aiReviewUnsubFinished: (() => void) | null = null
-    let aiReviewUnsubProgress: (() => void) | null = null
-    let aiReviewTimer: ReturnType<typeof setTimeout> | undefined
-
-    const teardownAiReviewWs = () => {
-      aiReviewUnsubFinished?.()
-      aiReviewUnsubProgress?.()
-      aiReviewUnsubFinished = null
-      aiReviewUnsubProgress = null
-      clearTimeout(aiReviewTimer)
-    }
-
-    const openAiReview = () => {
-      if (aiReviewing.value) return
-      aiReviewing.value = true
-      const key = `share-resource-actions:ai-review:${props.record.id}`
-      message.loading({ content: 'AI 识别中（LLM 后台分析内容并收录作品信息）…', key, duration: 0 })
-      // 安全超时：单资源 LLM 审查正常 1-3 分钟，5 分钟兜底解除占用
-      aiReviewTimer = setTimeout(() => {
-        message.error({ content: 'AI 识别超时未完成，请稍后查看审查状态或重试', key })
-        teardownAiReviewWs()
-        aiReviewing.value = false
-      }, 5 * 60 * 1000)
-
-      adminAiReviewShare(props.record.id)
-        .then((res) => {
-          if (!res?.isSuccess()) {
-            message.error({ content: res?.msg || 'AI 识别触发失败', key })
-            teardownAiReviewWs()
-            aiReviewing.value = false
-            return
-          }
-          const runId = res.getData()?.runId
-          if (!runId) {
-            message.info({ content: '没有需要识别的内容', key })
-            teardownAiReviewWs()
-            aiReviewing.value = false
-            return
-          }
-          const unsub = realtimeClient.subscribe(taskEventKey.aiReview(runId, 'finished'), (event: any) => {
-            const s = event?.data ?? event
-            const parts: string[] = []
-            for (const [k, v] of Object.entries(s?.stats ?? {})) parts.push(`${k} ${v}`)
-            message.success({
-              content: `AI 识别完成（共 ${s?.total ?? 1} 条${parts.length ? '：' + parts.join('，') : ''}）`,
-              key,
-              duration: 4
-            })
-            teardownAiReviewWs()
-            emitChanged()
-            // 识别可能改变作品分组（误配纠正/works 收录）——作品页宿主跳转到资源当前归属的作品页
-            if (props.navigateToWorkAfterAiReview) {
-              void (async () => {
-                try {
-                  const detail = await adminGetShareDetail(props.record.id)
-                  const gk = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.groupKey
-                  if (gk) void router.push(`/share/work/${encodeURIComponent(gk)}`)
-                } catch { /* 跳转失败静默（宿主已有刷新兜底） */ }
-              })()
-            }
-          })
-          aiReviewUnsubFinished = unsub
-        })
-        .catch((e) => {
-          message.error({ content: `AI 识别触发失败：${e?.message || e}`, key })
-          teardownAiReviewWs()
-          aiReviewing.value = false
-        })
-    }
-
-    onBeforeUnmount(() => {
-      teardownAiReviewWs()
+    // ---- AI 识别：状态机原样迁至 ./aiReview（useAiReview）——WS 订阅、5 分钟安全超时、
+    //      识别后跳转与 onBeforeUnmount teardown 随迁；此处 setup 顶层调用一次，
+    //      dropdown 与 buttons 双形态共用同一 runner（单实例语义与迁出前一致）
+    const { aiReviewing, openAiReview } = useAiReview({
+      recordId: () => props.record.id,
+      navigateToWorkAfterAiReview: () => props.navigateToWorkAfterAiReview,
+      onChanged: emitChanged
     })
 
     const openManualMatch = () => {
@@ -401,45 +328,10 @@ export default defineComponent({
       )
     }
 
-    // ---- 编辑标签：弹窗内按类型分组勾选，覆盖式保存 ----
-    const showTagModal = ref(false)
-    const savingTags = ref(false)
-    const tagTypes = ref<ShareTagTypeItem[]>([])
-    const selectedTagIds = ref<string[]>([])
-    // 爬取来源的「网盘资源」是默认类型，前端禁止取消（后端 setShareTags 亦有守卫）
-    const isCrawlSource = computed(() => props.record.sourceType === 'crawl')
-    const isTagLocked = (tag: ShareTagItem) => isCrawlSource.value && tag.name === '网盘资源'
-
-    const openTagModal = async () => {
-      selectedTagIds.value = (props.record.tags ?? []).map(t => t.id)
-      const res = await getShareTagTypes()
-      if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
-      showTagModal.value = true
-    }
-
-    const toggleTag = (tag: ShareTagItem) => {
-      if (isTagLocked(tag)) return
-      const index = selectedTagIds.value.indexOf(tag.id)
-      if (index > -1) selectedTagIds.value.splice(index, 1)
-      else selectedTagIds.value.push(tag.id)
-    }
-
-    const saveTags = async () => {
-      savingTags.value = true
-      try {
-        const res = await setShareTags(props.record.id, selectedTagIds.value)
-        if (res?.isSuccess()) {
-          message.success('标签已保存')
-          showTagModal.value = false
-          emitChanged()
-        } else {
-          // 保存失败（如资源已不存在）必须给出提示，不能静默留在弹窗里
-          message.error('标签保存失败，请刷新页面后重试')
-        }
-      } finally {
-        savingTags.value = false
-      }
-    }
+    // ---- 编辑标签：弹窗原样迁至 ./TagEditModal（表单/爬虫锁定规则/覆盖式保存随迁；
+    //      saved 事件后父级 emitChanged 刷新；open 时序=回填勾选→拉取类型→再显示，与迁出前一致）----
+    const tagModalRef = ref<{ open: () => void } | null>(null)
+    const openTagModal = () => tagModalRef.value?.open()
 
     return () => {
       if (!permissionStore.isAdmin) return null
@@ -577,52 +469,7 @@ export default defineComponent({
             )}
           </div>
 
-          <Modal
-            open={showTagModal.value}
-            title="编辑标签"
-            width={560}
-            okText="保存"
-            cancelText="取消"
-            confirmLoading={savingTags.value}
-            onOk={saveTags}
-            onCancel={() => (showTagModal.value = false)}
-          >
-            <div class="share-resource-actions__tag-groups">
-              {isCrawlSource.value && (
-                <p class="share-resource-actions__tag-lock-hint">
-                  「网盘资源」为爬取资源默认类型，不可取消
-                </p>
-              )}
-              {tagTypes.value.map(type => (
-                <div key={type.id} class="share-resource-actions__tag-group">
-                  <div class="share-resource-actions__tag-group-name">{type.name}</div>
-                  <div class="share-resource-actions__tag-options">
-                    {type.tags.map(tag => {
-                      const locked = isTagLocked(tag)
-                      return (
-                        <button
-                          type="button"
-                          key={tag.id}
-                          class={[
-                            'share-resource-actions__tag-option',
-                            {
-                              'share-resource-actions__tag-option--active': locked || selectedTagIds.value.includes(tag.id),
-                              'share-resource-actions__tag-option--locked': locked
-                            }
-                          ]}
-                          disabled={locked}
-                          title={locked ? '爬取资源默认类型，不可取消' : undefined}
-                          onClick={() => toggleTag(tag)}
-                        >
-                          {tag.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Modal>
+          <TagEditModal ref={tagModalRef} record={props.record} onSaved={emitChanged} />
         </div>
       )
     }
