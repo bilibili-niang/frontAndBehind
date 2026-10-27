@@ -5,37 +5,48 @@
  * apps/admin constants/share.ts（全量平台名）、views/share-public（链接状态）
  */
 
-/** 平台全量名称映射（后台管理/筛选用） */
-export const PLATFORM_LABELS: Record<string, string> = {
-  ALIYUN: '阿里云盘',
-  QUARK: '夸克网盘',
-  BAIDU: '百度网盘',
-  PAN_115: '115网盘',
-  LANZOU: '蓝奏云',
-  PAN_123: '123盘',
-  TIANYI: '天翼云盘',
-  CMCC: '移动云盘',
-  MAGNET: '磁力/电驴',
-  ONEDRIVE: 'OneDrive',
-  GOOGLE: 'GDrive',
-  OTHER: '其他'
+/**
+ * 平台元数据注册表（2026-10-27 收敛：六源合一后的前端文本真源，
+ * 见 .docs/10-27/TG解析合并与平台注册表收敛方案.md）
+ *
+ * label=规范名（与后端 SHARE_PLATFORM_LABELS 文本一致，由 constants-enum-parity 机器校验——
+ * 历史漂移实证：GOOGLE 曾为 GDrive、PAN_115 曾为 115网盘）；short=C 端资源卡短名（空间受限场景，
+ * 有意短写勿「修正」）；tagColor=管理端 antd Tag 色名。
+ *
+ * 派生：PLATFORM_LABELS / PLATFORM_LABELS_CARD / admin PLATFORM_TAG_LABEL 均自本表派生；
+ * icon（WorkCardItem/platformIcons）与 CSS 类（@pkg/ui PLATFORM_CLASSES）留在各自层同键挂靠，
+ * 键集一致性由 parity 哨兵校验。
+ */
+export interface PlatformMeta {
+  label: string
+  short: string
+  tagColor: string
 }
 
-/** 平台短名称映射（C 端资源卡空间受限,夸克/115/123 盘用短写） */
-export const PLATFORM_LABELS_CARD: Record<string, string> = {
-  ALIYUN: '阿里云盘',
-  QUARK: '夸克',
-  BAIDU: '百度网盘',
-  PAN_115: '115',
-  LANZOU: '蓝奏云',
-  PAN_123: '123 盘',
-  TIANYI: '天翼',
-  CMCC: '移动云',
-  MAGNET: '磁力',
-  ONEDRIVE: 'OneDrive',
-  GOOGLE: 'GDrive',
-  OTHER: '其他'
+export const PLATFORM_META: Record<string, PlatformMeta> = {
+  ALIYUN: { label: '阿里云盘', short: '阿里云盘', tagColor: 'geekblue' },
+  QUARK: { label: '夸克网盘', short: '夸克', tagColor: 'orange' },
+  BAIDU: { label: '百度网盘', short: '百度网盘', tagColor: 'volcano' },
+  PAN_115: { label: '115 网盘', short: '115', tagColor: 'gold' },
+  LANZOU: { label: '蓝奏云', short: '蓝奏云', tagColor: 'red' },
+  PAN_123: { label: '123 网盘', short: '123 盘', tagColor: 'lime' },
+  TIANYI: { label: '天翼云盘', short: '天翼', tagColor: 'cyan' },
+  CMCC: { label: '移动云盘', short: '移动云', tagColor: 'blue' },
+  MAGNET: { label: '磁力/电驴', short: '磁力', tagColor: 'magenta' },
+  ONEDRIVE: { label: 'OneDrive', short: 'OneDrive', tagColor: 'blue' },
+  GOOGLE: { label: 'Google Drive', short: 'GDrive', tagColor: 'cyan' },
+  OTHER: { label: '其他', short: '其他', tagColor: 'default' }
 }
+
+/** 平台全量名称映射（后台管理/筛选用；自 PLATFORM_META 派生，勿手改——文本真源在 META） */
+export const PLATFORM_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(PLATFORM_META).map(([k, m]) => [k, m.label])
+)
+
+/** 平台短名称映射（C 端资源卡空间受限用短写；自 PLATFORM_META 派生） */
+export const PLATFORM_LABELS_CARD: Record<string, string> = Object.fromEntries(
+  Object.entries(PLATFORM_META).map(([k, m]) => [k, m.short])
+)
 
 /** 链接健康状态（与后端 LINK_STATUS 枚举一致） */
 export const LINK_STATUS = {

@@ -8,9 +8,11 @@
  * 覆盖枚举组：
  *   SHARE_STATUS   后端 shareEnums.ts       ↔ 前端 admin constants/share.ts
  *   LINK_STATUS    后端 shareEnums.ts       ↔ 前端 @pkg/config/src/share.ts
- *   PLATFORM       后端 SHARE_PLATFORMS 值集 ↔ 前端 @pkg/config PLATFORM_LABELS 键集
+ *   PLATFORM_META  后端 SHARE_PLATFORMS 键集/SHARE_PLATFORM_LABELS 文本 ↔ @pkg/config PLATFORM_META（2026-10-27 收敛：
+ *                  六源合一后前端文本真源；label 文本漂移曾实际发生 GOOGLE=GDrive/115网盘，本测试锁死）
  *   META_SOURCES   后端 shareEnums.ts       ↔ 前端 @pkg/config/src/share.ts（2026-10-09 元数据来源收口）
  *   来源漂移哨兵   ShareItem ITEM_EXTERNAL_SOURCE_VALUES / admin TMDB_SOURCE_LABEL / ITEM_EXTERNAL_SOURCE_TAG_LABEL
+ *   平台挂靠哨兵   platformIcons PLATFORM_ICONS / @pkg/ui PLATFORM_CLASSES 键集 ⊆ 后端平台
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -29,6 +31,8 @@ const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), 'utf-8')
 const BACKEND_ENUMS = read('backend/apps/crossPlatformBackend/src/config/shareEnums.ts')
 const FRONT_STATUS = read('frontApps/apps/admin/src/constants/share.ts')
 const FRONT_CONFIG = read('frontApps/packages/config/src/share.ts')
+const FRONT_ICONS = read('frontApps/apps/admin/src/views/share/home/components/WorkCardItem/platformIcons.ts')
+const UI_RESOURCE_CARD = read('frontApps/packages/ui/src/components/resource-card/index.tsx')
 
 /** 抽取 `export const XXX = { ... } as const` 对象体的键集 */
 function objectKeys(src: string, constName: string): string[] {
@@ -48,6 +52,33 @@ function platformValues(src: string): string[] {
   return values.sort()
 }
 
+/** 抽取后端 SHARE_PLATFORM_LABELS 的 键→文本 映射（平台标签文本真源） */
+function backendPlatformLabels(src: string): Map<string, string> {
+  const m = src.match(/export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = \{([\s\S]+?)\n\}/)
+  assert.ok(m, 'shareEnums 应能定位 SHARE_PLATFORM_LABELS 对象')
+  const pairs = [...m[1].matchAll(/([A-Z][A-Z0-9_]*): '([^']+)'/g)]
+  assert.ok(pairs.length >= 8, `SHARE_PLATFORM_LABELS 应至少 8 组，实抽 ${pairs.length}`)
+  return new Map(pairs.map((p) => [p[1], p[2]]))
+}
+
+/** 抽取 @pkg/config PLATFORM_META 的 键→{label,short,tagColor}（前端平台文本真源） */
+function platformMeta(src: string): Map<string, { label: string; short: string; tagColor: string }> {
+  const m = src.match(/export const PLATFORM_META: Record<string, PlatformMeta> = \{([\s\S]+?)\n\}/)
+  assert.ok(m, '@pkg/config 应能定位 PLATFORM_META 对象')
+  const entries = [...m[1].matchAll(/([A-Z][A-Z0-9_]*): \{ label: '([^']+)', short: '([^']+)', tagColor: '([^']+)' \}/g)]
+  assert.ok(entries.length >= 8, `PLATFORM_META 应至少 8 个平台，实抽 ${entries.length}`)
+  return new Map(entries.map((e) => [e[1], { label: e[2], short: e[3], tagColor: e[4] }]))
+}
+
+/** 抽取「平台键 → 值」注册表对象的键集（PLATFORM_ICONS / PLATFORM_CLASSES 等挂靠层通用） */
+function registryKeys(src: string, constName: string): string[] {
+  const m = src.match(new RegExp(`(?:export const|const) ${constName}: Record<string, string> = \\{([^}]+)\\}`, 's'))
+  assert.ok(m, `应能定位 ${constName} 对象`)
+  const keys = [...m[1].matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((x) => x[1])
+  assert.ok(keys.length > 0, `${constName} 应抽到非空键集`)
+  return keys.sort()
+}
+
 test('SHARE_STATUS：前后端键集一致（ONLINE/OFFLINE/DELETED）', () => {
   const backend = objectKeys(BACKEND_ENUMS, 'SHARE_STATUS')
   const front = objectKeys(FRONT_STATUS, 'SHARE_STATUS')
@@ -60,21 +91,22 @@ test('LINK_STATUS：后端枚举 ↔ @pkg/config 键集一致', () => {
   assert.deepEqual(front, backend)
 })
 
-test('PLATFORM：后端 SHARE_PLATFORMS 值集 ↔ @pkg/config PLATFORM_LABELS 键集一致', () => {
+test('PLATFORM：后端 SHARE_PLATFORMS 值集 ↔ @pkg/config PLATFORM_META 键集一致', () => {
   const backendPlatforms = platformValues(BACKEND_ENUMS)
-  const m = FRONT_CONFIG.match(/export const PLATFORM_LABELS[^=]*= \{([^}]+)\}/s)
-  assert.ok(m, '@pkg/config 应能定位 PLATFORM_LABELS 对象')
-  const frontPlatforms = [...m[1].matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((x) => x[1]).sort()
-  assert.deepEqual(frontPlatforms, backendPlatforms)
+  const metaKeys = [...platformMeta(FRONT_CONFIG).keys()].sort()
+  assert.deepEqual(metaKeys, backendPlatforms)
 })
 
-test('平台标签漂移哨兵：前端 admin PLATFORM_TAG_LABEL 不含白名单外的平台键', () => {
-  const backendPlatforms = platformValues(BACKEND_ENUMS)
-  const m = FRONT_STATUS.match(/export const PLATFORM_TAG_LABEL[^=]*= \{([^}]+)\}/s)
-  assert.ok(m, 'admin constants 应有 PLATFORM_TAG_LABEL')
-  const frontKeys = [...m[1].matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((x) => x[1])
-  const unknown = frontKeys.filter((k) => !backendPlatforms.includes(k))
-  assert.deepEqual(unknown, [], `前端平台键超出后端枚举: ${unknown.join(',')}`)
+test('PLATFORM 标签文本：META.label ≡ 后端 SHARE_PLATFORM_LABELS（锁死 GDrive/115网盘 类漂移）', () => {
+  const backendLabels = backendPlatformLabels(BACKEND_ENUMS)
+  const meta = platformMeta(FRONT_CONFIG)
+  const drift: string[] = []
+  for (const [key, metaEntry] of meta) {
+    const canonical = backendLabels.get(key)
+    if (!canonical) { drift.push(`${key}: 后端无此平台`); continue }
+    if (metaEntry.label !== canonical) drift.push(`${key}: '${metaEntry.label}' ≠ 后端 '${canonical}'`)
+  }
+  assert.deepEqual(drift, [], '平台标签文本漂移（label 必须与后端规范名一致；短名走 short 字段）')
 })
 
 // ==================== 元数据来源（2026-10-09 收口） ====================
@@ -119,4 +151,20 @@ test('来源标签哨兵：admin ITEM_EXTERNAL_SOURCE_TAG_LABEL 覆盖 item 侧�
   const expected = [...metaSourceValues(BACKEND_ENUMS).map((s) => (s === 'game' ? 'rawg' : s)), 'custom', 'none']
   const missing = expected.filter((k) => !keys.includes(k))
   assert.deepEqual(missing, [], `ITEM_EXTERNAL_SOURCE_TAG_LABEL 缺失来源键: ${missing.join(',')}`)
+})
+
+// ==================== 平台挂靠哨兵（2026-10-27 平台元数据收敛） ====================
+
+test('平台挂靠哨兵：platformIcons PLATFORM_ICONS 键 ⊆ 后端平台枚举', () => {
+  const backendPlatforms = platformValues(BACKEND_ENUMS)
+  const iconKeys = registryKeys(FRONT_ICONS, 'PLATFORM_ICONS')
+  const unknown = iconKeys.filter((k) => !backendPlatforms.includes(k))
+  assert.deepEqual(unknown, [], `PLATFORM_ICONS 含后端不存在的平台键: ${unknown.join(',')}（未收录平台应走 FALLBACK_PLATFORM_ICON）`)
+})
+
+test('平台挂靠哨兵：@pkg/ui PLATFORM_CLASSES 键 ⊆ 后端平台枚举', () => {
+  const backendPlatforms = platformValues(BACKEND_ENUMS)
+  const classKeys = registryKeys(UI_RESOURCE_CARD, 'PLATFORM_CLASSES')
+  const unknown = classKeys.filter((k) => !backendPlatforms.includes(k))
+  assert.deepEqual(unknown, [], `PLATFORM_CLASSES 含后端不存在的平台键: ${unknown.join(',')}`)
 })

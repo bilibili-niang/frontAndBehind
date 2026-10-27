@@ -63,8 +63,13 @@ export const SHARE_SOURCE_TYPE = {
 } as const
 
 /** 平台名称映射(单一来源在 @pkg/config,前端 B2/B6 收敛,此处 re-export 维持既有导入路径) */
-import { PLATFORM_LABELS } from '@pkg/config'
+import { PLATFORM_LABELS, PLATFORM_META } from '@pkg/config'
 export { PLATFORM_LABELS }
+
+/** 管理端：平台标签（自 @pkg/config PLATFORM_META 派生——label/tagColor 真源在 META，勿手改） */
+export const PLATFORM_TAG_LABEL: StatusTagConfig = Object.fromEntries(
+  Object.entries(PLATFORM_META).map(([key, meta]) => [key, { label: meta.label, color: meta.tagColor }])
+) as StatusTagConfig
 
 /** 平台筛选选项（Select 组件用） */
 export const PLATFORM_OPTIONS = [
@@ -104,24 +109,8 @@ export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
   import: { label: '导入', color: 'geekblue' },
 }
 
-/**
- * 管理端：平台标签（带颜色）。色相与 C 端 resource-card 的平台主题色分组一致：
- * 蓝系（阿里/OneDrive/GDrive）、橙系（夸克/115）、红系（百度/蓝奏）、绿系（123）
- */
-export const PLATFORM_TAG_LABEL: StatusTagConfig = {
-  ALIYUN: { label: PLATFORM_LABELS.ALIYUN, color: 'geekblue' },
-  ONEDRIVE: { label: PLATFORM_LABELS.ONEDRIVE, color: 'blue' },
-  GOOGLE: { label: PLATFORM_LABELS.GOOGLE, color: 'cyan' },
-  QUARK: { label: PLATFORM_LABELS.QUARK, color: 'orange' },
-  PAN_115: { label: PLATFORM_LABELS.PAN_115, color: 'gold' },
-  BAIDU: { label: PLATFORM_LABELS.BAIDU, color: 'volcano' },
-  LANZOU: { label: PLATFORM_LABELS.LANZOU, color: 'red' },
-  PAN_123: { label: PLATFORM_LABELS.PAN_123, color: 'lime' },
-  TIANYI: { label: PLATFORM_LABELS.TIANYI, color: 'cyan' },
-  CMCC: { label: PLATFORM_LABELS.CMCC, color: 'blue' },
-  MAGNET: { label: PLATFORM_LABELS.MAGNET, color: 'magenta' },
-  OTHER: { label: PLATFORM_LABELS.OTHER, color: 'default' },
-}
+// PLATFORM_TAG_LABEL 已上移至本文件头部：自 @pkg/config PLATFORM_META 派生（2026-10-27 收敛）
+// 色相语义备忘（真源 = META.tagColor）：蓝系（阿里/OneDrive）、橙系（夸克/115）、红系（百度/蓝奏）、绿系（123）
 
 // ========== 管理端筛选项（从标签映射派生，保证文案与覆盖面单一来源） ==========
 
