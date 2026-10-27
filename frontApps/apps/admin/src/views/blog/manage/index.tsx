@@ -5,8 +5,9 @@
 import { defineComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { DeleteOutlined, EditOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons-vue'
-import { Button, message, Modal, Tag } from '@pkg/ui'
+import { Button, message, Tag } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
+import { commonDelete } from '@pkg/utils'
 import { deleteBlogArticle, getBlogManageDetail, updateBlogArticle } from '@/api/blog'
 import type { BlogArticleSummary } from '@/api/blog'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -44,19 +45,23 @@ export default defineComponent({
       if (res) refresh()
     }
 
-    // ========== 删除（二次确认） ==========
+    // ========== 删除（二次确认走 commonDelete：高危防线 + 提示 + 刷新统一） ==========
     const removeArticle = (record: BlogArticleSummary) => {
-      Modal.confirm({
-        title: '删除文章',
-        content: `确定删除文章「${record.title}」吗？C 端立即不可见。`,
-        okText: '删除',
-        okType: 'danger',
-        cancelText: '取消',
-        onOk: async () => {
-          const res = await deleteBlogArticle(record.id).reqToast({ successMsg: '已删除' })
-          if (res) refresh()
-        }
-      })
+      commonDelete(
+        {
+          name: record.title,
+          id: record.id,
+          tip: '删除文章',
+          successMsg: '已删除',
+          customContent: (r: { name: string }) => (
+            <>
+              确定删除文章「{r.name}」吗？C 端立即不可见。
+            </>
+          )
+        },
+        deleteBlogArticle,
+        refresh
+      )
     }
 
     const { Table, refresh } = useSearchTable(
@@ -138,29 +143,25 @@ export default defineComponent({
                 useTableAction({
                   list: [
                     {
-                      key: 'edit',
-                      label: '编辑',
+                      title: '编辑',
                       icon: <EditOutlined />,
                       onClick: () => router.push(`/blog/edit?id=${record.id}`)
                     },
                     record.status === 1
                       ? {
-                          key: 'unpublish',
-                          label: '下架',
+                          title: '下架',
                           icon: <StopOutlined />,
                           onClick: () => togglePublish(record)
                         }
                       : {
-                          key: 'publish',
-                          label: '发布',
+                          title: '发布',
                           icon: <SendOutlined />,
                           onClick: () => togglePublish(record)
                         },
                     {
-                      key: 'delete',
-                      label: '删除',
+                      title: '删除',
                       icon: <DeleteOutlined />,
-                      danger: true,
+                      type: 'danger',
                       onClick: () => removeArticle(record)
                     }
                   ]

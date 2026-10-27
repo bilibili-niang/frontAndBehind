@@ -6,8 +6,9 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3.1
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Tag, message, Modal } from '@pkg/ui'
+import { Button, Tag, message } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
+import { commonDelete } from '@pkg/utils'
 import {
   listCronJobs,
   startCronJob,
@@ -64,21 +65,28 @@ export default defineComponent({
 
     const handleExecute = async (record: CronJob) => {
       const res = await executeCronJob(record.id)
-      if (res.data?.logId === '') {
+      // ResponseChain 无 .data 属性，取值走 getData()；后端对重复触发返回 logId '' 表示跳过
+      if (res?.getData()?.logId === '') {
         message.info('任务正在执行中，本次触发已跳过')
       }
       refresh()
     }
 
     const handleDelete = (record: CronJob) => {
-      Modal.confirm({
-        title: '确认删除',
-        content: `确定要删除任务「${record.name}」吗？删除后将停止调度。`,
-        onOk: async () => {
-          await deleteCronJob(record.id)
-          refresh()
-        }
-      })
+      // commonDelete：确认 + 高危防线统一；成功/失败提示由 api 层 reqToast 负责（successMsg 静默防双弹）
+      commonDelete(
+        {
+          name: record.name,
+          id: record.id,
+          tip: '删除任务',
+          successMsg: '',
+          customContent: (r: { name: string }) => (
+            <>确定要删除任务「{r.name}」吗？删除后将停止调度。</>
+          )
+        },
+        deleteCronJob,
+        refresh
+      )
     }
 
     const handleEdit = (record: CronJob) => {

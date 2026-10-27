@@ -203,21 +203,16 @@ export default defineComponent({
           .replace(/\s+/g, '').length,
       }
       const res = articleId.value
-        ? await updateBlogArticle(articleId.value, payload)
-        : await createBlogArticle(payload)
+        ? await updateBlogArticle(articleId.value, payload).reqToast({ successMsg: nextStatus === 1 ? '已发布' : '草稿已保存', errorMsg: '保存失败' })
+        : await createBlogArticle(payload).reqToast({ successMsg: nextStatus === 1 ? '已发布' : '草稿已保存', errorMsg: '保存失败' })
       saving.value = false
-      const toast = nextStatus === 1 ? '已发布' : '草稿已保存'
-      if (!res?.isSuccess()) {
-        message.error(`保存失败：${res?.getData() ?? '请检查登录与角色'}`)
-        return
-      }
-      const data = res.getData()
+      // 失败时 reqToast 已弹后端 msg 并返回 null（原实现失败会抛未捕获异常且 saving 卡死）
+      if (!res) return
       dirty.value = false
       status.value = nextStatus
-      message.success(toast)
       if (!articleId.value) {
-        articleId.value = data.id
-        router.replace({ path: '/blog/edit', query: { id: data.id } })
+        articleId.value = res.getData().id
+        router.replace({ path: '/blog/edit', query: { id: res.getData().id } })
       }
     }
 

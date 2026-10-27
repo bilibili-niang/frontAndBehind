@@ -8,7 +8,8 @@
 
 import { defineComponent, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
-import { useSearchTable, useTableAction, useModal, formatDate } from '@pkg/core'
+import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
+import { useConfirmAction, assertBatchLimit } from '@/composables/useConfirmAction'
 import {
   adminHandleShareReport,
   adminBatchHandleShareReport,
@@ -46,32 +47,17 @@ export default defineComponent({
         message.warning('请先勾选要处理的投诉')
         return
       }
-      if (ids.length > BATCH_LIMIT) {
-        message.warning(`单次最多操作 ${BATCH_LIMIT} 条，当前已选 ${ids.length} 条，请减少选中数量`)
-        return
-      }
+      if (!assertBatchLimit(ids, BATCH_LIMIT, '操作')) return
       const label = targetStatus === 1 ? '已处理' : '忽略'
       const note = ref('')
-      let modal: { close?: () => void } | null = null
-      const submitBatch = async () => {
-        try {
-          const res = await adminBatchHandleShareReport({ ids, status: targetStatus, handleNote: note.value })
-          if (res?.isSuccess()) {
-            message.success(`批量${label}完成：处理 ${res.getData()?.handled ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
-          }
-          modal?.close?.()
-          refresh()
-          clearSelection()
-        } catch {
-          // 失败提示由 reqToast 统一处理
-        }
-      }
-      modal = useModal({
+      // useConfirmAction：危险确认弹窗统一（与 share/list 批量操作同款；失败提示由 api 层 reqToast 处理）
+      useConfirmAction({
         title: `批量${label}`,
         width: 480,
         rootClassName: 'share-report-handle-modal',
+        contentClassName: 'share-report-handle',
         content: () => (
-          <div class="share-report-handle">
+          <>
             <p class="share-report-handle__reason">
               将对选中的 <b>{ids.length}</b> 条投诉执行<b>{label}</b>操作；已是该状态的记录自动跳过。
             </p>
@@ -82,38 +68,30 @@ export default defineComponent({
               maxlength={255}
               placeholder={`处理备注（选填，批量统一附注），如：${targetStatus === 1 ? '已核实并下架对应资源' : '证据不足，不予处理'}`}
             />
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button type="primary" onClick={submitBatch}>
-              确认{label}
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
-        )
+        ),
+        confirmText: `确认${label}`,
+        onConfirm: async () => {
+          const res = await adminBatchHandleShareReport({ ids, status: targetStatus, handleNote: note.value })
+          if (res?.isSuccess()) {
+            message.success(`批量${label}完成：处理 ${res.getData()?.handled ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+          }
+          refresh()
+          clearSelection()
+        }
       })
     }
 
     // 处理弹窗：填备注 → 提交（已处理=1 / 已忽略=2）
     const openHandleModal = (record: ShareReportItem, targetStatus: 1 | 2) => {
       const note = ref('')
-      let modal: { close?: () => void } | null = null
-      const submitHandle = async () => {
-        try {
-          await adminHandleShareReport({ id: record.id, status: targetStatus, handleNote: note.value })
-          modal?.close?.()
-          refresh()
-        } catch {
-          message.error('处理失败')
-        }
-      }
-      modal = useModal({
+      useConfirmAction({
         title: targetStatus === 1 ? '标记已处理' : '忽略投诉',
         width: 480,
         rootClassName: 'share-report-handle-modal',
+        contentClassName: 'share-report-handle',
         content: () => (
-          <div class="share-report-handle">
+          <>
             <p class="share-report-handle__reason" title={record.reason}>{record.reason}</p>
             <textarea
               class="share-report-handle__note"
@@ -122,16 +100,14 @@ export default defineComponent({
               maxlength={255}
               placeholder={targetStatus === 1 ? '处理备注（选填），如：已核实并下架该资源' : '忽略原因（选填），如：投诉证据不足'}
             />
-          </div>
-        ),
-        actions: () => (
-          <>
-            <Button type="primary" onClick={submitHandle}>
-              确认{targetStatus === 1 ? '已处理' : '忽略'}
-            </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
           </>
-        )
+        ),
+        confirmText: targetStatus === 1 ? '确认已处理' : '确认忽略',
+        onConfirm: async () => {
+          // 成功/失败提示由 api 层 reqToast 统一处理（successMsg「处理成功」）
+          await adminHandleShareReport({ id: record.id, status: targetStatus, handleNote: note.value })
+          refresh()
+        }
       })
     }
 

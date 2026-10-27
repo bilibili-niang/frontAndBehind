@@ -7,8 +7,9 @@
  */
 
 import { computed, defineComponent, onMounted, ref } from "vue";
-import { Button, Input, Modal, Table, Tag } from "@pkg/ui";
-import { useModal } from "@pkg/core";
+import { Button, Input, Table, Tag } from "@pkg/ui";
+import { useModal, useTableAction } from "@pkg/core";
+import { commonDelete } from "@pkg/utils";
 import {
   createShareTag,
   createShareTagType,
@@ -118,17 +119,22 @@ export default defineComponent({
     };
 
     const handleDeleteTag = (tag: ShareTagItem) => {
-      Modal.confirm({
-        title: "删除标签",
-        content: `确定删除标签「${tag.name}」吗？将同时解除 ${tag.shareCount} 条资源的挂载。`,
-        okText: "删除",
-        okType: "danger",
-        cancelText: "取消",
-        onOk: async () => {
-          const res = await deleteShareTag(tag.id);
-          if (res?.isSuccess()) await loadTypes();
+      // commonDelete：确认 + 高危防线 + 提示 + 刷新统一（原 isSuccess 在 data=null 时恒 false，刷新从不执行，一并修复）
+      commonDelete(
+        {
+          name: tag.name,
+          id: tag.id,
+          tip: '删除标签',
+          successMsg: '已删除',
+          customContent: (r: { name: string }) => (
+            <>
+              确定删除标签「{r.name}」吗？将同时解除 {tag.shareCount} 条资源的挂载。
+            </>
+          )
         },
-      });
+        deleteShareTag,
+        () => loadTypes()
+      );
     };
 
     const tagColumns = [
@@ -144,16 +150,13 @@ export default defineComponent({
       {
         title: "操作",
         width: 160,
-        customRender: ({ record }: any) => (
-          <div class="share-tag-admin__row-actions">
-            <Button type="link" size="small" onClick={() => handleRenameTag(record)}>
-              重命名
-            </Button>
-            <Button type="link" size="small" danger disabled={!!record.isBuiltin} onClick={() => handleDeleteTag(record)}>
-              删除
-            </Button>
-          </div>
-        ),
+        customRender: ({ record }: any) =>
+          useTableAction({
+            list: [
+              { title: "重命名", onClick: () => handleRenameTag(record) },
+              { title: "删除", type: "danger", disabled: !!record.isBuiltin, onClick: () => handleDeleteTag(record) }
+            ]
+          }),
       },
     ];
 

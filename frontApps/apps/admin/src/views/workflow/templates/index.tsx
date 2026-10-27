@@ -5,7 +5,8 @@
  */
 import { defineComponent, ref, type PropType } from "vue";
 import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
-import { Button, Input, message, Modal } from "@pkg/ui";
+import { commonDelete } from "@pkg/utils";
+import { Button, Input, message } from "@pkg/ui";
 import {
   createEmailTemplate,
   updateEmailTemplate,
@@ -115,16 +116,18 @@ export default defineComponent({
     };
 
     const handleDelete = (row: EmailTemplateRow) => {
-      Modal.confirm({
-        title: `删除模板「${row.name}」？`,
-        onOk: async () => {
-          const res = await deleteEmailTemplate(row.id);
-          if (res?.success) {
-            message.success("已删除");
-            tableRefresh?.();
-          }
-        }
-      });
+      // commonDelete：确认 + 提示 + 刷新统一（原 res?.success 在 ResponseChain 上恒 undefined，
+      // 成功提示与刷新从未生效，一并修复）
+      commonDelete(
+        {
+          name: row.name,
+          id: row.id,
+          tip: '删除模板',
+          successMsg: '已删除'
+        },
+        deleteEmailTemplate,
+        () => tableRefresh?.()
+      );
     };
 
     /** 示例数据渲染（iframe srcdoc + sandbox） */

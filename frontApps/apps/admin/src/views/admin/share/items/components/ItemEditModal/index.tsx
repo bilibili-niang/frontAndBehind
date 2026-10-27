@@ -64,13 +64,14 @@ export default defineComponent({
             .map((s) => s.trim())
             .filter(Boolean)
         }
-        await adminUpdateShareItem(props.item.id, payload)
-        message.success('保存成功')
+        // 成功/失败提示由 reqToast 统一处理；失败返回 null 不再回调节目（409 同键冲突等展示后端 msg）
+        const res = await adminUpdateShareItem(props.item.id, payload).reqToast({
+          successMsg: '保存成功',
+          errorMsg: '保存失败'
+        })
+        if (!res) return
         emit('success')
         emit('close')
-      } catch (e: any) {
-        // 409 同键冲突等错误：直接展示后端 msg（「同键条目已存在，请改用合并」）
-        message.error(e?.response?.data?.msg || e?.message || '保存失败')
       } finally {
         saving.value = false
       }
