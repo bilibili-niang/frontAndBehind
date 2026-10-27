@@ -16,6 +16,7 @@ import {
 } from "@/api/playHistory";
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatDate } from "@pkg/core";
+import { useConfirmAction } from "@/composables/useConfirmAction";
 import { PLATFORM_LABELS } from "@/constants/share";
 import "./index.scss";
 
@@ -90,27 +91,45 @@ export default defineComponent({
       });
     };
 
-    const handleRemove = async (row: PlayHistoryRow) => {
-      const res = await removePlayHistory(row.id);
-      if (res?.success) {
-        list.value = list.value.filter((r) => r.id !== row.id);
-        total.value = Math.max(0, total.value - 1);
-      }
+    const handleRemove = (row: PlayHistoryRow) => {
+      // useConfirmAction：删除不可恢复，补二次确认（与全站危险操作防线对齐）
+      useConfirmAction({
+        title: "删除观看记录",
+        content: () => `确定删除「${row.videoTitle || row.fileName}」的观看记录吗？`,
+        confirmText: "删除",
+        danger: true,
+        onConfirm: async () => {
+          const res = await removePlayHistory(row.id);
+          if (res?.success) {
+            list.value = list.value.filter((r) => r.id !== row.id);
+            total.value = Math.max(0, total.value - 1);
+          }
+        },
+      });
     };
 
     const clearing = ref(false);
-    const handleClear = async () => {
+    const handleClear = () => {
       if (!list.value.length || clearing.value) return;
-      clearing.value = true;
-      try {
-        const res = await clearPlayHistory();
-        if (res?.success) {
-          list.value = [];
-          total.value = 0;
-        }
-      } finally {
-        clearing.value = false;
-      }
+      // useConfirmAction：清空不可恢复，补二次确认（与全站危险操作防线对齐）
+      useConfirmAction({
+        title: "清空播放历史",
+        content: () => `确定清空全部 ${total.value} 条观看记录吗？清空后不可恢复。`,
+        confirmText: "清空",
+        danger: true,
+        onConfirm: async () => {
+          clearing.value = true;
+          try {
+            const res = await clearPlayHistory();
+            if (res?.success) {
+              list.value = [];
+              total.value = 0;
+            }
+          } finally {
+            clearing.value = false;
+          }
+        },
+      });
     };
 
     return () => (

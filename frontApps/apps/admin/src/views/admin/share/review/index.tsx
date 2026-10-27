@@ -14,8 +14,9 @@
  */
 
 import { defineComponent, ref, onMounted } from 'vue'
-import { Button, Modal, Tag, message } from '@pkg/ui'
+import { Button, Tag, message } from '@pkg/ui'
 import { useSearchTable, formatDate } from '@pkg/core'
+import { useConfirmAction, assertBatchLimit } from '@/composables/useConfirmAction'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import { useRowSelection } from '@/composables/useRowSelection'
 import BatchSelection from '../components/BatchSelection'
@@ -197,10 +198,7 @@ export default defineComponent({
         return
       }
       // link-check 精确 ids 模式同样受 limit 上限（100）约束
-      if (ids.length > 100) {
-        message.warning(`单次最多复检 100 条，当前已选 ${ids.length} 条，请分批操作`)
-        return
-      }
+      if (!assertBatchLimit(ids, 100, '复检')) return
       recheckJob.run()
       clearSelection()
     }
@@ -212,22 +210,24 @@ export default defineComponent({
         message.warning('请先勾选要删除的资源')
         return
       }
-      if (ids.length > 500) {
-        message.warning(`单次最多删除 500 条，当前已选 ${ids.length} 条，请分批操作`)
-        return
-      }
+      if (!assertBatchLimit(ids, 500, '删除')) return
       const recycled = dimension.value === 'recycled'
-      Modal.confirm({
+      // useConfirmAction：危险确认弹窗统一（与 share/list 批量操作同款；失败提示由 api 层 reqToast 处理）
+      useConfirmAction({
         title: '批量硬删确认',
-        content: `确定对选中的 ${ids.length} 条资源执行物理删除吗？${
-          recycled
-            ? '这批资源已软删且复检判定失效。'
-            : '将先软删再彻底删除，仅「仍判定失效」的资源会被清理。'
-        }删除后不可恢复，请确认无误。`,
-        okText: '彻底删除',
-        okType: 'danger',
-        cancelText: '取消',
-        onOk: async () => {
+        width: 560,
+        content: () => (
+          <>
+            确定对选中的 <b>{ids.length}</b> 条资源执行物理删除吗？
+            {recycled
+              ? '这批资源已软删且复检判定失效。'
+              : '将先软删再彻底删除，仅「仍判定失效」的资源会被清理。'}
+            删除后不可恢复，请确认无误。
+          </>
+        ),
+        confirmText: '彻底删除',
+        danger: true,
+        onConfirm: async () => {
           if (!recycled) {
             // 硬删接口仅对已软删行生效：活行先批量软删（前端契约双步，任何一步失败即中止）
             const softRes = await adminBatchDeleteShare(ids)

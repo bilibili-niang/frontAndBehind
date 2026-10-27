@@ -4,8 +4,9 @@
  */
 import { defineComponent, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Button, Tag, message, Modal } from "@pkg/ui";
+import { Button, Tag, message } from "@pkg/ui";
 import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
+import { commonDelete } from "@pkg/utils";
 import {
   listWorkflowDefinitions,
   deleteWorkflow,
@@ -46,17 +47,21 @@ export default defineComponent({
     };
 
     const handleDelete = (row: WorkflowDefinitionRow) => {
-      Modal.confirm({
-        title: `删除工作流「${row.name}」？`,
-        content: "运行历史会保留（快照可读），定义本身不可恢复。",
-        onOk: async () => {
-          const res = await deleteWorkflow(row.id);
-          if (res?.success) {
-            message.success("已删除");
-            tableRefresh?.();
-          }
-        }
-      });
+      // commonDelete：确认 + 提示 + 刷新统一（原实现 res?.success 判定在 ResponseChain 上
+      // 恒为 undefined，成功提示与列表刷新从不生效，此处一并修复）
+      commonDelete(
+        {
+          name: row.name,
+          id: row.id,
+          tip: '删除工作流',
+          successMsg: '已删除',
+          customContent: (r: { name: string }) => (
+            <>确定删除工作流「{r.name}」吗？运行历史会保留（快照可读），定义本身不可恢复。</>
+          )
+        },
+        deleteWorkflow,
+        () => tableRefresh?.()
+      );
     };
 
     // 运行弹窗：按 start 节点 inputDefs 动态生成入参表单

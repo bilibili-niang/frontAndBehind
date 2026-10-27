@@ -35,15 +35,19 @@ export const commonUpdate = async (
 
 /**
  * 通用删除
- * @param record 删除的数据 包含name和id,tip(默认是删除) customContent 可以用来渲染你想展示的页面内容
- * @param deleteRequest 删除请求函数
- * @param refresh 刷新
+ * @param record 删除的数据：name/id 必填；tip 定制确认标题（默认「删除」）；
+ *               successMsg 定制成功提示（传 '' 表示静默——api 层已 reqToast 的接口避免双重提示）；
+ *               okText 定制确认按钮文案（默认「删除」）；customContent 渲染自定义内容区
+ * @param deleteRequest 删除请求函数（接收 record.id；reqResolve 包装与原始 envelope 响应均兼容）
+ * @param refresh 刷新（无论成败都会执行；失败提示由 useRequestErrorMessage 或 api 层 reqToast 统一处理）
  */
 export const commonDelete = async (
   record: {
     name: string
-    id: string
+    id: string | number
     tip?: string
+    successMsg?: string
+    okText?: string
     customContent?: Function
   },
   deleteRequest: Function,
@@ -60,6 +64,9 @@ export const commonDelete = async (
     // 默认焦点落在「取消」而非「确定」（防弹窗弹出后回车直接删除）
     maskClosable: false,
     autoFocusButton: 'cancel',
+    okText: record.okText || '删除',
+    okType: 'danger',
+    cancelText: '取消',
     content: record.customContent?.(record) ? (
       record.customContent(record)
     ) : (
@@ -68,10 +75,19 @@ export const commonDelete = async (
       </>
     ),
     onOk: () => {
-      deleteRequest(record.id)
+      Promise.resolve(deleteRequest(record.id))
         .then((res: any) => {
-          if (res.success) {
-            message.success(res.msg || '操作成功')
+          // 响应形态兼容：
+          // - reqResolve 包装 api：成功 resolve ResponseChain（无 success 字段，视为成功），
+          //   失败 reject 进 catch；api 层已挂 reqToast 的失败 resolve null（错误已在 api 层弹出）
+          // - 原始 envelope api（如 playHistory）：按 success 布尔判断
+          if (res === null || res === undefined) return
+          const isChain = typeof res.getData === 'function'
+          const ok = isChain ? true : !!res?.success
+          if (ok) {
+            if (record.successMsg !== '') {
+              message.success(record.successMsg || (isChain ? '' : res?.msg) || '操作成功')
+            }
           } else {
             useRequestErrorMessage(res)
           }

@@ -8,7 +8,9 @@
  */
 
 import { defineComponent, onMounted, ref } from 'vue'
-import { Button, Modal, Table, Tag } from '@pkg/ui'
+import { Table, Tag } from '@pkg/ui'
+import { useTableAction } from '@pkg/core'
+import { commonDelete } from '@pkg/utils'
 import {
   adminDeleteShareItemEdge,
   adminGetShareItem,
@@ -52,25 +54,28 @@ export default defineComponent({
     }
     onMounted(load)
 
-    // 解绑边（二次确认；条目再无关联资源时后端会一并删除条目）
+    // 解绑边（commonDelete：确认 + 高危防线 + 提示统一；条目再无关联资源时后端会一并删除条目）
     const handleUnbind = (edge: ItemManageShareEdge) => {
-      Modal.confirm({
-        title: '解绑资源',
-        content: `确定将资源「${edge.shareTitle}」从条目解绑吗？若条目再无关联资源将一并删除。`,
-        okText: '解绑',
-        okType: 'danger',
-        cancelText: '取消',
-        onOk: async () => {
-          const res = await adminDeleteShareItemEdge(props.item.id, edge.shareId).reqToast({
-            successMsg: '已解绑'
-          })
-          if (res) {
-            // 通知宿主刷新列表（条目可能已随最后一条边被删除），再刷新本弹窗详情
-            emit('changed')
-            await load()
-          }
+      commonDelete(
+        {
+          name: edge.shareTitle,
+          id: edge.shareId,
+          tip: '解绑资源',
+          successMsg: '已解绑',
+          okText: '解绑',
+          customContent: (r: { name: string }) => (
+            <>
+              确定将资源「{r.name}」从条目解绑吗？若条目再无关联资源将一并删除。
+            </>
+          )
+        },
+        (shareId: string) => adminDeleteShareItemEdge(props.item.id, shareId),
+        // 通知宿主刷新列表（条目可能已随最后一条边被删除），再刷新本弹窗详情
+        () => {
+          emit('changed')
+          void load()
         }
-      })
+      )
     }
 
     const columns = [
@@ -117,11 +122,10 @@ export default defineComponent({
         dataIndex: 'actions',
         title: '操作',
         width: 90,
-        customRender: ({ record }: any) => (
-          <Button type="link" size="small" danger onClick={() => handleUnbind(record)}>
-            解绑边
-          </Button>
-        )
+        customRender: ({ record }: any) =>
+          useTableAction({
+            list: [{ title: '解绑边', type: 'danger', onClick: () => handleUnbind(record) }]
+          })
       }
     ]
 

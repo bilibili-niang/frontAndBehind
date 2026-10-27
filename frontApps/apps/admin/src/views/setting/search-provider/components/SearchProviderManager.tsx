@@ -1,5 +1,6 @@
 import { defineComponent, ref, onMounted } from 'vue'
-import { Button, Modal, message, Switch, Tag, Tooltip } from '@pkg/ui'
+import { Button, message, Switch, Tag, Tooltip } from '@pkg/ui'
+import { commonDelete } from '@pkg/utils'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import {
   listSearchProviders,
@@ -48,15 +49,13 @@ export default defineComponent({
       showForm.value = true
     }
 
-    const handleDelete = async (id: string) => {
-      Modal.confirm({
-        title: '确认删除',
-        content: '确定要删除这个搜索提供者吗？删除后不可恢复。',
-        onOk: async () => {
-          await deleteSearchProvider(id)
-          await fetchProviders()
-        }
-      })
+    const handleDelete = (provider: SearchProviderConfig) => {
+      // commonDelete：确认 + 高危防线统一；成功/失败提示由 api 层 reqToast 负责（successMsg 静默防双弹）
+      commonDelete(
+        { name: provider.name, id: provider.id, tip: '删除搜索接口', successMsg: '' },
+        deleteSearchProvider,
+        fetchProviders
+      )
     }
 
     const handleSetDefault = async (id: string) => {
@@ -158,7 +157,7 @@ export default defineComponent({
                   </Button>
                   <Button size="small" onClick={() => handleEdit(provider)}>编辑</Button>
                   {!provider.isBuiltIn && (
-                    <Button size="small" danger onClick={() => handleDelete(provider.id)}>删除</Button>
+                    <Button size="small" danger onClick={() => handleDelete(provider)}>删除</Button>
                   )}
                   {provider.isBuiltIn && (
                     <Tooltip title="内置 provider 不可删除（可编辑配置或禁用）">

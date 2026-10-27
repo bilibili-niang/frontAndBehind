@@ -126,6 +126,8 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 | ❌ `h()` 渲染函数 | admin 全栈 | TSX |
 | ❌ Tailwind / `--tw-*` | admin 全栈 | ICE UI + CSS 变量 + SCSS |
 | ❌ `useSearchTable` 用 `customRequest` | admin 全栈 | 统一 `requestURL`；本地/store 数据用官方 `dataSource?: () => any[]` 配置（2026-10-27 新增，`customRequest` 已剥离且无执行分支） |
+| ❌ 视图层手写删除 `Modal.confirm` | admin 全栈 | 删除统一 `commonDelete`（@pkg/utils，含高危防线 + reqResolve/envelope 双形态响应兼容）；批量/非删除危险确认用 `useConfirmAction` + `assertBatchLimit`（2026-10-27 收敛，见 `.docs/10-27/Admin列表页增删改封装收敛审查.md`） |
+| ❌ `useTableAction` 传 `label`/`key`/`danger:true` | admin 全栈 | 字段契约只有 `title`/`type?: 'danger'`/`icon`/`disabled`/`hidden`（传错字段静默失效：无文字、无红色样式） |
 | ❌ 配置读取多级兜底链（env → 文件 → DB 逐级回退） | TMDB loadCreds 初版（2026-09-03 用户叫停） | **单一数据源**：可变配置/凭据一律 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`），照 `providerConfigService` 先例；不做 env/文件兜底，不脱敏读取 |
 
 ---

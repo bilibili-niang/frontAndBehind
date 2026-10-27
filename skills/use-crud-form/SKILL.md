@@ -1,100 +1,99 @@
 ---
 name: use-crud-form
-description: Vue 3 列表页 CRUD 表单规范。涉及新增、编辑、删除、SchemaForm、useCrud、useSearchTable toolbar 或表格操作列时使用，统一表单校验、操作确认和刷新流程。
+description: Vue 3 列表页 CRUD 表单规范（分级收敛版）。涉及新增、编辑、删除、SchemaForm、useCrud、useSearchTable toolbar 或表格操作列时使用：简单标准 CRUD 走 useCrud，复杂业务表单走 useModal 三环节，删除统一 commonDelete，批量/危险确认统一 useConfirmAction。
 ---
 
-# use-crud-form（CRUD 表单与操作）
+# use-crud-form（CRUD 表单与操作，分级收敛版）
+
+> 2026-10-27 修订：原版要求"标准新增/编辑必须 useCrud"，但 admin 存量页面全部是复杂业务表单，
+> 机械迁移风险大于收益。本版按复杂度分级，规范与现实对齐（见
+> [.docs/10-27/Admin列表页增删改封装收敛审查.md](../../.docs/10-27/Admin列表页增删改封装收敛审查.md)）。
 
 ## 何时使用
 
 - 列表页需要新增、编辑、删除或查看记录。
-- 页面使用 `useSearchTable`，并需要表单弹窗或操作列。
-- 用户提到 `useCrud`、`SchemaForm`、`toolbar`、`useTableAction` 或 CRUD 表单。
+- 页面使用 `useSearchTable`，需要表单弹窗、操作列或危险操作确认。
+- 用户提到 `useCrud`、`SchemaForm`、`toolbar`、`useTableAction`、`commonDelete` 或 CRUD 表单。
 
 ## 强制阅读
 
 - `AGENTS.md` §7.1-§7.7
 - `frontApps/packages/core/src/hooks/useCrud.tsx`
-- `frontApps/packages/core/src/types.ts`
-- `frontApps/packages/core/src/views/permission/account/index.tsx`
-- `frontApps/packages/core/src/components/category/index.tsx`
+- `frontApps/packages/utils/src/dataProcessing.tsx`（commonDelete）
+- `frontApps/apps/admin/src/composables/useConfirmAction.tsx`（useConfirmAction + assertBatchLimit）
+- `frontApps/packages/core/src/components/search-table/index.tsx`（TableAction 契约 :1032-1041）
 
-## 核心规则
+## 分级规则（按表单复杂度选型，Must Follow）
 
-1. 标准新增/编辑表单必须使用 `useCrud`，不得手写 `Modal + Form + ref` 替代。
-2. `useCrud` 必须在 `useSearchTable` 之前声明，确保 `toolbar` 和操作列能引用其回调。
-3. 新增按钮放在 `useSearchTable.toolbar`，点击调用 `onCreate()`；不要在页面返回 JSX 中另建页面级 header 按钮。
-4. 表单字段放在 `useCrud.schema`，字段类型、默认值、placeholder 和必填规则集中定义。后端必填字段必须设置 `required: true`，必要时在 object schema 设置 `required` 数组。
-5. 新增请求使用 `onCreate`，编辑请求使用 `onUpdate`。接口调用应返回项目统一响应，并通过 `reqResolve` + `reqToast` 处理请求提示。
-6. 新增和编辑成功后通过 `onCreateSuccess` / `onUpdateSuccess` 刷新 `useSearchTable`，不要在表单组件内部手动控制关闭和刷新。
-7. 删除使用 `onRemove`，由 `useCrud` 提供确认弹窗、成功提示和错误处理；成功回调中刷新列表。不要另写 `Modal.confirm`。
-8. 表格操作列使用 `useTableAction`。编辑调用 `onUpdate(record)`，删除调用 `onRemove(() => deleteApi(record.id), refresh)`。
-9. 只有非标准 CRUD 场景才使用 `useModal` 或 `useSchemaFormModal`，例如重置密码、分配权限等额外业务动作。
-10. 列表请求使用 `requestURL`，响应遵循 `{ success, data: { records, total, current, size } }`。
+### ① 简单标准 CRUD（字段平铺、无条件显隐/动态字段）→ `useCrud`
 
-## 标准结构
+- 必须用 `useCrud`，不得手写 `Modal + Form + ref` 替代。
+- `useCrud` 必须在 `useSearchTable` 之前声明；新增按钮放 `useSearchTable.toolbar`。
+- 字段集中在 `useCrud.schema`，后端必填字段设 `required: true`。
+- 成功刷新走 `onCreateSuccess` / `onUpdateSuccess` / `onRemove` 成功回调。
+- 项目内范例：`packages/core/src/views/permission/account/index.tsx`、`packages/core/src/components/category/index.tsx`。
+
+### ② 复杂业务表单（动态字段、条件显隐、编辑器流程）→ `useModal` 三环节
+
+存量先例：cron JobForm（动态字段）、ItemEditModal（条件字段）、TemplateEditor、workflow/edit（画布）。
+表单本身可手写，但三个环节必须统一，不得自造：
+
+| 环节 | 统一做法 | 禁止 |
+|------|---------|------|
+| 弹窗载体 | `useModal`（命令式） | 手写 `showXxx ref + v-if` 新模式（存量备案可保留） |
+| 提交提示 | api 层或调用点 `.reqToast({ successMsg, errorMsg })` | 手写 `message.success/error`、静默失败、`successMsg: ''`（AGENTS §7.7） |
+| 成功刷新 | 关闭弹窗后调用列表 `refresh()` | 只关弹窗不刷新 |
+
+### ③ 删除 → `commonDelete`（一律禁止手写 Modal.confirm）
 
 ```tsx
-const { onCreate, onUpdate, onRemove } = useCrud<RecordType>({
-  title: '分类',
-  defaultValue: () => ({ id: '', name: '', icon: '' }),
-  schema: {
-    type: 'object',
-    properties: {
-      name: { title: '名称', type: 'string', required: true },
-      icon: { title: '图标', type: 'string', required: true }
-    },
-    required: ['name', 'icon']
+commonDelete(
+  {
+    name: record.title,
+    id: record.id,
+    tip: '删除条目',            // 确认标题「是否确认${tip}」
+    successMsg: '已删除',       // 传 '' 表示静默（api 层已 reqToast 时防双弹）
+    okText: '删除',
+    customContent: (r) => (<>确定删除「{r.name}」吗？……</>)  // 保留业务警示语
   },
-  onCreate: (value) => createApi(value),
-  onCreateSuccess: () => refresh(),
-  onUpdate: (value) => updateApi(value.id, value),
-  onUpdateSuccess: () => refresh()
-})
-
-const { Table, refresh } = useSearchTable({
-  requestURL: '/api/example/list',
-  toolbar: <Button type="primary" onClick={() => onCreate()}>新增</Button>,
-  table: {
-    columns: [{
-      dataIndex: 'actions',
-      customRender: ({ record }) => useTableAction({
-        list: [
-          { title: '编辑', onClick: () => onUpdate(record) },
-          {
-            title: '删除',
-            type: 'danger',
-            onClick: () => onRemove(() => deleteApi(record.id), () => refresh())
-          }
-        ]
-      })
-    }]
-  }
-})
-
-return () => <Table />
+  deleteApi,                    // 接收 record.id；reqResolve 与原始 envelope 响应均兼容
+  refresh                       // 无论成败都会执行
+)
 ```
+
+- `commonDelete` 自带高危防线（禁蒙层误关 + 焦点落「取消」+ 红色确认按钮），不要复刻。
+- api 层已挂 `reqToast` 的接口（如 cron、search-provider 域）必须传 `successMsg: ''`。
+
+### ④ 批量/非删除危险确认 → `useConfirmAction` + `assertBatchLimit`
+
+- 危险操作确认（上架/下架/硬删/复检执行等）统一 `useConfirmAction({ title, content, confirmText, danger, onConfirm })`。
+- 批量上限守卫统一 `if (!assertBatchLimit(ids, 500, '删除')) return`，禁止手写 `message.warning` 上限校验。
+- `onConfirm` 失败提示交给 api 层 reqToast，封装只吞错不打扰。
+- 范例：`apps/admin/src/views/admin/share/list/useBatchActions.tsx`。
+
+### ⑤ 操作列 → `useTableAction`
+
+字段契约**只有**：`title` / `type?: 'danger'` / `icon` / `disabled` / `hidden` / `description` / `onClick`。
+传 `label` / `key` / `danger: true` 会静默失效（无文字、无红色）——2026-10-27 blog 管理页真实踩坑。
 
 ## Checklist
 
-- [ ] 已从 `@pkg/core` 导入 `useCrud` 和 `useTableAction`
-- [ ] `useCrud` 在 `useSearchTable` 之前声明
-- [ ] 新增按钮位于 `useSearchTable.toolbar`
-- [ ] 新增/编辑字段均在 Schema 中定义，后端必填字段有 required 校验
-- [ ] 没有页面级 `showModal`、`editing`、`form` 状态来管理标准 CRUD 弹窗
-- [ ] 没有手写标准 CRUD 的 `Modal.confirm`
-- [ ] 操作列使用 `useTableAction`
-- [ ] 新增、编辑、删除成功后刷新列表
-- [ ] 请求使用统一响应处理和正确的 `requestURL`
+- [ ] 表单选型符合分级：简单→useCrud，复杂→useModal 三环节
+- [ ] 删除走 `commonDelete`，无手写 `Modal.confirm`
+- [ ] 批量上限用 `assertBatchLimit`，危险确认用 `useConfirmAction`
+- [ ] 服务端操作提示走 `reqToast`（api 层或调用点），失败必有提示
+- [ ] 操作列字段是 `title`/`type`，不是 `label`/`danger`
+- [ ] 列表请求使用 `requestURL`，响应遵循 `{ success, data: { records, total, current, size } }`
+- [ ] 增删改成功后刷新列表
 
 ## 常见错误
 
 | 错误 | 修复 |
 |---|---|
-| 新增按钮写在页面 header | 移到 `useSearchTable.toolbar` |
-| 手写 `Modal + Form + ref` | 改用 `useCrud.schema` |
-| 编辑用 `handleEdit` 打开自建弹窗 | 调用 `onUpdate(record)` |
-| 删除用 `Modal.confirm` | 调用 `onRemove` |
-| 操作列直接堆 `<Button>` | 使用 `useTableAction` |
-| 只校验前端已知字段 | 对照后端 DTO/Schema 补齐 required |
-| 成功后只关闭弹窗不刷新 | 使用 `onCreateSuccess`、`onUpdateSuccess` 或 `onRemove` 成功回调 |
+| 删除手写 `Modal.confirm` | 调 `commonDelete(record, deleteApi, refresh)` |
+| 批量上限手写 `message.warning` | `assertBatchLimit(ids, max, verb)` |
+| 危险确认手写弹窗 | `useConfirmAction` |
+| 操作列传 `label`/`danger:true` | 改 `title` / `type: 'danger'` |
+| `await api()` 裸调无提示（reqResolve 失败会 reject） | 链 `.reqToast({...})` 或确认 api 层已挂 reqToast |
+| 复杂表单硬迁 useCrud | 按分级保留手写表单，只统一三环节 |
+| 响应判 `res?.success`（ResponseChain 无此字段，恒 undefined） | 用 `res?.isSuccess()`（有 data 时）或 reqToast 返回值判空 |

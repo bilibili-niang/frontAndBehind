@@ -231,16 +231,12 @@ export default defineComponent({
           nodes: toPayloadNodes(),
           edges: toPayloadEdges()
         };
+        // 成功/失败提示由 reqToast 统一处理（失败展示后端 msg 并返回 null，不再走 else 分支）
         const res = definitionId.value
-          ? await updateWorkflow({ id: definitionId.value, ...payload })
-          : await createWorkflow(payload);
-        if (res?.isSuccess()) {
-          message.success("已保存");
-          if (!definitionId.value) {
-            void router.replace(`/workflow/edit/${res.getData().id}`);
-          }
-        } else {
-          message.error("保存失败（详见返回信息）");
+          ? await updateWorkflow({ id: definitionId.value, ...payload }).reqToast({ successMsg: "已保存", errorMsg: "保存失败" })
+          : await createWorkflow(payload).reqToast({ successMsg: "已保存", errorMsg: "保存失败" });
+        if (res && !definitionId.value) {
+          void router.replace(`/workflow/edit/${res.getData().id}`);
         }
       } finally {
         saving.value = false;

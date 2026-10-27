@@ -16,10 +16,10 @@
  */
 
 import { defineComponent, ref, computed } from 'vue'
-import { Button, Input, Modal, Tag, message } from '@pkg/ui'
+import { Button, Input, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { useModalHost } from '@/composables/useModalHost'
-import { tmdbImageUrl } from '@pkg/utils'
+import { tmdbImageUrl, commonDelete } from '@pkg/utils'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
 import { useRowSelection } from '@/composables/useRowSelection'
 import { assertBatchLimit } from '@/composables/useConfirmAction'
@@ -76,19 +76,24 @@ export default defineComponent({
       if (res) refresh()
     }
 
-    // ========== 删除（二次确认：同时删除全部资源关联边） ==========
+    // ========== 删除（二次确认走 commonDelete：高危防线 + 提示 + 刷新统一；同时删除全部资源关联边） ==========
     const handleRemove = (record: ShareItemAdminRow) => {
-      Modal.confirm({
-        title: '删除条目',
-        content: `确定删除条目「${record.title}」吗？将同时删除全部 ${record.versionCount} 条资源关联边，C 端立即不可见且不可恢复。`,
-        okText: '删除',
-        okType: 'danger',
-        cancelText: '取消',
-        onOk: async () => {
-          const res = await adminDeleteShareItem(record.id).reqToast({ successMsg: '已删除' })
-          if (res) refresh()
-        }
-      })
+      commonDelete(
+        {
+          name: record.title,
+          id: record.id,
+          tip: '删除条目',
+          successMsg: '已删除',
+          customContent: (r: { name: string }) => (
+            <>
+              确定删除条目「{r.name}」吗？将同时删除全部 {record.versionCount} 条资源关联边，
+              C 端立即不可见且不可恢复。
+            </>
+          )
+        },
+        adminDeleteShareItem,
+        refresh
+      )
     }
 
     // ========== 合并（输入目标条目 ID + 危险确认文案；按钮放 content 内保证 loading 响应式） ==========
