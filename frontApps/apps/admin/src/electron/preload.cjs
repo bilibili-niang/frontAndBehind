@@ -3,7 +3,7 @@
  *
  * 极简暴露:isElectron 标志 + 窗口控制 + 外链打开 + 应用信息
  * 其他能力(API 调用 / 文件操作 / 剪贴板)走 Web 现有 REST / 浏览器 API,
- * 不需要额外 IPC(范式参考 file-manager 但精简到最少)
+ * 不需要额外 IPC(范式参考已移除的 file-manager 应用,但精简到最少)
  */
 
 const { contextBridge, ipcRenderer } = require('electron')

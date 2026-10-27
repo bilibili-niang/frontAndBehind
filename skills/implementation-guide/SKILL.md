@@ -70,7 +70,6 @@ description: 编码前的强制 7 步开发流程。Invoke when 用户说"开发
 | `frontApps/apps/admin` | `pnpm adminFront:typecheck` + `pnpm adminFront:lint` |
 | `frontApps/packages/ui` 或 `core` | `pnpm adminFront:typecheck` + 引用方 build |
 | `backend/apps/crossPlatformBackend` | `pnpm adminBackend:typecheck`；测试走 `tsx --test <路径>` |
-| `backend/apps/fileManagerServer` | `pnpm fileManagerBackend:typecheck`；测试走 `node --test <路径>`（如改了接口） |
 | 文档 / skill / AGENTS.md | 肉眼检查 + 至少 1 次工具扫描 |
 
 ### Step 7. 提交

@@ -4,7 +4,7 @@
  * 极简版(2026-09-16):只打包前端壳,后端走生产 api.fight4beauty.com(Cloudflare Tunnel)
  * 不打包 crossPlatformBackend(避免后端更新拖慢客户端发版;后端独立演进)
  *
- * 范式参考:frontApps/apps/file-manager/src/electron/main.cjs
+ * 范式参考: file-manager 应用已移除（历史实现可溯 git 历史）
  */
 
 const { app, BrowserWindow, ipcMain, shell } = require('electron')

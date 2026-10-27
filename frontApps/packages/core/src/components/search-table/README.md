@@ -31,11 +31,10 @@
 
 仓库里实际在用的地方（可作阅读顺序）：
 
-- `frontApps/apps/admin/src/views/admin/share/list/index.tsx`（columnSettings 动态展示列）
+- `frontApps/apps/admin/src/views/admin/share/list/index.tsx`（columnSettings 动态展示列 + 多选批量操作 + assertBatchLimit 上限）
 - `frontApps/apps/admin/src/views/workflow/list/index.tsx`
-- `frontApps/apps/file-manager/src/views/FileSearch/index.tsx`（多选批量操作模式）
-- `frontApps/apps/file-manager/src/views/PhotoOrganize/index.tsx`（直接用 `<SearchTable>` 组件 + onInterceptResponse）
-- `frontApps/apps/file-manager/src/views/ClipboardHistory/tableConfig.tsx`（本地数据源 `dataSource`）
+
+> 注：原 file-manager 示例（FileSearch/PhotoOrganize/ClipboardHistory）已随该应用移除（2026-10-27）。
 
 ## `useSearchTable(config, slots?)`
 

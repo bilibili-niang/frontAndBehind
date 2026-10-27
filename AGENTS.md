@@ -9,7 +9,7 @@
 
 - 仓库分四块独立工作区：`backend/`、`frontApps/`、`mini-app/`、`open-it/`；优先在对应工作区目录执行命令。
 - 每次任务开始先读 `skills/INDEX.md`，再按任务加载对应的 `SKILL.md`。
-- 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm fileManagerBackend:dev`、`pnpm fileManagerFront:dev`、`pnpm codeScope:dev`。
+- 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm codeScope:dev`。
 - 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
 - 样式禁止行内样式；写 `.scss/.css` 前先加载 `style-writing` 和 `css-variable-reference`。
 - 新测试放 `.test/` 目录，不要散落在源码里。
@@ -66,8 +66,6 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
 - `frontApps/apps/admin` 是 **B+C 混合单应用**：`views/admin/` 是后台管理；C 端消费者页面（`views/landing` 首页 / `views/share` 资源广场·作品·详情 / `views/blog` 博客 / `views/history` 播放历史 / `views/tools` 工具箱）同住此 app，共用一套 @pkg/ui 与主题
-- 文件管理前端：`frontApps/apps/file-manager/`（端口 5174，Electron 可选）
-- 文件管理后端：`backend/apps/fileManagerServer/`（端口 **30999**，可被 `.env` 中 `PORT` 覆盖）
 - 小程序资源功能在 `packageShare` 分包（square/work/detail 三页，只调 C 端公开接口，后端零改动）
 
 **环境要求**：Node.js >= 18，pnpm@10.13.1（`packageManager` 字段锁定），MySQL >= 8.0（Admin 后端需要）。
@@ -82,8 +80,6 @@ pnpm adminBackend:dev        # Admin 后端（Koa，端口 30033，以 .env 实�
 pnpm adminFront:dev          # Admin 前端（Vite，端口 3300）
 pnpm adminMini:build:h5      # 小程序 H5 构建
 pnpm adminMini:build:weapp   # 小程序微信端构建
-pnpm fileManagerBackend:dev   # 文件管理后端
-pnpm fileManagerFront:dev     # 文件管理前端
 pnpm codeScope:dev / :build / :typecheck / :test   # CodeScope 代码审查工具（vitest；文档见 codeScope/docs/）
 ```
 
@@ -91,12 +87,8 @@ pnpm codeScope:dev / :build / :typecheck / :test   # CodeScope 代码审查工�
 ```bash
 # backend/（工作区根）
 pnpm adminBackend:dev / :prod / :start / :build / :lint / :typecheck
-pnpm fileManagerBackend:dev / :start / :build
 
 # backend/apps/crossPlatformBackend/（建表由启动时 initDatabase() 自动同步，app 级无 db:migrate / db:seed 脚本键）
-
-# backend/apps/fileManagerServer/（app 级才有）
-pnpm fileManagerBackend:typecheck
 
 # frontApps/（工作区根）
 pnpm adminFront:dev / :build:prod / :build:test   # build:prod 为 --filter 转发别名
@@ -104,10 +96,6 @@ pnpm adminFront:dev / :build:prod / :build:test   # build:prod 为 --filter 转�
 # frontApps/apps/admin（app 级才有）
 pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 # lint 自带 --fix，会直接修改文件
-
-# frontApps/apps/file-manager
-pnpm fileManagerFront:dev / :build / :typecheck / :lint
-pnpm fileManagerFront:dev:electron / :build:electron  # Electron 模式
 
 # mini-app/apps/admin
 pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :build:weapp
@@ -118,9 +106,6 @@ pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :build:weapp
 ```bash
 # Admin 后端（Node 内置 test runner + tsx）
 cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
-
-# 文件管理后端
-cd backend/apps/fileManagerServer && node --test <测试文件路径>
 
 # 前端（admin）单测——vitest（测试文件 import 'vitest'，tsx --test 跑不了；现仅 QuarkSaveModal 存取 1 个测试，工具内核单测待补）
 cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
@@ -133,8 +118,6 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 | Admin 后端 API | http://localhost:30033（`.env` 默认；`.env.development` = 3279） |
 | Admin 后端 Swagger | http://localhost:30033/swagger-html |
 | Admin 前端（Vite） | http://localhost:3300 |
-| 文件管理后端 | http://localhost:**30999**（默认） |
-| 文件管理前端 | http://localhost:5174 |
 
 ---
 
@@ -143,7 +126,7 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 - **后端部署（2026-09-18 起）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`
 - **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
 - **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*`、`fileManagerServer/.env` 等），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 12 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*` 等），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
 
 ### 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
 
@@ -255,14 +238,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
 - 测试现状：后端测试已回归 `.test/` 体系（`backend/.test/crossPlatformBackend/unit/` 跑 tsx --test，另有根 `.test/crossPlatformBackend/unit/` 下少量测试）；新测试按 §10.1 放 `.test/`
 
-### 8.2 文件管理后端（fileManagerServer）
+### 8.2 文件管理后端（fileManagerServer）— 已删除
 
-- **Koa 2.x** + Sequelize + **MySQL**（`FM_DB_*`，**不是 SQLite/sql.js**），包名 `@pkg/file-manager-server`
-- 路由：`koa-swagger-decorator`（**与 crossPlatformBackend 同构**，不是 koa-router）
-- **严格分层**：Router → Controller → Service → Repository
-- 禁止在 Router/Controller 写 SQL
-- `services/databaseInit.ts`（原 databaseService.ts 已删除重构）禁止新增业务逻辑
-- 测试现状：老冒烟/测试 npm 键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 移除；实际跑法只有 `tsx --test` / `node --test` 指定真实路径；新测试按 §10.1 放 `.test/`
+> 2026-10-27 随项目整体移除：前后端目录、根/工作区脚本、测试目录（`.test/frontApps/file-manager/`）、CI job 同步清理；其 MySQL 库（`FM_DB_*`）未随代码删除。历史实现溯 git 历史。
 
 ### 8.3 响应契约
 
@@ -300,7 +278,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`.test/frontApps/unit/xxx.test.ts`、`backend/.test/crossPlatformBackend/unit/xxx.test.ts`
-- ⚠️ 现状（2026-10-27 实测）：`.test/` 体系已恢复使用——`backend/.test/crossPlatformBackend/unit/`、根 `.test/crossPlatformBackend/unit/` 与 `.test/frontApps/`（`file-manager/unit/` 3 个 composables 测试 + `unit/` 1 个 QuarkSaveModal 测试）各有测试；全仓源码目录散落测试已清零（file-manager 历史遗留 3 个已于 2026-10-26 迁入 `.test/frontApps/file-manager/unit/`）；新测试一律按上述规范新建 `.test/`
+- ⚠️ 现状（2026-10-27 实测）：`.test/` 体系已恢复使用——`backend/.test/crossPlatformBackend/unit/`、根 `.test/crossPlatformBackend/unit/` 与 `.test/frontApps/unit/`（1 个 QuarkSaveModal 测试，工具内核单测待补）各有测试；全仓源码目录散落测试已清零；新测试一律按上述规范新建 `.test/`
 
 ### 10.2 调试输出
 
@@ -377,7 +355,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `.zcode/`：ZCode 工具目录——`plans/` 存会话计划文件，`skills/` 存项目级技能（当前 `ian-xiaohei-illustrations`、`storyboard-table` 两个），`workflows/` 存动态工作流定义
 - `.agents/`：`skills/` 存 Anthropic 官方通用技能（skill-creator / frontend-design / docx / pptx / xlsx 等）；注意与根 `skills/`（项目自有开发规范）区分，**项目规范以根 `skills/` 为准**
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
-- `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin/file-manager 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
+- `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
 - `open-it/`：**独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」）——**第四块独立 workspace**：open-it/ 内有独立 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，开发前必须在该目录单独 `pnpm install`；不适用本仓 §7 前端规则（无 @pkg/ui、无 antd，自有 `--oi-*` token 体系与 eslint flat config）。门禁：`pnpm check`（eslint + prettier + vitest）与 `pnpm check:rust`（cargo fmt + clippy -D warnings，需 MSVC 工具链）；10 种查看器全真实现（text/markdown/csv/word/xmind/pdf/image/media/model/hex），铁律：只读 / 秒开 / 永不弹「无法打开」。真机验证走 CDP 探针（`.temp/cdp-media-probe/`，启动 env `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`）。公司网络装 Rust/NSIS 的镜像与磁盘布置见 `.docs/10-26/OpenIt工程化整改需求.md` 环境记录；需求与设计文档在 `.docs/10-23/`，实施台账在其文档索引
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准

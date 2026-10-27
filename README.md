@@ -23,8 +23,8 @@
 
 | 工作区 | 说明 |
 |--------|------|
-| `backend/` | Koa + Sequelize 后端 Monorepo（双应用） |
-| `frontApps/` | Vue 3 + Vite 前端 Monorepo（C 端 + 管理端 + 文件管理 + CodeScope） |
+| `backend/` | Koa + Sequelize 后端 Monorepo（管理后端单应用） |
+| `frontApps/` | Vue 3 + Vite 前端 Monorepo（C 端 + 管理端 + CodeScope） |
 | `mini-app/` | Taro 小程序（H5 / 微信端） |
 | `open-it/` | 独立桌面产品 workspace（Tauri 2 + Rust core + Vue 3，须在其目录内单独 pnpm install） |
 
@@ -50,7 +50,6 @@
 
 ### 后端（`backend/`）
 - **Admin 后端**（`apps/crossPlatformBackend`，包名 `@pkg/koa-api`）：Koa 2.x + koa-swagger-decorator + Sequelize 6 + MySQL，分层 `controller → service → repository`
-- **文件管理后端**（`apps/fileManagerServer`，包名 `@pkg/file-manager-server`）：同构技术栈，端口 30999
 - **实时推送**：WebSocket（`/ws/realtime`），异步批量任务进度
 - **日志**：log4js 双写（文件 + `app_log` 表，`dataClean.job` 定期清理）
 - **API 文档**：Swagger（`/swagger-html`）
@@ -75,15 +74,14 @@ front-and-behind/
 ├── CLAUDE.md                   # Claude Code 速查指针
 ├── backend/                    # 后端 Monorepo
 │   ├── apps/
-│   │   ├── crossPlatformBackend/   # Admin 后端（Share/PanCrawl/Cron/Resume 等 23 个业务域）
-│   │   └── fileManagerServer/      # 文件管理后端
+│   │   └── crossPlatformBackend/   # Admin 后端（Share/PanCrawl/Cron/Resume 等 23 个业务域）
 │   └── packages/
 │       ├── shared/  utils/          # 分页/路径/全局错误处理
 ├── frontApps/                  # 前端 Monorepo
 │   ├── apps/
 │   │   ├── admin/                   # 主应用（C 端 landing/share/blog/tools 等 + admin 管理端）
 │   │   ├── code-scope/              # CodeScope 静态审查客户端（Electron + ts-morph）
-│   │   └── file-manager/            # 文件管理前端（Electron 可选）
+│   │   └── file-manager/            # 已删除（2026-10-27，历史实现溯 git 历史）
 │   └── packages/
 │       ├── core/                    # useSearchTable / useTableAction / useModal / 路由注册
 │       ├── ui/                      # ICE UI 组件库（@pkg/ui）
@@ -116,8 +114,6 @@ pnpm install                  # 根目录装依赖
 # 根目录快捷命令（转发到各工作区）
 pnpm adminBackend:dev         # Admin 后端（默认 30033；.env.development 为 3279）
 pnpm adminFront:dev           # Admin 前端（3300）
-pnpm fileManagerBackend:dev   # 文件管理后端（30999）
-pnpm fileManagerFront:dev     # 文件管理前端（5174）
 pnpm adminMini:build:h5       # 小程序 H5 构建
 ```
 
@@ -128,8 +124,7 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 | Admin 后端 API | http://localhost:30033 |
 | Swagger 文档 | http://localhost:30033/swagger-html |
 | Admin 前端 | http://localhost:3300 |
-| 文件管理后端 | http://localhost:30999 |
-| 文件管理前端 | http://localhost:5174 |
+| Admin 前端 | http://localhost:3300 |
 
 ### 环境变量
 
