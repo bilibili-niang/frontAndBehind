@@ -1,6 +1,16 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { Button, Input, Progress, message } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
+import {
+  startAiQuiz,
+  nextAiQuiz,
+  answerAiQuiz,
+  analyzeAiQuiz,
+  getAiQuizSession,
+  type AiQuizAnalysis,
+  type AiQuizStartResult,
+  type AiQuizNextResult
+} from '@/api/aiQuiz'
 import ToolPageShell from '../tools/components/ToolPageShell/index'
 import '../tools/tool-plain.scss'
 import './index.scss'
@@ -51,24 +61,18 @@ const THEMES = [
 const STORAGE_KEY = 'ai-persona-quiz-session'
 const QUESTION_COUNT = 10
 
-/** 匿名会话请求头（ownerToken 归属凭证） */
-const authHeaders = (session: QuizSession | null): Record<string, string> => ({
-  'Content-Type': 'application/json',
-  ...(session ? { 'x-quiz-token': session.ownerToken } : {})
-})
+/** 统一 envelope 解包（{code,success,msg,data}）；失败抛错给调用方 toast */
+const unwrap = <T,>(res: { success?: boolean; msg?: string; data?: T } | null | undefined): T => {
+  if (!res?.success) throw new Error(res?.msg || '请求失败')
+  return res.data as T
+}
 
-/** 统一响应解包（{code,success,msg,data}）；非 2xx/失败抛错给调用方 toast */
-const unwrap = async (res: Response): Promise<any> => {
-  let body: any = null
-  try {
-    body = await res.json()
-  } catch {
-    /* 空响应体走下方统一报错 */
-  }
-  if (!res.ok || !body?.success) {
-    throw new Error(body?.msg || `请求失败（${res.status}）`)
-  }
-  return body.data
+/** 提取错误文案：后端 envelope msg 优先；HTTP 错误但无 msg（网关层拦截如 CF 403）用中文兜底 */
+const errText = (e: any, fallback: string): string => {
+  const msg = e?.response?.data?.msg
+  if (typeof msg === 'string' && msg) return msg
+  if (!e?.response) return e?.message || fallback
+  return fallback
 }
 
 /**
@@ -115,8 +119,8 @@ export default defineComponent({
       }
       if (!saved?.session?.id || !saved.session.ownerToken) return
       try {
-        const detail = await unwrap(
-          await fetch(`/api/ai-quiz/${saved.session.id}`, { headers: authHeaders(saved.session) })
+        const detail = unwrap(
+          await getAiQuizSession(saved.session.id, saved.session.ownerToken)
         )
         session.value = saved.session
         questions.value = detail.questions ?? []
@@ -144,12 +148,8 @@ export default defineComponent({
     // —— 主题选择 ——
     const startQuiz = async (themeKey: string, themeName: string) => {
       try {
-        const data = await unwrap(
-          await fetch('/api/ai-quiz/start', {
-            method: 'POST',
-            headers: authHeaders(null),
-            body: JSON.stringify({ theme: themeKey, nickname: nickname.value.trim() || undefined })
-          })
+        const data = unwrap<AiQuizStartResult>(
+          await startAiQuiz({ theme: themeKey, nickname: nickname.value.trim() || undefined })
         )
         session.value = {
           id: data.id,
@@ -167,7 +167,7 @@ export default defineComponent({
         persist()
         void fetchNext()
       } catch (e: any) {
-        message.error(e?.message || '创建会话失败')
+        message.error(errText(e, '创建会话失败'))
       }
     }
 
@@ -176,15 +176,15 @@ export default defineComponent({
       if (!session.value) return
       nextLoading.value = true
       try {
-        const data = await unwrap(
-          await fetch(`/api/ai-quiz/${session.value.id}/next`, { method: 'POST', headers: authHeaders(session.value) })
+        const data = unwrap<AiQuizNextResult>(
+          await nextAiQuiz(session.value.id, session.value.ownerToken)
         )
         if (data.done) return
         questions.value = [...questions.value, { index: data.index, question: data.question, options: data.options }]
         currentIndex.value = data.index
         persist()
       } catch (e: any) {
-        message.error(e?.message || '出题失败，请重试')
+        message.error(errText(e, '出题失败，请重试'))
       } finally {
         nextLoading.value = false
       }
@@ -198,14 +198,10 @@ export default defineComponent({
       const isLast = currentIndex.value + 1 >= QUESTION_COUNT
       try {
         await unwrap(
-          await fetch(`/api/ai-quiz/${session.value.id}/answer`, {
-            method: 'POST',
-            headers: authHeaders(session.value),
-            body: JSON.stringify({ index: currentIndex.value, choice })
-          })
+          await answerAiQuiz(session.value.id, session.value.ownerToken, currentIndex.value, choice)
         )
       } catch (e: any) {
-        message.error(e?.message || '答案提交失败')
+        message.error(errText(e, '答案提交失败'))
         return
       }
       if (isLast) {
@@ -222,15 +218,15 @@ export default defineComponent({
     const runAnalyze = async () => {
       if (!session.value) return
       try {
-        const data = await unwrap(
-          await fetch(`/api/ai-quiz/${session.value.id}/analyze`, { method: 'POST', headers: authHeaders(session.value) })
+        const data = unwrap<AiQuizAnalysis>(
+          await analyzeAiQuiz(session.value.id, session.value.ownerToken)
         )
         analysis.value = data
         phase.value = 'result'
         persist()
       } catch (e: any) {
         // 分析失败保留答案可重试：停留 analyzing 态给重试按钮
-        message.error(e?.message || '分析失败，可重试')
+        message.error(errText(e, '分析失败，可重试'))
       }
     }
 
