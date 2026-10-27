@@ -1,250 +1,31 @@
 import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
-import { formatDate as coreFormatDate } from '@pkg/core'
 import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
-import { HOLIDAYS, HOLIDAY_YEARS, type Holiday } from '@/constants/holidays'
+import { HOLIDAYS, HOLIDAY_YEARS } from '@/constants/holidays'
 import type { RouteMeta } from '@/router/routeMeta'
+import { getHolidayStory } from './holidayData'
+import { getAccent, getAccentClass } from './holidayTheme'
+import {
+  daysBetween,
+  DEFAULT_WORK_SCHEDULE,
+  formatDate,
+  formatCountdown,
+  getNextHoliday,
+  getPaydayTarget,
+  getRemainingWorkDays,
+  getWorkdayTarget,
+  getYearHolidays,
+  persistWorkSchedule,
+  readWorkSchedule,
+  TIME_PATTERN,
+  timeToMinutes,
+  type WorkSchedule
+} from './holidayUtils'
 import '@/styles/scroll-animations.scss'
 import './index.scss'
 
 // 节假日数据与类型已抽取至 @/constants/holidays（与时间计算器共用同一数据源）
-
-interface HolidayStory {
-  summary: string
-  content: string
-}
-
-interface WorkSchedule {
-  startTime: string
-  endTime: string
-  payDay: number
-}
-
-interface CountdownTarget {
-  target: Date
-  status: string
-  targetLabel: string
-}
-
-const DEFAULT_WORK_SCHEDULE: WorkSchedule = {
-  startTime: '09:00',
-  endTime: '18:00',
-  payDay: 10
-}
-const WORK_SCHEDULE_STORAGE_KEY = 'holiday-page:work-schedule'
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
-
-const HOLIDAY_STORIES: Record<string, HolidayStory> = {
-  元旦: {
-    summary: '新年的第一天，寄托着辞旧迎新的愿望。',
-    content: '“元旦”意为一年之始。中国古代曾以不同历法的岁首为元旦，辛亥革命后逐渐将公历一月一日定为元旦。如今人们用新年祝福、家庭团聚和新的计划，为一年写下开篇。'
-  },
-  春节: {
-    summary: '从年兽传说到守岁团圆，春节是最隆重的传统节日。',
-    content: '春节源自上古岁首祈年祭祀，经过长期演变形成贴春联、放鞭炮、拜年、守岁等习俗。“年”的传说讲的是人们用红色、火光和响声驱赶凶猛的年兽，后来这些习俗都变成了迎祥纳福的象征。'
-  },
-  清明节: {
-    summary: '清明既是踏青时节，也是慎终追远的日子。',
-    content: '清明节由古代寒食节、上巳节等节俗融合而来。相传晋文公悼念介子推，形成了寒食禁火的故事；唐宋以后，扫墓祭祖与春日踏青逐渐成为清明最重要的两种文化表达。'
-  },
-  劳动节: {
-    summary: '五月的节日，向每一份认真工作与创造致意。',
-    content: '五一国际劳动节源于十九世纪工人争取合理劳动时间的运动。1889年，第二国际在巴黎通过决议，将五月一日定为国际劳动者的节日，后来成为全世界劳动者共同的纪念日。'
-  },
-  端午节: {
-    summary: '艾草、粽香与龙舟，构成了端午的夏日记忆。',
-    content: '端午节有驱瘟避邪、祈求安康的古老内涵。民间最广为流传的故事是屈原投江后，人们划船寻找并投粽子保护他的遗体，于是形成了赛龙舟、包粽子、佩香囊等习俗。'
-  },
-  中秋节: {
-    summary: '月圆之夜，人们借一轮明月寄托思念。',
-    content: '中秋节起源于古代秋夕祭月，唐宋以后逐渐成为赏月、团圆的节日。嫦娥奔月的神话、月饼和桂花酒等意象，让中秋一直保留着浪漫而温柔的文化气质。'
-  },
-  国庆节: {
-    summary: '举国同庆的日子，也是一段共同记忆的坐标。',
-    content: '1949年10月1日，中华人民共和国中央人民政府成立并举行开国大典。后来每年十月一日成为国庆节，人们通过升旗、庆典、旅行和团聚，共同庆祝国家的发展与繁荣。'
-  }
-}
-
-function getHolidayStory(name: string): HolidayStory {
-  return HOLIDAY_STORIES[name] || {
-    summary: '一个与季节、民俗和生活相伴的传统节日。',
-    content: '这一天承载着人们对团聚、安康与美好生活的祝愿。不同地区会发展出各具特色的庆祝方式，也让节日文化在日常生活中持续流传。'
-  }
-}
-
-// 中国传统/现代节日主色调
-const FESTIVAL_COLORS: Record<string, string> = {
-  元旦: '#ef4444',
-  春节: '#dc2626',
-  元宵节: '#f59e0b',
-  清明节: '#10b981',
-  劳动节: '#0d9488',
-  端午节: '#16a34a',
-  七夕节: '#ec4899',
-  中秋节: '#f59e0b',
-  重阳节: '#ea580c',
-  国庆节: '#dc2626',
-  中秋: '#f59e0b',
-  国庆: '#dc2626'
-}
-
-// ==================== 工具函数 ====================
-
-function daysBetween(date1: Date, date2: Date): number {
-  const msPerDay = 24 * 60 * 60 * 1000
-  const utc1 = Date.UTC(date1.getFullYear(), date1.getMonth(), date1.getDate())
-  const utc2 = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate())
-  return Math.floor((utc2 - utc1) / msPerDay)
-}
-
-const formatDate = (date: Date): string => coreFormatDate(date, 'YYYY-MM-DD')
-
-function isWeekend(date: Date): boolean {
-  const day = date.getDay()
-  return day === 0 || day === 6
-}
-
-// 注入节日主色到 Holiday 对象
-function getAccent(name: string): string {
-  return FESTIVAL_COLORS[name] || ''
-}
-
-const FESTIVAL_ACCENT_CLASSES: Record<string, string> = {
-  元旦: 'holiday-page__card--accent-danger',
-  春节: 'holiday-page__card--accent-danger',
-  元宵节: 'holiday-page__card--accent-warning',
-  清明节: 'holiday-page__card--accent-success',
-  劳动节: 'holiday-page__card--accent-teal',
-  端午节: 'holiday-page__card--accent-success',
-  七夕节: 'holiday-page__card--accent-pink',
-  中秋节: 'holiday-page__card--accent-warning',
-  重阳节: 'holiday-page__card--accent-orange',
-  国庆节: 'holiday-page__card--accent-danger',
-  中秋: 'holiday-page__card--accent-warning',
-  国庆: 'holiday-page__card--accent-danger'
-}
-
-function getAccentClass(name: string): string {
-  return FESTIVAL_ACCENT_CLASSES[name] || 'holiday-page__card--accent-primary'
-}
-
-function readWorkSchedule(): WorkSchedule {
-  try {
-    const raw = localStorage.getItem(WORK_SCHEDULE_STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_WORK_SCHEDULE }
-    const parsed = JSON.parse(raw) as Partial<WorkSchedule>
-    const startTime = TIME_PATTERN.test(parsed.startTime || '') ? parsed.startTime! : DEFAULT_WORK_SCHEDULE.startTime
-    const endTime = TIME_PATTERN.test(parsed.endTime || '') ? parsed.endTime! : DEFAULT_WORK_SCHEDULE.endTime
-    const payDay = Math.min(28, Math.max(1, Number(parsed.payDay) || DEFAULT_WORK_SCHEDULE.payDay))
-    return timeToMinutes(startTime) < timeToMinutes(endTime)
-      ? { startTime, endTime, payDay }
-      : { ...DEFAULT_WORK_SCHEDULE }
-  } catch {
-    return { ...DEFAULT_WORK_SCHEDULE }
-  }
-}
-
-function persistWorkSchedule(schedule: WorkSchedule): boolean {
-  try {
-    localStorage.setItem(WORK_SCHEDULE_STORAGE_KEY, JSON.stringify(schedule))
-    return true
-  } catch {
-    return false
-  }
-}
-
-function timeToMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
-function formatCountdown(seconds: number): string {
-  const safeSeconds = Math.max(0, seconds)
-  const days = Math.floor(safeSeconds / 86400)
-  const hours = Math.floor((safeSeconds % 86400) / 3600)
-  const minutes = Math.floor((safeSeconds % 3600) / 60)
-  const remainingSeconds = safeSeconds % 60
-  return `${days > 0 ? `${days}天 ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
-}
-
-function getWorkdayTarget(now: Date, schedule: WorkSchedule): CountdownTarget {
-  const startMinutes = timeToMinutes(schedule.startTime)
-  const endMinutes = timeToMinutes(schedule.endTime)
-  const todayMinutes = now.getHours() * 60 + now.getMinutes()
-  const targetDay = new Date(now)
-  let status = '距离下班'
-  if (isWeekend(now) || todayMinutes >= endMinutes) {
-    targetDay.setDate(targetDay.getDate() + 1)
-    while (isWeekend(targetDay)) targetDay.setDate(targetDay.getDate() + 1)
-    status = '下个工作日下班'
-  } else if (todayMinutes < startMinutes) {
-    status = '今日上班前'
-  }
-  const [hours, minutes] = schedule.endTime.split(':').map(Number)
-  targetDay.setHours(hours, minutes, 0, 0)
-  return { target: targetDay, status, targetLabel: formatDate(targetDay) }
-}
-
-function getPaydayTarget(now: Date, payDay: number): CountdownTarget {
-  const target = new Date(now.getFullYear(), now.getMonth(), payDay, 18, 0, 0, 0)
-  if (target <= now) target.setMonth(target.getMonth() + 1)
-  return { target, status: '距离发薪', targetLabel: formatDate(target) }
-}
-
-// ==================== 节假日计算逻辑 ====================
-
-const sortedHolidays = [...HOLIDAYS].sort((a, b) => a.date.localeCompare(b.date))
-
-function getNextHoliday(): { holiday: Holiday; daysLeft: number } | null {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  for (const holiday of sortedHolidays) {
-    const holidayDate = new Date(holiday.date)
-    holidayDate.setHours(0, 0, 0, 0)
-    const diff = daysBetween(today, holidayDate)
-    if (diff >= 0) {
-      return { holiday, daysLeft: diff }
-    }
-  }
-
-  const nextYear = new Date(today)
-  nextYear.setFullYear(nextYear.getFullYear() + 1)
-  const newYearHoliday = HOLIDAYS.find(h => h.name === '元旦' && h.date.startsWith(String(nextYear.getFullYear())))
-  if (newYearHoliday) {
-    const holidayDate = new Date(newYearHoliday.date)
-    holidayDate.setHours(0, 0, 0, 0)
-    return { holiday: newYearHoliday, daysLeft: daysBetween(today, holidayDate) }
-  }
-
-  return null
-}
-
-function getYearHolidays(year: number): Holiday[] {
-  return HOLIDAYS.filter(h => h.date.startsWith(String(year)))
-}
-
-function getRemainingWorkDays(): number {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const endOfYear = new Date(today.getFullYear(), 11, 31)
-  let count = 0
-  const current = new Date(today)
-
-  while (current <= endOfYear) {
-    const dateStr = formatDate(current)
-    const isHoliday = HOLIDAYS.some(h => h.restDays?.includes(dateStr))
-    const isWorkDayMakeup = HOLIDAYS.some(h => h.workDays?.includes(dateStr))
-
-    if (!isHoliday && !isWorkDayMakeup && !isWeekend(current)) {
-      count++
-    }
-    current.setDate(current.getDate() + 1)
-  }
-
-  return count
-}
 
 // ==================== 组件 ====================
 
