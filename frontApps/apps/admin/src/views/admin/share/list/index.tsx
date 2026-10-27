@@ -3,94 +3,42 @@
  *
  * Story: 5.2-share-management-list（首次落地 useSearchTable）
  * 遵循 skill: use-search-table-modal/SKILL.md
+ * 2026-10-27 拆分（纯移动）：常量/纯函数 → ./constants，异步任务 → ./useShareJobs，
+ * 批量操作 → ./useBatchActions，表格列配置 → ./columns；本文件保留装配与工具条。
  */
 
 import { defineComponent, onMounted, reactive, ref } from "vue";
-import { Button, Tag, message } from "@pkg/ui";
+import { Button, message } from "@pkg/ui";
 import { useModal, useSearchTable } from "@pkg/core";
-import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
 import {
   useConfirmAction,
   assertBatchLimit,
 } from "@/composables/useConfirmAction";
 import { useRowSelection } from "@/composables/useRowSelection";
 import BatchSelection from "../components/BatchSelection";
-import ShareResourceActions from "@/components/ShareResourceActions";
 import { useShareStore } from "@/store/share";
 import {
   adminGetShareDetail,
   adminListSharePlatforms,
   adminRestoreShare,
-  adminBatchShareStatus,
-  adminBatchDeleteShare,
   adminHardDeleteShare,
-  adminBatchHardDeleteShare,
-  adminBatchRestoreShare,
-  adminRefreshFileTree,
-  adminLinkCheck,
-  adminTmdbEnrichByIds,
-  adminImportExcel,
   getShareTagTypes,
-  type LinkCheckParams,
-  type LinkCheckProgress,
-  type LinkCheckSummary,
-  type TmdbEnrichProgress,
-  type TmdbEnrichSummary,
-  type ExcelImportProgress,
-  type ExcelImportFinished,
   type ShareItem,
 } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 import { copyText } from "@pkg/utils";
-import { formatDate } from "@pkg/core";
 import {
   SHARE_STATUS,
-  SHARE_STATUS_TAG_LABEL,
-  LINK_STATUS,
-  LINK_STATUS_TAG_LABEL,
-  SOURCE_TYPE_TAG_LABEL,
   PLATFORM_TAG_LABEL,
   PLATFORM_TAG_OPTIONS,
-  SHARE_STATUS_TAG_OPTIONS,
-  LINK_STATUS_TAG_OPTIONS,
-  SOURCE_TYPE_TAG_OPTIONS,
-  AI_REVIEW_STATUS_TAG_OPTIONS,
-  AI_REVIEW_STATUS_TAG_LABEL,
-  META_MATCH_STATUS_TAG_OPTIONS,
-  META_MATCH_STATUS_TAG_LABEL,
-  WS_TOPIC_PREFIX,
-  ORIGIN_COUNTRY_OPTIONS } from "@/constants/share";
-import { SHARE_MODAL_WIDTH } from "@/constants/share";
+  ORIGIN_COUNTRY_OPTIONS,
+  SHARE_MODAL_WIDTH,
+} from "@/constants/share";
 import ShareDetailModal from "./components/ShareDetailModal";
-import ExcelImportModal from "./components/ExcelImportModal";
+import { useShareJobs } from "./useShareJobs";
+import { useBatchActions } from "./useBatchActions";
+import { useTableColumns } from "./columns";
 import "./index.scss";
-
-/**
- * 提取码状态派生（提取码列展示与表头过滤同构）。
- * 决策树（按序判定，字段全部来自列表现有数据）：
- * 1. extractCode 有值 → 已有码，无需处理
- * 2. hasTree（fileTree.tree 非空，0929 列表瘦列后由后端投影布尔）→ 能拿到资源树 = 分享当前可直接访问（免码分享探测天然建树）→ 免码
- * 3. linkStatus=2 失效 → 链接已死
- * 4. linkStatus=1 且无树无码 → 缺码（活链但被锁：需码未解锁才拿不到树；提码找回功能已下线，仅作数据质量标记）
- * 5. 其余（0 未检测 / 3 检测异常）→ 待检测，先跑链接检测再判
- */
-interface CodeStatusView {
-  label: string;
-  color: string;
-}
-
-const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
-  if (record.extractCode)
-    return { label: record.extractCode, color: "success" };
-  // 0929 瘦列：列表不返回 fileTree 全文，tree 存在性由后端 hasTree 布尔投影（详情仍带完整 fileTree）
-  if (record.hasTree || record.fileTree?.tree)
-    return { label: "免码", color: "default" };
-  if (record.linkStatus === LINK_STATUS.INVALID)
-    return { label: "失效", color: "default" };
-  if (record.linkStatus === LINK_STATUS.VALID)
-    return { label: "缺码", color: "warning" };
-  return { label: "待检测", color: "default" };
-};
 
 export const routeMeta: RouteMeta = {
   title: "分享管理",
@@ -188,7 +136,7 @@ export default defineComponent({
               <Button
                 onClick={() => {
                   modal?.close?.();
-                  handleLinkCheck(record);
+                  jobs.handleLinkCheck(record);
                 }}
               >
                 检测此链接
@@ -202,65 +150,12 @@ export default defineComponent({
       }
     };
 
-    // ========== 链接检测（单条/批量共用）：useShareAsyncJob 统一「HTTP 秒回 jobId → WS 进度 → 超时转后台」 ==========
-    let linkCheckParams: LinkCheckParams | null = null;
-    const linkCheckJob = useShareAsyncJob<
-      LinkCheckProgress["summary"],
-      Omit<LinkCheckSummary, "total">
-    >({
-      msgKey: "admin-share-link-check",
-      emptyMessage: "没有待检测的链接",
-      runningLabel: "链接检测中",
-      topicPrefix: WS_TOPIC_PREFIX.linkCheck,
-      estimateMsPerItem: 15_000,
-      bufferMs: 30_000,
-      start: () => adminLinkCheck(linkCheckParams!),
-      formatProgress: (summary, current, total) =>
-        `链接检测中 ${current}/${total}（有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}）…`,
-      formatDone: (summary, total) =>
-        `检测完成：有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${total} 条`,
-      onFinished: () => refresh(),
-    });
-
-    const startLinkCheck = (params: LinkCheckParams) => {
-      linkCheckParams = params;
-      return linkCheckJob.run();
-    };
-
-    const handleLinkCheck = (record: any) =>
-      startLinkCheck({ ids: [record.id] });
-
-    const handleBatchLinkCheck = () =>
-      startLinkCheck({ scope: "pending", limit: 20 });
-
-    // ========== 批量更新文件树（2026-10-10：选中资源立即建树，不等后台队列；
-    // 复用 /share/file-tree/refresh 的 ids 入口，单条「更新文件树」同源） ==========
-    let treeRefreshIds: string[] = [];
-    const fileTreeJob = useShareAsyncJob<
-      { updated: number; unchanged: number; failed: number },
-      { total: number; updated: number; unchanged: number; failed: number }
-    >({
-      msgKey: "admin-share-file-tree-refresh",
-      emptyMessage: "没有可刷新的资源",
-      runningLabel: "文件树刷新中",
-      topicPrefix: WS_TOPIC_PREFIX.fileTreeRefresh,
-      // 单条探测走网盘 API（风控限速 800ms+），估 20s/条 + 60s 缓冲（与单条动作同参）
-      estimateMsPerItem: 20_000,
-      bufferMs: 60_000,
-      start: () => adminRefreshFileTree(treeRefreshIds),
-      formatProgress: (s, c, t) =>
-        `文件树刷新中 ${c}/${t}（更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}）…`,
-      formatDone: (s, t) =>
-        `文件树刷新完成：更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}，共 ${t} 条`,
-      onFinished: () => refresh(),
-    });
-
-    const handleTreeSelected = () => {
-      const ids = selectedRowKeys.value;
-      if (!ids.length || !assertBatchLimit(ids, 500, "刷新")) return;
-      treeRefreshIds = ids;
-      fileTreeJob.run();
-    };
+    // ========== 异步任务（链接检测/文件树/TMDB/Excel，./useShareJobs） ==========
+    // 原文件 job 的 onFinished 闭包对 refresh 的引用晚于 useSearchTable 声明（晚绑定）；
+    // 拆分后 jobs/batchActions 装配先于 useSearchTable，经透传包装保持同等求值时序（不提前取值）
+    let searchTableRefresh: (() => void) | null = null;
+    const refreshTable = () => searchTableRefresh?.();
+    const jobs = useShareJobs({ refresh: refreshTable });
 
     // ========== 多选批量操作 ==========
     // SearchTable 把 config.table 展开成 nativeProps 直传 AntTable；
@@ -275,301 +170,30 @@ export default defineComponent({
     mobileMq.addEventListener("change", (e) => {
       isMobileViewport.value = e.matches;
     });
+
+    // 批量入口（工具条按钮；原内联于 setup，现消费 jobs 的 start 包装）
+    const handleTreeSelected = () => {
+      const ids = selectedRowKeys.value;
+      if (!ids.length || !assertBatchLimit(ids, 500, "刷新")) return;
+      jobs.startTreeRefresh(ids);
+    };
     const handleCheckSelected = () => {
       const ids = selectedRowKeys.value;
       if (!ids.length || !assertBatchLimit(ids, 500, "检测")) return;
-      startLinkCheck({ ids, limit: ids.length });
+      jobs.startLinkCheck({ ids, limit: ids.length });
     };
-
-    // ========== 批量软删（0925 P1-4：批量清理空壳/引流资源；软删可恢复） ==========
-    const handleBatchDelete = (ids: string[]) => {
-      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
-      useConfirmAction({
-        title: "批量删除",
-        contentClassName: "admin-share-enrich-confirm",
-        confirmText: "确定删除",
-        danger: true,
-        content: () => (
-          <>
-            将对选中的 <b>{ids.length}</b> 条资源执行<b>删除</b>（软删）。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              软删记录可在「已删除」筛选下单条恢复；已在删除中的记录自动跳过，实际生效条数以结果提示为准。
-            </span>
-          </>
-        ),
-        onConfirm: async () => {
-          const res = await adminBatchDeleteShare(ids);
-          if (res?.isSuccess()) {
-            message.success(
-              `批量删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-            );
-          }
-          refresh();
-          clearSelection();
-        },
-      });
-    };
-
-    // ========== 批量硬删除（2026-09-30：回收站彻底清除，物理删除不可恢复） ==========
-    // 仅已软删行生效（后端同口径兜底跳过活行）；与批量软删分开两个按钮，避免误触不可逆操作
-    const handleBatchHardDelete = (ids: string[]) => {
-      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
-      useConfirmAction({
-        title: "批量硬删除",
-        contentClassName: "admin-share-enrich-confirm",
-        confirmText: "确认硬删除",
-        danger: true,
-        content: () => (
-          <>
-            将对选中的 <b>{ids.length}</b> 条资源执行<b>硬删除（物理删除）</b>
-            ，此操作不可恢复。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              仅「已删除」记录会被彻底清除，未删除记录自动跳过；彻底删除后无法再还原，请谨慎操作。
-            </span>
-          </>
-        ),
-        onConfirm: async () => {
-          const res = await adminBatchHardDeleteShare(ids);
-          if (res?.isSuccess()) {
-            message.success(
-              `彻底删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-            );
-          }
-          refresh();
-          clearSelection();
-        },
-      });
-    };
-
-    // ========== 批量恢复软删行（回收站找回，与批量删除成对；此前只能逐条点「还原」） ==========
-    // 仅已软删行生效（后端同口径跳过活行）；恢复后与单条还原同语义复位上架
-    const handleBatchRestore = (ids: string[]) => {
-      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
-      useConfirmAction({
-        title: "批量恢复",
-        contentClassName: "admin-share-enrich-confirm",
-        confirmText: "确定恢复",
-        content: () => (
-          <>
-            将对选中的 <b>{ids.length}</b> 条资源执行<b>恢复</b>
-            （清除删除标记并复位上架）。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              仅「已删除」记录会被恢复，未删除记录自动跳过；实际生效条数以结果提示为准。
-            </span>
-          </>
-        ),
-        onConfirm: async () => {
-          const res = await adminBatchRestoreShare(ids);
-          if (res?.isSuccess()) {
-            message.success(
-              `批量恢复完成：恢复 ${res.getData()?.restored ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
-            );
-          }
-          refresh();
-          clearSelection();
-        },
-      });
-    };
-
-    // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
-    const handleBatchSetStatus = (ids: string[], status: number) => {
-      if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
-      const isOffline = status === SHARE_STATUS.OFFLINE;
-      const actionLabel = isOffline ? "下架" : "上架";
-      useConfirmAction({
-        title: `批量${actionLabel}`,
-        contentClassName: "admin-share-enrich-confirm",
-        confirmText: `确定${actionLabel}`,
-        content: () => (
-          <>
-            将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              已删除（软删）记录不会被操作；实际生效条数以结果提示为准。
-            </span>
-          </>
-        ),
-        onConfirm: async () => {
-          const res = await adminBatchShareStatus({ ids, status });
-          if (res?.isSuccess()) {
-            message.success(
-              `已${actionLabel} ${res.getData()?.affected ?? 0} 条`,
-            );
-          }
-          refresh();
-          clearSelection();
-        },
-      });
-    };
-
-    // ========== TMDB 批量匹配（异步任务 + WS 进度；确认后执行会覆盖现有元数据） ==========
-    let tmdbEnrichIds: string[] = [];
-    const tmdbEnrichJob = useShareAsyncJob<
-      TmdbEnrichProgress["summary"],
-      Omit<TmdbEnrichSummary, "total">
-    >({
-      msgKey: "admin-share-tmdb-enrich",
-      emptyMessage: "没有可匹配的记录",
-      runningLabel: "TMDB 匹配中",
-      topicPrefix: WS_TOPIC_PREFIX.tmdbEnrich,
-      estimateMsPerItem: 20_000,
-      bufferMs: 60_000,
-      start: () => adminTmdbEnrichByIds(tmdbEnrichIds),
-      formatProgress: (summary, current, total, step) =>
-        `TMDB 匹配中 ${current}/${total}${step?.stepLabel ? `：${step.stepLabel}` : ""}（成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}）…`,
-      formatDone: (summary, total) =>
-        `TMDB 匹配完成：成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}，共 ${total} 条`,
-      onFinished: () => refresh(),
-    });
-
-    const handleBatchTmdbEnrich = (ids: string[]) => {
-      useConfirmAction({
-        title: "批量匹配 TMDB",
-        contentClassName: "admin-share-enrich-confirm",
-        confirmText: "开始匹配",
-        content: () => (
-          <>
-            将对选中的 <b>{ids.length}</b> 条资源重新执行：
-            <br />
-            1. 探测网盘分享的真实标题/文件树
-            <br />
-            2. 用真实标题匹配 TMDB 官方条目并覆盖现有元数据
-            <br />
-            <span class="admin-share-enrich-confirm__warn">
-              注意：已正确匹配的记录也会被重新匹配覆盖。
-            </span>
-          </>
-        ),
-        onConfirm: () => {
-          tmdbEnrichIds = ids;
-          tmdbEnrichJob.run();
-        },
-      });
-    };
-
     const handleEnrichSelected = () => {
       const ids = selectedRowKeys.value;
       if (!ids.length || !assertBatchLimit(ids, 500, "匹配")) return;
-      handleBatchTmdbEnrich(ids);
+      jobs.handleBatchTmdbEnrich(ids);
     };
 
-    // Excel 资源清单导入（.docs/09-28/Excel导入资源功能需求.md）：
-    // 弹窗只做文件选择+预览，确认后由本页持有的 job 执行（弹窗卸载不影响 WS 进度）
-    let excelImportFile: File | null = null;
-    const excelImportJob = useShareAsyncJob<
-      ExcelImportProgress,
-      ExcelImportFinished
-    >({
-      msgKey: "admin-share-excel-import",
-      emptyMessage: "没有可导入的新记录（全部重复或为空）",
-      runningLabel: "Excel 导入中",
-      topicPrefix: "share:excel-import",
-      // 远程库 bulkCreate 每 200 条约 1s，单条 50ms 已留足余量
-      estimateMsPerItem: 50,
-      bufferMs: 30_000,
-      start: () => adminImportExcel(excelImportFile as File),
-      formatProgress: (summary, current, total) =>
-        `Excel 导入中 ${current}/${total}（新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}）…`,
-      formatDone: (summary, total) =>
-        `Excel 导入完成：新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}，共 ${total} 条`,
-      onFinished: () => refresh(),
+    // 批量软删/硬删/恢复/上下架（./useBatchActions）
+    const batchActions = useBatchActions({
+      refresh: refreshTable,
+      clearSelection,
+      selectedRowKeys,
     });
-
-    const handleExcelImport = () => {
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
-        title: "Excel 导入资源",
-        width: 560,
-        rootClassName: "admin-share-excel-import-modal",
-        content: () => (
-          <ExcelImportModal
-            onConfirm={(file: File) => {
-              modal?.close?.();
-              excelImportFile = file;
-              excelImportJob.run();
-            }}
-          />
-        ),
-        actions: () => (
-          <>
-            <Button onClick={() => modal?.close?.()}>关闭</Button>
-          </>
-        ),
-      });
-    };
-
-    // toolbar 用函数式插槽（渲染时才求值，选中计数随 ref 响应更新）；
-    // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
-    const renderToolbar = () => (
-      <div class="admin-share-batch-bar">
-        <Button onClick={handleExcelImport}>Excel 导入</Button>
-        <Button onClick={handleBatchLinkCheck}>批量检测链接</Button>
-        {selectedRowKeys.value.length > 0 && (
-          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
-            <Button
-              type="primary"
-              disabled={linkCheckJob.active.value}
-              onClick={handleCheckSelected}
-            >
-              检测链接
-            </Button>
-            <Button
-              disabled={tmdbEnrichJob.active.value}
-              onClick={() =>
-                handleBatchSetStatus(
-                  selectedRowKeys.value,
-                  SHARE_STATUS.OFFLINE,
-                )
-              }
-            >
-              下架
-            </Button>
-            <Button
-              type="primary"
-              ghost
-              onClick={() =>
-                handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.ONLINE)
-              }
-            >
-              上架
-            </Button>
-            <Button
-              type="primary"
-              ghost
-              disabled={tmdbEnrichJob.active.value}
-              onClick={handleEnrichSelected}
-            >
-              匹配 TMDB
-            </Button>
-            <Button
-              disabled={fileTreeJob.active.value}
-              onClick={handleTreeSelected}
-            >
-              更新文件树
-            </Button>
-            <Button onClick={() => handleBatchRestore(selectedRowKeys.value)}>
-              恢复
-            </Button>
-            <Button
-              danger
-              onClick={() => handleBatchDelete(selectedRowKeys.value)}
-            >
-              批量删除
-            </Button>
-            <Button
-              danger
-              type="primary"
-              onClick={() => handleBatchHardDelete(selectedRowKeys.value)}
-            >
-              硬删除
-            </Button>
-          </BatchSelection>
-        )}
-      </div>
-    );
 
     // 平台筛选动态化（0925 用户需求：平台列表从接口获取）——静态 PLATFORM_TAG_OPTIONS
     // 在平台枚举扩容后会漏新平台（天翼/移动/磁力曾漏）。管理端走全量口径接口，
@@ -600,17 +224,75 @@ export default defineComponent({
       }
     });
 
-    // 提取码列头过滤选项（派生态，与后端 codeStatus 白名单/前端 deriveCodeStatus 三方同构）
-    const CODE_STATUS_FILTER_OPTIONS = [
-      { value: "has_code", label: "有提取码" },
-      { value: "free", label: "免码" },
-      { value: "missing", label: "缺码" },
-      { value: "invalid", label: "失效" },
-      { value: "unchecked", label: "待检测" },
-    ];
-    const toColumnFilters = (
-      options: { value: string | number; label: string }[],
-    ) => options.map((o) => ({ text: o.label, value: o.value }));
+    // toolbar 用函数式插槽（渲染时才求值，选中计数随 ref 响应更新）；
+    // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
+    const renderToolbar = () => (
+      <div class="admin-share-batch-bar">
+        <Button onClick={jobs.handleExcelImport}>Excel 导入</Button>
+        <Button onClick={jobs.handleBatchLinkCheck}>批量检测链接</Button>
+        {selectedRowKeys.value.length > 0 && (
+          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
+            <Button
+              type="primary"
+              disabled={jobs.linkCheckJob.active.value}
+              onClick={handleCheckSelected}
+            >
+              检测链接
+            </Button>
+            <Button
+              disabled={jobs.tmdbEnrichJob.active.value}
+              onClick={() =>
+                batchActions.handleBatchSetStatus(
+                  selectedRowKeys.value,
+                  SHARE_STATUS.OFFLINE,
+                )
+              }
+            >
+              下架
+            </Button>
+            <Button
+              type="primary"
+              ghost
+              onClick={() =>
+                batchActions.handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.ONLINE)
+              }
+            >
+              上架
+            </Button>
+            <Button
+              type="primary"
+              ghost
+              disabled={jobs.tmdbEnrichJob.active.value}
+              onClick={handleEnrichSelected}
+            >
+              匹配 TMDB
+            </Button>
+            <Button
+              disabled={jobs.fileTreeJob.active.value}
+              onClick={handleTreeSelected}
+            >
+              更新文件树
+            </Button>
+            <Button onClick={() => batchActions.handleBatchRestore(selectedRowKeys.value)}>
+              恢复
+            </Button>
+            <Button
+              danger
+              onClick={() => batchActions.handleBatchDelete(selectedRowKeys.value)}
+            >
+              批量删除
+            </Button>
+            <Button
+              danger
+              type="primary"
+              onClick={() => batchActions.handleBatchHardDelete(selectedRowKeys.value)}
+            >
+              硬删除
+            </Button>
+          </BatchSelection>
+        )}
+      </div>
+    );
 
     // toolbar 用渲染函数插槽（每次渲染求值 → 选中计数/按钮禁用态随 ref 响应更新）；
     // useSearchTable 只把第二参 slots 透传给 SearchTable，_Table 函数组件不吃 v-slots
@@ -698,270 +380,22 @@ export default defineComponent({
           // 浏览器按内容重排，切换筛选后最长标题会把标题列撑到半屏宽
           tableLayout: "fixed",
           rowSelection: makeRowSelection(),
-          columns: [
-            // 固定宽 + ellipsis：长标题截断悬停显示（tableLayout fixed 下等比缩放，不按内容拉伸）；
-            // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
-            // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
-            {
-              dataIndex: "title",
-              title: "标题",
-              width: isMobileViewport.value ? 150 : 260,
-              fixed: isMobileViewport.value ? "left" : undefined,
-              ellipsis: true,
-            },
-            {
-              dataIndex: "platform",
-              title: "平台",
-              width: 100,
-              filters: toColumnFilters(platformColumnFilterOptions),
-              filterMultiple: false,
-              customRender: ({ text }: any) => {
-                const conf = PLATFORM_TAG_LABEL[text as string];
-                return conf ? (
-                  <Tag color={conf.color} size="small">
-                    {conf.label}
-                  </Tag>
-                ) : (
-                  text || "-"
-                );
-              },
-            },
-            {
-              dataIndex: "extractCode",
-              // 列头过滤走派生态 codeStatus（columnKey 决定过滤参数名）
-              key: "codeStatus",
-              title: "提取码",
-              width: 130,
-              filters: toColumnFilters(CODE_STATUS_FILTER_OPTIONS),
-              filterMultiple: false,
-              customRender: ({ record }: any) => {
-                const status = deriveCodeStatus(record);
-                if (record.extractCode) {
-                  return (
-                    <span class="admin-share-code-cell">
-                      <span class="admin-share-code-cell__code">
-                        {status.label}
-                      </span>
-                      <Button
-                        type="link"
-                        size="small"
-                        onClick={() => copyText(record.extractCode!, "提取码已复制")}
-                      >
-                        复制
-                      </Button>
-                    </span>
-                  );
-                }
-                return (
-                  <Tag color={status.color} size="small">
-                    {status.label}
-                  </Tag>
-                );
-              },
-            },
-            {
-              dataIndex: "tags",
-              title: "类型",
-              width: 120,
-              filters: toColumnFilters(resourceTagOptions),
-              filterMultiple: false,
-              customRender: ({ record }: any) => {
-                // 只展示"资源分类"类型下的标签（tmdb 的科幻/动作等 genre 不在此列）
-                const typeTags = (record.tags ?? []).filter((t: any) =>
-                  resourceTagIds.value.has(t.id),
-                );
-                if (!typeTags.length) return "-";
-                return (
-                  <span>
-                    {typeTags.map((t: any) => (
-                      <Tag key={t.id} color="blue" size="small">
-                        {t.name}
-                      </Tag>
-                    ))}
-                  </span>
-                );
-              },
-            },
-            {
-              dataIndex: "sourceType",
-              title: "来源",
-              width: 80,
-              filters: toColumnFilters(
-                SOURCE_TYPE_TAG_OPTIONS.filter((o) => o.value !== "all"),
-              ),
-              filterMultiple: false,
-              customRender: ({ text }: any) => {
-                const conf = SOURCE_TYPE_TAG_LABEL[text] || {
-                  label: text || "-",
-                  color: "default",
-                };
-                return (
-                  <Tag color={conf.color} size="small">
-                    {conf.label}
-                  </Tag>
-                );
-              },
-            },
-            { dataIndex: "viewCount", title: "浏览", width: 80, sorter: true },
-            {
-              dataIndex: "status",
-              title: "状态",
-              width: 100,
-              filters: toColumnFilters(SHARE_STATUS_TAG_OPTIONS),
-              filterMultiple: false,
-              customRender: ({ record, text }: any) => {
-                // 0929：软删行（deletedAt 非空）优先显示「已删除」徽章；还原走操作列
-                if (record.deletedAt) return <Tag size="small">已删除</Tag>;
-                const conf = SHARE_STATUS_TAG_LABEL[text as number];
-                return conf ? (
-                  <Tag color={conf.color} size="small">
-                    {conf.label}
-                  </Tag>
-                ) : (
-                  "-"
-                );
-              },
-            },
-            {
-              dataIndex: "linkStatus",
-              title: "链接状态",
-              width: 100,
-              filters: toColumnFilters(LINK_STATUS_TAG_OPTIONS),
-              filterMultiple: false,
-              customRender: ({ text }: any) => {
-                const conf = LINK_STATUS_TAG_LABEL[text as number];
-                return conf ? (
-                  <Tag color={conf.color} size="small">
-                    {conf.label}
-                  </Tag>
-                ) : (
-                  "-"
-                );
-              },
-            },
-            {
-              // 是否有文件树（hasTree 生成列布尔投影；与提取码「免码」判定同源口径）
-              dataIndex: "hasTree",
-              title: "文件树",
-              width: 90,
-              filters: toColumnFilters([
-                { label: "有文件树", value: "true" },
-                { label: "无文件树", value: "false" },
-              ]),
-              filterMultiple: false,
-              customRender: ({ record }: any) =>
-                record.hasTree ? (
-                  <Tag color="green" size="small">
-                    有树
-                  </Tag>
-                ) : (
-                  <Tag size="small">无树</Tag>
-                ),
-            },
-            {
-              dataIndex: "aiReviewStatus",
-              title: "AI 识别",
-              width: 110,
-              filters: toColumnFilters(
-                AI_REVIEW_STATUS_TAG_OPTIONS.filter((o) => o.value !== ""),
-              ),
-              filterMultiple: false,
-              customRender: ({ record }: any) => {
-                const status = record.aiReviewStatus as
-                  string | null | undefined;
-                if (!status) return <Tag size="small">未审查</Tag>;
-                const conf = AI_REVIEW_STATUS_TAG_LABEL[status];
-                if (!conf) return <Tag size="small">{status}</Tag>;
-                const result = record.aiReviewResult as
-                  Record<string, any> | null | undefined;
-                // hover 摘要：内容类型/误匹配作品数（2026-10-04 列表瘦载荷：后端只投影 kind +
-                // rejectedWorksCount，完整审计 JSON 不再随列表下发）
-                const parts: string[] = [];
-                if (result?.kind) parts.push(`类型 ${result.kind}`);
-                if (result?.rejectedWorksCount)
-                  parts.push(`未采纳作品 ${result.rejectedWorksCount}`);
-                return (
-                  <Tag
-                    color={conf.color}
-                    size="small"
-                    title={parts.join(" · ")}
-                  >
-                    {conf.label}
-                  </Tag>
-                );
-              },
-            },
-            {
-              dataIndex: "metaMatchStatus",
-              title: "刮削状态",
-              width: 100,
-              filters: toColumnFilters(META_MATCH_STATUS_TAG_OPTIONS),
-              filterMultiple: false,
-              customRender: ({ text }: any) => {
-                const conf = META_MATCH_STATUS_TAG_LABEL[text as string];
-                return conf ? (
-                  <Tag color={conf.color} size="small">
-                    {conf.label}
-                  </Tag>
-                ) : (
-                  "-"
-                );
-              },
-            },
-            {
-              dataIndex: "createdAt",
-              title: "发布时间",
-              width: 160,
-              sorter: true,
-              customRender: ({ text }: any) => formatDate(text) || "-",
-            },
-            {
-              dataIndex: "actions",
-              title: "操作",
-              width: 150,
-              fixed: "right",
-              customRender: ({ record }: any) => (
-                <div class="share-list-row-actions">
-                  <Button size="small" onClick={() => handleViewDetail(record)}>
-                    详情
-                  </Button>
-                  {/* 2026-10-06 操作组与详情页同步：正常行内嵌 ShareResourceActions（检测/刷树/上下架/刮削/
-                    手动匹配/AI 识别/编辑标签/恢复/删除 全量，WS 进度内建）；软删行（deletedAt 非空）组件
-                    不覆盖软删态——维持原「还原+硬删除」（adminRestore 清 deletedAt 复位上架） */}
-                  {record.deletedAt ? (
-                    <span class="share-list-row-actions__purged">
-                      <Button
-                        size="small"
-                        type="primary"
-                        onClick={() => handleRestore(record)}
-                      >
-                        还原
-                      </Button>
-                      <Button
-                        size="small"
-                        danger
-                        onClick={() => handleHardDelete(record)}
-                      >
-                        硬删除
-                      </Button>
-                    </span>
-                  ) : (
-                    <ShareResourceActions
-                      record={record}
-                      onChanged={refresh}
-                      compact
-                      enableHardDelete
-                      mode="dropdown"
-                    />
-                  )}
-                </div>
-              ),
-            },
-          ],
+          columns: useTableColumns({
+            isMobileViewport,
+            resourceTagOptions,
+            resourceTagIds,
+            platformColumnFilterOptions,
+            refresh,
+            handleViewDetail,
+            handleRestore,
+            handleHardDelete,
+          }),
         }),
       } as any,
       { toolbar: renderToolbar },
     );
+    // 回填晚绑定透传（jobs/batchActions 的 refresh 均经 refreshTable 求值，此处不提前）
+    searchTableRefresh = refresh;
 
     return () => <Table />;
   },

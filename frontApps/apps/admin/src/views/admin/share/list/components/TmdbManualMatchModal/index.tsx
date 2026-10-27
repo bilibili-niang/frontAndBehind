@@ -14,35 +14,29 @@
  * 2026-10-13 改版：弹窗放大（96vw/92vh 定高，两栏 flex 吃满剩余空间）；
  *   当前匹配支持多选批量移除——非主绑定边带勾选框，头部全选（半选态）+「移除所选」，
  *   主绑定不进批量（语义仍是单独的解除绑定）。
+ * 2026-10-27 拆分：当前匹配区块抽至 components/CurrentMatchPanel/（detail 仍由本组件
+ *   统一加载并下发，右栏文件树共用同一份数据）；自定义信息表单抽至 components/CustomBindForm/
+ *   （实例常驻 + visible 控制挂载，切模式不丢草稿）。对外契约与本文件关键 CSS 注入不变。
  * 复用说明：本弹窗被 ShareResourceActions（C 端详情页等）与后台列表操作列共同复用，
  * 改动只在弹窗内部，宿主无感知。
  */
 
 import { defineComponent, ref, computed, onMounted, watch, nextTick } from 'vue'
-import { Badge, Button, Checkbox, Input, InputNumber, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
+import { Badge, Button, Input, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
 import { FileTree } from '@pkg/core'
 import {
   adminTmdbSearchAll,
-  adminTmdbCustomBind,
   adminTmdbManualBind,
-  adminTmdbUnbind,
-  adminSetPrimaryItem,
   adminGetShareDetail,
-  adminDeleteShareItemEdge,
   type MetaSearchAllResult,
   type SearchableMetaSource,
   type TmdbSearchItem,
-  type ShareItem,
-  type ShareItemEdge
+  type ShareItem
 } from '@/api/share'
-import {
-  KIND_TAG_LABEL,
-  ITEM_EXTERNAL_SOURCE_TAG_LABEL,
-  ITEM_MATCH_STATUS_TAG_LABEL,
-  META_SOURCE_OPTIONS
-} from '@/constants/share'
-import { tmdbImageUrl } from '@pkg/utils'
+import { META_SOURCE_OPTIONS } from '@/constants/share'
 import MetaResultList from './components/MetaResultList'
+import CurrentMatchPanel from './components/CurrentMatchPanel'
+import CustomBindForm from './components/CustomBindForm'
 import './index.scss'
 
 /** 可搜索来源 Tab（2026-10-09 抽离到 constants/share META_SOURCE_OPTIONS——
@@ -88,7 +82,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const mode = ref<MatchMode>('search')
 
-    // ---- 当前匹配：管理端详情（tmdbMeta / manualMatch / shareItems 边列表），打开时拉取 ----
+    // ---- 管理端详情（当前匹配 + 右栏文件树共用同一份数据），打开时拉取 ----
     const detail = ref<ShareItem | null>(null)
     const detailLoading = ref(false)
     const detailError = ref(false)
@@ -113,28 +107,11 @@ export default defineComponent({
       void loadDetail()
     })
 
-    const isManualMatch = computed(() => detail.value?.manualMatch === true)
-    /** 当前挂载的全部作品边，主绑定条目排最前 */
-    const currentEdges = computed<ShareItemEdge[]>(() => {
-      const edges = detail.value?.shareItems ?? []
-      return [...edges].sort((a, b) => Number(!a.isPrimary) - Number(!b.isPrimary))
-    })
-    /** 任意变更（绑定/解绑/移除边）后：弹窗内原地刷新 + 通知宿主刷新 */
+    /** 任意变更（绑定/解绑/移除边/设主）后：弹窗内原地刷新 + 通知宿主刷新
+     *  （子组件边操作/自定义绑定成功后 emit changed 回流到这里） */
     const refreshAfterChange = async () => {
       await loadDetail()
       emit('success')
-    }
-
-    const kindLabelOf = (edge: ShareItemEdge) => KIND_TAG_LABEL[edge.kind]?.label ?? edge.kind
-    const seasonLabelOf = (edge: ShareItemEdge) =>
-      edge.seasonNumber > 0 ? ` 第${edge.seasonNumber}季` : ''
-    const sourceLabelOf = (edge: ShareItemEdge) =>
-      ITEM_EXTERNAL_SOURCE_TAG_LABEL[edge.externalSource]?.label ?? edge.externalSource
-    /** 边分型：isPrimary=主绑定条目（tmdbMeta 指向，可能带识别证据）；manual=手动断言边；其余=AI 识别证据边 */
-    const edgeTypeOf = (edge: ShareItemEdge) => {
-      if (edge.isPrimary) return 'primary' as const
-      if (edge.evidence?.manual === true) return 'manual' as const
-      return 'evidence' as const
     }
 
     // ---- 资源文件树（右栏匹配依据）：复用 adminDetail 返回的 fileTree，零新增请求 ----
@@ -146,107 +123,6 @@ export default defineComponent({
       await nextTick()
       treeRef.value?.collapseAll?.()
     })
-
-    // ---- 解除主绑定（清除 tmdbMeta + manualMatch + 主绑定镜像边） ----
-    const unbinding = ref(false)
-    const handleUnbind = async () => {
-      unbinding.value = true
-      try {
-        const res = await adminTmdbUnbind({ shareId: props.share.id })
-        if (res?.isSuccess()) {
-          message.success('已解除绑定')
-          await refreshAfterChange()
-        }
-      } catch {
-        message.error('解除绑定失败')
-      } finally {
-        unbinding.value = false
-      }
-    }
-
-    // ---- 移除单条作品边（条目管理同款接口；条目因此无边时后端连带删除） ----
-    const removingEdgeId = ref('')
-    const handleRemoveEdge = async (edge: ShareItemEdge) => {
-      removingEdgeId.value = edge.id
-      try {
-        const res = await adminDeleteShareItemEdge(edge.id, props.share.id)
-        if (res?.isSuccess()) {
-          message.success('已移除该作品关联')
-          selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
-          await refreshAfterChange()
-        }
-      } catch {
-        message.error('移除关联失败')
-      } finally {
-        removingEdgeId.value = ''
-      }
-    }
-
-    // ---- 当前匹配多选批量移除：勾选非主绑定边 → 一并移除（主绑定仍走单独的解除绑定） ----
-    const selectedEdgeIds = ref<string[]>([])
-    /** 可勾选集合 = 非主绑定边（主绑定语义是"解除绑定"清主身份，不进批量删边） */
-    const selectableEdges = computed(() =>
-      currentEdges.value.filter(edge => edgeTypeOf(edge) !== 'primary')
-    )
-    const allSelected = computed(
-      () =>
-        selectableEdges.value.length > 0 &&
-        selectableEdges.value.every(edge => selectedEdgeIds.value.includes(edge.id))
-    )
-    const someSelected = computed(() =>
-      selectableEdges.value.some(edge => selectedEdgeIds.value.includes(edge.id))
-    )
-    const toggleEdgeSelect = (edge: ShareItemEdge, checked: boolean) => {
-      if (checked) selectedEdgeIds.value.push(edge.id)
-      else selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
-    }
-    const toggleSelectAll = (checked: boolean) => {
-      selectedEdgeIds.value = checked ? selectableEdges.value.map(edge => edge.id) : []
-    }
-    const batchRemoving = ref(false)
-    const handleBatchRemove = async () => {
-      batchRemoving.value = true
-      try {
-        let removed = 0
-        for (const id of selectedEdgeIds.value) {
-          const res = await adminDeleteShareItemEdge(id, props.share.id)
-          if (res?.isSuccess()) removed++
-        }
-        message.success(`已移除 ${removed} 项作品关联`)
-        selectedEdgeIds.value = []
-        await refreshAfterChange()
-      } catch {
-        message.error('批量移除失败')
-      } finally {
-        batchRemoving.value = false
-      }
-    }
-
-    // ---- 设为主绑定：把已挂载条目断言为资源主身份（标题跟随该作品，不动其它边） ----
-    /** 契约边界：custom 条目或有外部平台 ID 且 kind 为影视四枚举的条目才可设主绑定 */
-    const canSetPrimary = (edge: ShareItemEdge) => {
-      if (edge.externalSource === 'custom') return true
-      return (
-        !!edge.externalId &&
-        edge.externalSource !== 'none' &&
-        ['movie', 'tv', 'game', 'book'].includes(edge.kind)
-      )
-    }
-    const settingPrimaryId = ref('')
-    const handleSetPrimary = async (edge: ShareItemEdge) => {
-      settingPrimaryId.value = edge.id
-      try {
-        const res = await adminSetPrimaryItem({ shareId: props.share.id, itemId: edge.id })
-        if (res?.isSuccess()) {
-          message.success(`已将「${edge.title}」设为主绑定`)
-          await refreshAfterChange()
-        }
-      } catch {
-        message.error('设置主绑定失败')
-      } finally {
-        settingPrimaryId.value = ''
-      }
-    }
 
     // ---- 搜索模式：全平台并行搜索 + 多选 ----
     const searchQuery = ref('')
@@ -333,378 +209,97 @@ export default defineComponent({
       }
     }
 
-    // ---- 自定义模式：手工填写元数据直接绑定 ----
-    const customForm = ref({
-      title: '',
-      mediaType: 'movie' as 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other',
-      originalTitle: '',
-      year: null as number | null,
-      posterUrl: '',
-      voteAverage: null as number | null,
-      genres: '',
-      overview: ''
-    })
-    const customBinding = ref(false)
-
-    const validateCustom = (): string | null => {
-      if (!customForm.value.title.trim()) return '请填写影片标题'
-      if (
-        customForm.value.posterUrl.trim() &&
-        !/^https?:\/\//i.test(customForm.value.posterUrl.trim())
-      ) {
-        return '海报地址必须为 http(s) 开头的完整 URL'
-      }
-      if (customForm.value.year != null && !Number.isInteger(Number(customForm.value.year))) {
-        return '年份必须为整数'
-      }
-      if (customForm.value.voteAverage != null) {
-        const v = Number(customForm.value.voteAverage)
-        if (Number.isNaN(v) || v < 0 || v > 10) return '评分范围为 0-10'
-      }
-      return null
-    }
-
-    const handleCustomBind = async () => {
-      const error = validateCustom()
-      if (error) {
-        message.warning(error)
-        return
-      }
-      customBinding.value = true
-      try {
-        const res = await adminTmdbCustomBind({
-          shareId: props.share.id,
-          title: customForm.value.title.trim(),
-          mediaType: customForm.value.mediaType,
-          originalTitle: customForm.value.originalTitle.trim() || null,
-          year: customForm.value.year != null ? Number(customForm.value.year) : null,
-          posterPath: customForm.value.posterUrl.trim() || null,
-          overview: customForm.value.overview.trim() || null,
-          voteAverage:
-            customForm.value.voteAverage != null ? Number(customForm.value.voteAverage) : null,
-          genres: customForm.value.genres
-            .split(/[,，、]/)
-            .map(s => s.trim())
-            .filter(Boolean),
-          purgeForeignWorks: purgeForeignWorks.value
-        })
-        if (res?.isSuccess()) {
-          message.success('自定义匹配成功')
-          await refreshAfterChange()
-        }
-      } catch {
-        message.error('自定义匹配失败')
-      } finally {
-        customBinding.value = false
-      }
-    }
+    // ---- 自定义表单提交与状态在 CustomBindForm 内（底部按钮经 ref 读取/调用） ----
+    const customFormRef = ref<any>(null)
 
     return () => (
       <div class="tmdb-manual-match-modal">
         <div class="tmdb-manual-match-modal__body">
           <div class="tmdb-manual-match-modal__main">
-        {/* 当前匹配：资源挂载的全部作品边（主绑定镜像边在前），可解除/移除 */}
-        <div class="tmdb-manual-match-modal__current">
-          <div class="tmdb-manual-match-modal__current-head">
-            <span class="tmdb-manual-match-modal__current-title">当前匹配</span>
-            {!detailLoading.value && !detailError.value && (
-              <span class="tmdb-manual-match-modal__current-count">
-                {currentEdges.value.length} 项
-              </span>
-            )}
-            {selectableEdges.value.length > 0 && (
-              <div class="tmdb-manual-match-modal__current-batch">
-                <Checkbox
-                  checked={allSelected.value}
-                  indeterminate={!allSelected.value && someSelected.value}
-                  onChange={(e: { target: { checked: boolean } }) => toggleSelectAll(e.target.checked)}
-                >
-                  全选
-                </Checkbox>
-                {selectedEdgeIds.value.length > 0 && (
-                  <Button size="small" danger loading={batchRemoving.value} onClick={handleBatchRemove}>
-                    移除所选 ({selectedEdgeIds.value.length})
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-          {detailLoading.value ? (
-            <div class="tmdb-manual-match-modal__current-state">
-              <Spin />
-            </div>
-          ) : detailError.value ? (
-            <div class="tmdb-manual-match-modal__current-state">
-              <span>当前匹配加载失败</span>
-              <Button size="small" onClick={() => void loadDetail()}>
-                重试
-              </Button>
-            </div>
-          ) : currentEdges.value.length === 0 ? (
-            <div class="tmdb-manual-match-modal__current-state">该资源尚未匹配任何作品</div>
-          ) : (
-            <div class="tmdb-manual-match-modal__edge-list">
-              {currentEdges.value.map(edge => {
-                const edgeType = edgeTypeOf(edge)
-                const evidencePaths = edge.evidence?.paths ?? []
-                const metaParts = [
-                  `${kindLabelOf(edge)}${seasonLabelOf(edge)}`,
-                  sourceLabelOf(edge),
-                  ...(edgeType === 'primary' ? [isManualMatch.value ? '手动匹配' : '自动匹配'] : []),
-                  ...(evidencePaths.length > 0 ? [`证据 ${evidencePaths.length} 处`] : [])
-                ]
-                return (
-                  <div
-                    key={edge.id}
-                    class={{
-                      'tmdb-manual-match-modal__edge': true,
-                      'tmdb-manual-match-modal__edge--primary': edgeType === 'primary'
-                    }}
-                  >
-                    {edgeType !== 'primary' && (
-                      <Checkbox
-                        class="tmdb-manual-match-modal__edge-check"
-                        checked={selectedEdgeIds.value.includes(edge.id)}
-                        onChange={(e: { target: { checked: boolean } }) =>
-                          toggleEdgeSelect(edge, e.target.checked === true)
-                        }
-                      />
-                    )}
-                    <div class="tmdb-manual-match-modal__edge-poster">
-                      {edge.posterPath ? (
-                        <img src={tmdbImageUrl(edge.posterPath, 'w200') || undefined} alt={edge.title} />
-                      ) : (
-                        <span class="tmdb-manual-match-modal__edge-poster-empty">暂无海报</span>
-                      )}
-                    </div>
-                    <div class="tmdb-manual-match-modal__edge-info">
-                      <div class="tmdb-manual-match-modal__edge-title">
-                        <span class="tmdb-manual-match-modal__edge-name">
-                          {edge.title}
-                          {edge.year ? ` (${edge.year})` : ''}
-                        </span>
-                        {edgeType === 'primary' && (
-                          <span class="tmdb-manual-match-modal__badge tmdb-manual-match-modal__badge--primary">主绑定</span>
-                        )}
-                        {edgeType === 'manual' && (
-                          <span class="tmdb-manual-match-modal__badge">手动添加</span>
-                        )}
-                        {edge.matchStatus === 'notFound' && (
-                          <span class="tmdb-manual-match-modal__badge tmdb-manual-match-modal__badge--invalid">
-                            {ITEM_MATCH_STATUS_TAG_LABEL.notFound.label}
-                          </span>
-                        )}
-                      </div>
-                      <div class="tmdb-manual-match-modal__edge-meta">
-                        {metaParts.filter(Boolean).join(' · ')}
-                      </div>
-                      {evidencePaths.length > 0 && (
-                        <div
-                          class="tmdb-manual-match-modal__edge-paths"
-                          title={evidencePaths.join('\n')}
-                        >
-                          {evidencePaths[0]}
-                          {evidencePaths.length > 1 ? ` 等 ${evidencePaths.length} 处` : ''}
-                        </div>
-                      )}
-                    </div>
-                    <div class="tmdb-manual-match-modal__edge-actions">
-                      {edgeType === 'primary' && isManualMatch.value && (
-                        <Button
-                          size="small"
-                          type="text"
-                          danger
-                          loading={unbinding.value}
-                          onClick={() => void handleUnbind()}
-                        >
-                          解除绑定
-                        </Button>
-                      )}
-                      {edgeType !== 'primary' && canSetPrimary(edge) && (
-                        <Button
-                          size="small"
-                          type="text"
-                          loading={settingPrimaryId.value === edge.id}
-                          title="设为主绑定：资源主身份与标题将跟随该作品"
-                          onClick={() => void handleSetPrimary(edge)}
-                        >
-                          设为主绑定
-                        </Button>
-                      )}
-                      {edgeType !== 'primary' && (
-                        <Button
-                          size="small"
-                          type="text"
-                          danger
-                          loading={removingEdgeId.value === edge.id}
-                          onClick={() => void handleRemoveEdge(edge)}
-                        >
-                          移除
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* 模式切换：搜索匹配 / 自定义信息 */}
-        <div class="tmdb-manual-match-modal__mode">
-          <Segmented
-            value={mode.value}
-            onUpdate:value={(val: MatchMode) => (mode.value = val)}
-            options={[
-              { label: '搜索匹配', value: 'search' },
-              { label: '自定义信息', value: 'custom' }
-            ]}
-          />
-        </div>
-
-        {mode.value === 'search' ? (
-          <>
-            {/* 搜索区域：一次搜全部平台，来源以 Tag 区分；不预填资源标题（标题常与内容无关） */}
-            <div class="tmdb-manual-match-modal__search">
-              <Input
-                value={searchQuery.value}
-                onUpdate:value={(val: string) => (searchQuery.value = val)}
-                placeholder="输入影视名称，全平台同时搜索"
-                onPressEnter={handleSearch}
-              />
-              <Button type="primary" loading={searching.value} onClick={handleSearch}>
-                搜索
-              </Button>
-            </div>
-
-            {/* 来源 Tag 行：有结果的来源展示红点，点击切换查看 */}
-            {allResult.value && (
-              <div class="tmdb-manual-match-modal__source-tags">
-                {SOURCE_OPTIONS.map(opt => {
-                  const outcome = allResult.value?.sources[opt.value]
-                  const failed = outcome && !outcome.ok
-                  return (
-                    <Badge
-                      key={opt.value}
-                      dot={hasResultOf(opt.value)}
-                      offset={[-4, 0]}
-                      class="tmdb-manual-match-modal__source-badge"
-                    >
-                      <Tag
-                        color={activeSource.value === opt.value ? 'primary' : undefined}
-                        class="tmdb-manual-match-modal__source-tag--clickable"
-                        title={failed ? outcome!.error || '该来源搜索失败' : undefined}
-                        onClick={() => handleSourceTagClick(opt.value)}
-                      >
-                        {opt.label}
-                        {failed ? '（失败）' : ''}
-                      </Tag>
-                    </Badge>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* 搜索结果列表（当前来源，多选：按选择顺序编号，首位=主匹配） */}
-            <MetaResultList
-              results={allResult.value?.sources[activeSource.value]?.results ?? []}
-              selected={selectedResults.value}
-              loading={searching.value}
-              error={allResult.value?.sources[activeSource.value]?.error ?? null}
-              onToggle={handleToggle}
+            {/* 当前匹配：detail 由本组件加载下发，边操作状态在子组件，变更经 changed 回流刷新 */}
+            <CurrentMatchPanel
+              shareId={props.share.id}
+              detail={detail.value}
+              detailLoading={detailLoading.value}
+              detailError={detailError.value}
+              onChanged={() => void refreshAfterChange()}
+              onReload={() => void loadDetail()}
             />
-          </>
-        ) : (
-          /* 自定义信息表单 */
-          <div class="tmdb-manual-match-modal__custom-form">
-            <div class="form-row">
-              <label class="form-row__label">影片标题 *</label>
-              <Input
-                value={customForm.value.title}
-                onUpdate:value={(val: string) => (customForm.value.title = val)}
-                placeholder="必填，展示给用户的中文名称"
-              />
-            </div>
-            <div class="form-row">
-              <label class="form-row__label">类型</label>
+
+            {/* 模式切换：搜索匹配 / 自定义信息 */}
+            <div class="tmdb-manual-match-modal__mode">
               <Segmented
-                value={customForm.value.mediaType}
-                onUpdate:value={(val: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other') => (customForm.value.mediaType = val)}
+                value={mode.value}
+                onUpdate:value={(val: MatchMode) => (mode.value = val)}
                 options={[
-                  { label: '电影', value: 'movie' },
-                  { label: '剧集', value: 'tv' },
-                  { label: '游戏', value: 'game' },
-                  { label: '书籍', value: 'book' },
-                  { label: '漫画', value: 'comic' },
-                  { label: '软件', value: 'software' },
-                  { label: '课程', value: 'course' },
-                  { label: '音乐', value: 'music' },
-                  { label: '其他', value: 'other' }
+                  { label: '搜索匹配', value: 'search' },
+                  { label: '自定义信息', value: 'custom' }
                 ]}
               />
             </div>
-            <div class="form-row">
-              <label class="form-row__label">原名</label>
-              <Input
-                value={customForm.value.originalTitle}
-                onUpdate:value={(val: string) => (customForm.value.originalTitle = val)}
-                placeholder="选填，外文原名/日文名"
-              />
-            </div>
-            <div class="form-row form-row--inline">
-              <div class="form-field">
-                <label class="form-row__label">年份</label>
-                <InputNumber
-                  value={customForm.value.year}
-                  onUpdate:value={(val: number | null) => (customForm.value.year = val)}
-                  min={1900}
-                  max={2999}
-                  precision={0}
-                  placeholder="如 2024"
-                  class="tmdb-manual-match-modal__full-width"
+
+            {mode.value === 'search' && (
+              <>
+                {/* 搜索区域：一次搜全部平台，来源以 Tag 区分；不预填资源标题（标题常与内容无关） */}
+                <div class="tmdb-manual-match-modal__search">
+                  <Input
+                    value={searchQuery.value}
+                    onUpdate:value={(val: string) => (searchQuery.value = val)}
+                    placeholder="输入影视名称，全平台同时搜索"
+                    onPressEnter={handleSearch}
+                  />
+                  <Button type="primary" loading={searching.value} onClick={handleSearch}>
+                    搜索
+                  </Button>
+                </div>
+
+                {/* 来源 Tag 行：有结果的来源展示红点，点击切换查看 */}
+                {allResult.value && (
+                  <div class="tmdb-manual-match-modal__source-tags">
+                    {SOURCE_OPTIONS.map(opt => {
+                      const outcome = allResult.value?.sources[opt.value]
+                      const failed = outcome && !outcome.ok
+                      return (
+                        <Badge
+                          key={opt.value}
+                          dot={hasResultOf(opt.value)}
+                          offset={[-4, 0]}
+                          class="tmdb-manual-match-modal__source-badge"
+                        >
+                          <Tag
+                            color={activeSource.value === opt.value ? 'primary' : undefined}
+                            class="tmdb-manual-match-modal__source-tag--clickable"
+                            title={failed ? outcome!.error || '该来源搜索失败' : undefined}
+                            onClick={() => handleSourceTagClick(opt.value)}
+                          >
+                            {opt.label}
+                            {failed ? '（失败）' : ''}
+                          </Tag>
+                        </Badge>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* 搜索结果列表（当前来源，多选：按选择顺序编号，首位=主匹配） */}
+                <MetaResultList
+                  results={allResult.value?.sources[activeSource.value]?.results ?? []}
+                  selected={selectedResults.value}
+                  loading={searching.value}
+                  error={allResult.value?.sources[activeSource.value]?.error ?? null}
+                  onToggle={handleToggle}
                 />
-              </div>
-              <div class="form-field">
-                <label class="form-row__label">评分（0-10）</label>
-                <InputNumber
-                  value={customForm.value.voteAverage}
-                  onUpdate:value={(val: number | null) => (customForm.value.voteAverage = val)}
-                  min={0}
-                  max={10}
-                  step={0.1}
-                  placeholder="如 8.5"
-                  class="tmdb-manual-match-modal__full-width"
-                />
-              </div>
-            </div>
-            <div class="form-row">
-              <label class="form-row__label">海报地址</label>
-              <Input
-                value={customForm.value.posterUrl}
-                onUpdate:value={(val: string) => (customForm.value.posterUrl = val)}
-                placeholder="选填，http(s) 完整图片 URL"
-              />
-            </div>
-            <div class="form-row">
-              <label class="form-row__label">类型标签</label>
-              <Input
-                value={customForm.value.genres}
-                onUpdate:value={(val: string) => (customForm.value.genres = val)}
-                placeholder="选填，逗号分隔，如：科幻, 冒险"
-              />
-            </div>
-            <div class="form-row">
-              <label class="form-row__label">简介</label>
-              <Input
-                type="textarea"
-                value={customForm.value.overview}
-                onUpdate:value={(val: string) => (customForm.value.overview = val)}
-                placeholder="选填，剧情简介"
-                rows={3}
-              />
-            </div>
-          </div>
-        )}
+              </>
+            )}
+
+            {/* 自定义信息表单（实例常驻保草稿，visible 控制挂载，等价原条件渲染） */}
+            <CustomBindForm
+              ref={customFormRef}
+              shareId={props.share.id}
+              purgeForeignWorks={purgeForeignWorks.value}
+              visible={mode.value === 'custom'}
+              onChanged={() => void refreshAfterChange()}
+            />
           </div>
 
           {/* 右栏：资源文件树（匹配依据；数据复用 adminDetail 的 fileTree） */}
@@ -772,9 +367,9 @@ export default defineComponent({
           ) : (
             <Button
               type="primary"
-              disabled={!customForm.value.title.trim()}
-              loading={customBinding.value}
-              onClick={handleCustomBind}
+              disabled={!customFormRef.value?.customForm?.title?.trim()}
+              loading={customFormRef.value?.customBinding === true}
+              onClick={() => customFormRef.value?.handleCustomBind()}
             >
               保存并绑定
             </Button>

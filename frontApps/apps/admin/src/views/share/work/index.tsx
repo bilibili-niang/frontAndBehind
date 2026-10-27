@@ -7,13 +7,15 @@
  * :key 兼容影片键（e:/t: 3 段，首页卡主形态）/ 条目 id / 完整组键 / 旧 tmdbId 深链
  * 0925：管理员登录时明细卡内挂 ShareResourceActions 操作组——选中资源经管理端详情接口
  * 拉全量记录（C 端版本行缺 status/tags，标签编辑会静默清空；管理端接口下架态仍可访问）
+ * 本页拆分（纯移动不改逻辑）：展示区块迁至 components/{WorkHeaderCard,VersionGrid,ResourceDetailCard}，
+ * 纯函数迁至 workUtils.ts；状态编排（路由解析/数据拉取/SEO/懒加载缓存/竞态序号/播放链路/刷新语义）
+ * 全部保留在本文件。
  */
 import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Button, Empty, Icon, ResourceCard, Spin } from "@pkg/ui";
+import { Button, Empty } from "@pkg/ui";
 import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import { useModalHost } from "@/composables/useModalHost";
-import ContentList, { type ContentWork } from "../components/ContentList";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
 import {
@@ -28,17 +30,16 @@ import {
   type WorkVersions,
   type ShareItem,
 } from "@/api/share";
-import { KIND_TAG_LABEL, LINK_STATUS, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
-import { tmdbImageUrl, writeClipboard } from "@pkg/utils";
+import { tmdbImageUrl } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
-// 管理员操作组异步加载：仅 admin 渲染，C 端访客不背这份组件图（含 AI 识别/手动匹配/标签编辑等重依赖）
-const ShareResourceActions = defineAsyncComponent(() => import("@/components/ShareResourceActions"));
 const QuarkSaveModal = defineAsyncComponent(() => import("./components/QuarkSaveModal"));
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
-import { formatSeasonCoverage } from "../seasons";
-import { formatDateTime, formatBytes } from "../detail/utils";
+import type { ContentWork } from "@/views/share/components/ContentList";
 import type { RouteMeta } from "@/router/routeMeta";
+import WorkHeaderCard from "./components/WorkHeaderCard";
+import VersionGrid from "./components/VersionGrid";
+import ResourceDetailCard from "./components/ResourceDetailCard";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -153,24 +154,6 @@ export default defineComponent({
     watch(routeKey, () => {
       void loadWork();
     });
-
-    // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
-    // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
-    const posterUrl = computed(() => tmdbImageUrl(work.value?.posterPath) ?? "");
-
-    // 作品类型文案（0926）：作品页此前无类型标识，游戏/影视/书籍无法分辨；
-    // 复用管理端 KIND_TAG_LABEL 文案（movie/tv/game/book/...），legacy works 接口无 kind 时不渲染
-    const kindLabel = computed(() => {
-      const kind = (work.value as { kind?: string } | null)?.kind;
-      return kind ? (KIND_TAG_LABEL[kind]?.label ?? null) : null;
-    });
-
-    const versionCount = computed(() => work.value?.versions?.length ?? 0);
-    const validCount = computed(
-      () =>
-        work.value?.versions?.filter((v) => v.linkStatus === LINK_STATUS.VALID)
-          .length ?? 0,
-    );
 
     // 选中式版本卡（0924）：点击选中而非跳转，默认选第一个（内容体积最大）；下方展示明细 + 文件树
     const selectedId = ref("");
@@ -388,53 +371,6 @@ export default defineComponent({
       await loadWork();
     };
 
-    const openLink = () => {
-      const url = selectedRecord.value?.url;
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    };
-
-    // 复制提取码（0924 用户需求）：clipboard API + execCommand 兜底，按钮文案 2s 反馈
-    const copied = ref(false);
-    let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-    const copyExtractCode = async () => {
-      const code = selectedRecord.value?.extractCode;
-      if (!code) return;
-      copied.value = await writeClipboard(code);
-      clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => {
-        copied.value = false;
-      }, 2000);
-    };
-
-    // 文件数：存储值 fileCount 不可信（历史坑），有树时递归现算，无树回退存储值
-    // 根节点本身是文件（2026-10-09 单文件分享不包合成目录壳）时直接计 1
-    const realFileCount = (node: any): number => {
-      if (node?.type === "file") return 1;
-      let n = 0;
-      for (const child of node?.children ?? []) {
-        n += child.type === "dir" ? realFileCount(child) : 1;
-      }
-      return n;
-    };
-    const fileCountLabel = computed(() => {
-      if (selectedTree.value) return String(realFileCount(selectedTree.value));
-      return selectedVersion.value?.fileCount != null ? String(selectedVersion.value.fileCount) : "未知";
-    });
-
-    // 无树原因标注（2026-10-04）：磁力天然无树 / 失效链取不到 / 缺码锁树 / 未探测可补——
-    // 替代干巴巴的「暂未获取到目录结构」，管理员一眼知道该不该补
-    const treeEmptyReason = computed(() => {
-      const rec = selectedRecord.value;
-      if (!rec) return "暂未获取到该资源的目录结构。";
-      if (rec.platform === "MAGNET") return "磁力/电驴资源：链接有效但无网盘目录结构（DHT 元数据不可得）。";
-      if (Number(rec.linkStatus) === LINK_STATUS.INVALID) return "链接已失效，无法获取目录结构。";
-      if (Number(rec.linkStatus) === LINK_STATUS.VALID)
-        return "链接有效但目录不可访问（缺提取码或分享受限），未能获取目录结构。";
-      if (Number(rec.linkStatus) === LINK_STATUS.UNCHECKED || Number(rec.linkStatus) === LINK_STATUS.ERROR)
-        return "链接尚未探测成功，可执行「检测链接」「更新文件树」补齐。";
-      return "暂未获取到该资源的目录结构。";
-    });
-
     const goBack = () => {
       if (window.history.length > 1) router.back();
       else void router.push("/share/home");
@@ -478,197 +414,32 @@ export default defineComponent({
         <div class="share-work">
           <LandingHeader />
           <main class="share-work__main">
-            <header class="share-work__header">
-              <Button class="share-work__back" onClick={goBack}>
-                <Icon name="back" />
-                返回资源广场
-              </Button>
-              <div class="share-work__head-row">
-                <aside class="share-work__poster">
-                  {posterUrl.value ? (
-                    <img
-                      src={posterUrl.value}
-                      alt={`${work.value.title ?? work.value.tmdbTitle ?? "作品"} 海报`}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span class="share-work__poster-empty" aria-hidden="true">
-                      暂无海报
-                    </span>
-                  )}
-                </aside>
-                <div class="share-work__head-info">
-                  <h1 class="share-work__title">{work.value.title ?? work.value.tmdbTitle ?? "未知作品"}</h1>
-                  <p class="share-work__meta-row">
-                    {kindLabel.value && (
-                      <span class="share-work__kind-chip">{kindLabel.value}</span>
-                    )}
-                    {work.value.year ? <span>{work.value.year} 年</span> : null}
-                    {work.value.rating != null && (
-                      <span class="share-work__rating">{work.value.rating.toFixed(1)} 分</span>
-                    )}
-                    <span>{versionCount.value} 个版本</span>
-                    <span>{validCount.value} 条有效链接</span>
-                  </p>
-                  {/* 影片详情（0924）：TMDB 简介直接展示在头部 */}
-                  {work.value.overview && <p class="share-work__overview">{work.value.overview}</p>}
-                </div>
-              </div>
-            </header>
-
-            <section class="share-work__versions-card">
-              <div class="share-work__section-heading">
-                <span>全部版本</span>
-                <span class="share-work__section-tip">点击选中查看资源详情与文件树</span>
-              </div>
-              <div class="share-work__grid">
-                {work.value.versions.map((v) => (
-                  <div
-                    key={v.id}
-                    class={[
-                      "share-work__cell",
-                      {
-                        "share-work__cell--selected": v.id === selectedVersion.value?.id,
-                        "share-work__cell--offline":
-                          Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE,
-                      },
-                    ]}
-                    role="button"
-                    tabindex={0}
-                    onPointerdown={() => prefetchDetail(v.id)}
-                    onClick={() => selectVersion(v.id)}
-                    onKeydown={(e: KeyboardEvent) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        selectVersion(v.id);
-                      }
-                    }}
-                  >
-                    {/* 0924 选中式：卡不再跳转/外跳，点击仅选中，明细与文件树在下方展示 */}
-                    <ResourceCard item={v} seen={isSeen(v.id)} />
-                    {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
-                    {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
-                      <span class="share-work__cell-offline">已下架</span>
-                    )}
-                    {/* 多季合集资源覆盖标识 */}
-                    {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons) && (
-                      <span class="share-work__seasons">
-                        {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons)}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-
+            <WorkHeaderCard work={work.value} onBack={goBack} />
+            <VersionGrid
+              versions={work.value.versions}
+              selectedId={selectedVersion.value?.id ?? ""}
+              isSeen={isSeen}
+              onSelect={selectVersion}
+              onPrefetch={prefetchDetail}
+            />
             {/* 选中资源明细（0924）：影片在该资源内的信息 + 资源文件树；0925 管理员操作组挂在明细与文件树之间 */}
             {selectedVersion.value && (
-              <section class="share-work__detail-card">
-                <div class="share-work__section-heading">
-                  <span>资源详情</span>
-                </div>
-                <div class="share-work__detail-info">
-                  <dl class="share-work__detail-meta">
-                    <div class="share-work__detail-item">
-                      <dt>资源标题</dt>
-                      <dd>{selectedRecord.value?.title}</dd>
-                    </div>
-                    <div class="share-work__detail-item">
-                      <dt>平台</dt>
-                      <dd>{PLATFORM_LABELS[selectedRecord.value?.platform ?? ""] ?? selectedRecord.value?.platform}</dd>
-                    </div>
-                    <div class="share-work__detail-item">
-                      <dt>链接状态</dt>
-                      <dd>{selectedRecord.value?.linkStatus === LINK_STATUS.VALID ? "有效" : selectedRecord.value?.linkStatus === LINK_STATUS.INVALID ? "已失效" : selectedRecord.value?.linkStatus === LINK_STATUS.ERROR ? "检测异常" : "待检测"}</dd>
-                    </div>
-                    {(selectedRecord.value as { coveredSeasons?: number[] } | null)?.coveredSeasons?.length ? (
-                      <div class="share-work__detail-item">
-                        <dt>覆盖季</dt>
-                        <dd>{formatSeasonCoverage((selectedRecord.value as unknown as { coveredSeasons?: number[] }).coveredSeasons)}</dd>
-                      </div>
-                    ) : null}
-                    <div class="share-work__detail-item">
-                      <dt>内容体积</dt>
-                      <dd>{formatBytes((selectedRecord.value as { totalSize?: number | null } | null)?.totalSize) ?? "未知"}</dd>
-                    </div>
-                    <div class="share-work__detail-item">
-                      <dt>文件数</dt>
-                      <dd>{fileCountLabel.value}</dd>
-                    </div>
-                    <div class="share-work__detail-item">
-                      <dt>收录时间</dt>
-                      <dd>{formatDateTime(selectedRecord.value?.createdAt)}</dd>
-                    </div>
-                    {selectedRecord.value?.extractCode ? (
-                      <div class="share-work__detail-item">
-                        <dt>提取码</dt>
-                        <dd>{selectedRecord.value.extractCode}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
-                  <div class="share-work__detail-actions">
-                    {permissionStore.isAdmin && firstPlayable.value && (
-                      <Button
-                        type="primary"
-                        class="share-work__play"
-                        onMouseenter={() => handlePlayPrefetch(firstPlayable.value!)}
-                        onPointerdown={() => handlePlayPrefetch(firstPlayable.value!)}
-                        onClick={handlePlayFirst}
-                      >
-                        在线播放
-                      </Button>
-                    )}
-                    {selectedRecord.value?.extractCode && (
-                      <Button class="share-work__copy" onClick={copyExtractCode}>
-                        <Icon name={copied.value ? "ok-bold" : "copy"} />
-                        {copied.value ? "已复制" : "复制提取码"}
-                      </Button>
-                    )}
-                    {selectedRecord.value?.url && (
-                      <Button type="primary" class="share-work__open" onClick={openLink}>
-                        <Icon name="link" />
-                        打开网盘链接
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {permissionStore.isAdmin && selectedRecord.value && (
-                  <div class="share-work__admin-bar">
-                    <ShareResourceActions
-                      record={selectedRecord.value}
-                      onChanged={refreshSelected}
-                      enableHardDelete
-                      onPurged={handlePurged}
-                      navigateToWorkAfterAiReview
-                      onQuarkSave={openQuarkSave}
-                    />
-                  </div>
-                )}
-                <div class="share-work__tree">
-                  <div class="share-work__section-heading">
-                    <span>资源文件树</span>
-                  </div>
-                  {/* 固定高度容器：加载/空态/树三种状态渲染在同一容器内，切换选中不抖动 */}
-                  <div class="share-work__tree-scroll">
-                    {treeLoading.value ? (
-                      <div class="share-work__tree-loading">
-                        <Spin />
-                      </div>
-                    ) : selectedTree.value ? (
-                      <ContentList
-                        tree={selectedTree.value}
-                        works={selectedWorks.value}
-                        truncated={selectedTruncated.value}
-                        platform={selectedRecord.value?.platform ?? null}
-                        onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
-                        onPlayPrefetch={permissionStore.isAdmin ? handlePlayPrefetch : undefined}
-                      />
-                    ) : (
-                      <div class="share-work__tree-empty">{treeEmptyReason.value}</div>
-                    )}
-                  </div>
-                </div>
-              </section>
+              <ResourceDetailCard
+                record={selectedRecord.value}
+                isAdmin={permissionStore.isAdmin}
+                firstPlayable={firstPlayable.value}
+                treeLoading={treeLoading.value}
+                tree={selectedTree.value}
+                works={selectedWorks.value}
+                treeTruncated={selectedTruncated.value}
+                storedFileCount={selectedVersion.value.fileCount ?? null}
+                onPlayFile={handlePlayFile}
+                onPlayPrefetch={handlePlayPrefetch}
+                onPlayFirst={handlePlayFirst}
+                onRefresh={refreshSelected}
+                onPurged={handlePurged}
+                onQuarkSave={openQuarkSave}
+              />
             )}
           </main>
         </div>
