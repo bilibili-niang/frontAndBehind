@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `skills/INDEX.md` | 35 个项目 skill 总目录（2026-10-10 实测，含 `skills/ace-taffy/` 永雏塔菲人格 skill） + 29 个 BMAD 方法论 skill（`.claude/skills/bmad-*`） | 编码/调试前匹配 skill；塔菲人格另见 §1 触发行；BMAD 入口 `bmad-help` |
 | `.docs/09-07/攒点工具品牌规范.md` | **项目品牌（2026-09-07 锁定）**：中文站名 `攒点工具` / 英文代号 `zandian` / 域名 `fight4beauty.com`（崩坏 3 slogan 致敬）/ 子域 `zandian.fight4beauty.com`（用户手动加）/ 包前缀**保持 `@pkg/*` 不变** | 改 admin 前后端、品牌文案、路由、CORS 白名单前必查 |
 
-✅ BMAD-METHOD v6.12.0 已装（2026-09-07）：29 个 skill 落在 `.claude/skills/bmad-*`，工作目录在 `_bmad/`，文档输出在 `_bmad-output/`。触发入口 `bmad-help`；与本项目 `skills/` 开发规范 skill 并存，互不替代。历史遗留描述（file-manager 旧项目 Electron + Vuetify 3 + Express + SQLite）与当前 admin/fileManagerServer（Koa + MySQL）架构不符，勿参考。
+✅ BMAD-METHOD v6.12.0 已装（2026-09-07）：29 个 skill 落在 `.claude/skills/bmad-*`，工作目录在 `_bmad/`，文档输出在 `_bmad-output/`。触发入口 `bmad-help`；与本项目 `skills/` 开发规范 skill 并存，互不替代。⚠️ file-manager 前后端已于 2026-10-27 整体删除（历史实现溯 git 历史）；旧文档中 file-manager 相关描述（Electron + Vuetify 3 + Express + SQLite 等）一律勿参考。
 
 ---
 
@@ -49,12 +49,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 层 | 关键事实 |
 |----|---------|
-| 后端 | **双应用同构**：Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）。`crossPlatformBackend` 端口 **30033**（`.env`）/ 3279（`.env.development`）；`fileManagerServer` 端口 **30999**。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理）。定时任务体系 `src/cron/`（scheduler setTimeout 驱动 + DB 状态落库，重启自动恢复——重启沿用 DB `nextRunAt`，interval 任务不因连续部署顺延，`30762f80`；新增任务三步：`cron/jobs/` 建 `xxx.job.ts` 继承 `BaseJob` → `jobRegistry` 注册 → `BUILTIN_JOB_SEEDS` 补 seed）。**job 已 19 类**（2026-10-27 实测，另有抽象基类 base.job.ts 不计）：panCrawl / seoPush / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview / tmdbIngest / treeRefresh（刷文件树）/ quarkKeepAlive（夸克 cookie 保活）/ itemAutoMatch（条目自动匹配）/ metaEnrich（文件树识别内容类型→多源刮削，`service/Share/MetaEnrichService/`）/ mailReport（邮件日报）/ contentDedup / quarkDirectUrlWarm（夸克直链预热）/ telegramChannel（TG 频道搜索）/ workflowTrigger。**Share 资源已 item 化**（2026-09-22，commit `e1568ead`）：`share_item` 表 + `service/Share/ItemService/`，C 端读路径已切换（`/share/works` 仅旧深链过渡）。**分类体系已退役**（2026-09-29，commit `c5f7c735`，breaking）：标签体系为唯一分类维度，Share 表已摘 `categoryId`。元数据多源 `service/Share/MetaProvider/`（TMDB / Google Books / 豆瓣书籍 / bgm.tv / Steam / RAWG，外部 API 走 CF Workers 反代）。夸克播放 302 直连优先 + 流代理降级（`QuarkPlayService`）；阿里云盘分享已支持（aliyunpanshare 导入 3.5 万条，`e15fe322`） |
-| 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；**全站路由已 hash → history**（2026-09-29，commit `f7ec4b36`，SEO 死链根因修复）；file-manager 用 Vue 3 `.vue` + Vite + Electron（5174）；code-scope 用 Vue 3 + Vite 6 + Electron 31 + ts-morph 28（本地 JS/TS 静态审查客户端，详见 §8）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删）。后台移动端适配已落地（触控目标/表格密度/断点 **768**）。resume 域已大改版（2026-10）：画布 A4 真分页渲染/智能分页/模块组长按拖拽。列表批量操作上限 **500**、操作列 dropdown 模式（千行渲染优化）、批量硬删 SQL 化+事务（`b111c4b5`） |
+| 后端 | **Koa 2.x + Sequelize + MySQL + `koa-swagger-decorator`（非 koa-router）**，单应用 `crossPlatformBackend`，端口 **30033**（`.env`）/ 3279（`.env.development`）。日志全级别写 `app_log` 表（`log4js` + `dbAppender`，`dataClean.job` 定期清理）。定时任务体系 `src/cron/`（scheduler setTimeout 驱动 + DB 状态落库，重启自动恢复——重启沿用 DB `nextRunAt`，interval 任务不因连续部署顺延，`30762f80`；新增任务三步：`cron/jobs/` 建 `xxx.job.ts` 继承 `BaseJob` → `jobRegistry` 注册 → `BUILTIN_JOB_SEEDS` 补 seed）。**job 已 19 类**（2026-10-27 实测，另有抽象基类 base.job.ts 不计）：panCrawl / seoPush / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview / tmdbIngest / treeRefresh（刷文件树）/ quarkKeepAlive（夸克 cookie 保活）/ itemAutoMatch（条目自动匹配）/ metaEnrich（文件树识别内容类型→多源刮削，`service/Share/MetaEnrichService/`）/ mailReport（邮件日报）/ contentDedup / quarkDirectUrlWarm（夸克直链预热）/ telegramChannel（TG 频道搜索）/ workflowTrigger。**Share 资源已 item 化**（2026-09-22，commit `e1568ead`）：`share_item` 表 + `service/Share/ItemService/`，C 端读路径已切换（`/share/works` 仅旧深链过渡）。**分类体系已退役**（2026-09-29，commit `c5f7c735`，breaking）：标签体系为唯一分类维度，Share 表已摘 `categoryId`。元数据多源 `service/Share/MetaProvider/`（TMDB / Google Books / 豆瓣书籍 / bgm.tv / Steam / RAWG，外部 API 走 CF Workers 反代）。夸克播放 302 直连优先 + 流代理降级（`QuarkPlayService`）；阿里云盘分享已支持（aliyunpanshare 导入 3.5 万条，`e15fe322`） |
+| 前端 | admin 用 Vue 3 **TSX** + Vite 5 + SSG（端口 3300）；**全站路由已 hash → history**（2026-09-29，commit `f7ec4b36`，SEO 死链根因修复）；code-scope 用 Vue 3 + Vite 6 + Electron 31 + ts-morph 28（本地 JS/TS 静态审查客户端，详见 §8）；**三层 UI**：业务 → `@pkg/ui`（ICE UI，前缀 `ice-`）→ `packages/ant-design-vue/`（本地 fork 4.2.6，不可删）。后台移动端适配已落地（触控目标/表格密度/断点 **768**）。resume 域已大改版（2026-10）：画布 A4 真分页渲染/智能分页/模块组长按拖拽。列表批量操作上限 **500**、操作列 dropdown 模式（千行渲染优化）、批量硬删 SQL 化+事务（`b111c4b5`） |
 | 小程序 | Taro 3 + Vue 3，独立 `@pkg/*` 体系，**不共享** frontApps node_modules |
 | 工具箱 | **攒点工具**（109 工具全目录，需求：`.docs/09-15/时间计算器与工具箱模块需求.md`）：注册表唯一数据源 `apps/admin/src/constants/tools.ts`（`RELEASED_WAVE` 控制上线波次，当前 **5**，未上线渲染「规划中」占位）；工具页 `views/tools/<key>/index.tsx`（routeMeta 含 SEO 三件套 + `requiresAuth:false + hideInMenu + purePage`）；公共壳 `ToolPageShell`/`TransformPane`，转换内核 `views/tools/utils/`（纯函数设计；工具内核单测待补，`.test/frontApps/unit/` 现仅 QuarkSaveModal 存取测试）；**新增工具 = 建目录 + 注册表一行**，门户/header ToolMegaMenu/搜索三处自动出现 |
 | 路由 | `koa-swagger-decorator` 装饰器；Swagger `/swagger-html` |
-| 分层 | crossPlatformBackend `controller/ → service/ → repository/`；fileManagerServer 严格 `Router → Controller → Service → Repository`，**Router/Controller 禁写 SQL** |
+| 分层 | crossPlatformBackend `controller/ → service/ → repository/`，**Controller 不写 SQL** |
 | 双 Token | `Authorization`（`Bearer JWT`，兼容老 Basic）+ `Blade-Auth`（纯 JWT，**主校验**）。真正 401 校验在 `crossPlatformBackend/src/middleware/jwtMiddleware.ts` 的 `jwtMust`（不是 `@behind/utils/src/jwt.ts`）；前端 `apps/admin/src/api/request.ts` 自动注入；401 → 重试 1 次；dev 环境 + 本地访问自动放行（按 `isAdmin=1` 查用户） |
 | 响应契约 | `{ code, success, msg, data }`（`ctxBody` 实现于 `@behind/utils/src/error.ts`，经 `index.ts` re-export）；列表 `data.records/total/current/size` |
 | 管理接口权限 | HTTP 侧统一 `jwtMust + roleMust('admin')` 中间件（2026-10-10 核实，全仓无 `permissionMust`）；`share:manage` 权限标识仅用于 WS 订阅鉴权（`main.ts` `authorizeSubscription`） |
@@ -68,8 +68,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # 根目录快捷命令（一行启动）
 pnpm adminBackend:dev          # Admin 后端（端口 30033，以 .env 实际为准）
 pnpm adminFront:dev            # Admin 前端（端口 3300）
-pnpm fileManagerBackend:dev    # 文件管理后端（端口 30999）
-pnpm fileManagerFront:dev      # 文件管理前端（端口 5174）
 
 # CodeScope（桌面客户端，frontApps/apps/code-scope）
 pnpm codeScope:dev             # vite + electron 开发（仓库根即可）
@@ -79,7 +77,6 @@ pnpm codeScope:test            # vitest run（引擎改动必须在真实项目�
 
 # 单文件测试
 cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <路径>
-cd backend/apps/fileManagerServer && node --test <完整路径>
 
 # 前端（admin）单测——vitest（tsx --test 跑不了，测试文件 import 'vitest'；现仅 QuarkSaveModal 存取 1 个测试）
 cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
@@ -87,8 +84,6 @@ cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
 # Open-It（独立 workspace，根目录无快捷键，必须 cd 进 open-it/ 执行）
 cd open-it && pnpm check          # 门禁：eslint + prettier + vitest
 cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC 工具链）
-
-# file-manager dev 启动顺序：后端 + vite + electron，concurrently + wait-on http://localhost:30999/api/health http://localhost:5174 同步
 ```
 
 ⚠️ **脚本分层**：workspace 根只有子集，完整脚本在 app 级（`backend/apps/<app>/`、`frontApps/apps/<app>/`）。老冒烟/测试键（`api:test:all`、`adminBackend:test*`、`fileManagerBackend:test*`）已于 2026-09-04 全部移除，实际跑法只有 `tsx --test` / `node --test`。
@@ -101,7 +96,7 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 |----|--------------------------|---------|
 | CI 后端 workflow | `backend-deploy.yml` / `frontend-build.yml` | **GitHub Actions 已全部停用**（2026-09-05 起免费额度耗尽，workflow 文件仅遗留参考，勿 re-enable）；现行后端部署 = **webhook 链路**（2026-09-18 起，见 §7） |
 | Vercel 输出目录 | `dist/admin` | **`dist`**（`vercel.json` 实测） |
-| fileManagerServer 数据库 | SQLite（sql.js） | **MySQL**（`config/sequelize.ts` `dialect: 'mysql'`，`FM_DB_*`） |
+| fileManagerServer | 旧文档描述 SQLite（sql.js）/ 测试目录 `backend/.test/fileManagerServer/unit/` | **整个应用已于 2026-10-27 删除**（前后端目录、脚本、测试、CI job 同步清理）；上述描述均失效 |
 | skills 总数 | 20~29 | **35**（`skills/` 子目录实测，2026-10-10，另加 29 个 `.claude/skills/bmad-*`） |
 | `ctxBody` 位置 | `@behind/utils/src/response.ts` | **`error.ts`**（`index.ts` re-export） |
 | `useSearchTableMultiple` | hook 之一 | **已删除**（2026-10-27 实删，零引用死文件；此前 09 月记录「已删除」时文件实际仍在磁盘，见 `.docs/10-27/useSearchTable冗余整治方案.md`） |
@@ -144,7 +139,7 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 - **后端部署（2026-09-18 起，webhook 链路）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志 `/opt/webhook-hooks/deploy-backend.log`；文档 `.docs/09-18/Webhook部署链路上线.md`
 - **GitHub Actions 已停用**（`backend-deploy.yml` / `frontend-build.yml` 均 disable，私有仓按分钟计费，勿随意 re-enable；文件保留仅供参考）
 - **Vercel**（前端，免费不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps），仅 `main` 分支自动部署
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时只提交自己声明的文件
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 12 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时只提交自己声明的文件
 
 ---
 
@@ -154,8 +149,8 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 
 | 工作区 | 说明 | 关键入口 |
 |--------|------|---------|
-| `backend/` | 后端 Monorepo | `apps/crossPlatformBackend/` + `apps/fileManagerServer/` + `packages/`（`@behind/common`、`@behind/utils`） |
-| `frontApps/` | 前端 Monorepo（admin + file-manager + code-scope） | `apps/admin/`（端口 3300）；`apps/code-scope/`（Electron 31 + ts-morph，包名 `@pkg/code-scope`） |
+| `backend/` | 后端 Monorepo | `apps/crossPlatformBackend/` + `packages/`（`@behind/common`、`@behind/utils`） |
+| `frontApps/` | 前端 Monorepo（admin + code-scope） | `apps/admin/`（端口 3300）；`apps/code-scope/`（Electron 31 + ts-morph，包名 `@pkg/code-scope`） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信） |
 | `open-it/` | **独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」） | 10 种查看器全真实现；**不适用本仓前端规则**（无 @pkg/ui、自有 `--oi-*` token 体系）；门禁 `pnpm check`（eslint+prettier+vitest）与 `pnpm check:rust`（需 MSVC 工具链），均在 `open-it/` 内执行（根目录无快捷键）；真机验证走 CDP 探针（`.temp/cdp-media-probe/`）；详情 → AGENTS.md §14 |
 

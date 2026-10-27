@@ -14,10 +14,12 @@ export default defineComponent({
     // 自定义窗口拖动（data-tauri-drag-region 在本机失效的兜底）：header 全区
     // mousedown → startDragging 原生拖动循环。排除整条 tabbar（含标签间空隙）：
     // 原生拖动会把按下滑动的手势判定为拖拽意图，click 不再派发——
-    // 任何可能承载点击的区域（按钮/标签/标签条）都不得进入拖动
+    // 任何可能承载点击的区域（按钮/标签/标签条）都不得进入拖动。
+    // 设置浮层挂在 header 内部（全局遮罩），整棵子树排除——否则下拉/滑杆/取色器
+    // 的 mousedown 全被原生拖动捕获，控件完全不可交互（2026-10-27 实测事故）
     function onDragStart(e: MouseEvent): void {
       if (e.button !== 0) return
-      if ((e.target as HTMLElement).closest('button, .tabbar')) return
+      if ((e.target as HTMLElement).closest('button, .tabbar, .settings-mask')) return
       void win.startDragging()
     }
 

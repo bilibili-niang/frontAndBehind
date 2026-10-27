@@ -7,7 +7,7 @@ description: 后端响应统一契约（code/success/msg/data + 分页字段）�
 
 ## Purpose
 
-统一本仓库后端（尤其 `admin/apps/file-manager/server`）的返回结构与通用中间逻辑，避免前后端分页协议不一致、列表组件无法渲染、错误处理分散。
+统一本仓库后端（`crossPlatformBackend`）的返回结构与通用中间逻辑，避免前后端分页协议不一致、列表组件无法渲染、错误处理分散。
 
 本 skill 同时吸收历史 `koa-api` 项目的规范化经验（该项目已移出仓库，仅存经验引用）：
 
@@ -26,7 +26,7 @@ description: 后端响应统一契约（code/success/msg/data + 分页字段）�
 
 - 前端请求类型定义：`admin/packages/core/src/api/request.ts`
 - 列表协议实际消费方：`admin/packages/core/src/components/search-table/index.tsx`
-- 现有 file-manager 列表示例：`admin/apps/file-manager/server/src/routes/files.ts`
+- 现有列表示例：`backend/apps/crossPlatformBackend/src/controller/Share/SharePublicController.ts`（list 端点）
 - 统一响应工具：`backend/packages/utils/src/response.ts`（`successResponse` / `errorResponse` / `paginationResponse`；后端经 `src/utils/index.ts` 的 `ctxBody` 转出）
 
 ## Contract levels
@@ -187,9 +187,8 @@ interface PageResult<T> {
 
 | 文件 | 说明 |
 |------|------|
-| `fileManagerServer/src/repository/sequelize/base.repository.ts` | pageQuery 方法定义 |
-| `fileManagerServer/src/types/pagination.ts` | PageRequest、PageResult、辅助函数 |
-| `packages/shared/src/pagination.ts` | normalizePaginationQuery、buildPaginationMeta |
+| `crossPlatformBackend/src/repository/BaseRepository.ts` | 分页查询基座 |
+| `@behind/common`（`packages/shared/src/pagination.ts`） | normalizePagination / normalizePositiveInt |
 
 ### Controller 直接返回
 

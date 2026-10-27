@@ -2,15 +2,12 @@
   "name": "frontApps",
   "version": "1.0.0",
   "private": true,
-  "description": "前端 Monorepo - 管理后台 + 文件管理应用",
+  "description": "前端 Monorepo - 管理后台应用",
   "scripts": {
     "========== Admin 前端 ==========": "",
     "adminFront:dev": "pnpm --filter @pkg/admin adminFront:dev",
     "adminFront:build:test": "pnpm --filter @pkg/admin adminFront:build:test",
     "adminFront:build:prod": "pnpm --filter @pkg/admin adminFront:build",
-    "========== FileManager 前端 ==========": "",
-    "fileManagerFront:dev": "pnpm --filter @pkg/file-manager fileManagerFront:dev",
-    "fileManagerFront:build": "pnpm --filter @pkg/file-manager fileManagerFront:build",
     "========== CodeScope ==========": "",
     "codeScope:dev": "pnpm --filter @pkg/code-scope codeScope:dev",
     "codeScope:build": "pnpm --filter @pkg/code-scope codeScope:build",
@@ -18,8 +15,7 @@
     "codeScope:lint": "pnpm --filter @pkg/code-scope codeScope:lint",
     "codeScope:test": "pnpm --filter @pkg/code-scope codeScope:test",
     "========== 快捷启动命令 ==========": "",
-    "start:admin": "pnpm adminFront:dev",
-    "start:fileManager": "pnpm fileManagerFront:dev"
+    "start:admin": "pnpm adminFront:dev"
   },
   "dependencies": {
     "@pkg/config": "workspace:*",

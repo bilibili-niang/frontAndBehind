@@ -2,7 +2,7 @@
   "name": "backend",
   "version": "1.0.0",
   "private": true,
-  "description": "后端 Monorepo - Koa API + File Manager Server",
+  "description": "后端 Monorepo - Koa API",
   "scripts": {
     "========== 共享包构建命令 ==========": "",
     "build:common": "pnpm --filter @behind/common build",
@@ -14,11 +14,7 @@
     "adminBackend:start": "pnpm --filter @pkg/koa-api adminBackend:start",
     "adminBackend:build": "pnpm build:packages && pnpm --filter @pkg/koa-api adminBackend:build",
     "adminBackend:lint": "pnpm --filter @pkg/koa-api adminBackend:lint",
-    "adminBackend:typecheck": "pnpm --filter @pkg/koa-api adminBackend:typecheck",
-    "========== FileManager 后端服务 ==========": "",
-    "fileManagerBackend:dev": "pnpm --filter @pkg/file-manager-server fileManagerBackend:dev",
-    "fileManagerBackend:start": "pnpm --filter @pkg/file-manager-server fileManagerBackend:start",
-    "fileManagerBackend:build": "pnpm build:packages && pnpm --filter @pkg/file-manager-server fileManagerBackend:build"
+    "adminBackend:typecheck": "pnpm --filter @pkg/koa-api adminBackend:typecheck"
   },
   "keywords": [
     "koa",

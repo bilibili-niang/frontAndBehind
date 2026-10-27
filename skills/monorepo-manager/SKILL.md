@@ -22,11 +22,9 @@ description: Monorepo 管理。依赖版本同步、工作区配置、跨包依�
 frontAndBehind/
 ├── backend/                    # 后端 Monorepo（独立 pnpm-workspace.yaml）
 │   ├── apps/crossPlatformBackend/   # Koa 后端（@pkg/koa-api）
-│   ├── apps/fileManagerServer/      # Koa 文件管理后端（@pkg/file-manager-server）
 │   └── packages/                    # @behind/common, @behind/utils
 ├── frontApps/                  # 前端 Monorepo（独立 pnpm-workspace.yaml）
 │   ├── apps/admin/                  # Vue 3 管理后台（@pkg/admin）
-│   ├── apps/file-manager/           # 文件管理前端（@pkg/file-manager）
 │   └── packages/                    # @pkg/core, @pkg/ui, @pkg/styles 等 12 个包
 ├── mini-app/                   # 小程序 Monorepo（独立 pnpm-workspace.yaml）
 │   ├── apps/admin/                  # Taro 小程序
