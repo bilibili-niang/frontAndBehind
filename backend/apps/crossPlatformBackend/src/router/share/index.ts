@@ -7,7 +7,10 @@
 import { SwaggerRouter } from 'koa-swagger-decorator'
 import { swaggerSpec } from '@/config/swagger'
 import {
-  ShareController,
+  SharePublicController,
+  ShareAdminController,
+  ShareMetaAdminController,
+  ShareImageProxyController,
   ShareItemController,
   ShareExcelImportController,
   ShareReviewController,
@@ -27,7 +30,11 @@ const router = new SwaggerRouter({
 
 router.swagger()
 
-router.applyRoute(ShareController)
+// 2026-10-27 拆分：原 ShareController（37 端点）拆为 4 个控制器，逐一 applyRoute（路由 path/tag 零变化）
+router.applyRoute(SharePublicController)
+router.applyRoute(ShareAdminController)
+router.applyRoute(ShareMetaAdminController)
+router.applyRoute(ShareImageProxyController)
 router.applyRoute(ShareLinkCheckController)
 router.applyRoute(ShareTagController)
 router.applyRoute(ShareHealthController)

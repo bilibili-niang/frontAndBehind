@@ -1,0 +1,255 @@
+/**
+ * ShareService 职责E：管理端写路径 + detail/reportView/publicViewByHash（2026-10-27 自 index.ts 平移拆分，纯移动不改逻辑）
+ *
+ * 原类方法转模块级导出函数，shareRepo 由 facade（index.ts）首参传入（this.shareRepo）；
+ * 公开方法名/签名/返回值经 facade 委托保持不变。写路径失效入口 invalidateWorksCache /
+ * invalidateSitemapCache 语义不变（worksCache 失效回调 facade 注册的 getWorksAggregate）。
+ */
+
+import { Op } from 'sequelize'
+import Share from '@/schema/share/Share'
+import ShareItem from '@/schema/share/ShareItem'
+import ShareItemMap from '@/schema/share/ShareItemMap'
+import ShareTagMap from '@/schema/share/ShareTagMap'
+import ShareFilmMap from '@/schema/share/ShareFilmMap'
+import { SHARE_STATUS } from '@/config/shareEnums'
+import { partitionSoftDeletable } from './batchRemove'
+import { shareTagService } from '@/service/Share/ShareTagService'
+import { shareItemService } from '@/service/Share/ItemService'
+import { BusinessError } from '@behind/utils'
+import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
+import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
+import seq from '@/config/db'
+import type ShareRepository from '@/repository/ShareRepository'
+import { info as logInfo } from '@/config/log4j'
+
+/** 详情（纯读，浏览计数走 reportView 显式上报；C 端口径：下架/删除资源一律不可见） */
+export async function detail(shareRepo: ShareRepository, id: string) {
+  const share = await shareRepo.findById(id)
+  if (!share) throw new BusinessError('分享不存在', 404)
+  const status = (share as any).status
+  if (status === SHARE_STATUS.DELETED) {
+    throw new BusinessError('分享已被删除', 404)
+  }
+  if (status === SHARE_STATUS.OFFLINE) {
+    throw new BusinessError('资源已下架', 404)
+  }
+
+  const plain = share.get({ plain: true }) as any
+  plain.tags = await shareTagService.getShareTags(id)
+  // C 端「包含作品」区块：资源 ↔ 作品边（多季资源逐季一条）。
+  // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
+  // 此前 C 端接口不带该字段导致区块永不渲染
+  plain.worksFilms = await shareRepo.findShareWorks(id)
+  // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
+  // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线。
+  // 0923 规范化后 listShareItems 返回 plain 数组（元素无 .get，旧 map 会在运行时 TypeError）
+  plain.shareItems = await shareItemService.listShareItems(id)
+  return plain
+}
+
+/** 浏览上报（显式计数）：C 端页面（详情页/作品页）实测浏览时调用，原子 +1；口径与 detail 一致，下架/删除不可计 */
+export async function reportView(shareRepo: ShareRepository, id: string) {
+  const share = await shareRepo.findById(id)
+  if (!share) throw new BusinessError('分享不存在', 404)
+  const status = (share as any).status
+  if (status === SHARE_STATUS.DELETED) {
+    throw new BusinessError('分享已被删除', 404)
+  }
+  if (status === SHARE_STATUS.OFFLINE) {
+    throw new BusinessError('资源已下架', 404)
+  }
+
+  // 原子 +1（避免并发覆盖）
+  await seq.transaction(async transaction => {
+    await shareRepo.incrementViewCount(id, transaction)
+  })
+}
+
+/** 后台设置运营状态（上架/下架互转；查找带 paranoid:false 兼容软删行恢复前操作） */
+export async function adminSetStatus(shareRepo: ShareRepository, id: string, status: number) {
+  const share = await shareRepo.findById(id, { paranoid: false })
+  if (!share) throw new BusinessError('分享不存在', 404)
+  const updated = await shareRepo.update(id, { status } as any)
+  invalidateWorksCache()
+  return updated
+}
+
+/**
+ * 后台删除（单条）：paranoid 软删写 deletedAt（非 status 状态位）。
+ * C 端所有查询由 paranoid 自动滤掉软删行；管理端列表/详情带 paranoid:false 仍可见可恢复
+ */
+export async function adminRemove(shareRepo: ShareRepository, id: string) {
+  const share = await shareRepo.findById(id, { paranoid: false })
+  if (!share) throw new BusinessError('分享不存在', 404)
+  await share.destroy()
+  invalidateWorksCache()
+  return { id }
+}
+
+/**
+ * 后台批量软删（0925 用户需求梳理 P1-4：2.5 万导入数据的空壳资源原先只能单条删）。
+ * 2026-10-26 批量化（全栈优化整改 A1）：原逐条 findById+destroy 在 ≤500 条时产生
+ * ≈2N 次查询——对照 adminBatchHardDelete 集合运算模式改固定 2 条 SQL（筛活行 + paranoid 批量软删）。
+ * 划分口径抽纯函数 partitionSoftDeletable（./batchRemove，单测直连不连 DB）；
+ * 软删行可被 adminBatchRestore 恢复，语义与单条 adminRemove 一致。
+ */
+export async function adminBatchRemove(shareRepo: ShareRepository, ids: string[]) {
+  if (!ids.length) return { deleted: 0, skipped: 0 }
+  const targets = await Share.findAll({
+    where: { id: ids, deletedAt: null },
+    paranoid: false,
+    attributes: ['id']
+  })
+  const { toDelete, skipped } = partitionSoftDeletable(
+    ids,
+    targets.map((t) => String((t as any).id))
+  )
+  if (toDelete.length) {
+    await Share.destroy({ where: { id: toDelete } })
+    invalidateSitemapCache()
+    invalidateWorksCache()
+  }
+  return { deleted: toDelete.length, skipped }
+}
+
+/**
+ * 后台批量恢复软删行（回收站找回，与批量软删/批量硬删除成对；此前只能逐条点「还原」）。
+ * paranoid restore 只命中 deletedAt 非空的行（活行/不存在自然跳过），恢复后与单条
+ * adminRestore 同语义复位上架；skipped = ids 中不在软删态的条数。
+ */
+export async function adminBatchRestore(shareRepo: ShareRepository, ids: string[]) {
+  if (!ids.length) throw new BusinessError('未选择任何记录', 400)
+  const restored = await shareRepo.restoreByIds(ids)
+  if (restored > 0) {
+    await shareRepo.updateWhere(
+      { status: SHARE_STATUS.ONLINE },
+      { id: ids, deletedAt: null }
+    )
+    invalidateSitemapCache()
+    invalidateWorksCache()
+  }
+  return { restored, skipped: ids.length - restored }
+}
+
+/**
+ * 硬删除前清理该资源的全部关联边：条目边删完后对「剩余边数=0」的条目连带硬删孤儿行
+ * （与 ItemService.removeEdge 同语义，防 C 端首页出现无主垃圾条目）；标签/影片（legacy）边直接删。
+ * share_report 保留（审计痕迹；查询不联表 share，悬挂引用无害）。
+ */
+async function purgeShareRelations(id: string): Promise<{ orphanItems: number }> {
+  const edges = await ShareItemMap.findAll({ where: { shareId: id }, attributes: ['itemId'], raw: true })
+  const itemIds = [...new Set(edges.map((e: any) => String(e.itemId)))]
+  await ShareItemMap.destroy({ where: { shareId: id } })
+  let orphanItems = 0
+  for (const itemId of itemIds) {
+    const rest = await ShareItemMap.count({ where: { itemId } })
+    if (rest === 0) {
+      await ShareItem.destroy({ where: { id: itemId } })
+      orphanItems++
+    }
+  }
+  await ShareTagMap.destroy({ where: { shareId: id } })
+  await ShareFilmMap.destroy({ where: { shareId: id } })
+  return { orphanItems }
+}
+
+/**
+ * 后台硬删除（2026-09-30 用户需求：详情页管理员可直接彻底清除，单条 + 批量共用清理链）。
+ * 单条 = 管理员显式指定 id + 前端确认弹窗，任意状态行（含下架未删）均可直接物理清除；
+ * 批量 = 回收站清理语义，仅已软删行生效（adminBatchHardDelete 内跳过活行）。
+ */
+export async function adminHardDelete(shareRepo: ShareRepository, id: string) {
+  const share = await shareRepo.findById(id, { paranoid: false })
+  if (!share) throw new BusinessError('分享不存在', 404)
+  const { orphanItems } = await purgeShareRelations(id)
+  await share.destroy({ force: true })
+  logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
+  invalidateWorksCache()
+  return { id, orphanItems }
+}
+
+/** 后台批量硬删除（多选；仅已软删行生效，未删/不存在自动跳过计入 skipped）。
+ *  2026-10-06 批量化：逐条循环（每条查行→清关联→逐个判孤儿→删）在数百条时
+ *  接口挂数十秒——改集合运算 + 事务，500 条毫秒级完成 */
+export async function adminBatchHardDelete(shareRepo: ShareRepository, ids: string[]) {
+  // 1. 筛出已软删行（未删/不存在 → skipped）——BaseRepository.findAll 直用，不再强转取 model
+  const targets = await shareRepo.findAll({
+    where: { id: ids, deletedAt: { [Op.ne]: null } },
+    paranoid: false,
+    attributes: ['id']
+  })
+  const toDelete = targets.map((t) => String(t.id))
+  const skipped = ids.length - toDelete.length
+  if (!toDelete.length) return { deleted: 0, skipped }
+
+  // 2. 受影响条目边 → 删边
+  const edges = await ShareItemMap.findAll({ where: { shareId: toDelete }, attributes: ['itemId'], raw: true })
+  const touchedItemIds = [...new Set(edges.map((e: any) => String(e.itemId)))]
+  await ShareItemMap.destroy({ where: { shareId: toDelete } })
+
+  // 3. 孤儿条目：删边后不再被任何 share 引用的（集合差集，替代逐条 count）
+  const kept = touchedItemIds.length
+    ? await ShareItemMap.findAll({
+        where: { itemId: touchedItemIds, shareId: { [Op.notIn]: toDelete } },
+        attributes: ['itemId'],
+        group: ['itemId'],
+        raw: true,
+      })
+    : []
+  const keptSet = new Set(kept.map((k: any) => String(k.itemId)))
+  const orphans = touchedItemIds.filter((id) => !keptSet.has(id))
+  if (orphans.length) await ShareItem.destroy({ where: { id: orphans } })
+
+  // 4. 标签/影片关联清理 + 主行批量物理删除（事务保证原子性；seq 即 config/db 单例）
+  await seq.transaction(async (t) => {
+    await ShareTagMap.destroy({ where: { shareId: toDelete }, transaction: t })
+    await ShareFilmMap.destroy({ where: { shareId: toDelete }, transaction: t })
+    await Share.destroy({ where: { id: toDelete }, force: true, transaction: t })
+  })
+
+  logInfo(`[ShareService] 批量硬删除 ${toDelete.length} 条（跳过 ${skipped}，孤儿条目 ${orphans.length}）`)
+  invalidateWorksCache()
+  return { deleted: toDelete.length, skipped }
+}
+
+/** 后台恢复软删行：restore() 清 deletedAt 并复位上架（前端「恢复」按钮对软删行也走这里） */
+export async function adminRestore(shareRepo: ShareRepository, id: string) {
+  const share = await shareRepo.findById(id, { paranoid: false })
+  if (!share) throw new BusinessError('分享不存在', 404)
+  await share.restore()
+  invalidateSitemapCache()
+  invalidateWorksCache()
+  return shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
+}
+
+/**
+ * C 端公开页按 urlHash 取上架行并自增浏览量（2026-10-27 自 controller 动态 import 强转下沉，
+ * 消 controller→db 直连；viewCount 原子 increment 避免并发丢计数）。
+ * null = 不存在或已下架（由调用方统一 404，不区分两种情况防 id 枚举）。
+ */
+export async function publicViewByHash(shareRepo: ShareRepository, urlHash: string): Promise<Share | null> {
+  const record = await shareRepo.findOnlineByHash(urlHash)
+  if (!record) return null
+  await shareRepo.incrementViewCount(record.id)
+  return record
+}
+
+/**
+ * 后台批量上架/下架（管理端多选操作）
+ * 仅允许 ONLINE/OFFLINE 互转；已删除行由 paranoid 条件自然排除，
+ * 批量删除是破坏性动作，不开放（单条删除走既有 remove 接口）
+ * @returns affected 实际更新行数
+ */
+export async function adminBatchSetStatus(shareRepo: ShareRepository, ids: string[], status: number) {
+  if (!ids.length) throw new BusinessError('未选择任何记录', 400)
+  if (status !== SHARE_STATUS.ONLINE && status !== SHARE_STATUS.OFFLINE) {
+    throw new BusinessError('批量操作仅支持上架/下架', 400)
+  }
+  const affected = await shareRepo.updateWhere({ status }, { id: ids, deletedAt: null })
+  if (affected > 0) {
+    invalidateSitemapCache()
+    invalidateWorksCache()
+  }
+  return { affected }
+}

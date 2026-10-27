@@ -13,39 +13,28 @@
  *
  * API：GET /books/v1/volumes?q=<题名>&maxResults=3&printType=books（免费无 key，限流 1000/IP/day）
  */
-import CronConfigRepository from '@/repository/CronConfigRepository'
+import { makeCronConfigHost } from './cronConfigHost'
 import { buildSignedHeaders } from './proxySigner'
 
 const OFFICIAL_HOST = 'https://www.googleapis.com'
-const CONFIG_KEY = 'googlebooks_config'
 const CONFIG_CACHE_MS = 5 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 15000
 /** 熔断窗口：网络失败后跳过时长（反代配置好后自动恢复） */
 const BREAKER_COOLDOWN_MS = 10 * 60 * 1000
 
-const configRepo = new CronConfigRepository()
-let hostCache: { value: string; at: number } | null = null
 /** googlebooks_config.apiKey 缓存（无 key 时官方匿名配额常被共享出口打爆，2026-09-20 实测稳定 429） */
 let apiKeyCache: { value: string | null; at: number } | null = null
 /** 熔断态：null=未熔断；时间戳=熔断至该时刻 */
 let breakerUntil: number | null = null
 
-async function resolveHost(): Promise<string> {
-  if (hostCache && Date.now() - hostCache.at < CONFIG_CACHE_MS) return hostCache.value
-  try {
-    const cfg = await configRepo.getJson<{ host?: string; apiKey?: string }>(CONFIG_KEY, {})
+// 反代域名解析收敛到共享工厂（2026-10-27 批次 3）；onConfig 顺带更新 apiKey 缓存（单次读库双缓存语义保持）
+const { resolveHost } = makeCronConfigHost({
+  configKey: 'googlebooks_config',
+  fallbackHost: OFFICIAL_HOST,
+  onConfig: (cfg) => {
     apiKeyCache = { value: cfg.apiKey ?? null, at: Date.now() }
-    if (cfg.host) {
-      hostCache = { value: cfg.host.replace(/\/+$/, ''), at: Date.now() }
-      return hostCache.value
-    }
-  } catch {
-    // 配置读失败按官方域名兜底
   }
-  if (!apiKeyCache) apiKeyCache = { value: null, at: Date.now() }
-  hostCache = { value: OFFICIAL_HOST, at: Date.now() }
-  return OFFICIAL_HOST
-}
+})
 
 /** config.apiKey 缓存读取（resolveHost 刷新时同步更新）；未配置返回 null */
 async function resolveApiKey(): Promise<string | null> {

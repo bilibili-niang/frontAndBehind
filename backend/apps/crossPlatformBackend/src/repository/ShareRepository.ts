@@ -5,7 +5,7 @@
  * 业务方法（搜刮 / 计数维护 / 自动下架）留 ShareService
  */
 
-import { Op, literal, QueryTypes, FindOptions, Sequelize } from 'sequelize'
+import { Op, literal, QueryTypes, FindOptions, Sequelize, Transaction } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import type { PaginationOptions, PaginationResult } from '@/types/common'
 import Share from '@/schema/share/Share'
@@ -53,6 +53,16 @@ export default class ShareRepository extends BaseRepository<Share> {
     if (!restored) return 0
     await this.model.restore({ where: { id: ids } } as any)
     return restored as unknown as number
+  }
+
+  /** C 端公开页：按 urlHash 取上架行；null = 不存在或已下架（2026-10-27 分层收敛，controller 不再直连 db） */
+  async findOnlineByHash(urlHash: string): Promise<Share | null> {
+    return this.model.findOne({ where: { urlHash, status: SHARE_STATUS.ONLINE } } as any)
+  }
+
+  /** 浏览量原子 +1（避免并发丢计数，C 端公开页/详情页共用；transaction 由调用方事务传入） */
+  async incrementViewCount(id: string, transaction?: Transaction): Promise<void> {
+    await this.model.increment('viewCount', { by: 1, where: { id }, transaction } as any)
   }
 
   /**

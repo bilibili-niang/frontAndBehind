@@ -227,7 +227,8 @@ export default class Share extends Model<ShareAttributes> implements ShareAttrib
   @Column({ type: DataType.STRING(500), allowNull: true })
   declare searchQuery: string | null
 
-  /** 链接来源标记：search_url = 搜索结果URL, search_text = 搜索结果文本 */
+  /** 链接来源标记（值域真源 config/shareEnums.ts SHARE_SOURCES，语义标签见 SHARE_SOURCE_LABELS：
+   *  telegram=频道监听 / page_html=搜索正文提链 / search_text=搜索标题行 / search_url=搜索直链） */
   @Column({ type: DataType.STRING(50), allowNull: true })
   declare source: string | null
 

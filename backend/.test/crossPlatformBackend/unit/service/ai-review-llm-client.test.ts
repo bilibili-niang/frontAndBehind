@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { currentAdapter, currentModel, listProviders, LlmFatalError } from '@/service/Share/AiReviewService/llmClient'
+import { currentAdapter, currentModel, listProviders, LlmFatalError } from '@/service/Llm/llmClient'
 
 /** 清空所有 AI_REVIEW 相关 env，保证各用例独立 */
 function resetEnv() {
@@ -103,7 +103,7 @@ test('m3 与 litellm 共用内网协议实现（chatOnce 同引用）', () => {
 })
 
 test('LlmContentRejectedError 是独立错误类（非 LlmFatalError，不触发熔断）', () => {
-  const { LlmContentRejectedError } = require('@/service/Share/AiReviewService/llmClient')
+  const { LlmContentRejectedError } = require('@/service/Llm/llmClient')
   const e = new LlmContentRejectedError('new_sensitive')
   assert.ok(!(e instanceof LlmFatalError), '不应是 LlmFatalError（熔断类）')
   assert.ok(e instanceof Error)

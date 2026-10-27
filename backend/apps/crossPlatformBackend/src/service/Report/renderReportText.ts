@@ -3,10 +3,9 @@
  */
 import type { ReportData } from './MailReportService'
 import { shareSourceLabel } from '@/config/shareEnums'
+import { fmtReportTime as fmt } from './reportFormat'
 
 export type { ReportData }
-
-const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 
 export function renderReportText(data: ReportData): string {
     const L: string[] = []

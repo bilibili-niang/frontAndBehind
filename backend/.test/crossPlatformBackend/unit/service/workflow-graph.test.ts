@@ -1,10 +1,16 @@
 /**
  * Workflow 图校验/拓扑排序单测（2026-10-19 S3）
  */
+// 首行加载 reflect-metadata：导入链会级联加载装饰器模型（BlogArticle 等 content 列靠
+// design:type 自动推断），元数据晚于装饰器执行会让 sequelize-typescript 抛
+// "Specified type of property 'content' cannot be automatically resolved"（2026-10-27 修复）
+import 'reflect-metadata'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateGraph, topoSort } from '../../../../apps/crossPlatformBackend/src/service/Workflow/graph'
-import type { WorkflowNodeConfig, WorkflowEdgeConfig } from '../../../../apps/crossPlatformBackend/src/schema/workflow/WorkflowDefinition'
+// 2026-10-27 改 @/ 别名导入：原相对路径把 app 源码以第二 specifier 重复加载，
+// sequelize-typescript 装饰器在双实例下抛 "Specified type of property 'content'"（全仓测试惯例即别名导入）
+import { validateGraph, topoSort } from '@/service/Workflow/graph'
+import type { WorkflowNodeConfig, WorkflowEdgeConfig } from '@/schema/workflow/WorkflowDefinition'
 
 const node = (id: string, type: string, config: Record<string, any> = {}): WorkflowNodeConfig => ({
   id,

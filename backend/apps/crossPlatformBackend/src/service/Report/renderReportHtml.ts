@@ -5,10 +5,9 @@
  */
 import type { ReportData } from './MailReportService'
 import { shareSourceLabel } from '@/config/shareEnums'
+import { fmtReportTime as fmt } from './reportFormat'
 
 export type { ReportData }
-
-const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 
 /** 指标格：50% 宽两列排，移动端自然换行 */
 function tile(value: string, label: string, color = '#222b3a'): string {

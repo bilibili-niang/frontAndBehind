@@ -12,7 +12,7 @@
 import { Op } from 'sequelize'
 import { error as logError, info as logInfo } from '@/config/log4j'
 import { BusinessError } from '@/utils'
-import seq from '@/config/db'
+import Share from '@/schema/share/Share'
 import messageRepository, { type MessageLevel } from '@/repository/MessageRepository'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createUserMessageEventKey } from '@/realtime/eventKey'
@@ -181,7 +181,7 @@ class MessageService {
     const to = new Date(Math.max(...times) + 10_000)
     const { default: AppLogRepository } = await import('@/repository/AppLogRepository')
     const appLogRepo = new AppLogRepository()
-    const rows = await (appLogRepo as unknown as { model: { findAll: (o: unknown) => Promise<any[]> } }).model.findAll({
+    const rows = await appLogRepo.findAll({
       where: { category: tag, createdAt: { [Op.gte]: from, [Op.lte]: to } },
       order: [['createdAt', 'ASC']],
       limit: 300,
@@ -193,7 +193,7 @@ class MessageService {
     const shareIds = [...new Set(lines.flatMap((l) => [...String(l.message).matchAll(/id=([0-9a-f]{16,32})/g)].map((m) => m[1])))]
     let titles: Record<string, { title: string; platform: string }> = {}
     if (shareIds.length > 0) {
-      const shares = await (seq.models.Share as any).findAll({
+      const shares = await Share.findAll({
         where: { id: { [Op.in]: shareIds } },
         attributes: ['id', 'title', 'platform'],
         paranoid: false

@@ -61,9 +61,9 @@ export default class BlogArticle extends Model<BlogArticleAttributes> implements
   @Column({ type: DataType.STRING(500), allowNull: true, comment: '封面图站内地址 /upload/*' })
   declare coverUrl: string | null
 
-  // sequelize 类型定义未收录 MEDIUMTEXT（MySQL 实测存在），此处断言取运行时值
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  @Column({ type: (DataType as any).MEDIUMTEXT, allowNull: false, comment: '正文 markdown 原文' })
+  // MEDIUMTEXT 在 sequelize v6 无同名静态（DataTypes.MEDIUMTEXT=undefined，2026-10-27 实测），
+  // 正确写法 TEXT('medium')——此前 (DataType as any).MEDIUMTEXT 实际是 undefined，靠回落推断才没炸
+  @Column({ type: DataType.TEXT('medium'), allowNull: false, comment: '正文 markdown 原文' })
   declare content: string
 
   @Column({

@@ -3,7 +3,8 @@
  * （2026-10-10 补齐：原 router 逐文件深路径导入 10 个控制器，与其它域 index.ts 惯例不一致）
  * 注意：service 层引用本域函数（如 invalidateSitemapCache）仍走具体文件深路径，勿经此桶（避免 service↔controller 循环依赖）
  */
-export { ShareController } from './ShareController'
+// 2026-10-27 拆分：原 ShareController 拆为 4 个控制器，经 ./ShareController 兼容桶导出
+export { SharePublicController, ShareAdminController, ShareMetaAdminController, ShareImageProxyController } from './ShareController'
 export { ShareItemController } from './ShareItemController'
 export { ShareExcelImportController } from './ShareExcelImportController'
 export { ShareLinkCheckController } from './ShareLinkCheckController'

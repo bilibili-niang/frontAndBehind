@@ -28,10 +28,11 @@ import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
+import { DESKTOP_UA } from '@/utils/httpFetch'
 
 const SUGGEST_URL = 'https://book.douban.com/j/subject_suggest'
 const REQUEST_TIMEOUT_MS = 10000
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+const UA = DESKTOP_UA
 /** 熔断窗口：请求失败后跳过时长（反爬风控通常分钟级解封，到点自动恢复探测） */
 const BREAKER_COOLDOWN_MS = 10 * 60 * 1000
 

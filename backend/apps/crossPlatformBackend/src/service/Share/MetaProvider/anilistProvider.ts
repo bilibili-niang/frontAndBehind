@@ -9,6 +9,7 @@
  * - 海报/横幅 s4.anilist.co 国内可直连，存完整 URL（前端 tmdbImageUrl 对 http 开头原样透传）
  */
 import { detailOnlyLogger } from '@/config/log4j'
+import { DESKTOP_UA } from '@/utils/httpFetch'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 
@@ -23,8 +24,7 @@ const MOVIE_FORMATS = ['MOVIE']
 const REQUEST_HEADERS: Record<string, string> = {
   'content-type': 'application/json',
   accept: 'application/json',
-  'user-agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  'user-agent': DESKTOP_UA,
   origin: 'https://anilist.co',
   referer: 'https://anilist.co/'
 }
