@@ -137,6 +137,9 @@ export default defineComponent({
           currentIndex.value = Math.min(questions.value.length, detail.questionCount - 1)
           phase.value = 'questioning'
           resumeBanner.value = true
+          // 恢复态指向的题尚未生成（answers < questions）时主动拉题：
+          // 不拉会落进「无题且非加载」分支误显示「出题失败」（2026-10-28 自测逮住）
+          if (detail.questionCount > questions.value.length) void fetchNext()
         }
       } catch {
         // 会话失效/凭证无效：清掉本地残留

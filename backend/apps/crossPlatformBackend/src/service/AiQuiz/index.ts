@@ -108,14 +108,23 @@ const checkRate = (kind: 'start' | 'next' | 'analyze', ip: string): boolean => {
 
 // ==================== LLM 结构化输出解析 ====================
 
-/** 从 LLM 文本中提取 JSON 对象（容忍 ```json 围栏与前后噪声） */
-const extractJson = (text: string): any => {
+/** 从 LLM 文本中提取 JSON 对象（容忍 ```json 围栏与前后噪声；导出仅供单测）
+ *  尾部噪声含 `}` 时 lastIndexOf 会切出非法片段（2026-10-28 单测逮住）——
+ *  从首个 `{` 起逐次尝试「到第 N 个 `}` 为止」的片段，首个合法 JSON 即采纳 */
+export const extractJson = (text: string): any => {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
   const raw = (fenced ? fenced[1] : text).trim()
   const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start < 0 || end <= start) throw new Error('LLM 输出中未找到 JSON')
-  return JSON.parse(raw.slice(start, end + 1))
+  if (start < 0) throw new Error('LLM 输出中未找到 JSON')
+  let end = raw.indexOf('}', start)
+  while (end > start) {
+    try {
+      return JSON.parse(raw.slice(start, end + 1))
+    } catch {
+      end = raw.indexOf('}', end + 1)
+    }
+  }
+  throw new Error('LLM 输出中未找到 JSON')
 }
 
 interface GenQuestion {
