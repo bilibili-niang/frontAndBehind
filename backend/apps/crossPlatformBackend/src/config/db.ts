@@ -36,6 +36,7 @@ import CronLog from '@/schema/cron/CronLog'
 import CronConfig from '@/schema/cron/CronConfig'
 import AppLog from '@/schema/log/AppLog'
 import BlogArticle from '@/schema/blog/BlogArticle'
+import AiQuiz from '@/schema/quiz/AiQuiz'
 import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
 import WorkflowRun from '@/schema/workflow/WorkflowRun'
 import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
@@ -120,7 +121,8 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     WorkflowDefinition,
     WorkflowRun,
     WorkflowRunStep,
-    WorkflowEmailTemplate
+    WorkflowEmailTemplate,
+    AiQuiz
   ],
   pool: {
     max: 5,

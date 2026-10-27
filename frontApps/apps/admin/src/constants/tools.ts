@@ -37,8 +37,8 @@ export interface ToolMeta {
   icon: string
   category: ToolCategory
   dependencyLevel: ToolDependency
-  /** 交付波次 1~5 */
-  wave: 1 | 2 | 3 | 4 | 5
+  /** 交付波次 1~6 */
+  wave: 1 | 2 | 3 | 4 | 5 | 6
   /** 门户/卡片搜索关键词 */
   keywords: string[]
 }
@@ -58,8 +58,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   '信息查询'
 ]
 
-/** 当前已发布波次：每交付一波 +1（当前 W5 · 109 工具全量上线） */
-export const RELEASED_WAVE = 5
+/** 当前已发布波次：每交付一波 +1（当前 W6 · 首发 AI 工具） */
+export const RELEASED_WAVE = 6
 
 export const isToolAvailable = (tool: ToolMeta) => tool.wave <= RELEASED_WAVE
 
@@ -193,7 +193,10 @@ export const TOOL_REGISTRY: ToolMeta[] = [
 
   // —— 信息查询 ——
   { key: 'phone-parser-and-formatter', title: '电话号码解析', description: '号码归属/格式/E.164 解析', icon: 'PhoneOutlined', category: '信息查询', dependencyLevel: 'B', wave: 5, keywords: ['电话', '号码'] },
-  { key: 'iban-validator-and-parser', title: '国际银行账号校验', description: 'IBAN 校验与结构解析', icon: 'AccountBookOutlined', category: '信息查询', dependencyLevel: 'A', wave: 5, keywords: ['iban', '银行'] }
+  { key: 'iban-validator-and-parser', title: '国际银行账号校验', description: 'IBAN 校验与结构解析', icon: 'AccountBookOutlined', category: '信息查询', dependencyLevel: 'A', wave: 5, keywords: ['iban', '银行'] },
+
+  // —— AI 测试（W6 首发：AI 互动工具品类）——
+  { key: 'ai-persona-quiz', title: 'AI 个性分析', description: 'AI 逐题出题，测你的性格/人格/恋爱类型', icon: 'RadarOutlined', category: '信息查询', dependencyLevel: 'C', wave: 6, keywords: ['ai', '测试', '性格', '人格', 'mbti', '恋爱', '分析'] }
 ]
 
 /** 按 key 取工具（找不到返回 undefined） */
