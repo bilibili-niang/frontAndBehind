@@ -6,8 +6,9 @@
  */
 
 import { reqResolve } from '@pkg/utils'
+import type { ResponseChain } from '@pkg/utils'
 import request from '@/api/request'
-import type { RequestPagination, ResponseBody, PaginationData } from '@/api/request'
+import type { RequestPagination, PaginationData } from '@/api/request'
 
 // ============ 类型定义 ============
 
@@ -134,49 +135,49 @@ export interface JobStatsParams {
 
 // ============ 任务管理 API ============
 
-export const listCronJobs = (params: JobListParams): ResponseBody<PaginationData<CronJob>> =>
+export const listCronJobs = (params: JobListParams): Promise<ResponseChain<PaginationData<CronJob>> | null> =>
   reqResolve(request.get('/api/cron/jobs', { params })).reqToast({ showSuccess: false })
 
-export const getCronJob = (id: string): ResponseBody<CronJob> =>
+export const getCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
   reqResolve(request.get(`/api/cron/jobs/${id}`)).reqToast({ showSuccess: false })
 
-export const createCronJob = (data: CronJobFormData): ResponseBody<CronJob> =>
+export const createCronJob = (data: CronJobFormData): Promise<ResponseChain<CronJob> | null> =>
   reqResolve(request.post('/api/cron/jobs', data)).reqToast({ successMsg: '创建任务成功' })
 
-export const updateCronJob = (id: string, data: CronJobFormData): ResponseBody<CronJob> =>
+export const updateCronJob = (id: string, data: CronJobFormData): Promise<ResponseChain<CronJob> | null> =>
   reqResolve(request.put(`/api/cron/jobs/${id}`, data)).reqToast({ successMsg: '更新任务成功' })
 
-export const deleteCronJob = (id: string): ResponseBody<any> =>
+export const deleteCronJob = (id: string): Promise<ResponseChain<any> | null> =>
   reqResolve(request.delete(`/api/cron/jobs/${id}`)).reqToast({ successMsg: '删除任务成功' })
 
-export const startCronJob = (id: string): ResponseBody<CronJob> =>
+export const startCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
   reqResolve(request.post(`/api/cron/jobs/${id}/start`)).reqToast({ successMsg: '任务已启动' })
 
-export const stopCronJob = (id: string): ResponseBody<CronJob> =>
+export const stopCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
   reqResolve(request.post(`/api/cron/jobs/${id}/stop`)).reqToast({ successMsg: '任务已停止' })
 
-export const executeCronJob = (id: string): ResponseBody<{ logId: string; status: string; jobId: string }> =>
+export const executeCronJob = (id: string): Promise<ResponseChain<{ logId: string; status: string; jobId: string }> | null> =>
   reqResolve(request.post(`/api/cron/jobs/${id}/execute`)).reqToast({ successMsg: '任务已触发执行，请在执行日志中查看进度' })
 
 // ============ 日志 API ============
 
-export const getCronJobLogs = (jobId: string, params: JobLogParams): ResponseBody<PaginationData<CronLog>> =>
+export const getCronJobLogs = (jobId: string, params: JobLogParams): Promise<ResponseChain<PaginationData<CronLog>> | null> =>
   reqResolve(request.get(`/api/cron/jobs/${jobId}/logs`, { params })).reqToast({ showSuccess: false })
 
 // ============ 统计 API ============
 
-export const getCronJobStats = (jobId: string, params?: JobStatsParams): ResponseBody<JobStats> =>
+export const getCronJobStats = (jobId: string, params?: JobStatsParams): Promise<ResponseChain<JobStats> | null> =>
   reqResolve(request.get(`/api/cron/jobs/${jobId}/stats`, { params })).reqToast({ showSuccess: false })
 
 // ============ 系统配置 API ============
 
-export const getCronConfig = (): ResponseBody<CronConfig> =>
+export const getCronConfig = (): Promise<ResponseChain<CronConfig> | null> =>
   reqResolve(request.get('/api/cron/config')).reqToast({ showSuccess: false })
 
-export const updateCronConfig = (data: Partial<CronConfig>): ResponseBody<CronConfig> =>
+export const updateCronConfig = (data: Partial<CronConfig>): Promise<ResponseChain<CronConfig> | null> =>
   reqResolve(request.put('/api/cron/config', data)).reqToast({ successMsg: '更新配置成功' })
 
 // ============ 任务类型 API ============
 
-export const getCronJobTypes = (): ResponseBody<JobType[]> =>
+export const getCronJobTypes = (): Promise<ResponseChain<JobType[]> | null> =>
   reqResolve(request.get('/api/cron/job-types')).reqToast({ showSuccess: false })

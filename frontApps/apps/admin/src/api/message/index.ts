@@ -6,8 +6,8 @@
  */
 
 import { reqResolve } from "@pkg/utils";
+import type { ResponseChain } from "@pkg/utils";
 import request from "@/api/request";
-import type { ResponseBody } from "@/api/request";
 
 /** 任务类型 → 展示名（对齐后端 SequentialItemJob JobOwner.type） */
 export const MESSAGE_TYPE_LABELS: Record<string, string> = {
@@ -45,7 +45,7 @@ export interface UserMessageListData {
 /** 消息列表（status=unread 只看未读） */
 export const listMessages = (
   params: { current?: number; size?: number; status?: "unread" | "all" }
-): ResponseBody<UserMessageListData> =>
+): Promise<ResponseChain<UserMessageListData> | null> =>
   reqResolve(
     request.get("/api/message/list", {
       params: { current: params.current, size: params.size, status: params.status === "unread" ? "unread" : undefined },
@@ -53,19 +53,19 @@ export const listMessages = (
   ).reqToast({ showSuccess: false });
 
 /** 未读数（铃铛角标） */
-export const getMessageUnreadCount = (): ResponseBody<{ count: number }> =>
+export const getMessageUnreadCount = (): Promise<ResponseChain<{ count: number }> | null> =>
   reqResolve(request.get("/api/message/unread-count")).reqToast({ showSuccess: false });
 
 /** 标记已读（id 集合） */
-export const markMessagesRead = (ids: string[]): ResponseBody<{ updated: number }> =>
+export const markMessagesRead = (ids: string[]): Promise<ResponseChain<{ updated: number }> | null> =>
   reqResolve(request.post("/api/message/read", { ids })).reqToast({ showSuccess: false });
 
 /** 全部已读 */
-export const markAllMessagesRead = (): ResponseBody<{ updated: number }> =>
+export const markAllMessagesRead = (): Promise<ResponseChain<{ updated: number }> | null> =>
   reqResolve(request.post("/api/message/read-all")).reqToast({ showSuccess: false });
 
 /** 清空已读（硬删已读行） */
-export const clearReadMessages = (): ResponseBody<{ removed: number }> =>
+export const clearReadMessages = (): Promise<ResponseChain<{ removed: number }> | null> =>
   reqResolve(request.post("/api/message/clear-read")).reqToast({ showSuccess: false });
 
 /** 任务执行日志行（0930 消息展开明细，回查 app_log 任务窗口） */
@@ -83,5 +83,5 @@ export interface TaskLogData {
 }
 
 /** 任务执行日志回查（jobId 来自消息记录，后端校验消息归属本人） */
-export const fetchTaskLog = (jobId: string): ResponseBody<TaskLogData> =>
+export const fetchTaskLog = (jobId: string): Promise<ResponseChain<TaskLogData> | null> =>
   reqResolve(request.get(`/api/message/task-log/${jobId}`)).reqToast({ showSuccess: false });

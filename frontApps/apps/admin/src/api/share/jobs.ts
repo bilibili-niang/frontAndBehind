@@ -7,7 +7,6 @@ import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
 import type {
   RequestPagination,
-  ResponseBody,
   PaginationData,
 } from "@/api/request";
 import type {
@@ -35,7 +34,7 @@ import type {
 
 export const adminLinkCheck = (
   data: LinkCheckParams,
-): ResponseBody<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));
+): ReqResolveResult<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));
 
 // ============ 文件树刷新（异步任务 + WS 进度，2026-09-12） ============
 
@@ -48,14 +47,14 @@ export const adminLinkCheck = (
 /** 触发文件树刷新：只更新 fileTree 列，不触碰链接健康字段（进度走 WS） */
 export const adminRefreshFileTree = (
   ids: string[],
-): ResponseBody<LinkCheckJobStart> =>
+): ReqResolveResult<LinkCheckJobStart> =>
   reqResolve(request.post("/api/share/file-tree/refresh", { ids }));
 
 /** 按队列补 fid：scope=noFid 定量重爬有树缺 fid 的夸克资源（在线播放配套，进度走 WS） */
 export const adminBackfillFid = (
   limit = 200,
   concurrency = 4,
-): ResponseBody<LinkCheckJobStart> =>
+): ReqResolveResult<LinkCheckJobStart> =>
   reqResolve(
     request.post("/api/share/file-tree/refresh", { scope: "noFid", limit, concurrency }),
   );
@@ -66,14 +65,14 @@ export const adminBackfillFid = (
 
 /** 任务结束汇总（WS share:tmdb-enrich:{jobId}:finished 事件负载） */
 
-export const adminTmdbEnrichByIds = (ids: string[]): ResponseBody<LinkCheckJobStart> =>
+export const adminTmdbEnrichByIds = (ids: string[]): ReqResolveResult<LinkCheckJobStart> =>
   reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));
 
 /** 后台单条立即刮削（source=tmdb 走精细匹配；anilist/bangumi 按标题取首条结果） */
 export const adminMetaEnrichOne = (
   id: string,
   source: TmdbMetaSource = "tmdb"
-): ResponseBody<TmdbMeta> =>
+): Promise<ResponseChain<TmdbMeta> | null> =>
   reqResolve(
     request.post(`/api/admin/share/meta-enrich/${id}`, null, {
       params: { source },
@@ -95,7 +94,7 @@ export const adminTmdbSearch = (params: {
   type?: "movie" | "tv";
   page?: number;
   source?: TmdbMetaSource;
-}): ResponseBody<TmdbSearchResult> =>
+}): Promise<ResponseChain<TmdbSearchResult> | null> =>
   reqResolve(
     request.get("/api/admin/share/meta-search", { params })
   ).reqToast({
@@ -110,7 +109,7 @@ export const adminTmdbSearch = (params: {
 export const adminTmdbSearchAll = (params: {
   query: string;
   page?: number;
-}): ResponseBody<MetaSearchAllResult> =>
+}): Promise<ResponseChain<MetaSearchAllResult> | null> =>
   reqResolve(
     request.get("/api/admin/share/meta-search-all", { params })
   ).reqToast({
@@ -125,7 +124,7 @@ export const adminTmdbManualBind = (data: {
   items: ManualBindItem[];
   /** 绑定后移除选中集合之外的关联边（判定为误配时勾选，合集资源不传） */
   purgeForeignWorks?: boolean;
-}): ResponseBody<TmdbMeta> =>
+}): Promise<ResponseChain<TmdbMeta> | null> =>
   reqResolve(
     request.post("/api/admin/share/meta-manual-bind", data)
   ).reqToast({
@@ -136,7 +135,7 @@ export const adminTmdbManualBind = (data: {
 export const adminSetPrimaryItem = (data: {
   shareId: string;
   itemId: string;
-}): ResponseBody<TmdbMeta> =>
+}): Promise<ResponseChain<TmdbMeta> | null> =>
   reqResolve(
     request.post("/api/admin/share/meta-set-primary", data)
   ).reqToast({
@@ -148,7 +147,7 @@ export const adminSetPrimaryItem = (data: {
 /** 自定义匹配影视信息（手工填写元数据直接绑定，source=custom，绑定后自动匹配跳过） */
 export const adminTmdbCustomBind = (
   data: TmdbCustomBindInput & { shareId: string; purgeForeignWorks?: boolean }
-): ResponseBody<TmdbMeta> =>
+): Promise<ResponseChain<TmdbMeta> | null> =>
   reqResolve(
     request.post("/api/admin/share/meta-custom-bind", data)
   ).reqToast({
@@ -158,7 +157,7 @@ export const adminTmdbCustomBind = (
 /** 解除影视信息绑定 */
 export const adminTmdbUnbind = (data: {
   shareId: string;
-}): ResponseBody<any> =>
+}): Promise<ResponseChain<any> | null> =>
   reqResolve(request.post("/api/admin/share/meta-unbind", data)).reqToast({
     successMsg: "已解除绑定",
   });
@@ -166,7 +165,7 @@ export const adminTmdbUnbind = (data: {
 // ============ 条目批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ============
 
 /** 条目批量 TMDB 刮削（异步任务，进度经 WS share:item-enrich:{jobId}:* 推送） */
-export const adminEnrichShareItems = (ids: string[]): ResponseBody<ExcelImportJobStart> =>
+export const adminEnrichShareItems = (ids: string[]): ReqResolveResult<ExcelImportJobStart> =>
   reqResolve(request.post("/api/admin/share/items/enrich", { ids }));
 
 
@@ -177,7 +176,7 @@ export const adminEnrichShareItems = (ids: string[]): ResponseBody<ExcelImportJo
 export const adminGetFilePlayUrl = (
   shareId: string,
   fid: string,
-): ResponseBody<ShareFilePlayUrl> =>
+): Promise<ResponseChain<ShareFilePlayUrl> | null> =>
   reqResolve(
     request.get(`/api/share/file-tree/play-url/${shareId}`, { params: { fid } }),
   ).reqToast({ showSuccess: false });
@@ -185,13 +184,13 @@ export const adminGetFilePlayUrl = (
 /** 夸克播放 cookie 配置状态（GET 脱敏回显） */
 
 /** 读夸克播放 cookie 配置（cookie 脱敏，不回全量） */
-export const adminGetQuarkPlayConfig = (): ResponseBody<QuarkPlayConfigStatus> =>
+export const adminGetQuarkPlayConfig = (): Promise<ResponseChain<QuarkPlayConfigStatus> | null> =>
   reqResolve(request.get("/api/admin/share/quark-play-config")).reqToast({
     showSuccess: false,
   });
 
 /** 保存夸克播放登录 cookie（全量替换；浏览器 F12 复制整串） */
-export const adminSaveQuarkPlayConfig = (cookie: string): ResponseBody<QuarkPlayConfigStatus> =>
+export const adminSaveQuarkPlayConfig = (cookie: string): Promise<ResponseChain<QuarkPlayConfigStatus> | null> =>
   reqResolve(request.put("/api/admin/share/quark-play-config", { cookie })).reqToast({
     successMsg: "夸克播放 cookie 已保存",
   });

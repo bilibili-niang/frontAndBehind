@@ -7,7 +7,6 @@ import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
 import type {
   RequestPagination,
-  ResponseBody,
   PaginationData,
 } from "@/api/request";
 import type {
@@ -27,17 +26,17 @@ import type {
 
 export const adminListShares = (
   params: ListParams,
-): ResponseBody<PaginationData<ShareItem>> =>
+): Promise<ResponseChain<PaginationData<ShareItem>> | null> =>
   reqResolve(request.get("/api/admin/share/list", { params })).reqToast({
     showSuccess: false,
   });
 
-export const adminGetShareDetail = (id: string): ResponseBody<ShareItem> =>
+export const adminGetShareDetail = (id: string): Promise<ResponseChain<ShareItem> | null> =>
   reqResolve(request.get(`/api/admin/share/detail/${id}`)).reqToast({
     showSuccess: false,
   });
 
-export const adminRemoveShare = (id: string): ResponseBody<any> =>
+export const adminRemoveShare = (id: string): Promise<ResponseChain<any> | null> =>
   reqResolve(request.delete(`/api/admin/share/remove/${id}`)).reqToast({
     successMsg: "已强制删除",
   });
@@ -49,10 +48,10 @@ export const adminRemoveShare = (id: string): ResponseBody<any> =>
  */
 export const adminAiReviewShare = (
   id: string,
-): ResponseBody<{ runId: string; total: number }> =>
+): ReqResolveResult<{ runId: string; total: number }> =>
   reqResolve(request.post(`/api/admin/share/ai-review/${id}`));
 
-export const adminRestoreShare = (id: string): ResponseBody<any> =>
+export const adminRestoreShare = (id: string): Promise<ResponseChain<any> | null> =>
   reqResolve(request.post(`/api/admin/share/restore/${id}`)).reqToast({
     successMsg: "已恢复",
   });
@@ -61,11 +60,11 @@ export const adminRestoreShare = (id: string): ResponseBody<any> =>
 export const adminBatchShareStatus = (params: {
   ids: string[];
   status: number;
-}): ResponseBody<{ affected: number }> =>
+}): ReqResolveResult<{ affected: number }> =>
   reqResolve(request.post(`/api/admin/share/batch-status`, params));
 
 /** 后台批量软删（0925 P1-4：批量清理空壳/引流资源；软删可 restore 恢复） */
-export const adminBatchDeleteShare = (ids: string[]): ResponseBody<{ deleted: number; skipped: number }> =>
+export const adminBatchDeleteShare = (ids: string[]): Promise<ResponseChain<{ deleted: number; skipped: number }> | null> =>
   reqResolve(
     request.post("/api/admin/share/batch-delete", { ids })
   ).reqToast({
@@ -75,7 +74,7 @@ export const adminBatchDeleteShare = (ids: string[]): ResponseBody<{ deleted: nu
 /** 后台硬删除（物理删除不可恢复；仅限已软删行，连带清理条目/标签/影片关联） */
 export const adminHardDeleteShare = (
   id: string
-): ResponseBody<{ id: string; orphanItems: number }> =>
+): Promise<ResponseChain<{ id: string; orphanItems: number }> | null> =>
   reqResolve(
     request.delete(`/api/admin/share/hard-delete/${id}`)
   ).reqToast({
@@ -85,7 +84,7 @@ export const adminHardDeleteShare = (
 /** 后台批量硬删除（仅已软删行生效，未删/不存在自动跳过） */
 export const adminBatchHardDeleteShare = (
   ids: string[]
-): ResponseBody<{ deleted: number; skipped: number }> =>
+): Promise<ResponseChain<{ deleted: number; skipped: number }> | null> =>
   reqResolve(
     request.post("/api/admin/share/batch-hard-delete", { ids })
   ).reqToast({
@@ -107,30 +106,30 @@ export const adminBatchRestoreShare = (
 
 
 /** 标签全量列表（按类型分组，含引用数；公开） */
-export const getShareTagTypes = (): ResponseBody<ShareTagTypeItem[]> =>
+export const getShareTagTypes = (): ReqResolveResult<ShareTagTypeItem[]> =>
   reqResolve(request.get("/api/share/tag/list"));
 
 /** 新增标签类型 */
-export const createShareTagType = (name: string): ResponseBody<ShareTagTypeItem> =>
+export const createShareTagType = (name: string): ReqResolveResult<ShareTagTypeItem> =>
   reqResolve(request.post("/api/share/tag/type/create", { name }));
 
 /** 新增标签 */
 export const createShareTag = (
   typeId: string,
   name: string
-): ResponseBody<ShareTagItem> =>
+): ReqResolveResult<ShareTagItem> =>
   reqResolve(request.post("/api/share/tag/create", { typeId, name }));
 
 /** 重命名标签 */
-export const updateShareTag = (id: string, name: string): ResponseBody<ShareTagItem> =>
+export const updateShareTag = (id: string, name: string): ReqResolveResult<ShareTagItem> =>
   reqResolve(request.put(`/api/share/tag/update/${id}`, { name }));
 
 /** 删除标签（内置标签后端拒绝） */
-export const deleteShareTag = (id: string): ResponseBody<null> =>
+export const deleteShareTag = (id: string): ReqResolveResult<null> =>
   reqResolve(request.delete(`/api/share/tag/delete/${id}`));
 
 /** 覆盖式设置资源标签 */
-export const setShareTags = (id: string, tagIds: string[]): ResponseBody<null> =>
+export const setShareTags = (id: string, tagIds: string[]): ReqResolveResult<null> =>
   reqResolve(request.put(`/api/admin/share/${id}/tags`, { tagIds }));
 
 // ============ 资源审查队列 API（2026-10-13：无效/无树候选，复检与删除复用既有接口） ============
@@ -138,7 +137,7 @@ export const setShareTags = (id: string, tagIds: string[]): ResponseBody<null> =
 
 
 
-export const adminReviewSummary = (): ResponseBody<ShareReviewSummary> =>
+export const adminReviewSummary = (): Promise<ResponseChain<ShareReviewSummary> | null> =>
   reqResolve(request.get("/api/admin/share/review/summary")).reqToast({
     showSuccess: false,
   });
@@ -147,7 +146,7 @@ export const adminReviewList = (params: {
   dimension: ShareReviewDimension;
   current: number;
   size: number;
-}): ResponseBody<PaginationData<ShareReviewRow>> =>
+}): Promise<ResponseChain<PaginationData<ShareReviewRow>> | null> =>
   reqResolve(
     request.get("/api/admin/share/review/list", { params })
   ).reqToast({
@@ -159,7 +158,7 @@ export const adminReviewList = (params: {
 
 
 /** 列自己夸克网盘指定目录下的文件夹（fid 缺省为根目录） */
-export const adminQuarkFolders = (fid = "0"): ResponseBody<{ folders: QuarkFolderItem[] }> =>
+export const adminQuarkFolders = (fid = "0"): Promise<ResponseChain<{ folders: QuarkFolderItem[] }> | null> =>
   reqResolve(request.get("/api/admin/share/quark-folders", { params: { fid } })).reqToast({
     showSuccess: false,
   });
@@ -169,7 +168,7 @@ export const adminQuarkSave = (
   shareId: string,
   fids: string[],
   toDirFid: string
-): ResponseBody<{ results: QuarkSaveItemResult[] }> =>
+): ReqResolveResult<{ results: QuarkSaveItemResult[] }> =>
   reqResolve(
     request.post("/api/admin/share/quark-save", { shareId, fids, toDirFid })
   );
@@ -178,7 +177,7 @@ export const adminQuarkSave = (
 
 
 /** Excel 导入预览（解析+洗净+查重统计，不写库） */
-export const adminImportExcelPreview = (file: File): ResponseBody<ExcelImportPreviewData> => {
+export const adminImportExcelPreview = (file: File): Promise<ResponseChain<ExcelImportPreviewData> | null> => {
   const fd = new FormData();
   fd.append("file", file);
   return reqResolve(
@@ -187,7 +186,7 @@ export const adminImportExcelPreview = (file: File): ResponseBody<ExcelImportPre
 };
 
 /** Excel 导入执行（异步任务，进度经 WS share:excel-import:{jobId}:* 推送） */
-export const adminImportExcel = (file: File): ResponseBody<ExcelImportJobStart> => {
+export const adminImportExcel = (file: File): ReqResolveResult<ExcelImportJobStart> => {
   const fd = new FormData();
   fd.append("file", file);
   return reqResolve(request.post("/api/admin/share/import/excel", fd, { timeout: 120000 }));

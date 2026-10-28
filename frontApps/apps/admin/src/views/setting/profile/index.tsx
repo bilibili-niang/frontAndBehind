@@ -56,7 +56,7 @@ export default defineComponent({
       if (userStore.userInfo?.id) {
         try {
           const detail = await $accountDetail(userStore.userInfo.id)
-          profileForm.email = detail.email || ''
+          profileForm.email = detail.data?.email || ''
         } catch {
           // email 获取失败不影响页面展示
         }

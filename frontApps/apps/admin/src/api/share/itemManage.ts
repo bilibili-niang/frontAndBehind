@@ -5,11 +5,7 @@ import { reqResolve } from "@pkg/utils";
 import type { ReqResolveResult, ResponseChain } from "@pkg/utils";
 import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
-import type {
-  RequestPagination,
-  ResponseBody,
-  PaginationData,
-} from "@/api/request";
+import type { RequestPagination, PaginationData } from "@/api/request";
 import type {
   ShareItemAdminRow,
   ShareItemAdminDetail,

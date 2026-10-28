@@ -4,7 +4,8 @@
  */
 import request from "@/api/request";
 import { reqResolve } from "@pkg/utils";
-import type { ResponseBody, PaginationData } from "@/api/request";
+import type { ReqResolveResult } from "@pkg/utils";
+import type { PaginationData } from "@/api/request";
 
 // ============ 类型定义 ============
 
@@ -104,14 +105,14 @@ export interface EmailTemplateRow {
 
 // ============ 接口 ============
 
-export const getWorkflowNodeTypes = (): ResponseBody<NodeTypeDescriptor[]> =>
+export const getWorkflowNodeTypes = (): ReqResolveResult<NodeTypeDescriptor[]> =>
   reqResolve(request.get("/api/workflow/node-types"))
 
 export const listWorkflowDefinitions = (params: {
   current: number;
   size: number;
   keyword?: string;
-}): ResponseBody<PaginationData<WorkflowDefinitionRow>> =>
+}): ReqResolveResult<PaginationData<WorkflowDefinitionRow>> =>
   reqResolve(request.get("/api/workflow/list", { params }))
 
 export const createWorkflow = (payload: {
@@ -119,7 +120,7 @@ export const createWorkflow = (payload: {
   description?: string;
   nodes: WorkflowNodeConfig[];
   edges: WorkflowEdgeConfig[];
-}): ResponseBody<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/create", payload));
+}): ReqResolveResult<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/create", payload));
 
 export const updateWorkflow = (payload: {
   id: number;
@@ -127,31 +128,31 @@ export const updateWorkflow = (payload: {
   description?: string;
   nodes: WorkflowNodeConfig[];
   edges: WorkflowEdgeConfig[];
-}): ResponseBody<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/update", payload));
+}): ReqResolveResult<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/update", payload));
 
-export const deleteWorkflow = (id: number): ResponseBody<null> =>
+export const deleteWorkflow = (id: number): ReqResolveResult<null> =>
   reqResolve(request.post("/api/workflow/delete", { id }))
 
-export const getWorkflowDetail = (id: number): ResponseBody<WorkflowDefinitionRow> =>
+export const getWorkflowDetail = (id: number): ReqResolveResult<WorkflowDefinitionRow> =>
   reqResolve(request.get("/api/workflow/detail", { params: { id } }))
 
 export const runWorkflow = (
   definitionId: number,
   input: Record<string, any>
-): ResponseBody<{ runId: number }> => reqResolve(request.post("/api/workflow/run", { definitionId, input }));
+): ReqResolveResult<{ runId: number }> => reqResolve(request.post("/api/workflow/run", { definitionId, input }));
 
 export const listWorkflowRuns = (params: {
   current: number;
   size: number;
   definitionId?: number;
   status?: string;
-}): ResponseBody<PaginationData<WorkflowRunRow>> =>
+}): ReqResolveResult<PaginationData<WorkflowRunRow>> =>
   reqResolve(request.get("/api/workflow/run/list", { params }))
 
-export const getWorkflowRunDetail = (runId: number): ResponseBody<WorkflowRunDetail> =>
+export const getWorkflowRunDetail = (runId: number): ReqResolveResult<WorkflowRunDetail> =>
   reqResolve(request.get("/api/workflow/run/detail", { params: { runId } }))
 
-export const cancelWorkflowRun = (id: number): ResponseBody<{ cancelled: boolean }> =>
+export const cancelWorkflowRun = (id: number): ReqResolveResult<{ cancelled: boolean }> =>
   reqResolve(request.post("/api/workflow/run/cancel", { id }))
 
 // ============ 邮件模板（S8） ============
@@ -159,7 +160,7 @@ export const cancelWorkflowRun = (id: number): ResponseBody<{ cancelled: boolean
 export const listEmailTemplates = (params: {
   current: number;
   size: number;
-}): ResponseBody<PaginationData<EmailTemplateRow>> =>
+}): ReqResolveResult<PaginationData<EmailTemplateRow>> =>
   reqResolve(request.get("/api/workflow/template/list", { params }))
 
 export const createEmailTemplate = (payload: {
@@ -168,7 +169,7 @@ export const createEmailTemplate = (payload: {
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
   source?: "ai" | "manual";
-}): ResponseBody<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/create", payload));
+}): ReqResolveResult<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/create", payload));
 
 export const updateEmailTemplate = (payload: {
   id: number;
@@ -176,7 +177,7 @@ export const updateEmailTemplate = (payload: {
   subjectTpl: string;
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
-}): ResponseBody<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/update", payload));
+}): ReqResolveResult<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/update", payload));
 
-export const deleteEmailTemplate = (id: number): ResponseBody<null> =>
+export const deleteEmailTemplate = (id: number): ReqResolveResult<null> =>
   reqResolve(request.post("/api/workflow/template/delete", { id }))

@@ -35,8 +35,8 @@ export default defineComponent({
           getCronJob(props.jobId),
           getCronJobStats(props.jobId)
         ])
-        job.value = jobRes.data
-        stats.value = statsRes.data
+        job.value = jobRes?.getData() ?? null
+        stats.value = statsRes?.getData() ?? null
       } finally {
         loading.value = false
       }

@@ -57,7 +57,7 @@ export function useAiReview(options: UseAiReviewOptions) {
     adminAiReviewShare(recordId())
       .then((res) => {
         if (!res?.isSuccess()) {
-          message.error({ content: res?.msg || 'AI 识别触发失败', key })
+          message.error({ content: 'AI 识别触发失败', key })
           teardownAiReviewWs()
           aiReviewing.value = false
           return

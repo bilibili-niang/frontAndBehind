@@ -56,10 +56,13 @@ export default defineComponent({
           sort: sort.value,
         });
         if (res?.isSuccess()) {
-          list.value = reset ? res.data.records : [...list.value, ...res.data.records];
-          total.value = res.data.total;
-          page.value = res.data.current;
-          inited.value = true;
+          const d = res.getData();
+          if (d) {
+            list.value = reset ? d.records : [...list.value, ...d.records];
+            total.value = d.total;
+            page.value = d.current;
+            inited.value = true;
+          }
         }
       } finally {
         loading.value = false;
