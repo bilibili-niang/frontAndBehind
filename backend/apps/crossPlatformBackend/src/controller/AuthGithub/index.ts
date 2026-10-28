@@ -11,6 +11,7 @@
  * 未配置时 /api/auth/github/config 返回 { enabled: false }，前端按钮提示未开放。
  */
 import { randomBytes } from 'node:crypto'
+import https from 'node:https'
 import { routeConfig, responses } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
@@ -28,7 +29,7 @@ interface GithubOauthConfig {
 }
 
 const CONFIG_KEY = 'github_oauth'
-const TOKEN_API = 'https://github.com/login/oauth/access_token'
+
 const USER_API = 'https://api.github.com/user'
 const AUTHORIZE_API = 'https://github.com/login/oauth/authorize'
 
@@ -54,6 +55,65 @@ const takeTicket = (ticket: string): { token: string; userInfo: object } | null 
 async function getOauthConfig(): Promise<GithubOauthConfig | null> {
   const conf = await cronConfigRepo.getJson<GithubOauthConfig>(CONFIG_KEY, { clientId: '', clientSecret: '', frontendBase: '' })
   return conf.clientId && conf.clientSecret && conf.frontendBase ? conf : null
+}
+
+/**
+ * token 交换专用（2026-10-28 生产实测）：服务器出站 github.com:443 被墙（000 超时），
+ * 但 GitHub 官方 IP 140.82.121.4 直连正常（IP 直连 + SNI/Host 保持 github.com 即真实应答）。
+ * 用 node https 显式 host=IP + servername=SNI 绕过 DNS；多 IP 顺序尝试；api.github.com 拉用户不受影响（本就通）。
+ */
+const GITHUB_COM_IPS = ['140.82.121.4', '140.82.114.4', '20.205.243.166']
+
+function exchangeCodeViaIp(code: string, conf: GithubOauthConfig): Promise<{ accessToken?: string; error?: string }> {
+  const body = JSON.stringify({ client_id: conf.clientId, client_secret: conf.clientSecret, code })
+  const attempt = (ip: string): Promise<{ accessToken?: string; error?: string }> =>
+    new Promise((resolve, reject) => {
+      const req = https.request(
+        {
+          host: ip,
+          servername: 'github.com',
+          path: '/login/oauth/access_token',
+          method: 'POST',
+          timeout: 15000,
+          headers: {
+            Host: 'github.com',
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'Content-Length': Buffer.byteLength(body),
+            'User-Agent': 'zandian-quiz'
+          }
+        },
+        (res) => {
+          let data = ''
+          res.on('data', (chunk) => (data += chunk))
+          res.on('end', () => {
+            try {
+              resolve(JSON.parse(data))
+            } catch {
+              reject(new Error(`GitHub 响应非 JSON: ${data.slice(0, 120)}`))
+            }
+          })
+        }
+      )
+      req.on('timeout', () => req.destroy(new Error('timeout')))
+      req.on('error', reject)
+      req.write(body)
+      req.end()
+    })
+
+  return (async () => {
+    let lastErr: Error | null = null
+    for (const ip of GITHUB_COM_IPS) {
+      try {
+        const result = await attempt(ip)
+        if (result.error) return { error: result.error } // GitHub 明确应答（凭据/code 无效）不再换 IP
+        return result
+      } catch (e) {
+        lastErr = e as Error
+      }
+    }
+    throw lastErr ?? new Error('GitHub 全部 IP 连接失败')
+  })()
 }
 
 /** userName 映射：gh_ 前缀 + login 截断（User 模型 Length max 32）；冲突补随机后缀 */
@@ -114,14 +174,9 @@ class AuthGithubController {
         logError('[GithubOAuth] 回调 state 校验失败')
         return back('state')
       }
-      // code → access_token
-      const tokenRes = await fetch(TOKEN_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ client_id: conf.clientId, client_secret: conf.clientSecret, code })
-      })
-      const tokenJson: any = await tokenRes.json().catch(() => null)
-      const accessToken = tokenJson?.access_token
+      // code → access_token（IP 直连绕 github.com DNS 阻断，见 exchangeCodeViaIp 注释）
+      const tokenJson = await exchangeCodeViaIp(code, conf)
+      const accessToken = tokenJson?.accessToken
       if (!accessToken) {
         logError(`[GithubOAuth] 换 token 失败: ${JSON.stringify(tokenJson)?.slice(0, 200)}`)
         return back('token')
