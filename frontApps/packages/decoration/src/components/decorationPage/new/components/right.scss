@@ -16,11 +16,11 @@
   .panel__empty {
     color: var(--color-text-secondary);
   }
-  /* SchemaForm 外观变量（compact 主题也复用这些变量） */
+  /* SchemaForm 外观变量（compact 主题也复用这些变量；色值走主题变量适配深浅色） */
   .jsf-form {
-    --form-input-border: #E5E6EB;
+    --form-input-border: var(--ui-border-color);
     --form-input-radius: 8px;
-    --form-input-bg: #fff;
+    --form-input-bg: var(--ice-color-bg-100);
     --form-label-color: var(--color-text-secondary);
   }
   /* 右侧 SchemaForm 项间距微调 */
