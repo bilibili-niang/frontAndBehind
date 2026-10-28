@@ -305,7 +305,7 @@ export default defineComponent({
         {/* —— 阶段三：生成中（出题 loading / 分析 loading，含失败重试） —— */}
         {phase.value === 'analyzing' && (
           <div class="tool-plain__panel">
-            <div class="ai-quiz-hint" role="status">AI 正在出题，约需 30 秒，请稍候…</div>
+            <div class="ai-quiz-hint" role="status">AI 处理中（生成报告约 30~60 秒），请稍候…</div>
             {!analysis.value && allAnswered.value && (
               <Button size="small" onClick={retryAnalyze}>重新分析</Button>
             )}

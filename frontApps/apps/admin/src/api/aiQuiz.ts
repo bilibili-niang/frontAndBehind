@@ -132,6 +132,7 @@ export const analyzeAiQuiz = (id: string, ownerToken: string) =>
   request<AiQuizAnalysis>({
     url: `/api/ai-quiz/${id}/analyze`,
     method: "post",
+    timeout: 180000,
     ...quizAuth(ownerToken),
   });
 
