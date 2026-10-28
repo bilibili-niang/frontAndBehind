@@ -1,0 +1,20 @@
+{
+  "name": "小程序首页导航",
+  "scene": "admin",
+  "status": 1,
+  "editUser": "icestone",
+  "description": "小程序底栏四 tab（home/category/cart/profile），图标走小程序内置默认",
+  "config": {
+    "theme": "common",
+    "borderRadius": [0, 0, 0, 0],
+    "backgroundColor": "rgba(255, 255, 255, 1)",
+    "color": "#999999",
+    "activeColor": "rgba(0, 0, 0, 1)",
+    "list": [
+      { "text": "首页", "page": { "id": "home", "name": "首页" } },
+      { "text": "分类", "page": { "id": "category", "name": "分类" } },
+      { "text": "购物车", "page": { "id": "cart", "name": "购物车" } },
+      { "text": "我的", "page": { "id": "profile", "name": "我的" } }
+    ]
+  }
+}
