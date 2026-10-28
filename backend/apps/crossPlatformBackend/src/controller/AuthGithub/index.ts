@@ -154,7 +154,7 @@ async function upsertGithubUser(login: string, avatar: string | null, githubId: 
 /** 把 GitHub 身份绑定到已有账号：githubId 唯一性双向校验；
  *  syncProfile=true 时用 GitHub 头像/邮箱覆盖本账号的 avatar/email（仅这两个个性化字段，不动 userName/密码/角色）。
  *  返回 null=成功，否则返回错误标识（302 回前端 github_error）。 */
-async function bindGithubToUser(userId: number, gh: { id: number; login: string; avatar_url?: string; email?: string | null }, syncProfile: boolean): Promise<string | null> {
+async function bindGithubToUser(userId: string, gh: { id: number; login: string; avatar_url?: string; email?: string | null }, syncProfile: boolean): Promise<string | null> {
   const user = await User.findByPk(userId)
   if (!user) return 'bind_user_gone'
   if (user.githubId && user.githubId !== gh.id) return 'bind_conflict'
@@ -231,7 +231,7 @@ class AuthGithubController {
       }
       // 绑定态：GitHub 身份挂到 state 里指定的登录用户，成功 302 回前端带 github_bind=ok
       if (statePayload.userId) {
-        const bindErr = await bindGithubToUser(Number(statePayload.userId), gh, !!statePayload.syncProfile)
+        const bindErr = await bindGithubToUser(String(statePayload.userId), gh, !!statePayload.syncProfile)
         if (bindErr) return back(bindErr)
         info(`[GithubOAuth] GitHub 绑定成功 userId=${statePayload.userId} login=${gh.login}`)
         return back(undefined, undefined, 'ok')
@@ -264,7 +264,8 @@ class AuthGithubController {
       return
     }
     const { syncProfile } = ctx.query as { syncProfile?: string }
-    const userId = Number((ctx as any).decode?.id)
+    // User 主键是 UUID 字符串（BaseModel DataType.UUID），禁止 Number() 转换（会变 NaN 查库报错）
+    const userId = String((ctx as any).decode?.id ?? '')
     const state = randomBytes(12).toString('hex')
     saveState(state, { userId, syncProfile: syncProfile === 'true' })
     ctx.body = ctxBody({
@@ -280,7 +281,7 @@ class AuthGithubController {
   @middlewares([jwtMust])
   @responses({ 200: { description: 'OK' } } as any)
   async unbind(ctx: Context) {
-    const userId = Number((ctx as any).decode?.id)
+    const userId = String((ctx as any).decode?.id ?? '')
     const user = await User.findByPk(userId)
     if (!user?.githubId) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '当前账号未绑定 GitHub', data: null })
@@ -295,7 +296,7 @@ class AuthGithubController {
   @middlewares([jwtMust])
   @responses({ 200: { description: 'OK' } } as any)
   async bindStatus(ctx: Context) {
-    const user = await User.findByPk(Number((ctx as any).decode?.id))
+    const user = await User.findByPk(String((ctx as any).decode?.id ?? ''))
     ctx.body = ctxBody({
       success: true,
       code: ResponseCode.OK,
