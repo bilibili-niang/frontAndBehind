@@ -9,7 +9,7 @@ import { createDebugLogger } from '@pkg/debug'
 import { useAuthStore } from '@/store/auth'
 import { message } from '@pkg/ui'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
-import { openLoginModal, waitForLogin } from '@/composables/authFlow'
+import { notifyLoginSuccess, openLoginModal, waitForLogin } from '@/composables/authFlow'
 import type { LoginRequiredEvent } from '@pkg/core'
 
 export default defineComponent({
@@ -36,6 +36,7 @@ export default defineComponent({
           if (data?.token) {
             useAuthStore().setAuth(data.token, data.userInfo)
             window.history.replaceState({}, '', window.location.pathname)
+            notifyLoginSuccess() // 关闭跳转前遗留的登录弹窗并唤醒等待者
             message.success('GitHub 登录成功')
           }
         })
