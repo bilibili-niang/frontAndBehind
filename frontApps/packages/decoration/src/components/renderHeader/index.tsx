@@ -4,6 +4,7 @@ import { Button } from '@pkg/ui'
 import { useRoute } from 'vue-router'
 import DeviceToolbar from '../device-toolbar'
 import { openPublishModal } from '../decorationPage/new/modal'
+import './style.scss'
 
 export default defineComponent({
   name: 'RenderHeader',
@@ -15,7 +16,7 @@ export default defineComponent({
     const isDecorationPage = () => route.path.startsWith('/decoration')
 
     return () => (
-      <div class="decoration-render-header flex items-center gap-3 w-full">
+      <div class="decoration-render-header">
         {isDecorationPage() && <DeviceToolbar/>}
         {isDecorationPage() && (
           <Button type="primary" onClick={() => openPublishModal()}>发布</Button>

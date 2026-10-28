@@ -49,6 +49,20 @@ const toDefaultTitle = (routePath: string) => {
 // 生成 children 路由列表，同时记录原始 meta 以便后续处理 redirect
 const rawMetaMap = new Map<string, RouteMeta>()
 
+// 装修域路由改走 vue-router 原生懒加载（2026-10-28 实测）：
+// 本 dev 环境（vite + Windows 映射盘）defineAsyncComponent 解析后不触发重渲染——
+// loader 被调用且 Promise resolve（含即时 resolve 的平凡组件也复现），组件永远停在占位锚点，
+// 隔离挂载同组件却正常；生产构建是否受影响未验证，但 vue-router 层 lazy import 双端均正常。
+// 视图薄壳文件仅保留 routeMeta 供 eager 收集（菜单/守卫语义不变），其 default 不再被渲染。
+const nativeLazyComponents: Record<string, RouteRecordRaw['component']> = {
+  // 导航管理页本体是 navigationList（原视图文件渲染 <NavigationList/>）
+  '/decoration/list': () => import('@pkg/decoration/navigation-list').then(m => ({ default: m.default })),
+  '/decoration/navigation': () => import('@pkg/decoration/page-list').then(m => ({ default: m.default })),
+  '/decoration/new': () => import('@pkg/decoration/page-new').then(m => ({ default: m.default })),
+  '/decoration/systempage/list': () => import('@pkg/decoration/system-list').then(m => ({ default: m.default })),
+  '/decoration/systempage/decorate': () => import('@pkg/decoration/system-page-decorate').then(m => ({ default: m.default }))
+}
+
 // 首先构建原始 children，同时记录 meta
 const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
   const path = pathFromKey(key)
@@ -61,6 +75,7 @@ const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
     path,
     name,
     icon: meta?.icon,
+    component: nativeLazyComponents[path] ?? viewModules[key],
     meta: {
       title,
       requiresAuth: !!meta.requiresAuth,
@@ -79,9 +94,7 @@ const childrenRaw: RouteRecordRaw[] = Object.keys(viewModules).map((key) => {
       hideInProd: !!meta.hideInProd,
       // 路由所需角色：缺省视为登录即可访问，路由守卫按需拦截
       role: (meta as any).role
-    } as any,
-    // 组件采用按需加载，避免一次性打包所有视图
-    component: viewModules[key] as any
+    } as any
   }
 })
 

@@ -9,7 +9,10 @@ import MessageBell from '../../components/MessageBell'
 import SidebarMenu from '../../components/sidebarMenu'
 // 装修头部异步化（2026-10-13 性能优化③）：装修库 222 文件+vant 全量移出首屏主链路，
 // 仅 pureInterface 页面（原 test 页已下线）真正渲染时才按需加载
-const RenderHeader = defineAsyncComponent(() => import('@pkg/decoration').then(m => ({ default: m.renderHeader })))
+// ⚠️ loader 必须直接返回组件（.then(m => m.renderHeader)）——
+// 返回 { default: comp } 普通对象时 defineAsyncComponent 不解包（vue-router 懒加载才解），
+// 会渲染成空（发布按钮消失事故，2026-10-28）
+const RenderHeader = defineAsyncComponent(() => import('@pkg/decoration').then(m => m.renderHeader))
 
 export default defineComponent({
     name: 'MainLayout',
@@ -103,11 +106,22 @@ export default defineComponent({
                         route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
                       ]}
                     >
-                      {route?.meta?.keepAlive ? (
-                        <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
-                      ) : (
-                        <Component key={route?.fullPath} />
-                      )}
+                      {/* keepAlive 分支暂时降级为直渲染（2026-10-28 实证：vue 3.5.39 + vue-router 4.6.4 下
+                          KeepAlive 包 RouterView slot 的 vnode 渲染出注释锚点空白，全仓仅 decoration 三页用
+                          keepAlive，缓存收益小于可用性；恢复前先在两分支下复测） */}
+                      <div
+                        class={[
+                          'view-transition-wrapper',
+                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
+                          route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
+                        ]}
+                      >
+                        {route?.meta?.keepAlive ? (
+                          <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
+                        ) : (
+                          <Component key={route?.fullPath} />
+                        )}
+                      </div>
                     </div>
                   )
                 }}

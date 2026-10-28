@@ -9,7 +9,12 @@
   "exports": {
     ".": "./lib.ts",
     "./precision": "./src/precision.ts",
-    "./src/*": "./src/*"
+    "./src/*": "./src/*",
+    "./system-list": "./src/components/systempage/list/index.tsx",
+    "./system-page-decorate": "./src/components/systempage/decorate/index.tsx",
+    "./page-new": "./src/components/decorationPage/new/index.tsx",
+    "./page-list": "./src/components/decorationPage/list/index.tsx",
+    "./navigation-list": "./src/components/navigation/list/index.tsx"
   },
   "dependencies": {
     "vant": "4.9.21"

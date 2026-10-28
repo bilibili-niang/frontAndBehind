@@ -2,7 +2,8 @@
 import { CommonWidgetPropsDefine } from '@pkg/jsf'
 import { defineComponent } from 'vue'
 import { useCommonSelector, useTabSearchTable } from '@pkg/core'
-import { decorationList as DecorationList, systemList as SystemList } from '../../../lib'
+import DecorationList from '../../components/decorationPage/list'
+import SystemList from '../../components/systempage/list'
 
 // 作为通用选择器的弹窗内容
 const SelectPages = defineComponent({
