@@ -8,8 +8,15 @@ const readBytes = vi.fn(
   async (_sessionId: number, _offset: number, len: number) => Array.from({ length: len }, () => 65), // 全 0x41 'A'
 )
 
+// 滚动记忆 KV mock：内存模拟 get/set（viewer 卸载 flush 会触达）
+const kv = new Map<string, string>()
+
 vi.mock('@/services/bridge', () => ({
   readBytes: (...args: unknown[]) => readBytes(...(args as [number, number, number])),
+  getSetting: async (key: string) => kv.get(key) ?? null,
+  setSetting: async (key: string, value: string) => {
+    kv.set(key, value)
+  },
 }))
 
 import HexView from '../src/viewers/hex/HexView'

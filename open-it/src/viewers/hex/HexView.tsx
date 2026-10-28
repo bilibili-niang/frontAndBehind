@@ -5,6 +5,7 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import type { Tab } from '@/stores/tabs'
 import { readBytes } from '@/services/bridge'
+import { flushScroll, loadScroll, recordScroll } from '@/composables/scrollMemory'
 import { hexOffset, hexRowCount, hexRows } from './hexData'
 import { offsetForLine, totalHeight, visibleRange } from '@/viewers/text/virtualScroll'
 import './HexView.scss'
@@ -69,8 +70,21 @@ export default defineComponent({
     function onScroll(): void {
       if (!scroller.value) return
       scrollTop.value = scroller.value.scrollTop
+      // 滚动记忆：以 16 字节行为单位
+      recordScroll(props.tab.path, Math.floor(scrollTop.value / LINE_HEIGHT))
       const r = displayRange.value
       void ensureRows(r.start, r.end)
+    }
+
+    /** 回显上次浏览位置（总行数由 size 直接可得，无需等待索引） */
+    async function restoreScroll(): Promise<void> {
+      const line = await loadScroll(props.tab.path)
+      if (line > 0 && scroller.value) {
+        const maxScroll = Math.max(0, totalHeight(totalRows.value, LINE_HEIGHT) - viewportH.value)
+        const target = Math.min(line * LINE_HEIGHT, maxScroll)
+        scroller.value.scrollTop = target
+        onScroll()
+      }
     }
 
     function measure(): void {
@@ -85,6 +99,7 @@ export default defineComponent({
     })
 
     onBeforeUnmount(() => {
+      void flushScroll(props.tab.path, Math.floor(scrollTop.value / LINE_HEIGHT))
       rowBytes.value = new Map()
     })
 
@@ -93,6 +108,7 @@ export default defineComponent({
       () => {
         rowBytes.value = new Map()
         void measure()
+        void restoreScroll()
       },
     )
 

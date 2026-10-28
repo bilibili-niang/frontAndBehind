@@ -18,6 +18,7 @@ import ViewerToolbar from '@/app/ViewerToolbar/ViewerToolbar'
 import type { ViewerAction } from '@/app/ViewerToolbar/ViewerToolbar'
 import { track } from '@/utils/telemetry'
 import { reopenWithEncoding } from '@/composables/useFileOpen'
+import { flushScroll, loadScroll, recordScroll } from '@/composables/scrollMemory'
 import './TextView.scss'
 
 /** 编码切换重开候选（WHATWG label，与 encoding_rs 对齐；v1.5 设计文档 §2 坑 2） */
@@ -208,9 +209,40 @@ export default defineComponent({
     function onScroll(): void {
       if (!scroller.value) return
       scrollTop.value = scroller.value.scrollTop
+      // 滚动记忆：以虚拟行号为单位（像素会随字号设置漂移）
+      recordScroll(props.tab.path, Math.floor(scrollTop.value / lineHeight.value))
       const r = displayRange.value
       void ensureLines(r.start, r.end)
     }
+
+    // ---- 滚动恢复（打开回显上次位置）：画布高度随索引推进增长，行号超出当前画布时等增长后重试 ----
+    let pendingLine: number | null = null
+
+    function tryApplyPendingLine(): void {
+      if (pendingLine === null || !scroller.value) return
+      const canvasH = totalHeight(lineCount.value, lineHeight.value)
+      const want = pendingLine * lineHeight.value
+      // 行号尚未被索引覆盖且统计未完成 → 等下一次 lineCount 增长再试
+      if (canvasH <= want && !lineCountKnown.value) return
+      const maxScroll = Math.max(0, canvasH - viewportH.value)
+      const target = Math.min(want, maxScroll)
+      pendingLine = null
+      scroller.value.scrollTop = target
+      onScroll()
+    }
+
+    async function restoreScroll(): Promise<void> {
+      const line = await loadScroll(props.tab.path)
+      if (line > 0) {
+        pendingLine = line
+        tryApplyPendingLine()
+      }
+    }
+
+    watch(
+      () => lineCount.value,
+      () => tryApplyPendingLine(),
+    )
 
     function measure(): void {
       if (!scroller.value) return
@@ -350,6 +382,7 @@ export default defineComponent({
       lineCountKnown.value = known
       if (!known) startIndexPolling()
       void tokenizeVisible(0, initial)
+      await restoreScroll()
     }
 
     onMounted(() => void init())
@@ -370,6 +403,8 @@ export default defineComponent({
       window.removeEventListener('openit/theme-changed', onShellThemeChanged)
       if (indexTimer) window.clearInterval(indexTimer)
       searchRunner?.abort()
+      // 卸载即关标签/切标签：flush 兜底，绕过 debounce 窗口
+      void flushScroll(props.tab.path, Math.floor(scrollTop.value / lineHeight.value))
     })
 
     watch(

@@ -2,9 +2,10 @@
  * CSV 表格化（产品需求 §3.3 v1.5：虚拟滚动/排序/筛选）
  * 加载策略：行流读完或 MAX_ROWS 截断（超限黄条明示）；全量在内存后排序/筛选可用
  */
-import { computed, defineComponent, onMounted, ref, watch, type PropType } from 'vue'
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import type { Tab } from '@/stores/tabs'
 import { advanceIndex, readLines } from '@/services/bridge'
+import { flushScroll, loadScroll, recordScroll } from '@/composables/scrollMemory'
 import { CsvAssembler, buildTable } from './parseCsv'
 import './CsvView.scss'
 
@@ -114,12 +115,25 @@ export default defineComponent({
       rows.value = table.rows
       rowCount.value = table.rows.length
       loading.value = false
+      await restoreScroll()
     }
 
     function onScroll(): void {
       if (!container.value) return
       scrollTop.value = container.value.scrollTop
       clientH.value = container.value.clientHeight
+      // 滚动记忆：像素级
+      recordScroll(props.tab.path, scrollTop.value)
+    }
+
+    /** 加载完成后回显上次浏览位置（排序/筛选后行数变化，仅做 clamp） */
+    async function restoreScroll(): Promise<void> {
+      const saved = await loadScroll(props.tab.path)
+      if (saved > 0 && container.value) {
+        await nextTick()
+        const maxScroll = Math.max(0, container.value.scrollHeight - container.value.clientHeight)
+        container.value.scrollTop = Math.min(saved, maxScroll)
+      }
     }
 
     onMounted(() => void load())
@@ -131,6 +145,10 @@ export default defineComponent({
         if (v && !old) void load()
       },
     )
+
+    onBeforeUnmount(() => {
+      if (container.value) void flushScroll(props.tab.path, container.value.scrollTop)
+    })
 
     return () => (
       <div class="csv-view">
