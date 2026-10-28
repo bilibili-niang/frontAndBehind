@@ -22,6 +22,16 @@ export default defineComponent({
     // 此处 exchange 换登录态 → setAuth → 清参数。放 setup 顶层任何页面落地都能消费。
     const githubTicket = new URLSearchParams(window.location.search).get('github_ticket')
     if (githubTicket) {
+      // 清 ticket 必须等 router ready：vue-router 初始化的规范化 replace 会把原始 URL（含
+      // ticket）写回 history，直接 replaceState 会被竞态覆盖（实测线上复现）。router 就绪后
+      // 再清，一次覆盖成功/失败两条路径——ticket 是一次性的，失败也不该留在 URL 里反复重放
+      import('@/router').then(({ default: router }) =>
+        router.isReady().then(() => {
+          if (window.location.search.includes('github_ticket')) {
+            void router.replace(window.location.pathname)
+          }
+        })
+      )
       import('@/api/request')
         .then(({ default: request }) =>
           request<{ token: string; userInfo: { id: string; userName: string; avatar: string | null } }>({
@@ -35,7 +45,6 @@ export default defineComponent({
           const data = (res as any)?.data ?? (res as any)
           if (data?.token) {
             useAuthStore().setAuth(data.token, data.userInfo)
-            window.history.replaceState({}, '', window.location.pathname)
             notifyLoginSuccess() // 关闭跳转前遗留的登录弹窗并唤醒等待者
             message.success('GitHub 登录成功')
           }
