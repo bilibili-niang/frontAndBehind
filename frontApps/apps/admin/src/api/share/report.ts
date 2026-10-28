@@ -7,7 +7,6 @@ import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
 import type {
   RequestPagination,
-  ResponseBody,
   PaginationData,
 } from "@/api/request";
 import type {
@@ -23,7 +22,7 @@ export const submitShareReport = (data: {
   reportType: "infringement";
   reason: string;
   contact?: string | null;
-}): ResponseBody<{ id: string }> =>
+}): ReqResolveResult<{ id: string }> =>
   reqResolve(
     request.post("/api/share/report", data, { noToken: true, ignoreLogin: true } as any),
   );
@@ -34,7 +33,7 @@ export const adminListShareReports = (params: {
   size: number;
   status?: number;
   keyword?: string;
-}): ResponseBody<PaginationData<ShareReportItem>> =>
+}): Promise<ResponseChain<PaginationData<ShareReportItem>> | null> =>
   reqResolve(request.get("/api/share/report/list", { params })).reqToast({
     showSuccess: false,
   });
@@ -44,7 +43,7 @@ export const adminHandleShareReport = (data: {
   id: string;
   status: number;
   handleNote?: string;
-}): ResponseBody<{ affected: number }> =>
+}): Promise<ResponseChain<{ affected: number }> | null> =>
   reqResolve(request.post("/api/share/report/handle", data)).reqToast({
     successMsg: "处理成功",
   });
@@ -62,12 +61,12 @@ export const adminBatchHandleShareReport = (data: {
   });
 
 /** 管理端投诉统计（待处理角标） */
-export const getShareReportSummary = (): ResponseBody<{
+export const getShareReportSummary = (): Promise<ResponseChain<{
   pending: number;
   handled: number;
   ignored: number;
   total: number;
-}> =>
+}> | null> =>
   reqResolve(request.get("/api/share/report/summary")).reqToast({
     showSuccess: false,
   });

@@ -42,7 +42,7 @@ export default defineComponent({
 
     onMounted(async () => {
       const res = await getCronJobTypes()
-      jobTypes.value = res.data || []
+      jobTypes.value = res?.getData() || []
     })
 
     const refresh = () => {

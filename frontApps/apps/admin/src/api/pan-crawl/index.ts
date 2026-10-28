@@ -5,10 +5,10 @@
  */
 
 import { reqResolve } from "@pkg/utils";
+import type { ResponseChain } from "@pkg/utils";
 import request from "@/api/request";
 import type {
   RequestPagination,
-  ResponseBody,
   PaginationData,
 } from "@/api/request";
 
@@ -98,35 +98,35 @@ export interface ResourceListParams extends Partial<RequestPagination> {
 
 export const listPanCrawlTasks = (
   params: TaskListParams = {},
-): ResponseBody<PaginationData<PanCrawlTaskItem>> =>
+): Promise<ResponseChain<PaginationData<PanCrawlTaskItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/task", { params })).reqToast({
     showSuccess: false,
   });
 
 export const createPanCrawlTask = (
   data: CreatePanCrawlTaskParams,
-): ResponseBody<PanCrawlTaskItem> =>
+): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.post("/api/pan-crawl/task", data)).reqToast({
     successMsg: "爬取任务已创建",
   });
 
 export const getPanCrawlTask = (
   taskId: string,
-): ResponseBody<PanCrawlTaskItem> =>
+): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}`)).reqToast({
     showSuccess: false,
   });
 
 export const getPanCrawlTaskProgress = (
   taskId: string,
-): ResponseBody<PanCrawlTaskProgress> =>
+): Promise<ResponseChain<PanCrawlTaskProgress> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}/progress`)).reqToast({
     showSuccess: false,
   });
 
 export const listPanCrawlResources = (
   params: ResourceListParams,
-): ResponseBody<PaginationData<PanCrawlResourceItem>> =>
+): Promise<ResponseChain<PaginationData<PanCrawlResourceItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/resource", { params })).reqToast({
     showSuccess: false,
   });

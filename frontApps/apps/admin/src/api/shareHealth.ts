@@ -7,8 +7,9 @@
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
 import { reqResolve } from '@pkg/utils'
+import type { ResponseChain } from '@pkg/utils'
 import request from '@/api/request'
-import type { RequestPagination, ResponseBody, PaginationData } from '@/api/request'
+import type { RequestPagination, PaginationData } from '@/api/request'
 
 // ============ 类型定义 ============
 
@@ -58,12 +59,12 @@ export interface SnapshotListParams extends Partial<RequestPagination> {}
 
 // ============ 健康度 API ============
 
-export const getLatestShareHealth = (): ResponseBody<LatestSnapshot> =>
+export const getLatestShareHealth = (): Promise<ResponseChain<LatestSnapshot> | null> =>
   reqResolve(request.get('/api/admin/share-health/latest')).reqToast({ showSuccess: false })
 
 export const listShareHealthSnapshots = (
   params: SnapshotListParams
-): ResponseBody<PaginationData<ShareHealthSnapshot>> =>
+): Promise<ResponseChain<PaginationData<ShareHealthSnapshot>> | null> =>
   reqResolve(request.get('/api/admin/share-health/snapshots', { params })).reqToast({ showSuccess: false })
 
 // ============ 异常资源下钻（2026-09-12，实时口径与快照指标一致） ============
@@ -104,7 +105,7 @@ export interface AbnormalResourceParams extends Partial<RequestPagination> {
 /** 异常资源分页（健康度缺口下钻清单） */
 export const getAbnormalShareResources = (
   params: AbnormalResourceParams
-): ResponseBody<PaginationData<AbnormalResourceItem>> =>
+): Promise<ResponseChain<PaginationData<AbnormalResourceItem>> | null> =>
   reqResolve(request.get('/api/admin/share-health/abnormal-resources', { params })).reqToast({
     showSuccess: false
   })

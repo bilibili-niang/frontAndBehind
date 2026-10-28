@@ -89,10 +89,10 @@ export default defineComponent({
           try {
             const res = await adminBackfillFid(200)
             if (res?.isSuccess()) {
-              message.success(res.msg || '补 fid 批次已开始')
+              message.success('补 fid 批次已开始')
               abnormalTable.refresh()
               const latestRes = await getLatestShareHealth()
-              latest.value = latestRes.data || null
+              latest.value = latestRes?.getData() ?? null
               // 批次完成回执（WS）到达时自动刷新缺口卡与清单——数字实时下降不用手动搜索
               const jobId = res.getData()?.jobId
               if (jobId) {
@@ -100,7 +100,7 @@ export default defineComponent({
                   unsub()
                   void (async () => {
                     const fresh = await getLatestShareHealth()
-                    latest.value = fresh.data || null
+                    latest.value = fresh?.getData() ?? null
                     abnormalTable.refresh()
                     message.success('补 fid 批次完成，缺口已更新')
                   })()
@@ -122,7 +122,7 @@ export default defineComponent({
 
     onMounted(async () => {
       const res = await getLatestShareHealth()
-      latest.value = res.data || null
+      latest.value = res?.getData() ?? null
     })
 
     /** 卡片下钻：切到异常资源 Tab 并定位类型 */

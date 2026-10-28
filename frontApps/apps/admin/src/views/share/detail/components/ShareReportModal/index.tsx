@@ -45,10 +45,11 @@ export default defineComponent({
         if (res?.isSuccess()) {
           submitted.value = true;
         } else {
-          message.error(res?.msg || "提交失败，请稍后再试");
+          message.error("提交失败，请稍后再试");
         }
-      } catch {
-        message.error("提交失败，请稍后再试");
+      } catch (e) {
+        // submitShareReport 为裸 reqResolve：失败 reject 携带后端 msg，在此展示
+        message.error((e as Error)?.message || "提交失败，请稍后再试");
       } finally {
         submitting.value = false;
       }

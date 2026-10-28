@@ -137,36 +137,26 @@ export interface ReqResolveResult<T> extends Promise<ResponseChain<T>> {
 /**
  * 包装 API Promise，统一处理响应并添加链式方法
  *
- * @param apiPromise API 请求的 Promise
- * @returns Promise，带有 .get()、.ok()、.fail()、.reqToast() 链式方法
- *
  * @example
- * // 基础用法
+ * // 基础用法（裸 reqResolve：失败时 reject，调用方需自行 catch 或依赖全局错误处理）
  * const res = await reqResolve(getUserListApi())
  * if (res.isSuccess()) {
  *   const users = res.getData()
  * }
  *
  * @example
- * // 获取嵌套字段
- * const path = await reqResolve(getConfigApi())
- *   .get<string>('data.path', '')
- *
- * @example
- * // 使用 ok/fail
- * const res = await reqResolve(createUserApi(data))
- * res.ok(data => console.log('成功:', data))
- * res.fail(err => console.error('失败:', err.message))
- *
- * @example
- * // 配合 reqToast 自动显示提示
+ * // 挂 reqToast（失败时自动 toast 后端 msg 并 resolve 为 null）
  * reqResolve(updateUserApi(id, data))
- *   .reqToast({ successMsg: '更新成功', errorMsg: '更新失败' })
+ *   .reqToast({ successMsg: '更新成功' })
  *   .then(res => {
  *     if (res?.isSuccess()) refreshList()
  *   })
+ *
+ * @param apiPromise API 请求的 Promise（axios 实例返回的任意 Promise；
+ * 传入 admin request.ts 未增强 .get/.post 签名返回的 AxiosResponse 类型也能接受——
+ * 精确类型由调用处的返回标注 ReqResolveResult<T> / ResponseChain<T> 保证）
  */
-export function reqResolve<T = any>(apiPromise: Promise<ApiResponse<T>>): ReqResolveResult<T> {
+export function reqResolve<T = any>(apiPromise: Promise<any>): ReqResolveResult<T> {
   const promise = new Promise<ResponseChain<T>>((resolve, reject) => {
     apiPromise
       .then((res: ApiResponse<T>) => {
