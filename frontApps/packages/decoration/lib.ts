@@ -29,7 +29,9 @@ export type DeckComponent<T = any> = {
   config?: T
 }
 // 导出动作注册方法（避免循环依赖问题）
-export { registerDecorationActions } from './src/actions/register'
+// ⚠️ 必须同时有普通 import：下方自注册调用需要本地绑定，`export { X } from` 纯转发不会创建绑定（ReferenceError 会炸掉整库求值）
+import { registerDecorationActions } from './src/actions/register'
+export { registerDecorationActions }
 export { default as ImageModalManifest } from './src/render-components/common-components/image-modal/manifest'
 export { default as ImageModalRender } from './src/render-components/common-components/image-modal/render'
 
