@@ -1,7 +1,6 @@
 // 自定义装修页面列表
 import './index.scss'
 import { defineComponent } from 'vue'
-import { SCENE_YESONG } from '@pkg/config'
 import { $deleteDecorationPage } from '../../../api/decoration'
 import { CommonSelectorPropsDefine, router, useSearchTable, useTableAction } from '@pkg/core'
 import { Button } from '@pkg/ui'
@@ -11,19 +10,13 @@ import { useDecorationStore } from '../../../store'
 export default defineComponent({
   props: CommonSelectorPropsDefine,
   setup(props) {
-    // 统一使用 @pkg/core 导出的 router 实例
-    if (import.meta.env.VITE_APP_SCENE === SCENE_YESONG) {
-      // 也宋,获取也宋的装修列表
-      console.log('当前是也宋的装修列表')
-    }
-
     const store = useDecorationStore()
     const { Table, refresh } = useSearchTable({
       title: '自定义装修列表',
       // 统一向后端传 scene；分页与筛选参数由 useSearchTable 传递
       requestURL: '/api/decorate/customize/list',
       onInterceptRequest: (params) => {
-        const scene = import.meta.env.VITE_APP_SCENE || SCENE_YESONG
+        const scene = import.meta.env.VITE_APP_SCENE
         return { ...params, scene }
       },
       toolbar: (() => {

@@ -3,16 +3,19 @@ import { defineComponent } from 'vue'
 import { Button, message, Tag } from '@pkg/ui'
 import { COMMON_STATUS_ON, useSearchTable, useTableAction } from '@pkg/core'
 import { $deleteNavigation, $updateNavigation } from '../../../api'
-import { SCENE_YESONG, STATUS_OPTIONS } from '@pkg/config'
+import { STATUS_OPTIONS } from '@pkg/config'
 import { createNavigation, updateNavigation } from './modal'
 import { commonDelete } from '@pkg/utils'
+
+// 装修域 scene 统一口径：与应用 env 保持一致（后台写入什么场景，客户端就读什么场景）
+const DECORATE_SCENE = import.meta.env.VITE_APP_SCENE
 
 export default defineComponent({
   setup() {
     const { Table, refresh } = useSearchTable({
       title: '导航管理',
       requestURL: '/api/navigation/list',
-      onInterceptRequest: (params) => ({ ...params, scene: SCENE_YESONG }),
+      onInterceptRequest: (params) => ({ ...params, scene: DECORATE_SCENE }),
       toolbar: (() => {
         return <div class="flex">
           <Button
@@ -91,7 +94,7 @@ export default defineComponent({
                           record.id,
                           {
                             status: COMMON_STATUS_ON,
-                            scene: SCENE_YESONG
+                            scene: DECORATE_SCENE
                           }
                         )
                         if (res?.success || res?.code === 200) {

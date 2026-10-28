@@ -3,7 +3,6 @@ import { computed, defineComponent, type PropType, reactive, ref, watch } from '
 import { Button, message } from '@pkg/ui'
 import { type Schema, SchemaForm } from '@pkg/jsf'
 import { cloneDeep } from 'lodash-es'
-import { SCENE_YESONG } from '@pkg/config'
 import { $createNavigation, $updateNavigation } from '../../../../../api'
 import PagesSelector from '../../../../../widget/pagesSelector'
 
@@ -246,7 +245,7 @@ export default defineComponent({
         } else {
           const res = await $createNavigation({
             name: state.name,
-            scene: SCENE_YESONG,
+            scene: import.meta.env.VITE_APP_SCENE,
             status: 1,
             editUser: 'system',
             description: '自定义创建的导航',
