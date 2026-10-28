@@ -120,6 +120,13 @@ export default defineComponent({
         )
         session.value = saved.session
         questions.value = detail.questions ?? []
+        // 旧协议会话（逐题模式时代只出了部分题）无法在新整卷模式作答：清本地引导重开（契约切换，2026-10-28）
+        if ((detail.questions ?? []).length < detail.questionCount && !(detail.analysis)) {
+          localStorage.removeItem(STORAGE_KEY)
+          questions.value = []
+          session.value = null
+          return
+        }
         const answerMap: Record<number, number> = {}
         for (const a of detail.answers ?? []) answerMap[a.index] = a.choice
         answers.value = answerMap
