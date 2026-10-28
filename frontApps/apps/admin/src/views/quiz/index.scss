@@ -40,7 +40,7 @@
   line-height: 1.6;
 }
 
-// —— 答题选项（questioning 阶段：纵向单列，字母徽标 + 文本左对齐整行可点）——
+// —— 答题选项（整卷模式：每题纵向单列，字母徽标 + 文本左对齐整行可点）——
 .quiz-answer__options {
   display: flex;
   flex-direction: column;
@@ -66,6 +66,28 @@
     border-color: var(--ice-color-primary);
     background-color: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
   }
+}
+
+// 整卷模式下已选中的题
+.quiz-answer__option--active {
+  border-color: var(--ice-color-primary);
+  background-color: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+
+  .quiz-answer__option-key {
+    background-color: var(--ice-color-primary);
+    color: #fff;
+  }
+}
+
+// 整卷容器：题目块间距
+.quiz-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.quiz-paper__item {
+  min-width: 0;
 }
 
 .quiz-answer__option-key {

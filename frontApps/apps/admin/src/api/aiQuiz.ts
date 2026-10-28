@@ -87,13 +87,8 @@ export interface AiQuizStartResult {
   ownerToken: string;
   theme: string;
   themeName?: string;
-}
-
-export interface AiQuizNextResult {
-  done: boolean;
-  index: number;
-  question: string;
-  options: string[];
+  /** 整卷题目（2026-10-28 设计变更：start 同步一次生成全部 10 道选择题） */
+  questions: Array<{ index: number; question: string; options: string[] }>;
 }
 
 export interface AiQuizAnalysis {
@@ -109,29 +104,26 @@ export interface AiQuizSessionDetail {
   analysis: AiQuizAnalysis | null;
 }
 
-/** 创建答题会话（匿名，IP 限频） */
+/** 创建答题会话（匿名，IP 限频；同步整卷生成 10 题，耗时约 30s） */
 export const startAiQuiz = (data: { theme: string; nickname?: string }) =>
   request<AiQuizStartResult>({
     url: "/api/ai-quiz/start",
     method: "post",
     data,
+    timeout: 120000,
     ...quizAuth(),
   });
 
-/** 生成下一题（出一条展示一条；done=true 表示已出满） */
-export const nextAiQuiz = (id: string, ownerToken: string) =>
-  request<AiQuizNextResult>({
-    url: `/api/ai-quiz/${id}/next`,
+/** 批量提交整卷答案（一次性全部作答） */
+export const answerAllAiQuiz = (
+  id: string,
+  ownerToken: string,
+  answers: Array<{ index: number; choice: number }>
+) =>
+  request<{ finished: boolean }>({
+    url: `/api/ai-quiz/${id}/answers`,
     method: "post",
-    ...quizAuth(ownerToken),
-  });
-
-/** 提交单题答案（同题重复提交幂等覆盖） */
-export const answerAiQuiz = (id: string, ownerToken: string, index: number, choice: number) =>
-  request<unknown>({
-    url: `/api/ai-quiz/${id}/answer`,
-    method: "post",
-    data: { index, choice },
+    data: { answers },
     ...quizAuth(ownerToken),
   });
 

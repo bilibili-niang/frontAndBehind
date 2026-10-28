@@ -26,6 +26,7 @@ import userProfileRouter from './userProfile'
 import weatherRouter from './weather'
 import workflowRouter from './workflow'
 import quizRouter from './quiz'
+import authGithubRouter from './auth-github'
 
 const apiRouter = new Router({ prefix: '/api' })
 
@@ -56,7 +57,8 @@ const routers = [
   userProfileRouter,
   weatherRouter,
   workflowRouter,
-  quizRouter
+  quizRouter,
+  authGithubRouter
 ]
 
 routers.forEach(router => {

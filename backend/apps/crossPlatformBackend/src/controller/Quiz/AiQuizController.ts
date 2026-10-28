@@ -48,41 +48,24 @@ class AiQuizController {
 
   @routeConfig({
     method: 'post',
-    path: '/ai-quiz/:id/next',
-    summary: '生成下一题（出一条展示一条；done=true 表示已出满）',
-    tags: ['AI答题']
-  })
-  @responses(commonResponse({ data: z.any() }))
-  async next(ctx: Context) {
-    try {
-      const { id } = ctx.params as { id: string }
-      const ownerToken = String(ctx.headers[OWNER_TOKEN_HEADER] || '')
-      const data = await aiQuizService.next(id, ownerToken, ctx.ip)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '出题成功', data })
-    } catch (e: unknown) {
-      ctx.status = httpStatusOf(e)
-      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '出题失败', data: null })
-    }
-  }
-
-  @routeConfig({
-    method: 'post',
-    path: '/ai-quiz/:id/answer',
-    summary: '提交单题答案（同题重复提交幂等覆盖；finished=true 表示答完）',
+    path: '/ai-quiz/:id/answers',
+    summary: '批量提交整卷答案（一次性全部作答；finished=true）',
     tags: ['AI答题']
   })
   @body(z.object({
-    index: z.number().int().min(0),
-    choice: z.number().int().min(0).max(3)
+    answers: z.array(z.object({
+      index: z.number().int().min(0),
+      choice: z.number().int().min(0).max(3)
+    }))
   }))
   @responses(commonResponse({ data: z.any() }))
-  async answer(ctx: Context) {
+  async answerAll(ctx: Context) {
     try {
       const { id } = ctx.params as { id: string }
       const ownerToken = String(ctx.headers[OWNER_TOKEN_HEADER] || '')
-      const { index, choice } = ctx.parsed?.body as { index: number; choice: number }
-      const data = await aiQuizService.answer(id, ownerToken, index, choice)
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已记录', data })
+      const { answers } = ctx.parsed?.body as { answers: Array<{ index: number; choice: number }> }
+      const data = await aiQuizService.answerAll(id, ownerToken, answers)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '答案已提交', data })
     } catch (e: unknown) {
       ctx.status = httpStatusOf(e)
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '提交失败', data: null })
