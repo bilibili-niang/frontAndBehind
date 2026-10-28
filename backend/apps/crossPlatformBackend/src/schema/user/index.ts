@@ -32,8 +32,8 @@ export default class User extends BaseModel {
 
   @Length({
     min: 2,
-    max: 10,
-    msg: 'userName must between 2 to 10 characters'
+    max: 32,
+    msg: 'userName must between 2 to 32 characters'
   })
   @Column({
     type: DataType.STRING,
