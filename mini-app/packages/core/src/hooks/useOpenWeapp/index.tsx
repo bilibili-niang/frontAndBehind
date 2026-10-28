@@ -42,7 +42,6 @@ export const useOpenWeapp = (options: {
               <div class="app">
                 <div
                   class="logo"
-                  style="background-image:url()"
                 ></div>
                 <div class="name">微信</div>
               </div>

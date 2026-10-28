@@ -268,7 +268,6 @@ const useExample = (Actions?: () => any) => {
             <div class="subtitle">请上传本人五官清晰照片</div>
             <div
               class="image"
-              style="background-image:url('')"
             >
               <div class="badge">
                 <Icon name="check-fill" />
