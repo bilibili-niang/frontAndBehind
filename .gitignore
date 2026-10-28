@@ -150,6 +150,9 @@ behind/src/upload/**
 # 本地工具目录
 /.playwright-mcp/
 
+# DSH 沙箱 ACL 修复工具的一次性输出（本机 ACL 备份/报告，机器特定、可再生）
+.temp/acl-repair-*/
+
 # Windows 保留设备名（Git on Windows 误报为 untracked 文件）
 NUL
 
