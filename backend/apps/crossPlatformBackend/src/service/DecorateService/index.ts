@@ -146,6 +146,18 @@ export class DecorateService {
   }
 
   /**
+   * 获取全部系统页面的版本列表（key + version，供客户端比对本地缓存）
+   * @param scene 场景（可选）
+   */
+  async getSystemPageVersions(scene?: string): Promise<Array<{ key: string; version: string | null }>> {
+    const rows = await systemPageRepository.findAllKeyVersions(scene)
+    return rows.map(row => {
+      const plain = typeof row.toJSON === 'function' ? row.toJSON() : (row as any)
+      return { key: plain.key, version: plain.version ?? null }
+    })
+  }
+
+  /**
    * 获取自定义页面列表
    * @param criteria 查询条件
    * @param current 当前页

@@ -97,6 +97,22 @@ export class SystemPageRepository extends BaseRepository<SystemPage> {
       order: [['updatedAt', 'DESC']]
     })
   }
+
+  /**
+   * 查询全部系统页面的 key 与版本号（供客户端比对本地缓存，轻量投影）
+   */
+  async findAllKeyVersions(scene?: string) {
+    const where: WhereOptions = { key: { [Op.not]: null }, isDeleted: 0 }
+    if (scene) {
+      where.scene = scene
+    }
+
+    return await this.findAll({
+      attributes: ['key', 'version'],
+      where,
+      order: [['updatedAt', 'DESC']]
+    })
+  }
 }
 
 export const customPageRepository = new CustomPageRepository()

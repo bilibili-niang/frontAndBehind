@@ -81,10 +81,6 @@ export default defineComponent({
                 <div>原因：{errMsg.value}</div>
               </div>
             )}
-            <div
-            >
-              components.value
-            </div>
             <DeckRender components={components.value}/>
           </div>
         </BasePage>
