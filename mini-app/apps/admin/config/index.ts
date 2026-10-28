@@ -132,6 +132,16 @@ export default defineConfig(async (merge, { command, mode }) => {
       webpackChain(chain) {
         chain.resolve.plugin('tsconfig-paths').use(TsconfigPathsPlugin)
 
+        // @tarojs/components 3.6.19 对静态可分析的动态 import 保留了冗余 webpackExports 注释（taro-video-core.js），升级 Taro 修复后可移除
+        chain.merge({
+          ignoreWarnings: [
+            {
+              module: /taro-video-core\.js$/,
+              message: /webpackExports/
+            }
+          ]
+        })
+
         // JSX 热重载
         chain.module
           .rule('jsx')
