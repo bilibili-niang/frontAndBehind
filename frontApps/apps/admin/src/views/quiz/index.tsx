@@ -236,6 +236,8 @@ export default defineComponent({
       <ToolPageShell
         title="AI 个性分析"
         description="选择一个测试主题，AI 生成 10 道选择题；全部作答后提交即得专属分析报告。"
+        backTo="/"
+        backLabel="首页"
       >
         {/* —— 阶段一：选择主题 —— */}
         {phase.value === 'pick' && (
