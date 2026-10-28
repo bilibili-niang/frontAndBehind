@@ -176,7 +176,7 @@ class AuthGithubController {
       }
       // code → access_token（IP 直连绕 github.com DNS 阻断，见 exchangeCodeViaIp 注释）
       const tokenJson = await exchangeCodeViaIp(code, conf)
-      const accessToken = tokenJson?.accessToken
+      const accessToken = tokenJson?.access_token ?? tokenJson?.accessToken
       if (!accessToken) {
         logError(`[GithubOAuth] 换 token 失败: ${JSON.stringify(tokenJson)?.slice(0, 200)}`)
         return back('token')
