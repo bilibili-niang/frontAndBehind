@@ -4,7 +4,6 @@ import { $createSystemPage, $deleteSystemPage, $updateSystemPage } from '../../.
 import { Button } from '@pkg/ui'
 import type { Schema } from '@pkg/core'
 import { CommonSelectorPropsDefine, useCrud, useSearchTable, useTableAction, router } from '@pkg/core'
-import { SCENE_YESONG } from '@pkg/config'
 
 export default defineComponent({
   props: CommonSelectorPropsDefine,
@@ -49,7 +48,7 @@ export default defineComponent({
       }),
       format: (v) => {
         const payload: any = {
-          scene: SCENE_YESONG,
+          scene: import.meta.env.VITE_APP_SCENE,
           key: (v as any).key,
           title: (v as any).title,
           description: (v as any).description
@@ -61,7 +60,7 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable({
       title: '系统页面列表',
       requestURL: '/api/system-page/list',
-      onInterceptRequest: (params) => ({ ...params, scene: SCENE_YESONG }),
+      onInterceptRequest: (params) => ({ ...params, scene: import.meta.env.VITE_APP_SCENE }),
       toolbar: (() => {
         return (
           <div class="flex">

@@ -5,7 +5,6 @@ import { type Schema, SchemaForm } from '@pkg/jsf'
 import { $createDecorationPage, $updateDecorationPage } from '../../../../api/decoration'
 import { $createSystemPage, $updateSystemPage } from '../../../../api/systempage'
 import { useDecorationStore } from '../../../../store'
-import { SCENE_YESONG } from '@pkg/config'
 import { cloneDeep } from 'lodash-es'
 import { router } from '@pkg/core'
 
@@ -45,7 +44,7 @@ const PublishContent = defineComponent({
     const meta = reactive<PublishMeta>({
       // 编辑态优先使用后端回显的 title；新建态使用页面配置的 basic.name
       title: (isEdit ? store.currentPageMeta?.title : (store.pageValue as any)?.basic?.name) || '自定义页面',
-      scene: SCENE_YESONG,
+      scene: import.meta.env.VITE_APP_SCENE,
       description: (isEdit ? store.currentPageMeta?.description : '自定义装修页面') || '自定义装修页面'
     })
     const loading = ref(false)
