@@ -46,7 +46,7 @@
   }
   .tabbar-preview__viewport {
     flex: 1;
-    background: #fafafa;
+    background: var(--ice-color-bg-100);
     border-radius: 8px 8px 0 0;
   }
   .tabbar-preview__bar {
@@ -71,7 +71,7 @@
     border-radius: 4px;
   }
   .tabbar-preview__icon--placeholder {
-    background: #eee;
+    background: var(--ice-color-bg-500);
   }
   .tabbar-preview__label {
     margin-top: 4px;

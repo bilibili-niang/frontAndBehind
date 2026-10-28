@@ -31,6 +31,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.8);
+  background-color: color-mix(in srgb, var(--ice-color-bg-200) 80%, transparent);
   z-index: 100;
 }
