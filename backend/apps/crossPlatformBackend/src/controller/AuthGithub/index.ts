@@ -167,7 +167,13 @@ class AuthGithubController {
   @responses({ 302: { description: 'redirect' } } as any)
   async callback(ctx: Context) {
     const conf = (await getOauthConfig()) || { clientId: '', clientSecret: '', frontendBase: '' }
-    const back = (err?: string, ticket?: string) => ctx.redirect(`${conf.frontendBase || ''}/auth/github-callback${err ? `?error=${err}` : ticket ? `?ticket=${ticket}` : ''}`)
+    const back = (err?: string, ticket?: string) => {
+      // 落地点用首页 query（2026-10-28：/auth/github-callback 独立页路由在部分构建下
+      // 因循环依赖初始化失败不注册，首页必可达；App.vue 全局消费 github_ticket/github_error）
+      const base = conf.frontendBase || ''
+      if (err) return ctx.redirect(`${base}/?github_error=${err}`)
+      ctx.redirect(`${base}/?github_ticket=${ticket}`)
+    }
     try {
       const { code, state } = ctx.query as { code?: string; state?: string }
       if (!code || !state || !takeState(state)) {
