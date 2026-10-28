@@ -112,18 +112,22 @@
 
   .#{$prefix}-select-item {
     color: var(--color-text-base);
-    padding: 0;
+    // 垂直内边距即选项间隔，清零会让选项全部贴死（antd 默认 5px 12px）
+    padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 3);
+    border-radius: $ui-border-radius;
+    transition: background-color var(--interaction-transition) ease;
 
     .#{$prefix}-select-item-option-content {
       display: flex;
       align-items: center;
-      justify-content: center;
     }
   }
 
-  // antd 将状态 class 与 ice-select-item 放在同一元素上
-  .#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
-    background-color: var(--ice-color-primary-02) !important;
+  // antd 将状态 class 与 ice-select-item 放在同一元素上。
+  // 多选选中态不铺背景块（全选时会糊成一片色板），只靠右侧主色对勾表达选中；
+  // hover / 键盘高亮仍给 --ui-bg-hover（选中项与未选中项一致），无 !important 争霸。
+  .#{$prefix}-select-item.#{$prefix}-select-item-option-selected:not(.#{$prefix}-select-item-option-disabled) {
+    background-color: transparent;
     color: var(--color-text-base) !important;
 
     .#{$prefix}-select-item-option-state {
