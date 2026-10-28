@@ -3,13 +3,10 @@ import { Button, Input, Progress, message } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import {
   startAiQuiz,
-  nextAiQuiz,
-  answerAiQuiz,
+  answerAllAiQuiz,
   analyzeAiQuiz,
   getAiQuizSession,
-  type AiQuizAnalysis,
-  type AiQuizStartResult,
-  type AiQuizNextResult
+  type AiQuizAnalysis
 } from '@/api/aiQuiz'
 import ToolPageShell from '../tools/components/ToolPageShell/index'
 import '../tools/tool-plain.scss'
@@ -83,15 +80,14 @@ const errText = (e: any, fallback: string): string => {
 export default defineComponent({
   name: 'QuizPersona',
   setup() {
-    // 阶段：pick 选主题 / questioning 答题中 / analyzing 分析中 / result 结果
+    // 阶段：pick 选主题 / questioning 整卷作答 / analyzing 分析中 / result 结果
     const phase = ref<'pick' | 'questioning' | 'analyzing' | 'result'>('pick')
     const session = ref<QuizSession | null>(null)
     const nickname = ref('')
     const questions = ref<QuizQuestion[]>([])
     const answers = ref<Record<number, number>>({})
-    const currentIndex = ref(0)
-    const nextLoading = ref(false)
-    const analysis = ref<QuizAnalysis | null>(null)
+    const submitting = ref(false)
+    const analysis = ref<AiQuizAnalysis | null>(null)
     const resumeBanner = ref(false)
 
     // —— 会话持久化（兼容性：localStorage 不可用时静默降级为不恢复） ——
@@ -134,12 +130,8 @@ export default defineComponent({
           phase.value = 'analyzing'
           void runAnalyze()
         } else {
-          currentIndex.value = Math.min(questions.value.length, detail.questionCount - 1)
           phase.value = 'questioning'
           resumeBanner.value = true
-          // 恢复态指向的题尚未生成（answers < questions）时主动拉题：
-          // 不拉会落进「无题且非加载」分支误显示「出题失败」（2026-10-28 自测逮住）
-          if (detail.questionCount > questions.value.length) void fetchNext()
         }
       } catch {
         // 会话失效/凭证无效：清掉本地残留
@@ -148,8 +140,9 @@ export default defineComponent({
     }
     onMounted(() => void restore())
 
-    // —— 主题选择 ——
+    // —— 主题选择（start 同步整卷生成，LLM 约 30s） ——
     const startQuiz = async (themeKey: string, themeName: string) => {
+      phase.value = 'analyzing' // 复用分析中态做出题 loading
       try {
         const data = unwrap<AiQuizStartResult>(
           await startAiQuiz({ theme: themeKey, nickname: nickname.value.trim() || undefined })
@@ -161,59 +154,41 @@ export default defineComponent({
           themeName: data.themeName ?? themeName,
           nickname: nickname.value.trim()
         }
-        questions.value = []
+        questions.value = data.questions
         answers.value = {}
         analysis.value = null
-        currentIndex.value = 0
         resumeBanner.value = false
         phase.value = 'questioning'
         persist()
-        void fetchNext()
       } catch (e: any) {
+        phase.value = 'pick'
         message.error(errText(e, '创建会话失败'))
       }
     }
 
-    // —— 逐题出题（出一条展示一条） ——
-    const fetchNext = async () => {
-      if (!session.value) return
-      nextLoading.value = true
-      try {
-        const data = unwrap<AiQuizNextResult>(
-          await nextAiQuiz(session.value.id, session.value.ownerToken)
-        )
-        if (data.done) return
-        questions.value = [...questions.value, { index: data.index, question: data.question, options: data.options }]
-        currentIndex.value = data.index
-        persist()
-      } catch (e: any) {
-        message.error(errText(e, '出题失败，请重试'))
-      } finally {
-        nextLoading.value = false
-      }
+    // —— 整卷选择（每题单选，勾选即记） ——
+    const choose = (index: number, choice: number) => {
+      answers.value = { ...answers.value, [index]: choice }
+      persist()
     }
 
-    // —— 答题 ——
-    const choose = async (choice: number) => {
-      if (!session.value || nextLoading.value) return
-      answers.value = { ...answers.value, [currentIndex.value]: choice }
+    // —— 批量提交 + 分析 ——
+    const submitAll = async () => {
+      if (!session.value || submitting.value) return
+      submitting.value = true
+      phase.value = 'analyzing'
       persist()
-      const isLast = currentIndex.value + 1 >= QUESTION_COUNT
       try {
-        await unwrap(
-          await answerAiQuiz(session.value.id, session.value.ownerToken, currentIndex.value, choice)
-        )
-      } catch (e: any) {
-        message.error(errText(e, '答案提交失败'))
-        return
-      }
-      if (isLast) {
-        phase.value = 'analyzing'
-        persist()
+        const payload = questions.value.map((q) => ({
+          index: q.index,
+          choice: answers.value[q.index] ?? 0
+        }))
+        await unwrap(await answerAllAiQuiz(session.value.id, session.value.ownerToken, payload))
         void runAnalyze()
-      } else {
-        currentIndex.value += 1
-        void fetchNext()
+      } catch (e: any) {
+        phase.value = 'questioning'
+        submitting.value = false
+        message.error(errText(e, '答案提交失败'))
       }
     }
 
@@ -248,12 +223,12 @@ export default defineComponent({
     }
 
     const answeredCount = computed(() => Object.keys(answers.value).length)
-    const currentQuestion = computed(() => questions.value.find((q) => q.index === currentIndex.value))
+    const allAnswered = computed(() => answeredCount.value >= QUESTION_COUNT)
 
     return () => (
       <ToolPageShell
         title="AI 个性分析"
-        description="选择一个测试主题，AI 逐题出题；答完 10 道选择题即得专属分析报告。"
+        description="选择一个测试主题，AI 生成 10 道选择题；全部作答后提交即得专属分析报告。"
       >
         {/* —— 阶段一：选择主题 —— */}
         {phase.value === 'pick' && (
@@ -276,7 +251,7 @@ export default defineComponent({
           </div>
         )}
 
-        {/* —— 阶段二：答题（逐题展示） —— */}
+        {/* —— 阶段二：整卷作答（10 道选择题一次呈现，逐题单选，全部答完提交） —— */}
         {phase.value === 'questioning' && (
           <div class="tool-plain__panel">
             {resumeBanner.value && (
@@ -288,38 +263,43 @@ export default defineComponent({
               format={() => `${answeredCount.value}/${QUESTION_COUNT}`}
             />
             <div class="tool-plain__divider" />
-            {currentQuestion.value ? (
-              <div>
-                <p class="quiz-result__question">{currentQuestion.value.question}</p>
-                <div class="quiz-answer__options">
-                  {currentQuestion.value.options.map((opt, i) => (
-                    <button
-                      key={i}
-                      class="quiz-answer__option"
-                      onClick={() => void choose(i)}
-                    >
-                      <span class="quiz-answer__option-key">{String.fromCharCode(65 + i)}</span>
-                      <span>{opt}</span>
-                    </button>
-                  ))}
+            <div class="quiz-paper">
+              {questions.value.map((q, qi) => (
+                <div key={q.index} class="quiz-paper__item">
+                  <p class="quiz-result__question">{qi + 1}. {q.question}</p>
+                  <div class="quiz-answer__options">
+                    {q.options.map((opt, i) => (
+                      <button
+                        key={i}
+                        class={['quiz-answer__option', answers.value[q.index] === i ? 'quiz-answer__option--active' : '']}
+                        onClick={() => choose(q.index, i)}
+                      >
+                        <span class="quiz-answer__option-key">{String.fromCharCode(65 + i)}</span>
+                        <span>{opt}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : nextLoading.value ? (
-              <div class="ai-quiz-hint" role="status">AI 正在出题…</div>
-            ) : (
-              <div>
-                <div class="transform-pane__error" role="alert">出题失败</div>
-                <Button type="primary" size="small" onClick={() => void fetchNext()}>重试</Button>
-              </div>
-            )}
+              ))}
+            </div>
+            <div class="tool-plain__divider" />
+            <Button
+              type="primary"
+              block
+              disabled={!allAnswered.value}
+              loading={submitting.value}
+              onClick={() => void submitAll()}
+            >
+              {allAnswered.value ? '提交答案，生成分析报告' : `还剩 ${QUESTION_COUNT - answeredCount.value} 题未作答`}
+            </Button>
           </div>
         )}
 
-        {/* —— 阶段三：分析中（含失败重试） —— */}
+        {/* —— 阶段三：生成中（出题 loading / 分析 loading，含失败重试） —— */}
         {phase.value === 'analyzing' && (
           <div class="tool-plain__panel">
-            <div class="ai-quiz-hint" role="status">答题完成，AI 正在生成你的专属分析报告（约 5~20 秒）…</div>
-            {!analysis.value && answeredCount.value >= QUESTION_COUNT && (
+            <div class="ai-quiz-hint" role="status">AI 正在出题，约需 30 秒，请稍候…</div>
+            {!analysis.value && allAnswered.value && (
               <Button size="small" onClick={retryAnalyze}>重新分析</Button>
             )}
           </div>
