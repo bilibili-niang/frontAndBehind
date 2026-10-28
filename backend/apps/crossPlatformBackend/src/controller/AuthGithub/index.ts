@@ -64,9 +64,9 @@ async function getOauthConfig(): Promise<GithubOauthConfig | null> {
  */
 const GITHUB_COM_IPS = ['140.82.121.4', '140.82.114.4', '20.205.243.166']
 
-function exchangeCodeViaIp(code: string, conf: GithubOauthConfig): Promise<{ accessToken?: string; error?: string }> {
+function exchangeCodeViaIp(code: string, conf: GithubOauthConfig): Promise<{ access_token?: string; error?: string }> {
   const body = JSON.stringify({ client_id: conf.clientId, client_secret: conf.clientSecret, code })
-  const attempt = (ip: string): Promise<{ accessToken?: string; error?: string }> =>
+  const attempt = (ip: string): Promise<{ access_token?: string; error?: string }> =>
     new Promise((resolve, reject) => {
       const req = https.request(
         {
@@ -176,7 +176,7 @@ class AuthGithubController {
       }
       // code → access_token（IP 直连绕 github.com DNS 阻断，见 exchangeCodeViaIp 注释）
       const tokenJson = await exchangeCodeViaIp(code, conf)
-      const accessToken = tokenJson?.access_token ?? tokenJson?.accessToken
+      const accessToken = tokenJson?.access_token
       if (!accessToken) {
         logError(`[GithubOAuth] 换 token 失败: ${JSON.stringify(tokenJson)?.slice(0, 200)}`)
         return back('token')
