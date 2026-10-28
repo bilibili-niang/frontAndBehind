@@ -6,6 +6,8 @@ import '@pkg/styles'
 import './app.scss'
 import { initTheme } from '@/composables/theme'
 import { createDebugLogger } from '@pkg/debug'
+import { useAuthStore } from '@/store/auth'
+import { message } from '@pkg/ui'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
 import { openLoginModal, waitForLogin } from '@/composables/authFlow'
 import type { LoginRequiredEvent } from '@pkg/core'
@@ -15,6 +17,30 @@ export default defineComponent({
   setup() {
     // 初始化主题（优先本地存储；否则跟随系统偏好）
     initTheme()
+
+    // GitHub OAuth 回调落地（2026-10-28）：后端 302 回首页带一次性 github_ticket，
+    // 此处 exchange 换登录态 → setAuth → 清参数。放 setup 顶层任何页面落地都能消费。
+    const githubTicket = new URLSearchParams(window.location.search).get('github_ticket')
+    if (githubTicket) {
+      import('@/api/request')
+        .then(({ default: request }) =>
+          request<{ token: string; userInfo: { id: string; userName: string; avatar: string | null } }>({
+            url: '/api/auth/github/exchange',
+            method: 'get',
+            params: { ticket: githubTicket },
+            noToken: true,
+          })
+        )
+        .then((res) => {
+          const data = (res as any)?.data ?? (res as any)
+          if (data?.token) {
+            useAuthStore().setAuth(data.token, data.userInfo)
+            window.history.replaceState({}, '', window.location.pathname)
+            message.success('GitHub 登录成功')
+          }
+        })
+        .catch(() => message.error('GitHub 登录失败，请重试'))
+    }
 
     // 监听登录请求事件（@pkg/core 的 useLoginGuard requireLogin 未登录时发 'login-required'，
     // 此处桥接到本应用 authFlow 登录框；hook 本身不注册监听，无需调用）
