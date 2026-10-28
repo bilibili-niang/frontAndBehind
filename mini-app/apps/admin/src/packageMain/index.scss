@@ -42,3 +42,33 @@
     opacity: 0.85;
   }
 }
+
+// 首页 Tab 配置加载失败错误页（样式对齐 launch 页 launch-get-merchant-error）
+.index-page__load-error {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
+  color: $color-text-disabled;
+  font-size: 28rpx;
+  font-weight: 500;
+  line-height: 2;
+
+  &-desc {
+    font-size: 24rpx;
+    font-weight: 400;
+  }
+
+  &-btn {
+    width: 240rpx;
+    height: 64rpx;
+    margin-top: 48rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: $color-primary;
+    color: $color-text-primary-bg;
+    border-radius: 64rpx;
+  }
+}

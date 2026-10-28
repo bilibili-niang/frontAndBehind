@@ -49,6 +49,27 @@ class DecorateController {
 
   @routeConfig({
     method: 'get',
+    path: '/decorate/system/all',
+    summary: '系统装修页面版本列表（key + version，供客户端比对本地装修缓存）',
+    tags: ['装修-系统装修'],
+    request: {
+      query: z.object({
+        scene: z.string().optional()
+      })
+    }
+  })
+  async systemAll(ctx: Context) {
+    try {
+      const { scene } = (ctx.parsed?.query ?? {}) as { scene?: string }
+      const list = await decorateService.getSystemPageVersions(scene)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取系统页面版本列表成功', data: list })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '获取系统页面版本列表失败', data: getErrorMessage(e) })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
     path: '/decorate/customize/list',
     summary: '自定义装修页面列表（分页）',
     tags: ['装修-自定义装修'],

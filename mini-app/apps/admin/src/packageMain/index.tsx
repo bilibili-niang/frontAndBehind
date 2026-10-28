@@ -65,7 +65,12 @@ export default defineComponent({
 
     useGlobalStore().getIndexTabs()
 
-    const { tabs, currentTab, loadedTab, indexTabConfig } = storeToRefs(appStore as any)
+    const { tabs, currentTab, loadedTab, indexTabConfig, indexTabsLoadError } = storeToRefs(appStore as any)
+
+    /** 首页 Tab 配置加载失败后的重试 */
+    const retryLoadTabs = () => {
+      appStore.getIndexTabs()
+    }
     const onTabChange = (key: string, keyIndex: number, item: any) => {
       if (item?.action && item?.actionEnable) {
         useAction(item.action)
@@ -90,6 +95,19 @@ export default defineComponent({
     init()
 
     return () => {
+      if (indexTabsLoadError.value && tabs.value.length === 0) {
+        return (
+          <BasePage navigator={null}>
+            <div class="index-page__load-error">
+              <div class="index-page__load-error-title">页面加载失败</div>
+              <div class="index-page__load-error-desc">首页配置获取失败，请检查网络后重试</div>
+              <div class="index-page__load-error-btn" onClick={retryLoadTabs}>
+                重新加载
+              </div>
+            </div>
+          </BasePage>
+        )
+      }
       return (
         <BasePage navigator={null} enableShareAppMessage={true} enableGlobalShare={true}>
           <div class="index-page">

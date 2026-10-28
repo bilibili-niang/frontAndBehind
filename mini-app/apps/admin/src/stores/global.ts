@@ -27,19 +27,29 @@ const useGlobalStore = defineStore('store-global', () => {
 
   /** 首页 Tab 配置 */
   const indexTabConfig = ref()
+  /** 首页 Tab 配置加载失败标记（用于首页渲染错误页） */
+  const indexTabsLoadError = ref(false)
   const getIndexTabs = () => {
+    indexTabsLoadError.value = false
     requestGetIndexTabs()
       .then(res => {
         if (res.code === 200 && res.data) {
           const config = typeof res.data.items === 'string' ? safeParse(res.data.items) : res.data.items
+          if (!config?.list) {
+            console.error('获取首页导航栏失败：配置缺少 list 字段：', res)
+            indexTabsLoadError.value = true
+            return
+          }
           indexTabConfig.value = config
 
         } else {
           console.error('获取首页导航栏失败：', res)
+          indexTabsLoadError.value = true
         }
       })
       .catch(err => {
         console.error('获取首页导航栏失败：', err)
+        indexTabsLoadError.value = true
       })
   }
 
@@ -51,7 +61,7 @@ const useGlobalStore = defineStore('store-global', () => {
     current: 'home',
     tabs: computed(
       () =>
-        indexTabConfig.value?.list.map((item: any) => {
+        indexTabConfig.value?.list?.map((item: any) => {
           if (!item) return {}
           // 对数据进行适配：支持系统页（key）与自定义页（id）
           const systemKey = item?.page?.id?.key ?? item?.page?.id ?? ''
@@ -86,6 +96,7 @@ const useGlobalStore = defineStore('store-global', () => {
     redirectToLaunchRedirect,
     getIndexTabs,
     indexTabConfig,
+    indexTabsLoadError,
     tabs,
     currentTab,
     loadedTab,
