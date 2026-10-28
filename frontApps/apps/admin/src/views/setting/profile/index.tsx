@@ -1,10 +1,11 @@
 import { defineComponent, onMounted, reactive, ref } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
-import { Button, Input, message, Tabs, TabPane, Spin } from '@pkg/ui'
+import { Button, Input, message, Tabs, TabPane, Spin, Switch, Modal } from '@pkg/ui'
 import { useUserStore } from '@pkg/core'
 import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core'
 import { reqResolve } from '@pkg/utils'
 import { LegoImageUploader } from '@pkg/core'
+import request from '@/api/request'
 import './style.scss'
 
 /**
@@ -71,6 +72,7 @@ export default defineComponent({
       } else {
         initFormData()
       }
+      fetchBindStatus()
     })
 
     // 保存基本信息
@@ -134,6 +136,60 @@ export default defineComponent({
       } finally {
         pwdLoading.value = false
       }
+    }
+
+    // ---- GitHub 安全绑定 ----
+    const bindStatus = reactive({ bound: false, githubLogin: '' as string | null, loading: true })
+    const syncProfile = ref(true)
+    const bindLoading = ref(false)
+    const unbindLoading = ref(false)
+
+    const fetchBindStatus = async () => {
+      try {
+        const result = await reqResolve(
+          request({ url: '/api/auth/github/bind-status', method: 'get' })
+        ).reqToast({ showSuccess: false, errorMsg: '获取绑定状态失败' })
+        const data = result?.getData()
+        bindStatus.bound = !!data?.bound
+        bindStatus.githubLogin = data?.githubLogin ?? null
+      } finally {
+        bindStatus.loading = false
+      }
+    }
+
+    // 整页跳 GitHub 授权（与登录同链路）；绑定态由服务端写入 state，回调后 302 回首页带 github_bind=ok
+    const handleBindGithub = async () => {
+      bindLoading.value = true
+      try {
+        const result = await reqResolve(
+          request({ url: '/api/auth/github/bind', method: 'post', params: { syncProfile: syncProfile.value } })
+        ).reqToast({ showSuccess: false, errorMsg: '发起绑定失败' })
+        const authorizeUrl = result?.getData()?.authorizeUrl
+        if (authorizeUrl) window.location.href = authorizeUrl
+      } finally {
+        bindLoading.value = false
+      }
+    }
+
+    const handleUnbindGithub = () => {
+      Modal.confirm({
+        title: '解绑 GitHub 账号',
+        content: `解绑后将无法使用 GitHub 快捷登录本账号（${bindStatus.githubLogin || ''}）。确认解绑？`,
+        onOk: async () => {
+          unbindLoading.value = true
+          try {
+            const result = await reqResolve(
+              request({ url: '/api/auth/github/bind', method: 'delete' })
+            ).reqToast({ successMsg: '已解绑', errorMsg: '解绑失败' })
+            if (result?.isSuccess()) {
+              bindStatus.bound = false
+              bindStatus.githubLogin = null
+            }
+          } finally {
+            unbindLoading.value = false
+          }
+        }
+      })
     }
 
     // 渲染
@@ -252,6 +308,47 @@ export default defineComponent({
                     确认修改
                   </Button>
                 </div>
+              </div>
+            </TabPane>
+            <TabPane key="bind" tab="安全绑定">
+              <div class="account-profile__section">
+                {bindStatus.loading ? (
+                  <div class="account-profile__loading"><Spin /></div>
+                ) : bindStatus.bound ? (
+                  <>
+                    <div class="account-profile__row">
+                      <label class="account-profile__label">GitHub</label>
+                      <span class="account-profile__value--readonly">{bindStatus.githubLogin || '已绑定'}</span>
+                    </div>
+                    <div class="account-profile__actions">
+                      <Button danger loading={unbindLoading.value} onClick={handleUnbindGithub}>
+                        解绑
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div class="account-profile__row">
+                      <label class="account-profile__label">GitHub</label>
+                      <span class="account-profile__value--readonly">未绑定</span>
+                    </div>
+                    <div class="account-profile__row">
+                      <label class="account-profile__label">同步资料</label>
+                      <div class="account-profile__bind-sync">
+                        <Switch
+                          checked={syncProfile.value}
+                          onChange={(checked: boolean) => (syncProfile.value = checked)}
+                        />
+                        <span class="account-profile__bind-sync-tip">绑定后使用 GitHub 头像和邮箱覆盖本账号（不影响昵称与密码）</span>
+                      </div>
+                    </div>
+                    <div class="account-profile__actions">
+                      <Button type="primary" loading={bindLoading.value} onClick={handleBindGithub}>
+                        绑定 GitHub
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             </TabPane>
           </Tabs>

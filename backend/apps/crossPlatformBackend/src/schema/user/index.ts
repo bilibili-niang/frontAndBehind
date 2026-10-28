@@ -3,10 +3,27 @@ import BaseModel from '@/schema/baseModel'
 
 @Table({
   tableName: 'user',
-  paranoid: true
-  // 启用软删除
+  paranoid: true, // 启用软删除
+  indexes: [
+    // githubId 唯一索引定义在表级（列级 unique 会在 sync({alter:true}) 下产生重复索引）
+    { unique: true, fields: ['githubId'], name: 'uk_user_github_id' }
+  ]
 })
 export default class User extends BaseModel {
+
+  @Column({
+    type: DataType.BIGINT,
+    comment: '绑定的 GitHub 用户 id（未绑定 为 null）',
+    allowNull: true
+  })
+  declare githubId: number | null
+
+  @Column({
+    type: DataType.STRING,
+    comment: '绑定的 GitHub login 快照（仅展示用）',
+    allowNull: true
+  })
+  declare githubLogin: string | null
 
   @Default(1)
   @Column({
