@@ -52,6 +52,20 @@ export default defineComponent({
         .catch(() => message.error('GitHub 登录失败，请重试'))
     }
 
+    // GitHub 绑定回调落地（账号设置-安全绑定）：绑定成功后端 302 回首页带 github_bind=ok，
+    // 此处只提示并清参数（绑定状态由账号设置页自己拉 bind-status）；失败走 github_error 既有提示位
+    const githubBind = new URLSearchParams(window.location.search).get('github_bind')
+    if (githubBind) {
+      if (githubBind === 'ok') message.success('GitHub 绑定成功')
+      import('@/router').then(({ default: router }) =>
+        router.isReady().then(() => {
+          if (window.location.search.includes('github_bind')) {
+            void router.replace(window.location.pathname)
+          }
+        })
+      )
+    }
+
     // 监听登录请求事件（@pkg/core 的 useLoginGuard requireLogin 未登录时发 'login-required'，
     // 此处桥接到本应用 authFlow 登录框；hook 本身不注册监听，无需调用）
     import('@pkg/core').then(({ emitter }) => {

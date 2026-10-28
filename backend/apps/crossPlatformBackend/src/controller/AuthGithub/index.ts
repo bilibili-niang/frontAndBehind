@@ -12,10 +12,11 @@
  */
 import { randomBytes } from 'node:crypto'
 import https from 'node:https'
-import { routeConfig, responses } from 'koa-swagger-decorator'
+import { routeConfig, responses, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtEncryption } from '@behind/utils'
+import { jwtMust } from '@/middleware'
 import { info, error as logError } from '@/config/log4j'
 import User from '@/schema/user/index'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -33,15 +34,24 @@ const CONFIG_KEY = 'github_oauth'
 const USER_API = 'https://api.github.com/user'
 const AUTHORIZE_API = 'https://github.com/login/oauth/authorize'
 
-/** state / ticket 内存表（进程内，10 分钟过期一次性消费；单实例部署口径） */
-const stateStore = new Map<string, number>()
+/** state / ticket 内存表（进程内，10 分钟过期一次性消费；单实例部署口径）。
+ *  state 值带 userId 即为「绑定态」（绑定到该登录用户），不带为登录态。 */
+interface GithubStatePayload {
+  exp: number
+  userId?: number
+  syncProfile?: boolean
+}
+const stateStore = new Map<string, GithubStatePayload>()
 const ticketStore = new Map<string, { token: string; userInfo: object; expires: number }>()
 
-const saveState = (state: string): Map<string, number> => stateStore.set(state, Date.now() + 10 * 60_000)
-const takeState = (state: string): boolean => {
-  const exp = stateStore.get(state)
+const saveState = (state: string, payload: { userId?: number; syncProfile?: boolean } = {}): Map<string, GithubStatePayload> =>
+  stateStore.set(state, { ...payload, exp: Date.now() + 10 * 60_000 })
+const takeState = (state: string): { userId?: number; syncProfile?: boolean } | null => {
+  const hit = stateStore.get(state)
   stateStore.delete(state)
-  return !!exp && exp > Date.now()
+  if (!hit || hit.exp < Date.now()) return null
+  const { exp: _exp, ...payload } = hit
+  return payload
 }
 const saveTicket = (ticket: string, payload: { token: string; userInfo: object }): Map<string, { token: string; userInfo: object; expires: number }> =>
   ticketStore.set(ticket, { ...payload, expires: Date.now() + 5 * 60_000 })
@@ -116,8 +126,11 @@ function exchangeCodeViaIp(code: string, conf: GithubOauthConfig): Promise<{ acc
   })()
 }
 
-/** userName 映射：gh_ 前缀 + login 截断（User 模型 Length max 32）；冲突补随机后缀 */
+/** userName 映射：优先按 githubId 找已绑定账号（绑定用户 GitHub 登录直达本人账号），
+ *  找不到再按 gh_ 前缀找历史 GitHub 号或建新号（User 模型 Length max 32）；冲突补随机后缀 */
 async function upsertGithubUser(login: string, avatar: string | null, githubId: number): Promise<User> {
+  const bound = await User.findOne({ where: { githubId } as any })
+  if (bound) return bound
   const base = `gh_${login}`.slice(0, 30)
   let userName = base
   const exists = await User.findOne({ where: { userName: base } as any })
@@ -136,6 +149,24 @@ async function upsertGithubUser(login: string, avatar: string | null, githubId: 
     isAdmin: false,
     status: 1
   } as any)
+}
+
+/** 把 GitHub 身份绑定到已有账号：githubId 唯一性双向校验；
+ *  syncProfile=true 时用 GitHub 头像/邮箱覆盖本账号的 avatar/email（仅这两个个性化字段，不动 userName/密码/角色）。
+ *  返回 null=成功，否则返回错误标识（302 回前端 github_error）。 */
+async function bindGithubToUser(userId: number, gh: { id: number; login: string; avatar_url?: string; email?: string | null }, syncProfile: boolean): Promise<string | null> {
+  const user = await User.findByPk(userId)
+  if (!user) return 'bind_user_gone'
+  if (user.githubId && user.githubId !== gh.id) return 'bind_conflict'
+  const taken = await User.findOne({ where: { githubId: gh.id } as any })
+  if (taken && taken.id !== user.id) return 'bind_taken'
+  const updates: Record<string, unknown> = { githubId: gh.id, githubLogin: String(gh.login) }
+  if (syncProfile) {
+    if (gh.avatar_url) updates.avatar = gh.avatar_url
+    if (gh.email) updates.email = gh.email
+  }
+  await user.update(updates as any)
+  return null
 }
 
 class AuthGithubController {
@@ -167,16 +198,18 @@ class AuthGithubController {
   @responses({ 302: { description: 'redirect' } } as any)
   async callback(ctx: Context) {
     const conf = (await getOauthConfig()) || { clientId: '', clientSecret: '', frontendBase: '' }
-    const back = (err?: string, ticket?: string) => {
+    const back = (err?: string, ticket?: string, bindResult?: string) => {
       // 落地点用首页 query（2026-10-28：/auth/github-callback 独立页路由在部分构建下
       // 因循环依赖初始化失败不注册，首页必可达；App.vue 全局消费 github_ticket/github_error）
       const base = conf.frontendBase || ''
       if (err) return ctx.redirect(`${base}/?github_error=${err}`)
+      if (bindResult) return ctx.redirect(`${base}/?github_bind=${bindResult}`)
       ctx.redirect(`${base}/?github_ticket=${ticket}`)
     }
     try {
       const { code, state } = ctx.query as { code?: string; state?: string }
-      if (!code || !state || !takeState(state)) {
+      const statePayload = state ? takeState(state) : null
+      if (!code || !state || !statePayload) {
         logError('[GithubOAuth] 回调 state 校验失败')
         return back('state')
       }
@@ -196,6 +229,13 @@ class AuthGithubController {
         logError('[GithubOAuth] 拉取 GitHub 用户失败')
         return back('user')
       }
+      // 绑定态：GitHub 身份挂到 state 里指定的登录用户，成功 302 回前端带 github_bind=ok
+      if (statePayload.userId) {
+        const bindErr = await bindGithubToUser(Number(statePayload.userId), gh, !!statePayload.syncProfile)
+        if (bindErr) return back(bindErr)
+        info(`[GithubOAuth] GitHub 绑定成功 userId=${statePayload.userId} login=${gh.login}`)
+        return back(undefined, undefined, 'ok')
+      }
       // 映射/建号 + 签发本地 JWT
       const user = await upsertGithubUser(String(gh.login), gh.avatar_url ?? null, Number(gh.id))
       const plain = user.toJSON()
@@ -210,6 +250,58 @@ class AuthGithubController {
       logError(`[GithubOAuth] 回调异常: ${String((e as Error)?.message || e).slice(0, 200)}`)
       return back('server')
     }
+  }
+
+  /** 绑定入口（账号设置-安全绑定 tab）：jwtMust 拿登录态，生成绑定态 state，返回 GitHub 授权 URL 由前端整页跳转。
+   *  syncProfile=true 时回调成功后用 GitHub 头像/邮箱覆盖本账号 avatar/email。 */
+  @routeConfig({ method: 'post', path: '/auth/github/bind', summary: '发起 GitHub 账号绑定', tags: ['GitHub登录'] })
+  @middlewares([jwtMust])
+  @responses({ 200: { description: 'OK' } } as any)
+  async bind(ctx: Context) {
+    const conf = await getOauthConfig()
+    if (!conf) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: 'GitHub 登录未配置', data: null })
+      return
+    }
+    const { syncProfile } = ctx.query as { syncProfile?: string }
+    const userId = Number((ctx as any).decode?.id)
+    const state = randomBytes(12).toString('hex')
+    saveState(state, { userId, syncProfile: syncProfile === 'true' })
+    ctx.body = ctxBody({
+      success: true,
+      code: ResponseCode.OK,
+      msg: 'ok',
+      data: { authorizeUrl: `${AUTHORIZE_API}?client_id=${encodeURIComponent(conf.clientId)}&scope=read:user&state=${state}` }
+    })
+  }
+
+  /** 解绑：清当前登录账号的 githubId/githubLogin。GitHub 独立建的号（gh_ 前缀、随机密码）解绑后只能走密码登录。 */
+  @routeConfig({ method: 'delete', path: '/auth/github/bind', summary: '解绑 GitHub 账号', tags: ['GitHub登录'] })
+  @middlewares([jwtMust])
+  @responses({ 200: { description: 'OK' } } as any)
+  async unbind(ctx: Context) {
+    const userId = Number((ctx as any).decode?.id)
+    const user = await User.findByPk(userId)
+    if (!user?.githubId) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '当前账号未绑定 GitHub', data: null })
+      return
+    }
+    await user.update({ githubId: null, githubLogin: null } as any)
+    ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已解绑', data: null })
+  }
+
+  /** 绑定状态探测：当前登录账号是否已绑定 GitHub（安全绑定 tab 渲染用） */
+  @routeConfig({ method: 'get', path: '/auth/github/bind-status', summary: 'GitHub 绑定状态', tags: ['GitHub登录'] })
+  @middlewares([jwtMust])
+  @responses({ 200: { description: 'OK' } } as any)
+  async bindStatus(ctx: Context) {
+    const user = await User.findByPk(Number((ctx as any).decode?.id))
+    ctx.body = ctxBody({
+      success: true,
+      code: ResponseCode.OK,
+      msg: 'ok',
+      data: { bound: !!user?.githubId, githubLogin: user?.githubLogin ?? null }
+    })
   }
 
   /** 前端 callback 页用 ticket 一次性换取 token+userInfo（交换后 ticket 即失效） */
