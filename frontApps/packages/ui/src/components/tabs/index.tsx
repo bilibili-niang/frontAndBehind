@@ -23,4 +23,9 @@ const UiTabs = defineComponent({
 })
 
 export default UiTabs
+
+// antd Tabs 原生携带静态子组件（Tabs.TabPane），封装组件默认不继承——
+// 不补挂会让 `Tabs.TabPane` 成员访问得到 undefined（createVNode(undefined) →
+// "Invalid vnode type" 警告 + tablist 渲染空白；受害者：jsf array/list widget）
+;(UiTabs as any).TabPane = AntTabPane
 export const TabPane = AntTabPane
