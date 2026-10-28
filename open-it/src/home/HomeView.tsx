@@ -3,6 +3,7 @@ import { useHistoryStore } from '@/stores/history'
 import { openFilePath, openViaDialog } from '@/composables/useFileOpen'
 import { formatFileSize, formatLastOpened, dirNameOf } from '@/utils/format'
 import type { TypeFamily } from '@/viewers/registry'
+import FileIcon from '@/app/FileIcon/FileIcon'
 import './HomeView.scss'
 
 const FAMILIES: { value: TypeFamily | 'all'; label: string }[] = [
@@ -77,6 +78,7 @@ export default defineComponent({
                 >
                   <div class="item-main">
                     <span class="item-name">
+                      <FileIcon file={entry.name} />
                       {entry.pinned && (
                         <svg class="pin-mark" viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M16,12V4H17V2H7V4H8V12L6,14V16H11V22H13V16H18V14L16,12Z" />

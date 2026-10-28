@@ -147,7 +147,6 @@ const FAMILY_CODE = new Set([
   'less',
   'sql',
   'log',
-  'txt',
   'gitignore',
   'lock',
 ])

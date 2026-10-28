@@ -1,5 +1,6 @@
 import { defineComponent, onBeforeUnmount } from 'vue'
 import { useTabsStore } from '@/stores/tabs'
+import FileIcon from '../FileIcon/FileIcon'
 import './TabBar.scss'
 
 export default defineComponent({
@@ -33,6 +34,7 @@ export default defineComponent({
               tabs.reorder(index, index)
             }}
           >
+            <FileIcon kind={tab.kind} />
             <span class="tab-name">{tab.name}</span>
             <button class="tab-close" title="关闭 (Ctrl+W)" onClick={(e) => close(e, tab.id)}>
               ×

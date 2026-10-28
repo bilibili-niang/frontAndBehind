@@ -31,13 +31,19 @@
     color: var(--oi-accent-contrast);
     border-radius: var(--oi-radius-md);
     font-size: var(--oi-font-size-lg);
+    // 悬停只用亮度 + 柔和投影，不做位移跳变（旧 translateY 在深色下发飘）
     transition:
-      opacity var(--oi-duration-normal) var(--oi-ease),
-      transform var(--oi-duration-fast) var(--oi-ease);
+      filter var(--oi-duration-fast) var(--oi-ease),
+      box-shadow var(--oi-duration-fast) var(--oi-ease);
 
     &:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 2px 12px var(--oi-accent-weak);
+    }
+
+    &:active {
+      filter: brightness(0.96);
+      box-shadow: none;
     }
   }
 }

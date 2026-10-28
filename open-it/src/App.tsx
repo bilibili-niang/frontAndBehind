@@ -132,7 +132,16 @@ export default defineComponent({
       void getCurrentWindow()
         .onCloseRequested(async () => {
           if (saveTimer !== undefined) window.clearTimeout(saveTimer)
-          await saveSession(tabs.tabs, tabs.activeId)
+          // 保存失败/挂起不得阻塞关闭（2026-10-28：await 抛错时 Tauri 视为未放行，
+          // 关闭按钮点了没反应）。兜底 1.5s 超时 + 吞错，最多丢 400ms 内的会话变更。
+          try {
+            await Promise.race([
+              saveSession(tabs.tabs, tabs.activeId),
+              new Promise((resolve) => window.setTimeout(resolve, 1500)),
+            ])
+          } catch {
+            // 会话保存失败不阻塞关闭
+          }
         })
         .then((unlisten) => {
           window.addEventListener('beforeunload', () => unlisten())
