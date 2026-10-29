@@ -38,15 +38,15 @@ const AUTHORIZE_API = 'https://github.com/login/oauth/authorize'
  *  state 值带 userId 即为「绑定态」（绑定到该登录用户），不带为登录态。 */
 interface GithubStatePayload {
   exp: number
-  userId?: number
+  userId?: string
   syncProfile?: boolean
 }
 const stateStore = new Map<string, GithubStatePayload>()
 const ticketStore = new Map<string, { token: string; userInfo: object; expires: number }>()
 
-const saveState = (state: string, payload: { userId?: number; syncProfile?: boolean } = {}): Map<string, GithubStatePayload> =>
+const saveState = (state: string, payload: { userId?: string; syncProfile?: boolean } = {}): Map<string, GithubStatePayload> =>
   stateStore.set(state, { ...payload, exp: Date.now() + 10 * 60_000 })
-const takeState = (state: string): { userId?: number; syncProfile?: boolean } | null => {
+const takeState = (state: string): { userId?: string; syncProfile?: boolean } | null => {
   const hit = stateStore.get(state)
   stateStore.delete(state)
   if (!hit || hit.exp < Date.now()) return null
