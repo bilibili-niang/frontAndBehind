@@ -191,6 +191,7 @@ export const routeMeta = {
   title: '3D汽车展示',
   order: 0,
   hideInMenu: false,
+  hideInProd: true,
   purePage: true,
   icon: 'box',
   requiresAuth: false

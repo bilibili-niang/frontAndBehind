@@ -23,6 +23,10 @@ export function useAirflowSimulation(options: UseAirflowSimulationOptions) {
   // 动画帧ID
   let animationFrameId: number | null = null
 
+  // 碰撞检测复用的临时对象（避免逐粒子循环内反复 new）
+  const carBox = new THREE.Box3()
+  const particlePos = new THREE.Vector3()
+
   // 粒子数量配置
   const particleCounts: Record<ParticleDensity, number> = {
     low: 1000,
@@ -93,6 +97,12 @@ export function useAirflowSimulation(options: UseAirflowSimulationOptions) {
     const count = positions.length / 3
     const windFactor = airflow.value.windSpeed / 100
 
+    // 车模型包围盒每帧计算一次复用（放逐粒子循环内会对全模型 traverse 数万次）
+    const hasCarBox = Boolean(carGroup.value)
+    if (hasCarBox) {
+      carBox.setFromObject(carGroup.value!)
+    }
+
     for (let i = 0; i < count; i++) {
       // 更新位置
       positions[i * 3] += velocities[i * 3] * windFactor
@@ -107,13 +117,8 @@ export function useAirflowSimulation(options: UseAirflowSimulationOptions) {
       }
 
       // 简单的碰撞检测（粒子靠近车身时偏转）
-      if (carGroup.value) {
-        const carBox = new THREE.Box3().setFromObject(carGroup.value)
-        const particlePos = new THREE.Vector3(
-          positions[i * 3],
-          positions[i * 3 + 1],
-          positions[i * 3 + 2]
-        )
+      if (hasCarBox) {
+        particlePos.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
 
         if (carBox.containsPoint(particlePos)) {
           // 粒子在车身内部，重置到前方

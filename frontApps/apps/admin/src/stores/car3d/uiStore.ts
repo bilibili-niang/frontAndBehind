@@ -12,12 +12,6 @@ export const useUiStore = defineStore('car3d-ui', () => {
   // 参数面板是否展开
   const isSpecPanelOpen = ref(false)
 
-  // 热点导览是否激活
-  const isHotspotTourActive = ref(false)
-
-  // 当前热点索引
-  const currentHotspotIndex = ref(0)
-
   // 显示控制面板
   const showControlPanel = ref(true)
 
@@ -66,8 +60,6 @@ export const useUiStore = defineStore('car3d-ui', () => {
     // 状态
     showLoading,
     isSpecPanelOpen,
-    isHotspotTourActive,
-    currentHotspotIndex,
     showControlPanel,
     showNavBar,
     isMobileDrawerOpen,

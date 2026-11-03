@@ -9,6 +9,10 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { CarModel, CarColor } from '@/types/car3d'
 import { useSceneStore } from '@/stores/car3d'
+import { message } from '@pkg/ui'
+
+/** Draco 解码器地址（gstatic 公网 CDN；公司网络不可达时模型加载降级占位方块，见 loadModel catch） */
+const DRACO_DECODER_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/'
 
 export interface UseCarModelOptions {
   scene: Ref<THREE.Scene | null>
@@ -34,7 +38,7 @@ export function useCarModel(options: UseCarModelOptions) {
   // 初始化加载器
   const initLoaders = () => {
     dracoLoader = new DRACOLoader()
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/')
+    dracoLoader.setDecoderPath(DRACO_DECODER_PATH)
 
     gltfLoader = new GLTFLoader()
     gltfLoader.setDRACOLoader(dracoLoader)
@@ -100,6 +104,9 @@ export function useCarModel(options: UseCarModelOptions) {
     } catch (error) {
       console.error('模型加载失败:', error)
       sceneStore.updateLoadingProgress(0, '模型加载失败')
+      message.warning(
+        `模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型`
+      )
 
       // 创建占位模型
       createPlaceholderModel()
@@ -238,31 +245,24 @@ export function useCarModel(options: UseCarModelOptions) {
     })
   }
 
-  // 获取车门网格
-  const getDoorMesh = (doorId: string): THREE.Object3D | null => {
+  // 按名称在车模型中查找网格（大小写不敏感的包含匹配）
+  const findMeshByName = (name: string): THREE.Object3D | null => {
     if (!carGroup.value) return null
 
     let found: THREE.Object3D | null = null
     carGroup.value.traverse((child) => {
-      if (child.name.toLowerCase().includes(doorId.toLowerCase())) {
+      if (child.name.toLowerCase().includes(name.toLowerCase())) {
         found = child
       }
     })
     return found
   }
+
+  // 获取车门网格
+  const getDoorMesh = (doorId: string): THREE.Object3D | null => findMeshByName(doorId)
 
   // 获取灯光对象
-  const getLightObject = (lightId: string): THREE.Object3D | null => {
-    if (!carGroup.value) return null
-
-    let found: THREE.Object3D | null = null
-    carGroup.value.traverse((child) => {
-      if (child.name.toLowerCase().includes(lightId.toLowerCase())) {
-        found = child
-      }
-    })
-    return found
-  }
+  const getLightObject = (lightId: string): THREE.Object3D | null => findMeshByName(lightId)
 
   // 释放模型资源
   const disposeModel = () => {

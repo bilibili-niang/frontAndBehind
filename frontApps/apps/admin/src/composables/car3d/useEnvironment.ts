@@ -11,15 +11,20 @@ export interface UseEnvironmentOptions {
   environment: Ref<EnvironmentType>
 }
 
+/**
+ * 本批环境配置类型：剔除从未接线的 hdriPath（无任何 HDRI 加载逻辑），
+ * 增加背景色配置（替代 updateEnvironment 里 night/rain 的硬编码特例）
+ */
+type EnvConfig = Omit<EnvironmentConfig, 'hdriPath'> & { backgroundColor?: string }
+
 export function useEnvironment(options: UseEnvironmentOptions) {
   const { scene, environment } = options
 
   // 环境配置
-  const environmentConfigs: Record<EnvironmentType, EnvironmentConfig> = {
+  const environmentConfigs: Record<EnvironmentType, EnvConfig> = {
     showroom: {
       type: 'showroom',
       label: '展厅',
-      hdriPath: '/textures/env/showroom.hdr',
       ambientIntensity: 0.4,
       directionalIntensity: 1.0,
       directionalColor: '#ffffff',
@@ -28,7 +33,6 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     'city-day': {
       type: 'city-day',
       label: '城市白天',
-      hdriPath: '/textures/env/city-day.hdr',
       ambientIntensity: 0.6,
       directionalIntensity: 1.2,
       directionalColor: '#ffffff',
@@ -37,7 +41,6 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     'city-dusk': {
       type: 'city-dusk',
       label: '城市黄昏',
-      hdriPath: '/textures/env/city-dusk.hdr',
       ambientIntensity: 0.3,
       directionalIntensity: 0.8,
       directionalColor: '#ffaa66',
@@ -46,16 +49,15 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     night: {
       type: 'night',
       label: '夜景',
-      hdriPath: '/textures/env/night.hdr',
       ambientIntensity: 0.1,
       directionalIntensity: 0.3,
       directionalColor: '#6688cc',
-      groundColor: '#0a0a14'
+      groundColor: '#0a0a14',
+      backgroundColor: '#0a0a14'
     },
     track: {
       type: 'track',
       label: '赛道',
-      hdriPath: '/textures/env/track.hdr',
       ambientIntensity: 0.5,
       directionalIntensity: 1.5,
       directionalColor: '#ffffff',
@@ -64,11 +66,11 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     rain: {
       type: 'rain',
       label: '雨天',
-      hdriPath: '/textures/env/rain.hdr',
       ambientIntensity: 0.2,
       directionalIntensity: 0.5,
       directionalColor: '#8899bb',
       groundColor: '#111122',
+      backgroundColor: '#0a0a14',
       fogColor: '#334455',
       fogNear: 5,
       fogFar: 30
@@ -76,7 +78,6 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     snow: {
       type: 'snow',
       label: '雪地',
-      hdriPath: '/textures/env/snow.hdr',
       ambientIntensity: 0.6,
       directionalIntensity: 0.8,
       directionalColor: '#aabbcc',
@@ -122,9 +123,9 @@ export function useEnvironment(options: UseEnvironmentOptions) {
       scene.value.fog = null
     }
 
-    // 更新背景色
-    if (envType === 'night' || envType === 'rain') {
-      scene.value.background = new THREE.Color(0x0a0a14)
+    // 更新背景色（配置驱动，原先 night/rain 硬编码特例已收进 environmentConfigs）
+    if (config.backgroundColor) {
+      scene.value.background = new THREE.Color(config.backgroundColor)
     } else {
       scene.value.background = null
     }
@@ -136,12 +137,12 @@ export function useEnvironment(options: UseEnvironmentOptions) {
   })
 
   // 获取环境配置
-  const getEnvironmentConfig = (envType: EnvironmentType): EnvironmentConfig => {
+  const getEnvironmentConfig = (envType: EnvironmentType): EnvConfig => {
     return environmentConfigs[envType]
   }
 
   // 获取所有环境配置
-  const getAllEnvironmentConfigs = (): EnvironmentConfig[] => {
+  const getAllEnvironmentConfigs = (): EnvConfig[] => {
     return Object.values(environmentConfigs)
   }
 

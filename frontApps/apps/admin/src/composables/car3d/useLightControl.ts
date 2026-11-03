@@ -17,10 +17,6 @@ export function useLightControl(options: UseLightControlOptions) {
   const { lights, scene, getLightObject } = options
   const interactionStore = useInteractionStore()
 
-  // 存储灯光对象
-  const lightObjects = new Map<string, THREE.Light>()
-  const emissiveMeshes = new Map<string, THREE.Mesh>()
-
   // 转向灯闪烁定时器
   const blinkTimers = new Map<string, number>()
 
@@ -52,15 +48,6 @@ export function useLightControl(options: UseLightControlOptions) {
         material.emissiveIntensity = light.intensity * 0.5
       } else {
         material.emissiveIntensity = 0
-      }
-    }
-
-    // 更新灯光对象
-    const existingLight = lightObjects.get(light.id)
-    if (existingLight) {
-      existingLight.intensity = light.isOn ? light.intensity : 0
-      if (light.isOn) {
-        existingLight.color.set(light.color)
       }
     }
   }
@@ -106,8 +93,6 @@ export function useLightControl(options: UseLightControlOptions) {
   const dispose = () => {
     blinkTimers.forEach((timer) => clearInterval(timer))
     blinkTimers.clear()
-    lightObjects.clear()
-    emissiveMeshes.clear()
   }
 
   onBeforeUnmount(() => {
@@ -115,8 +100,6 @@ export function useLightControl(options: UseLightControlOptions) {
   })
 
   return {
-    lightObjects,
-    emissiveMeshes,
     updateLight,
     handleTurnSignal,
     createVolumetricLight,

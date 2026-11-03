@@ -5,11 +5,12 @@
 import { watch, type Ref } from 'vue'
 import * as THREE from 'three'
 import gsap from 'gsap'
+import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { CameraViewType, CameraPosition } from '@/types/car3d'
 
 export interface UseCameraControlOptions {
   camera: Ref<THREE.PerspectiveCamera | null>
-  controls: Ref<any | null> // OrbitControls
+  controls: Ref<OrbitControls | null>
   cameraView: Ref<CameraViewType>
 }
 
@@ -60,6 +61,11 @@ export function useCameraControl(options: UseCameraControlOptions) {
     // 临时禁用控制器自动旋转
     const wasAutoRotating = controls.value.autoRotate
     controls.value.autoRotate = false
+
+    // 终止同对象上的旧 tween，避免连续切换视角时新旧 tween 争抢同一属性、autoRotate 恢复时机错乱
+    gsap.killTweensOf(camera.value.position)
+    gsap.killTweensOf(controls.value.target)
+    gsap.killTweensOf(camera.value)
 
     // 动画过渡到目标位置
     gsap.to(camera.value.position, {
