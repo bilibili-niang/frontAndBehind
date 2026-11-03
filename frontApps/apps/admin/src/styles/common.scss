@@ -39,8 +39,9 @@ html {
   overscroll-behavior: none; /* 禁止滚动链引起的页面级滚动 */
 }
 html, body { height: 100%; }
-/* 保证根容器至少撑满视口，避免页面级滚动 */
-#app { min-height: 100vh; }
+/* #app 高度唯一来源是 src/app.scss（100vh 回退 + 100dvh）：
+ * 此处不得再写 min-height:100vh——移动端地址栏展开时 dvh<vh，min-height 会把
+ * #app 撑到 100vh 以上，底部区域不可达（B14 删除冲突定义） */
 /* WebKit 内核浏览器隐藏页面级滚动条 */
 :where(html, body)::-webkit-scrollbar {
   width: 0 !important;

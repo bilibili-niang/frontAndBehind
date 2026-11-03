@@ -51,10 +51,13 @@ export const useAuthStore = defineStore('auth', {
           permissionStore.setPermissions(data)
         }
       } catch (error: any) {
-        // Token 过期或无效：静默清除本地认证信息，不弹登录框
+        // Token 过期或无效：静默清除本地认证信息，不弹登录框（预期路径，保持静默）
         if (error?.response?.status === 401) {
           this.clear()
           localStorage.removeItem('Blade-Auth')
+        } else {
+          // 非 401 的加载失败不能零痕迹（B14 修复：原来静默吞掉，菜单缺失无从排查）
+          console.error('[initPermission] 权限加载失败', error)
         }
       }
     },

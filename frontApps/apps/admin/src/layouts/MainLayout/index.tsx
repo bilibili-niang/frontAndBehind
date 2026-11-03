@@ -95,33 +95,22 @@ export default defineComponent({
                     /**
                      * 包装 div 必须无 key 跨导航稳定：key=fullPath 会让子树（含 KeepAlive）
                      * 每次导航整体重挂、缓存恒空（keepAlive 曾全局失效的根因）。
-                     * 路由身份改由内层组件的 key=fullPath 承载；异步组件加载期的
-                     * placeholder 由该元素根 div 兜底。代价：同 vnode 复用下路由切换
-                     * 不再触发 view-fade 过渡（正确性优先）。
+                     * 路由身份改由内层组件的 key=fullPath 承载。
+                     * 类名按实际样式链修正（B14）：view-transition-wrapper 系列样式只定义在
+                     * `.main-layout .main-content .bottom-content` 链内，page-only 容器不命中
+                     * （原嵌套两层逐字相同的 wrapper 属冗余+误导，已删一层）；purePage 整页
+                     * 不挂卡片类，仅 query pageOnly 的非 purePage 页面保留全局原子类
+                     * ice-surface-card；fillHeight 变体在此链无样式，不再挂。
                      */
-                    <div
-                      class={[
-                        'view-transition-wrapper',
-                        route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
-                        route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
-                      ]}
-                    >
+                    <div class={route?.meta?.purePage ? undefined : 'ice-surface-card'}>
                       {/* keepAlive 分支暂时降级为直渲染（2026-10-28 实证：vue 3.5.39 + vue-router 4.6.4 下
                           KeepAlive 包 RouterView slot 的 vnode 渲染出注释锚点空白，全仓仅 decoration 三页用
                           keepAlive，缓存收益小于可用性；恢复前先在两分支下复测） */}
-                      <div
-                        class={[
-                          'view-transition-wrapper',
-                          route?.meta?.purePage ? 'view-transition-wrapper--pure-page' : 'ice-surface-card',
-                          route?.meta?.fillHeight ? 'view-transition-wrapper--fill' : ''
-                        ]}
-                      >
-                        {route?.meta?.keepAlive ? (
-                          <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
-                        ) : (
-                          <Component key={route?.fullPath} />
-                        )}
-                      </div>
+                      {route?.meta?.keepAlive ? (
+                        <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
+                      ) : (
+                        <Component key={route?.fullPath} />
+                      )}
                     </div>
                   )
                 }}

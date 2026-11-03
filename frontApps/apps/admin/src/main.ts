@@ -28,7 +28,10 @@ const auth = useAuthStore()
 auth.initFromLocal()
 // 若已登录（刷新页面），异步加载权限数据，避免权限 store 为空导致路由跳 404
 if (auth.isLogin) {
-  auth.initPermission().catch(() => {})
+  auth.initPermission().catch((e) => {
+    // 权限加载失败必须留痕（内层 auth.ts 仅静默 401 清理），否则菜单缺失无从排查（B14 修复）
+    console.error('[initPermission] 权限加载失败', e)
+  })
 }
 
 app.use(router)

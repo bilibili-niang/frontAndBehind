@@ -19,6 +19,7 @@
   .not-found-page__desc {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: var(--text-base);
+    /* 字面量：--text-base 全仓无定义，var() 解析失败会静默失效（B14 修复）；14px 对齐根字号 */
+    font-size: 14px;
   }
 }
