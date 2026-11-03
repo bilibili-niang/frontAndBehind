@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import { InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { calculateEta } from '../utils/financeCalc'
 

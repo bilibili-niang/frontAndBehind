@@ -1,7 +1,7 @@
 import { defineComponent, ref, watch } from 'vue'
 import { Button, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 import { computeHmac, type HmacAlgorithm } from '../utils/securityUtils'

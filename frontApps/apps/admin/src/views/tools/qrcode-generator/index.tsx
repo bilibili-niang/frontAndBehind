@@ -3,7 +3,7 @@ import { Button, Input, InputNumber } from '@pkg/ui'
 import { downloadDataUrl } from '../utils/download'
 import QRCode from 'qrcode'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 
 export const routeMeta: RouteMeta = {

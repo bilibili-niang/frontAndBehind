@@ -1,7 +1,7 @@
 import { defineComponent, ref } from 'vue'
 import { Button, InputNumber, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import { formatFileSize } from '@pkg/utils'
 import { downloadDataUrl } from '../utils/download'
 import '../tool-plain.scss'

@@ -2,7 +2,7 @@ import { defineComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
 
 export const routeMeta: RouteMeta = {
