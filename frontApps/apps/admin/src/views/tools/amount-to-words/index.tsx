@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { amountToChineseWords } from '../utils/chineseText'
 
 export const routeMeta: RouteMeta = {
@@ -50,7 +50,7 @@ export default defineComponent({
                 <Button
                   type="primary"
                   disabled={!result.value.text}
-                  onClick={() => copyTextWithToast(result.value.ok ? result.value.text : '', '已复制大写金额')}
+                  onClick={() => copyText(result.value.ok ? result.value.text : '', '已复制大写金额')}
                 >
                   复制
                 </Button>

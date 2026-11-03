@@ -3,7 +3,7 @@ import { Button, Input, InputNumber, Select, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '汇率转换器',
@@ -123,7 +123,7 @@ export default defineComponent({
               <div class="tool-plain__result-row">
                 <span class="tool-plain__big-number">{converted.value.toLocaleString('zh-CN')}</span>
                 <span class="unit-pane__unit">{to.value}</span>
-                <Button onClick={() => copyTextWithToast(`${amount.value} ${from.value} = ${converted.value} ${to.value}`, '已复制换算结果')}>
+                <Button onClick={() => copyText(`${amount.value} ${from.value} = ${converted.value} ${to.value}`, '已复制换算结果')}>
                   复制
                 </Button>
               </div>

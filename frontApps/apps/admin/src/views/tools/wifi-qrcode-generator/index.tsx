@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { buildWifiPayload } from '../utils/qrPayloads'
 
 export const routeMeta: RouteMeta = {
@@ -102,7 +102,7 @@ export default defineComponent({
               <img class="qr-pane__image" src={dataUrl.value} alt="WiFi 二维码" />
               <div class="tool-plain__actions">
                 <Button type="primary" onClick={download}>下载 PNG</Button>
-                <Button onClick={() => copyTextWithToast(payload.value, '已复制 WIFI: 配置串')}>复制配置串</Button>
+                <Button onClick={() => copyText(payload.value, '已复制 WIFI: 配置串')}>复制配置串</Button>
               </div>
             </div>
           ) : (

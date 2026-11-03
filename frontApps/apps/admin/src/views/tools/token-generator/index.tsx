@@ -3,7 +3,7 @@ import { Button, Checkbox, Input, InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { buildTokenAlphabet, generateToken, type TokenCharset } from '../utils/securityUtils'
 
 export const routeMeta: RouteMeta = {
@@ -101,7 +101,7 @@ export default defineComponent({
                   readonly
                   autoSize={{ minRows: Math.min(8, tokens.value.length) }}
                 />
-                <Button type="primary" onClick={() => copyTextWithToast(joined.value, '已复制全部令牌')}>
+                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部令牌')}>
                   复制全部
                 </Button>
               </div>

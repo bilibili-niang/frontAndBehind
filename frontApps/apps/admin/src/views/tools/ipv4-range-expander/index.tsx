@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { rangeToCidrs } from '../utils/ipMath'
 
 export const routeMeta: RouteMeta = {
@@ -63,7 +63,7 @@ export default defineComponent({
               </span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={joined.value} readonly autoSize={{ minRows: 3, maxRows: 14 }} />
-                <Button type="primary" onClick={() => copyTextWithToast(joined.value, '已复制全部网段')}>
+                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部网段')}>
                   复制全部
                 </Button>
               </div>

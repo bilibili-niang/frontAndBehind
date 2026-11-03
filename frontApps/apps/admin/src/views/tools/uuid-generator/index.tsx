@@ -3,7 +3,7 @@ import { Button, Input, InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '唯一标识生成器',
@@ -85,7 +85,7 @@ export default defineComponent({
                 readonly
                 autoSize={{ minRows: Math.min(8, items.value.length) }}
               />
-              <Button type="primary" onClick={() => copyTextWithToast(joined.value, '已复制全部标识')}>
+              <Button type="primary" onClick={() => copyText(joined.value, '已复制全部标识')}>
                 复制全部
               </Button>
             </div>

@@ -4,7 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import './index.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '网页可视化编辑器',
@@ -96,7 +96,7 @@ export default defineComponent({
             <Button onClick={() => switchMode(mode.value === 'rich' ? 'source' : 'rich')}>
               {mode.value === 'rich' ? '查看 HTML 源码' : '回到富文本'}
             </Button>
-            <Button type="primary" onClick={() => copyTextWithToast(html.value, '已复制 HTML')}>复制 HTML</Button>
+            <Button type="primary" onClick={() => copyText(html.value, '已复制 HTML')}>复制 HTML</Button>
             <Button onClick={() => { html.value = ''; if (editorRef.value) editorRef.value.innerHTML = '' }}>清空</Button>
           </div>
         </div>

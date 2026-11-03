@@ -3,7 +3,7 @@ import { Button, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { CASE_MODES, convertCase, type CaseMode } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -58,7 +58,7 @@ export default defineComponent({
                 onChange={(v: CaseMode) => (mode.value = v)}
               />
             </div>
-            <Button type="primary" disabled={!single.value} onClick={() => copyTextWithToast(single.value, '已复制结果')}>
+            <Button type="primary" disabled={!single.value} onClick={() => copyText(single.value, '已复制结果')}>
               复制所选结果
             </Button>
           </div>
@@ -70,7 +70,7 @@ export default defineComponent({
                 key={row.label}
                 class="unit-pane__row"
                 disabled={!row.value}
-                onClick={() => copyTextWithToast(row.value, `已复制 ${row.label}`)}
+                onClick={() => copyText(row.value, `已复制 ${row.label}`)}
               >
                 <span class="unit-pane__row-name">{row.label}</span>
                 <span class="unit-pane__row-value">{row.value || '—'}</span>

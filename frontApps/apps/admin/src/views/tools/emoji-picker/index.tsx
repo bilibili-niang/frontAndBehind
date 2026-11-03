@@ -3,7 +3,7 @@ import { Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { EMOJI_GROUPS, emojiCodePoints, type EmojiEntry } from '../utils/emojiDict'
 
 export const routeMeta: RouteMeta = {
@@ -65,7 +65,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           {selected.value && detail.value ? (
             <div class="emoji-pane__detail">
-              <button class="emoji-pane__big" onClick={() => copyTextWithToast(selected.value?.emoji ?? '', '已复制 Emoji')}>
+              <button class="emoji-pane__big" onClick={() => copyText(selected.value?.emoji ?? '', '已复制 Emoji')}>
                 {selected.value.emoji}
               </button>
               <div class="unit-pane__grid">
@@ -75,14 +75,14 @@ export default defineComponent({
                 </div>
                 <button
                   class="unit-pane__row"
-                  onClick={() => copyTextWithToast(detail.value?.codePoints ?? '', '已复制码点')}
+                  onClick={() => copyText(detail.value?.codePoints ?? '', '已复制码点')}
                 >
                   <span class="unit-pane__row-name">码点</span>
                   <span class="unit-pane__row-value">{detail.value.codePoints}</span>
                 </button>
                 <button
                   class="unit-pane__row"
-                  onClick={() => copyTextWithToast(detail.value?.surrogate ?? '', '已复制代理对转义')}
+                  onClick={() => copyText(detail.value?.surrogate ?? '', '已复制代理对转义')}
                 >
                   <span class="unit-pane__row-name">UTF-16 代理对</span>
                   <span class="unit-pane__row-value">{detail.value.surrogate}</span>
@@ -103,7 +103,7 @@ export default defineComponent({
                       title={item.name}
                       onClick={() => {
                         selected.value = item
-                        copyTextWithToast(item.emoji, `已复制 ${item.emoji}`)
+                        copyText(item.emoji, `已复制 ${item.emoji}`)
                       }}
                     >
                       {item.emoji}

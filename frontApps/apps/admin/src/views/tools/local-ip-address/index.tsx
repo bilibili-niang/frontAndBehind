@@ -3,7 +3,7 @@ import { Button, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '本地 IP 地址',
@@ -79,7 +79,7 @@ export default defineComponent({
                 <button
                   key={c.address}
                   class="unit-pane__row"
-                  onClick={() => copyTextWithToast(c.address, '已复制地址')}
+                  onClick={() => copyText(c.address, '已复制地址')}
                 >
                   <span class="unit-pane__row-name">
                     {c.family} · {c.kind}

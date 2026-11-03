@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { toMartian } from '../utils/chineseText'
 
 export const routeMeta: RouteMeta = {
@@ -41,7 +41,7 @@ export default defineComponent({
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!output.value} onClick={() => copyTextWithToast(output.value, '已复制火星文')}>
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制火星文')}>
               复制结果
             </Button>
           </div>

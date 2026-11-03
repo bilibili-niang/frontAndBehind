@@ -3,7 +3,7 @@ import { Button, Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { maskSensitiveText } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -67,7 +67,7 @@ export default defineComponent({
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" onClick={() => copyTextWithToast(output.value, '已复制脱敏结果')}>
+            <Button type="primary" onClick={() => copyText(output.value, '已复制脱敏结果')}>
               复制结果
             </Button>
           </div>

@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { decodeSafelink } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -37,7 +37,7 @@ export default defineComponent({
           <span class="tool-plain__label">真实 URL</span>
           <div class="tool-plain__result-row">
             <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 3, maxRows: 8 }} />
-            <Button type="primary" disabled={!output.value} onClick={() => copyTextWithToast(output.value, '已复制真实链接')}>
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制真实链接')}>
               复制
             </Button>
           </div>

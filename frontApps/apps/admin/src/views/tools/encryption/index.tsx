@@ -3,7 +3,7 @@ import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { aesDecrypt, aesEncrypt } from '../utils/cryptoTools'
 
 export const routeMeta: RouteMeta = {
@@ -86,7 +86,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 3, maxRows: 8 }} />
-                <Button type="primary" onClick={() => copyTextWithToast(output.value, '已复制结果')}>复制</Button>
+                <Button type="primary" onClick={() => copyText(output.value, '已复制结果')}>复制</Button>
               </div>
             </>
           ) : null}

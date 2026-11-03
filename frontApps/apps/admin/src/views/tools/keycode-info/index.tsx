@@ -3,7 +3,7 @@ import { Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '键盘按键代码查询',
@@ -67,7 +67,7 @@ export default defineComponent({
                   <button
                     key={row.label}
                     class="unit-pane__row"
-                    onClick={() => copyTextWithToast(row.value, `已复制 ${row.label}`)}
+                    onClick={() => copyText(row.value, `已复制 ${row.label}`)}
                   >
                     <span class="unit-pane__row-name">{row.label}</span>
                     <span class="unit-pane__row-value">{row.value}</span>

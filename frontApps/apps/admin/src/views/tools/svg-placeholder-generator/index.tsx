@@ -4,7 +4,7 @@ import { downloadText } from '../utils/download'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { buildSvgPlaceholder, svgToDataUrl } from '../utils/svgPlaceholder'
 
 export const routeMeta: RouteMeta = {
@@ -67,8 +67,8 @@ export default defineComponent({
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
-            <Button type="primary" onClick={() => copyTextWithToast(svg.value, '已复制 SVG 源码')}>复制 SVG</Button>
-            <Button onClick={() => copyTextWithToast(dataUrl.value, '已复制 Base64 URL')}>复制 Base64</Button>
+            <Button type="primary" onClick={() => copyText(svg.value, '已复制 SVG 源码')}>复制 SVG</Button>
+            <Button onClick={() => copyText(dataUrl.value, '已复制 Base64 URL')}>复制 Base64</Button>
             <Button onClick={download}>下载 SVG</Button>
           </div>
         </div>

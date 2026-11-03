@@ -4,7 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import './index.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { generateTotp } from '../utils/cryptoTools'
 
 export const routeMeta: RouteMeta = {
@@ -96,12 +96,12 @@ export default defineComponent({
             <div class="otp-pane__result">
               <button
                 class="tool-plain__big-number otp-pane__code"
-                onClick={() => copyTextWithToast(code.value, '已复制动态码')}
+                onClick={() => copyText(code.value, '已复制动态码')}
               >
                 {code.value}
               </button>
               <span class="pwd-pane__label">{secondsRemaining.value}s 后刷新</span>
-              <Button onClick={() => copyTextWithToast(code.value, '已复制动态码')}>复制动态码</Button>
+              <Button onClick={() => copyText(code.value, '已复制动态码')}>复制动态码</Button>
             </div>
           ) : (
             <p class="tool-plain__label">输入密钥后自动生成</p>

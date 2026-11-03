@@ -3,7 +3,7 @@ import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { downloadText } from '../utils/download'
 import { dockerRunToCompose } from '../utils/formatTools'
 
@@ -63,7 +63,7 @@ export default defineComponent({
               ) : null}
               <Input type="textarea" value={result.value.yaml} readonly autoSize={{ minRows: 8, maxRows: 20 }} />
               <div class="transform-pane__actions">
-                <Button type="primary" onClick={() => copyTextWithToast(result.value?.ok ? result.value.yaml : '', '已复制 compose 配置')}>
+                <Button type="primary" onClick={() => copyText(result.value?.ok ? result.value.yaml : '', '已复制 compose 配置')}>
                   复制
                 </Button>
                 <Button onClick={download}>下载 docker-compose.yml</Button>

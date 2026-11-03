@@ -7,7 +7,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import './index.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '助记词密码生成器',
@@ -80,7 +80,7 @@ export default defineComponent({
                 ))}
               </ol>
               <div class="transform-pane__actions">
-                <Button type="primary" onClick={() => copyTextWithToast(mnemonic.value, '已复制助记词')}>
+                <Button type="primary" onClick={() => copyText(mnemonic.value, '已复制助记词')}>
                   复制助记词
                 </Button>
               </div>

@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { analyzePasswordStrength, generateStrongPassword } from '../utils/cryptoTools'
 
 export const routeMeta: RouteMeta = {
@@ -68,7 +68,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <Button type="primary" onClick={generate}>生成 16 位强密码</Button>
-            <Button disabled={!password.value} onClick={() => copyTextWithToast(password.value, '已复制密码')}>复制当前</Button>
+            <Button disabled={!password.value} onClick={() => copyText(password.value, '已复制密码')}>复制当前</Button>
           </div>
         </div>
       </ToolPageShell>
