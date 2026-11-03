@@ -5,7 +5,7 @@ import { useUserStore } from '@pkg/core'
 import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core'
 import { reqResolve } from '@pkg/utils'
 import { LegoImageUploader } from '@pkg/core'
-import request from '@/api/request'
+import { getGithubBindStatus, bindGithub, unbindGithub } from '@/api/github'
 import './style.scss'
 
 /**
@@ -146,9 +146,7 @@ export default defineComponent({
 
     const fetchBindStatus = async () => {
       try {
-        const result = await reqResolve(
-          request({ url: '/api/auth/github/bind-status', method: 'get' })
-        ).reqToast({ showSuccess: false, errorMsg: '获取绑定状态失败' })
+        const result = await getGithubBindStatus()
         const data = result?.getData()
         bindStatus.bound = !!data?.bound
         bindStatus.githubLogin = data?.githubLogin ?? null
@@ -161,9 +159,7 @@ export default defineComponent({
     const handleBindGithub = async () => {
       bindLoading.value = true
       try {
-        const result = await reqResolve(
-          request({ url: '/api/auth/github/bind', method: 'post', params: { syncProfile: syncProfile.value } })
-        ).reqToast({ showSuccess: false, errorMsg: '发起绑定失败' })
+        const result = await bindGithub(syncProfile.value)
         const authorizeUrl = result?.getData()?.authorizeUrl
         if (authorizeUrl) window.location.href = authorizeUrl
       } finally {
@@ -178,9 +174,7 @@ export default defineComponent({
         onOk: async () => {
           unbindLoading.value = true
           try {
-            const result = await reqResolve(
-              request({ url: '/api/auth/github/bind', method: 'delete' })
-            ).reqToast({ successMsg: '已解绑', errorMsg: '解绑失败' })
+            const result = await unbindGithub()
             if (result?.isSuccess()) {
               bindStatus.bound = false
               bindStatus.githubLogin = null

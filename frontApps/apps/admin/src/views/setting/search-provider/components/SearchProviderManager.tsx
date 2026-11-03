@@ -1,7 +1,9 @@
 import { defineComponent, ref, onMounted } from 'vue'
 import { Button, message, Switch, Tag, Tooltip } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
+import { useModal } from '@pkg/core'
 import { usePanCrawlStore } from '@/store/pan-crawl'
+import '../styles.scss'
 import {
   listSearchProviders,
   addSearchProvider,
@@ -21,8 +23,6 @@ export default defineComponent({
     const store = usePanCrawlStore()
     const providers = ref<SearchProviderConfig[]>([])
     const loading = ref(false)
-    const showForm = ref(false)
-    const editingProvider = ref<SearchProviderConfig | null>(null)
     const testingId = ref<string | null>(null)
 
     const fetchProviders = async () => {
@@ -39,15 +39,9 @@ export default defineComponent({
 
     onMounted(fetchProviders)
 
-    const handleAdd = () => {
-      editingProvider.value = null
-      showForm.value = true
-    }
+    const handleAdd = () => openFormModal(null)
 
-    const handleEdit = (provider: SearchProviderConfig) => {
-      editingProvider.value = provider
-      showForm.value = true
-    }
+    const handleEdit = (provider: SearchProviderConfig) => openFormModal(provider)
 
     const handleDelete = (provider: SearchProviderConfig) => {
       // commonDelete：确认 + 高危防线统一；成功/失败提示由 api 层 reqToast 负责（successMsg 静默防双弹）
@@ -89,36 +83,44 @@ export default defineComponent({
       }
     }
 
-    const handleFormSubmit = async (data: AddSearchProviderParams) => {
-      if (editingProvider.value) {
+    const submitForm = async (data: AddSearchProviderParams, editing: SearchProviderConfig | null) => {
+      if (editing) {
         // 内置 provider 不允许改 type，但后端已校验，这里再过滤一次
         const submitData: any = { ...data }
-        if (editingProvider.value.isBuiltIn) {
+        if (editing.isBuiltIn) {
           delete submitData.type
         }
-        await updateSearchProvider(editingProvider.value.id, submitData)
+        await updateSearchProvider(editing.id, submitData)
       } else {
         await addSearchProvider(data)
       }
-      showForm.value = false
       await fetchProviders()
     }
 
-    const handleFormCancel = () => {
-      showForm.value = false
-      editingProvider.value = null
+    // 表单弹窗统一走 useModal 命令式体系（ESC/遮罩关闭/焦点管理由 Modal 提供，§17.10）
+    const openFormModal = (provider: SearchProviderConfig | null) => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: provider ? '编辑搜索接口' : '添加搜索接口',
+        width: 520,
+        content: () => (
+          <SearchProviderForm
+            provider={provider}
+            onSubmit={async (data) => {
+              await submitForm(data, provider)
+              modal?.close?.()
+            }}
+            onCancel={() => modal?.close?.()}
+          />
+        )
+      })
     }
 
     const PROVIDER_TYPE_LABEL: Record<string, string> = {
       serpapi: 'SerpAPI',
       bocha: '博查API',
-      duckduckgo: 'DuckDuckGo'
-    }
-
-    const PROVIDER_TYPE_DESC: Record<string, string> = {
-      serpapi: 'Google 搜索结果，结构化 JSON',
-      bocha: '国内搜索 API，中文友好',
-      duckduckgo: '免费无 key，限频严，适合开发调试'
+      duckduckgo: 'DuckDuckGo',
+      tgChannel: 'TG 网盘频道'
     }
 
     return () => (
@@ -192,14 +194,6 @@ export default defineComponent({
             </div>
           ))}
         </div>
-
-        {showForm.value && (
-          <SearchProviderForm
-            provider={editingProvider.value}
-            onSubmit={handleFormSubmit}
-            onCancel={handleFormCancel}
-          />
-        )}
       </section>
     )
   }
