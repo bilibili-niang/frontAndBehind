@@ -1,11 +1,13 @@
 /**
- * ExcelImportModal 样式（--ice-color-* 变量体系，BEM 全称，禁缩写）
+ * ExcelImportModal 样式（--ice-color-* / --color-* 实存变量体系，BEM 全称，禁缩写）
+ * 2026-11-03：原自造变量（--ice-color-border/bg-container/text/error 等全仓无定义，
+ * 以 antd 浅色值兜底导致暗色模式白底黑字）已替换为实存变量并删除 fallback。
  */
 
 .admin-excel-import {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--ice-spacing, 8px) * 2);
+  gap: var(--ice-spacing-lg);
   min-height: 200px;
 
   &__input {
@@ -19,9 +21,9 @@
     justify-content: center;
     gap: 8px;
     padding: 32px 16px;
-    border: 1px dashed var(--ice-color-border, #d9d9d9);
+    border: 1px dashed var(--color-border-base);
     border-radius: 8px;
-    background: var(--ice-color-bg-container, #fff);
+    background: var(--ice-color-bg-300);
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s;
 
@@ -37,12 +39,12 @@
 
   &__dropzone-title {
     font-size: 14px;
-    color: var(--ice-color-text);
+    color: var(--color-text-base);
   }
 
   &__dropzone-hint {
     font-size: 12px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--color-text-secondary);
   }
 
   &__file {
@@ -50,7 +52,7 @@
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    border: 1px solid var(--ice-color-border, #d9d9d9);
+    border: 1px solid var(--color-border-base);
     border-radius: 6px;
   }
 
@@ -60,26 +62,26 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 13px;
-    color: var(--ice-color-text);
+    color: var(--color-text-base);
   }
 
   &__loading {
     font-size: 13px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--color-text-secondary);
   }
 
   &__error {
     padding: 8px 12px;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--ice-color-error, #ff4d4f) 8%, transparent);
-    color: var(--ice-color-error, #ff4d4f);
+    background: color-mix(in srgb, var(--ice-color-danger) 8%, transparent);
+    color: var(--ice-color-danger);
     font-size: 13px;
   }
 
   &__report {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--ice-spacing, 8px) * 1.5);
+    gap: var(--ice-spacing-md);
   }
 
   &__summary {
@@ -90,7 +92,7 @@
 
   &__count {
     font-size: 14px;
-    color: var(--ice-color-text);
+    color: var(--color-text-base);
 
     b {
       font-size: 20px;
@@ -100,7 +102,7 @@
 
   &__meta {
     font-size: 12px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--color-text-secondary);
   }
 
   &__skipped {
@@ -108,14 +110,14 @@
     flex-wrap: wrap;
     gap: 6px 14px;
     font-size: 12px;
-    color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--color-text-secondary);
   }
 
   &__warn {
     padding: 6px 10px;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--ice-color-warning, #faad14) 10%, transparent);
-    color: var(--ice-color-warning, #faad14);
+    background: color-mix(in srgb, var(--ice-color-warning) 10%, transparent);
+    color: var(--ice-color-warning);
     font-size: 12px;
   }
 
@@ -127,13 +129,13 @@
     th,
     td {
       padding: 6px 8px;
-      border-bottom: 1px solid var(--ice-color-border-secondary, #f0f0f0);
+      border-bottom: 1px solid var(--color-border-split);
       text-align: left;
-      color: var(--ice-color-text);
+      color: var(--color-text-base);
     }
 
     th {
-      color: var(--ice-color-text-secondary, rgba(0, 0, 0, 0.45));
+      color: var(--color-text-secondary);
       font-weight: 500;
     }
   }
@@ -147,11 +149,11 @@
 
   &__status {
     &--ok {
-      color: var(--ice-color-success, #52c41a);
+      color: var(--ice-color-success);
     }
 
     &--off {
-      color: var(--ice-color-text-quaternary, rgba(0, 0, 0, 0.25));
+      color: var(--color-text-disabled);
     }
   }
 }

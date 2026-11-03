@@ -195,8 +195,9 @@ export default defineComponent({
     }
 
     // ========== 多选批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ==========
-    // selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内每次渲染重建取最新值（§17.3）
-    const { selectedRowKeys, clearSelection } = useRowSelection()
+    // selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内每次渲染调用
+    // makeRowSelection() 取最新值（§17.3，与 list 页同源）
+    const { selectedRowKeys, makeRowSelection, clearSelection } = useRowSelection()
 
     const itemEnrichJob = useShareAsyncJob<ItemEnrichProgress, ItemEnrichFinished>({
       msgKey: 'admin-share-items-enrich',
@@ -276,7 +277,7 @@ export default defineComponent({
           }
         ]
       },
-      onInterceptRequest: (params: any) => ({
+      onInterceptRequest: (params) => ({
         current: params.current,
         size: params.size,
         keyword: params.keyword || undefined,
@@ -289,12 +290,7 @@ export default defineComponent({
             : undefined
       }),
       table: () => ({
-        rowSelection: {
-          selectedRowKeys: selectedRowKeys.value,
-          onChange: (keys: string[]) => {
-            selectedRowKeys.value = keys
-          }
-        },
+        rowSelection: makeRowSelection(),
         columns: [
           {
             dataIndex: 'posterPath',
@@ -406,7 +402,7 @@ export default defineComponent({
           }
         ]
       })
-    } as any, { toolbar: renderToolbar })
+    }, { toolbar: renderToolbar })
 
     // toolbar 用渲染函数插槽（useSearchTable 只把第二参 slots 透传给 SearchTable）
     return () => <Table />
