@@ -10,7 +10,7 @@ import {
   type AiQuizAnalysis,
   type AiQuizStartResult
 } from '@/api/aiQuiz'
-import ToolPageShell from '../tools/components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tools/tool-plain.scss'
 import './index.scss'
 

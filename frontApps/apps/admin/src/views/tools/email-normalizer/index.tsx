@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import { Button, Checkbox, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 import { normalizeEmails } from '../utils/textTransform'

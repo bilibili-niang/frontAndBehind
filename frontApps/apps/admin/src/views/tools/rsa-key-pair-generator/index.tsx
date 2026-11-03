@@ -1,7 +1,7 @@
 import { defineComponent, ref } from 'vue'
 import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 import { generateRsaKeyPair, type RsaKeyPair } from '../utils/cryptoTools'

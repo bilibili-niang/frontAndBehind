@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import { Button, Checkbox, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 import { DEFAULT_LIST_OPTIONS, transformList, type ListTransformOptions } from '../utils/textTransform'

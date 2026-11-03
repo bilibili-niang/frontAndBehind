@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Input, UiAntIcon } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import { TOOL_REGISTRY, TOOL_CATEGORIES, isToolAvailable, type ToolMeta } from '@/constants/tools'
-import ToolPageShell from './components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {

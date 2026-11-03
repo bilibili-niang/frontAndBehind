@@ -2,7 +2,7 @@ import { defineComponent, computed, ref } from 'vue'
 import { Button, Input, InputNumber, TabPane, Tabs } from '@pkg/ui'
 import bcrypt from 'bcryptjs'
 import type { RouteMeta } from '@/router/routeMeta'
-import ToolPageShell from '../components/ToolPageShell/index'
+import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 
