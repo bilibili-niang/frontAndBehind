@@ -6,6 +6,7 @@ import { wordlist } from '@scure/bip39/wordlists/english.js'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
+import './index.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 
 export const routeMeta: RouteMeta = {
