@@ -39,6 +39,15 @@ import { useAiReview } from './aiReview'
 import TagEditModal from './TagEditModal'
 import './index.scss'
 
+/** 「更多操作」下拉 Menu items 最小契约（@pkg/ui Menu items 形状；divider 项仅 type） */
+interface ResourceActionMenuEntry {
+  key?: string
+  label?: string
+  danger?: boolean
+  disabled?: boolean
+  type?: 'divider'
+}
+
 export default defineComponent({
   name: 'ShareResourceActions',
   props: {
@@ -121,9 +130,14 @@ export default defineComponent({
     // ---- 上下架 / 恢复 / 删除 ----
     const doSetStatus = async (next: number) => {
       const label = next === SHARE_STATUS.OFFLINE ? '下架' : '上架'
-      const res = await adminBatchShareStatus({ ids: [props.record.id], status: next })
-      if (res?.isSuccess()) message.success(`已${label}`)
-      emitChanged()
+      // adminBatchShareStatus 是裸 reqResolve：失败 reject 且 api 层无 toast，必须 catch 后提示
+      try {
+        const res = await adminBatchShareStatus({ ids: [props.record.id], status: next })
+        if (res?.isSuccess()) message.success(`已${label}`)
+        emitChanged()
+      } catch {
+        message.error(`${label}操作失败，请重试`)
+      }
     }
 
     const setStatus = (next: number) => {
@@ -147,9 +161,9 @@ export default defineComponent({
     }
 
     const handleRestore = async () => {
+      // adminRestoreShare 的 api 层已带 reqToast『已恢复』统一提示，组件侧不再重复弹
       const res = await adminRestoreShare(props.record.id)
-      if (res?.isSuccess()) message.success('已恢复')
-      emitChanged()
+      if (res?.isSuccess()) emitChanged()
     }
 
     const handleRemove = () => {
@@ -173,7 +187,10 @@ export default defineComponent({
         </div>,
         '彻底删除',
         async () => {
-          await adminHardDeleteShare(props.record.id)
+          // adminHardDeleteShare 失败 resolve null（api 层 reqToast 已提示）：
+          // 只有真正删成功才导航/刷新，失败保持当前页，避免宿主按『已删除』离开
+          const res = await adminHardDeleteShare(props.record.id)
+          if (!res?.isSuccess()) return
           if (props.onPurged) props.onPurged()
           else emitChanged()
         }
@@ -348,7 +365,7 @@ export default defineComponent({
       // ---- dropdown 形态：操作收进「更多」菜单（items 复用状态变量/handler，展开才渲染）----
       if (props.mode === 'dropdown') {
         const runCheck = () => linkJob.run()
-        const menuItems: any[] = [
+        const menuItems: ResourceActionMenuEntry[] = [
           { key: 'check', label: isLinkInvalid ? '复活验证' : '检测链接', disabled: linkJob.active.value },
           ...(linkDead
             ? []
@@ -385,7 +402,7 @@ export default defineComponent({
             <Popover trigger="click" placement="bottomRight">
               {{
                 default: () => <Button size="small">更多操作</Button>,
-                content: () => <Menu items={menuItems as any} onClick={onMenuClick} class="share-resource-actions__menu" />,
+                content: () => <Menu items={menuItems} onClick={onMenuClick} class="share-resource-actions__menu" />,
               }}
             </Popover>
           </div>

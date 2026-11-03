@@ -1,10 +1,20 @@
-import { computed, defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, ref, watch, type VNode } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon, Menu } from '@pkg/ui'
 import { usePermissionStore } from '@pkg/core'
-import { menuTree } from '@/router/auto'
+import { menuTree, type MenuItem } from '@/router/auto'
 import './style.scss'
 
+/** @pkg/ui Menu items 最小契约（只声明本组件用到的字段；icon 为 VNode） */
+interface SidebarMenuEntry {
+  key: string
+  label: string
+  icon?: VNode
+  children?: SidebarMenuEntry[]
+}
+
+/** 菜单节点：router/auto 的 MenuItem + 历史过滤字段 hidden（buildMenuTree 不产出该字段，过滤逻辑保持原样不动） */
+type SidebarMenuNode = MenuItem & { hidden?: boolean }
 
 export default defineComponent({
   name: 'SidebarMenu',
@@ -15,39 +25,40 @@ export default defineComponent({
 
     // 基于前端 routeMeta 自动生成的 menuTree，并按当前用户角色过滤（routeMeta.role）
     const displayTree = computed(() => {
+      const tree: SidebarMenuNode[] = menuTree
       const matchRole = (item: { role?: string | string[] }) =>
         !item.role || permissionStore.hasRole(item.role)
-      return menuTree
-        .map((group: any) => ({
+      return tree
+        .map((group) => ({
           ...group,
-          children: (group.children || []).filter(
-            (child: any) => !child.hidden && matchRole(child)
+          children: group.children.filter(
+            (child) => !child.hidden && matchRole(child)
           )
         }))
-        .filter((group: any) => matchRole(group) && (group.path || group.children.length > 0))
+        .filter((group) => matchRole(group) && (group.path || group.children.length > 0))
     })
 
     // 选中与展开状态
     const selectedKeys = computed(() => [route.path])
     const initialOpen = (() => {
-      const activeGroup = displayTree.value.find((g: any) => g.children?.some((c: any) => c.path === route.path))
+      const activeGroup = displayTree.value.find((g) => g.children?.some((c) => c.path === route.path))
       return activeGroup ? [activeGroup.path || activeGroup.title] : []
     })()
-    const openKeys = ref<string[]>(initialOpen as string[])
+    const openKeys = ref<string[]>(initialOpen)
     watch(() => route.path, () => {
-      const activeGroup = displayTree.value.find((g: any) => g.children?.some((c: any) => c.path === route.path))
+      const activeGroup = displayTree.value.find((g) => g.children?.some((c) => c.path === route.path))
       openKeys.value = activeGroup ? [activeGroup.path || activeGroup.title] : []
     })
 
     // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)。
     // 对齐契约：icon 只归一级分组，二级项一律纯文字——二级若渲染 icon（哪怕名字无效的
     // 透明占位）会把文本右推 24px，与无 icon 的组错位（2026-09-17 实测踩中）
-    const items = computed(() =>
-      displayTree.value.map((group: any) => {
+    const items = computed<SidebarMenuEntry[]>(() =>
+      displayTree.value.map((group) => {
         const key = group.path || group.title
         const children = (group.children || [])
-          .filter((child: any) => !child.hidden)
-          .map((child: any) => ({
+          .filter((child) => !child.hidden)
+          .map((child): SidebarMenuEntry => ({
             key: child.path!,
             label: child.title
           }))
@@ -76,9 +87,9 @@ export default defineComponent({
     return () => (
       <div class="main-sidebar">
         <Menu
-          items={items.value as any}
-          selectedKeys={selectedKeys.value as any}
-          openKeys={openKeys.value as any}
+          items={items.value}
+          selectedKeys={selectedKeys.value}
+          openKeys={openKeys.value}
           onOpenChange={(keys: string[]) => (openKeys.value = keys)}
           onSelect={onSelect}
         />

@@ -16,6 +16,7 @@ import { fetchTaskLog, MESSAGE_TYPE_LABELS, type TaskLogData, type TaskLogLine, 
 import { getWorkflowRunDetail, type WorkflowRunDetail } from "@/api/workflow";
 import { PLATFORM_LABELS } from "@/constants/share";
 import { STEP_STATUS_META } from "@/constants/workflow";
+import { parseLogLine } from "@/utils/messageParser";
 import "./index.scss";
 
 /** 工作流通知的 jobId 前缀（notify 节点写入，明细 = 运行步骤结果而非 app_log） */
@@ -68,33 +69,35 @@ export default defineComponent({
     // —— 任务明细展开（0930）：点击带 jobId 的消息展开 app_log 执行明细（懒加载 + 按 jobId 缓存）。
     // expanded 记录展开中的消息 id；同一任务「开始/完成」两条消息共用 jobId，明细一致
     const expandedId = ref<string | null>(null);
-    const logCache = reactive<Record<string, TaskLogData | "loading" | "empty" | "ok">>({});
+    // 普通任务明细缓存（判别联合）：数据体只挂在 lines 态上，loading/empty 是纯状态——
+    // 渲染端窄化后直接取 data，不再依赖「wf 分支提前 return」的调用顺序巧合
+    type TaskLogEntry = { kind: "loading" } | { kind: "empty" } | { kind: "lines"; data: TaskLogData };
+    const logCache = reactive<Record<string, TaskLogEntry>>({});
+    // 工作流运行详情缓存（jobId = wf-run:<runId>；undefined=未加载，null=已加载但无数据）
+    const wfRunCache = reactive<Record<string, WorkflowRunDetail | null | undefined>>({});
 
     const loadTaskLog = async (jobId: string) => {
-      if (logCache[jobId]) return;
-      logCache[jobId] = "loading";
-      // 工作流通知（wf-run: 前缀）：明细 = 运行步骤结果，非 app_log
+      // 工作流通知（wf-run: 前缀）：明细 = 运行步骤结果（wfRunCache），状态不复用 logCache
       if (jobId.startsWith(WF_RUN_PREFIX)) {
+        if (wfRunCache[jobId] !== undefined) return; // undefined=未加载；失败置 null 后不再重复请求
         try {
           const res = await getWorkflowRunDetail(Number(jobId.slice(WF_RUN_PREFIX.length)));
           wfRunCache[jobId] = res?.isSuccess() ? res.getData() : null;
-          logCache[jobId] = wfRunCache[jobId]?.steps?.length ? "ok" : "empty";
         } catch {
-          logCache[jobId] = "empty";
+          wfRunCache[jobId] = null;
         }
         return;
       }
+      if (logCache[jobId]) return;
+      logCache[jobId] = { kind: "loading" };
       try {
         const res = await fetchTaskLog(jobId);
         const data = res?.isSuccess() ? res.getData() : null;
-        logCache[jobId] = data && data.lines.length > 0 ? data : "empty";
+        logCache[jobId] = data && data.lines.length > 0 ? { kind: "lines", data } : { kind: "empty" };
       } catch {
-        logCache[jobId] = "empty";
+        logCache[jobId] = { kind: "empty" };
       }
     };
-
-    // 工作流运行详情缓存（jobId = wf-run:<runId>）
-    const wfRunCache = reactive<Record<string, WorkflowRunDetail | null>>({});
 
     const onItemClick = (record: UserMessageItem) => {
       if (record.status === 0) void store.markRead([record.id]);
@@ -107,50 +110,8 @@ export default defineComponent({
       void loadTaskLog(record.jobId);
     };
 
-    // —— 明细行结构化（0930 用户反馈：裸 id/jobId 可读性差）——
-    interface ParsedLine {
-      kind: "start" | "finish" | "item" | "raw";
-      no?: string;
-      id?: string;
-      platform?: string;
-      updated?: boolean;
-      fileCount?: string;
-      reason?: string;
-      text: string;
-    }
-    const parseLogLine = (message: string): ParsedLine => {
-      if (/任务启动|已开始/.test(message)) {
-        return { kind: "start", text: message.replace(/^.*?(任务启动|已开始)\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
-      }
-      if (/任务完成|导入完成|刮削完成|检测完成|刷新完成/.test(message)) {
-        return { kind: "finish", text: message.replace(/^.*?完成\s*/, "").replace(/jobId=\S+\s*/, "").trim() };
-      }
-      const m = /\[(\d+)\/(\d+)\]\s*(?:id=(\S+)\s*)?(.*)$/.exec(message);
-      if (m) {
-        const rest = m[4] || "";
-        const kv = (key: string) => new RegExp(`${key}=(\\S+)`).exec(rest)?.[1];
-        const reason = /reason=(.*)$/.exec(rest)?.[1] ?? "";
-        const leftover = rest
-          .replace(/platform=\S+/g, "")
-          .replace(/updated=\S+/g, "")
-          .replace(/fileCount=\S+/g, "")
-          .replace(/truncated=\S+/g, "")
-          .replace(/reason=.*$/g, "")
-          .trim();
-        return {
-          kind: "item",
-          no: `${m[1]}/${m[2]}`,
-          id: m[3],
-          platform: kv("platform"),
-          updated: kv("updated") === "true",
-          fileCount: kv("fileCount"),
-          reason,
-          text: leftover,
-        };
-      }
-      return { kind: "raw", text: message };
-    };
-
+    // —— 明细行结构化（0930 用户反馈：裸 id/jobId 可读性差）：
+    //    解析器在 @/utils/messageParser（纯函数可单测），协议正则常量集中在该文件 ——
     const renderLogLine = (line: TaskLogLine, titles: Record<string, { title: string; platform: string }>) => {
       const parsed = parseLogLine(line.message);
       const time = <span class="message-bell__log-time">{formatMessageTime(line.createdAt)}</span>;
@@ -218,7 +179,8 @@ export default defineComponent({
       // 工作流通知：明细 = 各步骤「名称 / 状态 / 耗时」
       if (record.jobId.startsWith(WF_RUN_PREFIX)) {
         const runDetail = wfRunCache[record.jobId];
-        if (!runDetail || logCache[record.jobId] === "loading") {
+        // 加载中 wfRunCache[jobId] 为 undefined、失败/空数据为 null：两者都走 Spin（与原行为一致）
+        if (!runDetail) {
           return (
             <div class="message-bell__log">
               <div class="message-bell__log-loading"><Spin /></div>
@@ -257,9 +219,9 @@ export default defineComponent({
           </div>
         );
       }
-      const data = logCache[record.jobId];
-      if (!data) return null;
-      if (data === "loading") {
+      const entry = logCache[record.jobId];
+      if (!entry) return null;
+      if (entry.kind === "loading") {
         return (
           <div class="message-bell__log">
             <div class="message-bell__log-loading">
@@ -268,17 +230,19 @@ export default defineComponent({
           </div>
         );
       }
-      if (data === "empty") {
+      if (entry.kind === "empty") {
         return (
           <div class="message-bell__log">
             <div class="message-bell__log-empty">没有可回查的执行明细（日志超出保留期或任务较旧）</div>
           </div>
         );
       }
+      // entry.kind === "lines"：判别联合窄化后数据体必在（titles 是后端必填契约，不做空对象兜底）
+      const { data } = entry;
       return (
         <div class="message-bell__log">
           <div class="message-bell__log-lines">
-            {data.lines.map((line) => renderLogLine(line, data.titles ?? {}))}
+            {data.lines.map((line) => renderLogLine(line, data.titles))}
           </div>
         </div>
       );

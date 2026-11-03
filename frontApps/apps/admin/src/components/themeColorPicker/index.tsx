@@ -42,10 +42,8 @@ export default defineComponent({
                     title={c.label}
                     onClick={() => onSelect(c.key)}
                   >
-                    <span
-                      class="theme-color-picker__dot"
-                      style={{ background: c.value }}
-                    />
+                    {/* 静态色板：颜色迁 style.scss 的 per-key 类，不走行内样式 */}
+                    <span class={['theme-color-picker__dot', `theme-color-picker__dot--${c.key}`]} />
                   </button>
                 ))}
               </div>
@@ -54,9 +52,10 @@ export default defineComponent({
         }}
       >
         <button class="theme-color-picker__trigger" title="切换主题色">
+          {/* 当前色是运行时动态值：CSS 变量注入，规则本体在 style.scss */}
           <span
             class="theme-color-picker__preview"
-            style={{ background: colorThemes.find((c) => c.key === currentColor.value)?.value }}
+            style={{ '--theme-color-picker-current': colorThemes.find((c) => c.key === currentColor.value)?.value }}
           />
         </button>
       </Popover>

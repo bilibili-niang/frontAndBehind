@@ -58,7 +58,7 @@
   }
 
   &__dropdown-inner {
-    background: #fff;
+    background: var(--ui-popup-bg, #fff);
     border-radius: 12px;
     box-shadow:
       0 10px 40px rgba(0, 0, 0, 0.12),
@@ -87,6 +87,8 @@
 
     &:hover {
       background: var(--ice-color-primary-01);
+      // hover 左移（原为 TSX 里 onMouseenter/onMouseleave 直改 style.transform，收敛为 CSS）
+      transform: translateX(-4px);
     }
 
     &--active {
@@ -98,11 +100,11 @@
       }
     }
 
-    // 入场动画（交错）
+    // 入场动画（交错）：backwards 在 delay 期间应用 from 帧（隐藏+右偏），结束后回归基础声明——
+    // 不像 forwards 那样永久以动画帧占用 transform，上面的 hover 位移才不会被动画覆盖
     .hover-menu--open & {
-      animation: menu-item-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation: menu-item-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) backwards;
       animation-delay: calc(var(--item-index, 0) * 0.05s);
-      opacity: 0;
     }
   }
 

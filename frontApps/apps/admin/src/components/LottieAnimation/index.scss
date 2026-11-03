@@ -2,6 +2,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  // 尺寸由 TSX 注入的动态 CSS 变量驱动（--anim-w/--anim-h），fallback 对齐 props 默认值 200
+  width: var(--anim-w, 200px);
+  height: var(--anim-h, 200px);
 
   &__placeholder {
     display: flex;
