@@ -3,7 +3,7 @@ import { Input, JsonView } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { parseJwt } from '../utils/jsonTools'
 
 export const routeMeta: RouteMeta = {
@@ -47,7 +47,7 @@ export default defineComponent({
                   <span class="tool-plain__label">Header</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyTextWithToast(JSON.stringify(parsed.value.ok ? parsed.value.data.header : null), '已复制 Header')}
+                    onClick={() => copyText(JSON.stringify(parsed.value.ok ? parsed.value.data.header : null), '已复制 Header')}
                   >
                     复制
                   </button>
@@ -59,7 +59,7 @@ export default defineComponent({
                   <span class="tool-plain__label">Payload</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyTextWithToast(JSON.stringify(parsed.value.ok ? parsed.value.data.payload : null), '已复制 Payload')}
+                    onClick={() => copyText(JSON.stringify(parsed.value.ok ? parsed.value.data.payload : null), '已复制 Payload')}
                   >
                     复制
                   </button>

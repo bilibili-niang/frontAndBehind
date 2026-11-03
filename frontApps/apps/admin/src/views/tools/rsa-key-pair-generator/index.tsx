@@ -3,7 +3,7 @@ import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { generateRsaKeyPair, type RsaKeyPair } from '../utils/cryptoTools'
 
 export const routeMeta: RouteMeta = {
@@ -61,13 +61,13 @@ export default defineComponent({
               <span class="tool-plain__label">公钥（PEM，{keyPair.value.bits} 位）</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={keyPair.value.publicKeyPem} readonly autoSize={{ minRows: 4, maxRows: 8 }} />
-                <Button onClick={() => copyTextWithToast(keyPair.value?.publicKeyPem ?? '', '已复制公钥')}>复制</Button>
+                <Button onClick={() => copyText(keyPair.value?.publicKeyPem ?? '', '已复制公钥')}>复制</Button>
               </div>
               <div class="tool-plain__divider" />
               <span class="tool-plain__label">私钥（PEM，请妥善保管）</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={keyPair.value.privateKeyPem} readonly autoSize={{ minRows: 6, maxRows: 12 }} />
-                <Button onClick={() => copyTextWithToast(keyPair.value?.privateKeyPem ?? '', '已复制私钥')}>复制</Button>
+                <Button onClick={() => copyText(keyPair.value?.privateKeyPem ?? '', '已复制私钥')}>复制</Button>
               </div>
             </>
           ) : null}

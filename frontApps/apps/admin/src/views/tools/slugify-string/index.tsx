@@ -4,7 +4,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '字符串转网址格式',
@@ -59,7 +59,7 @@ export default defineComponent({
             <span class="tool-plain__label">Slug 结果</span>
             <div class="tool-plain__result-row">
               <Input value={slug.value} readonly />
-              <Button type="primary" disabled={!slug.value} onClick={() => copyTextWithToast(slug.value, '已复制 Slug')}>
+              <Button type="primary" disabled={!slug.value} onClick={() => copyText(slug.value, '已复制 Slug')}>
                 复制
               </Button>
             </div>

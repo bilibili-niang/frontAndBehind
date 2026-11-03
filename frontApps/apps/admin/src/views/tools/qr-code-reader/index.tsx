@@ -4,7 +4,7 @@ import jsQR from 'jsqr'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '二维码解析',
@@ -73,7 +73,7 @@ export default defineComponent({
               <span class="tool-plain__label">解析结果</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={result.value} readonly autoSize={{ minRows: 2, maxRows: 8 }} />
-                <Button type="primary" onClick={() => copyTextWithToast(result.value, '已复制解析结果')}>
+                <Button type="primary" onClick={() => copyText(result.value, '已复制解析结果')}>
                   复制
                 </Button>
               </div>

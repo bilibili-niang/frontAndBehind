@@ -3,7 +3,7 @@ import { Button, Input, Select, TabPane, Tabs } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { downloadText } from '../utils/download'
 import { parseCsv, recordsToMarkdownTable } from '../utils/jsonTools'
 
@@ -131,13 +131,13 @@ export default defineComponent({
                   <div class="tool-plain__controls">
                     <Button
                       type="primary"
-                      onClick={() => copyTextWithToast(jsonOutput.value, '已复制 JSON')}
+                      onClick={() => copyText(jsonOutput.value, '已复制 JSON')}
                     >
                       复制为 JSON
                     </Button>
                     <Button
                       disabled={!mdOutput.value}
-                      onClick={() => copyTextWithToast(mdOutput.value, '已复制 Markdown')}
+                      onClick={() => copyText(mdOutput.value, '已复制 Markdown')}
                     >
                       复制为 Markdown
                     </Button>
@@ -206,7 +206,7 @@ export default defineComponent({
                       <div key={i} class="csv-pane__chunk">
                         <span class="csv-pane__chunk-label">第 {i + 1} 块（{chunk.split('\n').length} 行）</span>
                         <div class="tool-plain__actions">
-                          <Button size="small" onClick={() => copyTextWithToast(chunk, `已复制第 ${i + 1} 块`)}>
+                          <Button size="small" onClick={() => copyText(chunk, `已复制第 ${i + 1} 块`)}>
                             复制
                           </Button>
                           <Button size="small" onClick={() => downloadText(chunk, `chunk-${i + 1}.csv`)}>

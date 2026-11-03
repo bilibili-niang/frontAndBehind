@@ -2,7 +2,7 @@ import { defineComponent, computed } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '设备信息',
@@ -45,7 +45,7 @@ export default defineComponent({
     })
 
     const copyAll = () => {
-      copyTextWithToast(rows.value.map((r) => `${r.label}: ${r.value}`).join('\n'), '已复制全部设备信息')
+      copyText(rows.value.map((r) => `${r.label}: ${r.value}`).join('\n'), '已复制全部设备信息')
     }
 
     return () => (
@@ -56,7 +56,7 @@ export default defineComponent({
               <button
                 key={row.label}
                 class="unit-pane__row unit-pane__row--wide"
-                onClick={() => copyTextWithToast(row.value, `已复制${row.label}`)}
+                onClick={() => copyText(row.value, `已复制${row.label}`)}
               >
                 <span class="unit-pane__row-name">{row.label}</span>
                 <span class="unit-pane__row-value">{row.value}</span>

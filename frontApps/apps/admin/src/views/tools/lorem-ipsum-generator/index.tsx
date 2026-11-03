@@ -3,7 +3,7 @@ import { Button, Input, InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { generateLorem } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -48,7 +48,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 8, maxRows: 20 }} />
           <div class="transform-pane__actions">
-            <Button type="primary" onClick={() => copyTextWithToast(output.value, '已复制占位文字')}>
+            <Button type="primary" onClick={() => copyText(output.value, '已复制占位文字')}>
               复制
             </Button>
           </div>

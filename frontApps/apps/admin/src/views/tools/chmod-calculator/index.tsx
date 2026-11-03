@@ -3,7 +3,7 @@ import { Button, Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '文件权限计算器',
@@ -80,11 +80,11 @@ export default defineComponent({
           </div>
           <div class="tool-plain__divider" />
           <div class="unit-pane__grid">
-            <button class="unit-pane__row" onClick={() => copyTextWithToast(octal.value, '已复制权限数字')}>
+            <button class="unit-pane__row" onClick={() => copyText(octal.value, '已复制权限数字')}>
               <span class="unit-pane__row-name">权限数字</span>
               <span class="unit-pane__row-value">{octal.value}</span>
             </button>
-            <button class="unit-pane__row" onClick={() => copyTextWithToast(symbolic.value, '已复制符号模式')}>
+            <button class="unit-pane__row" onClick={() => copyText(symbolic.value, '已复制符号模式')}>
               <span class="unit-pane__row-name">符号模式</span>
               <span class="unit-pane__row-value">{symbolic.value}</span>
             </button>
@@ -101,7 +101,7 @@ export default defineComponent({
             <span class="tool-plain__label">命令</span>
             <div class="tool-plain__result-row">
               <Input value={command.value} readonly onChange={() => {}} />
-              <Button type="primary" onClick={() => copyTextWithToast(command.value, '已复制命令')}>
+              <Button type="primary" onClick={() => copyText(command.value, '已复制命令')}>
                 复制命令
               </Button>
             </div>

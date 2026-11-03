@@ -3,7 +3,7 @@ import { Button } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '随机端口生成器',
@@ -35,7 +35,7 @@ export default defineComponent({
             <span class="tool-plain__big-number">{port.value}</span>
             <div class="tool-plain__actions">
               <Button onClick={() => (port.value = randomPort())}>刷新</Button>
-              <Button type="primary" onClick={() => copyTextWithToast(String(port.value), '已复制端口')}>
+              <Button type="primary" onClick={() => copyText(String(port.value), '已复制端口')}>
                 复制
               </Button>
             </div>

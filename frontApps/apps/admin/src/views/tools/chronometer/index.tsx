@@ -4,7 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import './index.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: '计时器',
@@ -69,7 +69,7 @@ export default defineComponent({
             <Button type="primary" onClick={toggle}>{running.value ? '暂停' : elapsed.value > 0 ? '继续' : '开始'}</Button>
             <Button onClick={lap} disabled={elapsed.value === 0}>计次</Button>
             <Button onClick={reset} disabled={elapsed.value === 0}>重置</Button>
-            <Button disabled={elapsed.value === 0} onClick={() => copyTextWithToast(formatTime(elapsed.value), '已复制当前计时')}>
+            <Button disabled={elapsed.value === 0} onClick={() => copyText(formatTime(elapsed.value), '已复制当前计时')}>
               复制当前
             </Button>
           </div>

@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { buildBasicAuthHeader } from '../utils/jsonTools'
 
 export const routeMeta: RouteMeta = {
@@ -53,7 +53,7 @@ export default defineComponent({
             <span class="tool-plain__label">Authorization 头</span>
             <div class="tool-plain__result-row">
               <Input type="textarea" value={header.value} readonly autoSize={{ minRows: 2, maxRows: 4 }} />
-              <Button type="primary" disabled={!header.value} onClick={() => copyTextWithToast(header.value, '已复制请求头')}>
+              <Button type="primary" disabled={!header.value} onClick={() => copyText(header.value, '已复制请求头')}>
                 复制请求头
               </Button>
             </div>

@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import { Button, Input, Select } from '@pkg/ui'
 import { UNIT_GROUPS, convertUnit, type UnitGroup } from '../../utils/unitConvert'
-import { copyTextWithToast } from '../../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 /**
  * 单位换算面板（W2 长度/质量/面积/能量 4 个转换器共用，2+ 工具消费阈值达成）：
@@ -87,7 +87,7 @@ export default defineComponent({
             <Button
               type="primary"
               disabled={!isValid.value}
-              onClick={() => copyTextWithToast(resultText.value, '已复制换算结果')}
+              onClick={() => copyText(resultText.value, '已复制换算结果')}
             >
               复制结果
             </Button>
@@ -103,7 +103,7 @@ export default defineComponent({
                 class="unit-pane__row"
                 disabled={!isValid.value}
                 onClick={() =>
-                  copyTextWithToast(
+                  copyText(
                     `${formatValue(convertUnit(numericValue.value, group.value, fromKey.value, u.key))} ${u.name}`,
                     `已复制 ${u.name}`
                   )

@@ -3,7 +3,7 @@ import { Button, Checkbox, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { normalizeEmails } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {
@@ -64,7 +64,7 @@ export default defineComponent({
           <div class="tool-plain__result-row">
             <Input type="textarea" value={joined.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
             <div class="tool-plain__actions">
-              <Button type="primary" disabled={!joined.value} onClick={() => copyTextWithToast(joined.value, '已复制全部邮箱')}>
+              <Button type="primary" disabled={!joined.value} onClick={() => copyText(joined.value, '已复制全部邮箱')}>
                 复制
               </Button>
               <Button onClick={() => (input.value = '')}>清空</Button>

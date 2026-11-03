@@ -3,7 +3,7 @@ import { Button, Input, InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { generateMacAddresses, type MacOptions } from '../utils/ipMath'
 
 export const routeMeta: RouteMeta = {
@@ -98,7 +98,7 @@ export default defineComponent({
               <span class="tool-plain__label">生成结果（{macs.value.length} 条）</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={joined.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
-                <Button type="primary" onClick={() => copyTextWithToast(joined.value, '已复制全部 MAC')}>
+                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部 MAC')}>
                   复制全部
                 </Button>
               </div>

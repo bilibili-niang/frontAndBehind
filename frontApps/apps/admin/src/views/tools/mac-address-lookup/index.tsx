@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { lookupMacVendor } from '../utils/lookupTables'
 
 export const routeMeta: RouteMeta = {
@@ -58,7 +58,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               <Button
                 disabled={!result.value.data.vendor}
-                onClick={() => copyTextWithToast(result.value?.ok ? (result.value.data.vendor ?? '') : '', '已复制厂商名')}
+                onClick={() => copyText(result.value?.ok ? (result.value.data.vendor ?? '') : '', '已复制厂商名')}
               >
                 复制厂商
               </Button>

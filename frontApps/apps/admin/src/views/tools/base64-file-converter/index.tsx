@@ -3,7 +3,7 @@ import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { formatFileSize } from '@pkg/utils'
 import { base64Decode, base64Encode } from '../utils/textTransform'
 
@@ -98,7 +98,7 @@ export default defineComponent({
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={loaded.value.base64} readonly autoSize={{ minRows: 4, maxRows: 10 }} />
                 <div class="tool-plain__actions">
-                  <Button type="primary" onClick={() => copyTextWithToast(loaded.value?.base64 ?? '', '已复制 Base64')}>
+                  <Button type="primary" onClick={() => copyText(loaded.value?.base64 ?? '', '已复制 Base64')}>
                     复制
                   </Button>
                   <Button onClick={buildDataUrl}>生成 Data URL</Button>
@@ -107,7 +107,7 @@ export default defineComponent({
               {dataUrl.value ? (
                 <div class="tool-plain__result-row">
                   <Input value={dataUrl.value} readonly onChange={() => {}} />
-                  <Button onClick={() => copyTextWithToast(dataUrl.value, '已复制 Data URL')}>复制 URL</Button>
+                  <Button onClick={() => copyText(dataUrl.value, '已复制 Data URL')}>复制 URL</Button>
                 </div>
               ) : null}
             </>

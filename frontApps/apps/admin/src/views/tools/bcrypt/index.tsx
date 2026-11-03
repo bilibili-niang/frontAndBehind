@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {
   title: 'bcrypt 哈希',
@@ -86,7 +86,7 @@ export default defineComponent({
                   <div class="tool-plain__divider" />
                   <div class="tool-plain__result-row">
                     <Input type="textarea" value={hashOutput.value} readonly autoSize={{ minRows: 2, maxRows: 4 }} />
-                    <Button onClick={() => copyTextWithToast(hashOutput.value, '已复制哈希')}>复制</Button>
+                    <Button onClick={() => copyText(hashOutput.value, '已复制哈希')}>复制</Button>
                   </div>
                 </>
               ) : null}

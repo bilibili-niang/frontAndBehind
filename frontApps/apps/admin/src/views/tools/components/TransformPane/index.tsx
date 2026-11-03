@@ -1,6 +1,6 @@
 import { defineComponent, computed, ref, type PropType } from 'vue'
 import { Button, Input, Empty } from '@pkg/ui'
-import { copyTextWithToast } from '../../utils/clipboard'
+import { copyText } from '@pkg/utils'
 
 /**
  * 文本转换双栏面板（W2 json/yaml/xml 系工具共用，2+ 工具消费）：
@@ -65,7 +65,7 @@ export default defineComponent({
           <Button
             type="primary"
             disabled={!output.value.ok || !output.value.text}
-            onClick={() => copyTextWithToast(output.value.ok ? output.value.text : '', '已复制结果')}
+            onClick={() => copyText(output.value.ok ? output.value.text : '', '已复制结果')}
           >
             复制结果
           </Button>

@@ -4,7 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
 import './index.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { buildOgMeta } from '../utils/formatTools'
 
 export const routeMeta: RouteMeta = {
@@ -92,7 +92,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 6, maxRows: 14 }} />
           <div class="transform-pane__actions">
-            <Button type="primary" onClick={() => copyTextWithToast(output.value, '已复制 meta 标签')}>复制</Button>
+            <Button type="primary" onClick={() => copyText(output.value, '已复制 meta 标签')}>复制</Button>
           </div>
         </div>
       </ToolPageShell>

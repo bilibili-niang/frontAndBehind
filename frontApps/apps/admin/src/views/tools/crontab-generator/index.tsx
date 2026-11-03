@@ -3,7 +3,7 @@ import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
-import { copyTextWithToast } from '../utils/clipboard'
+import { copyText } from '@pkg/utils'
 import { formatDate } from '@pkg/core'
 import { CRON_PRESETS, getNextRun, validateCronExpression } from '@/utils/cronUtils'
 
@@ -49,7 +49,7 @@ export default defineComponent({
               placeholder="*/5 * * * *"
               onChange={(e: { target: { value: string } }) => (expr.value = e.target.value)}
             />
-            <Button type="primary" onClick={() => copyTextWithToast(expr.value.trim(), '已复制表达式')}>
+            <Button type="primary" onClick={() => copyText(expr.value.trim(), '已复制表达式')}>
               复制
             </Button>
           </div>
