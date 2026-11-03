@@ -11,13 +11,15 @@
  * 纯函数迁至 workUtils.ts；状态编排（路由解析/数据拉取/SEO/懒加载缓存/竞态序号/播放链路/刷新语义）
  * 全部保留在本文件。
  */
-import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, defineComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty } from "@pkg/ui";
 import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import { useModalHost } from "@/composables/useModalHost";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
+import { useJsonLd } from "../useJsonLd";
+import { toContentWork } from "../contentWork";
 import {
   getWorkVersions,
   getItemVersions,
@@ -108,12 +110,13 @@ export default defineComponent({
       }
     };
 
-    // SEO 深化（2026-10-09）：作品页动态 meta + JSON-LD——title/overview/poster 随作品数据响应式更新
+    // SEO 深化（2026-10-09）：作品页动态 meta——title/overview/poster 随作品数据响应式更新；
+    // tmdbTitle 仅影片键口径（WorkVersions）携带，title 为 item 化口径（ItemVersions 系）字段
     useSeoMeta(() => {
-      const val = work.value as (WorkVersions & { overview?: string | null }) | null
+      const val = work.value
       if (!val) return { title: '作品详情', description: '攒点工具网盘资源作品详情' }
-      const title = (val as any).tmdbTitle || (val as any).title || '作品详情'
-      const desc = String((val as any).overview || '').slice(0, 160)
+      const title = ("tmdbTitle" in val ? val.tmdbTitle : val.title) || '作品详情'
+      const desc = String(val.overview || '').slice(0, 160)
       return {
         title: `${title} - 攒点工具网盘资源`,
         description: desc || `${title}的网盘资源聚合，共 ${val.versions?.length ?? 0} 个可用版本`,
@@ -125,27 +128,28 @@ export default defineComponent({
       }
     })
 
-    const JSONLD_EL_ID = 'seo-jsonld-share-work';
-    watch(work, (val) => {
-      document.getElementById(JSONLD_EL_ID)?.remove();
-      if (!val) return;
-      const meta = val as (WorkVersions & { kind?: string });
-      const ld = {
-        '@context': 'https://schema.org',
-        '@type': meta.kind === 'game' ? 'VideoGame' : meta.kind === 'tv' ? 'TVSeries' : 'Movie',
-        name: (meta as any).tmdbTitle || (meta as any).title,
-        description: (meta as any).overview || undefined,
-        image: meta.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
-        ...(meta.rating ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: meta.rating, bestRating: 10 } } : {})
-      };
-      if (!ld.name) return;
-      const el = document.createElement('script');
-      el.type = 'application/ld+json';
-      el.id = JSONLD_EL_ID;
-      el.textContent = JSON.stringify(ld);
-      document.head.appendChild(el);
+    // SEO 深化（2026-10-09）：作品页 JSON-LD 结构化数据（聚合 aggregateRating 口径，
+    // 注入/清理机制见 useJsonLd）；kind 仅 item 化口径（ItemVersions 系）携带，
+    // 影片键口径（WorkVersions）无 kind 落 Movie
+    useJsonLd({
+      source: work,
+      elementId: "seo-jsonld-share-work",
+      build: (val) => {
+        if (!val) return null;
+        const kind = "kind" in val ? val.kind : undefined;
+        const name = "tmdbTitle" in val ? val.tmdbTitle : val.title;
+        return {
+          "@context": "https://schema.org",
+          "@type": kind === "game" ? "VideoGame" : kind === "tv" ? "TVSeries" : "Movie",
+          name,
+          description: val.overview || undefined,
+          image: val.posterPath ? tmdbImageUrl(val.posterPath) : undefined,
+          ...(val.rating
+            ? { aggregateRating: { "@type": "AggregateRating", ratingValue: val.rating, bestRating: 10 } }
+            : {}),
+        };
+      },
     });
-    onBeforeUnmount(() => document.getElementById(JSONLD_EL_ID)?.remove());
 
     onMounted(() => {
       void loadWork();
@@ -209,18 +213,8 @@ export default defineComponent({
         selectedTree.value = detail?.fileTree?.tree ?? null;
         selectedTruncated.value = Boolean(detail?.fileTree?.truncated);
         // 匹配条目（works 叠加树的数据源）：shareItems 优先（item 化边含证据路径），worksFilms 兜底同详情页口径
-        const items = ((detail?.shareItems ?? []) as any[]).length
-          ? (detail!.shareItems as any[])
-          : ((detail?.worksFilms ?? []) as any[]);
-        selectedWorks.value = items.map((it) => ({
-          title: it.title,
-          posterPath: it.posterPath,
-          overview: it.overview,
-          year: it.year,
-          voteAverage: it.voteAverage,
-          seasonNumber: it.seasonNumber,
-          itemPaths: it.evidence?.paths ?? [],
-        }));
+        const items = detail?.shareItems?.length ? detail.shareItems : (detail?.worksFilms ?? []);
+        selectedWorks.value = items.map(toContentWork);
       } catch {
         if (seq !== selectReqSeq) return;
         selectedTree.value = null;
@@ -298,8 +292,11 @@ export default defineComponent({
     const selectedRecord = computed<ShareItem | null>(() => {
       const version = selectedVersion.value;
       if (!version) return null;
-      if (!selectedAdminDetail.value) return version as unknown as ShareItem;
-      return { ...version, ...selectedAdminDetail.value } as unknown as ShareItem;
+      // 管理端详情为完整 ShareItem，spread 后（VersionRow & ShareItem）天然满足 ShareItem 形状
+      if (selectedAdminDetail.value) return { ...version, ...selectedAdminDetail.value };
+      // C 端版本行（WorkVersion 系）仅携带展示子集，与 ShareItem 无赋值兼容（缺 userId/url/status
+      // 等管理必填，单重断言 TS2352 实测确认），下游 record props 为 ShareItem 口径——唯一类型边界
+      return version as unknown as ShareItem;
     });
 
     // 硬删除成功：失效首页列表快照（防快照恢复出死链卡片）并静默重拉版本列表——
@@ -349,18 +346,10 @@ export default defineComponent({
             selectedAdminDetail.value = res.getData();
             selectedTree.value = res.getData()?.fileTree?.tree ?? null;
             const fresh = res.getData();
-            selectedWorks.value = (((fresh.shareItems ?? []) as any[]).length
-              ? (fresh.shareItems as any[])
-              : ((fresh.worksFilms ?? []) as any[])
-            ).map((it) => ({
-              title: it.title,
-              posterPath: it.posterPath,
-              overview: it.overview,
-              year: it.year,
-              voteAverage: it.voteAverage,
-              seasonNumber: it.seasonNumber,
-              itemPaths: it.evidence?.paths ?? [],
-            }));
+            selectedWorks.value = (fresh.shareItems?.length
+              ? fresh.shareItems
+              : (fresh.worksFilms ?? [])
+            ).map(toContentWork);
             await loadWork({ silent: true });
             return;
           }

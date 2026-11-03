@@ -71,7 +71,7 @@ export const useShareStore = defineStore('share', {
       const res = await getShareDetail(id)
       if (res?.isSuccess()) {
         const data = res.getData()
-        this.detail = data as any
+        this.detail = data
         return data
       }
       return null

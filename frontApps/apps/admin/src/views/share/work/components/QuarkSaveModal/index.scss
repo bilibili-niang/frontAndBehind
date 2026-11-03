@@ -133,7 +133,8 @@
   }
 
   &__tree-node {
-    // 缩进层级由行内 paddingLeft 控制；留出右侧滚动条空间
+    // 缩进层级由组件注入的 --tree-depth（数值）换算，每层 18px；留出右侧滚动条空间
+    padding-left: calc(var(--tree-depth, 0) * 18px);
     padding-right: 4px;
   }
 

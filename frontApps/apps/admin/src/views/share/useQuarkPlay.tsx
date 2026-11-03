@@ -62,35 +62,44 @@ export function useQuarkPlay() {
     if (!prefetched) {
       message.loading({ key: "share-play-url", content: "正在获取播放地址…", duration: 0 });
     }
-    const [res, progress] = await Promise.all([
-      prefetched ?? adminGetFilePlayUrl(shareId, item.fid),
-      // 登录用户才查进度（未登录接口 401，静默忽略）
-      useAuthStore().userInfo?.id ? getPlayProgress(shareId, item.fid) : Promise.resolve(null),
-    ]);
-    if (!prefetched) message.destroy("share-play-url");
-    if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
-    const data = res.getData();
-    const initialPosition = progress?.data?.position ?? 0;
-    playModal = useModal({
-      title: "在线播放",
-      width: 960,
-      // 移动端全屏播放（ui-modal-fullscreen）：窄屏或手机横屏（高度 ≤500 的横屏即手机），
-      // 桌面保持 960 常规弹窗
-      fullscreen: window.matchMedia("(max-width: 768px), (orientation: landscape) and (max-height: 500px)").matches,
-      rootClassName: "admin-video-play-modal",
-      content: () => (
-        <VideoPlayModal
-          directUrl={data.directUrl}
-          proxyUrl={withPlayProxyBase(data.proxyUrl)}
-          name={data.name}
-          resolution={data.resolution}
-          initialPosition={initialPosition}
-          history={{ shareId, fid: item.fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform }}
-          onClose={() => playModal?.close?.()}
-        />
-      ),
-      actions: () => null,
-    });
+    try {
+      const [res, progress] = await Promise.all([
+        prefetched ?? adminGetFilePlayUrl(shareId, item.fid),
+        // 登录用户才查进度（未登录接口 401，静默忽略）；进度查询失败不阻塞播放，
+        // 静默落 null（无进度=从头播），避免整体 reject 让 loading 永挂 + unhandled rejection
+        useAuthStore().userInfo?.id
+          ? getPlayProgress(shareId, item.fid).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (!prefetched) message.destroy("share-play-url");
+      if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
+      const data = res.getData();
+      const initialPosition = progress?.data?.position ?? 0;
+      playModal = useModal({
+        title: "在线播放",
+        width: 960,
+        // 移动端全屏播放（ui-modal-fullscreen）：窄屏或手机横屏（高度 ≤500 的横屏即手机），
+        // 桌面保持 960 常规弹窗
+        fullscreen: window.matchMedia("(max-width: 768px), (orientation: landscape) and (max-height: 500px)").matches,
+        rootClassName: "admin-video-play-modal",
+        content: () => (
+          <VideoPlayModal
+            directUrl={data.directUrl}
+            proxyUrl={withPlayProxyBase(data.proxyUrl)}
+            name={data.name}
+            resolution={data.resolution}
+            initialPosition={initialPosition}
+            history={{ shareId, fid: item.fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform }}
+            onClose={() => playModal?.close?.()}
+          />
+        ),
+        actions: () => null,
+      });
+    } catch (e) {
+      // play-url 链路失败（预取缺失时裸请求 reject 等）：销毁 loading 并给用户反馈
+      message.destroy("share-play-url");
+      message.error((e as Error)?.message || "获取播放地址失败，请稍后再试");
+    }
   };
 
   return { openPlayModal, prefetchPlayUrl };
