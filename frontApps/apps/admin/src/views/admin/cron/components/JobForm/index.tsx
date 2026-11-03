@@ -217,11 +217,12 @@ export default defineComponent({
 
       state.submitting = true
       try {
-        if (editing && props.job) {
-          await updateCronJob(props.job.id, payload)
-        } else {
-          await createCronJob({ ...payload, type: state.type })
-        }
+        // api 带 reqToast：失败时已弹错误提示并 resolve null（不 reject、不进 catch），
+        // 此处判空/失败提前返回保留弹窗与表单数据，成功才关闭并通知刷新
+        const res = editing && props.job
+          ? await updateCronJob(props.job.id, payload)
+          : await createCronJob({ ...payload, type: state.type })
+        if (!res?.isSuccess()) return
         modal?.close?.()
         props.onClose?.(true)
       } catch (e: any) {

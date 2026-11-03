@@ -6,13 +6,25 @@
  */
 import { defineComponent, onMounted, ref, type PropType } from 'vue'
 import { Button, Spin, Tag } from '@pkg/ui'
+import type { TableProps } from '@pkg/ui'
 import { useModal, useSearchTable, formatDate } from '@pkg/core'
-import { getCronJob, getCronJobStats, type CronJob, type JobStats } from '@/api/cron'
+import { getCronJob, getCronJobStats, type CronJob, type CronLog, type JobStats } from '@/api/cron'
 import { CRON_STATUS_TAG_LABEL, CRON_LOG_STATUS_TAG_LABEL } from '@/constants/cron'
 
 const TRIGGER_LABEL: Record<string, string> = {
   scheduled: '定时',
   manual: '手动'
+}
+
+/** 列定义类型：记录类型锚定 CronLog、排除分组列（fork antd ColumnType，见 vc-table/interface.ts） */
+type LogColumn = Exclude<Exclude<TableProps<CronLog>['columns'], undefined>[number], { children?: unknown }>
+/** 列 customRender 回调参数：从 antd 真实签名提取（text 在 fork 声明中即为 any，如实保留） */
+type LogRenderCell = Parameters<NonNullable<LogColumn['customRender']>>[0]
+/** onInterceptRequest 参数最小类型：RequestParams 未从 @pkg/core 包根导出，按本页筛选键声明（current/size 恒存在） */
+interface LogSearchParams {
+  current: number
+  size: number
+  status?: string
 }
 
 const formatTime = (value: string | null) => formatDate(value) || '-'
@@ -71,7 +83,7 @@ export default defineComponent({
             }
           ]
         },
-        onInterceptRequest: (params: any) => ({
+        onInterceptRequest: (params: LogSearchParams) => ({
           current: params.current,
           size: params.size,
           status: params.status || undefined
@@ -82,7 +94,7 @@ export default defineComponent({
               dataIndex: 'status',
               title: '状态',
               width: 80,
-              customRender: ({ text }: any) => {
+              customRender: ({ text }: LogRenderCell) => {
                 const conf = CRON_LOG_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
                 return <Tag color={conf.color}>{conf.label}</Tag>
               }
@@ -91,13 +103,13 @@ export default defineComponent({
               dataIndex: 'triggerType',
               title: '触发',
               width: 70,
-              customRender: ({ text }: any) => TRIGGER_LABEL[text] || text || '-'
+              customRender: ({ text }: LogRenderCell) => TRIGGER_LABEL[text] || text || '-'
             },
             {
               dataIndex: 'message',
               title: '消息',
               minWidth: 220,
-              customRender: ({ record }: any) => (
+              customRender: ({ record }: LogRenderCell) => (
                 <span class="cron-job-detail__log-message" title={record.errorMessage || record.message || ''}>
                   {record.errorMessage || record.message || '-'}
                 </span>
@@ -107,17 +119,17 @@ export default defineComponent({
               dataIndex: 'duration',
               title: '耗时',
               width: 80,
-              customRender: ({ text }: any) => (text !== null && text !== undefined ? `${text}s` : '-')
+              customRender: ({ text }: LogRenderCell) => (text !== null && text !== undefined ? `${text}s` : '-')
             },
             {
               dataIndex: 'createdAt',
               title: '开始时间',
               width: 150,
-              customRender: ({ text }: any) => formatTime(text)
+              customRender: ({ text }: LogRenderCell) => formatTime(text)
             }
           ]
         }
-      } as any)
+      })
 
       logModal = useModal({
         title: `执行日志 - ${job.value?.name || ''}`,
