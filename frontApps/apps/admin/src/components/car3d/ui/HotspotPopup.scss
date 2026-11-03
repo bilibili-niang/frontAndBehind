@@ -10,7 +10,7 @@
   width: 340px;
   background: var(--car3d-ink-85);
   backdrop-filter: blur(40px);
-  border: 1px solid var(--car3d-white-8);
+  border: 1px solid var(--car3d-white-08);
   border-radius: 12px;
   overflow: hidden;
   z-index: 200;
@@ -21,7 +21,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid var(--car3d-white-6);
+    border-bottom: 1px solid var(--car3d-white-06);
   }
 
   &__category {
@@ -30,6 +30,7 @@
     font-size: 11px;
     font-weight: 500;
     color: var(--car3d-ink);
+    background: var(--category-bg);
   }
 
   &__close {
@@ -38,7 +39,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--car3d-white-6);
+    background: var(--car3d-white-06);
     border: none;
     border-radius: 4px;
     color: var(--car3d-white-50);
@@ -64,7 +65,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--car3d-white-5);
+    background: var(--car3d-white-05);
     border-radius: 10px;
     flex-shrink: 0;
 

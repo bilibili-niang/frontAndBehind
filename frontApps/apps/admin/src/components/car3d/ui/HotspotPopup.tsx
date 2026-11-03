@@ -91,7 +91,7 @@ export default defineComponent({
           <div class="hotspot-popup__header">
             <div
               class="hotspot-popup__category"
-              style={{ background: getCategoryColor(hotspot.category) }}
+              style={{ '--category-bg': getCategoryColor(hotspot.category) }}
             >
               {getCategoryLabel(hotspot.category)}
             </div>

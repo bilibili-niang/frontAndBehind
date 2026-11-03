@@ -19,7 +19,7 @@
     height: 52px;
     background: var(--car3d-ink-70);
     backdrop-filter: blur(40px);
-    border-top: 1px solid var(--car3d-white-6);
+    border-top: 1px solid var(--car3d-white-06);
   }
 
   &__tab {
@@ -38,7 +38,7 @@
 
     &:hover {
       color: var(--car3d-white-80);
-      background: var(--car3d-white-6);
+      background: var(--car3d-white-06);
     }
 
     &--active {
@@ -87,7 +87,7 @@
     max-width: 480px;
     background: var(--car3d-ink-80);
     backdrop-filter: blur(40px);
-    border: 1px solid var(--car3d-white-8);
+    border: 1px solid var(--car3d-white-08);
     border-radius: 12px;
     padding: 20px;
     opacity: 1;
@@ -118,15 +118,15 @@
     align-items: center;
     gap: 3px;
     padding: 10px 8px;
-    background: var(--car3d-white-4);
-    border: 1px solid var(--car3d-white-6);
+    background: var(--car3d-white-04);
+    border: 1px solid var(--car3d-white-06);
     border-radius: 8px;
     color: var(--car3d-white-70);
     cursor: pointer;
     transition: all 0.25s ease;
 
     &:hover {
-      background: var(--car3d-white-8);
+      background: var(--car3d-white-08);
       border-color: var(--car3d-white-12);
     }
 
@@ -137,7 +137,7 @@
     }
 
     &--animating {
-      background: var(--car3d-amber-8);
+      background: var(--car3d-amber-08);
       border-color: var(--car3d-amber-20);
       color: var(--car3d-amber-90);
     }
@@ -161,7 +161,7 @@
   &__action-btn {
     flex: 1;
     padding: 8px;
-    background: var(--car3d-white-6);
+    background: var(--car3d-white-06);
     border: 1px solid var(--car3d-white-10);
     border-radius: 6px;
     color: var(--car3d-white-70);
@@ -187,7 +187,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 10px 12px;
-    background: var(--car3d-white-3);
+    background: var(--car3d-white-03);
     border-radius: 8px;
   }
 
@@ -198,8 +198,8 @@
 
   &__light-toggle {
     padding: 4px 12px;
-    background: var(--car3d-white-6);
-    border: 1px solid var(--car3d-white-8);
+    background: var(--car3d-white-06);
+    border: 1px solid var(--car3d-white-08);
     border-radius: 4px;
     color: var(--car3d-white-50);
     font-size: 11px;
@@ -230,7 +230,7 @@
 
   &__engine-btn {
     padding: 10px;
-    background: var(--car3d-white-6);
+    background: var(--car3d-white-06);
     border: 1px solid var(--car3d-white-10);
     border-radius: 8px;
     color: var(--car3d-white-80);
@@ -301,8 +301,8 @@
   &__density-btn {
     flex: 1;
     padding: 6px;
-    background: var(--car3d-white-4);
-    border: 1px solid var(--car3d-white-6);
+    background: var(--car3d-white-04);
+    border: 1px solid var(--car3d-white-06);
     border-radius: 4px;
     color: var(--car3d-white-50);
     font-size: 12px;
@@ -336,7 +336,7 @@
 
   &__color-placeholder {
     padding: 16px;
-    background: var(--car3d-white-3);
+    background: var(--car3d-white-03);
     border-radius: 8px;
     text-align: center;
     color: var(--car3d-white-30);

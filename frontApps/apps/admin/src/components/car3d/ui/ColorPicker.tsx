@@ -4,6 +4,7 @@
 
 import { defineComponent } from 'vue'
 import { useCarStore } from '@/stores/car3d'
+import type { CarColor } from '@/types/car3d'
 import './ColorPicker.scss'
 
 export default defineComponent({
@@ -12,7 +13,7 @@ export default defineComponent({
     const carStore = useCarStore()
 
     // 选择颜色
-    const selectColor = (color: any) => {
+    const selectColor = (color: CarColor) => {
       carStore.selectColor(color)
     }
 
@@ -33,7 +34,7 @@ export default defineComponent({
               >
                 <div
                   class="color-picker__color-preview"
-                  style={{ background: color.hex }}
+                  style={{ '--swatch-bg': color.hex }}
                 />
                 <div class="color-picker__color-info">
                   <div class="color-picker__color-name">{color.name}</div>
@@ -59,7 +60,7 @@ export default defineComponent({
             <div class="color-picker__selected-color">
               <div
                 class="color-picker__selected-preview"
-                style={{ background: carStore.selectedColor.hex }}
+                style={{ '--swatch-bg': carStore.selectedColor.hex }}
               />
               <div class="color-picker__selected-name">
                 {carStore.selectedColor.name}
