@@ -173,11 +173,12 @@ export function dockerRunToCompose(input: string): DockerRunParseResult {
   return { yaml: yamlDump(compose, { lineWidth: 120 }), serviceName, warnings }
 }
 
+/** 校验 --restart 策略（docker 合法值：no / always / unless-stopped / on-failure[:N]），非法抛错 */
 function mapRestart(policy: string): string {
-  if (policy === 'always' || policy === 'no' || policy.startsWith('on-failure') || policy === 'unless-stopped') {
+  if (policy === 'no' || policy === 'always' || policy === 'unless-stopped' || /^on-failure(:\d+)?$/.test(policy)) {
     return policy
   }
-  return policy
+  throw new Error(`不支持的 restart 策略：${policy}（合法值：no / always / unless-stopped / on-failure[:N]）`)
 }
 
 // —— OG meta 标签生成 —— //

@@ -1,4 +1,5 @@
 // 加密工具内核（W5 encryption / rsa / otp / password-strength 共用，纯函数/纯 WebCrypto）
+import { base64ToBytes, bytesToBase64 } from './binary'
 
 // —— AES-GCM 对称加解密（WebCrypto：PBKDF2 派生 + AES-GCM，随机盐与 IV）—— //
 
@@ -15,18 +16,7 @@ async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoK
     ['encrypt', 'decrypt']
   )
 }
-
-const toBase64 = (bytes: Uint8Array): string => {
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
-  return btoa(binary)
-}
-const fromBase64 = (text: string): Uint8Array => {
-  const binary = atob(text)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return bytes
-}
+// 字节 ↔ base64 编解码内核收敛于 utils/binary.ts（bytesToBase64 / base64ToBytes）
 
 /** 加密输出格式：v1.<salt>.<iv>.<密文>（均 base64，自包含可解密） */
 export async function aesEncrypt(plaintext: string, password: string): Promise<string> {
@@ -38,16 +28,16 @@ export async function aesEncrypt(plaintext: string, password: string): Promise<s
   const cipher = new Uint8Array(
     await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, encoder.encode(plaintext))
   )
-  return `v1.${toBase64(salt)}.${toBase64(iv)}.${toBase64(cipher)}`
+  return `v1.${bytesToBase64(salt)}.${bytesToBase64(iv)}.${bytesToBase64(cipher)}`
 }
 
 export async function aesDecrypt(payload: string, password: string): Promise<string> {
   const parts = payload.trim().split('.')
   if (parts.length !== 4 || parts[0] !== 'v1') throw new Error('密文格式不符（应为 v1.salt.iv.cipher）')
   if (!password) throw new Error('请输入密钥')
-  const salt = fromBase64(parts[1])
-  const iv = fromBase64(parts[2])
-  const cipher = fromBase64(parts[3])
+  const salt = base64ToBytes(parts[1])
+  const iv = base64ToBytes(parts[2])
+  const cipher = base64ToBytes(parts[3])
   const key = await deriveAesKey(password, salt)
   try {
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, cipher as BufferSource)
@@ -60,7 +50,7 @@ export async function aesDecrypt(payload: string, password: string): Promise<str
 // —— RSA 密钥对（WebCrypto 生成 + PEM 导出）—— //
 
 const pemWrap = (label: string, der: Uint8Array): string =>
-  `-----BEGIN ${label}-----\n${toBase64(der).replace(/(.{64})/g, '$1\n')}\n-----END ${label}-----`
+  `-----BEGIN ${label}-----\n${bytesToBase64(der).replace(/(.{64})/g, '$1\n')}\n-----END ${label}-----`
 
 export interface RsaKeyPair {
   publicKeyPem: string

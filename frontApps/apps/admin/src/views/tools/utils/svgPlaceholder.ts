@@ -1,4 +1,5 @@
 // SVG 占位图内核（W4 svg-placeholder-generator）：生成占位 SVG 字符串/Base64，纯函数
+import { bytesToBase64 } from './binary'
 
 export interface SvgPlaceholderInput {
   width: number
@@ -26,10 +27,7 @@ export function buildSvgPlaceholder(input: SvgPlaceholderInput): string {
   ].join('\n')
 }
 
-/** SVG → data:image/svg+xml;base64, URL（Unicode 安全） */
+/** SVG → data:image/svg+xml;base64, URL（Unicode 安全，编解码内核见 utils/binary.ts） */
 export function svgToDataUrl(svg: string): string {
-  const bytes = new TextEncoder().encode(svg)
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
-  return `data:image/svg+xml;base64,${btoa(binary)}`
+  return `data:image/svg+xml;base64,${bytesToBase64(new TextEncoder().encode(svg))}`
 }

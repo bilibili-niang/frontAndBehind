@@ -28,6 +28,12 @@ const median = (values: number[]): number => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
+/** 样本标准差（÷(n-1)；单样本无离散度记 0） */
+const sampleStddev = (values: number[], meanValue: number): number => {
+  if (values.length <= 1) return 0
+  return Math.sqrt(values.reduce((acc, v) => acc + (v - meanValue) ** 2, 0) / (values.length - 1))
+}
+
 export function computeBenchmark(samples: BenchSample[]): BenchGroupStats[] {
   const valid = samples.filter((s) => s.group.trim() && s.values.length > 0)
   if (!valid.length) return []
@@ -42,7 +48,7 @@ export function computeBenchmark(samples: BenchSample[]): BenchGroupStats[] {
       min: Math.min(...s.values),
       max: Math.max(...s.values),
       relative: Number((m / fastest).toFixed(2)),
-      stddev: Number(Math.sqrt(mean(s.values.map((v) => (v - m) ** 2))).toFixed(3))
+      stddev: Number(sampleStddev(s.values, m).toFixed(3))
     }
   }).sort((a, b) => a.mean - b.mean)
 }

@@ -1,6 +1,7 @@
-// 轻量 Markdown → HTML 渲染内核（W3 markdown-to-html，纯函数，零依赖）
+// 轻量 Markdown → HTML 渲染内核（W3 markdown-to-html，纯函数，零第三方依赖）
 // 支持：标题/粗斜体/行内码/围栏码块/有序无序列表/引用/链接/图片/表格/分隔线/段落
-// 安全：先整体 HTML 转义再生成受控标签（无 v-html 注入面）
+// 安全：先整体 HTML 转义再生成受控标签（无 v-html 注入面）；链接 href 走协议白名单
+import { splitMarkdownRow } from './markdownTable'
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -15,10 +16,13 @@ function renderInline(escaped: string): string {
     /!\[([^\]]*)\]\(([^)\s]+)\)/g,
     '<img src="$2" alt="$1" />'
   )
-  // 链接 [text](url)
+  // 链接 [text](url)：href 白名单（http/https/#/mailto），其余伪协议（javascript:/data: 等）只保留链接文字纯文本
   text = text.replace(
     /\[([^\]]+)\]\(([^)\s]+)\)/g,
-    '<a href="$2" rel="noopener noreferrer" target="_blank">$1</a>'
+    (_match: string, linkText: string, url: string) =>
+      /^(https?:|mailto:|#)/i.test(url)
+        ? `<a href="${url}" rel="noopener noreferrer" target="_blank">${linkText}</a>`
+        : linkText
   )
   text = text.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>')
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -31,14 +35,13 @@ const isTableRow = (line: string): boolean => /^\|.*\|$/.test(line.trim())
 const isTableDivider = (line: string): boolean => /^\|[\s:|-]+\|$/.test(line.trim())
 
 function renderTable(lines: string[], startIndex: number): { html: string; nextIndex: number } {
-  const splitRow = (line: string) =>
-    line.trim().slice(1, -1).split('|').map((cell) => cell.trim())
-  const header = splitRow(lines[startIndex])
+  // 切分共用 splitMarkdownRow：处理 \| 转义，含竖线的单元格不再被错拆（内核见 utils/markdownTable.ts）
+  const header = splitMarkdownRow(lines[startIndex])
   let i = startIndex + 1
   if (i < lines.length && isTableDivider(lines[i])) i += 1
   const bodyRows: string[][] = []
   while (i < lines.length && isTableRow(lines[i])) {
-    bodyRows.push(splitRow(lines[i]))
+    bodyRows.push(splitMarkdownRow(lines[i]))
     i += 1
   }
   const thead = `<thead><tr>${header.map((c) => `<th>${renderInline(c)}</th>`).join('')}</tr></thead>`
@@ -139,7 +142,7 @@ export function markdownToHtml(source: string): string {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !/^(#{1,6}\s|[-*+]\s|\d+[.]\s|&gt;|```|\|)/.test(lines[i].trim())
+      !/^(#{1,6}\s|[-*+]\s|\d+[.、]\s|&gt;|```|\|)/.test(lines[i].trim())
     ) {
       paragraphLines.push(lines[i].trim())
       i += 1

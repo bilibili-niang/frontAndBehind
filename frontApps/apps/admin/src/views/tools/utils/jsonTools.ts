@@ -1,4 +1,6 @@
 // JSON 系工具内核（W2 json-diff / json-to-csv / jwt-parser 等共用，纯函数）
+import { base64ToBytes } from './binary'
+import { splitMarkdownRow } from './markdownTable'
 
 // —— JSON 结构化 diff —— //
 
@@ -163,13 +165,12 @@ export function markdownTableToRecords(input: string): Record<string, string>[] 
     .map((l) => l.trim())
     .filter((l) => l.startsWith('|') && l.endsWith('|') && l.length > 1)
   if (lines.length < 2) throw new Error('未找到 Markdown 表格（需表头 + 分隔行）')
-  const splitRow = (line: string) =>
-    line.slice(1, -1).split('|').map((cell) => cell.trim())
-  const header = splitRow(lines[0])
+  // 切分共用 splitMarkdownRow：处理 \| 转义，含竖线的单元格不再被错拆（内核见 utils/markdownTable.ts）
+  const header = splitMarkdownRow(lines[0])
   // 跳过分隔行（第二行全是 ---/:--- 等）
   const dataLines = lines[1].replace(/[|\s:-]/g, '') === '' ? lines.slice(2) : lines.slice(1)
   return dataLines.map((line) => {
-    const cells = splitRow(line)
+    const cells = splitMarkdownRow(line)
     return Object.fromEntries(header.map((col, idx) => [col, cells[idx] ?? '']))
   })
 }
@@ -196,10 +197,7 @@ export interface JwtPayload {
 const base64UrlDecode = (input: string): string => {
   const normalized = input.replace(/-/g, '+').replace(/_/g, '/')
   const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
-  const binary = atob(padded)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return new TextDecoder().decode(bytes)
+  return new TextDecoder().decode(base64ToBytes(padded))
 }
 
 /** JWT 三段解析（不校验签名）；格式非法抛错 */
