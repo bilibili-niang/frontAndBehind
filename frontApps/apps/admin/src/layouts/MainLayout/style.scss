@@ -43,8 +43,10 @@
 			display: flex;
 			align-items: center;
 			height: 56px;
-			backdrop-filter: blur(var(--blur-md));
-			-webkit-backdrop-filter: blur(var(--blur-md));
+			/* blur 用字面量：--blur-* 全仓无定义，var() 解析失败会让整条声明静默失效（B14 修复）；
+			 * 值对齐 LandingHeader 顶栏毛玻璃 12px */
+			backdrop-filter: blur(12px);
+			-webkit-backdrop-filter: blur(12px);
 			/* 显式列出过渡属性，避免 transition: all 误覆盖 top/left/right 等位置属性；
 			 * 不用 var(--ease-out)/var(--default-transition-duration)——运行时未定义会整条失效；
 			 * transform 供专注模式收起/唤出使用（曲线同移动抽屉 iOS Sheet） */
@@ -504,8 +506,9 @@
 }
 
 .user-avatar__text {
-	font-size: var(--text-xs);
-	font-weight: var(--font-weight-semibold);
+	/* 字号字重用字面量：--text- 与 --font-weight- 系列全仓无定义，声明原为静默失效（B14 修复） */
+	font-size: 12px;
+	font-weight: 600;
 	color: var(--color-text-secondary);
 }
 
@@ -540,7 +543,7 @@
 	transition: all 0.2s ease;
 
 	.icon {
-		font-size: var(--text-xl);
+		font-size: 18px;
 		color: var(--color-text-secondary);
 		transition: color 0.2s ease;
 	}
@@ -560,8 +563,8 @@
 
 	.title {
 		flex: 1;
-		font-size: var(--text-sm);
-		font-weight: var(--font-weight-medium);
+		font-size: 13px;
+		font-weight: 500;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
@@ -592,7 +595,7 @@
 
 	.title {
 		color: var(--ice-color-primary);
-		font-weight: var(--font-weight-semibold);
+		font-weight: 600;
 	}
 
 	&:hover {
@@ -602,8 +605,8 @@
 
 .menu-item.parent {
 	.title {
-		font-weight: var(--font-weight-semibold);
-		font-size: var(--text-base);
+		font-weight: 600;
+		font-size: 14px;
 	}
 }
 
@@ -612,7 +615,7 @@
 	padding-right: calc(var(--spacing) * 3);
 
 	.title {
-		font-size: var(--text-sm);
-		font-weight: var(--font-weight-normal);
+		font-size: 13px;
+		font-weight: 400;
 	}
 }

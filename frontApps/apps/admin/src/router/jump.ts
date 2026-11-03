@@ -15,27 +15,15 @@ export const RoutePath = {
   RESUME_LIST: '/resume/list',
 
   // 设置
-  SETTING_ACCOUNT: '/setting/profile',
-
-  // 模板（仅开发环境可见）
-  TEMPLATE: '/template',
-
-  // 测试中心
-  TEST: '/test',
-  TEST_RESUME: '/test/resume',
-  TEST_API: '/test/api',
-  TEST_COMPONENTS: '/test/components',
-  TEST_HOOKS: '/test/hooks'
+  SETTING_ACCOUNT: '/setting/profile'
 } as const
 
 // ============================================================
 // 路由跳转函数 — 封装常用跳转逻辑，统一管理
 // ============================================================
-
-/** 跳转首页 */
-export const redirectIndex = () => {
-  router.replace('/home/template')
-}
+// 死导出清理（B14）：redirectIndex（指向已不存在的 /home/template）、jumpTemplate
+// （/template 目录已删）、jumpTest 与 RoutePath.TEST 系列（/test 已下线，
+// auto.ts glob 排除 views/test/**）全仓零引用，已删除
 
 /** 返回上一页 */
 export const jumpBack = () => {
@@ -75,16 +63,6 @@ export const jumpResumeList = () => {
 /** 跳转账号设置 */
 export const jumpSettingAccount = () => {
   router.push(RoutePath.SETTING_ACCOUNT)
-}
-
-/** 跳转模板页 */
-export const jumpTemplate = () => {
-  router.push(RoutePath.TEMPLATE)
-}
-
-/** 跳转测试中心 */
-export const jumpTest = () => {
-  router.push(RoutePath.TEST)
 }
 
 /** 滚动到落地页顶部 */

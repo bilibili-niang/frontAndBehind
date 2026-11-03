@@ -6,7 +6,12 @@ import { resumeRoutes } from '@pkg/resume'
 
 // 视图组件改为按需加载；仅 meta 采用 eager 导入，避免将所有视图打进一个包
 // 排除任何位于 `components` 目录下的 index 文件，防止误注册子组件为路由
-
+//
+// ⚠️ 下面两个 glob 的 pattern 数组必须保持逐字一致（B14 复核）：
+// 改任何一条排除规则必须同步两处，否则路由与菜单/SEO meta 静默错位。
+// 不能抽成常量复用——Vite 的 import.meta.glob 强制字面量参数
+// （实测 v5.4.21 报 "Invalid glob import syntax: Could only use literals"），
+// viewModules（懒加载）与 metaModules（eager 取 routeMeta）也无法合并。
 const viewModules = import.meta.glob([
   '../views/**/index.{tsx,vue}',
   '!../views/**/components/**/index.{tsx,vue}',
