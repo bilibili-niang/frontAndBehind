@@ -125,9 +125,10 @@ export default defineComponent({
     return () => (
       <div
         class="lottie-animation"
+        // 动态尺寸走 CSS 变量注入（--anim-w/--anim-h），规则本体在 index.scss——禁止行内 width/height
         style={{
-          width: typeof props.width === 'number' ? `${props.width}px` : props.width,
-          height: typeof props.height === 'number' ? `${props.height}px` : props.height
+          '--anim-w': typeof props.width === 'number' ? `${props.width}px` : props.width,
+          '--anim-h': typeof props.height === 'number' ? `${props.height}px` : props.height
         }}
       >
         {props.animationData || props.animationLink ? (

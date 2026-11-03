@@ -28,8 +28,8 @@
 	}
 
 	.share-resource-actions__label {
-		font-size: var(--text-xs);
-		font-weight: var(--font-weight-bold);
+		font-size: 12px;
+		font-weight: 700;
 		color: var(--ice-color-primary);
 		letter-spacing: 0.05em;
 	}
@@ -60,9 +60,9 @@
 
 .share-resource-actions__tag-group-name {
   margin-bottom: var(--ice-spacing-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: 700;
   color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  font-size: 12px;
 }
 
 .share-resource-actions__tag-options {
@@ -78,7 +78,7 @@
   background: transparent;
   color: var(--color-text-base);
   cursor: pointer;
-  font-size: var(--text-xs);
+  font-size: 12px;
   transition:
     border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
     background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
@@ -116,7 +116,7 @@
 .share-resource-actions__tag-lock-hint {
   margin: 0 0 var(--ice-spacing-sm);
   color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
+  font-size: 12px;
 }
 
 // ========== 刮削来源选择弹窗 ==========
@@ -151,13 +151,13 @@
 }
 
 .share-resource-actions__enrich-source-label {
-  font-size: var(--text-sm);
+  font-size: 14px;
   font-weight: 600;
   color: var(--color-text-base);
 }
 
 .share-resource-actions__enrich-source-desc {
-  font-size: var(--text-xs);
+  font-size: 12px;
   color: var(--color-text-tertiary);
 }
 

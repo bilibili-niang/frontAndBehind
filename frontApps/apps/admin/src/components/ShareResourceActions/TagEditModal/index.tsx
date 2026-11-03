@@ -34,8 +34,13 @@ export default defineComponent({
     /** 打开弹窗（父级经 ref 调用）：先回填并拉取类型，加载完成后再显示（保持迁出前时序） */
     const open = async () => {
       selectedTagIds.value = (props.record.tags ?? []).map(t => t.id)
-      const res = await getShareTagTypes()
-      if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
+      // getShareTagTypes 是裸 reqResolve：失败 reject 且 api 层无 toast，必须 catch 后提示
+      try {
+        const res = await getShareTagTypes()
+        if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
+      } catch {
+        message.error('标签类型加载失败，请重试')
+      }
       visible.value = true
     }
 
