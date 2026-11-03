@@ -1,4 +1,6 @@
-import { request } from '@pkg/core'
+// 与全仓其余模块统一使用 @/api/request 实例（带滑动续期 / 401 重试），
+// 不再使用 @pkg/core 的 request（无续期、401 不重试且 getAuthHeaders 硬编码 Basic 兜底）
+import request from '@/api/request'
 
 export interface LoginParams {
   userName: string

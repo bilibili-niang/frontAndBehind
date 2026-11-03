@@ -3,13 +3,7 @@
  */
 import request from "./request";
 
-interface Envelope<T> {
-  code: number;
-  success: boolean;
-  msg: string;
-  data: T;
-}
-
+// request 泛型 T 即响应 data 形状（拦截器已解一层 envelope，见 @/api/request）
 export interface PlayHistoryRow {
   id: string;
   shareId: string;
@@ -36,7 +30,7 @@ export interface PlayReportPayload {
 
 /** 心跳/终报 upsert（静默，不打断播放） */
 export const reportPlayProgress = (data: PlayReportPayload) =>
-  request<Envelope<{ id: string }>>({
+  request<{ id: string }>({
     url: "/api/play-history/report",
     method: "post",
     data,
@@ -45,7 +39,7 @@ export const reportPlayProgress = (data: PlayReportPayload) =>
 
 /** 恢复进度查询（播放器打开时 seek 依据） */
 export const getPlayProgress = (shareId: string, fid: string) =>
-  request<Envelope<{ position: number; duration: number | null } | null>>({
+  request<{ position: number; duration: number | null } | null>({
     url: "/api/play-history/progress",
     method: "get",
     params: { shareId, fid },
@@ -54,7 +48,7 @@ export const getPlayProgress = (shareId: string, fid: string) =>
 
 /** 历史页分页（updatedAt 倒序） */
 export const listPlayHistory = (params: { current?: number; size?: number }) =>
-  request<Envelope<{ records: PlayHistoryRow[]; total: number; current: number; size: number }>>({
+  request<{ records: PlayHistoryRow[]; total: number; current: number; size: number }>({
     url: "/api/play-history/list",
     method: "get",
     params,
@@ -63,7 +57,7 @@ export const listPlayHistory = (params: { current?: number; size?: number }) =>
 
 /** 删除单条 */
 export const removePlayHistory = (id: string) =>
-  request<Envelope<boolean>>({
+  request<boolean>({
     url: `/api/play-history/${id}`,
     method: "delete",
     ignoreLogin: true,
@@ -71,7 +65,7 @@ export const removePlayHistory = (id: string) =>
 
 /** 清空全部 */
 export const clearPlayHistory = () =>
-  request<Envelope<number>>({
+  request<number>({
     url: "/api/play-history",
     method: "delete",
     ignoreLogin: true,
