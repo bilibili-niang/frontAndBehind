@@ -4,9 +4,17 @@ import { Input, message, Button } from '@pkg/ui'
 import { $login, $register } from '@/api'
 import request from '@/api/request'
 import { useModal } from '@pkg/core'
-import { useAuthStore } from '@/store/auth'
+import { useAuthStore, type UserInfo } from '@/store/auth'
 import { useUserStore } from '@pkg/core'
 import './authFlow.scss'
+
+/** useModal 实例形态（@pkg/core useModal 返回：close/destroy/update/setLoading，均可选；无 open——创建即自动打开） */
+type ModalCtrl = ReturnType<typeof useModal>
+
+/** GitHub OAuth 配置探测响应（后端 AuthGithubController.config：ctxBody.data = { enabled }） */
+interface GithubOauthConfig {
+  enabled: boolean
+}
 
 // 全局登录弹窗可见状态
 export const loginVisible = ref(false)
@@ -20,13 +28,13 @@ export let pendingPath: string | null = null
 // 登录完成回调队列（用于请求 401 后等待登录再重试）
 const loginWaiters: Array<() => void> = []
 
-let ctrl: any = null
+let ctrl: ModalCtrl | null = null
 /** GitHub 登录是否开放（后端探测 github_oauth 配置；弹窗打开时异步拉取） */
 const githubEnabled = ref(false)
 const probeGithubEnabled = async () => {
   try {
-    const res: any = await request({ url: '/api/auth/github/config', method: 'get', noToken: true })
-    githubEnabled.value = !!res?.data?.enabled
+    const res = await request<GithubOauthConfig>({ url: '/api/auth/github/config', method: 'get', noToken: true })
+    githubEnabled.value = !!res.data.enabled
   } catch {
     githubEnabled.value = false
   }
@@ -46,6 +54,21 @@ const registerState = reactive({
   loading: false,
 })
 
+/** 登录态双状态源唯一映射：app authStore（UserInfo）→ @pkg/core userStore（IUserInfo）。
+ *  双写架构属 @pkg/core 边界，保留；映射只允许存在于本函数，禁止散落复制 */
+function syncCoreUserStore(userInfo: UserInfo) {
+  const userStore = useUserStore()
+  userStore.userInfo = {
+    id: userInfo.id,
+    account: userInfo.userName,
+    name: userInfo.userName,
+    avatar: userInfo.avatar,
+    phone: '',
+    realName: null,
+    status: 1,
+  }
+}
+
 function ensureModal() {
   if (ctrl) return ctrl
   const state = reactive({ userName: pendingUserName.value || '', password: '', loading: false })
@@ -53,12 +76,13 @@ function ensureModal() {
 
   // 切换到注册表单
   const switchToRegister = () => {
-    ensureModal().close()
+    ensureModal().close?.()
     registerState.email = ''
     registerState.userName = state.userName
     registerState.password = ''
     registerState.confirmPassword = ''
-    ensureRegisterModal()?.open()
+    // useModal 创建即自动打开（实例无 open 方法），loginVisible 只作全局状态标记
+    ensureRegisterModal()
     loginVisible.value = true
   }
 
@@ -80,18 +104,9 @@ function ensureModal() {
         pendingUserName.value = ''
         // 同步更新 core 包中的 userStore，确保头像区域立即显示
         try {
-          const userStore = useUserStore()
-          userStore.userInfo = {
-            id: userInfo.id,
-            account: userInfo.userName,
-            name: userInfo.userName,
-            avatar: userInfo.avatar,
-            phone: '',
-            realName: null,
-            status: 1
-          }
+          syncCoreUserStore(userInfo)
         } catch (e) {
-          // core store 可能未初始化，忽略
+          console.warn('[authFlow] core userStore 同步失败（store 可能未初始化）', e)
         }
         // 防止重复显示登录成功提示
         if (!hasShownSuccess) {
@@ -187,7 +202,7 @@ function ensureModal() {
 }
 
 // 注册弹窗
-let registerCtrl: any = null
+let registerCtrl: ModalCtrl | null = null
 
 export function ensureRegisterModal() {
   if (registerCtrl) return registerCtrl
@@ -220,10 +235,10 @@ export function ensureRegisterModal() {
       if (res.success) {
         message.success('注册成功，请登录')
         // 关闭注册弹窗，打开登录弹窗并预填用户名
-        ensureRegisterModal()?.close()
+        ensureRegisterModal()?.close?.()
         registerVisible.value = false
         pendingUserName.value = userName
-        ensureModal().open()
+        ensureModal()
         loginVisible.value = true
       } else {
         message.error(res.msg || '注册失败')
@@ -238,9 +253,9 @@ export function ensureRegisterModal() {
 
   // 切换回登录
   const switchToLogin = () => {
-    ensureRegisterModal()?.close()
+    ensureRegisterModal()?.close?.()
     registerVisible.value = false
-    ensureModal()?.open()
+    ensureModal()
     loginVisible.value = true
   }
 
@@ -318,7 +333,7 @@ export function ensureRegisterModal() {
         <Button variant="text"
                 disabled={registerState.loading}
                 onClick={() => {
-                  ensureRegisterModal()?.close()
+                  ensureRegisterModal()?.close?.()
                   registerVisible.value = false
                 }}>
           取消
@@ -351,7 +366,7 @@ export function openLoginModal() {
 }
 
 export function closeLoginModal() {
-  ensureModal().close()
+  ensureModal().close?.()
   loginVisible.value = false
 }
 

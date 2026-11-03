@@ -9,8 +9,11 @@ export interface LoginParams {
 
 export interface LoginResponse {
   token: string
+  /** 与后端 UserService.login 实返结构对齐（service/UserService/index.ts:117-128 含 userName）；
+   *  前端 auth store UserInfo 契约依赖 userName，缺失会把 syncCoreUserStore 等映射打成 TS2345 */
   userInfo: {
     id: string
+    userName: string
     avatar: string | null
   }
 }

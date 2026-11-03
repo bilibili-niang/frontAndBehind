@@ -26,7 +26,7 @@
 .login-modal__divider {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm, 8px);
+  gap: 8px;
   color: var(--color-text-tertiary);
   font-size: 12px;
 
@@ -44,12 +44,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-sm, 8px);
+  gap: 8px;
   padding: 10px 16px;
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-md);
   background-color: var(--ui-bg);
-  color: var(--color-text);
+  color: var(--color-text-base);
   font: inherit;
   font-size: 14px;
   cursor: pointer;

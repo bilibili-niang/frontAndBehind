@@ -13,15 +13,9 @@ export function useUserDropdown() {
   const { requireLogin } = useLoginGuard()
 
 
-  const userName = computed(() => {
-    const info: any = auth.userInfo || {}
-    return info.userName || info.nickname || info.name || '用户'
-  })
+  const userName = computed(() => auth.userInfo?.userName || '用户')
 
-  const avatar = computed(() => {
-    const info: any = auth.userInfo || {}
-    return info.avatar || null
-  })
+  const avatar = computed(() => auth.userInfo?.avatar || null)
 
   const initials = computed(() => String(userName.value || 'U').slice(0, 1).toUpperCase())
 

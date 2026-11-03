@@ -19,6 +19,10 @@ import {
   type ResourceListParams
 } from '@/api/pan-crawl'
 
+/** 轮询句柄与 WS 退订函数：非序列化对象，留模块级（Pinia state 只放可序列化数据，避免 devtools 快照噪音） */
+let progressTimer: ReturnType<typeof setInterval> | null = null
+let realtimeUnsubscribers: Array<() => void> = []
+
 interface PanCrawlState {
   taskList: PanCrawlTaskItem[]
   taskTotal: number
@@ -36,8 +40,6 @@ interface PanCrawlState {
   taskListLoading: boolean
   resourceListLoading: boolean
   submitting: boolean
-  progressTimer: ReturnType<typeof setInterval> | null
-  realtimeUnsubscribers: Array<() => void>
   realtimeConnected: boolean
 }
 
@@ -58,8 +60,6 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     taskListLoading: false,
     resourceListLoading: false,
     submitting: false,
-    progressTimer: null,
-    realtimeUnsubscribers: [],
     realtimeConnected: false
   }),
 
@@ -102,8 +102,8 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     },
 
     clearRealtimeSubscriptions() {
-      this.realtimeUnsubscribers.forEach(unsubscribe => unsubscribe())
-      this.realtimeUnsubscribers = []
+      realtimeUnsubscribers.forEach(unsubscribe => unsubscribe())
+      realtimeUnsubscribers = []
       this.realtimeConnected = false
     },
 
@@ -124,7 +124,7 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
         // 同步刷新任务列表，否则列表里的状态/计数停留在"执行中"
         await this.fetchTaskList()
       }
-      this.realtimeUnsubscribers = [
+      realtimeUnsubscribers = [
         realtimeClient.subscribe(`pan-crawl:task:${taskId}:progress`, handleProgress),
         realtimeClient.subscribe(`pan-crawl:task:${taskId}:status`, handleProgress),
         realtimeClient.subscribe(`pan-crawl:task:${taskId}:resource`, handleResource),
@@ -173,7 +173,7 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     startProgressPolling(taskId: string) {
       this.stopProgressPolling()
       this.currentTaskId = taskId
-      this.progressTimer = setInterval(async () => {
+      progressTimer = setInterval(async () => {
         try {
           const progress = await this.fetchProgress(taskId)
           if (progress && ['success', 'failed', 'canceled'].includes(progress.status)) {
@@ -188,9 +188,9 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
     },
 
     stopProgressPolling() {
-      if (this.progressTimer) {
-        clearInterval(this.progressTimer)
-        this.progressTimer = null
+      if (progressTimer) {
+        clearInterval(progressTimer)
+        progressTimer = null
       }
     },
 
