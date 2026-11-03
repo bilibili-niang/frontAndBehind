@@ -1,6 +1,6 @@
 import { computed, defineComponent } from 'vue'
 import WeatherIcon from '@/components/weather/WeatherIcon'
-import { formatDateChinese, getWeatherScene, type DailyWeather } from '@/utils/weatherApi'
+import { formatDateChinese, getWeatherScene, type DailyWeather, type WeatherScene } from '@/utils/weatherApi'
 import LottieScene from './LottieScene'
 import './index.scss'
 
@@ -26,17 +26,27 @@ export default defineComponent({
       return `${props.cityName} · ${props.today.description}`
     })
 
-    const weatherScene = computed(() => {
-      const type = props.today?.icon || 'partly-cloudy'
-      if (['rainy', 'drizzle', 'freezing-rain'].includes(type)) return 'rain'
-      if (type === 'snowy') return 'snow'
-      if (type === 'thunderstorm') return 'thunder'
-      if (type === 'sunny') return 'sun'
+    // 统一场景映射：唯一来源 getWeatherScene(weatherCode)（场景 + 强度），
+    // Lottie 场景与 CSS 粒子场景均由它推导，避免两套映射各自漂移
+    const weatherScene = computed<WeatherScene>(() => {
+      if (props.today) {
+        return getWeatherScene(props.today.weatherCode)
+      }
+      return { scene: 'partly-cloudy', intensity: 'light' }
+    })
+
+    // WeatherSceneType → CSS 粒子场景类名（weather-hero--xxx，scss 变量覆写沿用）
+    const cssScene = computed(() => {
+      const { scene } = weatherScene.value
+      if (scene === 'rain') return 'rain'
+      if (scene === 'snow') return 'snow'
+      if (scene === 'thunderstorm') return 'thunder'
+      if (scene === 'sun') return 'sun'
       return 'cloud'
     })
 
     const renderScene = () => {
-      if (weatherScene.value === 'rain') {
+      if (cssScene.value === 'rain') {
         return (
           <div class="weather-hero__scene weather-hero__scene--rain" aria-hidden="true">
             {Array.from({ length: 18 }).map((_, index) => (
@@ -45,7 +55,7 @@ export default defineComponent({
           </div>
         )
       }
-      if (weatherScene.value === 'snow') {
+      if (cssScene.value === 'snow') {
         return (
           <div class="weather-hero__scene weather-hero__scene--snow" aria-hidden="true">
             {Array.from({ length: 14 }).map((_, index) => (
@@ -54,7 +64,7 @@ export default defineComponent({
           </div>
         )
       }
-      if (weatherScene.value === 'thunder') {
+      if (cssScene.value === 'thunder') {
         return (
           <div class="weather-hero__scene weather-hero__scene--thunder" aria-hidden="true">
             <span class="weather-hero__lightning weather-hero__lightning--one" />
@@ -62,7 +72,7 @@ export default defineComponent({
           </div>
         )
       }
-      if (weatherScene.value === 'sun') {
+      if (cssScene.value === 'sun') {
         return (
           <div class="weather-hero__scene weather-hero__scene--sun" aria-hidden="true">
             <span class="weather-hero__sun-orb" />
@@ -78,16 +88,8 @@ export default defineComponent({
       )
     }
 
-    const lottieProps = computed(() => {
-      const code = props.today?.weatherCode
-      if (code === undefined) {
-        return { scene: 'overcast' as const, intensity: 'light' as const }
-      }
-      return getWeatherScene(code)
-    })
-
     return () => (
-      <section class={["weather-hero", `weather-hero--${weatherScene.value}`]}>
+      <section class={["weather-hero", `weather-hero--${cssScene.value}`]}>
         {renderScene()}
         <div class="weather-hero__backdrop" />
         <div class="weather-hero__content">
@@ -107,8 +109,8 @@ export default defineComponent({
           </div>
           <div class="weather-hero__visual" data-animate="fade-right" data-animate-delay="200">
             <LottieScene
-              scene={lottieProps.value.scene}
-              intensity={lottieProps.value.intensity}
+              scene={weatherScene.value.scene}
+              intensity={weatherScene.value.intensity}
             />
             <div class="weather-hero__visual-text">
               <div class="weather-hero__visual-icon">

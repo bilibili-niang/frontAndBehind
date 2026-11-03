@@ -76,11 +76,25 @@ export default defineComponent({
     const loading = ref(false)
     const loadError = ref(false)
     let debounceTimer: number | null = null
+    // 当前实例对应的缓存 key：destroy 时用于同步清理模块级 cache，
+    // 避免缓存残留已销毁实例（二次进入缓存命中后 play 已销毁实例 → renderer null TypeError）
+    let currentKey: string | null = null
 
     const destroyCurrent = () => {
       if (current.value) {
         current.value.destroy()
+        if (currentKey !== null) {
+          cache.delete(currentKey)
+        }
+        currentKey = null
         current.value = null
+      }
+    }
+
+    // 切换场景前暂停旧实例：旧实例若仍在缓存（未销毁），避免新旧两个 svg 同时播放叠加
+    const pauseCurrent = () => {
+      if (current.value) {
+        current.value.pause()
       }
     }
 
@@ -93,10 +107,12 @@ export default defineComponent({
         return
       }
 
-      // 缓存命中
+      // 缓存命中：先暂停旧实例再切换播放，防止双 SVG 叠加
       const cached = cache.get(key)
       if (cached) {
+        pauseCurrent()
         current.value = cached
+        currentKey = key
         cached.play()
         return
       }
@@ -133,9 +149,10 @@ export default defineComponent({
 
         cache.set(key, anim)
         current.value = anim
+        currentKey = key
         loadError.value = false
-      } catch (err) {
-        // 静默失败：降级到现有 CSS 粒子
+      } catch {
+        // 加载失败不切换动画，仅显示「无动画」占位（hero 背景的 CSS 天气场景层始终独立渲染）
         failed.add(key)
         loadError.value = true
       } finally {

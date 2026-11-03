@@ -3,6 +3,10 @@
  * 免费公共天气 API，无需 API Key
  * https://open-meteo.com/
  */
+import { formatDate as coreFormatDate } from '@pkg/core'
+
+/** 天气 API 请求超时（毫秒） */
+const WEATHER_API_TIMEOUT_MS = 10_000
 
 /** 天气代码映射 */
 export const weatherCodeMap: Record<number, { description: string; icon: string }> = {
@@ -160,13 +164,31 @@ export async function fetchWeatherForecast(
     forecast_days: '7'
   })
 
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`)
+  // 浏览器直连 open-meteo：加 AbortController 超时，统一中文错误契约
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), WEATHER_API_TIMEOUT_MS)
 
-  if (!response.ok) {
-    throw new Error(`天气 API 请求失败: ${response.status}`)
+  let response: Response
+  try {
+    response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+      signal: controller.signal
+    })
+  } catch {
+    throw new Error('天气服务连接超时或网络异常，请稍后重试')
+  } finally {
+    window.clearTimeout(timer)
   }
 
-  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(`天气服务请求失败（${response.status}）`)
+  }
+
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new Error('天气服务返回数据格式异常')
+  }
 
   // 处理每日数据
   const daily: DailyWeather[] = data.daily.time.map((date: string, index: number) => {
@@ -210,24 +232,35 @@ export function getHourlyByDate(hourly: HourlyWeather[], date: string): HourlyWe
 }
 
 /**
- * 格式化日期为中文
+ * 北京墙钟的 date-only 串（YYYY-MM-DD）：与 @pkg/core 展示口径一致，与浏览器时区无关
+ */
+const beijingDateKey = (input: string | number | Date): string => coreFormatDate(input, 'YYYY-MM-DD')
+
+/**
+ * date-only 串 → 该日历日的星期几（0=周日）。
+ * 星期是纯日历属性：按 UTC 午夜解析使 UTC 字段等于日历日本身，getUTCDay 与浏览器时区无关。
+ * （勿用 +08:00 标记解析——那会把 UTC 字段推到前一日 16:00，取到前一天的星期）
+ */
+const weekdayOfBeijingDate = (dateKey: string): number =>
+  new Date(`${dateKey}T00:00:00Z`).getUTCDay()
+
+/**
+ * 格式化日期为中文（今天/明天判定与星期均按北京墙钟，date-only naive 串不按浏览器时区解释）
  */
 export function formatDateChinese(dateStr: string): string {
-  const date = new Date(dateStr)
+  const dateKey = beijingDateKey(dateStr)
   const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-  const month = date.getMonth() + 1
-  const day = date.getDate()
-  const weekday = weekdays[date.getDay()]
+  const month = Number(dateKey.slice(5, 7))
+  const day = Number(dateKey.slice(8, 10))
+  const weekday = weekdays[weekdayOfBeijingDate(dateKey)]
 
-  // 判断是否为今天或明天
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
+  // 北京墙钟的今天/明天 date-only 串
+  const todayKey = beijingDateKey(new Date())
+  const tomorrowKey = beijingDateKey(Date.now() + 24 * 60 * 60 * 1000)
 
-  if (date.getTime() === today.getTime()) {
+  if (dateKey === todayKey) {
     return `今天 ${month}/${day} ${weekday}`
-  } else if (date.getTime() === tomorrow.getTime()) {
+  } else if (dateKey === tomorrowKey) {
     return `明天 ${month}/${day} ${weekday}`
   }
 

@@ -1,5 +1,8 @@
 @import '@/styles/design-tokens.scss';
 
+// sans 字体栈：--font-sans 全仓无定义（幽灵变量），固化为与 @pkg/styles base.scss 一致的字面量栈
+$weather-font-sans: Inter, -apple-system, San Francisco, 'Noto sans SC', 'Microsoft YaHei', sans-serif;
+
 // 详情页 —— 板报风：复用 --board-* 局部变量 + 5 档温度色映射 + timeline dotted 引导线
 .weather-detail-page {
   // 与 weather/index.scss 同步的局部变量
@@ -153,7 +156,7 @@
 
 .weather-detail-hero__eyebrow {
   margin-bottom: $spacing-lg;
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.3em;
@@ -187,7 +190,7 @@
 
 .weather-detail-hero__subtitle {
   margin: 0;
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-lg;
   color: var(--color-text-secondary);
 }
@@ -236,7 +239,7 @@
 .weather-detail-hero__temp-sub {
   position: relative;
   z-index: 1;
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-md;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -294,7 +297,7 @@
   }
 
   span {
-    font-family: var(--font-sans);
+    font-family: $weather-font-sans;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.15em;
@@ -320,7 +323,7 @@
   align-items: center;
   height: 28px;
   padding: 0 ($spacing-lg + $spacing-sm);
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.15em;
@@ -371,7 +374,7 @@
 
 .weather-hour-chart__value,
 .weather-hour-chart__time {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -388,6 +391,8 @@
 
 .weather-hour-chart__bar {
   width: 100%;
+  // 高度由 tsx 注入 --bar-height（温度归一化百分比），此处为规则本体
+  height: var(--bar-height, auto);
   min-height: 12px;
   border-radius: $radius-sm;
 }
@@ -468,7 +473,7 @@
 }
 
 .weather-metrics__label {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -540,7 +545,7 @@
 
 .weather-detail-timeline__time,
 .weather-detail-timeline__metric {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-sm;
   font-weight: 600;
   color: var(--board-text);
@@ -550,7 +555,7 @@
   display: flex;
   align-items: center;
   gap: ($spacing-lg + $spacing-sm);
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-sm;
   color: var(--board-text);
 }

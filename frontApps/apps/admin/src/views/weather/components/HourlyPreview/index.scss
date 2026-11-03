@@ -1,5 +1,8 @@
 @import '@/styles/design-tokens.scss';
 
+// sans 字体栈：--font-sans 全仓无定义（幽灵变量），固化为与 @pkg/styles base.scss 一致的字面量栈
+$weather-font-sans: Inter, -apple-system, San Francisco, 'Noto sans SC', 'Microsoft YaHei', sans-serif;
+
 // HourlyPreview —— 板报式面板：2px 实线 + 顶部 3px dotted 分隔
 .hourly-preview-panel {
   position: relative;
@@ -45,7 +48,7 @@
 }
 
 .hourly-preview-panel__hint {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -83,7 +86,7 @@
 }
 
 .hourly-preview-panel__time {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -99,7 +102,7 @@
 }
 
 .hourly-preview-panel__extra {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--color-text-secondary);

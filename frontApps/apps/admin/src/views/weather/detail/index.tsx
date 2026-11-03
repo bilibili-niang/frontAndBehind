@@ -158,7 +158,7 @@ export default defineComponent({
                         <div key={hour.time} class="weather-hour-chart__item" style={{ '--delay': `${index * 40}ms` }}>
                           <span class={['weather-hour-chart__value', level.className]}>{hour.temperature}°</span>
                           <div class="weather-hour-chart__bar-wrap">
-                            <div class={['weather-hour-chart__bar', level.className]} style={{ height: `${height}%` }} />
+                            <div class={['weather-hour-chart__bar', level.className]} style={{ '--bar-height': `${height}%` }} />
                           </div>
                           <span class="weather-hour-chart__time">{formatHourlyTime(hour.time)}</span>
                         </div>
