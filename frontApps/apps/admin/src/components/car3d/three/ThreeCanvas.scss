@@ -60,6 +60,7 @@
   }
 
   &__loading-progress-bar {
+    width: var(--loading-progress, 0%);
     height: 100%;
     background: var(--car3d-white-40);
     border-radius: 2px;

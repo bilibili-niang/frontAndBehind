@@ -21,11 +21,15 @@ export default defineComponent({
       return
     }
 
-    // 热点标记对象
-    const hotspotMarkers: THREE.Mesh[] = []
+    // 热点标记对象（mesh + 各自的呼吸动画帧循环 id，便于取消）
+    interface HotspotMarkerInstance {
+      mesh: THREE.Mesh
+      rafId: number
+    }
+    const hotspotMarkers: HotspotMarkerInstance[] = []
 
     // 创建热点标记
-    const createHotspotMarker = (hotspot: Hotspot) => {
+    const createHotspotMarker = (hotspot: Hotspot): HotspotMarkerInstance => {
       // 创建球体标记
       const geometry = new THREE.SphereGeometry(0.08, 16, 16)
       const material = new THREE.MeshStandardMaterial({
@@ -40,36 +44,44 @@ export default defineComponent({
       marker.position.set(...hotspot.position)
       marker.userData = { hotspotId: hotspot.id, hotspot }
 
-      // 添加呼吸动画
+      const instance: HotspotMarkerInstance = { mesh: marker, rafId: 0 }
+
+      // 添加呼吸动画（每帧 id 回写 instance，disposeMarkers 可取消）
       const animate = () => {
         const time = Date.now() * 0.001
         const scale = 1 + Math.sin(time * 2) * 0.2
         marker.scale.set(scale, scale, scale)
         material.opacity = 0.6 + Math.sin(time * 2) * 0.4
-        requestAnimationFrame(animate)
+        instance.rafId = requestAnimationFrame(animate)
       }
       animate()
 
-      return marker
+      return instance
+    }
+
+    // 清理全部标记：先取消呼吸动画帧循环，再移除并释放资源
+    const disposeMarkers = () => {
+      hotspotMarkers.forEach(({ mesh, rafId }) => {
+        cancelAnimationFrame(rafId)
+        scene.value?.remove(mesh)
+        mesh.geometry.dispose()
+        ;(mesh.material as THREE.Material).dispose()
+      })
+      hotspotMarkers.length = 0
     }
 
     // 更新热点标记
     const updateHotspotMarkers = () => {
       if (!scene.value || !carStore.currentCar) return
 
-      // 移除旧标记
-      hotspotMarkers.forEach((marker) => {
-        scene.value!.remove(marker)
-        marker.geometry.dispose()
-        ;(marker.material as THREE.Material).dispose()
-      })
-      hotspotMarkers.length = 0
+      // 移除旧标记（重建前先取消帧循环，避免闭包继续写已 dispose 的材质）
+      disposeMarkers()
 
       // 创建新标记
       carStore.currentCarHotspots.forEach((hotspot) => {
-        const marker = createHotspotMarker(hotspot)
-        scene.value!.add(marker)
-        hotspotMarkers.push(marker)
+        const instance = createHotspotMarker(hotspot)
+        scene.value!.add(instance.mesh)
+        hotspotMarkers.push(instance)
       })
     }
 
@@ -84,11 +96,7 @@ export default defineComponent({
 
     // 清理
     onBeforeUnmount(() => {
-      hotspotMarkers.forEach((marker) => {
-        scene.value?.remove(marker)
-        marker.geometry.dispose()
-        ;(marker.material as THREE.Material).dispose()
-      })
+      disposeMarkers()
     })
 
     return () => null // 3D组件不需要渲染任何DOM

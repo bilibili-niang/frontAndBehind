@@ -69,7 +69,7 @@ export default defineComponent({
               <div class="three-canvas__loading-progress">
                 <div
                   class="three-canvas__loading-progress-bar"
-                  style={{ width: `${sceneStore.loadingProgress}%` }}
+                  style={{ '--loading-progress': `${sceneStore.loadingProgress}%` }}
                 />
               </div>
             </div>

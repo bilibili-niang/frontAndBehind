@@ -46,12 +46,13 @@
   &__progress-bar {
     width: 100%;
     height: 1px;
-    background: var(--car3d-white-8);
+    background: var(--car3d-white-08);
     overflow: hidden;
     margin-bottom: 10px;
   }
 
   &__progress-fill {
+    width: var(--loading-progress, 0%);
     height: 100%;
     background: var(--car3d-white-40);
     transition: width 0.3s ease;
@@ -90,6 +91,6 @@
   &__gradient {
     width: 100%;
     height: 100%;
-    background: radial-gradient(ellipse at center, var(--car3d-white-2) 0%, transparent 70%);
+    background: radial-gradient(ellipse at center, var(--car3d-white-02) 0%, transparent 70%);
   }
 }

@@ -27,7 +27,7 @@ export default defineComponent({
             <div class="loading-screen__progress-bar">
               <div
                 class="loading-screen__progress-fill"
-                style={{ width: `${sceneStore.loadingProgress}%` }}
+                style={{ '--loading-progress': `${sceneStore.loadingProgress}%` }}
               />
             </div>
             <div class="loading-screen__progress-text">
