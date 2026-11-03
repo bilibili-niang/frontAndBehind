@@ -7,6 +7,7 @@
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Tag, message } from '@pkg/ui'
+import type { TableProps } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
 import {
@@ -24,6 +25,19 @@ import JobDetail from './components/JobDetail'
 import type { RouteMeta } from '@/router/routeMeta'
 import { CRON_STATUS_TAG_LABEL } from '@/constants/cron'
 import './index.scss'
+
+/** 列定义类型：记录类型锚定 CronJob、排除分组列（fork antd ColumnType，见 vc-table/interface.ts） */
+type CronColumn = Exclude<Exclude<TableProps<CronJob>['columns'], undefined>[number], { children?: unknown }>
+/** 列 customRender 回调参数：从 antd 真实签名提取（text 在 fork 声明中即为 any，如实保留） */
+type CronRenderCell = Parameters<NonNullable<CronColumn['customRender']>>[0]
+/** onInterceptRequest 参数最小类型：RequestParams 未从 @pkg/core 包根导出，按本页筛选键声明（current/size 恒存在） */
+interface CronSearchParams {
+  current: number
+  size: number
+  keyword?: string
+  type?: string
+  status?: string
+}
 
 export const routeMeta: RouteMeta = {
   title: '定时任务',
@@ -115,7 +129,7 @@ export default defineComponent({
           + 新建任务
         </Button>
       ),
-      filter: {
+      filter: () => ({
         list: [
           { key: 'keyword', label: '任务名称', type: 'input', fixed: false, flex: 4 },
           {
@@ -127,10 +141,7 @@ export default defineComponent({
             config: {
               options: [
                 { value: '', label: '全部' },
-                { value: 'panCrawl', label: '网盘爬取' },
-                { value: 'seoPush', label: 'SEO 推送' },
-                { value: 'dataClean', label: '数据清理' },
-                { value: 'shareMaintain', label: 'Share 维护' }
+                ...jobTypes.value.map(t => ({ value: t.type, label: t.name }))
               ]
             }
           },
@@ -151,8 +162,8 @@ export default defineComponent({
             }
           }
         ]
-      },
-      onInterceptRequest: (params: any) => ({
+      }),
+      onInterceptRequest: (params: CronSearchParams) => ({
         current: params.current,
         size: params.size,
         keyword: params.keyword,
@@ -166,7 +177,7 @@ export default defineComponent({
             dataIndex: 'type',
             title: '类型',
             width: 110,
-            customRender: ({ record }: any) => {
+            customRender: ({ record }: CronRenderCell) => {
               const jt = jobTypes.value.find(t => t.type === record.type)
               return jt?.name || record.type
             }
@@ -175,11 +186,12 @@ export default defineComponent({
             dataIndex: 'schedule',
             title: '调度规则',
             width: 160,
-            customRender: ({ record }: any) => {
+            customRender: ({ record }: CronRenderCell) => {
               if (record.scheduleType === 'cron') return record.schedule || '-'
               if (record.scheduleType === 'interval') {
                 const unitLabel: Record<string, string> = { minute: '分钟', hour: '小时', day: '天' }
-                return `每 ${record.intervalValue} ${unitLabel[record.intervalUnit] || record.intervalUnit}`
+                const unit = record.intervalUnit
+                return `每 ${record.intervalValue} ${(unit && unitLabel[unit]) || record.intervalUnit}`
               }
               return `${record.schedule || ''}（单次）`
             }
@@ -188,7 +200,7 @@ export default defineComponent({
             dataIndex: 'status',
             title: '状态',
             width: 90,
-            customRender: ({ text }: any) => {
+            customRender: ({ text }: CronRenderCell) => {
               const conf = CRON_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
               return <Tag color={conf.color}>{conf.label}</Tag>
             }
@@ -197,25 +209,25 @@ export default defineComponent({
             dataIndex: 'progress',
             title: '当前进度',
             minWidth: 230,
-            customRender: ({ record }: any) => record.progress || '-'
+            customRender: ({ record }: CronRenderCell) => record.progress || '-'
           },
           {
             dataIndex: 'nextRunAt',
             title: '下次执行',
             width: 160,
-            customRender: ({ text }: any) => formatDate(text) || '-'
+            customRender: ({ text }: CronRenderCell) => formatDate(text) || '-'
           },
           {
             dataIndex: 'lastRunAt',
             title: '上次执行',
             width: 160,
-            customRender: ({ text }: any) => formatDate(text) || '-'
+            customRender: ({ text }: CronRenderCell) => formatDate(text) || '-'
           },
           {
             dataIndex: 'successRate',
             title: '成功率',
             width: 90,
-            customRender: ({ record }: any) => {
+            customRender: ({ record }: CronRenderCell) => {
               if (!record.runCount) return '-'
               return `${((record.successCount / record.runCount) * 100).toFixed(1)}%`
             }
@@ -225,7 +237,7 @@ export default defineComponent({
             title: '操作',
             width: 260,
             fixed: 'right',
-            customRender: ({ record }: any) =>
+            customRender: ({ record }: CronRenderCell) =>
               useTableAction({
                 list: [
                   { title: '日志', type: 'default', onClick: () => handleView(record) },
@@ -240,7 +252,7 @@ export default defineComponent({
           }
         ]
       }
-    } as any)
+    })
 
     return () => (
       <div class="cron-job-list">
