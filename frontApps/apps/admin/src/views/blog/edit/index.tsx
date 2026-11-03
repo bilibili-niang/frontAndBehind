@@ -59,7 +59,7 @@ export default defineComponent({
         const loadingKey = `blog-img-${Date.now()}-${Math.random()}`
         message.loading({ key: loadingKey, content: '图片上传中…', duration: 0 })
         requestUploadFile(file)
-          .then((res: any) => {
+          .then((res: { data: { url: string } }) => {
             const url = res.data.url
             editor.value
               ?.chain()
@@ -79,7 +79,7 @@ export default defineComponent({
       const loadingKey = `blog-cover-${Date.now()}`
       message.loading({ key: loadingKey, content: '封面上传中…', duration: 0 })
       requestUploadFile(file)
-        .then((res: any) => {
+        .then((res: { data: { url: string } }) => {
           coverUrl.value = res.data.url
           message.success({ key: loadingKey, content: '封面已设置' })
         })
@@ -350,22 +350,28 @@ export default defineComponent({
     // ========== 编辑回显 ==========
     onMounted(async () => {
       if (!articleId.value) return
-      const res = await getBlogManageDetail(articleId.value)
-      if (!res?.isSuccess()) {
-        message.error('文章不存在或无权访问')
+      try {
+        const res = await getBlogManageDetail(articleId.value)
+        if (!res?.isSuccess()) {
+          message.error('文章不存在或无权访问')
+          backToManage()
+          return
+        }
+        const detail = res.getData()
+        title.value = detail.title
+        status.value = detail.status === 1 ? 1 : 0
+        category.value = detail.category ?? ''
+        summary.value = detail.summary ?? ''
+        coverUrl.value = detail.coverUrl ?? ''
+        tagIds.value = (detail.tags ?? []).map((t: { id: string }) => t.id)
+        void loadTagOptions()
+        editor.value?.commands.setContent(detail.content)
+        dirty.value = false
+      } catch {
+        // reqResolve 失败 reject（网络错误/5xx）：提示并跳回管理页，不再静默
+        message.error('文章加载失败，请重试')
         backToManage()
-        return
       }
-      const detail = res.getData()
-      title.value = detail.title
-      status.value = detail.status === 1 ? 1 : 0
-      category.value = detail.category ?? ''
-      summary.value = detail.summary ?? ''
-      coverUrl.value = detail.coverUrl ?? ''
-      tagIds.value = (detail.tags ?? []).map((t: { id: string }) => t.id)
-      void loadTagOptions()
-      editor.value?.commands.setContent(detail.content)
-      dirty.value = false
     })
 
     // ========== 离开未保存拦截 ==========

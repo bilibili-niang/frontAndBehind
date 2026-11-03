@@ -4,7 +4,7 @@
  * 未登录点互动 → openLoginModal()，登录后不自动补发动作（掘金同款）
  */
 import { defineComponent, ref } from "vue";
-import { Avatar, Button, Empty, Input } from "@pkg/ui";
+import { Avatar, Button, Empty, Input, message } from "@pkg/ui";
 import { formatDate } from "@pkg/core";
 import { useAuthStore } from "@/store/auth";
 import { openLoginModal } from "@/composables/authFlow";
@@ -29,7 +29,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const authStore = useAuthStore();
     const isLogin = () => !!authStore.userInfo?.id;
-    const myAvatar = () => (authStore.userInfo as any)?.avatar || "";
+    const myAvatar = () => authStore.userInfo?.avatar || "";
 
     const list = ref<BlogCommentItem[]>([]);
     const total = ref(0);
@@ -64,6 +64,9 @@ export default defineComponent({
             inited.value = true;
           }
         }
+      } catch {
+        // reqResolve 失败 reject：提示加载失败，loading 正常复位
+        message.error("评论加载失败");
       } finally {
         loading.value = false;
       }
@@ -119,7 +122,8 @@ export default defineComponent({
                 : undefined,
           });
           if (res?.isSuccess()) {
-            row.replies.push({ ...res.getData(), deleted: false } as any);
+            const created = res.getData() as BlogCommentItem["replies"][number];
+            row.replies.push({ ...created, deleted: false });
             total.value += 1;
             replyDraft.value = "";
             replyTarget.value = null;
@@ -198,7 +202,7 @@ export default defineComponent({
             value={draft.value}
             maxlength={1000}
             autoSize={{ minRows: 3, maxRows: 8 }}
-            onInput={(e: any) => (draft.value = e.target.value)}
+            onInput={(e: { target: { value: string } }) => (draft.value = e.target.value)}
             onFocus={() => requireLoginThen(() => undefined)}
           />
           <div class="blog-comments__composer-foot">
@@ -250,7 +254,7 @@ export default defineComponent({
                       placeholder={`回复 @${replyTarget.value.name}…`}
                       value={replyDraft.value}
                       maxlength={1000}
-                      onInput={(e: any) => (replyDraft.value = e.target.value)}
+                      onInput={(e: { target: { value: string } }) => (replyDraft.value = e.target.value)}
                       onPressEnter={() => sendReply(row)}
                     />
                     <Button

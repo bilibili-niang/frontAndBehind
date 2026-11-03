@@ -87,6 +87,8 @@ export default defineComponent({
 
     const loading = ref(true);
     const notFound = ref(false);
+    /** 请求 reject（网络错误/5xx）错误态：区别于 notFound（文章不存在），可重试 */
+    const loadError = ref(false);
     const article = ref<BlogArticleDetailData>();
 
     // ---- 互动 ----
@@ -231,30 +233,42 @@ export default defineComponent({
 
     const fetchDetail = async () => {
       loading.value = true;
+      loadError.value = false;
       notFound.value = false;
       const anon = localStorage.getItem("blog-anon-uid") ?? undefined;
-      const res = await getBlogArticleDetail(articleId.value, anon || undefined);
-      loading.value = false;
-      if (!res?.isSuccess()) {
-        notFound.value = true;
+      try {
+        const res = await getBlogArticleDetail(articleId.value, anon || undefined);
+        if (!res?.isSuccess()) {
+          notFound.value = true;
+          return;
+        }
+        article.value = res.getData();
+        liked.value = !!article.value.isLiked;
+        likeCount.value = article.value.likeCount ?? 0;
+        favorited.value = !!article.value.isFavorited;
+        favoritedCount.value = article.value.favoritedCount ?? 0;
+        commentCount.value = article.value.commentCount ?? 0;
+        document.title = `${article.value.title} - 攒点工具`;
+        // 匿名 uid（阅读数防刷；首次生成）
+        if (!localStorage.getItem("blog-anon-uid")) {
+          localStorage.setItem("blog-anon-uid", crypto.randomUUID?.() ?? String(Date.now()));
+        }
+        await nextTick();
+        enhanceCodeBlocks();
+        buildToc();
+      } catch {
+        // reqResolve 失败 reject：置错误态可重试，loading 不再永久挂起
+        loadError.value = true;
         return;
+      } finally {
+        loading.value = false;
       }
-      article.value = res.getData();
-      liked.value = !!article.value.isLiked;
-      likeCount.value = article.value.likeCount ?? 0;
-      favorited.value = !!article.value.isFavorited;
-      favoritedCount.value = article.value.favoritedCount ?? 0;
-      commentCount.value = article.value.commentCount ?? 0;
-      document.title = `${article.value.title} - 攒点工具`;
-      // 匿名 uid（阅读数防刷；首次生成）
-      if (!localStorage.getItem("blog-anon-uid")) {
-        localStorage.setItem("blog-anon-uid", crypto.randomUUID?.() ?? String(Date.now()));
+      try {
+        const rel = await getBlogRelated(articleId.value);
+        if (rel?.isSuccess()) related.value = rel.getData();
+      } catch {
+        /* 相关文章为增强模块，加载失败不影响正文展示 */
       }
-      await nextTick();
-      enhanceCodeBlocks();
-      buildToc();
-      const rel = await getBlogRelated(articleId.value);
-      if (rel?.isSuccess()) related.value = rel.getData();
     };
 
     onMounted(() => {
@@ -263,7 +277,6 @@ export default defineComponent({
     });
     onBeforeUnmount(() => {
       pageRef.value?.removeEventListener("scroll", onPageScroll);
-      tocObserver?.disconnect();
     });
 
     const goList = () => router.push("/blog");
@@ -294,6 +307,13 @@ export default defineComponent({
             {loading.value ? (
               <div class="blog-page__state">
                 <Spin />
+              </div>
+            ) : loadError.value ? (
+              <div class="blog-page__state">
+                <Empty description="加载失败，请稍后重试" />
+                <Button type="primary" onClick={() => void fetchDetail()}>
+                  重试
+                </Button>
               </div>
             ) : !d || notFound.value ? (
               <div class="blog-page__state">
