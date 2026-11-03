@@ -75,8 +75,8 @@ export default defineComponent({
     }
     onMounted(refreshSummary)
 
-    // ========== 多选（§17.3：table 函数式，rowSelection 引用外部 ref） ==========
-    const { selectedRowKeys, clearSelection } = useRowSelection()
+    // ========== 多选（§17.3：table 函数式，rowSelection 经 makeRowSelection 引用外部 ref） ==========
+    const { selectedRowKeys, makeRowSelection, clearSelection } = useRowSelection()
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-review',
@@ -84,18 +84,13 @@ export default defineComponent({
       className: 'admin-share-review',
       requestURL: '/api/admin/share/review/list',
       filter: { list: [] },
-      onInterceptRequest: (params: any) => ({
+      onInterceptRequest: (params) => ({
         current: params.current,
         size: params.size,
         dimension: dimension.value
       }),
       table: () => ({
-        rowSelection: {
-          selectedRowKeys: selectedRowKeys.value,
-          onChange: (keys: string[]) => {
-            selectedRowKeys.value = keys
-          }
-        },
+        rowSelection: makeRowSelection(),
         columns: [
           {
             dataIndex: 'title',
@@ -147,7 +142,7 @@ export default defineComponent({
           }
         ]
       })
-    } as any, {
+    }, {
       toolbar: () => {
         const conf = dimensionConf()
         const count = selectedRowKeys.value.length

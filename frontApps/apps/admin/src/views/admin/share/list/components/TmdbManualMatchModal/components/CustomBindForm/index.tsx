@@ -84,9 +84,8 @@ export default defineComponent({
           message.success('自定义匹配成功')
           emit('changed')
         }
-      } catch {
-        message.error('自定义匹配失败')
       } finally {
+        // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），这里只负责复位 loading
         customBinding.value = false
       }
     }

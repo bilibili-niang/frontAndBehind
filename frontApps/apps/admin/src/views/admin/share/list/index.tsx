@@ -7,8 +7,8 @@
  * 批量操作 → ./useBatchActions，表格列配置 → ./columns；本文件保留装配与工具条。
  */
 
-import { defineComponent, onMounted, reactive, ref } from "vue";
-import { Button, message } from "@pkg/ui";
+import { defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { Button } from "@pkg/ui";
 import { useModal, useSearchTable } from "@pkg/core";
 import {
   useConfirmAction,
@@ -26,6 +26,7 @@ import {
   type ShareItem,
 } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
+import type { TableProps } from "@pkg/ui";
 import { copyText } from "@pkg/utils";
 import {
   SHARE_STATUS,
@@ -103,51 +104,46 @@ export default defineComponent({
     };
 
     const handleViewDetail = async (record: ShareItem) => {
-      try {
-        const res = await adminGetShareDetail(record.id);
-        if (!res?.isSuccess()) {
-          message.error("获取详情失败");
-          return;
-        }
-        const detail = res.getData();
-        if (!detail) {
-          message.error("获取详情失败");
-          return;
-        }
-        let modal: { close?: () => void } | null = null;
-        modal = useModal({
-          title: "资源详情",
-          width: SHARE_MODAL_WIDTH.DETAIL,
-          rootClassName: "admin-share-detail-modal",
-          content: () => <ShareDetailModal detail={detail} />,
-          actions: () => (
-            <>
-              {detail.url && (
-                <Button
-                  type="primary"
-                  onClick={() => window.open(detail.url, "_blank", "noopener")}
-                >
-                  打开网盘链接
-                </Button>
-              )}
-              {detail.url && (
-                <Button onClick={() => copyText(detail.url, "复制链接成功")}>复制链接</Button>
-              )}
-              <Button
-                onClick={() => {
-                  modal?.close?.();
-                  jobs.handleLinkCheck(record);
-                }}
-              >
-                检测此链接
-              </Button>
-              <Button onClick={() => modal?.close?.()}>关闭</Button>
-            </>
-          ),
-        });
-      } catch {
-        message.error("获取详情失败");
+      // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），页面只保留空值流程分支
+      const res = await adminGetShareDetail(record.id);
+      if (!res?.isSuccess()) {
+        return;
       }
+      const detail = res.getData();
+      if (!detail) {
+        return;
+      }
+      let modal: { close?: () => void } | null = null;
+      modal = useModal({
+        title: "资源详情",
+        width: SHARE_MODAL_WIDTH.DETAIL,
+        rootClassName: "admin-share-detail-modal",
+        content: () => <ShareDetailModal detail={detail} />,
+        actions: () => (
+          <>
+            {detail.url && (
+              <Button
+                type="primary"
+                onClick={() => window.open(detail.url, "_blank", "noopener")}
+              >
+                打开网盘链接
+              </Button>
+            )}
+            {detail.url && (
+              <Button onClick={() => copyText(detail.url, "复制链接成功")}>复制链接</Button>
+            )}
+            <Button
+              onClick={() => {
+                modal?.close?.();
+                jobs.handleLinkCheck(record);
+              }}
+            >
+              检测此链接
+            </Button>
+            <Button onClick={() => modal?.close?.()}>关闭</Button>
+          </>
+        ),
+      });
     };
 
     // ========== 异步任务（链接检测/文件树/TMDB/Excel，./useShareJobs） ==========
@@ -167,8 +163,12 @@ export default defineComponent({
     // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
     const mobileMq = window.matchMedia("(max-width: 768px)");
     const isMobileViewport = ref(mobileMq.matches);
-    mobileMq.addEventListener("change", (e) => {
+    const handleMobileMqChange = (e: MediaQueryListEvent) => {
       isMobileViewport.value = e.matches;
+    };
+    mobileMq.addEventListener("change", handleMobileMqChange);
+    onBeforeUnmount(() => {
+      mobileMq.removeEventListener("change", handleMobileMqChange);
     });
 
     // 批量入口（工具条按钮；原内联于 setup，现消费 jobs 的 start 包装）
@@ -329,7 +329,8 @@ export default defineComponent({
               fixed: true,
               flex: 2,
               minWidth: 150,
-              config: { options: ORIGIN_COUNTRY_OPTIONS, placeholder: "全部国家/地区" },
+              // as const 只读数组展开为可变副本，对齐 FilterItem select 的 SelectProps options
+              config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: "全部国家/地区" },
             },
           ],
         },
@@ -378,8 +379,10 @@ export default defineComponent({
         table: () => ({
           // fixed 布局：列严格按 width 渲染，长标题 ellipsis 截断——tableLayout auto 下
           // 浏览器按内容重排，切换筛选后最长标题会把标题列撑到半屏宽
-          tableLayout: "fixed",
+          tableLayout: "fixed" as const,
           rowSelection: makeRowSelection(),
+          // 工厂返回的列对象无显式标注（fixed 三元宽化为 string），按 antd 列类型收窄；
+          // 列定义真源在 ./columns.tsx（本批次清单外），宽化治理随该文件另批处理
           columns: useTableColumns({
             isMobileViewport,
             resourceTagOptions,
@@ -389,9 +392,9 @@ export default defineComponent({
             handleViewDetail,
             handleRestore,
             handleHardDelete,
-          }),
+          }) as TableProps<any>["columns"],
         }),
-      } as any,
+      },
       { toolbar: renderToolbar },
     );
     // 回填晚绑定透传（jobs/batchActions 的 refresh 均经 refreshTable 求值，此处不提前）

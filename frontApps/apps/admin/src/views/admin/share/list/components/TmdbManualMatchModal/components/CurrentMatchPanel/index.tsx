@@ -176,9 +176,8 @@ export default defineComponent({
           message.success(`已将「${edge.title}」设为主绑定`)
           emit('changed')
         }
-      } catch {
-        message.error('设置主绑定失败')
       } finally {
+        // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），这里只负责复位 loading
         settingPrimaryId.value = ''
       }
     }

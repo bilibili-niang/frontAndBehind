@@ -16,7 +16,8 @@
  *   主绑定不进批量（语义仍是单独的解除绑定）。
  * 2026-10-27 拆分：当前匹配区块抽至 components/CurrentMatchPanel/（detail 仍由本组件
  *   统一加载并下发，右栏文件树共用同一份数据）；自定义信息表单抽至 components/CustomBindForm/
- *   （实例常驻 + visible 控制挂载，切模式不丢草稿）。对外契约与本文件关键 CSS 注入不变。
+ *   （实例常驻 + visible 控制挂载，切模式不丢草稿）。对外契约不变。
+ *   2026-11-03：原模块级 JS 直注的 LAYOUT_CRITICAL_CSS 已按样式规范迁回 index.scss。
  * 复用说明：本弹窗被 ShareResourceActions（C 端详情页等）与后台列表操作列共同复用，
  * 改动只在弹窗内部，宿主无感知。
  */
@@ -42,34 +43,6 @@ import './index.scss'
 /** 可搜索来源 Tab（2026-10-09 抽离到 constants/share META_SOURCE_OPTIONS——
  *  取值域/顺序跟随 @pkg/config META_SOURCES 真源，label 带内容类型说明） */
 const SOURCE_OPTIONS = META_SOURCE_OPTIONS
-
-/**
- * 关键布局骨架（2026-10-13）：随组件模块直注 <style>，与 TSX 同源分发。
- * 背景：用户环境出现 vite 样式模块 HMR 半更新（组件代码新、scss 旧），
- * scss 定高链不生效导致弹窗退化内容高、溢出视口（打开时高度闪烁）。
- * 骨架样式内嵌在组件模块里保证与功能代码同新鲜度；纯视觉样式仍在 index.scss。
- * ⚠️ 改定高/弹性链数值请只改这里（scss 里已不再有这条链）。
- */
-const LAYOUT_CRITICAL_CSS = `
-.tmdb-manual-match-modal-wrapper { max-height: 96vh; max-height: 96dvh; display: flex; flex-direction: column; }
-.tmdb-manual-match-modal-wrapper .ice-modal-wrap { flex: 1; min-height: 0; }
-.tmdb-manual-match-modal-wrapper .ice-modal {
-  height: min(88vh, 960px);
-  height: min(88dvh, 960px);
-  max-height: 88vh;
-  max-height: 88dvh;
-  display: flex;
-  flex-direction: column;
-}
-.tmdb-manual-match-modal-wrapper .ice-modal-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tmdb-manual-match-modal-wrapper .ice-modal-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; scrollbar-gutter: stable; }
-`
-if (!document.getElementById('tmdb-manual-match-critical-css')) {
-  const styleTag = document.createElement('style')
-  styleTag.id = 'tmdb-manual-match-critical-css'
-  styleTag.textContent = LAYOUT_CRITICAL_CSS
-  document.head.appendChild(styleTag)
-}
 
 type MatchMode = 'search' | 'custom'
 
@@ -155,9 +128,8 @@ export default defineComponent({
             message.info('全部平台均未找到匹配结果')
           }
         }
-      } catch {
-        message.error('搜索失败')
       } finally {
+        // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），这里只负责复位 loading
         searching.value = false
       }
     }
@@ -202,9 +174,8 @@ export default defineComponent({
           selectedResults.value = []
           await refreshAfterChange()
         }
-      } catch {
-        message.error('绑定失败')
       } finally {
+        // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），这里只负责复位 loading
         binding.value = false
       }
     }

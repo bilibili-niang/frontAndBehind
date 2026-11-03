@@ -4,11 +4,48 @@
  * 手动匹配 TMDB 弹窗组件（2026-09-12 改版：模式切换 + 全平台来源 Tag + 自定义表单；
  * 搜索结果列表样式已迁至 components/MetaResultList/index.scss）
  * 2026-10-03 改版：新增「当前匹配」区块（作品边分型列表），移除资源标题行
+ * 2026-11-03：定高/弹性骨架链（wrapper → ice-modal → content → body）自 index.tsx
+ *   模块级 JS 直注迁回本文件（2026-10-13 曾为对抗 HMR 半更新直注，已按样式规范收敛）
  */
 
-/* ⚠️ 定高/弹性骨架链（wrapper → ice-modal → content → body）已迁至 index.tsx
-   模块级直注的 LAYOUT_CRITICAL_CSS（2026-10-13，随 TSX 分发对抗样式表 HMR 半更新），
-   改尺寸请去那里；本文件只保留纯视觉样式。 */
+/* ⚠️ 弹窗定高/弹性骨架链：wrapper 经 useModal rootClassName 挂载（ShareResourceActions），
+   改定高/弹性链数值只改这里 */
+.tmdb-manual-match-modal-wrapper {
+  max-height: 96vh;
+  max-height: 96dvh;
+  display: flex;
+  flex-direction: column;
+
+  .ice-modal-wrap {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ice-modal {
+    height: min(88vh, 960px);
+    height: min(88dvh, 960px);
+    max-height: 88vh;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ice-modal-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ice-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    scrollbar-gutter: stable;
+  }
+}
 
 .tmdb-manual-match-modal {
   display: flex;
@@ -291,8 +328,8 @@
 }
 
 .tmdb-manual-match-modal__badge--invalid {
-  color: var(--ice-color-error, #f5222d);
-  border-color: color-mix(in srgb, var(--ice-color-error, #f5222d) 45%, transparent);
+  color: var(--ice-color-danger);
+  border-color: color-mix(in srgb, var(--ice-color-danger) 45%, transparent);
 }
 
 /* 第二行：类型 · 来源 · 匹配方式 · 证据，纯文本弱化为辅助层 */
@@ -340,7 +377,7 @@
   gap: 12px;
   align-items: center;
 
-  .ant-tag {
+  .ice-tag {
     margin-inline-end: 0;
     user-select: none;
   }
