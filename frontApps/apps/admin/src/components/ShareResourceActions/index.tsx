@@ -34,7 +34,7 @@ import {
 } from '@/api/share'
 import { SHARE_STATUS, LINK_STATUS, SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX } from '@/constants/share'
 import { useShareAsyncJob } from '@/composables/useShareAsyncJob'
-import TmdbManualMatchModal from '@/views/admin/share/list/components/TmdbManualMatchModal'
+import TmdbManualMatchModal from '@/components/TmdbManualMatchModal'
 import { useAiReview } from './aiReview'
 import TagEditModal from './TagEditModal'
 import './index.scss'
