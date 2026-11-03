@@ -38,33 +38,41 @@ export default defineComponent({
 
     const compress = () => {
       if (!sourceImage || !source.value) return
+      const image = sourceImage
+      const src = source.value
       busy.value = true
-      const scale = maxWidth.value > 0 && sourceImage.width > maxWidth.value
-        ? maxWidth.value / sourceImage.width
-        : 1
-      const width = Math.round(sourceImage.width * scale)
-      const height = Math.round(sourceImage.height * scale)
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        busy.value = false
-        return
-      }
-      ctx.drawImage(sourceImage, 0, 0, width, height)
-      // PNG 透明图用 webp 保 alpha；其余同 webp
-      const dataUrl = canvas.toDataURL('image/webp', quality.value)
-      const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
-      result.value = {
-        originalSize: source.value.size,
-        compressedSize: Math.round(base64.length * 0.75),
-        dataUrl,
-        width,
-        height,
-        format: 'WebP'
-      }
-      busy.value = false
+      // 重绘 + toDataURL 是同步重活：同 tick 内 busy true→false 会被合并，Button loading
+      // 永不渲染且大图压缩冻结 UI。先让出一帧渲染 loading，再执行压缩。
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const scale = maxWidth.value > 0 && image.width > maxWidth.value
+            ? maxWidth.value / image.width
+            : 1
+          const width = Math.round(image.width * scale)
+          const height = Math.round(image.height * scale)
+          const canvas = document.createElement('canvas')
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext('2d')
+          if (!ctx) {
+            busy.value = false
+            return
+          }
+          ctx.drawImage(image, 0, 0, width, height)
+          // PNG 透明图用 webp 保 alpha；其余同 webp
+          const dataUrl = canvas.toDataURL('image/webp', quality.value)
+          const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+          result.value = {
+            originalSize: src.size,
+            compressedSize: Math.round(base64.length * 0.75),
+            dataUrl,
+            width,
+            height,
+            format: 'WebP'
+          }
+          busy.value = false
+        }, 0)
+      })
     }
 
     const handleFile = (event: Event) => {
@@ -119,9 +127,9 @@ export default defineComponent({
             <>
               <div class="tool-plain__divider" />
               <div class="tool-plain__controls">
-                <Tag>原始 {formatSize(result.value.originalSize)}</Tag>
+                <Tag>原始 {formatFileSize(result.value.originalSize)}</Tag>
                 <Tag color={result.value.compressedSize < result.value.originalSize ? 'green' : 'red'}>
-                  压缩后 {formatSize(result.value.compressedSize)}（
+                  压缩后 {formatFileSize(result.value.compressedSize)}（
                   {result.value.compressedSize < result.value.originalSize
                     ? `省 ${((1 - result.value.compressedSize / result.value.originalSize) * 100).toFixed(1)}%`
                     : '反而更大，试试降质量'}

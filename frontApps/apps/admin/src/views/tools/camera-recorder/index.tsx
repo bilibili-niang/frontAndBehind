@@ -3,6 +3,7 @@ import { Button, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
+import { downloadBlob, downloadDataUrl } from '../utils/download'
 
 export const routeMeta: RouteMeta = {
   title: '摄像头录制',
@@ -26,6 +27,8 @@ export default defineComponent({
     const error = ref('')
     const photoUrl = ref('')
     const videoUrl = ref('')
+    // 录像 Blob 引用：videoUrl 只用于预览，下载直接走 downloadBlob（自动 revoke）
+    let lastVideoBlob: Blob | null = null
 
     const start = async () => {
       error.value = ''
@@ -86,6 +89,9 @@ export default defineComponent({
         }
         recorder.onstop = () => {
           const blob = new Blob(chunksRef.value, { type: 'video/webm' })
+          lastVideoBlob = blob
+          // 重新录制会覆盖预览地址，旧 blob URL 先释放，避免泄漏
+          if (videoUrl.value) URL.revokeObjectURL(videoUrl.value)
           videoUrl.value = URL.createObjectURL(blob)
         }
         recorder.start()
@@ -96,7 +102,20 @@ export default defineComponent({
       }
     }
 
-    onBeforeUnmount(stop)
+    const downloadPhoto = () => {
+      if (!photoUrl.value) return
+      downloadDataUrl(photoUrl.value, `photo-${Date.now()}.png`)
+    }
+
+    const downloadVideo = () => {
+      if (!lastVideoBlob) return
+      downloadBlob(lastVideoBlob, `record-${Date.now()}.webm`)
+    }
+
+    onBeforeUnmount(() => {
+      stop()
+      if (videoUrl.value) URL.revokeObjectURL(videoUrl.value)
+    })
 
     return () => (
       <ToolPageShell title="摄像头录制" description="拍照/录像全程本地处理，不上传任何画面。">
@@ -123,7 +142,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               <span class="tool-plain__label">照片</span>
               <div class="svg-pane__preview"><img src={photoUrl.value} alt="拍摄照片" /></div>
-              <a href={photoUrl.value} download={`photo-${Date.now()}.png`}>下载照片</a>
+              <Button onClick={downloadPhoto}>下载照片</Button>
             </>
           ) : null}
           {videoUrl.value ? (
@@ -131,7 +150,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               <span class="tool-plain__label">录像（WebM）</span>
               <video class="camera-pane__video" src={videoUrl.value} controls />
-              <a href={videoUrl.value} download={`record-${Date.now()}.webm`}>下载录像</a>
+              <Button onClick={downloadVideo}>下载录像</Button>
             </>
           ) : null}
         </div>

@@ -4,6 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
 import '../tool-plain.scss'
 import { copyTextWithToast } from '../utils/clipboard'
+import { formatDate } from '@pkg/core'
 import { CRON_PRESETS, getNextRun, validateCronExpression } from '@/utils/cronUtils'
 
 export const routeMeta: RouteMeta = {
@@ -31,7 +32,7 @@ export default defineComponent({
         return { state: 'invalid' as const, message: '表达式非法：需为 5 字段（分 时 日 月 周），支持 * 、*/n、a-b、a,b,c' }
       }
       const next = getNextRun(expr.value)
-      return { state: 'ok' as const, next: next ? next.toLocaleString('zh-CN') : '一年内无命中' }
+      return { state: 'ok' as const, next: next ? formatDate(next) : '一年内无命中' }
     })
 
     const applyPreset = (value: string) => {
