@@ -34,6 +34,14 @@ export const routeMeta: RouteMeta = {
   purePage: true
 };
 
+/** 画布节点 data 最小契约（与 WorkflowNodeConfig 的业务字段对齐），约束 kind 取值路径免拼错 */
+interface FlowNodeData {
+  /** 节点类型标识（对齐 NodeTypeDescriptor.type / WorkflowNodeConfig.type） */
+  kind: string;
+  name: string;
+  config: Record<string, any>;
+}
+
 export default defineComponent({
   name: "WorkflowEditor",
   setup() {
@@ -43,7 +51,7 @@ export default defineComponent({
 
     const name = ref("");
     const description = ref("");
-    const flowNodes = ref<Node[]>([]);
+    const flowNodes = ref<Node<FlowNodeData>[]>([]);
     const flowEdges = ref<Edge[]>([]);
     const descriptors = ref<NodeTypeDescriptor[]>([]);
     const descriptorMeta = ref<Record<string, NodeTypeDescriptor>>({});
@@ -54,10 +62,15 @@ export default defineComponent({
 
     // ---- 加载 ----
     onMounted(async () => {
-      const typesRes = await getWorkflowNodeTypes();
-      if (typesRes?.isSuccess()) {
-        descriptors.value = typesRes.getData();
-        descriptorMeta.value = Object.fromEntries(descriptors.value.map(d => [d.type, d]));
+      try {
+        const typesRes = await getWorkflowNodeTypes();
+        if (typesRes?.isSuccess()) {
+          descriptors.value = typesRes.getData();
+          descriptorMeta.value = Object.fromEntries(descriptors.value.map(d => [d.type, d]));
+        }
+      } catch {
+        // reqResolve 失败 reject：节点类型挂了物料栏为空、无法出 payload，必须给用户可见提示
+        message.error("节点类型加载失败");
       }
       if (definitionId.value) {
         loading.value = true;
@@ -78,7 +91,7 @@ export default defineComponent({
       }
     });
 
-    const toFlowNode = (n: WorkflowNodeConfig): Node => ({
+    const toFlowNode = (n: WorkflowNodeConfig): Node<FlowNodeData> => ({
       id: n.id,
       type: "workflow",
       position: n.position,
@@ -94,14 +107,23 @@ export default defineComponent({
       animated: false
     });
 
+    /**
+     * 画布节点 data 取值：data 仅在 toFlowNode / addNodeAt 两处构造，恒存在；
+     * Node.data 在 @vue-flow 类型上为可选项（node.d.ts:98），此处为类型层非空断言，非业务兜底
+     */
+    const nodeData = (n: Node<FlowNodeData>): FlowNodeData => n.data!;
+
     const toPayloadNodes = (): WorkflowNodeConfig[] =>
-      flowNodes.value.map(n => ({
-        id: n.id,
-        type: (n.data as any).kind,
-        name: (n.data as any).name || undefined,
-        position: n.position,
-        config: (n.data as any).config || {}
-      }));
+      flowNodes.value.map(n => {
+        const data = nodeData(n);
+        return {
+          id: n.id,
+          type: data.kind,
+          name: data.name || undefined,
+          position: n.position,
+          config: data.config
+        };
+      });
 
     const toPayloadEdges = (): WorkflowEdgeConfig[] =>
       flowEdges.value.map(e => ({
@@ -180,7 +202,7 @@ export default defineComponent({
       return sourceIds
         .map(id => {
           const node = flowNodes.value.find(n => n.id === id);
-          const kind = node ? (node.data as any).kind : "";
+          const kind = node ? nodeData(node).kind : "";
           return { id, outputHint: descriptorMeta.value[kind]?.outputHint || "" };
         })
         .filter(u => u.outputHint);
@@ -195,7 +217,10 @@ export default defineComponent({
         || flowNodes.value.some(n => n.id === selectedNodeId.value);
     });
 
-    const kindOf = (id: string) => (flowNodes.value.find(n => n.id === id)?.data as any)?.kind || "";
+    const kindOf = (id: string) => {
+      const node = flowNodes.value.find(n => n.id === id);
+      return node ? nodeData(node).kind : "";
+    };
 
     // 节点异步灌入时 fitViewOnCreate 早已跑完：首次量到节点尺寸即收拢视口
     // （只 fit 一次，否则后续拖入新节点视口会被反复拉回）
@@ -209,7 +234,8 @@ export default defineComponent({
     const saveConfig = (patched: WorkflowNodeConfig) => {
       const node = flowNodes.value.find(n => n.id === patched.id);
       if (!node) return;
-      node.data = { ...(node.data as any), name: patched.name || "", config: patched.config };
+      // 显式构造完整 FlowNodeData（kind 从现值取，保持必填类型）
+      node.data = { kind: nodeData(node).kind, name: patched.name || "", config: patched.config };
       message.success("节点配置已保存");
     };
 
@@ -340,15 +366,16 @@ export default defineComponent({
               onPaneClick={handlePaneClick}
             >
               {{
+                // slotProps: any 为 VueFlow 动态插槽的类型边界（无静态泛型可依），保留 any 并就地取值
                 "node-workflow": (slotProps: any) => {
-                  const kind = slotProps?.data?.kind || (slotProps?.node?.data as any)?.kind;
+                  const kind = slotProps?.data?.kind || slotProps?.node?.data?.kind;
                   const node = slotProps.node || slotProps;
                   return (
                     <FlowNode
                       id={node.id}
                       type={node.type}
                       nodeKind={kind}
-                      label={(node.data as any)?.name || ""}
+                      label={node.data?.name || ""}
                       selected={node.selected}
                       status={(node.class as string || "").includes("wf-node--") ? (node.class as string).split("wf-node--")[1] : "idle"}
                       descriptorMeta={descriptorMeta.value}
@@ -362,8 +389,9 @@ export default defineComponent({
                 <RunPanel
                   definitionId={definitionId.value || 0}
                   inputDefs={(() => {
-                    const start = flowNodes.value.find(n => (n.data as any).kind === "start");
-                    return String((start?.data as any)?.config?.inputDefs || "").split("\n").map((s: string) => s.trim()).filter(Boolean);
+                    const start = flowNodes.value.find(n => nodeData(n).kind === "start");
+                    const raw = start ? nodeData(start).config?.inputDefs : "";
+                    return String(raw || "").split("\n").map((s: string) => s.trim()).filter(Boolean);
                   })()}
                   onClose={() => { showRunPanel.value = false; }}
                   onStarted={handleStarted}
@@ -381,7 +409,12 @@ export default defineComponent({
             )}
             <NodeConfigDrawer
               open={selectedNodeId.value !== null}
-              node={selectedNode.value ? { id: selectedNode.value.id, type: (selectedNode.value.data as any).kind, name: (selectedNode.value.data as any).name || "", position: selectedNode.value.position, config: (selectedNode.value.data as any).config || {} } : null}
+              node={(() => {
+                const selected = selectedNode.value;
+                return selected
+                  ? { id: selected.id, type: nodeData(selected).kind, name: nodeData(selected).name || "", position: selected.position, config: nodeData(selected).config }
+                  : null;
+              })()}
               descriptors={descriptors.value}
               upstream={upstreamOfSelected.value}
               inLoop={inLoopOfSelected.value}

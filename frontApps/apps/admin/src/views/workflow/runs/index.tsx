@@ -7,6 +7,7 @@ import { useRouter, useRoute } from "vue-router";
 import { Tag } from "@pkg/ui";
 import { useSearchTable, formatDate } from "@pkg/core";
 import { RUN_STATUS_META } from "@/constants/workflow";
+import { fmtMs } from "../utils";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
 
@@ -16,8 +17,6 @@ export const routeMeta: RouteMeta = {
   requiresAuth: true,
   role: "admin"
 };
-
-const fmtMs = (ms: number | null) => (ms === null ? "-" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 
 export default defineComponent({
   name: "WorkflowRuns",

@@ -15,6 +15,8 @@ import {
   type WorkflowDefinitionRow
 } from "@/api/workflow";
 import { RUN_STATUS_META } from "@/constants/workflow";
+import { fmtMs } from "../utils";
+import type { ResponseChain } from "@pkg/utils";
 import type { RouteMeta } from "@/router/routeMeta";
 import RunPanel from "../components/RunPanel";
 import WorkflowRunModal from "../components/WorkflowRunModal";
@@ -67,7 +69,14 @@ export default defineComponent({
     // 运行弹窗：按 start 节点 inputDefs 动态生成入参表单
     let runModal: { close?: () => void } | null = null;
     const handleRun = async (row: WorkflowDefinitionRow) => {
-      const res = await getWorkflowDetail(row.id);
+      let res: ResponseChain<WorkflowDefinitionRow>;
+      try {
+        res = await getWorkflowDetail(row.id);
+      } catch {
+        // reqResolve 失败 reject：裸 await 会 unhandled rejection 且用户零反馈
+        message.error("获取工作流详情失败");
+        return;
+      }
       if (!res?.isSuccess()) {
         message.error("获取工作流详情失败");
         return;
@@ -81,7 +90,8 @@ export default defineComponent({
       runModal = useModal({
         title: `运行「${row.name}」`,
         width: 480,
-        rootClassName: "workflow-run-modal",
+        // 不能与 WorkflowRunModal 组件容器类 .workflow-run-modal 撞名（其全局 scss 的 width/max-height 会串到本输入弹窗）
+        rootClassName: "workflow-run-input-modal",
         content: () => (
           <RunPanel
             inputDefs={inputDefs}
@@ -138,7 +148,7 @@ export default defineComponent({
               const meta = RUN_STATUS_META[last.status] || { label: last.status, color: "default" };
               const dur = last.totalDurationMs === null || last.totalDurationMs === undefined
                 ? ""
-                : ` ${last.totalDurationMs < 1000 ? `${last.totalDurationMs}ms` : `${(last.totalDurationMs / 1000).toFixed(1)}s`}`;
+                : ` ${fmtMs(last.totalDurationMs)}`;
               return (
                 <span
                   class="workflow-list__last-run"

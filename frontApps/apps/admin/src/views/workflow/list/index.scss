@@ -2,7 +2,8 @@
   height: 100%;
 }
 
-.workflow-run-modal {
+/* 运行入参弹窗（useModal rootClassName=workflow-run-input-modal）内的 RunPanel footer 需要与表单拉开间距 */
+.workflow-run-input-modal {
   .workflow-run-panel__footer {
     margin-top: var(--ice-spacing-sm);
   }

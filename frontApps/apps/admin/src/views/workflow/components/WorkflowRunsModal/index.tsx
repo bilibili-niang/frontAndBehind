@@ -3,12 +3,11 @@
  */
 import { defineComponent, ref, watch, type PropType } from "vue";
 import { Spin, Tag, Empty } from "@pkg/ui";
-import { formatDate } from "@pkg/core";
+import { useAppStore, formatDate } from "@pkg/core";
 import { listWorkflowRuns, type WorkflowRunRow } from "@/api/workflow";
 import { RUN_STATUS_META } from "@/constants/workflow";
+import { fmtMs } from "../../utils";
 import "./index.scss";
-
-const fmtMs = (ms: number | null) => (ms === null ? "-" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 
 export default defineComponent({
   name: "WorkflowRunsModal",
@@ -21,6 +20,9 @@ export default defineComponent({
     const rows = ref<WorkflowRunRow[]>([]);
     const loading = ref(false);
     const activeRunId = ref<number | null>(null);
+    // 遮罩层叠序对齐全局 Modal 体系（useModal 同源），替代手写 z-index 魔法数；
+    // 内嵌 WorkflowRunModal 后创建会取到更大值，父子叠层天然正确
+    const maskZIndex = useAppStore().getGlobalModalZIndex();
 
     const load = async () => {
       if (!props.definitionId) return;
@@ -38,7 +40,11 @@ export default defineComponent({
     return () => {
       if (!props.definitionId) return null;
       return (
-        <div class="workflow-runs-modal-mask" onClick={() => emit("close")}>
+        <div
+          class="workflow-runs-modal-mask"
+          style={{ "--workflow-runs-modal-z": String(maskZIndex) }}
+          onClick={() => emit("close")}
+        >
           <div class="workflow-runs-modal" onClick={(e: Event) => e.stopPropagation()}>
             <header class="workflow-runs-modal__head">
               <h3 class="workflow-runs-modal__title">运行历史 · {props.definitionName}</h3>

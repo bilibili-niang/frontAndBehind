@@ -5,13 +5,12 @@
  */
 import { defineComponent, computed, type PropType } from "vue";
 import { Spin, Tag, Button, Empty } from "@pkg/ui";
+import { useAppStore } from "@pkg/core";
 import { useWorkflowRun } from "../../composables/useWorkflowRun";
 import RunStepTimeline from "../RunStepTimeline";
+import { fmtMs } from "../../utils";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import "./index.scss";
-
-const fmtMs = (ms: number | null | undefined) =>
-  ms === null || ms === undefined ? "-" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
 
 export default defineComponent({
   name: "WorkflowRunModal",
@@ -21,12 +20,18 @@ export default defineComponent({
   emits: ["close"],
   setup(props, { emit }) {
     const runIdRef = computed(() => props.runId || 0);
-    const { run, loading, liveDelta, cancelRunning } = useWorkflowRun(runIdRef);
+    const { run, loading, loadError, liveDelta, cancelRunning } = useWorkflowRun(runIdRef);
+    // 遮罩层叠序对齐全局 Modal 体系（useModal 同源），替代手写 z-index 魔法数
+    const maskZIndex = useAppStore().getGlobalModalZIndex();
 
     return () => {
       if (!props.runId) return null;
       return (
-        <div class="workflow-run-modal-mask" onClick={() => emit("close")}>
+        <div
+          class="workflow-run-modal-mask"
+          style={{ "--workflow-run-modal-z": String(maskZIndex) }}
+          onClick={() => emit("close")}
+        >
           <div class="workflow-run-modal" onClick={(e: Event) => e.stopPropagation()}>
             <header class="workflow-run-modal__head">
               <h3 class="workflow-run-modal__title">
@@ -47,6 +52,8 @@ export default defineComponent({
             <div class="workflow-run-modal__body">
               {loading.value && !run.value ? (
                 <div class="workflow-run-modal__loading"><Spin /></div>
+              ) : loadError.value ? (
+                <Empty description="运行详情加载失败" />
               ) : !run.value ? (
                 <Empty description="运行不存在" />
               ) : (

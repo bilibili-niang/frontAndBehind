@@ -7,6 +7,7 @@ import { defineComponent, ref, computed, type PropType } from "vue";
 import { Tag, Empty } from "@pkg/ui";
 import type { WorkflowRunStepRow } from "@/api/workflow";
 import { STEP_STATUS_META } from "@/constants/workflow";
+import { fmtMs } from "../../utils";
 import "./index.scss";
 
 export interface LiveStep {
@@ -18,12 +19,6 @@ export interface LiveStep {
   error?: string;
   durationMs?: number | null;
 }
-
-const fmtMs = (ms: number | null | undefined) => {
-  if (ms === null || ms === undefined) return "-";
-  if (ms < 1000) return `${ms}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
-};
 
 /** step 行 → 统一展示行 */
 const toRows = (steps: Array<WorkflowRunStepRow | LiveStep>): LiveStep[] =>
