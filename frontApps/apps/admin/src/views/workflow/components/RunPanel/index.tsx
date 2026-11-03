@@ -2,7 +2,7 @@
  * RunPanel - 运行入参表单 + 触发（2026-10-19）
  * 按 start 节点 inputDefs 动态生成输入项；提交调 runWorkflow 秒回 runId。
  */
-import { defineComponent, ref, computed } from "vue";
+import { defineComponent, ref, computed, type PropType } from "vue";
 import { Button, Input, message } from "@pkg/ui";
 import { runWorkflow } from "@/api/workflow";
 import "./index.scss";
@@ -24,12 +24,13 @@ export default defineComponent({
       if (running.value) return;
       running.value = true;
       try {
+        // reqResolve 失败走 reject（响应链无失败 resolve 形态），不存在 else 死分支
         const res = await runWorkflow(props.definitionId, { ...values.value });
         if (res?.isSuccess()) {
           emit("started", res.getData().runId);
-        } else {
-          message.error(res?.getData() || "触发失败");
         }
+      } catch {
+        message.error("触发失败");
       } finally {
         running.value = false;
       }

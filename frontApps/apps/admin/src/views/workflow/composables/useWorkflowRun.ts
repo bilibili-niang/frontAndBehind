@@ -18,6 +18,8 @@ import type { WorkflowWsEvent } from "@/constants/workflow";
 export const useWorkflowRun = (runId: Ref<number>) => {
   const run = ref<WorkflowRunDetail | null>(null);
   const loading = ref(false);
+  /** 详情加载失败态：与 run=null（运行不存在）区分，避免加载失败被误显为不存在 */
+  const loadError = ref(false);
   const liveDelta = ref<{ nodeId: string; text: string } | null>(null);
 
   let unsubscribe: (() => void) | null = null;
@@ -128,19 +130,29 @@ export const useWorkflowRun = (runId: Ref<number>) => {
       const res = await getWorkflowRunDetail(runId.value);
       if (res?.isSuccess()) {
         run.value = res.getData();
+        loadError.value = false;
         if (subscribe && run.value.status === "running") subscribeLive();
         else if (run.value.status !== "running") teardown();
       }
+    } catch {
+      // reqResolve 失败 reject：置错误态并给用户可见提示，run 保持 null 不再吞错；
+      // 仅首次失败提示——2.5s 轮询期间持续失败不重复刷屏
+      if (!loadError.value) message.error("运行详情加载失败");
+      loadError.value = true;
     } finally {
       loading.value = false;
     }
   };
 
   const cancelRunning = async () => {
-    const res = await cancelWorkflowRun(runId.value);
-    if (res?.isSuccess()) {
-      message.success(res.getData().cancelled ? "已取消" : "运行不在进行中");
-      await load(false);
+    try {
+      const res = await cancelWorkflowRun(runId.value);
+      if (res?.isSuccess()) {
+        message.success(res.getData().cancelled ? "已取消" : "运行不在进行中");
+        await load(false);
+      }
+    } catch {
+      message.error("取消运行失败");
     }
   };
 
@@ -150,5 +162,5 @@ export const useWorkflowRun = (runId: Ref<number>) => {
 
   onScopeDispose(dispose);
 
-  return { run, loading, liveDelta, cancelRunning, dispose };
+  return { run, loading, loadError, liveDelta, cancelRunning, dispose };
 };

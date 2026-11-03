@@ -8,6 +8,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Spin, Tag, Button, Empty } from "@pkg/ui";
 import { useWorkflowRun } from "../composables/useWorkflowRun";
 import RunStepTimeline from "../components/RunStepTimeline";
+import { fmtMs } from "../utils";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
@@ -20,9 +21,6 @@ export const routeMeta: RouteMeta = {
   hideInMenu: true
 };
 
-const fmtMs = (ms: number | null | undefined) =>
-  ms === null || ms === undefined ? "-" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
-
 export default defineComponent({
   name: "WorkflowRunDetail",
   setup() {
@@ -30,7 +28,7 @@ export default defineComponent({
     const router = useRouter();
     const runId = computed(() => Number(route.query.runId || 0));
 
-    const { run, loading, liveDelta, cancelRunning, dispose } = useWorkflowRun(runId);
+    const { run, loading, loadError, liveDelta, cancelRunning, dispose } = useWorkflowRun(runId);
     onBeforeUnmount(dispose);
 
     const goBack = () => {
@@ -44,6 +42,8 @@ export default defineComponent({
           <div class="workflow-run-detail__loading">
             <Spin />
           </div>
+        ) : loadError.value ? (
+          <Empty description="运行详情加载失败" />
         ) : !run.value ? (
           <Empty description="运行不存在" />
         ) : (

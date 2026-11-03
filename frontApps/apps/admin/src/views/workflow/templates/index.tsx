@@ -93,21 +93,27 @@ export default defineComponent({
             onClose={() => editorModal?.close?.()}
             onSave={async (patch: Partial<EmailTemplateRow>) => {
               editorModal?.setLoading?.(true);
-              const payload = {
-                name: patch.name,
-                subjectTpl: patch.subjectTpl,
-                bodyTpl: patch.bodyTpl,
-                variables: patch.variables || [],
-                source: patch.source || ("manual" as const)
-              };
-              const res = row.id
-                ? await updateEmailTemplate({ id: row.id, ...payload })
-                : await createEmailTemplate(payload);
-              editorModal?.setLoading?.(false);
-              if (res?.isSuccess()) {
-                message.success("已保存");
-                editorModal?.close?.();
-                tableRefresh?.();
+              try {
+                const payload = {
+                  name: patch.name,
+                  subjectTpl: patch.subjectTpl,
+                  bodyTpl: patch.bodyTpl,
+                  variables: patch.variables || [],
+                  source: patch.source || ("manual" as const)
+                };
+                // reqResolve 失败 reject：必须 catch，否则 setLoading(false) 走不到、确认按钮永久 loading
+                const res = row.id
+                  ? await updateEmailTemplate({ id: row.id, ...payload })
+                  : await createEmailTemplate(payload);
+                if (res?.isSuccess()) {
+                  message.success("已保存");
+                  editorModal?.close?.();
+                  tableRefresh?.();
+                }
+              } catch {
+                message.error("保存模板失败");
+              } finally {
+                editorModal?.setLoading?.(false);
               }
             }}
           />
