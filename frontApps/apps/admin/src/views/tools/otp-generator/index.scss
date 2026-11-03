@@ -1,5 +1,5 @@
 // 动态密码生成器（otp-generator）页面私有样式
-// 2026-11-03 自 ../tool-plain.scss 迁出；跨工具共享面板类仍在 ../tool-plain.scss
+// 2026-11-03 自 tool-plain.scss 迁出；跨工具共享面板类在 @/components/ToolPageShell/toolPlain.scss
 
 .otp-pane__result {
   display: flex;

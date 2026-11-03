@@ -1,7 +1,7 @@
 import { defineComponent, computed } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import { copyText } from '@pkg/utils'
 
 export const routeMeta: RouteMeta = {

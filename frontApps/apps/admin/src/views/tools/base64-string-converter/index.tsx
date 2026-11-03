@@ -3,7 +3,7 @@ import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import { base64Decode, base64Encode } from '../utils/textTransform'
 
 export const routeMeta: RouteMeta = {

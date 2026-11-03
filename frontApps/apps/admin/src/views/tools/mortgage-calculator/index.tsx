@@ -2,7 +2,7 @@ import { defineComponent, computed, ref } from 'vue'
 import { InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import { LATEST_LPR, calculateMortgage, type RepaymentMode } from '../utils/financeCalc'
 
 export const routeMeta: RouteMeta = {

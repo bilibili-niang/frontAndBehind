@@ -2,7 +2,7 @@ import { defineComponent, ref } from 'vue'
 import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import { copyText } from '@pkg/utils'
 import { aesDecrypt, aesEncrypt } from '../utils/cryptoTools'
 
