@@ -10,7 +10,7 @@ import { computed, defineComponent, onMounted, ref, type PropType } from 'vue'
 import { Button, Checkbox, Empty, message, Spin, Tag } from '@pkg/ui'
 import { adminQuarkFolders, adminQuarkSave, type QuarkFolderItem, type ShareItem } from '@/api/share'
 import type { FileTreeNode } from '@pkg/core'
-import { loadRecentDirs, rememberRecentDir } from './recentDirs'
+import { loadRecentDirs, rememberRecentDir, type RecentDir } from './recentDirs'
 import './index.scss'
 
 export default defineComponent({
@@ -55,7 +55,7 @@ export default defineComponent({
     }
 
     // ---- 文件树勾选 ----
-    const treeRoot = computed<FileTreeNode | null>(() => (props.record as any)?.fileTree?.tree ?? null)
+    const treeRoot = computed<FileTreeNode | null>(() => props.record?.fileTree?.tree ?? null)
     const checkedFids = ref<string[]>([])
     const expandedKeys = ref<Set<string>>(new Set())
 
@@ -75,7 +75,8 @@ export default defineComponent({
     }
 
     const renderNode = (node: FileTreeNode, key: string, depth: number) => (
-      <div class="quark-save-modal__tree-node" style={{ paddingLeft: `${depth * 18}px` }}>
+      // 缩进层级以动态 CSS 变量注入（规范动态值口径），像素换算在 scss 规则本体
+      <div class="quark-save-modal__tree-node" style={{ "--tree-depth": depth }}>
         <div class="quark-save-modal__tree-row">
           {node.type === 'dir' && (node.children?.length ?? 0) > 0 ? (
             <button
@@ -130,6 +131,9 @@ export default defineComponent({
           if (failItems.length > 3) message.error(`另有 ${failItems.length - 3} 项失败`)
           props.onClose()
         }
+      } catch (e) {
+        // adminQuarkSave 为裸 reqResolve：失败 reject 携带后端 msg，在此展示（转存失败不能零反馈）
+        message.error((e as Error)?.message || '转存失败，请稍后再试')
       } finally {
         saving.value = false
       }

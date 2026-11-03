@@ -82,24 +82,24 @@
   margin-left: auto;
   padding: var(--ice-spacing-sm) 0;
   color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
+  font-size: 0.75rem;
 }
 
 .share-access-card__code-label {
   color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  font-size: 0.75rem;
 }
 
 .share-access-card__code-value {
-  font-family: var(--font-sans);
-  font-size: var(--text-lg, 1.125rem);
-  font-weight: var(--font-weight-bold);
+  // 字体族继承 body 全局字体（原 --font-sans 全仓无定义，声明本就静默失效）
+  font-size: 1.125rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .share-access-card__code-hint {
   color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
+  font-size: 0.75rem;
 }
 
 .share-access-card__code--copied .share-access-card__code-label,

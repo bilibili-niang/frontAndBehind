@@ -1,4 +1,4 @@
-import { computed, defineAsyncComponent, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, defineComponent, onMounted, ref, watch } from "vue";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl, writeClipboard } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
@@ -15,6 +15,8 @@ import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
 import ContentList from "../components/ContentList";
 import { useQuarkPlay } from "../useQuarkPlay";
+import { useJsonLd } from "../useJsonLd";
+import { toContentWork } from "../contentWork";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
   formatDateTime,
@@ -63,7 +65,7 @@ export default defineComponent({
         }
         if (permissionStore.isAdmin) {
           const res = await adminGetShareDetail(shareId.value);
-          store.detail = (res?.isSuccess() ? res.getData() : null) as any;
+          store.detail = res?.isSuccess() ? res.getData() : null;
         } else {
           // 浏览计数显式上报（2026-10-11）：detail 读接口已不隐式 +1，C 端每次进详情页计一次；失败静默
           void reportShareView(shareId.value).catch(() => {});
@@ -94,7 +96,7 @@ export default defineComponent({
     useSeoMeta(() => {
       const val = detail.value
       if (!val) return { title: '分享详情', description: '攒点工具网盘资源分享详情' }
-      const meta = (val as any)?.tmdbMeta
+      const meta = val.tmdbMeta
       const title = meta?.title || val.title || '分享详情'
       const desc = String(meta?.overview || val.description || val.title || '').slice(0, 160)
       return {
@@ -108,28 +110,25 @@ export default defineComponent({
       }
     })
 
-    // R10 SEO：详情注入 JSON-LD 结构化数据（爬虫执行 JS 后读取；name/description 取 tmdbMeta）
-    const JSONLD_EL_ID = "seo-jsonld-share-detail";
-    watch(detail, (val) => {
-      document.getElementById(JSONLD_EL_ID)?.remove();
-      const meta = (val as any)?.tmdbMeta;
-      if (!meta?.title) return;
-      const ld = {
-        "@context": "https://schema.org",
-        "@type": meta.mediaType === "game" ? "VideoGame" : meta.mediaType === "tv" ? "TVSeries" : "Movie",
-        name: meta.title,
-        alternateName: meta.originalTitle || undefined,
-        description: meta.overview || undefined,
-        image: meta.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
-        datePublished: meta.releaseDate || undefined,
-      };
-      const el = document.createElement("script");
-      el.type = "application/ld+json";
-      el.id = JSONLD_EL_ID;
-      el.textContent = JSON.stringify(ld);
-      document.head.appendChild(el);
+    // R10 SEO：详情注入 JSON-LD 结构化数据（爬虫执行 JS 后读取；name/description 取 tmdbMeta，
+    // 按 mediaType 推导 @type，注入/清理机制见 useJsonLd）
+    useJsonLd({
+      source: detail,
+      elementId: "seo-jsonld-share-detail",
+      build: (val) => {
+        const meta = val?.tmdbMeta;
+        if (!meta?.title) return null;
+        return {
+          "@context": "https://schema.org",
+          "@type": meta.mediaType === "game" ? "VideoGame" : meta.mediaType === "tv" ? "TVSeries" : "Movie",
+          name: meta.title,
+          alternateName: meta.originalTitle || undefined,
+          description: meta.overview || undefined,
+          image: meta.posterPath ? tmdbImageUrl(meta.posterPath) : undefined,
+          datePublished: meta.releaseDate || undefined,
+        };
+      },
     });
-    onBeforeUnmount(() => document.getElementById(JSONLD_EL_ID)?.remove());
     watch(shareId, (val) => {
       if (val) markSeen(val)
       loadDetail();
@@ -393,16 +392,8 @@ export default defineComponent({
               <ContentList
                 tree={tree}
                 works={
-                  ((share.shareItems ?? []) as any[]).length
-                    ? (share.shareItems as any[]).map((it) => ({
-                        title: it.title,
-                        posterPath: it.posterPath,
-                        overview: it.overview,
-                        year: it.year,
-                        voteAverage: it.voteAverage,
-                        seasonNumber: it.seasonNumber,
-                        itemPaths: it.evidence?.paths ?? [],
-                      }))
+                  (share.shareItems ?? []).length
+                    ? (share.shareItems ?? []).map(toContentWork)
                     : (share.worksFilms ?? [])
                 }
                 truncated={Boolean(share.fileTree?.truncated)}

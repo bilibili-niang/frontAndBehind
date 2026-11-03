@@ -1,4 +1,4 @@
-import { computed, defineComponent, reactive, ref } from "vue";
+import { computed, defineComponent, reactive, ref, type PropType } from "vue";
 import { Button, Input, message } from "@pkg/ui";
 import { submitShareReport } from "@/api/share";
 import "./index.scss";
