@@ -5,7 +5,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { CarModel, CarColor } from '@/types/car3d'
-import { mockCarModels, fetchCarModels, fetchCarDetail } from '@/views/car3d/api/carApi'
+import { mockCarModels, fetchCarModels, fetchCarDetail } from '@/api/car3d/carApi'
 
 export const useCarStore = defineStore('car3d-car', () => {
   // 状态

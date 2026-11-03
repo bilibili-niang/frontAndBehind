@@ -2,7 +2,7 @@
  * 车门动画控制
  */
 
-import { watch, type Ref } from 'vue'
+import { watch, onBeforeUnmount, type Ref } from 'vue'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { DoorState } from '@/types/car3d'
@@ -102,6 +102,11 @@ export function useDoorAnimation(options: UseDoorAnimationOptions) {
     animations.forEach((anim) => anim.kill())
     animations.clear()
   }
+
+  // 组件卸载时自动清理（与同目录其它 composable 模式一致）
+  onBeforeUnmount(() => {
+    dispose()
+  })
 
   return {
     animateDoorOpen,
