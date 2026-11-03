@@ -6,7 +6,9 @@ import {
   answerAllAiQuiz,
   analyzeAiQuiz,
   getAiQuizSession,
-  type AiQuizAnalysis
+  AI_QUIZ_THEMES,
+  type AiQuizAnalysis,
+  type AiQuizStartResult
 } from '@/api/aiQuiz'
 import ToolPageShell from '../tools/components/ToolPageShell/index'
 import '../tools/tool-plain.scss'
@@ -49,11 +51,7 @@ interface QuizSession {
   nickname: string
 }
 
-const THEMES = [
-  { key: 'persona', name: '性格分析', description: '10 道情境选择题，剖析你的性格底色与行为模式' },
-  { key: 'character', name: '人物人格分析', description: '「你会怎么做」情境题，测出你最像哪一类人格原型' },
-  { key: 'love', name: '恋爱人格', description: '10 道恋爱情境题，解析你在亲密关系中的相处风格' }
-]
+// 主题定义收敛为 @/api/aiQuiz 的 AI_QUIZ_THEMES 单一来源（与后台记录列表筛选同源，新增主题只改那里）
 
 const STORAGE_KEY = 'ai-persona-quiz-session'
 const QUESTION_COUNT = 10
@@ -250,7 +248,7 @@ export default defineComponent({
             />
             <div class="tool-plain__divider" />
             <div class="quiz-pick__grid">
-              {THEMES.map((t) => (
+              {AI_QUIZ_THEMES.map((t) => (
                 <button key={t.key} class="quiz-pick__card" onClick={() => void startQuiz(t.key, t.name)}>
                   <span class="quiz-pick__card-name">{t.name}</span>
                   <span class="quiz-pick__card-desc">{t.description}</span>

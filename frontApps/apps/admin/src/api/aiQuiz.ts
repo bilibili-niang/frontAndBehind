@@ -55,11 +55,14 @@ export const AI_QUIZ_STATUS_OPTIONS = [
   { value: "failed", label: "分析失败" },
 ];
 
-export const AI_QUIZ_THEME_OPTIONS = [
-  { value: "persona", label: "性格分析" },
-  { value: "character", label: "人物人格分析" },
-  { value: "love", label: "恋爱人格" },
+/** 测试主题单一来源（quiz 工具页主题卡片 / 记录列表筛选 / label 映射均由此派生，新增主题只改这里） */
+export const AI_QUIZ_THEMES = [
+  { key: "persona", name: "性格分析", description: "10 道情境选择题，剖析你的性格底色与行为模式" },
+  { key: "character", name: "人物人格分析", description: "「你会怎么做」情境题，测出你最像哪一类人格原型" },
+  { key: "love", name: "恋爱人格", description: "10 道恋爱情境题，解析你在亲密关系中的相处风格" },
 ];
+
+export const AI_QUIZ_THEME_OPTIONS = AI_QUIZ_THEMES.map((t) => ({ value: t.key, label: t.name }));
 
 export const AI_QUIZ_STATUS_LABEL: Record<string, { label: string; color: string }> = {
   questioning: { label: "答题中", color: "processing" },
@@ -68,11 +71,9 @@ export const AI_QUIZ_STATUS_LABEL: Record<string, { label: string; color: string
   failed: { label: "分析失败", color: "error" },
 };
 
-export const AI_QUIZ_THEME_LABEL: Record<string, string> = {
-  persona: "性格分析",
-  character: "人物人格分析",
-  love: "恋爱人格",
-};
+export const AI_QUIZ_THEME_LABEL: Record<string, string> = Object.fromEntries(
+  AI_QUIZ_THEMES.map((t) => [t.key, t.name]),
+);
 
 // ==================== 匿名侧（quiz 工具页，x-quiz-token 归属凭证） ====================
 

@@ -29,20 +29,25 @@ export default defineComponent({
     // ========== 发布/下架（回读详情拿全文后全量 PUT） ==========
     const togglePublish = async (record: BlogArticleSummary) => {
       const next: 0 | 1 = record.status === 1 ? 0 : 1
-      const detailRes = await getBlogManageDetail(record.id)
-      if (!detailRes?.isSuccess()) {
+      try {
+        const detailRes = await getBlogManageDetail(record.id)
+        if (!detailRes?.isSuccess()) {
+          message.error('获取文章详情失败')
+          return
+        }
+        const detail = detailRes.getData()
+        const res = await updateBlogArticle(record.id, {
+          title: detail.title,
+          content: detail.content,
+          status: next,
+          summary: detail.summary ?? undefined,
+          coverUrl: detail.coverUrl ?? undefined
+        }).reqToast({ successMsg: next === 1 ? '已发布' : '已下架' })
+        if (res) refresh()
+      } catch {
+        // reqResolve 失败 reject（updateBlogArticle 挂 reqToast 失败 resolve null 不会走到这里）
         message.error('获取文章详情失败')
-        return
       }
-      const detail = detailRes.getData()
-      const res = await updateBlogArticle(record.id, {
-        title: detail.title,
-        content: detail.content,
-        status: next,
-        summary: detail.summary ?? undefined,
-        coverUrl: detail.coverUrl ?? undefined
-      }).reqToast({ successMsg: next === 1 ? '已发布' : '已下架' })
-      if (res) refresh()
     }
 
     // ========== 删除（二次确认走 commonDelete：高危防线 + 提示 + 刷新统一） ==========
@@ -91,7 +96,7 @@ export default defineComponent({
             }
           ]
         },
-        onInterceptRequest: (params: any) => ({
+        onInterceptRequest: (params) => ({
           current: params.current,
           size: params.size,
           keyword: params.keyword || undefined,
@@ -111,7 +116,7 @@ export default defineComponent({
               dataIndex: 'status',
               title: '状态',
               width: 96,
-              customRender: ({ record }: any) => (
+              customRender: ({ record }: { record: BlogArticleSummary }) => (
                 <Tag color={record.status === 1 ? 'primary' : 'default'}>
                   {record.status === 1 ? '已发布' : '草稿'}
                 </Tag>
@@ -126,20 +131,20 @@ export default defineComponent({
               dataIndex: 'publishedAt',
               title: '发布时间',
               width: 160,
-              customRender: ({ record }: any) =>
+              customRender: ({ record }: { record: BlogArticleSummary }) =>
                 record.publishedAt ? formatDate(record.publishedAt, 'YYYY-MM-DD HH:mm') : '-'
             },
             {
               dataIndex: 'updatedAt',
               title: '更新时间',
               width: 160,
-              customRender: ({ record }: any) => formatDate(record.updatedAt, 'YYYY-MM-DD HH:mm')
+              customRender: ({ record }: { record: BlogArticleSummary }) => formatDate(record.updatedAt, 'YYYY-MM-DD HH:mm')
             },
             {
               title: '操作',
               width: 190,
               fixed: 'right',
-              customRender: ({ record }: any) =>
+              customRender: ({ record }: { record: BlogArticleSummary }) =>
                 useTableAction({
                   list: [
                     {

@@ -17,6 +17,7 @@ import {
   type BlogTagItem,
 } from '@/api/blog'
 import type { BlogArticleSummary } from '@/api/blog'
+import { blogCategoryName } from '@/constants/blog'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -94,6 +95,9 @@ export default defineComponent({
         total.value = data.total
         current.value = data.current
         inited.value = true
+      } catch {
+        // reqResolve 失败 reject：置错误态展示重试按钮（首载失败不再是空白页）
+        loadError.value = true
       } finally {
         loading.value = false
       }
