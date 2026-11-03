@@ -36,7 +36,7 @@ export default defineComponent({
                 'weather-city-switcher__chip',
                 props.activeCityName === city.name ? 'weather-city-switcher__chip--active' : ''
               ]}
-              style={{ transitionDelay: `${Math.min(index, 7) * 30}ms` }}
+              style={{ '--stagger-delay': `${Math.min(index, 7) * 30}ms` }}
               onClick={() => props.onSelect(city)}
             >
               <span class="weather-city-switcher__chip-text">{city.name}</span>

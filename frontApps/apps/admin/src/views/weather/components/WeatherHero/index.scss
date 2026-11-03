@@ -1,5 +1,8 @@
 @import '@/styles/design-tokens.scss';
 
+// sans 字体栈：--font-sans 全仓无定义（幽灵变量），固化为与 @pkg/styles base.scss 一致的字面量栈
+$weather-font-sans: Inter, -apple-system, San Francisco, 'Noto sans SC', 'Microsoft YaHei', sans-serif;
+
 // WeatherHero —— 板报式双栏：左主区（纸色 + 2px 实线 + 3px dotted 引导线）+ 右温度贴块（主色渐变 + 2px dotted 内框）
 .weather-hero {
   position: relative;
@@ -257,7 +260,7 @@
   height: 28px;
   padding: 0 $spacing-xl;
   margin-bottom: $spacing-xl;
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.3em;
@@ -293,7 +296,7 @@
 
 .weather-hero__subtitle {
   margin: 0 0 $spacing-xl;
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-lg;
   line-height: 1.7;
   color: var(--color-text-secondary);
@@ -313,7 +316,7 @@
   gap: 6px;
   height: 34px;
   padding: 0 ($spacing-xl + $spacing-sm);
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-sm;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -394,7 +397,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -429,7 +432,7 @@
 }
 
 .weather-hero__visual-desc {
-  font-family: var(--font-sans);
+  font-family: $weather-font-sans;
   font-size: $font-size-md;
   font-weight: 600;
   letter-spacing: 0.05em;

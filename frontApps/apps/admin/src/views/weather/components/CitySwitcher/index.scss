@@ -36,6 +36,8 @@
     color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
     border-color $duration-fast cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow $duration-fast cubic-bezier(0.4, 0, 0.2, 1);
+  // 交错延迟由 tsx 注入 --stagger-delay（按索引偏移），此处为规则本体
+  transition-delay: var(--stagger-delay, 0ms);
 
   // multiply 叠层（hover/active 显现）
   &::before {
