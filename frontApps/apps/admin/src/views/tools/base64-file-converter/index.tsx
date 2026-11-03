@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue'
+import { defineComponent, onBeforeUnmount, ref } from 'vue'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -62,6 +62,8 @@ export default defineComponent({
 
     const tryDecode = () => {
       error.value = ''
+      // blob URL 用后即弃：重建前先释放上一次，避免累积泄漏
+      if (decodedInfo.value) URL.revokeObjectURL(decodedInfo.value.url)
       decodedInfo.value = null
       const raw = decodeInput.value.trim()
       if (!raw) return
@@ -77,6 +79,10 @@ export default defineComponent({
       }
     }
 
+    onBeforeUnmount(() => {
+      if (decodedInfo.value) URL.revokeObjectURL(decodedInfo.value.url)
+    })
+
     return () => (
       <ToolPageShell title="Base64 文件编码" description="文件 → Base64 / Data URL；Base64 → 还原下载。全程本地。">
         <div class="tool-plain__panel">
@@ -87,7 +93,7 @@ export default defineComponent({
             <>
               <div class="tool-plain__divider" />
               <p class="tool-plain__label">
-                {loaded.value.name}（{formatSize(loaded.value.size)}）→ Base64 {loaded.value.base64.length.toLocaleString('zh-CN')} 字符
+                {loaded.value.name}（{formatFileSize(loaded.value.size)}）→ Base64 {loaded.value.base64.length.toLocaleString('zh-CN')} 字符
               </p>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={loaded.value.base64} readonly autoSize={{ minRows: 4, maxRows: 10 }} />

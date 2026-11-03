@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '../components/ToolPageShell/index'
@@ -47,6 +47,14 @@ export default defineComponent({
 
     onMounted(() => {
       if (editorRef.value) editorRef.value.innerHTML = html.value
+    })
+    // 富文本↔源码走三元条件切换，editor div 会被销毁重建；不回填的话新 div 为空，
+    // 用户一输入/失焦就会用空内容覆盖源码里编辑过的 html（静默丢数据）
+    watch(mode, (next) => {
+      if (next !== 'rich') return
+      void nextTick(() => {
+        if (editorRef.value) editorRef.value.innerHTML = html.value
+      })
     })
     onBeforeUnmount(syncFromEditor)
 
