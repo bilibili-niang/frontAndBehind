@@ -63,7 +63,8 @@ export default defineComponent({
             </p>
             <textarea
               class="share-report-handle__note"
-              v-model:value={note.value}
+              value={note.value}
+              onInput={(e: any) => (note.value = e.target.value)}
               rows={3}
               maxlength={255}
               placeholder={`处理备注（选填，批量统一附注），如：${targetStatus === 1 ? '已核实并下架对应资源' : '证据不足，不予处理'}`}
@@ -95,7 +96,8 @@ export default defineComponent({
             <p class="share-report-handle__reason" title={record.reason}>{record.reason}</p>
             <textarea
               class="share-report-handle__note"
-              v-model:value={note.value}
+              value={note.value}
+              onInput={(e: any) => (note.value = e.target.value)}
               rows={3}
               maxlength={255}
               placeholder={targetStatus === 1 ? '处理备注（选填），如：已核实并下架该资源' : '忽略原因（选填），如：投诉证据不足'}
@@ -199,16 +201,17 @@ export default defineComponent({
             title: '操作',
             width: 160,
             fixed: 'right',
-            customRender: ({ record }: any) => {
-              const actions =
-                Number(record.status) === 0
-                  ? [
-                      { label: '已处理', onClick: () => openHandleModal(record, 1) },
-                      { label: '忽略', onClick: () => openHandleModal(record, 2) }
-                    ]
-                  : [{ label: '重新处理', onClick: () => openHandleModal(record, 1) }]
-              return useTableAction({ list: actions })
-            }
+            customRender: ({ record }: any) =>
+              useTableAction({
+                // TableAction 消费 title（非 label）；「忽略」为驳回投诉的破坏性操作标 danger（先例：cron 停止/条目删除）
+                list:
+                  Number(record.status) === 0
+                    ? [
+                        { title: '已处理', onClick: () => openHandleModal(record, 1) },
+                        { title: '忽略', type: 'danger', onClick: () => openHandleModal(record, 2) }
+                      ]
+                    : [{ title: '重新处理', onClick: () => openHandleModal(record, 1) }]
+              })
           }
         ]
       })
