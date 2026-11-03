@@ -3,7 +3,7 @@ import { Button, Input, InputNumber } from '@pkg/ui'
 import { downloadText } from '../utils/download'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import { copyText } from '@pkg/utils'
 import { buildSvgPlaceholder, svgToDataUrl } from '../utils/svgPlaceholder'
 

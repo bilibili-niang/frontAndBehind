@@ -1,6 +1,8 @@
 // 简单工具页通用样式（tool-plain 系列）：面板/输入区/结果区
 // 颜色走 --ice-color-* / --ui-*；动效字面量曲线
-// 只放跨工具共享面板类；单工具私有 pane 样式在各工具目录 index.scss（2026-11-03 迁出）
+// 2026-11-03 随 ToolPageShell 组件上浮至全局组件层（原 views/tools/tool-plain.scss）
+// 7 个单工具私有 pane 段已迁各工具目录 index.scss；文件内仍留存 11 个单工具 pane 段
+// （temp/jwt/json-diff/chmod/regex/cron/diff/csv/md/emoji/ascii，注释标注归属工具）待后续迁出
 
 .tool-plain__panel {
   background-color: var(--ui-bg);

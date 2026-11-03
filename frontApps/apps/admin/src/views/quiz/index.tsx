@@ -11,7 +11,7 @@ import {
   type AiQuizStartResult
 } from '@/api/aiQuiz'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tools/tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {

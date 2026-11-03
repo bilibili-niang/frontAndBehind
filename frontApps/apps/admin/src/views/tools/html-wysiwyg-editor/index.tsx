@@ -2,7 +2,7 @@ import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } fro
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 import './index.scss'
 import { copyText } from '@pkg/utils'
 

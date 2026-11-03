@@ -4,7 +4,7 @@ import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import { formatFileSize } from '@pkg/utils'
 import { downloadDataUrl } from '../utils/download'
-import '../tool-plain.scss'
+import '@/components/ToolPageShell/toolPlain.scss'
 
 export const routeMeta: RouteMeta = {
   title: '图片压缩',

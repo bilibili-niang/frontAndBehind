@@ -1,5 +1,5 @@
 // AI 个性分析工具页（ai-persona-quiz）专属样式
-// 通用面板/分隔线/错误样式复用 ../tool-plain.scss；主题卡/答题选项为本页专属布局
+// 通用面板/分隔线/错误样式复用 @/components/ToolPageShell/toolPlain.scss；主题卡/答题选项为本页专属布局
 // （勿复用 unit-pane__*：那是单位换算「名称+数值」行，纵向卡片语义不同，2026-10-27 挤压返工教训）
 // 颜色一律走 CSS 变量，暗色模式自动适配（style-writing 规范：禁缩写类名/禁行内样式）
 
