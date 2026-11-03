@@ -134,6 +134,8 @@
 
   &__progress-bar {
     height: 100%;
+    // 动态进度由 TSX 注入 --progress-width（行内样式零容忍的动态值口径：变量注入 + scss 规则本体）
+    width: var(--progress-width, 0%);
     background: var(--ice-color-primary);
     border-radius: 2px;
   }
@@ -158,6 +160,20 @@
   &__more {
     text-align: center;
     padding: 20px 0;
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 0;
+  }
+
+  &__error-text {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
   }
 }
 

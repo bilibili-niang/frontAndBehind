@@ -59,7 +59,7 @@ export const routeMeta: RouteMeta = {
   order: 1 ,
   // 留空字符串表示自动跳转到本目录排序最靠前的子路由
   redirect: '',
-  // 是否隐藏侧边菜单
-  hideInMenu: false,
+  // 是否隐藏侧边菜单（2026-11-03：旧平台入口页不再对用户暴露，仅保留直达路径）
+  hideInMenu: true,
   icon: 'more2'
 }

@@ -5,7 +5,7 @@ import LandingHeader from '@/components/landing/LandingHeader'
 import { HOLIDAYS, HOLIDAY_YEARS } from '@/constants/holidays'
 import type { RouteMeta } from '@/router/routeMeta'
 import { getHolidayStory } from './holidayData'
-import { getAccent, getAccentClass } from './holidayTheme'
+import { getAccentClass } from './holidayTheme'
 import {
   daysBetween,
   DEFAULT_WORK_SCHEDULE,
@@ -94,15 +94,7 @@ export default defineComponent({
       return { month: `${d.getMonth() + 1}月`, day: String(d.getDate()) }
     })
 
-    // Hero 主色
-    const heroAccent = computed(() =>
-      nextHoliday.value ? getAccent(nextHoliday.value.holiday.name) : ''
-    )
-
-    const heroAccentStyle = computed(() => {
-      const color = heroAccent.value
-      return color ? { '--holiday-accent': color } : {}
-    })
+    // Hero 主色：与卡片共用 holidayTheme 的类名映射（--holiday-accent 走主题变量，不做双轨）
 
     const toggleStory = (key: string) => {
       const next = new Set(expandedStories.value)
@@ -166,8 +158,7 @@ export default defineComponent({
           <section class="holiday-page__hero" data-animate="reveal-up">
             {nextHoliday.value ? (
               <div
-                class="holiday-page__hero-main"
-                style={heroAccentStyle.value}
+                class={`holiday-page__hero-main ${getAccentClass(nextHoliday.value.holiday.name)}`}
               >
                 <div class="holiday-page__hero-date">
                   <span class="holiday-page__hero-date-month">{heroDate.value.month}</span>
