@@ -1,0 +1,18 @@
+// GitHub OAuth 回调落地页（纯中转页）：全屏居中，仅承载结果文案与按钮。
+// 不借用 .tool-shell（那是工具页 ToolPageShell 的类，带 padding/背景，属意外耦合）
+.github-callback-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background-color: var(--ice-color-bg-100);
+  color: var(--color-text-base);
+
+  &__result {
+    text-align: center;
+  }
+
+  &__error-text {
+    margin: 0 0 12px;
+    color: var(--ice-color-danger);
+  }
+}

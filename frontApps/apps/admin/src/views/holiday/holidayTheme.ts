@@ -1,24 +1,6 @@
-// 中国传统/现代节日主色调
-const FESTIVAL_COLORS: Record<string, string> = {
-  元旦: '#ef4444',
-  春节: '#dc2626',
-  元宵节: '#f59e0b',
-  清明节: '#10b981',
-  劳动节: '#0d9488',
-  端午节: '#16a34a',
-  七夕节: '#ec4899',
-  中秋节: '#f59e0b',
-  重阳节: '#ea580c',
-  国庆节: '#dc2626',
-  中秋: '#f59e0b',
-  国庆: '#dc2626'
-}
-
-// 注入节日主色到 Holiday 对象
-export function getAccent(name: string): string {
-  return FESTIVAL_COLORS[name] || ''
-}
-
+// 节日主色映射的唯一来源：类名机制（--holiday-accent 由 index.scss 的
+// .holiday-page__card--accent-* 规则按主题变量赋值，主题切换自动联动）。
+// hero 区与卡片共用同一张类名映射表，保证同节日主色一致。
 const FESTIVAL_ACCENT_CLASSES: Record<string, string> = {
   元旦: 'holiday-page__card--accent-danger',
   春节: 'holiday-page__card--accent-danger',

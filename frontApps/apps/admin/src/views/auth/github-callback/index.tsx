@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import type { RouteMeta } from '@/router/routeMeta'
 import request from '@/api/request'
 import { useAuthStore } from '@/store/auth'
+import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: 'GitHub 登录',
@@ -54,10 +55,10 @@ export default defineComponent({
     })
 
     return () => (
-      <div class="tool-shell" style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>
+      <div class="github-callback-page">
         {error.value ? (
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ color: 'var(--ice-color-danger, #d73a49)' }}>{error.value}</p>
+          <div class="github-callback-page__result">
+            <p class="github-callback-page__error-text">{error.value}</p>
             <Button size="small" onClick={() => router.replace('/')}>返回首页</Button>
           </div>
         ) : done.value ? (

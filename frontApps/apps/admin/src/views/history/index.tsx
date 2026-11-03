@@ -5,7 +5,7 @@
  */
 import { defineComponent, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Button, Empty, Spin } from "@pkg/ui";
+import { Button, Empty, message, Spin } from "@pkg/ui";
 import type { RouteMeta } from "@/router/routeMeta";
 import LandingHeader from "@/components/landing/LandingHeader";
 import {
@@ -31,17 +31,20 @@ const fmtTime = (sec: number | null | undefined) => {
     : `${m}:${String(s).padStart(2, "0")}`;
 };
 
-/** 相对时间（B 站式：今天/昨天/x 天前） */
+/** 相对时间（B 站式：今天/昨天/x 天前）——按 §8.1 北京墙钟口径算日差，
+ *  统一走 @pkg/core formatDate（UTC+8 偏移实现），不依赖浏览器时区（非 +8 用户今天/昨天不偏移） */
 const fmtRelative = (iso: string) => {
-  const d = new Date(iso);
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const diffDays = Math.floor((startOfToday - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400_000);
-  const hm = formatDate(d, "HH:mm");
+  const hm = formatDate(iso, "HH:mm");
+  // 两个北京墙钟日期字符串按 UTC 天数轴相减，得到纯日历日差
+  const toUtcDay = (ymd: string) =>
+    Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
+  const diffDays = Math.round(
+    (toUtcDay(formatDate(new Date(), "YYYY-MM-DD")) - toUtcDay(formatDate(iso, "YYYY-MM-DD"))) / 86400_000
+  );
   if (diffDays <= 0) return `今天 ${hm}`;
   if (diffDays === 1) return `昨天 ${hm}`;
   if (diffDays < 30) return `${diffDays} 天前 ${hm}`;
-  return `${d.getMonth() + 1}-${d.getDate()}`;
+  return formatDate(iso, "MM-DD");
 };
 
 export const routeMeta: RouteMeta = {
@@ -60,6 +63,7 @@ export default defineComponent({
     const page = ref(1);
     const loading = ref(false);
     const inited = ref(false);
+    const loadError = ref(false);
 
     const load = async (reset: boolean) => {
       if (loading.value) return;
@@ -67,12 +71,17 @@ export default defineComponent({
       try {
         const next = reset ? 1 : page.value + 1;
         const res = await listPlayHistory({ current: next, size: 20 });
-        if (res?.success) {
-          list.value = reset ? res.data.records : [...list.value, ...res.data.records];
-          total.value = res.data.total;
-          page.value = res.data.current;
-          inited.value = true;
-        }
+        if (!res?.success) throw new Error(res?.msg);
+        list.value = reset ? res.data.records : [...list.value, ...res.data.records];
+        total.value = res.data.total;
+        page.value = res.data.current;
+        inited.value = true;
+        loadError.value = false;
+      } catch {
+        // 显式错误处理：请求 reject 或业务失败不再静默空白——
+        // 首屏失败进错误态（可重试），加载更多失败保留已载列表仅提示
+        if (reset) loadError.value = true;
+        message.error("播放历史加载失败，请稍后重试");
       } finally {
         loading.value = false;
       }
@@ -145,7 +154,14 @@ export default defineComponent({
             )}
           </div>
 
-          {inited.value && list.value.length === 0 ? (
+          {loadError.value && !loading.value ? (
+            <div class="play-history__error">
+              <p class="play-history__error-text">播放历史加载失败，请稍后重试</p>
+              <Button size="small" onClick={() => load(true)}>
+                重试
+              </Button>
+            </div>
+          ) : inited.value && list.value.length === 0 ? (
             <Empty description="还没有观看记录，去看点什么吧" />
           ) : (
             <div class="play-history__list">
@@ -168,7 +184,10 @@ export default defineComponent({
                       </div>
                       <div class="play-history__progress-wrap">
                         <div class="play-history__progress">
-                          <div class="play-history__progress-bar" style={{ width: `${pct}%` }} />
+                          <div
+                            class="play-history__progress-bar"
+                            style={{ '--progress-width': `${pct}%` }}
+                          />
                         </div>
                         <span class="play-history__progress-text">
                           {finished ? "已看完" : `看到 ${fmtTime(row.position)} / ${fmtTime(row.duration)}`}
