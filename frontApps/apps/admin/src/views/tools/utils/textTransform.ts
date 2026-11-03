@@ -1,19 +1,14 @@
 // 文本与编码转换内核（W2 base64/url/roman/base/list 工具共用，纯函数）
+import { base64ToBytes, bytesToBase64 } from './binary'
 
-// —— Base64（Unicode 安全：UTF-8 字节流编解码，不爆栈的循环写法）——
+// —— Base64（Unicode 安全：字节循环内核收敛于 utils/binary.ts）——
 
 export function base64Encode(input: string): string {
-  const bytes = new TextEncoder().encode(input)
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
-  return btoa(binary)
+  return bytesToBase64(new TextEncoder().encode(input))
 }
 
 export function base64Decode(input: string): string {
-  const binary = atob(input.trim())
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return new TextDecoder().decode(bytes)
+  return new TextDecoder().decode(base64ToBytes(input.trim()))
 }
 
 // —— URL 编解码（组件级编码，空格转 %20）——
@@ -71,13 +66,12 @@ export function convertBase(input: string, fromRadix: number, toRadix: number): 
   if (!normalized || !normalized.startsWith('-') && /[+-]/.test(normalized)) {
     throw new Error('不是合法数字')
   }
-  let num: number
-  try {
-    num = Number.parseInt(normalized, fromRadix)
-  } catch {
-    throw new Error(`不是合法的 ${fromRadix} 进制数`)
-  }
+  // parseInt 宽松截断（'123abc'→123、'7.5'→7，且从不抛错）：结果序列化回原进制比对，
+  // 不一致即拒绝（防静默错值；比对前剥前导零/负零，先例 romanToNumber 往返校验）
+  const num = Number.parseInt(normalized, fromRadix)
   if (!Number.isFinite(num)) throw new Error(`不是合法的 ${fromRadix} 进制数`)
+  const canonical = normalized.replace(/^(-?)0+(?=\d)/, '$1').replace(/^-0$/, '0')
+  if (num.toString(fromRadix) !== canonical) throw new Error(`不是合法的 ${fromRadix} 进制数`)
   return num.toString(toRadix).toUpperCase()
 }
 
