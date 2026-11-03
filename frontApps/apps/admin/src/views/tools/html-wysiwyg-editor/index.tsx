@@ -3,6 +3,7 @@ import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '../tool-plain.scss'
+import './index.scss'
 import { copyTextWithToast } from '../utils/clipboard'
 
 export const routeMeta: RouteMeta = {
