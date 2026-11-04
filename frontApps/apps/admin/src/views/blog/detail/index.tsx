@@ -197,6 +197,7 @@ export default defineComponent({
           const res = await toggleBlogLike(article.value.id);
           if (res?.isSuccess()) {
             const data = res.getData();
+            if (!data) return;
             liked.value = data.liked;
             likeCount.value = data.likeCount;
             if (data.liked) {
@@ -218,6 +219,7 @@ export default defineComponent({
           const res = await toggleBlogFavorite(article.value.id);
           if (res?.isSuccess()) {
             const data = res.getData();
+            if (!data) return;
             favorited.value = data.favorited;
             favoritedCount.value = data.favoritedCount;
           }
@@ -238,17 +240,23 @@ export default defineComponent({
       const anon = localStorage.getItem("blog-anon-uid") ?? undefined;
       try {
         const res = await getBlogArticleDetail(articleId.value, anon || undefined);
+        // 失败（不存在/未发布等）toast 已由 api 层统一提示，这里进 notFound 态
         if (!res?.isSuccess()) {
           notFound.value = true;
           return;
         }
-        article.value = res.getData();
-        liked.value = !!article.value.isLiked;
-        likeCount.value = article.value.likeCount ?? 0;
-        favorited.value = !!article.value.isFavorited;
-        favoritedCount.value = article.value.favoritedCount ?? 0;
-        commentCount.value = article.value.commentCount ?? 0;
-        document.title = `${article.value.title} - 攒点工具`;
+        const data = res.getData();
+        if (!data) {
+          notFound.value = true;
+          return;
+        }
+        article.value = data;
+        liked.value = !!data.isLiked;
+        likeCount.value = data.likeCount ?? 0;
+        favorited.value = !!data.isFavorited;
+        favoritedCount.value = data.favoritedCount ?? 0;
+        commentCount.value = data.commentCount ?? 0;
+        document.title = `${data.title} - 攒点工具`;
         // 匿名 uid（阅读数防刷；首次生成）
         if (!localStorage.getItem("blog-anon-uid")) {
           localStorage.setItem("blog-anon-uid", crypto.randomUUID?.() ?? String(Date.now()));
@@ -256,19 +264,12 @@ export default defineComponent({
         await nextTick();
         enhanceCodeBlocks();
         buildToc();
-      } catch {
-        // reqResolve 失败 reject：置错误态可重试，loading 不再永久挂起
-        loadError.value = true;
-        return;
       } finally {
         loading.value = false;
       }
-      try {
-        const rel = await getBlogRelated(articleId.value);
-        if (rel?.isSuccess()) related.value = rel.getData();
-      } catch {
-        /* 相关文章为增强模块，加载失败不影响正文展示 */
-      }
+      const rel = await getBlogRelated(articleId.value);
+      // 相关文章为增强模块，失败 toast 已由 api 层统一提示，不影响正文展示
+      if (rel?.isSuccess()) related.value = rel.getData() ?? [];
     };
 
     onMounted(() => {

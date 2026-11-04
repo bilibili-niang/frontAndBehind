@@ -101,7 +101,8 @@ export const adminDeleteShareItemEdge = (
   reqResolve(
     request(`/api/admin/share/items/${id}/edges/${shareId}`, { method: "delete" }),
   ).reqToast({
-    successMsg: "已移除关联资源",
+    // 成功不在此弹：单条删除由调用方提示、批量场景由调用方汇总一条，逐条弹会 N+1 刷屏
+    showSuccess: false,
     errorMsg: "移除关联资源失败",
   });
 

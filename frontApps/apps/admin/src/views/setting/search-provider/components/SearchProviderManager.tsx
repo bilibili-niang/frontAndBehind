@@ -66,18 +66,15 @@ export default defineComponent({
       testingId.value = id
       try {
         const res = await testSearchProvider(id)
-        if (res?.isSuccess()) {
-          const data = res.getData()
-          if (data?.success) {
-            message.success(data.message)
-          } else {
-            message.error(data?.message || '测试失败')
-          }
+        // HTTP 层失败 toast 已由 api 层统一提示，这里只流程退出；业务级结果由 data.success 区分
+        if (!res?.isSuccess()) return
+        const data = res.getData()
+        if (!data) return
+        if (data.success) {
+          message.success(data.message)
         } else {
-          message.error('测试请求失败')
+          message.error(data.message || '测试失败')
         }
-      } catch (e: any) {
-        message.error(e?.message || '测试失败')
       } finally {
         testingId.value = null
       }

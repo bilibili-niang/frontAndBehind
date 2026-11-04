@@ -4,8 +4,8 @@
  * 字段：标题(必填)/类型(9 kind)/季号(≥0)/外部来源(下拉含 none)/外部 ID/年份/海报路径/
  * 类型标签(逗号分隔转数组)/简介(textarea)。
  * 409（同键冲突）后端约定文案「同键条目已存在，请改用合并」：
- * 后端以 HTTP 200 + success=false + msg 返回时 reqResolve reject 携带 msg，
- * 真实 4xx 时从 AxiosError.response.data 兜底提取，均直接展示后端 msg 并保持弹窗打开。
+ * 失败由 api 层 reqToast 统一 toast 后端 msg 并返回 null（成功静默，成功提示由本组件补发），
+ * 判空退出保持弹窗打开。
  */
 
 import { defineComponent, reactive, ref } from 'vue'
@@ -64,12 +64,11 @@ export default defineComponent({
             .map((s) => s.trim())
             .filter(Boolean)
         }
-        // 成功/失败提示由 reqToast 统一处理；失败返回 null 不再回调节目（409 同键冲突等展示后端 msg）
-        const res = await adminUpdateShareItem(props.item.id, payload).reqToast({
-          successMsg: '保存成功',
-          errorMsg: '保存失败'
-        })
+        // 失败已由 api 层 reqToast toast 后端 msg（含 409 同键冲突文案）并返回 null：判空保持弹窗打开；
+        // api 层成功静默（showSuccess:false），成功提示在此补发
+        const res = await adminUpdateShareItem(props.item.id, payload)
         if (!res) return
+        message.success('保存成功')
         emit('success')
         emit('close')
       } finally {

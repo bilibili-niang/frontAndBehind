@@ -30,6 +30,7 @@ export default defineComponent({
         const res = await adminGetQuarkPlayConfig();
         if (res?.isSuccess()) {
           const data = res.getData();
+          if (!data) return;
           configured.value = data.configured;
           cookiePreview.value = data.cookiePreview;
           updatedAt.value = data.updatedAt;

@@ -125,7 +125,8 @@ export default defineComponent({
           name: tag.name,
           id: tag.id,
           tip: '删除标签',
-          successMsg: '已删除',
+          // 传 '' 静默：成功提示由 api 层 reqToast 弹「标签已删除」，避免双重提示
+          successMsg: '',
           customContent: (r: { name: string }) => (
             <>
               确定删除标签「{r.name}」吗？将同时解除 {tag.shareCount} 条资源的挂载。

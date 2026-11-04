@@ -81,7 +81,7 @@ export default defineComponent({
           purgeForeignWorks: props.purgeForeignWorks
         })
         if (res?.isSuccess()) {
-          message.success('自定义匹配成功')
+          // 成功提示已由 api 层 reqToast（「自定义匹配成功」）统一弹出，这里只通知宿主刷新
           emit('changed')
         }
       } finally {

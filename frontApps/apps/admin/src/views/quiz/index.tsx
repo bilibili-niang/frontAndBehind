@@ -1,5 +1,6 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
-import { Button, Input, Progress, message } from '@pkg/ui'
+import { Button, Input, Progress } from '@pkg/ui'
+import type { ResponseChain } from '@pkg/utils'
 import type { RouteMeta } from '@/router/routeMeta'
 import {
   startAiQuiz,
@@ -56,19 +57,10 @@ interface QuizSession {
 const STORAGE_KEY = 'ai-persona-quiz-session'
 const QUESTION_COUNT = 10
 
-/** 统一 envelope 解包（{code,success,msg,data}）；失败抛错给调用方 toast */
-const unwrap = <T,>(res: { success?: boolean; msg?: string; data?: T } | null | undefined): T => {
-  if (!res?.success) throw new Error(res?.msg || '请求失败')
-  return res.data as T
-}
-
-/** 提取错误文案：后端 envelope msg 优先；HTTP 错误但无 msg（网关层拦截如 CF 403）用中文兜底 */
-const errText = (e: any, fallback: string): string => {
-  const msg = e?.response?.data?.msg
-  if (typeof msg === 'string' && msg) return msg
-  if (!e?.response) return e?.message || fallback
-  return fallback
-}
+/** ResponseChain 解包：失败（null 或 isSuccess()=false）返回 null——错误提示已由 api 层 reqToast 统一弹出；
+ * 成功返回 data（可能为 null，调用方按契约判空） */
+const unwrap = <T,>(res: ResponseChain<T> | null | undefined): T | null =>
+  res?.isSuccess() ? res.getData() : null
 
 /**
  * AI 个性分析（/quiz，首页 header「AI 测试」入口；2026-10-27）
@@ -112,35 +104,33 @@ export default defineComponent({
         return
       }
       if (!saved?.session?.id || !saved.session.ownerToken) return
-      try {
-        const detail = unwrap(
-          await getAiQuizSession(saved.session.id, saved.session.ownerToken)
-        )
-        session.value = saved.session
-        questions.value = detail.questions ?? []
-        // 旧协议会话（逐题模式时代只出了部分题）无法在新整卷模式作答：清本地引导重开（契约切换，2026-10-28）
-        if ((detail.questions ?? []).length < detail.questionCount && !(detail.analysis)) {
-          localStorage.removeItem(STORAGE_KEY)
-          questions.value = []
-          session.value = null
-          return
-        }
-        const answerMap: Record<number, number> = {}
-        for (const a of detail.answers ?? []) answerMap[a.index] = a.choice
-        answers.value = answerMap
-        if (detail.analysis) {
-          analysis.value = detail.analysis
-          phase.value = 'result'
-        } else if ((detail.answers ?? []).length >= detail.questionCount) {
-          phase.value = 'analyzing'
-          void runAnalyze()
-        } else {
-          phase.value = 'questioning'
-          resumeBanner.value = true
-        }
-      } catch {
-        // 会话失效/凭证无效：清掉本地残留
+      const detail = unwrap(await getAiQuizSession(saved.session.id, saved.session.ownerToken))
+      if (!detail) {
+        // 会话失效/凭证无效（失败 toast 已由 api 层统一提示）：清掉本地残留
         localStorage.removeItem(STORAGE_KEY)
+        return
+      }
+      session.value = saved.session
+      questions.value = detail.questions ?? []
+      // 旧协议会话（逐题模式时代只出了部分题）无法在新整卷模式作答：清本地引导重开（契约切换，2026-10-28）
+      if ((detail.questions ?? []).length < detail.questionCount && !(detail.analysis)) {
+        localStorage.removeItem(STORAGE_KEY)
+        questions.value = []
+        session.value = null
+        return
+      }
+      const answerMap: Record<number, number> = {}
+      for (const a of detail.answers ?? []) answerMap[a.index] = a.choice
+      answers.value = answerMap
+      if (detail.analysis) {
+        analysis.value = detail.analysis
+        phase.value = 'result'
+      } else if ((detail.answers ?? []).length >= detail.questionCount) {
+        phase.value = 'analyzing'
+        void runAnalyze()
+      } else {
+        phase.value = 'questioning'
+        resumeBanner.value = true
       }
     }
     onMounted(() => void restore())
@@ -148,27 +138,27 @@ export default defineComponent({
     // —— 主题选择（start 同步整卷生成，LLM 约 30s） ——
     const startQuiz = async (themeKey: string, themeName: string) => {
       phase.value = 'analyzing' // 复用分析中态做出题 loading
-      try {
-        const data = unwrap<AiQuizStartResult>(
-          await startAiQuiz({ theme: themeKey, nickname: nickname.value.trim() || undefined })
-        )
-        session.value = {
-          id: data.id,
-          ownerToken: data.ownerToken,
-          theme: data.theme,
-          themeName: data.themeName ?? themeName,
-          nickname: nickname.value.trim()
-        }
-        questions.value = data.questions
-        answers.value = {}
-        analysis.value = null
-        resumeBanner.value = false
-        phase.value = 'questioning'
-        persist()
-      } catch (e: any) {
+      const data = unwrap<AiQuizStartResult>(
+        await startAiQuiz({ theme: themeKey, nickname: nickname.value.trim() || undefined })
+      )
+      // 失败 toast 已由 api 层统一提示：退回选题态即可
+      if (!data) {
         phase.value = 'pick'
-        message.error(errText(e, '创建会话失败'))
+        return
       }
+      session.value = {
+        id: data.id,
+        ownerToken: data.ownerToken,
+        theme: data.theme,
+        themeName: data.themeName ?? themeName,
+        nickname: nickname.value.trim()
+      }
+      questions.value = data.questions
+      answers.value = {}
+      analysis.value = null
+      resumeBanner.value = false
+      phase.value = 'questioning'
+      persist()
     }
 
     // —— 整卷选择（每题单选，勾选即记） ——
@@ -183,34 +173,31 @@ export default defineComponent({
       submitting.value = true
       phase.value = 'analyzing'
       persist()
-      try {
-        const payload = questions.value.map((q) => ({
-          index: q.index,
-          choice: answers.value[q.index] ?? 0
-        }))
-        await unwrap(await answerAllAiQuiz(session.value.id, session.value.ownerToken, payload))
-        void runAnalyze()
-      } catch (e: any) {
+      const payload = questions.value.map((q) => ({
+        index: q.index,
+        choice: answers.value[q.index] ?? 0
+      }))
+      const result = unwrap(await answerAllAiQuiz(session.value.id, session.value.ownerToken, payload))
+      // 失败 toast 已由 api 层统一提示：退回作答态可重新提交
+      if (!result) {
         phase.value = 'questioning'
         submitting.value = false
-        message.error(errText(e, '答案提交失败'))
+        return
       }
+      void runAnalyze()
     }
 
     // —— 分析 ——
     const runAnalyze = async () => {
       if (!session.value) return
-      try {
-        const data = unwrap<AiQuizAnalysis>(
-          await analyzeAiQuiz(session.value.id, session.value.ownerToken)
-        )
-        analysis.value = data
-        phase.value = 'result'
-        persist()
-      } catch (e: any) {
-        // 分析失败保留答案可重试：停留 analyzing 态给重试按钮
-        message.error(errText(e, '分析失败，可重试'))
-      }
+      const data = unwrap<AiQuizAnalysis>(
+        await analyzeAiQuiz(session.value.id, session.value.ownerToken)
+      )
+      // 分析失败（toast 已由 api 层统一提示）保留答案可重试：停留 analyzing 态给重试按钮
+      if (!data) return
+      analysis.value = data
+      phase.value = 'result'
+      persist()
     }
 
     const retryAnalyze = () => {

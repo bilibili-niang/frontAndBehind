@@ -16,7 +16,6 @@ import {
 } from "@/api/workflow";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import { fmtMs } from "../utils";
-import type { ResponseChain } from "@pkg/utils";
 import type { RouteMeta } from "@/router/routeMeta";
 import RunPanel from "../components/RunPanel";
 import WorkflowRunModal from "../components/WorkflowRunModal";
@@ -56,7 +55,7 @@ export default defineComponent({
           name: row.name,
           id: row.id,
           tip: '删除工作流',
-          successMsg: '已删除',
+          successMsg: '', // 成功提示由 api 层 reqToast（工作流已删除）统一弹出，置空防双弹
           customContent: (r: { name: string }) => (
             <>确定删除工作流「{r.name}」吗？运行历史会保留（快照可读），定义本身不可恢复。</>
           )
@@ -69,18 +68,9 @@ export default defineComponent({
     // 运行弹窗：按 start 节点 inputDefs 动态生成入参表单
     let runModal: { close?: () => void } | null = null;
     const handleRun = async (row: WorkflowDefinitionRow) => {
-      let res: ResponseChain<WorkflowDefinitionRow>;
-      try {
-        res = await getWorkflowDetail(row.id);
-      } catch {
-        // reqResolve 失败 reject：裸 await 会 unhandled rejection 且用户零反馈
-        message.error("获取工作流详情失败");
-        return;
-      }
-      if (!res?.isSuccess()) {
-        message.error("获取工作流详情失败");
-        return;
-      }
+      // api 层已挂 reqToast：失败 toast + resolve(null)，此处只做流程退出
+      const res = await getWorkflowDetail(row.id);
+      if (!res?.isSuccess()) return;
       const definition = res.getData();
       const startNode = definition.nodes.find(n => n.type === "start");
       const inputDefs = String(startNode?.config?.inputDefs || "")

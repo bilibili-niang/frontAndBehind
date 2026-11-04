@@ -205,22 +205,19 @@ export default defineComponent({
       ...PLATFORM_TAG_OPTIONS,
     ]);
     onMounted(async () => {
-      try {
-        const res = await adminListSharePlatforms();
-        if (res?.isSuccess()) {
-          const list = res.getData() ?? [];
-          if (list.length) {
-            platformColumnFilterOptions.length = 0;
-            for (const p of list) {
-              platformColumnFilterOptions.push({
-                value: p.platform,
-                label: PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform,
-              });
-            }
+      // 失败已由 api 层 reqToast 提示并 resolve null（不 reject）：跳过赋值即保持回落静态选项
+      const res = await adminListSharePlatforms();
+      if (res?.isSuccess()) {
+        const list = res.getData() ?? [];
+        if (list.length) {
+          platformColumnFilterOptions.length = 0;
+          for (const p of list) {
+            platformColumnFilterOptions.push({
+              value: p.platform,
+              label: PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform,
+            });
           }
         }
-      } catch {
-        // 保持回落静态选项
       }
     });
 

@@ -130,14 +130,10 @@ export default defineComponent({
     // ---- 上下架 / 恢复 / 删除 ----
     const doSetStatus = async (next: number) => {
       const label = next === SHARE_STATUS.OFFLINE ? '下架' : '上架'
-      // adminBatchShareStatus 是裸 reqResolve：失败 reject 且 api 层无 toast，必须 catch 后提示
-      try {
-        const res = await adminBatchShareStatus({ ids: [props.record.id], status: next })
-        if (res?.isSuccess()) message.success(`已${label}`)
-        emitChanged()
-      } catch {
-        message.error(`${label}操作失败，请重试`)
-      }
+      // 失败 toast 已由 api 层统一提示，这里只流程退出；成功补「已下架/已上架」提示
+      const res = await adminBatchShareStatus({ ids: [props.record.id], status: next })
+      if (res?.isSuccess()) message.success(`已${label}`)
+      emitChanged()
     }
 
     const setStatus = (next: number) => {
@@ -168,7 +164,8 @@ export default defineComponent({
 
     const handleRemove = () => {
       commonDelete(
-        { id: props.record.id, name: props.record.title || props.record.id },
+        // successMsg 置空静默：api 层 adminRemoveShare 已挂「已强制删除」成功提示，避免双重提示
+        { id: props.record.id, name: props.record.title || props.record.id, successMsg: '' },
         (id: string) => adminRemoveShare(id),
         emitChanged
       )

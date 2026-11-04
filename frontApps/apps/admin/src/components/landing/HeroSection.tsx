@@ -25,15 +25,12 @@ export default defineComponent({
     const summary = ref<ShareLandingSummary | null>(null)
 
     onMounted(async () => {
-      try {
-        const res = await getShareLandingSummary()
-        if (res?.isSuccess()) {
-          summary.value = res.getData()
-          summaryState.value = 'ready'
-          return
-        }
-      } catch {
-        // 落 failed 兜底
+      const res = await getShareLandingSummary()
+      // 失败 toast 已由 api 层统一提示；置 failed 态展示「--」占位与静态平台条兜底
+      if (res?.isSuccess()) {
+        summary.value = res.getData()
+        summaryState.value = 'ready'
+        return
       }
       summaryState.value = 'failed'
     })

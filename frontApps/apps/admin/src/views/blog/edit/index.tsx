@@ -98,7 +98,7 @@ export default defineComponent({
 
     const loadTagOptions = async () => {
       const res = await getBlogManageTags()
-      if (res?.isSuccess()) tagOptions.value = res.getData()
+      if (res?.isSuccess()) tagOptions.value = res.getData() ?? []
     }
 
     const pickImageFiles = (fileList: FileList | null | undefined) => {
@@ -203,16 +203,19 @@ export default defineComponent({
           .replace(/\s+/g, '').length,
       }
       const res = articleId.value
-        ? await updateBlogArticle(articleId.value, payload).reqToast({ successMsg: nextStatus === 1 ? '已发布' : '草稿已保存', errorMsg: '保存失败' })
-        : await createBlogArticle(payload).reqToast({ successMsg: nextStatus === 1 ? '已发布' : '草稿已保存', errorMsg: '保存失败' })
+        ? await updateBlogArticle(articleId.value, payload)
+        : await createBlogArticle(payload)
       saving.value = false
-      // 失败时 reqToast 已弹后端 msg 并返回 null（原实现失败会抛未捕获异常且 saving 卡死）
-      if (!res) return
+      // 失败 toast 已由 api 层 reqToast 统一提示（api 返回 null），这里只流程退出
+      if (!res?.isSuccess()) return
+      message.success(nextStatus === 1 ? '已发布' : '草稿已保存')
       dirty.value = false
       status.value = nextStatus
       if (!articleId.value) {
-        articleId.value = res.getData().id
-        router.replace({ path: '/blog/edit', query: { id: res.getData().id } })
+        const created = res.getData()
+        if (!created) return
+        articleId.value = created.id
+        router.replace({ path: '/blog/edit', query: { id: created.id } })
       }
     }
 
@@ -244,11 +247,11 @@ export default defineComponent({
             finalIds.push(known.id)
           } else {
             const res = await createBlogTag(t)
-            if (!res?.isSuccess()) {
-              message.error('标签「' + t + '」创建失败')
-              return
-            }
-            finalIds.push(res.getData().id)
+            // 失败 toast 已由 api 层统一提示，这里只流程退出（弹窗留存可重试）
+            if (!res?.isSuccess()) return
+            const created = res.getData()
+            if (!created) return
+            finalIds.push(created.id)
           }
         }
         modalTags.value = finalIds
@@ -350,28 +353,26 @@ export default defineComponent({
     // ========== 编辑回显 ==========
     onMounted(async () => {
       if (!articleId.value) return
-      try {
-        const res = await getBlogManageDetail(articleId.value)
-        if (!res?.isSuccess()) {
-          message.error('文章不存在或无权访问')
-          backToManage()
-          return
-        }
-        const detail = res.getData()
-        title.value = detail.title
-        status.value = detail.status === 1 ? 1 : 0
-        category.value = detail.category ?? ''
-        summary.value = detail.summary ?? ''
-        coverUrl.value = detail.coverUrl ?? ''
-        tagIds.value = (detail.tags ?? []).map((t: { id: string }) => t.id)
-        void loadTagOptions()
-        editor.value?.commands.setContent(detail.content)
-        dirty.value = false
-      } catch {
-        // reqResolve 失败 reject（网络错误/5xx）：提示并跳回管理页，不再静默
-        message.error('文章加载失败，请重试')
+      const res = await getBlogManageDetail(articleId.value)
+      // 失败（文章不存在/无权访问等）toast 已由 api 层统一提示，这里跳回管理页
+      if (!res?.isSuccess()) {
         backToManage()
+        return
       }
+      const detail = res.getData()
+      if (!detail) {
+        backToManage()
+        return
+      }
+      title.value = detail.title
+      status.value = detail.status === 1 ? 1 : 0
+      category.value = detail.category ?? ''
+      summary.value = detail.summary ?? ''
+      coverUrl.value = detail.coverUrl ?? ''
+      tagIds.value = (detail.tags ?? []).map((t: { id: string }) => t.id)
+      void loadTagOptions()
+      editor.value?.commands.setContent(detail.content)
+      dirty.value = false
     })
 
     // ========== 离开未保存拦截 ==========

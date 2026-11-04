@@ -131,9 +131,7 @@ export default defineComponent({
           if (failItems.length > 3) message.error(`另有 ${failItems.length - 3} 项失败`)
           props.onClose()
         }
-      } catch (e) {
-        // adminQuarkSave 为裸 reqResolve：失败 reject 携带后端 msg，在此展示（转存失败不能零反馈）
-        message.error((e as Error)?.message || '转存失败，请稍后再试')
+        // 发起失败 toast 已由 api 层统一提示（resolve null），这里只流程退出
       } finally {
         saving.value = false
       }
