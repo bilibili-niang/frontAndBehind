@@ -5,7 +5,7 @@
 import { shallowRef, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 
 export interface UseThreeSceneOptions {
   container: Ref<HTMLElement | null>

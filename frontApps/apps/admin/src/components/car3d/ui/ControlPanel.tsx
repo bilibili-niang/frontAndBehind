@@ -3,7 +3,7 @@
  */
 
 import { defineComponent, ref } from 'vue'
-import { useInteractionStore } from '@/stores/car3d'
+import { useInteractionStore } from '@/store/car3d'
 import type { ControlTabType } from '@/types/car3d'
 import './ControlPanel.scss'
 

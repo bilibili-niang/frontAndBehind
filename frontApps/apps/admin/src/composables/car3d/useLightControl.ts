@@ -5,7 +5,7 @@
 import { watch, type Ref, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { LightState } from '@/types/car3d'
-import { useInteractionStore } from '@/stores/car3d'
+import { useInteractionStore } from '@/store/car3d'
 
 export interface UseLightControlOptions {
   lights: Ref<LightState[]>

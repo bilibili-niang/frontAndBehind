@@ -3,7 +3,7 @@
  */
 
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue'
-import { useCarStore, useSceneStore, useInteractionStore, useUiStore } from '@/stores/car3d'
+import { useCarStore, useSceneStore, useInteractionStore, useUiStore } from '@/store/car3d'
 import {
   ThreeCanvas,
   CarModel,

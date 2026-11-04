@@ -4,7 +4,7 @@
 
 import { defineComponent } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCarStore, useSceneStore } from '@/stores/car3d'
+import { useCarStore, useSceneStore } from '@/store/car3d'
 import './NavBar.scss'
 
 export default defineComponent({

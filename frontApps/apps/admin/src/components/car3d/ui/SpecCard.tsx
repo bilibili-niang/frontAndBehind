@@ -3,7 +3,7 @@
  */
 
 import { defineComponent, ref } from 'vue'
-import { useCarStore, useUiStore } from '@/stores/car3d'
+import { useCarStore, useUiStore } from '@/store/car3d'
 import './SpecCard.scss'
 
 export default defineComponent({

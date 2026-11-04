@@ -4,7 +4,7 @@
 
 import { defineComponent, ref, onMounted, onBeforeUnmount, provide } from 'vue'
 import { useThreeScene } from '@/composables/car3d'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 import './ThreeCanvas.scss'
 
 export default defineComponent({

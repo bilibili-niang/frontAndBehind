@@ -4,7 +4,7 @@
 
 import { defineComponent, inject, toRef, type Ref, watch, onMounted } from 'vue'
 import * as THREE from 'three'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 import { useEnvironment } from '@/composables/car3d'
 
 export default defineComponent({

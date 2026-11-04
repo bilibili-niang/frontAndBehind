@@ -4,7 +4,7 @@
 
 import { defineComponent, inject, type Ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
-import { useCarStore, useInteractionStore } from '@/stores/car3d'
+import { useCarStore, useInteractionStore } from '@/store/car3d'
 import type { Hotspot } from '@/types/car3d'
 
 export default defineComponent({
