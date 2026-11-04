@@ -13,8 +13,8 @@ interface SidebarMenuEntry {
   children?: SidebarMenuEntry[]
 }
 
-/** 菜单节点：router/auto 的 MenuItem + 历史过滤字段 hidden（buildMenuTree 不产出该字段，过滤逻辑保持原样不动） */
-type SidebarMenuNode = MenuItem & { hidden?: boolean }
+/** 菜单节点：router/auto 的 MenuItem + 历史过滤字段 hidden（buildMenuTree 不产出该字段，过滤逻辑保持原样不动）；children 递归同型，保证子级也能读 hidden */
+type SidebarMenuNode = MenuItem & { hidden?: boolean; children: SidebarMenuNode[] }
 
 export default defineComponent({
   name: 'SidebarMenu',
@@ -32,7 +32,8 @@ export default defineComponent({
         .map((group) => ({
           ...group,
           children: group.children.filter(
-            (child) => !child.hidden && matchRole(child)
+            // 交叉数组 filter 的参数推断会回退到 MenuItem，显式标注走递归同型
+            (child: SidebarMenuNode) => !child.hidden && matchRole(child)
           )
         }))
         .filter((group) => matchRole(group) && (group.path || group.children.length > 0))
@@ -57,7 +58,7 @@ export default defineComponent({
       displayTree.value.map((group) => {
         const key = group.path || group.title
         const children = (group.children || [])
-          .filter((child) => !child.hidden)
+          .filter((child: SidebarMenuNode) => !child.hidden)
           .map((child): SidebarMenuEntry => ({
             key: child.path!,
             label: child.title

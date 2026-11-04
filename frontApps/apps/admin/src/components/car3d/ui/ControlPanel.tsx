@@ -2,7 +2,7 @@
  * 控制面板组件 — 极简工具栏
  */
 
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, type VNode } from 'vue'
 import { useInteractionStore } from '@/store/car3d'
 import type { ControlTabType } from '@/types/car3d'
 import './ControlPanel.scss'
@@ -48,7 +48,8 @@ export default defineComponent({
     const interactionStore = useInteractionStore()
     const activeDropdown = ref<ControlTabType | null>(null)
 
-    const tabs: { key: ControlTabType; label: string; icon: () => JSX.Element }[] = [
+    // Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode
+    const tabs: { key: ControlTabType; label: string; icon: () => VNode }[] = [
       { key: 'door', label: '车门', icon: DoorIcon },
       { key: 'light', label: '灯光', icon: LightIcon },
       { key: 'engine', label: '引擎', icon: EngineIcon },

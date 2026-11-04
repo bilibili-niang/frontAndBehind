@@ -54,6 +54,8 @@ export function useCameraControl(options: UseCameraControlOptions) {
   // 切换视角
   const switchView = (viewType: CameraViewType, duration = 0.6) => {
     if (!camera.value || !controls.value) return
+    // ref 可空，gsap 异步回调内 TS 不保留 ref 非空收窄；此处捕获快照供回调使用（controls 实例与场景同生命周期，动画期间不更换）
+    const controlsInstance = controls.value
 
     const preset = viewPresets[viewType]
     if (!preset) return
@@ -80,16 +82,16 @@ export function useCameraControl(options: UseCameraControlOptions) {
     })
 
     // 动画过渡到目标看向点
-    gsap.to(controls.value.target, {
+    gsap.to(controlsInstance.target, {
       x: preset.target[0],
       y: preset.target[1],
       z: preset.target[2],
       duration,
       ease: 'power3.inOut',
       onComplete: () => {
-        controls.value.update()
+        controlsInstance.update()
         // 恢复自动旋转
-        controls.value.autoRotate = wasAutoRotating
+        controlsInstance.autoRotate = wasAutoRotating
       }
     })
 

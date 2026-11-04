@@ -105,7 +105,8 @@ async function load() {
     return
   }
   try {
-    const resp = await request.get<{ data: SharePublicData }>(`/share/public/by-hash/${urlHash}`)
+    // request 实例泛型 T 即响应体 data 字段类型（ResponseData<T>），resp.data 运行时就是 SharePublicData 本体
+    const resp = await request.get<SharePublicData>(`/share/public/by-hash/${urlHash}`)
     if (!resp?.data) {
       errorMsg.value = '分享不存在或已下架'
     } else {

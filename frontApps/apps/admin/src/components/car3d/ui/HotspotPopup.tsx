@@ -2,12 +2,12 @@
  * 热点信息弹窗组件
  */
 
-import { defineComponent } from 'vue'
+import { defineComponent, type VNode } from 'vue'
 import { useCarStore, useInteractionStore } from '@/store/car3d'
 import './HotspotPopup.scss'
 
-// SVG 图标映射
-const iconSvgs: Record<string, () => JSX.Element> = {
+// SVG 图标映射（Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode）
+const iconSvgs: Record<string, () => VNode> = {
   Light: () => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />

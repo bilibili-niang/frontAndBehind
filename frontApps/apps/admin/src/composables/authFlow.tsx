@@ -161,7 +161,8 @@ function ensureModal() {
             onUpdate:modelValue={(v: string) => (state.password = v)}
           />
           {/* 隐形原生提交钮：Enter 触发表单原生提交，Chrome 据此识别登录动作并弹保存 */}
-          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabIndex={-1} />
+          {/* 本项目 Vue JSX 类型表用全小写 tabindex（camelCase tabIndex 不在 ButtonHTMLAttributes 上） */}
+          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabindex={-1} />
           <div class="login-modal__divider"><span>或</span></div>
           {githubEnabled.value && (
             <button
@@ -319,7 +320,8 @@ export function ensureRegisterModal() {
             modelValue={registerState.confirmPassword}
             onUpdate:modelValue={(v: string) => (registerState.confirmPassword = v)}
           />
-          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabIndex={-1} />
+          {/* 本项目 Vue JSX 类型表用全小写 tabindex（camelCase tabIndex 不在 ButtonHTMLAttributes 上） */}
+          <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabindex={-1} />
           <div class="login-modal__footer">
             <Button type="link" size="small" onClick={switchToLogin}>
               已有账号？立即登录

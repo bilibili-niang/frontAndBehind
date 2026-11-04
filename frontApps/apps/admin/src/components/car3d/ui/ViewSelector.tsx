@@ -2,7 +2,7 @@
  * 视角选择器组件
  */
 
-import { defineComponent } from 'vue'
+import { defineComponent, type VNode } from 'vue'
 import { useSceneStore } from '@/store/car3d'
 import type { CameraViewType } from '@/types/car3d'
 import './ViewSelector.scss'
@@ -54,7 +54,8 @@ const DrivingIcon = () => (
   </svg>
 )
 
-const iconMap: Record<CameraViewType, () => JSX.Element> = {
+// Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode
+const iconMap: Record<CameraViewType, () => VNode> = {
   default: DefaultIcon,
   driver: DriverIcon,
   engine: EngineIcon,

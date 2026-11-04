@@ -184,7 +184,9 @@ const enhancedChildren: RouteRecordRaw[] = children.map((r) => {
       redirect = rawRedirect
     }
   }
-  return redirect ? { ...r, redirect } : r
+  // vue-router 类型禁止视图路由携带 redirect（RouteRecordSingleView.redirect?: never），
+  // 但运行时 redirect 优先级高于 component，混合形态合法；类型边界真实存在，一次性断言收窄
+  return redirect ? ({ ...r, redirect } as RouteRecordRaw) : r
 })
 
 export const generatedChildrenRoutes: RouteRecordRaw[] = enhancedChildren

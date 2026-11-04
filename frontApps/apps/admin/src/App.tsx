@@ -25,11 +25,13 @@ export default defineComponent({
     // 监听登录请求事件（@pkg/core 的 useLoginGuard requireLogin 未登录时发 'login-required'，
     // 此处桥接到本应用 authFlow 登录框；hook 本身不注册监听，无需调用）。
     // emitter 为 @pkg/core 静态导出，setup 同步注册——异步注册存在事件丢失窗口（B14 修复）
-    emitter.on('login-required', async (event: LoginRequiredEvent) => {
+    emitter.on('login-required', async (event) => {
+      // mitt 未标注事件映射（默认 Handler<unknown>），载荷契约实为 LoginRequiredEvent（@pkg/core useLoginGuard emit），一次性收窄
+      const evt = event as LoginRequiredEvent
       openLoginModal()
       await waitForLogin()
-      if (event?.callback) {
-        await event.callback()
+      if (evt?.callback) {
+        await evt.callback()
       }
     })
 

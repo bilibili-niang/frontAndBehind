@@ -46,7 +46,17 @@ export interface ManualBindItem {
 
 export interface TmdbCustomBindInput {
   title: string;
-  mediaType: "movie" | "tv" | "game" | "book";
+  /** 与后端 CustomMetaInput.metaType 对齐：custom 绑定支持全部 9 类内容形态（share_item.kind 全集） */
+  mediaType:
+    | "movie"
+    | "tv"
+    | "game"
+    | "book"
+    | "comic"
+    | "software"
+    | "course"
+    | "music"
+    | "other";
   originalTitle?: string | null;
   year?: number | null;
   posterPath?: string | null;
