@@ -4,7 +4,7 @@
 
 import { defineComponent, inject, toRef, type Ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
-import { useCarStore, useSceneStore, useInteractionStore } from '@/stores/car3d'
+import { useCarStore, useSceneStore, useInteractionStore } from '@/store/car3d'
 import { useCarModel, useDoorAnimation, useLightControl } from '@/composables/car3d'
 
 export default defineComponent({

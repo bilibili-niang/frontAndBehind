@@ -3,7 +3,7 @@
  */
 
 import { defineComponent } from 'vue'
-import { useCarStore } from '@/stores/car3d'
+import { useCarStore } from '@/store/car3d'
 import type { CarColor } from '@/types/car3d'
 import './ColorPicker.scss'
 

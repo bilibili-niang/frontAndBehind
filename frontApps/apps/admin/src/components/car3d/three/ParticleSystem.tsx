@@ -4,7 +4,7 @@
 
 import { defineComponent, inject, toRef, type Ref, watch, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
-import { useInteractionStore, useCarStore } from '@/stores/car3d'
+import { useInteractionStore, useCarStore } from '@/store/car3d'
 import { useAirflowSimulation } from '@/composables/car3d'
 
 export default defineComponent({

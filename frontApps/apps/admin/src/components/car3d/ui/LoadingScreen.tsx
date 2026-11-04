@@ -3,7 +3,7 @@
  */
 
 import { defineComponent } from 'vue'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 import './LoadingScreen.scss'
 
 export default defineComponent({

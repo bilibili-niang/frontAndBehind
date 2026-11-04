@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { CarModel, CarColor } from '@/types/car3d'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 import { message } from '@pkg/ui'
 
 /** Draco 解码器地址（gstatic 公网 CDN；公司网络不可达时模型加载降级占位方块，见 loadModel catch） */

@@ -3,7 +3,7 @@
  */
 
 import { defineComponent } from 'vue'
-import { useCarStore, useInteractionStore } from '@/stores/car3d'
+import { useCarStore, useInteractionStore } from '@/store/car3d'
 import './HotspotPopup.scss'
 
 // SVG 图标映射

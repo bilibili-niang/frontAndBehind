@@ -6,7 +6,7 @@ import { watch, onBeforeUnmount, type Ref } from 'vue'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { DoorState } from '@/types/car3d'
-import { useInteractionStore } from '@/stores/car3d'
+import { useInteractionStore } from '@/store/car3d'
 
 export interface UseDoorAnimationOptions {
   doors: Ref<DoorState[]>

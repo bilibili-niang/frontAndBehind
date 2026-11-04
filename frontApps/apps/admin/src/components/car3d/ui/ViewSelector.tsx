@@ -3,7 +3,7 @@
  */
 
 import { defineComponent } from 'vue'
-import { useSceneStore } from '@/stores/car3d'
+import { useSceneStore } from '@/store/car3d'
 import type { CameraViewType } from '@/types/car3d'
 import './ViewSelector.scss'
 
