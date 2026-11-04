@@ -144,7 +144,7 @@ export default defineComponent({
               value={targetId.value}
               onUpdate:value={(v: string) => (targetId.value = v)}
               placeholder="输入目标条目 ID"
-              onPressEnter={() => submit()}
+              onPressEnter={() => submit(close)}
             />
             <p class="admin-share-items-confirm__warn">合并后当前条目将被删除且不可恢复，请确认目标条目 ID 无误。</p>
             <div class="admin-share-items-confirm__actions">
@@ -387,15 +387,14 @@ export default defineComponent({
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
-                  // useTableAction 仅区分 default/danger 样式，其余动作统一 default
-                  { title: '编辑', type: 'default', onClick: () => handleEdit(record) },
-                  { title: '成员资源', type: 'default', onClick: () => handleViewEdges(record) },
+                  // TableAction.type 仅 'danger' 有意义（渲染判红），默认动作不传该字段
+                  { title: '编辑', onClick: () => handleEdit(record) },
+                  { title: '成员资源', onClick: () => handleViewEdges(record) },
                   {
                     title: record.status === ITEM_STATUS.SHOW ? '隐藏' : '显示',
-                    type: 'default',
                     onClick: () => handleToggleStatus(record)
                   },
-                  { title: '合并', type: 'default', onClick: () => handleMerge(record) },
+                  { title: '合并', onClick: () => handleMerge(record) },
                   { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
                 ]
               })

@@ -88,7 +88,8 @@ export function dockerRunToCompose(input: string): DockerRunParseResult {
   const warnings: string[] = []
 
   const tokens = text.match(/"[^"]*"|'[^']*'|\S+/g) ?? []
-  const config: ServiceConfig & { detach?: boolean } = {}
+  // 解析为增量填充：image 在「未找到镜像名」守卫后必然写入，中间态用 Partial 承载（service 进 compose 前已完整）
+  const config: Partial<ServiceConfig> & { detach?: boolean } = {}
   const args: string[] = []
   let i = 0
 

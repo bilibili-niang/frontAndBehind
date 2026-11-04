@@ -240,12 +240,12 @@ export default defineComponent({
             customRender: ({ record }: CronRenderCell) =>
               useTableAction({
                 list: [
-                  { title: '日志', type: 'default', onClick: () => handleView(record) },
-                  { title: '编辑', type: 'default', onClick: () => handleEdit(record) },
+                  { title: '日志', onClick: () => handleView(record) },
+                  { title: '编辑', onClick: () => handleEdit(record) },
                   record.enabled
                     ? { title: '停止', type: 'danger', onClick: () => handleStop(record) }
-                    : { title: '启动', type: 'default', onClick: () => handleStart(record) },
-                  { title: '执行', type: 'default', onClick: () => handleExecute(record) },
+                    : { title: '启动', onClick: () => handleStart(record) },
+                  { title: '执行', onClick: () => handleExecute(record) },
                   { title: '删除', type: 'danger', onClick: () => handleDelete(record) }
                 ]
               })

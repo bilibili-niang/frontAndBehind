@@ -25,8 +25,9 @@ export default defineComponent({
     const commercialAmount = ref(100)
     const fundAmount = ref(0)
     const years = ref(30)
-    const commercialRate = ref(LATEST_LPR.commercial)
-    const fundRate = ref(LATEST_LPR.fundFirst)
+    // LATEST_LPR 为 as const 字面量对象，ref 需显式放宽为 number（InputNumber onChange 回填任意数值）
+    const commercialRate = ref<number>(LATEST_LPR.commercial)
+    const fundRate = ref<number>(LATEST_LPR.fundFirst)
 
     const summary = computed(() => {
       if (commercialAmount.value + fundAmount.value <= 0) return null

@@ -52,7 +52,9 @@ export interface ProgressStepHint {
   title?: string
 }
 
-export function useShareAsyncJob<P extends Record<string, unknown>, S extends Record<string, unknown>>(
+// P/S 约束用 object 而非 Record<string, unknown>：interface 类型无隐式索引签名不满足 Record 约束，
+// P/S 仅作为 WS 事件/格式化回调的参数类型使用，放宽到 object 不影响运行时
+export function useShareAsyncJob<P extends object, S extends object>(
   options: ShareAsyncJobOptions<P, S>
 ) {
   const active = ref(false)

@@ -27,7 +27,7 @@ interface LogSearchParams {
   status?: string
 }
 
-const formatTime = (value: string | null) => formatDate(value) || '-'
+const formatTime = (value: string | null | undefined) => (value ? formatDate(value) : '-')
 
 export default defineComponent({
   name: 'CronJobDetail',

@@ -37,7 +37,7 @@ const LINK_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
   [LINK_STATUS.ERROR]: { label: '链接异常', tone: 'warning' }
 }
 
-const formatTime = (value?: string | null) => formatDate(value)
+const formatTime = (value?: string | null) => (value ? formatDate(value) : '')
 
 /** 评分保留 1 位小数（库内存原始精度，如 8.082） */
 const formatRating = (value: unknown) => {
@@ -187,7 +187,8 @@ export default defineComponent({
             {tmdb?.posterPath ? (
               <img
                 class="share-detail-header-poster"
-                src={tmdbImageUrl(tmdb.posterPath, "w185")}
+                // tmdbImageUrl 返回 string | null，img src 契约为 string | undefined；null→undefined 渲染等价（Vue 两者均移除 attr）
+                src={tmdbImageUrl(tmdb.posterPath, "w185") || undefined}
                 alt={`${detail.title || ''} 海报`}
               />
             ) : (

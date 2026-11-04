@@ -103,7 +103,7 @@ export default defineComponent({
         content: () => (
           <SearchProviderForm
             provider={provider}
-            onSubmit={async (data) => {
+            onSubmit={async (data: AddSearchProviderParams) => {
               await submitForm(data, provider)
               modal?.close?.()
             }}
@@ -145,7 +145,7 @@ export default defineComponent({
                   <Tooltip title={provider.isEnabled ? '点击禁用' : '点击启用'}>
                     <Switch
                       checked={provider.isEnabled}
-                      onChange={(checked: boolean) => handleToggle(provider.id, checked)}
+                      onChange={(checked) => handleToggle(provider.id, checked === true)}
                     />
                   </Tooltip>
                   {!provider.isDefault && provider.isEnabled && (

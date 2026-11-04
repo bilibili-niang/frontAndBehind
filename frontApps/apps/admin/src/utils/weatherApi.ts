@@ -136,6 +136,24 @@ export function getWeatherInfo(code: number): { description: string; icon: strin
   return weatherCodeMap[code] || { description: '未知', icon: 'unknown' }
 }
 
+/** open-meteo /v1/forecast 响应结构（仅本文件消费的字段；external API 无类型包，按其文档定形） */
+interface OpenMeteoForecastResponse {
+  timezone: string
+  daily: {
+    time: string[]
+    weather_code: number[]
+    temperature_2m_max: number[]
+    temperature_2m_min: number[]
+  }
+  hourly: {
+    time: string[]
+    temperature_2m: number[]
+    precipitation_probability: number[]
+    wind_speed_10m: number[]
+    weather_code: number[]
+  }
+}
+
 /**
  * 获取 7 天天气预报
  * @param latitude 纬度
@@ -183,9 +201,10 @@ export async function fetchWeatherForecast(
     throw new Error(`天气服务请求失败（${response.status}）`)
   }
 
-  let data
+  let data: OpenMeteoForecastResponse
   try {
-    data = await response.json()
+    // response.json() 返回 unknown，外部 API 契约按 OpenMeteoForecastResponse 断言（接口无官方类型包）
+    data = (await response.json()) as OpenMeteoForecastResponse
   } catch {
     throw new Error('天气服务返回数据格式异常')
   }

@@ -84,7 +84,7 @@ export default defineComponent({
             <Button
               type="primary"
               class="weather-day-card__detail-button"
-              onClick={(event) => {
+              onClick={(event: MouseEvent) => {
                 event.stopPropagation()
                 props.onDetail()
               }}

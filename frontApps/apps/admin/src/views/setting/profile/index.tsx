@@ -331,7 +331,7 @@ export default defineComponent({
                       <div class="account-profile__bind-sync">
                         <Switch
                           checked={syncProfile.value}
-                          onChange={(checked: boolean) => (syncProfile.value = checked)}
+                          onChange={(checked) => { syncProfile.value = checked === true }}
                         />
                         <span class="account-profile__bind-sync-tip">绑定后使用 GitHub 头像和邮箱覆盖本账号（不影响昵称与密码）</span>
                       </div>
