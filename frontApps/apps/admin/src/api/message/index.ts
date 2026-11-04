@@ -50,23 +50,23 @@ export const listMessages = (
     request.get("/api/message/list", {
       params: { current: params.current, size: params.size, status: params.status === "unread" ? "unread" : undefined },
     })
-  ).reqToast({ showSuccess: false });
+  ).reqToast({ showSuccess: false, errorMsg: "获取消息列表失败" });
 
-/** 未读数（铃铛角标） */
+/** 未读数（铃铛角标）——WS 推送/页面切换驱动拉取，失败 toast 有重复弹出风险（C03-a 例外申报：现状已挂，保持不动） */
 export const getMessageUnreadCount = (): Promise<ResponseChain<{ count: number }> | null> =>
-  reqResolve(request.get("/api/message/unread-count")).reqToast({ showSuccess: false });
+  reqResolve(request.get("/api/message/unread-count")).reqToast({ showSuccess: false, errorMsg: "获取未读数失败" });
 
 /** 标记已读（id 集合） */
 export const markMessagesRead = (ids: string[]): Promise<ResponseChain<{ updated: number }> | null> =>
-  reqResolve(request.post("/api/message/read", { ids })).reqToast({ showSuccess: false });
+  reqResolve(request.post("/api/message/read", { ids })).reqToast({ showSuccess: false, errorMsg: "标记已读失败" });
 
 /** 全部已读 */
 export const markAllMessagesRead = (): Promise<ResponseChain<{ updated: number }> | null> =>
-  reqResolve(request.post("/api/message/read-all")).reqToast({ showSuccess: false });
+  reqResolve(request.post("/api/message/read-all")).reqToast({ showSuccess: false, errorMsg: "全部已读操作失败" });
 
 /** 清空已读（硬删已读行） */
 export const clearReadMessages = (): Promise<ResponseChain<{ removed: number }> | null> =>
-  reqResolve(request.post("/api/message/clear-read")).reqToast({ showSuccess: false });
+  reqResolve(request.post("/api/message/clear-read")).reqToast({ showSuccess: false, errorMsg: "清空已读消息失败" });
 
 /** 任务执行日志行（0930 消息展开明细，回查 app_log 任务窗口） */
 export interface TaskLogLine {
@@ -84,4 +84,4 @@ export interface TaskLogData {
 
 /** 任务执行日志回查（jobId 来自消息记录，后端校验消息归属本人） */
 export const fetchTaskLog = (jobId: string): Promise<ResponseChain<TaskLogData> | null> =>
-  reqResolve(request.get(`/api/message/task-log/${jobId}`)).reqToast({ showSuccess: false });
+  reqResolve(request.get(`/api/message/task-log/${jobId}`)).reqToast({ showSuccess: false, errorMsg: "获取任务执行日志失败" });

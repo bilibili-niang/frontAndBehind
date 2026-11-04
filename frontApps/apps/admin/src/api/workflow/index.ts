@@ -4,7 +4,7 @@
  */
 import request from "@/api/request";
 import { reqResolve } from "@pkg/utils";
-import type { ReqResolveResult } from "@pkg/utils";
+import type { ResponseChain } from "@pkg/utils";
 import type { PaginationData } from "@/api/request";
 
 // ============ 类型定义 ============
@@ -105,22 +105,32 @@ export interface EmailTemplateRow {
 
 // ============ 接口 ============
 
-export const getWorkflowNodeTypes = (): ReqResolveResult<NodeTypeDescriptor[]> =>
-  reqResolve(request.get("/api/workflow/node-types"))
+export const getWorkflowNodeTypes = (): Promise<ResponseChain<NodeTypeDescriptor[]> | null> =>
+  reqResolve(request.get("/api/workflow/node-types")).reqToast({
+    showSuccess: false,
+    errorMsg: "获取节点类型失败",
+  })
 
 export const listWorkflowDefinitions = (params: {
   current: number;
   size: number;
   keyword?: string;
-}): ReqResolveResult<PaginationData<WorkflowDefinitionRow>> =>
-  reqResolve(request.get("/api/workflow/list", { params }))
+}): Promise<ResponseChain<PaginationData<WorkflowDefinitionRow>> | null> =>
+  reqResolve(request.get("/api/workflow/list", { params })).reqToast({
+    showSuccess: false,
+    errorMsg: "获取工作流列表失败",
+  })
 
 export const createWorkflow = (payload: {
   name: string;
   description?: string;
   nodes: WorkflowNodeConfig[];
   edges: WorkflowEdgeConfig[];
-}): ReqResolveResult<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/create", payload));
+}): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
+  reqResolve(request.post("/api/workflow/create", payload)).reqToast({
+    successMsg: "工作流已创建",
+    errorMsg: "创建工作流失败",
+  });
 
 export const updateWorkflow = (payload: {
   id: number;
@@ -128,40 +138,66 @@ export const updateWorkflow = (payload: {
   description?: string;
   nodes: WorkflowNodeConfig[];
   edges: WorkflowEdgeConfig[];
-}): ReqResolveResult<WorkflowDefinitionRow> => reqResolve(request.post("/api/workflow/update", payload));
+}): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
+  reqResolve(request.post("/api/workflow/update", payload)).reqToast({
+    successMsg: "工作流已保存",
+    errorMsg: "保存工作流失败",
+  });
 
-export const deleteWorkflow = (id: number): ReqResolveResult<null> =>
-  reqResolve(request.post("/api/workflow/delete", { id }))
+export const deleteWorkflow = (id: number): Promise<ResponseChain<null> | null> =>
+  reqResolve(request.post("/api/workflow/delete", { id })).reqToast({
+    successMsg: "工作流已删除",
+    errorMsg: "删除工作流失败",
+  })
 
-export const getWorkflowDetail = (id: number): ReqResolveResult<WorkflowDefinitionRow> =>
-  reqResolve(request.get("/api/workflow/detail", { params: { id } }))
+export const getWorkflowDetail = (id: number): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
+  reqResolve(request.get("/api/workflow/detail", { params: { id } })).reqToast({
+    showSuccess: false,
+    errorMsg: "获取工作流详情失败",
+  })
 
 export const runWorkflow = (
   definitionId: number,
   input: Record<string, any>
-): ReqResolveResult<{ runId: number }> => reqResolve(request.post("/api/workflow/run", { definitionId, input }));
+): Promise<ResponseChain<{ runId: number }> | null> =>
+  reqResolve(request.post("/api/workflow/run", { definitionId, input })).reqToast({
+    successMsg: "已触发运行",
+    errorMsg: "触发运行失败",
+  });
 
 export const listWorkflowRuns = (params: {
   current: number;
   size: number;
   definitionId?: number;
   status?: string;
-}): ReqResolveResult<PaginationData<WorkflowRunRow>> =>
-  reqResolve(request.get("/api/workflow/run/list", { params }))
+}): Promise<ResponseChain<PaginationData<WorkflowRunRow>> | null> =>
+  reqResolve(request.get("/api/workflow/run/list", { params })).reqToast({
+    showSuccess: false,
+    errorMsg: "获取运行列表失败",
+  })
 
-export const getWorkflowRunDetail = (runId: number): ReqResolveResult<WorkflowRunDetail> =>
-  reqResolve(request.get("/api/workflow/run/detail", { params: { runId } }))
+export const getWorkflowRunDetail = (runId: number): Promise<ResponseChain<WorkflowRunDetail> | null> =>
+  reqResolve(request.get("/api/workflow/run/detail", { params: { runId } })).reqToast({
+    showSuccess: false,
+    errorMsg: "获取运行详情失败",
+  })
 
-export const cancelWorkflowRun = (id: number): ReqResolveResult<{ cancelled: boolean }> =>
-  reqResolve(request.post("/api/workflow/run/cancel", { id }))
+export const cancelWorkflowRun = (id: number): Promise<ResponseChain<{ cancelled: boolean }> | null> =>
+  reqResolve(request.post("/api/workflow/run/cancel", { id })).reqToast({
+    successMsg: "已取消运行",
+    errorMsg: "取消运行失败",
+  })
 
 // ============ 邮件模板（S8） ============
 
 export const listEmailTemplates = (params: {
   current: number;
   size: number;
-}): ReqResolveResult<PaginationData<EmailTemplateRow>> =>
-  reqResolve(request.get("/api/workflow/template/list", { params }))
+}): Promise<ResponseChain<PaginationData<EmailTemplateRow>> | null> =>
+  reqResolve(request.get("/api/workflow/template/list", { params })).reqToast({
+    showSuccess: false,
+    errorMsg: "获取邮件模板列表失败",
+  })
 
 export const createEmailTemplate = (payload: {
   name: string;
@@ -169,7 +205,11 @@ export const createEmailTemplate = (payload: {
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
   source?: "ai" | "manual";
-}): ReqResolveResult<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/create", payload));
+}): Promise<ResponseChain<EmailTemplateRow> | null> =>
+  reqResolve(request.post("/api/workflow/template/create", payload)).reqToast({
+    successMsg: "模板已创建",
+    errorMsg: "创建邮件模板失败",
+  });
 
 export const updateEmailTemplate = (payload: {
   id: number;
@@ -177,7 +217,14 @@ export const updateEmailTemplate = (payload: {
   subjectTpl: string;
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
-}): ReqResolveResult<EmailTemplateRow> => reqResolve(request.post("/api/workflow/template/update", payload));
+}): Promise<ResponseChain<EmailTemplateRow> | null> =>
+  reqResolve(request.post("/api/workflow/template/update", payload)).reqToast({
+    successMsg: "模板已保存",
+    errorMsg: "保存邮件模板失败",
+  });
 
-export const deleteEmailTemplate = (id: number): ReqResolveResult<null> =>
-  reqResolve(request.post("/api/workflow/template/delete", { id }))
+export const deleteEmailTemplate = (id: number): Promise<ResponseChain<null> | null> =>
+  reqResolve(request.post("/api/workflow/template/delete", { id })).reqToast({
+    successMsg: "模板已删除",
+    errorMsg: "删除邮件模板失败",
+  })

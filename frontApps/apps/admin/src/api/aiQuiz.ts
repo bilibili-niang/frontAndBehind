@@ -5,6 +5,7 @@
  * 统一改走 request 封装（VITE_APP_BASE_API 浏览器直连后端，noToken 剥鉴权头）
  */
 import request from "./request";
+import { reqResolve } from "@pkg/utils";
 
 export interface AiQuizRecordRow {
   id: string;
@@ -35,18 +36,18 @@ export const listAiQuiz = (params: {
   theme?: string;
   status?: string;
 }) =>
-  request<{ records: AiQuizRecordRow[]; total: number; current: number; size: number }>({
+  reqResolve<{ records: AiQuizRecordRow[]; total: number; current: number; size: number }>({
     url: "/api/ai-quiz/list",
     method: "get",
     params,
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "获取答题记录列表失败" });
 
 /** 记录完整详情（题目/答案/分析全文） */
 export const getAiQuizDetail = (id: string) =>
-  request<AiQuizRecordDetail>({
+  reqResolve<AiQuizRecordDetail>({
     url: `/api/ai-quiz/detail/${id}`,
     method: "get",
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "获取答题记录详情失败" });
 
 export const AI_QUIZ_STATUS_OPTIONS = [
   { value: "questioning", label: "答题中" },
@@ -107,13 +108,13 @@ export interface AiQuizSessionDetail {
 
 /** 创建答题会话（匿名，IP 限频；同步整卷生成 10 题，耗时约 30s） */
 export const startAiQuiz = (data: { theme: string; nickname?: string }) =>
-  request<AiQuizStartResult>({
+  reqResolve<AiQuizStartResult>({
     url: "/api/ai-quiz/start",
     method: "post",
     data,
     timeout: 120000,
     ...quizAuth(),
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "创建答题会话失败" });
 
 /** 批量提交整卷答案（一次性全部作答） */
 export const answerAllAiQuiz = (
@@ -121,26 +122,26 @@ export const answerAllAiQuiz = (
   ownerToken: string,
   answers: Array<{ index: number; choice: number }>
 ) =>
-  request<{ finished: boolean }>({
+  reqResolve<{ finished: boolean }>({
     url: `/api/ai-quiz/${id}/answers`,
     method: "post",
     data: { answers },
     ...quizAuth(ownerToken),
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "提交答案失败" });
 
 /** 触发 AI 分析（需答完；LLM 耗时 5~20s） */
 export const analyzeAiQuiz = (id: string, ownerToken: string) =>
-  request<AiQuizAnalysis>({
+  reqResolve<AiQuizAnalysis>({
     url: `/api/ai-quiz/${id}/analyze`,
     method: "post",
     timeout: 180000,
     ...quizAuth(ownerToken),
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "AI 分析失败，请稍后重试" });
 
 /** 会话详情（刷新恢复；需 x-quiz-token 归属校验） */
 export const getAiQuizSession = (id: string, ownerToken: string) =>
-  request<AiQuizSessionDetail>({
+  reqResolve<AiQuizSessionDetail>({
     url: `/api/ai-quiz/${id}`,
     method: "get",
     ...quizAuth(ownerToken),
-  });
+  }).reqToast({ showSuccess: false, errorMsg: "获取答题会话失败" });
