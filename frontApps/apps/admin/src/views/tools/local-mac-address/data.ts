@@ -1,5 +1,5 @@
 // 本地 MAC 查看方法指引数据（E 类：浏览器读不到 MAC，本页为各系统自查指引）
-import type { MemoSection } from '../../components/ContentMemoShell/index'
+import type { MemoSection } from '../components/ContentMemoShell/index'
 
 export const MAC_GUIDE: MemoSection[] = [
   {

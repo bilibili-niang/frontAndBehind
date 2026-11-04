@@ -1,5 +1,5 @@
 // Windows 备忘录数据（E 类内容页）
-import type { MemoSection } from '../../components/ContentMemoShell/index'
+import type { MemoSection } from '../components/ContentMemoShell/index'
 
 export const WINDOWS_MEMO: MemoSection[] = [
   {

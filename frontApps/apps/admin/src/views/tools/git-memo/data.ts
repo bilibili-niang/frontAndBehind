@@ -1,5 +1,5 @@
 // Git 备忘录数据（E 类内容页，点击条目复制）
-import type { MemoSection } from '../../components/ContentMemoShell/index'
+import type { MemoSection } from '../components/ContentMemoShell/index'
 
 export const GIT_MEMO: MemoSection[] = [
   {
