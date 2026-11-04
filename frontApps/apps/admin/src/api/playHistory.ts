@@ -39,34 +39,42 @@ export const reportPlayProgress = (data: PlayReportPayload) =>
 
 /** 恢复进度查询（播放器打开时 seek 依据） */
 export const getPlayProgress = (shareId: string, fid: string) =>
-  reqResolve<{ position: number; duration: number | null } | null>({
-    url: "/api/play-history/progress",
-    method: "get",
-    params: { shareId, fid },
-    ignoreLogin: true,
-  }).reqToast({ showSuccess: false, errorMsg: "获取播放进度失败" });
+  reqResolve<{ position: number; duration: number | null } | null>(
+    request({
+      url: "/api/play-history/progress",
+      method: "get",
+      params: { shareId, fid },
+      ignoreLogin: true,
+    }),
+  ).reqToast({ showSuccess: false, errorMsg: "获取播放进度失败" });
 
 /** 历史页分页（updatedAt 倒序） */
 export const listPlayHistory = (params: { current?: number; size?: number }) =>
-  reqResolve<{ records: PlayHistoryRow[]; total: number; current: number; size: number }>({
-    url: "/api/play-history/list",
-    method: "get",
-    params,
-    ignoreLogin: true,
-  }).reqToast({ showSuccess: false, errorMsg: "获取播放历史失败" });
+  reqResolve<{ records: PlayHistoryRow[]; total: number; current: number; size: number }>(
+    request({
+      url: "/api/play-history/list",
+      method: "get",
+      params,
+      ignoreLogin: true,
+    }),
+  ).reqToast({ showSuccess: false, errorMsg: "获取播放历史失败" });
 
 /** 删除单条 */
 export const removePlayHistory = (id: string) =>
-  reqResolve<boolean>({
-    url: `/api/play-history/${id}`,
-    method: "delete",
-    ignoreLogin: true,
-  }).reqToast({ successMsg: "记录已删除", errorMsg: "删除播放记录失败" });
+  reqResolve<boolean>(
+    request({
+      url: `/api/play-history/${id}`,
+      method: "delete",
+      ignoreLogin: true,
+    }),
+  ).reqToast({ successMsg: "记录已删除", errorMsg: "删除播放记录失败" });
 
 /** 清空全部 */
 export const clearPlayHistory = () =>
-  reqResolve<number>({
-    url: "/api/play-history",
-    method: "delete",
-    ignoreLogin: true,
-  }).reqToast({ successMsg: "播放记录已清空", errorMsg: "清空播放记录失败" });
+  reqResolve<number>(
+    request({
+      url: "/api/play-history",
+      method: "delete",
+      ignoreLogin: true,
+    }),
+  ).reqToast({ successMsg: "播放记录已清空", errorMsg: "清空播放记录失败" });
