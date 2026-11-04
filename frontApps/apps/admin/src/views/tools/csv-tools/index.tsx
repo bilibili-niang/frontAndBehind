@@ -90,7 +90,10 @@ export default defineComponent({
       return out
     })
 
-    return () => (
+    return () => {
+      // 渲染函数体内提取常量：ref.value 跨嵌套闭包（map 回调）不保持判别收窄，const 引用可收窄
+      const result = parsed.value
+      return (
       <ToolPageShell title="CSV 工具箱" description="预览、格式转换、编码转换与分割，全程本地处理。">
         <Tabs v-model:activeKey={activeTab.value}>
           <TabPane key="preview" tab="预览与转换">
@@ -102,24 +105,24 @@ export default defineComponent({
                 onChange={(e: { target: { value: string } }) => (csvText.value = e.target.value)}
               />
               <div class="tool-plain__divider" />
-              {!parsed.value.ok ? (
-                <div class="transform-pane__error" role="alert">{parsed.value.message}</div>
-              ) : parsed.value.rows.length ? (
+              {!result.ok ? (
+                <div class="transform-pane__error" role="alert">{result.message}</div>
+              ) : result.rows.length ? (
                 <>
-                  <span class="tool-plain__label">预览（{parsed.value.rows.length} 行）</span>
+                  <span class="tool-plain__label">预览（{result.rows.length} 行）</span>
                   <div class="csv-pane__table-wrap">
                     <table class="csv-pane__table">
                       <thead>
                         <tr>
-                          {parsed.value.columns.map((col) => (
+                          {result.columns.map((col) => (
                             <th key={col}>{col}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
-                        {parsed.value.rows.slice(0, 50).map((row, i) => (
+                        {result.rows.slice(0, 50).map((row, i) => (
                           <tr key={i}>
-                            {parsed.value.columns.map((col) => (
+                            {result.columns.map((col) => (
                               <td key={col}>{row[col]}</td>
                             ))}
                           </tr>
@@ -224,6 +227,7 @@ export default defineComponent({
           </TabPane>
         </Tabs>
       </ToolPageShell>
-    )
+      )
+    }
   }
 })

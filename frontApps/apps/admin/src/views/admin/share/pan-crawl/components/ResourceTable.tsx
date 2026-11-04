@@ -5,7 +5,8 @@ import { PLATFORM_TAG_LABEL } from '@/constants/share'
 import type { PanCrawlTaskProgress } from '@/api/pan-crawl'
 
 /** 空态文案透出去重语义：提取了但全与库内重复时，不再笼统说「未命中」（2026-10-09） */
-const emptyResultText = (progress?: PanCrawlTaskProgress): string => {
+// 入参放宽 null：store.currentProgress 为 PanCrawlTaskProgress | null，函数体走可选链无空值风险
+const emptyResultText = (progress?: PanCrawlTaskProgress | null): string => {
   const extracted = progress?.extractedCount ?? 0
   const duplicate = progress?.duplicateCount ?? 0
   if (extracted > 0 && duplicate > 0) {

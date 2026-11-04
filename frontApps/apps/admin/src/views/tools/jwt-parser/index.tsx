@@ -30,7 +30,10 @@ export default defineComponent({
       }
     })
 
-    return () => (
+    return () => {
+      // 渲染函数体内提取常量：ref.value 跨嵌套闭包（onClick 回调）不保持判别收窄，const 引用可收窄
+      const result = parsed.value
+      return (
       <ToolPageShell title="登录令牌解析" description="粘贴 JWT（三段点分），解码 Header / Payload 展示。">
         <div class="tool-plain__panel">
           <Input type="textarea"
@@ -40,42 +43,43 @@ export default defineComponent({
             onChange={(e: { target: { value: string } }) => (token.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
-          {!parsed.value ? null : parsed.value.ok ? (
+          {!result ? null : result.ok ? (
             <div class="jwt-pane__sections">
               <div class="jwt-pane__section">
                 <div class="jwt-pane__section-head">
                   <span class="tool-plain__label">Header</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyText(JSON.stringify(parsed.value.ok ? parsed.value.data.header : null), '已复制 Header')}
+                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.header : null), '已复制 Header')}
                   >
                     复制
                   </button>
                 </div>
-                <JsonView data={parsed.value.data.header} />
+                <JsonView data={result.data.header} />
               </div>
               <div class="jwt-pane__section">
                 <div class="jwt-pane__section-head">
                   <span class="tool-plain__label">Payload</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyText(JSON.stringify(parsed.value.ok ? parsed.value.data.payload : null), '已复制 Payload')}
+                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.payload : null), '已复制 Payload')}
                   >
                     复制
                   </button>
                 </div>
-                <JsonView data={parsed.value.data.payload} />
+                <JsonView data={result.data.payload} />
               </div>
               <div class="jwt-pane__section">
                 <span class="tool-plain__label">Signature（未校验）</span>
-                <p class="jwt-pane__signature">{parsed.value.data.signature}</p>
+                <p class="jwt-pane__signature">{result.data.signature}</p>
               </div>
             </div>
           ) : (
-            <div class="transform-pane__error" role="alert">{parsed.value.message}</div>
+            <div class="transform-pane__error" role="alert">{result.message}</div>
           )}
         </div>
       </ToolPageShell>
-    )
+      )
+    }
   }
 })

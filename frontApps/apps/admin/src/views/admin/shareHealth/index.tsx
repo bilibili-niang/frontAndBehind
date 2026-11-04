@@ -388,7 +388,10 @@ export default defineComponent({
         {renderLatest()}
         <Segmented
           value={activeTab.value}
-          onUpdate:value={(val: 'trend' | 'abnormal') => (activeTab.value = val)}
+          onUpdate:value={(val) => {
+            // Segmented options 仅含 trend/abnormal 两值，运行时必命中其一（零行为变化）
+            if (val === 'trend' || val === 'abnormal') activeTab.value = val
+          }}
           options={[
             { label: '健康度趋势', value: 'trend' },
             { label: '异常资源', value: 'abnormal' }
@@ -402,8 +405,11 @@ export default defineComponent({
             <div class="share-health-abnormal-toolbar">
               <Segmented
                 value={abnormalType.value}
-                onUpdate:value={(val: AbnormalType) => {
-                  abnormalType.value = val
+                onUpdate:value={(val) => {
+                  // 用 options 反查收窄 SegmentedValue → AbnormalType；options 恒含 val，运行时必命中
+                  const next = ABNORMAL_TYPE_OPTIONS.find((opt) => opt.value === val)?.value
+                  if (next === undefined) return
+                  abnormalType.value = next
                   abnormalTable.refresh()
                 }}
                 options={ABNORMAL_TYPE_OPTIONS}

@@ -3,6 +3,7 @@ import { Button, Input, Select, Switch, message } from '@pkg/ui'
 import '../styles.scss'
 import {
   type SearchProviderConfig,
+  type SearchProviderType,
   type AddSearchProviderParams,
   ADDABLE_PROVIDER_TYPES,
   BUILT_IN_PROVIDER_TYPES
@@ -32,7 +33,8 @@ export default defineComponent({
   },
   setup(props) {
     const name = ref('')
-    const type = ref<'serpapi' | 'bocha' | 'duckduckgo' | 'tgChannel'>('serpapi')
+    // 编辑模式 watch 会回填 provider.type（SearchProviderType 全量 7 值，含 bing/uapi 等非本表单可选类型），ref 放宽到全量联合
+    const type = ref<SearchProviderType>('serpapi')
     const isEnabled = ref(true)
     const isDefault = ref(false)
     const priority = ref(0)
@@ -191,7 +193,9 @@ export default defineComponent({
       try {
         await props.onSubmit({
           name: name.value.trim(),
-          type: type.value,
+          // 新增模式 type 下拉仅 serpapi/bocha 可选（addableTypeOptions），恒满足契约；
+          // 编辑内置 provider 时 Manager 端 submitForm 会 delete type 再走 update
+          type: type.value as AddSearchProviderParams['type'],
           isEnabled: isEnabled.value,
           isDefault: isDefault.value,
           priority: priority.value,

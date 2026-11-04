@@ -120,8 +120,12 @@ export default defineComponent({
       try {
         const res = await listWorkflowDefinitions({ current: 1, size: 200 })
         if (res?.isSuccess()) {
-          workflowOptions.value = res.getData().records
-          workflowLoaded = true
+          // getData() 类型为 PaginationData | null，成功链路下仍需判空收窄
+          const data = res.getData()
+          if (data) {
+            workflowOptions.value = data.records
+            workflowLoaded = true
+          }
         }
       } finally {
         workflowLoading.value = false
