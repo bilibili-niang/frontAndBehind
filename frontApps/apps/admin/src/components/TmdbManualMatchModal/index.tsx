@@ -159,7 +159,8 @@ export default defineComponent({
         const res = await adminTmdbManualBind({
           shareId: props.share.id,
           items: selectedResults.value.map(item => ({
-            source: item.source,
+            // 搜索结果 source 恒为可搜索来源（custom 仅由自定义绑定产生、不参与搜索），类型超集一次性收窄
+            source: item.source as SearchableMetaSource,
             externalId: item.externalId,
             mediaType: item.mediaType
           })),
@@ -197,7 +198,10 @@ export default defineComponent({
             <div class="tmdb-manual-match-modal__mode">
               <Segmented
                 value={mode.value}
-                onUpdate:value={(val: MatchMode) => (mode.value = val)}
+                onUpdate:value={(val) => {
+                  // SegmentedValue（string|number）守卫收窄回 MatchMode；options 只产 search/custom 两值，运行时恒命中
+                  if (val === 'search' || val === 'custom') mode.value = val
+                }}
                 options={[
                   { label: '搜索匹配', value: 'search' },
                   { label: '自定义信息', value: 'custom' }

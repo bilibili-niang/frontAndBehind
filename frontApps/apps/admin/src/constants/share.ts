@@ -220,7 +220,8 @@ export const REPORT_STATUS_TAG_CONFIG: Record<number, { label: string; color: st
 /** 投诉处理状态筛选选项 */
 export const REPORT_STATUS_TAG_OPTIONS = [
   { value: 'all', label: '全部' },
-  ...toOptions(REPORT_STATUS_LABEL, true)
+  // 键与 label 与 REPORT_STATUS_LABEL 完全一致，走 StatusTagConfig 形态适配 toOptions 契约
+  ...toOptions(REPORT_STATUS_TAG_CONFIG, true)
 ]
 
 // ========== 条目管理（share_item 内容条目，后台管理） ==========

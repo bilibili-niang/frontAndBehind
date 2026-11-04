@@ -43,6 +43,10 @@ interface PanCrawlState {
   realtimeConnected: boolean
 }
 
+/** 进度未到终态（success/failed/canceled 之外）= 仍在执行；参数显式注解绕开 Pinia 对 state 的 null 收窄推断 */
+const isRunningProgress = (progress: PanCrawlTaskProgress | null): progress is PanCrawlTaskProgress =>
+  progress !== null && !['success', 'failed', 'canceled'].includes(progress.status)
+
 export const usePanCrawlStore = defineStore('pan-crawl', {
   state: (): PanCrawlState => ({
     taskList: [],
@@ -148,7 +152,9 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
       await this.fetchProgress(taskId)
       await this.fetchResources({ taskId })
       this.subscribeTaskRealtime(taskId)
-      if (this.currentProgress && !['success', 'failed', 'canceled'].includes(this.currentProgress.status) && realtimeClient.getState() !== 'open') {
+      // Pinia 对 currentProgress 的推断异常（this.currentProgress 被推成纯 null，局部 const 连显式注解
+      // 都会被初始化表达式收窄回 never），判定逻辑移入 isRunningProgress 谓词、以参数注解表达
+      if (isRunningProgress(this.currentProgress) && realtimeClient.getState() !== 'open') {
         this.startProgressPolling(taskId)
       }
     },

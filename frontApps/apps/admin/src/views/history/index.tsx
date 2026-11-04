@@ -175,7 +175,8 @@ export default defineComponent({
                 return (
                   <div key={row.id} class="play-history__card">
                     <div class="play-history__poster-wrap" onClick={() => goDetail(row)}>
-                      <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} lazyLoad />
+                      {/* lazyLoad 非标准属性无任何懒加载效果，改用 HTML 标准 loading="lazy" 使意图真正生效 */}
+                      <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} loading="lazy" />
                       <div class="play-history__resume-badge">▶ 继续观看</div>
                     </div>
                     <div class="play-history__body">

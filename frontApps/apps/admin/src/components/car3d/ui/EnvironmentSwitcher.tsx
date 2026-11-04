@@ -2,7 +2,7 @@
  * 环境切换器组件
  */
 
-import { defineComponent } from 'vue'
+import { defineComponent, type VNode } from 'vue'
 import { useSceneStore } from '@/store/car3d'
 import type { EnvironmentType } from '@/types/car3d'
 import './EnvironmentSwitcher.scss'
@@ -56,7 +56,8 @@ const SnowIcon = () => (
   </svg>
 )
 
-const iconMap: Record<EnvironmentType, () => JSX.Element> = {
+// Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode
+const iconMap: Record<EnvironmentType, () => VNode> = {
   showroom: ShowroomIcon,
   'city-day': CityDayIcon,
   'city-dusk': CityDuskIcon,

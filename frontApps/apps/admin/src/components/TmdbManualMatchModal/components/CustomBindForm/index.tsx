@@ -14,6 +14,12 @@ import { defineComponent, ref } from 'vue'
 import { Input, InputNumber, Segmented, message } from '@pkg/ui'
 import { adminTmdbCustomBind } from '@/api/share'
 
+/** 表单可选的 9 类内容形态（与 Segmented options 一致，后端 custom 绑定契约全集） */
+const CUSTOM_MEDIA_TYPES = ['movie', 'tv', 'game', 'book', 'comic', 'software', 'course', 'music', 'other'] as const
+
+const isCustomMediaType = (val: string | number): val is (typeof CUSTOM_MEDIA_TYPES)[number] =>
+  (CUSTOM_MEDIA_TYPES as readonly string[]).includes(String(val))
+
 export default defineComponent({
   name: 'CustomBindForm',
   props: {
@@ -107,7 +113,10 @@ export default defineComponent({
           <label class="form-row__label">类型</label>
           <Segmented
             value={customForm.value.mediaType}
-            onUpdate:value={(val: 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other') => (customForm.value.mediaType = val)}
+            onUpdate:value={(val) => {
+              // SegmentedValue（string|number）经守卫收窄回 9 类枚举；options 只产枚举值，运行时恒命中
+              if (isCustomMediaType(val)) customForm.value.mediaType = val
+            }}
             options={[
               { label: '电影', value: 'movie' },
               { label: '剧集', value: 'tv' },

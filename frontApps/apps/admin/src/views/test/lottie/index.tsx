@@ -169,9 +169,12 @@ export default defineComponent({
                 加载动画
               </Button>
             </Space>
-            <Typography.Paragraph type="secondary" class="lottie-demo-page__tip">
-              从 <a href="https://lottiefiles.com/" target="_blank">LottieFiles</a> 复制动画 URL
-            </Typography.Paragraph>
+            {/* Typography.Paragraph 类型不吃 class（antd 透传组件未合入 ReservedProps），class 外移包裹层，margin 视觉等价 */}
+            <div class="lottie-demo-page__tip">
+              <Typography.Paragraph type="secondary">
+                从 <a href="https://lottiefiles.com/" target="_blank">LottieFiles</a> 复制动画 URL
+              </Typography.Paragraph>
+            </div>
           </Card>
 
           {/* 控制面板 */}

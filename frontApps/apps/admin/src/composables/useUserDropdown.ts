@@ -15,7 +15,8 @@ export function useUserDropdown() {
 
   const userName = computed(() => auth.userInfo?.userName || '用户')
 
-  const avatar = computed(() => auth.userInfo?.avatar || null)
+  // UserDropdown 的 avatar prop 契约是 string | undefined（undefined 与 null 同为无头像语义）
+  const avatar = computed(() => auth.userInfo?.avatar || undefined)
 
   const initials = computed(() => String(userName.value || 'U').slice(0, 1).toUpperCase())
 

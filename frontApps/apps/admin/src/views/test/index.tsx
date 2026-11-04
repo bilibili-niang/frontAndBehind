@@ -59,7 +59,8 @@ export default defineComponent({
                 onSelect={handleSelect}
               >
                 {{
-                  trigger: ({ activeItem, isOpen }) => (
+                  // HoverMenu 插槽未声明类型，显式标注解构参数（activeItem 为 undefined 表示无激活项）
+                  trigger: ({ activeItem, isOpen }: { activeItem?: MenuItem; isOpen: boolean }) => (
                     <span class="test-hub-page__menu-trigger">
                       {activeItem ? (
                         <>

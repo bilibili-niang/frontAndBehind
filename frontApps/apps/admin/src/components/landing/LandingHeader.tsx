@@ -45,7 +45,10 @@ export default defineComponent({
     const handleNavClick = (item: NavItem) => {
       // 标记 requiresLogin 的项:未登录先弹登录弹窗,登录成功后再跳转,避免落进登录页
       if (item.requiresLogin) {
-        requireLogin(() => router.push(item.path))
+        // requireLogin 契约是 () => void | Promise<void>，async 包裹丢弃 push 的 NavigationFailure 返回值
+        requireLogin(async () => {
+          await router.push(item.path)
+        })
       } else {
         router.push(item.path)
       }

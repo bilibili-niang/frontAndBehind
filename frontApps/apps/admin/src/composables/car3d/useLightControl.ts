@@ -17,8 +17,8 @@ export function useLightControl(options: UseLightControlOptions) {
   const { lights, scene, getLightObject } = options
   const interactionStore = useInteractionStore()
 
-  // 转向灯闪烁定时器
-  const blinkTimers = new Map<string, number>()
+  // 转向灯闪烁定时器（ReturnType 双端适配：DOM lib 下 number / node types 下 Timeout）
+  const blinkTimers = new Map<string, ReturnType<typeof setInterval>>()
 
   // 创建体积光效果
   const createVolumetricLight = (position: [number, number, number], color: string) => {

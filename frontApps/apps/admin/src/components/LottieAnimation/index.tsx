@@ -1,6 +1,5 @@
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { Vue3Lottie } from 'vue3-lottie'
-import type { LottieAnimationItem } from 'vue3-lottie'
 import './index.scss'
 
 interface LottieAnimationProps {
@@ -19,7 +18,7 @@ interface LottieAnimationProps {
   speed?: number
   /** 初始播放帧 (0-100) */
   playOnHover?: boolean
-  /** 动画方向：1=正向，-1=反向 */
+  /** 动画方向：1=正向，-1=反向（Vue3Lottie 契约是 'forward' | 'reverse'，number 直传不被识别恒正向，透传处按语义映射） */
   direction?: 1 | -1
   /** 播放模式：normal / bounce */
   mode?: 'normal' | 'bounce'
@@ -111,7 +110,9 @@ export default defineComponent({
     const pause = () => lottieRef.value?.pause()
     const stop = () => lottieRef.value?.stop()
     const setSpeed = (speed: number) => lottieRef.value?.setSpeed(speed)
-    const setDirection = (direction: 1 | -1) => lottieRef.value?.setDirection(direction)
+    // Vue3Lottie 的方向契约是 'forward' | 'reverse'（内部再映射 lottie-web 的 1/-1），语义等价转换
+    const setDirection = (direction: 1 | -1) =>
+      lottieRef.value?.setDirection(direction === 1 ? 'forward' : 'reverse')
 
     expose({
       play,
@@ -142,7 +143,7 @@ export default defineComponent({
             loop={props.loop}
             speed={props.speed}
             playOnHover={props.playOnHover}
-            direction={props.direction}
+            direction={props.direction === -1 ? 'reverse' : 'forward'}
             mode={props.mode}
             onAnimationLoaded={handleAnimationLoaded}
             onError={handleAnimationError}

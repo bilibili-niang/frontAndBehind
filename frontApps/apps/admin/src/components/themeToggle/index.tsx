@@ -35,7 +35,8 @@ export default defineComponent({
      * 点击开关触发主题切换
      * applyTheme 会写 DOM attribute、localStorage 并派发 theme-change
      */
-    const onChange = (checked: boolean): void => {
+    // antd Switch onChange 契约是 CheckedType（string | number | boolean），运行时恒传 boolean，宽参签名兼容
+    const onChange = (checked: string | number | boolean): void => {
       const mode: 'dark' | 'light' = checked ? 'dark' : 'light'
       applyTheme(mode)
       message.success(mode === 'dark' ? '已切换深色模式' : '已切换浅色模式')
