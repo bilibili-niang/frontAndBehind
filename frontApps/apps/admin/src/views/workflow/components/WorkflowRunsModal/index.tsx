@@ -29,7 +29,8 @@ export default defineComponent({
       loading.value = true;
       try {
         const res = await listWorkflowRuns({ current: 1, size: 50, definitionId: props.definitionId });
-        if (res?.isSuccess()) rows.value = res.getData().records;
+        const data = res?.isSuccess() ? res.getData() : null;
+        if (data) rows.value = data.records;
       } finally {
         loading.value = false;
       }

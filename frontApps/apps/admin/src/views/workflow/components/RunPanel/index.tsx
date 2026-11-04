@@ -27,7 +27,9 @@ export default defineComponent({
         // reqResolve 失败走 reject（响应链无失败 resolve 形态），不存在 else 死分支
         const res = await runWorkflow(props.definitionId, { ...values.value });
         if (res?.isSuccess()) {
-          emit("started", res.getData().runId);
+          const data = res.getData();
+          if (!data) return; // 响应整体无效（success 必带 data）
+          emit("started", data.runId);
         }
       } catch {
         message.error("触发失败");

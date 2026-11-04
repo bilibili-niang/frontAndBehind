@@ -28,7 +28,8 @@ export default defineComponent({
 
     const posterUrl = computed(() => {
       if (!props.tmdbMeta?.posterPath) return "";
-      return tmdbImageUrl(props.tmdbMeta.posterPath);
+      // tmdbImageUrl 标注返回 string | null，入参非空时恒返回串；?? "" 收窄为 PosterCard image 的 string 形
+      return tmdbImageUrl(props.tmdbMeta.posterPath) ?? "";
     });
 
     const hasPoster = computed(

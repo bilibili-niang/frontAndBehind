@@ -18,6 +18,7 @@ const KindGlyph = defineComponent({
   name: "KindGlyph",
   props: { kind: { type: String as PropType<ResourceKind>, required: true } },
   setup(props) {
+    // as const：SVGAttributes 的 stroke-linecap/linejoin 是字面量联合，宽 string 不兼容，需保留字面量类型
     const frame = {
       width: "1em",
       height: "1em",
@@ -28,7 +29,7 @@ const KindGlyph = defineComponent({
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
       "aria-hidden": "true",
-    };
+    } as const;
     return () => {
       switch (props.kind) {
         case "game":

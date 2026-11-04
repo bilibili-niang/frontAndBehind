@@ -30,6 +30,12 @@ export interface BlogTagItem {
   name: string
 }
 
+/** 标签云行（getBlogTagCloud 返回）：比 BlogTagItem 多文章计数角标 */
+export interface BlogTagCloudItem extends BlogTagItem {
+  /** 该标签下的文章数（标签云角标） */
+  articleCount: number
+}
+
 export interface BlogCategoryItem {
   key: string
   name: string

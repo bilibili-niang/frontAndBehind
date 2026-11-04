@@ -19,7 +19,8 @@ export default defineComponent({
     const router = useRouter();
 
     const posterUrl = computed(() =>
-      props.work.posterPath ? tmdbImageUrl(props.work.posterPath) : "",
+      // tmdbImageUrl 标注返回 string | null，入参非空时恒返回串；?? "" 收窄为 PosterCard image 的 string 形
+      (props.work.posterPath ? tmdbImageUrl(props.work.posterPath) : "") ?? "",
     );
 
     const open = () => {

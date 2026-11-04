@@ -98,7 +98,8 @@ export default defineComponent({
       if (!val) return { title: '分享详情', description: '攒点工具网盘资源分享详情' }
       const meta = val.tmdbMeta
       const title = meta?.title || val.title || '分享详情'
-      const desc = String(meta?.overview || val.description || val.title || '').slice(0, 160)
+      // Share 行无 description 字段（原 val.description 恒 undefined，回落链等价移除）
+      const desc = String(meta?.overview || val.title || '').slice(0, 160)
       return {
         title: `${title} - 攒点工具网盘资源`,
         description: desc,

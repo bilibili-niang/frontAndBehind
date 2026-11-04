@@ -1,6 +1,6 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from "vue";
 // artplayer 5.x 起样式内置于 JS（包 exports 无 css 文件），无需单独引入样式
-import Artplayer from "artplayer";
+import Artplayer, { type Option } from "artplayer";
 import { reportPlayProgress } from "@/api/playHistory";
 import "./index.scss";
 
@@ -70,13 +70,16 @@ export default defineComponent({
         pip: true,
         miniProgressBar: true,
         hotkey: true,
-        preload: "metadata",
-        backgroundColor: "#000",
+        // 播放器黑底由容器 .video-play-modal__player 的 background: #000 提供（index.scss）；
+        // artplayer Option 无 backgroundColor/preload 键（原顶层键被运行时忽略），preload 移入下方 video 属性通道
+        // artplayer 的 moreVideoAttr 类型取自 lib.dom 的 HTMLVideoElement 成员集（无 referrerPolicy 声明），
+        // 运行时 video 支持 referrer 内容属性；第三方库类型边界一次性收窄
         moreVideoAttr: {
           playsInline: true,
+          preload: "metadata",
           // 夸克 CDN 校验 Referer：本地 referer 会 403，必须 no-referrer
           referrerPolicy: "no-referrer",
-        },
+        } as Option["moreVideoAttr"],
       });
 
       const video = art.video;

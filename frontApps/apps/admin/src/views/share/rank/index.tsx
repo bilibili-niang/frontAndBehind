@@ -100,9 +100,10 @@ export default defineComponent({
                     {item.rank}
                   </span>
                   {item.posterPath ? (
+                    // tmdbImageUrl 标注 string | null，入参非空恒返回串；?? undefined 收窄 img src 形
                     <img
                       class="rank-poster"
-                      src={tmdbImageUrl(item.posterPath)}
+                      src={tmdbImageUrl(item.posterPath) ?? undefined}
                       alt={item.title}
                       loading="lazy"
                     />

@@ -351,10 +351,11 @@ export default defineComponent({
                 size={isNarrowViewport.value ? "middle" : "large"}
                 onPressEnter={handleSearch}
               />
+              {/* Button 的 size 联合无 "middle"（antd Button 默认档 default 即 32px 中等高度，与 middle 视觉一致） */}
               <Button
                 class="share-home__search-btn"
                 type="primary"
-                size={isNarrowViewport.value ? "middle" : "large"}
+                size={isNarrowViewport.value ? "default" : "large"}
                 onClick={handleSearch}
               >
                 搜索

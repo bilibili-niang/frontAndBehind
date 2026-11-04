@@ -58,16 +58,18 @@ export function useQuarkPlay() {
       message.error("该文件缺少平台文件 ID（树缓存过旧），请先刷新文件树");
       return;
     }
-    const prefetched = takeFreshPrefetch(`${shareId}:${item.fid}`);
+    // 局部常量收窄 fid（闭包内对参数属性的收窄会失效，VideoPlayModal 的 history.fid 要求 string）
+    const fid = item.fid;
+    const prefetched = takeFreshPrefetch(`${shareId}:${fid}`);
     if (!prefetched) {
       message.loading({ key: "share-play-url", content: "正在获取播放地址…", duration: 0 });
     }
     try {
       const [res, progress] = await Promise.all([
-        prefetched ?? adminGetFilePlayUrl(shareId, item.fid),
+        prefetched ?? adminGetFilePlayUrl(shareId, fid),
         // 登录用户才查进度（未登录接口 401，静默忽略）；进度查询失败不阻塞播放
         useAuthStore().userInfo?.id
-          ? getPlayProgress(shareId, item.fid)
+          ? getPlayProgress(shareId, fid)
           : Promise.resolve(null),
       ]);
       if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
@@ -78,8 +80,8 @@ export function useQuarkPlay() {
         title: "在线播放",
         width: 960,
         // 移动端全屏播放（ui-modal-fullscreen）：窄屏或手机横屏（高度 ≤500 的横屏即手机），
-        // 桌面保持 960 常规弹窗
-        fullscreen: window.matchMedia("(max-width: 768px), (orientation: landscape) and (max-height: 500px)").matches,
+        // 桌面保持 960 常规弹窗（UseModalOptions 的键名是驼峰 fullScreen）
+        fullScreen: window.matchMedia("(max-width: 768px), (orientation: landscape) and (max-height: 500px)").matches,
         rootClassName: "admin-video-play-modal",
         content: () => (
           <VideoPlayModal
@@ -88,7 +90,7 @@ export function useQuarkPlay() {
             name={data.name}
             resolution={data.resolution}
             initialPosition={initialPosition}
-            history={{ shareId, fid: item.fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform }}
+            history={{ shareId, fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform }}
             onClose={() => playModal?.close?.()}
           />
         ),

@@ -10,8 +10,8 @@ export interface SeoMetaOptions {
   description: string
   /** 关键词数组 */
   keywords?: string[]
-  /** 分享图 URL（og:image / twitter:image） */
-  image?: string
+  /** 分享图 URL（og:image / twitter:image；null 视同无图，消费侧按 truthy 判定） */
+  image?: string | null
   /** 页面 URL（og:url / canonical） */
   url?: string
   /** og:type，默认 'website' */

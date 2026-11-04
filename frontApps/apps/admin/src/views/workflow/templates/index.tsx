@@ -91,7 +91,9 @@ export default defineComponent({
           <TemplateEditor
             row={row}
             onClose={() => editorModal?.close?.()}
-            onSave={async (patch: Partial<EmailTemplateRow>) => {
+            // TemplateEditor.submit 校验通过后回抛完整行（name/subjectTpl/bodyTpl 必填已就绪），
+            // 参数类型按该契约收窄，不再用 Partial
+            onSave={async (patch: Pick<EmailTemplateRow, "name" | "subjectTpl" | "bodyTpl"> & Partial<Pick<EmailTemplateRow, "variables" | "source">>) => {
               editorModal?.setLoading?.(true);
               const payload = {
                 name: patch.name,
@@ -146,7 +148,7 @@ export default defineComponent({
         footer: null,
         content: () => (
           // sandbox 无 allow-same-origin：AI 生成 HTML 隔离渲染，不进本页 DOM（防存储型 XSS）
-          <iframe class="workflow-templates__frame" sandbox="" srcDoc={previewHtmlFor(row)} />
+          <iframe class="workflow-templates__frame" sandbox="" srcdoc={previewHtmlFor(row)} />
         )
       });
     };
@@ -190,8 +192,8 @@ export default defineComponent({
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
-                  { title: "预览", type: "default", onClick: () => openPreview(record) },
-                  { title: "编辑", type: "default", onClick: () => openEditor({ ...record }) },
+                  { title: "预览", onClick: () => openPreview(record) },
+                  { title: "编辑", onClick: () => openEditor({ ...record }) },
                   { title: "删除", type: "danger", onClick: () => handleDelete(record) }
                 ]
               })

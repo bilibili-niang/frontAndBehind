@@ -72,6 +72,7 @@ export default defineComponent({
       const res = await getWorkflowDetail(row.id);
       if (!res?.isSuccess()) return;
       const definition = res.getData();
+      if (!definition) return; // 响应整体无效（success 必带 data）
       const startNode = definition.nodes.find(n => n.type === "start");
       const inputDefs = String(startNode?.config?.inputDefs || "")
         .split("\n")
@@ -173,9 +174,9 @@ export default defineComponent({
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
-                  { title: "编辑", type: "default", onClick: () => goEdit(record) },
-                  { title: "运行", type: "default", onClick: () => handleRun(record) },
-                  { title: "历史", type: "default", onClick: () => goRuns(record) },
+                  { title: "编辑", onClick: () => goEdit(record) },
+                  { title: "运行", onClick: () => handleRun(record) },
+                  { title: "历史", onClick: () => goRuns(record) },
                   { title: "删除", type: "danger", onClick: () => handleDelete(record) }
                 ]
               })
