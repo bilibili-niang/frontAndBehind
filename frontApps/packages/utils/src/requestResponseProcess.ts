@@ -1,6 +1,9 @@
 /**
  * 请求响应处理工具
  * 统一处理 API 响应，支持链式调用和自动 toast 提示
+ *
+ * 成败判定语义：后端 success=true 即成功（data 允许为 null，如删除类/无返回体接口）；
+ * 仅 error 存在或 success===false 才判失败，不再以 data 非空作为成功依据
  */
 
 // 注意:为避免与 @pkg/ui 形成 ESM 循环依赖,这里改为函数内 dynamic import,
@@ -52,11 +55,16 @@ function isApiSuccess(res: any): boolean {
 export class ResponseChain<T = any> {
   private data: T | null = null
   private error: Error | null = null
+  /** 后端契约层的 success 标志；未传入（如直接 new）时为 undefined，不参与失败判定 */
+  private success?: boolean
 
-  constructor(data: T | null, error?: Error) {
+  constructor(data: T | null, error?: Error, success?: boolean) {
     this.data = data
     if (error) {
       this.error = error
+    }
+    if (success !== undefined) {
+      this.success = success
     }
   }
 
@@ -99,18 +107,21 @@ export class ResponseChain<T = any> {
 
   /**
    * 判断请求是否成功
+   *
+   * 失败语义：仅当存在 error、或后端显式 success === false 时才判失败；
+   * data 为 null（success=true 且删除类/无返回体接口的正常响应）不影响成功判定
    */
   isSuccess(): boolean {
-    return this.error === null && this.data !== null
+    return this.error === null && this.success !== false
   }
 
   /**
    * 处理成功情况
-   * @param callback 成功时的回调函数
+   * @param callback 成功时的回调函数；data 可能为 null（success=true 且后端无返回体的场景，调用方按契约处理）
    */
   ok<R = any>(callback: (data: T) => R): R | undefined {
-    if (this.error === null && this.data !== null) {
-      return callback(this.data)
+    if (this.isSuccess()) {
+      return callback(this.data as T)
     }
     return undefined
   }
@@ -161,7 +172,8 @@ export function reqResolve<T = any>(apiPromise: Promise<any>): ReqResolveResult<
     apiPromise
       .then((res: ApiResponse<T>) => {
         if (isApiSuccess(res)) {
-          resolve(new ResponseChain<T>(res.data ?? null as any))
+          // success=true 即成功：data 允许为 null（删除类/无返回体接口），success 标志透传给 chain
+          resolve(new ResponseChain<T>(res.data ?? null, undefined, res.success))
         } else {
           const errorMessage = getErrorMessage(res)
           reject(new Error(errorMessage))
