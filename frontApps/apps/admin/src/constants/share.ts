@@ -1,4 +1,7 @@
 import type { StatusTagConfig } from './types'
+// 前后端共享契约真源（shared/contracts，2026-11-04 C02 迁移）：枚举字面值/WS 前缀不再手写
+import { LINK_STATUS, SHARE_STATUS, WS_EVENT, buildEventKey } from '@zandian/contracts'
+import type { WsTaskEventPhase } from '@zandian/contracts'
 
 /**
  * 分享域弹窗宽度常量（useModal width 引用，避免字面量散落各处）
@@ -47,20 +50,9 @@ export const META_SOURCE_OPTIONS: { value: SearchableMetaSource; label: string }
   label: `${TMDB_SOURCE_LABEL[value]} · ${META_SOURCE_DESC[value]}`,
 }))
 
-export const SHARE_STATUS = {
-  ONLINE: 0,
-  OFFLINE: 1,
-  DELETED: 2
-} as const
-
-import { LINK_STATUS } from '@pkg/config'
-export { LINK_STATUS }
-
-export const SHARE_SOURCE_TYPE = {
-  MANUAL: 'manual',
-  CRAWL: 'crawl',
-  IMPORT: 'import'
-} as const
+// SHARE_STATUS / SHARE_SOURCE_TYPE / LINK_STATUS 真源在 @zandian/contracts（前后端共享契约包），
+// re-export 维持既有导入路径零改动；展示用 TAG/LABEL 映射留在下方各端派生
+export { LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS } from '@zandian/contracts'
 
 /** 平台名称映射(单一来源在 @pkg/config,前端 B2/B6 收敛,此处 re-export 维持既有导入路径) */
 import { PLATFORM_LABELS, PLATFORM_META } from '@pkg/config'
@@ -294,21 +286,22 @@ export const ITEM_EXTERNAL_SOURCE_TAG_OPTIONS = toOptions(ITEM_EXTERNAL_SOURCE_T
 
 
 // ==================== WS 实时任务事件 topic ====================
-// ⚠️ 与后端 realtime/eventKey.ts 的构造函数及 isAllowedEventKey 白名单严格一致，
-// 两端任一侧改动必须同步（不一致 = 订阅静默失效，无任何报错）
+// 真源在 @zandian/contracts 的 WS_EVENT（与后端 realtime/eventKey.ts 同一常量，2026-11-04 C02 迁移），
+// 此处 re-export 全量前缀与 buildEventKey 供新增订阅使用；下方 WS_TOPIC_PREFIX / taskEventKey
+// 为既有消费方保留的 4 任务别名，前缀值与拼装一律从共享常量派生（不再手写字面前缀）
+
+export { WS_EVENT, buildEventKey, type WsTaskEventPhase } from '@zandian/contracts'
 
 export const WS_TOPIC_PREFIX = {
-  linkCheck: 'share:link-check',
-  fileTreeRefresh: 'share:file-tree-refresh',
-  tmdbEnrich: 'share:tmdb-enrich',
-  aiReview: 'share:ai-review',
+  linkCheck: WS_EVENT.SHARE_LINK_CHECK,
+  fileTreeRefresh: WS_EVENT.SHARE_FILE_TREE_REFRESH,
+  tmdbEnrich: WS_EVENT.SHARE_TMDB_ENRICH,
+  aiReview: WS_EVENT.SHARE_AI_REVIEW,
 } as const
 
-export type WsTaskEventPhase = 'progress' | 'finished'
-
 export const taskEventKey = {
-  linkCheck: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.linkCheck}:${jobId}:${event}`,
-  fileTreeRefresh: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.fileTreeRefresh}:${jobId}:${event}`,
-  tmdbEnrich: (jobId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.tmdbEnrich}:${jobId}:${event}`,
-  aiReview: (runId: string, event: WsTaskEventPhase) => `${WS_TOPIC_PREFIX.aiReview}:${runId}:${event}`,
+  linkCheck: (jobId: string, event: WsTaskEventPhase) => buildEventKey(WS_EVENT.SHARE_LINK_CHECK, jobId, event),
+  fileTreeRefresh: (jobId: string, event: WsTaskEventPhase) => buildEventKey(WS_EVENT.SHARE_FILE_TREE_REFRESH, jobId, event),
+  tmdbEnrich: (jobId: string, event: WsTaskEventPhase) => buildEventKey(WS_EVENT.SHARE_TMDB_ENRICH, jobId, event),
+  aiReview: (runId: string, event: WsTaskEventPhase) => buildEventKey(WS_EVENT.SHARE_AI_REVIEW, runId, event),
 }

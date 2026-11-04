@@ -3,7 +3,17 @@
  *
  * 消费方：@pkg/ui resource-card（卡片短标签+链接状态）、
  * apps/admin constants/share.ts（全量平台名）、views/share-public（链接状态）
+ *
+ * 2026-11-04 契约治理（C02）：LINK_STATUS 与平台键列表（SHARE_PLATFORMS）真源迁入
+ * @zandian/contracts（shared/contracts，前后端 link: 共享），此处 re-export 维持既有
+ * 导入路径零改动；PLATFORM_META 通过 satisfies 锁定键集必须与 SHARE_PLATFORMS 全等
+ * （后端加/改平台而前端漏跟时，这里编译期报错，不再静默漂移）。展示文案（label/short/tagColor）
+ * 仍以本表为前端文本真源。
  */
+import type { SharePlatform } from '@zandian/contracts'
+
+export { LINK_STATUS, SHARE_PLATFORMS } from '@zandian/contracts'
+export type { LinkStatus, SharePlatform } from '@zandian/contracts'
 
 /**
  * 平台元数据注册表（2026-10-27 收敛：六源合一后的前端文本真源，
@@ -15,7 +25,7 @@
  *
  * 派生：PLATFORM_LABELS / PLATFORM_LABELS_CARD / admin PLATFORM_TAG_LABEL 均自本表派生；
  * icon（WorkCardItem/platformIcons）与 CSS 类（@pkg/ui PLATFORM_CLASSES）留在各自层同键挂靠，
- * 键集一致性由 parity 哨兵校验。
+ * 键集一致性由 satisfies Record<SharePlatform, PlatformMeta> 编译期锁定 + parity 哨兵校验。
  */
 export interface PlatformMeta {
   label: string
@@ -36,7 +46,7 @@ export const PLATFORM_META: Record<string, PlatformMeta> = {
   ONEDRIVE: { label: 'OneDrive', short: 'OneDrive', tagColor: 'blue' },
   GOOGLE: { label: 'Google Drive', short: 'GDrive', tagColor: 'cyan' },
   OTHER: { label: '其他', short: '其他', tagColor: 'default' }
-}
+} satisfies Record<SharePlatform, PlatformMeta>
 
 /** 平台全量名称映射（后台管理/筛选用；自 PLATFORM_META 派生，勿手改——文本真源在 META） */
 export const PLATFORM_LABELS: Record<string, string> = Object.fromEntries(
@@ -47,14 +57,6 @@ export const PLATFORM_LABELS: Record<string, string> = Object.fromEntries(
 export const PLATFORM_LABELS_CARD: Record<string, string> = Object.fromEntries(
   Object.entries(PLATFORM_META).map(([k, m]) => [k, m.short])
 )
-
-/** 链接健康状态（与后端 LINK_STATUS 枚举一致） */
-export const LINK_STATUS = {
-  UNCHECKED: 0,
-  VALID: 1,
-  INVALID: 2,
-  ERROR: 3
-} as const
 
 /**
  * 影视/条目元数据来源清单（2026-10-09 前端真源，镜像后端 config/shareEnums.ts META_SOURCES）

@@ -5,22 +5,17 @@
  * Story: 1.1-db-migration (AC #1, platform 字段用 VARCHAR + 应用层校验)
  *
  * 平台识别正则：见 PRD v0.1 §12.2
+ *
+ * 2026-11-04 契约治理（C02）：SHARE_STATUS / SHARE_SOURCE_TYPE / LINK_STATUS / REPORT_TYPE /
+ * REPORT_STATUS / SHARE_PLATFORMS 六组契约真源迁入 @zandian/contracts（shared/contracts，
+ * 前后端 link: 共享），本文件 re-export 维持既有导入路径零改动；展示用 LABELS 与后端专属
+ * 派生（探测白名单/平台正则等）留在此处。
  */
+import { SHARE_SOURCE_TYPE } from '@zandian/contracts'
+import type { ReportStatus, SharePlatform, ShareSourceType } from '@zandian/contracts'
 
-export const SHARE_PLATFORMS = [
-  'ALIYUN',    // 阿里云盘
-  'QUARK',     // 夸克网盘
-  'BAIDU',     // 百度网盘
-  'PAN_115',   // 115 网盘
-  'LANZOU',    // 蓝奏云
-  'PAN_123',   // 123 网盘
-  'TIANYI',    // 天翼云盘（电信 cloud.189.cn / 21cn）
-  'CMCC',      // 移动云盘（中国移动 caiyun/yun.139.com，原和彩云）
-  'MAGNET',    // 磁力/电驴（magnet:? / ed2k://，无文件树，靠发布名识别）
-  'ONEDRIVE',  // OneDrive
-  'GOOGLE',    // Google Drive
-  'OTHER'      // 兜底
-] as const
+export { LINK_STATUS, REPORT_STATUS, REPORT_TYPE, SHARE_PLATFORMS, SHARE_SOURCE_TYPE, SHARE_STATUS } from '@zandian/contracts'
+export type { LinkStatus, ReportStatus, ReportType, SharePlatform, ShareSourceType, ShareStatus } from '@zandian/contracts'
 
 /**
  * 有文件树获取能力的平台白名单——与 platformProbers 的 API 级探测器
@@ -30,8 +25,6 @@ export const SHARE_PLATFORMS = [
  * 反复白探）。新平台实现 API 级探测器后在此追加。
  */
 export const TREE_CAPABLE_PLATFORMS = ['ALIYUN', 'BAIDU', 'QUARK'] as const
-
-export type SharePlatform = typeof SHARE_PLATFORMS[number]
 
 export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = {
   ALIYUN: '阿里云盘',
@@ -48,25 +41,8 @@ export const SHARE_PLATFORM_LABELS: Record<SharePlatform, string> = {
   OTHER: '其他'
 }
 
-/** 分享状态 */
-export const SHARE_STATUS = {
-  ONLINE: 0,    // 上架
-  OFFLINE: 1,   // 已下架
-  DELETED: 2    // 已删除
-} as const
-
-export const SHARE_SOURCE_TYPE = {
-  MANUAL: 'manual',
-  CRAWL: 'crawl',
-  IMPORT: 'import' // 批量外部导入（如 excel 备份收录），语义等同 crawl 的「内容资源」，区别于 manual 测试行
-} as const
-
 /** C 端/管理端「内容资源」口径（公开列表、健康统计、管理列表默认值共用） */
 export const PUBLIC_SOURCE_TYPES: readonly ShareSourceType[] = [SHARE_SOURCE_TYPE.CRAWL, SHARE_SOURCE_TYPE.IMPORT]
-
-export type ShareSourceType = typeof SHARE_SOURCE_TYPE[keyof typeof SHARE_SOURCE_TYPE]
-
-export type ShareStatus = typeof SHARE_STATUS[keyof typeof SHARE_STATUS]
 
 /**
  * notFound 落库后多少天内不重查（避免空结果反复打 TMDB API）。
@@ -74,40 +50,11 @@ export type ShareStatus = typeof SHARE_STATUS[keyof typeof SHARE_STATUS]
  */
 export const NOT_FOUND_RETRY_MS = 7 * 24 * 3600 * 1000
 
-/**
- * 链接健康状态（share.linkStatus）
- * 与运营状态 status 正交：status 是运营决策（人工上下架/举报下架），
- * linkStatus 是对网盘分享链接的客观探测结果，由链接检测接口手动触发写入。
- */
-export const LINK_STATUS = {
-  UNCHECKED: 0, // 未检测
-  VALID: 1,     // 有效（能拿到分享标题/stoken/提取码页）
-  INVALID: 2,   // 失效（命中失效文案 / HTTP 404）
-  ERROR: 3      // 检测异常（网络不通/触发风控，不代表资源失效）
-} as const
-
-export type LinkStatus = typeof LINK_STATUS[keyof typeof LINK_STATUS]
-
-/** 投诉类型（share_report.reportType） */
-export const REPORT_TYPE = {
-  INFRINGEMENT: 'infringement' // 侵权
-} as const
-
-export type ReportType = (typeof REPORT_TYPE)[keyof typeof REPORT_TYPE]
-
 export const REPORT_TYPE_LABELS: Record<string, string> = {
   infringement: '侵权'
 }
 
-/** 投诉处理状态（share_report.status）——与 schema/share/ShareReport.ts 的 REPORT_STATUS 同步维护 */
-export const REPORT_STATUS = {
-  PENDING: 0,   // 待处理
-  HANDLED: 1,   // 已处理
-  IGNORED: 2    // 已忽略
-} as const
-
-export type ReportStatus = (typeof REPORT_STATUS)[keyof typeof REPORT_STATUS]
-
+/** 投诉处理状态展示文案——枚举值真源在 @zandian/contracts 的 REPORT_STATUS */
 export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   0: '待处理',
   1: '已处理',

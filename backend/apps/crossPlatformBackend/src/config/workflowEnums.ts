@@ -1,27 +1,21 @@
 /**
  * Workflow 域枚举常量（2026-10-19 LLM 编排工作流平台）
- * 前端镜像：frontApps/apps/admin/src/constants/workflow.ts——两处需人工保持一致（对齐 shareEnums 惯例）
+ *
+ * 2026-11-04 契约治理（C02）：RUN_STATUS / STEP_STATUS 运行态真源迁入 @zandian/contracts
+ * （shared/contracts，与前端 constants/workflow.ts 共享单一真源），本文件 re-export 维持
+ * 既有导入路径零改动；VALUES 数组改为从共享枚举派生（消灭字面重复，原无消费方依赖元组类型）；
+ * 节点类型 NODE_TYPES（与 service/Workflow/nodeRegistry 执行器注册一一对应）与
+ * 邮件模板来源 MAIL_TEMPLATE_SOURCE 为后端专属，留在此处。
  */
+import { RUN_STATUS, STEP_STATUS } from '@zandian/contracts'
+import type { RunStatus, StepStatus } from '@zandian/contracts'
 
-/** 工作流运行实例状态 */
-export const RUN_STATUS = {
-  RUNNING: 'running',
-  SUCCESS: 'success',
-  FAILED: 'failed',
-  CANCELLED: 'cancelled'
-} as const
-export type RunStatus = (typeof RUN_STATUS)[keyof typeof RUN_STATUS]
-export const RUN_STATUS_VALUES = ['running', 'success', 'failed', 'cancelled'] as const
+export { RUN_STATUS, STEP_STATUS } from '@zandian/contracts'
+export type { RunStatus, StepStatus } from '@zandian/contracts'
 
-/** 运行步骤状态 */
-export const STEP_STATUS = {
-  RUNNING: 'running',
-  SUCCESS: 'success',
-  ERROR: 'error',
-  SKIPPED: 'skipped'
-} as const
-export type StepStatus = (typeof STEP_STATUS)[keyof typeof STEP_STATUS]
-export const STEP_STATUS_VALUES = ['running', 'success', 'error', 'skipped'] as const
+export const RUN_STATUS_VALUES: RunStatus[] = Object.values(RUN_STATUS)
+
+export const STEP_STATUS_VALUES: StepStatus[] = Object.values(STEP_STATUS)
 
 /** 节点类型（16 个，与 service/Workflow/nodeRegistry 的执行器注册一一对应） */
 export const NODE_TYPES = [
