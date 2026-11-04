@@ -29,24 +29,22 @@ export default defineComponent({
     // ========== 发布/下架（回读详情拿全文后全量 PUT） ==========
     const togglePublish = async (record: BlogArticleSummary) => {
       const next: 0 | 1 = record.status === 1 ? 0 : 1
-      try {
-        const detailRes = await getBlogManageDetail(record.id)
-        if (!detailRes?.isSuccess()) {
-          message.error('获取文章详情失败')
-          return
-        }
-        const detail = detailRes.getData()
-        const res = await updateBlogArticle(record.id, {
-          title: detail.title,
-          content: detail.content,
-          status: next,
-          summary: detail.summary ?? undefined,
-          coverUrl: detail.coverUrl ?? undefined
-        }).reqToast({ successMsg: next === 1 ? '已发布' : '已下架' })
-        if (res) refresh()
-      } catch {
-        // reqResolve 失败 reject（updateBlogArticle 挂 reqToast 失败 resolve null 不会走到这里）
-        message.error('获取文章详情失败')
+      const detailRes = await getBlogManageDetail(record.id)
+      // 失败 toast 已由 api 层统一提示，这里只流程退出
+      if (!detailRes?.isSuccess()) return
+      const detail = detailRes.getData()
+      if (!detail) return
+      const res = await updateBlogArticle(record.id, {
+        title: detail.title,
+        content: detail.content,
+        status: next,
+        summary: detail.summary ?? undefined,
+        coverUrl: detail.coverUrl ?? undefined
+      })
+      // 失败 toast 已由 api 层统一提示；成功补「已发布/已下架」提示并刷新列表
+      if (res?.isSuccess()) {
+        message.success(next === 1 ? '已发布' : '已下架')
+        refresh()
       }
     }
 
@@ -57,7 +55,8 @@ export default defineComponent({
           name: record.title,
           id: record.id,
           tip: '删除文章',
-          successMsg: '已删除',
+          // 置空静默：api 层 deleteBlogArticle 已挂「文章已删除」成功提示，避免双重提示
+          successMsg: '',
           customContent: (r: { name: string }) => (
             <>
               确定删除文章「{r.name}」吗？C 端立即不可见。

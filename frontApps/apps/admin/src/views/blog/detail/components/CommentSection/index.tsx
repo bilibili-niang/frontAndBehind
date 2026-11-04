@@ -4,7 +4,7 @@
  * 未登录点互动 → openLoginModal()，登录后不自动补发动作（掘金同款）
  */
 import { defineComponent, ref } from "vue";
-import { Avatar, Button, Empty, Input, message } from "@pkg/ui";
+import { Avatar, Button, Empty, Input } from "@pkg/ui";
 import { formatDate } from "@pkg/core";
 import { useAuthStore } from "@/store/auth";
 import { openLoginModal } from "@/composables/authFlow";
@@ -64,9 +64,7 @@ export default defineComponent({
             inited.value = true;
           }
         }
-      } catch {
-        // reqResolve 失败 reject：提示加载失败，loading 正常复位
-        message.error("评论加载失败");
+        // 失败 toast 已由 api 层统一提示，这里只流程退出
       } finally {
         loading.value = false;
       }
@@ -95,7 +93,9 @@ export default defineComponent({
         try {
           const res = await addBlogComment(props.articleId, { content });
           if (res?.isSuccess()) {
-            list.value.unshift(res.getData());
+            const created = res.getData();
+            if (!created) return;
+            list.value.unshift(created);
             total.value += 1;
             draft.value = "";
             emit("countChange", total.value);
@@ -123,6 +123,7 @@ export default defineComponent({
           });
           if (res?.isSuccess()) {
             const created = res.getData() as BlogCommentItem["replies"][number];
+            if (!created) return;
             row.replies.push({ ...created, deleted: false });
             total.value += 1;
             replyDraft.value = "";
@@ -140,6 +141,7 @@ export default defineComponent({
         const res = await toggleBlogCommentLike(item.id);
         if (res?.isSuccess()) {
           const data = res.getData();
+          if (!data) return;
           item.liked = data.liked;
           item.likeCount = data.likeCount;
         }

@@ -166,11 +166,7 @@ export default defineComponent({
           purgeForeignWorks: purgeForeignWorks.value
         })
         if (res?.isSuccess()) {
-          message.success(
-            selectedResults.value.length > 1
-              ? `已绑定 ${selectedResults.value.length} 项`
-              : '绑定成功'
-          )
+          // 成功提示已由 api 层 reqToast（「手动绑定成功」）统一弹出，这里只清选中并刷新
           selectedResults.value = []
           await refreshAfterChange()
         }

@@ -80,23 +80,17 @@ export default defineComponent({
       // 工作流通知（wf-run: 前缀）：明细 = 运行步骤结果（wfRunCache），状态不复用 logCache
       if (jobId.startsWith(WF_RUN_PREFIX)) {
         if (wfRunCache[jobId] !== undefined) return; // undefined=未加载；失败置 null 后不再重复请求
-        try {
-          const res = await getWorkflowRunDetail(Number(jobId.slice(WF_RUN_PREFIX.length)));
-          wfRunCache[jobId] = res?.isSuccess() ? res.getData() : null;
-        } catch {
-          wfRunCache[jobId] = null;
-        }
+        // 失败 toast 已由 api 层统一提示，这里置 null 记忆失败态
+        const res = await getWorkflowRunDetail(Number(jobId.slice(WF_RUN_PREFIX.length)));
+        wfRunCache[jobId] = res?.isSuccess() ? res.getData() : null;
         return;
       }
       if (logCache[jobId]) return;
       logCache[jobId] = { kind: "loading" };
-      try {
-        const res = await fetchTaskLog(jobId);
-        const data = res?.isSuccess() ? res.getData() : null;
-        logCache[jobId] = data && data.lines.length > 0 ? { kind: "lines", data } : { kind: "empty" };
-      } catch {
-        logCache[jobId] = { kind: "empty" };
-      }
+      // 失败 toast 已由 api 层统一提示，这里落 empty 态
+      const res = await fetchTaskLog(jobId);
+      const data = res?.isSuccess() ? res.getData() : null;
+      logCache[jobId] = data && data.lines.length > 0 ? { kind: "lines", data } : { kind: "empty" };
     };
 
     const onItemClick = (record: UserMessageItem) => {

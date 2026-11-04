@@ -91,13 +91,14 @@ export default defineComponent({
           return
         }
         const data = res.getData()
+        if (!data) {
+          loadError.value = true
+          return
+        }
         records.value = reset ? data.records : [...records.value, ...data.records]
         total.value = data.total
         current.value = data.current
         inited.value = true
-      } catch {
-        // reqResolve 失败 reject：置错误态展示重试按钮（首载失败不再是空白页）
-        loadError.value = true
       } finally {
         loading.value = false
       }
@@ -155,9 +156,9 @@ export default defineComponent({
     onMounted(async () => {
       void loadPage(true)
       const [cats, tags, hot] = await Promise.all([getBlogCategories(), getBlogTagCloud({ limit: 30 }), getBlogHotList(10)])
-      if (cats?.isSuccess()) categories.value = cats.getData()
-      if (tags?.isSuccess()) tagCloud.value = tags.getData()
-      if (hot?.isSuccess()) hotList.value = hot.getData()
+      if (cats?.isSuccess()) categories.value = cats.getData() ?? []
+      if (tags?.isSuccess()) tagCloud.value = tags.getData() ?? []
+      if (hot?.isSuccess()) hotList.value = hot.getData() ?? []
       pageRef.value?.addEventListener('scroll', onPageScroll, { passive: true })
     })
     onBeforeUnmount(() => pageRef.value?.removeEventListener('scroll', onPageScroll))

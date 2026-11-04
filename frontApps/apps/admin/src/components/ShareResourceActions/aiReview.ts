@@ -56,8 +56,9 @@ export function useAiReview(options: UseAiReviewOptions) {
 
     adminAiReviewShare(recordId())
       .then((res) => {
+        // 失败 toast 已由 api 层统一提示；这里销毁 loading 占位并复位占用状态
         if (!res?.isSuccess()) {
-          message.error({ content: 'AI 识别触发失败', key })
+          message.destroy(key)
           teardownAiReviewWs()
           aiReviewing.value = false
           return
@@ -83,20 +84,13 @@ export function useAiReview(options: UseAiReviewOptions) {
           // 识别可能改变作品分组（误配纠正/works 收录）——作品页宿主跳转到资源当前归属的作品页
           if (navigateToWorkAfterAiReview()) {
             void (async () => {
-              try {
-                const detail = await adminGetShareDetail(recordId())
-                const gk = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.groupKey
-                if (gk) void router.push(`/share/work/${encodeURIComponent(gk)}`)
-              } catch { /* 跳转失败静默（宿主已有刷新兜底） */ }
+              const detail = await adminGetShareDetail(recordId())
+              const gk = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.groupKey
+              if (gk) void router.push(`/share/work/${encodeURIComponent(gk)}`)
             })()
           }
         })
         aiReviewUnsubFinished = unsub
-      })
-      .catch((e) => {
-        message.error({ content: `AI 识别触发失败：${e?.message || e}`, key })
-        teardownAiReviewWs()
-        aiReviewing.value = false
       })
   }
 

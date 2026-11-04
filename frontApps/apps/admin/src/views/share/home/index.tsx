@@ -81,17 +81,14 @@ export default defineComponent({
     // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义）
     const platformOptions = ref([{ value: "", label: "全部平台" }]);
     const loadPlatformOptions = async () => {
-      try {
-        const res = await listSharePlatforms();
-        const list = res?.isSuccess() ? (res.getData() ?? []) : [];
-        if (list.length) {
-          platformOptions.value = [
-            { value: "", label: "全部平台" },
-            ...list.map((p) => ({ value: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform })),
-          ];
-        }
-      } catch {
-        // 保持回落选项
+      const res = await listSharePlatforms();
+      // 失败 toast 已由 api 层统一提示；list 为空时保持回落选项（全平台常量）
+      const list = res?.isSuccess() ? (res.getData() ?? []) : [];
+      if (list.length) {
+        platformOptions.value = [
+          { value: "", label: "全部平台" },
+          ...list.map((p) => ({ value: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform })),
+        ];
       }
     };
     // 默认评分最高（2026-09-19 用户定档）；无评分的组由后端垫底
@@ -199,9 +196,11 @@ export default defineComponent({
         });
         if (res?.isSuccess()) {
           const data = res.getData();
-          works.value = data.records;
-          worksTotal.value = data.total;
-          worksPage.value = data.current;
+          if (data) {
+            works.value = data.records;
+            worksTotal.value = data.total;
+            worksPage.value = data.current;
+          }
         }
       } finally {
         worksLoading.value = false;
@@ -273,10 +272,10 @@ export default defineComponent({
         getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
         return;
       }
-      // 标签条加载失败不阻断首查(搜索与列表比标签条更重要)
-      await loadTags().catch(() => {});
+      // 标签条加载失败不阻断首查(搜索与列表比标签条更重要；失败 toast 由 api 层统一提示)
+      await loadTags();
       // 平台筛选项动态化：失败静默回落全平台常量
-      await loadPlatformOptions().catch(() => {});
+      await loadPlatformOptions();
       // 落地页搜索带词进入：显式用户意图，直接按词检索作品
       if (queryKeyword) {
         keyword.value = queryKeyword;

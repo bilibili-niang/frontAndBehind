@@ -5,7 +5,7 @@
  */
 import { defineComponent, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Button, Empty, message, Spin } from "@pkg/ui";
+import { Button, Empty, Spin } from "@pkg/ui";
 import type { RouteMeta } from "@/router/routeMeta";
 import LandingHeader from "@/components/landing/LandingHeader";
 import {
@@ -71,17 +71,21 @@ export default defineComponent({
       try {
         const next = reset ? 1 : page.value + 1;
         const res = await listPlayHistory({ current: next, size: 20 });
-        if (!res?.success) throw new Error(res?.msg);
-        list.value = reset ? res.data.records : [...list.value, ...res.data.records];
-        total.value = res.data.total;
-        page.value = res.data.current;
+        // 失败已由 api 层 reqToast 提示，这里只流程退出（首屏失败进错误态可重试）
+        if (!res?.isSuccess()) {
+          if (reset) loadError.value = true;
+          return;
+        }
+        const data = res.getData();
+        if (!data) {
+          if (reset) loadError.value = true;
+          return;
+        }
+        list.value = reset ? data.records : [...list.value, ...data.records];
+        total.value = data.total;
+        page.value = data.current;
         inited.value = true;
         loadError.value = false;
-      } catch {
-        // 显式错误处理：请求 reject 或业务失败不再静默空白——
-        // 首屏失败进错误态（可重试），加载更多失败保留已载列表仅提示
-        if (reset) loadError.value = true;
-        message.error("播放历史加载失败，请稍后重试");
       } finally {
         loading.value = false;
       }
@@ -109,7 +113,7 @@ export default defineComponent({
         danger: true,
         onConfirm: async () => {
           const res = await removePlayHistory(row.id);
-          if (res?.success) {
+          if (res?.isSuccess()) {
             list.value = list.value.filter((r) => r.id !== row.id);
             total.value = Math.max(0, total.value - 1);
           }
@@ -130,7 +134,7 @@ export default defineComponent({
           clearing.value = true;
           try {
             const res = await clearPlayHistory();
-            if (res?.success) {
+            if (res?.isSuccess()) {
               list.value = [];
               total.value = 0;
             }

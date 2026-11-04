@@ -4,7 +4,7 @@
  * 遵循 skill: use-search-table-modal/SKILL.md（useSearchTable requestURL 范式）
  */
 import { defineComponent, ref } from "vue";
-import { Modal, Progress, Tag, message } from "@pkg/ui";
+import { Modal, Progress, Tag } from "@pkg/ui";
 import { useSearchTable } from "@pkg/core";
 import { formatDate } from "@pkg/core";
 import {
@@ -42,16 +42,14 @@ export default defineComponent({
       detailOpen.value = true;
       detailLoading.value = true;
       detail.value = null;
-      try {
-        const res = await getAiQuizDetail(id);
-        if (!res?.success) throw new Error(res?.msg || "获取详情失败");
-        detail.value = res.data ?? null;
-      } catch (e: any) {
-        message.error(e?.message || "获取详情失败");
+      // api 层已挂 reqToast：失败 toast + resolve(null)，此处只做流程退出
+      const res = await getAiQuizDetail(id);
+      if (!res?.isSuccess()) {
         detailOpen.value = false;
-      } finally {
-        detailLoading.value = false;
+      } else {
+        detail.value = res.getData() ?? null;
       }
+      detailLoading.value = false;
     };
 
     const { Table } = useSearchTable({

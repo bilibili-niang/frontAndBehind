@@ -7,7 +7,7 @@
  * - 样式沿用页面级 index.scss 的 share-resource-actions__tag-* 类名（父组件已引入），不新建 scss
  */
 import { computed, defineComponent, ref, type PropType } from 'vue'
-import { Modal, message } from '@pkg/ui'
+import { Modal } from '@pkg/ui'
 import {
   getShareTagTypes,
   setShareTags,
@@ -34,13 +34,9 @@ export default defineComponent({
     /** 打开弹窗（父级经 ref 调用）：先回填并拉取类型，加载完成后再显示（保持迁出前时序） */
     const open = async () => {
       selectedTagIds.value = (props.record.tags ?? []).map(t => t.id)
-      // getShareTagTypes 是裸 reqResolve：失败 reject 且 api 层无 toast，必须 catch 后提示
-      try {
-        const res = await getShareTagTypes()
-        if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
-      } catch {
-        message.error('标签类型加载失败，请重试')
-      }
+      // 失败 toast 已由 api 层统一提示，标签类型为空时弹窗内无组可勾选
+      const res = await getShareTagTypes()
+      if (res?.isSuccess()) tagTypes.value = res.getData() ?? []
       visible.value = true
     }
 
@@ -55,13 +51,11 @@ export default defineComponent({
       savingTags.value = true
       try {
         const res = await setShareTags(props.record.id, selectedTagIds.value)
+        // 成败提示均已由 api 层统一提示（「标签已保存」/「保存资源标签失败」）；
+        // 失败弹窗留存可重试，成功才关闭并通知宿主刷新
         if (res?.isSuccess()) {
-          message.success('标签已保存')
           visible.value = false
           emit('saved')
-        } else {
-          // 保存失败（如资源已不存在）必须给出提示，不能静默留在弹窗里
-          message.error('标签保存失败，请刷新页面后重试')
         }
       } finally {
         savingTags.value = false

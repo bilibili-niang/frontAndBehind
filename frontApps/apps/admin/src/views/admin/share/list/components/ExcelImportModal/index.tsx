@@ -36,11 +36,9 @@ export default defineComponent({
         if (res?.isSuccess()) {
           preview.value = res.getData()
         } else {
-          // reqToast 已对失败弹过后端 msg，此处仅兜底占位
+          // 失败已由 api 层 reqToast toast 后端 msg（api 已 resolve null，catch 不可达），此处仅内联占位
           errorMsg.value = '预览失败'
         }
-      } catch (e: unknown) {
-        errorMsg.value = (e as Error)?.message || '预览失败'
       } finally {
         previewing.value = false
       }

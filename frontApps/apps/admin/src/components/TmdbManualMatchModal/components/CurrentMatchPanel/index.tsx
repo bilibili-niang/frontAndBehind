@@ -83,11 +83,10 @@ export default defineComponent({
     const doRemoveEdge = async (edge: ShareItemEdge) => {
       removingEdgeId.value = edge.id
       try {
-        const res = await adminDeleteShareItemEdge(edge.id, props.shareId).reqToast({
-          successMsg: '已移除该作品关联',
-          errorMsg: '移除关联失败'
-        })
+        // api 层成功静默（批量场景由汇总提示防刷屏），单条删除在此补回成功提示
+        const res = await adminDeleteShareItemEdge(edge.id, props.shareId)
         if (res) {
+          message.success('已移除该作品关联')
           selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
           emit('changed')
         }
@@ -132,14 +131,11 @@ export default defineComponent({
       try {
         let removed = 0
         for (const id of selectedEdgeIds.value) {
-          // 失败逐条 reqToast 提示（showSuccess:false 由循环末尾统一汇总成功数）
-          const res = await adminDeleteShareItemEdge(id, props.shareId).reqToast({
-            showSuccess: false,
-            errorMsg: '移除关联失败'
-          })
+          // 成败提示已由 api 层 reqToast 逐条统一弹出（成功「已移除关联资源」/失败对应 msg）
+          const res = await adminDeleteShareItemEdge(id, props.shareId)
           if (res) removed++
         }
-        message.success(`已移除 ${removed} 项作品关联`)
+        if (removed > 0) message.success(`已移除 ${removed} 项作品关联`)
         selectedEdgeIds.value = []
         emit('changed')
       } finally {
@@ -173,7 +169,7 @@ export default defineComponent({
       try {
         const res = await adminSetPrimaryItem({ shareId: props.shareId, itemId: edge.id })
         if (res?.isSuccess()) {
-          message.success(`已将「${edge.title}」设为主绑定`)
+          // 成功提示已由 api 层 reqToast（「已设为主绑定」）统一弹出，这里只通知宿主刷新
           emit('changed')
         }
       } finally {

@@ -103,8 +103,6 @@ export default defineComponent({
         } else if (!opts?.silent) {
           notFound.value = true;
         }
-      } catch {
-        if (!opts?.silent) notFound.value = true;
       } finally {
         loading.value = false;
       }
@@ -193,11 +191,8 @@ export default defineComponent({
     const prefetchDetail = (shareId: string) => {
       if (detailPrefetch.has(shareId)) return detailPrefetch.get(shareId)!;
       const p = (permissionStore.isAdmin ? adminGetShareDetail(shareId) : getShareDetail(shareId))
-        .then((res: any) => (res?.isSuccess() ? res.getData() : null))
-        .catch(() => null);
+        .then((res: any) => (res?.isSuccess() ? res.getData() : null));
       detailPrefetch.set(shareId, p);
-      // 失败不缓存负结果，允许下次点击重试
-      p.catch(() => detailPrefetch.delete(shareId));
       return p;
     };
     const loadSelected = async (shareId: string) => {
@@ -215,10 +210,6 @@ export default defineComponent({
         // 匹配条目（works 叠加树的数据源）：shareItems 优先（item 化边含证据路径），worksFilms 兜底同详情页口径
         const items = detail?.shareItems?.length ? detail.shareItems : (detail?.worksFilms ?? []);
         selectedWorks.value = items.map(toContentWork);
-      } catch {
-        if (seq !== selectReqSeq) return;
-        selectedTree.value = null;
-        selectedWorks.value = [];
       } finally {
         if (seq === selectReqSeq) treeLoading.value = false;
       }
@@ -340,22 +331,19 @@ export default defineComponent({
       if (!id) return;
       invalidateDetailCache(id);
       if (permissionStore.isAdmin) {
-        try {
-          const res = await adminGetShareDetail(id);
-          if (res?.isSuccess() && res.getData()) {
-            selectedAdminDetail.value = res.getData();
-            selectedTree.value = res.getData()?.fileTree?.tree ?? null;
-            const fresh = res.getData();
-            selectedWorks.value = (fresh.shareItems?.length
-              ? fresh.shareItems
-              : (fresh.worksFilms ?? [])
-            ).map(toContentWork);
-            await loadWork({ silent: true });
-            return;
-          }
-        } catch {
-          // 管理端拉取失败（已删除）走下方回退
+        const res = await adminGetShareDetail(id);
+        if (res?.isSuccess() && res.getData()) {
+          const fresh = res.getData();
+          selectedAdminDetail.value = fresh;
+          selectedTree.value = fresh?.fileTree?.tree ?? null;
+          selectedWorks.value = (fresh.shareItems?.length
+            ? fresh.shareItems
+            : (fresh.worksFilms ?? [])
+          ).map(toContentWork);
+          await loadWork({ silent: true });
+          return;
         }
+        // 管理端拉取失败（已删除）走下方回退
       }
       await loadWork();
     };

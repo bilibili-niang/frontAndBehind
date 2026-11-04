@@ -41,7 +41,7 @@ export function useQuarkPlay() {
     const key = `${shareId}:${fid}`;
     const fresh = takeFreshPrefetch(key);
     if (fresh) return fresh;
-    const promise = adminGetFilePlayUrl(shareId, fid).catch(() => null);
+    const promise = adminGetFilePlayUrl(shareId, fid);
     playUrlPrefetch.set(key, { at: Date.now(), promise });
     promise.then((res: any) => {
       if (!res?.isSuccess()) playUrlPrefetch.delete(key);
@@ -65,16 +65,15 @@ export function useQuarkPlay() {
     try {
       const [res, progress] = await Promise.all([
         prefetched ?? adminGetFilePlayUrl(shareId, item.fid),
-        // 登录用户才查进度（未登录接口 401，静默忽略）；进度查询失败不阻塞播放，
-        // 静默落 null（无进度=从头播），避免整体 reject 让 loading 永挂 + unhandled rejection
+        // 登录用户才查进度（未登录接口 401，静默忽略）；进度查询失败不阻塞播放
         useAuthStore().userInfo?.id
-          ? getPlayProgress(shareId, item.fid).catch(() => null)
+          ? getPlayProgress(shareId, item.fid)
           : Promise.resolve(null),
       ]);
-      if (!prefetched) message.destroy("share-play-url");
       if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
       const data = res.getData();
-      const initialPosition = progress?.data?.position ?? 0;
+      if (!data) return;
+      const initialPosition = progress?.getData()?.position ?? 0;
       playModal = useModal({
         title: "在线播放",
         width: 960,
@@ -95,10 +94,8 @@ export function useQuarkPlay() {
         ),
         actions: () => null,
       });
-    } catch (e) {
-      // play-url 链路失败（预取缺失时裸请求 reject 等）：销毁 loading 并给用户反馈
+    } finally {
       message.destroy("share-play-url");
-      message.error((e as Error)?.message || "获取播放地址失败，请稍后再试");
     }
   };
 

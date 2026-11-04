@@ -93,28 +93,23 @@ export default defineComponent({
             onClose={() => editorModal?.close?.()}
             onSave={async (patch: Partial<EmailTemplateRow>) => {
               editorModal?.setLoading?.(true);
-              try {
-                const payload = {
-                  name: patch.name,
-                  subjectTpl: patch.subjectTpl,
-                  bodyTpl: patch.bodyTpl,
-                  variables: patch.variables || [],
-                  source: patch.source || ("manual" as const)
-                };
-                // reqResolve 失败 reject：必须 catch，否则 setLoading(false) 走不到、确认按钮永久 loading
-                const res = row.id
-                  ? await updateEmailTemplate({ id: row.id, ...payload })
-                  : await createEmailTemplate(payload);
-                if (res?.isSuccess()) {
-                  message.success("已保存");
-                  editorModal?.close?.();
-                  tableRefresh?.();
-                }
-              } catch {
-                message.error("保存模板失败");
-              } finally {
-                editorModal?.setLoading?.(false);
+              const payload = {
+                name: patch.name,
+                subjectTpl: patch.subjectTpl,
+                bodyTpl: patch.bodyTpl,
+                variables: patch.variables || [],
+                source: patch.source || ("manual" as const)
+              };
+              // api 层已挂 reqToast：失败 toast + resolve(null)、成功自动提示（模板已创建/已保存），
+              // 此处只做流程收尾（setLoading 必须复位，否则确认按钮永久 loading）
+              const res = row.id
+                ? await updateEmailTemplate({ id: row.id, ...payload })
+                : await createEmailTemplate(payload);
+              if (res?.isSuccess()) {
+                editorModal?.close?.();
+                tableRefresh?.();
               }
+              editorModal?.setLoading?.(false);
             }}
           />
         )
@@ -129,7 +124,7 @@ export default defineComponent({
           name: row.name,
           id: row.id,
           tip: '删除模板',
-          successMsg: '已删除'
+          successMsg: '' // 成功提示由 api 层 reqToast（模板已删除）统一弹出，置空防双弹
         },
         deleteEmailTemplate,
         () => tableRefresh?.()

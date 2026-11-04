@@ -70,9 +70,8 @@ export default defineComponent({
     // ========== 显示/隐藏切换（调 status 接口后刷新；非破坏性操作无需二次确认） ==========
     const handleToggleStatus = async (record: ShareItemAdminRow) => {
       const next = record.status === ITEM_STATUS.SHOW ? ITEM_STATUS.HIDDEN : ITEM_STATUS.SHOW
-      const res = await adminSetShareItemStatus(record.id, next).reqToast({
-        successMsg: next === ITEM_STATUS.SHOW ? '已显示' : '已隐藏'
-      })
+      // 成功/失败提示由 api 层 reqToast 统一处理（已显示/已隐藏）；失败返回 null，跳过刷新
+      const res = await adminSetShareItemStatus(record.id, next)
       if (res) refresh()
     }
 
@@ -83,7 +82,8 @@ export default defineComponent({
           name: record.title,
           id: record.id,
           tip: '删除条目',
-          successMsg: '已删除',
+          // 传 '' 静默：成功提示由 api 层 reqToast 弹「条目已删除」，避免双重提示
+          successMsg: '',
           customContent: (r: { name: string }) => (
             <>
               确定删除条目「{r.name}」吗？将同时删除全部 {record.versionCount} 条资源关联边，
@@ -114,12 +114,12 @@ export default defineComponent({
         merging.value = true
         try {
           const res = await adminMergeShareItem(record.id, tid)
+          // 失败（目标不存在/409 同键冲突等）已由 api 层 reqToast toast 后端 msg：
+          // 返回 null 时判空退出并保持弹窗打开，不再走 catch 展示（避免双弹）
+          if (!res) return
           message.success(`合并完成，已移交 ${res.getData()?.movedEdges ?? 0} 条资源关联`)
           close()
           refresh()
-        } catch (e: any) {
-          // 失败（目标不存在/自合并等）展示后端 msg；HTTP 200 + success=false 时 reject 携带 msg
-          message.error(e?.response?.data?.msg || e?.message || '合并失败')
         } finally {
           merging.value = false
         }

@@ -34,12 +34,13 @@ export interface ShareAsyncJobOptions<P, S> {
 }
 
 
-/** 归一化 start 返回：兼容 ResponseBody（class,带 getData）与已解包的 {jobId,total} */
+/** 归一化 start 返回：兼容 ResponseChain（isSuccess 判定 + getData 解包）与已解包的 {jobId,total} */
 const extractJobStart = (res: unknown): { jobId?: string; total?: number } | null | undefined => {
   if (res == null) return res as null | undefined
-  const withGetData = res as { getData?: () => unknown }
-  if (typeof withGetData.getData === 'function') {
-    return withGetData.getData() as { jobId?: string; total?: number } | null | undefined
+  const withChain = res as { isSuccess?: () => boolean; getData?: () => unknown }
+  if (typeof withChain.getData === 'function') {
+    if (typeof withChain.isSuccess === 'function' && !withChain.isSuccess()) return null
+    return withChain.getData() as { jobId?: string; total?: number } | null | undefined
   }
   return res as { jobId?: string; total?: number }
 }
@@ -75,49 +76,50 @@ export function useShareAsyncJob<P extends Record<string, unknown>, S extends Re
       return
     }
     active.value = true
-    try {
-      const start = extractJobStart(await options.start())
-      if (!start?.jobId) {
-        message.info(options.emptyMessage)
-        active.value = false
-        return
-      }
-      const total = start.total ?? 1
-      message.loading({ key: options.msgKey, content: `${options.runningLabel} 0/${total}…`, duration: 0 })
-      timeoutTimer = setTimeout(() => {
-        teardown(true)
-        message.info('耗时较长，已转入后台继续执行，结果请稍后刷新查看')
-      }, total * options.estimateMsPerItem + options.bufferMs)
-      unsubs = [
-        realtimeClient.subscribe(
-          `${options.topicPrefix}:${start.jobId}:progress`,
-          (event: RealtimeEvent<{ current: number; total: number; summary: P } & ProgressStepHint>) => {
-            const p = event.data
-            message.loading({
-              key: options.msgKey,
-              content: options.formatProgress(p.summary, p.current, p.total, p),
-              duration: 0
-            })
-          }
-        ),
-        realtimeClient.subscribe(
-          `${options.topicPrefix}:${start.jobId}:finished`,
-          (event: RealtimeEvent<S & { total: number }>) => {
-            const s = event.data
-            teardown(false)
-            message.success({
-              key: options.msgKey,
-              content: options.formatDone(s, s.total),
-              duration: 5
-            })
-            options.onFinished?.()
-          }
-        )
-      ]
-    } catch (err: any) {
-      message.error(err?.message || `触发${options.runningLabel.replace(/中$/, '')}失败`)
+    // api 层已挂 reqToast：失败 toast 后 resolve null，这里静默退出（补提示会双弹）
+    const raw = await options.start()
+    if (raw == null) {
       active.value = false
+      return
     }
+    const start = extractJobStart(raw)
+    if (!start?.jobId) {
+      message.info(options.emptyMessage)
+      active.value = false
+      return
+    }
+    const total = start.total ?? 1
+    message.loading({ key: options.msgKey, content: `${options.runningLabel} 0/${total}…`, duration: 0 })
+    timeoutTimer = setTimeout(() => {
+      teardown(true)
+      message.info('耗时较长，已转入后台继续执行，结果请稍后刷新查看')
+    }, total * options.estimateMsPerItem + options.bufferMs)
+    unsubs = [
+      realtimeClient.subscribe(
+        `${options.topicPrefix}:${start.jobId}:progress`,
+        (event: RealtimeEvent<{ current: number; total: number; summary: P } & ProgressStepHint>) => {
+          const p = event.data
+          message.loading({
+            key: options.msgKey,
+            content: options.formatProgress(p.summary, p.current, p.total, p),
+            duration: 0
+          })
+        }
+      ),
+      realtimeClient.subscribe(
+        `${options.topicPrefix}:${start.jobId}:finished`,
+        (event: RealtimeEvent<S & { total: number }>) => {
+          const s = event.data
+          teardown(false)
+          message.success({
+            key: options.msgKey,
+            content: options.formatDone(s, s.total),
+            duration: 5
+          })
+          options.onFinished?.()
+        }
+      )
+    ]
   }
 
   return { run, active }

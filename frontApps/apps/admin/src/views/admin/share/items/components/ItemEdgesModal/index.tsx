@@ -61,7 +61,8 @@ export default defineComponent({
           name: edge.shareTitle,
           id: edge.shareId,
           tip: '解绑资源',
-          successMsg: '已解绑',
+          // api 层成功静默（防批量场景刷屏），解绑成功提示由此处统一弹出
+          successMsg: '已移除关联资源',
           okText: '解绑',
           customContent: (r: { name: string }) => (
             <>

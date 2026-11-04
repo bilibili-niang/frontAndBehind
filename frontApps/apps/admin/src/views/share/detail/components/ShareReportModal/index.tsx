@@ -1,5 +1,5 @@
 import { computed, defineComponent, reactive, ref, type PropType } from "vue";
-import { Button, Input, message } from "@pkg/ui";
+import { Button, Input } from "@pkg/ui";
 import { submitShareReport } from "@/api/share";
 import "./index.scss";
 
@@ -42,14 +42,9 @@ export default defineComponent({
           reason: form.reason,
           contact: form.contact.trim() || null,
         });
-        if (res?.isSuccess()) {
-          submitted.value = true;
-        } else {
-          message.error("提交失败，请稍后再试");
-        }
-      } catch (e) {
-        // submitShareReport 为裸 reqResolve：失败 reject 携带后端 msg，在此展示
-        message.error((e as Error)?.message || "提交失败，请稍后再试");
+        // 失败 toast 已由 api 层统一提示，这里只流程退出（表单留存可重试）
+        if (!res?.isSuccess()) return;
+        submitted.value = true;
       } finally {
         submitting.value = false;
       }

@@ -217,7 +217,7 @@ export default defineComponent({
 
       state.submitting = true
       try {
-        // api 带 reqToast：失败时已弹错误提示并 resolve null（不 reject、不进 catch），
+        // api 带 reqToast：失败时已弹错误提示并 resolve null（不 reject），
         // 此处判空/失败提前返回保留弹窗与表单数据，成功才关闭并通知刷新
         const res = editing && props.job
           ? await updateCronJob(props.job.id, payload)
@@ -225,8 +225,6 @@ export default defineComponent({
         if (!res?.isSuccess()) return
         modal?.close?.()
         props.onClose?.(true)
-      } catch (e: any) {
-        message.error(e?.message || '保存失败')
       } finally {
         state.submitting = false
       }
