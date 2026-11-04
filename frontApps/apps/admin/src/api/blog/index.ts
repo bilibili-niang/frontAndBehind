@@ -67,7 +67,11 @@ export const getBlogArticles = (params: {
   category?: string
   tagId?: string
   sort?: 'new' | 'hot'
-}) => reqResolve(request.get('/api/blog/articles', { params, noToken: true, ignoreLogin: true }))
+}) =>
+  reqResolve(request.get('/api/blog/articles', { params, noToken: true, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取文章列表失败',
+  })
 
 /** C 端公开详情（仅已发布；后端副作用：阅读数 +1） */
 export const getBlogArticleDetail = (id: string, anon?: string) =>
@@ -77,7 +81,7 @@ export const getBlogArticleDetail = (id: string, anon?: string) =>
       noToken: true,
       ignoreLogin: true,
     }),
-  )
+  ).reqToast({ showSuccess: false, errorMsg: '获取文章详情失败' })
 
 /** 我的文章列表（全状态；editor/admin） */
 export const getBlogManageList = (params: {
@@ -85,48 +89,84 @@ export const getBlogManageList = (params: {
   size: number
   status?: number
   keyword?: string
-}) => reqResolve(request.get('/api/blog/manage/articles', { params }))
+}) =>
+  reqResolve(request.get('/api/blog/manage/articles', { params })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取文章管理列表失败',
+  })
 
 /** 我的文章详情（编辑回显，草稿可读） */
 export const getBlogManageDetail = (id: string) =>
-  reqResolve(request.get(`/api/blog/manage/articles/${id}`))
+  reqResolve(request.get(`/api/blog/manage/articles/${id}`)).reqToast({
+    showSuccess: false,
+    errorMsg: '获取文章编辑详情失败',
+  })
 
 /** 创建文章（草稿或发布） */
 export const createBlogArticle = (payload: BlogSavePayload) =>
-  reqResolve(request.post('/api/blog/manage/articles', payload))
+  reqResolve(request.post('/api/blog/manage/articles', payload)).reqToast({
+    showSuccess: false,
+    errorMsg: '创建文章失败',
+  })
 
 /** 更新文章（全量字段；归属校验后端强制） */
 export const updateBlogArticle = (id: string, payload: BlogSavePayload) =>
-  reqResolve(request.put(`/api/blog/manage/articles/${id}`, payload))
+  reqResolve(request.put(`/api/blog/manage/articles/${id}`, payload)).reqToast({
+    showSuccess: false,
+    errorMsg: '保存文章失败',
+  })
 
 /** 删除文章（软删；归属校验后端强制） */
 export const deleteBlogArticle = (id: string) =>
-  reqResolve(request.delete(`/api/blog/manage/articles/${id}`))
+  reqResolve(request.delete(`/api/blog/manage/articles/${id}`)).reqToast({
+    successMsg: '文章已删除',
+    errorMsg: '删除文章失败',
+  })
 
 
 // ============ 对齐掘金改造（2026-10-15） ============
 
 /** 分类列表（含文章数） */
 export const getBlogCategories = () =>
-  reqResolve(request.get('/api/blog/categories', { noToken: true, ignoreLogin: true }))
+  reqResolve(request.get('/api/blog/categories', { noToken: true, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取分类列表失败',
+  })
 
 /** 标签云（按文章数降序） */
 export const getBlogTagCloud = (params?: { keyword?: string; limit?: number }) =>
-  reqResolve(request.get('/api/blog/tags', { params, noToken: true, ignoreLogin: true }))
+  reqResolve(request.get('/api/blog/tags', { params, noToken: true, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取标签云失败',
+  })
 
 /** 热门文章榜（近 30 天加权，默认 10 条） */
 export const getBlogHotList = (limit = 10) =>
-  reqResolve(request.get('/api/blog/articles/hot', { params: { limit }, noToken: true, ignoreLogin: true }))
+  reqResolve(request.get('/api/blog/articles/hot', { params: { limit }, noToken: true, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取热门文章失败',
+  })
 
 /** 相关文章（同标签 > 同分类 > 热门兜底） */
 export const getBlogRelated = (id: string) =>
-  reqResolve(request.get(`/api/blog/articles/${id}/related`, { noToken: true, ignoreLogin: true }))
+  reqResolve(request.get(`/api/blog/articles/${id}/related`, { noToken: true, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取相关文章失败',
+  })
 
 /** 文章点赞 toggle */
-export const toggleBlogLike = (id: string) => reqResolve(request.post(`/api/blog/articles/${id}/like`))
+export const toggleBlogLike = (id: string) =>
+  reqResolve(request.post(`/api/blog/articles/${id}/like`)).reqToast({
+    showSuccess: false,
+    errorMsg: '点赞失败',
+  })
 
 /** 文章收藏 toggle */
-export const toggleBlogFavorite = (id: string) => reqResolve(request.post(`/api/blog/articles/${id}/favorite`))
+export const toggleBlogFavorite = (id: string) =>
+  reqResolve(request.post(`/api/blog/articles/${id}/favorite`)).reqToast({
+    showSuccess: false,
+    errorMsg: '收藏操作失败',
+  })
 
 export interface BlogCommentItem {
   id: string
@@ -151,18 +191,35 @@ export interface BlogCommentItem {
 
 /** 评论列表（两级；sort=hot|new） */
 export const getBlogComments = (id: string, params: { current: number; size: number; sort?: 'hot' | 'new' }) =>
-  reqResolve(request.get(`/api/blog/articles/${id}/comments`, { params, ignoreLogin: true }))
+  reqResolve(request.get(`/api/blog/articles/${id}/comments`, { params, ignoreLogin: true })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取评论列表失败',
+  })
 
 /** 发评论 / 回复 */
 export const addBlogComment = (id: string, data: { content: string; parentId?: string; replyToName?: string }) =>
-  reqResolve(request.post(`/api/blog/articles/${id}/comments`, data))
+  reqResolve(request.post(`/api/blog/articles/${id}/comments`, data)).reqToast({
+    showSuccess: false,
+    errorMsg: '发表评论失败',
+  })
 
 /** 评论点赞 toggle */
 export const toggleBlogCommentLike = (commentId: string) =>
-  reqResolve(request.post(`/api/blog/comments/${commentId}/like`))
+  reqResolve(request.post(`/api/blog/comments/${commentId}/like`)).reqToast({
+    showSuccess: false,
+    errorMsg: '点赞失败',
+  })
 
 /** 全量标签（发布弹窗数据源；editor/admin） */
-export const getBlogManageTags = () => reqResolve(request.get('/api/blog/manage/tags'))
+export const getBlogManageTags = () =>
+  reqResolve(request.get('/api/blog/manage/tags')).reqToast({
+    showSuccess: false,
+    errorMsg: '获取标签列表失败',
+  })
 
 /** 新建标签（幂等） */
-export const createBlogTag = (name: string) => reqResolve(request.post('/api/blog/manage/tags', { name }))
+export const createBlogTag = (name: string) =>
+  reqResolve(request.post('/api/blog/manage/tags', { name })).reqToast({
+    showSuccess: false,
+    errorMsg: '新建标签失败',
+  })

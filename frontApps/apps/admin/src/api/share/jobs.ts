@@ -2,7 +2,7 @@
  * Share API — jobs.ts（2026-10-22 拆分自 index.ts，调用方经 index.ts re-export 零改动）
  */
 import { reqResolve } from "@pkg/utils";
-import type { ReqResolveResult, ResponseChain } from "@pkg/utils";
+import type { ResponseChain } from "@pkg/utils";
 import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
 import type {
@@ -34,7 +34,11 @@ import type {
 
 export const adminLinkCheck = (
   data: LinkCheckParams,
-): ReqResolveResult<LinkCheckJobStart> => reqResolve(request.post("/api/share/link-check", data));
+): Promise<ResponseChain<LinkCheckJobStart> | null> =>
+  reqResolve(request.post("/api/share/link-check", data)).reqToast({
+    showSuccess: false,
+    errorMsg: "发起链接检测失败",
+  });
 
 // ============ 文件树刷新（异步任务 + WS 进度，2026-09-12） ============
 
@@ -47,17 +51,23 @@ export const adminLinkCheck = (
 /** 触发文件树刷新：只更新 fileTree 列，不触碰链接健康字段（进度走 WS） */
 export const adminRefreshFileTree = (
   ids: string[],
-): ReqResolveResult<LinkCheckJobStart> =>
-  reqResolve(request.post("/api/share/file-tree/refresh", { ids }));
+): Promise<ResponseChain<LinkCheckJobStart> | null> =>
+  reqResolve(request.post("/api/share/file-tree/refresh", { ids })).reqToast({
+    showSuccess: false,
+    errorMsg: "发起文件树刷新失败",
+  });
 
 /** 按队列补 fid：scope=noFid 定量重爬有树缺 fid 的夸克资源（在线播放配套，进度走 WS） */
 export const adminBackfillFid = (
   limit = 200,
   concurrency = 4,
-): ReqResolveResult<LinkCheckJobStart> =>
+): Promise<ResponseChain<LinkCheckJobStart> | null> =>
   reqResolve(
     request.post("/api/share/file-tree/refresh", { scope: "noFid", limit, concurrency }),
-  );
+  ).reqToast({
+    showSuccess: false,
+    errorMsg: "发起 fid 补齐任务失败",
+  });
 
 // ============ TMDB 批量匹配（异步任务 + WS 进度） ============
 
@@ -65,8 +75,11 @@ export const adminBackfillFid = (
 
 /** 任务结束汇总（WS share:tmdb-enrich:{jobId}:finished 事件负载） */
 
-export const adminTmdbEnrichByIds = (ids: string[]): ReqResolveResult<LinkCheckJobStart> =>
-  reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids }));
+export const adminTmdbEnrichByIds = (ids: string[]): Promise<ResponseChain<LinkCheckJobStart> | null> =>
+  reqResolve(request.post("/api/admin/share/tmdb-enrich/batch-ids", { ids })).reqToast({
+    showSuccess: false,
+    errorMsg: "发起 TMDB 批量刮削失败",
+  });
 
 /** 后台单条立即刮削（source=tmdb 走精细匹配；anilist/bangumi 按标题取首条结果） */
 export const adminMetaEnrichOne = (
@@ -77,7 +90,7 @@ export const adminMetaEnrichOne = (
     request.post(`/api/admin/share/meta-enrich/${id}`, null, {
       params: { source },
     })
-  ).reqToast({ showSuccess: false });
+  ).reqToast({ showSuccess: false, errorMsg: "触发单条刮削失败" });
 
 // ============ 手动匹配影视信息（2026-09-07；2026-09-09 泛化多来源 tmdb/bangumi；2026-09-12 全平台并行搜索 + 自定义匹配） ============
 
@@ -99,6 +112,7 @@ export const adminTmdbSearch = (params: {
     request.get("/api/admin/share/meta-search", { params })
   ).reqToast({
     showSuccess: false,
+    errorMsg: "搜索影视信息失败",
   });
 
 /** 全平台并行搜索的单来源结果（ok=false 时 error 有值且 results 为空） */
@@ -114,6 +128,7 @@ export const adminTmdbSearchAll = (params: {
     request.get("/api/admin/share/meta-search-all", { params })
   ).reqToast({
     showSuccess: false,
+    errorMsg: "全平台搜索影视信息失败",
   });
 
 /** 手动绑定选中项（搜索结果；items[0]=主匹配=资源身份断言，其余=附加作品边） */
@@ -129,6 +144,7 @@ export const adminTmdbManualBind = (data: {
     request.post("/api/admin/share/meta-manual-bind", data)
   ).reqToast({
     successMsg: "手动绑定成功",
+    errorMsg: "手动绑定失败",
   });
 
 /** 设主绑定：把资源已挂载条目断言为资源主身份（tmdbMeta/manualMatch 写入，标题跟随该作品，不动归属边） */
@@ -140,6 +156,7 @@ export const adminSetPrimaryItem = (data: {
     request.post("/api/admin/share/meta-set-primary", data)
   ).reqToast({
     successMsg: "已设为主绑定",
+    errorMsg: "设置主绑定失败",
   });
 
 /** 自定义匹配信息入参（title/mediaType 必填，其余选填） */
@@ -152,6 +169,7 @@ export const adminTmdbCustomBind = (
     request.post("/api/admin/share/meta-custom-bind", data)
   ).reqToast({
     successMsg: "自定义匹配成功",
+    errorMsg: "自定义匹配失败",
   });
 
 /** 解除影视信息绑定 */
@@ -160,13 +178,17 @@ export const adminTmdbUnbind = (data: {
 }): Promise<ResponseChain<any> | null> =>
   reqResolve(request.post("/api/admin/share/meta-unbind", data)).reqToast({
     successMsg: "已解除绑定",
+    errorMsg: "解除绑定失败",
   });
 
 // ============ 条目批量 TMDB 刮削（.docs/09-29/条目批量TMDB刮削需求.md） ============
 
 /** 条目批量 TMDB 刮削（异步任务，进度经 WS share:item-enrich:{jobId}:* 推送） */
-export const adminEnrichShareItems = (ids: string[]): ReqResolveResult<ExcelImportJobStart> =>
-  reqResolve(request.post("/api/admin/share/items/enrich", { ids }));
+export const adminEnrichShareItems = (ids: string[]): Promise<ResponseChain<ExcelImportJobStart> | null> =>
+  reqResolve(request.post("/api/admin/share/items/enrich", { ids })).reqToast({
+    showSuccess: false,
+    errorMsg: "发起条目批量刮削失败",
+  });
 
 
 
@@ -179,7 +201,7 @@ export const adminGetFilePlayUrl = (
 ): Promise<ResponseChain<ShareFilePlayUrl> | null> =>
   reqResolve(
     request.get(`/api/share/file-tree/play-url/${shareId}`, { params: { fid } }),
-  ).reqToast({ showSuccess: false });
+  ).reqToast({ showSuccess: false, errorMsg: "获取在线播放地址失败" });
 
 /** 夸克播放 cookie 配置状态（GET 脱敏回显） */
 
@@ -187,11 +209,13 @@ export const adminGetFilePlayUrl = (
 export const adminGetQuarkPlayConfig = (): Promise<ResponseChain<QuarkPlayConfigStatus> | null> =>
   reqResolve(request.get("/api/admin/share/quark-play-config")).reqToast({
     showSuccess: false,
+    errorMsg: "获取夸克播放配置失败",
   });
 
 /** 保存夸克播放登录 cookie（全量替换；浏览器 F12 复制整串） */
 export const adminSaveQuarkPlayConfig = (cookie: string): Promise<ResponseChain<QuarkPlayConfigStatus> | null> =>
   reqResolve(request.put("/api/admin/share/quark-play-config", { cookie })).reqToast({
     successMsg: "夸克播放 cookie 已保存",
+    errorMsg: "保存夸克播放配置失败",
   });
 

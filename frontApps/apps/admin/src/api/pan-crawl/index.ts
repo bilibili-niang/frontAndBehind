@@ -101,6 +101,7 @@ export const listPanCrawlTasks = (
 ): Promise<ResponseChain<PaginationData<PanCrawlTaskItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/task", { params })).reqToast({
     showSuccess: false,
+    errorMsg: "获取爬取任务列表失败",
   });
 
 export const createPanCrawlTask = (
@@ -108,6 +109,7 @@ export const createPanCrawlTask = (
 ): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.post("/api/pan-crawl/task", data)).reqToast({
     successMsg: "爬取任务已创建",
+    errorMsg: "创建爬取任务失败",
   });
 
 export const getPanCrawlTask = (
@@ -115,13 +117,18 @@ export const getPanCrawlTask = (
 ): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}`)).reqToast({
     showSuccess: false,
+    errorMsg: "获取爬取任务详情失败",
   });
 
+// 注意：本接口被 store/pan-crawl.ts startProgressPolling 以 setInterval(3s) 轮询，
+// 失败 toast 有刷屏风险（C03-a 例外申报：现状已挂 toast，为不引入 reject 语义变化而保持，
+// 若实际刷屏建议后续加静默开关并由调用方适配）
 export const getPanCrawlTaskProgress = (
   taskId: string,
 ): Promise<ResponseChain<PanCrawlTaskProgress> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}/progress`)).reqToast({
     showSuccess: false,
+    errorMsg: "获取任务进度失败",
   });
 
 export const listPanCrawlResources = (
@@ -129,4 +136,5 @@ export const listPanCrawlResources = (
 ): Promise<ResponseChain<PaginationData<PanCrawlResourceItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/resource", { params })).reqToast({
     showSuccess: false,
+    errorMsg: "获取爬取资源列表失败",
   });

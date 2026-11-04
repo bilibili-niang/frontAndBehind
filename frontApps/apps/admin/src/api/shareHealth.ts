@@ -60,12 +60,18 @@ export interface SnapshotListParams extends Partial<RequestPagination> {}
 // ============ 健康度 API ============
 
 export const getLatestShareHealth = (): Promise<ResponseChain<LatestSnapshot> | null> =>
-  reqResolve(request.get('/api/admin/share-health/latest')).reqToast({ showSuccess: false })
+  reqResolve(request.get('/api/admin/share-health/latest')).reqToast({
+    showSuccess: false,
+    errorMsg: '获取最新健康度快照失败'
+  })
 
 export const listShareHealthSnapshots = (
   params: SnapshotListParams
 ): Promise<ResponseChain<PaginationData<ShareHealthSnapshot>> | null> =>
-  reqResolve(request.get('/api/admin/share-health/snapshots', { params })).reqToast({ showSuccess: false })
+  reqResolve(request.get('/api/admin/share-health/snapshots', { params })).reqToast({
+    showSuccess: false,
+    errorMsg: '获取健康度快照列表失败'
+  })
 
 // ============ 异常资源下钻（2026-09-12，实时口径与快照指标一致） ============
 
@@ -107,5 +113,6 @@ export const getAbnormalShareResources = (
   params: AbnormalResourceParams
 ): Promise<ResponseChain<PaginationData<AbnormalResourceItem>> | null> =>
   reqResolve(request.get('/api/admin/share-health/abnormal-resources', { params })).reqToast({
-    showSuccess: false
+    showSuccess: false,
+    errorMsg: '获取异常资源列表失败'
   })
