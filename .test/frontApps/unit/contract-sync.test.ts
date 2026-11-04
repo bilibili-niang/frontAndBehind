@@ -1,132 +1,147 @@
 /**
- * 前后端契约同步校验（B18 防漂移批次新建）
+ * 前后端契约共享包冒烟校验（C02 契约治理批次改造）
  *
- * 背景：constants/share.ts 的 SHARE_STATUS / SHARE_SOURCE_TYPE / LINK_STATUS / WS_TOPIC_PREFIX
- * 属前后端人工同步契约，此前任一侧改动不会报错，只会静默失效（如 WS 订阅被后端
- * isAllowedEventKey 白名单拒绝、筛选枚举对不上库值）。本测试用 node:fs 只读两端源码文本，
- * 提取关键枚举/键集合做机器对照，跨工作区不 import、不执行业务代码。
+ * 背景：SHARE_STATUS / SHARE_SOURCE_TYPE / LINK_STATUS / REPORT_TYPE / REPORT_STATUS /
+ * BLOG_CATEGORIES / SHARE_PLATFORMS / WORKFLOW 运行态 / WS topic 前缀的真源已迁入
+ * shared/contracts（@zandian/contracts），backend 与 frontApps 通过 package.json link: 引用
+ * 同一份字面值——旧版「两端源码文本对照防漂移」失去意义，本测试升级为共享包冒烟断言：
+ *   1) 共享包关键枚举值正确（防误改真源）；
+ *   2) 两端 re-export 链路有效（前端 constants/share·blog·workflow、@pkg/config 与
+ *      后端 config/shareEnums·blogEnums·workflowEnums import 到的值与共享包一致）；
+ *   3) 后端 eventKey 白名单/构造/解析行为与迁移前完全一致（含 meta-enrich 不入白名单）。
  *
- * 运行：cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/contract-sync.test.ts
+ * 被加载的后端文件均为纯常量/纯函数模块（config/shareEnums·blogEnums·workflowEnums、
+ * realtime/eventKey），无 node/sequelize 依赖，vitest 可安全直载。
+ *
+ * 运行：cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {
+  BLOG_CATEGORIES,
+  LINK_STATUS,
+  REPORT_STATUS,
+  REPORT_TYPE,
+  RUN_STATUS,
+  SHARE_PLATFORMS,
+  SHARE_SOURCE_TYPE,
+  SHARE_STATUS,
+  STEP_STATUS,
+  WS_EVENT,
+  buildEventKey
+} from '@zandian/contracts'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+// 后端 re-export 链路（相对路径直载，fs.allow 已放行 backend src）
+import {
+  LINK_STATUS as BE_LINK_STATUS,
+  REPORT_STATUS as BE_REPORT_STATUS,
+  SHARE_SOURCE_TYPE as BE_SHARE_SOURCE_TYPE,
+  SHARE_STATUS as BE_SHARE_STATUS
+} from '../../../backend/apps/crossPlatformBackend/src/config/shareEnums'
+import { BLOG_CATEGORIES as BE_BLOG_CATEGORIES, isBlogCategory } from '../../../backend/apps/crossPlatformBackend/src/config/blogEnums'
+import { RUN_STATUS as BE_RUN_STATUS, STEP_STATUS as BE_STEP_STATUS } from '../../../backend/apps/crossPlatformBackend/src/config/workflowEnums'
+import { createShareLinkCheckEventKey, createUserMessageEventKey, isAllowedEventKey, parseEventKey } from '../../../backend/apps/crossPlatformBackend/src/realtime/eventKey'
 
-const readSource = (rel: string) => readFileSync(path.join(repoRoot, rel), 'utf-8')
+// 前端 re-export 链路（~admin = apps/admin/src）
+import { BLOG_CATEGORIES as FE_BLOG_CATEGORIES, blogCategoryName } from '~admin/constants/blog'
+import { RUN_STATUS as FE_RUN_STATUS, STEP_STATUS as FE_STEP_STATUS } from '~admin/constants/workflow'
+import {
+  LINK_STATUS as FE_LINK_STATUS,
+  SHARE_SOURCE_TYPE as FE_SHARE_SOURCE_TYPE,
+  SHARE_STATUS as FE_SHARE_STATUS,
+  WS_TOPIC_PREFIX,
+  taskEventKey
+} from '~admin/constants/share'
+import { LINK_STATUS as PKG_CONFIG_LINK_STATUS, PLATFORM_LABELS } from '@pkg/config'
 
-const FRONT_SHARE = readSource('frontApps/apps/admin/src/constants/share.ts')
-const FRONT_PKG_CONFIG_SHARE = readSource('frontApps/packages/config/src/share.ts')
-const BACKEND_ENUMS = readSource('backend/apps/crossPlatformBackend/src/config/shareEnums.ts')
-const BACKEND_EVENT_KEY = readSource('backend/apps/crossPlatformBackend/src/realtime/eventKey.ts')
-
-/** 从源码文本提取 `export const NAME = { ... }` 对象字面量的键值对（仅支持平铺对象，契约常量均为此形态） */
-function extractObjectLiteral(source: string, name: string, label: string): Record<string, string | number> {
-  const match = source.match(new RegExp(`export const ${name}\\s*=\\s*\\{([\\s\\S]*?)\\}`))
-  expect(match, `源码中未找到 export const ${name}（${label}）`).toBeTruthy()
-  const entries: Record<string, string | number> = {}
-  const entryRe = /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:'([^']*)'|(\d+))/g
-  let m: RegExpExecArray | null
-  while ((m = entryRe.exec(match![1])) !== null) {
-    entries[m[1]] = m[2] !== undefined ? m[2] : Number(m[3])
-  }
-  return entries
-}
-
-/** 提取后端 eventKey.ts 里 `const XXX_KEY = /…/flags` 白名单正则的源文本与 flags。
- *  排除下划线开头的废弃正则（如 _SHARE_META_ENRICH_KEY 未挂进 isAllowedEventKey 白名单，
- *  计入会让「前端新增前缀而后端忘挂白名单」的漂移漏报） */
-function extractBackendRegexes(source: string): RegExp[] {
-  const regexes: RegExp[] = []
-  const re = /const (?!_)[A-Z0-9_]+\s*=\s*\/(.+?)\/([a-z]*)\s*$/gm
-  let m: RegExpExecArray | null
-  while ((m = re.exec(source)) !== null) {
-    regexes.push(new RegExp(m[1], m[2]))
-  }
-  return regexes
-}
-
-/** 提取后端 `createXxxEventKey = (...) => \`template\`` 构造函数模板 */
-function extractBackendTemplates(source: string): Record<string, string> {
-  const templates: Record<string, string> = {}
-  const re = /export const (create\w+EventKey)\s*=\s*\([^)]*\)\s*=>\s*`([^`]+)`/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(source)) !== null) {
-    templates[m[1]] = m[2]
-  }
-  return templates
-}
-
-/** 提取前端 taskEventKey 对象内 `key: (...) => \`template\`` 模板 */
-function extractFrontTemplates(source: string, objectName: string): Record<string, string> {
-  // 闭合括号锚定行首（\n}）：模板串内的 ${...} 含 }，非贪婪到首个 } 会截断对象体
-  const body = source.match(new RegExp(`export const ${objectName}\\s*=\\s*\\{([\\s\\S]*?)\\n\\}`))
-  expect(body, `源码中未找到 export const ${objectName}`).toBeTruthy()
-  const templates: Record<string, string> = {}
-  const re = /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*\(([^)]*)\)\s*=>\s*`([^`]+)`/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(body![1])) !== null) {
-    templates[m[1]] = m[3]
-  }
-  return templates
-}
-
-/** 模板归一化：前缀引用替换为字面量、id 占位（jobId/runId/taskId）统一为 ${id} */
-function normalizeTemplate(tpl: string, prefixes: Record<string, string>): string {
-  return tpl
-    .replace(/\$\{WS_TOPIC_PREFIX\.(\w+)\}/g, (_, key) => prefixes[key] ?? `<missing:${key}>`)
-    .replace(/\$\{(?:jobId|runId|taskId)\}/g, '${id}')
-}
-
-describe('前后端契约同步（防漂移）', () => {
-  it('SHARE_STATUS 键值与后端 config/shareEnums.ts 一致', () => {
-    const front = extractObjectLiteral(FRONT_SHARE, 'SHARE_STATUS', 'constants/share.ts')
-    const backend = extractObjectLiteral(BACKEND_ENUMS, 'SHARE_STATUS', 'config/shareEnums.ts')
-    expect(front).toEqual(backend)
+describe('共享契约包冒烟（@zandian/contracts）', () => {
+  it('共享包关键枚举字面值正确', () => {
+    expect(SHARE_STATUS).toEqual({ ONLINE: 0, OFFLINE: 1, DELETED: 2 })
+    expect(SHARE_SOURCE_TYPE).toEqual({ MANUAL: 'manual', CRAWL: 'crawl', IMPORT: 'import' })
+    expect(LINK_STATUS).toEqual({ UNCHECKED: 0, VALID: 1, INVALID: 2, ERROR: 3 })
+    expect(REPORT_TYPE).toEqual({ INFRINGEMENT: 'infringement' })
+    expect(REPORT_STATUS).toEqual({ PENDING: 0, HANDLED: 1, IGNORED: 2 })
+    expect(RUN_STATUS).toEqual({ RUNNING: 'running', SUCCESS: 'success', FAILED: 'failed', CANCELLED: 'cancelled' })
+    expect(STEP_STATUS).toEqual({ RUNNING: 'running', SUCCESS: 'success', ERROR: 'error', SKIPPED: 'skipped' })
+    expect(BLOG_CATEGORIES.map((c) => c.key)).toEqual(['resource', 'tutorial', 'tech', 'product', 'essay'])
+    expect(BLOG_CATEGORIES.map((c) => c.name)).toEqual(['网盘资源', '教程', '技术分享', '产品动态', '随笔'])
+    expect(SHARE_PLATFORMS).toHaveLength(12)
+    expect([...SHARE_PLATFORMS]).toEqual(
+      expect.arrayContaining(['ALIYUN', 'QUARK', 'BAIDU', 'PAN_115', 'LANZOU', 'PAN_123', 'TIANYI', 'CMCC', 'MAGNET', 'ONEDRIVE', 'GOOGLE', 'OTHER'])
+    )
   })
 
-  it('SHARE_SOURCE_TYPE 键值与后端 config/shareEnums.ts 一致', () => {
-    const front = extractObjectLiteral(FRONT_SHARE, 'SHARE_SOURCE_TYPE', 'constants/share.ts')
-    const backend = extractObjectLiteral(BACKEND_ENUMS, 'SHARE_SOURCE_TYPE', 'config/shareEnums.ts')
-    expect(front).toEqual(backend)
+  it('WS_EVENT 十个前缀全集与 buildEventKey 拼装正确', () => {
+    expect(WS_EVENT).toEqual({
+      PAN_CRAWL: 'pan-crawl',
+      WORKFLOW_RUN: 'workflow:run',
+      SHARE_LINK_CHECK: 'share:link-check',
+      SHARE_TMDB_ENRICH: 'share:tmdb-enrich',
+      SHARE_FILE_TREE_REFRESH: 'share:file-tree-refresh',
+      SHARE_EXCEL_IMPORT: 'share:excel-import',
+      SHARE_ITEM_ENRICH: 'share:item-enrich',
+      SHARE_AI_REVIEW: 'share:ai-review',
+      SHARE_META_ENRICH: 'share:meta-enrich',
+      USER_MESSAGE: 'user-message'
+    })
+    expect(buildEventKey(WS_EVENT.SHARE_LINK_CHECK, 'j1', 'progress')).toBe('share:link-check:j1:progress')
+    expect(buildEventKey(WS_EVENT.PAN_CRAWL, 'task:t1', 'status')).toBe('pan-crawl:task:t1:status')
+    expect(buildEventKey(WS_EVENT.USER_MESSAGE, 'u1')).toBe('user-message:u1')
+    expect(buildEventKey(WS_EVENT.WORKFLOW_RUN, '42')).toBe('workflow:run:42')
   })
 
-  it('LINK_STATUS（前端真源 @pkg/config）与后端 config/shareEnums.ts 一致', () => {
-    const front = extractObjectLiteral(FRONT_PKG_CONFIG_SHARE, 'LINK_STATUS', 'packages/config/src/share.ts')
-    const backend = extractObjectLiteral(BACKEND_ENUMS, 'LINK_STATUS', 'config/shareEnums.ts')
-    expect(front).toEqual(backend)
+  it('后端 config 三文件 re-export 链路与共享包值一致', () => {
+    expect(BE_SHARE_STATUS).toEqual(SHARE_STATUS)
+    expect(BE_SHARE_SOURCE_TYPE).toEqual(SHARE_SOURCE_TYPE)
+    expect(BE_LINK_STATUS).toEqual(LINK_STATUS)
+    expect(BE_REPORT_STATUS).toEqual(REPORT_STATUS)
+    expect(BE_BLOG_CATEGORIES).toEqual(BLOG_CATEGORIES)
+    expect(BE_RUN_STATUS).toEqual(RUN_STATUS)
+    expect(BE_STEP_STATUS).toEqual(STEP_STATUS)
+    // 后端守卫函数依赖共享枚举可用
+    expect(isBlogCategory('tech')).toBe(true)
+    expect(isBlogCategory('nope')).toBe(false)
   })
 
-  it('WS_TOPIC_PREFIX 每个前缀生成的订阅 key 均被后端 isAllowedEventKey 白名单接受', () => {
-    const prefixes = extractObjectLiteral(FRONT_SHARE, 'WS_TOPIC_PREFIX', 'constants/share.ts')
-    expect(Object.keys(prefixes).length, 'WS_TOPIC_PREFIX 不应为空').toBeGreaterThan(0)
-    const backendRegexes = extractBackendRegexes(BACKEND_EVENT_KEY)
-    expect(backendRegexes.length, '后端白名单正则不应为空').toBeGreaterThan(0)
-    for (const [name, prefix] of Object.entries(prefixes)) {
-      const probe = `${prefix}:b18-probe-id:progress`
-      const accepted = backendRegexes.some((re) => re.test(probe))
-      expect(accepted, `前端 WS_TOPIC_PREFIX.${name}（${prefix}）生成的 key 被后端白名单全部拒绝 = 订阅静默失效`).toBe(true)
-    }
+  it('后端 eventKey 白名单/构造/解析行为不变（9 种白名单前缀 + meta-enrich 仍不入白名单）', () => {
+    // 9 种白名单前缀的样例 key 全部被接受
+    expect(isAllowedEventKey('pan-crawl:task:t1:status')).toBe(true)
+    expect(isAllowedEventKey('pan-crawl:task:t1:resource')).toBe(true)
+    expect(isAllowedEventKey('workflow:run:42')).toBe(true)
+    expect(isAllowedEventKey('share:link-check:j1:progress')).toBe(true)
+    expect(isAllowedEventKey('share:tmdb-enrich:j1:finished')).toBe(true)
+    expect(isAllowedEventKey('share:file-tree-refresh:j1:progress')).toBe(true)
+    expect(isAllowedEventKey('share:excel-import:j1:progress')).toBe(true)
+    expect(isAllowedEventKey('share:item-enrich:j1:finished')).toBe(true)
+    expect(isAllowedEventKey('share:ai-review:9:progress')).toBe(true)
+    expect(isAllowedEventKey('user-message:u1')).toBe(true)
+    // meta-enrich 构造函数在用但历史上有意不入白名单（迁移前后行为一致）
+    expect(isAllowedEventKey('share:meta-enrich:j1:progress')).toBe(false)
+    // 非法 key 拒绝
+    expect(isAllowedEventKey('bogus')).toBe(false)
+    expect(isAllowedEventKey('share:link-check:j1:bogus')).toBe(false)
+    // 构造函数拼装值不变
+    expect(createShareLinkCheckEventKey('j1', 'progress')).toBe('share:link-check:j1:progress')
+    expect(createUserMessageEventKey('u1')).toBe('user-message:u1')
+    // 解析结构不变
+    expect(parseEventKey('share:link-check:j1:progress')).toEqual({ namespace: 'share-link-check', jobId: 'j1', event: 'progress' })
+    expect(parseEventKey('pan-crawl:task:t1:status')).toEqual({ namespace: 'pan-crawl', taskId: 't1', event: 'status' })
+    expect(parseEventKey('user-message:u1')).toBeNull()
   })
 
-  it('前端 taskEventKey 构造模板与后端 createXxxEventKey 模板同构', () => {
-    const prefixes = extractObjectLiteral(FRONT_SHARE, 'WS_TOPIC_PREFIX', 'constants/share.ts')
-    const frontTemplates = extractFrontTemplates(FRONT_SHARE, 'taskEventKey')
-    expect(Object.keys(frontTemplates).length, 'taskEventKey 不应为空').toBeGreaterThan(0)
-    const backendTemplates = extractBackendTemplates(BACKEND_EVENT_KEY)
-    expect(Object.keys(backendTemplates).length, '后端构造函数不应为空').toBeGreaterThan(0)
-
-    // 后端模板按归一化形态建索引（同一模板可能被多个构造函数共用）
-    const backendByNorm = new Map<string, string[]>()
-    for (const [fnName, tpl] of Object.entries(backendTemplates)) {
-      const norm = normalizeTemplate(tpl, prefixes)
-      backendByNorm.set(norm, [...(backendByNorm.get(norm) ?? []), fnName])
-    }
-    for (const [name, tpl] of Object.entries(frontTemplates)) {
-      const norm = normalizeTemplate(tpl, prefixes)
-      expect(backendByNorm.has(norm), `前端 taskEventKey.${name} 的模板「${norm}」在后端 eventKey.ts 无同构构造函数`).toBe(true)
-    }
+  it('前端 constants 与 @pkg/config re-export 链路有效（与共享包同一对象）', () => {
+    // toBe 断言同一模块实例——证明前端链路真指向共享包单例而非值拷贝
+    expect(FE_SHARE_STATUS).toBe(SHARE_STATUS)
+    expect(FE_SHARE_SOURCE_TYPE).toBe(SHARE_SOURCE_TYPE)
+    expect(FE_LINK_STATUS).toBe(LINK_STATUS)
+    expect(PKG_CONFIG_LINK_STATUS).toBe(LINK_STATUS)
+    expect(FE_BLOG_CATEGORIES).toBe(BLOG_CATEGORIES)
+    expect(FE_RUN_STATUS).toBe(RUN_STATUS)
+    expect(FE_STEP_STATUS).toBe(STEP_STATUS)
+    // 前端派生件仍然可用
+    expect(blogCategoryName('tech')).toBe('技术分享')
+    expect(PLATFORM_LABELS.QUARK).toBe('夸克网盘')
+    expect(WS_TOPIC_PREFIX.linkCheck).toBe('share:link-check')
+    expect(taskEventKey.linkCheck('j1', 'progress')).toBe('share:link-check:j1:progress')
+    expect(taskEventKey.aiReview('9', 'finished')).toBe('share:ai-review:9:finished')
   })
 })

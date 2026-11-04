@@ -35,7 +35,11 @@ export default defineConfig({
       allow: [
         fileURLToPath(new URL('../..', import.meta.url)),
         fileURLToPath(new URL('../../packages', import.meta.url)),
-        fileURLToPath(new URL('../../../.test', import.meta.url))
+        fileURLToPath(new URL('../../../.test', import.meta.url)),
+        // C02 契约治理：@zandian/contracts link 包 realpath 在仓库根 shared/，
+        // contract-sync 冒烟测试还要直载后端 config/realtime 纯常量文件验证 re-export 链路
+        fileURLToPath(new URL('../../../shared/contracts', import.meta.url)),
+        fileURLToPath(new URL('../../../backend/apps/crossPlatformBackend/src', import.meta.url))
       ]
     }
   },
@@ -53,7 +57,10 @@ export default defineConfig({
       // 同上：vue-router 兜底（组件测试真路由）
       'vue-router': fileURLToPath(new URL('./node_modules/vue-router', import.meta.url)),
       // 本地 fork 的 antd 入口兜底：main=CJS(require.context 不兼容 vite)，组件测试走 ES 入口
-      'ant-design-vue': fileURLToPath(new URL('../../packages/ant-design-vue/index.esm.js', import.meta.url))
+      'ant-design-vue': fileURLToPath(new URL('../../packages/ant-design-vue/index.esm.js', import.meta.url)),
+      // 前后端共享契约包兜底（C02）：.test/ 测试文件向上解析不到 admin node_modules 里的 link symlink，
+      // 直接指向共享包真源入口（app src 与后端文件内的同名导入不受此条影响，各自就近解析）
+      '@zandian/contracts': fileURLToPath(new URL('../../../shared/contracts/src/index.ts', import.meta.url))
     }
   },
   test: {

@@ -4,5 +4,8 @@
   "private": true,
   "description": "常量",
   "main": "./index.ts",
-  "module": "./index.ts"
+  "module": "./index.ts",
+  "dependencies": {
+    "@zandian/contracts": "link:../../../shared/contracts"
+  }
 }
