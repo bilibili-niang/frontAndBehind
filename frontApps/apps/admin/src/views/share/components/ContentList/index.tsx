@@ -231,7 +231,7 @@ const ContentRow = defineComponent({
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
     /** 播放历史高亮：当前观看集的 fid（行加高亮标识） */
-    highlightFid: { type: String, default: null },
+    highlightFid: { type: String as PropType<string | null>, default: null },
   },
   emits: ["toggle"],
   setup(props, { emit }) {
@@ -357,7 +357,7 @@ export default defineComponent({
     /** 资源所属网盘平台（播放钮平台白名单判定用） */
     platform: { type: String as PropType<string | null>, default: null },
     /** 播放历史高亮：当前观看集的 fid（高亮行 + 自动展开祖先 + 滚动定位） */
-    highlightFid: { type: String, default: null },
+    highlightFid: { type: String as PropType<string | null>, default: null },
   },
   setup(props) {
     const showRawTree = ref(false);
@@ -469,7 +469,7 @@ export default defineComponent({
                             children: [],
                           });
                         }
-                      : null
+                      : undefined
                   }
                 />
               </div>

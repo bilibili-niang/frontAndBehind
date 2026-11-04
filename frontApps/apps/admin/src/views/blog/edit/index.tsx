@@ -184,6 +184,7 @@ export default defineComponent({
     // ========== 存取 ==========
     const persist = async (nextStatus: 0 | 1) => {
       if (!editor.value || saving.value) return
+      // storage.markdown 类型由 src/types/tiptap-markdown-storage.d.ts 的模块增强提供
       const content = editor.value.storage.markdown.getMarkdown()
       saving.value = true
       const payload = {
@@ -464,7 +465,7 @@ export default defineComponent({
                         title={btn.title}
                         class={["blog-editor__bubble-btn", btn.class, btn.active() ? "blog-editor__bubble-btn--active" : ""]}
                         type="button"
-                        onMouseDown={(event: MouseEvent) => {
+                        onMousedown={(event: MouseEvent) => {
                           event.preventDefault()
                           btn.run()
                         }}

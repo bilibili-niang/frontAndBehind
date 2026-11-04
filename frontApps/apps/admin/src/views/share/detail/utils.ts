@@ -25,7 +25,12 @@ export function getLinkFreshness(
   return { label: "建议复检", level: "stale" };
 }
 
-export function getTreeStats(node: FileTreeNode | null | undefined) {
+export interface TreeStats {
+  directoryCount: number;
+  fileCount: number;
+}
+
+export function getTreeStats(node: FileTreeNode | null | undefined): TreeStats {
   if (!node) return { directoryCount: 0, fileCount: 0 };
 
   return (node.children || []).reduce(

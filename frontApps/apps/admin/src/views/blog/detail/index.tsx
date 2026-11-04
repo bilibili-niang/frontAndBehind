@@ -335,7 +335,7 @@ export default defineComponent({
                   <div class="blog-detail__meta">
                     <span class="blog-detail__meta-author">{d.authorName}</span>
                     <span class="blog-detail__meta-dot">·</span>
-                    <span>{formatDate(d.publishedAt, "YYYY-MM-DD HH:mm")}</span>
+                    <span>{formatDate(d.publishedAt ?? '', "YYYY-MM-DD HH:mm")}</span>
                     <span class="blog-detail__meta-dot">·</span>
                     <span>{d.readCount} 次阅读</span>
                     {readMinutes.value ? (

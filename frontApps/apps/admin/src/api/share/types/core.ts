@@ -72,6 +72,8 @@ export interface ShareItem {
   /** 软删时间（0929 管理列表可见软删行；null=未删） */
   deletedAt?: string | null;
   tmdbMeta: TmdbMeta | null;
+  /** 海报路径（share_item 表列；版本行 spread 合并后在线播放入参取用；列表接口未投影时缺省） */
+  posterPath?: string | null;
   /** 资源标签（列表/详情接口返回；详情带 typeName 供类型识别） */
   tags?: Array<{ id: string; name: string; typeId?: string; typeName?: string }>;
   /** 是否手动匹配 TMDB（手动绑定后为 true，自动匹配逻辑跳过） */

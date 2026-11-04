@@ -15,6 +15,7 @@ import {
   getBlogTagCloud,
   type BlogCategoryItem,
   type BlogTagItem,
+  type BlogTagCloudItem,
 } from '@/api/blog'
 import type { BlogArticleSummary } from '@/api/blog'
 import { blogCategoryName } from '@/constants/blog'
@@ -62,7 +63,7 @@ export default defineComponent({
 
     // ---- 右侧栏数据 ----
     const categories = ref<BlogCategoryItem[]>([])
-    const tagCloud = ref<BlogTagItem[]>([])
+    const tagCloud = ref<BlogTagCloudItem[]>([])
     const hotList = ref<Array<{ id: string; title: string; readCount: number; likeCount: number }>>([])
 
     const hasMore = computed(() => records.value.length < total.value)
@@ -168,7 +169,7 @@ export default defineComponent({
       <div class="blog-card__meta">
         <span class="blog-card__meta-author">{item.authorName}</span>
         <span class="blog-card__meta-dot">·</span>
-        <span>{formatDate(item.publishedAt, 'MM-DD')}</span>
+        <span>{formatDate(item.publishedAt ?? '', 'MM-DD')}</span>
         {item.category ? (
           <>
             <span class="blog-card__meta-dot">·</span>

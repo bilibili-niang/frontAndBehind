@@ -83,7 +83,8 @@ export const useWorkflowRun = (runId: Ref<number>) => {
         step.durationMs = event.durationMs ?? null;
         step.endedAt = new Date().toISOString();
       }
-      if (liveDelta.value?.nodeId === event.nodeId && event.status !== "running") {
+      // node_end 的 status 契约为终态联合（WorkflowWsEvent），命中即收起流式区
+      if (liveDelta.value?.nodeId === event.nodeId) {
         // 结束后把全文并入 step 输出展示，流式区收起
         liveDelta.value = null;
       }
@@ -129,10 +130,12 @@ export const useWorkflowRun = (runId: Ref<number>) => {
     try {
       const res = await getWorkflowRunDetail(runId.value);
       if (res?.isSuccess()) {
-        run.value = res.getData();
+        const data = res.getData();
+        if (!data) return; // 响应整体无效（success 必带 data），run 保持现值不误写 null
+        run.value = data;
         loadError.value = false;
-        if (subscribe && run.value.status === "running") subscribeLive();
-        else if (run.value.status !== "running") teardown();
+        if (subscribe && data.status === "running") subscribeLive();
+        else if (data.status !== "running") teardown();
       }
     } catch {
       // reqResolve 失败 reject：置错误态并给用户可见提示，run 保持 null 不再吞错；
@@ -148,7 +151,9 @@ export const useWorkflowRun = (runId: Ref<number>) => {
     try {
       const res = await cancelWorkflowRun(runId.value);
       if (res?.isSuccess()) {
-        message.success(res.getData().cancelled ? "已取消" : "运行不在进行中");
+        const data = res.getData();
+        if (!data) return; // 响应整体无效（success 必带 data）
+        message.success(data.cancelled ? "已取消" : "运行不在进行中");
         await load(false);
       }
     } catch {

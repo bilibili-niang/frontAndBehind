@@ -237,11 +237,17 @@ export default defineComponent({
 
     // 文件树在线播放（夸克 cookie 链路）：与详情页共用 composable
     const { openPlayModal, prefetchPlayUrl } = useQuarkPlay();
+    // work 联合口径安全取 title：仅 item 化口径（ItemVersions 系）携带 title，
+    // 影片键口径（WorkVersions）无该字段（运行时 undefined → null，回落 record.title）
+    const workItemTitle = computed<string | null>(() => {
+      const val = work.value;
+      return val && "title" in val ? val.title : null;
+    });
     const handlePlayFile = (node: { fid: string | null; name: string }) => {
       const record = selectedRecord.value;
       if (!record) return;
       void openPlayModal(record.id, { fid: node.fid, name: node.name }, {
-        videoTitle: work.value?.title || record.title,
+        videoTitle: workItemTitle.value || record.title,
         posterPath: record.posterPath ?? work.value?.posterPath ?? null,
         platform: record.platform,
       });
@@ -272,7 +278,7 @@ export default defineComponent({
       const record = selectedRecord.value;
       if (!node?.fid || !record) return;
       void openPlayModal(record.id, { fid: node.fid, name: node.name }, {
-        videoTitle: work.value?.title || record.title,
+        videoTitle: workItemTitle.value || record.title,
         posterPath: record.posterPath ?? work.value?.posterPath ?? null,
         platform: record.platform,
       });
@@ -332,10 +338,10 @@ export default defineComponent({
       invalidateDetailCache(id);
       if (permissionStore.isAdmin) {
         const res = await adminGetShareDetail(id);
-        if (res?.isSuccess() && res.getData()) {
-          const fresh = res.getData();
+        const fresh = res?.isSuccess() ? res.getData() : null;
+        if (fresh) {
           selectedAdminDetail.value = fresh;
-          selectedTree.value = fresh?.fileTree?.tree ?? null;
+          selectedTree.value = fresh.fileTree?.tree ?? null;
           selectedWorks.value = (fresh.shareItems?.length
             ? fresh.shareItems
             : (fresh.worksFilms ?? [])
