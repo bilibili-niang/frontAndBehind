@@ -24,6 +24,8 @@ import { detailOnlyLogger } from '@/config/log4j'
 export interface TmdbIngestConfig {
   /** 片单类型：tv（默认）| movie */
   catalogType: 'tv' | 'movie'
+  /** 按演员收录（选填）：传入时片单=该演员参演电影（discover with_cast），仅支持 movie；空=全球热度片单 */
+  personName?: string
   /** 片单拉取上限（discover 总量天花板） */
   targetTotal: number
   /** 单轮批次预算 */
@@ -92,6 +94,10 @@ class TmdbIngestService {
   async runRound(config: TmdbIngestConfig, onStep: IngestStepHook): Promise<TmdbIngestRoundResult> {
     const startedAt = Date.now()
     const catalogType = config.catalogType === 'movie' ? 'movie' : 'tv'
+    const personName = String(config.personName || '').trim()
+    if (personName && catalogType !== 'movie') {
+      return this.roundResult({ ok: false, message: `按演员收录仅支持电影（catalogType=movie），收到 catalogType=${config.catalogType}`, startedAt })
+    }
     const targetTotal = Math.min(5000, Math.max(20, Number(config.targetTotal) || 3000))
     const batchBudget = Math.min(20, Math.max(1, Number(config.batchBudget) || 4))
     const batchSize = Math.min(100, Math.max(10, Number(config.batchSize) || 50))
@@ -103,49 +109,66 @@ class TmdbIngestService {
     const isTv = catalogType === 'tv'
     const catalog: Array<{ name: string; tmdbId: number }> = []
     const seen = new Set<string>()
-    for (let page = 1; catalog.length < fetchLimit && page <= 500; page++) {
-      let list: any[] = []
+    let catalogLabel = ''
+
+    if (personName) {
+      // 按演员收录：search/person 命中 → discover/movie with_cast 分页（热度序）
+      let person: { id: number; name: string } | null = null
       try {
-        const json = await tmdbMetaService.tmdbGet(isTv ? '/3/discover/tv' : '/3/discover/movie', {
+        person = await this.findPerson(personName)
+      } catch (e: any) {
+        return this.roundResult({ ok: false, message: `TMDB 搜索演员失败: ${String(e?.message || e).slice(0, 120)}`, startedAt })
+      }
+      if (!person || person.id <= 0) {
+        return this.roundResult({ ok: false, message: `TMDB 未找到演员「${personName}」`, startedAt })
+      }
+      catalogLabel = `·${person.name}`
+      await onStep(`演员命中: ${person.name}（tmdbId=${person.id}），片单=其参演电影（上映 <= ${releasedBefore}）`)
+      for (let page = 1; catalog.length < fetchLimit && page <= 500; page++) {
+        const list = await this.tmdbListPage('/3/discover/movie', {
+          with_cast: String(person.id),
+          sort_by: 'popularity.desc',
+          language: 'zh-CN',
+          include_adult: 'false',
+          'primary_release_date.lte': releasedBefore,
+          page: String(page)
+        })
+        if (list.length === 0) break
+        for (const m of list) {
+          const name = m.title
+          if (!name || seen.has(name)) continue
+          seen.add(name)
+          catalog.push({ name, tmdbId: Number(m.id) || 0 })
+          if (catalog.length >= fetchLimit) break
+        }
+        await new Promise(r => setTimeout(r, 300))
+      }
+    } else {
+      // 全球热度片单（原 discover 分支）
+      for (let page = 1; catalog.length < fetchLimit && page <= 500; page++) {
+        const list = await this.tmdbListPage(isTv ? '/3/discover/tv' : '/3/discover/movie', {
           sort_by: 'popularity.desc',
           language: 'zh-CN',
           include_adult: 'false',
           [isTv ? 'first_air_date.lte' : 'primary_release_date.lte']: releasedBefore,
           page: String(page)
         })
-        list = json?.results ?? []
-      } catch (e: any) {
-        // 单页失败重试一次，仍失败则用已拉到的部分继续
-        await new Promise(r => setTimeout(r, 1500))
-        try {
-          const json = await tmdbMetaService.tmdbGet(isTv ? '/3/discover/tv' : '/3/discover/movie', {
-            sort_by: 'popularity.desc',
-            language: 'zh-CN',
-            include_adult: 'false',
-            [isTv ? 'first_air_date.lte' : 'primary_release_date.lte']: releasedBefore,
-            page: String(page)
-          })
-          list = json?.results ?? []
-        } catch (retryErr: any) {
-          detailOnlyLogger.trace(`[TmdbIngest] discover 第 ${page} 页重试仍失败: ${retryErr?.message || retryErr}`)
-          break
+        if (list.length === 0) break
+        for (const m of list) {
+          const name = isTv ? m.name : m.title
+          if (!name || seen.has(name)) continue
+          seen.add(name)
+          catalog.push({ name, tmdbId: Number(m.id) || 0 })
+          if (catalog.length >= fetchLimit) break
         }
+        await new Promise(r => setTimeout(r, 300))
       }
-      if (list.length === 0) break
-      for (const m of list) {
-        const name = isTv ? m.name : m.title
-        if (!name || seen.has(name)) continue
-        seen.add(name)
-        catalog.push({ name, tmdbId: Number(m.id) || 0 })
-        if (catalog.length >= fetchLimit) break
-      }
-      await new Promise(r => setTimeout(r, 300))
     }
 
     if (catalog.length === 0) {
       return this.roundResult({ ok: false, message: 'TMDB 片单为空（discover 无返回）', startedAt })
     }
-    await onStep(`片单拉取完成: ${catalogType} ${catalog.length} 部（首播/上映 <= ${releasedBefore}，按需上限 ${fetchLimit}）`)
+    await onStep(`片单拉取完成: ${catalogType}${catalogLabel} ${catalog.length} 部（首播/上映 <= ${releasedBefore}，按需上限 ${fetchLimit}）`)
 
     // ---- 2. 冷却过滤 ----
     const cooled = await this.keywordRepo.findRecentUsed(10)
@@ -181,7 +204,7 @@ class TmdbIngestService {
         mode: 'manual',
         keywords: batch.map(c => c.name),
         searchSuffix: '网盘',
-        remark: `${TASK_REMARK_PREFIX} 批次${batchNo}`
+        remark: `${TASK_REMARK_PREFIX}${catalogLabel} 批次${batchNo}`
       })
       const taskId = String((task as any).id ?? (task as any).task?.id)
       let imported = 0
@@ -276,6 +299,32 @@ class TmdbIngestService {
       failedSamples
     })
     return result
+  }
+
+  /** 按名搜演员：TMDB 按 popularity 排序返回，优先 known_for_department=Acting 的第一个命中；查询失败抛错由调用方兜 */
+  private async findPerson(name: string): Promise<{ id: number; name: string } | null> {
+    const json = await tmdbMetaService.tmdbGet('/3/search/person', { query: name, language: 'zh-CN', include_adult: 'false' })
+    const results: any[] = json?.results ?? []
+    if (results.length === 0) return null
+    const hit = results.find(r => r.known_for_department === 'Acting') ?? results[0]
+    return { id: Number(hit.id) || 0, name: String(hit.name || name) }
+  }
+
+  /** 拉一页 TMDB 列表（失败重试一次，仍失败返回空数组=循环终止信号） */
+  private async tmdbListPage(path: string, params: Record<string, string>): Promise<any[]> {
+    try {
+      const json = await tmdbMetaService.tmdbGet(path, params)
+      return json?.results ?? []
+    } catch (e: any) {
+      await new Promise(r => setTimeout(r, 1500))
+      try {
+        const json = await tmdbMetaService.tmdbGet(path, params)
+        return json?.results ?? []
+      } catch (retryErr: any) {
+        detailOnlyLogger.trace(`[TmdbIngest] ${path} 第 ${params.page ?? '?'} 页重试仍失败: ${retryErr?.message || retryErr}`)
+        return []
+      }
+    }
   }
 
   /** 库存过滤：share 表 title 归一化命中或 tmdbMeta.tmdbId 命中（限 source=tmdb/缺省 + mediaType 对齐）即剔除 */
