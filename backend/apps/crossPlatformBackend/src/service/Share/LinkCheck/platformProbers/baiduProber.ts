@@ -29,8 +29,26 @@ import { LINK_STATUS } from '@/config/shareEnums'
 import type { FileTreeNode } from '@/schema/share/Share'
 import { DESKTOP_UA, requestWithTimeout } from '@/utils/httpFetch'
 import { stripReleaseNoise } from '@/service/Share/TmdbMetaService'
+import { detailOnlyLogger } from '@/config/log4j'
 import { sleep, sumFileSize, composeTreeRoot } from './shared'
 import type { ProberProbeOptions, ProberProbeResult } from './types'
+
+/**
+ * 百度跨调用平台节流：连续多条百度链接密集探针（panCrawl 主循环逐结果 / treeRefresh 逐行刷）
+ * 极易触发风控（安全验证页/骨架页比例骤升，2026-11-05 港片批次实测 5 条仅 1 条建树成功）。
+ * 进程级最小间隔：距上次百度探测不足 BAIDU_PROBE_MIN_INTERVAL_MS 时等待补足。
+ */
+const BAIDU_PROBE_MIN_INTERVAL_MS = 4000
+let lastBaiduProbeAt = 0
+async function baiduPlatformThrottle(): Promise<void> {
+  const wait = lastBaiduProbeAt + BAIDU_PROBE_MIN_INTERVAL_MS - Date.now()
+  if (wait > 0) await sleep(wait)
+  lastBaiduProbeAt = Date.now()
+}
+/** 建树未成功的统一可观测出口：探针 reason 只有走到这里才浮出水面（否则诊断黑洞） */
+function logNoTree(url: string, reason: string | null): void {
+  detailOnlyLogger.warn(`[BaiduProbe] 建树未成功: ...${String(url).slice(-24)} reason=${reason || '（无）'}`)
+}
 
 /** 每分享独立 cookie 会话：Node fetch 不自动管 cookie，全程收发 set-cookie */
 class BaiduCookieJar {
@@ -244,6 +262,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   })
   const surl = extractSurl(url)
   if (!surl) return fail(LINK_STATUS.ERROR, '百度链接无法解析 surl')
+  await baiduPlatformThrottle()
 
   const jar = new BaiduCookieJar()
   const passcode = (opts.extractCode || '').trim()
@@ -275,17 +294,23 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
 
     // 内容页重取：整体切到 verify 会话（demo backfill 同构：init→verify→内容页→list 全程同一 jar；
     // 混搭"主 jar + BDCLND"会拿到 JS 骨架页，页面缺 shareid/uk，2026-09-08 实测 2/10）
+    // 2026-11-05 强化：verify 后的内容页是骨架页高发点（港片批次 4/5 条在此折损）——退避重试 3 次取完整页
     await sleep(300)
     jar.adopt(verifyJar)
-    const pageRes = await requestWithTimeout(
-      url,
-      { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
-      opts.budgetMs,
-      opts.fetchImpl || fetch,
-    )
-    jar.collect(pageRes)
-    if (pageRes.status === 404 || pageRes.status === 410) return fail(LINK_STATUS.INVALID, `HTTP ${pageRes.status}`)
-    html = await pageRes.text()
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await sleep([1200, 2500, 4000][attempt - 1])
+      const pageRes = await requestWithTimeout(
+        url,
+        { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
+        opts.budgetMs,
+        opts.fetchImpl || fetch,
+      )
+      jar.collect(pageRes)
+      if (pageRes.status === 404 || pageRes.status === 410) return fail(LINK_STATUS.INVALID, `HTTP ${pageRes.status}`)
+      html = await pageRes.text()
+      // 完整页（含 shareid 或非 init 形态）即可提前收工；骨架/风控页继续退避重取
+      if (/shareid:"|share_uk:"/.test(html.slice(0, 40000)) && !/wappass|百度安全验证/.test(html.slice(0, 2000))) break
+    }
   }
 
   // ③ 失效文案分级判定（title 宽松；正文仅长特异文案，防 JS bundle 普通字符串误杀）
@@ -294,7 +319,19 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   const invalidTextsInBody = ['分享的文件已经被取消', '分享的文件已经被删除', '此链接分享内容因涉嫌违规']
   const invalidHit = invalidTextsInTitle.find(t => pageTitle.includes(t)) || invalidTextsInBody.find(t => html.includes(t))
   if (invalidHit) return fail(LINK_STATUS.INVALID, `命中失效文案「${invalidHit}」`)
-  if (/wappass|百度安全验证/.test(html)) return fail(LINK_STATUS.ERROR, '触发安全验证，无法判定')
+  if (/wappass|百度安全验证/.test(html.slice(0, 3000))) {
+    // 风控弹页退避重试一次（安全验证多为短窗口触发，5s 后同会话重取常可过；仍弹才判 ERROR）
+    await sleep(5000)
+    const retryRes = await requestWithTimeout(
+      url,
+      { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },
+      opts.budgetMs,
+      opts.fetchImpl || fetch,
+    )
+    jar.collect(retryRes)
+    html = await retryRes.text()
+    if (/wappass|百度安全验证/.test(html.slice(0, 3000))) return fail(LINK_STATUS.ERROR, '触发安全验证，无法判定')
+  }
 
   const title = baiduCleanTitle(pageTitle) || null
 
@@ -302,31 +339,35 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   let shareid = html.match(/shareid:"([^"]+)"/)?.[1]
   let uk = html.match(/share_uk:"([^"]+)"/)?.[1]
   // 百度分享页 SSR 间歇波动：同一链接时而返回完整页时而 JS 骨架页（无 shareid/uk，
-  // 2026-09-08 实测同链三测两稳一降）。间隔后重取一次，命中完整页即可建树
+  // 2026-09-08 实测同链三测两稳一降）。2026-11-05 强化：退避重试 2 次（1.2s/3s），命中完整页即可建树
   if ((!shareid || !uk) && opts.fetchTree) {
-    await sleep(1200)
-    try {
-      const retryRes = await requestWithTimeout(
-        url,
-        { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
-        opts.budgetMs,
-        opts.fetchImpl || fetch,
-      )
-      jar.collect(retryRes)
-      if (retryRes.ok) {
-        const retryHtml = await retryRes.text()
-        const retryTitle = retryHtml.match(/<title[^>]*>([^<]{1,200})<\/title>/i)?.[1]?.trim() || ''
-        const retryInvalid = invalidTextsInBody.find(t => retryHtml.includes(t))
-        if (!retryInvalid && !retryTitle.includes('请输入提取码')) {
-          html = retryHtml
-          shareid = retryHtml.match(/shareid:"([^"]+)"/)?.[1]
-          uk = retryHtml.match(/share_uk:"([^"]+)"/)?.[1]
+    for (const backoff of [1200, 3000]) {
+      await sleep(backoff)
+      try {
+        const retryRes = await requestWithTimeout(
+          url,
+          { headers: { 'user-agent': DESKTOP_UA, 'accept-encoding': 'identity', ...(jar.header() ? { cookie: jar.header() } : {}) }, redirect: 'follow' },  // identity 防 Z_DATA_ERROR
+          opts.budgetMs,
+          opts.fetchImpl || fetch,
+        )
+        jar.collect(retryRes)
+        if (retryRes.ok) {
+          const retryHtml = await retryRes.text()
+          const retryTitle = retryHtml.match(/<title[^>]*>([^<]{1,200})<\/title>/i)?.[1]?.trim() || ''
+          const retryInvalid = invalidTextsInBody.find(t => retryHtml.includes(t))
+          if (!retryInvalid && !retryTitle.includes('请输入提取码')) {
+            html = retryHtml
+            shareid = retryHtml.match(/shareid:"([^"]+)"/)?.[1]
+            uk = retryHtml.match(/share_uk:"([^"]+)"/)?.[1]
+            if (shareid && uk) break
+          }
         }
-      }
-    } catch { /* 骨架页重试失败走原降级 */ }
+      } catch { /* 骨架页重试失败走原降级 */ }
+    }
   }
   if (!shareid || !uk) {
     // 无凭据（JS 骨架页等）：链接有效但树拿不到，保持旧行为 VALID + title
+    logNoTree(url, '分享页可达但缺 shareid/uk（骨架页/风控，多重退避后仍未取得）')
     return {
       linkStatus: LINK_STATUS.VALID,
       reason: '百度分享页可达（title 已提取，页面缺 shareid/uk 未建树）',
@@ -363,6 +404,7 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
     listTitle = root.dirTitle
   } catch (e: any) {
     // 根列表被拒（-21 处罚态等）：分享解锁了但列表不可见 → 不误杀，VALID 无树
+    logNoTree(url, `列表被拒（${String(e?.message || e).slice(0, 80)}）`)
     return {
       linkStatus: LINK_STATUS.VALID,
       reason: `百度列表被拒未建树（${String(e?.message || e).slice(0, 80)}）`,

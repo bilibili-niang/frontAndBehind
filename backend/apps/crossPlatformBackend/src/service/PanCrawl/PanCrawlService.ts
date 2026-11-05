@@ -490,6 +490,10 @@ export default class PanCrawlService {
     } catch (e: any) {
       detailOnlyLogger.trace(`[persistResource] probe 异常降级原行为: ${normalized} -> ${e?.message || e}`)
     }
+    // 建树未成功的浮出观测（probeShare 内部已按平台策略多重退避，走到这里=仍无树）
+    if (probed && probed.linkStatus === LINK_STATUS.VALID && !probed.tree && probed.reason) {
+      detailOnlyLogger.warn(`[persistResource] 建树未成功: ...${normalized.slice(-24)} reason=${probed.reason.slice(0, 100)}`)
+    }
 
     // 标题匹配（2026-09-04 方案 B 回灌）：文件树真实文件名 × TMDB 官方条目（dice×别名池）
     // 优先于关键词富化；matched=false / 内部异常返回 null 时回退老链路，不阻塞入库
