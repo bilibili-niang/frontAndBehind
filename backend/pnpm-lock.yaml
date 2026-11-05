@@ -181,8 +181,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/utils
       '@zandian/contracts':
-        specifier: link:../../../shared/contracts
-        version: link:../../../shared/contracts
+        specifier: workspace:*
+        version: link:../../packages/contracts
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0
@@ -199,6 +199,8 @@ importers:
       '@types/nodemailer':
         specifier: ^8.0.2
         version: 8.0.2
+
+  packages/contracts: {}
 
   packages/shared:
     dependencies:

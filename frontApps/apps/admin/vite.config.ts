@@ -276,7 +276,10 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {},
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // 共享契约直引 TS 源码（esbuild 原生支持无后缀导入），不依赖 contracts 的 dist 构建产物——
+        // 否则 CF Pages 构建态需先 build backend 侧包，部署链路耦合
+        '@zandian/contracts': fileURLToPath(new URL('../../../backend/packages/contracts/src/index.ts', import.meta.url))
       },
       // pnpm 会按 peer(typescript) 版本把 vue/vue-router 解析成多个物理实例，
       // 导致 RouterLink inject 的注入键与 app.use(router) provide 的键分属两份
