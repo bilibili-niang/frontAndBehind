@@ -7,7 +7,7 @@
 
 ## 0. 快速总览
 
-- 仓库分四块独立工作区：`backend/`、`frontApps/`、`mini-app/`、`open-it/`；优先在对应工作区目录执行命令。
+- 仓库分五块独立工作区：`backend/`、`frontApps/`、`mini-app/`、`open-it/`、`game-roguelike/`；优先在对应工作区目录执行命令。
 - 每次任务开始先读 `skills/INDEX.md`，再按任务加载对应的 `SKILL.md`。
 - 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm codeScope:dev`。
 - 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
@@ -55,7 +55,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 ## 4. 语言与边界
 
 - 默认**中文**输出
-- 仓库包含四块**独立工作区**（各自有 `pnpm-workspace.yaml`，不是统一根 workspace）：
+- 仓库包含五块**独立工作区**（前四块各自有 `pnpm-workspace.yaml`，`game-roguelike/` 为 Unity 工程、不吃 pnpm；不是统一根 workspace）：
 
 | 工作区 | 说明 | 入口 |
 |--------|------|------|
@@ -63,6 +63,7 @@ AI 调试前端页面、验证权限、测试登录流程时直接使用，无�
 | `frontApps/` | Vue 3 前端 Monorepo | `apps/admin/`（Vite，端口 3300） |
 | `mini-app/` | Taro 小程序 Monorepo | `apps/admin/`（H5/微信端） |
 | `open-it/` | 独立桌面产品（Tauri 2 + Rust core + Vue 3） | 独立 workspace，须在其目录内单独 `pnpm install`（详见 §14） |
+| `game-roguelike/` | 独立游戏产品（Unity 6.3 LTS + URP + C#） | 工程根 `game-roguelike/`，Unity Hub 直接打开（详见 §14） |
 
 - **优先在各自工作区目录执行命令**，不要在根目录 `cd` 后执行
 - `frontApps/apps/admin` 是 **B+C 混合单应用**：`views/admin/` 是后台管理；C 端消费者页面（`views/landing` 首页 / `views/share` 资源广场·作品·详情 / `views/blog` 博客 / `views/history` 播放历史 / `views/tools` 工具箱）同住此 app，共用一套 @pkg/ui 与主题
@@ -360,6 +361,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）
 - `open-it/`：**独立桌面产品**（Tauri 2 + Rust core + Vue 3，「任何文件的 3 秒查看器」）——**第四块独立 workspace**：open-it/ 内有独立 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，开发前必须在该目录单独 `pnpm install`；不适用本仓 §7 前端规则（无 @pkg/ui、无 antd，自有 `--oi-*` token 体系与 eslint flat config）。门禁：`pnpm check`（eslint + prettier + vitest）与 `pnpm check:rust`（cargo fmt + clippy -D warnings，需 MSVC 工具链）；10 种查看器全真实现（text/markdown/csv/word/xmind/pdf/image/media/model/hex），铁律：只读 / 秒开 / 永不弹「无法打开」。真机验证走 CDP 探针（`.temp/cdp-media-probe/`，启动 env `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`）。公司网络装 Rust/NSIS 的镜像与磁盘布置见 `.docs/10-26/OpenIt工程化整改需求.md` 环境记录；需求与设计文档在 `.docs/10-23/`，实施台账在其文档索引
+- `game-roguelike/`：**第五块独立工作区**（Unity 6 LTS + URP + C# 风格化 3D 俯视角肉鸽游戏，单人 + AI 协作）——不进任何 pnpm workspace，不适用根 §7 前端规则（无 @pkg/ui、无 antd）；工程根即该目录，Unity Hub 直接打开 `game-roguelike/`；设计文档在 `game-roguelike/docs/风格化3D俯视角肉鸽游戏阶段开发文档细化版.md`（v0.5，工程化规范见其 §2.7，集成待办见其 §12）；质量门禁自闭环（本地编译 + EditMode 测试，不搭云 CI），不纳入本仓 lint/typecheck/vitest
 - `scripts/`：零散临时脚本（中文命名），非常驻工程代码
 - `CLAUDE.md`：仅是权威指针文件，指向本文件 + `skills/INDEX.md`，两者冲突时以本文件为准
 - `example/` 目录为示例/参考项目，**不可修改**，非当前交付重点，未经用户确认不要主动重构或删除（`games/`、`rust/` 已删除，2026-10-21 实测不复存在）
