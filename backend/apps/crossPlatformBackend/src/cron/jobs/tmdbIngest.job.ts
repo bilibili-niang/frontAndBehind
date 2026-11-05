@@ -20,7 +20,7 @@ const JOB_TYPE = 'tmdbIngest'
 export class TmdbIngestJob extends BaseJob {
   name = JOB_NAME
   type = JOB_TYPE
-  description = '拉取 TMDB 全球热度片单（电视剧/电影），冷却与库存过滤后逐片搜索网盘资源收录入库'
+  description = '拉取 TMDB 片单（全球热度 或 按演员收录·仅电影），冷却与库存过滤后逐片搜索网盘资源收录入库'
 
   async execute(config: TmdbIngestConfig, context: JobContext): Promise<JobResult> {
     // 重入保护：上一轮未跑完则跳过（判定限定本类型任务行，不干扰普通 panCrawl 任务）
@@ -51,6 +51,7 @@ export class TmdbIngestJob extends BaseJob {
     const result = await tmdbIngestService.runRound(
       {
         catalogType: config?.catalogType === 'movie' ? 'movie' : 'tv',
+        personName: String(config?.personName || '').trim() || undefined,
         targetTotal: Number(config?.targetTotal) || 3000,
         batchBudget: Number(config?.batchBudget) || 4,
         batchSize: Number(config?.batchSize) || 50
@@ -94,6 +95,13 @@ export class TmdbIngestJob extends BaseJob {
             { value: 'tv', label: '电视剧' },
             { value: 'movie', label: '电影' }
           ]
+        },
+        {
+          key: 'personName',
+          label: '按演员收录（选填·仅电影）',
+          type: 'string',
+          default: '',
+          placeholder: '传演员名（如 梁家辉）时片单=该演员参演电影，忽略全球热度片单'
         },
         {
           key: 'targetTotal',

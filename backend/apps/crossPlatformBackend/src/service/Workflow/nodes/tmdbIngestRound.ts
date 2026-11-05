@@ -14,6 +14,7 @@ export const tmdbIngestRoundNode: NodeExecutor = {
   outputHint: '{ skipped? } 或 { ok, message, catalogSize, executedBatches, imported, duplicate, failed, elapsedMinutes }',
   configSchema: [
     { key: 'catalogType', label: '片单类型', type: 'select', defaultValue: 'tv', options: [{ label: '剧集', value: 'tv' }, { label: '电影', value: 'movie' }] },
+    { key: 'personName', label: '按演员收录（选填·仅电影）', type: 'string', defaultValue: '', placeholder: '传演员名（如 梁家辉）时片单=该演员参演电影，忽略全球热度片单' },
     { key: 'targetTotal', label: '目标收录总数', type: 'number', defaultValue: 3000 },
     { key: 'batchBudget', label: '单轮批次预算', type: 'number', defaultValue: 4 },
     { key: 'batchSize', label: '每批片单数', type: 'number', defaultValue: 50 },
@@ -26,6 +27,7 @@ export const tmdbIngestRoundNode: NodeExecutor = {
     const result = await tmdbIngestService.runRound(
       {
         catalogType: ctx.config.catalogType === 'movie' ? 'movie' : 'tv',
+        personName: String(ctx.config.personName || '').trim() || undefined,
         targetTotal: Number(ctx.config.targetTotal) || 3000,
         batchBudget: Number(ctx.config.batchBudget) || 4,
         batchSize: Number(ctx.config.batchSize) || 50
