@@ -1,6 +1,7 @@
 import { navigationRepository, NavigationData, FindNavigationCriteria } from '@/repository/NavigationRepository'
 import { formatDateTime } from '@behind/common'
 import { Model } from 'sequelize'
+import { cacheWrap } from '@/config/redis'
 
 /**
  * 导航配置项
@@ -129,14 +130,18 @@ export class NavigationService {
    * @returns 激活的导航配置
    */
   async getActiveNavigation(scene: string): Promise<ActiveNavigation> {
-    const row = await navigationRepository.findActiveByScene(scene)
+    // 全站高频、只读、低频变化的热点读路径：套 60s 缓存（步骤 7 接入示范点）
+    // Redis 就绪走 GET/SETEX，无 Redis/异常时内存 TTL 兜底，缓存层异常不影响业务
+    return cacheWrap<ActiveNavigation>(`c:nav:active:${scene}`, 60, async () => {
+      const row = await navigationRepository.findActiveByScene(scene)
 
-    let parsedConfig = this.parseConfig(row?.config as string | object | null)
+      let parsedConfig = this.parseConfig(row?.config as string | object | null)
 
-    // 规范化底部导航的文案字段
-    parsedConfig = this.normalizeTabLabels(parsedConfig)
+      // 规范化底部导航的文案字段
+      parsedConfig = this.normalizeTabLabels(parsedConfig)
 
-    return { items: parsedConfig }
+      return { items: parsedConfig }
+    })
   }
 
   /**

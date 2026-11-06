@@ -6,6 +6,7 @@ import { setupGlobalErrorHandler } from '@behind/utils'
 import app from './app'
 import '@/config/db'
 import { info, error } from '@/config/log4j'
+import { loadEnvConfig } from '@/config/env'
 import { initDatabase } from './utils/database-check'
 import { PortManager } from './utils/port-manager'
 import { jwtDecrypt } from '@/utils'
@@ -28,19 +29,12 @@ if (fs.existsSync(envPath)) {
   info('加载默认环境变量文件: .env')
 }
 
-// 启动前校验关键环境变量，fail-fast 并给出明确缺失项（避免 NaN 端口/undefined 密码引发的隐晦连接错误）
-const REQUIRED_ENV_KEYS = ['DATABASE_HOST', 'DATABASE_PORT', 'DATABASE_NAME', 'USER_NAME', 'DATABASE_PASSWORD'] as const
-const missingEnvKeys = REQUIRED_ENV_KEYS.filter(key => {
-  const value = env?.[key]
-  return value === undefined || value === null || String(value).trim() === ''
-})
-if (missingEnvKeys.length > 0) {
-  error(`❌ 环境变量缺少必填项: ${missingEnvKeys.join(', ')}（请检查 ${NODE_ENV === 'development' ? '.env.development 或 .env' : `.env.${NODE_ENV}`}）`)
-  process.exit(1)
-}
-const databasePort = Number(env.DATABASE_PORT)
-if (!Number.isInteger(databasePort) || databasePort <= 0 || databasePort > 65535) {
-  error(`❌ 环境变量 DATABASE_PORT 不是合法端口: ${env.DATABASE_PORT}`)
+// 启动前校验关键环境变量（zod schema，见 config/env.ts），fail-fast 并给出缺失/非法明细（避免 NaN 端口/undefined 密码引发的隐晦连接错误）
+let envCfg: ReturnType<typeof loadEnvConfig>
+try {
+  envCfg = loadEnvConfig(env) // 校验失败抛 EnvValidationError（含逐项明细），捕获后打印并退出
+} catch (err) {
+  error(`❌ ${err instanceof Error ? err.message : String(err)}\n（请检查 ${NODE_ENV === 'development' ? '.env.development 或 .env' : `.env.${NODE_ENV}`}）`)
   process.exit(1)
 }
 

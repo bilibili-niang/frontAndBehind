@@ -15,6 +15,7 @@
  */
 import { makeCronConfigHost } from './cronConfigHost'
 import { buildSignedHeaders } from './proxySigner'
+import { httpJson } from '@/utils/httpClient'
 
 const OFFICIAL_HOST = 'https://www.googleapis.com'
 const CONFIG_CACHE_MS = 5 * 60 * 1000
@@ -83,13 +84,15 @@ export async function searchBookCandidates(queryTitle: string, max = 5): Promise
   const apiKey = await resolveApiKey()
   if (apiKey) qs.set('key', apiKey)
   try {
+    // 传输层换 httpJson（步骤 4 弹性加固）；签名头 + Referer 透传，手写 breakerUntil 熔断保持不动
     const signedHeaders = await buildSignedHeaders('GET', host, '/books/v1/volumes', qs)
-    const res = await fetch(`${host}/books/v1/volumes?${qs.toString()}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      headers: { ...signedHeaders, Referer: 'https://gbooks.fight4beauty.com/' }
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = (await res.json()) as { items?: Array<{ id: string; volumeInfo?: VolumeInfo }> }
+    const data = await httpJson<{ items?: Array<{ id: string; volumeInfo?: VolumeInfo }> }>(
+      `${host}/books/v1/volumes?${qs.toString()}`,
+      {
+        headers: { ...signedHeaders, Referer: 'https://gbooks.fight4beauty.com/' },
+        timeoutMs: REQUEST_TIMEOUT_MS
+      }
+    )
     return (data.items ?? [])
       .filter((it) => it.volumeInfo?.title)
       .map((hit) => {

@@ -25,6 +25,13 @@ export interface UploadResult {
   size: number
   mime: string
   filename: string
+  /**
+   * 是否已执行图片压缩（可选，向后兼容：controller 层压缩成功后回填）
+   * 压缩为原地替换，filename/url 不变；true 时实际文件已小于 size 记录的体积
+   */
+  optimized?: boolean
+  /** 压缩前文件体积（字节）；仅在 optimized 为 true 时有意义 */
+  beforeSize?: number
 }
 
 /**

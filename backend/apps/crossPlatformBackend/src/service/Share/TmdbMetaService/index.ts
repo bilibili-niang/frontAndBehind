@@ -13,6 +13,7 @@
 
 import https from 'node:https'
 import { } from 'node:crypto'
+import pRetry from 'p-retry'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { BusinessError } from '@behind/utils'
@@ -38,6 +39,14 @@ const FAIL_RETRY_MS = 5 * 60 * 1000
 const BATCH_EARLY_STOP = 3
 /** 单条富化整体超时 */
 const REQUEST_TIMEOUT_MS = 15000
+
+/** TMDB doRequest 错误是否 4xx（错误消息带 `TMDB <status>:` 前缀；4xx 鉴权/参数错重试无意义） */
+function isTmdb4xxError(e: unknown): boolean {
+  const m = /^TMDB (\d{3}):/.exec(e instanceof Error ? e.message : '')
+  if (!m) return false
+  const status = Number(m[1])
+  return status >= 400 && status < 500
+}
 
 /** tmdb_config 键的 JSON 结构 */
 export interface TmdbConfig {
@@ -277,7 +286,16 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
       })
 
     try {
-      return await doRequest(first)
+      // 步骤 4 弹性加固：固定 IP 直连瞬时失败（网络抖动/超时/5xx）指数退避重试 2 次；
+      // 4xx（鉴权/参数错）重试无意义，onFailedAttempt 抛错中止。主备 host 兜底逻辑保持不变
+      return await pRetry(() => doRequest(first), {
+        retries: 2,
+        factor: 2,
+        minTimeout: 1000,
+        onFailedAttempt: (err) => {
+          if (isTmdb4xxError(err)) throw err
+        }
+      })
     } catch (firstError) {
       if (first === HOST) throw firstError
       detailOnlyLogger.warn(`[TmdbMetaService] 固定 IP ${first} 失败，回退 DNS: ${(firstError as Error).message}`)

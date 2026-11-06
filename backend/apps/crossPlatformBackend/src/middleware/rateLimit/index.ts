@@ -1,6 +1,8 @@
 import { Context, Next } from 'koa'
+import { RateLimiterMemory, RateLimiterRedis } from 'rate-limiter-flexible'
 import { ctxBody, ResponseCode } from '@/utils'
-import { info } from '@/config/log4j'
+import { error, info } from '@/config/log4j'
+import { getRedis } from '@/config/redis'
 
 /**
  * 注册接口频率限制配置
@@ -21,35 +23,51 @@ const DEFAULT_CONFIG: RateLimitConfig = {
 }
 
 /**
- * 内存存储：key=客户端IP，value=请求时间戳数组（滑动窗口）
+ * 按配置确定性生成 keyPrefix。
+ * 不同 max/window 的限流器在 Redis 中天然隔离键，避免多调用点
+ * （注册接口、投诉接口）在同一 Redis key 上计数互串
  */
-const recordMap = new Map<string, number[]>()
+function buildKeyPrefix(config: RateLimitConfig): string {
+  return `rl:${config.windowMs}:${config.max}`
+}
 
 /**
- * 清理过期记录（定时清理，避免内存泄漏）
- * 每分钟清理一次所有已过期的 IP 记录
+ * 创建限流器（商业化技术升级步骤 8）：
+ * - 配置了 REDIS_URL：RateLimiterRedis（分布式多实例共享计数）+ RateLimiterMemory 保险限流器；
+ *   Redis 未就绪/异常/超时时，rate-limiter-flexible 库内置机制自动降级到保险内存限流器，业务无感；
+ * - 未配置 REDIS_URL：直接只建内存限流器。
+ * 删除了旧实现的手写 recordMap/cleanupTimer（重启失忆 + 多实例不共享）。
  */
-let cleanupTimer: NodeJS.Timeout | null = null
-function startCleanup(config: RateLimitConfig) {
-  if (cleanupTimer) return
-  cleanupTimer = setInterval(() => {
-    const now = Date.now()
-    for (const [ip, timestamps] of recordMap.entries()) {
-      const valid = timestamps.filter(t => now - t < config.windowMs)
-      if (valid.length === 0) {
-        recordMap.delete(ip)
-      } else {
-        recordMap.set(ip, valid)
-      }
-    }
-  }, config.windowMs)
-  // 防止定时器阻止进程退出
-  cleanupTimer.unref()
+function createLimiter(config: RateLimitConfig): RateLimiterMemory | RateLimiterRedis {
+  // duration 单位为秒（rate-limiter-flexible 约定），支持小数（极短窗口测试用）
+  const commonOptions = {
+    keyPrefix: buildKeyPrefix(config),
+    points: config.max,
+    duration: config.windowMs / 1000,
+    // 不做匀速排队：保持「窗口内第 max+1 次立即 429」的既有对外契约
+    execEvenly: false
+  }
+
+  const insuranceLimiter = new RateLimiterMemory(commonOptions)
+  const redisClient = getRedis()
+
+  if (redisClient) {
+    return new RateLimiterRedis({
+      ...commonOptions,
+      storeClient: redisClient,
+      insuranceLimiter
+    })
+  }
+  return insuranceLimiter
 }
 
 /**
  * 频率限制中间件
  * @param customConfig 可选的覆盖配置
+ *
+ * 对外契约与旧实现完全一致（调用点零改动）：
+ * - export function registerRateLimit(customConfig?: Partial<RateLimitConfig>)
+ * - 429 响应：ctxBody({ success:false, code:429, msg, data:{ retryAfter } }) + Retry-After 头
  *
  * @example
  * // 应用到注册接口
@@ -59,44 +77,42 @@ function startCleanup(config: RateLimitConfig) {
 export function registerRateLimit(customConfig?: Partial<RateLimitConfig>) {
   const config: RateLimitConfig = { ...DEFAULT_CONFIG, ...customConfig }
 
-  // 启动后台清理
-  startCleanup(config)
+  // 按配置实例化限流器（同一配置共享同一计数桶）
+  const limiter = createLimiter(config)
 
   return async (ctx: Context, next: Next) => {
     const ip = ctx.ip || ctx.request.ip || 'unknown'
-    const now = Date.now()
-    const windowStart = now - config.windowMs
 
-    // 获取该 IP 的历史请求记录
-    const timestamps = recordMap.get(ip) || []
+    try {
+      await limiter.consume(ip)
 
-    // 过滤出仍在时间窗口内的请求
-    const recentRequests = timestamps.filter(t => t > windowStart)
+      info(`[RateLimit] IP=${ip} 请求通过（限流 ${config.max} 次 / ${Math.round(config.windowMs / 1000)}s）`)
 
-    if (recentRequests.length >= config.max) {
-      // 超限：计算剩余等待时间
-      const oldestInWindow = Math.min(...recentRequests)
-      const retryAfter = Math.ceil((oldestInWindow + config.windowMs - now) / 1000)
+      await next()
+    } catch (rej) {
+      const msBeforeNext = (rej as { msBeforeNext?: number })?.msBeforeNext
 
-      info(`[RateLimit] IP=${ip} 注册频率超限，已拦截（下次可重试于 ${retryAfter}s 后）`)
+      if (typeof msBeforeNext === 'number') {
+        // 命中限流：429 响应契约与旧实现逐字段一致
+        const retryAfter = Math.ceil(msBeforeNext / 1000)
 
-      ctx.status = 429
-      ctx.set('Retry-After', String(Math.max(1, retryAfter)))
-      ctx.body = ctxBody({
-        success: false,
-        code: ResponseCode.TOO_MANY_REQUESTS,
-        msg: config.message,
-        data: { retryAfter },
-      })
-      return
+        info(`[RateLimit] IP=${ip} 频率超限，已拦截（下次可重试于 ${retryAfter}s 后）`)
+
+        ctx.status = 429
+        ctx.set('Retry-After', String(Math.max(1, retryAfter)))
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.TOO_MANY_REQUESTS,
+          msg: config.message,
+          data: { retryAfter },
+        })
+        return
+      }
+
+      // 限流器自身异常（Redis 故障且内存保险限流也异常等极端场景）：
+      // 降级纪律——放行业务请求，绝不因限流基础设施故障拒绝服务
+      error(`[RateLimit] IP=${ip} 限流器异常，已降级放行`, rej as Error)
+      await next()
     }
-
-    // 记录本次请求时间
-    recentRequests.push(now)
-    recordMap.set(ip, recentRequests)
-
-    info(`[RateLimit] IP=${ip} 注册请求通过（第 ${recentRequests.length}/${config.max} 次）`)
-
-    await next()
   }
 }

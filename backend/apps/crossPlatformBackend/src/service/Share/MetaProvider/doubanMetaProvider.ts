@@ -26,9 +26,11 @@
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
+import pLimit from 'p-limit'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { DESKTOP_UA } from '@/utils/httpFetch'
+import { httpJson } from '@/utils/httpClient'
 
 const SUGGEST_URL = 'https://book.douban.com/j/subject_suggest'
 const REQUEST_TIMEOUT_MS = 10000
@@ -145,12 +147,11 @@ function toMetaColumn(meta: DoubanBookMeta): TmdbMetaColumn {
 
 async function searchSuggest(keyword: string): Promise<DoubanSuggestEntry[]> {
   const qs = new URLSearchParams({ q: keyword })
-  const res = await fetch(`${SUGGEST_URL}?${qs.toString()}`, {
+  // 传输层换 httpJson（步骤 4 弹性加固）；UA/Referer 透传，手写 breakerUntil 熔断保持不动
+  const data = await httpJson<Array<Record<string, unknown>>>(`${SUGGEST_URL}?${qs.toString()}`, {
     headers: { 'User-Agent': UA, Referer: 'https://book.douban.com/' },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    timeoutMs: REQUEST_TIMEOUT_MS
   })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data = (await res.json()) as Array<Record<string, unknown>>
   return (Array.isArray(data) ? data : [])
     .map(parseSuggestEntry)
     .filter((it): it is DoubanSuggestEntry => !!it)
@@ -184,12 +185,16 @@ export const doubanMetaProvider: MetaProvider = {
     const results = metas.map(toSearchItem)
     // 完整 meta 写 id:<hash> 缓存键供 fetchDetail 反查（必须 await：autoEnrichBySource /
     // manualBind 是「search → 立即 fetchDetail」连续调用，fire-and-forget 有竞态，见 googlebooks 同款注释）
+    // 步骤 4 弹性加固：批量缓存写入套 pLimit(5)，防结果集大时并发写库挤占连接池
+    const cacheLimit = pLimit(5)
     await Promise.all(
       metas.map(meta =>
-        metaCacheService.put('douban', metaCacheKeys.id(fnv1a32(String(meta.doubanSubjectId))), 'book', {
-          ...toMetaColumn(meta),
-          doubanSubjectId: meta.doubanSubjectId
-        } as any)
+        cacheLimit(() =>
+          metaCacheService.put('douban', metaCacheKeys.id(fnv1a32(String(meta.doubanSubjectId))), 'book', {
+            ...toMetaColumn(meta),
+            doubanSubjectId: meta.doubanSubjectId
+          } as any)
+        )
       )
     )
     return { results, totalResults: results.length, totalPages: 1 }

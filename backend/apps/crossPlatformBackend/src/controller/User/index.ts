@@ -36,7 +36,6 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
-import { toInteger } from 'lodash'
 
 /**
  * 用户控制器
@@ -124,8 +123,8 @@ class UserController {
   async getUserList(ctx: Context) {
     try {
       const parsed = ctx.parsed?.query || {}
-      const size = toInteger(parsed.size) || 10
-      const current = toInteger(parsed.current) || toInteger(parsed.page) || 1
+      const size = Math.trunc(Number(parsed.size)) || 10
+      const current = Math.trunc(Number(parsed.current)) || Math.trunc(Number(parsed.page)) || 1
 
       const result = await userService.getUserList(current, size)
 
