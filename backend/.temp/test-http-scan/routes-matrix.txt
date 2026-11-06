@@ -1,0 +1,223 @@
+### AuthGithub/index.ts
+  GET    /auth/github/config                          PUBLIC   fn=config
+  GET    /auth/github                                 PUBLIC   fn=authorize
+  GET    /auth/github/callback                        PUBLIC   fn=callback
+  POST   /auth/github/bind                            JWT      fn=bind
+  DELETE /auth/github/bind                            JWT      fn=unbind
+  GET    /auth/github/bind-status                     JWT      fn=bindStatus
+  GET    /auth/github/exchange                        PUBLIC   fn=exchange
+### AuthWeapp/index.ts
+  POST   /auth/weapp/login                            PUBLIC BODY(z.object({)  fn=weappLogin
+  POST   /auth/weapp/bind                             PUBLIC BODY(z.object({)  fn=weappBind
+### Blog/BlogArticleController.ts
+  GET    /blog/articles                               PUBLIC   fn=publicList
+  GET    /blog/articles/:id                           PUBLIC   fn=publicDetail
+  GET    /blog/manage/articles                        ADMIN    fn=manageList
+  GET    /blog/manage/articles/:id                    ADMIN    fn=manageDetail
+  POST   /blog/manage/articles                        ADMIN    fn=create
+  PUT    /blog/manage/articles/:id                    ADMIN    fn=update
+  DELETE /blog/manage/articles/:id                    ADMIN    fn=remove
+### Blog/BlogInteractionController.ts
+  GET    /blog/categories                             PUBLIC   fn=categories
+  GET    /blog/tags                                   PUBLIC   fn=tags
+  GET    /blog/articles/hot                           PUBLIC   fn=hot
+  GET    /blog/articles/:id/related                   PUBLIC   fn=related
+  POST   /blog/articles/:id/like                      JWT      fn=like
+  POST   /blog/articles/:id/favorite                  JWT      fn=favorite
+  GET    /blog/articles/:id/comments                  JWT      fn=comments
+  POST   /blog/comments/:id/like                      JWT      fn=commentLike
+  GET    /blog/manage/tags                            ADMIN    fn=manageTags
+  POST   /blog/manage/tags                            ADMIN  BODY(z.object({)  fn=createTag
+### Cron/CronController.ts
+  GET    /cron/jobs                                   ADMIN    fn=listJobs
+  GET    /cron/jobs/:id                               ADMIN    fn=getJob
+  POST   /cron/jobs                                   ADMIN  BODY(CreateJobReq)  fn=createJob
+  PUT    /cron/jobs/:id                               ADMIN  BODY(UpdateJobReq)  fn=updateJob
+  DELETE /cron/jobs/:id                               ADMIN    fn=deleteJob
+  POST   /cron/jobs/:id/start                         ADMIN    fn=startJob
+  POST   /cron/jobs/:id/stop                          ADMIN    fn=stopJob
+  POST   /cron/jobs/:id/execute                       ADMIN    fn=executeJob
+  GET    /cron/jobs/:id/logs                          ADMIN    fn=getJobLogs
+  GET    /cron/jobs/:id/stats                         ADMIN    fn=getJobStats
+  GET    /cron/config                                 ADMIN    fn=getConfig
+  PUT    /cron/config                                 ADMIN  BODY(UpdateConfigReq)  fn=updateConfig
+  GET    /cron/alert-config                           ADMIN    fn=getAlertConfig
+  PUT    /cron/alert-config                           ADMIN    fn=updateAlertConfig
+  GET    /cron/job-types                              ADMIN    fn=getJobTypes
+### Decorate/index.ts
+  GET    /decorate/system/all                         PUBLIC   fn=systemAll
+  GET    /decorate/customize/detail                   JWT      fn=detail
+  DELETE /decorate/customize/delete                   ADMIN    fn=delete
+### FakeApi/index.ts
+  POST   /fakeApi/generate                            PUBLIC BODY(FakeGenerateReq)  fn=generate
+### Health/index.ts
+  GET    /health                                      PUBLIC   fn=getHealth
+  HEAD   /health                                      PUBLIC   fn=headHealth
+### Health/metrics.ts
+  GET    /metrics                                     PUBLIC   fn=getMetrics
+### Navigation/index.ts
+  POST   /navigation/create                           ADMIN    fn=create
+  PUT    /navigation/:id                              ADMIN    fn=update
+  DELETE /navigation/delete                           ADMIN    fn=delete
+  GET    /navigation/detail                           PUBLIC   fn=detail
+### PanCrawl/PanCrawlController.ts
+  POST   /pan-crawl/task                              ADMIN  BODY(CreateTaskReq)  fn=createTask
+  GET    /pan-crawl/task                              ADMIN    fn=listTasks
+  GET    /pan-crawl/task/:taskId                      ADMIN    fn=getTask
+  GET    /pan-crawl/task/:taskId/progress             ADMIN    fn=getTaskProgress
+  GET    /pan-crawl/resource                          ADMIN    fn=listResources
+### PanCrawl/SearchProviderController.ts
+  GET    /pan-crawl/search-providers                  ADMIN    fn=listProviders
+  GET    /pan-crawl/search-providers/default          ADMIN    fn=getDefaultProvider
+  GET    /pan-crawl/search-providers/:id              ADMIN    fn=getProvider
+  POST   /pan-crawl/search-providers                  ADMIN    fn=addProvider
+  PUT    /pan-crawl/search-providers/:id              ADMIN    fn=updateProvider
+  DELETE /pan-crawl/search-providers/:id              ADMIN    fn=deleteProvider
+  POST   /pan-crawl/search-providers/:id/set-default  ADMIN    fn=setDefaultProvider
+  POST   /pan-crawl/search-providers/:id/toggle       ADMIN    fn=toggleProvider
+  POST   /pan-crawl/search-providers/:id/test         ADMIN    fn=testProvider
+### Permission/index.ts
+  GET    /permission/current                          JWT      fn=getCurrentPermissions
+### PlayHistoryController.ts
+  POST   /play-history/report                         JWT    BODY(ReportReq)  fn=report
+  GET    /play-history/list                           JWT      fn=list
+  GET    /play-history/progress                       JWT      fn=progress
+  DELETE /play-history/:id                            JWT      fn=remove
+  DELETE /play-history                                JWT      fn=clear
+### Quiz/AiQuizController.ts
+  POST   /ai-quiz/start                               PUBLIC   fn=start
+  POST   /ai-quiz/:id/analyze                         PUBLIC   fn=analyze
+  GET    /ai-quiz/list                                ADMIN    fn=list
+  GET    /ai-quiz/detail/:id                          ADMIN    fn=adminDetail
+  GET    /ai-quiz/:id                                 PUBLIC   fn=detail
+### Resume/PublicController.ts
+  GET    /resume/public-detail/:id                    PUBLIC   fn=getPublicDetail
+### Resume/ResumeAiController.ts
+  POST   /resume-ai/summary/:id                       JWT      fn=summary
+### Resume/index.ts
+  POST   /resume/create                               JWT    BODY(resumeCreateReq)  fn=createResume
+  GET    /resume/detail/:id                           JWT      fn=getResumeDetail
+  DELETE /resume/delete/:id                           JWT      fn=deleteResume
+### Role/index.ts
+  POST   /role/create                                 ADMIN  BODY(CreateRoleReq)  fn=createRole
+  PUT    /role/update/:id                             ADMIN  BODY(UpdateRoleReq)  fn=updateRole
+  DELETE /role/delete/:id                             ADMIN    fn=deleteRole
+  POST   /role/assign                                 ADMIN  BODY(AssignRoleReq)  fn=assignRolesToUser
+  GET    /role/user/:userId                           ADMIN    fn=getUserRoles
+### SeoController/index.ts
+  POST   /seo/push                                    ADMIN  BODY(ManualPushReq)  fn=manualPush
+### SeoProtocolController/index.ts
+  GET    /robots.txt                                  PUBLIC   fn=robots
+### Share/SeoSitemapController.ts
+  GET    /sitemap.xml                                 PUBLIC   fn=sitemap
+### Share/ShareAdminController.ts
+  GET    /admin/share/list                            ADMIN    fn=adminList
+  GET    /admin/share/detail/:id                      ADMIN    fn=adminDetail
+  DELETE /admin/share/remove/:id                      ADMIN    fn=adminRemove
+  POST   /admin/share/restore/:id                     ADMIN    fn=adminRestore
+  POST   /admin/share/batch-delete                    ADMIN    fn=adminBatchRemove
+  POST   /admin/share/batch-restore                   ADMIN    fn=adminBatchRestore
+  DELETE /admin/share/hard-delete/:id                 ADMIN    fn=adminHardDelete
+  POST   /admin/share/batch-hard-delete               ADMIN    fn=adminBatchHardDelete
+### Share/ShareFileTreeController.ts
+  GET    /share/file-tree/play-stream/:shareId        PUBLIC   fn=playStream
+### Share/ShareHealthController.ts
+  GET    /admin/share-health/latest                   ADMIN    fn=latest
+  GET    /admin/share-health/snapshots                ADMIN    fn=snapshots
+  GET    /admin/share-health/abnormal-resources       ADMIN    fn=abnormalResources
+### Share/ShareImageProxyController.ts
+  GET    /share/tmdb-image/:tmdbPath(.*)              PUBLIC   fn=tmdbImage
+  GET    /share/douban-image/:doubanPath(.*)          PUBLIC   fn=doubanImage
+### Share/ShareItemController.ts
+  GET    /admin/share/platforms                       ADMIN    fn=platforms
+  GET    /admin/share/items/versions/:key             ADMIN    fn=workVersions
+  GET    /admin/share/items/:id                       ADMIN    fn=detail
+  POST   /admin/share/items/:id/status                ADMIN    fn=setStatus
+  POST   /admin/share/items/:id/merge-into/:targetId  ADMIN    fn=mergeInto
+  DELETE /admin/share/items/:id                       ADMIN    fn=remove
+  DELETE /admin/share/items/:id/edges/:shareId        ADMIN    fn=removeEdge
+### Share/ShareMetaAdminController.ts
+  POST   /admin/share/ai-review/:id                   ADMIN    fn=adminAiReview
+  POST   /admin/share/tmdb-enrich/batch-ids           ADMIN    fn=adminTmdbEnrichByIds
+  POST   /admin/share/meta-enrich/:id                 ADMIN    fn=adminMetaEnrichOne
+  POST   /admin/share/tmdb-enrich                     ADMIN    fn=adminTmdbEnrichBatch
+  GET    /admin/share/meta-search                     ADMIN    fn=adminTmdbSearch
+  GET    /admin/share/meta-search-all                 ADMIN    fn=adminTmdbSearchAll
+  POST   /admin/share/meta-set-primary                ADMIN    fn=adminSetPrimaryItem
+  POST   /admin/share/meta-unbind                     ADMIN    fn=adminTmdbUnbind
+  GET    /admin/share/tmdb-config                     ADMIN    fn=adminTmdbConfigGet
+  POST   /admin/share/tmdb-config/test                ADMIN    fn=adminTmdbConfigTest
+### Share/SharePublicController.ts
+  GET    /share/list                                  PUBLIC   fn=list
+  GET    /share/stats                                 PUBLIC   fn=stats
+  GET    /share/platforms                             PUBLIC   fn=platforms
+  GET    /share/suggest                               PUBLIC   fn=suggest
+  GET    /share/works                                 PUBLIC   fn=works
+  GET    /share/works/:tmdbId                         PUBLIC   fn=workVersions
+  GET    /share/items                                 PUBLIC   fn=items
+  GET    /share/items/versions/:groupKey              PUBLIC   fn=itemVersions
+  GET    /share/rank                                  PUBLIC   fn=rank
+  GET    /share/detail/:id                            PUBLIC   fn=detail
+  POST   /share/view/:id                              PUBLIC   fn=reportView
+  GET    /share/public/by-hash/:urlHash               PUBLIC   fn=publicByHash
+### Share/ShareReportController.ts
+  POST   /share/report                                OTHER  BODY(SubmitReportReq)  fn=submit
+  POST   /share/report/handle                         ADMIN  BODY(HandleReportReq)  fn=handle
+### Share/ShareTagController.ts
+  GET    /share/tag/list                              PUBLIC   fn=listAll
+  POST   /share/tag/type/create                       ADMIN  BODY(z.object({)  fn=createType
+  POST   /share/tag/create                            ADMIN  BODY(z.object({)  fn=createTag
+  PUT    /share/tag/update/:id                        ADMIN  BODY(z.object({)  fn=updateTag
+  DELETE /share/tag/delete/:id                        ADMIN    fn=deleteTag
+  PUT    /admin/share/:id/tags                        ADMIN  BODY(z.object({)  fn=setShareTags
+### SystemPage/index.ts
+  DELETE /system-page/delete                          ADMIN    fn=delete
+  GET    /system-page/detail                          JWT      fn=detail
+### Tool/index.ts
+  POST   /tool/translate                              JWT    BODY(TranslateReqType)  fn=translateWord
+  GET    /tool/exchange-rates                         PUBLIC   fn=getExchangeRates
+  GET    /tool/illegal-request/list                   ADMIN    fn=getIllegalRequestList
+### Upload/index.ts
+  POST   /upload/image                                PUBLIC BODY(z.object({})  fn=uploadImage
+  POST   /upload/batch                                PUBLIC   fn=uploadBatch
+  POST   /null-cornerstone-system/upload/image        PUBLIC   fn=legacyImage
+  POST   /null-cornerstone-system/upload/batch        PUBLIC   fn=legacyBatch
+### UserProfile/index.ts
+  GET    /getUserProfile                              PUBLIC   fn=getUserProfile
+  GET    /null-cornerstone-system/me                  PUBLIC   fn=me
+  GET    /user/me                                     PUBLIC   fn=currentUser
+### User/index.ts
+  POST   /user/create                                 ADMIN  BODY(CreateUserReq)  fn=CreateUser
+  POST   /user/login                                  PUBLIC BODY(LoginReq)  fn=UserLogin
+  POST   /user/register                               OTHER  BODY(RegisterReq)  fn=register
+  PUT    /user/status                                 ADMIN  BODY(UpdateStatusReq)  fn=updateUserStatus
+  GET    /user/detail/:id                             ADMIN    fn=getUserDetail
+  PUT    /user/update/:id                             ADMIN  BODY(UpdateUserReq)  fn=updateUser
+  PUT    /user/role/:id                               ADMIN  BODY(ChangeRoleReq)  fn=changeUserRole
+  PUT    /user/password/:id                           ADMIN  BODY(ResetPasswordReq)  fn=resetUserPassword
+  PUT    /user/change-password                        JWT    BODY(ChangeOwnPasswordReq)  fn=changeOwnPassword
+### Workflow/WorkflowController.ts
+  GET    /workflow/webhook-token                      ADMIN    fn=webhookToken
+  POST   /workflow/webhook-token/reset                ADMIN  BODY(IdBodyReq)  fn=webhookTokenReset
+  GET    /workflow/node-types                         ADMIN    fn=nodeTypes
+  GET    /workflow/list                               ADMIN    fn=list
+  POST   /workflow/create                             ADMIN  BODY(DefinitionPayloadReq)  fn=create
+  POST   /workflow/update                             ADMIN  BODY(DefinitionPayloadReq.extend({)  fn=update
+  POST   /workflow/delete                             ADMIN  BODY(IdBodyReq)  fn=remove
+  GET    /workflow/detail                             ADMIN    fn=detail
+  POST   /workflow/run                                ADMIN  BODY(RunReq)  fn=run
+  GET    /workflow/run/list                           ADMIN    fn=runList
+  GET    /workflow/run/detail                         ADMIN    fn=runDetail
+  POST   /workflow/hook/:token                        PUBLIC   fn=webhook
+  POST   /workflow/run/cancel                         ADMIN  BODY(IdBodyReq)  fn=cancel
+### Workflow/WorkflowTemplateController.ts
+  GET    /workflow/template/list                      ADMIN    fn=list
+  POST   /workflow/template/create                    ADMIN  BODY(TemplatePayloadReq)  fn=create
+  POST   /workflow/template/update                    ADMIN  BODY(TemplatePayloadReq.extend({)  fn=update
+  POST   /workflow/template/delete                    ADMIN  BODY(IdBodyReq)  fn=remove
+  GET    /workflow/template/detail                    ADMIN    fn=detail
+### message/MessageController.ts
+  GET    /message/unread-count                        JWT      fn=unreadCount
+  POST   /message/read                                JWT    BODY(z.object({)  fn=read
+  POST   /message/read-all                            JWT      fn=readAll
+  POST   /message/clear-read                          JWT      fn=clearRead
