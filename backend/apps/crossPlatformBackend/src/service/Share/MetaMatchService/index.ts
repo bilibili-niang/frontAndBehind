@@ -9,6 +9,7 @@
  * customBind 自定义匹配信息（管理员手工填写元数据直接绑定，source='custom'）。
  */
 import { BusinessError } from '@behind/utils'
+import pLimit from 'p-limit'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
@@ -84,8 +85,11 @@ export default class MetaMatchService {
     const keyword = query.trim()
     const sourceKeys = Object.keys(providers) as SearchableMetaSource[]
 
+    // 步骤 4 弹性加固：p-limit(4) 控制同时打外的源数量——单源被墙/超时不再占满出口连接，
+    // 慢源与快源交错排队，整体延迟更平稳（单源失败仍由 allSettled 逐源降级）
+    const limit = pLimit(4)
     const settled = await Promise.allSettled(
-      sourceKeys.map(source => getMetaProvider(source).search(keyword, 'multi', page))
+      sourceKeys.map(source => limit(() => getMetaProvider(source).search(keyword, 'multi', page)))
     )
 
     const result = {} as MetaSearchAllResult['sources']

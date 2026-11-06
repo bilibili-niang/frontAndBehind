@@ -22,6 +22,7 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import { makeCronConfigHost } from './cronConfigHost'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem, MetaSearchType } from './types'
 import { buildSignedHeaders } from './proxySigner'
+import { httpJson, HttpJsonStatusError } from '@/utils/httpClient'
 
 const OFFICIAL_HOST = 'https://api.rawg.io/api'
 const CONFIG_KEY = 'rawg_config'
@@ -59,19 +60,23 @@ async function rawgGet<T>(path: string, params: Record<string, string>): Promise
   url.searchParams.set('key', await resolveApiKey())
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
 
-  let res: Response
+  // 传输层换 httpJson（步骤 4 弹性加固），签名 headers 逻辑保持不变
+  const signedHeaders = await buildSignedHeaders('GET', url.origin, url.pathname, url.searchParams)
   try {
-    const signedHeaders = await buildSignedHeaders('GET', url.origin, url.pathname, url.searchParams)
-    res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: signedHeaders })
+    return await httpJson<T>(url.toString(), {
+      headers: signedHeaders,
+      timeoutMs: REQUEST_TIMEOUT_MS
+    })
   } catch (e) {
+    if (e instanceof HttpJsonStatusError) {
+      if (e.status === 401) throw new BusinessError('RAWG API key 无效，请检查 cron_config rawg_config.apiKey 配置', 502)
+      throw new BusinessError(`RAWG 接口异常（HTTP ${e.status}）`, 502)
+    }
     // api.rawg.io 国内直连超时（2026-09-13 实测），给出可操作的指引而非裸 fetch failed
     throw new Error(
       `RAWG 上游不可达（${(e as Error).message}）。api.rawg.io 国内直连超时，请在 cron_config 的 rawg_config 配置反代 host`
     )
   }
-  if (res.status === 401) throw new BusinessError('RAWG API key 无效，请检查 cron_config rawg_config.apiKey 配置', 502)
-  if (!res.ok) throw new BusinessError(`RAWG 接口异常（HTTP ${res.status}）`, 502)
-  return res.json() as Promise<T>
 }
 
 /** 评分统一换算：RAWG rating 0~5 星 → 站内 10 分制 */

@@ -21,9 +21,11 @@
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
+import pLimit from 'p-limit'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { DESKTOP_UA } from '@/utils/httpFetch'
+import { httpJson } from '@/utils/httpClient'
 
 const SEARCH_URL = 'https://search.youku.com/api/search'
 const REQUEST_TIMEOUT_MS = 12000
@@ -103,12 +105,14 @@ function toMetaColumn(it: YoukuSearchItem): TmdbMetaColumn {
 
 async function searchYouku(keyword: string): Promise<YoukuSearchItem[]> {
   const qs = new URLSearchParams({ keyword })
-  const res = await fetch(`${SEARCH_URL}?${qs.toString()}`, {
-    headers: { 'User-Agent': UA, Referer: 'https://search.youku.com/' },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data = (await res.json()) as { pageComponentList?: Array<{ commonData?: Record<string, unknown> }> }
+  // 传输层换 httpJson（步骤 4 弹性加固）；桌面 UA/Referer 透传
+  const data = await httpJson<{ pageComponentList?: Array<{ commonData?: Record<string, unknown> }> }>(
+    `${SEARCH_URL}?${qs.toString()}`,
+    {
+      headers: { 'User-Agent': UA, Referer: 'https://search.youku.com/' },
+      timeoutMs: REQUEST_TIMEOUT_MS
+    }
+  )
   return (data.pageComponentList ?? [])
     .map(c => c.commonData)
     .filter((cd): cd is Record<string, unknown> => !!cd)
@@ -129,12 +133,16 @@ export const youkuMetaProvider: MetaProvider = {
     }
     const results = items.map(toSearchItem)
     // 完整 meta 写 id:<hash> 缓存键供 fetchDetail 反查（必须 await，见文件头 googlebooks 同款注释）
+    // 步骤 4 弹性加固：批量缓存写入套 pLimit(5)，防结果集大时并发写库挤占连接池
+    const cacheLimit = pLimit(5)
     await Promise.all(
       items.map(it =>
-        metaCacheService.put('youku', metaCacheKeys.id(fnv1a32(it.showId)), toMediaType(it.featureParts), {
-          ...toMetaColumn(it),
-          showId: it.showId
-        } as any)
+        cacheLimit(() =>
+          metaCacheService.put('youku', metaCacheKeys.id(fnv1a32(it.showId)), toMediaType(it.featureParts), {
+            ...toMetaColumn(it),
+            showId: it.showId
+          } as any)
+        )
       )
     )
     return { results, totalResults: results.length, totalPages: 1 }

@@ -16,6 +16,7 @@ import messageRouter from './message'
 import playHistoryRouter from './play-history'
 import cronRouter from './cron'
 import healthRouter from './health'
+import metricsRouter from './metrics'
 import panCrawlRouter from './pan-crawl'
 import staticRouter from './static'
 import systemPageRouter from './systemPage'
@@ -48,6 +49,7 @@ const routers = [
   playHistoryRouter,
   cronRouter,
   healthRouter,
+  metricsRouter,
   panCrawlRouter,
   staticRouter,
   systemPageRouter,

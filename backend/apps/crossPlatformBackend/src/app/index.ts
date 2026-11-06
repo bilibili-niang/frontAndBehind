@@ -7,6 +7,7 @@ import koa from 'koa'
 import indexRouter from '@/router/index'
 import apiIndexRouter from '@/router/api-index'
 import koaBody from 'koa-body'
+import koaHelmet from 'koa-helmet'
 import path from 'path'
 import onError from 'koa-onerror'
 import staticFiles from 'koa-static'
@@ -21,6 +22,7 @@ import { formatError } from '@behind/utils'
 import { ctxBody, ResponseCode } from '@/utils'
 import { loggerMiddleware } from '@/middleware/loggerMiddleware'
 import { jwtMiddleware } from '@/middleware'
+import { metricsMiddleware } from '@/middleware/metrics'
 
 /**
  * yesong H5 构建产物目录
@@ -79,6 +81,11 @@ onError(app, {
  */
 // @ts-ignore
 app
+  // 0. 安全响应头（helmet）：补齐商业基线安全头（X-Content-Type-Options / X-Frame-Options / HSTS / Referrer-Policy 等）
+  .use(koaHelmet({
+    contentSecurityPolicy: false, // 静态挂载的 admin/mini-app 为历史构建产物，先关 CSP 防破站，后续单独立项
+    crossOriginEmbedderPolicy: false
+  }))
   // 1. 请求体解析：支持 multipart/form-data 文件上传
   .use(koaBody({
     multipart: true,
@@ -107,6 +114,8 @@ app
   })
   // 4. JWT 认证中间件：解析 Token 并挂载到 ctx
   .use(jwtMiddleware)
+  // 4.5 Prometheus 指标中间件：只统计 API 流量（静态资源挂载在其后，不经过它、不计入——实施方案已注明可接受）
+  .use(metricsMiddleware)
   // 5. 静态资源服务：HTML 模板目录
   .use(staticFiles(path.join(__dirname, '../static/views/'), { extensions: ['html'] }))
   // 6. 静态资源服务：图标目录

@@ -17,6 +17,7 @@ import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { makeCronConfigHost } from './cronConfigHost'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import { buildSignedHeaders } from './proxySigner'
+import { httpJson, HttpJsonStatusError } from '@/utils/httpClient'
 
 /** 官方上游（国内被封锁，仅作缺省值） */
 const OFFICIAL_HOST = 'https://api.bgm.tv'
@@ -51,29 +52,24 @@ interface BangumiSubject {
 
 async function bangumiRequest(method: 'get' | 'post', path: string, body?: unknown): Promise<any> {
   const host = await resolveHost()
-  let res: Response
+  const httpMethod = method === 'post' ? 'POST' : 'GET'
+  // 反代签名只覆盖 method/path/query/ts（POST body 不签——TLS 保护 + Worker 必原样转发）
+  const signedHeaders = await buildSignedHeaders(httpMethod, host, path, new URLSearchParams())
   try {
-    const httpMethod = method === 'post' ? 'POST' : 'GET'
-    // 反代签名只覆盖 method/path/query/ts（POST body 不签——TLS 保护 + Worker 必原样转发）
-    const signedHeaders = await buildSignedHeaders(httpMethod, host, path, new URLSearchParams())
-    res = await fetch(`${host}${path}`, {
+    // 传输层换 httpJson（步骤 4 弹性加固），自定义 UA/签名头原样透传
+    return await httpJson<any>(`${host}${path}`, {
       method: httpMethod,
       headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': USER_AGENT, ...signedHeaders },
       body: method === 'post' ? JSON.stringify(body ?? {}) : undefined,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      timeoutMs: REQUEST_TIMEOUT_MS
     })
   } catch (e) {
+    // 上游有响应的状态错误（4xx/5xx）直抛，避免误导向反代配置指引
+    if (e instanceof HttpJsonStatusError) throw e
     // bgm.tv 国内被 GFW 封锁（2026-09-09 实测），直连必失败；给出可操作的指引而非裸 fetch failed
     throw new Error(
       `Bangumi 上游不可达（${(e as Error).message}）。bgm.tv 国内被封锁，请在 cron_config 的 bangumi_config 配置反代 host`
     )
-  }
-  const text = await res.text()
-  if (!res.ok) throw new Error(`Bangumi ${res.status}: ${text.slice(0, 200)}`)
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw new Error(`Bangumi 非 JSON 响应: ${text.slice(0, 200)}`)
   }
 }
 

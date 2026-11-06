@@ -18,6 +18,7 @@
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { BusinessError } from '@behind/utils'
+import pLimit from 'p-limit'
 import { searchBookCandidates, type GoogleBookMeta } from './googlebooksProvider'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
@@ -67,12 +68,16 @@ export const googleBooksMetaProvider: MetaProvider = {
     // 把完整 meta（含 volumeId）写 id:<hash> 缓存键，供 fetchDetail 反查（见文件头）。
     // 必须 await：autoEnrichBySource 是「search → 立即 fetchDetail」连续调用，
     // fire-and-forget 会有竞态（详情查时缓存还没落完，实测 400「缓存已过期」）
+    // 步骤 4 弹性加固：批量缓存写入套 pLimit(5)，防结果集大时并发写库挤占连接池
+    const cacheLimit = pLimit(5)
     await Promise.all(
       cands.map((b) =>
-        metaCacheService.put('googlebooks', metaCacheKeys.id(fnv1a32(b.volumeId)), 'book', {
-          ...toMetaColumn(b),
-          volumeId: b.volumeId
-        } as any)
+        cacheLimit(() =>
+          metaCacheService.put('googlebooks', metaCacheKeys.id(fnv1a32(b.volumeId)), 'book', {
+            ...toMetaColumn(b),
+            volumeId: b.volumeId
+          } as any)
+        )
       )
     )
     return { results: items, totalResults: items.length, totalPages: 1 }

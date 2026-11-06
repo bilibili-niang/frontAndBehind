@@ -10,6 +10,7 @@
  */
 import { detailOnlyLogger } from '@/config/log4j'
 import { DESKTOP_UA } from '@/utils/httpFetch'
+import { httpJson } from '@/utils/httpClient'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 
@@ -55,15 +56,13 @@ interface AnilistMedia {
 }
 
 async function graphql(query: string, variables: Record<string, unknown>): Promise<any> {
-  const res = await fetch(HOST, {
+  // 传输层换 httpJson（步骤 4 弹性加固：连接池 + 超时 + 重试 + 熔断），浏览器式请求头保持不变
+  const json = await httpJson<any>(HOST, {
     method: 'POST',
     headers: REQUEST_HEADERS,
     body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    timeoutMs: REQUEST_TIMEOUT_MS
   })
-  const text = await res.text()
-  if (!res.ok) throw new Error(`AniList ${res.status}: ${text.slice(0, 200)}`)
-  const json = JSON.parse(text)
   if (json.errors?.length) throw new Error(`AniList GraphQL: ${JSON.stringify(json.errors[0]).slice(0, 200)}`)
   return json.data
 }
