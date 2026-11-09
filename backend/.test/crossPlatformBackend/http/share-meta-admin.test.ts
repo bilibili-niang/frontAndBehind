@@ -23,17 +23,20 @@ test('① 全部端点无 token → 401（meta 组外呼风险端点只到鉴权
   const fake = fakeId('share')
   const cases = [
     request(app.callback()).post(`/api/admin/share/ai-review/${fake}`).send({}),
-    request(app.callback()).post('/api/admin/share/tmdb-enrich/batch-ids').send({}),
+    request(app.callback()).post('/api/admin/share/tmdb-enrich/batch-ids').send({ ids: [fake] }),
     request(app.callback()).post(`/api/admin/share/meta-enrich/${fake}`).send({}),
     request(app.callback()).post('/api/admin/share/tmdb-enrich').send({}),
     request(app.callback()).get('/api/admin/share/meta-search'),
     request(app.callback()).get('/api/admin/share/meta-search-all'),
-    request(app.callback()).post('/api/admin/share/meta-manual-bind').send({}),
-    request(app.callback()).post('/api/admin/share/meta-set-primary').send({}),
-    request(app.callback()).post('/api/admin/share/meta-custom-bind').send({}),
-    request(app.callback()).post('/api/admin/share/meta-unbind').send({}),
+    request(app.callback()).post('/api/admin/share/meta-manual-bind').send({
+      shareId: fake,
+      items: [{ externalId: 1, mediaType: 'movie' }]
+    }),
+    request(app.callback()).post('/api/admin/share/meta-set-primary').send({ shareId: fake, itemId: fakeId('item') }),
+    request(app.callback()).post('/api/admin/share/meta-custom-bind').send({ shareId: fake, title: 't14d_title', mediaType: 'movie' }),
+    request(app.callback()).post('/api/admin/share/meta-unbind').send({ shareId: fake }),
     request(app.callback()).get('/api/admin/share/tmdb-config'),
-    request(app.callback()).put('/api/admin/share/tmdb-config').send({}),
+    request(app.callback()).put('/api/admin/share/tmdb-config').send({ accessToken: 't14d_tmdb_token' }),
     request(app.callback()).post('/api/admin/share/tmdb-config/test').send({})
   ]
   for (const req of cases) {

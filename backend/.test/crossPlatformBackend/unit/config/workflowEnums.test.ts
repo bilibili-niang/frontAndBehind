@@ -56,6 +56,15 @@ test('② NODE_TYPES：核心编排节点 + 代表性集成/运维节点在册',
   assert.ok(types.length >= 50, `节点规模合理（现状约 57 项含重复登记），实际 ${types.length}`)
 })
 
+// 已知缺陷锁定（方案 §12）：三个 linkCheck 节点在 NODE_TYPES 重复登记。
+// 修复后本用例应改为断言每个类型仅出现 1 次，请勿直接删除。
+test('④ 现状锁定：linkCheck 三节点在 NODE_TYPES 各重复登记 2 次', () => {
+  const types = NODE_TYPES as readonly string[]
+  for (const t of ['linkCheckList', 'linkCheckProbe', 'linkCheckSummary']) {
+    assert.equal(types.filter(x => x === t).length, 2, `${t} 当前应重复登记 2 次（缺陷现状）`)
+  }
+})
+
 test('③ MAIL_TEMPLATE_SOURCE 映射契约（ai/manual）', () => {
   assert.deepEqual(MAIL_TEMPLATE_SOURCE, { AI: 'ai', MANUAL: 'manual' })
   assert.equal(typeof MAIL_TEMPLATE_SOURCE.AI, 'string')

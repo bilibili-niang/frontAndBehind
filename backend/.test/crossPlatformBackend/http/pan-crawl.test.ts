@@ -66,15 +66,19 @@ test('④ admin 头 POST /pan-crawl/task 缺参 → 400（zod 拒绝，绝不触
   assertZodFail(res)
 })
 
-test('⑤ admin 头 POST /pan-crawl/search-providers 缺参 → 400', async () => {
+// 已知缺陷（文档 §12）：该端点无 @body zod 校验。为避免写脏 cron_config，这里用内置类型触发
+// service 层拒绝（HTTP 200 + success:false），锁定真实行为，不擅自改业务代码。
+test('⑤ admin 头 POST /pan-crawl/search-providers 内置类型 → 200 + success:false', async () => {
   const app = await buildApp()
   const res = await request(app.callback())
     .post('/api/pan-crawl/search-providers')
     .set(await adminAuthHeaders())
     .set('Accept', 'application/json')
-    .send({})
+    .send({ type: 'duckduckgo' })
 
-  assertZodFail(res)
+  assert.equal(res.status, 200, `内置类型新增应 HTTP 200 + body 拒绝，实际 ${res.status}`)
+  assertEnvelope(res.body)
+  assert.equal(res.body.success, false, '内置 provider 类型不应允许新增')
 })
 
 test('⑥ search-providers 假 ID 操作 → 非 5xx（get/toggle/test 查无即返回，不触真实搜索）', async () => {

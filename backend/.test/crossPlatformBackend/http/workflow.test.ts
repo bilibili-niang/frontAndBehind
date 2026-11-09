@@ -72,7 +72,10 @@ test('⑤ PUBLIC POST /workflow/hook/:token 假 token → 非 5xx（不触真实
     .set('Accept', 'application/json')
     .send({})
 
-  assert.ok(res.status === 400 || res.status === 404, `假 token webhook 应 400/404，实际 ${res.status}`)
+  // webhook 假 token 走「HTTP 200 + body success:false」契约（token 即凭证，不映射 HTTP 状态码）
+  assert.equal(res.status, 200, `假 token webhook 应 HTTP 200 + body 拒绝，实际 ${res.status}`)
+  assertEnvelope(res.body)
+  assert.equal(res.body.success, false, '假 token 应被拒绝')
 })
 
 test('⑥ PUBLIC POST /workflow/hook/:token 缺 body → 非 5xx（校验分支）', async () => {

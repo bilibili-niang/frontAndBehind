@@ -1,6 +1,6 @@
 /**
  * ShareReviewService 维度定义单测（2026-10-14 工程化优化 C1）
- * 运行：cd backend/apps/crossPlatformBackend && npx cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../../.test/crossPlatformBackend/unit/service/share-review-dimensions.test.ts
+ * 运行：cd backend/apps/crossPlatformBackend && pnpm exec cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test ../../.test/crossPlatformBackend/unit/service/share-review-dimensions.test.ts
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

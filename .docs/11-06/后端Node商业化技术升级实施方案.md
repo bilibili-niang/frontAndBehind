@@ -1,6 +1,6 @@
 # 后端 Node 商业化技术升级实施方案
 
-> 日期：2026-11-06 ｜ 状态：已审查待实施 ｜ 范围：backend/apps/crossPlatformBackend（前端零改动）
+> 日期：2026-11-06 ｜ 状态：代码侧已实施（仅剩运维侧启用项，见步骤 10） ｜ 范围：backend/apps/crossPlatformBackend（前端零改动）
 >
 > 执行模式：Lead 先统一装依赖（步骤 0），随后 4 个子代理按文件所有权矩阵并发实施，
 > 每一步完成后按本文档"自测"小节验证；最后 Lead 集成自检（步骤 10）。
@@ -288,7 +288,7 @@ cd ../.. && pnpm remove jsonp multer @koa/multer @koa/router koa-bodyparser chok
 - [x] 步骤 6（依赖瘦身收尾）：grep 残留 0 命中
 - [x] 步骤 7（Redis 缓存）/8（分布式限流）/9ab（队列基建）—— redis 代理，12/12 单测，降级路径全实测
 - [x] 步骤 10（Lead 集成自检）：全量 typecheck 绿；8 个测试文件 **40/40 全过**；boot 冒烟——安全头齐全、CORS 预检 204、/api/metrics 200（loopback）、路由模板无原始路径泄漏、导航接口缓存命中 **86.8ms → 1.6ms（约 50×）**
-- [ ] 生产启用项（运维侧，非代码）：`.env.production` 配 `REDIS_URL` 后缓存/限流/队列自动升级；`METRICS_TOKEN` 配置后 /api/metrics 可被远程抓取；Grafana/Prometheus 抓 /api/metrics 即出图
+- [ ] 生产启用项（**运维侧，非代码，代码侧已无待办**）：`.env.production` 配 `REDIS_URL` 后缓存/限流/队列自动升级；`METRICS_TOKEN` 配置后 /api/metrics 可被远程抓取；Grafana/Prometheus 抓 /api/metrics 即出图
 
 ### 执行期偏差汇总（已复核，均合理）
 

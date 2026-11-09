@@ -85,15 +85,40 @@ async function doEnsure(): Promise<void> {
   // ---------- ⑤ 最小 seed：确保 admin 存在（真实登录链路依赖） ----------
   const userModule = await import('../../../apps/crossPlatformBackend/src/schema/user')
   const User = userModule.default
-  const existing = await User.findOne({ where: { userName: SEED_ADMIN_USER } })
-  if (!existing) {
-    await User.create({
+  let adminUser = await User.findOne({ where: { userName: SEED_ADMIN_USER } })
+  if (!adminUser) {
+    adminUser = await User.create({
       userName: SEED_ADMIN_USER,
       password: bcrypt.hashSync(SEED_ADMIN_PASSWORD, 10),
       roleId: 1,
       isAdmin: true,
       status: 1
     })
+  }
+
+  // roleMust('admin') 走 user_roles → roles 查库（角色制权限模型），空库必须补种 admin 角色及绑定
+  const roleModule = await import('../../../apps/crossPlatformBackend/src/schema/role')
+  const Role = roleModule.default
+  const userRoleModule = await import('../../../apps/crossPlatformBackend/src/schema/userRole')
+  const UserRole = userRoleModule.default
+
+  let adminRole = await Role.findOne({ where: { name: 'admin' } })
+  if (!adminRole) {
+    adminRole = await Role.create({
+      name: 'admin',
+      displayName: '管理员',
+      description: '测试库种子管理员角色',
+      status: 1,
+      isDefault: false,
+      dataScope: 1
+    })
+  }
+
+  const userId = String((adminUser as any).id)
+  const roleId = String((adminRole as any).id)
+  const bound = await UserRole.findOne({ where: { userId, roleId } })
+  if (!bound) {
+    await UserRole.create({ userId, roleId })
   }
 }
 

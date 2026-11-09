@@ -22,7 +22,7 @@ test('① POST /tool/translate 无 token → 401', async () => {
   const res = await request(app.callback())
     .post('/api/tool/translate')
     .set('Accept', 'application/json')
-    .send({})
+    .send({ keyword: 'hello' })
 
   assert.equal(res.status, 401, `无 token 应 401，实际 ${res.status}`)
 })

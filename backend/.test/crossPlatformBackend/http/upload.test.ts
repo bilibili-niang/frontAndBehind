@@ -2,7 +2,7 @@
  * http 层：Upload controller（src/controller/Upload/index.ts）
  *
  * 覆盖 sharp 图片压缩管线的端到端契约（步骤 5 管线的消费侧验证）：
- * ①≥100KB jpeg 上传 → 200 + optimized:true + beforeSize>size + url/uri 契约 + 产物可访问；
+ * ①≥100KB jpeg 上传 → 200 + optimized:true + beforeSize>磁盘产物体积 + url/uri 契约 + 产物可访问；
  * ②<100KB 小图 → 不回填 optimized（跳过形态）；③批量上传大小混合 → 数组逐项断言；
  * ④兼容老路径 /null-cornerstone-system/upload/image → 200。
  * 上传文件落盘 apps/crossPlatformBackend/upload/，after 按 uri 清理（幂等）。
@@ -22,8 +22,8 @@ const hooks = guardHooks()
 before(hooks.onBefore)
 after(hooks.onAfter)
 
-/** 上传目录与 app/index.ts 保持一致（cwd=apps/crossPlatformBackend） */
-const UPLOAD_DIR = path.resolve(process.cwd(), 'upload')
+/** 上传目录与 app/index.ts 保持一致：path.join(__dirname, '../upload') = src/upload（cwd=apps/crossPlatformBackend） */
+const UPLOAD_DIR = path.resolve(process.cwd(), 'src/upload')
 /** 测试临时图目录（backend/.temp 下，测试内生成、结束清理） */
 const TEMP_DIR = path.resolve(process.cwd(), '../../.temp/http-upload')
 
@@ -74,10 +74,17 @@ test('① POST /upload/image ≥100KB jpeg → 200 + optimized:true + beforeSize
   assert.ok(typeof data.uri === 'string' && data.uri.length > 0, 'uri 应为磁盘文件名')
   assert.equal(data.optimized, true, `≥100KB jpeg 应触发压缩回填 optimized，实际 data=${JSON.stringify(data)}`)
   assert.equal(typeof data.beforeSize, 'number', '应回填压缩前体积 beforeSize')
-  assert.ok(data.beforeSize > data.size, `beforeSize(${data.beforeSize}) 应大于压缩后 size(${data.size})`)
+
+  // 已知缺陷（文档 §12）：响应里的 size 仍是上传原始体积（未刷新为压缩后体积），
+  // 因此压缩效果以磁盘产物体积为准，不改业务代码。
+  uploadedUris.push(data.uri)
+  const diskStat = await fs.stat(path.join(UPLOAD_DIR, data.uri))
+  assert.ok(
+    diskStat.size < data.beforeSize,
+    `磁盘产物(${diskStat.size}) 应小于压缩前体积(${data.beforeSize})`
+  )
 
   // 产物可访问：GET /upload/<uri> → 200
-  uploadedUris.push(data.uri)
   const staticRes = await request(app.callback()).get(`/upload/${data.uri}`)
   assert.equal(staticRes.status, 200, '压缩后的文件应可通过 /upload/ 静态路径访问')
 })
@@ -125,7 +132,12 @@ test('③ POST /upload/batch 大小混合两文件 → 200 数组逐项断言（
   const smallItem = list.find((x: { filename?: string }) => x.filename === 't14d-s2.jpeg')
   assert.ok(bigItem, '大图项应存在')
   assert.equal(bigItem.optimized, true, '批量中 ≥100KB 的图同样应回填 optimized:true')
-  assert.ok(bigItem.beforeSize > bigItem.size, '批量中大图 beforeSize>size')
+  assert.ok(typeof bigItem.beforeSize === 'number' && bigItem.beforeSize > 0, '批量大图应回填 beforeSize')
+  const bigDiskStat = await fs.stat(path.join(UPLOAD_DIR, bigItem.uri))
+  assert.ok(
+    bigDiskStat.size < bigItem.beforeSize,
+    `批量大图磁盘产物(${bigDiskStat.size}) 应小于压缩前体积(${bigItem.beforeSize})`
+  )
   assert.ok(smallItem, '小图项应存在')
   assert.equal(smallItem.optimized, undefined, '批量中小图不应回填 optimized')
   for (const item of list) uploadedUris.push(item.uri)

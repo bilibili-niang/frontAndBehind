@@ -22,7 +22,7 @@ test('① 全部端点无 token → 401', async () => {
   const cases = [
     request(app.callback()).get('/api/message/list'),
     request(app.callback()).get('/api/message/unread-count'),
-    request(app.callback()).post('/api/message/read').send({}),
+    request(app.callback()).post('/api/message/read').send({ ids: ['t14d_msg_1'] }),
     request(app.callback()).post('/api/message/read-all').send({}),
     request(app.callback()).post('/api/message/clear-read').send({}),
     request(app.callback()).get(`/api/message/task-log/${fakeId('job')}`)

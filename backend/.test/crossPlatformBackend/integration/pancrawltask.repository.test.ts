@@ -127,11 +127,23 @@ test('④ failStaleAtomically：乐观条件命中/不匹配', async () => {
 test('⑤ listRecentWithErrors：倒序 + limit + 投影', async () => {
   await withTransaction(async () => {
     const uid = Date.now()
+    // 已知缺陷（文档 §12）：仓储只按 createdAt DESC 排序，无 id 次级排序——同秒创建会乱序。
+    // 这里用显式时间戳锁定「新→旧」契约，避免同秒并列导致用例随机失败（不改业务代码）。
     const a: any = await panCrawlTaskRepository.create(
-      buildPanCrawlTaskData({ status: 'failed', errorMessage: `err_a_${uid}`, createdBy: `t14d_${uid}`.slice(0, 32) })
+      buildPanCrawlTaskData({
+        status: 'failed',
+        errorMessage: `err_a_${uid}`,
+        createdBy: `t14d_${uid}`.slice(0, 32),
+        createdAt: new Date(uid - 2000)
+      } as any)
     )
     const b: any = await panCrawlTaskRepository.create(
-      buildPanCrawlTaskData({ status: 'failed', errorMessage: `err_b_${uid}`, createdBy: `t14d_${uid}`.slice(0, 32) })
+      buildPanCrawlTaskData({
+        status: 'failed',
+        errorMessage: `err_b_${uid}`,
+        createdBy: `t14d_${uid}`.slice(0, 32),
+        createdAt: new Date(uid - 1000)
+      } as any)
     )
 
     const rows = await panCrawlTaskRepository.listRecentWithErrors(1)

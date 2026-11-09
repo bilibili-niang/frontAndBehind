@@ -21,7 +21,14 @@ test('① GET /seo/cron-trigger 无 X-Secret → 非 5xx（cron 鉴权拒绝，�
   const app = await buildApp()
   const res = await request(app.callback()).get('/api/seo/cron-trigger').set('Accept', 'application/json')
 
-  assert.ok(res.status === 401 || res.status === 403, `无凭证应 401/403，实际 ${res.status}`)
+  // seoCronAuth 走「HTTP 200 + body code」契约：secret 未配置 50002，不匹配 40302
+  assert.equal(res.status, 200, `cron 鉴权拒绝应 HTTP 200 + body code，实际 ${res.status}`)
+  assertEnvelope(res.body)
+  assert.equal(res.body.success, false, '无 X-Secret 应拒绝')
+  assert.ok(
+    [50002, 40302].includes(Number(res.body.code)),
+    `拒绝码应为 50002/40302，实际 ${res.body.code}`
+  )
 })
 
 test('② POST /seo/push 无 token → 401', async () => {
@@ -40,7 +47,8 @@ test('③ admin 头 POST /seo/push 缺参 → 400（zod 拒绝，不触发真实
     .post('/api/seo/push')
     .set(await adminAuthHeaders())
     .set('Accept', 'application/json')
-    .send({})
+    // engines 枚举非法 → zod 拒绝；空 body 合法会真实触发外链推送
+    .send({ engines: ['t14d_invalid_engine'] })
 
   assertZodFail(res)
 })

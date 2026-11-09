@@ -20,7 +20,7 @@ after(hooks.onAfter)
 test('① 简历管理组无 token → 401（create/list/detail/update/delete）', async () => {
   const app = await buildApp()
   const cases = [
-    request(app.callback()).post('/api/resume/create').send({}),
+    request(app.callback()).post('/api/resume/create').send({ userId: 't14d_user', data: {} }),
     request(app.callback()).get('/api/resume/list'),
     request(app.callback()).get(`/api/resume/detail/${FAKE_NUMERIC_ID}`),
     request(app.callback()).put(`/api/resume/update/${FAKE_NUMERIC_ID}`).send({}),
