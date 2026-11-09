@@ -5,10 +5,12 @@
  * 处理 \| 转义：切分前用占位符保护，输出单元格还原为字面 | 并去掉转义反斜杠。
  */
 export function splitMarkdownRow(line: string): string[] {
+  const PLACEHOLDER = '\u0000'
   return line
     .trim()
     .slice(1, -1)
-    .replace(/\\\|/g, '\u0000')
+    .split('\\|')
+    .join(PLACEHOLDER)
     .split('|')
-    .map((cell) => cell.trim().replace(/\u0000/g, '|'))
+    .map((cell) => cell.trim().split(PLACEHOLDER).join('|'))
 }

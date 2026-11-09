@@ -19,8 +19,8 @@ export const llmNode: NodeExecutor = {
       key: 'provider',
       label: '通道',
       type: 'select',
-      required: true,
-      help: '来自 llmClient 适配器注册表；node-types 接口动态下发',
+      required: false,
+      help: '留空跟随默认供应商（AI 供应商页可切换默认）；选择则覆盖为该通道的启用供应商记录',
       options: []
     },
     { key: 'system', label: 'System 提示词', type: 'textarea', placeholder: '角色/输出约束/领域规范' },

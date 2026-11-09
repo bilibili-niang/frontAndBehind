@@ -42,10 +42,7 @@ export const validateGraph = (nodes: WorkflowNodeConfig[], edges: WorkflowEdgeCo
     adj.get(edge.source)!.push(edge.target)
     inDegree.set(edge.target, (inDegree.get(edge.target) || 0) + 1)
   }
-  // LLM 节点通道必选（保存期拦截，运行期执行器还会再查一次）
-  for (const node of nodes.filter(n => n.type === 'llm')) {
-    if (!node.config?.provider) problems.push(`LLM 节点「${node.id}」未选择通道`)
-  }
+  // LLM 节点通道可留空=跟随默认供应商（2026-11-09 起 provider 迁 DB 配置化）；运行期执行器按需回退默认
   if (problems.length) throw new BusinessError(`工作流校验失败：${problems.join('；')}`)
   // Kahn 判环
   const degree = new Map(inDegree)
