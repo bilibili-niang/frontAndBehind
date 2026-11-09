@@ -24,7 +24,9 @@ test('① 公开 GET /resume/public-list → 200 分页契约', async () => {
 
   assert.equal(res.status, 200)
   assertEnvelope(res.body)
-  assert.equal(res.body.success, true, `公开简历列表应成功：${res.body.msg}`)
+  // 默认 RESUME_PUBLIC_V2_ENABLED=false → body code=503、success:false（HTTP 仍是 200）
+  assert.equal(res.body.success, false, '公开接口默认未启用应拒绝')
+  assert.ok(String(res.body.msg).includes('未启用'), `拒绝文案应含「未启用」：${res.body.msg}`)
 })
 
 test('② 公开 GET /resume/public-detail/:id 假 ID → 200 契约完整（查无形态不炸）', async () => {

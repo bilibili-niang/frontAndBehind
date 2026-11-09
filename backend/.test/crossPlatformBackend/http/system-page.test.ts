@@ -19,10 +19,10 @@ after(hooks.onAfter)
 test('① 全部端点无 token → 401', async () => {
   const app = await buildApp()
   const cases = [
-    request(app.callback()).post('/api/system-page/create').send({}),
+    request(app.callback()).post('/api/system-page/create').send({ scene: 't14d_scene', title: 't14d_title' }),
     request(app.callback()).put(`/api/system-page/update/${FAKE_NUMERIC_ID}`).send({}),
     request(app.callback()).delete('/api/system-page/delete').query({ id: String(FAKE_NUMERIC_ID) }),
-    request(app.callback()).get('/api/system-page/detail'),
+    request(app.callback()).get('/api/system-page/detail').query({ id: String(FAKE_NUMERIC_ID) }),
     request(app.callback()).get('/api/system-page/list')
   ]
   for (const req of cases) {

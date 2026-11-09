@@ -23,7 +23,8 @@ test('① 列表组无 token → 401', async () => {
     request(app.callback()).get('/api/admin/share/platforms'),
     request(app.callback()).get('/api/admin/share/items'),
     request(app.callback()).get(`/api/admin/share/items/versions/${fakeId('key')}`),
-    request(app.callback()).post('/api/admin/share/items/enrich').send({})
+    // idParam 是 32 位十六进制，fakeId 的 t14d_ 前缀会被 zod 拦成 400
+    request(app.callback()).post('/api/admin/share/items/enrich').send({ ids: ['a'.repeat(32)] })
   ]
   for (const req of cases) {
     const res = await req.set('Accept', 'application/json')

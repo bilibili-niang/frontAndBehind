@@ -21,9 +21,13 @@ test('① 全部端点无 token → 401（真实执行会外呼夸克，只到�
   const app = await buildApp()
   const cases = [
     request(app.callback()).get('/api/admin/share/quark-play-config'),
-    request(app.callback()).put('/api/admin/share/quark-play-config').send({}),
+    request(app.callback()).put('/api/admin/share/quark-play-config').send({ cookie: 't14d_cookie' }),
     request(app.callback()).get('/api/admin/share/quark-folders'),
-    request(app.callback()).post('/api/admin/share/quark-save').send({})
+    request(app.callback()).post('/api/admin/share/quark-save').send({
+      shareId: 'a'.repeat(32),
+      fids: ['t14d_fid'],
+      toDirFid: '0'
+    })
   ]
   for (const req of cases) {
     const res = await req.set('Accept', 'application/json')

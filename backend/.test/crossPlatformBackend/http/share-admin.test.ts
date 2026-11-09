@@ -25,10 +25,10 @@ test('① 全部端点无 token → 401', async () => {
     request(app.callback()).get(`/api/admin/share/detail/${fake}`),
     request(app.callback()).delete(`/api/admin/share/remove/${fake}`),
     request(app.callback()).post(`/api/admin/share/restore/${fake}`).send({}),
-    request(app.callback()).post('/api/admin/share/batch-status').send({}),
-    request(app.callback()).post('/api/admin/share/batch-delete').send({}),
-    request(app.callback()).post('/api/admin/share/batch-restore').send({}),
-    request(app.callback()).post('/api/admin/share/batch-hard-delete').send({}),
+    request(app.callback()).post('/api/admin/share/batch-status').send({ ids: [fake], status: 1 }),
+    request(app.callback()).post('/api/admin/share/batch-delete').send({ ids: [fake] }),
+    request(app.callback()).post('/api/admin/share/batch-restore').send({ ids: [fake] }),
+    request(app.callback()).post('/api/admin/share/batch-hard-delete').send({ ids: [fake] }),
     request(app.callback()).delete(`/api/admin/share/hard-delete/${fake}`)
   ]
   for (const req of cases) {

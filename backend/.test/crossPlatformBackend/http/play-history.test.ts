@@ -20,7 +20,11 @@ after(hooks.onAfter)
 test('① 全部端点无 token → 401', async () => {
   const app = await buildApp()
   const cases = [
-    request(app.callback()).post('/api/play-history/report').send({}),
+    request(app.callback()).post('/api/play-history/report').send({
+      shareId: 'a'.repeat(32),
+      fid: 't14d_fid',
+      position: 0
+    }),
     request(app.callback()).get('/api/play-history/list'),
     request(app.callback()).get('/api/play-history/progress'),
     request(app.callback()).delete(`/api/play-history/${FAKE_NUMERIC_ID}`),

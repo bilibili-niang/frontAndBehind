@@ -19,7 +19,8 @@ after(hooks.onAfter)
 test('① 两个端点无 token → 401', async () => {
   const app = await buildApp()
   for (const p of ['/api/admin/share/import/excel/preview', '/api/admin/share/import/excel']) {
-    const res = await request(app.callback()).post(p).set('Accept', 'application/json')
+    // @body(z.object({})) 在无 body 时会先返回 400，补空 JSON 才能进入鉴权分支
+    const res = await request(app.callback()).post(p).set('Accept', 'application/json').send({})
     assert.equal(res.status, 401, `POST ${p} 无 token 应 401，实际 ${res.status}`)
   }
 })
