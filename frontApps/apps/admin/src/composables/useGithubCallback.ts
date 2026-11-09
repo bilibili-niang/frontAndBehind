@@ -1,6 +1,7 @@
 import { message } from '@pkg/ui'
 import router from '@/router'
 import request from '@/api/request'
+import { GITHUB_OAUTH_BASE } from '@/api/github'
 import { useAuthStore } from '@/store/auth'
 import type { UserInfo } from '@/store/auth'
 import { notifyLoginSuccess } from '@/composables/authFlow'
@@ -24,11 +25,12 @@ const clearUrlParam = (key: string) => {
   })
 }
 
-/** GitHub 登录回调（github_ticket） */
+/** GitHub 登录回调（github_ticket）。exchange 必须打到与 GitHub 回调同一后端实例
+ *  （ticket 在该进程内存里），本地开发经 GITHUB_OAUTH_BASE 直连生产后端 */
 const handleGithubTicket = (ticket: string) => {
   clearUrlParam('github_ticket')
   request<{ token: string; userInfo: UserInfo }>({
-    url: '/api/auth/github/exchange',
+    url: `${GITHUB_OAUTH_BASE}/api/auth/github/exchange`,
     method: 'get',
     params: { ticket },
     noToken: true,
@@ -53,11 +55,29 @@ const handleGithubBind = (bindState: string) => {
   clearUrlParam('github_bind')
 }
 
-/** 根组件 setup 顶层调用：按 URL 参数分流登录/绑定两条回调路径 */
+/** github_error 错误码 → 用户提示（后端 AuthGithubController.callback 302 回跳携带） */
+const GITHUB_ERROR_MSG: Record<string, string> = {
+  not_configured: 'GitHub 登录未开放',
+  state: 'GitHub 登录状态校验失败，请重试',
+  token: 'GitHub 授权码换取失败，请重试',
+  user: '获取 GitHub 用户信息失败，请重试',
+  server: 'GitHub 登录服务异常，请重试',
+  bind_user_gone: '当前账号已不存在',
+  bind_conflict: '当前账号已绑定其他 GitHub 身份',
+  bind_taken: '该 GitHub 账号已被其他用户绑定',
+}
+
+/** 根组件 setup 顶层调用：按 URL 参数分流登录/绑定/错误三条回调路径 */
 export function useGithubCallback() {
   const githubTicket = new URLSearchParams(window.location.search).get('github_ticket')
   if (githubTicket) handleGithubTicket(githubTicket)
 
   const githubBind = new URLSearchParams(window.location.search).get('github_bind')
   if (githubBind) handleGithubBind(githubBind)
+
+  const githubError = new URLSearchParams(window.location.search).get('github_error')
+  if (githubError) {
+    message.error(GITHUB_ERROR_MSG[githubError] || 'GitHub 登录失败，请重试')
+    clearUrlParam('github_error')
+  }
 }
