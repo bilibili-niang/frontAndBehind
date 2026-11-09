@@ -12,8 +12,9 @@
  *     必走公司代理 http://172.21.101.102:8050）；模型由 AI_REVIEW_MODEL 指定（缺省 MiniMax-M3）
  *   - m3（公司内网用·快捷）：同 litellm 网关，模型锁定 MiniMax-M3（内网免费），无需再配模型
  *
- * 切换方式：env AI_REVIEW_PROVIDER=<标识符>。每次调用动态解析——改 .env 后下一轮审查即生效，
- * 无需重启服务；未配置时按「有无 StepFun key」自动判定。
+ * 切换方式（2026-11-09 DB 配置化）：供应商与密钥存 cron_config（llmProviderConfigService），
+ * 管理后台「AI 供应商」页维护（编辑 key / 启停 / 设默认），每次调用动态解析——改配置下一轮任务即生效，
+ * 无需重启服务；env AI_REVIEW_PROVIDER / 各通道 key 仅作首次播种，播种后运行时只认 DB。
  * 实测：step-3.7-flash 是推理模型（推理与答案共享 token 预算），max_tokens 不足时 content 为空——
  * 审查调用预算 8000（大合集推理+输出长，实测 4000 会被推理耗尽）、探活 512（2026-09-14 实测结论）。
  */
@@ -23,7 +24,6 @@ import https from 'node:https'
 // ---- StepFun 通道配置（Step Plan 订阅端点）----
 const STEPFUN_API_HOST = process.env.AI_REVIEW_STEPFUN_HOST || 'api.stepfun.com'
 const STEPFUN_CHAT_PATH = process.env.AI_REVIEW_STEPFUN_PATH || '/step_plan/v1/chat/completions'
-const STEPFUN_KEY = process.env.AI_REVIEW_STEPFUN_KEY || ''
 
 // ---- LiteLLM 内网通道配置 ----
 const GATEWAY_HOST = process.env.AI_REVIEW_GATEWAY_HOST || '172.21.103.57'
@@ -39,7 +39,6 @@ const GLM_API_HOST = process.env.AI_REVIEW_GLM_HOST || 'open.bigmodel.cn'
  *  普通端点 /api/paas/v4 走钱包余额，订阅用户的 key 调它必 429「余额不足」（2026-10-06 实测踩坑）；
  *  普通 API 计费用户 env 设 AI_REVIEW_GLM_PATH=/api/paas/v4/chat/completions 覆盖即可 */
 const GLM_CHAT_PATH = process.env.AI_REVIEW_GLM_PATH || '/api/coding/paas/v4/chat/completions'
-const GLM_KEY = process.env.AI_REVIEW_GLM_KEY || ''
 
 /** 不可重试错误（401/403 鉴权/额度/权限类），触发后整轮熔断 */
 export class LlmFatalError extends Error {}
@@ -91,12 +90,18 @@ export interface LlmAdapter {
   defaultModel: string
   /** 锁定模型：快捷标识符用（选它即确定模型，env 也不覆盖），保证「一键切换」语义确定 */
   lockedModel?: string
-  /** 单次对话（不含重试；网络/5xx 抖动由外层 chat 统一重试一次） */
-  chatOnce(options: ChatOptions, model: string): Promise<ChatResult>
+  /** 单次对话（不含重试；网络/5xx 抖动由外层 chat 统一重试一次）；apiKey 由 resolveChannel 按解析出的供应商记录传入 */
+  chatOnce(options: ChatOptions, model: string, apiKey: string): Promise<ChatResult>
+}
+
+/** 解析出的可用通道：适配器（协议/端点/模型）+ 本次调用使用的密钥 */
+export interface ResolvedChannel {
+  adapter: LlmAdapter
+  apiKey: string
 }
 
 /** StepFun：OpenAI 兼容 /chat/completions，HTTPS 直连（外网环境） */
-function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string): Promise<ChatResult> {
+function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string, apiKey: string): Promise<ChatResult> {
   const body = JSON.stringify({
     model,
     max_tokens: maxTokens,
@@ -115,7 +120,7 @@ function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
         path: STEPFUN_CHAT_PATH,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${STEPFUN_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
           'Content-Length': Buffer.byteLength(body)
         },
         timeout: TIMEOUT_MS
@@ -160,7 +165,7 @@ function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
 }
 
 /** LiteLLM 内网：Anthropic messages 协议走公司 HTTP 代理（公司内网环境） */
-function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string): Promise<ChatResult> {
+function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string, apiKey: string): Promise<ChatResult> {
   const body = JSON.stringify({
     model,
     max_tokens: maxTokens,
@@ -178,7 +183,7 @@ function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
         headers: {
           Host: `${GATEWAY_HOST}:${GATEWAY_PORT}`,
           'Content-Type': 'application/json',
-          'x-api-key': LITELLM_KEY,
+          'x-api-key': apiKey || LITELLM_KEY,
           'anthropic-version': '2023-06-01',
           'Content-Length': Buffer.byteLength(body)
         },
@@ -230,10 +235,10 @@ function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
   })
 }
 
-/** 智谱 GLM：OpenAI 兼容 /chat/completions，HTTPS 直连（外网环境；key 走 env AI_REVIEW_GLM_KEY） */
-function glmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string): Promise<ChatResult> {
-  if (!GLM_KEY.trim()) {
-    return Promise.reject(new LlmFatalError('未配置 AI_REVIEW_GLM_KEY，无法调用智谱 GLM（.env 增加后下一轮生效）'))
+/** 智谱 GLM：OpenAI 兼容 /chat/completions，HTTPS 直连（外网环境；key 由 DB 供应商记录传入） */
+function glmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string, apiKey: string): Promise<ChatResult> {
+  if (!apiKey.trim()) {
+    return Promise.reject(new LlmFatalError('未配置 GLM 密钥（管理后台「AI 供应商」页填入后即生效）'))
   }
   const body = JSON.stringify({
     model,
@@ -253,7 +258,7 @@ function glmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: s
         path: GLM_CHAT_PATH,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${GLM_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
           'Content-Length': Buffer.byteLength(body)
         },
         timeout: TIMEOUT_MS
@@ -307,7 +312,7 @@ const ADAPTERS: Record<string, LlmAdapter> = {
   },
   glm: {
     id: 'glm',
-    label: '智谱 GLM（Token Plan，key 走 AI_REVIEW_GLM_KEY）',
+    label: '智谱 GLM（Token Plan）',
     defaultModel: 'glm-4.6',
     chatOnce: glmOnce
   },
@@ -332,28 +337,35 @@ export function listProviders(): Array<{ id: string; label: string; defaultModel
 }
 
 /**
- * 解析当前适配器（每次调用现读 env：改 .env 后下一轮任务即生效，无需重启服务）
- * - 显式 AI_REVIEW_PROVIDER 优先；未注册的标识符 fail fast（列出可用值）
- * - 未配置：有 StepFun key → stepfun（外网默认）；否则 → litellm（内网默认）
+ * 解析可用通道（每次调用现读 DB：管理后台「AI 供应商」页改配置/切默认下一轮任务即生效，无需重启）
+ * - 供应商记录与密钥存 cron_config（llmProviderConfigService，DB 单一数据源；env 仅作首次播种）
+ * - providerOverride：工作流节点级通道覆盖（适配器标识符）——取该适配器对应启用中的供应商记录；
+ *   留空走默认供应商（显式 default 优先，未设置时取第一个启用的）
+ * - 未注册的适配器标识符 fail fast（列出可用值）
  */
-export function currentAdapter(): LlmAdapter {
-  const explicit = process.env.AI_REVIEW_PROVIDER?.trim()
-  if (explicit) {
-    const adapter = ADAPTERS[explicit]
-    if (!adapter) {
-      throw new LlmFatalError(
-        `未知 AI_REVIEW_PROVIDER="${explicit}"，可用标识符：${Object.keys(ADAPTERS).join(' / ')}`
-      )
-    }
-    return adapter
+export async function resolveChannel(providerOverride?: string): Promise<ResolvedChannel> {
+  const { llmProviderConfigService } = await import('./llmProviderConfigService')
+  const record = providerOverride?.trim()
+    ? await llmProviderConfigService.getEnabledProviderByAdapter(providerOverride.trim())
+    : await llmProviderConfigService.getDefaultProvider()
+  if (!record) {
+    throw new LlmFatalError(
+      providerOverride?.trim()
+        ? `LLM provider="${providerOverride}" 无启用中的供应商记录（管理后台「AI 供应商」页检查启停状态）`
+        : '无可用 LLM 供应商（管理后台「AI 供应商」页至少启用一个并设默认）'
+    )
   }
-  return process.env.AI_REVIEW_STEPFUN_KEY?.trim() ? ADAPTERS.stepfun : ADAPTERS.litellm
+  const adapter = ADAPTERS[record.adapter]
+  if (!adapter) {
+    throw new LlmFatalError(`供应商「${record.name}」的适配器 "${record.adapter}" 未注册，可用标识符：${Object.keys(ADAPTERS).join(' / ')}`)
+  }
+  return { adapter, apiKey: record.apiKey }
 }
 
 /** 当前生效模型：lockedModel 锁定 > 适配器默认；AI_REVIEW_MODEL 仅为内网 litellm 通道专用键
  *  （网关背后多模型随网关配置）——直连通道（glm/stepfun）模型名与平台绑定，2026-10-06 起不再被
  *  该 env 覆盖（stepfun 时代残留值曾把 GLM 请求模型名污染成 step-3.7-flash，智谱侧必 404） */
-export function currentModel(adapter: LlmAdapter = currentAdapter()): string {
+export function currentModel(adapter: LlmAdapter): string {
   if (adapter.lockedModel) return adapter.lockedModel
   if (adapter.id === 'litellm' && process.env.AI_REVIEW_MODEL?.trim()) {
     return process.env.AI_REVIEW_MODEL.trim()
@@ -370,9 +382,8 @@ const MAX_TOKENS = 32768
 /** 探活专用预算（预算过小会被推理耗尽导致 content 为空） */
 const PROBE_MAX_TOKENS = 512
 
-/** 按标识符解析适配器（节点级 provider 覆盖用）；未注册 fail fast */
-export function resolveAdapter(provider?: string): LlmAdapter {
-  if (!provider?.trim()) return currentAdapter()
+/** 按标识符纯查找适配器（不读 DB；节点物料/调试展示用）；未注册 fail fast */
+export function getAdapterById(provider: string): LlmAdapter {
   const adapter = ADAPTERS[provider.trim()]
   if (!adapter) {
     throw new LlmFatalError(`未知 LLM provider="${provider}"，可用标识符：${Object.keys(ADAPTERS).join(' / ')}`)
@@ -382,9 +393,9 @@ export function resolveAdapter(provider?: string): LlmAdapter {
 
 /** 单次对话（含网络/5xx 一次重试；适配器分发与解析的完整封装） */
 export async function chat(options: ChatOptions): Promise<ChatResult> {
-  const run = () => {
-    const adapter = resolveAdapter(options.provider)
-    return adapter.chatOnce(options, currentModel(adapter))
+  const run = async () => {
+    const channel = await resolveChannel(options.provider)
+    return channel.adapter.chatOnce(options, currentModel(channel.adapter), channel.apiKey)
   }
   try {
     return await run()
@@ -494,13 +505,14 @@ export async function openAiCompatibleStream(
  * llm 节点统一入口：OpenAI 兼容通道走真流式，Anthropic 网关通道整段回调。
  */
 export async function chatStream(options: ChatOptions, onDelta: (delta: string) => void): Promise<ChatResult> {
-  const adapter = resolveAdapter(options.provider)
+  const channel = await resolveChannel(options.provider)
+  const { adapter, apiKey } = channel
   const model = currentModel(adapter)
   if (adapter.id === 'stepfun') {
     return openAiCompatibleStream(
       'StepFun',
       `https://${STEPFUN_API_HOST}${STEPFUN_CHAT_PATH}`,
-      { Authorization: `Bearer ${STEPFUN_KEY}` },
+      { Authorization: `Bearer ${apiKey}` },
       { model, max_tokens: options.maxTokens ?? MAX_TOKENS, messages: [{ role: 'system', content: options.system }, { role: 'user', content: options.user }] },
       onDelta
     )
@@ -509,12 +521,12 @@ export async function chatStream(options: ChatOptions, onDelta: (delta: string) 
     return openAiCompatibleStream(
       'GLM',
       `https://${GLM_API_HOST}${GLM_CHAT_PATH}`,
-      { Authorization: `Bearer ${GLM_KEY}` },
+      { Authorization: `Bearer ${apiKey}` },
       { model, max_tokens: options.maxTokens ?? MAX_TOKENS, messages: [{ role: 'system', content: options.system }, { role: 'user', content: options.user }] },
       onDelta
     )
   }
-  const result = await adapter.chatOnce(options, model)
+  const result = await adapter.chatOnce(options, model, apiKey)
   onDelta(result.text)
   return result
 }
