@@ -2,6 +2,7 @@ import { reactive, ref } from 'vue'
 import router from '@/router'
 import { Input, message, Button } from '@pkg/ui'
 import { $login, $register } from '@/api'
+import { GITHUB_OAUTH_BASE } from '@/api/github'
 import request from '@/api/request'
 import { useModal } from '@pkg/core'
 import { useAuthStore, type UserInfo } from '@/store/auth'
@@ -33,14 +34,15 @@ let ctrl: ModalCtrl | null = null
 const githubEnabled = ref(false)
 const probeGithubEnabled = async () => {
   try {
-    const res = await request<GithubOauthConfig>({ url: '/api/auth/github/config', method: 'get', noToken: true })
+    const res = await request<GithubOauthConfig>({ url: `${GITHUB_OAUTH_BASE}/api/auth/github/config`, method: 'get', noToken: true })
     githubEnabled.value = !!res.data.enabled
   } catch {
     githubEnabled.value = false
   }
 }
 const openGithubOauth = () => {
-  window.location.href = `${import.meta.env.VITE_APP_BASE_API || ''}/api/auth/github`
+  // front：携带当前 origin 供后端白名单校验后随 state 回跳（本地开发落回 localhost）
+  window.location.href = `${GITHUB_OAUTH_BASE}/api/auth/github?front=${encodeURIComponent(window.location.origin)}`
 }
 let isSubmitting = false
 let hasShownSuccess = false

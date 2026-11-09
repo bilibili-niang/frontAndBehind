@@ -40,18 +40,36 @@ interface GithubStatePayload {
   exp: number
   userId?: string
   syncProfile?: boolean
+  /** 发起授权的前端 origin（authorize 时白名单校验后写入，callback 302 回跳用） */
+  front?: string
 }
 const stateStore = new Map<string, GithubStatePayload>()
 const ticketStore = new Map<string, { token: string; userInfo: object; expires: number }>()
 
-const saveState = (state: string, payload: { userId?: string; syncProfile?: boolean } = {}): Map<string, GithubStatePayload> =>
+const saveState = (state: string, payload: { userId?: string; syncProfile?: boolean; front?: string } = {}): Map<string, GithubStatePayload> =>
   stateStore.set(state, { ...payload, exp: Date.now() + 10 * 60_000 })
-const takeState = (state: string): { userId?: string; syncProfile?: boolean } | null => {
+const takeState = (state: string): { userId?: string; syncProfile?: boolean; front?: string } | null => {
   const hit = stateStore.get(state)
   stateStore.delete(state)
   if (!hit || hit.exp < Date.now()) return null
   const { exp: _exp, ...payload } = hit
   return payload
+}
+
+/** 回跳前端来源白名单：仅放行已配置 frontendBase 的 origin 与本地开发（localhost/127.0.0.1）。
+ *  front 参数若不校验会被构造成任意 origin，授权完成后票据将 302 外带（open redirect 漏洞）。
+ *  非法/不在白名单 → 返回 undefined（回退 frontendBase）。 */
+const resolveFrontOrigin = (conf: GithubOauthConfig, front?: unknown): string | undefined => {
+  if (typeof front !== 'string' || !front) return undefined
+  try {
+    const url = new URL(front)
+    const origin = url.origin
+    const baseOrigin = conf.frontendBase ? new URL(conf.frontendBase).origin : ''
+    if (origin === baseOrigin || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return origin
+  } catch {
+    return undefined
+  }
+  return undefined
 }
 const saveTicket = (ticket: string, payload: { token: string; userInfo: object }): Map<string, { token: string; userInfo: object; expires: number }> =>
   ticketStore.set(ticket, { ...payload, expires: Date.now() + 5 * 60_000 })
@@ -188,7 +206,9 @@ class AuthGithubController {
       return
     }
     const state = randomBytes(12).toString('hex')
-    saveState(state)
+    // front：前端当前 origin（本地点登录时经 vite proxy 进来，Referer/host 均不可靠，由前端显式传）
+    const { front } = ctx.query as { front?: string }
+    saveState(state, { front: resolveFrontOrigin(conf, front) })
     // redirect_uri 不传——GitHub 直接用 OAuth App 配置的 callback URL（应配 https://api.<域>/api/auth/github/callback）
     ctx.redirect(`${AUTHORIZE_API}?client_id=${encodeURIComponent(conf.clientId)}&scope=read:user&state=${state}`)
   }
@@ -198,10 +218,12 @@ class AuthGithubController {
   @responses({ 302: { description: 'redirect' } } as any)
   async callback(ctx: Context) {
     const conf = (await getOauthConfig()) || { clientId: '', clientSecret: '', frontendBase: '' }
-    const back = (err?: string, ticket?: string, bindResult?: string) => {
+    const back = (err?: string, ticket?: string, bindResult?: string, front?: string) => {
       // 落地点用首页 query（2026-10-28：/auth/github-callback 独立页路由在部分构建下
       // 因循环依赖初始化失败不注册，首页必可达；App.vue 全局消费 github_ticket/github_error）
-      const base = conf.frontendBase || ''
+      // 回跳 origin 优先用 state 里登记的前端来源（本地开发落回 localhost，生产落回 zandian 域）；
+      // state 校验失败的路径拿不到 payload，只能回落 frontendBase 配置
+      const base = front || conf.frontendBase || ''
       if (err) return ctx.redirect(`${base}/?github_error=${err}`)
       if (bindResult) return ctx.redirect(`${base}/?github_bind=${bindResult}`)
       ctx.redirect(`${base}/?github_ticket=${ticket}`)
@@ -209,6 +231,7 @@ class AuthGithubController {
     try {
       const { code, state } = ctx.query as { code?: string; state?: string }
       const statePayload = state ? takeState(state) : null
+      const front = statePayload?.front
       if (!code || !state || !statePayload) {
         logError('[GithubOAuth] 回调 state 校验失败')
         return back('state')
@@ -218,7 +241,7 @@ class AuthGithubController {
       const accessToken = tokenJson?.access_token
       if (!accessToken) {
         logError(`[GithubOAuth] 换 token 失败: ${JSON.stringify(tokenJson)?.slice(0, 200)}`)
-        return back('token')
+        return back('token', undefined, undefined, front)
       }
       // access_token → GitHub 用户
       const userRes = await fetch(USER_API, {
@@ -227,14 +250,14 @@ class AuthGithubController {
       const gh: any = await userRes.json().catch(() => null)
       if (!gh?.id || !gh?.login) {
         logError('[GithubOAuth] 拉取 GitHub 用户失败')
-        return back('user')
+        return back('user', undefined, undefined, front)
       }
       // 绑定态：GitHub 身份挂到 state 里指定的登录用户，成功 302 回前端带 github_bind=ok
       if (statePayload.userId) {
         const bindErr = await bindGithubToUser(String(statePayload.userId), gh, !!statePayload.syncProfile)
-        if (bindErr) return back(bindErr)
+        if (bindErr) return back(bindErr, undefined, undefined, front)
         info(`[GithubOAuth] GitHub 绑定成功 userId=${statePayload.userId} login=${gh.login}`)
-        return back(undefined, undefined, 'ok')
+        return back(undefined, undefined, 'ok', front)
       }
       // 映射/建号 + 签发本地 JWT
       const user = await upsertGithubUser(String(gh.login), gh.avatar_url ?? null, Number(gh.id))
@@ -245,7 +268,7 @@ class AuthGithubController {
       const ticket = randomBytes(16).toString('hex')
       saveTicket(ticket, { token: jwt, userInfo })
       info(`[GithubOAuth] GitHub 用户登录 userName=${plain.userName}`)
-      return back(undefined, ticket)
+      return back(undefined, ticket, undefined, front)
     } catch (e) {
       logError(`[GithubOAuth] 回调异常: ${String((e as Error)?.message || e).slice(0, 200)}`)
       return back('server')
