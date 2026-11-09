@@ -356,7 +356,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - `_bmad/`：BMAD-METHOD 框架源目录（配合 §12 的 `.claude/skills/bmad-*` 29 个技能使用）；`_bmad-output/`：BMAD 方法论的文档输出目录
 - `opencode.jsonc`：OpenCode AI 工具配置（chrome-devtools MCP），与 CLAUDE.md 同属 AI 工具入口文件
-- `.zcode/`：ZCode 工具目录——`plans/` 存会话计划文件，`skills/` 存项目级技能（当前 `ian-xiaohei-illustrations`、`storyboard-table` 两个），`workflows/` 存动态工作流定义
+- `.zcode/`：ZCode 工具目录——`plans/` 存会话计划文件，`skills/` 存项目级技能（当前仅 `storyboard-table` 一个，历史通用技能已全量清理，2026-11-09 实测），`workflows/` 存动态工作流定义
 - `.agents/`：`skills/` 存 Anthropic 官方通用技能（skill-creator / frontend-design / docx / pptx / xlsx 等）；注意与根 `skills/`（项目自有开发规范）区分，**项目规范以根 `skills/` 为准**
 - `RALPH_STATE.md`：Ralph 迭代工作流的状态文件（当前为模板态）；仅执行 Ralph 流程任务时才需读写更新，普通任务忽略
 - `codeScope/` + `frontApps/apps/code-scope/`（`@pkg/code-scope`）：CodeScope 代码审查工具，独立于 admin 业务域；文档在 `codeScope/docs/`，经验记录在 `codeScope/项目记忆.md`，测试用 vitest（`pnpm codeScope:test`）

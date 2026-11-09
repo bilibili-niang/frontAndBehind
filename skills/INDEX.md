@@ -59,39 +59,9 @@
 
 | # | Skill | 触发关键词 | 何时使用 |
 |---|-------|-----------|---------|
-| 1 | `brainstorming` | "头脑风暴"/"设计"/"探索需求" | 创造性工作前探索用户意图和需求 |
-| 2 | `cavecrew` | "委派子代理"/"use cavecrew" | 压缩子代理输出，节省上下文空间 |
-| 3 | `chinese-documentation` | "中文文档"/"写文档" | 中文技术文档编写规范 |
-| 4 | `chinese-git-workflow` | "git工作流"/"分支管理" | 中文团队 Git 工作流规范 |
-| 5 | `create-adaptable-composable` | "创建composable"/"可组合函数" | 创建可复用的 Vue composable |
-| 6 | `dispatching-parallel-agents` | "并行代理"/"同时执行" | 并行派遣多个子代理执行任务 |
-| 7 | `evolving-tone` | "语气"/"风格"/"调教" | 控制 LLM 输出语气风格 |
-| 8 | `executing-plans` | "执行计划"/"按计划开发" | 按既定计划执行开发任务 |
-| 9 | `finishing-a-development-branch` | "完成分支"/"合并分支" | 开发分支完成后的收尾工作 |
-| 10 | `harness` | "团队启动"/"构建团队"/"agent架构" | 构建 agent 团队架构 |
-| 11 | `imagegen` | "生成图片"/"创建图像"/"AI画图" | AI 生成或编辑图像 |
-| 12 | `load-global-memory` | "加载记忆"/"读取记忆" | 加载全局记忆文件 |
-| 13 | `mcp-builder` | "创建MCP"/"MCP工具" | 构建 MCP 工具/服务器 |
-| 14 | `openai-docs` | "OpenAI文档"/"API文档" | 查询 OpenAI API 文档 |
-| 15 | `plugin-creator` | "创建插件"/"plugin" | 创建 ZCode 插件 |
-| 16 | `ponytail` | "ponytail"/"最简方案"/"lazy mode" | 强制使用最懒但有效的解决方案 |
-| 17 | `project-context` | "项目上下文"/"项目结构" | SuperUtils 项目全局架构上下文 |
-| 18 | `shared-backend-dev` | "后端开发"/"shared后端" | 通用后端开发技能 |
-| 19 | `shared-frontend-dev` | "前端开发"/"shared前端" | 通用前端开发技能 |
-| 20 | `skill-creator` | "创建技能"/"新建skill" | 创建新的 ZCode 技能 |
-| 21 | `skill-installer` | "安装技能"/"install skill" | 安装 ZCode 技能 |
-| 22 | `subagent-driven-development` | "子代理开发"/"代理驱动" | 使用子代理驱动开发流程 |
-| 23 | `superutils-orchestrator` | "superutils开发"/"工具箱开发" | SuperUtils 项目前后端协作开发 |
-| 24 | `test-driven-development` | "TDD"/"测试驱动" | 测试驱动开发流程 |
-| 25 | `using-git-worktrees` | "git worktree"/"工作树" | 使用 Git worktree 并行开发 |
-| 26 | `using-superpowers` | "superpowers"/"高级功能" | 使用 ZCode 高级功能 |
-| 27 | `verification-before-completion` | "验证"/"完成前检查" | 完成任务前的验证流程 |
-| 28 | `workflow-runner` | "运行工作流"/"workflow" | 执行预定义工作流 |
-| 29 | `writing-plans` | "写计划"/"制定计划" | 编写开发计划 |
-| 30 | `writing-skills` | "写技能"/"创建skill" | 编写 ZCode 技能文档 |
-| 31 | `xiaohei` | "小黑配图"/"Ian风格" | 生成 Ian 风格中文正文配图 |
-| 32 | `日报生成` | "生成日报"/"写日报"/"daily report" | 按 O/KR 格式生成工程师日报 |
-| 33 | `生成svn提交信息` | "svn提交"/"svn commit" | 为 SVN 项目生成规范提交信息 |
+| 1 | `storyboard-table` | "分镜表"/"storyboard"/"剧本分镜" | 影视剧本分镜表制作（顾得猫，Excel 分镜表） |
+
+> ⚠️ 历史技能已全量清理（2026-11-09 实测核对）：原收录的 32 个通用技能（brainstorming / executing-plans / test-driven-development / 日报生成 等）已从 `.zcode/skills/` 删除，仅剩 `storyboard-table`。其中开发流程类需求由本项目 `skills/` 的对应技能承接（如 systematic-debugging → 项目版、writing-plans → implementation-guide）。
 
 ### BMAD 方法论技能（.claude/skills/bmad-*）
 
@@ -286,7 +256,11 @@ description: <中文，含 WHAT + WHEN + 触发词，≤ 200 字符>
 
 ## 技能清理记录
 
-**最后更新：2026-10-27**
+**最后更新：2026-11-09**
+
+### 2026-11-09：.zcode/skills/ 全量清理同步
+
+- 原收录的 32 个通用技能（brainstorming、executing-plans、test-driven-development、日报生成 等）已从 `.zcode/skills/` 删除，仅剩 `storyboard-table`（本次为索引补记，磁盘删除发生于更早）
 
 ### 已删除的重复技能
 
