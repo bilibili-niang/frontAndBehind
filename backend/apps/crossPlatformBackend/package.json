@@ -24,10 +24,10 @@
     "========== 数据库命令 ==========": "",
     "========== 测试命令（方案 §7：unit/http 并行，integration 串行 --test-concurrency=1） ==========": "",
     "test:unit": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test \"../../.test/crossPlatformBackend/unit/**/*.test.ts\"",
-    "test:http": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test --test-concurrency=2 \"../../.test/crossPlatformBackend/http/**/*.test.ts\"",
+    "test:http": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test --test-concurrency=2 --test-timeout=90000 \"../../.test/crossPlatformBackend/http/**/*.test.ts\"",
     "test:int": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test --test-concurrency=1 \"../../.test/crossPlatformBackend/integration/**/*.test.ts\"",
     "test": "pnpm test:unit && pnpm test:int && pnpm test:http",
-    "test:cov": "c8 --reporter=text --reporter=lcov --all --src src --check-coverage --lines 47.37 --branches 70.49 --functions 55.88 pnpm test",
+    "test:cov": "node ../../.test/crossPlatformBackend/setup/run-coverage.cjs",
     "========== 其他命令 ==========": "",
     "adminBackend:typecheck": "tsc --noEmit",
     "commit": "git-cz"

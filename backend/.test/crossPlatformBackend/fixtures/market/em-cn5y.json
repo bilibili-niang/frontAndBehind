@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=171.CN5Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+    "fetchedAt": "2026-11-09T08:10:35.203Z"
+  },
+  "body": {
+    "rc": 0,
+    "rt": 4,
+    "svr": 183640413,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": {
+      "f43": 1.3048,
+      "f57": "CN5Y",
+      "f58": "中国5年期国债",
+      "f60": 1.3221,
+      "f170": -1.31
+    }
+  }
+}

@@ -42,6 +42,9 @@ import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
 import WorkflowRun from '@/schema/workflow/WorkflowRun'
 import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
 import WorkflowEmailTemplate from '@/schema/workflow/WorkflowEmailTemplate'
+import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import MarketNews from '@/schema/market/MarketNews'
+import MarketOutlook from '@/schema/market/MarketOutlook'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -123,6 +126,9 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     WorkflowRun,
     WorkflowRunStep,
     WorkflowEmailTemplate,
+    MarketQuoteDaily,
+    MarketNews,
+    MarketOutlook,
     AiQuiz,
     QuizQuestionBank
   ],

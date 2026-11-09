@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=1.000688&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+    "fetchedAt": "2026-11-09T08:21:22.124Z"
+  },
+  "body": {
+    "rc": 0,
+    "rt": 4,
+    "svr": 183641644,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": {
+      "f43": 1256.96,
+      "f57": "000688",
+      "f58": "科创50",
+      "f60": 1253.2,
+      "f170": 0.3
+    }
+  }
+}

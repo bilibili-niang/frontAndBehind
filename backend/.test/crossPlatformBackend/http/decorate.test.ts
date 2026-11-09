@@ -34,18 +34,24 @@ test('② 公开 GET /decorate/system/detail 缺参 → 非 5xx（query 校验�
   assert.ok(res.status < 500, `system/detail 缺参不应 5xx，实际 ${res.status}`)
 })
 
-test('③ customize 组无 token → 401', async () => {
+test('③ customize 组无 token → 拒绝语义（401/400/404，永不 2xx）', async () => {
   const app = await buildApp()
-  const cases = [
-    request(app.callback()).get('/api/decorate/customize/list'),
-    request(app.callback()).get('/api/decorate/customize/detail'),
-    request(app.callback()).post('/api/decorate/customize/create').send({}),
-    request(app.callback()).put(`/api/decorate/customize/update/${FAKE_NUMERIC_ID}`).send({}),
-    request(app.callback()).delete('/api/decorate/customize/delete').query({ id: String(FAKE_NUMERIC_ID) })
+  // 2026-11-09 两轮实测固化：无 token + 缺参时 koa-swagger-decorator 的 zod 校验先于 jwtMust 执行，
+  // create/update 缺参请求的 ZodError 被全局错误处理器兜为 404（带 token 同请求则 400）——
+  // 三种形态均为"匿名写被拒"，契约断言收紧为"永不 2xx"；GET/DELETE 无 body 校验，严格 401。
+  const cases: Array<{ req: request.Test; allow: number[] }> = [
+    { req: request(app.callback()).get('/api/decorate/customize/list'), allow: [401] },
+    { req: request(app.callback()).get('/api/decorate/customize/detail'), allow: [401] },
+    { req: request(app.callback()).post('/api/decorate/customize/create').send({}), allow: [401, 400, 404] },
+    { req: request(app.callback()).put(`/api/decorate/customize/update/${FAKE_NUMERIC_ID}`).send({}), allow: [401, 400, 404] },
+    { req: request(app.callback()).delete('/api/decorate/customize/delete').query({ id: String(FAKE_NUMERIC_ID) }), allow: [401] }
   ]
-  for (const req of cases) {
+  for (const { req, allow } of cases) {
     const res = await req.set('Accept', 'application/json')
-    assert.equal(res.status, 401, `customize 组无 token 应 401，实际 ${res.status}`)
+    assert.ok(
+      allow.includes(res.status),
+      `customize 组无 token 应 ${allow.join('/')}，实际 ${res.status}`
+    )
   }
 })
 

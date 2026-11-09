@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "source": "fundeastmoney",
+    "purpose": "基金实时估值（样本用场外基金 110022）",
+    "url": "https://fundgz.1234567.com.cn/js/110022.js",
+    "headers": {},
+    "fetchedAt": "2026-11-09T08:09:03.332Z",
+    "status": 200
+  },
+  "body": {
+    "raw": "\n<!doctype html>\n<html>\n<head> \n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" /> \n<title>页面未找到 - 东方财富网</title> \n<!--<meta http-equiv=\"refresh\" content=\"5; url=http://fund.eastmone"
+  }
+}

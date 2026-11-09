@@ -26,6 +26,7 @@ import { ItemAutoMatchJob } from './itemAutoMatch.job'
 import { MetaEnrichJob } from './metaEnrich.job'
 import { TelegramChannelJob } from './telegramChannel.job'
 import { WorkflowTriggerJob } from './workflowTrigger.job'
+import { MarketOutlookBackfillJob } from './marketOutlookBackfill.job'
 
 /** 具体任务构造器（BaseJob 是抽象类，不能直接用 typeof BaseJob 实例化） */
 export type JobConstructor = new () => BaseJob
@@ -49,7 +50,8 @@ export const jobRegistry: Record<string, JobConstructor> = {
   itemAutoMatch: ItemAutoMatchJob,
   metaEnrich: MetaEnrichJob,
   telegramChannel: TelegramChannelJob,
-  workflowTrigger: WorkflowTriggerJob
+  workflowTrigger: WorkflowTriggerJob,
+  marketOutlookBackfill: MarketOutlookBackfillJob
 }
 
 /** 任务类型列表（GET /api/cron/job-types 返回，含 configSchema 供前端动态表单） */

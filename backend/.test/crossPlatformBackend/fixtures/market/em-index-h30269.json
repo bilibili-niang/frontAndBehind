@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=2.H30269&invt=2&fltt=2&fields=f43,f57,f58,f170",
+    "fetchedAt": "2026-11-09T08:10:35.987Z"
+  },
+  "body": {
+    "rc": 0,
+    "rt": 4,
+    "svr": 183642126,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": {
+      "f43": 11345.8,
+      "f57": "H30269",
+      "f58": "红利低波",
+      "f170": 0.41
+    }
+  }
+}

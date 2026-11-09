@@ -232,6 +232,38 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     intervalUnit: 'minute',
     config: { definitionId: 0 },
     enabled: false
+  },
+  {
+    // 市场情报研判双时点触发（2026-11-09 需求 §5）：工作流画布定义后置（C.11），
+    // 回填 definitionId 前保持停用，避免空跑无意义任务
+    name: '市场情报研判触发-科技（内置）',
+    type: 'workflowTrigger',
+    description:
+      '每日 09:00/21:00 触发科技方向研判工作流（am 盘前预测 / pm 复盘+次日展望，marketSave 节点按触发时刻自动判定 slot）；工作流定义建好后把 definitionId 填入任务配置并启用',
+    scheduleType: 'cron',
+    schedule: '0 9,21 * * *',
+    config: { definitionId: 0 },
+    enabled: false
+  },
+  {
+    name: '市场情报研判触发-国债红利低波（内置）',
+    type: 'workflowTrigger',
+    description:
+      '每日 09:00/21:00 触发国债&红利低波方向研判工作流（与科技定义同构，方向参数不同）；工作流定义建好后把 definitionId 填入任务配置并启用',
+    scheduleType: 'cron',
+    schedule: '0 9,21 * * *',
+    config: { definitionId: 0 },
+    enabled: false
+  },
+  {
+    name: '市场研判命中回填（内置）',
+    type: 'marketOutlookBackfill',
+    description:
+      '每日 16:30 回填研判命中：am 行当日基准涨跌幅、pm 行历史日期基准涨跌幅；基准=科创50指数(1.000688)/红利低波指数(2.H30269)当日已落库快照，缺失记 skipped 不写错值',
+    scheduleType: 'cron',
+    schedule: '30 16 * * *',
+    enabled: true,
+    config: { dryRun: false }
   }
 ]
 

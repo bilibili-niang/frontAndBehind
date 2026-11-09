@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "source": "csindex",
+    "purpose": "指数官网：中证红利低波指数检索",
+    "url": "https://www.csindex.com.cn/csindex-home/index-list/query-index-item",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+      "Content-Type": "application/json",
+      "Referer": "https://www.csindex.com.cn/"
+    },
+    "fetchedAt": "2026-11-09T08:09:05.549Z",
+    "status": 200
+  },
+  "body": {
+    "data": null,
+    "append": null,
+    "size": null,
+    "total": null,
+    "code": "400",
+    "msg": "Parameter Errors",
+    "pageSize": null,
+    "currentPage": null,
+    "success": false
+  }
+}

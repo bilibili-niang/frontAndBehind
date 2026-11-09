@@ -76,7 +76,10 @@ export const NODE_TYPES = [
   'treeStartJob',
   'panCrawlZombieGuard',
   'panCrawlCreateTask',
-  'aiReviewBatch'
+  'aiReviewBatch',
+  'marketPull',
+  'newsPull',
+  'marketSave'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 

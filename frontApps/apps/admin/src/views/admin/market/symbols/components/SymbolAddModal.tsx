@@ -1,0 +1,123 @@
+/**
+ * 添加标的弹层（需求 §6 / 附录 C.8 #2）
+ *
+ * antd Select 远程搜索（防抖 300ms）→ 后端 fundsuggest 代理（/api/market/symbol/search）；
+ * 选中回填代码/名称；支持手输兜底（Enter 直接以输入文本为代码入池，类型手选）。
+ */
+import { defineComponent, onBeforeUnmount, ref } from 'vue'
+import { Input, Modal, Select, message } from '@pkg/ui'
+import { searchSymbols, type MarketSymbol, type SymbolCandidate } from '@/api/market'
+
+const SYMBOL_TYPE_OPTIONS = [
+  { value: 'etf', label: 'ETF' },
+  { value: 'fund', label: '场外基金' },
+  { value: 'stock', label: '股票' },
+  { value: 'rate', label: '利率/指标' }
+]
+
+export default defineComponent({
+  name: 'MarketSymbolAddModal',
+  props: {
+    onConfirm: { type: Function as any, required: true },
+    onClose: { type: Function as any, required: true }
+  },
+  setup(props) {
+    const keyword = ref('')
+    const options = ref<SymbolCandidate[]>([])
+    const searching = ref(false)
+    const selected = ref<SymbolCandidate | null>(null)
+    const manualType = ref('etf')
+    let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+    const doSearch = async (text: string) => {
+      searching.value = true
+      try {
+        const res = await searchSymbols(text, 12)
+        const data = res?.getData()
+        options.value = data ?? []
+      } finally {
+        searching.value = false
+      }
+    }
+
+    /** 远程搜索：防抖 300ms（验收 P95≤300ms 口径；输入即重置计时器） */
+    const handleSearch = (text: string) => {
+      keyword.value = text
+      selected.value = null
+      if (searchTimer) clearTimeout(searchTimer)
+      searchTimer = setTimeout(() => {
+        const v = text.trim()
+        if (v) void doSearch(v)
+        else options.value = []
+      }, 300)
+    }
+    onBeforeUnmount(() => {
+      if (searchTimer) clearTimeout(searchTimer)
+    })
+
+    const handleSelect = (value: string) => {
+      selected.value = options.value.find(o => o.code === value) ?? null
+    }
+
+    /** 手输兜底：无选中候选时以输入文本为代码（如 171.CN10Y 这类自维护指标键） */
+    const handleConfirm = () => {
+      if (selected.value) {
+        props.onConfirm([
+          {
+            code: selected.value.code,
+            name: selected.value.name || selected.value.company || undefined,
+            type: 'fund',
+            watched: true
+          }
+        ])
+        return
+      }
+      const manual = keyword.value.trim()
+      if (!manual) {
+        message.warning('先搜索选择候选，或输入代码后回车兜底')
+        return
+      }
+      props.onConfirm([{ code: manual, name: undefined, type: manualType.value, watched: true }])
+    }
+
+    return () => (
+      <Modal
+        open
+        title="添加标的"
+        width={520}
+        onOk={handleConfirm}
+        onCancel={props.onClose}
+      >
+        <div class="ice-market-symbol-add">
+          <div class="ice-market-symbol-add__field">
+            <span class="ice-market-symbol-add__label">联想搜索</span>
+            <Select
+              class="ice-market-symbol-add__select"
+              showSearch
+              value={selected.value?.code ?? undefined}
+              filterOption={false}
+              loading={searching.value}
+              placeholder="输入基金名/代码（如：科创50 / 588000）"
+              notFoundContent={keyword.value ? '无候选（可直接以输入为代码入池）' : '输入后联想'}
+              onSearch={handleSearch}
+              onChange={handleSelect}
+              options={options.value.map(o => ({
+                value: o.code,
+                label: `${o.code} ${o.name}${o.company ? `（${o.company}）` : ''}`
+              }))}
+            />
+          </div>
+          <div class="ice-market-symbol-add__field">
+            <span class="ice-market-symbol-add__label">手输类型</span>
+            <Select
+              class="ice-market-symbol-add__select"
+              v-model:value={manualType.value}
+              options={SYMBOL_TYPE_OPTIONS}
+            />
+          </div>
+          <div class="ice-market-symbol-add__tip">新标的默认星标关注（进入 LLM 逐标的研判）；保存配置后生效。</div>
+        </div>
+      </Modal>
+    )
+  }
+})

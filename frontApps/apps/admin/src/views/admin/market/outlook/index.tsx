@@ -1,0 +1,189 @@
+/**
+ * 研判页（需求 §6 / 附录 C.9 #2）
+ *
+ * 方向 Tab × 命中统计行 + 双列研判时间线卡片：
+ * action 大标签（红买/绿减/灰观望）+ 金额档 chip + 置信色点 + 理由折叠 + watchedFocus 逐标的段 + 回填结果。
+ * HitCurve 命中曲线组件待 echarts 依赖解阻后补挂（C.7b，附录 C.9 #2）。
+ */
+import { defineComponent, onMounted, ref } from 'vue'
+import { Button, Tabs, TabPane, Tag, message } from '@pkg/ui'
+import { fetchHitStats, fetchOutlookList, type HitSummary, type HitTimelineItem, type MarketOutlookRow } from '@/api/market'
+import { MARKET_DIRECTIONS, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
+import type { RouteMeta } from '@/router/routeMeta'
+import HitCurve from './components/HitCurve'
+import './index.scss'
+
+export const routeMeta: RouteMeta = {
+  title: '研判记录',
+  order: 41,
+  requiresAuth: true,
+  role: 'admin'
+}
+
+export default defineComponent({
+  name: 'MarketOutlook',
+  setup() {
+    const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
+    const records = ref<MarketOutlookRow[]>([])
+    const summary = ref<HitSummary | null>(null)
+    const timeline = ref<HitTimelineItem[]>([])
+    const loading = ref(false)
+    const current = ref(1)
+    const size = ref(20)
+    const total = ref(0)
+    const expanded = ref<Set<number>>(new Set())
+
+    const load = async () => {
+      loading.value = true
+      try {
+        const [listRes, statRes] = await Promise.all([
+          fetchOutlookList({ direction: activeKey.value, current: current.value, size: size.value }),
+          fetchHitStats({ direction: activeKey.value, days: 60 })
+        ])
+        const listData = listRes?.getData()
+        if (listData) {
+          records.value = listData.records
+          total.value = listData.total
+        }
+        const statData = statRes?.getData()
+        if (statData) {
+          summary.value = statData.summary
+          timeline.value = statData.timeline
+        } else {
+          message.error('命中统计读取失败')
+        }
+      } finally {
+        loading.value = false
+      }
+    }
+    onMounted(() => void load())
+
+    const handleTabChange = (key: string) => {
+      activeKey.value = key
+      current.value = 1
+      expanded.value = new Set()
+      void load()
+    }
+
+    const handlePageChange = (page: number) => {
+      current.value = page
+      void load()
+    }
+
+    const toggleExpand = (id: number) => {
+      const next = new Set(expanded.value)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      expanded.value = next
+    }
+
+    const actualClass = (v: number | null) =>
+      v === null || v === undefined || v === 0
+        ? 'ice-market-outlook__actual'
+        : v > 0
+          ? 'ice-market-outlook__actual ice-market-outlook__actual--up'
+          : 'ice-market-outlook__actual ice-market-outlook__actual--down'
+
+    const renderCard = (row: MarketOutlookRow) => {
+      const action = ACTION_META[row.action] ?? { label: row.action, color: 'default' }
+      const conviction = CONVICTION_META[row.conviction] ?? { label: row.conviction, color: 'default' }
+      const hit = hitMeta(row.hit)
+      const open = expanded.value.has(row.id)
+      return (
+        <div class="ice-market-outlook__card" key={row.id}>
+          <div class="ice-market-outlook__card-head">
+            <span class="ice-market-outlook__date">{row.tradeDate}</span>
+            <Tag>{SLOT_META[row.slot]?.label ?? row.slot}</Tag>
+            <Tag color={hit.color}>{hit.label}</Tag>
+            {row.actualChangePct !== null && (
+              <span class={actualClass(row.actualChangePct)}>实际 {changeText(row.actualChangePct)}</span>
+            )}
+          </div>
+          <div class="ice-market-outlook__card-body">
+            <Tag class="ice-market-outlook__action" color={action.color}>
+              {action.label}
+            </Tag>
+            {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{row.amountSuggestion} 元</span>}
+            <span class="ice-market-outlook__conviction" data-conviction={row.conviction}>
+              置信 {conviction.label}
+            </span>
+          </div>
+          {(row.watchedFocus?.length ?? 0) > 0 && (
+            <div class="ice-market-outlook__focus">
+              {row.watchedFocus!.map(f => (
+                <div class="ice-market-outlook__focus-item" key={f.symbol}>
+                  <span class="ice-market-outlook__focus-symbol">{f.symbol}</span>
+                  <span class="ice-market-outlook__focus-conclusion">{f.conclusion ?? '-'}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {row.reasons && (
+            <div class="ice-market-outlook__reasons">
+              <Button type="text" size="small" onClick={() => toggleExpand(row.id)}>
+                {open ? '收起理由' : '展开理由'}
+              </Button>
+              {open && <div class="ice-market-outlook__reasons-text">{row.reasons}</div>}
+            </div>
+          )}
+          {row.riskNotes && <div class="ice-market-outlook__risk">风险：{row.riskNotes}</div>}
+        </div>
+      )
+    }
+
+    return () => (
+      <div class="ice-market-outlook">
+        <Tabs v-model:activeKey={activeKey.value} onChange={handleTabChange}>
+          {MARKET_DIRECTIONS.map(d => (
+            <TabPane key={d.key} tab={d.label} />
+          ))}
+        </Tabs>
+        {summary.value && (
+          <div class="ice-market-outlook__stats">
+            <div class="ice-market-outlook__stat ice-market-outlook__stat--rate">
+              <span class="ice-market-outlook__stat-num">{summary.value.hitRate === null ? '--' : `${summary.value.hitRate}%`}</span>
+              <span class="ice-market-outlook__stat-label">命中率</span>
+            </div>
+            <div class="ice-market-outlook__stat">
+              <span class="ice-market-outlook__stat-num">{summary.value.hitCount}</span>
+              <span class="ice-market-outlook__stat-label">命中</span>
+            </div>
+            <div class="ice-market-outlook__stat">
+              <span class="ice-market-outlook__stat-num">{summary.value.missCount}</span>
+              <span class="ice-market-outlook__stat-label">未中</span>
+            </div>
+            <div class="ice-market-outlook__stat">
+              <span class="ice-market-outlook__stat-num">{summary.value.pendingCount}</span>
+              <span class="ice-market-outlook__stat-label">待回填</span>
+            </div>
+          </div>
+        )}
+        {timeline.value.length > 0 && (
+          <div class="ice-market-outlook__curve">
+            <div class="ice-market-outlook__curve-title">命中曲线（柱=单轮基准涨跌红涨绿跌；线=滚动命中率 10 轮窗口）</div>
+            <HitCurve timeline={timeline.value} />
+          </div>
+        )}
+        <div class="ice-market-outlook__timeline">
+          {records.value.map(renderCard)}
+          {records.value.length === 0 && !loading.value && (
+            <div class="ice-market-outlook__empty">暂无研判记录（等待定时轮次或手动触发采集）</div>
+          )}
+        </div>
+        {total.value > size.value && (
+          <div class="ice-market-outlook__pager">
+            <Button size="small" disabled={current.value <= 1} onClick={() => handlePageChange(current.value - 1)}>
+              上一页
+            </Button>
+            <span class="ice-market-outlook__pager-text">
+              {current.value} / {Math.ceil(total.value / size.value)}
+            </span>
+            <Button size="small" disabled={current.value >= Math.ceil(total.value / size.value)} onClick={() => handlePageChange(current.value + 1)}>
+              下一页
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
+})

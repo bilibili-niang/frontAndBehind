@@ -32,12 +32,12 @@ after(async () => {
   }
 })
 
-/** 注册表 19 类型快照（2026-11-06 与 jobs/ 目录实测一致；新增 job 时同步更新） */
+/** 注册表 20 类型快照（2026-11-09 市场情报 marketOutlookBackfill 加入；新增 job 时同步更新） */
 const EXPECTED_TYPES = [
   'panCrawl', 'seoPush', 'dataClean', 'shareMaintain', 'shareHealth', 'alertCheck',
   'resupply', 'tvFollow', 'aiReview', 'tmdbIngest', 'treeRefresh', 'mailReport',
   'contentDedup', 'quarkKeepAlive', 'quarkDirectUrlWarm', 'itemAutoMatch', 'metaEnrich',
-  'telegramChannel', 'workflowTrigger'
+  'telegramChannel', 'workflowTrigger', 'marketOutlookBackfill'
 ].sort()
 
 /** 产生真实外部副作用的 job（爬虫/TMDB/搜索写库/TG）：seed 必须默认停用，管理员手动启用 */
@@ -45,9 +45,9 @@ const EXTERNAL_ACTION_TYPES = [
   'panCrawl', 'resupply', 'tvFollow', 'tmdbIngest', 'aiReview', 'telegramChannel', 'workflowTrigger', 'treeRefresh'
 ]
 
-test('① jobRegistry 19 个任务类型全部注册，无多余无缺失', () => {
+test('① jobRegistry 20 个任务类型全部注册，无多余无缺失', () => {
   assert.deepEqual(Object.keys(jobRegistry).sort(), EXPECTED_TYPES)
-  assert.equal(Object.keys(jobRegistry).length, 19)
+  assert.equal(Object.keys(jobRegistry).length, 20)
 })
 
 test('② 每个注册项可实例化、extends BaseJob、实例 type 与注册键一致、元信息非空', () => {
@@ -60,9 +60,9 @@ test('② 每个注册项可实例化、extends BaseJob、实例 type 与注册�
   }
 })
 
-test('③ getJobTypes() 返回 19 项，每项带 configSchema（fields 数组，字段含 key/label/type）', () => {
+test('③ getJobTypes() 返回 20 项，每项带 configSchema（fields 数组，字段含 key/label/type）', () => {
   const types = getJobTypes()
-  assert.equal(types.length, 19)
+  assert.equal(types.length, 20)
   assert.deepEqual(types.map(t => t.type).sort(), EXPECTED_TYPES)
 
   for (const t of types) {
@@ -73,15 +73,16 @@ test('③ getJobTypes() 返回 19 项，每项带 configSchema（fields 数组�
   }
 })
 
-test('④ BUILTIN_JOB_SEEDS 共 18 条（seoPush 无 seed 属 registry-only），类型全部已注册', () => {
-  assert.equal(BUILTIN_JOB_SEEDS.length, 18)
+test('④ BUILTIN_JOB_SEEDS 共 21 条（seoPush 无 seed 属 registry-only），类型全部已注册', () => {
+  assert.equal(BUILTIN_JOB_SEEDS.length, 21)
   const seedTypes = BUILTIN_JOB_SEEDS.map(s => s.type)
   for (const t of seedTypes) {
     assert.ok(jobRegistry[t], `seed 类型 ${t} 必须已在 jobRegistry 注册`)
   }
-  // seoPush 历史行由生产库承载，无内置 seed（文档口径）；其余 18 类型全覆盖
+  // seoPush 历史行由生产库承载，无内置 seed（文档口径）；workflowTrigger 有三条内置 seed
+  // （通用 30min + 市场情报科技方向 + 市场情报国债红利低波方向）→ seed 条数 21、唯一类型数 19
   assert.ok(!seedTypes.includes('seoPush'), 'seoPush 不应有内置 seed')
-  assert.deepEqual(new Set(seedTypes).size, 18, 'seed 类型不应重复')
+  assert.deepEqual(new Set(seedTypes).size, 19, 'seed 类型不应重复（workflowTrigger 允许多条）')
 })
 
 test('⑤ seed 关键字段非空 + 调度参数与 scheduleType 一致', () => {

@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "source": "eastmoney-尝试1",
+    "purpose": "利率备选：EM secid=100.CN10Y",
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=100.CN10Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+    "headers": {},
+    "fetchedAt": "2026-11-09T08:09:03.396Z",
+    "status": 200
+  },
+  "body": {
+    "rc": 100,
+    "rt": 1,
+    "svr": 183640796,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": null
+  }
+}

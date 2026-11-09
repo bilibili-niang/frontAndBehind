@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "source": "tencent-qt",
+    "purpose": "备源1：腾讯行情（4 标的一次拉取）",
+    "url": "https://qt.gtimg.cn/q=sh588000,sh513100,sh512890,sh511260",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+    },
+    "fetchedAt": "2026-11-09T08:09:03.014Z",
+    "status": 200
+  },
+  "body": [
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "price": "1.327",
+      "prevClose": "1.326",
+      "open": "1.337",
+      "volume": "53315029",
+      "high": "1.350",
+      "low": "1.324",
+      "changePct": "0.08",
+      "turnover": "712777",
+      "date": "20261109160854"
+    },
+    {
+      "code": "513100",
+      "name": "纳指ETF国泰",
+      "price": "2.142",
+      "prevClose": "2.158",
+      "open": "2.170",
+      "volume": "2267170",
+      "high": "2.175",
+      "low": "2.141",
+      "changePct": "-0.74",
+      "turnover": "48870",
+      "date": "20261109160857"
+    },
+    {
+      "code": "512890",
+      "name": "红利低波ETF华泰柏瑞",
+      "price": "1.242",
+      "prevClose": "1.237",
+      "open": "1.232",
+      "volume": "7100359",
+      "high": "1.244",
+      "low": "1.226",
+      "changePct": "0.40",
+      "turnover": "87954",
+      "date": "20261109160900"
+    },
+    {
+      "code": "511260",
+      "name": "十年国债ETF国泰",
+      "price": "136.122",
+      "prevClose": "136.133",
+      "open": "136.103",
+      "volume": "375985",
+      "high": "136.164",
+      "low": "136.035",
+      "changePct": "-0.01",
+      "turnover": "511813",
+      "date": "20261109160853"
+    }
+  ]
+}
