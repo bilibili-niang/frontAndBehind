@@ -16,7 +16,7 @@ import { routeConfig, responses, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtEncryption } from '@behind/utils'
-import { jwtMust } from '@/middleware'
+import { jwtMust, roleMust } from '@/middleware'
 import { info, error as logError } from '@/config/log4j'
 import User from '@/schema/user/index'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -194,6 +194,35 @@ class AuthGithubController {
   async config(ctx: Context) {
     const conf = await getOauthConfig()
     ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: { enabled: !!conf } })
+  }
+
+  /** 管理端配置读取（明文，仅 admin；TMDB 配置管理同口径，cron_config 单一数据源） */
+  @routeConfig({ method: 'get', path: '/auth/github/config-admin', summary: 'GitHub OAuth 配置读取（admin）', tags: ['GitHub登录'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses({ 200: { description: 'OK' } } as any)
+  async configAdmin(ctx: Context) {
+    const conf = await cronConfigRepo.getJson<GithubOauthConfig>(CONFIG_KEY, { clientId: '', clientSecret: '', frontendBase: '' })
+    ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: conf })
+  }
+
+  /** 管理端配置保存（仅 admin）：整体替换，三字段缺一不可（契约要么完整要么拒绝写入） */
+  @routeConfig({ method: 'put', path: '/auth/github/config-admin', summary: 'GitHub OAuth 配置保存（admin）', tags: ['GitHub登录'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses({ 200: { description: 'OK' } } as any)
+  async configAdminSave(ctx: Context) {
+    const body = ctx.request.body as Partial<GithubOauthConfig> | undefined
+    const { clientId, clientSecret, frontendBase } = body ?? {}
+    if (typeof clientId !== 'string' || !clientId.trim() || typeof clientSecret !== 'string' || !clientSecret.trim()) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: 'clientId 与 clientSecret 必填', data: null })
+      return
+    }
+    if (typeof frontendBase !== 'string' || !/^https?:\/\/.+\..+/.test(frontendBase)) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: 'frontendBase 必须是合法的 http(s) 地址', data: null })
+      return
+    }
+    await cronConfigRepo.setJson(CONFIG_KEY, { clientId: clientId.trim(), clientSecret: clientSecret.trim(), frontendBase: frontendBase.trim() })
+    info(`[GithubOAuth] 配置已更新 frontendBase=${frontendBase.trim()}`)
+    ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '已保存', data: null })
   }
 
   /** 302 跳 GitHub 授权页（未配置 302 回前端带错误参数） */
