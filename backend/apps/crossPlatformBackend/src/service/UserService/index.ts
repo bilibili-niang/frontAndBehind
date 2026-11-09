@@ -328,7 +328,9 @@ export class UserService {
     // 校验旧密码（兼容 bcrypt/md5）
     const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
     const isValid = await this.comparePassword(oldPassword, plain.password)
-    if (!isValid) {
+    // 2026-11-09 修复：原 `if (!isValid)` 判断的是返回对象（恒真值），旧密码校验是死代码，
+    // 错误旧密码也能改密（测试 svc 用例⑩实证）。改为校验 .valid 字段。
+    if (!isValid.valid) {
       throw new Error('原密码不正确')
     }
 

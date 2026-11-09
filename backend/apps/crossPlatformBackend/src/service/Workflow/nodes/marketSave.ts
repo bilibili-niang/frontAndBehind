@@ -1,0 +1,111 @@
+/**
+ * 行情落库节点（市场情报自动化 Workflow，需求 §5/§9 / 附录 C.3b）
+ *
+ * 职责：pull/LLM 上游产出 → MarketService.saveRunResults 三表落库。
+ * 语义（§11 边界）：行情/新闻先落库；outlookRef 缺失（LLM 节点被跳过等）→ 仅存行情/新闻不报错；
+ * outlook 存在但非法（action/conviction/watchedFocus 越界）→ 行情已落库后抛 NodeRunError（fail fast 暴露 LLM 契约违约）。
+ * 输出：{ quoteCount, newsCount, outlookId }
+ */
+import type { NodeExecutor } from '../types'
+import { NodeRunError, requireConfig } from '../types'
+import { interpolateText, interpolateValue } from '../utils/template'
+import MarketService from '@/service/Market/MarketService'
+import type { NormalizedNews, NormalizedQuote } from '../utils/marketParsers/normalize'
+
+/**
+ * slot 解析纯函数：显式 am|pm 直通；空串=按北京时间墙钟自动判定（15 点界，与 run 端点口径一致）；
+ * 其它值返回 null（调用方报错）。
+ */
+export const resolveSlot = (explicit: string, beijingHour?: number): 'am' | 'pm' | null => {
+  if (explicit === 'am' || explicit === 'pm') return explicit
+  if (explicit !== '') return null
+  const hour = beijingHour ?? new Date(Date.now() + 8 * 3600 * 1000).getUTCHours()
+  return hour < 15 ? 'am' : 'pm'
+}
+
+export const marketSaveNode: NodeExecutor = {
+  type: 'marketSave',
+  name: '行情落库',
+  icon: 'Save',
+  group: 'data',
+  outputHint: '{ quoteCount, newsCount, outlookId }',
+  configSchema: [
+    { key: 'direction', label: '方向 key', type: 'text', required: true, placeholder: '{{run.directionKey}}', help: 'tech | bond_dividend_lowvol' },
+    {
+      key: 'slot',
+      label: '时段',
+      type: 'select',
+      required: false,
+      help: '留空=自动判定（北京时间 15 点前 am，之后 pm——同 run 端点口径，适配单定义双时点触发）',
+      options: [
+        { label: '自动（按触发时刻）', value: '' },
+        { label: 'am（盘前预测）', value: 'am' },
+        { label: 'pm（晚间复盘+次日展望）', value: 'pm' }
+      ]
+    },
+    { key: 'quotesRef', label: '行情引用', type: 'text', required: true, placeholder: '{{marketPull.quotes}}' },
+    { key: 'newsRef', label: '新闻引用', type: 'text', placeholder: '{{newsPull.news}}', help: '留空则本轮不存新闻' },
+    {
+      key: 'outlookRef',
+      label: '研判引用',
+      type: 'text',
+      placeholder: '{{jsonExtract.value}}',
+      help: '形态 {action, conviction, amountSuggestion?, watchedFocus?, reasons?, newsRefs?, riskNotes?}；留空/未命中则仅存行情与新闻'
+    }
+  ],
+  async run(ctx) {
+    requireConfig(ctx, ['direction', 'quotesRef'])
+    const direction = interpolateText(String(ctx.config.direction), ctx.vars).trim()
+    const explicitSlot = ctx.config.slot === undefined || ctx.config.slot === null ? '' : interpolateText(String(ctx.config.slot), ctx.vars).trim()
+    const slot = resolveSlot(explicitSlot)
+    if (!slot) throw new NodeRunError(`slot 必须为 am|pm 或留空自动判定，收到：${explicitSlot}`)
+
+    const quotes = interpolateValue(String(ctx.config.quotesRef), { scope: ctx.vars })
+    if (!Array.isArray(quotes)) throw new NodeRunError(`行情引用解析结果不是数组：${ctx.config.quotesRef}`)
+    let news: NormalizedNews[] = []
+    if (ctx.config.newsRef) {
+      const resolved = interpolateValue(String(ctx.config.newsRef), { scope: ctx.vars })
+      if (!Array.isArray(resolved)) throw new NodeRunError(`新闻引用解析结果不是数组：${ctx.config.newsRef}`)
+      news = resolved
+    }
+    let outlook: Record<string, any> | null = null
+    if (ctx.config.outlookRef) {
+      const resolved = interpolateValue(String(ctx.config.outlookRef), { scope: ctx.vars })
+      if (resolved !== null && resolved !== undefined) {
+        if (typeof resolved !== 'object' || Array.isArray(resolved)) {
+          throw new NodeRunError(`研判引用解析结果不是对象：${JSON.stringify(resolved)?.slice(0, 80)}`)
+        }
+        outlook = resolved as Record<string, any>
+      }
+    }
+
+    const service = new MarketService()
+    try {
+      const saved = await service.saveRunResults({
+        direction,
+        slot: slot as 'am' | 'pm',
+        quotes: quotes as NormalizedQuote[],
+        news,
+        outlook: outlook
+          ? {
+              action: outlook.action,
+              conviction: outlook.conviction,
+              amountSuggestion: outlook.amountSuggestion ?? null,
+              watchedFocus: outlook.watchedFocus ?? null,
+              reasons: outlook.reasons ?? null,
+              newsRefs: outlook.newsRefs ?? null,
+              riskNotes: outlook.riskNotes ?? null
+            }
+          : undefined,
+        runId: ctx.runId ?? null
+      })
+      return {
+        quoteCount: saved.quoteCount,
+        newsCount: saved.newsCount,
+        outlookId: saved.outlook ? (saved.outlook as any).id : null
+      }
+    } catch (e) {
+      throw new NodeRunError(`行情落库失败：${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+}

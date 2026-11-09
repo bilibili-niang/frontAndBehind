@@ -1,0 +1,181 @@
+{
+  "fetchedAt": "2026-11-09T08:09:08.294Z",
+  "total": 16,
+  "pass": 13,
+  "fail": 3,
+  "results": [
+    {
+      "id": "chinabond-10y",
+      "source": "chinabond",
+      "purpose": "利率锚：中债收益率曲线（官方）",
+      "url": "https://yield.chinabond.com.cn/cbweb-mnu/yc/searchZjryc?xyzSelect=txy&workTimes=2026-11-06&dCode=0&qxlx=0&qxll=0,&yqqxN=N&yqqxK=N&ycDef=0,0,0,0,0,0,0&wrjcyjg=S&yqqxZ=N&locale=zh_CN",
+      "ok": false,
+      "ms": 418,
+      "status": 404,
+      "note": "HTTP 404；body 前 200 字："
+    },
+    {
+      "id": "cls-telegraph",
+      "source": "cls",
+      "purpose": "科技向新闻主力：财联社电报（sign 算法）",
+      "url": "https://www.cls.cn/nodeapi/telegraphList?app=CailianpressWeb&category=&last_time=1794211739&os=web&refresh_type=1&rn=20&sv=7.8.3&sign=13a4ebb1361f3507eccd5f34028e51cc",
+      "ok": false,
+      "ms": 400,
+      "status": 404,
+      "note": "HTTP 404；body 前 200 字：<!DOCTYPE html><html lang=\"zh\"><head><meta charSet=\"utf-8\" data-next-head=\"\"/><meta name=\"viewport\" content=\"width=device-width\" data-next-head=\"\"/><meta http-equiv=\"X-UA-Compatible\" content=\"IE=Edge,"
+    },
+    {
+      "id": "csindex-search",
+      "source": "csindex",
+      "purpose": "指数官网：中证红利低波指数检索",
+      "url": "https://www.csindex.com.cn/csindex-home/index-list/query-index-item",
+      "ok": true,
+      "ms": 443,
+      "status": 200,
+      "note": "无数据（接口或参数不对）",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/csindex-search.json"
+    },
+    {
+      "id": "em-cn10y-a",
+      "source": "eastmoney-尝试1",
+      "purpose": "利率备选：EM secid=100.CN10Y",
+      "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=100.CN10Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+      "ok": true,
+      "ms": 62,
+      "status": 200,
+      "note": "无数据（secid 不存在）",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/em-cn10y-a.json"
+    },
+    {
+      "id": "em-cn10y-b",
+      "source": "eastmoney-尝试2",
+      "purpose": "利率备选：EM secid=171.CN10Y",
+      "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=171.CN10Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+      "ok": true,
+      "ms": 102,
+      "status": 200,
+      "note": "值 1.5929（中国10年期国债）",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/em-cn10y-b.json"
+    },
+    {
+      "id": "em-fastnews",
+      "source": "eastmoney-快讯",
+      "purpose": "新闻兜底：东财 7×24 快讯",
+      "url": "https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=20&req_trace=1794211739732",
+      "ok": true,
+      "ms": 643,
+      "status": 200,
+      "note": "快讯 20 条",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/em-fastnews.json"
+    },
+    {
+      "id": "em-kline-588000",
+      "source": "eastmoney-push2his",
+      "purpose": "主源：日 K 历史线（5 根）",
+      "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.588000&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=101&fqt=1&end=20500101&lmt=5",
+      "ok": true,
+      "ms": 2791,
+      "status": 200,
+      "note": "K 线 5 根，首根：2026-11-03,1.245,1.215,1.250,1.197,183246575,22455785708.000,4.21,-3.57,-0.045,17.01",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/em-kline-588000.json"
+    },
+    {
+      "id": "em-quote-588000",
+      "source": "eastmoney-push2",
+      "purpose": "主源：ETF 实时行情（科创50ETF）",
+      "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=1.588000&invt=2&fltt=2&fields=f43,f44,f45,f46,f47,f48,f57,f58,f60,f168,f169,f170,f171",
+      "ok": true,
+      "ms": 3183,
+      "status": 200,
+      "note": "字段齐全：科创50ETF华夏 最新 1.327 涨跌 0.08%",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/em-quote-588000.json"
+    },
+    {
+      "id": "fund-lsjz",
+      "source": "fundeastmoney-api",
+      "purpose": "基金历史净值（f10/lsjz）",
+      "url": "https://api.fund.eastmoney.com/f10/lsjz?fundCode=110022&pageIndex=1&pageSize=5",
+      "ok": true,
+      "ms": 312,
+      "status": 200,
+      "note": "净值 2026-11-06: 3.0050",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/fund-lsjz.json"
+    },
+    {
+      "id": "fundgz-estimate",
+      "source": "fundeastmoney",
+      "purpose": "基金实时估值（样本用场外基金 110022）",
+      "url": "https://fundgz.1234567.com.cn/js/110022.js",
+      "ok": true,
+      "ms": 375,
+      "status": 200,
+      "note": "无估值字段",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/fundgz-estimate.json"
+    },
+    {
+      "id": "jin10-flash",
+      "source": "jin10",
+      "purpose": "新闻兜底：金十快讯",
+      "url": "https://www.jin10.com/flash_newest.js?t=1794211739732",
+      "ok": true,
+      "ms": 392,
+      "status": 200,
+      "note": "快讯样例 5 条（截取），首条 id=20261109160839457800",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/jin10-flash.json"
+    },
+    {
+      "id": "sina-quote",
+      "source": "sina-hq",
+      "purpose": "备源2：新浪行情（带 Referer）",
+      "url": "https://hq.sinajs.cn/list=sh588000,sh513100,sh512890,sh511260",
+      "ok": true,
+      "ms": 399,
+      "status": 200,
+      "note": "4 标的齐全，示例：科创50ETF华夏 价 1.327",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/sina-quote.json"
+    },
+    {
+      "id": "sina-quote-no-referer",
+      "source": "sina-hq",
+      "purpose": "负面对照：新浪无 Referer（预期 403）",
+      "url": "https://hq.sinajs.cn/list=sh588000",
+      "ok": false,
+      "ms": 5365,
+      "status": 403,
+      "note": "HTTP 403；body 前 200 字：Forbidden"
+    },
+    {
+      "id": "sina-zhibo-7x24",
+      "source": "sina-7x24",
+      "purpose": "新闻兜底：新浪财经 7×24",
+      "url": "https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=20&zhibo_id=152&tag_id=0&dire=f&dpc=1",
+      "ok": true,
+      "ms": 801,
+      "status": 200,
+      "note": "快讯 20 条，首条：【港股收盘：恒生指数跌0.13%，恒生科技指数跌0.92%】地平线机器人-W跌2",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/sina-zhibo-7x24.json"
+    },
+    {
+      "id": "tencent-quote",
+      "source": "tencent-qt",
+      "purpose": "备源1：腾讯行情（4 标的一次拉取）",
+      "url": "https://qt.gtimg.cn/q=sh588000,sh513100,sh512890,sh511260",
+      "ok": true,
+      "ms": 3251,
+      "status": 200,
+      "note": "4 标的齐全，示例：科创50ETF华夏 价 1.327",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/tencent-quote.json"
+    },
+    {
+      "id": "wsc-lives",
+      "source": "wallstreetcn",
+      "purpose": "债向新闻主力：华尔街见闻直播",
+      "url": "https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=a-stock-channel&client=pc&limit=20",
+      "ok": true,
+      "ms": 955,
+      "status": 200,
+      "note": "快讯 20 条，首条：商务部：为落实中美经贸磋商共识，现公布《关于继续暂停对韩华海洋株式会社5家美国相",
+      "fixture": "backend/.test/crossPlatformBackend/fixtures/market/wsc-lives.json"
+    }
+  ]
+}

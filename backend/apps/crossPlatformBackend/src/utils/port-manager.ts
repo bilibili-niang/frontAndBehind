@@ -56,12 +56,16 @@ export class PortManager {
   /**
    * 解析 Windows netstat 输出
    * 示例: TCP    0.0.0.0:3000    0.0.0.0:0    LISTENING    1234
+   * 2026-11-09 修复：端口前导符去掉 \s 要求——真实输出端口前是 IP 尾字符（0.0.0.0:3000），
+   * 原正则 \s[:.]PORT\s 永不命中导致 Windows 探测恒空（测试 port-manager ③⑤ 实证）。
+   * 边界安全性：IPv4 点分段最大 255，`.:PORT` 不会与 IP 段混淆；端口数字右侧强制 \s 锚定，
+   * 查 300 不会误命中 :3000/:30033（数字后非空白不匹配）。
    */
   private static parseWindowsNetstat(output: string, port: number): ProcessInfo[] {
     const lines = output.split(/\r?\n/).filter(Boolean)
     const pids = new Set<string>()
     for (const line of lines) {
-      const match = line.match(new RegExp(`\\s(?:[:.])${port}\\s.+?\\s(\\d+)\\s*$`))
+      const match = line.match(new RegExp(`[:.]${port}\\s.+?\\s(\\d+)\\s*$`))
       if (match) {
         pids.add(match[1])
       }

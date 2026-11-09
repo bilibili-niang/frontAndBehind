@@ -1,0 +1,207 @@
+/**
+ * 市场情报 API 客户端（市场情报自动化 Workflow，需求 §7）
+ * 后端契约：backend controller/Market/MarketController.ts（11 端点；recognize/universe P2 501 占位）
+ * 范式对齐 api/cron/index.ts：reqResolve + reqToast（列表读取 showSuccess:false 防双弹）
+ */
+import request from "@/api/request";
+import { reqResolve } from "@pkg/utils";
+import type { ResponseChain } from "@pkg/utils";
+import type { PaginationData } from "@/api/request";
+
+// ============ 类型定义 ============
+
+export interface MarketQuoteRow {
+  id: number;
+  tradeDate: string;
+  direction: string;
+  symbol: string;
+  symbolName: string | null;
+  source: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  prevClose: number | null;
+  /** 涨跌幅 % */
+  changePct: number | null;
+  /** 股 */
+  volume: number | null;
+  /** 元 */
+  turnover: number | null;
+  extra: Record<string, any> | null;
+  createdAt: string;
+}
+
+export interface MarketNewsRow {
+  id: number;
+  direction: string;
+  source: string;
+  title: string;
+  summary: string | null;
+  url: string | null;
+  publishedAt: string | null;
+  multiSourceConfirmed: boolean;
+  extra: Record<string, any> | null;
+  createdAt: string;
+}
+
+export interface MarketOutlookRow {
+  id: number;
+  tradeDate: string;
+  direction: string;
+  slot: "am" | "pm";
+  benchmarkSymbol: string;
+  runId: number | null;
+  /** buy | reduce | hold */
+  action: string;
+  amountSuggestion: number | null;
+  /** high | medium | low */
+  conviction: string;
+  watchedFocus: Array<{ symbol: string; conclusion?: string }> | null;
+  reasons: string | null;
+  newsRefs: Record<string, any> | null;
+  riskNotes: string | null;
+  actualChangePct: number | null;
+  hit: boolean | null;
+}
+
+export interface HitSummary {
+  total: number;
+  hitCount: number;
+  missCount: number;
+  pendingCount: number;
+  /** %，无已判轮次时 null */
+  hitRate: number | null;
+}
+
+export interface HitTimelineItem {
+  tradeDate: string;
+  slot: string;
+  action: string;
+  conviction: string;
+  amountSuggestion: number | null;
+  actualChangePct: number | null;
+  hit: boolean | null;
+}
+
+export interface MarketSourceMeta {
+  sourceKey: string;
+  name: string;
+  kind: "quote" | "news";
+  capabilities: string[];
+  tradeDateBasis?: string;
+  requiresReferer?: string;
+  sign?: string;
+}
+
+export interface SymbolCandidate {
+  code: string;
+  name: string;
+  company: string | null;
+  manager: string | null;
+  category: string | null;
+  jp: string | null;
+}
+
+export interface MarketSymbol {
+  /** 标的代码（secid/基金代码/rate 键） */
+  code: string;
+  name?: string;
+  /** etf | fund | stock | rate */
+  type?: string;
+  /** 星标关注：进入 LLM 逐标的研判白名单 */
+  watched: boolean;
+}
+
+export interface MarketSubscriptionDirection {
+  key: string;
+  label?: string;
+  benchmark?: string;
+  /** 方向级总开关：false 时手动触发跳过 */
+  enabled: boolean;
+  /** 标的池（§7 定稿对象数组，watchedFocus 白名单 = watched=true 派生） */
+  symbols: MarketSymbol[];
+  quoteSources: Array<Record<string, any>>;
+  newsSources: Array<Record<string, any>>;
+}
+
+export interface MarketSubscription {
+  maxAmount: number;
+  /** 邮件接收人（空数组 = 不推送） */
+  mail: { to: string[] };
+  /** 默认源开关清单 */
+  sources: string[];
+  primarySource: string;
+  directions: MarketSubscriptionDirection[];
+}
+
+export interface MarketQuoteQuery {
+  direction?: string;
+  symbol?: string;
+  source?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  current?: number;
+  size?: number;
+}
+
+export interface MarketRunResult {
+  direction: string;
+  ok: boolean;
+  detail: Record<string, any>;
+}
+
+// ============ 行情 ============
+
+export const fetchQuoteDaily = (params: MarketQuoteQuery): Promise<ResponseChain<PaginationData<MarketQuoteRow>> | null> =>
+  reqResolve(request.get("/api/market/quote/daily", { params })).reqToast({ showSuccess: false, errorMsg: "获取行情列表失败" });
+
+export const fetchQuoteSources = (): Promise<ResponseChain<MarketSourceMeta[]> | null> =>
+  reqResolve(request.get("/api/market/quote/sources")).reqToast({ showSuccess: false, errorMsg: "获取源清单失败" });
+
+// ============ 新闻 / 研判 ============
+
+export const fetchMarketNews = (params: {
+  direction: string;
+  source?: string;
+  current?: number;
+  size?: number;
+}): Promise<ResponseChain<PaginationData<MarketNewsRow>> | null> =>
+  reqResolve(request.get("/api/market/news", { params })).reqToast({ showSuccess: false, errorMsg: "获取新闻列表失败" });
+
+export const fetchOutlookList = (params: {
+  direction?: string;
+  current?: number;
+  size?: number;
+}): Promise<ResponseChain<PaginationData<MarketOutlookRow>> | null> =>
+  reqResolve(request.get("/api/market/outlook", { params })).reqToast({ showSuccess: false, errorMsg: "获取研判列表失败" });
+
+// ============ 命中统计 ============
+
+export const fetchHitStats = (params: {
+  direction: string;
+  days?: number;
+}): Promise<ResponseChain<{ summary: HitSummary; timeline: HitTimelineItem[] }> | null> =>
+  reqResolve(request.get("/api/market/hit-stats", { params })).reqToast({ showSuccess: false, errorMsg: "获取命中统计失败" });
+
+// ============ 订阅配置 ============
+
+export const getSubscription = (): Promise<ResponseChain<MarketSubscription> | null> =>
+  reqResolve(request.get("/api/market/subscription")).reqToast({ showSuccess: false, errorMsg: "读取订阅配置失败" });
+
+export const putSubscription = (data: MarketSubscription): Promise<ResponseChain<MarketSubscription> | null> =>
+  reqResolve(request.put("/api/market/subscription", data)).reqToast({ successMsg: "订阅配置已保存", errorMsg: "保存订阅配置失败" });
+
+// ============ 标的池 ============
+
+export const searchSymbols = (keyword: string, pageSize = 10): Promise<ResponseChain<SymbolCandidate[]> | null> =>
+  reqResolve(request.get("/api/market/symbol/search", { params: { keyword, pageSize } })).reqToast({
+    showSuccess: false,
+    errorMsg: "联想搜索失败"
+  });
+
+// ============ 手动触发 ============
+
+export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }): Promise<
+  ResponseChain<{ slot: string; results: MarketRunResult[] }> | null
+> => reqResolve(request.post("/api/market/run", data)).reqToast({ successMsg: "已触发采集", errorMsg: "触发失败" });

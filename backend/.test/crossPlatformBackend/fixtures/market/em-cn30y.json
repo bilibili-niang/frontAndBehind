@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=171.CN30Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+    "fetchedAt": "2026-11-09T08:10:32.779Z"
+  },
+  "body": {
+    "rc": 0,
+    "rt": 4,
+    "svr": 183642441,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": {
+      "f43": 2.0699,
+      "f57": "CN30Y",
+      "f58": "中国30年期国债",
+      "f60": 2.033,
+      "f170": 1.82
+    }
+  }
+}

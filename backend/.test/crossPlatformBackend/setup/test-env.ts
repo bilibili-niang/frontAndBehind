@@ -72,6 +72,16 @@ async function doEnsure(): Promise<void> {
   await seq.authenticate()
   await seq.sync() // 注意：保持默认 alter:false —— 只建缺失表，绝不改动已有表结构
 
+  // ---------- ④b 带外 DDL 迁移：share.hasTree STORED 生成列（2026-11-09 接线） ----------
+  // 该列由 src/migrations/2026-10-08-001 管理（模型未声明属预期，见迁移文件注释 14-18 行），
+  // sync 只建缺表不带此列 → 测试库必须补跑迁移，否则公开口径/列表投影查询报 Unknown column。
+  // 迁移自身幂等（describeTable 检查，已有列自动跳过），生产库重跑无副作用。
+  const { DataTypes } = await import('sequelize')
+  const hasTreeMigration = (
+    await import('../../../apps/crossPlatformBackend/src/migrations/2026-10-08-001-share-has-tree')
+  ).default
+  await hasTreeMigration.up(seq.getQueryInterface(), DataTypes)
+
   // ---------- ⑤ 最小 seed：确保 admin 存在（真实登录链路依赖） ----------
   const userModule = await import('../../../apps/crossPlatformBackend/src/schema/user')
   const User = userModule.default

@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "source": "eastmoney-尝试2",
+    "purpose": "利率备选：EM secid=171.CN10Y",
+    "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=171.CN10Y&invt=2&fltt=2&fields=f43,f57,f58,f60,f170",
+    "headers": {},
+    "fetchedAt": "2026-11-09T08:09:03.500Z",
+    "status": 200
+  },
+  "body": {
+    "rc": 0,
+    "rt": 4,
+    "svr": 183642405,
+    "lt": 1,
+    "full": 1,
+    "dlmkts": "",
+    "dsc": "0",
+    "data": {
+      "f43": 1.5929,
+      "f57": "CN10Y",
+      "f58": "中国10年期国债",
+      "f60": 1.5933,
+      "f170": -0.03
+    }
+  }
+}

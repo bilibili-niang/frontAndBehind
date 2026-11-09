@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "url": "https://www.csindex.com.cn/csindex-home/index-list/query-index-item",
+    "fetchedAt": "2026-11-09T08:10:38.699Z"
+  },
+  "body": {
+    "data": null,
+    "append": null,
+    "size": null,
+    "total": null,
+    "code": "400",
+    "msg": "Parameter Errors",
+    "pageSize": null,
+    "currentPage": null,
+    "success": false
+  }
+}

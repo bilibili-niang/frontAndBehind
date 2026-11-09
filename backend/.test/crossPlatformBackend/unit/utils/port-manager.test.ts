@@ -4,14 +4,14 @@
  * 端口探测/冲突处理逻辑（本地回环真实监听属本机操作，不算外呼——守卫 allowLocal 放行）：
  * ① KILL_PORT_ON_CONFLICT=false → handlePortConflict 返回 'disabled'（不触探测/终止）；
  * ② NODE_ENV=production 且未显式开启 → 默认 'disabled'（生产安全默认，防误杀关键服务）；
- * ③ parseWindowsNetstat：正则自身语义（合成形态命中+去重）；真实 netstat 行现状不命中（产码缺陷复现）；
+ * ③ parseWindowsNetstat：真实 netstat 行（IP:port）命中+去重+端口语义边界（2026-11-09 正则修复回归）；
  * ④ parseUnixLsof：解析 lsof 样例输出（跳过表头、pid/command/user 三列）；
- * ⑤ 本机回环真实监听：系统 netstat 可见端口；getPortProcessInfo 现状返回空（Windows 正则缺陷复现）；
+ * ⑤ 本机回环真实监听：getPortProcessInfo 能发现占用进程（修复回归）；
  * ⑥ 空闲端口 + 默认（test 环境允许清理）→ handlePortConflict 无占用返回 'retry'（不执行任何 taskkill）。
  *
- * ⚠️ 产码缺陷（只记录不改产码，方案 §9）：parseWindowsNetstat 正则 \s[:.]PORT\s 要求端口前是空白，
- *    真实 netstat -ano 输出为 `127.0.0.1:PORT`（端口前是 IP 尾字符）→ Windows 上探测恒返回空数组，
- *    handlePortConflict 恒 'retry'（占用进程从未被发现）。测试锁定现状，修复后 ③⑤ 同步改正向断言。
+ * ✅ 产码缺陷已修复（2026-11-09 用户授权）：parseWindowsNetstat 原正则 \s[:.]PORT\s 要求端口前是空白，
+ *    真实 netstat -ano 输出 `127.0.0.1:PORT`（端口前是 IP 尾字符）永不命中 → Windows 探测恒空、
+ *    handlePortConflict 恒 retry（占用进程从未被发现）。已改为 [:.]PORT\s，③⑤ 为修复回归用例。
  *
  * 私有静态方法以 (PortManager as any) 访问——TS private 仅编译期约束，运行时可测（可测性缺陷记录：
  * parseWindowsNetstat/parseUnixLsof 建议后续改 public 或导出纯函数）。
@@ -86,11 +86,10 @@ test("② NODE_ENV=production 未显式开启 → 默认 'disabled'（生产安�
   }
 })
 
-test('③ parseWindowsNetstat：正则自身语义可命中合成形态；真实 netstat 行（IP:port）现状不命中', () => {
-  // ⚠️ 产码缺陷复现（方案 §9 只记录不改产码，已上报 Lead）：
-  //    源码正则为 \s[:.]PORT\s（端口前必须是空白），而真实 netstat -ano 输出为 `127.0.0.1:30033`
-  //    （端口前是 IP 尾字符）→ 正则永不命中 → Windows 上 getPortProcessInfo 恒返回 []，
-  //    handlePortConflict 恒走 'retry'。本用例锁定现状行为，产码修复后应改为正向断言。
+test('③ parseWindowsNetstat：真实 netstat 行（IP:port）命中并去重；无端口语义边界不误命中', () => {
+  // 2026-11-09 src 正则修复回归：原 `\s[:.]PORT\s` 要求端口前是空白，真实输出 `127.0.0.1:30033`
+  // 永不命中（Windows 探测恒空）。现改为 `[:.]PORT\s`——端口前是 IP 尾字符/冒号即命中，
+  // 右侧 \s 锚定保证查 300 不会误命中 :3000/:30033。
   const realNetstatLines = [
     '',
     '  TCP    0.0.0.0:30033           0.0.0.0:0              LISTENING       12345',
@@ -98,20 +97,16 @@ test('③ parseWindowsNetstat：正则自身语义可命中合成形态；真实
     '  TCP    0.0.0.0:3003            0.0.0.0:0              LISTENING       99999',
     ''
   ].join('\r\n')
+  // 真实形态命中：LISTENING + ESTABLISHED 两行按 PID 去重；查 30033 不误吞 3003 行
+  const hit = PM.parseWindowsNetstat(realNetstatLines, 30033) as Array<{ pid: string }>
   assert.deepEqual(
-    PM.parseWindowsNetstat(realNetstatLines, 30033),
-    [],
-    '现状：真实 netstat 形态（IP:port）不命中（缺陷复现）'
-  )
-
-  // 正则自身语义：合成"空白 + :端口"形态可命中并按 PID 去重
-  const synthetic = ['a :30033 x 12345', 'b :30033 y 12345', 'c :30033 z 67890'].join('\n')
-  const processes = PM.parseWindowsNetstat(synthetic, 30033) as Array<{ pid: string }>
-  assert.deepEqual(
-    processes.map((p) => p.pid).sort(),
+    hit.map((p) => p.pid).sort(),
     ['12345', '67890'],
-    '合成形态命中且 PID 去重'
+    '真实 netstat 形态（IP:port）命中且 PID 去重，3003 行不混入'
   )
+  // 端口语义边界：查 3003 只命中 3003 行，30033 行不误报
+  const hit3003 = PM.parseWindowsNetstat(realNetstatLines, 3003) as Array<{ pid: string }>
+  assert.deepEqual(hit3003.map((p) => p.pid), ['99999'], '查 3003 不得误命中 :30033 行')
   // 无匹配 → 空数组
   assert.deepEqual(PM.parseWindowsNetstat('', 1), [])
 })
@@ -130,7 +125,7 @@ test('④ parseUnixLsof：跳过表头，解析 command/pid/user 三列', () => 
   assert.deepEqual(PM.parseUnixLsof('COMMAND PID USER'), [])
 })
 
-test('⑤ 本机回环真实监听：系统 netstat 可见端口；getPortProcessInfo 现状返回空（Windows 正则缺陷复现）', async () => {
+test('⑤ 本机回环真实监听：getPortProcessInfo 能发现占用进程（2026-11-09 正则修复回归）', async () => {
   const port = await getFreeLoopbackPort()
   const close = await listenOn(port)
   try {
@@ -138,9 +133,13 @@ test('⑤ 本机回环真实监听：系统 netstat 可见端口；getPortProces
     const { execSync } = await import('node:child_process')
     const output = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf-8' })
     assert.ok(output.includes(`:${port}`), `netstat 原始输出含监听端口 ${port}（占用事实成立）`)
-    // 现状：parseWindowsNetstat 正则与真实输出形态不匹配 → 探测恒空（见用例 ③ 缺陷注释）
+    // 修复后：探测应发现本进程（listenOn 与测试同进程）——原缺陷为恒返回空数组
     const processes = PM.getPortProcessInfo(port) as Array<{ pid: string }>
-    assert.deepEqual(processes, [], '现状：Windows 探测恒返回空数组（缺陷复现）')
+    assert.ok(processes.length >= 1, 'Windows 探测应发现占用进程（修复前恒空）')
+    assert.ok(
+      processes.some((p) => p.pid === String(process.pid)),
+      `探测 PID 应含本进程 ${process.pid}（实际：${processes.map((p) => p.pid).join(',')}）`
+    )
   } finally {
     await close()
   }

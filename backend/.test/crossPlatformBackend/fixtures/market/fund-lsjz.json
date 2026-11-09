@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "source": "fundeastmoney-api",
+    "purpose": "基金历史净值（f10/lsjz）",
+    "url": "https://api.fund.eastmoney.com/f10/lsjz?fundCode=110022&pageIndex=1&pageSize=5",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+      "Referer": "http://fundf10.eastmoney.com/jjjz_110022.html"
+    },
+    "fetchedAt": "2026-11-09T08:09:03.327Z",
+    "status": 200
+  },
+  "body": {
+    "Data": {
+      "LSJZList": [
+        {
+          "FSRQ": "2026-11-06",
+          "DWJZ": "3.0050",
+          "LJJZ": "3.0050",
+          "SDATE": null,
+          "ACTUALSYI": "",
+          "NAVTYPE": "1",
+          "JZZZL": "0.07",
+          "SGZT": "开放申购",
+          "SHZT": "开放赎回",
+          "FHFCZ": "",
+          "FHFCZ10": "",
+          "FHFCBZ": "",
+          "DTYPE": null,
+          "FHSP": ""
+        },
+        {
+          "FSRQ": "2026-11-05",
+          "DWJZ": "3.0030",
+          "LJJZ": "3.0030",
+          "SDATE": null,
+          "ACTUALSYI": "",
+          "NAVTYPE": "1",
+          "JZZZL": "1.73",
+          "SGZT": "开放申购",
+          "SHZT": "开放赎回",
+          "FHFCZ": "",
+          "FHFCZ10": "",
+          "FHFCBZ": "",
+          "DTYPE": null,
+          "FHSP": ""
+        },
+        {
+          "FSRQ": "2026-11-04",
+          "DWJZ": "2.9520",
+          "LJJZ": "2.9520",
+          "SDATE": null,
+          "ACTUALSYI": "",
+          "NAVTYPE": "1",
+          "JZZZL": "-1.01",
+          "SGZT": "开放申购",
+          "SHZT": "开放赎回",
+          "FHFCZ": "",
+          "FHFCZ10": "",
+          "FHFCBZ": "",
+          "DTYPE": null,
+          "FHSP": ""
+        },
+        {
+          "FSRQ": "2026-11-03",
+          "DWJZ": "2.9820",
+          "LJJZ": "2.9820",
+          "SDATE": null,
+          "ACTUALSYI": "",
+          "NAVTYPE": "1",
+          "JZZZL": "1.91",
+          "SGZT": "开放申购",
+          "SHZT": "开放赎回",
+          "FHFCZ": "",
+          "FHFCZ10": "",
+          "FHFCBZ": "",
+          "DTYPE": null,
+          "FHSP": ""
+        },
+        {
+          "FSRQ": "2026-11-02",
+          "DWJZ": "2.9260",
+          "LJJZ": "2.9260",
+          "SDATE": null,
+          "ACTUALSYI": "",
+          "NAVTYPE": "1",
+          "JZZZL": "1.92",
+          "SGZT": "开放申购",
+          "SHZT": "开放赎回",
+          "FHFCZ": "",
+          "FHFCZ10": "",
+          "FHFCBZ": "",
+          "DTYPE": null,
+          "FHSP": ""
+        }
+      ],
+      "FundType": "001",
+      "SYType": null,
+      "isNewType": false,
+      "Feature": null
+    },
+    "ErrCode": 0,
+    "ErrMsg": null,
+    "TotalCount": 3919,
+    "Expansion": null,
+    "PageSize": 5,
+    "PageIndex": 1
+  }
+}

@@ -26,6 +26,7 @@ import userRouter from './user'
 import userProfileRouter from './userProfile'
 import weatherRouter from './weather'
 import workflowRouter from './workflow'
+import marketRouter from './market'
 import quizRouter from './quiz'
 import authGithubRouter from './auth-github'
 
@@ -59,6 +60,7 @@ const routers = [
   userProfileRouter,
   weatherRouter,
   workflowRouter,
+  marketRouter,
   quizRouter,
   authGithubRouter
 ]

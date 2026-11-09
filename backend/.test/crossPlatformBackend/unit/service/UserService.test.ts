@@ -203,7 +203,7 @@ test('⑨ updateStatus：用户不存在 / 管理员保护 / 禁止自禁 / 正�
   }
 })
 
-test('⑩ changeOwnPassword：新旧相同拒绝 / 成功走 bcrypt 重哈希 / ⚠️旧密码校验现状记录', async () => {
+test('⑩ changeOwnPassword：旧密码错误拒绝 / 新旧相同拒绝 / 成功走 bcrypt 重哈希', async () => {
   const p = patcher()
   const calls: any[] = []
   const oldHash = bcrypt.hashSync('old123', 10)
@@ -213,13 +213,10 @@ test('⑩ changeOwnPassword：新旧相同拒绝 / 成功走 bcrypt 重哈希 / 
     return { id }
   })
   try {
-    // ⚠️ 现状记录（2026-11-06 勘察）：src changeOwnPassword 第 331 行 `if (!isValid)` 判断的是
-    // comparePassword 返回的 { valid, needChangePassword } 对象（恒真值）——旧密码错误校验为死代码，
-    // 错误旧密码当前不会被拒绝。此断言按现状固化；src 修复为 `!isValid.valid` 后应改回
-    // `await assert.rejects(..., /原密码不正确/)`。
-    await userService.changeOwnPassword('u7', 'wrong-old', 'new456')
-    assert.equal(calls.length, 1, '现状：错误旧密码仍会改密（死代码分支）')
-    calls.length = 0
+    // 2026-11-09 src 修复回归：原 `if (!isValid)` 判断对象恒真（死代码），已改为 `!isValid.valid`。
+    // 旧密码错误必须拒绝且不得触发 updateUser（本用例曾在缺陷期按现状固化，现改回正向断言）。
+    await assert.rejects(() => userService.changeOwnPassword('u7', 'wrong-old', 'new456'), /原密码不正确/)
+    assert.equal(calls.length, 0, '旧密码错误时不得触发 updateUser')
 
     // 新旧相同校验基于明文串比较，独立生效
     await assert.rejects(() => userService.changeOwnPassword('u7', 'old123', 'old123'), /新密码不能与原密码相同/)

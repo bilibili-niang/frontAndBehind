@@ -1,0 +1,398 @@
+/**
+ * 市场情报 Service（市场情报自动化 Workflow，需求 §5/§9/§10 / 附录 C.5）
+ *
+ * 职责：
+ * - 订阅配置（cron_config KV，key=market_subscription，单一数据源，§6 废弃兜底链）
+ * - saveRunResults：行情/新闻/研判三表落库（研判走 watchedFocus 硬校验 + 金额档位收敛）
+ * - backfillOutcomes：命中回填（am 当日 / pm 次日；基准行情取当日已落库快照，缺快照记 skipped）
+ * - runOnce：手动触发一轮（pull 节点直跑 + 落库），供管理端「立即执行」按钮
+ * 命中基准（用户定稿）：tech=1.000688 科创50指数 ｜ bond_dividend_lowvol=2.H30269 红利低波指数
+ */
+import { BusinessError } from '@behind/utils'
+import CronConfigRepository from '@/repository/CronConfigRepository'
+import MarketRepository from '@/repository/MarketRepository'
+import { marketPullNode } from '../Workflow/nodes/marketPull'
+import { newsPullNode } from '../Workflow/nodes/newsPull'
+import type { NormalizedNews, NormalizedQuote } from '../Workflow/utils/marketParsers/normalize'
+
+export const MARKET_SUBSCRIPTION_KEY = 'market_subscription'
+/** 金额档位（§10：小额低频，单笔几百/几千，上限 3000） */
+export const AMOUNT_LADDER = [500, 1000, 2000, 3000] as const
+export const MAX_AMOUNT = 3000
+export const DIRECTION_BENCHMARKS: Record<string, string> = {
+  tech: '1.000688',
+  bond_dividend_lowvol: '2.H30269'
+}
+export const OUTLOOK_ACTIONS = ['buy', 'reduce', 'hold'] as const
+export const CONVICTIONS = ['high', 'medium', 'low'] as const
+export type OutlookAction = (typeof OUTLOOK_ACTIONS)[number]
+
+export interface MarketSymbol {
+  /** 标的代码（secid/基金代码/rate 键，如 588000 / 171.CN10Y） */
+  code: string
+  name?: string
+  /** etf | fund | stock | rate（§3 标的分层展示用） */
+  type?: string
+  /** 星标关注：true 时进入 LLM watchedFocus 逐标的研判白名单（§10） */
+  watched: boolean
+}
+
+export interface MarketSubscription {
+  maxAmount: number
+  /** 邮件接收人（§3 订阅配置 mail.to；空数组 = 不推送） */
+  mail: { to: string[] }
+  /** 默认源开关清单（source key 数组；directions[].quoteSources/newsSources 为方向级覆盖） */
+  sources: string[]
+  primarySource: string
+  directions: Array<{
+    key: string
+    label: string
+    benchmark: string
+    /** 方向级总开关：false 时 runAll 跳过该方向（§7 run 缺省=全部 enabled 方向） */
+    enabled: boolean
+    /** 标的池（§7 定稿：对象数组含 type/watched；watchedFocus 校验白名单 = watched=true 的 code 派生） */
+    symbols: MarketSymbol[]
+    /** 行情/新闻源配置（原样透传给 pull 节点 sources） */
+    quoteSources: unknown[]
+    newsSources: unknown[]
+  }>
+}
+
+/** 未配置时的渲染骨架（settings 页首见形态；标的池按 §7 示例预置，代码以接入核实为准，可随时增删） */
+export const DEFAULT_SUBSCRIPTION: MarketSubscription = {
+  maxAmount: MAX_AMOUNT,
+  mail: { to: [] },
+  sources: ['eastmoney', 'tencent', 'sina', 'fund', 'cls', 'wallstreetcn', 'jin10', 'sina7x24'],
+  primarySource: 'eastmoney',
+  directions: [
+    {
+      key: 'tech',
+      label: '科技',
+      benchmark: DIRECTION_BENCHMARKS.tech,
+      enabled: true,
+      symbols: [
+        { code: '588000', name: '科创50ETF', type: 'etf', watched: true },
+        { code: '513100', name: '纳指ETF', type: 'etf', watched: false }
+      ],
+      quoteSources: [],
+      newsSources: []
+    },
+    {
+      key: 'bond_dividend_lowvol',
+      label: '国债&红利低波',
+      benchmark: DIRECTION_BENCHMARKS.bond_dividend_lowvol,
+      enabled: true,
+      symbols: [
+        { code: '512890', name: '红利低波ETF', type: 'etf', watched: true },
+        { code: '511260', name: '十年国债ETF', type: 'etf', watched: false },
+        { code: '171.CN10Y', name: '中国10年期国债收益率', type: 'rate', watched: false }
+      ],
+      quoteSources: [],
+      newsSources: []
+    }
+  ]
+}
+
+/** 北京墙钟今天（YYYY-MM-DD） */
+export const beijingToday = (): string => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+
+/** 纯函数：金额档位收敛——非正数/非法 → null（无建议）；> 上限 → 3000；其余吸附最近档位（§10 档位输出） */
+export const clampAmount = (n: unknown): number | null => {
+  const v = Number(n)
+  if (!Number.isFinite(v) || v <= 0) return null
+  const top = AMOUNT_LADDER[AMOUNT_LADDER.length - 1]
+  if (v >= top) return top
+  let best: number = AMOUNT_LADDER[0]
+  for (const step of AMOUNT_LADDER) {
+    if (Math.abs(v - step) < Math.abs(v - best)) best = step
+  }
+  return best
+}
+
+/** 纯函数：方向命中判定——buy 看涨 / reduce 看跌 / hold 观望不判胜负（null） */
+export const computeHit = (action: string, actualChangePct: number | null): boolean | null => {
+  if (actualChangePct === null || !Number.isFinite(actualChangePct)) return null
+  if (action === 'buy') return actualChangePct > 0
+  if (action === 'reduce') return actualChangePct < 0
+  return null
+}
+
+/** 纯函数：watchedFocus 硬校验——symbol 必须 ∈ 订阅 watched 清单（§8 模型注释） */
+export const validateWatchedFocus = (watchedFocus: unknown, watchedSymbols: string[]): void => {
+  if (watchedFocus === null || watchedFocus === undefined) return
+  if (!Array.isArray(watchedFocus)) throw new BusinessError('watchedFocus 必须为数组（逐标的结论 [{symbol, conclusion}]）')
+  const allowed = new Set(watchedSymbols)
+  const invalid = watchedFocus
+    .map((it: any) => String(it?.symbol ?? ''))
+    .filter(s => s && !allowed.has(s))
+  if (invalid.length) {
+    throw new BusinessError(`watchedFocus 含订阅清单外的标的：${invalid.join('、')}（先在标的池加入 watched）`)
+  }
+}
+
+export interface SaveRunResultsParams {
+  direction: string
+  slot: 'am' | 'pm'
+  quotes: NormalizedQuote[]
+  news?: NormalizedNews[]
+  outlook?: {
+    action: OutlookAction
+    amountSuggestion?: number | null
+    conviction: (typeof CONVICTIONS)[number]
+    watchedFocus?: unknown
+    reasons?: string | null
+    newsRefs?: unknown
+    riskNotes?: string | null
+  }
+  runId?: number | null
+}
+
+export default class MarketService {
+  private readonly repo = new MarketRepository()
+  private readonly cronConfigRepo = new CronConfigRepository()
+
+  // ---------- 订阅配置 ----------
+
+  async getSubscription(): Promise<MarketSubscription> {
+    const value = await this.cronConfigRepo.getJson<MarketSubscription | null>(MARKET_SUBSCRIPTION_KEY, null)
+    return value ?? DEFAULT_SUBSCRIPTION
+  }
+
+  /** 订阅配置写入（最小结构校验：方向齐、symbols 对象数组且 code 非空、maxAmount 收敛到档位上限内） */
+  async setSubscription(value: MarketSubscription): Promise<void> {
+    if (!value || !Array.isArray(value.directions) || value.directions.length === 0) {
+      throw new BusinessError('订阅配置缺少 directions')
+    }
+    const maxAmount = clampAmount(value.maxAmount) ?? MAX_AMOUNT
+    if (value.mail !== undefined && (!value.mail || !Array.isArray(value.mail.to))) {
+      throw new BusinessError('mail.to 必须为字符串数组')
+    }
+    if (value.sources !== undefined && !Array.isArray(value.sources)) {
+      throw new BusinessError('sources 必须为字符串数组')
+    }
+    for (const d of value.directions) {
+      if (!d.key) throw new BusinessError('directions[].key 缺失')
+      if (!Array.isArray(d.symbols)) throw new BusinessError(`directions[${d.key}].symbols 必须为数组`)
+      for (const s of d.symbols) {
+        if (!s?.code || typeof s.code !== 'string') {
+          throw new BusinessError(`directions[${d.key}].symbols 含缺少 code 的标的`)
+        }
+      }
+    }
+    const normalized: MarketSubscription = {
+      ...value,
+      maxAmount,
+      mail: value.mail ?? { to: [] },
+      sources: value.sources ?? [],
+      primarySource: value.primarySource ?? 'eastmoney',
+      directions: value.directions.map(d => ({ ...d, enabled: d.enabled !== false }))
+    }
+    await this.cronConfigRepo.setJson(MARKET_SUBSCRIPTION_KEY, normalized, '市场情报订阅配置')
+  }
+
+  // ---------- 落库 ----------
+
+  /** 一轮运行结果落库（行情必存；新闻可选；研判可选——LLM 失败时仅存行情/新闻，不阻塞 §11 边界） */
+  async saveRunResults(params: SaveRunResultsParams) {
+    const { direction, slot } = params
+    if (!DIRECTION_BENCHMARKS[direction]) {
+      throw new BusinessError(`未知方向：${direction}（已知：${Object.keys(DIRECTION_BENCHMARKS).join('、')}）`)
+    }
+    if (slot !== 'am' && slot !== 'pm') throw new BusinessError(`slot 必须为 am|pm，收到：${slot}`)
+
+    const quoteCount = await this.repo.upsertQuotes(params.quotes ?? [])
+    const newsCount = params.news?.length ? await this.repo.upsertNews(params.news) : 0
+
+    let outlookRow = null
+    if (params.outlook) {
+      const o = params.outlook
+      if (!OUTLOOK_ACTIONS.includes(o.action)) {
+        throw new BusinessError(`action 必须为 ${OUTLOOK_ACTIONS.join('|')}，收到：${o.action}`)
+      }
+      if (!CONVICTIONS.includes(o.conviction)) {
+        throw new BusinessError(`conviction 必须为 ${CONVICTIONS.join('|')}，收到：${o.conviction}`)
+      }
+      const watchedSymbols = await this.getWatchedSymbols(direction)
+      validateWatchedFocus(o.watchedFocus, watchedSymbols)
+      outlookRow = await this.repo.saveOutlook({
+        tradeDate: beijingToday(),
+        direction,
+        slot,
+        benchmarkSymbol: DIRECTION_BENCHMARKS[direction],
+        runId: params.runId ?? null,
+        action: o.action,
+        amountSuggestion: clampAmount(o.amountSuggestion),
+        conviction: o.conviction,
+        watchedFocus: o.watchedFocus ?? null,
+        reasons: o.reasons ?? null,
+        newsRefs: o.newsRefs ?? null,
+        riskNotes: o.riskNotes ?? null
+      })
+    }
+    return { quoteCount, newsCount, outlook: outlookRow }
+  }
+
+  private async getWatchedSymbols(direction: string): Promise<string[]> {
+    const sub = await this.getSubscription()
+    const dir = sub.directions.find(d => d.key === direction)
+    return (dir?.symbols ?? []).filter(s => s?.watched).map(s => s.code)
+  }
+
+  // ---------- 命中回填 ----------
+
+  /**
+   * 回填（16:30 job 调用）：am 行取当日基准快照、pm 行取历史日期基准快照（次日照到）。
+   * 基准快照缺失（当日 9 点轮全源失败等）→ skipped 计数，不写错值（§9.4）。
+   * dryRun：只统计待回填数量，不写库（诊断用）。
+   */
+  async backfillOutcomes(opts?: { dryRun?: boolean }): Promise<{ filled: number; skipped: number; details: string[] }> {
+    const today = beijingToday()
+    const dueRows = await this.repo.findBackfillDue(today)
+    if (opts?.dryRun) {
+      return { filled: 0, skipped: 0, details: [`dryRun：待回填 ${dueRows.length} 条（am 当日 / pm 历史日期）`] }
+    }
+    let filled = 0
+    let skipped = 0
+    const details: string[] = []
+    for (const row of dueRows) {
+      const r: any = row
+      const benchmark = DIRECTION_BENCHMARKS[r.direction] ?? r.benchmarkSymbol
+      const quote = await this.repo.findBenchmarkQuote(r.tradeDate, r.direction, benchmark)
+      const actual = quote ? Number((quote as any).changePct) : NaN
+      if (!quote || !Number.isFinite(actual)) {
+        skipped += 1
+        details.push(`${r.direction}/${r.slot}/${r.tradeDate}: 基准快照缺失，跳过`)
+        continue
+      }
+      const hit = computeHit(r.action, actual)
+      await this.repo.setBackfill(r.id, actual, hit)
+      filled += 1
+      details.push(`${r.direction}/${r.slot}/${r.tradeDate}: actual=${actual}% hit=${hit}`)
+    }
+    return { filled, skipped, details }
+  }
+
+  // ---------- 手动触发 ----------
+
+  /** 手动跑一轮：订阅配置 → pull 节点直跑 → 落库（研判不由 runOnce 产出，走画布工作流） */
+  async runOnce(direction: string, slot: 'am' | 'pm', runId?: number | null) {
+    if (!DIRECTION_BENCHMARKS[direction]) throw new BusinessError(`未知方向：${direction}`)
+    const sub = await this.getSubscription()
+    const dir = sub.directions.find(d => d.key === direction)
+    if (!dir) throw new BusinessError(`订阅配置缺少方向：${direction}`)
+    if (dir.enabled === false) throw new BusinessError(`方向 ${direction} 已在设置页停用`)
+    if (!Array.isArray(dir.quoteSources) || dir.quoteSources.length === 0) {
+      throw new BusinessError(`订阅配置缺少 ${direction} 的行情源定义（先在设置页补齐）`)
+    }
+    const signal = new AbortController().signal
+    const makeCtx = (config: Record<string, any>) => ({ config, vars: {}, signal, nodeId: 'manual', nodeName: '手动触发' } as any)
+    const pullOut = await marketPullNode.run(
+      makeCtx({ direction, sources: JSON.stringify(dir.quoteSources), concurrency: 2 })
+    )
+    let news: NormalizedNews[] = []
+    let newsSourceStatus: Record<string, string> = {}
+    if (Array.isArray(dir.newsSources) && dir.newsSources.length > 0) {
+      const newsOut = await newsPullNode.run(
+        makeCtx({ direction, sources: JSON.stringify(dir.newsSources), concurrency: 3 })
+      )
+      news = newsOut.news as NormalizedNews[]
+      newsSourceStatus = newsOut.sourceStatus as Record<string, string>
+    }
+    const saved = await this.saveRunResults({
+      direction,
+      slot,
+      quotes: pullOut.quotes as NormalizedQuote[],
+      news,
+      runId: runId ?? null
+    })
+    return { ...saved, sourceStatus: pullOut.sourceStatus, newsSourceStatus }
+  }
+
+  /** 手动触发全部已配置方向（§7 POST /api/market/run 缺省语义=全部 enabled 方向）；单方向失败不中断其余（§11 边界） */
+  async runAll(slot: 'am' | 'pm', runId?: number | null) {
+    const sub = await this.getSubscription()
+    const results: Array<{ direction: string; ok: boolean; detail: any }> = []
+    for (const dir of sub.directions) {
+      if (dir.enabled === false) continue
+      try {
+        const out = await this.runOnce(dir.key, slot, runId)
+        results.push({ direction: dir.key, ok: true, detail: out })
+      } catch (e) {
+        results.push({ direction: dir.key, ok: false, detail: { error: e instanceof Error ? e.message : String(e) } })
+      }
+    }
+    return { slot, results }
+  }
+
+  // ---------- 查询面（controller 出口；DECIMAL 字符串统一 Number 归一，模型注释口径） ----------
+
+  private static normalizeNumericRows(rows: any[], fields: string[]): any[] {
+    return rows.map(r => {
+      for (const f of fields) {
+        if (r[f] !== null && r[f] !== undefined) r[f] = Number(r[f])
+      }
+      return r
+    })
+  }
+
+  async listQuotes(filters: {
+    direction?: string
+    symbol?: string
+    source?: string
+    dateFrom?: string
+    dateTo?: string
+    current?: number
+    size?: number
+  }) {
+    const current = Math.max(1, Math.floor(Number(filters.current) || 1))
+    const size = Math.min(200, Math.max(1, Math.floor(Number(filters.size) || 50)))
+    const { count, rows } = await this.repo.paginateQuotes({ current, size }, filters)
+    return {
+      records: MarketService.normalizeNumericRows(rows as any[], [
+        'open', 'high', 'low', 'close', 'prevClose', 'changePct', 'volume', 'turnover'
+      ]),
+      total: count,
+      current,
+      size
+    }
+  }
+
+  async listNews(direction: string, current = 1, size = 50) {
+    const cur = Math.max(1, Math.floor(Number(current) || 1))
+    const sz = Math.min(200, Math.max(1, Math.floor(Number(size) || 50)))
+    const { count, rows } = await this.repo.paginateNews({ current: cur, size: sz }, direction)
+    return { records: rows, total: count, current: cur, size: sz }
+  }
+
+  async listOutlooks(direction?: string, current = 1, size = 20) {
+    const cur = Math.max(1, Math.floor(Number(current) || 1))
+    const sz = Math.min(100, Math.max(1, Math.floor(Number(size) || 20)))
+    const { count, rows } = await this.repo.paginateOutlooks({ current: cur, size: sz }, direction)
+    return {
+      records: MarketService.normalizeNumericRows(rows as any[], ['amountSuggestion', 'actualChangePct']),
+      total: count,
+      current: cur,
+      size: sz
+    }
+  }
+
+  /** 命中总览：聚合 + 近 N 天逐轮时间线（HitCurve 图数据，§6） */
+  async hitOverview(direction: string, days = 60) {
+    const summary = await this.repo.hitStats(direction)
+    const { rows } = await this.repo.paginateOutlooks({ current: 1, size: Math.max(days * 2, 60) }, direction)
+    const since = new Date(Date.now() + 8 * 3600 * 1000 - days * 86400 * 1000).toISOString().slice(0, 10)
+    const timeline = (rows as any[])
+      .map(r => ({
+        tradeDate: r.tradeDate,
+        slot: r.slot,
+        action: r.action,
+        conviction: r.conviction,
+        amountSuggestion: r.amountSuggestion === null ? null : Number(r.amountSuggestion),
+        actualChangePct: r.actualChangePct === null ? null : Number(r.actualChangePct),
+        hit: r.hit
+      }))
+      .filter(r => String(r.tradeDate) >= since)
+      .sort((a, b) => (a.tradeDate === b.tradeDate ? (a.slot < b.slot ? 1 : -1) : a.tradeDate < b.tradeDate ? 1 : -1))
+    return { summary, timeline }
+  }
+}

@@ -1,0 +1,117 @@
+// 行情页（需求 §6）——表格主体版；红涨绿跌走 data-change 属性配色
+.ice-market-quotes {
+  min-height: 50vh;
+}
+
+.ice-market-quotes__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ice-spacing-md);
+  margin-bottom: var(--ice-spacing-md);
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.ice-market-quotes__source {
+  width: 200px;
+
+  @media (max-width: 768px) {
+    width: 100%;
+  }
+}
+
+.ice-market-quotes__total {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  flex-shrink: 0;
+}
+
+.ice-market-quotes__symbol {
+  font-family: var(--font-family-mono, monospace);
+}
+
+// 涨跌幅：红涨绿跌（A股口径，勿反）
+.ice-market-quotes__change {
+  color: var(--color-text-secondary);
+
+  &[data-change='up'] {
+    color: #f5222d;
+  }
+
+  &[data-change='down'] {
+    color: #52c41a;
+  }
+}
+
+.ice-market-quotes__compare {
+  margin-top: var(--ice-spacing-lg);
+}
+
+.ice-market-quotes__compare-title {
+  margin-bottom: var(--ice-spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+// 图表区（echarts 按需注册；容器需定高）
+.ice-market-quotes__charts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-md);
+  margin-bottom: var(--ice-spacing-lg);
+}
+
+.ice-market-quotes__chart-block {
+  padding: var(--ice-spacing-sm);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--radius-md);
+  background: var(--ice-color-bg-200);
+}
+
+.ice-market-quotes__chart-title {
+  margin-bottom: var(--ice-spacing-xs);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.ice-quote-chart {
+  height: 300px;
+}
+
+.ice-calendar-heatmap {
+  height: 220px;
+}
+
+// 跨源对比表
+.ice-source-compare__empty {
+  color: var(--color-text-secondary);
+  padding: var(--ice-spacing-md) 0;
+  text-align: center;
+}
+
+.ice-source-compare__cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ice-spacing-xs);
+}
+
+.ice-source-compare__pct {
+  font-style: normal;
+  color: var(--color-text-secondary);
+
+  &[data-change='up'] {
+    color: #f5222d;
+  }
+
+  &[data-change='down'] {
+    color: #52c41a;
+  }
+}
+
+.ice-source-compare__miss {
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}

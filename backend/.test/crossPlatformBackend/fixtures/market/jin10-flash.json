@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "source": "jin10",
+    "purpose": "新闻兜底：金十快讯",
+    "url": "https://www.jin10.com/flash_newest.js?t=1794211739732",
+    "headers": {},
+    "fetchedAt": "2026-11-09T08:09:04.298Z",
+    "status": 200
+  },
+  "body": [
+    {
+      "id": "20261109160839457800",
+      "time": "2026-11-09 16:08:39",
+      "type": 0,
+      "data": {
+        "pic": "",
+        "title": "",
+        "source": "",
+        "content": "港股收盘，恒指收跌0.13%，科指收跌0.92%，消费电子、医疗器械板块跌幅居前。",
+        "source_link": "",
+        "exclusive_to": []
+      },
+      "important": 1,
+      "tags": [],
+      "channel": [
+        3,
+        1
+      ],
+      "remark": []
+    },
+    {
+      "id": "20261109160634386800",
+      "time": "2026-11-09 16:06:34",
+      "type": 0,
+      "data": {
+        "pic": "",
+        "title": "",
+        "source": "",
+        "content": "英伟达宣布投资Point2，并计划投资Motif Technologies、RLWRLD和Upstag。",
+        "source_link": "",
+        "exclusive_to": []
+      },
+      "important": 0,
+      "tags": [],
+      "channel": [
+        1,
+        3
+      ],
+      "remark": [
+        {
+          "id": 44592819,
+          "url": "https://miniprogram.jin10.com?path=/pages/redirect/redirect&data_type=5&auth=plus&id=606&type=3",
+          "auth": "plus",
+          "desc": null,
+          "icon": "https://static.jin10.com/assets/img/people-organizations/%E8%8B%B1%E4%BC%9F%E8%BE%BE.png",
+          "name": "英伟达",
+          "star": 2,
+          "type": "miniProgram",
+          "thumb": "https://img.jin10.com/mp/26/09/cmEUQFVcEKHKhy9Ot-x-9.png/lite",
+          "title": "英伟达",
+          "status": 1,
+          "secType": 3,
+          "objectID": 606,
+          "thumb_sm": "https://img.jin10.com/mp/26/09/TqMUu-diETp8NBQ1FiodA.png/lite",
+          "data_type": 5,
+          "sub_title": null
+        }
+      ]
+    },
+    {
+      "id": "20261109160537569800",
+      "time": "2026-11-09 16:05:37",
+      "type": 0,
+      "data": {
+        "title": null,
+        "content": "NVIDIA announced at an AI startup partnership forum co-hosted with South Korea's Ministry of Science and ICT that it plans a new round of investments in South Korean startups.",
+        "exclusive_to": []
+      },
+      "important": 0,
+      "tags": [],
+      "channel": [
+        5
+      ],
+      "remark": []
+    },
+    {
+      "id": "20261109160530547800",
+      "time": "2026-11-09 16:05:30",
+      "type": 0,
+      "data": {
+        "pic": "",
+        "title": "",
+        "source": "",
+        "content": "英伟达在韩国科学技术信息通信部与英伟达共同举办的AI初创企业合作论坛上宣布，计划对韩国初创企业进行新一轮投资。",
+        "source_link": "",
+        "exclusive_to": []
+      },
+      "important": 0,
+      "tags": [],
+      "channel": [
+        1,
+        3,
+        2
+      ],
+      "remark": [
+        {
+          "id": 83614953,
+          "url": "https://miniprogram.jin10.com?path=/pages/redirect/redirect&data_type=5&auth=plus&id=606&type=3",
+          "auth": "plus",
+          "desc": null,
+          "icon": "https://static.jin10.com/assets/img/people-organizations/%E8%8B%B1%E4%BC%9F%E8%BE%BE.png",
+          "name": "英伟达",
+          "star": 2,
+          "type": "miniProgram",
+          "thumb": "https://img.jin10.com/mp/26/09/cmEUQFVcEKHKhy9Ot-x-9.png/lite",
+          "title": "英伟达",
+          "status": 1,
+          "secType": 3,
+          "objectID": 606,
+          "thumb_sm": "https://img.jin10.com/mp/26/09/TqMUu-diETp8NBQ1FiodA.png/lite",
+          "data_type": 5,
+          "sub_title": null
+        }
+      ]
+    },
+    {
+      "id": "20261109160525218800",
+      "time": "2026-11-09 16:05:25",
+      "type": 0,
+      "data": {
+        "title": null,
+        "content": "Iran foreign ministry spokesperson Baghaei, when asked about South Korea's plan to deploy naval forces in the region, said Seoul's best help is not to get involved in this complex issue.",
+        "exclusive_to": []
+      },
+      "important": 0,
+      "tags": [],
+      "channel": [
+        5
+      ],
+      "remark": []
+    }
+  ]
+}

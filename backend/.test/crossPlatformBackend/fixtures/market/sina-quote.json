@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "source": "sina-hq",
+    "purpose": "备源2：新浪行情（带 Referer）",
+    "url": "https://hq.sinajs.cn/list=sh588000,sh513100,sh512890,sh511260",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+      "Referer": "https://finance.sina.com.cn"
+    },
+    "fetchedAt": "2026-11-09T08:09:02.955Z",
+    "status": 200
+  },
+  "body": [
+    {
+      "name": "科创50ETF华夏",
+      "open": "1.337",
+      "prevClose": "1.326",
+      "price": "1.327",
+      "high": "1.350",
+      "low": "1.324",
+      "volume": "5331502855",
+      "turnover": "7127767172.000",
+      "date": "1.324"
+    },
+    {
+      "name": "纳指ETF国泰",
+      "open": "2.170",
+      "prevClose": "2.158",
+      "price": "2.142",
+      "high": "2.175",
+      "low": "2.141",
+      "volume": "226717045",
+      "turnover": "488695962.000",
+      "date": "2.138"
+    },
+    {
+      "name": "红利低波ETF华泰柏瑞",
+      "open": "1.232",
+      "prevClose": "1.237",
+      "price": "1.242",
+      "high": "1.244",
+      "low": "1.226",
+      "volume": "710035933",
+      "turnover": "879539486.000",
+      "date": "1.239"
+    },
+    {
+      "name": "十年国债ETF国泰",
+      "open": "136.103",
+      "prevClose": "136.133",
+      "price": "136.122",
+      "high": "136.164",
+      "low": "136.035",
+      "volume": "37598540",
+      "turnover": "5118128098.000",
+      "date": "136.117"
+    }
+  ]
+}

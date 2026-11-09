@@ -60,9 +60,15 @@ import { treeStartJobNode } from './nodes/treeStartJob'
 import { panCrawlZombieGuardNode } from './nodes/panCrawlZombieGuard'
 import { panCrawlCreateTaskNode } from './nodes/panCrawlCreateTask'
 import { aiReviewBatchNode } from './nodes/aiReviewBatch'
+import { marketPullNode } from './nodes/marketPull'
+import { newsPullNode } from './nodes/newsPull'
+import { marketSaveNode } from './nodes/marketSave'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
+  marketPullNode,
+  newsPullNode,
+  marketSaveNode,
   conditionNode,
   outputNode,
   subflowNode,
