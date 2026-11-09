@@ -205,6 +205,15 @@ async function bootstrap() {
       error('[搜索提供者] 配置初始化失败:', err)
     }
 
+    // 初始化 LLM 供应商配置（DB 空时按适配器注册表 + env key 播种；此后运行时只认 DB）
+    try {
+      const { llmProviderConfigService } = await import('@/service/Llm/llmProviderConfigService')
+      await llmProviderConfigService.initialize()
+      info('[LLM 供应商] 配置初始化完成')
+    } catch (err) {
+      error('[LLM 供应商] 配置初始化失败:', err)
+    }
+
     // 恢复未完成的爬取任务（pending / running 超过 30 分钟）
     try {
       const { panCrawlService } = await import('@/service/PanCrawl/PanCrawlService')
