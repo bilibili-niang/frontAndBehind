@@ -147,7 +147,29 @@
 | `smoke-run.ts` / `check-run.ts` / `dump-run.ts` | 冒烟触发（驻留轮询版）/ 状态查询 / run 详情 |
 | `inspect-kv.ts` / `probe-spec.ts` | KV 检视 / 调试探针（可删） |
 
-## 八、commit message 草稿（供 review，不自动提交）
+## 八、暗色目检与页面自测（2026-11-09 21:3x，勾检 §13「暗色目检」项）
+
+### 结果
+
+| 页面 | 功能自测 | 暗色目检 |
+|---|---|---|
+| 行情图表 quotes | ✅ 双方向 Tab 切换 / 折线图 / 日历热力 / 跨源对比 / 表格均正常 | ✅ 红涨绿跌热力条与表格对比度正常 |
+| 标的池 symbols | ✅ 方向 Tab / 星标 Switch / 添加弹窗 fundsuggest 联想（输"科创"出 10+ 候选）/ 取消不落库 | ✅ 类型 Tag、基准标记正常 |
+| 新闻 news | ✅ 源过滤 / 88 条列表 / 分页 / 多源确认徽标 | ✅（见缺陷 1） |
+| 订阅设置 settings | ✅ 金额上限 / 邮件接收人 / 8 源开关 / 主源 / 方向开关全渲染（未保存） | ✅ 主源标签、档位提示正常 |
+| 研判记录 outlook | ✅ 命中统计行 + 空态文案（无记录，HitCurve 按设计不渲染） | ✅ |
+
+- 测试环境：后端 dev 3279 + 前端 dev 3300，`icestone` 登录；暗色经 `localStorage['ice-theme-mode']='dark'` + reload。
+- 前置：拉取后需 `pnpm install --no-frozen-lockfile`（echarts 未落 node_modules 导致整站白屏，见缺陷 3）。
+- 控制台无应用级错误（仅 cloudflareinsights 外部 beacon 失败，环境性）。
+
+### 新登记缺陷（仅登记不修，待排期）
+
+1. **新闻标题含原始 HTML 标签直接渲染**：金十源部分标题带 `<b>…</b>`（如「<b>据伊通社（IRNA）：</b>…」），前端按纯文本渲染出标签原文。建议在 parser 侧（jin10.ts 标题提取）或前端展示侧 strip HTML 标签；倾向 parser 侧清洗（单一真源）。
+2. **frontApps lockfile 与 manifest 漂移**：`apps/admin/package.json` 的 `@zandian/contracts` 已指 `backend/packages/contracts`，lockfile 仍记 `shared/contracts`（拉取后 frozen install 直接失败，`--no-frozen-lockfile` 可过但产生 lockfile 本地改动）。属 B.4 契约改名任务残留，归 B.4 收口。
+3. **echarts 安装缺位即整站白屏**：echarts 为 market 页硬依赖且在 route chunk 静态导入，依赖未装时 vite import-analysis 报错导致全站 `#app` 空（已实测）。可接受（生产 build 前置 install 必装），仅作运维提示登记。
+
+## 九、commit message 草稿（供 review，不自动提交）
 
 ```
 feat(market): 市场情报自动化 Workflow P0——数据层/解析器/节点/cron/API/前端四页
