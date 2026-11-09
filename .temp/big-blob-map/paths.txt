@@ -1,0 +1,10 @@
+.temp/downloads/
+sarasa-mono-sc.7z
+.temp/db-backup-0922/
+.temp/db-cleanup/backup/
+.temp/xlsx-share-import/rows.json
+.temp/local-tree-worker/backup-pan115-2026-09-29.json
+.temp/close-tooltip-diagnosis/before.png
+rust/
+backend/apps/fileManagerServer/tools/everything/Everything.exe
+backend/apps/crossPlatformBackend/static/
