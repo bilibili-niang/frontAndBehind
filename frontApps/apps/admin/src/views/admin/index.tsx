@@ -1,25 +1,23 @@
 /**
- * Admin Index - 后台管理一级菜单占位
- *
- * 仅用于为 /admin/* 子路由提供父菜单的标题和图标，
- * 实际不会渲染，会由 MainLayout 重定向到默认子页。
+ * 运营管理父级页（/admin）：为 views/admin 目录下的页面（定时任务/分享健康度/市场行情五页）
+ * 提供菜单分组名，进入即跳组内首个子路由（定时任务）。
  */
-
-import { defineComponent } from 'vue'
-import type { RouteMeta } from '@/router/routeMeta'
+import { defineComponent } from "vue";
+import type { RouteMeta } from "@/router/routeMeta";
 
 export const routeMeta: RouteMeta = {
-  title: '资源分享',
-  icon: 'analysis',
-  // 2026-10-05 用户需求：资源分享菜单组排侧边栏第一位（负值 = 排在全部默认组之前）
-  order: -1,
+  title: "运营管理",
+  icon: "analysis",
+  order: 10,
   requiresAuth: true,
-  hideInMenu: true
-}
+  role: "admin",
+  // 留空字符串表示自动跳转到本目录排序最靠前的子路由（auto.ts redirect 机制）
+  redirect: ""
+};
 
 export default defineComponent({
-  name: 'AdminIndex',
+  name: "AdminIndex",
   setup() {
-    return () => <div />
+    return () => null;
   }
-})
+});
