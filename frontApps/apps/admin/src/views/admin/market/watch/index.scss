@@ -1,0 +1,178 @@
+// 市场自选页（管理后台，2026-11-10；样式对齐 market 域 ice-market-* 惯例）
+.ice-market-watch {
+  min-height: 50vh;
+}
+
+// 操作条：搜索框 + 提示语
+.ice-market-watch__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-md);
+  margin-bottom: var(--ice-spacing-md);
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.ice-market-watch__search {
+  flex: 1 1 260px;
+}
+
+.ice-market-watch__hint {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+// 搜索候选浮层
+.ice-market-watch__candidates {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: var(--ice-border-radius, 8px);
+  margin-bottom: var(--ice-spacing-md);
+  overflow: hidden;
+}
+
+.ice-market-watch__candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ice-spacing-sm) var(--ice-spacing-md);
+
+  & + & {
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+  }
+}
+
+.ice-market-watch__candidate-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ice-market-watch__candidate-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ice-market-watch__candidate-code {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ice-market-watch__loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+// 关注卡片流
+.ice-market-watch__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-md);
+
+  @media (min-width: 900px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ice-market-watch__card {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: var(--ice-border-radius, 8px);
+  padding: var(--ice-spacing-md);
+  background: var(--ice-color-bg-200);
+}
+
+.ice-market-watch__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ice-market-watch__card-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ice-market-watch__card-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.ice-market-watch__card-dir {
+  margin: 0;
+}
+
+.ice-market-watch__card-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ice-market-watch__card-price {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ice-market-watch__card-pct {
+  font-size: 13px;
+}
+
+.ice-market-watch__card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--ice-spacing-sm);
+}
+
+// 持仓穿透面板
+.ice-market-watch__holdings {
+  margin-top: var(--ice-spacing-sm);
+  padding: var(--ice-spacing-sm);
+  border-radius: var(--ice-border-radius, 8px);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.ice-market-watch__holdings-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--ice-spacing-sm);
+}
+
+.ice-market-watch__holdings-row {
+  display: grid;
+  grid-template-columns: 1fr 70px 70px;
+  padding: 4px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  span:nth-child(2),
+  span:nth-child(3) {
+    text-align: right;
+  }
+
+  &--head {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+}
+
+.ice-market-watch__holdings-note {
+  margin-top: var(--ice-spacing-sm);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
