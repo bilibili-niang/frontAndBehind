@@ -159,7 +159,26 @@ export class MarketController {
     }
   }
 
-  @routeConfig({ method: 'get', path: '/market/events', summary: '事件影响时间轴（分页，date/impact/direction 筛选）', tags: ['市场情报'] })
+  @routeConfig({ method: 'get', path: '/market/events/summary', summary: '事件影响周期聚合（day/week/month/quarter/year，before 游标）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async eventSummary(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const granularity = ['day', 'week', 'month', 'quarter', 'year'].includes(String(q.granularity))
+        ? (String(q.granularity) as 'day' | 'week' | 'month' | 'quarter' | 'year')
+        : 'day'
+      const data = await service.summarizeEventImpacts(granularity, {
+        before: q.before ? String(q.before) : undefined,
+        limit: Math.min(100, Math.max(1, normalizePage(q.limit, 26)))
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `事件聚合失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
+  @routeConfig({ method: 'get', path: '/market/events', summary: '事件影响时间轴（分页，date/start-end/impact/direction 筛选）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketCommonRes)
   async eventImpacts(ctx: Context) {
@@ -171,6 +190,8 @@ export class MarketController {
         { current, size },
         {
           tradeDate: q.date ? String(q.date) : undefined,
+          start: q.start ? String(q.start) : undefined,
+          end: q.end ? String(q.end) : undefined,
           impact: q.impact ? String(q.impact) : undefined,
           direction: q.direction ? String(q.direction) : undefined
         }

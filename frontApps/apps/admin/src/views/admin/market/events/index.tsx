@@ -1,10 +1,12 @@
 /**
- * 事件影响时间轴页（/admin/market/events，2026-11-10 盘中事件关联分析需求）
- * 自绘时间轴（analyzedAt 倒序）：事件标题 + 方向色块（利好红/利空绿/中性灰）+ 影响级别 +
- * 关联板块/标的原文 + 关联标的当日涨跌快照 + LLM 分析。筛选：日期/级别/方向；分页。
+ * 事件影响时间轴页（/admin/market/events，2026-11-10 多粒度需求）
+ * 五级粒度切换（需求 .docs/11-10/事件影响时间轴多粒度切换需求.md）：
+ * - 日：单日明细时间轴 + 上一日/下一日导航
+ * - 周/月/季/年：周期聚合桶（判定组数/级别分布/方向占比），桶内「查看明细」下钻该周期明细流
+ * 数据源：/api/market/events（明细，start/end 范围）与 /api/market/events/summary（聚合，before 游标）。
  */
-import { defineComponent, onMounted, ref } from 'vue'
-import { Button, DatePicker, Empty, Select, Spin, Tag } from '@pkg/ui'
+import { defineComponent, onMounted, ref, computed } from 'vue'
+import { Button, DatePicker, Empty, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
 import { reqResolve } from '@pkg/utils'
 import request from '@/api/request'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -30,6 +32,19 @@ interface EventImpactRow {
   analysis: string | null
 }
 
+interface SummaryBucket {
+  bucket: string
+  startAt: string
+  endAt: string
+  total: number
+  high: number
+  medium: number
+  low: number
+  bullish: number
+  bearish: number
+  neutral: number
+}
+
 const IMPACT_META: Record<string, { label: string; color: string }> = {
   high: { label: '高影响', color: '#f5222d' },
   medium: { label: '中影响', color: '#fa8c16' },
@@ -42,126 +57,290 @@ const DIRECTION_COLOR: Record<string, string> = {
   中性: '#8c8c8c'
 }
 
-/** 北京墙钟今天（YYYY-MM-DD），与后端 tradeDate 口径一致 */
-const todayBeijing = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+type Granularity = 'day' | 'week' | 'month' | 'quarter' | 'year'
+const GRANULARITY_LABEL: Record<Granularity, string> = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' }
 
+const todayBeijing = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+const shiftDay = (day: string, delta: number) => {
+  const d = new Date(`${day}T00:00:00+08:00`)
+  d.setUTCDate(d.getUTCDate() + delta)
+  return d.toISOString().slice(0, 10)
+}
+/** 桶起止只取日期部分（下钻按日范围查询明细） */
+const dayOf = (iso: string | undefined) => (iso ? String(iso).slice(0, 10) : '')
 const fmtTime = (iso: string) => {
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+  return Number.isNaN(d.getTime()) ? iso : `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
+const num = (v: unknown) => Number(v) || 0
 
 export default defineComponent({
   name: 'MarketEventTimeline',
   setup() {
+    const granularity = ref<Granularity>('day')
+
+    // ---------- 日视图（明细） ----------
     const date = ref(todayBeijing())
     const impact = ref('')
     const direction = ref('')
-    const loading = ref(false)
-    const rows = ref<EventImpactRow[]>([])
-    const total = ref(0)
-    const current = ref(1)
-    const size = 50
+    const dayLoading = ref(false)
+    const dayRows = ref<EventImpactRow[]>([])
+    const dayTotal = ref(0)
+    const dayCurrent = ref(1)
+    const DAY_SIZE = 50
 
-    const load = async () => {
-      loading.value = true
+    // ---------- 聚合视图（周/月/季/年） ----------
+    const summaryLoading = ref(false)
+    const buckets = ref<SummaryBucket[]>([])
+    const beforeCursor = ref<string | null>(null)
+    const summaryExhausted = ref(false)
+
+    // ---------- 下钻 ----------
+    const drill = ref<{ bucket: string; start: string; end: string; rows: EventImpactRow[]; loading: boolean } | null>(null)
+
+    const loadDay = async () => {
+      dayLoading.value = true
       try {
         const res = await reqResolve(
           request.get('/api/market/events', {
-            params: { date: date.value || undefined, impact: impact.value || undefined, direction: direction.value || undefined, current: current.value, size }
+            params: {
+              date: date.value || undefined,
+              impact: impact.value || undefined,
+              direction: direction.value || undefined,
+              current: dayCurrent.value,
+              size: DAY_SIZE
+            }
           })
         )
         if (res?.isSuccess()) {
-          rows.value = res.getData().records ?? []
-          total.value = res.getData().total ?? 0
+          const data = res.getData()
+          dayRows.value = data.records ?? []
+          dayTotal.value = data.total ?? 0
         }
       } finally {
-        loading.value = false
+        dayLoading.value = false
       }
     }
 
-    onMounted(load)
+    const loadSummary = async (append = false) => {
+      summaryLoading.value = true
+      try {
+        const params: Record<string, unknown> = { granularity: granularity.value, limit: 26 }
+        if (!append && buckets.value.length) {
+          // 切换粒度从当前游标重新开始
+          beforeCursor.value = null
+          summaryExhausted.value = false
+        }
+        if (append && beforeCursor.value) params.before = beforeCursor.value
+        const res = await reqResolve(request.get('/api/market/events/summary', { params }))
+        if (res?.isSuccess()) {
+          const raw = (res.getData() ?? []) as any[]
+          const list = raw.map(b => ({
+            bucket: b.bucket,
+            startAt: b.startAt,
+            endAt: b.endAt,
+            total: num(b.total),
+            high: num(b.high),
+            medium: num(b.medium),
+            low: num(b.low),
+            bullish: num(b.bullish),
+            bearish: num(b.bearish),
+            neutral: num(b.neutral)
+          }))
+          buckets.value = append ? buckets.value.concat(list) : list
+          const last = list.at(-1)
+          beforeCursor.value = last ? last.startAt : null
+          if (list.length === 0) summaryExhausted.value = true
+        }
+      } finally {
+        summaryLoading.value = false
+      }
+    }
+
+    /** Tabs 切换：v-model 已更新 granularity，这里只负责触发对应加载（注意不要做同粒度早退，
+     *  否则 v-model 先行更新会让 loadSummary 永不执行——当日实锤 bug） */
+    const onGranularityChange = () => {
+      drill.value = null
+      if (granularity.value === 'day') loadDay()
+      else loadSummary(false)
+    }
+
+    const loadDrill = async (b: SummaryBucket) => {
+      const start = dayOf(b.startAt)
+      const end = dayOf(b.endAt)
+      if (drill.value?.bucket === b.bucket && drill.value.rows.length) {
+        drill.value = null
+        return
+      }
+      drill.value = { bucket: b.bucket, start, end, rows: [], loading: true }
+      const res = await reqResolve(
+        request.get('/api/market/events', { params: { start, end, size: 100 } })
+      )
+      if (drill.value && drill.value.bucket === b.bucket) {
+        drill.value.loading = false
+        drill.value.rows = res?.isSuccess() ? res.getData().records ?? [] : []
+      }
+    }
+
+    onMounted(loadDay)
+
+    /** 级别分布条（三段横条） */
+    const impactBar = (b: { high: number; medium: number; low: number }) => {
+      const total = b.high + b.medium + b.low
+      if (!total) return null
+      return (
+        <div class="event-timeline__bar">
+          {b.high > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.high / total) * 100}%`, background: IMPACT_META.high.color }} />}
+          {b.medium > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.medium / total) * 100}%`, background: IMPACT_META.medium.color }} />}
+          {b.low > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.low / total) * 100}%`, background: IMPACT_META.low.color }} />}
+        </div>
+      )
+    }
+
+    /** 明细渲染（日视图与下钻共用） */
+    const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
+      rows.map(row => {
+        const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact, color: '#8c8c8c' }
+        const dirColor = DIRECTION_COLOR[row.direction] ?? '#8c8c8c'
+        return (
+          <div key={row.id} class="event-timeline__detail">
+            <div class="event-timeline__detail-head">
+              {withTime && <span class="event-timeline__detail-time">{fmtTime(row.analyzedAt)}</span>}
+              <Tag color={dirColor === '#8c8c8c' ? 'default' : row.direction === '利好' ? 'danger' : 'success'}>{row.direction}</Tag>
+              <span class="event-timeline__impact" style={{ color: impactMeta.color }}>{impactMeta.label}</span>
+              <span class="event-timeline__targets">{(row.targets ?? []).join('、')}</span>
+            </div>
+            <div class="event-timeline__analysis">{row.analysis}</div>
+            {(row.targetsSnapshot ?? []).length > 0 && (
+              <div class="event-timeline__snap">
+                {(row.targetsSnapshot ?? []).map(s => (
+                  <span key={s.symbol} class="event-timeline__snap-item">
+                    {s.symbol} {s.name} <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })
 
     return () => (
       <div class="event-timeline">
-        <div class="event-timeline__filters">
-          <DatePicker
-            class="event-timeline__control"
-            value={date.value || undefined}
-            valueFormat="YYYY-MM-DD"
-            placeholder="选择交易日"
-            allowClear
-            onChange={(v: string) => { date.value = v ?? ''; current.value = 1; load() }}
-          />
-          <Select
-            class="event-timeline__control"
-            value={impact.value || undefined}
-            placeholder="全部级别"
-            allowClear
-            onChange={(v: string) => { impact.value = v ?? ''; current.value = 1; load() }}
-            options={[
-              { value: 'high', label: '高影响' },
-              { value: 'medium', label: '中影响' },
-              { value: 'low', label: '低影响' }
-            ]}
-          />
-          <Select
-            class="event-timeline__control"
-            value={direction.value || undefined}
-            placeholder="全部方向"
-            allowClear
-            onChange={(v: string) => { direction.value = v ?? ''; current.value = 1; load() }}
-            options={[
-              { value: '利好', label: '利好' },
-              { value: '利空', label: '利空' },
-              { value: '中性', label: '中性' }
-            ]}
-          />
-          <Button size="small" onClick={() => load()}>刷新</Button>
-          <span class="event-timeline__total">共 {total.value} 组</span>
-        </div>
+        <Tabs v-model:activeKey={granularity.value} size="small" onChange={() => onGranularityChange()}>
+          {(Object.keys(GRANULARITY_LABEL) as Granularity[]).map(g => (
+            <TabPane key={g} tab={GRANULARITY_LABEL[g]} />
+          ))}
+        </Tabs>
 
-        {loading.value ? (
-          <div class="event-timeline__loading"><Spin /></div>
-        ) : rows.value.length === 0 ? (
-          <Empty description="该筛选条件下暂无事件记录（盘中事件链每小时自动分析一轮）" />
-        ) : (
-          <div class="event-timeline__axis">
-            {rows.value.map(row => {
-              const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact, color: '#8c8c8c' }
-              const dirColor = DIRECTION_COLOR[row.direction] ?? '#8c8c8c'
-              return (
-                <div key={row.id} class="event-timeline__item">
-                  <div class="event-timeline__time">{fmtTime(row.analyzedAt)}</div>
-                  <div class="event-timeline__dot" style={{ background: impactMeta.color }} />
-                  <div class="event-timeline__card" style={{ borderLeftColor: dirColor }}>
-                    <div class="event-timeline__card-head">
-                      <Tag color={dirColor === '#8c8c8c' ? 'default' : row.direction === '利好' ? 'danger' : 'success'}>{row.direction}</Tag>
-                      <span class="event-timeline__impact" style={{ color: impactMeta.color }}>{impactMeta.label}</span>
-                      <span class="event-timeline__targets">{(row.targets ?? []).join('、')}</span>
-                    </div>
-                    <div class="event-timeline__analysis">{row.analysis}</div>
-                    <div class="event-timeline__events">
-                      {(row.events ?? []).map(t => <div key={t} class="event-timeline__event">· {t}</div>)}
-                    </div>
-                    {(row.targetsSnapshot ?? []).length > 0 && (
-                      <div class="event-timeline__snap">
-                        {(row.targetsSnapshot ?? []).map(s => (
-                          <span key={s.symbol} class="event-timeline__snap-item">
-                            {s.symbol} {s.name} <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-            <div class="event-timeline__pager">
-              <Button size="small" disabled={current.value <= 1} onClick={() => { current.value -= 1; load() }}>上一页</Button>
-              <span class="event-timeline__pager-info">第 {current.value} 页</span>
-              <Button size="small" disabled={current.value * size >= total.value} onClick={() => { current.value += 1; load() }}>下一页</Button>
+        {granularity.value === 'day' ? (
+          <div class="event-timeline__day">
+            <div class="event-timeline__filters">
+              <Button size="small" onClick={() => { date.value = shiftDay(date.value, -1); dayCurrent.value = 1; loadDay() }}>← 上一日</Button>
+              <DatePicker
+                class="event-timeline__control"
+                value={date.value || undefined}
+                valueFormat="YYYY-MM-DD"
+                placeholder="选择交易日"
+                allowClear
+                onChange={(v: string) => { date.value = v ?? todayBeijing(); dayCurrent.value = 1; loadDay() }}
+              />
+              <Button size="small" disabled={date.value >= todayBeijing()} onClick={() => { date.value = shiftDay(date.value, 1); dayCurrent.value = 1; loadDay() }}>下一日 →</Button>
+              <Select
+                class="event-timeline__control"
+                value={impact.value || undefined}
+                placeholder="全部级别"
+                allowClear
+                onChange={(v: string) => { impact.value = v ?? ''; dayCurrent.value = 1; loadDay() }}
+                options={[
+                  { value: 'high', label: '高影响' },
+                  { value: 'medium', label: '中影响' },
+                  { value: 'low', label: '低影响' }
+                ]}
+              />
+              <Select
+                class="event-timeline__control"
+                value={direction.value || undefined}
+                placeholder="全部方向"
+                allowClear
+                onChange={(v: string) => { direction.value = v ?? ''; dayCurrent.value = 1; loadDay() }}
+                options={[
+                  { value: '利好', label: '利好' },
+                  { value: '利空', label: '利空' },
+                  { value: '中性', label: '中性' }
+                ]}
+              />
+              <span class="event-timeline__total">共 {dayTotal.value} 组</span>
             </div>
+            {dayLoading.value ? (
+              <div class="event-timeline__loading"><Spin /></div>
+            ) : dayRows.value.length === 0 ? (
+              <Empty description="该日暂无事件判定（盘中事件链每小时自动分析一轮）" />
+            ) : (
+              <div class="event-timeline__axis">
+                {dayRows.value.map(row => (
+                  <div key={row.id} class="event-timeline__item">
+                    <div class="event-timeline__time">{fmtTime(row.analyzedAt)}</div>
+                    <div class="event-timeline__dot" style={{ background: (IMPACT_META[row.impact] ?? IMPACT_META.low).color }} />
+                    <div class="event-timeline__card">{renderRows([row], false)}</div>
+                  </div>
+                ))}
+                <div class="event-timeline__pager">
+                  <Button size="small" disabled={dayCurrent.value <= 1} onClick={() => { dayCurrent.value -= 1; loadDay() }}>上一页</Button>
+                  <span class="event-timeline__pager-info">第 {dayCurrent.value} 页 / 共 {dayTotal.value} 组</span>
+                  <Button size="small" disabled={dayCurrent.value * DAY_SIZE >= dayTotal.value} onClick={() => { dayCurrent.value += 1; loadDay() }}>下一页</Button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div class="event-timeline__summary">
+            {summaryLoading.value && buckets.value.length === 0 ? (
+              <div class="event-timeline__loading"><Spin /></div>
+            ) : buckets.value.length === 0 ? (
+              <Empty description="暂无数据（事件链积累中）" />
+            ) : (
+              <div class="event-timeline__axis">
+                {buckets.value.map(b => (
+                  <div key={b.bucket} class="event-timeline__item">
+                    <div class="event-timeline__time">{dayOf(b.startAt)}</div>
+                    <div class="event-timeline__dot" style={{ background: b.high > 0 ? IMPACT_META.high.color : IMPACT_META.low.color }} />
+                    <div class="event-timeline__card event-timeline__bucket">
+                      <div class="event-timeline__bucket-head">
+                        <span class="event-timeline__bucket-label">{b.bucket}</span>
+                        <span class="event-timeline__bucket-range">{dayOf(b.startAt)} ~ {dayOf(b.endAt)}</span>
+                        <span class="event-timeline__bucket-total">{b.total} 组</span>
+                      </div>
+                      {impactBar(b)}
+                      <div class="event-timeline__bucket-stats">
+                        <span style={{ color: IMPACT_META.high.color }}>高 {b.high}</span>
+                        <span style={{ color: IMPACT_META.medium.color }}>中 {b.medium}</span>
+                        <span style={{ color: IMPACT_META.low.color }}>低 {b.low}</span>
+                        <span style={{ color: DIRECTION_COLOR.利好 }}>利好 {b.bullish}</span>
+                        <span style={{ color: DIRECTION_COLOR.利空 }}>利空 {b.bearish}</span>
+                      </div>
+                      <Button size="small" onClick={() => loadDrill(b)}>
+                        {drill.value?.bucket === b.bucket ? '收起明细' : '查看明细'}
+                      </Button>
+                      {drill.value?.bucket === b.bucket && (
+                        <div class="event-timeline__drill">
+                          {drill.value.loading ? (
+                            <div class="event-timeline__loading"><Spin size={16} /></div>
+                          ) : drill.value.rows.length === 0 ? (
+                            <Empty description="该周期内无判定明细" />
+                          ) : (
+                            <div class="event-timeline__drill-rows">{renderRows(drill.value.rows, true)}</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                <div class="event-timeline__pager">
+                  <Button size="small" disabled={summaryExhausted.value || summaryLoading.value} onClick={() => loadSummary(true)}>加载更早</Button>
+                  {summaryExhausted.value && <span class="event-timeline__pager-info">已到最早</span>}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

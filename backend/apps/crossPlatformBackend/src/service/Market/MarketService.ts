@@ -253,9 +253,17 @@ export default class MarketService {
   /** 事件影响分页（时间轴数据，日期/级别/方向筛选） */
   async paginateEventImpacts(
     options: { current: number; size: number },
-    filters: { tradeDate?: string; impact?: string; direction?: string }
+    filters: { tradeDate?: string; impact?: string; direction?: string; start?: string; end?: string }
   ) {
     return this.repo.paginateEventImpacts(options, filters)
+  }
+
+  /** 事件影响周期聚合（日/周/月/季/年，需求 §4.1） */
+  async summarizeEventImpacts(
+    granularity: 'day' | 'week' | 'month' | 'quarter' | 'year',
+    opts: { before?: string; limit?: number }
+  ) {
+    return this.repo.summarizeEventImpacts(granularity, opts)
   }
 
   // ---------- 命中回填 ----------

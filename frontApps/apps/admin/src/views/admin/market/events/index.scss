@@ -151,4 +151,88 @@
     font-size: 12px;
     opacity: 0.55;
   }
+
+  // ---------- 多粒度（2026-11-10） ----------
+
+  &__summary {
+    padding-top: 4px;
+  }
+
+  &__bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 6px 0;
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &__bar-seg {
+    height: 100%;
+  }
+
+  &__bucket-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  &__bucket-label {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  &__bucket-range {
+    font-size: 12px;
+    opacity: 0.55;
+  }
+
+  &__bucket-total {
+    font-size: 12px;
+    opacity: 0.55;
+    margin-left: auto;
+  }
+
+  &__bucket-stats {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    margin: 4px 0 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__drill {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  }
+
+  &__drill-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__detail {
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: var(--ice-color-bg-200);
+  }
+
+  &__detail-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+
+  &__detail-time {
+    font-size: 12px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+  }
+
 }

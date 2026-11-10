@@ -6,7 +6,7 @@
  * - news：按 (source,title) 先查后写（绕开 publishedAt NULL 使唯一索引失效的坑），存在则只在跨源确认时补标
  * - outlook：uk (tradeDate,direction,slot)，更新仅覆盖研判字段，回填字段（actualChangePct/hit）永不覆写
  */
-import { Op } from 'sequelize'
+import { Op, Sequelize } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
 import MarketNews from '@/schema/market/MarketNews'
@@ -215,17 +215,64 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
   /** 事件影响分页（时间轴数据：analyzedAt 倒序；impact/direction/tradeDate 可选过滤） */
   async paginateEventImpacts(
     options: { current: number; size: number },
-    filters: { tradeDate?: string; impact?: string; direction?: string }
+    filters: { tradeDate?: string; impact?: string; direction?: string; start?: string; end?: string }
   ) {
     const where: any = {}
     if (filters.tradeDate) where.tradeDate = filters.tradeDate
     if (filters.impact) where.impact = filters.impact
     if (filters.direction) where.direction = filters.direction
+    // 范围口径（2026-11-10 多粒度需求）：analyzedAt 落库为北京墙钟字符串，直接字符串比较安全
+    if (filters.start) where.analyzedAt = { ...where.analyzedAt, [Op.gte]: `${filters.start} 00:00:00` } as any
+    if (filters.end) where.analyzedAt = { ...where.analyzedAt, [Op.lte]: `${filters.end} 23:59:59` } as any
     return MarketEventImpact.findAndCountAll({
       where,
       order: [['analyzedAt', 'DESC'], ['id', 'DESC']],
       limit: options.size,
       offset: (options.current - 1) * options.size
+    })
+  }
+
+  /**
+   * 事件影响周期聚合（2026-11-10 多粒度需求，需求文档 §4.1）
+   *
+   * 按 granularity 把 analyzedAt 分桶（day/week/month/quarter/year），每桶输出：
+   * 判定组数、级别分布（high/medium/low）、方向分布（利好/利空/中性）、桶起止时间。
+   * before（ISO 字符串）= 游标：只统计该时刻之前的桶（加载更早用），按桶末时间倒序。
+   * 全程 DATE_FORMAT/SQL 函数出字符串，规避 mysql2 DATE 对象 8 小时假象（当日实测坑）。
+   */
+  async summarizeEventImpacts(
+    granularity: 'day' | 'week' | 'month' | 'quarter' | 'year',
+    opts: { before?: string; limit?: number }
+  ) {
+    const bucketExpr =
+      granularity === 'week'
+        ? "CONCAT(YEAR(analyzedAt), '-W', LPAD(WEEKOFYEAR(analyzedAt), 2, '0'))"
+        : granularity === 'month'
+          ? "DATE_FORMAT(analyzedAt, '%Y-%m')"
+          : granularity === 'quarter'
+            ? "CONCAT(YEAR(analyzedAt), '-Q', QUARTER(analyzedAt))"
+            : granularity === 'year'
+              ? 'YEAR(analyzedAt)'
+              : "DATE_FORMAT(analyzedAt, '%Y-%m-%d')"
+    const where = opts.before ? { analyzedAt: { [Op.lt]: opts.before } } : {}
+    return MarketEventImpact.findAll({
+      attributes: [
+        [Sequelize.literal(bucketExpr), 'bucket'],
+        [Sequelize.fn('MIN', Sequelize.col('analyzedAt')), 'startAt'],
+        [Sequelize.fn('MAX', Sequelize.col('analyzedAt')), 'endAt'],
+        [Sequelize.fn('COUNT', Sequelize.col('id')), 'total'],
+        [Sequelize.fn('SUM', Sequelize.literal("impact = 'high'")), 'high'],
+        [Sequelize.fn('SUM', Sequelize.literal("impact = 'medium'")), 'medium'],
+        [Sequelize.fn('SUM', Sequelize.literal("impact = 'low'")), 'low'],
+        [Sequelize.fn('SUM', Sequelize.literal("direction = '利好'")), 'bullish'],
+        [Sequelize.fn('SUM', Sequelize.literal("direction = '利空'")), 'bearish'],
+        [Sequelize.fn('SUM', Sequelize.literal("direction = '中性'")), 'neutral']
+      ],
+      where,
+      group: [Sequelize.literal(bucketExpr)],
+      order: [[Sequelize.literal('MAX(analyzedAt)'), 'DESC']],
+      limit: Math.max(1, Math.min(opts.limit ?? 26, 100)),
+      raw: true
     })
   }
 
