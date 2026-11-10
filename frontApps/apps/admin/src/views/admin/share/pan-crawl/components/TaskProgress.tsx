@@ -41,8 +41,9 @@ export default defineComponent({
         { label: '新增', value: progress.importedCount, tone: progress.importedCount > 0 ? 'is-success' : '' },
         { label: '提取', value: progress.extractedCount, tone: '' },
         { label: '去重', value: progress.duplicateCount, tone: '' },
-        { label: '成功', value: progress.successCount, tone: '' },
-        { label: '失败', value: progress.failCount, tone: progress.failCount > 0 ? 'is-danger' : '' }
+        // 口径 = 成功执行完的关键词个数（非资源数）：全部关键词执行成功但零提取时，与「共 0 条资源」并不矛盾
+        { label: '关键词成功', value: progress.successCount, tone: '' },
+        { label: '关键词失败', value: progress.failCount, tone: progress.failCount > 0 ? 'is-danger' : '' }
       ]
 
       return (
