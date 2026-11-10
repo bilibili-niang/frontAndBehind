@@ -18,11 +18,12 @@ export const buildClsSign = (params: Record<string, string>): string => {
   return createHash('md5').update(createHash('sha1').update(qs).digest('hex')).digest('hex')
 }
 
-export async function fetchClsNews(limit = 20, category = ''): Promise<any> {
+export async function fetchClsNews(limit = 20, category = '', lastTime?: number): Promise<any> {
   const params: Record<string, string> = {
     app: 'CailianpressWeb',
     category,
-    last_time: String(Math.floor(Date.now() / 1000)),
+    // lastTime 可选（2026-11-10 历史回填）：传历史秒级时间戳即从该时刻向前翻页
+    last_time: String(lastTime ?? Math.floor(Date.now() / 1000)),
     os: 'web',
     refresh_type: '1',
     rn: String(limit),

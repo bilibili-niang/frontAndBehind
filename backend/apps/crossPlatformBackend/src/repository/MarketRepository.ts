@@ -11,6 +11,7 @@ import { BaseRepository } from './BaseRepository'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
 import MarketNews from '@/schema/market/MarketNews'
 import MarketOutlook from '@/schema/market/MarketOutlook'
+import MarketEventImpact from '@/schema/market/MarketEventImpact'
 import type { NormalizedNews, NormalizedQuote } from '@/service/Workflow/utils/marketParsers/normalize'
 
 export interface OutlookSavePayload {
@@ -185,6 +186,44 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     return MarketOutlook.findAndCountAll({
       where: direction ? { direction } : ({} as any),
       order: [['tradeDate', 'DESC'], ['slot', 'DESC']],
+      limit: options.size,
+      offset: (options.current - 1) * options.size
+    })
+  }
+
+  // ---------- 事件影响（2026-11-10 盘中事件关联分析需求） ----------
+
+  /** 事件影响批量落库（marketEventAnalysis 节点每轮写入） */
+  async saveEventImpacts(
+    rows: Array<{
+      tradeDate: string
+      analyzedAt: Date
+      impact: string
+      direction: string
+      targets: unknown
+      events: unknown
+      targetsSnapshot: unknown
+      analysis: string | null
+      sourceRunId: number | null
+    }>
+  ): Promise<number> {
+    if (!rows.length) return 0
+    await MarketEventImpact.bulkCreate(rows as any)
+    return rows.length
+  }
+
+  /** 事件影响分页（时间轴数据：analyzedAt 倒序；impact/direction/tradeDate 可选过滤） */
+  async paginateEventImpacts(
+    options: { current: number; size: number },
+    filters: { tradeDate?: string; impact?: string; direction?: string }
+  ) {
+    const where: any = {}
+    if (filters.tradeDate) where.tradeDate = filters.tradeDate
+    if (filters.impact) where.impact = filters.impact
+    if (filters.direction) where.direction = filters.direction
+    return MarketEventImpact.findAndCountAll({
+      where,
+      order: [['analyzedAt', 'DESC'], ['id', 'DESC']],
       limit: options.size,
       offset: (options.current - 1) * options.size
     })

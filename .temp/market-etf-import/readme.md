@@ -15,6 +15,15 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 | wire-anomaly-node.ts | 工作流 42 尾部接入 marketAnomalyMonitor 异动监控节点（save→anomaly→output）。幂等 |
 | wire-news-chain.ts | 42 接入盘中事件链：pan_market 补新闻源（cls/wallstreetcn/jin10/sina7x24）+ save_pan→pull_news→save_news(纯新闻落库)→event_analysis→anomaly。幂等 |
 
+## 历史回填（2026-11-10 观察样本积累）
+
+- backfill-kline.ts：行情 K 线回填——全部收录标的（506 只）拉 eastmoney 日 K 70 个交易日幂等落库
+  （已执行：2026-07-28 ~ 11-10，pan 35756 行/tech 87/bond 150，历史段 eastmoney 单源）
+- backfill-events.ts：事件影响历史回填——库内新闻按日（北京时间 DATE_FORMAT 口径）+ 当日行情概览
+  逐日 LLM 关联分析落 market_event_impact（已有记录的日期幂等跳过；cls 软限流期间的历史新闻
+  待解封后用 fetchClsNews lastTime 游标回溯补采，mode 待实施）
+- 注意：mysql2 对 DATE/DATEONLY 有 8 小时对象化假象，SQL 层一律 DATE_FORMAT 出字符串（当日实测坑）
+
 ## 盘中事件关联分析（2026-11-10 增强批次）
 
 - 节点 `marketEventAnalysis.ts`：save_news 落库产出「本轮新建新闻」（upsertNews newTitles 真增量口径），
