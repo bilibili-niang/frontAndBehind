@@ -1,9 +1,0 @@
-ID: 8729b8899db7480dbbb7d5fcd71c5726
-TITLE: 日漫 (2022)
-KIND: video FILES:5 TRUNC:False TMDB:null
-[DIR] (root)  (5 files)
-  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E02.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
-  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E03.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
-  | ...1 more...
-  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01E05.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv
-  | S 四叠半时光机   日漫  (2022) 1080P/Tatami.Time.Machine.Blues.S01SP01.2022.1080p.BluRay.x265.10bit.DTS-ZeroTV.mkv

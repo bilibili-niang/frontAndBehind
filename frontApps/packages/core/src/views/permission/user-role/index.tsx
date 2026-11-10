@@ -15,7 +15,7 @@ import {
 import request from '../../../api/request'
 import { reqResolve } from "@pkg/utils";
 import { useSearchTable } from "../../../components/search-table";
-import type { Role } from "../../../api/permission";
+import { getRoleList, getUserRoles, type Role } from "../../../api/permission";
 import "./index.scss";
 
 export default defineComponent({
@@ -29,33 +29,26 @@ export default defineComponent({
     const allRoles = ref<Role[]>([]);
     const targetKeys = ref<string[]>([]);
 
-    // 加载角色列表
+    // 加载角色列表（失败提示由 api 层 getRoleList 的 reqToast 提供）
     const loadRoles = async () => {
-      // 后端 /api/role/list 响应包了一层: { code, success, msg, data: { records, total, ... } }
-      // 通过 request 直接调用以便 reqResolve 能正确识别 success 字段
-      const res = await reqResolve<{ records: Role[]; total: number; current: number; size: number; pages: number }>(
-        request.get("/api/role/list") as any
-      )
-      const data = res.getData() as any
-      const records = (data?.records || []) as Role[]
-      allRoles.value = records.filter((r: Role) => r.status === 1)
+      const res = await getRoleList();
+      const data = res?.getData() as any;
+      const records = (data?.records || []) as Role[];
+      allRoles.value = records.filter((r: Role) => r.status === 1);
     };
 
     onMounted(() => {
       loadRoles();
     });
 
-    // 加载用户的角色
+    // 加载用户的角色（失败提示由 api 层 getUserRoles 的 reqToast 提供）
     const loadUserRoles = async (userId: string) => {
       loading.value = true;
       try {
-        // getUserRoles 返回的是裸数组（未包 success），保留 try/catch
-        const res = await request.get<any>(`/api/role/user/${userId}`);
-        const list = (Array.isArray(res) ? res : (res?.data || [])) as Role[];
+        const res = await getUserRoles(userId);
+        const list = (res?.getData() || []) as Role[];
         userAssignedRoles.value = list;
         targetKeys.value = list.map((r: Role) => r.id);
-      } catch (err) {
-        message.error("获取用户角色失败");
       } finally {
         loading.value = false;
       }

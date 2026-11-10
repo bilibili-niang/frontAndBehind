@@ -1,11 +1,12 @@
 /**
- * 添加标的弹层（需求 §6 / 附录 C.8 #2）
+ * 添加标的弹层内容（需求 §6 / 附录 C.8 #2）
  *
+ * 纯表单内容组件，弹层壳由父页 useModal 命令式承载（use-crud-form 分级②三环节）：
  * antd Select 远程搜索（防抖 300ms）→ 后端 fundsuggest 代理（/api/market/symbol/search）；
  * 选中回填代码/名称；支持手输兜底（Enter 直接以输入文本为代码入池，类型手选）。
  */
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
-import { Input, Modal, Select, message } from '@pkg/ui'
+import { Button, Input, Select, message } from '@pkg/ui'
 import { searchSymbols, type MarketSymbol, type SymbolCandidate } from '@/api/market'
 
 const SYMBOL_TYPE_OPTIONS = [
@@ -70,6 +71,7 @@ export default defineComponent({
             watched: true
           }
         ])
+        props.onClose()
         return
       }
       const manual = keyword.value.trim()
@@ -78,46 +80,45 @@ export default defineComponent({
         return
       }
       props.onConfirm([{ code: manual, name: undefined, type: manualType.value, watched: true }])
+      props.onClose()
     }
 
     return () => (
-      <Modal
-        open
-        title="添加标的"
-        width={520}
-        onOk={handleConfirm}
-        onCancel={props.onClose}
-      >
-        <div class="ice-market-symbol-add">
-          <div class="ice-market-symbol-add__field">
-            <span class="ice-market-symbol-add__label">联想搜索</span>
-            <Select
-              class="ice-market-symbol-add__select"
-              showSearch
-              value={selected.value?.code ?? undefined}
-              filterOption={false}
-              loading={searching.value}
-              placeholder="输入基金名/代码（如：科创50 / 588000）"
-              notFoundContent={keyword.value ? '无候选（可直接以输入为代码入池）' : '输入后联想'}
-              onSearch={handleSearch}
-              onChange={handleSelect}
-              options={options.value.map(o => ({
-                value: o.code,
-                label: `${o.code} ${o.name}${o.company ? `（${o.company}）` : ''}`
-              }))}
-            />
-          </div>
-          <div class="ice-market-symbol-add__field">
-            <span class="ice-market-symbol-add__label">手输类型</span>
-            <Select
-              class="ice-market-symbol-add__select"
-              v-model:value={manualType.value}
-              options={SYMBOL_TYPE_OPTIONS}
-            />
-          </div>
-          <div class="ice-market-symbol-add__tip">新标的默认星标关注（进入 LLM 逐标的研判）；保存配置后生效。</div>
+      <div class="ice-market-symbol-add">
+        <div class="ice-market-symbol-add__field">
+          <span class="ice-market-symbol-add__label">联想搜索</span>
+          <Select
+            class="ice-market-symbol-add__select"
+            showSearch
+            value={selected.value?.code ?? undefined}
+            filterOption={false}
+            loading={searching.value}
+            placeholder="输入基金名/代码（如：科创50 / 588000）"
+            notFoundContent={keyword.value ? '无候选（可直接以输入为代码入池）' : '输入后联想'}
+            onSearch={handleSearch}
+            onChange={handleSelect}
+            options={options.value.map(o => ({
+              value: o.code,
+              label: `${o.code} ${o.name}${o.company ? `（${o.company}）` : ''}`
+            }))}
+          />
         </div>
-      </Modal>
+        <div class="ice-market-symbol-add__field">
+          <span class="ice-market-symbol-add__label">手输类型</span>
+          <Select
+            class="ice-market-symbol-add__select"
+            v-model:value={manualType.value}
+            options={SYMBOL_TYPE_OPTIONS}
+          />
+        </div>
+        <div class="ice-market-symbol-add__tip">新标的默认星标关注（进入 LLM 逐标的研判）；保存配置后生效。</div>
+        <div class="ice-market-symbol-add__actions">
+          <Button onClick={props.onClose}>取消</Button>
+          <Button type="primary" onClick={handleConfirm}>
+            确认添加
+          </Button>
+        </div>
+      </div>
     )
   }
 })

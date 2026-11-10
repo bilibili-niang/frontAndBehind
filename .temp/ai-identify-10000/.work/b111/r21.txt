@@ -1,9 +1,0 @@
-ID: 8dc51b29e1f4415289a6e277d99824ac
-TITLE: 韩剧 (2022) 1080P高码 原版
-KIND: video FILES:6 TRUNC:False TMDB:null
-[DIR] (root)  (6 files)
-  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E01 - 第1集.mp4
-  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E02 - 第2集.mp4
-  | ...2 more...
-  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E05 - 第5集.mp4
-  | M 魔幻之音 韩剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/魔幻之音 - S01E06 - 第6集.mp4

@@ -199,29 +199,26 @@ export const listEmailTemplates = (params: {
     errorMsg: "获取邮件模板列表失败",
   })
 
-export const createEmailTemplate = (payload: {
+/** 表单弹窗专用（useCrud 场景）：不挂 reqToast——失败 reject 冒泡由 useCrud 统一弹错（弹窗保持打开），
+ * 成功提示由调用方 envelope.msg 承担，避免 api 层与 useCrud 内置提示双弹 */
+export const createEmailTemplateSilent = (payload: {
   name: string;
   subjectTpl: string;
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
   source?: "ai" | "manual";
-}): Promise<ResponseChain<EmailTemplateRow> | null> =>
-  reqResolve(request.post("/api/workflow/template/create", payload)).reqToast({
-    successMsg: "模板已创建",
-    errorMsg: "创建邮件模板失败",
-  });
+}): Promise<ResponseChain<EmailTemplateRow>> =>
+  reqResolve(request.post("/api/workflow/template/create", payload));
 
-export const updateEmailTemplate = (payload: {
+export const updateEmailTemplateSilent = (payload: {
   id: number;
   name: string;
   subjectTpl: string;
   bodyTpl: string;
   variables: Array<{ name: string; description?: string }>;
-}): Promise<ResponseChain<EmailTemplateRow> | null> =>
-  reqResolve(request.post("/api/workflow/template/update", payload)).reqToast({
-    successMsg: "模板已保存",
-    errorMsg: "保存邮件模板失败",
-  });
+  source?: "ai" | "manual";
+}): Promise<ResponseChain<EmailTemplateRow>> =>
+  reqResolve(request.post("/api/workflow/template/update", payload));
 
 export const deleteEmailTemplate = (id: number): Promise<ResponseChain<null> | null> =>
   reqResolve(request.post("/api/workflow/template/delete", { id })).reqToast({

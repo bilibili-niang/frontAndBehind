@@ -1,9 +1,0 @@
-ID: 821a145d0b2942ae8162ba1e3acbf4d4
-TITLE: 日剧 (2022) 1080P高码 原版
-KIND: video FILES:10 TRUNC:False TMDB:null
-[DIR] (root)  (10 files)
-  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E01 - 第1集.mp4
-  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E02 - 第2集.mp4
-  | ...6 more...
-  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E09 - 第9集.mp4
-  | J 间谍游戏 日剧 (2022) 1080P高码 原版 内封中文字幕/Season 1/间谍游戏 - S01E10 - 第10集.mp4

@@ -4,7 +4,7 @@
  */
 import { defineComponent, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Button, Tag, message } from "@pkg/ui";
+import { Button, Tag } from "@pkg/ui";
 import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
 import { commonDelete } from "@pkg/utils";
 import {
@@ -88,8 +88,8 @@ export default defineComponent({
             inputDefs={inputDefs}
             onClose={() => runModal?.close?.()}
             onStarted={async (runId: number) => {
+              // 成功提示由 api 层 runWorkflow 的 reqToast（已触发运行）弹出，此处不重复提示
               runModal?.close?.();
-              message.success(`已开始运行 #${runId}`);
               void router.push({ path: "/workflow/run-detail", query: { runId: String(runId) } });
             }}
             definitionId={row.id}

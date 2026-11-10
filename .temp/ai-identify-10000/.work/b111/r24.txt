@@ -1,9 +1,0 @@
-ID: 8f67eaef18844b49bbdf79cb00a03f8b
-TITLE: 泰剧 豆瓣9.1
-KIND: video FILES:21 TRUNC:False TMDB:null
-[DIR] (root)  (21 files)
-  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /幕后花絮/Pluto 预告幕后花絮1.MP4
-  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /幕后花絮/Pluto 预告幕后花絮2 浴缸.MP4
-  | ...17 more...
-  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /【GMM推介会】Pluto.mp4
-  | M 冥王星之恋  泰剧（2024） 豆瓣9.1 /【中字】Namtanfilm推介会采访.mp4

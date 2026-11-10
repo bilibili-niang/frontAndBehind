@@ -1,9 +1,0 @@
-ID: 8601189f5a7b4de9913ba4792067037a
-TITLE: 美剧 (2001)
-KIND: video FILES:30 TRUNC:False TMDB:null
-[DIR] (root)  (30 files)
-  | X 兄弟连 美剧  (2001)/兄弟连.Band.of.Brothers/兄弟连.Band.Of.Brothers.01.中英字幕.BD.1080P.mp4
-  | X 兄弟连 美剧  (2001)/兄弟连.Band.of.Brothers/兄弟连.Band.Of.Brothers.02.中英字幕.BD.1080P.mp4
-  | ...26 more...
-  | X 兄弟连 美剧  (2001)/[兄弟连第09集(国英双语)].Band.Of.Brothers.09.BlaRay.720p.x264.AC3-CMCT.mkv
-  | X 兄弟连 美剧  (2001)/[兄弟连第10集(国英双语)].Band.Of.Brothers.10.BlaRay.720p.x264.AC3-CMCT.mkv

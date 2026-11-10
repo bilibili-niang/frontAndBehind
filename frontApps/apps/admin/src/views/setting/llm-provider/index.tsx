@@ -8,7 +8,7 @@ import { defineComponent } from 'vue'
 import { useCrud, useSearchTable, useTableAction } from '@pkg/core'
 import { Tag, message } from '@pkg/ui'
 import {
-  updateLlmProvider,
+  updateLlmProviderSilent,
   setDefaultLlmProvider,
   toggleLlmProvider,
   testLlmProvider,
@@ -30,6 +30,8 @@ export default defineComponent({
   name: 'LlmProviderSetting',
   setup() {
     // useCrud 必须先于 useSearchTable 声明（操作列闭包引用 onUpdate）
+    // 契约：useCrud 成功判定是 envelope 形态（res.code === 200）且 onOk resolve 即关窗、reject 即保窗，
+    // 故走 Silent 变体 api——失败 reject 冒泡由 useCrud 统一弹错且弹窗不关，成功转 envelope 单次提示
     const { onUpdate } = useCrud<Partial<LlmProviderConfig>>({
       title: '供应商',
       updateTitle: '编辑供应商',
@@ -52,7 +54,10 @@ export default defineComponent({
           }
         }
       }),
-      onUpdate: (value) => updateLlmProvider(value.id!, { name: value.name!, apiKey: value.apiKey ?? '' }),
+      onUpdate: async (value) => {
+        const res = await updateLlmProviderSilent(value.id!, { name: value.name!, apiKey: value.apiKey ?? '' })
+        return { code: 200, msg: '更新 AI 供应商成功', data: res.getData() }
+      },
       onUpdateSuccess: () => refresh()
     })
 

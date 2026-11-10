@@ -1,9 +1,0 @@
-ID: 807a715fd5ff4627944a3d1a67d56f56
-TITLE: 韩剧 1080P中文字幕 (2019) 豆瓣9.3链
-KIND: video FILES:16 TRUNC:False TMDB:null
-[DIR] (root)  (16 files)
-  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E01.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
-  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E02.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
-  | ...12 more...
-  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E15.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
-  | B 棒球大联盟 韩剧 1080P 全16集 韩语内封中文字幕 (2019) 豆瓣9.3/Hot.Stove.League.S01E16.2019.1080p.WEB-DL.x265.10bit.AC3-BitsTV.mkv
