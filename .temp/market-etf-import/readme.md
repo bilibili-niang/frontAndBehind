@@ -56,6 +56,29 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 - `service/Workflow/nodes/marketBreadth.ts`：市场宽度统计节点——pan_market 当日快照聚合（涨跌家数/成交额 Top10/涨跌榜/主题关键词均值）输出可读文本，注入研判 prompt；500 条数据聚合后 token 几乎不涨
 - `nodes/llm.ts`：StepFun HTTP 451 censorship_blocked（输出侧采样拦截，时拦时不拦）同通道等 2s 重试一次；**不做跨通道 fallback（用户约束：只使用指定默认 AI 供应商）**
 
+## 高频轮询 + 聚合研判（2026-11-10 增强批次，需求 .docs/11-10/市场消息高频轮询需求.md）
+
+- wire-highfreq-polling.ts：一次性接线脚本（幂等）——
+  ① 工作流 #43「盘中新闻高频巡检（pan_market）」（start→pull_news→save_news→output，纯采集落库无 LLM）
+  ② 工作流 #44「新闻聚合研判（15分钟批）」（start→marketNewsBatchAnalysis→output）
+  ③ 两条 workflowTrigger cron：巡检 `*/5 8-22 * * *`（阶段一试探间隔，验证不限流后压 2~3 分钟）+
+    聚合 `*/15 8-22 * * *`，均已启用
+- 新节点 `service/Workflow/nodes/marketNewsBatchAnalysis.ts`：按「上次成功分析时点」KV
+  `market_event_batch_last_time` 滑动窗口读 market_news 增量（与巡检轮次无关）+ 当日标题去重
+  `market_event_batch_analyzed:{tradeDate}`（按日分键），攒批喂 LLM 聚合（碎片快讯合并成事件），
+  落 market_event_impact（sourceRunId=runId、analyzedAt=实际时点）；high 级即时邮件
+  （nonTradingDay 整体降 low 不发）；LLM 失败批次不标记不推进窗口（下批自动扩大重试）；
+  无增量静默（零 LLM 调用）
+- 与 42 整点 event_analysis 双闸去重互不干扰（42 用 `market_event_alerts:{date}`，聚合批用
+  `market_event_batch_analyzed:{date}`）
+- 实测：run 5709（巡检全链路 success，88 条落库/60+ 增量）；run 5720（窗口构造覆盖全天：
+  500 条 → 5 组判定 → 2 项 high 发信）；run 5721（二次触发 newsCount=0 静默、零 LLM——
+  滑动窗口 + 标题去重验证通过）
+- check-run-detail.ts：run 详情查询小工具（`tsx check-run-detail.ts <runId>`，默认 5709/5710）
+- set-batch-window.ts：验证辅助——把 `market_event_batch_last_time` 重设为今日 00:00 构造增量窗口
+- 待办（阶段二）：观察 1 个交易日成功率 ≥95% 后压间隔 `*/3 9-15 * * 1-5`；
+  `market_event_batch_analyzed` T-7 旧键清理可在 dataClean 顺手补（当前按日分键增长可控）
+
 ## 运行方式
 
 ```bash
