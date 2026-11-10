@@ -200,6 +200,45 @@ export const searchSymbols = (keyword: string, pageSize = 10): Promise<ResponseC
     errorMsg: "联想搜索失败"
   });
 
+// ============ 移动端自选（2026-11-10） ============
+
+export interface SymbolQuote {
+  symbol: string;
+  name: string;
+  price: number;
+  changePct: number;
+  tradeDate: string;
+}
+
+export interface FundHoldingItem {
+  code: string;
+  name: string;
+  ratioPct: number | null;
+  price: number | null;
+  changePct: number | null;
+}
+
+export interface FundHoldings {
+  code: string;
+  name: string | null;
+  reportDate: string | null;
+  holdings: FundHoldingItem[];
+}
+
+/** 标的实时报价（腾讯批量，codes=sh588000,sz159915 形态，逗号分隔） */
+export const fetchSymbolQuote = (codes: string[]): Promise<ResponseChain<SymbolQuote[]> | null> =>
+  reqResolve(request.get("/api/market/symbol/quote", { params: { codes: codes.join(",") } })).reqToast({
+    showSuccess: false,
+    errorMsg: "实时报价获取失败"
+  });
+
+/** 基金持仓穿透（季报前十大 + 持仓股当日行情；code 为 6 位基金代码） */
+export const fetchSymbolHoldings = (code: string): Promise<ResponseChain<FundHoldings> | null> =>
+  reqResolve(request.get(`/api/market/symbol/${code}/holdings`)).reqToast({
+    showSuccess: false,
+    errorMsg: "持仓穿透获取失败"
+  });
+
 // ============ 手动触发 ============
 
 export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }): Promise<

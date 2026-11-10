@@ -12,6 +12,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { getErrorMessage } from '@/types/controller'
 import MarketService from '@/service/Market/MarketService'
 import { fetchFundSuggest, parseFundSuggest } from '@/service/Workflow/utils/marketParsers/eastmoney'
+import { fetchTencentQuotes, parseTencentText } from '@/service/Workflow/utils/marketParsers/tencent'
 import { MarketCommonRes, MarketListRes, MarketRunReq, SubscriptionPutReq } from './type'
 
 const normalizePage = (value: unknown, fallback: number, max = 200) => {
@@ -155,6 +156,45 @@ export class MarketController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: candidates })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `联想查询失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
+  @routeConfig({ method: 'get', path: '/market/symbol/quote', summary: '标的实时报价（腾讯批量，codes=sh588000,sz159915）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async symbolQuote(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const codes = String(q.codes ?? '')
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter((s: string) => /^(sh|sz|bj)\d{6}$/i.test(s))
+      if (!codes.length) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'codes 必填（sh588000,sz159915 形态）', data: null })
+        return
+      }
+      const quotes = parseTencentText(await fetchTencentQuotes(codes), { direction: 'realtime' })
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: 'ok',
+        data: quotes.map(x => ({ symbol: x.symbol, name: x.symbolName, price: x.close, changePct: x.changePct, tradeDate: x.tradeDate }))
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `实时报价失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
+  @routeConfig({ method: 'get', path: '/market/symbol/:code/holdings', summary: '基金持仓穿透（季报前十大 + 持仓股当日行情）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async symbolHoldings(ctx: Context) {
+    try {
+      const { code } = ctx.params as any
+      const data = await service.getFundHoldings(String(code ?? '').trim())
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `持仓查询失败：${getErrorMessage(e)}`, data: null })
     }
   }
 
