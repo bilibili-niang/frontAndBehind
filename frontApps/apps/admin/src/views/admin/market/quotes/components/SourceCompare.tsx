@@ -47,6 +47,7 @@ export default defineComponent({
           dataSource={rows}
           rowKey={(r: { tradeDate: string; symbol: string }) => `${r.tradeDate}|${r.symbol}`}
           pagination={false}
+          scroll={{ x: 1200 }}
           columns={[
             { dataIndex: 'tradeDate', title: '日期', width: 110 },
             { dataIndex: 'symbol', title: '标的', width: 110 },

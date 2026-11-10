@@ -11,6 +11,7 @@ import { HeatmapChart } from 'echarts/charts'
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { MarketQuoteRow } from '@/api/market'
+import { getChartThemePalette } from '../../chartTheme'
 
 echarts.use([HeatmapChart, CalendarComponent, TooltipComponent, VisualMapComponent, UniversalTransition, CanvasRenderer])
 
@@ -22,9 +23,13 @@ export default defineComponent({
   setup(props) {
     const el = ref<HTMLDivElement | null>(null)
     let chart: echarts.ECharts | null = null
+    // 容器宽度变化（双列↔纵排、窗口拖动）后画布不会自动重排，ResizeObserver 驱动 resize
+    let ro: ResizeObserver | null = null
 
     const render = () => {
       if (!chart) return
+      // canvas 吃不到 CSS 变量，每次 render 现读主题色板；深浅切换由 theme-change 监听触发重渲染
+      const theme = getChartThemePalette()
       // 同日聚合：全部标的 changePct 均值（方向当日整体冷热）
       const byDate = new Map<string, { sum: number; n: number }>()
       for (const r of props.records) {
@@ -42,10 +47,12 @@ export default defineComponent({
         return
       }
       const first = String(data[0][0])
-      const last = String(data[data.length - 1][0])
       const year = first.slice(0, 4)
       chart.setOption({
         tooltip: {
+          backgroundColor: theme.bgPopup,
+          borderColor: theme.borderBase,
+          textStyle: { color: theme.textBase },
           formatter: (p: any) => `${p.value[0]} 日均涨跌 ${p.value[1] > 0 ? '+' : ''}${p.value[1]}%`
         },
         visualMap: {
@@ -55,17 +62,23 @@ export default defineComponent({
           orient: 'horizontal',
           left: 'center',
           top: 0,
-          inRange: { color: ['#52c41a', '#ffffff', '#f5222d'] }
+          textStyle: { color: theme.textSecondary },
+          // 绿(负) → 中性档取容器卡片底色（随主题，深色下不再是刺眼白块） → 红(正)
+          inRange: { color: ['#52c41a', theme.bgCanvas, '#f5222d'] }
         },
         calendar: {
           top: 56,
           left: 48,
           right: 16,
           cellSize: ['auto', 16],
-          range: [first, last],
+          // range 固定全年：数据仅数日时收缩 range 会产生巨型格子（一行两格铺满、遮挡 visualMap）
+          range: [`${year}-01-01`, `${year}-12-31`],
+          // 格子底透明（默认白块，深色卡片上炸眼）+ 月分隔线主题化
+          itemStyle: { color: 'transparent', borderColor: theme.borderSplit, borderWidth: 0.5 },
+          splitLine: { show: false },
           yearLabel: { show: false },
-          monthLabel: { nameMap: 'ZH' },
-          dayLabel: { nameMap: 'ZH', firstDay: 1 }
+          monthLabel: { nameMap: 'ZH', color: theme.textSecondary },
+          dayLabel: { nameMap: 'ZH', firstDay: 1, color: theme.textSecondary }
         },
         series: [
           {
@@ -75,16 +88,22 @@ export default defineComponent({
           }
         ]
       })
-      void year
     }
 
     onMounted(() => {
       if (!el.value) return
       chart = echarts.init(el.value)
       render()
+      // 深浅切换（html[theme] 变更）后重渲染，canvas 配色跟随主题
+      window.addEventListener('theme-change', render)
+      ro = new ResizeObserver(() => chart?.resize())
+      ro.observe(el.value)
     })
     watch(() => props.records, render, { deep: false })
     onBeforeUnmount(() => {
+      window.removeEventListener('theme-change', render)
+      ro?.disconnect()
+      ro = null
       chart?.dispose()
       chart = null
     })

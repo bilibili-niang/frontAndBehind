@@ -26,8 +26,8 @@
 }
 
 .ice-market-outlook__stat-num {
-  font-size: var(--text-lg, 18px);
-  font-weight: var(--font-weight-bold);
+  font-size: 18px;
+  font-weight: 600;
   color: var(--color-text-base);
 }
 
@@ -37,7 +37,7 @@
 
 .ice-market-outlook__stat-label {
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+  font-size: 13px;
 }
 
 // 命中曲线（echarts 容器需定高）
@@ -52,7 +52,7 @@
 .ice-market-outlook__curve-title {
   margin-bottom: var(--ice-spacing-xs);
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+  font-size: 13px;
 }
 
 .ice-hit-curve {
@@ -88,7 +88,7 @@
 }
 
 .ice-market-outlook__date {
-  font-weight: var(--font-weight-bold);
+  font-weight: 600;
   color: var(--color-text-base);
 }
 
@@ -115,7 +115,7 @@
 }
 
 .ice-market-outlook__action {
-  font-weight: var(--font-weight-bold);
+  font-weight: 600;
 }
 
 .ice-market-outlook__amount {
@@ -137,7 +137,7 @@
     height: 8px;
     border-radius: 50%;
     margin-right: var(--ice-spacing-xs);
-    background: var(--color-text-quaternary, var(--color-text-secondary));
+    background: var(--color-text-secondary);
   }
 
   &[data-conviction='high']::before {
@@ -164,7 +164,7 @@
 .ice-market-outlook__focus-symbol {
   flex: 0 0 88px;
   color: var(--ice-color-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: 600;
 }
 
 .ice-market-outlook__focus-conclusion {
@@ -182,14 +182,14 @@
 
 .ice-market-outlook__risk {
   color: var(--ice-color-danger);
-  font-size: var(--text-sm);
+  font-size: 13px;
 }
 
 .ice-market-outlook__empty {
   grid-column: 1 / -1;
   text-align: center;
   color: var(--color-text-secondary);
-  padding: var(--ice-spacing-xl, 32px) 0;
+  padding: var(--ice-spacing-xl) 0;
 }
 
 .ice-market-outlook__pager {

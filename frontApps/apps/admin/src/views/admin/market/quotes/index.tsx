@@ -95,11 +95,13 @@ export default defineComponent({
         {records.value.length > 0 && (
           <div class="ice-market-quotes__charts">
             <div class="ice-market-quotes__chart-block">
-              <div class="ice-market-quotes__chart-title">收盘走势（当前页快照，按标的分线）</div>
+              <div class="ice-market-quotes__chart-title">收盘走势</div>
+              <div class="ice-market-quotes__chart-subtitle">当前页快照 · 按标的分线</div>
               <QuoteChart records={records.value} />
             </div>
             <div class="ice-market-quotes__chart-block">
-              <div class="ice-market-quotes__chart-title">日历热力（当日基准涨跌均值，红涨绿跌）</div>
+              <div class="ice-market-quotes__chart-title">日历热力</div>
+              <div class="ice-market-quotes__chart-subtitle">当日基准涨跌均值 · 红涨绿跌</div>
               <CalendarHeatmap records={records.value} />
             </div>
           </div>
@@ -110,6 +112,7 @@ export default defineComponent({
             dataSource={records.value}
             rowKey="id"
             loading={loading.value}
+            scroll={{ x: 1130 }}
             pagination={{
               current: current.value,
               pageSize: size.value,
@@ -128,52 +131,53 @@ export default defineComponent({
               {
                 dataIndex: 'symbolName',
                 title: '名称',
-                minWidth: 150,
+                minWidth: 140,
                 customRender: ({ text }: { text: string }) => text || '-'
               },
               {
                 dataIndex: 'close',
-                title: '收盘',
-                width: 100,
+                title: '收盘 / 涨跌幅',
+                width: 150,
                 align: 'right',
-                customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
-              },
-              {
-                dataIndex: 'changePct',
-                title: '涨跌幅',
-                width: 100,
-                align: 'right',
-                customRender: ({ text }: { text: number | null }) => (
-                  <span class="ice-market-quotes__change" data-change={text !== null && text > 0 ? 'up' : text !== null && text < 0 ? 'down' : 'flat'}>
-                    {changeText(text)}
+                customRender: ({ record }: { record: MarketQuoteRow }) => (
+                  <span class="ice-market-quotes__close">
+                    <span class="ice-market-quotes__close-num">
+                      {record.close === null ? '-' : Number(record.close).toFixed(4)}
+                    </span>
+                    <span
+                      class="ice-market-quotes__change"
+                      data-change={record.changePct !== null && record.changePct > 0 ? 'up' : record.changePct !== null && record.changePct < 0 ? 'down' : 'flat'}
+                    >
+                      {changeText(record.changePct)}
+                    </span>
                   </span>
                 )
               },
               {
                 dataIndex: 'open',
                 title: '开盘',
-                width: 100,
+                width: 90,
                 align: 'right',
                 customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
               },
               {
                 dataIndex: 'high',
                 title: '最高',
-                width: 100,
+                width: 90,
                 align: 'right',
                 customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
               },
               {
                 dataIndex: 'low',
                 title: '最低',
-                width: 100,
+                width: 90,
                 align: 'right',
                 customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
               },
               {
                 dataIndex: 'volume',
                 title: '成交量',
-                width: 120,
+                width: 110,
                 align: 'right',
                 customRender: ({ text }: { text: number | null }) =>
                   text === null ? '-' : Number(text).toLocaleString('zh-CN')
@@ -181,7 +185,7 @@ export default defineComponent({
               {
                 dataIndex: 'turnover',
                 title: '成交额',
-                width: 130,
+                width: 120,
                 align: 'right',
                 customRender: ({ text }: { text: number | null }) =>
                   text === null ? '-' : `${(Number(text) / 1e8).toFixed(2)} 亿`
@@ -189,7 +193,7 @@ export default defineComponent({
               {
                 dataIndex: 'source',
                 title: '来源',
-                width: 110,
+                width: 100,
                 customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
               }
             ]}
@@ -198,7 +202,8 @@ export default defineComponent({
 
         {!sourceFilter.value && (
           <div class="ice-market-quotes__compare">
-            <div class="ice-market-quotes__compare-title">跨源对比（同标的同日多源收盘/涨跌幅对齐，互斥采集互为备份）</div>
+            <div class="ice-market-quotes__compare-title">跨源对比</div>
+            <div class="ice-market-quotes__compare-subtitle">同标的同日多源收盘/涨跌幅对齐 · 互斥采集互为备份</div>
             <SourceCompare records={records.value} />
           </div>
         )}
