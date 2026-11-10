@@ -15,6 +15,9 @@ import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { sendMail } from '@/service/Report/mailer'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
+import MarketRepository from '@/repository/MarketRepository'
+import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import { Op } from 'sequelize'
 
 const ALERTS_KEY_PREFIX = 'market_event_alerts:'
 
@@ -87,6 +90,48 @@ export const marketEventAnalysisNode: NodeExecutor = {
       throw new NodeRunError(`事件关联分析失败：${String((e as any)?.message ?? e).slice(0, 160)}`)
     }
     const impacts: EventImpact[] = Array.isArray(parsed.impacts) ? parsed.impacts : []
+
+    // 落库（时间轴数据源）：targets 文本中出现的 6 位代码提取当日涨跌快照
+    const latest = (await MarketQuoteDaily.findOne({
+      where: { direction: 'pan_market' } as any,
+      order: [['tradeDate', 'DESC']],
+      attributes: ['tradeDate'],
+      raw: true
+    })) as any
+    const tradeDate = latest ? String(latest.tradeDate).slice(0, 10) : dateStr
+    const targetCodes = new Set<string>()
+    for (const i of impacts) for (const t of i.targets ?? []) for (const c of String(t).match(/\d{6}/g) ?? []) targetCodes.add(c)
+    const snapRows = targetCodes.size
+      ? (await MarketQuoteDaily.findAll({
+          where: { tradeDate, symbol: { [Op.in]: [...targetCodes] } } as any,
+          attributes: ['symbol', 'symbolName', 'changePct'],
+          raw: true
+        })) as any[]
+      : []
+    const snapshotMap = new Map<string, { symbol: string; name: string; changePct: number | null }>()
+    for (const r of snapRows) {
+      if (!snapshotMap.has(String(r.symbol))) {
+        snapshotMap.set(String(r.symbol), {
+          symbol: String(r.symbol),
+          name: String(r.symbolName ?? r.symbol),
+          changePct: r.changePct === null || r.changePct === undefined ? null : Number(r.changePct)
+        })
+      }
+    }
+    const analyzedAt = new Date(Date.now() + 8 * 3600 * 1000)
+    await new MarketRepository().saveEventImpacts(
+      impacts.map(i => ({
+        tradeDate,
+        analyzedAt,
+        impact: String(i.impact ?? 'low'),
+        direction: String(i.direction ?? '中性'),
+        targets: i.targets ?? [],
+        events: i.events ?? [],
+        targetsSnapshot: [...snapshotMap.values()],
+        analysis: i.analysis ?? null,
+        sourceRunId: ctx.runId ?? null
+      }))
+    )
 
     // 当日已推送事件去重（同标题不重复推送）
     const repo = new CronConfigRepository()

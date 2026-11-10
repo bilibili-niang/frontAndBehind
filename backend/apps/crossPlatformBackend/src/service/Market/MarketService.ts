@@ -248,6 +248,16 @@ export default class MarketService {
     return sub.directions.flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => String(s.code)))
   }
 
+  // ---------- 事件影响（时间轴） ----------
+
+  /** 事件影响分页（时间轴数据，日期/级别/方向筛选） */
+  async paginateEventImpacts(
+    options: { current: number; size: number },
+    filters: { tradeDate?: string; impact?: string; direction?: string }
+  ) {
+    return this.repo.paginateEventImpacts(options, filters)
+  }
+
   // ---------- 命中回填 ----------
 
   /**

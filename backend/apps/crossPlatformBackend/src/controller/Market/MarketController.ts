@@ -159,6 +159,35 @@ export class MarketController {
     }
   }
 
+  @routeConfig({ method: 'get', path: '/market/events', summary: '事件影响时间轴（分页，date/impact/direction 筛选）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async eventImpacts(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      const current = normalizePage(q.current, 1)
+      const size = Math.min(100, Math.max(1, normalizePage(q.size, 50)))
+      const result = await service.paginateEventImpacts(
+        { current, size },
+        {
+          tradeDate: q.date ? String(q.date) : undefined,
+          impact: q.impact ? String(q.impact) : undefined,
+          direction: q.direction ? String(q.direction) : undefined
+        }
+      )
+      // findAndCountAll（rows/count）转标准分页契约（§8.3 records/total/current/size）
+      const data = {
+        records: result.rows.map((r: any) => r.toJSON()),
+        total: result.count,
+        current,
+        size
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `事件查询失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
   @routeConfig({ method: 'get', path: '/market/symbol/quote', summary: '标的实时报价（腾讯批量，codes=sh588000,sz159915）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketCommonRes)
