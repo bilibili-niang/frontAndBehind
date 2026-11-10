@@ -54,14 +54,19 @@ export const marketSaveNode: NodeExecutor = {
     }
   ],
   async run(ctx) {
-    requireConfig(ctx, ['direction', 'quotesRef'])
+    // quotesRef 可选化（2026-11-10）：纯新闻落库场景（42 盘中事件链）只带 newsRef 合法
+    requireConfig(ctx, ['direction'])
     const direction = interpolateText(String(ctx.config.direction), ctx.vars).trim()
     const explicitSlot = ctx.config.slot === undefined || ctx.config.slot === null ? '' : interpolateText(String(ctx.config.slot), ctx.vars).trim()
     const slot = resolveSlot(explicitSlot)
     if (!slot) throw new NodeRunError(`slot 必须为 am|pm 或留空自动判定，收到：${explicitSlot}`)
 
-    const quotes = interpolateValue(String(ctx.config.quotesRef), { scope: ctx.vars })
-    if (!Array.isArray(quotes)) throw new NodeRunError(`行情引用解析结果不是数组：${ctx.config.quotesRef}`)
+    let quotes: NormalizedQuote[] = []
+    if (ctx.config.quotesRef) {
+      const resolved = interpolateValue(String(ctx.config.quotesRef), { scope: ctx.vars })
+      if (!Array.isArray(resolved)) throw new NodeRunError(`行情引用解析结果不是数组：${ctx.config.quotesRef}`)
+      quotes = resolved
+    }
     let news: NormalizedNews[] = []
     if (ctx.config.newsRef) {
       const resolved = interpolateValue(String(ctx.config.newsRef), { scope: ctx.vars })
@@ -102,6 +107,7 @@ export const marketSaveNode: NodeExecutor = {
       return {
         quoteCount: saved.quoteCount,
         newsCount: saved.newsCount,
+        newsNewTitles: saved.newsNewTitles ?? [],
         outlookId: saved.outlook ? (saved.outlook as any).id : null
       }
     } catch (e) {

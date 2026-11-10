@@ -13,6 +13,16 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 | update-system-prompt.ts | 40/41 llm system prompt 加约束：邮件正文禁止客套称呼（「尊敬的投资者」等），开头直接研判内容 |
 | upgrade-intraday.ts | 盘中加密采集改造（2026-11-10）：工作流 42 扩三方向串行链（tech→bond→pan 各段 pull+save），cron `10 9,21 * * *` → `0 10,11,14,21 * * 1-5`（10:00/11:00/14:00 盘中 + 21:00 收盘轮，去掉 09:10 盘前冗余轮）。幂等 |
 | wire-anomaly-node.ts | 工作流 42 尾部接入 marketAnomalyMonitor 异动监控节点（save→anomaly→output）。幂等 |
+| wire-news-chain.ts | 42 接入盘中事件链：pan_market 补新闻源（cls/wallstreetcn/jin10/sina7x24）+ save_pan→pull_news→save_news(纯新闻落库)→event_analysis→anomaly。幂等 |
+
+## 盘中事件关联分析（2026-11-10 增强批次）
+
+- 节点 `marketEventAnalysis.ts`：save_news 落库产出「本轮新建新闻」（upsertNews newTitles 真增量口径），
+  LLM 关联分析（事件→板块/关注标的→利好利空→影响级别 high/medium/low），**仅 high 即时发邮件**（用户拍板门槛）
+- marketSave quotesRef 可选化（纯新闻落库合法）；upsertNews 返回 { saved, newTitles }
+- 事件按标题当日去重（cron_config `market_event_alerts:{tradeDate}`）；451 审查重试同款
+- 首轮实测：39 条新事件 → 5 组影响判定 → 2 项高影响发信（软银亏损压制纳指/地缘风险利好国债）
+- LLM 分析口径：低影响事件合并归 low 不发，medium 落 run step 供 21:00 研判轮历史查证
 
 ## 盘中异动即时邮件（2026-11-10 增强批次）
 
