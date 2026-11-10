@@ -36,10 +36,10 @@ async function main() {
   })
 
   const explicitDay = process.argv[2]
-  // 候选日：库内有新闻且（显式指定 或 尚无影响记录）的日期（北京时间口径：DATE(DATE_ADD(publishedAt, INTERVAL 8 HOUR))）
+  // 候选日：库内有新闻且（显式指定 或 尚无影响记录）的日期（北京时间口径：DATE(publishedAt)）
   // DATE_FORMAT 直接出字符串，绕开 mysql2 对 DATE/DATEONLY 的时区对象化假象（2026-11-10 实测坑）
   const [dayRows] = await conn.execute(
-    "SELECT DATE_FORMAT(DATE_ADD(publishedAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day, COUNT(*) AS n FROM market_news GROUP BY day ORDER BY day DESC"
+    "SELECT DATE_FORMAT(publishedAt, '%Y-%m-%d') AS day, COUNT(*) AS n FROM market_news GROUP BY day ORDER BY day DESC"
   )
   const [impactDays] = await conn.execute("SELECT DISTINCT DATE_FORMAT(tradeDate, '%Y-%m-%d') AS tradeDate FROM market_event_impact")
   const impactedDays = new Set((impactDays as any[]).map(r => String(r.tradeDate).slice(0, 10)))
@@ -50,7 +50,7 @@ async function main() {
 
   for (const { day, n: newsCount } of days) {
     const [newsRows] = await conn.execute(
-      'SELECT source, title, publishedAt FROM market_news WHERE DATE(DATE_ADD(publishedAt, INTERVAL 8 HOUR)) = ? ORDER BY publishedAt ASC',
+      'SELECT source, title, publishedAt FROM market_news WHERE DATE(publishedAt) = ? ORDER BY publishedAt ASC',
       [day]
     )
     const [quoteRows] = await conn.execute(
