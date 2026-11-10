@@ -65,6 +65,7 @@ import { newsPullNode } from './nodes/newsPull'
 import { marketSaveNode } from './nodes/marketSave'
 import { marketBreadthNode } from './nodes/marketBreadth'
 import { marketAnomalyMonitorNode } from './nodes/marketAnomalyMonitor'
+import { marketWatchedHoldingsNode } from './nodes/marketWatchedHoldings'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -73,6 +74,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   marketSaveNode,
   marketBreadthNode,
   marketAnomalyMonitorNode,
+  marketWatchedHoldingsNode,
   conditionNode,
   outputNode,
   subflowNode,

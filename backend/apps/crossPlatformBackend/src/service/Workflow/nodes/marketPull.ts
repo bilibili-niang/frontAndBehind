@@ -15,6 +15,7 @@ import { fetchTencentQuotes, parseTencentText } from '../utils/marketParsers/ten
 import { fetchSinaQuotes, parseSinaText } from '../utils/marketParsers/sina'
 import { fetchFundNav, parseFundNav } from '../utils/marketParsers/fund'
 import { type NormalizedQuote, MarketParseError } from '../utils/marketParsers/normalize'
+import MarketService from '@/service/Market/MarketService'
 
 /** 单源配置形态（sources textarea JSON 数组的一项） */
 interface MarketSourceDef {
@@ -45,21 +46,39 @@ export const marketPullNode: NodeExecutor = {
       key: 'sources',
       label: '源配置',
       type: 'textarea',
-      required: true,
-      help: 'JSON 数组，形态：\n[{"source":"eastmoney","secids":["1.588000"]},\n {"source":"tencent","codes":["sh588000"]},\n {"source":"sina","codes":["sh588000"]},\n {"source":"fund","codes":["110022"]}]'
+      help: 'JSON 数组，形态：\n[{"source":"eastmoney","secids":["1.588000"]},\n {"source":"tencent","codes":["sh588000"]},\n {"source":"sina","codes":["sh588000"]},\n {"source":"fund","codes":["110022"]}]。\nuseSubscription=true 时忽略本配置，运行时读订阅配置对应方向的 quoteSources'
+    },
+    {
+      key: 'useSubscription',
+      label: '动态读订阅配置',
+      type: 'boolean',
+      defaultValue: false,
+      help: 'true=运行时读订阅配置该方向的 quoteSources（标的池变更立即生效，无需改画布）；false=用静态 sources JSON'
     },
     { key: 'concurrency', label: '源并发上限', type: 'number', defaultValue: 2, help: 'p-limit，礼貌抓取建议 2~3' }
   ],
   async run(ctx) {
-    requireConfig(ctx, ['direction', 'sources'])
+    requireConfig(ctx, ['direction'])
     const direction = interpolateText(String(ctx.config.direction), ctx.vars).trim()
     if (!direction) throw new NodeRunError('方向 key 解析后为空（检查 {{引用}} 是否命中）')
-    const sourcesRaw = interpolateText(String(ctx.config.sources), ctx.vars)
+
     let sourceDefs: MarketSourceDef[]
-    try {
-      sourceDefs = JSON.parse(sourcesRaw)
-    } catch {
-      throw new NodeRunError(`源配置不是合法 JSON：${sourcesRaw.slice(0, 120)}`)
+    if (ctx.config.useSubscription === true) {
+      // 动态口径：标的池/关注清单变更后下一轮采集即生效（2026-11-10 移动端加关注需求）
+      const sub = await new MarketService().getSubscription()
+      const dir = sub.directions.find(d => d.key === direction)
+      sourceDefs = (dir?.quoteSources ?? []) as MarketSourceDef[]
+      if (!Array.isArray(sourceDefs) || sourceDefs.length === 0) {
+        throw new NodeRunError(`订阅配置方向 ${direction} 无 quoteSources（先在标的池页配置源清单）`)
+      }
+    } else {
+      requireConfig(ctx, ['sources'])
+      const sourcesRaw = interpolateText(String(ctx.config.sources), ctx.vars)
+      try {
+        sourceDefs = JSON.parse(sourcesRaw)
+      } catch {
+        throw new NodeRunError(`源配置不是合法 JSON：${sourcesRaw.slice(0, 120)}`)
+      }
     }
     if (!Array.isArray(sourceDefs) || sourceDefs.length === 0) {
       throw new NodeRunError('源配置必须为非空 JSON 数组')

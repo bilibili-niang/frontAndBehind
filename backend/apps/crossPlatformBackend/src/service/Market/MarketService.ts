@@ -13,6 +13,7 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketRepository from '@/repository/MarketRepository'
 import { marketPullNode } from '../Workflow/nodes/marketPull'
 import { newsPullNode } from '../Workflow/nodes/newsPull'
+import { fetchTencentQuotes, parseTencentText } from '../Workflow/utils/marketParsers/tencent'
 import type { NormalizedNews, NormalizedQuote } from '../Workflow/utils/marketParsers/normalize'
 
 export const MARKET_SUBSCRIPTION_KEY = 'market_subscription'
@@ -235,10 +236,15 @@ export default class MarketService {
     return { quoteCount, newsCount, outlook: outlookRow }
   }
 
+  /**
+   * watchedFocus 校验白名单。2026-11-10 起 prompt 的关注清单是**全方向并集**
+   * （marketWatchedHoldings 节点输出 watchedText，移动端关注的全局语义——用户关注了
+   * 红利低波 ETF 就要在科技研判邮件里也看到它的重点结论），故白名单同步放宽为并集。
+   */
   private async getWatchedSymbols(direction: string): Promise<string[]> {
+    void direction
     const sub = await this.getSubscription()
-    const dir = sub.directions.find(d => d.key === direction)
-    return (dir?.symbols ?? []).filter(s => s?.watched).map(s => s.code)
+    return sub.directions.flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => String(s.code)))
   }
 
   // ---------- 命中回填 ----------
@@ -397,5 +403,76 @@ export default class MarketService {
       .filter(r => String(r.tradeDate) >= since)
       .sort((a, b) => (a.tradeDate === b.tradeDate ? (a.slot < b.slot ? 1 : -1) : a.tradeDate < b.tradeDate ? 1 : -1))
     return { summary, timeline }
+  }
+
+  // ---------- 基金持仓穿透（2026-11-10 移动端加关注需求） ----------
+
+  /**
+   * 基金前十大持仓 + 持仓股当日行情（季报披露口径，天天基金 f10，后端代发——公司网不可直连外网）。
+   * 数据滞后性：季报披露（最迟季度结束后 15 个工作日），权重与最新实盘有偏差，研判参考用。
+   * 解析口径：FundArchivesDatas.aspx 返回 apidata={content:"<table..."}，正则按 tr 拆行抽
+   * 代码（首个 6 位数字链接）/名称（tol 单元格）/占净值比（带 % 的 tor 单元格）——结构漂移即报错不静默。
+   */
+  async getFundHoldings(code: string): Promise<{
+    code: string
+    name: string | null
+    reportDate: string | null
+    holdings: Array<{ code: string; name: string; ratioPct: number | null; price: number | null; changePct: number | null }>
+  }> {
+    if (!/^\d{6}$/.test(code)) throw new BusinessError(`基金代码不合法：${code}`)
+    const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+    const res = await fetch(`https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=${code}&topline=10`, {
+      headers: { 'User-Agent': UA, Referer: `https://fundf10.eastmoney.com/ccmx_${code}.html` },
+      signal: AbortSignal.timeout(20000)
+    })
+    if (!res.ok) throw new BusinessError(`天天基金持仓接口 HTTP ${res.status}`)
+    const text = await res.text()
+
+    const fundName = text.match(/title='([^']+)'[\s\S]*?href='http:\/\/fund\.eastmoney\.com/)?.[1] ?? null
+    const quarterM = text.match(/(\d{4})年(\d{1,2})季度股票投资明细/)
+    const reportDate = quarterM ? `${quarterM[1]}Q${quarterM[2]}` : null
+    // f10 可能返回多个报告期段落（最新在前）——无捕获组 split 后取第一段内容，防跨季度重复
+    const parts = text.split(/\d{4}年\d{1,2}季度股票投资明细/)
+    const parseText = parts.length >= 2 ? parts[1] : text
+
+    const trs = parseText.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) ?? []
+    const strip = (html: string) => html.replace(/<[^>]+>/g, '').trim()
+    const holdings: Array<{ code: string; name: string; ratioPct: number | null }> = []
+    for (const tr of trs) {
+      const codeM = tr.match(/<a[^>]*>(\d{6})<\/a>/)
+      if (!codeM) continue
+      const nameM = tr.match(/class='tol'><a[^>]*>([^<]+)<\/a>/)
+      const ratioM = tr.match(/class='tor'>([\d.]+%)/)
+      if (!nameM) continue
+      holdings.push({
+        code: codeM[1],
+        name: strip(nameM[1]),
+        ratioPct: ratioM ? Number(ratioM[1].replace('%', '')) : null
+      })
+    }
+    if (!holdings.length) throw new BusinessError(`基金 ${code} 持仓解析为空（接口结构可能漂移）`)
+
+    // 持仓股当日行情（腾讯批量，前缀：6 开头 sh、0/3 开头 sz）
+    const toPrefix = (c: string) => (c[0] === '6' ? 'sh' : 'sz')
+    const quotes = parseTencentText(await fetchTencentQuotes(holdings.map(h => toPrefix(h.code) + h.code)), {
+      direction: 'fund_holdings'
+    })
+    const quoteByCode = new Map(quotes.map(q => [q.symbol, q]))
+
+    return {
+      code,
+      name: fundName,
+      reportDate,
+      holdings: holdings.map(h => {
+        const q = quoteByCode.get(h.code)
+        return {
+          code: h.code,
+          name: h.name,
+          ratioPct: h.ratioPct,
+          price: q?.close ?? null,
+          changePct: q?.changePct ?? null
+        }
+      })
+    }
   }
 }
