@@ -13,15 +13,21 @@ export interface MarketDirectionOption {
 
 export const MARKET_DIRECTIONS: readonly MarketDirectionOption[] = [
   { key: "tech", label: "科技" },
-  { key: "bond_dividend_lowvol", label: "国债&红利低波" }
+  { key: "bond_dividend_lowvol", label: "国债&红利低波" },
+  { key: "pan_market", label: "全市场ETF" }
 ];
 
 export type MarketDirectionKey = string;
 
 export const DIRECTION_META: Record<string, { label: string; benchmark: string; benchmarkName: string }> = {
   tech: { label: "科技", benchmark: "1.000688", benchmarkName: "科创50指数" },
-  bond_dividend_lowvol: { label: "国债&红利低波", benchmark: "2.H30269", benchmarkName: "红利低波指数" }
+  bond_dividend_lowvol: { label: "国债&红利低波", benchmark: "2.H30269", benchmarkName: "红利低波指数" },
+  // 全景采集方向（2026-11-10 扩收录）：Top 500 ETF 只采行情，无基准锚、无研判
+  pan_market: { label: "全市场ETF", benchmark: "", benchmarkName: "" }
 };
+
+/** 全景方向判定：只采集不研判（无 benchmark/outlook，研判页该方向恒为空态） */
+export const isPanMarket = (direction: string): boolean => direction === "pan_market";
 
 // ============ 红涨绿跌 ============
 

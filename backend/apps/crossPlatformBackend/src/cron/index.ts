@@ -256,6 +256,19 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
+    // 全市场 ETF 采集触发（2026-11-10 扩收录需求）：每日 09:10/21:10 错峰于研判双时点（09:00/21:00），
+    // 批量接口轻量（tencent/sina 各 ~9 批）；工作流定义已建（导入脚本幂等建「全市场ETF采集（pan_market）」），
+    // seed 先按内置停用落库，任务启用由导入脚本通过 /api/cron/jobs 直接建同名任务（seed 幂等按 type+name 不冲突）
+    name: '全市场ETF采集触发（pan_market）',
+    type: 'workflowTrigger',
+    description:
+      '每日 09:10/21:10 触发全市场 ETF 采集工作流（Top 500 按成交额，仅采集不研判，与研判双时点错峰）；definitionId 指向「全市场ETF采集（pan_market）」工作流',
+    scheduleType: 'cron',
+    schedule: '10 9,21 * * *',
+    config: { definitionId: 0 },
+    enabled: false
+  },
+  {
     name: '市场研判命中回填（内置）',
     type: 'marketOutlookBackfill',
     description:

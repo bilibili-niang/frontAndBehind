@@ -195,8 +195,11 @@ export default class MarketService {
   /** 一轮运行结果落库（行情必存；新闻可选；研判可选——LLM 失败时仅存行情/新闻，不阻塞 §11 边界） */
   async saveRunResults(params: SaveRunResultsParams) {
     const { direction, slot } = params
-    if (!DIRECTION_BENCHMARKS[direction]) {
-      throw new BusinessError(`未知方向：${direction}（已知：${Object.keys(DIRECTION_BENCHMARKS).join('、')}）`)
+    // pan_market 全景采集方向（2026-11-10）：只采行情入库不研判，无基准锚、无关注清单
+    if (!DIRECTION_BENCHMARKS[direction] && direction !== 'pan_market') {
+      throw new BusinessError(
+        `未知方向：${direction}（已知：${Object.keys(DIRECTION_BENCHMARKS).join('、')}、pan_market）`
+      )
     }
     if (slot !== 'am' && slot !== 'pm') throw new BusinessError(`slot 必须为 am|pm，收到：${slot}`)
 
