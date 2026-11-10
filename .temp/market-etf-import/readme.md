@@ -1,0 +1,33 @@
+# market-etf-import — 全市场 ETF Top 500 收录脚本
+
+2026-11-10 扩收录需求（用户拍板：全市场主流 ETF Top N + 分层研判）：新增 `pan_market` 全景采集方向，
+Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件（与科技/红利两方向精选池分层）。
+
+## 脚本清单
+
+| 脚本 | 用途 |
+|------|------|
+| fetch-etf-list.mjs | 后端代发拉 eastmoney clist 全市场 ETF（fs=b:MK0021~24，按 f6 成交额降序）Top N，翻页（单页 100 上限），落盘 etf-list.json |
+| import-pan-market.ts | 一站式导入：订阅配置加 pan_market 方向（500 只 watched:false + tencent/sina 60 个/组分批 quoteSources）→ 建「全市场ETF采集（pan_market）」工作流（start→pull→save→output，无 LLM/新闻/邮件）→ 建 workflowTrigger cron 任务（10 9,21 * * * 错峰）并启用。幂等（方向按 key、工作流/任务按 name 查重） |
+
+## 运行方式
+
+```bash
+# 1. 拉清单（外网需可达 eastmoney；公司网让本机代发即可，fetch 直连）
+node Z:\frontAndBehind\.temp\market-etf-import\fetch-etf-list.mjs 500
+
+# 2. 导入（要求 dev 后端 3279 在跑，连生产库）
+cd backend/apps/crossPlatformBackend
+../../node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\import-pan-market.ts
+```
+
+## 配套代码改动（同批提交）
+
+- `MarketService.saveRunResults`：方向校验放行 `pan_market`（无 benchmark、无 outlook）
+- `cron/index.ts` BUILTIN_JOB_SEEDS：加「全市场ETF采集触发（pan_market）」seed（占位停用，任务由导入脚本直接建启用版，seed 按 type+name 幂等不冲突）
+- 前端 `constants/market.ts`：MARKET_DIRECTIONS/DIRECTION_META 加 pan_market，行情页自动出「全市场ETF」tab
+
+## 状态（2026-11-10）
+
+- [x] fetch-etf-list：Top 500 已落盘（成交额 0.2~196 亿）
+- [ ] import-pan-market：**未执行**——公司网故障（DNS 全挂 + 服务器 TCP EHOSTUNREACH），网络恢复后执行
