@@ -22,6 +22,10 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 - backfill-events.ts：事件影响历史回填——库内新闻按日（北京时间 DATE_FORMAT 口径）+ 当日行情概览
   逐日 LLM 关联分析落 market_event_impact（已有记录的日期幂等跳过；cls 软限流期间的历史新闻
   待解封后用 fetchClsNews lastTime 游标回溯补采，mode 待实施）
+- backfill-news-history.ts：历史新闻回溯采集（2026-11-10 晚补上，cls 已解封实测可用）——
+  参数传本次回溯天数（如 120），last_time 游标翻页到下限即停；direction 统一 pan_market、
+  限速 3.5s/页 + 失败退避 15s、INSERT IGNORE 幂等（uk: source+title+publishedAt）；
+  绝对下限 2026-07-28（行情最早日）。与 backfill-events.ts 组合完成「新闻补采 → 逐日归因」链路
 - 注意：mysql2 对 DATE/DATEONLY 有 8 小时对象化假象，SQL 层一律 DATE_FORMAT 出字符串（当日实测坑）
 
 ## 盘中事件关联分析（2026-11-10 增强批次）
