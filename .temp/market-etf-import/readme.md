@@ -30,4 +30,6 @@ cd backend/apps/crossPlatformBackend
 ## 状态（2026-11-10）
 
 - [x] fetch-etf-list：Top 500 已落盘（成交额 0.2~196 亿）
-- [ ] import-pan-market：**未执行**——公司网故障（DNS 全挂 + 服务器 TCP EHOSTUNREACH），网络恢复后执行
+- [x] import-pan-market：已执行成功——订阅配置 pan_market 500 只/18 批量组、工作流 #42、cron 任务已回填 definitionId=42 并启用（10 9,21 * * *）
+- [x] 验证：手动触发 run 5624 success，market_quote_daily 落库 1000 行（500 标的 × 2 源）；行情页「全市场ETF」tab 渲染正常（走势图/热力图无基准降级）
+- 注：期间公司网故障（DNS 全挂 + 服务器 TCP EHOSTUNREACH 约 20 分钟）导致后端进程崩溃重启一次，恢复后流程跑通
