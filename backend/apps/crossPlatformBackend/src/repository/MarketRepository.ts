@@ -68,8 +68,9 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
    * uk_news_source_title_published（2026-11-10 实测爆发）。uk 冲突即「该新闻已存在」的确定性信号，
    * 与 findOne 命中分支同样跳过，属幂等语义的显式实现。
    */
-  async upsertNews(items: NormalizedNews[]): Promise<number> {
+  async upsertNews(items: NormalizedNews[]): Promise<{ saved: number; newTitles: string[] }> {
     let saved = 0
+    const newTitles: string[] = []
     for (const n of items) {
       if (!n.title) continue
       const publishedAt = n.publishedAt ?? new Date()
@@ -93,12 +94,14 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
           extra: n.publishedAt ? { ...n.extra } : { ...n.extra, timeIsFetchTime: true }
         } as any)
         saved += 1
+        // 新建（真·增量事件）清单——盘中事件关联分析靠它判「本轮新发生的事」
+        newTitles.push(n.title)
       } catch (e) {
         if ((e as any)?.name === 'SequelizeUniqueConstraintError') continue
         throw e
       }
     }
-    return saved
+    return { saved, newTitles }
   }
 
   /** 研判落库（uk 幂等；重跑仅覆盖研判字段，回填字段永不覆写） */

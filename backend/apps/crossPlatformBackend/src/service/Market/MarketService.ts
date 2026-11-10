@@ -205,7 +205,8 @@ export default class MarketService {
     if (slot !== 'am' && slot !== 'pm') throw new BusinessError(`slot 必须为 am|pm，收到：${slot}`)
 
     const quoteCount = await this.repo.upsertQuotes(params.quotes ?? [])
-    const newsCount = params.news?.length ? await this.repo.upsertNews(params.news) : 0
+    const newsResult = params.news?.length ? await this.repo.upsertNews(params.news) : { saved: 0, newTitles: [] as string[] }
+    const newsCount = newsResult.saved
 
     let outlookRow = null
     if (params.outlook) {
@@ -233,7 +234,7 @@ export default class MarketService {
         riskNotes: o.riskNotes ?? null
       })
     }
-    return { quoteCount, newsCount, outlook: outlookRow }
+    return { quoteCount, newsCount, newsNewTitles: newsResult.newTitles, outlook: outlookRow }
   }
 
   /**
