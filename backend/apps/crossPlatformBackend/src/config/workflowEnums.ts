@@ -83,7 +83,8 @@ export const NODE_TYPES = [
   'marketBreadth',
   'marketAnomalyMonitor',
   'marketWatchedHoldings',
-  'marketEventAnalysis'
+  'marketEventAnalysis',
+  'marketNewsBatchAnalysis'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 
