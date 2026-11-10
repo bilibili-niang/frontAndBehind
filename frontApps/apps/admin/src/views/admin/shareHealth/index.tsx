@@ -8,7 +8,8 @@
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Modal, Segmented, Tag, message } from '@pkg/ui'
+import { Button, Segmented, Tag, message } from '@pkg/ui'
+import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useSearchTable, formatDate } from '@pkg/core'
 import {
   getLatestShareHealth,
@@ -79,16 +80,17 @@ export default defineComponent({
 
     /** 夸克缺口一键补 fid：触发定量重爬批次（noFid 队列，后台任务经 WS/消息盒子推进度） */
     const triggerFidBackfill = () => {
-      Modal.confirm({
+      useConfirmAction({
         title: '补一批夸克 fid',
-        content: '将以 4 道并发重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
-        okText: '开始补齐',
-        cancelText: '取消',
-        onOk: async () => {
+        content: () => '将以 4 道并发重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
+        confirmText: '开始补齐',
+        danger: true,
+        onConfirm: async () => {
           fidBackfilling.value = true
           try {
             const res = await adminBackfillFid(200)
             if (res?.isSuccess()) {
+              // 进度语义提示保留：开始/完成两个时机（api 层 adminBackfillFid 成功静默，无双弹）
               message.success('补 fid 批次已开始')
               abnormalTable.refresh()
               const latestRes = await getLatestShareHealth()

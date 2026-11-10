@@ -62,3 +62,9 @@
   color: var(--color-text-tertiary, var(--color-text-secondary));
   font-size: var(--text-sm);
 }
+
+.ice-market-symbol-add__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ice-spacing-sm);
+}

@@ -7,6 +7,7 @@
  */
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { Button, Switch, Table, Tabs, TabPane, Tag, message } from '@pkg/ui'
+import { useModal, useTableAction } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
 import {
   getSubscription,
@@ -42,7 +43,6 @@ export default defineComponent({
     const loading = ref(false)
     const saving = ref(false)
     const dirty = ref(false)
-    const showAdd = ref(false)
 
     const currentDirection = computed(
       () => subscription.value?.directions.find(d => d.key === activeKey.value) ?? null
@@ -55,8 +55,6 @@ export default defineComponent({
         const data = res?.getData()
         if (data) {
           subscription.value = data
-        } else {
-          message.error('订阅配置读取失败')
         }
       } finally {
         loading.value = false
@@ -80,16 +78,19 @@ export default defineComponent({
           name: symbol.name || symbol.code,
           id: symbol.code,
           tip: '移除标的',
-          successMsg: '',
+          successMsg: '已移出标的池，保存后生效',
           customContent: (r: { name: string; id: string }) => (
             <>确定要将「{r.name || r.id}」移出标的池吗？保存后生效。</>
           )
         },
         async () => {
           const dir = currentDirection.value
-          if (!dir) return
+          if (!dir) return { success: false }
           dir.symbols = dir.symbols.filter(s => s.code !== symbol.code)
           markDirty()
+          // commonDelete 对 undefined/null 返回值直接早退，必须返回 envelope 形态
+          // （非 ResponseChain 按 res.success 判定）才能触发 successMsg 成功提示
+          return { success: true }
         },
         () => {}
       )
@@ -108,6 +109,21 @@ export default defineComponent({
         added += 1
       }
       if (added > 0) markDirty()
+    }
+
+    // 添加标的弹层：useModal 命令式承载（分级②三环节，禁止 showXxx ref + v-if 新模式）
+    const openAddModal = () => {
+      let modal: { close?: () => void } | null = null
+      modal = useModal({
+        title: '新增标的',
+        width: 520,
+        content: () => (
+          <SymbolAddModal
+            onConfirm={(symbols: MarketSymbol[]) => addSymbols(symbols)}
+            onClose={() => modal?.close?.()}
+          />
+        )
+      })
     }
 
     const handleSave = async () => {
@@ -135,13 +151,7 @@ export default defineComponent({
                   基准：{dirMeta?.benchmarkName ?? '-'}（{dirMeta?.benchmark ?? '-'}）；星标关注 = 进入 LLM 逐标的重点研判
                 </span>
                 <div class="ice-market-symbols__actions">
-                  <Button
-                    onClick={() => {
-                      showAdd.value = true
-                    }}
-                  >
-                    + 添加标的
-                  </Button>
+                  <Button onClick={openAddModal}>+ 添加标的</Button>
                   <Button type="primary" disabled={!dirty.value} loading={saving.value} onClick={() => void handleSave()}>
                     保存配置
                   </Button>
@@ -195,11 +205,11 @@ export default defineComponent({
                     dataIndex: 'actions',
                     title: '操作',
                     width: 90,
-                    customRender: ({ record }: { record: MarketSymbol }) => (
-                      <Button type="text" danger onClick={() => removeSymbol(record)}>
-                        删除
-                      </Button>
-                    )
+                    customRender: ({ record }: { record: MarketSymbol }) =>
+                      useTableAction({
+                        // TableAction 消费 title/type 契约（label/danger:true 会静默失效）
+                        list: [{ title: '删除', type: 'danger', onClick: () => removeSymbol(record) }]
+                      })
                   }
                 ]}
               />
@@ -207,18 +217,6 @@ export default defineComponent({
             )
           })}
         </Tabs>
-
-        {showAdd.value && (
-          <SymbolAddModal
-            onConfirm={(symbols: MarketSymbol[]) => {
-              addSymbols(symbols)
-              showAdd.value = false
-            }}
-            onClose={() => {
-              showAdd.value = false
-            }}
-          />
-        )}
       </div>
     )
   }

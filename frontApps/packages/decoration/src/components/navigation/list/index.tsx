@@ -1,11 +1,11 @@
 // 小程序导航装修列表
 import { defineComponent } from 'vue'
-import { Button, message, Tag } from '@pkg/ui'
+import { Button, Tag } from '@pkg/ui'
 import { COMMON_STATUS_ON, useSearchTable, useTableAction } from '@pkg/core'
 import { $deleteNavigation, $updateNavigation } from '../../../api'
 import { STATUS_OPTIONS } from '@pkg/config'
 import { createNavigation, updateNavigation } from './modal'
-import { commonDelete } from '@pkg/utils'
+import { commonDelete, reqResolve } from '@pkg/utils'
 
 // 装修域 scene 统一口径：与应用 env 保持一致（后台写入什么场景，客户端就读什么场景）
 const DECORATE_SCENE = import.meta.env.VITE_APP_SCENE
@@ -88,24 +88,20 @@ export default defineComponent({
                   {
                     title: '开启',
                     disabled: record.status == COMMON_STATUS_ON,
-                    onClick: async () => {
-                      try {
-                        const res = await $updateNavigation(
+                    onClick: () => {
+                      reqResolve(
+                        $updateNavigation(
                           record.id,
                           {
                             status: COMMON_STATUS_ON,
                             scene: DECORATE_SCENE
                           }
                         )
-                        if (res?.success || res?.code === 200) {
-                          message.success(res?.msg || '开启成功')
-                          refresh()
-                        } else {
-                          message.error(res?.msg || '开启失败')
-                        }
-                      } catch (err: any) {
-                        message.error(err?.message || '开启失败')
-                      }
+                      )
+                        .reqToast({ successMsg: '已开启', errorMsg: '操作失败' })
+                        .then(res => {
+                          if (res) refresh()
+                        })
                     }
                   },
                   {

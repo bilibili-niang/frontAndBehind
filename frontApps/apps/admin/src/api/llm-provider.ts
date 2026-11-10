@@ -34,8 +34,10 @@ export const listLlmProviders = (): Promise<ResponseChain<LlmProviderConfig[]> |
 export const getDefaultLlmProvider = (): Promise<ResponseChain<LlmProviderConfig | null> | null> =>
   reqResolve(request.get('/api/llm/providers/default')).reqToast({ showSuccess: false, errorMsg: '获取默认 AI 供应商失败' })
 
-export const updateLlmProvider = (id: string, data: UpdateLlmProviderParams): Promise<ResponseChain<LlmProviderConfig> | null> =>
-  reqResolve(request.put(`/api/llm/providers/${id}`, data)).reqToast({ successMsg: '更新 AI 供应商成功', errorMsg: '更新 AI 供应商失败' })
+/** 表单弹窗专用（useCrud 场景）：不挂 reqToast——失败 reject 冒泡由 useCrud 统一弹错（弹窗保持打开），
+ * 成功提示由调用方 envelope.msg 承担，避免 api 层与 useCrud 内置提示双弹 */
+export const updateLlmProviderSilent = (id: string, data: UpdateLlmProviderParams): Promise<ResponseChain<LlmProviderConfig>> =>
+  reqResolve(request.put(`/api/llm/providers/${id}`, data))
 
 export const setDefaultLlmProvider = (id: string): Promise<ResponseChain<null> | null> =>
   reqResolve(request.post(`/api/llm/providers/${id}/set-default`)).reqToast({ successMsg: '设置默认 AI 供应商成功', errorMsg: '设置默认 AI 供应商失败' })

@@ -5,10 +5,11 @@
 import { defineComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { DeleteOutlined, EditOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons-vue'
-import { Button, message, Tag } from '@pkg/ui'
+import { Button, Tag } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
-import { deleteBlogArticle, getBlogManageDetail, updateBlogArticle } from '@/api/blog'
+import { useConfirmAction } from '@/composables/useConfirmAction'
+import { deleteBlogArticle, toggleBlogArticleStatus } from '@/api/blog'
 import type { BlogArticleSummary } from '@/api/blog'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -26,26 +27,23 @@ export default defineComponent({
   setup() {
     const router = useRouter()
 
-    // ========== 发布/下架（回读详情拿全文后全量 PUT） ==========
+    // ========== 发布/下架（api 层 toggleBlogArticleStatus：回读详情拿全文后全量 PUT，提示由 reqToast 按目标状态区分） ==========
     const togglePublish = async (record: BlogArticleSummary) => {
       const next: 0 | 1 = record.status === 1 ? 0 : 1
-      const detailRes = await getBlogManageDetail(record.id)
-      // 失败 toast 已由 api 层统一提示，这里只流程退出
-      if (!detailRes?.isSuccess()) return
-      const detail = detailRes.getData()
-      if (!detail) return
-      const res = await updateBlogArticle(record.id, {
-        title: detail.title,
-        content: detail.content,
-        status: next,
-        summary: detail.summary ?? undefined,
-        coverUrl: detail.coverUrl ?? undefined
+      const ok = await toggleBlogArticleStatus(record.id, next)
+      // 失败 toast 已由 api 层统一提示；成功后才刷新列表
+      if (ok) refresh()
+    }
+
+    // ========== 下架危险确认（下架后 C 端立即不可见）；发布为低危操作不加确认 ==========
+    const confirmOffline = (record: BlogArticleSummary) => {
+      useConfirmAction({
+        title: '下架文章',
+        content: () => <>确定下架文章「{record.title}」吗？下架后 C 端立即不可见。</>,
+        confirmText: '下架',
+        danger: true,
+        onConfirm: () => togglePublish(record)
       })
-      // 失败 toast 已由 api 层统一提示；成功补「已发布/已下架」提示并刷新列表
-      if (res?.isSuccess()) {
-        message.success(next === 1 ? '已发布' : '已下架')
-        refresh()
-      }
     }
 
     // ========== 删除（二次确认走 commonDelete：高危防线 + 提示 + 刷新统一） ==========
@@ -155,7 +153,8 @@ export default defineComponent({
                       ? {
                           title: '下架',
                           icon: <StopOutlined />,
-                          onClick: () => togglePublish(record)
+                          type: 'danger',
+                          onClick: () => confirmOffline(record)
                         }
                       : {
                           title: '发布',

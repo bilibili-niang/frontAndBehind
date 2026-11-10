@@ -1,20 +1,16 @@
 import {
-  defineComponent,
-  ref,
-  onMounted
+  defineComponent
 } from 'vue'
 import {
   useSearchTable,
   useTableAction
 } from '../../../components/search-table'
-import {Button, Tag, message} from '@pkg/ui'
+import {Button, Tag} from '@pkg/ui'
 import {commonDelete} from '@pkg/utils'
 import {
-  getRoleList,
   createRole,
   updateRole,
   deleteRole,
-  type Role,
   type CreateRoleData
 } from '../../../api/permission'
 import {onCreate, onUpdate} from './modal'
@@ -22,21 +18,6 @@ import {onCreate, onUpdate} from './modal'
 export default defineComponent({
   name: 'PermissionRole',
   setup() {
-    const roleList = ref<Role[]>([])
-
-    const loadRoles = async () => {
-      try {
-        const res = await getRoleList()
-        roleList.value = res
-      } catch (err) {
-        message.error('获取角色列表失败')
-      }
-    }
-
-    onMounted(() => {
-      loadRoles()
-    })
-
     const {
       Table,
       refresh

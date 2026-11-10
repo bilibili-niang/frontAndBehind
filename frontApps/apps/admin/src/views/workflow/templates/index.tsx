@@ -1,15 +1,15 @@
 /**
  * 邮件模板库（/workflow/templates，2026-10-19 S8）
- * 列表 + 新建/编辑（useModal 命令式弹窗）+ 沙箱预览（iframe sandbox：AI 生成 HTML 不插 DOM，防存储型 XSS）
- * +「填充示例数据」按 variables 清单渲染。
+ * 简单标准 CRUD：useCrud（新建/编辑表单弹窗）+ useSearchTable（use-crud-form 分级规则①）
+ * + 沙箱预览（iframe sandbox：AI 生成 HTML 不插 DOM，防存储型 XSS）。
  */
-import { defineComponent, ref, type PropType } from "vue";
-import { useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
+import { defineComponent } from "vue";
+import { useCrud, useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
 import { commonDelete } from "@pkg/utils";
-import { Button, Input, message } from "@pkg/ui";
+import { Button } from "@pkg/ui";
 import {
-  createEmailTemplate,
-  updateEmailTemplate,
+  createEmailTemplateSilent,
+  updateEmailTemplateSilent,
   deleteEmailTemplate,
   type EmailTemplateRow
 } from "@/api/workflow";
@@ -23,100 +23,117 @@ export const routeMeta: RouteMeta = {
   role: "admin"
 };
 
-/** 编辑表单主体：草稿态自持，校验通过后回抛完整行 */
-const TemplateEditor = defineComponent({
-  name: "TemplateEditor",
-  props: {
-    row: { type: Object as PropType<Partial<EmailTemplateRow>>, required: true }
-  },
-  emits: ["close", "save"],
-  setup(props, { emit }) {
-    const draft = ref<Partial<EmailTemplateRow>>({ ...props.row });
-    const variablesText = ref((props.row.variables || []).map(v => `${v.name}|${v.description || ""}`).join("\n"));
+/** useCrud 表单值：variables 表单态为「名称|说明」行文本，提交/回显时与数组互转 */
+interface EmailTemplateFormValue {
+  id?: number;
+  name: string;
+  subjectTpl: string;
+  bodyTpl: string;
+  variables: string;
+  source: EmailTemplateRow["source"];
+}
 
-    const submit = () => {
-      if (!draft.value.name?.trim() || !draft.value.subjectTpl?.trim() || !draft.value.bodyTpl?.trim()) {
-        message.warning("名称/主题/正文为必填");
-        return;
-      }
-      draft.value.variables = variablesText.value
-        .split("\n")
-        .filter(Boolean)
-        .map(line => {
-          const [name, description] = line.split("|");
-          return { name: name.trim(), description: (description || "").trim() };
-        });
-      emit("save", { ...draft.value });
-    };
+/** 行文本 → 变量数组（与原 TemplateEditor 解析逐字符一致：\n 分行、滤空行、按 | 取前两段、两侧 trim） */
+const parseVariables = (text: string): EmailTemplateRow["variables"] =>
+  text
+    .split("\n")
+    .filter(Boolean)
+    .map(line => {
+      const [name, description] = line.split("|");
+      return { name: name.trim(), description: (description || "").trim() };
+    });
 
-    return () => (
-      <div class="workflow-templates__editor-body">
-        <label class="workflow-templates__field">
-          <span>名称</span>
-          <Input v-model={draft.value.name} placeholder="模板名称" />
-        </label>
-        <label class="workflow-templates__field">
-          <span>主题模板（支持 {`{{变量}}`}）</span>
-          <Input v-model={draft.value.subjectTpl} />
-        </label>
-        <label class="workflow-templates__field">
-          <span>正文 HTML</span>
-          <Input type="textarea" rows={14} v-model={draft.value.bodyTpl} />
-        </label>
-        <label class="workflow-templates__field">
-          <span>变量清单（每行一个：名称|说明）</span>
-          <Input type="textarea" rows={4} v-model={variablesText.value} />
-        </label>
-        <footer class="workflow-templates__editor-foot">
-          <Button onClick={() => emit("close")}>取消</Button>
-          <Button type="primary" onClick={submit}>保存</Button>
-        </footer>
-      </div>
-    );
-  }
+/** 变量数组 → 行文本（与原 TemplateEditor 回显逐字符一致：`名称|说明` 以 \n 连接） */
+const serializeVariables = (variables: EmailTemplateRow["variables"]): string =>
+  (variables || []).map(v => `${v.name}|${v.description || ""}`).join("\n");
+
+/** 行数据 → 表单值（variables 数组转行文本回显） */
+const toFormValue = (row: EmailTemplateRow): EmailTemplateFormValue => ({
+  id: row.id,
+  name: row.name,
+  subjectTpl: row.subjectTpl,
+  bodyTpl: row.bodyTpl,
+  variables: serializeVariables(row.variables),
+  source: row.source
 });
+
+/**
+ * useCrud 契约对齐说明：useCrud 的成功判定是 envelope 形态（res.code === 200，useCrud.tsx），
+ * 且 onOk 的 promise resolve 即关窗、reject 即保窗（useSchemaFormModal）。因此 onCreate/onUpdate
+ * 走 Silent 变体 api（不挂 reqToast）：await 时失败 reject 冒泡 → useCrud 统一弹错且弹窗不关；
+ * 成功转 { code: 200, msg } envelope → useCrud 单次成功提示，无双弹。
+ */
 
 export default defineComponent({
   name: "WorkflowTemplates",
   setup() {
     let tableRefresh: (() => void) | null = null;
-    let editorModal: { close?: () => void; setLoading?: (v: boolean) => void } | null = null;
 
-    const openEditor = (row: Partial<EmailTemplateRow>) => {
-      editorModal = useModal({
-        title: row.id ? `编辑模板 · ${row.name}` : "新建模板",
-        width: 640,
-        rootClassName: "workflow-templates-modal",
-        content: () => (
-          <TemplateEditor
-            row={row}
-            onClose={() => editorModal?.close?.()}
-            // TemplateEditor.submit 校验通过后回抛完整行（name/subjectTpl/bodyTpl 必填已就绪），
-            // 参数类型按该契约收窄，不再用 Partial
-            onSave={async (patch: Pick<EmailTemplateRow, "name" | "subjectTpl" | "bodyTpl"> & Partial<Pick<EmailTemplateRow, "variables" | "source">>) => {
-              editorModal?.setLoading?.(true);
-              const payload = {
-                name: patch.name,
-                subjectTpl: patch.subjectTpl,
-                bodyTpl: patch.bodyTpl,
-                variables: patch.variables || [],
-                source: patch.source || ("manual" as const)
-              };
-              // api 层已挂 reqToast：失败 toast + resolve(null)、成功自动提示（模板已创建/已保存），
-              // 此处只做流程收尾（setLoading 必须复位，否则确认按钮永久 loading）
-              const res = row.id
-                ? await updateEmailTemplate({ id: row.id, ...payload })
-                : await createEmailTemplate(payload);
-              if (res?.isSuccess()) {
-                editorModal?.close?.();
-                tableRefresh?.();
-              }
-              editorModal?.setLoading?.(false);
-            }}
-          />
-        )
-      });
-    };
+    // useCrud 必须先于 useSearchTable 声明（toolbar / 操作列闭包引用 onCreate / onUpdate）
+    const { onCreate, onUpdate } = useCrud<EmailTemplateFormValue>({
+      title: "模板",
+      width: 640,
+      defaultValue: () => ({
+        name: "",
+        subjectTpl: "",
+        bodyTpl: "",
+        variables: "",
+        source: "manual"
+      }),
+      schema: {
+        type: "object",
+        properties: {
+          name: {
+            title: "名称",
+            type: "string",
+            required: true,
+            config: { placeholder: "模板名称" }
+          },
+          subjectTpl: {
+            title: "主题模板（支持 {{变量}}）",
+            type: "string",
+            required: true
+          },
+          bodyTpl: {
+            title: "正文 HTML",
+            type: "string",
+            required: true,
+            widget: "textarea"
+          },
+          variables: {
+            title: "变量清单（每行一个：名称|说明）",
+            type: "string",
+            required: false,
+            widget: "textarea",
+            config: { placeholder: "每行一条：名称|说明" }
+          }
+        }
+      },
+      onCreate: async (value) => {
+        const res = await createEmailTemplateSilent({
+          name: value.name,
+          subjectTpl: value.subjectTpl,
+          bodyTpl: value.bodyTpl,
+          variables: parseVariables(value.variables),
+          source: "manual"
+        });
+        return { code: 200, msg: "模板已创建", data: res.getData() };
+      },
+      onCreateSuccess: () => refresh(),
+      onUpdate: async (value) => {
+        const res = await updateEmailTemplateSilent({
+          id: value.id!,
+          name: value.name,
+          subjectTpl: value.subjectTpl,
+          bodyTpl: value.bodyTpl,
+          variables: parseVariables(value.variables),
+          // 来源列直接渲染 source，编辑必须回传，防 AI 生成模板被改写为「手动」
+          source: value.source
+        });
+        return { code: 200, msg: "模板已保存", data: res.getData() };
+      },
+      onUpdateSuccess: () => refresh()
+    });
 
     const handleDelete = (row: EmailTemplateRow) => {
       // commonDelete：确认 + 提示 + 刷新统一（原 res?.success 在 ResponseChain 上恒 undefined，
@@ -158,11 +175,7 @@ export default defineComponent({
       title: "邮件模板库",
       className: "workflow-templates",
       requestURL: "/api/workflow/template/list",
-      toolbar: (
-        <Button type="primary" onClick={() => openEditor({ name: "", subjectTpl: "", bodyTpl: "", variables: [], source: "manual" })}>
-          新建模板
-        </Button>
-      ),
+      toolbar: <Button type="primary" onClick={() => onCreate()}>新建模板</Button>,
       table: () => ({
         columns: [
           { dataIndex: "name", title: "名称", minWidth: 180 },
@@ -193,7 +206,7 @@ export default defineComponent({
               useTableAction({
                 list: [
                   { title: "预览", onClick: () => openPreview(record) },
-                  { title: "编辑", onClick: () => openEditor({ ...record }) },
+                  { title: "编辑", onClick: () => onUpdate(toFormValue(record)) },
                   { title: "删除", type: "danger", onClick: () => handleDelete(record) }
                 ]
               })

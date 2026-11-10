@@ -1,6 +1,7 @@
 import { defineComponent, onMounted, reactive, ref } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
-import { Button, Input, message, Tabs, TabPane, Spin, Switch, Modal } from '@pkg/ui'
+import { Button, Input, message, Tabs, TabPane, Spin, Switch } from '@pkg/ui'
+import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useUserStore } from '@pkg/core'
 import { $accountUpdate, $accountDetail, $changePassword } from '@pkg/core'
 import { reqResolve } from '@pkg/utils'
@@ -168,10 +169,13 @@ export default defineComponent({
     }
 
     const handleUnbindGithub = () => {
-      Modal.confirm({
+      useConfirmAction({
         title: '解绑 GitHub 账号',
-        content: `解绑后将无法使用 GitHub 快捷登录本账号（${bindStatus.githubLogin || ''}）。确认解绑？`,
-        onOk: async () => {
+        content: () => `解绑后将无法使用 GitHub 快捷登录本账号（${bindStatus.githubLogin || ''}）。确认解绑？`,
+        confirmText: '解绑',
+        danger: true,
+        onConfirm: async () => {
+          // 解绑成功提示由 api 层 unbindGithub 的 reqToast（已解绑）弹出，此处只做本地状态同步
           unbindLoading.value = true
           try {
             const result = await unbindGithub()

@@ -1,4 +1,6 @@
 import request from './request'
+import { reqResolve } from '@pkg/utils'
+import type { ResponseChain } from '@pkg/utils'
 
 /**
  * 角色（角色制权限模型，2026-09 重构）
@@ -71,41 +73,38 @@ export const getCurrentPermissions = (): Promise<UserRolesInfo> => {
 /**
  * 获取角色列表
  */
-export const getRoleList = (params?: { current?: number; size?: number }): Promise<any> => {
-  return requestData(
+export const getRoleList = (params?: { current?: number; size?: number }): Promise<ResponseChain<any> | null> =>
+  reqResolve(
     request({
       url: '/api/role/list',
       method: 'get',
       params
     })
-  )
-}
+  ).reqToast({ showSuccess: false, errorMsg: '获取角色列表失败' })
 
 /**
  * 创建角色
  */
-export const createRole = (data: CreateRoleData): Promise<Role> => {
-  return requestData(
+export const createRole = (data: CreateRoleData): Promise<ResponseChain<Role> | null> =>
+  reqResolve(
     request({
       url: '/api/role/create',
       method: 'post',
       data
     })
-  )
-}
+  ).reqToast({ successMsg: '角色创建成功', errorMsg: '角色创建失败' })
 
 /**
  * 更新角色
  */
-export const updateRole = (id: string, data: UpdateRoleData): Promise<Role> => {
-  return requestData(
+export const updateRole = (id: string, data: UpdateRoleData): Promise<ResponseChain<Role> | null> =>
+  reqResolve(
     request({
       url: `/api/role/update/${id}`,
       method: 'put',
       data
     })
-  )
-}
+  ).reqToast({ successMsg: '角色更新成功', errorMsg: '角色更新失败' })
 
 /**
  * 删除角色
@@ -135,11 +134,10 @@ export const assignRolesToUser = (data: AssignRoleData): Promise<void> => {
 /**
  * 获取指定用户的角色
  */
-export const getUserRoles = (userId: string): Promise<Role[]> => {
-  return requestData(
+export const getUserRoles = (userId: string): Promise<ResponseChain<Role[]> | null> =>
+  reqResolve(
     request({
       url: `/api/role/user/${userId}`,
       method: 'get'
     })
-  )
-}
+  ).reqToast({ showSuccess: false, errorMsg: '获取用户角色失败' })

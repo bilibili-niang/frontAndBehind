@@ -3,7 +3,7 @@
  * 按 start 节点 inputDefs 动态生成输入项；提交调 runWorkflow 秒回 runId。
  */
 import { defineComponent, ref, computed, type PropType } from "vue";
-import { Button, Input, message } from "@pkg/ui";
+import { Button, Input } from "@pkg/ui";
 import { runWorkflow } from "@/api/workflow";
 import "./index.scss";
 
@@ -32,7 +32,7 @@ export default defineComponent({
           emit("started", data.runId);
         }
       } catch {
-        message.error("触发失败");
+        // 失败提示由 api 层 runWorkflow 的 reqToast（触发运行失败）统一处理
       } finally {
         running.value = false;
       }

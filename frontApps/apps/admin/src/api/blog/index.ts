@@ -122,6 +122,32 @@ export const updateBlogArticle = (id: string, payload: BlogSavePayload) =>
     errorMsg: '保存文章失败',
   })
 
+/**
+ * 发布/下架切换（管理页操作列专用）
+ * 回读详情拿全文后全量 PUT（与保存共用同一接口）；成功提示按目标状态区分：发布「已发布」/ 下架「已下架」
+ * @returns 是否成功（失败 toast 已由 api 层统一提示）
+ */
+export const toggleBlogArticleStatus = async (id: string, next: 0 | 1): Promise<boolean> => {
+  const detailRes = await getBlogManageDetail(id)
+  // 失败 toast 已由 getBlogManageDetail 的 reqToast 统一提示，这里只流程退出
+  if (!detailRes?.isSuccess()) return false
+  const detail = detailRes.getData()
+  if (!detail) return false
+  const res = await reqResolve(
+    request.put(`/api/blog/manage/articles/${id}`, {
+      title: detail.title,
+      content: detail.content,
+      status: next,
+      summary: detail.summary ?? undefined,
+      coverUrl: detail.coverUrl ?? undefined
+    })
+  ).reqToast({
+    successMsg: next === 1 ? '已发布' : '已下架',
+    errorMsg: '操作失败'
+  })
+  return !!res
+}
+
 /** 删除文章（软删；归属校验后端强制） */
 export const deleteBlogArticle = (id: string) =>
   reqResolve(request.delete(`/api/blog/manage/articles/${id}`)).reqToast({
