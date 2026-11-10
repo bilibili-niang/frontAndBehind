@@ -311,6 +311,35 @@
 	display: none;
 }
 
+/* 专注模式开关（顶栏左上角）：默认 text 按钮太隐身导致功能零发现（2026-11-10 用户反馈
+ * 「不知道怎么收起侧边栏」），补可发现性——常显 secondary 图标 + hover 主色底；
+ * transition 值写字面量 cubic-bezier（同上：var(--ease-out) 系全仓未定义禁用） */
+/* 外层 wrap：承载原生 title 提示（AntButton 会吞 title props），并保证顶栏 flex 内不被压缩 */
+.topbar-focus-toggle-wrap {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.topbar-focus-toggle {
+	flex-shrink: 0;
+	color: var(--color-text-secondary);
+	transition: color 0.2s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* hover 提特异性压过 antd text 按钮默认 hover 色（:where 归零后 .ice-btn 链 0-3-0），
+ * 嵌套链与真实 DOM 一致（layout > topbar > inner > wrap > btn） */
+.main-layout .main-topbar .main-topbar__inner .topbar-focus-toggle:hover,
+.main-layout .main-topbar .main-topbar__inner .topbar-focus-toggle-wrap:hover .topbar-focus-toggle {
+	color: var(--ice-color-primary);
+	background: var(--ice-color-primary-01);
+}
+
+/* 专注模式激活中：按钮主色常亮，明示当前处于收起状态、此处可退出 */
+.main-layout.focus-mode .main-topbar .main-topbar__inner .topbar-focus-toggle {
+	color: var(--ice-color-primary);
+	background: var(--ice-color-primary-01);
+}
+
 .main-sidebar-mask {
 	position: fixed;
 	inset: 0;

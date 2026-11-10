@@ -174,15 +174,22 @@ export default defineComponent({
                         }}
                       />
                     )}
-                    {/* 专注模式开关（桌面端）：收起侧边栏与顶栏，hover 屏幕边缘临时唤出 */}
+                    {/* 专注模式开关（桌面端）：收起侧边栏与顶栏，hover 屏幕边缘临时唤出。
+                        提示用外层原生 span 的 title（antd Tooltip 经 UiButton 封装链注入事件后不触发、
+                        AntButton 又会吞 title props，2026-11-10 双实测；原生 span title 零依赖必现） */}
                     {!pureInterface.value && !isMobile.value && (
-                      <Button
-                        type="text"
-                        class="topbar-focus-toggle"
-                        aria-label={focusMode.value ? '退出专注模式' : '进入专注模式'}
-                        icon={<Icon name={focusMode.value ? 'menu-unfold-one' : 'menu-fold-one'}/>}
-                        onClick={toggleFocusMode}
-                      />
+                      <span
+                        class="topbar-focus-toggle-wrap"
+                        title="专注模式：收起侧边栏与顶栏，鼠标贴近屏幕左缘 / 顶缘可临时唤出"
+                      >
+                        <Button
+                          type="text"
+                          class="topbar-focus-toggle"
+                          aria-label={focusMode.value ? '退出专注模式' : '进入专注模式'}
+                          icon={<Icon name={focusMode.value ? 'menu-unfold-one' : 'menu-fold-one'}/>}
+                          onClick={toggleFocusMode}
+                        />
+                      </span>
                     )}
                     {pureInterface.value && (
                       <Button
