@@ -9,6 +9,13 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 |------|------|
 | fetch-etf-list.mjs | 后端代发拉 eastmoney clist 全市场 ETF（fs=b:MK0021~24，按 f6 成交额降序）Top N，翻页（单页 100 上限），落盘 etf-list.json |
 | import-pan-market.ts | 一站式导入：订阅配置加 pan_market 方向（500 只 watched:false + tencent/sina 60 个/组分批 quoteSources）→ 建「全市场ETF采集（pan_market）」工作流（start→pull→save→output，无 LLM/新闻/邮件）→ 建 workflowTrigger cron 任务（10 9,21 * * * 错峰）并启用。幂等（方向按 key、工作流/任务按 name 查重） |
+| wire-breadth-node.ts | 工作流 40/41 接入 marketBreadth 节点（saveBase→breadth→llm）+ llm prompt 追加 {{breadth.stats}} 市场概览引用。幂等 |
+| update-system-prompt.ts | 40/41 llm system prompt 加约束：邮件正文禁止客套称呼（「尊敬的投资者」等），开头直接研判内容 |
+
+## 配套节点（2026-11-10 增强批次）
+
+- `service/Workflow/nodes/marketBreadth.ts`：市场宽度统计节点——pan_market 当日快照聚合（涨跌家数/成交额 Top10/涨跌榜/主题关键词均值）输出可读文本，注入研判 prompt；500 条数据聚合后 token 几乎不涨
+- `nodes/llm.ts`：StepFun HTTP 451 censorship_blocked（输出侧采样拦截，时拦时不拦）同通道等 2s 重试一次；**不做跨通道 fallback（用户约束：只使用指定默认 AI 供应商）**
 
 ## 运行方式
 
