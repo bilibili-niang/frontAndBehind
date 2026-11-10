@@ -60,11 +60,14 @@ export class PortManager {
    * 原正则 \s[:.]PORT\s 永不命中导致 Windows 探测恒空（测试 port-manager ③⑤ 实证）。
    * 边界安全性：IPv4 点分段最大 255，`.:PORT` 不会与 IP 段混淆；端口数字右侧强制 \s 锚定，
    * 查 300 不会误命中 :3000/:30033（数字后非空白不匹配）。
+   * 2026-11-10 修复：只认 LISTENING 状态行——频繁重启时旧连接的 TIME_WAIT 残迹（PID=0）
+   * 曾被误判为占用进程，taskkill /PID 0 必炸导致 nodemon 循环 crashed（当日 3 次实证）。
    */
   private static parseWindowsNetstat(output: string, port: number): ProcessInfo[] {
     const lines = output.split(/\r?\n/).filter(Boolean)
     const pids = new Set<string>()
     for (const line of lines) {
+      if (!/LISTENING\s+\d+\s*$/.test(line)) continue
       const match = line.match(new RegExp(`[:.]${port}\\s.+?\\s(\\d+)\\s*$`))
       if (match) {
         pids.add(match[1])
