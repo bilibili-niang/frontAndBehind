@@ -26,12 +26,12 @@
 
 .ice-market-quotes__total {
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+  font-size: 13px;
   flex-shrink: 0;
 }
 
 .ice-market-quotes__symbol {
-  font-family: var(--font-family-mono, monospace);
+  font-family: monospace;
 }
 
 // 涨跌幅：红涨绿跌（A股口径，勿反）
@@ -52,30 +52,50 @@
 }
 
 .ice-market-quotes__compare-title {
-  margin-bottom: var(--ice-spacing-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+  margin-bottom: 2px;
+  color: var(--color-text-base);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-// 图表区（echarts 按需注册；容器需定高）
+.ice-market-quotes__compare-subtitle {
+  margin-bottom: var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+// 图表区（echarts 按需注册；容器需定高）：桌面双列并排，窄屏纵排
 .ice-market-quotes__charts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ice-spacing-md);
   margin-bottom: var(--ice-spacing-lg);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ice-market-quotes__chart-block {
-  padding: var(--ice-spacing-sm);
-  border: 1px solid var(--color-border-split);
-  border-radius: var(--radius-md);
-  background: var(--ice-color-bg-200);
+  padding: var(--ice-spacing-md);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-lg);
+  background: var(--ice-color-bg-300);
+  // grid 轨道内防 echarts 容器撑破轨道（minmax(0,1fr) 配套）
+  min-width: 0;
 }
 
 .ice-market-quotes__chart-title {
-  margin-bottom: var(--ice-spacing-xs);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+  color: var(--color-text-base);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ice-market-quotes__chart-subtitle {
+  margin-top: 2px;
+  margin-bottom: var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+  font-size: 12px;
 }
 
 .ice-quote-chart {
@@ -84,6 +104,24 @@
 
 .ice-calendar-heatmap {
   height: 220px;
+}
+
+// 快照表/跨源对比表：全列 nowrap，窄窗口靠 scroll.x 横向滚动而非压列换行
+.ice-market-quotes__table td,
+.ice-market-quotes__compare td {
+  white-space: nowrap;
+}
+
+// 收盘 / 涨跌幅合并列：主数值 + 涨跌小字并排（行情惯例）
+.ice-market-quotes__close {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ice-spacing-sm);
+}
+
+.ice-market-quotes__close-num {
+  color: var(--color-text-base);
+  font-family: monospace;
 }
 
 // 跨源对比表
@@ -113,5 +151,5 @@
 }
 
 .ice-source-compare__miss {
-  color: var(--color-text-tertiary, var(--color-text-secondary));
+  color: var(--color-text-tertiary);
 }

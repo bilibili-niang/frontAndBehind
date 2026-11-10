@@ -11,6 +11,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { MarketQuoteRow } from '@/api/market'
+import { getChartThemePalette } from '../../chartTheme'
 import { changeText } from '@/constants/market'
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, UniversalTransition, CanvasRenderer])
@@ -25,9 +26,13 @@ export default defineComponent({
   setup(props) {
     const el = ref<HTMLDivElement | null>(null)
     let chart: echarts.ECharts | null = null
+    // 容器宽度变化（双列↔纵排、窗口拖动）后画布不会自动重排，ResizeObserver 驱动 resize
+    let ro: ResizeObserver | null = null
 
     const render = () => {
       if (!chart) return
+      // canvas 吃不到 CSS 变量，每次 render 现读主题色板；深浅切换由 theme-change 监听触发重渲染
+      const theme = getChartThemePalette()
       const bySymbol = new Map<string, MarketQuoteRow[]>()
       for (const r of props.records) {
         if (r.close === null) continue
@@ -39,6 +44,9 @@ export default defineComponent({
       chart.setOption({
         tooltip: {
           trigger: 'axis',
+          backgroundColor: theme.bgPopup,
+          borderColor: theme.borderBase,
+          textStyle: { color: theme.textBase },
           formatter: (params: any) => {
             if (!Array.isArray(params) || params.length === 0) return ''
             const lines = params.map((p: any) => {
@@ -49,10 +57,20 @@ export default defineComponent({
             return `${params[0].axisValue}<br/>${lines.join('<br/>')}`
           }
         },
-        legend: { top: 0, type: 'scroll' },
+        legend: { top: 0, type: 'scroll', textStyle: { color: theme.textSecondary } },
         grid: { left: 48, right: 16, top: 32, bottom: 28 },
-        xAxis: { type: 'category', data: dates },
-        yAxis: { type: 'value', scale: true, axisLabel: { formatter: (v: number) => v.toFixed(2) } },
+        xAxis: {
+          type: 'category',
+          data: dates,
+          axisLabel: { color: theme.textSecondary },
+          axisLine: { lineStyle: { color: theme.borderSplit } }
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          axisLabel: { color: theme.textSecondary, formatter: (v: number) => v.toFixed(2) },
+          splitLine: { lineStyle: { color: theme.borderSplit } }
+        },
         series: symbols.map((symbol, i) => ({
           name: symbol,
           type: 'line',
@@ -68,9 +86,16 @@ export default defineComponent({
       if (!el.value) return
       chart = echarts.init(el.value)
       render()
+      // 深浅切换（html[theme] 变更）后重渲染，canvas 配色跟随主题
+      window.addEventListener('theme-change', render)
+      ro = new ResizeObserver(() => chart?.resize())
+      ro.observe(el.value)
     })
     watch(() => props.records, render, { deep: false })
     onBeforeUnmount(() => {
+      window.removeEventListener('theme-change', render)
+      ro?.disconnect()
+      ro = null
       chart?.dispose()
       chart = null
     })

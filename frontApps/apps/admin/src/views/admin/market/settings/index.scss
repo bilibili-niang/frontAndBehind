@@ -15,7 +15,7 @@
 
 .ice-market-settings__title {
   margin-bottom: var(--ice-spacing-md);
-  font-weight: var(--font-weight-bold);
+  font-weight: 600;
   color: var(--color-text-base);
 }
 
@@ -39,8 +39,8 @@
 }
 
 .ice-market-settings__hint {
-  color: var(--color-text-tertiary, var(--color-text-secondary));
-  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-size: 13px;
 }
 
 .ice-market-settings__mail {

@@ -11,6 +11,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { HitTimelineItem } from '@/api/market'
+import { getChartThemePalette } from '../../chartTheme'
 
 echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, UniversalTransition, CanvasRenderer])
 
@@ -22,9 +23,13 @@ export default defineComponent({
   setup(props) {
     const el = ref<HTMLDivElement | null>(null)
     let chart: echarts.ECharts | null = null
+    // 容器宽度变化（窗口拖动）后画布不会自动重排，ResizeObserver 驱动 resize
+    let ro: ResizeObserver | null = null
 
     const render = () => {
       if (!chart) return
+      // canvas 吃不到 CSS 变量，每次 render 现读主题色板；深浅切换由 theme-change 监听触发重渲染
+      const theme = getChartThemePalette()
       const items = [...props.timeline].sort((a, b) =>
         a.tradeDate === b.tradeDate ? (a.slot > b.slot ? 1 : -1) : a.tradeDate > b.tradeDate ? 1 : -1
       )
@@ -45,13 +50,37 @@ export default defineComponent({
         }
       }
       chart.setOption({
-        tooltip: { trigger: 'axis' },
-        legend: { top: 0 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: theme.bgPopup,
+          borderColor: theme.borderBase,
+          textStyle: { color: theme.textBase }
+        },
+        legend: { top: 0, textStyle: { color: theme.textSecondary } },
         grid: { left: 48, right: 48, top: 32, bottom: 28 },
-        xAxis: { type: 'category', data: labels },
+        xAxis: {
+          type: 'category',
+          data: labels,
+          axisLabel: { color: theme.textSecondary },
+          axisLine: { lineStyle: { color: theme.borderSplit } }
+        },
         yAxis: [
-          { type: 'value', name: '涨跌 %', axisLabel: { formatter: (v: number) => `${v}%` } },
-          { type: 'value', name: '命中率', min: 0, max: 100, axisLabel: { formatter: (v: number) => `${v}%` } }
+          {
+            type: 'value',
+            name: '涨跌 %',
+            nameTextStyle: { color: theme.textSecondary },
+            axisLabel: { color: theme.textSecondary, formatter: (v: number) => `${v}%` },
+            splitLine: { lineStyle: { color: theme.borderSplit } }
+          },
+          {
+            type: 'value',
+            name: '命中率',
+            nameTextStyle: { color: theme.textSecondary },
+            min: 0,
+            max: 100,
+            axisLabel: { color: theme.textSecondary, formatter: (v: number) => `${v}%` },
+            splitLine: { show: false }
+          }
         ],
         series: [
           {
@@ -77,9 +106,16 @@ export default defineComponent({
       if (!el.value) return
       chart = echarts.init(el.value)
       render()
+      // 深浅切换（html[theme] 变更）后重渲染，canvas 配色跟随主题
+      window.addEventListener('theme-change', render)
+      ro = new ResizeObserver(() => chart?.resize())
+      ro.observe(el.value)
     })
     watch(() => props.timeline, render, { deep: false })
     onBeforeUnmount(() => {
+      window.removeEventListener('theme-change', render)
+      ro?.disconnect()
+      ro = null
       chart?.dispose()
       chart = null
     })
