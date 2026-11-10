@@ -5,7 +5,7 @@ import fs from 'fs'
 import { setupGlobalErrorHandler } from '@behind/utils'
 import app from './app'
 import '@/config/db'
-import { info, error } from '@/config/log4j'
+import { info, error, logDirectory } from '@/config/log4j'
 import { loadEnvConfig } from '@/config/env'
 import { initDatabase } from './utils/database-check'
 import { PortManager } from './utils/port-manager'
@@ -38,9 +38,9 @@ try {
   process.exit(1)
 }
 
-// 设置全局错误处理器，将错误日志输出到 .log 目录
+// 设置全局错误处理器，崩溃兜底日志与 log4js 常规日志同目录（src/logs，不再散落 .log）
 setupGlobalErrorHandler({
-  logDir: path.join(__dirname, '../.log'),
+  logDir: logDirectory,
   filenamePrefix: 'koa-api-error',
   consoleOutput: true
 })

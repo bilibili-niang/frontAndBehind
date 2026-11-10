@@ -105,11 +105,11 @@ pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :build:weapp
 ### 运行单个测试文件
 
 ```bash
-# Admin 后端（Node 内置 test runner + tsx）
-cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test <测试文件路径>
+# Admin 后端（Node 内置 test runner + tsx；测试在 backend/.test/crossPlatformBackend/，2026-11-10 实测）
+cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../.test/crossPlatformBackend/<子目录>/<文件>.test.ts
 
-# 前端（admin）单测——vitest（测试文件 import 'vitest'，tsx --test 跑不了；现仅 QuarkSaveModal 存取 1 个测试，工具内核单测待补）
-cd frontApps/apps/admin && pnpm exec vitest run ../../../.test/frontApps/unit/
+# CodeScope——vitest（admin 业务当前无单测；工具内核测试用 vitest，tsx --test 跑不了）
+pnpm codeScope:test
 ```
 
 ### 访问地址
@@ -238,13 +238,13 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 的 `NODE_EXECUTORS` 注册 55+ 节点，`nodes/` 一节点一文件；唯一扩展点 = 加执行器文件 + `NODE_EXECUTORS` 一行，画布物料栏 / node-types 接口 / 引擎分发自动跟随）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。**2026-10-22 起全量定时任务已由工作流接管**（19 类 job 1:1 复刻，粗粒度节点被细节节点取代——dataClean/seoPush 各拆多节点，见上条定时任务体系）。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
-- 测试现状：后端测试已回归 `.test/` 体系（根 `.test/crossPlatformBackend/unit/` 跑 tsx --test；`backend/.test/` 不存在，2026-11-03 实测）；新测试按 §10.1 放 `.test/`
+- 测试现状（2026-11-10 实测修正）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，121 个 *.test.ts，tsx --test）；仓库根 `.test/` 已空；新测试按 §10.1 放 `.test/`
 
 ### 8.2 文件管理后端（fileManagerServer）— 已删除
 
 > 2026-10-27 随项目整体移除：前后端目录、根/工作区脚本、测试目录（`.test/frontApps/file-manager/`）、CI job 同步清理；其 MySQL 库（`FM_DB_*`）未随代码删除。历史实现溯 git 历史。
 >
-> ⚠️ 本地磁盘残留（2026-11-03 实测）：`backend/apps/fileManagerServer/`（仅剩 dist/src/tools）与 `frontApps/apps/file-manager/`（dist/node_modules/release/.env.production/.log 等）目录仍在磁盘上，git 均无跟踪（后者显示为未跟踪 `??`）——**不是活代码**，未经用户确认不要主动读写或删除。
+> ⚠️ 本地磁盘残留（2026-11-10 实测修正）：`backend/apps/fileManagerServer/`（仅剩 dist/src/tools）与 `frontApps/apps/file-manager/`（dist/node_modules/release 等）目录仍在磁盘上，**均非活代码**。git 跟踪状态：前者 0 跟踪；后者仅 3 个 .env 配置文件入库（`.env.production` / `.env.production.example` / `server/.env`，符合 .env 入库惯例，勿动），其余目录未跟踪。未经用户确认不要主动读写或删除。
 
 ### 8.3 响应契约
 
@@ -281,8 +281,8 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
-- 例：`.test/frontApps/unit/xxx.test.ts`、`backend/.test/crossPlatformBackend/unit/xxx.test.ts`
-- ⚠️ 现状（2026-11-03 实测）：`.test/` 体系已恢复使用——根 `.test/crossPlatformBackend/unit/`（cron-parser-tz / share-review-dimensions 共 2 个测试）与 `.test/frontApps/unit/`（1 个 QuarkSaveModal 测试，工具内核单测待补）有测试；`backend/.test/` 不存在（2026-10-27 记载漂移）；全仓源码目录散落测试已清零；新测试一律按上述规范新建 `.test/`
+- 例：`backend/.test/crossPlatformBackend/http/auth-github.test.ts`
+- ⚠️ 现状（2026-11-10 实测修正）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，121 个 *.test.ts）；仓库根 `.test/` 已空（历史记载的根级 2 个后端测试与 frontApps QuarkSaveModal 测试均已不在）；前端仅 code-scope 自带测试（`frontApps/apps/code-scope/engine/tests/` + `.test/security/`）；admin 业务测试待补；新测试一律按上述规范新建 `.test/`
 
 ### 10.2 调试输出
 
