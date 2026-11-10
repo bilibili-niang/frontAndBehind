@@ -274,7 +274,8 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
         [Sequelize.fn('SUM', Sequelize.literal("direction = '中性'")), 'neutral']
       ],
       where,
-      group: [Sequelize.literal(bucketExpr)],
+      // Literal 不在 group 类型 union（string | Fn | Col）内，断言仅过编译——运行时仍输出原 SQL 片段
+      group: [Sequelize.literal(bucketExpr) as any],
       order: [[Sequelize.literal('MAX(analyzedAt)'), 'DESC']],
       limit: Math.max(1, Math.min(opts.limit ?? 26, 100)),
       raw: true
