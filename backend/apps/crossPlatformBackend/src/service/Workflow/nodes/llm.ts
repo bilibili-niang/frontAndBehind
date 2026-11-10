@@ -45,7 +45,20 @@ export const llmNode: NodeExecutor = {
     const provider = ctx.config.provider ? String(ctx.config.provider) : undefined
     const options = { system, user, maxTokens, provider }
     // 引擎注入 onDelta → 流式（llm_delta 逐字推 WS）；无 onDelta（单测/直调）→ 非流式
-    const result = ctx.onDelta ? await chatStream(options, ctx.onDelta) : await chat(options)
+    // HTTP 451 censorship_blocked（2026-11-10 实测 StepFun 输出侧采样拦截）与输入侧拒审不同：
+    // 输出审查随采样内容浮动，同一输入时拦时不拦——同通道等 2s 重试一次（用户约束：只使用
+    // 指定的默认 AI 供应商，不做跨通道 fallback）。chatStream 是整段一次性回调（复用非流式
+    // 实现），重试不会产生重复 delta。
+    const callOnce = () => (ctx.onDelta ? chatStream(options, ctx.onDelta) : chat(options))
+    const isCensorship = (e: unknown) => /451|censorship_blocked/i.test(String((e as any)?.message ?? e))
+    let result
+    try {
+      result = await callOnce()
+    } catch (e) {
+      if (!isCensorship(e)) throw e
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      result = await callOnce()
+    }
     const out: Record<string, any> = { text: result.text, usage: result.usage ?? null }
     if (ctx.config.outputFormat === 'json') {
       try {

@@ -63,12 +63,14 @@ import { aiReviewBatchNode } from './nodes/aiReviewBatch'
 import { marketPullNode } from './nodes/marketPull'
 import { newsPullNode } from './nodes/newsPull'
 import { marketSaveNode } from './nodes/marketSave'
+import { marketBreadthNode } from './nodes/marketBreadth'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
   marketPullNode,
   newsPullNode,
   marketSaveNode,
+  marketBreadthNode,
   conditionNode,
   outputNode,
   subflowNode,
