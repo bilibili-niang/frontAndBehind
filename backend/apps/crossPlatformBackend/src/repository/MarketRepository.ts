@@ -62,6 +62,11 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
   /**
    * 新闻入库：同源同题（source+title）视为同条 —— 存在则仅当本次带 multiSourceConfirmed 且旧值未标时补标；
    * publishedAt 缺失时以抓取时刻兜底（extra.timeIsFetchTime 标记），保证唯一键语义完整。
+   *
+   * 并发口径：两个方向工作流 09:00/21:00 同刻触发（新闻源为全市场源，两方向采到的新闻高度同题），
+   * findOne 与 create 之间存在 REPEATABLE READ 快照读窗口——对方事务未提交时查不到、create 撞
+   * uk_news_source_title_published（2026-11-10 实测爆发）。uk 冲突即「该新闻已存在」的确定性信号，
+   * 与 findOne 命中分支同样跳过，属幂等语义的显式实现。
    */
   async upsertNews(items: NormalizedNews[]): Promise<number> {
     let saved = 0
@@ -76,17 +81,22 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
         }
         continue
       }
-      await MarketNews.create({
-        direction: n.direction,
-        source: n.source,
-        title: n.title,
-        summary: n.summary,
-        url: n.url,
-        publishedAt,
-        multiSourceConfirmed: confirmed,
-        extra: n.publishedAt ? { ...n.extra } : { ...n.extra, timeIsFetchTime: true }
-      } as any)
-      saved += 1
+      try {
+        await MarketNews.create({
+          direction: n.direction,
+          source: n.source,
+          title: n.title,
+          summary: n.summary,
+          url: n.url,
+          publishedAt,
+          multiSourceConfirmed: confirmed,
+          extra: n.publishedAt ? { ...n.extra } : { ...n.extra, timeIsFetchTime: true }
+        } as any)
+        saved += 1
+      } catch (e) {
+        if ((e as any)?.name === 'SequelizeUniqueConstraintError') continue
+        throw e
+      }
     }
     return saved
   }
