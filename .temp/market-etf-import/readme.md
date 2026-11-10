@@ -11,6 +11,14 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 | import-pan-market.ts | 一站式导入：订阅配置加 pan_market 方向（500 只 watched:false + tencent/sina 60 个/组分批 quoteSources）→ 建「全市场ETF采集（pan_market）」工作流（start→pull→save→output，无 LLM/新闻/邮件）→ 建 workflowTrigger cron 任务（10 9,21 * * * 错峰）并启用。幂等（方向按 key、工作流/任务按 name 查重） |
 | wire-breadth-node.ts | 工作流 40/41 接入 marketBreadth 节点（saveBase→breadth→llm）+ llm prompt 追加 {{breadth.stats}} 市场概览引用。幂等 |
 | update-system-prompt.ts | 40/41 llm system prompt 加约束：邮件正文禁止客套称呼（「尊敬的投资者」等），开头直接研判内容 |
+| upgrade-intraday.ts | 盘中加密采集改造（2026-11-10）：工作流 42 扩三方向串行链（tech→bond→pan 各段 pull+save），cron `10 9,21 * * *` → `0 10,11,14,21 * * 1-5`（10:00/11:00/14:00 盘中 + 21:00 收盘轮，去掉 09:10 盘前冗余轮）。幂等 |
+
+## 盘中采集语义（2026-11-10 定稿）
+
+- 行情表 `market_quote_daily` 为**日快照语义**（uk=日期+方向+标的+源）：盘中轮以最新价同键覆盖——
+  当日数据点在盘中实时更新、收盘后定格收盘价，不留存盘中历史曲线（当日盘中看最新价够用；
+  若未来要盘中历史曲线需改 uk 加时点列，另立任务）
+- 触发验证：改造后手动触发 run 全链路 success（三方向 8 步骤全绿）
 
 ## 配套节点（2026-11-10 增强批次）
 
