@@ -25,7 +25,7 @@ import "./index.scss";
 export const routeMeta: RouteMeta = {
   title: "标签管理",
   icon: "Tags",
-  order: 3,
+  order: 40,
   requiresAuth: true,
   role: "admin",
 };

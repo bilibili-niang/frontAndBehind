@@ -41,7 +41,7 @@ interface CronSearchParams {
 
 export const routeMeta: RouteMeta = {
   title: '定时任务',
-  order: 3,
+  order: 40,
   requiresAuth: true,
   role: 'admin'
 }

@@ -15,7 +15,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '研判记录',
-  order: 41,
+  order: 50,
   requiresAuth: true,
   role: 'admin'
 }

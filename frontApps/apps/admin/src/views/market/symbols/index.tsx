@@ -22,7 +22,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '标的池',
-  order: 43,
+  order: 0,
   requiresAuth: true,
   role: 'admin'
 }

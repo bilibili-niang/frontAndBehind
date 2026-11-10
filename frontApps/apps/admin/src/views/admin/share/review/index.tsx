@@ -38,7 +38,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '资源审查',
-  order: 3,
+  order: 30,
   requiresAuth: true,
   role: 'admin',
   // 数据列表页锁高：卡片锁到内容区视口，表格内部滚动（照条目管理页先例）

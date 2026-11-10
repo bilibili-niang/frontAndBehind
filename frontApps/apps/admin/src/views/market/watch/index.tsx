@@ -24,7 +24,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '市场自选',
-  order: 47,
+  order: 10,
   requiresAuth: true,
   role: 'admin'
 }
