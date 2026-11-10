@@ -62,6 +62,7 @@ export const marketEventAnalysisNode: NodeExecutor = {
       .join('、')
     const sectorLabels = sub.directions.map(d => d.label ?? d.key).join('、')
 
+    // +8h 移位 Date 仅用于 getUTCHours/toISOString 读北京墙钟字符串（合法用法，勿改为直接持久化）
     const now = new Date(Date.now() + 8 * 3600 * 1000)
     const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
     const dateStr = now.toISOString().slice(0, 10)
@@ -118,7 +119,11 @@ export const marketEventAnalysisNode: NodeExecutor = {
         })
       }
     }
-    const analyzedAt = new Date(Date.now() + 8 * 3600 * 1000)
+    // analyzedAt 直传 Sequelize（models 层 timezone '+08:00' 序列化为北京墙钟落库）。
+    // ⚠️ 禁止手写 new Date(Date.now() + 8h)：叠加 ORM 时区即双移位（2026-11-10 实锤——
+    // 真实 15:07 落成 23:09、16:02 溢出次日，致聚合桶与下钻明细对不上）。
+    // 仅当 Date 只被 getUTCHours/toISOString 读字符串字段时可手写 +8h（见上方 now）。
+    const analyzedAt = new Date()
     await new MarketRepository().saveEventImpacts(
       impacts.map(i => ({
         tradeDate,

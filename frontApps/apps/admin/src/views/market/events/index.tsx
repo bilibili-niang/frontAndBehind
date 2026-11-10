@@ -1,5 +1,5 @@
 /**
- * 事件影响时间轴页（/admin/market/events，2026-11-10 多粒度需求）
+ * 事件影响时间轴页（/market/events，2026-11-10 多粒度需求）
  * 五级粒度切换（需求 .docs/11-10/事件影响时间轴多粒度切换需求.md）：
  * - 日：单日明细时间轴 + 上一日/下一日导航
  * - 周/月/季/年：周期聚合桶（判定组数/级别分布/方向占比），桶内「查看明细」下钻该周期明细流
@@ -7,10 +7,9 @@
  */
 import { defineComponent, onMounted, ref, computed } from 'vue'
 import { Button, DatePicker, Empty, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
-import { reqResolve } from '@pkg/utils'
-import request from '@/api/request'
 import type { RouteMeta } from '@/router/routeMeta'
 import { changeColor, changeText } from '@/constants/market'
+import { fetchEventImpacts, fetchEventSummary, type EventGranularity, type EventImpactRow, type EventSummaryBucket } from '@/api/market'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -18,31 +17,6 @@ export const routeMeta: RouteMeta = {
   order: 30,
   requiresAuth: true,
   role: 'admin'
-}
-
-interface EventImpactRow {
-  id: number
-  tradeDate: string
-  analyzedAt: string
-  impact: string
-  direction: string
-  targets: string[]
-  events: string[]
-  targetsSnapshot: Array<{ symbol: string; name: string; changePct: number | null }> | null
-  analysis: string | null
-}
-
-interface SummaryBucket {
-  bucket: string
-  startAt: string
-  endAt: string
-  total: number
-  high: number
-  medium: number
-  low: number
-  bullish: number
-  bearish: number
-  neutral: number
 }
 
 const IMPACT_META: Record<string, { label: string; color: string }> = {
@@ -57,8 +31,7 @@ const DIRECTION_COLOR: Record<string, string> = {
   中性: '#8c8c8c'
 }
 
-type Granularity = 'day' | 'week' | 'month' | 'quarter' | 'year'
-const GRANULARITY_LABEL: Record<Granularity, string> = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' }
+const GRANULARITY_LABEL: Record<EventGranularity, string> = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' }
 
 const todayBeijing = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
 const shiftDay = (day: string, delta: number) => {
@@ -77,7 +50,7 @@ const num = (v: unknown) => Number(v) || 0
 export default defineComponent({
   name: 'MarketEventTimeline',
   setup() {
-    const granularity = ref<Granularity>('day')
+    const granularity = ref<EventGranularity>('day')
 
     // ---------- 日视图（明细） ----------
     const date = ref(todayBeijing())
@@ -96,22 +69,20 @@ export default defineComponent({
     const summaryExhausted = ref(false)
 
     // ---------- 下钻 ----------
+    const EVENT_DRILL_LIMIT = 100
+    const drillTruncated = ref(false)
     const drill = ref<{ bucket: string; start: string; end: string; rows: EventImpactRow[]; loading: boolean } | null>(null)
 
     const loadDay = async () => {
       dayLoading.value = true
       try {
-        const res = await reqResolve(
-          request.get('/api/market/events', {
-            params: {
-              date: date.value || undefined,
-              impact: impact.value || undefined,
-              direction: direction.value || undefined,
-              current: dayCurrent.value,
-              size: DAY_SIZE
-            }
-          })
-        )
+        const res = await fetchEventImpacts({
+          date: date.value || undefined,
+          impact: impact.value || undefined,
+          direction: direction.value || undefined,
+          current: dayCurrent.value,
+          size: DAY_SIZE
+        })
         if (res?.isSuccess()) {
           const data = res.getData()
           dayRows.value = data.records ?? []
@@ -132,7 +103,7 @@ export default defineComponent({
           summaryExhausted.value = false
         }
         if (append && beforeCursor.value) params.before = beforeCursor.value
-        const res = await reqResolve(request.get('/api/market/events/summary', { params }))
+        const res = await fetchEventSummary(params)
         if (res?.isSuccess()) {
           const raw = (res.getData() ?? []) as any[]
           const list = raw.map(b => ({
@@ -173,12 +144,13 @@ export default defineComponent({
         return
       }
       drill.value = { bucket: b.bucket, start, end, rows: [], loading: true }
-      const res = await reqResolve(
-        request.get('/api/market/events', { params: { start, end, size: 100 } })
-      )
+      const res = await fetchEventImpacts({ start, end, size: EVENT_DRILL_LIMIT })
       if (drill.value && drill.value.bucket === b.bucket) {
         drill.value.loading = false
-        drill.value.rows = res?.isSuccess() ? res.getData().records ?? [] : []
+        const records = res?.isSuccess() ? res.getData().records ?? [] : []
+        drill.value.rows = records
+        // 后端单页上限 100：满页时提示可能截断（第一版不做下钻分页）
+        drillTruncated.value = records.length >= EVENT_DRILL_LIMIT
       }
     }
 
@@ -227,7 +199,7 @@ export default defineComponent({
     return () => (
       <div class="event-timeline">
         <Tabs v-model:activeKey={granularity.value} size="small" onChange={() => onGranularityChange()}>
-          {(Object.keys(GRANULARITY_LABEL) as Granularity[]).map(g => (
+          {(Object.keys(GRANULARITY_LABEL) as EventGranularity[]).map(g => (
             <TabPane key={g} tab={GRANULARITY_LABEL[g]} />
           ))}
         </Tabs>
@@ -328,7 +300,14 @@ export default defineComponent({
                           ) : drill.value.rows.length === 0 ? (
                             <Empty description="该周期内无判定明细" />
                           ) : (
-                            <div class="event-timeline__drill-rows">{renderRows(drill.value.rows, true)}</div>
+                            <>
+                              <div class="event-timeline__drill-rows">{renderRows(drill.value.rows, true)}</div>
+                              {drillTruncated.value && (
+                                <div class="event-timeline__drill-note">
+                                  明细较多，仅显示前 {EVENT_DRILL_LIMIT} 条（事件链仍在持续积累）
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       )}

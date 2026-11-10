@@ -303,7 +303,7 @@ CREATE TABLE market_outlook (
 }
 ```
 
-**校验与 clamp**：action 必须在枚举内；`amountSuggestion` 四舍五入到百元档且强制 clamp 至 `maxAmount`（默认 3000），越界记 `riskNotes: "建议幅度超限，已截断"`；`watchedFocus` 仅校验数组形状（symbol 必须属于关注清单）；缺字段重试一次，再失败落 step 错误。**落库数据必须是合法形状**。
+**校验与 clamp**：action 必须在枚举内；`amountSuggestion` 四舍五入到百元档且强制 clamp 至 `maxAmount`（默认 3000），越界记 `riskNotes: "建议幅度超限，已截断"`；`watchedFocus` 仅校验数组形状（symbol 必须属于关注清单；**2026-11-10 口径修订：白名单为全方向 watched 并集**——移动端市场自选引入全局关注语义，跨方向标的结论不再被拒，实现见 MarketService.getWatchedSymbols）；缺字段重试一次，再失败落 step 错误。**落库数据必须是合法形状**。
 
 **命中基准与复盘回填（已定稿）**：
 
