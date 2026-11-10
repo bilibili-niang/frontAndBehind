@@ -178,8 +178,8 @@ export const marketEventAnalysisNode: NodeExecutor = {
   }
 }
 
-/** chat 包装：HTTP 451 censorship_blocked（输出侧采样拦截，时拦时不拦）等 2s 重试一次 */
-async function chatWithCensorshipRetry(options: ChatOptions) {
+/** chat 包装：HTTP 451 censorship_blocked（输出侧采样拦截，时拦时不拦）等 2s 重试一次（聚合研判节点复用） */
+export async function chatWithCensorshipRetry(options: ChatOptions) {
   try {
     return await chat(options)
   } catch (e) {

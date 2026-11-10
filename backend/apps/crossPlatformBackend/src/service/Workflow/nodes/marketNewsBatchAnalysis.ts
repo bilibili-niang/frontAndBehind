@@ -1,0 +1,204 @@
+/**
+ * 新闻聚合研判节点（2026-11-10 市场消息高频轮询需求）
+ *
+ * 配套「盘中新闻高频巡检」工作流（pull_news → save_news 纯落库，不挂 LLM）：
+ * 巡检把新闻加密到分钟级落库，LLM 分析若跟着跑成本会随频率线性膨胀——
+ * 本节点由独立工作流每 15 分钟触发一次，按「上次成功分析时点」滑动窗口读
+ * market_news 增量（与巡检轮次无关），攒一批喂 LLM 聚合分析，落 market_event_impact，
+ * high 级即时邮件。无增量静默（不调 LLM / 不落记录 / 不发邮件）。
+ *
+ * 双闸去重（与 42 整点 event_analysis 的 market_event_alerts:{date} 互不干扰）：
+ * - 窗口起点唯一数据源：cron_config `market_event_batch_last_time`（毫秒时间戳，
+ *   仅 LLM 成功批次推进；失败批次不推进 → 下一批窗口自动扩大覆盖重试）
+ * - 当日已分析标题集合：cron_config `market_event_batch_analyzed:{tradeDate}`
+ *   （按日分键防膨胀，dataClean 顺手清 T-7 旧键）
+ *
+ * 非交易日降级：当日无行情快照 → 提示词注明「无行情对照」，判定一律降 low 不发邮件，
+ * 仅做事件归档级落库。
+ */
+import type { NodeExecutor } from '../types'
+import { NodeRunError } from '../types'
+import { chat, ChatOptions } from '@/service/Llm/llmClient'
+import { sendMail } from '@/service/Report/mailer'
+import CronConfigRepository from '@/repository/CronConfigRepository'
+import MarketRepository from '@/repository/MarketRepository'
+import MarketService from '@/service/Market/MarketService'
+import MarketNews from '@/schema/market/MarketNews'
+import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import { Op } from 'sequelize'
+import { chatWithCensorshipRetry } from './marketEventAnalysis'
+
+const LAST_TIME_KEY = 'market_event_batch_last_time'
+const ANALYZED_KEY_PREFIX = 'market_event_batch_analyzed:'
+
+interface EventImpact {
+  targets: string[]
+  impact: 'high' | 'medium' | 'low'
+  direction: '利好' | '利空' | '中性'
+  analysis: string
+  events: string[]
+}
+
+export const marketNewsBatchAnalysisNode: NodeExecutor = {
+  type: 'marketNewsBatchAnalysis',
+  name: '新闻聚合研判',
+  icon: 'Layers',
+  group: 'business',
+  outputHint: '{ newsCount, analyzed, highImpact, mailed, nonTradingDay }',
+  configSchema: [],
+  async run(ctx) {
+    // +8h 移位 Date 仅用于 getUTCHours/toISOString 读北京墙钟字符串（合法用法，勿改为直接持久化）
+    const now = new Date(Date.now() + 8 * 3600 * 1000)
+    const dateStr = now.toISOString().slice(0, 10)
+    const todayStart = new Date(`${dateStr}T00:00:00+08:00`)
+    const tomorrowStart = new Date(`${dateStr}T00:00:00+08:00`)
+    tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1)
+
+    const repo = new CronConfigRepository()
+
+    // 滑动窗口起点：上次成功分析时点；首启缺省回看 15 分钟
+    const lastMs = await repo.getJson<number | null>(LAST_TIME_KEY, null)
+    const windowStart = lastMs && Number.isFinite(lastMs) ? new Date(lastMs) : new Date(Date.now() - 15 * 60 * 1000)
+
+    // 当日已分析标题集合（双保险之一：窗口与去重并存，重复批不会重复分析）
+    const analyzedKey = ANALYZED_KEY_PREFIX + dateStr
+    const analyzed = new Set<string>((await repo.getJson<string[]>(analyzedKey, [])) ?? [])
+
+    const where: any = { publishedAt: { [Op.gt]: windowStart, [Op.gte]: todayStart, [Op.lt]: tomorrowStart } }
+    if (analyzed.size) where.title = { [Op.notIn]: [...analyzed] }
+    const rows = (await MarketNews.findAll({
+      where,
+      attributes: ['title', 'summary', 'source', 'multiSourceConfirmed', 'publishedAt'],
+      order: [['publishedAt', 'ASC']],
+      limit: 500,
+      raw: true
+    })) as any[]
+    if (!rows.length) {
+      return { windowStart: windowStart.toISOString(), newsCount: 0, analyzed: 0, highImpact: 0, mailed: false, nonTradingDay: false }
+    }
+
+    // 当日行情快照：有 = 交易日（快照采集节奏 10/11/14/21 点不变），无 = 非交易日降级
+    const todayQuotes = (await MarketQuoteDaily.findAll({
+      where: { direction: 'pan_market', tradeDate: dateStr } as any,
+      attributes: ['symbol', 'symbolName', 'changePct'],
+      raw: true
+    })) as any[]
+    const nonTradingDay = todayQuotes.length === 0
+
+    // 关注标的当日涨跌概览（喂 LLM 的盘面上下文）
+    const sub = await new MarketService().getSubscription()
+    const watchedCodes = sub.directions
+      .flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => String(s.code)))
+    const watchedQuotes = nonTradingDay
+      ? []
+      : todayQuotes.filter(q => watchedCodes.includes(String(q.symbol))).slice(0, 30)
+    const watchedText = sub.directions
+      .flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => `${s.code} ${s.name ?? s.code}`))
+      .join('、')
+    const sectorLabels = sub.directions.map(d => d.label ?? d.key).join('、')
+    const quoteOverview = nonTradingDay
+      ? '非交易日，无行情对照。'
+      : watchedQuotes.length
+        ? watchedQuotes.map(q => `${q.symbol} ${q.symbolName}：${Number(q.changePct) >= 0 ? '+' : ''}${Number(q.changePct).toFixed(2)}%`).join('；')
+        : '当日暂无关注标的快照。'
+
+    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
+
+    const options: ChatOptions = {
+      system:
+        '你是 A 股市场的聚合事件分析员。输入是最近一批盘中新闻快讯（可能包含碎片化的同主题多条快讯）与当前盘面快照。\n' +
+        '任务：把碎片快讯聚合成完整事件，判断每个事件与哪些板块/关注标的相关、利好利空、影响级别。\n' +
+        '影响级别口径：high=可能显著改变当日/次日走势的重量级事件（重大政策、宏观数据超预期大幅偏离、权重公司重大公告、地缘突发）；' +
+        'medium=板块级扰动；low=常规资讯。\n' +
+        '只输出一个 JSON 对象：{"impacts":[{"targets":["板块名或标的代码"],"impact":"high|medium|low","direction":"利好|利空|中性","analysis":"一句话分析","events":["涉及的事件标题"]}]}。\n' +
+        '同主题碎片快讯合并为一个事件，events 列出其下全部标题。无关紧要的归入 low 并合并。不要输出 JSON 以外的任何文字。',
+      user:
+        `当前关注标的：${watchedText || '（无）'}\n` +
+        `系统追踪方向：${sectorLabels}\n` +
+        `盘面快照（${dateStr} ${hhmm}）：${quoteOverview}\n` +
+        `本批新增新闻（${rows.length} 条）：\n${rows.map(r => `- [${r.source}${r.multiSourceConfirmed ? '/多源确认' : ''}] ${r.title}`).join('\n')}\n` +
+        '按 system 规则输出聚合分析 JSON。'
+    }
+
+    let parsed: { impacts?: EventImpact[] }
+    try {
+      const result = await chatWithCensorshipRetry(options)
+      parsed = JSON.parse(result.text)
+    } catch (e) {
+      // LLM 失败批次：不标记已分析、不推进 last_time（下一批窗口自动扩大覆盖重试）
+      throw new NodeRunError(`新闻聚合分析失败：${String((e as any)?.message ?? e).slice(0, 160)}`)
+    }
+    let impacts: EventImpact[] = Array.isArray(parsed.impacts) ? parsed.impacts : []
+    if (nonTradingDay) impacts = impacts.map(i => ({ ...i, impact: 'low' as const }))
+
+    // 落库：targets 文本中出现的 6 位代码提取当日涨跌快照（非交易日空快照）
+    const targetCodes = new Set<string>()
+    for (const i of impacts) for (const t of i.targets ?? []) for (const c of String(t).match(/\d{6}/g) ?? []) targetCodes.add(c)
+    const snapMap = new Map<string, { symbol: string; name: string; changePct: number | null }>()
+    for (const q of todayQuotes) {
+      if (targetCodes.has(String(q.symbol)) && !snapMap.has(String(q.symbol))) {
+        snapMap.set(String(q.symbol), {
+          symbol: String(q.symbol),
+          name: String(q.symbolName ?? q.symbol),
+          changePct: q.changePct === null || q.changePct === undefined ? null : Number(q.changePct)
+        })
+      }
+    }
+    // analyzedAt 直传 Sequelize（models 层 timezone '+08:00' 序列化为北京墙钟落库，勿手写 +8h 双移位）
+    const analyzedAt = new Date()
+    await new MarketRepository().saveEventImpacts(
+      impacts.map(i => ({
+        tradeDate: dateStr,
+        analyzedAt,
+        impact: String(i.impact ?? 'low'),
+        direction: String(i.direction ?? '中性'),
+        targets: i.targets ?? [],
+        events: i.events ?? [],
+        targetsSnapshot: [...snapMap.values()],
+        analysis: i.analysis ?? null,
+        sourceRunId: ctx.runId ?? null
+      }))
+    )
+
+    // high 级即时邮件（非交易日已整体降 low，不会进入此分支）——先于集合写入判定，
+    // 本批事件标题还没入集合：已推送=事件标题全在「本批之前」的已分析集合里
+    const priorAnalyzed = new Set(analyzed)
+    const highImpacts = impacts.filter(i => i.impact === 'high')
+    const freshHigh = highImpacts.filter(i => !i.events.every(t => priorAnalyzed.has(t)))
+
+    // LLM 成功 → 标记本批已分析（新闻标题 + 事件标题都入集合，邮件双闸之一）
+    for (const r of rows) analyzed.add(String(r.title))
+    for (const i of impacts) for (const t of i.events ?? []) if (t) analyzed.add(t)
+    await repo.setJson(analyzedKey, [...analyzed], `聚合分析已分析标题集合 ${dateStr}`)
+    await repo.setJson(LAST_TIME_KEY, Date.now(), '新闻聚合研判上次成功分析时点（毫秒时间戳，滑动窗口起点）')
+    let mailed = false
+    if (freshHigh.length) {
+      const rowsHtml = freshHigh
+        .map(i => {
+          const color = i.direction === '利好' ? '#f5222d' : i.direction === '利空' ? '#52c41a' : '#8c8c8c'
+          return `<tr><td style="padding:6px 10px;color:${color};font-weight:bold">${i.direction}</td>` +
+            `<td style="padding:6px 10px">${(i.targets ?? []).join('、')}</td>` +
+            `<td style="padding:6px 10px">${i.analysis}</td>` +
+            `<td style="padding:6px 10px;color:#666">${(i.events ?? []).join('<br/>')}</td></tr>`
+        })
+        .join('')
+      const html =
+        `<p>盘中聚合研判发现 <b>${freshHigh.length}</b> 项高影响事件（${dateStr} ${hhmm}，本批新闻 ${rows.length} 条）：</p>` +
+        `<table border="1" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-color:#ddd">` +
+        `<tr style="background:#f5f5f5"><th style="padding:6px 10px">方向</th><th style="padding:6px 10px">关联板块/标的</th><th style="padding:6px 10px">分析</th><th style="padding:6px 10px">事件</th></tr>` +
+        rowsHtml +
+        `</table><p style="color:#999;font-size:12px">由 LLM 每 15 分钟聚合盘中快讯判定，仅供参考，不构成投资建议。</p>`
+      await sendMail({ subject: `盘中聚合研判（${dateStr} ${hhmm}，高影响 ${freshHigh.length} 项）`, html })
+      mailed = true
+    }
+
+    return {
+      windowStart: windowStart.toISOString(),
+      newsCount: rows.length,
+      analyzed: impacts.length,
+      highImpact: highImpacts.length,
+      mailed,
+      nonTradingDay
+    }
+  }
+}
