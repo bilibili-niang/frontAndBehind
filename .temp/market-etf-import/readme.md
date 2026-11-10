@@ -12,6 +12,14 @@ Top 500 ETF 按成交额批量收录，仅采集入库不进 LLM 研判/邮件�
 | wire-breadth-node.ts | 工作流 40/41 接入 marketBreadth 节点（saveBase→breadth→llm）+ llm prompt 追加 {{breadth.stats}} 市场概览引用。幂等 |
 | update-system-prompt.ts | 40/41 llm system prompt 加约束：邮件正文禁止客套称呼（「尊敬的投资者」等），开头直接研判内容 |
 | upgrade-intraday.ts | 盘中加密采集改造（2026-11-10）：工作流 42 扩三方向串行链（tech→bond→pan 各段 pull+save），cron `10 9,21 * * *` → `0 10,11,14,21 * * 1-5`（10:00/11:00/14:00 盘中 + 21:00 收盘轮，去掉 09:10 盘前冗余轮）。幂等 |
+| wire-anomaly-node.ts | 工作流 42 尾部接入 marketAnomalyMonitor 异动监控节点（save→anomaly→output）。幂等 |
+
+## 盘中异动即时邮件（2026-11-10 增强批次）
+
+- 节点 `service/Workflow/nodes/marketAnomalyMonitor.ts`：挂 42 尾部，每轮盘中采集后检测当日快照异动，命中即发提醒邮件（无异动静默）
+- 规则：①盘中急涨急跌（相对开盘 ±3%）②watched 精选敏感（当日 ±1.5%）③放量大波动（当日 ±2% 且成交额 Top10）；阈值节点 config 可覆盖
+- 去重：cron_config `market_anomaly_alerts:{tradeDate}` 存当日已告警 symbol，同标的当日只报一次
+- 实测命中（2026-11-10 14 时轮）：影视ETF盘中急涨 +4.95%、通信ETF盘中急跌 -5.50% 等真实盘中异动
 
 ## 盘中采集语义（2026-11-10 定稿）
 
