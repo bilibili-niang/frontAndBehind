@@ -13,7 +13,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '订阅设置',
-  order: 44,
+  order: 60,
   requiresAuth: true,
   role: 'admin'
 }

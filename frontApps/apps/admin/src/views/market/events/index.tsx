@@ -15,7 +15,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '事件时间轴',
-  order: 46,
+  order: 30,
   requiresAuth: true,
   role: 'admin'
 }

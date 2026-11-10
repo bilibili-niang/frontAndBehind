@@ -43,7 +43,7 @@ import "./index.scss";
 
 export const routeMeta: RouteMeta = {
   title: "分享管理",
-  order: 1,
+  order: 10,
   requiresAuth: true,
   role: "admin",
 };

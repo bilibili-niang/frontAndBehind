@@ -16,7 +16,7 @@ import './index.scss'
 
 export const routeMeta: RouteMeta = {
   title: '行情图表',
-  order: 40,
+  order: 20,
   requiresAuth: true,
   role: 'admin'
 }
