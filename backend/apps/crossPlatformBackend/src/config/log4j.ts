@@ -2,8 +2,16 @@ import * as log4js from 'log4js'
 import path from 'path'
 import { ensureDirSync } from '@behind/common'
 
+// 唯一日志目录（含 main.ts 的崩溃兜底日志，经导出引用保持单一数据源）：
+// 源码运行（tsx）落 <app>/src/logs，编译运行落 <app>/dist/src/logs
 const logDirectory = path.join(path.resolve(__dirname, '../..'), 'src', 'logs')
 ensureDirSync(logDirectory)
+
+// 测试环境（backend/.test 的 tsx --test 用例，NODE_ENV=test）不挂任何文件/DB appender，
+// 只走控制台——测试夹具的故意报错（db down / 任务体故意抛错 / 假 IP 203.0.113.x 等）
+// 曾把 warn_error.log / cron.log 灌满噪音，生产排障时淹没真实错误
+const isTestEnv = process.env.NODE_ENV === 'test'
+const withFileAppenders = (names: string[]): string[] => (isTestEnv ? ['console'] : [...names, 'console'])
 
 log4js.addLayout('customJson', () => {
   return (logEvent) => {
@@ -19,52 +27,57 @@ log4js.configure({
       type: 'console',
       layout: { type: 'customJson' }
     },
-    detailLog: {
-      type: 'file',
-      filename: path.join(logDirectory, 'detail.log'),
-      layout: { type: 'customJson' },
-      // 全部文件 appender 统一轮转上限：原仅 cronLog 配置，normal/detail 无限增长
-      // （生产实测 10 天 detail 23MB + normal 13MB），容器长期不重启会持续膨胀
-      maxLogSize: 20 * 1024 * 1024,
-      backups: 3
-    },
-    normalLog: {
-      type: 'file',
-      filename: path.join(logDirectory, 'normal.log'),
-      layout: { type: 'customJson' },
-      maxLogSize: 20 * 1024 * 1024,
-      backups: 3
-    },
-    warnErrorLog: {
-      type: 'file',
-      filename: path.join(logDirectory, 'warn_error.log'),
-      layout: { type: 'customJson' },
-      maxLogSize: 20 * 1024 * 1024,
-      backups: 3
-    },
-    cronLog: {
-      type: 'file',
-      filename: path.join(logDirectory, 'cron.log'),
-      layout: { type: 'customJson' },
-      maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
-      backups: 5 // 保留 5 个历史文件
-    },
-    // 数据库 appender：info 及以上批量写入 app_log 表（trace/debug 仅文件/控制台——高频遥测不灌库）
-    dbLog: {
-      type: path.join(__dirname, './dbAppender')
-    }
+    // test 环境不注册文件/DB appender（categories 不会引用到，文件也不创建）
+    ...(isTestEnv
+      ? {}
+      : {
+          detailLog: {
+            type: 'file',
+            filename: path.join(logDirectory, 'detail.log'),
+            layout: { type: 'customJson' },
+            // 全部文件 appender 统一轮转上限：原仅 cronLog 配置，normal/detail 无限增长
+            // （生产实测 10 天 detail 23MB + normal 13MB），容器长期不重启会持续膨胀
+            maxLogSize: 20 * 1024 * 1024,
+            backups: 3
+          },
+          normalLog: {
+            type: 'file',
+            filename: path.join(logDirectory, 'normal.log'),
+            layout: { type: 'customJson' },
+            maxLogSize: 20 * 1024 * 1024,
+            backups: 3
+          },
+          warnErrorLog: {
+            type: 'file',
+            filename: path.join(logDirectory, 'warn_error.log'),
+            layout: { type: 'customJson' },
+            maxLogSize: 20 * 1024 * 1024,
+            backups: 3
+          },
+          cronLog: {
+            type: 'file',
+            filename: path.join(logDirectory, 'cron.log'),
+            layout: { type: 'customJson' },
+            maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
+            backups: 5 // 保留 5 个历史文件
+          },
+          // 数据库 appender：info 及以上批量写入 app_log 表（trace/debug 仅文件/控制台——高频遥测不灌库）
+          dbLog: {
+            type: path.join(__dirname, './dbAppender')
+          }
+        })
   },
   categories: {
     // trace/debug 只落 detail.log 文件+控制台，不进 dbLog（2026-10-12 修配置漂移：
     // 原配置 trace/debug 也挂了 dbLog，与「高频遥测不灌库」注释相悖——降级日志照样灌库）
-    trace: { appenders: ['detailLog', 'console'], level: 'trace' },
-    debug: { appenders: ['detailLog', 'console'], level: 'debug' },
-    info: { appenders: ['normalLog', 'dbLog', 'console'], level: 'info' },
-    warn: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'warn' },
-    error: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'error' },
-    fatal: { appenders: ['warnErrorLog', 'dbLog', 'console'], level: 'fatal' },
-    cron: { appenders: ['cronLog', 'dbLog', 'console'], level: 'info' },
-    detailOnly: { appenders: ['detailLog'], level: 'trace' },
+    trace: { appenders: withFileAppenders(['detailLog']), level: 'trace' },
+    debug: { appenders: withFileAppenders(['detailLog']), level: 'debug' },
+    info: { appenders: withFileAppenders(['normalLog', 'dbLog']), level: 'info' },
+    warn: { appenders: withFileAppenders(['warnErrorLog', 'dbLog']), level: 'warn' },
+    error: { appenders: withFileAppenders(['warnErrorLog', 'dbLog']), level: 'error' },
+    fatal: { appenders: withFileAppenders(['warnErrorLog', 'dbLog']), level: 'fatal' },
+    cron: { appenders: withFileAppenders(['cronLog', 'dbLog']), level: 'info' },
+    detailOnly: { appenders: isTestEnv ? ['console'] : ['detailLog'], level: 'trace' },
     default: { appenders: ['console'], level: 'info' }
   }
 })
@@ -185,7 +198,8 @@ export {
   error,
   fatal,
   cron,
-  detailOnlyLogger
+  detailOnlyLogger,
+  logDirectory
 }
 
 export interface IllegalRequestLog {
