@@ -246,7 +246,8 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
   ) {
     const bucketExpr =
       granularity === 'week'
-        ? "CONCAT(YEAR(analyzedAt), '-W', LPAD(WEEKOFYEAR(analyzedAt), 2, '0'))"
+        ? // ISO 周口径（需求 §4.1）：YEARWEEK(,3) 单值桶键，跨年 W52/W53 不与次年年初混桶
+          "CONCAT(YEARWEEK(analyzedAt, 3), '')"
         : granularity === 'month'
           ? "DATE_FORMAT(analyzedAt, '%Y-%m')"
           : granularity === 'quarter'
@@ -254,12 +255,16 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
             : granularity === 'year'
               ? 'YEAR(analyzedAt)'
               : "DATE_FORMAT(analyzedAt, '%Y-%m-%d')"
+    // MIN/MAX 也必须 DATE_FORMAT 出字符串：裸 DATE 会被 mysql2 对象化为 UTC ISO，
+    // 前端 slice(0,10) 取日期会回退一天（2026-11-10 实测坑）
+    const startAtExpr = granularity === 'day' ? "DATE_FORMAT(MIN(analyzedAt), '%Y-%m-%d %H:%i:%s')" : "DATE_FORMAT(MIN(analyzedAt), '%Y-%m-%d')"
+    const endAtExpr = granularity === 'day' ? "DATE_FORMAT(MAX(analyzedAt), '%Y-%m-%d %H:%i:%s')" : "DATE_FORMAT(MAX(analyzedAt), '%Y-%m-%d')"
     const where = opts.before ? { analyzedAt: { [Op.lt]: opts.before } } : {}
     return MarketEventImpact.findAll({
       attributes: [
         [Sequelize.literal(bucketExpr), 'bucket'],
-        [Sequelize.fn('MIN', Sequelize.col('analyzedAt')), 'startAt'],
-        [Sequelize.fn('MAX', Sequelize.col('analyzedAt')), 'endAt'],
+        [Sequelize.literal(startAtExpr), 'startAt'],
+        [Sequelize.literal(endAtExpr), 'endAt'],
         [Sequelize.fn('COUNT', Sequelize.col('id')), 'total'],
         [Sequelize.fn('SUM', Sequelize.literal("impact = 'high'")), 'high'],
         [Sequelize.fn('SUM', Sequelize.literal("impact = 'medium'")), 'medium'],

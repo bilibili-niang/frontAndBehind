@@ -239,6 +239,68 @@ export const fetchSymbolHoldings = (code: string): Promise<ResponseChain<FundHol
     errorMsg: "持仓穿透获取失败"
   });
 
+// ============ 事件影响时间轴（2026-11-10） ============
+
+export interface EventImpactRow {
+  id: number;
+  tradeDate: string;
+  analyzedAt: string;
+  impact: string;
+  direction: string;
+  targets: string[];
+  events: string[];
+  targetsSnapshot: Array<{ symbol: string; name: string; changePct: number | null }> | null;
+  analysis: string | null;
+}
+
+export interface EventSummaryBucket {
+  bucket: string;
+  startAt: string;
+  endAt: string;
+  total: number;
+  high: number;
+  medium: number;
+  low: number;
+  bullish: number;
+  bearish: number;
+  neutral: number;
+}
+
+export interface EventImpactsPage {
+  records: EventImpactRow[];
+  total: number;
+  current: number;
+  size: number;
+}
+
+export type EventGranularity = "day" | "week" | "month" | "quarter" | "year";
+
+/** 事件影响分页（明细；date 或 start/end 范围二选一，impact/direction 可选） */
+export const fetchEventImpacts = (params: {
+  date?: string;
+  start?: string;
+  end?: string;
+  impact?: string;
+  direction?: string;
+  current?: number;
+  size?: number;
+}): Promise<ResponseChain<EventImpactsPage> | null> =>
+  reqResolve(request.get("/api/market/events", { params })).reqToast({
+    showSuccess: false,
+    errorMsg: "事件查询失败"
+  });
+
+/** 事件影响周期聚合（granularity 五粒度；before 游标加载更早） */
+export const fetchEventSummary = (params: {
+  granularity: EventGranularity;
+  before?: string;
+  limit?: number;
+}): Promise<ResponseChain<EventSummaryBucket[]> | null> =>
+  reqResolve(request.get("/api/market/events/summary", { params })).reqToast({
+    showSuccess: false,
+    errorMsg: "事件聚合查询失败"
+  });
+
 // ============ 手动触发 ============
 
 export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }): Promise<

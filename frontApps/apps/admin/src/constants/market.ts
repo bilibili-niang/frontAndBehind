@@ -26,8 +26,6 @@ export const DIRECTION_META: Record<string, { label: string; benchmark: string; 
   pan_market: { label: "全市场ETF", benchmark: "", benchmarkName: "" }
 };
 
-/** 全景方向判定：只采集不研判（无 benchmark/outlook，研判页该方向恒为空态） */
-export const isPanMarket = (direction: string): boolean => direction === "pan_market";
 
 // ============ 红涨绿跌 ============
 
@@ -69,7 +67,7 @@ export const SLOT_META: Record<string, { label: string }> = {
   pm: { label: "晚间复盘" }
 };
 
-export const HIT_META: Record<string, { label: string; color: string }> = {
+const HIT_META: Record<string, { label: string; color: string }> = {
   hit: { label: "命中", color: "success" },
   miss: { label: "未中", color: "error" },
   pending: { label: "待回填", color: "default" }
