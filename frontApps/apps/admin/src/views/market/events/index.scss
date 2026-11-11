@@ -136,6 +136,7 @@
 
     b {
       font-weight: 600;
+      margin-left: 4px;
     }
   }
 
@@ -235,4 +236,14 @@
     font-variant-numeric: tabular-nums;
   }
 
+}
+
+// 标的区分色板：12 色相 hsl，避开红 0°±35 与绿 120°±40 语义区（与涨跌红绿不混淆），
+// 中等亮度 42% 明暗主题通用；index.tsx 的 symbolColorClass 按 hash(symbol) % 12 映射
+$symbol-hues: 30, 50, 70, 90, 190, 210, 230, 250, 270, 290, 310, 330;
+@for $i from 1 through 12 {
+  .event-timeline__snap-symbol--#{$i - 1} {
+    color: hsl(nth($symbol-hues, $i), 62%, 42%);
+    font-weight: 600;
+  }
 }
