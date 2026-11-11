@@ -13,14 +13,10 @@
     flex-wrap: wrap;
   }
 
+  // 筛选控件只统一定宽；外观一律走 @pkg/ui 组件默认——DatePicker 边框在根元素、
+  // Select 边框在 .ice-select-selector，在此层画框会给 Select 套出双框+挤压布局（2026-11-11 实测）
   &__control {
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid rgba(0, 0, 0, 0.14);
-    border-radius: 6px;
-    background: var(--ice-color-bg-200);
-    color: var(--color-text-base);
-    font-size: 13px;
+    width: 130px;
   }
 
   &__total {
