@@ -130,17 +130,26 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     return MarketOutlook.create(payload as any)
   }
 
-  /** 命中基准行情（回填依据：当日 am 用当日快照；pm 用次日照到的当日快照） */
+  /** 命中基准行情（回填依据：当日 am 用当日快照；pm 用次日照到的当日快照）。
+   * symbol 形态归一：DIRECTION_BENCHMARKS 存 secid 请求形态（1.000688 / 2.H30269），
+   * 解析层落库是 API 响应的裸代码（000688 / H30269）——两种形态都命中
+   * （2026-11-11 修复：形态不一致导致回填两天 0 命中，11-10 双 skipped 实锤） */
   async findBenchmarkQuote(tradeDate: string, direction: string, benchmarkSymbol: string) {
-    return MarketQuoteDaily.findOne({ where: { tradeDate, direction, symbol: benchmarkSymbol } as any })
+    const dotAt = benchmarkSymbol.indexOf('.')
+    const bare = dotAt > 0 ? benchmarkSymbol.slice(dotAt + 1) : benchmarkSymbol
+    return MarketQuoteDaily.findOne({
+      where: { tradeDate, direction, symbol: { [Op.in]: dotAt > 0 ? [benchmarkSymbol, bare] : [benchmarkSymbol] } } as any
+    })
   }
 
-  /** 待回填研判：am 当日、pm 次日（tradeDate < 今天），且 actual 尚未写入 */
+  /** 待回填研判：am 当日起（含历史补回）、pm 次日起（tradeDate < 今天），且 actual 尚未写入。
+   * am 原为 tradeDate = today——当日轮未跑/基准缺失即永久 pending（11-10 tech/am 实锤发作），
+   * 放宽为 <= 与 pm 同为历史全量兜底；幂等由 actualChangePct IS NULL 保证（已回填不进 due） */
   async findBackfillDue(today: string) {
     return MarketOutlook.findAll({
       where: {
         actualChangePct: { [Op.is]: null } as any,
-        [Op.or]: [{ slot: 'am', tradeDate: today }, { slot: 'pm', tradeDate: { [Op.lt]: today } }]
+        [Op.or]: [{ slot: 'am', tradeDate: { [Op.lte]: today } }, { slot: 'pm', tradeDate: { [Op.lt]: today } }]
       } as any
     })
   }

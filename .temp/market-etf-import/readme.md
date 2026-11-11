@@ -102,3 +102,14 @@ cd backend/apps/crossPlatformBackend
 - [x] import-pan-market：已执行成功——订阅配置 pan_market 500 只/18 批量组、工作流 #42、cron 任务已回填 definitionId=42 并启用（10 9,21 * * *）
 - [x] 验证：手动触发 run 5624 success，market_quote_daily 落库 1000 行（500 标的 × 2 源）；行情页「全市场ETF」tab 渲染正常（走势图/热力图无基准降级）
 - 注：期间公司网故障（DNS 全挂 + 服务器 TCP EHOSTUNREACH 约 20 分钟）导致后端进程崩溃重启一次，恢复后流程跑通
+
+### check-pipeline-2days.ts（2026-11-11）
+链路核查：指定日期段（缺省 11-10~11-11）五段数据流统计——market_news 新闻采集 / market_event_impact LLM 事件判定 / market_outlook 研判+回填状态 / workflow_run 工作流运行 / cron_config 邮件去重键。
+运行：`cd backend/apps/crossPlatformBackend && ../../node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\check-pipeline-2days.ts [.env|.env.development]`
+注意：`.env`(127.0.0.1) 是真本地库无市场表，**必须传 .env.development**（122.51.117.18:23303 admin_project=生产库）。
+2026-11-11 核查结论：新闻/LLM 判定/时间轴全闭环；命中回填断链——回填找 `1.000688` 但日常采集落 `000688`（代码形态不一致）+ `2.H30269` 红利低波指数从未进采集池 → 两天 0 回填。
+
+### trigger-backfill-now.ts（2026-11-11）
+手动触发「市场研判命中回填」job（POST /api/cron/jobs/:id/execute，走本地 dev 后端 3279）并直查 market_outlook 验证落库。
+运行：`backend/node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\trigger-backfill-now.ts`
+背景：findBenchmarkQuote 形态归一（secid↔裸代码）+ findBackfillDue am 窗口放宽两处修复后，手动补回填验证——「回填 6 条、跳过 0 条」全通。
