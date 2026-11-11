@@ -65,7 +65,7 @@ export interface WatchMailInput {
     watchedFocus: Array<{ symbol: string; name?: string; conclusion?: string }> | null
   }
   /** C2 昨日复盘（昨日无已回填行传空数组，板块省略） */
-  recap: Array<{ direction: string; slot: string; action: string; actualChangePct: number | null; hit: boolean | null }>
+  recap: Array<{ direction: string; slot: string; action: string; conviction: string; actualChangePct: number | null; hit: boolean | null }>
 }
 
 const slotLabel = (slot: string) => (slot === 'am' ? '早盘' : '晚间')
