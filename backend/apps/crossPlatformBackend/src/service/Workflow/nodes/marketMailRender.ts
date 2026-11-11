@@ -23,7 +23,17 @@ export const marketMailRenderNode: NodeExecutor = {
   configSchema: [
     { key: 'llmRef', label: '研判 JSON 引用', type: 'text', defaultValue: 'llm.json', placeholder: '如 llm.json（llm 节点 JSON 输出）' },
     { key: 'directionKey', label: '方向 key', type: 'text', required: true, placeholder: 'tech / bond_dividend_lowvol' },
-    { key: 'slot', label: '时段', type: 'select', defaultValue: 'am', options: [{ label: '早盘', value: 'am' }, { label: '晚间', value: 'pm' }] }
+    {
+      key: 'slot',
+      label: '时段',
+      type: 'select',
+      defaultValue: 'auto',
+      options: [
+        { label: '自动（按当前北京时间，<15 点为早盘）', value: 'auto' },
+        { label: '早盘', value: 'am' },
+        { label: '晚间', value: 'pm' }
+      ]
+    }
   ],
   async run(ctx) {
     requireConfig(ctx, ['directionKey'])
@@ -33,7 +43,9 @@ export const marketMailRenderNode: NodeExecutor = {
     if (!json.action) throw new NodeRunError('研判 JSON 缺 action 字段（LLM 输出契约不完整）')
 
     const directionKey = String(ctx.config.directionKey)
-    const slot = (String(ctx.config.slot || 'am') === 'pm' ? 'pm' : 'am') as 'am' | 'pm'
+    // auto：#40/#41 同一工作流 09:00/21:00 双时段触发，按北京时间 <15 点判早盘
+    const bjHour = Number(new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(11, 13))
+    const slot = (String(ctx.config.slot || 'auto') === 'auto' ? (bjHour < 15 ? 'am' : 'pm') : String(ctx.config.slot) === 'pm' ? 'pm' : 'am') as 'am' | 'pm'
     const sub = await new MarketService().getSubscription()
     const dir = sub.directions.find(d => d.key === directionKey)
     if (!dir) throw new NodeRunError(`订阅配置缺少方向：${directionKey}`)

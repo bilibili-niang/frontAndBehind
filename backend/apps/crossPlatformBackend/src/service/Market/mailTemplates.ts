@@ -45,6 +45,8 @@ const section = (label: string, inner: string): string =>
 
 const ACTION_LABEL: Record<string, string> = { buy: '买入', reduce: '减持', hold: '观望' }
 const CONVICTION_LABEL: Record<string, string> = { high: '把握较大', medium: '一般', low: '把握较小' }
+const DIRECTION_LABEL: Record<string, string> = { tech: '科技', bond_dividend_lowvol: '国债&红利低波' }
+const directionLabel = (key: string) => DIRECTION_LABEL[key] ?? key
 
 // ---------- 研判日报 ----------
 
@@ -113,7 +115,7 @@ export const renderWatchMail = (input: WatchMailInput): { html: string; subject:
     const rows = input.recap
       .map(r => {
         const act = ACTION_LABEL[r.action] ?? r.action
-        return `<p style="margin:0 0 6px">${r.direction} ${slotLabel(r.slot)}说${act}（${CONVICTION_LABEL[r.conviction] ?? r.conviction}）— 实际 ${pctSpan(r.actualChangePct)}，<span style="color:${hitColor(r.hit)}">${HIT_LABEL(r.hit)}</span></p>`
+        return `<p style="margin:0 0 6px">${directionLabel(r.direction)} ${slotLabel(r.slot)}说${act}（${CONVICTION_LABEL[r.conviction] ?? r.conviction}）— 实际 ${pctSpan(r.actualChangePct)}，<span style="color:${hitColor(r.hit)}">${HIT_LABEL(r.hit)}</span></p>`
       })
       .join('')
     parts.push(section('昨天说对了没', rows))

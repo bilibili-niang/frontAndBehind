@@ -314,19 +314,26 @@ export default class MarketService {
   async backfillEventFollowups(opts?: { dryRun?: boolean }): Promise<{ filled: number; details: string[] }> {
     const due = await this.repo.findFollowupDue()
     if (!due.length) return { filled: 0, details: [] }
+    // 交易日历一次查全（升序日期串），行内二分比对——174 行 × 3 次逐行 DISTINCT 在远程库要 1 分钟+（实测坑）
+    const calendar = await this.repo.findTradingCalendar()
+    const after = (tradeDate: string, n: number): string | null => {
+      const start = calendar.findIndex(d => d > tradeDate)
+      if (start < 0 || calendar.length - start < n) return null
+      return calendar[start + n - 1]
+    }
     const details: string[] = []
     let filled = 0
     for (const row of due) {
       const r: any = row
+      const tradeDate = String(r.tradeDate).slice(0, 10)
       const snapshotSymbols: string[] = Array.isArray(r.targetsSnapshot)
         ? (r.targetsSnapshot as any[]).map(s => String(s.symbol)).filter(Boolean)
         : []
       // 各档日期：tradeDate 之后第 N 个交易日（不足 N 个 = 未到期，整行暂缓——followFilledAt 保持 null）
-      const dayAt: Record<number, string | null> = {}
+      const dayAt: Record<number, string | null> = { 1: null, 3: null, 5: null }
       let matured = true
       for (const n of [1, 3, 5]) {
-        const days = await this.repo.findTradingDaysAfter(String(r.tradeDate).slice(0, 10), n)
-        dayAt[n] = days.length >= n ? days[n - 1] : null
+        dayAt[n] = after(tradeDate, n)
         if (!dayAt[n]) matured = false
       }
       if (!matured) continue
@@ -337,7 +344,7 @@ export default class MarketService {
       }
       if (!opts?.dryRun) await this.repo.setEventFollowups(r.id, patch)
       filled += 1
-      details.push(`event#${r.id}(${r.tradeDate}): T1=${dayAt[1]} T3=${dayAt[3]} T5=${dayAt[5]} 标的 ${snapshotSymbols.length} 只`)
+      details.push(`event#${r.id}(${tradeDate}): T1=${dayAt[1]} T3=${dayAt[3]} T5=${dayAt[5]} 标的 ${snapshotSymbols.length} 只`)
     }
     return { filled, details }
   }
