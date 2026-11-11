@@ -113,3 +113,7 @@ cd backend/apps/crossPlatformBackend
 手动触发「市场研判命中回填」job（POST /api/cron/jobs/:id/execute，走本地 dev 后端 3279）并直查 market_outlook 验证落库。
 运行：`backend/node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\trigger-backfill-now.ts`
 背景：findBenchmarkQuote 形态归一（secid↔裸代码）+ findBackfillDue am 窗口放宽两处修复后，手动补回填验证——「回填 6 条、跳过 0 条」全通。
+
+### wire-mail-render.ts（2026-11-11）
+研判邮件重构接线（需求 .docs/11-11/事件后验追踪与邮件体验重构需求.md §2.5）：#40/#41 工作流 llm prompt 删 html 字段要求 + 插入 marketMailRender 渲染节点（id='render'）+ mailSend 引用改 {{render.html}}/{{render.subject}}。幂等可重跑。
+运行：`cd backend/apps/crossPlatformBackend && ../../node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\wire-mail-render.ts [--dry]`
