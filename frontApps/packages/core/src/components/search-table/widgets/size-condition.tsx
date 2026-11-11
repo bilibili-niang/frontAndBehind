@@ -32,7 +32,7 @@ export default defineComponent({
             ]}
             suffixIcon={null}
             onUpdate:value={(next: 'gte' | 'lte' | 'eq') => {
-              props.onChange({
+              props.onChange?.({
                 operator: next,
                 value: current.value
               })
@@ -46,7 +46,7 @@ export default defineComponent({
             controls={false}
             placeholder="文件大小(MB)"
             onUpdate:value={(next: number | null) => {
-              props.onChange({
+              props.onChange?.({
                 operator,
                 value: next ?? undefined
               })

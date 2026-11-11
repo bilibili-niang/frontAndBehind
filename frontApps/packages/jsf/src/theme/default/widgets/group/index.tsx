@@ -59,7 +59,7 @@ export default defineComponent({
             visible={visible.value}
             prefix={InlineEnable.value.widget}
             onClick={onCollapseClick}
-            onChange={v => visible.value = v}
+            onChange={(v: boolean) => visible.value = v}
             title={
               isCompact && props.schema.description ? (
                 <div>

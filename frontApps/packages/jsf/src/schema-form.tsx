@@ -49,9 +49,9 @@ export default defineComponent({
     const onContextmenu = (e: MouseEvent) => {
       const items = [
         {
-          type: 'item',
-          label: '复制值',
-          onClick: () => {
+          key: 'copy-value',
+          title: '复制值',
+          handler: () => {
             const raw = toRaw(props.value)
             const content = JSON.stringify(raw, null, 2)
             Modal.open({
@@ -62,9 +62,9 @@ export default defineComponent({
           }
         },
         {
-          type: 'item',
-          label: '清空',
-          onClick: () => {
+          key: 'clear',
+          title: '清空',
+          handler: () => {
             Object.keys(props.value || {}).forEach((key) => {
               delete props.value[key]
             })
@@ -73,7 +73,7 @@ export default defineComponent({
           }
         }
       ]
-      useContextMenu(e, items)
+      useContextMenu(e, { list: items })
     }
 
     return () => {

@@ -72,7 +72,7 @@ export default defineComponent({
               _configPlaceholder ?? (customizable.value && isFocus.value ? '请选择或自定义输入' : undefined)
             }
             value={props.value as any}
-            onChange={(v) => props.onChange?.(v)}
+            onChange={(v: any) => props.onChange?.(v)}
             onMousedown={onMousedown}
             onFocus={() => {
               isFocus.value = true

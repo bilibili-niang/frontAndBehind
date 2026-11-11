@@ -19,7 +19,7 @@ const List = defineComponent({
     return () => {
       return (
         <div style="padding: 12px 24px;">
-          <Button type="primary" size="middle" onClick={onAdd}>
+          <Button type="primary" size="default" onClick={onAdd}>
             ＋ 添加分页
           </Button>
           <div class="color-primary" style="font-size:12px;margin-top:10px;">

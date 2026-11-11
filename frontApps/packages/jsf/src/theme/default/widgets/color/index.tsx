@@ -120,7 +120,7 @@ export default defineComponent({
               bordered={false}
               maxlength={6}
               value={state.tempColor.replace(/^#/, '')}
-              onInput={(e) => (state.tempColor = '#' + (e.target as InputHTMLAttributes).value)}
+              onInput={(e: InputEvent) => (state.tempColor = '#' + (e.target as InputHTMLAttributes).value)}
               onFocus={handleFocus}
               onBlur={handleBlur}
             />
@@ -129,7 +129,7 @@ export default defineComponent({
               class="color__alpha"
               type="number"
               value={state.alpha}
-              onChange={(v) => (state.alpha = v as number)}
+              onChange={(v: number | string) => (state.alpha = v as number)}
               precision={0}
               min={0}
               max={100}

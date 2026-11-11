@@ -33,7 +33,7 @@ const { onCreate, onUpdate } = useCrud({
           title: '账户密码',
           type: 'string',
           required: true,
-          condition: (rootV) => {
+          condition: (rootV: any) => {
             return rootV?.isEditor != true
           },
           config: {

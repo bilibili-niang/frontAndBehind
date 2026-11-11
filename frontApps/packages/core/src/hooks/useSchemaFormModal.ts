@@ -44,13 +44,13 @@ export default function useSchemaFormModal(options: SchemaFormModalOptions) {
       const UiBtn = Button as any
       if (options.readonly) {
         return h('div', { class: 'w-full flex justify-end' }, [
-          h(UiBtn, { onClick: () => controller.close() }, { default: () => '关闭' })
+          h(UiBtn, { onClick: () => controller.close?.() }, { default: () => '关闭' })
         ])
       }
       const onCancel = () => {
         if (submitting.value) return
         options.onCancel?.()
-        controller.close()
+        controller.close?.()
       }
       const onOk = async () => {
         if (submitting.value) return
@@ -67,7 +67,7 @@ export default function useSchemaFormModal(options: SchemaFormModalOptions) {
           const res = await options.onOk?.({ ...form })
           // 仅在成功时关闭（返回值结构由调用方决定 useCrud 已处理）
           if (res === undefined || (res && (res.code === 200 || res.success))) {
-            controller.close()
+            controller.close?.()
           }
         } catch (_e) {
           // 失败时保持弹窗打开，交由外部错误提示
@@ -94,6 +94,6 @@ export default function useSchemaFormModal(options: SchemaFormModalOptions) {
   // controller.open 不存在；Modal.open 已立即显示，无需手动打开
 
   return {
-    close: () => controller.close()
+    close: () => controller.close?.()
   }
 }

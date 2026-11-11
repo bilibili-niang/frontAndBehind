@@ -25,11 +25,11 @@ export default defineComponent({
         properties: {
           key: {
             title: '页面标识', type: 'string',
-            required: true
+            required: type === 'create'
           },
           title: {
             title: '页面标题', type: 'string',
-            required: true
+            required: type === 'create'
           },
           description: {
             title: '描述',
@@ -37,7 +37,6 @@ export default defineComponent({
             widget: 'textarea'
           }
         },
-        required: type === 'create' ? ['key', 'title'] : []
       }),
       // 前端不再提供默认的编辑用户
       retrieve: (row: any) => ({

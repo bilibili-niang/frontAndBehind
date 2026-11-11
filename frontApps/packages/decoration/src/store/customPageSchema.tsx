@@ -253,7 +253,9 @@ export default {
       buttons: {
         leftBack: true,
         leftMenu: true
-      }
+      },
+      gap: 8,
+      contentPadding: [0, 0, 0, 0]
     },
     navigator: {
       theme: 'basic',

@@ -80,7 +80,7 @@ export default defineComponent({
                   具体地名：
                   <Input
                     value={state.poiname}
-                    onInput={(e) => {
+                    onInput={(e: any) => {
                       state.poiname = e.target.value!
                     }}
                   />
@@ -89,7 +89,7 @@ export default defineComponent({
                   详细地址：
                   <Input
                     value={state.poiaddress}
-                    onInput={(e) => {
+                    onInput={(e: any) => {
                       state.poiaddress = e.target.value!
                     }}
                   />

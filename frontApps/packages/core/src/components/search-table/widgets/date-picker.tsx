@@ -18,11 +18,11 @@ export default defineComponent({
             {...props.config}
             value={props.value as any}
             bordered={false}
-            onFocus={(...e) => {
+            onFocus={(...e: unknown[]) => {
               isFocus.value = true
               props.config?.onFocus?.(...e)
             }}
-            onBlur={(...e) => {
+            onBlur={(...e: unknown[]) => {
               isFocus.value = false
               props.config?.onBlur?.(...e)
             }}

@@ -183,7 +183,7 @@ export default defineComponent({
                   <Tabs
                     tabPosition="top"
                     activeKey={currentIndex.value}
-                    onChange={(v) => {
+                    onChange={(v: string | number) => {
                       currentIndex.value = v as number
                     }}
                   >

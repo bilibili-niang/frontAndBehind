@@ -1,4 +1,4 @@
-import { type DefineComponent, type SetupContext } from 'vue'
+import { type DefineComponent, type SetupContext, type VNode } from 'vue'
 import { CommonWidgetPropsDefine } from './widget'
 import type { SchemaValidateResult, SchemaValidator } from './validate'
 
@@ -16,7 +16,7 @@ export type CommonSchema = {
   title?: string
 
   /** 字段描述 */
-  description?: string | DefineComponent | FunctionalWidget | JSX.Element
+  description?: string | DefineComponent | FunctionalWidget | VNode
 
   /** 控件 */
   widget?: string | DefineComponent<typeof CommonWidgetPropsDefine, any, any> | FunctionalWidget

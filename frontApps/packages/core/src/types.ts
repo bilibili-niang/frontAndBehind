@@ -5,7 +5,7 @@ export interface Schema {
   description?: string
   properties?: Record<string, Schema>
   items?: Schema | Schema[]
-  required?: string[]
+  required?: boolean
   [key: string]: any
 }
 

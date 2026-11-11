@@ -13,6 +13,7 @@ import useAppStore from '../../stores/app'
  */
 const useCommonSelector = (options: {
   widget: any
+  title?: string
   placeholder?: string
   icon?: string
   props?: Record<string, any>

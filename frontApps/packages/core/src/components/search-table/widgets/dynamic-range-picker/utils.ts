@@ -39,7 +39,15 @@ export type DynamicDateShortcutsOptions = {
   end: DynamicDefine
 }
 
-export const DynamicDateShortcuts = [
+export interface DynamicDateShortcut {
+  title: string
+  key?: string
+  hidden?: boolean
+  stretch?: boolean
+  getValue(options: DynamicDateShortcutsOptions): (Dayjs | undefined)[]
+}
+
+export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   {
     title: '今日',
     key: DynamicDateMode.TODAY,
@@ -223,11 +231,11 @@ const getRelativeDate = (options: DynamicDefine, referenceTime?: Dayjs): Dayjs |
   }
 
   if (mode === DynamicDateMode.PAST) {
-    return _referenceTime.subtract(options.n, 'day').startOf('day')
+    return _referenceTime.subtract(options.n!, 'day').startOf('day')
   }
 
   if (mode === DynamicDateMode.FUTURE) {
-    return _referenceTime.add(options.n, 'day').startOf('day')
+    return _referenceTime.add(options.n!, 'day').startOf('day')
   }
 
   return undefined

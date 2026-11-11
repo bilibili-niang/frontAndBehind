@@ -21,7 +21,7 @@ export default {
             <div class="flex-center">
               <Input
                 value={props.value}
-                onChange={(e) => {
+                onChange={(e: Event & { target: { value?: string } }) => {
                   props.onChange(e.target.value)
                 }}
               />

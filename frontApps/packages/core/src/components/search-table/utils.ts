@@ -196,7 +196,7 @@ export const getColumnWidth = (column: TableColumn[], dataSource: Record<string,
     const titleWidth = getWidthByText(column[index]?.title || '我是标题文字')
 
     const columnTexts = dataSource
-      .map((o) => o[item.dataIndex])
+      .map((o) => o[item.dataIndex!])
       .filter(Boolean)
       .map((text) => {
         const key = `${text}`

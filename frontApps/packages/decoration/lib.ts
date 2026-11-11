@@ -25,6 +25,7 @@ export type DeckComponent<T = any> = {
   id: string
   key?: string
   name?: string
+  version?: string
   attrs?: any
   config?: T
 }

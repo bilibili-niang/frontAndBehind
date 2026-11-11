@@ -1,5 +1,5 @@
 import { Empty, Skeleton } from '@pkg/ui'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, type SetupContext } from 'vue'
 import type { ResponseData } from '../../api/request'
 import { useComputedValue, type ComputedValue } from '../useComputedValue'
 
@@ -27,7 +27,7 @@ export const useDetailView = (options: {
     getDetail()
   })
 
-  const DetailView = (props, { slots }) => {
+  const DetailView = (props: Record<string, any>, { slots }: SetupContext) => {
     if (loading.value) {
       return (
         <>

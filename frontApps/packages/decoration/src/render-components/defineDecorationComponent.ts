@@ -17,7 +17,7 @@ export const defineDecorationComponent = (config: DecorationComponentConfig) => 
   return {
     ...config,
     render: () =>
-      config.render().then((res) => {
+      config.render().then((res: any) => {
         defaults(res.manifest, manifest)
         return res
       })

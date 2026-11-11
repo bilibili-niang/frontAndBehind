@@ -58,7 +58,7 @@ export default defineComponent({
           optionFilterProp={props.config?.optionFilterProp ?? 'label'}
           placeholder={props.config?.placeholder ?? (customizable.value ? '请选择或自定义输入' : undefined)}
           value={props.value as any}
-          onChange={(v) => props.onChange(v)}
+          onChange={(v: string | number) => props.onChange(v)}
           onMousedown={onMousedown}
           suffixIcon={<Icon name="down" />}
         ></Select>

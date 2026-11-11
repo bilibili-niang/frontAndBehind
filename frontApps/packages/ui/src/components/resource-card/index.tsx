@@ -147,19 +147,17 @@ export default defineComponent({
 
     return () => (
       <PosterCard
-        image={posterUrl.value}
+        image={posterUrl.value ?? undefined}
         imageAlt={`${props.item.title} 海报`}
         to={props.href ? "" : props.to}
         href={props.href}
         ariaLabel={`查看资源：${props.item.title}`}
         seen={props.seen}
-        rootClass={[
-          platformClass.value,
-          {
-            "resource-card--invalid": linkStatus.value === LINK_STATUS.INVALID,
-            "resource-card--error": linkStatus.value === LINK_STATUS.ERROR,
-          },
-        ]}
+        rootClass={{
+          [platformClass.value]: true,
+          "resource-card--invalid": linkStatus.value === LINK_STATUS.INVALID,
+          "resource-card--error": linkStatus.value === LINK_STATUS.ERROR,
+        }}
       >
         {{
           info: () => (

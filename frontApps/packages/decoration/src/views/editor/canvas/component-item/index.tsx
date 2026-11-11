@@ -2,6 +2,7 @@ import { computed, defineComponent, ref, withModifiers, type PropType } from 'vu
 import './style.scss'
 import './style.dark.scss'
 import type { DeckComponent } from '../../../../stores/canvas'
+import type { DeckComponentConfig } from '../../../../canvas-components/defineDeckComponent'
 import useCanvasStore from '../../../../stores/canvas'
 import { storeToRefs } from 'pinia'
 import { useContextMenu, uuid } from '@pkg/core'
@@ -147,7 +148,7 @@ export default defineComponent({
           <h4>在{props.dir === 'before' ? '上方' : '下方'}插入组件</h4>
           <Comps
             asSelector
-            onSelect={(manifest) => {
+            onSelect={(manifest: DeckComponentConfig) => {
               onInsetComponent(props.dir, manifest)
             }}
           />
@@ -174,7 +175,7 @@ export default defineComponent({
             isFixed.value && '--fixed'
           ]}
           style={Comp ? componentAttrsStyle.value.wrapper : undefined}
-          onClick={withModifiers(() => selectComponent(false), ['capture', 'stop'])}
+          onClick={withModifiers(() => selectComponent(false), ['stop'])}
         >
           <div class="render-component__bubble">
             {!props.pure && (

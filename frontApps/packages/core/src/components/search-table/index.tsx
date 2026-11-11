@@ -6,6 +6,7 @@ import {
   getCurrentInstance,
   h,
   type HTMLAttributes,
+  isRef,
   onActivated,
   onBeforeUnmount,
   onMounted,
@@ -15,6 +16,7 @@ import {
   type Ref,
   ref,
   type SlotsType,
+  type VNode,
   watch,
   withModifiers
 } from 'vue'
@@ -189,7 +191,7 @@ const SearchTable = defineComponent({
   }>,
   setup(props, {slots}) {
     const isLoading = ref(false)
-    const dataSourceRef = ref([])
+    const dataSourceRef = ref<any[]>([])
 
     // 如果开启了多选,则引入指定的样式文件
     if (props?.multiple) {
@@ -555,7 +557,7 @@ const SearchTable = defineComponent({
                 <Checkbox
                   checked={props.multipleValue.value.includes(value.record.id)}
                   onChange={(e) => {
-                    props!.multiple(value)
+                    props!.multiple?.(value)
                   }}
                   class="st-multiple-checkbox"
                 />
@@ -592,7 +594,7 @@ const SearchTable = defineComponent({
                 class="st-multiple-checkbox"
                 onChange={(e) => {
                   // 提交本页所有数据
-                  props!.multiple(dataSourceRef.value)
+                  props!.multiple?.(dataSourceRef.value)
                 }}
                 checked={isAllChecked.value}
               />
@@ -762,7 +764,7 @@ const SearchTable = defineComponent({
                   nativeProps={{
                     // table 可能是原始对象或 ComputedValue，两种形态都要兼容；
                     // 注意不可直接 spread ref（会带出 _value/dep 等内部字段）
-                    ...(props.table?.value ?? props.table),
+                    ...(isRef(props.table) ? props.table.value : props.table),
                     columns: computedColumns.value,
                     dataSource: dataSourceRef.value,
                     loading: {
@@ -1021,7 +1023,7 @@ const Comp = defineComponent({
   }
 })
 export const useTabSearchTable = (
-  list: ReturnType<typeof useSearchTable>['Table'][] | {
+  list: VNode[] | ReturnType<typeof useSearchTable>['Table'][] | {
     title: string;
     config: SearchTableConfig
   }[]
@@ -1032,10 +1034,11 @@ export const useTabSearchTable = (
 type TableAction = {
   title: string
   description?: any
-  /** 样式类型：danger 为危险操作（红色） */
-  type?: 'danger'
+  /** 样式类型：danger 为危险操作（红色），default 为普通样式 */
+  type?: 'danger' | 'default'
   disabled?: boolean
   hidden?: boolean
+  show?: boolean
   icon?: any
   onClick?: () => void
 }

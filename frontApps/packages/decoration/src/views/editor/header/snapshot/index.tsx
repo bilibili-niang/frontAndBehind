@@ -146,7 +146,7 @@ const SnapshotItem = defineComponent({
                 ref={descInputRef}
                 placeholder={'暂无备注'}
                 value={desc.value}
-                onChange={(e) => {
+                onChange={(e: Event & { target: { value?: string } }) => {
                   desc.value = e.target.value
                 }}
                 onBlur={handleDescEditEnd}
@@ -264,7 +264,7 @@ export default defineComponent({
                     return (
                       <SnapshotItem
                         item={item}
-                        onPoppverKeepableChange={(flag) => (forecePopoverKeep.value = flag)}
+                        onPoppverKeepableChange={(flag: boolean) => (forecePopoverKeep.value = flag)}
                       />
                     )
                   })}

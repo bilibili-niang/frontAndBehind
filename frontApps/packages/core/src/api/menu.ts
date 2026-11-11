@@ -1,5 +1,4 @@
 import request from './request'
-import useAppStore from '../stores/app'
 
 // 递归按 sort 升序排序（子级也排序；sort 为空的排在最后），返回新的树结构
 const sortMenuTree = <T extends { sort?: number | null; children?: T[] }>(nodes: T[] = []): T[] => {
@@ -21,12 +20,11 @@ const sortMenuTree = <T extends { sort?: number | null; children?: T[] }>(nodes:
 
 /** 获取顶部菜单栏 */
 export const getHeaderMenus = (scope?: string) => {
-  const appStore = useAppStore()
   return request({
     url: '/null-cornerstone-system/menu/top-menu',
     method: 'GET',
     params: {
-      scope: scope ?? appStore.scope
+      scope
     }
   })
 }

@@ -3,6 +3,8 @@ import { defineComponent, ref, watch } from 'vue'
 import { CommonWidgetPropsDefine } from '../../../../types/widget'
 import { Checkbox, CheckboxGroup } from 'ant-design-vue'
 
+type CheckboxGroupValue = (string | number | boolean)[]
+
 const days = [
   { label: '一', value: 1 },
   { label: '二', value: 2 },
@@ -37,8 +39,8 @@ export default defineComponent({
         <div class="OpenDay">
           <CheckboxGroup
             value={_value.value}
-            onChange={(e: number[]) => {
-              _value.value = e.sort((a, b) => {
+            onChange={(e: CheckboxGroupValue) => {
+              _value.value = (e as number[]).sort((a, b) => {
                 if (a === 0) return 1
                 if (b === 0) return -1
                 return a - b

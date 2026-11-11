@@ -81,7 +81,7 @@ export default defineComponent({
               schema={itemSchma}
               value={currentValue[key]}
               errorSchema={props.errorSchema}
-              onChange={(value) => {
+              onChange={(value: any) => {
                 handleObjectFieldChange(key, value)
               }}
               pure={true}

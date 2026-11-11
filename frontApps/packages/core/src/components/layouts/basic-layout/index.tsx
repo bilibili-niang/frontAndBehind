@@ -146,7 +146,7 @@ const BasicLayout = defineComponent({
         placement={isLayoutA.value ? 'bottomRight' : 'rightTop'}
         autoAdjustOverflow={false}
         open={userPopoverVisible.value}
-        onOpenChange={(v) => (userPopoverVisible.value = v)}
+        onOpenChange={(v: boolean) => (userPopoverVisible.value = v)}
         content={
           <div class="basic-layout__user-popover-content">
             <div class="__item">

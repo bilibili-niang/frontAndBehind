@@ -81,7 +81,7 @@ export default defineComponent({
         },
         { rootMargin: "200px" },
       );
-      observer.observe(cardRef.value);
+      observer.observe(cardRef.value!);
     });
 
     onBeforeUnmount(() => observer?.disconnect());

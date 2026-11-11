@@ -23,7 +23,7 @@ export default defineComponent({
   // emit 目前没用
   emit: ['success', 'fail'],
   setup(props, { emit }) {
-    const { maxSize = 6 * 1024 * 1024 } = props.config
+    const { maxSize = 6 * 1024 * 1024 } = props.config!
 
     const fileInputRef = ref(null)
     const uploadSuccess = ref(false)

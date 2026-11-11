@@ -221,7 +221,7 @@ export default defineComponent({
               {stepRef.value >= STEP_CODE && (
                 <Code
                   value={codeRef.value}
-                  onChange={(value) => {
+                  onChange={(value: string) => {
                     codeRef.value = value
                   }}
                 />

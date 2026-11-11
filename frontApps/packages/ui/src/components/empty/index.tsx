@@ -12,7 +12,7 @@ export default defineComponent({
     return () => {
       const mergedSlots = { ...slots }
       if (!slots.image && !attrs.image) {
-        mergedSlots.image = () => <EmptyImage />
+        mergedSlots.image = () => [<EmptyImage />]
       }
       return <Empty {...attrs} v-slots={mergedSlots} />
     }

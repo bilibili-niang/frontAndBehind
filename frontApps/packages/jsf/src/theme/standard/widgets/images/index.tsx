@@ -69,7 +69,7 @@ const ImagesWidget = defineComponent({
                 simple={isSample}
                 image={item as ImageDefine}
                 multiple
-                onChange={(value) => {
+                onChange={(value: ImageDefine) => {
                   onItemChange(index, value)
                 }}
               />

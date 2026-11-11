@@ -13,7 +13,7 @@ export default defineComponent({
   },
   setup(props, { slots }) {
     const list = computed<any[]>(() => {
-      return (props.page?.list || []).filter((i) => i)
+      return (props.page?.list || []).filter((i: any) => i)
     })
 
     const type = computed(() => props.page?.type ?? 1)

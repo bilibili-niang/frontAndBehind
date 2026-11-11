@@ -364,7 +364,7 @@ export default defineComponent({
                 id="deck-tab"
                 schema={schema}
                 value={state}
-                onChange={(e) => {
+                onChange={(e: unknown) => {
                 }}
                 class="deck-schema-form"
               />

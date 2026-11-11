@@ -375,7 +375,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - 完成代码修改后，默认不主动运行构建命令或代码构建验证；除非用户明确要求。
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
-- 类型检查基线：admin 前端 vue-tsc 存量 **531 错误为既有基线**（2026-10-23 审查实测，存量治理另立专项，见 `.docs/10-23/开发规范符合性审查与整改记录.md`）——跑 vue-tsc 只看是否引入**新增**错误，不要求清零存量。
+- 类型检查基线：admin 前端 vue-tsc 已**清零**（2026-11-11 治理完成：531（--noEmit 口径，2026-10-23 审查实测）→ 251（--build 口径）→ 0，源头修复包括 jsf WidgetComponentDefine 放宽、UseModalOptions/UiModalFuncProps/TableAction 补字段、TMap 声明包进 declare global、@zandian/contracts link 指向 backend/packages/contracts）——**任何改动不得引入新的 vue-tsc 错误**，跑 `pnpm adminFront:typecheck` 应保持 0。
 - 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
 - **前端改动默认自己开浏览器自测**（用户明确要求）：dev 起页面点到修复为止，不接受"改完即交付"；TSX/SCSS 静态检查只兜底。实操坑：Vue 上程序化点击用 `el.click()`（dispatchEvent 不触发 onClick）；hash 路由 goto 同源 URL 不重渲染须 reload；vite HMR 中途重置状态先 reload 再操作
 - **禁止兜底逻辑（2026-09-30 用户铁律，连说三遍）**：任何业务逻辑**不做兜底/防御性分支**——数据契约要么完整有效要么整体无效（整体无效走正常主路径），禁止对缺失字段补默认值、禁止同一功能写「主路径+兜底路径」双实现、禁止 try/catch 吞错走备选。1 就是 1。契约版本变更用 key/版本号切换（旧数据自然失效），不写格式兼容代码

@@ -48,7 +48,7 @@ export default defineComponent({
               <Input
                 placeholder="必填，请输入"
                 value={page.value.basic.name}
-                onChange={(e) => {
+                onChange={(e: Event & { target: { value?: string } }) => {
                   page.value.basic.name = e.target.value as string
                 }}
               />
