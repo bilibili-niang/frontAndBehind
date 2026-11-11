@@ -112,7 +112,7 @@ export const useObjectFiled = (props: PropsArg & { config: any }) => {
           schema={s}
           value={currentValue[key]}
           errorSchema={props.errorSchema}
-          onChange={(value) => {
+          onChange={(value: any) => {
             handleObjectFieldChange(key, value)
           }}
         />
@@ -160,7 +160,7 @@ export const useArrayField = (props: PropsArg & { config: any }) => {
           schema={s}
           value={item}
           errorSchema={props.errorSchema}
-          onChange={(value) => {
+          onChange={(value: any) => {
             onArrayItemChange(index, value)
           }}
         />

@@ -20,14 +20,14 @@ export default defineComponent({
           <InputNumber
             class="fw_range-number__min"
             value={value[0]}
-            onChange={(v) => onChange(v, 0)}
+            onChange={(v: string | number) => onChange(v, 0)}
             controls={false}
           />
           <div>～</div>
           <InputNumber
             class="fw_range-number__max"
             value={value[1]}
-            onChange={(v) => onChange(v, 1)}
+            onChange={(v: string | number) => onChange(v, 1)}
             controls={false}
           />
         </div>

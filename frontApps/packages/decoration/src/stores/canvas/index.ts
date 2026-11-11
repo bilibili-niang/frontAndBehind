@@ -11,6 +11,7 @@ import { PAGE_TEMPLATE_DEFAULT, SCOPE_LOGIN, TEMPLATE_OPTIONS } from '../../cons
 import { router, uuid } from '@pkg/core'
 import { SCOPE_LAUNCH } from '../../constants/content'
 import { registeredComponents } from '../../canvas-components'
+import type { ISwiperConfig } from '../../canvas-components/common/swiper/render'
 import { ComponentAttrs, DeckComponent, FlattenTreeCompNode, TreeCompNode } from './types'
 import { LayerTree, LayerTreeNode } from './tree'
 import { Canvas } from './component'
@@ -322,7 +323,7 @@ const generateStore = (name: string) =>
             const comp = comps.find((comp) => comp.id === node.id)
             if (comp?.key === 'swiper') {
               try {
-                comp.config.images = comp.config.images.map((i) => {
+                comp.config.images = comp.config.images.map((i: ISwiperConfig['images'][number]) => {
                   return {
                     ...i,
                     ...i.image

@@ -46,10 +46,10 @@ export default defineComponent({
               <InputNumber
                 class="__input --r"
                 value={v[0]}
-                onFocus={(e) => (e.target as any).select()}
+                onFocus={(e: FocusEvent) => (e.target as any).select()}
                 onChange={(v: any) => handleChange(0, v)}
-                onBlur={(e) => triggerChange(e, 0)}
-                onPressEnter={(e) => triggerChange(e, 0)}
+                onBlur={(e: FocusEvent) => triggerChange(e, 0)}
+                onPressEnter={(e: KeyboardEvent) => triggerChange(e, 0)}
                 min={0}
                 max={10000}
                 controls={false}
@@ -59,10 +59,10 @@ export default defineComponent({
               <InputNumber
                 class="__input --l"
                 value={v[1]}
-                onFocus={(e) => (e.target as any).select()}
+                onFocus={(e: FocusEvent) => (e.target as any).select()}
                 onChange={(v: any) => handleChange(1, v)}
-                onBlur={(e) => triggerChange(e, 1)}
-                onPressEnter={(e) => triggerChange(e, 1)}
+                onBlur={(e: FocusEvent) => triggerChange(e, 1)}
+                onPressEnter={(e: KeyboardEvent) => triggerChange(e, 1)}
                 min={0}
                 max={10000}
                 controls={false}
@@ -72,10 +72,10 @@ export default defineComponent({
               <InputNumber
                 class="__input --r"
                 value={v[3]}
-                onFocus={(e) => (e.target as any).select()}
+                onFocus={(e: FocusEvent) => (e.target as any).select()}
                 onChange={(v: any) => handleChange(3, v)}
-                onBlur={(e) => triggerChange(e, 3)}
-                onPressEnter={(e) => triggerChange(e, 3)}
+                onBlur={(e: FocusEvent) => triggerChange(e, 3)}
+                onPressEnter={(e: KeyboardEvent) => triggerChange(e, 3)}
                 min={0}
                 max={10000}
                 controls={false}
@@ -85,10 +85,10 @@ export default defineComponent({
               <InputNumber
                 class="__input --l"
                 value={v[2]}
-                onFocus={(e) => (e.target as any).select()}
+                onFocus={(e: FocusEvent) => (e.target as any).select()}
                 onChange={(v: any) => handleChange(2, v)}
-                onBlur={(e) => triggerChange(e, 2)}
-                onPressEnter={(e) => triggerChange(e, 2)}
+                onBlur={(e: FocusEvent) => triggerChange(e, 2)}
+                onPressEnter={(e: KeyboardEvent) => triggerChange(e, 2)}
                 min={0}
                 max={10000}
                 controls={false}

@@ -69,12 +69,12 @@ export default defineComponent({
               ref={inputRef}
               // v-model:value={inputValue}
               value={inputValue}
-              onChange={(e) => (state.inputValue = e.target.value || '')}
+              onChange={(e: Event) => (state.inputValue = (e.target as HTMLInputElement).value || '')}
               type="text"
               size="small"
               style={{ width: '78px' }}
               onBlur={handleInputConfirm}
-              onKeyup={(e) => {
+              onKeyup={(e: KeyboardEvent) => {
                 if (e.key === 'Enter') {
                   handleInputConfirm()
                 }

@@ -59,34 +59,41 @@ declare module '*.scss' {
 
 // 腾讯地图 GL JS SDK 全局对象类型（异步加载，无 npm 类型）
 // 文档：https://lbs.qq.com/webApi/javascriptV2/jsGuide/jsOverview
-// 修复历史：原本在 map.ts 等地方用 typeof TMap 会触发 TS2552（找不到名称 TMap）
-interface TMap {
-  Map: new (container: HTMLElement, options: TMap.MapOptions) => TMap.MapInstance
-}
-
-declare namespace TMap {
-  interface MapOptions {
-    center: TMap.LngLat
-    zoom?: number
-    pitch?: number
-    rotation?: number
-    viewMode?: '2D' | '3D'
-    showControl?: boolean
-    [key: string]: unknown
-  }
-  interface LngLat {
-    lat: number
-    lng: number
-  }
-  interface MapInstance {
-    setCenter: (center: LngLat) => void
-    setZoom: (zoom: number) => void
-    getCenter: () => LngLat
-    getZoom: () => number
-    on: (event: string, handler: (...args: unknown[]) => void) => void
-    off: (event: string, handler: (...args: unknown[]) => void) => void
-    destroy: () => void
-    [key: string]: unknown
+// 注意：本文件顶层有 import（模块文件），全局声明必须包进 declare global
+// 用 class 声明（而非 interface）以同时提供类型与构造值：new TMap.Map(...) / new TMap.LatLng(...)
+declare global {
+  namespace TMap {
+    class Map {
+      constructor(container: HTMLElement, options?: MapOptions)
+      setCenter(center: LngLat): void
+      setZoom(zoom: number): void
+      getCenter(): LngLat
+      getZoom(): number
+      on(event: string, handler: (...args: unknown[]) => void): void
+      off(event: string, handler: (...args: unknown[]) => void): void
+      destroy(): void
+      easeTo(state: unknown): void
+      [key: string]: unknown
+    }
+    class LatLng {
+      constructor(lat: number, lng: number)
+      lat: number
+      lng: number
+    }
+    interface MapOptions {
+      center?: LngLat
+      zoom?: number
+      pitch?: number
+      rotation?: number
+      viewMode?: '2D' | '3D'
+      showControl?: boolean
+      rotatable?: boolean
+      [key: string]: unknown
+    }
+    interface LngLat {
+      lat: number
+      lng: number
+    }
   }
 }
 

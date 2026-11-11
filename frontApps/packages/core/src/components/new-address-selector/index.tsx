@@ -120,7 +120,7 @@ export default defineComponent({
                 lng={currentPoint.value!.location.lng}
                 currentPoint={currentPoint.value}
                 points={mapCenterDetails.value.pois}
-                onSelect={(d) => {
+                onSelect={(d: INearbyPoint) => {
                   pinViewRef.value.pinToPoint(d)
                 }}
               />

@@ -176,7 +176,7 @@ export default defineComponent({
                   onAdd={() => onAdd(it.type)}
                   items={getItems(it.type)}
                   onItemClick={(id: string) => selectItem(it.type, id)}
-                  activeId={store.activeModuleId}
+                  activeId={store.activeModuleId ?? undefined}
                   sortable
                   onSort={(from: number, to: number) => onSortItems(it.type, from, to)}
                 />

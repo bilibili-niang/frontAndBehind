@@ -132,9 +132,9 @@ export default defineComponent({
       if (key !== 'upload' && !cachedSubPages[key]) {
         cachedSubPages[key] =
           key === 'network' ? (
-            <Network key={key} onSelect={(image) => handleChoose(image)}/>
+            <Network key={key} onSelect={(image: ImageDefine) => handleChoose(image)}/>
           ) : (
-            <SubPage data={recentImages} key={key} title={key} onSelect={(image) => handleChoose(image)}/>
+            <SubPage data={recentImages} key={key} title={key} onSelect={(image: ImageDefine) => handleChoose(image)}/>
           )
       }
     }

@@ -10,7 +10,7 @@ import useAppStore from '../../stores/app'
  * - fullScreenTop: 全屏模式下的顶部偏移（默认 8）
  * - 其余参数透传给 @pkg/ui Modal.open
  */
-type UseModalOptions = { content: any; loading?: boolean; actions?: any; fullScreen?: boolean; fullScreenTop?: number } & ModalProps
+type UseModalOptions = { content: any; loading?: boolean; actions?: any; fullScreen?: boolean; fullScreenTop?: number; rootClassName?: string; persistent?: boolean } & ModalProps
 
 /**
  * useModal 返回实例

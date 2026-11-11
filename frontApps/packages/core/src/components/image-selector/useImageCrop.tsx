@@ -27,8 +27,8 @@ export const useImageCrop = (src: string, options?: ImageCropOptions) => {
         <CopperView
           src={src}
           options={options}
-          onCrop={(res) => {
-            modal.destroy()
+          onCrop={(res: ImageCropResult) => {
+            modal.destroy?.()
             resolve(res)
           }}
         />
@@ -168,7 +168,7 @@ const CopperView = defineComponent({
                         <InputNumber
                           prefix="宽"
                           value={customRatioW.value}
-                          onChange={(v) => {
+                          onChange={(v: string | number) => {
                             customRatioW.value = v
                           }}
                         />
@@ -176,7 +176,7 @@ const CopperView = defineComponent({
                         <InputNumber
                           prefix="高"
                           value={customRatioH.value}
-                          onChange={(v) => {
+                          onChange={(v: string | number) => {
                             customRatioH.value = v
                           }}
                         />
@@ -359,7 +359,7 @@ const CopperView = defineComponent({
               {/* <SchemaForm theme="compact" schema={schema} value={data} onChange={(e) => {}} /> */}
             </div>
             <div class="image-cropper-view__form">
-              <SchemaForm theme="compact" schema={exportSchema} value={state} onChange={(e) => {}} />
+              <SchemaForm theme="compact" schema={exportSchema} value={state} onChange={(e: any) => {}} />
             </div>
             <div class="image-cropper-view__header">
               <Button onClick={onReset}>还原</Button>

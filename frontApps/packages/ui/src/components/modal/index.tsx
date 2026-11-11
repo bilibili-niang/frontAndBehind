@@ -13,6 +13,8 @@ type UiModalFuncProps = ModalFuncProps & {
   fullscreen?: boolean
   rootClassName?: string
   wrapClassName?: string
+  top?: string | number
+  onClose?: () => void
 }
 
 type ModalOpenProps = ModalProps & { content: any; actions?: any; loading?: boolean; fullScreen?: boolean; fullscreen?: boolean }
@@ -142,13 +144,13 @@ Modal.open = (options: ModalOpenProps) => {
     }
   }
 
-  const Wrapper = (props: ModalProps & { footer?: any }) => {
+  const Wrapper = (props: ModalProps & { footer?: any; rootClassName?: string }) => {
     const footerNode = props.footer === undefined ? null : renderAnyNode(props.footer)
     return (
       <ConfigProvider prefixCls={PREFIX_CLS}>
         <Modal
           {...props}
-          onUpdate:open={(v) => !v && close.apply(modalInstance)}
+          onUpdate:open={(v: boolean) => !v && close.apply(modalInstance)}
           footer={footerNode}
           rootClassName={props.rootClassName}
           wrapClassName={[props.wrapClassName, 'ui-liquid-glass-popup'].filter(Boolean).join(' ')}

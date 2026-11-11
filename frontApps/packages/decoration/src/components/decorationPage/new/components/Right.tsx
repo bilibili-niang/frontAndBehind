@@ -86,7 +86,7 @@ export default defineComponent({
               <div
                 class="component-version-tag"
                 onClick={() => {
-                  copyText(store.activeComponent?.key)
+                  if (store.activeComponent) copyText(store.activeComponent.key)
                 }}
               >{store.activeComponent?.key}</div>
             </div>

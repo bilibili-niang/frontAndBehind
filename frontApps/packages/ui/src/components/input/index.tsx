@@ -1,6 +1,6 @@
 import './index.scss'
 import { defineComponent } from "vue"
-import { Input as AntInput } from "ant-design-vue"
+import { Input as AntInput, type InputProps } from "ant-design-vue"
 
 export default defineComponent({
   name: 'Input',
@@ -28,7 +28,7 @@ export default defineComponent({
         allowClear: props.allowClear,
         // type 是声明 prop（不进 attrs）：密码框等场景必须显式传给 AntInput，
         // 否则 <Input type="password"> 的 type 被静默丢弃、原生 input 退化为明文 text
-        type: props.type && props.type !== 'textarea' ? props.type : undefined,
+        type: (props.type && props.type !== 'textarea' ? props.type : undefined) as InputProps['type'],
       }
       if (props.type === 'textarea') {
         // type/rows 等 textarea 专属属性随 attrs 透传，不能整体展开到 AntInput

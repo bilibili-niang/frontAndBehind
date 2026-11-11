@@ -211,7 +211,7 @@ export default defineComponent({
                     class="component-version-tag"
                     onClick={() => {
                       if (process.env.NODE_ENV === 'development') {
-                        copyText(pageDefine.value.key, '复制成功')
+                        copyText(pageDefine.value!.key, '复制成功')
                       }
                     }}
                   >

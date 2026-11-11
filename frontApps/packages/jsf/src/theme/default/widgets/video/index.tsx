@@ -140,7 +140,7 @@ export default defineComponent({
           style={{
             width
           }}
-          onChange={(value) => {
+          onChange={(value: ImageDefine) => {
             if (compact) {
               props.onChange(value.url)
             } else {

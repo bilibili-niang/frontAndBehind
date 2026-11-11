@@ -120,7 +120,7 @@ const AllOverView = defineComponent({
                 ) : (
                   <div class="cover none">
                     <div class="cover-content">
-                      {item.sources.slice(0, 4).map((s) => {
+                      {item.sources.slice(0, 4).map((s: { url: string; type?: string }) => {
                         return (
                           <div
                             class="cover-item"

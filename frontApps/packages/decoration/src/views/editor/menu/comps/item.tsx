@@ -1,6 +1,7 @@
 import { computed, defineComponent, onMounted, type PropType } from 'vue'
 import { registeredComponents } from '../../../../canvas-components'
 import useCanvasStore from '../../../../stores/canvas'
+import type { LayerTreeNode } from '../../../../stores/canvas/tree'
 
 export default defineComponent({
   name: 'CompItem',
@@ -35,7 +36,7 @@ export default defineComponent({
       document.addEventListener('mouseup', onDragEnd)
       document.addEventListener('dragend', onDragEnd)
 
-      canvasStore.layerTree.draggingNode = {}
+      canvasStore.layerTree.draggingNode = {} as LayerTreeNode<any>
     }
 
     const onDragEnd = () => {

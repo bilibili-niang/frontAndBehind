@@ -34,7 +34,7 @@ export const ActionImage = defineComponent({
           <img onClick={onClick} src={props.image.url} draggable={false} />
           {props.image.type === 'hotspot' && (
             <div class="c_image__spots">
-              {props.image.spots.map((item, index) => {
+              {props.image.spots!.map((item, index) => {
                 const style = {
                   width: `${item.w}%`,
                   height: `${item.h}%`,
@@ -84,7 +84,7 @@ export default defineComponent({
     const imageStyle = computed(() => {
       const { borderRadius = [0, 0, 0, 0] } = props.config
       return {
-        borderRadius: borderRadius.map((i) => `${i}rem`).join(' ')
+        borderRadius: borderRadius.map((i: number) => `${i}rem`).join(' ')
       }
     })
     return () => {
@@ -100,7 +100,7 @@ export default defineComponent({
           <img onClick={onClick} src={image.value.url} draggable={false} />
           {image.value?.type === 'hotspot' && (
             <div class="c_image__spots">
-              {image.value.spots.map((item) => {
+              {image.value.spots.map((item: NonNullable<ActionImageDefine['spots']>[number]) => {
                 const style = {
                   width: `${item.w}%`,
                   height: `${item.h}%`,

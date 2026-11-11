@@ -74,7 +74,7 @@ export default defineComponent({
 
     // ---------- 聚合视图（周/月/季/年） ----------
     const summaryLoading = ref(false)
-    const buckets = ref<SummaryBucket[]>([])
+    const buckets = ref<EventSummaryBucket[]>([])
     const beforeCursor = ref<string | null>(null)
     const summaryExhausted = ref(false)
 
@@ -95,8 +95,8 @@ export default defineComponent({
         })
         if (res?.isSuccess()) {
           const data = res.getData()
-          dayRows.value = data.records ?? []
-          dayTotal.value = data.total ?? 0
+          dayRows.value = data?.records ?? []
+          dayTotal.value = data?.total ?? 0
         }
       } finally {
         dayLoading.value = false
@@ -106,7 +106,7 @@ export default defineComponent({
     const loadSummary = async (append = false) => {
       summaryLoading.value = true
       try {
-        const params: Record<string, unknown> = { granularity: granularity.value, limit: 26 }
+        const params: { granularity: EventGranularity; limit: number; before?: string } = { granularity: granularity.value, limit: 26 }
         if (!append && buckets.value.length) {
           // 切换粒度从当前游标重新开始
           beforeCursor.value = null
@@ -146,10 +146,10 @@ export default defineComponent({
       else loadSummary(false)
     }
 
-    const loadDrill = async (b: SummaryBucket) => {
+    const loadDrill = async (b: EventSummaryBucket) => {
       const start = dayOf(b.startAt)
       const end = dayOf(b.endAt)
-      if (drill.value?.bucket === b.bucket && drill.value.rows.length) {
+      if (drill.value?.bucket === b.bucket && drill.value?.rows.length) {
         drill.value = null
         return
       }
@@ -157,7 +157,7 @@ export default defineComponent({
       const res = await fetchEventImpacts({ start, end, size: EVENT_DRILL_LIMIT })
       if (drill.value && drill.value.bucket === b.bucket) {
         drill.value.loading = false
-        const records = res?.isSuccess() ? res.getData().records ?? [] : []
+        const records = res?.isSuccess() ? res.getData()?.records ?? [] : []
         drill.value.rows = records
         // 后端单页上限 100：满页时提示可能截断（第一版不做下钻分页）
         drillTruncated.value = records.length >= EVENT_DRILL_LIMIT
@@ -333,13 +333,13 @@ export default defineComponent({
                       </Button>
                       {drill.value?.bucket === b.bucket && (
                         <div class="event-timeline__drill">
-                          {drill.value.loading ? (
+                          {drill.value!.loading ? (
                             <div class="event-timeline__loading"><Spin size={16} /></div>
-                          ) : drill.value.rows.length === 0 ? (
+                          ) : drill.value!.rows.length === 0 ? (
                             <Empty description="该周期内无判定明细" />
                           ) : (
                             <>
-                              <div class="event-timeline__drill-rows">{renderRows(drill.value.rows, true)}</div>
+                              <div class="event-timeline__drill-rows">{renderRows(drill.value!.rows, true)}</div>
                               {drillTruncated.value && (
                                 <div class="event-timeline__drill-note">
                                   明细较多，仅显示前 {EVENT_DRILL_LIMIT} 条（事件链仍在持续积累）

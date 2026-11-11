@@ -117,7 +117,7 @@ export default defineComponent({
     })
 
     const scrollRatio = ref(0)
-    const onScroll = (e: UIEvent) => {
+    const onScroll = (e: Event) => {
       const el = e.target as HTMLElement
       scrollRatio.value = clamp(el.scrollLeft / (el.scrollWidth - el.offsetWidth), 0, 1)
     }

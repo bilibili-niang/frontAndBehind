@@ -7,6 +7,7 @@
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Button, Drawer, Empty, Input, Spin, Tag } from '@pkg/ui'
+import type { RouteMeta } from '@/router/routeMeta'
 import {
   getSubscription,
   putSubscription,
@@ -172,7 +173,7 @@ export default defineComponent({
       eventsLoading.value = true
       const res = await fetchEventImpacts({ symbol: code, current: 1, size: 50 })
       eventsLoading.value = false
-      eventsRows.value = res?.isSuccess() ? res.getData().records ?? [] : []
+      eventsRows.value = res?.isSuccess() ? res.getData()?.records ?? [] : []
     }
 
     /** 抽屉事件行时间（analyzedAt 出口 UTC ISO → 北京墙钟，与时间轴页 fmtTime 同口径） */

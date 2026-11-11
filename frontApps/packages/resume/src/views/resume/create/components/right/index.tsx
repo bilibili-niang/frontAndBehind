@@ -77,7 +77,7 @@ export default defineComponent({
       const { activeModuleId, activeModuleType } = store
       if (!activeModuleId) return
 
-      const listMap: Record<string, any> = {
+      const listMap: Record<string, 'educations' | 'experiences' | 'projects' | 'awards'> = {
         education: 'educations',
         work: 'experiences',
         project: 'projects',

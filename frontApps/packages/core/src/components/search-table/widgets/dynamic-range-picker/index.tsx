@@ -28,7 +28,7 @@ export default defineComponent({
       isFocus.value = false
     }
 
-    const value = ref(props.value)
+    const value = ref<string>(props.value as string)
     // const value = ref(props.value || 'past_3,future_5[12:00:00,18:00:00]')
     // const value = ref(props.value || 'future_5,tomorrow[12:00:00,18:00:00]')
 
@@ -44,7 +44,7 @@ export default defineComponent({
     })
 
     watch(
-      () => props.value,
+      () => props.value as string,
       (newVal: string) => {
         value.value = newVal
       }
@@ -63,7 +63,7 @@ export default defineComponent({
           <label>{props.label}</label>
           <Popover
             open={visible.value}
-            onOpenChange={(open) => {
+            onOpenChange={(open: boolean) => {
               visible.value = open
             }}
             placement="bottomLeft"
@@ -141,7 +141,7 @@ const DynamicRangePicker = defineComponent({
               const isActive = instance.value.currentShortcut === item.key
               const type = isActive ? 'primary' : 'default'
               const onClick = () => {
-                instance.value.onShortcutClick(item.key)
+                instance.value.onShortcutClick(item.key!)
               }
 
               return (
@@ -205,7 +205,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.PAST
               }}
               value={target.n}
-              onChange={(value) => {
+              onChange={(value: number) => {
                 target.n = value
               }}
             />
@@ -239,7 +239,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.FUTURE
               }}
               value={target.n}
-              onChange={(value) => {
+              onChange={(value: number) => {
                 target.n = value
               }}
             />
@@ -282,7 +282,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.PAST
               }}
               value={target.n}
-              onChange={(value) => {
+              onChange={(value: number) => {
                 target.n = value
               }}
             />
@@ -307,7 +307,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.FUTURE
               }}
               value={target.n}
-              onChange={(value) => {
+              onChange={(value: number) => {
                 target.n = value
               }}
             />
@@ -380,7 +380,7 @@ const DynamicRangePicker = defineComponent({
                 <Calendar
                   // @ts-ignore
                   calendar={instance.value.calendar1}
-                  onDateClick={(date) => {
+                  onDateClick={(date: dayjs.Dayjs | string) => {
                     instance.value.onDateClick(date)
                   }}
                 />
@@ -393,7 +393,7 @@ const DynamicRangePicker = defineComponent({
                 <Calendar
                   // @ts-ignore
                   calendar={instance.value.calendar2}
-                  onDateClick={(date) => {
+                  onDateClick={(date: dayjs.Dayjs | string) => {
                     instance.value.onDateClick(date)
                   }}
                 />
@@ -670,7 +670,7 @@ const CustomRule = defineComponent({
                       <Input
                         type="date"
                         value={target.date?.format('YYYY-MM-DD')}
-                        onChange={(value) => {
+                        onChange={(value: any) => {
                           target.date = value
                         }}
                       />
@@ -694,7 +694,7 @@ const CustomRule = defineComponent({
                     target.mode = DynamicDateMode.PAST
                   }}
                   value={target.n}
-                  onChange={(value) => {
+                  onChange={(value: number) => {
                     target.n = value
                   }}
                 />
@@ -705,7 +705,7 @@ const CustomRule = defineComponent({
                     target.mode = DynamicDateMode.FUTURE
                   }}
                   value={target.n}
-                  onChange={(value) => {
+                  onChange={(value: number) => {
                     target.n = value
                   }}
                 />
@@ -763,7 +763,7 @@ const CustomRule = defineComponent({
           <span class="st-margin-x-sm">～</span>
           {Controls('end')}
           {/* <ReferenceDate /> */}
-          <TimeRange />
+          {/* <TimeRange /> */}
         </div>
       )
     }

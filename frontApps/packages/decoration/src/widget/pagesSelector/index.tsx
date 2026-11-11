@@ -17,12 +17,12 @@ const SelectPages = defineComponent({
       useTabSearchTable([
         <SystemList
           title="系统装修页"
-          asSelector={1}
+          asSelector={true}
           onSelect={e => props.onSelect?.({ __type: 'system', ...e })}
-        />, 
+        />,
         <DecorationList
           title="自定义装修"
-          asSelector={1}
+          asSelector={true}
           onSelect={e => props.onSelect?.({ __type: 'custom', ...e })}
         />
       ])

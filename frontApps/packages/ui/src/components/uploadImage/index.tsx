@@ -71,7 +71,7 @@ export default defineComponent({
           {loading.value && <div class="loading">上传中...</div>}
         </div>
         <div class="tips">{previewUrl.value ? '已选择文件' : '未选择文件'}</div>
-        <input ref={(el) => (fileInput.value = el)} type="file" accept={props.accept} style={{ display: 'none' }} onChange={onInputChange}/>
+        <input ref={(el) => (fileInput.value = el as HTMLInputElement | null)} type="file" accept={props.accept} style={{ display: 'none' }} onChange={onInputChange}/>
       </div>
     )
   }

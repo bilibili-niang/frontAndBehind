@@ -20,8 +20,10 @@ export type DeckComponentConfig = {
    *
    * page 页面组件
    *
+   * scope 专属组件
+   *
    * */
-  type: 'common' | 'content' | 'page'
+  type: 'common' | 'content' | 'page' | 'scope'
   /**
    * 异步加载，需要返回 Promise<{ default: 渲染组件, manifest }>，如：
    *

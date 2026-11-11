@@ -1,6 +1,7 @@
 import { getHeaderMenus, getSideMenus } from '../api/menu'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import type { RouteRecord } from 'vue-router'
 import type { IRoute } from '../router'
 import { message } from '@pkg/ui'
 import urlParse from 'url-parse'
@@ -119,7 +120,7 @@ const useBasicLayoutStore = defineStore('basic-layout', () => {
         const routes = router.getRoutes()
 
         // 切换应用时? 这里移除此前注册的异步路由。
-        routes.forEach((item) => {
+        routes.forEach((item: RouteRecord) => {
           if (item.meta?.isAsyncRoute) {
             router.removeRoute(item.name!)
           }
@@ -165,7 +166,7 @@ const useBasicLayoutStore = defineStore('basic-layout', () => {
       path: path,
       redirect: menuNode.redirect,
       component: rawRouteRecord?.component ?? Exception404,
-      children: await Promise.all((menuNode.children ?? []).filter((child) => child.category == 1).map(retrieveSideMenus)),
+      children: await Promise.all((menuNode.children ?? []).filter((child: IHeaderMenuNode) => child.category == 1).map(retrieveSideMenus)),
       meta: {
         ...rawRouteRecord?.meta,
         title: menuNode.customName || menuNode.name,

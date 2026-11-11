@@ -193,7 +193,7 @@ export default defineComponent({
               width
             }}
             placeholder={props.config?.placeholder}
-            onChange={(value) => {
+            onChange={(value: ImageDefine) => {
               // 紧凑模式只存字符串：若存在 uri 则优先保存 uri，否则保存 url
               if (compact || typeof props.value === 'string') {
                 props.onChange((value as any).uri ?? value.url)

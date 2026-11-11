@@ -218,7 +218,7 @@ export default defineComponent({
               autoplay={autoplay && !props.isActive ? interval : 0}
               duration={transition}
               ref={swipeRef}
-              onChange={(i) => (current.value = i)}
+              onChange={(i: number) => (current.value = i)}
               lazy-render
               showIndicators={false}
               style="width:100%;height:100%"

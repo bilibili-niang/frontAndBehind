@@ -217,7 +217,7 @@ export const ActionModal = defineComponent({
                 placeholder="搜索名称"
                 allowClear
                 value={keywords.value}
-                onChange={(e) => {
+                onChange={(e: any) => {
                   keywords.value = e.target.value!
                 }}
               />
@@ -298,7 +298,7 @@ export const ActionModal = defineComponent({
                       id={actionKey.value}
                       schema={schema.value}
                       value={formState}
-                      onChange={(v) => {
+                      onChange={(v: any) => {
                         Object.assign(formState, v)
                       }}
                     ></SchemaForm>
@@ -339,7 +339,7 @@ export const useActionSelector = (options: ActionModalOptions = {}) => {
           action={options.key}
           remark={options.remark}
           config={options.config}
-          onChange={(res) => {
+          onChange={(res: { key: string; config: Record<string, any>; remark: string }) => {
             options.onChange?.(res)
             modal.destroy()
           }}

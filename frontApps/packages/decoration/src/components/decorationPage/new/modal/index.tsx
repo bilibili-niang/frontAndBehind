@@ -4,7 +4,7 @@ import { Button, message, Modal } from '@pkg/ui'
 import { type Schema, SchemaForm } from '@pkg/jsf'
 import { $createDecorationPage, $updateDecorationPage } from '../../../../api/decoration'
 import { $createSystemPage, $updateSystemPage } from '../../../../api/systempage'
-import { useDecorationStore } from '../../../../store'
+import { useDecorationStore, type PageComponent } from '../../../../store'
 import { cloneDeep } from 'lodash-es'
 import { router } from '@pkg/core'
 
@@ -138,7 +138,7 @@ export const openPublishModal = () => {
       // 兜底：手动构建，确保 contentPadding 为数组
       const headerValue = cloneDeep(store.header.value?.value || {})
       const headerAttrs = cloneDeep(store.header.value?.attrs || {})
-      const components = (store.pageComponents.value || []).map((c) => ({
+      const components = (store.pageComponents || []).map((c: PageComponent) => ({
         key: c.key,
         name: c.name,
         config: cloneDeep(c.value),

@@ -7,7 +7,7 @@ export default defineComponent({
   name: 'w_string',
   props: CommonWidgetPropsDefine,
   setup(props) {
-    const { placeholder, ...rest } = props.config
+    const { placeholder, ...rest } = props.config!
     return () => {
       return (
         <Input
@@ -15,8 +15,8 @@ export default defineComponent({
           placeholder={(typeof placeholder === 'function' ? placeholder?.() : placeholder) || ''}
           {...rest}
           value={props.value}
-          onChange={(e) => {
-            props.onChange(e.target.value)
+          onChange={(e: Event) => {
+            props.onChange((e.target as HTMLInputElement).value)
           }}
         ></Input>
       )
