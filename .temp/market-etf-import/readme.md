@@ -117,3 +117,6 @@ cd backend/apps/crossPlatformBackend
 ### wire-mail-render.ts（2026-11-11）
 研判邮件重构接线（需求 .docs/11-11/事件后验追踪与邮件体验重构需求.md §2.5）：#40/#41 工作流 llm prompt 删 html 字段要求 + 插入 marketMailRender 渲染节点（id='render'）+ mailSend 引用改 {{render.html}}/{{render.subject}}。幂等可重跑。
 运行：`cd backend/apps/crossPlatformBackend && ../../node_modules/.bin/tsx Z:\frontAndBehind\.temp\market-etf-import\wire-mail-render.ts [--dry]`
+
+### check-pipeline-2days.ts 同批（2026-11-11 下午）
+B1/B2/C1/C2 + 邮件重构落地验证产物：mail-mobile-375-*.png（邮件移动端 375px 渲染截图）、mail-pc-1280-*.png（PC 渲染）、mail-mobile-tail-*.png（尾部「昨天说对了没」板块）、watch-events-drawer-*.png（自选页事件抽屉）。_mail-preview.html 为 run 6179 研判邮件正文导出预览（模板调参用，可删）。

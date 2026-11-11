@@ -275,13 +275,11 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     return MarketEventImpact.findAll({ where: { followFilledAt: { [Op.is]: null } } as any })
   }
 
-  /** 交易日历：tradeDate 之后（不含）的最近 n 个交易日（库内快照日期去重，节假日自然跳过） */
-  async findTradingDaysAfter(tradeDate: string, n: number) {
+  /** 全量交易日历（升序日期串数组）——B1 回填一次查全行内比对，避免逐行 DISTINCT 扫描（远程库 1 分钟+ 实测坑） */
+  async findTradingCalendar() {
     const rows = (await MarketQuoteDaily.findAll({
-      where: { tradeDate: { [Op.gt]: tradeDate } } as any,
       attributes: [[Sequelize.fn('DISTINCT', Sequelize.col('tradeDate')), 'tradeDate']],
       order: [['tradeDate', 'ASC']],
-      limit: n,
       raw: true
     })) as any[]
     return rows.map(r => String(r.tradeDate).slice(0, 10))
