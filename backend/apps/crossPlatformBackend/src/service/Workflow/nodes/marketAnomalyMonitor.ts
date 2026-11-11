@@ -17,7 +17,9 @@ import { Op } from 'sequelize'
 import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import MarketEventImpact from '@/schema/market/MarketEventImpact'
 import { sendMail } from '@/service/Report/mailer'
+import { renderAnomalyMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
 
@@ -142,26 +144,32 @@ export const marketAnomalyMonitorNode: NodeExecutor = {
       return { total: symbols.length, alerted: 0, alerts: [], mailed: false, tradeDate }
     }
 
-    // 发提醒邮件（无异动静默）
+    // 发提醒邮件（无异动静默）。2026-11-11：C1 事件上下文注入 + 统一自适应模板
     const now = new Date(Date.now() + 8 * 3600 * 1000)
     const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
-    const rowsHtml = items
-      .map(it => {
-        const change = it.changePct === null ? '--' : (it.changePct > 0 ? '+' : '') + it.changePct.toFixed(2) + '%'
-        const color = it.changePct === null || it.changePct === 0 ? '#8c8c8c' : it.changePct > 0 ? '#f5222d' : '#52c41a'
-        return `<tr><td style="padding:6px 10px">${it.symbol}</td><td style="padding:6px 10px">${it.name}</td>` +
-          `<td style="padding:6px 10px;color:${color};font-weight:bold">${change}</td>` +
-          `<td style="padding:6px 10px">${it.rules.join('；')}</td></tr>`
-      })
-      .join('')
-    const html =
-      `<p>检测到 <b>${items.length}</b> 个市场异动（${tradeDate} ${hhmm}，同标的当日不重复提醒）：</p>` +
-      `<table border="1" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-color:#ddd">` +
-      `<tr style="background:#f5f5f5"><th style="padding:6px 10px">代码</th><th style="padding:6px 10px">名称</th><th style="padding:6px 10px">当日涨跌</th><th style="padding:6px 10px">触发规则</th></tr>` +
-      rowsHtml +
-      `</table><p style="color:#999;font-size:12px">本内容仅供参考，不构成投资建议。</p>`
 
-    await sendMail({ subject: `市场异动提醒（${tradeDate} ${hhmm}，${items.length} 项）`, html })
+    // C1：当日 LLM 事件判定（analyzedAt 倒序），为每个异动标的找最近一条关联判定做背景解释
+    const todayEvents = (await MarketEventImpact.findAll({
+      where: { tradeDate } as any,
+      order: [['analyzedAt', 'DESC']],
+      attributes: ['direction', 'impact', 'analysis', 'targetsSnapshot'],
+      raw: true
+    })) as any[]
+    const eventOf = (code: string) => {
+      for (const ev of todayEvents) {
+        if (Array.isArray(ev.targetsSnapshot) && (ev.targetsSnapshot as any[]).some(s => String(s?.symbol) === code)) {
+          return { direction: String(ev.direction), impact: String(ev.impact), analysis: String(ev.analysis ?? '') }
+        }
+      }
+      return undefined
+    }
+
+    const { html, subject } = renderAnomalyMail({
+      tradeDate,
+      time: hhmm,
+      items: items.map(it => ({ ...it, eventContext: eventOf(it.symbol) }))
+    })
+    await sendMail({ subject, html })
 
     // 记录去重集合
     for (const it of items) alerted.add(it.symbol)

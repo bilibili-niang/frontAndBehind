@@ -22,14 +22,18 @@ export class MarketOutlookBackfillJob extends BaseJob {
   async execute(config: MarketOutlookBackfillConfig, context: JobContext): Promise<JobResult> {
     void context
     const { dryRun = false } = config || {}
-    const out = await new MarketService().backfillOutcomes({ dryRun })
+    const svc = new MarketService()
+    const out = await svc.backfillOutcomes({ dryRun })
+    // B1 事件后验追踪（T+1/T+3/T+5）与研判回填同轮执行——行情定格后语义一致（2026-11-11）
+    const follow = await svc.backfillEventFollowups({ dryRun })
+    const followMsg = follow.filled ? `；事件后验回填 ${follow.filled} 条` : ''
     if (dryRun) {
-      return { success: true, message: out.details.join('；'), data: out }
+      return { success: true, message: out.details.join('；') + followMsg, data: { out, follow } }
     }
     return {
       success: true,
-      message: `回填 ${out.filled} 条、跳过 ${out.skipped} 条（缺基准快照）${out.details.length ? '：' + out.details.join('；') : ''}`,
-      data: out
+      message: `回填 ${out.filled} 条、跳过 ${out.skipped} 条（缺基准快照）${out.details.length ? '：' + out.details.join('；') : ''}${followMsg}`,
+      data: { out, follow }
     }
   }
 

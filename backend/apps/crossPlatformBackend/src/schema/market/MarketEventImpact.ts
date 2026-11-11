@@ -9,6 +9,14 @@ export interface MarketEventImpactAttributes {
   targets: unknown
   events: unknown
   targetsSnapshot: unknown
+  /** T+1 交易日标的涨跌 [{ symbol, name, changePct }]（后验追踪，2026-11-11 B1） */
+  followT1: unknown
+  /** T+3 交易日标的涨跌（同上） */
+  followT3: unknown
+  /** T+5 交易日标的涨跌（同上） */
+  followT5: unknown
+  /** 后验回填时间戳（幂等键：非 null 表示该行已进过回填流程） */
+  followFilledAt: Date | null
   analysis: string
   sourceRunId: number | null
   createdAt: Date
@@ -65,6 +73,18 @@ export default class MarketEventImpact extends Model<MarketEventImpactAttributes
   /** 关联标的当日涨跌快照 [{ symbol, name, changePct }]（能从 targets 文本提取的 6 位代码） */
   @Column({ type: DataType.JSON, allowNull: true })
   declare targetsSnapshot: unknown
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare followT1: unknown
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare followT3: unknown
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare followT5: unknown
+
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare followFilledAt: Date | null
 
   /** LLM 一句话分析 */
   @Column({ type: DataType.TEXT, allowNull: true })

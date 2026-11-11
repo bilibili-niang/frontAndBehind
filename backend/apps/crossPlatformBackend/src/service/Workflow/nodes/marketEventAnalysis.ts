@@ -13,6 +13,7 @@ import { NodeRunError, requireConfig } from '../types'
 import { interpolateValue } from '../utils/template'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { sendMail } from '@/service/Report/mailer'
+import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
 import MarketRepository from '@/repository/MarketRepository'
@@ -147,22 +148,18 @@ export const marketEventAnalysisNode: NodeExecutor = {
     const freshHigh = highImpacts.filter(i => !i.events.every(t => pushed.has(t)))
     let mailed = false
     if (freshHigh.length) {
-      const rowsHtml = freshHigh
-        .map(i => {
-          const color = i.direction === '利好' ? '#f5222d' : i.direction === '利空' ? '#52c41a' : '#8c8c8c'
-          return `<tr><td style="padding:6px 10px;color:${color};font-weight:bold">${i.direction}</td>` +
-            `<td style="padding:6px 10px">${(i.targets ?? []).join('、')}</td>` +
-            `<td style="padding:6px 10px">${i.analysis}</td>` +
-            `<td style="padding:6px 10px;color:#666">${(i.events ?? []).join('<br/>')}</td></tr>`
-        })
-        .join('')
-      const html =
-        `<p>盘中检测到 <b>${freshHigh.length}</b> 项高影响事件（${dateStr} ${hhmm}）：</p>` +
-        `<table border="1" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-color:#ddd">` +
-        `<tr style="background:#f5f5f5"><th style="padding:6px 10px">方向</th><th style="padding:6px 10px">关联板块/标的</th><th style="padding:6px 10px">分析</th><th style="padding:6px 10px">事件</th></tr>` +
-        rowsHtml +
-        `</table><p style="color:#999;font-size:12px">由 LLM 依据盘中实时快讯判定，仅供参考，不构成投资建议。</p>`
-      await sendMail({ subject: `盘中事件提醒（${dateStr} ${hhmm}，高影响 ${freshHigh.length} 项）`, html })
+      // 2026-11-11 §2.5：邮件排版收归统一模板（自适应 + 去 AI 味），不再节点内拼表格
+      const { html, subject } = renderEventMail({
+        tradeDate: dateStr,
+        time: hhmm,
+        items: freshHigh.map(i => ({
+          direction: i.direction,
+          targets: (i.targets ?? []).map(String),
+          analysis: i.analysis ?? null,
+          events: (i.events ?? []).map(String)
+        }))
+      })
+      await sendMail({ subject, html })
       mailed = true
       for (const i of freshHigh) for (const t of i.events ?? []) pushed.add(t)
       await repo.setJson(dedupKey, [...pushed], `事件提醒去重 ${dateStr}`)
