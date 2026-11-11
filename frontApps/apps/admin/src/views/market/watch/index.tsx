@@ -6,18 +6,20 @@
  * （{{holdings.watchedText}} 动态引用）。写作口径为全局订阅配置（个人工具单管理员场景）。
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Empty, Input, Spin, Tag } from '@pkg/ui'
+import { Button, Drawer, Empty, Input, Spin, Tag } from '@pkg/ui'
 import {
   getSubscription,
   putSubscription,
   searchSymbols,
   fetchSymbolQuote,
   fetchSymbolHoldings,
+  fetchEventImpacts,
   type SymbolCandidate,
   type MarketSubscription,
   type MarketSymbol,
   type SymbolQuote,
   type FundHoldings,
+  type EventImpactRow,
 } from '@/api/market'
 import { changeColor, changeText } from '@/constants/market'
 import './index.scss'
@@ -154,6 +156,31 @@ export default defineComponent({
       if (res?.isSuccess()) holdings.value = res.getData()
     }
 
+    // ---------- B2 标的事件回顾抽屉（2026-11-11） ----------
+    const eventsOpen = ref(false)
+    const eventsLoading = ref(false)
+    const eventsRows = ref<EventImpactRow[]>([])
+    const eventsSymbol = ref<{ code: string; name: string }>({ code: '', name: '' })
+
+    const toggleEvents = async (code: string, name: string) => {
+      if (eventsOpen.value && eventsSymbol.value.code === code) {
+        eventsOpen.value = false
+        return
+      }
+      eventsSymbol.value = { code, name }
+      eventsOpen.value = true
+      eventsLoading.value = true
+      const res = await fetchEventImpacts({ symbol: code, current: 1, size: 50 })
+      eventsLoading.value = false
+      eventsRows.value = res?.isSuccess() ? res.getData().records ?? [] : []
+    }
+
+    /** 抽屉事件行时间（analyzedAt 出口 UTC ISO → 北京墙钟，与时间轴页 fmtTime 同口径） */
+    const fmtDrawerTime = (iso: string) => {
+      const d = new Date(iso)
+      return Number.isNaN(d.getTime()) ? iso : new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(5, 16).replace('T', ' ')
+    }
+
     return () => (
       <div class="ice-market-watch">
         <div class="ice-market-watch__bar">
@@ -238,6 +265,9 @@ export default defineComponent({
                     <Button size="small" onClick={() => toggleHoldings(s.code)}>
                       {holdingsOpen.value === s.code ? '收起持仓' : '持仓穿透'}
                     </Button>
+                    <Button size="small" type="text" onClick={() => toggleEvents(s.code, s.name ?? s.code)}>
+                      事件回顾
+                    </Button>
                     <Button size="small" type="text" danger disabled={saving.value} onClick={() => toggleWatch({ code: s.code, name: s.name ?? s.code, company: null, manager: null, category: null, jp: null })}>
                       取消关注
                     </Button>
@@ -247,6 +277,38 @@ export default defineComponent({
             })}
           </div>
         )}
+
+        <Drawer
+          title={`${eventsSymbol.value.name}（${eventsSymbol.value.code}）事件回顾`}
+          open={eventsOpen.value}
+          onClose={() => { eventsOpen.value = false }}
+          width={typeof window !== 'undefined' && window.innerWidth < 768 ? '90%' : 420}
+        >
+          {eventsLoading.value ? (
+            <div class="ice-market-watch__loading"><Spin /></div>
+          ) : eventsRows.value.length === 0 ? (
+            <Empty description="近 90 天没有关联该标的的事件判定" />
+          ) : (
+            <div class="ice-market-watch__events">
+              {eventsRows.value.map(row => (
+                <div key={row.id} class="ice-market-watch__event-item">
+                  <div class="ice-market-watch__event-head">
+                    <span class="ice-market-watch__event-time">{fmtDrawerTime(row.analyzedAt)}</span>
+                    <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
+                    <span class="ice-market-watch__event-impact">{row.impact === 'high' ? '高影响' : row.impact === 'medium' ? '中影响' : '低影响'}</span>
+                  </div>
+                  <div class="ice-market-watch__event-analysis">{row.analysis}</div>
+                  {(row.targetsSnapshot ?? []).some(s => s.symbol === eventsSymbol.value.code) && (
+                    <div class="ice-market-watch__event-snap">
+                      当日 {changeText(row.targetsSnapshot!.find(s => s.symbol === eventsSymbol.value.code)!.changePct)}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div class="ice-market-watch__events-note">复盘归因 · 非因果证明 · 仅供参考</div>
+            </div>
+          )}
+        </Drawer>
       </div>
     )
   }

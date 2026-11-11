@@ -250,6 +250,10 @@ export interface EventImpactRow {
   targets: string[];
   events: string[];
   targetsSnapshot: Array<{ symbol: string; name: string; changePct: number | null }> | null;
+  /** 后验追踪（2026-11-11 B1）：T+1/T+3/T+5 交易日标的涨跌；[] = 无关联标的，null = 未回填 */
+  followT1: Array<{ symbol: string; name: string; changePct: number }> | null;
+  followT3: Array<{ symbol: string; name: string; changePct: number }> | null;
+  followT5: Array<{ symbol: string; name: string; changePct: number }> | null;
   analysis: string | null;
 }
 
@@ -275,13 +279,14 @@ export interface EventImpactsPage {
 
 export type EventGranularity = "day" | "week" | "month" | "quarter" | "year";
 
-/** 事件影响分页（明细；date 或 start/end 范围二选一，impact/direction 可选） */
+/** 事件影响分页（明细；date 或 start/end 范围二选一，impact/direction/symbol 可选；symbol=B2 标的维度） */
 export const fetchEventImpacts = (params: {
   date?: string;
   start?: string;
   end?: string;
   impact?: string;
   direction?: string;
+  symbol?: string;
   current?: number;
   size?: number;
 }): Promise<ResponseChain<EventImpactsPage> | null> =>

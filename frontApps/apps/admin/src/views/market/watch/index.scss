@@ -176,3 +176,51 @@
   font-size: 11px;
   color: var(--color-text-secondary);
 }
+
+// ---------- B2 标的事件回顾抽屉（2026-11-11） ----------
+.ice-market-watch__events {
+  display: flex;
+  flex-direction: column;
+}
+
+.ice-market-watch__event-item {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.ice-market-watch__event-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+}
+
+.ice-market-watch__event-time {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ice-market-watch__event-impact {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ice-market-watch__event-analysis {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ice-market-watch__event-snap {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ice-market-watch__events-note {
+  padding-top: 10px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}

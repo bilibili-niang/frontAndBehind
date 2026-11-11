@@ -179,6 +179,31 @@ export default defineComponent({
       )
     }
 
+    /** B1 后验追踪行：三档已有数据的取标的均值展示；全未回填不渲染（避免历史行噪音） */
+    const renderFollow = (row: EventImpactRow) => {
+      const tiers = [
+        { label: 'T+1', list: row.followT1 },
+        { label: 'T+3', list: row.followT3 },
+        { label: 'T+5', list: row.followT5 }
+      ].filter(d => Array.isArray(d.list))
+      if (!tiers.length) return null
+      const segs = tiers.map(d => {
+        const list = d.list as Array<{ changePct: number }>
+        if (!list.length) return `${d.label} --`
+        const avg = list.reduce((a, b) => a + b.changePct, 0) / list.length
+        return `${d.label} ${changeText(avg)}`
+      })
+      return (
+        <div class="event-timeline__follow">
+          <span class="event-timeline__follow-label">后续</span>
+          {segs.map((s, i) => (
+            <span key={i} class="event-timeline__follow-item">{s}</span>
+          ))}
+          <span class="event-timeline__follow-note">复盘归因 · 非因果证明</span>
+        </div>
+      )
+    }
+
     /** 明细渲染（日视图与下钻共用） */
     const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
       rows.map(row => {
@@ -204,6 +229,7 @@ export default defineComponent({
                 ))}
               </div>
             )}
+            {renderFollow(row)}
           </div>
         )
       })
