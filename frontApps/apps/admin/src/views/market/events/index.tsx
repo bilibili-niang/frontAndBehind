@@ -41,11 +41,21 @@ const shiftDay = (day: string, delta: number) => {
 }
 /** 桶起止只取日期部分（下钻按日范围查询明细） */
 const dayOf = (iso: string | undefined) => (iso ? String(iso).slice(0, 10) : '')
+/** 明细 analyzedAt 出口为 Sequelize UTC ISO（库存北京墙钟）——+8 还原北京墙钟显示，
+ *  对齐 @pkg/core formatDate 口径（2026-11-11 实锤：getUTCHours 直显导致时间轴差 8 小时） */
 const fmtTime = (iso: string) => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+  if (Number.isNaN(d.getTime())) return iso
+  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(11, 16)
 }
 const num = (v: unknown) => Number(v) || 0
+
+/** 标的区分色：djb2 hash → 12 色板取模（同标的恒定同色，不同标的不同色；色板见 index.scss，避开红/绿语义区） */
+const symbolColorClass = (symbol: string) => {
+  let hash = 5381
+  for (let i = 0; i < symbol.length; i++) hash = ((hash * 33) ^ symbol.charCodeAt(i)) >>> 0
+  return `event-timeline__snap-symbol--${hash % 12}`
+}
 
 export default defineComponent({
   name: 'MarketEventTimeline',
@@ -173,12 +183,13 @@ export default defineComponent({
     const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
       rows.map(row => {
         const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact, color: '#8c8c8c' }
-        const dirColor = DIRECTION_COLOR[row.direction] ?? '#8c8c8c'
         return (
           <div key={row.id} class="event-timeline__detail">
             <div class="event-timeline__detail-head">
               {withTime && <span class="event-timeline__detail-time">{fmtTime(row.analyzedAt)}</span>}
-              <Tag color={dirColor === '#8c8c8c' ? 'default' : row.direction === '利好' ? 'danger' : 'success'}>{row.direction}</Tag>
+              {/* Tag 状态预设只认 success/processing/error/default/warning——'danger' 非预设会被当自定义色值，
+                  生成非法背景色 + 白字 → 白底白字不可读（2026-11-11 实锤）。利好=error(红)、利空=success(绿)符合 A 股红涨绿跌 */}
+              <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
               <span class="event-timeline__impact" style={{ color: impactMeta.color }}>{impactMeta.label}</span>
               <span class="event-timeline__targets">{(row.targets ?? []).join('、')}</span>
             </div>
@@ -187,7 +198,8 @@ export default defineComponent({
               <div class="event-timeline__snap">
                 {(row.targetsSnapshot ?? []).map(s => (
                   <span key={s.symbol} class="event-timeline__snap-item">
-                    {s.symbol} {s.name} <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
+                    <span class={symbolColorClass(s.symbol)}>{s.symbol} {s.name}</span>
+                    <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
                   </span>
                 ))}
               </div>
