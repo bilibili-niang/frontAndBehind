@@ -193,7 +193,8 @@ export class MarketController {
           start: q.start ? String(q.start) : undefined,
           end: q.end ? String(q.end) : undefined,
           impact: q.impact ? String(q.impact) : undefined,
-          direction: q.direction ? String(q.direction) : undefined
+          direction: q.direction ? String(q.direction) : undefined,
+          symbol: q.symbol ? String(q.symbol) : undefined
         }
       )
       // findAndCountAll（rows/count）转标准分页契约（§8.3 records/total/current/size）

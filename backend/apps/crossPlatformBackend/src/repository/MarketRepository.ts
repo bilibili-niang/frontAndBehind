@@ -154,6 +154,14 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     })
   }
 
+  /** 指定交易日已回填的研判行（C2 昨日复盘板块数据源） */
+  async findBackfilledByTradeDate(tradeDate: string) {
+    return MarketOutlook.findAll({
+      where: { tradeDate, actualChangePct: { [Op.not]: null } } as any,
+      order: [['direction', 'ASC'], ['slot', 'ASC']]
+    })
+  }
+
   /** 回填写入（仅 actual/hit 两列） */
   async setBackfill(id: number, actualChangePct: number, hit: boolean | null) {
     await MarketOutlook.update({ actualChangePct, hit }, { where: { id } })
@@ -239,6 +247,72 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
       limit: options.size,
       offset: (options.current - 1) * options.size
     })
+  }
+
+  /**
+   * 标的维度事件列表（2026-11-11 B2：自选页「标的事件回顾」抽屉）
+   * targetsSnapshot 是 JSON 数组，SQL 层过滤要走 JSON 函数（仓储层禁原生 SQL）——
+   * 近 90 天 findAll 后 JS 过滤 + 内存分页（行量千级，超限再优化）
+   */
+  async listEventImpactsBySymbol(symbol: string, options: { current: number; size: number }) {
+    const since = new Date(Date.now() - 90 * 86400 * 1000)
+    const rows = await MarketEventImpact.findAll({
+      where: { analyzedAt: { [Op.gte]: since } } as any,
+      order: [['analyzedAt', 'DESC'], ['id', 'DESC']]
+    })
+    const hit = (rows as any[]).filter(r =>
+      Array.isArray(r.targetsSnapshot) && (r.targetsSnapshot as any[]).some(s => String(s?.symbol) === symbol)
+    )
+    const total = hit.length
+    const records = hit.slice((options.current - 1) * options.size, options.current * options.size)
+    return { rows: records, total }
+  }
+
+  // ---------- 事件后验追踪（2026-11-11 B1：T+1/T+3/T+5 回填） ----------
+
+  /** 待后验回填的事件行（followFilledAt IS NULL） */
+  async findFollowupDue() {
+    return MarketEventImpact.findAll({ where: { followFilledAt: { [Op.is]: null } } as any })
+  }
+
+  /** 交易日历：tradeDate 之后（不含）的最近 n 个交易日（库内快照日期去重，节假日自然跳过） */
+  async findTradingDaysAfter(tradeDate: string, n: number) {
+    const rows = (await MarketQuoteDaily.findAll({
+      where: { tradeDate: { [Op.gt]: tradeDate } } as any,
+      attributes: [[Sequelize.fn('DISTINCT', Sequelize.col('tradeDate')), 'tradeDate']],
+      order: [['tradeDate', 'ASC']],
+      limit: n,
+      raw: true
+    })) as any[]
+    return rows.map(r => String(r.tradeDate).slice(0, 10))
+  }
+
+  /** 指定交易日一组标的的多源均值涨跌（口径与异动监控一致；无快照的标的跳过） */
+  async findSymbolsChangeOn(symbols: string[], tradeDate: string) {
+    if (!symbols.length) return []
+    const rows = (await MarketQuoteDaily.findAll({
+      where: { tradeDate, symbol: { [Op.in]: symbols } } as any,
+      attributes: ['symbol', 'symbolName', 'changePct'],
+      raw: true
+    })) as any[]
+    const acc = new Map<string, { name: string; vals: number[] }>()
+    for (const r of rows) {
+      const v = Number(r.changePct)
+      if (!Number.isFinite(v)) continue
+      const cur = acc.get(String(r.symbol)) ?? { name: String(r.symbolName ?? r.symbol), vals: [] }
+      cur.vals.push(v)
+      acc.set(String(r.symbol), cur)
+    }
+    return [...acc.entries()].map(([symbol, v]) => ({
+      symbol,
+      name: v.name,
+      changePct: Math.round((v.vals.reduce((a, b) => a + b, 0) / v.vals.length) * 100) / 100
+    }))
+  }
+
+  /** 后验回填写入（仅 followT1/T3/T5 + followFilledAt 四列） */
+  async setEventFollowups(id: number, patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown }) {
+    await MarketEventImpact.update({ ...patch, followFilledAt: new Date() }, { where: { id } })
   }
 
   /**

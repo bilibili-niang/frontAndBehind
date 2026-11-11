@@ -253,8 +253,13 @@ export default class MarketService {
   /** 事件影响分页（时间轴数据，日期/级别/方向筛选） */
   async paginateEventImpacts(
     options: { current: number; size: number },
-    filters: { tradeDate?: string; impact?: string; direction?: string; start?: string; end?: string }
+    filters: { tradeDate?: string; impact?: string; direction?: string; start?: string; end?: string; symbol?: string }
   ) {
+    // B2 标的维度：JSON 数组过滤走 JS 层（近 90 天 + 内存分页），与 SQL 分页两路互斥
+    if (filters.symbol) {
+      const { rows, total } = await this.repo.listEventImpactsBySymbol(filters.symbol, options)
+      return { rows, count: total }
+    }
     return this.repo.paginateEventImpacts(options, filters)
   }
 
@@ -298,6 +303,61 @@ export default class MarketService {
       details.push(`${r.direction}/${r.slot}/${r.tradeDate}: actual=${actual}% hit=${hit}`)
     }
     return { filled, skipped, details }
+  }
+
+  /**
+   * 事件后验回填（2026-11-11 B1，16:30 job 与研判回填同轮执行）
+   * 每档独立判空补填：T+N 交易日已到达且该列为 null → 查 targetsSnapshot 标的当日均值涨跌写入。
+   * targetsSnapshot 空（targets 无 6 位代码）→ 各档存 []（明确「无关联标的」而非 null 悬置）。
+   * 口径声明：复盘归因非因果证明，仅展示层消费，不喂回任何 LLM prompt。
+   */
+  async backfillEventFollowups(opts?: { dryRun?: boolean }): Promise<{ filled: number; details: string[] }> {
+    const due = await this.repo.findFollowupDue()
+    if (!due.length) return { filled: 0, details: [] }
+    const details: string[] = []
+    let filled = 0
+    for (const row of due) {
+      const r: any = row
+      const snapshotSymbols: string[] = Array.isArray(r.targetsSnapshot)
+        ? (r.targetsSnapshot as any[]).map(s => String(s.symbol)).filter(Boolean)
+        : []
+      // 各档日期：tradeDate 之后第 N 个交易日（不足 N 个 = 未到期，整行暂缓——followFilledAt 保持 null）
+      const dayAt: Record<number, string | null> = {}
+      let matured = true
+      for (const n of [1, 3, 5]) {
+        const days = await this.repo.findTradingDaysAfter(String(r.tradeDate).slice(0, 10), n)
+        dayAt[n] = days.length >= n ? days[n - 1] : null
+        if (!dayAt[n]) matured = false
+      }
+      if (!matured) continue
+      const patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown } = {}
+      for (const n of [1, 3, 5]) {
+        const list = snapshotSymbols.length ? await this.repo.findSymbolsChangeOn(snapshotSymbols, dayAt[n] as string) : []
+        patch[`followT${n}` as const] = list
+      }
+      if (!opts?.dryRun) await this.repo.setEventFollowups(r.id, patch)
+      filled += 1
+      details.push(`event#${r.id}(${r.tradeDate}): T1=${dayAt[1]} T3=${dayAt[3]} T5=${dayAt[5]} 标的 ${snapshotSymbols.length} 只`)
+    }
+    return { filled, details }
+  }
+
+  /** C2：昨日已回填研判行（研判邮件「昨日复盘」板块数据源；昨日无回填数据返回空数组） */
+  async yesterdayOutlookRecap() {
+    // 北京昨日 = today -1（ISO 日期串层面回退一天，跨月/跨年安全）
+    const t = beijingToday()
+    const d = new Date(`${t}T00:00:00+08:00`)
+    d.setUTCDate(d.getUTCDate() - 1)
+    const yesterday = d.toISOString().slice(0, 10)
+    const rows = await this.repo.findBackfilledByTradeDate(yesterday)
+    return rows.map((r: any) => ({
+      direction: r.direction,
+      slot: r.slot,
+      action: r.action,
+      conviction: r.conviction,
+      actualChangePct: r.actualChangePct === null ? null : Number(r.actualChangePct),
+      hit: r.hit === null || r.hit === undefined ? null : Boolean(r.hit)
+    }))
   }
 
   // ---------- 手动触发 ----------
