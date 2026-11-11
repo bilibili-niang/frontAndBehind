@@ -140,6 +140,33 @@
     }
   }
 
+  // B1 后验追踪行（2026-11-11）：跟 snap 同视觉层级，三档小标签 + 归因口径注释
+  &__follow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__follow-label {
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  &__follow-item {
+    font-weight: 600;
+  }
+
+  &__follow-note {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.45;
+  }
+
   &__pager {
     display: flex;
     align-items: center;
