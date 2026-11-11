@@ -14,6 +14,7 @@ import MarketRepository from '@/repository/MarketRepository'
 import { marketPullNode } from '../Workflow/nodes/marketPull'
 import { newsPullNode } from '../Workflow/nodes/newsPull'
 import { fetchTencentQuotes, parseTencentText } from '../Workflow/utils/marketParsers/tencent'
+import { fetchEmKline, parseEmKline } from '../Workflow/utils/marketParsers/eastmoney'
 import type { NormalizedNews, NormalizedQuote } from '../Workflow/utils/marketParsers/normalize'
 
 export const MARKET_SUBSCRIPTION_KEY = 'market_subscription'
@@ -365,6 +366,107 @@ export default class MarketService {
       actualChangePct: r.actualChangePct === null ? null : Number(r.actualChangePct),
       hit: r.hit === null || r.hit === undefined ? null : Boolean(r.hit)
     }))
+  }
+
+  // ---------- 标的区间涨跌统计（2026-11-11 悬浮窗需求） ----------
+
+  /** 区间定义：bars = 回溯交易 K 线根数（近一年≈250，近三年≈750） */
+  private static readonly RANGES: Array<{ key: string; label: string; bars: number }> = [
+    { key: '1w', label: '近一周', bars: 5 },
+    { key: '1m', label: '近一月', bars: 20 },
+    { key: '3m', label: '近三月', bars: 60 },
+    { key: '6m', label: '近六月', bars: 120 },
+    { key: '1y', label: '近一年', bars: 250 },
+    { key: '3y', label: '近三年', bars: 750 }
+  ]
+
+  /** 进程缓存（当日有效：收盘定格，跨日自然失效；key=code 避免每次请求先读远程库解析 secid）+ in-flight 去重 */
+  private historyCache = new Map<string, { stats: any; cachedDate: string }>()
+  private historyInflight = new Map<string, Promise<any>>()
+
+  /**
+   * 标的区间涨跌统计（悬浮窗数据源）
+   * 东财日 K 全历史一次拉取（lmt=1200 覆盖约 5 年）→ 纯函数聚合 7 档区间首末收盘价涨跌幅。
+   * 数据不足区间 sufficient=false（新上市 ETF），禁止兜底默认值。
+   * 顺序：缓存/去重在最前（命中零 DB/零网络），secid 解析仅 miss 时执行。
+   */
+  async getSymbolHistoryStats(code: string) {
+    const today = beijingToday()
+    const cached = this.historyCache.get(code)
+    if (cached && cached.cachedDate === today) return cached.stats
+    const inflight = this.historyInflight.get(code)
+    if (inflight) return inflight
+
+    const task = (async () => {
+      const secid = await this.resolveEastmoneySecid(code)
+      const body = await fetchEmKline(secid, 1200)
+      const bars = parseEmKline(body, { direction: 'pan_market' })
+      // klines 接口返回时间升序；不足 2 根无法计算任何区间
+      if (bars.length < 2) throw new BusinessError(`标的历史行情不足（${code}：${bars.length} 根）`)
+      const last = bars[bars.length - 1]
+      const latest = { date: last.tradeDate, close: last.close }
+      const ranges = MarketService.RANGES.map(r => {
+        if (bars.length <= r.bars) return { key: r.key, label: r.label, sufficient: false }
+        const first = bars[bars.length - 1 - r.bars]
+        const pct = first.close && last.close ? Math.round(((last.close - first.close) / first.close) * 1e4) / 100 : null
+        return {
+          key: r.key,
+          label: r.label,
+          sufficient: true,
+          startDate: first.tradeDate,
+          endDate: last.tradeDate,
+          changePct: pct
+        }
+      })
+      // all = 上市首日 → 最新（bars 全量；lmt=1200 截断时注明）
+      const allFirst = bars[0]
+      const allPct = allFirst.close && last.close ? Math.round(((last.close - allFirst.close) / allFirst.close) * 1e4) / 100 : null
+      const allTruncated = bars.length >= 1200
+      // sparkline 序列：近一年日线收盘（不足一年取全部；前端 SVG polyline 归一化）
+      const series = bars.slice(-250).map(b => ({ date: b.tradeDate, close: b.close }))
+      const stats = {
+        symbol: code,
+        secid,
+        name: String((bars[0] as any).symbolName ?? code),
+        latest,
+        series,
+        ranges: [
+          ...ranges,
+          {
+            key: 'all',
+            label: allTruncated ? '近约五年' : '创立以来',
+            sufficient: true,
+            startDate: allFirst.tradeDate,
+            endDate: last.tradeDate,
+            changePct: allPct
+          }
+        ]
+      }
+      this.historyCache.set(code, { stats, cachedDate: today })
+      return stats
+    })().finally(() => this.historyInflight.delete(code))
+
+    this.historyInflight.set(code, task)
+    return task
+  }
+
+  /**
+   * code → 东财 secid（悬浮窗/历史接口共用）：
+   * ① 指数形态（含 .）原样；② 订阅配置 quoteSources.eastmoney.secids 反查；③ 代码首位规则（6/5→1. 沪，其余→0. 深）
+   */
+  private async resolveEastmoneySecid(code: string): Promise<string> {
+    if (code.includes('.')) return code
+    const sub = await this.getSubscription()
+    for (const d of sub.directions) {
+      for (const raw of d.quoteSources ?? []) {
+        // quoteSources 元素为 unknown（KV JSON），契约形状 = { source, secids }（写入侧订阅配置）
+        const src = raw as { source?: string; secids?: string[] }
+        if (src?.source !== 'eastmoney') continue
+        const hit = (src.secids ?? []).find((s: string) => s.endsWith(code))
+        if (hit) return hit
+      }
+    }
+    return /^[65]/.test(code) ? `1.${code}` : `0.${code}`
   }
 
   // ---------- 手动触发 ----------

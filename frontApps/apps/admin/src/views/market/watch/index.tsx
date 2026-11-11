@@ -23,6 +23,7 @@ import {
   type EventImpactRow,
 } from '@/api/market'
 import { changeColor, changeText } from '@/constants/market'
+import SymbolTrendPopover from '../components/SymbolTrendPopover'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -225,7 +226,10 @@ export default defineComponent({
                 <div key={s.code + s.directionKey} class="ice-market-watch__card">
                   <div class="ice-market-watch__card-head" onClick={() => toggleHoldings(s.code)}>
                     <div class="ice-market-watch__card-name">
-                      <span>{s.name ?? s.code}</span>
+                      {/* 2026-11-11 悬浮窗：点击名称看多区间涨跌（click 触发；stop 冒泡防误开持仓） */}
+                      <SymbolTrendPopover symbol={s.code} name={s.name ?? ''} trigger="click">
+                        <span onClick={(e: Event) => e.stopPropagation()}>{s.name ?? s.code}</span>
+                      </SymbolTrendPopover>
                       <span class="ice-market-watch__card-code">
                         {s.code}
                         <Tag class="ice-market-watch__card-dir">{s.directionLabel}</Tag>

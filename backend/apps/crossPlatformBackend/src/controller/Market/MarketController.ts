@@ -249,6 +249,19 @@ export class MarketController {
     }
   }
 
+  @routeConfig({ method: 'get', path: '/market/symbol/:code/history-stats', summary: '标的多区间涨跌统计（悬浮窗：近期/月/季/年/创立以来，东财日K全历史）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async symbolHistoryStats(ctx: Context) {
+    try {
+      const { code } = ctx.params as any
+      const data = await service.getSymbolHistoryStats(String(code ?? '').trim())
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `区间统计失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
   @routeConfig({ method: 'post', path: '/market/run', summary: '立即触发一轮采集（manual 不受互斥限制）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @body(MarketRunReq)

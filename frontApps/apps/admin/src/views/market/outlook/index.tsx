@@ -11,6 +11,7 @@ import { fetchHitStats, fetchOutlookList, type HitSummary, type HitTimelineItem,
 import { MARKET_DIRECTIONS, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import HitCurve from './components/HitCurve'
+import SymbolTrendPopover from '../components/SymbolTrendPopover'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -112,7 +113,9 @@ export default defineComponent({
             <div class="ice-market-outlook__focus">
               {row.watchedFocus!.map(f => (
                 <div class="ice-market-outlook__focus-item" key={f.symbol}>
-                  <span class="ice-market-outlook__focus-symbol">{f.symbol}</span>
+                  <SymbolTrendPopover symbol={f.symbol}>
+                    <span class="ice-market-outlook__focus-symbol">{f.symbol}</span>
+                  </SymbolTrendPopover>
                   <span class="ice-market-outlook__focus-conclusion">{f.conclusion ?? '-'}</span>
                 </div>
               ))}

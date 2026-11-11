@@ -239,6 +239,35 @@ export const fetchSymbolHoldings = (code: string): Promise<ResponseChain<FundHol
     errorMsg: "持仓穿透获取失败"
   });
 
+// ============ 标的区间涨跌统计（2026-11-11 悬浮窗需求） ============
+
+export interface SymbolRangeStat {
+  key: string;
+  label: string;
+  /** false = 数据不足（新上市标的），changePct 缺省 */
+  sufficient: boolean;
+  startDate?: string;
+  endDate?: string;
+  changePct: number | null;
+}
+
+export interface SymbolHistoryStats {
+  symbol: string;
+  secid: string;
+  name: string;
+  latest: { date: string; close: number | null };
+  /** 近一年日线收盘序列（不足一年为全部；sparkline 用） */
+  series: Array<{ date: string; close: number | null }>;
+  ranges: SymbolRangeStat[];
+}
+
+/** 标的多区间涨跌（hover 悬浮窗数据源；东财日 K 全历史，后端当日缓存） */
+export const fetchSymbolHistoryStats = (code: string): Promise<ResponseChain<SymbolHistoryStats> | null> =>
+  reqResolve(request.get(`/api/market/symbol/${code}/history-stats`)).reqToast({
+    showSuccess: false,
+    errorMsg: "区间统计获取失败"
+  });
+
 // ============ 事件影响时间轴（2026-11-10） ============
 
 export interface EventImpactRow {
