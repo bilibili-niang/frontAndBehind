@@ -10,6 +10,7 @@ import { Button, DatePicker, Empty, Select, Spin, Tabs, TabPane, Tag } from '@pk
 import type { RouteMeta } from '@/router/routeMeta'
 import { changeColor, changeText } from '@/constants/market'
 import { fetchEventImpacts, fetchEventSummary, type EventGranularity, type EventImpactRow, type EventSummaryBucket } from '@/api/market'
+import SymbolTrendPopover from '../components/SymbolTrendPopover'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -223,7 +224,10 @@ export default defineComponent({
               <div class="event-timeline__snap">
                 {(row.targetsSnapshot ?? []).map(s => (
                   <span key={s.symbol} class="event-timeline__snap-item">
-                    <span class={symbolColorClass(s.symbol)}>{s.symbol} {s.name}</span>
+                    {/* 2026-11-11 悬浮窗需求：hover 标的看多区间涨跌（组件内自管 loading/缓存） */}
+                    <SymbolTrendPopover symbol={s.symbol} name={s.name}>
+                      <span class={symbolColorClass(s.symbol)}>{s.symbol} {s.name}</span>
+                    </SymbolTrendPopover>
                     <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
                   </span>
                 ))}

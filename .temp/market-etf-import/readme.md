@@ -120,3 +120,6 @@ cd backend/apps/crossPlatformBackend
 
 ### check-pipeline-2days.ts 同批（2026-11-11 下午）
 B1/B2/C1/C2 + 邮件重构落地验证产物：mail-mobile-375-*.png（邮件移动端 375px 渲染截图）、mail-pc-1280-*.png（PC 渲染）、mail-mobile-tail-*.png（尾部「昨天说对了没」板块）、watch-events-drawer-*.png（自选页事件抽屉）。_mail-preview.html 为 run 6179 研判邮件正文导出预览（模板调参用，可删）。
+
+### 标的区间涨跌悬浮窗（2026-11-11 下午）
+需求 .docs/11-11/标的区间涨跌悬浮窗需求.md。截图产物：trend-popover-hover-*.png（时间轴 hover 513100 七档全渲染）、trend-popover-watch-*.png（自选页 click 触发 + 持仓未误开）。接口：GET /api/market/symbol/:code/history-stats（东财日K全历史 → 7 档区间 + 近一年 series；进程缓存 key=code 当日有效 + in-flight 去重）。组件 views/market/components/SymbolTrendPopover（三页复用：时间轴 hover / 研判页 hover / 自选页 click）。
