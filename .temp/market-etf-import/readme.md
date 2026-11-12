@@ -123,3 +123,6 @@ B1/B2/C1/C2 + 邮件重构落地验证产物：mail-mobile-375-*.png（邮件移
 
 ### 标的区间涨跌悬浮窗（2026-11-11 下午）
 需求 .docs/11-11/标的区间涨跌悬浮窗需求.md。截图产物：trend-popover-hover-*.png（时间轴 hover 513100 七档全渲染）、trend-popover-watch-*.png（自选页 click 触发 + 持仓未误开）。接口：GET /api/market/symbol/:code/history-stats（东财日K全历史 → 7 档区间 + 近一年 series；进程缓存 key=code 当日有效 + in-flight 去重）。组件 views/market/components/SymbolTrendPopover（三页复用：时间轴 hover / 研判页 hover / 自选页 click）。
+
+### 盘中聚合研判邮件统一适配（2026-11-12）
+marketNewsBatchAnalysis（15分钟批）原 border=1 宽表格不适配移动端（用户截图实锤）→ 接入 renderEventMail 统一模板；renderEventMail 参数化 title/note（默认值保持事件链原行为）。四封市场预测邮件（研判/事件/异动/聚合研判）现同一设计语言。验证：batch-mail-375-*.png（375px 单列无横滚）。subject 保持「盘中聚合研判（date time，高影响 N 项）」原标题识别。

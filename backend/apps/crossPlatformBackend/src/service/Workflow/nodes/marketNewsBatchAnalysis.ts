@@ -20,6 +20,7 @@ import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { sendMail } from '@/service/Report/mailer'
+import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketRepository from '@/repository/MarketRepository'
 import MarketService from '@/service/Market/MarketService'
@@ -173,22 +174,20 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
     await repo.setJson(LAST_TIME_KEY, Date.now(), '新闻聚合研判上次成功分析时点（毫秒时间戳，滑动窗口起点）')
     let mailed = false
     if (freshHigh.length) {
-      const rowsHtml = freshHigh
-        .map(i => {
-          const color = i.direction === '利好' ? '#f5222d' : i.direction === '利空' ? '#52c41a' : '#8c8c8c'
-          return `<tr><td style="padding:6px 10px;color:${color};font-weight:bold">${i.direction}</td>` +
-            `<td style="padding:6px 10px">${(i.targets ?? []).join('、')}</td>` +
-            `<td style="padding:6px 10px">${i.analysis}</td>` +
-            `<td style="padding:6px 10px;color:#666">${(i.events ?? []).join('<br/>')}</td></tr>`
-        })
-        .join('')
-      const html =
-        `<p>盘中聚合研判发现 <b>${freshHigh.length}</b> 项高影响事件（${dateStr} ${hhmm}，本批新闻 ${rows.length} 条）：</p>` +
-        `<table border="1" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-color:#ddd">` +
-        `<tr style="background:#f5f5f5"><th style="padding:6px 10px">方向</th><th style="padding:6px 10px">关联板块/标的</th><th style="padding:6px 10px">分析</th><th style="padding:6px 10px">事件</th></tr>` +
-        rowsHtml +
-        `</table><p style="color:#999;font-size:12px">由 LLM 每 15 分钟聚合盘中快讯判定，仅供参考，不构成投资建议。</p>`
-      await sendMail({ subject: `盘中聚合研判（${dateStr} ${hhmm}，高影响 ${freshHigh.length} 项）`, html })
+      // 2026-11-12 统一自适应模板（与研判/事件/异动邮件同设计语言，修移动端宽表格不适配）
+      const { html, subject } = renderEventMail({
+        tradeDate: dateStr,
+        time: hhmm,
+        title: '盘中聚合研判',
+        note: `本批新闻 ${rows.length} 条 · LLM 每 15 分钟聚合盘中快讯判定`,
+        items: freshHigh.map(i => ({
+          direction: i.direction,
+          targets: (i.targets ?? []).map(String),
+          analysis: i.analysis ?? null,
+          events: (i.events ?? []).map(String)
+        }))
+      })
+      await sendMail({ subject, html })
       mailed = true
     }
 
