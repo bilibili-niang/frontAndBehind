@@ -394,7 +394,7 @@ export default defineComponent({
         }
         const conf = listMap[target]
         if (!conf) return
-        const list = store.content[conf.listKey] as any[]
+        const list = (store.content as any)[conf.listKey] as any[]
         if (list?.length) {
           store.setActiveModule(list[0].id, conf.type)
         } else {
@@ -403,6 +403,110 @@ export default defineComponent({
         }
       }
       completenessExpanded.value = false
+    }
+
+    // ---- JSON 导入导出 + 长图 (2026-11-12 扩展⑥) ----
+    const moreMenuOpen = ref(false)
+    const importInputRef = ref<HTMLInputElement | null>(null)
+    const downloadBlob = (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    }
+    // JSON 导出: { title, data(store.toObject()), exportedAt }
+    const onExportJson = () => {
+      moreMenuOpen.value = false
+      const payload = { title: title.value, data: store.toObject(), exportedAt: new Date().toISOString() }
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `${title.value || 'resume'}.json`)
+      message.success('JSON 已导出')
+    }
+    // JSON 导入: 结构校验 (content/themeConfig 必在) -> 走 create 新建; 上限 5MB
+    const onImportJson = async (e: Event) => {
+      moreMenuOpen.value = false
+      const input = e.target as HTMLInputElement
+      const file = input.files?.[0]
+      input.value = ''
+      if (!file) return
+      if (file.size > 5 * 1024 * 1024) {
+        message.error('文件超过 5MB 上限')
+        return
+      }
+      let parsed: any
+      try {
+        parsed = JSON.parse(await file.text())
+      } catch {
+        message.error('文件不是合法 JSON')
+        return
+      }
+      const doc = parsed?.data || parsed
+      if (!doc?.content || !doc?.themeConfig) {
+        message.error('结构不完整: 缺少 content 或 themeConfig')
+        return
+      }
+      if (saving.value) return
+      saving.value = true
+      try {
+        const res: any = await $resumeCreate({ data: doc, img: '', title: `${parsed.title || '导入简历'}` })
+        if (!res?.success) {
+          message.error(res?.msg || '导入失败')
+          return
+        }
+        const newId = res?.data?.id ? String(res.data.id) : ''
+        message.success('导入成功, 已创建新简历')
+        if (newId) {
+          await router.replace({ query: { id: newId } })
+          await loadOrReset(newId)
+        }
+      } catch (err: any) {
+        message.error(err?.response?.data?.msg || err?.message || '导入失败')
+      } finally {
+        saving.value = false
+      }
+    }
+    // 长图导出: a4-pages 各页截图纵向拼接 canvas -> 下载 png
+    const exportingPng = ref(false)
+    const onExportPng = async () => {
+      if (exportingPng.value) return
+      moreMenuOpen.value = false
+      exportingPng.value = true
+      const prevZoom = store.themeConfig.canvasZoom
+      store.updateTheme({ canvasZoom: 1 })
+      try {
+        await nextTick()
+        document.body.classList.add('exporting-pdf')
+        const nodes = Array.from(document.querySelectorAll('.a4-pages .a4-page')) as HTMLElement[]
+        if (!nodes.length) throw new Error('未找到画布页面')
+        // 逐页截图, 纵向拼接到 canvas
+        const canvas = document.createElement('canvas')
+        const ctx2d = canvas.getContext('2d')!
+        let offsetY = 0
+        let scale = 2
+        for (let i = 0; i < nodes.length; i++) {
+          const dataUrl = await toPng(nodes[i], { cacheBust: true, pixelRatio: scale, style: { boxShadow: 'none', margin: '0' } })
+          const img = new Image()
+          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('页面截图解码失败')); img.src = dataUrl })
+          if (i === 0) {
+            canvas.width = img.naturalWidth
+            canvas.height = img.naturalHeight * nodes.length
+            scale = img.naturalWidth / nodes[0].offsetWidth
+          }
+          ctx2d.drawImage(img, 0, offsetY)
+          offsetY += img.naturalHeight
+        }
+        await new Promise<void>(res => canvas.toBlob(b => { if (b) downloadBlob(b, `${title.value || 'resume'}.png`); res() }, 'image/png'))
+        message.success('长图已导出')
+      } catch (e: any) {
+        message.error(e?.message || '长图导出失败')
+      } finally {
+        store.updateTheme({ canvasZoom: prevZoom })
+        document.body.classList.remove('exporting-pdf')
+        exportingPng.value = false
+      }
     }
 
     return () => (
@@ -436,6 +540,24 @@ export default defineComponent({
             )}
             {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
             <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
+            {/* 更多菜单 (2026-11-12 扩展⑥): JSON 导入导出 + 长图 */}
+            <div class="more-menu">
+              <Button variant="text" onClick={() => (moreMenuOpen.value = !moreMenuOpen.value)}>更多</Button>
+              {moreMenuOpen.value && (
+                <div class="more-menu__dropdown">
+                  <button type="button" class="more-menu__item" onClick={onExportJson}>导出 JSON</button>
+                  <button type="button" class="more-menu__item" onClick={() => importInputRef.value?.click()}>导入 JSON</button>
+                  <button type="button" class="more-menu__item" onClick={onExportPng}>导出长图</button>
+                </div>
+              )}
+            </div>
+            <input
+              ref={(el) => (importInputRef.value = el as HTMLInputElement)}
+              type="file"
+              accept="application/json,.json"
+              class="json-import-input"
+              onChange={onImportJson}
+            />
             {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
           </div>
           {/* 完整度诊断条 (2026-11-12 扩展⑤): 细进度条 + 缺项清单点击直达; 独占 toolbar 第二行 */}
