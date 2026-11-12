@@ -49,6 +49,8 @@ export default defineComponent({
     const quality = ref<'low'|'normal'|'high'>('normal')
     // 公开分享状态 (2026-11-12 扩展①): 仅已保存简历可开关; Switch onChange 支持 async 自动 loading
     const isPublic = ref(false)
+    // 简历语言 (2026-11-12 扩展⑨多语言): 仅新建态可选; 已有简历语言不在此改
+    const lang = ref<'zh' | 'en'>('zh')
 
     // 未保存修改守卫 (2026-11-12): 加载完成后再武装脏标记, 避免初始加载误报
     const dirty = ref(false)
@@ -146,6 +148,7 @@ export default defineComponent({
       } else {
         store.reset()
         title.value = '未命名简历'
+        lang.value = 'zh'
       }
       // 草稿检测 (2026-11-12 交互优化②): 服务端加载完成后比对本地草稿
       await armDirty()
@@ -232,7 +235,7 @@ export default defineComponent({
           message.success('已保存修改')
           void backfillThumb(store.resumeId)
         } else {
-          const res: any = await $resumeCreate(payload)
+          const res: any = await $resumeCreate({ ...payload, lang: lang.value })
           if (!res?.success) {
             message.error(res?.msg || '创建失败')
             return
@@ -254,8 +257,7 @@ export default defineComponent({
       if (saving.value) return
       saving.value = true
       try {
-        const payload = { data: store.toObject(), img: '', title: title.value }
-        const res: any = await $resumeCreate(payload)
+        const res: any = await $resumeCreate({ data: store.toObject(), img: '', title: title.value, lang: lang.value })
         if (!res?.success) {
           message.error(res?.msg || '新建失败')
           return
@@ -543,6 +545,26 @@ export default defineComponent({
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
           </div>
           <div class="toolbar-actions">
+            {inNewMode.value && (
+              <div class="lang-switch" role="group" aria-label="简历语言">
+                <button
+                  type="button"
+                  class={['lang-switch__item', lang.value === 'zh' && 'is-active']}
+                  onClick={() => {
+                    lang.value = 'zh'
+                    if (!title.value.trim() || title.value === 'Resume') title.value = '未命名简历'
+                  }}
+                >中文</button>
+                <button
+                  type="button"
+                  class={['lang-switch__item', lang.value === 'en' && 'is-active']}
+                  onClick={() => {
+                    lang.value = 'en'
+                    if (!title.value.trim() || title.value === '未命名简历') title.value = 'Resume'
+                  }}
+                >EN</button>
+              </div>
+            )}
             {isMobile.value && (
               <Button variant="text" onClick={() => (drawerOpen.value = !drawerOpen.value)}>组件</Button>
             )}

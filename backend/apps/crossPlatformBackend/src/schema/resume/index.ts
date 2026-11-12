@@ -50,4 +50,12 @@ export default class Resume extends BaseModel {
     comment: '公开页浏览量 (2026-11-12 ①公开分享)'
   })
   declare viewCount: number
+
+  @Column({
+    type: DataType.STRING(8),
+    allowNull: false,
+    defaultValue: 'zh',
+    comment: '简历语言: zh/en (2026-11-12 ⑨多语言)'
+  })
+  declare lang: string
 }

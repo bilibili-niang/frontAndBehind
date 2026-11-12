@@ -9,6 +9,7 @@ export interface CreateResumeData {
   data?: object
   img?: string
   title?: string
+  lang?: string
 }
 
 /**
@@ -70,7 +71,7 @@ export class ResumeService {
    */
   async create(data: CreateResumeData): Promise<ResumeListItem> {
     // 字段白名单 + data 对象转 JSON 字符串 (2026-11-12: 防字段注入)
-    const createData: { userId: string; data?: string; img?: string; title?: string } = {
+    const createData: { userId: string; data?: string; img?: string; title?: string; lang?: string } = {
       userId: data.userId
     }
     if (data.data && typeof data.data === 'object') {
@@ -78,6 +79,8 @@ export class ResumeService {
     }
     if (data.img !== undefined) createData.img = data.img
     if (data.title !== undefined) createData.title = data.title
+    // lang 白名单校验 (2026-11-12 扩展⑨): 仅 zh/en, 非法值不传走列默认 zh
+    if (data.lang === 'zh' || data.lang === 'en') createData.lang = data.lang
 
     const resume = await resumeRepository.create(createData)
     // @ts-ignore
@@ -92,8 +95,8 @@ export class ResumeService {
    * @param keyword 标题关键字 (2026-11-12 扩展④)
    * @returns 标准分页格式 { records, total, size, current, pages }
    */
-  async getResumeList(userId: string, current: number, size: number, keyword?: string) {
-    const result = await resumeRepository.findByUserId(userId, current, size, keyword)
+  async getResumeList(userId: string, current: number, size: number, keyword?: string, lang?: string) {
+    const result = await resumeRepository.findByUserId(userId, current, size, keyword, lang)
 
     // 直接返回标准分页格式，records 需要做 toPlain 转换
     return {
@@ -194,7 +197,8 @@ export class ResumeService {
       userId,
       data: typeof plain.data === 'string' ? plain.data : JSON.stringify(plain.data || {}),
       img: plain.img || '',
-      title: `${plain.title || '未命名简历'} 副本`
+      title: `${plain.title || '未命名简历'} 副本`,
+      lang: plain.lang === 'en' ? 'en' : 'zh'
     })
     // @ts-ignore
     return this.toPlain(copy)

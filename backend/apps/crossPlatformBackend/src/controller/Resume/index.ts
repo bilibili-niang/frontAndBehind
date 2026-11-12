@@ -46,7 +46,7 @@ class ResumeController {
   })
   @body(resumeCreateReq)
   @middlewares([jwtMust])
-  async createResume(ctx: Context, args: ParsedArgs<{ data?: object; img?: string; title?: string }>) {
+  async createResume(ctx: Context, args: ParsedArgs<{ data?: object; img?: string; title?: string; lang?: string }>) {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
@@ -54,12 +54,13 @@ class ResumeController {
         return
       }
 
-      // 归属只取 JWT, 请求体白名单 (data/img/title): 防越权写入与字段注入 (2026-11-12)
+      // 归属只取 JWT, 请求体白名单 (data/img/title/lang): 防越权写入与字段注入 (2026-11-12)
       const res = await resumeService.create({
         userId,
         data: args.body?.data,
         img: args.body?.img,
-        title: args.body?.title
+        title: args.body?.title,
+        lang: args.body?.lang
       })
 
       ctx.body = ctxBody({
@@ -106,10 +107,11 @@ class ResumeController {
       const { size, page, current } = (ctx as KoaContextWithUser).parsed?.query || { size: 20, page: 1 }
       const pageNum = normalizePage(current || page || 1, 1, 100000)
       const sizeNum = normalizePage(size, 20, 100)
-      // keyword 走原生 ctx.query (koa-swagger-decorator parsed.query 只含 swagger 定义的 paginationQuery 字段)
+      // keyword/lang 走原生 ctx.query (koa-swagger-decorator parsed.query 只含 swagger 定义的 paginationQuery 字段)
       const kw = typeof ctx.query.keyword === 'string' ? ctx.query.keyword.trim().slice(0, 100) : ''
+      const lang = typeof ctx.query.lang === 'string' ? ctx.query.lang.trim() : ''
 
-      const result = await resumeService.getResumeList(userId, pageNum, sizeNum, kw)
+      const result = await resumeService.getResumeList(userId, pageNum, sizeNum, kw, lang)
 
       ctx.body = ctxBody({
         success: true,

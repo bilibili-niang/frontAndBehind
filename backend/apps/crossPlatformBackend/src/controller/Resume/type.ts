@@ -5,7 +5,8 @@ import { commonResponse } from '@/controller/common'
 const resumeCreateReq = z.object({
   data: z.object({}).passthrough(),
   img: z.string().optional(),
-  title: z.string().optional()
+  title: z.string().optional(),
+  lang: z.enum(['zh', 'en']).optional()
 })
 
 // 创建简历的响应

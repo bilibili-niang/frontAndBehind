@@ -88,6 +88,12 @@ async function doEnsure(): Promise<void> {
   ).default
   await viewCountMigration.up(seq.getQueryInterface(), DataTypes)
 
+  // 带外 DDL 迁移：resume.lang 加列（2026-11-12 扩展⑨多语言）
+  const langMigration = (
+    await import('../../../apps/crossPlatformBackend/src/migrations/2026-11-12-003-resume-lang')
+  ).default
+  await langMigration.up(seq.getQueryInterface(), DataTypes)
+
   // ---------- ⑤ 最小 seed：确保 admin 存在（真实登录链路依赖） ----------
   const userModule = await import('../../../apps/crossPlatformBackend/src/schema/user')
   const User = userModule.default
