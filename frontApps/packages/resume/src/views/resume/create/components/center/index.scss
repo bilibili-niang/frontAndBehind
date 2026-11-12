@@ -19,6 +19,8 @@
   width: 794px;
   flex-shrink: 0;
   margin: 0 auto;
+  /* 画布缩放: 由 center 组件 watch 写入 --resume-zoom (2026-11-12 行内样式治理) */
+  zoom: var(--resume-zoom, 1);
 }
 
 /* 画布缩放条：sticky 悬浮在舞台右下角，随内容滚动常驻可见 */
@@ -104,9 +106,9 @@
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--ui-bg);
       border: 2px solid var(--ice-color-primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--color-text-base) 15%, transparent);
       cursor: grab;
       transition: all 0.15s ease;
 
@@ -125,9 +127,9 @@
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--ui-bg);
       border: 2px solid var(--ice-color-primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--color-text-base) 15%, transparent);
       cursor: grab;
       transition: all 0.15s ease;
 
@@ -144,7 +146,7 @@
 
     &::-moz-range-track {
       height: 4px;
-      background: var(--ice-color-bg-400, #e5e7eb);
+      background: var(--ice-color-bg-400);
       border-radius: 999px;
       border: none;
     }

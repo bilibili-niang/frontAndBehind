@@ -1,6 +1,6 @@
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount, Teleport } from 'vue'
 import { useResumeStore } from '@pkg/resume'
-import { Icon } from '@pkg/ui'
+import { Icon, Modal, message } from '@pkg/ui'
 import { MarkdownRender } from '@pkg/markdown'
 import type { MarkdownConfig } from '@pkg/resume'
 
@@ -8,8 +8,12 @@ const renderText = (txt?: string) => {
   const t = String(txt || '').trim()
   if (!t) return null
   const lines = t.split(/\r?\n/).filter(Boolean)
-  return <div class="text">{lines.map((l) => <div>{l}</div>)}</div>
+  return <div class="text">{lines.map((l, i) => <div key={i}>{l}</div>)}</div>
 }
+
+/** profile 是否有可渲染内容 (与 BasicInfo 判定同源: 空 profile 不进分页流, 保证量高对齐) */
+const hasProfileContent = (p: any) =>
+  !!(p?.name || p?.phone || p?.email || p?.location || p?.summary || p?.avatar)
 
 // 合并 Markdown 配置：章节级别配置优先于全局配置
 const mergeMarkdownConfig = (globalConfig: MarkdownConfig, itemStyle?: Partial<MarkdownConfig>): MarkdownConfig => {
@@ -52,12 +56,11 @@ const mergeMarkdownConfig = (globalConfig: MarkdownConfig, itemStyle?: Partial<M
 }
 
 const BasicInfo = (p: any, markdownConfig: any) => {
-  const hasAny = !!(p?.name || p?.phone || p?.email || p?.location || p?.summary || p?.avatar)
-  if (!hasAny) return null
+  if (!hasProfileContent(p)) return null
   const isMarkdown = p.summaryRenderMode === 'markdown';
   return (
-    <div class="widget widget-basic-info" style={{display:'grid',gridTemplateColumns:'100px 1fr',gap:'12px',alignItems:'center'}}>
-      <div class="avatar">{p.avatar && <img src={p.avatar} style={{width:'90px',height:'90px',objectFit:'cover'}}/>}</div>
+    <div class="widget widget-basic-info">
+      <div class="avatar">{p.avatar && <img src={p.avatar} alt="" />}</div>
       <div>
         {p.name && <div class="title">{p.name}</div>}
         <div class="meta">{[p.phone, p.email, p.location].filter(Boolean).join(' / ')}</div>
@@ -126,12 +129,15 @@ export default defineComponent({
 
     const contentWidth = computed(() => PAGE_W - 2 * (store.themeConfig.pagePadding ?? 24))
 
-    /** 当前内容对应的扁平块流（拖拽中的模块临时移出流，其余内容实时回流） */
+    /** 当前内容对应的扁平块流 (测量树与 pages 同源调用, 保证等长对齐) */
     const buildFlow = (): FlowBlock[] => {
       const flow: FlowBlock[] = []
       for (const key of store.content.layout.order) {
         if (key === 'profile') {
-          flow.push({ moduleKey: 'profile', index: 0, data: [], blockKey: 'profile' })
+          // 空 profile 不渲染也不进流 (2026-11-12 分页丢块修复: 否则 measure 树与 flow 错位)
+          if (hasProfileContent(store.content.profile)) {
+            flow.push({ moduleKey: 'profile', index: 0, data: [], blockKey: 'profile' })
+          }
           continue
         }
         let data: any = store.content[key as keyof typeof store.content] as any
@@ -144,8 +150,31 @@ export default defineComponent({
           )
         }
       }
+      // awards 不在布局顺序但有数据时排在末尾 (曾只拼进测量树导致画布不显示, 现统一进流)
+      const awards = (store.content as any).awards
+      if (!store.content.layout.order.includes('awards') && Array.isArray(awards) && awards.length) {
+        awards.forEach((item: any, i: number) =>
+          flow.push({ moduleKey: 'awards', item, index: i, data: awards, blockKey: `awards:${item.id}` })
+        )
+      }
       return flow
     }
+
+    // ---- 主题动态值 CSS 变量注入 (模板零行内样式, 2026-11-12 行内样式治理) ----
+    const rootRef = ref<HTMLElement | null>(null)
+    const applyThemeVars = () => {
+      const el = rootRef.value
+      if (!el) return
+      const t = store.themeConfig
+      el.style.setProperty('--resume-block-padding', `${t.blockPadding ?? 16}px`)
+      el.style.setProperty('--resume-block-gap', `${t.blockGap ?? 12}px`)
+      el.style.setProperty('--resume-page-padding', `${t.pagePadding ?? 24}px`)
+      el.style.setProperty('--resume-content-width', `${contentWidth.value}px`)
+      el.style.setProperty('--resume-divider-width', `${t.blockDividerWidth ?? 1}px`)
+      el.style.setProperty('--resume-divider-color', t.blockDividerColor || 'rgba(0, 0, 0, 0.06)')
+    }
+    watch(() => JSON.stringify(store.themeConfig), applyThemeVars)
+    onMounted(applyThemeVars)
 
     const repaginate = async () => {
       await nextTick()
@@ -211,6 +240,18 @@ export default defineComponent({
 
     const ghostX = ref(0)
     const ghostY = ref(0)
+    // 幽灵位置走 CSS 变量 (Teleport 到 body, 变量写在幽灵节点自身)
+    const ghostRef = ref<HTMLElement | null>(null)
+    const applyGhostPos = () => {
+      const el = ghostRef.value
+      if (!el) return
+      el.style.setProperty('--resume-ghost-x', `${ghostX.value}px`)
+      el.style.setProperty('--resume-ghost-y', `${ghostY.value}px`)
+    }
+    watch([ghostX, ghostY, dragModule], async () => {
+      await nextTick()
+      applyGhostPos()
+    })
     let pressTimer: ReturnType<typeof setTimeout> | null = null
     let dragActive = false
     let suppressClick = false
@@ -416,9 +457,28 @@ export default defineComponent({
       }
     }
 
+    // 删除条目二次确认 (2026-11-12 UX: 防单击误删, 确认文案含条目名)
+    const itemLabel = (item: any) =>
+      item?.name || item?.school || item?.company || '该条目'
+    const confirmRemoveItem = (listKey: string, item: any) => {
+      Modal.confirm({
+        title: '是否确认删除',
+        maskClosable: false,
+        autoFocusButton: 'cancel',
+        okText: '删除',
+        okType: 'danger',
+        cancelText: '取消',
+        content: <>确定要删除 <span class="color-warn">{itemLabel(item)}</span> 吗？</>,
+        onOk: () => {
+          store.removeListItem(listKey as any, item.id)
+          message.success('已删除')
+        }
+      })
+    }
+
     const renderBlockControls = (listKey: string, item: any, data: any[]) => (
       <div class="a4-block-controls" onClick={(e) => e.stopPropagation()}>
-        <div class="ctrl-btn delete" onClick={() => { store.removeListItem(listKey as any, item.id) }}><Icon name="delete" /></div>
+        <div class="ctrl-btn delete" onClick={() => confirmRemoveItem(listKey, item)}><Icon name="delete" /></div>
         <div class="ctrl-btn" onClick={() => {
           // 键不在布局顺序时（兜底获奖组）先收编再移动
           if (!store.content.layout.order.includes(listKey)) {
@@ -459,15 +519,11 @@ export default defineComponent({
             ]}
             data-module-key="profile"
             onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, 'profile')}
-            style={{
-              padding: `${store.themeConfig.blockPadding ?? 16}px`,
-              marginBottom: `${store.themeConfig.blockGap ?? 12}px`
-            }}
             onClick={(e) => { e.stopPropagation(); onSelect('profile', 'profile') }}
           >
             {node}
             {store.themeConfig.blockDividerEnabled !== false && (
-              <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
+              <div class="block-divider" />
             )}
           </div>
         )
@@ -494,15 +550,11 @@ export default defineComponent({
           ]}
           data-module-key={b.moduleKey}
           onPointerdown={(e: PointerEvent) => onBlockPointerDown(e, b.moduleKey)}
-          style={{
-            padding: `${store.themeConfig.blockPadding ?? 16}px`,
-            marginBottom: `${store.themeConfig.blockGap ?? 12}px`
-          }}
           onClick={(e) => { e.stopPropagation(); onSelect(item.id, itemType) }}
         >
           {registry[itemType]?.(item, itemType === 'education' ? store.themeConfig.educationLayout : undefined, b.index === 0) || null}
           {store.themeConfig.blockDividerEnabled !== false && b.index === b.data.length - 1 && (
-            <div class="block-divider" style={{ height: `${store.themeConfig.blockDividerWidth ?? 1}px`, background: store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)' }} />
+            <div class="block-divider" />
           )}
           {store.activeModuleId === item.id && renderBlockControls(b.moduleKey, item, b.data)}
         </div>
@@ -510,25 +562,15 @@ export default defineComponent({
     }
 
     return () => {
-      const order = store.content.layout.order
-      const awardsData = (store.content as any).awards
-      // awards 不在布局顺序但有数据时兜底渲染在末尾，可被拖拽收编进 order
-      const showAwardsFallback = !order.includes('awards') && Array.isArray(awardsData) && awardsData.length > 0
-      const flow = buildFlow().concat(
-        showAwardsFallback
-          ? awardsData.map((item: any, index: number) => ({ moduleKey: 'awards', item, index, data: awardsData, blockKey: `awards:${item.id}` }) as FlowBlock)
-          : []
-      )
-      const dropKey = dropSlot.value >= 0 ? flowModules.value[dropSlot.value] : ''
+      const flow = buildFlow()
       const dragCount = flow.filter(b => b.moduleKey === dragModule.value).length
 
       return (
-        <div>
+        <div ref={(el) => (rootRef.value = el as HTMLElement)}>
           {/* 隐藏测量树：与分页树同宽渲染全部块，供量高分页 */}
           <div
             class="a4-measure"
             ref={(el) => (measureRef.value = el as HTMLElement)}
-            style={{ width: `${contentWidth.value}px` }}
           >
             {flow.map(b => renderFlowBlock(b))}
           </div>
@@ -537,7 +579,6 @@ export default defineComponent({
               <div
                 class={['a4-page', pg.stretched && 'is-stretched']}
                 key={pi}
-                style={{ padding: `${store.themeConfig.pagePadding ?? 24}px` }}
               >
                 {pg.blocks.map(b => renderFlowBlock(b))}
               </div>
@@ -545,7 +586,7 @@ export default defineComponent({
           </div>
           {dragModule.value && (
             <Teleport to="body">
-              <div class="canvas-drag-ghost" style={{ left: `${ghostX.value}px`, top: `${ghostY.value}px` }}>
+              <div class="canvas-drag-ghost" ref={(el) => (ghostRef.value = el as HTMLElement)}>
                 {labelMap[dragModule.value] || dragModule.value}{dragCount > 1 ? `（${dragCount} 项）` : ''}
               </div>
             </Teleport>

@@ -52,6 +52,10 @@
       border-bottom: 1px solid var(--color-border-base);
     }
     .field-block { display: flex; flex-direction: column; gap: 6px; }
+    /* 双列行内的自适应字段 (原行内 flex:1, 2026-11-12 行内样式治理) */
+    .field-block-grow { flex: 1; min-width: 0; }
+    /* 开关控件固定宽度 (原行内 width:48px) */
+    .field-switch { width: 48px; }
     .field-label { font-size: 12px; color: var(--color-text-secondary); }
     
     /* Markdown 样式配置 - 响应式网格布局 */

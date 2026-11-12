@@ -1,5 +1,5 @@
 import './index.scss'
-import { defineComponent, computed } from 'vue'
+import { defineComponent, computed, ref, watch, onMounted } from 'vue'
 import { useResumeStore } from '@pkg/resume'
 import Render from '../render'
 
@@ -10,6 +10,13 @@ export default defineComponent({
   setup() {
     const store = useResumeStore()
     const zoom = computed(() => store.themeConfig.canvasZoom)
+    // 缩放走 CSS 变量注入 (模板零行内样式, 2026-11-12 行内样式治理)
+    const wrapperRef = ref<HTMLElement | null>(null)
+    const applyZoom = () => {
+      wrapperRef.value?.style.setProperty('--resume-zoom', String(zoom.value))
+    }
+    watch(zoom, applyZoom)
+    onMounted(applyZoom)
     const setZoom = (v: number) => {
       store.updateTheme({ canvasZoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(v * 100) / 100)) })
     }
@@ -53,7 +60,7 @@ export default defineComponent({
         onDrop={onDrop}
         onClick={onBackgroundClick}
       >
-        <div class="a4-canvas-wrapper" style={{ zoom: zoom.value }}>
+        <div class="a4-canvas-wrapper" ref={(el) => (wrapperRef.value = el as HTMLElement)}>
           <Render />
         </div>
         <div class="canvas-zoom-slider" onClick={(e) => e.stopPropagation()}>

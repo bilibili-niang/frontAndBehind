@@ -1,9 +1,8 @@
 import { z } from 'koa-swagger-decorator'
 import { commonResponse } from '@/controller/common'
 
-// 创建简历的请求
+// 创建简历的请求 (归属 userId 一律取 JWT, 请求体不再接收, 2026-11-12 越权修复)
 const resumeCreateReq = z.object({
-  userId: z.string(),
   data: z.object({}).passthrough(),
   img: z.string().optional(),
   title: z.string().optional()
@@ -22,19 +21,22 @@ const resumeCreateRes = commonResponse({
   })
 })
 
-// 获取简历列表的响应
+// 获取简历列表的响应 (与 Service 实际返回 { records, total, current, size, pages } 对齐; id 实测为 UUID 字符串)
 const resumeListRes = commonResponse({
   data: z.object({
-    count: z.number(),
-    rows: z.array(z.object({
-      id: z.number(),
+    records: z.array(z.object({
+      id: z.union([z.string(), z.number()]),
       userId: z.string(),
       data: z.object({}).passthrough(),
       img: z.string().optional(),
       title: z.string().optional(),
       createdAt: z.string(),
       updatedAt: z.string()
-    }))
+    })),
+    total: z.number(),
+    current: z.number(),
+    size: z.number(),
+    pages: z.number()
   })
 })
 
@@ -54,9 +56,8 @@ const resumeDetailRes = commonResponse({
   })
 })
 
-// 更新简历的请求
+// 更新简历的请求 (禁止携带 userId, Service 层白名单只收 data/img/title)
 const resumeUpdateReq = z.object({
-  userId: z.string().optional(),
   data: z.object({}).passthrough().optional(),
   img: z.string().optional(),
   title: z.string().optional()
@@ -84,12 +85,12 @@ const resumeDeleteRes = commonResponse({
 })
 
 // ============================================================================
-// 公开简历响应（Phase 4 SSG 用）
+// 公开简历响应 (Phase 4 SSG 用)
 // ============================================================================
-// ⚠️ 安全警告：
-//   当前 resume 表没有 isPublic 字段。
-//   即使开启 RESUME_PUBLIC_V2_ENABLED，本接口会返回所有未删除简历的基础字段。
-//   schema 升级（加 isPublic 字段 + Repository 改 where: { isPublic: 1 }）后才能真正"公开过滤"。
+// 说明 (2026-11-12 更新): resume 表已含 isPublic 字段 (schema/resume),
+//   Repository 按 isPublic=1 过滤; 但请求体不含 isPublic 且 zod 会 strip 未知键,
+//   当前无 API 可置 1, 需直连数据库或后续补公开开关接口。
+//   未开启 RESUME_PUBLIC_V2_ENABLED 时接口一律 503。
 //   详见 PUBLIC_API_README.md
 // ============================================================================
 

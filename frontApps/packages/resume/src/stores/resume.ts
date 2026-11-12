@@ -193,6 +193,27 @@ export const useResumeStore = defineStore('resume', {
       target[keys[keys.length - 1]] = value;
     },
 
+    // ---- 技能模块统一读写入口 (2026-11-12): skills 恒为 SkillItem[], 禁止字符串数组直写 ----
+    /** 右栏模块级行文本视图: SkillItem[] -> 逐行 name */
+    getSkillsText() {
+      return (this.content.skills || []).map((s) => s?.name || '').join('\n')
+    },
+
+    /** 行文本回写: 按 name 对齐保留既有 SkillItem (id/renderMode), 新增行补 id, 删除行自然移除 */
+    setSkillsFromText(text: string) {
+      const names = String(text || '')
+        .split('\n')
+        .map((n) => n.trim())
+        .filter(Boolean)
+      const prev = (this.content.skills || []) as Array<{ id?: string; name?: string; renderMode?: string }>
+      this.content.skills = names.map((name) => {
+        const hit = prev.find((s) => s && s.name === name)
+        return hit
+          ? (hit as any)
+          : { id: uuid(8), name, renderMode: 'normal' as const }
+      })
+    },
+
     // 序列化
     toJSON() {
       return JSON.stringify({
