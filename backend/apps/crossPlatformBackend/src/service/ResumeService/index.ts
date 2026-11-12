@@ -171,6 +171,34 @@ export class ResumeService {
   async findPublicById(id: string) {
     return await resumeRepository.findPublicById(id)
   }
+
+  /**
+   * 切换公开状态（2026-11-12 扩展①公开分享；归属校验在 repository where 层）
+   * @returns 更新的记录数，0 = 不存在或非本人
+   */
+  async togglePublic(id: string, userId: string, isPublic: number): Promise<number> {
+    return await resumeRepository.updatePublicByIdAndUserId(id, userId, isPublic)
+  }
+
+  /**
+   * 公开查看 + 浏览量自增（2026-11-12 扩展①公开分享）
+   * 仅 isPublic=1 返回；自增用 increment 原子操作（§17.5）。
+   * 响应只吐渲染所需白名单字段，不暴露 userId/内部时间戳以外的列。
+   */
+  async viewPublic(id: string) {
+    const resume = await resumeRepository.findPublicById(id)
+    if (!resume) return null
+    // 原子自增浏览量（fire-and-forget 语义：计数失败不阻塞查看）
+    await resumeRepository.incrementViewCount(id)
+    const plain = resume as { id?: unknown; title?: unknown; data?: unknown; viewCount?: unknown; updatedAt?: unknown }
+    return {
+      id: plain.id,
+      title: plain.title,
+      data: plain.data,
+      viewCount: plain.viewCount,
+      updatedAt: plain.updatedAt
+    }
+  }
 }
 
 export const resumeService = new ResumeService()

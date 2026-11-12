@@ -42,4 +42,12 @@ export default class Resume extends BaseModel {
     comment: '是否公开：1公开 0私密'
   })
   declare isPublic: number
+
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+    comment: '公开页浏览量 (2026-11-12 ①公开分享)'
+  })
+  declare viewCount: number
 }

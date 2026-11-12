@@ -6,6 +6,8 @@ import {
   resumeDeleteRes,
   resumeDetailRes,
   resumeListRes,
+  resumeShareToggleReq,
+  resumeShareToggleRes,
   resumeUpdateReq,
   resumeUpdateRes
 } from './type'
@@ -324,6 +326,86 @@ class ResumeController {
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '删除简历失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 切换公开分享状态（2026-11-12 扩展①公开分享）
+   * body 仅收 { isPublic: 0|1 }，归属一律取 JWT
+   */
+  @routeConfig({
+    method: 'patch',
+    path: '/resume/share-toggle/:id',
+    summary: '切换简历公开分享状态',
+    tags: ['简历'],
+    request: {
+      headers: headerParams()
+    }
+  })
+  @body(resumeShareToggleReq)
+  @middlewares([jwtMust])
+  @responses(resumeShareToggleRes)
+  async shareToggle(ctx: Context, args: ParsedArgs<{ isPublic: 0 | 1 }>) {
+    try {
+      const id = ctx.params.id
+      if (!id) {
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.BAD_REQUEST,
+          msg: '缺少简历ID参数',
+          data: null
+        })
+        return
+      }
+
+      const userId = (ctx as KoaContextWithUser).decode?.id
+      if (!userId) {
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.UNAUTHORIZED,
+          msg: '未登录或凭证无效',
+          data: null
+        })
+        return
+      }
+
+      const isPublic = args.body?.isPublic
+      if (isPublic !== 0 && isPublic !== 1) {
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.BAD_REQUEST,
+          msg: 'isPublic 仅接受 0 或 1',
+          data: null
+        })
+        return
+      }
+
+      const count = await resumeService.togglePublic(id.toString(), userId, isPublic)
+      if (count === 0) {
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.NOT_FOUND,
+          msg: '简历不存在或无权操作',
+          data: null
+        })
+        return
+      }
+
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: isPublic === 1 ? '已开启公开分享' : '已关闭公开分享',
+        data: { isPublic }
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      logError('[Resume] 切换公开状态失败:', error?.message || String(e))
+      ctx.body = ctxBody({
+        success: false,
+        code: ResponseCode.INTERNAL_ERROR,
+        msg: '切换公开状态失败',
         data: null
       })
     }

@@ -82,6 +82,12 @@ async function doEnsure(): Promise<void> {
   ).default
   await hasTreeMigration.up(seq.getQueryInterface(), DataTypes)
 
+  // 带外 DDL 迁移：resume.viewCount 加列（2026-11-12 扩展①公开分享）
+  const viewCountMigration = (
+    await import('../../../apps/crossPlatformBackend/src/migrations/2026-11-12-002-resume-viewcount')
+  ).default
+  await viewCountMigration.up(seq.getQueryInterface(), DataTypes)
+
   // ---------- ⑤ 最小 seed：确保 admin 存在（真实登录链路依赖） ----------
   const userModule = await import('../../../apps/crossPlatformBackend/src/schema/user')
   const User = userModule.default

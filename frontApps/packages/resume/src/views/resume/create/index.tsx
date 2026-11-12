@@ -5,8 +5,8 @@ import Left from './components/left'
 import Right from './components/right'
 import { useResumeStore } from '@pkg/resume'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { $resumeDetail, $resumeCreate, $resumeUpdate, useUserStore } from '@pkg/core'
-import { Button, Input, message, Modal } from '@pkg/ui'
+import { $resumeDetail, $resumeCreate, $resumeUpdate, $resumeShareToggle, useUserStore } from '@pkg/core'
+import { Button, Input, message, Modal, Switch, Tooltip } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
 import { formatDate } from '@pkg/core'
@@ -47,6 +47,8 @@ export default defineComponent({
     const qualityModal = ref(false)
     const exporting = ref(false)
     const quality = ref<'low'|'normal'|'high'>('normal')
+    // 公开分享状态 (2026-11-12 扩展①): 仅已保存简历可开关; Switch onChange 支持 async 自动 loading
+    const isPublic = ref(false)
 
     // 未保存修改守卫 (2026-11-12): 加载完成后再武装脏标记, 避免初始加载误报
     const dirty = ref(false)
@@ -134,6 +136,7 @@ export default defineComponent({
           store.setResumeId(String(res?.data?.id || rid))
           title.value = res?.data?.title || title.value
           serverUpdatedAt = res?.data?.updatedAt || ''
+          isPublic.value = Number(res?.data?.isPublic || 0) === 1
         } catch (e: any) {
           message.error(e?.response?.data?.msg || e?.message || '加载失败')
           store.reset()
@@ -269,6 +272,32 @@ export default defineComponent({
     const onExportPdf = () => {
       qualityModal.value = true
     }
+    // 公开分享开关 (2026-11-12 扩展①): Switch onChange 为 async 时封装层自动置 loading,
+    // 失败抛错回滚 UI 态; 开启时复制分享链接到剪贴板
+    const onShareToggle = async (checked: any) => {
+      const rid = store.resumeId
+      if (!rid) {
+        message.warning('请先保存简历后再开启分享')
+        return
+      }
+      const next: 0 | 1 = checked ? 1 : 0
+      const res: any = await $resumeShareToggle(rid, next)
+      if (!res?.success) {
+        message.error(res?.msg || '切换失败')
+        throw new Error(res?.msg || '切换失败')
+      }
+      isPublic.value = next === 1
+      message.success(next === 1 ? '已开启公开分享' : '已关闭公开分享')
+      if (next === 1) {
+        const link = `${window.location.origin}/resume/view/${rid}`
+        try {
+          await navigator.clipboard.writeText(link)
+          message.info('分享链接已复制到剪贴板')
+        } catch {
+          message.info(`分享链接: ${link}`)
+        }
+      }
+    }
     // 导出进度态 (2026-11-12 交互优化④)
     const exportProgress = ref<{ done: number; total: number }>({ done: 0, total: 0 })
     const confirmExport = async () => {
@@ -328,6 +357,27 @@ export default defineComponent({
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
           </div>
           <div class="toolbar-actions">
+            {!inNewMode.value && (
+              <span class="share-toggle-wrap">
+                <span class="share-toggle-label">公开分享</span>
+                <Switch
+                  checked={isPublic.value}
+                  checkedChildren="开"
+                  unCheckedChildren="关"
+                  onChange={onShareToggle}
+                />
+                {isPublic.value && (
+                  <Tooltip title="打开分享页">
+                    <Button
+                      variant="text"
+                      onClick={() => window.open(`/resume/view/${store.resumeId}`, '_blank')}
+                    >
+                      查看
+                    </Button>
+                  </Tooltip>
+                )}
+              </span>
+            )}
             {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
             <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
             {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}

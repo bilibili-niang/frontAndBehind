@@ -52,6 +52,21 @@ export const resumeRoutes: IRoute[] = [
           requiresAuth: true
         },
         component: () => import('./src/views/resume/create')
+      },
+      {
+        // 公开分享页（2026-11-12 扩展①公开分享）：免登录可见性由后端 isPublic 控制，
+        // 个人简历内容不进搜索引擎（noindex 由 router 守卫按 noindex 标记写入）
+        path: '/resume/view/:id',
+        name: 'resume-view',
+        meta: {
+          title: '在线简历',
+          hideInMenu: true,
+          [ROUTE_META_PURE]: true,
+          requiresAuth: false,
+          noindex: true,
+          order: 3
+        },
+        component: () => import('./src/views/resume/view')
       }
     ]
   }

@@ -122,6 +122,27 @@ export class ResumeRepository extends BaseRepository<Resume> {
       ? (record as any).toJSON()
       : (record as any)
   }
+
+  /**
+   * 按 id 与归属用户切换公开状态（2026-11-12 扩展①公开分享）
+   * @returns 更新的记录数（0 = 不存在或非本人）
+   */
+  async updatePublicByIdAndUserId(id: string, userId: string, isPublic: number): Promise<number> {
+    const [count] = await this.model.update(
+      { isPublic },
+      { where: { id, userId } }
+    )
+    return count
+  }
+
+  /**
+   * 浏览量原子自增（2026-11-12 扩展①公开分享，§17.5 计数铁律：禁止读改写）
+   * @returns 自增后的行
+   */
+  async incrementViewCount(id: string) {
+    const [count] = await this.model.increment('viewCount', { by: 1, where: { id } })
+    return count
+  }
 }
 
 export const resumeRepository = new ResumeRepository()
