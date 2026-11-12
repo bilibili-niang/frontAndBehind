@@ -69,6 +69,8 @@ import { marketWatchedHoldingsNode } from './nodes/marketWatchedHoldings'
 import { marketEventAnalysisNode } from './nodes/marketEventAnalysis'
 import { marketNewsBatchAnalysisNode } from './nodes/marketNewsBatchAnalysis'
 import { marketMailRenderNode } from './nodes/marketMailRender'
+import { goldPullNode } from './nodes/goldPull'
+import { goldDailyMailNode } from './nodes/goldDailyMail'
 
 const NODE_EXECUTORS: NodeExecutor[] = [
   startNode,
@@ -81,6 +83,8 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   marketEventAnalysisNode,
   marketNewsBatchAnalysisNode,
   marketMailRenderNode,
+  goldPullNode,
+  goldDailyMailNode,
   conditionNode,
   outputNode,
   subflowNode,
