@@ -123,6 +123,31 @@ const resumePublicDetailRes = commonResponse({
   data: z.object({}).passthrough()
 })
 
+// ============================================================================
+// 扩展①公开分享（2026-11-12）
+// ============================================================================
+
+// 公开状态切换请求（body 白名单：仅 isPublic，归属一律取 JWT）
+const resumeShareToggleReq = z.object({
+  isPublic: z.union([z.literal(0), z.literal(1)])
+})
+
+// 公开状态切换响应
+const resumeShareToggleRes = commonResponse({
+  data: z.object({ isPublic: z.number() })
+})
+
+// 公开查看响应（/resume/view/:id，仅渲染所需字段 + 浏览量）
+const resumeViewRes = commonResponse({
+  data: z.object({
+    id: z.union([z.string(), z.number()]),
+    title: z.string().nullable(),
+    data: z.object({}).passthrough(),
+    viewCount: z.number(),
+    updatedAt: z.string().optional()
+  })
+})
+
 export type ResumeCreateReq = z.infer<typeof resumeCreateReq>
 export type ResumeCreateRes = z.infer<typeof resumeCreateRes>
 export type ResumeListRes = z.infer<typeof resumeListRes>
@@ -144,5 +169,8 @@ export {
   resumeDeleteRes,
   resumePublicListRes,
   resumePublicListQuery,
-  resumePublicDetailRes
+  resumePublicDetailRes,
+  resumeShareToggleReq,
+  resumeShareToggleRes,
+  resumeViewRes
 }

@@ -23,3 +23,13 @@ export const $resumeUpdate = (id: string, data: Partial<{ data: any; img: string
 export const $resumeDelete = (id: string) => {
   return request({ url: `/api/resume/delete/${id}`, method: 'delete' })
 }
+
+// 切换公开分享状态 (2026-11-12 扩展①公开分享; 归属一律取 JWT)
+export const $resumeShareToggle = (id: string, isPublic: 0 | 1) => {
+  return request({ url: `/api/resume/share-toggle/${id}`, method: 'patch', data: { isPublic } })
+}
+
+// 公开查看分享页 (免鉴权, 仅 isPublic=1 可见; noToken 不携带 JWT, ignoreLogin 不触发登录弹窗)
+export const $resumeView = (id: string) => {
+  return request({ url: `/api/resume/view/${id}`, method: 'get', noToken: true, ignoreLogin: true })
+}

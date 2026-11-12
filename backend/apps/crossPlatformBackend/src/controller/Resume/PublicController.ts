@@ -6,7 +6,8 @@ import {
   IResumePublicListQuery,
   resumePublicDetailRes,
   resumePublicListQuery,
-  resumePublicListRes
+  resumePublicListRes,
+  resumeViewRes
 } from './type'
 
 /**
@@ -115,6 +116,64 @@ class ResumePublicController {
       const resume = await resumeService.findPublicById(id.toString())
       if (!resume) {
         // 不区分 "不存在" 与 "未公开"，统一 404，避免攻击者通过枚举 ID 判断哪些 ID 存在
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.NOT_FOUND,
+          msg: '简历不存在或未公开',
+          data: null
+        })
+        return
+      }
+
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: '查询成功',
+        data: resume
+      })
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: ResponseCode.INTERNAL_ERROR,
+        msg: error.message || '查询失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 公开查看简历（2026-11-12 扩展①公开分享）
+   *
+   * 与 SSG 接口不同：
+   *   1. 不受 RESUME_PUBLIC_V2_ENABLED 开关限制——可见性由用户自己的 isPublic 开关逐条控制
+   *   2. 仅 isPublic=1 可见，其余统一 404（防枚举）
+   *   3. 命中后 viewCount 原子自增
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/resume/view/:id',
+    summary: '公开查看简历（分享页用）',
+    tags: ['简历', '公开'],
+    description: '免鉴权。仅 isPublic=1 的简历可见（其余统一 404 防枚举），命中后浏览量自增'
+  })
+  @responses(resumeViewRes)
+  async viewPublic(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      if (!id) {
+        ctx.body = ctxBody({
+          success: false,
+          code: ResponseCode.BAD_REQUEST,
+          msg: '缺少简历ID参数',
+          data: null
+        })
+        return
+      }
+
+      const resume = await resumeService.viewPublic(id.toString())
+      if (!resume) {
+        // 不区分 "不存在" 与 "未公开"，统一 404，避免枚举探测
         ctx.body = ctxBody({
           success: false,
           code: ResponseCode.NOT_FOUND,

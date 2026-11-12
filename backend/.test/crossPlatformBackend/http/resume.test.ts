@@ -140,3 +140,33 @@ test('⑧ list size=9999 截断为 100', async () => {
   assert.equal(res.body.success, true, `列表应成功：${res.body.msg}`)
   assert.ok((res.body.data?.size ?? 0) <= 100, `size 应截断 <=100，实际 ${res.body.data?.size}`)
 })
+
+test('⑨ share-toggle 无 token → 401（2026-11-12 扩展①公开分享）', async () => {
+  const app = await buildApp()
+  const res = await request(app.callback())
+    .patch(`/api/resume/share-toggle/${FAKE_NUMERIC_ID}`)
+    .set('Accept', 'application/json')
+    .send({ isPublic: 1 })
+
+  assert.equal(res.status, 401, `无 token 应 401，实际 ${res.status}`)
+})
+
+test('⑩ share-toggle 假 ID → 非 5xx 查无形态；非法 isPublic → 400', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+
+  const bad = await request(app.callback())
+    .patch(`/api/resume/share-toggle/${FAKE_NUMERIC_ID}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ isPublic: 2 })
+  assertZodFail(bad)
+
+  const missing = await request(app.callback())
+    .patch(`/api/resume/share-toggle/${fakeId('resume')}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ isPublic: 1 })
+  assert.ok(missing.status < 500, `假 ID 不应 5xx，实际 ${missing.status}`)
+  assert.equal(missing.body.success, false, '假 ID 应查无失败')
+})

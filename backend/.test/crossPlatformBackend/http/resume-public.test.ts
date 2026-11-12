@@ -38,3 +38,17 @@ test('② 公开 GET /resume/public-detail/:id 假 ID → 200 契约完整（查
   assert.equal(res.status, 200)
   assertEnvelope(res.body)
 })
+
+test('③ 公开 GET /resume/view/:id 假 ID → 404 语义（2026-11-12 扩展①公开分享，不受 SSG 开关限制）', async () => {
+  const app = await buildApp()
+  const res = await request(app.callback())
+    .get(`/api/resume/view/${fakeId('resume')}`)
+    .set('Accept', 'application/json')
+
+  assert.equal(res.status, 200)
+  assertEnvelope(res.body)
+  // 不受 RESUME_PUBLIC_V2_ENABLED 影响：即使 SSG 关闭，view 也应正常响应（统一 404 语义防枚举）
+  assert.equal(res.body.success, false, '假 ID 应查无')
+  assert.equal(res.body.code, 404, `应 404 语义防枚举，实际 code=${res.body.code}`)
+  assert.ok(String(res.body.msg).includes('不存在'), `文案应含「不存在」：${res.body.msg}`)
+})

@@ -154,24 +154,3 @@
 }
 
 .a4-page { user-select: none; }
-
-/* 教育经历横向布局 */
-.widget-education.layout-horizontal {
-  .education-content {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    align-items: center;
-
-    .meta {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .text {
-      width: 100%;
-      margin-top: 8px;
-    }
-  }
-}
