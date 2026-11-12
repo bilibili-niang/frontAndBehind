@@ -15,9 +15,9 @@ export default class Resume extends BaseModel {
   declare data: string
 
   @Column({
-    type: DataType.STRING,
+    type: DataType.TEXT,
     allowNull: true,
-    comment: '简历的图片'
+    comment: '简历的图片 (URL 或缩略图 dataUrl, 2026-11-12 由 varchar(255) 升级 TEXT 以容纳缩略图)'
   })
   declare img: string
 
