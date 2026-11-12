@@ -2,7 +2,7 @@ import './index.scss'
 import { defineComponent, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, Icon, message } from '@pkg/ui'
-import { $resumeView, formatDate } from '@pkg/core'
+import { $resumeView, $resumeAiSummary, formatDate } from '@pkg/core'
 import { useResumeStore } from '@pkg/resume'
 import Render from '../create/components/render'
 
@@ -52,6 +52,32 @@ export default defineComponent({
       }
     }
 
+    // AI 摘要折叠条 (2026-11-12 扩展②): 默认收起, 首次展开时懒加载
+    const summaryExpanded = ref(false)
+    const summaryLoading = ref(false)
+    const summaryText = ref('')
+    const summaryError = ref('')
+    const onToggleSummary = async () => {
+      summaryExpanded.value = !summaryExpanded.value
+      if (!summaryExpanded.value || summaryText.value || summaryLoading.value) return
+      summaryLoading.value = true
+      summaryError.value = ''
+      try {
+        const res: any = await $resumeAiSummary(id)
+        if (!res?.success) {
+          summaryError.value = res?.msg || '生成失败'
+          return
+        }
+        const d = res.data
+        summaryText.value = String(typeof d === 'string' ? d : d?.summary || d?.text || '')
+        if (!summaryText.value) summaryError.value = 'AI 未返回内容'
+      } catch (e: any) {
+        summaryError.value = e?.response?.data?.msg || e?.message || '生成失败'
+      } finally {
+        summaryLoading.value = false
+      }
+    }
+
     return () => (
       <div class="resume-view-page">
         <header class="resume-view-page__bar">
@@ -79,6 +105,26 @@ export default defineComponent({
         )}
         {!loading.value && !notFound.value && (
           <div class="resume-view-page__stage">
+            <div class="ai-summary-collapse" data-expanded={summaryExpanded.value ? '1' : '0'}>
+              <button type="button" class="ai-summary-collapse__head" onClick={onToggleSummary}>
+                <span class="ai-summary-collapse__tag">AI 概要</span>
+                <span class="ai-summary-collapse__hint">
+                  {summaryLoading.value ? '生成中...' : summaryExpanded.value ? '收起' : '展开查看 AI 生成的简历概要'}
+                </span>
+                <Icon name={summaryExpanded.value ? 'arrow-up' : 'arrow-down'} />
+              </button>
+              {summaryExpanded.value && (
+                <div class="ai-summary-collapse__body">
+                  {summaryError.value ? (
+                    <span class="ai-summary-collapse__error">{summaryError.value}</span>
+                  ) : summaryLoading.value ? (
+                    <span class="ai-summary-collapse__loading"><span class="spinner" />AI 正在阅读简历并生成概要...</span>
+                  ) : (
+                    <p class="ai-summary-collapse__text">{summaryText.value}</p>
+                  )}
+                </div>
+              )}
+            </div>
             <div class="a4-canvas-wrapper">
               <Render />
             </div>

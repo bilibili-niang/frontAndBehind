@@ -3,6 +3,7 @@ import { defineComponent, computed, ref, watch } from 'vue'
 import { Button, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
 import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
+import PolishButton from './components/polishButton'
 
 export default defineComponent({
   name: 'resume-right',
@@ -264,7 +265,10 @@ export default defineComponent({
                 </div>
 
                 <div class="field-section">
-                  <div class="field-section-title">个人简介</div>
+                  <div class="field-section-title-row">
+                    <div class="field-section-title">个人简介</div>
+                    <PolishButton fieldType="summary" value={store.content.profile.summary} onUpdateValue={(v: string) => store.updateModuleData('profile', { summary: v })} />
+                  </div>
                   <div class="field-block">
                     <Textarea rows={6} value={store.content.profile.summary} onUpdate:value={(v: any) => store.updateModuleData('profile', { summary: v })} />
                     {(store.content.profile.summaryRenderMode || 'normal') === 'markdown' && (
@@ -378,7 +382,10 @@ export default defineComponent({
                  </div>
 
                  <div class="field-section">
-                   <div class="field-section-title">描述</div>
+                   <div class="field-section-title-row">
+                     <div class="field-section-title">描述</div>
+                     <PolishButton fieldType="education" value={currentData.value.description} onUpdateValue={(v: string) => update('description', v)} />
+                   </div>
                    <div class="field-block">
                      <Textarea rows={6} value={currentData.value.description} onUpdate:value={(v: any) => update('description', v)} />
                      {currentData.value.renderMode === 'markdown' && (
@@ -420,7 +427,10 @@ export default defineComponent({
                  </div>
 
                  <div class="field-section">
-                   <div class="field-section-title">工作内容</div>
+                   <div class="field-section-title-row">
+                     <div class="field-section-title">工作内容</div>
+                     <PolishButton fieldType="work" value={currentData.value.description} onUpdateValue={(v: string) => update('description', v)} />
+                   </div>
                    <div class="field-block">
                      <Textarea rows={8} value={currentData.value.description} onUpdate:value={(v: any) => update('description', v)} />
                      {currentData.value.renderMode === 'markdown' && (
@@ -462,7 +472,10 @@ export default defineComponent({
                  </div>
 
                  <div class="field-section">
-                   <div class="field-section-title">项目描述</div>
+                   <div class="field-section-title-row">
+                     <div class="field-section-title">项目描述</div>
+                     <PolishButton fieldType="project" value={currentData.value.description} onUpdateValue={(v: string) => update('description', v)} />
+                   </div>
                    <div class="field-block">
                      <Textarea rows={8} value={currentData.value.description} onUpdate:value={(v: any) => update('description', v)} />
                      {currentData.value.renderMode === 'markdown' && (
@@ -504,7 +517,10 @@ export default defineComponent({
                 </div>
 
                 <div class="field-section">
-                  <div class="field-section-title">详细说明</div>
+                  <div class="field-section-title-row">
+                    <div class="field-section-title">详细说明</div>
+                    <PolishButton fieldType="award" value={currentData.value.detail} onUpdateValue={(v: string) => update('detail', v)} />
+                  </div>
                   <div class="field-block">
                     <Textarea rows={6} value={currentData.value.detail} onUpdate:value={(v: any) => update('detail', v)} />
                     {currentData.value.renderMode === 'markdown' && (

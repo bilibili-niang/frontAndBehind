@@ -97,6 +97,84 @@
 		}
 	}
 
+	/* AI 摘要折叠条 (2026-11-12 扩展②): 与画布同宽, 默认收起 */
+	.ai-summary-collapse {
+		width: 794px;
+		max-width: 100%;
+		margin-bottom: calc(var(--spacing) * 4);
+		background: var(--ice-color-bg-100);
+		border: 1px solid var(--color-border-base);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+
+		&__head {
+			display: flex;
+			align-items: center;
+			gap: calc(var(--spacing) * 2);
+			width: 100%;
+			padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+			background: transparent;
+			border: none;
+			cursor: pointer;
+			text-align: left;
+			transition: background 0.2s ease;
+
+			&:hover {
+				background: var(--ice-color-bg-150);
+			}
+		}
+
+		&__tag {
+			flex-shrink: 0;
+			padding: 2px 10px;
+			font-size: 12px;
+			font-weight: 600;
+			color: var(--ice-color-primary-600);
+			background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+			border-radius: 999px;
+		}
+
+		&__hint {
+			flex: 1;
+			font-size: 13px;
+			color: var(--color-text-secondary);
+		}
+
+		&__body {
+			padding: 0 calc(var(--spacing) * 4) calc(var(--spacing) * 3);
+		}
+
+		&__text {
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.7;
+			color: var(--color-text-base);
+			white-space: pre-wrap;
+		}
+
+		&__error {
+			font-size: 13px;
+			color: var(--ice-color-danger);
+		}
+
+		&__loading {
+			display: inline-flex;
+			align-items: center;
+			gap: calc(var(--spacing) * 2);
+			font-size: 13px;
+			color: var(--color-text-secondary);
+
+			.spinner {
+				width: 14px;
+				height: 14px;
+				border: 2px solid var(--color-border-base);
+				border-top-color: var(--ice-color-primary-500);
+				border-radius: 50%;
+				animation: resume-view-spin 1s linear infinite;
+			}
+		}
+	}
+
 	&__footer {
 		margin-top: calc(var(--spacing) * 5);
 		font-size: 12px;
