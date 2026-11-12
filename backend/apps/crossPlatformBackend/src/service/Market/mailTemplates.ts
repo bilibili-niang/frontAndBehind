@@ -217,3 +217,172 @@ export const renderEventMail = (input: EventMailInput): { html: string; subject:
     subject: `${title}（${input.tradeDate} ${input.time}，高影响 ${input.items.length} 项）`
   }
 }
+
+// ============ 黄金行情邮件（.docs/11-12/黄金行情监听需求.md M3） ============
+
+export interface GoldAlertMailItem {
+  sourceId: string
+  productName: string | null
+  prevPrice: number | null
+  currPrice: number | null
+  changeAmt: number | null
+  changePct: number | null
+  direction: string
+}
+
+export interface GoldAlertMailInput {
+  tradeDate: string
+  time: string
+  items: GoldAlertMailItem[]
+}
+
+export interface OutlookAlertMailInput {
+  tradeDate: string
+  slot: string
+  direction: string
+  action: string
+  conviction: string
+  amount: number | string | null
+  reasons: string | string[] | null
+  watchedFocus: string[]
+}
+
+/** 研判×自选联动提醒（T1-5b）：高把握非观望研判即发（无异动静默不发——normal 级受静默闸） */
+export const renderOutlookAlertMail = (input: OutlookAlertMailInput): { html: string; subject: string } => {
+  const title = '研判联动提醒'
+  const actionLabel = ACTION_LABEL[input.action] ?? input.action
+  const head =
+    `<p style="margin:0 0 4px;font-size:17px;font-weight:600">${directionLabel(input.direction)} · ${slotLabel(input.slot)}研判：<span style="color:${input.action === 'buy' ? C.up : C.down};font-weight:600">${actionLabel}</span>（把握 ${CONVICTION_LABEL[input.conviction] ?? input.conviction}）</p>` +
+    `<p style="margin:0;font-size:13px;color:${C.faint}">${input.tradeDate} · 命中自选持仓，建议核对仓位</p>`
+
+  const amountLine =
+    input.amount === null || input.amount === undefined
+      ? ''
+      : `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">单笔金额建议：${String(input.amount)} 元</p>`
+  const reasonText = Array.isArray(input.reasons) ? input.reasons.join('；') : input.reasons ?? ''
+  const reasonLine = reasonText ? `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">理由：${reasonText.slice(0, 160)}</p>` : ''
+  const focusLine = input.watchedFocus.length
+    ? `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">关注标的：${input.watchedFocus.join('、')}</p>`
+    : ''
+
+  return {
+    html: wrap(title, head + amountLine + reasonLine + focusLine),
+    subject: `${title}：${directionLabel(input.direction)} ${actionLabel}（把握大，${input.slot === 'am' ? '早盘' : '晚间'}）`
+  }
+}
+
+/** 阈值异动即时邮件：黄金品种超阈值即发（无异动静默） */
+export const renderGoldAlertMail = (input: GoldAlertMailInput): { html: string; subject: string } => {
+  const title = '黄金价格异动提醒'
+  const head =
+    `<p style="margin:0 0 4px;font-size:17px;font-weight:600">黄金异动：${input.items.length} 个品种超阈值</p>` +
+    `<p style="margin:0;font-size:13px;color:${C.faint}">${input.tradeDate} ${input.time} · 阈值 cron_config gold_alert_threshold 可调</p>`
+
+  const blocks = input.items
+    .map(it => {
+      const name = it.productName ?? it.sourceId
+      const move =
+        `${it.prevPrice === null ? '--' : Number(it.prevPrice).toFixed(2)} → ${it.currPrice === null ? '--' : Number(it.currPrice).toFixed(2)} 元/克　` +
+        `<span style="color:${it.direction === 'up' ? C.up : C.down};font-weight:600">${it.changeAmt !== null && it.changeAmt > 0 ? '+' : ''}${it.changeAmt === null ? '--' : it.changeAmt.toFixed(2)}（${it.changePct === null ? '--' : it.changePct.toFixed(2)}%）</span>`
+      return (
+        `<div style="margin:16px 0 0;padding:12px 0;border-top:1px solid ${C.line}">` +
+        `<p style="margin:0">${it.sourceId} ${name}</p>` +
+        `<p style="margin:4px 0 0;font-size:13px;color:${C.subtle}">${move}</p>` +
+        `</div>`
+      )
+    })
+    .join('')
+
+  return {
+    html: wrap(title, head + blocks),
+    subject: `${title}：${input.items.length} 个品种超阈值（${input.tradeDate} ${input.time}）`
+  }
+}
+
+export interface GoldDailyMailInput {
+  tradeDate: string
+  time: string
+  /** 当日快照（上金所品种 + M2 银行口径） */
+  quotes: Array<{
+    sourceId: string
+    productName: string | null
+    latestPrice: number | null
+    prevClose: number | null
+    changeAmt: number | null
+    changePct: number | null
+    sourceType: string
+  }>
+  /** 当日阈值告警（可能为空） */
+  alerts: GoldAlertMailItem[]
+  /** 当日黄金新闻标题样本（M4，可能为空） */
+  news?: Array<{ title: string; source: string }>
+  /** LLM 黄金消息研判样本（GOLD_EVENT_SYSTEM 产出，可能为空） */
+  analyses?: Array<{ direction: string; impact: string; analysis: string }>
+}
+
+/** 每日黄金日报：当日全线快照 + 告警回顾 + 黄金消息与 LLM 研判（M4 并入） */
+export const renderGoldDailyMail = (input: GoldDailyMailInput): { html: string; subject: string } => {
+  const title = '黄金日报'
+  const head =
+    `<p style="margin:0 0 4px;font-size:17px;font-weight:600">黄金日报：${input.quotes.length} 个品种</p>` +
+    `<p style="margin:0;font-size:13px;color:${C.faint}">${input.tradeDate} ${input.time} · 上海黄金交易所现货（东财 push2）</p>`
+
+  const rows = input.quotes
+    .map(q => {
+      const chg =
+        q.changePct === null
+          ? `<span style="color:${C.flat}">--</span>`
+          : `<span style="color:${q.changePct > 0 ? C.up : q.changePct < 0 ? C.down : C.flat};font-weight:600">${q.changePct > 0 ? '+' : ''}${q.changePct.toFixed(2)}%</span>`
+      const price = q.latestPrice === null ? '--' : Number(q.latestPrice).toFixed(2)
+      return (
+        `<tr>` +
+        `<td style="padding:6px 10px 6px 0">${q.sourceId} ${q.productName ?? ''}</td>` +
+        `<td style="padding:6px 10px 6px 0;text-align:right">${price}</td>` +
+        `<td style="padding:6px 0 6px 10px;text-align:right">${chg}</td>` +
+        `</tr>`
+      )
+    })
+    .join('')
+
+  const quotesBlock = section(
+    '当日快照',
+    `<table style="width:100%;border-collapse:collapse;font-size:13px">${rows}</table>`
+  )
+
+  const alertsBlock = input.alerts.length
+    ? section(
+        '阈值异动',
+        input.alerts
+          .map(a => {
+            const name = a.productName ?? a.sourceId
+            const color = a.direction === 'up' ? C.up : C.down
+            return `<p style="margin:4px 0 0;font-size:13px"><span style="color:${color};font-weight:600">${a.direction === 'up' ? '▲' : '▼'}</span> ${a.sourceId} ${name}　${a.prevPrice === null ? '--' : Number(a.prevPrice).toFixed(2)} → ${a.currPrice === null ? '--' : Number(a.currPrice).toFixed(2)} 元/克（${a.changePct === null ? '--' : a.changePct.toFixed(2)}%）</p>`
+          })
+          .join('')
+      )
+    : section('阈值异动', `<p style="margin:4px 0 0;font-size:13px;color:${C.subtle}">今日无异动触发</p>`)
+
+  const newsLine = input.news?.length
+    ? section(
+        '黄金消息（样本）',
+        input.news.map(n => `<p style="margin:4px 0 0;font-size:13px;color:${C.subtle}">· ${n.title}<span style="color:${C.faint}">（${n.source}）</span></p>`).join('')
+      )
+    : ''
+  const analysisLine = input.analyses?.length
+    ? section(
+        '消息研判',
+        input.analyses
+          .map(a => {
+            const impactLabel = a.impact === 'high' ? '高影响' : a.impact === 'medium' ? '中影响' : '低影响'
+            const color = a.direction === '利好' ? C.up : a.direction === '利空' ? C.down : C.flat
+            return `<p style="margin:4px 0 0;font-size:13px"><span style="color:${color};font-weight:600">${a.direction}</span> · ${impactLabel} — ${a.analysis.slice(0, 90)}</p>`
+          })
+          .join('')
+      )
+    : ''
+
+  return {
+    html: wrap(title, head + quotesBlock + alertsBlock + newsLine + analysisLine),
+    subject: `${title}：${input.quotes.length} 品种（${input.tradeDate}${input.alerts.length ? `，异动 ${input.alerts.length} 项` : ''}）`
+  }
+}
