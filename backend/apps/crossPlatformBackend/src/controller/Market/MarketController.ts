@@ -112,6 +112,23 @@ export class MarketController {
     }
   }
 
+  @routeConfig({ method: 'get', path: '/market/hit-stats/buckets', summary: '命中率分桶（action×conviction×direction + 随机基准）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async hitBuckets(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      if (!q.direction) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'direction 必填', data: null })
+        return
+      }
+      const data = await service.hitBuckets(q.direction)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '分桶统计查询失败', data: null })
+    }
+  }
+
   @routeConfig({ method: 'get', path: '/market/subscription', summary: '订阅配置读取（cron_config KV，未配置返回默认骨架）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketCommonRes)

@@ -21,7 +21,9 @@ export const WS_EVENT = {
   SHARE_ITEM_ENRICH: 'share:item-enrich',
   SHARE_AI_REVIEW: 'share:ai-review',
   SHARE_META_ENRICH: 'share:meta-enrich',
-  USER_MESSAGE: 'user-message'
+  USER_MESSAGE: 'user-message',
+  MARKET_EVENTS: 'market:events',
+  MARKET_GOLD: 'market:gold'
 } as const
 
 export type WsEventPrefix = (typeof WS_EVENT)[keyof typeof WS_EVENT]

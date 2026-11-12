@@ -6,11 +6,30 @@ import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import { chat } from '@/service/Llm/llmClient'
 import { llmProviderConfigService, maskApiKey } from '@/service/Llm/llmProviderConfigService'
+import { getTodayUsage } from '@/service/Llm/usageLedger'
 import type { LlmProviderRecord, LlmProviderInput } from '@/service/Llm/llmProviderConfigService'
 
 const maskRecord = (record: LlmProviderRecord) => ({ ...record, apiKey: maskApiKey(record.apiKey) })
 
 class LlmProviderController {
+  /** 今日 LLM 用量台账（T2-12：调用数/token/估算费用；cron_config llm_usage:{date} 单一数据源） */
+  @routeConfig({
+    method: 'get',
+    path: '/llm/usage/today',
+    summary: '今日 LLM 用量（调用数/token/估算费用）',
+    tags: ['AI 供应商']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async todayUsage(ctx: Context) {
+    try {
+      const data = await getTodayUsage()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '用量查询失败', data: null })
+    }
+  }
+
+
   @routeConfig({
     method: 'get',
     path: '/llm/providers',

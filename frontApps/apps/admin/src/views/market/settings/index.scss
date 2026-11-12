@@ -72,3 +72,33 @@
   display: flex;
   justify-content: flex-end;
 }
+
+// LLM 用量卡片（T2-12）：当日调用数/token/估算费用一行展示
+.ice-market-settings__usage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: var(--color-text-base);
+    font-weight: 600;
+  }
+}
+
+// LLM 用量卡片（T2-12）：当日调用数/token/估算费用一行展示
+.ice-market-settings__usage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: var(--color-text-base);
+    font-weight: 600;
+  }
+}

@@ -6,7 +6,7 @@
  */
 import { defineComponent, onMounted, reactive, ref } from 'vue'
 import { Button, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
-import { getSubscription, putSubscription, type MarketSubscription } from '@/api/market'
+import { fetchLlmUsageToday, getSubscription, putSubscription, type LlmUsageToday, type MarketSubscription } from '@/api/market'
 import { AMOUNT_LADDER, MAX_AMOUNT, SOURCE_NAME_META } from '@/constants/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -23,6 +23,7 @@ export default defineComponent({
   setup() {
     const loading = ref(false)
     const saving = ref(false)
+    const llmUsage = ref<LlmUsageToday | null>(null)
     const form = reactive<MarketSubscription>({
       maxAmount: MAX_AMOUNT,
       mail: { to: [] },
@@ -46,6 +47,12 @@ export default defineComponent({
       }
     }
     onMounted(() => void load())
+    // T2-12：今日 LLM 用量（估算值，cron_config llm_usage:{date} 单一数据源）
+    onMounted(() => {
+      void fetchLlmUsageToday().then(r => {
+        llmUsage.value = r?.getData() ?? null
+      })
+    })
 
     const toggleSource = (key: string, on: boolean) => {
       const set = new Set(form.sources)
@@ -71,6 +78,19 @@ export default defineComponent({
 
     return () => (
       <div class="ice-market-settings">
+        {llmUsage.value && (
+          <div class="ice-market-settings__section ice-market-settings__usage">
+            <div class="ice-market-settings__title">LLM 用量（今日 {llmUsage.value.date} · 估算值）</div>
+            <div class="ice-market-settings__usage-row">
+              <span>调用 <b>{llmUsage.value.calls}</b> 次</span>
+              <span>tokens <b>{llmUsage.value.totalTokens.toLocaleString('zh-CN')}</b></span>
+              <span>估算费用 <b>≈{llmUsage.value.costEstimate} 元</b></span>
+              {Object.entries(llmUsage.value.byProvider).map(([k, v]) => (
+                <span key={k}>{k}: {v.calls} 次 / {v.totalTokens.toLocaleString('zh-CN')} tk</span>
+              ))}
+            </div>
+          </div>
+        )}
         <div class="ice-market-settings__section">
           <div class="ice-market-settings__title">金额与推送</div>
           <div class="ice-market-settings__row">

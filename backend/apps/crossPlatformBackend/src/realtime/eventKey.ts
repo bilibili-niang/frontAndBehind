@@ -21,6 +21,9 @@ const SHARE_AI_REVIEW_KEY = new RegExp(`^${WS_EVENT.SHARE_AI_REVIEW}:([a-zA-Z0-9
 // 前缀有意废弃于白名单（迁移前 _SHARE_META_ENRICH_KEY 同形态）：构造函数在用（MetaEnrichService），但不入 isAllowedEventKey
 const _SHARE_META_ENRICH_KEY = new RegExp(`^${WS_EVENT.SHARE_META_ENRICH}:([a-zA-Z0-9_-]+):(progress|finished)$`)
 const USER_MESSAGE_KEY = new RegExp(`^${WS_EVENT.USER_MESSAGE}:([a-zA-Z0-9_-]+)$`)
+// 市场情报域（T1-8）：事件时间轴按交易日、黄金行情/告警全局频道
+const MARKET_EVENTS_KEY = new RegExp(`^${WS_EVENT.MARKET_EVENTS}:([0-9]{4}-[0-9]{2}-[0-9]{2})$`)
+const MARKET_GOLD_KEY = new RegExp(`^${WS_EVENT.MARKET_GOLD}$`)
 
 export const createPanCrawlEventKey = (taskId: string, event: WsPanCrawlPhase) =>
   buildEventKey(`${WS_EVENT.PAN_CRAWL}:task`, taskId, event)
@@ -48,8 +51,12 @@ export const createShareMetaEnrichEventKey = (jobId: string, event: WsTaskEventP
 
 export const createUserMessageEventKey = (userId: string) => buildEventKey(WS_EVENT.USER_MESSAGE, userId)
 
+export const createMarketEventsEventKey = (tradeDate: string) => buildEventKey(WS_EVENT.MARKET_EVENTS, tradeDate)
+
+export const createMarketGoldEventKey = () => WS_EVENT.MARKET_GOLD
+
 export const isAllowedEventKey = (key: string) =>
-  PAN_CRAWL_KEY.test(key) || WORKFLOW_RUN_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || SHARE_EXCEL_IMPORT_KEY.test(key) || SHARE_ITEM_ENRICH_KEY.test(key) || SHARE_AI_REVIEW_KEY.test(key) || USER_MESSAGE_KEY.test(key)
+  PAN_CRAWL_KEY.test(key) || WORKFLOW_RUN_KEY.test(key) || SHARE_LINK_CHECK_KEY.test(key) || SHARE_TMDB_ENRICH_KEY.test(key) || SHARE_FILE_TREE_REFRESH_KEY.test(key) || SHARE_EXCEL_IMPORT_KEY.test(key) || SHARE_ITEM_ENRICH_KEY.test(key) || SHARE_AI_REVIEW_KEY.test(key) || USER_MESSAGE_KEY.test(key) || MARKET_EVENTS_KEY.test(key) || MARKET_GOLD_KEY.test(key)
 
 export const parseEventKey = (key: string) => {
   const panCrawlMatch = PAN_CRAWL_KEY.exec(key)
