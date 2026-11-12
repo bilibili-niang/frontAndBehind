@@ -96,3 +96,80 @@
 		}
 	}
 }
+
+/* ============================================================================
+ * 模板变体（2026-11-12 扩展③模板系统）
+ * modern = 默认（无额外作用域样式）；classic / minimal 通过 Render 根节点
+ * class（.resume-template-*）作用域覆盖，只改观感不改 DOM，块高变化由
+ * 既有 repaginate watch 自动重排。
+ * ==========================================================================*/
+
+/* classic：衬线标题 + 双栏 meta + 重分隔线 */
+.resume-template-classic {
+	font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
+
+	.widget .title {
+		font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	.widget .section-title {
+		font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		border-bottom: 2px solid #333;
+		padding-bottom: 4px;
+		margin-bottom: 10px;
+	}
+
+	/* 双栏 meta：条目的两行元信息改为左右分布 */
+	.widget .meta {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 4px 16px;
+	}
+
+	.widget-basic-info {
+		grid-template-columns: 80px 1fr;
+		border-bottom: 3px double #333;
+		padding-bottom: 12px;
+	}
+
+	.block-divider {
+		background: #333 !important;
+	}
+}
+
+/* minimal：无框线 + 大留白 + 细字重标题 */
+.resume-template-minimal {
+	.a4-block {
+		padding-left: 0;
+		padding-right: 0;
+	}
+
+	.widget .title {
+		font-weight: 300;
+		font-size: 24px;
+		letter-spacing: 0.02em;
+	}
+
+	.widget .section-title {
+		font-weight: 400;
+		font-size: 13px;
+		letter-spacing: 0.14em;
+		color: #888;
+		border-bottom: none;
+		margin-bottom: 12px;
+	}
+
+	.block-divider {
+		display: none !important;
+	}
+
+	.widget .meta {
+		color: #555;
+	}
+}

@@ -5,6 +5,13 @@ import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
 import PolishButton from './components/polishButton'
 
+/** 模板清单 (2026-11-12 扩展③): 与 ThemeConfig.templateId 取值对齐 */
+const TEMPLATE_LIST = [
+  { id: 'modern', label: '现代' },
+  { id: 'classic', label: '经典' },
+  { id: 'minimal', label: '极简' }
+] as const
+
 export default defineComponent({
   name: 'resume-right',
   setup() {
@@ -284,6 +291,27 @@ export default defineComponent({
             {/* 页面样式配置 */}
             {store.activeModuleType === 'style' && (
               <div class="field-group">
+                {/* 模板选择 (2026-11-12 扩展③): 3 套排版即时切换 */}
+                <div class="field-section">
+                  <div class="field-section-title">模板</div>
+                  <div class="template-grid">
+                    {TEMPLATE_LIST.map(t => (
+                      <div
+                        key={t.id}
+                        class={['template-card', store.themeConfig.templateId === t.id && 'active']}
+                        onClick={() => store.updateTheme({ templateId: t.id })}
+                      >
+                        <div class={`template-thumb template-thumb--${t.id}`}>
+                          <span class="thumb-line thumb-title" />
+                          <span class="thumb-line" />
+                          <span class="thumb-line" />
+                        </div>
+                        <span class="template-name">{t.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div class="field-block">
                   <div class="field-label">页面内边距 (px)</div>
                   <InputNumber min={0} max={96} value={store.themeConfig.pagePadding ?? 24} onUpdate:value={(v: any) => update('pagePadding', Number(v) || 0)} />
