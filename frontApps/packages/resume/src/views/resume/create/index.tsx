@@ -4,9 +4,9 @@ import Center from './components/center'
 import Left from './components/left'
 import Right from './components/right'
 import { useResumeStore } from '@pkg/resume'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { $resumeDetail, $resumeCreate, $resumeUpdate } from '@pkg/core'
-import { Button, Input, message } from '@pkg/ui'
+import { Button, Input, message, Modal } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
 
@@ -48,6 +48,34 @@ export default defineComponent({
         e.returnValue = ''
       }
     }
+    // 站内路由脏守卫 (2026-11-12 交互优化①): beforeunload 只拦刷新/关窗, 站内导航走这里。
+    // 实现约束: 守卫内同步返回 false 中断导航 (在守卫里 await 弹窗会导致并发导航排队叠窗),
+    // 用户确认离开后按被中断的目标路由重新发起跳转。
+    let pendingLeaveTo: string | null = null
+    onBeforeRouteLeave((to) => {
+      if (!dirty.value) return true
+      if (pendingLeaveTo) return false
+      pendingLeaveTo = to.fullPath
+      Modal.confirm({
+        title: '离开当前页面?',
+        maskClosable: false,
+        autoFocusButton: 'cancel',
+        okText: '离开',
+        okType: 'danger',
+        cancelText: '继续编辑',
+        content: '当前有未保存的修改, 离开后将丢失。',
+        onOk: () => {
+          dirty.value = false
+          const target = pendingLeaveTo
+          pendingLeaveTo = null
+          router.push(target || '/resume/home')
+        },
+        onCancel: () => {
+          pendingLeaveTo = null
+        }
+      })
+      return false
+    })
 
     const loadOrReset = async (rid: string) => {
       if (rid) {
