@@ -5,10 +5,35 @@ import Left from './components/left'
 import Right from './components/right'
 import { useResumeStore } from '@pkg/resume'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { $resumeDetail, $resumeCreate, $resumeUpdate } from '@pkg/core'
+import { $resumeDetail, $resumeCreate, $resumeUpdate, useUserStore } from '@pkg/core'
 import { Button, Input, message, Modal } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
+import { formatDate } from '@pkg/core'
+
+/** 本地草稿读写 (2026-11-12 交互优化②): localStorage 键含版本号, 结构升级换版本整体失效 */
+const DRAFT_PREFIX = 'resume:draft:v1'
+const draftKey = (userId: string, resumeId: string) => `${DRAFT_PREFIX}:${userId}:${resumeId || 'new'}`
+const writeDraft = (key: string, payload: { title: string; data: unknown }) => {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...payload, savedAt: Date.now() }))
+  } catch { /* localStorage 满/禁用: 草稿为增强能力, 静默跳过 */ }
+}
+const readDraft = (key: string): { title: string; data: any; savedAt: number } | null => {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed?.data) throw new Error('bad draft')
+    return parsed
+  } catch {
+    localStorage.removeItem(key)
+    return null
+  }
+}
+const removeDraft = (key: string) => {
+  try { localStorage.removeItem(key) } catch { /* 同上 */ }
+}
 
 export default defineComponent({
   name: 'resume-create-page',
@@ -26,10 +51,24 @@ export default defineComponent({
     // 未保存修改守卫 (2026-11-12): 加载完成后再武装脏标记, 避免初始加载误报
     const dirty = ref(false)
     let armed = false
+    // 草稿自动写 (2026-11-12 交互优化②): armed 后防抖 3s 落 localStorage
+    let draftTimer: ReturnType<typeof setTimeout> | null = null
+    const scheduleDraft = () => {
+      if (!armed || !dirty.value) return
+      if (draftTimer) clearTimeout(draftTimer)
+      draftTimer = setTimeout(() => {
+        const uid = String(useUserStore().userInfo?.id || '')
+        if (!uid) return
+        writeDraft(draftKey(uid, store.resumeId || ''), { title: title.value, data: store.toObject() })
+      }, 3000)
+    }
     watch(
       () => JSON.stringify(store.toObject()) + '|' + title.value,
       () => {
-        if (armed) dirty.value = true
+        if (armed) {
+          dirty.value = true
+          scheduleDraft()
+        }
       }
     )
     const armDirty = async () => {
@@ -78,6 +117,7 @@ export default defineComponent({
     })
 
     const loadOrReset = async (rid: string) => {
+      let serverUpdatedAt = ''
       if (rid) {
         try {
           const res: any = await $resumeDetail(rid)
@@ -93,6 +133,7 @@ export default defineComponent({
           store.fromJSON(res?.data?.data || '{}')
           store.setResumeId(String(res?.data?.id || rid))
           title.value = res?.data?.title || title.value
+          serverUpdatedAt = res?.data?.updatedAt || ''
         } catch (e: any) {
           message.error(e?.response?.data?.msg || e?.message || '加载失败')
           store.reset()
@@ -103,7 +144,30 @@ export default defineComponent({
         store.reset()
         title.value = '未命名简历'
       }
+      // 草稿检测 (2026-11-12 交互优化②): 服务端加载完成后比对本地草稿
       await armDirty()
+      const uid = String(useUserStore().userInfo?.id || '')
+      if (!uid) return
+      const key = draftKey(uid, rid)
+      const draft = readDraft(key)
+      if (draft && (!serverUpdatedAt || draft.savedAt > new Date(serverUpdatedAt).getTime())) {
+        const when = formatDate(new Date(draft.savedAt).toISOString().slice(0, 19).replace('T', ' '))
+        Modal.confirm({
+          title: '检测到未保存的草稿',
+          maskClosable: false,
+          autoFocusButton: 'cancel',
+          okText: '恢复草稿',
+          cancelText: '丢弃',
+          content: `草稿保存于 ${when}, 是否恢复?`,
+          onOk: () => {
+            store.fromJSON(draft.data)
+            if (draft.title) title.value = draft.title
+            dirty.value = true
+            message.success('已恢复草稿, 保存后生效')
+          },
+          onCancel: () => removeDraft(key)
+        })
+      }
     }
     onMounted(async () => {
       window.addEventListener('beforeunload', onBeforeUnload)
@@ -111,7 +175,19 @@ export default defineComponent({
     })
     onBeforeUnmount(() => {
       window.removeEventListener('beforeunload', onBeforeUnload)
+      if (draftTimer) clearTimeout(draftTimer)
     })
+    // 保存成功后清理草稿 (2026-11-12 交互优化②): update 清稿; create 拿到 id 后把 :new 草稿迁键清除
+    const settleDraftAfterSave = (newId?: string) => {
+      const uid = String(useUserStore().userInfo?.id || '')
+      if (!uid) return
+      if (newId) {
+        removeDraft(draftKey(uid, ''))
+        removeDraft(draftKey(uid, newId))
+      } else {
+        removeDraft(draftKey(uid, store.resumeId || ''))
+      }
+    }
     // 保存/创建: 必判 success, 失败给真实原因且不给成功提示 (2026-11-12 假成功修复)
     const onSave = async () => {
       if (saving.value) return
@@ -124,6 +200,7 @@ export default defineComponent({
             message.error(res?.msg || '保存失败')
             return
           }
+          settleDraftAfterSave()
           await clearDirty()
           message.success('已保存修改')
         } else {
@@ -132,7 +209,9 @@ export default defineComponent({
             message.error(res?.msg || '创建失败')
             return
           }
-          if (res?.data?.id) store.setResumeId(String(res.data.id))
+          const newId = res?.data?.id ? String(res.data.id) : undefined
+          if (newId) store.setResumeId(newId)
+          settleDraftAfterSave(newId)
           await clearDirty()
           message.success('已创建并保存')
         }
@@ -156,6 +235,7 @@ export default defineComponent({
         if (newId) {
           store.setResumeId(newId)
           await router.replace({ query: { id: newId } })
+          settleDraftAfterSave(newId)
           await clearDirty()
           message.success('已创建新简历')
         }
