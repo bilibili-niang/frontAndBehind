@@ -9,6 +9,7 @@ import BlogUserAction from '@/schema/blog/BlogUserAction'
 import * as process from 'node:process'
 import { info, error } from './log4j'
 import Resume from '@/schema/resume'
+import ResumeDeliver from '@/schema/resume/ResumeDeliver'
 import IllegalRequest from '@/schema/illegalRequest'
 import Navigation from '@/schema/navigation'
 import SystemPage from '@/schema/systemPage'
@@ -96,6 +97,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     BlogComment,
     BlogUserAction,
     Resume,
+    ResumeDeliver,
     IllegalRequest,
     Navigation,
     SystemPage,

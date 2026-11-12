@@ -53,3 +53,20 @@ export const $resumeCopy = (id: string) => {
 export const $resumeRename = (id: string, title: string) => {
   return request({ url: `/api/resume/rename/${id}`, method: 'patch', data: { title } })
 }
+
+// ===== 投递追踪 (2026-11-12 扩展⑧) =====
+export const $resumeDeliverList = (params?: { current?: number; size?: number; status?: number }) => {
+  return request({ url: '/api/resume/deliver/list', method: 'get', params })
+}
+
+export const $resumeDeliverCreate = (data: { resumeId: string; company: string; position?: string }) => {
+  return request({ url: '/api/resume/deliver/create', method: 'post', data })
+}
+
+export const $resumeDeliverUpdate = (id: string, data: { status?: number; company?: string; position?: string }) => {
+  return request({ url: `/api/resume/deliver/update/${id}`, method: 'patch', data })
+}
+
+export const $resumeDeliverDelete = (id: string) => {
+  return request({ url: `/api/resume/deliver/delete/${id}`, method: 'delete' })
+}

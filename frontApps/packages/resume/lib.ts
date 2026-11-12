@@ -40,6 +40,17 @@ export const resumeRoutes: IRoute[] = [
         component: () => import('./src/views/resume/list')
       },
       {
+        // 投递追踪 (2026-11-12 扩展⑧): 简单卡片列表 + 状态筛选
+        path: '/resume/deliver',
+        name: 'resume-deliver',
+        meta: {
+          title: '投递记录',
+          order: 2,
+          requiresAuth: true
+        },
+        component: () => import('./src/views/resume/deliver')
+      },
+      {
         path: '/resume/create',
         name: 'resume-create',
         meta: {

@@ -54,6 +54,13 @@ export default defineComponent({
                 </div>
               ))}
             </TabPane>
+            {/* 投递记录 tab (2026-11-12 扩展⑧): 独立页 iframe-free 直跳 */}
+            <TabPane key={2} tab={'投递记录'}>
+              <div class="deliver-tab-entry">
+                <span>追踪每份简历的投递进展 (投递中 / 已查看 / 约面 / 已拒 / offer)</span>
+                <Button color="primary" onClick={() => (window as any).__router__?.push('/resume/deliver')}>进入投递记录</Button>
+              </div>
+            </TabPane>
           </Tabs>
         </div>
       </div>

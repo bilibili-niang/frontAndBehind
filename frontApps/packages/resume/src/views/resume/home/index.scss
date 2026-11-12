@@ -2,6 +2,17 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+
+  /* 投递记录 tab 引导入口 (2026-11-12 扩展⑧) */
+  .deliver-tab-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 4);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
   height: 100vh;
   min-height: 100%;
   box-sizing: border-box;
@@ -33,7 +44,8 @@
         gap: calc(var(--spacing) * 2);
         padding: calc(var(--spacing) * 6);
         color: var(--color-text-secondary);
-        font-size: var(--text-sm);
+        /* --text-sm 是幽灵变量（全仓无定义，声明会静默失效），取设计令牌 $font-size-sm 同值字面量 */
+        font-size: 13px;
       }
     }
   }
