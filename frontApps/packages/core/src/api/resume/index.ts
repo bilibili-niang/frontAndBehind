@@ -43,3 +43,13 @@ export const $resumeAiPolish = (text: string, fieldType?: string) => {
 export const $resumeAiSummary = (id: string) => {
   return request({ url: `/api/resume-ai/summary/${id}`, method: 'post' })
 }
+
+// 复制简历 (2026-11-12 扩展④列表管理; 服务端深拷贝)
+export const $resumeCopy = (id: string) => {
+  return request({ url: `/api/resume/copy/${id}`, method: 'post' })
+}
+
+// 重命名简历 (2026-11-12 扩展④列表管理)
+export const $resumeRename = (id: string, title: string) => {
+  return request({ url: `/api/resume/rename/${id}`, method: 'patch', data: { title } })
+}

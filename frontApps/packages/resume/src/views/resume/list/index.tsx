@@ -1,12 +1,72 @@
-import { defineComponent } from 'vue'
+import './index.scss'
+import { defineComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useSearchTable, useTableAction, $resumeDelete, formatDate } from '@pkg/core'
-import { Image } from '@pkg/ui'
+import { useSearchTable, useTableAction, useModal, $resumeDelete, $resumeCopy, $resumeRename, formatDate } from '@pkg/core'
+import { Image, Input, message } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
 
 export default defineComponent({
   setup() {
     const router = useRouter()
+
+    // 重命名弹窗 (2026-11-12 扩展④: useModal 命令式, §17.10)
+    let renameModal: { close?: () => void } | null = null
+    const renameValue = ref('')
+    const renameId = ref('')
+    const openRename = (record: any) => {
+      renameId.value = String(record.id)
+      renameValue.value = String(record.title || '')
+      renameModal = useModal({
+        title: '重命名简历',
+        width: 420,
+        content: () => (
+          <div class="resume-rename-body">
+            <Input
+              modelValue={renameValue.value}
+              onUpdate:modelValue={(v: any) => (renameValue.value = v)}
+              placeholder="请输入新标题"
+              maxLength={100}
+              autofocus
+            />
+          </div>
+        ),
+        actions: () => (
+          <>
+            <button type="button" class="resume-rename-cancel" onClick={() => renameModal?.close?.()}>取消</button>
+            <button
+              type="button"
+              class="resume-rename-ok"
+              onClick={async () => {
+                const title = renameValue.value.trim()
+                if (!title) {
+                  message.warning('标题不能为空')
+                  return
+                }
+                const res: any = await $resumeRename(renameId.value, title)
+                if (!res?.success) {
+                  message.error(res?.msg || '重命名失败')
+                  return
+                }
+                message.success('重命名成功')
+                renameModal?.close?.()
+                refresh()
+              }}
+            >确定</button>
+          </>
+        )
+      })
+    }
+
+    // 复制 (2026-11-12 扩展④: 服务端深拷贝, 成功刷新列表)
+    const onCopy = async (record: any) => {
+      const res: any = await $resumeCopy(record.id)
+      if (!res?.success) {
+        message.error(res?.msg || '复制失败')
+        return
+      }
+      message.success(`已复制为「${res?.data?.title || record.title + ' 副本'}」`)
+      refresh()
+    }
 
     // 函数式列配置: 每次渲染重建, 操作列闭包引用下方 refresh (2026-11-12: 删除动态列死代码, 补操作列)
     const buildColumns = () => [
@@ -19,20 +79,22 @@ export default defineComponent({
         customRender: ({ text }: any) => (text ? <Image src={text} width={60}/> : '-')
       },
       {
-        dataIndex: 'createdAt',
-        title: '创建时间',
+        dataIndex: 'updatedAt',
+        title: '更新时间',
         width: 180,
         customRender: ({ text }: any) => formatDate(text || '')
       },
       {
         title: '操作',
         key: 'action',
-        width: 140,
+        width: 200,
         fixed: 'right' as const,
         customRender: ({ record }: any) =>
           useTableAction({
             list: [
               { title: '编辑', onClick: () => router.push(`/resume/create?id=${record.id}`) },
+              { title: '重命名', onClick: () => openRename(record) },
+              { title: '复制', onClick: () => onCopy(record) },
               {
                 title: '删除',
                 type: 'danger',
@@ -51,6 +113,12 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable({
       requestURL: '/api/resume/list',
       title: '简历列表',
+      // 标题关键字搜索 (2026-11-12 扩展④): 后端 title like
+      filter: () => ({
+        list: [
+          { key: 'keyword', label: '标题', type: 'input', flex: 3 }
+        ]
+      }),
       table: () => ({ columns: buildColumns() })
     })
 

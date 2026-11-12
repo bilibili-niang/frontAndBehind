@@ -148,6 +148,19 @@ const resumeViewRes = commonResponse({
   })
 })
 
+// 复制响应（2026-11-12 扩展④）
+const resumeCopyRes = commonResponse({
+  data: z.object({
+    id: z.union([z.string(), z.number()]),
+    title: z.string().optional()
+  }).passthrough()
+})
+
+// 重命名请求（2026-11-12 扩展④）
+const resumeRenameReq = z.object({
+  title: z.string().trim().min(1).max(100)
+})
+
 export type ResumeCreateReq = z.infer<typeof resumeCreateReq>
 export type ResumeCreateRes = z.infer<typeof resumeCreateRes>
 export type ResumeListRes = z.infer<typeof resumeListRes>
@@ -172,5 +185,7 @@ export {
   resumePublicDetailRes,
   resumeShareToggleReq,
   resumeShareToggleRes,
-  resumeViewRes
+  resumeViewRes,
+  resumeCopyRes,
+  resumeRenameReq
 }
