@@ -33,3 +33,13 @@ export const $resumeShareToggle = (id: string, isPublic: 0 | 1) => {
 export const $resumeView = (id: string) => {
   return request({ url: `/api/resume/view/${id}`, method: 'get', noToken: true, ignoreLogin: true })
 }
+
+// 描述字段 AI 润色 (2026-11-12 扩展②; glm 通道, 无状态)
+export const $resumeAiPolish = (text: string, fieldType?: string) => {
+  return request({ url: '/api/resume-ai/polish', method: 'post', data: { text, fieldType } })
+}
+
+// 简历 AI 摘要 (2026-11-12 扩展②前端接入; jwtMust)
+export const $resumeAiSummary = (id: string) => {
+  return request({ url: `/api/resume-ai/summary/${id}`, method: 'post' })
+}

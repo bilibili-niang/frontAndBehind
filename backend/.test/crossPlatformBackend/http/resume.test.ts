@@ -170,3 +170,24 @@ test('⑩ share-toggle 假 ID → 非 5xx 查无形态；非法 isPublic → 400
   assert.ok(missing.status < 500, `假 ID 不应 5xx，实际 ${missing.status}`)
   assert.equal(missing.body.success, false, '假 ID 应查无失败')
 })
+
+test('⑪ polish 缺 text → 400；空 text 拒绝（2026-11-12 扩展②，不实际调 LLM）', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+
+  // 缺 text：zod 拒绝（校验先于鉴权与 LLM 调用，不会触发外部请求）
+  const noText = await request(app.callback())
+    .post('/api/resume-ai/polish')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({})
+  assertZodFail(noText)
+
+  // 仅空白字符：zod trim 后 min(1) 拒绝
+  const blank = await request(app.callback())
+    .post('/api/resume-ai/polish')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ text: '   ' })
+  assertZodFail(blank)
+})
