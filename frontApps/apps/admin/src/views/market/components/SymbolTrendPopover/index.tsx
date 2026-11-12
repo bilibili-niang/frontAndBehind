@@ -8,7 +8,7 @@
 import { defineComponent, ref } from 'vue'
 import { Popover, Spin } from '@pkg/ui'
 import { fetchSymbolHistoryStats, type SymbolHistoryStats } from '@/api/market'
-import { changeColor, changeText } from '@/constants/market'
+import { changeTone, changeText } from '@/constants/market'
 import './index.scss'
 
 /** 会话缓存：symbol → 统计（页面级单例，切页自然释放） */
@@ -96,7 +96,7 @@ export default defineComponent({
               <div key={r.key} class="symbol-trend__row">
                 <span class="symbol-trend__label">{r.label}</span>
                 <span class="symbol-trend__dates">{r.sufficient ? rangeDates(r.startDate, r.endDate) : '数据不足'}</span>
-                <span class="symbol-trend__pct" style={{ color: r.sufficient ? changeColor(r.changePct) : undefined }}>
+                <span class="symbol-trend__pct" data-change={r.sufficient ? changeTone(r.changePct) : undefined}>
                   {r.sufficient ? pctText(r.changePct) : '--'}
                 </span>
               </div>

@@ -4,7 +4,6 @@ import {
   computed,
   defineComponent,
   getCurrentInstance,
-  h,
   type HTMLAttributes,
   isRef,
   onActivated,
@@ -52,21 +51,17 @@ import {
 } from '../../hooks/useComputedValue'
 import {useRoute} from 'vue-router'
 import {renderAnyNode} from '@pkg/utils'
-import {getColumnWidth, loadHiddenColumns, saveHiddenColumns, columnKeyOf} from './utils'
+import {getColumnWidth, columnKeyOf} from './utils'
+import {useColumnSettings} from './columnSettings'
 
 // 自定义 loading 指示器：环形旋转动画
-const LoadingIndicator = () =>
-  h('div', { class: 'st-loading-spinner' }, [
-    h('svg', { viewBox: '0 0 50 50', class: 'st-loading-svg' }, [
-      h('circle', {
-        cx: '25',
-        cy: '25',
-        r: '20',
-        fill: 'none',
-        'stroke-width': '3'
-      })
-    ])
-  ])
+const LoadingIndicator = () => (
+  <div class="st-loading-spinner">
+    <svg viewBox="0 0 50 50" class="st-loading-svg">
+      <circle cx="25" cy="25" r="20" fill="none" stroke-width="3" />
+    </svg>
+  </div>
+)
 
 export type OmittedTableProps =
   Omit<TableProps<any>, 'columns'>
@@ -95,6 +90,8 @@ export interface SearchTableConfig {
   table?: OmittedTableProps | ComputedValue<OmittedTableProps>
   /** 请求地址 */
   requestURL?: string
+  /** 初始分页尺寸（默认 20；仅初始化 pagination，变更走表格分页器） */
+  pageSize?: number
   /**
    * 本地数据源：提供后跳过请求层（无需 requestURL），全量数组由组件做前端分页。
    * 适用于数据只存在于前端 store 的场景（如剪贴板历史）。
@@ -147,6 +144,10 @@ const SearchTable = defineComponent({
     },
     requestURL: {
       type: String
+    },
+    pageSize: {
+      type: Number,
+      default: 20
     },
     dataSource: {
       type: Function as PropType<(filterState?: Record<string, any>) => any[]>
@@ -209,7 +210,7 @@ const SearchTable = defineComponent({
     })
 
     const pagination = reactive({
-      size: 20,
+      size: props.pageSize,
       current: 1,
       total: 0
     })
@@ -461,43 +462,18 @@ const SearchTable = defineComponent({
       ? flatenSideMenus.find((item) => item.path === routePath)
       : undefined
 
-    // ===== 动态展示列（columnSettings + tableKey 开启）：勾选持久化 localStorage =====
-    const columnSettingsEnabled = computed(() => !!(props as any).columnSettings && !!props.tableKey)
-    // 存隐藏键而非可见键：新增列默认可见、删除列保存时自清理
-    const hiddenColumnKeys = ref<string[]>(
-      columnSettingsEnabled.value ? loadHiddenColumns(props.tableKey as string) : []
-    )
-    /** 可配置的列清单（来自原始 columns；fixed 列如操作列不可隐藏） */
-    const columnSettingsList = computed(() => {
-      if (!columnSettingsEnabled.value) return []
-      return tableColumns.value
-        .filter(col => col.dataIndex !== undefined || col.key !== undefined)
-        .map(col => ({
-          key: columnKeyOf(col),
-          title: typeof col.title === 'string' && col.title ? col.title : columnKeyOf(col),
-          fixed: !!col.fixed
-        }))
+    // ===== 动态展示列：逻辑抽离 columnSettings.ts（纯逻辑搬移，行为不变） =====
+    const {
+      columnSettingsEnabled,
+      hiddenColumnKeys,
+      columnSettingsOptions,
+      visibleColumnKeys,
+      setVisibleKeys
+    } = useColumnSettings({
+      enabled: () => !!(props as any).columnSettings && !!props.tableKey,
+      tableKey: () => props.tableKey,
+      tableColumns
     })
-    /** Select 选项：fixed 列禁选；仅剩最后一列可见时该列禁选（防清空） */
-    const columnSettingsOptions = computed(() => {
-      const visibleCount = columnSettingsList.value.length - hiddenColumnKeys.value.length
-      return columnSettingsList.value.map(col => {
-        const visible = !hiddenColumnKeys.value.includes(col.key)
-        return {
-          label: col.title,
-          value: col.key,
-          disabled: col.fixed || (visible && visibleCount <= 1)
-        }
-      })
-    })
-    const visibleColumnKeys = computed(() =>
-      columnSettingsList.value.filter(c => !hiddenColumnKeys.value.includes(c.key)).map(c => c.key)
-    )
-    const setVisibleKeys = (keys: any) => {
-      const next = new Set<string>(Array.isArray(keys) ? keys.map(String) : [])
-      hiddenColumnKeys.value = columnSettingsList.value.filter(c => !next.has(c.key)).map(c => c.key)
-      saveHiddenColumns(props.tableKey as string, hiddenColumnKeys.value)
-    }
 
     // 计算表单列
     const computedColumns = computed(() => {
@@ -628,6 +604,11 @@ const SearchTable = defineComponent({
     const wo = new ResizeObserver(calcMaxWidth)
     
     onMounted(() => {
+      // 无筛选字段时不渲染 Filter，首查改由组件自触发
+      //（有字段时首查由 Filter onMounted emit('search') 承担，见 filter.tsx）
+      if (!filterRef.value?.list?.length) {
+        fetchData()
+      }
       calcMaxWidth()
       try {
         const target =
@@ -693,7 +674,8 @@ const SearchTable = defineComponent({
                 <div
                   class="st-toolbar-actions">{slots.toolbar?.() ?? props.toolbar}</div>
               </div>
-              {filterRef.value && (
+              {/* 声明了筛选字段（list 非空）才渲染筛选条：空 filter 只会产出孤零零的搜索/重置按钮 */}
+              {!!(filterRef.value?.list?.length) && (
                 <Filter
                   ref={filterComp}
                   filter={filterRef.value}
@@ -769,7 +751,7 @@ const SearchTable = defineComponent({
                     dataSource: dataSourceRef.value,
                     loading: {
                       spinning: isLoading.value,
-                      indicator: h(LoadingIndicator)
+                      indicator: <LoadingIndicator />
                     }
                   }}
                   onSort={handleSort}
@@ -895,6 +877,7 @@ export const useSearchTable = (config: SearchTableConfig, slots?: Record<string,
           filter={config.filter}
           requestURL={config.requestURL}
           dataSource={config.dataSource}
+          pageSize={config.pageSize}
           defaultDescs={config.defaultDescs}
           onInterceptRequest={config.onInterceptRequest}
           onInterceptResponse={config.onInterceptResponse}
@@ -1003,6 +986,7 @@ const Comp = defineComponent({
                   filter={cfg.filter}
                   requestURL={cfg.requestURL}
                   dataSource={cfg.dataSource}
+                  pageSize={cfg.pageSize}
                   defaultDescs={cfg.defaultDescs}
                   onInterceptRequest={cfg.onInterceptRequest}
                   onInterceptResponse={cfg.onInterceptResponse}

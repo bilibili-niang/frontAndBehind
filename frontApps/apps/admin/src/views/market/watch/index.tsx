@@ -22,7 +22,7 @@ import {
   type FundHoldings,
   type EventImpactRow,
 } from '@/api/market'
-import { changeColor, changeText } from '@/constants/market'
+import { changeTone, changeText } from '@/constants/market'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
 import './index.scss'
 
@@ -235,7 +235,7 @@ export default defineComponent({
                         <Tag class="ice-market-watch__card-dir">{s.directionLabel}</Tag>
                       </span>
                     </div>
-                    <div class="ice-market-watch__card-quote" style={{ color: changeColor(quote?.changePct ?? null) }}>
+                    <div class="ice-market-watch__card-quote" data-change={changeTone(quote?.changePct ?? null)}>
                       <span class="ice-market-watch__card-price">{quote ? quote.price.toFixed(3) : '--'}</span>
                       <span class="ice-market-watch__card-pct">{quote ? changeText(quote.changePct) : '--'}</span>
                     </div>
@@ -256,7 +256,7 @@ export default defineComponent({
                             <div key={h.code} class="ice-market-watch__holdings-row">
                               <span>{h.name}</span>
                               <span>{h.ratioPct === null ? '--' : h.ratioPct + '%'}</span>
-                              <span style={{ color: changeColor(h.changePct) }}>{changeText(h.changePct)}</span>
+                              <span data-change={changeTone(h.changePct)}>{changeText(h.changePct)}</span>
                             </div>
                           ))}
                           <div class="ice-market-watch__holdings-note">季报披露口径，有滞后；仅供研判参考</div>
