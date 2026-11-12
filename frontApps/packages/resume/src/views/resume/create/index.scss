@@ -79,6 +79,34 @@
 			gap: calc(var(--spacing) * 2);
 			margin-left: auto;
 
+			/* 语言切换 (2026-11-12 扩展⑨多语言): 新建态中文/EN 二段小组 */
+			.lang-switch {
+				display: inline-flex;
+				overflow: hidden;
+				border: 1px solid var(--color-border-base);
+				border-radius: 999px;
+
+				&__item {
+					padding: 4px 12px;
+					font-size: 12px;
+					color: var(--color-text-secondary);
+					background: transparent;
+					border: none;
+					cursor: pointer;
+					transition: background 0.2s ease, color 0.2s ease;
+					white-space: nowrap;
+
+					&:hover {
+						color: var(--color-text-base);
+					}
+
+					&.is-active {
+						color: var(--ice-color-primary-600);
+						background: color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+					}
+				}
+			}
+
 			/* 公开分享开关组 (2026-11-12 扩展①): 标签 + Switch + 查看按钮 */
 			.share-toggle-wrap {
 				display: inline-flex;

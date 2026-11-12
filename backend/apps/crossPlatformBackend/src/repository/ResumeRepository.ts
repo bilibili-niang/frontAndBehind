@@ -30,11 +30,16 @@ export class ResumeRepository extends BaseRepository<Resume> {
    * @param keyword 标题关键字 (title like, 2026-11-12 扩展④; 空/缺省不过滤)
    * @returns 分页结果 (固定 updatedAt desc)
    */
-  async findByUserId(userId: string, current: number, size: number, keyword?: string) {
+  async findByUserId(userId: string, current: number, size: number, keyword?: string, lang?: string) {
     const where: Record<string, unknown> = { userId }
     const kw = (keyword || '').trim()
     if (kw) {
       where.title = { [Op.like]: `%${kw}%` }
+    }
+    // lang 筛选 (2026-11-12 扩展⑨): 仅接受 zh/en
+    const langTrim = (lang || '').trim()
+    if (langTrim === 'zh' || langTrim === 'en') {
+      where.lang = langTrim
     }
     return await this.paginate(
       { current, size },

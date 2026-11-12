@@ -11,8 +11,8 @@ export const $resumeDetail = (id: string) => {
   return request({ url: `/api/resume/detail/${id}`, method: 'get' })
 }
 
-// 归属 userId 一律取 JWT, 请求体不再携带 (2026-11-12 越权修复)
-export const $resumeCreate = (data: { data: any; img?: string; title?: string }) => {
+// 归属 userId 一律取 JWT, 请求体不再携带 (2026-11-12 越权修复); lang 见扩展⑨多语言
+export const $resumeCreate = (data: { data: any; img?: string; title?: string; lang?: 'zh' | 'en' }) => {
   return request({ url: '/api/resume/create', method: 'post', data })
 }
 

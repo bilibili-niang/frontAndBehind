@@ -246,3 +246,71 @@ test('⑫ copy 深拷贝 + 副本命名；rename 生效；keyword 过滤（2026-
   await request(app.callback()).delete(`/api/resume/delete/${id}`).set(headers)
   await request(app.callback()).delete(`/api/resume/delete/${copyId}`).set(headers)
 })
+
+test('⑬ lang 多语言：create 带 lang=en 落库、默认 zh、copy 继承、list lang 筛选严格断言（2026-11-12 扩展⑨）', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+  const uniqueTag = `langtest_${Date.now().toString(36)}`
+
+  // 默认创建 → lang=zh（列默认）
+  const zhRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ data: { content: {} }, title: `${uniqueTag}_中文` })
+  assert.equal(zhRes.body.success, true, `默认创建应成功：${zhRes.body.msg}`)
+  const zhId = String((zhRes.body.data as any).id)
+  assert.equal((zhRes.body.data as any).lang, 'zh', '默认 lang 应为 zh')
+
+  // 创建带 lang=en → 落库
+  const enRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ data: { content: {} }, title: `${uniqueTag}_english`, lang: 'en' })
+  assert.equal(enRes.body.success, true, `en 创建应成功：${enRes.body.msg}`)
+  const enId = String((enRes.body.data as any).id)
+  assert.equal((enRes.body.data as any).lang, 'en', 'lang=en 应落库')
+
+  // 非法 lang=fr → zod 400
+  const frRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ data: { content: {} }, title: `${uniqueTag}_fr`, lang: 'fr' })
+  assertZodFail(frRes)
+
+  // copy en 简历 → 副本继承 en
+  const copyRes = await request(app.callback())
+    .post(`/api/resume/copy/${enId}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(copyRes.body.success, true, `复制应成功：${copyRes.body.msg}`)
+  const copyId = String((copyRes.body.data as any).id)
+  assert.equal((copyRes.body.data as any).lang, 'en', '副本应继承源 lang=en')
+
+  // list lang=en 筛选：命中 en 记录；zh 记录不得出现（严格断言防恒真）
+  const enList = await request(app.callback())
+    .get('/api/resume/list?current=1&size=100&lang=en')
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(enList.body.success, true, `lang=en 列表应成功：${enList.body.msg}`)
+  const enRecords = (enList.body.data?.records || []) as Array<{ id: number | string; lang: string }>
+  assert.ok(enRecords.some(r => String(r.id) === enId), 'lang=en 筛选应命中 en 简历')
+  assert.ok(enRecords.every(r => r.lang === 'en'), `lang=en 筛选不得混入非 en 行，实际 ${enRecords.length} 条`)
+
+  // list lang=zh 筛选：zh 记录出现、en 记录不出现
+  const zhList = await request(app.callback())
+    .get('/api/resume/list?current=1&size=100&lang=zh')
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(zhList.body.success, true, `lang=zh 列表应成功：${zhList.body.msg}`)
+  const zhRecords = (zhList.body.data?.records || []) as Array<{ id: number | string; lang: string }>
+  assert.ok(zhRecords.some(r => String(r.id) === zhId), 'lang=zh 筛选应命中默认 zh 简历')
+  assert.ok(zhRecords.every(r => r.lang !== 'en'), 'lang=zh 筛选不得混入 en 行')
+
+  // 清理
+  await request(app.callback()).delete(`/api/resume/delete/${zhId}`).set(headers)
+  await request(app.callback()).delete(`/api/resume/delete/${enId}`).set(headers)
+  await request(app.callback()).delete(`/api/resume/delete/${copyId}`).set(headers)
+})

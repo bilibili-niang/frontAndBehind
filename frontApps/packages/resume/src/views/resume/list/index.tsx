@@ -2,8 +2,15 @@ import './index.scss'
 import { defineComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSearchTable, useTableAction, useModal, $resumeDelete, $resumeCopy, $resumeRename, formatDate } from '@pkg/core'
-import { Image, Input, message } from '@pkg/ui'
+import { Image, Input, Tag, message } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
+
+/** 简历语言 (2026-11-12 扩展⑨多语言) */
+const LANG_OPTIONS = [
+  { label: '中文', value: 'zh' },
+  { label: 'English', value: 'en' }
+]
+const langLabel = (v: any) => (v === 'en' ? 'EN' : '中文')
 
 export default defineComponent({
   setup() {
@@ -73,6 +80,12 @@ export default defineComponent({
       { dataIndex: 'id', title: 'ID', width: 100 },
       { dataIndex: 'title', title: '标题', width: 200 },
       {
+        dataIndex: 'lang',
+        title: '语言',
+        width: 80,
+        customRender: ({ text }: any) => <Tag color={text === 'en' ? 'processing' : 'default'}>{langLabel(text)}</Tag>
+      },
+      {
         dataIndex: 'img',
         title: '封面',
         width: 120,
@@ -113,10 +126,11 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable({
       requestURL: '/api/resume/list',
       title: '简历列表',
-      // 标题关键字搜索 (2026-11-12 扩展④): 后端 title like
+      // 标题关键字 + 语言筛选 (2026-11-12 扩展④/⑨)
       filter: () => ({
         list: [
-          { key: 'keyword', label: '标题', type: 'input', flex: 3 }
+          { key: 'keyword', label: '标题', type: 'input', flex: 3 },
+          { key: 'lang', label: '语言', type: 'select', flex: 2, options: LANG_OPTIONS }
         ]
       }),
       table: () => ({ columns: buildColumns() })
