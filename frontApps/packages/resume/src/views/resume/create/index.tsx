@@ -269,10 +269,14 @@ export default defineComponent({
     const onExportPdf = () => {
       qualityModal.value = true
     }
+    // 导出进度态 (2026-11-12 交互优化④)
+    const exportProgress = ref<{ done: number; total: number }>({ done: 0, total: 0 })
     const confirmExport = async () => {
       qualityModal.value = false
       store.setActiveModule(null, null)
       exporting.value = true
+      // 导出进度 (2026-11-12 交互优化④): 逐页更新"第 X / Y 页", 完成成功 toast, 失败提示原因
+      exportProgress.value = { done: 0, total: 0 }
       // 导出按 100% 版式截取：临时复位画布缩放，结束后恢复
       const prevZoom = store.themeConfig.canvasZoom
       store.updateTheme({ canvasZoom: 1 })
@@ -283,6 +287,7 @@ export default defineComponent({
         // 多页 A4：逐页截图组装标准 PDF（每页 794×1123px ≈ 210×297mm）
         const nodes = Array.from(document.querySelectorAll('.a4-pages .a4-page')) as HTMLElement[]
         if (!nodes.length) throw new Error('未找到画布页面')
+        exportProgress.value = { done: 0, total: nodes.length }
         const pdf = await PDFDocument.create()
         for (const node of nodes) {
           const dataUrl = await toPng(node, { cacheBust: true, pixelRatio, style: { boxShadow: 'none', margin: '0' } })
@@ -292,6 +297,7 @@ export default defineComponent({
           const hPt = node.offsetHeight * 0.75
           const page = pdf.addPage([wPt, hPt])
           page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt })
+          exportProgress.value = { done: exportProgress.value.done + 1, total: nodes.length }
         }
         const bytes = await pdf.save()
         const blob = new Blob([bytes], { type: 'application/pdf' })
@@ -303,6 +309,9 @@ export default defineComponent({
         a.click()
         a.remove()
         URL.revokeObjectURL(url)
+        message.success('PDF 已导出')
+      } catch (e: any) {
+        message.error(e?.message || '导出失败')
       } finally {
         store.updateTheme({ canvasZoom: prevZoom })
         document.body.classList.remove('exporting-pdf')
@@ -346,7 +355,9 @@ export default defineComponent({
           <div class="global-overlay">
             <div class="card">
               <div class="spinner" />
-              <div>正在导出 PDF ...</div>
+              <div>
+                正在导出 PDF{exportProgress.value.total > 0 ? ` (第 ${exportProgress.value.done + 1} / ${exportProgress.value.total} 页)` : ' ...'}
+              </div>
             </div>
           </div>
         )}
