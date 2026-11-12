@@ -182,12 +182,18 @@ export interface EventMailInput {
     analysis: string | null
     events: string[]
   }>
+  /** 标题（正文大标题与 subject 共用；默认「盘中事件提醒」，15 分钟批链传「盘中聚合研判」保持原标题识别） */
+  title?: string
+  /** 头部第二行口径小字（默认实时快讯口径；batch 链传「本批新闻 N 条 · 每 15 分钟聚合判定」） */
+  note?: string
 }
 
 export const renderEventMail = (input: EventMailInput): { html: string; subject: string } => {
+  const title = input.title ?? '盘中事件提醒'
+  const note = input.note ?? 'LLM 依据实时快讯判定，中低影响只进时间轴不打扰'
   const head =
-    `<p style="margin:0 0 4px;font-size:17px;font-weight:600">盘中事件：${input.items.length} 条高影响判定</p>` +
-    `<p style="margin:0;font-size:13px;color:${C.faint}">${input.tradeDate} ${input.time} · LLM 依据实时快讯判定，中低影响只进时间轴不打扰</p>`
+    `<p style="margin:0 0 4px;font-size:17px;font-weight:600">${title}：${input.items.length} 条高影响判定</p>` +
+    `<p style="margin:0;font-size:13px;color:${C.faint}">${input.tradeDate} ${input.time} · ${note}</p>`
 
   const blocks = input.items
     .map(it => {
@@ -207,7 +213,7 @@ export const renderEventMail = (input: EventMailInput): { html: string; subject:
     .join('')
 
   return {
-    html: wrap('盘中事件关联分析', head + blocks),
-    subject: `盘中事件提醒（${input.tradeDate} ${input.time}，高影响 ${input.items.length} 项）`
+    html: wrap(title, head + blocks),
+    subject: `${title}（${input.tradeDate} ${input.time}，高影响 ${input.items.length} 项）`
   }
 }
