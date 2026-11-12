@@ -16,7 +16,7 @@ import {
  *
  * 安全策略：
  *   1. RESUME_PUBLIC_V2_ENABLED !== 'true' 时一律返 503（默认 false）
- *   2. 当前实现不过滤 isPublic（字段不存在），等 schema 升级后改 Repository
+ *   2. Repository 已按 isPublic=1 过滤（schema 已含 isPublic 字段，2026-11-12 更新）
  *   3. 生产环境严禁打开 RESUME_PUBLIC_V2_ENABLED 开关
  *
  * 详细风险与启用步骤见同目录 PUBLIC_API_README.md
@@ -31,7 +31,7 @@ class ResumePublicController {
     summary: '公开简历列表（SSG 用）',
     tags: ['简历', '公开'],
     description:
-      '⚠️ 仅 SSG 钩子在 build 阶段调用。需要 env RESUME_PUBLIC_V2_ENABLED=true。当前实现不过滤 isPublic（字段不存在），详见 PUBLIC_API_README.md',
+      '⚠️ 仅 SSG 钩子在 build 阶段调用。需要 env RESUME_PUBLIC_V2_ENABLED=true。已按 isPublic=1 过滤，但当前无 API 可置 1，详见 PUBLIC_API_README.md',
     request: {
       query: resumePublicListQuery
     }

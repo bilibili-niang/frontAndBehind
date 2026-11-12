@@ -4,6 +4,8 @@
  * 覆盖：①简历管理组无 token → 401（create/list/detail/update/delete）；
  * ②JWT 组 admin 头 → 200（list/detail 假 ID）；③POST /resume/create 缺参 → 400（zod 拒绝）；
  * ④POST /resume-ai/summary/:id 无 token → 401（AI 触发型，仅测 401 分支）。
+ * 2026-11-12 归属越权修复补：⑥create 携带他人 userId 仍归属 token 用户；
+ * ⑦update 携带 userId 字段被忽略（白名单 data/img/title）；⑧list size=9999 截断为 100。
  *
  * 运行（在 backend/apps/crossPlatformBackend 下）：
  *   pnpm test:http（单文件：cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test --test-concurrency=2 ../../.test/crossPlatformBackend/http/resume.test.ts）
@@ -73,4 +75,68 @@ test('⑤ POST /resume-ai/summary/:id 无 token → 401（AI 触发型只测 401
     .send({})
 
   assert.equal(res.status, 401, `无 token 应 401，实际 ${res.status}`)
+})
+
+test('⑥ 归属越权防护：create 携带他人 userId 仍归属 token 用户', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+
+  const createRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ userId: 'attacker-target-user', data: { content: {} }, title: '越权测试' })
+
+  assert.equal(createRes.status, 200, `创建应成功，实际 ${createRes.status}`)
+  assert.equal(createRes.body.success, true, `创建应成功：${createRes.body.msg}`)
+  const created = createRes.body.data as { id: number | string; userId: string }
+  assert.ok(created?.id, '应返回创建的简历 id')
+  assert.notEqual(String(created.userId), 'attacker-target-user', '归属不得取请求体 userId')
+
+  // 列表按 token 归属查询：能查到即证明归属为 token 用户
+  const listRes = await request(app.callback())
+    .get('/api/resume/list?current=1&size=100')
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(listRes.body.success, true, `列表应成功：${listRes.body.msg}`)
+  const ids = ((listRes.body.data?.records || []) as Array<{ id: number | string }>).map((r) => String(r.id))
+  assert.ok(ids.includes(String(created.id)), '创建的简历应出现在 token 用户的列表中')
+
+  await request(app.callback()).delete(`/api/resume/delete/${created.id}`).set(headers)
+})
+
+test('⑦ update 携带 userId 字段被忽略（白名单 data/img/title）', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+
+  const createRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ data: {}, title: '白名单测试' })
+  assert.equal(createRes.body.success, true, `创建应成功：${createRes.body.msg}`)
+  const id = (createRes.body.data as { id: number | string }).id
+
+  const updateRes = await request(app.callback())
+    .put(`/api/resume/update/${id}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ userId: 'someone-else', title: '改后标题' })
+  assert.equal(updateRes.status, 200, `更新应 200，实际 ${updateRes.status}`)
+  assert.equal(updateRes.body.success, true, `更新应成功：${updateRes.body.msg}`)
+  assert.equal(updateRes.body.data?.title, '改后标题', '白名单字段 title 应生效')
+  assert.notEqual(String(updateRes.body.data?.userId), 'someone-else', '注入的 userId 应被忽略')
+
+  await request(app.callback()).delete(`/api/resume/delete/${id}`).set(headers)
+})
+
+test('⑧ list size=9999 截断为 100', async () => {
+  const app = await buildApp()
+  const res = await request(app.callback())
+    .get('/api/resume/list?current=1&size=9999')
+    .set(await adminAuthHeaders())
+    .set('Accept', 'application/json')
+
+  assert.equal(res.body.success, true, `列表应成功：${res.body.msg}`)
+  assert.ok((res.body.data?.size ?? 0) <= 100, `size 应截断 <=100，实际 ${res.body.data?.size}`)
 })

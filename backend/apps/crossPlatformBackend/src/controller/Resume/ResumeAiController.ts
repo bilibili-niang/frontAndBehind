@@ -40,8 +40,8 @@ class ResumeAiController {
 
       const provider = getAiSummaryProvider()
       const result = await provider.summarize({
-        title: (resume as any).title || null,
-        data: (resume as any).data || null,
+        title: resume.title || null,
+        data: resume.data || null,
         maxLength: 200
       })
 

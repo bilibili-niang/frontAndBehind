@@ -1,11 +1,11 @@
-// 简历主实体
+// 简历主实体 (与后端 resume 表契约对齐: 序列化数据在 data 字段, 封面在 img 字段)
 export interface Resume {
-  id: string;            // UUID
-  userId: string;        // 所属用户
+  id: string;            // 主键
+  userId: string;        // 所属用户 (后端按 JWT 归属)
   title: string;         // 简历标题
-  cover?: string;        // 缩略图 URL (可选，用于列表页优化)
-  content: ResumeContent;// 核心数据内容
-  themeConfig: ThemeConfig; // 主题配置
+  img?: string;          // 封面图 URL
+  data: string;          // 序列化 JSON: store.toObject() 产出的 { content, themeConfig }
+  isPublic?: number;     // 是否公开: 1公开 0私密
   createdAt: string;
   updatedAt: string;
 }

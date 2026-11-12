@@ -1,11 +1,11 @@
 import './index.scss'
-import { defineComponent, onMounted, ref, computed, watch, nextTick } from 'vue'
+import { defineComponent, onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
 import Center from './components/center'
 import Left from './components/left'
 import Right from './components/right'
 import { useResumeStore } from '@pkg/resume'
 import { useRoute, useRouter } from 'vue-router'
-import { $resumeDetail, $resumeCreate, $resumeUpdate, useUserStore } from '@pkg/core'
+import { $resumeDetail, $resumeCreate, $resumeUpdate } from '@pkg/core'
 import { Button, Input, message } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
@@ -23,52 +23,118 @@ export default defineComponent({
     const exporting = ref(false)
     const quality = ref<'low'|'normal'|'high'>('normal')
 
+    // 未保存修改守卫 (2026-11-12): 加载完成后再武装脏标记, 避免初始加载误报
+    const dirty = ref(false)
+    let armed = false
+    watch(
+      () => JSON.stringify(store.toObject()) + '|' + title.value,
+      () => {
+        if (armed) dirty.value = true
+      }
+    )
+    const armDirty = async () => {
+      await nextTick()
+      dirty.value = false
+      armed = true
+    }
+    // 保存成功后清脏: 等 watch 回调 flush 完再清 (如 create 的 setResumeId 会触发一次), 守卫保持武装
+    const clearDirty = async () => {
+      await nextTick()
+      dirty.value = false
+    }
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty.value) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+
     const loadOrReset = async (rid: string) => {
       if (rid) {
-        const res: any = await $resumeDetail(rid)
-        const payload = res?.data?.data
-        store.reset()
-        store.fromJSON(payload || '{}')
-        store.setResumeId(String(res?.data?.id || rid))
-        title.value = res?.data?.title || title.value
+        try {
+          const res: any = await $resumeDetail(rid)
+          if (!res?.success) {
+            // 详情 404/无权: 提示并回首页, 不进入编辑态 (2026-11-12 边界场景)
+            message.error(res?.msg || '简历不存在或无权访问')
+            store.reset()
+            title.value = '未命名简历'
+            router.replace('/resume/home')
+            return
+          }
+          store.reset()
+          store.fromJSON(res?.data?.data || '{}')
+          store.setResumeId(String(res?.data?.id || rid))
+          title.value = res?.data?.title || title.value
+        } catch (e: any) {
+          message.error(e?.response?.data?.msg || e?.message || '加载失败')
+          store.reset()
+          router.replace('/resume/home')
+          return
+        }
       } else {
         store.reset()
         title.value = '未命名简历'
       }
+      await armDirty()
     }
-    onMounted(async () => { await loadOrReset(id) })
+    onMounted(async () => {
+      window.addEventListener('beforeunload', onBeforeUnload)
+      await loadOrReset(id)
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    })
+    // 保存/创建: 必判 success, 失败给真实原因且不给成功提示 (2026-11-12 假成功修复)
     const onSave = async () => {
+      if (saving.value) return
       saving.value = true
       try {
-        const uid = String(useUserStore().userInfo?.id || '')
-        const payload = { userId: uid, data: store.toObject(), img: '', title: title.value }
+        const payload = { data: store.toObject(), img: '', title: title.value }
         if (store.resumeId) {
-          await $resumeUpdate(store.resumeId, payload as any)
+          const res: any = await $resumeUpdate(store.resumeId, payload)
+          if (!res?.success) {
+            message.error(res?.msg || '保存失败')
+            return
+          }
+          await clearDirty()
           message.success('已保存修改')
         } else {
-          const res: any = await $resumeCreate(payload as any)
+          const res: any = await $resumeCreate(payload)
+          if (!res?.success) {
+            message.error(res?.msg || '创建失败')
+            return
+          }
           if (res?.data?.id) store.setResumeId(String(res.data.id))
+          await clearDirty()
           message.success('已创建并保存')
         }
       } catch (e: any) {
-        message.error(e?.message || '保存失败')
+        message.error(e?.response?.data?.msg || e?.message || '保存失败')
       } finally {
         saving.value = false
       }
     }
     const onNew = async () => {
+      if (saving.value) return
+      saving.value = true
       try {
-        const uid = String(useUserStore().userInfo?.id || '')
-        const payload = { userId: uid, data: store.toObject(), img: '', title: title.value }
-        const res: any = await $resumeCreate(payload as any)
+        const payload = { data: store.toObject(), img: '', title: title.value }
+        const res: any = await $resumeCreate(payload)
+        if (!res?.success) {
+          message.error(res?.msg || '新建失败')
+          return
+        }
         const newId = String(res?.data?.id || '')
         if (newId) {
           store.setResumeId(newId)
           await router.replace({ query: { id: newId } })
+          await clearDirty()
           message.success('已创建新简历')
         }
       } catch (e: any) {
-        message.error(e?.message || '新建失败')
+        message.error(e?.response?.data?.msg || e?.message || '新建失败')
+      } finally {
+        saving.value = false
       }
     }
     const onExportPdf = () => {

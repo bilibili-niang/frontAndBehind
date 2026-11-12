@@ -1,5 +1,5 @@
 import './index.scss'
-import { defineComponent, computed } from 'vue'
+import { defineComponent, computed, ref, watch } from 'vue'
 import { Button, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
 import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
@@ -9,17 +9,31 @@ export default defineComponent({
   setup() {
     const store = useResumeStore()
 
+    // 技能模块级行文本视图: 本地态承载输入 (光标稳定), 每次输入直写 store 同步画布/左栏
+    const skillsText = ref('')
+    watch(
+      () => store.activeModuleId,
+      (id) => {
+        if (id === 'skills') skillsText.value = store.getSkillsText()
+      },
+      { immediate: true }
+    )
+    const onSkillsInput = (v: any) => {
+      skillsText.value = String(v ?? '')
+      store.setSkillsFromText(skillsText.value)
+    }
+
     // 获取当前选中的数据
     const currentData = computed(() => {
       const { activeModuleId, activeModuleType, content } = store
       if (!activeModuleId) return null
-      
+
       if (activeModuleType === 'style') {
         return { pagePadding: store.themeConfig.pagePadding }
       }
-      
+
       if (activeModuleId === 'profile') return content.profile
-      if (activeModuleId === 'skills') return { detail: content.skills.join('\n') } // 特殊处理技能列表
+      if (activeModuleId === 'skills') return { detail: store.getSkillsText() } // 模块级行文本视图
 
       // 列表型数据
       const listMap: Record<string, keyof typeof content> = {
@@ -27,6 +41,7 @@ export default defineComponent({
         work: 'experiences',
         project: 'projects',
         award: 'awards',
+        skills: 'skills',
         custom: 'customModules'
       }
       const listKey = listMap[activeModuleType || '']
@@ -52,19 +67,17 @@ export default defineComponent({
       }
 
       if (activeModuleId === 'skills') {
-         // 技能特殊处理：字符串换行分割
-         if (key === 'detail') {
-           const skills = (val || '').split('\n').filter((s: string) => s.trim())
-           store.updateModuleData('skills', skills)
-         }
-         return
+        // 模块级视图统一走 store 技能读写入口 (行文本经 setSkillsFromText 映射为 SkillItem[])
+        if (key === 'detail') store.setSkillsFromText(val)
+        return
       }
 
       const listMap: Record<string, any> = {
         education: 'educations',
         work: 'experiences',
         project: 'projects',
-        award: 'awards'
+        award: 'awards',
+        skills: 'skills'
       }
       const listKey = listMap[activeModuleType || '']
       if (listKey) {
@@ -77,11 +90,12 @@ export default defineComponent({
       const { activeModuleId, activeModuleType } = store
       if (!activeModuleId) return
 
-      const listMap: Record<string, 'educations' | 'experiences' | 'projects' | 'awards'> = {
+      const listMap: Record<string, 'educations' | 'experiences' | 'projects' | 'awards' | 'skills'> = {
         education: 'educations',
         work: 'experiences',
         project: 'projects',
-        award: 'awards'
+        award: 'awards',
+        skills: 'skills'
       }
       const listKey = listMap[activeModuleType || '']
       if (!listKey) return
@@ -280,7 +294,7 @@ export default defineComponent({
                 </div>
                 <div class="field-block">
                   <div class="field-label">显示分隔线</div>
-                  <div style={{ width: '48px' }}>
+                  <div class="field-switch">
                     <Switch checked={store.themeConfig.blockDividerEnabled !== false} onClick={() => update('blockDividerEnabled', !(store.themeConfig.blockDividerEnabled !== false))} />
                   </div>
                 </div>
@@ -355,11 +369,11 @@ export default defineComponent({
                    <div class="field-block"><div class="field-label">学校名称</div><Input value={currentData.value.school} onUpdate:modelValue={(v: any) => update('school', v)} /></div>
                    <div class="field-block"><div class="field-label">专业</div><Input value={currentData.value.major} onUpdate:modelValue={(v: any) => update('major', v)} /></div>
                    <div class="flex gap-2">
-                      <div class="field-block" style={{flex:1}}><div class="field-label">学历</div><Input value={currentData.value.degree} onUpdate:modelValue={(v: any) => update('degree', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">学历</div><Input value={currentData.value.degree} onUpdate:modelValue={(v: any) => update('degree', v)} /></div>
                    </div>
                    <div class="flex gap-2">
-                      <div class="field-block" style={{flex:1}}><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block" style={{flex:1}}><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
                    </div>
                  </div>
 
@@ -400,8 +414,8 @@ export default defineComponent({
                    <div class="field-block"><div class="field-label">公司名称</div><Input value={currentData.value.company} onUpdate:modelValue={(v: any) => update('company', v)} /></div>
                    <div class="field-block"><div class="field-label">职位</div><Input value={currentData.value.position} onUpdate:modelValue={(v: any) => update('position', v)} /></div>
                    <div class="flex gap-2">
-                      <div class="field-block" style={{flex:1}}><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block" style={{flex:1}}><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
                    </div>
                  </div>
 
@@ -442,8 +456,8 @@ export default defineComponent({
                    <div class="field-block"><div class="field-label">项目名称</div><Input value={currentData.value.name} onUpdate:modelValue={(v: any) => update('name', v)} /></div>
                    <div class="field-block"><div class="field-label">担任角色</div><Input value={currentData.value.role} onUpdate:modelValue={(v: any) => update('role', v)} /></div>
                    <div class="flex gap-2">
-                      <div class="field-block" style={{flex:1}}><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block" style={{flex:1}}><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
                    </div>
                  </div>
 
@@ -483,8 +497,8 @@ export default defineComponent({
                   <div class="field-section-title">基本信息</div>
                   <div class="field-block"><div class="field-label">奖项名称</div><Input value={currentData.value.name} onUpdate:modelValue={(v: any) => update('name', v)} /></div>
                   <div class="flex gap-2">
-                    <div class="field-block" style={{flex:1}}><div class="field-label">级别</div><Input value={currentData.value.level} onUpdate:modelValue={(v: any) => update('level', v)} /></div>
-                    <div class="field-block" style={{flex:1}}><div class="field-label">颁发机构</div><Input value={currentData.value.org} onUpdate:modelValue={(v: any) => update('org', v)} /></div>
+                    <div class="field-block field-block-grow"><div class="field-label">级别</div><Input value={currentData.value.level} onUpdate:modelValue={(v: any) => update('level', v)} /></div>
+                    <div class="field-block field-block-grow"><div class="field-label">颁发机构</div><Input value={currentData.value.org} onUpdate:modelValue={(v: any) => update('org', v)} /></div>
                   </div>
                   <div class="field-block"><div class="field-label">获奖时间</div><Input value={currentData.value.date} onUpdate:modelValue={(v: any) => update('date', v)} /></div>
                 </div>
@@ -503,8 +517,8 @@ export default defineComponent({
               </div>
             )}
 
-            {/* 技能表单 */}
-            {store.activeModuleType === 'skills' && currentData.value && (
+            {/* 技能单项表单 (点画布或左栏具体技能项) */}
+            {store.activeModuleType === 'skills' && store.activeModuleId !== 'skills' && currentData.value && (
                <div class="field-group">
                  {/* 渲染设置章节 */}
                  <div class="field-section">
@@ -524,7 +538,8 @@ export default defineComponent({
                  <div class="field-section">
                    <div class="field-section-title">技能内容</div>
                    <div class="field-block">
-                     <Textarea rows={6} value={currentData.value.detail} onUpdate:value={(v: any) => update('detail', v)} />
+                     <div class="field-label">技能名称</div>
+                     <Input value={currentData.value.name} onUpdate:modelValue={(v: any) => update('name', v)} />
                      {currentData.value.renderMode === 'markdown' && (
                        <div class="markdown-hint">
                          支持 **粗体**、*斜体*、`代码`、[链接](url)、# 标题、- 列表、{'>'} 引用 等语法
@@ -533,6 +548,20 @@ export default defineComponent({
                    </div>
                  </div>
                </div>
+            )}
+
+            {/* 技能模块级行文本视图 (点左栏"专业技能"标题, 批量增删) */}
+            {store.activeModuleId === 'skills' && (
+              <div class="field-group">
+                <div class="field-section">
+                  <div class="field-section-title">技能列表</div>
+                  <div class="field-block">
+                    <div class="field-label">每行一个技能</div>
+                    <Textarea rows={8} value={skillsText.value} onUpdate:value={onSkillsInput} />
+                    <div class="markdown-hint">回车换行分隔, 左栏与画布实时同步</div>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Markdown 样式配置 */}
@@ -614,7 +643,7 @@ export default defineComponent({
                   </div>
                   <div class="field-block">
                     <div class="field-label">显示下划线</div>
-                    <div style={{ width: '48px' }}>
+                    <div class="field-switch">
                       <Switch checked={store.themeConfig.markdownConfig?.link.underline !== false} onClick={() => store.updateMarkdownConfig('link.underline', !(store.themeConfig.markdownConfig?.link.underline !== false))} />
                     </div>
                   </div>

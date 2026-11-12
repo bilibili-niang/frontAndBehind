@@ -9,11 +9,19 @@ import {
   resumeUpdateReq,
   resumeUpdateRes
 } from './type'
-import { jwtMust, validateUserExist } from '@/middleware'
+import { jwtMust } from '@/middleware'
+import { error as logError } from '@/config/log4j'
 
 import { headerParams, paginationQuery } from '@/controller/common'
-import { resumeService } from '@/service/ResumeService'
+import { resumeService, type UpdateResumeData } from '@/service/ResumeService'
 import { KoaContextWithUser } from '@/types'
+
+/** 分页参数规范化 (§17.4): 非法值回退默认, 超限截断; size 上限 100 防恶意大分页 */
+const normalizePage = (value: unknown, fallback: number, max: number) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback
+  return Math.min(Math.floor(parsed), max)
+}
 
 /**
  * 简历控制器
@@ -33,8 +41,8 @@ class ResumeController {
     }
   })
   @body(resumeCreateReq)
-  @middlewares([jwtMust, validateUserExist])
-  async createResume(ctx: Context, args: ParsedArgs<{ body: any }>) {
+  @middlewares([jwtMust])
+  async createResume(ctx: Context, args: ParsedArgs<{ data?: object; img?: string; title?: string }>) {
     try {
       const userId = getCurrentUserId(ctx)
       if (!userId) {
@@ -42,9 +50,12 @@ class ResumeController {
         return
       }
 
+      // 归属只取 JWT, 请求体白名单 (data/img/title): 防越权写入与字段注入 (2026-11-12)
       const res = await resumeService.create({
         userId,
-        ...args.body
+        data: args.body?.data,
+        img: args.body?.img,
+        title: args.body?.title
       })
 
       ctx.body = ctxBody({
@@ -54,12 +65,13 @@ class ResumeController {
         data: res
       })
     } catch (e: unknown) {
-      const error = e as { errors?: Array<{ message: string }>; message?: string }
+      const error = e as { message?: string }
+      logError('[Resume] 创建简历失败:', error?.message || String(e))
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
-        msg: error.message || '创建失败',
-        data: error?.errors?.[0]?.message
+        msg: '创建失败',
+        data: null
       })
     }
   }
@@ -88,8 +100,8 @@ class ResumeController {
       }
 
       const { size, page, current } = (ctx as KoaContextWithUser).parsed?.query || { size: 20, page: 1 }
-      const pageNum = Number(current ? current : (page || 1)) || 1
-      const sizeNum = Number(size) || 20
+      const pageNum = normalizePage(current || page || 1, 1, 100000)
+      const sizeNum = normalizePage(size, 20, 100)
 
       const result = await resumeService.getResumeList(userId, pageNum, sizeNum)
 
@@ -101,11 +113,12 @@ class ResumeController {
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
+      logError('[Resume] 获取简历列表失败:', error?.message || String(e))
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '获取简历列表失败',
-        data: error?.message || '服务器错误'
+        data: null
       })
     }
   }
@@ -168,11 +181,12 @@ class ResumeController {
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
+      logError('[Resume] 获取简历详情失败:', error?.message || String(e))
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '获取简历详情失败',
-        data: error?.message || '服务器错误'
+        data: null
       })
     }
   }
@@ -192,7 +206,7 @@ class ResumeController {
   @body(resumeUpdateReq)
   @middlewares([jwtMust])
   @responses(resumeUpdateRes)
-  async updateResume(ctx: Context, args: ParsedArgs<{ body: any }>) {
+  async updateResume(ctx: Context, args: ParsedArgs<UpdateResumeData>) {
     try {
       const id = ctx.params.id
       if (!id) {
@@ -236,11 +250,12 @@ class ResumeController {
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
+      logError('[Resume] 更新简历失败:', error?.message || String(e))
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '更新简历失败',
-        data: error?.message || '服务器错误'
+        data: null
       })
     }
   }
@@ -304,11 +319,12 @@ class ResumeController {
       })
     } catch (e: unknown) {
       const error = e as { message?: string }
+      logError('[Resume] 删除简历失败:', error?.message || String(e))
       ctx.body = ctxBody({
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: '删除简历失败',
-        data: error?.message || '服务器错误'
+        data: null
       })
     }
   }

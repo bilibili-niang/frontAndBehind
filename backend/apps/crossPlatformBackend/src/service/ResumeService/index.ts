@@ -2,22 +2,22 @@ import { resumeRepository, } from '@/repository/ResumeRepository'
 import { Model } from 'sequelize'
 
 /**
- * 创建简历数据
+ * 创建简历数据 (白名单字段, 不接受任意键透传)
  */
 export interface CreateResumeData {
   userId: string
   data?: object
+  img?: string
   title?: string
-  [key: string]: unknown
 }
 
 /**
- * 更新简历数据
+ * 更新简历数据 (白名单字段, 不接受任意键透传)
  */
 export interface UpdateResumeData {
   data?: object
+  img?: string
   title?: string
-  [key: string]: unknown
 }
 
 /**
@@ -69,11 +69,15 @@ export class ResumeService {
    * @returns 创建的简历
    */
   async create(data: CreateResumeData): Promise<ResumeListItem> {
-    // 将 data 对象转为 JSON 字符串
-    const createData: any = { ...data }
+    // 字段白名单 + data 对象转 JSON 字符串 (2026-11-12: 防字段注入)
+    const createData: { userId: string; data?: string; img?: string; title?: string } = {
+      userId: data.userId
+    }
     if (data.data && typeof data.data === 'object') {
       createData.data = JSON.stringify(data.data)
     }
+    if (data.img !== undefined) createData.img = data.img
+    if (data.title !== undefined) createData.title = data.title
 
     const resume = await resumeRepository.create(createData)
     // @ts-ignore
@@ -122,11 +126,13 @@ export class ResumeService {
    * @returns 更新后的简历或null
    */
   async update(id: string, userId: string, data: UpdateResumeData): Promise<ResumeListItem | null> {
-    // 将 data 对象转为 JSON 字符串
-    const updateData: any = { ...data }
+    // 字段白名单 (data/img/title): 忽略任何 userId 等注入字段 (2026-11-12 越权修复)
+    const updateData: { data?: string; img?: string; title?: string } = {}
     if (data.data && typeof data.data === 'object') {
       updateData.data = JSON.stringify(data.data)
     }
+    if (data.img !== undefined) updateData.img = data.img
+    if (data.title !== undefined) updateData.title = data.title
 
     const count = await resumeRepository.updateByIdAndUserId(id, userId, updateData)
 

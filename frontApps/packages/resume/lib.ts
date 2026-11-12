@@ -23,7 +23,9 @@ export const resumeRoutes: IRoute[] = [
           hideInMenu: true,
           purePage: true,
           order: 2,
-          keepAlive: true
+          keepAlive: true,
+          // 个人数据页: 守卫登录态 + robots noindex (2026-11-12)
+          requiresAuth: true
         },
         component: () => import('./src/views/resume/home')
       },
@@ -32,7 +34,8 @@ export const resumeRoutes: IRoute[] = [
         name: 'resume-list',
         meta: {
           title: '简历列表',
-          order: 1
+          order: 1,
+          requiresAuth: true
         },
         component: () => import('./src/views/resume/list')
       },
@@ -45,7 +48,8 @@ export const resumeRoutes: IRoute[] = [
           [ROUTE_META_PURE]: true,
           // 三栏编辑器各自内部滚动：外层卡片锁到内容区视口高
           fillHeight: true,
-          order: 2
+          order: 2,
+          requiresAuth: true
         },
         component: () => import('./src/views/resume/create')
       }

@@ -20,13 +20,14 @@ export default defineComponent({
   setup() {
     const store = useResumeStore()
     const expanded = ref<Record<string, boolean>>({})
-    const listTypes = new Set(['education', 'work', 'project', 'award'])
+    const listTypes = new Set(['education', 'work', 'project', 'award', 'skills'])
 
     const inferListTypeById = (id: string): string | null => {
       if (store.content.educations?.some((x: any) => x.id === id)) return 'education'
       if (store.content.experiences?.some((x: any) => x.id === id)) return 'work'
       if (store.content.projects?.some((x: any) => x.id === id)) return 'project'
       if ((store.content as any).awards?.some((x: any) => x.id === id)) return 'award'
+      if (store.content.skills?.some((x: any) => x.id === id)) return 'skills'
       return null
     }
 
@@ -141,7 +142,7 @@ export default defineComponent({
       }
     }
     const selectItem = (type: string, id: string) => {
-      const typeMap: Record<string, string> = { education: 'education', work: 'work', project: 'project', award: 'award' }
+      const typeMap: Record<string, string> = { education: 'education', work: 'work', project: 'project', award: 'award', skills: 'skills' }
       store.setActiveModule(id, typeMap[type])
     }
     // 长按拖动排序结果写回 store 数组（左侧列表与右侧简历预览共用同一数据源，顺序自动同步）
