@@ -7,7 +7,7 @@
  */
 import { defineComponent, onMounted, ref } from 'vue'
 import { Button, Tabs, TabPane, Tag, message } from '@pkg/ui'
-import { fetchHitStats, fetchOutlookList, type HitSummary, type HitTimelineItem, type MarketOutlookRow } from '@/api/market'
+import { fetchHitStats, fetchHitBuckets, fetchOutlookList, type HitBuckets, type HitSummary, type HitTimelineItem, type MarketOutlookRow } from '@/api/market'
 import { MARKET_DIRECTIONS, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import HitCurve from './components/HitCurve'
@@ -28,6 +28,7 @@ export default defineComponent({
     const records = ref<MarketOutlookRow[]>([])
     const summary = ref<HitSummary | null>(null)
     const timeline = ref<HitTimelineItem[]>([])
+    const buckets = ref<HitBuckets | null>(null)
     const loading = ref(false)
     const current = ref(1)
     const size = ref(20)
@@ -37,9 +38,10 @@ export default defineComponent({
     const load = async () => {
       loading.value = true
       try {
-        const [listRes, statRes] = await Promise.all([
+        const [listRes, statRes, bucketRes] = await Promise.all([
           fetchOutlookList({ direction: activeKey.value, current: current.value, size: size.value }),
-          fetchHitStats({ direction: activeKey.value, days: 60 })
+          fetchHitStats({ direction: activeKey.value, days: 60 }),
+          fetchHitBuckets({ direction: activeKey.value })
         ])
         const listData = listRes?.getData()
         if (listData) {
@@ -52,6 +54,10 @@ export default defineComponent({
           timeline.value = statData.timeline
         } else {
           message.error('命中统计读取失败')
+        }
+        const bucketData = bucketRes?.getData()
+        if (bucketData) {
+          buckets.value = bucketData
         }
       } finally {
         loading.value = false
@@ -165,6 +171,27 @@ export default defineComponent({
           <div class="ice-market-outlook__curve">
             <div class="ice-market-outlook__curve-title">命中曲线（柱=单轮基准涨跌红涨绿跌；线=滚动命中率 10 轮窗口）</div>
             <HitCurve timeline={timeline.value} />
+          </div>
+        )}
+        {buckets.value && (
+          <div class="ice-market-outlook__buckets">
+            <div class="ice-market-outlook__curve-title">命中率分桶（对照随机基准 {buckets.value.baselineRandom}%——低于基准即不如抛硬币）</div>
+            {(['byAction', 'byConviction', 'byDirection'] as const).map(group => (
+              <div key={group} class="ice-market-outlook__bucket-group">
+                <span class="ice-market-outlook__bucket-label">
+                  {group === 'byAction' ? '按操作' : group === 'byConviction' ? '按把握度' : '按方向'}
+                </span>
+                {Object.entries(buckets.value![group]).map(([key, b]) => (
+                  <span key={key} class="ice-market-outlook__bucket-item">
+                    {key} {b.total} 轮 · 命中率{' '}
+                    <b class="ice-market-outlook__bucket-rate" data-rate={b.hitRate === null ? 'na' : b.hitRate >= buckets.value!.baselineRandom ? 'good' : 'bad'}>
+                      {b.hitRate === null ? '--' : b.hitRate + '%'}
+                    </b>
+                  </span>
+                ))}
+                {Object.keys(buckets.value![group]).length === 0 && <span class="ice-market-outlook__bucket-item">暂无数据</span>}
+              </div>
+            ))}
           </div>
         )}
         <div class="ice-market-outlook__timeline">

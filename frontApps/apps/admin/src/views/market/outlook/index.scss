@@ -203,3 +203,47 @@
 .ice-market-outlook__pager-text {
   color: var(--color-text-secondary);
 }
+
+// 命中率分桶（T0-4）：三组桶行式布局，命中率与随机基准对照着色
+.ice-market-outlook__buckets {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-text-base) 10%, transparent);
+  border-radius: 8px;
+}
+
+.ice-market-outlook__bucket-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ice-market-outlook__bucket-label {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  min-width: 64px;
+}
+
+.ice-market-outlook__bucket-item {
+  color: var(--color-text-secondary);
+}
+
+.ice-market-outlook__bucket-rate {
+  font-weight: 600;
+
+  &[data-rate='good'] {
+    color: var(--market-up);
+  }
+
+  &[data-rate='bad'] {
+    color: var(--market-down);
+  }
+
+  &[data-rate='na'] {
+    color: var(--market-flat);
+  }
+}

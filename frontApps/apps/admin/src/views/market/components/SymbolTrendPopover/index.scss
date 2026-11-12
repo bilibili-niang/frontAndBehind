@@ -20,7 +20,7 @@
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 8px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-text-base) 10%, transparent);
   }
 
   &__title {
@@ -68,13 +68,26 @@
   &__pct {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+
+    // 涨跌语义色（.docs/11-12 P5）：data-change 驱动；数据不足时无属性走默认色
+    &[data-change='up'] {
+      color: var(--market-up);
+    }
+
+    &[data-change='down'] {
+      color: var(--market-down);
+    }
+
+    &[data-change='flat'] {
+      color: var(--market-flat);
+    }
   }
 
   &__spark-wrap {
     position: relative;
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    border-top: 1px solid color-mix(in srgb, var(--color-text-base) 10%, transparent);
   }
 
   &__spark {

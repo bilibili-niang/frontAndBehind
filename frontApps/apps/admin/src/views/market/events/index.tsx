@@ -5,12 +5,13 @@
  * - 周/月/季/年：周期聚合桶（判定组数/级别分布/方向占比），桶内「查看明细」下钻该周期明细流
  * 数据源：/api/market/events（明细，start/end 范围）与 /api/market/events/summary（聚合，before 游标）。
  */
-import { defineComponent, onMounted, ref, computed } from 'vue'
+import { defineComponent, onMounted, onBeforeUnmount, ref, computed } from 'vue'
 import { Button, DatePicker, Empty, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
-import { changeColor, changeText } from '@/constants/market'
+import { changeTone, changeText } from '@/constants/market'
 import { fetchEventImpacts, fetchEventSummary, type EventGranularity, type EventImpactRow, type EventSummaryBucket } from '@/api/market'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
+import { realtimeClient } from '@/services/realtimeClient'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -20,16 +21,12 @@ export const routeMeta: RouteMeta = {
   role: 'admin'
 }
 
-const IMPACT_META: Record<string, { label: string; color: string }> = {
-  high: { label: '高影响', color: '#f5222d' },
-  medium: { label: '中影响', color: '#fa8c16' },
-  low: { label: '低影响', color: '#8c8c8c' }
-}
-
-const DIRECTION_COLOR: Record<string, string> = {
-  利好: '#f5222d',
-  利空: '#52c41a',
-  中性: '#8c8c8c'
+// 影响等级只留文案；色值收敛 common.scss 的 --market-*，DOM 经 data-impact/data-tone
+// 由 index.scss 控色（.docs/11-12/代码审查问题修复需求.md P5）
+const IMPACT_META: Record<string, { label: string }> = {
+  high: { label: '高影响' },
+  medium: { label: '中影响' },
+  low: { label: '低影响' }
 }
 
 const GRANULARITY_LABEL: Record<EventGranularity, string> = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' }
@@ -167,15 +164,28 @@ export default defineComponent({
 
     onMounted(loadDay)
 
+    // T1-8 页内实时：事件判定完成即刷新（WS 无重放，退订靠 onBeforeUnmount；手动刷新兜底断线期丢事件）
+    let unsubEvents: (() => void) | null = null
+    onMounted(() => {
+      unsubEvents = realtimeClient.subscribe(`market:events:${todayBeijing()}`, () => {
+        void loadDay()
+      })
+    })
+    onBeforeUnmount(() => {
+      unsubEvents?.()
+      unsubEvents = null
+    })
+
     /** 级别分布条（三段横条） */
     const impactBar = (b: { high: number; medium: number; low: number }) => {
       const total = b.high + b.medium + b.low
       if (!total) return null
       return (
         <div class="event-timeline__bar">
-          {b.high > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.high / total) * 100}%`, background: IMPACT_META.high.color }} />}
-          {b.medium > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.medium / total) * 100}%`, background: IMPACT_META.medium.color }} />}
-          {b.low > 0 && <div class="event-timeline__bar-seg" style={{ width: `${(b.low / total) * 100}%`, background: IMPACT_META.low.color }} />}
+          {/* width 为数据驱动尺寸（备案例外），色由 data-impact 进 scss */}
+          {b.high > 0 && <div class="event-timeline__bar-seg" data-impact="high" style={{ width: `${(b.high / total) * 100}%` }} />}
+          {b.medium > 0 && <div class="event-timeline__bar-seg" data-impact="medium" style={{ width: `${(b.medium / total) * 100}%` }} />}
+          {b.low > 0 && <div class="event-timeline__bar-seg" data-impact="low" style={{ width: `${(b.low / total) * 100}%` }} />}
         </div>
       )
     }
@@ -208,7 +218,7 @@ export default defineComponent({
     /** 明细渲染（日视图与下钻共用） */
     const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
       rows.map(row => {
-        const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact, color: '#8c8c8c' }
+        const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact }
         return (
           <div key={row.id} class="event-timeline__detail">
             <div class="event-timeline__detail-head">
@@ -216,7 +226,7 @@ export default defineComponent({
               {/* Tag 状态预设只认 success/processing/error/default/warning——'danger' 非预设会被当自定义色值，
                   生成非法背景色 + 白字 → 白底白字不可读（2026-11-11 实锤）。利好=error(红)、利空=success(绿)符合 A 股红涨绿跌 */}
               <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
-              <span class="event-timeline__impact" style={{ color: impactMeta.color }}>{impactMeta.label}</span>
+              <span class="event-timeline__impact" data-impact={row.impact}>{impactMeta.label}</span>
               <span class="event-timeline__targets">{(row.targets ?? []).join('、')}</span>
             </div>
             <div class="event-timeline__analysis">{row.analysis}</div>
@@ -228,7 +238,7 @@ export default defineComponent({
                     <SymbolTrendPopover symbol={s.symbol} name={s.name}>
                       <span class={symbolColorClass(s.symbol)}>{s.symbol} {s.name}</span>
                     </SymbolTrendPopover>
-                    <b style={{ color: changeColor(s.changePct) }}>{changeText(s.changePct)}</b>
+                    <b data-change={changeTone(s.changePct)}>{changeText(s.changePct)}</b>
                   </span>
                 ))}
               </div>
@@ -294,7 +304,7 @@ export default defineComponent({
                 {dayRows.value.map(row => (
                   <div key={row.id} class="event-timeline__item">
                     <div class="event-timeline__time">{fmtTime(row.analyzedAt)}</div>
-                    <div class="event-timeline__dot" style={{ background: (IMPACT_META[row.impact] ?? IMPACT_META.low).color }} />
+                    <div class="event-timeline__dot" data-impact={row.impact} />
                     <div class="event-timeline__card">{renderRows([row], false)}</div>
                   </div>
                 ))}
@@ -317,7 +327,7 @@ export default defineComponent({
                 {buckets.value.map(b => (
                   <div key={b.bucket} class="event-timeline__item">
                     <div class="event-timeline__time">{dayOf(b.startAt)}</div>
-                    <div class="event-timeline__dot" style={{ background: b.high > 0 ? IMPACT_META.high.color : IMPACT_META.low.color }} />
+                    <div class="event-timeline__dot" data-impact={b.high > 0 ? 'high' : 'low'} />
                     <div class="event-timeline__card event-timeline__bucket">
                       <div class="event-timeline__bucket-head">
                         <span class="event-timeline__bucket-label">{b.bucket}</span>
@@ -326,11 +336,11 @@ export default defineComponent({
                       </div>
                       {impactBar(b)}
                       <div class="event-timeline__bucket-stats">
-                        <span style={{ color: IMPACT_META.high.color }}>高 {b.high}</span>
-                        <span style={{ color: IMPACT_META.medium.color }}>中 {b.medium}</span>
-                        <span style={{ color: IMPACT_META.low.color }}>低 {b.low}</span>
-                        <span style={{ color: DIRECTION_COLOR.利好 }}>利好 {b.bullish}</span>
-                        <span style={{ color: DIRECTION_COLOR.利空 }}>利空 {b.bearish}</span>
+                        <span data-impact="high">高 {b.high}</span>
+                        <span data-impact="medium">中 {b.medium}</span>
+                        <span data-impact="low">低 {b.low}</span>
+                        <span data-tone="up">利好 {b.bullish}</span>
+                        <span data-tone="down">利空 {b.bearish}</span>
                       </div>
                       <Button size="small" onClick={() => loadDrill(b)}>
                         {drill.value?.bucket === b.bucket ? '收起明细' : '查看明细'}

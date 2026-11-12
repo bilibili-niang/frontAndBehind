@@ -3,12 +3,17 @@
  *
  * 方向 Tab × 源过滤列表；标题链接原文；同条多源出现（multiSourceConfirmed）打「多源」徽标
  * （研判阶段该类新闻加权，§10 多源加权）。
+ *
+ * 列表走 useSearchTable 标准封装（.docs/11-12/代码审查问题修复需求.md P1）：
+ * 方向/来源是页面外部筛选，经 onInterceptRequest 闭包注入请求参数；
+ * Tab/筛选变化置 resetPage，下一次请求由拦截器改写 current=1（组件内部分页
+ * 会被响应体 current 回写归一，见 search-table/index.tsx 数据回填段）。
  */
-import { defineComponent, onMounted, ref } from 'vue'
-import { Select, Table, Tabs, TabPane, Tag } from '@pkg/ui'
-import { formatDate } from '@pkg/core'
-import { fetchMarketNews, type MarketNewsRow } from '@/api/market'
+import { defineComponent, ref } from 'vue'
+import { Select, Tabs, TabPane, Tag } from '@pkg/ui'
+import { formatDate, useSearchTable } from '@pkg/core'
 import { MARKET_DIRECTIONS, SOURCE_NAME_META, sourceName } from '@/constants/market'
+import type { MarketNewsRow } from '@/api/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -24,47 +29,78 @@ export default defineComponent({
   setup() {
     const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
     const sourceFilter = ref<string>('')
-    const records = ref<MarketNewsRow[]>([])
-    const total = ref(0)
-    const current = ref(1)
-    const size = ref(20)
-    const loading = ref(false)
+    /** Tab/来源变化后下一次请求回第一页（onInterceptRequest 消费后复位） */
+    let resetPage = false
 
-    const load = async () => {
-      loading.value = true
-      try {
-        const res = await fetchMarketNews({
+    const { Table, refresh } = useSearchTable({
+      key: 'market-news-list',
+      requestURL: '/api/market/news',
+      onInterceptRequest: (params) => {
+        const current = resetPage ? 1 : params.current
+        resetPage = false
+        return {
+          ...params,
           direction: activeKey.value,
           source: sourceFilter.value || undefined,
-          current: current.value,
-          size: size.value
-        })
-        const data = res?.getData()
-        if (data) {
-          records.value = data.records
-          total.value = data.total
+          current
         }
-      } finally {
-        loading.value = false
-      }
-    }
-    onMounted(() => void load())
+      },
+      table: () => ({
+        columns: [
+          {
+            dataIndex: 'publishedAt',
+            title: '时间',
+            width: 160,
+            customRender: ({ text }: { text: string }) => formatDate(text, 'YYYY-MM-DD HH:mm') || '-'
+          },
+          {
+            dataIndex: 'title',
+            title: '标题',
+            minWidth: 260,
+            customRender: ({ record }: { record: MarketNewsRow }) =>
+              record.url ? (
+                <a class="ice-market-news__link" href={record.url} target="_blank" rel="noreferrer">
+                  {record.title}
+                </a>
+              ) : (
+                <span class="ice-market-news__title">{record.title}</span>
+              )
+          },
+          {
+            dataIndex: 'summary',
+            title: '摘要',
+            minWidth: 220,
+            customRender: ({ text }: { text: string }) => (
+              <span class="ice-market-news__summary">{text || '-'}</span>
+            )
+          },
+          {
+            dataIndex: 'source',
+            title: '来源',
+            width: 110,
+            customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
+          },
+          {
+            dataIndex: 'multiSourceConfirmed',
+            title: '多源确认',
+            width: 100,
+            customRender: ({ record }: { record: MarketNewsRow }) =>
+              record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-'
+          }
+        ]
+      })
+    })
 
     const handleTabChange = (key: string) => {
       activeKey.value = key
-      current.value = 1
-      void load()
+      resetPage = true
+      refresh()
     }
 
     const handleSourceChange = (value: string) => {
       sourceFilter.value = value
-      current.value = 1
-      void load()
-    }
-
-    const handlePageChange = (page: number) => {
-      current.value = page
-      void load()
+      resetPage = true
+      refresh()
     }
 
     return () => (
@@ -86,62 +122,8 @@ export default defineComponent({
               ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: SOURCE_NAME_META[k] }))
             ]}
           />
-          <span class="ice-market-news__total">共 {total.value} 条</span>
         </div>
-        <Table
-          dataSource={records.value}
-          rowKey="id"
-          loading={loading.value}
-          pagination={{
-            current: current.value,
-            pageSize: size.value,
-            total: total.value,
-            showSizeChanger: false,
-            onChange: handlePageChange
-          }}
-          columns={[
-            {
-              dataIndex: 'publishedAt',
-              title: '时间',
-              width: 160,
-              customRender: ({ text }: { text: string }) => formatDate(text, 'YYYY-MM-DD HH:mm') || '-'
-            },
-            {
-              dataIndex: 'title',
-              title: '标题',
-              minWidth: 260,
-              customRender: ({ record }: { record: MarketNewsRow }) =>
-                record.url ? (
-                  <a class="ice-market-news__link" href={record.url} target="_blank" rel="noreferrer">
-                    {record.title}
-                  </a>
-                ) : (
-                  <span class="ice-market-news__title">{record.title}</span>
-                )
-            },
-            {
-              dataIndex: 'summary',
-              title: '摘要',
-              minWidth: 220,
-              customRender: ({ text }: { text: string }) => (
-                <span class="ice-market-news__summary">{text || '-'}</span>
-              )
-            },
-            {
-              dataIndex: 'source',
-              title: '来源',
-              width: 110,
-              customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
-            },
-            {
-              dataIndex: 'multiSourceConfirmed',
-              title: '多源确认',
-              width: 100,
-              customRender: ({ record }: { record: MarketNewsRow }) =>
-                record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-'
-            }
-          ]}
-        />
+        <Table />
       </div>
     )
   }
