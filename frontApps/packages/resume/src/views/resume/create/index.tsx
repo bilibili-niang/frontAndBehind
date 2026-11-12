@@ -349,6 +349,62 @@ export default defineComponent({
     }
     const inNewMode = computed(() => !route.query.id)
     watch(() => route.query.id, async (val) => { await loadOrReset(String(val || '')) })
+
+    // ---- 完整度诊断 (2026-11-12 扩展⑤): 字段权重算分 (100 分制) + 缺项清单点击直达 ----
+    const completeness = computed(() => {
+      const c = store.content
+      const p = c.profile || {}
+      const items: { key: string; label: string; score: number; max: number; target: string }[] = [
+        { key: 'name', label: '姓名', score: p.name?.trim() ? 10 : 0, max: 10, target: 'profile' },
+        { key: 'phone', label: '电话', score: p.phone?.trim() ? 10 : 0, max: 10, target: 'profile' },
+        { key: 'email', label: '邮箱', score: p.email?.trim() ? 10 : 0, max: 10, target: 'profile' },
+        { key: 'summary', label: '个人总结', score: (p.summary || '').trim() ? 10 : 0, max: 10, target: 'summary' },
+        { key: 'educations', label: '教育经历', score: (c.educations || []).length ? 15 : 0, max: 15, target: 'education' },
+        {
+          key: 'experiences', label: '工作经历', max: 25, target: 'work',
+          score: Math.min(25, (c.experiences || []).reduce((s, it) => s + ((it.company || '').trim() ? 10 : 0) + ((it.description || '').trim() ? 15 : 0), 0))
+        },
+        {
+          key: 'projects', label: '项目经历', max: 15, target: 'project',
+          score: Math.min(15, (c.projects || []).reduce((s, it) => s + ((it.name || '').trim() ? 5 : 0) + ((it.description || '').trim() ? 10 : 0), 0))
+        },
+        { key: 'skills', label: '专业技能', score: (c.skills || []).length ? 5 : 0, max: 5, target: 'skills' }
+      ]
+      const total = items.reduce((s, it) => s + it.score, 0)
+      const missing = items.filter(it => it.score < it.max).map(it => ({ label: it.label, target: it.target, earned: it.score, max: it.max }))
+      return { total, missing }
+    })
+    const completenessExpanded = ref(false)
+    // 进度条百分比经 CSS 变量注入 (2026-11-12 行内样式治理: 禁 style 属性, 动态值走 setProperty)
+    const completenessFillRef = ref<HTMLElement | null>(null)
+    watch(() => completeness.value.total, (pct) => {
+      completenessFillRef.value?.style.setProperty('--completeness-pct', String(pct))
+    }, { immediate: true })
+    const gotoModule = (target: string) => {
+      if (target === 'profile' || target === 'summary') {
+        store.setActiveModule(target, target)
+      } else if (target === 'skills') {
+        store.setActiveModule('skills', 'skills')
+      } else {
+        // 列表型模块: 有条目选第一条, 没有则新增一条 (与左栏 onAdd 同语义)
+        const listMap: Record<string, { listKey: any; type: string; preset: any }> = {
+          education: { listKey: 'educations', type: 'education', preset: { school: 'New School' } },
+          work: { listKey: 'experiences', type: 'work', preset: { company: 'New Company' } },
+          project: { listKey: 'projects', type: 'project', preset: { name: 'New Project' } }
+        }
+        const conf = listMap[target]
+        if (!conf) return
+        const list = store.content[conf.listKey] as any[]
+        if (list?.length) {
+          store.setActiveModule(list[0].id, conf.type)
+        } else {
+          const newId = store.addListItem(conf.listKey, conf.preset)
+          store.setActiveModule(newId, conf.type)
+        }
+      }
+      completenessExpanded.value = false
+    }
+
     return () => (
       <div class="resume-create-page">
         <Left />
@@ -381,6 +437,31 @@ export default defineComponent({
             {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
             <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
             {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
+          </div>
+          {/* 完整度诊断条 (2026-11-12 扩展⑤): 细进度条 + 缺项清单点击直达; 独占 toolbar 第二行 */}
+          <div class="completeness-bar">
+            <div
+              class={['completeness-bar__track', completeness.value.total >= 80 && 'is-good']}
+              onClick={() => (completenessExpanded.value = !completenessExpanded.value)}
+            >
+              <div class="completeness-bar__fill" ref={(el) => (completenessFillRef.value = el as HTMLElement)} />
+              <span class="completeness-bar__label">完整度 {completeness.value.total}%</span>
+            </div>
+            {completenessExpanded.value && (
+              <div class="completeness-bar__panel">
+                {completeness.value.missing.length === 0 ? (
+                  <span class="panel-done">简历信息很完整, 可以直接导出发投啦</span>
+                ) : (
+                  completeness.value.missing.map(m => (
+                    <button key={m.target + m.label} type="button" class="panel-item" onClick={() => gotoModule(m.target)}>
+                      <span class="panel-item__label">{m.label}</span>
+                      <span class="panel-item__score">{`${m.earned}/${m.max}`}</span>
+                      <span class="panel-item__go">去完善 →</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </div>
         <Center />
