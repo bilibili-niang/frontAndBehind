@@ -93,6 +93,48 @@
 			}
 		}
 
+		/* 更多菜单 (2026-11-12 扩展⑥): JSON 导入导出 + 长图 */
+		.more-menu {
+			position: relative;
+
+			&__dropdown {
+				position: absolute;
+				top: 100%;
+				right: 0;
+				z-index: 50;
+				display: flex;
+				flex-direction: column;
+				min-width: 120px;
+				padding: 4px;
+				background: var(--ice-color-bg-100);
+				border: 1px solid var(--color-border-base);
+				border-radius: var(--radius-lg, 8px);
+				box-shadow: 0 6px 20px color-mix(in srgb, var(--color-text-base) 14%, transparent);
+			}
+
+			&__item {
+				padding: 6px 12px;
+				font-size: 13px;
+				text-align: left;
+				color: var(--color-text-base);
+				background: transparent;
+				border: none;
+				border-radius: 6px;
+				cursor: pointer;
+				transition: background 0.15s ease;
+				white-space: nowrap;
+
+				&:hover {
+					background: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+					color: var(--ice-color-primary-600);
+				}
+			}
+		}
+
+		.json-import-input {
+			display: none;
+		}
+
 		/* 完整度诊断条 (2026-11-12 扩展⑤): 独占 toolbar 第二行, 进度条 + 缺项清单 */
 		.completeness-bar {
 			flex-basis: 100%;
