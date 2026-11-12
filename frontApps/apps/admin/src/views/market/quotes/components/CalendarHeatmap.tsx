@@ -55,30 +55,36 @@ export default defineComponent({
           textStyle: { color: theme.textBase },
           formatter: (p: any) => `${p.value[0]} 日均涨跌 ${p.value[1] > 0 ? '+' : ''}${p.value[1]}%`
         },
+        // 竖向色条靠右（原顶部横排 calculable 会压住月份标签），上下文字标注 ±2%
         visualMap: {
           min: -2,
           max: 2,
-          calculable: true,
-          orient: 'horizontal',
-          left: 'center',
-          top: 0,
-          textStyle: { color: theme.textSecondary },
+          calculable: false,
+          orient: 'vertical',
+          right: 6,
+          top: 'middle',
+          itemWidth: 10,
+          itemHeight: 96,
+          text: ['+2%', '-2%'],
+          textStyle: { color: theme.textSecondary, fontSize: 11 },
           // 绿(负) → 中性档取容器卡片底色（随主题，深色下不再是刺眼白块） → 红(正)
           inRange: { color: ['#52c41a', theme.bgCanvas, '#f5222d'] }
         },
         calendar: {
-          top: 56,
-          left: 48,
-          right: 16,
-          cellSize: ['auto', 16],
+          top: 34,
+          left: 56,
+          right: 8,
+          // 固定格子尺寸：auto 宽在窄容器/换行布局下会算出畸形格子（版式翻车根因）
+          cellSize: [12, 13],
           // range 固定全年：数据仅数日时收缩 range 会产生巨型格子（一行两格铺满、遮挡 visualMap）
           range: [`${year}-01-01`, `${year}-12-31`],
-          // 格子底透明（默认白块，深色卡片上炸眼）+ 月分隔线主题化
-          itemStyle: { color: 'transparent', borderColor: theme.borderSplit, borderWidth: 0.5 },
-          splitLine: { show: false },
+          // 格子底透明（默认白块，深色卡片上炸眼）+ 1px 边框织出全年空格子网格
+          itemStyle: { color: 'transparent', borderColor: theme.borderSplit, borderWidth: 1 },
+          // 月边界分隔线（GitHub 风格全年热力）
+          splitLine: { show: true, lineStyle: { color: theme.borderSplit, width: 1 } },
           yearLabel: { show: false },
           monthLabel: { nameMap: 'ZH', color: theme.textSecondary },
-          dayLabel: { nameMap: 'ZH', firstDay: 1, color: theme.textSecondary }
+          dayLabel: { nameMap: 'ZH', firstDay: 1, color: theme.textSecondary, fontSize: 11 }
         },
         series: [
           {
