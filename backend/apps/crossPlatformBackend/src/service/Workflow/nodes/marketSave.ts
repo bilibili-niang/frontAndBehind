@@ -10,6 +10,11 @@ import type { NodeExecutor } from '../types'
 import { NodeRunError, requireConfig } from '../types'
 import { interpolateText, interpolateValue } from '../utils/template'
 import MarketService from '@/service/Market/MarketService'
+import { sendMail } from '@/service/Report/mailer'
+import { renderOutlookAlertMail } from '@/service/Market/mailTemplates'
+import { shouldSendNow } from '@/service/Market/mailGate'
+import CronConfigRepository from '@/repository/CronConfigRepository'
+import { todayBeijing as beijingToday } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
 import type { NormalizedNews, NormalizedQuote } from '../utils/marketParsers/normalize'
 
 /**
@@ -104,11 +109,36 @@ export const marketSaveNode: NodeExecutor = {
           : undefined,
         runId: ctx.runId ?? null
       })
+
+      // T1-5b 研判×自选持仓联动：高把握非观望研判 → 即时提醒（当日 方向+时段 去重；受静默闸 normal）
+      let convictionMailed = false
+      if (saved.outlook && saved.outlook.conviction === 'high' && outlook && outlook.action !== 'hold') {
+        const repo = new CronConfigRepository()
+        const dedupKey = `outlook_alert:${beijingToday()}:${direction}:${slot}`
+        const already = await repo.getJson<boolean>(dedupKey, false)
+        if (!already && (await shouldSendNow('normal'))) {
+          const { html, subject } = renderOutlookAlertMail({
+            tradeDate: beijingToday(),
+            slot: slot as 'am' | 'pm',
+            direction,
+            action: String(outlook.action),
+            conviction: String(outlook.conviction),
+            amount: outlook.amountSuggestion ?? null,
+            reasons: outlook.reasons ?? null,
+            watchedFocus: Array.isArray(outlook.watchedFocus) ? outlook.watchedFocus.map(String) : []
+          })
+          await sendMail({ subject, html })
+          convictionMailed = true
+          await repo.setJson(dedupKey, true, `研判联动提醒去重 ${direction}/${slot}`)
+        }
+      }
+
       return {
         quoteCount: saved.quoteCount,
         newsCount: saved.newsCount,
         newsNewTitles: saved.newsNewTitles ?? [],
-        outlookId: saved.outlook ? (saved.outlook as any).id : null
+        outlookId: saved.outlook ? (saved.outlook as any).id : null,
+        convictionMailed
       }
     } catch (e) {
       throw new NodeRunError(`行情落库失败：${e instanceof Error ? e.message : String(e)}`)

@@ -90,6 +90,14 @@ export default class MarketEventImpact extends Model<MarketEventImpactAttributes
   @Column({ type: DataType.TEXT, allowNull: true })
   declare analysis: string | null
 
+  /** 判定 prompt 版本（marketPromptContext.PROMPT_VERSION，升级必须 bump；命中率按版本对比） */
+  @Column({ type: DataType.STRING(16), allowNull: true })
+  declare promptVersion: string | null
+
+  /** 幅度命中分档（T2-10，T+1 回填时计算）：strong≥1% / normal≥0.3% / weak 同向<0.3% / miss 反向 / flat 基准无涨跌 */
+  @Column({ type: DataType.STRING(8), allowNull: true })
+  declare hitLevel: string | null
+
   @Column({ type: DataType.INTEGER, allowNull: true })
   declare sourceRunId: number | null
 

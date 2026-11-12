@@ -338,10 +338,22 @@ export default class MarketService {
         if (!dayAt[n]) matured = false
       }
       if (!matured) continue
-      const patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown } = {}
+      const patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown; hitLevel?: string | null } = {}
       for (const n of [1, 3, 5]) {
         const list = snapshotSymbols.length ? await this.repo.findSymbolsChangeOn(snapshotSymbols, dayAt[n] as string) : []
         patch[`followT${n}` as const] = list
+      }
+      // T2-10 幅度命中分档：T+1 快照涨跌均值 vs 判定方向（strong≥1% / normal≥0.3% / weak 同向<0.3% / miss 反向）
+      const t1 = (patch.followT1 as Array<{ changePct?: number | string | null }>) ?? []
+      const pctList = t1.map(x => (x.changePct === null || x.changePct === undefined ? null : Number(x.changePct))).filter((v): v is number => v !== null && Number.isFinite(v))
+      if (pctList.length && r.direction !== '中性') {
+        const avg = pctList.reduce((a, b) => a + b, 0) / pctList.length
+        const bullish = r.direction === '利好'
+        const aligned = bullish ? avg > 0 : avg < 0
+        const abs = Math.abs(avg)
+        patch.hitLevel = !aligned ? 'miss' : abs >= 1 ? 'strong' : abs >= 0.3 ? 'normal' : 'weak'
+      } else {
+        patch.hitLevel = pctList.length ? 'flat' : null
       }
       if (!opts?.dryRun) await this.repo.setEventFollowups(r.id, patch)
       filled += 1
@@ -571,6 +583,11 @@ export default class MarketService {
       current: cur,
       size: sz
     }
+  }
+
+  /** 命中率分桶（T0-4：action×conviction×direction + 随机基准对照） */
+  async hitBuckets(direction: string) {
+    return this.repo.hitStatsByBucket(direction)
   }
 
   /** 命中总览：聚合 + 近 N 天逐轮时间线（HitCurve 图数据，§6） */

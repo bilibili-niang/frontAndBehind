@@ -78,7 +78,9 @@ const createRealtimeGateway = () => new RealtimeWebSocketGateway(realtimeEventBu
       key.startsWith('share:item-enrich:') ||
       key.startsWith('share:meta-enrich:') ||
       key.startsWith('workflow:run:') ||
-      key.startsWith('user-message:')
+      key.startsWith('user-message:') ||
+      key.startsWith('market:events:') ||
+      key === 'market:gold'
     if (!allowed) return false
     const roles = await roleService.getUserRoleNames(session.userId)
     return roles.includes('admin')

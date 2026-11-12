@@ -221,12 +221,32 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
       events: unknown
       targetsSnapshot: unknown
       analysis: string | null
+      promptVersion: string | null
       sourceRunId: number | null
     }>
   ): Promise<number> {
     if (!rows.length) return 0
     await MarketEventImpact.bulkCreate(rows as any)
     return rows.length
+  }
+
+  /**
+   * 事件演化合并（T1-7）：跟进报道不另起一行，把新标题并入既有事件行。
+   * events 并集去重、analysis 以「；跟进：」追加时间线、analyzedAt/promptVersion 刷新。
+   */
+  async mergeEventImpact(
+    id: number,
+    patch: { events: unknown; analysis: string | null; analyzedAt: Date; promptVersion: string | null }
+  ): Promise<void> {
+    await MarketEventImpact.update(
+      {
+        events: patch.events,
+        analysis: patch.analysis,
+        analyzedAt: patch.analyzedAt,
+        promptVersion: patch.promptVersion
+      } as any,
+      { where: { id } as any }
+    )
   }
 
   /** 事件影响分页（时间轴数据：analyzedAt 倒序；impact/direction/tradeDate 可选过滤） */
@@ -308,8 +328,8 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     }))
   }
 
-  /** 后验回填写入（仅 followT1/T3/T5 + followFilledAt 四列） */
-  async setEventFollowups(id: number, patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown }) {
+  /** 后验回填写入（followT1/T3/T5 + hitLevel + followFilledAt） */
+  async setEventFollowups(id: number, patch: { followT1?: unknown; followT3?: unknown; followT5?: unknown; hitLevel?: string | null }) {
     await MarketEventImpact.update({ ...patch, followFilledAt: new Date() }, { where: { id } })
   }
 
@@ -386,6 +406,43 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
       missCount,
       pendingCount,
       hitRate: hitCount + missCount > 0 ? Math.round((hitCount / (hitCount + missCount)) * 10000) / 100 : null
+    }
+  }
+
+  /**
+   * 命中率分桶（T0-4，.docs/11-12/市场情报研判深化需求.md）：action×conviction×direction 三维度。
+   * 行数小 JS 聚合（hitStats 同口径：hit 真/(真+假)，pending 不计）；
+   * 附随机基准 50%（T2-9 对照——低于 50% 即不如抛硬币，直接可读）。
+   */
+  async hitStatsByBucket(direction: string) {
+    const rows = await MarketOutlook.findAll({ where: { direction } as any, raw: true })
+    const bucketOf = () => ({ total: 0, hitCount: 0, missCount: 0, hitRate: null as number | null })
+    const finalize = (b: { total: number; hitCount: number; missCount: number; hitRate: number | null }) => {
+      b.hitRate = b.hitCount + b.missCount > 0 ? Math.round((b.hitCount / (b.hitCount + b.missCount)) * 10000) / 100 : null
+      return b
+    }
+    const byAction: Record<string, ReturnType<typeof bucketOf>> = {}
+    const byConviction: Record<string, ReturnType<typeof bucketOf>> = {}
+    const byDirection: Record<string, ReturnType<typeof bucketOf>> = {}
+    for (const r of rows as any[]) {
+      for (const [bucket, key] of [
+        [byAction, String(r.action ?? 'unknown')],
+        [byConviction, String(r.conviction ?? 'unknown')],
+        [byDirection, String(r.direction ?? 'unknown')]
+      ] as const) {
+        const b = bucket[key] ?? bucketOf()
+        b.total += 1
+        if (r.hit === true) b.hitCount += 1
+        else if (r.hit === false) b.missCount += 1
+        bucket[key] = b
+      }
+    }
+    return {
+      direction,
+      baselineRandom: 50,
+      byAction: Object.fromEntries(Object.entries(byAction).map(([k, v]) => [k, finalize(v)])),
+      byConviction: Object.fromEntries(Object.entries(byConviction).map(([k, v]) => [k, finalize(v)])),
+      byDirection: Object.fromEntries(Object.entries(byDirection).map(([k, v]) => [k, finalize(v)]))
     }
   }
 }

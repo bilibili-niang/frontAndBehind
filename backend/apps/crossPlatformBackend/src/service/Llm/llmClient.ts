@@ -19,6 +19,7 @@
  * 审查调用预算 8000（大合集推理+输出长，实测 4000 会被推理耗尽）、探活 512（2026-09-14 实测结论）。
  */
 import http from 'node:http'
+import { recordUsageSafe } from './usageLedger'
 import https from 'node:https'
 
 // ---- StepFun 通道配置（Step Plan 订阅端点）----
@@ -395,7 +396,10 @@ export function getAdapterById(provider: string): LlmAdapter {
 export async function chat(options: ChatOptions): Promise<ChatResult> {
   const run = async () => {
     const channel = await resolveChannel(options.provider)
-    return channel.adapter.chatOnce(options, currentModel(channel.adapter), channel.apiKey)
+    const result = await channel.adapter.chatOnce(options, currentModel(channel.adapter), channel.apiKey)
+    // T2-12 用量台账（失败静默不阻塞主链路）
+    await recordUsageSafe(channel.adapter.id, result.usage)
+    return result
   }
   try {
     return await run()

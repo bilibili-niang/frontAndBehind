@@ -18,6 +18,12 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
 import MarketRepository from '@/repository/MarketRepository'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import MarketEventImpact from '@/schema/market/MarketEventImpact'
+import { realtimeEventBus } from '@/realtime/eventBus'
+import { createMarketEventsEventKey } from '@/realtime/eventKey'
+import { shouldSendNow } from '@/service/Market/mailGate'
+import { STOCK_EVENT_SYSTEM, getWatchedQuoteContext } from '../utils/marketPromptContext'
+import { PROMPT_VERSION } from '../utils/marketPromptContext'
 import { Op } from 'sequelize'
 
 const ALERTS_KEY_PREFIX = 'market_event_alerts:'
@@ -58,6 +64,8 @@ export const marketEventAnalysisNode: NodeExecutor = {
 
     // 关注标的清单（全局 watched）——LLM 关联映射的目标
     const sub = await new MarketService().getSubscription()
+    const watchedCodes = sub.directions
+      .flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => String(s.code)))
     const watchedText = sub.directions
       .flatMap(d => (d.symbols ?? []).filter(s => s?.watched).map(s => `${s.code} ${s.name ?? s.code}`))
       .join('、')
@@ -68,18 +76,16 @@ export const marketEventAnalysisNode: NodeExecutor = {
     const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
     const dateStr = now.toISOString().slice(0, 10)
 
+    // T0-1：注入 watched 标的近5日行情上下文（治盲判）；system 外置模板（T0-2 版本化根）
+    const quoteContext = await getWatchedQuoteContext()
+
     const options: ChatOptions = {
-      system:
-        '你是 A 股市场的事件影响分析员。输入是盘中最新发生的新闻快讯清单与当前关注标的清单。\n' +
-        '任务：判断每条事件与哪些板块/关注标的相关、利好利空、影响级别。\n' +
-        '影响级别口径：high=可能显著改变当日/次日走势的重量级事件（重大政策、宏观数据超预期大幅偏离、权重公司重大公告、地缘突发）；' +
-        'medium=板块级扰动；low=常规资讯。\n' +
-        '只输出一个 JSON 对象：{"impacts":[{"targets":["板块名或标的代码"],"impact":"high|medium|low","direction":"利好|利空|中性","analysis":"一句话分析","events":["涉及的事件标题"]}]}。\n' +
-        '无关紧要的事件归入 low 并合并。不要输出 JSON 以外的任何文字。',
+      system: STOCK_EVENT_SYSTEM,
       user:
         `当前关注标的：${watchedText || '（无）'}\n` +
         `系统追踪方向：${sectorLabels}\n` +
         `现在时间：${dateStr} ${hhmm}（盘中）\n` +
+        (quoteContext ? quoteContext + '\n' : '') +
         `本轮新增新闻（${newTitles.length} 条）：\n${newTitles.map(t => `- ${t}`).join('\n')}\n` +
         '按 system 规则输出关联分析 JSON。'
     }
@@ -91,7 +97,42 @@ export const marketEventAnalysisNode: NodeExecutor = {
     } catch (e) {
       throw new NodeRunError(`事件关联分析失败：${String((e as any)?.message ?? e).slice(0, 160)}`)
     }
-    const impacts: EventImpact[] = Array.isArray(parsed.impacts) ? parsed.impacts : []
+    let impacts: EventImpact[] = Array.isArray(parsed.impacts) ? parsed.impacts : []
+
+    // T2-11 多模型交叉：cron_config llm_cross_check 开启时，第二通道并发同题判定；
+    // 同一事件（events 标题 bigram 交集匹配）两模型 direction 不一致 → conviction 降档 + analysis 前缀「[交叉存疑]」
+    const crossCfg = await new CronConfigRepository().getJson<{ enabled?: boolean; secondaryProvider?: string }>('llm_cross_check', {
+      enabled: false,
+      secondaryProvider: 'm3'
+    })
+    if (crossCfg.enabled && impacts.length) {
+      try {
+        const second = await chatWithCensorshipRetry({ ...options, provider: crossCfg.secondaryProvider })
+        const secondImpacts: EventImpact[] = Array.isArray(JSON.parse(second.text)?.impacts) ? JSON.parse(second.text).impacts : []
+        const bigrams = (s: string): Set<string> => {
+          const t = String(s).replace(/\s+/g, '')
+          const set = new Set<string>()
+          for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2))
+          return set
+        }
+        const similar = (a: string[], b: string[]): boolean =>
+          a.some(x => b.some(y => {
+            const A = bigrams(x)
+            const B = bigrams(y)
+            let inter = 0
+            for (const g of A) if (B.has(g)) inter++
+            return A.size + B.size > 0 && inter / (A.size + B.size - inter) >= 0.5
+          }))
+        impacts = impacts.map(i => {
+          const matched = secondImpacts.find(s2 => similar((i.events ?? []).map(String), (s2.events ?? []).map(String)))
+          if (!matched || matched.direction === i.direction) return i
+          const downgraded = i.impact === 'high' ? 'medium' : 'low'
+          return { ...i, impact: downgraded, analysis: `[交叉存疑·${crossCfg.secondaryProvider}判${matched.direction}] ${i.analysis ?? ''}` }
+        })
+      } catch {
+        // 交叉通道失败不阻塞主判定（主结果已到手），视为未交叉
+      }
+    }
 
     // 落库（时间轴数据源）：targets 文本中出现的 6 位代码提取当日涨跌快照
     const latest = (await MarketQuoteDaily.findOne({
@@ -125,8 +166,58 @@ export const marketEventAnalysisNode: NodeExecutor = {
     // 真实 15:07 落成 23:09、16:02 溢出次日，致聚合桶与下钻明细对不上）。
     // 仅当 Date 只被 getUTCHours/toISOString 读字符串字段时可手写 +8h（见上方 now）。
     const analyzedAt = new Date()
-    await new MarketRepository().saveEventImpacts(
-      impacts.map(i => ({
+
+    // T1-7 事件演化合并：新 impact 与当日已有事件做标题 bigram Jaccard（≥0.5）+ targets 交集
+    // 判定为「跟进报道」→ 并入既有行（events 并集 + analysis 时间线追加），不另起新行
+    const existingToday = (await MarketEventImpact.findAll({
+      where: { tradeDate } as any,
+      attributes: ['id', 'targets', 'events', 'analysis'],
+      raw: true
+    })) as any[]
+    const bigrams = (s: string): Set<string> => {
+      const t = String(s).replace(/\s+/g, '')
+      const set = new Set<string>()
+      for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2))
+      return set
+    }
+    const jaccard = (a: string, b: string): number => {
+      const A = bigrams(a)
+      const B = bigrams(b)
+      let inter = 0
+      for (const g of A) if (B.has(g)) inter++
+      return A.size + B.size === 0 ? 0 : inter / (A.size + B.size - inter)
+    }
+    const toMerge = new Map<number, { events: string[]; analysis: string | null }>()
+    const freshRows: typeof impacts = []
+    for (const i of impacts) {
+      const newTitles = (i.events ?? []).map(String)
+      const newTargets = (i.targets ?? []).map(String)
+      let mergedInto: any = null
+      for (const ex of existingToday) {
+        const exTitles = Array.isArray(ex.events) ? ex.events.map(String) : []
+        const exTargets = Array.isArray(ex.targets) ? ex.targets.map(String) : []
+        const similar = newTitles.some(nt => exTitles.some(et => jaccard(nt, et) >= 0.5))
+        const overlaps = newTargets.some(t => exTargets.includes(t))
+        if (similar && overlaps) {
+          mergedInto = ex
+          break
+        }
+      }
+      if (mergedInto) {
+        const union = [...new Set([...(Array.isArray(mergedInto.events) ? mergedInto.events.map(String) : []), ...newTitles])]
+        const prev = String(mergedInto.analysis ?? '')
+        const mergedAnalysis = prev ? `${prev}；跟进：${i.analysis ?? ''}` : i.analysis ?? null
+        toMerge.set(Number(mergedInto.id), { events: union, analysis: mergedAnalysis })
+      } else {
+        freshRows.push(i)
+      }
+    }
+    const marketRepo = new MarketRepository()
+    for (const [id, patch] of toMerge) {
+      await marketRepo.mergeEventImpact(id, { events: patch.events, analysis: patch.analysis, analyzedAt, promptVersion: PROMPT_VERSION })
+    }
+    await marketRepo.saveEventImpacts(
+      freshRows.map(i => ({
         tradeDate,
         analyzedAt,
         impact: String(i.impact ?? 'low'),
@@ -135,24 +226,51 @@ export const marketEventAnalysisNode: NodeExecutor = {
         events: i.events ?? [],
         targetsSnapshot: [...snapshotMap.values()],
         analysis: i.analysis ?? null,
+        promptVersion: PROMPT_VERSION,
         sourceRunId: ctx.runId ?? null
       }))
     )
+
+    // T1-8：判定完成页内实时广播（events 页订阅 market:events:{tradeDate}，手动刷新只作兜底）
+    try {
+      await realtimeEventBus.publish({
+        key: createMarketEventsEventKey(tradeDate),
+        data: { analyzed: impacts.length, merged: toMerge.size, highImpact: impacts.filter(i => i.impact === 'high').length }
+      })
+    } catch {
+      // 实时推送失败不回滚已落库的判定
+    }
 
     // 当日已推送事件去重（同标题不重复推送）
     const repo = new CronConfigRepository()
     const dedupKey = ALERTS_KEY_PREFIX + dateStr
     const pushed = new Set<string>((await repo.getJson<string[]>(dedupKey, [])) ?? [])
 
-    const highImpacts = impacts.filter(i => i.impact === 'high')
-    const freshHigh = highImpacts.filter(i => !i.events.every(t => pushed.has(t)))
+    // T1-5a：推送池扩展——high（critical 不过闸）恒推；medium 命中自选持仓也推（normal 受静默闸）
+    const targetsHitWatched = (i: { targets?: unknown }): boolean =>
+      (Array.isArray(i.targets) ? i.targets.map(String) : []).some(t => watchedCodes.some(c => t.includes(c)))
+    const pushPool = impacts.filter(i => {
+      const fresh = !(i.events ?? []).every(t => pushed.has(t))
+      if (!fresh) return false
+      const merged = toMerge.size > 0 && [...toMerge.values()].some(p => (Array.isArray(p.events) ? p.events.map(String) : []).some(t => (i.events ?? []).map(String).includes(t)))
+      if (merged) return false // 跟进报道已并入既有事件，不再单独推送（噪音控制）
+      return i.impact === 'high' || (i.impact === 'medium' && targetsHitWatched(i))
+    })
+    const freshHigh = pushPool.filter(i => i.impact === 'high')
+    const watchedMedium = pushPool.filter(i => i.impact === 'medium')
     let mailed = false
-    if (freshHigh.length) {
+    // medium 联动受静默闸（normal）；high 恒发（critical）
+    const mediumAllowed = watchedMedium.length ? await shouldSendNow('normal') : true
+    const mailItems = [
+      ...freshHigh.map(i => ({ impact: 'high' as const, item: i })),
+      ...(mediumAllowed ? watchedMedium.map(i => ({ impact: 'medium' as const, item: i })) : [])
+    ]
+    if (mailItems.length) {
       // 2026-11-11 §2.5：邮件排版收归统一模板（自适应 + 去 AI 味），不再节点内拼表格
       const { html, subject } = renderEventMail({
         tradeDate: dateStr,
         time: hhmm,
-        items: freshHigh.map(i => ({
+        items: mailItems.map(({ item: i }) => ({
           direction: i.direction,
           targets: (i.targets ?? []).map(String),
           analysis: i.analysis ?? null,
@@ -161,14 +279,14 @@ export const marketEventAnalysisNode: NodeExecutor = {
       })
       await sendMail({ subject, html })
       mailed = true
-      for (const i of freshHigh) for (const t of i.events ?? []) pushed.add(t)
+      for (const { item: i } of mailItems) for (const t of i.events ?? []) pushed.add(t)
       await repo.setJson(dedupKey, [...pushed], `事件提醒去重 ${dateStr}`)
     }
 
     return {
       newCount: newTitles.length,
       analyzed: impacts.length,
-      highImpact: highImpacts.length,
+      highImpact: impacts.filter(i => i.impact === 'high').length,
       mailed,
       impacts
     }

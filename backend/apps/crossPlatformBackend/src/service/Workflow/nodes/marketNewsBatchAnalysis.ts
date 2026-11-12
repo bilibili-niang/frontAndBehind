@@ -19,6 +19,8 @@
 import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
+import { getWatchedQuoteContext } from '../utils/marketPromptContext'
+import { PROMPT_VERSION } from '../utils/marketPromptContext'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -105,6 +107,9 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
 
     const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
 
+    // T0-1：补 watched 标的近5日行情序列（quoteOverview 只有当日涨跌，序列走势缺位——治盲判）
+    const quoteContext = await getWatchedQuoteContext()
+
     const options: ChatOptions = {
       system:
         '你是 A 股市场的聚合事件分析员。输入是最近一批盘中新闻快讯（可能包含碎片化的同主题多条快讯）与当前盘面快照。\n' +
@@ -117,6 +122,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         `当前关注标的：${watchedText || '（无）'}\n` +
         `系统追踪方向：${sectorLabels}\n` +
         `盘面快照（${dateStr} ${hhmm}）：${quoteOverview}\n` +
+        (quoteContext ? quoteContext + '\n' : '') +
         `本批新增新闻（${rows.length} 条）：\n${rows.map(r => `- [${r.source}${r.multiSourceConfirmed ? '/多源确认' : ''}] ${r.title}`).join('\n')}\n` +
         '按 system 规则输出聚合分析 JSON。'
     }
@@ -157,6 +163,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         events: i.events ?? [],
         targetsSnapshot: [...snapMap.values()],
         analysis: i.analysis ?? null,
+        promptVersion: PROMPT_VERSION,
         sourceRunId: ctx.runId ?? null
       }))
     )
