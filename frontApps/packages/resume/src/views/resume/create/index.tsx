@@ -189,6 +189,25 @@ export default defineComponent({
       }
     }
     // 保存/创建: 必判 success, 失败给真实原因且不给成功提示 (2026-11-12 假成功修复)
+    // 真实缩略图 (2026-11-12 交互优化③): 保存成功后清选中态再对第一页低倍率截图, fire-and-forget 回写 img
+    const captureThumb = async (): Promise<string | null> => {
+      store.setActiveModule(null, null)
+      await nextTick()
+      const node = document.querySelector('.a4-pages .a4-page') as HTMLElement | null
+      if (!node) return null
+      const dataUrl = await toPng(node, { cacheBust: true, pixelRatio: 0.3, style: { boxShadow: 'none', margin: '0' } })
+      return dataUrl
+    }
+    const backfillThumb = async (rid: string) => {
+      try {
+        const thumb = await captureThumb()
+        if (!thumb) return
+        await $resumeUpdate(rid, { img: thumb })
+      } catch (e) {
+        // 缩略图属增强能力: 失败仅记录, 不弹错不回滚保存
+        console.error('[resume] 缩略图生成/回写失败(不影响保存):', e)
+      }
+    }
     const onSave = async () => {
       if (saving.value) return
       saving.value = true
@@ -203,6 +222,7 @@ export default defineComponent({
           settleDraftAfterSave()
           await clearDirty()
           message.success('已保存修改')
+          void backfillThumb(store.resumeId)
         } else {
           const res: any = await $resumeCreate(payload)
           if (!res?.success) {
@@ -214,6 +234,7 @@ export default defineComponent({
           settleDraftAfterSave(newId)
           await clearDirty()
           message.success('已创建并保存')
+          if (newId) void backfillThumb(newId)
         }
       } catch (e: any) {
         message.error(e?.response?.data?.msg || e?.message || '保存失败')

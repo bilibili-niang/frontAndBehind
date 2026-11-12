@@ -84,10 +84,13 @@ export default defineComponent({
       }
       return (
         <div class="resume-card p-0" onClick={() => router.push(`/resume/create?id=${props.data?.id}`)}>
-          {/* 缩略图区域 */}
+          {/* 缩略图区域: img 有值显示真实截图, 否则渐变占位 (2026-11-12 交互优化③) */}
           <div class="preview-area">
-            {/* 暂时使用渐变色块代替缩略图 */}
-            <div class="preview-placeholder"></div>
+            {props.data?.img ? (
+              <img class="preview-thumb" src={props.data.img} alt="" />
+            ) : (
+              <div class="preview-placeholder"></div>
+            )}
 
             {/* 滚动文字信息 - 横向滚动 (字号/时长按行固定于 scss, 不再随机, 2026-11-12 视觉稳定) */}
             {displayInfo.value.length > 0 && (
