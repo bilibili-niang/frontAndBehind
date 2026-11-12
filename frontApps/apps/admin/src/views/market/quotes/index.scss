@@ -98,7 +98,20 @@
   font-size: 12px;
 }
 
-.ice-quote-chart {
+// QuoteChart：工具行（类型切换 + K线标的下拉）+ 定高画布
+.ice-quote-chart__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+  margin-bottom: var(--ice-spacing-sm);
+}
+
+.ice-quote-chart__symbol {
+  width: 180px;
+}
+
+.ice-quote-chart__canvas {
   height: 300px;
 }
 
