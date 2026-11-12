@@ -297,30 +297,80 @@
 	.a4-block, .a4-block.is-active { outline: none !important; box-shadow: none !important; background: none !important; }
 }
 
-/* 窄屏：三栏纵向堆叠（工具栏置顶），画布横向可滚 */
+/* 窄屏：三栏改抽屉/弹层（2026-11-12 扩展⑦）
+ * 左栏: 默认滑出屏外, toolbar「组件」按钮唤出为左侧抽屉 (drawer-open 控制)
+ * 右栏: 默认滑出屏外, 选中模块时底部半屏弹层 (sheet-open 控制), 遮罩点击关闭
+ * 画布: 占满全宽横向滚动 */
 @media (max-width: 768px) {
 	.resume-create-page {
 		display: flex;
 		flex-direction: column;
+		position: relative;
+		overflow: hidden;
 
 		.resume-create-page__toolbar {
 			order: -1;
-			padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+			padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
 		}
 
-		.resume-left,
-		.resume-right {
-			width: 100%;
+		/* 左栏抽屉: 固定定位滑入滑出 */
+		.resume-left {
+			position: fixed;
+			top: 0;
+			left: 0;
+			bottom: 0;
+			z-index: 150;
+			width: min(78vw, 320px);
 			height: auto;
 			max-height: none;
-			overflow: visible;
-			border-right: none;
-			border-left: none;
+			overflow-y: auto;
+			border-right: 1px solid var(--color-border-base);
+			transform: translateX(-105%);
+			transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+			box-shadow: 4px 0 24px color-mix(in srgb, var(--color-text-base) 18%, transparent);
 		}
 
-		.resume-left { border-bottom: 1px solid var(--color-border-base); }
+		&.drawer-open .resume-left {
+			transform: translateX(0);
+		}
 
-		.resume-right { border-top: 1px solid var(--color-border-base); }
+		/* 右栏弹层: 底部半屏滑入滑出 */
+		.resume-right {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 160;
+			height: 62vh;
+			max-height: none;
+			overflow-y: auto;
+			width: 100%;
+			border-left: none;
+			border-top: 1px solid var(--color-border-base);
+			border-radius: 16px 16px 0 0;
+			transform: translateY(105%);
+			transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+			box-shadow: 0 -8px 30px color-mix(in srgb, var(--color-text-base) 20%, transparent);
+			padding-bottom: env(safe-area-inset-bottom, 0);
+		}
+
+		&.sheet-open .resume-right {
+			transform: translateY(0);
+		}
+	}
+
+	/* 右栏弹层遮罩 (Teleport 无需, 同容器 fixed) */
+	.right-sheet-mask {
+		position: fixed;
+		inset: 0;
+		z-index: 155;
+		background: color-mix(in srgb, var(--color-text-base) 32%, transparent);
+		animation: sheetMaskIn 0.2s ease both;
+	}
+
+	@keyframes sheetMaskIn {
+		from { opacity: 0; }
+		to { opacity: 1; }
 	}
 
 	.resume-center {

@@ -174,11 +174,16 @@ export default defineComponent({
     }
     onMounted(async () => {
       window.addEventListener('beforeunload', onBeforeUnload)
+      // 移动端断点监听 (2026-11-12 扩展⑦): 与 CSS 768 断点一致
+      mql = window.matchMedia('(max-width: 768px)')
+      onMqlChange(mql)
+      mql.addEventListener('change', onMqlChange)
       await loadOrReset(id)
     })
     onBeforeUnmount(() => {
       window.removeEventListener('beforeunload', onBeforeUnload)
       if (draftTimer) clearTimeout(draftTimer)
+      mql?.removeEventListener?.('change', onMqlChange)
     })
     // 保存成功后清理草稿 (2026-11-12 交互优化②): update 清稿; create 拿到 id 后把 :new 草稿迁键清除
     const settleDraftAfterSave = (newId?: string) => {
@@ -350,6 +355,27 @@ export default defineComponent({
     const inNewMode = computed(() => !route.query.id)
     watch(() => route.query.id, async (val) => { await loadOrReset(String(val || '')) })
 
+    // ---- 移动端适配 (2026-11-12 扩展⑦): <768 左栏抽屉 + 右栏选中弹层 ----
+    // isMobile 与 CSS 断点 (768) 保持一致; drawerOpen 由「组件」按钮控制
+    const isMobile = ref(false)
+    const drawerOpen = ref(false)
+    let mql: MediaQueryList | null = null
+    const onMqlChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      isMobile.value = e.matches
+      if (!e.matches) drawerOpen.value = false
+    }
+    // 移动端: 选中模块 → 右栏弹层自动展开; 取消选中 → 收起 (桌面端无影响, class 由 CSS 断点控制)
+    watch(() => store.activeModuleId, (id) => {
+      if (!isMobile.value) return
+      // id 变化(含 null→值)时右栏弹层跟随: 选中展开, 取消收起
+      rightSheetOpen.value = !!id
+    })
+    const rightSheetOpen = ref(false)
+    const closeRightSheet = () => {
+      rightSheetOpen.value = false
+      store.setActiveModule(null, null)
+    }
+
     // ---- 完整度诊断 (2026-11-12 扩展⑤): 字段权重算分 (100 分制) + 缺项清单点击直达 ----
     const completeness = computed(() => {
       const c = store.content
@@ -510,13 +536,16 @@ export default defineComponent({
     }
 
     return () => (
-      <div class="resume-create-page">
+      <div class={['resume-create-page', isMobile.value && 'is-mobile', drawerOpen.value && 'drawer-open', rightSheetOpen.value && 'sheet-open']}>
         <Left />
         <div class="resume-create-page__toolbar">
           <div class="title-input">
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
           </div>
           <div class="toolbar-actions">
+            {isMobile.value && (
+              <Button variant="text" onClick={() => (drawerOpen.value = !drawerOpen.value)}>组件</Button>
+            )}
             {!inNewMode.value && (
               <span class="share-toggle-wrap">
                 <span class="share-toggle-label">公开分享</span>
@@ -588,6 +617,10 @@ export default defineComponent({
         </div>
         <Center />
         <Right />
+        {/* 移动端右栏弹层遮罩 (2026-11-12 扩展⑦): 点击遮罩 = 关闭并取消选中 */}
+        {isMobile.value && rightSheetOpen.value && (
+          <div class="right-sheet-mask" onClick={closeRightSheet} />
+        )}
         {qualityModal.value && (
           <div class="pdf-modal">
             <div class="modal-card">
