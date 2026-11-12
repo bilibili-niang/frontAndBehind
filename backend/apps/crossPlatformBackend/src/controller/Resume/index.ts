@@ -3,9 +3,11 @@ import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagg
 import { ctxBody, getCurrentUserId, ResponseCode } from '@/utils'
 import {
   resumeCreateReq,
+  resumeCopyRes,
   resumeDeleteRes,
   resumeDetailRes,
   resumeListRes,
+  resumeRenameReq,
   resumeShareToggleReq,
   resumeShareToggleRes,
   resumeUpdateReq,
@@ -104,8 +106,10 @@ class ResumeController {
       const { size, page, current } = (ctx as KoaContextWithUser).parsed?.query || { size: 20, page: 1 }
       const pageNum = normalizePage(current || page || 1, 1, 100000)
       const sizeNum = normalizePage(size, 20, 100)
+      // keyword 走原生 ctx.query (koa-swagger-decorator parsed.query 只含 swagger 定义的 paginationQuery 字段)
+      const kw = typeof ctx.query.keyword === 'string' ? ctx.query.keyword.trim().slice(0, 100) : ''
 
-      const result = await resumeService.getResumeList(userId, pageNum, sizeNum)
+      const result = await resumeService.getResumeList(userId, pageNum, sizeNum, kw)
 
       ctx.body = ctxBody({
         success: true,
@@ -408,6 +412,98 @@ class ResumeController {
         msg: '切换公开状态失败',
         data: null
       })
+    }
+  }
+
+  /**
+   * 复制简历（2026-11-12 扩展④列表管理）
+   * 服务端深拷贝 data/img，副本命名 "<原标题> 副本"
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/resume/copy/:id',
+    summary: '复制简历',
+    tags: ['简历'],
+    request: {
+      headers: headerParams()
+    }
+  })
+  @middlewares([jwtMust])
+  @responses(resumeCopyRes)
+  async copyResume(ctx: Context) {
+    try {
+      const id = ctx.params.id
+      if (!id) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少简历ID参数', data: null })
+        return
+      }
+
+      const userId = (ctx as KoaContextWithUser).decode?.id
+      if (!userId) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录或凭证无效', data: null })
+        return
+      }
+
+      const copy = await resumeService.copyResume(id.toString(), userId)
+      if (!copy) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '简历不存在或无权操作', data: null })
+        return
+      }
+
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '复制成功', data: copy })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      logError('[Resume] 复制简历失败:', error?.message || String(e))
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '复制失败', data: null })
+    }
+  }
+
+  /**
+   * 重命名简历（2026-11-12 扩展④列表管理）
+   * body 仅收 { title }
+   */
+  @routeConfig({
+    method: 'patch',
+    path: '/resume/rename/:id',
+    summary: '重命名简历',
+    tags: ['简历'],
+    request: {
+      headers: headerParams()
+    }
+  })
+  @body(resumeRenameReq)
+  @middlewares([jwtMust])
+  async renameResume(ctx: Context, args: ParsedArgs<{ title: string }>) {
+    try {
+      const id = ctx.params.id
+      if (!id) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少简历ID参数', data: null })
+        return
+      }
+
+      const userId = (ctx as KoaContextWithUser).decode?.id
+      if (!userId) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.UNAUTHORIZED, msg: '未登录或凭证无效', data: null })
+        return
+      }
+
+      const title = (args.body?.title || '').trim()
+      if (!title) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '标题不能为空', data: null })
+        return
+      }
+
+      const count = await resumeService.renameResume(id.toString(), userId, title)
+      if (count === 0) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '简历不存在或无权操作', data: null })
+        return
+      }
+
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '重命名成功', data: { title } })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      logError('[Resume] 重命名失败:', error?.message || String(e))
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '重命名失败', data: null })
     }
   }
 }

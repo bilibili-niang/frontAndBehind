@@ -191,3 +191,58 @@ test('⑪ polish 缺 text → 400；空 text 拒绝（2026-11-12 扩展②，不
     .send({ text: '   ' })
   assertZodFail(blank)
 })
+
+test('⑫ copy 深拷贝 + 副本命名；rename 生效；keyword 过滤（2026-11-12 扩展④）', async () => {
+  const app = await buildApp()
+  const headers = await adminAuthHeaders()
+  const uniqueTag = `kwtest_${Date.now().toString(36)}`
+
+  // 建源简历（标题带唯一标记，避免同库其他数据干扰 keyword 断言）
+  const createRes = await request(app.callback())
+    .post('/api/resume/create')
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ data: { content: {} }, title: `${uniqueTag}_源简历` })
+  assert.equal(createRes.body.success, true, `创建应成功：${createRes.body.msg}`)
+  const id = String((createRes.body.data as any).id)
+
+  // copy → 副本命名 "<原标题> 副本"，id 与源不同
+  const copyRes = await request(app.callback())
+    .post(`/api/resume/copy/${id}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(copyRes.body.success, true, `复制应成功：${copyRes.body.msg}`)
+  const copyId = String((copyRes.body.data as any).id)
+  assert.notEqual(copyId, id, '副本 id 应不同于源')
+  assert.equal((copyRes.body.data as any).title, `${uniqueTag}_源简历 副本`, '副本应命名 "<原标题> 副本"')
+
+  // rename → 生效
+  const renameRes = await request(app.callback())
+    .patch(`/api/resume/rename/${id}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+    .send({ title: `${uniqueTag}_改名后` })
+  assert.equal(renameRes.body.success, true, `重命名应成功：${renameRes.body.msg}`)
+  assert.equal((renameRes.body.data as any).title, `${uniqueTag}_改名后`, '重命名应返回新标题')
+
+  // keyword 过滤：命中改名后的标题；不带该标记的其他行不得出现（严格断言防恒真）
+  const listRes = await request(app.callback())
+    .get(`/api/resume/list?current=1&size=100&keyword=${encodeURIComponent(`${uniqueTag}_改名后`)}`)
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(listRes.body.success, true, `搜索列表应成功：${listRes.body.msg}`)
+  const records = (listRes.body.data?.records || []) as Array<{ id: number | string; title: string }>
+  assert.ok(records.some(r => String(r.id) === id && r.title === `${uniqueTag}_改名后`), '搜索应命中改名后的源简历')
+  assert.ok(records.every(r => String(r.title).includes(uniqueTag)), `keyword 过滤应排除无关行，实际返回 ${records.length} 条`)
+
+  // keyword 空串不过滤（全量）
+  const allRes = await request(app.callback())
+    .get('/api/resume/list?current=1&size=100&keyword=')
+    .set(headers)
+    .set('Accept', 'application/json')
+  assert.equal(allRes.body.success, true, '空 keyword 应全量返回')
+
+  // 清理：删源与副本
+  await request(app.callback()).delete(`/api/resume/delete/${id}`).set(headers)
+  await request(app.callback()).delete(`/api/resume/delete/${copyId}`).set(headers)
+})

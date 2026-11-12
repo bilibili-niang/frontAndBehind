@@ -1,6 +1,6 @@
 import Resume from '@/schema/resume'
 import { BaseRepository } from './BaseRepository'
-import { } from 'sequelize'
+import { Op } from 'sequelize'
 
 /**
  * 简历数据
@@ -27,12 +27,18 @@ export class ResumeRepository extends BaseRepository<Resume> {
    * @param userId 用户ID
    * @param current 当前页
    * @param size 每页大小
-   * @returns 分页结果
+   * @param keyword 标题关键字 (title like, 2026-11-12 扩展④; 空/缺省不过滤)
+   * @returns 分页结果 (固定 updatedAt desc)
    */
-  async findByUserId(userId: string, current: number, size: number) {
+  async findByUserId(userId: string, current: number, size: number, keyword?: string) {
+    const where: Record<string, unknown> = { userId }
+    const kw = (keyword || '').trim()
+    if (kw) {
+      where.title = { [Op.like]: `%${kw}%` }
+    }
     return await this.paginate(
       { current, size },
-      { where: { userId } }
+      { where, order: [['updatedAt', 'DESC']] }
     )
   }
 

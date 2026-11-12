@@ -89,10 +89,11 @@ export class ResumeService {
    * @param userId 用户ID
    * @param current 当前页
    * @param size 每页大小
+   * @param keyword 标题关键字 (2026-11-12 扩展④)
    * @returns 标准分页格式 { records, total, size, current, pages }
    */
-  async getResumeList(userId: string, current: number, size: number) {
-    const result = await resumeRepository.findByUserId(userId, current, size)
+  async getResumeList(userId: string, current: number, size: number, keyword?: string) {
+    const result = await resumeRepository.findByUserId(userId, current, size, keyword)
 
     // 直接返回标准分页格式，records 需要做 toPlain 转换
     return {
@@ -178,6 +179,33 @@ export class ResumeService {
    */
   async togglePublic(id: string, userId: string, isPublic: number): Promise<number> {
     return await resumeRepository.updatePublicByIdAndUserId(id, userId, isPublic)
+  }
+
+  /**
+   * 复制简历（2026-11-12 扩展④列表管理）
+   * 服务端深拷贝 data/img，副本命名 "<原标题> 副本"，viewCount/isPublic 归零。
+   * @returns 副本或 null（源不存在/非本人）
+   */
+  async copyResume(id: string, userId: string): Promise<ResumeListItem | null> {
+    const source = await resumeRepository.findByIdAndUserId(id, userId)
+    if (!source) return null
+    const plain = typeof (source as any).toJSON === 'function' ? (source as any).toJSON() : (source as any)
+    const copy = await resumeRepository.create({
+      userId,
+      data: typeof plain.data === 'string' ? plain.data : JSON.stringify(plain.data || {}),
+      img: plain.img || '',
+      title: `${plain.title || '未命名简历'} 副本`
+    })
+    // @ts-ignore
+    return this.toPlain(copy)
+  }
+
+  /**
+   * 重命名（2026-11-12 扩展④列表管理；归属 where 层校验）
+   * @returns 更新记录数，0 = 不存在或非本人
+   */
+  async renameResume(id: string, userId: string, title: string): Promise<number> {
+    return await resumeRepository.updateByIdAndUserId(id, userId, { title })
   }
 
   /**
