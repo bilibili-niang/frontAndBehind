@@ -566,7 +566,10 @@ export default defineComponent({
       const dragCount = flow.filter(b => b.moduleKey === dragModule.value).length
 
       return (
-        <div ref={(el) => (rootRef.value = el as HTMLElement)}>
+        <div
+          ref={(el) => (rootRef.value = el as HTMLElement)}
+          class={`resume-template-${store.themeConfig.templateId || 'modern'}`}
+        >
           {/* 隐藏测量树：与分页树同宽渲染全部块，供量高分页 */}
           <div
             class="a4-measure"
