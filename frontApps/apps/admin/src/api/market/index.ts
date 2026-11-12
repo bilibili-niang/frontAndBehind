@@ -84,16 +84,6 @@ export interface HitTimelineItem {
   hit: boolean | null;
 }
 
-export interface MarketSourceMeta {
-  sourceKey: string;
-  name: string;
-  kind: "quote" | "news";
-  capabilities: string[];
-  tradeDateBasis?: string;
-  requiresReferer?: string;
-  sign?: string;
-}
-
 export interface SymbolCandidate {
   code: string;
   name: string;
@@ -135,16 +125,6 @@ export interface MarketSubscription {
   directions: MarketSubscriptionDirection[];
 }
 
-export interface MarketQuoteQuery {
-  direction?: string;
-  symbol?: string;
-  source?: string;
-  dateFrom?: string;
-  dateTo?: string;
-  current?: number;
-  size?: number;
-}
-
 export interface MarketRunResult {
   direction: string;
   ok: boolean;
@@ -152,22 +132,11 @@ export interface MarketRunResult {
 }
 
 // ============ 行情 ============
-
-export const fetchQuoteDaily = (params: MarketQuoteQuery): Promise<ResponseChain<PaginationData<MarketQuoteRow>> | null> =>
-  reqResolve(request.get("/api/market/quote/daily", { params })).reqToast({ showSuccess: false, errorMsg: "获取行情列表失败" });
-
-export const fetchQuoteSources = (): Promise<ResponseChain<MarketSourceMeta[]> | null> =>
-  reqResolve(request.get("/api/market/quote/sources")).reqToast({ showSuccess: false, errorMsg: "获取源清单失败" });
+// 行情/新闻列表页已迁 useSearchTable 直连 requestURL（.docs/11-12/代码审查问题修复需求.md P1/P2），
+// fetchQuoteDaily / fetchQuoteSources / fetchMarketNews 与 MarketQuoteQuery / MarketSourceMeta
+// 随页面迁移删除（全仓无消费方，禁死代码）
 
 // ============ 新闻 / 研判 ============
-
-export const fetchMarketNews = (params: {
-  direction: string;
-  source?: string;
-  current?: number;
-  size?: number;
-}): Promise<ResponseChain<PaginationData<MarketNewsRow>> | null> =>
-  reqResolve(request.get("/api/market/news", { params })).reqToast({ showSuccess: false, errorMsg: "获取新闻列表失败" });
 
 export const fetchOutlookList = (params: {
   direction?: string;
@@ -183,6 +152,23 @@ export const fetchHitStats = (params: {
   days?: number;
 }): Promise<ResponseChain<{ summary: HitSummary; timeline: HitTimelineItem[] }> | null> =>
   reqResolve(request.get("/api/market/hit-stats", { params })).reqToast({ showSuccess: false, errorMsg: "获取命中统计失败" });
+
+/** 命中率分桶（T0-4：action×conviction×direction + 随机基准对照） */
+export interface HitBucketStat {
+  total: number;
+  hitCount: number;
+  missCount: number;
+  hitRate: number | null;
+}
+export interface HitBuckets {
+  direction: string;
+  baselineRandom: number;
+  byAction: Record<string, HitBucketStat>;
+  byConviction: Record<string, HitBucketStat>;
+  byDirection: Record<string, HitBucketStat>;
+}
+export const fetchHitBuckets = (params: { direction: string }): Promise<ResponseChain<HitBuckets> | null> =>
+  reqResolve(request.get("/api/market/hit-stats/buckets", { params })).reqToast({ showSuccess: false, errorMsg: "获取分桶统计失败" });
 
 // ============ 订阅配置 ============
 
@@ -340,3 +326,81 @@ export const fetchEventSummary = (params: {
 export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }): Promise<
   ResponseChain<{ slot: string; results: MarketRunResult[] }> | null
 > => reqResolve(request.post("/api/market/run", data)).reqToast({ successMsg: "已触发采集", errorMsg: "触发失败" });
+
+// ============ 黄金行情（.docs/11-12/黄金行情监听需求.md M1） ============
+
+/** 黄金快照行（sourceType: sgx=上金所品种 | bank=银行积存金） */
+export interface GoldQuoteRow {
+  id: number;
+  sourceType: "sgx" | "bank";
+  sourceId: string;
+  productName: string | null;
+  latestPrice: number | null;
+  buyPrice: number | null;
+  sellPrice: number | null;
+  prevClose: number | null;
+  changeAmt: number | null;
+  changePct: number | null;
+  tradeDate: string;
+  pullTime: string;
+}
+
+export interface GoldAlertRow {
+  id: number;
+  sourceId: string;
+  productName: string | null;
+  tradeDate: string;
+  prevPrice: number | null;
+  currPrice: number | null;
+  changeAmt: number | null;
+  changePct: number | null;
+  direction: "up" | "down";
+  createdAt: string;
+}
+
+/** 当日（默认最新交易日）全品种快照 */
+export const fetchGoldQuotes = (params?: { tradeDate?: string }): Promise<ResponseChain<{ records: GoldQuoteRow[]; tradeDate: string | null }> | null> =>
+  reqResolve(request.get("/api/market/gold/quotes", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金快照失败" });
+
+/** 单品种历史序列（走势图） */
+export const fetchGoldHistory = (params: { sourceId: string; dateFrom?: string; dateTo?: string; current?: number; size?: number }): Promise<ResponseChain<PaginationData<GoldQuoteRow>> | null> =>
+  reqResolve(request.get("/api/market/gold/history", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金历史失败" });
+
+/** 品种清单（走势图下拉） */
+export const fetchGoldSources = (): Promise<ResponseChain<{ records: Array<{ sourceType: string; sourceId: string; productName: string | null }> }> | null> =>
+  reqResolve(request.get("/api/market/gold/sources")).reqToast({ showSuccess: false, errorMsg: "获取黄金品种失败" });
+
+/** 阈值异动记录（分页） */
+export const fetchGoldAlerts = (params?: { current?: number; size?: number }): Promise<ResponseChain<PaginationData<GoldAlertRow>> | null> =>
+  reqResolve(request.get("/api/market/gold/alerts", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金告警失败" });
+
+/** 手动触发一轮抓取（入库 + 阈值判定） */
+export const pullGoldQuotes = (): Promise<ResponseChain<{ okCount: number; failCount: number; sourceStatus: Record<string, string>; total: number }> | null> =>
+  reqResolve(request.post("/api/market/gold/pull")).reqToast({ successMsg: "黄金行情抓取完成", errorMsg: "抓取失败" });
+
+// ============ LLM 用量台账（T2-12） ============
+
+export interface LlmUsageToday {
+  date: string;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  costEstimate: number;
+  byProvider: Record<string, { calls: number; totalTokens: number }>;
+}
+export const fetchLlmUsageToday = (): Promise<ResponseChain<LlmUsageToday> | null> =>
+  reqResolve(request.get("/api/llm/usage/today")).reqToast({ showSuccess: false, errorMsg: "获取 LLM 用量失败" });
+
+/** 黄金新闻行（M4：全源新闻关键词过滤流） */
+export interface GoldNewsRow {
+  id: number;
+  title: string;
+  summary: string | null;
+  source: string;
+  url: string | null;
+  publishedAt: string | null;
+  multiSourceConfirmed: boolean;
+}
+export const fetchGoldNews = (params?: { current?: number; size?: number; tradeDate?: string }): Promise<ResponseChain<PaginationData<GoldNewsRow> & { keywords: string[] }> | null> =>
+  reqResolve(request.get("/api/market/gold/news", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金消息失败" });

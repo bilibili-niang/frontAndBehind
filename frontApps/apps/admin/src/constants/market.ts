@@ -28,16 +28,15 @@ export const DIRECTION_META: Record<string, { label: string; benchmark: string; 
 
 
 // ============ 红涨绿跌 ============
+// 色值收敛为 CSS 变量（common.scss :root 的 --market-up/down/flat，A 股口径亮暗同值）；
+// DOM 侧经 changeTone 产出 data-change 档位由页面 scss 控色，禁止行内 style 传色
+// （.docs/11-12/代码审查问题修复需求.md P5）
 
-/** 涨=红（A股口径） */
-export const POSITIVE_COLOR = "#f5222d";
-/** 跌=绿 */
-export const NEGATIVE_COLOR = "#52c41a";
-/** 平/无值 */
-export const NEUTRAL_COLOR = "#8c8c8c";
+export type ChangeTone = "up" | "down" | "flat";
 
-export const changeColor = (v: number | null | undefined): string =>
-  v === null || v === undefined || v === 0 ? NEUTRAL_COLOR : v > 0 ? POSITIVE_COLOR : NEGATIVE_COLOR;
+/** 涨跌档位：涨=up红 / 跌=down绿 / 平与无值=flat灰（A股口径） */
+export const changeTone = (v: number | null | undefined): ChangeTone =>
+  v === null || v === undefined || v === 0 ? "flat" : v > 0 ? "up" : "down";
 
 /** 涨跌幅展示：+0.08% / -1.20%（带符号两位小数） */
 export const changeText = (v: number | null | undefined): string =>

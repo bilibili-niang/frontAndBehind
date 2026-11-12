@@ -85,7 +85,9 @@ export const NODE_TYPES = [
   'marketWatchedHoldings',
   'marketEventAnalysis',
   'marketNewsBatchAnalysis',
-  'marketMailRender'
+  'marketMailRender',
+  'goldPull',
+  'goldDailyMail'
 ] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 
