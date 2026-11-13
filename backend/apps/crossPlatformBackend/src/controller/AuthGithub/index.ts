@@ -58,6 +58,8 @@ const takeState = (state: string): { userId?: string; syncProfile?: boolean; fro
 
 /** 回跳前端来源白名单：仅放行已配置 frontendBase 的 origin 与本地开发（localhost/127.0.0.1）。
  *  front 参数若不校验会被构造成任意 origin，授权完成后票据将 302 外带（open redirect 漏洞）。
+ *  origin 白名单校验通过后返回完整 URL（含 path）——绑定场景要落回发起页（如 /setting/profile）
+ *  而非首页，错误提示才能原地弹出；登录场景前端只传 origin，行为不变（落首页）。
  *  非法/不在白名单 → 返回 undefined（回退 frontendBase）。 */
 const resolveFrontOrigin = (conf: GithubOauthConfig, front?: unknown): string | undefined => {
   if (typeof front !== 'string' || !front) return undefined
@@ -65,7 +67,7 @@ const resolveFrontOrigin = (conf: GithubOauthConfig, front?: unknown): string | 
     const url = new URL(front)
     const origin = url.origin
     const baseOrigin = conf.frontendBase ? new URL(conf.frontendBase).origin : ''
-    if (origin === baseOrigin || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return origin
+    if (origin === baseOrigin || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return url.href
   } catch {
     return undefined
   }
@@ -248,11 +250,18 @@ class AuthGithubController {
   async callback(ctx: Context) {
     const conf = (await getOauthConfig()) || { clientId: '', clientSecret: '', frontendBase: '' }
     const back = (err?: string, ticket?: string, bindResult?: string, front?: string) => {
-      // 落地点用首页 query（2026-10-28：/auth/github-callback 独立页路由在部分构建下
+      // 落地点用 query（2026-10-28：/auth/github-callback 独立页路由在部分构建下
       // 因循环依赖初始化失败不注册，首页必可达；App.vue 全局消费 github_ticket/github_error）
-      // 回跳 origin 优先用 state 里登记的前端来源（本地开发落回 localhost，生产落回 zandian 域）；
-      // state 校验失败的路径拿不到 payload，只能回落 frontendBase 配置
-      const base = front || conf.frontendBase || ''
+      // front 是 state 里登记的发起页完整 URL（含 path 不含 query，白名单已校验）——绑定场景
+      // 落回发起页（/setting/profile）让提示原地弹；登录场景前端只传 origin → 落首页。
+      // state 校验失败的路径拿不到 payload，回落 frontendBase（可能带子路径，补 /? 保持原行为）
+      if (front) {
+        const sep = front.includes('?') ? '&' : '?'
+        if (err) return ctx.redirect(`${front}${sep}github_error=${err}`)
+        if (bindResult) return ctx.redirect(`${front}${sep}github_bind=${bindResult}`)
+        return ctx.redirect(`${front}${sep}github_ticket=${ticket}`)
+      }
+      const base = conf.frontendBase || ''
       if (err) return ctx.redirect(`${base}/?github_error=${err}`)
       if (bindResult) return ctx.redirect(`${base}/?github_bind=${bindResult}`)
       ctx.redirect(`${base}/?github_ticket=${ticket}`)
@@ -315,11 +324,12 @@ class AuthGithubController {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: 'GitHub 登录未配置', data: null })
       return
     }
-    const { syncProfile } = ctx.query as { syncProfile?: string }
+    const { syncProfile, front } = ctx.query as { syncProfile?: string; front?: string }
     // User 主键是 UUID 字符串（BaseModel DataType.UUID），禁止 Number() 转换（会变 NaN 查库报错）
     const userId = String((ctx as any).decode?.id ?? '')
     const state = randomBytes(12).toString('hex')
-    saveState(state, { userId, syncProfile: syncProfile === 'true' })
+    // front 与登录入口同口径（白名单校验后随 state 回跳），绑定回跳跟随发起页而非固定 frontendBase
+    saveState(state, { userId, syncProfile: syncProfile === 'true', front: resolveFrontOrigin(conf, front) })
     ctx.body = ctxBody({
       success: true,
       code: ResponseCode.OK,

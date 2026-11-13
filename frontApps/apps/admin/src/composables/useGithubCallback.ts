@@ -1,4 +1,4 @@
-import { message } from '@pkg/ui'
+import { message, Modal } from '@pkg/ui'
 import router from '@/router'
 import request from '@/api/request'
 import { GITHUB_OAUTH_BASE } from '@/api/github'
@@ -15,12 +15,15 @@ import { notifyLoginSuccess } from '@/composables/authFlow'
  */
 
 /** 清 URL 上的回调参数。必须等 router ready：vue-router 初始化的规范化 replace 会把原始
- * URL（含回调参数）写回 history，直接 replaceState 会被竞态覆盖（实测线上复现）。
- * router 就绪后再清，一次覆盖成功/失败两条路径——ticket 是一次性的，失败也不该留在 URL 里反复重放 */
+ *  URL（含回调参数）写回 history，直接 replaceState 会被竞态覆盖（实测线上复现）。
+ *  router 就绪后再清，一次覆盖成功/失败两条路径——ticket 是一次性的，失败也不该留在 URL 里反复重放。
+ *  用 currentRoute.path（router 视角、不含 base/不含 query）而非 window.location.pathname：
+ *  base 部署（本地 /pkg-admin/）下 pathname 含 base 前缀，replace 进去会被当应用内 path
+ *  匹配失败 → 整页 404（2026-11-13 实测）；currentRoute.path 原地清参，base 安全 */
 const clearUrlParam = (key: string) => {
   router.isReady().then(() => {
     if (new URLSearchParams(window.location.search).has(key)) {
-      void router.replace(window.location.pathname)
+      void router.replace(router.currentRoute.value.path)
     }
   })
 }
@@ -77,7 +80,13 @@ export function useGithubCallback() {
 
   const githubError = new URLSearchParams(window.location.search).get('github_error')
   if (githubError) {
-    message.error(GITHUB_ERROR_MSG[githubError] || 'GitHub 登录失败，请重试')
+    // 弹窗而非 3 秒 toast：绑定失败（bind_*）曾因「toast 一闪而过 + 落点离开发起页」
+    // 被用户感知为「点了没反应」（2026-11-13 实测）——Modal 点确定才关，必看到
+    Modal.confirm({
+      title: githubError.startsWith('bind_') ? '绑定 GitHub 失败' : 'GitHub 登录失败',
+      content: GITHUB_ERROR_MSG[githubError] || '请重试',
+      okText: '知道了',
+    })
     clearUrlParam('github_error')
   }
 }
