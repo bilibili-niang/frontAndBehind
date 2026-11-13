@@ -2,7 +2,7 @@
 
 > 日期：2026-11-13
 > 作者：ZCode（AI）——依据 2026-11-13 生产库只读审计（脚本 `.temp/seo-push-log-check/`）
-> 状态：已批准（2026-11-13 需求评审通过，修订 3 处：风险等级/并发行/改动记录验收项）
+> 状态：已实施（2026-11-13 评审通过并实施完毕，验收全过——见 [SEO推送修复改动记录.md](SEO推送修复改动记录.md)）
 > 关联：[../10-22/SEO推送配置实施记录.md](../10-22/SEO推送配置实施记录.md)
 
 ## 1. 背景
@@ -101,13 +101,15 @@ ALTER TABLE seo_push_log MODIFY engine ENUM('bing','indexnow','yandex','google_s
 | **P1** | `sum(ok)=0` 判失败导致 indexnow 偶发抖动误告警 | 告警即真实故障信号（key 失效/网络断都该告警）；withRetry 已做 3 次指数退避 |
 | P2 | 静态页扩到 7 条引入低价值页进 sitemap | 7 页均无 noindex、为真实路由；`/home/welcome` 为引导页，优先级按静态 1.0 不变（与 `/landing` 同级） |
 
-## 10. 验收标准
+## 10. 验收标准（2026-11-13 生产实测全部通过）
 
-- [ ] 后端 `tsc` 类型检查 0 错误（部署门禁）
-- [ ] 部署后 `curl https://api.fight4beauty.com/api/health` 200，容器日志无启动错误
-- [ ] 手动触发 workflow #23 一次：`workflow_run.status=success`，`seo_push_log` 新增 `engine=indexnow` 行，`successCount≈18k`、`failCount=0`、`urlList` 长度 ≤ 100 条 URL
-- [ ] 临时把 #23 `engines` 改为 `google_sitemap` 触发一次：`workflow_run.status=failed`（验证失败语义），随后改回 `indexnow`
-- [ ] `SHOW COLUMNS FROM seo_push_log LIKE 'engine'` 含 `baidu`；本地单测 `acquireSlot('baidu')` 不 reject
-- [ ] `errorMsg` 非空且含引擎原因（如百度占位期的 `BAIDU_PUSH_TOKEN is empty`，在 baidu 进 engines 清单时可见；indexnow 失败时可见）
-- [ ] `collectUrls` 静态 7 条与 sitemap `STATIC_PATHS` 同源（改一处两边生效）
-- [ ] 实施完成后按 docs-convention 产出改动记录文档（`.docs/11-13/`）
+- [x] 后端 `tsc` 类型检查 0 错误（部署门禁）
+- [x] 部署后 `curl https://api.fight4beauty.com/api/health` 200，容器日志无启动错误
+- [x] 手动触发 workflow #23 一次：`workflow_run.status=success`（#7300），`seo_push_log` 新增 `engine=indexnow` 行（id=18），`successCount=18011`、`failCount=0`、`urlList` = 100 行/7235B
+- [x] 临时把 #23 `engines` 改为 `google_sitemap` 触发一次：`workflow_run.status=failed`（#7293/#7299，error 含引擎明细），随后改回 `indexnow` 并复跑 success（#7300）
+- [x] `SHOW COLUMNS FROM seo_push_log LIKE 'engine'` 含 `baidu`（迁移 2026-11-13-002 生产执行）；本地单测 `acquireSlot('baidu')` 不 reject（④b 过）
+- [x] `errorMsg` 非空且含引擎原因（id=16/18 实测 `2 batches`；百度占位期入清单时将显示 token empty）
+- [x] `collectUrls` 静态 7 条与 sitemap `STATIC_PATHS` 同源（run #7300 preview 与 `curl /api/sitemap.xml` 前 7 条一致）
+- [x] 实施完成后按 docs-convention 产出改动记录文档（[SEO推送修复改动记录.md](SEO推送修复改动记录.md)）
+
+> 附加实施项（超出原范围、支撑目标 2「失败可见」）：#23 补配 `settings.onFailureNotifyUserId=icestone`（原 NULL 时失败站内信静默），实测 `userMessage` 收到 `wf-run:7299` error 站内信。
