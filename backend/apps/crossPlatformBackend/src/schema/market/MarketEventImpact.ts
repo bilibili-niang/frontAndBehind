@@ -58,8 +58,8 @@ export default class MarketEventImpact extends Model<MarketEventImpactAttributes
   @Column({ type: DataType.STRING(16), allowNull: false })
   declare impact: string
 
-  /** 利好 | 利空 | 中性（LLM 判定原文） */
-  @Column({ type: DataType.STRING(16), allowNull: false })
+  /** 利好 | 利空 | 中性（LLM 判定原文）——prompt 要求三值但 LLM 偶发自由文本，16 字已实测顶格，放宽 64（2026-11-13 迁移 003） */
+  @Column({ type: DataType.STRING(64), allowNull: false })
   declare direction: string
 
   /** 关联板块/标的（LLM 原文数组） */
