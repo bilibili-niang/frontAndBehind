@@ -90,6 +90,9 @@ test('③ parseWindowsNetstat：真实 netstat 行（IP:port）命中并去重�
   // 2026-11-09 src 正则修复回归：原 `\s[:.]PORT\s` 要求端口前是空白，真实输出 `127.0.0.1:30033`
   // 永不命中（Windows 探测恒空）。现改为 `[:.]PORT\s`——端口前是 IP 尾字符/冒号即命中，
   // 右侧 \s 锚定保证查 300 不会误命中 :3000/:30033。
+  // 2026-11-10 二次收紧：只认 LISTENING 状态行——频繁重启时 TIME_WAIT 残迹（PID=0）
+  // 曾被误判为占用进程，taskkill /PID 0 必炸导致 nodemon 循环 crashed（当日 3 次实证）。
+  // 故 ESTABLISHED 行（本例 67890 是连到 30033 的客户端，非监听方）不再计入。
   const realNetstatLines = [
     '',
     '  TCP    0.0.0.0:30033           0.0.0.0:0              LISTENING       12345',
@@ -97,12 +100,23 @@ test('③ parseWindowsNetstat：真实 netstat 行（IP:port）命中并去重�
     '  TCP    0.0.0.0:3003            0.0.0.0:0              LISTENING       99999',
     ''
   ].join('\r\n')
-  // 真实形态命中：LISTENING + ESTABLISHED 两行按 PID 去重；查 30033 不误吞 3003 行
+  // 真实形态命中：只取 LISTENING 行；查 30033 不误吞 3003 行
   const hit = PM.parseWindowsNetstat(realNetstatLines, 30033) as Array<{ pid: string }>
   assert.deepEqual(
     hit.map((p) => p.pid).sort(),
-    ['12345', '67890'],
-    '真实 netstat 形态（IP:port）命中且 PID 去重，3003 行不混入'
+    ['12345'],
+    '只认 LISTENING：ESTABLISHED 客户端行与 3003 行均不混入'
+  )
+  // 2026-11-10 回归：TIME_WAIT 残迹 PID=0 必须排除（否则 taskkill /PID 0 → nodemon 崩溃循环）
+  const timeWait = [
+    '  TCP    0.0.0.0:30033           0.0.0.0:0              LISTENING       12345',
+    '  TCP    127.0.0.1:51002         127.0.0.1:30033        TIME_WAIT       0',
+    ''
+  ].join('\r\n')
+  assert.deepEqual(
+    (PM.parseWindowsNetstat(timeWait, 30033) as Array<{ pid: string }>).map((p) => p.pid),
+    ['12345'],
+    'TIME_WAIT（PID=0）不得计入，否则 taskkill /PID 0'
   )
   // 端口语义边界：查 3003 只命中 3003 行，30033 行不误报
   const hit3003 = PM.parseWindowsNetstat(realNetstatLines, 3003) as Array<{ pid: string }>
