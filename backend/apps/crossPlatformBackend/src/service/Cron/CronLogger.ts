@@ -78,24 +78,17 @@ export async function logCron(entry: CronLogEntry): Promise<void> {
       break
   }
 
-  // 2. 写入数据库（仅 start/success/failed 写完整记录，step 不写库避免刷屏）
-  if (entry.level === 'start') {
-    // 生成 32 字符的 id（取 jobId 前16位 + 时间戳 base36 后16位）
-    const timestamp = Date.now().toString(36)
-    const logId = `${entry.jobId.slice(0, 16)}${timestamp.padStart(16, '0')}`.slice(0, 32)
-    await logRepo.create({
-      id: logId,
-      jobId: entry.jobId,
-      jobName: entry.jobName,
-      jobType: entry.jobType,
-      triggerType: entry.triggerType,
-      status: 'running',
-      message: entry.message,
-      startedAt: new Date()
-    } as any).catch(err => {
-      cronLog(`[CRON] 写入数据库日志失败: ${err.message}`)
-    })
-  }
+  // 2. 数据库：logCron **不建行**——running 行由 scheduler.executeJob 统一创建（uuid32 主键），
+  //    本函数此前对 level==='start' 也建一行（jobId前缀+时间戳主键），与之重复且永远不会被
+  //    finishExecution update，每次运行永久残留一条 status='running' 的孤儿行。
+  //    2026-11-13 生产实测 18958 条孤儿，连带 4 个可见问题：
+  //      ① 日志列表每次运行重复 2 条 ② getLiveProgress 永远显示「执行中」
+  //      ③ alertCheck 连败计数被孤儿 running 打断（阈值 3 永远数不到）
+  //      ④ getStats totalRuns 膨胀约 2 倍
+  //    scheduler 的注释本就写「输出到 cron.log 文件」——建库是多余动作，删之。
+  //    历史孤儿行已一次性清理（.temp/cron-log-orphan-cleanup）。不做启动期自动回收：
+  //    本机 dev 后端与生产容器共写同一 cron_log，启动时无差别标 failed 会误杀另一进程
+  //    的进行中行（同 RunEngine.recoverStaleRuns 14:12 误杀 def33 run 的实证）。
 }
 
 /**
