@@ -51,6 +51,15 @@ export const seoPushEnginesNode: NodeExecutor = {
       ? ctx.config.triggerType
       : 'cron'
     const summary = await seoCronService.pushUrls(triggerType, engineList, urls)
+    // 全引擎 0 成功 = 推送整体失败：抛错让 run 判 failed（RunEngine 失败自动投站内信），
+    // 不再「成功地失败」（2026-11-13 修复——此前 google_sitemap 废弃端点每日 ok=0 仍判 success）
+    const totalOk = summary.engines.reduce((sum, e) => sum + e.ok, 0)
+    if (totalOk === 0) {
+      const detail = summary.engines
+        .map((e) => `${e.engine} ok=${e.ok}/fail=${e.fail}${e.error ? `（${e.error}）` : ''}`)
+        .join('；')
+      throw new NodeRunError(`全部引擎推送失败（共 ${urls.length} 条）：${detail}`)
+    }
     return {
       totalUrls: summary.totalUrls,
       durationMs: summary.durationMs,

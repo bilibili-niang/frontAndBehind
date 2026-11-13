@@ -36,9 +36,14 @@ export class SeoPushJob extends BaseJob {
     )
 
     const okCount = summary.engines.filter(e => e.fail === 0).length
+    // 全引擎 0 成功判失败（与工作流 seoPushEngines 节点同口径，2026-11-13）
+    const totalOk = summary.engines.reduce((sum, e) => sum + e.ok, 0)
+    const success = totalOk > 0
     return {
-      success: true,
-      message: `推送完成：${okCount}/${summary.engines.length} 个引擎成功，共 ${summary.totalUrls} 条 URL`,
+      success,
+      message: success
+        ? `推送完成：${okCount}/${summary.engines.length} 个引擎成功，共 ${summary.totalUrls} 条 URL`
+        : `推送失败：全部引擎 0 成功（${summary.engines.map(e => `${e.engine} fail=${e.fail}`).join('、')}），共 ${summary.totalUrls} 条 URL`,
       data: {
         totalUrls: summary.totalUrls,
         durationMs: summary.durationMs,

@@ -3,10 +3,11 @@
  *
  * 覆盖 src/utils/seo/rateLimiter.ts（令牌桶）与 src/utils/seo/retry.ts（指数退避）：
  * ① acquireSlot 未知引擎 → reject；
- * ② ENGINE_CONFIGS 契约：4 引擎齐全、capacity ≥ refillRate、google_sitemap 低速率独立配置；
+ * ② ENGINE_CONFIGS 契约：5 引擎齐全（baidu 2026-11-13 补齐）、capacity ≥ refillRate、google_sitemap 低速率独立配置；
  * ③ acquireSlot('indexnow')（refillRate=10 高速率）快速返回；
  * ④ 令牌桶按引擎隔离：google_sitemap 走独立桶不影响 indexnow（低速率引擎单独 validate 配置，
  *    不实际等待其 10s 补充周期——测试预算考虑）；
+ * ④b acquireSlot('baidu') 正常 resolve（历史缺陷：缺桶配置直接 reject 致 baidu 引擎恒 fail）；
  * ⑤ withRetry 首次成功不重试；⑥ 失败后重试成功（微小延迟）；⑦ shouldRetry=false 立即抛不重试；
  * ⑧ 用尽重试抛最后一次错误；⑨ onRetry 回调收到 attempt/delayMs 且 delay 封顶 maxDelayMs。
  *
@@ -35,9 +36,9 @@ test('① acquireSlot 未知引擎 → 拒绝且错误信息含引擎名', async
   )
 })
 
-test('② ENGINE_CONFIGS 契约：4 引擎齐全、capacity ≥ refillRate、google_sitemap 独立低速率', () => {
+test('② ENGINE_CONFIGS 契约：5 引擎齐全（含 baidu）、capacity ≥ refillRate、google_sitemap 独立低速率', () => {
   const engines = Object.keys(ENGINE_CONFIGS)
-  for (const name of ['bing', 'indexnow', 'yandex', 'google_sitemap']) {
+  for (const name of ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']) {
     assert.ok(engines.includes(name), `引擎 ${name} 应在配置表中`)
   }
   for (const [name, cfg] of Object.entries(ENGINE_CONFIGS)) {
@@ -47,6 +48,7 @@ test('② ENGINE_CONFIGS 契约：4 引擎齐全、capacity ≥ refillRate、goo
   assert.equal(ENGINE_CONFIGS.google_sitemap.refillRate, 0.1, 'google_sitemap 10 秒 1 次（0.1 QPS）')
   assert.equal(ENGINE_CONFIGS.bing.refillRate, 1)
   assert.equal(ENGINE_CONFIGS.indexnow.refillRate, 10)
+  assert.equal(ENGINE_CONFIGS.baidu.refillRate, 1, 'baidu 保守 1 QPS')
 })
 
 test("③ acquireSlot('indexnow')（refillRate=10）快速返回（≤1s，实际等待 ≤100ms 量级）", async () => {
@@ -68,6 +70,15 @@ test("④ 令牌桶按引擎隔离：bing（refillRate=1）首次获取走自身
   const idxStart = Date.now()
   await acquireSlot('indexnow')
   assert.ok(Date.now() - idxStart < 1000, 'indexnow 桶独立，不受 bing 等待影响')
+})
+
+test("④b acquireSlot('baidu') 正常 resolve（缺桶配置曾致引擎恒 fail）", async () => {
+  const start = Date.now()
+  await acquireSlot('baidu')
+  const elapsed = Date.now() - start
+  // 首次桶空 → refillRate=1 等待 ~1s 补令牌
+  assert.ok(elapsed >= 50, `baidu 桶空首次应等待补充（≥50ms），实际 ${elapsed}ms`)
+  assert.ok(elapsed < 4000, `baidu 等待不应失控（<4s），实际 ${elapsed}ms`)
 })
 
 test('⑤ withRetry 首次成功 → 直接返回不重试', async () => {

@@ -1,4 +1,5 @@
 import ShareRepository from '@/repository/ShareRepository'
+import { STATIC_PATHS } from '@/service/Share/SeoSitemapService'
 import { SeoRepository, type PushLogQuery } from '@/repository/SeoRepository'
 import { warn } from '@/config/log4j'
 import {
@@ -85,12 +86,9 @@ export class SeoCronService {
     const urls: string[] = []
     const baseUrl = this.resolveBaseUrl()
 
-    // 1. 静态 URL（着陆页 / 引导页）
-    urls.push(
-      `${baseUrl}/`,
-      `${baseUrl}/landing`,
-      `${baseUrl}/home/welcome`
-    )
+    // 1. 静态 URL（口径与 sitemap 同源：SeoSitemapService.STATIC_PATHS，
+    //    2026-11-13 由硬编码 3 条改为共用 7 条——landing/welcome 与 share 三页互有遗漏已统一）
+    urls.push(...STATIC_PATHS.map((p) => `${baseUrl}${p}`))
 
     // 2. DB 里的活跃 URL（公开简历 / 模板等）
     try {
@@ -131,7 +129,14 @@ export class SeoCronService {
     try {
       await acquireSlot(engine)
 
-      let result: { ok: number; fail: number; status?: number; errors?: any[] }
+      let result: {
+        ok: number
+        fail: number
+        status?: number
+        /** 引擎失败原因（indexnow/baidu 返回 message；bing/yandex 返回 errors[]）——2026-11-13 透传落 errorMsg */
+        message?: string
+        errors?: Array<{ message?: string }>
+      }
       switch (engine) {
         case 'bing':
           result = await withRetry(() =>
@@ -188,11 +193,23 @@ export class SeoCronService {
         }
       }
 
+      // 失败原因透传：引擎返回的 message 优先，其次 errors[] 前 3 条（空 key / HTTP 状态等）
+      const reason =
+        result.message ||
+        (result.errors?.length
+          ? result.errors
+              .slice(0, 3)
+              .map((e) => e?.message || '')
+              .filter(Boolean)
+              .join(' | ')
+          : '') ||
+        undefined
       return {
         engine,
         ok: result.ok,
         fail: result.fail,
-        durationMs: Date.now() - start
+        durationMs: Date.now() - start,
+        error: reason
       }
     } catch (err: any) {
       return {
@@ -253,7 +270,9 @@ export class SeoCronService {
           urlCount: urls.length,
           successCount: result.ok,
           failCount: result.fail,
-          urlList: urls.join('\n'),
+          // 截断前 100 条（schema 列注释口径）：全量 join ≈MB 级必超 TEXT 64KB，
+          // strict 模式 Data too long 曾致日志 22 天断更（2026-11-13 修复）；全量计数看 urlCount
+          urlList: urls.slice(0, 100).join('\n'),
           errorMsg: result.error || null,
           durationMs: result.durationMs
         })

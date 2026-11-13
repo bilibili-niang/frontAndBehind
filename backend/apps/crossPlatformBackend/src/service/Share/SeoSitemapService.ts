@@ -21,8 +21,20 @@ function resolveSiteBase(): string {
   return base
 }
 
-/** 静态入口页（与前端 routeMeta 目录对齐；2026-09-29 分类页随分类体系退役移除） */
-const STATIC_PATHS = ['/', '/share/home', '/share/rank', '/weather', '/tools']
+/**
+ * 静态入口页（与前端 routeMeta 目录对齐；2026-09-29 分类页随分类体系退役移除）。
+ * 2026-11-13 口径统一：补入 /landing、/home/welcome（两页均无 noindex，为真实可收录页），
+ * 并 export 供 SeoCronService.collectUrls 同源引用——改此常量 sitemap 与推送同时生效。
+ */
+export const STATIC_PATHS = [
+  '/',
+  '/landing',
+  '/home/welcome',
+  '/share/home',
+  '/share/rank',
+  '/weather',
+  '/tools'
+]
 
 let cache: { at: number; xml: string } | null = null
 
