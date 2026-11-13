@@ -21,6 +21,7 @@ import {
   UpdateUserRes,
   ChangeRoleRes,
   ResetPasswordRes,
+  UnbindGithubRes,
   ChangeOwnPasswordReq,
   ChangeOwnPasswordRes,
   IRegisterReq,
@@ -393,6 +394,39 @@ class UserController {
         success: false,
         code: ResponseCode.INTERNAL_ERROR,
         msg: error.message || '重置失败',
+        data: null
+      })
+    }
+  }
+
+  /**
+   * 管理员代解绑指定账号的 GitHub 绑定
+   * （自我解绑是 AuthGithub DELETE /auth/github/bind，管理侧入口在此）
+   */
+  @routeConfig({
+    method: 'delete',
+    path: '/user/github-bind/:id',
+    summary: '解绑用户 GitHub 绑定（管理员）',
+    tags: ['用户']
+  })
+  @responses(UnbindGithubRes)
+  @middlewares([jwtMust, roleMust('admin')])
+  async unbindUserGithub(ctx: Context) {
+    try {
+      const { id } = ctx.params
+      await userService.unbindGithub(id)
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: '已解绑',
+        data: null
+      })
+    } catch (e: unknown) {
+      const error = e as { message?: string }
+      ctx.body = ctxBody({
+        success: false,
+        code: ResponseCode.INTERNAL_ERROR,
+        msg: error.message || '解绑失败',
         data: null
       })
     }

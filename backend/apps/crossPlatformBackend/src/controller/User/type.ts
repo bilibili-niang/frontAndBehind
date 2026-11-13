@@ -140,6 +140,7 @@ const UpdateUserRes = commonResponse({ data: UserItem })
 const ChangeRoleRes = commonResponse({ data: z.null() })
 const ResetPasswordRes = commonResponse({ data: z.null() })
 const ChangeOwnPasswordRes = commonResponse({ data: z.null() })
+const UnbindGithubRes = commonResponse({ data: z.null() })
 export type ICreateUserRes = z.infer<typeof CreateUserRes>
 
 // 统一导出
@@ -156,4 +157,5 @@ export {
   ChangeRoleRes,
   ResetPasswordRes,
   ChangeOwnPasswordRes,
+  UnbindGithubRes,
 }

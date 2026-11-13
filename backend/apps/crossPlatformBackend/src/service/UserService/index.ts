@@ -314,6 +314,21 @@ export class UserService {
   }
 
   /**
+   * 管理员代解绑指定账号的 GitHub 绑定（清 githubId/githubLogin）
+   * 自我解绑走 AuthGithub DELETE /auth/github/bind（当前登录人语义），此处为管理侧入口
+   */
+  async unbindGithub(userId: string) {
+    const user = await userRepository.findById(userId)
+    if (!user) {
+      throw new Error('用户不存在')
+    }
+    if (!user.githubId) {
+      throw new Error('该账号未绑定 GitHub')
+    }
+    await user.update({ githubId: null, githubLogin: null } as any)
+  }
+
+  /**
    * 修改自己的密码(需校验旧密码)
    * @param userId 用户 ID
    * @param oldPassword 旧密码
