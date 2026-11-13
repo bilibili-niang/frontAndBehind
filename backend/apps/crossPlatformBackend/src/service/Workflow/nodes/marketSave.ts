@@ -48,7 +48,10 @@ export const marketSaveNode: NodeExecutor = {
         { label: 'pm（晚间复盘+次日展望）', value: 'pm' }
       ]
     },
-    { key: 'quotesRef', label: '行情引用', type: 'text', required: true, placeholder: '{{marketPull.quotes}}' },
+    // required 须与 run() 的 requireConfig 口径一致：quotesRef 已于 2026-11-10 可选化
+    // （纯新闻落库场景只带 newsRef，生产 def42 save_news 即此形态）。
+    // 标 required:true 会让前端 NodeConfigDrawer save() 硬阻断，画布上配不出该节点。
+    { key: 'quotesRef', label: '行情引用', type: 'text', required: false, placeholder: '{{marketPull.quotes}}', help: '留空则本轮不存行情（纯新闻落库场景）' },
     { key: 'newsRef', label: '新闻引用', type: 'text', placeholder: '{{newsPull.news}}', help: '留空则本轮不存新闻' },
     {
       key: 'outlookRef',

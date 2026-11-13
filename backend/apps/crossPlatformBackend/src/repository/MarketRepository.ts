@@ -137,9 +137,15 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
   async findBenchmarkQuote(tradeDate: string, direction: string, benchmarkSymbol: string) {
     const dotAt = benchmarkSymbol.indexOf('.')
     const bare = dotAt > 0 ? benchmarkSymbol.slice(dotAt + 1) : benchmarkSymbol
-    return MarketQuoteDaily.findOne({
-      where: { tradeDate, direction, symbol: { [Op.in]: dotAt > 0 ? [benchmarkSymbol, bare] : [benchmarkSymbol] } } as any
-    })
+    // 两形态必须按固定顺序逐个查，不能 IN + 无 ORDER BY：同日两形态并存时 findOne 返回行
+    // 非确定，回填值会随机在两形态间跳（2026-11-13 backfillOutcomes 实测 -2.36 ↔ 1.01）。
+    // 序 = 配置声明的 secid 形态优先、裸代码兜底——配置值是基准的权威写法。
+    const candidates = dotAt > 0 ? [benchmarkSymbol, bare] : [benchmarkSymbol]
+    for (const symbol of candidates) {
+      const row = await MarketQuoteDaily.findOne({ where: { tradeDate, direction, symbol } as any })
+      if (row) return row
+    }
+    return null
   }
 
   /** 待回填研判：am 当日起（含历史补回）、pm 次日起（tradeDate < 今天），且 actual 尚未写入。

@@ -134,7 +134,11 @@ after(async () => {
   // 研判行按创建时间清理（只删本测试轮创建的，不碰真实历史）；
   // 并发文件隔离：本文件研判全用 tech，限定方向避免误删并行文件（marketSaveNode 用 bond 方向）的行
   await MarketOutlook.destroy({ where: { createdAt: { [Op.gte]: testStartedAt }, direction: 'tech' } as any })
-  await MarketQuoteDaily.destroy({ where: { tradeDate: OUTLOOK_DATE, symbol: '1.000688' } as any })
+  // 基准快照按 symbol 清，不再限定 tradeDate=OUTLOOK_DATE：本测试还写了今日行，
+  // 只删 OUTLOOK_DATE 会让今日假数据（close=1000/prevClose=990）漏进生产，
+  // 与真实 000688 行并存导致 findBenchmarkQuote 两形态命中、回填值随机跳（2026-11-13 实测）。
+  // 生产解析层落库恒为裸代码，secid 形态 '1.000688' 只可能来自本测试（全库实测仅此 2 行）。
+  await MarketQuoteDaily.destroy({ where: { symbol: '1.000688' } as any })
   try {
     await seq.close()
   } catch {

@@ -146,8 +146,19 @@ dbTest('配置错误：quotesRef 解析结果非数组（对象）→ NodeRunErr
 })
 
 test('纯配置校验（无需 DB）：缺必填配置 → NodeRunError', async () => {
-  // slot 已改非必填（缺省自动判定），缺必填口径以 quotesRef 为准；纯校验在触网前 fail fast
-  await assert.rejects(() => marketSaveNode.run(makeCtx({ direction: 'bond_dividend_lowvol' })), /缺少必填配置/)
+  // 必填口径以 run() 的 requireConfig(['direction']) 为准：
+  // slot 2026-11-09 改非必填（缺省自动判定）、quotesRef 2026-11-10 可选化（纯新闻落库合法）。
+  // 缺 direction 才是缺必填；纯校验在触网前 fail fast
+  await assert.rejects(() => marketSaveNode.run(makeCtx({})), /缺少必填配置：direction/)
+})
+
+dbTest('纯新闻落库：quotesRef 缺省合法（回归 55334017 可选化，不抛缺必填）', async () => {
+  // 只带 newsRef 的 save_news 形态（生产 def42 即此形态）必须能过必填校验：
+  // 此前 configSchema 标 required:true 与 run() 的 requireConfig(['direction']) 漂移，
+  // 画布 NodeConfigDrawer save() 硬阻断、该节点配不出来。
+  await assert.doesNotReject(() =>
+    marketSaveNode.run(makeCtx({ direction: 'bond_dividend_lowvol', newsRef: '{{np.news}}' }))
+  )
 })
 
 // ---------- 纯函数：slot 自动判定（单定义双时点触发，C.11） ----------
