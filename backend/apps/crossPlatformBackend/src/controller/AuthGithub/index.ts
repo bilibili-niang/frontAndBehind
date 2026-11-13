@@ -266,10 +266,13 @@ class AuthGithubController {
       if (bindResult) return ctx.redirect(`${base}/?github_bind=${bindResult}`)
       ctx.redirect(`${base}/?github_ticket=${ticket}`)
     }
+    // front 提到 try 外：catch（GitHub 出站全挂等异常）也要带回发起页，
+    // 否则 server 错误落 frontendBase 首页——用户在设置页发起绑定却被甩到首页（2026-11-13 实测）
+    let front: string | undefined
     try {
       const { code, state } = ctx.query as { code?: string; state?: string }
       const statePayload = state ? takeState(state) : null
-      const front = statePayload?.front
+      front = statePayload?.front
       if (!code || !state || !statePayload) {
         logError('[GithubOAuth] 回调 state 校验失败')
         return back('state')
@@ -309,7 +312,7 @@ class AuthGithubController {
       return back(undefined, ticket, undefined, front)
     } catch (e) {
       logError(`[GithubOAuth] 回调异常: ${String((e as Error)?.message || e).slice(0, 200)}`)
-      return back('server')
+      return back('server', undefined, undefined, front)
     }
   }
 
