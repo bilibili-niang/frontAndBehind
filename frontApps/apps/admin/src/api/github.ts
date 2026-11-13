@@ -23,9 +23,16 @@ export interface GithubBindStatus {
 export const getGithubBindStatus = (): Promise<ResponseChain<GithubBindStatus> | null> =>
   reqResolve(request.get('/api/auth/github/bind-status')).reqToast({ showSuccess: false, errorMsg: '获取绑定状态失败' })
 
-/** 发起 GitHub 绑定：返回 GitHub 授权页地址（整页跳转），绑定态由服务端写入 state */
+/** 发起 GitHub 绑定：返回 GitHub 授权页地址（整页跳转），绑定态由服务端写入 state。
+ *  必须走 GITHUB_OAUTH_BASE：state 存后端进程内存，与 GitHub 回调（固定生产）同实例；
+ *  front 带完整当前路径（origin+pathname）供后端白名单校验后随 state 回跳——
+ *  绑定回调要落回发起页（/setting/profile）而非首页，错误提示原地弹出。 */
 export const bindGithub = (syncProfile: boolean): Promise<ResponseChain<{ authorizeUrl: string }> | null> =>
-  reqResolve(request.post('/api/auth/github/bind', null, { params: { syncProfile } })).reqToast({ showSuccess: false, errorMsg: '发起绑定失败' })
+  reqResolve(
+    request.post(`${GITHUB_OAUTH_BASE}/api/auth/github/bind`, null, {
+      params: { syncProfile, front: window.location.origin + window.location.pathname },
+    })
+  ).reqToast({ showSuccess: false, errorMsg: '发起绑定失败' })
 
 /** 解绑 GitHub 账号 */
 export const unbindGithub = (): Promise<ResponseChain<null> | null> =>
