@@ -4,13 +4,14 @@ import { defineComponent, ref } from 'vue'
 import useCrud from '../../../hooks/useCrud'
 import useModal from '../../../hooks/useModal'
 import { useSearchTable, useTableAction } from '../../../components/search-table'
-import { Button, Tag, Input, message } from '@pkg/ui'
+import { Button, Tag, Input, message, Modal } from '@pkg/ui'
 import {
   $accountCreate,
   $accountUpdate,
   $accountDelete,
   $accountUpdateStatus,
-  $accountResetPassword
+  $accountResetPassword,
+  $accountUnbindGithub
 } from '../../../api/account'
 import { COMMON_STATUS_ON, COMMON_STATUS_OFF } from '../../../constants'
 import './index.scss'
@@ -25,6 +26,8 @@ interface AccountRecord {
   isAdmin: boolean | number
   status: number
   createdAt: string
+  githubId: number | null
+  githubLogin: string | null
 }
 
 export default defineComponent({
@@ -42,7 +45,9 @@ export default defineComponent({
         isAdmin: false,
         status: COMMON_STATUS_ON,
         createdAt: '',
-        password: ''
+        password: '',
+        githubId: null,
+        githubLogin: null
       }),
       schema: (type) => ({
         type: 'object',
@@ -140,6 +145,31 @@ export default defineComponent({
       })
     }
 
+    // 解绑 GitHub：管理侧代操作（自我解绑在安全设置页），确认后清绑定并刷新
+    const confirmUnbindGithub = (record: AccountRecord) => {
+      Modal.confirm({
+        title: '确认解绑 GitHub',
+        content: `解绑后「${record.userName}」将只能使用账号密码登录；若该账号为 GitHub 独立建号（gh_ 前缀），请先确认其密码可用。`,
+        okText: '确认解绑',
+        okType: 'danger',
+        async onOk() {
+          try {
+            const res: any = await $accountUnbindGithub(record.id)
+            if (res?.code === 200 || res?.success) {
+              message.success(res?.msg || '已解绑')
+              refresh()
+              return Promise.resolve()
+            }
+            message.error(res?.msg || '解绑失败')
+            return Promise.reject(res)
+          } catch (e: any) {
+            message.error(e?.message || '解绑失败')
+            return Promise.reject(e)
+          }
+        }
+      })
+    }
+
     const { Table, refresh } = useSearchTable({
       title: '账号管理',
       requestURL: '/api/user/list',
@@ -209,6 +239,22 @@ export default defineComponent({
             }
           },
           {
+            title: '登录渠道',
+            dataIndex: 'githubId',
+            width: 160,
+            customRender: ({ record }: { record: AccountRecord }) => {
+              if (!record.githubId) {
+                return <Tag>密码登录</Tag>
+              }
+              return (
+                <span class="channel-cell">
+                  <Tag color="primary">GitHub</Tag>
+                  {record.githubLogin && <span class="channel-cell-login">{record.githubLogin}</span>}
+                </span>
+              )
+            }
+          },
+          {
             title: '状态',
             dataIndex: 'status',
             width: 90,
@@ -253,6 +299,14 @@ export default defineComponent({
                     type: 'default',
                     disabled: isAdmin,
                     onClick: () => openResetPasswordModal(record)
+                  },
+                  {
+                    title: '解绑',
+                    type: 'danger',
+                    // useTableAction 只消费 hidden（show 字段无消费逻辑，勿用）
+                    hidden: !record.githubId,
+                    disabled: isAdmin,
+                    onClick: () => confirmUnbindGithub(record)
                   },
                   {
                     title: '删除',

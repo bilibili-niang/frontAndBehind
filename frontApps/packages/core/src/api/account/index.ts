@@ -109,6 +109,14 @@ export const $accountResetPassword = (id: string, data: { password: string }) =>
   })
 }
 
+// 解绑用户 GitHub 绑定（管理员代操作）
+export const $accountUnbindGithub = (id: string) => {
+  return request<AccountUpdateStatusResponse>({
+    url: `/api/user/github-bind/${id}`,
+    method: 'delete',
+  })
+}
+
 // 自行修改密码（需校验旧密码）
 export const $changePassword = (data: { oldPassword: string; newPassword: string }) => {
   return request({

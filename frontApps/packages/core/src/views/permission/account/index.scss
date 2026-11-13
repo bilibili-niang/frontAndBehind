@@ -13,3 +13,13 @@
   font-size: var(--text-xs, 12px);
   cursor: default;
 }
+
+.channel-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.channel-cell-login {
+  color: var(--color-text-secondary);
+}
