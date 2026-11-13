@@ -55,3 +55,12 @@ cd backend/apps/crossPlatformBackend
 ## 退役条件
 
 def33 修复验证通过、队列开始消化后，本脚本可删（历史可溯 git）。
+
+## 追加：output mapping 分隔符修正（2026-11-13）
+
+`outputNode` 解析是**按行**切分（`split('\n')` + 正则 `^([\w-]+)\s*=\s*(.+)$`），
+不是按 `;`。首版写成单行 `count={{fe.count}};failures={{fe.failures}}` 被贪婪匹配吞成
+`{"count":"500;failures=[]"}`（failures 丢失）。样板 def11 是同款错误。
+
+`fix-output-mapping.ts`：改成分行 `count=...\nfailures=...`。已对生产执行；
+下次触发（每 2h）写入的 output 即为 `{"count":"500","failures":"[]"}`。
