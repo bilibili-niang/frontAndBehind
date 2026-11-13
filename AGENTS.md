@@ -128,7 +128,7 @@ pnpm codeScope:test
 - **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
 - **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（`vercel.json` 实测；无 root 字段，靠 buildCommand 定位 frontApps）
 - **Cloudflare Pages 双通道部署（2026-10-30 上线）**：push main → CF 自家 CI 自动构建（服务器零参与；服务器 1.9G 内存跑不动 vite 构建，勿迁服务器 webhook）→ `zandian-d4p.pages.dev` + 自定义域 `zandian.fight4beauty.com`（CNAME 自动建，与 Vercel 互为备份）。项目 `zandian`（账号 zhonglikaisa@gmail.com，`zandian.pages.dev` 被第三方占用）；构建命令 `cd frontApps && pnpm install --frozen-lockfile && pnpm --filter @pkg/admin adminFront:build`，输出目录 `frontApps/apps/admin/dist`（**填错会产出空部署全站 1101**）；env `NODE_VERSION=20`/`PNPM_VERSION=10.13.1`。SPA 兜底/缓存规则在 `frontApps/apps/admin/public/_redirects|_headers`（Vercel 侧惰性）。文档：`.docs/10-30/CloudflarePages前端部署上线.md`
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 虽写 `.env*` 排除规则，但 12 个 `.env` 早已 `git add -f` 跟踪（`backend/apps/crossPlatformBackend/.env*`、`frontApps/apps/admin/.env*` 等），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 已于 `52203fac`（2026-10-29）移除 `.env*` 排除规则，`git ls-files` 跟踪的 `.env*` 共 23 个（含 `.env.example`/`.env.template` 样板，2026-11-13 实测），直接提交即可、**无需 `git add -f`**（现仅 `backend/apps/crossPlatformBackend/.env.production` 单条仍被忽略），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
 
 ### 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
 
@@ -371,7 +371,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - `example/` 目录为示例/参考项目，**不可修改**，非当前交付重点，未经用户确认不要主动重构或删除（`games/`、`rust/` 已删除，2026-10-21 实测不复存在）
 - 后端部署走 webhook 链路（见 §6）；`.github/workflows/` 下 `backend-deploy.yml` / `frontend-build.yml` 已停用仅遗留参考（原 `deployee/` 目录已删除）
 - 项目用 pnpm workspace，**不用** npm/yarn；根 `package.json` 的 `packageManager: pnpm@10.13.1` 锁定版本
-- `.gitignore` 排除了 `.env*`、`superutils.db`、上传目录、`node_modules/`、`dist/` 等
+- `.gitignore` 排除了 `superutils.db`、上传目录、`node_modules/`、`dist/` 等（`.env*` 排除规则已随 `52203fac` 移除，`.env*` 正常入库，见 §6）
 
 ---
 
