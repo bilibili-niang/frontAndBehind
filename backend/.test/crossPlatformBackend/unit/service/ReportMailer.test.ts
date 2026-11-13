@@ -73,8 +73,8 @@ function buildReportData(overrides: Partial<ReportData> = {}): ReportData {
     },
     backlog: { noTree: 20, aiReviewPending: 7, unbound: 2, suspiciousTotal: 3 },
     jobHealth: [
-      { jobType: 'shareHealth', status: 'success', startedAt: '2026-11-06 15:00:00' },
-      { jobType: 'dataClean', status: 'success', startedAt: '2026-11-06 14:00:00' }
+      { name: 'shareHealth', status: 'success', lastRunAt: '2026-11-06 15:00' },
+      { name: 'dataClean', status: 'success', lastRunAt: '2026-11-06 14:00' }
     ],
     ...overrides
   }
@@ -106,19 +106,31 @@ test('③ renderReportText：任务全部正常 →「全部正常」分支', ()
   assert.doesNotMatch(text, /✕/)
 })
 
-test('④ renderReportText：异常任务逐行列出（status!==success 才显示）', () => {
+test('④ renderReportText：异常任务逐行列出（success/running 不显示）', () => {
   const text = renderReportText(
     buildReportData({
       jobHealth: [
-        { jobType: 'shareHealth', status: 'success', startedAt: '2026-11-06 15:00:00' },
-        { jobType: 'panCrawl', status: 'failed', startedAt: '2026-11-06 15:30:00' }
+        { name: 'shareHealth', status: 'success', lastRunAt: '2026-11-06 15:00' },
+        { name: 'panCrawl', status: 'failed', lastRunAt: '2026-11-06 15:30' },
+        { name: 'newsPull', status: 'running', lastRunAt: '2026-11-06 15:31' }
       ]
     })
   )
-  assert.match(text, /✕ panCrawl: failed @ 2026-11-06 15:30:00/)
+  assert.match(text, /✕ panCrawl: failed @ 2026-11-06 15:30/)
   assert.doesNotMatch(text, /全部正常/)
   assert.doesNotMatch(text, /✕ shareHealth/, 'success 任务不进异常清单')
-  assert.match(text, /（共 2 个任务）/)
+  assert.doesNotMatch(text, /✕ newsPull/, 'running 是进行中不是异常')
+  assert.match(text, /（共 3 个任务）/)
+})
+
+test('④b renderReportText：never（从未跑过）要点名', () => {
+  const text = renderReportText(
+    buildReportData({
+      jobHealth: [{ name: 'newTask', status: 'never', lastRunAt: '—' }]
+    })
+  )
+  assert.match(text, /✕ newTask: never @ —/)
+  assert.doesNotMatch(text, /全部正常/)
 })
 
 test('⑤ loadMailConfig：完整配置原样返回', async () => {

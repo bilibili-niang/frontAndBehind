@@ -54,9 +54,10 @@ export function renderReportHtml(data: ReportData): string {
       ? `这次统计窗口内新收了 <b>${ingest.newTotal}</b> 条资源（${sourceText}），分平台情况：`
       : '这段时间没有新增收录，属于正常静默。'
 
-  const failedJobs = jobHealth.filter(j => j.status !== 'success')
+  // running = 正在执行，不是异常；never = 从未跑过（新任务/停摆），要点名
+  const failedJobs = jobHealth.filter(j => j.status !== 'success' && j.status !== 'running')
   const jobLine = failedJobs
-    .map(j => `<span style="background:#fdecec;color:#c94f4f;font-size:12px;padding:2px 8px;border-radius:4px;margin-right:6px;">${j.jobType} ${j.status}</span>`)
+    .map(j => `<span style="background:#fdecec;color:#c94f4f;font-size:12px;padding:2px 8px;border-radius:4px;margin-right:6px;">${j.name} ${j.status}</span>`)
     .join('')
   const jobBlock = failedJobs.length
     ? `<div style="margin-top:2px;">${jobLine}<span style="font-size:12px;color:#8a94a6;">需要看一眼</span></div>`
