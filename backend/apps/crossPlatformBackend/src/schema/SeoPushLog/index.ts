@@ -49,7 +49,7 @@ export default class SeoPushLog extends Model {
   declare triggerType: SeoTriggerType
 
   @Column({
-    type: DataType.ENUM('bing', 'indexnow', 'yandex', 'google_sitemap'),
+    type: DataType.ENUM('bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu'),
     allowNull: false,
     comment: '推送引擎'
   })

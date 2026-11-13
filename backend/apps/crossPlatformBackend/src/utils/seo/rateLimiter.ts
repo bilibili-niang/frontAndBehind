@@ -30,6 +30,9 @@ export const ENGINE_CONFIGS: Record<string, BucketConfig> = {
   yandex: { capacity: 5, refillRate: 1 },
   // Google sitemap ping：不主动推，等 sitemap 触发，0.1 QPS（即 10 秒 1 次）
   google_sitemap: { capacity: 1, refillRate: 0.1 },
+  // 百度普通收录 API：站点级日配额制，无公开 QPS 约束；保守 1 QPS（2026-11-13 补齐——
+  // 缺此项时 acquireSlot('baidu') 直接 reject，引擎恒 fail）
+  baidu: { capacity: 5, refillRate: 1 },
 }
 
 // 单个令牌桶状态
