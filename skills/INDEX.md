@@ -101,12 +101,29 @@
 | Ship | `bmad-walkthrough` | "BMAD走查" | 走查演示 |
 | Ship | `bmad-retrospective` | "BMAD回顾" | 迭代回顾 |
 
-### agents 专属技能（.agents/skills/，当前仅声明，未安装）
+### agents 专属技能（.agents/skills/，2026-11-13 实测 19 个，均已安装可用）
 
 | # | Skill | 触发关键词 | 何时使用 |
 |---|-------|-----------|---------|
-| 1 | `ai-collab-token-save` | "节省token"/"降低成本" | AI 协作 token 节省策略 |
-| 2 | `find-skills` | "查找技能"/"find skills" | 搜索可用技能 |
+| 1 | `academy-guide` | "怎么用 Claude"/"Claude Academy"/"教我用" | 回答 Claude 用法问题前推荐官方课程与用例 |
+| 2 | `algorithmic-art` | "算法艺术"/"p5.js"/"生成艺术"/"flow field" | p5.js 种子随机算法艺术创作 |
+| 3 | `brand-guidelines` | "Anthropic 品牌"/"品牌色"/"品牌字体" | 套用 Anthropic 官方品牌色与排版 |
+| 4 | `canvas-design` | "海报"/"视觉作品"/"PNG 设计"/"PDF 艺术" | 用设计哲学创作静态视觉作品（png/pdf） |
+| 5 | `claude-api` | "Claude API"/"模型 id"/"定价"/"token 计数" | Claude API/SDK 参考——查模型、定价、参数前必读，禁止凭记忆答 |
+| 6 | `discernment-nudge` | （自动触发）实质性回答/草案定稿前 | 输出后附 2-3 个跟进问题帮助用户深挖 |
+| 7 | `doc-coauthoring` | "共写文档"/"协作写文档"/"写提案" | 结构化协作撰写文档/提案/技术规格 |
+| 8 | `docx` | "Word"/".docx"/"文档转换" | Word 文档创建/读取/编辑/转 PDF 图片 |
+| 9 | `frontend-design` | "视觉设计"/"去 AI 味"/"反模板化" | 前端视觉设计方向与排版决策（配合 page-design） |
+| 10 | `internal-comms` | "内部沟通"/"状态报告"/"leadership update" | 公司内部沟通文体（status/汇报/公告） |
+| 11 | `mcp-builder` | "MCP server"/"MCP 服务器"/"建 MCP" | 构建 MCP 服务器（FastMCP/官方 SDK） |
+| 12 | `pdf` | "PDF" | PDF 读取/提取/合并/拆分/水印/创建 |
+| 13 | `pptx` | "PPT"/".pptx"/"演示文稿" | PPT 创建/读取/编辑/转图片 |
+| 14 | `skill-creator` | "创建 skill"/"改 skill"/"评测 skill" | 创建、修改、测量（eval）skills |
+| 15 | `slack-gif-creator` | "Slack GIF"/"动图" | 制作 Slack 优化的动画 GIF |
+| 16 | `theme-factory` | "套主题"/"theme" | 给产物（slides/docs/HTML）套 10 种预设主题 |
+| 17 | `web-artifacts-builder` | "HTML artifacts"/"React+Tailwind 组件" | 复杂多组件 claude.ai HTML artifacts |
+| 18 | `webapp-testing` | "Playwright"/"网页测试"/"截图验证" | 本地 Web 应用 Playwright 交互测试 |
+| 19 | `xlsx` | "Excel"/".xlsx"/"表格文件" | 电子表格创建/读取/编辑/公式 |
 
 ---
 

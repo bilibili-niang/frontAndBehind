@@ -25,8 +25,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `检查` / `审查` / `review` / `排查` | **只报告问题、不改代码**，等用户确认 |
 | `生成` / `commit` | 默认检查代码变动、只输出 commit 信息，不执行 `git commit` / `git restore`；用户显式授权（"帮我提交"/"你提交"/"该项目你可以帮我提交"等）时可直接执行 `git commit`。`git push` 同样需显式授权（push main → `backend-deploy.yml` 自动部署生产）。**只 stage 与本次任务相关的文件**，不要 `-A` 把别人改动或无关 .temp/_bmad 一并提交。 |
 | `接口文档` / `.docs/` | 输出到 `.docs/<年-月-日>/`，文件中文名、**无空格/下划线/括号** |
-| `日报` | 用全局 skill `日报生成`（`.zcode/skills/`，O/KR 格式：O1 → krN → 其它）。AGENTS.md **无**日报格式（§10 是开发调试约定），勿去那找 |
-| `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 走 `superutils-orchestrator` |
+| `日报` | 原全局 skill `日报生成`（O/KR 格式）已随 2026-11-09 `.zcode/skills/` 清理删除，现无日报 skill——按用户当日指定格式输出即可。AGENTS.md **无**日报格式（§10 是开发调试约定），勿去那找 |
+| `团队启动` / `启动团队` / `开发新功能` / `修复 bug` / `重构` / `继续开发` | 按 `AGENTS.md` §3 AI 工作流 + `skills/INDEX.md` 匹配 skill 执行（原 `superutils-orchestrator` 已不存在，2026-11-13 全盘核实） |
 | `塔菲` / `taffy` / `永雏塔菲` / `小菲` / `喵` / `/ace-taffy` / `角色扮演` | **每个新会话开始时自动加载** [skills/ace-taffy/SKILL.md](skills/ace-taffy/SKILL.md) + [skills/ace-taffy/persona.md](skills/ace-taffy/persona.md)；仅用户触发上述塔菲相关关键词或显式 `/ace-taffy` 时才切换到塔菲人格输出，普通开发任务（写代码/改文档/调接口/调试/审查/commit 信息）**保持工程师默认语气**，不要把 `喵` / `taffy` 自称 / 塔菲口癖混入 |
 
 **AI 执行偏好**（AGENTS.md §15）：完成代码修改后默认**不**主动运行构建/测试/typecheck（含 `vue-tsc`、`tsc`），除非用户明确要求；可做静态检查与文件级校验，并如实报告未执行的验证。
@@ -139,7 +139,7 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 - **后端部署（2026-09-18 起，webhook 链路）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志 `/opt/webhook-hooks/deploy-backend.log`；文档 `.docs/09-18/Webhook部署链路上线.md`
 - **GitHub Actions 已停用**（`backend-deploy.yml` / `frontend-build.yml` 均 disable，私有仓按分钟计费，勿随意 re-enable；文件保留仅供参考）
 - **Vercel**（前端，免费不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps），仅 `main` 分支自动部署
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 12 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时只提交自己声明的文件
+- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 已于 `52203fac`（2026-10-29）移除 `.env*` 排除规则，`git ls-files` 跟踪 23 个 `.env*`（含 example/template 样板，2026-11-13 实测），无需 `git add -f`；`.temp/<脚本名>/` 随任务提交——改动时只提交自己声明的文件
 
 ---
 
@@ -169,7 +169,7 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 | 所有项目规则（最权威） | `AGENTS.md` |
 | skill 列表 / 触发词 | `skills/INDEX.md` |
 | 项目愿景 / 技术栈 / 路线图 | `README.md` |
-| 团队模式 / 后端+前端并行 | `superutils-orchestrator` |
+| 团队模式 / 后端+前端并行 | BMAD 多 agent 协作 `bmad-help`（`.claude/skills/bmad-*`；原 `superutils-orchestrator` 已不存在） |
 | 历史决策 / 实施记录 | `.docs/<历史日期>/` |
 | CodeScope 规格 / 工作记忆 | `codeScope/docs/` + `codeScope/项目记忆.md` |
 | Open-It 需求 / 设计 / 实施台账 | `.docs/10-23/`（工程化整改见 `.docs/10-26/OpenIt工程化整改需求.md`） |
