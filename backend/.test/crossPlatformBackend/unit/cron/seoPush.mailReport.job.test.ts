@@ -87,7 +87,10 @@ test('① seoPush 缺省引擎：不传 engines → 全量 5 引擎，triggerTyp
   runCronPushResult = {
     totalUrls: 10,
     durationMs: 5,
-    engines: [{ engine: 'bing', fail: 0 }, { engine: 'baidu', fail: 1 }]
+    engines: [
+      { engine: 'bing', ok: 10, fail: 0 },
+      { engine: 'baidu', ok: 0, fail: 1 }
+    ]
   }
   const res = await seoJob.execute({}, ctx('scheduled'))
 
@@ -101,9 +104,22 @@ test('① seoPush 缺省引擎：不传 engines → 全量 5 引擎，triggerTyp
   assert.equal(res.data!.totalUrls, 10)
 })
 
+test('①-2 seoPush 全引擎 0 成功：success=false + 失败明细消息（2026-11-13 零效口径）', async () => {
+  resetRec()
+  runCronPushResult = {
+    totalUrls: 18011,
+    durationMs: 20500,
+    engines: [{ engine: 'google_sitemap', ok: 0, fail: 1 }]
+  }
+  const res = await seoJob.execute({}, ctx('scheduled'))
+
+  assert.equal(res.success, false)
+  assert.equal(res.message, '推送失败：全部引擎 0 成功（google_sitemap fail=1），共 18011 条 URL')
+})
+
 test('② seoPush 显式引擎 + 手动触发：engines 直传、triggerType 映射 manual', async () => {
   resetRec()
-  runCronPushResult = { totalUrls: 3, durationMs: 1, engines: [{ engine: 'bing', fail: 0 }] }
+  runCronPushResult = { totalUrls: 3, durationMs: 1, engines: [{ engine: 'bing', ok: 3, fail: 0 }] }
   const res = await seoJob.execute({ engines: ['bing'] }, ctx('manual'))
 
   const [trigger, engines] = rec.runCronPush[0]
