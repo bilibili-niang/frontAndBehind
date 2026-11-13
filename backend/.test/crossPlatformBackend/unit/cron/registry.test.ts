@@ -73,14 +73,15 @@ test('③ getJobTypes() 返回 20 项，每项带 configSchema（fields 数组�
   }
 })
 
-test('④ BUILTIN_JOB_SEEDS 共 21 条（seoPush 无 seed 属 registry-only），类型全部已注册', () => {
-  assert.equal(BUILTIN_JOB_SEEDS.length, 21)
+test('④ BUILTIN_JOB_SEEDS 共 22 条（seoPush 无 seed 属 registry-only），类型全部已注册', () => {
+  assert.equal(BUILTIN_JOB_SEEDS.length, 22)
   const seedTypes = BUILTIN_JOB_SEEDS.map(s => s.type)
   for (const t of seedTypes) {
     assert.ok(jobRegistry[t], `seed 类型 ${t} 必须已在 jobRegistry 注册`)
   }
-  // seoPush 历史行由生产库承载，无内置 seed（文档口径）；workflowTrigger 有三条内置 seed
-  // （通用 30min + 市场情报科技方向 + 市场情报国债红利低波方向）→ seed 条数 21、唯一类型数 19
+  // seoPush 历史行由生产库承载，无内置 seed（文档口径）；workflowTrigger 有四条内置 seed
+  // （通用 30min + 市场情报科技 + 市场情报国债红利低波 + 全市场ETF采集 pan_market）
+  // → seed 条数 22、唯一类型数 19（workflowTrigger 多条不增唯一数）
   assert.ok(!seedTypes.includes('seoPush'), 'seoPush 不应有内置 seed')
   assert.deepEqual(new Set(seedTypes).size, 19, 'seed 类型不应重复（workflowTrigger 允许多条）')
 })
