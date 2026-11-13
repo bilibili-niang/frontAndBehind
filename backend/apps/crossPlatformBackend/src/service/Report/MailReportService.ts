@@ -8,7 +8,9 @@
  * 数据口径：
  *   - 健康度：shareHealthService.collectMetrics()（与 shareHealth 快照同源）
  *   - 增量：自上次成功发送（cron_config `mail_report_last_sent_at`）以来的新增收录/建树/审查分布
- *   - 任务健康：过去 12h 各 jobType 最近一轮 cron_log 状态
+ *   - 任务健康：现役任务（cron_job enabled=1）最近一轮状态
+ *     workflowTrigger 任务的 cron_log 只记「已触发工作流」（触发即 success，工作流本身失败看不出来），
+ *     故按 config.definitionId 回查 workflow_run 最近一次真实结果
  */
 import { Op } from 'sequelize'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -57,7 +59,8 @@ export interface ReportData {
     unbound: number
     suspiciousTotal: number
   }
-  jobHealth: Array<{ jobType: string; status: string; startedAt: string }>
+  /** 现役任务（cron_job enabled）最近一轮状态；workflowTrigger 类型取其定义最近一次 workflow_run */
+  jobHealth: Array<{ name: string; status: string; lastRunAt: string }>
 }
 
 export class MailReportService {
@@ -97,28 +100,47 @@ export class MailReportService {
         group: ['aiReviewStatus'],
         raw: true
       }) as unknown as Array<{ aiReviewStatus: string; n: number }>,
-      // 刮削量从 cron_log 实解析（本批 N 条 累加）——metaEnrich 不落 cron_config，读键恒空是 2026-10-13 日报 bug 根因
+      // 刮削量：10-22 全量任务切工作流后 metaEnrich 不再写 cron_log（读它恒为 0，2026-11-13 日报 bug）。
+      // 改读工作流「取富化队列」节点的批次条数（count 为标量，见 serializeStepIo 截断时保留标量），
+      // 语义与原 cron_log 的「本批 N 条」一致 = 窗口内派发富化的资源条数
       db.query(
-        `SELECT message FROM cron_log WHERE jobType = 'metaEnrich' AND status = 'success' AND startedAt >= ?`,
+        `SELECT COALESCE(SUM(JSON_EXTRACT(output, '$.count')), 0) AS n
+         FROM workflow_run_step
+         WHERE nodeType = 'metaEnrichList' AND status = 'success' AND startedAt >= ?`,
         { replacements: [windowStart], type: 'SELECT' as never }
-      ) as unknown as Promise<Array<{ message: string }>>,
+      ) as unknown as Promise<Array<{ n: string | number }>>,
       shareRepo.countNoTreeRows(),
+      // 任务健康：现役 cron_job 逐行取最近一轮。workflowTrigger 的 cron_log 只记「已触发」
+      // （触发即 success，工作流内部失败看不出来），故按 config.definitionId 回查 workflow_run 真实结果。
+      // 原查询用 MAX(id) 在 CHAR(32) 随机 UUID 主键上取「最新」——UUID 无时序，恒取到老行再被
+      // 12h 窗口滤光，返回 0 行（邮件「全部 0 个任务运行正常」的根因，2026-11-13）
       db.query(
-        `SELECT jobType, status, DATE_FORMAT(startedAt, '%Y-%m-%d %H:%i') AS startedAt
-         FROM cron_log cl WHERE startedAt >= DATE_SUB(NOW(), INTERVAL 12 HOUR)
-         AND id = (SELECT MAX(id) FROM cron_log c2 WHERE c2.jobType = cl.jobType AND c2.status != 'running')
-         ORDER BY jobType`,
+        `SELECT j.name AS name,
+                COALESCE(CASE WHEN j.type = 'workflowTrigger'
+                  THEN (SELECT r.status FROM workflow_run r
+                        WHERE r.definitionId = CAST(JSON_EXTRACT(j.config, '$.definitionId') AS UNSIGNED)
+                        ORDER BY r.id DESC LIMIT 1)
+                  ELSE j.lastRunStatus END, 'never') AS status,
+                DATE_FORMAT(CASE WHEN j.type = 'workflowTrigger'
+                  THEN (SELECT r.createdAt FROM workflow_run r
+                        WHERE r.definitionId = CAST(JSON_EXTRACT(j.config, '$.definitionId') AS UNSIGNED)
+                        ORDER BY r.id DESC LIMIT 1)
+                  ELSE j.lastRunAt END, '%Y-%m-%d %H:%i') AS lastRunAt
+         FROM cron_job j
+         WHERE j.deletedAt IS NULL AND j.enabled = 1
+         ORDER BY j.name`,
         { type: 'SELECT' as never }
-      ) as unknown as Promise<Array<{ jobType: string; status: string; startedAt: string }>>
+      ) as unknown as Promise<Array<{ name: string; status: string; lastRunAt: string | null }>>
     ])
 
     const reviewMap = new Map(reviewRows.map(r => [r.aiReviewStatus, Number(r.n)]))
-    const jobHealth = (await jobRows).map(r => ({ jobType: r.jobType, status: r.status, startedAt: String(r.startedAt) }))
+    const jobHealth = (await jobRows).map(r => ({
+      name: r.name,
+      status: r.status,
+      lastRunAt: r.lastRunAt == null ? '—' : String(r.lastRunAt)
+    }))
     const newTotal = ingestRows.reduce((s, r) => s + Number(r.n), 0)
-    const metaEnriched = (await enrichRows).reduce(
-      (sum, r) => sum + (Number(r.message?.match(/本批 (\d+) 条/)?.[1]) || 0),
-      0
-    )
+    const metaEnriched = Number((await enrichRows)[0]?.n ?? 0)
 
     return {
       generatedAt: new Date().toISOString(),
