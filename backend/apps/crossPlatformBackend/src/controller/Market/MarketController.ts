@@ -227,6 +227,27 @@ export class MarketController {
     }
   }
 
+  @routeConfig({ method: 'get', path: '/market/events/:id/detail', summary: '事件详情弹窗（全行 + 关联原文联表）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async eventImpactDetail(ctx: Context) {
+    try {
+      const id = Number((ctx.params as any).id)
+      if (!Number.isInteger(id) || id < 1) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'id 无效', data: null })
+        return
+      }
+      const data = await service.getEventImpactDetail(id)
+      if (!data) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '事件不存在', data: null })
+        return
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: `事件详情失败：${getErrorMessage(e)}`, data: null })
+    }
+  }
+
   @routeConfig({ method: 'get', path: '/market/symbol/quote', summary: '标的实时报价（腾讯批量，codes=sh588000,sz159915）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketCommonRes)

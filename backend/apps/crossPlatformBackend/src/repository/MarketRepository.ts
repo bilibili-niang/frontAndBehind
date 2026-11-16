@@ -275,6 +275,24 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     })
   }
 
+  /** 事件详情行（详情弹窗 2026-11-16：按主键取全行） */
+  async findEventImpactById(id: number) {
+    return MarketEventImpact.findByPk(id)
+  }
+
+  /**
+   * 事件标题精确匹配新闻原文（详情弹窗 E 区）
+   * title IN 走 uk 的非最左前缀用不上，18.7K 行全扫毫秒级——实测不加索引（需求 §7）
+   */
+  async findNewsByTitles(titles: string[]) {
+    if (!titles.length) return []
+    return MarketNews.findAll({
+      where: { title: { [Op.in]: titles } } as any,
+      attributes: ['id', 'title', 'source', 'url', 'publishedAt', 'summary', 'multiSourceConfirmed'],
+      order: [['publishedAt', 'DESC']]
+    })
+  }
+
   /**
    * 标的维度事件列表（2026-11-11 B2：自选页「标的事件回顾」抽屉）
    * targetsSnapshot 是 JSON 数组，SQL 层过滤要走 JSON 函数（仓储层禁原生 SQL）——

@@ -272,6 +272,21 @@ export default class MarketService {
     return this.repo.summarizeEventImpacts(granularity, opts)
   }
 
+  /**
+   * 事件详情（详情弹窗 2026-11-16，.docs/11-16/事件详情弹窗需求.md §6）
+   * 全行 + events 标题精确 IN 联 market_news 原文（实测联率约 50%，匹配不到 = [] 空态）。
+   * id 不存在返回 null（控制器转 404 契约）。
+   */
+  async getEventImpactDetail(id: number) {
+    const impact = await this.repo.findEventImpactById(id)
+    if (!impact) return null
+    const row = impact.toJSON() as any as Record<string, unknown>
+    const rawEvents = Array.isArray(row.events) ? row.events : []
+    const titles = [...new Set(rawEvents.map(e => String(e)))]
+    const news = await this.repo.findNewsByTitles(titles)
+    return { impact: row, news: news.map(n => n.toJSON()) }
+  }
+
   // ---------- 命中回填 ----------
 
   /**

@@ -136,6 +136,16 @@ export interface MarketRunResult {
 // fetchQuoteDaily / fetchQuoteSources / fetchMarketNews 与 MarketQuoteQuery / MarketSourceMeta
 // 随页面迁移删除（全仓无消费方，禁死代码）
 
+/** 标的近 10 日日线快照（标的详情弹窗 A 区；tradeDate DESC 取最新一行，records=[] = 该标的未采集） */
+export const fetchQuoteDailySnapshot = (symbol: string): Promise<ResponseChain<PaginationData<MarketQuoteRow>> | null> => {
+  const now = Date.now();
+  const dateOf = (offsetDays: number) => new Date(now + offsetDays * 86400 * 1000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  return reqResolve(request.get("/api/market/quote/daily", { params: { symbol, dateFrom: dateOf(-10), dateTo: dateOf(0), current: 1, size: 1 } })).reqToast({
+    showSuccess: false,
+    errorMsg: "日线快照获取失败"
+  });
+};
+
 // ============ 新闻 / 研判 ============
 
 export const fetchOutlookList = (params: {
@@ -270,6 +280,29 @@ export interface EventImpactRow {
   followT3: Array<{ symbol: string; name: string; changePct: number }> | null;
   followT5: Array<{ symbol: string; name: string; changePct: number }> | null;
   analysis: string | null;
+  /** 判定 prompt 版本（v1/v2，2026-11-16 详情弹窗 A 区徽章；列表响应本就全行返回，补声明） */
+  promptVersion: string | null;
+  /** 幅度命中分档 strong/normal/weak/miss/flat（T+1 回填计算，D 区徽章） */
+  hitLevel: string | null;
+  /** 来源工作流 run id（F 区溯源跳转；null = 无运行记录） */
+  sourceRunId: number | null;
+  /** 后验回填时间戳（null = 未回填） */
+  followFilledAt: string | null;
+}
+
+/** 事件详情（GET /market/events/:id/detail，.docs/11-16/事件详情弹窗需求.md §6） */
+export interface EventImpactDetail {
+  impact: EventImpactRow;
+  /** events 标题精确匹配 market_news 的原文（联率约 50%，匹配不到 = []） */
+  news: Array<{
+    id: number;
+    title: string;
+    source: string;
+    url: string | null;
+    publishedAt: string | null;
+    summary: string | null;
+    multiSourceConfirmed: boolean;
+  }>;
 }
 
 export interface EventSummaryBucket {
@@ -319,6 +352,13 @@ export const fetchEventSummary = (params: {
   reqResolve(request.get("/api/market/events/summary", { params })).reqToast({
     showSuccess: false,
     errorMsg: "事件聚合查询失败"
+  });
+
+/** 事件详情弹窗（全行 + 关联原文；404 走 isSuccess=false，reqToast 统一提示） */
+export const fetchEventDetail = (id: number): Promise<ResponseChain<EventImpactDetail> | null> =>
+  reqResolve(request.get(`/api/market/events/${id}/detail`)).reqToast({
+    showSuccess: false,
+    errorMsg: "事件详情获取失败"
   });
 
 // ============ 手动触发 ============
