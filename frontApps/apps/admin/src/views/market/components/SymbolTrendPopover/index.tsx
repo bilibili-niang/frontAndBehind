@@ -6,9 +6,11 @@
  * 样式见同目录 index.scss；去 AI 味口径：单列、功能色仅红涨/绿跌/灰、无渐变装饰。
  */
 import { defineComponent, ref } from 'vue'
-import { Popover, Spin } from '@pkg/ui'
+import { Button, Popover, Spin } from '@pkg/ui'
+import { useModal } from '@pkg/core'
 import { fetchSymbolHistoryStats, type SymbolHistoryStats } from '@/api/market'
 import { changeTone, changeText } from '@/constants/market'
+import SymbolDetailModal from '../SymbolDetailModal'
 import './index.scss'
 
 /** 会话缓存：symbol → 统计（页面级单例，切页自然释放） */
@@ -67,6 +69,25 @@ export default defineComponent({
       }
     }
 
+    /** 点名称 → 标的详情弹窗（2026-11-16 标的详情弹窗需求 §5.1；三页共用入口） */
+    let detailModal: { close?: () => void } | null = null
+    const openDetail = () => {
+      detailModal?.close?.()
+      detailModal = useModal({
+        title: `标的详情：${props.name || props.symbol}`,
+        width: 760,
+        rootClassName: 'admin-symbol-detail-modal',
+        content: () => (
+          <SymbolDetailModal
+            symbol={props.symbol}
+            name={props.name}
+            onClose={() => detailModal?.close?.()}
+          />
+        ),
+        actions: () => <Button onClick={() => detailModal?.close?.()}>关闭</Button>
+      })
+    }
+
     /** 内容渲染（Popover content 渲染函数，惰性求值） */
     const renderContent = () => {
       if (loading.value) {
@@ -83,7 +104,11 @@ export default defineComponent({
       return (
         <div class="symbol-trend">
           <div class="symbol-trend__head">
-            <span class="symbol-trend__title">
+            {/* 点名称 → 标的详情弹窗（2026-11-16 需求 §5.1）；stopPropagation 不干扰 Popover */}
+            <span
+              class="symbol-trend__title symbol-trend__title--link"
+              onClick={(e: Event) => { e.stopPropagation(); openDetail() }}
+            >
               {props.symbol} {props.name || s.name}
             </span>
             <span class="symbol-trend__price">
@@ -111,6 +136,7 @@ export default defineComponent({
             </div>
           )}
           <div class="symbol-trend__note">区间按首末收盘价 · 数据源东方财富</div>
+          <div class="symbol-trend__detail-link" onClick={() => openDetail()}>点击查看标的详情 →</div>
         </div>
       )
     }
