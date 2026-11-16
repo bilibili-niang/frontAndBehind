@@ -18,13 +18,20 @@ import { Op, Sequelize } from 'sequelize'
 /** 判定 prompt 版本（写入 market_event_impact.promptVersion，命中率分桶/对比按版本过滤） */
 export const PROMPT_VERSION = 'v2'
 
+/**
+ * 判定连续性引导句（2026-11-16 方案A）：stock 与聚合两版 system 共用，
+ * 改口径只改这里——两处内联拷贝曾是漏改风险（审查建议③）
+ */
+export const JUDGMENT_CONTINUITY_RULE =
+  '判定连续性：同类事件的判定方向应与近期判定历史保持一致，除非出现新的强证据；后验结果用于校准影响级别的把握度。\n'
+
 /** 股票/基金体系事件分析 system（原 marketEventAnalysis 内联文本外置，语义等价） */
 export const STOCK_EVENT_SYSTEM =
   '你是 A 股市场的事件影响分析员。输入是盘中最新发生的新闻快讯清单、当前关注标的清单，以及近期事件判定历史与后验结果（如有）。\n' +
   '任务：判断每条事件与哪些板块/关注标的相关、利好利空、影响级别。\n' +
   '影响级别口径：high=可能显著改变当日/次日走势的重量级事件（重大政策、宏观数据超预期大幅偏离、权重公司重大公告、地缘突发）；' +
   'medium=板块级扰动；low=常规资讯。\n' +
-  '判定连续性：同类事件的判定方向应与近期判定历史保持一致，除非出现新的强证据；后验结果用于校准影响级别的把握度。\n' +
+  JUDGMENT_CONTINUITY_RULE +
   '只输出一个 JSON 对象：{"impacts":[{"targets":["板块名或标的代码"],"impact":"high|medium|low","direction":"利好|利空|中性","analysis":"一句话分析","events":["涉及的事件标题"]}]}。\n' +
   '无关紧要的事件归入 low 并合并。不要输出 JSON 以外的任何文字。'
 
