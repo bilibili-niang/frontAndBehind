@@ -20,6 +20,7 @@ import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION, JUDGMENT_CONTINUITY_RULE } from '../utils/marketPromptContext'
+import { extractTargetCodes } from '../utils/eventTargets'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -141,9 +142,10 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
     let impacts: EventImpact[] = Array.isArray(parsed.impacts) ? parsed.impacts : []
     if (nonTradingDay) impacts = impacts.map(i => ({ ...i, impact: 'low' as const }))
 
-    // 落库：targets 文本中出现的 6 位代码提取当日涨跌快照（非交易日空快照）
+    // 落库：行级快照（2026-11-16 审查修复 #1）——先按本轮并集从当日行情建索引，
+    // 写库时按各自 targets 过滤，不再把全轮并集塞进每一行（跨事件污染）
     const targetCodes = new Set<string>()
-    for (const i of impacts) for (const t of i.targets ?? []) for (const c of String(t).match(/\d{6}/g) ?? []) targetCodes.add(c)
+    for (const i of impacts) for (const c of extractTargetCodes(i.targets)) targetCodes.add(c)
     const snapMap = new Map<string, { symbol: string; name: string; changePct: number | null }>()
     for (const q of todayQuotes) {
       if (targetCodes.has(String(q.symbol)) && !snapMap.has(String(q.symbol))) {
@@ -154,6 +156,11 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         })
       }
     }
+    /** 该行自己的快照（按行 targets 顺序，只含自己提到的代码） */
+    const snapshotOf = (i: EventImpact) =>
+      extractTargetCodes(i.targets)
+        .map(c => snapMap.get(c))
+        .filter((s): s is { symbol: string; name: string; changePct: number | null } => s !== undefined)
     // analyzedAt 直传 Sequelize（models 层 timezone '+08:00' 序列化为北京墙钟落库，勿手写 +8h 双移位）
     const analyzedAt = new Date()
     await new MarketRepository().saveEventImpacts(
@@ -164,7 +171,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         direction: String(i.direction ?? '中性'),
         targets: i.targets ?? [],
         events: i.events ?? [],
-        targetsSnapshot: [...snapMap.values()],
+        targetsSnapshot: snapshotOf(i),
         analysis: i.analysis ?? null,
         promptVersion: PROMPT_VERSION,
         sourceRunId: ctx.runId ?? null
