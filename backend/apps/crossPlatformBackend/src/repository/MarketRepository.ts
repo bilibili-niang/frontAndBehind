@@ -214,6 +214,15 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     })
   }
 
+  /** 指定方向自 since（含）起的研判行（hitOverview 时间线；SQL 层过滤防分页静默截断 #7） */
+  async listOutlooksSince(direction: string, since: string) {
+    return MarketOutlook.findAll({
+      where: { direction, tradeDate: { [Op.gte]: since } } as any,
+      order: [['tradeDate', 'DESC'], ['slot', 'DESC']],
+      raw: true
+    })
+  }
+
   // ---------- 事件影响（2026-11-10 盘中事件关联分析需求） ----------
 
   /** 事件影响批量落库（marketEventAnalysis 节点每轮写入） */
