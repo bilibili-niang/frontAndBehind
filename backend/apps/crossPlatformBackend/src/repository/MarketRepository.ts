@@ -407,10 +407,13 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     })
   }
 
-  /** 新闻列表（分页，按方向；source 可选——2026-11-16 审查修复 #2a：前端来源筛选曾空转） */
-  async paginateNews(options: { current: number; size: number }, direction: string, source?: string) {
+  /** 新闻列表（分页；direction/source 均可选——#2a 补 source、#2b direction 缺省=全局） */
+  async paginateNews(options: { current: number; size: number }, direction?: string, source?: string) {
+    const where: any = {}
+    if (direction) where.direction = direction
+    if (source) where.source = source
     return MarketNews.findAndCountAll({
-      where: source ? { direction, source } : { direction } as any,
+      where,
       order: [['publishedAt', 'DESC']],
       limit: options.size,
       offset: (options.current - 1) * options.size

@@ -64,17 +64,21 @@ export class MarketController {
     ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: SOURCE_META })
   }
 
-  @routeConfig({ method: 'get', path: '/market/news', summary: '新闻列表（direction/source + 分页）', tags: ['市场情报'] })
+  @routeConfig({ method: 'get', path: '/market/news', summary: '新闻列表（全局；direction 可选=历史口径过滤，source + 分页）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketListRes)
   async news(ctx: Context) {
     try {
       const q = ctx.query as any
-      if (!q.direction) {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'direction 必填', data: null })
-        return
-      }
-      const data = await service.listNews(q.direction, normalizePage(q.current, 1), normalizePage(q.size, 50), q.source ? String(q.source) : undefined)
+      // 2026-11-16 审查修复 #2b：新闻为全市场源、direction 是「首见来源」竞态产物
+      // （DB 实证 97% 落 pan_market），方向过滤名存实亡——direction 改可选（缺省=全局），
+      // 保留参数以兼容旧调用方；方向语义取舍见 .docs/11-16 实施记录。
+      const data = await service.listNews(
+        q.direction ? String(q.direction) : undefined,
+        normalizePage(q.current, 1),
+        normalizePage(q.size, 50),
+        q.source ? String(q.source) : undefined
+      )
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '新闻查询失败', data: null })
