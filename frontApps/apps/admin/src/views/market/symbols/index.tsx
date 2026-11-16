@@ -144,8 +144,11 @@ export default defineComponent({
         <Tabs v-model:activeKey={activeKey.value}>
           {MARKET_DIRECTIONS.map(d => {
             const dirMeta = DIRECTION_META[d.key]
+            // 计数取各自方向（2026-11-16 审查修复 #5：原用 currentDirection——
+            // 所有 Tab 都显示当前激活方向的数量，切页后互相串）
+            const dirSymbols = subscription.value?.directions.find(x => x.key === d.key)?.symbols ?? []
             return (
-              <TabPane key={d.key} tab={`${dirMeta?.label ?? d.label ?? d.key}（${currentDirection.value?.symbols.length ?? 0}）`}>
+              <TabPane key={d.key} tab={`${dirMeta?.label ?? d.label ?? d.key}（${dirSymbols.length}）`}>
               <div class="ice-market-symbols__bar">
                 <span class="ice-market-symbols__hint">
                   基准：{dirMeta?.benchmarkName ?? '-'}（{dirMeta?.benchmark ?? '-'}）；星标关注 = 进入 LLM 逐标的重点研判
