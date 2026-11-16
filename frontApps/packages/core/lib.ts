@@ -31,6 +31,9 @@ export { default as SchemaErrors } from './src/hooks/useSchemaFormModal/errors'
 // 搜索表格相关导出
 export {
   useSearchTable,
+  // useTabSearchTable 的 { title, config } 形式不返回 refresh()，
+  // WS/批量任务后按 tableKey 外部刷新需用它（2026-11-16 重新转发）
+  useSearchTableRefresh,
   useTabSearchTable,
   useTableAction,
   useTableAddress,

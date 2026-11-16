@@ -19,13 +19,16 @@
 对外导出（见 `lib.ts`）：
 
 - `useSearchTable`
+- `useSearchTableRefresh`
 - `useTabSearchTable`
 - `useTableAction`
 - `useTableAddress`
 - `SearchTableConfig`（类型）
 
-> ⚠️ 2026-10-27 起以下导出**已移除**：`SearchTable`（组件默认导出）、`useSearchTableRefresh`、`useSearchTableReload`、`useTableLongText`、`useTableImages`。
-> 刷新能力统一走 `useSearchTable` 返回的 `refresh()`。
+> ⚠️ 2026-10-27 起以下导出**已移除**：`SearchTable`（组件默认导出）、`useSearchTableReload`、`useTableLongText`、`useTableImages`。
+> 刷新能力统一走 `useSearchTable` 返回的 `refresh()`；唯一例外是 `useTabSearchTable` 的
+> `{ title, config }` 形式（组件内部创建 SearchTable、不返回 refresh），
+> 其外部刷新按 tableKey 走 `useSearchTableRefresh`（2026-11-16 重新转发）。
 
 ## 典型调用点
 
@@ -33,6 +36,7 @@
 
 - `frontApps/apps/admin/src/views/admin/share/list/index.tsx`（columnSettings 动态展示列 + 多选批量操作 + assertBatchLimit 上限）
 - `frontApps/apps/admin/src/views/workflow/list/index.tsx`
+- `frontApps/apps/admin/src/views/market/gold/index.tsx`（`useTabSearchTable` 四标签：dataSource 本地表 + requestURL 分页表 + 自定义走势面板 VNode 混排）
 
 > 注：原 file-manager 示例（FileSearch/PhotoOrganize/ClipboardHistory）已随该应用移除（2026-10-27）。
 

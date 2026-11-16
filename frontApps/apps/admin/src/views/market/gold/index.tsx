@@ -1,20 +1,23 @@
 /**
  * 黄金行情页（黄金行情监听 M1，.docs/11-12/黄金行情监听需求.md）
  *
- * 三段布局：当日快照表（上金所品种，M2 追加银行口径）+ 单品种历史走势 + 阈值异动记录。
- * 快照/异动为小表非分页契约，走普通 Table（market/symbols 边界先例）；走势单品种单线。
- * 「刷新行情」手动触发 pull（入库 + 阈值判定），固定 key 复用同一 toast（§17.2）。
+ * 布局：顶栏（交易日 + 手动抓取）+ useTabSearchTable 四标签
+ * （当日快照 / 历史走势 / 阈值异动 / 黄金消息），替代早期四卡纵向堆叠。
+ * - 快照走 dataSource 本地分页（接口无 total/size，页面已全量拉取）
+ * - 异动/消息走 requestURL 标准分页（SearchTable 自己拉数 + 分页器）
+ * - 走势为自定义面板 VNode（Select + 图表），tab 标题经 withTabTitle 挂载
+ * 「刷新行情」/ WS market:gold 推送后：loadQuotes 内刷快照表，
+ * refreshListTabs 按 tableKey 外部刷新异动/消息（useSearchTableRefresh）。
  */
-import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Select, Table, Tag, message } from '@pkg/ui'
-import { formatDate } from '@pkg/core'
+import { defineComponent, onBeforeUnmount, onMounted, ref, type VNode } from 'vue'
+import { Button, Select, Tag, message } from '@pkg/ui'
+import { formatDate, useSearchTableRefresh, useTabSearchTable } from '@pkg/core'
+import { sourceName } from '@/constants/market'
 import {
   fetchGoldQuotes,
   fetchGoldSources,
   fetchGoldHistory,
-  fetchGoldAlerts,
   pullGoldQuotes,
-  fetchGoldNews,
   type GoldQuoteRow,
   type GoldAlertRow,
   type GoldNewsRow
@@ -31,6 +34,21 @@ export const routeMeta: RouteMeta = {
   role: 'admin'
 }
 
+/** 新闻标题可能携带源站 HTML 标签（<b>/<br/> 等），展示前剥离。
+ * 源数据按列长截断会留下末尾残缺标签（如 `</b` 缺 `>`），故两段处理：
+ * 先剥完整标签，再剥字符串末尾的残缺标签；不匹配正文中的小于号（如 a < b）。 */
+const stripHtml = (text: string): string =>
+  text.replace(/<[^>]*>/g, '').replace(/<\/?[a-z][a-z0-9/-]*$/gi, '')
+
+/**
+ * useTabSearchTable 从 list 项自身的 .title 读标签文案（源码读取链 item.title 最优先）。
+ * 挂在 VNode 对象自有属性上、不进 props——不会落成 DOM 原生 title（避免整块 hover 弹 tooltip）。
+ */
+const withTabTitle = (node: VNode, title: string): VNode => {
+  ;(node as VNode & { title?: string }).title = title
+  return node
+}
+
 export default defineComponent({
   name: 'MarketGold',
   setup() {
@@ -43,11 +61,6 @@ export default defineComponent({
     const history = ref<GoldQuoteRow[]>([])
     const historyLoading = ref(false)
 
-    const alerts = ref<GoldAlertRow[]>([])
-    const alertsLoading = ref(false)
-    const news = ref<GoldNewsRow[]>([])
-    const newsLoading = ref(false)
-
     const loadQuotes = async () => {
       loading.value = true
       try {
@@ -56,6 +69,8 @@ export default defineComponent({
         if (data) {
           quotes.value = data.records
           tradeDate.value = data.tradeDate
+          // dataSource 本地模式由 SearchTable 自己切分，数据变了按 key 重读
+          useSearchTableRefresh('market-gold-quotes')
         }
       } finally {
         loading.value = false
@@ -86,29 +101,13 @@ export default defineComponent({
       }
     }
 
-    const loadAlerts = async () => {
-      alertsLoading.value = true
-      try {
-        const res = await fetchGoldAlerts({ size: 10 })
-        const data = res?.getData()
-        if (data) alerts.value = data.records
-      } finally {
-        alertsLoading.value = false
-      }
+    /** 异动/消息由 SearchTable 经 requestURL 自拉，这里只在推送/抓取后按 key 触发重拉 */
+    const refreshListTabs = () => {
+      useSearchTableRefresh('market-gold-alerts')
+      useSearchTableRefresh('market-gold-news')
     }
 
-    const loadNews = async () => {
-      newsLoading.value = true
-      try {
-        const res = await fetchGoldNews({ size: 15 })
-        const data = res?.getData()
-        if (data) news.value = data.records
-      } finally {
-        newsLoading.value = false
-      }
-    }
-
-    const loadAll = () => Promise.all([loadQuotes(), loadSources(), loadHistory(), loadAlerts(), loadNews()])
+    const loadAll = () => Promise.all([loadQuotes(), loadSources(), loadHistory()])
     onMounted(() => void loadAll())
 
     // T1-8 页内实时：goldPull 节点抓取/告警完成即刷新（WS 无重放，退订靠 onBeforeUnmount）
@@ -116,6 +115,7 @@ export default defineComponent({
     onMounted(() => {
       unsubGold = realtimeClient.subscribe('market:gold', () => {
         void loadAll()
+        refreshListTabs()
       })
     })
     onBeforeUnmount(() => {
@@ -145,6 +145,7 @@ export default defineComponent({
           message.destroy('gold-pull')
         }
         await loadAll()
+        refreshListTabs()
       } catch {
         message.destroy('gold-pull')
       } finally {
@@ -153,6 +154,166 @@ export default defineComponent({
     }
 
     const toneOf = (v: number | null) => (v === null || v === 0 ? 'flat' : v > 0 ? 'up' : 'down')
+
+    // 三张表的列定义在 setup 顶层固定引用（config 对象随列表长期存活，避免每次渲染重建抖动）
+    const quoteColumns = [
+      { dataIndex: 'sourceId', title: '品种', width: 110 },
+      { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ text }: { text: string }) => text || '-' },
+      {
+        dataIndex: 'latestPrice',
+        title: '最新价（元/克）',
+        width: 130,
+        align: 'right',
+        customRender: ({ text }: { text: number | null }) => (
+          <span class="ice-market-gold__price">{text === null ? '-' : Number(text).toFixed(2)}</span>
+        )
+      },
+      { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right', customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
+      {
+        dataIndex: 'changeAmt',
+        title: '涨跌',
+        width: 90,
+        align: 'right',
+        customRender: ({ text }: { text: number | null }) => (
+          <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
+            {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}`}
+          </span>
+        )
+      },
+      {
+        dataIndex: 'changePct',
+        title: '涨跌幅',
+        width: 100,
+        align: 'right',
+        customRender: ({ text }: { text: number | null }) => (
+          <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
+            {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}%`}
+          </span>
+        )
+      },
+      {
+        dataIndex: 'pullTime',
+        title: '更新时间',
+        width: 150,
+        customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
+      }
+    ]
+
+    const alertColumns = [
+      { dataIndex: 'tradeDate', title: '交易日', width: 110 },
+      { dataIndex: 'sourceId', title: '品种', width: 110 },
+      { dataIndex: 'productName', title: '名称', minWidth: 120, customRender: ({ text }: { text: string }) => text || '-' },
+      {
+        dataIndex: 'prevPrice',
+        title: '变动',
+        width: 160,
+        customRender: ({ record }: { record: GoldAlertRow }) => (
+          <span class="ice-market-gold__move">
+            {record.prevPrice === null ? '-' : Number(record.prevPrice).toFixed(2)} → {record.currPrice === null ? '-' : Number(record.currPrice).toFixed(2)}
+          </span>
+        )
+      },
+      {
+        dataIndex: 'changeAmt',
+        title: '涨跌',
+        width: 150,
+        align: 'right',
+        customRender: ({ record }: { record: GoldAlertRow }) => (
+          <span class="ice-market-gold__change" data-change={record.direction}>
+            {record.changeAmt === null ? '-' : `${Number(record.changeAmt) > 0 ? '+' : ''}${Number(record.changeAmt).toFixed(2)}`} / {record.changePct === null ? '-' : Number(record.changePct).toFixed(2)}%
+          </span>
+        )
+      },
+      {
+        dataIndex: 'direction',
+        title: '方向',
+        width: 80,
+        customRender: ({ text }: { text: string }) => (
+          <Tag color={text === 'up' ? 'error' : 'success'}>{text === 'up' ? '上涨' : '下跌'}</Tag>
+        )
+      },
+      {
+        dataIndex: 'createdAt',
+        title: '触发时间',
+        width: 150,
+        customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
+      }
+    ]
+
+    const newsColumns = [
+      {
+        dataIndex: 'publishedAt',
+        title: '时间',
+        width: 150,
+        customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
+      },
+      {
+        dataIndex: 'title',
+        title: '标题',
+        minWidth: 300,
+        customRender: ({ record }: { record: GoldNewsRow }) => {
+          const title = stripHtml(record.title)
+          return record.url ? (
+            <a class="ice-market-gold__news-link" href={record.url} target="_blank" rel="noreferrer">
+              {title}
+            </a>
+          ) : (
+            title
+          )
+        }
+      },
+      {
+        dataIndex: 'source',
+        title: '来源',
+        width: 110,
+        customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
+      },
+      {
+        dataIndex: 'multiSourceConfirmed',
+        title: '多源',
+        width: 70,
+        customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-')
+      }
+    ]
+
+    // 三个表格 tab 的 config 固定引用（useTabSearchTable 内部据此创建 SearchTable）。
+    // table 必须传对象：SearchTable 内部 tableColumns 只认 table.columns / table.value.columns，
+    // 函数形态仅在 useSearchTable 的 _Table 路径被 useComputedValue 包装，config 分支不会。
+    const quotesTab = {
+      title: '当日快照',
+      config: {
+        key: 'market-gold-quotes',
+        dataSource: () => quotes.value,
+        table: {
+          columns: quoteColumns,
+          locale: { emptyText: '暂无快照数据，点右上「刷新行情」抓一轮' }
+        }
+      }
+    }
+
+    const alertsTab = {
+      title: '阈值异动记录',
+      config: {
+        key: 'market-gold-alerts',
+        requestURL: '/api/market/gold/alerts',
+        table: {
+          columns: alertColumns,
+          locale: { emptyText: '暂无异动记录' }
+        }
+      }
+    }
+
+    const newsTab = {
+      title: '黄金消息',
+      config: {
+        key: 'market-gold-news',
+        requestURL: '/api/market/gold/news',
+        table: {
+          columns: newsColumns,
+          locale: { emptyText: '暂无黄金消息' }
+        }
+      }
+    }
 
     return () => (
       <div class="ice-market-gold">
@@ -166,162 +327,32 @@ export default defineComponent({
           </Button>
         </div>
 
-        <div class="ice-market-gold__section">
-          <div class="ice-market-gold__section-title">当日快照（上海黄金交易所现货 · 东财 push2 承载）</div>
-          <Table
-            dataSource={quotes.value}
-            rowKey="id"
-            loading={loading.value}
-            pagination={false}
-            size="small"
-            columns={[
-              { dataIndex: 'sourceId', title: '品种', width: 110 },
-              { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ text }: { text: string }) => text || '-' },
-              {
-                dataIndex: 'latestPrice',
-                title: '最新价（元/克）',
-                width: 130,
-                align: 'right',
-                customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2))
-              },
-              { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right', customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
-              {
-                dataIndex: 'changeAmt',
-                title: '涨跌',
-                width: 90,
-                align: 'right',
-                customRender: ({ text }: { text: number | null }) => (
-                  <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
-                    {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}`}
-                  </span>
-                )
-              },
-              {
-                dataIndex: 'changePct',
-                title: '涨跌幅',
-                width: 100,
-                align: 'right',
-                customRender: ({ text }: { text: number | null }) => (
-                  <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
-                    {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}%`}
-                  </span>
-                )
-              },
-              {
-                dataIndex: 'pullTime',
-                title: '更新时间',
-                width: 150,
-                customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
-              }
-            ]}
-          />
-        </div>
-
-        <div class="ice-market-gold__section">
-          <div class="ice-market-gold__section-title">历史走势</div>
-          <div class="ice-market-gold__trend-bar">
-            <Select
-              class="ice-market-gold__trend-select"
-              value={activeSource.value}
-              onChange={(v: string) => handleSourceChange(v)}
-              options={sources.value.map(s => ({ value: s.sourceId, label: s.productName ?? s.sourceId }))}
-            />
-            <span class="ice-market-gold__trend-hint">历史数据自 M1 接入日起累积</span>
-          </div>
-          {historyLoading.value ? (
-            <div class="ice-market-gold__chart-loading">加载中...</div>
-          ) : history.value.length === 0 ? (
-            <div class="ice-market-gold__chart-loading">暂无历史数据（点「刷新行情」抓一轮，逐日累积后成线）</div>
-          ) : (
-            <GoldTrendChart records={history.value} label={sources.value.find(s => s.sourceId === activeSource.value)?.productName ?? activeSource.value} />
-          )}
-        </div>
-
-        <div class="ice-market-gold__section">
-          <div class="ice-market-gold__section-title">阈值异动记录（cron_config gold_alert_threshold，默认 ±2 元/克或 ±0.8%）</div>
-          <Table
-            dataSource={alerts.value}
-            rowKey="id"
-            loading={alertsLoading.value}
-            pagination={false}
-            size="small"
-            columns={[
-              { dataIndex: 'tradeDate', title: '交易日', width: 110 },
-              { dataIndex: 'sourceId', title: '品种', width: 110 },
-              { dataIndex: 'productName', title: '名称', minWidth: 120, customRender: ({ text }: { text: string }) => text || '-' },
-              {
-                dataIndex: 'prevPrice',
-                title: '变动',
-                minWidth: 160,
-                customRender: ({ record }: { record: GoldAlertRow }) => (
-                  <span>
-                    {record.prevPrice === null ? '-' : Number(record.prevPrice).toFixed(2)} → {record.currPrice === null ? '-' : Number(record.currPrice).toFixed(2)}
-                    <span class="ice-market-gold__change" data-change={record.direction}>
-                      {' '}（{record.changeAmt !== null && Number(record.changeAmt) > 0 ? '+' : ''}{record.changeAmt === null ? '-' : Number(record.changeAmt).toFixed(2)} / {record.changePct === null ? '-' : Number(record.changePct).toFixed(2)}%）
-                    </span>
-                  </span>
-                )
-              },
-              {
-                dataIndex: 'direction',
-                title: '方向',
-                width: 80,
-                customRender: ({ text }: { text: string }) => (
-                  <Tag color={text === 'up' ? 'error' : 'success'}>{text === 'up' ? '上涨' : '下跌'}</Tag>
-                )
-              },
-              {
-                dataIndex: 'createdAt',
-                title: '触发时间',
-                width: 150,
-                customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
-              }
-            ]}
-          />
-        </div>
-        <div class="ice-market-gold__section">
-          <div class="ice-market-gold__section-title">黄金消息（关键词过滤全源新闻 · cron_config gold_news_keywords 可调）</div>
-          <Table
-            dataSource={news.value}
-            rowKey="id"
-            loading={newsLoading.value}
-            pagination={false}
-            size="small"
-            columns={[
-              {
-                dataIndex: 'publishedAt',
-                title: '时间',
-                width: 150,
-                customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
-              },
-              {
-                dataIndex: 'title',
-                title: '标题',
-                minWidth: 300,
-                customRender: ({ record }: { record: GoldNewsRow }) =>
-                  record.url ? (
-                    <a class="ice-market-gold__news-link" href={record.url} target="_blank" rel="noreferrer">
-                      {record.title}
-                    </a>
-                  ) : (
-                    record.title
-                  )
-              },
-              {
-                dataIndex: 'source',
-                title: '来源',
-                width: 110,
-                customRender: ({ text }: { text: string }) => <Tag>{text}</Tag>
-              },
-              {
-                dataIndex: 'multiSourceConfirmed',
-                title: '多源',
-                width: 70,
-                customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-')
-              }
-            ]}
-          />
-        </div>
+        {useTabSearchTable([
+          quotesTab,
+          withTabTitle(
+            <div class="ice-market-gold__trend">
+              <div class="ice-market-gold__trend-head">
+                <span class="ice-market-gold__trend-hint">历史数据自接入日累积</span>
+                <Select
+                  class="ice-market-gold__trend-select"
+                  value={activeSource.value}
+                  onChange={(v: string) => handleSourceChange(v)}
+                  options={sources.value.map(s => ({ value: s.sourceId, label: s.productName ?? s.sourceId }))}
+                />
+              </div>
+              {historyLoading.value ? (
+                <div class="ice-market-gold__chart-loading">加载中...</div>
+              ) : history.value.length === 0 ? (
+                <div class="ice-market-gold__chart-loading">暂无历史数据（点「刷新行情」抓一轮，逐日累积后成线）</div>
+              ) : (
+                <GoldTrendChart records={history.value} label={sources.value.find(s => s.sourceId === activeSource.value)?.productName ?? activeSource.value} />
+              )}
+            </div>,
+            '历史走势'
+          ),
+          alertsTab,
+          newsTab
+        ])}
       </div>
     )
   }
