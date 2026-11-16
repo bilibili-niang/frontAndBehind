@@ -310,7 +310,9 @@ export default class MarketService {
    * 事件后验回填（2026-11-11 B1，16:30 job 与研判回填同轮执行）
    * 每档独立判空补填：T+N 交易日已到达且该列为 null → 查 targetsSnapshot 标的当日均值涨跌写入。
    * targetsSnapshot 空（targets 无 6 位代码）→ 各档存 []（明确「无关联标的」而非 null 悬置）。
-   * 口径声明：复盘归因非因果证明，仅展示层消费，不喂回任何 LLM prompt。
+   * 口径声明：复盘归因非因果证明，仅展示层消费，不喂回任何 LLM prompt
+   * （2026-11-16 修订：历史判定与 T+1 客观结果可喂回做连续性——getRecentImpactsContext，
+   * 见 .docs/11-16/事件判定连续性注入实施记录.md；「不喂回」仍限定于本方法的归因语义）。
    */
   async backfillEventFollowups(opts?: { dryRun?: boolean }): Promise<{ filled: number; details: string[] }> {
     const due = await this.repo.findFollowupDue()
