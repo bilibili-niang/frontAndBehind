@@ -10,7 +10,7 @@
  * 返回的 dataRef（每次请求成功后由 SearchTable 写入当前页数据）。
  */
 import { defineComponent, ref } from 'vue'
-import { Select, Tabs, TabPane, Tag } from '@pkg/ui'
+import { DatePicker, Select, Tabs, TabPane, Tag } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
 import { MARKET_DIRECTIONS, SOURCE_NAME_META, changeText, sourceName } from '@/constants/market'
 import type { MarketQuoteRow } from '@/api/market'
@@ -32,7 +32,11 @@ export default defineComponent({
   setup() {
     const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
     const sourceFilter = ref<string>('')
-    /** Tab/来源变化后下一次请求回第一页（onInterceptRequest 消费后复位） */
+    // 2026-11-16 审查修复 #8：接口本就支持 dateFrom/dateTo 但 UI 无入口——
+    // 补起/止日期筛选（表格与图表共用 dataRef 同步生效）
+    const dateFrom = ref<string>('')
+    const dateTo = ref<string>('')
+    /** Tab/来源/日期变化后下一次请求回第一页（onInterceptRequest 消费后复位） */
     let resetPage = false
 
     const { Table, refresh, dataRef } = useSearchTable({
@@ -46,6 +50,8 @@ export default defineComponent({
           ...params,
           direction: activeKey.value,
           source: sourceFilter.value || undefined,
+          dateFrom: dateFrom.value || undefined,
+          dateTo: dateTo.value || undefined,
           current
         }
       },
@@ -145,6 +151,13 @@ export default defineComponent({
       refresh()
     }
 
+    const handleDateChange = (which: 'from' | 'to') => (v: string) => {
+      if (which === 'from') dateFrom.value = v ?? ''
+      else dateTo.value = v ?? ''
+      resetPage = true
+      refresh()
+    }
+
     return () => (
       <div class="ice-market-quotes">
         <Tabs v-model:activeKey={activeKey.value} onChange={handleTabChange}>
@@ -164,21 +177,45 @@ export default defineComponent({
               ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: SOURCE_NAME_META[k] }))
             ]}
           />
+          <DatePicker
+            class="ice-market-quotes__date"
+            value={dateFrom.value || undefined}
+            valueFormat="YYYY-MM-DD"
+            placeholder="开始日期"
+            allowClear
+            onChange={handleDateChange('from')}
+          />
+          <DatePicker
+            class="ice-market-quotes__date"
+            value={dateTo.value || undefined}
+            valueFormat="YYYY-MM-DD"
+            placeholder="结束日期"
+            allowClear
+            onChange={handleDateChange('to')}
+          />
         </div>
 
-        {dataRef.value.length > 0 && (
-          <div class="ice-market-quotes__charts">
-            <div class="ice-market-quotes__chart-block">
-              <div class="ice-market-quotes__chart-title">收盘走势</div>
-              <div class="ice-market-quotes__chart-subtitle">当前页快照 · 按标的分线</div>
-              <QuoteChart records={dataRef.value} />
-            </div>
-            <div class="ice-market-quotes__chart-block">
-              <div class="ice-market-quotes__chart-title">日历热力</div>
-              <div class="ice-market-quotes__chart-subtitle">当日基准涨跌均值 · 红涨绿跌</div>
-              <CalendarHeatmap records={dataRef.value} />
-            </div>
+        {activeKey.value === 'pan_market' ? (
+          /* #8：全景池 500 标的单页是横截面、不成线——分线/热力图不适用，诚实说明替代 */
+          <div class="ice-market-quotes__chart-note">
+            全市场ETF（500 标的）不适用分线/热力图：单页数据为横截面、按标的分线无法成图。
+            可用上方日期区间筛选明细，或切「科技」「国债&红利低波」查看走势图。
           </div>
+        ) : (
+          dataRef.value.length > 0 && (
+            <div class="ice-market-quotes__charts">
+              <div class="ice-market-quotes__chart-block">
+                <div class="ice-market-quotes__chart-title">收盘走势</div>
+                <div class="ice-market-quotes__chart-subtitle">当前页/区间快照 · 按标的分线</div>
+                <QuoteChart records={dataRef.value} />
+              </div>
+              <div class="ice-market-quotes__chart-block">
+                <div class="ice-market-quotes__chart-title">日历热力</div>
+                <div class="ice-market-quotes__chart-subtitle">当日基准涨跌均值 · 红涨绿跌</div>
+                <CalendarHeatmap records={dataRef.value} />
+              </div>
+            </div>
+          )
         )}
 
         <Table />
