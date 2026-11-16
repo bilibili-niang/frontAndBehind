@@ -5,8 +5,8 @@
  * hitLevel 非空 ⇒ 均值可算的写入侧不变式、行数上限截断、同 id 去重。
  * 连不上开发库自动 skip（test 体内 t.skip——skip 选项在模块加载期求值，before 尚未跑）；
  * 测试数据 __HCTX__ 标记 + after 清理。
- * 运行（在 backend/apps/crossPlatformBackend 下）：
- *   cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test ../../.test/crossPlatformBackend/unit/market/marketPromptContext.test.ts
+ * 运行（在 backend/apps/crossPlatformBackend 下；dotenv/tsx 不在 PATH，须 pnpm exec 包一层）：
+ *   cross-env NODE_ENV=test pnpm exec dotenv -e .env.development -- pnpm exec tsx --test ../../.test/crossPlatformBackend/unit/market/marketPromptContext.test.ts
  */
 import { test, before, after } from 'node:test'
 import type { TestContext } from 'node:test'
@@ -84,6 +84,8 @@ test('近期判定段：high/medium 行按 analyzedAt 倒序、low 不进', asyn
   assert.ok(ctx.indexOf(`${marker} A`) < ctx.indexOf(`${marker} B`), '按 analyzedAt 倒序')
   // 方向/级别标注格式
   assert.match(ctx, /利好\/high/)
+  // 行首日期时间前缀（DATE_FORMAT literal 别名 'at' 生效；失效会渲染 undefined 使断言红）
+  assert.match(ctx, /- \d{2}-\d{2} \d{2}:\d{2} /)
 })
 
 test('后验段：hitLevel 非空行输出 T+1 均值与分档文案', async (t) => {
