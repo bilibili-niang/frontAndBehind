@@ -1007,10 +1007,12 @@ const Comp = defineComponent({
   }
 })
 export const useTabSearchTable = (
-  list: VNode[] | ReturnType<typeof useSearchTable>['Table'][] | {
+  // 2026-11-16 审查修复：原三同质数组联合不支持混排（VNode 自定义页 + config 表格页同列，
+  // 黄金页四标签即此形态），放宽为元素级联合——纯类型放宽，运行时与既有调用完全兼容
+  list: (VNode | ReturnType<typeof useSearchTable>['Table'] | {
     title: string;
     config: SearchTableConfig
-  }[]
+  })[]
 ) => {
   return <Comp list={list.filter((i) => !!i)}/>
 }
