@@ -8,6 +8,7 @@
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
 import { Button, Input, Select, message } from '@pkg/ui'
 import { searchSymbols, type MarketSymbol, type SymbolCandidate } from '@/api/market'
+import { symbolTypeOf } from '@/constants/market'
 
 const SYMBOL_TYPE_OPTIONS = [
   { value: 'etf', label: 'ETF' },
@@ -67,7 +68,8 @@ export default defineComponent({
           {
             code: selected.value.code,
             name: selected.value.name || selected.value.company || undefined,
-            type: 'fund',
+            // #10：type 按候选推导（原硬编码 fund——5 开头场内基金进不了持仓穿透白名单）
+            type: symbolTypeOf(selected.value.code, selected.value.category),
             watched: true
           }
         ])

@@ -22,7 +22,7 @@ import {
   type FundHoldings,
   type EventImpactRow,
 } from '@/api/market'
-import { changeTone, changeText } from '@/constants/market'
+import { changeTone, changeText, symbolTypeOf } from '@/constants/market'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
 import './index.scss'
 
@@ -129,7 +129,8 @@ export default defineComponent({
           if (existing) {
             existing.watched = true
           } else {
-            pan.symbols.unshift({ code: candidate.code, name: candidate.name, type: 'etf', watched: true })
+            // #10：type 按候选推导（原硬编码 etf——股票被当 ETF 进持仓穿透白名单）
+            pan.symbols.unshift({ code: candidate.code, name: candidate.name, type: symbolTypeOf(candidate.code, candidate.category), watched: true })
           }
         }
         const res = await putSubscription(sub)
