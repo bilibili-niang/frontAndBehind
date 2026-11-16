@@ -74,7 +74,7 @@ export class MarketController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'direction 必填', data: null })
         return
       }
-      const data = await service.listNews(q.direction, normalizePage(q.current, 1), normalizePage(q.size, 50))
+      const data = await service.listNews(q.direction, normalizePage(q.current, 1), normalizePage(q.size, 50), q.source ? String(q.source) : undefined)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '新闻查询失败', data: null })

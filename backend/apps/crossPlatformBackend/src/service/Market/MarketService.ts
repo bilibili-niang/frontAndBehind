@@ -583,10 +583,10 @@ export default class MarketService {
     }
   }
 
-  async listNews(direction: string, current = 1, size = 50) {
+  async listNews(direction: string, current = 1, size = 50, source?: string) {
     const cur = Math.max(1, Math.floor(Number(current) || 1))
     const sz = Math.min(200, Math.max(1, Math.floor(Number(size) || 50)))
-    const { count, rows } = await this.repo.paginateNews({ current: cur, size: sz }, direction)
+    const { count, rows } = await this.repo.paginateNews({ current: cur, size: sz }, direction, source)
     return { records: rows, total: count, current: cur, size: sz }
   }
 
