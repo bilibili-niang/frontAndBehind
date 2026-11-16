@@ -13,14 +13,15 @@
  * - 当日已分析标题集合：cron_config `market_event_batch_analyzed:{tradeDate}`
  *   （按日分键防膨胀，dataClean 顺手清 T-7 旧键）
  *
- * 非交易日降级：当日无行情快照 → 提示词注明「无行情对照」，判定一律降 low 不发邮件，
- * 仅做事件归档级落库。
+ * 非交易日降级：北京墙钟周末 → 提示词注明「无行情对照」，判定一律降 low 不发邮件，
+ * 仅做事件归档级落库（2026-11-16 修复 #4：原「当日无快照」口径会把交易日早盘批次误降级）。
  */
 import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION, JUDGMENT_CONTINUITY_RULE } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
+import { isBeijingWeekend } from '../utils/beijingDate'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -80,13 +81,17 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
       return { windowStart: windowStart.toISOString(), newsCount: 0, analyzed: 0, highImpact: 0, mailed: false, nonTradingDay: false }
     }
 
-    // 当日行情快照：有 = 交易日（快照采集节奏 10/11/14/21 点不变），无 = 非交易日降级
+    // 当日行情快照（快照采集节奏 10/11/14/21 点不变；喂盘面上下文与行级快照提取）
     const todayQuotes = (await MarketQuoteDaily.findAll({
       where: { direction: 'pan_market', tradeDate: dateStr } as any,
       attributes: ['symbol', 'symbolName', 'changePct'],
       raw: true
     })) as any[]
-    const nonTradingDay = todayQuotes.length === 0
+    // 非交易日判定（2026-11-16 审查修复 #4）：原「当日无快照 = 非交易日」在交易日
+    // 8:00~9:59（首采前）误判，早盘批次被整体降 low 不发邮件——改按北京墙钟周末判定；
+    // 周末批次维持降级，交易日早盘照常研判（无快照走「暂无关注标的快照」既有分支）。
+    // 节假日（工作日无快照）按交易日正常研判，属本口径接受的取舍（见实施记录）。
+    const nonTradingDay = isBeijingWeekend(dateStr)
 
     // 关注标的当日涨跌概览（喂 LLM 的盘面上下文）
     const sub = await new MarketService().getSubscription()
