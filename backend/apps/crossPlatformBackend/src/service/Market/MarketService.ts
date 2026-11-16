@@ -583,7 +583,8 @@ export default class MarketService {
     }
   }
 
-  async listNews(direction: string, current = 1, size = 50, source?: string) {
+  /** 新闻列表：direction 可选（#2b 缺省=全局，见 controller 注释）；source 等值筛选 */
+  async listNews(direction: string | undefined, current = 1, size = 50, source?: string) {
     const cur = Math.max(1, Math.floor(Number(current) || 1))
     const sz = Math.min(200, Math.max(1, Math.floor(Number(size) || 50)))
     const { count, rows } = await this.repo.paginateNews({ current: cur, size: sz }, direction, source)
