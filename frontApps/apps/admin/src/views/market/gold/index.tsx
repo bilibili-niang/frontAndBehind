@@ -163,17 +163,17 @@ export default defineComponent({
         dataIndex: 'latestPrice',
         title: '最新价（元/克）',
         width: 130,
-        align: 'right',
+        align: 'right' as const,
         customRender: ({ text }: { text: number | null }) => (
           <span class="ice-market-gold__price">{text === null ? '-' : Number(text).toFixed(2)}</span>
         )
       },
-      { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right', customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
+      { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right' as const, customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
       {
         dataIndex: 'changeAmt',
         title: '涨跌',
         width: 90,
-        align: 'right',
+        align: 'right' as const,
         customRender: ({ text }: { text: number | null }) => (
           <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
             {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}`}
@@ -184,7 +184,7 @@ export default defineComponent({
         dataIndex: 'changePct',
         title: '涨跌幅',
         width: 100,
-        align: 'right',
+        align: 'right' as const,
         customRender: ({ text }: { text: number | null }) => (
           <span class="ice-market-gold__change" data-change={toneOf(text === null ? null : Number(text))}>
             {text === null ? '-' : `${Number(text) > 0 ? '+' : ''}${Number(text).toFixed(2)}%`}
@@ -217,7 +217,7 @@ export default defineComponent({
         dataIndex: 'changeAmt',
         title: '涨跌',
         width: 150,
-        align: 'right',
+        align: 'right' as const,
         customRender: ({ record }: { record: GoldAlertRow }) => (
           <span class="ice-market-gold__change" data-change={record.direction}>
             {record.changeAmt === null ? '-' : `${Number(record.changeAmt) > 0 ? '+' : ''}${Number(record.changeAmt).toFixed(2)}`} / {record.changePct === null ? '-' : Number(record.changePct).toFixed(2)}%
