@@ -23,6 +23,7 @@ import { realtimeEventBus } from '@/realtime/eventBus'
 import { createMarketEventsEventKey } from '@/realtime/eventKey'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import { STOCK_EVENT_SYSTEM, getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION } from '../utils/marketPromptContext'
+import { extractTargetCodes } from '../utils/eventTargets'
 import { Op } from 'sequelize'
 
 const ALERTS_KEY_PREFIX = 'market_event_alerts:'
@@ -144,12 +145,15 @@ export const marketEventAnalysisNode: NodeExecutor = {
       raw: true
     })) as any
     const tradeDate = latest ? String(latest.tradeDate).slice(0, 10) : dateStr
+    // 行级快照（2026-11-16 审查修复 #1）：查询仍按本轮并集一次取回，
+    // 但写库时按各自 targets 过滤——不再把全轮并集塞进每一行（跨事件污染）
     const targetCodes = new Set<string>()
-    for (const i of impacts) for (const t of i.targets ?? []) for (const c of String(t).match(/\d{6}/g) ?? []) targetCodes.add(c)
+    for (const i of impacts) for (const c of extractTargetCodes(i.targets)) targetCodes.add(c)
     const snapRows = targetCodes.size
       ? (await MarketQuoteDaily.findAll({
           where: { tradeDate, symbol: { [Op.in]: [...targetCodes] } } as any,
           attributes: ['symbol', 'symbolName', 'changePct'],
+          order: [['source', 'ASC'], ['direction', 'ASC']], // 同标的多源/多方向取首行（确定性：与存量回填脚本同口径）
           raw: true
         })) as any[]
       : []
@@ -163,6 +167,11 @@ export const marketEventAnalysisNode: NodeExecutor = {
         })
       }
     }
+    /** 该行自己的快照（按行 targets 顺序，只含自己提到的代码） */
+    const snapshotOf = (i: EventImpact) =>
+      extractTargetCodes(i.targets)
+        .map(c => snapshotMap.get(c))
+        .filter((s): s is { symbol: string; name: string; changePct: number | null } => s !== undefined)
     // analyzedAt 直传 Sequelize（models 层 timezone '+08:00' 序列化为北京墙钟落库）。
     // ⚠️ 禁止手写 new Date(Date.now() + 8h)：叠加 ORM 时区即双移位（2026-11-10 实锤——
     // 真实 15:07 落成 23:09、16:02 溢出次日，致聚合桶与下钻明细对不上）。
@@ -226,7 +235,7 @@ export const marketEventAnalysisNode: NodeExecutor = {
         direction: String(i.direction ?? '中性'),
         targets: i.targets ?? [],
         events: i.events ?? [],
-        targetsSnapshot: [...snapshotMap.values()],
+        targetsSnapshot: snapshotOf(i),
         analysis: i.analysis ?? null,
         promptVersion: PROMPT_VERSION,
         sourceRunId: ctx.runId ?? null
