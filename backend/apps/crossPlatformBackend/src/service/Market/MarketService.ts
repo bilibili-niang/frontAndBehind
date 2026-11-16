@@ -39,6 +39,14 @@ export interface MarketSymbol {
   watched: boolean
 }
 
+/** 持仓穿透返回形态（getFundHoldings 缓存包装引入的命名类型，#11） */
+export interface FundHoldingsResult {
+  code: string
+  name: string | null
+  reportDate: string | null
+  holdings: Array<{ code: string; name: string; ratioPct: number | null; price: number | null; changePct: number | null }>
+}
+
 export interface MarketSubscription {
   maxAmount: number
   /** 邮件接收人（§3 订阅配置 mail.to；空数组 = 不推送） */
@@ -413,6 +421,11 @@ export default class MarketService {
   private historyCache = new Map<string, { stats: any; cachedDate: string }>()
   private historyInflight = new Map<string, Promise<any>>()
 
+  /** 持仓穿透缓存（static 级：节点每轮 new 实例也要命中；#11） */
+  private static readonly HOLDINGS_TTL_MS = 6 * 3600 * 1000
+  private static holdingsCache = new Map<string, { data: FundHoldingsResult; cachedAt: number }>()
+  private static holdingsInflight = new Map<string, Promise<FundHoldingsResult>>()
+
   /**
    * 标的区间涨跌统计（悬浮窗数据源）
    * 东财日 K 全历史一次拉取（lmt=1200 覆盖约 5 年）→ 纯函数聚合 7 档区间首末收盘价涨跌幅。
@@ -635,14 +648,28 @@ export default class MarketService {
    * 数据滞后性：季报披露（最迟季度结束后 15 个工作日），权重与最新实盘有偏差，研判参考用。
    * 解析口径：FundArchivesDatas.aspx 返回 apidata={content:"<table..."}，正则按 tr 拆行抽
    * 代码（首个 6 位数字链接）/名称（tol 单元格）/占净值比（带 % 的 tor 单元格）——结构漂移即报错不静默。
+   * 缓存（2026-11-16 审查修复 #11）：6h TTL + in-flight 去重，static 级共享——
+   * marketWatchedHoldings 每轮 new MarketService()，实例级缓存对节点无效；
+   * 季报数据季度才变，缓存同时省掉节点每轮 10-40s 串行外网与天天基金风控压力。
    */
-  async getFundHoldings(code: string): Promise<{
-    code: string
-    name: string | null
-    reportDate: string | null
-    holdings: Array<{ code: string; name: string; ratioPct: number | null; price: number | null; changePct: number | null }>
-  }> {
+  async getFundHoldings(code: string): Promise<FundHoldingsResult> {
     if (!/^\d{6}$/.test(code)) throw new BusinessError(`基金代码不合法：${code}`)
+    const hit = MarketService.holdingsCache.get(code)
+    if (hit && Date.now() - hit.cachedAt < MarketService.HOLDINGS_TTL_MS) return hit.data
+    const inflight = MarketService.holdingsInflight.get(code)
+    if (inflight) return inflight
+    const task = this.fetchFundHoldingsUncached(code)
+      .then(data => {
+        MarketService.holdingsCache.set(code, { data, cachedAt: Date.now() })
+        return data
+      })
+      .finally(() => MarketService.holdingsInflight.delete(code))
+    MarketService.holdingsInflight.set(code, task)
+    return task
+  }
+
+  /** 未加缓存的真实抓取（getFundHoldings 缓存包装层调用） */
+  private async fetchFundHoldingsUncached(code: string): Promise<FundHoldingsResult> {
     const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
     const res = await fetch(`https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=${code}&topline=10`, {
       headers: { 'User-Agent': UA, Referer: `https://fundf10.eastmoney.com/ccmx_${code}.html` },
