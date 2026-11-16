@@ -119,3 +119,26 @@
     padding: 10px 12px;
   }
 }
+
+// 点名称进标的详情弹窗（2026-11-16 标的详情弹窗需求 §5.1）
+.symbol-trend__title--link {
+  cursor: pointer;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--ice-color-primary);
+    text-decoration: underline;
+  }
+}
+
+.symbol-trend__detail-link {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ice-color-primary);
+  text-align: right;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
