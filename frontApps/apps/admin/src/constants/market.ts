@@ -42,6 +42,19 @@ export const changeTone = (v: number | null | undefined): ChangeTone =>
 export const changeText = (v: number | null | undefined): string =>
   v === null || v === undefined ? "--" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 
+/**
+ * fundsuggest 候选 → 标的类型（2026-11-16 审查修复 #10）
+ * category 实测为粗粒度（东财 ETF 也标「基金」，fixture 20/20）——以代码前缀为主：
+ * 5 开头 = 场内基金(etf)；category 含「股」= 股票；其余（0/6 开头股与场外基金无法
+ * 按码区分）= fund。type 只驱动持仓穿透白名单（etf）与类型标签——保守漏穿透，
+ * 绝不把股票当 ETF 拉持仓（原 watch 页硬编码 etf 即此错）。
+ */
+export const symbolTypeOf = (code: string, category?: string | null): string => {
+  if (code.startsWith("5")) return "etf";
+  if (category && category.includes("股")) return "stock";
+  return "fund";
+};
+
 // ============ 金额档位（§10：单笔几百/几千，上限 3000） ============
 
 export const AMOUNT_LADDER = [500, 1000, 2000, 3000] as const;
