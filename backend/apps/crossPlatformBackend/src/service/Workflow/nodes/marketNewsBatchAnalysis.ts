@@ -20,6 +20,7 @@ import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import { chat, ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext } from '../utils/marketPromptContext'
+import { getRecentImpactsContext } from '../utils/marketPromptContext'
 import { PROMPT_VERSION } from '../utils/marketPromptContext'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
@@ -109,6 +110,8 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
 
     // T0-1：补 watched 标的近5日行情序列（quoteOverview 只有当日涨跌，序列走势缺位——治盲判）
     const quoteContext = await getWatchedQuoteContext()
+    // 连续性（2026-11-16 方案A）：近期判定历史 + T+1 后验——治「每次只基于单一事件」
+    const historyContext = await getRecentImpactsContext()
 
     const options: ChatOptions = {
       system:
@@ -116,6 +119,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         '任务：把碎片快讯聚合成完整事件，判断每个事件与哪些板块/关注标的相关、利好利空、影响级别。\n' +
         '影响级别口径：high=可能显著改变当日/次日走势的重量级事件（重大政策、宏观数据超预期大幅偏离、权重公司重大公告、地缘突发）；' +
         'medium=板块级扰动；low=常规资讯。\n' +
+        '判定连续性：同类事件的判定方向应与近期判定历史保持一致，除非出现新的强证据；后验结果用于校准影响级别的把握度。\n' +
         '只输出一个 JSON 对象：{"impacts":[{"targets":["板块名或标的代码"],"impact":"high|medium|low","direction":"利好|利空|中性","analysis":"一句话分析","events":["涉及的事件标题"]}]}。\n' +
         '同主题碎片快讯合并为一个事件，events 列出其下全部标题。无关紧要的归入 low 并合并。不要输出 JSON 以外的任何文字。',
       user:
@@ -123,6 +127,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         `系统追踪方向：${sectorLabels}\n` +
         `盘面快照（${dateStr} ${hhmm}）：${quoteOverview}\n` +
         (quoteContext ? quoteContext + '\n' : '') +
+        (historyContext ? historyContext + '\n' : '') +
         `本批新增新闻（${rows.length} 条）：\n${rows.map(r => `- [${r.source}${r.multiSourceConfirmed ? '/多源确认' : ''}] ${r.title}`).join('\n')}\n` +
         '按 system 规则输出聚合分析 JSON。'
     }

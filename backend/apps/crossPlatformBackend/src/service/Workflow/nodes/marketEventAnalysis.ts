@@ -23,6 +23,7 @@ import { realtimeEventBus } from '@/realtime/eventBus'
 import { createMarketEventsEventKey } from '@/realtime/eventKey'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import { STOCK_EVENT_SYSTEM, getWatchedQuoteContext } from '../utils/marketPromptContext'
+import { getRecentImpactsContext } from '../utils/marketPromptContext'
 import { PROMPT_VERSION } from '../utils/marketPromptContext'
 import { Op } from 'sequelize'
 
@@ -78,6 +79,8 @@ export const marketEventAnalysisNode: NodeExecutor = {
 
     // T0-1：注入 watched 标的近5日行情上下文（治盲判）；system 外置模板（T0-2 版本化根）
     const quoteContext = await getWatchedQuoteContext()
+    // 连续性（2026-11-16 方案A）：近期判定历史 + T+1 后验——治「每次只基于单一事件」
+    const historyContext = await getRecentImpactsContext()
 
     const options: ChatOptions = {
       system: STOCK_EVENT_SYSTEM,
@@ -86,6 +89,7 @@ export const marketEventAnalysisNode: NodeExecutor = {
         `系统追踪方向：${sectorLabels}\n` +
         `现在时间：${dateStr} ${hhmm}（盘中）\n` +
         (quoteContext ? quoteContext + '\n' : '') +
+        (historyContext ? historyContext + '\n' : '') +
         `本轮新增新闻（${newTitles.length} 条）：\n${newTitles.map(t => `- ${t}`).join('\n')}\n` +
         '按 system 规则输出关联分析 JSON。'
     }
