@@ -611,20 +611,20 @@ export default class MarketService {
   /** 命中总览：聚合 + 近 N 天逐轮时间线（HitCurve 图数据，§6） */
   async hitOverview(direction: string, days = 60) {
     const summary = await this.repo.hitStats(direction)
-    const { rows } = await this.repo.paginateOutlooks({ current: 1, size: Math.max(days * 2, 60) }, direction)
+    // 2026-11-16 审查修复 #7：原「size=days*2 分页取回再 JS 过滤」在行数超限时
+    // 静默截断（单方向每天 am+pm + 周末行，60 天可产 240 行 > 120），曲线实际
+    // 只覆盖约 30 天且无提示——改为 SQL 层按 tradeDate 过滤，行量全量返回。
     const since = new Date(Date.now() + 8 * 3600 * 1000 - days * 86400 * 1000).toISOString().slice(0, 10)
-    const timeline = (rows as any[])
-      .map(r => ({
-        tradeDate: r.tradeDate,
-        slot: r.slot,
-        action: r.action,
-        conviction: r.conviction,
-        amountSuggestion: r.amountSuggestion === null ? null : Number(r.amountSuggestion),
-        actualChangePct: r.actualChangePct === null ? null : Number(r.actualChangePct),
-        hit: r.hit
-      }))
-      .filter(r => String(r.tradeDate) >= since)
-      .sort((a, b) => (a.tradeDate === b.tradeDate ? (a.slot < b.slot ? 1 : -1) : a.tradeDate < b.tradeDate ? 1 : -1))
+    const rows = await this.repo.listOutlooksSince(direction, since)
+    const timeline = (rows as any[]).map(r => ({
+      tradeDate: r.tradeDate,
+      slot: r.slot,
+      action: r.action,
+      conviction: r.conviction,
+      amountSuggestion: r.amountSuggestion === null ? null : Number(r.amountSuggestion),
+      actualChangePct: r.actualChangePct === null ? null : Number(r.actualChangePct),
+      hit: r.hit
+    }))
     return { summary, timeline }
   }
 
