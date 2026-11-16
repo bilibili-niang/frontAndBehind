@@ -9,7 +9,8 @@
  *
  * 双闸去重（与 42 整点 event_analysis 的 market_event_alerts:{date} 互不干扰）：
  * - 窗口起点唯一数据源：cron_config `market_event_batch_last_time`（毫秒时间戳，
- *   仅 LLM 成功批次推进；失败批次不推进 → 下一批窗口自动扩大覆盖重试）
+ *   仅 LLM 成功批次推进、推进到本批最大 publishedAt——500 条截断不跳段（#9）；
+ *   失败批次不推进 → 下一批窗口自动扩大覆盖重试）
  * - 当日已分析标题集合：cron_config `market_event_batch_analyzed:{tradeDate}`
  *   （按日分键防膨胀，dataClean 顺手清 T-7 旧键）
  *
@@ -193,7 +194,16 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
     for (const r of rows) analyzed.add(String(r.title))
     for (const i of impacts) for (const t of i.events ?? []) if (t) analyzed.add(t)
     await repo.setJson(analyzedKey, [...analyzed], `聚合分析已分析标题集合 ${dateStr}`)
-    await repo.setJson(LAST_TIME_KEY, Date.now(), '新闻聚合研判上次成功分析时点（毫秒时间戳，滑动窗口起点）')
+    // 窗口推进到「本批已处理的最大 publishedAt」而非 Date.now()（2026-11-16 审查修复 #9）：
+    // limit 500 截断时推进到 now 会把第 501 条起整段跳过且不入已分析集合（永久漏分析）。
+    // rows 按 publishedAt ASC 取末元素即本批上界；推进到该点（开区间）不重扫已处理行，
+    // 未截断批次的 (lastPublished, now] 区间无匹配行、重扫为空无副作用。
+    // 非法时间戳 fail fast（静默回退 now 会复现跳跃丢分析）。
+    const advanceTo = new Date(rows[rows.length - 1].publishedAt).getTime()
+    if (!Number.isFinite(advanceTo)) {
+      throw new NodeRunError(`新闻聚合：本批末条 publishedAt 非法（${String(rows[rows.length - 1].publishedAt)}），窗口不推进`)
+    }
+    await repo.setJson(LAST_TIME_KEY, advanceTo, '新闻聚合研判窗口上界（本批最大 publishedAt 毫秒，滑动窗口起点）')
     let mailed = false
     if (freshHigh.length) {
       // 2026-11-12 统一自适应模板（与研判/事件/异动邮件同设计语言，修移动端宽表格不适配）
