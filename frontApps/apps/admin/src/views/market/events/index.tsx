@@ -6,11 +6,13 @@
  * 数据源：/api/market/events（明细，start/end 范围）与 /api/market/events/summary（聚合，before 游标）。
  */
 import { defineComponent, onMounted, onBeforeUnmount, ref, computed } from 'vue'
-import { Button, DatePicker, Empty, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
+import { Button, DatePicker, Empty, Popover, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
+import { useModal } from '@pkg/core'
 import type { RouteMeta } from '@/router/routeMeta'
 import { changeTone, changeText } from '@/constants/market'
 import { fetchEventImpacts, fetchEventSummary, type EventGranularity, type EventImpactRow, type EventSummaryBucket } from '@/api/market'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
+import EventDetailModal from './components/EventDetailModal'
 import { realtimeClient } from '@/services/realtimeClient'
 import './index.scss'
 
@@ -215,12 +217,53 @@ export default defineComponent({
       )
     }
 
-    /** 明细渲染（日视图与下钻共用） */
+    /** 事件详情弹窗（§17.10 命令式；点卡片/信息卡名称进入） */
+    let detailModal: { close?: () => void } | null = null
+    const openDetail = (row: EventImpactRow) => {
+      detailModal?.close?.()
+      detailModal = useModal({
+        title: '事件详情',
+        width: 760,
+        rootClassName: 'admin-event-detail-modal',
+        content: () => <EventDetailModal impactId={row.id} onClose={() => detailModal?.close?.()} />,
+        actions: () => <Button onClick={() => detailModal?.close?.()}>关闭</Button>
+      })
+    }
+
+    /** hover 信息卡（2026-11-16 事件详情弹窗需求 §5.1）：事件名 + 徽章行 + 标的 + 分析截断 */
+    const renderPeek = (row: EventImpactRow) => {
+      const evs = row.events ?? []
+      const targets = row.targets ?? []
+      return (
+        <div class="event-peek">
+          <div class="event-peek__titles" onClick={() => openDetail(row)}>
+            {evs.length ? (
+              evs.slice(0, 2).map((t, i) => (
+                <div key={i} class="event-peek__title">{t}</div>
+              ))
+            ) : (
+              <div class="event-peek__title event-peek__title--empty">（无事件标题）</div>
+            )}
+            {evs.length > 2 && <span class="event-peek__more">等 {evs.length} 条</span>}
+          </div>
+          <div class="event-peek__badges">
+            <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
+            <span class="event-peek__impact" data-impact={row.impact}>{(IMPACT_META[row.impact] ?? { label: row.impact }).label}</span>
+            <span class="event-peek__time">{fmtTime(row.analyzedAt)}</span>
+          </div>
+          {targets.length > 0 && <div class="event-peek__targets">{targets.slice(0, 5).join('、')}</div>}
+          {row.analysis && <div class="event-peek__analysis">{row.analysis}</div>}
+          <div class="event-peek__hint" onClick={() => openDetail(row)}>点击查看完整详情 →</div>
+        </div>
+      )
+    }
+
+    /** 明细渲染（日视图与下钻共用；点卡片任意处进详情弹窗） */
     const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
       rows.map(row => {
         const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact }
         return (
-          <div key={row.id} class="event-timeline__detail">
+          <div key={row.id} class="event-timeline__detail" onClick={() => openDetail(row)}>
             <div class="event-timeline__detail-head">
               {withTime && <span class="event-timeline__detail-time">{fmtTime(row.analyzedAt)}</span>}
               {/* Tag 状态预设只认 success/processing/error/default/warning——'danger' 非预设会被当自定义色值，
@@ -233,8 +276,9 @@ export default defineComponent({
             {(row.targetsSnapshot ?? []).length > 0 && (
               <div class="event-timeline__snap">
                 {(row.targetsSnapshot ?? []).map(s => (
-                  <span key={s.symbol} class="event-timeline__snap-item">
-                    {/* 2026-11-11 悬浮窗需求：hover 标的看多区间涨跌（组件内自管 loading/缓存） */}
+                  <span key={s.symbol} class="event-timeline__snap-item" onClick={(e: Event) => e.stopPropagation()}>
+                    {/* 2026-11-11 悬浮窗需求：hover 标的看多区间涨跌（组件内自管 loading/缓存）；
+                        stopPropagation 防点标的误触详情弹窗 */}
                     <SymbolTrendPopover symbol={s.symbol} name={s.name}>
                       <span class={symbolColorClass(s.symbol)}>{s.symbol} {s.name}</span>
                     </SymbolTrendPopover>
@@ -305,7 +349,16 @@ export default defineComponent({
                   <div key={row.id} class="event-timeline__item">
                     <div class="event-timeline__time">{fmtTime(row.analyzedAt)}</div>
                     <div class="event-timeline__dot" data-impact={row.impact} />
-                    <div class="event-timeline__card">{renderRows([row], false)}</div>
+                    {/* 2026-11-16 需求 §5.1：hover 出信息卡，点名称/提示进详情弹窗 */}
+                    <Popover
+                      trigger="hover"
+                      mouseEnterDelay={0.2}
+                      placement="top"
+                      overlayClassName="event-peek__overlay"
+                      v-slots={{ content: () => renderPeek(row) }}
+                    >
+                      <div class="event-timeline__card">{renderRows([row], false)}</div>
+                    </Popover>
                   </div>
                 ))}
                 <div class="event-timeline__pager">

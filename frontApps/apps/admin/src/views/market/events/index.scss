@@ -331,3 +331,92 @@ $symbol-hues: 30, 50, 70, 90, 190, 210, 230, 250, 270, 290, 310, 330;
     font-weight: 600;
   }
 }
+
+// ---------- hover 信息卡（2026-11-16 事件详情弹窗需求 §5.1） ----------
+// 卡片本体可点进详情；信息卡经 Popover overlayClassName= event-peek__overlay 挂载
+
+.event-timeline__detail {
+  cursor: pointer;
+}
+
+.event-peek {
+  width: 300px;
+  font-size: 12px;
+}
+
+.event-peek__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.event-peek__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-text-base);
+}
+
+.event-peek__title--empty {
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+
+.event-peek__more {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.event-peek__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.event-peek__impact {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.event-peek__impact[data-impact='high'] {
+  color: var(--market-up);
+}
+
+.event-peek__impact[data-impact='medium'] {
+  color: var(--market-warn);
+}
+
+.event-peek__impact[data-impact='low'] {
+  color: var(--market-flat);
+}
+
+.event-peek__time {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-peek__targets {
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+}
+
+.event-peek__analysis {
+  line-height: 1.6;
+  color: var(--color-text-base);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.event-peek__hint {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--color-text-base) 12%, transparent);
+  font-size: 11px;
+  color: var(--ice-color-primary);
+  cursor: pointer;
+}
