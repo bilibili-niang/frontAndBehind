@@ -6,7 +6,7 @@
 .ice-market-quotes__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--ice-spacing-md);
   margin-bottom: var(--ice-spacing-md);
 
@@ -22,6 +22,27 @@
   @media (max-width: 768px) {
     width: 100%;
   }
+}
+
+// 日期区间筛选（2026-11-16 审查修复 #8）
+.ice-market-quotes__date {
+  width: 130px;
+
+  @media (max-width: 768px) {
+    width: 100%;
+  }
+}
+
+// 全景池图表不适用说明（#8）
+.ice-market-quotes__chart-note {
+  padding: 24px;
+  border: 1px dashed var(--color-border-base);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  background: var(--ice-color-bg-100);
+  margin-bottom: var(--ice-spacing-md);
 }
 
 .ice-market-quotes__total {
