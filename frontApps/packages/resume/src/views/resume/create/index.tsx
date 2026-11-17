@@ -10,6 +10,7 @@ import { Button, Input, message, Modal, Switch, Tooltip } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { PDFDocument } from 'pdf-lib'
 import { formatDate } from '@pkg/core'
+import { buildResumeDocx } from '../../../utils/exportDocx'
 
 /** 本地草稿读写 (2026-11-12 交互优化②): localStorage 键含版本号, 结构升级换版本整体失效 */
 const DRAFT_PREFIX = 'resume:draft:v1'
@@ -72,13 +73,59 @@ export default defineComponent({
         if (armed) {
           dirty.value = true
           scheduleDraft()
+          scheduleHistory()
+          scheduleAutoSave()
         }
       }
     )
+    // 历史入栈防抖 (2026-11-17 编写打磨②): 连续输入 600ms 稳定后提交一步;
+    // store.commitHistory 以「当前===基线」判空, undo/redo 恢复引发的本 watch 自然空转
+    let historyTimer: ReturnType<typeof setTimeout> | null = null
+    function scheduleHistory() {
+      if (!armed) return
+      if (historyTimer) clearTimeout(historyTimer)
+      historyTimer = setTimeout(() => store.commitHistory(), 600)
+    }
+    // ---- 服务端自动保存 (2026-11-17 编写打磨④) ----
+    // 仅已保存简历 (有 resumeId): 编辑停顿 10s 静默 update; 成功清脏+清草稿+toolbar 短提示;
+    // 失败提示一次并保持脏 (同一失败周期只提示, 下次编辑停顿再试); 新建态不自动建记录 (防列表垃圾)。
+    // 不传 img: 缩略图仅手动保存回写, 避免自动保存每次截图。与手动保存共用 saving 互斥。
+    let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+    let autoSaveWarned = false // 同一失败周期只提示一次, 成功后复位
+    const autoSaveHint = ref('') // toolbar 显示「已自动保存 HH:mm」, 空串不显示
+    let autoSaveHintTimer: ReturnType<typeof setTimeout> | null = null
+    function scheduleAutoSave() {
+      if (!armed || !dirty.value || !store.resumeId || saving.value) return
+      if (autoSaveTimer) clearTimeout(autoSaveTimer)
+      autoSaveTimer = setTimeout(runAutoSave, 10_000)
+    }
+    async function runAutoSave() {
+      if (!store.resumeId || !dirty.value || saving.value) return
+      saving.value = true
+      try {
+        const res: any = await $resumeUpdate(store.resumeId, { data: store.toObject(), title: title.value })
+        if (!res?.success) throw new Error(res?.msg || '自动保存失败')
+        autoSaveWarned = false
+        await clearDirty()
+        settleDraftAfterSave()
+        const d = new Date()
+        autoSaveHint.value = `已自动保存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+        if (autoSaveHintTimer) clearTimeout(autoSaveHintTimer)
+        autoSaveHintTimer = setTimeout(() => { autoSaveHint.value = '' }, 3000)
+      } catch (e: any) {
+        if (!autoSaveWarned) {
+          autoSaveWarned = true
+          message.warning('自动保存失败，请手动保存')
+        }
+      } finally {
+        saving.value = false
+      }
+    }
     const armDirty = async () => {
       await nextTick()
       dirty.value = false
       armed = true
+      store.resetHistory() // 历史基线 = 载入完成时的状态 (2026-11-17 ②)
     }
     // 保存成功后清脏: 等 watch 回调 flush 完再清 (如 create 的 setResumeId 会触发一次), 守卫保持武装
     const clearDirty = async () => {
@@ -89,6 +136,34 @@ export default defineComponent({
       if (dirty.value) {
         e.preventDefault()
         e.returnValue = ''
+      }
+    }
+    // 快捷键 (2026-11-17 编写打磨②): Ctrl/Cmd+Z 撤销、Ctrl/Cmd+Shift+Z 或 Ctrl+Y 重做、
+    // Ctrl/Cmd+S 保存 (preventDefault 浏览器保存弹窗)。
+    // 焦点在 input/textarea/contenteditable 内不拦截 Ctrl+Z——浏览器原生文本撤销优先;
+    // Ctrl+S 始终拦截。输入框内的文本级撤销与栈级撤销互不干扰。
+    const isEditableTarget = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null
+      if (!el || !el.tagName) return false
+      const tag = el.tagName
+      return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable === true
+    }
+    const onKeydown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey
+      if (!mod) return
+      const key = e.key.toLowerCase()
+      if (key === 's') {
+        e.preventDefault()
+        if (!saving.value) void onSave()
+        return
+      }
+      if (isEditableTarget(e.target)) return // 输入框内 Ctrl+Z 走原生
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        store.undo()
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        e.preventDefault()
+        store.redo()
       }
     }
     // 站内路由脏守卫 (2026-11-12 交互优化①): beforeunload 只拦刷新/关窗, 站内导航走这里。
@@ -177,6 +252,7 @@ export default defineComponent({
     }
     onMounted(async () => {
       window.addEventListener('beforeunload', onBeforeUnload)
+      window.addEventListener('keydown', onKeydown) // 快捷键 (2026-11-17 ②)
       // 移动端断点监听 (2026-11-12 扩展⑦): 与 CSS 768 断点一致
       mql = window.matchMedia('(max-width: 768px)')
       onMqlChange(mql)
@@ -185,7 +261,11 @@ export default defineComponent({
     })
     onBeforeUnmount(() => {
       window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('keydown', onKeydown)
       if (draftTimer) clearTimeout(draftTimer)
+      if (historyTimer) clearTimeout(historyTimer)
+      if (autoSaveTimer) clearTimeout(autoSaveTimer)
+      if (autoSaveHintTimer) clearTimeout(autoSaveHintTimer)
       mql?.removeEventListener?.('change', onMqlChange)
     })
     // 保存成功后清理草稿 (2026-11-12 交互优化②): update 清稿; create 拿到 id 后把 :new 草稿迁键清除
@@ -547,6 +627,24 @@ export default defineComponent({
       }
     }
 
+    // 导出 Word (2026-11-17 编写打磨③): 结构化 content → .docx, 可被 Word/WPS 打开编辑。
+    // 生成期间防重入; 失败提示原因不下载残缺文件 (需求 §8)。
+    const exportingWord = ref(false)
+    const onExportWord = async () => {
+      moreMenuOpen.value = false
+      if (exportingWord.value) return
+      exportingWord.value = true
+      try {
+        const blob = await buildResumeDocx(title.value, store.content)
+        downloadBlob(blob, `${title.value || 'resume'}.docx`)
+        message.success('Word 已导出')
+      } catch (e: any) {
+        message.error(e?.message || 'Word 导出失败')
+      } finally {
+        exportingWord.value = false
+      }
+    }
+
     return () => (
       <div class={['resume-create-page', isMobile.value && 'is-mobile', drawerOpen.value && 'drawer-open', rightSheetOpen.value && 'sheet-open']}>
         <Left />
@@ -554,6 +652,8 @@ export default defineComponent({
           <div class="title-input">
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
           </div>
+          {/* 自动保存状态 (2026-11-17 编写打磨④): 成功后 3s 短提示 */}
+          {autoSaveHint.value && <span class="autosave-hint">{autoSaveHint.value}</span>}
           <div class="toolbar-actions">
             {inNewMode.value && (
               <div class="lang-switch" role="group" aria-label="简历语言">
@@ -601,6 +701,17 @@ export default defineComponent({
             )}
             {inNewMode.value && <Button variant="text" onClick={onNew}>新建</Button>}
             <Button variant="text" onClick={onExportPdf}>导出PDF</Button>
+            {/* 撤销/重做 (2026-11-17 编写打磨②): 栈空禁用; 恢复不改 resumeId/title */}
+            <Button
+              variant="text"
+              disabled={store.historyPast.length === 0}
+              onClick={() => store.undo()}
+            >撤销</Button>
+            <Button
+              variant="text"
+              disabled={store.historyFuture.length === 0}
+              onClick={() => store.redo()}
+            >重做</Button>
             {/* 更多菜单 (2026-11-12 扩展⑥): JSON 导入导出 + 长图 */}
             <div class="more-menu">
               <Button variant="text" onClick={() => (moreMenuOpen.value = !moreMenuOpen.value)}>更多</Button>
@@ -609,6 +720,7 @@ export default defineComponent({
                   <button type="button" class="more-menu__item" onClick={onExportJson}>导出 JSON</button>
                   <button type="button" class="more-menu__item" onClick={() => importInputRef.value?.click()}>导入 JSON</button>
                   <button type="button" class="more-menu__item" onClick={onExportPng}>导出长图</button>
+                  <button type="button" class="more-menu__item" disabled={exportingWord.value} onClick={onExportWord}>导出 Word</button>
                   <button type="button" class="more-menu__item" onClick={onPrint}>打印 / 文字版 PDF</button>
                 </div>
               )}
