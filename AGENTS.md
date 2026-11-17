@@ -397,6 +397,13 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 本地测试账号：`admin` / `123456`、`guest` / `123456`（§0）。
 - 历史注意：commit `df70d07` 曾误删前端 `md5` 加密，经核实后端已改为统一接收明文，**该删除是正确的**，不要恢复前端 md5。
 
+### 16.1 GitHub OAuth 登录/绑定（2026-10-28 上线）
+
+- 流程：登录弹窗按钮 → `GET /api/auth/github`（302 GitHub）→ 回调 `GET /api/auth/github/callback` → 后端换 token 拉用户 → 302 前端带一次性 `github_ticket` → `GET /api/auth/github/exchange` 换 token+userInfo → `setAuth`。绑定走账号设置页，成功回跳带 `github_bind=ok`（**绑定回跳发起页而非首页**，错误走 `github_error` 参数，commit `58c7dd8b`/`aa0b2662`）。
+- **配置单一数据源**：`cron_config` 表 key `github_oauth`（clientId/clientSecret/frontendBase）；未配置时 config 接口返回 `enabled: false`，前端按钮提示未开放。**state/ticket 存后端进程内存**——授权入口、config 探测、exchange 必须与 GitHub 回调落在**同一后端实例**：本地开发经 `GITHUB_OAUTH_BASE`（`VITE_GITHUB_OAUTH_BASE`，dev 固定生产后端）直连，勿打本地后端。
+- 生产坑（实测）：服务器出站 `github.com:443` 被墙，exchange 走 **IP 直连 + SNI**（官方 IP 顺序尝试）；`api.github.com` 拉用户不受影响。
+- 前端落点：`composables/useGithubCallback.ts`（根组件 setup 顶层消费，任何页面落地都能处理）；清 URL 参数须等 `router.isReady()` 且用 `currentRoute.path`（base 部署下 `window.location.pathname` 含 base 前缀会 404）。管理后台账号管理页展示登录渠道并支持管理员解绑（commit `fe5e3f1d`）。
+
 ---
 
 ## 17. 实战代码模式（从真实代码提炼，2026-09-09 补全，2026-09-14 增补 §17.15，2026-09-22 增补 §17.16~17.20，2026-09-29 §17.19 对齐 item 化，2026-10-17 增补博客/播放/时区口径至 §8.1，2026-10-23 增补展示列/样式禁令/深路径/vue-tsc 基线，2026-10-24 §17.3 增动态展示列，2026-11-12 §8.1 补 Market/Resume 域与 AuthGithub/Llm/Quiz 枚举）
