@@ -189,7 +189,8 @@ export default defineComponent({
 /** 路由元信息 */
 export const routeMeta = {
   title: '3D汽车展示',
-  order: 0,
+  // 1：欢迎页固定 order 0 占第一位，此处让位（仅 dev 显示，hideInProd）
+  order: 1,
   hideInMenu: false,
   hideInProd: true,
   purePage: true,
