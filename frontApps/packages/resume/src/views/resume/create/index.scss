@@ -315,6 +315,9 @@
 	.a4-page, .a4-page * { visibility: visible !important; }
 
 	.resume-left, .resume-right, .resume-create-page__toolbar, .pdf-modal { display: none !important; }
+	/* 2026-11-17 打印补漏：缩放条/块悬浮控件/移动端右栏遮罩不进打印产物
+	   （块控件在 .a4-page 内，会被上面的 visibility 规则带出来，必须显式隐藏） */
+	.canvas-zoom-slider, .a4-block-controls, .right-sheet-mask, .global-overlay { display: none !important; }
 	.resume-center { padding: 0 !important; border: none !important; }
 	/* 画布缩放走 --resume-zoom 变量，打印一律按 100% 版式 */
 	.a4-canvas-wrapper { zoom: 1 !important; }
