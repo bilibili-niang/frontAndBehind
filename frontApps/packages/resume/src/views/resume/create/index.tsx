@@ -496,6 +496,16 @@ export default defineComponent({
         saving.value = false
       }
     }
+    // 打印 / 文字版 PDF (2026-11-17 样式补全②): 复用编辑器既有 @media print——
+    // 隐藏左右栏/工具栏、缩放强制 100%、逐页 break-after；浏览器「另存为 PDF」产出
+    // 文字可选中/可检索的真文字层，与图片型导出 PDF（版式保真）互补。
+    // 打印前清选中态，避免块高亮/悬浮控件进打印产物。
+    const onPrint = () => {
+      moreMenuOpen.value = false
+      store.setActiveModule(null, null)
+      window.print()
+    }
+
     // 长图导出: a4-pages 各页截图纵向拼接 canvas -> 下载 png
     const exportingPng = ref(false)
     const onExportPng = async () => {
@@ -599,6 +609,7 @@ export default defineComponent({
                   <button type="button" class="more-menu__item" onClick={onExportJson}>导出 JSON</button>
                   <button type="button" class="more-menu__item" onClick={() => importInputRef.value?.click()}>导入 JSON</button>
                   <button type="button" class="more-menu__item" onClick={onExportPng}>导出长图</button>
+                  <button type="button" class="more-menu__item" onClick={onPrint}>打印 / 文字版 PDF</button>
                 </div>
               )}
             </div>
