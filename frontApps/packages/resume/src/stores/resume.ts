@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { uuid } from '@pkg/core'
+import { DEFAULT_FONT_STACK } from '../constants/fonts'
 import type { ResumeContent, ThemeConfig, MarkdownConfig } from '../types/resume'
 
 const defaultMarkdownConfig: MarkdownConfig = {
@@ -46,9 +47,8 @@ const defaultMarkdownConfig: MarkdownConfig = {
 
 const defaultTheme: ThemeConfig = {
   primaryColor: '#6366f1',
-  fontFamily: 'Inter',
+  fontFamily: DEFAULT_FONT_STACK,
   templateId: 'modern',
-  spacing: 1,
   pagePadding: 24,
   blockPadding: 16,
   blockGap: 12,
@@ -67,8 +67,7 @@ const defaultContent: ResumeContent = {
   projects: [],
   awards: [],
   skills: [],
-  customModules: [],
-  layout: { order: ['profile', 'educations', 'experiences', 'projects', 'skills', 'awards'], hidden: [] }
+  layout: { order: ['profile', 'educations', 'experiences', 'projects', 'skills', 'awards'] }
 }
 
 export const useResumeStore = defineStore('resume', {

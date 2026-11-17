@@ -3,6 +3,7 @@ import { defineComponent, computed, ref, watch } from 'vue'
 import { Button, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
 import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
+import { FONT_PRESETS } from '../../../../../constants/fonts'
 import PolishButton from './components/polishButton'
 
 /** 模板清单 (2026-11-12 扩展③): 与 ThemeConfig.templateId 取值对齐 */
@@ -11,6 +12,9 @@ const TEMPLATE_LIST = [
   { id: 'classic', label: '经典' },
   { id: 'minimal', label: '极简' }
 ] as const
+
+/** 字体选项 (2026-11-17 样式补全): 值为完整 font-family 栈，单源见 constants/fonts.ts */
+const FONT_OPTIONS = FONT_PRESETS.map((p: { value: string; label: string }) => ({ value: p.value, label: p.label }))
 
 export default defineComponent({
   name: 'resume-right',
@@ -49,8 +53,7 @@ export default defineComponent({
         work: 'experiences',
         project: 'projects',
         award: 'awards',
-        skills: 'skills',
-        custom: 'customModules'
+        skills: 'skills'
       }
       const listKey = listMap[activeModuleType || '']
       if (listKey && Array.isArray(content[listKey])) {
@@ -310,6 +313,26 @@ export default defineComponent({
                       </div>
                     ))}
                   </div>
+                </div>
+
+                {/* 主题色 + 字体 (2026-11-17 样式补全): primaryColor 消费于章节标题,
+                    fontFamily 消费于画布/测量树（constants/fonts.ts 单源预设） */}
+                <div class="field-block">
+                  <div class="field-label">主题色</div>
+                  <ColorPicker
+                    modelValue={store.themeConfig.primaryColor}
+                    showAlpha={false}
+                    alphaLabel="透明度"
+                    onUpdate:modelValue={(v: any) => update('primaryColor', v)}
+                  />
+                </div>
+                <div class="field-block">
+                  <div class="field-label">字体</div>
+                  <Select
+                    value={store.themeConfig.fontFamily}
+                    options={FONT_OPTIONS}
+                    onUpdate:value={(v: any) => update('fontFamily', String(v))}
+                  />
                 </div>
 
                 <div class="field-block">

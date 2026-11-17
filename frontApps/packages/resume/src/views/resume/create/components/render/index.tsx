@@ -172,6 +172,10 @@ export default defineComponent({
       el.style.setProperty('--resume-content-width', `${contentWidth.value}px`)
       el.style.setProperty('--resume-divider-width', `${t.blockDividerWidth ?? 1}px`)
       el.style.setProperty('--resume-divider-color', t.blockDividerColor || 'rgba(0, 0, 0, 0.06)')
+      // 主题色 / 字体栈（2026-11-17 样式补全）：章节标题与画布/测量树同源消费，
+      // 字体必须同时覆盖 .a4-measure（离屏量高），否则分页与画布字体不一致
+      el.style.setProperty('--resume-primary', t.primaryColor)
+      el.style.setProperty('--resume-font-family', t.fontFamily)
     }
     watch(() => JSON.stringify(store.themeConfig), applyThemeVars)
     onMounted(applyThemeVars)
@@ -535,8 +539,7 @@ export default defineComponent({
         projects: 'project',
         awards: 'award',
         award: 'award',
-        skills: 'skills',
-        customModules: 'custom'
+        skills: 'skills'
       }
       const itemType = typeMap[b.moduleKey] || b.moduleKey
       const item = b.item
