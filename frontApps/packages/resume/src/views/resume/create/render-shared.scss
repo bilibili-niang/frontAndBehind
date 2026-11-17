@@ -70,6 +70,11 @@
 
 .widget { color: #222; }
 
+/* markdown 渲染文字固定纸墨色 (2026-11-18): .markdown-render 默认吃应用主题文字色
+ (MarkdownRender/style.scss var(--color-text-base)), 暗色主题下浅字落白纸不可见——
+ 症状是列表圆点(#666 固定)可见而文字消失; A4 纸恒白, 与 .widget #222 同口径 */
+.a4-block .markdown-render { color: #222; }
+
 .widget .title { font-size: 20px; font-weight: 600; }
 
 /* 章节标题消费主题色 --resume-primary（2026-11-17 样式补全；未注入时 #222 = 原观感） */
