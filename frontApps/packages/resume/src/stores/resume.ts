@@ -76,7 +76,12 @@ export const useResumeStore = defineStore('resume', {
     content: JSON.parse(JSON.stringify(defaultContent)) as ResumeContent,
     themeConfig: { ...defaultTheme } as ThemeConfig,
     activeModuleId: null as string | null, // 当前选中的模块ID (例如 'profile', 'edu-1')
-    activeModuleType: null as string | null // 当前选中模块的类型 (例如 'profile', 'education')
+    activeModuleType: null as string | null, // 当前选中的模块的类型 (例如 'profile', 'education')
+    // 撤销/重做 (2026-11-17 编写打磨②): 字符串快照栈, past/future 各上限 50 步;
+    // historyBaseline = 最近一次已提交快照 (入栈与恢复的锚点), 空串表示尚未载入
+    historyPast: [] as string[],
+    historyFuture: [] as string[],
+    historyBaseline: ''
   }),
 
   actions: {
@@ -90,6 +95,53 @@ export const useResumeStore = defineStore('resume', {
       this.activeModuleId = null
       this.activeModuleType = null
       this.resumeId = null
+    },
+
+    // ---- 撤销/重做 (2026-11-17 编写打磨②) ----
+    /** 当前状态快照: 只含 content+themeConfig (不含 resumeId/title/选中态)；
+     *  排除 canvasZoom——缩放是视图态, 不应成为历史步、恢复时不跳变 */
+    historySnapshot() {
+      const theme = { ...this.themeConfig } as Partial<ThemeConfig>
+      delete theme.canvasZoom
+      return JSON.stringify({ content: this.content, themeConfig: theme })
+    },
+    /** 载入完成后调用: 清空栈并以当前状态为历史起点 */
+    resetHistory() {
+      this.historyPast = []
+      this.historyFuture = []
+      this.historyBaseline = this.historySnapshot()
+    },
+    /** 提交一步历史 (编辑器变化稳定 600ms 后调用)。
+     *  「当前===基线」判空让 undo/redo 恢复引发的 watch 自然空转, 无需 suppress 标志;
+     *  基线为空串 = 尚未载入, 不提交 (防止空基线入栈导致恢复时 JSON.parse 抛错) */
+    commitHistory() {
+      if (!this.historyBaseline) return
+      const cur = this.historySnapshot()
+      if (cur === this.historyBaseline) return
+      this.historyPast.push(this.historyBaseline)
+      if (this.historyPast.length > 50) this.historyPast.shift()
+      this.historyBaseline = cur
+      this.historyFuture = []
+    },
+    undo() {
+      this.commitHistory() // 先提交挂起的连续输入, 再回退
+      if (!this.historyPast.length) return
+      const snap = this.historyPast.pop() as string
+      this.historyFuture.push(this.historyBaseline)
+      this.historyBaseline = snap
+      const zoom = this.themeConfig.canvasZoom // 缩放是视图态, 恢复内容时保留当前值
+      this.fromJSON(JSON.parse(snap))
+      this.themeConfig.canvasZoom = zoom
+    },
+    redo() {
+      this.commitHistory()
+      if (!this.historyFuture.length) return
+      const snap = this.historyFuture.pop() as string
+      this.historyPast.push(this.historyBaseline)
+      this.historyBaseline = snap
+      const zoom = this.themeConfig.canvasZoom
+      this.fromJSON(JSON.parse(snap))
+      this.themeConfig.canvasZoom = zoom
     },
 
     // 选中模块
