@@ -18,11 +18,9 @@ export interface ResumeContent {
   projects: ProjectItem[];
   awards: AwardItem[];
   skills: SkillItem[];
-  customModules: CustomModule[];
-  // 模块排序与显示控制
+  // 模块排序（2026-11-17 清理：hidden 从未被消费，随死字段一并移除）
   layout: {
     order: string[]; // 模块 ID 列表
-    hidden: string[]; // 隐藏的模块 ID
   };
 }
 
@@ -82,10 +80,9 @@ export interface HeadingStyle {
 
 // 主题配置
 export interface ThemeConfig {
-  primaryColor: string; // e.g., '#6366f1'
-  fontFamily: string;
+  primaryColor: string; // 主题色（章节标题消费）：'#6366f1' 或 ColorPicker 产出的 rgba 串
+  fontFamily: string;   // 完整 font-family 栈（预设与默认值见 constants/fonts.ts，勿存裸字体名）
   templateId: string;   // 'classic' | 'modern' | 'minimal'
-  spacing: number;      // 间距系数
   pagePadding?: number; // 画布页面内边距（px）
   blockPadding?: number; // 模块内边距（px）
   blockGap?: number; // 卡片间距（px）
@@ -167,12 +164,4 @@ export interface AwardItem {
   detail?: string;
   renderMode: RenderMode;
   markdownStyle?: Partial<MarkdownConfig>;
-}
-
-// 自定义模块 (如：奖项、证书、语言)
-export interface CustomModule {
-  id: string;
-  title: string;
-  type: 'list' | 'text'; // 列表型或文本型
-  items: Array<{ id: string; title: string; subtitle?: string; description?: string }>;
 }

@@ -19,6 +19,9 @@
 	box-sizing: border-box;
 	/* 页边距由 render 组件注入 --resume-page-padding (2026-11-12 行内样式治理) */
 	padding: var(--resume-page-padding, 24px);
+	/* 字体栈由 render 注入 --resume-font-family (2026-11-17 样式补全)；
+	   未注入时 unset→inherit 落回 body 栈 = 默认观感 */
+	font-family: var(--resume-font-family);
 }
 
 /* 超长块独占一页时撑高页（内容不裁切） */
@@ -32,6 +35,8 @@
 	visibility: hidden;
 	pointer-events: none;
 	width: var(--resume-content-width, 746px);
+	/* 与 .a4-page 同源字体栈：量高口径 = 渲染口径，否则分页错位 */
+	font-family: var(--resume-font-family);
 }
 
 /* 拖拽插入线：落在目标模块首块顶部 */
@@ -67,7 +72,8 @@
 
 .widget .title { font-size: 20px; font-weight: 600; }
 
-.widget .section-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+/* 章节标题消费主题色 --resume-primary（2026-11-17 样式补全；未注入时 #222 = 原观感） */
+.widget .section-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--resume-primary, #222); }
 
 /* 基本信息双列网格 (原行内样式, 2026-11-12 行内样式治理) */
 .widget-basic-info { display: grid; grid-template-columns: 100px 1fr; gap: 12px; align-items: center; }
@@ -104,18 +110,16 @@
  * 既有 repaginate watch 自动重排。
  * ==========================================================================*/
 
-/* classic：衬线标题 + 双栏 meta + 重分隔线 */
+/* classic：大写标题 + 双栏 meta + 重分隔线（2026-11-17 移除 Georgia 字体硬编码——
+   字体统一走 --resume-font-family，衬线观感经字体预设「衬线（Georgia）」复得；
+   保留字重/字距/大写/双线等结构特征） */
 .resume-template-classic {
-	font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
-
 	.widget .title {
-		font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
 		font-weight: 700;
 		letter-spacing: 0.04em;
 	}
 
 	.widget .section-title {
-		font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -160,7 +164,7 @@
 		font-weight: 400;
 		font-size: 13px;
 		letter-spacing: 0.14em;
-		color: #888;
+		/* 2026-11-17 移除 #888 硬编码：颜色统一跟随 --resume-primary */
 		border-bottom: none;
 		margin-bottom: 12px;
 	}
