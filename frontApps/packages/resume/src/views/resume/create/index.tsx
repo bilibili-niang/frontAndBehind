@@ -646,11 +646,36 @@ export default defineComponent({
     }
 
     return () => (
-      <div class={['resume-create-page', isMobile.value && 'is-mobile', drawerOpen.value && 'drawer-open', rightSheetOpen.value && 'sheet-open']}>
+      <div class={['resume-create-page', isMobile.value && 'is-mobile', drawerOpen.value && 'drawer-open', rightSheetOpen.value && 'sheet-open', !store.activeModuleId && 'right-collapsed']}>
         <Left />
         <div class="resume-create-page__toolbar">
           <div class="title-input">
             <Input hideDetails placeholder="请输入标题" modelValue={title.value} onUpdate:modelValue={(v: any) => (title.value = v)} />
+          </div>
+          {/* 完整度诊断条 (2026-11-12 扩展⑤; 2026-11-17 同排改版): 与标题同排竖直居中, 窄屏整块换行; 缺项清单下挂弹层 */}
+          <div class="completeness-bar">
+            <div
+              class={['completeness-bar__track', completeness.value.total >= 80 && 'is-good']}
+              onClick={() => (completenessExpanded.value = !completenessExpanded.value)}
+            >
+              <div class="completeness-bar__fill" ref={(el) => (completenessFillRef.value = el as HTMLElement)} />
+              <span class="completeness-bar__label">完整度 {completeness.value.total}%</span>
+            </div>
+            {completenessExpanded.value && (
+              <div class="completeness-bar__panel">
+                {completeness.value.missing.length === 0 ? (
+                  <span class="panel-done">简历信息很完整, 可以直接导出发投啦</span>
+                ) : (
+                  completeness.value.missing.map(m => (
+                    <button key={m.target + m.label} type="button" class="panel-item" onClick={() => gotoModule(m.target)}>
+                      <span class="panel-item__label">{m.label}</span>
+                      <span class="panel-item__score">{`${m.earned}/${m.max}`}</span>
+                      <span class="panel-item__go">去完善 →</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
           {/* 自动保存状态 (2026-11-17 编写打磨④): 成功后 3s 短提示 */}
           {autoSaveHint.value && <span class="autosave-hint">{autoSaveHint.value}</span>}
@@ -733,31 +758,6 @@ export default defineComponent({
               onChange={onImportJson}
             />
             {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
-          </div>
-          {/* 完整度诊断条 (2026-11-12 扩展⑤): 细进度条 + 缺项清单点击直达; 独占 toolbar 第二行 */}
-          <div class="completeness-bar">
-            <div
-              class={['completeness-bar__track', completeness.value.total >= 80 && 'is-good']}
-              onClick={() => (completenessExpanded.value = !completenessExpanded.value)}
-            >
-              <div class="completeness-bar__fill" ref={(el) => (completenessFillRef.value = el as HTMLElement)} />
-              <span class="completeness-bar__label">完整度 {completeness.value.total}%</span>
-            </div>
-            {completenessExpanded.value && (
-              <div class="completeness-bar__panel">
-                {completeness.value.missing.length === 0 ? (
-                  <span class="panel-done">简历信息很完整, 可以直接导出发投啦</span>
-                ) : (
-                  completeness.value.missing.map(m => (
-                    <button key={m.target + m.label} type="button" class="panel-item" onClick={() => gotoModule(m.target)}>
-                      <span class="panel-item__label">{m.label}</span>
-                      <span class="panel-item__score">{`${m.earned}/${m.max}`}</span>
-                      <span class="panel-item__go">去完善 →</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
           </div>
         </div>
         <Center />

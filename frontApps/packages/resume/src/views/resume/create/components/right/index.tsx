@@ -1,9 +1,11 @@
 import './index.scss'
 import { defineComponent, computed, ref, watch } from 'vue'
-import { Button, DatePicker, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
+import { Button, DatePicker, Input, Textarea, UploadImage, Icon } from '@pkg/ui'
+import { SchemaForm } from '@pkg/jsf'
 import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
 import { FONT_PRESETS } from '../../../../../constants/fonts'
+import { markdownGlobalSchema, markdownChapterSchema, createPageStyleSchema, createPageDividerSchema } from './schemas'
 import PolishButton from './components/polishButton'
 
 /** 模板清单 (2026-11-12 扩展③): 与 ThemeConfig.templateId 取值对齐 */
@@ -90,6 +92,12 @@ export default defineComponent({
         return { pagePadding: store.themeConfig.pagePadding }
       }
 
+      // 全局 Markdown 样式 (2026-11-17 修复): 此前未处理 markdown-style, currentData 恒为 null,
+      // 面板被 currentData 门挡死, 左栏「Markdown 样式」点了永远显示「未选中组件」
+      if (activeModuleType === 'markdown-style') {
+        return { markdownConfig: store.themeConfig.markdownConfig }
+      }
+
       if (activeModuleId === 'profile') return content.profile
       if (activeModuleId === 'skills') return { detail: store.getSkillsText() } // 模块级行文本视图
 
@@ -142,8 +150,8 @@ export default defineComponent({
       }
     }
 
-    // 更新章节级别的 Markdown 样式配置
-    const updateMarkdownStyle = (path: string, val: any) => {
+    // 写回当前章节项的 markdownStyle (2026-11-17 铺开 SchemaForm 后的整树写法, 替代原逐路径 update)
+    const writeChapterMarkdownStyle = (val: any) => {
       const { activeModuleId, activeModuleType } = store
       if (!activeModuleId) return
 
@@ -157,38 +165,7 @@ export default defineComponent({
       const listKey = listMap[activeModuleType || '']
       if (!listKey) return
 
-      const currentItem = (store.content[listKey] as any[]).find(item => item.id === activeModuleId)
-      if (!currentItem) return
-
-      const keys = path.split('.')
-      const newStyle = { ...(currentItem.markdownStyle || {}) }
-      let target: any = newStyle
-
-      for (let i = 0; i < keys.length - 1; i++) {
-        if (!target[keys[i]]) {
-          target[keys[i]] = {}
-        }
-        target = target[keys[i]]
-      }
-      target[keys[keys.length - 1]] = val
-
-      store.updateListItem(listKey, activeModuleId, { markdownStyle: newStyle })
-    }
-
-    // 获取章节级别的 Markdown 样式值
-    const getMarkdownStyleValue = (path: string, defaultValue: any) => {
-      const currentItem = currentData.value
-      if (!currentItem?.markdownStyle) return defaultValue
-
-      const keys = path.split('.')
-      let target: any = currentItem.markdownStyle
-
-      for (const key of keys) {
-        if (target === undefined || target === null) return defaultValue
-        target = target[key]
-      }
-
-      return target !== undefined ? target : defaultValue
+      store.updateListItem(listKey, activeModuleId, { markdownStyle: val })
     }
 
     // 渲染模式切换组件
@@ -209,65 +186,24 @@ export default defineComponent({
       </div>
     )
 
-    // Markdown 样式配置常量
-    const MARKDOWN_STYLE_LIMITS = {
-      min: 0,
-      max: 20
-    } as const
-
-    // Markdown 样式配置组件
+    // Markdown 样式配置组件 (2026-11-17 铺开 SchemaForm): 未显式覆盖的字段回显全局默认值,
+    // 用户调整后整树落 item.markdownStyle (此后该章节不再继承对应键)
     const MarkdownStyleConfig = () => {
-      const defaultConfig = store.themeConfig.markdownConfig
+      const globalDefaults = store.themeConfig.markdownConfig
+      const itemStyle = currentData.value?.markdownStyle || {}
+      const value = {
+        padding: { ...globalDefaults.padding, ...itemStyle.padding },
+        paragraphGap: itemStyle.paragraphGap ?? globalDefaults.paragraphGap
+      }
       return (
         <div class="field-section">
           <div class="field-section-title">Markdown 样式</div>
-          <div class="markdown-style-grid">
-            <div class="field-block">
-              <div class="field-label">上边距 (px)</div>
-              <InputNumber 
-                min={MARKDOWN_STYLE_LIMITS.min} 
-                max={MARKDOWN_STYLE_LIMITS.max} 
-                value={getMarkdownStyleValue('padding.top', defaultConfig.padding.top)} 
-                onUpdate:value={(v: any) => updateMarkdownStyle('padding.top', Number(v) || 0)} 
-              />
-            </div>
-            <div class="field-block">
-              <div class="field-label">下边距 (px)</div>
-              <InputNumber 
-                min={MARKDOWN_STYLE_LIMITS.min} 
-                max={MARKDOWN_STYLE_LIMITS.max} 
-                value={getMarkdownStyleValue('padding.bottom', defaultConfig.padding.bottom)} 
-                onUpdate:value={(v: any) => updateMarkdownStyle('padding.bottom', Number(v) || 0)} 
-              />
-            </div>
-            <div class="field-block">
-              <div class="field-label">左边距 (px)</div>
-              <InputNumber 
-                min={MARKDOWN_STYLE_LIMITS.min} 
-                max={MARKDOWN_STYLE_LIMITS.max} 
-                value={getMarkdownStyleValue('padding.left', defaultConfig.padding.left)} 
-                onUpdate:value={(v: any) => updateMarkdownStyle('padding.left', Number(v) || 0)} 
-              />
-            </div>
-            <div class="field-block">
-              <div class="field-label">右边距 (px)</div>
-              <InputNumber 
-                min={MARKDOWN_STYLE_LIMITS.min} 
-                max={MARKDOWN_STYLE_LIMITS.max} 
-                value={getMarkdownStyleValue('padding.right', defaultConfig.padding.right)} 
-                onUpdate:value={(v: any) => updateMarkdownStyle('padding.right', Number(v) || 0)} 
-              />
-            </div>
-            <div class="field-block">
-              <div class="field-label">段落间距 (px)</div>
-              <InputNumber 
-                min={MARKDOWN_STYLE_LIMITS.min} 
-                max={MARKDOWN_STYLE_LIMITS.max} 
-                value={getMarkdownStyleValue('paragraphGap', defaultConfig.paragraphGap)} 
-                onUpdate:value={(v: any) => updateMarkdownStyle('paragraphGap', Number(v) || 0)} 
-              />
-            </div>
-          </div>
+          <SchemaForm
+            schema={markdownChapterSchema as any}
+            value={value}
+            theme="compact"
+            onChange={(val: any) => writeChapterMarkdownStyle(val)}
+          />
         </div>
       )
     }
@@ -361,55 +297,23 @@ export default defineComponent({
                   </div>
                 </div>
 
-                {/* 主题色 + 字体 (2026-11-17 样式补全): primaryColor 消费于章节标题,
-                    fontFamily 消费于画布/测量树（constants/fonts.ts 单源预设） */}
-                <div class="field-block">
-                  <div class="field-label">主题色</div>
-                  <ColorPicker
-                    modelValue={store.themeConfig.primaryColor}
-                    showAlpha={false}
-                    alphaLabel="透明度"
-                    onUpdate:modelValue={(v: any) => update('primaryColor', v)}
-                  />
-                </div>
-                <div class="field-block">
-                  <div class="field-label">字体</div>
-                  <Select
-                    value={store.themeConfig.fontFamily}
-                    options={FONT_OPTIONS}
-                    onUpdate:value={(v: any) => update('fontFamily', String(v))}
-                  />
-                </div>
+                {/* 主题样式 (2026-11-17 铺开 SchemaForm): schema 驱动, 平铺键 1:1 映射 themeConfig;
+                    按 templateId 裁剪被模板隐藏的配置 (极简无分隔线开关) */}
+                <SchemaForm
+                  schema={createPageStyleSchema(FONT_OPTIONS, store.themeConfig.templateId) as any}
+                  value={store.themeConfig}
+                  theme="compact"
+                  onChange={(val: any) => store.updateTheme(val)}
+                />
 
-                <div class="field-block">
-                  <div class="field-label">页面内边距 (px)</div>
-                  <InputNumber min={0} max={96} value={store.themeConfig.pagePadding ?? 24} onUpdate:value={(v: any) => update('pagePadding', Number(v) || 0)} />
-                </div>
-                <div class="field-block">
-                  <div class="field-label">模块内边距 (px)</div>
-                  <InputNumber min={0} max={96} value={store.themeConfig.blockPadding ?? 16} onUpdate:value={(v: any) => update('blockPadding', Number(v) || 0)} />
-                </div>
-                <div class="field-block">
-                  <div class="field-label">卡片间距 (px)</div>
-                  <InputNumber min={0} max={64} value={store.themeConfig.blockGap ?? 12} onUpdate:value={(v: any) => update('blockGap', Number(v) || 0)} />
-                </div>
-                <div class="field-block">
-                  <div class="field-label">显示分隔线</div>
-                  <div class="field-switch">
-                    <Switch checked={store.themeConfig.blockDividerEnabled !== false} onClick={() => update('blockDividerEnabled', !(store.themeConfig.blockDividerEnabled !== false))} />
-                  </div>
-                </div>
+                {/* 分隔线明细跟随开关 + 模板条件渲染 (极简整组隐藏, 经典只留粗细) */}
                 {store.themeConfig.blockDividerEnabled !== false && (
-                  <>
-                    <div class="field-block">
-                      <div class="field-label">分隔线粗细 (px)</div>
-                      <InputNumber min={0} max={6} value={store.themeConfig.blockDividerWidth ?? 1} onUpdate:value={(v: any) => update('blockDividerWidth', Number(v) || 0)} />
-                    </div>
-                    <div class="field-block">
-                      <div class="field-label">分隔线颜色</div>
-                      <ColorPicker modelValue={store.themeConfig.blockDividerColor ?? 'rgba(0,0,0,0.06)'} alphaLabel="透明度" showAlpha onUpdate:modelValue={(v: any) => update('blockDividerColor', v)} />
-                    </div>
-                  </>
+                  <SchemaForm
+                    schema={createPageDividerSchema(store.themeConfig.templateId) as any}
+                    value={store.themeConfig}
+                    theme="compact"
+                    onChange={(val: any) => store.updateTheme(val)}
+                  />
                 )}
               </div>
             )}
@@ -677,90 +581,15 @@ export default defineComponent({
               </div>
             )}
 
-            {/* Markdown 样式配置 */}
+            {/* Markdown 样式配置 (2026-11-17 打样迁移 SchemaForm): schema 驱动, 全量写回 markdownConfig */}
             {store.activeModuleType === 'markdown-style' && (
               <div class="field-group">
-                <div class="field-section">
-                  <div class="field-section-title">Markdown 边距</div>
-                  <div class="field-block">
-                    <div class="field-label">上边距 (px)</div>
-                    <InputNumber min={0} max={48} value={store.themeConfig.markdownConfig?.padding.top ?? 12} onUpdate:value={(v: any) => store.updateMarkdownConfig('padding.top', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">下边距 (px)</div>
-                    <InputNumber min={0} max={48} value={store.themeConfig.markdownConfig?.padding.bottom ?? 12} onUpdate:value={(v: any) => store.updateMarkdownConfig('padding.bottom', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">左边距 (px)</div>
-                    <InputNumber min={0} max={48} value={store.themeConfig.markdownConfig?.padding.left ?? 0} onUpdate:value={(v: any) => store.updateMarkdownConfig('padding.left', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">右边距 (px)</div>
-                    <InputNumber min={0} max={48} value={store.themeConfig.markdownConfig?.padding.right ?? 0} onUpdate:value={(v: any) => store.updateMarkdownConfig('padding.right', Number(v) || 0)} />
-                  </div>
-                </div>
-
-                <div class="field-section">
-                  <div class="field-section-title">段落与列表</div>
-                  <div class="field-block">
-                    <div class="field-label">段落间距 (px)</div>
-                    <InputNumber min={0} max={24} value={store.themeConfig.markdownConfig?.paragraphGap ?? 8} onUpdate:value={(v: any) => store.updateMarkdownConfig('paragraphGap', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">列表缩进 (px)</div>
-                    <InputNumber min={0} max={40} value={store.themeConfig.markdownConfig?.list.indent ?? 20} onUpdate:value={(v: any) => store.updateMarkdownConfig('list.indent', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">列表项间距 (px)</div>
-                    <InputNumber min={0} max={16} value={store.themeConfig.markdownConfig?.list.itemGap ?? 4} onUpdate:value={(v: any) => store.updateMarkdownConfig('list.itemGap', Number(v) || 0)} />
-                  </div>
-                </div>
-
-                <div class="field-section">
-                  <div class="field-section-title">代码块样式</div>
-                  <div class="field-block">
-                    <div class="field-label">背景色</div>
-                    <ColorPicker modelValue={store.themeConfig.markdownConfig?.code.background ?? '#f5f5f5'} onUpdate:modelValue={(v: any) => store.updateMarkdownConfig('code.background', v)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">圆角 (px)</div>
-                    <InputNumber min={0} max={16} value={store.themeConfig.markdownConfig?.code.borderRadius ?? 4} onUpdate:value={(v: any) => store.updateMarkdownConfig('code.borderRadius', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">内边距 (px)</div>
-                    <InputNumber min={0} max={24} value={store.themeConfig.markdownConfig?.code.padding ?? 12} onUpdate:value={(v: any) => store.updateMarkdownConfig('code.padding', Number(v) || 0)} />
-                  </div>
-                </div>
-
-                <div class="field-section">
-                  <div class="field-section-title">引用块样式</div>
-                  <div class="field-block">
-                    <div class="field-label">左边框颜色</div>
-                    <ColorPicker modelValue={store.themeConfig.markdownConfig?.blockquote.borderColor ?? '#ddd'} onUpdate:modelValue={(v: any) => store.updateMarkdownConfig('blockquote.borderColor', v)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">左边框宽度 (px)</div>
-                    <InputNumber min={0} max={8} value={store.themeConfig.markdownConfig?.blockquote.borderWidth ?? 4} onUpdate:value={(v: any) => store.updateMarkdownConfig('blockquote.borderWidth', Number(v) || 0)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">背景色</div>
-                    <ColorPicker modelValue={store.themeConfig.markdownConfig?.blockquote.background ?? '#f9f9f9'} alphaLabel="透明度" showAlpha onUpdate:modelValue={(v: any) => store.updateMarkdownConfig('blockquote.background', v)} />
-                  </div>
-                </div>
-
-                <div class="field-section">
-                  <div class="field-section-title">链接样式</div>
-                  <div class="field-block">
-                    <div class="field-label">链接颜色</div>
-                    <ColorPicker modelValue={store.themeConfig.markdownConfig?.link.color ?? '#6366f1'} onUpdate:modelValue={(v: any) => store.updateMarkdownConfig('link.color', v)} />
-                  </div>
-                  <div class="field-block">
-                    <div class="field-label">显示下划线</div>
-                    <div class="field-switch">
-                      <Switch checked={store.themeConfig.markdownConfig?.link.underline !== false} onClick={() => store.updateMarkdownConfig('link.underline', !(store.themeConfig.markdownConfig?.link.underline !== false))} />
-                    </div>
-                  </div>
-                </div>
+                <SchemaForm
+                  schema={markdownGlobalSchema as any}
+                  value={store.themeConfig.markdownConfig}
+                  theme="compact"
+                  onChange={(val: any) => store.updateTheme({ markdownConfig: val })}
+                />
               </div>
             )}
 

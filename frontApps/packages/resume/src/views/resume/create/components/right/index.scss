@@ -9,6 +9,22 @@
   padding: 12px;
   background: var(--ice-color-bg-100);
   border-left: 1px solid var(--color-border-base);
+
+  /* SchemaForm 尺寸覆写 (2026-11-17): jsf_form 默认 width:332px + height:100% 是按装修
+   编辑器固定宽栏定的——简历右栏是 20% 弹性列, 332px 既会被宽面板吊在中间、又会在窄面板
+   裁掉后缀, height:100% 还会把表单撑满整列留出大块空区。改为撑满列宽、高度贴内容;
+   overflow:visible 收掉表单内层滚动 (overflow:hidden auto), 滚动统一交给 .resume-right,
+   杜绝内层再出第二条滚动条 */
+  .jsf_form,
+  .jsf_form-content {
+    width: 100%;
+    height: auto;
+  }
+
+  .jsf_form {
+    overflow: visible;
+  }
+
   .panel-empty {
     flex: 1;
     display: flex;
