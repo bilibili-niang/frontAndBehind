@@ -177,7 +177,29 @@
     /* 开关控件固定宽度 (原行内 width:48px) */
     .field-switch { width: 48px; }
     .field-label { font-size: 12px; color: var(--color-text-secondary); }
-    
+
+    /* 日期字段 (2026-11-17 编写打磨①): 日历选择 + 「至今」勾选同行 */
+    .date-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .date-field__picker { flex: 1; min-width: 0; }
+
+      .date-field__present {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+        font-size: 12px;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        user-select: none;
+
+        input { accent-color: var(--ice-color-primary); cursor: pointer; }
+      }
+    }
+
     /* Markdown 样式配置 - 响应式网格布局 */
     .markdown-style-grid {
       display: grid;

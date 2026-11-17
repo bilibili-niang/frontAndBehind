@@ -1,6 +1,6 @@
 import './index.scss'
 import { defineComponent, computed, ref, watch } from 'vue'
-import { Button, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
+import { Button, DatePicker, Input, Textarea, Select, InputNumber, Slider, Switch, ColorPicker, UploadImage, Icon } from '@pkg/ui'
 import { useResumeStore } from '@pkg/resume'
 import { requestUploadFile } from '@pkg/core'
 import { FONT_PRESETS } from '../../../../../constants/fonts'
@@ -15,6 +15,52 @@ const TEMPLATE_LIST = [
 
 /** 字体选项 (2026-11-17 样式补全): 值为完整 font-family 栈，单源见 constants/fonts.ts */
 const FONT_OPTIONS = FONT_PRESETS.map((p: { value: string; label: string }) => ({ value: p.value, label: p.label }))
+
+/**
+ * 日期字段 (2026-11-17 编写打磨①): YYYY.MM 日历选择替代手输，与存量 45 个日期值格式一致。
+ * allowPresent 用于 endDate——「至今」勾选写 '至今'（存量 3 处自动呈现勾选态），
+ * 取消勾选清空重选。原生 checkbox 与编辑器质量弹窗 radio 同先例。
+ */
+const DateField = ({ value, onChange, allowPresent = false }: {
+  value?: string
+  onChange: (v: string) => void
+  allowPresent?: boolean
+}) => {
+  const isPresent = allowPresent && value === '至今'
+  return (
+    <div class="date-field">
+      <DatePicker
+        class="date-field__picker"
+        value={isPresent ? undefined : value || undefined}
+        format="YYYY.MM"
+        valueFormat="YYYY.MM"
+        placeholder="选择日期"
+        allowClear
+        disabled={isPresent}
+        onChange={(v: string | null) => onChange(v ?? '')}
+      />
+      {allowPresent && (
+        <label class="date-field__present">
+          <input
+            type="checkbox"
+            checked={isPresent}
+            onChange={(e: Event) => onChange((e.target as HTMLInputElement).checked ? '至今' : '')}
+          />
+          <span>至今</span>
+        </label>
+      )}
+    </div>
+  )
+}
+// 必须显式声明 props (2026-11-17 实测 bug)：函数组件不声明时 Vue 把父级 value/onChange/
+// allowPresent 全部当 attrs fallthrough 到根 div——父级 onChange 变成原生 change 监听，
+// checkbox 的 change 冒泡触发后父 update 直接收到 Event 对象（画布出现 [object Event]、
+// picker 显示 Invalid Date）。声明为组件 props 后不再落到 DOM。
+;(DateField as any).props = {
+  value: { type: String },
+  onChange: { type: Function, required: true },
+  allowPresent: { type: Boolean, default: false }
+}
 
 export default defineComponent({
   name: 'resume-right',
@@ -427,8 +473,8 @@ export default defineComponent({
                       <div class="field-block field-block-grow"><div class="field-label">学历</div><Input value={currentData.value.degree} onUpdate:modelValue={(v: any) => update('degree', v)} /></div>
                    </div>
                    <div class="flex gap-2">
-                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><DateField value={currentData.value.startDate} onChange={(v) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><DateField value={currentData.value.endDate} onChange={(v) => update('endDate', v)} allowPresent /></div>
                    </div>
                  </div>
 
@@ -472,8 +518,8 @@ export default defineComponent({
                    <div class="field-block"><div class="field-label">公司名称</div><Input value={currentData.value.company} onUpdate:modelValue={(v: any) => update('company', v)} /></div>
                    <div class="field-block"><div class="field-label">职位</div><Input value={currentData.value.position} onUpdate:modelValue={(v: any) => update('position', v)} /></div>
                    <div class="flex gap-2">
-                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><DateField value={currentData.value.startDate} onChange={(v) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><DateField value={currentData.value.endDate} onChange={(v) => update('endDate', v)} allowPresent /></div>
                    </div>
                  </div>
 
@@ -517,8 +563,8 @@ export default defineComponent({
                    <div class="field-block"><div class="field-label">项目名称</div><Input value={currentData.value.name} onUpdate:modelValue={(v: any) => update('name', v)} /></div>
                    <div class="field-block"><div class="field-label">担任角色</div><Input value={currentData.value.role} onUpdate:modelValue={(v: any) => update('role', v)} /></div>
                    <div class="flex gap-2">
-                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><Input value={currentData.value.startDate} onUpdate:modelValue={(v: any) => update('startDate', v)} /></div>
-                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><Input value={currentData.value.endDate} onUpdate:modelValue={(v: any) => update('endDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">开始时间</div><DateField value={currentData.value.startDate} onChange={(v) => update('startDate', v)} /></div>
+                      <div class="field-block field-block-grow"><div class="field-label">结束时间</div><DateField value={currentData.value.endDate} onChange={(v) => update('endDate', v)} allowPresent /></div>
                    </div>
                  </div>
 
@@ -564,7 +610,7 @@ export default defineComponent({
                     <div class="field-block field-block-grow"><div class="field-label">级别</div><Input value={currentData.value.level} onUpdate:modelValue={(v: any) => update('level', v)} /></div>
                     <div class="field-block field-block-grow"><div class="field-label">颁发机构</div><Input value={currentData.value.org} onUpdate:modelValue={(v: any) => update('org', v)} /></div>
                   </div>
-                  <div class="field-block"><div class="field-label">获奖时间</div><Input value={currentData.value.date} onUpdate:modelValue={(v: any) => update('date', v)} /></div>
+                  <div class="field-block"><div class="field-label">获奖时间</div><DateField value={currentData.value.date} onChange={(v) => update('date', v)} /></div>
                 </div>
 
                 <div class="field-section">
