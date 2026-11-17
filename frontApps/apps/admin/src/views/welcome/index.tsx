@@ -55,11 +55,11 @@ export default defineComponent({
 
 export const routeMeta: RouteMeta = {
   title: '欢迎页',
-  // 设置排序，越小越靠前
-  order: 1 ,
+  // 设置排序，越小越靠前（0=菜单第一位；与 3D汽车展示同为 0 时按注册序 car3d 在前，故 car3d 让位 1）
+  order: 0,
   // 留空字符串表示自动跳转到本目录排序最靠前的子路由
   redirect: '',
-  // 是否隐藏侧边菜单（2026-11-03：旧平台入口页不再对用户暴露，仅保留直达路径）
-  hideInMenu: true,
+  // 2026-11-17 恢复侧边菜单入口并固定第一位（此前 2026-11-03 曾隐藏）
+  hideInMenu: false,
   icon: 'more2'
 }
