@@ -20,6 +20,7 @@ import {
   todayBeijing,
   type GoldKlineGranularity
 } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
+import { fetchSinaFuturesBars, SINA_FUTURES_PRODUCTS, type SinaFuturesGranularity } from '@/service/Workflow/utils/marketParsers/bankGold/sinaFutures'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { sendMail } from '@/service/Report/mailer'
 import { renderGoldAlertMail, type GoldAlertMailItem } from '@/service/Market/mailTemplates'
@@ -54,6 +55,8 @@ export class GoldService {
     let total = 0
     /** 本轮 sgx 快照（细粒度 K 线按其 sourceId 拉取，品种名同步） */
     let sgxQuotes: Array<{ sourceId: string; productName: string | null }> = []
+    /** 本轮期货快照（sinaFutures prober 产出，K 线拉取同款） */
+    let futuresQuotes: Array<{ sourceId: string; productName: string | null }> = []
 
     for (const prober of GOLD_PROBERS) {
       try {
@@ -66,8 +69,10 @@ export class GoldService {
         total += quotes.length
         if (prober.sourceType === 'sgx') {
           sgxQuotes = quotes.map(q => ({ sourceId: q.sourceId, productName: q.productName }))
+        } else if (prober.sourceType === 'sinaFutures') {
+          futuresQuotes = quotes.map(q => ({ sourceId: q.sourceId, productName: q.productName }))
         }
-        await this.checkThreshold(quotes)
+        await this.checkThreshold(quotes as any)
       } catch (e: unknown) {
         sourceStatus[prober.key] = e instanceof Error ? e.message : String(e)
       }
@@ -77,9 +82,17 @@ export class GoldService {
     let intradayRows = 0
     if (sgxQuotes.length > 0) {
       try {
-        intradayRows = await this.pullIntraday(sgxQuotes)
+        intradayRows += await this.pullIntraday(sgxQuotes)
       } catch (e: unknown) {
         sourceStatus['intraday'] = e instanceof Error ? e.message : String(e)
+      }
+    }
+    // 期货三档 K 线（M7：day 2008 起全历史 / hour 约 5 个月 / min5 约 13 天；无 minute 档）
+    if (futuresQuotes.length > 0) {
+      try {
+        intradayRows += await this.pullFuturesIntraday(futuresQuotes)
+      } catch (e: unknown) {
+        sourceStatus['sina-futures-intraday'] = e instanceof Error ? e.message : String(e)
       }
     }
 
@@ -148,6 +161,40 @@ export class GoldService {
 
     await this.cleanIntradayRetention()
     info(`[GoldService] 细粒度入库 ${rows} 行（${sgxQuotes.length} 品种 × day/hour/min5/minute）`)
+    return rows
+  }
+
+  /**
+   * 期货三档 K 线入库（M7）：AU0/AG0 × day/hour/min5，uk 幂等 upsert（与现货共用表与清理链路）。
+   * 新浪 getFewMinLine 固定 1023 根（接口上限），day 2008 起全历史；无 minute 档（与东财现货同深无增量）。
+   */
+  private async pullFuturesIntraday(futuresQuotes: Array<{ sourceId: string; productName: string | null }>): Promise<number> {
+    const granularities: SinaFuturesGranularity[] = ['day', 'hour', 'min5']
+    let rows = 0
+    const errors: string[] = []
+
+    for (const q of futuresQuotes) {
+      for (const granularity of granularities) {
+        try {
+          const { bars } = await fetchSinaFuturesBars({ sourceId: q.sourceId, productName: q.productName, granularity })
+          if (!bars.length) continue
+          // 与现货同款 +08:00 绝对定位（进程时区无关，2026-11-18 时区事故修复同款写法）
+          const dated = bars.map(b => ({ ...b, barTime: new Date(`${b.barTime}+08:00`) }))
+          await MarketGoldQuoteIntraday.bulkCreate(dated as any, {
+            updateOnDuplicate: ['productName', 'open', 'high', 'low', 'close', 'volume', 'amount', 'updatedAt']
+          })
+          rows += bars.length
+        } catch (e: unknown) {
+          errors.push(`${q.sourceId}/${granularity}: ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
+    }
+
+    if (errors.length) {
+      if (rows === 0) throw new Error(errors.join('；'))
+      error(`[GoldService] 期货细粒度部分失败：${errors.join('；')}`)
+    }
+    info(`[GoldService] 期货细粒度入库 ${rows} 行（${futuresQuotes.length} 品种 × day/hour/min5）`)
     return rows
   }
 
@@ -275,8 +322,11 @@ export class GoldService {
     return { records: rows, total: count, current, size, keywords }
   }
 
-  /** 阈值判定：与该品种上一交易日快照比，超 cron_config 阈值落 MarketGoldAlert（同日同源去重） */
+  /** 阈值判定：与该品种上一交易日快照比，超 cron_config 阈值落 MarketGoldAlert（同日同源去重）。
+   * 期货品种（sinaFutures）跳过——期货价格含杠杆溢价/结算价口径，与现货同阈值必误报（M7 §8）。 */
   private async checkThreshold(quotes: Array<{ sourceId: string; latestPrice: number | null; prevClose: number | null; productName: string | null; tradeDate: string }>) {
+    // sinaFutures 源整批跳过（期货价 ≠ 现货阈值口径，M7 需求 §8）
+    if (quotes.length && (quotes[0] as any).sourceType === 'sinaFutures') return
     const threshold = await this.configRepo.getJson<GoldThreshold>('gold_alert_threshold', DEFAULT_THRESHOLD)
     for (const q of quotes) {
       const prev = await this.prevSnapshot(q.sourceId, q.tradeDate)

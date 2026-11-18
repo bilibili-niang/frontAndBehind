@@ -58,7 +58,7 @@ export default defineComponent({
     const tradeDate = ref<string | null>(null)
     const loading = ref(false)
 
-    const sources = ref<Array<{ sourceId: string; productName: string | null }>>([])
+    const sources = ref<Array<{ sourceType: string; sourceId: string; productName: string | null }>>([])
     const activeSource = ref<string>('AU9999')
     /** K 线序列（四档粒度统一走 bars 端点：day 全历史 / hour·min5 约 13 天 / minute 约 2 天） */
     const bars = ref<GoldBarRow[]>([])
@@ -147,8 +147,16 @@ export default defineComponent({
       void loadHistory()
     }
 
-    /** 粒度提示（降级/深度限制须明示——与 F10 降级禁静默同一纪律） */
+    /** 粒度提示（降级/深度限制须明示——与 F10 降级禁静默同一纪律）。
+     * 期货品种（sourceType=sinaFutures）深度口径不同：hour 约 5 个月（新浪期货）、无 minute 档。 */
+    const isFuturesSource = () => sources.value.find(s => s.sourceId === activeSource.value)?.sourceType === 'sinaFutures'
     const granularityHint = () => {
+      if (isFuturesSource()) {
+        if (granularity.value === 'day') return '期货日线收录自 2008 年全历史（新浪期货）'
+        if (granularity.value === 'hour') return '期货小时线源端约 5 个月（新浪期货，现货走势代理）'
+        if (granularity.value === 'min5') return '期货5分钟线源端约 13 天'
+        return '期货源无分钟档（新浪接口不提供）'
+      }
       if (granularity.value === 'day') return '日线收录自 2004 年全历史，持续累积'
       if (granularity.value === 'hour') return '小时线源端可回补约 13 天，随盘中轮询持续累积'
       if (granularity.value === 'min5') return '5分钟线源端约 13 天，滚动回补'
@@ -186,7 +194,12 @@ export default defineComponent({
     // 三张表的列定义在 setup 顶层固定引用（config 对象随列表长期存活，避免每次渲染重建抖动）
     const quoteColumns = [
       { dataIndex: 'sourceId', title: '品种', width: 110 },
-      { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ text }: { text: string }) => text || '-' },
+      { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ record }: { record: GoldQuoteRow }) => (
+        <span>
+          {record.sourceType === 'sinaFutures' && <Tag color="gold">期货</Tag>}
+          {record.productName || '-'}
+        </span>
+      ) },
       {
         dataIndex: 'latestPrice',
         title: '最新价（元/克）',
@@ -379,20 +392,31 @@ export default defineComponent({
                   class="ice-market-gold__trend-select"
                   value={activeSource.value}
                   onChange={(v: string) => handleSourceChange(v)}
-                  options={sources.value.map(s => ({ value: s.sourceId, label: s.productName ?? s.sourceId }))}
+                  options={[
+                    {
+                      label: '上金所现货',
+                      options: sources.value.filter(s => s.sourceType !== 'sinaFutures').map(s => ({ value: s.sourceId, label: s.productName ?? s.sourceId }))
+                    },
+                    {
+                      label: '期货主连',
+                      options: sources.value.filter(s => s.sourceType === 'sinaFutures').map(s => ({ value: s.sourceId, label: `${s.productName ?? s.sourceId}（期货）` }))
+                    }
+                  ].filter(g => g.options.length > 0)}
                 />
               </div>
               {historyLoading.value ? (
                 <div class="ice-market-gold__chart-loading">加载中...</div>
               ) : trendPoints.value.length === 0 ? (
                 <div class="ice-market-gold__chart-loading">
-                  {granularity.value === 'day'
-                    ? '暂无日线历史（点「刷新行情」抓一轮即回补 2004 年起全历史）'
-                    : granularity.value === 'min5'
-                      ? '暂无5分钟线数据（点「刷新行情」抓一轮即回补源端约 13 天）'
-                      : granularity.value === 'minute'
-                        ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看5分钟线）'
-                        : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
+                  {isFuturesSource() && granularity.value === 'minute'
+                    ? '期货源无分钟档（新浪接口不提供），可切 5 分钟档'
+                    : granularity.value === 'day'
+                      ? '暂无日线历史（点「刷新行情」抓一轮即回补全历史）'
+                      : granularity.value === 'min5'
+                        ? '暂无5分钟线数据（点「刷新行情」抓一轮即回补源端约 13 天）'
+                        : granularity.value === 'minute'
+                          ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看5分钟线）'
+                          : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
                 </div>
               ) : (
                 <GoldTrendChart

@@ -12,9 +12,9 @@ import { info } from '@/config/log4j'
 const CLIST_URL = 'https://push2.eastmoney.com/api/qt/clist/get'
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
-/** 归一后的黄金行情行（service upsert 消费） */
+/** 归一后的黄金行情行（service upsert 消费；sourceType: sgx=上金所现货 | bank=银行积存金预留 | sinaFutures=期货主连 M7） */
 export interface NormalizedGoldQuote {
-  sourceType: 'sgx' | 'bank'
+  sourceType: 'sgx' | 'bank' | 'sinaFutures'
   sourceId: string
   productName: string | null
   latestPrice: number | null
