@@ -126,7 +126,11 @@ export class GoldService {
         try {
           const { bars } = await fetchSgxKlineBars({ sourceId: q.sourceId, productName: q.productName, granularity })
           if (!bars.length) continue
-          await MarketGoldQuoteIntraday.bulkCreate(bars as any, {
+          // barTime 显式 +08:00 绝对定位再交给 Sequelize：DataTypes.DATE 落库时会把 naive 串经
+          // new Date() 按进程时区解析——生产容器 TZ=UTC 曾因此整体 +8 小时（与本地正确套并存成双套，
+          // 2026-11-18 清库重拉）。显式定位后存库值恒等于源墙钟串，与进程时区无关。
+          const dated = bars.map(b => ({ ...b, barTime: new Date(`${b.barTime}+08:00`) }))
+          await MarketGoldQuoteIntraday.bulkCreate(dated as any, {
             updateOnDuplicate: ['productName', 'open', 'high', 'low', 'close', 'volume', 'amount', 'updatedAt']
           })
           rows += bars.length
@@ -167,8 +171,9 @@ export class GoldService {
     const where: any = { sourceId: params.sourceId, granularity: params.granularity }
     if (params.dateFrom || params.dateTo) {
       where.barTime = {
-        ...(params.dateFrom ? { [Op.gte]: new Date(`${params.dateFrom} 00:00:00`) } : {}),
-        ...(params.dateTo ? { [Op.lte]: new Date(`${params.dateTo} 23:59:59`) } : {})
+        // +08:00 绝对定位（同写入侧）：进程时区无关，容器 TZ=UTC 下亦按北京墙钟比较
+        ...(params.dateFrom ? { [Op.gte]: new Date(`${params.dateFrom} 00:00:00+08:00`) } : {}),
+        ...(params.dateTo ? { [Op.lte]: new Date(`${params.dateTo} 23:59:59+08:00`) } : {})
       }
     }
     const { rows, count } = await MarketGoldQuoteIntraday.findAndCountAll({
