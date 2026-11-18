@@ -369,10 +369,10 @@ export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }):
 
 // ============ 黄金行情（.docs/11-12/黄金行情监听需求.md M1） ============
 
-/** 黄金快照行（sourceType: sgx=上金所品种 | bank=银行积存金） */
+/** 黄金快照行（sourceType: sgx=上金所品种 | bank=银行积存金 | sinaFutures=期货主连，M7 新浪源） */
 export interface GoldQuoteRow {
   id: number;
-  sourceType: "sgx" | "bank";
+  sourceType: "sgx" | "bank" | "sinaFutures";
   sourceId: string;
   productName: string | null;
   latestPrice: number | null;

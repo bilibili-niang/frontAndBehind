@@ -16,6 +16,7 @@
 | `orchestration-verify.cjs` | 验证编排落地：工作流 #45 定义 + trigger 任务 + 运行记录 |
 | `trigger-job-check.cjs` | 按名称/REGEXP 查 definitionId=45 的 workflowTrigger 任务 |
 | `history-depth-probe.cjs` | M6 源端回补深度探针：六档 klt（101/60/30/15/5/1）拉通性与历史深度实测（日线全历史 2004 起 5565 根 / min5 约 13 天 / minute 约 2 天） |
+| `free-source-depth-probe.cjs` | 免费/低价源小时级历史深度横向探针（2026-11-18）：新浪期货 AU0 t=60 约 5 个月（1023 根）/t=240 约 15 个月/日级 2008 起 4592 根；东财期货主连 klt=60 仅 13 天；腾讯 ifzq 接口不认期货/现货码；新浪 gds_ 上金所现货只有实时无 K 线。结论支撑 M7 期货源接入（.docs/11-18/黄金期货行情源接入需求.md） |
 | `m6-verify.cjs` | M6 自测：登录 → 手动 pull → bars 端点 day/min5/非法 granularity 断言（token 用后即删） |
 
 ## 运行方式
