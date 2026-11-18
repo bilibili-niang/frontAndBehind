@@ -73,7 +73,9 @@ async function main() {
   // Remove old dest if exists
   try {
     await fs.promises.rm(destPath, { recursive: true, force: true })
-  } catch {}
+  } catch {
+    // dest 不存在或删除失败均可继续（rename 时会再处理）
+  }
 
   // Try rename first
   try {
