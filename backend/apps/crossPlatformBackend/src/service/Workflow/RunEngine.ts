@@ -6,6 +6,7 @@
  */
 import { Op } from 'sequelize'
 import { info as logInfo, error as logError } from '@/config/log4j'
+import { warnThrottled } from '@/utils/logThrottle'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { RUN_STATUS, STEP_STATUS } from '@/config/workflowEnums'
 import type { RunStatus } from '@/config/workflowEnums'
@@ -21,12 +22,13 @@ import type { NodeRunContext, InlineStep } from './types'
 
 const runEventKey = (runId: number) => `workflow:run:${runId}`
 
-/** 观测通道：推送失败仅记日志，不影响执行（§13 读写分离纪律） */
+/** 观测通道：推送失败仅记日志，不影响执行（§13 读写分离纪律）。
+ * warn + 按 run 5 分钟节流：LLM 流式 delta 逐事件调用，eventBus 故障时逐事件 error 会刷屏 app_log（2026-11-18 日志治理） */
 const publishSafe = async (runId: number, data: Record<string, any>): Promise<void> => {
   try {
     await realtimeEventBus.publish({ key: runEventKey(runId), data })
   } catch (e: any) {
-    logError(`[WorkflowRun#${runId}] WS 推送失败（忽略）：${e?.message}`)
+    warnThrottled(`ws-publish:${runId}`, 5 * 60 * 1000, `[WorkflowRun#${runId}] WS 推送失败（忽略，5 分钟节流）：${e?.message}`)
   }
 }
 
@@ -154,7 +156,7 @@ export class WorkflowRunEngine {
           await publishSafe(runId, { type: 'node_end', nodeId, status: STEP_STATUS.SKIPPED, durationMs: 0 })
           continue
         }
-        const stepInput = nodeId === check.startId ? input : undefined
+        const _stepInput = nodeId === check.startId ? input : undefined
         if (node.type === 'start') vars.__input__ = input
         await this.runNode(runId, node, vars, controller.signal, edges, edgeActive, 0)
       }
