@@ -4,8 +4,9 @@
 # sitemap/robots 由后端 api.fight4beauty.com 提供 SEO 数据源，这里重定向过去
 /robots.txt https://api.fight4beauty.com/robots.txt 302
 /sitemap.xml https://api.fight4beauty.com/sitemap.xml 302
-# /upload 静态图片代理到后端（2026-11-18 修复简历头像/PDF 导出：相对路径头像
-# 原被下方 SPA 兜底成 text/html——画布裂图且 html-to-image 截图失败）
-/upload/* https://api.fight4beauty.com/upload/:splat 200
+# /upload 静态图片 302 到后端（2026-11-18 修复简历头像/PDF 导出：相对路径头像原被下方
+# SPA 兜底成 text/html——画布裂图且 html-to-image 截图失败。CF Pages 不支持外域 200 代理
+# （官方文档 Proxying will only support relative URLs），改用外域 302——robots/sitemap 同款先例）
+/upload/* https://api.fight4beauty.com/upload/:splat 302
 # SPA 兜底：前端 history 路由（/quiz /landing /share/* 等）全部回 index.html
 /* /index.html 200
