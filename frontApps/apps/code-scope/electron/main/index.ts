@@ -2,7 +2,7 @@
  * CodeScope 主进程入口。
  * 职责边界（界面规范 §1）：窗口/IPC/配置/调度——永不执行解析（F6 进程模型）。
  * 安全基线（F4 §4.1/§4.4）：contextIsolation+沙箱+禁 Node、导航与新窗口拦截、
- * 单实例锁；CSP 见 index.html（unsafe-eval 为 antd cssinjs 已知需求，阶段 3 复核收紧）。
+ * 单实例锁；CSP 见 index.html（2026-11-18 复核后移除 unsafe-eval：本项目无 antd/cssinjs，shiki 用 WASM，源码无 eval/new Function）。
  */
 import { app, BrowserWindow } from 'electron'
 import * as path from 'node:path'
