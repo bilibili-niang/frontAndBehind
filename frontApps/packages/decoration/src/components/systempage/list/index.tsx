@@ -57,7 +57,6 @@ export default defineComponent({
     })
 
     const { Table, refresh } = useSearchTable({
-      title: '系统页面列表',
       requestURL: '/api/system-page/list',
       onInterceptRequest: (params) => ({ ...params, scene: import.meta.env.VITE_APP_SCENE }),
       toolbar: (() => {

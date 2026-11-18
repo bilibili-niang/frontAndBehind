@@ -16,7 +16,6 @@ export default defineComponent({
       Table
       , refresh
     } = useSearchTable({
-      title: '账号管理',
       requestURL: '/api/user/list',
       toolbar: <Button
         type="primary"

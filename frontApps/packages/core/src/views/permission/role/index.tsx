@@ -22,7 +22,6 @@ export default defineComponent({
       Table,
       refresh
     } = useSearchTable({
-      title: '角色管理',
       requestURL: "/api/role/list",
       toolbar: (
         <Button

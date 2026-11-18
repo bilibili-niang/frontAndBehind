@@ -26,6 +26,7 @@ description: 列表查询 + 弹层展示的标准范式（useSearchTable + useMo
 3. 操作按钮放 `useModal.actions`。
 4. 不在同一弹层里混用“手写请求分页状态”和 `useSearchTable`。
 5. 不传自造 modal 字段，按项目已有字段使用。
+6. **页面主表格禁止传 `title`（2026-11-18，ESLint 强制）**：左侧菜单已展示页面标题（routeMeta.title），页面级 `useSearchTable` 再传 title 会重复渲染 h2 标题，`views/**` 下 ESLint `no-restricted-syntax` 直接报 error。`title` 仅限同页多表格区分区块场景（先例 `views/admin/shareHealth/`），详见 AGENTS.md §7.8。弹窗内表格可传 title（弹窗没有菜单标题，如 JobDetail「执行日志」）。
 
 ## Canonical pattern
 
@@ -34,7 +35,7 @@ import { useModal, useSearchTable } from '@pkg/core'
 
 export const openXxxModal = () => {
   const { Table, refresh } = useSearchTable({
-    title: '标题',
+    // 注意：页面主表格不传 title（菜单已有标题）；弹窗内表格才有 title 语义
     requestURL: '/api/xxx',
     filter: {
       list: []
@@ -64,6 +65,7 @@ export const openXxxModal = () => {
 
 ## Checklist
 
+- [ ] 页面主表格 config **不含 `title`**（菜单已展示标题，ESLint 会拦截；仅弹窗内表格/同页多区块可传）
 - [ ] `content` 使用 `Table`（不是 `<Table />`）
 - [ ] 分页参数通过 `onInterceptRequest` 映射
 - [ ] 仅一套操作按钮（`actions`）

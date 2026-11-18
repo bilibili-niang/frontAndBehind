@@ -239,7 +239,6 @@ export default defineComponent({
     // toolbar 用渲染函数插槽；useSearchTable 只把第二参 slots 透传给 SearchTable（_Table 函数组件不吃 v-slots）
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-items',
-      title: '条目管理',
       className: 'admin-share-items',
       requestURL: '/api/admin/share/items',
       filter: {

@@ -131,7 +131,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-report-list',
-      title: '侵权投诉',
       className: 'admin-share-report-list',
       requestURL: '/api/share/report/list',
       filter: {

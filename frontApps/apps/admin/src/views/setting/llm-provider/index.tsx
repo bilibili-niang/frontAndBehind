@@ -93,7 +93,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       key: 'llm-provider-list',
-      title: 'AI 供应商',
       requestURL: '/api/llm/providers',
       table: () => ({
         columns: [

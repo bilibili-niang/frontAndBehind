@@ -125,7 +125,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       requestURL: '/api/resume/list',
-      title: '简历列表',
       // 标题关键字 + 语言筛选 (2026-11-12 扩展④/⑨)
       filter: () => ({
         list: [

@@ -54,7 +54,6 @@ export default defineComponent({
 
     const { Table } = useSearchTable({
       key: "ai-quiz-records",
-      title: "AI 答题记录",
       requestURL: "/api/ai-quiz/list",
       pageSizeOptions: [20, 50, 100],
       filter: {

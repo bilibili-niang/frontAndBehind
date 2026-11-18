@@ -69,7 +69,6 @@ export default defineComponent({
     const { Table, refresh } = useSearchTable(
       {
         key: 'blog-manage',
-        title: '文章管理',
         className: 'blog-manage',
         requestURL: '/api/blog/manage/articles',
         filter: {

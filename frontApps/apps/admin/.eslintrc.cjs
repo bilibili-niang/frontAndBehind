@@ -36,6 +36,24 @@ module.exports = {
       env: {
         mocha: true
       }
+    },
+    {
+      // 页面标题防冗余（2026-11-18）：左侧菜单已展示页面标题，页面主表格的
+      // useSearchTable config 禁止再传 title（重复渲染 h2 标题）。
+      // title 仅限同页多表格区分区块场景（如 shareHealth「健康度趋势/异常资源」），
+      // 此类文件在 overrides 豁免。规则详情见 AGENTS.md §7.8。
+      files: ['src/views/**/*.tsx', 'src/views/**/*.vue'],
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector:
+              "CallExpression[callee.name='useSearchTable'] > ObjectExpression > Property[key.name='title']",
+            message:
+              '页面级 useSearchTable 禁止传 title：左侧菜单已展示页面标题，重复渲染属冗余。同页多表格需区分区块时，将本文件加入 .eslintrc.cjs 的豁免列表（参考 views/admin/shareHealth）。'
+          }
+        ]
+      }
     }
   ]
 }
