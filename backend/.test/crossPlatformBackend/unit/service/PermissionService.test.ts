@@ -7,7 +7,7 @@
  *   ③ createRole：重名拒绝 + 默认值组装（status/isDefault/dataScope/description 兜底）
  *   ④ updateRole：仅拷贝显式传入字段，update 后回查 findById
  *   ⑤ deleteRole：先解绑用户绑定，按删除行数返回布尔
- *   ⑥ assignRolesToUser：空列表不 batchCreate，非空全量覆盖
+ *   ⑥ assignRolesToUser：diff 增量——无变动零写入、只增只删差集、空列表删全部存量
  *   ⑦ getUserRoles 空绑定早返回 / getRoleList 参数透传
  * 手法：userRoleRepository / roleRepository 单例方法就地补丁；零真实外呼、零写库。
  *
@@ -157,22 +157,35 @@ test('⑥ deleteRole：先解除用户绑定，删除行数决定布尔结果', 
   }
 })
 
-test('⑦ assignRolesToUser：空列表只清不建，非空全量覆盖', async () => {
+test('⑦ assignRolesToUser：diff 增量——无变动零写入、只增只删差集、空列表删全部存量', async () => {
   const p = patcher()
   const calls: string[] = []
-  p.add(userRoleRepository, 'deleteByUserId', async (userId: string) => {
-    calls.push(`del:${userId}`)
-    return 1
+  // 现有绑定（diff 语义需要先读差集）：u1=[r1,r2] / u2=[r1] / u3=[r1,r2]（u3 目标相同 → 零写入）
+  const existingMap: Record<string, string[]> = { u1: ['r1', 'r2'], u2: ['r1'], u3: ['r1', 'r2'] }
+  p.add(userRoleRepository, 'findByUserId', async (userId: string) =>
+    (existingMap[userId] || []).map(roleId => ({ userId, roleId }))
+  )
+  p.add(userRoleRepository, 'deleteByUserAndRoleIds', async (userId: string, roleIds: string[]) => {
+    calls.push(`del:${userId}:${roleIds.join(',')}`)
+    return roleIds.length
   })
   p.add(userRoleRepository, 'batchCreate', async (userId: string, roleIds: string[]) => {
     calls.push(`batch:${userId}:${roleIds.join(',')}`)
     return []
   })
+  // 回归绊线：diff 化后不得再走「先全删后重建」
+  p.add(userRoleRepository, 'deleteByUserId', async (userId: string) => {
+    calls.push(`delAll:${userId}`)
+    return 1
+  })
   try {
     await roleService.assignRolesToUser('u1', [])
-    assert.deepEqual(calls, ['del:u1'], '空列表不得触发 batchCreate')
+    assert.deepEqual(calls, ['del:u1:r1,r2'], '空列表应删除全部存量且不触发 batchCreate')
     await roleService.assignRolesToUser('u2', ['r1', 'r2'])
-    assert.deepEqual(calls, ['del:u1', 'del:u2', 'batch:u2:r1,r2'])
+    assert.deepEqual(calls, ['del:u1:r1,r2', 'batch:u2:r2'], '非空应只写差集（不先删后插）')
+    calls.length = 0
+    await roleService.assignRolesToUser('u3', ['r1', 'r2'])
+    assert.deepEqual(calls, [], '无变动不得有任何写入')
   } finally {
     p.restore()
   }

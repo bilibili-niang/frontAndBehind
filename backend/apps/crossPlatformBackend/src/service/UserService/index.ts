@@ -393,10 +393,44 @@ export class UserService {
    * 获取用户列表
    * @param current 当前页
    * @param size 每页大小
-   * @returns 分页结果
+   * @returns 分页结果（含 roles：需求 §8.1——用户表格「角色」列恒显示 - 的根因修复；
+   *          一次批量查 user_roles + roles 内存组装，防 N+1）
    */
   async getUserList(current: number, size: number) {
-    return await userRepository.findUserList(current, size)
+    const result = await userRepository.findUserList(current, size)
+    const records = result.records as unknown as Array<Record<string, any>>
+    const userIds = records.map(r => String(r.id))
+    if (userIds.length === 0) {
+      return { ...result, records: [] }
+    }
+
+    const userRoles = await UserRole.findAll({ where: { userId: userIds } })
+    const roleIds = [...new Set(userRoles.map(ur => String(ur.roleId)))]
+    const roles = roleIds.length > 0 ? await Role.findAll({ where: { id: roleIds } }) : []
+    const roleMap = new Map(roles.map(r => [String(r.id), r]))
+    const grouped = new Map<string, Role[]>()
+    for (const ur of userRoles) {
+      const role = roleMap.get(String(ur.roleId))
+      if (!role) continue
+      const key = String(ur.userId)
+      const bucket = grouped.get(key) || []
+      bucket.push(role)
+      grouped.set(key, bucket)
+    }
+
+    const plainRecords = records.map(r => {
+      const plain = typeof r.toJSON === 'function' ? r.toJSON() : { ...r }
+      return {
+        ...plain,
+        roles: (grouped.get(String(r.id)) || []).map(role => ({
+          id: role.id,
+          name: role.name,
+          displayName: role.displayName,
+          status: role.status
+        }))
+      }
+    })
+    return { ...result, records: plainRecords }
   }
 
   /**

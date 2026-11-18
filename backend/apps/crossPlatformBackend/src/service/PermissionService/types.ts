@@ -23,6 +23,8 @@ export interface UpdateRoleData {
 
 /** 权限树叶子节点（§5.3） */
 export interface PermissionLeaf {
+  /** 权限点主键（配置端弹窗保存 PUT /permission/role/:roleId 的 permissionIds 用） */
+  id: string
   code: string
   name: string
   type: number

@@ -13,7 +13,18 @@ const UserItem = z.object({
   isAdmin: z.union([z.number(), z.boolean()]).optional(),
   status: z.number().optional(),
   createdAt: z.string().optional(),
-  updatedAt: z.string().optional()
+  updatedAt: z.string().optional(),
+  // 用户已分配角色（需求 §8.1：表格角色列渲染用；service 批量装配防 N+1）
+  roles: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        displayName: z.string().optional(),
+        status: z.number().optional()
+      })
+    )
+    .optional()
 })
 
 // 创建用户请求

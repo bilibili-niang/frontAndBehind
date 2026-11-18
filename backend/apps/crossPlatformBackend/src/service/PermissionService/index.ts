@@ -11,7 +11,6 @@ import type {
   UpdateRoleData,
   PermissionLeaf,
   PermissionModuleNode,
-  PermissionTypeGroup,
   FrontendPermissionManifest
 } from './types'
 
@@ -94,14 +93,27 @@ export class RoleService {
   }
 
   /**
-   * 为用户分配角色（全量覆盖式）
+   * 为用户分配角色（diff 增量，2026-11-18 需求 §7.2：先算差集再增删，
+   * 取代原「先删后插」——无变动零写入，且不会出现中间空窗）
    */
   async assignRolesToUser(userId: string, roleIds: string[]): Promise<void> {
-    debug(`为用户分配角色: ${userId}, ${roleIds.join(', ')}`)
+    const targetIds = Array.from(new Set(roleIds))
+    const existing = await userRoleRepository.findByUserId(userId)
+    const existingIds = existing.map(ur => ur.roleId)
+    const toAdd = targetIds.filter(id => !existingIds.includes(id))
+    const toRemove = existingIds.filter(id => !targetIds.includes(id))
 
-    await userRoleRepository.deleteByUserId(userId)
-    if (roleIds.length > 0) {
-      await userRoleRepository.batchCreate(userId, roleIds)
+    if (toAdd.length === 0 && toRemove.length === 0) {
+      debug(`为用户分配角色: ${userId}, 无变动跳过`)
+      return
+    }
+    debug(`为用户分配角色(diff): ${userId}, +[${toAdd.join(',')}] -[${toRemove.join(',')}]`)
+
+    if (toRemove.length > 0) {
+      await userRoleRepository.deleteByUserAndRoleIds(userId, toRemove)
+    }
+    if (toAdd.length > 0) {
+      await userRoleRepository.batchCreate(userId, toAdd)
     }
   }
 
@@ -181,6 +193,50 @@ export class RoleService {
   }
 
   /**
+   * 权限点启用/停用（权限点管理页 P2-4）
+   * status 变更直接影响 getUserPermissionCodes 并集 → 缓存全清
+   */
+  async updatePermissionStatus(id: string, status: number): Promise<void> {
+    if (status !== 0 && status !== 1) {
+      throw new Error('status 只能为 0（停用）或 1（启用）')
+    }
+    const perm = await permissionRepository.findById(id)
+    if (!perm) {
+      throw new Error('权限点不存在')
+    }
+    await permissionRepository.update(id, { status } as any)
+    this.clearPermissionCache()
+  }
+
+  /**
+   * 手工补充权限点（source=manual，权限点管理页 P2-4；自动收集之外的运维兜底）
+   * module 统一取码冒号前缀（§2.4 跨域引用以码为准）
+   */
+  async createManualPermission(data: { code: string; name: string; type: number; remark?: string }): Promise<void> {
+    if (!/^[a-z][a-z0-9-]*:[a-z0-9-]+$/.test(data.code)) {
+      throw new Error('权限码格式应为 域:动作（全小写，如 user:create）')
+    }
+    if (![1, 2, 3, 4].includes(data.type)) {
+      throw new Error('type 只能为 1(page)/2(section)/3(action)/4(api)')
+    }
+    const exists = await permissionRepository.findByCode(data.code)
+    if (exists) {
+      throw new Error(`权限码已存在: ${data.code}`)
+    }
+    // 新码尚无任何 RolePermission 关联，不进任何用户码并集，无需清缓存
+    await permissionRepository.create({
+      code: data.code,
+      name: data.name || data.code,
+      type: data.type,
+      module: data.code.split(':')[0],
+      source: 2,
+      status: 1,
+      sortOrder: 0,
+      remark: data.remark || null
+    } as any)
+  }
+
+  /**
    * 完整权限树（配置端）：module → type 分组 → 叶子
    * 只返回启用权限点（status=0 停用 = 树中隐藏，存量授权保留）；
    * module/type 均为纯分组概念，父级不入库授权
@@ -197,6 +253,7 @@ export class RoleService {
         moduleMap.set(p.module, mod)
       }
       const leaf: PermissionLeaf = {
+        id: p.id,
         code: p.code,
         name: p.name,
         type: p.type,
