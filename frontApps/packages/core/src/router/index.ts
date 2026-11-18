@@ -34,6 +34,12 @@ export type IRoute = RouteRecordRaw & {
     showBreadcrumb?: boolean
     /** 展示标签页，仅 BasicLayout 有效 */
     showLabelTab?: boolean
+
+    /** 所需角色（渐进口径：未声明 permission 的路由按角色校验） */
+    role?: string | string[]
+
+    /** 页面权限码（权限体系重建 P1）：声明后守卫按码校验 hasPermission */
+    permission?: string
   }
 }
 const router = createRouter({
@@ -83,14 +89,26 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  * @param permissionStore 权限 store
  * @returns 是否有权限
  */
-function checkRoutePermission(to: any, _permissionStore: ReturnType<typeof usePermissionStore>): boolean {
+function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由。角色校验统一由各 app 层守卫处理（admin 层 403），此处只做公开路径放行
   const publicPaths = ['/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/blog', '/holiday', '/tools']
   if (isPublicPath(to.path, publicPaths)) {
     return true
   }
 
-  // 默认允许访问
+  // 权限码优先（权限体系重建 P1，需求 §6.4）：声明了 permission 的路由按码校验
+  const permission = to.meta?.permission
+  if (permission) {
+    return permissionStore.hasPermission(permission)
+  }
+
+  // 未声明码的老路由：按角色校验（渐进口径，逐页迁移到 permission 后收敛）
+  const role = to.meta?.role
+  if (role) {
+    return permissionStore.hasRole(role)
+  }
+
+  // 默认登录即可访问
   return true
 }
 

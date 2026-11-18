@@ -50,7 +50,10 @@ export { default as useUserStore } from './src/stores/user'
 // 权限 Store（re-export,统一包入口收敛）
 export { default as usePermissionStore } from './src/stores/permission'
 // 权限/角色检查辅助函数
-export { withRole } from './src/stores/permission'
+export { withRole, withPermission, type UserRolesInfo } from './src/stores/permission'
+// 权限指令与包裹组件（权限体系重建 P1）
+export { authDirective } from './src/directives/auth'
+export { Auth } from './src/components/auth'
 export { registerActions, defineAction, registerPreCondition, useAction, type ActionItem } from './src/hooks/useAction'
 export {default  as Action} from './src/widgets/action'
 export { default as emitter } from './src/utils/emitter'
