@@ -31,3 +31,17 @@ export const encryptPhoneNumber = (phone: string = '') => {
     return ''
   }
 }
+
+/**
+ * 根据索引返回字母序号（A, B, ..., Z, AA, AB, ...）
+ */
+export const getIndexLabel = (index: number): string => {
+  const base = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  let n = index
+  let label = ''
+  do {
+    label = base[n % 26] + label
+    n = Math.floor(n / 26) - 1
+  } while (n >= 0)
+  return label
+}
