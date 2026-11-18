@@ -60,6 +60,22 @@ export class UserRoleRepository extends BaseRepository<UserRole> {
     }))
     return await this.model.bulkCreate(records as any)
   }
+
+  /**
+   * 按用户批量查询关联（user/list 补 roles 的批量装配，防 N+1）
+   */
+  async findByUserIds(userIds: string[]): Promise<UserRole[]> {
+    if (userIds.length === 0) return []
+    return await this.model.findAll({ where: { userId: userIds } })
+  }
+
+  /**
+   * 删除用户的指定角色关联（diff 增量分配用）
+   */
+  async deleteByUserAndRoleIds(userId: string, roleIds: string[]): Promise<number> {
+    if (roleIds.length === 0) return 0
+    return await this.model.destroy({ where: { userId, roleId: roleIds } })
+  }
 }
 
 export const userRoleRepository = new UserRoleRepository()

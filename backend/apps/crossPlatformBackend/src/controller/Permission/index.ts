@@ -1,5 +1,5 @@
 import { Context } from 'koa'
-import { routeConfig, middlewares, z } from 'koa-swagger-decorator'
+import { routeConfig, middlewares, body, z } from 'koa-swagger-decorator'
 import { roleService } from '@/service/PermissionService'
 import { permissionRepository } from '@/repository/PermissionRepository'
 import { successResponse, errorResponse, ctxBody, formatError, ResponseCode } from '@/utils'
@@ -192,6 +192,73 @@ class PermissionController {
     } catch (err) {
       const formatted = formatError(err)
       ctx.body = errorResponse(formatted.message, ResponseCode.INTERNAL_ERROR)
+    }
+  }
+
+  /**
+   * 启用/停用权限点（权限点管理页 P2-4）
+   */
+  @routeConfig({
+    method: 'put',
+    path: '/permission/:id/status',
+    summary: '启用/停用权限点',
+    tags: ['权限管理'],
+    description: '运维排查页用；停用 = 树中隐藏且不再进入用户码并集（存量授权保留），变更清权限码缓存'
+  })
+  @body(
+    z.object({
+      status: z.union([z.literal(0), z.literal(1)])
+    })
+  )
+  @middlewares([jwtMust, permMust(PERMISSION_MANAGE)])
+  async setPermissionStatus(ctx: Context) {
+    try {
+      const id = ctx.params?.id
+      if (!id) {
+        ctx.body = errorResponse('缺少 id', ResponseCode.BAD_REQUEST)
+        return
+      }
+      const req = (ctx.request.body || {}) as { status?: unknown }
+      await roleService.updatePermissionStatus(String(id), Number(req.status))
+      ctx.body = successResponse(null, '权限点状态更新成功')
+    } catch (err) {
+      const formatted = formatError(err)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
+    }
+  }
+
+  /**
+   * 手工补充权限点（source=manual，权限点管理页 P2-4）
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/permission',
+    summary: '手工补充权限点',
+    tags: ['权限管理'],
+    description: '自动收集之外的运维兜底；module 统一取码冒号前缀；code 唯一'
+  })
+  @body(
+    z.object({
+      code: z.string().nonempty().describe('权限码，如 user:create'),
+      name: z.string().nonempty().describe('显示名'),
+      type: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).describe('1 page / 2 section / 3 action / 4 api'),
+      remark: z.string().optional()
+    })
+  )
+  @middlewares([jwtMust, permMust(PERMISSION_MANAGE)])
+  async createPermission(ctx: Context) {
+    try {
+      const req = (ctx.request.body || {}) as { code?: string; name?: string; type?: number; remark?: string }
+      await roleService.createManualPermission({
+        code: String(req.code || ''),
+        name: String(req.name || ''),
+        type: Number(req.type),
+        remark: req.remark ? String(req.remark) : undefined
+      })
+      ctx.body = successResponse(null, '权限点补充成功')
+    } catch (err) {
+      const formatted = formatError(err)
+      ctx.body = errorResponse(formatted.message, ResponseCode.BAD_REQUEST)
     }
   }
 }
