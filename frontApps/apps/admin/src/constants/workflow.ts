@@ -22,19 +22,5 @@ export const STEP_STATUS_META: Record<string, { label: string; color: string }> 
   skipped: { label: "跳过", color: "default" }
 };
 
-/** WS 事件（workflow:run:<runId>） */
-export interface WorkflowWsEvent {
-  type: "run_start" | "node_start" | "llm_delta" | "node_end" | "run_end";
-  runId?: number;
-  nodeId?: string;
-  nodeType?: string;
-  nodeName?: string;
-  delta?: string;
-  status?: "success" | "error" | "skipped" | "success" | "failed" | "cancelled";
-  output?: Record<string, any>;
-  usage?: Record<string, any> | null;
-  error?: string;
-  durationMs?: number | null;
-  totalDurationMs?: number | null;
-  ts?: number;
-}
+/** WS 事件（workflow:run:<runId>） payload，真源在 @zandian/contracts（2026-11-18 收敛） */
+export type { WorkflowWsEvent } from '@zandian/contracts'

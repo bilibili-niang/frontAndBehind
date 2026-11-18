@@ -6,7 +6,7 @@
  */
 import { ref, watch, onScopeDispose, type Ref } from "vue";
 import { message } from "@pkg/ui";
-import { realtimeClient } from "@/services/realtimeClient";
+import { realtimeClient, type RealtimeEvent } from "@/services/realtimeClient";
 import {
   getWorkflowRunDetail,
   cancelWorkflowRun,
@@ -102,8 +102,10 @@ export const useWorkflowRun = (runId: Ref<number>) => {
   const subscribeLive = () => {
     teardown();
     const key = `workflow:run:${runId.value}`;
-    unsubscribe = realtimeClient.subscribe(key, (event: unknown) => {
-      applyEvent(event as WorkflowWsEvent);
+    // WS 收到的是 RealtimeEvent 信封（type 恒为 'event'），payload 在 data 里；
+    // 与 useShareAsyncJob / pan-crawl 等订阅者一致取 event.data，勿把整个信封当 payload。
+    unsubscribe = realtimeClient.subscribe(key, (event: RealtimeEvent<WorkflowWsEvent>) => {
+      applyEvent(event.data);
     });
     // WS 无重放（§17.9）：快工作流可能在订阅建立前已发完事件——订阅期间 2.5s 轻量轮询
     // 以落库为事实源对齐（§13 读写分离），WS 到达时实时加速；终态在 load 内自动 teardown

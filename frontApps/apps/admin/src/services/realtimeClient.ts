@@ -1,13 +1,11 @@
-export interface RealtimeEvent<T = any> {
-  type: 'event'
-  key: string
-  eventId: string
-  sequence: number
-  timestamp: number
-  data: T
-}
+// 消息结构真源在 @zandian/contracts（C02 契约治理延续，2026-11-18）；
+// 此处 re-export 保持 @/services/realtimeClient 的原导入路径不被 5 个消费点改动。
+import type { RealtimeEvent } from '@zandian/contracts'
+export type { RealtimeEvent } from '@zandian/contracts'
 
-type Listener = (event: RealtimeEvent) => void
+// 消费点会传入 RealtimeEvent<具体payload>，函数参数逆变下需放宽为 any 保持兼容
+// （契约真源仍用 unknown 保证严格；此处仅客户端 handler 签名）
+type Listener = (event: RealtimeEvent<any>) => void
 
 class RealtimeClient {
   private ws: WebSocket | null = null
