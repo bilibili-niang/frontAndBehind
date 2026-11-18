@@ -234,13 +234,14 @@ export default defineConfig(({ mode }) => {
           console.log('')
         }
       },
-      // 打包体积分析插件：构建后自动生成 stats.html 可视化 treemap
-      visualizer({
+      // 打包体积分析插件：仅 ANALYZE=true 时启用，避免每次构建都做 gzip+brotli 全量统计
+      // 用法：ANALYZE=true pnpm adminFront:build（详见 .docs/11-18/构建打包速度优化诊断.md）
+      ...(process.env.ANALYZE === 'true' ? [visualizer({
         open: false,
         filename: 'stats.html',
         gzipSize: true,
         brotliSize: true
-      })
+      })] : [])
     ],
     build: {
       outDir: process.env.VERCEL ? '../../dist' : 'dist',
