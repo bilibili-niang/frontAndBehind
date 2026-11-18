@@ -63,10 +63,12 @@ const isExcludedViewFile = (relPosix: string): boolean => {
   return EXCLUDED_VIEW_SEGMENTS.some(seg => relPosix.includes(seg))
 }
 
-/** path → page 码派生：/user/list → user:list；单段 /tools → tools:tools */
+/** path → page 码派生：/user/list → user:list；单段 /tools → tools:tools。
+ * 段名统一小写（§2.1 全小写规范）：驼峰目录如 /admin/shareHealth → admin:sharehealth
+ * （CI 对账测试② 2026-11-19 实测抓到 admin:shareHealth 违规后补的归一） */
 const derivePageCode = (routePath: string, declared?: string): string | undefined => {
   if (declared) return declared
-  const segs = routePath.split('/').filter(Boolean)
+  const segs = routePath.split('/').filter(Boolean).map(s => s.toLowerCase())
   if (segs.length === 0) return undefined
   if (segs.length === 1) return `${segs[0]}:${segs[0]}`
   return `${segs[0]}:${segs[segs.length - 1]}`

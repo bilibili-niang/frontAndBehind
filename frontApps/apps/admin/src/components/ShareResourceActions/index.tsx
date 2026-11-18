@@ -348,7 +348,7 @@ export default defineComponent({
     const openTagModal = () => tagModalRef.value?.open()
 
     return () => {
-      if (!permissionStore.isAdmin) return null
+      if (!permissionStore.hasPermission('share:manage')) return null
 
       // ---- 状态化操作：链接死亡（失效/异常）时，刷树/刮削/匹配/AI 识别均为无意义操作 → 隐藏；
       //     失效行主推「硬删除」（死链清理一键化，Modal.confirm 二次确认防误点）
