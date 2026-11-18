@@ -220,6 +220,14 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 //    与 use-crud-form（2026-10-27 修订）分级③口径一致——置空是为了不双弹
 ```
 
+### 7.8 页面标题单一数据源（2026-11-18，ESLint 强制）
+
+- **管理后台页面禁止在页面内容里重复渲染菜单标题**：左侧菜单已展示页面标题（来自 `routeMeta.title`），页面内（页头 h2 / SearchTable toolbar 等）再渲染同一标题属冗余，截图审计发现的「条目管理」双标题即此类
+- **页面主表格 `useSearchTable` config 禁止传 `title`**——已由 `apps/admin/.eslintrc.cjs` 的 `no-restricted-syntax` 规则强制（`views/**` 下报 error），AI 生成代码时直接不写该字段，不要等 lint 报错
+- `title` 仅限**同页多表格区分区块**场景（唯一先例：`views/admin/shareHealth/`「健康度趋势/异常资源」双表格），此类文件加入该规则 overrides 豁免列表
+- routeMeta（菜单/文档标题）、页面内表格 title（如有合法豁免）、弹窗 title（`useModal`/`Modal` 的 title 是弹窗语义，不受此约束）三者职责分离，禁止互相复制
+- **通用方法论**：发现规范缺失时按「架构防呆（改 API 让错误写法无效）> ESLint 静态拦截 > 文档引导」三层落地，不要只写文档靠 AI 自觉
+
 ---
 
 ## 8. 后端核心规则
@@ -317,7 +325,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 | `implementation-guide` | 编码前强制流程                                                                                                                                       |
 | `vue-component-dev` | 创建/抽离 .tsx 组件                                                                                                                                 |
 | `style-writing` / `css-variable-reference` | 样式规范（含手绘涂鸦风） / 查 CSS 变量（含 `--doodle-*`）                                                                                                       |
-| `use-search-table-modal` | 列表查询 + 弹层                                                                                                                                     |
+| `use-search-table-modal` | 列表查询 + 弹层（页面主表格禁传 title，§7.8）                                                                                                                                     |
 | `use-crud-form` | useCrud + SchemaForm + toolbar + 操作列                                                                                                          |
 | `backend-response-contract` | API 响应格式                                                                                                                                      |
 | `backend-dto-dev` | 后端 DTO 定义与验证                                                                                                                                  |
