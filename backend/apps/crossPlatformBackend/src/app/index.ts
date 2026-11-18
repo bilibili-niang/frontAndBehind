@@ -98,7 +98,11 @@ app
   // 0. 安全响应头（helmet）：补齐商业基线安全头（X-Content-Type-Options / X-Frame-Options / HSTS / Referrer-Policy 等）
   .use(koaHelmet({
     contentSecurityPolicy: false, // 静态挂载的 admin/mini-app 为历史构建产物，先关 CSP 防破站，后续单独立项
-    crossOriginEmbedderPolicy: false
+    crossOriginEmbedderPolicy: false,
+    // CORP 放宽 cross-origin (2026-11-18 简历 PDF 导出修复): /upload 公开图片要被前端域
+    // (zandian/www) 的 <img> 跨源渲染, helmet 默认 same-origin 会挡 no-cors 跨源图片
+    // (zandian 页实测 img onerror、fetch 正常)。ACAO 本就全开 *, 图片公开可嵌, 无新增暴露面。
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
   }))
   // 1. 请求体解析：支持 multipart/form-data 文件上传
   .use(koaBody({
