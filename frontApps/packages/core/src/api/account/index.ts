@@ -91,14 +91,9 @@ export const $accountUpdate = (id: string, data: { userName?: string; email?: st
   })
 }
 
-// 变更用户角色
-export const $accountUpdateRole = (id: string, data: { roleId: string }) => {
-  return request<AccountChangeRoleResponse>({
-    url: `/api/user/role/${id}`,
-    data,
-    method: 'put',
-  })
-}
+// 变更用户角色接口已废弃（权限体系重建 §8.2，2026-11-18）：
+// 角色分配唯一入口 = POST /api/role/assign（多角色、diff 增量）；本函数原全仓 0 调用方，删除。
+// 后端 PUT /user/role/:id 路由暂保留一个版本（无前端调用方），下个版本随双轨字段收敛一并下线。
 
 // 重置用户密码
 export const $accountResetPassword = (id: string, data: { password: string }) => {
