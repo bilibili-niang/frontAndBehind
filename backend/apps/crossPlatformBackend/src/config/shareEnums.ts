@@ -10,12 +10,14 @@
  * REPORT_STATUS / SHARE_PLATFORMS 六组契约真源迁入 @zandian/contracts（shared/contracts，
  * 前后端 link: 共享），本文件 re-export 维持既有导入路径零改动；展示用 LABELS 与后端专属
  * 派生（探测白名单/平台正则等）留在此处。
+ * 2026-11-18：META_SOURCES / SearchableMetaSource / TmdbMetaSource 亦下沉契约（原本地镜像，
+ * 靠 parity 测试守双端一致 → 升级为编译期单一真源），同样 re-export 维持导入路径。
  */
 import { SHARE_SOURCE_TYPE } from '@zandian/contracts'
 import type { ReportStatus, SharePlatform, ShareSourceType } from '@zandian/contracts'
 
-export { LINK_STATUS, REPORT_STATUS, REPORT_TYPE, SHARE_PLATFORMS, SHARE_SOURCE_TYPE, SHARE_STATUS } from '@zandian/contracts'
-export type { LinkStatus, ReportStatus, ReportType, SharePlatform, ShareSourceType, ShareStatus } from '@zandian/contracts'
+export { LINK_STATUS, META_SOURCES, REPORT_STATUS, REPORT_TYPE, SHARE_PLATFORMS, SHARE_SOURCE_TYPE, SHARE_STATUS } from '@zandian/contracts'
+export type { LinkStatus, ReportStatus, ReportType, SearchableMetaSource, SharePlatform, ShareSourceType, ShareStatus, TmdbMetaSource } from '@zandian/contracts'
 
 /**
  * 有文件树获取能力的平台白名单——与 platformProbers 的 API 级探测器
@@ -137,21 +139,7 @@ export const TMDB_GENRE_WHITELIST = [
 
 export type TmdbGenre = (typeof TMDB_GENRE_WHITELIST)[number]
 
-/**
- * 影视/条目元数据来源清单（2026-10-09 常量真源收口）
- *
- * 此前同一来源清单散落多处手工维护（Share.ts TmdbMetaSource、ShareItem.ts ItemExternalSource、
- * MetaProvider/index.ts isMetaSource、ItemService toExternalSource、admin-helpers 白名单），
- * youku 上线时 admin-helpers 白名单即漏同步。收口为单一数组 + 类型派生：
- * 新增来源 = 本数组加一项 → providers 注册表由 TS Record 完整性检查强制补齐。
- *
- * ⚠️ 前端镜像：frontApps/packages/config/src/share.ts 的 META_SOURCES——前后端一致性由
- * backend/.test/crossPlatformBackend/unit/constants-enum-parity.test.ts 机器校验
- */
-export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
-
-/** 可搜索来源（每个值必须对应 MetaProvider/index.ts providers 注册表里的一个 Provider） */
-export type SearchableMetaSource = (typeof META_SOURCES)[number]
-
-/** 元数据来源全集（+custom=管理员自定义填写，不参与搜索；历史数据缺省视为 tmdb） */
-export type TmdbMetaSource = SearchableMetaSource | 'custom'
+// META_SOURCES / SearchableMetaSource / TmdbMetaSource 真源自 2026-11-18 迁入 @zandian/contracts，
+// 已在本文件头部 re-export，导入路径不变。前端 @pkg/config 同源 re-export，
+// 一致性由编译期单一真源保证（原 parity 双端文本校验点已随之升级为 re-export 链路校验）。
+// 新增来源：改契约 META_SOURCES 一项 → providers 注册表由 TS Record 完整性检查强制补齐。
