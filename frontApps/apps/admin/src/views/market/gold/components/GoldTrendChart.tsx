@@ -52,40 +52,45 @@ export default defineComponent({
       const up = first !== undefined && last !== undefined && last >= first
       const lineColor = up ? '#f5222d' : '#52c41a' // 区间红涨绿跌（A股口径）
 
-      chart?.setOption({
-        backgroundColor: 'transparent',
-        grid: { left: 56, right: 24, top: 28, bottom: 40 },
-        tooltip: {
-          trigger: 'axis',
-          backgroundColor: palette.bgPopup,
-          borderColor: palette.borderBase,
-          textStyle: { color: palette.textBase, fontSize: 12 },
-          valueFormatter: (v: unknown) => (v === null || v === undefined ? '-' : Number(v).toFixed(2))
+      // notMerge=true：品种/粒度切换时全量替换 option——merge 模式下 category 轴旧 labels
+      // 会残留（新旧序列长度不同时轴数据串位），2026-11-18 静态审查发现的真 bug
+      chart?.setOption(
+        {
+          backgroundColor: 'transparent',
+          grid: { left: 56, right: 24, top: 28, bottom: 40 },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: palette.bgPopup,
+            borderColor: palette.borderBase,
+            textStyle: { color: palette.textBase, fontSize: 12 },
+            valueFormatter: (v: unknown) => (v === null || v === undefined ? '-' : Number(v).toFixed(2))
+          },
+          xAxis: {
+            type: 'category',
+            data: labels,
+            axisLabel: { color: palette.textSecondary, fontSize: 11 },
+            axisLine: { lineStyle: { color: palette.borderSplit } }
+          },
+          yAxis: {
+            type: 'value',
+            scale: true,
+            axisLabel: { color: palette.textSecondary, fontSize: 11 },
+            splitLine: { lineStyle: { color: palette.borderSplit } }
+          },
+          series: [
+            {
+              name: props.label || '金价',
+              type: 'line',
+              data: prices,
+              symbol: 'circle',
+              symbolSize: 5,
+              lineStyle: { width: 2, color: lineColor },
+              itemStyle: { color: lineColor }
+            }
+          ]
         },
-        xAxis: {
-          type: 'category',
-          data: labels,
-          axisLabel: { color: palette.textSecondary, fontSize: 11 },
-          axisLine: { lineStyle: { color: palette.borderSplit } }
-        },
-        yAxis: {
-          type: 'value',
-          scale: true,
-          axisLabel: { color: palette.textSecondary, fontSize: 11 },
-          splitLine: { lineStyle: { color: palette.borderSplit } }
-        },
-        series: [
-          {
-            name: props.label || '金价',
-            type: 'line',
-            data: prices,
-            symbol: 'circle',
-            symbolSize: 5,
-            lineStyle: { width: 2, color: lineColor },
-            itemStyle: { color: lineColor }
-          }
-        ]
-      })
+        true
+      )
     }
 
     const onThemeChange = () => render()
