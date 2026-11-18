@@ -1,8 +1,9 @@
 /**
- * 黄金行情服务（黄金行情监听 M1，.docs/11-12/黄金行情监听需求.md）
+ * 黄金行情服务（黄金行情监听 M1，.docs/11-12/黄金行情监听需求.md；盘中细粒度 M5，.docs/11-18/黄金盘中细粒度行情需求.md）
  *
  * 职责：源注册表逐源抓取入库（uk 幂等 upsert）/ 当日快照与历史查询 /
- * 阈值异动判定（与上一交易日快照比对，cron_config `gold_alert_threshold`）。
+ * 阈值异动判定（与上一交易日快照比对，cron_config `gold_alert_threshold`）/
+ * 盘中细粒度 K 线入库与查询（hour/minute，滚动保留清理）。
  * 仓储纪律：一律 Sequelize schema 查询，禁原生 SQL（§17.19）。
  * M3 邮件在 goldPull 工作流节点消费 checkThreshold 的告警结果（本服务只落库判定）。
  */
@@ -10,9 +11,15 @@ import { Op } from 'sequelize'
 import { info, error } from '@/config/log4j'
 import MarketGoldQuote from '@/schema/market/MarketGoldQuote'
 import MarketGoldAlert from '@/schema/market/MarketGoldAlert'
+import MarketGoldQuoteIntraday from '@/schema/market/MarketGoldQuoteIntraday'
 import MarketNews from '@/schema/market/MarketNews'
 import { GOLD_PROBERS } from '@/service/Workflow/utils/marketParsers/bankGold'
-import { fetchUsdContext, todayBeijing } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
+import {
+  fetchUsdContext,
+  fetchSgxKlineBars,
+  todayBeijing,
+  type GoldKlineGranularity
+} from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { sendMail } from '@/service/Report/mailer'
 import { renderGoldAlertMail, type GoldAlertMailItem } from '@/service/Market/mailTemplates'
@@ -25,6 +32,8 @@ export interface GoldPullResult {
   total: number
   /** 本轮是否发出了阈值异动邮件 */
   mailed: boolean
+  /** 本轮细粒度 bar 入库行数（hour + minute 合计；失败为 0 且记 sourceStatus.intraday） */
+  intradayRows: number
 }
 
 /** 阈值配置（cron_config gold_alert_threshold，元/克与百分比任一超即告警） */
@@ -38,11 +47,13 @@ const DEFAULT_THRESHOLD: GoldThreshold = { amt: 2, pct: 0.8 }
 export class GoldService {
   private configRepo = new CronConfigRepository()
 
-  /** 逐源抓取 → upsert → 阈值判定（工作流节点与手动 pull 接口共用同一方法） */
+  /** 逐源抓取 → upsert → 阈值判定 → 盘中细粒度 K 线入库（工作流节点与手动 pull 接口共用同一方法） */
   async pullAndSave(): Promise<GoldPullResult> {
     const sourceStatus: Record<string, string> = {}
     let okCount = 0
     let total = 0
+    /** 本轮 sgx 快照（细粒度 K 线按其 sourceId 拉取，品种名同步） */
+    let sgxQuotes: Array<{ sourceId: string; productName: string | null }> = []
 
     for (const prober of GOLD_PROBERS) {
       try {
@@ -53,9 +64,22 @@ export class GoldService {
         })
         okCount += 1
         total += quotes.length
+        if (prober.sourceType === 'sgx') {
+          sgxQuotes = quotes.map(q => ({ sourceId: q.sourceId, productName: q.productName }))
+        }
         await this.checkThreshold(quotes)
       } catch (e: unknown) {
         sourceStatus[prober.key] = e instanceof Error ? e.message : String(e)
+      }
+    }
+
+    // 盘中细粒度：hour + minute 两档 K 线入库（独立 try/catch——细粒度失败不影响日级快照与告警主链路）
+    let intradayRows = 0
+    if (sgxQuotes.length > 0) {
+      try {
+        intradayRows = await this.pullIntraday(sgxQuotes)
+      } catch (e: unknown) {
+        sourceStatus['intraday'] = e instanceof Error ? e.message : String(e)
       }
     }
 
@@ -69,7 +93,7 @@ export class GoldService {
       error(`[GoldService] 告警邮件发送失败：${e instanceof Error ? e.message : String(e)}`)
     }
 
-    const result: GoldPullResult = { okCount, failCount: Object.keys(sourceStatus).length, sourceStatus, total, mailed }
+    const result: GoldPullResult = { okCount, failCount: Object.keys(sourceStatus).length, sourceStatus, total, mailed, intradayRows }
 
     // T0-3：美元背景入管道（抓取失败不阻塞主链路，当日键 KV 滚动）——日报与 M4 黄金 prompt 同源
     if (okCount > 0) {
@@ -82,8 +106,85 @@ export class GoldService {
       }
     }
 
-    info(`[GoldService] pull 完成 ok=${okCount} fail=${result.failCount} total=${total} mailed=${mailed}`)
+    info(`[GoldService] pull 完成 ok=${okCount} fail=${result.failCount} total=${total} intraday=${intradayRows} mailed=${mailed}`)
     return result
+  }
+
+  /**
+   * 盘中细粒度入库：逐品种拉 hour + minute 两档 K 线 → uk 幂等 upsert → 分钟线滚动清理。
+   * 单品种/单档失败记入返回的 errors（不中断其他品种——与 prober 逐源纪律一致）；
+   * 全部失败时抛错由调用方记 sourceStatus.intraday。
+   */
+  private async pullIntraday(sgxQuotes: Array<{ sourceId: string; productName: string | null }>): Promise<number> {
+    const granularities: GoldKlineGranularity[] = ['hour', 'minute']
+    let rows = 0
+    const errors: string[] = []
+
+    for (const q of sgxQuotes) {
+      for (const granularity of granularities) {
+        try {
+          const { bars } = await fetchSgxKlineBars({ sourceId: q.sourceId, productName: q.productName, granularity })
+          if (!bars.length) continue
+          await MarketGoldQuoteIntraday.bulkCreate(bars as any, {
+            updateOnDuplicate: ['productName', 'open', 'high', 'low', 'close', 'volume', 'amount', 'updatedAt']
+          })
+          rows += bars.length
+        } catch (e: unknown) {
+          errors.push(`${q.sourceId}/${granularity}: ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
+    }
+
+    if (errors.length) {
+      // 部分失败不抛（已入库的保留）；全失败时 rows=0 且 errors 全量，交调用方上报
+      if (rows === 0) throw new Error(errors.join('；'))
+      error(`[GoldService] 细粒度部分失败：${errors.join('；')}`)
+    }
+
+    await this.cleanIntradayRetention()
+    info(`[GoldService] 细粒度入库 ${rows} 行（${sgxQuotes.length} 品种 × hour/minute）`)
+    return rows
+  }
+
+  /** 分钟线滚动保留（cron_config gold_intraday_retention_days，默认 90 天；小时线长期保留） */
+  private async cleanIntradayRetention(): Promise<void> {
+    const days = await this.configRepo.getJson<number>('gold_intraday_retention_days', 90)
+    const cutoff = new Date(Date.now() - days * 24 * 3600 * 1000)
+    const deleted = await MarketGoldQuoteIntraday.destroy({
+      where: { granularity: 'minute', barTime: { [Op.lt]: cutoff } }
+    })
+    if (deleted > 0) info(`[GoldService] 分钟线保留清理：删除 ${deleted} 行（${days} 天前）`)
+  }
+
+  /**
+   * 细粒度序列查询（走势 Tab 小时线/分钟线）。
+   * barTime 升序；size 上限 5000（分钟线 2 天约 500 根/品种，默认 2000 足够）。
+   * DECIMAL 列 mysql2 返回字符串，出口统一 Number() 归一（market_gold_quote 邮件出口同坑先例）。
+   */
+  async bars(params: { sourceId: string; granularity: GoldKlineGranularity; dateFrom?: string; dateTo?: string; size?: number }) {
+    const size = Math.min(Math.max(1, Number(params.size) || 2000), 5000)
+    const where: any = { sourceId: params.sourceId, granularity: params.granularity }
+    if (params.dateFrom || params.dateTo) {
+      where.barTime = {
+        ...(params.dateFrom ? { [Op.gte]: new Date(`${params.dateFrom} 00:00:00`) } : {}),
+        ...(params.dateTo ? { [Op.lte]: new Date(`${params.dateTo} 23:59:59`) } : {})
+      }
+    }
+    const { rows, count } = await MarketGoldQuoteIntraday.findAndCountAll({
+      where,
+      order: [['barTime', 'ASC']],
+      limit: size
+    })
+    const records = rows.map(r => ({
+      barTime: r.barTime,
+      open: r.open === null ? null : Number(r.open),
+      high: r.high === null ? null : Number(r.high),
+      low: r.low === null ? null : Number(r.low),
+      close: r.close === null ? null : Number(r.close),
+      volume: r.volume === null ? null : Number(r.volume),
+      amount: r.amount === null ? null : Number(r.amount)
+    }))
+    return { records, granularity: params.granularity, total: count }
   }
 
   /** 当日（默认最新 tradeDate）全品种快照 */

@@ -49,6 +49,7 @@ import MarketOutlook from '@/schema/market/MarketOutlook'
 import MarketEventImpact from '@/schema/market/MarketEventImpact'
 import MarketGoldQuote from '@/schema/market/MarketGoldQuote'
 import MarketGoldAlert from '@/schema/market/MarketGoldAlert'
+import MarketGoldQuoteIntraday from '@/schema/market/MarketGoldQuoteIntraday'
 
 // 根据环境确定数据库名称
 const NODE_ENV = process.env.NODE_ENV || 'local' // 默认使用 local 环境
@@ -137,6 +138,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     MarketEventImpact,
     MarketGoldQuote,
     MarketGoldAlert,
+    MarketGoldQuoteIntraday,
     AiQuiz,
     QuizQuestionBank
   ],

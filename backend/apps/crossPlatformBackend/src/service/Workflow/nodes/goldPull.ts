@@ -17,7 +17,7 @@ export const goldPullNode: NodeExecutor = {
   name: '黄金行情抓取',
   icon: 'Coins',
   group: 'business',
-  outputHint: '{ okCount, failCount, sourceStatus, total, mailed }',
+  outputHint: '{ okCount, failCount, sourceStatus, total, mailed, intradayRows }',
   configSchema: [],
   async run() {
     const result = await goldService.pullAndSave()

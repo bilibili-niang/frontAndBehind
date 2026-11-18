@@ -10,20 +10,23 @@
  * refreshListTabs 按 tableKey 外部刷新异动/消息（useSearchTableRefresh）。
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref, type VNode } from 'vue'
-import { Button, Select, Tag, message } from '@pkg/ui'
+import { Button, Segmented, Select, Tag, message } from '@pkg/ui'
 import { formatDate, useSearchTableRefresh, useTabSearchTable } from '@pkg/core'
 import { sourceName } from '@/constants/market'
 import {
   fetchGoldQuotes,
   fetchGoldSources,
   fetchGoldHistory,
+  fetchGoldBars,
   pullGoldQuotes,
   type GoldQuoteRow,
   type GoldAlertRow,
-  type GoldNewsRow
+  type GoldNewsRow,
+  type GoldGranularity,
+  type GoldBarRow
 } from '@/api/market'
 import type { RouteMeta } from '@/router/routeMeta'
-import GoldTrendChart from './components/GoldTrendChart'
+import GoldTrendChart, { type GoldTrendPoint } from './components/GoldTrendChart'
 import { realtimeClient } from '@/services/realtimeClient'
 import './index.scss'
 
@@ -59,6 +62,9 @@ export default defineComponent({
     const sources = ref<Array<{ sourceId: string; productName: string | null }>>([])
     const activeSource = ref<string>('AU9999')
     const history = ref<GoldQuoteRow[]>([])
+    /** 细粒度序列（hour/minute），与日级 history 按粒度二选一 */
+    const bars = ref<GoldBarRow[]>([])
+    const granularity = ref<GoldGranularity>('day')
     const historyLoading = ref(false)
 
     const loadQuotes = async () => {
@@ -93,12 +99,30 @@ export default defineComponent({
       if (!activeSource.value) return
       historyLoading.value = true
       try {
-        const res = await fetchGoldHistory({ sourceId: activeSource.value, size: 120 })
-        const data = res?.getData()
-        if (data) history.value = data.records
+        if (granularity.value === 'day') {
+          const res = await fetchGoldHistory({ sourceId: activeSource.value, size: 120 })
+          const data = res?.getData()
+          if (data) history.value = data.records
+        } else {
+          // 细粒度走独立端点（源端深度有限：hour 约 13 天 / minute 约 2 天）
+          const res = await fetchGoldBars({ sourceId: activeSource.value, granularity: granularity.value })
+          const data = res?.getData()
+          if (data) bars.value = data.records
+        }
+        syncTrendPoints()
       } finally {
         historyLoading.value = false
       }
+    }
+
+    /** 统一图入参：日线取 tradeDate+latestPrice；细粒度 barTime 为 ISO UTC 串，
+     * 须经 formatDate（UTC+8 偏移实现）转北京墙钟再进图，否则轴标签显示成 UTC 时间 */
+    const trendPoints = ref<GoldTrendPoint[]>([])
+    const syncTrendPoints = () => {
+      trendPoints.value =
+        granularity.value === 'day'
+          ? history.value.map(r => ({ time: r.tradeDate, value: r.latestPrice === null ? null : Number(r.latestPrice) }))
+          : bars.value.map(b => ({ time: formatDate(b.barTime, 'YYYY-MM-DD HH:mm'), value: b.close }))
     }
 
     /** 异动/消息由 SearchTable 经 requestURL 自拉，这里只在推送/抓取后按 key 触发重拉 */
@@ -128,6 +152,18 @@ export default defineComponent({
       void loadHistory()
     }
 
+    const handleGranularityChange = (v: string) => {
+      granularity.value = v as GoldGranularity
+      void loadHistory()
+    }
+
+    /** 粒度提示（降级/深度限制须明示——与 F10 降级禁静默同一纪律） */
+    const granularityHint = () => {
+      if (granularity.value === 'hour') return '小时线源端可回补约 13 天，随盘中轮询持续累积'
+      if (granularity.value === 'minute') return '分钟线源端仅保留约 2 天，滚动覆盖'
+      return '历史数据自接入日累积'
+    }
+
     // 手动抓取：固定 key 复用同一 toast（§17.2），结束后整页数据刷新
     let pulling = false
     const handlePull = async () => {
@@ -139,8 +175,9 @@ export default defineComponent({
         const data = res?.getData()
         if (data) {
           const failMsg = Object.entries(data.sourceStatus).map(([k, v]) => `${k}: ${v}`).join('；')
-          if (failMsg) message.warning({ key: 'gold-pull', content: `成功 ${data.okCount} 源/${data.total} 行；失败：${failMsg}`, duration: 5 })
-          else message.success({ key: 'gold-pull', content: `抓取完成：${data.total} 行`, duration: 3 })
+          const tail = data.intradayRows ? `，细粒度 ${data.intradayRows} 根` : ''
+          if (failMsg) message.warning({ key: 'gold-pull', content: `成功 ${data.okCount} 源/${data.total} 行${tail}；失败：${failMsg}`, duration: 5 })
+          else message.success({ key: 'gold-pull', content: `抓取完成：${data.total} 行${tail}`, duration: 3 })
         } else {
           message.destroy('gold-pull')
         }
@@ -332,7 +369,20 @@ export default defineComponent({
           withTabTitle(
             <div class="ice-market-gold__trend">
               <div class="ice-market-gold__trend-head">
-                <span class="ice-market-gold__trend-hint">历史数据自接入日累积</span>
+                <Segmented
+                  class="ice-market-gold__trend-granularity"
+                  value={granularity.value}
+                  onUpdate:value={(val) => {
+                    // Segmented options 仅含 day/hour/minute 三值，守卫收窄（与 shareHealth 同写法）
+                    if (val === 'day' || val === 'hour' || val === 'minute') handleGranularityChange(val)
+                  }}
+                  options={[
+                    { value: 'day', label: '日线' },
+                    { value: 'hour', label: '小时线' },
+                    { value: 'minute', label: '分钟线' }
+                  ]}
+                />
+                <span class="ice-market-gold__trend-hint">{granularityHint()}</span>
                 <Select
                   class="ice-market-gold__trend-select"
                   value={activeSource.value}
@@ -342,10 +392,20 @@ export default defineComponent({
               </div>
               {historyLoading.value ? (
                 <div class="ice-market-gold__chart-loading">加载中...</div>
-              ) : history.value.length === 0 ? (
-                <div class="ice-market-gold__chart-loading">暂无历史数据（点「刷新行情」抓一轮，逐日累积后成线）</div>
+              ) : trendPoints.value.length === 0 ? (
+                <div class="ice-market-gold__chart-loading">
+                  {granularity.value === 'day'
+                    ? '暂无历史数据（点「刷新行情」抓一轮，逐日累积后成线）'
+                    : granularity.value === 'minute'
+                      ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看小时线）'
+                      : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
+                </div>
               ) : (
-                <GoldTrendChart records={history.value} label={sources.value.find(s => s.sourceId === activeSource.value)?.productName ?? activeSource.value} />
+                <GoldTrendChart
+                  points={trendPoints.value}
+                  granularity={granularity.value}
+                  label={sources.value.find(s => s.sourceId === activeSource.value)?.productName ?? activeSource.value}
+                />
               )}
             </div>,
             '历史走势'

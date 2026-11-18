@@ -398,6 +398,20 @@ export interface GoldAlertRow {
   createdAt: string;
 }
 
+/** 盘中细粒度 bar 行（hour/minute K 线，barTime = K 线起点北京墙钟） */
+export interface GoldBarRow {
+  barTime: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  volume: number | null;
+  amount: number | null;
+}
+
+/** 盘中细粒度粒度档：hour 小时线（源端约 13 天）| minute 分钟线（源端约 2 天） */
+export type GoldGranularity = "day" | "hour" | "minute";
+
 /** 当日（默认最新交易日）全品种快照 */
 export const fetchGoldQuotes = (params?: { tradeDate?: string }): Promise<ResponseChain<{ records: GoldQuoteRow[]; tradeDate: string | null }> | null> =>
   reqResolve(request.get("/api/market/gold/quotes", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金快照失败" });
@@ -410,12 +424,16 @@ export const fetchGoldHistory = (params: { sourceId: string; dateFrom?: string; 
 export const fetchGoldSources = (): Promise<ResponseChain<{ records: Array<{ sourceType: string; sourceId: string; productName: string | null }> }> | null> =>
   reqResolve(request.get("/api/market/gold/sources")).reqToast({ showSuccess: false, errorMsg: "获取黄金品种失败" });
 
+/** 盘中细粒度序列（小时线/分钟线走势图） */
+export const fetchGoldBars = (params: { sourceId: string; granularity: "hour" | "minute"; dateFrom?: string; dateTo?: string; size?: number }): Promise<ResponseChain<{ records: GoldBarRow[]; granularity: "hour" | "minute"; total: number }> | null> =>
+  reqResolve(request.get("/api/market/gold/bars", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金细粒度序列失败" });
+
 /** 阈值异动记录（分页） */
 export const fetchGoldAlerts = (params?: { current?: number; size?: number }): Promise<ResponseChain<PaginationData<GoldAlertRow>> | null> =>
   reqResolve(request.get("/api/market/gold/alerts", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金告警失败" });
 
-/** 手动触发一轮抓取（入库 + 阈值判定） */
-export const pullGoldQuotes = (): Promise<ResponseChain<{ okCount: number; failCount: number; sourceStatus: Record<string, string>; total: number }> | null> =>
+/** 手动触发一轮抓取（入库 + 阈值判定 + 细粒度 K 线） */
+export const pullGoldQuotes = (): Promise<ResponseChain<{ okCount: number; failCount: number; sourceStatus: Record<string, string>; total: number; intradayRows: number }> | null> =>
   reqResolve(request.post("/api/market/gold/pull")).reqToast({ successMsg: "黄金行情抓取完成", errorMsg: "抓取失败" });
 
 // ============ LLM 用量台账（T2-12） ============
