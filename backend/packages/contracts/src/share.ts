@@ -77,3 +77,17 @@ export const SHARE_PLATFORMS = [
 ] as const
 
 export type SharePlatform = (typeof SHARE_PLATFORMS)[number]
+
+/**
+ * 影视/条目元数据来源清单（2026-11-18 下沉：此前后端 shareEnums.ts 与前端 @pkg/config 各持一份，
+ * 靠 constants-enum-parity.test.ts 守双端一致；下沉后为编译期单一真源）。
+ * 新增来源 = 本数组加一项 → 两端 re-export 自动跟随；后端 MetaProvider 注册表由 TS 完整性检查强制补齐。
+ * 数组顺序即前端来源 Tab 展示顺序，勿随意重排。
+ */
+export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
+
+/** 可搜索来源（每个值须对应后端 MetaProvider providers 注册表里的一个 Provider） */
+export type SearchableMetaSource = (typeof META_SOURCES)[number]
+
+/** 元数据来源全集（+custom=管理员自定义填写，不参与搜索；历史数据缺省视为 tmdb） */
+export type TmdbMetaSource = SearchableMetaSource | 'custom'

@@ -9,11 +9,13 @@
  * 导入路径零改动；PLATFORM_META 通过 satisfies 锁定键集必须与 SHARE_PLATFORMS 全等
  * （后端加/改平台而前端漏跟时，这里编译期报错，不再静默漂移）。展示文案（label/short/tagColor）
  * 仍以本表为前端文本真源。
+ * 2026-11-18：META_SOURCES / SearchableMetaSource / TmdbMetaSource 亦下沉契约（原前端镜像
+ * 后端 shareEnums.ts），此处 re-export 维持导入路径，来源 Tab 顺序跟随契约数组顺序。
  */
 import type { SharePlatform } from '@zandian/contracts'
 
-export { LINK_STATUS, SHARE_PLATFORMS } from '@zandian/contracts'
-export type { LinkStatus, SharePlatform } from '@zandian/contracts'
+export { LINK_STATUS, META_SOURCES, SHARE_PLATFORMS } from '@zandian/contracts'
+export type { LinkStatus, SearchableMetaSource, SharePlatform, TmdbMetaSource } from '@zandian/contracts'
 
 /**
  * 平台元数据注册表（2026-10-27 收敛：六源合一后的前端文本真源，
@@ -58,16 +60,6 @@ export const PLATFORM_LABELS_CARD: Record<string, string> = Object.fromEntries(
   Object.entries(PLATFORM_META).map(([k, m]) => [k, m.short])
 )
 
-/**
- * 影视/条目元数据来源清单（2026-10-09 前端真源，镜像后端 config/shareEnums.ts META_SOURCES）
- *
- * 一致性由 backend/.test/crossPlatformBackend/unit/constants-enum-parity.test.ts 机器校验；
- * 来源 Tab 顺序即本数组顺序（tmdb 影视 → 动漫两源 → 游戏 → 书籍两源 → 国产影视）
- */
-export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
-
-/** 可搜索来源（手动匹配弹窗来源 Tab / 单来源刮削按钮的取值域） */
-export type SearchableMetaSource = (typeof META_SOURCES)[number]
-
-/** 元数据来源全集（+custom=管理员自定义填写，不参与搜索） */
-export type TmdbMetaSource = SearchableMetaSource | 'custom'
+// META_SOURCES / SearchableMetaSource / TmdbMetaSource 真源自 2026-11-18 迁入 @zandian/contracts，
+// 已在文件头部 re-export，前端导入路径不变。来源 Tab 顺序即契约数组顺序：
+// tmdb 影视 → 动漫两源 → 游戏 → 书籍两源 → 国产影视。
