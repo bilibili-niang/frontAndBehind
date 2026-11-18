@@ -72,6 +72,35 @@ export class MarketGoldController {
     }
   }
 
+  /** 盘中细粒度序列（小时线/分钟线走势图）——granularity 非法直接 BAD_REQUEST，不静默回落 */
+  @routeConfig({ method: 'get', path: '/market/gold/bars', summary: '黄金盘中细粒度序列（hour/minute K 线，barTime 升序）', tags: ['市场情报'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(MarketCommonRes)
+  async bars(ctx: Context) {
+    try {
+      const q = ctx.query as any
+      if (!q.sourceId) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'sourceId 必填', data: null })
+        return
+      }
+      const granularity = q.granularity || 'hour'
+      if (granularity !== 'hour' && granularity !== 'minute') {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'granularity 仅支持 hour/minute', data: null })
+        return
+      }
+      const data = await service.bars({
+        sourceId: q.sourceId,
+        granularity,
+        dateFrom: q.dateFrom,
+        dateTo: q.dateTo,
+        size: normalizePage(q.size, 2000, 5000)
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取黄金细粒度序列成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: (e as any)?.code || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '获取黄金细粒度序列失败', data: null })
+    }
+  }
+
   /** 阈值事件分页 */
   @routeConfig({ method: 'get', path: '/market/gold/alerts', summary: '黄金阈值异动记录（分页）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
