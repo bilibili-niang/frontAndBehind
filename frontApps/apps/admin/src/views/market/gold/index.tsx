@@ -148,11 +148,12 @@ export default defineComponent({
     }
 
     /** 粒度提示（降级/深度限制须明示——与 F10 降级禁静默同一纪律）。
-     * 期货品种（sourceType=sinaFutures）深度口径不同：hour 约 5 个月（新浪期货）、无 minute 档。 */
+     * 期货品种（sourceType=sinaFutures）深度口径不同：hour 约 5 个月（新浪期货）、无 minute 档；
+     * 日线深度按品种：沪金主连 2008 年起 / 沪银主连 2012 年起（2026-11-18 生产实测）。 */
     const isFuturesSource = () => sources.value.find(s => s.sourceId === activeSource.value)?.sourceType === 'sinaFutures'
     const granularityHint = () => {
       if (isFuturesSource()) {
-        if (granularity.value === 'day') return '期货日线收录自 2008 年全历史（新浪期货）'
+        if (granularity.value === 'day') return activeSource.value === 'AG0' ? '期货日线收录自 2012 年全历史（新浪期货）' : '期货日线收录自 2008 年全历史（新浪期货）'
         if (granularity.value === 'hour') return '期货小时线源端约 5 个月（新浪期货，现货走势代理）'
         if (granularity.value === 'min5') return '期货5分钟线源端约 13 天'
         return '期货源无分钟档（新浪接口不提供）'
@@ -202,12 +203,19 @@ export default defineComponent({
       ) },
       {
         dataIndex: 'latestPrice',
-        title: '最新价（元/克）',
+        title: '最新价',
         width: 130,
         align: 'right' as const,
-        customRender: ({ text }: { text: number | null }) => (
-          <span class="ice-market-gold__price">{text === null ? '-' : Number(text).toFixed(2)}</span>
-        )
+        customRender: ({ record }: { record: GoldQuoteRow }) => {
+          // 沪银期货报价口径为元/千克（贵金属期货惯例），其余品种元/克——列头不再写死单一单位（2026-11-18）
+          const unit = record.sourceId === 'AG0' ? '元/kg' : '元/克'
+          return (
+            <span class="ice-market-gold__price">
+              {record.latestPrice === null ? '-' : Number(record.latestPrice).toFixed(2)}
+              <span class="ice-market-gold__price-unit">{unit}</span>
+            </span>
+          )
+        }
       },
       { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right' as const, customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
       {
