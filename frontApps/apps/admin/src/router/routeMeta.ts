@@ -27,6 +27,13 @@ export interface RouteMeta {
   redirect?: string
   /** 路由所需的角色（用于路由守卫鉴权，如 'admin'）；缺省则登录即可访问 */
   role?: string | string[]
+  /**
+   * 页面权限码（权限体系重建 P1，如 'user:list'）。
+   * 声明后路由守卫与菜单按码校验（hasPermission），未声明的路由走 role/登录即可的渐进口径。
+   * 码须与 Vite 权限收集插件产出的 permission-manifest.json 页面码一致
+   * （声明值优先于路径派生值）。
+   */
+  permission?: string
   /** SEO：页面描述（用于 meta description） */
   description?: string
   /** SEO：关键词数组（用于 meta keywords） */

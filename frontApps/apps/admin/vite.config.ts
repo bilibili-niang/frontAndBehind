@@ -6,6 +6,7 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import topLevelAwait from 'vite-plugin-top-level-await'
+import { permissionCollect } from './vite-plugin-permission-collect'
 import { workflow } from 'workflow/vite'
 import config from './package.json'
 
@@ -142,6 +143,8 @@ export default defineConfig(({ mode }) => {
         promiseExportName: '__tla',
         promiseImportName: (i) => `__tla_${i}`
       }),
+      // 权限收集（权限体系重建 P1）：构建收尾产出 permission-manifest.json（内容无变化不重写）
+      permissionCollect(),
       // 预渲染插件（Phase 1 SEO 必需：让搜索引擎能抓到 Vue SPA 内容）
       // 文档：.docs/06-23/SEO主动推送URL索引功能需求.md（Phase 1.2）
       // 仅生产环境启用，dev/test 不需要

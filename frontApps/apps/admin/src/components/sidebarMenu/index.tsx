@@ -23,20 +23,25 @@ export default defineComponent({
     const r = useRouter()
     const permissionStore = usePermissionStore()
 
-    // 基于前端 routeMeta 自动生成的 menuTree，并按当前用户角色过滤（routeMeta.role）
+    // 基于前端 routeMeta 自动生成的 menuTree，按权限码/角色过滤（权限体系重建 P1）：
+    // 声明了 routeMeta.permission → 按码 hasPermission；未声明 → 按 role（渐进口径，与守卫 §6.4 对齐）；
+    // 两者皆无 → 登录即可见（保持存量行为）
     const displayTree = computed(() => {
       const tree: SidebarMenuNode[] = menuTree
-      const matchRole = (item: { role?: string | string[] }) =>
-        !item.role || permissionStore.hasRole(item.role)
+      const visible = (item: { permission?: string; role?: string | string[] }) => {
+        if (item.permission) return permissionStore.hasPermission(item.permission)
+        if (item.role) return permissionStore.hasRole(item.role)
+        return true
+      }
       return tree
         .map((group) => ({
           ...group,
           children: group.children.filter(
             // 交叉数组 filter 的参数推断会回退到 MenuItem，显式标注走递归同型
-            (child: SidebarMenuNode) => !child.hidden && matchRole(child)
+            (child: SidebarMenuNode) => !child.hidden && visible(child)
           )
         }))
-        .filter((group) => matchRole(group) && (group.path || group.children.length > 0))
+        .filter((group) => visible(group) && (group.path || group.children.length > 0))
     })
 
     // 选中与展开状态

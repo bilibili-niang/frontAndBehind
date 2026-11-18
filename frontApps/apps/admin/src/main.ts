@@ -4,10 +4,15 @@ import './styles/common.scss'
 import App from './App'
 import router from './router'
 import { useAuthStore } from '@/store/auth'
+import { authDirective, Auth } from '@pkg/core'
 
 const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
+
+// 权限指令与包裹组件全局注册（权限体系重建 P1：v-auth / <Auth>）
+app.directive('auth', authDirective)
+app.component('Auth', Auth)
 
 // 全局错误捕获：方便线上定位渲染期异常（仅记录，不弹 toast）
 app.config.errorHandler = (err: any, instance: any, info: string) => {
