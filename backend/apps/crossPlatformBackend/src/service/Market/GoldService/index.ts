@@ -20,10 +20,11 @@ import {
   todayBeijing,
   type GoldKlineGranularity
 } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
-import { fetchSinaFuturesBars, SINA_FUTURES_PRODUCTS, type SinaFuturesGranularity } from '@/service/Workflow/utils/marketParsers/bankGold/sinaFutures'
+import { fetchSinaFuturesBars, type SinaFuturesGranularity } from '@/service/Workflow/utils/marketParsers/bankGold/sinaFutures'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { sendMail } from '@/service/Report/mailer'
 import { renderGoldAlertMail, type GoldAlertMailItem } from '@/service/Market/mailTemplates'
+import { warnThrottled, shouldLog } from '@/utils/logThrottle'
 
 export interface GoldPullResult {
   okCount: number
@@ -102,8 +103,9 @@ export class GoldService {
     try {
       mailed = await this.sendPendingAlertMail()
     } catch (e: unknown) {
-      // 邮件失败不反推抓取失败（抓取已入库），告警保持 notified=false 供下一轮重发
-      error(`[GoldService] 告警邮件发送失败：${e instanceof Error ? e.message : String(e)}`)
+      // 邮件失败不反推抓取失败（抓取已入库），告警保持 notified=false 供下一轮重发；
+      // 30 分钟节流：源异常时逐轮 error 刷屏 app_log（2026-11-18 日志治理）
+      warnThrottled('gold:mail', 30 * 60 * 1000, `[GoldService] 告警邮件发送失败（30 分钟节流）：${e instanceof Error ? e.message : String(e)}`)
     }
 
     const result: GoldPullResult = { okCount, failCount: Object.keys(sourceStatus).length, sourceStatus, total, mailed, intradayRows }
@@ -154,9 +156,16 @@ export class GoldService {
     }
 
     if (errors.length) {
-      // 部分失败不抛（已入库的保留）；全失败时 rows=0 且 errors 全量，交调用方上报
-      if (rows === 0) throw new Error(errors.join('；'))
-      error(`[GoldService] 细粒度部分失败：${errors.join('；')}`)
+      // 部分失败不抛（已入库的保留）；全失败时 rows=0 且 errors 全量，交调用方上报。
+      // 部分失败 warn 走 30 分钟节流（逐轮固定 error 会刷屏 app_log，2026-11-18 日志治理）；
+      // 全失败走 shouldLog 同窗节流的 error（保留 error 级别，但同因 30 分钟只记一条）
+      if (rows === 0) {
+        if (shouldLog('gold:intraday-all-fail', 30 * 60 * 1000)) {
+          error(`[GoldService] 细粒度全失败（30 分钟节流）：${errors.join('；').slice(0, 800)}`)
+        }
+        throw new Error(errors.join('；').slice(0, 800))
+      }
+      warnThrottled('gold:intraday-partial', 30 * 60 * 1000, `[GoldService] 细粒度部分失败（30 分钟节流）：${errors.join('；').slice(0, 800)}`)
     }
 
     await this.cleanIntradayRetention()
@@ -191,8 +200,14 @@ export class GoldService {
     }
 
     if (errors.length) {
-      if (rows === 0) throw new Error(errors.join('；'))
-      error(`[GoldService] 期货细粒度部分失败：${errors.join('；')}`)
+      // 同现货 pullIntraday：全失败 error 节流 + 抛错截断；部分失败 warn 节流（2026-11-18 日志治理）
+      if (rows === 0) {
+        if (shouldLog('gold:futures-all-fail', 30 * 60 * 1000)) {
+          error(`[GoldService] 期货细粒度全失败（30 分钟节流）：${errors.join('；').slice(0, 800)}`)
+        }
+        throw new Error(errors.join('；').slice(0, 800))
+      }
+      warnThrottled('gold:futures-partial', 30 * 60 * 1000, `[GoldService] 期货细粒度部分失败（30 分钟节流）：${errors.join('；').slice(0, 800)}`)
     }
     info(`[GoldService] 期货细粒度入库 ${rows} 行（${futuresQuotes.length} 品种 × day/hour/min5）`)
     return rows

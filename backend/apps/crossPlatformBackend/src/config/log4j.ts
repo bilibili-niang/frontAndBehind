@@ -217,6 +217,9 @@ export interface IllegalRequestLog {
 export const logIllegalRequest = async (payload: IllegalRequestLog) => {
   // LOG_DB=false：本地 dev 连远程库场景不写远程 illegal_request 表（2026-11-18 与 dbAppender 同口径）
   if (process.env.LOG_DB === 'false') return
+  // 同 IP+path 10 分钟去重：扫描器批量探测不灌爆 illegal_request（2026-11-18 日志治理）
+  const { shouldLog } = await import('@/utils/logThrottle')
+  if (!shouldLog(`illegal:${payload.ip}:${payload.path}`, 10 * 60 * 1000)) return
   try {
     const { default: IllegalRequest } = await import('@/schema/illegalRequest')
     const record = {
@@ -232,6 +235,8 @@ export const logIllegalRequest = async (payload: IllegalRequestLog) => {
     }
     await IllegalRequest.create(record as any)
   } catch (e: any) {
-    error(`写入非法请求日志失败: ${e?.message || e}`)
+    // 写库失败降 console：error() 会再写 app_log——表异常时每条 404 放大成 2 行污染（2026-11-18 日志治理）
+    // eslint-disable-next-line no-console
+    console.error(`[logIllegalRequest] 写入失败（已节流，后续静默）: ${e?.message || e}`)
   }
 }
