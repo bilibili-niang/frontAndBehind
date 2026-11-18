@@ -13,5 +13,8 @@ export const routeMeta: RouteMeta = {
   // 是否隐藏侧边菜单
   [ROUTE_META_PURE]: false,
   order: 1,
-  role: 'admin'
+  role: 'admin',
+  // 覆盖路径派生：/decoration/systempage/list 首末段派生会与 /decoration/list 撞码
+  // decoration:list（permission-manifest 实测唯一撞车点），按 §2.2 permission 字段覆盖
+  permission: 'decoration:systempage-list'
 }

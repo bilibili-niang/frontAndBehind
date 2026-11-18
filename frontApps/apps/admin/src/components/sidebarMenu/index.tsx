@@ -25,7 +25,9 @@ export default defineComponent({
 
     // 基于前端 routeMeta 自动生成的 menuTree，按权限码/角色过滤（权限体系重建 P1）：
     // 声明了 routeMeta.permission → 按码 hasPermission；未声明 → 按 role（渐进口径，与守卫 §6.4 对齐）；
-    // 两者皆无 → 登录即可见（保持存量行为）
+    // 两者皆无 → 登录即可见（保持存量行为）。
+    // 分组（一级菜单）：自身可见，或任一子项可见即显示——被授权的非 admin 用户能从分组进入
+    // （子项按码/角色各自过滤；存量无授权用户下子项全灭 → 分组维持原 role 口径隐藏）。
     const displayTree = computed(() => {
       const tree: SidebarMenuNode[] = menuTree
       const visible = (item: { permission?: string; role?: string | string[] }) => {
@@ -41,7 +43,11 @@ export default defineComponent({
             (child: SidebarMenuNode) => !child.hidden && visible(child)
           )
         }))
-        .filter((group) => visible(group) && (group.path || group.children.length > 0))
+        .filter(
+          (group) =>
+            (visible(group) || group.children.length > 0) &&
+            (group.path || group.children.length > 0)
+        )
     })
 
     // 选中与展开状态

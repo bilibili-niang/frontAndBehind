@@ -13,6 +13,7 @@ import {
   $accountResetPassword,
   $accountUnbindGithub
 } from '../../../api/account'
+import { getRoleList, assignRolesToUser } from '../../../api/permission'
 import { COMMON_STATUS_ON, COMMON_STATUS_OFF } from '../../../constants'
 import './index.scss'
 
@@ -30,11 +31,28 @@ interface AccountRecord {
   githubLogin: string | null
 }
 
+/** 编辑表单态：roleIds 为多选角色（§7.2 随编辑表单一次提交） */
+type AccountFormData = AccountRecord & { password?: string; roleIds?: string[] }
+
 export default defineComponent({
   name: 'PermissionAccount',
   setup() {
+    // 角色下拉候选项（页面加载即拉一次，供编辑弹窗多选）
+    const roleOptions = ref<{ label: string; value: string }[]>([])
+    getRoleList({ current: 1, size: 100 }).then((res) => {
+      if (!res?.isSuccess?.()) return
+      const records: Array<{ id: string; name: string; displayName?: string; status?: number }> =
+        res.getData()?.records || []
+      roleOptions.value = records.map((r) => ({
+        label: `${r.displayName || r.name}${r.status !== 1 ? '（停用）' : ''}`,
+        value: r.id
+      }))
+    })
+    // 编辑回显基线：retrieve 时暂存原角色 id 集，提交时算 diff（无变动不发角色请求）
+    let roleIdsBaseline: string[] = []
+
     // useCrud 必须先于 useSearchTable 声明，否则操作列闭包引用不到 onCreate / onUpdate
-    const { onCreate, onUpdate, onToggleStatus, onRemove } = useCrud<AccountRecord & { password?: string }>({
+    const { onCreate, onUpdate, onToggleStatus, onRemove } = useCrud<AccountFormData>({
       title: '账号',
       defaultValue: () => ({
         id: '',
@@ -49,6 +67,11 @@ export default defineComponent({
         githubId: null,
         githubLogin: null
       }),
+      retrieve: (value) => {
+        const record = value as AccountRecord
+        roleIdsBaseline = (record.roles || []).map((r) => r.id)
+        return { ...record, roleIds: [...roleIdsBaseline] } as AccountFormData
+      },
       schema: (type) => ({
         type: 'object',
         properties: {
@@ -63,7 +86,9 @@ export default defineComponent({
           phoneNumber: {
             title: '手机号',
             type: 'string',
-            required: true,
+            // 仅新建必填：存量用户大量 phone=null，update 也必填会把无手机号用户锁死在表单外
+            // （2026-11-19 实测：编辑弹窗确定被「手机号必需」拦截，P2-2 角色分配无法提交）
+            required: type === 'create',
             config: {
               placeholder: '请输入 11 位手机号'
             }
@@ -80,10 +105,22 @@ export default defineComponent({
           roleId: {
             title: '角色 ID',
             type: 'number',
-            // 后端 /api/user/create 不接受 roleId；通过专用接口（POST /api/role/assign）维护
+            // 后端 /api/user/create 不接受 roleId；改由 roleIds 多选随编辑表单提交（POST /api/role/assign）
             hidden: true,
             config: {
               placeholder: '默认 1（普通用户）'
+            }
+          },
+          roleIds: {
+            title: '角色',
+            type: 'array',
+            // 编辑弹窗多选下拉（§7.2 去穿梭框）；新建时隐藏（创建后在列表编辑分配）
+            hidden: type === 'create',
+            widget: 'select',
+            config: {
+              mode: 'multiple',
+              options: roleOptions.value,
+              placeholder: '选择角色（可多选，不选 = 无角色）'
             }
           },
           password: {
@@ -105,12 +142,32 @@ export default defineComponent({
           phoneNumber: value.phoneNumber ?? undefined
         }),
       onCreateSuccess: () => refresh(),
-      onUpdate: (value) =>
-        $accountUpdate(value.id, {
+      onUpdate: async (value) => {
+        // 先存资料；成功且角色有变化时再提交 diff（§7.2 一次提交、§8.2 走 POST /role/assign 唯一入口）
+        // 空串 → undefined（不入请求体）：保留存量 null，不把 null 洗成 ''
+        const res: any = await $accountUpdate(value.id, {
           userName: value.userName,
-          phoneNumber: value.phoneNumber ?? undefined,
-          email: value.email ?? undefined
-        }),
+          phoneNumber: value.phoneNumber || undefined,
+          email: value.email || undefined
+        })
+        if (!res || res.code !== 200) return res
+
+        const nextIds: string[] = Array.isArray(value.roleIds) ? value.roleIds : []
+        const changed =
+          nextIds.length !== roleIdsBaseline.length ||
+          nextIds.some((id) => !roleIdsBaseline.includes(id))
+        if (changed) {
+          // 角色保存失败：返回失败体走 useCrud 错误分支（区分文案，注明资料已保存）
+          const roleRes: any = await assignRolesToUser({ userId: value.id, roleIds: nextIds })
+          if (!roleRes || roleRes.code !== 200) {
+            return {
+              code: roleRes?.code || 500,
+              msg: `${roleRes?.msg || '角色保存失败'}（账号资料已保存）`
+            }
+          }
+        }
+        return res
+      },
       onUpdateSuccess: () => refresh()
     })
 

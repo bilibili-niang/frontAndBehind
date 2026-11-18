@@ -5,7 +5,8 @@ export const routeMeta = {
   title: '用户分配',
   requiresAuth: true,
   order: 804,
-  role: 'admin'
+  role: 'admin',
+  permission: 'permission:user-role'
 }
 
 export default defineComponent({

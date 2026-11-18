@@ -8,7 +8,8 @@ export const routeMeta: RouteMeta = {
   keywords: ['账号管理', '用户管理', '用户列表'],
   requiresAuth: true,
   order: 805,
-  role: 'admin'
+  role: 'admin',
+  permission: 'permission:account'
 }
 
 export default defineComponent({

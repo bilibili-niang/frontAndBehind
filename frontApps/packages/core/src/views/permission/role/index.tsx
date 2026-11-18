@@ -14,6 +14,7 @@ import {
   type CreateRoleData
 } from '../../../api/permission'
 import {onCreate, onUpdate} from './modal'
+import openRolePermissionModal from './permModal'
 
 export default defineComponent({
   name: 'PermissionRole',
@@ -83,7 +84,7 @@ export default defineComponent({
           },
           {
             title: '操作',
-            width: 200,
+            width: 260,
             fixed: 'right',
             customRender: ({record}) => {
               return useTableAction({
@@ -99,6 +100,14 @@ export default defineComponent({
                           refresh()
                         }
                       )
+                    }
+                  },
+                  {
+                    // 权限体系重建 P2-1：双 tab 权限树弹窗（加载失败不开窗，内部处理）
+                    title: '权限分配',
+                    type: 'default',
+                    onClick: () => {
+                      openRolePermissionModal(record, refresh)
                     }
                   },
                   {
