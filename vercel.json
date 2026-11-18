@@ -24,6 +24,10 @@
       "destination": "https://api.fight4beauty.com/robots.txt"
     },
     {
+      "source": "/upload/:path*",
+      "destination": "https://api.fight4beauty.com/upload/:path*"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
