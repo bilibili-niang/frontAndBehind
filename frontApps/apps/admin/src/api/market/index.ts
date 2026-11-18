@@ -409,23 +409,19 @@ export interface GoldBarRow {
   amount: number | null;
 }
 
-/** 盘中细粒度粒度档：hour 小时线（源端约 13 天）| minute 分钟线（源端约 2 天） */
-export type GoldGranularity = "day" | "hour" | "minute";
+/** 细粒度粒度档（源端回补深度实测 2026-11-18）：day 日线（全历史至 2004 年）| hour 小时线 / min5 五分钟线（约 13 天）| minute 分钟线（约 2 天） */
+export type GoldGranularity = "day" | "hour" | "min5" | "minute";
 
 /** 当日（默认最新交易日）全品种快照 */
 export const fetchGoldQuotes = (params?: { tradeDate?: string }): Promise<ResponseChain<{ records: GoldQuoteRow[]; tradeDate: string | null }> | null> =>
   reqResolve(request.get("/api/market/gold/quotes", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金快照失败" });
 
-/** 单品种历史序列（走势图） */
-export const fetchGoldHistory = (params: { sourceId: string; dateFrom?: string; dateTo?: string; current?: number; size?: number }): Promise<ResponseChain<PaginationData<GoldQuoteRow>> | null> =>
-  reqResolve(request.get("/api/market/gold/history", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金历史失败" });
-
 /** 品种清单（走势图下拉） */
 export const fetchGoldSources = (): Promise<ResponseChain<{ records: Array<{ sourceType: string; sourceId: string; productName: string | null }> }> | null> =>
   reqResolve(request.get("/api/market/gold/sources")).reqToast({ showSuccess: false, errorMsg: "获取黄金品种失败" });
 
-/** 盘中细粒度序列（小时线/分钟线走势图） */
-export const fetchGoldBars = (params: { sourceId: string; granularity: "hour" | "minute"; dateFrom?: string; dateTo?: string; size?: number }): Promise<ResponseChain<{ records: GoldBarRow[]; granularity: "hour" | "minute"; total: number }> | null> =>
+/** 细粒度序列（走势四粒度：day/hour/min5/minute） */
+export const fetchGoldBars = (params: { sourceId: string; granularity: GoldGranularity; dateFrom?: string; dateTo?: string; size?: number }): Promise<ResponseChain<{ records: GoldBarRow[]; granularity: GoldGranularity; total: number }> | null> =>
   reqResolve(request.get("/api/market/gold/bars", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金细粒度序列失败" });
 
 /** 阈值异动记录（分页） */

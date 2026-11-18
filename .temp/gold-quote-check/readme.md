@@ -15,6 +15,8 @@
 | `cron-config-describe.cjs` | 查 cron_config 表结构（id 为 char(32) 手填，INSERT 需显式 id） |
 | `orchestration-verify.cjs` | 验证编排落地：工作流 #45 定义 + trigger 任务 + 运行记录 |
 | `trigger-job-check.cjs` | 按名称/REGEXP 查 definitionId=45 的 workflowTrigger 任务 |
+| `history-depth-probe.cjs` | M6 源端回补深度探针：六档 klt（101/60/30/15/5/1）拉通性与历史深度实测（日线全历史 2004 起 5565 根 / min5 约 13 天 / minute 约 2 天） |
+| `m6-verify.cjs` | M6 自测：登录 → 手动 pull → bars 端点 day/min5/非法 granularity 断言（token 用后即删） |
 
 ## 运行方式
 
@@ -24,4 +26,4 @@ node .temp/gold-quote-check/<脚本>.cjs
 
 - 脚本在 `.temp/` 下解析不到 pnpm 依赖，统一 `createRequire` 指向 `backend/package.json`（AGENTS §17.14）。
 - `retention-test.cjs` 依赖本地 dev 后端（3279）在跑与 `token.txt`；token 由登录接口获取后临时写入，**不入库**（用后即删）。
-- 真实 K 线响应 fixture 存于 `backend/.test/crossPlatformBackend/fixtures/market/em-gold-kline-{hour,minute}-au9999.json`（配套单测 `unit/market/goldKline.test.ts`）。
+- 真实 K 线响应 fixture 存于 `backend/.test/crossPlatformBackend/fixtures/market/em-gold-kline-{day,hour,minute}-au9999*.json`（配套单测 `unit/market/goldKline.test.ts`；day 为全量响应截存前 300 根）。

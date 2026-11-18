@@ -16,7 +16,6 @@ import { sourceName } from '@/constants/market'
 import {
   fetchGoldQuotes,
   fetchGoldSources,
-  fetchGoldHistory,
   fetchGoldBars,
   pullGoldQuotes,
   type GoldQuoteRow,
@@ -61,8 +60,7 @@ export default defineComponent({
 
     const sources = ref<Array<{ sourceId: string; productName: string | null }>>([])
     const activeSource = ref<string>('AU9999')
-    const history = ref<GoldQuoteRow[]>([])
-    /** 细粒度序列（hour/minute），与日级 history 按粒度二选一 */
+    /** K 线序列（四档粒度统一走 bars 端点：day 全历史 / hour·min5 约 13 天 / minute 约 2 天） */
     const bars = ref<GoldBarRow[]>([])
     const granularity = ref<GoldGranularity>('day')
     const historyLoading = ref(false)
@@ -99,30 +97,22 @@ export default defineComponent({
       if (!activeSource.value) return
       historyLoading.value = true
       try {
-        if (granularity.value === 'day') {
-          const res = await fetchGoldHistory({ sourceId: activeSource.value, size: 120 })
-          const data = res?.getData()
-          if (data) history.value = data.records
-        } else {
-          // 细粒度走独立端点（源端深度有限：hour 约 13 天 / minute 约 2 天）
-          const res = await fetchGoldBars({ sourceId: activeSource.value, granularity: granularity.value })
-          const data = res?.getData()
-          if (data) bars.value = data.records
-        }
+        // 四档统一走 bars 端点；size=10000 保证 day 全历史（AU9999 已 5565 根）一次取全
+        const res = await fetchGoldBars({ sourceId: activeSource.value, granularity: granularity.value, size: 10000 })
+        const data = res?.getData()
+        if (data) bars.value = data.records
         syncTrendPoints()
       } finally {
         historyLoading.value = false
       }
     }
 
-    /** 统一图入参：日线取 tradeDate+latestPrice；细粒度 barTime 为 ISO UTC 串，
-     * 须经 formatDate（UTC+8 偏移实现）转北京墙钟再进图，否则轴标签显示成 UTC 时间 */
+    /** 统一图入参：barTime 为 ISO UTC 串，须经 formatDate（UTC+8 偏移实现）转北京墙钟再进图，
+     * 否则轴标签显示成 UTC 时间；day 取到日（源行 00:00 起点），细粒度取到分 */
     const trendPoints = ref<GoldTrendPoint[]>([])
     const syncTrendPoints = () => {
-      trendPoints.value =
-        granularity.value === 'day'
-          ? history.value.map(r => ({ time: r.tradeDate, value: r.latestPrice === null ? null : Number(r.latestPrice) }))
-          : bars.value.map(b => ({ time: formatDate(b.barTime, 'YYYY-MM-DD HH:mm'), value: b.close }))
+      const fmt = granularity.value === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm'
+      trendPoints.value = bars.value.map(b => ({ time: formatDate(b.barTime, fmt), value: b.close }))
     }
 
     /** 异动/消息由 SearchTable 经 requestURL 自拉，这里只在推送/抓取后按 key 触发重拉 */
@@ -159,9 +149,10 @@ export default defineComponent({
 
     /** 粒度提示（降级/深度限制须明示——与 F10 降级禁静默同一纪律） */
     const granularityHint = () => {
+      if (granularity.value === 'day') return '日线收录自 2004 年全历史，持续累积'
       if (granularity.value === 'hour') return '小时线源端可回补约 13 天，随盘中轮询持续累积'
-      if (granularity.value === 'minute') return '分钟线源端仅保留约 2 天，滚动覆盖'
-      return '历史数据自接入日累积'
+      if (granularity.value === 'min5') return '5分钟线源端约 13 天，滚动回补'
+      return '分钟线源端仅保留约 2 天，滚动覆盖'
     }
 
     // 手动抓取：固定 key 复用同一 toast（§17.2），结束后整页数据刷新
@@ -373,12 +364,13 @@ export default defineComponent({
                   class="ice-market-gold__trend-granularity"
                   value={granularity.value}
                   onUpdate:value={(val) => {
-                    // Segmented options 仅含 day/hour/minute 三值，守卫收窄（与 shareHealth 同写法）
-                    if (val === 'day' || val === 'hour' || val === 'minute') handleGranularityChange(val)
+                    // Segmented options 仅含四档粒度值，守卫收窄（与 shareHealth 同写法）
+                    if (val === 'day' || val === 'hour' || val === 'min5' || val === 'minute') handleGranularityChange(val)
                   }}
                   options={[
                     { value: 'day', label: '日线' },
                     { value: 'hour', label: '小时线' },
+                    { value: 'min5', label: '5分钟' },
                     { value: 'minute', label: '分钟线' }
                   ]}
                 />
@@ -395,10 +387,12 @@ export default defineComponent({
               ) : trendPoints.value.length === 0 ? (
                 <div class="ice-market-gold__chart-loading">
                   {granularity.value === 'day'
-                    ? '暂无历史数据（点「刷新行情」抓一轮，逐日累积后成线）'
-                    : granularity.value === 'minute'
-                      ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看小时线）'
-                      : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
+                    ? '暂无日线历史（点「刷新行情」抓一轮即回补 2004 年起全历史）'
+                    : granularity.value === 'min5'
+                      ? '暂无5分钟线数据（点「刷新行情」抓一轮即回补源端约 13 天）'
+                      : granularity.value === 'minute'
+                        ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看5分钟线）'
+                        : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
                 </div>
               ) : (
                 <GoldTrendChart

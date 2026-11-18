@@ -3,7 +3,7 @@
  *
  * 职责：源注册表逐源抓取入库（uk 幂等 upsert）/ 当日快照与历史查询 /
  * 阈值异动判定（与上一交易日快照比对，cron_config `gold_alert_threshold`）/
- * 盘中细粒度 K 线入库与查询（hour/minute，滚动保留清理）。
+ * 盘中细粒度 K 线入库与查询（day/hour/min5/minute 四档，day 为 22 年历史回补，滚动保留清理）。
  * 仓储纪律：一律 Sequelize schema 查询，禁原生 SQL（§17.19）。
  * M3 邮件在 goldPull 工作流节点消费 checkThreshold 的告警结果（本服务只落库判定）。
  */
@@ -32,7 +32,7 @@ export interface GoldPullResult {
   total: number
   /** 本轮是否发出了阈值异动邮件 */
   mailed: boolean
-  /** 本轮细粒度 bar 入库行数（hour + minute 合计；失败为 0 且记 sourceStatus.intraday） */
+  /** 本轮细粒度 bar 入库行数（day/hour/min5/minute 合计；失败为 0 且记 sourceStatus.intraday） */
   intradayRows: number
 }
 
@@ -73,7 +73,7 @@ export class GoldService {
       }
     }
 
-    // 盘中细粒度：hour + minute 两档 K 线入库（独立 try/catch——细粒度失败不影响日级快照与告警主链路）
+    // 细粒度四档 K 线入库（独立 try/catch——细粒度失败不影响日级快照与告警主链路）
     let intradayRows = 0
     if (sgxQuotes.length > 0) {
       try {
@@ -111,12 +111,13 @@ export class GoldService {
   }
 
   /**
-   * 盘中细粒度入库：逐品种拉 hour + minute 两档 K 线 → uk 幂等 upsert → 分钟线滚动清理。
+   * 细粒度入库：逐品种拉 day/hour/min5/minute 四档 K 线 → uk 幂等 upsert → 分钟线滚动清理。
+   * day 为历史回补主力（全历史至 2004 年，单品种 5000+ 根，lmt=10000 在 fetch 层）。
    * 单品种/单档失败记入返回的 errors（不中断其他品种——与 prober 逐源纪律一致）；
    * 全部失败时抛错由调用方记 sourceStatus.intraday。
    */
   private async pullIntraday(sgxQuotes: Array<{ sourceId: string; productName: string | null }>): Promise<number> {
-    const granularities: GoldKlineGranularity[] = ['hour', 'minute']
+    const granularities: GoldKlineGranularity[] = ['day', 'hour', 'min5', 'minute']
     let rows = 0
     const errors: string[] = []
 
@@ -142,7 +143,7 @@ export class GoldService {
     }
 
     await this.cleanIntradayRetention()
-    info(`[GoldService] 细粒度入库 ${rows} 行（${sgxQuotes.length} 品种 × hour/minute）`)
+    info(`[GoldService] 细粒度入库 ${rows} 行（${sgxQuotes.length} 品种 × day/hour/min5/minute）`)
     return rows
   }
 
@@ -157,12 +158,12 @@ export class GoldService {
   }
 
   /**
-   * 细粒度序列查询（走势 Tab 小时线/分钟线）。
-   * barTime 升序；size 上限 5000（分钟线 2 天约 500 根/品种，默认 2000 足够）。
+   * 细粒度序列查询（走势 Tab 日线/小时线/5分钟/分钟线）。
+   * barTime 升序；size 上限 10000（日线全历史 AU9999 已 5565 根，5000 会截断）。
    * DECIMAL 列 mysql2 返回字符串，出口统一 Number() 归一（market_gold_quote 邮件出口同坑先例）。
    */
   async bars(params: { sourceId: string; granularity: GoldKlineGranularity; dateFrom?: string; dateTo?: string; size?: number }) {
-    const size = Math.min(Math.max(1, Number(params.size) || 2000), 5000)
+    const size = Math.min(Math.max(1, Number(params.size) || 2000), 10000)
     const where: any = { sourceId: params.sourceId, granularity: params.granularity }
     if (params.dateFrom || params.dateTo) {
       where.barTime = {
