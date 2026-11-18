@@ -26,3 +26,21 @@ export const STEP_STATUS = {
 } as const
 
 export type StepStatus = (typeof STEP_STATUS)[keyof typeof STEP_STATUS]
+
+/** workflow:run:<runId> 通道的 WS 事件 payload（迁移自 frontApps/apps/admin/src/constants/workflow.ts） */
+export interface WorkflowWsEvent {
+  type: 'run_start' | 'node_start' | 'llm_delta' | 'node_end' | 'run_end'
+  runId?: number
+  nodeId?: string
+  nodeType?: string
+  nodeName?: string
+  delta?: string
+  // 终态联合由契约状态派生，避免前端另写一份（并修正原定义里 success 重复两次的笔误）
+  status?: RunStatus | StepStatus
+  output?: Record<string, unknown>
+  usage?: Record<string, unknown> | null
+  error?: string
+  durationMs?: number | null
+  totalDurationMs?: number | null
+  ts?: number
+}

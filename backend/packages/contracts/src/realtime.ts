@@ -37,3 +37,58 @@ export type WsPanCrawlPhase = 'status' | 'progress' | 'resource' | 'finished'
 /** 拼装订阅 key：prefix:id:phase；无 phase（workflow:run / user-message）时为 prefix:id */
 export const buildEventKey = (prefix: string, id: string, phase?: string): string =>
   phase === undefined ? `${prefix}:${id}` : `${prefix}:${id}:${phase}`
+
+/** WS 报文 type 字段字面值（后端 wsGateway ↔ 前端 realtimeClient 共用，消除 'ping'/'pong' 硬编码漂移） */
+export const REALTIME_MESSAGE_TYPE = {
+  SUBSCRIBE: 'subscribe',
+  UNSUBSCRIBE: 'unsubscribe',
+  EVENT: 'event',
+  SUBSCRIBED: 'subscribed',
+  UNSUBSCRIBED: 'unsubscribed',
+  ERROR: 'error',
+  PING: 'ping',
+  PONG: 'pong'
+} as const
+
+// ── 消息结构（迁移自 backend/apps/crossPlatformBackend/src/realtime/protocol.ts）──
+// 报文信封结构属前后端强耦合，单一真源放此处；任一端改字段另一端编译期即感知。
+
+/** 客户端 → 服务端 */
+export type RealtimeClientMessage =
+  | { type: 'subscribe'; requestId?: string; keys: string[] }
+  | { type: 'unsubscribe'; requestId?: string; keys: string[] }
+  | { type: 'pong' }
+
+/** 服务端推送的事件信封，payload 在 data 里（订阅回调收到的是整个信封，须取 .data） */
+export interface RealtimeEvent<T = unknown> {
+  type: 'event'
+  key: string
+  eventId: string
+  sequence: number
+  timestamp: number
+  data: T
+}
+
+/** 订阅/退订回执 */
+export interface RealtimeAck {
+  type: 'subscribed' | 'unsubscribed'
+  requestId?: string
+  keys: string[]
+}
+
+/** 错误响应 */
+export interface RealtimeError {
+  type: 'error'
+  requestId?: string
+  code: string
+  message: string
+}
+
+/** 服务端 → 客户端 */
+export type RealtimeServerMessage = RealtimeEvent | RealtimeAck | RealtimeError | { type: 'ping'; timestamp: number }
+
+/** 事件总线入参 */
+export interface RealtimePublishEvent<T = unknown> {
+  key: string
+  data: T
+}
