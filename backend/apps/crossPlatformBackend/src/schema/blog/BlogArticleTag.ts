@@ -2,7 +2,7 @@
  * BlogArticleTag - 文章↔标签 多对多（2026-10-15）
  * uk (articleId, tagId)；文章保存时全量重建关联（删旧插新，事务）。
  */
-import { Column, CreatedAt, DataType, Index, Model, Table, Unique } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, Index, Model, Table } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 @Table({

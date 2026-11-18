@@ -4,7 +4,7 @@
  * 输出 { count }。
  */
 import type { NodeExecutor } from '../types'
-import { OFFLINE_CUTOFF_DAYS, offlineExpire } from '@/service/Share/ShareMaintainService'
+import { offlineExpire } from '@/service/Share/ShareMaintainService'
 
 export const shareOfflineExpireNode: NodeExecutor = {
   type: 'shareOfflineExpire',

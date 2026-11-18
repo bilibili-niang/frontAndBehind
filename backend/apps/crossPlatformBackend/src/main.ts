@@ -30,9 +30,9 @@ if (fs.existsSync(envPath)) {
 }
 
 // 启动前校验关键环境变量（zod schema，见 config/env.ts），fail-fast 并给出缺失/非法明细（避免 NaN 端口/undefined 密码引发的隐晦连接错误）
-let envCfg: ReturnType<typeof loadEnvConfig>
+let _envCfg: ReturnType<typeof loadEnvConfig>
 try {
-  envCfg = loadEnvConfig(env) // 校验失败抛 EnvValidationError（含逐项明细），捕获后打印并退出
+  _envCfg = loadEnvConfig(env) // 校验失败抛 EnvValidationError（含逐项明细），捕获后打印并退出
 } catch (err) {
   error(`❌ ${err instanceof Error ? err.message : String(err)}\n（请检查 ${NODE_ENV === 'development' ? '.env.development 或 .env' : `.env.${NODE_ENV}`}）`)
   process.exit(1)

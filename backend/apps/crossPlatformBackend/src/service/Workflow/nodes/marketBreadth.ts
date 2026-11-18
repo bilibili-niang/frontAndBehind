@@ -10,7 +10,6 @@
 import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
-import { Op } from 'sequelize'
 
 interface ThemeDef {
   key: string

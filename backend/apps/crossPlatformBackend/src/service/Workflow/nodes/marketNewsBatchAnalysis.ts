@@ -19,7 +19,7 @@
  */
 import type { NodeExecutor } from '../types'
 import { NodeRunError } from '../types'
-import { chat, ChatOptions } from '@/service/Llm/llmClient'
+import { ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION, JUDGMENT_CONTINUITY_RULE } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
 import { isBeijingWeekend } from '../utils/beijingDate'

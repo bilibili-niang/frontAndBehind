@@ -5,7 +5,7 @@
  * 生命周期：questioning（逐题生成中）→ answered（答完待分析）→ analyzed（已出结果）/ failed（分析失败）
  * 匿名可玩：ownerToken（32 位随机 hex）作归属凭证，防会话遍历。
  */
-import { Column, CreatedAt, DataType, Index, Model, Table, UpdatedAt } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, Model, Table, UpdatedAt } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 @Table({

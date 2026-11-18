@@ -7,7 +7,7 @@
 import { Context } from 'koa'
 import { body, middlewares, ParsedArgs, responses, routeConfig } from 'koa-swagger-decorator'
 import { z } from 'koa-swagger-decorator'
-import { ctxBody, getCurrentUserId, ResponseCode } from '@/utils'
+import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { headerParams, paginationQuery } from '@/controller/common'
 import { commonResponse } from '@/controller/common'
@@ -98,7 +98,7 @@ class ResumeDeliverController {
         return
       }
 
-      const { size, page, current, status } = (ctx as KoaContextWithUser).parsed?.query || { size: 20, page: 1 }
+      const { size, page, current } = (ctx as KoaContextWithUser).parsed?.query || { size: 20, page: 1 }
       const pageNum = normalizePage(current || page || 1, 1, 100000)
       const sizeNum = normalizePage(size, 50, 200)
 
