@@ -17,6 +17,8 @@ import CustomPage from '@/schema/customPage'
 import AuthWeapp from '@/schema/authWeapp'
 import Role from '@/schema/role'
 import UserRole from '@/schema/userRole'
+import Permission from '@/schema/permission'
+import RolePermission from '@/schema/rolePermission'
 import SeoPushLog from '@/schema/SeoPushLog'
 import SeoUrlList from '@/schema/SeoUrlList'
 import ShareTagType from '@/schema/share/ShareTagType'
@@ -108,6 +110,8 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     AuthWeapp,
     Role,
     UserRole,
+    Permission,
+    RolePermission,
     SeoPushLog,
     SeoUrlList,
     ShareReport,
