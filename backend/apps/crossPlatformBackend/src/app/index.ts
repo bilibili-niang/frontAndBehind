@@ -15,7 +15,21 @@ import mount from 'koa-mount'
 import fs from 'fs'
 import { ensureDirSync } from '@behind/common'
 
-const uploadDir = path.join(__dirname, '../upload')
+// 上传目录锚定包根 src/upload (2026-11-18 修复): dev 运行于 src/app、prod 编译后运行于
+// dist/src/app, 原 `../upload` 在 prod 指向 dist/src/upload——tsc 不复制图片, 该目录恒空,
+// 历史上传全部 404("这里是无人之境")且新上传写进 dist 会随重建丢失。向上查找 package.json
+// 定位包根 (dist 下无 package.json 已实测), 两种运行模式解析到同一真实目录;
+// src/upload 已 gitignore, 部署 git pull 不会清空。
+const findPkgRoot = (start: string): string => {
+  let dir = start
+  while (!fs.existsSync(path.join(dir, 'package.json'))) {
+    const parent = path.dirname(dir)
+    if (parent === dir) throw new Error(`uploadDir: 未找到包含 package.json 的上级目录 (${start})`)
+    dir = parent
+  }
+  return dir
+}
+const uploadDir = path.join(findPkgRoot(__dirname), 'src', 'upload')
 ensureDirSync(uploadDir)
 import { error, trace, logIllegalRequest, ILLEGAL_ROUTE_WHITELIST } from '@/config/log4j'
 import { formatError } from '@behind/utils'
