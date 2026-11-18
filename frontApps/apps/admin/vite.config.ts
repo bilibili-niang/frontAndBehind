@@ -10,8 +10,6 @@ import { workflow } from 'workflow/vite'
 import config from './package.json'
 
 import postCssPxToRem from 'postcss-pxtorem'
-// @ts-ignore
-import eslint from 'vite-plugin-eslint'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 // 静默 Dart Sass 的 legacy-js-api 弃用警告（控制台不再刷屏）
@@ -96,9 +94,7 @@ function isChromiumAvailable(): boolean {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_APP')
   const rawAppName = config.name || ''
-  // 构建期跳过 ESLint（dev 仍跑），节省 10-30% 构建时间
-  // 原因：vite-plugin-eslint 1.8.1 不支持 enabled 选项，改用 mode 判断
-  const isDev = mode === 'development'
+  // ESLint 从 dev 插件移除（2026-11-18）：避免每次文件变更都跑，改由 adminFront:lint 命令/git hook 负责
   const isProd = mode === 'production'
   // Vercel 环境 / 本地无 Chromium 都跳过 prerender
   // 预渲染仅覆盖 3 个 admin 路由（/ /landing /home/welcome），SEO 意义不大
@@ -121,7 +117,6 @@ export default defineConfig(({ mode }) => {
   console.log('环境变量', env)
   console.log('===========================================')
   // const isUseOSS = isProd && !(env.VITE_APP_SKIP_OSS === 'true')
-  const isTest = mode === 'test'
   // 确保测试/部署构建的静态资源路径带上项目名前缀
   return {
     // 统一使用以斜杠包裹的前缀：`/admin/`；未设置则为 `/`
@@ -143,14 +138,6 @@ export default defineConfig(({ mode }) => {
         isCustomElement: (tag) => ['iconpark-icon'].includes(tag),
         mergeProps: false
       }),
-      // 仅 dev 模式启用 ESLint（构建期跳过，节省构建时间）
-      ...(isDev ? [eslint({
-        include: ['src/**/*.{ts,tsx,vue,js,jsx}'],
-        exclude: ['node_modules', 'dist', '../../packages/**'],
-        // 不因 ESLint 问题阻断开发，也不触发覆盖层
-        failOnError: false,
-        failOnWarning: false
-      })] : []),
       topLevelAwait({
         promiseExportName: '__tla',
         promiseImportName: (i) => `__tla_${i}`
