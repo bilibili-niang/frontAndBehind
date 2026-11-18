@@ -65,3 +65,71 @@ export const roleMust = (...roles: string[]) => {
     }
   }
 }
+
+/**
+ * 权限码校验中间件（权限体系重建 2026-11-18，.docs/11-18/权限体系重建需求文档.md §5.2）
+ *
+ * 与 roleMust 共存（渐进切换）：存量 roleMust('admin') 全部不动，新增/需细控接口用 permMust。
+ * 鉴权链：dev 回环放行 → 401 未登录 → admin 超管短路 → 权限码并集命中 → 否则 403。
+ * 返回的中间件挂 `permCode` 属性，供 PermissionCollectorService 启动扫描收集（api 权限真源）。
+ */
+export const permMust = (code: string) => {
+  const mw = async (ctx: Context, next: Next) => {
+    // 开发环境 + 本地访问：直接放行（与 roleMust 同口径）
+    if (isDevelopmentEnv() && isLocal(ctx)) {
+      detailOnlyLogger.trace(`[permMust] Dev 本地放行: ${ctx.method} ${ctx.path}, 跳过权限: ${code}`)
+      await next()
+      return
+    }
+
+    const token = getTokenFromHeader(ctx)
+    if (!token) {
+      ctx.status = 401
+      ctx.body = { code: ResponseCode.UNAUTHORIZED, success: false, msg: '未登录或登录已过期' }
+      return
+    }
+
+    let userId: string | null = null
+    try {
+      const payload = jwtDecryption(token) as JWTPayload
+      if (payload?.id) userId = String(payload.id)
+    } catch (_) {
+      logWarn(`[permMust] JWT 解析失败: ${ctx.method} ${ctx.path} ip=${ctx.ip}`)
+    }
+
+    if (!userId) {
+      ctx.status = 401
+      ctx.body = { code: ResponseCode.UNAUTHORIZED, success: false, msg: '未登录或登录已过期' }
+      return
+    }
+
+    try {
+      // admin 超管短路：放行一切（不查权限码，权限体系故障时的兜底通道）
+      if (await roleService.isSuperAdmin(userId)) {
+        await next()
+        return
+      }
+
+      const codes = await roleService.getUserPermissionCodes(userId)
+      if (codes.includes(code)) {
+        await next()
+        return
+      }
+
+      // 配置漂移兜底：代码已声明该码但 Permission 表缺失（同步未跑/接口先上线）——安全失败 + 告警
+      const exists = await roleService.permissionCodeExists(code)
+      if (!exists) {
+        error(`[permMust] 权限码未入树: ${code} (${ctx.method} ${ctx.path}) —— 权限收集/同步未覆盖该接口，已按 403 安全失败`)
+      }
+      ctx.status = 403
+      ctx.body = { code: ResponseCode.FORBIDDEN, success: false, msg: `权限不足，需要权限: ${code}` }
+    } catch (err) {
+      error('权限码检查失败:', err)
+      ctx.status = 500
+      ctx.body = { code: ResponseCode.INTERNAL_ERROR, success: false, msg: '权限检查失败' }
+    }
+  }
+  // 收集标记：PermissionCollectorService 扫描 router.stack 时读取
+  ;(mw as any).permCode = code
+  return mw
+}

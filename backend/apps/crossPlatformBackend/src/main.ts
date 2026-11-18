@@ -152,6 +152,15 @@ async function bootstrap() {
     await initDatabase()
     info('数据库自检和初始化完成，启动应用...')
 
+    // 权限自动收集（2026-11-18 权限体系重建，需求文档 §5.1）：扫描 permMust 路由幂等 upsert 权限表。
+    // 失败不阻塞启动——权限表未同步时 permMust 对未入树码按 403 安全失败 + error 告警
+    try {
+      const { permissionCollectorService } = await import('@/service/PermissionCollectorService')
+      await permissionCollectorService.sync()
+    } catch (err) {
+      error(`权限收集失败（不阻塞启动）: ${err instanceof Error ? err.message : err}`)
+    }
+
     // 僵尸任务进度行清理（2026-10-06）：进程重启会杀死进行中的批次任务，其消息盒子的
     // 「任务已开始」活进度行永远停在最后进度——启动时补「服务重启，任务已中断」终态。
     // fire-and-forget 不阻塞启动
