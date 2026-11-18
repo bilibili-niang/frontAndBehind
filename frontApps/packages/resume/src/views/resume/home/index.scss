@@ -35,6 +35,18 @@
       gap: 16px;
       padding: 16px 0;
 
+      // 加载中提示行 (2026-11-18 补加载态)
+      .resume-load-loading {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--spacing) * 2);
+        padding: calc(var(--spacing) * 6);
+        color: var(--color-text-secondary);
+        font-size: 13px;
+      }
+
       // 加载失败重试行 (2026-11-12 边界状态)
       .resume-load-error {
         grid-column: 1 / -1;
