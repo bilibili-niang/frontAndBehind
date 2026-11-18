@@ -2,7 +2,7 @@
  * BlogComment - 博客评论（2026-10-15，两级封顶：parentId NULL=顶层，回复挂顶层 id）
  * replyToName 冗余被回复人昵称；软删：有子回复时显示「已删除」占位。
  */
-import { Column, CreatedAt, DataType, DeletedAt, Index, Model, Table, UpdatedAt } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, DeletedAt, Model, Table, UpdatedAt } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 @Table({

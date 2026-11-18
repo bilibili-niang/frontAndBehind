@@ -8,7 +8,7 @@ import { NodeRunError, requireConfig } from '../types'
 import { workflowService } from '../WorkflowService'
 import WorkflowRun from '@/schema/workflow/WorkflowRun'
 import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
-import { interpolateConfig, interpolateText } from '../utils/template'
+import { interpolateText } from '../utils/template'
 import { RUN_STATUS } from '@/config/workflowEnums'
 import { Op } from 'sequelize'
 

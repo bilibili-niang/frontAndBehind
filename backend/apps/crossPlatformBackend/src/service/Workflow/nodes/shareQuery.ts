@@ -5,7 +5,6 @@
 import type { NodeExecutor } from '../types'
 import { NodeRunError, requireConfig } from '../types'
 import { shareItemService } from '@/service/Share/ItemService'
-import ShareRepository from '@/repository/ShareRepository'
 import { interpolateValue } from '../utils/template'
 
 const resolveRef = (raw: unknown, vars: Record<string, any>): any =>

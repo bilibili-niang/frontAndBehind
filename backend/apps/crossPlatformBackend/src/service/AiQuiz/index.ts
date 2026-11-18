@@ -7,7 +7,7 @@
  * 幂等口径：next 按 questionsJson 当前长度出下一题；answer 同 index 覆盖；analyze 全量成功仅一次。
  */
 import { randomBytes } from 'node:crypto'
-import { Op, literal } from 'sequelize'
+import { literal } from 'sequelize'
 import AiQuiz from '@/schema/quiz/AiQuiz'
 import QuizQuestionBank from '@/schema/quiz/QuizQuestionBank'
 import { chat, LlmContentRejectedError } from '@/service/Llm/llmClient'
@@ -133,7 +133,7 @@ export const extractJson = (text: string): any => {
   throw new Error('LLM 输出中未找到 JSON')
 }
 
-interface GenQuestion {
+interface _GenQuestion {
   question: string
   options: string[]
 }

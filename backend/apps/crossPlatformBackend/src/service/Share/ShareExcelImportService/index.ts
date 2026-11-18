@@ -16,7 +16,7 @@
 import { randomUUID } from 'node:crypto'
 import { Op } from 'sequelize'
 import ExcelJS from 'exceljs'
-import seq from '@/config/db'
+import _seq from '@/config/db'
 import { BusinessError } from '@behind/utils'
 import Share from '@/schema/share/Share'
 import User from '@/schema/user'

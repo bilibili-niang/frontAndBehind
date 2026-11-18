@@ -3,7 +3,7 @@
  * 题目离线预生成入库（.temp/quiz-bank-seed 种子脚本），start 按主题随机抽题——出题零 LLM 消耗。
  * 分析仍走 LLM（analyze 时题目+用户选择传 AI）。
  */
-import { Column, CreatedAt, DataType, Index, Model, Table, UpdatedAt } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, Model, Table, UpdatedAt } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 @Table({

@@ -10,11 +10,11 @@
 
 import { Op, Sequelize } from 'sequelize'
 import BlogArticle, { BLOG_STATUS, BlogArticleAttributes } from '@/schema/blog/BlogArticle'
-import BlogTag from '@/schema/blog/BlogTag'
+import _BlogTag from '@/schema/blog/BlogTag'
 import BlogArticleTag from '@/schema/blog/BlogArticleTag'
-import { BLOG_CATEGORIES, isBlogCategory } from '@/config/blogEnums'
+import { isBlogCategory } from '@/config/blogEnums'
 import { BusinessError } from '@/utils'
-import db from '@/config/db'
+import _db from '@/config/db'
 import { blogExtendService } from '@/service/Blog/BlogExtendService'
 
 export type ArticleStatus = 0 | 1
@@ -53,8 +53,8 @@ export const countWords = (content: string): number => {
 }
 
 /** 热门榜内存缓存（单实例 5min，防高频打库） */
-let hotCache: { at: number; data: Array<{ id: string; title: string; readCount: number; likeCount: number }> } | null = null
-const HOT_CACHE_MS = 5 * 60 * 1000
+let _hotCache: { at: number; data: Array<{ id: string; title: string; readCount: number; likeCount: number }> } | null = null
+const _HOT_CACHE_MS = 5 * 60 * 1000
 
 export const normalizePageSize = (value: unknown, fallback: number, max: number = PAGE_MAX): number => {
   const parsed = Number(value)

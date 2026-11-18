@@ -9,7 +9,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { BusinessError } from '@behind/utils'
 import WorkflowEmailTemplate from '@/schema/workflow/WorkflowEmailTemplate'
 import { IdBodyReq } from './type'
-import { TemplateListQuery, TemplateListRes, TemplatePayloadReq, TemplateRes, IdQuery } from './type'
+import { TemplateListRes, TemplatePayloadReq, TemplateRes } from './type'
 
 const normalizePage = (value: unknown, fallback: number, max = 100) => {
   const parsed = Number(value)

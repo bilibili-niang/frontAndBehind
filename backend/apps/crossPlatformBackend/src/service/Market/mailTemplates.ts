@@ -157,7 +157,7 @@ export const renderAnomalyMail = (input: AnomalyMailInput): { html: string; subj
         : ''
       return (
         `<div style="margin:16px 0 0;padding:12px 0;border-top:1px solid ${C.line}">` +
-        `<p style="margin:0">${it.symbol} ${it.name}　${pctSpan(it.changePct)}</p>` +
+        `<p style="margin:0">${it.symbol} ${it.name} ${pctSpan(it.changePct)}</p>` +
         `<p style="margin:4px 0 0;font-size:13px;color:${C.subtle}">${it.rules.join('；')}</p>` +
         eventLine +
         `</div>`
@@ -201,7 +201,7 @@ export const renderEventMail = (input: EventMailInput): { html: string; subject:
       return (
         `<div style="margin:16px 0 0;padding:12px 0;border-top:1px solid ${C.line}">` +
         `<p style="margin:0"><span style="color:${dir};font-weight:600">${it.direction}</span>` +
-        (it.targets.length ? `<span style="color:${C.subtle}">　影响 ${it.targets.join('、')}</span>` : '') +
+        (it.targets.length ? `<span style="color:${C.subtle}"> 影响 ${it.targets.join('、')}</span>` : '') +
         `</p>` +
         `<p style="margin:6px 0 0">${it.analysis ?? '--'}</p>` +
         (it.events.length
@@ -282,7 +282,7 @@ export const renderGoldAlertMail = (input: GoldAlertMailInput): { html: string; 
     .map(it => {
       const name = it.productName ?? it.sourceId
       const move =
-        `${it.prevPrice === null ? '--' : Number(it.prevPrice).toFixed(2)} → ${it.currPrice === null ? '--' : Number(it.currPrice).toFixed(2)} 元/克　` +
+        `${it.prevPrice === null ? '--' : Number(it.prevPrice).toFixed(2)} → ${it.currPrice === null ? '--' : Number(it.currPrice).toFixed(2)} 元/克 ` +
         `<span style="color:${it.direction === 'up' ? C.up : C.down};font-weight:600">${it.changeAmt !== null && it.changeAmt > 0 ? '+' : ''}${it.changeAmt === null ? '--' : it.changeAmt.toFixed(2)}（${it.changePct === null ? '--' : it.changePct.toFixed(2)}%）</span>`
       return (
         `<div style="margin:16px 0 0;padding:12px 0;border-top:1px solid ${C.line}">` +
@@ -356,7 +356,7 @@ export const renderGoldDailyMail = (input: GoldDailyMailInput): { html: string; 
           .map(a => {
             const name = a.productName ?? a.sourceId
             const color = a.direction === 'up' ? C.up : C.down
-            return `<p style="margin:4px 0 0;font-size:13px"><span style="color:${color};font-weight:600">${a.direction === 'up' ? '▲' : '▼'}</span> ${a.sourceId} ${name}　${a.prevPrice === null ? '--' : Number(a.prevPrice).toFixed(2)} → ${a.currPrice === null ? '--' : Number(a.currPrice).toFixed(2)} 元/克（${a.changePct === null ? '--' : a.changePct.toFixed(2)}%）</p>`
+            return `<p style="margin:4px 0 0;font-size:13px"><span style="color:${color};font-weight:600">${a.direction === 'up' ? '▲' : '▼'}</span> ${a.sourceId} ${name} ${a.prevPrice === null ? '--' : Number(a.prevPrice).toFixed(2)} → ${a.currPrice === null ? '--' : Number(a.currPrice).toFixed(2)} 元/克（${a.changePct === null ? '--' : a.changePct.toFixed(2)}%）</p>`
           })
           .join('')
       )

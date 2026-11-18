@@ -49,7 +49,7 @@ export function maskApiKey(apiKey: string | undefined): string {
   return apiKey ? '******' : ''
 }
 
-function maskRecord(record: LlmProviderRecord): LlmProviderRecord {
+function _maskRecord(record: LlmProviderRecord): LlmProviderRecord {
   return { ...record, apiKey: maskApiKey(record.apiKey) }
 }
 

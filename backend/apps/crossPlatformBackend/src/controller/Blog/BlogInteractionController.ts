@@ -16,7 +16,6 @@ import type { KoaContextWithUser } from '@/types'
 import { normalizePositiveInt } from '@behind/common'
 import { blogExtendService } from '@/service/Blog/BlogExtendService'
 import { blogInteractionService } from '@/service/Blog/BlogInteractionService'
-import { isBlogCategory } from '@/config/blogEnums'
 
 const ID32_RE = /^[0-9a-fA-F]{32}$/
 const id32 = z.string().regex(ID32_RE, 'id 格式非法')

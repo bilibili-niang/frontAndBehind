@@ -3,7 +3,7 @@
  * uk (userId, actionType, targetType, targetId) 幂等；并发 toggle 冲突捕获后走删除分支。
  * actionType: 1 点赞 2 收藏；targetType: 1 文章 2 评论
  */
-import { Column, CreatedAt, DataType, Index, Model, Table, Unique } from 'sequelize-typescript'
+import { Column, CreatedAt, DataType, Index, Model, Table } from 'sequelize-typescript'
 import { v4 as uuidv4 } from 'uuid'
 
 export const BLOG_ACTION_TYPE = { LIKE: 1, FAVORITE: 2 } as const

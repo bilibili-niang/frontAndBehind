@@ -21,7 +21,7 @@ export interface DefinitionPayload {
 }
 
 export class WorkflowService {
-  async create(payload: DefinitionPayload, userId: number): Promise<Record<string, any>> {
+  async create(payload: DefinitionPayload, _userId: number): Promise<Record<string, any>> {
     validateGraph(payload.nodes, payload.edges)
     const row = await WorkflowDefinition.create({
       name: payload.name,
