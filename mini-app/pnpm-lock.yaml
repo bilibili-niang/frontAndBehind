@@ -4,8 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-t6M5oeKVr3Htc2KzuGcWUQ73NjO1Md2TPpo/M0PIHoY=
-
 importers:
 
   .:
@@ -130,7 +128,7 @@ importers:
         version: 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       '@tarojs/webpack5-runner':
         specifier: 3.6.19
-        version: 3.6.19(@babel/core@7.28.5)(@swc/core@1.3.23)(@vue/compiler-sfc@3.5.22)(ejs@3.1.10)(handlebars@4.7.8)(postcss@8.5.6)(typescript@5.9.3)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23))
+        version: 3.6.19(@babel/core@7.28.5)(@swc/core@1.3.23)(@vue/compiler-sfc@3.5.22)(ejs@3.1.10)(handlebars@4.7.8)(postcss@8.5.6)(typescript@5.9.3)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       '@types/jsonp':
         specifier: ^0.2.3
         version: 0.2.3
@@ -166,7 +164,7 @@ importers:
         version: 5.6.2
       css-loader:
         specifier: 3.4.2
-        version: 3.4.2(webpack@5.102.1(@swc/core@1.3.23))
+        version: 3.4.2(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       cz-git:
         specifier: ^1.8.0
         version: 1.12.0
@@ -205,7 +203,7 @@ importers:
         version: 8.5.6
       style-loader:
         specifier: 1.3.0
-        version: 1.3.0(webpack@5.102.1(@swc/core@1.3.23))
+        version: 1.3.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       stylelint:
         specifier: 9.3.0
         version: 9.3.0
@@ -223,10 +221,10 @@ importers:
         version: 1.0.0-rc.40(@algolia/client-search@5.41.0)(@types/node@18.19.130)(axios@1.13.1)(change-case@4.1.2)(less@4.4.2)(lightningcss@1.30.2)(postcss@8.5.6)(qrcode@1.5.4)(sass@1.50.0)(search-insights@2.17.3)(stylus@0.55.0)(sugarss@1.0.1)(terser@5.44.0)(typescript@5.9.3)
       vue-loader:
         specifier: ^17.0.0
-        version: 17.4.2(@vue/compiler-sfc@3.5.22)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23))
+        version: 17.4.2(@vue/compiler-sfc@3.5.22)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       webpack:
         specifier: ^5.78.0
-        version: 5.102.1(@swc/core@1.3.23)
+        version: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   apps/admin:
     dependencies:
@@ -244,7 +242,7 @@ importers:
         version: 1.1.0
       taro-code:
         specifier: ^4.0.1
-        version: 4.1.0(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3)))(@tarojs/react@4.1.7(react@19.2.0))(@tarojs/runtime@4.1.7)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.37)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@4.46.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        version: 4.1.0(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3)))(@tarojs/react@4.1.7(react@19.2.0))(@tarojs/runtime@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.96)))(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
 
   packages/config: {}
 
@@ -266,11 +264,7 @@ importers:
         specifier: workspace:*
         version: link:../styles
 
-  packages/utils:
-    dependencies:
-      gsap:
-        specifier: ^3.14.2
-        version: 3.15.0
+  packages/utils: {}
 
 packages:
 
@@ -3730,6 +3724,7 @@ packages:
   clone-buffer@1.0.0:
     resolution: {integrity: sha512-KLLTJWrvwIP+OPfMn0x2PheDEP20RPUcGXj/ERegTgdmPEZylALQldygiqrPPu8P45uNuPs7ckmReLY6v/iA5g==}
     engines: {node: '>= 0.10'}
+    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
   clone-deep@4.0.1:
     resolution: {integrity: sha512-neHB9xuzh/wk0dIHweyAXv2aPGZIVk3pLMe+/RNzINf17fe0OG96QroktYAUm7SM1PBnzTabaLboqqxDyMU+SQ==}
@@ -5574,9 +5569,6 @@ packages:
 
   graphemer@1.4.0:
     resolution: {integrity: sha512-EtKwoO6kxCL9WO5xipiHTZlSzBm7WLT627TqC/uVRd0HKmq8NXyebnNYxDoBi7wt8eTWrUrKXCOVaFq9x1kgag==}
-
-  gsap@3.15.0:
-    resolution: {integrity: sha512-dMW4CWBTUK1AEEDeZc1g4xpPGIrSf9fJF960qbTZmN/QwZIWY5wgliS6JWl9/25fpTGJrMRtSjGtOmPnfjZB+A==}
 
   hammerjs@2.0.8:
     resolution: {integrity: sha512-tSQXBXS/MWQOn/RKckawJ61vvsDpCom87JgxiYdGwHdOa0ht0vzUWDlfioofFCRU0L+6NGDt6XzbgoJvZkMeRQ==}
@@ -7561,6 +7553,7 @@ packages:
 
   path-dirname@1.0.2:
     resolution: {integrity: sha512-ALzNPpyNq9AqXMBjeymIjFDAkAFH06mHJH/cSBHAgU0s4vfpBn6b2nf8tiRLvagKD8RbTpq2FKTBg7cl9l3c7Q==}
+    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
   path-exists@3.0.0:
     resolution: {integrity: sha512-bpC7GYwiDYQ4wYLe+FA8lhRjhQCMcQGuSgGGqDkg/QerRWw9CmGRT0iSOVRSZJ29NMLZgIzqaljJ63oaL4NIJQ==}
@@ -11991,12 +11984,12 @@ snapshots:
       - '@types/webpack'
       - '@types/webpack-dev-server'
 
-  '@tarojs/components-advanced@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(react@19.2.0)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/components-advanced@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(react@19.2.0)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/runtime': 4.1.7
+      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/runtime': 3.6.19
       '@tarojs/shared': 3.6.37
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       classnames: 2.5.1
       csstype: 3.1.3
       memoize-one: 6.0.0
@@ -12050,11 +12043,11 @@ snapshots:
       - postcss
       - react
 
-  '@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@stencil/core': 2.22.3
-      '@tarojs/components-advanced': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/components-advanced': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       classnames: 2.5.1
       hammerjs: 2.0.8
       hls.js: 1.6.13
@@ -12170,21 +12163,21 @@ snapshots:
       - '@swc/helpers'
       - supports-color
 
-  '@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@babel/core': 7.28.5
       '@tarojs/helper': 3.6.37
-      '@tarojs/plugin-platform-alipay': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/plugin-platform-jd': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/plugin-platform-qq': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/plugin-platform-swan': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/plugin-platform-tt': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/plugin-platform-weapp': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/plugin-platform-alipay': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/plugin-platform-jd': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/plugin-platform-qq': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/plugin-platform-swan': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/plugin-platform-tt': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/plugin-platform-weapp': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
       '@tarojs/runner-utils': 3.6.37
-      '@tarojs/runtime': 4.1.7
-      '@tarojs/shared': 3.6.37
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/taro-loader': 3.6.37(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/runtime': 3.6.19
+      '@tarojs/shared': 3.6.19
+      '@tarojs/taro': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro-loader': 3.6.37(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       acorn-walk: 8.3.4
       autoprefixer: 9.8.8
       babel-loader: 8.2.1(@babel/core@7.28.5)(webpack@4.46.0)
@@ -12220,7 +12213,7 @@ snapshots:
       stylus: 0.55.0
       stylus-loader: 3.0.2(stylus@0.55.0)
       terser-webpack-plugin: 3.1.0(webpack@4.46.0)
-      url-loader: 4.1.1(file-loader@6.2.0(webpack@4.46.0))(webpack@4.46.0)
+      url-loader: 4.1.1(file-loader@6.2.0(webpack@5.102.1(@swc/core@1.3.96)))(webpack@4.46.0)
       vm2: 3.10.0
       webpack: 4.46.0
       webpack-chain: 4.9.0
@@ -12238,6 +12231,7 @@ snapshots:
       - canvas
       - fibers
       - node-sass
+      - react
       - rework
       - rework-visit
       - supports-color
@@ -12352,10 +12346,10 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-alipay@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/plugin-platform-alipay@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/components': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
       '@tarojs/shared': 3.6.37
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -12395,10 +12389,10 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-jd@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/plugin-platform-jd@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
       '@tarojs/shared': 3.6.37
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -12410,6 +12404,7 @@ snapshots:
       - '@types/webpack'
       - '@types/webpack-dev-server'
       - postcss
+      - react
       - supports-color
       - vue
 
@@ -12427,11 +12422,11 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-qq@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/plugin-platform-qq@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
-      '@tarojs/plugin-platform-weapp': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/shared': 3.6.37
+      '@tarojs/plugin-platform-weapp': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/shared': 3.6.19
     transitivePeerDependencies:
       - '@swc/helpers'
       - '@tarojs/components'
@@ -12452,11 +12447,11 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-swan@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/plugin-platform-swan@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/shared': 3.6.37
+      '@tarojs/components': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/shared': 3.6.19
     transitivePeerDependencies:
       - '@swc/helpers'
       - '@tarojs/taro'
@@ -12476,11 +12471,11 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-tt@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/plugin-platform-tt@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/shared': 3.6.37
+      '@tarojs/components': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/shared': 3.6.19
       webpack-sources: 3.2.3
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -12501,11 +12496,11 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/plugin-platform-weapp@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/plugin-platform-weapp@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
-      '@tarojs/shared': 3.6.37
+      '@tarojs/components': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/service': 3.6.37(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))
+      '@tarojs/shared': 3.6.19
     transitivePeerDependencies:
       - '@swc/helpers'
       - '@tarojs/taro'
@@ -12554,6 +12549,12 @@ snapshots:
       '@tarojs/shared': 3.6.19
       lodash-es: 4.17.21
 
+  '@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19)':
+    dependencies:
+      '@tarojs/shared': 3.6.19
+      lodash-es: 4.17.21
+      tslib: 2.8.1
+
   '@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37)':
     dependencies:
       '@tarojs/shared': 3.6.37
@@ -12590,11 +12591,26 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/service@3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+  '@tarojs/service@3.6.37(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
+    dependencies:
+      '@tarojs/helper': 3.6.37
+      '@tarojs/shared': 3.6.19
+      '@tarojs/taro': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      joi: 17.13.3
+      lodash: 4.17.21
+      ora: 5.4.1
+      resolve: 1.22.11
+      tapable: 1.1.3
+      webpack-merge: 4.2.2
+    transitivePeerDependencies:
+      - '@swc/helpers'
+      - supports-color
+
+  '@tarojs/service@3.6.37(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))':
     dependencies:
       '@tarojs/helper': 3.6.37
       '@tarojs/shared': 3.6.37
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       joi: 17.13.3
       lodash: 4.17.21
       ora: 5.4.1
@@ -12664,10 +12680,10 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/taro-loader@3.6.37(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/taro-loader@3.6.37(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@tarojs/helper': 3.6.37
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       loader-utils: 1.4.2
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -12679,10 +12695,10 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/taro-loader@3.6.37(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/taro-loader@3.6.37(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@tarojs/helper': 3.6.37
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       loader-utils: 1.4.2
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -12702,66 +12718,66 @@ snapshots:
       postcss: 8.5.6
       vue: 3.5.22(typescript@5.9.3)
 
-  '@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@tarojs/api': 3.6.37
       '@tarojs/helper': 3.6.37
-      '@tarojs/runtime': 3.6.37(@tarojs/shared@3.6.37)
+      '@tarojs/runtime': 3.6.19
     optionalDependencies:
       postcss: 8.5.6
       vue: 3.5.22(typescript@5.9.3)
 
-  '@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
+  '@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))':
     dependencies:
       '@tarojs/api': 3.6.37
       '@tarojs/helper': 3.6.37
-      '@tarojs/runtime': 4.1.7
+      '@tarojs/runtime': 3.6.37(@tarojs/shared@3.6.19)
     optionalDependencies:
       postcss: 8.5.6
       vue: 3.5.22(typescript@5.9.3)
 
-  '@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.37)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@4.46.0)':
+  '@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.96))':
     dependencies:
       '@open-wc/webpack-import-meta-loader': 0.4.7
       '@tarojs/helper': 3.6.37
       '@tarojs/runner-utils': 3.6.37
-      '@tarojs/runtime': 3.6.37(@tarojs/shared@3.6.37)
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/taro-loader': 3.6.37(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.37))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/runtime': 3.6.37(@tarojs/shared@3.6.19)
+      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/taro-loader': 3.6.37(@tarojs/runtime@3.6.37(@tarojs/shared@3.6.19))(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       acorn-walk: 8.3.4
       autoprefixer: 9.8.8
-      babel-loader: 8.2.1(@babel/core@7.28.5)(webpack@4.46.0)
-      copy-webpack-plugin: 5.1.2(webpack@4.46.0)
-      css-loader: 5.2.7(webpack@4.46.0)
+      babel-loader: 8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.96))
+      copy-webpack-plugin: 5.1.2(webpack@5.102.1(@swc/core@1.3.96))
+      css-loader: 5.2.7(webpack@5.102.1(@swc/core@1.3.96))
       csso-webpack-plugin: 2.0.0-beta.1
       detect-port: 1.6.1
-      file-loader: 6.2.0(webpack@4.46.0)
-      html-webpack-plugin: 4.5.2(webpack@4.46.0)
+      file-loader: 6.2.0(webpack@5.102.1(@swc/core@1.3.96))
+      html-webpack-plugin: 4.5.2(webpack@5.102.1(@swc/core@1.3.96))
       less: 4.4.2
-      less-loader: 7.3.0(less@4.4.2)(webpack@4.46.0)
+      less-loader: 7.3.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.96))
       lodash: 4.17.21
-      mini-css-extract-plugin: 0.9.0(webpack@4.46.0)
+      mini-css-extract-plugin: 0.9.0(webpack@5.102.1(@swc/core@1.3.96))
       open: 7.0.2
       ora: 5.4.1
       postcss: 8.5.6
       postcss-html-transform: 3.6.37(postcss@8.5.6)
       postcss-import: 12.0.1
-      postcss-loader: 4.3.0(postcss@8.5.6)(webpack@4.46.0)
+      postcss-loader: 4.3.0(postcss@8.5.6)(webpack@5.102.1(@swc/core@1.3.96))
       postcss-plugin-constparse: 3.6.37(postcss@8.5.6)
       postcss-pxtransform: 3.6.37(postcss@8.5.6)
       postcss-url: 8.0.0
       resolve: 1.22.11
       resolve-url-loader: 3.1.3
       sass: 1.50.0
-      sass-loader: 10.2.0(sass@1.50.0)(webpack@4.46.0)
-      style-loader: 1.3.0(webpack@4.46.0)
+      sass-loader: 10.2.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.96))
+      style-loader: 1.3.0(webpack@5.102.1(@swc/core@1.3.96))
       stylus: 0.55.0
       stylus-loader: 3.0.2(stylus@0.55.0)
-      terser-webpack-plugin: 3.1.0(webpack@4.46.0)
-      url-loader: 4.1.1(file-loader@6.2.0(webpack@4.46.0))(webpack@4.46.0)
-      webpack: 4.46.0
+      terser-webpack-plugin: 3.1.0(webpack@5.102.1(@swc/core@1.3.96))
+      url-loader: 4.1.1(file-loader@6.2.0(webpack@5.102.1(@swc/core@1.3.96)))(webpack@5.102.1(@swc/core@1.3.96))
+      webpack: 5.102.1(@swc/core@1.3.96)
       webpack-chain: 4.9.0
-      webpack-dev-server: 3.11.3(webpack@4.46.0)
+      webpack-dev-server: 3.11.3(webpack@5.102.1(@swc/core@1.3.96))
       webpack-format-messages: 2.0.6
     transitivePeerDependencies:
       - '@babel/core'
@@ -12779,7 +12795,7 @@ snapshots:
       - vue
       - webpack-cli
 
-  '@tarojs/webpack5-prebundle@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23))':
+  '@tarojs/webpack5-prebundle@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))':
     dependencies:
       '@tarojs/helper': 3.6.19
       '@tarojs/shared': 3.6.19
@@ -12787,7 +12803,7 @@ snapshots:
       enhanced-resolve: 5.18.3
       es-module-lexer: 0.10.5
       lodash: 4.17.21
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
       webpack-chain: 6.5.1
       webpack-virtual-modules: 0.5.0
     transitivePeerDependencies:
@@ -12798,7 +12814,7 @@ snapshots:
       - supports-color
       - vue
 
-  '@tarojs/webpack5-runner@3.6.19(@babel/core@7.28.5)(@swc/core@1.3.23)(@vue/compiler-sfc@3.5.22)(ejs@3.1.10)(handlebars@4.7.8)(postcss@8.5.6)(typescript@5.9.3)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23))':
+  '@tarojs/webpack5-runner@3.6.19(@babel/core@7.28.5)(@swc/core@1.3.23)(@vue/compiler-sfc@3.5.22)(ejs@3.1.10)(handlebars@4.7.8)(postcss@8.5.6)(typescript@5.9.3)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))':
     dependencies:
       '@parcel/css': 1.14.0
       '@tarojs/helper': 3.6.19
@@ -12813,35 +12829,35 @@ snapshots:
       '@tarojs/shared': 3.6.19
       '@tarojs/taro': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
       '@tarojs/taro-loader': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/webpack5-prebundle': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23))
+      '@tarojs/webpack5-prebundle': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       acorn-walk: 8.3.4
       autoprefixer: 9.8.8
-      babel-loader: 8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.23))
-      copy-webpack-plugin: 10.2.0(webpack@5.102.1(@swc/core@1.3.23))
-      css-loader: 6.11.0(webpack@5.102.1(@swc/core@1.3.23))
-      css-minimizer-webpack-plugin: 3.4.1(@parcel/css@1.14.0)(csso@5.0.5)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23))
+      babel-loader: 8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      copy-webpack-plugin: 10.2.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      css-loader: 6.11.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      css-minimizer-webpack-plugin: 3.4.1(@parcel/css@1.14.0)(csso@5.0.5)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       csso: 5.0.5
       detect-port: 1.6.1
       esbuild: 0.14.54
-      esbuild-loader: 2.18.0(webpack@5.102.1(@swc/core@1.3.23))
-      file-loader: 6.0.0(webpack@5.102.1(@swc/core@1.3.23))
+      esbuild-loader: 2.18.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      file-loader: 6.0.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       html-minifier: 4.0.0
-      html-webpack-plugin: 5.5.0(webpack@5.102.1(@swc/core@1.3.23))
+      html-webpack-plugin: 5.5.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       jsdom: 21.1.2
       less: 4.4.2
-      less-loader: 10.2.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.23))
+      less-loader: 10.2.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       loader-utils: 1.4.2
       lodash: 4.17.21
       md5: 2.3.0
       micromatch: 4.0.8
-      mini-css-extract-plugin: 2.4.6(webpack@5.102.1(@swc/core@1.3.23))
+      mini-css-extract-plugin: 2.4.6(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       miniprogram-simulate: 1.6.1
       mkdirp: 1.0.4
       ora: 5.4.1
       postcss: 8.5.6
       postcss-html-transform: 3.6.19(postcss@8.5.6)
       postcss-import: 14.1.0(postcss@8.5.6)
-      postcss-loader: 7.3.4(postcss@8.5.6)(typescript@5.9.3)(webpack@5.102.1(@swc/core@1.3.23))
+      postcss-loader: 7.3.4(postcss@8.5.6)(typescript@5.9.3)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       postcss-plugin-constparse: 3.6.19(postcss@8.5.6)
       postcss-pxtransform: 3.6.19(postcss@8.5.6)
       postcss-url: 10.1.3(postcss@8.5.6)
@@ -12849,20 +12865,20 @@ snapshots:
       resolve: 1.22.11
       resolve-url-loader: 5.0.0
       sass: 1.50.0
-      sass-loader: 12.4.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.23))
+      sass-loader: 12.4.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       sax: 1.2.4
-      style-loader: 3.3.1(webpack@5.102.1(@swc/core@1.3.23))
+      style-loader: 3.3.1(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       stylus: 0.55.0
-      stylus-loader: 6.2.0(stylus@0.55.0)(webpack@5.102.1(@swc/core@1.3.23))
-      terser-webpack-plugin: 5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23))
-      url-loader: 4.1.0(file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)))(webpack@5.102.1(@swc/core@1.3.23))
+      stylus-loader: 6.2.0(stylus@0.55.0)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      terser-webpack-plugin: 5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      url-loader: 4.1.0(file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       vm2: 3.10.0
-      vue-loader: 15.11.1(@vue/compiler-sfc@3.5.22)(css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)))(ejs@3.1.10)(handlebars@4.7.8)(lodash@4.17.21)(webpack@5.102.1(@swc/core@1.3.23))
-      webpack: 5.102.1(@swc/core@1.3.23)
+      vue-loader: 15.11.1(@vue/compiler-sfc@3.5.22)(css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)))(ejs@3.1.10)(handlebars@4.7.8)(lodash@4.17.21)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
       webpack-chain: 6.5.1
-      webpack-dev-server: 4.11.1(webpack@5.102.1(@swc/core@1.3.23))
+      webpack-dev-server: 4.11.1(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       webpack-format-messages: 2.0.6
-      webpackbar: 5.0.2(webpack@5.102.1(@swc/core@1.3.23))
+      webpackbar: 5.0.2(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
     transitivePeerDependencies:
       - '@babel/core'
       - '@rspack/core'
@@ -14006,7 +14022,7 @@ snapshots:
       schema-utils: 2.7.1
       webpack: 4.46.0
 
-  babel-loader@8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.23)):
+  babel-loader@8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       '@babel/core': 7.28.5
       find-cache-dir: 2.1.0
@@ -14014,7 +14030,17 @@ snapshots:
       make-dir: 2.1.0
       pify: 4.0.1
       schema-utils: 2.7.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
+
+  babel-loader@8.2.1(@babel/core@7.28.5)(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      '@babel/core': 7.28.5
+      find-cache-dir: 2.1.0
+      loader-utils: 1.4.2
+      make-dir: 2.1.0
+      pify: 4.0.1
+      schema-utils: 2.7.1
+      webpack: 5.102.1(@swc/core@1.3.96)
 
   babel-plugin-dynamic-import-node@2.3.3:
     dependencies:
@@ -14854,7 +14880,7 @@ snapshots:
 
   copy-text-to-clipboard@3.2.2: {}
 
-  copy-webpack-plugin@10.2.0(webpack@5.102.1(@swc/core@1.3.23)):
+  copy-webpack-plugin@10.2.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       fast-glob: 3.3.3
       glob-parent: 6.0.2
@@ -14862,7 +14888,7 @@ snapshots:
       normalize-path: 3.0.0
       schema-utils: 4.3.3
       serialize-javascript: 6.0.2
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   copy-webpack-plugin@5.1.2(webpack@4.46.0):
     dependencies:
@@ -14878,6 +14904,22 @@ snapshots:
       schema-utils: 1.0.0
       serialize-javascript: 4.0.0
       webpack: 4.46.0
+      webpack-log: 2.0.0
+
+  copy-webpack-plugin@5.1.2(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      cacache: 12.0.4
+      find-cache-dir: 2.1.0
+      glob-parent: 3.1.0
+      globby: 7.1.1
+      is-glob: 4.0.3
+      loader-utils: 1.4.2
+      minimatch: 3.1.2
+      normalize-path: 3.0.0
+      p-limit: 2.3.0
+      schema-utils: 1.0.0
+      serialize-javascript: 4.0.0
+      webpack: 5.102.1(@swc/core@1.3.96)
       webpack-log: 2.0.0
 
   core-js-compat@3.46.0:
@@ -14977,7 +15019,7 @@ snapshots:
     dependencies:
       postcss: 8.5.6
 
-  css-loader@3.4.2(webpack@5.102.1(@swc/core@1.3.23)):
+  css-loader@3.4.2(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       camelcase: 5.3.1
       cssesc: 3.0.0
@@ -14991,7 +15033,7 @@ snapshots:
       postcss-modules-values: 3.0.0
       postcss-value-parser: 4.2.0
       schema-utils: 2.7.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   css-loader@5.2.7(webpack@4.46.0):
     dependencies:
@@ -15007,7 +15049,21 @@ snapshots:
       semver: 7.7.3
       webpack: 4.46.0
 
-  css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)):
+  css-loader@5.2.7(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      icss-utils: 5.1.0(postcss@8.5.6)
+      loader-utils: 2.0.4
+      postcss: 8.5.6
+      postcss-modules-extract-imports: 3.1.0(postcss@8.5.6)
+      postcss-modules-local-by-default: 4.2.0(postcss@8.5.6)
+      postcss-modules-scope: 3.2.1(postcss@8.5.6)
+      postcss-modules-values: 4.0.0(postcss@8.5.6)
+      postcss-value-parser: 4.2.0
+      schema-utils: 3.3.0
+      semver: 7.7.3
+      webpack: 5.102.1(@swc/core@1.3.96)
+
+  css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.6)
       postcss: 8.5.6
@@ -15018,9 +15074,9 @@ snapshots:
       postcss-value-parser: 4.2.0
       semver: 7.7.3
     optionalDependencies:
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
-  css-minimizer-webpack-plugin@3.4.1(@parcel/css@1.14.0)(csso@5.0.5)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)):
+  css-minimizer-webpack-plugin@3.4.1(@parcel/css@1.14.0)(csso@5.0.5)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       cssnano: 5.1.15(postcss@8.5.6)
       jest-worker: 27.5.1
@@ -15028,7 +15084,7 @@ snapshots:
       schema-utils: 4.3.3
       serialize-javascript: 6.0.2
       source-map: 0.6.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
       '@parcel/css': 1.14.0
       csso: 5.0.5
@@ -15757,14 +15813,14 @@ snapshots:
   esbuild-linux-s390x@0.14.54:
     optional: true
 
-  esbuild-loader@2.18.0(webpack@5.102.1(@swc/core@1.3.23)):
+  esbuild-loader@2.18.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       esbuild: 0.14.54
       joycon: 3.1.1
       json5: 2.2.3
       loader-utils: 2.0.4
       tapable: 2.3.0
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
       webpack-sources: 2.3.1
 
   esbuild-netbsd-64@0.14.54:
@@ -16303,17 +16359,23 @@ snapshots:
     dependencies:
       flat-cache: 3.2.0
 
-  file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)):
+  file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       loader-utils: 2.0.4
       schema-utils: 2.7.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   file-loader@6.2.0(webpack@4.46.0):
     dependencies:
       loader-utils: 2.0.4
       schema-utils: 3.3.0
       webpack: 4.46.0
+
+  file-loader@6.2.0(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      loader-utils: 2.0.4
+      schema-utils: 3.3.0
+      webpack: 5.102.1(@swc/core@1.3.96)
 
   file-type@3.9.0: {}
 
@@ -16808,8 +16870,6 @@ snapshots:
 
   graphemer@1.4.0: {}
 
-  gsap@3.15.0: {}
-
   hammerjs@2.0.8: {}
 
   handle-thing@2.0.1: {}
@@ -16994,7 +17054,7 @@ snapshots:
 
   html-tags@2.0.0: {}
 
-  html-webpack-plugin@4.5.2(webpack@4.46.0):
+  html-webpack-plugin@4.5.2(webpack@5.102.1(@swc/core@1.3.96)):
     dependencies:
       '@types/html-minifier-terser': 5.1.2
       '@types/tapable': 1.0.12
@@ -17005,16 +17065,16 @@ snapshots:
       pretty-error: 2.1.2
       tapable: 1.1.3
       util.promisify: 1.0.0
-      webpack: 4.46.0
+      webpack: 5.102.1(@swc/core@1.3.96)
 
-  html-webpack-plugin@5.5.0(webpack@5.102.1(@swc/core@1.3.23)):
+  html-webpack-plugin@5.5.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       '@types/html-minifier-terser': 6.1.0
       html-minifier-terser: 6.1.0
       lodash: 4.17.21
       pretty-error: 4.0.0
       tapable: 2.3.0
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   htmlparser2@3.10.1:
     dependencies:
@@ -17778,11 +17838,11 @@ snapshots:
     dependencies:
       package-json: 6.5.0
 
-  less-loader@10.2.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.23)):
+  less-loader@10.2.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       klona: 2.0.6
       less: 4.4.2
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   less-loader@7.3.0(less@4.4.2)(webpack@4.46.0):
     dependencies:
@@ -17791,6 +17851,14 @@ snapshots:
       loader-utils: 2.0.4
       schema-utils: 3.3.0
       webpack: 4.46.0
+
+  less-loader@7.3.0(less@4.4.2)(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      klona: 2.0.6
+      less: 4.4.2
+      loader-utils: 2.0.4
+      schema-utils: 3.3.0
+      webpack: 5.102.1(@swc/core@1.3.96)
 
   less@3.13.1:
     dependencies:
@@ -18308,10 +18376,18 @@ snapshots:
       webpack: 4.46.0
       webpack-sources: 1.4.3
 
-  mini-css-extract-plugin@2.4.6(webpack@5.102.1(@swc/core@1.3.23)):
+  mini-css-extract-plugin@0.9.0(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      loader-utils: 1.4.2
+      normalize-url: 1.9.1
+      schema-utils: 1.0.0
+      webpack: 5.102.1(@swc/core@1.3.96)
+      webpack-sources: 1.4.3
+
+  mini-css-extract-plugin@2.4.6(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       schema-utils: 4.3.3
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   minimalistic-assert@1.0.1: {}
 
@@ -19152,11 +19228,11 @@ snapshots:
     dependencies:
       postcss: 8.5.6
 
-  postcss-html@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23):
+  postcss-html@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23):
     dependencies:
       htmlparser2: 3.10.1
       postcss: 6.0.23
-      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
+      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
 
   postcss-import@12.0.1:
     dependencies:
@@ -19186,20 +19262,30 @@ snapshots:
       semver: 7.7.3
       webpack: 4.46.0
 
-  postcss-loader@7.3.4(postcss@8.5.6)(typescript@5.9.3)(webpack@5.102.1(@swc/core@1.3.23)):
+  postcss-loader@4.3.0(postcss@8.5.6)(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      cosmiconfig: 7.1.0
+      klona: 2.0.6
+      loader-utils: 2.0.4
+      postcss: 8.5.6
+      schema-utils: 3.3.0
+      semver: 7.7.3
+      webpack: 5.102.1(@swc/core@1.3.96)
+
+  postcss-loader@7.3.4(postcss@8.5.6)(typescript@5.9.3)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       cosmiconfig: 8.3.6(typescript@5.9.3)
       jiti: 1.21.7
       postcss: 8.5.6
       semver: 7.7.3
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     transitivePeerDependencies:
       - typescript
 
-  postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23):
+  postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23):
     dependencies:
       postcss: 6.0.23
-      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
+      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
       remark: 9.0.0
       unist-util-find-all-after: 1.0.5
 
@@ -19408,13 +19494,13 @@ snapshots:
       postcss-value-parser: 4.2.0
       svgo: 2.8.0
 
-  postcss-syntax@0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23):
+  postcss-syntax@0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23):
     dependencies:
       postcss: 6.0.23
     optionalDependencies:
-      postcss-html: 0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23)
+      postcss-html: 0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23)
       postcss-less: 2.0.0
-      postcss-markdown: 0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23)
+      postcss-markdown: 0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23)
       postcss-scss: 1.0.6
 
   postcss-unique-selectors@5.1.1(postcss@8.5.6):
@@ -20113,11 +20199,22 @@ snapshots:
     optionalDependencies:
       sass: 1.50.0
 
-  sass-loader@12.4.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.23)):
+  sass-loader@10.2.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      klona: 2.0.6
+      loader-utils: 2.0.4
+      neo-async: 2.6.2
+      schema-utils: 3.3.0
+      semver: 7.7.3
+      webpack: 5.102.1(@swc/core@1.3.96)
+    optionalDependencies:
+      sass: 1.50.0
+
+  sass-loader@12.4.0(sass@1.50.0)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       klona: 2.0.6
       neo-async: 2.6.2
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
       sass: 1.50.0
 
@@ -20727,21 +20824,21 @@ snapshots:
     dependencies:
       escape-string-regexp: 1.0.5
 
-  style-loader@1.3.0(webpack@4.46.0):
+  style-loader@1.3.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       loader-utils: 2.0.4
       schema-utils: 2.7.1
-      webpack: 4.46.0
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
-  style-loader@1.3.0(webpack@5.102.1(@swc/core@1.3.23)):
+  style-loader@1.3.0(webpack@5.102.1(@swc/core@1.3.96)):
     dependencies:
       loader-utils: 2.0.4
       schema-utils: 2.7.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.96)
 
-  style-loader@3.3.1(webpack@5.102.1(@swc/core@1.3.23)):
+  style-loader@3.3.1(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   style-search@0.1.0: {}
 
@@ -20776,9 +20873,9 @@ snapshots:
       normalize-selector: 0.2.0
       pify: 3.0.0
       postcss: 6.0.23
-      postcss-html: 0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23)
+      postcss-html: 0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23)
       postcss-less: 2.0.0
-      postcss-markdown: 0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23)
+      postcss-markdown: 0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23)
       postcss-media-query-parser: 0.2.3
       postcss-reporter: 5.0.0
       postcss-resolve-nested-selector: 0.1.6
@@ -20786,7 +20883,7 @@ snapshots:
       postcss-sass: 0.3.5
       postcss-scss: 1.0.6
       postcss-selector-parser: 3.1.2
-      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
+      postcss-syntax: 0.28.0(postcss-html@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-less@2.0.0)(postcss-markdown@0.28.0(postcss-syntax@0.28.0(postcss-less@2.0.0)(postcss-scss@1.0.6)(postcss@8.5.6))(postcss@6.0.23))(postcss-scss@1.0.6)(postcss@6.0.23)
       postcss-value-parser: 3.3.1
       resolve-from: 4.0.0
       signal-exit: 3.0.7
@@ -20807,13 +20904,13 @@ snapshots:
       stylus: 0.55.0
       when: 3.6.4
 
-  stylus-loader@6.2.0(stylus@0.55.0)(webpack@5.102.1(@swc/core@1.3.23)):
+  stylus-loader@6.2.0(stylus@0.55.0)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       fast-glob: 3.3.3
       klona: 2.0.6
       normalize-path: 3.0.0
       stylus: 0.55.0
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   stylus@0.55.0:
     dependencies:
@@ -20914,14 +21011,14 @@ snapshots:
       mkdirp: 1.0.4
       yallist: 4.0.0
 
-  taro-code@4.1.0(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3)))(@tarojs/react@4.1.7(react@19.2.0))(@tarojs/runtime@4.1.7)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.37)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@4.46.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0):
+  taro-code@4.1.0(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/mini-runner@3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3)))(@tarojs/react@4.1.7(react@19.2.0))(@tarojs/runtime@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/webpack-runner@3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.96)))(react-dom@19.2.0(react@19.2.0))(react@19.2.0):
     dependencies:
-      '@tarojs/components': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/mini-runner': 3.6.37(@tarojs/components@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(postcss@8.5.6)(react@19.2.0)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@4.1.7)(@tarojs/shared@3.6.37)(@tarojs/taro@3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/components': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/mini-runner': 3.6.37(@tarojs/components@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(@tarojs/runtime@3.6.19)(@tarojs/shared@3.6.19)(@tarojs/taro@3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3)))(postcss@8.5.6)(react@19.2.0)(rework-visit@1.0.0)(rework@1.0.1)(vue@3.5.22(typescript@5.9.3))
       '@tarojs/react': 4.1.7(react@19.2.0)
-      '@tarojs/runtime': 4.1.7
-      '@tarojs/taro': 3.6.37(@tarojs/helper@3.6.37)(@tarojs/runtime@4.1.7)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
-      '@tarojs/webpack-runner': 3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.37)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@4.46.0)
+      '@tarojs/runtime': 3.6.19
+      '@tarojs/taro': 3.6.19(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))
+      '@tarojs/webpack-runner': 3.6.37(@babel/core@7.28.5)(@tarojs/shared@3.6.19)(postcss@8.5.6)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.96))
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
@@ -20953,17 +21050,43 @@ snapshots:
     transitivePeerDependencies:
       - bluebird
 
-  terser-webpack-plugin@5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)):
+  terser-webpack-plugin@3.1.0(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      cacache: 15.3.0
+      find-cache-dir: 3.3.2
+      jest-worker: 26.6.2
+      p-limit: 3.1.0
+      schema-utils: 2.7.1
+      serialize-javascript: 4.0.0
+      source-map: 0.6.1
+      terser: 4.8.1
+      webpack: 5.102.1(@swc/core@1.3.96)
+      webpack-sources: 1.4.3
+    transitivePeerDependencies:
+      - bluebird
+
+  terser-webpack-plugin@5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       serialize-javascript: 6.0.2
       terser: 5.44.0
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
       '@swc/core': 1.3.23
       esbuild: 0.14.54
+
+  terser-webpack-plugin@5.3.14(@swc/core@1.3.96)(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      jest-worker: 27.5.1
+      schema-utils: 4.3.3
+      serialize-javascript: 6.0.2
+      terser: 5.44.0
+      webpack: 5.102.1(@swc/core@1.3.96)
+    optionalDependencies:
+      '@swc/core': 1.3.96
 
   terser@4.8.1:
     dependencies:
@@ -21355,23 +21478,32 @@ snapshots:
 
   urix@0.1.0: {}
 
-  url-loader@4.1.0(file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)))(webpack@5.102.1(@swc/core@1.3.23)):
+  url-loader@4.1.0(file-loader@6.0.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       loader-utils: 2.0.4
       mime-types: 2.1.35
       schema-utils: 2.7.1
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
-      file-loader: 6.0.0(webpack@5.102.1(@swc/core@1.3.23))
+      file-loader: 6.0.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
 
-  url-loader@4.1.1(file-loader@6.2.0(webpack@4.46.0))(webpack@4.46.0):
+  url-loader@4.1.1(file-loader@6.2.0(webpack@5.102.1(@swc/core@1.3.96)))(webpack@4.46.0):
     dependencies:
       loader-utils: 2.0.4
       mime-types: 2.1.35
       schema-utils: 3.3.0
       webpack: 4.46.0
     optionalDependencies:
-      file-loader: 6.2.0(webpack@4.46.0)
+      file-loader: 6.2.0(webpack@5.102.1(@swc/core@1.3.96))
+
+  url-loader@4.1.1(file-loader@6.2.0(webpack@5.102.1(@swc/core@1.3.96)))(webpack@5.102.1(@swc/core@1.3.96)):
+    dependencies:
+      loader-utils: 2.0.4
+      mime-types: 2.1.35
+      schema-utils: 3.3.0
+      webpack: 5.102.1(@swc/core@1.3.96)
+    optionalDependencies:
+      file-loader: 6.2.0(webpack@5.102.1(@swc/core@1.3.96))
 
   url-parse-lax@3.0.0:
     dependencies:
@@ -21558,15 +21690,15 @@ snapshots:
 
   vue-hot-reload-api@2.3.4: {}
 
-  vue-loader@15.11.1(@vue/compiler-sfc@3.5.22)(css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)))(ejs@3.1.10)(handlebars@4.7.8)(lodash@4.17.21)(webpack@5.102.1(@swc/core@1.3.23)):
+  vue-loader@15.11.1(@vue/compiler-sfc@3.5.22)(css-loader@6.11.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)))(ejs@3.1.10)(handlebars@4.7.8)(lodash@4.17.21)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       '@vue/component-compiler-utils': 3.3.0(ejs@3.1.10)(handlebars@4.7.8)(lodash@4.17.21)
-      css-loader: 6.11.0(webpack@5.102.1(@swc/core@1.3.23))
+      css-loader: 6.11.0(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       hash-sum: 1.0.2
       loader-utils: 1.4.2
       vue-hot-reload-api: 2.3.4
       vue-style-loader: 4.1.3
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
       '@vue/compiler-sfc': 3.5.22
     transitivePeerDependencies:
@@ -21624,12 +21756,12 @@ snapshots:
       - walrus
       - whiskers
 
-  vue-loader@17.4.2(@vue/compiler-sfc@3.5.22)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)):
+  vue-loader@17.4.2(@vue/compiler-sfc@3.5.22)(vue@3.5.22(typescript@5.9.3))(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       chalk: 4.1.2
       hash-sum: 2.0.0
       watchpack: 2.4.4
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
     optionalDependencies:
       '@vue/compiler-sfc': 3.5.22
       vue: 3.5.22(typescript@5.9.3)
@@ -21697,25 +21829,25 @@ snapshots:
       deepmerge: 1.5.2
       javascript-stringify: 2.1.0
 
-  webpack-dev-middleware@3.7.3(webpack@4.46.0):
+  webpack-dev-middleware@3.7.3(webpack@5.102.1(@swc/core@1.3.96)):
     dependencies:
       memory-fs: 0.4.1
       mime: 2.6.0
       mkdirp: 0.5.6
       range-parser: 1.2.1
-      webpack: 4.46.0
+      webpack: 5.102.1(@swc/core@1.3.96)
       webpack-log: 2.0.0
 
-  webpack-dev-middleware@5.3.4(webpack@5.102.1(@swc/core@1.3.23)):
+  webpack-dev-middleware@5.3.4(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       colorette: 2.0.20
       memfs: 3.5.3
       mime-types: 2.1.35
       range-parser: 1.2.1
       schema-utils: 4.3.3
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
-  webpack-dev-server@3.11.3(webpack@4.46.0):
+  webpack-dev-server@3.11.3(webpack@5.102.1(@swc/core@1.3.96)):
     dependencies:
       ansi-html-community: 0.0.8
       bonjour: 3.5.0
@@ -21746,8 +21878,8 @@ snapshots:
       strip-ansi: 3.0.1
       supports-color: 6.1.0
       url: 0.11.4
-      webpack: 4.46.0
-      webpack-dev-middleware: 3.7.3(webpack@4.46.0)
+      webpack: 5.102.1(@swc/core@1.3.96)
+      webpack-dev-middleware: 3.7.3(webpack@5.102.1(@swc/core@1.3.96))
       webpack-log: 2.0.0
       ws: 6.2.3
       yargs: 13.3.2
@@ -21755,7 +21887,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  webpack-dev-server@4.11.1(webpack@5.102.1(@swc/core@1.3.23)):
+  webpack-dev-server@4.11.1(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       '@types/bonjour': 3.5.13
       '@types/connect-history-api-fallback': 1.5.4
@@ -21784,8 +21916,8 @@ snapshots:
       serve-index: 1.9.1(supports-color@6.1.0)
       sockjs: 0.3.24
       spdy: 4.0.2(supports-color@6.1.0)
-      webpack: 5.102.1(@swc/core@1.3.23)
-      webpack-dev-middleware: 5.3.4(webpack@5.102.1(@swc/core@1.3.23))
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
+      webpack-dev-middleware: 5.3.4(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       ws: 8.18.3
     transitivePeerDependencies:
       - bufferutil
@@ -21850,7 +21982,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  webpack@5.102.1(@swc/core@1.3.23):
+  webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54):
     dependencies:
       '@types/eslint-scope': 3.7.7
       '@types/estree': 1.0.8
@@ -21874,7 +22006,7 @@ snapshots:
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.0
-      terser-webpack-plugin: 5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23))
+      terser-webpack-plugin: 5.3.14(@swc/core@1.3.23)(esbuild@0.14.54)(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54))
       watchpack: 2.4.4
       webpack-sources: 3.3.3
     transitivePeerDependencies:
@@ -21882,13 +22014,45 @@ snapshots:
       - esbuild
       - uglify-js
 
-  webpackbar@5.0.2(webpack@5.102.1(@swc/core@1.3.23)):
+  webpack@5.102.1(@swc/core@1.3.96):
+    dependencies:
+      '@types/eslint-scope': 3.7.7
+      '@types/estree': 1.0.8
+      '@types/json-schema': 7.0.15
+      '@webassemblyjs/ast': 1.14.1
+      '@webassemblyjs/wasm-edit': 1.14.1
+      '@webassemblyjs/wasm-parser': 1.14.1
+      acorn: 8.15.0
+      acorn-import-phases: 1.0.4(acorn@8.15.0)
+      browserslist: 4.27.0
+      chrome-trace-event: 1.0.4
+      enhanced-resolve: 5.18.3
+      es-module-lexer: 1.7.0
+      eslint-scope: 5.1.1
+      events: 3.3.0
+      glob-to-regexp: 0.4.1
+      graceful-fs: 4.2.11
+      json-parse-even-better-errors: 2.3.1
+      loader-runner: 4.3.1
+      mime-types: 2.1.35
+      neo-async: 2.6.2
+      schema-utils: 4.3.3
+      tapable: 2.3.0
+      terser-webpack-plugin: 5.3.14(@swc/core@1.3.96)(webpack@5.102.1(@swc/core@1.3.96))
+      watchpack: 2.4.4
+      webpack-sources: 3.3.3
+    transitivePeerDependencies:
+      - '@swc/core'
+      - esbuild
+      - uglify-js
+
+  webpackbar@5.0.2(webpack@5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)):
     dependencies:
       chalk: 4.1.2
       consola: 2.15.3
       pretty-time: 1.1.0
       std-env: 3.10.0
-      webpack: 5.102.1(@swc/core@1.3.23)
+      webpack: 5.102.1(@swc/core@1.3.23)(esbuild@0.14.54)
 
   websocket-driver@0.7.4:
     dependencies:
