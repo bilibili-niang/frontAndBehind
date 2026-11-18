@@ -215,6 +215,8 @@ export interface IllegalRequestLog {
 }
 
 export const logIllegalRequest = async (payload: IllegalRequestLog) => {
+  // LOG_DB=false：本地 dev 连远程库场景不写远程 illegal_request 表（2026-11-18 与 dbAppender 同口径）
+  if (process.env.LOG_DB === 'false') return
   try {
     const { default: IllegalRequest } = await import('@/schema/illegalRequest')
     const record = {

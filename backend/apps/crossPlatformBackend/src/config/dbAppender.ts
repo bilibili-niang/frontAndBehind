@@ -14,6 +14,9 @@ import type { LoggingEvent } from 'log4js'
 const QUEUE_LIMIT = 10000
 const FLUSH_INTERVAL_MS = 2000
 
+/** LOG_DB=false 时 appender 直丢弃（本地 dev 连远程库场景：不污染生产 app_log 统计，2026-11-18） */
+const isDbLogDisabled = () => process.env.LOG_DB === 'false'
+
 interface BufferedLog {
   level: string
   category: string
@@ -68,6 +71,7 @@ const startTimer = () => {
 export const configure = (config: any, layouts: any) => {
   const layout = layouts.messagePassThroughLayout
   return (logEvent: LoggingEvent) => {
+    if (isDbLogDisabled()) return
     const levelStr = logEvent.level.levelStr.toLowerCase()
     // trace/debug 级不入库：高频遥测（逐 hit 缓存、逐条刮削进度、逐次 provider 搜索）
     // 在 enrich 批期一天 9w+ 行灌爆 app_log（2026-10-11 实测 78% 写入量），排查价值低；
