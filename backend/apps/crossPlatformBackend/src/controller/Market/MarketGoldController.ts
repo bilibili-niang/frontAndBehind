@@ -72,8 +72,8 @@ export class MarketGoldController {
     }
   }
 
-  /** 盘中细粒度序列（小时线/分钟线走势图）——granularity 非法直接 BAD_REQUEST，不静默回落 */
-  @routeConfig({ method: 'get', path: '/market/gold/bars', summary: '黄金盘中细粒度序列（hour/minute K 线，barTime 升序）', tags: ['市场情报'] })
+  /** 细粒度序列（走势四粒度）——granularity 非法直接 BAD_REQUEST，不静默回落 */
+  @routeConfig({ method: 'get', path: '/market/gold/bars', summary: '黄金细粒度序列（day/hour/min5/minute K 线，barTime 升序）', tags: ['市场情报'] })
   @middlewares([jwtMust, roleMust('admin')])
   @responses(MarketCommonRes)
   async bars(ctx: Context) {
@@ -84,8 +84,8 @@ export class MarketGoldController {
         return
       }
       const granularity = q.granularity || 'hour'
-      if (granularity !== 'hour' && granularity !== 'minute') {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'granularity 仅支持 hour/minute', data: null })
+      if (!['day', 'hour', 'min5', 'minute'].includes(granularity)) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: 'granularity 仅支持 day/hour/min5/minute', data: null })
         return
       }
       const data = await service.bars({
@@ -93,7 +93,7 @@ export class MarketGoldController {
         granularity,
         dateFrom: q.dateFrom,
         dateTo: q.dateTo,
-        size: normalizePage(q.size, 2000, 5000)
+        size: normalizePage(q.size, 2000, 10000)
       })
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取黄金细粒度序列成功', data })
     } catch (e: unknown) {

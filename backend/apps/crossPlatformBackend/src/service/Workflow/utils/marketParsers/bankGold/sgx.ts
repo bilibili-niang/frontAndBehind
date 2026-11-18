@@ -88,8 +88,8 @@ export async function fetchUsdContext(): Promise<UsdContext> {
 
 // ============ 盘中细粒度 K 线（黄金盘中细粒度行情，.docs/11-18/黄金盘中细粒度行情需求.md） ============
 
-/** 细粒度粒度档：hour = klt=60（源端约 13 天）| minute = klt=1（源端约 2 天） */
-export type GoldKlineGranularity = 'hour' | 'minute'
+/** 细粒度粒度档（源端回补深度实测 2026-11-18）：day = klt=101（全历史至 2004 年）| hour = klt=60 / min5 = klt=5（约 13 天）| minute = klt=1（约 2 天） */
+export type GoldKlineGranularity = 'day' | 'hour' | 'min5' | 'minute'
 
 const KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get'
 
@@ -109,7 +109,7 @@ export interface NormalizedGoldBar {
   amount: number | null
 }
 
-const kltOf = (g: GoldKlineGranularity): number => (g === 'hour' ? 60 : 1)
+const kltOf = (g: GoldKlineGranularity): number => (g === 'day' ? 101 : g === 'hour' ? 60 : g === 'min5' ? 5 : 1)
 
 /** K 线行数值转 number（空串/非数值 → null，不造 0——0 是真实价不可与缺失混淆） */
 const barNum = (v: string | undefined): number | null => {
@@ -121,25 +121,27 @@ const barNum = (v: string | undefined): number | null => {
 /**
  * 解析 push2his K 线响应（纯函数，单测直测）。
  * 列序（2026-11-18 AU9999 实测）：date,open,close,high,low,volume,amount,amplitude。
- * date 形如 '2026-11-05 21:00'（小时线带时分）；分钟线 '2026-11-17 20:01'。
+ * date 格式由档位决定预期：day = 'YYYY-MM-DD'（日线无时分，归一 00:00:00 起点）；
+ * hour/min5/minute 带时分（如 '2026-11-05 21:00'）。格式不符即抛错（档位期望是唯一口径，不是兜底分支）。
  * 格式漂移抛错（不静默产空——源结构变动要能被 sourceStatus 看见）。
  */
 export function parseSgxKline(json: any, opts: { sourceId: string; productName?: string | null; granularity: GoldKlineGranularity }): NormalizedGoldBar[] {
   const klines: unknown = json?.data?.klines
   if (!Array.isArray(klines)) throw new Error(`push2his K 线无数据（${opts.sourceId}）：接口改版或 secid 无效`)
+  const datePattern = opts.granularity === 'day' ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
   const bars: NormalizedGoldBar[] = []
   for (const line of klines) {
     if (typeof line !== 'string') throw new Error(`push2his K 线行非字符串（${opts.sourceId}）`)
     const p = line.split(',')
-    if (p.length < 7 || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(p[0])) {
-      throw new Error(`push2his K 线行格式漂移（${opts.sourceId}）：${line.slice(0, 60)}`)
+    if (p.length < 7 || !datePattern.test(p[0])) {
+      throw new Error(`push2his K 线行格式漂移（${opts.sourceId}/${opts.granularity}）：${line.slice(0, 60)}`)
     }
     bars.push({
       sourceType: 'sgx',
       sourceId: opts.sourceId,
       productName: opts.productName ?? null,
       granularity: opts.granularity,
-      barTime: p[0],
+      barTime: opts.granularity === 'day' ? `${p[0]} 00:00:00` : p[0],
       open: barNum(p[1]),
       close: barNum(p[2]),
       high: barNum(p[3]),
@@ -152,9 +154,9 @@ export function parseSgxKline(json: any, opts: { sourceId: string; productName?:
 }
 
 /**
- * 拉取单品种细粒度 K 线（hour/minute 一档一次请求）。
- * secid = 118.<品种代码>（m:118 板块口径，2026-11-18 实测 klt=60 拉通 113 根 / klt=1 拉通 494 根）。
- * lmt=5000：分钟线 2 天约 500 根、小时线 13 天约 113 根，余量充足且防源端全量拖库。
+ * 拉取单品种 K 线（day/hour/min5/minute 一档一次请求）。
+ * secid = 118.<品种代码>（m:118 板块口径，2026-11-18 实测）。
+ * lmt 按档位：day 全历史已 5565 根且逐年增，取 10000 防截断；分钟系源端深度有限，5000 余量充足。
  */
 export async function fetchSgxKlineBars(opts: {
   sourceId: string
@@ -165,7 +167,7 @@ export async function fetchSgxKlineBars(opts: {
   const url =
     `${KLINE_URL}?secid=118.${encodeURIComponent(opts.sourceId)}` +
     '&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56,f57,f58' +
-    `&klt=${kltOf(opts.granularity)}&fqt=1&end=20500101&lmt=5000`
+    `&klt=${kltOf(opts.granularity)}&fqt=1&end=20500101&lmt=${opts.granularity === 'day' ? 10000 : 5000}`
   const res = await fetch(url, {
     headers: { 'User-Agent': UA, Referer: 'https://quote.eastmoney.com/' },
     ...(opts.signal ? { signal: opts.signal } : {})

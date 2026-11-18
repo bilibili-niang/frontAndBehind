@@ -4,8 +4,8 @@
  *
  * echarts/core 按需注册 + chartTheme 统一主题适配（market 域惯例，禁止自起 echarts.init）；
  * 单品种单线，红涨绿跌只用于区间首尾比较，主线走主题色。
- * 数据入参统一为 points（日线由 GoldQuoteRow 映射、小时/分钟线由 GoldBarRow 映射），
- * 粒度只影响 X 轴时间标签格式：day → MM-DD；hour/minute → MM-DD HH:mm。
+ * 数据入参统一为 points（四档粒度均由 GoldBarRow 映射），
+ * 粒度只影响 X 轴时间标签格式：day → YYYY-MM-DD；hour/min5/minute → MM-DD HH:mm。
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import * as echarts from 'echarts/core'
