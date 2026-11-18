@@ -70,7 +70,6 @@ export default defineComponent({
 
     // 用户列表相关
     const { Table: UserTable } = useSearchTable({
-      title: "用户列表",
       requestURL: "/api/user/list",
       table: {
         columns: [

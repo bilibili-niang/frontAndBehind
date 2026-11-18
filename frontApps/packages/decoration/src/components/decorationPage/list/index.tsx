@@ -12,7 +12,6 @@ export default defineComponent({
   setup(props) {
     const store = useDecorationStore()
     const { Table, refresh } = useSearchTable({
-      title: '自定义装修列表',
       // 统一向后端传 scene；分页与筛选参数由 useSearchTable 传递
       requestURL: '/api/decorate/customize/list',
       onInterceptRequest: (params) => {

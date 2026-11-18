@@ -61,7 +61,6 @@ export default defineComponent({
     const openLogs = () => {
       const { Table } = useSearchTable({
         key: `cron-job-logs-${props.jobId}`,
-        title: '执行日志',
         requestURL: `/api/cron/jobs/${props.jobId}/logs`,
         filter: {
           list: [

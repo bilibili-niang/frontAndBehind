@@ -115,7 +115,6 @@ export default defineComponent({
 
     const { Table, refresh: tableRefresh } = useSearchTable({
       key: 'cron-job-list',
-      title: '定时任务',
       className: 'cron-job-list',
       requestURL: '/api/cron/jobs',
       toolbar: (

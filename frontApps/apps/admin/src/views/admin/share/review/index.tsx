@@ -80,7 +80,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       key: 'admin-share-review',
-      title: '资源审查',
       className: 'admin-share-review',
       requestURL: '/api/admin/share/review/list',
       filter: { list: [] },

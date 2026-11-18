@@ -30,7 +30,6 @@ export const OperateLog = defineComponent({
     })
 
     const { Table } = useSearchTable({
-      title: '操作日志',
       requestURL: '/null-cornerstone-system/operateLog',
       onInterceptRequest: (params) => ({ ...params, scene: scene.value }),
       filter: {

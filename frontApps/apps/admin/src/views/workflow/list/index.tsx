@@ -100,7 +100,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       key: "workflow-definition-list",
-      title: "工作流编排",
       className: "workflow-list",
       requestURL: "/api/workflow/list",
       toolbar: (

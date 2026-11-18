@@ -13,7 +13,6 @@ const DECORATE_SCENE = import.meta.env.VITE_APP_SCENE
 export default defineComponent({
   setup() {
     const { Table, refresh } = useSearchTable({
-      title: '导航管理',
       requestURL: '/api/navigation/list',
       onInterceptRequest: (params) => ({ ...params, scene: DECORATE_SCENE }),
       toolbar: (() => {

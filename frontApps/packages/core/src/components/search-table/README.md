@@ -54,7 +54,7 @@
 
 ```tsx
 const { Table, refresh } = useSearchTable({
-  title: '菜单管理',
+  // 页面主表格禁传 title（菜单已展示页面标题，ESLint 强制，见 AGENTS.md §7.8）
   requestURL: '/api/menu',
   table: {
     columns: []
@@ -70,7 +70,7 @@ return () => <div>{Table}</div>
 
 - `key?: string` — 表格唯一 key（`columnSettings` 持久化依赖它）
 - `className?: string` — 作用于外层 `st-wrapper`
-- `title?: any` — 标题，支持函数形式
+- `title?: any` — 区块标题，支持函数形式；**仅供同页多表格区分区块**（如 shareHealth），页面主表格禁传
 - `titleBehind?: any` — 标题右侧内容
 - `toolbar?: any` — 工具栏内容
 

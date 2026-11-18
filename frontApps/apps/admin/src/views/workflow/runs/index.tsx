@@ -27,7 +27,6 @@ export default defineComponent({
 
     const { Table } = useSearchTable({
       key: "workflow-run-list",
-      title: presetDefinitionId ? `运行历史（工作流 #${presetDefinitionId}）` : "运行历史",
       className: "workflow-runs",
       requestURL: "/api/workflow/run/list",
       filter: {

@@ -79,7 +79,11 @@ export interface SearchTableConfig {
   /** 表格的key，全局唯一 */
   key?: string
   className?: string
-  /** 表格标题 */
+  /**
+   * 区块标题（h2）。⚠️ 仅供同页多表格场景区分区块用（如 shareHealth 的「健康度趋势/异常资源」）；
+   * 页面主表格【禁止传】——左侧菜单已展示页面标题，重复渲染属冗余（ESLint no-restricted-syntax 拦截）。
+   * 不传时组件也不会自动回退到菜单标题。
+   */
   title?: any
   titleBehind?: any
   /** 工具栏 */

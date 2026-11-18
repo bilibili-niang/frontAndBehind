@@ -172,7 +172,6 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       key: "workflow-email-template-list",
-      title: "邮件模板库",
       className: "workflow-templates",
       requestURL: "/api/workflow/template/list",
       toolbar: <Button type="primary" onClick={() => onCreate()}>新建模板</Button>,
