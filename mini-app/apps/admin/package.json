@@ -50,7 +50,6 @@
     "@pkg/styles": "workspace:*",
     "@pkg/utils": "workspace:*",
     "@pkg/deck": "workspace:*",
-    "@pkg/shared": "workspace:*",
     "taro-code": "^4.0.1",
     "mockjs": "^1.1.0"
   }

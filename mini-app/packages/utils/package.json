@@ -5,6 +5,10 @@
   "type": "module",
   "main": "./index.ts",
   "module": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./constants": "./constants/index.ts"
+  },
   "dependencies": {
     "gsap": "^3.14.2"
   }

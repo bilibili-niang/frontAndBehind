@@ -18,7 +18,7 @@ import { IOrderDetail } from '../../../../api/order/types'
 import { $getCouponAuditRecords, $postAuditDynamicCoupon, $postAuditStaticCoupon } from '../../../../api/coupon'
 import { ModalActions } from '@pkg/core'
 import OrderGoodsItem from '../../../../components/order-goods-item'
-import { STORE_COUPON_MODE_DYNAMIC, STORE_COUPON_MODE_STATIC } from '@pkg/shared/constants'
+import { STORE_COUPON_MODE_DYNAMIC, STORE_COUPON_MODE_STATIC } from '@pkg/utils/constants'
 
 export const useCouponAudit = async (options: {
   goodsId: string
