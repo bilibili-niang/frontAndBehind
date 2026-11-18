@@ -331,7 +331,7 @@ export default defineComponent({
               onReport={openReportModal}
             />
 
-            {permissionStore.isAdmin && (
+            {permissionStore.hasPermission('share:manage') && (
               <div class="share-detail__admin-bar">
                 <ShareResourceActions
                   record={share}
@@ -400,8 +400,8 @@ export default defineComponent({
                 truncated={Boolean(share.fileTree?.truncated)}
                 platform={share.platform}
                 highlightFid={resumeFid.value || null}
-                onPlayFile={permissionStore.isAdmin ? handlePlayFile : undefined}
-                onPlayPrefetch={permissionStore.isAdmin ? handlePlayPrefetch : undefined}
+                onPlayFile={permissionStore.hasPermission('share:manage') ? handlePlayFile : undefined}
+                onPlayPrefetch={permissionStore.hasPermission('share:manage') ? handlePlayPrefetch : undefined}
               />
             </section>
           </main>

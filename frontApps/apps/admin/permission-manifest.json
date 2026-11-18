@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T15:18:45.429Z",
+  "generatedAt": "2026-11-18T16:17:47.490Z",
   "pages": [
     {
       "path": "/admin",
@@ -38,7 +38,7 @@
     },
     {
       "path": "/admin/shareHealth",
-      "code": "admin:shareHealth",
+      "code": "admin:sharehealth",
       "title": "资源健康度"
     },
     {
