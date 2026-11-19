@@ -173,7 +173,11 @@ test('新浪期货实时报价行解析：nf_ 系逗号串 → 归一 quote（�
   assert.equal(q.prevClose, 814.06) // parts[4] 昨结算
   assert.equal(q.changeAmt, 11.74) // 825.8 - 814.06
   assert.equal(q.changePct, 1.44)
-  assert.equal(q.tradeDate, '2026-11-18')
+  // tradeDate = 解析当天（todayBeijing()，非行内日期列 parts[17]——该列只进 extra.raw）。
+  // 2026-11-19 修正：原断言硬编码写测试当日 '2026-11-18'，跨日必挂（当日实爆）。
+  const todayBeijing = (): string => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+  assert.equal(q.tradeDate, todayBeijing())
+  assert.equal((q.extra as any)?.raw?.date, '2026-11-18') // 行内日期进 extra
   // 缺价格（停盘空串）抛错
   assert.throws(
     () => parseSinaFuturesQuote('黄金连续,150000,,,,,,,,,,,,,,,2026-11-18', { sourceId: 'AU0', productName: '沪金主连' }),
