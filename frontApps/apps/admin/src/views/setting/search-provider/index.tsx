@@ -19,7 +19,6 @@ export default defineComponent({
       <div class="search-provider-setting">
         <div class="search-provider-setting__header">
           <div>
-            <h2>搜索接口配置</h2>
             <p>管理网盘爬取使用的搜索接口，支持 SerpAPI 和博查API。</p>
           </div>
         </div>

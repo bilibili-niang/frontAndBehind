@@ -53,7 +53,6 @@ export default defineComponent({
       <div class="pan-crawl-page">
         <div class="pan-crawl-page__header">
           <div>
-            <h2>网盘资源爬取</h2>
             <p>创建任务后在同一页面跟踪进度，结果按任务独立保存。</p>
           </div>
           <Button type="primary" onClick={() => { createOpen.value = true }}>创建爬取任务</Button>

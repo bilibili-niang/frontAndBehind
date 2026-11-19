@@ -62,7 +62,6 @@ export default defineComponent({
       <div class="quark-play-setting">
         <div class="quark-play-setting__header">
           <div>
-            <h2>夸克播放配置</h2>
             <p>配置夸克网盘登录 cookie，启用资源详情页文件树在线播放。</p>
           </div>
         </div>
