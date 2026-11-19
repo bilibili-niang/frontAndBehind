@@ -22,6 +22,7 @@ import MarketService, {
   beijingToday,
   clampAmount,
   computeHit,
+  normalizePrimarySource,
   validateWatchedFocus
 } from '@/service/Market/MarketService'
 import type { NormalizedNews, NormalizedQuote } from '@/service/Workflow/utils/marketParsers/normalize'
@@ -74,6 +75,20 @@ test('beijingToday：YYYY-MM-DD 形态 + 默认订阅骨架含双方向与示例
   assert.equal(DEFAULT_SUBSCRIPTION.directions[0].symbols[0].code, '588000')
   assert.equal(DEFAULT_SUBSCRIPTION.directions[0].symbols[0].watched, true)
   assert.equal(DEFAULT_SUBSCRIPTION.directions[1].symbols.some(s => s.type === 'rate'), true)
+})
+
+test('normalizePrimarySource：清单内保持 / 清单外回退首启用源 / 全空保持原值（2026-11-19 审查 P3）', () => {
+  // 主源在启用清单内 → 原样保持
+  assert.equal(normalizePrimarySource({ primarySource: 'tencent', sources: ['eastmoney', 'tencent'] }), 'tencent')
+  // 主源不在清单（被关掉后保存）→ 回退首个启用源
+  assert.equal(normalizePrimarySource({ primarySource: 'tencent', sources: ['eastmoney', 'sina'] }), 'eastmoney')
+  // 主源缺省 → 'eastmoney'
+  assert.equal(normalizePrimarySource({}), 'eastmoney')
+  // sources 全空（源全关保存）→ 无可回退，保持原值（展示层兜底与前端口径一致）
+  assert.equal(normalizePrimarySource({ primarySource: 'tencent', sources: [] }), 'tencent')
+  assert.equal(normalizePrimarySource({ primarySource: 'tencent' }), 'tencent')
+  // sources 含脏元素 → 过滤后不影响回退
+  assert.equal(normalizePrimarySource({ primarySource: 'xxx', sources: ['', 'sina'] }), 'sina')
 })
 
 // ---------- ② DB 集成（连不上开发库自动 skip） ----------
@@ -311,4 +326,34 @@ dbTest('hitStats：聚合返回且命中率在合法区间', async () => {
   const stats = await service.repo.hitStats('tech')
   assert.ok(stats.total >= 1)
   assert.ok(stats.hitRate === null || (stats.hitRate >= 0 && stats.hitRate <= 100))
+  // 2026-11-19 hold 拆分：字段存在（向后兼容新增），各计数非负
+  assert.ok(typeof stats.holdCount === 'number' && stats.holdCount >= 0)
+  assert.ok(stats.pendingCount >= 0)
+})
+
+dbTest('hitStats hold 拆分：hold 行计入 holdCount 不计入 pendingCount（语义拆分回归）', async () => {
+  // 前后差值断言（绝对计数会被同文件前序用例的 tech 存量行干扰）：
+  // 独立日期直建三行，绕开 uk (tradeDate,direction,slot) 与 saveRunResults 的 find-then-write 复用
+  const D_BUY = '2000-01-02'
+  const D_REDUCE = '2000-01-03'
+  const D_HOLD = '2000-01-04'
+  const before = await service.repo.hitStats('tech')
+  await MarketOutlook.bulkCreate(
+    [
+      // buy 待回填：hit=null 且 action≠hold → 计入 pendingCount
+      { tradeDate: D_BUY, direction: 'tech', slot: 'am', benchmarkSymbol: '1.000688', action: 'buy', conviction: 'medium', hit: null, actualChangePct: null },
+      // reduce 已回填 miss：hit=false → 计入 missCount
+      { tradeDate: D_REDUCE, direction: 'tech', slot: 'pm', benchmarkSymbol: '1.000688', action: 'reduce', conviction: 'low', hit: false, actualChangePct: 1.01 },
+      // hold 已回填：hit 恒 null（computeHit 观望不判胜负）→ 计入 holdCount，不计 pending
+      { tradeDate: D_HOLD, direction: 'tech', slot: 'am', benchmarkSymbol: '1.000688', action: 'hold', conviction: 'low', hit: null, actualChangePct: 1.01 }
+    ] as any,
+    { updateOnDuplicate: ['action'] }
+  )
+  const after = await service.repo.hitStats('tech')
+  assert.equal(after.holdCount - before.holdCount, 1, 'hold 行计入 holdCount')
+  assert.equal(after.pendingCount - before.pendingCount, 1, 'buy 待回填计入 pendingCount（hold 不计）')
+  assert.equal(after.missCount - before.missCount, 1, 'reduce miss 计入 missCount')
+  assert.equal(after.hitCount - before.hitCount, 0, '本批无新增 hit')
+  // 恒等式：total = hit + miss + pending(buy/reduce 未回填) + hold
+  assert.equal(after.total, after.hitCount + after.missCount + after.pendingCount + after.holdCount)
 })
