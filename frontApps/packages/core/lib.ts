@@ -60,7 +60,6 @@ export { default as emitter } from './src/utils/emitter'
 // ===== 页面级导出（2026-10-23 规范整改：消除业务侧 @pkg/core/src/ 深路径引用）=====
 export { default as AccountPage } from './src/views/permission/account'
 export { default as RolePage } from './src/views/permission/role'
-export { default as UserRolePage } from './src/views/permission/user-role'
 export { default as PermissionListPage } from './src/views/permission/list'
 export { openRolePermissionModal } from './src/views/permission/role/permModal'
 export { default as AccountTable } from './src/views/account/index'

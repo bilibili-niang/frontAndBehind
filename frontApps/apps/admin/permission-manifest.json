@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T16:17:47.490Z",
+  "generatedAt": "2026-11-19T01:44:28.809Z",
   "pages": [
     {
       "path": "/admin",
@@ -195,11 +195,6 @@
       "path": "/permission/role",
       "code": "permission:role",
       "title": "角色管理"
-    },
-    {
-      "path": "/permission/user-role",
-      "code": "permission:user-role",
-      "title": "用户分配"
     },
     {
       "path": "/quiz",
