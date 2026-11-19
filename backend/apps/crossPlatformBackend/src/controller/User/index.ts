@@ -14,12 +14,10 @@ import {
   RegisterRes,
   UpdateStatusReq,
   UpdateUserReq,
-  ChangeRoleReq,
   ResetPasswordReq,
   UserDetailRes,
   UpdateStatusRes,
   UpdateUserRes,
-  ChangeRoleRes,
   ResetPasswordRes,
   UnbindGithubRes,
   ChangeOwnPasswordReq,
@@ -27,7 +25,6 @@ import {
   IRegisterReq,
   IUpdateStatusReq,
   IUpdateUserReq,
-  IChangeRoleReq,
   IResetPasswordReq,
   IChangeOwnPasswordReq,
 } from './type'
@@ -333,38 +330,8 @@ class UserController {
     }
   }
 
-  /**
-   * 变更用户角色
-   */
-  @routeConfig({
-    method: 'put',
-    path: '/user/role/:id',
-    summary: '变更用户角色',
-    tags: ['用户']
-  })
-  @body(ChangeRoleReq)
-  @responses(ChangeRoleRes)
-  @middlewares([jwtMust, roleMust('admin')])
-  async changeUserRole(ctx: Context, args: ParsedArgs<IChangeRoleReq>) {
-    try {
-      const { id } = ctx.params
-      await userService.changeUserRole(id, args.body.roleId)
-      ctx.body = ctxBody({
-        success: true,
-        code: ResponseCode.OK,
-        msg: '变更成功',
-        data: null
-      })
-    } catch (e: unknown) {
-      const error = e as { message?: string }
-      ctx.body = ctxBody({
-        success: false,
-        code: ResponseCode.INTERNAL_ERROR,
-        msg: error.message || '变更失败',
-        data: null
-      })
-    }
-  }
+  // PUT /user/role/:id（变更用户角色）已删除（2026-11-19 双轨收敛 §8.2）：
+  // 无前端调用方 + 先删后插旧实现；用户-角色分配唯一入口 = POST /role/assign
 
   /**
    * 重置用户密码

@@ -81,17 +81,25 @@ export const jwtMust = async (ctx: Context, next: Next) => {
     return
   }
 
-  // 开发环境 + 本地访问：自动使用 isAdmin=1 的任一用户放行（不依赖 userName='admin' 字面值）
+  // 开发环境 + 本地访问：自动使用 admin 角色用户放行（不依赖 userName='admin' 字面值；
+  // 双轨收敛后 isAdmin 列已删，改查 user_roles→roles 命中启用 admin 角色的任一用户）
   if (isDevelopmentEnv() && isLocal(ctx)) {
     try {
-      const adminUser = await User.findOne({ where: { isAdmin: 1 }, raw: true })
-      if (adminUser) {
-        ;(ctx as KoaContextWithUser).user = adminUser
-        ;(ctx as KoaContextWithUser).decode = { id: (adminUser as any).id }
-        ctx.state.user = adminUser
-        detailOnlyLogger.trace(`[jwtMust] Dev 本地放行: ${ctx.method} ${ctx.path}`)
-        await next()
-        return
+      // 三步直查（UserRole 与 User/Role 间无 association 装饰器，include 不可用）
+      const adminRole = await (await import('@/schema/role')).default.findOne({ where: { name: 'admin', status: 1 } })
+      if (adminRole) {
+        const ur = await (await import('@/schema/userRole')).default.findOne({ where: { roleId: adminRole.id } })
+        if (ur) {
+          const adminUser = await User.findOne({ where: { id: ur.userId, status: 1 }, raw: true })
+          if (adminUser) {
+            ;(ctx as KoaContextWithUser).user = adminUser
+            ;(ctx as KoaContextWithUser).decode = { id: (adminUser as any).id }
+            ctx.state.user = adminUser
+            detailOnlyLogger.trace(`[jwtMust] Dev 本地放行: ${ctx.method} ${ctx.path}`)
+            await next()
+            return
+          }
+        }
       }
     } catch (e) {
       // 查询失败则继续正常鉴权流程

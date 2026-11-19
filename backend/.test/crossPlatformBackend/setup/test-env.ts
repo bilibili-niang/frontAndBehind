@@ -10,7 +10,7 @@
  *      —— 必须先于任何 src import（config/db.ts:53 env 优先、:144 模块加载即 authenticate）；
  *   ④ 动态 import src/config/db 的 seq → authenticate() + sync()（默认 alter:false，只建缺失表，不改已有结构）；
  *   ⑤ 最小 seed：测试库为空库，user 表无 admin 用户会导致 helpers/http.loginAdmin 真实登录失败，
- *      故在 sync 后确保存在 admin（bcrypt 123456，isAdmin=true）——只 INSERT，不覆盖已有行。
+ *      故在 sync 后确保存在 admin（bcrypt 123456，经 user_roles 绑定 admin 角色，双轨收敛）——只 INSERT，不覆盖已有行。
  *
  * 红线（§4 / §9，任何人不得违反）：
  *   - 禁止 DROP DATABASE / TRUNCATE 全库；
@@ -102,8 +102,6 @@ async function doEnsure(): Promise<void> {
     adminUser = await User.create({
       userName: SEED_ADMIN_USER,
       password: bcrypt.hashSync(SEED_ADMIN_PASSWORD, 10),
-      roleId: 1,
-      isAdmin: true,
       status: 1
     })
   }

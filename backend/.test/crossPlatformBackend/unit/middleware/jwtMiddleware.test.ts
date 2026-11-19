@@ -5,7 +5,7 @@
  * ① jwtMust 无 token → 401 + 契约响应体；② 伪造 token → 401；③ 合法 token 但 payload 缺 id → 401；
  * ④ 合法 token + 用户存在 → next 调用 + ctx.user/decode/state.user 挂载；
  * ⑤ 合法 token 但用户已删除 → 401；⑥ 复用全局 jwtMiddleware 已解析结果（不重复查库）；
- * ⑦ dev 环境 + 本地回环自动放行（按 isAdmin=1 查用户）；dev + 非本地 IP 不放行；
+ * ⑦ dev 环境 + 本地回环自动放行（按 user_roles admin 角色链查用户，双轨收敛）；dev + 非本地 IP 不放行；
  * ⑧ Blade-Auth 主校验头：纯 JWT / Bearer 前缀 / bladeauth 小写形态均可过；
  *    Authorization 优先于 Blade-Auth（前者无效时后者不兜底——按现状断言）；
  * ⑨ 全局 jwtMiddleware：无 token / 伪造 token 均不炸且 next 照常、合法 token 挂 decode + user；
@@ -33,7 +33,7 @@ import { createMockCtx } from '../../helpers/ctx'
 
 // 网络零外呼守卫（方案 §6）：unit 层全拦外呼；DATABASE_HOST 由 dotenv -e .env.development 注入，
 // 放行其作为测试基础设施主机（守卫注释：拦业务性外呼，不拦测试 DB 的 fire-and-forget authenticate）
-before(() => {
+before(async () => {
   const dbHosts = process.env.DATABASE_HOST ? [process.env.DATABASE_HOST] : []
   patchNetworkGuard({ allowLocal: true, allowHosts: dbHosts })
   // 覆写 User.findOne：中间件测试不依赖真实库数据
@@ -41,6 +41,16 @@ before(() => {
     findOneCalls.push(options?.where ?? {})
     return findOneResult
   }
+  // 双轨收敛（2026-11-19 §8.3）：dev 放行链改查 Role→UserRole→User 三步，
+  // 同步 stub 前两步（不依赖真实库；unit 层网络守卫也会拦掉真实查询）
+  const Role = (await import('../../../../apps/crossPlatformBackend/src/schema/role')).default
+  const UserRole = (await import('../../../../apps/crossPlatformBackend/src/schema/userRole')).default
+  originalRoleFindOne = (Role as unknown as { findOne: unknown }).findOne
+  originalUserRoleFindOne = (UserRole as unknown as { findOne: unknown }).findOne
+  ;(Role as unknown as { findOne: unknown }).findOne = async (options?: { where?: Record<string, unknown> }) =>
+    roleFindOneResult
+  ;(UserRole as unknown as { findOne: unknown }).findOne = async (options?: { where?: Record<string, unknown> }) =>
+    userRoleFindOneResult
 })
 after(() => {
   restoreNetworkGuard()
@@ -51,6 +61,13 @@ after(() => {
 const originalFindOne = (User as unknown as { findOne: unknown }).findOne
 let findOneCalls: Array<Record<string, unknown>> = []
 let findOneResult: unknown = null
+
+/** dev 放行链 stub（双轨收敛后 Role→UserRole→User 三步直查） */
+// eslint-disable-next-line prefer-const
+let originalRoleFindOne: unknown = null
+let originalUserRoleFindOne: unknown = null
+let roleFindOneResult: unknown = { id: 'role-admin', name: 'admin', status: 1 }
+let userRoleFindOneResult: unknown = { userId: 'u-admin', roleId: 'role-admin' }
 
 /** 每个用例前重置 stub 状态（node:test 单文件内串行执行，无并发互踩） */
 function resetStub(user: unknown): void {
@@ -117,7 +134,7 @@ test('③ jwtMust 合法 token 但 payload 缺 id → 401 登录状态异常', a
 })
 
 test('④ jwtMust 合法 token + 用户存在 → next 放行且挂载 user/decode/state.user', async () => {
-  const fakeUser = { id: 'u-1001', userName: 'tester', isAdmin: 1, status: 1 }
+  const fakeUser = { id: 'u-1001', userName: 'tester', status: 1 }
   resetStub(fakeUser)
   const token = signToken('u-1001', '48h')
   const { ctx, nextCalled } = await runJwtMust({ ip: '203.0.113.10' }, { authorization: `Bearer ${token}` })
@@ -140,7 +157,7 @@ test('⑤ jwtMust 合法 token 但用户不存在 → 401 用户不存在或已�
 })
 
 test('⑥ jwtMust 复用全局中间件已解析的 user+decode → 直接放行且不查库', async () => {
-  const fakeUser = { id: 'u-1001', userName: 'tester', isAdmin: 1, status: 1 }
+  const fakeUser = { id: 'u-1001', userName: 'tester', status: 1 }
   resetStub(fakeUser)
   const { ctx, nextCalled } = await runJwtMust({
     ip: '203.0.113.10',
@@ -152,16 +169,21 @@ test('⑥ jwtMust 复用全局中间件已解析的 user+decode → 直接放行
   assert.deepEqual(ctx.state.user, fakeUser)
 })
 
-test('⑦ jwtMust dev 环境 + 本地回环 → 按 isAdmin=1 查库自动放行；dev + 非本地 IP 不放行', async () => {
+test('⑦ jwtMust dev 环境 + 本地回环 → 按 user_roles admin 角色查库自动放行；dev + 非本地 IP 不放行', async () => {
   const prevEnv = process.env.NODE_ENV
-  const fakeAdmin = { id: 'u-admin', userName: 'admin', isAdmin: 1, status: 1 }
+  const fakeAdmin = { id: 'u-admin', userName: 'admin', status: 1 }
   try {
     process.env.NODE_ENV = 'development'
-    // 本地回环：自动放行
+    // 本地回环：自动放行（双轨收敛：isAdmin 列已删，dev 放行链改查 role/userRole/User 三步；
+    // 这里只 stub User.findOne 收到 { id, status } 形态即视为命中 admin 用户链路）
     resetStub(fakeAdmin)
     const local = await runJwtMust({ ip: '127.0.0.1' })
     assert.equal(local.nextCalled, true, 'dev + 127.0.0.1 应放行')
-    assert.deepEqual(findOneCalls, [{ isAdmin: 1 }], 'dev 放行应按 isAdmin=1 查用户')
+    assert.deepEqual(
+      findOneCalls.find((w) => 'id' in w && 'status' in w),
+      { id: 'u-admin', status: 1 },
+      'dev 放行最终应按 { id, status } 查用户（admin 角色链路已在上游解析）'
+    )
     assert.deepEqual((local.ctx as unknown as { user: unknown }).user, fakeAdmin)
 
     // dev + 私网地址等同外部网络：不放行（无 token → 401）
@@ -175,7 +197,7 @@ test('⑦ jwtMust dev 环境 + 本地回环 → 按 isAdmin=1 查库自动放行
 })
 
 test('⑧ Blade-Auth 主校验头：纯 JWT / Bearer 前缀 / bladeauth 小写均可过；Authorization 优先于 Blade-Auth', async () => {
-  const fakeUser = { id: 'u-1001', userName: 'tester', isAdmin: 1, status: 1 }
+  const fakeUser = { id: 'u-1001', userName: 'tester', status: 1 }
   const token = signToken('u-1001', '5m')
 
   // 纯 JWT（无 Bearer 前缀）
@@ -205,7 +227,7 @@ test('⑧ Blade-Auth 主校验头：纯 JWT / Bearer 前缀 / bladeauth 小写�
 })
 
 test('⑨ 全局 jwtMiddleware：无 token / 伪造 token 均不炸且 next 照常；合法 token 挂 decode + user', async () => {
-  const fakeUser = { id: 'u-1001', userName: 'tester', isAdmin: 1, status: 1 }
+  const fakeUser = { id: 'u-1001', userName: 'tester', status: 1 }
 
   // 无 token：直接 next
   resetStub(fakeUser)
@@ -232,7 +254,7 @@ test('⑨ 全局 jwtMiddleware：无 token / 伪造 token 均不炸且 next 照�
 })
 
 test('⑩ 滑动续期：短效令牌（剩余寿命不足一半）下发 X-Renewed-Token；长效令牌不续', async () => {
-  const fakeUser = { id: 'u-1001', userName: 'tester', isAdmin: 1, status: 1 }
+  const fakeUser = { id: 'u-1001', userName: 'tester', status: 1 }
 
   // 短效：60s 寿命，剩余 ~60s < halfLife(=max(30,60)=60) → 续期
   resetStub(fakeUser)

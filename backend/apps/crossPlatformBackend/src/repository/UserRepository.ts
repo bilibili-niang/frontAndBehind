@@ -12,7 +12,7 @@ export interface FindUserCriteria {
 }
 
 /**
- * 用户数据更新类型
+ * 用户数据更新类型（双轨字段 roleId/isAdmin 已移除 2026-11-19 §8.3）
  */
 export type UserUpdateData = Partial<{
   userName: string
@@ -21,9 +21,7 @@ export type UserUpdateData = Partial<{
   email: string
   avatar: string
   gender: string
-  isAdmin: boolean
   status: number
-  roleId: number
 }>
 
 /**
@@ -107,7 +105,6 @@ export class UserRepository extends BaseRepository<User> {
     phoneNumber?: string
     avatar?: string
     gender?: string
-    roleId?: number
     status?: number
   }): Promise<User> {
     return await this.model.create(data)

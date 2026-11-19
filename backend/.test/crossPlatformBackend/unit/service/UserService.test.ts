@@ -5,7 +5,7 @@
  *   ① comparePassword 三分支（bcrypt $2 前缀 / md5 32 位十六进制 / 未知存储格式拒绝）
  *   ② login 参数分流（userName 直查 / phoneNumber / account 手机号正则分流 + 缺参 / 禁用 / 密码错）
  *   ③ md5 老密码登录成功标记 needChangePassword=true（bcrypt 不标记）
- *   ④ create/update 的 isAdmin→status=1 强制 + 入库必须 bcrypt 哈希
+ *   ④ create/update 字段透传 + 入库必须 bcrypt 哈希（双轨收敛后 isAdmin 规则已删）
  *   ⑤ updateStatus 保护分支（admin 不可改状态 / 不可自禁）与 updateUser 透传
  *   ⑥ changeOwnPassword（新旧相同拒绝 / 成功走 bcrypt 重哈希；旧密码校验按现状记录——src 死代码分支，见用例内 ⚠️ 注）
  *   ⑦ updateUserInfo 查重 / register 查重 / getUserDetail 脱敏 / checkUserExists / getUserList 透传
@@ -99,7 +99,7 @@ test('⑤ login 按 userName/phoneNumber/account(手机号正则) 分流查询',
   const byName: string[] = []
   const byPhone: string[] = []
   const fakeUser = {
-    id: 'u1', userName: 'tom', password: bcrypt.hashSync('pw', 10), status: 1, isAdmin: false
+    id: "u1", userName: "tom", password: bcrypt.hashSync("pw", 10), status: 1
   }
   p.add(userRepository, 'findByUserName', async (name: string) => {
     byName.push(name)
@@ -126,8 +126,8 @@ test('⑤ login 按 userName/phoneNumber/account(手机号正则) 分流查询',
 
 test('⑥ login 禁用账号 / 密码错误 / 密码字段脱敏返回', async () => {
   const p = patcher()
-  const disabled = { id: 'u2', userName: 'frozen', password: MD5_123456, status: 0, isAdmin: false }
-  const active = { id: 'u3', userName: 'active', password: MD5_123456, status: 1, isAdmin: false, email: 'a@x.com' }
+  const disabled = { id: "u2", userName: "frozen", password: MD5_123456, status: 0 }
+  const active = { id: "u3", userName: "active", password: MD5_123456, status: 1, email: "a@x.com" }
   p.add(userRepository, 'findByUserName', async (name: string) =>
     name === 'frozen' ? disabled : active)
   p.add(roleService, 'getUserRoleNames', async () => [])
@@ -145,7 +145,7 @@ test('⑥ login 禁用账号 / 密码错误 / 密码字段脱敏返回', async (
   }
 })
 
-test('⑦ create：密码必填、入库 bcrypt 哈希、isAdmin 强制 status=1', async () => {
+test('⑦ create：密码必填、入库 bcrypt 哈希、status 原样透传（双轨收敛后无 isAdmin 强制规则）', async () => {
   const p = patcher()
   const captured: any[] = []
   p.add(userRepository, 'create', async (data: any) => {
@@ -153,20 +153,21 @@ test('⑦ create：密码必填、入库 bcrypt 哈希、isAdmin 强制 status=1
     return { id: 'u9', ...data }
   })
   try {
-    await assert.rejects(() => userService.create({ userName: 'a', isAdmin: false }), /密码不能为空/)
-    await userService.create({ userName: 'withAdmin', password: 'plain', isAdmin: 1, status: 0 })
-    await userService.create({ userName: 'plainUser', password: 'plain', isAdmin: false, status: 0 })
+    await assert.rejects(() => userService.create({ userName: 'a' }), /密码不能为空/)
+    await userService.create({ userName: 'userOff', password: 'plain', status: 0 })
+    await userService.create({ userName: 'userOn', password: 'plain', status: 1 })
     assert.equal(captured.length, 2)
     assert.ok(captured[0].password.startsWith('$2'), '入库必须 bcrypt 哈希')
-    assert.equal(captured[0].status, 1, 'isAdmin=true 时 status 强制为 1')
+    assert.equal(captured[0].status, 0, 'status 原样透传（旧 isAdmin→status=1 强制已随双轨移除）')
     assert.ok(await bcrypt.compare('plain', captured[0].password), '哈希必须可反向比对出明文')
-    assert.equal(captured[1].status, 0, '非 admin 保留传入 status')
+    assert.equal(captured[1].status, 1)
+    assert.ok(!('isAdmin' in captured[0]) && !('roleId' in captured[0]), '旧轨字段不再入库')
   } finally {
     p.restore()
   }
 })
 
-test('⑧ update：isAdmin 强制 status=1 并透传其余字段', async () => {
+test('⑧ update：字段透传（双轨收敛后无 isAdmin 强制规则）', async () => {
   const p = patcher()
   const captured: any[] = []
   p.add(userRepository, 'updateUser', async (id: string, data: any) => {
@@ -174,20 +175,22 @@ test('⑧ update：isAdmin 强制 status=1 并透传其余字段', async () => {
     return { id }
   })
   try {
-    await userService.update('u1', { userName: 'nn', isAdmin: true, status: 9 })
+    await userService.update('u1', { userName: 'nn', status: 9 })
     assert.equal(captured[0].id, 'u1')
-    assert.equal(captured[0].data.status, 1, 'isAdmin=true 覆盖 status')
+    assert.equal(captured[0].data.status, 9, 'status 原样透传')
     assert.equal(captured[0].data.userName, 'nn')
   } finally {
     p.restore()
   }
 })
 
-test('⑨ updateStatus：用户不存在 / 管理员保护 / 禁止自禁 / 正常透传', async () => {
+test('⑨ updateStatus：用户不存在 / 管理员保护（user_roles 判定）/ 禁止自禁 / 正常透传', async () => {
   const p = patcher()
   const calls: any[] = []
   p.add(userRepository, 'findById', async (id: string) =>
-    id === 'admin1' ? { id: 'admin1', isAdmin: true } : id === 'me' ? { id: 'me', isAdmin: false } : id === 'ghost' ? null : { id, isAdmin: false })
+    id === 'ghost' ? null : { id })
+  // 双轨收敛：管理员保护改查 roleService.isSuperAdmin（user_roles 含启用 admin 角色）
+  p.add(roleService, 'isSuperAdmin', async (id: string) => id === 'admin1')
   p.add(userRepository, 'updateUser', async (id: string, data: any) => {
     calls.push({ id, data })
     return { id }

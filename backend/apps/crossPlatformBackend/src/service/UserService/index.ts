@@ -121,7 +121,6 @@ export class UserService {
       phoneNumber: plain.phoneNumber,
       email: plain.email,
       gender: plain.gender,
-      isAdmin: plain.isAdmin,
       status: plain.status,
       createdAt: plain.createdAt,
       updatedAt: plain.updatedAt,
@@ -164,12 +163,11 @@ export class UserService {
 
     const transaction = await sequelize.transaction()
     try {
-      // 创建用户
+      // 创建用户（双轨收敛：不再写 user.roleId，角色只写 user_roles）
       const user = await userRepository.createUser({
         userName,
         email,
         password: hashedPassword,
-        roleId: defaultRole ? Number(defaultRole.id) : 1,
         status: 1,
       })
 
@@ -226,8 +224,8 @@ export class UserService {
 
     const plain = typeof user.toJSON === 'function' ? user.toJSON() : user
 
-    // 禁止修改 admin 状态
-    if (plain.isAdmin === true || plain.isAdmin === 1) {
+    // 禁止修改 admin 状态（双轨收敛：isAdmin 列已删，改查 user_roles 含启用 admin 角色）
+    if (await roleService.isSuperAdmin(String(userId))) {
       throw new Error('禁止修改管理员状态')
     }
 
@@ -277,27 +275,8 @@ export class UserService {
     return user
   }
 
-  /**
-   * 变更用户角色
-   */
-  async changeUserRole(userId: string, roleId: string) {
-    const user = await userRepository.findById(userId)
-    if (!user) {
-      throw new Error('用户不存在')
-    }
-
-    const transaction = await sequelize.transaction()
-    try {
-      // 仅更新 user_roles 表（用户表 roleId 字段为 INTEGER，角色表用 UUID，不兼容）
-      await UserRole.destroy({ where: { userId }, transaction })
-      await UserRole.create({ userId, roleId }, { transaction })
-
-      await transaction.commit()
-    } catch (err) {
-      await transaction.rollback()
-      throw err
-    }
-  }
+  // changeUserRole 已删除（2026-11-19 双轨收敛 §8.2/§8.3）：
+  // 先删后插旧实现且无前端调用方，用户-角色分配唯一入口 = POST /role/assign（diff 增量）
 
   /**
    * 重置用户密码
@@ -372,12 +351,6 @@ export class UserService {
       throw new Error('密码不能为空')
     }
 
-    // 业务规则：管理员状态必须为 1
-    let status = restData.status
-    if (restData.isAdmin === true || restData.isAdmin === 1) {
-      status = 1
-    }
-
     // 入库必须 bcrypt 哈希（登录按 $2b$ 前缀识别比对，明文会导致创建的账号无法登录）
     const bcrypt = require('bcryptjs')
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -385,7 +358,7 @@ export class UserService {
     return await userRepository.create({
       ...restData,
       password: hashedPassword,
-      status
+      status: restData.status
     })
   }
 
@@ -440,15 +413,9 @@ export class UserService {
    * @returns 更新后的用户
    */
   async update(id: string, userData: Partial<CreateUserData>) {
-    // 业务规则：管理员状态必须为 1
-    let status = userData.status
-    if (userData.isAdmin === true || userData.isAdmin === 1) {
-      status = 1
-    }
-
     return await userRepository.updateUser(id, {
       ...userData,
-      status
+      status: userData.status
     })
   }
 
