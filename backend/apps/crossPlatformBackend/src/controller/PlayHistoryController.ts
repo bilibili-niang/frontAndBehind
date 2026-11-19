@@ -10,7 +10,7 @@
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
@@ -54,7 +54,7 @@ class PlayHistoryController {
     tags: ['播放记录']
   })
   @middlewares([jwtMust])
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() }) }))
+  @responses(commonResponse({ data: paginationData() }))
   async list(ctx: Context) {
     try {
       const userId = (ctx as KoaContextWithUser).decode!.id

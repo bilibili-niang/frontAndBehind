@@ -8,7 +8,7 @@
 import { responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 import { shareService } from '@/service/Share/ShareService'
 import { } from '@/service/Share/FilmService'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
@@ -29,7 +29,7 @@ class SharePublicController {
     summary: '分享列表（公开浏览，仅爬取来源；仅返回有文件树的资源，支持 sort 排序）',
     tags: ['资源分享']
   })
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  @responses(commonResponse({ data: paginationData(z.any(), true) }))
   async list(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -139,7 +139,7 @@ class SharePublicController {
     summary: '作品聚合列表（公开）：同 tmdbId 资源聚合为作品，代表行=活链>有树>高浏览',
     tags: ['资源分享']
   })
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  @responses(commonResponse({ data: paginationData(z.any(), true) }))
   async works(ctx: Context) {
     try {
       const q = ctx.query as any
@@ -188,7 +188,7 @@ class SharePublicController {
     summary: 'item 聚合列表（公开）：同外部 ID+季的资源聚合为条目卡，剧集按季出卡',
     tags: ['资源分享']
   })
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  @responses(commonResponse({ data: paginationData(z.any(), true) }))
   async items(ctx: Context) {
     try {
       const q = ctx.query as any

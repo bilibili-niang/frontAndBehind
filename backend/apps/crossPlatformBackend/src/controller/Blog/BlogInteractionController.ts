@@ -8,7 +8,7 @@
 import { body, middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode, BusinessError } from '@/utils'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage, getErrorCode } from '@/types/controller'
@@ -142,7 +142,7 @@ class BlogInteractionController {
     tags: ['博客']
   })
   @middlewares([jwtMust])
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() }) }))
+  @responses(commonResponse({ data: paginationData() }))
   async comments(ctx: KoaContextWithUser) {
     try {
       const { id } = ctx.params as { id: string }
