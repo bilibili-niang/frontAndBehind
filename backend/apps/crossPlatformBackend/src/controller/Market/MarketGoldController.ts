@@ -12,12 +12,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { getErrorMessage } from '@/types/controller'
 import GoldService from '@/service/Market/GoldService'
 import { MarketCommonRes } from './type'
-
-const normalizePage = (value: unknown, fallback: number, max = 500) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
 const service = new GoldService()
 

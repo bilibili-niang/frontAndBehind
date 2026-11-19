@@ -7,15 +7,10 @@ import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { ctxBody, ResponseCode } from '@/utils'
 import { BusinessError } from '@behind/utils'
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 import WorkflowEmailTemplate from '@/schema/workflow/WorkflowEmailTemplate'
 import { IdBodyReq } from './type'
 import { TemplateListRes, TemplatePayloadReq, TemplateRes } from './type'
-
-const normalizePage = (value: unknown, fallback: number, max = 100) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
 
 export class WorkflowTemplateController {
   @routeConfig({ method: 'get', path: '/workflow/template/list', summary: '邮件模板分页列表', tags: ['工作流编排'] })

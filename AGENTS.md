@@ -262,10 +262,11 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 统一 `{ code, success, msg, data }`，列表接口 `data` 必须含 `records/total/current/size`。
 详见 `skills/backend-response-contract/SKILL.md`。
+**类型真源（2026-11-19 P0 起）**：`@zandian/contracts` `response.ts`（`ResponseData`/`PaginationData` 5 字段净版/`RequestPagination`）——前端 admin/core 已 re-export 该真源，**禁止**再手写含 MyBatis 冗余字段（countId/maxLimit/optimizeCountSql/searchCount/orders）的分页类型。
 
-### 8.4 分页字段映射
+### 8.4 分页字段口径（2026-11-19 修订）
 
-后端 `total/page/pageSize/totalPages/currentPage` ↔ 前端 `records/total/current/size`
+后端早已全量统一 `current/size` 口径（请求与响应一致），历史「`total/page/pageSize` ↔ `records/total/current/size` 映射」条目已删除——新代码直接用 `current/size`，不要再写 page/pageSize 入参或映射层。兼容性兜底读取（`q.current || q.page`）仅存量保留。
 
 ---
 
@@ -463,17 +464,15 @@ export const routeMeta: RouteMeta = {
 
 ### 17.4 后端请求参数规范化
 
-Controller 收到的 query 全是字符串，项目惯例是写 `normalizePage` 类小工具：
+Controller 收到的 query 全是字符串，**统一用 `@behind/common` 的 `normalizePositiveInt`**（2026-11-19 修订：此前惯例是各 controller 重复定义 `normalizePage` 小工具，全库已有 9 份逐字拷贝，禁止再新增拷贝）：
 
 ```typescript
-const normalizePage = (value: unknown, fallback: number, max?: number) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max ?? Number.MAX_SAFE_INTEGER)
-}
+import { normalizePositiveInt } from '@behind/common'
+
+const current = normalizePositiveInt(query.current, 1, 100)  // (值, 兜底, max 上限)
 ```
 
-- 分页参数要设 **max 上限**（列表 size 上限 100），防止恶意大分页拖库
+- 分页参数要设 **max 上限**（列表 size 上限 100），防止恶意大分页拖库——`normalizePositiveInt` 第三参即 max
 - 列表接口固定 `status: SHARE_STATUS.ONLINE`（C 端只看已上架）；后台管理接口不过滤
 
 ### 17.5 后端 Controller 三件套（实际写法）

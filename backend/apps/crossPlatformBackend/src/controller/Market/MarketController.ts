@@ -14,12 +14,7 @@ import MarketService from '@/service/Market/MarketService'
 import { fetchFundSuggest, parseFundSuggest } from '@/service/Workflow/utils/marketParsers/eastmoney'
 import { fetchTencentQuotes, parseTencentText } from '@/service/Workflow/utils/marketParsers/tencent'
 import { MarketCommonRes, MarketListRes, MarketRunReq, SubscriptionPutReq } from './type'
-
-const normalizePage = (value: unknown, fallback: number, max = 200) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
 /** 已接入源清单（GET /api/market/quote/sources 静态 META，随 parser 注册面演进） */
 const SOURCE_META = [

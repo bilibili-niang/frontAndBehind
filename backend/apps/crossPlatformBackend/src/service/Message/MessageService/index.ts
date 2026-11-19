@@ -16,6 +16,7 @@ import Share from '@/schema/share/Share'
 import messageRepository, { type MessageLevel } from '@/repository/MessageRepository'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createUserMessageEventKey } from '@/realtime/eventKey'
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
 // 消息 job type → app_log 日志 [Tag]（SequentialItemJob 各子任务的 logTag，0930）
 const JOB_TYPE_LOG_TAG: Record<string, string> = {
@@ -25,13 +26,6 @@ const JOB_TYPE_LOG_TAG: Record<string, string> = {
   'excel-import': 'ShareExcelImport',
   // 2026-10-05 AI 识别按钮：审查引擎日志带 [AiReview] 前缀（logInfo 单条结果/完成汇总）
   'ai-review': 'AiReview',
-}
-
-// 分页规范化（AGENTS §17.4 惯例：query 全是字符串，设 max 上限防恶意大分页拖库）
-const normalizePage = (value: unknown, fallback: number, max = Number.MAX_SAFE_INTEGER) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
 }
 
 export interface TaskEventInput {

@@ -14,6 +14,7 @@ import _BlogTag from '@/schema/blog/BlogTag'
 import BlogArticleTag from '@/schema/blog/BlogArticleTag'
 import { isBlogCategory } from '@/config/blogEnums'
 import { BusinessError } from '@/utils'
+import { normalizePositiveInt } from '@behind/common'
 import _db from '@/config/db'
 import { blogExtendService } from '@/service/Blog/BlogExtendService'
 
@@ -56,11 +57,9 @@ export const countWords = (content: string): number => {
 let _hotCache: { at: number; data: Array<{ id: string; title: string; readCount: number; likeCount: number }> } | null = null
 const _HOT_CACHE_MS = 5 * 60 * 1000
 
-export const normalizePageSize = (value: unknown, fallback: number, max: number = PAGE_MAX): number => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
+/** 分页 size 规范化：收敛到 @behind/common 同实现（总案 P4）；re-export 维持测试 import 路径不变 */
+export const normalizePageSize = (value: unknown, fallback: number, max: number = PAGE_MAX): number =>
+  normalizePositiveInt(value, fallback, max)
 
 /** markdown 去格式取纯文本（摘要截取用，纯函数） */
 export const excerptFromMarkdown = (content: string, limit = 120): string => {

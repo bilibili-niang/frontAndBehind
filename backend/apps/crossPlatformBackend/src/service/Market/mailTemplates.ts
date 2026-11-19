@@ -45,7 +45,7 @@ const section = (label: string, inner: string): string =>
 
 const ACTION_LABEL: Record<string, string> = { buy: '买入', reduce: '减持', hold: '观望' }
 const CONVICTION_LABEL: Record<string, string> = { high: '把握较大', medium: '一般', low: '把握较小' }
-const DIRECTION_LABEL: Record<string, string> = { tech: '科技', bond_dividend_lowvol: '国债&红利低波' }
+const DIRECTION_LABEL: Record<string, string> = { tech: '科技', bond_dividend_lowvol: '国债&红利低波', pan_market: '全市场ETF' }
 const directionLabel = (key: string) => DIRECTION_LABEL[key] ?? key
 
 // ---------- 研判日报 ----------

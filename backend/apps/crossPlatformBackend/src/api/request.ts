@@ -8,17 +8,14 @@ export type ResponseData<D> = {
   data: D
   msg: string
 }
+// 分页净版契约（2026-11-19 P0 拆虚假契约：原 MyBatis 10 字段冗余版已砍，
+// 与 @zandian/contracts response.ts 对齐——后端运行时只返回这 5 个字段）
 export type PaginationData<Record> = {
-  countId: string
-  current: number
-  maxLimit: number
-  optimizeCountSql: boolean
-  orders: string[]
-  pages: number
   records: Record[]
-  searchCount: boolean
-  size: number
   total: number
+  current: number
+  size: number
+  pages?: number
 }
 export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>
 export const getAuthHeaders = () => {

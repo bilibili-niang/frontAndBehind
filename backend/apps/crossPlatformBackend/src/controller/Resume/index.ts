@@ -19,13 +19,7 @@ import { error as logError } from '@/config/log4j'
 import { headerParams, paginationQuery } from '@/controller/common'
 import { resumeService, type UpdateResumeData } from '@/service/ResumeService'
 import { KoaContextWithUser } from '@/types'
-
-/** 分页参数规范化 (§17.4): 非法值回退默认, 超限截断; size 上限 100 防恶意大分页 */
-const normalizePage = (value: unknown, fallback: number, max: number) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
 /**
  * 简历控制器

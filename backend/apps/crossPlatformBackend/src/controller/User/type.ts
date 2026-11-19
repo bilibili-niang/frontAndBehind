@@ -1,5 +1,5 @@
 import { z } from 'koa-swagger-decorator'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 
 // 用户列表项
 const UserItem = z.object({
@@ -101,19 +101,10 @@ const CreateUserRes = commonResponse({
     updatedAt: z.string()
   })
 })
+// 用户列表响应：分页净版契约（2026-11-19 P0 拆虚假契约——原手写 10 字段含 MyBatis 冗余，
+// 运行时 controller 实拼 5 字段，文档-行为矛盾；getUserList 走并行分页手拼带 pages）
 const UserListRes = commonResponse({
-  data: z.object({
-    countId: z.string(),
-    current: z.number(),
-    maxLimit: z.number(),
-    optimizeCountSql: z.boolean(),
-    orders: z.array(z.any()),
-    pages: z.number(),
-    records: z.array(UserItem),
-    searchCount: z.boolean(),
-    size: z.number(),
-    total: z.number()
-  })
+  data: paginationData(UserItem, true)
 })
 const UserLoginRes = commonResponse({
   data: z.object({
@@ -128,7 +119,11 @@ const UserLoginRes = commonResponse({
       status: z.number().optional(),
       createdAt: z.string().optional(),
       updatedAt: z.string().optional()
-    })
+    }),
+    // 2026-11-19 P2 补漏：service login 实返 roles/needChangePassword（UserService:130-137），
+    // 原文档 schema 漏声明——文档-运行时脱节修复
+    roles: z.array(z.string()).describe('用户角色名列表（角色制权限模型）'),
+    needChangePassword: z.boolean().optional().describe('true=md5 旧密码登录，需强制改密（bcrypt 升级）')
   })
 })
 const DeleteUserRes = z.object({ id: z.string() })

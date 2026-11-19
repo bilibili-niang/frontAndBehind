@@ -14,12 +14,7 @@ import {
   CancelRes, DefinitionListRes, DefinitionPayloadReq, DefinitionRes, IdBodyReq,
   NodeTypesRes, RunCreatedRes, RunDetailRes, RunReq
 } from './type'
-
-const normalizePage = (value: unknown, fallback: number, max = 100) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
 export class WorkflowController {
   @routeConfig({ method: 'get', path: '/workflow/webhook-token', summary: '查看/生成工作流 webhook token', tags: ['工作流编排'] })

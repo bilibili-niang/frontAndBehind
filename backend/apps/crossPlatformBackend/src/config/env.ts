@@ -53,6 +53,8 @@ export type EnvConfig = z.infer<typeof envSchema> & Record<string, string | numb
 /**
  * 环境变量校验失败异常
  * issues 为逐条「键: 原因」明细，供启动日志打印
+ * 错误家族归属（总案 P4）：启动期 fatal，仅在 main.ts 启动链路消费——
+ * 不继承 BusinessError（无 HTTP 语义），保持精确 instanceof 捕获
  */
 export class EnvValidationError extends Error {
   readonly issues: string[]
