@@ -204,9 +204,9 @@
 			display: none !important;
 		}
 
-		.a4-measure {
-			display: none;
-		}
+		/* .a4-measure 屏上禁止 display:none：分页靠它离屏量高（offsetHeight），
+		   隐藏会让所有块量高为 0 → 全部装进第 1 页 → 长简历整段溢出白页（2026-11-19 修复）。
+		   该树本身 position:absolute + left:-10000px + visibility:hidden，屏上本就不可见 */
 	}
 }
 
@@ -244,6 +244,11 @@
 
 	.resume-view-page__stage {
 		padding: 0 !important;
+	}
+
+	/* 测量树打印时必须隐藏（占位高度可能多出空白页），与编辑器 print 口径一致 */
+	.a4-measure {
+		display: none !important;
 	}
 
 	.a4-pages {
