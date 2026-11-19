@@ -5,7 +5,7 @@
   min-height: 50vh;
 }
 
-// ---------- 页面操作条（保留原有惯例） ----------
+// ---------- 页面操作条（2026-11-19 修正：搜索框不再撑满整行） ----------
 .ice-market-watch__bar {
   display: flex;
   align-items: center;
@@ -19,7 +19,10 @@
 }
 
 .ice-market-watch__search {
-  flex: 1 1 260px;
+  flex: 0 1 420px;
+  // 420px 上限：联想输入框语义是"搜索"，撑满整行视觉失衡
+  max-width: 420px;
+  min-width: 240px;
 }
 
 .ice-market-watch__hint {
