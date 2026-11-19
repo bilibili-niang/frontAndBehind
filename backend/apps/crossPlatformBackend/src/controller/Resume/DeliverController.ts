@@ -16,18 +16,12 @@ import { KoaContextWithUser } from '@/types'
 import ResumeDeliver from '@/schema/resume/ResumeDeliver'
 import Resume from '@/schema/resume'
 import { Op } from 'sequelize'
+// 投递状态枚举/文案自 2026-11-19 从 @zandian/contracts 派生（总案 P3 契约化）——
+// 此前后端 DELIVER_STATUS + DELIVER_STATUS_LABELS + 前端 STATUS_OPTIONS 三处双写
+import { DELIVER_STATUS, DELIVER_STATUS_LABELS, isDeliverStatus } from '@zandian/contracts'
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 
-/** 投递状态枚举: 0投递中 1已查看 2约面 3已拒 4offer */
-const DELIVER_STATUS = { DELIVERING: 0, VIEWED: 1, INTERVIEW: 2, REJECTED: 3, OFFER: 4 } as const
-
-/** 状态文案（前端同步维护于 views/resume/deliver） */
-export const DELIVER_STATUS_LABELS: Record<number, string> = {
-  0: '投递中',
-  1: '已查看',
-  2: '约面',
-  3: '已拒',
-  4: 'offer'
-}
+export { DELIVER_STATUS, DELIVER_STATUS_LABELS }
 
 const deliverCreateReq = z.object({
   resumeId: z.string().min(1),
@@ -36,9 +30,7 @@ const deliverCreateReq = z.object({
 })
 
 const deliverUpdateReq = z.object({
-  status: z.union([
-    z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)
-  ]).optional(),
+  status: z.number().int().refine(isDeliverStatus).optional(),
   company: z.string().trim().min(1).max(255).optional(),
   position: z.string().trim().max(255).optional()
 })
@@ -66,13 +58,6 @@ const deliverUpdateRes = commonResponse({
 const deliverDeleteRes = commonResponse({
   data: z.null()
 })
-
-/** 分页参数规范化（同 Resume controller 惯例） */
-const normalizePage = (value: unknown, fallback: number, max: number) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
 
 class ResumeDeliverController {
   /**

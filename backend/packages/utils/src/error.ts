@@ -106,4 +106,17 @@ export class BusinessError extends Error {
     this.code = code
     this.data = data
   }
+
+  /** code 的语义别名（总案 P4 收编：AiQuiz 侧历史消费方读 statusCode，统一家族后双读兼容） */
+  public get statusCode(): number {
+    return this.code
+  }
+}
+
+/** 限频业务错误（HTTP 429 语义，总案 P4 自 crossPlatformBackend/AiQuiz 收编） */
+export class BusinessRateError extends BusinessError {
+  constructor(message: string) {
+    super(message, ResponseCode.TOO_MANY_REQUESTS)
+    this.name = 'BusinessRateError'
+  }
 }

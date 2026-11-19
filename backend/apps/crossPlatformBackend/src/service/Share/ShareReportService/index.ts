@@ -7,16 +7,10 @@
 
 import { Op } from 'sequelize'
 import { BusinessError } from '@behind/utils'
+import { normalizePositiveInt as normalizePage } from '@behind/common'
 import ShareReportRepository from '@/repository/ShareReportRepository'
 import ShareRepository from '@/repository/ShareRepository'
 import { REPORT_STATUS, REPORT_TYPE } from '@/config/shareEnums'
-
-/** 分页参数规范化（字符串 query 防御；size 上限 100 防恶意大分页拖库） */
-const normalizePage = (value: unknown, fallback: number, max = Number.MAX_SAFE_INTEGER) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.min(Math.floor(parsed), max)
-}
 
 /** 重复投诉窗口：同资源同类型 24h 内视为重复，拒绝重复提交 */
 const DUPLICATE_REPORT_WINDOW_MS = 24 * 3600 * 1000

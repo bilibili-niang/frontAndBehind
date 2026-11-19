@@ -152,18 +152,15 @@ export const generateObject = (schema: { [key: string]: FieldSpec }): Record<str
 }
 
 /**
- * 分页结果结构
+ * 分页结果结构（净版契约：与 @zandian/contracts response.ts 对齐，
+ * 2026-11-19 P0 拆虚假契约——原模拟 MyBatis-Plus 的 10 字段冗余版已砍，
+ * mock 数据保持与真实接口一致的返回面）
  */
 export interface PaginationResult {
   records: Record<string, unknown>[]
   total: number
   size: number
   current: number
-  orders: unknown[]
-  optimizeCountSql: boolean
-  searchCount: boolean
-  maxLimit: null
-  countId: null
   pages: number
 }
 
@@ -177,18 +174,12 @@ export const generateByDataSchema = (spec: DataSchemaSpec, count = 10): Record<s
   if (spec.type === 'object') {
     return generateObject(baseSchema)
   }
-  // 数组时遵循分页返回规范（类似 MyBatis-Plus）：
-  // { records, total, size, current, orders, optimizeCountSql, searchCount, maxLimit, countId, pages }
+  // 数组时遵循分页返回规范（净版 5 字段：records/total/size/current/pages）
   const size = count
   const records = Array.from({ length: size }).map(() => generateObject(baseSchema))
   const total = faker.number.int({ min: size, max: size * 50 })
   const current = 1
-  const orders: unknown[] = []
-  const optimizeCountSql = true
-  const searchCount = true
-  const maxLimit = null
-  const countId = null
   const pages = Math.max(1, Math.ceil(total / size))
 
-  return { records, total, size, current, orders, optimizeCountSql, searchCount, maxLimit, countId, pages }
+  return { records, total, size, current, pages }
 }

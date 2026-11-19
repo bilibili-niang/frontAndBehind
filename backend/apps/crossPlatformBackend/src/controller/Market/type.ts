@@ -1,8 +1,11 @@
 /**
  * Market 域 DTO（市场情报自动化 Workflow，需求 §7 / 附录 C.6）
+ * 方向/动作/信心/槽位字面值自 2026-11-19 从 @zandian/contracts 派生（P1 契约化）——
+ * zod 从常量派生后与 service 校验共享同一真源，不再双写。
  */
 import { z } from 'koa-swagger-decorator'
-import { commonResponse } from '@/controller/common'
+import { MARKET_DIRECTIONS, OUTLOOK_ACTIONS, CONVICTIONS, MARKET_SLOTS } from '@zandian/contracts'
+import { commonResponse, paginationData } from '@/controller/common'
 
 /** 订阅配置整体覆盖（PUT /api/market/subscription） */
 export const SubscriptionPutReq = z.object({
@@ -13,7 +16,7 @@ export const SubscriptionPutReq = z.object({
   directions: z
     .array(
       z.object({
-        key: z.string().min(1).max(32).describe('方向 key：tech | bond_dividend_lowvol'),
+        key: z.enum(MARKET_DIRECTIONS).describe('方向 key（contracts 真源：tech | bond_dividend_lowvol | pan_market）'),
         label: z.string().max(50).optional(),
         benchmark: z.string().max(32).optional().describe('命中基准 secid（缺省用内置映射）'),
         enabled: z.boolean().optional().describe('方向级总开关（缺省 true）'),
@@ -38,16 +41,17 @@ export const SubscriptionPutReq = z.object({
 
 /** 手动触发（POST /api/market/run） */
 export const MarketRunReq = z.object({
-  directionKey: z.string().max(32).optional().describe('缺省=订阅内全部已配置方向'),
-  slot: z.enum(['am', 'pm']).optional().describe('缺省：北京 15 点前=am，之后=pm')
+  directionKey: z.enum(MARKET_DIRECTIONS).optional().describe('缺省=订阅内全部已配置方向'),
+  slot: z.enum(MARKET_SLOTS).optional().describe('缺省：北京 15 点前=am，之后=pm')
 })
 
 export const MarketCommonRes = commonResponse()
 export const MarketListRes = commonResponse({
-  data: z.object({
-    records: z.array(z.record(z.any())).default([]),
-    total: z.number(),
-    current: z.number(),
-    size: z.number()
-  })
+  data: paginationData()
+})
+
+/** 研判落库入参（saveRunResults；action/conviction 字面值从 contracts 派生，service 侧同源校验） */
+export const OutlookInputShape = z.object({
+  action: z.enum(OUTLOOK_ACTIONS).describe('研判动作（buy|reduce|hold）'),
+  conviction: z.enum(CONVICTIONS).describe('信心分档（high|medium|low）')
 })

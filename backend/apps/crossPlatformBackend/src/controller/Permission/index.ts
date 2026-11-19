@@ -1,5 +1,6 @@
 import { Context } from 'koa'
 import { routeConfig, middlewares, body, z } from 'koa-swagger-decorator'
+import { PERMISSION_CODES } from '@zandian/contracts'
 import { roleService } from '@/service/PermissionService'
 import { permissionRepository } from '@/repository/PermissionRepository'
 import { successResponse, errorResponse, ctxBody, formatError, ResponseCode } from '@/utils'
@@ -7,8 +8,8 @@ import { jwtMust } from '@/middleware'
 import { permMust } from '@/middleware/permission'
 import { normalizePositiveInt } from '@behind/common'
 
-/** 权限管理码（本身作为权限点入树，module=permission；admin 短路不受影响） */
-const PERMISSION_MANAGE = 'permission:manage'
+/** 权限管理码（真源自 2026-11-19 迁入 contracts PERMISSION_CODES；本身作为权限点入树，module=permission） */
+const PERMISSION_MANAGE = PERMISSION_CODES.PERMISSION_MANAGE
 
 /**
  * 权限 Controller（权限体系重建 2026-11-18，.docs/11-18/权限体系重建需求文档.md §5.4）

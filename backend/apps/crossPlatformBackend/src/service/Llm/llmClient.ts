@@ -41,13 +41,19 @@ const GLM_API_HOST = process.env.AI_REVIEW_GLM_HOST || 'open.bigmodel.cn'
  *  普通 API 计费用户 env 设 AI_REVIEW_GLM_PATH=/api/paas/v4/chat/completions 覆盖即可 */
 const GLM_CHAT_PATH = process.env.AI_REVIEW_GLM_PATH || '/api/coding/paas/v4/chat/completions'
 
-/** 不可重试错误（401/403 鉴权/额度/权限类），触发后整轮熔断 */
+/**
+ * 不可重试错误（401/403 鉴权/额度/权限类），触发后整轮熔断。
+ * 错误家族归属（总案 P4）：领域语义错误，非「带 code 直出 HTTP」的业务错误——
+ * 不继承 BusinessError（避免 getErrorCode 把内部诊断码误透传给客户端），
+ * 消费方一律 instanceof 精确捕获。
+ */
 export class LlmFatalError extends Error {}
 
 /**
  * 内容拒审错误（2026-09-15 实测：MiniMax 输入侧敏感词拦截，HTTP 500 响应体含 new_sensitive）：
  * 输入本身被模型网关拒绝——重试必然再拒，但只影响单条（不像额度类错误会拖垮整轮）。
  * 调用方（AiReviewService）应捕获后走净化输入重审或标记待人工，不要写 failed。
+ * 错误家族归属同 LlmFatalError（领域语义错误，不进 BusinessError 家族）。
  */
 export class LlmContentRejectedError extends Error {}
 

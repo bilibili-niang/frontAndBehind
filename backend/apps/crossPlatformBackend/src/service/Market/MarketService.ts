@@ -9,6 +9,10 @@
  * 命中基准（用户定稿）：tech=1.000688 科创50指数 ｜ bond_dividend_lowvol=2.H30269 红利低波指数
  */
 import { BusinessError } from '@behind/utils'
+// Market 枚举/结构真源自 2026-11-19 迁入 @zandian/contracts（P1 契约化批次），
+// 此处 re-export 维持既有 import 路径零改动（消费方 8+ 文件）
+import { DIRECTION_BENCHMARKS, MARKET_DIRECTIONS, OUTLOOK_ACTIONS, CONVICTIONS } from '@zandian/contracts'
+import type { OutlookAction, Conviction, MarketSymbol } from '@zandian/contracts'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketRepository from '@/repository/MarketRepository'
 import { marketPullNode } from '../Workflow/nodes/marketPull'
@@ -21,23 +25,11 @@ export const MARKET_SUBSCRIPTION_KEY = 'market_subscription'
 /** 金额档位（§10：小额低频，单笔几百/几千，上限 3000） */
 export const AMOUNT_LADDER = [500, 1000, 2000, 3000] as const
 export const MAX_AMOUNT = 3000
-export const DIRECTION_BENCHMARKS: Record<string, string> = {
-  tech: '1.000688',
-  bond_dividend_lowvol: '2.H30269'
-}
-export const OUTLOOK_ACTIONS = ['buy', 'reduce', 'hold'] as const
-export const CONVICTIONS = ['high', 'medium', 'low'] as const
-export type OutlookAction = (typeof OUTLOOK_ACTIONS)[number]
+export { DIRECTION_BENCHMARKS, OUTLOOK_ACTIONS, CONVICTIONS }
+export type { OutlookAction, Conviction, MarketSymbol }
 
-export interface MarketSymbol {
-  /** 标的代码（secid/基金代码/rate 键，如 588000 / 171.CN10Y） */
-  code: string
-  name?: string
-  /** etf | fund | stock | rate（§3 标的分层展示用） */
-  type?: string
-  /** 星标关注：true 时进入 LLM watchedFocus 逐标的研判白名单（§10） */
-  watched: boolean
-}
+/** 方向合法集（真源 = contracts MARKET_DIRECTIONS，含 pan_market） */
+const VALID_DIRECTIONS: readonly string[] = MARKET_DIRECTIONS
 
 /** 持仓穿透返回形态（getFundHoldings 缓存包装引入的命名类型，#11） */
 export interface FundHoldingsResult {
@@ -205,11 +197,10 @@ export default class MarketService {
   /** 一轮运行结果落库（行情必存；新闻可选；研判可选——LLM 失败时仅存行情/新闻，不阻塞 §11 边界） */
   async saveRunResults(params: SaveRunResultsParams) {
     const { direction, slot } = params
-    // pan_market 全景采集方向（2026-11-10）：只采行情入库不研判，无基准锚、无关注清单
-    if (!DIRECTION_BENCHMARKS[direction] && direction !== 'pan_market') {
-      throw new BusinessError(
-        `未知方向：${direction}（已知：${Object.keys(DIRECTION_BENCHMARKS).join('、')}、pan_market）`
-      )
+    // 方向合法集 = contracts MARKET_DIRECTIONS 真源（2026-11-19 统一：pan_market 显式收录，
+    // 其无基准锚属设计而非缺失——原「benchmark 缺失但放行 pan_market」的特判逻辑随之删除）
+    if (!VALID_DIRECTIONS.includes(direction)) {
+      throw new BusinessError(`未知方向：${direction}（已知：${VALID_DIRECTIONS.join('、')}）`)
     }
     if (slot !== 'am' && slot !== 'pm') throw new BusinessError(`slot 必须为 am|pm，收到：${slot}`)
 
@@ -515,7 +506,9 @@ export default class MarketService {
 
   /** 手动跑一轮：订阅配置 → pull 节点直跑 → 落库（研判不由 runOnce 产出，走画布工作流） */
   async runOnce(direction: string, slot: 'am' | 'pm', runId?: number | null) {
-    if (!DIRECTION_BENCHMARKS[direction]) throw new BusinessError(`未知方向：${direction}`)
+    // 2026-11-19 统一口径：与 saveRunResults 同用 contracts MARKET_DIRECTIONS 真源
+    // （原处硬拒 pan_market 与 saveRunResults 放行的矛盾已修正——pan_market 可手动触发行情采集）
+    if (!VALID_DIRECTIONS.includes(direction)) throw new BusinessError(`未知方向：${direction}（已知：${VALID_DIRECTIONS.join('、')}）`)
     const sub = await this.getSubscription()
     const dir = sub.directions.find(d => d.key === direction)
     if (!dir) throw new BusinessError(`订阅配置缺少方向：${direction}`)

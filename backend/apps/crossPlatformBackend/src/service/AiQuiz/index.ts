@@ -335,19 +335,11 @@ class AiQuizService {
 }
 
 // ==================== 业务错误 ====================
+// 总案 P4 收编：本地双类（statusCode 字段版）迁移到 @behind/utils 统一错误家族（code 字段 +
+// statusCode getter 别名），此处 re-export 维持 controller `from '@/service/AiQuiz'` 导入路径不变
 
-export class BusinessError extends Error {
-  statusCode: number
-  constructor(message: string, statusCode = 400) {
-    super(message)
-    this.statusCode = statusCode
-  }
-}
+import { BusinessError, BusinessRateError } from '@behind/utils'
 
-export class BusinessRateError extends BusinessError {
-  constructor(message: string) {
-    super(message, 429)
-  }
-}
+export { BusinessError, BusinessRateError }
 
 export const aiQuizService = new AiQuizService()
