@@ -9,8 +9,6 @@ const UserItem = z.object({
   phoneNumber: z.string().optional().nullable(),
   email: z.string().optional().nullable(),
   gender: z.string().optional().nullable(),
-  roleId: z.union([z.string(), z.number()]).optional(),
-  isAdmin: z.union([z.number(), z.boolean()]).optional(),
   status: z.number().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -69,11 +67,8 @@ export const UpdateUserReq = z.object({
 })
 export type IUpdateUserReq = z.infer<typeof UpdateUserReq>
 
-// 变更用户角色请求
-export const ChangeRoleReq = z.object({
-  roleId: z.string().nonempty('角色ID不能为空').describe('新角色ID'),
-})
-export type IChangeRoleReq = z.infer<typeof ChangeRoleReq>
+// ChangeRoleReq 已删除（2026-11-19 双轨收敛 §8.2）：PUT /user/role/:id 接口下线，
+// 用户-角色分配唯一入口 = POST /role/assign
 
 // 重置密码请求
 export const ResetPasswordReq = z.object({
@@ -130,7 +125,6 @@ const UserLoginRes = commonResponse({
       phoneNumber: z.string().optional().nullable(),
       email: z.string().optional().nullable(),
       gender: z.string().optional().nullable(),
-      isAdmin: z.union([z.number(), z.boolean()]).optional(),
       status: z.number().optional(),
       createdAt: z.string().optional(),
       updatedAt: z.string().optional()
@@ -148,7 +142,6 @@ const RegisterRes = commonResponse({
 })
 const UpdateStatusRes = commonResponse({ data: z.null() })
 const UpdateUserRes = commonResponse({ data: UserItem })
-const ChangeRoleRes = commonResponse({ data: z.null() })
 const ResetPasswordRes = commonResponse({ data: z.null() })
 const ChangeOwnPasswordRes = commonResponse({ data: z.null() })
 const UnbindGithubRes = commonResponse({ data: z.null() })
@@ -165,7 +158,6 @@ export {
   UserDetailRes,
   UpdateStatusRes,
   UpdateUserRes,
-  ChangeRoleRes,
   ResetPasswordRes,
   ChangeOwnPasswordRes,
   UnbindGithubRes,

@@ -22,14 +22,16 @@ interface AccountRecord {
   userName: string
   phoneNumber: string | null
   email: string | null
-  roleId: string | number | null
-  roles?: { id: string; name: string; displayName?: string }[]
-  isAdmin: boolean | number
+  roles?: { id: string; name: string; displayName?: string; status?: number }[]
   status: number
   createdAt: string
   githubId: number | null
   githubLogin: string | null
 }
+
+/** 管理员判定（双轨收敛 2026-11-19 §8.3）：isAdmin 数据列已删，由 user.roles 派生（含启用 admin 角色） */
+const hasAdminRole = (record: AccountRecord): boolean =>
+  (record.roles || []).some((r) => r.name === 'admin' && (r.status === undefined || r.status === 1))
 
 /** 编辑表单态：roleIds 为多选角色（§7.2 随编辑表单一次提交） */
 type AccountFormData = AccountRecord & { password?: string; roleIds?: string[] }
@@ -59,8 +61,6 @@ export default defineComponent({
         userName: '',
         phoneNumber: '',
         email: '',
-        roleId: 1,
-        isAdmin: false,
         status: COMMON_STATUS_ON,
         createdAt: '',
         password: '',
@@ -287,10 +287,11 @@ export default defineComponent({
           },
           {
             title: '类型',
-            dataIndex: 'isAdmin',
+            dataIndex: 'roles',
             width: 90,
-            customRender: ({ record }) => {
-              const isAdmin = record.isAdmin === true || record.isAdmin === 1
+            customRender: ({ record }: { record: AccountRecord }) => {
+              // 双轨收敛：由装配的 roles 派生管理员类型（isAdmin 列已删）
+              const isAdmin = hasAdminRole(record)
               return <Tag color={isAdmin ? 'primary' : 'default'}>{isAdmin ? '管理员' : '普通'}</Tag>
             }
           },
@@ -330,7 +331,7 @@ export default defineComponent({
             width: 260,
             fixed: 'right',
             customRender: ({ record }: { record: AccountRecord }) => {
-              const isAdmin = record.isAdmin === true || record.isAdmin === 1
+              const isAdmin = hasAdminRole(record)
               return useTableAction({
                 list: [
                   {

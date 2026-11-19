@@ -25,25 +25,14 @@ export default class User extends BaseModel {
   })
   declare githubLogin: string | null
 
-  @Default(1)
-  @Column({
-    type: DataType.INTEGER,
-    comment: '角色id'
-  })
-  declare roleId: string
-
-  @Default(false)
-  @Column({
-    type: DataType.BOOLEAN,
-    comment: '是否是管理员'
-  })
-  declare isAdmin: boolean
+  // 双轨字段 roleId/isAdmin 已移除（2026-11-19 §8.3 收敛，migration 2026-11-19-001）：
+  // 用户-角色唯一真源 = user_roles 多对多表
 
   @Default(1)
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    comment: '状态：0-禁用 1-启用；管理员永远为1'
+    comment: '状态：0-禁用 1-启用'
   })
   declare status: number
 

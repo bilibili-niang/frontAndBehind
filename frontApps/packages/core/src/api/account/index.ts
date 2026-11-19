@@ -26,7 +26,7 @@ export const $accountDelete=(id:string)=>{
   })
 }
 
-// API 响应类型
+// API 响应类型（双轨字段 roleId/isAdmin 已移除 2026-11-19 §8.3）
 export interface AccountDetailResponse {
   id: string
   userName: string
@@ -34,8 +34,7 @@ export interface AccountDetailResponse {
   phoneNumber: string | null
   email: string | null
   gender: string | null
-  roleId: string | number | null
-  isAdmin: boolean | number
+  roles?: { id: string; name: string; displayName?: string; status?: number }[]
   status: number
   createdAt: string
   updatedAt: string
@@ -48,12 +47,6 @@ export interface AccountUpdateResponse {
 }
 
 export interface AccountUpdateStatusResponse {
-  success: boolean
-  msg?: string
-  data?: unknown
-}
-
-export interface AccountChangeRoleResponse {
   success: boolean
   msg?: string
   data?: unknown

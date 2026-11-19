@@ -22,8 +22,6 @@ import type User from '../../../apps/crossPlatformBackend/src/schema/user'
 export interface UserData {
   userName: string
   password: string
-  roleId: string | number
-  isAdmin: boolean
   status: number
   avatar?: string
   githubId?: number | null
@@ -34,8 +32,6 @@ export function buildUserData(overrides: Partial<UserData> = {}): UserData {
   return {
     userName: `${'t14d_u'}_${uid()}`,
     password: '123456',
-    roleId: 1,
-    isAdmin: false,
     status: 1,
     ...overrides
   }

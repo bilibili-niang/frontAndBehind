@@ -165,8 +165,6 @@ async function upsertGithubUser(login: string, avatar: string | null, githubId: 
     userName,
     password: randomBytes(24).toString('hex'), // 随机不可逆：GitHub 用户不走密码登录
     avatar,
-    roleId: 1,
-    isAdmin: false,
     status: 1
   } as any)
 }

@@ -3,7 +3,7 @@
  *
  * user 模型是全仓校验器最丰富的模型（@Length / validate.is 手机号 / @IsEmail / ENUM 默认值），
  * 与任务 E 项"合法/缺字段/超长/类型错"分支一一对应（Sequelize 内存 validate，纯内存零外呼）：
- * ① 属性契约：paranoid 软删除、githubId 表级唯一索引、默认值（roleId/status/isAdmin/gender）；
+ * ① 属性契约：paranoid 软删除、githubId 表级唯一索引、默认值（status/gender）+ 双轨字段已删（roleId/isAdmin 不存在）；
  * ② 合法用户（userName 合法长度）通过 build validate；
  * ③ 缺字段：password 必填缺失 → notNull；
  * ④ 超长/过短：userName <2 或 >32 → length 校验失败（对应任务"超长"分支——全仓唯一的长度校验器）；
@@ -65,10 +65,11 @@ test('① 属性契约：tableName=user、paranoid 软删除、githubId 表级�
   assert.deepEqual(githubIdx?.fields, ['githubId'])
 
   const attrs = attrsOf(User)
-  assert.equal(attrs.roleId.defaultValue, 1)
-  assert.equal(attrs.isAdmin.defaultValue, false)
   assert.equal(attrs.status.defaultValue, 1)
   assert.equal(attrs.gender.defaultValue, '保密', '性别默认「保密」')
+  // 双轨收敛（2026-11-19 §8.3）：旧轨两列已物理删除，防止字段回潮
+  assert.ok(!('roleId' in attrs), 'user.roleId 旧轨字段已删除')
+  assert.ok(!('isAdmin' in attrs), 'user.isAdmin 旧轨字段已删除')
   assert.ok('deletedAt' in attrs, '软删除列存在')
 })
 

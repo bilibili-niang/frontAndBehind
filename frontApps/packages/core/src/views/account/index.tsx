@@ -51,7 +51,6 @@ export default defineComponent({
             dataIndex: 'status',
             width: 90,
             customRender: ({ record }) => {
-              const isAdmin = record.isAdmin === true || record.isAdmin === 1
               return (
                 <Tag
                   color={STATUS_OPTIONS.find(item => item.value === record.status)?.color}
@@ -64,7 +63,10 @@ export default defineComponent({
           {
             title: '操作',
             customRender: ({ record }) => {
-              const isAdmin = record.isAdmin === true || record.isAdmin === 1
+              // 双轨收敛（2026-11-19 §8.3）：isAdmin 列已删，由装配的 roles 派生
+              const isAdmin = (record.roles || []).some(
+                (r: { name: string; status?: number }) => r.name === 'admin' && (r.status === undefined || r.status === 1)
+              )
               return useTableAction({
                 list: [
                   {

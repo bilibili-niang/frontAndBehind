@@ -17,12 +17,9 @@ export interface JWTPayload {
   email?: string
   /** 性别 */
   gender?: string
-  /** 是否管理员 */
-  isAdmin?: boolean
   /** 状态 */
   status?: number
-  /** 角色ID */
-  roleId?: number
+  // 双轨字段 isAdmin/roleId 已移除（2026-11-19 §8.3），角色判定走 user_roles
   /** 签发时间 */
   iat?: number
   /** 过期时间 */
@@ -88,7 +85,6 @@ export interface UserInfo {
   phoneNumber?: string
   email?: string
   gender?: string
-  isAdmin?: boolean
   status?: number
   createdAt?: Date
   updatedAt?: Date

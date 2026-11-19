@@ -73,21 +73,24 @@ export const setDefaultRoles = async () => {
 // 初始化管理员用户并关联 admin 角色
 export const setAdminUser = async () => {
   try {
-    const adminUser = await User.findOne({
-      where: {
-        isAdmin: true
+    // 双轨收敛（2026-11-19 §8.3）：isAdmin 列已删，admin 用户判定 = user_roles 含 admin 角色
+    const adminRole = await Role.findOne({ where: { name: 'admin' } })
+    let adminUser: User | null = null
+    if (adminRole) {
+      const ur = await UserRole.findOne({ where: { roleId: adminRole.id } })
+      if (ur) {
+        adminUser = await User.findOne({ where: { id: ur.userId } })
       }
-    })
-    
+    }
+
     if (!adminUser) {
       info('添加 admin 用户')
       const newUser = await User.create({
         userName: process.env.ADMIN_USER_NAME,
-        password: md5(process.env.ADMIN_USER_PASSWORD),
-        isAdmin: true
+        password: md5(process.env.ADMIN_USER_PASSWORD)
       })
       info(`admin 用户创建成功，ID: ${newUser.id}`)
-      
+
       // 为新创建的 admin 用户关联 admin 角色
       await assignAdminRoleToUser(newUser.id)
     } else {
