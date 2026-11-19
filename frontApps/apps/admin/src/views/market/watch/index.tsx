@@ -1,12 +1,18 @@
 /**
- * 市场自选页（/admin/market/watch，2026-11-10 移动端加关注需求；同日迁入管理后台结构）
+ * 市场自选页（/admin/market/watch；2026-11-19 json-render 重构）
  * 功能：搜索基金 → 一键关注（写入订阅配置 pan_market 方向 watched=true）→
  * 关注清单实时涨跌（腾讯批量报价，30s 轮询）→ 点开持仓穿透（季报前十大 + 持仓股当日表现）。
  * 关注标的自动进入：盘中采集（pull useSubscription 动态口径）+ 异动敏感告警 + 研判 prompt 关注清单
  * （{{holdings.watchedText}} 动态引用）。写作口径为全局订阅配置（个人工具单管理员场景）。
+ *
+ * 【重构】关注清单渲染改为 json-render 声明式 spec 驱动（@pkg/json-render）：
+ * - catalog/registry 见同目录 catalog.tsx；数据 → spec 见 spec.ts
+ * - 页面只保留：数据获取与轮询、搜索联想（强交互，保留原生）、action handler、事件抽屉
+ * - 布局由 spec 表达：auto-fill 紧凑网格 + 涨跌统计头 + 卡片内 text 操作
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Drawer, Empty, Input, Spin, Tag } from '@pkg/ui'
+import { Input, Drawer, Empty, Spin, Tag } from '@pkg/ui'
+import { JSONUIProvider, Renderer } from '@pkg/json-render'
 import type { RouteMeta } from '@/router/routeMeta'
 import {
   getSubscription,
@@ -23,7 +29,8 @@ import {
   type EventImpactRow,
 } from '@/api/market'
 import { changeTone, changeText, symbolTypeOf } from '@/constants/market'
-import SymbolTrendPopover from '../components/SymbolTrendPopover'
+import { watchRegistry } from './catalog'
+import { buildWatchSpec, type QuoteMapValue, type HoldingsState } from './spec'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -46,10 +53,10 @@ export default defineComponent({
     const candidates = ref<SymbolCandidate[]>([])
     const quotes = ref<SymbolQuote[]>([])
     const quoteTimer = ref<ReturnType<typeof setInterval> | null>(null)
-    const holdingsOpen = ref<string | null>(null)
-    const holdingsLoading = ref(false)
-    const holdings = ref<FundHoldings | null>(null)
     const saving = ref(false)
+
+    // ---------- 持仓穿透（json-render spec 状态） ----------
+    const holdings = ref<HoldingsState>({ openCode: null, loading: false, data: null })
 
     /** 全部方向 watched 标的聚合（去重，带方向标签）——关注是全局语义，不限于单一方向池 */
     const watchedList = computed(() => {
@@ -63,7 +70,14 @@ export default defineComponent({
       }
       return [...seen.values()]
     })
-    const quoteByCode = computed(() => new Map(quotes.value.map(q => [q.symbol.replace(/^(sh|sz|bj)/i, ''), q])))
+    /** code → 行情快照（spec 组装输入） */
+    const quoteMap = computed<Record<string, QuoteMapValue>>(() => {
+      const map: Record<string, QuoteMapValue> = {}
+      for (const q of quotes.value) map[q.symbol.replace(/^(sh|sz|bj)/i, '')] = { price: q.price, changePct: q.changePct }
+      return map
+    })
+    /** 关注清单声明式 spec（数据变化自动重建） */
+    const watchSpec = computed(() => buildWatchSpec(watchedList.value, quoteMap.value, holdings.value))
 
     const loadSubscription = async () => {
       const res = await getSubscription()
@@ -87,6 +101,7 @@ export default defineComponent({
       if (quoteTimer.value) clearInterval(quoteTimer.value)
     })
 
+    // ---------- 搜索联想（强交互，保留原生实现） ----------
     let searchTimer: ReturnType<typeof setTimeout> | null = null
     const onSearchInput = (value: string) => {
       searchKeyword.value = value
@@ -145,31 +160,24 @@ export default defineComponent({
       }
     }
 
+    // ---------- action handlers（spec on.press 派发落点） ----------
     const toggleHoldings = async (code: string) => {
-      if (holdingsOpen.value === code) {
-        holdingsOpen.value = null
-        holdings.value = null
+      if (holdings.value.openCode === code) {
+        holdings.value = { openCode: null, loading: false, data: null }
         return
       }
-      holdingsOpen.value = code
-      holdingsLoading.value = true
-      holdings.value = null
+      holdings.value = { openCode: code, loading: true, data: null }
       const res = await fetchSymbolHoldings(code)
-      holdingsLoading.value = false
-      if (res?.isSuccess()) holdings.value = res.getData()
+      holdings.value = { openCode: code, loading: false, data: res?.isSuccess() ? res.getData() : null }
     }
 
-    // ---------- B2 标的事件回顾抽屉（2026-11-11） ----------
+    // ---------- B2 标的事件回顾抽屉（保留原生 Drawer） ----------
     const eventsOpen = ref(false)
     const eventsLoading = ref(false)
     const eventsRows = ref<EventImpactRow[]>([])
     const eventsSymbol = ref<{ code: string; name: string }>({ code: '', name: '' })
 
-    const toggleEvents = async (code: string, name: string) => {
-      if (eventsOpen.value && eventsSymbol.value.code === code) {
-        eventsOpen.value = false
-        return
-      }
+    const openEvents = async (code: string, name: string) => {
       eventsSymbol.value = { code, name }
       eventsOpen.value = true
       eventsLoading.value = true
@@ -184,8 +192,25 @@ export default defineComponent({
       return Number.isNaN(d.getTime()) ? iso : new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(5, 16).replace('T', ' ')
     }
 
+    /** ActionProvider handlers：spec 的 on.press → 页面逻辑（JSONUIProvider 统一注入） */
+    const actionHandlers: Record<string, (params?: Record<string, unknown>) => void> = {
+      toggleHoldings: (params) => {
+        const code = String(params?.code ?? '')
+        if (code) void toggleHoldings(code)
+      },
+      openEvents: (params?: Record<string, unknown>) => {
+        const code = String(params?.code ?? '')
+        if (code) void openEvents(code, String(params?.name ?? code))
+      },
+      unfollow: (params?: Record<string, unknown>) => {
+        const code = String(params?.code ?? '')
+        if (!code || saving.value) return
+        void toggleWatch({ code, name: String(params?.name ?? code), company: null, manager: null, category: null, jp: null })
+      },
+    }
+
     return () => (
-      <div class="ice-market-watch">
+      <div class="ice-market-watch jr-page">
         <div class="ice-market-watch__bar">
           <Input
             class="ice-market-watch__search"
@@ -207,9 +232,13 @@ export default defineComponent({
                   <span class="ice-market-watch__candidate-name">{c.name}</span>
                   <span class="ice-market-watch__candidate-code">{c.code}</span>
                 </div>
-                <Button size="small" type={isWatched(c.code) ? 'default' : 'primary'} disabled={saving.value} onClick={() => toggleWatch(c)}>
+                <button
+                  class={`jr-follow-btn${isWatched(c.code) ? ' jr-follow-btn--active' : ''}`}
+                  disabled={saving.value}
+                  onClick={() => toggleWatch(c)}
+                >
                   {isWatched(c.code) ? '取消关注' : '+ 关注'}
-                </Button>
+                </button>
               </div>
             ))}
           </div>
@@ -220,68 +249,9 @@ export default defineComponent({
         ) : watchedList.value.length === 0 ? (
           <Empty description="暂无关注标的，搜索并关注你的第一只基金" />
         ) : (
-          <div class="ice-market-watch__list">
-            {watchedList.value.map(s => {
-              const quote = quoteByCode.value.get(s.code)
-              return (
-                <div key={s.code + s.directionKey} class="ice-market-watch__card">
-                  <div class="ice-market-watch__card-head" onClick={() => toggleHoldings(s.code)}>
-                    <div class="ice-market-watch__card-name">
-                      {/* 2026-11-11 悬浮窗：点击名称看多区间涨跌（click 触发；stop 冒泡防误开持仓） */}
-                      <SymbolTrendPopover symbol={s.code} name={s.name ?? ''} trigger="click">
-                        <span onClick={(e: Event) => e.stopPropagation()}>{s.name ?? s.code}</span>
-                      </SymbolTrendPopover>
-                      <span class="ice-market-watch__card-code">
-                        {s.code}
-                        <Tag class="ice-market-watch__card-dir">{s.directionLabel}</Tag>
-                      </span>
-                    </div>
-                    <div class="ice-market-watch__card-quote" data-change={changeTone(quote?.changePct ?? null)}>
-                      <span class="ice-market-watch__card-price">{quote ? quote.price.toFixed(3) : '--'}</span>
-                      <span class="ice-market-watch__card-pct">{quote ? changeText(quote.changePct) : '--'}</span>
-                    </div>
-                  </div>
-                  {holdingsOpen.value === s.code && (
-                    <div class="ice-market-watch__holdings">
-                      {holdingsLoading.value ? (
-                        <div class="ice-market-watch__loading"><Spin size={16} /></div>
-                      ) : holdings.value && s.code === holdings.value.code ? (
-                        <>
-                          <div class="ice-market-watch__holdings-meta">
-                            {holdings.value.name} · {holdings.value.reportDate ?? '未知报告期'} 前十大持仓
-                          </div>
-                          <div class="ice-market-watch__holdings-row ice-market-watch__holdings-row--head">
-                            <span>股票</span><span>占净值</span><span>当日</span>
-                          </div>
-                          {holdings.value.holdings.map(h => (
-                            <div key={h.code} class="ice-market-watch__holdings-row">
-                              <span>{h.name}</span>
-                              <span>{h.ratioPct === null ? '--' : h.ratioPct + '%'}</span>
-                              <span data-change={changeTone(h.changePct)}>{changeText(h.changePct)}</span>
-                            </div>
-                          ))}
-                          <div class="ice-market-watch__holdings-note">季报披露口径，有滞后；仅供研判参考</div>
-                        </>
-                      ) : (
-                        <Empty description="该标的无股票持仓披露（债券/货币类不适用）" />
-                      )}
-                    </div>
-                  )}
-                  <div class="ice-market-watch__card-foot">
-                    <Button size="small" onClick={() => toggleHoldings(s.code)}>
-                      {holdingsOpen.value === s.code ? '收起持仓' : '持仓穿透'}
-                    </Button>
-                    <Button size="small" type="text" onClick={() => toggleEvents(s.code, s.name ?? s.code)}>
-                      事件回顾
-                    </Button>
-                    <Button size="small" type="text" danger disabled={saving.value} onClick={() => toggleWatch({ code: s.code, name: s.name ?? s.code, company: null, manager: null, category: null, jp: null })}>
-                      取消关注
-                    </Button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <JSONUIProvider registry={watchRegistry} handlers={actionHandlers}>
+            <Renderer spec={watchSpec.value} registry={watchRegistry} />
+          </JSONUIProvider>
         )}
 
         <Drawer
