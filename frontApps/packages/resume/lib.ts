@@ -66,13 +66,15 @@ export const resumeRoutes: IRoute[] = [
       },
       {
         // 公开分享页（2026-11-12 扩展①公开分享）：免登录可见性由后端 isPublic 控制，
-        // 个人简历内容不进搜索引擎（noindex 由 router 守卫按 noindex 标记写入）
+        // 个人简历内容不进搜索引擎（noindex 由 router 守卫按 noindex 标记写入）。
+        // purePage（2026-11-19 替代 pureInterface）：公开页不渲染带返回按钮的顶栏，
+        // 且走 page-only 全屏链（无卡片 wrapper 背景拼接，修复下滚背景异常）
         path: '/resume/view/:id',
         name: 'resume-view',
         meta: {
           title: '在线简历',
           hideInMenu: true,
-          [ROUTE_META_PURE]: true,
+          purePage: true,
           requiresAuth: false,
           noindex: true,
           order: 3
