@@ -4,11 +4,11 @@ import { usePermissionStore, useUserStore } from '@pkg/core'
 import request from '@/api/request'
 import { isJwtValid } from '@pkg/utils'
 
-export interface UserInfo {
-  id: string
-  avatar: string | null
-  userName: string
-}
+// UserInfo 真源自 2026-11-19 迁入 contracts auth.ts（P2 批次）——
+// app 内 JWT 解码形态只需 id/avatar/userName 三字段，从权威版 Pick 派生
+import type { UserInfo as ContractUserInfo } from '@zandian/contracts'
+
+export type UserInfo = Pick<ContractUserInfo, 'id' | 'avatar' | 'userName'>
 
 interface State {
   token: string | null

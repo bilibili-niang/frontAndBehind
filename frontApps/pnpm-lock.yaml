@@ -1186,6 +1186,9 @@ importers:
       '@pkg/ui':
         specifier: workspace:*
         version: link:../ui
+      '@zandian/contracts':
+        specifier: link:../../../backend/packages/contracts
+        version: link:../../../backend/packages/contracts
       ant-design-vue:
         specifier: workspace:*
         version: link:../ant-design-vue
@@ -1290,6 +1293,9 @@ importers:
       '@pkg/utils':
         specifier: workspace:*
         version: link:../utils
+      '@zandian/contracts':
+        specifier: link:../../../backend/packages/contracts
+        version: link:../../../backend/packages/contracts
       docx:
         specifier: ^9.15.4
         version: 9.15.4

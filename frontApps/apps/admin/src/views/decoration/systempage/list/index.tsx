@@ -1,4 +1,5 @@
 import type { RouteMeta } from '@/router/routeMeta'
+import { PERMISSION_CODES } from '@zandian/contracts'
 import { ROUTE_META_PURE } from '@pkg/core'
 
 // 装修域页面路由组件改由 router/auto.ts 的 nativeLazyComponents 提供（vue-router 原生懒加载），
@@ -16,5 +17,5 @@ export const routeMeta: RouteMeta = {
   role: 'admin',
   // 覆盖路径派生：/decoration/systempage/list 首末段派生会与 /decoration/list 撞码
   // decoration:list（permission-manifest 实测唯一撞车点），按 §2.2 permission 字段覆盖
-  permission: 'decoration:systempage-list'
+  permission: PERMISSION_CODES.DECORATION_SYSTEMPAGE_LIST
 }

@@ -2,68 +2,32 @@
  * 市场情报 API 客户端（市场情报自动化 Workflow，需求 §7）
  * 后端契约：backend controller/Market/MarketController.ts（11 端点；recognize/universe P2 501 占位）
  * 范式对齐 api/cron/index.ts：reqResolve + reqToast（列表读取 showSuccess:false 防双弹）
+ * 行结构/枚举/订阅 DTO 真源自 2026-11-19 迁入 @zandian/contracts（P1 契约化批次），
+ * 此处 re-export 维持既有 import 路径零改动。
  */
 import request from "@/api/request";
 import { reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import type { PaginationData } from "@/api/request";
+import type {
+  MarketQuoteRow,
+  MarketNewsRow,
+  MarketOutlookRow,
+  MarketSymbol,
+  MarketSubscription,
+  MarketSubscriptionDirection
+} from "@zandian/contracts";
 
-// ============ 类型定义 ============
+export type {
+  MarketQuoteRow,
+  MarketNewsRow,
+  MarketOutlookRow,
+  MarketSymbol,
+  MarketSubscription,
+  MarketSubscriptionDirection
+};
 
-export interface MarketQuoteRow {
-  id: number;
-  tradeDate: string;
-  direction: string;
-  symbol: string;
-  symbolName: string | null;
-  source: string;
-  open: number | null;
-  high: number | null;
-  low: number | null;
-  close: number | null;
-  prevClose: number | null;
-  /** 涨跌幅 % */
-  changePct: number | null;
-  /** 股 */
-  volume: number | null;
-  /** 元 */
-  turnover: number | null;
-  extra: Record<string, any> | null;
-  createdAt: string;
-}
-
-export interface MarketNewsRow {
-  id: number;
-  direction: string;
-  source: string;
-  title: string;
-  summary: string | null;
-  url: string | null;
-  publishedAt: string | null;
-  multiSourceConfirmed: boolean;
-  extra: Record<string, any> | null;
-  createdAt: string;
-}
-
-export interface MarketOutlookRow {
-  id: number;
-  tradeDate: string;
-  direction: string;
-  slot: "am" | "pm";
-  benchmarkSymbol: string;
-  runId: number | null;
-  /** buy | reduce | hold */
-  action: string;
-  amountSuggestion: number | null;
-  /** high | medium | low */
-  conviction: string;
-  watchedFocus: Array<{ symbol: string; conclusion?: string }> | null;
-  reasons: string | null;
-  newsRefs: Record<string, any> | null;
-  riskNotes: string | null;
-  actualChangePct: number | null;
-  hit: boolean | null;
-}
+// ============ 类型定义（本文件专属：contracts 未覆盖的派生形态） ============
 
 export interface HitSummary {
   total: number;
@@ -91,38 +55,6 @@ export interface SymbolCandidate {
   manager: string | null;
   category: string | null;
   jp: string | null;
-}
-
-export interface MarketSymbol {
-  /** 标的代码（secid/基金代码/rate 键） */
-  code: string;
-  name?: string;
-  /** etf | fund | stock | rate */
-  type?: string;
-  /** 星标关注：进入 LLM 逐标的研判白名单 */
-  watched: boolean;
-}
-
-export interface MarketSubscriptionDirection {
-  key: string;
-  label?: string;
-  benchmark?: string;
-  /** 方向级总开关：false 时手动触发跳过 */
-  enabled: boolean;
-  /** 标的池（§7 定稿对象数组，watchedFocus 白名单 = watched=true 派生） */
-  symbols: MarketSymbol[];
-  quoteSources: Array<Record<string, any>>;
-  newsSources: Array<Record<string, any>>;
-}
-
-export interface MarketSubscription {
-  maxAmount: number;
-  /** 邮件接收人（空数组 = 不推送） */
-  mail: { to: string[] };
-  /** 默认源开关清单 */
-  sources: string[];
-  primarySource: string;
-  directions: MarketSubscriptionDirection[];
 }
 
 export interface MarketRunResult {

@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { PERMISSION_CODES } from '@zandian/contracts'
 import { RolePage } from '@pkg/core'
 
 export const routeMeta = {
@@ -8,7 +9,7 @@ export const routeMeta = {
   requiresAuth: true,
   order: 801,
   role: 'admin',
-  permission: 'permission:role'
+  permission: PERMISSION_CODES.PERMISSION_ROLE
 }
 
 export default defineComponent({
