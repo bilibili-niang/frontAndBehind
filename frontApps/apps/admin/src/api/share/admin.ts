@@ -21,6 +21,8 @@ import type {
   QuarkSaveItemResult,
   ExcelImportPreviewData,
   ExcelImportJobStart,
+  ShareSearchGates,
+  ShareSearchGatesStatus,
 } from "./types";
 // ============ 后台管理 API ============
 
@@ -235,4 +237,16 @@ export const adminImportExcel = (file: File): Promise<ResponseChain<ExcelImportJ
 
 /** Excel 导入 WS 进度/完成负载 */
 
+/** 读 C 端公开搜索闸门配置（绕缓存回源；configured=false 表示当前为默认口径） */
+export const adminGetSearchGates = (): Promise<ResponseChain<ShareSearchGatesStatus> | null> =>
+  reqResolve(request.get("/api/admin/share/search-gates")).reqToast({
+    showSuccess: false,
+    errorMsg: "获取搜索闸门配置失败",
+  });
 
+/** 保存 C 端公开搜索闸门配置（全量替换；requireOnline=false 属高危放开） */
+export const adminSaveSearchGates = (gates: ShareSearchGates): Promise<ResponseChain<ShareSearchGatesStatus> | null> =>
+  reqResolve(request.put("/api/admin/share/search-gates", gates)).reqToast({
+    successMsg: "搜索闸门配置已保存",
+    errorMsg: "保存搜索闸门配置失败",
+  });

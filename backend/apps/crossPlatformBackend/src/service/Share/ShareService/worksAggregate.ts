@@ -95,8 +95,13 @@ export async function getWorksAggregate(shareRepo: ShareRepository): Promise<Wor
  * JSON_EXTRACT——每 TTL 只付一次，热路径零 DB）
  */
 async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAggregateRow[]> {
+  // 2026-11-19 闸门配置：条目隐藏口径跟随 requireOnline——下架门槛放开时隐藏条目（status=1）
+  // 也参与聚合（对应下架资源的条目化内容重新可见）；hasTree/sourceTypes 闸门在成员行查询
+  // （findWorkShareRowsThin → buildPublicScopeWhereSync）内已按配置放行
+  const { getShareSearchGates } = await import('@/service/Share/shared/searchGates')
+  const gates = await getShareSearchGates()
   const items = (await ShareItem.findAll({
-    where: { status: 0 },
+    where: gates.requireOnline ? { status: 0 } : {},
     attributes: [...ITEM_CARD_ATTRIBUTES, 'originalTitle', 'genres', 'originCountries'],
     raw: true
   })) as any[]
@@ -112,9 +117,11 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
   }
 
   const allItemIds = items.map((it) => String(it.id))
-  // 边只批查一次：既做成员归属，也做热度聚合（viewCount 直接取自成员资源行，省一趟资源批查）
+  // 边只批查一次：既做成员归属，也做热度聚合（viewCount 直接取自成员资源行，省一趟资源批查）。
+  // 隐藏边（status=1，对应垃圾条目/隐藏条目）随 requireOnline 闸门一起放行——保持「条目隐藏」
+  // 与「资源下架」同一开关语义，避免下架门槛放开后条目卡仍被隐藏边扣住
   const allEdges = ((await shareItemService.listEdgesByItemIds(allItemIds)) as any[]).filter(
-    (e) => Number(e.status) === 0
+    (e) => gates.requireOnline || Number(e.status) === 0
   )
   const shareIds = [...new Set(allEdges.map((e) => String(e.shareId)))]
   // 聚合构建专用瘦列变体：8k 行剔除 fileTree/tmdbMeta 大 JSON 传输（全量版实测冷构建 247s）

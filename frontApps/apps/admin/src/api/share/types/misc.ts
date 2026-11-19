@@ -19,6 +19,23 @@ export interface QuarkPlayConfigStatus {
   updatedAt: string | null;
 }
 
+/** C 端公开搜索闸门配置（设置页 search-gates；契约与后端 ShareSearchGateService 同形） */
+export interface ShareSearchGates {
+  /** true=仅有树/MAGNET/有条目边资源可见（默认口径）；false=无树爬取资源也进公开搜索 */
+  requireHasTree: boolean;
+  /** true=仅上架资源可见（默认口径）；false=下架资源也可见（高危） */
+  requireOnline: boolean;
+  /** 来源白名单：默认 crawl+import；可追加 excel（人工收录行） */
+  sourceTypes: Array<"crawl" | "import" | "excel">;
+}
+
+export interface ShareSearchGatesStatus {
+  gates: ShareSearchGates;
+  updatedAt: string | null;
+  /** 是否保存过配置（false=当前生效值为默认口径） */
+  configured: boolean;
+}
+
 export interface ShareReportItem {
   id: string;
   reportShareId: string;
