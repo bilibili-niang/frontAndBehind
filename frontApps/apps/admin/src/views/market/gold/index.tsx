@@ -367,10 +367,7 @@ export default defineComponent({
     return () => (
       <div class="ice-market-gold">
         <div class="ice-market-gold__bar">
-          <div class="ice-market-gold__bar-title">
-            黄金行情
-            {tradeDate.value && <span class="ice-market-gold__bar-date">交易日 {tradeDate.value}</span>}
-          </div>
+          {tradeDate.value && <span class="ice-market-gold__bar-date">交易日 {tradeDate.value}</span>}
           <Button type="primary" loading={loading.value} onClick={() => void handlePull()}>
             刷新行情
           </Button>
