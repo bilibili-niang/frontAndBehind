@@ -303,6 +303,41 @@
 }
 
 /* =============================================================
+ * 侧栏收起模式（2026-11-19，桌面端 >768px）
+ * 顶栏按钮收起侧边栏（顶栏保留），hover 左缘临时滑出菜单浮层。
+ * 与专注模式的差异：顶栏在位、内容区宽度随 --sidebar-width 归零过渡。
+ * 浮层/热区/把手复用专注模式同一套机制（revealSide 共享）。
+ * ============================================================= */
+.main-layout.sidebar-collapsed {
+	--sidebar-width: 0px;
+
+	/* 收起态侧边栏脱流为左侧浮层（同专注模式），默认推出屏幕外 */
+	.main-sidebar {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 90;
+		width: var(--sidebar-width-fixed);
+		background: var(--ice-color-bg-800);
+		box-shadow: var(--ui-shadow-soft);
+		transform: translateX(-105%);
+		transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease;
+	}
+
+	/* 唤出：iOS Sheet 同款缓动，起步快收尾缓 */
+	&.focus-reveal-side .main-sidebar {
+		transform: translateX(0);
+		transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease-out;
+	}
+
+	/* 内容区宽度随 --sidebar-width 归零过渡（顶栏 width 跟随容器，无需单独处理） */
+	.main-content {
+		transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+	}
+}
+
+/* =============================================================
  * 移动端适配（≤768px）
  * 侧边栏转固定抽屉 + 遮罩；顶栏收紧；内容区留出底部安全距离。
  * 汉堡按钮仅在移动端渲染（JS 侧 isMobile 控制），CSS 再兜底隐藏防抖动。
@@ -334,8 +369,10 @@
 	background: var(--ice-color-primary-01);
 }
 
-/* 专注模式激活中：按钮主色常亮，明示当前处于收起状态、此处可退出 */
-.main-layout.focus-mode .main-topbar .main-topbar__inner .topbar-focus-toggle {
+/* 专注模式激活中：按钮主色常亮，明示当前处于收起状态、此处可退出。
+ * 侧栏收起模式（collapsed）同理常亮——两种收起态共用同一激活视觉 */
+.main-layout.focus-mode .main-topbar .main-topbar__inner .topbar-focus-toggle,
+.main-layout.sidebar-collapsed .main-topbar .main-topbar__inner .topbar-focus-toggle {
 	color: var(--ice-color-primary);
 	background: var(--ice-color-primary-01);
 }
@@ -417,14 +454,16 @@
 	}
 }
 
-/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡；专注模式同降级 */
+/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡；专注模式与侧栏收起模式同降级 */
 @media (prefers-reduced-motion: reduce) {
 	.main-layout .main-sidebar,
 	.main-sidebar-mask,
 	.main-layout.focus-mode .main-sidebar,
 	.main-layout.focus-mode .main-content,
 	.main-layout.focus-mode .main-content .main-topbar,
-	.main-layout.focus-mode .main-content .bottom-content {
+	.main-layout.focus-mode .main-content .bottom-content,
+	.main-layout.sidebar-collapsed .main-sidebar,
+	.main-layout.sidebar-collapsed .main-content {
 		transition: none;
 	}
 }
