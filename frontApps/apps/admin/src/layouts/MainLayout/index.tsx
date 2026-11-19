@@ -68,6 +68,31 @@ export default defineComponent({
         revealSide.value = false
       }
 
+      // 侧栏收起模式（2026-11-19）：只收菜单、顶栏保留，hover 左缘浮出。
+      // 与专注模式互斥（三态轮转：默认 → collapsed → 专注）；localStorage 持久化跨会话恢复；
+      // 移动端不生效（走抽屉交互）。revealSide 与专注模式共用同一「临时展开」位。
+      const SIDEBAR_MODE_KEY = 'admin:sidebar-collapsed'
+      const collapsedInit = (() => {
+        try { return localStorage.getItem(SIDEBAR_MODE_KEY) === '1' } catch { return false }
+      })()
+      const sidebarCollapsed = ref(collapsedInit)
+      const toggleSidebarCollapsed = () => {
+        sidebarCollapsed.value = !sidebarCollapsed.value
+        revealSide.value = false
+        try { localStorage.setItem(SIDEBAR_MODE_KEY, sidebarCollapsed.value ? '1' : '0') } catch { /* 隐私模式写入失败静默 */ }
+      }
+      // 三态轮转入口：默认 → collapsed → 专注 → 默认
+      const cycleSidebarMode = () => {
+        if (!sidebarCollapsed.value && !focusMode.value) {
+          toggleSidebarCollapsed()
+        } else if (sidebarCollapsed.value) {
+          toggleSidebarCollapsed()
+          toggleFocusMode()
+        } else {
+          toggleFocusMode()
+        }
+      }
+
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
         const activeGroup = menuTree.find(g => g.children?.some((c: any) => c.path === route.path))
@@ -121,9 +146,10 @@ export default defineComponent({
               'main-layout': true,
               'no-sidebar': pureInterface.value,
               'mobile-sidebar-open': sidebarOpen.value,
+              'sidebar-collapsed': sidebarCollapsed.value && !isMobile.value && !focusMode.value,
               'focus-mode': focusMode.value && !isMobile.value,
               'focus-reveal-top': focusMode.value && revealTop.value,
-              'focus-reveal-side': focusMode.value && revealSide.value
+              'focus-reveal-side': (focusMode.value || sidebarCollapsed.value) && revealSide.value && !isMobile.value
             }}>
               {!pureInterface.value && (
                 <div
@@ -136,13 +162,15 @@ export default defineComponent({
                   }}
                 />
               )}
-              {/* 专注模式热区：收起后鼠标靠近屏幕顶缘/左缘临时唤出对应面板 */}
-              {focusMode.value && !isMobile.value && !pureInterface.value && (
+              {/* 专注/收起模式热区：侧栏收起后鼠标靠近屏幕左缘临时唤出菜单浮层（顶栏热区仅专注模式） */}
+              {!isMobile.value && !pureInterface.value && (focusMode.value || sidebarCollapsed.value) && (
                 <>
-                  <div
-                    class="focus-hotzone focus-hotzone-top"
-                    onMouseenter={() => { revealTop.value = true }}
-                  />
+                  {focusMode.value && (
+                    <div
+                      class="focus-hotzone focus-hotzone-top"
+                      onMouseenter={() => { revealTop.value = true }}
+                    />
+                  )}
                   <div
                     class="focus-hotzone focus-hotzone-side"
                     onMouseenter={() => { revealSide.value = true }}
@@ -174,20 +202,25 @@ export default defineComponent({
                         }}
                       />
                     )}
-                    {/* 专注模式开关（桌面端）：收起侧边栏与顶栏，hover 屏幕边缘临时唤出。
-                        提示用外层原生 span 的 title（antd Tooltip 经 UiButton 封装链注入事件后不触发、
-                        AntButton 又会吞 title props，2026-11-10 双实测；原生 span title 零依赖必现） */}
+                    {/* 侧栏形态按钮（桌面端）三态轮转：默认 → 收起（顶栏保留，hover 左缘唤出）→ 专注（顶栏同收）→ 默认。
+                        图标用 sprite 实有图标（icon.js 仅 40 枚，原 menu-fold-one/menu-unfold-one 不存在一直渲染空白，
+                        2026-11-19 顺带修复）；提示用外层原生 span 的 title（antd Tooltip 经 UiButton 封装链注入事件后不触发、
+                        AntButton 又会吞 title props，2026-11-10 双实测） */}
                     {!pureInterface.value && !isMobile.value && (
                       <span
                         class="topbar-focus-toggle-wrap"
-                        title="专注模式：收起侧边栏与顶栏，鼠标贴近屏幕左缘 / 顶缘可临时唤出"
+                        title={focusMode.value
+                          ? '退出专注模式'
+                          : sidebarCollapsed.value
+                            ? '进入专注模式（顶栏也收起）；再点一次恢复侧边栏'
+                            : '收起侧边栏（鼠标贴近屏幕左缘可临时唤出）'}
                       >
                         <Button
                           type="text"
                           class="topbar-focus-toggle"
-                          aria-label={focusMode.value ? '退出专注模式' : '进入专注模式'}
-                          icon={<Icon name={focusMode.value ? 'menu-unfold-one' : 'menu-fold-one'}/>}
-                          onClick={toggleFocusMode}
+                          aria-label={focusMode.value ? '退出专注模式' : sidebarCollapsed.value ? '展开侧边栏或进入专注模式' : '收起侧边栏'}
+                          icon={<Icon name={focusMode.value ? 'menu' : sidebarCollapsed.value ? 'right-solid' : 'left'}/>}
+                          onClick={cycleSidebarMode}
                         />
                       </span>
                     )}
