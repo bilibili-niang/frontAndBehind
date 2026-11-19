@@ -39,9 +39,10 @@ export const $resumeAiPolish = (text: string, fieldType?: string) => {
   return request({ url: '/api/resume-ai/polish', method: 'post', data: { text, fieldType } })
 }
 
-// 简历 AI 摘要 (2026-11-12 扩展②前端接入; jwtMust)
+// 简历 AI 概要 (2026-11-19 改公开口径: 仅 isPublic=1 可生成, 与 $resumeView 同免鉴权;
+// 分享页访客无 token, 原 jwtMust 会 401 弹登录框)
 export const $resumeAiSummary = (id: string) => {
-  return request({ url: `/api/resume-ai/summary/${id}`, method: 'post' })
+  return request({ url: `/api/resume-ai/summary/${id}`, method: 'post', noToken: true, ignoreLogin: true })
 }
 
 // 复制简历 (2026-11-12 扩展④列表管理; 服务端深拷贝)
