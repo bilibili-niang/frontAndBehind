@@ -12,7 +12,6 @@ import { info, error } from '@/config/log4j'
 import MarketGoldQuote from '@/schema/market/MarketGoldQuote'
 import MarketGoldAlert from '@/schema/market/MarketGoldAlert'
 import MarketGoldQuoteIntraday from '@/schema/market/MarketGoldQuoteIntraday'
-import MarketNews from '@/schema/market/MarketNews'
 import { GOLD_PROBERS } from '@/service/Workflow/utils/marketParsers/bankGold'
 import {
   fetchUsdContext,
@@ -314,9 +313,9 @@ export class GoldService {
 
   /** 阈值判定：与该品种上一交易日快照比，超 cron_config 阈值落 MarketGoldAlert（同日同源去重）。
    * 期货品种（sinaFutures）跳过——期货价格含杠杆溢价/结算价口径，与现货同阈值必误报（M7 §8）。 */
-  private async checkThreshold(quotes: Array<{ sourceId: string; latestPrice: number | null; prevClose: number | null; productName: string | null; tradeDate: string }>) {
+  private async checkThreshold(quotes: Array<{ sourceType?: 'sgx' | 'bank' | 'sinaFutures'; sourceId: string; latestPrice: number | null; prevClose: number | null; productName: string | null; tradeDate: string }>) {
     // sinaFutures 源整批跳过（期货价 ≠ 现货阈值口径，M7 需求 §8）
-    if (quotes.length && (quotes[0] as any).sourceType === 'sinaFutures') return
+    if (quotes.length && quotes[0].sourceType === 'sinaFutures') return
     const threshold = await this.configRepo.getJson<GoldThreshold>('gold_alert_threshold', DEFAULT_THRESHOLD)
     for (const q of quotes) {
       const prev = await this.prevSnapshot(q.sourceId, q.tradeDate)
@@ -334,7 +333,9 @@ export class GoldService {
       if (dup) continue
 
       await MarketGoldAlert.create({
-        sourceType: 'sgx',
+        // 按行实际 sourceType 透传（2026-11-19 审查 P3 修复：原硬编码 'sgx'，
+        // M2 银行源接入后告警会被误记为上金所来源——types 清洗按此列分流）
+        sourceType: q.sourceType ?? 'sgx',
         sourceId: q.sourceId,
         productName: q.productName,
         tradeDate: q.tradeDate,

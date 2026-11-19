@@ -111,6 +111,18 @@ export const clampAmount = (n: unknown): number | null => {
   return best
 }
 
+/**
+ * 纯函数：主源兜底校验（2026-11-19 审查 P3）——primarySource 必须 ∈ sources 启用清单，
+ * 不在则回退首个启用源；清单全空时保持原值（含缺省 'eastmoney'），仅作展示标签无运行时行为。
+ * 前端 settings 页 toggleSource 已有同口径处理，此处是后端兜底（API 直调/并行会话写库防线）。
+ */
+export const normalizePrimarySource = (value: { primarySource?: string; sources?: string[] }): string => {
+  const sources = Array.isArray(value.sources) ? value.sources.filter(Boolean) : []
+  const current = value.primarySource ?? 'eastmoney'
+  if (!sources.length || sources.includes(current)) return current
+  return sources[0]
+}
+
 /** 纯函数：方向命中判定——buy 看涨 / reduce 看跌 / hold 观望不判胜负（null） */
 export const computeHit = (action: string, actualChangePct: number | null): boolean | null => {
   if (actualChangePct === null || !Number.isFinite(actualChangePct)) return null
@@ -186,7 +198,7 @@ export default class MarketService {
       maxAmount,
       mail: value.mail ?? { to: [] },
       sources: value.sources ?? [],
-      primarySource: value.primarySource ?? 'eastmoney',
+      primarySource: normalizePrimarySource(value),
       directions: value.directions.map(d => ({ ...d, enabled: d.enabled !== false }))
     }
     await this.cronConfigRepo.setJson(MARKET_SUBSCRIPTION_KEY, normalized, '市场情报订阅配置')
@@ -427,6 +439,9 @@ export default class MarketService {
     const today = beijingToday()
     const cached = this.historyCache.get(code)
     if (cached && cached.cachedDate === today) return cached.stats
+    // 过期条目顺手删除（2026-11-19 审查 P3：原只比较不删除，跨日后旧条目滞留
+    // 进程内缓慢增长——标的池常年换血时只增不减）
+    if (cached) this.historyCache.delete(code)
     const inflight = this.historyInflight.get(code)
     if (inflight) return inflight
 

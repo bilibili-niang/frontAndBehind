@@ -22,6 +22,7 @@ import type { FileTreeNode, TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService, tmdbDetailToMeta } from '@/service/Share/TmdbMetaService'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
+import { dice } from '@/utils/textSimilarity'
 
 const ADOPT_THRESHOLD = 0.75
 
@@ -74,20 +75,8 @@ export function cleanName(raw: string): string {
   return s.replace(/\s+/g, ' ').trim()
 }
 
-/** bigram Dice 相似度 ∈ [0,1]（中文无分词场景） */
-export function dice(a: string, b: string): number {
-  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0
-  const bigrams = (s: string) => {
-    const set = new Set<string>()
-    for (let i = 0; i < s.length - 1; i += 1) set.add(s.slice(i, i + 2))
-    return set
-  }
-  const A = bigrams(a)
-  const B = bigrams(b)
-  let inter = 0
-  for (const g of A) if (B.has(g)) inter += 1
-  return (2 * inter) / (A.size + B.size)
-}
+/** bigram Dice 相似度 ∈ [0,1]（中文无分词场景）——2026-11-19 收敛至 utils 单源，保持既有 re-export 兼容 */
+export { dice };
 
 /** 子序列判定：a 的全部字符能否按序出现在 b 中（剥混淆字后的缺口匹配用） */
 function isSubsequence(a: string, b: string): boolean {

@@ -165,6 +165,10 @@ export default defineComponent({
               <span class="ice-market-outlook__stat-num">{summary.value.pendingCount}</span>
               <span class="ice-market-outlook__stat-label">待回填</span>
             </div>
+            <div class="ice-market-outlook__stat">
+              <span class="ice-market-outlook__stat-num">{summary.value.holdCount}</span>
+              <span class="ice-market-outlook__stat-label">观望</span>
+            </div>
           </div>
         )}
         {timeline.value.length > 0 && (

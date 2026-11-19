@@ -432,18 +432,31 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     })
   }
 
-  /** 命中统计（行数小，JS 聚合；hitRate = hit 真数 / (真+假)，pending 不计入） */
+  /**
+   * 命中统计（行数小，JS 聚合；hitRate = hit 真数 / (真+假)，pending 不计入）。
+   * hold 拆分（2026-11-19 审查 P3 修复）：hold 行 hit 恒 null（computeHit 观望不判胜负），
+   * 原把它们也计入 pendingCount「待回填」属语义混同——到期后也永远不会回填出 hit 值。
+   * 现拆出 holdCount，pendingCount 只数 buy/reduce 的真·待回填行。
+   * ⚠️ raw:true 下 mysql2 把 BOOLEAN(TINYINT(1)) 对象化为 0/1 数字——
+   * 必须 truthy 归一比较（=== true/false 在 raw 形态下永远不命中，本函数实测坑）。
+   */
   async hitStats(direction: string) {
-    const rows = await MarketOutlook.findAll({ where: { direction } as any, raw: true })
+    const rows = (await MarketOutlook.findAll({ where: { direction } as any, raw: true })) as any[]
     const total = rows.length
-    const hitCount = rows.filter(r => (r as any).hit === true).length
-    const missCount = rows.filter(r => (r as any).hit === false).length
-    const pendingCount = rows.filter(r => (r as any).hit === null || (r as any).hit === undefined).length
+    const hitOf = (r: any): boolean | null => {
+      if (r.hit === null || r.hit === undefined) return null
+      return Number(r.hit) === 1
+    }
+    const hitCount = rows.filter(r => hitOf(r) === true).length
+    const missCount = rows.filter(r => hitOf(r) === false).length
+    const holdCount = rows.filter(r => r.action === 'hold').length
+    const pendingCount = rows.filter(r => hitOf(r) === null && r.action !== 'hold').length
     return {
       total,
       hitCount,
       missCount,
       pendingCount,
+      holdCount,
       hitRate: hitCount + missCount > 0 ? Math.round((hitCount / (hitCount + missCount)) * 10000) / 100 : null
     }
   }
@@ -550,12 +563,21 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
     return { rows: rows as any[], total: count }
   }
 
-  /** 黄金新闻流分页（关键词 title/summary OR 命中，publishedAt 可选下限；publishedAt 降序；并行分页） */
+  /** 黄金新闻流分页（关键词 title/summary OR 命中，publishedAt 可选单日区间；publishedAt 降序；并行分页） */
   async pageGoldNews(params: { current: number; size: number; keywords: string[]; publishedAtFrom?: string }) {
     const likeClauses = params.keywords.map(k => ({ title: { [Op.like]: `%${k}%` } }))
     const summaryClauses = params.keywords.map(k => ({ summary: { [Op.like]: `%${k}%` } }))
     const where: any = { [Op.or]: [...likeClauses, ...summaryClauses] }
-    if (params.publishedAtFrom) where.publishedAt = { [Op.gte]: params.publishedAtFrom }
+    if (params.publishedAtFrom) {
+      // 2026-11-19 审查 P3：补当日上界（原只有 gte——日报节点「当日黄金新闻」意图下
+      // 17:35 生成时会把历史新闻一并卷入研判）。From 值固定 `${date} 00:00:00` 形态
+      // （唯一调用方 GoldService.goldNews），同日推 23:59:59 上界。
+      const day = params.publishedAtFrom.slice(0, 10)
+      where.publishedAt = {
+        [Op.gte]: params.publishedAtFrom,
+        [Op.lte]: `${day} 23:59:59`
+      }
+    }
     const [rows, count] = await Promise.all([
       MarketNews.findAll({ where, order: [['publishedAt', 'DESC']], offset: (params.current - 1) * params.size, limit: params.size } as any),
       MarketNews.count({ where } as any)

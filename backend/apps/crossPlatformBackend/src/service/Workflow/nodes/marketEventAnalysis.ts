@@ -24,6 +24,7 @@ import { createMarketEventsEventKey } from '@/realtime/eventKey'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import { STOCK_EVENT_SYSTEM, getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
+import { anyTitleSimilar } from '@/utils/textSimilarity'
 import { Op } from 'sequelize'
 
 const ALERTS_KEY_PREFIX = 'market_event_alerts:'
@@ -112,22 +113,11 @@ export const marketEventAnalysisNode: NodeExecutor = {
       try {
         const second = await chatWithCensorshipRetry({ ...options, provider: crossCfg.secondaryProvider })
         const secondImpacts: EventImpact[] = Array.isArray(JSON.parse(second.text)?.impacts) ? JSON.parse(second.text).impacts : []
-        const bigrams = (s: string): Set<string> => {
-          const t = String(s).replace(/\s+/g, '')
-          const set = new Set<string>()
-          for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2))
-          return set
-        }
-        const similar = (a: string[], b: string[]): boolean =>
-          a.some(x => b.some(y => {
-            const A = bigrams(x)
-            const B = bigrams(y)
-            let inter = 0
-            for (const g of A) if (B.has(g)) inter++
-            return A.size + B.size > 0 && inter / (A.size + B.size - inter) >= 0.5
-          }))
         impacts = impacts.map(i => {
-          const matched = secondImpacts.find(s2 => similar((i.events ?? []).map(String), (s2.events ?? []).map(String)))
+          // 标题 bigram Jaccard ≥0.5 任一对命中即同一事件（utils 单源，原内联实现 2026-11-19 收敛）
+          const matched = secondImpacts.find(
+            s2 => anyTitleSimilar((i.events ?? []).map(String), (s2.events ?? []).map(String))
+          )
           if (!matched || matched.direction === i.direction) return i
           const downgraded = i.impact === 'high' ? 'medium' : 'low'
           return { ...i, impact: downgraded, analysis: `[交叉存疑·${crossCfg.secondaryProvider}判${matched.direction}] ${i.analysis ?? ''}` }
@@ -185,19 +175,6 @@ export const marketEventAnalysisNode: NodeExecutor = {
       attributes: ['id', 'targets', 'events', 'analysis'],
       raw: true
     })) as any[]
-    const bigrams = (s: string): Set<string> => {
-      const t = String(s).replace(/\s+/g, '')
-      const set = new Set<string>()
-      for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2))
-      return set
-    }
-    const jaccard = (a: string, b: string): number => {
-      const A = bigrams(a)
-      const B = bigrams(b)
-      let inter = 0
-      for (const g of A) if (B.has(g)) inter++
-      return A.size + B.size === 0 ? 0 : inter / (A.size + B.size - inter)
-    }
     const toMerge = new Map<number, { events: string[]; analysis: string | null }>()
     const freshRows: typeof impacts = []
     for (const i of impacts) {
@@ -207,7 +184,8 @@ export const marketEventAnalysisNode: NodeExecutor = {
       for (const ex of existingToday) {
         const exTitles = Array.isArray(ex.events) ? ex.events.map(String) : []
         const exTargets = Array.isArray(ex.targets) ? ex.targets.map(String) : []
-        const similar = newTitles.some(nt => exTitles.some(et => jaccard(nt, et) >= 0.5))
+        // 标题 bigram Jaccard ≥0.5 + targets 交集 →「跟进报道」（jaccard utils 单源）
+        const similar = anyTitleSimilar(newTitles, exTitles)
         const overlaps = newTargets.some(t => exTargets.includes(t))
         if (similar && overlaps) {
           mergedInto = ex
