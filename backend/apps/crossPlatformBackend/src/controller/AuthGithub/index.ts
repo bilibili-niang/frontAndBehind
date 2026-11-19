@@ -12,7 +12,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import https from 'node:https'
-import { routeConfig, responses, middlewares } from 'koa-swagger-decorator'
+import { routeConfig, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { jwtEncryption } from '@behind/utils'
@@ -190,7 +190,6 @@ async function bindGithubToUser(userId: string, gh: { id: number; login: string;
 class AuthGithubController {
   /** 前端弹窗探测：GitHub 登录是否已配置开放 */
   @routeConfig({ method: 'get', path: '/auth/github/config', summary: 'GitHub 登录配置探测', tags: ['GitHub登录'] })
-  @responses({ 200: { description: 'OK' } } as any)
   async config(ctx: Context) {
     const conf = await getOauthConfig()
     ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: { enabled: !!conf } })
@@ -199,7 +198,6 @@ class AuthGithubController {
   /** 管理端配置读取（明文，仅 admin；TMDB 配置管理同口径，cron_config 单一数据源） */
   @routeConfig({ method: 'get', path: '/auth/github/config-admin', summary: 'GitHub OAuth 配置读取（admin）', tags: ['GitHub登录'] })
   @middlewares([jwtMust, roleMust('admin')])
-  @responses({ 200: { description: 'OK' } } as any)
   async configAdmin(ctx: Context) {
     const conf = await cronConfigRepo.getJson<GithubOauthConfig>(CONFIG_KEY, { clientId: '', clientSecret: '', frontendBase: '' })
     ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'ok', data: conf })
@@ -208,7 +206,6 @@ class AuthGithubController {
   /** 管理端配置保存（仅 admin）：整体替换，三字段缺一不可（契约要么完整要么拒绝写入） */
   @routeConfig({ method: 'put', path: '/auth/github/config-admin', summary: 'GitHub OAuth 配置保存（admin）', tags: ['GitHub登录'] })
   @middlewares([jwtMust, roleMust('admin')])
-  @responses({ 200: { description: 'OK' } } as any)
   async configAdminSave(ctx: Context) {
     const body = ctx.request.body as Partial<GithubOauthConfig> | undefined
     const { clientId, clientSecret, frontendBase } = body ?? {}
@@ -227,7 +224,6 @@ class AuthGithubController {
 
   /** 302 跳 GitHub 授权页（未配置 302 回前端带错误参数） */
   @routeConfig({ method: 'get', path: '/auth/github', summary: 'GitHub OAuth 授权入口', tags: ['GitHub登录'] })
-  @responses({ 302: { description: 'redirect' } } as any)
   async authorize(ctx: Context) {
     const conf = await getOauthConfig()
     if (!conf) {
@@ -244,7 +240,6 @@ class AuthGithubController {
 
   /** GitHub 回调：换 token → 拉用户 → 映射/建号 → 签发本地 JWT → 一次性 ticket → 302 前端 callback 页 */
   @routeConfig({ method: 'get', path: '/auth/github/callback', summary: 'GitHub OAuth 回调', tags: ['GitHub登录'] })
-  @responses({ 302: { description: 'redirect' } } as any)
   async callback(ctx: Context) {
     const conf = (await getOauthConfig()) || { clientId: '', clientSecret: '', frontendBase: '' }
     const back = (err?: string, ticket?: string, bindResult?: string, front?: string) => {
@@ -318,7 +313,6 @@ class AuthGithubController {
    *  syncProfile=true 时回调成功后用 GitHub 头像/邮箱覆盖本账号 avatar/email。 */
   @routeConfig({ method: 'post', path: '/auth/github/bind', summary: '发起 GitHub 账号绑定', tags: ['GitHub登录'] })
   @middlewares([jwtMust])
-  @responses({ 200: { description: 'OK' } } as any)
   async bind(ctx: Context) {
     const conf = await getOauthConfig()
     if (!conf) {
@@ -342,7 +336,6 @@ class AuthGithubController {
   /** 解绑：清当前登录账号的 githubId/githubLogin。GitHub 独立建的号（gh_ 前缀、随机密码）解绑后只能走密码登录。 */
   @routeConfig({ method: 'delete', path: '/auth/github/bind', summary: '解绑 GitHub 账号', tags: ['GitHub登录'] })
   @middlewares([jwtMust])
-  @responses({ 200: { description: 'OK' } } as any)
   async unbind(ctx: Context) {
     const userId = String((ctx as any).decode?.id ?? '')
     const user = await User.findByPk(userId)
@@ -357,7 +350,6 @@ class AuthGithubController {
   /** 绑定状态探测：当前登录账号是否已绑定 GitHub（安全绑定 tab 渲染用） */
   @routeConfig({ method: 'get', path: '/auth/github/bind-status', summary: 'GitHub 绑定状态', tags: ['GitHub登录'] })
   @middlewares([jwtMust])
-  @responses({ 200: { description: 'OK' } } as any)
   async bindStatus(ctx: Context) {
     const user = await User.findByPk(String((ctx as any).decode?.id ?? ''))
     ctx.body = ctxBody({
@@ -370,7 +362,6 @@ class AuthGithubController {
 
   /** 前端 callback 页用 ticket 一次性换取 token+userInfo（交换后 ticket 即失效） */
   @routeConfig({ method: 'get', path: '/auth/github/exchange', summary: 'ticket 换取登录态（一次性）', tags: ['GitHub登录'] })
-  @responses({ 200: { description: 'OK' } } as any)
   async exchange(ctx: Context) {
     const { ticket } = ctx.query as { ticket?: string }
     const hit = ticket ? takeTicket(ticket) : null
