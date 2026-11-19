@@ -220,14 +220,9 @@ export const requestGetGoodsCategoryGoods = (
       code: 200,
       success: true,
       data: {
-        countId: '',
         current,
-        maxLimit: 0,
-        optimizeCountSql: true,
-        orders: [],
         pages,
         records,
-        searchCount: true,
         size,
         total
       },

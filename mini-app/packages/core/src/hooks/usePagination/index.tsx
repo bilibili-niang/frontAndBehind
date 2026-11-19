@@ -46,14 +46,9 @@ const usePagination = <T,>(options: {
 
   const defaultPaginationData = () => {
     return {
-      countId: '',
       current: params.current,
-      maxLimit: 0,
-      optimizeCountSql: true,
-      orders: [],
       pages: 0,
       records: [] as T[],
-      searchCount: true,
       size: params.size,
       total: 0
     }

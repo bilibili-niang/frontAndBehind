@@ -23,14 +23,9 @@ export const $getDiscountCouponReceiveList = (
     success: true,
     msg: 'ok',
     data: {
-      countId: '',
       current,
-      maxLimit: 0,
-      optimizeCountSql: true,
-      orders: [],
       pages,
       records: [] as IDiscountCoupon[],
-      searchCount: true,
       size,
       total
     } as PaginationData<IDiscountCoupon>
