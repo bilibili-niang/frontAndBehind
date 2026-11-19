@@ -1,12 +1,20 @@
-import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Button, Drawer, Empty, Pagination, Spin, Tag } from '@pkg/ui'
+/**
+ * 网盘资源爬取页（/admin/share/pan-crawl；2026-11-19 json-render 重构）
+ * 功能：创建爬取任务（手动关键词/自动模式）→ 同页跟踪进度（WS 实时 + 轮询兜底）→ 按任务查看结果。
+ *
+ * 【重构】主工作区渲染改为 json-render 声明式 spec 驱动（@pkg/json-render）：
+ * - catalog/registry 见同目录 catalog.tsx；数据 → spec 见 spec.ts
+ * - 页面只保留：store 数据接线、action handler（选任务/两个方向分页）、创建任务 Drawer（强表单交互保留原生）
+ * - 布局由 spec 表达：Workspace 双栏（任务记录 / 进度+结果）
+ */
+import { defineComponent, computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Button, Drawer } from '@pkg/ui'
+import { JSONUIProvider, Renderer } from '@pkg/json-render'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import TaskForm from './components/TaskForm'
-import TaskProgress from './components/TaskProgress'
-import ResourceTable from './components/ResourceTable'
-import { formatTaskTime, getTaskTitle } from './taskDisplay'
+import { panCrawlRegistry } from './catalog'
+import { buildPanCrawlSpec } from './spec'
 import type { RouteMeta } from '@/router/routeMeta'
-import { CRAWL_STATUS_TAG_LABEL } from '@/constants/crawl'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -33,24 +41,65 @@ export default defineComponent({
       }
     })
 
-    const selectTask = (taskId: string) => store.selectTask(taskId)
-
-    const changeTaskPage = async (current: number) => {
-      // 页码随请求传入，成功后才由响应回写 store，失败时页码与列表保持一致
-      await store.fetchTaskList({ current })
-      // 翻页后自动选中该页第一个任务，保持右侧详情始终有内容
-      if (store.taskList[0]) {
-        await store.selectTask(store.taskList[0].id, store.taskList[0])
-      }
-    }
-
     onBeforeUnmount(() => {
       store.stopProgressPolling()
       store.clearRealtimeSubscriptions()
     })
 
+    // ---------- 声明式 spec（数据变化自动重建） ----------
+    const panCrawlSpec = computed(() =>
+      buildPanCrawlSpec({
+        taskList: store.taskList,
+        taskTotal: store.taskTotal,
+        taskCurrent: store.taskCurrent,
+        taskSize: store.taskSize,
+        taskListLoading: store.taskListLoading,
+        activeTaskId: store.activeTaskId,
+        currentTask: store.currentTask,
+        currentProgress: store.currentProgress,
+        resources: store.resources,
+        resourceTotal: store.resourceTotal,
+        resourceCurrent: store.resourceCurrent,
+        resourceSize: store.resourceSize,
+        resourceListLoading: store.resourceListLoading
+      })
+    )
+
+    /**
+     * 分页方向事件 → 目标页推算（emit 不带载荷；store 页码成功后才回写，连点安全：
+     * 方向页越过边界时请求原样发出由后端裁剪，页码与列表保持一致）
+     */
+    const stepTaskPage = (delta: number) => {
+      const target = store.taskCurrent + delta
+      if (target < 1) return
+      void store.fetchTaskList({ current: target }).then(() => {
+        // 翻页后自动选中该页第一个任务，保持右侧详情始终有内容
+        if (store.taskList[0]) {
+          void store.selectTask(store.taskList[0].id, store.taskList[0])
+        }
+      })
+    }
+
+    const stepResourcePage = (delta: number) => {
+      const target = store.resourceCurrent + delta
+      if (target < 1) return
+      void store.changeResourcePage(target)
+    }
+
+    /** ActionProvider handlers：spec 的 on.* → 页面逻辑（JSONUIProvider 统一注入） */
+    const actionHandlers: Record<string, (params?: Record<string, unknown>) => void> = {
+      selectTask: (params) => {
+        const taskId = String(params?.taskId ?? '')
+        if (taskId) void store.selectTask(taskId)
+      },
+      taskPagerPrev: () => stepTaskPage(-1),
+      taskPagerNext: () => stepTaskPage(1),
+      resourcePagerPrev: () => stepResourcePage(-1),
+      resourcePagerNext: () => stepResourcePage(1)
+    }
+
     return () => (
-      <div class="pan-crawl-page">
+      <div class="pan-crawl-page jr-page">
         <div class="pan-crawl-page__header">
           <div>
             <p>创建任务后在同一页面跟踪进度，结果按任务独立保存。</p>
@@ -71,63 +120,9 @@ export default defineComponent({
           />
         </Drawer>
 
-        <div class="pan-crawl-workspace">
-          <section class="pan-crawl-panel pan-crawl-task-list">
-            <div class="pan-crawl-panel__heading">
-              <div>
-                <h3>任务记录</h3>
-                <p class="pan-crawl-muted">共 {store.taskTotal} 个任务</p>
-              </div>
-            </div>
-            <Spin spinning={store.taskListLoading}>
-              {store.taskList.length === 0 ? <Empty description="还没有爬取任务" /> : (
-                <div class="pan-crawl-task-list__items">
-                  {store.taskList.map(task => {
-                    const status = CRAWL_STATUS_TAG_LABEL[task.status] || { label: task.status, color: 'default' }
-                    return (
-                      <button
-                        key={task.id}
-                        type="button"
-                        class={{ 'pan-crawl-task-item': true, 'is-active': store.activeTaskId === task.id }}
-                        onClick={() => selectTask(task.id)}
-                      >
-                        <span class="pan-crawl-task-item__head">
-                          <span class="pan-crawl-task-item__title">{getTaskTitle(task)}</span>
-                          <Tag
-                            class={{ 'pan-crawl-task-item__status': true, 'is-running': task.status === 'running' }}
-                            color={status.color}
-                          >
-                            {status.label}
-                          </Tag>
-                        </span>
-                        <span class="pan-crawl-task-item__meta">
-                          <span>{formatTaskTime(task.createdAt)}</span>
-                          <span>提取 {task.extractedCount} · 新增 {task.importedCount}</span>
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </Spin>
-            {store.taskTotal > store.taskSize && (
-              <Pagination
-                class="pan-crawl-task-list__pagination"
-                current={store.taskCurrent}
-                pageSize={store.taskSize}
-                total={store.taskTotal}
-                size="small"
-                simple
-                onChange={changeTaskPage}
-              />
-            )}
-          </section>
-
-          <div class="pan-crawl-detail">
-            <TaskProgress />
-            <ResourceTable />
-          </div>
-        </div>
+        <JSONUIProvider registry={panCrawlRegistry} handlers={actionHandlers}>
+          <Renderer spec={panCrawlSpec.value} registry={panCrawlRegistry} />
+        </JSONUIProvider>
       </div>
     )
   }
