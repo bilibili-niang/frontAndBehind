@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto'
 import { literal } from 'sequelize'
 import AiQuiz from '@/schema/quiz/AiQuiz'
 import QuizQuestionBank from '@/schema/quiz/QuizQuestionBank'
+import AiQuizRepository from '@/repository/AiQuizRepository'
 import { chat, LlmContentRejectedError } from '@/service/Llm/llmClient'
 import { getErrorMessage } from '@/types/controller'
 import { info, error as logError } from '@/config/log4j'
@@ -299,21 +300,17 @@ class AiQuizService {
     }
   }
 
-  /** 后台记录列表（分页 + 主题/状态筛选，不含 ownerToken） */
+  /** 后台记录列表（分页 + 主题/状态筛选，不含 ownerToken；schema 查询下沉 AiQuizRepository，并行分页） */
   async adminList(params: { current: number; size: number; theme?: string; status?: string }) {
-    const where: Record<string, unknown> = {}
-    if (params.theme) where.theme = params.theme
-    if (params.status) where.status = params.status
-    const { rows, count } = await AiQuiz.findAndCountAll({
-      where,
-      order: [['createdAt', 'DESC']],
-      limit: params.size,
-      offset: (params.current - 1) * params.size,
-      attributes: { exclude: ['ownerToken'] }
+    const { records: rows, total } = await new AiQuizRepository().pageAdminRecords({
+      current: params.current,
+      size: params.size,
+      theme: params.theme,
+      status: params.status
     })
     return {
-      records: rows.map((r) => r.toJSON()),
-      total: count,
+      records: rows.map((r) => (r as any).toJSON()),
+      total,
       current: params.current,
       size: params.size
     }

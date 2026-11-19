@@ -7,6 +7,7 @@ import { BusinessError } from '@behind/utils'
 import WorkflowDefinition from '@/schema/workflow/WorkflowDefinition'
 import WorkflowRun from '@/schema/workflow/WorkflowRun'
 import WorkflowRunStep from '@/schema/workflow/WorkflowRunStep'
+import WorkflowRepository from '@/repository/WorkflowRepository'
 import { RUN_STATUS } from '@/config/workflowEnums'
 import { workflowRunEngine } from './RunEngine'
 import { validateGraph } from './graph'
@@ -21,6 +22,8 @@ export interface DefinitionPayload {
 }
 
 export class WorkflowService {
+  private workflowRepo = new WorkflowRepository()
+
   async create(payload: DefinitionPayload, _userId: number): Promise<Record<string, any>> {
     validateGraph(payload.nodes, payload.edges)
     const row = await WorkflowDefinition.create({
@@ -65,14 +68,12 @@ export class WorkflowService {
     current: number
     size: number
   }> {
-    const where = params.keyword ? { name: { [Op.like]: `%${params.keyword}%` } } : {}
-    const { rows, count } = await WorkflowDefinition.findAndCountAll({
-      where,
-      order: [['updatedAt', 'DESC']],
-      limit: params.size,
-      offset: (params.current - 1) * params.size
+    const { records: rows, total } = await this.workflowRepo.pageDefinitions({
+      current: params.current,
+      size: params.size,
+      keyword: params.keyword
     })
-    const records = rows.map(r => r.get({ plain: true }) as Record<string, any>)
+    const records = rows.map(r => (r as any).get({ plain: true }) as Record<string, any>)
     // 最近一次运行效果（v2 用户诉求：列表直接看到每个工作流跑起来的样子）
     if (records.length) {
       const ids = records.map(r => r.id as number)
@@ -96,7 +97,7 @@ export class WorkflowService {
       }
       for (const r of records) r.lastRun = lastByDefinition.get(r.id as number) ?? null
     }
-    return { records, total: count, current: params.current, size: params.size }
+    return { records, total, current: params.current, size: params.size }
   }
 
   async run(
@@ -160,22 +161,19 @@ export class WorkflowService {
     current: number
     size: number
   }> {
-    const where: Record<string, unknown> = {}
-    if (params.definitionId) where.definitionId = params.definitionId
-    if (params.status) where.status = params.status
-    const { rows, count } = await WorkflowRun.findAndCountAll({
-      where,
-      order: [['id', 'DESC']],
-      limit: params.size,
-      offset: (params.current - 1) * params.size
+    const { records: rows, total } = await this.workflowRepo.pageRuns({
+      current: params.current,
+      size: params.size,
+      definitionId: params.definitionId,
+      status: params.status
     })
     const records = rows.map(r => {
-      const plain = r.get({ plain: true }) as Record<string, any>
+      const plain = (r as any).get({ plain: true }) as Record<string, any>
       // 列表行剥掉大 JSON 快照，只留元信息
       const { definitionSnapshot: _drop, ...meta } = plain
       return meta
     })
-    return { records, total: count, current: params.current, size: params.size }
+    return { records, total, current: params.current, size: params.size }
   }
 
   async runDetail(runId: number): Promise<Record<string, any>> {

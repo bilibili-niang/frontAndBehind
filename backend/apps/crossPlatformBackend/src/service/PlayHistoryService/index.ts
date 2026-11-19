@@ -7,6 +7,7 @@
 import { Op } from 'sequelize'
 import { literal } from 'sequelize'
 import UserPlayHistory from '@/schema/user/UserPlayHistory'
+import UserPlayHistoryRepository from '@/repository/UserPlayHistoryRepository'
 import { normalizePositiveInt } from '@behind/common'
 
 export interface PlayReportInput {
@@ -61,17 +62,12 @@ export class PlayHistoryService {
     return { position: row.position, duration: row.duration }
   }
 
-  /** 历史页分页列表（updatedAt 倒序） */
+  /** 历史页分页列表（updatedAt 倒序；schema 查询下沉 UserPlayHistoryRepository，并行分页） */
   async list(userId: string, query: { current?: unknown; size?: unknown }) {
     const current = normalizePositiveInt(query.current, 1)
     const size = Math.min(normalizePositiveInt(query.size, 20), 100)
-    const { rows, count } = await UserPlayHistory.findAndCountAll({
-      where: { userId },
-      order: [['updatedAt', 'DESC']],
-      limit: size,
-      offset: (current - 1) * size
-    })
-    return { records: rows, total: count, current, size }
+    const { records, total } = await new UserPlayHistoryRepository().pageByUser(userId, { current, size })
+    return { records, total, current, size }
   }
 
   /** 单条删除（硬删） */
