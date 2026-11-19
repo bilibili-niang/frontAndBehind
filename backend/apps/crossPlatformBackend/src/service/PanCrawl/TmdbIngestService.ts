@@ -15,10 +15,9 @@
  * 断点续跑：冷却 + 库存过滤天然去重，重启/中断后下一轮自动续。
  */
 import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
-import PanCrawlTaskRepository from '@/repository/PanCrawlTaskRepository'
+import PanCrawlTaskRepository, { TMDB_TASK_REMARK_PREFIX } from '@/repository/PanCrawlTaskRepository'
 import KeywordRepository, { normalizeTitle } from '@/repository/KeywordRepository'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
-import db from '@/config/db'
 import { detailOnlyLogger } from '@/config/log4j'
 
 export interface TmdbIngestConfig {
@@ -61,8 +60,8 @@ const FAILED_SAMPLE_LIMIT = 5
 /** 库存过滤分块大小（IN 列表上限） */
 const INVENTORY_CHUNK = 400
 
-/** 任务行 remark 前缀（重入判定与进度查询的唯一识别符，勿改） */
-const TASK_REMARK_PREFIX = 'TMDB 批量收录'
+/** 任务行 remark 前缀（重入判定与进度查询的唯一识别符，勿改）；单一数据源在 PanCrawlTaskRepository */
+const TASK_REMARK_PREFIX = TMDB_TASK_REMARK_PREFIX
 
 class TmdbIngestService {
   private taskRepo = new PanCrawlTaskRepository()
@@ -332,21 +331,15 @@ class TmdbIngestService {
     const existedNames = new Set<string>()
     const existedIds = new Set<string>()
     const mediaType = catalogType === 'tv' ? 'tv' : 'movie'
+    const { default: ShareRepository } = await import('@/repository/ShareRepository')
+    const shareRepository = new ShareRepository()
     for (let i = 0; i < items.length; i += INVENTORY_CHUNK) {
-      const chunk = items.slice(i, i + INVENTORY_CHUNK)
-      const names = chunk.map(c => normalizeTitle(c.name))
-      const ids = chunk.filter(c => c.tmdbId > 0).map(c => String(c.tmdbId))
-      const [rows] = (await (db as any).query(
-        `SELECT title, tmdbMeta->>'$.tmdbId' AS metaId
-           FROM share
-          WHERE deletedAt IS NULL
-            AND (LOWER(REPLACE(title, ' ', '')) IN (:names)
-                 OR (tmdbMeta IS NOT NULL
-                     AND (tmdbMeta->>'$.source' IS NULL OR tmdbMeta->>'$.source' IN ('', 'tmdb'))
-                     AND (tmdbMeta->>'$.mediaType' = :mediaType OR tmdbMeta->>'$.mediaType' IS NULL)
-                     AND tmdbMeta->>'$.tmdbId' IN (:ids)))`,
-        { replacements: { names, ids: ids.length ? ids : ['__none__'], mediaType } }
-      )) as [any[], any?]
+      const chunk = items.slice(i, INVENTORY_CHUNK + i)
+      const rows = await shareRepository.findTmdbInventoryRows(
+        chunk.map(c => normalizeTitle(c.name)),
+        chunk.filter(c => c.tmdbId > 0).map(c => String(c.tmdbId)),
+        mediaType
+      )
       for (const r of rows) {
         if (r?.title) existedNames.add(normalizeTitle(String(r.title)))
         if (r?.metaId) existedIds.add(String(r.metaId))
@@ -355,17 +348,10 @@ class TmdbIngestService {
     return items.filter(c => !existedNames.has(normalizeTitle(c.name)) && !existedIds.has(String(c.tmdbId)))
   }
 
-  /** 查最近一条本类型任务行；running=true 限定运行中，否则不限状态取最新 */
+  /** 查最近一条本类型任务行；running=true 限定运行中，否则不限状态取最新（schema 查询下沉 repository，原 db.query 已移除） */
   private async findLatestTaskRow(running: boolean): Promise<any | null> {
-    const statusCond = running ? "AND status = 'running'" : ''
-    const [rows] = (await (db as any).query(
-      `SELECT id, remark, status, totalKeywords, processedKeywords, importedCount, duplicateCount
-         FROM pan_crawl_task
-        WHERE remark LIKE :pattern ${statusCond}
-        ORDER BY createdAt DESC LIMIT 1`,
-      { replacements: { pattern: `${TASK_REMARK_PREFIX}%` } }
-    )) as [any[], any?]
-    return rows[0] ?? null
+    const { default: PanCrawlTaskRepository } = await import('@/repository/PanCrawlTaskRepository')
+    return new PanCrawlTaskRepository().findLatestTmdbBatch(running)
   }
 
   private parseBatchNo(remark: string | null | undefined): string {

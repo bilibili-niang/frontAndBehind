@@ -525,13 +525,34 @@ export default class ShareRepository extends BaseRepository<Share> {
     return `platform = '${platform.toUpperCase()}' AND linkStatus IN (1, 0) AND deletedAt IS NULL AND fileTree IS NOT NULL AND fileTree NOT LIKE '%"fid"%'`
   }
 
-  /** noFid 队列余量计数（TreeRefreshJob 优先级判定用） */
+  /** noFid 队列余量计数（TreeRefreshJob 优先级判定用；与 findNoFidRows 共用 literal 口径） */
   async countNoFidRows(platform = 'QUARK'): Promise<number> {
-    const [row] = await this.model.sequelize!.query(
-      `SELECT COUNT(*) AS n FROM share WHERE ${this.buildNoFidWhereSql(platform)}`,
-      { type: QueryTypes.SELECT }
-    )
-    return Number((row as any).n)
+    const count = await this.model.count({ where: literal(this.buildNoFidWhereSql(platform)) } as any)
+    // count + literal(where) 时 Sequelize 返回 GroupedCountResultItem[]（按 literal 分组），取首行 n
+    if (Array.isArray(count)) return Number((count[0] as any)?.n ?? 0)
+    return Number(count)
+  }
+
+  /**
+   * TMDB 批量收录库存过滤行（TmdbIngestService.filterByInventory 数据源）。
+   * 【原生 SQL 豁免登记】AGENTS §17.19 白名单：依赖 tmdbMeta JSON 路径操作符（->>'$.source' 等）
+   * + LOWER(REPLACE(title)) 归一化 + 双大 IN 列表 OR 组合，ORM where 需多层 fn/literal 拼接，
+   * 可读性与等价性均劣于本 SQL；入参全部走 replacements 绑定，无注入面。
+   * 返回 {title, metaId}（metaId = tmdbMeta.tmdbId JSON 投影）。
+   */
+  async findTmdbInventoryRows(names: string[], ids: string[], mediaType: string): Promise<Array<{ title: string | null; metaId: string | null }>> {
+    const [rows] = await this.model.sequelize!.query(
+      `SELECT title, tmdbMeta->>'$.tmdbId' AS metaId
+         FROM share
+        WHERE deletedAt IS NULL
+          AND (LOWER(REPLACE(title, ' ', '')) IN (:names)
+               OR (tmdbMeta IS NOT NULL
+                   AND (tmdbMeta->>'$.source' IS NULL OR tmdbMeta->>'$.source' IN ('', 'tmdb'))
+                   AND (tmdbMeta->>'$.mediaType' = :mediaType OR tmdbMeta->>'$.mediaType' IS NULL)
+                   AND tmdbMeta->>'$.tmdbId' IN (:ids)))`,
+      { replacements: { names, ids: ids.length ? ids : ['__none__'], mediaType }, type: QueryTypes.SELECT }
+    ) as [Array<{ title: string | null; metaId: string | null }>]
+    return rows ?? []
   }
 
   /** noTree 队列 where（findNoTreeRows 与 countNoTreeRows 共用，口径演进只改这里） */

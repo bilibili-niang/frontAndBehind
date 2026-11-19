@@ -2,6 +2,9 @@ import { Op } from 'sequelize'
 import { BaseRepository } from './BaseRepository'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 
+/** TMDB 批量收录任务行的 remark 前缀（写侧 TmdbIngestService、读侧 findLatestTmdbBatch 共用，单一数据源） */
+export const TMDB_TASK_REMARK_PREFIX = 'TMDB 批量收录'
+
 export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask> {
   constructor() {
     super(PanCrawlTask)
@@ -72,5 +75,41 @@ export default class PanCrawlTaskRepository extends BaseRepository<PanCrawlTask>
       limit,
       raw: true
     } as any)
+  }
+
+  /**
+   * 最新一条运行中的爬取任务行实时统计（panCrawl.job getLiveProgress 数据源）。
+   * 原为 job 内 db.query 原生 SQL（AGENTS §17.19 违规），下沉 schema 查询，行为一致：
+   * status=running 且排除 TMDB 批量收录行（remark 前缀过滤），取 createdAt 最新一条。
+   */
+  async findRunningProgress(): Promise<{ totalKeywords: number | null; processedKeywords: number | null; importedCount: number | null } | null> {
+    const row = (await this.model.findOne({
+      where: {
+        status: 'running',
+        [Op.or]: [{ remark: null }, { remark: { [Op.notLike]: `${TMDB_TASK_REMARK_PREFIX}%` } }]
+      } as any,
+      order: [['createdAt', 'DESC']],
+      attributes: ['totalKeywords', 'processedKeywords', 'importedCount'],
+      raw: true
+    } as any)) as { totalKeywords: number | null; processedKeywords: number | null; importedCount: number | null } | null
+    return row ?? null
+  }
+
+  /**
+   * 最近一条 TMDB 批量收录任务行（TmdbIngestService.findLatestTaskRow 数据源）。
+   * 原为 db.query 原生 SQL，下沉 schema 查询。running=true 限定运行中，否则不限状态取最新。
+   */
+  async findLatestTmdbBatch(
+    running: boolean
+  ): Promise<Pick<PanCrawlTask, 'id' | 'remark' | 'status' | 'totalKeywords' | 'processedKeywords' | 'importedCount' | 'duplicateCount'> | null> {
+    const row = await this.model.findOne({
+      where: {
+        remark: { [Op.like]: `${TMDB_TASK_REMARK_PREFIX}%` },
+        ...(running ? { status: 'running' } : {})
+      } as any,
+      order: [['createdAt', 'DESC']],
+      attributes: ['id', 'remark', 'status', 'totalKeywords', 'processedKeywords', 'importedCount', 'duplicateCount']
+    } as any)
+    return (row as any) ?? null
   }
 }

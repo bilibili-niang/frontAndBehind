@@ -163,15 +163,8 @@ export class PanCrawlJob extends BaseJob {
   /** 列表页「当前进度」列数据源：读运行中的爬取任务行实时统计（排除 tmdbIngest 的收录批次行） */
   override async getLiveProgress(_jobId?: string): Promise<string | null> {
     try {
-      const { default: db } = await import('@/config/db')
-      const [rows] = (await (db as any).query(
-        `SELECT totalKeywords, processedKeywords, importedCount
-           FROM pan_crawl_task
-          WHERE status = 'running' AND (remark IS NULL OR remark NOT LIKE 'TMDB 批量收录%')
-          ORDER BY createdAt DESC LIMIT 1`,
-        {}
-      )) as [any[], any?]
-      const t = rows?.[0]
+      const { default: PanCrawlTaskRepository } = await import('@/repository/PanCrawlTaskRepository')
+      const t = await new PanCrawlTaskRepository().findRunningProgress()
       if (!t) return null
       return `已爬 ${t.processedKeywords ?? 0}/${t.totalKeywords ?? '?'} 关键词 · 入库 ${t.importedCount ?? 0}`
     } catch {

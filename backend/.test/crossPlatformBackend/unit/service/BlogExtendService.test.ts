@@ -8,7 +8,8 @@
  *   ④ detailEnhanced 文章不存在 404
  *   ⑤ detailEnhanced 阅读防刷：同 uid 6h 窗口首次自增、窗口内二次不自增（readCount 回填正确）
  *   ⑥ detailEnhanced 登录态回填 isLiked/isFavorited（BlogUserAction 计数分支）
- * 手法：BlogTag/BlogArticle/BlogUserAction 模型静态方法 + db.query 实例方法就地补丁；零真实写库。
+ * 手法：BlogTag/BlogArticle/BlogUserAction 模型静态方法 + BlogRepository 实例方法就地补丁
+ *（2026-11-19 原生 SQL 治理后 attachTags 等下沉 BlogRepository，mock 面随之迁移；零真实写库）。
  *
  * 运行：cd backend/apps/crossPlatformBackend && pnpm test:unit
  * （单文件：cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test ../../.test/crossPlatformBackend/unit/service/BlogExtendService.test.ts）
@@ -19,7 +20,7 @@ import assert from 'node:assert/strict'
 import BlogArticle from '../../../../apps/crossPlatformBackend/src/schema/blog/BlogArticle'
 import BlogTag from '../../../../apps/crossPlatformBackend/src/schema/blog/BlogTag'
 import BlogUserAction from '../../../../apps/crossPlatformBackend/src/schema/blog/BlogUserAction'
-import db from '../../../../apps/crossPlatformBackend/src/config/db'
+import BlogRepository from '../../../../apps/crossPlatformBackend/src/repository/BlogRepository'
 import { blogExtendService } from '../../../../apps/crossPlatformBackend/src/service/Blog/BlogExtendService'
 import { BusinessError } from '../../../../apps/crossPlatformBackend/src/utils'
 import { patchNetworkGuard, restoreNetworkGuard } from '../../helpers/no-network'
@@ -51,10 +52,11 @@ function fakeRow(plain: Record<string, unknown>) {
   return { get: () => plain }
 }
 
-test('① attachTags 空入参短路：不触达 db.query', async () => {
+test('① attachTags 空入参透传仓储并返回空 Map（短路保证在 BlogRepository）', async () => {
   const p = patcher()
-  p.add(db as any, 'query', async () => {
-    throw new Error('空入参不应触发 SQL')
+  p.add(BlogRepository.prototype as any, 'attachTags', async (ids: string[]) => {
+    assert.deepEqual(ids, [], '空数组必须原样透传')
+    return new Map()
   })
   try {
     const map = await blogExtendService.attachTags([])
@@ -67,11 +69,13 @@ test('① attachTags 空入参短路：不触达 db.query', async () => {
 
 test('② attachTags 按行聚合为 articleId → tags Map', async () => {
   const p = patcher()
-  p.add(db as any, 'query', async () => [
-    { articleId: 'a1', tagId: 't1', name: '前端' },
-    { articleId: 'a1', tagId: 't2', name: '后端' },
-    { articleId: 'a2', tagId: 't3', name: '随笔' }
-  ])
+  p.add(BlogRepository.prototype as any, 'attachTags', async (ids: string[]) => {
+    assert.deepEqual(ids, ['a1', 'a2'])
+    return new Map([
+      ['a1', [{ id: 't1', name: '前端' }, { id: 't2', name: '后端' }]],
+      ['a2', [{ id: 't3', name: '随笔' }]]
+    ])
+  })
   try {
     const map = await blogExtendService.attachTags(['a1', 'a2'])
     assert.equal(map.size, 2)
@@ -159,7 +163,7 @@ test('⑥ detailEnhanced 阅读防刷：窗口内同 uid 只 +1，readCount 回�
   p.add(BlogArticle as any, 'increment', async (...args: any[]) => {
     increments.push(args)
   })
-  p.add(db as any, 'query', async () => [], 'attachTags 的 SQL')
+  p.add(BlogRepository.prototype as any, 'attachTags', async () => new Map())
   try {
     const anon = `anon-${Date.now()}`
     const first = await blogExtendService.detailEnhanced('a-r1', undefined, anon)
@@ -182,7 +186,9 @@ test('⑦ detailEnhanced 登录态回填 isLiked/isFavorited', async () => {
     countArgs.push(args.where)
     return args.where.actionType === 1 ? 2 : 0
   })
-  p.add(db as any, 'query', async () => [{ articleId: 'a-r2', tagId: 't1', name: '前端' }])
+  p.add(BlogRepository.prototype as any, 'attachTags', async () =>
+    new Map([['a-r2', [{ id: 't1', name: '前端' }]]])
+  )
   try {
     const result = await blogExtendService.detailEnhanced('a-r2', 'viewer-1', undefined)
     assert.equal(result.isLiked, true, '点赞记录存在 → true')
