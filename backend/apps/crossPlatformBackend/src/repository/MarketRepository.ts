@@ -12,6 +12,9 @@ import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
 import MarketNews from '@/schema/market/MarketNews'
 import MarketOutlook from '@/schema/market/MarketOutlook'
 import MarketEventImpact from '@/schema/market/MarketEventImpact'
+import MarketGoldQuote from '@/schema/market/MarketGoldQuote'
+import MarketGoldQuoteIntraday from '@/schema/market/MarketGoldQuoteIntraday'
+import MarketGoldAlert from '@/schema/market/MarketGoldAlert'
 import type { NormalizedNews, NormalizedQuote } from '@/service/Workflow/utils/marketParsers/normalize'
 
 export interface OutlookSavePayload {
@@ -480,5 +483,83 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
       byConviction: Object.fromEntries(Object.entries(byConviction).map(([k, v]) => [k, finalize(v)])),
       byDirection: Object.fromEntries(Object.entries(byDirection).map(([k, v]) => [k, finalize(v)]))
     }
+  }
+
+  // ---------- 黄金域查询（2026-11-19 分页统一治理：GoldService 直连 Model 收敛至此） ----------
+
+  /** 分钟级 K 线分页（sourceId+granularity 必选，barTime 范围可选；barTime 升序；并行分页） */
+  async pageGoldIntradayBars(
+    params: { sourceId: string; granularity: string; dateFrom?: string; dateTo?: string; size: number }
+  ) {
+    const where: any = { sourceId: params.sourceId, granularity: params.granularity }
+    if (params.dateFrom || params.dateTo) {
+      where.barTime = {
+        // +08:00 绝对定位（同写入侧）：进程时区无关，容器 TZ=UTC 下亦按北京墙钟比较
+        ...(params.dateFrom ? { [Op.gte]: new Date(`${params.dateFrom} 00:00:00+08:00`) } : {}),
+        ...(params.dateTo ? { [Op.lte]: new Date(`${params.dateTo} 23:59:59+08:00`) } : {})
+      }
+    }
+    const [rows, count] = await Promise.all([
+      MarketGoldQuoteIntraday.findAll({ where, order: [['barTime', 'ASC']], limit: params.size } as any),
+      MarketGoldQuoteIntraday.count({ where } as any)
+    ])
+    return { rows: rows as any[], total: count }
+  }
+
+  /** 当日全品种快照（sourceType/sourceId 升序） */
+  async listGoldQuotesByTradeDate(tradeDate: string) {
+    return MarketGoldQuote.findAll({
+      where: { tradeDate } as any,
+      order: [['sourceType', 'ASC'], ['sourceId', 'ASC']]
+    } as any)
+  }
+
+  /** 单品种历史序列分页（tradeDate 范围可选，tradeDate 升序；并行分页） */
+  async pageGoldQuotes(
+    params: { sourceId: string; dateFrom?: string; dateTo?: string; current: number; size: number }
+  ) {
+    const where: any = { sourceId: params.sourceId }
+    if (params.dateFrom || params.dateTo) {
+      where.tradeDate = {
+        ...(params.dateFrom ? { [Op.gte]: params.dateFrom } : {}),
+        ...(params.dateTo ? { [Op.lte]: params.dateTo } : {})
+      }
+    }
+    const [rows, count] = await Promise.all([
+      MarketGoldQuote.findAll({ where, order: [['tradeDate', 'ASC']], offset: (params.current - 1) * params.size, limit: params.size } as any),
+      MarketGoldQuote.count({ where } as any)
+    ])
+    return { rows: rows as any[], total: count }
+  }
+
+  /** 全品种可用历史范围（去重 sourceType/sourceId/productName，sourceId 升序） */
+  async listGoldQuoteSources() {
+    return MarketGoldQuote.findAll({
+      attributes: ['sourceType', 'sourceId', 'productName'],
+      group: ['sourceType', 'sourceId', 'productName'],
+      order: [['sourceId', 'ASC']]
+    } as any)
+  }
+
+  /** 阈值事件分页（createdAt 降序；并行分页） */
+  async pageGoldAlerts(options: { current: number; size: number }) {
+    const [rows, count] = await Promise.all([
+      MarketGoldAlert.findAll({ order: [['createdAt', 'DESC']], offset: (options.current - 1) * options.size, limit: options.size } as any),
+      MarketGoldAlert.count()
+    ])
+    return { rows: rows as any[], total: count }
+  }
+
+  /** 黄金新闻流分页（关键词 title/summary OR 命中，publishedAt 可选下限；publishedAt 降序；并行分页） */
+  async pageGoldNews(params: { current: number; size: number; keywords: string[]; publishedAtFrom?: string }) {
+    const likeClauses = params.keywords.map(k => ({ title: { [Op.like]: `%${k}%` } }))
+    const summaryClauses = params.keywords.map(k => ({ summary: { [Op.like]: `%${k}%` } }))
+    const where: any = { [Op.or]: [...likeClauses, ...summaryClauses] }
+    if (params.publishedAtFrom) where.publishedAt = { [Op.gte]: params.publishedAtFrom }
+    const [rows, count] = await Promise.all([
+      MarketNews.findAll({ where, order: [['publishedAt', 'DESC']], offset: (params.current - 1) * params.size, limit: params.size } as any),
+      MarketNews.count({ where } as any)
+    ])
+    return { rows: rows as any[], total: count }
   }
 }

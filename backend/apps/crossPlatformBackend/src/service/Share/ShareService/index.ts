@@ -107,11 +107,15 @@ export default class ShareService {
   }
 
   private async computeList(query: ShareListParams) {
+    // 分页归一（单一兜底）：入口层虽已 normalizePositiveInt，类型上 current/size 仍可省略，
+    // 在此归一一次供全方法使用，消除各调用点的重复 `|| 1 / || 20` 兜底
+    const current = query.current || 1
+    const size = query.size || 20
     const where: any = buildShareListWhere(query)
     if (query.tagIds?.length) {
       const taggedIds = await shareTagService.findShareIdsByAllTags(query.tagIds)
       if (!taggedIds?.length) {
-        return { records: [], total: 0, current: query.current || 1, size: query.size || 20, pages: 0 }
+        return { records: [], total: 0, current, size, pages: 0 }
       }
       where.id = { [Op.in]: taggedIds }
     }
@@ -149,7 +153,7 @@ export default class ShareService {
           : [[sortField || 'createdAt', 'DESC'], ['id', 'ASC']]
 
     const page = await this.shareRepo.listParallel(
-      { current: query.current || 1, size: query.size || 20 },
+      { current, size },
       {
         where,
         order,

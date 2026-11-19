@@ -22,6 +22,7 @@ import {
 } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
 import { fetchSinaFuturesBars, type SinaFuturesGranularity } from '@/service/Workflow/utils/marketParsers/bankGold/sinaFutures'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import MarketRepository from '@/repository/MarketRepository'
 import { sendMail } from '@/service/Report/mailer'
 import { renderGoldAlertMail, type GoldAlertMailItem } from '@/service/Market/mailTemplates'
 import { warnThrottled, shouldLog } from '@/utils/logThrottle'
@@ -48,6 +49,7 @@ const DEFAULT_THRESHOLD: GoldThreshold = { amt: 2, pct: 0.8 }
 
 export class GoldService {
   private configRepo = new CronConfigRepository()
+  private marketRepo = new MarketRepository()
 
   /** 逐源抓取 → upsert → 阈值判定 → 盘中细粒度 K 线入库（工作流节点与手动 pull 接口共用同一方法） */
   async pullAndSave(): Promise<GoldPullResult> {
@@ -230,18 +232,12 @@ export class GoldService {
    */
   async bars(params: { sourceId: string; granularity: GoldKlineGranularity; dateFrom?: string; dateTo?: string; size?: number }) {
     const size = Math.min(Math.max(1, Number(params.size) || 2000), 10000)
-    const where: any = { sourceId: params.sourceId, granularity: params.granularity }
-    if (params.dateFrom || params.dateTo) {
-      where.barTime = {
-        // +08:00 绝对定位（同写入侧）：进程时区无关，容器 TZ=UTC 下亦按北京墙钟比较
-        ...(params.dateFrom ? { [Op.gte]: new Date(`${params.dateFrom} 00:00:00+08:00`) } : {}),
-        ...(params.dateTo ? { [Op.lte]: new Date(`${params.dateTo} 23:59:59+08:00`) } : {})
-      }
-    }
-    const { rows, count } = await MarketGoldQuoteIntraday.findAndCountAll({
-      where,
-      order: [['barTime', 'ASC']],
-      limit: size
+    const { rows, total: count } = await this.marketRepo.pageGoldIntradayBars({
+      sourceId: params.sourceId,
+      granularity: params.granularity,
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+      size
     })
     const records = rows.map(r => ({
       barTime: r.barTime,
@@ -259,40 +255,27 @@ export class GoldService {
   async listQuotes(params: { tradeDate?: string }) {
     const tradeDate = params.tradeDate || (await this.latestTradeDate())
     if (!tradeDate) return { records: [], tradeDate: null }
-    const records = await MarketGoldQuote.findAll({
-      where: { tradeDate },
-      order: [['sourceType', 'ASC'], ['sourceId', 'ASC']]
-    })
+    const records = await this.marketRepo.listGoldQuotesByTradeDate(tradeDate)
     return { records, tradeDate }
   }
 
-  /** 单品种历史序列（tradeDate 升序，走势图消费） */
+  /** 单品种历史序列（tradeDate 升序，走势图消费；分页下沉 MarketRepository） */
   async history(params: { sourceId: string; dateFrom?: string; dateTo?: string; current?: number; size?: number }) {
     const current = Math.max(1, Number(params.current) || 1)
     const size = Math.min(Math.max(1, Number(params.size) || 60), 500)
-    const where: any = { sourceId: params.sourceId }
-    if (params.dateFrom || params.dateTo) {
-      where.tradeDate = {
-        ...(params.dateFrom ? { [Op.gte]: params.dateFrom } : {}),
-        ...(params.dateTo ? { [Op.lte]: params.dateTo } : {})
-      }
-    }
-    const { rows, count } = await MarketGoldQuote.findAndCountAll({
-      where,
-      order: [['tradeDate', 'ASC']],
-      offset: (current - 1) * size,
-      limit: size
+    const { rows, total } = await this.marketRepo.pageGoldQuotes({
+      sourceId: params.sourceId,
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+      current,
+      size
     })
-    return { records: rows, total: count, current, size }
+    return { records: rows, total, current, size }
   }
 
   /** 全品种可用历史范围（前端走势图的品种下拉与日期范围提示） */
   async historySources() {
-    const rows = await MarketGoldQuote.findAll({
-      attributes: ['sourceType', 'sourceId', 'productName'],
-      group: ['sourceType', 'sourceId', 'productName'],
-      order: [['sourceId', 'ASC']]
-    })
+    const rows = await this.marketRepo.listGoldQuoteSources()
     return { records: rows }
   }
 
@@ -300,12 +283,8 @@ export class GoldService {
   async listAlerts(params: { current?: number; size?: number }) {
     const current = Math.max(1, Number(params.current) || 1)
     const size = Math.min(Math.max(1, Number(params.size) || 20), 100)
-    const { rows, count } = await MarketGoldAlert.findAndCountAll({
-      order: [['createdAt', 'DESC']],
-      offset: (current - 1) * size,
-      limit: size
-    })
-    return { records: rows, total: count, current, size }
+    const { rows, total } = await this.marketRepo.pageGoldAlerts({ current, size })
+    return { records: rows, total, current, size }
   }
 
   /** 黄金新闻关键词（cron_config gold_news_keywords，单一数据源） */
@@ -324,17 +303,13 @@ export class GoldService {
     const current = Math.max(1, Number(params.current) || 1)
     const size = Math.min(Math.max(1, Number(params.size) || 20), 100)
     const keywords = await this.goldNewsKeywords()
-    const likeClauses = keywords.map(k => ({ title: { [Op.like]: `%${k}%` } }))
-    const summaryClauses = keywords.map(k => ({ summary: { [Op.like]: `%${k}%` } }))
-    const where: any = { [Op.or]: [...likeClauses, ...summaryClauses] }
-    if (params.tradeDate) where.publishedAt = { [Op.gte]: `${params.tradeDate} 00:00:00` }
-    const { rows, count } = await MarketNews.findAndCountAll({
-      where,
-      order: [['publishedAt', 'DESC']],
-      offset: (current - 1) * size,
-      limit: size
+    const { rows, total } = await this.marketRepo.pageGoldNews({
+      current,
+      size,
+      keywords,
+      publishedAtFrom: params.tradeDate ? `${params.tradeDate} 00:00:00` : undefined
     })
-    return { records: rows, total: count, current, size, keywords }
+    return { records: rows, total, current, size, keywords }
   }
 
   /** 阈值判定：与该品种上一交易日快照比，超 cron_config 阈值落 MarketGoldAlert（同日同源去重）。
