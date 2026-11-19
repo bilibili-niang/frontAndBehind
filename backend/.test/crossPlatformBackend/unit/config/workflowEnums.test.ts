@@ -6,8 +6,9 @@
  * ② NODE_TYPES 含核心编排节点（start/condition/output/llm/...）与全部子流程/运维节点代表；
  * ③ MAIL_TEMPLATE_SOURCE 映射契约（ai/manual）。
  *
- * ⚠️ 已知现状（只记录不改产码，方案 §9）：NODE_TYPES 中 linkCheckList/linkCheckProbe/linkCheckSummary
- *    重复登记两次——本测试不断言唯一性，重复项已上报 Lead 汇总"后续重构建议"。
+ * ✅ 2026-11-19 P4 修复：NODE_TYPES 三项重复登记（linkCheckList/linkCheckProbe/linkCheckSummary）
+ *    已删除，现为 66 元素唯一集合（与 nodeRegistry 注册、nodes/ 实现 type 字段三方对账一致）；
+ *    用例 ④ 已按原注释预告改为唯一性断言。
  *
  * 运行（在 backend/apps/crossPlatformBackend 下）：
  *   pnpm test:unit
@@ -53,16 +54,16 @@ test('② NODE_TYPES：核心编排节点 + 代表性集成/运维节点在册',
   for (const t of integrations) {
     assert.ok(types.includes(t), `集成节点 ${t} 应在 NODE_TYPES`)
   }
-  assert.ok(types.length >= 50, `节点规模合理（现状约 57 项含重复登记），实际 ${types.length}`)
+  assert.ok(types.length >= 50, `节点规模合理（P4 修正后 66 项），实际 ${types.length}`)
 })
 
-// 已知缺陷锁定（方案 §12）：三个 linkCheck 节点在 NODE_TYPES 重复登记。
-// 修复后本用例应改为断言每个类型仅出现 1 次，请勿直接删除。
-test('④ 现状锁定：linkCheck 三节点在 NODE_TYPES 各重复登记 2 次', () => {
+// 2026-11-19 P4 修复后：重复登记已删，原「缺陷现状锁定」按原注释预告改为唯一性断言——
+// 任何类型重复登记（数组冗余/合并冲突回潮）都算回归
+test('④ NODE_TYPES 唯一性：全部节点类型各登记 1 次（P4 修复防回潮）', () => {
   const types = NODE_TYPES as readonly string[]
-  for (const t of ['linkCheckList', 'linkCheckProbe', 'linkCheckSummary']) {
-    assert.equal(types.filter(x => x === t).length, 2, `${t} 当前应重复登记 2 次（缺陷现状）`)
-  }
+  assert.equal(new Set(types).size, types.length, `NODE_TYPES 应无重复登记（当前 ${types.length} 项、去重 ${new Set(types).size}）`)
+  // 与 registry 执行器注册量一致（66，防两表漂移）
+  assert.equal(types.length, 66, 'NODE_TYPES 应为 66 项（P4 修正后基线）')
 })
 
 test('③ MAIL_TEMPLATE_SOURCE 映射契约（ai/manual）', () => {

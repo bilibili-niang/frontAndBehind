@@ -127,6 +127,8 @@ test('⑧ generateByDataSchema：object 直返单对象；array 返回分页契�
   ) as Record<string, unknown>
   assert.equal(obj.key, 'kv', 'object 形态直接返回单个生成对象')
 
+  // 2026-11-19 P0 拆虚假契约：分页净版 5 字段（records/total/size/current/pages），
+  // 与 @zandian/contracts response.ts 对齐；MyBatis 冗余字段（orders 等）已从 mock 产物移除
   const page = generateByDataSchema(
     { type: 'array', schema: { title: 'string', count: { type: 'integer', min: 0, max: 10 } } },
     3
@@ -135,11 +137,6 @@ test('⑧ generateByDataSchema：object 直返单对象；array 返回分页契�
     total: number
     size: number
     current: number
-    orders: unknown[]
-    optimizeCountSql: boolean
-    searchCount: boolean
-    maxLimit: null
-    countId: null
     pages: number
   }
   assert.equal(page.records.length, 3, 'records 数量 = count')
@@ -150,10 +147,9 @@ test('⑧ generateByDataSchema：object 直返单对象；array 返回分页契�
   assert.equal(page.size, 3)
   assert.equal(page.current, 1)
   assert.ok(page.total >= 3, 'total ≥ size（实现下界）')
-  assert.deepEqual(page.orders, [])
-  assert.equal(page.optimizeCountSql, true)
-  assert.equal(page.searchCount, true)
-  assert.equal(page.maxLimit, null)
-  assert.equal(page.countId, null)
   assert.equal(page.pages, Math.max(1, Math.ceil(page.total / 3)), 'pages 与 total/size 口径一致')
+  // 冗余字段哨兵：mock 产物也必须与真实接口返回面一致，禁止回潮
+  for (const banned of ['orders', 'optimizeCountSql', 'searchCount', 'maxLimit', 'countId'] as const) {
+    assert.ok(!(banned in page), `分页产物不应含 MyBatis 冗余字段 ${banned}（虚假契约回潮）`)
+  }
 })
