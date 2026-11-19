@@ -1,9 +1,9 @@
 import './index.scss'
 import { defineComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useSearchTable, useTableAction, useModal, $resumeDelete, $resumeCopy, $resumeRename, formatDate } from '@pkg/core'
-import { Image, Input, Tag, message } from '@pkg/ui'
-import { commonDelete } from '@pkg/utils'
+import { useSearchTable, useTableAction, useModal, $resumeDelete, $resumeCopy, $resumeRename, $resumeShareToggle, formatDate } from '@pkg/core'
+import { Image, Input, Switch, Tag, message } from '@pkg/ui'
+import { commonDelete, copyText } from '@pkg/utils'
 
 /** 简历语言 (2026-11-12 扩展⑨多语言) */
 const LANG_OPTIONS = [
@@ -75,6 +75,26 @@ export default defineComponent({
       refresh()
     }
 
+    /** 公开分享链接 (免登录 view 页, 与编辑页开关同后端契约) */
+    const shareLinkOf = (record: any) => `${window.location.origin}/resume/view/${record.id}`
+
+    // 列表内直接切换公开状态 (2026-11-19: 列表页补公开状态展示/切换/链接复制)
+    const onTogglePublic = async (record: any, checked: boolean) => {
+      const next: 0 | 1 = checked ? 1 : 0
+      const res: any = await $resumeShareToggle(record.id, next)
+      if (!res?.success) {
+        message.error(res?.msg || '切换失败')
+        refresh()
+        return
+      }
+      message.success(next === 1 ? '已开启公开分享' : '已关闭公开分享')
+      if (next === 1) void copyText(shareLinkOf(record), '分享链接已复制到剪贴板')
+      refresh()
+    }
+
+    // 复制公开链接 (仅 isPublic=1 的行出现)
+    const onCopyLink = (record: any) => void copyText(shareLinkOf(record), '公开链接已复制')
+
     // 函数式列配置: 每次渲染重建, 操作列闭包引用下方 refresh (2026-11-12: 删除动态列死代码, 补操作列)
     const buildColumns = () => [
       { dataIndex: 'id', title: 'ID', width: 100 },
@@ -84,6 +104,20 @@ export default defineComponent({
         title: '语言',
         width: 80,
         customRender: ({ text }: any) => <Tag color={text === 'en' ? 'processing' : 'default'}>{langLabel(text)}</Tag>
+      },
+      {
+        dataIndex: 'isPublic',
+        title: '公开',
+        width: 90,
+        customRender: ({ record }: any) => (
+          <Switch
+            size="small"
+            checked={Number(record.isPublic) === 1}
+            checkedChildren="开"
+            unCheckedChildren="关"
+            onChange={(checked) => onTogglePublic(record, Boolean(checked))}
+          />
+        )
       },
       {
         dataIndex: 'img',
@@ -100,7 +134,7 @@ export default defineComponent({
       {
         title: '操作',
         key: 'action',
-        width: 200,
+        width: 280,
         fixed: 'right' as const,
         customRender: ({ record }: any) =>
           useTableAction({
@@ -108,6 +142,10 @@ export default defineComponent({
               { title: '编辑', onClick: () => router.push(`/resume/create?id=${record.id}`) },
               { title: '重命名', onClick: () => openRename(record) },
               { title: '复制', onClick: () => onCopy(record) },
+              // 仅公开行出现「复制链接」(2026-11-19 列表页公开交互)
+              ...(Number(record.isPublic) === 1
+                ? [{ title: '复制链接', onClick: () => onCopyLink(record) }]
+                : []),
               {
                 title: '删除',
                 type: 'danger',
