@@ -24,3 +24,7 @@ export { schema } from '@json-render/vue/schema';
 export { defineCatalog } from '@json-render/core';
 // zod v4 受控出口：仅供 catalog props schema 声明使用（见职责 2）
 export { z } from 'zod';
+
+// jr-* 通用皮肤层（职责 3 的落地）：面板容器/标题区/弱化文本/加载容器，
+// import 即全局注入，消费方无需显式引入。见 src/style.scss 头注释。
+import './src/style.scss';
