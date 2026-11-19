@@ -8,31 +8,14 @@
 import { reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import request from "@/api/request";
+// 类型/键集真源在 @zandian/contracts（总案 P3：message 域单一真源），此处仅 re-export 维持 import 路径不变
+import {
+  MESSAGE_TYPE_LABELS as CONTRACT_MESSAGE_TYPE_LABELS,
+  type UserMessageItem
+} from "@zandian/contracts";
 
-/** 任务类型 → 展示名（对齐后端 SequentialItemJob JobOwner.type） */
-export const MESSAGE_TYPE_LABELS: Record<string, string> = {
-  "link-check": "链接检测",
-  "tmdb-enrich": "TMDB 匹配",
-  // passcode-recovery（提取码找回）已下线，标签保留供历史回执展示
-  "passcode-recovery": "提取码找回",
-  "file-tree-refresh": "文件树刷新",
-  workflow: "工作流",
-};
-
-export interface UserMessageItem {
-  id: string;
-  userId: string;
-  type: string;
-  /** info / success / warning / error */
-  level: string;
-  title: string;
-  content: string | null;
-  jobId: string | null;
-  /** 0=未读 1=已读 */
-  status: number;
-  readAt: string | null;
-  createdAt: string;
-}
+export const MESSAGE_TYPE_LABELS: Record<string, string> = CONTRACT_MESSAGE_TYPE_LABELS;
+export type { UserMessageItem } from "@zandian/contracts";
 
 export interface UserMessageListData {
   records: UserMessageItem[];

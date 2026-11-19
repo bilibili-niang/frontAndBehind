@@ -1,7 +1,7 @@
 import { reactive, ref } from 'vue'
 import router from '@/router'
 import { Input, message, Button } from '@pkg/ui'
-import { $login, $register } from '@/api'
+import { $login, $register, $changeOwnPassword } from '@/api'
 import { GITHUB_OAUTH_BASE } from '@/api/github'
 import request from '@/api/request'
 import { useModal } from '@pkg/core'
@@ -64,7 +64,7 @@ function syncCoreUserStore(userInfo: UserInfo) {
     id: userInfo.id,
     account: userInfo.userName,
     name: userInfo.userName,
-    avatar: userInfo.avatar,
+    avatar: userInfo.avatar ?? null,
     phone: '',
     realName: null,
     status: 1,
@@ -99,7 +99,7 @@ function ensureModal() {
       state.loading = true
       const res = await $login({ userName: state.userName, password: state.password })
       if (res.success) {
-        const { token, userInfo } = res.data
+        const { token, userInfo, needChangePassword } = res.data
         auth.setAuth(token, userInfo)
         // 初始化权限数据（异步，不阻塞登录流程）
         auth.initPermission().catch(() => { /* 权限初始化失败不阻塞 */ })
@@ -114,6 +114,12 @@ function ensureModal() {
         if (!hasShownSuccess) {
           hasShownSuccess = true
           message.success('登录成功')
+        }
+        // needChangePassword 断链修复（2026-11-19 P2）：md5 老密码登录成功 → 强制改密弹窗
+        // （后端 bcrypt 升级机制自 2026-10 就绪，此前前端从未消费该标志）
+        if (needChangePassword) {
+          ensureForceChangePasswordModal(state.userName, state.password)
+          return // 改密完成前不关闭登录态（token 已 setAuth，改密后走登出重登）
         }
         notifyLoginSuccess()
       } else {
@@ -397,4 +403,103 @@ export function notifyLoginSuccess() {
     pendingPath = null
     router.replace(target)
   }
+}
+
+// ============ 强制改密弹窗（needChangePassword 断链修复，2026-11-19 P2） ============
+// 后端 md5→bcrypt 升级机制（login 返回 needChangePassword:true）自上线起前端无人消费，
+// md5 老密码用户登录后无任何改密引导——本弹窗补齐链路：改密成功 → 登出 → 重新登录
+
+let forcePwdCtrl: ModalCtrl | null = null
+const forcePwdState = reactive({ oldPassword: '', newPassword: '', confirmPassword: '', loading: false })
+
+function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
+  if (forcePwdCtrl) return forcePwdCtrl
+  // md5 老密码已知（登录时输入），预填旧密码只让用户输两遍新密码
+  forcePwdState.oldPassword = oldPwd
+  forcePwdState.newPassword = ''
+  forcePwdState.confirmPassword = ''
+  forcePwdState.loading = false
+
+  const doChange = async () => {
+    const { oldPassword, newPassword, confirmPassword } = forcePwdState
+    if (!newPassword || newPassword.length < 6 || newPassword.length > 20) {
+      message.error('新密码长度需6-20位')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      message.error('两次输入的新密码不一致')
+      return
+    }
+    if (newPassword === oldPassword) {
+      message.error('新密码不能与当前密码相同')
+      return
+    }
+    try {
+      forcePwdState.loading = true
+      const res = await $changeOwnPassword({ oldPassword, newPassword })
+      if (res.success) {
+        message.success('密码已更新（旧密码已升级为安全存储），请重新登录')
+        forcePwdCtrl?.close?.()
+        forcePwdCtrl = null
+        // 密码哈希算法已切换，旧 token 对应的凭证语义已失效——登出强制重登
+        const authStore = useAuthStore()
+        await authStore.logout()
+        ensureModal()
+        loginVisible.value = true
+        pendingUserName.value = userName
+      } else {
+        message.error(res.msg || '修改密码失败')
+      }
+    } catch (e: any) {
+      message.error(e?.message || '修改密码失败')
+    } finally {
+      forcePwdState.loading = false
+    }
+  }
+
+  forcePwdCtrl = useModal({
+    title: '安全升级：请修改密码',
+    width: 420,
+    closable: false, // 强制改密不可跳过（md5 存量密码必须升级）
+    maskClosable: false,
+    afterClose: () => {
+      forcePwdCtrl = null
+    },
+    content: () => (
+      <div class="login-modal__form">
+        <p class="login-modal__hint">
+          检测到您的账号仍在使用旧版密码存储，为保障账号安全已自动升级存储方案，请设置新密码后重新登录。
+        </p>
+        <Input
+          label="当前密码"
+          type="password"
+          name="current-password"
+          autocomplete="current-password"
+          value={forcePwdState.oldPassword}
+          onUpdate:value={(v: string) => (forcePwdState.oldPassword = v)}
+        />
+        <Input
+          label="新密码"
+          type="password"
+          name="new-password"
+          autocomplete="new-password"
+          placeholder="6-20 位"
+          value={forcePwdState.newPassword}
+          onUpdate:value={(v: string) => (forcePwdState.newPassword = v)}
+        />
+        <Input
+          label="确认新密码"
+          type="password"
+          name="new-password"
+          autocomplete="new-password"
+          value={forcePwdState.confirmPassword}
+          onUpdate:value={(v: string) => (forcePwdState.confirmPassword = v)}
+        />
+        <Button color="primary" loading={forcePwdState.loading} onClick={doChange}>
+          确认修改并重新登录
+        </Button>
+      </div>
+    )
+  })
+  return forcePwdCtrl
 }

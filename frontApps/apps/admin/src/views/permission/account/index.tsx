@@ -1,5 +1,6 @@
 import { defineComponent } from 'vue'
 import type { RouteMeta } from '@/router/routeMeta'
+import { PERMISSION_CODES } from '@zandian/contracts'
 import { AccountPage } from '@pkg/core'
 
 export const routeMeta: RouteMeta = {
@@ -9,7 +10,7 @@ export const routeMeta: RouteMeta = {
   requiresAuth: true,
   order: 805,
   role: 'admin',
-  permission: 'permission:account'
+  permission: PERMISSION_CODES.PERMISSION_ACCOUNT
 }
 
 export default defineComponent({

@@ -149,7 +149,7 @@ export default defineComponent({
               <Switch size="small" checked={d.enabled} onChange={(checked: any) => { d.enabled = !!checked }} />
               <span class="ice-market-settings__source-name">{d.label ?? d.key}</span>
               <span class="ice-market-settings__hint">
-                标的 {d.symbols.length} 个（关注 {d.symbols.filter(s => s.watched).length}）｜行情源 {d.quoteSources.length}｜新闻源 {d.newsSources.length}
+                标的 {d.symbols.length} 个（关注 {d.symbols.filter(s => s.watched).length}）｜行情源 {d.quoteSources.length}｜新闻源 {(d.newsSources ?? []).length}
               </span>
             </div>
           ))}

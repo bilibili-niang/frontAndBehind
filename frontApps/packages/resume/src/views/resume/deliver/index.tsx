@@ -2,16 +2,11 @@ import './index.scss'
 import { defineComponent, onMounted, ref } from 'vue'
 import { Button, Select, Input, Modal, message } from '@pkg/ui'
 import { $resumeDeliverList, $resumeDeliverCreate, $resumeDeliverUpdate, $resumeDeliverDelete, $resumeList, formatDate } from '@pkg/core'
+import { DELIVER_STATUS_LABELS, DELIVER_STATUS_VALUES } from '@zandian/contracts'
 
-/** 投递状态 (与后端 DeliverController 枚举一致) */
-const STATUS_OPTIONS = [
-  { value: 0, label: '投递中' },
-  { value: 1, label: '已查看' },
-  { value: 2, label: '约面' },
-  { value: 3, label: '已拒' },
-  { value: 4, label: 'offer' }
-]
-const statusLabel = (v: number) => STATUS_OPTIONS.find(s => s.value === v)?.label || '未知'
+// 投递状态选项派生自 contracts 真源（总案 P3：删与后端双写的 STATUS_OPTIONS）
+const STATUS_OPTIONS = DELIVER_STATUS_VALUES.map(value => ({ value, label: DELIVER_STATUS_LABELS[value] }))
+const statusLabel = (v: number) => DELIVER_STATUS_LABELS[v as keyof typeof DELIVER_STATUS_LABELS] || '未知'
 
 export default defineComponent({
   name: 'resume-deliver-page',

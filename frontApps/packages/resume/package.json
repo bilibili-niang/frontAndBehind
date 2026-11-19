@@ -10,6 +10,7 @@
     "@pkg/markdown": "workspace:*",
     "@pkg/ui": "workspace:*",
     "@pkg/utils": "workspace:*",
+    "@zandian/contracts": "link:../../../backend/packages/contracts",
     "docx": "^9.15.4",
     "html-to-image": "^1.11.11",
     "pdf-lib": "^1.17.1",

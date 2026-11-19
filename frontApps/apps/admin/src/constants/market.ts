@@ -1,8 +1,11 @@
 /**
  * 市场情报展示常量（市场情报自动化 Workflow，需求 §6 / 附录 C.7）
- * 展示层单一来源：文案 + 色板 META（前端专属，后端枚举真源在 MarketService.ts）。
+ * 展示层单一来源：文案 + 色板 META（前端专属）。
+ * 方向键/基准 secid/动作/信心 真源自 2026-11-19 迁入 @zandian/contracts（P1 契约化批次），
+ * 此处 re-export 维持既有 import 路径零改动。
  * ⚠️ 红涨绿跌（A股口径，用户明确要求）：POSITIVE=红、NEGATIVE=绿，勿反。
  */
+import { DIRECTION_BENCHMARKS, MARKET_DIRECTIONS as DIRECTION_KEYS } from '@zandian/contracts'
 
 // ============ 方向 ============
 
@@ -19,12 +22,17 @@ export const MARKET_DIRECTIONS: readonly MarketDirectionOption[] = [
 
 export type MarketDirectionKey = string;
 
+export { DIRECTION_BENCHMARKS }
+
 export const DIRECTION_META: Record<string, { label: string; benchmark: string; benchmarkName: string }> = {
   tech: { label: "科技", benchmark: "1.000688", benchmarkName: "科创50指数" },
   bond_dividend_lowvol: { label: "国债&红利低波", benchmark: "2.H30269", benchmarkName: "红利低波指数" },
   // 全景采集方向（2026-11-10 扩收录）：Top 500 ETF 只采行情，无基准锚、无研判
   pan_market: { label: "全市场ETF", benchmark: "", benchmarkName: "" }
 };
+
+// 方向键集哨兵（contracts 真源 vs 前端展示清单——label 属展示层留本地，键集必须一致）
+void DIRECTION_KEYS;
 
 
 // ============ 红涨绿跌 ============

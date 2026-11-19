@@ -1,6 +1,16 @@
 /* eslint-disable */
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 import useLogin from '../hooks/useLogin'
+// 响应信封真源自 2026-11-19 迁入 @zandian/contracts（P0 拆除虚假契约批次）：
+// PaginationData 已砍 MyBatis 冗余字段（后端运行时从不返回），此处 re-export 维持既有
+// import 路径零改动。contracts 经 frontApps/packages/config 的 link 依赖进入类型解析。
+import type { PaginationData, ResponseData, RequestPagination } from '@zandian/contracts'
+
+export type { PaginationData, ResponseData, RequestPagination }
+
+export type ResponseBody<D> = Promise<ResponseData<D>>
+
+export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
@@ -10,37 +20,6 @@ declare module 'axios' {
     silent401?: boolean
   }
 }
-
-export type RequestPagination<T = {}> = {
-  /** 当前页码, 1 开始 */
-  current: number
-  /** 一页数量 */
-  size: number
-} & T
-
-export type ResponseBody<D> = Promise<ResponseData<D>>
-
-export type ResponseData<D> = {
-  code: number
-  success: boolean
-  data: D
-  msg: string
-}
-
-export type PaginationData<Record> = {
-  countId: string
-  current: number
-  maxLimit: number
-  optimizeCountSql: boolean
-  orders: string[]
-  pages: number
-  records: Record[]
-  searchCount: boolean
-  size: number
-  total: number
-}
-
-export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>
 
 export const getAuthHeaders = () => {
   const raw = localStorage.getItem('Blade-Auth') || ''

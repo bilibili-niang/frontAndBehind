@@ -5,6 +5,7 @@
  */
 
 import { defineStore } from 'pinia'
+import { WS_EVENT, buildEventKey, type WsPanCrawlPhase } from '@zandian/contracts'
 import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
 import {
   listPanCrawlTasks,
@@ -128,11 +129,13 @@ export const usePanCrawlStore = defineStore('pan-crawl', {
         // 同步刷新任务列表，否则列表里的状态/计数停留在"执行中"
         await this.fetchTaskList()
       }
+      // 订阅 key 派生自 contracts 真源（总案 P3：删手拼字符串，phase 新增时前端编译期感知）
+      const taskKey = (phase: WsPanCrawlPhase) => buildEventKey(`${WS_EVENT.PAN_CRAWL}:task`, taskId, phase)
       realtimeUnsubscribers = [
-        realtimeClient.subscribe(`pan-crawl:task:${taskId}:progress`, handleProgress),
-        realtimeClient.subscribe(`pan-crawl:task:${taskId}:status`, handleProgress),
-        realtimeClient.subscribe(`pan-crawl:task:${taskId}:resource`, handleResource),
-        realtimeClient.subscribe(`pan-crawl:task:${taskId}:finished`, handleFinished)
+        realtimeClient.subscribe(taskKey('progress'), handleProgress),
+        realtimeClient.subscribe(taskKey('status'), handleProgress),
+        realtimeClient.subscribe(taskKey('resource'), handleResource),
+        realtimeClient.subscribe(taskKey('finished'), handleFinished)
       ]
       this.realtimeConnected = true
     },
