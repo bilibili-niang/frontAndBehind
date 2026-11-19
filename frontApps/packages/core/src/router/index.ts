@@ -73,6 +73,29 @@ const router = createRouter({
 })
 
 /**
+ * 公开路径白名单（免登录）：精确匹配 + 前缀匹配（/test 匹配 /test 与 /test/xxx）。
+ *
+ * ⚠️ 此处是唯一数据源，守卫两处（checkRoutePermission / beforeEach）共用——
+ *    此前两处各自内联同一份字面量，改一处漏一处。
+ *
+ * ⚠️ 为什么不改成读 meta.requiresAuth：auto.ts 对 glob 生成的路由做
+ *    `requiresAuth: !!meta.requiresAuth` 归一化，未声明该字段的后台页会被
+ *    归成 false，按 meta 放行等于把它们全部对匿名开放。
+ *
+ * /resume/view：简历公开分享页（2026-11-19 修复）。路由 meta 虽已声明
+ *   requiresAuth:false，但 core 守卫先于 app 层执行且只认本白名单，
+ *   漏加导致分享链接访客被弹登录框并跳走。前缀匹配只放行 view，
+ *   /resume/list、/resume/create 等需登录页不受影响。
+ * /quiz：落地页导航「AI 测试」公开入口（navConfig 未标 requiresLogin，同批修复）。
+ * /s：资源分享公开详情页（meta 声明 requiresAuth:false，兑现声明）。
+ */
+const PUBLIC_PATHS = [
+  '/landing', '/404', '/blank', '/test', '/weather', '/car3d',
+  '/share', '/blog', '/holiday', '/tools',
+  '/resume/view', '/quiz', '/s'
+]
+
+/**
  * 校验路径是否匹配白名单
  * 支持精确匹配与前缀匹配(/test 匹配 /test 与 /test/xxx)
  * @param targetPath 当前跳转路径
@@ -91,8 +114,7 @@ function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
  */
 function checkRoutePermission(to: any, permissionStore: ReturnType<typeof usePermissionStore>): boolean {
   // 不需要权限的路由。角色校验统一由各 app 层守卫处理（admin 层 403），此处只做公开路径放行
-  const publicPaths = ['/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/blog', '/holiday', '/tools']
-  if (isPublicPath(to.path, publicPaths)) {
+  if (isPublicPath(to.path, PUBLIC_PATHS)) {
     return true
   }
 
@@ -118,9 +140,8 @@ router.beforeEach(async (to, from, next) => {
   const permissionStore = usePermissionStore()
   const userStore = useUserStore()
 
-  // 0. 白名单路由直接放行
-  const publicPaths = ['/landing', '/404', '/blank', '/test', '/weather', '/car3d', '/share', '/blog', '/holiday', '/tools']
-  if (isPublicPath(to.path, publicPaths)) {
+  // 0. 白名单路由直接放行（唯一数据源 PUBLIC_PATHS，勿在此内联字面量）
+  if (isPublicPath(to.path, PUBLIC_PATHS)) {
     next()
     return
   }
