@@ -20,9 +20,10 @@ import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import { registerWorksRebuild, getVersionsCache, setVersionsCache } from '@/service/Share/shared/worksCache'
 import { type ShareListParams } from '@/service/Share/ShareService/query'
-import { TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
+import { SHARE_STATUS, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
 import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
@@ -120,8 +121,24 @@ export default class ShareService {
       where.id = { [Op.in]: taggedIds }
     }
     if (query.publicScope) {
-      // HAS_TREE 门槛（2026-10-04 生成列化）：hasTree 真列替代 fileTree JSON 双判
-      where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), Sequelize.literal('`share`.`hasTree` = 1')]
+      // HAS_TREE 门槛（2026-10-04 生成列化）：hasTree 真列替代 fileTree JSON 双判。
+      // 2026-11-19 闸门配置：requireHasTree=false（设置页放开）时不加本条件，
+      // 同时 status/sourceType 闸门也按配置放行——与 buildPublicScopeWhere 口径对齐
+      const gates = await getShareSearchGates()
+      if (gates.requireHasTree) {
+        where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), Sequelize.literal('`share`.`hasTree` = 1')]
+      }
+      // 上架门槛：C 端 Controller 固定传 status=ONLINE；配置放开时需从 where 移除，
+      // 否则双闸叠加配置失效（Controller 层无法感知配置，故在此统一收敛）
+      if (!gates.requireOnline && query.status === SHARE_STATUS.ONLINE) {
+        delete where.status
+      }
+      // 来源口径：配置显式给定时覆盖 buildShareListWhere 的默认（crawl+import）；
+      // 仅在 C 端（query.sourceType 未显式传）时收敛，管理端筛选行为不变
+      if (!query.sourceType && gates.sourceTypes.length) {
+        where.sourceType = { [Op.in]: [...gates.sourceTypes] }
+      }
+      // 覆盖索引（sourceType,status,hasTree,...）在闸门放开后仍可作覆盖扫描，hint 不变
     }
     const SORT_WHITELIST: Record<string, any> = {
       createdAt: 'createdAt',
@@ -555,7 +572,7 @@ export default class ShareService {
     let itemIdsConstraint: Set<string> | undefined
     if (query.platform || taggedIds?.length) {
       const shareRows = (await Share.findAll({
-        where: this.shareRepo.buildPublicScopeWhere({
+        where: await this.shareRepo.buildPublicScopeWhere({
           ...(query.platform ? { platform: query.platform } : {}),
           ...(taggedIds?.length ? { id: { [Op.in]: taggedIds } } : {})
         }),
@@ -563,8 +580,13 @@ export default class ShareService {
         raw: true
       })) as any[]
       if (!shareRows.length) return { records: [], total: 0, current, size, pages: 0 }
+      // 隐藏边随 requireOnline 闸门放行（与 works 聚合口径一致；worksAggregate 注释同源）
+      const gatesForEdges = await getShareSearchGates()
       const edgeRows = (await ShareItemMap.findAll({
-        where: { shareId: { [Op.in]: shareRows.map((r: any) => String(r.id)) }, status: 0 },
+        where: {
+          shareId: { [Op.in]: shareRows.map((r: any) => String(r.id)) },
+          ...(gatesForEdges.requireOnline ? { status: 0 } : {})
+        },
         attributes: ['itemId'],
         raw: true
       })) as any[]

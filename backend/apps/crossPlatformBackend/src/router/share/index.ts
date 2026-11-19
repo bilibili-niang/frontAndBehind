@@ -20,6 +20,7 @@ import {
   ShareHealthController,
   SeoSitemapController,
   QuarkPlayController,
+  ShareSearchGateController,
   ShareReportController
 } from '@/controller/Share'
 
@@ -42,6 +43,8 @@ router.applyRoute(SeoSitemapController)
 router.applyRoute(ShareFileTreeController)
 // 夸克播放 cookie 配置（设置页读写入口）
 router.applyRoute(QuarkPlayController)
+// 搜索闸门配置（设置页读写入口，控制 C 端公开搜索口径）
+router.applyRoute(ShareSearchGateController)
 router.applyRoute(ShareReportController)
 // 内容条目管理后台（share_item 零管理接口补齐：编辑/隐藏/合并/删除/解绑）
 router.applyRoute(ShareItemController)

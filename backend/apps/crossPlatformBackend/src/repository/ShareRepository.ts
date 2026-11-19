@@ -13,6 +13,8 @@ import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { getShareSearchGates } from '@/service/Share/shared/searchGates'
+import type { PublicScopeGates } from '@/service/Share/shared/searchGates'
 
 /** R11 健康度原始统计（聚合行为与口径见 collectHealthStats） */
 export interface ShareHealthRawStats {
@@ -158,27 +160,35 @@ export default class ShareRepository extends BaseRepository<Share> {
   // Service 层只做业务编排不摸查询细节（backend-service-dev：Service 禁写 SQL）。
 
   /**
-   * 组装公开口径 where（rank/listWorks 等共用）。
-   * 来源 = crawl + import（excel 批量收录的内容资源与爬取同权，manual 测试行仍排除）；
+   * 组装公开口径 where（rank/listWorks/suggest 等共用）。
+   * 来源 = 配置化闸门（2026-11-19 ShareSearchGateService）：默认 crawl + import（excel 批量收录的内容资源
+   * 可由设置页追加）；manual 测试行恒排除。
    * HAS_TREE 门槛对 MAGNET 豁免——磁力/电驴资源没有文件树，靠发布名识别出 item（0923 excel 收录需求）；
    * 0928 洗刷上架口径演进：有条目边的无树网盘资源同样可见（item 化时代 HAS_TREE 的内容可见性
    * 职责已由条目边承担，有边=内容已被识别；EXISTS 走 idx_share_item_map_shareId 单列索引）。
+   * 2026-11-19：三道闸门可配置（gates 缺省 = 异步读 ShareSearchGateService 30s 缓存，失败回默认口径）；
+   * hasTree 关闭时 MAGNET/边豁免随门槛一起消失（门槛本身已放开，豁免失去意义）。
+   * 软删 deletedAt IS NULL 由 paranoid 全局生效，不属可配置闸门。
    */
-  buildPublicScopeWhere(extra: Record<string | symbol, any> = {}) {
+  buildPublicScopeWhereSync(extra: Record<string | symbol, any> = {}, gates: PublicScopeGates): Record<string | symbol, any> {
     // extra 自带 Op.and 时（如 listWorks 的业务筛选）保留合并，展开覆盖会丢业务条件
     const { [Op.and]: extraAnd, ...rest } = extra
     const where: Record<string | symbol, any> = {
-      sourceType: { [Op.in]: [...PUBLIC_SOURCE_TYPES] },
-      status: SHARE_STATUS.ONLINE,
+      sourceType: { [Op.in]: gates.sourceTypes.length ? [...gates.sourceTypes] : [...PUBLIC_SOURCE_TYPES] },
+      ...(gates.requireOnline ? { status: SHARE_STATUS.ONLINE } : {}),
       // HAS_TREE 门槛（2026-10-04 生成列化）：hasTree 为 STORED 生成列（写入时维护，
       // SQL NULL 与 JSON null 都算无树）——替代 fileTree JSON 全列解析（~90MB/次全表地板）。
       // 磁力/有条目边资源无树可用，平台豁免（Op.or 顶层放，rest 展开不会覆盖它——调用方只传 platform/ids 等平键）
-      [Op.or]: [
-        literal('`share`.`hasTree` = 1'),
-        { platform: 'MAGNET' },
-        // 表名硬编码 'share'/'share_item_map' 与 schema tableName 同步维护
-        literal("EXISTS (SELECT 1 FROM share_item_map sm WHERE sm.shareId = `share`.`id` AND sm.status = 0)")
-      ],
+      ...(gates.requireHasTree
+        ? {
+            [Op.or]: [
+              literal('`share`.`hasTree` = 1'),
+              { platform: 'MAGNET' },
+              // 表名硬编码 'share'/'share_item_map' 与 schema tableName 同步维护
+              literal("EXISTS (SELECT 1 FROM share_item_map sm WHERE sm.shareId = `share`.`id` AND sm.status = 0)")
+            ]
+          }
+        : {}),
       ...rest
     }
     if (extraAnd != null) {
@@ -187,8 +197,17 @@ export default class ShareRepository extends BaseRepository<Share> {
     return where
   }
 
-  /** 公开口径行查询（listWorks/rank 等共用；order/limit 由调用方给定） */
-  findPublicScopeRows(extra: Record<string | symbol, unknown> = {}, order: any[] = [['viewCount', 'DESC'], ['id', 'ASC']], limit?: number) {
+  /**
+   * 闸门口径（PublicScopeGates 接口声明在文件底部 export，避免 repo → service 类依赖——
+   * 仅类型引用 shared 纯模块）
+   */
+  async buildPublicScopeWhere(extra: Record<string | symbol, any> = {}): Promise<Record<string | symbol, any>> {
+    const gates = await getShareSearchGates()
+    return this.buildPublicScopeWhereSync(extra, gates)
+  }
+
+  /** 公开口径行查询（listWorks/rank 等共用；order/limit 由调用方给定）。2026-11-19 闸门变异步读取 */
+  async findPublicScopeRows(extra: Record<string | symbol, unknown> = {}, order: any[] = [['viewCount', 'DESC'], ['id', 'ASC']], limit?: number) {
     return this.model.findAll({
       where: this.buildPublicScopeWhere(extra),
       order,
@@ -465,7 +484,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     if (!shareIds.length) return []
     return this.model.findAll({
       where: {
-        ...this.buildPublicScopeWhere(),
+        ...(await this.buildPublicScopeWhere()),
         id: { [Op.in]: shareIds }
       },
       order: [['viewCount', 'DESC'], ['id', 'ASC']],
@@ -662,10 +681,10 @@ export default class ShareRepository extends BaseRepository<Share> {
     }
   }
 
-  /** R6 搜索建议行：标题 LIKE，热度优先 */
-  findSuggestRows(keyword: string, limit = 10) {
+  /** R6 搜索建议行：标题 LIKE，热度优先。2026-11-19 闸门变异步读取 */
+  async findSuggestRows(keyword: string, limit = 10) {
     return this.model.findAll({
-      where: this.buildPublicScopeWhere({ title: { [Op.like]: `%${keyword}%` } }),
+      where: await this.buildPublicScopeWhere({ title: { [Op.like]: `%${keyword}%` } }),
       order: [['viewCount', 'DESC'], ['id', 'ASC']],
       limit
     })
