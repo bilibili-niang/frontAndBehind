@@ -232,6 +232,9 @@ importers:
       '@pkg/decoration':
         specifier: workspace:^0.1.0
         version: link:../../packages/decoration
+      '@pkg/json-render':
+        specifier: workspace:*
+        version: link:../../packages/json-render
       '@pkg/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -1248,6 +1251,18 @@ importers:
       json-schema:
         specifier: ^0.4.0
         version: 0.4.0
+
+  packages/json-render:
+    dependencies:
+      '@json-render/core':
+        specifier: ^0.23.1
+        version: 0.23.1(zod@4.3.6)
+      '@json-render/vue':
+        specifier: ^0.23.1
+        version: 0.23.1(vue@3.5.39(typescript@5.9.3))(zod@4.3.6)
+      zod:
+        specifier: ^4.0.0
+        version: 4.3.6
 
   packages/markdown:
     dependencies:
@@ -3796,6 +3811,17 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@json-render/core@0.23.1':
+    resolution: {integrity: sha512-FVTxhxucSNdcZe9CWQ/767N/vtj4f5YLu5BEY8P8eXYs80tvbKh/26avadTEDaAMfCnnyGRsuA/POzyvA2O85A==}
+    peerDependencies:
+      zod: ^4.0.0
+
+  '@json-render/vue@0.23.1':
+    resolution: {integrity: sha512-nww5n40i4bbbDo0mXHGMILkp3THV77LNiBB8mwZrq9SDtH4I/OKUyWDAXtXtgpw5AYDtVTSVsp1v3X/Dhc9XSg==}
+    peerDependencies:
+      vue: 3.5.39
+      zod: ^4.0.0
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
@@ -19933,6 +19959,16 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@json-render/core@0.23.1(zod@4.3.6)':
+    dependencies:
+      zod: 4.3.6
+
+  '@json-render/vue@0.23.1(vue@3.5.39(typescript@5.9.3))(zod@4.3.6)':
+    dependencies:
+      '@json-render/core': 0.23.1(zod@4.3.6)
+      vue: 3.5.39(typescript@5.9.3)
+      zod: 4.3.6
 
   '@keyv/serialize@1.1.1': {}
 

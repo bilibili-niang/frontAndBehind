@@ -25,6 +25,7 @@
     "@pkg/core": "workspace:^0.1.0",
     "@pkg/debug": "workspace:^0.1.0",
     "@pkg/decoration": "workspace:^0.1.0",
+    "@pkg/json-render": "workspace:*",
     "@pkg/markdown": "workspace:*",
     "@pkg/resume": "workspace:^0.1.0",
     "@scure/bip39": "^2.4.0",
