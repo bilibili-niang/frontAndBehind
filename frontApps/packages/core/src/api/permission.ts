@@ -121,7 +121,8 @@ export const deleteRole = (id: string): Promise<void> => {
 /**
  * 为用户分配角色
  * 返回完整响应体 { code, msg }（与 $accountUpdate 同口径，供 useCrud 的 code===200 判定；
- * 后端为 diff 增量——无变动零写入）。原实现无人调用，2026-11-18 P2 改造。
+ * 后端为 diff 增量——无变动零写入）。
+ * 调用方：账号管理页编辑弹窗（用户-角色分配唯一入口；旧 user-role 穿梭框页已删除 2026-11-19）
  */
 export const assignRolesToUser = (data: AssignRoleData): Promise<any> => {
   return request({
@@ -131,16 +132,9 @@ export const assignRolesToUser = (data: AssignRoleData): Promise<any> => {
   })
 }
 
-/**
- * 获取指定用户的角色
- */
-export const getUserRoles = (userId: string): Promise<ResponseChain<Role[]> | null> =>
-  reqResolve(
-    request({
-      url: `/api/role/user/${userId}`,
-      method: 'get'
-    })
-  ).reqToast({ showSuccess: false, errorMsg: '获取用户角色失败' })
+// getUserRoles（GET /role/user/:userId）已随旧 user-role 页删除（2026-11-19）：
+// 编辑弹窗回显走 /api/user/list 批量装配的 user.roles，无需单查接口；
+// 后端路由暂保留一个版本，下版本随双轨字段收敛一并下线。
 
 // ===================== 权限码体系配置端（权限体系重建 P2，2026-11-18） =====================
 
