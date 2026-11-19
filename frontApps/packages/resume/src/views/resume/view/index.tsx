@@ -1,9 +1,10 @@
 import './index.scss'
-import { defineComponent, onMounted, ref } from 'vue'
+import { defineComponent, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, Icon, message } from '@pkg/ui'
 import { $resumeView, $resumeAiSummary, formatDate } from '@pkg/core'
 import { useResumeStore } from '@pkg/resume'
+import { exportResumePdf } from '../../../utils/exportPdf'
 import Render from '../create/components/render'
 
 /**
@@ -52,6 +53,28 @@ export default defineComponent({
       }
     }
 
+    // 下载 PDF（2026-11-19）：复用编辑页截图型导出（utils/exportPdf）——版式像素级保真、
+    // 文字不腰斩；浏览器打印（下方「文字版 PDF」）分页由排版引擎决定，边界内容可能被切割，
+    // 两通道并存语义与编辑器一致（.docs/11-17/简历样式与导出补全需求.md §2.2）。
+    // store.fromJSON 已把 canvasZoom 强制复位 100%（视图态不入文档），无需再复位。
+    const exportingPdf = ref(false)
+    const onDownloadPdf = async () => {
+      if (exportingPdf.value) return
+      exportingPdf.value = true
+      try {
+        await nextTick()
+        document.body.classList.add('exporting-pdf')
+        const nodes = Array.from(document.querySelectorAll('.a4-pages .a4-page')) as HTMLElement[]
+        await exportResumePdf({ nodes, pixelRatio: 2, filename: `${document.title.split(' | ')[0] || 'resume'}.pdf` })
+        message.success('PDF 已下载')
+      } catch (e: any) {
+        message.error(e?.message || '下载失败')
+      } finally {
+        document.body.classList.remove('exporting-pdf')
+        exportingPdf.value = false
+      }
+    }
+
     // AI 摘要折叠条 (2026-11-12 扩展②): 默认收起, 首次展开时懒加载
     const summaryExpanded = ref(false)
     const summaryLoading = ref(false)
@@ -88,7 +111,8 @@ export default defineComponent({
           </div>
           <div class="bar-right">
             <Button variant="text" onClick={onCopyLink}>复制链接</Button>
-            <Button variant="text" onClick={() => window.print()}>打印 / 存 PDF</Button>
+            <Button variant="text" loading={exportingPdf.value} onClick={onDownloadPdf}>下载 PDF</Button>
+            <Button variant="text" onClick={() => window.print()}>文字版 PDF（打印）</Button>
           </div>
         </header>
         {loading.value && (

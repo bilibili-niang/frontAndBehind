@@ -8,9 +8,9 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { $resumeDetail, $resumeCreate, $resumeUpdate, $resumeShareToggle, useUserStore } from '@pkg/core'
 import { Button, Input, message, Modal, Switch, Tooltip } from '@pkg/ui'
 import { toPng } from 'html-to-image'
-import { PDFDocument } from 'pdf-lib'
 import { formatDate } from '@pkg/core'
 import { buildResumeDocx } from '../../../utils/exportDocx'
+import { exportResumePdf } from '../../../utils/exportPdf'
 
 /** 本地草稿读写 (2026-11-12 交互优化②): localStorage 键含版本号, 结构升级换版本整体失效 */
 const DRAFT_PREFIX = 'resume:draft:v1'
@@ -400,31 +400,14 @@ export default defineComponent({
       try {
         await nextTick()
         document.body.classList.add('exporting-pdf')
-        // 多页 A4：逐页截图组装标准 PDF（每页 794×1123px ≈ 210×297mm）
+        // 多页 A4：逐页截图组装标准 PDF（2026-11-19 抽至 utils/exportPdf，公开分享页复用同款导出）
         const nodes = Array.from(document.querySelectorAll('.a4-pages .a4-page')) as HTMLElement[]
-        if (!nodes.length) throw new Error('未找到画布页面')
-        exportProgress.value = { done: 0, total: nodes.length }
-        const pdf = await PDFDocument.create()
-        for (const node of nodes) {
-          const dataUrl = await toPng(node, { cacheBust: true, pixelRatio, style: { boxShadow: 'none', margin: '0' } })
-          const pngBytes = await fetch(dataUrl).then(r => r.arrayBuffer())
-          const img = await pdf.embedPng(pngBytes)
-          const wPt = node.offsetWidth * 0.75
-          const hPt = node.offsetHeight * 0.75
-          const page = pdf.addPage([wPt, hPt])
-          page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt })
-          exportProgress.value = { done: exportProgress.value.done + 1, total: nodes.length }
-        }
-        const bytes = await pdf.save()
-        const blob = new Blob([bytes], { type: 'application/pdf' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${title.value || 'resume'}.pdf`
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        URL.revokeObjectURL(url)
+        await exportResumePdf({
+          nodes,
+          pixelRatio,
+          filename: `${title.value || 'resume'}.pdf`,
+          onProgress: (done, total) => { exportProgress.value = { done, total } }
+        })
         message.success('PDF 已导出')
       } catch (e: any) {
         message.error(e?.message || '导出失败')
