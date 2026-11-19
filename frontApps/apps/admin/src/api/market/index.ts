@@ -33,7 +33,10 @@ export interface HitSummary {
   total: number;
   hitCount: number;
   missCount: number;
+  /** buy/reduce 尚未到期回填的行数（hold 观望行不计入——hit 恒 null 永不回填） */
   pendingCount: number;
+  /** hold 观望行数（hit 恒 null，不判胜负；2026-11-19 从 pendingCount 拆出） */
+  holdCount: number;
   /** %，无已判轮次时 null */
   hitRate: number | null;
 }
