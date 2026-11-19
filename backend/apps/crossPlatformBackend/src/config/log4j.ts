@@ -31,10 +31,14 @@ log4js.configure({
     ...(isTestEnv
       ? {}
       : {
+          // mode 必须显式指定：log4js 6.x file appender 默认 0o600（file.js: config.mode = config.mode || 0o600），
+          // 不受进程 umask 影响。生产 root 进程生成的日志仅属主可读，ubuntu 运维账号 SFTP 拉取报 Permission denied。
+          // 统一 0o664：属主可写、组可读写、other 只读——既满足运维读取，又不引入 other 可写的安全开口。
           detailLog: {
             type: 'file',
             filename: path.join(logDirectory, 'detail.log'),
             layout: { type: 'customJson' },
+            mode: 0o664,
             // 全部文件 appender 统一轮转上限：原仅 cronLog 配置，normal/detail 无限增长
             // （生产实测 10 天 detail 23MB + normal 13MB），容器长期不重启会持续膨胀
             maxLogSize: 20 * 1024 * 1024,
@@ -44,6 +48,7 @@ log4js.configure({
             type: 'file',
             filename: path.join(logDirectory, 'normal.log'),
             layout: { type: 'customJson' },
+            mode: 0o664,
             maxLogSize: 20 * 1024 * 1024,
             backups: 3
           },
@@ -51,6 +56,7 @@ log4js.configure({
             type: 'file',
             filename: path.join(logDirectory, 'warn_error.log'),
             layout: { type: 'customJson' },
+            mode: 0o664,
             maxLogSize: 20 * 1024 * 1024,
             backups: 3
           },
@@ -58,6 +64,7 @@ log4js.configure({
             type: 'file',
             filename: path.join(logDirectory, 'cron.log'),
             layout: { type: 'customJson' },
+            mode: 0o664,
             maxLogSize: 10 * 1024 * 1024, // 10MB 自动轮转
             backups: 5 // 保留 5 个历史文件
           },
