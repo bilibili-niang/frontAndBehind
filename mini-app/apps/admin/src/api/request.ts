@@ -5,6 +5,11 @@ import { useUserStore } from '@pkg/core'
 import useUTMStore from '../stores/utm'
 import { storeToRefs } from 'pinia'
 
+// 响应信封净版定义（2026-11-19 P0 拆除虚假契约批次）：
+// mini-app 暂不接 @zandian/contracts link（Taro webpack5 成本高，11-18 已拍板暂缓），
+// 本地维持与 contracts/response.ts 同步的净版——已砍 MyBatis 冗余字段
+// （countId/maxLimit/optimizeCountSql/searchCount/orders 后端运行时从不返回）。
+// 修改此处字段集 = 契约变更，需与 contracts/response.ts 同步评估。
 export type RequestPagination<T> = {
   /** 当前页码, 1 开始 */
   current: number
@@ -23,16 +28,11 @@ export type ResponseData<D> = {
 }
 
 export type PaginationData<Record> = {
-  countId: string
-  current: number
-  maxLimit: number
-  optimizeCountSql: boolean
-  orders: string[]
-  pages: number
   records: Record[]
-  searchCount: boolean
-  size: number
   total: number
+  current: number
+  size: number
+  pages?: number
 }
 
 export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>

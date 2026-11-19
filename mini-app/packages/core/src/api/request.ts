@@ -18,17 +18,14 @@ export type ResponseData<D> = {
   msg: string
 }
 
+// 分页净版契约（2026-11-19 P0 拆虚假契约：与 backend/packages/contracts response.ts
+// 同步的本地净版——MyBatis 冗余字段后端运行时从不返回，已砍）
 export type PaginationData<Record> = {
-  countId: string
-  current: number
-  maxLimit: number
-  optimizeCountSql: boolean
-  orders: string[]
-  pages: number
   records: Record[]
-  searchCount: boolean
-  size: number
   total: number
+  current: number
+  size: number
+  pages?: number
 }
 
 export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>>
