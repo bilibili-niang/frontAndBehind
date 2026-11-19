@@ -11,7 +11,7 @@ import type { KoaContextWithUser } from '@/types'
 import { responses, routeConfig, z, middlewares } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode, BusinessError } from '@/utils'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 import { normalizePositiveInt } from '@behind/common'
 import { getErrorMessage, getErrorCode } from '@/types/controller'
 import { jwtMust } from '@/middleware'
@@ -54,7 +54,7 @@ class BlogArticleController {
     tags: ['博客']
   })
   @responses(commonResponse({
-    data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() })
+    data: paginationData()
   }))
   async publicList(ctx: Context) {
     try {
@@ -101,7 +101,7 @@ class BlogArticleController {
   })
   @middlewares([jwtMust, roleMust('editor', 'admin')])
   @responses(commonResponse({
-    data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() })
+    data: paginationData()
   }))
   async manageList(ctx: Context) {
     try {

@@ -2,7 +2,7 @@
  * Workflow 域 DTO（2026-10-19 S4）
  */
 import { z } from 'koa-swagger-decorator'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 
 export const DefinitionPayloadReq = z.object({
   name: z.string().min(1).max(100).describe('工作流名称'),
@@ -57,7 +57,7 @@ const nodeTypeSchema = z.object({
 export const NodeTypesRes = commonResponse({ data: z.array(nodeTypeSchema) })
 export const DefinitionRes = commonResponse({ data: z.record(z.any()) })
 export const DefinitionListRes = commonResponse({
-  data: z.object({ records: z.array(z.record(z.any())), total: z.number(), current: z.number(), size: z.number() })
+  data: paginationData(z.record(z.any()))
 })
 export const RunCreatedRes = commonResponse({ data: z.object({ runId: z.number() }) })
 export const RunDetailRes = commonResponse({ data: z.record(z.any()) })
@@ -77,6 +77,6 @@ export const TemplateListQuery = z.object({
 })
 
 export const TemplateListRes = commonResponse({
-  data: z.object({ records: z.array(z.record(z.any())), total: z.number(), current: z.number(), size: z.number() })
+  data: paginationData(z.record(z.any()))
 })
 export const TemplateRes = commonResponse({ data: z.record(z.any()) })

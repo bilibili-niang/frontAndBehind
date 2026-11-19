@@ -8,7 +8,7 @@
 import { Context } from 'koa'
 import { middlewares, responses, routeConfig, z } from 'koa-swagger-decorator'
 import { ctxBody, ResponseCode } from '@/utils'
-import { commonResponse } from '@/controller/common'
+import { commonResponse, paginationData } from '@/controller/common'
 import { shareHealthService } from '@/service/Share/ShareHealthService'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -38,7 +38,7 @@ class ShareHealthController {
     summary: '健康度快照趋势分页（新 → 旧）',
     tags: ['资源健康度']
   })
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number(), pages: z.number() }) }))
+  @responses(commonResponse({ data: paginationData(z.any(), true) }))
   @middlewares([jwtMust, roleMust('admin')])
   async snapshots(ctx: Context) {
     try {
@@ -61,7 +61,7 @@ class ShareHealthController {
     summary: '异常资源分页（abnormalType=invalid|error|unchecked|liveNoTree|tmdbMissing|notFoundStale）',
     tags: ['资源健康度']
   })
-  @responses(commonResponse({ data: z.object({ records: z.array(z.any()), total: z.number(), current: z.number(), size: z.number() }) }))
+  @responses(commonResponse({ data: paginationData() }))
   @middlewares([jwtMust, roleMust('admin')])
   async abnormalResources(ctx: Context) {
     try {
