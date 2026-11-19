@@ -44,12 +44,8 @@ export abstract class BaseJob {
   async getLiveProgress(jobId?: string): Promise<string | null> {
     if (!jobId) return null
     try {
-      const { default: db } = await import('@/config/db')
-      const [rows] = (await (db as any).query(
-        `SELECT startedAt, createdAt FROM cron_log WHERE jobId = :jobId AND status = 'running' ORDER BY createdAt DESC LIMIT 1`,
-        { replacements: { jobId } }
-      )) as [any[], any?]
-      const row = rows?.[0]
+      const { default: CronLogRepository } = await import('@/repository/CronLogRepository')
+      const row = await new CronLogRepository().findLatestRunning(jobId)
       if (!row) return null
       const startedMs = row.startedAt || row.createdAt ? new Date(row.startedAt || row.createdAt).getTime() : Date.now()
       const sec = Math.max(0, Math.round((Date.now() - startedMs) / 1000))

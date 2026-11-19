@@ -102,4 +102,19 @@ export default class CronLogRepository extends BaseRepository<CronLog> {
     } as any)) as Array<{ status: string | null }>
     return rows.map(r => String(r.status))
   }
+
+  /**
+   * 某任务最近一条 running 中的执行记录（BaseJob.getLiveProgress 进度兜底数据源）。
+   * 原为 base.job 内 db.query 原生 SQL（AGENTS §17.19 违规），下沉 schema 查询，行为一致：
+   * jobId 过滤 + status=running，按 createdAt 取最新一条，返回 startedAt/createdAt。
+   */
+  async findLatestRunning(jobId: string): Promise<{ startedAt: Date | null; createdAt: Date | null } | null> {
+    const row = (await this.model.findOne({
+      where: { jobId, status: 'running' } as any,
+      order: [['createdAt', 'DESC']],
+      attributes: ['startedAt', 'createdAt'],
+      raw: true
+    } as any)) as { startedAt: Date | null; createdAt: Date | null } | null
+    return row ?? null
+  }
 }

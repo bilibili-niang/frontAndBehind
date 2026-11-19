@@ -611,7 +611,8 @@ modal = useModal({
 ### 17.19 Share 多领域元数据与仓储层纪律（2026-09 下旬格局）
 
 - **读路径已 item 化**（2026-09-22，详见 §8.1）：C 端读写以 `share_item` 为准，旧 film/map 边只读不再写；`/share/works` 为过渡接口（新代码勿再依赖）
-- 仓储层**禁 `sequelize.query` 原生 SQL**，一律 Sequelize schema 查询（model + Op + attributes）；works 聚合链已改子查询分页 + 轻量 COUNT + SQL 投影，120s → 1.5s
+- 仓储层**禁 `sequelize.query` 原生 SQL**，一律 Sequelize schema 查询（model + Op + attributes）；works 聚合链已改子查询分页 + 轻量 COUNT + SQL 投影，120s → 1.5s（2026-11-19 原生 SQL 治理：service/cron 层业务查询同步收敛——cron_log/pan_crawl_task/blog 三表查询下沉 repository，直连 Model 手写分页待治，见 `.docs/11-19/后端基础逻辑复用治理需求文档.md`）
+- **原生 SQL 白名单（2026-11-19 登记，三类豁免）**：①运维 DDL/DB 特性（AppLogRepository 的 `SET SESSION information_schema_stats_expiry`/`OPTIMIZE TABLE`、database-check 动态表名计数）；②JSON 路径操作符等 ORM 难等价表达的聚合（ShareRepository.findTmdbInventoryRows、MailReportService 的 workflow_run_step/cron_job JSON_EXTRACT 关联聚合）；③手写迁移 migrations/。豁免须在代码注释标注「原生 SQL 豁免登记」+ 理由 + replacements 绑定声明；新增白名单场景须先在本节登记
 - 外部领域 API（TMDB / Google Books / bgm.tv / Steam / RAWG）公司网络不可直连，走 **Cloudflare Workers 反代**（HMAC 验签，密钥单一数据源存 `cron_config` 表）；provider 请求须带 `Referer`；连通性现状：Steam 可用、RAWG 被墙、bgm.tv 被墙（海报域名 `lain.fight4beauty.com`）
 - AI 内容类型清洗后资源按 `kind` 路由降级纯文本展示；书籍行 googlebooks 富化 + C 端海报卡渲染
 - 参考文档：`.docs/09-21/AI资源类型清洗实施总结与剩余任务.md`、`.docs/09-21/反代HMAC验签Worker脚本.md`

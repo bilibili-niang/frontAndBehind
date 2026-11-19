@@ -10,6 +10,7 @@ import BlogTag from '@/schema/blog/BlogTag'
 import BlogUserAction from '@/schema/blog/BlogUserAction'
 import { BLOG_CATEGORIES, isBlogCategory } from '@/config/blogEnums'
 import db from '@/config/db'
+import BlogRepository from '@/repository/BlogRepository'
 import { BusinessError } from '@/utils'
 
 /** 热门榜内存缓存（单实例 5min，防高频打库） */
@@ -18,58 +19,28 @@ const HOT_CACHE_MS = 5 * 60 * 1000
 
 /** 阅读数防刷：同 uid 同文章 6h 只 +1（内存表，单实例重启重置可接受） */
 const readGuard = new Map<string, number>()
+
+/** Blog 仓储（原生 SQL 治理后，JOIN/聚合查询统一走 schema 查询封装） */
+const blogRepository = new BlogRepository()
 const READ_GUARD_MS = 6 * 3600_000
 
 const HOT_SCORE_SQL = '(`readCount` + `likeCount` * 3)'
 
 export const blogExtendService = {
-  /** 批量组装文章 tags */
+  /** 批量组装文章 tags（schema 查询下沉 BlogRepository.attachTags，原 JOIN SQL 已移除） */
   async attachTags(articleIds: string[]): Promise<Map<string, Array<{ id: string; name: string }>>> {
-    if (!articleIds.length) return new Map()
-    const rows: any = await db.query(
-      `SELECT at2.articleId AS articleId, t.id AS tagId, t.name AS name
-       FROM blog_article_tag at2
-       JOIN blog_tag t ON t.id = at2.tagId AND t.deletedAt IS NULL
-       WHERE at2.articleId IN (?)
-       ORDER BY at2.createdAt ASC`,
-      { replacements: [articleIds], type: (Sequelize as any).QueryTypes.SELECT }
-    )
-    const map = new Map<string, Array<{ id: string; name: string }>>()
-    for (const r of rows) {
-      const arr = map.get(r.articleId) ?? []
-      arr.push({ id: r.tagId, name: r.name })
-      map.set(r.articleId, arr)
-    }
-    return map
+    return blogRepository.attachTags(articleIds)
   },
 
   /** 分类列表（公开口径：已发布文章按分类计数，含 0 计数分类） */
   async categories(): Promise<Array<{ key: string; name: string; articleCount: number }>> {
-    const rows: any = await db.query(
-      `SELECT category, COUNT(*) AS n FROM blog_article
-       WHERE status = :status AND deletedAt IS NULL AND category != ''
-       GROUP BY category`,
-      { replacements: { status: BLOG_STATUS.PUBLISHED }, type: (Sequelize as any).QueryTypes.SELECT }
-    )
-    const countBy = new Map<string, number>(rows.map((r: any) => [r.category as string, Number(r.n)]))
-    return BLOG_CATEGORIES.map((c) => ({ key: c.key as string, name: c.name as string, articleCount: countBy.get(c.key) ?? 0 }))
+    const countBy = await blogRepository.countPublishedByCategory()
+    return BLOG_CATEGORIES.map((c) => ({ key: c.key as string, name: c.name as string, articleCount: countBy.get(c.key as string) ?? 0 }))
   },
 
   /** 标签云（按文章数降序；软删标签不出现） */
   async tags(params: { keyword?: string; limit?: number }): Promise<Array<{ id: string; name: string; articleCount: number }>> {
-    const limit = Math.min(params.limit ?? 30, 100)
-    const kw = params.keyword?.trim()
-    const rows: any = await db.query(
-      `SELECT t.id, t.name, COUNT(at2.articleId) AS articleCount
-       FROM blog_tag t
-       LEFT JOIN blog_article_tag at2 ON at2.tagId = t.id
-       WHERE t.deletedAt IS NULL ${kw ? 'AND t.name LIKE :kw' : ''}
-       GROUP BY t.id, t.name
-       ORDER BY articleCount DESC, t.name ASC
-       LIMIT :limit`,
-      { replacements: { kw: `%${kw ?? ''}%`, limit }, type: (Sequelize as any).QueryTypes.SELECT }
-    )
-    return rows.map((r: any) => ({ id: r.id, name: r.name, articleCount: Number(r.articleCount) }))
+    return blogRepository.tagCloud(params)
   },
 
   /** 重建文章标签关联（全量删旧插新，事务） */
@@ -144,17 +115,7 @@ export const blogExtendService = {
       }
       return true
     }
-    const byTag: any = await db.query(
-      `SELECT DISTINCT a.id, a.title, a.readCount, a.publishedAt
-       FROM blog_article_tag mine
-       JOIN blog_article_tag at2 ON at2.tagId = mine.tagId
-       JOIN blog_article a ON a.id = at2.articleId
-       WHERE mine.articleId = :articleId AND a.status = :status AND a.deletedAt IS NULL AND a.id != :articleId
-       GROUP BY a.id, a.title, a.readCount, a.publishedAt
-       ORDER BY (a.readCount + a.likeCount * 3) DESC
-       LIMIT :limit`,
-      { replacements: { articleId, status: BLOG_STATUS.PUBLISHED, limit: limit * 2 }, type: (Sequelize as any).QueryTypes.SELECT }
-    )
+    const byTag = await blogRepository.relatedByTag(articleId, limit)
     if (!push(byTag)) return out
     if (category && isBlogCategory(category)) {
       const byCat = await BlogArticle.findAll({
