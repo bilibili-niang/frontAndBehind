@@ -28,8 +28,16 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+# .log 为本地调试目录（脚本/截图可入库），但图片不入库（2026-11-19 拍板）
 /.log/
 !.log/
+!/.log/**
+.log/**/*.png
+.log/**/*.jpg
+.log/**/*.jpeg
+.log/**/*.gif
+.log/**/*.webp
+.log/**/*.bmp
 
 # ---------- 缓存文件 ----------
 .cache/
@@ -165,3 +173,7 @@ stats.html
 # 大文件防护（2026-11-03 仓库瘦身）：数据库备份压缩包不随仓库提交
 *.sql.gz
 *.7z
+
+# .log 内的敏感/临时产物不入库：登录 token 与 dev server 运行日志
+.log/**/dev-token.txt
+.log/**/*.log
