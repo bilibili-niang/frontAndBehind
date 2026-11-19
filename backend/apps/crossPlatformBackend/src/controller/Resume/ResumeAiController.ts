@@ -3,7 +3,9 @@
  *
  * Story: ENG-104
  * 来源：.docs/08-21/12-Resume-Share-P1交付包.md §3.4
- * 2026-11-12 扩展②：新增 POST /resume-ai/polish 描述润色（glm 通道）
+ * 2026-11-12 扩展②：新增 POST /resume-ai/polish 描述润色
+ * 2026-11-19：summary 改公开可见性口径（原 jwtMust 会让分享页访客 401），
+ *             并接真 LLM（原 Mock Provider 只做字符串拼接，概要恒为一两行）
  */
 
 import { Context } from 'koa'
@@ -13,7 +15,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { jwtMust } from '@/middleware'
 import { headerParams } from '@/controller/common'
 import { resumeService } from '@/service/ResumeService'
-import { getAiSummaryProvider } from '@/service/ai'
+import { generateResumeSummary } from '@/service/ai'
 import { getCurrentUserId } from '@/utils'
 import { chat } from '@/service/Llm/llmClient'
 import { error as logError } from '@/config/log4j'
@@ -28,36 +30,36 @@ class ResumeAiController {
   @routeConfig({
     method: 'post',
     path: '/resume-ai/summary/:id',
-    summary: '生成简历 AI 摘要',
+    summary: '生成简历 AI 概要',
     tags: ['简历', 'AI'],
-    request: { headers: headerParams() }
+    description: '免鉴权，仅 isPublic=1 可生成（与 /resume/view/:id 同口径，防枚举）'
   })
-  @middlewares([jwtMust])
   async summary(ctx: Context) {
     try {
-      const userId = getCurrentUserId(ctx)
       const id = ctx.params.id
-      if (!userId || !id) {
+      if (!id) {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '参数错误', data: null })
         return
       }
 
-      const resume = await resumeService.getResumeDetail(id.toString(), userId)
+      // 公开可见性校验：分享页访客无 token，不能走 jwtMust + 归属查询
+      const resume = await resumeService.findPublicById(id.toString())
       if (!resume) {
-        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '简历不存在或无权访问', data: null })
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND, msg: '简历不存在或未公开', data: null })
         return
       }
 
-      const provider = getAiSummaryProvider()
-      const result = await provider.summarize({
-        title: resume.title || null,
-        data: resume.data || null,
-        maxLength: 200
+      const summary = await generateResumeSummary({
+        id: String(resume.id),
+        updatedAt: resume.updatedAt,
+        title: String(resume.title || ''),
+        data: typeof resume.data === 'string' ? resume.data : JSON.stringify(resume.data || {})
       })
 
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '生成成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '生成成功', data: { summary } })
     } catch (e: unknown) {
       const err = e as { message?: string }
+      logError('[ResumeAI] 概要生成失败:', err?.message || String(e))
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: err.message || '生成失败', data: null })
     }
   }
