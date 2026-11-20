@@ -1,0 +1,72 @@
+{
+  "id": 23,
+  "name": "SEO 推送（seoPush）（工作流 1:1 复刻）",
+  "nodes": [
+    {
+      "id": "start",
+      "name": "开始",
+      "type": "start",
+      "config": {},
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "a",
+      "name": "SEO 收集 URL",
+      "type": "seoCollectUrls",
+      "config": {},
+      "position": {
+        "x": 180,
+        "y": 200
+      }
+    },
+    {
+      "id": "b",
+      "name": "SEO 引擎推送",
+      "type": "seoPushEngines",
+      "config": {
+        "urls": "{{a.urls}}",
+        "engines": "indexnow",
+        "triggerType": "cron"
+      },
+      "position": {
+        "x": 360,
+        "y": 200
+      }
+    },
+    {
+      "id": "out",
+      "name": "输出结果",
+      "type": "output",
+      "config": {
+        "mapping": "totalUrls={{b.totalUrls}}\ndurationMs={{b.durationMs}}\nengineOk={{b.engines.0.ok}}\nengineFail={{b.engines.0.fail}}"
+      },
+      "position": {
+        "x": 540,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-a",
+      "source": "start",
+      "target": "a"
+    },
+    {
+      "id": "e-a-b",
+      "source": "a",
+      "target": "b"
+    },
+    {
+      "id": "e-b-out",
+      "source": "b",
+      "target": "out"
+    }
+  ],
+  "settings": {
+    "onFailureNotifyUserId": "8f2bcbad984c4c01943e742e6606a046"
+  }
+}
