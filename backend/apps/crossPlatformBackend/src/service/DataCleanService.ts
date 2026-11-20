@@ -49,3 +49,9 @@ export async function purgeDeadNoTree(): Promise<number> {
     force: true
   })
 }
+
+/** 刷新落地页聚合快照（cron_config key = 'landing_summary_snapshot'，供 landingSummary 接口直接读取） */
+export async function refreshLandingSnapshot(): Promise<void> {
+  const { shareService } = await import('@/service/Share/ShareService')
+  await shareService.refreshLandingSnapshot()
+}

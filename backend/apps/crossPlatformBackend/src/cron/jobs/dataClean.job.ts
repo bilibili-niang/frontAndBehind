@@ -16,7 +16,8 @@ import {
   cleanCronLogs,
   cleanAppLog,
   cleanReadMessages,
-  purgeDeadNoTree
+  purgeDeadNoTree,
+  refreshLandingSnapshot
 } from '@/service/DataCleanService'
 
 export interface DataCleanConfig {
@@ -68,6 +69,10 @@ export class DataCleanJob extends BaseJob {
         detailOnlyLogger.trace(`[DataCleanJob] 硬删 ${deadPurged} 条确定性失效且无树的资源（linkStatus=2）`)
       }
     }
+
+    // 刷新落地页聚合快照（landingSummary 接口直接读 cron_config，避免每次请求触发慢查询）
+    await refreshLandingSnapshot()
+    detailOnlyLogger.trace('[DataCleanJob] landingSummary 快照已刷新')
 
     return {
       success: true,
