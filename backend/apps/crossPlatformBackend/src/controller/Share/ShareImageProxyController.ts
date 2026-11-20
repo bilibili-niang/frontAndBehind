@@ -3,6 +3,9 @@
  *
  * 自 ShareController 拆出（纯移动：方法体/装饰器/注释逐字保留）
  * Tags: ['资源分享']，node:https / fetch 转发工具原样
+ *
+ * 2026-11-20 优化：TMDB 海报代理新增 LRU 内存缓存（上限 500 张），
+ * 热门图片命中缓存直接返回，避免每次请求都转发到 CDN（1-2.7s）。
  */
 
 import https from 'node:https'
@@ -11,6 +14,29 @@ import { routeConfig } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+
+/** TMDB 海报 LRU 缓存（Map 保持插入顺序，超限删除最旧） */
+const tmdbImageCache = new Map<string, { body: Buffer; type: string | null }>()
+const TMDB_CACHE_MAX = 500
+
+function tmdbCacheGet(key: string) {
+  const hit = tmdbImageCache.get(key)
+  if (hit) {
+    // 命中后移到末尾（最近使用）
+    tmdbImageCache.delete(key)
+    tmdbImageCache.set(key, hit)
+  }
+  return hit
+}
+
+function tmdbCacheSet(key: string, value: { body: Buffer; type: string | null }) {
+  if (tmdbImageCache.size >= TMDB_CACHE_MAX) {
+    // 删除最旧（Map 迭代顺序 = 插入顺序，第一个即最旧）
+    const oldest = tmdbImageCache.keys().next().value
+    if (oldest !== undefined) tmdbImageCache.delete(oldest)
+  }
+  tmdbImageCache.set(key, value)
+}
 
 class ShareImageProxyController {
   // ========== TMDB 海报代理（image.tmdb.org 本机 DNS 污染/连接重置，经后端固定 IP 直连转发） ==========
@@ -29,6 +55,15 @@ class ShareImageProxyController {
       if (!/^t\/p\/[\w-]+\/[\w-]+\.(jpg|png|webp|svg)$/i.test(imgPath)) {
         ctx.status = ResponseCode.BAD_REQUEST
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
+        return
+      }
+      // LRU 缓存命中：直接返回，避免转发 CDN
+      const cached = tmdbCacheGet(imgPath)
+      if (cached) {
+        ctx.set('content-type', cached.type || 'image/jpeg')
+        ctx.set('cache-control', 'public, max-age=604800')
+        ctx.set('x-cache', 'HIT')
+        ctx.body = cached.body
         return
       }
       const config = await tmdbMetaService.getConfig()
@@ -65,8 +100,11 @@ class ShareImageProxyController {
         ctx.body = ctxBody({ success: false, code: ctx.status, msg: `TMDB 图片上游不可达${lastErr ? `: ${(lastErr as Error).message?.slice(0, 60)}` : ''}` })
         return
       }
+      // 写入 LRU 缓存
+      tmdbCacheSet(imgPath, { body: result.body, type: result.type })
       ctx.set('content-type', result.type || 'image/jpeg')
       ctx.set('cache-control', 'public, max-age=604800')
+      ctx.set('x-cache', 'MISS')
       ctx.body = result.body
     } catch (e) {
       ctx.status = ResponseCode.INTERNAL_ERROR
