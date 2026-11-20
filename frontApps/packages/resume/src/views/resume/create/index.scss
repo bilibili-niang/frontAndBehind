@@ -36,13 +36,20 @@
 	}
 }
 
+@keyframes resume-create-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 .resume-create-page {
 	display: grid;
-	/* 三列两行：左右面板通高跨两行，工具栏只占中间列宽度（画布列的顶栏） */
+	/* 三列三行：左右面板通高跨三行，工具栏+AI概要条占中间列，画布占剩余 */
 	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) minmax(260px, 20%);
-	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
 	grid-template-areas:
 		"left toolbar right"
+		"left ai-summary right"
 		"left stage  right";
 	height: 100%;
 	min-height: 0;
@@ -60,9 +67,85 @@
 		grid-template-columns: minmax(260px, 20%) minmax(0, 1fr);
 		grid-template-areas:
 			"left toolbar"
+			"left ai-summary"
 			"left stage";
 
 		.resume-right { display: none; }
+	}
+
+	/* AI 概要折叠条 (2026-11-20): 与画布同宽, 默认收起, 仅已保存简历显示 */
+	.ai-summary-bar {
+		grid-area: ai-summary;
+		background: var(--ice-color-bg-100);
+		border-bottom: 1px solid var(--color-border-base);
+		overflow: hidden;
+
+		&__head {
+			display: flex;
+			align-items: center;
+			gap: calc(var(--spacing) * 2);
+			width: 100%;
+			padding: calc(var(--spacing) * 2) calc(var(--spacing) * 5);
+			background: transparent;
+			border: none;
+			cursor: pointer;
+			text-align: left;
+			transition: background 0.2s ease;
+
+			&:hover {
+				background: var(--ice-color-bg-150);
+			}
+		}
+
+		&__tag {
+			flex-shrink: 0;
+			padding: 2px 10px;
+			font-size: 12px;
+			font-weight: 600;
+			color: var(--ice-color-primary-600);
+			background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
+			border-radius: 999px;
+		}
+
+		&__hint {
+			flex: 1;
+			font-size: 13px;
+			color: var(--color-text-secondary);
+		}
+
+		&__body {
+			padding: 0 calc(var(--spacing) * 5) calc(var(--spacing) * 3);
+		}
+
+		&__text {
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.7;
+			color: var(--color-text-base);
+			white-space: pre-wrap;
+		}
+
+		&__error {
+			font-size: 13px;
+			color: var(--ice-color-danger);
+		}
+
+		&__loading {
+			display: inline-flex;
+			align-items: center;
+			gap: calc(var(--spacing) * 2);
+			font-size: 13px;
+			color: var(--color-text-secondary);
+
+			.spinner {
+				width: 14px;
+				height: 14px;
+				border: 2px solid var(--color-border-base);
+				border-top-color: var(--ice-color-primary-500);
+				border-radius: 50%;
+				animation: resume-create-spin 1s linear infinite;
+			}
+		}
 	}
 
 	/* 画布列顶栏：标题输入 + 主操作区，宽度即中间列宽度 */

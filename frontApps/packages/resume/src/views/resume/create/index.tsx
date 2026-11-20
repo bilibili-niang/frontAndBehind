@@ -5,8 +5,8 @@ import Left from './components/left'
 import Right from './components/right'
 import { useResumeStore } from '@pkg/resume'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { $resumeDetail, $resumeCreate, $resumeUpdate, $resumeShareToggle, useUserStore } from '@pkg/core'
-import { Button, Input, message, Modal, Switch, Tooltip } from '@pkg/ui'
+import { $resumeDetail, $resumeCreate, $resumeUpdate, $resumeShareToggle, $resumeAiSummary, useUserStore } from '@pkg/core'
+import { Button, Icon, Input, message, Modal, Switch, Tooltip } from '@pkg/ui'
 import { toPng } from 'html-to-image'
 import { formatDate } from '@pkg/core'
 import { buildResumeDocx } from '../../../utils/exportDocx'
@@ -52,6 +52,33 @@ export default defineComponent({
     const isPublic = ref(false)
     // 简历语言 (2026-11-12 扩展⑨多语言): 仅新建态可选; 已有简历语言不在此改
     const lang = ref<'zh' | 'en'>('zh')
+
+    // AI 概要折叠条 (2026-11-20): 复用分享页同一接口, 后端按 id+updatedAt 缓存, 零额外 LLM 消耗
+    const summaryExpanded = ref(false)
+    const summaryLoading = ref(false)
+    const summaryText = ref('')
+    const summaryError = ref('')
+    const onToggleSummary = async () => {
+      if (!store.resumeId) return // 新建态无 id, 不可生成
+      summaryExpanded.value = !summaryExpanded.value
+      if (!summaryExpanded.value || summaryText.value || summaryLoading.value) return
+      summaryLoading.value = true
+      summaryError.value = ''
+      try {
+        const res: any = await $resumeAiSummary(store.resumeId)
+        if (!res?.success) {
+          summaryError.value = res?.msg || '生成失败'
+          return
+        }
+        const d = res.data
+        summaryText.value = String(typeof d === 'string' ? d : d?.summary || d?.text || '')
+        if (!summaryText.value) summaryError.value = 'AI 未返回内容'
+      } catch (e: any) {
+        summaryError.value = e?.response?.data?.msg || e?.message || '生成失败'
+      } finally {
+        summaryLoading.value = false
+      }
+    }
 
     // 未保存修改守卫 (2026-11-12): 加载完成后再武装脏标记, 避免初始加载误报
     const dirty = ref(false)
@@ -743,6 +770,29 @@ export default defineComponent({
             {!inNewMode.value && <Button color="primary" loading={saving.value} onClick={onSave}>保存</Button>}
           </div>
         </div>
+        {/* AI 概要折叠条 (2026-11-20): 仅已保存简历显示, 复用分享页接口 */}
+        {!inNewMode.value && (
+          <div class="ai-summary-bar" data-expanded={summaryExpanded.value ? '1' : '0'}>
+            <button type="button" class="ai-summary-bar__head" onClick={onToggleSummary}>
+              <span class="ai-summary-bar__tag">AI 概要</span>
+              <span class="ai-summary-bar__hint">
+                {summaryLoading.value ? '生成中...' : summaryExpanded.value ? '收起' : '展开查看 AI 生成的简历概要'}
+              </span>
+              <Icon name={summaryExpanded.value ? 'arrow-up' : 'arrow-down'} />
+            </button>
+            {summaryExpanded.value && (
+              <div class="ai-summary-bar__body">
+                {summaryError.value ? (
+                  <span class="ai-summary-bar__error">{summaryError.value}</span>
+                ) : summaryLoading.value ? (
+                  <span class="ai-summary-bar__loading"><span class="spinner" />AI 正在阅读简历并生成概要...</span>
+                ) : (
+                  <p class="ai-summary-bar__text">{summaryText.value}</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <Center />
         <Right />
         {/* 移动端右栏弹层遮罩 (2026-11-12 扩展⑦): 点击遮罩 = 关闭并取消选中 */}
