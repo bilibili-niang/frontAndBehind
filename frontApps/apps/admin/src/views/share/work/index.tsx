@@ -42,6 +42,7 @@ import type { RouteMeta } from "@/router/routeMeta";
 import WorkHeaderCard from "./components/WorkHeaderCard";
 import VersionGrid from "./components/VersionGrid";
 import ResourceDetailCard from "./components/ResourceDetailCard";
+import RelatedResources from "@/views/share/components/RelatedResources";
 import "./index.scss";
 
 export const routeMeta: RouteMeta = {
@@ -423,6 +424,12 @@ export default defineComponent({
                 onPurged={handlePurged}
                 onQuarkSave={openQuarkSave}
               />
+            )}
+
+            {/* 相关资源（2026-11-20 收录优化②）：以选中版本为锚拉同标签资源内链。
+                作品页版本行是精简集不带 tags，故由组件自拉详情取标签 */}
+            {selectedVersion.value?.id && (
+              <RelatedResources shareId={selectedVersion.value.id} />
             )}
           </main>
         </div>

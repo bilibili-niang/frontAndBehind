@@ -14,6 +14,7 @@ import ResourceAccessCard from "./components/ResourceAccessCard";
 import ShareReportModal from "./components/ShareReportModal";
 import KindBadge from "./components/KindBadge";
 import ContentList from "../components/ContentList";
+import RelatedResources from "../components/RelatedResources";
 import { useQuarkPlay } from "../useQuarkPlay";
 import { useJsonLd } from "../useJsonLd";
 import { toContentWork } from "../contentWork";
@@ -403,6 +404,9 @@ export default defineComponent({
                 onPlayFile={permissionStore.hasPermission('share:manage') ? handlePlayFile : undefined}
                 onPlayPrefetch={permissionStore.hasPermission('share:manage') ? handlePlayPrefetch : undefined}
               />
+
+              {/* 相关资源（2026-11-20 收录优化②）：同标签资源内链，给长尾详情页补可抓取图谱 */}
+              <RelatedResources shareId={share.id} />
             </section>
           </main>
         </div>
