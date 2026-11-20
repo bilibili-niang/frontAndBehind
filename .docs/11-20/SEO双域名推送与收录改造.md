@@ -38,7 +38,7 @@
 | # | 改动 | 位置 |
 |---|------|------|
 | 1 | `/sitemap.xml` 由走 Vercel 代理改为 302 到 api 域；删除指向 `/api/cron/seo-push` 的死 `crons` | `frontApps/vercel.json` + 根 `vercel.json` |
-| 2 | 新增按 Host 重写 index.html 站点级 SEO 标签的 vite 插件 | `frontApps/apps/admin/vite-plugin-seo-host.ts`（新增）+ `vite.config.ts` 注册 |
+| 2 | 新增按 Host 重写 index.html 站点级 SEO 标签的 vite 插件（dev）+ CF Pages Function（生产） | `frontApps/apps/admin/vite-plugin-seo-host.ts`（新增）+ `vite.config.ts` 注册；仓库根 `functions/_middleware.js`（新增） |
 | 3 | `og:image` / `twitter:image` 改相对路径（由插件按 Host 补绝对） | `frontApps/apps/admin/index.html` |
 | 4 | `useSeoMeta` 的 `url` 相对路径补全为 `location.origin` 绝对地址 | `src/composables/useSeoMeta.ts` |
 | 5 | 补 OG 分享图 1200×630 | `frontApps/apps/admin/public/og-cover.png`（新增） |
@@ -137,14 +137,15 @@
 - [x] dev 实测：两 Host 的 HTML 仅差 4 个属性值，script 标签数量一致、`</html>` 完好
 - [x] dev 实测：`/og-cover.png` 200 + `image/png`（49555B）
 - [x] 生产 `workflow_definition #23` 已迁移并回读确认（`config.siteGroups={{a.siteGroups}}`、`engines=indexnow,baidu`），原值已备份
+- [x] 服务器 `.env.production` 已补 `PUBLIC_BASE_URL_SECONDARY`（备份 `.env.production.bak-2026-11-20T07-02-41-036Z`），容器已重启
+- [x] 生产部署后实测：`api.fight4beauty.com/robots.txt` 按 Host 输出（zandian → zandian、www → www、api 回退主站）
+- [x] 生产部署后实测：`/sitemap.xml` 按 Host 输出两份（各 45870 条，`<loc>` 零串味）
+- [x] `www.fight4beauty.com/sitemap.xml` 已恢复 200（45870 条），P0 止血生效
+- [x] CF Pages Function 逻辑验证 16 项断言全过（`.temp/seo-audit/verify-cf-function.mjs`）
 
 ### 待部署后验证
 
-- [ ] `curl -sI https://www.fight4beauty.com/sitemap.xml` → 302 到 `https://api.fight4beauty.com/sitemap.xml`，跟随后 200 + `<url>` > 0
-- [ ] `curl -s https://zandian.fight4beauty.com/ | grep canonical` → `https://zandian.fight4beauty.com/`
-- [ ] `curl -s https://api.fight4beauty.com/sitemap.xml` → `<loc>` 全为 `www.fight4beauty.com`
-- [ ] 经 zandian 站请求 sitemap → `<loc>` 全为 `zandian.fight4beauty.com`
-- [ ] 两站 robots.txt 的 `Sitemap:` 各指本域
+- [ ] CF Pages 部署新 Function 后：`curl -s https://zandian.fight4beauty.com/ | grep canonical` → `https://zandian.fight4beauty.com/`
 - [ ] 手动触发 workflow #23 → `seo_push_log` 新增两域各一条 `indexnow` 行，`fail=0`
 - [ ] 次日 cron（`0 6 * * *`）自动推送两站
 - [ ] `curl -sI https://zandian.fight4beauty.com/sitemap.xml` → 302（不再 403 挑战页，需 CF 放行）
@@ -164,6 +165,16 @@
 vite 5 的 `transformIndexHtml` 的 `ctx` 只有 `path/filename/server/bundle/chunk/originalUrl`，
 **拿不到请求 Host 头**，故 dev 走 `configureServer` 中间件在 HTML 响应前改写；
 build 产物是静态文件，靠部署方对 HTML 设 `Cache-Control: no-store`（`vercel.json` 与 `public/_headers` 已有）保证边缘不缓存。
+
+**生产静态产物的改写由两套机制分别承担**：
+
+| 部署通道 | 机制 | 位置 |
+|---|---|---|
+| Vercel（www） | 构建期 `transformIndexHtml` 无法拿 Host → 但 www 只有一个域名，产物硬编码 www 即正确 | 无需额外处理 |
+| Cloudflare Pages（zandian） | **Pages Function 边缘中间件按 Host 改写 HTML** | 仓库根 `functions/_middleware.js` |
+
+⚠️ CF Pages 的 `/functions` 必须在**仓库根**（不能在静态产物目录 `dist` 里），Git 集成按约定自动识别，无需额外配置。
+`functions/_middleware.js` 的 `RULES` 与 `vite-plugin-seo-host.ts` 的 `RULES` **必须保持一致**，改一处须两处同步。
 
 ### 11.2 为什么 sitemap 快照按站点分两份
 

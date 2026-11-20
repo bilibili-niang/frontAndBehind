@@ -42,6 +42,10 @@ export const resolveSiteBase = (hostHeader: string | undefined): string => {
 /**
  * 站点级标签的重写规则。
  * 只改属性值，不改标签结构，prerender / SSG 不受影响。
+ *
+ * ⚠️ 与仓库根 `functions/_middleware.js`（Cloudflare Pages Function）的 RULES
+ * **必须保持一致**——dev 走本插件，生产静态产物走 CF Function 边缘改写，
+ * 改任何一条必须两处同步，否则两站 canonical 行为不一致。
  */
 const RULES: Array<{
   /** 匹配标签的正则（含完整标签） */
