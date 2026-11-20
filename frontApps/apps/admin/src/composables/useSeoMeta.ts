@@ -57,10 +57,25 @@ type Snapshot = {
 }
 
 /**
+ * 将相对路径补全为当前站点绝对地址。
+ *
+ * 页面级调用方传的 `url` 一律是路由相对路径（如 `/landing`、`/share/detail/:id`），
+ * 直接写进 canonical / og:url 会产出相对 URL——搜索引擎与分享卡片都解析不了，
+ * 且两站（www / zandian）各自需要指向自己的域名。
+ * 绝对地址（含 `://`）原样返回。
+ */
+const toAbsoluteUrl = (url: string): string => {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return url
+  return `${location.origin}${url.startsWith('/') ? '' : '/'}${url}`
+}
+
+/**
  * 将 SeoMetaOptions 展开为需要操作 DOM 的 spec 列表
  */
 const buildSpecs = (options: SeoMetaOptions): MetaSpec[] => {
   const specs: MetaSpec[] = []
+  // 页面 URL 统一补全为绝对地址（canonical / og:url 共用同一份）
+  const pageUrl = options.url ? toAbsoluteUrl(options.url) : undefined
 
   // title
   specs.push({
@@ -125,8 +140,8 @@ const buildSpecs = (options: SeoMetaOptions): MetaSpec[] => {
   specs.push({ attr: 'property', attrValue: 'og:type', content: ogType, snapshotKey: 'property:og:type' })
   specs.push({ attr: 'property', attrValue: 'og:locale', content: ogLocale, snapshotKey: 'property:og:locale' })
 
-  if (options.url) {
-    specs.push({ attr: 'property', attrValue: 'og:url', content: options.url, snapshotKey: 'property:og:url' })
+  if (pageUrl) {
+    specs.push({ attr: 'property', attrValue: 'og:url', content: pageUrl, snapshotKey: 'property:og:url' })
   }
   if (options.image) {
     specs.push({
@@ -198,13 +213,13 @@ const buildSpecs = (options: SeoMetaOptions): MetaSpec[] => {
   }
 
   // canonical link
-  if (options.url) {
+  if (pageUrl) {
     specs.push({
       attr: 'name',
       attrValue: '',
       content: '',
       snapshotKey: 'link:canonical',
-      link: { rel: 'canonical', href: options.url }
+      link: { rel: 'canonical', href: pageUrl }
     })
   }
 

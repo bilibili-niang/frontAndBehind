@@ -7,6 +7,7 @@ import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import topLevelAwait from 'vite-plugin-top-level-await'
 import { permissionCollect } from './vite-plugin-permission-collect'
+import { seoHost } from './vite-plugin-seo-host'
 import { workflow } from 'workflow/vite'
 import config from './package.json'
 
@@ -145,6 +146,9 @@ export default defineConfig(({ mode }) => {
       }),
       // 权限收集（权限体系重建 P1）：构建收尾产出 permission-manifest.json（内容无变化不重写）
       permissionCollect(),
+      // SEO 双域名（2026-11-20）：dev 按请求 Host 重写 index.html 的 canonical/og:url/og:image/twitter:image
+      // 两站（www / zandian）共用同一份产物，站点级标签必须在响应期按 Host 区分
+      seoHost(),
       // 预渲染插件（Phase 1 SEO 必需：让搜索引擎能抓到 Vue SPA 内容）
       // 文档：.docs/06-23/SEO主动推送URL索引功能需求.md（Phase 1.2）
       // 仅生产环境启用，dev/test 不需要
@@ -315,7 +319,13 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 3300,
-      allowedHosts: ['.ngrok-free.dev', 'declaratory-triatomically-anika.ngrok-free.dev'],
+      // 两站域名入白名单：SEO 双域名改造后需按 Host 验证 index.html 的 canonical/og 改写
+      allowedHosts: [
+        '.ngrok-free.dev',
+        'declaratory-triatomically-anika.ngrok-free.dev',
+        'www.fight4beauty.com',
+        'zandian.fight4beauty.com'
+      ],
       hmr: { overlay: false },
       fs: {
         // 允许访问工作区 packages 源码（供 workspace 包直接以源码参与开发）
