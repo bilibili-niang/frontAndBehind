@@ -123,6 +123,7 @@
 | **P1** | vite 插件改 index.html 影响 prerender / SSG | 插件只改 4 个属性值不动结构；dev 实测两 Host 的 HTML 仅差这 4 行，script 数量一致、结尾完好 |
 | P1 | 两站内容相同互相稀释权重 | canonical 各指本域 + sitemap/推送分别声明；若后续收录差可回退为 www 主 + zandian 镜像 |
 | P2 | 百度「快速收录」权限门槛拿不到 token | 预期内；引擎代码已就绪，拿不到则百度仅靠 sitemap 兜底 |
+| P2 | zandian 是新域名，IndexNow 站点验证未完成 → 推送被拒 | 实测 `SiteVerificationNotCompleted`；key 文件两站均 200 且内容正确，验证属 IndexNow 侧异步过程（几小时~几天），过渡期失败不影响 www 推送（两站独立落日志） |
 | P2 | 快照两份后 `cron_config` 体积翻倍 | 约 3MB，可接受 |
 
 ## 10. 验收标准
@@ -142,13 +143,20 @@
 - [x] 生产部署后实测：`/sitemap.xml` 按 Host 输出两份（各 45870 条，`<loc>` 零串味）
 - [x] `www.fight4beauty.com/sitemap.xml` 已恢复 200（45870 条），P0 止血生效
 - [x] CF Pages Function 逻辑验证 16 项断言全过（`.temp/seo-audit/verify-cf-function.mjs`）
+- [x] CF Pages 部署后实测：`zandian.fight4beauty.com` canonical/og:url/og:image 全指本域；`zandian-d4p.pages.dev`（默认域，不在推送范围）回退 www
+- [x] `zandian.fight4beauty.com/sitemap.xml` → 302 到 api 域（CF 放行后）
+- [x] 手动触发 workflow #23 → `seo_push_log` 新增 **4 条**（2 站 × 2 引擎）：
+      - www indexnow `ok=16522 fail=0` ✅ 全量成功
+      - www baidu `fail`（`BAIDU_PUSH_TOKEN is empty`，预期）
+      - zandian indexnow `fail=10000`，`SiteVerificationNotCompleted`（**新域名 IndexNow 站点验证过渡态**，见下）
+      - zandian baidu `fail`（token 空，预期）
+- [x] IndexNow key 文件两站均 200 且内容正确（`9b949d93800e0e4a95a9fcb5489001c9`）
 
 ### 待部署后验证
 
-- [ ] CF Pages 部署新 Function 后：`curl -s https://zandian.fight4beauty.com/ | grep canonical` → `https://zandian.fight4beauty.com/`
-- [ ] 手动触发 workflow #23 → `seo_push_log` 新增两域各一条 `indexnow` 行，`fail=0`
+- [ ] zandian 站 IndexNow 站点验证完成后，推送转为 `ok=16522 fail=0`（当前 `SiteVerificationNotCompleted`，新域名过渡态）
 - [ ] 次日 cron（`0 6 * * *`）自动推送两站
-- [ ] `curl -sI https://zandian.fight4beauty.com/sitemap.xml` → 302（不再 403 挑战页，需 CF 放行）
+- [ ] 百度 token 填入后，baidu 引擎转为 `ok>0`
 
 ### 用户侧待办
 
