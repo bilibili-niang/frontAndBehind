@@ -17,7 +17,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap.xml"
+      "destination": "https://api.fight4beauty.com/sitemap.xml"
     },
     {
       "source": "/robots.txt",
@@ -30,12 +30,6 @@
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/seo-push?type=all",
-      "schedule": "0 2 * * *"
     }
   ],
   "headers": [
