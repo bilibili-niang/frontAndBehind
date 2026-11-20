@@ -53,10 +53,10 @@ class SeoController {
   @responses(CronTriggerRes)
   async cronTrigger(ctx: Context, args: ParsedArgs<ICronTriggerQuery>) {
     try {
-      // type=all 时 4 个引擎都推；否则只推指定引擎
+      // type=all 时全部引擎都推；否则只推指定引擎（google_sitemap 已移出默认——端点废弃恒 fail）
       const engines: SeoEngine[] =
         args.query.type === 'all'
-          ? ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
+          ? ['bing', 'indexnow', 'yandex', 'baidu']
           : [args.query.type as SeoEngine]
 
       const result = await seoCronService.runCronPush('cron', engines)
@@ -96,7 +96,7 @@ class SeoController {
       const engines: SeoEngine[] =
         args.body.engines && args.body.engines.length > 0
           ? args.body.engines
-          : ['bing', 'indexnow', 'yandex', 'google_sitemap']
+          : ['bing', 'indexnow', 'yandex', 'baidu']
 
       const result = await seoCronService.runCronPush('manual', engines)
 

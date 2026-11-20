@@ -18,22 +18,22 @@ import { commonResponse } from '@/controller/common'
 
 /**
  * Cron 触发请求 Query
- * - type: 推送引擎类型，all 表示 4 个引擎全推
+ * - type: 推送引擎类型，all 表示全部引擎全推
  */
 export const CronTriggerQuery = z.object({
   type: z
-    .enum(['all', 'bing', 'indexnow', 'yandex', 'google_sitemap'])
+    .enum(['all', 'bing', 'indexnow', 'yandex', 'baidu'])
     .default('all')
-    .describe('推送类型：all=全部，bing/indexnow/yandex/google_sitemap=单引擎')
+    .describe('推送类型：all=全部，bing/indexnow/yandex/baidu=单引擎')
 })
 
 /**
  * 手动推送请求 Body
- * - engines: 要推送的引擎子集；缺省则推全部 4 个引擎
+ * - engines: 要推送的引擎子集；缺省则推全部引擎
  */
 export const ManualPushReq = z.object({
   engines: z
-    .array(z.enum(['bing', 'indexnow', 'yandex', 'google_sitemap']))
+    .array(z.enum(['bing', 'indexnow', 'yandex', 'baidu']))
     .optional()
     .describe('要推送的引擎子集；缺省则推全部')
 })
@@ -48,7 +48,7 @@ export const ManualPushReq = z.object({
 export const PushLogListQuery = z.object({
   current: z.coerce.number().default(1).transform((v) => Math.max(1, v)),
   size: z.coerce.number().default(20).transform((v) => Math.min(100, Math.max(1, v))),
-  engine: z.enum(['bing', 'indexnow', 'yandex', 'google_sitemap']).optional(),
+  engine: z.enum(['bing', 'indexnow', 'yandex', 'baidu']).optional(),
   triggerType: z.enum(['cron', 'manual', 'content_change']).optional()
 })
 

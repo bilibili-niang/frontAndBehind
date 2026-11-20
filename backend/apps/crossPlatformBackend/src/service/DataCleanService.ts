@@ -56,7 +56,7 @@ export async function refreshLandingSnapshot(): Promise<void> {
   await shareService.refreshLandingSnapshot()
 }
 
-/** 刷新 sitemap XML 快照（cron_config key = 'sitemap_snapshot'，供 getSitemapXml 接口直接读取） */
+/** 刷新 sitemap XML 快照（cron_config key = 'sitemap_snapshot:<host>'，按站点分份，供 getSitemapXml 接口直接读取） */
 export async function refreshSitemapSnapshot(): Promise<void> {
   const { refreshSitemapSnapshot } = await import('@/service/Share/SeoSitemapService')
   await refreshSitemapSnapshot()
