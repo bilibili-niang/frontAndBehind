@@ -73,27 +73,42 @@ export class SeoCronService {
    *
    * @returns 去重后的 URL 列表
    */
-  /** 站点对外域名（单一 env 源 PUBLIC_BASE_URL；缺失即整体失败——禁止占位域名兜底污染搜索引擎，SITE_BASE_URL 旧键已废弃删除） */
-  private resolveBaseUrl(): string {
-    const baseUrl = process.env.PUBLIC_BASE_URL
-    if (!baseUrl) {
+  /**
+   * 站点域名清单（单一 env 源，与 SeoSitemapService.resolveSiteBases 同一口径）。
+   *
+   * - `PUBLIC_BASE_URL`（必填）：主站 www，缺失即整体失败——禁止占位域名污染搜索引擎
+   * - `PUBLIC_BASE_URL_SECONDARY`（可选）：第二站点 zandian，未配置则只推主站
+   */
+  private resolveSiteBases(): string[] {
+    const primary = process.env.PUBLIC_BASE_URL
+    if (!primary) {
       throw new Error('PUBLIC_BASE_URL 未配置，SEO 推送无法确定站点域名（已中止，不推送占位域名）')
     }
-    return baseUrl
+    const secondary = process.env.PUBLIC_BASE_URL_SECONDARY
+    return secondary ? [primary, secondary] : [primary]
   }
 
-  async collectUrls(): Promise<string[]> {
-    const urls: string[] = []
-    const baseUrl = this.resolveBaseUrl()
+  /**
+   * 收集全部站点的待推送 URL（按站点分组）。
+   *
+   * 每个站点的 URL 集合相同（静态页 + 活跃页 + 资源详情），只是域名前缀不同；
+   * 库数据只查一遍，再按站点分别拼绝对地址——避免两站重复查库。
+   *
+   * @returns 站点根 → 该站点的去重 URL 列表
+   */
+  async collectUrlsBySite(): Promise<Array<{ siteBase: string; urls: string[] }>> {
+    const siteBases = this.resolveSiteBases()
+    const paths: string[] = []
 
     // 1. 静态 URL（口径与 sitemap 同源：SeoSitemapService.STATIC_PATHS，
     //    2026-11-13 由硬编码 3 条改为共用 7 条——landing/welcome 与 share 三页互有遗漏已统一）
-    urls.push(...STATIC_PATHS.map((p) => `${baseUrl}${p}`))
+    paths.push(...STATIC_PATHS)
 
-    // 2. DB 里的活跃 URL（公开简历 / 模板等）
+    // 2. DB 里的活跃 URL（公开简历 / 模板等；已是绝对地址，直接进主站清单）
+    const activeUrls: string[] = []
     try {
-      const activeUrls = await SeoRepository.getActiveUrls()
-      urls.push(...activeUrls.map((u) => u.url))
+      const active = await SeoRepository.getActiveUrls()
+      activeUrls.push(...active.map((u) => u.url))
     } catch (err) {
       // DB 失败不影响静态 URL 推送（仅警告）
       warn('[seo] Failed to fetch active URLs:', err)
@@ -101,14 +116,23 @@ export class SeoCronService {
 
     // 3. 资源详情页全量（2026-10-22 扩全量推送：此前只推 3 条静态页，
     //    3.7 万资源详情从未进推送；口径对齐 sitemap 的 listSitemapShares，limit 放大到 50000）
+    const detailPaths: string[] = []
     try {
       const shares = await new ShareRepository().listSitemapShares(50000)
-      urls.push(...shares.map((r) => `${baseUrl}/share/detail/${r.id}`))
+      detailPaths.push(...shares.map((r) => `/share/detail/${r.id}`))
     } catch (err) {
       warn('[seo] Failed to fetch share detail URLs:', err)
     }
 
-    return Array.from(new Set(urls))
+    // 4. 按站点拼绝对地址（主站额外并入 activeUrls 的绝对地址）
+    return siteBases.map((siteBase, index) => {
+      const urls = [
+        ...paths.map((p) => `${siteBase}${p}`),
+        ...detailPaths.map((p) => `${siteBase}${p}`),
+        ...(index === 0 ? activeUrls : [])
+      ]
+      return { siteBase, urls: Array.from(new Set(urls)) }
+    })
   }
 
   /**
@@ -119,11 +143,13 @@ export class SeoCronService {
    *
    * @param engine 引擎标识
    * @param urls 待推送 URL 列表
+   * @param siteBase 该批 URL 所属站点根（引擎按站点传 host / site / sitemap 地址）
    * @returns 单引擎推送结果（包含成功/失败/耗时）
    */
   private async pushToEngine(
     engine: SeoEngine,
-    urls: string[]
+    urls: string[],
+    siteBase: string
   ): Promise<EnginePushResult> {
     const start = Date.now()
     try {
@@ -142,7 +168,7 @@ export class SeoCronService {
           result = await withRetry(() =>
             pushToBing(
               process.env.BING_WEBMASTER_API_KEY || '',
-              this.resolveBaseUrl(),
+              siteBase,
               urls
             )
           )
@@ -151,8 +177,9 @@ export class SeoCronService {
           result = await withRetry(() =>
             pushToIndexNow(
               process.env.INDEXNOW_KEY || '',
-              process.env.INDEXNOW_KEY_LOCATION || '',
-              new URL(this.resolveBaseUrl()).host,
+              // key 文件必须挂在被推送的域名下（两站各自部署同一份 public 产物，文件都在）
+              `${siteBase}/${process.env.INDEXNOW_KEY || ''}.txt`,
+              new URL(siteBase).host,
               urls
             )
           )
@@ -170,7 +197,7 @@ export class SeoCronService {
         case 'google_sitemap': {
           const r = await withRetry(() =>
             pingGoogleSitemap(
-              `${this.resolveBaseUrl()}/sitemap.xml`
+              `${siteBase}/sitemap.xml`
             )
           )
           // Google sitemap ping 一次只 ping 整个 sitemap，归一化为 ok/fail 二元结果
@@ -180,7 +207,7 @@ export class SeoCronService {
         case 'baidu':
           result = await withRetry(() =>
             pushToBaidu(
-              new URL(this.resolveBaseUrl()).host,
+              new URL(siteBase).host,
               process.env.BAIDU_PUSH_TOKEN || '',
               urls
             )
@@ -226,66 +253,89 @@ export class SeoCronService {
    * 主入口：触发全量推送
    *
    * 流程：
-   * 1. 收集 URL（静态 + DB）
-   * 2. 按 engines 顺序串行执行各引擎推送
-   * 3. 每个引擎完成后落库一条 seo_push_log 记录
+   * 1. 收集 URL（静态 + DB），按站点分组
+   * 2. 逐站点 × 逐引擎串行执行推送（每站独立走一遍引擎，引擎按站点传 host/site）
+   * 3. 每个「站点 × 引擎」完成后落库一条 seo_push_log 记录
    * 4. 返回汇总结果给 Controller
    *
    * 串行执行原因：避免瞬时高并发触发搜索引擎限流（acquireSlot 已做令牌桶限流）。
    *
    * @param triggerType 触发来源（cron / manual / content_change）
-   * @param engines 指定要推送的引擎列表，默认全量推送四通道
+   * @param engines 指定要推送的引擎列表，默认全量推送（google_sitemap 已从默认移除——
+   *                Google ping 端点 2023 年废弃，恒 fail 只会刷日志；Google 覆盖走 GSC 人工提交 sitemap）
    * @returns 推送汇总（URL 总数 + 各引擎明细 + 总耗时）
    */
   async runCronPush(
     triggerType: 'cron' | 'manual' | 'content_change' = 'cron',
-    engines: SeoEngine[] = ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
+    engines: SeoEngine[] = ['bing', 'indexnow', 'yandex', 'baidu']
   ): Promise<CronPushSummary> {
-    const urls = await this.collectUrls()
-    return this.pushUrls(triggerType, engines, urls)
+    const siteGroups = await this.collectUrlsBySite()
+    return this.pushSiteGroups(triggerType, engines, siteGroups)
   }
 
   /**
-   * 对给定 URL 列表逐引擎推送（工作流 seoPushEngines 节点复用入口，2026-10-22 拆分）。
+   * 对给定站点分组逐引擎推送（工作流 seoPushEngines 节点复用入口，2026-10-22 拆分）。
+   *
    * 与 runCronPush 唯一差别：URL 由调用方传入（可来自上游 seoCollectUrls 节点）。
+   * 单站点的平铺 URL 列表会被包成一个分组（siteBase 取主站），保持旧调用方兼容。
+   *
+   * @param siteGroups 站点根 → URL 列表；传平铺数组时按主站处理
+   */
+  async pushSiteGroups(
+    triggerType: 'cron' | 'manual' | 'content_change',
+    engines: SeoEngine[],
+    siteGroups: Array<{ siteBase: string; urls: string[] }>
+  ): Promise<CronPushSummary> {
+    const start = Date.now()
+    const results: EnginePushResult[] = []
+    let totalUrls = 0
+
+    // 逐站点 × 逐引擎串行（避免瞬时高并发）
+    for (const group of siteGroups) {
+      totalUrls += group.urls.length
+      for (const engine of engines) {
+        const result = await this.pushToEngine(engine, group.urls, group.siteBase)
+        results.push(result)
+
+        // 落库日志（日志落库失败不影响推送主流程）
+        try {
+          await SeoRepository.createPushLog({
+            triggerType,
+            engine,
+            urlCount: group.urls.length,
+            successCount: result.ok,
+            failCount: result.fail,
+            // 截断前 100 条（schema 列注释口径）：全量 join ≈MB 级必超 TEXT 64KB，
+            // strict 模式 Data too long 曾致日志 22 天断更（2026-11-13 修复）；全量计数看 urlCount
+            urlList: group.urls.slice(0, 100).join('\n'),
+            errorMsg: result.error || null,
+            durationMs: result.durationMs
+          })
+        } catch (err) {
+          warn(`[seo] Failed to save push log for ${engine}@${group.siteBase}:`, err)
+        }
+      }
+    }
+
+    return {
+      totalUrls,
+      engines: results,
+      durationMs: Date.now() - start
+    }
+  }
+
+  /**
+   * 对给定 URL 列表逐引擎推送（旧签名兼容：单站点平铺列表，归主站）。
+   * 新代码请用 pushSiteGroups 以支持多站点。
    */
   async pushUrls(
     triggerType: 'cron' | 'manual' | 'content_change',
     engines: SeoEngine[],
     urls: string[]
   ): Promise<CronPushSummary> {
-    const start = Date.now()
-    const results: EnginePushResult[] = []
-
-    // 串行执行（避免瞬时高并发）
-    for (const engine of engines) {
-      const result = await this.pushToEngine(engine, urls)
-      results.push(result)
-
-      // 落库日志（日志落库失败不影响推送主流程）
-      try {
-        await SeoRepository.createPushLog({
-          triggerType,
-          engine,
-          urlCount: urls.length,
-          successCount: result.ok,
-          failCount: result.fail,
-          // 截断前 100 条（schema 列注释口径）：全量 join ≈MB 级必超 TEXT 64KB，
-          // strict 模式 Data too long 曾致日志 22 天断更（2026-11-13 修复）；全量计数看 urlCount
-          urlList: urls.slice(0, 100).join('\n'),
-          errorMsg: result.error || null,
-          durationMs: result.durationMs
-        })
-      } catch (err) {
-        warn(`[seo] Failed to save push log for ${engine}:`, err)
-      }
-    }
-
-    return {
-      totalUrls: urls.length,
-      engines: results,
-      durationMs: Date.now() - start
-    }
+    return this.pushSiteGroups(triggerType, engines, [
+      { siteBase: this.resolveSiteBases()[0], urls }
+    ])
   }
 
   /**

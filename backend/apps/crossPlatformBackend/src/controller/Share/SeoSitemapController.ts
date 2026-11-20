@@ -13,13 +13,14 @@ class SeoSitemapController {
   @routeConfig({
     method: 'get',
     path: '/sitemap.xml',
-    summary: 'sitemap.xml（公开）：静态页 + 在线且非失效资源详情页，1h 缓存',
+    summary: 'sitemap.xml（公开）：静态页 + 在线且非失效资源详情页，按请求 Host 输出对应站点，cron_config 快照',
     tags: ['资源分享']
   })
   async sitemap(ctx: Context) {
     try {
       ctx.type = 'application/xml; charset=utf-8'
-      ctx.body = await getSitemapXml()
+      // ctx.host 含端口，service 内部按站点域名匹配（未匹配走主站）
+      ctx.body = await getSitemapXml(ctx.host)
     } catch {
       ctx.type = 'application/xml; charset=utf-8'
       ctx.body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'

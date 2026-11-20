@@ -18,7 +18,6 @@ const ALL_ENGINES: Array<{ value: string; label: string }> = [
   { value: 'bing', label: 'Bing' },
   { value: 'indexnow', label: 'IndexNow' },
   { value: 'yandex', label: 'Yandex' },
-  { value: 'google_sitemap', label: 'Google Sitemap' },
   { value: 'baidu', label: '百度' }
 ]
 
@@ -28,7 +27,9 @@ export class SeoPushJob extends BaseJob {
   description = '收集站点活跃 URL 并推送到搜索引擎'
 
   async execute(config: SeoPushConfig, context: JobContext): Promise<JobResult> {
-    const engines: SeoEngine[] = config?.engines?.length ? config.engines : ['bing', 'indexnow', 'yandex', 'google_sitemap', 'baidu']
+    // 默认引擎去掉 google_sitemap：Google ping 端点 2023 年废弃，恒 fail 只刷日志；
+    // Google 覆盖走 GSC 人工提交 sitemap（2026-11-20 双域名改造）
+    const engines: SeoEngine[] = config?.engines?.length ? config.engines : ['bing', 'indexnow', 'yandex', 'baidu']
 
     const summary = await seoCronService.runCronPush(
       context.triggerType === 'manual' ? 'manual' : 'cron',
