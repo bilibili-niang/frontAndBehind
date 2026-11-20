@@ -62,7 +62,8 @@ export async function getShareSearchGates(): Promise<PublicScopeGates> {
   try {
     const raw = await new CronConfigRepository().getJson<unknown>(SEARCH_GATES_CONFIG_KEY, null)
     const { gates, degraded } = sanitizeSearchGates(raw)
-    if (degraded) logWarn(`[ShareSearchGate] 配置存在非法字段已回退默认: ${JSON.stringify(raw)}`)
+    // 未配置（raw=null）时 degraded=true 属正常状态，不告警；只在有脏数据时告警
+    if (degraded && raw != null) logWarn(`[ShareSearchGate] 配置存在非法字段已回退默认: ${JSON.stringify(raw)}`)
     cacheState.value = gates
     cacheState.at = Date.now()
     return gates
