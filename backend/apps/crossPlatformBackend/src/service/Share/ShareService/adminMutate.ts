@@ -21,7 +21,33 @@ import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import seq from '@/config/db'
 import type ShareRepository from '@/repository/ShareRepository'
-import { info as logInfo } from '@/config/log4j'
+import { info as logInfo, warn as logWarn } from '@/config/log4j'
+
+/**
+ * 上架即推 SEO（2026-11-20 收录优化④）：把新上架资源的详情页 URL 立即推给
+ * IndexNow / 百度，不必等次日 06:00 的全量 cron。
+ *
+ * fire-and-forget：推送是增强手段，任何失败都不该让上架主流程失败
+ * （与 adminMutate 里 void tmdbMetaService.enrichShareLazy 同款口径）。
+ *
+ * @param ids 资源 id 列表（单条或批量上架共用）
+ */
+function notifySeoNewContent(ids: string[]): void {
+  const paths = ids.filter(Boolean).map((id) => `/share/detail/${id}`)
+  if (!paths.length) return
+  // 动态 import 避免 SeoSitemapService ↔ 本文件的静态循环依赖
+  void import('@/service/SeoCronService')
+    .then(({ seoCronService }) => seoCronService.pushNewContent(paths))
+    .then((summary) => {
+      const totalOk = summary.engines.reduce((sum, e) => sum + e.ok, 0)
+      logInfo(
+        `[ShareService] 上架即推完成：${paths.length} 条路径 × ${summary.engines.length} 引擎，ok 合计 ${totalOk}（${summary.durationMs}ms）`
+      )
+    })
+    .catch((err) => {
+      logWarn(`[ShareService] 上架即推失败（不影响上架）: ${(err as Error).message}`)
+    })
+}
 
 /** 详情（纯读，浏览计数走 reportView 显式上报；C 端口径：下架/删除资源一律不可见） */
 export async function detail(shareRepo: ShareRepository, id: string) {
@@ -72,6 +98,8 @@ export async function adminSetStatus(shareRepo: ShareRepository, id: string, sta
   if (!share) throw new BusinessError('分享不存在', 404)
   const updated = await shareRepo.update(id, { status } as any)
   invalidateWorksCache()
+  // 上架即推（2026-11-20 收录优化④）：fire-and-forget，失败不影响上架主流程
+  if (status === SHARE_STATUS.ONLINE) notifySeoNewContent([id])
   return updated
 }
 
@@ -220,6 +248,8 @@ export async function adminRestore(shareRepo: ShareRepository, id: string) {
   await share.restore()
   invalidateSitemapCache()
   invalidateWorksCache()
+  // 恢复即上架，同样立即推（2026-11-20 收录优化④）
+  notifySeoNewContent([id])
   return shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
 }
 
@@ -250,6 +280,8 @@ export async function adminBatchSetStatus(shareRepo: ShareRepository, ids: strin
   if (affected > 0) {
     invalidateSitemapCache()
     invalidateWorksCache()
+    // 批量上架即推（2026-11-20 收录优化④）：一次推整批，fire-and-forget
+    if (status === SHARE_STATUS.ONLINE) notifySeoNewContent(ids)
   }
   return { affected }
 }

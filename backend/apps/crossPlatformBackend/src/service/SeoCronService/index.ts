@@ -339,6 +339,32 @@ export class SeoCronService {
   }
 
   /**
+   * 增量推送：资源上架/恢复时立即推送该资源的 URL（2026-11-20 收录优化④）。
+   *
+   * 背景：每日 cron 只推全量，新上架资源要等到次日 06:00 才进索引队列。
+   * 本方法只推**这一批**路径，逐站点拼绝对地址，触发类型记 `content_change`。
+   *
+   * 引擎只推 IndexNow + 百度：这两条是「新增内容即时通知」通道；
+   * Bing/Yandex 走 IndexNow 覆盖，Google 走 GSC（ping 端点已废弃）。
+   *
+   * 失败不抛错——推送是增强手段，不该让上架主流程失败（调用方 fire-and-forget）。
+   *
+   * @param paths 站点相对路径（如 `/share/detail/<id>`）
+   * @returns 推送汇总；路径为空时直接返回零结果
+   */
+  async pushNewContent(paths: string[]): Promise<CronPushSummary> {
+    const unique = Array.from(new Set(paths.filter(Boolean)))
+    if (!unique.length) {
+      return { totalUrls: 0, engines: [], durationMs: 0 }
+    }
+    const siteGroups = this.resolveSiteBases().map((siteBase) => ({
+      siteBase,
+      urls: unique.map((p) => `${siteBase}${p}`)
+    }))
+    return this.pushSiteGroups('content_change', ['indexnow', 'baidu'], siteGroups)
+  }
+
+  /**
    * 推送日志分页查询（2026-10-26 分层整改 B3：controller 直调 repository 违反 §8.1，
    * 收敛为 service 转发；SEO 查询类职责与推送同域内聚于本 service）
    */
