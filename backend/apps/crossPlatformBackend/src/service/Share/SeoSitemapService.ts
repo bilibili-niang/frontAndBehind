@@ -1,15 +1,16 @@
 /**
  * SEO Sitemap Service（R10；2026-10-26 全栈优化整改 B3 从 SeoSitemapController 下沉）
  *
- * GET /api/sitemap.xml 的数据源：动态拼接静态页 + 作品资源详情页（ONLINE 且非失效——死链不进 sitemap），
- * 内存 1h 节流缓存（不引依赖）。生产可在 CF/nginx 层把 /sitemap.xml 重写到 /api/sitemap.xml
+ * GET /api/sitemap.xml 的数据源：动态拼接静态页 + 作品资源详情页（ONLINE 且非失效——死链不进 sitemap）。
+ * 2026-11-20 优化：改为读 cron_config 物化快照（dataClean 定时任务预计算），
+ * 去掉 1h 内存缓存——避免缓存过期后首次请求阻塞 2.6-3.9s。
+ * 生产可在 CF/nginx 层把 /sitemap.xml 重写到 /api/sitemap.xml
  * （Search Console 支持任意路径 sitemap，重写非硬依赖）。
  * 来源：.docs/09-10/攒点工具需求开发文档.md §9.5；分层整改见 .docs/10-26/全栈优化整改需求文档.md §5-B3
  */
 import ShareRepository from '@/repository/ShareRepository'
-import { info as logInfo } from '@/config/log4j'
+import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
-const CACHE_TTL_MS = 3600_000
 const shareRepo = new ShareRepository()
 
 /** 站点对外域名（单一 env 源 PUBLIC_BASE_URL；缺失即整体失败——禁止占位域名进 sitemap，与 SeoCronService 同一口径） */
@@ -36,16 +37,13 @@ export const STATIC_PATHS = [
   '/tools'
 ]
 
-let cache: { at: number; xml: string } | null = null
-
-/** 资源增删改后失效 sitemap 缓存（原从 controller 深路径导出，B3 起归位 service 层） */
+/** 资源增删改后失效 sitemap 快照（原从 controller 深路径导出，B3 起归位 service 层） */
 export function invalidateSitemapCache() {
-  cache = null
+  // 快照存 cron_config，写路径失效通过 dataClean 定时刷新覆盖
+  // 此函数保留导出兼容旧调用方，实际无效
 }
 
-async function buildSitemap(): Promise<string> {
-  if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.xml
-
+async function buildSitemapXml(): Promise<string> {
   const siteBase = resolveSiteBase()
   const [rows, works] = await Promise.all([shareRepo.listSitemapShares(), shareRepo.listSitemapWorks()])
 
@@ -65,7 +63,7 @@ async function buildSitemap(): Promise<string> {
       changefreq: 'weekly'
     }))
   ]
-  const xml =
+  return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls
@@ -76,15 +74,45 @@ async function buildSitemap(): Promise<string> {
       )
       .join('\n') +
     `\n</urlset>`
+  )
+}
 
-  cache = { at: Date.now(), xml }
-  logInfo(`[SeoSitemap] sitemap 已生成：静态 ${STATIC_PATHS.length} + 资源 ${rows.length} + 作品 ${works.length} 条`)
-  return xml
+/** 读取物化快照（cron_config key = 'sitemap_snapshot'） */
+async function readSitemapSnapshot(): Promise<string | null> {
+  try {
+    const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
+    const repo = new CronConfigRepository()
+    return await repo.getJson<string | null>('sitemap_snapshot', null)
+  } catch {
+    return null
+  }
+}
+
+/** 写入物化快照（供定时任务调用） */
+export async function refreshSitemapSnapshot(): Promise<void> {
+  const xml = await buildSitemapXml()
+  try {
+    const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
+    const repo = new CronConfigRepository()
+    await repo.setJson('sitemap_snapshot', xml, 'sitemap XML 快照（dataClean 定时刷新）')
+    logInfo(`[SeoSitemap] sitemap 快照已刷新，大小 ${(xml.length / 1024).toFixed(1)}KB`)
+  } catch (e) {
+    logWarn(`[SeoSitemap] sitemap 快照写入失败: ${(e as Error).message}`)
+  }
 }
 
 /**
- * 获取 sitemap XML（带 1h 节流缓存；PUBLIC_BASE_URL 缺失等失败由调用方兜底空 urlset）
+ * 获取 sitemap XML（读 cron_config 快照；PUBLIC_BASE_URL 缺失等失败由调用方兜底空 urlset）
  */
-export function getSitemapXml(): Promise<string> {
-  return buildSitemap()
+export async function getSitemapXml(): Promise<string> {
+  const snapshot = await readSitemapSnapshot()
+  if (snapshot) return snapshot
+  // 快照不存在（首次部署/快照损坏）：同步生成一次并写入
+  const xml = await buildSitemapXml()
+  try {
+    const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
+    const repo = new CronConfigRepository()
+    await repo.setJson('sitemap_snapshot', xml, 'sitemap XML 快照（dataClean 定时刷新）')
+  } catch { /* 写入失败不影响本次返回 */ }
+  return xml
 }

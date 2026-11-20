@@ -17,7 +17,8 @@ import {
   cleanAppLog,
   cleanReadMessages,
   purgeDeadNoTree,
-  refreshLandingSnapshot
+  refreshLandingSnapshot,
+  refreshSitemapSnapshot
 } from '@/service/DataCleanService'
 
 export interface DataCleanConfig {
@@ -73,6 +74,10 @@ export class DataCleanJob extends BaseJob {
     // 刷新落地页聚合快照（landingSummary 接口直接读 cron_config，避免每次请求触发慢查询）
     await refreshLandingSnapshot()
     detailOnlyLogger.trace('[DataCleanJob] landingSummary 快照已刷新')
+
+    // 刷新 sitemap XML 快照（getSitemapXml 接口直接读 cron_config，避免每次请求触发慢查询）
+    await refreshSitemapSnapshot()
+    detailOnlyLogger.trace('[DataCleanJob] sitemap 快照已刷新')
 
     return {
       success: true,
