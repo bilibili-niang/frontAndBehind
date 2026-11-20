@@ -32,8 +32,6 @@ import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersion
 import { getWorksAggregate } from './worksAggregate'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
 
-/** 落地页聚合缓存 TTL：统计数字允许分钟级延迟（landingSummary stale-while-revalidate） */
-const LANDING_CACHE_TTL_MS = 5 * 60 * 1000
 /** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
 const RANDOM_CACHE_TTL_MS = 60 * 1000
 
@@ -60,12 +58,6 @@ function toGenreArray(v: unknown): string[] {
 
 export default class ShareService {
   private shareRepo: ShareRepository
-  /** landingSummary 进程内缓存（stale-while-revalidate，见方法注释） */
-  private landingCache: {
-    data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
-    at: number
-    refreshing: Promise<void> | null
-  } | null = null
   /** 首页影片聚合缓存（2026-10-04 列表接口极致优化）：works[] 全量组装（条目全扫+去季分组+
    *  代表挑选+热度汇总+成员资源行并轨）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 +
    *  8k-id IN 资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
@@ -213,32 +205,50 @@ export default class ShareService {
 
   /**
    * C 端落地页聚合数据（公开，2026-09-29 用户需求「首页数据独立接口+非常快」）：
-   * 背书统计与平台条一次拿齐（省一个 RTT），进程内缓存 5 分钟——
-   * countPlatformGroups 的公开口径含 fileTree JSON 判断吃不到索引，实时查询每次几百 ms，
-   * 而统计数字允许分钟级延迟，不值得每个访客都真查。
-   * 缓存策略 stale-while-revalidate：过期先返回旧值并后台重算，用户请求永不等待真查询；
-   * 冷启动（重启后首击）同步算一次，此后命中缓存毫秒级返回。
+   * 背书统计与平台条一次拿齐（省一个 RTT）。
+   *
+   * 2026-11-20 优化：改为读 cron_config 物化快照（dataClean 定时任务预计算），
+   * 去掉进程内 SWR 缓存——避免缓存过期后首次请求阻塞 6-8s。
    */
   async landingSummary() {
-    const cached = this.landingCache
-    if (cached) {
-      if (Date.now() - cached.at >= LANDING_CACHE_TTL_MS && !cached.refreshing) {
-        cached.refreshing = this.computeLandingSummary()
-          .then((data) => {
-            this.landingCache = { data, at: Date.now(), refreshing: null }
-            logInfo('[ShareService] landingSummary 缓存已刷新')
-          })
-          .catch((e) => {
-            // 刷新失败保留旧值，下个请求重试；旧值继续服役直到成功
-            cached.refreshing = null
-            logWarn(`[ShareService] landingSummary 后台刷新失败（沿用旧值）: ${(e as Error).message}`)
-          })
-      }
-      return cached.data
-    }
+    const snapshot = await this.readLandingSnapshot()
+    if (snapshot) return snapshot
+    // 快照不存在（首次部署/快照损坏）：同步计算一次并写入快照
     const data = await this.computeLandingSummary()
-    this.landingCache = { data, at: Date.now(), refreshing: null }
+    await this.writeLandingSnapshot(data)
     return data
+  }
+
+  /** 读取物化快照（cron_config key = 'landing_summary_snapshot'） */
+  private async readLandingSnapshot() {
+    try {
+      const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
+      const repo = new CronConfigRepository()
+      const raw = await repo.getJson<string | null>('landing_summary_snapshot', null)
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      if (!parsed?.stats || !parsed?.platforms) return null
+      return parsed as { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
+    } catch {
+      return null
+    }
+  }
+
+  /** 写入物化快照（供定时任务调用） */
+  async refreshLandingSnapshot(): Promise<void> {
+    const data = await this.computeLandingSummary()
+    await this.writeLandingSnapshot(data)
+    logInfo(`[ShareService] landingSummary 快照已刷新: totalShares=${data.stats.totalShares}, platforms=${data.platforms.length}`)
+  }
+
+  private async writeLandingSnapshot(data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }) {
+    try {
+      const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
+      const repo = new CronConfigRepository()
+      await repo.setJson('landing_summary_snapshot', data, '落地页聚合快照（dataClean 定时刷新）')
+    } catch (e) {
+      logWarn(`[ShareService] landingSummary 快照写入失败: ${(e as Error).message}`)
+    }
   }
 
   private async computeLandingSummary() {
