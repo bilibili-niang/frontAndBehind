@@ -17,7 +17,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap.xml"
+      "destination": "https://api.fight4beauty.com/sitemap.xml"
     },
     {
       "source": "/robots.txt",
