@@ -11,19 +11,16 @@ import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
 import { useConfirmAction } from "@/composables/useConfirmAction";
 import ExcelImportModal from "./components/ExcelImportModal";
 import {
-  adminLinkCheck,
   adminRefreshFileTree,
   adminTmdbEnrichByIds,
   adminImportExcel,
-  type LinkCheckParams,
-  type LinkCheckProgress,
-  type LinkCheckSummary,
   type TmdbEnrichProgress,
   type TmdbEnrichSummary,
   type ExcelImportProgress,
   type ExcelImportFinished,
 } from "@/api/share";
 import { WS_TOPIC_PREFIX } from "@/constants/share";
+import { useShareLinkCheck } from "@/composables/useShareLinkCheck";
 
 interface ShareJobsDeps {
   /** 列表刷新（useSearchTable 产出；本组合函数装配先于其声明，调用方透传晚绑定包装） */
@@ -33,36 +30,14 @@ interface ShareJobsDeps {
 export const useShareJobs = (deps: ShareJobsDeps) => {
   const { refresh } = deps;
 
-  // ========== 链接检测（单条/批量共用）：useShareAsyncJob 统一「HTTP 秒回 jobId → WS 进度 → 超时转后台」 ==========
-  let linkCheckParams: LinkCheckParams | null = null;
-  const linkCheckJob = useShareAsyncJob<
-    LinkCheckProgress["summary"],
-    Omit<LinkCheckSummary, "total">
-  >({
-    msgKey: "admin-share-link-check",
-    emptyMessage: "没有待检测的链接",
-    runningLabel: "链接检测中",
-    topicPrefix: WS_TOPIC_PREFIX.linkCheck,
-    estimateMsPerItem: 15_000,
-    bufferMs: 30_000,
-    start: () => adminLinkCheck(linkCheckParams!),
-    formatProgress: (summary, current, total) =>
-      `链接检测中 ${current}/${total}（有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}）…`,
-    formatDone: (summary, total) =>
-      `检测完成：有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${total} 条`,
-    onFinished: () => refresh(),
-  });
+  // ========== 链接检测（单条/批量共用）：配置抽 composables/useShareLinkCheck
+  // （2026-11-24 条目成员资源弹窗「检测此链接」同源复用，避免两页各配一份 useShareAsyncJob）
+  const linkCheck = useShareLinkCheck({ onFinished: refresh });
 
-  const startLinkCheck = (params: LinkCheckParams) => {
-    linkCheckParams = params;
-    return linkCheckJob.run();
-  };
-
-  const handleLinkCheck = (record: any) =>
-    startLinkCheck({ ids: [record.id] });
+  const handleLinkCheck = (record: any) => linkCheck.handleLinkCheck(record.id);
 
   const handleBatchLinkCheck = () =>
-    startLinkCheck({ scope: "pending", limit: 20 });
+    linkCheck.startLinkCheck({ scope: "pending", limit: 20 });
 
   // ========== 批量更新文件树（2026-10-10：选中资源立即建树，不等后台队列；
   // 复用 /share/file-tree/refresh 的 ids 入口，单条「更新文件树」同源） ==========
@@ -183,11 +158,12 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
   };
 
   return {
-    linkCheckJob,
+    // 对外保留 linkCheckJob 命名（index.tsx 工具条读 .active）与 startLinkCheck 形状，调用方零改动
+    linkCheckJob: linkCheck,
     fileTreeJob,
     tmdbEnrichJob,
     excelImportJob,
-    startLinkCheck,
+    startLinkCheck: linkCheck.startLinkCheck,
     handleLinkCheck,
     handleBatchLinkCheck,
     startTreeRefresh,
