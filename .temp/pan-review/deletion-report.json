@@ -1,0 +1,1033 @@
+{
+  "generatedAt": "2026-11-24T08:27:18.020Z",
+  "summary": {
+    "delete_invalid": 170,
+    "delete_aliyunEmpty": 0,
+    "keep_valid": 4088,
+    "keep_error": 25,
+    "keep_unchecked": 0
+  },
+  "delete_invalid": [
+    {
+      "id": "0142c4603428460fb4d549c6f8dcbf59",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "015924ce7a8b40c48e029b232b4a6458",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0185cc625483439c8bcd1a98c057e584",
+      "platform": "BAIDU",
+      "title": "擦边短剧：屁股上的继承密码&腚痣三娘&三痣迷情&痣同道合&她最懂我的欲望（完整版）擦边短剧",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "03c513ac85f340eab44fab2869fbc6d5",
+      "platform": "BAIDU",
+      "title": "折月亮",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0532830400d942ec88840fff037d1aeb",
+      "platform": "BAIDU",
+      "title": "喜剧之王",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "087e6cba4eee485a92a58801de8b1b44",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0a50881a66ae4e26a4ef11a69d668413",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0c0e8133ee7147cabde686eb45d6451b",
+      "platform": "BAIDU",
+      "title": "繁花",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0e135bfde7094db89cef7d326e4a40d8",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "0e61a5b4a2ed476f83f4b526727ac9a7",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "1043b18faef64177b6b4c63164d48b5e",
+      "platform": "BAIDU",
+      "title": "现在就出发",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "12d6bc4105d04c7a9a57fe0214c2baa2",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "157e7ba770104d08a9397246dc6f222d",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "18fbb8d40f6945c58cb2736609e1d17b",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "19c36a2a0f7b4accb4a8e89cfab64f91",
+      "platform": "BAIDU",
+      "title": "罗小黑战记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "1c7467089d764d6c84075f718156de6c",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "1eb86e675db14cb38919b6404be6da9e",
+      "platform": "BAIDU",
+      "title": "灵武大陆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "1ecb4c1ce27247fead3d5e39c55f38c1",
+      "platform": "BAIDU",
+      "title": "电影史",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "1f10a381daa94a8d8a72e5cce2ca2f32",
+      "platform": "ALIYUN",
+      "title": "爱情假说",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "204f225181af4584a6df29de39934cfd",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "235d75e82ddc413d9f3c00bfbf4f13f1",
+      "platform": "BAIDU",
+      "title": "财神窦占龙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "24338e33b604420ba43baeffe5e15018",
+      "platform": "BAIDU",
+      "title": "仙逆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2453ff1fb2f344e3b6771e86bade2877",
+      "platform": "BAIDU",
+      "title": "泡沫之夏2010",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "24f9f9004752464c8cd9c8a3ef9a08d0",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "24fa6e8e00014517b6a17d3375ca756e",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "279a9499a1ac4732970a8f85efe535ff",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2a09335c5f554204ba8d03513c114aa9",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2b197579ef774ee781c1f45a160283e5",
+      "platform": "BAIDU",
+      "title": "擦边短剧：危险的距离&欲望纠缠&办公室秘事（完整版）王正洁&安艺扬",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2c88d6c34eaf410297597432305de87a",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2d18a1091ddc4a85a269635c76c93a65",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2dc3e518a54445a3a0c376b30a59aceb",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2e1cc0e022cd486b86bfcd8206d08bdd",
+      "platform": "BAIDU",
+      "title": "斗罗大陆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2ed3fd7910b746c996a41b3b5148c829",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "2f2c8121b52043b78009c2922763335c",
+      "platform": "BAIDU",
+      "title": "灵境行者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "3017b26b3faf40edbc184522055854d4",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "30d5685bfd0143e0987033ed44cf5eb2",
+      "platform": "BAIDU",
+      "title": "谷雨",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "3403c6f8e24e415392ea2fc25dba3657",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "362d475604f0403483ec1ed338c707ab",
+      "platform": "BAIDU",
+      "title": "一斩苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "381aae9ec281489f936162a7cd4fe81e",
+      "platform": "BAIDU",
+      "title": "熊出没之神奇宝物",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "3abf49a1901b4c2ca9de9b2807f16f66",
+      "platform": "BAIDU",
+      "title": "仙逆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "3beffe8c63c34994bdf1dc101cc69a71",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "40665e331adc4cf386623452dec006e3",
+      "platform": "BAIDU",
+      "title": "时光代理人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "44a43e13567f40e5acfc98705a5a5e15",
+      "platform": "BAIDU",
+      "title": "Paradise",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "465c55ae93a446698e5d691e0d26aac5",
+      "platform": "BAIDU",
+      "title": "夜王",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "475168ad372b4b0ea52eb7ca6da86610",
+      "platform": "BAIDU",
+      "title": "玫瑰战争",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "47e9aec0de254a0c89e51c732eb0bbc0",
+      "platform": "BAIDU",
+      "title": "仙逆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4a26adc693af4b8aa3e19ffb4fa016fe",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4a566015aec84af980a0d7d2d85e82b9",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4b2532d9239f4db49cc6fdea5fe65494",
+      "platform": "BAIDU",
+      "title": "牧神记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4bd47b57c5bb4856ae41675b737efb61",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4bffd12e61354478a38fee089c1a4083",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4d6ed946c0c1441b9539a698fcce7a68",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "4da8fd53f329487ca98f1ee419c3eac4",
+      "platform": "BAIDU",
+      "title": "灵境行者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "560d217c5ff64f1ba5bfeaba3e9a94ff",
+      "platform": "BAIDU",
+      "title": "我在民间破诡事",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "57a60d64af2445618b86ad9d98dbc0f1",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "5935b156c5554faca658637f378402e7",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "5a171475242c45cdaa3419f974f9b382",
+      "platform": "BAIDU",
+      "title": "沧元图3（2026）4K",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "5c3e00ab39764f00a87966ab667066ab",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "5d3b57e59c104fa79ec74f56036c821b",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "5e4309f076ba4a53b960031f01758e97",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "61301e12105f47bc877e3e8d2d49e68c",
+      "platform": "BAIDU",
+      "title": "猎杀游戏",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "61e4672dca174d859b70360324980fa6",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "622fd122da9847ba9145b623ebbe0e92",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "6270506d0d88448782b550babcd4aacd",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "699c485c850b435a850007809dfedf9b",
+      "platform": "BAIDU",
+      "title": "罗小黑战记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "6bd12ffccead4ad192f00d7739e5b8c1",
+      "platform": "ALIYUN",
+      "title": "是亲密的你",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "6c6d0c9b8241441ebae120030ead9ae5",
+      "platform": "BAIDU",
+      "title": "美人余",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "6d802feff2e24110b3473cd61426a76f",
+      "platform": "BAIDU",
+      "title": "醉梦",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "6f3e55daeb50461ab473479e3a8ecad3",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "6fedcfc3332647b3ab28c86afd434b26",
+      "platform": "BAIDU",
+      "title": "曼达洛人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "705b84f3e79b4a29943bad837551105b",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "71ab964fef034164a443d9aa985e912f",
+      "platform": "BAIDU",
+      "title": "醉梦",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "75db314509ce4db5bfa2aa69eb77bc35",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7631f22fc9df4dc1a8b1d55bd0ab9f60",
+      "platform": "BAIDU",
+      "title": "吞噬星空剧场版：决战原始星",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "76ff98a352264e6c812cf7fac5b9f085",
+      "platform": "ALIYUN",
+      "title": "速度与激情",
+      "reason": "阿里接口: share_link is forbidden"
+    },
+    {
+      "id": "778fc19216ed43348268b9d9102f6d68",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "77ca791f41d7465395279d6acc2a8e85",
+      "platform": "BAIDU",
+      "title": "斗罗大陆2绝世唐门·动态漫(合集)",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "79f6f082a257479dbae6bc9d18242be3",
+      "platform": "ALIYUN",
+      "title": "一念永恒 第3季",
+      "reason": "阿里接口: share_link is forbidden"
+    },
+    {
+      "id": "7a46ef48a696412bafb0c187f36f1229",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7accb931cc30443cbd5a07767f027c10",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7c5b930a127147af9a4645a91a6c3b54",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7d3940bed8e84b579e2faf4ab7010124",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7e101e6cac774b01a6faba1e1daf22a0",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "7f4082eb60fa4031bdf5a28128f87d0d",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "812872ee2c7b49419581e3d9599003e8",
+      "platform": "BAIDU",
+      "title": "山河故人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "81683fab44a943828e0b67a74412d9bc",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "81fc8dd63a474dce908790947624a0a3",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "83193e0e87094298942321c877d2a69d",
+      "platform": "BAIDU",
+      "title": "曼达洛人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "83217ab8c6404ef9b3c485dbead27b3a",
+      "platform": "ALIYUN",
+      "title": "刀剑神域",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "834680bbfcdb4a71982903e3fa3c6576",
+      "platform": "BAIDU",
+      "title": "海贼王",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "84e03c63cde94a1a8d3b918f22a665c3",
+      "platform": "BAIDU",
+      "title": "牧神记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "869bea67c24143d78ca95fbc94369887",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "86d61caeb20643d1bf814059e7a5eed3",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "86db376a51194a94bcf975897bd46dfd",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "8eeface93cff42418190dfa31e6fbef9",
+      "platform": "BAIDU",
+      "title": "小城良方",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "8f277c46763b43e8a9e1710bcdc7346d",
+      "platform": "BAIDU",
+      "title": "神奇四侠：初露锋芒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "9017cdff208b40d6aec184ec554c935b",
+      "platform": "ALIYUN",
+      "title": "曼谷战狼",
+      "reason": "阿里接口: share_link is forbidden"
+    },
+    {
+      "id": "92513bbd877c4d308d4a9d2fb5032d4d",
+      "platform": "BAIDU",
+      "title": "多喜一家人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "94cbec91fc564664933dda6841d4baaa",
+      "platform": "BAIDU",
+      "title": "新乐一通",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "974a50999bdc4de18293b1658cb3a9bf",
+      "platform": "BAIDU",
+      "title": "琉璃女坊诡事集",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "9ea11ae4b89f4f2dbeb67c0b54854721",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a11433aa188b48b585a1b7309b7fdd22",
+      "platform": "BAIDU",
+      "title": "蜘蛛侠",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a2762be7f3c14dec98c0b36858a68e8b",
+      "platform": "BAIDU",
+      "title": "蒸蒸日上",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a2c4abd644ca43a29d67c1b6d614b191",
+      "platform": "BAIDU",
+      "title": "斗罗大陆2绝世唐门·动态漫(合集)",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a4a7f88c5cf2423b81fa1f0b8dd268b4",
+      "platform": "BAIDU",
+      "title": "斗罗大陆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a5284a43274a480894bb72d117c7f987",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a69e1c4bf66f4359aa2bf542cd646de7",
+      "platform": "BAIDU",
+      "title": "喜剧之王",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a7bc1b9963ed407d9418e0db41c9e19f",
+      "platform": "ALIYUN",
+      "title": "妙警贼探",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "a8d89e9a44044e4893f8948108fc68f9",
+      "platform": "BAIDU",
+      "title": "凡人修仙传",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a97316603ea043738d45031085ecced9",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "a9f52bdd71da4647a7bddf49d5ef3829",
+      "platform": "BAIDU",
+      "title": "尚公主",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ad8386594fc44b55bf4204f937228e88",
+      "platform": "BAIDU",
+      "title": "太平洋战争",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b408c259cb1b4c6f8a4acc90bcccdb1b",
+      "platform": "BAIDU",
+      "title": "斗罗大陆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b5e65b7259ec48988690a293231bddd1",
+      "platform": "BAIDU",
+      "title": "折月亮",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b70bfcc947334f08a969d43c708721f8",
+      "platform": "QUARK",
+      "title": "尚公主",
+      "reason": "夸克接口: 好友已取消了分享"
+    },
+    {
+      "id": "b75c244ff81d49b3b8e0fa479e5cf9c1",
+      "platform": "BAIDU",
+      "title": "折月亮",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b76aacf9db6e47058f0bf465681aeec1",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b7c82d4717d24dc6a8e6b0fdf918543c",
+      "platform": "BAIDU",
+      "title": "一念永恒",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b80d3f5f771b4117abde8a97ecd659a2",
+      "platform": "BAIDU",
+      "title": "遮天",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "b8a57ee72e1143b4bef5c4b8078ebf67",
+      "platform": "ALIYUN",
+      "title": "釜山行2：半岛",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "ba0d95240ac4485b89fece0ec1afb46a",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c31e5e8791084e10875d4a420df35aeb",
+      "platform": "BAIDU",
+      "title": "玫瑰战争",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c324088506934e8b9c1921942e9a9f85",
+      "platform": "BAIDU",
+      "title": "归来",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c381acd0569b4b5396112d304b0bc364",
+      "platform": "BAIDU",
+      "title": "光阴之外",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c459d4fa48ab4f078d22688334f15b2e",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c4697d56df454d65a048435b6d2f10f6",
+      "platform": "BAIDU",
+      "title": "灵境行者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c4ddf76d42e44b9db910ae58527c0644",
+      "platform": "BAIDU",
+      "title": "The",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c4fdf569b8194acda18a6fb55a013d9f",
+      "platform": "BAIDU",
+      "title": "Re：从零开始的异世界生活",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c5adc0e287aa417fac0fb3d5ea9fbc5a",
+      "platform": "BAIDU",
+      "title": "牧神记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "c643fbf1998c46758d196335ea72dd3d",
+      "platform": "ALIYUN",
+      "title": "破墓",
+      "reason": "阿里接口: share_link is forbidden"
+    },
+    {
+      "id": "c64c703b80bf43df9db1cbd75e10baef",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ca8b65aff88145b2ae1e253dcef2e27b",
+      "platform": "BAIDU",
+      "title": "黑夜告白",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "caa0ded095094499b1d63b4960ed3215",
+      "platform": "BAIDU",
+      "title": "两京十五日",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "cb9faab8aa0747bfbeaaef53f5be16b5",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "cc227ff149c14be2990655da98533ae7",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "cd2202e1dcd9428287dcfd6999d4f481",
+      "platform": "ALIYUN",
+      "title": "After",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "cd351bb574ce49e6ad826ccbd03f7280",
+      "platform": "BAIDU",
+      "title": "双姝美探",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d05768e91d404250be6c8e72a471e0a3",
+      "platform": "BAIDU",
+      "title": "玫瑰战争",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d222498b492b4250b2613c8d42fb2e41",
+      "platform": "BAIDU",
+      "title": "仙逆",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d259e1b592194ec7b64c95404b1f3911",
+      "platform": "ALIYUN",
+      "title": "隐秘的角落",
+      "reason": "阿里接口: share_link is cancelled by the creator"
+    },
+    {
+      "id": "d35d1c707b604fa4b97f3b8a32e65318",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d7ee49914abe48919160e3c41fa8ba8f",
+      "platform": "BAIDU",
+      "title": "沙丘",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d7fcee4a035a49918ab14b0d2567e24a",
+      "platform": "BAIDU",
+      "title": "折月亮",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d9334a67fdf64b648080717f5acb2e1b",
+      "platform": "BAIDU",
+      "title": "仙逆年番",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "d9594d31bb63403daac40a87ec528bed",
+      "platform": "BAIDU",
+      "title": "全职法师",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "da5e8177f2bb4119a0a2349a445b0e67",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "db4436efd9424a87a20f52df2a72dde6",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "dd11a407879245918b5ba4bd16575f41",
+      "platform": "BAIDU",
+      "title": "东瀛大宝荐：迷失东京",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "df3d5907ebb7476a9459f711801333f0",
+      "platform": "BAIDU",
+      "title": "唐朝诡事录",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e106f20d5c7e4022a8d8e01274c8ada7",
+      "platform": "BAIDU",
+      "title": "斗破苍穹",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e32b7a526aa3443786fab50885b1e845",
+      "platform": "BAIDU",
+      "title": "猎杀游戏",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e4ba1866d6e8424b8b2be3d42a2c55a9",
+      "platform": "BAIDU",
+      "title": "牧神记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e555dd6349a54139855b68232cec2b0e",
+      "platform": "BAIDU",
+      "title": "都市古仙医",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e7074182270e48be9a4c316f1f2fb94b",
+      "platform": "BAIDU",
+      "title": "吞噬星空",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e845781537ab4cc2932841ac107ff037",
+      "platform": "BAIDU",
+      "title": "逆天邪神",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "e9eda93a9ea64aafbb6b84bc1efd26e9",
+      "platform": "BAIDU",
+      "title": "把黑夜点燃",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "eb0b09439bfd401fbebe1f11a306062e",
+      "platform": "BAIDU",
+      "title": "灵境行者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ec60746cbc1640bfbbfc509e04a6547b",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ecc9e2700f1c45dfb048114eae7999e1",
+      "platform": "BAIDU",
+      "title": "灵境行者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "edd1ca4d125545189d780add49f86b3c",
+      "platform": "BAIDU",
+      "title": "惩罚者",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ee7e1686bb39467d913295b719349d98",
+      "platform": "BAIDU",
+      "title": "杯雪",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "ef306fbf9cf14d6cb37709de2ac7bb62",
+      "platform": "BAIDU",
+      "title": "择日飞升",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "f039509e3c324f599170d2395c62caa7",
+      "platform": "BAIDU",
+      "title": "牧神记",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "f2315fffdf3e4f24b400a1b54a410851",
+      "platform": "BAIDU",
+      "title": "多喜一家人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "f81c329dd0ef44359c3204b5a9b389ac",
+      "platform": "BAIDU",
+      "title": "年会不能停！",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "f8d05bfa7eb445e1b74f87a74a09b259",
+      "platform": "BAIDU",
+      "title": "诛仙",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "f91b78c8af3b4ca0ad495b3999aae19a",
+      "platform": "BAIDU",
+      "title": "仙逆年番",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "fbdc71399a31458c819deb290ad32bc7",
+      "platform": "BAIDU",
+      "title": "多喜一家人",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "fcef0cd967834749a9b90faa28ddede1",
+      "platform": "BAIDU",
+      "title": "走马上任",
+      "reason": "命中失效文案「链接不存在」"
+    },
+    {
+      "id": "fe243f5331ba4ca5af95dfbed69bb06b",
+      "platform": "BAIDU",
+      "title": "大主宰",
+      "reason": "命中失效文案「链接不存在」"
+    }
+  ],
+  "delete_aliyunEmpty": []
+}

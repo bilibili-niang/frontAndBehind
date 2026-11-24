@@ -1,0 +1,302 @@
+[
+  {
+    "id": "04107433beb8413d85d87282eb8911f7",
+    "name": "E2E-trigger6",
+    "enabled": 0
+  },
+  {
+    "id": "06ae59cfe4f9427982e45b14b6abc96b",
+    "name": "追剧订阅（tvFollow）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "10a996aee83543a1bc84ef6473f71c72",
+    "name": "盘中新闻高频巡检触发（pan_market）",
+    "enabled": 1
+  },
+  {
+    "id": "1244c94b513a4d4dac421e1f6a34a030",
+    "name": "市场研判命中回填（内置）",
+    "enabled": 1
+  },
+  {
+    "id": "12c354978f5d40b68d2c3b69d4c9273b",
+    "name": "网盘爬取（每4-6小时随机）",
+    "enabled": 0
+  },
+  {
+    "id": "15c1f2be54f34132a67eadba1c691cd0",
+    "name": "补货（resupply）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "16a31ddf8c694bd78f4747fabf4f9e6a",
+    "name": "网盘资源爬取（panCrawl）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "196cff7078a545d394402bc5127929ef",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "1da2941f05fd481e977fbbb3ffd33e69",
+    "name": "网盘爬取（每3-4小时随机）",
+    "enabled": 0
+  },
+  {
+    "id": "20a99827756b4ea0adca161fe4546c36",
+    "name": "AI 资源审查（aiReview）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "21c3be48759747938d231cbcd1cc48a2",
+    "name": "邮件数据日报（每日 9/21 点）",
+    "enabled": 0
+  },
+  {
+    "id": "23c0793a8d974279880ed6a896071899",
+    "name": "市场情报研判触发-科技（内置）",
+    "enabled": 1
+  },
+  {
+    "id": "2bb49fc7823443e99631effbdaaa5480",
+    "name": "AI 资源审查（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "2c23501564f7403692505c75e044f4f9",
+    "name": "失效自动换源（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "30905f2360234e458266a491f23b7e81",
+    "name": "夸克 Cookie 保活（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "3135c36a676e4d39b1c7ed50a0298306",
+    "name": "数据日报（mailReport）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "3a9c400c0ba14902a0a4d5023959b672",
+    "name": "E2E-����������",
+    "enabled": 0
+  },
+  {
+    "id": "3ced06bfa9b34473a6a9fe4ff80fc389",
+    "name": "TG 频道监听（telegramChannel）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "40d51af85b684d3db3849a615e6d723a",
+    "name": "管线告警巡检（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "4604304f6b20475c956ce61eaee449c9",
+    "name": "条目自动匹配（itemAutoMatch）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "4c9e55b05a3f4453ae499447b706be66",
+    "name": "TMDB 片单收录(tv 每日)",
+    "enabled": 0
+  },
+  {
+    "id": "4f77ac84c54d4b50ab709c863bda27d2",
+    "name": "市场情报研判触发-国债红利低波（内置）",
+    "enabled": 1
+  },
+  {
+    "id": "4fd2df2bc67c44e7922687b9ae18f307",
+    "name": "执行日志清理（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "5626972850034bcc9a9278f228e02219",
+    "name": "Share 维护（shareMaintain）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "5726fa1058f841bda29ff1bb1f7c40cf",
+    "name": "新闻聚合研判触发（15分钟批）",
+    "enabled": 1
+  },
+  {
+    "id": "5e765f7653844d788bcc37d9040ef019",
+    "name": "数据清理（dataClean）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "648700b1d49a4c4d88ccfb98c147ae85",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "6506eedc511245ecb86b227b8a9cfddf",
+    "name": "文件树刷新（treeRefresh）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "657428acc9319cae216c742258a1459f",
+    "name": "按演员收录·梁家辉 一次性触发",
+    "enabled": 0
+  },
+  {
+    "id": "74823cc5c1aa44f992ca1300f9f1f7f9",
+    "name": "管线告警巡检（alertCheck）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "7c932c94633f49548714154ca8cd6c59",
+    "name": "市场情报研判触发（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "8a78a2dce86444c3a0f3d0088dddc578",
+    "name": "文件树补全（每2小时）",
+    "enabled": 0
+  },
+  {
+    "id": "93f2c60d4c084c008e8fa2384d7cc70e",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "947f4c95aea14ecbb80ef1c9a80569f8",
+    "name": "Share 维护（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "963917245e0f4ac8be394e7078ec76c8",
+    "name": "TMDB 片单收录（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "96949baef1fe4e35abb87051571a13bb",
+    "name": "条目自动匹配（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "97e3f22fd7b54c82a3b3f9be29c0dc7e",
+    "name": "内容去重（contentDedup）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "9b12e68f482c45b9bf000f9e93acc303",
+    "name": "资源健康度快照（shareHealth）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "a0b998687dc14f9aa9e374b4860035ac",
+    "name": "TG 网盘频道抓取（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "aa3a82c307b04c56bb71d6ec2d4612e5",
+    "name": "文件树补全（每2小时）",
+    "enabled": 0
+  },
+  {
+    "id": "b23a3dfe1ec94bdfb7d964c11c2a497a",
+    "name": "工作流定时触发（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "b8786b62ea074234aee136f7e8e2cfb8",
+    "name": "资源刮削（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "b88b41fe83cf4a71971084d3108a57d1",
+    "name": "工作流定时触发（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "b97fe5da522e407a8e56585a75377d98",
+    "name": "SEO 推送（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "bd3df8addd40481b9041a75562a05aad",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "bdc93e510ec94da0983a24c0a4d2cb00",
+    "name": "TMDB 片单收录（tmdbIngest）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "beff75166a044181b0077052385c7ece",
+    "name": "剧集追更（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "c9a51d209116483d950ab6a791311f4d",
+    "name": "元数据刮削（metaEnrich）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "c9ee2460fc0d4e33af71a431d263ef74",
+    "name": "SEO 推送（seoPush）（工作流 1:1 复刻） 定时触发",
+    "enabled": 1
+  },
+  {
+    "id": "cb9f777a0f134f1987bdfabb7af746f0",
+    "name": "工作流定时触发（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "e255fbb1284b426a938090128611b2f1",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "e965afb4577545ad9668663dbe612da6",
+    "name": "全市场ETF采集触发（pan_market）",
+    "enabled": 1
+  },
+  {
+    "id": "eb0aa875d6c044c7b879629d1e58051d",
+    "name": "E2E-trigger3",
+    "enabled": 0
+  },
+  {
+    "id": "f1ccd9a3c3c3434096f32eeb761b2f27",
+    "name": "夸克直链预热（每2小时）",
+    "enabled": 1
+  },
+  {
+    "id": "f2582b39998942829b9c7f1a1b49497d",
+    "name": "黄金行情盘中采集触发（goldPull）",
+    "enabled": 1
+  },
+  {
+    "id": "f4930a5a7071472ebc5404f0b8b30317",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "f6327c518e2b4b80928b607db2bcf05a",
+    "name": "夸克保活工作流定时触发 1792640871644",
+    "enabled": 1
+  },
+  {
+    "id": "fdeb39d18d294af1977ba880b10e9ddc",
+    "name": "资源健康度日报（内置）",
+    "enabled": 0
+  },
+  {
+    "id": "fef4ae7fd2a44381894fb88678af05d8",
+    "name": "同内容冗余去重（每日）",
+    "enabled": 0
+  },
+  {
+    "id": "ffc914313e1646dab9cb2f6a35b2b236",
+    "name": "TMDB��¼-�Բ�(СԤ��)",
+    "enabled": 1
+  }
+]
