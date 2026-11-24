@@ -31,7 +31,8 @@
   }
 
   .st-filter-item {
-    min-width: 150px;
+    // 国家/地区下拉占位文案较长，150px 会截断；与 index.tsx filter.country minWidth 同步（2026-11-24）
+    min-width: 200px;
   }
 
   .st-filter-item:first-child {

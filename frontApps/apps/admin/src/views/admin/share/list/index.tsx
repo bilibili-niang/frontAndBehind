@@ -323,8 +323,9 @@ export default defineComponent({
               type: "select",
               autoSearchOnChange: true,
               fixed: true,
-              flex: 2,
-              minWidth: 150,
+              // 占位「全部国家/地区」较长：150px 扣掉 label 后选区仅 ~74px 放不下（2026-11-24）
+              flex: 3,
+              minWidth: 200,
               // as const 只读数组展开为可变副本，对齐 FilterItem select 的 SelectProps options
               config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: "全部国家/地区" },
             },
