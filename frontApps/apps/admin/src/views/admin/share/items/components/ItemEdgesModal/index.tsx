@@ -2,7 +2,10 @@
  * ItemEdgesModal - 条目成员资源弹窗
  *
  * 调详情接口（adminGetShareItem）列出成员资源关联边：
- * 资源标题/平台/链接状态/边状态/证据路径数；每行「解绑边」按钮
+ * 资源标题/平台/链接状态/边状态/证据路径数；每行「查看资源」（2026-11-24：
+ * 复用 composables/useShareDetail，useModal 取新 zIndex，叠层开资源详情弹窗，
+ * 不需关闭本弹窗；「检测此链接」走共享 composables/useShareLinkCheck，完成后
+ * 刷新详情同步链接状态）与「解绑边」按钮
  * （DELETE edge，确认文案含「若条目再无关联资源将一并删除」），
  * 解绑成功后刷新详情并通知宿主刷新列表。
  */
@@ -11,6 +14,8 @@ import { defineComponent, onMounted, ref } from 'vue'
 import { Table, Tag } from '@pkg/ui'
 import { useTableAction } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
+import { useShareDetail } from '@/composables/useShareDetail'
+import { useShareLinkCheck } from '@/composables/useShareLinkCheck'
 import {
   adminDeleteShareItemEdge,
   adminGetShareItem,
@@ -79,6 +84,16 @@ export default defineComponent({
       )
     }
 
+    // 查看资源 + 检测此链接（2026-11-24）：检测完成后刷新详情，链接状态列随结果更新
+    const linkCheck = useShareLinkCheck({
+      onFinished: () => {
+        void load()
+      }
+    })
+    const { openShareDetail } = useShareDetail({
+      onLinkCheck: (shareId) => linkCheck.handleLinkCheck(shareId)
+    })
+
     const columns = [
       {
         dataIndex: 'shareTitle',
@@ -122,10 +137,13 @@ export default defineComponent({
       {
         dataIndex: 'actions',
         title: '操作',
-        width: 90,
+        width: 160,
         customRender: ({ record }: any) =>
           useTableAction({
-            list: [{ title: '解绑边', type: 'danger', onClick: () => handleUnbind(record) }]
+            list: [
+              { title: '查看资源', onClick: () => openShareDetail(record.shareId) },
+              { title: '解绑边', type: 'danger', onClick: () => handleUnbind(record) }
+            ]
           })
       }
     ]

@@ -9,7 +9,7 @@
 
 import { defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { Button } from "@pkg/ui";
-import { useModal, useSearchTable } from "@pkg/core";
+import { useSearchTable } from "@pkg/core";
 import {
   useConfirmAction,
   assertBatchLimit,
@@ -18,7 +18,6 @@ import { useRowSelection } from "@/composables/useRowSelection";
 import BatchSelection from "../components/BatchSelection";
 import { useShareStore } from "@/store/share";
 import {
-  adminGetShareDetail,
   adminListSharePlatforms,
   adminRestoreShare,
   adminHardDeleteShare,
@@ -27,15 +26,13 @@ import {
 } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 import type { TableProps } from "@pkg/ui";
-import { copyText } from "@pkg/utils";
 import {
   SHARE_STATUS,
   PLATFORM_TAG_LABEL,
   PLATFORM_TAG_OPTIONS,
   ORIGIN_COUNTRY_OPTIONS,
-  SHARE_MODAL_WIDTH,
 } from "@/constants/share";
-import ShareDetailModal from "./components/ShareDetailModal";
+import { useShareDetail } from "@/composables/useShareDetail";
 import { useShareJobs } from "./useShareJobs";
 import { useBatchActions } from "./useBatchActions";
 import { useTableColumns } from "./columns";
@@ -103,48 +100,12 @@ export default defineComponent({
       });
     };
 
-    const handleViewDetail = async (record: ShareItem) => {
-      // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），页面只保留空值流程分支
-      const res = await adminGetShareDetail(record.id);
-      if (!res?.isSuccess()) {
-        return;
-      }
-      const detail = res.getData();
-      if (!detail) {
-        return;
-      }
-      let modal: { close?: () => void } | null = null;
-      modal = useModal({
-        title: "资源详情",
-        width: SHARE_MODAL_WIDTH.DETAIL,
-        rootClassName: "admin-share-detail-modal",
-        content: () => <ShareDetailModal detail={detail} />,
-        actions: () => (
-          <>
-            {detail.url && (
-              <Button
-                type="primary"
-                onClick={() => window.open(detail.url, "_blank", "noopener")}
-              >
-                打开网盘链接
-              </Button>
-            )}
-            {detail.url && (
-              <Button onClick={() => copyText(detail.url, "复制链接成功")}>复制链接</Button>
-            )}
-            <Button
-              onClick={() => {
-                modal?.close?.();
-                jobs.handleLinkCheck(record);
-              }}
-            >
-              检测此链接
-            </Button>
-            <Button onClick={() => modal?.close?.()}>关闭</Button>
-          </>
-        ),
-      });
-    };
+    // 资源详情弹窗（2026-11-24 抽 composables/useShareDetail，条目成员资源弹窗同源复用）；
+    // 「检测此链接」仍走本页 useShareJobs 异步任务（WS 进度）；onLinkCheck 闭包引用
+    // 后文声明的 jobs，与原 handleViewDetail 同模式（调用时才求值，晚绑定）
+    const { openShareDetail } = useShareDetail({
+      onLinkCheck: (shareId) => jobs.handleLinkCheck({ id: shareId }),
+    });
 
     // ========== 异步任务（链接检测/文件树/TMDB/Excel，./useShareJobs） ==========
     // 原文件 job 的 onFinished 闭包对 refresh 的引用晚于 useSearchTable 声明（晚绑定）；
@@ -386,7 +347,7 @@ export default defineComponent({
             resourceTagIds,
             platformColumnFilterOptions,
             refresh,
-            handleViewDetail,
+            handleViewDetail: (record: ShareItem) => openShareDetail(record.id),
             handleRestore,
             handleHardDelete,
           }) as TableProps<any>["columns"],
