@@ -2,6 +2,8 @@
 .st-filter .st-filter-item {
   .#{$prefix}-select {
     flex: 1;
+    /* 撑满字段 34px 高度：组件默认 32px 与下方 34px 行高错位，文字整体偏高 2px */
+    height: 100%;
     position: static !important;
 
     &::before {
