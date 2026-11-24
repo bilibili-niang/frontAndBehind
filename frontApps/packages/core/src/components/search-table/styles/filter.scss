@@ -166,7 +166,7 @@
 	line-height: 34px;
 	color: var(--color-text-base);
 	display: flex;
-	align-items: flex-end;
+	align-items: center;
 	position: relative;
 	transition: border-color 0.2s ease;
 
@@ -179,9 +179,7 @@
 		font-weight: var(--font-weight-medium);
 		margin: 0 calc(var(--spacing) * 2.5) 0 0;
 		white-space: nowrap;
-		align-self: flex-end;
 		color: var(--color-text-secondary);
-		padding-bottom: 7px;
 	}
 
 	/* 聚焦态：蓝色下划线 */
