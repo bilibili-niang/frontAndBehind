@@ -6,6 +6,7 @@ import {
   useTableAction
 } from '../../../components/search-table'
 import {Button, Tag} from '@pkg/ui'
+import {useI18n} from 'vue-i18n'
 import {commonDelete} from '@pkg/utils'
 import {
   createRole,
@@ -19,12 +20,13 @@ import openRolePermissionModal from './permModal'
 export default defineComponent({
   name: 'PermissionRole',
   setup() {
+    const { t } = useI18n()
     const {
       Table,
       refresh
     } = useSearchTable({
       requestURL: "/api/role/list",
-      toolbar: (
+      toolbar: () => (
         <Button
           type="primary"
           onClick={() => {
@@ -34,63 +36,63 @@ export default defineComponent({
             })
           }}
         >
-          添加角色
+          {t('perm.role.add')}
         </Button>
       ),
-      table: {
+      table: () => ({
         columns: [
           {
-            title: '角色名称',
+            title: t('perm.field.roleName'),
             dataIndex: 'name',
             width: 150
           },
           {
-            title: '显示名称',
+            title: t('perm.field.displayName'),
             dataIndex: 'displayName',
             width: 150
           },
           {
-            title: '描述',
+            title: t('perm.field.description'),
             dataIndex: 'description',
             ellipsis: true
           },
           {
-            title: '状态',
+            title: t('perm.field.status'),
             dataIndex: 'status',
             width: 100,
             customRender: ({text}) => {
               return (
                 <Tag
                   color={text === 1 ? 'success' : 'default'}>
-                  {text === 1 ? '启用' : '禁用'}
+                  {text === 1 ? t('perm.status.on') : t('perm.status.disable')}
                 </Tag>
               )
             }
           },
           {
-            title: '默认角色',
+            title: t('perm.field.isDefault'),
             dataIndex: 'isDefault',
             width: 100,
             customRender: ({text}) => {
               return text ?
-                <Tag color="blue">是</Tag> :
-                <Tag>否</Tag>
+                <Tag color="blue">{t('perm.common.yes')}</Tag> :
+                <Tag>{t('perm.common.no')}</Tag>
             }
           },
           {
-            title: '创建时间',
+            title: t('perm.field.createdAt'),
             dataIndex: 'createdAt',
             width: 180
           },
           {
-            title: '操作',
+            title: t('perm.field.actions'),
             width: 260,
             fixed: 'right',
             customRender: ({record}) => {
               return useTableAction({
                 list: [
                   {
-                    title: '编辑',
+                    title: t('perm.action.edit'),
                     type: 'default',
                     onClick: () => {
                       onUpdate(
@@ -104,14 +106,14 @@ export default defineComponent({
                   },
                   {
                     // 权限体系重建 P2-1：双 tab 权限树弹窗（加载失败不开窗，内部处理）
-                    title: '权限分配',
+                    title: t('perm.role.assign'),
                     type: 'default',
                     onClick: () => {
                       openRolePermissionModal(record, refresh)
                     }
                   },
                   {
-                    title: '删除',
+                    title: t('perm.action.delete'),
                     type: 'danger',
                     disabled: record.isDefault,
                     onClick: () => {
@@ -130,7 +132,7 @@ export default defineComponent({
             }
           }
         ]
-      }
+      })
     })
 
     return () => (

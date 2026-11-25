@@ -1,5 +1,6 @@
 // 账号页面的管理
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSearchTable, useTableAction } from '../../components/search-table'
 import { STATUS_OPTIONS } from '@pkg/config'
 import { Button, Tag, Switch, message, Modal } from '@pkg/ui'
@@ -12,42 +13,43 @@ export default defineComponent({
   props: {},
   emits: [''],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const {
       Table
       , refresh
     } = useSearchTable({
       requestURL: '/api/user/list',
-      toolbar: <Button
+      toolbar: () => <Button
         type="primary"
         onClick={() => {
           onCreate(data => {
             return $accountCreate(data)
           }, refresh)
-        }}>添加账号</Button>,
-      filter: {
+        }}>{t('perm.account.add')}</Button>,
+      filter: () => ({
         list: [
           {
             key: 'userName',
-            label: '账号名称',
+            label: t('perm.field.userName'),
             type: 'input',
             fixed: true
           }
         ]
-      },
-      table: {
+      }),
+      table: () => ({
         columns: [
           {
-            title: '账号名称',
+            title: t('perm.field.userName'),
             dataIndex: 'userName',
             width: 100
           },
           {
-            title: '账号',
+            title: t('perm.field.account'),
             dataIndex: 'phoneNumber',
             width: 100
           },
           {
-            title: '状态',
+            title: t('perm.field.status'),
             dataIndex: 'status',
             width: 90,
             customRender: ({ record }) => {
@@ -55,13 +57,13 @@ export default defineComponent({
                 <Tag
                   color={STATUS_OPTIONS.find(item => item.value === record.status)?.color}
                 >
-                  {STATUS_OPTIONS.find(item => item.value === record.status)?.label}
+                  {record.status === 1 ? t('perm.status.on') : t('perm.status.off')}
                 </Tag>
               )
             }
           },
           {
-            title: '操作',
+            title: t('perm.field.actions'),
             customRender: ({ record }) => {
               // 双轨收敛（2026-11-19 §8.3）：isAdmin 列已删，由装配的 roles 派生
               const isAdmin = (record.roles || []).some(
@@ -70,7 +72,7 @@ export default defineComponent({
               return useTableAction({
                 list: [
                   {
-                    title: '编辑',
+                    title: t('perm.action.edit'),
                     type: 'default',
                     disabled: isAdmin,
                     onClick: () => {
@@ -85,32 +87,32 @@ export default defineComponent({
                     }
                   },
                   {
-                    title: '禁用',
+                    title: t('perm.status.disable'),
                     type: 'danger',
                     disabled: isAdmin,
                     show: record.status !== 0,
                     onClick: () => {
                       Modal.confirm({
-                        title: '确认禁用',
-                        content: `确定要禁用账号「${record.userName}」吗？`,
+                        title: t('perm.basic.disableConfirm'),
+                        content: t('perm.basic.disableContent', { name: record.userName }),
                         async onOk() {
                           try {
                             const res = await $accountUpdateStatus({ id: record.id, status: 0 })
                             if (res.success) {
-                              message.success('禁用成功')
+                              message.success(t('perm.basic.disableOk'))
                               refresh()
                             } else {
-                              message.error(res.msg || '禁用失败')
+                              message.error(res.msg || t('perm.basic.disableFail'))
                             }
                           } catch (e: any) {
-                            message.error(e?.message || '禁用失败')
+                            message.error(e?.message || t('perm.basic.disableFail'))
                           }
                         }
                       })
                     }
                   },
                   {
-                    title: '启用',
+                    title: t('perm.status.enable'),
                     type: 'default',
                     disabled: isAdmin,
                     show: record.status === 0,
@@ -118,18 +120,18 @@ export default defineComponent({
                       try {
                         const res = await $accountUpdateStatus({ id: record.id, status: 1 })
                         if (res.success) {
-                          message.success('启用成功')
+                          message.success(t('perm.basic.enableOk'))
                           refresh()
                         } else {
-                          message.error(res.msg || '启用失败')
+                          message.error(res.msg || t('perm.basic.enableFail'))
                         }
                       } catch (e: any) {
-                        message.error(e?.message || '启用失败')
+                        message.error(e?.message || t('perm.basic.enableFail'))
                       }
                     }
                   },
                   {
-                    title: '删除',
+                    title: t('perm.action.delete'),
                     type: 'danger',
                     disabled: isAdmin,
                     onClick: () => {
@@ -144,7 +146,7 @@ export default defineComponent({
             }
           }
         ]
-      }
+      })
 
     })
 

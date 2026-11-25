@@ -6,6 +6,7 @@ import router from './router'
 import { i18n } from '@/locales'
 import { initLocale } from '@/composables/useLocale'
 import { setAppTranslator } from '@pkg/utils'
+import { setCoreTranslator } from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import { authDirective, Auth } from '@pkg/core'
 
@@ -19,6 +20,7 @@ app.use(i18n)
 initLocale()
 // 命令式代码翻译桥(commonDelete/assertBatchLimit 等非组件层,见 utils i18nBridge)
 setAppTranslator((key, params) => i18n.global.t(key, params as any))
+setCoreTranslator((key, params) => i18n.global.t(key, params as any))
 
 // 权限指令与包裹组件全局注册（权限体系重建 P1：v-auth / <Auth>）
 app.directive('auth', authDirective)

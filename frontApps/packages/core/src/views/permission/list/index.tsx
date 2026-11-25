@@ -1,4 +1,5 @@
 import { defineComponent, ref, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSearchTable, useTableAction } from '../../../components/search-table'
 import { Button, Tag, Input, Select, message } from '@pkg/ui'
 import useModal from '../../../hooks/useModal'
@@ -12,23 +13,27 @@ import {
 import './index.scss'
 
 /** type → 展示（Tag 色用 antd 合法预设，勿用 danger 等非法值） */
-const TYPE_META: Record<number, { color: string; text: string }> = {
-  1: { color: 'blue', text: '页面' },
-  2: { color: 'cyan', text: '区域' },
-  3: { color: 'geekblue', text: '按钮' },
-  4: { color: 'orange', text: '接口' }
+const TYPE_META: Record<number, { color: string; textKey: string }> = {
+  1: { color: 'blue', textKey: 'perm.type.page' },
+  2: { color: 'cyan', textKey: 'perm.type.section' },
+  3: { color: 'geekblue', textKey: 'perm.type.button' },
+  4: { color: 'orange', textKey: 'perm.type.api' }
 }
 
 const TYPE_OPTIONS = [
-  { label: '页面 page', value: 1 },
-  { label: '区域 section', value: 2 },
-  { label: '按钮 action', value: 3 },
-  { label: '接口 api', value: 4 }
+  { labelKey: 'perm.type.pageOpt', value: 1 },
+  { labelKey: 'perm.type.sectionOpt', value: 2 },
+  { labelKey: 'perm.type.buttonOpt', value: 3 },
+  { labelKey: 'perm.type.apiOpt', value: 4 }
 ]
 
+/** labelKey → antd label（filter 工厂/弹窗打开时求值，语言切换安全） */
+const withLabels = (opts: { labelKey: string; value: number }[], translate: (k: string) => string) =>
+  opts.map((o) => ({ label: translate(o.labelKey), value: o.value }))
+
 const STATUS_OPTIONS = [
-  { label: '启用', value: 1 },
-  { label: '停用', value: 0 }
+  { labelKey: 'perm.status.on', value: 1 },
+  { labelKey: 'perm.status.off', value: 0 }
 ]
 
 /**
@@ -45,6 +50,7 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n()
     const { Table, refresh } = useSearchTable({
       key: 'permission-list',
       requestURL: '/api/permission/list',
@@ -62,7 +68,7 @@ export default defineComponent({
         if (next.code === '') delete next.code
         return next
       },
-      toolbar: (
+      toolbar: () => (
         <>
           <Button
             type="primary"
@@ -70,7 +76,7 @@ export default defineComponent({
               openCreateModal()
             }}
           >
-            手工补充
+            {t('perm.list.manualAdd')}
           </Button>
           <Button
             onClick={async () => {
@@ -78,69 +84,69 @@ export default defineComponent({
               if (res?.isSuccess?.()) refresh()
             }}
           >
-            同步前端清单
+            {t('perm.list.syncManifest')}
           </Button>
         </>
       ),
-      filter: {
+      filter: () => ({
         list: [
-          { key: 'code', label: '权限码', type: 'input', fixed: true, config: { placeholder: '如 user:create' } },
-          { key: 'module', label: '域', type: 'input', config: { placeholder: '如 user' } },
-          { key: 'type', label: '类型', type: 'select', config: { options: TYPE_OPTIONS, placeholder: '全部' } },
-          { key: 'status', label: '状态', type: 'select', config: { options: STATUS_OPTIONS, placeholder: '全部' } }
+          { key: 'code', label: t('perm.field.code'), type: 'input', fixed: true, config: { placeholder: t('perm.field.codePh') } },
+          { key: 'module', label: t('perm.field.module'), type: 'input', config: { placeholder: t('perm.field.modulePh') } },
+          { key: 'type', label: t('perm.field.type'), type: 'select', config: { options: withLabels(TYPE_OPTIONS, t), placeholder: t('perm.common.all') } },
+          { key: 'status', label: t('perm.field.status'), type: 'select', config: { options: withLabels(STATUS_OPTIONS, t), placeholder: t('perm.common.all') } }
         ]
-      },
-      table: {
+      }),
+      table: () => ({
         columns: [
           {
-            title: '权限码',
+            title: t('perm.field.code'),
             dataIndex: 'code',
             width: 220,
             customRender: ({ text }) => (text ? <code class="perm-list-code">{text}</code> : '-')
           },
           {
-            title: '显示名',
+            title: t('perm.field.displayName'),
             dataIndex: 'name',
             width: 160,
             customRender: ({ text }) => text || '-'
           },
           {
-            title: '域',
+            title: t('perm.field.module'),
             dataIndex: 'module',
             width: 110,
             customRender: ({ text }) => text || '-'
           },
           {
-            title: '类型',
+            title: t('perm.field.type'),
             dataIndex: 'type',
             width: 90,
             customRender: ({ text }) => {
               const meta = TYPE_META[text as number]
-              return meta ? <Tag color={meta.color}>{meta.text}</Tag> : <Tag>{String(text)}</Tag>
+              return meta ? <Tag color={meta.color}>{t(meta.textKey)}</Tag> : <Tag>{String(text)}</Tag>
             }
           },
           {
-            title: '来源',
+            title: t('perm.field.source'),
             dataIndex: 'source',
             width: 90,
             customRender: ({ text }) =>
-              text === 2 ? <Tag color="purple">手动</Tag> : <Tag color="default">自动</Tag>
+              text === 2 ? <Tag color="purple">{t('perm.list.manual')}</Tag> : <Tag color="default">{t('perm.list.auto')}</Tag>
           },
           {
-            title: '状态',
+            title: t('perm.field.status'),
             dataIndex: 'status',
             width: 90,
             customRender: ({ text }) =>
-              text === 1 ? <Tag color="success">启用</Tag> : <Tag color="default">停用</Tag>
+              text === 1 ? <Tag color="success">{t('perm.status.on')}</Tag> : <Tag color="default">{t('perm.status.off')}</Tag>
           },
           {
-            title: '备注',
+            title: t('perm.field.remark'),
             dataIndex: 'remark',
             ellipsis: true,
             customRender: ({ text }) => text || '-'
           },
           {
-            title: '操作',
+            title: t('perm.field.actions'),
             width: 100,
             fixed: 'right',
             customRender: ({ record }) => {
@@ -148,7 +154,7 @@ export default defineComponent({
                 list: [
                   {
                     // 启停影响用户码并集（后端清缓存）；停用点仍保留存量授权
-                    title: record.status === 1 ? '停用' : '启用',
+                    title: record.status === 1 ? t('perm.status.off') : t('perm.status.on'),
                     type: record.status === 1 ? 'danger' : 'default',
                     onClick: async () => {
                       const res = await updatePermissionStatus(record.id, record.status === 1 ? 0 : 1)
@@ -160,7 +166,7 @@ export default defineComponent({
             }
           }
         ]
-      }
+      })
     })
 
     // 手工补码（轻量弹窗，source=manual；module 由后端取码前缀）
@@ -175,7 +181,7 @@ export default defineComponent({
       const doSubmit = async () => {
         if (submitting.value) return
         if (!code.value.trim() || !name.value.trim()) {
-          message.warning('请填写权限码与显示名')
+          message.warning(t('perm.list.fillRequired'))
           return
         }
         submitting.value = true
@@ -196,39 +202,39 @@ export default defineComponent({
         }
       }
       modal = useModal({
-        title: '手工补充权限点',
+        title: t('perm.list.manualAddTitle'),
         width: 480,
         content: () => (
           <div class="perm-list-create">
             <div class="perm-list-create-row">
-              <span class="perm-list-create-label">权限码</span>
-              <Input v-model:value={code.value} placeholder="如 user:create（域:动作，全小写）" />
+              <span class="perm-list-create-label">{t('perm.field.code')}</span>
+              <Input v-model:value={code.value} placeholder={t('perm.field.codeFormatPh')} />
             </div>
             <div class="perm-list-create-row">
-              <span class="perm-list-create-label">显示名</span>
-              <Input v-model:value={name.value} placeholder="如 创建用户" />
+              <span class="perm-list-create-label">{t('perm.field.displayName')}</span>
+              <Input v-model:value={name.value} placeholder={t('perm.field.displayNamePh')} />
             </div>
             <div class="perm-list-create-row">
-              <span class="perm-list-create-label">类型</span>
+              <span class="perm-list-create-label">{t('perm.field.type')}</span>
               <Select
                 class="perm-list-create-select"
                 modelValue={type.value}
                 onUpdate:modelValue={(v: number) => (type.value = v)}
-                options={TYPE_OPTIONS}
+                options={withLabels(TYPE_OPTIONS, t)}
               />
             </div>
             <div class="perm-list-create-row">
-              <span class="perm-list-create-label">备注</span>
-              <Input v-model:value={remark.value} placeholder="可选（api 型可记 METHOD /path）" />
+              <span class="perm-list-create-label">{t('perm.field.remark')}</span>
+              <Input v-model:value={remark.value} placeholder={t('perm.field.remarkPh')} />
             </div>
           </div>
         ),
         actions: () => (
           <>
             <Button type="primary" loading={submitting.value} onClick={doSubmit}>
-              补充
+              {t('perm.list.add')}
             </Button>
-            <Button onClick={() => modal?.destroy?.()}>取消</Button>
+            <Button onClick={() => modal?.destroy?.()}>{t('core.confirm.cancel')}</Button>
           </>
         )
       })

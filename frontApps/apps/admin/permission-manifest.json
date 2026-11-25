@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T01:44:28.809Z",
+  "generatedAt": "2026-11-25T06:39:52.117Z",
   "pages": [
     {
       "path": "/admin",
@@ -45,11 +45,6 @@
       "path": "/ai-quiz",
       "code": "ai-quiz:ai-quiz",
       "title": "AI 答题记录"
-    },
-    {
-      "path": "/auth/github-callback",
-      "code": "auth:github-callback",
-      "title": "GitHub 登录"
     },
     {
       "path": "/blog",
@@ -103,7 +98,7 @@
     },
     {
       "path": "/decoration/systempage/list",
-      "code": "decoration:systempage-list",
+      "code": "decoration:list",
       "title": "系统页面管理"
     },
     {
@@ -225,6 +220,11 @@
       "path": "/setting/quark-play",
       "code": "setting:quark-play",
       "title": "夸克播放配置"
+    },
+    {
+      "path": "/setting/search-gates",
+      "code": "setting:search-gates",
+      "title": "搜索闸门配置"
     },
     {
       "path": "/setting/search-provider",

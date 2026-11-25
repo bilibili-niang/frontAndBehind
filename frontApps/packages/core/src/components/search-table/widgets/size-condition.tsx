@@ -1,4 +1,5 @@
 import {defineComponent} from 'vue'
+import {useI18n} from 'vue-i18n'
 import {InputNumber, Select} from '@pkg/ui'
 import {
   commonSearchTableWidgetPropsDefine
@@ -13,6 +14,7 @@ export default defineComponent({
   name: 'SearchTableSizeConditionWidget',
   props: commonSearchTableWidgetPropsDefine,
   setup(props) {
+    const { t } = useI18n()
     return () => {
       const current = (props.value || {}) as SizeConditionValue
       const operator = current.operator || 'gte'
@@ -21,14 +23,14 @@ export default defineComponent({
       return (
         <div
           class="st-size-condition st-filter-field">
-          <label>大小条件</label>
+          <label>{t('core.sizeCondition.label')}</label>
           <Select
             class="st-size-condition__op-select"
             value={operator}
             options={[
-              {label: '大于等于', value: 'gte'},
-              {label: '小于等于', value: 'lte'},
-              {label: '等于', value: 'eq'}
+              {label: t('core.sizeCondition.gte'), value: 'gte'},
+              {label: t('core.sizeCondition.lte'), value: 'lte'},
+              {label: t('core.sizeCondition.eq'), value: 'eq'}
             ]}
             suffixIcon={null}
             onUpdate:value={(next: 'gte' | 'lte' | 'eq') => {
@@ -44,7 +46,7 @@ export default defineComponent({
             min={0}
             precision={2}
             controls={false}
-            placeholder="文件大小(MB)"
+            placeholder={t('core.sizeCondition.sizePlaceholder')}
             onUpdate:value={(next: number | null) => {
               props.onChange?.({
                 operator,

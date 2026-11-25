@@ -4,7 +4,14 @@ import useSchemaFormModal from './useSchemaFormModal'
 import { useRequestErrorMessage } from './useRequestErrorMessage'
 import { message, Modal } from '@pkg/ui'
 import { COMMON_STATUS_OFF, COMMON_STATUS_ON } from '../constants'
+import { coreT } from '../locale'
 import type { CommonStatus, UseCrudOptions } from '../types'
+
+/**
+ * title 类型收窄：字符串原样 / 函数在弹窗打开时求值（i18n 场景：语言切换后下一次打开即新语言）
+ */
+const resolveTitle = (v?: string | (() => string)): string | undefined =>
+  typeof v === 'function' ? v() : v
 
 const useCrud = <T = any>(options: UseCrudOptions<T>) => {
   const schema = typeof options.schema === 'function' ? options.schema : (type: 'create' | 'update') => options.schema
@@ -21,7 +28,7 @@ const useCrud = <T = any>(options: UseCrudOptions<T>) => {
     dataRef.value = (defaultValue ?? options.defaultValue?.() ?? null) as T | null
 
     const modalOptions: SchemaFormModalOptions = {
-      title: options.createTitle ?? `新建${options.title}`,
+      title: resolveTitle(options.createTitle) ?? `新建${resolveTitle(options.title)}`,
       schema: schema('create'),
       data: dataRef.value,
       width: options?.fullScreen ? '100%' : (options.width ?? 620),
@@ -36,7 +43,7 @@ const useCrud = <T = any>(options: UseCrudOptions<T>) => {
           const res: any = await (handler ?? options.onCreate)?.(formatedData as T)
           if (!res) return Promise.resolve(undefined)
           if (res.code === 200) {
-            message.success(res.msg || '创建成功')
+            message.success(res.msg || coreT('perm.crud.createOk'))
             ;(onCreateSuccess ?? options.onCreateSuccess)?.(res.data)
             return Promise.resolve(res)
           } else {
@@ -66,7 +73,7 @@ const useCrud = <T = any>(options: UseCrudOptions<T>) => {
     dataRef.value = (options.retrieve ? options.retrieve(value) : value) ?? (options.defaultValue?.() as T) ?? null
 
     const modalOptions: SchemaFormModalOptions = {
-      title: options.updateTitle ?? `${prefixText === null ? '' : prefixText || '编辑'}${options.title}`,
+      title: resolveTitle(options.updateTitle) ?? `${prefixText === null ? '' : prefixText || coreT('perm.action.edit')}${resolveTitle(options.title)}`,
       schema: schema('update'),
       data: dataRef.value,
       width: options?.fullScreen ? '100%' : (options.width ?? 620),
@@ -81,7 +88,7 @@ const useCrud = <T = any>(options: UseCrudOptions<T>) => {
           const res: any = await (handler ?? options.onUpdate)?.(formatedData as T)
           if (!res) return Promise.resolve(undefined)
           if (res.code === 200) {
-            message.success(res.msg || '编辑成功')
+            message.success(res.msg || coreT('perm.crud.editOk'))
             ;(onUpdateSuccess ?? options.onUpdateSuccess)?.(res.data)
             return Promise.resolve(res)
           } else {
@@ -111,7 +118,7 @@ const useCrud = <T = any>(options: UseCrudOptions<T>) => {
       const res: any = await (handler ?? options.onToggleStatus)?.(value as CommonStatus)
       if (!res) return Promise.resolve(undefined)
       if (res.code === 200) {
-        message.success(res.msg || '切换成功')
+        message.success(res.msg || coreT('perm.crud.toggleOk'))
         ;(onToggleSuccess ?? options.onToggleSuccess)?.(value as CommonStatus)
         return Promise.resolve(res)
       } else {

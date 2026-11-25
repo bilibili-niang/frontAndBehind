@@ -1,10 +1,11 @@
 import { useCrud } from '../../../../lib'
+import { coreT } from '../../../locale'
 import type { CreateRoleData } from '../../../api/permission'
 
 const { onCreate, onUpdate } = useCrud<CreateRoleData>({
-  title: '角色',
-  createTitle: '添加角色',
-  updateTitle: '编辑角色',
+  title: () => coreT('perm.role.crudTitle'),
+  createTitle: () => coreT('perm.role.add'),
+  updateTitle: () => coreT('perm.role.editTitle'),
   defaultValue() {
     return {
       name: '',
@@ -25,33 +26,33 @@ const { onCreate, onUpdate } = useCrud<CreateRoleData>({
       type: 'object',
       properties: {
         name: {
-          title: '角色名称',
+          title: coreT('perm.field.roleName'),
           type: 'string',
           required: true,
           config: {
-            placeholder: '请输入角色名称，如：admin',
+            placeholder: coreT('perm.field.roleNamePh'),
             disabled: !isCreate
           }
         },
         displayName: {
-          title: '显示名称',
+          title: coreT('perm.field.displayName'),
           type: 'string',
           required: true,
           config: {
-            placeholder: isCreate ? '请输入显示名称，如：管理员' : '请输入显示名称'
+            placeholder: isCreate ? coreT('perm.field.displayNamePhCreate') : coreT('perm.field.displayNamePh')
           }
         },
         description: {
-          title: '描述',
+          title: coreT('perm.field.description'),
           type: 'string',
           widget: 'textarea',
           config: {
-            placeholder: '请输入角色描述',
+            placeholder: coreT('perm.field.descriptionPh'),
             rows: 3
           }
         },
         status: {
-          title: '状态',
+          title: coreT('perm.field.status'),
           type: 'boolean',
           default: true,
           widget: 'switch',
@@ -60,7 +61,7 @@ const { onCreate, onUpdate } = useCrud<CreateRoleData>({
           }
         },
         isDefault: {
-          title: '默认角色',
+          title: coreT('perm.field.isDefault'),
           type: 'boolean',
           default: false,
           widget: 'switch'
