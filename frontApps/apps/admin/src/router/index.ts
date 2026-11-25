@@ -1,5 +1,7 @@
+import { watch } from 'vue'
 import MainLayout from '@/layouts/MainLayout'
-import {generatedChildrenRoutes, getRawRouteMeta} from './auto'
+import { i18n } from '@/locales'
+import {generatedChildrenRoutes, getRawRouteMeta, menuKeyOfPath} from './auto'
 import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore, setLoginRequiredHandler} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
@@ -138,12 +140,25 @@ registerRoutes([
   } as any
 ])
 
+/**
+ * 页面标题:menu.* i18n key 优先(约定式,auto.ts menuKeyOfPath),缺失回退 routeMeta.title(中文);
+ * 兜底文案走 menu.siteFallbackTitle(随语言切换)。品牌前缀「攒点工具」不翻译
+ */
+const applyDocumentTitle = (to: { path: string; meta?: Record<string, any> }): void => {
+  const key = menuKeyOfPath(to.path)
+  const translated = i18n.global.t(key)
+  const pageTitle = (translated === key ? '' : translated) || to.meta?.title || ''
+  document.title = pageTitle ? `攒点工具-${pageTitle}` : i18n.global.t('menu.siteFallbackTitle')
+}
+
+// 语言切换时重算当前页标题(守卫只在导航时执行;侧边菜单经 SidebarMenu computed 响应)
+watch(() => i18n.global.locale.value, () => applyDocumentTitle(router.currentRoute.value))
+
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
 router.beforeEach(async (to, _from, next) => {
   // 0. 全局设置页面标题与 SEO 兜底 meta（routeMeta 声明了 description/keywords/noindex 才写；
   //    页面组件仍可用 useSeoMeta 覆盖更具体的值，卸载恢复由 useSeoMeta 自管）
-  const pageTitle = to.meta?.title
-  document.title = pageTitle ? `攒点工具-${pageTitle}` : '攒点工具 | 资源分享社区'
+  applyDocumentTitle(to)
   const seoMeta = getRawRouteMeta(to.path)
   const head = document.head
   const ensureMeta = (name: string, content: string) => {

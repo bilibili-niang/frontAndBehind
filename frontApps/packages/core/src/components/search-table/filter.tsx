@@ -1,4 +1,5 @@
 import { computed, defineComponent, onMounted, type PropType, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import './styles/grid.scss'
 import './styles/filter.scss'
 
@@ -127,6 +128,7 @@ export default defineComponent({
     reset: () => true
   },
   setup(props, { emit, expose }) {
+    const { t } = useI18n()
     const expanded = ref(false)
     const filteredList = computed(() => {
       return (props.filter?.list || []).filter((item) => {
@@ -161,7 +163,7 @@ export default defineComponent({
       if (!targetWidget) {
         return (
           <div class="st-filter-field">
-            <label class="st-filter-field-warning">未找到控件 "{type}"，请检查配置</label>
+            <label class="st-filter-field-warning">{t('core.filter.widgetMissing', { type })}</label>
           </div>
         )
       }
@@ -269,10 +271,10 @@ export default defineComponent({
               type="primary"
               onClick={onSearch}
             >
-              搜索
+              {t('core.filter.search')}
             </Button>
             <Button class="st-filter-btn --reset" type="text" onClick={onReset}>
-              重置
+              {t('core.filter.reset')}
             </Button>
             {(expanded.value ? true : listRef.value.length < (filteredList.value.length ?? 0)) && (
               <Button
@@ -281,7 +283,7 @@ export default defineComponent({
                 onClick={() => (expanded.value = !expanded.value)}
                 icon={<Icon class={['st-filter-fold-icon', expanded.value && '--expanded']} name="down"/>}
               >
-                {expanded.value ? '收起' : '更多'}
+                {t(expanded.value ? 'core.filter.collapse' : 'core.filter.more')}
               </Button>
             )}
           </div>

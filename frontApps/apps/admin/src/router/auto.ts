@@ -193,9 +193,21 @@ const enhancedChildren: RouteRecordRaw[] = children.map((r) => {
 
 export const generatedChildrenRoutes: RouteRecordRaw[] = enhancedChildren
 
+/**
+ * 路由路径 → i18n 菜单/标题 key（约定式,免改各页 routeMeta;需求 .docs/11-25）:
+ * /admin/share/list → menu.admin.share.list;'/' → menu.home
+ * 消息缺失时消费方回退 meta.title(中文),随翻译推进逐步生效
+ */
+export const menuKeyOfPath = (path: string): string => {
+  const segs = (path || '').split('/').filter(Boolean)
+  return segs.length === 0 ? 'menu.home' : `menu.${segs.join('.')}`
+}
+
 // 菜单项结构：支持父子级关系（一级目录与二级目录）
 export type MenuItem = {
   title: string
+  /** i18n key(约定式派生,menuKeyOfPath);渲染时 t() 解析,缺失回退 title */
+  titleKey?: string
   path?: string
   icon?: string
   order: number
@@ -219,6 +231,7 @@ const buildMenuTree = (): MenuItem[] => {
       const pm = (parentRoute?.meta || {}) as any
       parent = {
         title: pm.title || pascal(seg),
+        titleKey: menuKeyOfPath(parentRoute?.path ?? `/${seg}`),
         path: pm.hideInMenu ? undefined : parentRoute?.path,
         icon: pm.icon,
         order: pm.order ?? 1000,
@@ -241,6 +254,7 @@ const buildMenuTree = (): MenuItem[] => {
     if (segs.length === 1) {
       // 自身就是一级页面：补全父级信息（可点击）
       parent.title = meta.title || parent.title
+      parent.titleKey = menuKeyOfPath(r.path)
       parent.path = r.path
       parent.icon = meta.icon || parent.icon
       parent.order = meta.order ?? parent.order
@@ -250,6 +264,7 @@ const buildMenuTree = (): MenuItem[] => {
       // 二级页面：挂到父级 children
       parent.children.push({
         title: meta.title || pascal(segs[1]),
+        titleKey: menuKeyOfPath(r.path),
         path: r.path,
         icon: meta.icon,
         order: meta.order ?? 1000,

@@ -2,6 +2,7 @@ import { computed, defineComponent, ref, watch, type VNode } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon, Menu } from '@pkg/ui'
 import { usePermissionStore } from '@pkg/core'
+import { useI18n } from 'vue-i18n'
 import { menuTree, type MenuItem } from '@/router/auto'
 import './style.scss'
 
@@ -22,6 +23,7 @@ export default defineComponent({
     const route = useRoute()
     const r = useRouter()
     const permissionStore = usePermissionStore()
+    const { t } = useI18n()
 
     // 基于前端 routeMeta 自动生成的 menuTree，按权限码/角色过滤（权限体系重建 P1）：
     // 声明了 routeMeta.permission → 按码 hasPermission；未声明 → 按 role（渐进口径，与守卫 §6.4 对齐）；
@@ -62,6 +64,14 @@ export default defineComponent({
       openKeys.value = activeGroup ? [activeGroup.path || activeGroup.title] : []
     })
 
+    // 菜单文案:i18n titleKey 优先(约定式 menu.* key,auto.ts menuKeyOfPath),
+    // 消息缺失回退中文 title——t() 读 locale 建立响应依赖,切语言 items computed 自动重算
+    const labelOf = (item: { title: string; titleKey?: string }): string => {
+      if (!item.titleKey) return item.title
+      const translated = t(item.titleKey)
+      return translated === item.titleKey ? item.title : translated
+    }
+
     // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)。
     // 对齐契约：icon 只归一级分组，二级项一律纯文字——二级若渲染 icon（哪怕名字无效的
     // 透明占位）会把文本右推 24px，与无 icon 的组错位（2026-09-17 实测踩中）
@@ -72,19 +82,19 @@ export default defineComponent({
           .filter((child: SidebarMenuNode) => !child.hidden)
           .map((child): SidebarMenuEntry => ({
             key: child.path!,
-            label: child.title
+            label: labelOf(child)
           }))
         if (children.length > 0) {
           return {
             key,
-            label: group.title,
+            label: labelOf(group),
             icon: group.icon ? <Icon name={group.icon}/> : undefined,
             children
           }
         }
         return {
           key,
-          label: group.title,
+          label: labelOf(group),
           icon: group.icon ? <Icon name={group.icon}/> : undefined
         }
       })
