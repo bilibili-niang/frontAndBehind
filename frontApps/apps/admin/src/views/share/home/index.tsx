@@ -95,8 +95,9 @@ export default defineComponent({
     const selectedSort = ref("createdAt");
     const tagList = ref<ShareTagItem[]>([]);
 
-    // 窄屏（≤640，与 index.scss 断点一致）筛选控件降为 middle 规格，压缩筛选区高度
-    const narrowQuery = window.matchMedia("(max-width: 640px)");
+    // 筛选区专用窄屏断点（≤480：真手机仍降为 middle 规格，桌面缩放不再误触发降档）。
+    // 卡片网格保持 640 断点防海报单列塌陷（见 index.scss 卡片网格段）——两处断点刻意不一致
+    const narrowQuery = window.matchMedia("(max-width: 480px)");
     const isNarrowViewport = ref(narrowQuery.matches);
     const syncNarrowViewport = () => {
       isNarrowViewport.value = narrowQuery.matches;

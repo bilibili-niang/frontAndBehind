@@ -97,9 +97,9 @@
   width: 100%;
 }
 
-// 窄屏：筛选区整体压缩——控件降为 middle 规格（tsx 侧同步）、
-// 纵向堆叠（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
-@media (max-width: 640px) {
+// 筛选区窄屏压缩（≤480，与 tsx narrowQuery 一致；卡片网格的 640 是防单列塌陷，勿同步改）——
+// 控件降为 middle 规格（tsx 侧同步）、纵向堆叠（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
+@media (max-width: 480px) {
   .share-home__hero {
     margin-bottom: var(--ice-spacing-md);
     padding: var(--ice-spacing-md) var(--ice-spacing-sm);
