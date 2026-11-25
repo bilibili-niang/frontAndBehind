@@ -1,6 +1,7 @@
 import { defineComponent, ref, computed, type VNode } from 'vue'
 import { Tabs, TabPane, Tree, Tag, Button } from '@pkg/ui'
 import useModal from '../../../hooks/useModal'
+import { coreT } from '../../../locale'
 import {
   getPermissionTree,
   getRolePermissionIds,
@@ -10,12 +11,12 @@ import {
 } from '../../../api/permission'
 import './permModal.scss'
 
-/** type → 中文分组名（§2.2 四级粒度） */
-const TYPE_LABEL: Record<number, string> = {
-  1: '页面',
-  2: '展示区域',
-  3: '按钮',
-  4: '接口'
+/** type → i18n key（§2.2 四级粒度；渲染时 coreT，语言切换安全） */
+const TYPE_KEY: Record<number, string> = {
+  1: 'perm.type.page',
+  2: 'perm.type.sectionLong',
+  3: 'perm.type.button',
+  4: 'perm.type.api'
 }
 
 /** 弹窗操作的目标角色（列表行） */
@@ -38,7 +39,7 @@ const renderLeafTitle = (leaf: PermissionLeaf): VNode => (
     <span class="perm-leaf-name">{leaf.name}</span>
     <code class="perm-leaf-code">{leaf.code}</code>
     {leaf.type === 4 && leaf.remark ? <span class="perm-leaf-remark">{leaf.remark}</span> : null}
-    {leaf.apiBound ? <Tag color="processing">有接口拦截</Tag> : null}
+    {leaf.apiBound ? <Tag color="processing">{coreT('perm.role.apiBound')}</Tag> : null}
   </div>
 )
 
@@ -57,7 +58,10 @@ const buildTree = (mods: PermissionModuleNode[], includeTypes: number[]) => {
       })
       children.push({
         key: `t:${m.module}:${g.type}`,
-        title: `${TYPE_LABEL[g.type] || '分组'}（${leaves.length}）`,
+        title: coreT('perm.role.groupCount', {
+          label: TYPE_KEY[g.type] ? coreT(TYPE_KEY[g.type]) : coreT('perm.type.group'),
+          n: leaves.length
+        }),
         children: leaves
       })
     }
@@ -141,7 +145,7 @@ export const openRolePermissionModal = (record: RoleRow, onSaved?: () => void) =
       }
     }
     modal = useModal({
-      title: `权限分配 · ${record.displayName || record.name || ''}`,
+      title: coreT('perm.role.assignTitle', { name: record.displayName || record.name || '' }),
       width: 800,
       rootClassName: 'ice-perm-modal',
       content: () => (
@@ -150,7 +154,7 @@ export const openRolePermissionModal = (record: RoleRow, onSaved?: () => void) =
             activeKey={tabKey.value}
             onUpdate:activeKey={(k: string) => (tabKey.value = k)}
           >
-            <TabPane key="func" tab={`功能权限（${func.leafIds.size}）`}>
+            <TabPane key="func" tab={coreT('perm.role.funcTab', { n: func.leafIds.size })}>
               <Tree
                 class="ice-perm-tree"
                 checkable
@@ -161,7 +165,7 @@ export const openRolePermissionModal = (record: RoleRow, onSaved?: () => void) =
                 onUpdate:checkedKeys={makeOnCheck(func.leafIds) as any}
               />
             </TabPane>
-            <TabPane key="api" tab={`接口权限（${api.leafIds.size}）`}>
+            <TabPane key="api" tab={coreT('perm.role.apiTab', { n: api.leafIds.size })}>
               <Tree
                 class="ice-perm-tree"
                 checkable
@@ -174,16 +178,16 @@ export const openRolePermissionModal = (record: RoleRow, onSaved?: () => void) =
             </TabPane>
           </Tabs>
           <p class="ice-perm-modal-tip">
-            只保存叶子权限点；勾选按钮/区域时后端会自动补齐同域页面权限（防悬空授权）。
+            {coreT('perm.role.tip')}
           </p>
         </div>
       ),
       actions: () => (
         <>
           <Button type="primary" loading={saving.value} onClick={doSave}>
-            保存
+            {coreT('perm.action.save')}
           </Button>
-          <Button onClick={() => modal?.destroy?.()}>取消</Button>
+          <Button onClick={() => modal?.destroy?.()}>{coreT('core.confirm.cancel')}</Button>
         </>
       )
     })

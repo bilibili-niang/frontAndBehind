@@ -1,6 +1,7 @@
 // 账号管理（权限管理 → 账号管理）
 // 操作列全部通过 useCrud 暴露的 onCreate / onUpdate / onToggleStatus / onRemove 调用
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import useCrud from '../../../hooks/useCrud'
 import useModal from '../../../hooks/useModal'
 import { useSearchTable, useTableAction } from '../../../components/search-table'
@@ -39,6 +40,7 @@ type AccountFormData = AccountRecord & { password?: string; roleIds?: string[] }
 export default defineComponent({
   name: 'PermissionAccount',
   setup() {
+    const { t } = useI18n()
     // 角色下拉候选项（页面加载即拉一次，供编辑弹窗多选）
     const roleOptions = ref<{ label: string; value: string }[]>([])
     getRoleList({ current: 1, size: 100 }).then((res) => {
@@ -46,7 +48,7 @@ export default defineComponent({
       const records: Array<{ id: string; name: string; displayName?: string; status?: number }> =
         res.getData()?.records || []
       roleOptions.value = records.map((r) => ({
-        label: `${r.displayName || r.name}${r.status !== 1 ? '（停用）' : ''}`,
+        label: `${r.displayName || r.name}${r.status !== 1 ? t('perm.account.roleDisabled') : ''}`,
         value: r.id
       }))
     })
@@ -55,7 +57,7 @@ export default defineComponent({
 
     // useCrud 必须先于 useSearchTable 声明，否则操作列闭包引用不到 onCreate / onUpdate
     const { onCreate, onUpdate, onToggleStatus, onRemove } = useCrud<AccountFormData>({
-      title: '账号',
+      title: () => t('perm.account.crudTitle'),
       defaultValue: () => ({
         id: '',
         userName: '',
@@ -76,43 +78,43 @@ export default defineComponent({
         type: 'object',
         properties: {
           userName: {
-            title: '账号名称',
+            title: t('perm.field.userName'),
             type: 'string',
             required: true,
             config: {
-              placeholder: '请输入账号名称（2-10 位）'
+              placeholder: t('perm.field.userNamePh')
             }
           },
           phoneNumber: {
-            title: '手机号',
+            title: t('perm.field.phone'),
             type: 'string',
             // 仅新建必填：存量用户大量 phone=null，update 也必填会把无手机号用户锁死在表单外
             // （2026-11-19 实测：编辑弹窗确定被「手机号必需」拦截，P2-2 角色分配无法提交）
             required: type === 'create',
             config: {
-              placeholder: '请输入 11 位手机号'
+              placeholder: t('perm.field.phonePh')
             }
           },
           email: {
-            title: '邮箱',
+            title: t('perm.field.email'),
             type: 'string',
             // 后端 /api/user/create 不接受 email，新建时隐藏；编辑可改
             hidden: type === 'create',
             config: {
-              placeholder: '请输入邮箱（可选）'
+              placeholder: t('perm.field.emailPh')
             }
           },
           roleId: {
-            title: '角色 ID',
+            title: t('perm.field.roleId'),
             type: 'number',
             // 后端 /api/user/create 不接受 roleId；改由 roleIds 多选随编辑表单提交（POST /api/role/assign）
             hidden: true,
             config: {
-              placeholder: '默认 1（普通用户）'
+              placeholder: t('perm.field.roleIdPh')
             }
           },
           roleIds: {
-            title: '角色',
+            title: t('perm.field.role'),
             type: 'array',
             // 编辑弹窗多选下拉（§7.2 去穿梭框）；新建时隐藏（创建后在列表编辑分配）
             hidden: type === 'create',
@@ -120,17 +122,17 @@ export default defineComponent({
             config: {
               mode: 'multiple',
               options: roleOptions.value,
-              placeholder: '选择角色（可多选，不选 = 无角色）'
+              placeholder: t('perm.field.rolePh')
             }
           },
           password: {
-            title: '初始密码',
+            title: t('perm.field.password'),
             type: 'string',
             required: type === 'create',
             // 编辑时隐藏密码字段；如需重置请走「重置密码」按钮
             hidden: type === 'update',
             config: {
-              placeholder: '请输入初始密码'
+              placeholder: t('perm.field.passwordPh')
             }
           }
         }
@@ -162,7 +164,9 @@ export default defineComponent({
           if (!roleRes || roleRes.code !== 200) {
             return {
               code: roleRes?.code || 500,
-              msg: `${roleRes?.msg || '角色保存失败'}（账号资料已保存）`
+              msg: roleRes?.msg
+                ? `${roleRes.msg}${t('perm.account.roleSavedSuffix')}`
+                : t('perm.account.roleSaveFailedFull')
             }
           }
         }
@@ -175,28 +179,28 @@ export default defineComponent({
     const openResetPasswordModal = (record: AccountRecord) => {
       const newPassword = ref('')
       useModal({
-        title: `重置「${record.userName}」的密码`,
+        title: t('perm.account.resetTitle', { name: record.userName }),
         width: 420,
-        okText: '确认重置',
+        okText: t('perm.account.resetOk'),
         content: () => (
           <Input
             v-model:value={newPassword.value}
             type="password"
-            placeholder="请输入新密码"
+            placeholder={t('perm.account.newPasswordPh')}
             autocomplete="new-password"
           />
         ),
         onOk: async () => {
           if (!newPassword.value) {
-            message.warning('请输入新密码')
+            message.warning(t('perm.account.newPasswordPh'))
             return Promise.reject(new Error('empty password'))
           }
           const res: any = await $accountResetPassword(record.id, { password: newPassword.value })
           if (res?.code === 200 || res?.success) {
-            message.success(res?.msg || '重置密码成功')
+            message.success(res?.msg || t('perm.account.resetSuccess'))
             return Promise.resolve()
           }
-          message.error(res?.msg || '重置密码失败')
+          message.error(res?.msg || t('perm.account.resetFail'))
           return Promise.reject(res)
         }
       })
@@ -205,22 +209,22 @@ export default defineComponent({
     // 解绑 GitHub：管理侧代操作（自我解绑在安全设置页），确认后清绑定并刷新
     const confirmUnbindGithub = (record: AccountRecord) => {
       Modal.confirm({
-        title: '确认解绑 GitHub',
-        content: `解绑后「${record.userName}」将只能使用账号密码登录；若该账号为 GitHub 独立建号（gh_ 前缀），请先确认其密码可用。`,
-        okText: '确认解绑',
+        title: t('perm.account.unbindTitle'),
+        content: t('perm.account.unbindContent', { name: record.userName }),
+        okText: t('perm.account.unbindOk'),
         okType: 'danger',
         async onOk() {
           try {
             const res: any = await $accountUnbindGithub(record.id)
             if (res?.code === 200 || res?.success) {
-              message.success(res?.msg || '已解绑')
+              message.success(res?.msg || t('perm.account.unbindSuccess'))
               refresh()
               return Promise.resolve()
             }
-            message.error(res?.msg || '解绑失败')
+            message.error(res?.msg || t('perm.account.unbindFail'))
             return Promise.reject(res)
           } catch (e: any) {
-            message.error(e?.message || '解绑失败')
+            message.error(e?.message || t('perm.account.unbindFail'))
             return Promise.reject(e)
           }
         }
@@ -229,42 +233,42 @@ export default defineComponent({
 
     const { Table, refresh } = useSearchTable({
       requestURL: '/api/user/list',
-      toolbar: (
+      toolbar: () => (
         <Button type="primary" onClick={() => onCreate()}>
-          添加账号
+          {t('perm.account.add')}
         </Button>
       ),
-      filter: {
+      filter: () => ({
         list: [
           {
             key: 'userName',
-            label: '账号名称',
+            label: t('perm.field.userName'),
             type: 'input',
             fixed: true
           }
         ]
-      },
-      table: {
+      }),
+      table: () => ({
         columns: [
           {
-            title: '账号名称',
+            title: t('perm.field.userName'),
             dataIndex: 'userName',
             width: 120
           },
           {
-            title: '手机号',
+            title: t('perm.field.phone'),
             dataIndex: 'phoneNumber',
             width: 130,
             customRender: ({ text }) => text || '-'
           },
           {
-            title: '邮箱',
+            title: t('perm.field.email'),
             dataIndex: 'email',
             width: 200,
             customRender: ({ text }) => text || '-'
           },
           {
-            title: '角色',
+            title: t('perm.field.role'),
             dataIndex: 'roles',
             width: 180,
             customRender: ({ text }: { text: any[] }) => {
@@ -286,22 +290,22 @@ export default defineComponent({
             }
           },
           {
-            title: '类型',
+            title: t('perm.field.type'),
             dataIndex: 'roles',
             width: 90,
             customRender: ({ record }: { record: AccountRecord }) => {
               // 双轨收敛：由装配的 roles 派生管理员类型（isAdmin 列已删）
               const isAdmin = hasAdminRole(record)
-              return <Tag color={isAdmin ? 'primary' : 'default'}>{isAdmin ? '管理员' : '普通'}</Tag>
+              return <Tag color={isAdmin ? 'primary' : 'default'}>{isAdmin ? t('perm.account.admin') : t('perm.account.normal')}</Tag>
             }
           },
           {
-            title: '登录渠道',
+            title: t('perm.account.channel'),
             dataIndex: 'githubId',
             width: 160,
             customRender: ({ record }: { record: AccountRecord }) => {
               if (!record.githubId) {
-                return <Tag>密码登录</Tag>
+                return <Tag>{t('perm.account.passwordLogin')}</Tag>
               }
               return (
                 <span class="channel-cell">
@@ -312,22 +316,22 @@ export default defineComponent({
             }
           },
           {
-            title: '状态',
+            title: t('perm.field.status'),
             dataIndex: 'status',
             width: 90,
             customRender: ({ text }) => (
               <Tag color={text === COMMON_STATUS_ON ? 'success' : 'default'}>
-                {text === COMMON_STATUS_ON ? '启用' : '禁用'}
+                {text === COMMON_STATUS_ON ? t('perm.status.enable') : t('perm.status.disable')}
               </Tag>
             )
           },
           {
-            title: '创建时间',
+            title: t('perm.field.createdAt'),
             dataIndex: 'createdAt',
             width: 180
           },
           {
-            title: '操作',
+            title: t('perm.field.actions'),
             width: 260,
             fixed: 'right',
             customRender: ({ record }: { record: AccountRecord }) => {
@@ -335,13 +339,13 @@ export default defineComponent({
               return useTableAction({
                 list: [
                   {
-                    title: '编辑',
+                    title: t('perm.action.edit'),
                     type: 'default',
                     disabled: isAdmin,
                     onClick: () => onUpdate(record as any)
                   },
                   {
-                    title: record.status === COMMON_STATUS_ON ? '禁用' : '启用',
+                    title: record.status === COMMON_STATUS_ON ? t('perm.status.disable') : t('perm.status.enable'),
                     type: record.status === COMMON_STATUS_ON ? 'danger' : 'default',
                     disabled: isAdmin,
                     onClick: () =>
@@ -352,13 +356,13 @@ export default defineComponent({
                       )
                   },
                   {
-                    title: '重置密码',
+                    title: t('perm.account.resetPwd'),
                     type: 'default',
                     disabled: isAdmin,
                     onClick: () => openResetPasswordModal(record)
                   },
                   {
-                    title: '解绑',
+                    title: t('perm.account.unbind'),
                     type: 'danger',
                     // useTableAction 只消费 hidden（show 字段无消费逻辑，勿用）
                     hidden: !record.githubId,
@@ -366,7 +370,7 @@ export default defineComponent({
                     onClick: () => confirmUnbindGithub(record)
                   },
                   {
-                    title: '删除',
+                    title: t('perm.action.delete'),
                     type: 'danger',
                     disabled: isAdmin,
                     onClick: () =>
@@ -380,7 +384,7 @@ export default defineComponent({
             }
           }
         ]
-      }
+      })
     })
 
     return () => <Table/>

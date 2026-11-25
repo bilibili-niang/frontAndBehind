@@ -1,7 +1,8 @@
 import { useCrud } from '../../../../lib'
+import { coreT } from '../../../locale'
 
 const { onCreate, onUpdate } = useCrud({
-  title: '账号管理',
+  title: () => coreT('perm.basic.crudTitle'),
   defaultValue() {
     return {
       userName: '',
@@ -14,30 +15,30 @@ const { onCreate, onUpdate } = useCrud({
       type: 'object',
       properties: {
         userName: {
-          title: '账号名称',
+          title: coreT('perm.field.userName'),
           type: 'string',
           required: true,
           config: {
-            placeholder: '请输入账号名称'
+            placeholder: coreT('perm.field.userNamePh2')
           }
         },
         phoneNumber: {
-          title: '账号',
+          title: coreT('perm.field.account'),
           type: 'string',
           required: true,
           config: {
-            placeholder: '请输入账号'
+            placeholder: coreT('perm.field.accountPh')
           }
         },
         password: {
-          title: '账户密码',
+          title: coreT('perm.field.accountPassword'),
           type: 'string',
           required: true,
           condition: (rootV: any) => {
             return rootV?.isEditor != true
           },
           config: {
-            placeholder: '请输入密码'
+            placeholder: coreT('perm.field.accountPasswordPh')
           }
         },
       }

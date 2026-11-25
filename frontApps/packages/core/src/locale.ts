@@ -17,3 +17,17 @@ export const toAntdLocale = (bcp47: string): AppAntdLocale => {
   if (bcp47.startsWith('ja')) return 'ja_JP'
   return 'zh_CN'
 }
+
+/**
+ * core 包翻译槽（.docs/11-25 多语言需求 D5）：宿主 main.ts 注册 i18n 翻译函数。
+ * 供 core 内非组件上下文使用（useCrud 弹窗标题在点击时组合、
+ * openRolePermissionModal 独立函数——useI18n 拿不到实例的场景）。
+ * 注册先于任何路由懒加载 chunk 求值；未注册兜底返回 key。
+ */
+type CoreTranslator = (key: string, params?: Record<string, unknown>) => string
+let coreTranslator: CoreTranslator | null = null
+export const setCoreTranslator = (t: CoreTranslator): void => {
+  coreTranslator = t
+}
+export const coreT = (key: string, params?: Record<string, unknown>): string =>
+  coreTranslator ? coreTranslator(key, params) : key

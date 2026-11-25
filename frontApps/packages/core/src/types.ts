@@ -12,11 +12,12 @@ export interface Schema {
 export type CommonStatus = 0 | 1
 
 export interface UseCrudOptions<T = any> {
-  title: string
+  /** 弹窗标题；支持取值函数——在弹窗打开时求值，语言切换后下一次打开即新语言（.docs/11-25） */
+  title: string | (() => string)
   width?: number
-  createTitle?: string
-  updateTitle?: string
-  removeTitle?: string
+  createTitle?: string | (() => string)
+  updateTitle?: string | (() => string)
+  removeTitle?: string | (() => string)
   schema: Schema | ((type: 'create' | 'update') => Schema)
   value?: any
   onChange?: (value: any) => void

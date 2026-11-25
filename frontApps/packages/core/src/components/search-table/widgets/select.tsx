@@ -1,5 +1,6 @@
 import { Select } from '@pkg/ui'
 import { computed, defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import './styles/select.scss'
 import { commonSearchTableWidgetPropsDefine } from './types'
 
@@ -9,6 +10,7 @@ export default defineComponent({
   name: 'fw_select',
   props: commonSearchTableWidgetPropsDefine,
   setup(props) {
+    const { t } = useI18n()
     const customizable = computed(() => {
       return props.config?.customizable === true
     })
@@ -69,7 +71,7 @@ export default defineComponent({
             options={optionsRef.value}
             optionFilterProp={_configOptionFilterProp ?? 'label'}
             placeholder={
-              _configPlaceholder ?? (customizable.value && isFocus.value ? '请选择或自定义输入' : undefined)
+              _configPlaceholder ?? (customizable.value && isFocus.value ? t('core.selectCustom') : undefined)
             }
             value={props.value as any}
             onChange={(v: any) => props.onChange?.(v)}
