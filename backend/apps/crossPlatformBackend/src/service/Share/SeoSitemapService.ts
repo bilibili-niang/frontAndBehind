@@ -84,6 +84,16 @@ async function fetchSitemapRows(): Promise<SitemapRows> {
   return { shares, works }
 }
 
+/** XML 五字符转义——loc 含作品 slug（源自标题，可能带裸 & 空格等），未转义会导致整份 sitemap 解析失败（2026-11-25 修复） */
+function escapeXml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
 /** 由共享数据拼出单站点 XML（loc 用该站点根） */
 function buildSitemapXmlFor(siteBase: string, rows: SitemapRows): string {
   // priority：静态入口 1.0 / 资源详情 0.8 / 作品页 0.7；changefreq 按内容形态
@@ -96,7 +106,7 @@ function buildSitemapXmlFor(siteBase: string, rows: SitemapRows): string {
       changefreq: 'weekly'
     })),
     ...rows.works.map(w => ({
-      loc: `${siteBase}/share/work/${w.key}`,
+      loc: `${siteBase}/share/work/${encodeURIComponent(w.key)}`,
       updatedAt: w.updatedAt ? new Date(w.updatedAt).toISOString() : null,
       priority: '0.7',
       changefreq: 'weekly'
@@ -107,7 +117,7 @@ function buildSitemapXmlFor(siteBase: string, rows: SitemapRows): string {
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls
       .map(u =>
-        `  <url>\n    <loc>${u.loc}</loc>\n` +
+        `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n` +
         (u.updatedAt ? `    <lastmod>${u.updatedAt}</lastmod>\n` : '') +
         `    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
       )
