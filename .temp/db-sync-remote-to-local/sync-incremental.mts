@@ -413,14 +413,15 @@ async function main() {
     if (!incCol) { tasks.push({ name, mode: 'full', reason: '无 updatedAt/createdAt 列', watermark: '', est, incCol, insertOnly }); continue }
     if (!hasUnique) { tasks.push({ name, mode: 'full', reason: '无唯一键，无法幂等 UPSERT', watermark: '', est, incCol, insertOnly }); continue }
     if (st && st.ddl_hash && st.ddl_hash !== hash) { tasks.push({ name, mode: 'full', reason: '结构变更(' + st.ddl_hash + '→' + hash + ')', watermark: '', est, incCol, insertOnly }); continue }
-    if (st) { tasks.push({ name, mode: 'inc', reason: '水位 ' + st.watermark + (insertOnly ? '（按 ' + incCol + '，仅插入）' : ''), watermark: String(st.watermark || ''), est, incCol, insertOnly }); continue }
-    // 无状态：计数播种启发式（刚跑过全量）或转全量
+    if (st && st.watermark) { tasks.push({ name, mode: 'inc', reason: '水位 ' + st.watermark + (insertOnly ? '（按 ' + incCol + '，仅插入）' : ''), watermark: String(st.watermark), est, incCol, insertOnly }); continue }
+    // 无状态或空水位（如 0 行表全量后落了空水位）：计数播种启发式（刚跑过全量）或转全量
     const rcRows = await q(rConn0, 'SELECT COUNT(*) c FROM ' + bt(name)) as any[]
     const lcRows = await q(lConn0, 'SELECT COUNT(*) c FROM ' + bt(name)) as any[]
     if (Number(rcRows[0].c) === Number(lcRows[0].c)) {
       const mxRows = await q(rConn0, 'SELECT MAX(' + bt(incCol) + ') m FROM ' + bt(name)) as any[]
       const wm = typeof mxRows[0].m === 'string' ? mxRows[0].m : ''
-      tasks.push({ name, mode: 'inc', reason: '播种水位 ' + (wm || '(空)') + '（计数相等 ' + fmt(Number(rcRows[0].c)) + (insertOnly ? '，按 ' + incCol + ' 仅插入' : '') + '）', watermark: wm, est, incCol, insertOnly })
+      if (!wm) { tasks.push({ name, mode: 'full', reason: '计数相等但无可用水位（空表或 MAX 为空，全量成本低）', watermark: '', est, incCol, insertOnly }); continue }
+      tasks.push({ name, mode: 'inc', reason: '播种水位 ' + wm + '（计数相等 ' + fmt(Number(rcRows[0].c)) + (insertOnly ? '，按 ' + incCol + ' 仅插入' : '') + '）', watermark: wm, est, incCol, insertOnly })
     } else {
       tasks.push({ name, mode: 'full', reason: '计数不等(' + fmt(Number(rcRows[0].c)) + '≠' + fmt(Number(lcRows[0].c)) + ')且无水位', watermark: '', est, incCol, insertOnly })
     }

@@ -83,3 +83,4 @@ npx tsx ../../../.temp/db-sync-remote-to-local/sync-incremental.mts --force --re
   - 坑2：mysql2 流式查询 `rawConn.query({sql})` 不传 `values` 时 `?` 占位符原样发给服务器报语法错误
   - 坑3：`reopen()` 曾漏重建 `lConn` 导致全表级联失败；压缩协议偶发 `packets out of order` 连接悬挂 → 加 90s 流卡死看门狗
 - ⚠️ ~~待办~~ 已闭环：2026-11-24 11:4x 服务器 122.51.117.18 整机不可达约 40 分钟；12:23 恢复后执行 `--force --rebuild=workflow_run_step`，50 表增量追平 46,352 行 + 1 表重建，6m24s 完成，无删除漂移，本地库重新对齐生产
+- 2026-11-25：增量实测通过（51 表 5m40s，更新 2,166 行 + workflow_run_step 全量 50,956 行，无删除漂移）；同日修复空水位坑——状态表水位为 `''` 时 `WHERE updatedAt >= ''` 被 MySQL 拒绝（Incorrect DATETIME value），曾致 5 张空表逐个「增量失败转全量」走异常回退路径；修复后空水位改走计数播种分支，播种不出（0 行表 MAX 为空）直接按全量计划，不再走异常回退
