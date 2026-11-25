@@ -28,6 +28,29 @@
       "sizePlaceholder": "文件大小(MB)"
     },
     "selectCustom": "请选择或自定义输入",
+    "rangePicker": {
+      "today": "今日", "yesterday": "昨日", "tomorrow": "明日",
+      "thisWeek": "本周", "lastWeek": "上周", "thisMonth": "本月", "lastMonth": "上月",
+      "thisYear": "今年", "lastYear": "去年",
+      "past7": "过去 7 天", "past14": "过去 14 天", "past30": "过去 30 天", "past90": "过去 90 天",
+      "future7": "未来 7 天", "future14": "未来 14 天",
+      "past": "过去", "future": "未来", "static": "静态", "custom": "自定义",
+      "quickSelect": "快捷选择",
+      "selectPrompt": "请选择",
+      "specificDate": "具体日期",
+      "chooseRange": "选择日期范围",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "week": { "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "日" },
+      "enterPositive": "请输入正整数",
+      "enterDays": "请输入天数",
+      "day": "天",
+      "start": "开始",
+      "end": "结束",
+      "pastDays": "过去 {n} 天",
+      "futureDays": "未来 {n} 天",
+      "referenceDate": "参考日期"
+    },
     "confirm": {
       "cancel": "取消",
       "batchLimit": "单次最多{verb} {max} 条，当前已选 {count} 条，请减少选中数量"

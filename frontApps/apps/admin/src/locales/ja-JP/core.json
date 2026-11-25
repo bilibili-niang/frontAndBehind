@@ -28,6 +28,29 @@
       "sizePlaceholder": "サイズ(MB)"
     },
     "selectCustom": "選択するかカスタム入力",
+    "rangePicker": {
+      "today": "今日", "yesterday": "昨日", "tomorrow": "明日",
+      "thisWeek": "今週", "lastWeek": "先週", "thisMonth": "今月", "lastMonth": "先月",
+      "thisYear": "今年", "lastYear": "去年",
+      "past7": "過去7日", "past14": "過去14日", "past30": "過去30日", "past90": "過去90日",
+      "future7": "今後7日", "future14": "今後14日",
+      "past": "過去", "future": "未来", "static": "固定", "custom": "カスタム",
+      "quickSelect": "クイック選択",
+      "selectPrompt": "選択してください",
+      "specificDate": "固定日付",
+      "chooseRange": "日付範囲を選択",
+      "startDate": "開始日",
+      "endDate": "終了日",
+      "week": { "1": "月", "2": "火", "3": "水", "4": "木", "5": "金", "6": "土", "7": "日" },
+      "enterPositive": "正の整数を入力",
+      "enterDays": "日数を入力",
+      "day": "日",
+      "start": "開始",
+      "end": "終了",
+      "pastDays": "過去 {n} 日",
+      "futureDays": "今後 {n} 日",
+      "referenceDate": "基準日"
+    },
     "confirm": {
       "cancel": "キャンセル",
       "batchLimit": "1回あたり最大 {max} 件の{verb}、現在 {count} 件選択中 —選択数を減らしてください"
