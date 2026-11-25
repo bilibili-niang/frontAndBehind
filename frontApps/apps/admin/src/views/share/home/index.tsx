@@ -91,8 +91,8 @@ export default defineComponent({
         ];
       }
     };
-    // 默认评分最高（2026-09-19 用户定档）；无评分的组由后端垫底
-    const selectedSort = ref("rating");
+    // 默认最新收录（2026-11-25 用户改档，替代 2026-09-19 的评分最高默认）；无评分的组由后端垫底
+    const selectedSort = ref("createdAt");
     const tagList = ref<ShareTagItem[]>([]);
 
     // 窄屏（≤640，与 index.scss 断点一致）筛选控件降为 middle 规格，压缩筛选区高度
