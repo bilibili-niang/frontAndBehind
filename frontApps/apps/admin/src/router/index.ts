@@ -6,6 +6,7 @@ import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore, setLoginRequiredHandler} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
 import { openLoginModal } from '@/composables/authFlow'
+import { startRouteLoading, finishRouteLoading, needRouteSkeleton } from '@/composables/useRouteLoading'
 
 const defaultRoutePath = '/landing'
 
@@ -118,7 +119,14 @@ router.addRoute({
 // 生产部署切换后，旧会话引用的 chunk hash 已被新部署删除，动态 import 会 404
 // （控制台表现为 Failed to fetch dynamically imported module + 页面白屏）。
 // 捕获此类错误整页重载一次，用新 index.html 引用的新 chunk；5 秒内只重载一次防循环
+// 导航完成（组件 chunk 已加载、组件即将挂载）→ 收起路由骨架，交给页面自带骨架
+router.afterEach(() => {
+  finishRouteLoading()
+})
+
 router.onError((error) => {
+  // 导航异常同样收骨架，防止 chunk 加载失败把骨架卡在屏上
+  finishRouteLoading()
   const message = String((error as Error)?.message || '')
   if (!/Failed to fetch dynamically imported module|Importing a module script failed|Loading( CSS)? chunk .* failed/i.test(message)) {
     return
@@ -159,6 +167,10 @@ router.beforeEach(async (to, _from, next) => {
   // 0. 全局设置页面标题与 SEO 兜底 meta（routeMeta 声明了 description/keywords/noindex 才写；
   //    页面组件仍可用 useSeoMeta 覆盖更具体的值，卸载恢复由 useSeoMeta 自管）
   applyDocumentTitle(to)
+  // 路由 chunk 加载期骨架（2026-11-25 详情页「无骨架」修复 A 方案）：
+  // C 端详情页组件懒加载，chunk 加载段整页白屏——导航起点即开骨架（120ms 延迟防快导航闪帧），
+  // 由 afterEach 在导航完成（含 chunk 加载）后收起，交给页面自带骨架无缝接管
+  if (needRouteSkeleton(to.path)) startRouteLoading()
   const seoMeta = getRawRouteMeta(to.path)
   const head = document.head
   const ensureMeta = (name: string, content: string) => {

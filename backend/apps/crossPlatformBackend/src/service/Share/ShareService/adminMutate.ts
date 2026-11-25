@@ -62,15 +62,23 @@ export async function detail(shareRepo: ShareRepository, id: string) {
   }
 
   const plain = share.get({ plain: true }) as any
-  plain.tags = await shareTagService.getShareTags(id)
-  // C 端「包含作品」区块：资源 ↔ 作品边（多季资源逐季一条）。
-  // 字段名 worksFilms 与管理端 adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，
-  // 此前 C 端接口不带该字段导致区块永不渲染
-  plain.worksFilms = await shareRepo.findShareWorks(id)
-  // item 化（.docs/09-22 步骤5）：详情内容清单新数据源（evidence.paths 多路径）；
-  // 与 worksFilms 并行返回，前端 ContentList 优先消费 shareItems，切稳后旧字段下线。
-  // 0923 规范化后 listShareItems 返回 plain 数组（元素无 .get，旧 map 会在运行时 TypeError）
-  plain.shareItems = await shareItemService.listShareItems(id)
+  // 2026-11-25 详情提速（B 方案）：三项彼此独立，原串行 = 3 次远程库往返；
+  // 改 Promise.all 并行后详情接口省 2 个 RTT（C 端详情页「加载慢」排查）。
+  // 各字段语义不变：
+  // - tags：资源标签 chips
+  // - worksFilms：C 端「包含作品」区块，资源 ↔ 作品边（多季资源逐季一条）；字段名与管理端
+  //   adminDetail 对齐——前端 detail 页 worksOfShare 早已按此消费，此前 C 端接口不带该字段导致区块永不渲染
+  // - shareItems：item 化（.docs/09-22 步骤5）详情内容清单（evidence.paths 多路径）；
+  //   前端 ContentList 优先消费 shareItems，切稳后旧字段下线；0923 规范化后返回 plain 数组
+  //   （元素无 .get，旧 map 会在运行时 TypeError）
+  const [tags, worksFilms, shareItems] = await Promise.all([
+    shareTagService.getShareTags(id),
+    shareRepo.findShareWorks(id),
+    shareItemService.listShareItems(id),
+  ])
+  plain.tags = tags
+  plain.worksFilms = worksFilms
+  plain.shareItems = shareItems
   return plain
 }
 
