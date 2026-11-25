@@ -1,0 +1,79 @@
+{
+  "shareAdmin": {
+    "col": {
+      "title": "标题", "platform": "平台", "extractCode": "提取码", "type": "类型", "source": "来源",
+      "viewCount": "浏览", "status": "状态", "linkStatus": "链接状态", "tree": "文件树",
+      "aiReview": "AI 识别", "metaMatch": "刮削状态", "createdAt": "发布时间", "actions": "操作"
+    },
+    "action": { "detail": "详情", "restore": "还原", "hardDelete": "硬删除", "copy": "复制" },
+    "code": {
+      "free": "免码", "invalid": "失效", "missing": "缺码", "unchecked": "待检测",
+      "hasCode": "有提取码", "copied": "提取码已复制"
+    },
+    "tree": { "withTree": "有文件树", "withoutTree": "无文件树", "has": "有树", "none": "无树" },
+    "ai": { "unreviewed": "未审查", "kind": "类型 {kind}", "rejected": "未采纳作品 {n}" },
+    "deleted": "已删除",
+    "filter": { "keyword": "标题", "country": "国家/地区", "countryAll": "全部国家/地区" },
+    "verb": { "refresh": "刷新", "check": "检测", "match": "匹配", "action": "操作" },
+    "status": { "on": "上架", "off": "下架" },
+    "detail": {
+      "title": "资源详情", "openUrl": "打开网盘链接", "copyUrl": "复制链接",
+      "copied": "复制链接成功", "checkLink": "检测此链接"
+    },
+    "confirm": {
+      "hardTitle": "硬删除确认", "hardOk": "确认硬删除",
+      "hardContent": "将硬删除（物理删除）资源 {name}（{platform}），此操作不可恢复。",
+      "hardWarn": "记录与其作品/标签关联将一并从数据库清除，无法再还原，请谨慎操作。",
+      "batchDeleteTitle": "批量删除", "batchDeleteOk": "确定删除",
+      "batchDeleteContent": "将对选中的 {n} 条资源执行删除（软删）。",
+      "batchDeleteWarn": "软删记录可在「已删除」筛选下单条恢复；已在删除中的记录自动跳过，实际生效条数以结果提示为准。",
+      "batchDeleteDone": "批量删除完成：删除 {deleted} 条，跳过 {skipped} 条",
+      "batchHardTitle": "批量硬删除", "batchHardOk": "确认硬删除",
+      "batchHardContent": "将对选中的 {n} 条资源执行硬删除（物理删除），此操作不可恢复。",
+      "batchHardWarn": "仅「已删除」记录会被彻底清除，未删除记录自动跳过；彻底删除后无法再还原，请谨慎操作。",
+      "batchHardDone": "彻底删除完成：删除 {deleted} 条，跳过 {skipped} 条",
+      "batchRestoreTitle": "批量恢复", "batchRestoreOk": "确定恢复",
+      "batchRestoreContent": "将对选中的 {n} 条资源执行恢复（清除删除标记并复位上架）。",
+      "batchRestoreWarn": "仅「已删除」记录会被恢复，未删除记录自动跳过；实际生效条数以结果提示为准。",
+      "batchRestoreDone": "批量恢复完成：恢复 {restored} 条，跳过 {skipped} 条",
+      "batchStatusTitle": "批量{action}", "batchStatusOk": "确定{action}",
+      "batchStatusContent": "将对选中的 {n} 条资源执行{action}操作。",
+      "batchStatusWarn": "已删除（软删）记录不会被操作；实际生效条数以结果提示为准。",
+      "batchStatusDone": "已{action} {n} 条",
+      "tmdbTitle": "批量匹配 TMDB", "tmdbOk": "开始匹配",
+      "tmdbContent": "将对选中的 {n} 条资源重新执行：",
+      "tmdbStep1": "1. 探测网盘分享的真实标题/文件树",
+      "tmdbStep2": "2. 用真实标题匹配 TMDB 官方条目并覆盖现有元数据",
+      "tmdbWarn": "注意：已正确匹配的记录也会被重新匹配覆盖。"
+    },
+    "jobs": {
+      "linkEmpty": "没有待检测的链接", "linkRunning": "链接检测中",
+      "linkProgress": "链接检测中 {current}/{total}（有效 {valid} / 失效 {invalid} / 异常 {error}）…",
+      "linkDone": "检测完成：有效 {valid} / 失效 {invalid} / 异常 {error}，共 {total} 条",
+      "alreadyRunning": "已有{label}任务进行中，请等待完成",
+      "toBackground": "耗时较长，已转入后台继续执行，结果请稍后刷新查看",
+      "treeEmpty": "没有可刷新的资源", "treeRunning": "文件树刷新中",
+      "treeProgress": "文件树刷新中 {current}/{total}（更新 {updated} / 无树 {unchanged} / 失败 {failed}）…",
+      "treeDone": "文件树刷新完成：更新 {updated} / 无树 {unchanged} / 失败 {failed}，共 {total} 条",
+      "tmdbEmpty": "没有可匹配的记录", "tmdbRunning": "TMDB 匹配中",
+      "tmdbProgress": "TMDB 匹配中 {current}/{total}{step}（成功 {enriched} / 未匹配 {notFound} / 失败 {failed}）…",
+      "tmdbStep": "：{label}",
+      "tmdbDone": "TMDB 匹配完成：成功 {enriched} / 未匹配 {notFound} / 失败 {failed}，共 {total} 条",
+      "excelEmpty": "没有可导入的新记录（全部重复或为空）", "excelRunning": "Excel 导入中",
+      "excelProgress": "Excel 导入中 {current}/{total}（新增 {inserted} / 重复 {duplicated} / 失败 {errors}）…",
+      "excelDone": "Excel 导入完成：新增 {inserted} / 重复 {duplicated} / 失败 {errors}，共 {total} 条"
+    },
+    "excel": {
+      "title": "Excel 导入资源",
+      "previewFail": "预览失败", "onlyXlsx": "仅支持 .xlsx 文件", "tooLarge": "文件超过 10MB 上限",
+      "dropzoneTitle": "点击或拖拽文件到此处", "dropzoneHint": "支持 .xlsx（≤10MB），自动识别「网盘」列并洗净入库",
+      "reselect": "重新选择", "parsing": "解析中…",
+      "importable": "可导入 {n} 条", "rowsSheets": "共 {rows} 行 / {sheets} 个 sheet",
+      "skipPlaceholder": "占位文本", "skipEmpty": "空", "skipInvalid": "无效",
+      "skipFileDup": "文件内重复", "skipDbExists": "库内已存在",
+      "thTitle": "标题", "thPlatform": "平台", "thStatus": "状态",
+      "linkValid": "有效", "linkInvalid": "失效",
+      "startImport": "开始导入（{n} 条）", "nothing": "没有可导入的新记录"
+    }
+  }
+}

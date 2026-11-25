@@ -33,6 +33,8 @@ import {
 } from "./constants";
 
 interface TableColumnsDeps {
+  /** i18n 翻译函数（页面 setup 捕获，工厂在 table: () => (...) 渲染期求值） */
+  t: (key: string, params?: Record<string, unknown>) => string;
   /** 移动端视口（matchMedia 同步；标题列固定左侧/宽度收窄） */
   isMobileViewport: Ref<boolean>;
   /** 「类型」列头筛选选项（reactive 数组，异步拉取后 push 动态更新） */
@@ -53,6 +55,7 @@ interface TableColumnsDeps {
 
 export const useTableColumns = (deps: TableColumnsDeps) => {
   const {
+    t,
     isMobileViewport,
     resourceTagOptions,
     resourceTagIds,
@@ -69,14 +72,14 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     // 移动端横滚时标题固定左侧保持行上下文，宽度同步收窄（2026-10-09 移动端展示优化）
     {
       dataIndex: "title",
-      title: "标题",
+      title: t("shareAdmin.col.title"),
       width: isMobileViewport.value ? 150 : 260,
       fixed: isMobileViewport.value ? "left" : undefined,
       ellipsis: true,
     },
     {
       dataIndex: "platform",
-      title: "平台",
+      title: t("shareAdmin.col.platform"),
       width: 100,
       filters: toColumnFilters(platformColumnFilterOptions),
       filterMultiple: false,
@@ -95,9 +98,9 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       dataIndex: "extractCode",
       // 列头过滤走派生态 codeStatus（columnKey 决定过滤参数名）
       key: "codeStatus",
-      title: "提取码",
+      title: t("shareAdmin.col.extractCode"),
       width: 130,
-      filters: toColumnFilters(CODE_STATUS_FILTER_OPTIONS),
+      filters: toColumnFilters(CODE_STATUS_FILTER_OPTIONS, t),
       filterMultiple: false,
       customRender: ({ record }: any) => {
         const status = deriveCodeStatus(record);
@@ -110,23 +113,23 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
               <Button
                 type="link"
                 size="small"
-                onClick={() => copyText(record.extractCode!, "提取码已复制")}
+                onClick={() => copyText(record.extractCode!, t("shareAdmin.code.copied"))}
               >
-                复制
+                {t("shareAdmin.action.copy")}
               </Button>
             </span>
           );
         }
         return (
           <Tag color={status.color} size="small">
-            {status.label}
+            {status.label ?? (status.labelKey ? t(status.labelKey) : "")}
           </Tag>
         );
       },
     },
     {
       dataIndex: "tags",
-      title: "类型",
+      title: t("shareAdmin.col.type"),
       width: 120,
       filters: toColumnFilters(resourceTagOptions),
       filterMultiple: false,
@@ -149,7 +152,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     },
     {
       dataIndex: "sourceType",
-      title: "来源",
+      title: t("shareAdmin.col.source"),
       width: 80,
       filters: toColumnFilters(
         SOURCE_TYPE_TAG_OPTIONS.filter((o) => o.value !== "all"),
@@ -167,16 +170,16 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
         );
       },
     },
-    { dataIndex: "viewCount", title: "浏览", width: 80, sorter: true },
+    { dataIndex: "viewCount", title: t("shareAdmin.col.viewCount"), width: 80, sorter: true },
     {
       dataIndex: "status",
-      title: "状态",
+      title: t("shareAdmin.col.status"),
       width: 100,
       filters: toColumnFilters(SHARE_STATUS_TAG_OPTIONS),
       filterMultiple: false,
       customRender: ({ record, text }: any) => {
         // 0929：软删行（deletedAt 非空）优先显示「已删除」徽章；还原走操作列
-        if (record.deletedAt) return <Tag size="small">已删除</Tag>;
+        if (record.deletedAt) return <Tag size="small">{t("shareAdmin.deleted")}</Tag>;
         const conf = SHARE_STATUS_TAG_LABEL[text as number];
         return conf ? (
           <Tag color={conf.color} size="small">
@@ -189,7 +192,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     },
     {
       dataIndex: "linkStatus",
-      title: "链接状态",
+      title: t("shareAdmin.col.linkStatus"),
       width: 100,
       filters: toColumnFilters(LINK_STATUS_TAG_OPTIONS),
       filterMultiple: false,
@@ -207,25 +210,25 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     {
       // 是否有文件树（hasTree 生成列布尔投影；与提取码「免码」判定同源口径）
       dataIndex: "hasTree",
-      title: "文件树",
+      title: t("shareAdmin.col.tree"),
       width: 90,
       filters: toColumnFilters([
-        { label: "有文件树", value: "true" },
-        { label: "无文件树", value: "false" },
-      ]),
+        { label: t("shareAdmin.tree.withTree"), value: "true" },
+        { label: t("shareAdmin.tree.withoutTree"), value: "false" },
+      ], t),
       filterMultiple: false,
       customRender: ({ record }: any) =>
         record.hasTree ? (
           <Tag color="green" size="small">
-            有树
+            {t("shareAdmin.tree.has")}
           </Tag>
         ) : (
-          <Tag size="small">无树</Tag>
+          <Tag size="small">{t("shareAdmin.tree.none")}</Tag>
         ),
     },
     {
       dataIndex: "aiReviewStatus",
-      title: "AI 识别",
+      title: t("shareAdmin.col.aiReview"),
       width: 110,
       filters: toColumnFilters(
         AI_REVIEW_STATUS_TAG_OPTIONS.filter((o) => o.value !== ""),
@@ -234,7 +237,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       customRender: ({ record }: any) => {
         const status = record.aiReviewStatus as
           string | null | undefined;
-        if (!status) return <Tag size="small">未审查</Tag>;
+        if (!status) return <Tag size="small">{t("shareAdmin.ai.unreviewed")}</Tag>;
         const conf = AI_REVIEW_STATUS_TAG_LABEL[status];
         if (!conf) return <Tag size="small">{status}</Tag>;
         const result = record.aiReviewResult as
@@ -242,9 +245,9 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
         // hover 摘要：内容类型/误匹配作品数（2026-10-04 列表瘦载荷：后端只投影 kind +
         // rejectedWorksCount，完整审计 JSON 不再随列表下发）
         const parts: string[] = [];
-        if (result?.kind) parts.push(`类型 ${result.kind}`);
+        if (result?.kind) parts.push(t("shareAdmin.ai.kind", { kind: result.kind }));
         if (result?.rejectedWorksCount)
-          parts.push(`未采纳作品 ${result.rejectedWorksCount}`);
+          parts.push(t("shareAdmin.ai.rejected", { n: result.rejectedWorksCount }));
         return (
           <Tag
             color={conf.color}
@@ -258,7 +261,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     },
     {
       dataIndex: "metaMatchStatus",
-      title: "刮削状态",
+      title: t("shareAdmin.col.metaMatch"),
       width: 100,
       filters: toColumnFilters(META_MATCH_STATUS_TAG_OPTIONS),
       filterMultiple: false,
@@ -275,20 +278,20 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
     },
     {
       dataIndex: "createdAt",
-      title: "发布时间",
+      title: t("shareAdmin.col.createdAt"),
       width: 160,
       sorter: true,
       customRender: ({ text }: any) => formatDate(text) || "-",
     },
     {
       dataIndex: "actions",
-      title: "操作",
+      title: t("shareAdmin.col.actions"),
       width: 150,
       fixed: "right",
       customRender: ({ record }: any) => (
         <div class="share-list-row-actions">
           <Button size="small" onClick={() => handleViewDetail(record)}>
-            详情
+            {t("shareAdmin.action.detail")}
           </Button>
           {/* 2026-10-06 操作组与详情页同步：正常行内嵌 ShareResourceActions（检测/刷树/上下架/刮削/
             手动匹配/AI 识别/编辑标签/恢复/删除 全量，WS 进度内建）；软删行（deletedAt 非空）组件
@@ -300,14 +303,14 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
                 type="primary"
                 onClick={() => handleRestore(record)}
               >
-                还原
+                {t("shareAdmin.action.restore")}
               </Button>
               <Button
                 size="small"
                 danger
                 onClick={() => handleHardDelete(record)}
               >
-                硬删除
+                {t("shareAdmin.action.hardDelete")}
               </Button>
             </span>
           ) : (

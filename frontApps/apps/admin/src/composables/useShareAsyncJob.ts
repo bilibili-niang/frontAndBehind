@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { message } from '@pkg/ui'
+import { useI18n } from 'vue-i18n'
 import { realtimeClient, type RealtimeEvent } from '@/services/realtimeClient'
 
 /**
@@ -57,6 +58,8 @@ export interface ProgressStepHint {
 export function useShareAsyncJob<P extends object, S extends object>(
   options: ShareAsyncJobOptions<P, S>
 ) {
+  // 调用方均在 setup（页面/弹窗装配期）；闭包 t 供 toast 触发时求值
+  const { t } = useI18n()
   const active = ref(false)
   let unsubs: Array<() => void> = []
   let timeoutTimer: ReturnType<typeof setTimeout> | null = null
@@ -74,7 +77,7 @@ export function useShareAsyncJob<P extends object, S extends object>(
 
   const run = async () => {
     if (active.value) {
-      message.warning(`已有${options.runningLabel.replace(/中$/, '')}任务进行中，请等待完成`)
+      message.warning(t('shareAdmin.jobs.alreadyRunning', { label: options.runningLabel.replace(/中$/, '') }))
       return
     }
     active.value = true
@@ -94,7 +97,7 @@ export function useShareAsyncJob<P extends object, S extends object>(
     message.loading({ key: options.msgKey, content: `${options.runningLabel} 0/${total}…`, duration: 0 })
     timeoutTimer = setTimeout(() => {
       teardown(true)
-      message.info('耗时较长，已转入后台继续执行，结果请稍后刷新查看')
+      message.info(t('shareAdmin.jobs.toBackground'))
     }, total * options.estimateMsPerItem + options.bufferMs)
     unsubs = [
       realtimeClient.subscribe(
