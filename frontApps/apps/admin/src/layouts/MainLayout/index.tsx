@@ -1,11 +1,13 @@
 import './style.scss'
 import { computed, defineComponent, KeepAlive, onBeforeUnmount, onMounted, ref, watch , defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { menuTree } from '@/router/auto'
 import { Button, Icon } from '@pkg/ui'
 import { ROUTE_META_PURE_INTERFACE } from '@pkg/core'
 import AppUserDropdown from '../../components/appUserDropdown'
 import MessageBell from '../../components/MessageBell'
+import LocaleToggle from '../../components/localeToggle'
 import SidebarMenu from '../../components/sidebarMenu'
 // 装修头部异步化（2026-10-13 性能优化③）：装修库 222 文件+vant 全量移出首屏主链路，
 // 仅 pureInterface 页面（原 test 页已下线）真正渲染时才按需加载
@@ -19,6 +21,7 @@ export default defineComponent({
     setup() {
       const route = useRoute()
       const r = useRouter()
+      const { t } = useI18n()
       const expanded = ref<Record<string, boolean>>({})
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
@@ -195,7 +198,7 @@ export default defineComponent({
                       <Button
                         type="text"
                         class="topbar-menu-toggle"
-                        aria-label="打开导航菜单"
+                        aria-label={t('common.openNavMenu')}
                         icon={<Icon name="menu"/>}
                         onClick={() => {
                           sidebarOpen.value = !sidebarOpen.value
@@ -209,16 +212,16 @@ export default defineComponent({
                     {!pureInterface.value && !isMobile.value && (
                       <span
                         class="topbar-focus-toggle-wrap"
-                        title={focusMode.value
-                          ? '退出专注模式'
+                        title={t(focusMode.value
+                          ? 'common.focusExit'
                           : sidebarCollapsed.value
-                            ? '进入专注模式（顶栏也收起）；再点一次恢复侧边栏'
-                            : '收起侧边栏（鼠标贴近屏幕左缘可临时唤出）'}
+                            ? 'common.focusEnter'
+                            : 'common.focusCollapse')}
                       >
                         <Button
                           type="text"
                           class="topbar-focus-toggle"
-                          aria-label={focusMode.value ? '退出专注模式' : sidebarCollapsed.value ? '展开侧边栏或进入专注模式' : '收起侧边栏'}
+                          aria-label={t(focusMode.value ? 'common.focusExit' : sidebarCollapsed.value ? 'common.focusEnter' : 'common.focusCollapse')}
                           icon={<Icon name={focusMode.value ? 'menu' : sidebarCollapsed.value ? 'right-solid' : 'left'}/>}
                           onClick={cycleSidebarMode}
                         />
@@ -233,7 +236,7 @@ export default defineComponent({
                         }}
                         icon={<Icon name="back-one"/>}
                       >
-                        返回
+                        {t('common.back')}
                       </Button>
                     )}
 
@@ -244,7 +247,9 @@ export default defineComponent({
                       :
                       <div class="topbar-user-actions">
                         {/* 消息盒子铃铛（0925）：后台异步任务回执，WS 实时未读角标 */}
-                        <MessageBell/>
+                        {/* 语言切换（.docs/11-25 多语言需求）：三语原生名不随界面翻译 */}
+<LocaleToggle/>
+<MessageBell/>
                         <AppUserDropdown />
                       </div>
                     }

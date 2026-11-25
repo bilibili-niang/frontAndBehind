@@ -57,6 +57,12 @@ export type { DatePickerProps } from './components/datePicker/index'
 export { default as Popover } from './components/popover/index'
 export { default as UserDropdown } from './components/userDropdown/index'
 
+// antd 官方三语文案包（.docs/11-25 多语言需求）：供 BaseApp ConfigProvider locale 使用
+// 走本包转出口，业务代码遵守「只从 @pkg/ui 导入」约束
+export { default as antdLocaleZhCN } from 'ant-design-vue/components/locale/zh_CN'
+export { default as antdLocaleEnUS } from 'ant-design-vue/components/locale/en_US'
+export { default as antdLocaleJaJP } from 'ant-design-vue/components/locale/ja_JP'
+
 export {
   ConfigProvider,
   message,

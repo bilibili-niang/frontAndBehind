@@ -1,0 +1,43 @@
+{
+  "core": {
+    "filter": {
+      "search": "Search",
+      "reset": "Reset",
+      "more": "More",
+      "collapse": "Collapse",
+      "widgetMissing": "Widget \"{type}\" not found, check your config"
+    },
+    "table": {
+      "loading": "Loading...",
+      "loadFailed": "Failed to load, please retry later",
+      "total": "{n} total",
+      "range": ", showing {from} ~ {to}",
+      "rangeSingle": ", showing {from}",
+      "selectedItems": "{count}／{total} selected",
+      "selectedColumns": "{n} columns selected",
+      "columnSettings": "Columns",
+      "tabLabel": "Table {n}",
+      "deadAction": "You clicked \"{title}\" but nothing happened",
+      "requestURLWarning": "requestURL is required"
+    },
+    "sizeCondition": {
+      "label": "Size condition",
+      "gte": "≥",
+      "lte": "≤",
+      "eq": "=",
+      "sizePlaceholder": "Size (MB)"
+    },
+    "selectCustom": "Select or type a custom value",
+    "confirm": {
+      "cancel": "Cancel",
+      "batchLimit": "At most {max} items per {verb}, {count} selected — please select fewer"
+    },
+    "delete": {
+      "okText": "Delete",
+      "tip": "Delete",
+      "confirmTitle": "Confirm: {tip}?",
+      "content": "Are you sure you want to {tip} {name}?",
+      "success": "Done"
+    }
+  }
+}

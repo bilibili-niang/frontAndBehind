@@ -1,4 +1,5 @@
-import { ConfigProvider, Empty, EmptyImage } from '@pkg/ui'
+import { appLocale } from '../../locale'
+import { ConfigProvider, Empty, EmptyImage, antdLocaleZhCN as zhCN, antdLocaleEnUS as enUS, antdLocaleJaJP as jaJP } from '@pkg/ui'
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { PREFIX_CLS } from '@pkg/config'
 import { theme as antdTheme } from '@pkg/ui'
@@ -38,8 +39,11 @@ export default defineComponent({
         algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {}
       } as any
+      // antd 组件内置文案随语言响应式切换(需求 .docs/11-25/admin多语言需求.md D6):
+      // 宿主 useLocale 写 appLocale,这里读值建立响应依赖
+      const antdLocale = { zh_CN: zhCN, en_US: enUS, ja_JP: jaJP }[appLocale.value]
       return (
-        <ConfigProvider prefixCls={PREFIX_CLS} theme={themeConfig} renderEmpty={renderEmptyHandler}>
+        <ConfigProvider prefixCls={PREFIX_CLS} locale={antdLocale} theme={themeConfig} renderEmpty={renderEmptyHandler}>
           <div class={`${PREFIX_CLS}-base-app`}>{slots.default?.()}</div>
           <Progress/>
         </ConfigProvider>

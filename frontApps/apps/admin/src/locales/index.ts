@@ -1,0 +1,85 @@
+/**
+ * i18n 实例装配(admin 应用运行时多语言,需求 .docs/11-25/admin多语言需求.md)
+ *
+ * - vue-i18n@9 组合式(legacy:false),TSX 下 useI18n 使用
+ * - zh-CN 消息 eager 打包(默认语言,SSG/首屏零闪烁);en-US/ja-JP 动态 import 按需加载
+ * - 消息按域拆分 JSON(common/menu/shareAdmin/sharePublic/...),切语言整包切换
+ * - 与 @pkg/core 共享同一实例:core 组件内 useI18n 直接可用(app.use(i18n) 全局注册)
+ */
+import { createI18n } from 'vue-i18n'
+import zhCNCommon from './zh-CN/common.json'
+import zhCNMenu from './zh-CN/menu.json'
+import zhCNCore from './zh-CN/core.json'
+
+export type AppLocale = 'zh-CN' | 'en-US' | 'ja-JP'
+
+export const LOCALE_STORAGE_KEY = 'locale'
+export const DEFAULT_LOCALE: AppLocale = 'zh-CN'
+export const SUPPORTED_LOCALES: AppLocale[] = ['zh-CN', 'en-US', 'ja-JP']
+
+/**
+ * 每语言的消息域文件清单(common/menu/core/...):新增域时在此登记 import
+ * (静态可分析,避免 Vite 动态模板 import 打不进产物)
+ */
+const zhCNMessages = { ...zhCNCommon, ...zhCNMenu, ...zhCNCore }
+type LocaleBundle = () => Promise<Record<string, any>>
+const mergeBundles = (mods: any[]): Record<string, any> =>
+  Object.assign({}, ...mods.map((m) => m?.default ?? m))
+
+const lazyMessages: Record<Exclude<AppLocale, 'zh-CN'>, LocaleBundle> = {
+  'en-US': () =>
+    Promise.all([import('./en-US/common.json'), import('./en-US/menu.json'), import('./en-US/core.json')]).then(mergeBundles),
+  'ja-JP': () =>
+    Promise.all([import('./ja-JP/common.json'), import('./ja-JP/menu.json'), import('./ja-JP/core.json')]).then(mergeBundles),
+}
+
+/** 已加载 locale 缓存(避免重复动态 import) */
+const loaded = new Set<AppLocale>(['zh-CN'])
+
+/**
+ * 应用级 i18n 单例(模块级创建:main.ts app.use(i18n) 前 detectLocale 已可用)
+ * 
+ * 同一实例供宿主与 @pkg/core 共享(D5)
+ */
+export const i18n = createAppI18n(detectLocale())
+
+/**
+ * 语言检测链:localStorage → navigator.languages → 默认 zh-CN
+ */
+export function detectLocale(): AppLocale {
+  if (typeof window === 'undefined') return DEFAULT_LOCALE
+  const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as AppLocale | null
+  if (saved && SUPPORTED_LOCALES.includes(saved)) return saved
+  const nav = (navigator.languages ?? [navigator.language]).find((l) =>
+    SUPPORTED_LOCALES.some((s) => l.toLowerCase().startsWith(s.slice(0, 2)))
+  )
+  if (nav) return (SUPPORTED_LOCALES.find((s) => nav.toLowerCase().startsWith(s.slice(0, 2))) ?? DEFAULT_LOCALE)
+  return DEFAULT_LOCALE
+}
+
+/**
+ * 创建 i18n 实例(zh-CN 消息随包;en/ja 由 ensureLocaleMessages 首次动态载入)
+ */
+export function createAppI18n(initialLocale: AppLocale) {
+  return createI18n({
+    legacy: false,
+    locale: initialLocale,
+    fallbackLocale: 'zh-CN',
+    messages: { 'zh-CN': zhCNMessages },
+    missingWarn: false,
+    fallbackWarn: false,
+  })
+}
+
+/**
+ * 异步装载某 locale 的消息(已缓存则空操作);返回装载后的 locale
+ */
+export async function ensureLocaleMessages(i18n: ReturnType<typeof createAppI18n>, locale: AppLocale): Promise<void> {
+  if (loaded.has(locale)) return
+  if (locale === 'zh-CN') return
+  const mod = await lazyMessages[locale]()
+  // json 模块默认导出
+  const messages = (mod as any).default ?? mod
+  i18n.global.setLocaleMessage(locale, messages)
+  loaded.add(locale)
+}
