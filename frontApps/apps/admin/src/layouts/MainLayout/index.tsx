@@ -9,6 +9,10 @@ import AppUserDropdown from '../../components/appUserDropdown'
 import MessageBell from '../../components/MessageBell'
 import LocaleToggle from '../../components/localeToggle'
 import SidebarMenu from '../../components/sidebarMenu'
+// 路由 chunk 加载期骨架（2026-11-25 详情页「无骨架」修复 A 方案）：
+// C 端详情页组件懒加载，chunk 期整页白屏——导航期间用通用骨架顶上，与页面自带骨架无缝衔接
+import RouteLoadingSkeleton from '../../components/RouteLoadingSkeleton'
+import { routeLoading } from '@/composables/useRouteLoading'
 // 装修头部异步化（2026-10-13 性能优化③）：装修库 222 文件+vant 全量移出首屏主链路，
 // 仅 pureInterface 页面（原 test 页已下线）真正渲染时才按需加载
 // ⚠️ loader 必须直接返回组件（.then(m => m.renderHeader)）——
@@ -113,7 +117,12 @@ export default defineComponent({
         sidebarOpen.value = false
       })
 
-      return () => (
+      // 路由 chunk 加载期骨架（A 方案）：导航 share/detail、share/work 期间为 true，
+      // 覆盖组件懒加载的白屏段；导航完成即收，交给页面自带骨架（两段视觉连续）
+      return () =>
+        routeLoading.value ? (
+          <RouteLoadingSkeleton />
+        ) : (
         <>
           {pageOnly.value ? (
             <div class="main-layout__page-only">
@@ -289,7 +298,7 @@ export default defineComponent({
             </div>
           )}
         </>
-      )
+        )
     }
   }
 )
