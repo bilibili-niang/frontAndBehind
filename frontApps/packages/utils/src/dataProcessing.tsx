@@ -2,6 +2,9 @@
 // 注意:为避免与 @pkg/ui / @pkg/core 形成 ESM 循环依赖,
 // 这里改为函数内 dynamic import,模块加载时不再触发反向依赖
 
+// i18nBridge 无依赖纯模块,静态引入不构成反向依赖(.docs/11-25 多语言需求)
+import { bridgeT } from './i18nBridge'
+
 export const commonUpdate = async (
   recordId: string,
   v: boolean | object,
@@ -57,22 +60,21 @@ export const commonDelete = async (
     import('@pkg/ui'),
     import('@pkg/core')
   ])
-  const tip = record.tip || '删除'
+  const tip = record.tip || bridgeT('core.delete.tip', '删除')
   Modal.confirm({
-    title: `是否确认${tip}`,
+    title: bridgeT('core.delete.confirmTitle', `是否确认${tip}`, { tip }),
     // 删除属高危操作：禁点蒙层关闭（防连点误关后误以为无确认），
     // 默认焦点落在「取消」而非「确定」（防弹窗弹出后回车直接删除）
     maskClosable: false,
     autoFocusButton: 'cancel',
-    okText: record.okText || '删除',
+    okText: record.okText || bridgeT('core.delete.okText', '删除'),
     okType: 'danger',
-    cancelText: '取消',
+    cancelText: bridgeT('core.confirm.cancel', '取消'),
     content: record.customContent?.(record) ? (
       record.customContent(record)
     ) : (
-      <>
-        确定要{tip} <span class="color-warn">{record.name}</span> 吗？
-      </>
+      // 默认内容走 i18n 纯文本插值(原 span 高亮随多语言收敛移除;customContent 路径不受影响)
+      bridgeT('core.delete.content', `确定要{tip} {name} 吗？`, { tip, name: record.name })
     ),
     onOk: () => {
       Promise.resolve(deleteRequest(record.id))
@@ -86,7 +88,7 @@ export const commonDelete = async (
           const ok = isChain ? true : !!res?.success
           if (ok) {
             if (record.successMsg !== '') {
-              message.success(record.successMsg || (isChain ? '' : res?.msg) || '操作成功')
+              message.success(record.successMsg || (isChain ? '' : res?.msg) || bridgeT('core.delete.success', '操作成功'))
             }
           } else {
             useRequestErrorMessage(res)

@@ -38,6 +38,7 @@ import request, {
 import {PREFIX_CLS} from '@pkg/config'
 import emitter from '../../utils/emitter'
 import {snakeCase} from 'lodash-es'
+import { useI18n } from 'vue-i18n'
 import uuid from '../../utils/uuid'
 import {
   useRequestErrorMessage
@@ -195,6 +196,7 @@ const SearchTable = defineComponent({
     toolbar: any
   }>,
   setup(props, {slots}) {
+    const { t } = useI18n()
     const isLoading = ref(false)
     const dataSourceRef = ref<any[]>([])
 
@@ -286,7 +288,7 @@ const SearchTable = defineComponent({
         return Promise.resolve()
       }
       if (!props.requestURL) {
-        message.warning('请设置 requestURL')
+        message.warning(t('core.table.requestURLWarning'))
         // 无数据源：正常结束（不 reject，避免调用方 unhandled rejection）
         return Promise.resolve()
       }
@@ -578,7 +580,7 @@ const SearchTable = defineComponent({
                 }}
                 checked={isAllChecked.value}
               />
-              &ensp; 已选 {props.multipleValue.value.length}／{dataSourceRef.value?.length} 项
+              &ensp; {t('core.table.selectedItems', { count: props.multipleValue.value.length, total: dataSourceRef.value?.length })}
             </div>
           </div>
         )
@@ -626,6 +628,7 @@ const SearchTable = defineComponent({
           try {
             wo.observe(document.documentElement)
           } catch {
+            // observe 失败不影响自适应宽度（存量空块补注释过 no-empty 门禁）
           }
           window.addEventListener('resize', calcMaxWidth)
         }
@@ -695,8 +698,8 @@ const SearchTable = defineComponent({
                       mode="multiple"
                       allowClear
                       maxTagCount={0}
-                      maxTagPlaceholder={(omitted: any[]) => `已选 ${omitted.length} 列`}
-                      placeholder="展示列"
+                      maxTagPlaceholder={(omitted: any[]) => t('core.table.selectedColumns', { n: omitted.length })}
+                      placeholder={t('core.table.columnSettings')}
                       size="small"
                       options={columnSettingsOptions.value}
                       modelValue={visibleColumnKeys.value}
@@ -705,24 +708,26 @@ const SearchTable = defineComponent({
                   )}
                   {isLoading.value ? (
                     <strong
-                      class="st-summary">加载中...</strong>
+                      class="st-summary">{t('core.table.loading')}</strong>
                   ) : successRef.value ? (
                     <strong class="st-summary">
-                      <span>共 {pagination.total || dataSourceRef.value.length} 条</span>
+                      <span>{t('core.table.total', { n: pagination.total || dataSourceRef.value.length })}</span>
                       {dataSourceRef.value.length > 1 ? (
                         <span>
-                          ，当前第 {(pagination.current - 1) * pagination.size + 1} ~{' '}
-                          {(pagination.current - 1) * pagination.size + dataSourceRef.value.length} 条
+                          {t('core.table.range', {
+                            from: (pagination.current - 1) * pagination.size + 1,
+                            to: (pagination.current - 1) * pagination.size + dataSourceRef.value.length,
+                          })}
                         </span>
                       ) : (
-                        pagination.total > 0 && `，当前第 ${(pagination.current - 1) * pagination.size + 1} 条`
+                        pagination.total > 0 && t('core.table.rangeSingle', { from: (pagination.current - 1) * pagination.size + 1 })
                       )}
                     </strong>
                   ) : errorRef.value ? (
                     <div class="st-error">
                       <Icon
                         name="error-bold"></Icon>
-                      <strong>加载失败，请稍后重试</strong>
+                      <strong>{t('core.table.loadFailed')}</strong>
                     </div>
                   ) : (
                     ''
@@ -920,6 +925,7 @@ const Comp = defineComponent({
     }
   },
   setup(props, {expose}) {
+    const { t } = useI18n()
     const current = ref(0)
     
     const toggle = (index: number) => {
@@ -950,7 +956,7 @@ const Comp = defineComponent({
                     item.type?.title ??
                     item.children?.[0]?.props?.title ??
                     item.props?.title ??
-                    `表格 ${index + 1}`}
+                    t('core.table.tabLabel', { n: index + 1 })}
                 </span>
               </div>
             )
@@ -1054,7 +1060,7 @@ export const useTableAction = (cfg: {
             if (item.onClick) {
               item.onClick()
             } else {
-              message.info(`你点击了「${item.title}」似乎没有发生什么事情`)
+              message.info(t('core.table.deadAction', { title: item.title }))
             }
           }
         }}

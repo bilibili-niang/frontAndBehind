@@ -10,6 +10,8 @@
 import type { VNodeChild } from "vue";
 import { Button, message } from "@pkg/ui";
 import { useModal } from "@pkg/core";
+import { useI18n } from "vue-i18n";
+import { bridgeT } from "@pkg/utils";
 
 export interface ConfirmActionOptions {
   title: string;
@@ -26,6 +28,7 @@ export interface ConfirmActionOptions {
 }
 
 export const useConfirmAction = (options: ConfirmActionOptions) => {
+  const { t } = useI18n();
   let modal: { close?: () => void } | null = null;
   modal = useModal({
     title: options.title,
@@ -50,7 +53,7 @@ export const useConfirmAction = (options: ConfirmActionOptions) => {
         >
           {options.confirmText}
         </Button>
-        <Button onClick={() => modal?.close?.()}>取消</Button>
+        <Button onClick={() => modal?.close?.()}>{t("core.confirm.cancel")}</Button>
       </>
     ),
   });
@@ -64,7 +67,7 @@ export const assertBatchLimit = (
 ): boolean => {
   if (ids.length <= max) return true;
   message.warning(
-    `单次最多${verb} ${max} 条，当前已选 ${ids.length} 条，请减少选中数量`,
+    bridgeT('core.confirm.batchLimit', `单次最多${verb} ${max} 条，当前已选 ${ids.length} 条，请减少选中数量`, { verb, max, count: ids.length }),
   );
   return false;
 };
