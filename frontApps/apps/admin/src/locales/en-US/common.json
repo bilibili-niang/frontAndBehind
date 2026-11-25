@@ -1,0 +1,25 @@
+{
+  "common": {
+    "langName": "English",
+    "search": "Search",
+    "reset": "Reset",
+    "confirm": "OK",
+    "cancel": "Cancel",
+    "close": "Close",
+    "more": "More",
+    "collapse": "Collapse",
+    "open": "Open",
+    "copy": "Copy",
+    "copied": "Copied",
+    "loading": "Loading…",
+    "noData": "No data",
+    "back": "Back",
+    "openNavMenu": "Open navigation menu",
+    "focusExit": "Exit focus mode",
+    "focusEnter": "Enter focus mode (top bar hidden too); click again to restore the sidebar",
+    "focusCollapse": "Collapse sidebar (hover near the left edge to reveal it)"
+  },
+  "lang": {
+    "switch": "Switch language"
+  }
+}

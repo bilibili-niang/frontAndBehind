@@ -3,12 +3,22 @@ import { createPinia } from 'pinia'
 import './styles/common.scss'
 import App from './App'
 import router from './router'
+import { i18n } from '@/locales'
+import { initLocale } from '@/composables/useLocale'
+import { setAppTranslator } from '@pkg/utils'
 import { useAuthStore } from '@/store/auth'
 import { authDirective, Auth } from '@pkg/core'
 
 const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
+
+// 多语言（.docs/11-25/admin多语言需求.md）：i18n 必须先于 mount 安装
+// initLocale：检测持久化语言 → 同步 html lang/dayjs/antd locale → en/ja 消息异步装载
+app.use(i18n)
+initLocale()
+// 命令式代码翻译桥(commonDelete/assertBatchLimit 等非组件层,见 utils i18nBridge)
+setAppTranslator((key, params) => i18n.global.t(key, params as any))
 
 // 权限指令与包裹组件全局注册（权限体系重建 P1：v-auth / <Auth>）
 app.directive('auth', authDirective)

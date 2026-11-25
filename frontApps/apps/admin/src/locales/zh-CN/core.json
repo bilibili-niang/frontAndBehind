@@ -1,0 +1,43 @@
+{
+  "core": {
+    "filter": {
+      "search": "搜索",
+      "reset": "重置",
+      "more": "更多",
+      "collapse": "收起",
+      "widgetMissing": "未找到控件 \"{type}\"，请检查配置"
+    },
+    "table": {
+      "loading": "加载中...",
+      "loadFailed": "加载失败，请稍后重试",
+      "total": "共 {n} 条",
+      "range": "，当前第 {from} ~ {to} 条",
+      "rangeSingle": "，当前第 {from} 条",
+      "selectedItems": "已选 {count}／{total} 项",
+      "selectedColumns": "已选 {n} 列",
+      "columnSettings": "展示列",
+      "tabLabel": "表格 {n}",
+      "deadAction": "你点击了「{title}」似乎没有发生什么事情",
+      "requestURLWarning": "请设置 requestURL"
+    },
+    "sizeCondition": {
+      "label": "大小条件",
+      "gte": "大于等于",
+      "lte": "小于等于",
+      "eq": "等于",
+      "sizePlaceholder": "文件大小(MB)"
+    },
+    "selectCustom": "请选择或自定义输入",
+    "confirm": {
+      "cancel": "取消",
+      "batchLimit": "单次最多{verb} {max} 条，当前已选 {count} 条，请减少选中数量"
+    },
+    "delete": {
+      "okText": "删除",
+      "tip": "删除",
+      "confirmTitle": "是否确认{tip}",
+      "content": "确定要{tip} {name} 吗？",
+      "success": "操作成功"
+    }
+  }
+}

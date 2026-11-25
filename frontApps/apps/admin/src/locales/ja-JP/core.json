@@ -1,0 +1,43 @@
+{
+  "core": {
+    "filter": {
+      "search": "検索",
+      "reset": "リセット",
+      "more": "もっと見る",
+      "collapse": "折りたたむ",
+      "widgetMissing": "ウィジェット「{type}」が見つかりません。設定を確認してください"
+    },
+    "table": {
+      "loading": "読み込み中...",
+      "loadFailed": "読み込みに失敗しました。後でもう一度お試しください",
+      "total": "全 {n} 件",
+      "range": "、{from} ~ {to} 件目を表示",
+      "rangeSingle": "、{from} 件目を表示",
+      "selectedItems": "{count}／{total} 件選択中",
+      "selectedColumns": "{n} 列を選択中",
+      "columnSettings": "列表示",
+      "tabLabel": "テーブル {n}",
+      "deadAction": "「{title}」をクリックしましたが何も起きませんでした",
+      "requestURLWarning": "requestURL を設定してください"
+    },
+    "sizeCondition": {
+      "label": "サイズ条件",
+      "gte": "以上",
+      "lte": "以下",
+      "eq": "等しい",
+      "sizePlaceholder": "サイズ(MB)"
+    },
+    "selectCustom": "選択するかカスタム入力",
+    "confirm": {
+      "cancel": "キャンセル",
+      "batchLimit": "1回あたり最大 {max} 件の{verb}、現在 {count} 件選択中 —選択数を減らしてください"
+    },
+    "delete": {
+      "okText": "削除",
+      "tip": "削除",
+      "confirmTitle": "{tip}を実行しますか",
+      "content": "{name} を{tip}してもよろしいですか？",
+      "success": "完了"
+    }
+  }
+}

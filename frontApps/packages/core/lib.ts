@@ -1,5 +1,6 @@
 // 基座组件
 import BaseApp from './src/components/baseApp'
+export * from './src/locale'
 import useCrud from './src/hooks/useCrud'
 import useModal from './src/hooks/useModal'
 import useImagePreview from './src/hooks/useImagePreview'
