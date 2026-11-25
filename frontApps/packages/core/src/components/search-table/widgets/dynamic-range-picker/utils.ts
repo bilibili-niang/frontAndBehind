@@ -41,6 +41,8 @@ export type DynamicDateShortcutsOptions = {
 
 export interface DynamicDateShortcut {
   title: string
+  /** i18n key（.docs/11-25）：渲染时 t 解析，title 保留中文兜底 */
+  titleKey: string
   key?: string
   hidden?: boolean
   stretch?: boolean
@@ -50,6 +52,7 @@ export interface DynamicDateShortcut {
 export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   {
     title: '今日',
+    titleKey: 'core.rangePicker.today',
     key: DynamicDateMode.TODAY,
     getValue(options: DynamicDateShortcutsOptions) {
       return [dayjs(options.referenceTime).startOf('day'), dayjs(options.referenceTime).endOf('day')]
@@ -57,6 +60,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '昨日',
+    titleKey: 'core.rangePicker.yesterday',
     key: DynamicDateMode.YESTERDAY,
     getValue(options: DynamicDateShortcutsOptions) {
       return [
@@ -67,6 +71,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '明日',
+    titleKey: 'core.rangePicker.tomorrow',
     key: DynamicDateMode.TOMORROW,
     getValue(options: DynamicDateShortcutsOptions) {
       return [
@@ -77,6 +82,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '本周',
+    titleKey: 'core.rangePicker.thisWeek',
     key: 'this_week',
     getValue(options: DynamicDateShortcutsOptions) {
       return [dayjs(options.referenceTime).startOf('week'), dayjs(options.referenceTime).endOf('week')]
@@ -84,6 +90,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '上周',
+    titleKey: 'core.rangePicker.lastWeek',
     key: 'last_week',
     getValue(options: DynamicDateShortcutsOptions) {
       return [
@@ -94,6 +101,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '本月',
+    titleKey: 'core.rangePicker.thisMonth',
     key: 'this_month',
     getValue(options: DynamicDateShortcutsOptions) {
       return [dayjs(options.referenceTime).startOf('month'), dayjs(options.referenceTime).endOf('month')]
@@ -101,6 +109,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '上月',
+    titleKey: 'core.rangePicker.lastMonth',
     key: 'last_month',
     getValue(options: DynamicDateShortcutsOptions) {
       return [
@@ -111,6 +120,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '今年',
+    titleKey: 'core.rangePicker.thisYear',
     key: 'this_year',
     getValue(options: DynamicDateShortcutsOptions) {
       return [dayjs(options.referenceTime).startOf('year'), dayjs(options.referenceTime).endOf('year')]
@@ -118,6 +128,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '去年',
+    titleKey: 'core.rangePicker.lastYear',
     key: 'last_year',
     hidden: true,
     getValue(options: DynamicDateShortcutsOptions) {
@@ -129,6 +140,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '过去 7 天',
+    titleKey: 'core.rangePicker.past7',
     key: 'past_7',
     getValue(options: DynamicDateShortcutsOptions) {
       return getPastNRange(dayjs(options.referenceTime), 7)
@@ -136,6 +148,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '过去 14 天',
+    titleKey: 'core.rangePicker.past14',
     key: 'past_14',
     getValue(options: DynamicDateShortcutsOptions) {
       return getPastNRange(dayjs(options.referenceTime), 14)
@@ -143,6 +156,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '过去 30 天',
+    titleKey: 'core.rangePicker.past30',
     key: 'past_30',
     hidden: true,
     getValue(options: DynamicDateShortcutsOptions) {
@@ -151,6 +165,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '过去 90 天',
+    titleKey: 'core.rangePicker.past90',
     key: 'past_90',
     hidden: true,
     getValue(options: DynamicDateShortcutsOptions) {
@@ -159,6 +174,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '未来 7 天',
+    titleKey: 'core.rangePicker.future7',
     key: 'future_7',
     getValue(options: DynamicDateShortcutsOptions) {
       return getFutureNRange(dayjs(options.referenceTime), 7)
@@ -166,6 +182,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '未来 14 天',
+    titleKey: 'core.rangePicker.future14',
     key: 'future_14',
     getValue(options?: DynamicDateShortcutsOptions) {
       return getFutureNRange(dayjs(options?.referenceTime), 14)
@@ -173,6 +190,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '过去',
+    titleKey: 'core.rangePicker.past',
     key: 'past',
     getValue(options: DynamicDateShortcutsOptions) {
       const { start, end } = options || {}
@@ -181,6 +199,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '未来',
+    titleKey: 'core.rangePicker.future',
     key: 'future',
     getValue(options: DynamicDateShortcutsOptions) {
       const { start, end } = options || {}
@@ -189,6 +208,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '静态',
+    titleKey: 'core.rangePicker.static',
     key: undefined,
     getValue(options: DynamicDateShortcutsOptions) {
       const { start, end } = options || {}
@@ -197,6 +217,7 @@ export const DynamicDateShortcuts: DynamicDateShortcut[] = [
   },
   {
     title: '自定义',
+    titleKey: 'core.rangePicker.custom',
     key: 'custom',
     // stretch: true,
     hidden: true,

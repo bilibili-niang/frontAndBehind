@@ -1,4 +1,5 @@
 import { defineComponent, ref, type PropType, reactive, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { commonSearchTableWidgetPropsDefine } from '../types'
 import './style.scss'
 import { Button, Icon, Input, JsonView, Popover, Switch, Tooltip, message } from '@pkg/ui'
@@ -18,6 +19,7 @@ export default defineComponent({
   name: 'fw_range-picker',
   props: commonSearchTableWidgetPropsDefine,
   setup(props) {
+    const { t } = useI18n()
     const isFocus = ref(false)
 
     const onSelect = () => {
@@ -36,7 +38,8 @@ export default defineComponent({
       if (!value.value) {
         return ''
       }
-      return DynamicDateShortcuts.find((item) => item.key === value.value)?.title
+      const item = DynamicDateShortcuts.find((s) => s.key === value.value)
+      return item ? t(item.titleKey) : ''
     })
 
     const range = computed(() => {
@@ -117,6 +120,7 @@ const DynamicRangePicker = defineComponent({
     close: () => true
   },
   setup(props, { emit }) {
+    const { t } = useI18n()
     const instance = ref(new DynamicDateRange(props.value))
 
     const onConfirm = () => {
@@ -131,7 +135,7 @@ const DynamicRangePicker = defineComponent({
     const ShortCuts = () => {
       return (
         <div class="g_dynamic-range-picker__short-cuts">
-          <div class="title">快捷选择</div>
+          <div class="title">{t('core.rangePicker.quickSelect')}</div>
           <div class="list">
             {DynamicDateShortcuts.map((item) => {
               if (item.hidden) {
@@ -146,7 +150,7 @@ const DynamicRangePicker = defineComponent({
 
               return (
                 <Button class={['item', item.stretch && 'stretch']} key={item.key} type={type} onClick={onClick}>
-                  {item.title}
+                  {t(item.titleKey)}
                 </Button>
               )
             })}
@@ -187,7 +191,7 @@ const DynamicRangePicker = defineComponent({
       if (currentShortcut === 'past') {
         return (
           <div class="g_dynamic-range-picker__dynamic-controls start">
-            <Tooltip title="请选择" open={target.mode === DynamicDateMode.STATIC && !target.date}>
+            <Tooltip title={t('core.rangePicker.selectPrompt')} open={target.mode === DynamicDateMode.STATIC && !target.date}>
               <Button
                 class="button"
                 type={target.mode === DynamicDateMode.STATIC ? 'primary' : 'default'}
@@ -195,11 +199,11 @@ const DynamicRangePicker = defineComponent({
                   target.mode = DynamicDateMode.STATIC
                 }}
               >
-                {target.mode === DynamicDateMode.STATIC && target.date ? target.date.format('YYYY-MM-DD') : '具体日期'}
+                {target.mode === DynamicDateMode.STATIC && target.date ? target.date.format('YYYY-MM-DD') : t('core.rangePicker.specificDate')}
               </Button>
             </Tooltip>
             <CustomDays
-              label="过去"
+              label={t('core.rangePicker.past')}
               checked={target.mode === DynamicDateMode.PAST}
               onClick={() => {
                 target.mode = DynamicDateMode.PAST
@@ -221,7 +225,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.TODAY
               }}
             >
-              今日
+              {t('core.rangePicker.today')}
             </Button>
             <Button
               class="button"
@@ -230,10 +234,10 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.TOMORROW
               }}
             >
-              明日
+              {t('core.rangePicker.tomorrow')}
             </Button>
             <CustomDays
-              label="未来"
+              label={t('core.rangePicker.future')}
               checked={target.mode === DynamicDateMode.FUTURE}
               onClick={() => {
                 target.mode = DynamicDateMode.FUTURE
@@ -264,7 +268,7 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.YESTERDAY
               }}
             >
-              昨日
+              {t('core.rangePicker.yesterday')}
             </Button>
             <Button
               class="button"
@@ -273,10 +277,10 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.TODAY
               }}
             >
-              今日
+              {t('core.rangePicker.today')}
             </Button>
             <CustomDays
-              label="过去"
+              label={t('core.rangePicker.past')}
               checked={target.mode === DynamicDateMode.PAST}
               onClick={() => {
                 target.mode = DynamicDateMode.PAST
@@ -298,10 +302,10 @@ const DynamicRangePicker = defineComponent({
                 target.mode = DynamicDateMode.STATIC
               }}
             >
-              具体日期
+              {t('core.rangePicker.specificDate')}
             </Button>
             <CustomDays
-              label="未来"
+              label={t('core.rangePicker.future')}
               checked={target.mode === DynamicDateMode.FUTURE}
               onClick={() => {
                 target.mode = DynamicDateMode.FUTURE
@@ -336,7 +340,7 @@ const DynamicRangePicker = defineComponent({
       return (
         <div class="g_dynamic-range-picker">
           <div class="g_dynamic-range-picker__header">
-            <h3>选择日期范围</h3>
+            <h3>{t('core.rangePicker.chooseRange')}</h3>
             {/* <div class="color-disabled">
               <Tooltip
                 title={
@@ -361,10 +365,10 @@ const DynamicRangePicker = defineComponent({
             </div>
             <div>
               <Button size="small" onClick={onCancel}>
-                取消
+                {t('core.confirm.cancel')}
               </Button>
               <Button class="st-margin-left-sm" size="small" type="primary" onClick={onConfirm}>
-                确定
+                {t('common.confirm')}
               </Button>
             </div>
           </div>
@@ -374,7 +378,7 @@ const DynamicRangePicker = defineComponent({
               <CustomControls />
               <div class="g_dynamic-range-picker__start-calendar">
                 <div class="title">
-                  <div>开始日期</div>
+                  <div>{t('core.rangePicker.startDate')}</div>
                   <DynamicControls1 />
                 </div>
                 <Calendar
@@ -387,7 +391,7 @@ const DynamicRangePicker = defineComponent({
               </div>
               <div class="g_dynamic-range-picker__end-calendar">
                 <div class="title">
-                  <div>结束日期</div>
+                  <div>{t('core.rangePicker.endDate')}</div>
                   <DynamicControls2 />
                 </div>
                 <Calendar
@@ -421,6 +425,7 @@ const Calendar = defineComponent({
     dateClick: (date: dayjs.Dayjs | string) => true
   },
   setup(props, { emit }) {
+    const { t } = useI18n()
     const dates = CalendarView.useComputedDates(props.calendar)
 
     const onItemClick = (item: (typeof dates.value)[number]) => {
@@ -452,13 +457,13 @@ const Calendar = defineComponent({
             </div>
           </div>
           <div class="days">
-            <i>一</i>
-            <i>二</i>
-            <i>三</i>
-            <i>四</i>
-            <i>五</i>
-            <i>六</i>
-            <i>日</i>
+            <i>{t('core.rangePicker.week.1')}</i>
+            <i>{t('core.rangePicker.week.2')}</i>
+            <i>{t('core.rangePicker.week.3')}</i>
+            <i>{t('core.rangePicker.week.4')}</i>
+            <i>{t('core.rangePicker.week.5')}</i>
+            <i>{t('core.rangePicker.week.6')}</i>
+            <i>{t('core.rangePicker.week.7')}</i>
           </div>
           <div class="dates number-font">
             {dates.value.map((item) => {
@@ -488,7 +493,8 @@ const Calendar = defineComponent({
 const CustomDays = defineComponent({
   props: {
     label: {
-      type: String as PropType<'过去' | '未来'>,
+      // 传入值已由调用方 t() 翻译（仅作展示，无按值比较）
+      type: String as PropType<string>,
       default: '过去'
     },
     checked: {
@@ -504,6 +510,7 @@ const CustomDays = defineComponent({
     change: (value: number) => true
   },
   setup(props, { emit }) {
+    const { t } = useI18n()
     const value = ref<number | undefined>(props.value)
     watch(
       () => props.value,
@@ -546,7 +553,7 @@ const CustomDays = defineComponent({
 
       if (isNaN(v) || !(v > 0)) {
         value.value = undefined
-        message.info('请输入正整数')
+        message.info(t('core.rangePicker.enterPositive'))
       } else {
         value.value = Math.abs(Math.round(v))
         emit('change', value.value!)
@@ -559,7 +566,7 @@ const CustomDays = defineComponent({
           <div class={['custom-days', isActive.value && 'active']}>
             {props.label}
             <div class="input-wrap number-font">
-              <Tooltip title="请输入天数" open={isFocus.value}>
+              <Tooltip title={t('core.rangePicker.enterDays')} open={isFocus.value}>
                 <span class="text-plc">{isActive.value ? value.value || 'N' : 'N'}</span>
               </Tooltip>
               <input
@@ -577,7 +584,7 @@ const CustomDays = defineComponent({
                 }}
               />
             </div>
-            天
+            {t('core.rangePicker.day')}
           </div>
         </Button>
       )
@@ -615,6 +622,7 @@ const CustomRule = defineComponent({
     change: (value: number) => true
   },
   setup(props) {
+    const { t } = useI18n()
     const start = ref<DynamicDefine>({
       mode: DynamicDateMode.PAST,
       date: undefined,
@@ -644,7 +652,7 @@ const CustomRule = defineComponent({
                     target.mode = DynamicDateMode.YESTERDAY
                   }}
                 >
-                  昨日
+                  {t('core.rangePicker.yesterday')}
                 </Button>
                 <Button
                   class="button"
@@ -653,7 +661,7 @@ const CustomRule = defineComponent({
                     target.mode = DynamicDateMode.TODAY
                   }}
                 >
-                  今日
+                  {t('core.rangePicker.today')}
                 </Button>
                 <Button
                   class="button"
@@ -662,7 +670,7 @@ const CustomRule = defineComponent({
                     target.mode = DynamicDateMode.TOMORROW
                   }}
                 >
-                  明日
+                  {t('core.rangePicker.tomorrow')}
                 </Button>
                 <Popover
                   content={
@@ -684,11 +692,11 @@ const CustomRule = defineComponent({
                       target.mode = DynamicDateMode.STATIC
                     }}
                   >
-                    具体日期
+                    {t('core.rangePicker.specificDate')}
                   </Button>
                 </Popover>
                 <CustomDays
-                  label="过去"
+                  label={t('core.rangePicker.past')}
                   checked={target.mode === DynamicDateMode.PAST}
                   onClick={() => {
                     target.mode = DynamicDateMode.PAST
@@ -699,7 +707,7 @@ const CustomRule = defineComponent({
                   }}
                 />
                 <CustomDays
-                  label="未来"
+                  label={t('core.rangePicker.future')}
                   checked={target.mode === DynamicDateMode.FUTURE}
                   onClick={() => {
                     target.mode = DynamicDateMode.FUTURE
@@ -713,21 +721,21 @@ const CustomRule = defineComponent({
             }
           >
             <div class="item clickable">
-              {type === 'start' ? '开始' : '结束'}
+              {type === 'start' ? t('core.rangePicker.start') : t('core.rangePicker.end')}
               <div class="tag">
                 {target.mode === DynamicDateMode.YESTERDAY
-                  ? '昨日'
+                  ? t('core.rangePicker.yesterday')
                   : target.mode === DynamicDateMode.TODAY
-                    ? '今日'
+                    ? t('core.rangePicker.today')
                     : target.mode === DynamicDateMode.TOMORROW
-                      ? '明日'
+                      ? t('core.rangePicker.tomorrow')
                       : target.mode === DynamicDateMode.STATIC
-                        ? target.date?.format('YYYY-MM-DD') || '具体日期'
+                        ? target.date?.format('YYYY-MM-DD') || t('core.rangePicker.specificDate')
                         : ''}
                 {target.mode === DynamicDateMode.PAST
-                  ? `过去 ${target.n ?? 'n'} 天`
+                  ? t('core.rangePicker.pastDays', { n: target.n ?? 'n' })
                   : target.mode === DynamicDateMode.FUTURE
-                    ? `未来 ${target.n ?? 'n'} 天`
+                    ? t('core.rangePicker.futureDays', { n: target.n ?? 'n' })
                     : ''}
               </div>
             </div>
@@ -739,7 +747,7 @@ const CustomRule = defineComponent({
 
     const ReferenceDate = () => {
       return (
-        <Tooltip title="参考日期">
+        <Tooltip title={t('core.rangePicker.referenceDate')}>
           <div class="item default clickable">(今天)</div>
         </Tooltip>
       )
