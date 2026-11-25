@@ -10,7 +10,6 @@
 import type { VNodeChild } from "vue";
 import { Button, message } from "@pkg/ui";
 import { useModal } from "@pkg/core";
-import { useI18n } from "vue-i18n";
 import { bridgeT } from "@pkg/utils";
 
 export interface ConfirmActionOptions {
@@ -28,7 +27,7 @@ export interface ConfirmActionOptions {
 }
 
 export const useConfirmAction = (options: ConfirmActionOptions) => {
-  const { t } = useI18n();
+  // 点击时调用（无组件实例），用 utils 翻译桥而非 useI18n（vue-i18n 非 setup 调用即 throw）
   let modal: { close?: () => void } | null = null;
   modal = useModal({
     title: options.title,
@@ -53,7 +52,7 @@ export const useConfirmAction = (options: ConfirmActionOptions) => {
         >
           {options.confirmText}
         </Button>
-        <Button onClick={() => modal?.close?.()}>{t("core.confirm.cancel")}</Button>
+        <Button onClick={() => modal?.close?.()}>{bridgeT('core.confirm.cancel', '取消')}</Button>
       </>
     ),
   });

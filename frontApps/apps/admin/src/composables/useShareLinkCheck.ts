@@ -1,3 +1,4 @@
+import { useI18n } from 'vue-i18n'
 import { useShareAsyncJob } from './useShareAsyncJob'
 import {
   adminLinkCheck,
@@ -20,22 +21,35 @@ export interface UseShareLinkCheckOptions {
 }
 
 export const useShareLinkCheck = (options: UseShareLinkCheckOptions = {}) => {
+  // 调用方均在 setup；t 闭包供 WS 进度事件与 toast 时求值
+  const { t } = useI18n()
   let linkCheckParams: LinkCheckParams | null = null
   const linkCheckJob = useShareAsyncJob<
     LinkCheckProgress['summary'],
     Omit<LinkCheckSummary, 'total'>
   >({
     msgKey: 'admin-share-link-check',
-    emptyMessage: '没有待检测的链接',
-    runningLabel: '链接检测中',
+    emptyMessage: t('shareAdmin.jobs.linkEmpty'),
+    runningLabel: t('shareAdmin.jobs.linkRunning'),
     topicPrefix: WS_TOPIC_PREFIX.linkCheck,
     estimateMsPerItem: 15_000,
     bufferMs: 30_000,
     start: () => adminLinkCheck(linkCheckParams!),
     formatProgress: (summary, current, total) =>
-      `链接检测中 ${current}/${total}（有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}）…`,
+      t('shareAdmin.jobs.linkProgress', {
+        current,
+        total,
+        valid: summary.valid,
+        invalid: summary.invalid,
+        error: summary.error,
+      }),
     formatDone: (summary, total) =>
-      `检测完成：有效 ${summary.valid} / 失效 ${summary.invalid} / 异常 ${summary.error}，共 ${total} 条`,
+      t('shareAdmin.jobs.linkDone', {
+        valid: summary.valid,
+        invalid: summary.invalid,
+        error: summary.error,
+        total,
+      }),
     onFinished: () => options.onFinished?.(),
   })
 

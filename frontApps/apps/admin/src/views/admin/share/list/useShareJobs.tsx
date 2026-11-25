@@ -7,6 +7,7 @@
  */
 import { Button } from "@pkg/ui";
 import { useModal } from "@pkg/core";
+import { useI18n } from "vue-i18n";
 import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
 import { useConfirmAction } from "@/composables/useConfirmAction";
 import ExcelImportModal from "./components/ExcelImportModal";
@@ -28,6 +29,8 @@ interface ShareJobsDeps {
 }
 
 export const useShareJobs = (deps: ShareJobsDeps) => {
+  // setup 时捕获（本函数由页面 setup 调用）；闭包 t 在 WS 事件/点击时求值
+  const { t } = useI18n();
   const { refresh } = deps;
 
   // ========== 链接检测（单条/批量共用）：配置抽 composables/useShareLinkCheck
@@ -47,17 +50,17 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     { total: number; updated: number; unchanged: number; failed: number }
   >({
     msgKey: "admin-share-file-tree-refresh",
-    emptyMessage: "没有可刷新的资源",
-    runningLabel: "文件树刷新中",
+    emptyMessage: t("shareAdmin.jobs.treeEmpty"),
+    runningLabel: t("shareAdmin.jobs.treeRunning"),
     topicPrefix: WS_TOPIC_PREFIX.fileTreeRefresh,
     // 单条探测走网盘 API（风控限速 800ms+），估 20s/条 + 60s 缓冲（与单条动作同参）
     estimateMsPerItem: 20_000,
     bufferMs: 60_000,
     start: () => adminRefreshFileTree(treeRefreshIds),
-    formatProgress: (s, c, t) =>
-      `文件树刷新中 ${c}/${t}（更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}）…`,
-    formatDone: (s, t) =>
-      `文件树刷新完成：更新 ${s.updated} / 无树 ${s.unchanged} / 失败 ${s.failed}，共 ${t} 条`,
+    formatProgress: (s, c, total) =>
+      t("shareAdmin.jobs.treeProgress", { current: c, total, updated: s.updated, unchanged: s.unchanged, failed: s.failed }),
+    formatDone: (s, total) =>
+      t("shareAdmin.jobs.treeDone", { total, updated: s.updated, unchanged: s.unchanged, failed: s.failed }),
     onFinished: () => refresh(),
   });
 
@@ -74,34 +77,46 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     Omit<TmdbEnrichSummary, "total">
   >({
     msgKey: "admin-share-tmdb-enrich",
-    emptyMessage: "没有可匹配的记录",
-    runningLabel: "TMDB 匹配中",
+    emptyMessage: t("shareAdmin.jobs.tmdbEmpty"),
+    runningLabel: t("shareAdmin.jobs.tmdbRunning"),
     topicPrefix: WS_TOPIC_PREFIX.tmdbEnrich,
     estimateMsPerItem: 20_000,
     bufferMs: 60_000,
     start: () => adminTmdbEnrichByIds(tmdbEnrichIds),
     formatProgress: (summary, current, total, step) =>
-      `TMDB 匹配中 ${current}/${total}${step?.stepLabel ? `：${step.stepLabel}` : ""}（成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}）…`,
+      t("shareAdmin.jobs.tmdbProgress", {
+        current,
+        total,
+        step: step?.stepLabel ? t("shareAdmin.jobs.tmdbStep", { label: step.stepLabel }) : "",
+        enriched: summary.enriched,
+        notFound: summary.notFound,
+        failed: summary.failed,
+      }),
     formatDone: (summary, total) =>
-      `TMDB 匹配完成：成功 ${summary.enriched} / 未匹配 ${summary.notFound} / 失败 ${summary.failed}，共 ${total} 条`,
+      t("shareAdmin.jobs.tmdbDone", {
+        total,
+        enriched: summary.enriched,
+        notFound: summary.notFound,
+        failed: summary.failed,
+      }),
     onFinished: () => refresh(),
   });
 
   const handleBatchTmdbEnrich = (ids: string[]) => {
     useConfirmAction({
-      title: "批量匹配 TMDB",
+      title: t("shareAdmin.confirm.tmdbTitle"),
       contentClassName: "admin-share-enrich-confirm",
-      confirmText: "开始匹配",
+      confirmText: t("shareAdmin.confirm.tmdbOk"),
       content: () => (
         <>
-          将对选中的 <b>{ids.length}</b> 条资源重新执行：
+          {t("shareAdmin.confirm.tmdbContent", { n: ids.length })}
           <br />
-          1. 探测网盘分享的真实标题/文件树
+          {t("shareAdmin.confirm.tmdbStep1")}
           <br />
-          2. 用真实标题匹配 TMDB 官方条目并覆盖现有元数据
+          {t("shareAdmin.confirm.tmdbStep2")}
           <br />
           <span class="admin-share-enrich-confirm__warn">
-            注意：已正确匹配的记录也会被重新匹配覆盖。
+            {t("shareAdmin.confirm.tmdbWarn")}
           </span>
         </>
       ),
@@ -120,24 +135,35 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     ExcelImportFinished
   >({
     msgKey: "admin-share-excel-import",
-    emptyMessage: "没有可导入的新记录（全部重复或为空）",
-    runningLabel: "Excel 导入中",
+    emptyMessage: t("shareAdmin.jobs.excelEmpty"),
+    runningLabel: t("shareAdmin.jobs.excelRunning"),
     topicPrefix: "share:excel-import",
     // 远程库 bulkCreate 每 200 条约 1s，单条 50ms 已留足余量
     estimateMsPerItem: 50,
     bufferMs: 30_000,
     start: () => adminImportExcel(excelImportFile as File),
     formatProgress: (summary, current, total) =>
-      `Excel 导入中 ${current}/${total}（新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}）…`,
+      t("shareAdmin.jobs.excelProgress", {
+        current,
+        total,
+        inserted: summary.inserted,
+        duplicated: summary.duplicated,
+        errors: summary.errors,
+      }),
     formatDone: (summary, total) =>
-      `Excel 导入完成：新增 ${summary.inserted} / 重复 ${summary.duplicated} / 失败 ${summary.errors}，共 ${total} 条`,
+      t("shareAdmin.jobs.excelDone", {
+        total,
+        inserted: summary.inserted,
+        duplicated: summary.duplicated,
+        errors: summary.errors,
+      }),
     onFinished: () => refresh(),
   });
 
   const handleExcelImport = () => {
     let modal: { close?: () => void } | null = null;
     modal = useModal({
-      title: "Excel 导入资源",
+      title: t("shareAdmin.excel.title"),
       width: 560,
       rootClassName: "admin-share-excel-import-modal",
       content: () => (
@@ -151,7 +177,7 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
       ),
       actions: () => (
         <>
-          <Button onClick={() => modal?.close?.()}>关闭</Button>
+          <Button onClick={() => modal?.close?.()}>{t("common.close")}</Button>
         </>
       ),
     });

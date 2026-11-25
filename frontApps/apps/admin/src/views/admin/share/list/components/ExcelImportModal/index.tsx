@@ -8,6 +8,7 @@
  */
 
 import { defineComponent, ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, message } from '@pkg/ui'
 import { adminImportExcelPreview, type ExcelImportPreviewData } from '@/api/share'
 import './index.scss'
@@ -18,6 +19,7 @@ export default defineComponent({
   name: 'ExcelImportModal',
   emits: ['confirm', 'close'],
   setup(_, { emit }) {
+    const { t } = useI18n()
     const file = ref<File | null>(null)
     const preview = ref<ExcelImportPreviewData | null>(null)
     const previewing = ref(false)
@@ -37,7 +39,7 @@ export default defineComponent({
           preview.value = res.getData()
         } else {
           // 失败已由 api 层 reqToast toast 后端 msg（api 已 resolve null，catch 不可达），此处仅内联占位
-          errorMsg.value = '预览失败'
+          errorMsg.value = t('shareAdmin.excel.previewFail')
         }
       } finally {
         previewing.value = false
@@ -47,11 +49,11 @@ export default defineComponent({
     const acceptFile = (raw: File | undefined | null) => {
       if (!raw) return
       if (!/\.xlsx$/i.test(raw.name)) {
-        message.warning('仅支持 .xlsx 文件')
+        message.warning(t('shareAdmin.excel.onlyXlsx'))
         return
       }
       if (raw.size > MAX_FILE_BYTES) {
-        message.warning('文件超过 10MB 上限')
+        message.warning(t('shareAdmin.excel.tooLarge'))
         return
       }
       file.value = raw
@@ -76,7 +78,8 @@ export default defineComponent({
       emit('confirm', picked)
     }
 
-    const statusLabel = (status: number) => (status === 0 ? '有效' : '失效')
+    const statusLabel = (status: number) =>
+      status === 0 ? t('shareAdmin.excel.linkValid') : t('shareAdmin.excel.linkInvalid')
 
     return () => (
       <div class="admin-excel-import">
@@ -95,17 +98,17 @@ export default defineComponent({
             onDragleave={() => { dragging.value = false }}
             onDrop={onDrop}
           >
-            <div class="admin-excel-import__dropzone-title">点击或拖拽文件到此处</div>
-            <div class="admin-excel-import__dropzone-hint">支持 .xlsx（≤10MB），自动识别「网盘」列并洗净入库</div>
+            <div class="admin-excel-import__dropzone-title">{t('shareAdmin.excel.dropzoneTitle')}</div>
+            <div class="admin-excel-import__dropzone-hint">{t('shareAdmin.excel.dropzoneHint')}</div>
           </div>
         ) : (
           <div class="admin-excel-import__file">
             <span class="admin-excel-import__file-name">{file.value.name}</span>
-            <Button type="link" size="small" onClick={() => fileInput?.click()}>重新选择</Button>
+            <Button type="link" size="small" onClick={() => fileInput?.click()}>{t('shareAdmin.excel.reselect')}</Button>
           </div>
         )}
 
-        {previewing.value && <div class="admin-excel-import__loading">解析中…</div>}
+        {previewing.value && <div class="admin-excel-import__loading">{t('shareAdmin.excel.parsing')}</div>}
 
         {errorMsg.value && <div class="admin-excel-import__error">{errorMsg.value}</div>}
 
@@ -113,26 +116,26 @@ export default defineComponent({
           <div class="admin-excel-import__report">
             <div class="admin-excel-import__summary">
               <span class="admin-excel-import__count">
-                可导入 <b>{preview.value.parsed}</b> 条
+                {t('shareAdmin.excel.importable', { n: preview.value.parsed })}
               </span>
               <span class="admin-excel-import__meta">
-                共 {preview.value.totalRows} 行 / {preview.value.sheetCount} 个 sheet
+                {t('shareAdmin.excel.rowsSheets', { rows: preview.value.totalRows, sheets: preview.value.sheetCount })}
               </span>
             </div>
             <div class="admin-excel-import__skipped">
-              <span>占位文本 {preview.value.skipped.placeholder}</span>
-              <span>空 {preview.value.skipped.empty}</span>
-              <span>无效 {preview.value.skipped.invalidUrl}</span>
-              <span>文件内重复 {preview.value.skipped.fileDup}</span>
-              <span>库内已存在 {preview.value.skipped.dbExists}</span>
+              <span>{t('shareAdmin.excel.skipPlaceholder')} {preview.value.skipped.placeholder}</span>
+              <span>{t('shareAdmin.excel.skipEmpty')} {preview.value.skipped.empty}</span>
+              <span>{t('shareAdmin.excel.skipInvalid')} {preview.value.skipped.invalidUrl}</span>
+              <span>{t('shareAdmin.excel.skipFileDup')} {preview.value.skipped.fileDup}</span>
+              <span>{t('shareAdmin.excel.skipDbExists')} {preview.value.skipped.dbExists}</span>
             </div>
             {preview.value.samples.length > 0 && (
               <table class="admin-excel-import__table">
                 <thead>
                   <tr>
-                    <th>标题</th>
-                    <th>平台</th>
-                    <th>状态</th>
+                    <th>{t('shareAdmin.excel.thTitle')}</th>
+                    <th>{t('shareAdmin.excel.thPlatform')}</th>
+                    <th>{t('shareAdmin.excel.thStatus')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -151,7 +154,9 @@ export default defineComponent({
               </table>
             )}
             <Button type="primary" block disabled={!canImport.value} onClick={handleConfirm}>
-              {canImport.value ? `开始导入（${preview.value.parsed} 条）` : '没有可导入的新记录'}
+              {canImport.value
+                ? t('shareAdmin.excel.startImport', { n: preview.value.parsed })
+                : t('shareAdmin.excel.nothing')}
             </Button>
           </div>
         )}

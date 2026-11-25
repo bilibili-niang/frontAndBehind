@@ -1,0 +1,79 @@
+{
+  "shareAdmin": {
+    "col": {
+      "title": "Title", "platform": "Platform", "extractCode": "Code", "type": "Type", "source": "Source",
+      "viewCount": "Views", "status": "Status", "linkStatus": "Link", "tree": "File tree",
+      "aiReview": "AI review", "metaMatch": "Scrape", "createdAt": "Published", "actions": "Actions"
+    },
+    "action": { "detail": "Detail", "restore": "Restore", "hardDelete": "Purge", "copy": "Copy" },
+    "code": {
+      "free": "No code", "invalid": "Dead", "missing": "Missing", "unchecked": "Unchecked",
+      "hasCode": "Has code", "copied": "Code copied"
+    },
+    "tree": { "withTree": "Has tree", "withoutTree": "No tree", "has": "Tree", "none": "No tree" },
+    "ai": { "unreviewed": "Unreviewed", "kind": "Type {kind}", "rejected": "{n} rejected works" },
+    "deleted": "Deleted",
+    "filter": { "keyword": "Title", "country": "Country/Region", "countryAll": "All countries/regions" },
+    "verb": { "refresh": "refresh", "check": "check", "match": "match", "action": "action" },
+    "status": { "on": "Publish", "off": "Unpublish" },
+    "detail": {
+      "title": "Share Detail", "openUrl": "Open link", "copyUrl": "Copy link",
+      "copied": "Link copied", "checkLink": "Check this link"
+    },
+    "confirm": {
+      "hardTitle": "Confirm purge", "hardOk": "Purge",
+      "hardContent": "Permanently purge share \"{name}\" ({platform})? This cannot be undone.",
+      "hardWarn": "The record and its work/tag relations will be wiped from the database and cannot be restored.",
+      "batchDeleteTitle": "Batch delete", "batchDeleteOk": "Delete",
+      "batchDeleteContent": "Soft-delete {n} selected shares.",
+      "batchDeleteWarn": "Soft-deleted rows can be restored from the \"Deleted\" filter; rows already deleted are skipped — effective count follows the result toast.",
+      "batchDeleteDone": "Batch delete done: {deleted} deleted, {skipped} skipped",
+      "batchHardTitle": "Batch purge", "batchHardOk": "Purge",
+      "batchHardContent": "Permanently purge {n} selected shares? This cannot be undone.",
+      "batchHardWarn": "Only \"Deleted\" rows are purged; others are skipped. Purged rows cannot be restored.",
+      "batchHardDone": "Purge done: {deleted} purged, {skipped} skipped",
+      "batchRestoreTitle": "Batch restore", "batchRestoreOk": "Restore",
+      "batchRestoreContent": "Restore {n} selected shares (clear delete marks and republish).",
+      "batchRestoreWarn": "Only \"Deleted\" rows are restored; others are skipped — effective count follows the result toast.",
+      "batchRestoreDone": "Batch restore done: {restored} restored, {skipped} skipped",
+      "batchStatusTitle": "Batch {action}", "batchStatusOk": "{action}",
+      "batchStatusContent": "{action} {n} selected shares.",
+      "batchStatusWarn": "Soft-deleted rows are skipped — effective count follows the result toast.",
+      "batchStatusDone": "{action} done: {n} shares",
+      "tmdbTitle": "TMDB Match", "tmdbOk": "Start matching",
+      "tmdbContent": "Re-run the following for {n} selected shares:",
+      "tmdbStep1": "1. Probe real titles / file trees of the cloud shares",
+      "tmdbStep2": "2. Match real titles against TMDB and overwrite existing metadata",
+      "tmdbWarn": "Note: already-correctly matched records will be overwritten too."
+    },
+    "jobs": {
+      "linkEmpty": "No links to check", "linkRunning": "Checking links",
+      "linkProgress": "Checking {current}/{total} (valid {valid} / dead {invalid} / error {error})…",
+      "linkDone": "Check done: valid {valid} / dead {invalid} / error {error}, {total} total",
+      "alreadyRunning": "{label} — already in progress, please wait",
+      "toBackground": "Taking longer than expected — moved to background, refresh later for results",
+      "treeEmpty": "No shares to refresh", "treeRunning": "Refreshing file trees",
+      "treeProgress": "Refreshing trees {current}/{total} (updated {updated} / no tree {unchanged} / failed {failed})…",
+      "treeDone": "Tree refresh done: updated {updated} / no tree {unchanged} / failed {failed}, {total} total",
+      "tmdbEmpty": "Nothing to match", "tmdbRunning": "TMDB matching",
+      "tmdbProgress": "TMDB matching {current}/{total}{step} (matched {enriched} / not found {notFound} / failed {failed})…",
+      "tmdbStep": ": {label}",
+      "tmdbDone": "TMDB match done: matched {enriched} / not found {notFound} / failed {failed}, {total} total",
+      "excelEmpty": "No importable records (all duplicates or empty)", "excelRunning": "Excel importing",
+      "excelProgress": "Importing {current}/{total} (inserted {inserted} / duplicate {duplicated} / failed {errors})…",
+      "excelDone": "Import done: inserted {inserted} / duplicate {duplicated} / failed {errors}, {total} total"
+    },
+    "excel": {
+      "title": "Import Excel",
+      "previewFail": "Preview failed", "onlyXlsx": "Only .xlsx files are supported", "tooLarge": "File exceeds the 10MB limit",
+      "dropzoneTitle": "Click or drop a file here", "dropzoneHint": ".xlsx (≤10MB); the \"drive\" column is detected and cleaned automatically",
+      "reselect": "Re-select", "parsing": "Parsing…",
+      "importable": "{n} importable", "rowsSheets": "{rows} rows / {sheets} sheets",
+      "skipPlaceholder": "Placeholder", "skipEmpty": "Empty", "skipInvalid": "Invalid",
+      "skipFileDup": "Dup in file", "skipDbExists": "Exists in DB",
+      "thTitle": "Title", "thPlatform": "Platform", "thStatus": "Status",
+      "linkValid": "Valid", "linkInvalid": "Dead",
+      "startImport": "Import ({n})", "nothing": "No importable records"
+    }
+  }
+}

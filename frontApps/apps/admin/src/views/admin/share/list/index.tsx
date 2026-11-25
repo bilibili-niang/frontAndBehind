@@ -8,6 +8,7 @@
  */
 
 import { defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Button } from "@pkg/ui";
 import { useSearchTable } from "@pkg/core";
 import {
@@ -48,6 +49,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "AdminShareList",
   setup() {
+    const { t } = useI18n();
     const store = useShareStore();
 
     // 「类型」= 标签管理"资源分类"类型下的标签（字典式，运营可维护）。
@@ -59,13 +61,13 @@ export default defineComponent({
       const res = await getShareTagTypes();
       if (!res?.isSuccess()) return;
       const categoryType = (res.getData() ?? []).find(
-        (t) => t.name === "资源分类",
+        (ty) => ty.name === "资源分类",
       );
       if (!categoryType) return;
       resourceTagOptions.push(
-        ...categoryType.tags.map((t) => ({ value: t.id, label: t.name })),
+        ...categoryType.tags.map((tag) => ({ value: tag.id, label: tag.name })),
       );
-      resourceTagIds.value = new Set(categoryType.tags.map((t) => t.id));
+      resourceTagIds.value = new Set(categoryType.tags.map((tag) => tag.id));
     };
     onMounted(loadResourceTags);
 
@@ -78,18 +80,20 @@ export default defineComponent({
     // 后端同口径兜底：仅已软删行生效，活行 400 拒绝（防绕过前端误删）
     const handleHardDelete = (record: any) => {
       useConfirmAction({
-        title: "硬删除确认",
+        title: t("shareAdmin.confirm.hardTitle"),
         rootClassName: "admin-share-remove-confirm",
         contentClassName: "admin-share-enrich-confirm",
-        confirmText: "确认硬删除",
+        confirmText: t("shareAdmin.confirm.hardOk"),
         danger: true,
         content: () => (
           <>
-            将<b>硬删除（物理删除）</b>资源 <b>{record.title}</b>（
-            {record.platform}），此操作不可恢复。
+            {t("shareAdmin.confirm.hardContent", {
+              name: record.title,
+              platform: record.platform,
+            })}
             <br />
             <span class="admin-share-enrich-confirm__warn">
-              记录与其作品/标签关联将一并从数据库清除，无法再还原，请谨慎操作。
+              {t("shareAdmin.confirm.hardWarn")}
             </span>
           </>
         ),
@@ -135,17 +139,17 @@ export default defineComponent({
     // 批量入口（工具条按钮；原内联于 setup，现消费 jobs 的 start 包装）
     const handleTreeSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length || !assertBatchLimit(ids, 500, "刷新")) return;
+      if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.refresh"))) return;
       jobs.startTreeRefresh(ids);
     };
     const handleCheckSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length || !assertBatchLimit(ids, 500, "检测")) return;
+      if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.check"))) return;
       jobs.startLinkCheck({ ids, limit: ids.length });
     };
     const handleEnrichSelected = () => {
       const ids = selectedRowKeys.value;
-      if (!ids.length || !assertBatchLimit(ids, 500, "匹配")) return;
+      if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.match"))) return;
       jobs.handleBatchTmdbEnrich(ids);
     };
 
@@ -265,14 +269,15 @@ export default defineComponent({
         defaultDescs: "createdAt",
         // 分页回归常规档位（2026-10-13 性能优化：1000/页渲染上万 DOM 卡顿，管理端查全量数据改用导出/筛选）
         pageSizeOptions: [20, 50, 100],
-        filter: {
+        // 函数式配置（useComputedValue）：label/占位随语言切换重算
+        filter: () => ({
           list: [
             // 仅保留标题输入：平台/类型/状态/链接状态/来源类型/AI 识别与表头列筛选重复，
             // 2026-10-02 用户拍板「表头筛选优先」，这些维度统一走表头漏斗（列头筛选写透
             // filter state 单一数据源，重置/图标受控投影不受筛选条配置影响）
             {
               key: "keyword",
-              label: "标题",
+              label: t("shareAdmin.filter.keyword"),
               type: "input",
               fixed: true,
               flex: 4,
@@ -280,18 +285,18 @@ export default defineComponent({
             },
             {
               key: "country",
-              label: "国家/地区",
+              label: t("shareAdmin.filter.country"),
               type: "select",
               autoSearchOnChange: true,
               fixed: true,
               // 占位「全部国家/地区」较长：150px 扣掉 label 后选区仅 ~74px 放不下（2026-11-24）
               flex: 3,
               minWidth: 200,
-              // as const 只读数组展开为可变副本，对齐 FilterItem select 的 SelectProps options
-              config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: "全部国家/地区" },
+              // ORIGIN_COUNTRY_OPTIONS 共享字典保持 zh，随共享字典批次处理
+              config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: t("shareAdmin.filter.countryAll") },
             },
           ],
-        },
+        }),
         onInterceptRequest: (params) => ({
           current: params.current,
           size: params.size,
@@ -342,6 +347,7 @@ export default defineComponent({
           // 工厂返回的列对象无显式标注（fixed 三元宽化为 string），按 antd 列类型收窄；
           // 列定义真源在 ./columns.tsx（本批次清单外），宽化治理随该文件另批处理
           columns: useTableColumns({
+            t,
             isMobileViewport,
             resourceTagOptions,
             resourceTagIds,

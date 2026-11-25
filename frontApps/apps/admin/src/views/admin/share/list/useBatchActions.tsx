@@ -5,6 +5,7 @@
  * （assertBatchLimit → useConfirmAction → API → message → refresh + clearSelection）。
  */
 import type { Ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { message } from "@pkg/ui";
 import {
   useConfirmAction,
@@ -28,22 +29,24 @@ interface BatchActionsDeps {
 }
 
 export const useBatchActions = (deps: BatchActionsDeps) => {
+  // setup 时捕获（本函数由页面 setup 调用）；handler 点击时经闭包求值
+  const { t } = useI18n();
   const { refresh, clearSelection } = deps;
 
   // ========== 批量软删（0925 P1-4：批量清理空壳/引流资源；软删可恢复） ==========
   const handleBatchDelete = (ids: string[]) => {
-    if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+    if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.action"))) return;
     useConfirmAction({
-      title: "批量删除",
+      title: t("shareAdmin.confirm.batchDeleteTitle"),
       contentClassName: "admin-share-enrich-confirm",
-      confirmText: "确定删除",
+      confirmText: t("shareAdmin.confirm.batchDeleteOk"),
       danger: true,
       content: () => (
         <>
-          将对选中的 <b>{ids.length}</b> 条资源执行<b>删除</b>（软删）。
+          {t("shareAdmin.confirm.batchDeleteContent", { n: ids.length })}
           <br />
           <span class="admin-share-enrich-confirm__warn">
-            软删记录可在「已删除」筛选下单条恢复；已在删除中的记录自动跳过，实际生效条数以结果提示为准。
+            {t("shareAdmin.confirm.batchDeleteWarn")}
           </span>
         </>
       ),
@@ -51,7 +54,10 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
         const res = await adminBatchDeleteShare(ids);
         if (res?.isSuccess()) {
           message.success(
-            `批量删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            t("shareAdmin.confirm.batchDeleteDone", {
+              deleted: res.getData()?.deleted ?? 0,
+              skipped: res.getData()?.skipped ?? 0,
+            }),
           );
         }
         refresh();
@@ -63,19 +69,18 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
   // ========== 批量硬删除（2026-09-30：回收站彻底清除，物理删除不可恢复） ==========
   // 仅已软删行生效（后端同口径兜底跳过活行）；与批量软删分开两个按钮，避免误触不可逆操作
   const handleBatchHardDelete = (ids: string[]) => {
-    if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+    if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.action"))) return;
     useConfirmAction({
-      title: "批量硬删除",
+      title: t("shareAdmin.confirm.batchHardTitle"),
       contentClassName: "admin-share-enrich-confirm",
-      confirmText: "确认硬删除",
+      confirmText: t("shareAdmin.confirm.batchHardOk"),
       danger: true,
       content: () => (
         <>
-          将对选中的 <b>{ids.length}</b> 条资源执行<b>硬删除（物理删除）</b>
-          ，此操作不可恢复。
+          {t("shareAdmin.confirm.batchHardContent", { n: ids.length })}
           <br />
           <span class="admin-share-enrich-confirm__warn">
-            仅「已删除」记录会被彻底清除，未删除记录自动跳过；彻底删除后无法再还原，请谨慎操作。
+            {t("shareAdmin.confirm.batchHardWarn")}
           </span>
         </>
       ),
@@ -83,7 +88,10 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
         const res = await adminBatchHardDeleteShare(ids);
         if (res?.isSuccess()) {
           message.success(
-            `彻底删除完成：删除 ${res.getData()?.deleted ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            t("shareAdmin.confirm.batchHardDone", {
+              deleted: res.getData()?.deleted ?? 0,
+              skipped: res.getData()?.skipped ?? 0,
+            }),
           );
         }
         refresh();
@@ -95,18 +103,17 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
   // ========== 批量恢复软删行（回收站找回，与批量删除成对；此前只能逐条点「还原」） ==========
   // 仅已软删行生效（后端同口径跳过活行）；恢复后与单条还原同语义复位上架
   const handleBatchRestore = (ids: string[]) => {
-    if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+    if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.action"))) return;
     useConfirmAction({
-      title: "批量恢复",
+      title: t("shareAdmin.confirm.batchRestoreTitle"),
       contentClassName: "admin-share-enrich-confirm",
-      confirmText: "确定恢复",
+      confirmText: t("shareAdmin.confirm.batchRestoreOk"),
       content: () => (
         <>
-          将对选中的 <b>{ids.length}</b> 条资源执行<b>恢复</b>
-          （清除删除标记并复位上架）。
+          {t("shareAdmin.confirm.batchRestoreContent", { n: ids.length })}
           <br />
           <span class="admin-share-enrich-confirm__warn">
-            仅「已删除」记录会被恢复，未删除记录自动跳过；实际生效条数以结果提示为准。
+            {t("shareAdmin.confirm.batchRestoreWarn")}
           </span>
         </>
       ),
@@ -114,7 +121,10 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
         const res = await adminBatchRestoreShare(ids);
         if (res?.isSuccess()) {
           message.success(
-            `批量恢复完成：恢复 ${res.getData()?.restored ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`,
+            t("shareAdmin.confirm.batchRestoreDone", {
+              restored: res.getData()?.restored ?? 0,
+              skipped: res.getData()?.skipped ?? 0,
+            }),
           );
         }
         refresh();
@@ -125,19 +135,19 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
 
   // ========== 批量上架/下架（多选操作；删除不提供批量） ==========
   const handleBatchSetStatus = (ids: string[], status: number) => {
-    if (!ids.length || !assertBatchLimit(ids, 500, "操作")) return;
+    if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.action"))) return;
     const isOffline = status === SHARE_STATUS.OFFLINE;
-    const actionLabel = isOffline ? "下架" : "上架";
+    const actionLabel = isOffline ? t("shareAdmin.status.off") : t("shareAdmin.status.on");
     useConfirmAction({
-      title: `批量${actionLabel}`,
+      title: t("shareAdmin.confirm.batchStatusTitle", { action: actionLabel }),
       contentClassName: "admin-share-enrich-confirm",
-      confirmText: `确定${actionLabel}`,
+      confirmText: t("shareAdmin.confirm.batchStatusOk", { action: actionLabel }),
       content: () => (
         <>
-          将对选中的 <b>{ids.length}</b> 条资源执行{actionLabel}操作。
+          {t("shareAdmin.confirm.batchStatusContent", { n: ids.length, action: actionLabel })}
           <br />
           <span class="admin-share-enrich-confirm__warn">
-            已删除（软删）记录不会被操作；实际生效条数以结果提示为准。
+            {t("shareAdmin.confirm.batchStatusWarn")}
           </span>
         </>
       ),
@@ -145,7 +155,10 @@ export const useBatchActions = (deps: BatchActionsDeps) => {
         const res = await adminBatchShareStatus({ ids, status });
         if (res?.isSuccess()) {
           message.success(
-            `已${actionLabel} ${res.getData()?.affected ?? 0} 条`,
+            t("shareAdmin.confirm.batchStatusDone", {
+              action: actionLabel,
+              n: res.getData()?.affected ?? 0,
+            }),
           );
         }
         refresh();

@@ -1,0 +1,79 @@
+{
+  "shareAdmin": {
+    "col": {
+      "title": "タイトル", "platform": "プラットフォーム", "extractCode": "コード", "type": "種類", "source": "ソース",
+      "viewCount": "閲覧", "status": "ステータス", "linkStatus": "リンク状態", "tree": "ファイルツリー",
+      "aiReview": "AI判定", "metaMatch": "スクレイプ", "createdAt": "公開日時", "actions": "操作"
+    },
+    "action": { "detail": "詳細", "restore": "復元", "hardDelete": "完全削除", "copy": "コピー" },
+    "code": {
+      "free": "コード不要", "invalid": "失効", "missing": "コード不足", "unchecked": "未確認",
+      "hasCode": "コードあり", "copied": "コードをコピーしました"
+    },
+    "tree": { "withTree": "ツリーあり", "withoutTree": "ツリーなし", "has": "有樹", "none": "無樹" },
+    "ai": { "unreviewed": "未審査", "kind": "種類 {kind}", "rejected": "却下作品 {n}" },
+    "deleted": "削除済み",
+    "filter": { "keyword": "タイトル", "country": "国/地域", "countryAll": "すべての国/地域" },
+    "verb": { "refresh": "更新", "check": "確認", "match": "照合", "action": "操作" },
+    "status": { "on": "公開", "off": "非公開" },
+    "detail": {
+      "title": "リソース詳細", "openUrl": "リンクを開く", "copyUrl": "リンクをコピー",
+      "copied": "リンクをコピーしました", "checkLink": "このリンクを確認"
+    },
+    "confirm": {
+      "hardTitle": "完全削除の確認", "hardOk": "完全削除",
+      "hardContent": "リソース「{name}」（{platform}）を完全削除しますか？元に戻せません。",
+      "hardWarn": "記録と作品/タグの関連はデータベースからも消え、復元できません。慎重にお実行ください。",
+      "batchDeleteTitle": "一括削除", "batchDeleteOk": "削除する",
+      "batchDeleteContent": "選択した {n} 件のリソースを削除（ソフトデリート）します。",
+      "batchDeleteWarn": "ソフト削除は「削除済み」フィルタから1件ずつ復元可能。削除中の記録は自動スキップされ、実効件数は結果トーストの通りです。",
+      "batchDeleteDone": "一括削除完了：{deleted} 件削除、{skipped} 件スキップ",
+      "batchHardTitle": "一括完全削除", "batchHardOk": "完全削除",
+      "batchHardContent": "選択した {n} 件のリソースを完全削除（物理削除）します。元に戻せません。",
+      "batchHardWarn": "「削除済み」記録のみ完全削除されます。完全削除後の復元はできません。",
+      "batchHardDone": "完全削除完了：{deleted} 件削除、{skipped} 件スキップ",
+      "batchRestoreTitle": "一括復元", "batchRestoreOk": "復元する",
+      "batchRestoreContent": "選択した {n} 件のリソースを復元（削除マーク解除と再公開）します。",
+      "batchRestoreWarn": "「削除済み」記録のみ復元されます。実効件数は結果トーストの通りです。",
+      "batchRestoreDone": "一括復元完了：{restored} 件復元、{skipped} 件スキップ",
+      "batchStatusTitle": "一括{action}", "batchStatusOk": "{action}する",
+      "batchStatusContent": "選択した {n} 件のリソースを{action}します。",
+      "batchStatusWarn": "ソフト削除済みの記録は操作対象外です。実効件数は結果トーストの通りです。",
+      "batchStatusDone": "{action}完了：{n} 件",
+      "tmdbTitle": "TMDB一括照合", "tmdbOk": "照合を開始",
+      "tmdbContent": "選択した {n} 件のリソースで以下を再実行します：",
+      "tmdbStep1": "1. クラウド共有の実タイトル/ファイルツリーを探测",
+      "tmdbStep2": "2. 実タイトルで TMDB 公式項目と照合し既存メタデータを上書き",
+      "tmdbWarn": "注意：正しく照合済みの記録も再照合で上書きされます。"
+    },
+    "jobs": {
+      "linkEmpty": "確認対象のリンクがありません", "linkRunning": "リンク確認中",
+      "linkProgress": "リンク確認 {current}/{total}（有効 {valid} / 失効 {invalid} / 異常 {error}）…",
+      "linkDone": "確認完了：有効 {valid} / 失効 {invalid} / 異常 {error}、計 {total} 件",
+      "alreadyRunning": "{label} — すでに実行中です。完了までお待ちください",
+      "toBackground": "時間がかかっているためバックグラウンドに切り替えました。結果は後で更新してください",
+      "treeEmpty": "更新対象がありません", "treeRunning": "ファイルツリー更新中",
+      "treeProgress": "ツリー更新 {current}/{total}（更新 {updated} / ツリーなし {unchanged} / 失敗 {failed}）…",
+      "treeDone": "ツリー更新完了：更新 {updated} / ツリーなし {unchanged} / 失敗 {failed}、計 {total} 件",
+      "tmdbEmpty": "照合対象がありません", "tmdbRunning": "TMDB照合中",
+      "tmdbProgress": "TMDB照合 {current}/{total}{step}（成功 {enriched} / 未一致 {notFound} / 失敗 {failed}）…",
+      "tmdbStep": "：{label}",
+      "tmdbDone": "TMDB照合完了：成功 {enriched} / 未一致 {notFound} / 失敗 {failed}、計 {total} 件",
+      "excelEmpty": "インポート可能なレコードがありません（すべて重複または空）", "excelRunning": "Excelインポート中",
+      "excelProgress": "インポート {current}/{total}（新規 {inserted} / 重複 {duplicated} / 失敗 {errors}）…",
+      "excelDone": "インポート完了：新規 {inserted} / 重複 {duplicated} / 失敗 {errors}、計 {total} 件"
+    },
+    "excel": {
+      "title": "Excelリソースインポート",
+      "previewFail": "プレビュー失敗", "onlyXlsx": ".xlsx ファイルのみ対応", "tooLarge": "ファイルが 10MB 上限を超えています",
+      "dropzoneTitle": "クリックまたはドラッグでファイル追加", "dropzoneHint": ".xlsx（≤10MB）。「ドライブ」列を自動認識して整えます",
+      "reselect": "再選択", "parsing": "解析中…",
+      "importable": "インポート可能 {n} 件", "rowsSheets": "全 {rows} 行 / {sheets} シート",
+      "skipPlaceholder": "プレースホルダ", "skipEmpty": "空", "skipInvalid": "無効",
+      "skipFileDup": "ファイル内重複", "skipDbExists": "DBに存在",
+      "thTitle": "タイトル", "thPlatform": "プラットフォーム", "thStatus": "状態",
+      "linkValid": "有効", "linkInvalid": "失効",
+      "startImport": "インポート開始（{n} 件）", "nothing": "インポート可能なレコードがありません"
+    }
+  }
+}

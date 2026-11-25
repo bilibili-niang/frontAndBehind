@@ -16,7 +16,10 @@ import type { ShareItem } from "@/api/share";
  * 5. 其余（0 未检测 / 3 检测异常）→ 待检测，先跑链接检测再判
  */
 interface CodeStatusView {
-  label: string;
+  /** 提取码原值（有码态直接展示） */
+  label?: string;
+  /** i18n key（无码态；渲染时 t 解析，.docs/11-25） */
+  labelKey?: string;
   color: string;
 }
 
@@ -25,23 +28,32 @@ export const deriveCodeStatus = (record: ShareItem): CodeStatusView => {
     return { label: record.extractCode, color: "success" };
   // 0929 瘦列：列表不返回 fileTree 全文，tree 存在性由后端 hasTree 布尔投影（详情仍带完整 fileTree）
   if (record.hasTree || record.fileTree?.tree)
-    return { label: "免码", color: "default" };
+    return { labelKey: "shareAdmin.code.free", color: "default" };
   if (record.linkStatus === LINK_STATUS.INVALID)
-    return { label: "失效", color: "default" };
+    return { labelKey: "shareAdmin.code.invalid", color: "default" };
   if (record.linkStatus === LINK_STATUS.VALID)
-    return { label: "缺码", color: "warning" };
-  return { label: "待检测", color: "default" };
+    return { labelKey: "shareAdmin.code.missing", color: "warning" };
+  return { labelKey: "shareAdmin.code.unchecked", color: "default" };
 };
 
 // 提取码列头过滤选项（派生态，与后端 codeStatus 白名单/前端 deriveCodeStatus 三方同构）
 export const CODE_STATUS_FILTER_OPTIONS = [
-  { value: "has_code", label: "有提取码" },
-  { value: "free", label: "免码" },
-  { value: "missing", label: "缺码" },
-  { value: "invalid", label: "失效" },
-  { value: "unchecked", label: "待检测" },
+  { value: "has_code", labelKey: "shareAdmin.code.hasCode" },
+  { value: "free", labelKey: "shareAdmin.code.free" },
+  { value: "missing", labelKey: "shareAdmin.code.missing" },
+  { value: "invalid", labelKey: "shareAdmin.code.invalid" },
+  { value: "unchecked", labelKey: "shareAdmin.code.unchecked" },
 ];
 
+/**
+ * labelKey 选项经 translate 解析（渲染时求值，语言切换安全）；
+ * 无 labelKey 的选项（接口/共享常量标签）原样透传，随共享字典批次处理
+ */
 export const toColumnFilters = (
-  options: { value: string | number; label: string }[],
-) => options.map((o) => ({ text: o.label, value: o.value }));
+  options: { value: string | number; label?: string; labelKey?: string }[],
+  translate?: (key: string) => string,
+) =>
+  options.map((o) => ({
+    text: (o.labelKey && translate ? translate(o.labelKey) : o.label) ?? "",
+    value: o.value,
+  }));

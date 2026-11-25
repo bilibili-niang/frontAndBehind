@@ -1,4 +1,5 @@
 import { useModal } from '@pkg/core'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import { copyText } from '@pkg/utils'
 import { adminGetShareDetail } from '@/api/share'
@@ -19,6 +20,8 @@ export interface UseShareDetailOptions {
 }
 
 export const useShareDetail = (options: UseShareDetailOptions = {}) => {
+  // 调用方均在 setup（list/ItemEdgesModal），闭包捕获 t 供点击与渲染时使用
+  const { t } = useI18n()
   const openShareDetail = async (shareId: string) => {
     // 失败提示由 api 层 reqToast 统一处理（失败 resolve null），调用方只保留空值流程分支
     const res = await adminGetShareDetail(shareId)
@@ -31,7 +34,7 @@ export const useShareDetail = (options: UseShareDetailOptions = {}) => {
     }
     let modal: { close?: () => void } | null = null
     modal = useModal({
-      title: '资源详情',
+      title: t('shareAdmin.detail.title'),
       width: SHARE_MODAL_WIDTH.DETAIL,
       rootClassName: 'admin-share-detail-modal',
       content: () => <ShareDetailModal detail={detail} />,
@@ -42,11 +45,11 @@ export const useShareDetail = (options: UseShareDetailOptions = {}) => {
               type="primary"
               onClick={() => window.open(detail.url, '_blank', 'noopener')}
             >
-              打开网盘链接
+              {t('shareAdmin.detail.openUrl')}
             </Button>
           )}
           {detail.url && (
-            <Button onClick={() => copyText(detail.url, '复制链接成功')}>复制链接</Button>
+            <Button onClick={() => copyText(detail.url, t('shareAdmin.detail.copied'))}>{t('shareAdmin.detail.copyUrl')}</Button>
           )}
           {options.onLinkCheck && (
             <Button
@@ -55,10 +58,10 @@ export const useShareDetail = (options: UseShareDetailOptions = {}) => {
                 options.onLinkCheck?.(shareId)
               }}
             >
-              检测此链接
+              {t('shareAdmin.detail.checkLink')}
             </Button>
           )}
-          <Button onClick={() => modal?.close?.()}>关闭</Button>
+          <Button onClick={() => modal?.close?.()}>{t('common.close')}</Button>
         </>
       ),
     })
