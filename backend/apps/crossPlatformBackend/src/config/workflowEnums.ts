@@ -64,7 +64,6 @@ export const NODE_TYPES = [
   'dataCleanAppLog',
   'dataCleanReadMessages',
   'dataCleanPurgeDeadNoTree',
-  'shareOfflineExpire',
   'shareInvalidPurge',
   'shareTotalStats',
   'contentDedupScan',
