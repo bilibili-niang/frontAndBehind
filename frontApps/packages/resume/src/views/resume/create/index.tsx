@@ -718,8 +718,6 @@ export default defineComponent({
                 <span class="share-toggle-label">公开分享</span>
                 <Switch
                   checked={isPublic.value}
-                  checkedChildren="开"
-                  unCheckedChildren="关"
                   onChange={onShareToggle}
                 />
                 {isPublic.value && (
