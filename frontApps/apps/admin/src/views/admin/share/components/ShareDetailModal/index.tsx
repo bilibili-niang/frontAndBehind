@@ -9,6 +9,7 @@
  */
 import { TMDB_SOURCE_LABEL } from '@/constants/share'
 import { defineComponent, nextTick, onMounted, onUnmounted, ref, watch, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import { FileTree, type FileTreeNode } from '@pkg/core'
 import { formatFileSize, tmdbImageUrl, writeClipboard } from '@pkg/utils'
@@ -24,17 +25,17 @@ import './index.scss'
 type ShareDetailRecord = Record<string, any>
 
 /** 状态徽章语义档位（success/warning/danger/default，类名完整拼接 tone） */
-const SHARE_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
-  [SHARE_STATUS.ONLINE]: { label: '已上架', tone: 'success' },
-  [SHARE_STATUS.OFFLINE]: { label: '已下架', tone: 'default' },
-  [SHARE_STATUS.DELETED]: { label: '已删除', tone: 'danger' }
+const SHARE_STATUS_BADGE: Record<number, { labelKey: string; tone: string }> = {
+  [SHARE_STATUS.ONLINE]: { labelKey: 'shareAdmin.viewer.statusOnline', tone: 'success' },
+  [SHARE_STATUS.OFFLINE]: { labelKey: 'shareAdmin.viewer.statusOffline', tone: 'default' },
+  [SHARE_STATUS.DELETED]: { labelKey: 'shareAdmin.deleted', tone: 'danger' }
 }
 
-const LINK_STATUS_BADGE: Record<number, { label: string; tone: string }> = {
-  [LINK_STATUS.UNCHECKED]: { label: '未检测', tone: 'default' },
-  [LINK_STATUS.VALID]: { label: '链接有效', tone: 'success' },
-  [LINK_STATUS.INVALID]: { label: '链接失效', tone: 'danger' },
-  [LINK_STATUS.ERROR]: { label: '链接异常', tone: 'warning' }
+const LINK_STATUS_BADGE: Record<number, { labelKey: string; tone: string }> = {
+  [LINK_STATUS.UNCHECKED]: { labelKey: 'shareAdmin.viewer.linkUnchecked', tone: 'default' },
+  [LINK_STATUS.VALID]: { labelKey: 'shareAdmin.viewer.linkValid', tone: 'success' },
+  [LINK_STATUS.INVALID]: { labelKey: 'shareAdmin.viewer.linkInvalid', tone: 'danger' },
+  [LINK_STATUS.ERROR]: { labelKey: 'shareAdmin.viewer.linkError', tone: 'warning' }
 }
 
 const formatTime = (value?: string | null) => (value ? formatDate(value) : '')
@@ -46,9 +47,9 @@ const formatRating = (value: unknown) => {
 }
 
 /** 字节数 → 人类可读大小（统一走 @pkg/utils，未知/非法输入显示占位文案） */
-const formatSize = (bytes: unknown) => {
+const formatSize = (bytes: unknown, tr?: (key: string) => string) => {
   const size = Number(bytes)
-  if (!Number.isFinite(size) || size <= 0) return '大小未知'
+  if (!Number.isFinite(size) || size <= 0) return tr ? tr('shareAdmin.viewer.sizeUnknown') : '大小未知'
   return formatFileSize(size)
 }
 
@@ -70,6 +71,7 @@ export default defineComponent({
     detail: { type: Object as PropType<ShareDetailRecord>, required: true }
   },
   setup(props) {
+    const { t } = useI18n()
     const overviewExpanded = ref(false)
     const moreExpanded = ref(false)
     /** 就近反馈：刚复制完成的字段 key，短暂高亮后复原 */
@@ -125,7 +127,7 @@ export default defineComponent({
     const { verdict, details: checkDetails } = parseCheckReason(detail.linkCheckReason)
 
     const renderBadge = (item: { label: string; tone: string }, key: string) => (
-      <span key={key} class={`share-detail-badge share-detail-badge-${item.tone}`}>{item.label}</span>
+      <span key={key} class={`share-detail-badge share-detail-badge-${item.tone}`}>{t(item.labelKey)}</span>
     )
 
     const renderField = (label: string, value: any, options?: { copyText?: string; empty?: boolean; href?: string }) => {
@@ -151,7 +153,11 @@ export default defineComponent({
                 type="button"
                 onClick={() => copyField(copyKey, options.copyText!)}
               >
-                {copiedKey.value === copyKey ? (copiedOk.value ? '已复制 ✓' : '复制失败') : '复制'}
+                {copiedKey.value === copyKey
+                  ? copiedOk.value
+                    ? t('common.copied')
+                    : t('shareAdmin.viewer.copyFail')
+                  : t('common.copy')}
               </button>
             )}
           </span>
@@ -175,10 +181,10 @@ export default defineComponent({
       const fileCount = Number(fileTree?.fileCount)
       const treeStats = treeRoot
         ? [
-            Number.isFinite(fileCount) ? `${fileCount} 个文件` : null,
-            fileTree?.totalSize != null ? formatSize(fileTree.totalSize) : null,
-            fileTree?.probedAt ? `探测于 ${formatTime(fileTree.probedAt)}` : null,
-            fileTree?.truncated ? '内容过长已截断' : null
+            Number.isFinite(fileCount) ? t('shareAdmin.viewer.files', { n: fileCount }) : null,
+            fileTree?.totalSize != null ? formatSize(fileTree.totalSize, t) : null,
+            fileTree?.probedAt ? t('shareAdmin.viewer.probedAt', { time: formatTime(fileTree.probedAt) }) : null,
+            fileTree?.truncated ? t('shareAdmin.viewer.truncated') : null
           ].filter(Boolean).join(' · ')
         : ''
       return (
@@ -192,17 +198,21 @@ export default defineComponent({
                 alt={`${detail.title || ''} 海报`}
               />
             ) : (
-              <div class="share-detail-header-poster-empty">暂无海报</div>
+              <div class="share-detail-header-poster-empty">{t('shareAdmin.viewer.noPoster')}</div>
             )}
             <div class="share-detail-header-info">
               <div class="share-detail-header-top">
-                <h3 class="share-detail-header-title">{detail.title || '未命名资源'}</h3>
+                <h3 class="share-detail-header-title">{detail.title || t('shareAdmin.viewer.untitled')}</h3>
                 {rating && (
                   <div class="share-detail-rating">
                     <span class="share-detail-rating-number">{rating}</span>
                     <span class="share-detail-rating-max">/ 10</span>
                     <span class="share-detail-rating-meta">
-                      {tmdb?.mediaType === 'game' ? '游戏' : tmdb?.mediaType === 'tv' ? '剧集' : '电影'}
+                      {tmdb?.mediaType === 'game'
+                        ? t('shareAdmin.viewer.mediaGame')
+                        : tmdb?.mediaType === 'tv'
+                          ? t('shareAdmin.viewer.mediaTv')
+                          : t('shareAdmin.viewer.mediaMovie')}
                       {tmdb?.year ? ` · ${tmdb.year}` : ''}
                     </span>
                   </div>
@@ -217,23 +227,35 @@ export default defineComponent({
                 {linkBadge && renderBadge(linkBadge, 'linkStatus')}
               </div>
               <div class="share-detail-header-meta">
-                <span>浏览 {detail.viewCount ?? 0} 次</span>
-                {detail.createdAt && <span>发布于 {formatTime(detail.createdAt)}</span>}
+                <span>{t('shareAdmin.viewer.views', { n: detail.viewCount ?? 0 })}</span>
+                {detail.createdAt && (
+                  <span>{t('shareAdmin.viewer.publishedAt', { time: formatTime(detail.createdAt) })}</span>
+                )}
               </div>
               <div class="share-detail-check">
-                <div class="share-detail-check-title">链接检测</div>
+                <div class="share-detail-check-title">{t('shareAdmin.viewer.checkTitle')}</div>
                 <div class={`share-detail-verdict share-detail-verdict-${linkTone}`}>
                   {checked ? (
                     <>
-                      <span class="share-detail-verdict-text">{verdict || '已检测（未记录判定原因）'}</span>
-                      <span class="share-detail-verdict-time">检测于 {formatTime(detail.linkCheckedAt)}</span>
+                      <span class="share-detail-verdict-text">
+                        {verdict || t('shareAdmin.viewer.checkedNoReason')}
+                      </span>
+                      <span class="share-detail-verdict-time">
+                        {t('shareAdmin.viewer.checkedAt', { time: formatTime(detail.linkCheckedAt) })}
+                      </span>
                     </>
                   ) : (
-                    <span class="share-detail-verdict-text">该链接尚未检测，可在列表点击「检测」获取可用性结论</span>
+                    <span class="share-detail-verdict-text">
+                      {t('shareAdmin.viewer.notChecked')}
+                    </span>
                   )}
                 </div>
-                {renderField('网盘地址', detail.url || '—', { copyText: detail.url, empty: !detail.url, href: detail.url || undefined })}
-                {renderField('提取码', detail.extractCode || '—', {
+                {renderField(t('shareAdmin.viewer.urlField'), detail.url || '—', {
+                  copyText: detail.url,
+                  empty: !detail.url,
+                  href: detail.url || undefined,
+                })}
+                {renderField(t('shareAdmin.viewer.extractCode'), detail.extractCode || '—', {
                   copyText: detail.extractCode || undefined,
                   empty: !detail.extractCode
                 })}
@@ -244,7 +266,7 @@ export default defineComponent({
           {treeRoot && (
             <section class="share-detail-section">
               <h4 class="share-detail-section-title">
-                <span class="share-detail-section-title-text">资源树</span>
+                <span class="share-detail-section-title-text">{t('shareAdmin.viewer.tree')}</span>
                 <span class="share-detail-section-title-meta">{treeStats}</span>
               </h4>
               <div class="share-detail-tree"><FileTree node={treeRoot} /></div>
@@ -253,7 +275,7 @@ export default defineComponent({
 
           {tmdb && (
             <section class="share-detail-section">
-              <h4 class="share-detail-section-title">影视信息</h4>
+              <h4 class="share-detail-section-title">{t('shareAdmin.viewer.mediaInfo')}</h4>
               {Array.isArray(tmdb.genres) && tmdb.genres.length > 0 && (
                 <div class="share-detail-genres">
                   {tmdb.genres.map((genre: string) => (
@@ -261,7 +283,7 @@ export default defineComponent({
                   ))}
                 </div>
               )}
-              {tmdb.releaseDate && renderField('上映日期', tmdb.releaseDate)}
+              {tmdb.releaseDate && renderField(t('shareAdmin.viewer.releaseDate'), tmdb.releaseDate)}
               {tmdb.overview && (
                 <>
                   <p
@@ -274,21 +296,47 @@ export default defineComponent({
                     {tmdb.overview}
                   </p>
                   {(overviewExpanded.value || overviewClamped.value) &&
-                    renderToggle(overviewExpanded.value, overviewExpanded.value ? '收起' : '展开全部', () => (overviewExpanded.value = !overviewExpanded.value))}
+                    renderToggle(
+                      overviewExpanded.value,
+                      overviewExpanded.value
+                        ? t('common.collapse')
+                        : t('shareAdmin.viewer.expandAll'),
+                      () => (overviewExpanded.value = !overviewExpanded.value)
+                    )}
                 </>
               )}
             </section>
           )}
 
           <section class="share-detail-section">
-            {renderToggle(moreExpanded.value, moreExpanded.value ? '收起来源数据' : '更多来源数据', () => (moreExpanded.value = !moreExpanded.value))}
+            {renderToggle(
+              moreExpanded.value,
+              moreExpanded.value
+                ? t('shareAdmin.viewer.collapseSources')
+                : t('shareAdmin.viewer.moreSources'),
+              () => (moreExpanded.value = !moreExpanded.value)
+            )}
             {moreExpanded.value && (
               <div class="share-detail-more">
-                {checkDetails.length > 0 && renderField('检测明细', checkDetails.join('；'))}
-                {tmdb?.originalTitle && renderField('原始标题', tmdb.originalTitle)}
-                {tmdb?.tmdbId && renderField(tmdb.source === 'custom' ? '自定义匹配 ID' : `${TMDB_SOURCE_LABEL[tmdb.source ?? 'tmdb'] ?? 'TMDB'} ID`, tmdb.tmdbId)}
-                {tmdb && renderField('是否匹配', tmdb.notFound ? '未匹配' : '已匹配')}
-                {detail.searchQuery && renderField('搜索关键词', detail.searchQuery)}
+                {checkDetails.length > 0 &&
+                  renderField(t('shareAdmin.viewer.checkDetails'), checkDetails.join('；'))
+                }
+                {tmdb?.originalTitle && renderField(t('shareAdmin.viewer.originalTitle'), tmdb.originalTitle)}
+                {tmdb?.tmdbId &&
+                  renderField(
+                    tmdb.source === 'custom'
+                      ? t('shareAdmin.viewer.customMatchId')
+                      : `${TMDB_SOURCE_LABEL[tmdb.source ?? 'tmdb'] ?? 'TMDB'} ID`,
+                    tmdb.tmdbId,
+                  )
+                }
+                {tmdb &&
+                  renderField(
+                    t('shareAdmin.viewer.isMatched'),
+                    tmdb.notFound ? t('shareAdmin.viewer.notMatched') : t('shareAdmin.viewer.matched'),
+                  )
+                }
+                {detail.searchQuery && renderField(t('shareAdmin.viewer.searchQuery'), detail.searchQuery)}
               </div>
             )}
           </section>

@@ -13,6 +13,28 @@
     "tree": { "withTree": "Has tree", "withoutTree": "No tree", "has": "Tree", "none": "No tree" },
     "ai": { "unreviewed": "Unreviewed", "kind": "Type {kind}", "rejected": "{n} rejected works" },
     "deleted": "Deleted",
+    "toolbar": {
+      "excelImport": "Import Excel", "batchCheck": "Batch link check", "checkLinks": "Check links",
+      "enrichTmdb": "TMDB match", "refreshTree": "Refresh trees"
+    },
+    "batch": { "selected": "{n} selected", "cancelSelect": "Clear selection" },
+    "viewer": {
+      "sizeUnknown": "Size unknown", "copyFail": "Copy failed",
+      "files": "{n} files", "probedAt": "Probed at {time}", "truncated": "Content truncated",
+      "noPoster": "No poster", "untitled": "Untitled share",
+      "mediaGame": "Game", "mediaTv": "TV series", "mediaMovie": "Movie",
+      "views": "{n} views", "publishedAt": "Published {time}",
+      "checkTitle": "Link check", "checkedNoReason": "Checked (no reason recorded)",
+      "checkedAt": "Checked at {time}", "notChecked": "Not checked yet — click \"Check\" in the list for availability",
+      "urlField": "Cloud drive URL", "extractCode": "Extract code",
+      "tree": "File tree", "mediaInfo": "Media info", "releaseDate": "Release date",
+      "expandAll": "Show more", "moreSources": "More source data", "collapseSources": "Hide source data",
+      "checkDetails": "Check details", "originalTitle": "Original title", "customMatchId": "Custom match ID",
+      "isMatched": "Matched?", "matched": "Matched", "notMatched": "Not matched",
+      "searchQuery": "Search query",
+      "statusOnline": "Online", "statusOffline": "Offline",
+      "linkUnchecked": "Unchecked", "linkValid": "Link valid", "linkInvalid": "Link dead", "linkError": "Link error"
+    },
     "filter": { "keyword": "Title", "country": "Country/Region", "countryAll": "All countries/regions" },
     "verb": { "refresh": "refresh", "check": "check", "match": "match", "action": "action" },
     "status": { "on": "Publish", "off": "Unpublish" },

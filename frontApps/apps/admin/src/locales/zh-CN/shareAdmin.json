@@ -13,6 +13,28 @@
     "tree": { "withTree": "有文件树", "withoutTree": "无文件树", "has": "有树", "none": "无树" },
     "ai": { "unreviewed": "未审查", "kind": "类型 {kind}", "rejected": "未采纳作品 {n}" },
     "deleted": "已删除",
+    "toolbar": {
+      "excelImport": "Excel 导入", "batchCheck": "批量检测链接", "checkLinks": "检测链接",
+      "enrichTmdb": "匹配 TMDB", "refreshTree": "更新文件树"
+    },
+    "batch": { "selected": "已选 {n} 条", "cancelSelect": "取消选择" },
+    "viewer": {
+      "sizeUnknown": "大小未知", "copyFail": "复制失败",
+      "files": "{n} 个文件", "probedAt": "探测于 {time}", "truncated": "内容过长已截断",
+      "noPoster": "暂无海报", "untitled": "未命名资源",
+      "mediaGame": "游戏", "mediaTv": "剧集", "mediaMovie": "电影",
+      "views": "浏览 {n} 次", "publishedAt": "发布于 {time}",
+      "checkTitle": "链接检测", "checkedNoReason": "已检测（未记录判定原因）",
+      "checkedAt": "检测于 {time}", "notChecked": "该链接尚未检测，可在列表点击「检测」获取可用性结论",
+      "urlField": "网盘地址", "extractCode": "提取码",
+      "tree": "资源树", "mediaInfo": "影视信息", "releaseDate": "上映日期",
+      "expandAll": "展开全部", "moreSources": "更多来源数据", "collapseSources": "收起来源数据",
+      "checkDetails": "检测明细", "originalTitle": "原始标题", "customMatchId": "自定义匹配 ID",
+      "isMatched": "是否匹配", "matched": "已匹配", "notMatched": "未匹配",
+      "searchQuery": "搜索关键词",
+      "statusOnline": "已上架", "statusOffline": "已下架",
+      "linkUnchecked": "未检测", "linkValid": "链接有效", "linkInvalid": "链接失效", "linkError": "链接异常"
+    },
     "filter": { "keyword": "标题", "country": "国家/地区", "countryAll": "全部国家/地区" },
     "verb": { "refresh": "刷新", "check": "检测", "match": "匹配", "action": "操作" },
     "status": { "on": "上架", "off": "下架" },

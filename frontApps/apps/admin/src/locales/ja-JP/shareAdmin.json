@@ -13,6 +13,28 @@
     "tree": { "withTree": "ツリーあり", "withoutTree": "ツリーなし", "has": "有樹", "none": "無樹" },
     "ai": { "unreviewed": "未審査", "kind": "種類 {kind}", "rejected": "却下作品 {n}" },
     "deleted": "削除済み",
+    "toolbar": {
+      "excelImport": "Excelインポート", "batchCheck": "一括リンク確認", "checkLinks": "リンク確認",
+      "enrichTmdb": "TMDB照合", "refreshTree": "ツリー更新"
+    },
+    "batch": { "selected": "{n} 件選択中", "cancelSelect": "選択解除" },
+    "viewer": {
+      "sizeUnknown": "サイズ不明", "copyFail": "コピー失敗",
+      "files": "{n} ファイル", "probedAt": "探測 {time}", "truncated": "内容が長いため省略",
+      "noPoster": "ポスターなし", "untitled": "無題のリソース",
+      "mediaGame": "ゲーム", "mediaTv": "ドラマ", "mediaMovie": "映画",
+      "views": "{n} 回閲覧", "publishedAt": "公開 {time}",
+      "checkTitle": "リンク確認", "checkedNoReason": "確認済み（理由未記録）",
+      "checkedAt": "確認 {time}", "notChecked": "未確認です——一覧で「確認」をクリックすると可用性がわかります",
+      "urlField": "クラウドURL", "extractCode": "展開コード",
+      "tree": "ファイルツリー", "mediaInfo": "作品情報", "releaseDate": "公開日",
+      "expandAll": "すべて表示", "moreSources": "その他のソースデータ", "collapseSources": "ソースデータを隠す",
+      "checkDetails": "確認詳細", "originalTitle": "原題", "customMatchId": "カスタム照合ID",
+      "isMatched": "照合状態", "matched": "照合済み", "notMatched": "未照合",
+      "searchQuery": "検索クエリ",
+      "statusOnline": "公開中", "statusOffline": "非公開",
+      "linkUnchecked": "未確認", "linkValid": "リンク有効", "linkInvalid": "リンク失効", "linkError": "リンク異常"
+    },
     "filter": { "keyword": "タイトル", "country": "国/地域", "countryAll": "すべての国/地域" },
     "verb": { "refresh": "更新", "check": "確認", "match": "照合", "action": "操作" },
     "status": { "on": "公開", "off": "非公開" },
