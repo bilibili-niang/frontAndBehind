@@ -290,7 +290,8 @@ export default defineComponent({
               autoSearchOnChange: true,
               fixed: true,
               // 占位「全部国家/地区」较长：150px 扣掉 label 后选区仅 ~74px 放不下（2026-11-24）
-              flex: 3,
+              // flex 遵循 use-search-table-modal 规则：最小 4（2026-11-26 技能收口）
+              flex: 4,
               minWidth: 200,
               // ORIGIN_COUNTRY_OPTIONS 共享字典保持 zh，随共享字典批次处理
               config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: t("shareAdmin.filter.countryAll") },
