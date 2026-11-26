@@ -15,7 +15,7 @@ export const routeMeta: RouteMeta = {
   title: "工作流运行历史",
   order: 2,
   requiresAuth: true,
-  role: "admin"
+  role: "admin",
 };
 
 export default defineComponent({
@@ -23,7 +23,9 @@ export default defineComponent({
   setup() {
     const router = useRouter();
     const route = useRoute();
-    const presetDefinitionId = route.query.definitionId ? Number(route.query.definitionId) : undefined;
+    const presetDefinitionId = route.query.definitionId
+      ? Number(route.query.definitionId)
+      : undefined;
 
     const { Table } = useSearchTable({
       key: "workflow-run-list",
@@ -31,33 +33,40 @@ export default defineComponent({
       requestURL: "/api/workflow/run/list",
       filter: {
         list: [
-          { key: "definitionId", label: "工作流 id", type: "input", fixed: false, flex: 2 },
+          {
+            key: "definitionId",
+            label: "工作流 id",
+            type: "input",
+            fixed: true,
+            flex: 4,
+          },
           {
             key: "status",
             label: "状态",
             type: "select",
-            fixed: false,
-            flex: 2,
+            fixed: true,
+            flex: 4,
             config: {
               options: [
                 { value: "", label: "全部" },
                 { value: "running", label: "运行中" },
                 { value: "success", label: "成功" },
                 { value: "failed", label: "失败" },
-                { value: "cancelled", label: "已取消" }
-              ]
-            }
-          }
-        ]
+                { value: "cancelled", label: "已取消" },
+              ],
+            },
+          },
+        ],
       },
       onInterceptRequest: (params: any) => ({
         current: params.current,
         size: params.size,
         definitionId: params.definitionId || presetDefinitionId,
-        status: params.status || undefined
+        status: params.status || undefined,
       }),
       table: () => ({
-        rowClassName: (record: any) => (record.status === "failed" ? "workflow-runs__row-failed" : ""),
+        rowClassName: (record: any) =>
+          record.status === "failed" ? "workflow-runs__row-failed" : "",
         columns: [
           { dataIndex: "id", title: "运行 id", width: 90 },
           { dataIndex: "definitionName", title: "工作流", minWidth: 180 },
@@ -66,28 +75,31 @@ export default defineComponent({
             title: "状态",
             width: 100,
             customRender: ({ text }: any) => {
-              const meta = RUN_STATUS_META[text] || { label: text, color: "default" };
+              const meta = RUN_STATUS_META[text] || {
+                label: text,
+                color: "default",
+              };
               return <Tag color={meta.color}>{meta.label}</Tag>;
-            }
+            },
           },
           {
             dataIndex: "totalDurationMs",
             title: "耗时",
             width: 100,
-            customRender: ({ text }: any) => fmtMs(text)
+            customRender: ({ text }: any) => fmtMs(text),
           },
           {
             dataIndex: "error",
             title: "错误",
             minWidth: 220,
             ellipsis: true,
-            customRender: ({ text }: any) => text || "-"
+            customRender: ({ text }: any) => text || "-",
           },
           {
             dataIndex: "createdAt",
             title: "触发时间",
             width: 170,
-            customRender: ({ text }: any) => formatDate(text) || "-"
+            customRender: ({ text }: any) => formatDate(text) || "-",
           },
           {
             dataIndex: "actions",
@@ -96,14 +108,19 @@ export default defineComponent({
             customRender: ({ record }: any) => (
               <a
                 class="workflow-runs__link"
-                onClick={() => void router.push({ path: "/workflow/run-detail", query: { runId: String(record.id) } })}
+                onClick={() =>
+                  void router.push({
+                    path: "/workflow/run-detail",
+                    query: { runId: String(record.id) },
+                  })
+                }
               >
                 查看详情
               </a>
-            )
-          }
-        ]
-      })
+            ),
+          },
+        ],
+      }),
     });
 
     return () => (
@@ -111,5 +128,5 @@ export default defineComponent({
         <Table />
       </div>
     );
-  }
+  },
 });

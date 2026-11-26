@@ -130,13 +130,13 @@ export default defineComponent({
       ),
       filter: () => ({
         list: [
-          { key: 'keyword', label: '任务名称', type: 'input', fixed: false, flex: 4 },
+          { key: 'keyword', label: '任务名称', type: 'input', fixed: true, flex: 4 },
           {
             key: 'type',
             label: '任务类型',
             type: 'select',
-            fixed: false,
-            flex: 2,
+            fixed: true,
+            flex: 4,
             config: {
               options: [
                 { value: '', label: '全部' },
@@ -148,8 +148,8 @@ export default defineComponent({
             key: 'status',
             label: '状态',
             type: 'select',
-            fixed: false,
-            flex: 2,
+            fixed: true,
+            flex: 4,
             config: {
               options: [
                 { value: '', label: '全部' },

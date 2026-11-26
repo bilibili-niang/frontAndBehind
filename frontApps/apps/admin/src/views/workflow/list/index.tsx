@@ -108,7 +108,7 @@ export default defineComponent({
         </Button>
       ),
       filter: {
-        list: [{ key: "keyword", label: "名称", type: "input", fixed: false, flex: 3 }]
+        list: [{ key: "keyword", label: "名称", type: "input", fixed: true, flex: 4 }]
       },
       onInterceptRequest: (params: any) => ({
         current: params.current,
