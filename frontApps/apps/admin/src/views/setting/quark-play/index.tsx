@@ -17,6 +17,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "QuarkPlaySetting",
   setup() {
+    const { t } = useI18n();
     const configured = ref(false);
     const cookiePreview = ref("");
     const updatedAt = ref<string | null>(null);
@@ -62,32 +63,32 @@ export default defineComponent({
       <div class="quark-play-setting">
         <div class="quark-play-setting__header">
           <div>
-            <p>配置夸克网盘登录 cookie，启用资源详情页文件树在线播放。</p>
+            <p>{t("setting.quark.desc")}</p>
           </div>
         </div>
 
         <div class="quark-play-setting__panel">
           <div class="quark-play-setting__status">
             {loading.value ? (
-              <span class="quark-play-setting__status-text">加载中…</span>
+              <span class="quark-play-setting__status-text">{t("setting.quark.loading")}</span>
             ) : configured.value ? (
               <>
-                <span class="quark-play-setting__badge quark-play-setting__badge--on">已配置</span>
+                <span class="quark-play-setting__badge quark-play-setting__badge--on">{t("setting.quark.configured")}</span>
                 <span class="quark-play-setting__preview">{cookiePreview.value}</span>
                 {updatedAt.value && (
-                  <span class="quark-play-setting__time">更新于 {formatDate(updatedAt.value)}</span>
+                  <span class="quark-play-setting__time">{t("setting.quark.updatedAt", { time: formatDate(updatedAt.value) })}</span>
                 )}
               </>
             ) : (
               <>
-                <span class="quark-play-setting__badge quark-play-setting__badge--off">未配置</span>
-                <span class="quark-play-setting__status-text">配置后详情页视频文件行才会出现播放按钮</span>
+                <span class="quark-play-setting__badge quark-play-setting__badge--off">{t("setting.quark.notConfigured")}</span>
+                <span class="quark-play-setting__status-text">{t("setting.quark.hintBeforePlay")}</span>
               </>
             )}
           </div>
 
           <div class="quark-play-setting__steps">
-            <span>获取方式：浏览器登录 pan.quark.cn → F12 打开开发者工具 → Network（网络）面板 → 任选一个 drive 开头的请求 → 请求标头里复制整串 Cookie 粘贴到下方。</span>
+            <span>{t("setting.quark.howto")}</span>
           </div>
 
           <textarea
@@ -100,12 +101,12 @@ export default defineComponent({
 
           <div class="quark-play-setting__actions">
             <Button type="primary" loading={saving.value} onClick={handleSave}>
-              保存 cookie
+              {t("setting.quark.saveCookie")}
             </Button>
           </div>
 
           <p class="quark-play-setting__hint">
-            cookie 与你的夸克账号登录态等价，仅存于本系统数据库供服务端调用；夸克侧退出登录会使它失效，届时重新复制保存即可。
+            {t("setting.quark.cookieHint")}
           </p>
         </div>
       </div>

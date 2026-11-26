@@ -1,4 +1,5 @@
 import { defineComponent, ref, onMounted } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, message, Switch, Tag, Tooltip } from '@pkg/ui'
 import { commonDelete } from '@pkg/utils'
 import { useModal } from '@pkg/core'
@@ -20,6 +21,7 @@ import SearchProviderForm from './SearchProviderForm'
 export default defineComponent({
   name: 'SearchProviderManager',
   setup() {
+    const { t } = useI18n();
     const store = usePanCrawlStore()
     const providers = ref<SearchProviderConfig[]>([])
     const loading = ref(false)
@@ -124,10 +126,10 @@ export default defineComponent({
       <section class="pan-crawl-panel pan-crawl-search-provider-manager">
         <div class="pan-crawl-panel__heading">
           <div>
-            <h3>搜索接口配置</h3>
-            <p>管理网盘爬取使用的搜索接口，支持 SerpAPI 和博查API。</p>
+            <h3>{t("setting.provider.pageTitle")}</h3>
+            <p>{t("setting.provider.pageDesc")}</p>
           </div>
-          <Button type="primary" onClick={handleAdd}>添加搜索接口</Button>
+          <Button type="primary" onClick={handleAdd}>{t("setting.provider.addBtn")}</Button>
         </div>
 
         <div class="search-provider-list">
@@ -137,9 +139,9 @@ export default defineComponent({
                 <div class="search-provider-item__info">
                   <span class="search-provider-item__name">{provider.name}</span>
                   <Tag color="blue">{PROVIDER_TYPE_LABEL[provider.type] || provider.type}</Tag>
-                  {provider.isBuiltIn && <Tag color="purple">内置</Tag>}
-                  {provider.isDefault && <Tag color="green">默认</Tag>}
-                  {!provider.isEnabled && <Tag color="orange">已禁用</Tag>}
+                  {provider.isBuiltIn && <Tag color="purple">{t("setting.provider.tagBuiltin")}</Tag>}
+                  {provider.isDefault && <Tag color="green">{t("setting.provider.tagDefault")}</Tag>}
+                  {!provider.isEnabled && <Tag color="orange">{t("setting.provider.tagDisabled")}</Tag>}
                 </div>
                 <div class="search-provider-item__actions">
                   <Tooltip title={provider.isEnabled ? '点击禁用' : '点击启用'}>
@@ -149,18 +151,18 @@ export default defineComponent({
                     />
                   </Tooltip>
                   {!provider.isDefault && provider.isEnabled && (
-                    <Button size="small" onClick={() => handleSetDefault(provider.id)}>设为默认</Button>
+                    <Button size="small" onClick={() => handleSetDefault(provider.id)}>{t("setting.provider.setDefault")}</Button>
                   )}
                   <Button size="small" onClick={() => handleTest(provider.id)} loading={testingId.value === provider.id}>
-                    测试
+                    {t("setting.provider.testBtn")}
                   </Button>
-                  <Button size="small" onClick={() => handleEdit(provider)}>编辑</Button>
+                  <Button size="small" onClick={() => handleEdit(provider)}>{t("setting.provider.editBtn")}</Button>
                   {!provider.isBuiltIn && (
-                    <Button size="small" danger onClick={() => handleDelete(provider)}>删除</Button>
+                    <Button size="small" danger onClick={() => handleDelete(provider)}>{t("common.action.delete")}</Button>
                   )}
                   {provider.isBuiltIn && (
-                    <Tooltip title="内置 provider 不可删除（可编辑配置或禁用）">
-                      <Button size="small" disabled>删除</Button>
+                    <Tooltip title={t("setting.provider.builtinDelTip")}>
+                      <Button size="small" disabled>{t("common.action.delete")}</Button>
                     </Tooltip>
                   )}
                 </div>
@@ -168,23 +170,23 @@ export default defineComponent({
               <div class="search-provider-item__config">
                 {provider.type === 'serpapi' && (
                   <>
-                    <span>引擎: {provider.config.engine || 'google'}</span>
-                    <span>语言: {provider.config.language || 'zh-cn'}</span>
-                    <span>国家: {provider.config.country || 'cn'}</span>
+                    <span>{t("setting.provider.lblEngine")} {provider.config.engine || 'google'}</span>
+                    <span>{t("setting.provider.lblLang")} {provider.config.language || 'zh-cn'}</span>
+                    <span>{t("setting.provider.lblCountry")} {provider.config.country || 'cn'}</span>
                   </>
                 )}
                 {provider.type === 'bocha' && (
                   <>
-                    <span>搜索类型: {provider.config.searchType === 'ai' ? 'AI搜索' : 'Web搜索'}</span>
-                    <span>时间范围: {provider.config.freshness || 'noLimit'}</span>
-                    <span>返回数量: {provider.config.count || 10}</span>
+                    <span>{t("setting.provider.lblSearchType")} {provider.config.searchType === 'ai' ? t("setting.provider.aiSearch") : t("setting.provider.webSearch")}</span>
+                    <span>{t("setting.provider.lblFreshness")} {provider.config.freshness || 'noLimit'}</span>
+                    <span>{t("setting.provider.lblCount")} {provider.config.count || 10}</span>
                   </>
                 )}
                 {provider.type === 'duckduckgo' && (
                   <>
-                    <span>地区: {provider.config.region || 'cn'}</span>
-                    <span>最大结果数: {provider.config.maxResults || 10}</span>
-                    <span>超时: {provider.config.timeoutMs || 15000}ms</span>
+                    <span>{t("setting.provider.lblRegion")} {provider.config.region || 'cn'}</span>
+                    <span>{t("setting.provider.lblMaxResults")} {provider.config.maxResults || 10}</span>
+                    <span>{t("setting.provider.lblTimeout")} {provider.config.timeoutMs || 15000}ms</span>
                   </>
                 )}
               </div>

@@ -16,6 +16,7 @@ import zhCNDict from './zh-CN/dict.json'
 import zhCNSharePublic from './zh-CN/sharePublic.json'
 import zhCNWeather from './zh-CN/weather.json'
 import zhCNMarket from './zh-CN/market.json'
+import zhCNSetting from './zh-CN/setting.json'
 
 export type AppLocale = 'zh-CN' | 'en-US' | 'ja-JP'
 
@@ -27,16 +28,16 @@ export const SUPPORTED_LOCALES: AppLocale[] = ['zh-CN', 'en-US', 'ja-JP']
  * 每语言的消息域文件清单(common/menu/core/...):新增域时在此登记 import
  * (静态可分析,避免 Vite 动态模板 import 打不进产物)
  */
-const zhCNMessages = { ...zhCNCommon, ...zhCNMenu, ...zhCNCore, ...zhCNPerm, ...zhCNShareAdmin, ...zhCNDict, ...zhCNSharePublic, ...zhCNWeather, ...zhCNMarket }
+const zhCNMessages = { ...zhCNCommon, ...zhCNMenu, ...zhCNCore, ...zhCNPerm, ...zhCNShareAdmin, ...zhCNDict, ...zhCNSharePublic, ...zhCNWeather, ...zhCNMarket, ...zhCNSetting }
 type LocaleBundle = () => Promise<Record<string, any>>
 const mergeBundles = (mods: any[]): Record<string, any> =>
   Object.assign({}, ...mods.map((m) => m?.default ?? m))
 
 const lazyMessages: Record<Exclude<AppLocale, 'zh-CN'>, LocaleBundle> = {
   'en-US': () =>
-    Promise.all([import('./en-US/common.json'), import('./en-US/menu.json'), import('./en-US/core.json'), import('./en-US/perm.json'), import('./en-US/shareAdmin.json'), import('./en-US/dict.json'), import('./en-US/sharePublic.json'), import('./en-US/weather.json'), import('./en-US/market.json')]).then(mergeBundles),
+    Promise.all([import('./en-US/common.json'), import('./en-US/menu.json'), import('./en-US/core.json'), import('./en-US/perm.json'), import('./en-US/shareAdmin.json'), import('./en-US/dict.json'), import('./en-US/sharePublic.json'), import('./en-US/weather.json'), import('./en-US/market.json'), import('./en-US/setting.json')]).then(mergeBundles),
   'ja-JP': () =>
-    Promise.all([import('./ja-JP/common.json'), import('./ja-JP/menu.json'), import('./ja-JP/core.json'), import('./ja-JP/perm.json'), import('./ja-JP/shareAdmin.json'), import('./ja-JP/dict.json'), import('./ja-JP/sharePublic.json'), import('./ja-JP/weather.json'), import('./ja-JP/market.json')]).then(mergeBundles),
+    Promise.all([import('./ja-JP/common.json'), import('./ja-JP/menu.json'), import('./ja-JP/core.json'), import('./ja-JP/perm.json'), import('./ja-JP/shareAdmin.json'), import('./ja-JP/dict.json'), import('./ja-JP/sharePublic.json'), import('./ja-JP/weather.json'), import('./ja-JP/market.json'), import('./ja-JP/setting.json')]).then(mergeBundles),
 }
 
 /** 已加载 locale 缓存(避免重复动态 import) */

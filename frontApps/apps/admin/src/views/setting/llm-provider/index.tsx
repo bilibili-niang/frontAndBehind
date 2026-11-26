@@ -5,6 +5,7 @@
  * 行内动作：连通测试 / 设为默认 / 启停（useTableAction）。改配置下一轮 LLM 任务即生效。
  */
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import { useCrud, useSearchTable, useTableAction } from '@pkg/core'
 import { Tag, message } from '@pkg/ui'
 import {
@@ -29,6 +30,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'LlmProviderSetting',
   setup() {
+    const { t } = useI18n();
     // useCrud 必须先于 useSearchTable 声明（操作列闭包引用 onUpdate）
     // 契约：useCrud 成功判定是 envelope 形态（res.code === 200）且 onOk resolve 即关窗、reject 即保窗，
     // 故走 Silent 变体 api——失败 reject 冒泡由 useCrud 统一弹错且弹窗不关，成功转 envelope 单次提示
@@ -115,7 +117,7 @@ export default defineComponent({
             title: '默认',
             width: 80,
             customRender: ({ record }: { record: LlmProviderConfig }) =>
-              record.isDefault ? <Tag color="primary">默认</Tag> : '-'
+              record.isDefault ? <Tag color="primary">{t("setting.provider.tagDefault")}</Tag> : '-'
           },
           {
             dataIndex: 'isEnabled',

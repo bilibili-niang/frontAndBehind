@@ -1,4 +1,5 @@
 import { defineComponent, ref, watch, computed } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Input, Select, Switch, message } from '@pkg/ui'
 import '../styles.scss'
 import {
@@ -32,6 +33,7 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n();
     const name = ref('')
     // 编辑模式 watch 会回填 provider.type（SearchProviderType 全量 7 值，含 bing/uapi 等非本表单可选类型），ref 放宽到全量联合
     const type = ref<SearchProviderType>('serpapi')
@@ -211,12 +213,12 @@ export default defineComponent({
       <div class="search-provider-modal-form">
         <div class="search-provider-modal-form__body">
           <div class="form-group">
-            <label>名称</label>
+            <label>{t("setting.providerForm.fName")}</label>
             <Input v-model={name.value} placeholder="例如：我的SerpAPI" />
           </div>
 
           <div class="form-group">
-            <label>接口类型</label>
+            <label>{t("setting.providerForm.fApiType")}</label>
             <Select
               value={type.value}
               onChange={(val: string) => { type.value = val as typeof type.value }}
@@ -224,50 +226,50 @@ export default defineComponent({
               disabled={!!props.provider}
             />
             {isBuiltIn.value && (
-              <div class="form-hint">此为内置 provider，type 不可修改</div>
+              <div class="form-hint">{t("setting.providerForm.builtinHint")}</div>
             )}
           </div>
 
           <div class="form-group">
-            <label>启用状态</label>
+            <label>{t("setting.providerForm.fEnabled")}</label>
             <Switch v-model:checked={isEnabled.value} />
           </div>
 
           <div class="form-group">
-            <label>设为默认</label>
+            <label>{t("setting.providerForm.fDefault")}</label>
             <Switch v-model:checked={isDefault.value} />
           </div>
 
           <div class="form-group">
-            <label>优先级（数字越小优先级越高）</label>
+            <label>{t("setting.providerForm.fPriority")}</label>
             <Input type="number" v-model={priority.value} min={0} />
           </div>
 
           {type.value === 'serpapi' && (
             <div class="form-section">
-              <h4>SerpAPI 配置</h4>
+              <h4>{t("setting.providerForm.serpTitle")}</h4>
               <div class="form-group">
                 <label>API Key</label>
                 <Input v-model={serpApiKey.value} placeholder="请输入 SerpAPI Key" />
               </div>
               <div class="form-group">
-                <label>接口地址</label>
+                <label>{t("setting.providerForm.fEndpoint")}</label>
                 <Input v-model={serpEndpoint.value} placeholder="https://serpapi.com/search.json" />
               </div>
               <div class="form-group">
-                <label>搜索引擎</label>
+                <label>{t("setting.providerForm.fEngine")}</label>
                 <Select value={serpEngine.value} onChange={(val: string) => { serpEngine.value = val }} options={engineOptions} />
               </div>
               <div class="form-group">
-                <label>语言</label>
+                <label>{t("setting.providerForm.fLang")}</label>
                 <Input v-model={serpLanguage.value} placeholder="zh-cn" />
               </div>
               <div class="form-group">
-                <label>国家</label>
+                <label>{t("setting.providerForm.fCountry")}</label>
                 <Input v-model={serpCountry.value} placeholder="cn" />
               </div>
               <div class="form-group">
-                <label>每页结果数</label>
+                <label>{t("setting.providerForm.fPerPage")}</label>
                 <Input type="number" v-model={serpNum.value} min={1} max={20} />
               </div>
             </div>
@@ -275,21 +277,21 @@ export default defineComponent({
 
           {type.value === 'bocha' && (
             <div class="form-section">
-              <h4>博查API 配置</h4>
+              <h4>{t("setting.providerForm.bochaTitle")}</h4>
               <div class="form-group">
                 <label>API Key</label>
                 <Input v-model={bochaApiKey.value} placeholder="请输入博查API Key（sk-开头）" />
               </div>
               <div class="form-group">
-                <label>搜索类型</label>
+                <label>{t("setting.providerForm.fSearchType")}</label>
                 <Select value={bochaSearchType.value} onChange={(val: string) => { bochaSearchType.value = val as 'web' | 'ai' }} options={searchTypeOptions} />
               </div>
               <div class="form-group">
-                <label>时间范围</label>
+                <label>{t("setting.providerForm.fFreshness")}</label>
                 <Select value={bochaFreshness.value} onChange={(val: string) => { bochaFreshness.value = val as any }} options={freshnessOptions} />
               </div>
               <div class="form-group">
-                <label>返回结果数</label>
+                <label>{t("setting.providerForm.fCount")}</label>
                 <Input type="number" v-model={bochaCount.value} min={1} max={50} />
               </div>
             </div>
@@ -297,20 +299,20 @@ export default defineComponent({
 
           {type.value === 'duckduckgo' && (
             <div class="form-section">
-              <h4>DuckDuckGo 配置（内置·免费·无 key）</h4>
+              <h4>{t("setting.providerForm.ddgTitle")}</h4>
               <div class="form-hint form-hint--muted">
-                DuckDuckGo HTML 端点公开访问，无需 apiKey，但限频严（单 IP 每分钟 ~20-30 次触发 CAPTCHA），适合开发调试使用
+                {t("setting.providerForm.ddgHint")}
               </div>
               <div class="form-group">
-                <label>地区</label>
+                <label>{t("setting.providerForm.fRegion")}</label>
                 <Select value={ddgRegion.value} onChange={(val: string) => { ddgRegion.value = val as any }} options={regionOptions} />
               </div>
               <div class="form-group">
-                <label>最大结果数</label>
+                <label>{t("setting.providerForm.fMaxResults")}</label>
                 <Input type="number" v-model={ddgMaxResults.value} min={1} max={50} />
               </div>
               <div class="form-group">
-                <label>超时（毫秒）</label>
+                <label>{t("setting.providerForm.fTimeout")}</label>
                 <Input type="number" v-model={ddgTimeoutMs.value} min={1000} max={60000} />
               </div>
             </div>
@@ -318,20 +320,20 @@ export default defineComponent({
 
           {type.value === 'tgChannel' && (
             <div class="form-section">
-              <h4>TG 网盘频道搜索配置（内置）</h4>
+              <h4>{t("setting.providerForm.tgTitle")}</h4>
               <div class="form-hint form-hint--muted">
-                搜索订阅的 TG 网盘频道历史消息（t.me/s 站内检索，经 CF 反代）。反代地址读 cron_config telegramChannelMirror，此处无需配置
+                {t("setting.providerForm.tgHint")}
               </div>
               <div class="form-group">
-                <label>频道名（逗号分隔，不带 @）</label>
+                <label>{t("setting.providerForm.fChannels")}</label>
                 <Input type="textarea" v-model={tgChannels.value} placeholder="Netdisk_Movies, Aliyun_4K_Movies" />
               </div>
               <div class="form-group">
-                <label>单频道消息上限</label>
+                <label>{t("setting.providerForm.fChannelLimit")}</label>
                 <Input type="number" v-model={tgMaxMessages.value} min={1} max={50} />
               </div>
               <div class="form-group">
-                <label>超时（毫秒）</label>
+                <label>{t("setting.providerForm.fTimeout")}</label>
                 <Input type="number" v-model={tgTimeoutMs.value} min={5000} max={60000} />
               </div>
             </div>
@@ -339,7 +341,7 @@ export default defineComponent({
         </div>
 
         <div class="search-provider-modal-form__footer">
-          <Button onClick={props.onCancel}>取消</Button>
+          <Button onClick={props.onCancel}>{t("common.confirm.cancel")}</Button>
           <Button type="primary" loading={loading.value} onClick={handleSubmit}>
             {props.provider ? '保存' : '添加'}
           </Button>

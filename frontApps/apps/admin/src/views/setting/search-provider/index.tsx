@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import type { RouteMeta } from '@/router/routeMeta'
 import SearchProviderManager from './components/SearchProviderManager'
 import './index.scss'
@@ -15,11 +16,12 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'SearchProviderSetting',
   setup() {
+    const { t } = useI18n();
     return () => (
       <div class="search-provider-setting">
         <div class="search-provider-setting__header">
           <div>
-            <p>管理网盘爬取使用的搜索接口，支持 SerpAPI 和博查API。</p>
+            <p>{t("setting.provider.pageDesc")}</p>
           </div>
         </div>
 

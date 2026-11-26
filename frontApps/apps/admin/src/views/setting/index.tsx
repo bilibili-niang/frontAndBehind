@@ -1,13 +1,15 @@
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import type { RouteMeta } from '@/router/routeMeta'
 
 // 提供一个兜底组件，避免因为未导出默认组件导致路由初始化报错
 export default defineComponent({
   name: 'SettingRoot',
   setup() {
+    const { t } = useI18n();
     return () => (
       <div class="setting-root">
-        正在跳转到设置...
+        {t("setting.root")}
       </div>
     )
   }

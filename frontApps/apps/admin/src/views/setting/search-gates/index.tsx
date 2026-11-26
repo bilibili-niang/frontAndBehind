@@ -1,4 +1,5 @@
 import { defineComponent, ref, onMounted } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Checkbox, message, Modal, Switch, Tag } from '@pkg/ui'
 import { formatDate } from '@pkg/core'
 import { adminGetSearchGates, adminSaveSearchGates } from '@/api/share'
@@ -24,6 +25,7 @@ const SOURCE_TYPE_OPTIONS: Array<{ value: ShareSearchGates['sourceTypes'][number
 export default defineComponent({
   name: 'SearchGatesSetting',
   setup() {
+    const { t } = useI18n();
     const loading = ref(true)
     const saving = ref(false)
     const configured = ref(false)
@@ -117,7 +119,7 @@ export default defineComponent({
           />
           <span class="search-gates-setting__gate-title">{options.title}</span>
           {!(options.key === 'requireHasTree' ? requireHasTree.value : requireOnline.value) && (
-            <Tag color="warning">已放开</Tag>
+            <Tag color="warning">{t("setting.gates.released")}</Tag>
           )}
         </div>
         <p class="search-gates-setting__gate-desc">{options.desc}</p>
@@ -131,23 +133,23 @@ export default defineComponent({
       <div class="search-gates-setting">
         <div class="search-gates-setting__header">
           <div>
-            <p>控制 C 端公开搜索的放行口径。默认口径与历史行为一致（收紧），放开后立即生效。</p>
+            <p>{t("setting.gates.desc")}</p>
           </div>
         </div>
 
         <div class="search-gates-setting__panel">
           <div class="search-gates-setting__status">
             {loading.value ? (
-              <span class="search-gates-setting__status-text">加载中…</span>
+              <span class="search-gates-setting__status-text">{t("setting.gates.loading")}</span>
             ) : configured.value ? (
               <>
-                <span class="search-gates-setting__badge search-gates-setting__badge--on">已配置</span>
-                {updatedAt.value && <span class="search-gates-setting__time">更新于 {formatDate(updatedAt.value)}</span>}
+                <span class="search-gates-setting__badge search-gates-setting__badge--on">{t("setting.gates.configured")}</span>
+                {updatedAt.value && <span class="search-gates-setting__time">{t("setting.gates.updatedAt", { time: formatDate(updatedAt.value) })}</span>}
               </>
             ) : (
               <>
-                <span class="search-gates-setting__badge search-gates-setting__badge--off">默认口径</span>
-                <span class="search-gates-setting__status-text">尚未保存过配置，当前按历史口径执行</span>
+                <span class="search-gates-setting__badge search-gates-setting__badge--off">{t("setting.gates.defaultGate")}</span>
+                <span class="search-gates-setting__status-text">{t("setting.gates.notSaved")}</span>
               </>
             )}
           </div>
@@ -168,9 +170,9 @@ export default defineComponent({
 
           <div class="search-gates-setting__gate">
             <div class="search-gates-setting__gate-head">
-              <span class="search-gates-setting__gate-title">资源来源白名单（sourceType）</span>
+              <span class="search-gates-setting__gate-title">{t("setting.gates.whitelistTitle")}</span>
             </div>
-            <p class="search-gates-setting__gate-desc">控制哪些来源的资源可进入公开搜索。manual（测试行）始终排除，不可放开。</p>
+            <p class="search-gates-setting__gate-desc">{t("setting.gates.whitelistDesc")}</p>
             <div class="search-gates-setting__sources">
               {SOURCE_TYPE_OPTIONS.map((opt) => (
                 <label key={opt.value} class="search-gates-setting__source-item">
@@ -188,9 +190,9 @@ export default defineComponent({
 
           <div class="search-gates-setting__actions">
             <Button type="primary" loading={saving.value} disabled={loading.value} onClick={handleSave}>
-              保存配置
+              {t("setting.gates.saveCfg")}
             </Button>
-            <span class="search-gates-setting__hint-inline">软删资源（deletedAt）始终不可见，不属本配置范围；首页影片聚合有 5 分钟缓存，保存后最长 5 分钟收敛。</span>
+            <span class="search-gates-setting__hint-inline">{t("setting.gates.hint")}</span>
           </div>
         </div>
       </div>
