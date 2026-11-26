@@ -63,6 +63,18 @@ export const RunCreatedRes = commonResponse({ data: z.object({ runId: z.number()
 export const RunDetailRes = commonResponse({ data: z.record(z.any()) })
 export const CancelRes = commonResponse({ data: z.object({ cancelled: z.boolean() }) })
 
+/** 批量真删除运行记录（2026-11-26 运行历史批量清理）：ids 上限与前端 assertBatchLimit 同口径 */
+export const BatchDeleteRunsReq = z.object({
+  ids: z.array(z.number().int()).min(1).max(500).describe('运行 id 列表（批量上限 500）')
+})
+export const BatchDeleteRunsRes = commonResponse({
+  data: z.object({
+    deleted: z.number().int().describe('已删除运行数'),
+    stepsDeleted: z.number().int().describe('已删除步骤日志数'),
+    skippedRunning: z.number().int().describe('运行中跳过数（先取消再删）')
+  })
+})
+
 export const TemplatePayloadReq = z.object({
   name: z.string().min(1).max(100),
   subjectTpl: z.string().min(1).max(300),

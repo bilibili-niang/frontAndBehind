@@ -4,8 +4,12 @@
  */
 import { defineComponent } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { Tag } from "@pkg/ui";
+import { Button, Tag, message } from "@pkg/ui";
 import { useSearchTable, formatDate } from "@pkg/core";
+import { useConfirmAction, assertBatchLimit } from "@/composables/useConfirmAction";
+import { useRowSelection } from "@/composables/useRowSelection";
+import BatchSelection from "@/views/admin/share/components/BatchSelection";
+import { batchDeleteWorkflowRuns } from "@/api/workflow";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import { fmtMs } from "../utils";
 import type { RouteMeta } from "@/router/routeMeta";
@@ -18,6 +22,9 @@ export const routeMeta: RouteMeta = {
   role: "admin",
 };
 
+/** 批量删除单次上限（与资源列表批量操作同口径） */
+const BATCH_LIMIT = 500;
+
 export default defineComponent({
   name: "WorkflowRuns",
   setup() {
@@ -26,6 +33,56 @@ export default defineComponent({
     const presetDefinitionId = route.query.definitionId
       ? Number(route.query.definitionId)
       : undefined;
+
+    // 多选批量删除（2026-11-26）：rowSelection 在函数式 table() 内每次渲染重建取最新值（§17.3）
+    const { selectedRowKeys, makeRowSelection, clearSelection } = useRowSelection();
+
+    // 批量真删除（含步骤日志；运行中的由后端跳过）。refresh 在闭包内延迟解析，点击时已初始化（report 页同模式）
+    const openBatchDeleteModal = () => {
+      const ids = selectedRowKeys.value.map(Number);
+      if (!ids.length) {
+        message.warning("请先勾选要删除的运行记录");
+        return;
+      }
+      if (!assertBatchLimit(ids, BATCH_LIMIT, "删除")) return;
+      useConfirmAction({
+        title: "批量删除运行记录",
+        width: 480,
+        content: () => (
+          <p class="workflow-runs__delete-tip">
+            将真删除选中的 <b>{ids.length}</b> 条运行记录及其全部步骤日志（不可恢复）。
+            运行中的记录会自动跳过，可先取消运行再删。
+          </p>
+        ),
+        confirmText: "真删除",
+        onConfirm: async () => {
+          const res = await batchDeleteWorkflowRuns(ids);
+          if (res?.isSuccess()) {
+            const data = res.getData();
+            message.success(
+              `已删除 ${data?.deleted ?? 0} 条` +
+                (data?.stepsDeleted ? `（含 ${data.stepsDeleted} 条步骤日志）` : "") +
+                (data?.skippedRunning ? `，跳过运行中 ${data.skippedRunning} 条` : "")
+            );
+          }
+          refresh();
+          clearSelection();
+        },
+      });
+    };
+
+    // 批量工具条（函数式插槽：选中计数随 ref 响应更新）
+    const renderToolbar = () => (
+      <div class="workflow-runs__batch-bar">
+        {selectedRowKeys.value.length > 0 && (
+          <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
+            <Button danger onClick={openBatchDeleteModal}>
+              批量删除
+            </Button>
+          </BatchSelection>
+        )}
+      </div>
+    );
 
     const { Table } = useSearchTable({
       key: "workflow-run-list",
@@ -65,6 +122,7 @@ export default defineComponent({
         status: params.status || undefined,
       }),
       table: () => ({
+        rowSelection: makeRowSelection(),
         rowClassName: (record: any) =>
           record.status === "failed" ? "workflow-runs__row-failed" : "",
         columns: [
@@ -121,7 +179,7 @@ export default defineComponent({
           },
         ],
       }),
-    });
+    }, { toolbar: renderToolbar });
 
     return () => (
       <div class="workflow-runs">
