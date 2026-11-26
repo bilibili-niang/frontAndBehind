@@ -51,6 +51,15 @@ module.exports = {
               "CallExpression[callee.name='useSearchTable'] > ObjectExpression > Property[key.name='title']",
             message:
               '页面级 useSearchTable 禁止传 title：左侧菜单已展示页面标题，重复渲染属冗余。同页多表格需区分区块时，将本文件加入 .eslintrc.cjs 的豁免列表（参考 views/admin/shareHealth）。'
+          },
+          {
+            // 多语言防回潮（2026-11-26，.docs/11-25/admin多语言需求.md P2 收官）：
+            // views 下 JSX 文本节点的中文必须走 t()/bridgeT()。
+            // 只禁 JSXText（UI 文案形态），不 Literal——routeMeta.title（菜单/标题回退）、
+            // 后端数据比较值（如「资源分类」）、豆瓣分类原名等字符串字面量合法。
+            selector: "JSXText[value=/[\u4e00-\u9fa5]/]",
+            message:
+              'JSX 中文文本需走 i18n（t/bridgeT，消息域见 locales/），见 .docs/11-25/admin多语言需求.md'
           }
         ]
       }
