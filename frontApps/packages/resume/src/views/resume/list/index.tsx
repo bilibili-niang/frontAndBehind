@@ -113,8 +113,6 @@ export default defineComponent({
           <Switch
             size="small"
             checked={Number(record.isPublic) === 1}
-            checkedChildren="开"
-            unCheckedChildren="关"
             onChange={(checked) => onTogglePublic(record, Boolean(checked))}
           />
         )

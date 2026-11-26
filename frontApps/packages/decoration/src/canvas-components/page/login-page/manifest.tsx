@@ -115,8 +115,6 @@ export default {
             title: 'H5端',
             type: 'boolean',
             config: {
-              checkedChildren: '开启',
-              unCheckedChildren: '禁用',
               flex: 12
             }
           },
@@ -124,8 +122,6 @@ export default {
             title: '微信小程序端',
             type: 'boolean',
             config: {
-              checkedChildren: '开启',
-              unCheckedChildren: '禁用',
               flex: 12
             }
           }
